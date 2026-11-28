@@ -75,6 +75,8 @@ export interface IQuotationRepository {
 	paginate(request: TQuotationPaginationRequest): Promise<TPaginationResult<TQuotationSelect>>;
 
 	findById(id: string): Promise<TQuotationSelect | null>;
+	/** B-31: the live (not rejected, superseded or lost) quotation billing a ticket, if any. */
+	findLiveByTicket(ticketId: string): Promise<TQuotationSelect | null>;
 	/** Live quotations in status `sent` (ERP-0066 follow-ups), oldest sent first. */
 	listSentForFollowUp(): Promise<TQuotationSelect[]>;
 

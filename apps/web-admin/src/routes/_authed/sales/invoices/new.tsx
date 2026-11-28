@@ -32,6 +32,8 @@ function NewInvoicePage() {
 		? {
 				customer: source.customerId ? { id: source.customerId, code: '', name: source.customerName } : null,
 				title: t('sales:freeInvoice.ticketTitle', { code: source.code }),
+				// B-31: the draft records the ticket, so it is billed only once.
+				ticketId: source.id,
 				lines: [
 					{
 						description: t('sales:freeInvoice.ticketLine', { code: source.code, device: source.deviceDescription ?? '' }).trim(),

@@ -267,6 +267,10 @@ no central code-number module.
 - **Owns** `tickets`, `ticket_messages`, `ticket_templates`,
   `sub_ticket_templates`, settings. Templates and sub-tickets (Q29) are
   target-only in the dbml.
+- **Contract**: `ExportedTicketService.resolveBillableTicket` (B-31,
+  repository-only): a done, paid ticket out of warranty that `sale` may bill.
+  The billing link lives on `sale.quotations.ticket_id` /
+  `sale.invoices.ticket_id`; `sale` decides whether a ticket is already billed.
 
 ### 16. Human Resource - `human_resource` (was `hr`)
 

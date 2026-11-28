@@ -12,7 +12,7 @@ import {
 import { likePattern } from '@drizzle/search';
 import type { TPaginationResult } from '@ims-erp/common';
 import { paginationResult } from '@utils/pagination.util';
-import { and, asc, count, desc, eq, ilike, inArray, isNull, ne, or, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, ilike, inArray, isNull, ne, notInArray, or, sql } from 'drizzle-orm';
 import type { BunSQLDatabase } from 'drizzle-orm/bun-sql/postgres';
 import { inject, injectable } from 'tsyringe';
 import type {
@@ -27,6 +27,21 @@ import type {
 @injectable()
 export class QuotationRepository implements IQuotationRepository {
 	constructor(@inject(DRIZZLE_TOKEN) private readonly database: BunSQLDatabase) {}
+
+	async findLiveByTicket(ticketId: string): Promise<TQuotationSelect | null> {
+		const [row] = await this.database
+			.select()
+			.from(quotations)
+			.where(
+				and(
+					eq(quotations.ticketId, ticketId),
+					isNull(quotations.deletedAt),
+					notInArray(quotations.status, ['rejected', 'superseded', 'lost']),
+				),
+			)
+			.limit(1);
+		return row ?? null;
+	}
 
 	private live(id: string) {
 		return and(eq(quotations.id, id), isNull(quotations.deletedAt));

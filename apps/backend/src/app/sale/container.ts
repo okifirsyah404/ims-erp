@@ -17,6 +17,7 @@ import { SalesReturnRepository } from './repositories/sales-return.repository';
 import { SalesReturnService } from './services/sales-return.service';
 import { InvoiceRepository } from './repositories/invoice.repository';
 import { InvoiceService } from './services/invoice.service';
+import { TicketBillingService } from './services/ticket-billing.service';
 import { InvoiceLookupService } from './services/invoice-lookup.service';
 import { QuotationDeliveryService } from './services/quotation-delivery.service';
 import { BullQuotationSentDispatcher } from './queues/quotation-sent.queue';
@@ -25,6 +26,7 @@ import {
 	SALE_CODE_NUMBERING_REPOSITORY_TOKEN,
 	SALE_NUMBERING_SERVICE_TOKEN,
 	EXPORTED_ORDER_SERVICE_TOKEN,
+	TICKET_BILLING_SERVICE_TOKEN,
 	QUOTATION_SERVICE_TOKEN,
 	SALES_ORDER_REPOSITORY_TOKEN,
 	SALES_ORDER_SERVICE_TOKEN,
@@ -71,6 +73,8 @@ export function registerSales(container: DependencyContainer): void {
 		useClass: InvoiceRepository,
 	});
 	container.register(INVOICE_SERVICE_TOKEN, { useClass: InvoiceService });
+	// B-31: whether a paid ticket is billed; requires `registerTicket` (ExportedTicketService).
+	container.register(TICKET_BILLING_SERVICE_TOKEN, { useClass: TicketBillingService });
 	container.register(SALES_RETURN_REPOSITORY_TOKEN, { useClass: SalesReturnRepository });
 	container.register(SALES_RETURN_SERVICE_TOKEN, { useClass: SalesReturnService });
 	container.register(INVOICE_BILLING_SERVICE_TOKEN, { useClass: InvoiceBillingService });

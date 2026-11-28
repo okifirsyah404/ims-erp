@@ -36,6 +36,8 @@ export type TInvoiceFormInitial = {
 	customer?: TInvoiceCustomerOption | null;
 	title?: string;
 	lines?: { description: string; quantity: number; unitPriceMinor: number }[];
+	/** B-31: the paid ticket the invoice bills (sent with the draft). */
+	ticketId?: string;
 };
 
 /** Control ids in on-screen order (focus and error summary, RF-16). */
@@ -142,6 +144,7 @@ export function InvoiceForm({ initial, onCreated }: { initial?: TInvoiceFormInit
 		mutationFn: () =>
 			createStandaloneInvoice({
 				customerId: customer!.id,
+				ticketId: initial?.ticketId ?? null,
 				title: title.trim() || null,
 				dueDate,
 				vatEnabled,

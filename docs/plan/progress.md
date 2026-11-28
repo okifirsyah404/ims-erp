@@ -12,6 +12,69 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-11-29 - B-31 paid service tickets can be billed (ERP-0191)
+
+**Scope.** Step 8 task B-31 (KF-P1), from `main` (`0b884efe`, after B-30,
+B-42 and B-13 were merged).
+
+**Gate 1.** Read `docs/database/docs.dbml` (`ticket.tickets`,
+`sale.quotations`, `sale.invoices`), `module-ownership.md` (ticket, sale),
+`logical-references.md` (regenerated: 218 refs, two new to
+`ticket.tickets`), `integrity-and-consistency.md`, `data-dictionary.md`.
+
+**Gate 2 (manual grill, answers).** Link direction: `ticket_id` on the sale
+documents (nullable logical reference, indexed), not on `ticket.tickets` -
+sale owns the documents, so it decides "already billed" and a void/cancelled
+invoice frees the ticket without writing to the ticket module. Contract:
+`ExportedTicketService.resolveBillableTicket` (repository-only; no cycle,
+since ticket -> project -> sale already exists): done (resolved/closed), not
+in warranty, cost > 0, a customer. Live = invoice not void/cancelled,
+quotation not rejected/superseded/lost; a quotation revision copies the link.
+Money: the service cost is integer minor units, billed as one line (VAT by the
+B-42 rules). No database lock against two concurrent bills (service check).
+Rights: the ticket page reads `GET /sales/invoices/by-ticket/:ticketId`
+(`service_ticket:read`); the buttons need `invoice.create` /
+`quotation.create`. Only the owner holds both ticket read and billing
+rights today; giving finance/sales `service_ticket:read` is a role decision
+left open.
+
+**Schema.** `docs.dbml` first, then `sale.schema.ts`.
+`bun docs/database/gen-logical-references.ts` and
+`bun docs/database/validate-dbml.ts`: OK.
+`bunx --bun drizzle-kit generate --name erp0191_ticket_billing` →
+`20261128184746_erp0191_ticket_billing` (two nullable `ADD COLUMN`, two
+indexes; inspected). `bun run drizzle:migrate` applied it to the local dev
+DB.
+
+**Backend.** Ticket: `ExportedTicketService` + token + registration,
+`TicketNotBillableError` (keys composed per reason; dead-key prefix added).
+Sale: `TicketBillingService`, `findLiveByTicket` on the invoice and
+quotation repositories, `InvoiceService.create` / `QuotationService.create`
+take `ticketId`, `TicketAlreadyBilledError`, `TicketCustomerMismatchError`,
+`InvoiceTicketWithOrderError`, the by-ticket route. The authorization test
+containers register the new token. `module-ownership.md` updated.
+
+**Web-admin.** Ticket page Billing card (hint, Create invoice / Create
+quotation, or a link to the billing document); `/sales/invoices/new` sends the
+`ticketId`; `/sales/quotes/new?ticketId=` prefills the title and one service
+line and links the ticket. Locales `projects`, `api` en+id.
+
+**Checks.**
+- `bun test test/unit/service-ticket.service.test.ts test/unit/invoice-billing.service.test.ts`: 25 pass (5 new).
+- `bun run test` (root): 8/8 (backend 1715, web-admin 234, locales 110). `bun run lint`: 7/7, 0 errors. tsc backend and web-admin clean; web-admin build clean.
+- `bun docs/architecture/gen-role-permission.ts`: 819 routes (adds `GET /sales/invoices/by-ticket/:ticketId`).
+- Browser UAT `docs/adjustment/5-pengerjaan/uat/B-31.md`: 4/4 Valid. The owner (`admin`, signed in by the user) used Create invoice on the demo ticket (form prefilled, draft 0004/INV saved, card then links it) and checked Create quotation (prefilled, not saved); `customer_service_seed` resolved 0002/TKT, `finance_seed` billed it through the API (0003/INV, a second bill 409); the warranty ticket shows no card.
+
+**Seed (A-10).** `ticket-demo.seeder.ts`: one resolved paid ticket out of
+warranty (`DEMO/TKT/B31/0001`, Rp 350.000) for the first active customer
+(skipped when none); run twice: 1, then 0.
+
+**docs/database/.** Updated (`docs.dbml`, `logical-references.md`,
+`module-ownership.md`).
+
+**Next task.** B-40 (customer history and balance) or B-36 (ticket
+confirmation in the customer portal).
+
 ## 2026-11-29 - B-13 damaged customer returns are not sellable (ERP-0190)
 
 **Scope.** Step 8 task B-13 (M02 E5), rebased onto `main` (`6694f7fc`, after B-30 #186; migration regenerated after B-30's). ERP-0188 is

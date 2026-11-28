@@ -21,6 +21,7 @@ import {
 	isNull,
 	lte,
 	ne,
+	notInArray,
 	or,
 	sql,
 } from 'drizzle-orm';
@@ -53,6 +54,21 @@ export class InvoiceRepository implements TInvoiceRepository {
 	constructor(
 		@inject(DRIZZLE_TOKEN) private readonly database: BunSQLDatabase,
 	) {}
+
+	async findLiveByTicket(ticketId: string): Promise<TInvoiceSelect | null> {
+		const [row] = await this.database
+			.select()
+			.from(invoices)
+			.where(
+				and(
+					eq(invoices.ticketId, ticketId),
+					isNull(invoices.deletedAt),
+					notInArray(invoices.status, ['void', 'cancelled']),
+				),
+			)
+			.limit(1);
+		return row ?? null;
+	}
 
 	async findById(
 		organizationId: string,

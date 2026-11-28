@@ -9,11 +9,13 @@ import type { TTicketSelect } from '@drizzle/schemas/ticket.schema';
 import { createTicketSchema } from '../../src/app/ticket/contracts/ticket.contract';
 import {
 	TicketAssigneeError,
+	TicketNotBillableError,
 	TicketNotFoundError,
 	TicketReferenceError,
 	TicketStateError,
 } from '../../src/app/ticket/errors/ticket.errors';
 import { TicketService, type TTicketContext } from '../../src/app/ticket/services/ticket.service';
+import { ExportedTicketService } from '../../src/app/ticket/services/exported-ticket.service';
 
 const CUSTOMER = '0190a1b2-0000-7000-8000-00000000c001';
 const OTHER = '0190a1b2-0000-7000-8000-00000000c002';
@@ -139,5 +141,48 @@ describe('service tickets', () => {
 		await expect(service.start(other, ticket.id)).rejects.toBeInstanceOf(TicketNotFoundError);
 		expect((await service.list(other, { page: 1, limit: 20 })).data).toHaveLength(0);
 		expect((await service.start(cs, ticket.id)).status).toBe('in_progress');
+	});
+});
+
+describe('billable ticket (B-31, KF-P1)', () => {
+	const facade = () => new ExportedTicketService({ findById: async (id: string) => tickets.find((row) => row.id === id) ?? null });
+	const row = (extra: Partial<TTicketSelect>) => {
+		const ticket = {
+			id: crypto.randomUUID(),
+			code: '0009/TKT/IMS/XI/26',
+			customerId: CUSTOMER,
+			customerName: 'PT Maju',
+			status: 'resolved',
+			inWarranty: false,
+			serviceCost: 35_000_000,
+			deviceDescription: 'Door controller',
+			serialNumber: 'XX-404',
+			...extra,
+		} as TTicketSelect;
+		tickets.push(ticket);
+		return ticket;
+	};
+
+	test('a resolved or closed paid ticket out of warranty is billable', async () => {
+		const resolved = row({});
+		expect(await facade().resolveBillableTicket(resolved.id)).toEqual({
+			id: resolved.id,
+			code: '0009/TKT/IMS/XI/26',
+			customerId: CUSTOMER,
+			customerName: 'PT Maju',
+			serviceCost: 35_000_000,
+			deviceDescription: 'Door controller',
+			serialNumber: 'XX-404',
+		});
+		const closed = row({ status: 'closed' });
+		expect((await facade().resolveBillableTicket(closed.id)).id).toBe(closed.id);
+	});
+
+	test('under warranty, not done, without cost or customer: not billable', async () => {
+		await expect(facade().resolveBillableTicket(row({ inWarranty: true }).id)).rejects.toBeInstanceOf(TicketNotBillableError);
+		await expect(facade().resolveBillableTicket(row({ status: 'in_progress' }).id)).rejects.toBeInstanceOf(TicketNotBillableError);
+		await expect(facade().resolveBillableTicket(row({ serviceCost: 0 }).id)).rejects.toBeInstanceOf(TicketNotBillableError);
+		await expect(facade().resolveBillableTicket(row({ customerId: null }).id)).rejects.toBeInstanceOf(TicketNotBillableError);
+		await expect(facade().resolveBillableTicket(crypto.randomUUID())).rejects.toBeInstanceOf(TicketNotFoundError);
 	});
 });

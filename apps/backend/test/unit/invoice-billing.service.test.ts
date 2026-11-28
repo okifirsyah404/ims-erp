@@ -18,7 +18,11 @@ import {
 	InvoiceNotVoidableError,
 	InvoiceOrderUnavailableError,
 	InvoiceTermError,
+	InvoiceTicketWithOrderError,
 } from '../../src/app/sale/errors/invoice.errors';
+import { TicketAlreadyBilledError, TicketCustomerMismatchError } from '../../src/app/sale/errors/ticket-billing.errors';
+import { TicketBillingService } from '../../src/app/sale/services/ticket-billing.service';
+import { TicketNotBillableError } from '../../src/app/ticket/errors/ticket.errors';
 import { InvoiceService } from '../../src/app/sale/services/invoice.service';
 import { InvoiceBillingService } from '../../src/app/sale/services/invoice-billing.service';
 import { computeTerm, nextPlannedTerm, sumTerms } from '../../src/app/sale/utils/invoice-terms';
@@ -378,5 +382,69 @@ describe('invoice without a sales order (B-42, KF-S6)', () => {
 		// The issue form may supply it.
 		const issued = await h.invoices.issue(ctx, draft.id, { issueDate: '2026-11-29', dueDate: '2026-12-15' });
 		expect(issued).toMatchObject({ status: 'issued', dueDate: '2026-12-15' });
+	});
+});
+
+/* ------------------------------------------------------------------ */
+/* B-31 (KF-P1): a paid service ticket billed once                     */
+/* ------------------------------------------------------------------ */
+
+const TICKET = '0190a1b2-0000-7000-8000-0000000000e1';
+const WARRANTY_TICKET = '0190a1b2-0000-7000-8000-0000000000e2';
+
+function ticketBillingHarness() {
+	const h = freeInvoiceHarness();
+	const liveQuotations: { id: string; code: string; status: string; ticketId: string }[] = [];
+	const billing = new TicketBillingService(
+		{
+			resolveBillableTicket: async (id: string) => {
+				if (id === WARRANTY_TICKET) throw new TicketNotBillableError('inWarranty');
+				return { id, code: '0009/TKT/IMS/XI/26', customerId: ACTIVE_CUSTOMER, customerName: 'PT Servis Jaya', serviceCost: 35_000_000, deviceDescription: 'Door controller', serialNumber: null };
+			},
+		},
+		{
+			findLiveByTicket: async (ticketId: string) =>
+				h.invoiceRows.find((row) => (row as { ticketId?: string }).ticketId === ticketId && !['void', 'cancelled'].includes(row.status)) ?? null,
+		},
+		{
+			findLiveByTicket: async (ticketId: string) => (liveQuotations.find((row) => row.ticketId === ticketId) as never) ?? null,
+		},
+	);
+	(h.invoices as unknown as { ticketBilling: TicketBillingService }).ticketBilling = billing;
+	return { ...h, billing, liveQuotations };
+}
+
+const ticketBody = (extra: Record<string, unknown> = {}) =>
+	freeBody({ ticketId: TICKET, title: 'Tiket servis 0009/TKT/IMS/XI/26', items: [{ description: 'Jasa servis', quantity: 1, unitPrice: 35_000_000 }], ...extra });
+
+describe('billing a paid ticket (B-31, KF-P1)', () => {
+	test('one invoice per ticket: the link is stored, a second bill is refused, the ticket page sees it', async () => {
+		const h = ticketBillingHarness();
+		const invoice = await h.invoices.create(ctx, ticketBody());
+		expect(invoice).toMatchObject({ ticketId: TICKET, orderId: null, subtotal: 35_000_000 });
+		await expect(h.invoices.create(ctx, ticketBody())).rejects.toBeInstanceOf(TicketAlreadyBilledError);
+		expect(await h.billing.billingOf(TICKET)).toEqual({
+			invoice: { id: invoice.id, code: invoice.code, status: 'draft' },
+			quotation: null,
+		});
+	});
+
+	test('a voided or cancelled invoice frees the ticket; a live SPH blocks it', async () => {
+		const h = ticketBillingHarness();
+		const first = await h.invoices.create(ctx, ticketBody());
+		Object.assign(first, { status: 'cancelled' });
+		const second = await h.invoices.create(ctx, ticketBody());
+		expect(second.ticketId).toBe(TICKET);
+		Object.assign(second, { status: 'void' });
+		h.liveQuotations.push({ id: 'q1', code: '0001/QT/IMS/XI/26', status: 'sent', ticketId: TICKET });
+		await expect(h.invoices.create(ctx, ticketBody())).rejects.toBeInstanceOf(TicketAlreadyBilledError);
+	});
+
+	test('a warranty ticket, another customer or an order invoice cannot bill the ticket', async () => {
+		const h = ticketBillingHarness();
+		await expect(h.invoices.create(ctx, ticketBody({ ticketId: WARRANTY_TICKET }))).rejects.toBeInstanceOf(TicketNotBillableError);
+		await expect(h.billing.assertBillable(TICKET, '0190a1b2-0000-7000-8000-0000000000ff')).rejects.toBeInstanceOf(TicketCustomerMismatchError);
+		await expect(h.invoices.create(ctx, ticketBody({ orderId: ORDER }))).rejects.toBeInstanceOf(InvoiceTicketWithOrderError);
+		expect(h.invoiceRows).toEqual([]);
 	});
 });

@@ -182,6 +182,8 @@ export const quotations = saleSchema.table(
 			.notNull(),
 		/** Logical reference to project.leads.id — cross-module FK omitted. */
 		leadId: uuid('lead_id'),
+		/** B-31: logical reference to ticket.tickets.id (the paid ticket billed) — cross-module FK omitted. */
+		ticketId: uuid('ticket_id'),
 		attention: varchar('attention', { length: 200 }),
 		status: text('status').$type<QuotationStatus>().notNull().default('draft'),
 		quotationDate: date('quotation_date').notNull(),
@@ -223,6 +225,7 @@ export const quotations = saleSchema.table(
 		index('quotations_base_code_idx').on(table.baseCode),
 		index('quotations_customer_id_idx').on(table.customerId),
 		index('quotations_company_id_idx').on(table.companyId),
+		index('quotations_ticket_id_idx').on(table.ticketId),
 		index('quotations_status_idx').on(table.status),
 		index('quotations_created_by_idx').on(table.createdBy),
 		check(
@@ -679,6 +682,8 @@ export const invoices = saleSchema.table(
 		customerSnapshot: jsonb('customer_snapshot').$type<TCustomerSnapshot | null>(),
 		/** Plain id of a row in sale.orders (same module). */
 		orderId: uuid('order_id'),
+		/** B-31: logical reference to ticket.tickets.id (the paid ticket billed) — cross-module FK omitted. */
+		ticketId: uuid('ticket_id'),
 		/** Logical reference to project.projects.id, stamped at issue (ERP-0141). */
 		projectId: uuid('project_id'),
 		orderCode: varchar('order_code', { length: 32 }),
@@ -728,6 +733,7 @@ export const invoices = saleSchema.table(
 		index('invoices_customer_id_idx').on(table.customerId),
 		index('invoices_company_id_idx').on(table.companyId),
 		index('invoices_order_id_idx').on(table.orderId),
+		index('invoices_ticket_id_idx').on(table.ticketId),
 		index('invoices_status_idx').on(table.status),
 		index('invoices_due_date_idx').on(table.dueDate),
 		index('invoices_term_kind_idx').on(table.termKind),

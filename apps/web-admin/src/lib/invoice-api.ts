@@ -239,8 +239,25 @@ export type TStandaloneInvoiceInput = {
 	dueDate: string;
 	vatEnabled: boolean;
 	notes: string | null;
+	/** B-31: the paid service ticket this invoice bills. */
+	ticketId?: string | null;
 	items: TStandaloneInvoiceLine[];
 };
+
+/** B-31: the live SPH and invoice billing a ticket (`null` = not billed yet). */
+export type TTicketBilling = {
+	invoice: { id: string; code: string | null; status: TInvoiceStatus } | null;
+	quotation: { id: string; code: string; status: string } | null;
+};
+
+/** B-31: what bills a ticket; gated by `service_ticket:read`. */
+export function ticketBillingQueryOptions(ticketId: string, enabled: boolean) {
+	return queryOptions({
+		queryKey: ['finance', 'ticket-billing', ticketId] as const,
+		queryFn: async () => (await request<TTicketBilling>(`/sales/invoices/by-ticket/${ticketId}`)).data as TTicketBilling,
+		enabled,
+	});
+}
 
 /**
  * Creates a draft invoice without a sales order (B-42, KF-S6).

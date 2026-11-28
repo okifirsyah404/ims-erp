@@ -1,5 +1,6 @@
 import type { DependencyContainer } from 'tsyringe';
 import {
+	EXPORTED_TICKET_SERVICE_TOKEN,
 	TICKET_CODE_NUMBERING_REPOSITORY_TOKEN,
 	TICKET_MESSAGE_REPOSITORY_TOKEN,
 	TICKET_NUMBERING_SERVICE_TOKEN,
@@ -11,6 +12,7 @@ import { TicketMessageRepository } from './repositories/ticket-message.repositor
 import { TicketRepository } from './repositories/ticket.repository';
 import { TicketNumberingService } from './services/ticket-numbering.service';
 import { TicketService } from './services/ticket.service';
+import { ExportedTicketService } from './services/exported-ticket.service';
 
 export * from './constants/di';
 
@@ -29,4 +31,6 @@ export function registerTicket(container: DependencyContainer): void {
 	container.register(TICKET_CODE_NUMBERING_REPOSITORY_TOKEN, { useClass: TicketCodeNumberingRepository });
 	container.register(TICKET_NUMBERING_SERVICE_TOKEN, { useClass: TicketNumberingService });
 	container.register(TICKET_SERVICE_TOKEN, { useClass: TicketService });
+	// B-31: repository-only facade `sale` reads to bill a paid ticket.
+	container.register(EXPORTED_TICKET_SERVICE_TOKEN, { useClass: ExportedTicketService });
 }

@@ -94,6 +94,8 @@ export const quotationBodySchema = z
 		vatRateBps: z.number().int().min(0).max(10_000).nullish(),
 		notes: optionalText(4000),
 		terms: optionalText(8000),
+		/** B-31: the paid service ticket this SPH bills (set on create only). */
+		ticketId: z.uuid().nullish(),
 		lines: z.array(quotationLineSchema).min(1).max(200),
 	})
 	.refine((body) => !body.validUntil || !body.quotationDate || body.validUntil >= body.quotationDate, {

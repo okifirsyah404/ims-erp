@@ -152,6 +152,8 @@ export type TQuotationInput = {
 	customerId: string;
 	companyId: string | null;
 	leadId?: string | null;
+	/** B-31: the paid service ticket this SPH bills (create only). */
+	ticketId?: string | null;
 	title: string;
 	heading: string | null;
 	attention: string | null;

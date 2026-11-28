@@ -39,6 +39,11 @@ class FakeQuotations implements IQuotationRepository {
 	history: TQuotationStatusHistorySelect[] = [];
 	private seq = 0;
 
+	// B-31: tickets billed by a live SPH.
+	async findLiveByTicket(ticketId: string) {
+		return this.rows.find((row) => row.ticketId === ticketId && !['rejected', 'superseded', 'lost'].includes(row.status)) ?? null;
+	}
+
 	private log(quotationId: string, fromStatus: string | null, toStatus: string, by: string) {
 		this.history.push({ quotationId, fromStatus, toStatus, changedBy: by } as TQuotationStatusHistorySelect);
 	}
