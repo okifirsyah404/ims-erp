@@ -253,6 +253,8 @@ async function seedStock(input: {
 			productOrganizationId: organizationId,
 		});
 	}
+	// B-13: a damaged customer return held apart from the sellable stock.
+	await ensureDamagedReturn({ warehouseId: globalWarehouse, sku: 'CMP-PSU-12V', quantity: '2.000', productOrganizationId: organizationId });
 	if (organizationId === null) return;
 	for (const entry of SEED_ORG_STOCK) {
 		await ensureOpeningStock({
@@ -263,6 +265,93 @@ async function seedStock(input: {
 			productOrganizationId: organizationId,
 		});
 	}
+}
+
+/**
+ * B-13: one damaged customer return in the global warehouse, so the Stock list
+ * shows a Damaged quantity that is not available.
+ *
+ * @remarks
+ * Written like the service would: a `return_in` movement whose whole quantity
+ * is damaged, and the balance's on hand and damaged both raised (available
+ * unchanged). Idempotent on `reference_type = 'seed_damaged'`. Runs after the
+ * opening stock, so the balance row exists.
+ */
+async function ensureDamagedReturn(input: {
+	warehouseId: string;
+	sku: string;
+	quantity: string;
+	productOrganizationId: string | null;
+}): Promise<void> {
+	const { warehouseId, sku, quantity, productOrganizationId } = input;
+	// The seeded catalogue may be global or the organization's: take the
+	// organization's row first, else the global one.
+	const candidates = await drizzleDB
+		.select({ id: products.id, organizationId: products.organizationId })
+		.from(products)
+		.where(and(eq(products.sku, sku), isNull(products.deletedAt)));
+	const product =
+		candidates.find((row) => row.organizationId === productOrganizationId) ?? candidates.find((row) => row.organizationId === null);
+	if (!product) return;
+	const [existing] = await drizzleDB
+		.select({ id: movements.id })
+		.from(movements)
+		.where(
+			and(
+				isNull(movements.organizationId),
+				eq(movements.warehouseId, warehouseId),
+				eq(movements.productId, product.id),
+				eq(movements.referenceType, 'seed_damaged'),
+			),
+		)
+		.limit(1);
+	if (existing) return;
+
+	const now = new Date();
+	await drizzleDB.transaction(async (tx) => {
+		await tx.insert(movements).values({
+			organizationId: null,
+			code: `MV-SEEDDMG-${warehouseId.slice(0, 8)}-${sku}`.slice(0, 32),
+			movementType: 'return_in',
+			productId: product.id,
+			warehouseId,
+			quantity,
+			damagedQuantity: quantity,
+			referenceType: 'seed_damaged',
+			referenceId: sku,
+			status: 'posted',
+			occurredAt: now,
+			notes: 'Damaged customer return seeded by database/seeders (B-13)',
+			createdAt: now,
+		});
+		const raised = await tx
+			.update(stocks)
+			.set({
+				quantityOnHand: sql`${stocks.quantityOnHand} + ${quantity}::numeric`,
+				quantityDamaged: sql`${stocks.quantityDamaged} + ${quantity}::numeric`,
+				updatedAt: now,
+			})
+			.where(and(isNull(stocks.organizationId), eq(stocks.warehouseId, warehouseId), eq(stocks.productId, product.id), isNull(stocks.binId)))
+			.returning({ id: stocks.id });
+		if (raised.length === 0) {
+			// No balance yet: the damaged units are the whole balance (none available).
+			await tx.insert(stocks).values({
+				organizationId: null,
+				productId: product.id,
+				warehouseId,
+				binId: null,
+				quantityOnHand: quantity,
+				quantityReserved: '0',
+				quantityDamaged: quantity,
+				quantityAvailable: '0',
+				averageCost: 0,
+				totalValue: 0,
+				createdAt: now,
+				updatedAt: now,
+			});
+		}
+	});
+	logger.info({ sku, warehouseId, quantity }, 'Seeded damaged return');
 }
 
 /** Records one opening receipt and its balance when absent. */

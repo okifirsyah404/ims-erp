@@ -3,7 +3,7 @@ import { itemSerials, stocks } from '@drizzle/schemas/inventory.schema';
 import type { TPaginationResult } from '@ims-erp/common';
 import { paginationResult } from '@utils/pagination.util';
 import type { BunSQLDatabase } from 'drizzle-orm/bun-sql/postgres';
-import { and, count, eq, gt, inArray, isNull, sql } from 'drizzle-orm';
+import { and, count, eq, gt, inArray, isNull, or, sql } from 'drizzle-orm';
 import { inject, injectable } from 'tsyringe';
 import type {
 	IStockRepository,
@@ -51,10 +51,13 @@ export class StockRepository implements IStockRepository {
 			productId,
 			binId,
 			inStockOnly,
+			includeShared,
 		} = request;
 
 		const where = and(
-			...scopeFilter(scopeOrganizationId),
+			...(includeShared && typeof scopeOrganizationId === 'string'
+				? [or(eq(stocks.organizationId, scopeOrganizationId), isNull(stocks.organizationId))]
+				: scopeFilter(scopeOrganizationId)),
 			warehouseId ? eq(stocks.warehouseId, warehouseId) : undefined,
 			productId ? eq(stocks.productId, productId) : undefined,
 			binId ? eq(stocks.binId, binId) : undefined,
@@ -182,11 +185,15 @@ export class StockRepository implements IStockRepository {
 			);
 		}
 
+		// B-13: damaged units move with their own signed part; available never
+		// counts them.
+		const damaged = delta.damagedQuantity ?? '0';
 		const [row] = await db
 			.update(stocks)
 			.set({
 				quantityOnHand: sql`${stocks.quantityOnHand} + ${delta.quantity}`,
-				quantityAvailable: sql`${stocks.quantityOnHand} + ${delta.quantity} - ${stocks.quantityReserved}`,
+				quantityDamaged: sql`${stocks.quantityDamaged} + ${damaged}`,
+				quantityAvailable: sql`${stocks.quantityOnHand} + ${delta.quantity} - ${stocks.quantityReserved} - (${stocks.quantityDamaged} + ${damaged})`,
 				lastMovementAt: sql`greatest(coalesce(${stocks.lastMovementAt}, ${delta.occurredAt.getTime()}), ${delta.occurredAt.getTime()})`,
 				updatedAt: now,
 			})
@@ -196,6 +203,10 @@ export class StockRepository implements IStockRepository {
 				and(
 					keyPredicate(key),
 					sql`${stocks.quantityOnHand} + ${delta.quantity} >= 0`,
+					// Neither the damaged part nor the sellable part may go negative:
+					// a delivery cannot take damaged units (B-13).
+					sql`${stocks.quantityDamaged} + ${damaged} >= 0`,
+					sql`(${stocks.quantityOnHand} + ${delta.quantity}) - (${stocks.quantityDamaged} + ${damaged}) >= 0`,
 				),
 			)
 			.returning();
@@ -205,12 +216,13 @@ export class StockRepository implements IStockRepository {
 			// still hold the FOR UPDATE lock, so re-reading gives the exact
 			// balance the refused update saw — no race can change it now.
 			const [current] = await db
-				.select({ onHand: stocks.quantityOnHand })
+				.select({ onHand: stocks.quantityOnHand, damaged: stocks.quantityDamaged })
 				.from(stocks)
 				.where(keyPredicate(key))
 				.limit(1);
+			// What could have left: sellable units (damaged ones never do, B-13).
 			throw new InsufficientStockError(
-				current?.onHand ?? '0',
+				(Number(current?.onHand ?? '0') - Number(current?.damaged ?? '0')).toFixed(3),
 				Number(delta.quantity).toFixed(3),
 			);
 		}
@@ -230,6 +242,7 @@ export class StockRepository implements IStockRepository {
 		quantity: string,
 		lastMovementAt: Date | null,
 		tx?: TTx,
+		damagedQuantity = '0',
 	): Promise<TStockSelect> {
 		const now = new Date();
 		const db = tx ?? this.database;
@@ -243,7 +256,8 @@ export class StockRepository implements IStockRepository {
 				binId: key.binId,
 				quantityOnHand: quantity,
 				quantityReserved: '0',
-				quantityAvailable: quantity,
+				quantityDamaged: damagedQuantity,
+				quantityAvailable: sql`${quantity}::numeric - ${damagedQuantity}::numeric`,
 				lastMovementAt,
 				createdAt: now,
 			})
@@ -251,7 +265,8 @@ export class StockRepository implements IStockRepository {
 				target: conflictTarget(key.scopeOrganizationId),
 				set: {
 					quantityOnHand: quantity,
-					quantityAvailable: sql`${quantity}::numeric - ${stocks.quantityReserved}`,
+					quantityDamaged: damagedQuantity,
+					quantityAvailable: sql`${quantity}::numeric - ${stocks.quantityReserved} - ${damagedQuantity}::numeric`,
 					lastMovementAt,
 					updatedAt: now,
 				},
@@ -265,7 +280,7 @@ export class StockRepository implements IStockRepository {
 	async lockForCost(
 		key: TStockKey,
 		tx: TTx,
-	): Promise<{ quantityOnHand: string; averageCost: number; totalValue: number }> {
+	): Promise<{ quantityOnHand: string; averageCost: number; totalValue: number; quantityDamaged?: string }> {
 		// Create the row first (no-op when present) so the lock always has a
 		// row to hold: two first-ever receipts then serialize on it.
 		await tx
@@ -288,6 +303,7 @@ export class StockRepository implements IStockRepository {
 		const [row] = await tx
 			.select({
 				quantityOnHand: stocks.quantityOnHand,
+				quantityDamaged: stocks.quantityDamaged,
 				averageCost: stocks.averageCost,
 				totalValue: stocks.totalValue,
 			})

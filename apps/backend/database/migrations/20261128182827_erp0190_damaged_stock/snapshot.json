@@ -1,0 +1,171 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "404a0f26-9a4d-4060-8a63-64de5bf8c125",
+  "prevIds": [
+    "ddfd2d2f-bf67-46f5-9042-3d23e52a64eb"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "inventory",
+        "movements",
+        "damaged_quantity"
+      ],
+      "writes": [
+        "s|col|inventory.movements.damaged_quantity",
+        "n|col|inventory.movements.damaged_quantity",
+        "e|col|inventory.movements.damaged_quantity"
+      ],
+      "reads": [
+        "n|tbl|inventory.movements",
+        "n|sch|inventory"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "inventory",
+        "stocks",
+        "quantity_damaged"
+      ],
+      "writes": [
+        "s|col|inventory.stocks.quantity_damaged",
+        "n|col|inventory.stocks.quantity_damaged",
+        "e|col|inventory.stocks.quantity_damaged"
+      ],
+      "reads": [
+        "n|tbl|inventory.stocks",
+        "n|sch|inventory"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "inventory",
+        "movements"
+      ],
+      "writes": [
+        "s|ck|inventory.movements.movements_damaged_quantity_check",
+        "n|ck|inventory.movements.movements_damaged_quantity_check",
+        "e|ck|inventory.movements.movements_damaged_quantity_check",
+        "n|con|inventory.movements.movements_damaged_quantity_check"
+      ],
+      "reads": [
+        "n|tbl|inventory.movements",
+        "n|sch|inventory",
+        "n|col|inventory.movements.damaged_quantity",
+        "n|col|inventory.movements.quantity"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "inventory",
+        "stocks"
+      ],
+      "writes": [
+        "s|ck|inventory.stocks.stocks_damaged_check",
+        "n|ck|inventory.stocks.stocks_damaged_check",
+        "e|ck|inventory.stocks.stocks_damaged_check",
+        "n|con|inventory.stocks.stocks_damaged_check"
+      ],
+      "reads": [
+        "n|tbl|inventory.stocks",
+        "n|sch|inventory",
+        "n|col|inventory.stocks.quantity_damaged",
+        "n|col|inventory.stocks.quantity_on_hand"
+      ]
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "inventory",
+        "stocks"
+      ],
+      "writes": [
+        "s|ck|inventory.stocks.stocks_available_check"
+      ],
+      "reads": [
+        "n|tbl|inventory.stocks",
+        "n|sch|inventory",
+        "n|col|inventory.stocks.quantity_available",
+        "n|col|inventory.stocks.quantity_on_hand",
+        "n|col|inventory.stocks.quantity_reserved",
+        "n|col|inventory.stocks.quantity_damaged",
+        "e|col|inventory.stocks.quantity_available",
+        "e|col|inventory.stocks.quantity_on_hand",
+        "e|col|inventory.stocks.quantity_reserved"
+      ],
+      "sqlHash": "be002ce1334dcf1c"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "movements",
+        "name": "damaged_quantity",
+        "type": "numeric(18,3)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'0'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "stocks",
+        "name": "quantity_damaged",
+        "type": "numeric(18,3)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'0'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "movements",
+        "name": "movements_damaged_quantity_check",
+        "value": "damaged_quantity >= 0 AND damaged_quantity <= abs(quantity)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "stocks",
+        "name": "stocks_damaged_check",
+        "value": "quantity_damaged >= 0 AND quantity_damaged <= quantity_on_hand",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"inventory\",\"stocks\",\"stocks_available_check\"]",
+      "set": {
+        "value": "quantity_available = quantity_on_hand - quantity_reserved - quantity_damaged"
+      }
+    }
+  ]
+}

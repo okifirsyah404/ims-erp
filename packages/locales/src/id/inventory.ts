@@ -60,6 +60,7 @@ const inventory = {
 	'stock.bin': 'Penyimpanan',
 	'stock.onHand': 'Tersedia fisik',
 	'stock.reserved': 'Direservasi',
+	'stock.damaged': 'Rusak',
 	'stock.available': 'Bisa dipakai',
 	'stock.lastMovement': 'Pergerakan terakhir',
 	'stock.scope': 'Cakupan',

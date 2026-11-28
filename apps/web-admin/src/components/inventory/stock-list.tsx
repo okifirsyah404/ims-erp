@@ -154,6 +154,15 @@ export function StockList({
 				},
 			},
 			{
+				// B-13: damaged returns stay on hand but are never available.
+				accessorKey: 'quantityDamaged',
+				header: t('inventory:stock.damaged'),
+				meta: {
+					align: 'right',
+					cellClassName: 'font-mono text-muted-foreground',
+				},
+			},
+			{
 				accessorKey: 'quantityAvailable',
 				header: t('inventory:stock.available'),
 				meta: { align: 'right', cellClassName: 'font-mono font-medium' },

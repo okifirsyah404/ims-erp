@@ -263,13 +263,15 @@ describe('stock routes — scope is never taken from the request', () => {
 		expect(capture.balanceScope).toBe(fixture.orgA);
 	});
 
-	test('a tenant caller with no scope filter is pinned to its own organization', async () => {
+	test('a tenant caller with no scope filter is pinned to its own organization, plus the shared rows', async () => {
 		const response = await app.handle(
 			jsonRequest('GET', '/stock/balances', WAREHOUSE_USER),
 		);
 
 		expect(response.status).toBe(200);
 		expect(capture.balanceScope).toBe(fixture.orgA);
+		// B-13 UAT: the global warehouse's balances belong on the Stock list too.
+		expect(capture.balanceIncludeShared).toBe(true);
 	});
 
 	test('a tenant caller may ask for the shared (global) scope', async () => {
@@ -281,6 +283,7 @@ describe('stock routes — scope is never taken from the request', () => {
 		// not tenant data — `null` (shared rows) is allowed for everyone.
 		expect(response.status).toBe(200);
 		expect(capture.balanceScope).toBeNull();
+		expect(capture.balanceIncludeShared).toBe(false);
 	});
 
 	test('the ledger read applies the same narrowing', async () => {

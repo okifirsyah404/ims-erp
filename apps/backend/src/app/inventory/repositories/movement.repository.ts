@@ -43,6 +43,18 @@ const signedQuantitySql = sql<string>`
 	END
 `;
 
+/** B-13: the damaged part, signed like {@link signedQuantitySql}. */
+const signedDamagedSql = sql<string>`
+	CASE
+		WHEN ${movements.status} = 'draft' THEN 0
+		WHEN ${movements.movementType} IN (${sql.join(
+			OUTBOUND_TYPES.map((type) => sql`${type}`),
+			sql`, `,
+		)}) THEN -${movements.damagedQuantity}
+		ELSE ${movements.damagedQuantity}
+	END
+`;
+
 /**
  * Computes a movement's signed contribution to a balance.
  *
@@ -254,6 +266,7 @@ export class MovementRepository implements IMovementRepository {
 			warehouseId: string;
 			binId: string | null;
 			quantity: string;
+			damaged?: string;
 		}>
 	> {
 		const rows = await this.database
@@ -262,6 +275,7 @@ export class MovementRepository implements IMovementRepository {
 				warehouseId: movements.warehouseId,
 				binId: movements.binId,
 				quantity: sql<string>`sum(${signedQuantitySql})`,
+				damaged: sql<string>`sum(${signedDamagedSql})`,
 			})
 			.from(movements)
 			.where(

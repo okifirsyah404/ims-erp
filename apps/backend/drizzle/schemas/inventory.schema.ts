@@ -607,6 +607,8 @@ export const movements = inventorySchema.table(
 		fromLocation: text('from_location'),
 		toLocation: text('to_location'),
 		quantity: numeric('quantity', { precision: 18, scale: 3 }).notNull(),
+		/** B-13: the part of `quantity` that is damaged stock (positive). */
+		damagedQuantity: numeric('damaged_quantity', { precision: 18, scale: 3 }).notNull().default('0'),
 		/** IDR minor units the movement was valued at (moving average). */
 		unitCost: money('unit_cost').notNull().default(0),
 		referenceType: text('reference_type'),
@@ -643,6 +645,7 @@ export const movements = inventorySchema.table(
 		),
 		check('movements_status_check', sql`status IN ('draft', 'posted', 'reversed')`),
 		check('movements_quantity_check', sql`quantity <> 0`),
+		check('movements_damaged_quantity_check', sql`damaged_quantity >= 0 AND damaged_quantity <= abs(quantity)`),
 		check(
 			'movements_owner_check',
 			sql`(product_id IS NOT NULL AND item_id IS NULL) OR (product_id IS NULL AND item_id IS NOT NULL)`,
@@ -693,6 +696,8 @@ export const stocks = inventorySchema.table(
 		})
 			.notNull()
 			.default('0'),
+		/** B-13: damaged units in the balance; part of on hand, never available. */
+		quantityDamaged: numeric('quantity_damaged', { precision: 18, scale: 3 }).notNull().default('0'),
 		quantityAvailable: numeric('quantity_available', {
 			precision: 18,
 			scale: 3,
@@ -727,10 +732,11 @@ export const stocks = inventorySchema.table(
 		index('stocks_product_id_idx').on(table.productId),
 		check(
 			'stocks_available_check',
-			sql`quantity_available = quantity_on_hand - quantity_reserved`,
+			sql`quantity_available = quantity_on_hand - quantity_reserved - quantity_damaged`,
 		),
 		check('stocks_on_hand_check', sql`quantity_on_hand >= 0`),
 		check('stocks_reserved_check', sql`quantity_reserved >= 0`),
+		check('stocks_damaged_check', sql`quantity_damaged >= 0 AND quantity_damaged <= quantity_on_hand`),
 	],
 );
 
