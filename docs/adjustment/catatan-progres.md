@@ -2239,6 +2239,20 @@ tidak dipakai.
 
 Tidak ada perubahan kode.
 
+## 2026-11-29 - B-36 Tombol konfirmasi tiket di portal pelanggan (ERP-0193)
+
+Branch `feat/b-36-konfirmasi-tiket-portal`, belum di-push.
+
+- Tiket yang sudah **selesai diperbaiki** oleh tim kini menampilkan kartu
+  **Konfirmasi selesai** di halaman tiket portal pelanggan (ponsel dan
+  desktop), dengan teks bantuan dan dialog konfirmasi.
+- Setelah pelanggan menekan tombol, tiket **Ditutup** di ERP dan tercatat
+  "Dikonfirmasi pelanggan · Portal pelanggan" di web-admin.
+- Teks kartu mengikuti bahasa portal (Inggris bawaan, Indonesia bila dipilih).
+- Tanpa perubahan skema atau backend. Seeder: satu tiket selesai diperbaiki
+  untuk pelanggan yang punya login portal.
+- UAT: [`5-pengerjaan/uat/B-36.md`](5-pengerjaan/uat/B-36.md), 3/3 Valid.
+
 ## 2026-11-29 - B-40 Riwayat dan saldo pelanggan (ERP-0192)
 
 Branch `feat/b-40-riwayat-pelanggan`, belum di-push.

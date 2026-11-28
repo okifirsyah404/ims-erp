@@ -443,6 +443,23 @@ describe("authenticated reads", () => {
     expect(header(calls[0]!, "content-type")).toBe("application/json");
   });
 
+  test("confirmTicket POSTs to the ticket's confirm route and returns the closed ticket (B-36)", async () => {
+    const closed = { ...backendTicket, status: "resolved", stage: 4, agent: { name: "Support", initials: "SU", online: false, replyLabel: "" }, messages: [], quickReplies: [], canConfirm: false };
+    const { calls, fetcher } = mockFetch(() => envelope(closed));
+    const ticket = await sourceWith(fetcher).confirmTicket(session, backendTicket.id);
+    expect(calls).toHaveLength(1);
+    expect(calls[0]!.init.method).toBe("POST");
+    expect(calls[0]!.url.pathname).toBe(`${PREFIX}/tickets/${backendTicket.id}/confirm`);
+    expect(header(calls[0]!, "cookie")).toBe(COOKIE);
+    expect(ticket.status).toBe("resolved");
+    expect(ticket.canConfirm).toBe(false);
+  });
+
+  test("confirmTicket relays the ERP's 422 for a ticket that is not waiting for confirmation", async () => {
+    const { fetcher } = mockFetch(() => errorEnvelope(422, "Only a resolved ticket can be confirmed"));
+    await expect(sourceWith(fetcher).confirmTicket(session, backendTicket.id)).rejects.toMatchObject({ status: 422 });
+  });
+
   test("products and warranty: the `<certificate>:<line>` id keeps its colon in the path", async () => {
     const productId = "5d4c3b2a-0000-4000-8000-000000000030:0";
     const device = {

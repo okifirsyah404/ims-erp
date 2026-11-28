@@ -1,0 +1,53 @@
+---
+import CircleCheck from "@lucide/astro/icons/circle-check";
+import { actions } from "astro:actions";
+import AppButton from "../../components/customer/AppButton.astro";
+import type { PortalLanguage } from "@/lib/language";
+
+/**
+ * B-36: "Confirm fixed" for a ticket the team resolved (ERP `resolved`, portal
+ * `awaiting_you`). Posting it closes the ticket in the ERP; a native confirm dialog
+ * asks first, because a closed ticket cannot be reopened (the customer opens a new one).
+ * The copy follows the portal language cookie (English default, Indonesian on request).
+ */
+interface Props {
+  ticketId: string;
+  number: string;
+  language: PortalLanguage;
+  error?: string;
+  class?: string;
+}
+
+const { ticketId, number, language, error, class: className } = Astro.props;
+const copy =
+  language === "id"
+    ? {
+        title: "Perbaikan sudah selesai?",
+        hint: "Tim kami menandai tiket ini selesai diperbaiki. Bila perangkat sudah berfungsi normal, konfirmasi agar tiket ditutup. Bila belum, balas di percakapan di atas dan tim kami akan melanjutkan.",
+        button: "Konfirmasi selesai",
+        ask: `Tutup tiket ${number}? Tiket yang sudah ditutup tidak bisa dibuka lagi; buka tiket baru bila masalahnya muncul lagi.`,
+      }
+    : {
+        title: "Is it fixed?",
+        hint: "Our team marked this ticket as fixed. If the device works normally again, confirm so the ticket is closed. If not, reply in the conversation above and the team will continue.",
+        button: "Confirm fixed",
+        ask: `Close ticket ${number}? A closed ticket cannot be reopened; open a new ticket if the issue comes back.`,
+      };
+---
+
+<form method="POST" action={actions.portal.confirmTicket} data-confirm-ticket={copy.ask} class:list={["flex flex-col gap-3 rounded-md bg-success-bg p-4 ring-1 ring-success-border ring-inset", className]}>
+  <input type="hidden" name="ticket" value={ticketId} />
+  <p class="flex items-center gap-2 text-[14px] font-bold text-fg"><CircleCheck size={18} class="text-success" aria-hidden="true" />{copy.title}</p>
+  <p class="text-[13px] leading-[19px] text-fg-secondary">{copy.hint}</p>
+  {error && <p role="alert" class="rounded-md bg-danger-bg p-3 text-[13px] font-semibold text-danger ring-1 ring-danger-border ring-inset">{error}</p>}
+  <AppButton type="submit" size="md" class="self-start">{copy.button}</AppButton>
+</form>
+
+<script>
+  // Ask once before closing; a closed ticket cannot be reopened.
+  document.querySelectorAll<HTMLFormElement>("form[data-confirm-ticket]").forEach((form) => {
+    form.addEventListener("submit", (event) => {
+      if (!window.confirm(form.dataset.confirmTicket ?? "")) event.preventDefault();
+    });
+  });
+</script>

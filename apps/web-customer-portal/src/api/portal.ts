@@ -228,6 +228,11 @@ export type TicketDetail = TicketSummary & {
   device?: { name: string; serial: string; image?: string };
   /** Ticket lifecycle shown in the desktop details pane (06.06). */
   activity?: TimelineEvent[];
+  /**
+   * The fix is done and waits for the customer (ERP ticket `resolved`, shown as
+   * `awaiting_you`): the page offers "Confirm fixed", which closes the ticket (B-36).
+   */
+  canConfirm?: boolean;
 };
 
 export type CreateTicketInput = {
@@ -470,6 +475,8 @@ export interface PortalSource {
   getTicket(session: AuthTokens, id: string): Promise<TicketDetail | null>;
   createTicket(session: AuthTokens, input: CreateTicketInput, photos: File[]): Promise<{ id: string; number: string }>;
   postTicketMessage(session: AuthTokens, id: string, text: string, files?: File[]): Promise<void>;
+  /** The customer confirms a resolved ticket is fixed; the ERP closes it and returns the detail (B-36). */
+  confirmTicket(session: AuthTokens, id: string): Promise<TicketDetail>;
   listProducts(session: AuthTokens): Promise<RegisteredProduct[]>;
   getWarranty(session: AuthTokens, productId: string): Promise<WarrantyDetail | null>;
   lookupDevice(session: AuthTokens, serial: string): Promise<DeviceLookup | null>;
@@ -720,6 +727,7 @@ export function createErpPortalSource(config: ErpPortalConfig): PortalSource {
       files.forEach((file) => form.append("attachments", file, file.name));
       return clientFor(s).post(path("postTicketMessage", { id }), form);
     },
+    confirmTicket: (s, id) => post("confirmTicket", s, {}, { id }),
     listProducts: (s) => get("listProducts", s),
     getWarranty: (s, productId) => orNull(get("getWarranty", s, { id: productId })),
     lookupDevice: (s, serial) => orNull(get("lookupDevice", s, { id: serial })),

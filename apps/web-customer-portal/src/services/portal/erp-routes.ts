@@ -59,6 +59,8 @@ export const erpRoutes: PortalRoutes = {
   getTicket: `${PORTAL}/tickets/:id`,
   createTicket: `${PORTAL}/tickets`,
   postTicketMessage: `${PORTAL}/tickets/:id/messages`,
+  // B-36: the customer confirms the fix (resolved → closed).
+  confirmTicket: `${PORTAL}/tickets/:id/confirm`,
 
   // Devices and warranty
   listProducts: `${PORTAL}/products`,

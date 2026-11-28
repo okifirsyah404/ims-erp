@@ -10,11 +10,17 @@ import StatusChip from "../../components/customer/StatusChip.astro";
 import ChatComposer from "../../features/support/ChatComposer";
 import Conversation from "../../features/support/Conversation.astro";
 import SupportDesktop from "../../features/support/SupportDesktop.astro";
+import ConfirmTicket from "../../features/support/ConfirmTicket.astro";
+import { actions } from "astro:actions";
 import { supportService } from "../../services";
 import { filterTickets, priorityLabel } from "../../lib/support";
 import { ticketChip } from "../../lib/status";
 
 /** 08.03 Ticket Conversation. */
+// B-36: after "Confirm fixed" succeeds, reload with GET so a refresh does not post again.
+const confirmed = Astro.getActionResult(actions.portal.confirmTicket);
+if (confirmed && !confirmed.error) return Astro.redirect(Astro.url.pathname, 303);
+const confirmError = confirmed?.error?.message;
 const tokens = Astro.locals.tokens!;
 const [ticket, all] = await Promise.all([supportService.get(tokens, Astro.params.id ?? ""), supportService.list(tokens)]);
 if (!ticket) return Astro.rewrite("/404");
@@ -31,7 +37,9 @@ const agentFirstName = ticket.agent.name.split(" ")[0];
 
 <CustomerLayout title={`${ticket.number} · Support`} section="support" mainClass={open ? "max-xl:!pb-[110px]" : undefined} desktop="full">
   <div class="hidden xl:block">
-    <SupportDesktop list={filtered.list} openCount={filtered.open.length} tab={filtered.tab} query={filtered.query} ticket={ticket} whatsapp={whatsapp} />
+    <SupportDesktop list={filtered.list} openCount={filtered.open.length} tab={filtered.tab} query={filtered.query} ticket={ticket} whatsapp={whatsapp}>
+      {ticket.canConfirm && <ConfirmTicket slot="confirm" ticketId={ticket.id} number={ticket.number} language={Astro.locals.language} error={confirmError} class="mx-6 mt-4" />}
+    </SupportDesktop>
   </div>
   <div class="xl:hidden">
   <header class="sticky top-0 z-20 bg-white">
@@ -89,6 +97,8 @@ const agentFirstName = ticket.agent.name.split(" ")[0];
   </header>
 
   <Conversation messages={ticket.messages} class="p-4" />
+
+  {ticket.canConfirm && <ConfirmTicket ticketId={ticket.id} number={ticket.number} language={Astro.locals.language} error={confirmError} class="mx-4 mb-4" />}
 
   {
     open ? (

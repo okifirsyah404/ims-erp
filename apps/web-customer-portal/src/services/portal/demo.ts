@@ -18,6 +18,8 @@ type DemoState = {
   quotationStatus: Map<string, "accepted" | "revised">;
   messages: Map<string, TicketMessage[]>;
   createdTickets: TicketDetail[];
+  /** B-36: tickets the customer confirmed fixed (closed). */
+  confirmedTickets: Set<string>;
   registered: Set<string>;
   paidInvoices: Set<string>;
   account: AccountSettings;
@@ -37,6 +39,7 @@ const state: DemoState = (globalDemo.__entragateDemoState ??= {
   quotationStatus: new Map(),
   messages: new Map(),
   createdTickets: [],
+  confirmedTickets: new Set(),
   registered: new Set(),
   paidInvoices: new Set(),
   account: structuredClone(accountData.account),
@@ -67,8 +70,20 @@ function quotationList() {
   });
 }
 
+/**
+ * Like the ERP, `awaiting_you` is a fix waiting for the customer's confirmation; a confirmed
+ * ticket is closed and reads `resolved` (B-36). The set is created lazily because the state
+ * object survives `astro dev` reloads from before the field existed.
+ */
+function confirmedTickets() {
+  return (state.confirmedTickets ??= new Set());
+}
+
 function ticketList() {
-  return [...state.createdTickets, ...data.tickets];
+  const confirmed = confirmedTickets();
+  return [...state.createdTickets, ...data.tickets].map((t) =>
+    confirmed.has(t.id) ? { ...t, status: "resolved" as const, resolvedLabel: "Confirmed fixed just now", lastMessage: t.lastMessage && { ...t.lastMessage, unread: 0 } } : t,
+  );
 }
 
 function genericOrderDetail(id: string): OrderDetail | null {
@@ -225,7 +240,15 @@ export const demoSource: PortalSource = {
         quickReplies: [],
         messages: [{ kind: "date", id: "d", label: "Earlier" }],
       };
-    return { ...summary, ...base, messages: [...base.messages, ...(state.messages.get(id) ?? [])] };
+    const stage = summary.status === "resolved" ? 4 : base.stage;
+    return { ...summary, ...base, stage, canConfirm: summary.status === "awaiting_you", messages: [...base.messages, ...(state.messages.get(id) ?? [])] };
+  },
+  async confirmTicket(s, id) {
+    const ticket = ticketList().find((t) => t.id === id);
+    if (!ticket) throw new Error(`Unknown demo ticket ${id}`);
+    if (ticket.status !== "awaiting_you") throw new Error("Only a resolved ticket waiting for you can be confirmed");
+    confirmedTickets().add(id);
+    return (await demoSource.getTicket(s, id))!;
   },
   async createTicket(_s, input) {
     const number = 2242 + state.createdTickets.length;
