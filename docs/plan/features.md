@@ -922,8 +922,15 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   invoice bills an active customer directly (catalogue or free lines, 11% VAT
   computed by the server, due date required); the draft is issued and paid
   like a term invoice, and can be prefilled from a paid ticket. Every invoice
-  now needs a due date to be issued (FU9). Verified: backend 1701, web-admin
+  now needs a due date to be issued (FU9). Verified: backend 1705, web-admin
   234, locales 110, UAT `uat/B-42.md` all Valid.
+- ERP-0188 B-30 warranty without a project (2026-11-28): products carry a
+  standard warranty in months; shipping a serial on an order without a project
+  freezes its warranty end on the unit, and the new-ticket check falls back from
+  the project certificate to the unit date and then delivery date + months. No
+  warranty never blocks a ticket: a yellow notice says it counts as paid.
+  Verified: backend 1671, web-admin 230, locales 110, migration applied, UAT
+  `uat/B-30.md` all Valid.
 - ERP-0187 P7-4 new role grants (2026-11-28): 13 organization roles; `sales`
   holds the former sales manager grants, `finance` the former accountant
   grants; the organization `admin`, `sales_manager`, `accountant` and
