@@ -1,3 +1,5 @@
+import { TICKET_BILLING_SERVICE_TOKEN } from '../constants/di';
+import type { TicketBillingService } from './ticket-billing.service';
 import { EXPORTED_CUSTOMER_SERVICE_TOKEN } from '@app/customer/constants/di';
 import type { ExportedCustomerService } from '@app/customer/services/exported-customer.service';
 import { LEAD_SERVICE_TOKEN } from '@app/project/constants/di';
@@ -138,6 +140,9 @@ export class QuotationService {
 		/** P7-5: document number + write in one transaction; optional for unit tests built by hand. */
 		@inject(TRANSACTION_RUNNER_TOKEN)
 		private readonly transactions?: ITransactionRunner,
+		/** B-31: a paid ticket is billed once (live SPH or invoice). */
+		@inject(TICKET_BILLING_SERVICE_TOKEN)
+		private readonly ticketBilling?: Pick<TicketBillingService, 'assertBillable'>,
 	) {}
 
 	/**
@@ -323,12 +328,18 @@ export class QuotationService {
 	async create(ctx: TQuotationContext, body: TQuotationBodyRequest): Promise<TQuotationSelect> {
 		const { header, items } = await this.build(body);
 		if (header.leadId && !(await this.leads.noteQuotation(header.leadId))) throw new QuotationLeadNotFoundError();
+		// B-31 (KF-P1): a paid ticket is billed once; the SPH names the ticket's customer.
+		if (body.ticketId && this.ticketBilling) await this.ticketBilling.assertBillable(body.ticketId, body.customerId);
 		// Numbered on creation (an abandoned draft keeps its number). P7-5
 		// (T-1): number, draft and registry entry commit together, so a failed
 		// save does not use a number up.
 		return inTransaction(this.transactions, async (tx) => {
 			const code = await this.numbering.next('quotation', { date: new Date(), tx });
-			const quotation = await this.quotations.create({ ...header, code, createdBy: ctx.actorUserId }, items, tx);
+			const quotation = await this.quotations.create(
+				{ ...header, ...(body.ticketId ? { ticketId: body.ticketId } : {}), code, createdBy: ctx.actorUserId },
+				items,
+				tx,
+			);
 			// ERP-0044: the printed SPH is registered with the same code.
 			await this.documents.register(
 				{

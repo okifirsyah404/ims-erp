@@ -29,6 +29,7 @@ import { seedDemoProject } from './seed/project-demo.seeder';
 import { seedDemoLeads } from './seed/lead-demo.seeder';
 import { seedDemoSuppliers } from './seed/supplier-demo.seeder';
 import { seedInvoiceDemo } from './seed/invoice-demo.seeder';
+import { seedTicketDemo } from './seed/ticket-demo.seeder';
 import { seedPortalDemo } from './seed/portal-demo.seeder';
 import { seedNotificationTemplates } from './seed/notification-templates.seeder';
 import { seedNotificationDemo } from './seed/notification-demo.seeder';
@@ -99,6 +100,8 @@ export async function runSeeders(): Promise<void> {
 	await seedDemoSuppliers();
 	// B-42: one draft invoice without a sales order (dev only, needs an active customer).
 	await seedInvoiceDemo();
+	// B-31: one resolved, paid ticket out of warranty (dev only, needs an active customer).
+	await seedTicketDemo();
 	// A pending leave request, an approved overtime record and the portal account
 	// printed for a manual walk-through.
 	await seedPortalDemo();

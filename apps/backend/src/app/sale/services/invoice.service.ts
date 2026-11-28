@@ -35,7 +35,10 @@ import type { ArAccountResolverService } from '../../finance/services/ar-account
 import { EXPORTED_CUSTOMER_SERVICE_TOKEN } from '@app/customer/constants/di';
 import type { ExportedCustomerService } from '@app/customer/services/exported-customer.service';
 import { DEFAULT_VAT_RATE_BPS } from '../utils/quotation-totals';
+import { TICKET_BILLING_SERVICE_TOKEN } from '../constants/di';
+import type { TicketBillingService } from './ticket-billing.service';
 import {
+	InvoiceTicketWithOrderError,
 	InvoiceCustomerInactiveError,
 	InvoiceCustomerRequiredError,
 	InvoiceDueDateRequiredError,
@@ -113,6 +116,9 @@ export class InvoiceService {
 		/** B-42: an invoice without a sales order bills an active customer (customer contract). */
 		@inject(EXPORTED_CUSTOMER_SERVICE_TOKEN)
 		private readonly customers?: Pick<ExportedCustomerService, 'getActiveCustomer' | 'getSnapshot' | 'activeCustomerOptions'>,
+		/** B-31: a paid ticket is billed once (live SPH or invoice). */
+		@inject(TICKET_BILLING_SERVICE_TOKEN)
+		private readonly ticketBilling?: Pick<TicketBillingService, 'assertBillable'>,
 	) {}
 
 	/**
@@ -167,6 +173,11 @@ export class InvoiceService {
 			if (!(await this.customers.getActiveCustomer(input.customerId))) throw new InvoiceCustomerInactiveError();
 			customerSnapshot = await this.customers.getSnapshot({ customerId: input.customerId });
 		}
+		// B-31 (KF-P1): a paid ticket is billed by one invoice without an order.
+		if (input.ticketId) {
+			if (input.orderId) throw new InvoiceTicketWithOrderError();
+			if (this.ticketBilling) await this.ticketBilling.assertBillable(input.ticketId, input.customerId);
+		}
 		// The server owns the VAT when the caller states it (B-42 form).
 		const vatRateBps =
 			input.vatEnabled === undefined ? null : input.vatEnabled ? (input.vatRateBps ?? DEFAULT_VAT_RATE_BPS) : 0;
@@ -205,6 +216,7 @@ export class InvoiceService {
 					status: 'draft',
 					notes: input.notes,
 					...(input.title ? { title: input.title } : {}),
+					...(input.ticketId ? { ticketId: input.ticketId } : {}),
 					...(customerSnapshot ? { customerSnapshot } : {}),
 					...(vatRateBps === null ? {} : { vatEnabled: vatRateBps > 0, vatRateBps }),
 					createdBy: ctx.actorUserId,

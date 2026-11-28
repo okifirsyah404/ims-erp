@@ -83,6 +83,8 @@ export type TCreateInvoiceInput = {
 	title?: string | null;
 	vatEnabled?: boolean;
 	vatRateBps?: number | null;
+	/** B-31: the paid ticket billed (checked through TicketBillingService). */
+	ticketId?: string | null;
 	items: TInvoiceItemInput[];
 };
 
@@ -97,6 +99,8 @@ export type TUpdateInvoiceInput = {
 
 /** Data access for `sales.invoices` / `sales.invoice_items` (F4). */
 export type TInvoiceRepository = {
+	/** B-31: the live (not void/cancelled) invoice billing a ticket, if any. */
+	findLiveByTicket(ticketId: string): Promise<TInvoiceSelect | null>;
 	findById(
 		organizationId: string,
 		id: string,

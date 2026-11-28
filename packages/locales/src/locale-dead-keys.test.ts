@@ -112,6 +112,8 @@ const DYNAMIC_PREFIXES = [
 	'formError.',
 	// B-29: the backend composes `inventory.manualStock.${kind}` errors.
 	'inventory.manualStock.',
+	// B-31: TicketNotBillableError composes its key from the reason.
+	'aftersales.ticketNotBillable.',
 	// The code number settings page labels server values (schema, code type,
 	// reset policy) by composing the key.
 	'settings:numbering.section.',

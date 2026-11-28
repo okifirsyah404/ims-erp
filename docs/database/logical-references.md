@@ -64,8 +64,8 @@ Table customer.customers {
 
 | Metric | Value |
 |---|---|
-| Logical reference columns | 216 |
-| Distinct targets | 29 |
+| Logical reference columns | 218 |
+| Distinct targets | 30 |
 | Cross-module `Ref:` declarations | 0 |
 | Intra-module `Ref:` declarations | 169 |
 
@@ -97,6 +97,7 @@ boundary. This document is regenerated with `gen-logical-references.ts`.
 | `procurement.purchase_orders.id` | Procurement | 2 |
 | `project.leads.id` | Project | 2 |
 | `sale.orders.id` | Sale | 2 |
+| `ticket.tickets.id` | Ticket | 2 |
 | `company.letterheads.id` | Company | 1 |
 | `finance.cash_bank_accounts.id` | Finance | 1 |
 | `finance.payment_terms.id` | Finance | 1 |
@@ -107,7 +108,7 @@ boundary. This document is regenerated with `gen-logical-references.ts`.
 | `supplier.suppliers.id` | Supplier | 1 |
 | `tax.taxes.id` | Tax | 1 |
 
-## The 29 targets in full
+## The 30 targets in full
 
 ### `auth.organizations.id` - owner Identity, 62 referring columns
 
@@ -375,6 +376,11 @@ boundary. This document is regenerated with `gen-logical-references.ts`.
 
 - `project.license_contracts`  ->  `order_id`
 - `project.projects`  ->  `order_id`
+
+### `ticket.tickets.id` - owner Ticket, 2 referring columns
+
+- `sale.invoices`  ->  `ticket_id`
+- `sale.quotations`  ->  `ticket_id`
 
 ### `company.letterheads.id` - owner Company, 1 referring column
 

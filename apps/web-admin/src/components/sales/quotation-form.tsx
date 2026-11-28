@@ -62,6 +62,7 @@ export function QuotationForm({
 	quotation,
 	initialCustomerId,
 	leadId,
+	initialTicket,
 	defaultTerms,
 	submitting,
 	onSubmit,
@@ -70,6 +71,8 @@ export function QuotationForm({
 	quotation: TQuotationDetail | null;
 	initialCustomerId?: string;
 	leadId?: string;
+	/** B-31: a new SPH for a paid ticket: title and one service line prefilled, the ticket linked. */
+	initialTicket?: { id: string; title: string; lineName: string; unitPriceMinor: number };
 	defaultTerms: string | null;
 	submitting: boolean;
 	onSubmit: (input: TQuotationInput & { leadId?: string | null }) => void;
@@ -78,7 +81,7 @@ export function QuotationForm({
 	const { t } = useTranslation(['sales', 'common']);
 	const [customerId, setCustomerId] = useState(quotation?.customerId ?? initialCustomerId ?? '');
 	const [customerSearch, setCustomerSearch] = useState('');
-	const [title, setTitle] = useState(quotation?.title ?? '');
+	const [title, setTitle] = useState(quotation?.title ?? initialTicket?.title ?? '');
 	const [heading, setHeading] = useState(quotation?.heading ?? '');
 	const [attention, setAttention] = useState(quotation?.attention ?? '');
 	const [quotationDate, setQuotationDate] = useState(quotation?.quotationDate ?? todayBusinessDate());
@@ -99,7 +102,21 @@ export function QuotationForm({
 		})),
 	);
 	const [lines, setLines] = useState<TLineDraft[]>(
-		(quotation?.items ?? []).map((item) => ({
+		!quotation && initialTicket
+			? [
+					{
+						key: newKey(),
+						productId: null,
+						sku: null,
+						name: initialTicket.lineName,
+						specification: '',
+						unit: 'paket',
+						quantity: '1',
+						unitPrice: minorToRupiah(initialTicket.unitPriceMinor),
+						discount: '',
+					},
+				]
+			: (quotation?.items ?? []).map((item) => ({
 			key: newKey(),
 			productId: item.productId,
 			sku: item.sku,
@@ -181,6 +198,7 @@ export function QuotationForm({
 					// The billed company is the chosen person's (a contact of it), if any.
 					companyId: chosen ? chosen.companyId : (quotation?.companyId ?? null),
 					leadId: quotation ? quotation.leadId : (leadId ?? null),
+					...(!quotation && initialTicket ? { ticketId: initialTicket.id } : {}),
 					title: title.trim(),
 					heading: heading.trim() || null,
 					attention: attention.trim() || null,

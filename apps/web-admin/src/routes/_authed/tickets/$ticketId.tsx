@@ -38,6 +38,7 @@ import {
 	type TTicketChannel,
 } from '@/lib/service-ticket-api';
 import { usePermission } from '@/lib/use-permission';
+import { ticketBillingQueryOptions } from '@/lib/invoice-api';
 
 /** `/tickets/$ticketId` — one service ticket and its actions. */
 export const Route = createFileRoute('/_authed/tickets/$ticketId')({
@@ -64,6 +65,8 @@ function TicketDetailPage() {
 	const canUpdate = usePermission('service_ticket.update');
 	const canResolve = usePermission('service_ticket.resolve');
 	const canClose = usePermission('service_ticket.close');
+	const canInvoice = usePermission('invoice.create');
+	const canQuote = usePermission('quotation.create');
 	const technicians = useQuery(techniciansQueryOptions(canAssign));
 	const { data, isPending, isError, error } = useQuery(ticketQueryOptions(ticketId));
 	const [dialog, setDialog] = useState<TDialog>(null);
@@ -218,6 +221,15 @@ function TicketDetailPage() {
 				</Card>
 			)}
 
+			<TicketBilling
+				ticketId={data.id}
+				customerId={data.customerId}
+				billable={(data.status === 'resolved' || data.status === 'closed') && !data.inWarranty && data.serviceCost > 0 && Boolean(data.customerId)}
+				serviceCost={data.serviceCost}
+				canInvoice={canInvoice}
+				canQuote={canQuote}
+			/>
+
 			<TicketThread ticketId={data.id} canWrite={canUpdate} closed={data.status === 'closed'} />
 
 			<Dialog open={dialog !== null} onOpenChange={(next) => !next && setDialog(null)}>
@@ -290,5 +302,79 @@ onValueChange={setCost}
 				</DialogContent>
 			</Dialog>
 		</div>
+	);
+}
+
+/**
+ * B-31 (KF-P1): a done, paid ticket out of warranty is billed by one SPH or
+ * one invoice; once billed the buttons give way to a link to that document.
+ * Under warranty or without a cost nothing is shown.
+ */
+function TicketBilling({
+	ticketId,
+	customerId,
+	billable,
+	serviceCost,
+	canInvoice,
+	canQuote,
+}: {
+	ticketId: string;
+	customerId: string | null;
+	billable: boolean;
+	serviceCost: number;
+	canInvoice: boolean;
+	canQuote: boolean;
+}) {
+	const { t } = useTranslation(['projects']);
+	const billing = useQuery(ticketBillingQueryOptions(ticketId, billable));
+	if (!billable || billing.isPending || billing.isError) return null;
+	const { invoice, quotation } = billing.data;
+	return (
+		<Card>
+			<CardHeader>
+				<CardTitle>{t('projects:ticket.billingTitle')}</CardTitle>
+			</CardHeader>
+			<CardContent className='flex flex-col gap-3 text-sm'>
+				{invoice ? (
+					<p>
+						{t('projects:ticket.billedByInvoice')}{' '}
+						<Link to='/sales/invoices/$invoiceId' params={{ invoiceId: invoice.id }} className='font-medium underline'>
+							{invoice.code ?? t('projects:ticket.draftInvoice')}
+						</Link>
+					</p>
+				) : quotation ? (
+					<p>
+						{t('projects:ticket.billedByQuotation')}{' '}
+						<Link to='/sales/quotes/$quotationId' params={{ quotationId: quotation.id }} className='font-medium underline'>
+							{quotation.code}
+						</Link>
+					</p>
+				) : (
+					<>
+						<p className='text-muted-foreground'>{t('projects:ticket.billingHint', { amount: formatIdr(serviceCost) })}</p>
+						{canInvoice || canQuote ? (
+							<div className='flex flex-wrap gap-2'>
+								{canInvoice && (
+									<Button render={<Link to='/sales/invoices/new' search={{ ticketId }} />} nativeButton={false}>
+										{t('projects:ticket.createInvoice')}
+									</Button>
+								)}
+								{canQuote && (
+									<Button
+										variant='outline'
+										render={<Link to='/sales/quotes/new' search={{ ticketId, customerId: customerId ?? undefined }} />}
+										nativeButton={false}
+									>
+										{t('projects:ticket.createQuotation')}
+									</Button>
+								)}
+							</div>
+						) : (
+							<p className='text-muted-foreground'>{t('projects:ticket.billingNoRight')}</p>
+						)}
+					</>
+				)}
+			</CardContent>
+		</Card>
 	);
 }

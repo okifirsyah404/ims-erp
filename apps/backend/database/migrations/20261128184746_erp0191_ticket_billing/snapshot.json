@@ -1,0 +1,167 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "dce03fd0-44fa-4dc9-a0a2-098199e90037",
+  "prevIds": [
+    "404a0f26-9a4d-4060-8a63-64de5bf8c125"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "sale",
+        "invoices",
+        "ticket_id"
+      ],
+      "writes": [
+        "s|col|sale.invoices.ticket_id",
+        "n|col|sale.invoices.ticket_id",
+        "e|col|sale.invoices.ticket_id"
+      ],
+      "reads": [
+        "n|tbl|sale.invoices",
+        "n|sch|sale"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "sale",
+        "quotations",
+        "ticket_id"
+      ],
+      "writes": [
+        "s|col|sale.quotations.ticket_id",
+        "n|col|sale.quotations.ticket_id",
+        "e|col|sale.quotations.ticket_id"
+      ],
+      "reads": [
+        "n|tbl|sale.quotations",
+        "n|sch|sale"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "sale",
+        "invoices",
+        "invoices_ticket_id_idx"
+      ],
+      "writes": [
+        "s|idx|sale.invoices_ticket_id_idx",
+        "n|idx|sale.invoices_ticket_id_idx",
+        "e|idx|sale.invoices_ticket_id_idx",
+        "n|rel|sale.invoices_ticket_id_idx"
+      ],
+      "reads": [
+        "n|tbl|sale.invoices",
+        "n|sch|sale",
+        "n|col|sale.invoices.ticket_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "sale",
+        "quotations",
+        "quotations_ticket_id_idx"
+      ],
+      "writes": [
+        "s|idx|sale.quotations_ticket_id_idx",
+        "n|idx|sale.quotations_ticket_id_idx",
+        "e|idx|sale.quotations_ticket_id_idx",
+        "n|rel|sale.quotations_ticket_id_idx"
+      ],
+      "reads": [
+        "n|tbl|sale.quotations",
+        "n|sch|sale",
+        "n|col|sale.quotations.ticket_id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "sale",
+        "table": "invoices",
+        "name": "ticket_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sale",
+        "table": "quotations",
+        "name": "ticket_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sale",
+        "table": "invoices",
+        "name": "invoices_ticket_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "ticket_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sale",
+        "table": "quotations",
+        "name": "quotations_ticket_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "ticket_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    }
+  ]
+}

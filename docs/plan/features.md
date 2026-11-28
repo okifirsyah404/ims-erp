@@ -918,6 +918,11 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   columns); it leaves Goods receipts, stays billable for what arrived, and the
   project budget keeps only the received value. Verified: backend 1667,
   web-admin 230, locales 110, migration applied, UAT `uat/B-32.md` all Valid.
+- ERP-0191 B-31 paid tickets can be billed (2026-11-29): a done ticket out of
+  warranty with a service cost shows a Billing card with Create invoice /
+  Create quotation (forms prefilled from the ticket); once billed it links the
+  document and cannot be billed twice. Verified: backend 1715, web-admin 234,
+  locales 110, migration applied, UAT `uat/B-31.md` all Valid.
 - ERP-0190 B-13 damaged returns are not sellable (2026-11-29): a customer
   return in damaged condition is kept as damaged stock (on hand and valued,
   never available), also for items without serials; only a return to the

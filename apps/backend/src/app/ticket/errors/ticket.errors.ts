@@ -41,6 +41,19 @@ export class TicketForbiddenError extends AppError {
 	}
 }
 
+/** B-31: the ticket cannot be billed (not done, under warranty, no cost or no customer). */
+export class TicketNotBillableError extends AppError {
+	constructor(reason: 'notDone' | 'inWarranty' | 'noCost' | 'noCustomer') {
+		const messages = {
+			notDone: 'Only a resolved or closed ticket can be billed',
+			inWarranty: 'A ticket under warranty is not billed',
+			noCost: 'The ticket has no service cost to bill',
+			noCustomer: 'The ticket has no customer to bill',
+		};
+		super(422, `aftersales.ticketNotBillable.${reason}` as const, messages[reason]);
+	}
+}
+
 /** The assignee cannot work tickets. */
 export class TicketAssigneeError extends AppError {
 	constructor() {

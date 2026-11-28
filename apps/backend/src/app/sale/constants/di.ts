@@ -15,6 +15,7 @@
 import type { InjectionToken } from 'tsyringe';
 import type { SaleCodeNumberingRepository } from '../repositories/code-numbering.repository';
 import type { ExportedOrderService } from '../services/exported-order.service';
+import type { TicketBillingService } from '../services/ticket-billing.service';
 import type { SaleNumberingService } from '../services/sale-numbering.service';
 import type { IQuotationRepository } from '../contracts/quotation.repository.interface';
 import type { QuotationService } from '../services/quotation.service';
@@ -83,3 +84,6 @@ export const SALE_NUMBERING_SERVICE_TOKEN: InjectionToken<SaleNumberingService> 
 
 /** Token resolving to the {@link ExportedOrderService} (repository-only facade for project). */
 export const EXPORTED_ORDER_SERVICE_TOKEN: InjectionToken<ExportedOrderService> = Symbol('EXPORTED_ORDER_SERVICE_TOKEN');
+
+/** Token resolving to the {@link TicketBillingService} (B-31: paid tickets billed by SPH or invoice). */
+export const TICKET_BILLING_SERVICE_TOKEN: InjectionToken<TicketBillingService> = Symbol('TICKET_BILLING_SERVICE_TOKEN');

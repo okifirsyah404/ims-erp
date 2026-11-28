@@ -78,6 +78,9 @@ beforeAll(async () => {
 	// time (for /invoices/orders/:orderId/summary); this suite only exercises
 	// the summary guard, so an empty stub is enough.
 	container.register(INVOICE_BILLING_SERVICE_TOKEN, { useValue: {} as never });
+	// B-31: the invoice controller resolves the ticket billing service too.
+	const { TICKET_BILLING_SERVICE_TOKEN } = await import('../../src/app/sale/constants/di');
+	container.register(TICKET_BILLING_SERVICE_TOKEN, { useValue: {} as never });
 	container.register(PROJECT_SERVICE_TOKEN, {
 		useValue: {
 			stats: async () => ({

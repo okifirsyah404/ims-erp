@@ -21,6 +21,13 @@ export class InvoiceNoItemsError extends AppError {
 	}
 }
 
+/** B-31: a ticket invoice stands alone (no sales order). */
+export class InvoiceTicketWithOrderError extends AppError {
+	constructor() {
+		super(422, 'sales.invoiceTicketWithOrder', 'An invoice for a service ticket has no sales order');
+	}
+}
+
 /** B-42: an invoice without a sales order needs a customer. */
 export class InvoiceCustomerRequiredError extends AppError {
 	constructor() {

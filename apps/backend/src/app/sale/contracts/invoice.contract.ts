@@ -44,6 +44,8 @@ export const invoiceCreateSchema = z.object({
 	vatEnabled: z.boolean().optional(),
 	/** Basis points (1100 = 11%); defaults to the standard rate. */
 	vatRateBps: z.number().int().min(0).max(10_000).nullish().transform((v) => v ?? null),
+	/** B-31: the paid service ticket this invoice bills (no order then). */
+	ticketId: z.string().uuid().nullish().transform((v) => v ?? null),
 	items: z.array(invoiceItemSchema).min(1).max(500),
 });
 

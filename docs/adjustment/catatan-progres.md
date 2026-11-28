@@ -2239,6 +2239,22 @@ tidak dipakai.
 
 Tidak ada perubahan kode.
 
+## 2026-11-29 - B-31 Tiket berbayar bisa ditagih (ERP-0191)
+
+Branch `feat/b-31-tiket-berbayar`, belum di-push.
+
+- Tiket yang **selesai**, **di luar garansi**, dan punya biaya servis kini
+  punya kartu **Penagihan** dengan tombol **Buat faktur** dan **Buat SPH**.
+  Form faktur/SPH terisi pelanggan dan baris jasa servis dari tiket.
+- Setelah ditagih, tombol berubah menjadi tautan ke faktur/SPH itu; tiket tidak
+  bisa ditagih dua kali (kecuali fakturnya dibatalkan/void).
+- Tiket dalam garansi tidak menampilkan penagihan.
+- Perlu keputusan: Keuangan dan Sales belum bisa membuka tiket, jadi saat ini
+  hanya Pemilik yang bisa menagih dari halaman tiket.
+- Skema: kolom `ticket_id` di `sale.quotations` dan `sale.invoices`; migrasi
+  diterapkan di DB dev. Seeder: satu tiket berbayar demo.
+- UAT: [`5-pengerjaan/uat/B-31.md`](5-pengerjaan/uat/B-31.md), 4/4 Valid.
+
 ## 2026-11-29 - B-13 Retur penjualan "Rusak" tidak menambah stok jual (ERP-0190)
 
 Branch `feat/b-13-retur-rusak`, belum di-push.

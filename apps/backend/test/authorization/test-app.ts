@@ -290,6 +290,9 @@ export function installSalesMocks() {
 	 * from `IQuotationRepository` is a compile error.
 	 */
 	const quotationRepository: IQuotationRepository = {
+		async findLiveByTicket() {
+			return null;
+		},
 		async paginate(request) {
 			const all = [...quotationStore.values()].filter(
 				(row) => !request.createdBy || row.createdBy === request.createdBy,
@@ -426,7 +429,7 @@ export async function buildTestApp() {
 	);
 	const { erpGuard } = await import('../../src/authorization/elysia-auth');
 
-	const { QUOTATION_SERVICE_TOKEN } = await import('../../src/app/sale/constants/di');
+	const { QUOTATION_SERVICE_TOKEN, TICKET_BILLING_SERVICE_TOKEN } = await import('../../src/app/sale/constants/di');
 	// ERP-0044: the registry is a side effect; this suite only needs it to exist.
 	const { DOCUMENT_SERVICE_TOKEN } = await import(
 		'../../src/app/document/constants/di'
@@ -481,6 +484,8 @@ export async function buildTestApp() {
 	// ERP-0067: the sent-quotation queue; not exercised here.
 	const { QUOTATION_SENT_DISPATCHER_TOKEN } = await import('../../src/app/sale/constants/di');
 	container.register(QUOTATION_SENT_DISPATCHER_TOKEN, { useValue: { enqueue: async () => {} } });
+	// B-31: QuotationService asks for the ticket billing service (no ticket in these flows).
+	container.register(TICKET_BILLING_SERVICE_TOKEN, { useValue: { assertBillable: async () => { throw new Error('no ticket billing in authorization tests'); } } as never });
 	container.register(QUOTATION_SERVICE_TOKEN, { useClass: QuotationService });
 
 	const { SignatureController, DocumentSignatureController } = await import(

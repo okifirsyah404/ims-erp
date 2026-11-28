@@ -12,7 +12,8 @@ import { TicketCodeNumberingController } from './controllers/code-numbering.cont
 import { TicketController } from './controllers/ticket.controller';
 
 export { registerTicket } from './container';
-export { TICKET_SERVICE_TOKEN } from './constants/di';
+export { EXPORTED_TICKET_SERVICE_TOKEN, TICKET_SERVICE_TOKEN } from './constants/di';
+export type { ExportedTicketService, TBillableTicket } from './services/exported-ticket.service';
 export type { TicketService } from './services/ticket.service';
 
 /** Elysia instance mounting every ticket controller. */

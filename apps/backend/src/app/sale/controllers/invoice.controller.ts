@@ -17,6 +17,7 @@ import {
 } from '../contracts/invoice.contract';
 import type { InvoiceService } from '../services/invoice.service';
 import { INVOICE_BILLING_SERVICE_TOKEN, INVOICE_SERVICE_TOKEN } from '../constants/ar-di';
+import { TICKET_BILLING_SERVICE_TOKEN } from '../constants/di';
 
 /**
  * REST controller for the sales invoice slice (M09 F4).
@@ -31,6 +32,7 @@ export class InvoiceController {
 	static plugin() {
 		const invoices = container.resolve<InvoiceService>(INVOICE_SERVICE_TOKEN);
 		const billing = container.resolve(INVOICE_BILLING_SERVICE_TOKEN);
+		const ticketBilling = container.resolve(TICKET_BILLING_SERVICE_TOKEN);
 
 		const ctxOf = (erp: ErpContext) => ({
 			organizationId: erp.organizationId,
@@ -80,6 +82,17 @@ export class InvoiceController {
 				{
 					erp: { permission: ['invoice:read'] },
 					detail: { description: "An order's billing state: invoiced, paid, left to invoice, next planned term" },
+				},
+			)
+			.get(
+				'/invoices/by-ticket/:ticketId',
+				async ({ params }) => ok(await ticketBilling.billingOf(z.object({ ticketId: z.uuid() }).parse(params).ticketId)),
+				{
+					erp: { permission: ['service_ticket:read'] },
+					detail: {
+						description:
+							'B-31: the live SPH and invoice billing a service ticket (the ticket page shows a link instead of the bill buttons); gated by service_ticket:read',
+					},
 				},
 			)
 			.get(
