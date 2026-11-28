@@ -104,7 +104,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<TApiRespons
 const send = async <T>(path: string, method: string, body?: unknown): Promise<T> =>
 	(await request<T>(path, { method, body: body === undefined ? undefined : JSON.stringify(body) })).data as T;
 
-export function ticketsQueryOptions(params: { page?: number; search?: string; status?: TTicketStatus }) {
+export function ticketsQueryOptions(params: { page?: number; limit?: number; search?: string; status?: TTicketStatus; customerId?: string }) {
 	return queryOptions({
 		queryKey: ['tickets', 'list', params] as const,
 		queryFn: async () => {

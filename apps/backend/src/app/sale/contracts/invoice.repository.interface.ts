@@ -41,6 +41,17 @@ export type TInvoiceSummaryBucket = {
 };
 
 /** Invoiced totals for one window, every period present (zero-filled). */
+/** B-40: what a customer still owes (issued and partly paid invoices). */
+export type TCustomerBalance = {
+	customerId: string;
+	/** Sum of `outstanding_total`, IDR minor units. */
+	outstanding: number;
+	/** The part past its due date (business date, Asia/Jakarta). */
+	overdue: number;
+	/** Invoices still open. */
+	openInvoices: number;
+};
+
 export type TInvoiceSummary = {
 	from: string;
 	to: string;
@@ -120,6 +131,8 @@ export type TInvoiceRepository = {
 	 * period present. Counts only {@link INVOICED_STATUSES} and rows with an
 	 * `issue_date`.
 	 */
+	/** B-40: open receivable of one customer (`overdueOn` = today, Jakarta). */
+	customerBalance(organizationId: string, customerId: string, overdueOn: string): Promise<TCustomerBalance>;
 	summary(
 		organizationId: string,
 		range: { from: string; to: string; groupBy: 'month' | 'day' },

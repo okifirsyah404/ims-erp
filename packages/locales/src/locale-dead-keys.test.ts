@@ -114,6 +114,8 @@ const DYNAMIC_PREFIXES = [
 	'inventory.manualStock.',
 	// B-31: TicketNotBillableError composes its key from the reason.
 	'aftersales.ticketNotBillable.',
+	// B-40: the customer history composes `crm:history.tab.${tab}`.
+	'history.tab.',
 	// The code number settings page labels server values (schema, code type,
 	// reset policy) by composing the key.
 	'settings:numbering.section.',

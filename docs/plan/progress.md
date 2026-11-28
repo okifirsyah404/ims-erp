@@ -12,6 +12,53 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-11-29 - B-40 customer history and balance (ERP-0192)
+
+**Scope.** Step 8 task B-40 (KF-S1), from `main` (`fe3e840f`, after B-31
+was merged).
+
+**Gate 1.** Read `docs/database/docs.dbml` (`project.projects`,
+`ticket.tickets`, `sale.invoices`; the `customer_id` indexes exist) and
+`module-ownership.md` (project, ticket, sale). Skipped
+`logical-references.md` and `data-dictionary.md`: no column, table or
+cross-module link is added.
+
+**Gate 2 (manual grill, answers).** No aggregate cross-module endpoint: each
+tab calls its owning module's list endpoint with `customerId`, so every
+module keeps its own rights and the project/ticket involvement rule. The
+balance is sale-owned: `GET /sales/invoices/customer-balance`
+(`invoice:read`) sums `outstanding_total` of non-deleted
+`issued`/`partially_paid` invoices, the overdue part (`due_date` before
+today, Asia/Jakarta) and the count, in integer minor units. Renamed from the
+planned `/summary` for clarity. Person customers only (company documents are
+recorded per contact). Latest 20 rows per tab.
+
+**Backend.** `customerId` filter on the project and ticket list contracts and
+repositories; `InvoiceRepository.customerBalance`,
+`InvoiceService.customerBalance`, the route. Tests: the project and ticket
+lists filter by customer and still apply the involvement rule.
+
+**Web-admin.** `components/crm/customer-history.tsx` on the person customer
+page: balance strip (invoice read only) and permission-gated tabs whose codes
+link to the detail pages. `customerId` on the invoice, project, ticket and
+license list query options; `customerBalanceQueryOptions`. Locales `crm`
+en+id with help texts (RF-28-RF-34); parity and dead-key lists updated.
+
+**Checks.**
+- `bun test test/unit/project.service.test.ts test/unit/service-ticket.service.test.ts`: 16 pass (2 new).
+- `bun run test` (root): 8/8 (backend 1717, web-admin 234, locales 110). `bun run lint`: 7/7, 0 errors. tsc backend and web-admin clean; web-admin build clean.
+- `bun docs/database/validate-dbml.ts`: OK. `bun docs/architecture/gen-role-permission.ts`: 820 routes (adds `GET /sales/invoices/customer-balance`).
+- UAT `docs/adjustment/5-pengerjaan/uat/B-40.md`: 4/4 Valid. Owner browser (signed in by the user): all tabs with links on CUS-00001; after `finance_seed` issued `DEMO/INV/B42/0001` (due 2026-11-15) and `0003/INV` through the API, balance Rp 943.500 = DB sum, overdue Rp 555.000, 2 open. `sales_seed`: `invoice:read` false, balance and invoice list 403 (tabs SPH, SO, licenses only).
+
+**Seed (A-10).** `customer-history-demo.seeder.ts`: one active project
+`DEMO/PRJ/B40/0001` for the first active customer (skipped when none); run
+twice: 1, then 0. The balance is not seeded (issuing posts a journal).
+
+**docs/database/.** Reviewed and unchanged (no schema change).
+
+**Next task.** B-36 (ticket confirmation in the customer portal) or B-41
+(send quotation/invoice without n8n).
+
 ## 2026-11-29 - B-31 paid service tickets can be billed (ERP-0191)
 
 **Scope.** Step 8 task B-31 (KF-P1), from `main` (`0b884efe`, after B-30,

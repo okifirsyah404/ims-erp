@@ -799,6 +799,7 @@ Laporkan hanya: file yang diubah dan hasil test.
 | web-admin | `apps/web-admin/src/components/crm/customer-history.tsx` (baru) | Tabel per jenis, memakai `lib/quotation-api.ts`, `sales-order-api.ts`, `invoice-api.ts`, `project-api.ts`, `license-api.ts`, `service-ticket-api.ts` |
 | locale | `packages/locales/src/{en,id}/crm.ts` | Teks |
 | test | `apps/backend/test/unit/project.service.test.ts`, `service-ticket.service.test.ts` | Filter pelanggan; hak lihat tetap per modul |
+| tambahan (dikerjakan 29/11) | `apps/backend/src/app/ticket/repositories/ticket.repository.ts`, `sale/contracts/invoice.repository.interface.ts` + `repositories/invoice.repository.ts` (`customerBalance`), `sale/controllers/invoice.controller.ts` (`GET /sales/invoices/customer-balance`, hak `invoice:read`), web-admin `lib/invoice-api.ts`, `lib/project-api.ts`, `lib/service-ticket-api.ts`, `lib/license-api.ts` (param `customerId`), seeder `customer-history-demo.seeder.ts` + `index.ts`, `locale-parity.test.ts`, `locale-dead-keys.test.ts`, `role-permission.md` | Endpoint saldo bernama `customer-balance` (bukan `summary`); hanya halaman pelanggan perorangan; 20 baris terbaru per tab |
 
 - **Skema/migrasi:** Tidak (indeks `customer_id` pada `project.projects` dan
   `ticket.tickets` dicek saat desain).

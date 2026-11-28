@@ -168,6 +168,8 @@ export function invoicesQueryOptions(params: {
 	status?: TInvoiceStatus;
 	termKind?: TInvoiceTermKind;
 	overdue?: boolean;
+	/** B-40: the invoices of one customer. */
+	customerId?: string;
 }) {
 	return queryOptions({
 		queryKey: ['finance', 'invoices', params] as const,
@@ -175,6 +177,19 @@ export function invoicesQueryOptions(params: {
 			const envelope = (await request<TInvoice[]>(`/sales/invoices${query(params)}`)) as TApiPaginatedResponse<TInvoice>;
 			return { rows: envelope.data, pagination: envelope.pagination };
 		},
+	});
+}
+
+/** B-40: what one customer still owes on issued invoices (integer IDR minor units). */
+export type TCustomerBalance = { customerId: string; outstanding: number; overdue: number; openInvoices: number };
+
+/** B-40: the customer balance card on the customer page. */
+export function customerBalanceQueryOptions(customerId: string, enabled: boolean) {
+	return queryOptions({
+		queryKey: ['finance', 'invoices', 'customer-balance', customerId] as const,
+		queryFn: async () =>
+			(await request<TCustomerBalance>(`/sales/invoices/customer-balance${query({ customerId })}`)).data as TCustomerBalance,
+		enabled,
 	});
 }
 

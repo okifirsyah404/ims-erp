@@ -38,7 +38,11 @@ beforeEach(() => {
 	service = new TicketService(
 		{
 			paginate: async (query) => {
-				const data = tickets.filter((row) => !query.assigneeUserId || row.assigneeUserId === query.assigneeUserId);
+				const data = tickets.filter(
+					(row) =>
+						(!query.assigneeUserId || row.assigneeUserId === query.assigneeUserId) &&
+						(!query.customerId || row.customerId === query.customerId),
+				);
 				return { meta: { page: 1, limit: 20, total: data.length, totalPages: 1 }, data };
 			},
 			findById: async (id) => tickets.find((row) => row.id === id) ?? null,
@@ -90,6 +94,16 @@ const open = (extra: Record<string, unknown> = {}) =>
 	service.create(cs, createTicketSchema.parse({ customerId: CUSTOMER, channel: 'whatsapp', reporterName: 'Pak Aris', complaint: 'Gate tidak membuka', ...extra }));
 
 describe('service tickets', () => {
+	test('B-40: the list filters by customer; a technician still sees only assigned tickets', async () => {
+		const ticket = await open();
+		expect((await service.list(cs, { page: 1, limit: 20, customerId: CUSTOMER })).data.map((row) => row.id)).toEqual([ticket.id]);
+		expect((await service.list(cs, { page: 1, limit: 20, customerId: OTHER })).data).toEqual([]);
+		expect((await service.list(tech, { page: 1, limit: 20, customerId: CUSTOMER })).data).toEqual([]);
+		await service.assign(cs, ticket.id, 'tech');
+		expect((await service.list(tech, { page: 1, limit: 20, customerId: CUSTOMER })).data).toHaveLength(1);
+	});
+
+
 	test('opened with the warranty check stored; device and project from the serial', async () => {
 		const ticket = await open({ serialNumber: 'SG-1' });
 		expect(ticket).toMatchObject({

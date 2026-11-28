@@ -169,7 +169,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<TApiRespons
 const send = async <T>(path: string, method: string, body?: unknown): Promise<T> =>
 	(await request<T>(path, { method, body: body === undefined ? undefined : JSON.stringify(body) })).data as T;
 
-export function contractsQueryOptions(params: { page?: number; search?: string; status?: TContractStatus; dueWithinDays?: number }) {
+export function contractsQueryOptions(params: { page?: number; limit?: number; search?: string; status?: TContractStatus; dueWithinDays?: number; customerId?: string }) {
 	return queryOptions({
 		queryKey: ['licenses', 'list', params] as const,
 		queryFn: async () => {

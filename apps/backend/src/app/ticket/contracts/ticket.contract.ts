@@ -54,6 +54,8 @@ export const ticketListQuerySchema = z.object({
 	limit: z.coerce.number().int().min(1).max(100).default(20),
 	search: z.string().trim().max(100).optional(),
 	status: z.enum(TICKET_STATUSES).optional(),
+	/** B-40: one customer's tickets (the customer page history). */
+	customerId: z.uuid().optional(),
 });
 
 export const warrantyCheckQuerySchema = z.object({

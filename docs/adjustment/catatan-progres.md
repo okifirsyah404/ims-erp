@@ -2239,6 +2239,20 @@ tidak dipakai.
 
 Tidak ada perubahan kode.
 
+## 2026-11-29 - B-40 Riwayat dan saldo pelanggan (ERP-0192)
+
+Branch `feat/b-40-riwayat-pelanggan`, belum di-push.
+
+- Halaman pelanggan punya kartu **Riwayat dan saldo**: sisa tagihan, bagian
+  lewat jatuh tempo, jumlah faktur terbuka, dan tab **SPH, Sales order,
+  Faktur, Proyek, Lisensi, Tiket servis** (20 terbaru, kode = tautan).
+- Tiap tab hanya tampil untuk peran yang boleh membaca modulnya; server tetap
+  memeriksa hak dan aturan keterlibatan proyek/tiket.
+- Saldo = jumlah sisa faktur terbit dan terbayar sebagian (draf, lunas, void,
+  batal tidak dihitung).
+- Tanpa perubahan skema. Seeder: satu proyek demo untuk pelanggan pertama.
+- UAT: [`5-pengerjaan/uat/B-40.md`](5-pengerjaan/uat/B-40.md), 4/4 Valid.
+
 ## 2026-11-29 - B-31 Tiket berbayar bisa ditagih (ERP-0191)
 
 Branch `feat/b-31-tiket-berbayar`, belum di-push.

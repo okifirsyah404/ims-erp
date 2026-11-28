@@ -146,6 +146,9 @@ describe('locale values', () => {
 			// "Subtotal" and "Total" are the Indonesian words too (B-42 invoice form).
 			'sales:freeInvoice.subtotal',
 			'sales:freeInvoice.total',
+			// "Status" and "Total" are the Indonesian words too (B-40 customer history).
+			'crm:history.column.status',
+			'crm:history.column.amount',
 			'sales:detail.email',
 			'sales:status.won',
 			// The printed SPH keeps the company's own (partly English) labels.
