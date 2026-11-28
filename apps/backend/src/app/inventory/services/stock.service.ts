@@ -85,7 +85,16 @@ export type TPostMovementInput = {
 	 * leave at the average.
 	 */
 	unitCost?: number | null;
+	/**
+	 * B-13: an inbound movement in `damaged` condition becomes damaged stock
+	 * (on hand, never available). Outbound movements ignore it: a return to the
+	 * supplier takes damaged stock first, everything else sellable stock only.
+	 */
+	condition?: 'good' | 'damaged';
 };
+
+/** Outbound types that take damaged stock first (B-13): goods back to the supplier. */
+const DAMAGED_FIRST_TYPES: readonly string[] = ['return_out'];
 
 /** A movement plus the balance it produced. */
 export type TPostedMovement = {
@@ -424,6 +433,14 @@ export class StockService {
 				quantity: input.quantity,
 				unitCost: outbound ? null : input.unitCost,
 			});
+			// B-13: how much of this movement is damaged stock.
+			const damagedPart = !outbound
+				? input.condition === 'damaged'
+					? normalizeQuantity(Number(input.quantity))
+					: '0.000'
+				: DAMAGED_FIRST_TYPES.includes(input.movementType)
+					? normalizeQuantity(Math.min(Number(input.quantity), Number(locked.quantityDamaged ?? '0')))
+					: '0.000';
 
 			// Sequence-allocated code (ERP-0009, hardening plan D4): allocated
 			// inside this transaction, so a rollback releases the number (an
@@ -441,6 +458,7 @@ export class StockService {
 					binId: input.binId ?? null,
 					targetWarehouseId: input.targetWarehouseId ?? null,
 					quantity: input.quantity,
+					damagedQuantity: damagedPart,
 					unitCost: cost.unitCost,
 					referenceType: input.referenceType ?? null,
 					referenceId: input.referenceId ?? null,
@@ -457,6 +475,7 @@ export class StockService {
 				{
 					quantity: outbound ? negate(input.quantity) : input.quantity,
 					occurredAt,
+					damagedQuantity: outbound ? negate(damagedPart) : damagedPart,
 				},
 				handle,
 			);
@@ -587,6 +606,8 @@ export class StockService {
 					binId: original.binId,
 					targetWarehouseId: null,
 					quantity: original.quantity,
+					// B-13: a reversal moves the same damaged part back.
+					damagedQuantity: original.damagedQuantity ?? '0',
 					unitCost: cost.unitCost,
 					referenceType: 'reversal',
 					referenceId: original.id,
@@ -605,6 +626,9 @@ export class StockService {
 						? original.quantity
 						: negate(original.quantity),
 					occurredAt,
+					damagedQuantity: originalOutbound
+						? (original.damagedQuantity ?? '0')
+						: negate(original.damagedQuantity ?? '0'),
 				},
 				tx,
 			);
@@ -683,6 +707,9 @@ export class StockService {
 				key,
 				normalizeQuantity(quantity),
 				null,
+				undefined,
+				// B-13: damaged units are rebuilt from the ledger too.
+				normalizeQuantity(Number(total.damaged ?? '0')),
 			);
 			written += 1;
 		}

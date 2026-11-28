@@ -183,6 +183,7 @@ function fakeMovements(): IMovementRepository & { rows: TProductMovementSelect[]
 		},
 		async ledgerTotals(warehouseIds: string[]) {
 			const signed = new Map<string, number>();
+			const damaged = new Map<string, number>();
 			for (const row of rows) {
 				if (!warehouseIds.includes(row.warehouseId)) continue;
 				const key = `${row.warehouseId}::${row.productId}::${row.binId ?? ''}`;
@@ -194,6 +195,11 @@ function fakeMovements(): IMovementRepository & { rows: TProductMovementSelect[]
 					(signed.get(key) ?? 0) +
 						signedContribution(row.movementType, row.quantity, row.status),
 				);
+				damaged.set(
+					key,
+					(damaged.get(key) ?? 0) +
+						signedContribution(row.movementType, row.damagedQuantity ?? '0', row.status),
+				);
 			}
 			return [...signed.entries()].map(([key, quantity]) => {
 				const [warehouseId, productId, binId] = key.split('::');
@@ -202,6 +208,7 @@ function fakeMovements(): IMovementRepository & { rows: TProductMovementSelect[]
 					warehouseId: warehouseId!,
 					binId: binId === '' ? null : binId!,
 					quantity: quantity.toFixed(3),
+					damaged: (damaged.get(key) ?? 0).toFixed(3),
 				};
 			});
 		},
@@ -230,6 +237,7 @@ function fakeBalances(store: BalanceStore): IStockRepository {
 			const row = store.get(keyOf(key));
 			return {
 				quantityOnHand: row?.quantityOnHand ?? '0',
+				quantityDamaged: row?.quantityDamaged ?? '0',
 				availableCost: 0,
 				averageCost: row?.averageCost ?? 0,
 				totalValue: row?.totalValue ?? 0,
@@ -252,6 +260,7 @@ function fakeBalances(store: BalanceStore): IStockRepository {
 				if (Number(delta.quantity) < 0) {
 					throw new InsufficientStockError('0.000', delta.quantity);
 				}
+				const openingDamaged = Number(delta.damagedQuantity ?? '0');
 				const created = {
 					id: `balance-${store.size}`,
 					organizationId: key.scopeOrganizationId,
@@ -260,7 +269,8 @@ function fakeBalances(store: BalanceStore): IStockRepository {
 					binId: key.binId,
 					quantityOnHand: delta.quantity,
 					quantityReserved: '0',
-					quantityAvailable: delta.quantity,
+					quantityDamaged: openingDamaged.toFixed(3),
+					quantityAvailable: (Number(delta.quantity) - openingDamaged).toFixed(3),
 					averageCost: 0,
 					totalValue: 0,
 					lastMovementAt: delta.occurredAt,
@@ -274,22 +284,26 @@ function fakeBalances(store: BalanceStore): IStockRepository {
 			// path. Mirrors the repository's conditional UPDATE: a delta that
 			// would overdraw the balance is refused, not applied.
 			const onHand = Number(existing.quantityOnHand) + Number(delta.quantity);
-			if (onHand < 0) {
+			// B-13: damaged units are on hand but never available.
+			const damagedNow = Number(existing.quantityDamaged ?? '0') + Number(delta.damagedQuantity ?? '0');
+			if (onHand < 0 || damagedNow < 0 || onHand - damagedNow < 0) {
 				throw new InsufficientStockError(
-					existing.quantityOnHand,
+					(Number(existing.quantityOnHand) - Number(existing.quantityDamaged ?? '0')).toFixed(3),
 					delta.quantity,
 				);
 			}
 			existing.quantityOnHand = onHand.toFixed(3);
-			existing.quantityAvailable = onHand.toFixed(3);
+			existing.quantityDamaged = damagedNow.toFixed(3);
+			existing.quantityAvailable = (onHand - damagedNow).toFixed(3);
 			existing.lastMovementAt = delta.occurredAt;
 			return existing;
 		},
-		async setQuantity(key, quantity) {
+		async setQuantity(key, quantity, _lastMovementAt, _tx, damagedQuantity = '0') {
 			const existing = store.get(keyOf(key));
 			if (existing) {
 				existing.quantityOnHand = quantity;
-				existing.quantityAvailable = quantity;
+				existing.quantityDamaged = damagedQuantity;
+				existing.quantityAvailable = (Number(quantity) - Number(damagedQuantity)).toFixed(3);
 				return existing;
 			}
 			const created = {
@@ -896,6 +910,60 @@ describe('stock — the ledger is the truth', () => {
 		expect(await balanceOf(ORG_A, ORG_A_WAREHOUSE)).toBe('9.000');
 		// Org B untouched.
 		expect(await balanceOf(ORG_B, ORG_B_WAREHOUSE)).toBe('2.000');
+	});
+});
+
+describe('stock — damaged stock (B-13, M02 E5)', () => {
+	const post = (movementType: 'receipt' | 'issue' | 'return_in' | 'return_out', quantity: string, condition?: 'good' | 'damaged') =>
+		service.postMovement({
+			actorOrganizationId: ORG_A,
+			warehouseId: ORG_A_WAREHOUSE,
+			productId: ITEM_ID,
+			movementType,
+			quantity,
+			unitCost: 1_000,
+			condition,
+		});
+
+	test('a damaged customer return is on hand but never available; a good one is sellable', async () => {
+		await post('receipt', '5.000');
+		const damaged = await post('return_in', '2.000', 'damaged');
+		expect(damaged.movement.damagedQuantity).toBe('2.000');
+		expect(damaged.balance).toMatchObject({ quantityOnHand: '7.000', quantityDamaged: '2.000', quantityAvailable: '5.000' });
+		const good = await post('return_in', '1.000', 'good');
+		expect(good.movement.damagedQuantity).toBe('0.000');
+		expect(good.balance).toMatchObject({ quantityOnHand: '8.000', quantityDamaged: '2.000', quantityAvailable: '6.000' });
+	});
+
+	test('a delivery or issue cannot take damaged units', async () => {
+		await post('receipt', '1.000');
+		await post('return_in', '3.000', 'damaged');
+		await expect(post('issue', '2.000')).rejects.toBeInstanceOf(InsufficientStockError);
+		const issued = await post('issue', '1.000');
+		expect(issued.balance).toMatchObject({ quantityOnHand: '3.000', quantityDamaged: '3.000', quantityAvailable: '0.000' });
+	});
+
+	test('a return to the supplier takes damaged units first, then sellable ones', async () => {
+		await post('receipt', '4.000');
+		await post('return_in', '2.000', 'damaged');
+		const back = await post('return_out', '3.000');
+		expect(back.movement.damagedQuantity).toBe('2.000');
+		expect(back.balance).toMatchObject({ quantityOnHand: '3.000', quantityDamaged: '0.000', quantityAvailable: '3.000' });
+	});
+
+	test('reversal and recompute keep the damaged part', async () => {
+		await post('receipt', '4.000');
+		const damaged = await post('return_in', '2.000', 'damaged');
+		const reversed = await service.reverseMovement(damaged.movement.id, ORG_A);
+		expect(reversed.movement.damagedQuantity).toBe('2.000');
+		expect(reversed.balance).toMatchObject({ quantityOnHand: '4.000', quantityDamaged: '0.000', quantityAvailable: '4.000' });
+		await post('return_in', '1.000', 'damaged');
+		await service.recomputeFromLedger(ORG_A);
+		expect(await service.balanceFor(ORG_A, ORG_A_WAREHOUSE, ITEM_ID, null)).toMatchObject({
+			quantityOnHand: '5.000',
+			quantityDamaged: '1.000',
+			quantityAvailable: '4.000',
+		});
 	});
 });
 

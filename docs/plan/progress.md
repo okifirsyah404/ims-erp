@@ -12,6 +12,72 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-11-29 - B-13 damaged customer returns are not sellable (ERP-0190)
+
+**Scope.** Step 8 task B-13 (M02 E5), rebased onto `main` (`6694f7fc`, after B-30 #186; migration regenerated after B-30's). ERP-0188 is
+B-30 (#186, merged) and ERP-0189 is B-42 (#187).
+
+**Gate 1.** Read `docs/database/docs.dbml` (`inventory.stocks`,
+`inventory.movements`, `sale.returns`, `sale.return_items`),
+`module-ownership.md` (inventory, sale), `integrity-and-consistency.md`
+(balance projection, CHECK style), `data-dictionary.md` (quantity
+numeric(18,3)). `logical-references.md` regenerated, no diff (no new
+cross-module column).
+
+**Gate 2 (manual grill, answers).** Where damaged goods go: kept in the same
+warehouse as **damaged stock** (chosen over an immediate write-off, which loses
+the supplier-return path, and over a "damaged" bin type, which would make
+inventory read warehouse's storage types). Ownership: inventory owns both new
+columns; sale only passes `condition` through `StockService.postMovement`.
+Quantities numeric(18,3); the balance keeps `available = on_hand - reserved -
+damaged` as a CHECK, and the ledger keeps `damaged_quantity` per movement so
+`recomputeFromLedger` rebuilds it. Outbound rule: `return_out` takes damaged
+units first, every other outbound type sellable units only; a reversal moves
+the same damaged part back. Money: the return journal is unchanged (Dr
+inventory / Cr COGS); damaged goods stay inventory until returned to the
+supplier. Write-off of damaged goods is not built (note for Oki). Tenant:
+balances follow the warehouse scope as before.
+
+**Schema.** `docs.dbml` first (two columns, two CHECKs, the available CHECK,
+`sale.returns` note), then `inventory.schema.ts`.
+`bun docs/database/gen-logical-references.ts` and
+`bun docs/database/validate-dbml.ts`: OK.
+`bunx --bun drizzle-kit generate --name erp0190_damaged_stock` →
+`20261128182827_erp0190_damaged_stock` (two `ADD COLUMN ... DEFAULT 0 NOT
+NULL`, two new CHECKs, `stocks_available_check` re-created; the hand-written
+NULLS NOT DISTINCT indexes are untouched; inspected). `bun run
+drizzle:migrate` applied it to the local dev DB.
+
+**Backend.** `StockService.postMovement` (`condition`), reversal and
+`recomputeFromLedger`; `StockRepository.applyDelta` (damaged delta, guard
+that neither the sellable nor the damaged part goes negative), `setQuantity`,
+`lockForCost`; `MovementRepository.ledgerTotals` (damaged sum);
+`SalesReturnService.receive` passes the line condition. UAT found the Stock
+list empty for tenant users (global-warehouse rows were never listed without
+`?scope=global`): `/stock/balances` now asks for own + shared rows
+(`includeShared`). `module-ownership.md` updated.
+
+**Web-admin.** Stock list Damaged column (`lib/stock-api.ts`
+`quantityDamaged`); sales-return receive dialog help text for a damaged line.
+Locales `inventory`, `sales` en+id.
+
+**Checks.**
+- `bun test test/unit/sales-return.service.test.ts`: pass (1 new); `test/unit/stock.service.test.ts`: 35 pass (4 new); `test/authorization/stock-authorization.test.ts`: pass (shared rows asserted).
+- `bun run test` (root): 8/8 (backend 1705, web-admin 234, locales 110). `bun run lint`: 7/7, 0 errors. tsc backend and web-admin clean; web-admin build clean.
+- Routes unchanged: `role-permission.md` not regenerated.
+- Browser UAT `docs/adjustment/5-pengerjaan/uat/B-13.md`: 4/4 Valid. Data prepared through the API with seed accounts (quotation → SO → delivery note of 5 m cable, three returns approved by a second sales user); return `0003/RTJ` received damaged on screen as `warehouse_seed`; `0001` (damaged) and `0002` (good) received through the API.
+
+**Seed (A-10).** `inventory.seeder.ts`: one damaged customer return (2 x
+CMP-PSU-12V) in GLOBAL-MAIN, idempotent on `reference_type = 'seed_damaged'`;
+run twice through `seedWarehouse` + `seedInventory` only: once, then nothing.
+Found on the way: the opening-stock seeder does not find the global seed
+products in this DB (pre-existing, unchanged).
+
+**docs/database/.** Updated (`docs.dbml`, `module-ownership.md`).
+
+**Next task.** B-40 (customer history and balance) or B-36 (ticket
+confirmation in the customer portal); B-31 once #186 and #187 are merged.
+
 ## 2026-11-28 - B-30 warranty check without a project (ERP-0188)
 
 > **Renumbered 2026-11-29.** Opened as ERP-0187 (PR #186); P7-4 (#185) took

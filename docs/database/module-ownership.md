@@ -187,6 +187,9 @@ no central code-number module.
   `serialWarranty` - B-30: a serial's product and own warranty end, any scope)
   plus the stock, item and serial-unit services other modules call through DI
   tokens (`StockService`, `ItemService`, `SerialUnitService`).
+  `StockService.postMovement` takes `condition: 'damaged'` for an inbound
+  movement of damaged goods (B-13: sale's customer returns); damaged stock is
+  on hand but never available, and only a `return_out` consumes it.
 
 ### 9. Sale - `sale` (was `sales`)
 

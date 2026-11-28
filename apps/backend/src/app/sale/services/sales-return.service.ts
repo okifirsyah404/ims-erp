@@ -461,6 +461,8 @@ export class SalesReturnService {
 						movementType: 'return_in',
 						quantity: line.quantity,
 						unitCost: line.unitCost,
+						// B-13 (M02 E5): a damaged line comes in as damaged stock, never sellable.
+						condition: choice.condition === 'damaged' ? 'damaged' : 'good',
 						occurredAt,
 						referenceType: 'sales_return',
 						referenceId: row.id,

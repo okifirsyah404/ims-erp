@@ -1513,6 +1513,7 @@ Table inventory.movements {
   from_location text [note: "Free-text off-site detail of an item movement."]
   to_location text [note: "Free-text off-site detail of an item movement."]
   quantity numeric(18,3) [not null]
+  damaged_quantity numeric(18,3) [not null, default: 0, note: "B-13: the part of quantity that is damaged stock (positive, same direction as the movement). A customer return in damaged condition comes in as damaged; a return to the supplier takes damaged stock first; every other outbound movement takes sellable stock only. Rebuilds stocks.quantity_damaged in recomputeFromLedger."]
   unit_cost bigint [not null, default: 0, note: "IDR minor units the movement was valued at (moving average): the given cost for inbound moves, the balance average for outbound ones."]
   reference_type text [note: "goods_receipt | delivery_note | sale_return | purchase_return | stock_adjustment | borrowing | maintenance | disposal | manual | project. `project` (B-29): a manual receipt or issue for a project; reference_id is then the project id (logical reference to project.projects.id, validated through ProjectLookupService.getProject). Posted issues to a project count as its material cost at quantity x unit_cost."]
   reference_id text
@@ -1535,6 +1536,7 @@ Table inventory.movements {
     `movement_type IN ('receipt', 'issue', 'transfer_in', 'transfer_out', 'adjustment_in', 'adjustment_out', 'return_in', 'return_out', 'consumption', 'borrow_out', 'borrow_return', 'project_site', 'disposal', 'lost')`
     `status IN ('draft', 'posted', 'reversed')`
     `quantity <> 0`
+    `damaged_quantity >= 0 AND damaged_quantity <= abs(quantity)`
     `(product_id IS NOT NULL AND item_id IS NULL) OR (product_id IS NULL AND item_id IS NOT NULL)`
     `(movement_type IN ('transfer_in', 'transfer_out') AND target_warehouse_id IS NOT NULL) OR (movement_type NOT IN ('transfer_in', 'transfer_out'))`
     `(movement_type IN ('borrow_out', 'borrow_return', 'project_site', 'disposal', 'lost') AND item_id IS NOT NULL) OR (movement_type NOT IN ('borrow_out', 'borrow_return', 'project_site', 'disposal', 'lost'))`
@@ -1549,6 +1551,7 @@ Table inventory.stocks {
   bin_id uuid [note: "Logical reference to warehouse.warehouse_storages.id. Cross-module FK intentionally omitted. Validated through the Warehouse module contract."]
   quantity_on_hand numeric(18,3) [not null, default: 0]
   quantity_reserved numeric(18,3) [not null, default: 0]
+  quantity_damaged numeric(18,3) [not null, default: 0, note: "B-13: damaged units held in the balance (customer returns in damaged condition). Part of quantity_on_hand and of the value, never available: they cannot be delivered or issued, only returned to the supplier."]
   quantity_available numeric(18,3) [not null, default: 0]
   average_cost bigint [not null, default: 0, note: "Moving-average unit cost, IDR minor units. Restricted to product:read_cost."]
   total_value bigint [not null, default: 0, note: "Value of quantity_on_hand at cost; the last unit out takes the exact remainder."]
@@ -1562,9 +1565,10 @@ Table inventory.stocks {
     product_id [name: 'stocks_product_id_idx']
   }
   Checks {
-    `quantity_available = quantity_on_hand - quantity_reserved`
+    `quantity_available = quantity_on_hand - quantity_reserved - quantity_damaged`
     `quantity_on_hand >= 0`
     `quantity_reserved >= 0`
+    `quantity_damaged >= 0 AND quantity_damaged <= quantity_on_hand`
   }
 }
 
@@ -2266,7 +2270,7 @@ Table sale.returns {
   created_at bigint [not null]
   updated_at bigint [not null]
   deleted_at bigint
-  Note: "Customer return for replacement (was sales.sales_returns), company-wide. draft -> submitted -> approved -> received; rejection returns to draft; cancelled before received. One-level approval, never by the creator. Receiving posts return_in stock movements at the delivery cost and puts the serial units back in stock or marks them damaged."
+  Note: "Customer return for replacement (was sales.sales_returns), company-wide. draft -> submitted -> approved -> received; rejection returns to draft; cancelled before received. One-level approval, never by the creator. Receiving posts return_in stock movements at the delivery cost and puts the serial units back in stock or marks them damaged; a line in damaged condition comes in as damaged stock (inventory.movements.damaged_quantity), which is never available for sale (B-13)."
   Indexes {
     delivery_note_id [name: 'returns_delivery_note_id_idx']
     order_id [name: 'returns_order_id_idx']

@@ -82,6 +82,9 @@ export class StockController {
 									parsed.scopeOrganizationId,
 									erp,
 								),
+								// No scope asked by a tenant user: their own rows plus the
+								// shared global-warehouse rows (readable by everyone).
+								includeShared: parsed.scopeOrganizationId === undefined && !isApplicationAdmin(erp),
 							}),
 						) as never,
 					);

@@ -2239,6 +2239,23 @@ tidak dipakai.
 
 Tidak ada perubahan kode.
 
+## 2026-11-29 - B-13 Retur penjualan "Rusak" tidak menambah stok jual (ERP-0190)
+
+Branch `feat/b-13-retur-rusak`, belum di-push.
+
+- Barang retur pelanggan berkondisi **Rusak** dicatat sebagai **stok rusak** di
+  gudang: ikut terhitung fisik dan nilainya, tetapi tidak pernah "bisa
+  dipakai", jadi tidak bisa dikirim ke pelanggan. Berlaku juga untuk barang
+  tanpa nomor seri.
+- Stok rusak hanya keluar lewat retur ke pemasok (diambil lebih dulu dari stok
+  rusak). Penghapusan barang rusak belum ada (catatan untuk Oki).
+- Stok Barang punya kolom baru **Rusak**, dan saldo gudang global kini tampil
+  untuk pengguna non-admin (sebelumnya daftar kosong).
+- Skema: kolom `quantity_damaged` (saldo) dan `damaged_quantity` (mutasi) di
+  `inventory`; migrasi diterapkan di DB dev. Seeder: satu retur rusak demo.
+- UAT: [`5-pengerjaan/uat/B-13.md`](5-pengerjaan/uat/B-13.md), 4/4 Valid
+  (satu temuan saat uji, sudah ditutup).
+
 ## 2026-11-28 - B-30 Cek garansi barang tanpa proyek (ERP-0188)
 
 Branch `feat/b-30-garansi-tanpa-proyek`, belum di-push.

@@ -19,7 +19,7 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from '@ims-erp/ui/components/dialog';
-import { Field, FieldGroup, FieldLabel } from '@ims-erp/ui/components/field';
+import { Field, FieldDescription, FieldGroup, FieldLabel } from '@ims-erp/ui/components/field';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ims-erp/ui/components/select';
 import { Textarea } from '@ims-erp/ui/components/textarea';
 import { DataTable } from '@/components/data-table/data-table';
@@ -335,6 +335,9 @@ function SalesReturnDetailPage() {
 														<SelectItem value='damaged'>{t('sales:returnCondition.damaged')}</SelectItem>
 													</SelectContent>
 												</Select>
+												{choice(item.id).condition === 'damaged' && (
+													<FieldDescription>{t('sales:returns.damagedHint')}</FieldDescription>
+												)}
 											</Field>
 											<Field>
 												<FieldLabel htmlFor={`srt-bin-${item.id}`}>{t('sales:return.bin')}</FieldLabel>

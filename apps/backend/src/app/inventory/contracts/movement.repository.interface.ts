@@ -133,6 +133,8 @@ export interface IMovementRepository {
 			warehouseId: string;
 			binId: string | null;
 			quantity: string;
+			/** B-13: signed sum of `damaged_quantity`. */
+			damaged?: string;
 		}>
 	>;
 }

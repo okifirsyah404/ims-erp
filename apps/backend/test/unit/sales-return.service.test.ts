@@ -112,7 +112,7 @@ class FakeReturns implements ISalesReturnRepository {
 let returns: FakeReturns;
 let noteStatus: string;
 let sold: string[];
-let movements: { movementType: string; quantity: string; unitCost: number | null | undefined; binId: string | null | undefined }[];
+let movements: { movementType: string; quantity: string; unitCost: number | null | undefined; binId: string | null | undefined; condition?: 'good' | 'damaged' }[];
 let released: { orderItemId: string; quantity: string }[];
 let reopened: number;
 let units: { serial: string; status: string }[];
@@ -161,8 +161,8 @@ beforeEach(() => {
 			},
 		},
 		{
-			async postMovement(input: { movementType: string; quantity: string; unitCost?: number | null; binId?: string | null }) {
-				movements.push({ movementType: input.movementType, quantity: input.quantity, unitCost: input.unitCost, binId: input.binId });
+			async postMovement(input: { movementType: string; quantity: string; unitCost?: number | null; binId?: string | null; condition?: 'good' | 'damaged' }) {
+				movements.push({ movementType: input.movementType, quantity: input.quantity, unitCost: input.unitCost, binId: input.binId, condition: input.condition });
 				return { movement: { id: crypto.randomUUID() } } as never;
 			},
 			async resolveScope() {
@@ -268,8 +268,8 @@ describe('approving and receiving', () => {
 		});
 		expect(done.status).toBe('received');
 		expect(movements).toEqual([
-			{ movementType: 'return_in', quantity: '3', unitCost: 5_000_00, binId: null },
-			{ movementType: 'return_in', quantity: '2', unitCost: 1_200_000_00, binId: BIN_DAMAGED },
+			{ movementType: 'return_in', quantity: '3', unitCost: 5_000_00, binId: null, condition: 'good' },
+			{ movementType: 'return_in', quantity: '2', unitCost: 1_200_000_00, binId: BIN_DAMAGED, condition: 'damaged' },
 		]);
 		expect(units).toEqual([
 			{ serial: 'SN-1', status: 'damaged' },
@@ -282,6 +282,19 @@ describe('approving and receiving', () => {
 		expect(reopened).toBe(1);
 		expect((await returns.findItems(row.id)).map((item) => item.condition)).toEqual(['good', 'damaged']);
 		expect(events).toEqual(['sales_return.updated:submitted', 'sales_return.updated:approved', 'sales_return.updated:received']);
+	});
+
+	test('B-13: a damaged line without serials comes in as damaged stock, a good one as sellable', async () => {
+		const damaged = await approved([{ deliveryNoteItemId: CABLE_LINE, quantity: '2' }]);
+		const [line] = await returns.findItems(damaged.id);
+		await service.receive(actor, damaged.id, { lines: [{ salesReturnItemId: line!.id, condition: 'damaged' }] });
+		const good = await approved([{ deliveryNoteItemId: CABLE_LINE, quantity: '1' }]);
+		const [goodLine] = await returns.findItems(good.id);
+		await service.receive(actor, good.id, { lines: [{ salesReturnItemId: goodLine!.id, condition: 'good' }] });
+		expect(movements).toEqual([
+			{ movementType: 'return_in', quantity: '2', unitCost: 5_000_00, binId: null, condition: 'damaged' },
+			{ movementType: 'return_in', quantity: '1', unitCost: 5_000_00, binId: null, condition: 'good' },
+		]);
 	});
 
 	test('every line needs a condition, and storages must be the warehouse’s', async () => {

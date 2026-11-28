@@ -68,6 +68,8 @@ export type IStockAdjustmentSelectLike = TStockAdjustmentSelect;
 export type TAdjustmentCapture = {
 	/** Scope the balance list was asked for. */
 	balanceScope: string | null | undefined;
+	/** Whether the balance list also asked for the shared rows (B-13 UAT). */
+	balanceIncludeShared: boolean | undefined;
 	/** Scope the movement ledger was asked for. */
 	movementScope: string | null | undefined;
 	/** The last movement the service tried to post, if any. */
@@ -83,6 +85,7 @@ export type TAdjustmentCapture = {
 /** Mutable capture bag, reset between tests. */
 export const capture: TAdjustmentCapture = {
 	balanceScope: undefined,
+	balanceIncludeShared: undefined,
 	movementScope: undefined,
 	postedMovement: null,
 	movementActorOrganizationId: null,
@@ -93,6 +96,7 @@ export const capture: TAdjustmentCapture = {
 /** Clears captured state. Call from `beforeEach`. */
 export function resetCapture(): void {
 	capture.balanceScope = undefined;
+	capture.balanceIncludeShared = undefined;
 	capture.movementScope = undefined;
 	capture.postedMovement = null;
 	capture.movementActorOrganizationId = null;
@@ -179,6 +183,7 @@ export function installStockDoubles(): void {
 	availableTotals: async () => [],
 		async paginate(request: TStockPaginationRequest) {
 			capture.balanceScope = request.scopeOrganizationId;
+			capture.balanceIncludeShared = request.includeShared;
 			return emptyPage(request.page, request.limit);
 		},
 		async findByKey() {

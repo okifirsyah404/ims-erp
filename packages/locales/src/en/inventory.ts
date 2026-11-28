@@ -81,6 +81,7 @@ const inventory = {
 	'stock.bin': 'Storage',
 	'stock.onHand': 'On hand',
 	'stock.reserved': 'Reserved',
+	'stock.damaged': 'Damaged',
 	'stock.available': 'Available',
 	'stock.lastMovement': 'Last movement',
 	'stock.scope': 'Scope',

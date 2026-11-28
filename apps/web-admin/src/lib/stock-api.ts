@@ -103,6 +103,8 @@ export type TStockBalance = {
 	binId: string | null;
 	quantityOnHand: string;
 	quantityReserved: string;
+	/** B-13: damaged units (customer returns); on hand, never available. */
+	quantityDamaged: string;
 	quantityAvailable: string;
 	/** Moving-average cost, IDR minor units; absent without `product:read_cost`. */
 	averageCost?: number;

@@ -16,6 +16,12 @@ export type TStockPaginationRequest = {
 	limit: number;
 	/** `undefined` = all scopes (admin only), `null` = shared/global rows. */
 	scopeOrganizationId?: string | null;
+	/**
+	 * With a tenant scope, also list the shared (global-warehouse) rows: a
+	 * global warehouse is one shared physical space, readable by everyone
+	 * (B-13 UAT: its balances never showed on the Stock list).
+	 */
+	includeShared?: boolean;
 	warehouseId?: string;
 	productId?: string;
 	binId?: string;
@@ -39,6 +45,12 @@ export type TStockDelta = {
 	quantity: string;
 	/** When the movement that caused this delta occurred. */
 	occurredAt: Date;
+	/**
+	 * B-13: signed part of `quantity` that is damaged stock (default `'0'`).
+	 * Damaged units count in on hand but never in available; the guard refuses
+	 * a delta that would take sellable or damaged stock below zero.
+	 */
+	damagedQuantity?: string;
 };
 
 /**
@@ -97,6 +109,8 @@ export interface IStockRepository {
 		quantity: string,
 		lastMovementAt: Date | null,
 		tx?: TTx,
+		/** B-13: the damaged part of `quantity` (default `'0'`). */
+		damagedQuantity?: string,
 	): Promise<TStockSelect>;
 
 	/**
@@ -106,7 +120,7 @@ export interface IStockRepository {
 	lockForCost(
 		key: TStockKey,
 		tx: TTx,
-	): Promise<{ quantityOnHand: string; averageCost: number; totalValue: number }>;
+	): Promise<{ quantityOnHand: string; averageCost: number; totalValue: number; quantityDamaged?: string }>;
 
 	/** Sets the moving-average cost and value of a balance (ADR-0011 §5). */
 	setCost(key: TStockKey, cost: { averageCost: number; totalValue: number }, tx?: TTx): Promise<void>;
