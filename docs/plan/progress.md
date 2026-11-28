@@ -12,6 +12,41 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-11-29 - B-36 ticket confirmation in the customer portal (ERP-0193)
+
+**Scope.** Step 8 task B-36 (FU10, full flow 10), from `main` (`b55f4bff`,
+after B-40 was merged). Portal only: the backend route
+`POST /customers/portal/v1/tickets/:id/confirm` and `canConfirm` on the
+ticket detail already existed.
+
+**Gate 1 / Gate 2.** No schema or backend module change, so `docs/database/`
+was reviewed and is unchanged. Answers: a form action (works without
+JavaScript; a native confirm dialog asks first), 303 back to the ticket after
+success; the card copy follows the portal language cookie (English default,
+Indonesian on request), since the portal has no other translation system.
+Status words keep the existing presenter mapping (ERP `resolved` = portal
+"Awaiting you", ERP `closed` = portal "Resolved").
+
+**Portal.** `erp-routes.ts` maps `confirmTicket`; `PortalSource.confirmTicket`
+(ERP source POST, demo source closes its in-memory ticket);
+`TicketDetail.canConfirm`; action `portal.confirmTicket` with a flash;
+`features/support/ConfirmTicket.astro` on `pages/support/[id].astro` (mobile)
+and through a new `confirm` slot in `SupportDesktop.astro` (desktop).
+
+**Checks.**
+- `bun test src/services/portal/erp-source.test.ts`: 67 pass (2 new).
+- `bun run test` (root): 8/8 (portal 70, backend 1717, web-admin 234, locales 110). `bun run lint`: 7/7, 0 errors. Portal `bun run typecheck` (`astro check`): 0 errors; portal build clean. Backend tsc clean.
+- `bun docs/database/validate-dbml.ts`: OK. `bun docs/architecture/gen-role-permission.ts`: 820 routes, no change.
+- UAT `docs/adjustment/5-pengerjaan/uat/B-36.md`: 3/3 Valid. `sales_seed` created a throwaway customer (CUS-00002, active portal login), `customer_service_seed` created and resolved 0003/TKT through the API; an HTTP script signed in to the real portal (`PORTAL_DATA_SOURCE=erp`, the temporary password never printed) and read the ticket page (Confirm fixed in both views, Indonesian copy with `portal_lang=id`), posted the action (303, flash, Resolved, button gone; a second confirm is refused); web-admin (owner) shows the ticket Closed, confirmed by the customer through the portal.
+
+**Seed (A-10).** `ticket-confirm-demo.seeder.ts`: one resolved ticket
+(`DEMO/TKT/B36/0001`, in warranty, no cost) for the first customer with an
+active portal login (skipped when none); run twice: 1, then 0.
+
+**docs/database/.** Reviewed and unchanged (no schema change).
+
+**Next task.** B-41 (send quotation/invoice without n8n).
+
 ## 2026-11-29 - B-40 customer history and balance (ERP-0192)
 
 **Scope.** Step 8 task B-40 (KF-S1), from `main` (`fe3e840f`, after B-31

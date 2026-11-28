@@ -377,6 +377,25 @@ export const server = {
       },
     }),
 
+    /** B-36: the customer confirms a resolved ticket is fixed; the ERP closes it. */
+    confirmTicket: defineAction({
+      accept: "form",
+      input: z.object({ ticket: z.string().max(40) }),
+      handler: async (input, context) => {
+        const tokens = requireAuth(context);
+        const ticket = await call(() => portal.confirmTicket(tokens, input.ticket));
+        const id = context.locals.language === "id";
+        context.session?.set("flash", {
+          tone: "success",
+          title: id ? "Tiket ditutup" : "Ticket closed",
+          description: id
+            ? `Terima kasih, ${ticket.number} sudah dikonfirmasi selesai. Buka tiket baru bila masalahnya muncul lagi.`
+            : `Thanks, ${ticket.number} is confirmed fixed. Open a new ticket if the issue comes back.`,
+        });
+        return { ok: true };
+      },
+    }),
+
     registerDevice: defineAction({
       accept: "form",
       input: z.object({ serial: z.string().trim().min(6).max(40) }),

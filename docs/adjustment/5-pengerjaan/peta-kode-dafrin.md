@@ -1072,6 +1072,7 @@ Laporkan hanya: file yang diubah dan hasil test.
 | portal | `apps/web-customer-portal/src/actions/index.ts` | Action konfirmasi + flash |
 | portal | `apps/web-customer-portal/src/pages/support/[id].astro` | Tombol + konfirmasi; teks Indonesia |
 | test | `apps/web-customer-portal/src/services/portal/erp-source.test.ts` | Panggilan POST ke rute benar |
+| tambahan (dikerjakan 29/11) | `apps/web-customer-portal/src/features/support/ConfirmTicket.astro` (baru), `features/support/SupportDesktop.astro` (slot `confirm` untuk tampilan desktop), seeder `apps/backend/database/seeders/seed/ticket-confirm-demo.seeder.ts` + `index.ts` | Form action + dialog konfirmasi, redirect 303; teks mengikuti cookie bahasa portal (en bawaan, id bila dipilih) |
 
 - **Skema/migrasi:** Tidak.
 - **UAT:**

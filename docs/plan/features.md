@@ -918,6 +918,12 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   columns); it leaves Goods receipts, stays billable for what arrived, and the
   project budget keeps only the received value. Verified: backend 1667,
   web-admin 230, locales 110, migration applied, UAT `uat/B-32.md` all Valid.
+- ERP-0193 B-36 ticket confirmation in the customer portal (2026-11-29): a
+  ticket the team resolved shows "Confirm fixed" on the portal ticket page
+  (mobile and desktop, English or Indonesian by the portal language); the
+  customer confirms and the ticket is closed in the ERP, recorded as
+  confirmed through the portal. Verified: portal 70, backend 1717, UAT
+  `uat/B-36.md` all Valid.
 - ERP-0192 B-40 customer history and balance (2026-11-29): the customer page
   shows a History and balance card: outstanding, overdue and open invoice
   count, and tabs for quotations, sales orders, invoices, projects, licenses
