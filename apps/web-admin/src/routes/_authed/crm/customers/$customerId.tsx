@@ -19,6 +19,7 @@ import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@ims-erp/u
 import { AddressFormDialog, type TAddressFormValues } from '@/components/crm/address-form-dialog';
 import { CompanyFormDialog } from '@/components/crm/company-form-dialog';
 import { CustomerCredentialsDialog } from '@/components/crm/customer-credentials-dialog';
+import { CustomerHistory } from '@/components/crm/customer-history';
 import { CustomerAvatar, CustomerFormDialog } from '@/components/crm/customer-form-dialog';
 import { useCustomerSave } from '@/components/crm/use-customer-save';
 import { PortalAccountCard } from '@/components/crm/portal-account-card';
@@ -270,6 +271,9 @@ function PersonDetail() {
 				onAdd={() => setAdding(true)}
 				onRemove={setRemoving}
 			/>
+
+			{/* B-40: documents, projects, licenses and tickets of this customer, with the balance. */}
+			<CustomerHistory customerId={customer.id} />
 
 			{/* Contacts of a company get their login through the company's card. */}
 			{!customer.companyId && (

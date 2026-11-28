@@ -30,6 +30,7 @@ import { seedDemoLeads } from './seed/lead-demo.seeder';
 import { seedDemoSuppliers } from './seed/supplier-demo.seeder';
 import { seedInvoiceDemo } from './seed/invoice-demo.seeder';
 import { seedTicketDemo } from './seed/ticket-demo.seeder';
+import { seedCustomerHistoryDemo } from './seed/customer-history-demo.seeder';
 import { seedPortalDemo } from './seed/portal-demo.seeder';
 import { seedNotificationTemplates } from './seed/notification-templates.seeder';
 import { seedNotificationDemo } from './seed/notification-demo.seeder';
@@ -102,6 +103,8 @@ export async function runSeeders(): Promise<void> {
 	await seedInvoiceDemo();
 	// B-31: one resolved, paid ticket out of warranty (dev only, needs an active customer).
 	await seedTicketDemo();
+	// B-40: one active project of the first active customer (dev only), for the customer history.
+	await seedCustomerHistoryDemo();
 	// A pending leave request, an approved overtime record and the portal account
 	// printed for a manual walk-through.
 	await seedPortalDemo();

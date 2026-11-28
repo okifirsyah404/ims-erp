@@ -58,7 +58,11 @@ function fakeRepository(): IProjectRepository {
 	const live = (id: string) => rows.find((row) => row.id === id && !row.deletedAt) ?? null;
 	return {
 		async paginate(request) {
-			const data = rows.filter((row) => !request.involvedUserId || row.picUserId === request.involvedUserId);
+			const data = rows.filter(
+				(row) =>
+					(!request.involvedUserId || row.picUserId === request.involvedUserId) &&
+					(!request.customerId || row.customerId === request.customerId),
+			);
 			return { meta: { page: 1, limit: 20, total: data.length, totalPages: 1 }, data };
 		},
 		async stats(request) {
@@ -205,6 +209,15 @@ const upload = (kind: 'testing' | 'training' | 'bast', bytes: Uint8Array<ArrayBu
 	service.addEvidence(pm, rows[0]!.id, { file: new File([bytes], `${kind}.png`, { type: 'image/png' }), kind });
 
 describe('projects', () => {
+	test('B-40: the list filters by customer, and the involvement rule still applies', async () => {
+		const project = await createProject();
+		expect((await service.list(pm, { page: 1, limit: 20, customerId: project.customerId! })).data.map((row) => row.id)).toEqual([project.id]);
+		expect((await service.list(pm, { page: 1, limit: 20, customerId: '0190a1b2-0000-7000-8000-0000000000ff' })).data).toEqual([]);
+		// A technician who is not involved sees none of this customer's projects.
+		expect((await service.list(tech, { page: 1, limit: 20, customerId: project.customerId! })).data).toEqual([]);
+	});
+
+
 	test('created from a deal: snapshot, number and the default checklist; one live project per deal', async () => {
 		const project = await createProject();
 		expect(project).toMatchObject({ code: '0001/PRJ/IMS/XI/26', orderCode: order.code, customerName: 'PT Contoh', contractValue: 11_100_000_000 });

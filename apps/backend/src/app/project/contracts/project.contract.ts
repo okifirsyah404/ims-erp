@@ -46,6 +46,8 @@ export const projectListQuerySchema = z.object({
 	search: z.string().trim().max(100).optional(),
 	status: z.enum(PROJECT_STATUSES).optional(),
 	stage: z.enum(PROJECT_STAGES).optional(),
+	/** B-40: one customer's projects (the customer page history). */
+	customerId: z.uuid().optional(),
 });
 
 export const taskBodySchema = z.object({

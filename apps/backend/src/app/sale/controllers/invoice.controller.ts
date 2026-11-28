@@ -85,6 +85,15 @@ export class InvoiceController {
 				},
 			)
 			.get(
+				'/invoices/customer-balance',
+				async ({ query, erp }) =>
+					ok(await invoices.customerBalance(erp.organizationId, z.object({ customerId: z.uuid() }).parse(query).customerId)),
+				{
+					erp: { permission: ['invoice:read'] },
+					detail: { description: 'B-40: a customer\'s open receivable (issued and partly paid invoices) and its overdue part' },
+				},
+			)
+			.get(
 				'/invoices/by-ticket/:ticketId',
 				async ({ params }) => ok(await ticketBilling.billingOf(z.object({ ticketId: z.uuid() }).parse(params).ticketId)),
 				{

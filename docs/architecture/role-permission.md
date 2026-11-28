@@ -518,7 +518,7 @@ App roles live on `user.role` and grant **no** organization permission; they onl
 
 ## Endpoints
 
-819 routes across 22 modules, read from `apps/backend/src/app/*/controllers` and the shared code-numbering controller. 0 route(s) could not be resolved statically.
+820 routes across 22 modules, read from `apps/backend/src/app/*/controllers` and the shared code-numbering controller. 0 route(s) could not be resolved statically.
 
 Columns: **Guard** is the check the route opts into; **Requirement** is every `resource:action` it needs (ALL must pass);
 **Who** lists the organization roles whose grants satisfy it (`owner` holds every ERP statement except `warehouse:*`, which is app-admin-only).
@@ -1272,6 +1272,7 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | POST | `/sales/invoices/:id/receipts` | org member + permission | `receipt:create` | `owner`, `finance` |
 | POST | `/sales/invoices/:id/void` | org member + permission | `invoice:void` | `owner`, `finance` |
 | GET | `/sales/invoices/by-ticket/:ticketId` | org member + permission | `service_ticket:read` | `owner`, `project_manager`, `technician`, `customer_service` |
+| GET | `/sales/invoices/customer-balance` | org member + permission | `invoice:read` | `owner`, `finance` |
 | GET | `/sales/invoices/customer-options` | org member + permission | `invoice:create` | `owner`, `finance` |
 | GET | `/sales/invoices/orders/:orderId/summary` | org member + permission | `invoice:read` | `owner`, `finance` |
 | GET | `/sales/invoices/summary` | org member + permission | `invoice:read` | `owner`, `finance` |

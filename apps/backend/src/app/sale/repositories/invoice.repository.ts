@@ -32,6 +32,7 @@ import { inject, injectable } from 'tsyringe';
 import type {
 	TInvoicePaginationRequest,
 	TInvoiceRepository,
+	TCustomerBalance,
 	TInvoiceSummary,
 } from '../contracts/invoice.repository.interface';
 import { sumTerms, type TTermAmounts } from '../utils/invoice-terms';
@@ -179,6 +180,30 @@ export class InvoiceRepository implements TInvoiceRepository {
 				),
 			);
 		return Number(row?.value ?? 0);
+	}
+
+	async customerBalance(organizationId: string, customerId: string, overdueOn: string): Promise<TCustomerBalance> {
+		const [row] = await this.database
+			.select({
+				outstanding: sql<string>`coalesce(sum(${invoices.outstandingTotal}), 0)`,
+				overdue: sql<string>`coalesce(sum(case when ${invoices.dueDate} < ${overdueOn} then ${invoices.outstandingTotal} else 0 end), 0)`,
+				openInvoices: count(),
+			})
+			.from(invoices)
+			.where(
+				and(
+					eq(invoices.organizationId, organizationId),
+					eq(invoices.customerId, customerId),
+					isNull(invoices.deletedAt),
+					inArray(invoices.status, ['issued', 'partially_paid']),
+				),
+			);
+		return {
+			customerId,
+			outstanding: Number(row?.outstanding ?? 0),
+			overdue: Number(row?.overdue ?? 0),
+			openInvoices: Number(row?.openInvoices ?? 0),
+		};
 	}
 
 	async summary(

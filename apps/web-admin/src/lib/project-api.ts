@@ -156,7 +156,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<TApiRespons
 const send = async <T>(path: string, method: string, body?: unknown): Promise<T> =>
 	(await request<T>(path, { method, body: body instanceof FormData ? body : body === undefined ? undefined : JSON.stringify(body) })).data as T;
 
-export function projectsQueryOptions(params: { page?: number; limit?: number; search?: string; status?: TProjectStatus }) {
+export function projectsQueryOptions(params: { page?: number; limit?: number; search?: string; status?: TProjectStatus; customerId?: string }) {
 	return queryOptions({
 		queryKey: ['projects', 'list', params] as const,
 		queryFn: async () => {

@@ -53,10 +53,11 @@ export class ProjectRepository implements IProjectRepository {
 	}
 
 	async paginate(request: TProjectPaginationRequest): Promise<TPaginationResult<(typeof projects.$inferSelect)>> {
-		const { page, limit, search, status, stage, involvedUserId } = request;
+		const { page, limit, search, status, stage, involvedUserId, customerId } = request;
 		const where = and(
 			isNull(projects.deletedAt),
 			status ? eq(projects.status, status) : undefined,
+			customerId ? eq(projects.customerId, customerId) : undefined,
 			stage ? eq(projects.stage, stage) : undefined,
 			involvedUserId ? this.involved(involvedUserId) : undefined,
 			search

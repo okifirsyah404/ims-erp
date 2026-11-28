@@ -21,6 +21,7 @@ import {
 import { INVOICE_REPOSITORY_TOKEN, RECEIPT_LEDGER_SERVICE_TOKEN } from '../constants/ar-di';
 import type { ReceiptLedgerService } from './receipt-ledger.service';
 import type {
+	TCustomerBalance,
 	TInvoiceRepository,
 	TInvoiceSummary,
 } from '../contracts/invoice.repository.interface';
@@ -135,6 +136,11 @@ export class InvoiceService {
 			...rest,
 			...(overdue ? { overdueOn: businessDateOf() } : {}),
 		});
+	}
+
+	/** B-40 (KF-S1): what a customer still owes, and how much of it is overdue. */
+	customerBalance(organizationId: string, customerId: string): Promise<TCustomerBalance> {
+		return this.repo.customerBalance(organizationId, customerId, businessDateOf());
 	}
 
 	/** Invoiced totals for one window (M01 dashboard); zero-filled per period. */

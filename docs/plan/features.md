@@ -918,6 +918,12 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   columns); it leaves Goods receipts, stays billable for what arrived, and the
   project budget keeps only the received value. Verified: backend 1667,
   web-admin 230, locales 110, migration applied, UAT `uat/B-32.md` all Valid.
+- ERP-0192 B-40 customer history and balance (2026-11-29): the customer page
+  shows a History and balance card: outstanding, overdue and open invoice
+  count, and tabs for quotations, sales orders, invoices, projects, licenses
+  and service tickets (latest 20, each code links its document), each tab
+  only for users who may read that module. Verified: backend 1717, web-admin
+  234, locales 110, UAT `uat/B-40.md` all Valid.
 - ERP-0191 B-31 paid tickets can be billed (2026-11-29): a done ticket out of
   warranty with a service cost shows a Billing card with Create invoice /
   Create quotation (forms prefilled from the ticket); once billed it links the
