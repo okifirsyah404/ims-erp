@@ -2256,6 +2256,22 @@ Branch `feat/l-18-dokumentasi-api`, belum di-push.
 - Tanpa perubahan skema dan perilaku.
 - UAT: [`5-pengerjaan/uat/L-18.md`](5-pengerjaan/uat/L-18.md), 4/4 Valid.
 
+## 2026-11-29 - M12-14 (KF-R2) Form karyawan tidak lagi menimpa role (ERP-0180)
+
+Branch `fix/erp-0180-employee-form-roles`, belum di-push.
+
+- Form ubah karyawan: dropdown satu role dan tombol "Simpan peran" dihapus.
+  Role tampil sebagai label; tombol **Ubah peran** (hanya `member.update`)
+  membuka dialog centang yang sama dengan halaman Pengguna. Role tambahan dan
+  role di atas tingkat pemanggil tetap ada setelah simpan. Tombol Simpan
+  karyawan tidak menyentuh role.
+- Member dicari dengan `?userId=` di `GET /organizations/:id/members`, jadi
+  tidak lagi terbatas 100 member pertama.
+- Kode KF-R1 ditinjau: tidak ada perubahan.
+- Tanpa perubahan skema dan seeder.
+- UAT: [`5-pengerjaan/uat/M12-14.md`](5-pengerjaan/uat/M12-14.md), langkah
+  7–11 ditambahkan; langkah browser belum dijalankan, push menunggu.
+
 ## 2026-11-29 - P7-3 Aturan persetujuan K1 (ERP-0200)
 
 Branch `feat/p7-3-aturan-k1`.
@@ -2727,3 +2743,51 @@ Docs diperbarui: `bahan-keputusan-modul-oki.md` (OA5, OA6, OA7),
 `docs/database/docs.dbml` (catatan `audit.audit_logs`), UAT
 `uat/P7-1.md` (5/5 Valid lewat HTTP dan unit test; tampilan Log Audit
 belum diperiksa di browser).
+
+## 2026-11-29 - Cek progres per tugas di peta kode
+
+Permintaan Dafrin: setiap tugas di `5-pengerjaan/` punya cek progres.
+- `peta-kode-dafrin.md` dan `peta-kode-oki.md`: kolom **Progres** di
+  Indeks (⬜ Belum / 🔄 Dikerjakan / 🧪 UAT terbuka / ✅ Selesai + nomor PR
+  dan tautan UAT), keterangan arti status, dan ringkasan di atas tabel;
+  blok **Progres** (checklist 8 butir dari Checklist sebelum push) di
+  setiap entri, tepat sebelum "Prompt AI". Entri penunjuk (M12-1, M12-5,
+  M09-1, X-1-X-5) hanya menulis "ikut <tugas induk>"; M09-1 dan X-3 diberi
+  satu butir sisa bagian Oki.
+- Status awal dari `git log` (sampai `46d0fc2c`, PR #198) dan file `uat/`:
+  Dafrin ✅ 15/30 (P7-6, P7-5, B-21, B-32, B-30, B-42, B-31, B-29, B-13,
+  B-40, B-36, B-41, P7-3, B-33, B-14), 🧪 1 (M12-14-D: PR #198, langkah 7-11
+  `uat/M12-14.md` belum diuji di browser); Oki ✅ 2/46 (P7-1, P7-4), 🧪 3
+  (P7-2: langkah 1 tinggal dibenarkan Dafrin; M12-2 dan M12-14 sudah di
+  `main` lewat PR #178/#198 tetapi langkah browser belum diuji).
+  Centang di tugas ✅ diambil dari isi PR: semuanya memperbarui
+  `progress`/`backlog`/`features`/`catatan-progres` dan file UAT; PR B-21,
+  B-32, B-29, B-41, P7-3, #178, dan #198 tanpa file seeder (ditulis di butir
+  seeder); PR P7-2 tanpa `catatan-progres.md` (butir dibiarkan terbuka).
+- Temuan: judul commit B-33 (#194) menyebut ERP-0196, padahal `backlog.md`
+  mencatat B-33 = ERP-0199 (ERP-0196 = P7-2). Peta kode memakai ERP-0199.
+- `5-pengerjaan/README.md`: langkah 10 baru (progres peta kode diperbarui di
+  PR yang sama), langkah merge jadi 11, butir baru di Checklist sebelum
+  push dan templat PR. `uat-pengerjaan.md`: aturan U-11 (✅ hanya bila UAT
+  Valid semua).
+
+Tidak ada perubahan kode; `docs/plan/` tidak diubah (perubahan dokumen
+kerja saja).
+
+## 2026-11-29 - M12-15 dibatalkan (KF-R3)
+
+Keputusan Oki (29/11, sesi grill): tidak ada pengguna, termasuk Pemilik dan
+admin aplikasi, yang boleh mereset kata sandi atau memberi kata sandi
+sementara untuk akun pengguna lain. Pengguna memulihkan akunnya sendiri lewat
+lupa kata sandi yang sudah ada di web-admin (`/forgot-password` mengirim
+tautan email, lalu `/reset-password`). Keterbatasan yang diterima: pemulihan
+butuh SMTP produksi (P7-7, Aqim).
+
+Docs diperbarui: `peta-kode-oki.md` (indeks no. 8 dan entri M12-15 ditandai
+dibatalkan, prompt AI dihapus), `rencana-perubahan-modul-oki.md`,
+`kekurangan-fitur.md` (KF-R3), `peta-halaman.md`, `README.md` langkah 8.
+Kolom Progres peta kode Oki diberi status baru ❌ Dibatalkan; ringkasan
+menjadi ✅ 2 · 🧪 3 · 🔄 0 · ⬜ 40 · ❌ 1 dari 46.
+Tidak ada berkas UAT. Baris lama di entri 28/11 tidak diubah.
+
+Tidak ada perubahan kode.

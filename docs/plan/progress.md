@@ -50,6 +50,75 @@ them against the service or presenter return types.
 
 **Next task.** PH-ADJ (stock adjustment page) in `peta-kode-dafrin.md` order.
 
+## 2026-11-29 - M12-15 cancelled (KF-R3), docs only
+
+**Decision (Oki, 2026-11-29, grill session).** No user (owner and app admin
+included) may reset another user's password or issue a temporary password.
+Account recovery is self-service through the existing web-admin
+`/forgot-password` email link and `/reset-password` (Better Auth
+`sendResetPassword`). Accepted limitation: recovery depends on production SMTP
+(P7-7). Marked cancelled in `docs/adjustment/` (`peta-kode-oki.md`,
+`rencana-perubahan-modul-oki.md`, `kekurangan-fitur.md`, `peta-halaman.md`,
+`README.md`, `catatan-progres.md`). No code, schema, seeder or locale change;
+no command run; no UAT file. M12-15 had no `ERP-*` ID, so `backlog.md` and
+`features.md` are unchanged. `docs/database/` not affected.
+
+**Next task.** Oki's list: No 4 P7-7 (per the `peta-kode-oki.md` summary);
+M12-15 is shown as ❌ Dibatalkan in its Progres column.
+
+## 2026-11-29 - M12-14 (KF-R2): employee form keeps extra roles (ERP-0180)
+
+**Scope.** Rest of M12-14 (KF-R2) plus a review of the KF-R1 code already on
+`main` (`eace6228`). Branch `fix/erp-0180-employee-form-roles` from `main`
+(`eaf1f39e`).
+
+**Grill answers (task owner, 2026-11-29).** Employee form reuses
+`UserRolesDialog` (multi-role) and keeps saving through
+`PATCH /organizations/:id/members/:memberId` (`updateMemberRole` stays); the
+single-role dropdown and "Save role" button are removed, roles render
+read-only. The 100-member lookup cap is fixed now with an optional `userId`
+filter on `GET /organizations/:id/members` (route and `member:read` guard
+unchanged). KF-R1 review: backend correct (ladder, last-owner guard, two audit
+rows by owner decision); `organizations[0]` in `users/index.tsx:471` left as is
+(single organization); no second confirmation in the dialog (peta row
+corrected). Seeder unchanged. ERP number stays ERP-0180.
+
+**Changed.** Backend: `organization.contract.ts` (`memberQuerySchema.userId`),
+`organization.repository.interface.ts` (`TMemberPaginationRequest.userId`),
+`organization.repository.ts` (`paginateMembers` filters `members.user_id`),
+`organization.controller.ts` (forwards `userId`). Web-admin:
+`lib/organization-api.ts` (`listMembers` `userId`,
+`organizationMemberByUserQueryOptions`), `components/hr/employee-edit-form.tsx`
+(read-only role badges, "Change roles" → `UserRolesDialog`, invalidates
+member lists, `admin-users`, `erp-has-permission`). Locales `hr.ts` en/id:
+added `form.roleManageHint`, `form.editRoles`, `form.rolesSaved`; reworded
+`form.roleReadOnly`; removed `form.rolesMultiple`, `form.rolesLocked`,
+`form.saveRole`. Test: `test/unit/organization-member-roles.test.ts` (+4).
+
+**Checks.** The worktree has no `.env`; backend tests ran with a scratch env
+file derived from `.env.example` (placeholders for the required keys only, no
+secrets).
+- `bun --env-file=<scratch> test test/unit/organization-member-roles.test.ts test/unit/user-admin.service.test.ts test/unit/role-assignment.test.ts`
+  (apps/backend): 41 pass, 0 fail.
+- `bun --env-file=<scratch> test` (apps/backend): 1740 pass, 0 fail.
+- `bun run test` (apps/web-admin): 241 pass, 0 fail.
+- `bun test` (packages/locales): 110 pass, 0 fail.
+- `bunx tsc -p tsconfig.app.json --noEmit` (apps/web-admin): exit 0;
+  `bunx tsc --noEmit -p tsconfig.json` (apps/backend): exit 0.
+- `bun run lint` (root): 7/7 tasks, 0 errors.
+- `bun docs/architecture/gen-role-permission.ts`: 823 routes, no content diff
+  (query parameter only).
+- `bun docs/database/validate-dbml.ts`: OK. `docs/database/` reviewed and
+  unchanged (no table, column, index or status change).
+- Seeder (A-10): unchanged; Bilal (uji) already holds four roles and
+  `hr.seeder.ts` gives every member an employee row. Seed not re-run (no
+  local database in this session).
+
+**Open.** Browser UAT `docs/adjustment/5-pengerjaan/uat/M12-14.md` steps 1-2
+and 4-11 (no browser + database session). Push waits for them.
+
+**Next task.** Run the M12-14 browser UAT, then M12-15 (admin password reset).
+
 ## 2026-11-29 - P7-3 shared K1 maker-checker rule (ERP-0200)
 
 **Scope.** Step 7 task P7-3 = B-1 (K1, A1, B-1, X-2), from `main`
