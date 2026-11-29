@@ -3,15 +3,15 @@ import type { OutboxService } from '@app/automation/services/outbox.service';
 import { COMPANY_SERVICE_TOKEN } from '@app/company/constants/di';
 import type { CompanyService } from '@app/company/services/company.service';
 import { DOCUMENT_SERVICE_TOKEN } from '@app/document/constants/di';
-import type { DocumentService } from '@app/document';
 import { USER_SERVICE_TOKEN } from '@app/user/constants/di';
 import type { UserService } from '@app/user/services/user.service';
-import { appConfig } from '@config/providers/config';
 import { pinoLogger } from '@providers/logger/logger';
 import { type IPdfRenderer, PDF_RENDERER_TOKEN } from '@providers/pdf/pdf-renderer';
-import { createRenderToken, verifyRenderToken } from '@providers/pdf/render-token';
+import { verifyRenderToken } from '@providers/pdf/render-token';
 import { inject, injectable } from 'tsyringe';
 import { QUOTATION_SERVICE_TOKEN } from '../constants/di';
+import { SalesNotShareableError, SalesPdfUnavailableError } from '../errors/pdf-link.errors';
+import { ensurePdfLink, type TPdfLink, type TPdfLinkDocuments } from '../utils/pdf-link';
 import type { QuotationService, TQuotationContext, TQuotationDetail } from './quotation.service';
 
 /** The print view's render kind (token scope). */
@@ -20,7 +20,10 @@ export const QUOTATION_RENDER_KIND = 'quotation';
 /** Sees every quotation; used only by this system flow. */
 const SYSTEM_CONTEXT: TQuotationContext = { actorUserId: 'system', canViewAll: true, canViewDeals: true };
 
-export type TQuotationPdfLink = { url: string; fileName: string; expiresAt: string | null };
+/** Statuses whose SPH goes to the customer (B-41): sent, or already won. */
+const SHAREABLE_STATUSES = new Set(['sent', 'won']);
+
+export type TQuotationPdfLink = TPdfLink;
 
 /**
  * Delivers a sent quotation (ERP-0067, owner decisions 2026-11-17): renders
@@ -33,6 +36,10 @@ export type TQuotationPdfLink = { url: string; fileName: string; expiresAt: stri
  * failure is retried by the queue; the last attempt publishes the event
  * without the PDF rather than not at all. The outbox dedupe key keeps one
  * event per sending.
+ *
+ * B-41: staff can also fetch the same link from the quotation page
+ * ({@link shareLink}) to download it or send it by WhatsApp or email without
+ * n8n. The link is made once and reused while it is valid.
  */
 @injectable()
 export class QuotationDeliveryService {
@@ -42,7 +49,7 @@ export class QuotationDeliveryService {
 		@inject(COMPANY_SERVICE_TOKEN)
 		private readonly company: Pick<CompanyService, 'get'>,
 		@inject(DOCUMENT_SERVICE_TOKEN)
-		private readonly documents: Pick<DocumentService, 'attachGeneratedFile' | 'createShare'>,
+		private readonly documents: TPdfLinkDocuments,
 		@inject(PDF_RENDERER_TOKEN)
 		private readonly renderer: IPdfRenderer,
 		@inject(USER_SERVICE_TOKEN)
@@ -61,25 +68,27 @@ export class QuotationDeliveryService {
 		return { quotation, profile };
 	}
 
-	/** Renders, stores and shares the PDF; `null` when PDFs are not configured. */
-	private async pdfLink(quotation: TQuotationDetail): Promise<TQuotationPdfLink | null> {
-		if (!this.renderer.configured || !appConfig.pdf.renderBaseUrl || !appConfig.app.url) return null;
-		const token = createRenderToken(QUOTATION_RENDER_KIND, quotation.id);
-		const url = `${appConfig.pdf.renderBaseUrl.replace(/\/+$/, '')}/print/quotations/${quotation.id}?token=${encodeURIComponent(token)}`;
-		const bytes = await this.renderer.render(url);
-		const actor = quotation.sentBy ?? quotation.createdBy ?? null;
-		const attached = await this.documents.attachGeneratedFile(
-			{ module: 'sale', sourceType: 'quotation', sourceId: quotation.id },
-			new File([new Uint8Array(bytes)], 'quotation.pdf', { type: 'application/pdf' }),
-			actor,
+	/**
+	 * The SPH PDF link for the quotation page (B-41): the caller must see the
+	 * quotation, and it must be sent or won.
+	 *
+	 * @throws {QuotationNotFoundError} Not visible to the caller
+	 * @throws {SalesNotShareableError} Not sent yet (or rejected, lost, superseded)
+	 * @throws {SalesPdfUnavailableError} No PDF renderer, or not in the registry
+	 */
+	async shareLink(ctx: TQuotationContext, id: string): Promise<TPdfLink> {
+		const quotation = await this.quotations.get(ctx, id);
+		if (!SHAREABLE_STATUSES.has(quotation.status)) throw new SalesNotShareableError('quotation');
+		const link = await this.pdfLink(quotation, ctx.actorUserId);
+		if (typeof link === 'string') throw new SalesPdfUnavailableError(link);
+		return link;
+	}
+
+	private pdfLink(quotation: TQuotationDetail, actorUserId: string | null) {
+		return ensurePdfLink(
+			{ documents: this.documents, renderer: this.renderer },
+			{ kind: QUOTATION_RENDER_KIND, id: quotation.id, actorUserId },
 		);
-		if (!attached) return null;
-		const share = await this.documents.createShare(attached.id, appConfig.pdf.linkDays, actor);
-		return {
-			url: `${appConfig.app.url.replace(/\/+$/, '')}/documents/public/v1/shares/${share.token}/file`,
-			fileName: attached.fileName,
-			expiresAt: share.expiresAt,
-		};
 	}
 
 	/**
@@ -91,7 +100,8 @@ export class QuotationDeliveryService {
 		if (quotation.status !== 'sent' || !quotation.sentAt) return;
 		let pdf: TQuotationPdfLink | null = null;
 		try {
-			pdf = await this.pdfLink(quotation);
+			const link = await this.pdfLink(quotation, quotation.sentBy ?? quotation.createdBy ?? null);
+			pdf = typeof link === 'string' ? null : link;
 		} catch (error) {
 			if (!finalAttempt) throw error;
 			pinoLogger.error({ err: error, quotationId: id }, 'quotation PDF not rendered; quotation.sent goes out without it');

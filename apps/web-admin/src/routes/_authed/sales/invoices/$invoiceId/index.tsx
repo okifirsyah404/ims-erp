@@ -39,12 +39,14 @@ import {
 import { Textarea } from '@ims-erp/ui/components/textarea';
 import { EmptyState } from '@/components/empty-state';
 import { GatewayPaymentsCard } from '@/components/finance/gateway-payments-card';
+import { SendDocumentCard } from '@/components/sales/send-document-card';
 import { toast } from '@/components/toast';
 import { formatBusinessDate, formatIdr, minorToRupiah, rupiahToMinor, todayBusinessDate } from '@/lib/format';
 import {
 	addReceipt,
 	INVOICE_STATUS_VARIANT,
 	invoiceQueryOptions,
+	invoiceShareLink,
 	isOverdue,
 	issueInvoice,
 	RECEIPT_METHODS,
@@ -177,6 +179,21 @@ function InvoiceDetailPage() {
 
 			{data.status !== 'draft' && data.status !== 'void' && data.status !== 'cancelled' && (
 				<ReceivableAdjustmentsCard invoiceId={invoiceId} outstandingTotal={data.outstandingTotal} open={payable} />
+			)}
+
+			{/* B-41: download the invoice PDF or send its link by WhatsApp or email, without n8n. */}
+			{canIssue && data.code && ['issued', 'partially_paid', 'paid'].includes(data.status) && (
+				<SendDocumentCard
+					kind='invoice'
+					code={data.code}
+					customer={{
+						name: data.customerSnapshot?.name ?? '-',
+						phone: data.customerSnapshot?.whatsapp ?? data.customerSnapshot?.phone ?? null,
+						email: data.customerSnapshot?.email ?? null,
+					}}
+					shareable
+					fetchLink={() => invoiceShareLink(data.id)}
+				/>
 			)}
 
 			<div className='grid gap-6 lg:grid-cols-2'>

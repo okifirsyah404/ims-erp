@@ -236,6 +236,12 @@ export function quotationRenderQueryOptions(id: string, token: string) {
 	});
 }
 
+/** B-41: the public link to a document's PDF (made once by the server, then reused). */
+export type TPdfLink = { url: string; fileName: string; expiresAt: string | null };
+
+/** B-41: the SPH PDF link of a sent or won quotation. */
+export const quotationShareLink = (id: string) => send<TPdfLink>(`/sales/quotations/${id}/share-link`, 'POST');
+
 export const createQuotation = (input: TQuotationInput) => send<TQuotation>('/sales/quotations', 'POST', input);
 export const updateQuotation = (id: string, input: TQuotationInput) =>
 	send<TQuotation>(`/sales/quotations/${id}`, 'PATCH', input);

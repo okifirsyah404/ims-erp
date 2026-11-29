@@ -149,6 +149,9 @@ describe('locale values', () => {
 			// "Status" and "Total" are the Indonesian words too (B-40 customer history).
 			'crm:history.column.status',
 			'crm:history.column.amount',
+			// Brand and channel names (B-41 send buttons).
+			'sales:send.whatsapp',
+			'sales:send.email',
 			'sales:detail.email',
 			'sales:status.won',
 			// The printed SPH keeps the company's own (partly English) labels.

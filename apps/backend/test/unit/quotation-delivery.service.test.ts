@@ -8,12 +8,17 @@
  * configured lifetime, one event per sending, the last attempt goes out
  * without the PDF). Chromium and the real print view are checked by the live
  * verification recorded in `docs/plan/progress.md`.
+ *
+ * B-41: the same link is fetched from the quotation and invoice pages
+ * (`shareLink`); it is made once and reused while it is valid.
  */
 import { afterAll, beforeEach, describe, expect, test } from 'bun:test';
 import { appConfig } from '@config/providers/config';
 import { createRenderToken, verifyRenderToken } from '../../src/providers/pdf/render-token';
 import type { IPdfRenderer } from '../../src/providers/pdf/pdf-renderer';
 import { QuotationDeliveryService } from '../../src/app/sale/services/quotation-delivery.service';
+import { InvoiceDeliveryService } from '../../src/app/sale/services/invoice-delivery.service';
+import { SalesNotShareableError, SalesPdfUnavailableError } from '../../src/app/sale/errors/pdf-link.errors';
 
 const ID = '01930000-0000-7000-8000-0000000000aa';
 const SECRET = 'render-secret-for-tests-only';
@@ -46,6 +51,9 @@ let shares: { id: string; days: number; actor: string | null }[];
 let published: TPublished[];
 let renderer: IPdfRenderer & { fail: boolean };
 let documentId: string | null;
+/** The open link `findLiveShare` returns; set once a share exists, like the registry. */
+let liveShare: { token: string; expiresAt: string | null; fileName: string } | null;
+let documents: ConstructorParameters<typeof QuotationDeliveryService>[2];
 let service: QuotationDeliveryService;
 const savedPdf = { ...appConfig.pdf };
 const savedUrl = appConfig.app.url;
@@ -72,6 +80,7 @@ beforeEach(() => {
 	shares = [];
 	published = [];
 	documentId = 'doc-1';
+	liveShare = null;
 	renderer = {
 		fail: false,
 		get configured() {
@@ -83,10 +92,8 @@ beforeEach(() => {
 			return new Uint8Array([37, 80, 68, 70]);
 		},
 	};
-	service = new QuotationDeliveryService(
-		{ get: async () => quotation as never },
-		{ get: async () => ({ name: 'PT Entragate' }) as never },
-		{
+	documents = {
+			findLiveShare: async () => liveShare,
 			attachGeneratedFile: async (source, file, actor) => {
 				attached.push({ source, file, actor });
 				return documentId
@@ -95,9 +102,14 @@ beforeEach(() => {
 			},
 			createShare: async (id, days, actor) => {
 				shares.push({ id, days, actor });
+				liveShare = { token: 'tok-1', expiresAt: '2026-12-17T03:00:00.000Z', fileName: 'penawaran_pt_maju_25_11_2026_143205.pdf' };
 				return { id: 'share-1', token: 'tok-1', sharedAt: '', expiresAt: '2026-12-17T03:00:00.000Z', isRevoked: false };
 			},
-		},
+	};
+	service = new QuotationDeliveryService(
+		{ get: async () => quotation as never },
+		{ get: async () => ({ name: 'PT Entragate' }) as never },
+		documents,
 		renderer,
 		{ getUser: async (id: string) => ({ id, name: 'Sari', phone: '0811', email: 'sari@erp.test' }) as never },
 		{
@@ -172,6 +184,108 @@ describe('quotation delivery', () => {
 		await service.deliver(ID, true);
 		expect(rendered).toHaveLength(0);
 		expect(published).toHaveLength(0);
+	});
+});
+
+const CTX = { actorUserId: 'sales-1', canViewAll: true, canViewDeals: true };
+
+describe('quotation share link (B-41)', () => {
+	test('made once: the first call renders and shares, the next reuses the open link', async () => {
+		const first = await service.shareLink(CTX, ID);
+		const second = await service.shareLink(CTX, ID);
+		expect(rendered).toHaveLength(1);
+		expect(shares).toEqual([{ id: 'doc-1', days: 30, actor: 'sales-1' }]);
+		expect(first).toEqual({
+			url: 'https://erp.test/documents/public/v1/shares/tok-1/file',
+			fileName: 'penawaran_pt_maju_25_11_2026_143205.pdf',
+			expiresAt: '2026-12-17T03:00:00.000Z',
+		});
+		expect(second).toEqual(first);
+	});
+
+	test('the queued delivery reuses a link already opened from the page', async () => {
+		await service.shareLink(CTX, ID);
+		await service.deliver(ID, false);
+		expect(rendered).toHaveLength(1);
+		expect(published[0].data.pdf).toMatchObject({ url: 'https://erp.test/documents/public/v1/shares/tok-1/file' });
+	});
+
+	test('a won quotation can be shared; draft, approved, lost or superseded cannot', async () => {
+		quotation.status = 'won';
+		await expect(service.shareLink(CTX, ID)).resolves.toMatchObject({ url: expect.stringContaining('/shares/tok-1/file') });
+		for (const status of ['draft', 'approved', 'lost', 'superseded']) {
+			quotation.status = status;
+			await expect(service.shareLink(CTX, ID)).rejects.toBeInstanceOf(SalesNotShareableError);
+		}
+	});
+
+	test('no renderer is a 503, an unregistered quotation a 422; nothing is shared', async () => {
+		Object.defineProperty(renderer, 'configured', { get: () => false, configurable: true });
+		await expect(service.shareLink(CTX, ID)).rejects.toMatchObject({ status: 503 });
+		Object.defineProperty(renderer, 'configured', { get: () => true, configurable: true });
+		documentId = null;
+		const error = await service.shareLink(CTX, ID).catch((caught: unknown) => caught);
+		expect(error).toBeInstanceOf(SalesPdfUnavailableError);
+		expect(error).toMatchObject({ status: 422 });
+		expect(shares).toHaveLength(0);
+	});
+});
+
+describe('invoice share link (B-41)', () => {
+	const INVOICE_ID = '01930000-0000-7000-8000-0000000000bb';
+	const ORG = 'org-1';
+	const FINANCE = { organizationId: ORG, actorUserId: 'finance-1' };
+	let invoice: Record<string, unknown>;
+	let invoices: InvoiceDeliveryService;
+
+	beforeEach(() => {
+		invoice = { id: INVOICE_ID, code: '0001/INV/IMS/XI/26', status: 'issued' };
+		invoices = new InvoiceDeliveryService(
+			{
+				get: async (organizationId: string) => {
+					if (organizationId !== ORG) throw new Error('not found');
+					return { invoice, items: [{ id: 'line-1' }] } as never;
+				},
+			},
+			{ detail: async () => ({ ...invoice, receipts: [], order: null }) as never },
+			{ get: async () => ({ name: 'PT Entragate' }) as never },
+			documents,
+			renderer,
+			{ invoiceBankAccounts: async () => ({ vat: { bankName: 'BCA', accountNumber: '123', accountHolder: 'PT Entragate' }, nonVat: null }) },
+		);
+	});
+
+	test('renders the invoice print view with the organization, files and shares it once', async () => {
+		const link = await invoices.shareLink(FINANCE, INVOICE_ID);
+		await invoices.shareLink(FINANCE, INVOICE_ID);
+		expect(rendered).toHaveLength(1);
+		const url = new URL(rendered[0]!);
+		expect(url.pathname).toBe(`/print/invoices/${INVOICE_ID}`);
+		expect(url.searchParams.get('org')).toBe(ORG);
+		expect(attached[0]).toMatchObject({ source: { module: 'sale', sourceType: 'invoice', sourceId: INVOICE_ID }, actor: 'finance-1' });
+		expect(link.url).toBe('https://erp.test/documents/public/v1/shares/tok-1/file');
+	});
+
+	test('the render token is valid only for that organization and invoice', async () => {
+		await invoices.shareLink(FINANCE, INVOICE_ID);
+		const token = new URL(rendered[0]!).searchParams.get('token')!;
+		expect(await invoices.renderData(INVOICE_ID, ORG, token)).toMatchObject({
+			invoice: { id: INVOICE_ID, items: [{ id: 'line-1' }] },
+			profile: { name: 'PT Entragate' },
+			// The accounts the finance facade picks for printing.
+			banks: { vat: { bankName: 'BCA', accountNumber: '123', accountHolder: 'PT Entragate' }, nonVat: null },
+		});
+		expect(await invoices.renderData(INVOICE_ID, 'org-2', token)).toBeNull();
+		expect(await invoices.renderData(ID, ORG, token)).toBeNull();
+		expect(await service.renderData(INVOICE_ID, token)).toBeNull();
+	});
+
+	test('draft, void and cancelled invoices are not shared', async () => {
+		for (const status of ['draft', 'void', 'cancelled']) {
+			invoice.status = status;
+			await expect(invoices.shareLink(FINANCE, INVOICE_ID)).rejects.toBeInstanceOf(SalesNotShareableError);
+		}
+		expect(rendered).toHaveLength(0);
 	});
 });
 

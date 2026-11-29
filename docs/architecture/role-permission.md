@@ -518,7 +518,7 @@ App roles live on `user.role` and grant **no** organization permission; they onl
 
 ## Endpoints
 
-820 routes across 22 modules, read from `apps/backend/src/app/*/controllers` and the shared code-numbering controller. 0 route(s) could not be resolved statically.
+823 routes across 22 modules, read from `apps/backend/src/app/*/controllers` and the shared code-numbering controller. 0 route(s) could not be resolved statically.
 
 Columns: **Guard** is the check the route opts into; **Requirement** is every `resource:action` it needs (ALL must pass);
 **Who** lists the organization roles whose grants satisfy it (`owner` holds every ERP statement except `warehouse:*`, which is app-admin-only).
@@ -1270,6 +1270,7 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | POST | `/sales/invoices/:id/cancel` | org member + permission | `invoice:update` | `owner`, `finance` |
 | POST | `/sales/invoices/:id/issue` | org member + permission | `invoice:issue` | `owner`, `finance` |
 | POST | `/sales/invoices/:id/receipts` | org member + permission | `receipt:create` | `owner`, `finance` |
+| POST | `/sales/invoices/:id/share-link` | org member + permission | `invoice:issue` | `owner`, `finance` |
 | POST | `/sales/invoices/:id/void` | org member + permission | `invoice:void` | `owner`, `finance` |
 | GET | `/sales/invoices/by-ticket/:ticketId` | org member + permission | `service_ticket:read` | `owner`, `project_manager`, `technician`, `customer_service` |
 | GET | `/sales/invoices/customer-balance` | org member + permission | `invoice:read` | `owner`, `finance` |
@@ -1280,6 +1281,7 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | POST | `/sales/orders` | org member + permission | `sales_order:create` | `owner`, `sales` |
 | GET | `/sales/orders/:id` | org member + permission | `sales_order:read` | `owner`, `sales`, `warehouse`, `finance` |
 | POST | `/sales/orders/:id/cancel` | org member + permission | `sales_order:cancel` | `owner`, `sales` |
+| GET | `/sales/public/v1/render/invoices/:id` | no guard macro | - | - |
 | GET | `/sales/public/v1/render/quotations/:id` | no guard macro | - | - |
 | GET | `/sales/quotations` | org member + permission | `quotation:read` | `owner`, `sales`, `finance` |
 | POST | `/sales/quotations` | org member + permission | `quotation:create` | `owner`, `sales` |
@@ -1289,6 +1291,7 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | POST | `/sales/quotations/:id/lost` | org member + permission | `quotation:update` | `owner`, `sales` |
 | POST | `/sales/quotations/:id/revisions` | org member + permission | `quotation:update` | `owner`, `sales` |
 | POST | `/sales/quotations/:id/send` | org member + permission | `quotation:send` | `owner`, `sales` |
+| POST | `/sales/quotations/:id/share-link` | org member + permission | `quotation:send` | `owner`, `sales` |
 | POST | `/sales/quotations/:id/submit` | org member + permission | `quotation:submit` | `owner`, `sales` |
 | GET | `/sales/receipts` | org member + permission | `receipt:read` | `owner`, `finance` |
 | POST | `/sales/receipts/:id/reverse` | org member + permission | `receipt:reverse` | `owner`, `finance` |

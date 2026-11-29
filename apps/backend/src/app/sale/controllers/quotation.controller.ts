@@ -7,7 +7,7 @@ import type { ErpPermissionRequest } from '@ims-erp/common';
 import { container } from 'tsyringe';
 import { domainPlugin } from '@http/plugin';
 import { created, ok, okPaginated } from '@http/response';
-import { QUOTATION_SERVICE_TOKEN } from '../constants/di';
+import { QUOTATION_DELIVERY_SERVICE_TOKEN, QUOTATION_SERVICE_TOKEN } from '../constants/di';
 import {
 	quotationBodySchema,
 	quotationDecisionSchema,
@@ -28,6 +28,7 @@ import type { TQuotationContext } from '../services/quotation.service';
 export class QuotationController {
 	static plugin() {
 		const service = container.resolve(QUOTATION_SERVICE_TOKEN);
+		const delivery = container.resolve(QUOTATION_DELIVERY_SERVICE_TOKEN);
 		const permissions = container.resolve<IPermissionResolver>(PERMISSION_RESOLVER_TOKEN);
 
 		const context = async (erp: ErpContext): Promise<TQuotationContext> => {
@@ -79,6 +80,11 @@ export class QuotationController {
 			.post('/:id/revisions', async ({ params, erp }) => ok(await service.revise(await context(erp), id(params))), {
 				erp: { permission: ['quotation:update'] },
 				detail: { description: 'Supersedes the quotation and opens its next draft revision' },
+			})
+			// B-41: the SPH PDF link (made once, reused) for download, WhatsApp or email without n8n.
+			.post('/:id/share-link', async ({ params, erp }) => ok(await delivery.shareLink(await context(erp), id(params))), {
+				erp: { permission: ['quotation:send'] },
+				detail: { description: 'The public PDF link of a sent or won quotation (renders and shares it once, then reuses it)' },
 			})
 			.post('/:id/send', async ({ params, erp }) => ok(await service.markSent(await context(erp), id(params))), {
 				erp: { permission: ['quotation:send'] },

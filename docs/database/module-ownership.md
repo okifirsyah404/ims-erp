@@ -202,6 +202,11 @@ no central code-number module.
   `ExportedInvoiceService.findById`. An invoice without an order (B-42)
   checks and snapshots its customer through `ExportedCustomerService`
   (`getActiveCustomer`, `getSnapshot`, `activeCustomerOptions`).
+- B-41: the SPH and invoice PDF links (`POST .../share-link`) file the PDF on
+  the registry row through `DocumentService.attachGeneratedFile` /
+  `createShare` and reuse an open link through `findLiveShare`; the public
+  invoice print view reads the printed bank accounts through
+  `ExportedFinanceService.invoiceBankAccounts`.
 
 ### 10. Procurement - `procurement`
 
@@ -225,7 +230,8 @@ no central code-number module.
   `/finance/employee-bank-accounts` and invisible to every treasury query.
 - **Contract**: finance services for posting; `ExportedFinanceService`
   (repository-only, ERP-0122: `findPrimaryEmployeeBankAccount` for the
-  payslip); `ExportedProfitService.closedPeriodProfit(organizationId, year,
+  payslip; B-41: `invoiceBankAccounts(organizationId)`, the primary VAT /
+  non-VAT account fields an invoice prints, no balances); `ExportedProfitService.closedPeriodProfit(organizationId, year,
   month)` (ERP-0153, `EXPORTED_PROFIT_SERVICE_TOKEN`): profit before and
   after income tax of a `locked` period only, for a future M11 profit-sharing
   module (finance keeps no investor data); `ExportedJournalService` (tax
@@ -294,6 +300,9 @@ no central code-number module.
   `issueForSource` registers an already-final row the same way (the payslip,
   `source_type = employee_salary_record`, ERP-0122) and `readFile` returns a
   file's bytes for a ZIP bundle.
+- `findLiveShare(source, minRemainingMs)` (B-41) returns the open public link
+  of a source's registry row (unrevoked, enough time left, a live file), so
+  `sale` reuses one PDF link instead of rendering and sharing again.
 
 ### 18. Notification - `notification`
 
