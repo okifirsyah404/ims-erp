@@ -154,12 +154,14 @@ export const organizationIdParamsSchema = z.object({
 
 /**
  * Member listing query: pagination plus an optional role filter that matches
- * any member whose comma-joined role list contains the value.
+ * any member whose comma-joined role list contains the value, and an optional
+ * `userId` filter that returns only that user's membership (M12-14).
  */
 export const memberQuerySchema = z.object({
 	page: z.coerce.number().int().min(1).default(1),
 	limit: z.coerce.number().int().min(1).max(100).default(20),
 	role: memberRoleSchema.optional(),
+	userId: z.string().min(1).max(64).optional(),
 });
 /** Parsed {@link memberQuerySchema}. */
 export type TMemberQuery = z.infer<typeof memberQuerySchema>;
