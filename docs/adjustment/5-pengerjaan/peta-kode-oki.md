@@ -441,11 +441,13 @@ Sama dengan [P7-4](#p7-4-hak-role-baru-tinggi-k2-k2b-k2d-ro1-ro4-oa8-oa12-kl-6-k
 | backend | `src/app/user/services/user-admin.service.ts` atau `src/app/organization/services/organization.service.ts:553` | Ganti set role + audit dalam tx |
 | backend | `src/app/user/contracts/admin.contract.ts` | Skema zod `roles: string[]` min 1 |
 | web-admin | `routes/_authed/admin/users/index.tsx` | Aksi "Ubah role" + dialog |
-| web-admin | `components/admin/user-roles-dialog.tsx` **(baru)** | Centang role, `confirm-dialog.tsx` |
-| web-admin | `components/hr/employee-edit-form.tsx` | Pertahankan role tersembunyi/tambahan saat simpan (bersama Dafrin) |
+| web-admin | `components/admin/user-roles-dialog.tsx` **(baru)** | Centang role; tanpa konfirmasi kedua (dialog itu sendiri tindakan eksplisit, keputusan 29/11) |
+| web-admin | `components/hr/employee-edit-form.tsx` | Pertahankan role tersembunyi/tambahan saat simpan (bersama Dafrin): role hanya-baca + dialog `UserRolesDialog` |
 | web-admin | `lib/admin-api.ts` | Fungsi `updateUserRoles` |
+| web-admin | `lib/organization-api.ts` | `listMembers` menerima `userId`; `organizationMemberByUserQueryOptions` (KF-R2) |
+| backend | `src/app/organization/contracts/organization.contract.ts`, `organization.repository.interface.ts`, `repositories/organization.repository.ts`, `controllers/organization.controller.ts` | Filter opsional `?userId=` di `GET /organizations/:id/members` (KF-R2; rute dan guard `member:read` tetap) |
 | locale | `packages/locales/src/{en,id}/admin.ts`, `hr.ts` | Teks dialog |
-| test | `test/unit/user-admin.service.test.ts`, `test/unit/role-assignment.test.ts` | Ganti role, tolak role tak ditawarkan, audit |
+| test | `test/unit/user-admin.service.test.ts`, `test/unit/role-assignment.test.ts`, `test/unit/organization-member-roles.test.ts` | Ganti role, tolak role tak ditawarkan, audit; filter `userId`, role di atas tingkat HR tetap |
 | docs | `docs/architecture/role-permission.md` (generator) | Rute baru |
 
 - **Skema/migrasi:** tidak.
@@ -475,6 +477,22 @@ Sama dengan [P7-4](#p7-4-hak-role-baru-tinggi-k2-k2b-k2d-ro1-ro4-oa8-oa12-kl-6-k
 >   file `components/hr/employee-edit-form.tsx` di luar lingkup permintaan ini
 >   dan menyentuh modul Dafrin. Dicatat sebagai sisa tugas.
 > - UAT: `docs/adjustment/5-pengerjaan/uat/M12-14.md`.
+
+> **Catatan pengerjaan 2026-11-29 (AI, KF-R2, branch
+> `fix/erp-0180-employee-form-roles`, ERP-0180):**
+> - Form ubah karyawan tidak lagi punya dropdown satu role dan tombol
+>   "Simpan peran". Role tampil sebagai label hanya-baca; tombol "Ubah peran"
+>   (hanya `member.update`) membuka `UserRolesDialog` yang sama dengan halaman
+>   Pengguna. Dialog mulai dari daftar lengkap, jadi role tambahan dan role di
+>   atas tingkat pemanggil ikut terkirim dan tetap ada. Simpan tetap lewat
+>   `PATCH /organizations/:id/members/:memberId` (audit satu baris, sumber
+>   `organization`). Tombol Simpan karyawan tidak menyentuh role.
+> - Member dicari lewat `GET /organizations/:id/members?userId=` (filter baru,
+>   rute dan guard tetap), menggantikan halaman pertama 100 member.
+> - Tinjauan KF-R1: backend sesuai; `organizations[0]` di
+>   `users/index.tsx` dibiarkan (satu organisasi); tanpa konfirmasi kedua.
+> - Seeder tidak berubah (Bilal sudah 4 role + baris karyawan).
+> - UAT langkah 7–11 ditambahkan.
 
 **Prompt AI (salin):**
 

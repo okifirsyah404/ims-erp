@@ -301,6 +301,7 @@ export class OrganizationController {
 							page: query.page,
 							limit: query.limit,
 							role: query.role,
+							userId: query.userId,
 						}),
 					),
 				{
