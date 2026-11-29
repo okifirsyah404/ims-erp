@@ -1654,6 +1654,7 @@ Laporkan hanya: file yang diubah dan hasil test.
 | backend | `apps/backend/src/app/app.ts` | Gabungkan dokumen modul ke `/docs` (bukan hanya Better Auth); judul, versi, server |
 | docs | `docs/architecture/api/licensing.yaml` | Dihapus, diganti tautan ke `/docs` |
 | test | `apps/backend/test/unit/openapi-docs.test.ts` (baru) | Memastikan setiap rute eksternal punya request (bila ada body) dan response di dokumen OpenAPI |
+| tambahan (dikerjakan 29/11) | kontrak `project/contracts/license-api.contract.ts`, `product/contracts/product-listing.contract.ts`, `document/contracts/document.contract.ts`, `customer/contracts/portal-response.contract.ts` (baru); controller render `sale/controllers/invoice-render.controller.ts`, `human-resource/controllers/payslip.controller.ts`, `employee-document.controller.ts` | Skema respons di `contracts/` modul pemilik, dikunci ke tipe hasil service lewat `AssertDoc<DocFits<…>>`; helper tambahan `rawResponseDoc`, `queryDoc`, `renderDoc`, `securityDoc`; 50 operasi eksternal (termasuk render faktur, slip gaji, perjanjian kerja) |
 
 - **Skema/migrasi:** tidak.
 - **Test:** `apps/backend/test/unit/openapi-docs.test.ts` (baru).

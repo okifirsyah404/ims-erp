@@ -1,6 +1,7 @@
 import { publicApiGuard } from '@authorization/public-api-auth';
 import { container } from 'tsyringe';
-import type { z } from 'zod';
+import { z } from 'zod';
+import { requestBodyDoc, responseDoc, securityDoc } from '@http/openapi';
 import { domainPlugin } from '@http/plugin';
 import { created, ok } from '@http/response';
 import { WEBSITE_INQUIRY_SERVICE_TOKEN } from '../constants/di';
@@ -39,6 +40,32 @@ function rfqParts(body: unknown): { payload: unknown; files: File[] } {
 	return { payload: body, files: [] };
 }
 
+/** `/docs` (L-18): the receipt and the optional replay key of every website form. */
+const receiptSchema = z.object({ reference: z.string().describe('Lead code the visitor can quote') });
+const rfqReceiptSchema = receiptSchema.extend({
+	linkedToAccount: z.literal(false).describe('Customer-portal linking is not done yet'),
+});
+const formDoc = (description: string, body: z.ZodType, data: z.ZodType, multipart = false) => ({
+	description,
+	...securityDoc('websiteApiKey'),
+	parameters: [
+		{
+			name: 'Idempotency-Key',
+			in: 'header' as const,
+			required: false,
+			schema: { type: 'string' as const, minLength: 8, maxLength: 100 },
+			description: 'Same key again answers 200 with the first receipt instead of a second lead',
+		},
+	],
+	...requestBodyDoc(body, multipart ? { multipart: true, filesField: 'attachments' } : {}),
+	...responseDoc(data, {
+		status: 201,
+		alsoStatus: [200],
+		description: '201 a new submission; 200 a replay of the same Idempotency-Key',
+		errors: multipart ? [401, 413, 422, 429] : [401, 429],
+	}),
+});
+
 /** 201 for a new submission, 200 when an Idempotency-Key replay answered. */
 function receipt<T>(replayed: boolean, data: T, status: (code: 201, body: unknown) => unknown) {
 	return replayed ? ok(data) : status(201, created(data));
@@ -68,7 +95,15 @@ export class PublicWebsiteController {
 					// Customer-portal linking arrives with the portal (M02 stage 2).
 					return receipt(result.replayed, { reference: result.reference, linkedToAccount: false }, status);
 				},
-				{ publicApi: true, detail: { description: 'Website request for quotation (JSON or multipart)' } },
+				{
+					publicApi: true,
+					detail: formDoc(
+						'Website request for quotation: JSON, or multipart with `payload` (JSON string) and up to 10 `attachments` (PDF, DWG, JPG, PNG; 25 MB each)',
+						rfqSubmissionSchema,
+						rfqReceiptSchema,
+						true,
+					),
+				},
 			)
 			.post(
 				'/contact',
@@ -76,7 +111,7 @@ export class PublicWebsiteController {
 					const result = await inquiries.sendContactMessage(parse(contactMessageSchema, body), idempotencyKey(headers));
 					return receipt(result.replayed, { reference: result.reference }, status);
 				},
-				{ publicApi: true, detail: { description: 'Website contact message' } },
+				{ publicApi: true, detail: formDoc('Website contact message', contactMessageSchema, receiptSchema) },
 			)
 			.post(
 				'/demo',
@@ -84,7 +119,7 @@ export class PublicWebsiteController {
 					const result = await inquiries.requestDemo(parse(demoRequestSchema, body), idempotencyKey(headers));
 					return receipt(result.replayed, { reference: result.reference }, status);
 				},
-				{ publicApi: true, detail: { description: 'Website demo request' } },
+				{ publicApi: true, detail: formDoc('Website demo request', demoRequestSchema, receiptSchema) },
 			);
 	}
 }

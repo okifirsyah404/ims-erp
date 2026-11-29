@@ -2239,6 +2239,23 @@ tidak dipakai.
 
 Tidak ada perubahan kode.
 
+## 2026-11-29 - L-18 Dokumentasi API request/response (ERP-0202)
+
+Branch `feat/l-18-dokumentasi-api`, belum di-push.
+
+- Halaman `/docs` di backend sekarang memuat **contoh data yang dikirim dan
+  jawaban** (sukses dan galat) untuk setiap endpoint eksternal: webhook
+  pembayaran/WhatsApp, API lisensi, API website + katalog, data cetak, tautan
+  berbagi dokumen, dan portal pelanggan, beserta kredensial yang dibutuhkan.
+- Jawaban yang didokumentasikan dikunci ke kode (pemeriksaan tipe), jadi tidak
+  bisa berbeda diam-diam dari jawaban nyata.
+- `docs/architecture/api/licensing.yaml` dihapus; satu sumber saja, yaitu
+  `/docs`.
+- Endpoint internal web-admin dilengkapi bertahap setiap kali tugas lain
+  menyentuh controller-nya.
+- Tanpa perubahan skema dan perilaku.
+- UAT: [`5-pengerjaan/uat/L-18.md`](5-pengerjaan/uat/L-18.md), 4/4 Valid.
+
 ## 2026-11-29 - P7-3 Aturan persetujuan K1 (ERP-0200)
 
 Branch `feat/p7-3-aturan-k1`.

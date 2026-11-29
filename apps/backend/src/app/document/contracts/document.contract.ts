@@ -173,3 +173,20 @@ export type TPublicDocumentView = {
 	status: string;
 	files: { fileName: string; mimeType: string | null; sizeBytes: number; url: string }[];
 };
+
+/** `TPublicDocumentView` for `/docs` (L-18); checked against the type in the controller. */
+export const publicDocumentViewSchema = z.object({
+	code: z.string(),
+	documentType: z.string(),
+	title: z.string(),
+	issuedOn: z.string().nullable().describe('YYYY-MM-DD'),
+	status: z.string(),
+	files: z.array(
+		z.object({
+			fileName: z.string(),
+			mimeType: z.string().nullable(),
+			sizeBytes: z.number(),
+			url: z.string().describe('Short-lived signed URL (inline)'),
+		}),
+	),
+});
