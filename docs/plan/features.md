@@ -954,6 +954,17 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   self-approval is audited in the same transaction (`meta.self_approved`);
   manual journals always need a second person; payments, payroll and expense
   claims are single-step. Waiting for Dafrin's read (`uat/P7-2.md`).
+- ERP-0209 B-48 project travel costs (2026-11-30, in progress): project
+  costs take meals and travel tickets, a transport detail (fuel, toll,
+  parking) and the person they belong to; the cost card shows totals per
+  category and per person. The daily meal allowance waits for Oki's travel
+  settings (M09-19). UAT `uat/B-48.md`.
+- ERP-0208 B-39 payroll from attendance (2026-11-29, verified): the owner
+  switches on deductions for absence, unpaid leave, late arrivals and joining
+  or leaving mid-month, and overtime pay; salary drafts take them from the
+  schedule, attendance and approved overtime, field days are never late, HR
+  corrects each line before approval and the payslip lists them. UAT
+  `uat/B-39.md` 6/6 Valid.
 - ERP-0201 B-44 employee work reports (2026-11-29, verified, not pushed):
   every employee files a daily report in the employee portal (work done,
   project, hours, photos, obstacles, plan for tomorrow); a missed day can be

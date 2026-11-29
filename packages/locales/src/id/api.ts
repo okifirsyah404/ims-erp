@@ -149,6 +149,7 @@ const api: Record<keyof typeof en, string> = {
 	'projects.siteAttendance.alreadyCheckedIn': 'Anda sudah check-in di proyek ini hari ini',
 	'projects.siteAttendance.notCheckedIn': 'Check-in dulu sebelum check-out',
 	'projects.siteAttendance.alreadyCheckedOut': 'Kunjungan lokasi ini sudah check-out',
+	'projects.costEmployee': 'Karyawan untuk biaya ini tidak ditemukan',
 	'projects.costVoided': 'Biaya ini sudah dibatalkan',
 	'sales.orderHasProject': 'Sales order ini sudah punya proyek; batalkan proyeknya dulu',
 	'projects.bastNotFound': 'BAST tidak ditemukan di proyek ini',

@@ -10,6 +10,20 @@ import type { ISalaryRepository, ITaskRepository } from '../contracts/hr-records
 import { visibleEmployees } from './people.repository';
 
 /** Drizzle implementation of {@link ITaskRepository}. */
+/** B-39: the attendance deductions and counts of a salary record. */
+const ATTENDANCE_FIELDS = [
+	'absenceDeduction',
+	'unpaidLeaveDeduction',
+	'lateDeduction',
+	'prorateDeduction',
+	'workingDays',
+	'absentDays',
+	'unpaidLeaveDays',
+	'lateCount',
+	'fieldDays',
+	'overtimeHours',
+] as const;
+
 @injectable()
 export class TaskRepository implements ITaskRepository {
 	constructor(@inject(DRIZZLE_TOKEN) private readonly database: BunSQLDatabase) {}
@@ -118,6 +132,8 @@ export class SalaryRepository implements ISalaryRepository {
 					taxMethod: data.taxMethod ?? null,
 					netPay: data.netPay,
 					notes: data.notes,
+					// B-39: the attendance figures change only when the write carries them.
+					...Object.fromEntries(ATTENDANCE_FIELDS.filter((key) => data[key] !== undefined).map((key) => [key, data[key]])),
 					updatedAt: now,
 				},
 				// An approved summary is locked.
