@@ -48,6 +48,7 @@ import type {
 } from '../contracts/project.repository.interface';
 import {
 	ProjectChildNotFoundError,
+	ProjectCostEmployeeError,
 	ProjectCostVoidedError,
 	ProjectDatesError,
 	ProjectDealError,
@@ -76,11 +77,16 @@ export type TProjectContext = {
 
 export type TPerson = { userId: string; name: string };
 /** B-45 (KL-9): a task assignee choice with its placement / employment type label (null when not an employee). */
-export type TWorker = TPerson & { placement: string | null; employmentType: string | null };
+/** `employeeId`: B-48, the person a project cost can belong to (`null` = member without an employee record). */
+export type TWorker = TPerson & { placement: string | null; employmentType: string | null; employeeId: string | null };
 export type TProjectView = TProjectSelect & { pic: TPerson | null };
 export type TTaskView = TTaskSelect & { assignee: TPerson | null };
 export type TEvidenceView = TEvidenceSelect & { url: string; uploader: TPerson | null };
-export type TCostView = TCostSelect & { receiptUrl: string | null };
+export type TCostView = TCostSelect & {
+	receiptUrl: string | null;
+	/** B-48: the person the cost belongs to, `null` for a project-wide cost. */
+	employee: { id: string; code: string; name: string } | null;
+};
 
 export type TCosts = {
 	entries: TCostView[];
@@ -91,6 +97,10 @@ export type TCosts = {
 	materialTotal: number;
 	total: number;
 	contractValue: number;
+	/** B-48 (BP view): valid manual entries per category, largest first. */
+	byCategory: { category: TCostSelect['category']; total: number }[];
+	/** B-48: valid manual entries per person; `employee` is `null` for project-wide costs. */
+	byPerson: { employee: { id: string; code: string; name: string } | null; total: number }[];
 };
 
 export type TProjectDetail = TProjectView & {
@@ -166,7 +176,7 @@ export class ProjectService {
 		private readonly inventory?: Pick<ExportedInventoryService, 'projectMaterialMovements'>,
 		/** B-45 (KL-9): every active employee with a login can be a task assignee. */
 		@inject(EXPORTED_HUMAN_RESOURCE_SERVICE_TOKEN)
-		private readonly employees?: Pick<ExportedEmployeeService, 'activeWorkers'>,
+		private readonly employees?: Pick<ExportedEmployeeService, 'activeWorkers'> & Partial<Pick<ExportedEmployeeService, 'findEmployeeById' | 'names'>>,
 	) {}
 
 	// Visibility -------------------------------------------------------------
@@ -278,7 +288,12 @@ export class ProjectService {
 			if (leads) pics.push(person);
 			if (works) {
 				const employee = employees.get(member.userId);
-				workers.set(member.userId, { ...person, placement: employee?.placement ?? null, employmentType: employee?.employmentType ?? null });
+				workers.set(member.userId, {
+					...person,
+					placement: employee?.placement ?? null,
+					employmentType: employee?.employmentType ?? null,
+					employeeId: employee?.employeeId ?? null,
+				});
 			}
 		}
 		for (const employee of employees.values()) {
@@ -288,6 +303,7 @@ export class ProjectService {
 					name: employee.name,
 					placement: employee.placement,
 					employmentType: employee.employmentType,
+					employeeId: employee.employeeId,
 				});
 			}
 		}
@@ -328,16 +344,33 @@ export class ProjectService {
 			})),
 			evidenceComplete: { testing: has('testing'), training: has('training'), bast: has('bast') },
 			canClose: project.status === 'active' && REQUIRED_EVIDENCE.every(has),
-			costs: costs && materials ? this.costSummary(project, costs, materials) : null,
+			costs: costs && materials ? await this.costSummary(project, costs, materials) : null,
 		};
 	}
 
-	private costSummary(project: TProjectSelect, costs: TCostSelect[], materials: TCosts['materials']): TCosts {
-		const directTotal = costs.filter((cost) => !cost.voidedAt).reduce((sum, cost) => sum + cost.amount, 0);
+	private async costSummary(project: TProjectSelect, costs: TCostSelect[], materials: TCosts['materials']): Promise<TCosts> {
+		const valid = costs.filter((cost) => !cost.voidedAt);
+		const directTotal = valid.reduce((sum, cost) => sum + cost.amount, 0);
 		const materialTotal = materials.reduce((sum, note) => sum + note.value, 0);
+		// B-48: the people of the costs, through the HR contract.
+		const ids = costs.flatMap((cost) => (cost.employeeId ? [cost.employeeId] : []));
+		const names = ids.length > 0 && this.employees?.names ? await this.employees.names(ids) : new Map<string, { code: string; name: string }>();
+		const personOf = (employeeId: string | null) => {
+			if (!employeeId) return null;
+			const found = names.get(employeeId);
+			return { id: employeeId, code: found?.code ?? '', name: found?.name ?? '' };
+		};
+		const sumBy = <K>(key: (cost: TCostSelect) => K) => {
+			const totals = new Map<K, number>();
+			for (const cost of valid) totals.set(key(cost), (totals.get(key(cost)) ?? 0) + cost.amount);
+			return [...totals.entries()].sort((a, b) => b[1] - a[1]);
+		};
 		return {
+			byCategory: sumBy((cost) => cost.category).map(([category, total]) => ({ category, total })),
+			byPerson: sumBy((cost) => cost.employeeId).map(([employeeId, total]) => ({ employee: personOf(employeeId), total })),
 			entries: costs.map((cost) => ({
 				...cost,
+				employee: personOf(cost.employeeId),
 				receiptUrl: cost.receiptStorageKey
 					? this.storage.presignGet(cost.receiptStorageKey, {
 							fileName: cost.receiptFileName ?? 'nota',
@@ -529,6 +562,10 @@ export class ProjectService {
 
 	async addCost(ctx: TProjectContext, id: string, body: TCostBodyRequest): Promise<TCostSelect> {
 		await this.requireActive(ctx, id);
+		// B-48: the person must be a live employee (HR contract; logical reference).
+		if (body.employeeId && this.employees?.findEmployeeById && !(await this.employees.findEmployeeById(body.employeeId))) {
+			throw new ProjectCostEmployeeError();
+		}
 		// ERP-0146: a cost entry counts against the project budget.
 		await this.budgets?.check({ projectId: id, amount: body.amount });
 		let receipt: { key: string; name: string; type: string } | null = null;
@@ -541,6 +578,8 @@ export class ProjectService {
 		const row = {
 			projectId: id,
 			category: body.category,
+			transportKind: body.category === 'transport' ? (body.transportKind ?? null) : null,
+			employeeId: body.employeeId ?? null,
 			costDate: body.costDate,
 			amount: body.amount,
 			description: body.description,

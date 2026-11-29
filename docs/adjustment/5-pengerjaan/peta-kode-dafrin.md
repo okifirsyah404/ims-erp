@@ -79,8 +79,8 @@ Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 | 17 | [B-33](#b-33-pph-23-dipotong-pelanggan-di-kuitansi-tinggi-kf-k3-kf-t3-bersama-oki-m09-17) | PPh 23 dipotong pelanggan di kuitansi | Tinggi | P7-6; dikerjakan bersama Oki M09-17 | ✅ #194 · [UAT](uat/B-33.md) |
 | 18 | [B-45](#b-45-penempatan-kantorlapangan-freelance-dan-tarif-tinggi-kl-1kl-12) | Penempatan, Freelance, tarif freelance | Tinggi | Oki: P7-4. Bagian data dulu; layar Oki (M09-18, PK-10) menyusul | ⬜ |
 | 19 | [B-44](#b-44-laporan-kerja-karyawan-tinggi-lk-1lk-7) | Laporan kerja karyawan | Tinggi | B-45; Oki: layar `web-employee`, P7-7 | ⬜ |
-| 20 | [B-39](#b-39-gaji-memakai-absensi-dan-pengaturan-potongan-tinggi-kf-h1-kf-h2-pg-1pg-6) | Gaji memakai absensi + pengaturan potongan | Tinggi | B-45 | ⬜ |
-| 21 | [B-48](#b-48-biaya-perjalanan-di-proyek-tinggi-bp-1bp-6) | Biaya perjalanan di proyek | Tinggi | B-45; dikerjakan bersama Oki M09-19 | ⬜ |
+| 20 | [B-39](#b-39-gaji-memakai-absensi-dan-pengaturan-potongan-tinggi-kf-h1-kf-h2-pg-1pg-6) | Gaji memakai absensi + pengaturan potongan | Tinggi | B-45 | 🔄 #208 · [UAT](uat/B-39.md) |
+| 21 | [B-48](#b-48-biaya-perjalanan-di-proyek-tinggi-bp-1bp-6) | Biaya perjalanan di proyek | Tinggi | B-45; dikerjakan bersama Oki M09-19 | 🔄 #209 (tahap 1; uang makan menunggu M09-19) · [UAT](uat/B-48.md) |
 | 22 | [M12-14-D](#m12-14-d-form-ubah-karyawan-tidak-menimpa-role-tinggi-kf-r2-bagian-dafrin) | Form ubah karyawan tidak menimpa role (bagian Dafrin) | Tinggi | Oki: M12-14 | 🧪 #198 · [UAT](uat/M12-14.md) |
 | 23 | [M12-16-D](#m12-16-d-ekspor-daftar-utama-modul-dafrin-tinggi-kf-r5-bagian-pemilik-modul) | Ekspor daftar utama modul Dafrin | Tinggi | Oki: pola ekspor M12-16 | 🔄 #207 · [UAT](uat/M12-16-D.md) |
 | 24 | [B-41](#b-41-kirim-sphfaktur-tanpa-n8n-tinggi-kf-s2) | Kirim SPH/faktur tanpa n8n | Tinggi | Oki: P7-7 (Chromium) | ✅ #193 · [UAT](uat/B-41.md) |
@@ -1503,6 +1503,7 @@ Laporkan hanya: file yang diubah dan hasil test.
 | web-admin | `apps/web-admin/src/routes/_authed/hr/payroll/index.tsx`, `apps/web-admin/src/components/hr/employee-salary-cards.tsx` | Kolom potongan, hari lapangan, lembur |
 | locale | `packages/locales/src/{en,id}/hr.ts`, `settings.ts` | Teks |
 | test | `apps/backend/test/unit/payroll-deduction.service.test.ts` (baru), `hr-salary-period.service.test.ts`, `hr-payslip.service.test.ts`, `payroll-statutory.test.ts` | Contoh angka PG-2; hari lapangan tanpa jam mulai tidak terlambat; lembur |
+| dikerjakan 29/11 | `utils/payroll-deduction.ts`, `leave.repository.ts`, `task-salary.repository.ts`, `hr-records.contract.ts`, `controllers/salary.controller.ts`, `routes/_authed/hr/payroll/index.tsx`, `components/sidebar/nav-config.ts`, `test/unit/hr-records.service.test.ts`, seeder `payroll-attendance-demo.seeder.ts` | Rincian potongan + jumlah hari di rekap; `deductions` tetap total; tombol **Hitung dari absensi**; pengaturan potongan untuk `payroll:approve` (Pemilik) atau admin aplikasi; hari lapangan dari kontrak B-45 (`site-attendance.service.ts` tidak diubah) |
 
 - **Skema/migrasi:** Ya: rincian potongan di `employee_salary_records`,
   `leave_types.is_paid`; pengaturan di `settings` (data, bukan kolom);
@@ -1516,15 +1517,15 @@ Laporkan hanya: file yang diubah dan hasil test.
   4. Hari check-in di lokasi proyek tanpa jam mulai lapangan → tidak terlambat.
 - **Bergantung pada:** B-45 (hari lapangan, freelance dikecualikan).
 
-**Progres:** ⬜ Belum
+**Progres:** 🔄 PR menunggu merge
 
-- [ ] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
-- [ ] Kode + test sesuai "File yang diubah"
-- [ ] Locale `en`/`id` + teks bantuan RF-28–RF-34
-- [ ] Seeder diperbarui dan dijalankan dua kali (A-10)
-- [ ] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
-- [ ] UAT [`uat/B-39.md`](uat/B-39.md) Valid semua, perbaikan tertutup
-- [ ] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [x] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
+- [x] Kode + test sesuai "File yang diubah"
+- [x] Locale `en`/`id` + teks bantuan RF-28–RF-34
+- [x] Seeder diperbarui dan dijalankan dua kali (A-10)
+- [x] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
+- [x] UAT [`uat/B-39.md`](uat/B-39.md) Valid semua, perbaikan tertutup (tampilan browser dicek pengguna)
+- [x] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
 - [ ] PR di-merge ke `main`: #…
 
 **Prompt AI (salin):**
@@ -1682,6 +1683,7 @@ Laporkan hanya: file yang diubah dan hasil test.
 | web-admin | `apps/web-admin/src/components/projects/project-costs-card.tsx`, `apps/web-admin/src/lib/project-api.ts` | Kategori baru, rincian transport, tabel per orang, uang makan |
 | locale | `packages/locales/src/{en,id}/projects.ts` | Teks kategori |
 | test | `apps/backend/test/unit/project.service.test.ts`, `meal-allowance.service.test.ts` (baru) | Hari lapangan sah → uang makan; out_of_range tidak dihitung |
+| dikerjakan 30/11 (tahap 1) | `human-resource/services/exported-employee.service.ts` (`names`), `repositories/employee.repository.ts` (`listByIds`), `project/errors/project.errors.ts`, `packages/locales/src/{en,id}/api.ts`, `locale-dead-keys.test.ts` | Kategori makan/tiket, rincian transport, orang per biaya, ringkasan per kategori/orang. **Belum:** `meal-allowance.service.ts` dan uang makan harian (menunggu M09-19 Oki: nominal dalam/luar kota) |
 
 - **Skema/migrasi:** Ya: `project.costs` (kategori, rincian, orang);
   `docs.dbml` dulu.

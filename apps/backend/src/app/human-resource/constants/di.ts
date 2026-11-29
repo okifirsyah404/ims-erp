@@ -25,6 +25,7 @@ import type { ScheduleService } from '../services/schedule.service';
 import type { SalaryPeriodService } from '../services/salary-period.service';
 import type { PayrollScheduleService } from '../services/payroll-schedule.service';
 import type { PayrollStatutoryService } from '../services/payroll-statutory.service';
+import type { PayrollDeductionService } from '../services/payroll-deduction.service';
 import type { PayrollCalculationService } from '../services/payroll-calculation.service';
 import type { ExportedPayrollService } from '../services/exported-payroll.service';
 import type { IAgreementPdfQueue, IEmployeeAddressRepository } from '../contracts/employee-document.contract';
@@ -88,6 +89,8 @@ export const PAYROLL_SCHEDULE_SERVICE_TOKEN: InjectionToken<PayrollScheduleServi
 
 /** PPh 21 and BPJS toggles and parameters (ERP-0138). */
 export const PAYROLL_STATUTORY_SERVICE_TOKEN: InjectionToken<PayrollStatutoryService> = Symbol('PAYROLL_STATUTORY_SERVICE');
+/** B-39: attendance deductions and overtime pay of a payroll month. */
+export const PAYROLL_DEDUCTION_SERVICE_TOKEN: InjectionToken<PayrollDeductionService> = Symbol('PAYROLL_DEDUCTION_SERVICE');
 /** PPh 21 and BPJS on salary records (ERP-0138). */
 export const PAYROLL_CALCULATION_SERVICE_TOKEN: InjectionToken<PayrollCalculationService> = Symbol('PAYROLL_CALCULATION_SERVICE');
 

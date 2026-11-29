@@ -46,6 +46,12 @@ export class ExportedEmployeeService {
 		);
 	}
 
+	/** B-48: code and name of live employees by id, for per-person views of other modules. */
+	async names(ids: string[]): Promise<Map<string, { code: string; name: string }>> {
+		const rows = await this.repository.listByIds([...new Set(ids)]);
+		return new Map(rows.map((row) => [row.id, { code: row.employeeCode, name: row.fullName }]));
+	}
+
 	/** Same snapshot by login user id (one alive employee per user). */
 	async findEmployeeByUserId(
 		userId: string,
