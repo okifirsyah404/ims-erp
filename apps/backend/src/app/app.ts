@@ -1,4 +1,6 @@
 import openapi from '@elysia/openapi';
+import { appConfig } from '@config/providers/config';
+import { EXTERNAL_SECURITY_SCHEMES } from '@http/openapi';
 import { auth } from '@providers/better-auth/auth';
 import { OpenAPI } from '@providers/better-auth/open-api-extractor.auth';
 import { realtimeGateway } from '@providers/realtime/realtime.gateway';
@@ -36,8 +38,39 @@ import { userModule } from './user';
  * aggregated schema is awaited here — no container access — so this is safe to
  * evaluate at import time, before `registerProvider` runs.
  */
-const betterAuthOpenApiDocument = {
-	components: await OpenAPI.components,
+const betterAuthComponents = await OpenAPI.components;
+
+/**
+ * The `/docs` document: every module route (with the request and response
+ * bodies their controllers declare, L-18) plus Better Auth's paths, and the
+ * credentials of the external entry points.
+ */
+const openApiDocument = {
+	info: {
+		title: 'Entragate ERP API',
+		// The external entry points are versioned in their paths (`/v1`).
+		version: 'v1',
+		description:
+			'Every response uses the standard envelope (`requestId`, `status`, `message`, `timestamp`, `data`; lists add `pagination`; errors carry `errors[]` with translation keys). External entry points: webhooks, the license API, the website API, quotation render, document shares and the customer portal.',
+	},
+	...(appConfig.app.url ? { servers: [{ url: appConfig.app.url }] } : {}),
+	tags: [
+		{
+			name: 'License API',
+			description:
+				'For the company’s own applications (M03). Server to server or an app backend only: the API key (`elk_…`) must never ship in a browser bundle or a mobile app. A key belongs to one application and sees only its license keys (another application’s key answers like an unknown one). 120 calls per minute per API key (429 above). Every call is written to the license log. Dates are `YYYY-MM-DD` on the Asia/Jakarta clock; timestamps are ISO 8601.',
+		},
+		{
+			name: 'Public Website',
+			description: 'The company website’s server: form submissions become leads, and the catalog it shows. Money is whole rupiah.',
+		},
+		{ name: 'Webhook', description: 'Payment and WhatsApp providers. Each call is verified with the provider’s signature or token; a replay has no second effect.' },
+		{ name: 'Customer portal', description: 'The customer portal’s server, on behalf of a signed-in customer (session cookie from the portal sign-in, ADR-0027).' },
+	],
+	components: {
+		...betterAuthComponents,
+		securitySchemes: { ...betterAuthComponents?.securitySchemes, ...EXTERNAL_SECURITY_SCHEMES },
+	},
 	paths: await OpenAPI.getPaths(),
 };
 
@@ -76,7 +109,7 @@ export function createApp() {
 			.use(
 				openapi({
 					path: '/docs',
-					documentation: betterAuthOpenApiDocument,
+					documentation: openApiDocument,
 				}),
 			)
 			// The single realtime socket (`/ws`). Mounted before the feature

@@ -12,6 +12,44 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-11-29 - L-18 OpenAPI request and response bodies of the external API (ERP-0202)
+
+**Scope.** Step 8 task L-18 (NM-8, T32), branch `feat/l-18-dokumentasi-api`
+from `main` (`d3cd6c7c`). Documentation only: no endpoint behaviour, schema
+or migration changed. `docs/database/` reviewed and unchanged (Gate 1/2 not
+applicable beyond that).
+
+**Shared.** `src/http/response.ts` exports zod schemas of the envelopes
+(`envelopeSchema`, `paginatedEnvelopeSchema`, `errorEnvelopeSchema`,
+`apiErrorMessageSchema`) without touching the builders. `src/http/openapi.ts`
+adds `responseDoc` (envelope around `data`, error envelope for 400, 500 and
+listed statuses, `paginated`, `status`, `alsoStatus`, `sameBody`),
+`rawResponseDoc` (files, redirects), `queryDoc`, `renderDoc`, `securityDoc` +
+`EXTERNAL_SECURITY_SCHEMES`, a `filesField` for multipart request bodies, and
+the type checks `DocFits` / `AssertDoc` (both directions on the JSON form) so a
+documented schema fails tsc when the service result drifts. `app.ts` builds
+the document: title "Entragate ERP API", version `v1`, server from
+`APP_URL`, tag descriptions (License API notes moved from the removed
+`docs/architecture/api/licensing.yaml`), the four external security schemes.
+
+**Routes.** Request and response bodies on all 50 external operations:
+webhooks, license API (validate/activate/deactivate), website forms (RFQ
+multipart, contact, demo, `Idempotency-Key`), public catalog (10, with query
+parameters), quotation/invoice/payslip/agreement render data, document shares
+(view + 302 file), customer portal (sign-in and signed-in routes). Response schemas live in
+the owning `contracts/` (`license-api.contract.ts`,
+`product-listing.contract.ts`, `document.contract.ts`, new
+`customer/contracts/portal-response.contract.ts`) and each controller asserts
+them against the service or presenter return types.
+
+**Checks.**
+- `bun test test/unit/openapi-docs.test.ts` (new): 5 pass, 170 expects (every external prefix present, success + error envelope on each operation, body only where the route takes one, credentials named).
+- `bun run test` (root): 8/8 (backend 1767, web-admin 241, locales 110, web-landing 25, portal 70, web-employee 5, react-email 6). `bun run lint`: 0 errors (backend warnings unchanged at 26). tsc backend clean. `validate-dbml.ts` OK.
+- Live `/docs/json`: 50 external operations, 0 without `responses`.
+- UAT `docs/adjustment/5-pengerjaan/uat/L-18.md`: 4/4 Valid. Real license API answers (200 unknown key, 404, 401, 400) parsed with the documented schemas: all match. An own application `UAT-L18` was created in the dev DB for this (its UAT API key was revoked). The `/docs` UI itself was not opened (browser consent for :3001 unanswered); its source `/docs/json` was checked.
+
+**Next task.** PH-ADJ (stock adjustment page) in `peta-kode-dafrin.md` order.
+
 ## 2026-11-30 - B-48 project travel costs, stage 1: meal and ticket categories, transport detail, per person (ERP-0209)
 
 **Scope.** Step 8 task B-48 (BP-1..BP-6), Dafrin's part without Oki's travel

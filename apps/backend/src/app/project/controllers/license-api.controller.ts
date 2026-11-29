@@ -1,8 +1,22 @@
+import { type AssertDoc, type DocFits, requestBodyDoc, responseDoc, securityDoc } from '@http/openapi';
 import { domainPlugin } from '@http/plugin';
 import { ok } from '@http/response';
 import { container } from 'tsyringe';
 import { LICENSE_API_SERVICE_TOKEN } from '../constants/di';
-import { activateBodySchema, deactivateBodySchema, validateBodySchema } from '../contracts/license-api.contract';
+import {
+	activateBodySchema,
+	deactivateBodySchema,
+	licenseReleasedSchema,
+	licenseValidationSchema,
+	validateBodySchema,
+} from '../contracts/license-api.contract';
+import type { LicenseApiService, TValidation } from '../services/license-api.service';
+
+/** `/docs` must match what the service returns (L-18). */
+export type TLicenseApiDocs = [
+	AssertDoc<DocFits<TValidation, typeof licenseValidationSchema>>,
+	AssertDoc<DocFits<Awaited<ReturnType<LicenseApiService['deactivate']>>, typeof licenseReleasedSchema>>,
+];
 
 /** First address of `X-Forwarded-For` (set by the reverse proxy), else none. */
 function clientIp(headers: Headers): string | null {
@@ -29,19 +43,41 @@ export class LicenseApiController {
 				'/validate',
 				async ({ request, body }) =>
 					ok(await service.validate(await client(request), validateBodySchema.parse(body), clientIp(request.headers))),
-				{ detail: { description: 'Whether a license key may run (ok / grace = valid); with instanceId, also its seat' } },
+				{
+					detail: {
+						description: 'Whether a license key may run (ok / grace = valid); with instanceId, also its seat. A refused key still answers 200 with valid=false',
+						...securityDoc('licenseApiKey'),
+						...requestBodyDoc(validateBodySchema),
+						...responseDoc(licenseValidationSchema, { errors: [401, 429] }),
+					},
+				},
 			)
 			.post(
 				'/activate',
 				async ({ request, body }) =>
 					ok(await service.activate(await client(request), activateBodySchema.parse(body), clientIp(request.headers))),
-				{ detail: { description: 'Takes a seat of the key for an installation (idempotent per instanceId)' } },
+				{
+					detail: {
+						description:
+							'Takes a seat of the key for an installation (idempotent per instanceId). 403 refused license (errors[0].params.result), 404 unknown key, 409 no seat left',
+						...securityDoc('licenseApiKey'),
+						...requestBodyDoc(activateBodySchema),
+						...responseDoc(licenseValidationSchema, { errors: [401, 403, 404, 409, 429] }),
+					},
+				},
 			)
 			.post(
 				'/deactivate',
 				async ({ request, body }) =>
 					ok(await service.deactivate(await client(request), deactivateBodySchema.parse(body), clientIp(request.headers))),
-				{ detail: { description: "Releases the installation's seat" } },
+				{
+					detail: {
+						description: "Releases the installation's seat. 404 unknown key or installation not activated",
+						...securityDoc('licenseApiKey'),
+						...requestBodyDoc(deactivateBodySchema),
+						...responseDoc(licenseReleasedSchema, { errors: [401, 404, 429] }),
+					},
+				},
 			);
 	}
 }
