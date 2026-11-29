@@ -1,0 +1,1272 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "b18235bb-7a5a-4bf2-a388-0b3aa6bb3d6e",
+  "prevIds": [
+    "184ba1d0-268b-4361-9e46-31d909b541c8"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "human_resource",
+        "work_report_photos"
+      ],
+      "writes": [
+        "s|tbl|human_resource.work_report_photos",
+        "n|tbl|human_resource.work_report_photos",
+        "e|tbl|human_resource.work_report_photos",
+        "n|rel|human_resource.work_report_photos",
+        "n|type|human_resource.work_report_photos",
+        "n|rel|human_resource.work_report_photos_pkey"
+      ],
+      "reads": [
+        "n|sch|human_resource"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "human_resource",
+        "work_report_reviews"
+      ],
+      "writes": [
+        "s|tbl|human_resource.work_report_reviews",
+        "n|tbl|human_resource.work_report_reviews",
+        "e|tbl|human_resource.work_report_reviews",
+        "n|rel|human_resource.work_report_reviews",
+        "n|type|human_resource.work_report_reviews",
+        "n|rel|human_resource.work_report_reviews_pkey"
+      ],
+      "reads": [
+        "n|sch|human_resource"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "human_resource",
+        "work_reports"
+      ],
+      "writes": [
+        "s|tbl|human_resource.work_reports",
+        "n|tbl|human_resource.work_reports",
+        "e|tbl|human_resource.work_reports",
+        "n|rel|human_resource.work_reports",
+        "n|type|human_resource.work_reports",
+        "n|rel|human_resource.work_reports_pkey"
+      ],
+      "reads": [
+        "n|sch|human_resource"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "human_resource",
+        "work_report_photos",
+        "work_report_photos_report_id_idx"
+      ],
+      "writes": [
+        "s|idx|human_resource.work_report_photos_report_id_idx",
+        "n|idx|human_resource.work_report_photos_report_id_idx",
+        "e|idx|human_resource.work_report_photos_report_id_idx",
+        "n|rel|human_resource.work_report_photos_report_id_idx"
+      ],
+      "reads": [
+        "n|tbl|human_resource.work_report_photos",
+        "n|sch|human_resource",
+        "n|col|human_resource.work_report_photos.work_report_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "human_resource",
+        "work_report_reviews",
+        "work_report_reviews_period_uq"
+      ],
+      "writes": [
+        "s|idx|human_resource.work_report_reviews_period_uq",
+        "n|idx|human_resource.work_report_reviews_period_uq",
+        "e|idx|human_resource.work_report_reviews_period_uq",
+        "n|rel|human_resource.work_report_reviews_period_uq"
+      ],
+      "reads": [
+        "n|tbl|human_resource.work_report_reviews",
+        "n|sch|human_resource",
+        "n|col|human_resource.work_report_reviews.employee_id",
+        "n|col|human_resource.work_report_reviews.period_type",
+        "n|col|human_resource.work_report_reviews.period_start"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "human_resource",
+        "work_reports",
+        "work_reports_employee_date_uq"
+      ],
+      "writes": [
+        "s|idx|human_resource.work_reports_employee_date_uq",
+        "n|idx|human_resource.work_reports_employee_date_uq",
+        "e|idx|human_resource.work_reports_employee_date_uq",
+        "n|rel|human_resource.work_reports_employee_date_uq"
+      ],
+      "reads": [
+        "n|tbl|human_resource.work_reports",
+        "n|sch|human_resource",
+        "n|col|human_resource.work_reports.employee_id",
+        "n|col|human_resource.work_reports.report_date"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "human_resource",
+        "work_reports",
+        "work_reports_report_date_idx"
+      ],
+      "writes": [
+        "s|idx|human_resource.work_reports_report_date_idx",
+        "n|idx|human_resource.work_reports_report_date_idx",
+        "e|idx|human_resource.work_reports_report_date_idx",
+        "n|rel|human_resource.work_reports_report_date_idx"
+      ],
+      "reads": [
+        "n|tbl|human_resource.work_reports",
+        "n|sch|human_resource",
+        "n|col|human_resource.work_reports.report_date"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "human_resource",
+        "work_reports",
+        "work_reports_project_id_idx"
+      ],
+      "writes": [
+        "s|idx|human_resource.work_reports_project_id_idx",
+        "n|idx|human_resource.work_reports_project_id_idx",
+        "e|idx|human_resource.work_reports_project_id_idx",
+        "n|rel|human_resource.work_reports_project_id_idx"
+      ],
+      "reads": [
+        "n|tbl|human_resource.work_reports",
+        "n|sch|human_resource",
+        "n|col|human_resource.work_reports.project_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "human_resource",
+        "work_report_photos"
+      ],
+      "writes": [
+        "s|fk|human_resource.work_report_photos.work_report_photos_work_report_id_work_reports_id_fkey",
+        "n|fk|human_resource.work_report_photos.work_report_photos_work_report_id_work_reports_id_fkey",
+        "e|fk|human_resource.work_report_photos.work_report_photos_work_report_id_work_reports_id_fkey",
+        "n|con|human_resource.work_report_photos.work_report_photos_work_report_id_work_reports_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|human_resource.work_report_photos",
+        "n|sch|human_resource",
+        "n|tbl|human_resource.work_reports",
+        "n|sch|human_resource",
+        "n|col|human_resource.work_report_photos.work_report_id",
+        "n|col|human_resource.work_reports.id",
+        "e|uniqueness|human_resource.work_reports.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "human_resource",
+        "work_report_reviews"
+      ],
+      "writes": [
+        "s|fk|human_resource.work_report_reviews.work_report_reviews_employee_id_employees_id_fkey",
+        "n|fk|human_resource.work_report_reviews.work_report_reviews_employee_id_employees_id_fkey",
+        "e|fk|human_resource.work_report_reviews.work_report_reviews_employee_id_employees_id_fkey",
+        "n|con|human_resource.work_report_reviews.work_report_reviews_employee_id_employees_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|human_resource.work_report_reviews",
+        "n|sch|human_resource",
+        "n|tbl|human_resource.employees",
+        "n|sch|human_resource",
+        "n|col|human_resource.work_report_reviews.employee_id",
+        "n|col|human_resource.employees.id",
+        "e|uniqueness|human_resource.employees.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "human_resource",
+        "work_reports"
+      ],
+      "writes": [
+        "s|fk|human_resource.work_reports.work_reports_employee_id_employees_id_fkey",
+        "n|fk|human_resource.work_reports.work_reports_employee_id_employees_id_fkey",
+        "e|fk|human_resource.work_reports.work_reports_employee_id_employees_id_fkey",
+        "n|con|human_resource.work_reports.work_reports_employee_id_employees_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|human_resource.work_reports",
+        "n|sch|human_resource",
+        "n|tbl|human_resource.employees",
+        "n|sch|human_resource",
+        "n|col|human_resource.work_reports.employee_id",
+        "n|col|human_resource.employees.id",
+        "e|uniqueness|human_resource.employees.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "name": "work_report_photos",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "name": "work_report_reviews",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "name": "work_reports",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "work_report_photos",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "work_report_photos",
+        "name": "work_report_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "work_report_photos",
+        "name": "storage_key",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "work_report_photos",
+        "name": "file_name",
+        "type": "varchar(200)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "work_report_photos",
+        "name": "content_type",
+        "type": "varchar(100)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "work_report_photos",
+        "name": "size_bytes",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "work_report_photos",
+        "name": "created_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "work_report_photos",
+        "name": "updated_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "work_report_photos",
+        "name": "deleted_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "work_report_reviews",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "work_report_reviews",
+        "name": "organization_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "work_report_reviews",
+        "name": "employee_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "work_report_reviews",
+        "name": "period_type",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "work_report_reviews",
+        "name": "period_start",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "work_report_reviews",
+        "name": "period_end",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "work_report_reviews",
+        "name": "employee_summary",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "work_report_reviews",
+        "name": "employee_plan",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "work_report_reviews",
+        "name": "score_attendance",
+        "type": "smallint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "work_report_reviews",
+        "name": "score_timeliness",
+        "type": "smallint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "work_report_reviews",
+        "name": "score_quality",
+        "type": "smallint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "work_report_reviews",
+        "name": "score_completeness",
+        "type": "smallint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "work_report_reviews",
+        "name": "reviewer_comment",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "work_report_reviews",
+        "name": "reviewed_by",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "work_report_reviews",
+        "name": "reviewed_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "work_report_reviews",
+        "name": "created_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "work_report_reviews",
+        "name": "updated_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "work_report_reviews",
+        "name": "deleted_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "work_reports",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "work_reports",
+        "name": "organization_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "work_reports",
+        "name": "employee_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "work_reports",
+        "name": "report_date",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "work_reports",
+        "name": "work_done",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "work_reports",
+        "name": "project_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "work_reports",
+        "name": "task_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "work_reports",
+        "name": "hours_worked",
+        "type": "numeric(5,2)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'0'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "work_reports",
+        "name": "obstacles",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "work_reports",
+        "name": "plan_tomorrow",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "work_reports",
+        "name": "submitted_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "work_reports",
+        "name": "is_late",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "work_reports",
+        "name": "recorded_by",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "work_reports",
+        "name": "created_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "work_reports",
+        "name": "updated_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "work_reports",
+        "name": "deleted_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "work_report_photos",
+        "name": "work_report_photos_report_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "work_report_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "work_report_reviews",
+        "name": "work_report_reviews_period_uq",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "employee_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "period_type",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "period_start",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "deleted_at IS NULL",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "work_reports",
+        "name": "work_reports_employee_date_uq",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "employee_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "report_date",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "deleted_at IS NULL",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "work_reports",
+        "name": "work_reports_report_date_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "report_date",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "work_reports",
+        "name": "work_reports_project_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "project_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "work_report_photos",
+        "name": "work_report_photos_work_report_id_work_reports_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "work_report_id"
+        ],
+        "schemaTo": "human_resource",
+        "tableTo": "work_reports",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "work_report_reviews",
+        "name": "work_report_reviews_employee_id_employees_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "employee_id"
+        ],
+        "schemaTo": "human_resource",
+        "tableTo": "employees",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "work_reports",
+        "name": "work_reports_employee_id_employees_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "employee_id"
+        ],
+        "schemaTo": "human_resource",
+        "tableTo": "employees",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "work_report_photos",
+        "name": "work_report_photos_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "work_report_reviews",
+        "name": "work_report_reviews_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "work_reports",
+        "name": "work_reports_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "work_report_photos",
+        "name": "work_report_photos_size_check",
+        "value": "size_bytes > 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "work_report_reviews",
+        "name": "work_report_reviews_period_type_check",
+        "value": "period_type IN ('week', 'month')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "work_report_reviews",
+        "name": "work_report_reviews_period_check",
+        "value": "period_end >= period_start",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "work_report_reviews",
+        "name": "work_report_reviews_score_attendance_check",
+        "value": "score_attendance IS NULL OR score_attendance BETWEEN 1 AND 5",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "work_report_reviews",
+        "name": "work_report_reviews_score_timeliness_check",
+        "value": "score_timeliness IS NULL OR score_timeliness BETWEEN 1 AND 5",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "work_report_reviews",
+        "name": "work_report_reviews_score_quality_check",
+        "value": "score_quality IS NULL OR score_quality BETWEEN 1 AND 5",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "work_report_reviews",
+        "name": "work_report_reviews_score_completeness_check",
+        "value": "score_completeness IS NULL OR score_completeness BETWEEN 1 AND 5",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "work_reports",
+        "name": "work_reports_hours_check",
+        "value": "hours_worked >= 0 AND hours_worked <= 24",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

@@ -1,3 +1,6 @@
+import type { IWorkReportRepository } from '../contracts/work-report.contract';
+import type { WorkReportService } from '../services/work-report.service';
+import type { FreelancePayService } from '../services/freelance-pay.service';
 /**
  * Injection tokens for the HR module.
  */
@@ -58,6 +61,11 @@ export const ATTENDANCE_REPOSITORY_TOKEN: InjectionToken<IAttendanceRepository> 
 export const LEAVE_REPOSITORY_TOKEN: InjectionToken<ILeaveRepository> = Symbol('LEAVE_REPOSITORY');
 export const TASK_REPOSITORY_TOKEN: InjectionToken<ITaskRepository> = Symbol('TASK_REPOSITORY');
 export const SALARY_REPOSITORY_TOKEN: InjectionToken<ISalaryRepository> = Symbol('SALARY_REPOSITORY');
+/** B-44 (LK-1 to LK-7): daily work reports. */
+export const WORK_REPORT_REPOSITORY_TOKEN: InjectionToken<IWorkReportRepository> = Symbol('WORK_REPORT_REPOSITORY');
+export const WORK_REPORT_SERVICE_TOKEN: InjectionToken<WorkReportService> = Symbol('WORK_REPORT_SERVICE');
+/** B-45 (KL-4): freelance pay recap. */
+export const FREELANCE_PAY_SERVICE_TOKEN: InjectionToken<FreelancePayService> = Symbol('FREELANCE_PAY_SERVICE');
 
 /** The M08 view of ERP-0034 employees (scope, bank account). */
 export const HR_PEOPLE_SERVICE_TOKEN: InjectionToken<HrPeopleService> = Symbol('HR_PEOPLE_SERVICE');

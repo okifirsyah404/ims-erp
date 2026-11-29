@@ -31,6 +31,21 @@ export class ExportedEmployeeService {
 		};
 	}
 
+	/**
+	 * B-45 (KL-9): active employees with a login, for the project task
+	 * assignee picker, with their placement and employment type as labels.
+	 */
+	async activeWorkers(
+		organizationId: string,
+	): Promise<{ userId: string; employeeId: string; name: string; placement: string; employmentType: string }[]> {
+		const rows = await this.repository.listActiveWithLogin(organizationId);
+		return rows.flatMap((row) =>
+			row.userId
+				? [{ userId: row.userId, employeeId: row.id, name: row.fullName, placement: row.placement, employmentType: row.employmentType }]
+				: [],
+		);
+	}
+
 	/** Same snapshot by login user id (one alive employee per user). */
 	async findEmployeeByUserId(
 		userId: string,

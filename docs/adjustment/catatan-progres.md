@@ -2319,6 +2319,48 @@ Branch `feat/b-33-pph23-kuitansi`.
   M10-13).
 - Skema: tiga kolom baru di `sale.receipts` (migrasi ERP-0199; nama berkas `erp0196_receipt_withholding` dari nomor awal).
 - UAT: [`5-pengerjaan/uat/B-33.md`](5-pengerjaan/uat/B-33.md), 5/5 Valid.
+## 2026-11-29 - B-44 Laporan kerja karyawan (ERP-0201)
+
+Branch `feat/b-45-penempatan-freelance` (bersama B-45), belum di-push.
+
+- Menu baru di portal karyawan **Laporan kerja**: isi laporan harian
+  (pekerjaan, proyek, jam, foto maks. 5, kendala, rencana besok); hari yang
+  terlewat bisa disusul paling lambat 2 hari (kuning), lebih dari itu tercatat
+  tidak diisi (merah).
+- Pengingat sore pukul 16.00 (Senin–Sabtu) ke karyawan yang belum mengisi.
+- Laporan mingguan/bulanan dijumlahkan otomatis (laporan diisi, jam, hadir,
+  cuti, lembur, tugas selesai); karyawan menambah ringkasan dan rencana.
+- Menu baru **SDM → Laporan kerja**: siapa yang sudah/belum mengisi, laporan
+  per karyawan, **penilaian Pemilik** 1–5 untuk 4 aspek + komentar (role lain
+  hanya melihat), dan halaman cetak/PDF.
+- Rekap upah freelance (B-45) sekarang hanya menghitung hari dengan check-in
+  diterima **dan** laporan harian (B-45-F2 ditutup).
+- Temuan UAT B-44-F1 s.d. F3 (form portal kosong saat dibuka ulang, hitungan
+  hari kerja ikut hari Minggu, detail rekap tidak terlihat) sudah diperbaiki.
+- Skema: 3 tabel baru di `human_resource` (migrasi ERP-0201).
+- UAT: [`5-pengerjaan/uat/B-44.md`](5-pengerjaan/uat/B-44.md), 5/5 Valid.
+
+## 2026-11-29 - B-45 Penempatan Kantor/Lapangan, Freelance, dan tarif (ERP-0198)
+
+Branch `feat/b-45-penempatan-freelance`, belum di-push (dikirim bersama B-44).
+
+- Data karyawan punya **Penempatan Kantor/Lapangan**, jenis kepegawaian
+  **Freelance**, dan **bayaran freelance** harian (dengan tarif) atau
+  borongan.
+- Freelance **tidak bisa cuti atau lembur** dan **tidak masuk rekap gaji
+  bulanan**.
+- Menu baru **SDM → Rekap upah freelance**: hari kerja sah dan upah per
+  freelance. Hari sah = check-in lokasi diterima dan laporan harian terisi
+  (syarat laporan ditambahkan di B-44, temuan B-45-F2 ditutup).
+- Pilihan petugas tugas proyek memuat semua karyawan aktif yang punya login
+  dengan label (Kantor/Lapangan/Freelance), dan tugas punya **jam mulai
+  lapangan** opsional.
+- Ditemukan dan diperbaiki bug lama (B-45-F1): mengubah karyawan lewat API
+  tanpa mengirim jenis kepegawaian/status/jenis kerja mengembalikannya ke
+  nilai bawaan.
+- Skema: kolom baru di `human_resource.employees` dan `project.tasks`
+  (migrasi ERP-0198).
+- UAT: [`5-pengerjaan/uat/B-45.md`](5-pengerjaan/uat/B-45.md), 5/5 Valid.
 
 ## 2026-11-29 - B-41 Kirim SPH/faktur tanpa n8n (ERP-0195)
 

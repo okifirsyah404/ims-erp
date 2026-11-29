@@ -45,6 +45,8 @@ const notifications = {
 	'template.hr.payrollDraftReady.body': 'The payday run created {{records}} draft salary record(s) for {{period}}.',
 	'template.hr.payslipReady.title': 'Your payslip for {{period}} is ready',
 	'template.hr.payslipReady.body': 'Your payslip for {{period}} can be downloaded from your account page.',
+	'template.hr.workReportMissing.title': 'Daily report {{date}} not filled in yet',
+	'template.hr.workReportMissing.body': 'Your daily work report for {{date}} has not been filled in yet. Fill it in from the Daily report page.',
 } as const;
 
 export default notifications;

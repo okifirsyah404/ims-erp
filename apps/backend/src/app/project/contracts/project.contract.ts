@@ -55,6 +55,12 @@ export const taskBodySchema = z.object({
 	stage: z.enum(PROJECT_STAGES),
 	assigneeUserId: z.string().min(1).nullish(),
 	dueDate: businessDate.nullish(),
+	/** B-45 (KL-9): optional field start time HH:MM (Asia/Jakarta); lateness that day counts from it. */
+	fieldStartTime: z
+		.string()
+		.regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Expected HH:MM')
+		.nullish()
+		.or(z.literal('').transform(() => null)),
 });
 
 export const taskStatusSchema = z.object({ status: z.enum(TASK_STATUSES) });

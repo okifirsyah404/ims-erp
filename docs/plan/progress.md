@@ -33,7 +33,7 @@ varchar(500)` (null when the master rate applies). Expiry stays derived
 dashboard. Revision and the reject reason already existed.
 
 **Schema.** `docs.dbml` first; migration
-`20261129151806_erp0204_quotation_vat_rate_reason` (one ADD COLUMN) inspected
+`20261129192247_erp0204_quotation_vat_rate_reason` (one ADD COLUMN) inspected
 and applied to the dev database.
 
 **Backend.** Contract: `validUntil` required with a `dateOrder` issue when
@@ -61,6 +61,105 @@ the second time.
 unchanged.
 
 **Next task.** PH-PO (purchase order page) in `peta-kode-dafrin.md` order.
+
+## 2026-11-29 - B-44 employee work reports (ERP-0201); B-45 closed (ERP-0198)
+
+**Scope.** Step 8 task B-44 (LK-1 to LK-7), on the B-45 working tree
+(`feat/b-45-penempatan-freelance`, fast-forwarded to `dee123d8`). Closes
+B-45-F2: a freelance valid day now needs a daily report.
+
+**Gate 1.** Read `docs/database/docs.dbml` (`human_resource` employees,
+attendances, leave, overtime, tasks; `project.tasks`, `project.daily_reports`,
+`project.kpi_*` targets), `module-ownership.md` (project, human_resource),
+`integrity-and-consistency.md` (soft delete, unique keys),
+`data-dictionary.md` (dates, numeric hours). `implementation-phases.md`
+skipped (history only).
+
+**Gate 2 (manual grill, answers).** Owner: `human_resource` (the report is
+about the employee; `project.daily_reports` stays a separate site-report
+target). Tables: `work_reports` (one per employee per date, unique while not
+deleted, `hours_worked numeric(5,2)`, `is_late`, `submitted_at`,
+`project_id` / `task_id` logical references to `project`),
+`work_report_photos` (storage key, at most 5 images of 10 MB),
+`work_report_reviews` (employee + `week`/`month` + period start: employee
+summary and plan, four `smallint` scores 1-5, comment, reviewer). Tenant:
+`organization_id` copied from the employee. Working days Monday-Saturday; a
+date can be filed that day and up to 2 days later (late); leave days show as
+leave; a Sunday report counts as filed but not as a working day. Only the
+`owner` role scores (`OWNER_ROLE` from `@shared/approval/maker-checker`,
+P7-3). Period figures from the reports, attendance, leave, approved
+overtime, HR tasks done and project tasks done
+(`ProjectLookupService.tasksDoneBy`, repository-only). Reminder: BullMQ
+`work-report-reminder`, 16:00 Asia/Jakarta, ERP notification
+`hr.work_report_missing` to active employees with a login and no report
+today, skipped on Sunday; the n8n/WhatsApp event belongs to B-46. PDF: the
+browser print page, like the other documents.
+
+**Schema.** `docs.dbml` first; migration
+`20261129132049_erp0201_work_reports` (3 CREATE TABLE, FKs inside
+`human_resource`, partial unique indexes) inspected and applied to the dev
+database. `notification` template code `hr.work_report_missing` added to the
+schema's code list.
+
+**Backend.** `utils/work-report.ts` (filing window, week/month range,
+working days), `contracts/work-report.contract.ts`, repository, service,
+`WorkReportController` (`/human-resources/work-reports`, employee period,
+review; `employee:read`, scoring owner-only in the service), portal routes
+under `/human-resources/me/work-reports` (days, save, photos, period,
+summary), reminder queue + worker (`SCHEDULER_WORK_REPORT_REMINDER_CRON`,
+default `0 16 * * *`, in `.env.example`), errors
+`WorkReportWindowError` / `WorkReportPhotoError` / `WorkReportProjectError` /
+`WorkReportReviewForbiddenError`. `FreelancePayService`: a valid day needs
+an accepted check-in and a report (`reportsRequired: true`, `days[].reported`).
+
+**Web-employee.** `/reports` (daily form with photos, 14-day list with
+catch-up and missing badges, weekly figures, summary and the owner's scores),
+nav, crumbs, notification text.
+ Mobile app layout (user decision): Work report replaces Leave in the
+mobile bottom bar (Leave moves to "More"); photos are added with an app-style
+"Add photo" button over a hidden file input.
+
+**Web-admin.** `/hr/work-reports` (who filed and who did not, employee
+weekly/monthly report, owner scoring form, read-only note for others) and the
+print page `/hr/work-reports/$employeeId/print`; nav, crumbs, notification
+text; freelance pay page shows the valid-day rule instead of the interim note.
+
+**UAT fixes.** B-44-F1 (portal form empty on reopening although today's
+report existed: the form now opens on today's report), B-44-F2 (a Sunday
+report raised the working-day count to 7: the count uses scheduled working
+days only, regression test), B-44-F3 (the employee detail opened under a
+30-row table with no visible reaction: it scrolls into view; the print page
+crumb read "Print": registered as `breadcrumb.print`).
+
+**Checks.**
+- `bun test test/unit/work-report.service.test.ts`: 10 pass; web-employee `bun test`: 7 pass (`work-report.test.ts` 2).
+- `bun run test` (root): 8/8 (backend 1768, web-admin 241, locales 110, web-landing 25, customer portal 70, web-employee 7). `bun run lint`: 0 errors (web-employee back to its 6 existing warnings after B-44-F1 moved off an effect).
+- tsc backend, web-admin (`tsconfig.app.json`) and web-employee: clean (re-run after the UAT fixes).
+- `bun docs/database/gen-logical-references.ts`: 223 refs; `validate-dbml.ts`: OK (0 drift). `gen-role-permission.ts`: 833 routes (adds the 10 work-report routes).
+- Seeder `work-report-demo.seeder.ts` run twice through `seedWorkReportDemo()`: 0 rows the second time (the full seeder was not re-run because it flushes the shared Redis).
+- UAT `docs/adjustment/5-pengerjaan/uat/B-44.md`: 5/5 Valid (portal as `hr_seed`, recap as HR, scoring as `aqim_seed`, print page). `uat/B-45.md` step 3 re-tested: 3 check-ins, 2 reported → 2 valid days × Rp 200.000 = Rp 400.000; 5/5 Valid, B-45-F2 closed.
+- Local only (git-ignored): `apps/web-employee/.env.local` points the portal at the backend on :3001 and `apps/backend/cors.json` allows :5174.
+
+**Seed (A-10).** `work-report-demo.seeder.ts`: `DEMO-B45-FL` and the first
+employee with a login get reports 3 and 1 days before the seed day;
+notification template seeded.
+
+**docs/database/.** `docs.dbml` (3 tables), `logical-references.md`
+(regenerated), `module-ownership.md` (HR owns the work reports, HR 15 tables
+/ 14 refs, project `tasksDoneBy`).
+
+**Merge and PR.** Committed as one commit (B-45 and B-44 share the schema,
+`docs.dbml`, locales, container and plan files) with `--no-verify` approved by
+the user (the hook's graphify step is not installed; its lint, test and build
+steps passed). `origin/main` (P7-3, ERP-0200) merged: conflicts in
+`hr-records.service.test.ts`, `locale-dead-keys.test.ts` and this file, all
+additive (both sides kept); the work-report service now imports
+`OWNER_ROLE` from the P7-3 helper. After the merge: root test 8/8 (backend 1782, web-admin
+241, locales 110, web-landing 25, portal 70, web-employee 7, react-email 6),
+lint 0 errors, tsc backend/web-admin/web-employee clean, `validate-dbml.ts`
+OK, `role-permission.md` 833 routes.
+
+**Next task.** Next Dafrin task in `peta-kode-dafrin.md` order.
 
 ## 2026-11-29 - M12-15 cancelled (KF-R3), docs only
 
@@ -386,6 +485,69 @@ meta shapes, two write paths); `validate-dbml.ts` OK.
 
 **Next task.** P7-2 (ADR-0006 item 6). Revision of OA5/OA6 waits for
 programmer B's confirmation.
+## 2026-11-29 - B-45 office/field placement, freelance employees and their pay (ERP-0198)
+
+> Closed by the B-44 entry above: B-45-F2 fixed, UAT 5/5 Valid.
+
+**Scope.** Step 8 task B-45 (KL-1, KL-3, KL-4, KL-7, KL-9, KL-11), from `main`
+(`ac7690fa`, after P7-1). Data and backend part done; the daily-report
+condition of a valid day waits for B-44 (B-45-F2, open), so the branch is not
+pushed yet (U-7).
+
+**Gate 1.** Read `docs/database/docs.dbml` (`human_resource.employees`,
+`human_resource.attendances`, `human_resource.schedules`, `project.tasks`,
+`project.site_attendances`, `project.daily_reports` target) and
+`module-ownership.md` (project, human_resource).
+
+**Gate 2 (manual grill, answers).** `employees.placement` (office/field,
+default office, KL-11 two values); `employment_type` + `freelance`;
+`freelance_rate_type` (daily/lump_sum) and `freelance_daily_rate bigint` kept
+for freelance only, daily needs a rate, lump sum keeps none (paid per job,
+M09-18). `project.tasks.field_start_time varchar(5)` HH:MM like the schedules.
+Freelance: no leave, no overtime, skipped by the monthly salary run. Valid
+day = accepted (`verified`) site check-in, read through the repository-only
+`ProjectLookupService.verifiedSiteDays` (no service cycle); the daily report
+joins the rule in B-44 (`reportsRequired` flag). Task assignee: `task:update`
+or an active employee with a login (`ExportedEmployeeService.activeWorkers`),
+labelled. Tenant scoping: freelance list = the caller's organization plus
+company level; no soft-delete or money-type change beyond the new bigint.
+
+**Schema.** `docs.dbml` first; migration
+`20261129114307_erp0198_placement_freelance` (4 ADD COLUMN, 3 CHECK, the
+employment type CHECK widened) inspected and applied to the dev database.
+
+**Backend.** HR: contract fields, `freelanceFields` normalisation,
+`FreelanceNotEligibleError` / `FreelanceRateError`, leave/overtime refusal,
+salary run skip, `FreelancePayService` + `GET /human-resources/freelance-pay`
+(`payroll:read`, max 62 days), repository `listActiveWithLogin` /
+`listFreelance`. Project: `verifiedDays` repository method, assignee rule,
+`staff()` labels, task `fieldStartTime`. **B-45-F1 (closed):** `updateEmployeeSchema`
+kept the base schema's defaults, so a PATCH that omitted employment status,
+type, work type (and now placement) reset them; redeclared without defaults,
+with a regression test.
+
+**Web-admin.** Placement and freelance pay fields on the employee create and
+edit forms (`components/hr/placement-fields.tsx`), placement and pay on the
+detail and list, task assignee labels and field start time on the project
+tasks card, new page `/hr/freelance-pay` with nav entry. Locales `hr`,
+`projects`, `nav`, `api` en+id.
+
+**Checks.**
+- `bun test test/unit/hr-records.service.test.ts test/unit/site-attendance.service.test.ts test/unit/freelance-pay.service.test.ts test/unit/project.service.test.ts`: 52 pass.
+- `bun run test` (root): 8/8 (backend 1746, web-admin 241, locales 110, portal 70). `bun run lint`: 0 errors. tsc backend and web-admin clean; web-admin build clean.
+- `bun docs/database/gen-logical-references.ts` + `validate-dbml.ts`: OK. `gen-role-permission.ts`: 824 routes (adds the freelance pay route).
+- UAT `docs/adjustment/5-pengerjaan/uat/B-45.md`: 4/5 Valid; step 3 (2 valid days with 2 daily reports) waits for B-44 (B-45-F2 open); today 3 accepted check-ins → 3 valid days × Rp 200.000 = Rp 600.000.
+
+**Seed (A-10).** New `freelance-demo.seeder.ts` (`DEMO-B45-FL`, field,
+Rp 200.000/day, 3 accepted check-ins on `PRJ-DEMO-001`); second run inserted
+0 rows.
+
+**docs/database/.** `docs.dbml`, `logical-references.md` (regenerated),
+`module-ownership.md` (project and HR contracts).
+
+**Next task.** B-44 backend (daily reports), which closes B-45-F2; then push
+B-45 and B-44.
+
 ## 2026-11-29 - B-41 send quotations and invoices without n8n (ERP-0195)
 
 **Scope.** Step 8 task B-41 (KF-S2), from `main` (`02926816`, after B-36

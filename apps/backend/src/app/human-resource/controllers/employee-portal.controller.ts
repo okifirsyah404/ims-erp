@@ -1,3 +1,12 @@
+import { z } from 'zod';
+import { WORK_REPORT_SERVICE_TOKEN } from '../constants/di';
+import {
+	myWorkReportQuerySchema,
+	workReportBodySchema,
+	workReportPeriodQuerySchema,
+	workReportPhotoSchema,
+	workReportSummarySchema,
+} from '../contracts/work-report.contract';
 import { domainPlugin } from '@http/plugin';
 import { created, ok, okPaginated } from '@http/response';
 import { container } from 'tsyringe';
@@ -53,7 +62,9 @@ export class MyPortalAccessController {
 export class EmployeePortalController {
 	static plugin() {
 		const service = container.resolve(EMPLOYEE_PORTAL_SERVICE_TOKEN);
+		const workReports = container.resolve(WORK_REPORT_SERVICE_TOKEN);
 		const id = (params: unknown) => recordIdParamSchema.parse(params).id;
+		const photoParamSchema = z.object({ id: z.uuid(), photoId: z.uuid() });
 
 		return domainPlugin({
 			name: 'hr-employee-portal',
@@ -149,6 +160,41 @@ export class EmployeePortalController {
 			{
 				employeePortal: { enabled: true },
 				detail: { description: "Marks one of the caller's own tasks open, done or cancelled" },
+			})
+			// B-44 (LK-1 to LK-4): the caller's daily work reports.
+			.get('/work-reports', async ({ query, erp }) => ok(await workReports.myDays(erp.employee.id, myWorkReportQuerySchema.parse(query))), {
+				employeePortal: { enabled: true },
+				detail: { description: "The caller's working days with their daily report status (filed, catch-up, missing, leave)" },
+			})
+			.put('/work-reports', async ({ body, erp }) => ok(await workReports.save(erp.employee.id, erp.session.user.id, workReportBodySchema.parse(body))), {
+				employeePortal: { enabled: true },
+				detail: { description: 'Files or edits the daily report of a date (that day up to 2 days later)' },
+			})
+			.post(
+				'/work-reports/:id/photos',
+				async ({ params, body, erp, status }) =>
+					status(201, created(await workReports.addPhoto(erp.employee.id, id(params), workReportPhotoSchema.parse(body).file))),
+				{ employeePortal: { enabled: true }, detail: { description: 'Attaches a photo (JPG, PNG, WebP; 10 MB; 5 per report)' } },
+			)
+			.delete(
+				'/work-reports/:id/photos/:photoId',
+				async ({ params, erp }) => {
+					const { id: reportId, photoId } = photoParamSchema.parse(params);
+					return ok(await workReports.removePhoto(erp.employee.id, reportId, photoId));
+				},
+				{ employeePortal: { enabled: true }, detail: { description: 'Removes a photo of an own report' } },
+			)
+			.get(
+				'/work-reports/period',
+				async ({ query, erp }) => {
+					const { periodType, date } = workReportPeriodQuerySchema.parse(query);
+					return ok(await workReports.myPeriod(erp.employee.id, periodType, date));
+				},
+				{ employeePortal: { enabled: true }, detail: { description: "The caller's weekly or monthly report" } },
+			)
+			.put('/work-reports/period/summary', async ({ body, erp }) => ok(await workReports.saveSummary(erp.employee.id, workReportSummarySchema.parse(body))), {
+				employeePortal: { enabled: true },
+				detail: { description: 'The caller adds a summary and plan to a weekly or monthly report' },
 			});
 	}
 }

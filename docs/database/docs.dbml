@@ -4406,8 +4406,9 @@ Table project.tasks {
   position integer [not null, default: 0]
   title text [not null]
   stage text [not null]
-  assignee_user_id text [note: "Logical reference to auth.users.id. Cross-module FK intentionally omitted. Must hold task:update."]
+  assignee_user_id text [note: "Logical reference to auth.users.id. Cross-module FK intentionally omitted. Must hold task:update or be an active employee with a login (B-45, KL-9)."]
   due_date date
+  field_start_time varchar(5) [note: "B-45 (KL-9): optional field start time HH:MM (Asia/Jakarta); lateness that day is measured from it to the site check-in."]
   status text [not null, default: 'todo']
   done_by text [note: "Logical reference to auth.users.id."]
   done_at bigint
@@ -4920,7 +4921,7 @@ Table project.daily_reports {
   created_at bigint [not null]
   updated_at bigint
   deleted_at bigint
-  Note: "status: target. Daily report of a technician. Verification is a separate step from submission."
+  Note: "status: target. Daily report of a technician. Verification is a separate step from submission. B-44 files employee daily reports in human_resource.work_reports instead (office staff have no project); this table stays a target for a project-side technician report."
   Indexes {
     (organization_id, code) [unique, name: 'daily_reports_org_code_uq']
     project_id [name: 'daily_reports_project_id_idx']
@@ -5356,8 +5357,11 @@ Table human_resource.employees {
   phone varchar(100)
   photo_object_key text
   employment_status text [not null, default: 'active']
-  employment_type text [not null, default: 'permanent']
+  employment_type text [not null, default: 'permanent', note: "freelance (B-45, KL-3): a field technician paid per day or per job, without leave quota or monthly salary."]
   work_type text [not null, default: 'onsite']
+  placement text [not null, default: 'office', note: "B-45 (KL-1, KL-11): office or field, the default way of working; an office employee with a project task works the field way that day (KL-7)."]
+  freelance_rate_type text [note: "B-45 (KL-4): daily or lump_sum; set only for a freelance employee."]
+  freelance_daily_rate bigint [note: "B-45 (KL-4): IDR minor units per valid working day; required when freelance_rate_type is daily, null otherwise."]
   hire_date bigint [note: "Unix milliseconds, not a business date. Shipped that way in ERP-0034."]
   termination_date bigint [note: "Unix milliseconds, not a business date."]
   manager_employee_id uuid
@@ -5376,8 +5380,11 @@ Table human_resource.employees {
   Checks {
     `ptkp_status IS NULL OR ptkp_status IN ('TK/0', 'TK/1', 'TK/2', 'TK/3', 'K/0', 'K/1', 'K/2', 'K/3')`
     `employment_status IN ('active', 'inactive', 'terminated')`
-    `employment_type IN ('permanent', 'contract', 'probation', 'internship', 'outsourced')`
+    `employment_type IN ('permanent', 'contract', 'probation', 'internship', 'outsourced', 'freelance')`
     `work_type IN ('onsite', 'remote', 'hybrid')`
+    `placement IN ('office', 'field')`
+    `freelance_rate_type IS NULL OR freelance_rate_type IN ('daily', 'lump_sum')`
+    `freelance_daily_rate IS NULL OR freelance_daily_rate >= 0`
     `termination_date IS NULL OR hire_date IS NULL OR termination_date >= hire_date`
   }
 }
@@ -5498,6 +5505,86 @@ Table human_resource.overtime_requests {
   Checks {
     `status IN ('submitted', 'approved', 'rejected', 'cancelled')`
     `hours > 0 AND hours <= 24`
+  }
+}
+
+Table human_resource.work_reports {
+  id uuid [pk, default: `uuidv7()`]
+  organization_id text [note: "Logical reference to auth.organizations.id. Cross-module FK intentionally omitted. Validated through the Identity module contract."]
+  employee_id uuid [not null]
+  report_date date [not null, note: "Jakarta business date the report covers. Filled on the day or caught up at most 2 days later (B-44, LK-3)."]
+  work_done text [not null, note: "What the employee worked on (LK-2)."]
+  project_id uuid [note: "Logical reference to project.projects.id. Cross-module FK intentionally omitted. Validated through the Project module contract."]
+  task_id uuid [note: "Logical reference to project.tasks.id. Cross-module FK intentionally omitted. Validated through the Project module contract."]
+  hours_worked numeric(5,2) [not null, default: 0]
+  obstacles text
+  plan_tomorrow text
+  submitted_at bigint [not null, note: "When the report was last saved (unix ms)."]
+  is_late boolean [not null, default: false, note: "Filled after its report date (a catch-up)."]
+  recorded_by text [note: "Logical reference to auth.users.id."]
+  created_at bigint [not null]
+  updated_at bigint [not null]
+  deleted_at bigint
+  Note: "B-44 (LK-1 to LK-3): the daily work report every employee (freelancers included) files in the employee portal, with or without a project. Replaces the project.daily_reports target for employee reporting; one live row per employee and date. A freelance valid working day needs this report and an accepted site check-in (B-45, KL-4)."
+  Indexes {
+    (employee_id, report_date) [unique, name: 'work_reports_employee_date_uq', note: 'WHERE deleted_at IS NULL']
+    report_date [name: 'work_reports_report_date_idx']
+    project_id [name: 'work_reports_project_id_idx']
+  }
+  Checks {
+    `hours_worked >= 0 AND hours_worked <= 24`
+  }
+}
+
+Table human_resource.work_report_photos {
+  id uuid [pk, default: `uuidv7()`]
+  work_report_id uuid [not null]
+  storage_key text [not null, note: "Object storage key; read through short-lived presigned URLs."]
+  file_name varchar(200) [not null]
+  content_type varchar(100) [not null, note: "Detected from the file content (JPG, PNG, WebP)."]
+  size_bytes integer [not null]
+  created_at bigint [not null]
+  updated_at bigint [not null]
+  deleted_at bigint
+  Note: "B-44 (LK-2): photo evidence of a daily work report, at most 5 live photos per report."
+  Indexes {
+    work_report_id [name: 'work_report_photos_report_id_idx']
+  }
+  Checks {
+    `size_bytes > 0`
+  }
+}
+
+Table human_resource.work_report_reviews {
+  id uuid [pk, default: `uuidv7()`]
+  organization_id text [note: "Logical reference to auth.organizations.id. Cross-module FK intentionally omitted. Validated through the Identity module contract."]
+  employee_id uuid [not null]
+  period_type text [not null, note: "week (Monday to Sunday) or month."]
+  period_start date [not null]
+  period_end date [not null]
+  employee_summary text [note: "The employee's own summary of the period (LK-4)."]
+  employee_plan text [note: "The employee's plan for the next period (LK-4)."]
+  score_attendance smallint [note: "LK-6: 1 to 5, set by the owner."]
+  score_timeliness smallint
+  score_quality smallint
+  score_completeness smallint
+  reviewer_comment text
+  reviewed_by text [note: "Logical reference to auth.users.id. Only the owner reviews (LK-5)."]
+  reviewed_at bigint
+  created_at bigint [not null]
+  updated_at bigint [not null]
+  deleted_at bigint
+  Note: "B-44 (LK-4 to LK-6): one weekly or monthly work report per employee. The figures (reports, hours, attendance, overtime, tasks) are computed from the daily reports and the other records when read; this row keeps only what people write: the employee's summary and plan and the owner's 1 to 5 scores per aspect with a comment."
+  Indexes {
+    (employee_id, period_type, period_start) [unique, name: 'work_report_reviews_period_uq', note: 'WHERE deleted_at IS NULL']
+  }
+  Checks {
+    `period_type IN ('week', 'month')`
+    `period_end >= period_start`
+    `score_attendance IS NULL OR score_attendance BETWEEN 1 AND 5`
+    `score_timeliness IS NULL OR score_timeliness BETWEEN 1 AND 5`
+    `score_quality IS NULL OR score_quality BETWEEN 1 AND 5`
+    `score_completeness IS NULL OR score_completeness BETWEEN 1 AND 5`
   }
 }
 
@@ -5662,6 +5749,9 @@ Ref: human_resource.employee_tasks.employee_id > human_resource.employees.id [de
 Ref: human_resource.employee_salaries.employee_id > human_resource.employees.id [delete: cascade]
 Ref: human_resource.employee_salary_records.employee_id > human_resource.employees.id [delete: restrict]
 Ref: human_resource.schedules.employee_id > human_resource.employees.id [delete: restrict]
+Ref: human_resource.work_reports.employee_id > human_resource.employees.id [delete: restrict]
+Ref: human_resource.work_report_photos.work_report_id > human_resource.work_reports.id [delete: restrict]
+Ref: human_resource.work_report_reviews.employee_id > human_resource.employees.id [delete: restrict]
 
 // ---------------------------------------------------------------------------
 // MODULE: Document  (schema: document). Registry + issuance: business documents

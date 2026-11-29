@@ -18,7 +18,14 @@ export type TProjectCreateData = Omit<
 	'id' | 'stage' | 'status' | 'closedBy' | 'closedAt' | 'cancelledBy' | 'cancelledAt' | 'cancelReason' | 'createdAt' | 'updatedAt' | 'deletedAt'
 >;
 
-export type TTaskData = { title: string; stage: ProjectStage; assigneeUserId: string | null; dueDate: string | null };
+export type TTaskData = {
+	title: string;
+	stage: ProjectStage;
+	assigneeUserId: string | null;
+	dueDate: string | null;
+	/** B-45 (KL-9): optional field start time HH:MM. */
+	fieldStartTime?: string | null;
+};
 
 export type TProjectHeaderData = Pick<
 	TProjectInsert,
@@ -75,6 +82,8 @@ export interface IProjectRepository {
 	/** Inserts the project and its default tasks in one transaction. */
 	/** `tx` joins the caller's transaction (number allocation, P7-5). */
 	create(data: TProjectCreateData, tasks: TTaskData[], tx?: TTx): Promise<TProjectSelect>;
+	/** B-44 (LK-4): project tasks each user marked done between two Jakarta dates. */
+	tasksDoneBy(userIds: string[], from: string, to: string): Promise<{ userId: string; count: number }[]>;
 	update(id: string, data: TProjectHeaderData): Promise<TProjectSelect | null>;
 	transition(id: string, data: TProjectTransition): Promise<TProjectSelect | null>;
 

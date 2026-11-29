@@ -47,6 +47,8 @@ const notifications = {
 	'template.hr.payrollDraftReady.body': 'Proses hari gajian membuat {{records}} draf gaji untuk {{period}}.',
 	'template.hr.payslipReady.title': 'Slip gaji {{period}} tersedia',
 	'template.hr.payslipReady.body': 'Slip gaji {{period}} dapat diunduh dari halaman akun Anda.',
+	'template.hr.workReportMissing.title': 'Laporan harian {{date}} belum diisi',
+	'template.hr.workReportMissing.body': 'Laporan kerja harian {{date}} belum diisi. Isi dari halaman Laporan harian.',
 } as const;
 
 export default notifications;

@@ -228,6 +228,24 @@ export class ProjectRepository implements IProjectRepository {
 		return row ?? null;
 	}
 
+	async tasksDoneBy(userIds: string[], from: string, to: string) {
+		if (userIds.length === 0) return [];
+		const rows = await this.database
+			.select({ userId: tasks.doneBy, value: count() })
+			.from(tasks)
+			.where(
+				and(
+					inArray(tasks.doneBy, userIds),
+					eq(tasks.status, 'done'),
+					sql`${tasks.doneAt} >= ${new Date(`${from}T00:00:00+07:00`).getTime()}`,
+					sql`${tasks.doneAt} <= ${new Date(`${to}T23:59:59.999+07:00`).getTime()}`,
+					isNull(tasks.deletedAt),
+				),
+			)
+			.groupBy(tasks.doneBy);
+		return rows.flatMap((row) => (row.userId ? [{ userId: row.userId, count: Number(row.value) }] : []));
+	}
+
 	async addTask(projectId: string, actorUserId: string, data: TTaskData) {
 		const [{ next }] = await this.database
 			.select({ next: sql<number>`coalesce(max(${tasks.position}) + 1, 0)` })
