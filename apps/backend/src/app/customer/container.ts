@@ -1,3 +1,6 @@
+import { AUDIT_SERVICE_TOKEN } from '@app/audit/constants/di';
+import type { AuditService } from '@app/audit/services/audit.service';
+import { AuditWriter } from '@shared/audit';
 import { PORTAL_SESSION_RESOLVER_TOKEN } from '@authorization/portal-auth';
 import type { DependencyContainer } from 'tsyringe';
 
@@ -11,6 +14,7 @@ import {
 	CUSTOMER_CODE_NUMBERING_REPOSITORY_TOKEN,
 	CUSTOMER_NUMBERING_SERVICE_TOKEN,
 	CUSTOMER_PERSON_REPOSITORY_TOKEN,
+	CUSTOMER_AUDIT_WRITER_TOKEN,
 	CUSTOMER_SERVICE_TOKEN,
 	EXPORTED_CUSTOMER_SERVICE_TOKEN,
 	PORTAL_ACCOUNT_SERVICE_TOKEN,
@@ -48,6 +52,10 @@ export * from './constants/di';
  * it provides the portal guard's session resolver.
  */
 export function registerCustomer(container: DependencyContainer): void {
+	// M12-16-D: list exports are audited.
+	container.register(CUSTOMER_AUDIT_WRITER_TOKEN, {
+		useFactory: (c) => new AuditWriter(c.resolve<AuditService>(AUDIT_SERVICE_TOKEN)),
+	});
 	container.register(COMPANY_REPOSITORY_TOKEN, {
 		useClass: CompanyRepository,
 	});

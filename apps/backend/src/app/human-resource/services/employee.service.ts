@@ -1,3 +1,7 @@
+import { type ITransactionRunner, TRANSACTION_RUNNER_TOKEN } from '@providers/database/transaction-runner';
+import type { AuditWriter } from '@shared/audit';
+import { collectPages } from '@shared/export/list-export';
+import { recordExport } from '@shared/export/record-export';
 import type { TEmployeeInsert, TEmployeeSelect } from '@drizzle/schemas/human-resource.schema';
 import type { TTx } from '@drizzle/types';
 import { inject, injectable } from 'tsyringe';
@@ -7,7 +11,7 @@ import { HUMAN_RESOURCE_NUMBERING_SERVICE_TOKEN } from '../constants/di';
 import type { HumanResourceNumberingService } from './human-resource-numbering.service';
 import { USER_PERSONAL_FIELDS_PORT_TOKEN } from '@app/user/constants/di';
 import type { IUserPersonalFieldsPort } from '@app/user/contracts/user-personal-fields.port';
-import { EMPLOYEE_INVITE_SERVICE_TOKEN, EMPLOYEE_REPOSITORY_TOKEN } from '../constants/di';
+import { EMPLOYEE_INVITE_SERVICE_TOKEN, EMPLOYEE_REPOSITORY_TOKEN, HUMAN_RESOURCE_AUDIT_WRITER_TOKEN } from '../constants/di';
 import type { EmployeeInviteService } from './employee-invite.service';
 import type { IEmployeeRepository } from '../contracts/employee.repository.interface';
 import type {
@@ -88,7 +92,22 @@ export class EmployeeService {
 		/** The linked login on the detail screen; optional for tests that never read it. */
 		@inject(EXPORTED_USER_SERVICE_TOKEN)
 		private readonly users?: Pick<ExportedUserService, 'accountDetail'> & Partial<Pick<ExportedUserService, 'summaries'>>,
+		/** M12-16-D: list exports are audited. */
+		@inject(HUMAN_RESOURCE_AUDIT_WRITER_TOKEN)
+		private readonly audit?: Pick<AuditWriter, 'record' | 'recordInTx'>,
+		@inject(TRANSACTION_RUNNER_TOKEN)
+		private readonly transactions?: ITransactionRunner,
 	) {}
+
+	/**
+	 * M12-16-D: every employee the list shows with these filters (up to the
+	 * export limit), masked like the list, audited as `export.performed`.
+	 */
+	async exportEmployees(ctx: TEmployeeContext, query: Omit<TEmployeeListQuery, 'page' | 'limit'>) {
+		const rows = await collectPages((page, limit) => this.list(ctx, { ...query, page, limit } as TEmployeeListQuery));
+		await recordExport(this.audit, this.transactions, { actor: ctx.actor, list: 'employees', rows: rows.length, organizationId: ctx.organizationId, filters: query });
+		return rows;
+	}
 
 	/**
 	 * Lists employees visible to the caller: their organization's rows plus

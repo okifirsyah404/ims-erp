@@ -918,6 +918,10 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   columns); it leaves Goods receipts, stays billable for what arrived, and the
   project budget keeps only the received value. Verified: backend 1667,
   web-admin 230, locales 110, migration applied, UAT `uat/B-32.md` all Valid.
+- ERP-0207 M12-16-D list exports (2026-11-29, verified): customers, invoices
+  and employees download as Excel with the filters on screen, for holders of
+  the export permission only; each export is in the audit log. UAT
+  `uat/M12-16-D.md` 5/5 Valid.
 - ERP-0200 P7-3 approval rule K1 (2026-11-29): nobody approves their own
   document except the owner, who confirms a dialog and is recorded in the
   audit log ("approved by its creator"); applies to purchase requests,

@@ -1,3 +1,4 @@
+import type { AuditWriter } from '@shared/audit';
 import { InjectionToken } from 'tsyringe';
 import type { IPortalMailer } from '../contracts/portal-account.contract';
 import type { IPortalSessionGateway } from '../contracts/portal.contract';
@@ -38,6 +39,9 @@ export const CUSTOMER_ACCOUNT_SERVICE_TOKEN: InjectionToken<CustomerAccountServi
 );
 
 /** Token resolving to the {@link CustomerService} implementation. */
+/** M12-16-D: this module's audit writer (list exports). */
+export const CUSTOMER_AUDIT_WRITER_TOKEN: InjectionToken<AuditWriter> = Symbol('CUSTOMER_AUDIT_WRITER');
+
 export const CUSTOMER_SERVICE_TOKEN: InjectionToken<CustomerService> = Symbol(
 	'CUSTOMER_SERVICE',
 );

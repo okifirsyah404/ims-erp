@@ -12,6 +12,47 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-11-29 - M12-16-D list exports for customers, invoices and employees (ERP-0207)
+
+**Scope.** Step 8 task M12-16-D (KF-R5, the module owner's part of M12-16),
+branch `feat/m12-16-d-ekspor-daftar` from `main` (`6b2a8920`). No schema
+change: `export.performed` and the `export` target exist since P7-1;
+`docs/database/` was reviewed and is unchanged (`validate-dbml` OK).
+
+**What changed.**
+- Shared `apps/backend/src/shared/export/`: `collectPages` (every page of the
+  filtered list, up to 5,000 rows), `listWorkbook` (bold frozen header,
+  money as rupiah `#,##0`, vocabulary codes as translated labels),
+  `exportTranslator` (request language over every namespace), `xlsxDownload`,
+  and `recordExport` (mandatory audit: written in a transaction, a failed write
+  fails the export).
+- `GET /customers/people/export` (`customer:export`),
+  `GET /sales/invoices/export` (`invoice:export`),
+  `GET /human-resources/employees/export` (`employee:export`), each with the
+  same query as its list; service methods `exportCustomers`, `exportInvoices`,
+  `exportEmployees`; columns in each module's `utils/*-export-columns.ts`.
+  Employee exports never carry NIK, NPWP or BPJS numbers.
+- New `CUSTOMER_AUDIT_WRITER_TOKEN` registered in `registerCustomer`.
+- Web-admin `ExportListButton` (`components/export-list-button.tsx`, uses
+  `lib/download.ts`) on the customer people tab, the invoice list (and the
+  down-payment list that shares it) and the employee list, shown only with the
+  resource's `export` permission. Locale: `api:export.column.*` and
+  `common:export.*` (en/id).
+- `docs/architecture/role-permission.md` regenerated (826 routes).
+
+**Checks.**
+- `bun run test` (root): 8/8 tasks (backend 1781 incl. the new
+  `list-export.test.ts`; permission matrix 30 with the new export case;
+  locales 110). `bun run lint`: 0 errors (warnings unchanged: backend 26,
+  web-admin 20, web-employee 6). Backend tsc and web-admin
+  `tsc -p tsconfig.app.json` clean.
+- UAT `docs/adjustment/5-pengerjaan/uat/M12-16-D.md`: 5/5 Valid (browser as
+  `aqim_seed`, `sales_seed`, `project_manager_seed`; API as `finance_seed`,
+  `hr_seed`, `technician_seed`; `audit.audit_logs` rows checked).
+
+**Next task.** B-39 and B-48 after B-45 (PR #199); L-12-D after PH-ADJ
+(PR #202).
+
 ## 2026-11-29 - M12-14 (KF-R2): employee form keeps extra roles (ERP-0180)
 
 **Scope.** Rest of M12-14 (KF-R2) plus a review of the KF-R1 code already on

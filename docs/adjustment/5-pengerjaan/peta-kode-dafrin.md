@@ -82,7 +82,7 @@ Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 | 20 | [B-39](#b-39-gaji-memakai-absensi-dan-pengaturan-potongan-tinggi-kf-h1-kf-h2-pg-1pg-6) | Gaji memakai absensi + pengaturan potongan | Tinggi | B-45 | ⬜ |
 | 21 | [B-48](#b-48-biaya-perjalanan-di-proyek-tinggi-bp-1bp-6) | Biaya perjalanan di proyek | Tinggi | B-45; dikerjakan bersama Oki M09-19 | ⬜ |
 | 22 | [M12-14-D](#m12-14-d-form-ubah-karyawan-tidak-menimpa-role-tinggi-kf-r2-bagian-dafrin) | Form ubah karyawan tidak menimpa role (bagian Dafrin) | Tinggi | Oki: M12-14 | 🧪 #198 · [UAT](uat/M12-14.md) |
-| 23 | [M12-16-D](#m12-16-d-ekspor-daftar-utama-modul-dafrin-tinggi-kf-r5-bagian-pemilik-modul) | Ekspor daftar utama modul Dafrin | Tinggi | Oki: pola ekspor M12-16 | ⬜ |
+| 23 | [M12-16-D](#m12-16-d-ekspor-daftar-utama-modul-dafrin-tinggi-kf-r5-bagian-pemilik-modul) | Ekspor daftar utama modul Dafrin | Tinggi | Oki: pola ekspor M12-16 | 🔄 PR · [UAT](uat/M12-16-D.md) |
 | 24 | [B-41](#b-41-kirim-sphfaktur-tanpa-n8n-tinggi-kf-s2) | Kirim SPH/faktur tanpa n8n | Tinggi | Oki: P7-7 (Chromium) | ✅ #193 · [UAT](uat/B-41.md) |
 | 25 | [B-35](#b-35-notifikasi-tugas-proyek-ke-teknisi-tinggi-alur-lengkap-7) | Notifikasi tugas proyek | Tinggi | Oki: P7-7 (scheduler) | ⬜ |
 | 26 | [B-37](#b-37-halaman-cetak-so-kuitansi-bpb-retur-tinggi-alur-lengkap-6-nm-11) | Cetak SO, kuitansi, BPB, retur | Tinggi (kuitansi dulu) | Aqim: contoh surat (NM-11) | ⬜ |
@@ -1808,6 +1808,7 @@ Laporkan hanya: file yang diubah dan hasil test.
 | backend | `apps/backend/src/app/human-resource/controllers/employee.controller.ts` (+ service) | Ekspor karyawan (data sensitif sesuai hak) |
 | web-admin | `apps/web-admin/src/routes/_authed/crm/customers/index.tsx`, `sales/invoices/index.tsx`, `hr/employees/index.tsx`, `apps/web-admin/src/lib/download.ts` | Tombol Ekspor |
 | test | `apps/backend/test/authorization/permission-matrix.test.ts`, unit per modul | Hak export; audit tercatat |
+| dikerjakan 29/11 | `apps/backend/src/shared/export/`, `*/utils/*-export-columns.ts`, `apps/web-admin/src/components/export-list-button.tsx`, `components/finance/invoice-list.tsx`, `components/hr/employee-list.tsx`, `test/unit/list-export.test.ts` | URL mengikuti daftar (`/customers/people/export`, `/sales/invoices/export`, `/human-resources/employees/export`), XLSX dengan filter daftar; helper bersama dan audit wajib `export.performed`; tombol di komponen daftar; ekspor karyawan tanpa NIK/NPWP/BPJS |
 
 - **Skema/migrasi:** Tidak.
 - **UAT:**
@@ -1815,15 +1816,15 @@ Laporkan hanya: file yang diubah dan hasil test.
   2. Pengguna tanpa hak export tidak melihat tombol; Log Audit mencatat ekspor.
 - **Bergantung pada:** pola ekspor + audit Oki (M12-16, P7-1).
 
-**Progres:** ⬜ Belum
+**Progres:** 🔄 PR menunggu merge
 
-- [ ] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
-- [ ] Kode + test sesuai "File yang diubah"
-- [ ] Locale `en`/`id` + teks bantuan RF-28–RF-34
-- [ ] Seeder diperbarui dan dijalankan dua kali (A-10)
-- [ ] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
-- [ ] UAT [`uat/M12-16-D.md`](uat/M12-16-D.md) Valid semua, perbaikan tertutup
-- [ ] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [x] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul" (tanpa skema; `validate-dbml` OK)
+- [x] Kode + test sesuai "File yang diubah"
+- [x] Locale `en`/`id` + teks bantuan RF-28–RF-34
+- [x] Seeder diperbarui dan dijalankan dua kali (A-10) (tidak perlu data baru)
+- [x] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
+- [x] UAT [`uat/M12-16-D.md`](uat/M12-16-D.md) Valid semua, perbaikan tertutup
+- [x] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
 - [ ] PR di-merge ke `main`: #…
 
 **Prompt AI (salin):**

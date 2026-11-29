@@ -18,6 +18,7 @@ import { DataTable } from '@/components/data-table/data-table';
 import type { DataTableFeatures } from '@/components/data-table/data-table-features';
 import { RowActions } from '@/components/data-table/row-actions';
 import { EmptyState, ErrorState } from '@/components/empty-state';
+import { ExportListButton } from '@/components/export-list-button';
 import { EmployeeCreateDialog } from '@/components/hr/employee-create-dialog';
 import { PaginationControls } from '@/components/pagination/pagination-controls';
 import { toast } from '@/components/toast';
@@ -69,6 +70,7 @@ export function EmployeeList() {
 	const canCreate = usePermission('employee.create');
 	const canUpdate = usePermission('employee.update');
 	const canArchive = usePermission('employee.archive');
+	const canExport = usePermission('employee.export');
 	const confirm = useConfirm();
 	/** The invite-first create dialog (replaces the former `/hr/employees/new` page). */
 	const [creating, setCreating] = useState(false);
@@ -76,21 +78,22 @@ export function EmployeeList() {
 	const sortBy = search.sortBy ?? 'fullName';
 	const sortDir = search.sortDir ?? 'asc';
 
+	/** The filters on screen; the list and the export (M12-16-D) read the same ones. */
+	const filters = {
+		search: search.search,
+		status: search.status,
+		employmentType: search.employmentType,
+		workType: search.workType,
+		gender: search.gender,
+		maritalStatus: search.maritalStatus,
+		scope: search.scope,
+		login: search.login,
+		sortBy,
+		sortDir,
+	};
+
 	const { data, isPending, isError, error } = useQuery({
-		...employeesQueryOptions({
-			page: search.page ?? 1,
-			limit: PAGE_SIZE,
-			search: search.search,
-			status: search.status,
-			employmentType: search.employmentType,
-			workType: search.workType,
-			gender: search.gender,
-			maritalStatus: search.maritalStatus,
-			scope: search.scope,
-			login: search.login,
-			sortBy,
-			sortDir,
-		}),
+		...employeesQueryOptions({ page: search.page ?? 1, limit: PAGE_SIZE, ...filters }),
 		placeholderData: (previous) => previous,
 	});
 
@@ -241,12 +244,15 @@ export function EmployeeList() {
 					</h1>
 					<p className='text-sm text-muted-foreground'>{t('hr:list.description')}</p>
 				</div>
-				{canCreate && (
-					<Button className='shrink-0' onClick={() => setCreating(true)}>
-						<Plus className='size-4' data-icon='inline-start' />
-						{t('hr:list.new')}
-					</Button>
-				)}
+				<div className='flex shrink-0 flex-wrap gap-2'>
+					{canExport && <ExportListButton path='/human-resources/employees/export' name='employees' params={filters} />}
+					{canCreate && (
+						<Button className='shrink-0' onClick={() => setCreating(true)}>
+							<Plus className='size-4' data-icon='inline-start' />
+							{t('hr:list.new')}
+						</Button>
+					)}
+				</div>
 			</div>
 
 			{/* Search + filters ----------------------------------------------- */}

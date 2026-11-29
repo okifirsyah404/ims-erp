@@ -752,6 +752,22 @@ const api: Record<keyof typeof en, string> = {
 	'procurement.order.projectInvalid': 'Proyek tidak ditemukan',
 	'procurement.termPlaceholder': 'Placeholder tidak dikenal atau salah tulis: {{placeholders}}',
 	'procurement.termTemplateNotFound': 'Template syarat pembelian tidak ditemukan',
+	'export.column.code': 'Kode',
+	'export.column.name': 'Nama',
+	'export.column.company': 'Perusahaan',
+	'export.column.email': 'Email',
+	'export.column.phone': 'Telepon',
+	'export.column.type': 'Jenis',
+	'export.column.status': 'Status',
+	'export.column.issueDate': 'Tanggal terbit',
+	'export.column.dueDate': 'Jatuh tempo',
+	'export.column.customer': 'Pelanggan',
+	'export.column.grandTotal': 'Total',
+	'export.column.paidTotal': 'Dibayar',
+	'export.column.outstandingTotal': 'Sisa tagihan',
+	'export.column.employmentType': 'Jenis kepegawaian',
+	'export.column.workType': 'Tipe kerja',
+	'export.column.hireDate': 'Tanggal masuk',
 };
 
 export default api;

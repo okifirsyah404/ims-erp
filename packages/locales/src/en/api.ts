@@ -750,6 +750,22 @@ const api = {
 	'procurement.order.projectInvalid': 'The project does not exist',
 	'procurement.termPlaceholder': 'Unknown or malformed placeholder: {{placeholders}}',
 	'procurement.termTemplateNotFound': 'Purchase term template not found',
+	'export.column.code': 'Code',
+	'export.column.name': 'Name',
+	'export.column.company': 'Company',
+	'export.column.email': 'Email',
+	'export.column.phone': 'Phone',
+	'export.column.type': 'Type',
+	'export.column.status': 'Status',
+	'export.column.issueDate': 'Issue date',
+	'export.column.dueDate': 'Due date',
+	'export.column.customer': 'Customer',
+	'export.column.grandTotal': 'Total',
+	'export.column.paidTotal': 'Paid',
+	'export.column.outstandingTotal': 'Outstanding',
+	'export.column.employmentType': 'Employment type',
+	'export.column.workType': 'Work type',
+	'export.column.hireDate': 'Hire date',
 } as const;
 
 export default api;

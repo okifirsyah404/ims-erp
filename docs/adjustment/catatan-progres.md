@@ -2756,3 +2756,18 @@ Permintaan Dafrin: setiap tugas di `5-pengerjaan/` punya cek progres.
 
 Tidak ada perubahan kode; `docs/plan/` tidak diubah (perubahan dokumen
 kerja saja).
+
+## 2026-11-29 - M12-16-D Ekspor daftar pelanggan, faktur, karyawan (ERP-0207)
+
+Branch `feat/m12-16-d-ekspor-daftar`.
+
+- Tombol **Ekspor** di daftar Pelanggan (tab Orang), Faktur (juga Uang muka)
+  dan Karyawan: mengunduh file Excel sesuai filter yang tampil, maksimal
+  5.000 baris. Judul kolom dan label status mengikuti bahasa.
+- Tombol hanya tampil untuk pemegang hak `export` (pelanggan: Sales,
+  faktur: Finance, karyawan: SDM, Pemilik semua); server menolak yang lain.
+- Setiap ekspor tercatat di Log Audit (`export.performed`: siapa, daftar apa,
+  berapa baris, filter apa). Bila catatan audit gagal ditulis, ekspor gagal.
+- Ekspor karyawan tidak memuat NIK, NPWP dan nomor BPJS.
+- Tanpa perubahan skema.
+- UAT: [`5-pengerjaan/uat/M12-16-D.md`](5-pengerjaan/uat/M12-16-D.md), 5/5 Valid.

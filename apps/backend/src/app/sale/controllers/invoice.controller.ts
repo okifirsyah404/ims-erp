@@ -2,6 +2,8 @@ import { z } from 'zod';
 import { container } from 'tsyringe';
 import type { ErpContext } from '@authorization/elysia-auth';
 import { domainPlugin } from '@http/plugin';
+import { exportDate, exportTranslator, listWorkbook, xlsxDownload } from '@shared/export/list-export';
+import { INVOICE_EXPORT_COLUMNS } from '../utils/invoice-export-columns';
 import { created, ok, okPaginated } from '@http/response';
 import {
 	invoiceCreateSchema,
@@ -58,6 +60,31 @@ export class InvoiceController {
 				{
 					erp: { permission: ['invoice:read'] },
 					detail: { description: 'Paginated invoice list' },
+				},
+			)
+			.get(
+				'/invoices/export',
+				async (ctx) => {
+					const { query, erp, request } = ctx;
+					const { page: _page, limit: _limit, ...filters } = invoiceListQuerySchema.parse(query);
+					const rows = await invoices.exportInvoices(
+						{
+							userId: erp.session.user.id,
+							email: erp.session.user.email,
+							ip: request.headers.get('x-forwarded-for'),
+							userAgent: request.headers.get('user-agent'),
+						},
+						{ organizationId: erp.organizationId, ...filters },
+					);
+					const bytes = await listWorkbook('Invoices', INVOICE_EXPORT_COLUMNS, rows, exportTranslator(request.headers));
+					return xlsxDownload(bytes, 'invoices', exportDate());
+				},
+				{
+					erp: { permission: ['invoice:export'] },
+					detail: {
+						description:
+							'M12-16-D: the invoice list with the same filters as an .xlsx file (up to 5000 rows, headers in the request language). Audited as export.performed; a failed audit write fails the export.',
+					},
 				},
 			)
 			.get(
