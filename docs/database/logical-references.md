@@ -64,7 +64,7 @@ Table customer.customers {
 
 | Metric | Value |
 |---|---|
-| Logical reference columns | 223 |
+| Logical reference columns | 224 |
 | Distinct targets | 31 |
 | Cross-module `Ref:` declarations | 0 |
 | Intra-module `Ref:` declarations | 172 |
@@ -81,8 +81,8 @@ boundary. This document is regenerated with `gen-logical-references.ts`.
 | `auth.users.id` | Identity | 33 |
 | `product.products.id` | Product | 16 |
 | `customer.customers.id` | Customer | 13 |
+| `human_resource.employees.id` | Human Resource | 11 |
 | `project.projects.id` | Project | 11 |
-| `human_resource.employees.id` | Human Resource | 10 |
 | `location.villages.id` | Location | 8 |
 | `warehouse.warehouse_storages.id` | Warehouse | 8 |
 | `warehouse.warehouses.id` | Warehouse | 8 |
@@ -249,6 +249,20 @@ boundary. This document is regenerated with `gen-logical-references.ts`.
 - `sale.returns`  ->  `customer_id`
 - `ticket.tickets`  ->  `customer_id`
 
+### `human_resource.employees.id` - owner Human Resource, 11 referring columns
+
+- `finance.cash_bank_accounts`  ->  `employee_id`
+- `finance.employee_advances`  ->  `employee_id`
+- `finance.expense_claims`  ->  `employee_id`
+- `finance.expense_settlements`  ->  `employee_id`
+- `inventory.maintenances`  ->  `performed_by_employee_id`
+- `inventory.tool_sets`  ->  `custodian_employee_id`
+- `project.costs`  ->  `employee_id`
+- `project.daily_reports`  ->  `technician_employee_id`
+- `project.kpi_evaluations`  ->  `employee_id`
+- `project.site_assignments`  ->  `employee_id`
+- `project.site_attendances`  ->  `employee_id`
+
 ### `project.projects.id` - owner Project, 11 referring columns
 
 - `finance.employee_advances`  ->  `project_id`
@@ -262,19 +276,6 @@ boundary. This document is regenerated with `gen-logical-references.ts`.
 - `procurement.purchase_orders`  ->  `project_id`
 - `sale.invoices`  ->  `project_id`
 - `ticket.tickets`  ->  `project_id`
-
-### `human_resource.employees.id` - owner Human Resource, 10 referring columns
-
-- `finance.cash_bank_accounts`  ->  `employee_id`
-- `finance.employee_advances`  ->  `employee_id`
-- `finance.expense_claims`  ->  `employee_id`
-- `finance.expense_settlements`  ->  `employee_id`
-- `inventory.maintenances`  ->  `performed_by_employee_id`
-- `inventory.tool_sets`  ->  `custodian_employee_id`
-- `project.daily_reports`  ->  `technician_employee_id`
-- `project.kpi_evaluations`  ->  `employee_id`
-- `project.site_assignments`  ->  `employee_id`
-- `project.site_attendances`  ->  `employee_id`
 
 ### `location.villages.id` - owner Location, 8 referring columns
 

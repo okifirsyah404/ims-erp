@@ -153,6 +153,14 @@ export class EmployeeRepository implements IEmployeeRepository {
 			.orderBy(asc(employees.fullName));
 	}
 
+	listByIds(ids: string[]): Promise<TEmployeeSelect[]> {
+		if (ids.length === 0) return Promise.resolve([]);
+		return this.database
+			.select()
+			.from(employees)
+			.where(and(isNull(employees.deletedAt), inArray(employees.id, ids)));
+	}
+
 	async findByUserAndOrganization(
 		userId: string,
 		organizationId: string,
