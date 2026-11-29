@@ -23,6 +23,7 @@ import {
 	ProjectNotFoundError,
 	ProjectStaffError,
 } from '../../src/app/project/errors/project.errors';
+import { costBodySchema } from '../../src/app/project/contracts/project.contract';
 import { ProjectService, type TProjectContext } from '../../src/app/project/services/project.service';
 
 const SO = '0190a1b2-0000-7000-8000-00000000a001';
@@ -207,9 +208,16 @@ beforeEach(() => {
 		} as never,
 		undefined,
 		undefined,
-		{ activeWorkers: async () => employeeWorkers },
+		{
+			activeWorkers: async () => employeeWorkers,
+			findEmployeeById: async (id) => (id === EMP_BUDI ? ({ id, organizationId: 'org-1', employmentStatus: 'active' } as never) : null),
+			names: async (ids) => new Map(ids.filter((id) => id === EMP_BUDI).map((id) => [id, { code: 'EMP-00007', name: 'Budi Teknisi' }])),
+		},
 	);
 });
+
+/** B-48: the one live employee the HR contract double knows. */
+const EMP_BUDI = '0196f5a0-0000-7000-8000-0000000000b4';
 
 const createProject = () => service.create(pm, { orderId: SO, picUserId: 'pm', siteName: 'Lobi', targetStartDate: '2026-11-10', targetEndDate: '2026-11-30', notes: null });
 const upload = (kind: 'testing' | 'training' | 'bast', bytes: Uint8Array<ArrayBuffer> = PNG) =>
@@ -329,6 +337,39 @@ describe('projects', () => {
 		await service.voidCost(pm, project.id, bad.id, 'salah input');
 		const detail = await service.get(pm, project.id);
 		expect(detail.costs).toMatchObject({ directTotal: 75_000_000, materialTotal: 2_000_000_000, total: 2_075_000_000, contractValue: 11_100_000_000 });
+	});
+
+	test('B-48: meal and travel ticket categories, transport detail, totals per category and per person', async () => {
+		const project = await createProject();
+		await service.addCost(pm, project.id, { category: 'meal', employeeId: EMP_BUDI, costDate: '2026-11-12', amount: 150_000_00, description: 'Makan 3 hari', paymentSource: 'employee_claim' });
+		await service.addCost(pm, project.id, { category: 'travel_ticket', employeeId: EMP_BUDI, costDate: '2026-11-12', amount: 900_000_00, description: 'Tiket KA', paymentSource: 'employee_claim' });
+		const toll = await service.addCost(pm, project.id, { category: 'transport', transportKind: 'toll', costDate: '2026-11-12', amount: 50_000_00, description: 'Tol', paymentSource: 'petty_cash' });
+		expect(toll).toMatchObject({ transportKind: 'toll', employeeId: null });
+		// A transport detail on another category is dropped; an unknown person is refused.
+		const meal = await service.addCost(pm, project.id, { category: 'meal', transportKind: 'fuel', costDate: '2026-11-12', amount: 10_000, description: 'x', paymentSource: 'petty_cash' });
+		expect(meal.transportKind).toBeNull();
+		await service.voidCost(pm, project.id, meal.id, 'salah');
+		await expect(
+			service.addCost(pm, project.id, { category: 'meal', employeeId: '0196f5a0-0000-7000-8000-00000000dead', costDate: '2026-11-12', amount: 1, description: 'x', paymentSource: 'petty_cash' }),
+		).rejects.toMatchObject({ key: 'projects.costEmployee' });
+		const costs = (await service.get(pm, project.id)).costs!;
+		expect(costs.byCategory).toEqual([
+			{ category: 'travel_ticket', total: 900_000_00 },
+			{ category: 'meal', total: 150_000_00 },
+			{ category: 'transport', total: 50_000_00 },
+		]);
+		expect(costs.byPerson).toEqual([
+			{ employee: { id: EMP_BUDI, code: 'EMP-00007', name: 'Budi Teknisi' }, total: 1_050_000_00 },
+			{ employee: null, total: 50_000_00 },
+		]);
+		expect(costs.entries.find((entry) => entry.category === 'meal' && !entry.voidedAt)?.employee?.name).toBe('Budi Teknisi');
+	});
+
+	test('the cost body takes a transport detail only on a transport cost (B-48)', () => {
+		const base = { costDate: '2026-11-12', amount: '1000', description: 'Tol' };
+		expect(costBodySchema.safeParse({ ...base, category: 'transport', transportKind: 'toll' }).success).toBe(true);
+		expect(costBodySchema.safeParse({ ...base, category: 'meal', transportKind: 'toll' }).success).toBe(false);
+		expect(costBodySchema.parse({ ...base, category: 'meal', transportKind: '', employeeId: '' })).toMatchObject({ transportKind: undefined, employeeId: undefined });
 	});
 
 	test('costs post Dr project COGS by category / Cr the payment source; voiding reverses (ERP-0141)', async () => {

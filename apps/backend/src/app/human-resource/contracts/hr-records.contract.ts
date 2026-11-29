@@ -111,7 +111,13 @@ export const salaryBodySchema = z.object({
 	allowances: money.default(0),
 	overtimePay: money.default(0),
 	bonus: money.default(0),
+	/** Other deductions, on top of the four attendance deductions below (B-39). */
 	deductions: money.default(0),
+	/** B-39 (PG-5): attendance deductions, editable by HR before approval. */
+	absenceDeduction: money.default(0),
+	unpaidLeaveDeduction: money.default(0),
+	lateDeduction: money.default(0),
+	prorateDeduction: money.default(0),
 	notes: optionalText(1000),
 });
 

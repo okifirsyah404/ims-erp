@@ -268,6 +268,8 @@ export const leaveTypes = humanResourceSchema.table(
 			.default('leave'),
 		usesQuota: boolean('uses_quota').notNull().default(false),
 		annualQuotaDays: integer('annual_quota_days').notNull().default(0),
+		/** B-39 (PG-1): `false` = unpaid leave, deducted at the daily rate when switched on. */
+		isPaid: boolean('is_paid').notNull().default(true),
 		isActive: boolean('is_active').notNull().default(true),
 		...timestamps,
 	},
@@ -520,7 +522,22 @@ export const employeeSalaryRecords = humanResourceSchema.table(
 			.notNull()
 			.default(0),
 		bonus: bigint('bonus', { mode: 'number' }).notNull().default(0),
+		/** Total deductions: the four attendance deductions plus any other deduction (B-39). */
 		deductions: bigint('deductions', { mode: 'number' }).notNull().default(0),
+		/** B-39 (PG-3): attendance deductions, each part of `deductions`. */
+		absenceDeduction: bigint('absence_deduction', { mode: 'number' }).notNull().default(0),
+		unpaidLeaveDeduction: bigint('unpaid_leave_deduction', { mode: 'number' }).notNull().default(0),
+		lateDeduction: bigint('late_deduction', { mode: 'number' }).notNull().default(0),
+		prorateDeduction: bigint('prorate_deduction', { mode: 'number' }).notNull().default(0),
+		/** B-39 (PG-2): scheduled working days of the month. */
+		workingDays: integer('working_days').notNull().default(0),
+		absentDays: integer('absent_days').notNull().default(0),
+		unpaidLeaveDays: integer('unpaid_leave_days').notNull().default(0),
+		lateCount: integer('late_count').notNull().default(0),
+		/** B-39 (PG-6): days with a verified project site check-in. */
+		fieldDays: integer('field_days').notNull().default(0),
+		/** B-39 (KF-H2): approved overtime hours behind `overtime_pay`. */
+		overtimeHours: numeric('overtime_hours', { precision: 6, scale: 2 }).notNull().default('0'),
 		/** PPh 21 withheld (ERP-0138); negative only on an annual refund. */
 		pph21Amount: bigint('pph21_amount', { mode: 'number' }).notNull().default(0),
 		bpjsEmployeeAmount: bigint('bpjs_employee_amount', { mode: 'number' }).notNull().default(0),
@@ -554,6 +571,18 @@ export const employeeSalaryRecords = humanResourceSchema.table(
 		check(
 			'employee_salary_records_amounts_check',
 			sql`base_salary >= 0 AND allowances >= 0 AND overtime_pay >= 0 AND bonus >= 0 AND deductions >= 0`,
+		),
+		check(
+			'employee_salary_records_attendance_deductions_check',
+			sql`absence_deduction >= 0 AND unpaid_leave_deduction >= 0 AND late_deduction >= 0 AND prorate_deduction >= 0`,
+		),
+		check(
+			'employee_salary_records_deductions_total_check',
+			sql`deductions >= absence_deduction + unpaid_leave_deduction + late_deduction + prorate_deduction`,
+		),
+		check(
+			'employee_salary_records_attendance_counts_check',
+			sql`working_days >= 0 AND absent_days >= 0 AND unpaid_leave_days >= 0 AND late_count >= 0 AND field_days >= 0 AND overtime_hours >= 0`,
 		),
 		check(
 			'employee_salary_records_net_check',
