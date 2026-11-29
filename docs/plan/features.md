@@ -918,6 +918,11 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   columns); it leaves Goods receipts, stays billable for what arrived, and the
   project budget keeps only the received value. Verified: backend 1667,
   web-admin 230, locales 110, migration applied, UAT `uat/B-32.md` all Valid.
+- ERP-0196 B-33 PPh 23 withheld by the customer (2026-11-29): Record payment
+  takes the PPh 23 the customer withheld (and its slip number); payment plus
+  PPh 23 settles the invoice, which becomes Paid, and the receipt shows the
+  PPh 23. The journal books it as prepaid PPh 23 (1-1820). Verified: target
+  tests 32, UAT `uat/B-33.md` all Valid.
 - ERP-0195 B-41 send quotations and invoices without n8n (2026-11-29): the
   quotation and invoice pages have a Send to the customer card: prepare the
   PDF once, then Download PDF, Copy link, WhatsApp (wa.me with a message and

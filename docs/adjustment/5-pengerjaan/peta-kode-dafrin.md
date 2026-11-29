@@ -701,6 +701,7 @@ Laporkan hanya: file yang diubah dan hasil test.
 | web-admin | `apps/web-admin/src/routes/_authed/sales/invoices/$invoiceId/index.tsx`, `apps/web-admin/src/lib/invoice-api.ts` | Isian potongan PPh 23 di dialog kuitansi |
 | locale | `packages/locales/src/{en,id}/finance.ts` (kunci `receipt.*`), `api.ts` | Teks |
 | test | `apps/backend/test/unit/invoice-billing.service.test.ts` / `invoice-summary.test.ts` | Faktur 100, bayar 98 + PPh 2 → lunas |
+| tambahan (dikerjakan 29/11) | `sale/repositories/invoice.repository.ts`, `sale/services/invoice-billing.service.ts`, `sale/errors/invoice.errors.ts`, `sale/utils/invoice-events.ts`, `tax/services/exported-tax.service.ts` (`taxInForce`), `finance/constants/posting-roles.ts` (`wht_prepaid` → 1-1820), web-admin `routes/_authed/sales/receipts/index.tsx`, seeder `invoice-demo.seeder.ts`, test `test/finance/receipts-gateway.test.ts`, `module-ownership.md` | Nama kolom final: `withholding_amount`, `withholding_tax_id` (diisi server dengan tarif PPH23 yang berlaku), `withholding_slip_number`; tidak membuat `tax.withholding_tax_records` (itu M10-13) |
 
 - **Skema/migrasi:** Ya: `sale.receipts` (kolom potongan); `docs.dbml` dulu;
   logical reference ke `tax.taxes` lewat kontrak modul `tax`.

@@ -682,7 +682,7 @@ const api = {
 	'sales.invoiceCustomerInactive': 'The customer is missing or not active. Choose an active customer.',
 	'sales.receiptNotFound': 'Receipt not found',
 	'sales.receiptExceeds':
-		'The payment exceeds the outstanding amount',
+		'The payment plus the PPh 23 withheld exceeds the outstanding amount',
 	'sales.receiptReversed': 'The receipt is already reversed',
 	'sales.invoiceNotPayable':
 		'Only issued or partially paid invoices can receive payments',

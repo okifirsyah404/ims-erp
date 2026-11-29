@@ -14,14 +14,20 @@ const logger = pino({
 	},
 });
 
-/** Anchor of the demo row: the seeder writes it once. */
-const DEMO_TITLE = 'Demo: Jasa servis tanpa SO (B-42)';
-/** A demo-only code, outside the numbering series, so real numbers stay gap-free. */
-const DEMO_CODE = 'DEMO/INV/B42/0001';
-/** Rp 500.000 before VAT, 11% VAT (integer IDR minor units, ADR-0002). */
-const BASE = 50_000_000;
-const VAT_BPS = 1100;
-const VAT = Math.round((BASE * VAT_BPS) / 10_000);
+/**
+ * The demo drafts; each title is its anchor, so the seeder writes it once.
+ * Codes are demo-only, outside the numbering series, so real numbers stay
+ * gap-free. Amounts are integer IDR minor units (ADR-0002).
+ */
+const DEMOS = [
+	/** B-42 (KF-S6): Rp 500.000 service, 11% VAT. */
+	{ title: 'Demo: Jasa servis tanpa SO (B-42)', code: 'DEMO/INV/B42/0001', line: 'Jasa servis', base: 50_000_000, vatBps: 1100 },
+	/**
+	 * B-33 (KF-K3): Rp 10.000.000 installation service without VAT, so the
+	 * customer can withhold PPh 23 Rp 200.000 and pay Rp 9.800.000.
+	 */
+	{ title: 'Demo: Jasa instalasi dipotong PPh 23 (B-33)', code: 'DEMO/INV/B33/0001', line: 'Jasa instalasi access control', base: 1_000_000_000, vatBps: 0 },
+] as const;
 
 /** Jakarta business date `days` from today. */
 function businessDate(days: number): string {
@@ -29,15 +35,17 @@ function businessDate(days: number): string {
 }
 
 /**
- * One draft invoice without a sales order (B-42, KF-S6) for the demo screens:
- * a service line billed straight to the first active customer.
+ * Draft invoices without a sales order for the demo screens: a service line
+ * billed straight to the first active customer (B-42, KF-S6), and a service
+ * invoice whose customer withholds PPh 23 on the receipt (B-33, KF-K3).
  *
  * @remarks
- * - Dev only; idempotent on {@link DEMO_TITLE}.
+ * - Dev only; idempotent on each demo title.
  * - No customer is seeded anywhere (every customer owns a Better Auth account,
  *   ERP-0114), so the row is skipped until one exists in CRM; a second run
  *   after that inserts it, a third inserts nothing.
- * - A draft posts nothing: issuing it from the invoice page is the demo.
+ * - A draft posts nothing: issuing it from the invoice page, then recording
+ *   the payment (for B-33: Rp 9.800.000 + PPh 23 Rp 200.000) is the demo.
  */
 export async function seedInvoiceDemo(): Promise<void> {
 	if (isProductionEnv()) {
@@ -51,16 +59,6 @@ export async function seedInvoiceDemo(): Promise<void> {
 		.limit(1);
 	if (!organization) return;
 
-	const [existing] = await drizzleDB
-		.select({ id: invoices.id })
-		.from(invoices)
-		.where(and(eq(invoices.title, DEMO_TITLE), isNull(invoices.deletedAt)))
-		.limit(1);
-	if (existing) {
-		logger.info({ inserted: 0 }, 'Invoice demo already seeded');
-		return;
-	}
-
 	const [customer] = await drizzleDB
 		.select({ id: customers.id, code: customers.code, name: customers.name, type: customers.customerType, phone: customers.phone })
 		.from(customers)
@@ -72,52 +70,63 @@ export async function seedInvoiceDemo(): Promise<void> {
 		return;
 	}
 
-	const now = new Date();
-	const [invoice] = await drizzleDB
-		.insert(invoices)
-		.values({
+	let inserted = 0;
+	for (const demo of DEMOS) {
+		const [existing] = await drizzleDB
+			.select({ id: invoices.id })
+			.from(invoices)
+			.where(and(eq(invoices.title, demo.title), isNull(invoices.deletedAt)))
+			.limit(1);
+		if (existing) continue;
+		const vat = Math.round((demo.base * demo.vatBps) / 10_000);
+		const now = new Date();
+		const [invoice] = await drizzleDB
+			.insert(invoices)
+			.values({
+				organizationId: organization.id,
+				code: demo.code,
+				invoiceType: 'sales',
+				customerId: customer.id,
+				customerSnapshot: {
+					code: customer.code,
+					name: customer.name,
+					type: customer.type,
+					email: null,
+					phone: customer.phone,
+					taxId: null,
+					addressLine: null,
+					postalCode: null,
+				} as never,
+				title: demo.title,
+				dueDate: businessDate(30),
+				vatEnabled: demo.vatBps > 0,
+				vatRateBps: demo.vatBps,
+				subtotal: demo.base,
+				discountTotal: 0,
+				taxTotal: vat,
+				grandTotal: demo.base + vat,
+				paidTotal: 0,
+				outstandingTotal: 0,
+				currencyCode: 'IDR',
+				status: 'draft',
+				createdAt: now,
+				updatedAt: now,
+			})
+			.returning({ id: invoices.id });
+		await drizzleDB.insert(invoiceItems).values({
 			organizationId: organization.id,
-			code: DEMO_CODE,
-			invoiceType: 'sales',
-			customerId: customer.id,
-			customerSnapshot: {
-				code: customer.code,
-				name: customer.name,
-				type: customer.type,
-				email: null,
-				phone: customer.phone,
-				taxId: null,
-				addressLine: null,
-				postalCode: null,
-			} as never,
-			title: DEMO_TITLE,
-			dueDate: businessDate(30),
-			vatEnabled: true,
-			vatRateBps: VAT_BPS,
-			subtotal: BASE,
-			discountTotal: 0,
-			taxTotal: VAT,
-			grandTotal: BASE + VAT,
-			paidTotal: 0,
-			outstandingTotal: 0,
+			invoiceId: invoice!.id,
+			description: demo.line,
+			quantity: '1',
+			unitPrice: demo.base,
+			discountAmount: 0,
+			taxAmount: vat,
+			lineTotal: demo.base + vat,
 			currencyCode: 'IDR',
-			status: 'draft',
 			createdAt: now,
 			updatedAt: now,
-		})
-		.returning({ id: invoices.id });
-	await drizzleDB.insert(invoiceItems).values({
-		organizationId: organization.id,
-		invoiceId: invoice!.id,
-		description: 'Jasa servis',
-		quantity: '1',
-		unitPrice: BASE,
-		discountAmount: 0,
-		taxAmount: VAT,
-		lineTotal: BASE + VAT,
-		currencyCode: 'IDR',
-		createdAt: now,
-		updatedAt: now,
-	});
-	logger.info({ inserted: 1, customer: customer.code }, 'Invoice demo seeded');
+		});
+		inserted += 1;
+	}
+	logger.info({ inserted, customer: customer.code }, 'Invoice demo seeded');
 }
