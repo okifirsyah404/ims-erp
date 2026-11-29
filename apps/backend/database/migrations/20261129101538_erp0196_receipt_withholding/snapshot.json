@@ -1,0 +1,144 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "6fa1bb6b-4480-4f2f-825d-4840a38f54a2",
+  "prevIds": [
+    "dce03fd0-44fa-4dc9-a0a2-098199e90037"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "sale",
+        "receipts",
+        "withholding_amount"
+      ],
+      "writes": [
+        "s|col|sale.receipts.withholding_amount",
+        "n|col|sale.receipts.withholding_amount",
+        "e|col|sale.receipts.withholding_amount"
+      ],
+      "reads": [
+        "n|tbl|sale.receipts",
+        "n|sch|sale"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "sale",
+        "receipts",
+        "withholding_tax_id"
+      ],
+      "writes": [
+        "s|col|sale.receipts.withholding_tax_id",
+        "n|col|sale.receipts.withholding_tax_id",
+        "e|col|sale.receipts.withholding_tax_id"
+      ],
+      "reads": [
+        "n|tbl|sale.receipts",
+        "n|sch|sale"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "sale",
+        "receipts",
+        "withholding_slip_number"
+      ],
+      "writes": [
+        "s|col|sale.receipts.withholding_slip_number",
+        "n|col|sale.receipts.withholding_slip_number",
+        "e|col|sale.receipts.withholding_slip_number"
+      ],
+      "reads": [
+        "n|tbl|sale.receipts",
+        "n|sch|sale"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "sale",
+        "receipts"
+      ],
+      "writes": [
+        "s|ck|sale.receipts.receipts_withholding_amount_check",
+        "n|ck|sale.receipts.receipts_withholding_amount_check",
+        "e|ck|sale.receipts.receipts_withholding_amount_check",
+        "n|con|sale.receipts.receipts_withholding_amount_check"
+      ],
+      "reads": [
+        "n|tbl|sale.receipts",
+        "n|sch|sale",
+        "n|col|sale.receipts.withholding_amount"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "sale",
+        "table": "receipts",
+        "name": "withholding_amount",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sale",
+        "table": "receipts",
+        "name": "withholding_tax_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sale",
+        "table": "receipts",
+        "name": "withholding_slip_number",
+        "type": "varchar(40)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sale",
+        "table": "receipts",
+        "name": "receipts_withholding_amount_check",
+        "value": "withholding_amount >= 0",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

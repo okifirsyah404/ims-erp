@@ -28,7 +28,7 @@ export type TTaxSnapshot = { id: string; code: string; taxType: string; rate: st
 export class ExportedTaxService {
 	constructor(
 		@inject(TAX_REPOSITORY_TOKEN)
-		private readonly repo: Pick<TTaxRepository, 'findTaxTypeById' | 'insertWithholding' | 'reverseWithholdingBySource'>,
+		private readonly repo: Pick<TTaxRepository, 'findTaxTypeById' | 'findTaxTypesByCode' | 'insertWithholding' | 'reverseWithholdingBySource'>,
 		@inject(TAX_NUMBERING_SERVICE_TOKEN) private readonly numbering: Pick<TaxNumberingService, 'next'>,
 		/** ERP-0138: PPh 21 tables for payroll; optional so older callers need not wire it. */
 		@inject(PPH21_TABLE_SERVICE_TOKEN) private readonly pph21?: Pick<Pph21TableService, 'tables'>,
@@ -50,6 +50,17 @@ export class ExportedTaxService {
 
 	async findTax(organizationId: string, id: string): Promise<TTaxSnapshot | null> {
 		const row = await this.repo.findTaxTypeById(organizationId, id);
+		return row ? { id: row.id, code: row.code, taxType: row.taxType, rate: row.rate } : null;
+	}
+
+	/**
+	 * The live rate row of one tax code in force on a business date (B-33: the
+	 * PPh 23 a customer withheld on a receipt), or null when none covers it.
+	 */
+	async taxInForce(organizationId: string, code: string, date: string): Promise<TTaxSnapshot | null> {
+		const rows = await this.repo.findTaxTypesByCode(organizationId, code);
+		const live = rows.filter((item) => item.isActive && item.effectiveFrom <= date && (!item.effectiveTo || item.effectiveTo >= date));
+		const row = live[live.length - 1];
 		return row ? { id: row.id, code: row.code, taxType: row.taxType, rate: row.rate } : null;
 	}
 

@@ -163,6 +163,10 @@ export const reasonSchema = z.object({
 
 export const createReceiptSchema = z.object({
 	amount: minorAmount,
+	/** B-33 (KF-K3): PPh 23 the customer withheld; amount + this may not exceed the outstanding total. */
+	withholdingAmount: minorAmount.default(0),
+	/** The customer's bukti potong number, optional; dropped when nothing was withheld. */
+	withholdingSlipNumber: z.string().trim().max(40).nullish().transform((v) => v || null),
 	/** Defaults to today (Jakarta). */
 	receivedDate: isoDate.nullish(),
 	method: z.enum(RECEIPT_METHODS),

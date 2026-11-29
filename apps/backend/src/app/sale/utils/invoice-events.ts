@@ -47,6 +47,7 @@ export function receiptRecordedEvent(receipt: TReceiptSelect, invoice: TInvoiceS
 		code: receipt.code,
 		receivedDate: receipt.receivedDate,
 		amount: receipt.amount,
+		withholdingAmount: receipt.withholdingAmount,
 		method: receipt.method,
 		currencyCode: receipt.currencyCode,
 		invoice: {

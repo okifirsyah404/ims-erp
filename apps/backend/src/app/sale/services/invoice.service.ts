@@ -20,6 +20,8 @@ import {
 } from '../../finance/constants/ar-di';
 import { INVOICE_REPOSITORY_TOKEN, RECEIPT_LEDGER_SERVICE_TOKEN } from '../constants/ar-di';
 import type { ReceiptLedgerService } from './receipt-ledger.service';
+import { EXPORTED_TAX_SERVICE_TOKEN } from '@app/tax/constants/di';
+import type { ExportedTaxService } from '@app/tax/services/exported-tax.service';
 import type {
 	TCustomerBalance,
 	TInvoiceRepository,
@@ -84,6 +86,9 @@ export type TInvoiceActionContext = {
  * opens the `finance.ar_open_items` sub-ledger row (D3). Issued invoices are
  * immutable here — corrections happen via reversal (F7).
  */
+/** Tax code of the PPh 23 rate a customer withholds on a receipt (seeded `PPH23`, B-33). */
+export const PPH23_TAX_CODE = 'PPH23';
+
 @injectable()
 export class InvoiceService {
 	constructor(
@@ -120,6 +125,9 @@ export class InvoiceService {
 		/** B-31: a paid ticket is billed once (live SPH or invoice). */
 		@inject(TICKET_BILLING_SERVICE_TOKEN)
 		private readonly ticketBilling?: Pick<TicketBillingService, 'assertBillable'>,
+		/** B-33: the PPh 23 rate in force is stamped on a receipt with a withholding (tax contract). */
+		@inject(EXPORTED_TAX_SERVICE_TOKEN)
+		private readonly taxes?: Pick<ExportedTaxService, 'taxInForce'>,
 	) {}
 
 	/**
@@ -538,9 +546,13 @@ export class InvoiceService {
 		const invoice = await this.requireInvoice(ctx.organizationId, invoiceId);
 		if (invoice.status !== 'issued' && invoice.status !== 'partially_paid')
 			throw new InvoiceNotPayableError();
-		if (body.amount > invoice.outstandingTotal)
+		// B-33 (KF-K3): the PPh 23 the customer withheld settles the invoice too.
+		const withholding = body.withholdingAmount ?? 0;
+		if (body.amount + withholding > invoice.outstandingTotal)
 			throw new ReceiptExceedsOutstandingError();
 		const receivedDate = body.receivedDate ?? businessDateOf();
+		const withholdingTax =
+			withholding > 0 ? await this.taxes?.taxInForce(ctx.organizationId, PPH23_TAX_CODE, receivedDate) : null;
 		// ERP-0139: the receipt, its journal and the AR open item commit together;
 		// P7-5 (T-1): so do its number and its registry entry (no gap).
 		const receipt = await this.database.transaction(async (tx) => {
@@ -555,6 +567,9 @@ export class InvoiceService {
 					code,
 					receivedDate,
 					amount: body.amount,
+					withholdingAmount: withholding,
+					withholdingTaxId: withholdingTax?.id ?? null,
+					withholdingSlipNumber: withholding > 0 ? (body.withholdingSlipNumber ?? null) : null,
 					currencyCode: invoice.currencyCode,
 					method: body.method,
 					reference: body.reference,

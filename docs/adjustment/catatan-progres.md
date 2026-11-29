@@ -2255,6 +2255,21 @@ Branch `feat/b-14-perpanjangan-lisensi`.
   kunci API; nama, vendor, deskripsi tetap bisa diubah.
 - Tanpa perubahan skema.
 - UAT: [`5-pengerjaan/uat/B-14.md`](5-pengerjaan/uat/B-14.md), 4/4 Valid.
+## 2026-11-29 - B-33 PPh 23 dipotong pelanggan di kuitansi (ERP-0199)
+
+Branch `feat/b-33-pph23-kuitansi`.
+
+- Dialog **Catat pembayaran** di faktur kini punya isian **Potongan PPh 23**
+  dan **No. bukti potong**. Bayar + potongan menutup sisa tagihan, jadi
+  faktur jasa Rp 10.000.000 yang dibayar Rp 9.800.000 + PPh 23 Rp 200.000
+  menjadi **Lunas**.
+- Bayar + potongan yang melebihi sisa tagihan ditolak dengan pesan.
+- Kwitansi menampilkan potongan PPh 23 (halaman faktur dan daftar kwitansi).
+- Jurnal: potongan dicatat di akun **1-1820 PPh 23 Dibayar Dimuka**.
+  Pencatatan bukti potong sebagai kredit pajak tetap bagian Oki (M09-17,
+  M10-13).
+- Skema: tiga kolom baru di `sale.receipts` (migrasi ERP-0199; nama berkas `erp0196_receipt_withholding` dari nomor awal).
+- UAT: [`5-pengerjaan/uat/B-33.md`](5-pengerjaan/uat/B-33.md), 5/5 Valid.
 
 ## 2026-11-29 - B-41 Kirim SPH/faktur tanpa n8n (ERP-0195)
 

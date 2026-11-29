@@ -66,7 +66,7 @@ export class ReceiptNotFoundError extends AppError {
 /** The receipt would overpay the invoice's outstanding amount. */
 export class ReceiptExceedsOutstandingError extends AppError {
 	constructor() {
-		super(422, 'sales.receiptExceeds', 'The payment exceeds the outstanding amount');
+		super(422, 'sales.receiptExceeds', 'The payment plus the PPh 23 withheld exceeds the outstanding amount');
 	}
 }
 

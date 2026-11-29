@@ -2430,6 +2430,9 @@ Table sale.receipts {
   payment_id uuid [note: "Logical reference to payment.payments.id. Cross-module FK intentionally omitted. Validated through the Payment module contract."]
   received_date date
   amount bigint [not null, default: 0]
+  withholding_amount bigint [not null, default: 0, note: "PPh 23 the customer withheld from this payment (B-33, KF-K3), IDR minor units. amount + withholding_amount settles the invoice."]
+  withholding_tax_id uuid [note: "Logical reference to tax.taxes.id. Cross-module FK intentionally omitted. Validated through the Tax module contract. The PPh 23 rate in force on the received date; null when nothing was withheld."]
+  withholding_slip_number varchar(40) [note: "Customer's bukti potong number, optional."]
   currency_code varchar(3) [not null, default: 'IDR']
   method text [not null, default: 'bank_transfer']
   reference varchar(100)
@@ -2443,7 +2446,7 @@ Table sale.receipts {
   created_at bigint [not null]
   updated_at bigint [not null]
   deleted_at bigint
-  Note: "Cash receipt register, kwitansi. It is the customer facing proof of a payment; the money movement stays in payment.payments. Issued against a sales invoice; never more than the invoice's outstanding amount."
+  Note: "Cash receipt register, kwitansi. It is the customer facing proof of a payment; the money movement stays in payment.payments. Issued against a sales invoice; amount plus the PPh 23 withheld (B-33) is never more than the invoice's outstanding amount."
   Indexes {
     (organization_id, code) [unique, name: 'receipts_org_code_uq']
     invoice_id [name: 'receipts_invoice_id_idx']
@@ -2453,6 +2456,7 @@ Table sale.receipts {
   Checks {
     `status IN ('draft', 'verified', 'posted', 'reversed', 'void')`
     `amount > 0`
+    `withholding_amount >= 0`
     `method IN ('bank_transfer', 'cash', 'card', 'e_wallet', 'cheque')`
   }
 }
