@@ -27,6 +27,7 @@ import {
 	type TProjectTask,
 	type TTaskStatus,
 	updateTask,
+	type TWorker,
 } from '@/lib/project-api';
 import { usePermission } from '@/lib/use-permission';
 
@@ -45,6 +46,17 @@ export function ProjectTasksCard({ project, actorUserId }: { project: TProjectDe
 	const [title, setTitle] = useState('');
 	const [stage, setStage] = useState<TProjectStage>('installation');
 	const [assigneeUserId, setAssigneeUserId] = useState('');
+	const [fieldStartTime, setFieldStartTime] = useState('');
+	/** B-45 (KL-9): "Name · Office" / "Name · Field" / "Name · Freelance". */
+	const workerLabel = (person: TWorker) => {
+		const label =
+			person.employmentType === 'freelance'
+				? t('projects:worker.freelance')
+				: person.placement
+					? t(`projects:worker.${person.placement}`)
+					: null;
+		return label ? `${person.name} · ${label}` : person.name;
+	};
 	const [busy, setBusy] = useState(false);
 
 	const run = async (work: () => Promise<unknown>, done?: string) => {
@@ -59,11 +71,12 @@ export function ProjectTasksCard({ project, actorUserId }: { project: TProjectDe
 			setBusy(false);
 		}
 	};
-	const input = (task: TProjectTask, patch: Partial<{ assigneeUserId: string | null; dueDate: string | null }>) => ({
+	const input = (task: TProjectTask, patch: Partial<{ assigneeUserId: string | null; dueDate: string | null; fieldStartTime: string | null }>) => ({
 		title: task.title,
 		stage: task.stage,
 		assigneeUserId: task.assigneeUserId,
 		dueDate: task.dueDate,
+		fieldStartTime: task.fieldStartTime ?? null,
 		...patch,
 	});
 
@@ -83,8 +96,23 @@ export function ProjectTasksCard({ project, actorUserId }: { project: TProjectDe
 									<div className='text-xs text-muted-foreground'>
 										{t(`projects:stage.${task.stage}`)}
 										{task.dueDate ? ` · ${t('projects:tasks.due')} ${formatBusinessDate(task.dueDate, i18n.language)}` : ''}
+										{task.fieldStartTime ? ` · ${t('projects:tasks.fieldStartAt', { time: task.fieldStartTime })}` : ''}
 									</div>
 								</div>
+								{active && canAssign && (
+									<Input
+										type='time'
+										className='w-36'
+										aria-label={t('projects:tasks.fieldStartOf', { task: task.title })}
+										title={t('projects:tasks.fieldStartHint')}
+										disabled={busy}
+										defaultValue={task.fieldStartTime ?? ''}
+										onBlur={(event) => {
+											const value = event.target.value || null;
+											if (value !== (task.fieldStartTime ?? null)) void run(() => updateTask(project.id, task.id, input(task, { fieldStartTime: value })));
+										}}
+									/>
+								)}
 								{active && canAssign ? (
 									<Select
 										value={task.assigneeUserId ?? 'none'}
@@ -100,7 +128,7 @@ export function ProjectTasksCard({ project, actorUserId }: { project: TProjectDe
 											<SelectItem value='none'>{t('projects:tasks.unassigned')}</SelectItem>
 											{(staff.data?.workers ?? []).map((person) => (
 												<SelectItem key={person.userId} value={person.userId}>
-													{person.name}
+													{workerLabel(person)}
 												</SelectItem>
 											))}
 											{task.assignee && !staff.data?.workers.some((person) => person.userId === task.assigneeUserId) && (
@@ -149,13 +177,20 @@ export function ProjectTasksCard({ project, actorUserId }: { project: TProjectDe
 				</ul>
 				{active && canCreate && (
 					<form
-						className='grid gap-3 rounded-md border p-3 sm:grid-cols-[2fr_1fr_1fr_auto] sm:items-end'
+						className='grid gap-3 rounded-md border p-3 sm:grid-cols-2 sm:items-end xl:grid-cols-[2fr_1fr_1fr_8rem_auto]'
 						onSubmit={(event) => {
 							event.preventDefault();
 							void run(async () => {
-								await addTask(project.id, { title: title.trim(), stage, assigneeUserId: assigneeUserId || null, dueDate: null });
+								await addTask(project.id, {
+									title: title.trim(),
+									stage,
+									assigneeUserId: assigneeUserId || null,
+									dueDate: null,
+									fieldStartTime: fieldStartTime || null,
+								});
 								setTitle('');
 								setAssigneeUserId('');
+								setFieldStartTime('');
 							}, t('projects:tasks.added'));
 						}}
 					>
@@ -191,11 +226,15 @@ export function ProjectTasksCard({ project, actorUserId }: { project: TProjectDe
 									<SelectItem value='none'>{t('projects:tasks.unassigned')}</SelectItem>
 									{(staff.data?.workers ?? []).map((person) => (
 										<SelectItem key={person.userId} value={person.userId}>
-											{person.name}
+											{workerLabel(person)}
 										</SelectItem>
 									))}
 								</SelectContent>
 							</Select>
+						</Field>
+						<Field>
+							<FieldLabel htmlFor='task-field-start'>{t('projects:tasks.fieldStart')}</FieldLabel>
+							<Input id='task-field-start' type='time' value={fieldStartTime} onChange={(event) => setFieldStartTime(event.target.value)} />
 						</Field>
 						<Button type='submit' disabled={busy || title.trim() === ''}>
 							{t('projects:tasks.add')}

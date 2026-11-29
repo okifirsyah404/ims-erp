@@ -419,6 +419,23 @@ export const payslipRenderQueryOptions = (documentId: string, token: string) =>
 	});
 
 // Salary summaries
+/** B-45 (KL-4): one freelance employee's valid working days in a period. */
+export type TFreelancePayRow = {
+	employeeId: string;
+	employeeCode: string;
+	name: string;
+	employmentStatus: string;
+	rateType: 'daily' | 'lump_sum' | null;
+	dailyRate: number | null;
+	checkInDays: number;
+	validDays: number;
+	amount: number | null;
+	days: { date: string; projects: string[] }[];
+};
+export type TFreelancePaySummary = { from: string; to: string; reportsRequired: boolean; rows: TFreelancePayRow[]; totalAmount: number };
+export const freelancePayQueryOptions = (from: string, to: string) =>
+	single<TFreelancePaySummary>(['hr', 'freelance-pay', from, to], `/human-resources/freelance-pay?from=${from}&to=${to}`);
+
 export const salaryQueryOptions = (period: string) => single<TSalaryPeriod>(['hr', 'salary', period], `/human-resources/salary-records?period=${period}`);
 export const saveSalary = (input: TSalaryInput) => send<TSalaryRow>('/human-resources/salary-records', 'PUT', input);
 export const removeSalary = (id: string) => send<{ removed: true }>(`/human-resources/salary-records/${id}`, 'DELETE');
@@ -428,3 +445,75 @@ export const approveSalary = (period: string) => send<TSalaryPeriod>(`/human-res
 export const recalculateSalary = (period: string) =>
 	send<TSalaryPeriod>(`/human-resources/salary-records/recalculate?period=${period}`, 'POST');
 export const importSalary = (period: string, file: File) => upload(`/human-resources/salary-records/import?period=${period}`, file);
+
+/* ----------------------------- B-44 daily work reports ----------------------------- */
+
+export type TWorkReportRecapRow = {
+	employeeId: string;
+	employeeCode: string;
+	fullName: string;
+	placement: string;
+	employmentType: string;
+	filed: number;
+	late: number;
+	missingDates: string[];
+};
+export type TWorkReportDayRow = {
+	date: string;
+	status: 'filed' | 'catchUp' | 'missing' | 'leave';
+	report: {
+		id: string;
+		workDone: string;
+		projectId: string | null;
+		hoursWorked: string;
+		obstacles: string | null;
+		planTomorrow: string | null;
+		submittedAt: string;
+		isLate: boolean;
+		photos: { id: string; fileName: string; url: string }[];
+	} | null;
+};
+export type TWorkReportPeriod = {
+	employee: { id: string; employeeCode: string; fullName: string; placement: string; employmentType: string };
+	periodType: 'week' | 'month';
+	start: string;
+	end: string;
+	figures: {
+		workingDays: number;
+		filed: number;
+		missing: number;
+		late: number;
+		hours: number;
+		attendanceDays: number;
+		leaveDays: number;
+		overtimeHours: number;
+		tasksDone: number;
+		projectTasksDone: number;
+	};
+	days: TWorkReportDayRow[];
+	review: {
+		employeeSummary: string | null;
+		employeePlan: string | null;
+		scoreAttendance: number | null;
+		scoreTimeliness: number | null;
+		scoreQuality: number | null;
+		scoreCompleteness: number | null;
+		reviewerComment: string | null;
+		reviewedAt: string | null;
+	} | null;
+};
+export type TWorkReportReviewInput = {
+	periodType: 'week' | 'month';
+	date: string;
+	scores: { attendance: number; timeliness: number; quality: number; completeness: number };
+	comment: string | null;
+};
+export const workReportRecapQueryOptions = (from: string, to: string) =>
+	single<TWorkReportRecapRow[]>(['hr', 'work-reports', from, to], `/human-resources/work-reports?from=${from}&to=${to}`);
+export const workReportPeriodQueryOptions = (employeeId: string, periodType: 'week' | 'month', date: string) =>
+	single<TWorkReportPeriod>(
+		['hr', 'work-reports', 'employee', employeeId, periodType, date],
+		`/human-resources/work-reports/employees/${employeeId}?periodType=${periodType}&date=${date}`,
+	);
+export const reviewWorkReport = (employeeId: string, input: TWorkReportReviewInput) =>
+	send<TWorkReportPeriod>(`/human-resources/work-reports/employees/${employeeId}/review`, 'PUT', input);

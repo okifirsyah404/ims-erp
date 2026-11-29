@@ -1,3 +1,5 @@
+import { FreelanceRateFields, PlacementField } from '@/components/hr/placement-fields';
+import { minorToRupiah, rupiahToMinor } from '@/lib/format';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
@@ -17,6 +19,8 @@ import { CountryPhoneField } from '@/components/form/country-phone-field';
 import {
 	EMPLOYMENT_STATUSES,
 	EMPLOYMENT_TYPES,
+	type TFreelanceRateType,
+	type TPlacement,
 	type TEmployee,
 	type TEmploymentStatus,
 	type TEmploymentType,
@@ -65,6 +69,10 @@ export function EmployeeEditForm({ employee }: { employee: TEmployee }) {
 	const [employmentStatus, setEmploymentStatus] = useState<TEmploymentStatus>(employee.employmentStatus);
 	const [employmentType, setEmploymentType] = useState<TEmploymentType>(employee.employmentType);
 	const [workType, setWorkType] = useState<TWorkType>(employee.workType);
+	const [placement, setPlacement] = useState<TPlacement>(employee.placement ?? 'office');
+	const [rateType, setRateType] = useState<TFreelanceRateType>(employee.freelanceRateType ?? 'daily');
+	const [dailyRate, setDailyRate] = useState(employee.freelanceDailyRate !== null && employee.freelanceDailyRate !== undefined ? minorToRupiah(employee.freelanceDailyRate) : '');
+	const freelance = employmentType === 'freelance';
 	const [hireDate, setHireDate] = useState(toBusinessDate(employee.hireDate));
 	const [terminationDate, setTerminationDate] = useState(toBusinessDate(employee.terminationDate));
 
@@ -128,6 +136,9 @@ export function EmployeeEditForm({ employee }: { employee: TEmployee }) {
 				employmentStatus,
 				employmentType,
 				workType,
+				placement,
+				freelanceRateType: freelance ? rateType : null,
+				freelanceDailyRate: freelance && rateType === 'daily' && dailyRate ? rupiahToMinor(dailyRate) : null,
 				hireDate: hireDate || null,
 				terminationDate: terminationDate || null,
 			}),
@@ -216,6 +227,16 @@ export function EmployeeEditForm({ employee }: { employee: TEmployee }) {
 							</SelectContent>
 						</Select>
 					</div>
+					{freelance && (
+						<FreelanceRateFields
+							idPrefix='employee-edit'
+							rateType={rateType}
+							onRateTypeChange={setRateType}
+							dailyRate={dailyRate}
+							onDailyRateChange={setDailyRate}
+						/>
+					)}
+					<PlacementField id='placement' value={placement} onChange={setPlacement} />
 					<div className='space-y-2'>
 						<Label htmlFor='workType'>{t('hr:form.workType')}</Label>
 						<Select value={workType} onValueChange={(value: string | null) => setWorkType((value ?? 'onsite') as TWorkType)}>

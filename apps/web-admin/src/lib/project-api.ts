@@ -64,6 +64,8 @@ export type TProjectTask = {
 	assigneeUserId: string | null;
 	assignee: TPerson | null;
 	dueDate: string | null;
+	/** B-45 (KL-9): optional field start time HH:MM. */
+	fieldStartTime: string | null;
 	status: TTaskStatus;
 	doneAt: string | null;
 };
@@ -132,7 +134,17 @@ export type TProjectInput = {
 	notes: string | null;
 };
 
-export type TTaskInput = { title: string; stage: TProjectStage; assigneeUserId: string | null; dueDate: string | null };
+export type TTaskInput = {
+	title: string;
+	stage: TProjectStage;
+	assigneeUserId: string | null;
+	dueDate: string | null;
+	/** B-45 (KL-9): optional field start time HH:MM. */
+	fieldStartTime?: string | null;
+};
+
+/** B-45 (KL-9): a task assignee choice, labelled with placement and employment type (null when not an employee). */
+export type TWorker = TPerson & { placement: 'office' | 'field' | null; employmentType: string | null };
 
 async function request<T>(path: string, init?: RequestInit): Promise<TApiResponse<T>> {
 	const json = init?.body != null && !(init.body instanceof FormData);
@@ -206,7 +218,7 @@ export function openDealsQueryOptions() {
 export function projectStaffQueryOptions() {
 	return queryOptions({
 		queryKey: ['projects', 'staff'] as const,
-		queryFn: async () => (await request<{ pics: TPerson[]; workers: TPerson[] }>('/projects/staff')).data as { pics: TPerson[]; workers: TPerson[] },
+		queryFn: async () => (await request<{ pics: TPerson[]; workers: TWorker[] }>('/projects/staff')).data as { pics: TPerson[]; workers: TWorker[] },
 	});
 }
 
