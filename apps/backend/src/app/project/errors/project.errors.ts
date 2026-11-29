@@ -78,6 +78,13 @@ export class ProjectFileError extends AppError {
 	}
 }
 
+/** B-48: the person of a cost is not a live employee. */
+export class ProjectCostEmployeeError extends AppError {
+	constructor() {
+		super(422, 'projects.costEmployee', 'The employee of this cost was not found');
+	}
+}
+
 /** The cost is already voided. */
 export class ProjectCostVoidedError extends AppError {
 	constructor() {

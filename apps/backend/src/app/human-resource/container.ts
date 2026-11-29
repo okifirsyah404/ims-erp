@@ -26,6 +26,7 @@ import { SalaryPeriodService } from './services/salary-period.service';
 import { HrSettingsRepository } from './repositories/hr-settings.repository';
 import { PayrollScheduleService } from './services/payroll-schedule.service';
 import { PayrollStatutoryService } from './services/payroll-statutory.service';
+import { PayrollDeductionService } from './services/payroll-deduction.service';
 import { PayrollCalculationService } from './services/payroll-calculation.service';
 import { ExportedPayrollService } from './services/exported-payroll.service';
 import { EmployeeAddressRepository } from './repositories/employee-address.repository';
@@ -62,6 +63,7 @@ import {
 	HR_SETTINGS_REPOSITORY_TOKEN,
 	PAYROLL_SCHEDULE_SERVICE_TOKEN,
 	PAYROLL_STATUTORY_SERVICE_TOKEN,
+	PAYROLL_DEDUCTION_SERVICE_TOKEN,
 	PAYROLL_CALCULATION_SERVICE_TOKEN,
 	EXPORTED_PAYROLL_SERVICE_TOKEN,
 	EMPLOYEE_ADDRESS_REPOSITORY_TOKEN,
@@ -147,6 +149,7 @@ export function registerHumanResource(container: DependencyContainer): void {
 	container.register(HR_SETTINGS_REPOSITORY_TOKEN, { useClass: HrSettingsRepository });
 	container.register(PAYROLL_SCHEDULE_SERVICE_TOKEN, { useClass: PayrollScheduleService });
 	container.register(PAYROLL_STATUTORY_SERVICE_TOKEN, { useClass: PayrollStatutoryService });
+	container.register(PAYROLL_DEDUCTION_SERVICE_TOKEN, { useClass: PayrollDeductionService });
 	container.register(PAYROLL_CALCULATION_SERVICE_TOKEN, { useClass: PayrollCalculationService });
 	container.register(EXPORTED_PAYROLL_SERVICE_TOKEN, { useClass: ExportedPayrollService });
 

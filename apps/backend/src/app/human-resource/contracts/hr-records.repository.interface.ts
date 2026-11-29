@@ -80,6 +80,12 @@ export interface ILeaveRepository {
 	): Promise<TOvertimeRequestSelect | null>;
 	/** Approved overtime hours per employee in a date range. */
 	approvedHours(start: string, end: string): Promise<{ employeeId: string; hours: number }[]>;
+	/** B-39 (KF-H2): approved overtime requests in a date range, one row per request. */
+	approvedOvertime(start: string, end: string): Promise<{ employeeId: string; workDate: string; hours: number }[]>;
+	/** B-39 (PG-3): ids of approved leave requests of an unpaid leave type overlapping a range. */
+	unpaidLeaveIds(start: string, end: string): Promise<string[]>;
+	/** B-39 (PG-1): marks exactly these leave types unpaid and every other one paid. */
+	setUnpaidTypes(ids: string[]): Promise<void>;
 }
 
 /** Persistence port of `hr.employee_tasks`. */
