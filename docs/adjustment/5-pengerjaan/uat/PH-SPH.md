@@ -3,7 +3,7 @@
 - Tugas: PH-SPH (peta kode: [peta-kode-dafrin.md#ph-sph](../peta-kode-dafrin.md#ph-sph-halaman-penawaran-sph-tinggi-fu3-oc4-k1)) · backlog ERP-0204
 - Keputusan: FU3, OC4, K1 (P7-3), TF-1
 - Penulis kode: Dafrin (dibantu AI) · Branch: `feat/ph-sph-halaman-penawaran` (dari `main` `d3cd6c7c`) · Commit uji: belum di-commit
-- Lingkungan: lokal (`turbo dev` backend :3001 + web-admin :5173), database dev Docker (:15432), migrasi `20261129194127_erp0204_quotation_vat_rate_reason` diterapkan
+- Lingkungan: lokal (`turbo dev` backend :3001 + web-admin :5173), database dev Docker (:15432), migrasi `20261129201615_erp0204_quotation_vat_rate_reason` diterapkan
 - Tanggal uji: 2026-11-29
 
 ## Ringkasan

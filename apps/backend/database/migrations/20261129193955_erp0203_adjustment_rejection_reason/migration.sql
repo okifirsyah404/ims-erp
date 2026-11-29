@@ -1,0 +1,1 @@
+ALTER TABLE "inventory"."stock_adjustments" ADD COLUMN "rejection_reason" text;

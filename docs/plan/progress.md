@@ -33,7 +33,7 @@ varchar(500)` (null when the master rate applies). Expiry stays derived
 dashboard. Revision and the reject reason already existed.
 
 **Schema.** `docs.dbml` first; migration
-`20261129194127_erp0204_quotation_vat_rate_reason` (one ADD COLUMN) inspected
+`20261129201615_erp0204_quotation_vat_rate_reason` (one ADD COLUMN) inspected
 and applied to the dev database.
 
 **Backend.** Contract: `validUntil` required with a `dateOrder` issue when
@@ -61,6 +61,101 @@ the second time.
 unchanged.
 
 **Next task.** PH-PO (purchase order page) in `peta-kode-dafrin.md` order.
+
+## 2026-11-29 - PH-ADJ stock adjustment page: cost at approval, reason on reject (ERP-0203)
+
+**Scope.** Step 8 task PH-ADJ (FU8, FR3, K1, TF-9), branch
+`feat/ph-adj-penyesuaian-stok` from `main` (`d3cd6c7c`).
+
+**Gate 1.** Read `docs.dbml` (`inventory.stock_adjustments`,
+`stock_adjustment_items`, `stocks`), `module-ownership.md` (inventory),
+`integrity-and-consistency.md` (status vocabularies). Others skipped (no
+cross-module reference, no money/date type change).
+
+**Gate 2 (manual grill, answers).** The counter enters no cost. A line that
+adds stock (counted above the snapshot) gets its unit cost at approval: the
+approver's price (only `product:read_cost` holders' prices are kept), else the
+stored cost, else the average cost of that line's balance; without any it is
+refused with the item name. Lines that remove stock keep the moving average.
+Posting re-checks a line that has only become an increase since approval. A
+reject needs a reason, stored in a new `inventory.stock_adjustments.rejection_reason
+text` column (the procurement/sale pattern; the task entry said no
+migration, but the requester could not see the reason without it). Status
+vocabulary unchanged.
+
+**Schema.** `docs.dbml` first; migration
+`20261129193955_erp0203_adjustment_rejection_reason` (one ADD COLUMN)
+inspected and applied to the dev database.
+
+**Backend.** `AdjustmentService.approve(…, costs)` stamps line costs
+(`setLineCosts` on the repository) in the same transaction as an owner's
+self-approval; `reject(…, reason)`; `post` refuses an increase without cost
+or average; `findDetail` adds `averageCosts` (stripped by the controller for
+callers without `product:read_cost`). New errors
+`AdjustmentCostMissingError` (422 `inventory.adjustmentCostMissing`) and
+`AdjustmentDuplicateLineError` (replaces the misused transition error for a
+duplicated item/bin). Bodies `approveAdjustmentSchema` / `rejectAdjustmentSchema`.
+
+**Web-admin.** Adjustment form without the cost field and with the rule as
+help text, toast "Adjustment {code} saved as a draft", line grid 2 columns /
+7 columns on wide screens; detail page approve dialog with the unit cost of
+each increasing line (average filled, "no average yet: enter the price"),
+post confirmation, reject dialog with a required reason, toasts, rejection
+reason shown; list row actions approve/reject/post open the detail page;
+breadcrumb "New adjustment".
+
+**Seed (A-10).** `inventory.seeder.ts` values opening stock at the product's
+purchase price, so seeded balances have an average cost; existing balances
+are left alone (the seeder skips seeded rows).
+
+**Checks.**
+- `bun test test/unit/adjustment.service.test.ts`: 62 pass (7 new); `stock-authorization.test.ts` pass.
+- `bun run test` (root): 8/8 (backend 1768, web-admin 241, locales 110, web-landing 25, portal 70, web-employee 5, react-email 6). `bun run lint`: 0 errors, warnings unchanged (backend 26, web-admin 20). tsc backend and web-admin clean. `validate-dbml.ts` OK.
+- UAT `docs/adjustment/5-pengerjaan/uat/PH-ADJ.md`: 5/5 Valid in the browser as `agus_seed` (create, submit) and `aqim_seed` (approve with prices, post, reject); API checks: warehouse approve 403, no average 422 with the item name, reject without reason 400. Fixes during UAT: PH-ADJ-F1 (line grid), F2 (breadcrumb), F3 (duplicate-line message), post dialog wording.
+
+**docs/database/.** `docs.dbml` (one column); `logical-references.md`
+unchanged (no new reference).
+
+**Next task.** PH-SPH (quotation page) when Oki's VAT master (OC4) is in
+`main`; otherwise PH-PO.
+
+## 2026-11-29 - L-18 OpenAPI request and response bodies of the external API (ERP-0202)
+
+**Scope.** Step 8 task L-18 (NM-8, T32), branch `feat/l-18-dokumentasi-api`
+from `main` (`d3cd6c7c`). Documentation only: no endpoint behaviour, schema
+or migration changed. `docs/database/` reviewed and unchanged (Gate 1/2 not
+applicable beyond that).
+
+**Shared.** `src/http/response.ts` exports zod schemas of the envelopes
+(`envelopeSchema`, `paginatedEnvelopeSchema`, `errorEnvelopeSchema`,
+`apiErrorMessageSchema`) without touching the builders. `src/http/openapi.ts`
+adds `responseDoc` (envelope around `data`, error envelope for 400, 500 and
+listed statuses, `paginated`, `status`, `alsoStatus`, `sameBody`),
+`rawResponseDoc` (files, redirects), `queryDoc`, `renderDoc`, `securityDoc` +
+`EXTERNAL_SECURITY_SCHEMES`, a `filesField` for multipart request bodies, and
+the type checks `DocFits` / `AssertDoc` (both directions on the JSON form) so a
+documented schema fails tsc when the service result drifts. `app.ts` builds
+the document: title "Entragate ERP API", version `v1`, server from
+`APP_URL`, tag descriptions (License API notes moved from the removed
+`docs/architecture/api/licensing.yaml`), the four external security schemes.
+
+**Routes.** Request and response bodies on all 50 external operations:
+webhooks, license API (validate/activate/deactivate), website forms (RFQ
+multipart, contact, demo, `Idempotency-Key`), public catalog (10, with query
+parameters), quotation/invoice/payslip/agreement render data, document shares
+(view + 302 file), customer portal (sign-in and signed-in routes). Response schemas live in
+the owning `contracts/` (`license-api.contract.ts`,
+`product-listing.contract.ts`, `document.contract.ts`, new
+`customer/contracts/portal-response.contract.ts`) and each controller asserts
+them against the service or presenter return types.
+
+**Checks.**
+- `bun test test/unit/openapi-docs.test.ts` (new): 5 pass, 170 expects (every external prefix present, success + error envelope on each operation, body only where the route takes one, credentials named).
+- `bun run test` (root): 8/8 (backend 1767, web-admin 241, locales 110, web-landing 25, portal 70, web-employee 5, react-email 6). `bun run lint`: 0 errors (backend warnings unchanged at 26). tsc backend clean. `validate-dbml.ts` OK.
+- Live `/docs/json`: 50 external operations, 0 without `responses`.
+- UAT `docs/adjustment/5-pengerjaan/uat/L-18.md`: 4/4 Valid. Real license API answers (200 unknown key, 404, 401, 400) parsed with the documented schemas: all match. An own application `UAT-L18` was created in the dev DB for this (its UAT API key was revoked). The `/docs` UI itself was not opened (browser consent for :3001 unanswered); its source `/docs/json` was checked.
+
+**Next task.** PH-ADJ (stock adjustment page) in `peta-kode-dafrin.md` order.
 
 ## 2026-11-30 - B-48 project travel costs, stage 1: meal and ticket categories, transport detail, per person (ERP-0209)
 

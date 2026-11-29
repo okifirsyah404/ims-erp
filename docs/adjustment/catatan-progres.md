@@ -2255,6 +2255,41 @@ Branch `feat/ph-sph-halaman-penawaran`, belum di-push.
 - Seeder: satu SPH Terkirim yang sudah kedaluwarsa.
 - UAT: [`5-pengerjaan/uat/PH-SPH.md`](5-pengerjaan/uat/PH-SPH.md), 6/6 Valid.
 
+## 2026-11-29 - PH-ADJ Halaman Penyesuaian Stok (ERP-0203)
+
+Branch `feat/ph-adj-penyesuaian-stok`, belum di-push.
+
+- Gudang hanya mengisi **hasil hitung**; kolom harga dihapus dari form.
+- Saat **Pemilik menyetujui**, baris yang menambah stok memakai **harga
+  rata-rata** barang (bisa diubah); barang yang belum punya harga harus diisi
+  dulu ("Barang … belum punya harga pokok. Isi harga sebelum posting.").
+- **Catat ke stok** meminta konfirmasi; **Tolak** wajib alasan dan alasannya
+  terlihat oleh pengaju (kolom baru `rejection_reason`, migrasi ERP-0203).
+- Toast setelah simpan dan setiap aksi; aksi Setujui/Tolak/Catat dari daftar
+  membuka halaman detail.
+- Seeder: stok pembuka dinilai dengan harga beli produk, jadi punya harga
+  rata-rata.
+- Temuan saat uji (tata letak baris, breadcrumb, pesan baris ganda) sudah
+  diperbaiki.
+- UAT: [`5-pengerjaan/uat/PH-ADJ.md`](5-pengerjaan/uat/PH-ADJ.md), 5/5 Valid.
+
+## 2026-11-29 - L-18 Dokumentasi API request/response (ERP-0202)
+
+Branch `feat/l-18-dokumentasi-api`, belum di-push.
+
+- Halaman `/docs` di backend sekarang memuat **contoh data yang dikirim dan
+  jawaban** (sukses dan galat) untuk setiap endpoint eksternal: webhook
+  pembayaran/WhatsApp, API lisensi, API website + katalog, data cetak, tautan
+  berbagi dokumen, dan portal pelanggan, beserta kredensial yang dibutuhkan.
+- Jawaban yang didokumentasikan dikunci ke kode (pemeriksaan tipe), jadi tidak
+  bisa berbeda diam-diam dari jawaban nyata.
+- `docs/architecture/api/licensing.yaml` dihapus; satu sumber saja, yaitu
+  `/docs`.
+- Endpoint internal web-admin dilengkapi bertahap setiap kali tugas lain
+  menyentuh controller-nya.
+- Tanpa perubahan skema dan perilaku.
+- UAT: [`5-pengerjaan/uat/L-18.md`](5-pengerjaan/uat/L-18.md), 4/4 Valid.
+
 ## 2026-11-29 - M12-14 (KF-R2) Form karyawan tidak lagi menimpa role (ERP-0180)
 
 Branch `fix/erp-0180-employee-form-roles`, belum di-push.

@@ -86,3 +86,31 @@ export interface ILicenseApiRepository {
 	insertEvent(data: Omit<TLicenseEventInsert, 'id' | 'createdAt' | 'updatedAt' | 'deletedAt'>, tx?: TTx): Promise<void>;
 	paginateEvents(query: TEventListQuery): Promise<TPaginationResult<TEventRow>>;
 }
+
+// ---------------------------------------------------------------------------
+// Response bodies of the machine API, for `/docs` (L-18). The type checks in
+// `controllers/license-api.controller.ts` keep them equal to `TValidation`.
+// ---------------------------------------------------------------------------
+
+/** What the application learns about a key (validate and activate). */
+export const licenseValidationSchema = z.object({
+	valid: z.boolean().describe('true for `ok` and `grace`'),
+	status: z
+		.enum(['ok', 'grace', 'expired', 'not_started', 'suspended', 'terminated', 'revoked', 'unknown', 'not_activated'])
+		.describe('`ok`, `grace` (still valid, warn the user), or why the key may not run'),
+	warning: z.boolean().describe('true during the grace period'),
+	licenseKey: z.string().describe('The key, masked'),
+	application: z.object({ code: z.string(), name: z.string() }).nullable(),
+	customerName: z.string().nullable(),
+	packageName: z.string().nullable(),
+	endsOn: z.string().nullable().describe('Last day of the license (YYYY-MM-DD)'),
+	graceEndsOn: z.string().nullable().describe('Last day of the grace period (YYYY-MM-DD)'),
+	daysLeft: z.number().int().nullable(),
+	maxActivations: z.number().int().nullable(),
+	activation: z
+		.object({ instanceId: z.string(), activatedAt: z.iso.datetime(), lastSeenAt: z.iso.datetime() })
+		.nullable()
+		.describe('The seat of `instanceId`, when one was sent and is active'),
+});
+
+export const licenseReleasedSchema = z.object({ released: z.literal(true) });

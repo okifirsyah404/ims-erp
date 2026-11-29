@@ -243,6 +243,8 @@ const api: Record<keyof typeof en, string> = {
 	'inventory.adjustmentTransition':
 		'Penyesuaian tidak dapat berpindah dari "{{from}}" ke "{{to}}"',
 	'inventory.selfApprovalForbidden': 'Penyesuaian stok buatan Anda harus disetujui rekan atau Pemilik',
+	'inventory.adjustmentDuplicateLine': 'Barang {{name}} muncul dua kali untuk penyimpanan yang sama. Sisakan satu baris.',
+	'inventory.adjustmentCostMissing': 'Barang {{name}} belum punya harga pokok. Isi harga sebelum posting.',
 	'inventory.adjustmentHasNoLines':
 		'Penyesuaian stok harus memiliki minimal satu baris',
 
