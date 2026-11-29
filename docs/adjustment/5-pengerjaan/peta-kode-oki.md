@@ -65,7 +65,7 @@ Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 | 4 | [P7-7](#p7-7-server-siap-pakai-dan-batas-login-tinggi-nm-5-nm-6-l-10-l-11) | Server siap pakai + batas login | Tinggi | — (bagian dev); Aqim: server dan SMTP untuk produksi | ⬜ |
 | 5 | [M12-14](#m12-14-ubah-role-dari-halaman-pengguna--bug-form-karyawan-tinggi-kf-r1-kf-r2) | Ubah role dari halaman Pengguna + bug form karyawan | Tinggi | P7-1, P7-4 | 🧪 #178, #198 · [UAT](uat/M12-14.md) |
 | 6 | [M12-2](#m12-2-k12-satu-organisasi-tambah-organisasi-dimatikan-tinggi-oa1-oa2) | K12: satu organisasi, tambah organisasi dimatikan | Tinggi | P7-4 | 🧪 #178 · [UAT](uat/M12-2.md) |
-| 7 | [PH-UNDANG](#ph-undang-pengguna--undang-tinggi-oa12-oa13-k12) | Pengguna / Undang | Tinggi | M12-2, P7-4 | 🔄 `feat/erp-0210-ph-undang` · [UAT](uat/PH-UNDANG.md) |
+| 7 | [PH-UNDANG](#ph-undang-pengguna--undang-tinggi-oa12-oa13-k12) | Pengguna / Undang | Tinggi | M12-2, P7-4 | 🔄 #210 `feat/erp-0210-ph-undang` · [UAT](uat/PH-UNDANG.md) |
 | 8 | [M12-15](#m12-15-atur-ulang-kata-sandi-oleh-admin-tinggi-kf-r3) | ~~Atur ulang kata sandi oleh admin~~ **Dibatalkan 29/11 (Oki)** | — | — (tidak dikerjakan) | ❌ Dibatalkan |
 | 9 | [PH-MASUK](#ph-masuk-halaman-masuk-tanpa-google-pesan-nonaktif-tinggi-k13-oa3-oa14) | Masuk tanpa Google, pesan nonaktif | Tinggi | — | ⬜ |
 | 10 | [M09-2](#m09-2-pemilih-akun-berpencarian-tinggi-ob2) | Pemilih akun berpencarian | Tinggi | P7-4 | ⬜ |
@@ -2148,7 +2148,7 @@ Laporkan hanya: file yang diubah dan hasil test.
 - [x] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
 - [ ] UAT [`uat/PH-UNDANG.md`](uat/PH-UNDANG.md) Valid semua, perbaikan tertutup (langkah browser belum diuji)
 - [x] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
-- [ ] PR di-merge ke `main`: #…
+- [ ] PR di-merge ke `main`: #210 (terbuka)
 
 **Prompt AI (salin):**
 
