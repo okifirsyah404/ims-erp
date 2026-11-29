@@ -169,12 +169,13 @@ export async function updateOrganization(
 
 export async function listMembers(
 	organizationId: string,
-	params?: { page?: number; limit?: number; role?: string },
+	params?: { page?: number; limit?: number; role?: string; userId?: string },
 ) {
 	const search = new URLSearchParams();
 	if (params?.page) search.set('page', String(params.page));
 	if (params?.limit) search.set('limit', String(params.limit));
 	if (params?.role) search.set('role', params.role);
+	if (params?.userId) search.set('userId', params.userId);
 	const query = search.toString();
 	const envelope = (await request<TOrganizationMember[]>(
 		`/organizations/${organizationId}/members${query ? `?${query}` : ''}`,
@@ -244,5 +245,28 @@ export function organizationMembersQueryOptions(
 			{ page, limit },
 		] as const,
 		queryFn: () => listMembers(organizationId, { page, limit }),
+	});
+}
+
+/**
+ * One user's membership (`?userId=`, at most one row), or `null` when the
+ * user holds none (M12-14, KF-R2). Unlike a fixed first page of members, no
+ * page cap can hide it. Shares the `['organizations', id, 'members']` prefix,
+ * so a member invalidation refreshes it too.
+ */
+export function organizationMemberByUserQueryOptions(
+	organizationId: string,
+	userId: string,
+) {
+	return queryOptions({
+		queryKey: ['organizations', organizationId, 'members', { userId }] as const,
+		queryFn: async () => {
+			const { rows } = await listMembers(organizationId, {
+				page: 1,
+				limit: 1,
+				userId,
+			});
+			return rows[0] ?? null;
+		},
 	});
 }

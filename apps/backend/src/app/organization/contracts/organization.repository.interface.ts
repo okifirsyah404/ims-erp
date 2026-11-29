@@ -14,10 +14,12 @@ export type TOrganizationPaginationRequest = TPaginationRequest & {
 
 /**
  * Pagination/filter parameters for member listings. `role` matches any
- * member whose comma-joined role list contains the value.
+ * member whose comma-joined role list contains the value; `userId` narrows
+ * the list to that user's membership (at most one row, M12-14).
  */
 export type TMemberPaginationRequest = TPaginationRequest & {
 	role?: TMemberRole;
+	userId?: string;
 };
 
 /**
