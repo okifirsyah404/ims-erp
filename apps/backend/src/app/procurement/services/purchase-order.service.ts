@@ -1,3 +1,6 @@
+import { decideMakerChecker } from '@shared/approval/maker-checker';
+import { AuditWriter } from '@shared/audit';
+import { PROCUREMENT_AUDIT_WRITER_TOKEN } from '../constants/di';
 import { PROJECT_BUDGET_SERVICE_TOKEN } from '@app/finance/constants/di';
 import type { ProjectBudgetService } from '@app/finance/services/project-budget.service';
 import { PROJECT_LOOKUP_SERVICE_TOKEN } from '@app/project/constants/di';
@@ -112,6 +115,9 @@ export class PurchaseOrderService {
 		/** P7-5: number + approval + registry in one transaction; optional for older tests. */
 		@inject(TRANSACTION_RUNNER_TOKEN)
 		private readonly transactions?: ITransactionRunner,
+		/** P7-3 (K1): an owner self-approval is audited in the approval's transaction. */
+		@inject(PROCUREMENT_AUDIT_WRITER_TOKEN)
+		private readonly audit?: Pick<AuditWriter, 'recordInTx'>,
 	) {}
 
 	private async assertProject(projectId: string | null): Promise<string | null> {
@@ -238,11 +244,25 @@ export class PurchaseOrderService {
 		return updated;
 	}
 
-	/** Approves (numbering it) or rejects back to draft — never one's own PO. */
-	async decide(actorUserId: string, id: string, input: TPurchaseOrderDecision): Promise<TPurchaseOrderSelect> {
+	/**
+	 * Approves (numbering it) or rejects back to draft. K1: not one's own PO,
+	 * unless the approver is the owner; an owner self-approval is audited in
+	 * the approval's transaction.
+	 *
+	 * @param roles - The approver's roles in the resolved organization
+	 */
+	async decide(
+		actorUserId: string,
+		id: string,
+		input: TPurchaseOrderDecision,
+		roles: readonly string[] = [],
+		actorEmail: string | null = null,
+		organizationId: string | null = null,
+	): Promise<TPurchaseOrderSelect> {
 		const order = await this.require(id);
 		if (order.status !== 'submitted') throw new PurchaseOrderStateError('notSubmitted');
-		if (order.createdBy === actorUserId) throw new PurchaseOrderSelfApprovalError();
+		const verdict = decideMakerChecker({ makerUserId: order.createdBy, approver: { userId: actorUserId, roles } });
+		if (verdict === 'refused') throw new PurchaseOrderSelfApprovalError();
 		if (input.decision === 'reject') {
 			const rejected = await this.orders.transition(id, ['submitted'], 'draft', { rejectionReason: input.reason ?? null });
 			if (!rejected) throw new PurchaseOrderStateError('notSubmitted');
@@ -271,6 +291,19 @@ export class PurchaseOrderService {
 					tx,
 				);
 				if (!approved) throw new PurchaseOrderStateError('notSubmitted');
+				if (verdict === 'self' && tx) {
+					await this.audit?.recordInTx(
+						{
+							actor: { userId: actorUserId, email: actorEmail },
+							action: 'purchase_order.approved',
+							targetType: 'purchase_order',
+							targetId: id,
+							organizationId,
+							meta: AuditWriter.selfApproved({ code }),
+						},
+						tx,
+					);
+				}
 				// ERP-0044: the approved PO is the outward-facing document; the
 				// registry copies its code verbatim.
 				await this.documents.register(

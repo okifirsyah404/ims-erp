@@ -242,23 +242,29 @@ describe('organization context selection', () => {
 // 9. Multi-role separation of duties
 // ---------------------------------------------------------------------------
 describe('multi-role self-approval', () => {
-	test('multi-role (sales+finance) user cannot approve their own quotation', async () => {
+	test('P7-3 (K1): a sales + owner member may approve their own quotation (the owner exception)', async () => {
 		const create = await app.handle(
 			jsonRequest('POST', '/sales/quotations', 'salesFinance', quotationBody()),
 		);
 		expect(create.status).toBe(201);
 		const { data } = (await create.json()) as { data: { id: string } };
-
-		await app.handle(
-			jsonRequest('POST', `/sales/quotations/${data.id}/submit`, 'salesFinance'),
-		);
-
-		// The role union includes quotation:approve, but the service blocks
-		// self-approval regardless of combined permissions.
+		await app.handle(jsonRequest('POST', `/sales/quotations/${data.id}/submit`, 'salesFinance'));
+		// The fixture holds the owner membership role (ADR-0006 item 6 as amended
+		// by P7-2): the service allows it and audits it as self-approved.
 		const response = await app.handle(
-			jsonRequest('POST', `/sales/quotations/${data.id}/decision`, 'salesFinance', {
-				decision: 'approve',
-			}),
+			jsonRequest('POST', `/sales/quotations/${data.id}/decision`, 'salesFinance', { decision: 'approve' }),
+		);
+		expect(response.status).toBe(200);
+	});
+
+	test('P7-3 (K1): a salesperson who is not the owner cannot approve their own quotation', async () => {
+		const create = await app.handle(jsonRequest('POST', '/sales/quotations', 'sales', quotationBody()));
+		expect(create.status).toBe(201);
+		const { data } = (await create.json()) as { data: { id: string } };
+		await app.handle(jsonRequest('POST', `/sales/quotations/${data.id}/submit`, 'sales'));
+		// `sales` holds quotation:approve (P7-4), yet the service blocks its own SPH.
+		const response = await app.handle(
+			jsonRequest('POST', `/sales/quotations/${data.id}/decision`, 'sales', { decision: 'approve' }),
 		);
 		expect(response.status).toBe(403);
 		const body = await response.json();

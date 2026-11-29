@@ -54,6 +54,6 @@ export class QuotationStateError extends AppError {
 /** The creator may never approve or reject their own quotation. */
 export class QuotationSelfApprovalError extends AppError {
 	constructor() {
-		super(403, 'sales.selfApproval', 'Self-approval is not allowed');
+		super(403, 'sales.selfApproval', 'Your own quotation must be approved or rejected by a sales colleague or the owner');
 	}
 }

@@ -57,19 +57,14 @@ export class AdjustmentController {
 		 *
 		 * @param erp - The guard-resolved context
 		 * @remarks
-		 * `canSelfApprove` mirrors exactly what `erpGuard` would decide for
-		 * `stock_adjustment:approve`, using the same resolver and the same
-		 * dynamic-then-static fallback. It is a **bypass**, not a second rule:
-		 * someone who can approve other people's adjustments can also approve
-		 * their own.
+		 * P7-3 (K1): the actor's organization roles go to the service, which
+		 * lets only the owner approve an adjustment they raised (the old
+		 * `canSelfApprove` bypass for every approver is gone).
 		 */
 		const actorFor = async (erp: ErpContext): Promise<TAdjustmentActor> => ({
 			actorUserId: erp.session.user.id,
-			canSelfApprove: await resolver.hasPermission(
-				erp.organizationId,
-				erp.member.role.split(',').map((role) => role.trim()),
-				{ stock_adjustment: ['approve'] },
-			),
+			roles: erp.member.role.split(',').map((role) => role.trim()),
+			email: erp.session.user.email,
 		});
 
 		/** Line costs (opening stock) are for `product:read_cost` holders only. */

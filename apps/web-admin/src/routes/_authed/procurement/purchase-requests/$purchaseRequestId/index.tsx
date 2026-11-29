@@ -1,3 +1,4 @@
+import { useSelfApproval } from '@/lib/use-self-approval';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import type { CellData, ColumnDef } from '@tanstack/react-table';
@@ -111,6 +112,7 @@ function PurchaseRequestDetailPage() {
 	const canCreate = usePermission('purchase_request.create');
 	const canSubmit = usePermission('purchase_request.submit');
 	const canApprove = usePermission('purchase_request.approve');
+	const selfApproval = useSelfApproval();
 	const canReject = usePermission('purchase_request.reject');
 	const canOrder = usePermission('purchase_order.create');
 	const [dialog, setDialog] = useState<'reject' | 'cancel' | null>(null);
@@ -170,12 +172,21 @@ function PurchaseRequestDetailPage() {
 							{t('procurement:pos.submit')}
 						</Button>
 					)}
-					{data.status === 'submitted' && !own && canApprove && (
-						<Button disabled={busy} onClick={() => void run(() => approvePurchaseRequest(purchaseRequestId), t('procurement:prs.approved'))}>
+					{data.status === 'submitted' && !selfApproval.blocked(own) && canApprove && (
+						<Button
+							disabled={busy}
+							onClick={() =>
+								void (async () => {
+									// K1 (P7-3): the owner confirms approving their own request; it is audited.
+									if (!(await selfApproval.confirmOwn(own, 'purchaseRequest'))) return;
+									await run(() => approvePurchaseRequest(purchaseRequestId), t('procurement:prs.approved'));
+								})()
+							}
+						>
 							{t('procurement:pos.approve')}
 						</Button>
 					)}
-					{data.status === 'submitted' && !own && canReject && (
+					{data.status === 'submitted' && !selfApproval.blocked(own) && canReject && (
 						<Button variant='outline' disabled={busy} onClick={() => setDialog('reject')}>
 							{t('procurement:pos.reject')}
 						</Button>
@@ -195,7 +206,7 @@ function PurchaseRequestDetailPage() {
 					)}
 				</div>
 			</div>
-			{data.status === 'submitted' && own && (canApprove || canReject) && (
+			{data.status === 'submitted' && selfApproval.blocked(own) && (canApprove || canReject) && (
 				<p className='text-sm text-muted-foreground'>{t('procurement:prs.ownNoApprove')}</p>
 			)}
 			{data.status === 'draft' && data.rejectionReason && (

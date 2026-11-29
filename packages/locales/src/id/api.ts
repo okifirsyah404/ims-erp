@@ -52,7 +52,7 @@ const api: Record<keyof typeof en, string> = {
 	'procurement.prState.notSubmitted': 'Hanya permintaan pembelian yang sudah diajukan yang bisa disetujui atau ditolak',
 	'procurement.prState.notCancellable': 'Permintaan pembelian ini tidak bisa dibatalkan lagi (ada baris yang sudah masuk PO)',
 	'procurement.prNotOwner': 'Hanya peminta yang bisa mengubah permintaan pembelian ini',
-	'procurement.prSelfApproval': 'Anda tidak bisa menyetujui atau menolak permintaan pembelian Anda sendiri',
+	'procurement.prSelfApproval': 'Permintaan pembelian buatan Anda harus disetujui atau ditolak rekan atau Pemilik',
 	'procurement.prCodeTaken': 'Nomor PR {{code}} sudah dipakai',
 	'procurement.prLineUnavailable': 'Baris {{line}}: baris permintaan pembelian tidak terbuka untuk dipesan',
 	'procurement.purchaseOrderNotFound': 'Purchase order tidak ditemukan',
@@ -65,7 +65,7 @@ const api: Record<keyof typeof en, string> = {
 	'procurement.poState.notCancellable': 'Purchase order ini tidak bisa dibatalkan lagi',
 	'procurement.poState.received': 'Barang sudah diterima; purchase order tidak bisa dibatalkan',
 	'procurement.poState.notClosable': 'Hanya purchase order yang diterima sebagian yang bisa ditutup',
-	'procurement.selfApproval': 'Anda tidak bisa menyetujui atau menolak purchase order buatan sendiri',
+	'procurement.selfApproval': 'Purchase order buatan Anda harus disetujui atau ditolak rekan atau Pemilik',
 	'procurement.poCodeTaken': 'Nomor PO {{code}} sudah dipakai',
 	'procurement.receiptBin': 'Lokasi penyimpanan bukan milik gudang yang dipilih',
 	'procurement.goodsReceiptNotFound': 'Penerimaan barang tidak ditemukan',
@@ -88,7 +88,7 @@ const api: Record<keyof typeof en, string> = {
 	'procurement.returnState.notSubmitted': 'Retur pembelian ini tidak sedang menunggu persetujuan',
 	'procurement.returnState.notApproved': 'Hanya retur pembelian yang disetujui yang bisa dikirim',
 	'procurement.returnState.notCancellable': 'Retur pembelian ini sudah tidak bisa dibatalkan',
-	'procurement.returnSelfApproval': 'Anda tidak bisa menyetujui atau menolak retur pembelian Anda sendiri',
+	'procurement.returnSelfApproval': 'Retur pembelian buatan Anda harus disetujui atau ditolak rekan atau Pemilik',
 	'procurement.returnCodeTaken': 'Nomor retur {{code}} sudah dipakai',
 	'sales.orderBilled': 'Sales order ini sudah ditagih; batalkan (void) invoicenya dulu',
 	'sales.deliveryNoteNotFound': 'Surat jalan tidak ditemukan',
@@ -104,7 +104,7 @@ const api: Record<keyof typeof en, string> = {
 	'sales.returnState.notSubmitted': 'Retur penjualan ini tidak sedang menunggu persetujuan',
 	'sales.returnState.notApproved': 'Hanya retur penjualan yang disetujui yang bisa diterima',
 	'sales.returnState.notCancellable': 'Retur penjualan ini sudah tidak bisa dibatalkan',
-	'sales.returnSelfApproval': 'Anda tidak bisa menyetujui atau menolak retur penjualan Anda sendiri',
+	'sales.returnSelfApproval': 'Retur penjualan buatan Anda harus disetujui atau ditolak rekan atau Pemilik',
 	'sales.returnCodeTaken': 'Nomor retur {{code}} sudah dipakai',
 	'sales.returnReceive.lines': 'Isi kondisi untuk setiap baris retur',
 	'sales.returnReceive.bin': 'Lokasi penyimpanan bukan milik gudang retur',
@@ -192,7 +192,7 @@ const api: Record<keyof typeof en, string> = {
 	'sales.quotationState.revisionOfDraft': 'Draf bisa langsung diubah; tidak perlu revisi',
 	'sales.quotationState.notLatest': 'Hanya revisi terakhir yang bisa direvisi',
 	'sales.quotationState.won': 'Penawaran ini sudah memiliki sales order',
-	'sales.selfApproval': 'Tidak boleh menyetujui sendiri: penawaran ini harus disetujui atau ditolak orang lain',
+	'sales.selfApproval': 'Penawaran buatan Anda harus disetujui rekan Penjualan atau Pemilik',
 
 	'crm.customerNotFound': 'Pelanggan tidak ditemukan',
 	'crm.customerCodeTaken': 'Kode pelanggan {{code}} sudah dipakai',
@@ -240,8 +240,7 @@ const api: Record<keyof typeof en, string> = {
 		'Penyesuaian dengan kode ini sudah ada di organisasi ini',
 	'inventory.adjustmentTransition':
 		'Penyesuaian tidak dapat berpindah dari "{{from}}" ke "{{to}}"',
-	'inventory.selfApprovalForbidden':
-		'Anda tidak dapat menyetujui penyesuaian stok Anda sendiri',
+	'inventory.selfApprovalForbidden': 'Penyesuaian stok buatan Anda harus disetujui rekan atau Pemilik',
 	'inventory.adjustmentHasNoLines':
 		'Penyesuaian stok harus memiliki minimal satu baris',
 
@@ -516,7 +515,7 @@ const api: Record<keyof typeof en, string> = {
 	'hr.requestState.decide': 'Hanya pengajuan yang menunggu yang bisa disetujui atau ditolak',
 	'hr.requestState.cancel': 'Pengajuan ini sudah ditolak atau dibatalkan',
 	'hr.requestState.edit': 'Hanya pengajuan berstatus diajukan yang dapat diubah',
-	'hr.selfDecision': 'Persetujuan harus oleh orang lain, bukan yang mencatat pengajuan',
+	'hr.selfDecision': 'Pengajuan yang Anda catat harus diputuskan rekan atau Pemilik',
 	'hr.salary.locked': 'Ringkasan gaji ini sudah disetujui dan terkunci',
 	'hr.salary.nothingToApprove': 'Tidak ada draf ringkasan gaji di periode ini',
 	'hr.salary.netNegative': 'Potongan lebih besar dari pendapatan',

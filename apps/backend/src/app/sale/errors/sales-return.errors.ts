@@ -39,7 +39,7 @@ export class SalesReturnStateError extends AppError {
 
 export class SalesReturnSelfApprovalError extends AppError {
 	constructor() {
-		super(403, 'sales.returnSelfApproval', 'You cannot approve or reject your own sales return');
+		super(403, 'sales.returnSelfApproval', 'Your own sales return must be approved or rejected by a colleague or the owner');
 	}
 }
 

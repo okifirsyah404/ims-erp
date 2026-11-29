@@ -12,6 +12,68 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-11-29 - P7-3 shared K1 maker-checker rule (ERP-0200)
+
+**Scope.** Step 7 task P7-3 = B-1 (K1, A1, B-1, X-2), from `main`
+(`54eeb165`), after P7-1 (audit in the transaction, ERP-0194) and P7-2
+(ADR-0006 item 6, ERP-0196) landed.
+
+**Gate 1.** Read `docs/database/docs.dbml` (`audit.audit_logs`) and
+`module-ownership.md` (audit, procurement, sale, human_resource, inventory).
+No table or column change; the audit action vocabulary is application-guarded
+(no CHECK), so no migration; the `docs.dbml` column notes now list the new
+actions and target types.
+
+**Gate 2 (manual grill, answers).** One shared pure helper
+(`shared/approval/maker-checker.ts`): someone else → normal path; the creator
+with the `owner` membership role (from the guard-resolved `erp.member.role`,
+never the global admin role) → allowed, the service writes `*.approved` with
+`meta.self_approved = true` through `AuditWriter.recordInTx` on the approval's
+transaction (a failed audit rolls the approval back); anyone else approving
+their own → the module's domain error; manual journal → always a second
+person (K1a, ready for Oki's module, unused here). Rejection follows the same
+rule without an extra audit row. Seven flows: purchase request, purchase
+order, purchase return, quotation (repository transition gains an `inTx`
+hook), sales return, leave and overtime (overtime transition joins a
+transaction), stock adjustment (the `canSelfApprove` bypass for every
+approver is removed). New audit actions `purchase_request.approved`,
+`purchase_return.approved`, `sales_return.approved`, `leave.approved`,
+`overtime.approved` and target types. "Approved by its creator" in the
+history is the audit-log badge (`meta.self_approved`), no new column.
+
+**Backend.** The helper; procurement, sale, HR and inventory services and
+their controllers pass the actor's roles, email and organization; module
+audit writers (registered in P7-1) injected as optional last constructor
+arguments; error messages name "a colleague or the owner". **P7-3-F1
+(closed):** procurement/sale audit rows were written without an organization
+and did not show in the organization's audit log; controllers now pass
+`erp.organizationId`.
+
+**Web-admin.** `lib/use-self-approval.ts`: the approve/reject buttons stay
+hidden for a creator who is not the owner; the owner sees them and confirms
+"You are approving {document} that you created yourself. This action is
+recorded in the audit log." Applied to the purchase request, purchase order,
+purchase return, quotation and sales return pages, the leave/overtime row
+actions and the stock adjustment detail. Audit log: labels for the new
+actions and target types; the badge reads "Approved by its creator" /
+"Disetujui oleh pembuat". Locales `common`, `admin`, `api`, `procurement`,
+`sales`, `hr`, `inventory` en+id.
+
+**Checks.**
+- `bun test` maker-checker + purchase-request + procurement + purchase-return + quotation + sales-return + hr-records + adjustment: 152 pass.
+- `bun run test` (root): 8/8 (backend 1756, web-admin 241, locales 110, portal 70). `bun run lint`: 0 errors. tsc backend and web-admin clean; web-admin build clean.
+- Authorization suite: 419 pass; the old "multi-role sales+finance cannot self-approve" case used a sales + owner fixture, so it now expects the owner exception (200) and a new case keeps a plain salesperson at 403.
+- `bun docs/database/validate-dbml.ts`: OK. `gen-role-permission.ts`: no route change.
+- UAT `docs/adjustment/5-pengerjaan/uat/P7-3.md`: 5/5 Valid on the dev database (owner self-approved PO with the K1 dialog and an audit row `self_approved`; Bilal's own SPH → 403 with the message, a colleague approves; Agus cannot approve his adjustment, Aqim can; Aqim approves a leave he recorded, audited).
+
+**Seed (A-10).** No new seeder; the per-person test accounts of
+`organization-members.seeder.ts` (P7-4) were run on the dev database.
+
+**docs/database/.** `docs.dbml` audit column notes (vocabulary); no
+structural change.
+
+**Next task.** B-44 (daily reports) on top of the stashed B-45 work.
+
 ## 2026-11-29 - B-33 PPh 23 withheld by the customer on a receipt (ERP-0199)
 
 **Renumbered.** Claimed as ERP-0196, which P7-2 (#196) took on `main` first; B-33 is ERP-0199 (ERP-0197 = B-14, ERP-0198 = B-45). The migration folder keeps its first name `20261129101538_erp0196_receipt_withholding` (already applied to the dev database; the name is only a label).

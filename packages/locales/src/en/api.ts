@@ -58,7 +58,7 @@ const api = {
 	'procurement.prState.notSubmitted': 'Only a submitted purchase request can be approved or rejected',
 	'procurement.prState.notCancellable': 'This purchase request can no longer be cancelled (a line is already on a purchase order)',
 	'procurement.prNotOwner': 'Only the requester can change this purchase request',
-	'procurement.prSelfApproval': 'You cannot approve or reject your own purchase request',
+	'procurement.prSelfApproval': 'Your own purchase request must be approved or rejected by a colleague or the owner',
 	'procurement.prCodeTaken': 'PR number {{code}} is already used',
 	'procurement.prLineUnavailable': 'Line {{line}}: the purchase request line is not open for ordering',
 	'procurement.purchaseOrderNotFound': 'Purchase order not found',
@@ -71,7 +71,7 @@ const api = {
 	'procurement.poState.notCancellable': 'This purchase order can no longer be cancelled',
 	'procurement.poState.received': 'Goods were already received; the purchase order cannot be cancelled',
 	'procurement.poState.notClosable': 'Only a partially received purchase order can be closed',
-	'procurement.selfApproval': 'You cannot approve or reject your own purchase order',
+	'procurement.selfApproval': 'Your own purchase order must be approved or rejected by a colleague or the owner',
 	'procurement.poCodeTaken': 'PO number {{code}} is already used',
 	'procurement.receiptBin': 'The storage does not belong to the chosen warehouse',
 	'procurement.goodsReceiptNotFound': 'Goods receipt not found',
@@ -94,7 +94,7 @@ const api = {
 	'procurement.returnState.notSubmitted': 'The purchase return is not waiting for approval',
 	'procurement.returnState.notApproved': 'Only an approved purchase return can be shipped',
 	'procurement.returnState.notCancellable': 'This purchase return can no longer be cancelled',
-	'procurement.returnSelfApproval': 'You cannot approve or reject your own purchase return',
+	'procurement.returnSelfApproval': 'Your own purchase return must be approved or rejected by a colleague or the owner',
 	'procurement.returnCodeTaken': 'Return number {{code}} is already used',
 	'sales.orderBilled': 'This sales order has invoices; void them before cancelling',
 	'sales.deliveryNoteNotFound': 'Delivery note not found',
@@ -110,7 +110,7 @@ const api = {
 	'sales.returnState.notSubmitted': 'The sales return is not waiting for approval',
 	'sales.returnState.notApproved': 'Only an approved sales return can be received',
 	'sales.returnState.notCancellable': 'This sales return can no longer be cancelled',
-	'sales.returnSelfApproval': 'You cannot approve or reject your own sales return',
+	'sales.returnSelfApproval': 'Your own sales return must be approved or rejected by a colleague or the owner',
 	'sales.returnCodeTaken': 'Return number {{code}} is already used',
 	'sales.returnReceive.lines': 'Give every line of the return a condition',
 	'sales.returnReceive.bin': 'The storage does not belong to the return warehouse',
@@ -198,7 +198,7 @@ const api = {
 	'sales.quotationState.revisionOfDraft': 'A draft can be edited directly; no revision is needed',
 	'sales.quotationState.notLatest': 'Only the latest revision can be revised',
 	'sales.quotationState.won': 'This quotation already has a sales order',
-	'sales.selfApproval': 'Self-approval is not allowed: someone else must approve or reject this quotation',
+	'sales.selfApproval': 'Your own quotation must be approved or rejected by a sales colleague or the owner',
 
 	'crm.customerNotFound': 'Customer not found',
 	'crm.customerCodeTaken': 'Customer code {{code}} is already used',
@@ -246,8 +246,7 @@ const api = {
 		'An adjustment with this code already exists in this organization',
 	'inventory.adjustmentTransition':
 		'An adjustment cannot move from "{{from}}" to "{{to}}"',
-	'inventory.selfApprovalForbidden':
-		'You cannot approve your own stock adjustment',
+	'inventory.selfApprovalForbidden': 'Your own stock adjustment must be approved by a colleague or the owner',
 	'inventory.adjustmentHasNoLines':
 		'A stock adjustment must have at least one line',
 
@@ -517,7 +516,7 @@ const api = {
 	'hr.requestState.decide': 'Only a submitted request can be approved or rejected',
 	'hr.requestState.cancel': 'This request is already rejected or cancelled',
 	'hr.requestState.edit': 'Only a submitted request can be edited',
-	'hr.selfDecision': 'Someone other than the person who recorded it must decide',
+	'hr.selfDecision': 'A request you recorded must be decided by a colleague or the owner',
 	'hr.salary.locked': 'This salary summary is approved and locked',
 	'hr.salary.nothingToApprove': 'This period has no draft summary to approve',
 	'hr.salary.netNegative': 'Deductions are larger than the pay',

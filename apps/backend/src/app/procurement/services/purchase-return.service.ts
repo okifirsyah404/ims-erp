@@ -1,3 +1,6 @@
+import { decideMakerChecker } from '@shared/approval/maker-checker';
+import { AuditWriter } from '@shared/audit';
+import { PROCUREMENT_AUDIT_WRITER_TOKEN } from '../constants/di';
 import { STOCK_SERVICE_TOKEN } from '@app/inventory/constants/di';
 import { PRODUCT_SERVICE_TOKEN } from '@app/product/constants/di';
 import { WAREHOUSE_SERVICE_TOKEN } from '@app/warehouse/constants/di';
@@ -128,6 +131,9 @@ export class PurchaseReturnService {
 		/** ERP-0136: shipped returns post Dr GR/IR / Cr inventory. */
 		@inject(POSTING_SERVICE_TOKEN)
 		private readonly posting?: Pick<PostingService, 'postBusinessEvent'>,
+		/** P7-3 (K1): an owner self-approval is audited in the approval's transaction. */
+		@inject(PROCUREMENT_AUDIT_WRITER_TOKEN)
+		private readonly audit?: Pick<AuditWriter, 'recordInTx'>,
 	) {}
 
 	/** Publishes `purchase_return.updated` after a committed change; never throws. */
@@ -335,11 +341,24 @@ export class PurchaseReturnService {
 		return updated;
 	}
 
-	/** Approves (numbering it) or rejects back to draft — never one's own return. */
-	async decide(actorUserId: string, id: string, input: TPurchaseReturnDecision): Promise<TPurchaseReturnSelect> {
+	/**
+	 * Approves (numbering it) or rejects back to draft. K1: not one's own
+	 * return, unless the approver is the owner (audited in the transaction).
+	 *
+	 * @param roles - The approver's roles in the resolved organization
+	 */
+	async decide(
+		actorUserId: string,
+		id: string,
+		input: TPurchaseReturnDecision,
+		roles: readonly string[] = [],
+		actorEmail: string | null = null,
+		organizationId: string | null = null,
+	): Promise<TPurchaseReturnSelect> {
 		const row = await this.require(id);
 		if (row.status !== 'submitted') throw new PurchaseReturnStateError('notSubmitted');
-		if (row.createdBy === actorUserId) throw new PurchaseReturnSelfApprovalError();
+		const verdict = decideMakerChecker({ makerUserId: row.createdBy, approver: { userId: actorUserId, roles } });
+		if (verdict === 'refused') throw new PurchaseReturnSelfApprovalError();
 		if (input.decision === 'reject') {
 			const rejected = await this.returns.transition(id, ['submitted'], 'draft', { rejectionReason: input.reason ?? null });
 			if (!rejected) throw new PurchaseReturnStateError('notSubmitted');
@@ -365,6 +384,19 @@ export class PurchaseReturnService {
 					tx,
 				);
 				if (!done) throw new PurchaseReturnStateError('notSubmitted');
+				if (verdict === 'self') {
+					await this.audit?.recordInTx(
+						{
+							actor: { userId: actorUserId, email: actorEmail },
+							action: 'purchase_return.approved',
+							targetType: 'purchase_return',
+							targetId: id,
+							organizationId,
+							meta: AuditWriter.selfApproved({ code }),
+						},
+						tx,
+					);
+				}
 				// ERP-0044: the approved return goes to the supplier with the goods.
 				await this.documents.register(
 					{

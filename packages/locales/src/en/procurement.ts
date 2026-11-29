@@ -94,7 +94,7 @@ const procurement = {
 	'prs.cancelled': 'Purchase request cancelled',
 	'prs.cancel': 'Cancel request',
 	'prs.createPo': 'Create purchase order',
-	'prs.ownNoApprove': 'You made this request, so someone else has to approve it.',
+	'prs.ownNoApprove': 'You made this request, so a colleague or the owner has to approve it.',
 	'pr.header': 'Request',
 	'pr.code': 'Request number',
 	'pr.noNumber': 'Draft (no number yet)',
@@ -151,7 +151,7 @@ const procurement = {
 	'pos.closed': 'Purchase order {{code}} closed. The rest is no longer expected.',
 	'pos.closeHint':
 		'Use this when the supplier will not deliver the rest. The order leaves Goods receipts, what was received can still be billed, and the project budget keeps only the received value. This cannot be undone.',
-	'pos.ownNoApprove': 'You made this purchase order, so someone else has to approve it.',
+	'pos.ownNoApprove': 'You made this purchase order, so a colleague or the owner has to approve it.',
 	'pos.readyToReceive': 'Approved: the warehouse can receive it now under Goods receipts. Send the printed PO to the supplier from Print.',
 
 	'po.code': 'PO number',
@@ -266,7 +266,7 @@ const procurement = {
 	'returns.shippedHint': 'Shipped: the goods left stock and the purchase order waits for the replacement.',
 	'returns.cancel': 'Cancel return',
 	'returns.cancelled': 'Purchase return cancelled',
-	'returns.ownNoApprove': 'You created this return, so someone else has to approve it.',
+	'returns.ownNoApprove': 'You created this return, so a colleague or the owner has to approve it.',
 	'returns.returnGoods': 'Return goods',
 	'return.code': 'Return number',
 	'return.date': 'Return date',

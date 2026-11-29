@@ -21,6 +21,8 @@ export function hrContext() {
 			// `user.role` is comma-joined (ADR-0018): compare with `hasAppRole`.
 			scope: { organizationId: erp.organizationId, all: hasAppRole(erp.session.user.role, GLOBAL_ADMIN_ROLE) },
 			canReadPrivate,
+			roles: parseRoleList(erp.member.role),
+			actorEmail: erp.session.user.email ?? null,
 		};
 	};
 }

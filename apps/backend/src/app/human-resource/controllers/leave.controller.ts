@@ -60,7 +60,7 @@ export class LeaveController {
 				'/leave/:id/approve',
 				async ({ params, body, erp }) => {
 					const ctx = await context(erp);
-					return ok(await service.approveLeave(ctx.scope, ctx.actorUserId, id(params), note(body)));
+					return ok(await service.approveLeave(ctx.scope, ctx.actorUserId, id(params), note(body), ctx.roles, ctx.actorEmail));
 				},
 				{ erp: { permission: ['leave:approve'] }, detail: { description: 'Approves (writes the attendance days)' } },
 			)
@@ -68,7 +68,7 @@ export class LeaveController {
 				'/leave/:id/reject',
 				async ({ params, body, erp }) => {
 					const ctx = await context(erp);
-					return ok(await service.rejectLeave(ctx.scope, ctx.actorUserId, id(params), note(body)));
+					return ok(await service.rejectLeave(ctx.scope, ctx.actorUserId, id(params), note(body), ctx.roles));
 				},
 				{ erp: { permission: ['leave:reject'] }, detail: { description: 'Rejects a leave request' } },
 			)
@@ -101,7 +101,7 @@ export class LeaveController {
 				'/overtime/:id/approve',
 				async ({ params, body, erp }) => {
 					const ctx = await context(erp);
-					return ok(await service.approveOvertime(ctx.scope, ctx.actorUserId, id(params), note(body)));
+					return ok(await service.approveOvertime(ctx.scope, ctx.actorUserId, id(params), note(body), ctx.roles, ctx.actorEmail));
 				},
 				{ erp: { permission: ['overtime:approve'] }, detail: { description: 'Approves overtime' } },
 			)
@@ -109,7 +109,7 @@ export class LeaveController {
 				'/overtime/:id/reject',
 				async ({ params, body, erp }) => {
 					const ctx = await context(erp);
-					return ok(await service.rejectOvertime(ctx.scope, ctx.actorUserId, id(params), note(body)));
+					return ok(await service.rejectOvertime(ctx.scope, ctx.actorUserId, id(params), note(body), ctx.roles));
 				},
 				{ erp: { permission: ['overtime:reject'] }, detail: { description: 'Rejects overtime' } },
 			)

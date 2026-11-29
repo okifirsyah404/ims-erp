@@ -490,6 +490,9 @@ export async function buildTestApp() {
 	// B-41: PDF links are not rendered in authorization tests.
 	container.register(QUOTATION_DELIVERY_SERVICE_TOKEN, { useValue: { shareLink: async () => { throw new Error('no PDF in authorization tests'); } } as never });
 	container.register(INVOICE_DELIVERY_SERVICE_TOKEN, { useValue: { shareLink: async () => { throw new Error('no PDF in authorization tests'); } } as never });
+	// P7-3: the quotation service writes the owner self-approval audit row through this module's writer.
+	const { SALES_AUDIT_WRITER_TOKEN } = await import('../../src/app/sale/constants/di');
+	container.register(SALES_AUDIT_WRITER_TOKEN, { useValue: { recordInTx: async () => undefined, record: async () => undefined } as never });
 	container.register(QUOTATION_SERVICE_TOKEN, { useClass: QuotationService });
 
 	const { SignatureController, DocumentSignatureController } = await import(

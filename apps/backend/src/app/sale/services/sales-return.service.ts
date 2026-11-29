@@ -1,3 +1,6 @@
+import { decideMakerChecker } from '@shared/approval/maker-checker';
+import { AuditWriter } from '@shared/audit';
+import { SALES_AUDIT_WRITER_TOKEN } from '../constants/di';
 import { STOCK_SERVICE_TOKEN } from '@app/inventory/constants/di';
 import { PRODUCT_SERVICE_TOKEN } from '@app/product/constants/di';
 import { WAREHOUSE_SERVICE_TOKEN } from '@app/warehouse/constants/di';
@@ -133,6 +136,9 @@ export class SalesReturnService {
 		private readonly posting?: Pick<PostingService, 'postBusinessEvent'>,
 		@inject(PROJECT_LOOKUP_SERVICE_TOKEN)
 		private readonly projects?: Pick<ProjectLookupService, 'liveProjectOfOrder'>,
+		/** P7-3 (K1): an owner self-approval is audited in the approval's transaction. */
+		@inject(SALES_AUDIT_WRITER_TOKEN)
+		private readonly audit?: Pick<AuditWriter, 'recordInTx'>,
 	) {}
 
 	/** Publishes `sales_return.updated` after a committed change; never throws. */
@@ -343,11 +349,24 @@ export class SalesReturnService {
 		return updated;
 	}
 
-	/** Approves (numbering it) or rejects back to draft — never one's own return. */
-	async decide(actorUserId: string, id: string, input: TSalesReturnDecision): Promise<TReturnSelect> {
+	/**
+	 * Approves (numbering it) or rejects back to draft. K1: not one's own
+	 * return, unless the approver is the owner (audited in the transaction).
+	 *
+	 * @param roles - The approver's roles in the resolved organization
+	 */
+	async decide(
+		actorUserId: string,
+		id: string,
+		input: TSalesReturnDecision,
+		roles: readonly string[] = [],
+		actorEmail: string | null = null,
+		organizationId: string | null = null,
+	): Promise<TReturnSelect> {
 		const row = await this.require(id);
 		if (row.status !== 'submitted') throw new SalesReturnStateError('notSubmitted');
-		if (row.createdBy === actorUserId) throw new SalesReturnSelfApprovalError();
+		const verdict = decideMakerChecker({ makerUserId: row.createdBy, approver: { userId: actorUserId, roles } });
+		if (verdict === 'refused') throw new SalesReturnSelfApprovalError();
 		if (input.decision === 'reject') {
 			const rejected = await this.returns.transition(id, ['submitted'], 'draft', { rejectionReason: input.reason ?? null });
 			if (!rejected) throw new SalesReturnStateError('notSubmitted');
@@ -370,6 +389,19 @@ export class SalesReturnService {
 					tx,
 				);
 				if (!done) throw new SalesReturnStateError('notSubmitted');
+				if (verdict === 'self') {
+					await this.audit?.recordInTx(
+						{
+							actor: { userId: actorUserId, email: actorEmail },
+							action: 'sales_return.approved',
+							targetType: 'sales_return',
+							targetId: id,
+							organizationId,
+							meta: AuditWriter.selfApproved({ code }),
+						},
+						tx,
+					);
+				}
 				// ERP-0044: the approved return is the document the customer signs.
 				await this.documents.register(
 					{
