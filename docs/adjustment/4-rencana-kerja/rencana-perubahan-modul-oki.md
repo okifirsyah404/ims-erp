@@ -74,7 +74,7 @@ risiko OA2 (diganti 27/11: kolom dihapus di tahap 3), OD8 diputuskan.
 | M12-12 | Log Audit: filter tanggal Asia/Jakarta, pilihan filter diterjemahkan dan mencakup modul lain, metadata terbaca | UAT M12 | Sedang | Tidak |
 | M12-13 | Daftar organisasi: jumlah proyek acak dan data contoh statis di tab Info | UAT M12 | Rendah | Gugur bila K12 tahap 1 |
 | M12-14 | **Ubah role pengguna (beberapa) dari halaman Pengguna**, (halaman Organisasi tetap ada; K12 diubah 28/11); **perbaiki form ubah karyawan yang menimpa semua role** (form milik M08, dikerjakan bersama Dafrin) | KF-R1, KF-R2 | Tinggi | Diputuskan 28/11 (KF bagian kedua) |
-| M12-15 | **Atur ulang kata sandi oleh admin** / kata sandi sementara (Better Auth `setUserPassword`) | KF-R3 | Tinggi | Diputuskan 28/11 (KF bagian kedua) |
+| M12-15 | ~~**Atur ulang kata sandi oleh admin** / kata sandi sementara (Better Auth `setUserPassword`)~~ **Dibatalkan 29/11 (Oki):** tidak ada pengguna yang boleh mereset akun pengguna lain; pemulihan lewat lupa kata sandi mandiri (`/forgot-password`, email; butuh SMTP P7-7) | KF-R3 | — | Diputuskan 28/11 (KF bagian kedua); dibatalkan 29/11 (Oki) |
 | M12-16 | **Ekspor CSV/XLSX daftar utama** (pelanggan, faktur, piutang, karyawan, log audit) untuk izin `export` yang belum punya endpoint, dengan audit; **PDF laporan keuangan berkop** | KF-R5, KF-R6 | Tinggi | Diputuskan 28/11 (KF bagian kedua) (dinaikkan dari Sedang; endpoint per modul dikerjakan pemilik modulnya) |
 | M12-17 | Daftar tunggu bagian kedua modul Oki: KF-R4, KF-R7–R10, KF-D1–D4, KF-E2–E7 | KF bagian kedua | Sedang/Rendah | Diputuskan 28/11 (KF bagian kedua) |
 

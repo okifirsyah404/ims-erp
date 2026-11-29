@@ -196,7 +196,7 @@ yang ada hanya tiga halaman "Segera hadir", izin investor di
   KF-H1 dan KF-H2.
 
 **Keputusan programmer B 28/11 (bagian kedua):**
-- **Tinggi:** KF-H1 + KF-H2 (B-39), KF-S1 (B-40), KF-S2 (B-41), KF-S6 (B-42), KF-R1 + KF-R2 (M12-14), KF-R3 (M12-15), KF-R5 + KF-R6 (M12-16), KF-E1 (PK-9).
+- **Tinggi:** KF-H1 + KF-H2 (B-39), KF-S1 (B-40), KF-S2 (B-41), KF-S6 (B-42), KF-R1 + KF-R2 (M12-14), ~~KF-R3 (M12-15)~~ (dibatalkan 29/11, Oki), KF-R5 + KF-R6 (M12-16), KF-E1 (PK-9).
 - **Daftar tunggu:** KF-N1, KF-L1, KF-D1, KF-I3 dan semua butir Sedang/Rendah lain (B-43, M12-17); butir "Tambahan" menunggu permintaan Pemilik.
 - Catatan: KF-L1 (lisensi di portal) termasuk kontrak T25. Untuk KF-N1, **diputuskan 28/11 (N8-3)**: pemberitahuan staf lewat WA dari n8n + Perlu Tindakan; KF-I1 (chat WA perlu admin, prospek website) tercakup lewat `whatsapp.handoff` dan `lead.created` ke Bilal (B-46).
 
@@ -206,7 +206,7 @@ yang ada hanya tiga halaman "Segera hadir", izin investor di
 |---|---|---|---|---|---|
 | KF-R1 | **Ubah role pengguna (beberapa role) dari halaman Pengguna.** Sekarang hanya lewat Organisasi → anggota, yang tetap ada (K12 diubah 28/11), tetapi role sebaiknya bisa diubah dari halaman Pengguna | M12 | Ya | Tinggi | O |
 | KF-R2 | **Bug: form ubah karyawan menghapus role tambahan** saat disimpan (satu pilihan role menimpa semua) | M12/M08 | Ya | Tinggi | O + D |
-| KF-R3 | **Admin mengatur ulang kata sandi** atau memberi kata sandi sementara | M12 | Abu-abu | Tinggi | O |
+| KF-R3 | ~~**Admin mengatur ulang kata sandi** atau memberi kata sandi sementara~~ **Dibatalkan 29/11 (Oki):** tidak ada pengguna yang boleh mereset akun pengguna lain; pengguna memakai lupa kata sandi mandiri lewat email (`/forgot-password`, butuh SMTP P7-7) | M12 | Abu-abu | — | O |
 | KF-E1 | **Layar admin untuk kunjungan lokasi dan swafoto teknisi** (sekarang hanya PIC proyek di portal) | Portal karyawan | Tambahan | Tinggi | O |
 | KF-H1 | **Gaji memakai absensi**: potongan tidak hadir / izin tanpa gaji, pro-rata karyawan masuk/keluar | M08 | Ya (T19) | Tinggi | D |
 | KF-L1 | **Lisensi di portal pelanggan** (kontrak T25 menyebut lisensi; B-38 belum) | M03 | Ya | Tinggi | D |
@@ -277,7 +277,7 @@ yang ada hanya tiga halaman "Segera hadir", izin investor di
 |---|---|---|---|---|---|
 | KF-R1 | Ubah role pengguna (beberapa) dari halaman Pengguna | Belum ada | Ya | Tinggi | `admin/users/index.tsx:565-590` |
 | KF-R2 | Bug form ubah karyawan menimpa semua role | Setengah jadi | Ya | Tinggi | `employee-edit-form.tsx:95-110` |
-| KF-R3 | Atur ulang kata sandi oleh admin / kata sandi sementara | Belum ada | Abu-abu | Tinggi | Better Auth `setUserPassword` tanpa layar |
+| KF-R3 | ~~Atur ulang kata sandi oleh admin / kata sandi sementara~~ **Dibatalkan 29/11 (Oki)** | Tidak dibangun | Abu-abu | — | Tidak ada pengguna yang boleh mereset akun pengguna lain; lupa kata sandi mandiri (`/forgot-password`, `/reset-password`) sudah ada, butuh SMTP P7-7 |
 | KF-R4 | Audit login berhasil dan gagal | Belum ada | Ya | Sedang | `session.auth.ts:142` |
 | KF-R5 | Ekspor CSV/XLSX daftar (pelanggan, faktur, piutang, karyawan, log audit); ±20 izin `export` tanpa endpoint | Setengah jadi | Ya | Sedang | `erp-permissions.ts:32-111` |
 | KF-R6 | PDF laporan keuangan berkop | Belum ada | Abu-abu | Sedang | Untuk bank dan tender |
