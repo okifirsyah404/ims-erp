@@ -918,6 +918,12 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   columns); it leaves Goods receipts, stays billable for what arrived, and the
   project budget keeps only the received value. Verified: backend 1667,
   web-admin 230, locales 110, migration applied, UAT `uat/B-32.md` all Valid.
+- ERP-0195 B-41 send quotations and invoices without n8n (2026-11-29): the
+  quotation and invoice pages have a Send to the customer card: prepare the
+  PDF once, then Download PDF, Copy link, WhatsApp (wa.me with a message and
+  the link) and Email (mailto). Invoices get a PDF too (with the bank
+  accounts and, for invoices without an order, their own lines). Verified:
+  backend 1724, web-admin 241, UAT `uat/B-41.md` all Valid.
 - ERP-0193 B-36 ticket confirmation in the customer portal (2026-11-29): a
   ticket the team resolved shows "Confirm fixed" on the portal ticket page
   (mobile and desktop, English or Indonesian by the portal language); the

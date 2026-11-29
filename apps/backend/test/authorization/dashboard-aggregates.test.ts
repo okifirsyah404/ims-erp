@@ -26,7 +26,7 @@ beforeAll(async () => {
 	installAuthMock();
 	installPermissionResolverMock();
 	// Import after the module mocks are installed (bun mock.module is hoist-sensitive).
-	const { INVOICE_SERVICE_TOKEN, INVOICE_BILLING_SERVICE_TOKEN } = await import(
+	const { INVOICE_SERVICE_TOKEN, INVOICE_BILLING_SERVICE_TOKEN, INVOICE_DELIVERY_SERVICE_TOKEN } = await import(
 		'../../src/app/sale/constants/ar-di'
 	);
 	const { InvoiceController } = await import('../../src/app/sale/controllers/invoice.controller');
@@ -78,6 +78,7 @@ beforeAll(async () => {
 	// time (for /invoices/orders/:orderId/summary); this suite only exercises
 	// the summary guard, so an empty stub is enough.
 	container.register(INVOICE_BILLING_SERVICE_TOKEN, { useValue: {} as never });
+	container.register(INVOICE_DELIVERY_SERVICE_TOKEN, { useValue: {} as never });
 	// B-31: the invoice controller resolves the ticket billing service too.
 	const { TICKET_BILLING_SERVICE_TOKEN } = await import('../../src/app/sale/constants/di');
 	container.register(TICKET_BILLING_SERVICE_TOKEN, { useValue: {} as never });

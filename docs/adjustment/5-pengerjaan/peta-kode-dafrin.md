@@ -843,6 +843,7 @@ Laporkan hanya: file yang diubah dan hasil test.
 | web-admin | `apps/web-admin/src/lib/share-links.ts` (baru) | Penyusun URL `wa.me` (nomor dari `lib/phone.ts`) dan `mailto:` |
 | locale | `packages/locales/src/{en,id}/sales.ts` | Teks pesan bawaan |
 | test | `apps/backend/test/unit/quotation-delivery.service.test.ts`; `apps/web-admin/test/unit/share-links.test.ts` (baru) | Tautan dibuat sekali; format `wa.me` |
+| tambahan (dikerjakan 29/11) | `sale/utils/pdf-link.ts`, `sale/errors/pdf-link.errors.ts`, `sale/services/invoice-delivery.service.ts`, `sale/controllers/invoice-render.controller.ts`, `sale/constants/ar-di.ts`, `sale/container.ts`, `sale/index.ts`, `document/services/document.service.ts` (`findLiveShare`), `finance/services/exported-finance.service.ts` (`invoiceBankAccounts`), web-admin `components/sales/send-document-card.tsx`, `components/finance/invoice-document.tsx`, `routes/print/invoices.$invoiceId.tsx`, `lib/quotation-api.ts`, `lib/invoice-api.ts`, locale `api.ts`, test `test-app.ts`, `dashboard-aggregates.test.ts`, `module-ownership.md`, `role-permission.md` | Rute `POST .../share-link` (bukan GET: panggilan pertama membuat berkas); faktur tanpa SO kini mencetak barisnya (B-41-F1); tanpa seeder (PDF butuh dokumen tercatat di registri) |
 
 - **Skema/migrasi:** Tidak.
 - **UAT:**

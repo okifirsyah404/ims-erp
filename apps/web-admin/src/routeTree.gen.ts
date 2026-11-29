@@ -40,6 +40,7 @@ import { Route as AuthedWarehousesIndexRouteImport } from './routes/_authed/ware
 import { Route as AuthedWarehousesWarehouseIdRouteImport } from './routes/_authed/warehouses/$warehouseId'
 import { Route as AuthedWarrantiesIndexRouteImport } from './routes/_authed/warranties/index'
 import { Route as PrintEmploymentAgreementsDocumentIdRouteImport } from './routes/print/employment-agreements.$documentId'
+import { Route as PrintInvoicesInvoiceIdRouteImport } from './routes/print/invoices.$invoiceId'
 import { Route as PrintPayslipsDocumentIdRouteImport } from './routes/print/payslips.$documentId'
 import { Route as PrintQuotationsQuotationIdRouteImport } from './routes/print/quotations.$quotationId'
 import { Route as AuthedAdminAuditIndexRouteImport } from './routes/_authed/admin/audit/index'
@@ -338,6 +339,11 @@ const PrintEmploymentAgreementsDocumentIdRoute =
     path: '/print/employment-agreements/$documentId',
     getParentRoute: () => rootRouteImport,
   } as any)
+const PrintInvoicesInvoiceIdRoute = PrintInvoicesInvoiceIdRouteImport.update({
+  id: '/print/invoices/$invoiceId',
+  path: '/print/invoices/$invoiceId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PrintPayslipsDocumentIdRoute = PrintPayslipsDocumentIdRouteImport.update({
   id: '/print/payslips/$documentId',
   path: '/print/payslips/$documentId',
@@ -1168,6 +1174,7 @@ export interface FileRoutesByFullPath {
   '/tickets/new': typeof AuthedTicketsNewRoute
   '/warehouses/$warehouseId': typeof AuthedWarehousesWarehouseIdRouteWithChildren
   '/print/employment-agreements/$documentId': typeof PrintEmploymentAgreementsDocumentIdRoute
+  '/print/invoices/$invoiceId': typeof PrintInvoicesInvoiceIdRoute
   '/print/payslips/$documentId': typeof PrintPayslipsDocumentIdRoute
   '/print/quotations/$quotationId': typeof PrintQuotationsQuotationIdRoute
   '/assets/': typeof AuthedAssetsIndexRoute
@@ -1339,6 +1346,7 @@ export interface FileRoutesByTo {
   '/tickets/new': typeof AuthedTicketsNewRoute
   '/warehouses/$warehouseId': typeof AuthedWarehousesWarehouseIdRouteWithChildren
   '/print/employment-agreements/$documentId': typeof PrintEmploymentAgreementsDocumentIdRoute
+  '/print/invoices/$invoiceId': typeof PrintInvoicesInvoiceIdRoute
   '/print/payslips/$documentId': typeof PrintPayslipsDocumentIdRoute
   '/print/quotations/$quotationId': typeof PrintQuotationsQuotationIdRoute
   '/assets': typeof AuthedAssetsIndexRoute
@@ -1512,6 +1520,7 @@ export interface FileRoutesById {
   '/_authed/tickets/new': typeof AuthedTicketsNewRoute
   '/_authed/warehouses/$warehouseId': typeof AuthedWarehousesWarehouseIdRouteWithChildren
   '/print/employment-agreements/$documentId': typeof PrintEmploymentAgreementsDocumentIdRoute
+  '/print/invoices/$invoiceId': typeof PrintInvoicesInvoiceIdRoute
   '/print/payslips/$documentId': typeof PrintPayslipsDocumentIdRoute
   '/print/quotations/$quotationId': typeof PrintQuotationsQuotationIdRoute
   '/_authed/assets/': typeof AuthedAssetsIndexRoute
@@ -1685,6 +1694,7 @@ export interface FileRouteTypes {
     | '/tickets/new'
     | '/warehouses/$warehouseId'
     | '/print/employment-agreements/$documentId'
+    | '/print/invoices/$invoiceId'
     | '/print/payslips/$documentId'
     | '/print/quotations/$quotationId'
     | '/assets/'
@@ -1856,6 +1866,7 @@ export interface FileRouteTypes {
     | '/tickets/new'
     | '/warehouses/$warehouseId'
     | '/print/employment-agreements/$documentId'
+    | '/print/invoices/$invoiceId'
     | '/print/payslips/$documentId'
     | '/print/quotations/$quotationId'
     | '/assets'
@@ -2028,6 +2039,7 @@ export interface FileRouteTypes {
     | '/_authed/tickets/new'
     | '/_authed/warehouses/$warehouseId'
     | '/print/employment-agreements/$documentId'
+    | '/print/invoices/$invoiceId'
     | '/print/payslips/$documentId'
     | '/print/quotations/$quotationId'
     | '/_authed/assets/'
@@ -2191,6 +2203,7 @@ export interface RootRouteChildren {
   LoginIndexRoute: typeof LoginIndexRoute
   ResetPasswordIndexRoute: typeof ResetPasswordIndexRoute
   PrintEmploymentAgreementsDocumentIdRoute: typeof PrintEmploymentAgreementsDocumentIdRoute
+  PrintInvoicesInvoiceIdRoute: typeof PrintInvoicesInvoiceIdRoute
   PrintPayslipsDocumentIdRoute: typeof PrintPayslipsDocumentIdRoute
   PrintQuotationsQuotationIdRoute: typeof PrintQuotationsQuotationIdRoute
 }
@@ -2412,6 +2425,13 @@ declare module '@tanstack/react-router' {
       path: '/print/employment-agreements/$documentId'
       fullPath: '/print/employment-agreements/$documentId'
       preLoaderRoute: typeof PrintEmploymentAgreementsDocumentIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/print/invoices/$invoiceId': {
+      id: '/print/invoices/$invoiceId'
+      path: '/print/invoices/$invoiceId'
+      fullPath: '/print/invoices/$invoiceId'
+      preLoaderRoute: typeof PrintInvoicesInvoiceIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/print/payslips/$documentId': {
@@ -3804,6 +3824,7 @@ const rootRouteChildren: RootRouteChildren = {
   ResetPasswordIndexRoute: ResetPasswordIndexRoute,
   PrintEmploymentAgreementsDocumentIdRoute:
     PrintEmploymentAgreementsDocumentIdRoute,
+  PrintInvoicesInvoiceIdRoute: PrintInvoicesInvoiceIdRoute,
   PrintPayslipsDocumentIdRoute: PrintPayslipsDocumentIdRoute,
   PrintQuotationsQuotationIdRoute: PrintQuotationsQuotationIdRoute,
 }

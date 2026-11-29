@@ -3,7 +3,8 @@ import { queryOptions } from '@tanstack/react-query';
 import { currentLanguage } from '@/i18n';
 import { networkError, readEnvelope } from '@/lib/api-error';
 import { organizationHeaders } from './organization-store';
-import type { TQuotationCustomerSnapshot } from './quotation-api';
+import type { TCompanyProfile } from './company-api';
+import type { TPdfLink, TQuotationCustomerSnapshot } from './quotation-api';
 import type { TSalesOrderItem } from './sales-order-api';
 
 /**
@@ -297,6 +298,27 @@ export async function createStandaloneInvoice(input: TStandaloneInvoiceInput): P
 export const issueInvoice = (id: string, input: { issueDate: string; dueDate: string | null }) =>
 	send<TInvoice>(`/sales/invoices/${id}/issue`, 'POST', input);
 export const voidInvoice = (id: string, reason: string) => send<TInvoice>(`/sales/invoices/${id}/void`, 'POST', { reason });
+
+/** B-41: the printed fields of an invoice bank account (the public render endpoint sends them). */
+export type TInvoiceBank = { bankName: string; accountNumber: string; accountHolder: string };
+
+/** B-41: the invoice PDF link of an issued, partly paid or paid invoice (made once, then reused). */
+export const invoiceShareLink = (id: string) => send<TPdfLink>(`/sales/invoices/${id}/share-link`, 'POST');
+
+/**
+ * B-41: what the public invoice print view shows (render token, no session);
+ * the PDF renderer opens `/print/invoices/:id?org=…&token=…`.
+ */
+export function invoiceRenderQueryOptions(id: string, organizationId: string, token: string) {
+	return queryOptions({
+		queryKey: ['finance', 'invoices', id, 'render'] as const,
+		queryFn: async () =>
+			(await request<{ invoice: TInvoiceDetail; profile: TCompanyProfile | null; banks: { vat: TInvoiceBank | null; nonVat: TInvoiceBank | null } }>(
+				`/sales/public/v1/render/invoices/${id}${query({ org: organizationId, token })}`,
+			)).data!,
+		retry: false,
+	});
+}
 export const addReceipt = (
 	id: string,
 	input: { amount: number; receivedDate: string; method: TReceiptMethod; reference: string | null; notes: string | null },
