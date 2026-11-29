@@ -12,6 +12,34 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-11-29 - P7-2 ADR-0006 item 6 amended (ERP-0196)
+
+**Scope.** Step 7 task P7-2 (K1, K1a, K7a, OB7, OB8, E5), from `main`
+(`ac7690fa`, after P7-1 / ERP-0194 was merged). Docs only.
+
+**Grill answers (task owner, 2026-11-29).** The owner exception applies to the
+`owner` membership role in the resolved organization only (not global admin,
+not other organization roles); it covers every approval flow including cash
+advances and settlement (K1a); manual journals always need a second person,
+the owner included; payments, payroll and expense claims are single-step with
+no second checker (K7a), monitored by audit; a failed self-approval audit
+write rolls the approval back (`recordInTx`, `meta.self_approved`); ADR
+amended in place (item 6 + "Revision 2026-11"), not superseded.
+
+**Changed.** `docs/architecture/decisions/ADR-0006-two-layer-authorization.md`:
+status line, item 6 rewritten, new "Revision 2026-11" section with the
+implementer table for P7-3 / M06-2 / M09-7. `security-and-access.md` not
+opened or changed (held, T-6).
+
+**Checks.** No tests apply (peta kode entry: "Test: tidak ada (dokumen)"); no
+test run. `docs/database/` reviewed and unchanged (no table, column or
+status change). Seeder (A-10) and help texts (RF-28–RF-34, A-11): not
+applicable, no screen or data. UAT `docs/adjustment/5-pengerjaan/uat/P7-2.md`:
+step 1 needs Dafrin's read, still open.
+
+**Next task.** P7-3 (K1 approval helper, Dafrin) once Dafrin confirms the UAT
+of P7-2.
+
 ## 2026-11-29 - P7-1 audit write paths (ERP-0194)
 
 **Scope.** Step 7 task P7-1 (OA5–OA7, L-1), from `main` (`02926816`).
