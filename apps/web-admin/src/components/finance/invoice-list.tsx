@@ -24,8 +24,10 @@ import { DataTable } from '@/components/data-table/data-table';
 import { DataTableCard } from '@/components/data-table/data-table-card';
 import type { DataTableFeatures } from '@/components/data-table/data-table-features';
 import { EmptyState, ErrorState } from '@/components/empty-state';
+import { ExportListButton } from '@/components/export-list-button';
 import { PaginationControls } from '@/components/pagination/pagination-controls';
 import { formatBusinessDate, formatIdr, todayBusinessDate } from '@/lib/format';
+import { usePermission } from '@/lib/use-permission';
 import {
 	INVOICE_STATUS_VARIANT,
 	INVOICE_STATUSES,
@@ -52,6 +54,7 @@ export function InvoiceList({
 	actions?: ReactNode;
 }) {
 	const { t, i18n } = useTranslation(['finance', 'common']);
+	const canExport = usePermission('invoice.export');
 	const [page, setPage] = useState(1);
 	const [search, setSearch] = useState('');
 	const [status, setStatus] = useState<TInvoiceStatus | ''>('');
@@ -137,7 +140,21 @@ export function InvoiceList({
 					<h1 className='text-2xl font-bold'>{title}</h1>
 					<p className='text-sm text-muted-foreground'>{description}</p>
 				</div>
-				{actions}
+				<div className='flex flex-wrap gap-2'>
+					{canExport && (
+						<ExportListButton
+							path='/sales/invoices/export'
+							name={termKind === 'down_payment' ? 'down-payments' : 'invoices'}
+							params={{
+								search: deferredSearch || undefined,
+								status: status || undefined,
+								termKind,
+								overdue: overdue ? 'true' : undefined,
+							}}
+						/>
+					)}
+					{actions}
+				</div>
 			</div>
 
 			<div className='flex flex-wrap items-center gap-2'>

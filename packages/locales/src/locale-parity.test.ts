@@ -72,6 +72,10 @@ describe('locale values', () => {
 			// "Email" and "Status" are the same word in Indonesian.
 			'employee:profile.email',
 			'employee:profile.status',
+			// List export headers (M12-16-D): the same words in Indonesian.
+			'api:export.column.email',
+			'api:export.column.status',
+			'api:export.column.grandTotal',
 			// Statutory acronyms and programme names are the same in both languages (ERP-0138).
 			'hr:form.taxId',
 			'tax:pph21.ptkpTitle',

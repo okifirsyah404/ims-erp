@@ -175,6 +175,21 @@ describe('organization access control', () => {
 		expect(authorizeErpPermissions(['marketing'], { catalog: ['publish'] })).toBe(true);
 	});
 
+	test('list exports follow the module owners (M12-16-D)', () => {
+		// Customers: sales; invoices: finance; employees: hr; the owner has all three.
+		expect(authorizeErpPermissions(['sales'], { customer: ['export'] })).toBe(true);
+		expect(authorizeErpPermissions(['finance'], { invoice: ['export'] })).toBe(true);
+		expect(authorizeErpPermissions(['hr'], { employee: ['export'] })).toBe(true);
+		expect(authorizeErpPermissions(['owner'], { customer: ['export'], invoice: ['export'], employee: ['export'] })).toBe(true);
+		expect(authorizeErpPermissions(['sales'], { invoice: ['export'] })).toBe(false);
+		expect(authorizeErpPermissions(['finance'], { employee: ['export'] })).toBe(false);
+		for (const role of ['technician', 'freelancer', 'warehouse', 'member']) {
+			expect(authorizeErpPermissions([role], { customer: ['export'] })).toBe(false);
+			expect(authorizeErpPermissions([role], { invoice: ['export'] })).toBe(false);
+			expect(authorizeErpPermissions([role], { employee: ['export'] })).toBe(false);
+		}
+	});
+
 	test('unknown roles deny everything', () => {
 		expect(authorizeErpPermissions(['nonexistent'], { dashboard: ['read'] })).toBe(false);
 		expect(authorizeErpPermissions([], { dashboard: ['read'] })).toBe(false);

@@ -518,7 +518,7 @@ App roles live on `user.role` and grant **no** organization permission; they onl
 
 ## Endpoints
 
-838 routes across 22 modules, read from `apps/backend/src/app/*/controllers` and the shared code-numbering controller. 0 route(s) could not be resolved statically.
+841 routes across 22 modules, read from `apps/backend/src/app/*/controllers` and the shared code-numbering controller. 0 route(s) could not be resolved statically.
 
 Columns: **Guard** is the check the route opts into; **Requirement** is every `resource:action` it needs (ALL must pass);
 **Who** lists the organization roles whose grants satisfy it (`owner` holds every ERP statement except `warehouse:*`, which is app-admin-only).
@@ -599,6 +599,7 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | POST | `/customers/people/:id/deactivate` | org member + permission | `customer:archive` | `owner`, `sales` |
 | DELETE | `/customers/people/:id/photo` | org member + permission | `customer:update` | `owner`, `sales` |
 | POST | `/customers/people/:id/photo` | org member + permission | `customer:update` | `owner`, `sales` |
+| GET | `/customers/people/export` | org member + permission | `customer:export` | `owner`, `sales` |
 | GET | `/customers/portal/v1/account` | customer portal session | - | `customer` app role |
 | POST | `/customers/portal/v1/account/close` | customer portal session | - | `customer` app role |
 | GET | `/customers/portal/v1/account/devices` | customer portal session | - | `customer` app role |
@@ -854,6 +855,7 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | POST | `/human-resources/employees/:id/documents/:documentId/void` | org member + permission | `employee:update` | `owner`, `hr` |
 | GET | `/human-resources/employees/:id/salaries` | org member + permission | `payroll:read` | `owner`, `finance`, `hr` |
 | POST | `/human-resources/employees/:id/salaries` | org member + permission | `payroll:create` | `owner`, `finance`, `hr` |
+| GET | `/human-resources/employees/export` | org member + permission | `employee:export` | `owner`, `hr` |
 | GET | `/human-resources/employees/picker` | org member + permission | `employee:read` | `owner`, `operations_manager`, `finance`, `hr` |
 | GET | `/human-resources/freelance-pay` | org member + permission | `payroll:read` | `owner`, `finance`, `hr` |
 | GET | `/human-resources/leave` | org member + permission | `leave:read` | `owner`, `hr` |
@@ -1289,6 +1291,7 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | GET | `/sales/invoices/by-ticket/:ticketId` | org member + permission | `service_ticket:read` | `owner`, `project_manager`, `technician`, `customer_service` |
 | GET | `/sales/invoices/customer-balance` | org member + permission | `invoice:read` | `owner`, `finance` |
 | GET | `/sales/invoices/customer-options` | org member + permission | `invoice:create` | `owner`, `finance` |
+| GET | `/sales/invoices/export` | org member + permission | `invoice:export` | `owner`, `finance` |
 | GET | `/sales/invoices/orders/:orderId/summary` | org member + permission | `invoice:read` | `owner`, `finance` |
 | GET | `/sales/invoices/summary` | org member + permission | `invoice:read` | `owner`, `finance` |
 | GET | `/sales/orders` | org member + permission | `sales_order:read` | `owner`, `sales`, `warehouse`, `finance` |

@@ -5,6 +5,8 @@ import {
 } from '@authorization/role-assignment';
 import { GLOBAL_ADMIN_ROLE, hasAppRole } from '@providers/better-auth/ac/admin-ac';
 import { domainPlugin } from '@http/plugin';
+import { exportDate, exportTranslator, listWorkbook, xlsxDownload } from '@shared/export/list-export';
+import { EMPLOYEE_EXPORT_COLUMNS } from '../utils/employee-export-columns';
 import { created, ok, okPaginated } from '@http/response';
 import { container } from 'tsyringe';
 import { hrContext } from './hr-context';
@@ -72,6 +74,31 @@ export class EmployeeController {
 				async ({ query, erp }) =>
 					okPaginated(await service.list(await withPrivate(erp), employeeListQuerySchema.parse(query))),
 				{ erp: { permission: ['employee:read'] }, detail: { description: "Own organization's employees plus company-level ones" } },
+			)
+			// Before `/:id`, so `export` is never read as an id.
+			.get(
+				'/export',
+				async (ctx) => {
+					const { query, erp, request } = ctx;
+					const { page: _page, limit: _limit, ...filters } = employeeListQuerySchema.parse(query);
+					const base = await withPrivate(erp);
+					const rows = await service.exportEmployees(
+						{
+							...base,
+							actor: { ...base.actor, ip: request.headers.get('x-forwarded-for'), userAgent: request.headers.get('user-agent') },
+						},
+						filters,
+					);
+					const bytes = await listWorkbook('Employees', EMPLOYEE_EXPORT_COLUMNS, rows, exportTranslator(request.headers));
+					return xlsxDownload(bytes, 'employees', exportDate());
+				},
+				{
+					erp: { permission: ['employee:export'] },
+					detail: {
+						description:
+							'M12-16-D: the employee list with the same filters as an .xlsx file (up to 5000 rows, headers in the request language). Audited as export.performed; a failed audit write fails the export.',
+					},
+				},
 			)
 			.get(
 				'/picker',

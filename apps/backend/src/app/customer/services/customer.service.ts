@@ -1,3 +1,6 @@
+import { type AuditWriter, type TAuditActor } from '@shared/audit';
+import { collectPages } from '@shared/export/list-export';
+import { recordExport } from '@shared/export/record-export';
 import { EXPORTED_USER_SERVICE_TOKEN } from '@app/user/constants/di';
 import type { ExportedUserService, TAccountSummary } from '@app/user/services/exported-user.service';
 import type {
@@ -17,6 +20,7 @@ import {
 	COMPANY_REPOSITORY_TOKEN,
 	CUSTOMER_ACCOUNT_SERVICE_TOKEN,
 	CUSTOMER_ADDRESS_REPOSITORY_TOKEN,
+	CUSTOMER_AUDIT_WRITER_TOKEN,
 	CUSTOMER_NUMBERING_SERVICE_TOKEN,
 	CUSTOMER_PERSON_REPOSITORY_TOKEN,
 } from '../constants/di';
@@ -122,7 +126,24 @@ export class CustomerService {
 		/** P7-5: document number + write in one transaction; optional for unit tests built by hand. */
 		@inject(TRANSACTION_RUNNER_TOKEN)
 		private readonly transactions?: ITransactionRunner,
+		/** M12-16-D: list exports are audited. */
+		@inject(CUSTOMER_AUDIT_WRITER_TOKEN)
+		private readonly audit?: Pick<AuditWriter, 'record' | 'recordInTx'>,
 	) {}
+
+	/**
+	 * M12-16-D: every customer person matching the list filters (up to the
+	 * export limit), audited as `export.performed`.
+	 */
+	async exportCustomers(
+		actor: TAuditActor,
+		organizationId: string | null,
+		request: Omit<TCustomerPaginationRequest, 'page' | 'limit'>,
+	): Promise<TCustomerPersonRow[]> {
+		const rows = await collectPages((page, limit) => this.listCustomers({ ...request, page, limit } as TCustomerPaginationRequest));
+		await recordExport(this.audit, this.transactions, { actor, list: 'customers', rows: rows.length, organizationId, filters: request });
+		return rows;
+	}
 
 	/* ------------------------------ companies ------------------------------ */
 
