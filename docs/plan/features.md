@@ -918,6 +918,14 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   columns); it leaves Goods receipts, stays billable for what arrived, and the
   project budget keeps only the received value. Verified: backend 1667,
   web-admin 230, locales 110, migration applied, UAT `uat/B-32.md` all Valid.
+- ERP-0194 P7-1 audit write paths (2026-11-29): a mandatory audit entry can
+  be written on the business transaction and aborts it when it fails
+  (`recordInTx`, for self-approvals and exports); member role changes record
+  old and new roles and member removals are recorded (fire-and-forget by the
+  OA5/OA6 revision); sale, procurement, HR and payment each get an audit
+  writer; the audit log page shows readable actions, `old → new` roles and a
+  how-to panel. Verified: backend 1729, web-admin 234, locales 110, UAT
+  `uat/P7-1.md` all Valid (over HTTP).
 - ERP-0195 B-41 send quotations and invoices without n8n (2026-11-29): the
   quotation and invoice pages have a Send to the customer card: prepare the
   PDF once, then Download PDF, Copy link, WhatsApp (wa.me with a message and

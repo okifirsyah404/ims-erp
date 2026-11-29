@@ -132,6 +132,47 @@ const admin_: Record<keyof typeof admin, string> = {
 	'audit.from': 'Dari',
 	'audit.to': 'Sampai',
 	'audit.empty': 'Entri audit tidak ditemukan',
+	// P7-1: panel cara pakai (RF-29), bantuan kolom (RF-30), nama tindakan.
+	'audit.help.title': 'Cara membaca log audit',
+	'audit.help.step1':
+		'Setiap baris adalah satu tindakan: siapa, kapan, terhadap apa, dan rinciannya di kolom terakhir.',
+	'audit.help.step2':
+		'Perubahan peran menampilkan peran lama dan peran baru. Perubahan dari halaman Pengguna tercatat dua kali: dari halaman Pengguna dan dari organisasi.',
+	'audit.help.step3':
+		'Persetujuan oleh pembuat dokumen sendiri ditandai "Disetujui sendiri".',
+	'audit.help.step4':
+		'Saring menurut tindakan, jenis sasaran, atau rentang tanggal, lalu tekan Terapkan. Baris tidak pernah bisa diubah atau dihapus.',
+	'audit.help.dismiss': 'Sembunyikan',
+	'audit.metadataHint':
+		'Rincian yang dicatat bersama tindakan, misalnya peran lama dan baru. Ekspor mencatat siapa, apa, dan kapan, tanpa isi data yang diekspor.',
+	'audit.meta.roleChange': '{{oldRoles}} → {{newRoles}}',
+	'audit.meta.removedRoles': 'Peran yang dimiliki: {{roles}}',
+	'audit.meta.selfApproved': 'Disetujui sendiri',
+	'audit.meta.fromUsersPage': 'lewat halaman Pengguna',
+	'audit.actions.invitation.sent': 'Undangan dikirim',
+	'audit.actions.invitation.resent': 'Undangan dikirim ulang',
+	'audit.actions.invitation.cancelled': 'Undangan dibatalkan',
+	'audit.actions.invitation.deleted': 'Undangan dihapus',
+	'audit.actions.invitation.claimed': 'Undangan diterima',
+	'audit.actions.user.precreated': 'Akun dibuat awal',
+	'audit.actions.user.deactivated': 'Akun dinonaktifkan',
+	'audit.actions.user.restored': 'Akun dipulihkan',
+	'audit.actions.user.deleted': 'Akun dihapus',
+	'audit.actions.role.created': 'Peran dibuat',
+	'audit.actions.role.updated': 'Peran diubah',
+	'audit.actions.role.deleted': 'Peran dihapus',
+	'audit.actions.member.added': 'Anggota ditambahkan',
+	'audit.actions.member.removed': 'Anggota dikeluarkan',
+	'audit.actions.member.roleChanged': 'Peran anggota diubah',
+	'audit.actions.org.created': 'Organisasi dibuat',
+	'audit.actions.quotation.approved': 'Penawaran disetujui',
+	'audit.actions.sales_order.approved': 'Pesanan penjualan disetujui',
+	'audit.actions.purchase_order.approved': 'Pesanan pembelian disetujui',
+	'audit.actions.payment.approved': 'Pembayaran disetujui',
+	'audit.actions.expense_claim.approved': 'Klaim biaya disetujui',
+	'audit.actions.cash_advance.approved': 'Kasbon disetujui',
+	'audit.actions.payroll.approved': 'Penggajian disetujui',
+	'audit.actions.export.performed': 'Data diekspor',
 
 	// Ubah peran dari tabel pengguna (M12-14): pengganti kunci `memberEdit.*`.
 	'users.editRoles': 'Ubah peran',

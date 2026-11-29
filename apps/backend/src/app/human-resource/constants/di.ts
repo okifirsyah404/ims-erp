@@ -2,6 +2,7 @@
  * Injection tokens for the HR module.
  */
 import type { InjectionToken } from 'tsyringe';
+import type { AuditWriter } from '@shared/audit';
 import type { HumanResourceCodeNumberingRepository } from '../repositories/code-numbering.repository';
 import type { HumanResourceNumberingService } from '../services/human-resource-numbering.service';
 import type { IEmployeeRepository } from '../contracts/employee.repository.interface';
@@ -105,3 +106,10 @@ export const HUMAN_RESOURCE_NUMBERING_SERVICE_TOKEN: InjectionToken<HumanResourc
 
 /** Repository-only payroll facade for finance's cash forecast (ERP-0149). */
 export const EXPORTED_PAYROLL_SERVICE_TOKEN: InjectionToken<ExportedPayrollService> = Symbol('EXPORTED_PAYROLL_SERVICE');
+
+/**
+ * Token resolving to this module's {@link AuditWriter} (P7-1). Approvals that
+ * must be audited in the same transaction (`recordInTx`, self-approval meta)
+ * go through it.
+ */
+export const HUMAN_RESOURCE_AUDIT_WRITER_TOKEN: InjectionToken<AuditWriter> = Symbol('HUMAN_RESOURCE_AUDIT_WRITER');

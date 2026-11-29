@@ -40,6 +40,8 @@ import { EXPORTED_NOTIFICATION_SERVICE_TOKEN } from '@app/notification/constants
 import type { ExportedNotificationService } from '@app/notification/services/exported-notification.service';
 import { USER_MANAGEMENT_REPOSITORY_TOKEN } from '@app/user/constants/di';
 import type { IUserManagementRepository } from '@app/user/contracts/user-management.repository.interface';
+import { AUDIT_SERVICE_TOKEN } from '@app/audit/constants/di';
+import type { AuditService } from '@app/audit/services/audit.service';
 import {
 	LastOrganizationError,
 	LastOwnerError,
@@ -104,6 +106,13 @@ export class OrganizationService {
 		 */
 		@inject(EXPORTED_NOTIFICATION_SERVICE_TOKEN)
 		private readonly notifications: ExportedNotificationService,
+		/**
+		 * Audit ledger (P7-1): member role changes and removals. Optional last
+		 * argument like the transaction runner: the container always provides
+		 * it; only hand-built unit tests run without one.
+		 */
+		@inject(AUDIT_SERVICE_TOKEN)
+		private readonly audit?: AuditService,
 	) {}
 
 	/**
@@ -570,6 +579,14 @@ export class OrganizationService {
 	 *
 	 * @throws MemberNotFoundError when the member does not exist
 	 * @throws LastOwnerError when demoting the last owner
+	 * Audited as `member.roleChanged` with the old and new role lists
+	 * (`meta.source = 'organization'`, P7-1). The entry is fire-and-forget
+	 * and written after Better Auth accepted the change (OA5/OA6 revision
+	 * 2026-11-29).
+	 *
+	 * @param actor - Audit actor from the guard-resolved session
+	 * @returns The member id, the stored role list and the role list before
+	 * the change (`previousRole`, for the caller's own audit entry)
 	 * @throws MemberRoleNotAssignableError when a requested role sits above the
 	 * caller's tier and the member does not already hold it
 	 */
@@ -579,7 +596,8 @@ export class OrganizationService {
 		memberId: string,
 		input: TUpdateMemberRole,
 		assignment: TMemberAssignmentContext,
-	): Promise<{ id: string; role: string }> {
+		actor: TActor,
+	): Promise<{ id: string; role: string; previousRole: string }> {
 		await this.ensureActive(organizationId);
 		const member = await this.repository.findMemberById(organizationId, memberId);
 		if (!member) throw new MemberNotFoundError();
@@ -602,7 +620,23 @@ export class OrganizationService {
 			memberId,
 			role: joined,
 		});
-		return { id: result.member.id, role: joined };
+		await this.audit?.record({
+			actorUserId: actor.userId,
+			actorEmail: actor.email,
+			action: 'member.roleChanged',
+			targetType: 'member',
+			targetId: member.id,
+			organizationId,
+			meta: {
+				source: 'organization',
+				userId: member.userId,
+				email: member.user?.email ?? null,
+				oldRoles: parseRoleList(member.role),
+				newRoles: parseRoleList(joined),
+			},
+			request: { ip: actor.ip, userAgent: actor.userAgent },
+		});
+		return { id: result.member.id, role: joined, previousRole: member.role };
 	}
 
 	/**
@@ -622,7 +656,8 @@ export class OrganizationService {
 		userId: string,
 		input: TUpdateMemberRole,
 		assignment: TMemberAssignmentContext,
-	): Promise<{ id: string; role: string }> {
+		actor: TActor,
+	): Promise<{ id: string; role: string; previousRole: string }> {
 		const member = await this.repository.findMemberByUser(organizationId, userId);
 		if (!member) throw new MemberNotFoundError();
 		return this.updateMemberRole(
@@ -631,12 +666,18 @@ export class OrganizationService {
 			member.id,
 			input,
 			assignment,
+			actor,
 		);
 	}
 
 	/**
 	 * Removes a member through the Better Auth gateway.
 	 *
+	 * @remarks
+	 * Audited as `member.removed` (fire-and-forget, after Better Auth
+	 * accepted the removal; P7-1, OA5/OA6 revision 2026-11-29).
+	 *
+	 * @param actor - Audit actor from the guard-resolved session
 	 * @throws MemberNotFoundError when the member does not exist
 	 * @throws LastOwnerError when removing the last owner
 	 */
@@ -644,6 +685,7 @@ export class OrganizationService {
 		headers: Headers,
 		organizationId: string,
 		memberId: string,
+		actor: TActor,
 	): Promise<void> {
 		await this.ensureActive(organizationId);
 		const member = await this.repository.findMemberById(organizationId, memberId);
@@ -654,6 +696,21 @@ export class OrganizationService {
 		await this.gateway.removeMember(headers, {
 			organizationId,
 			memberIdOrEmail: member.user?.email ?? memberId,
+		});
+		await this.audit?.record({
+			actorUserId: actor.userId,
+			actorEmail: actor.email,
+			action: 'member.removed',
+			targetType: 'member',
+			targetId: member.id,
+			organizationId,
+			meta: {
+				source: 'organization',
+				userId: member.userId,
+				email: member.user?.email ?? null,
+				roles: parseRoleList(member.role),
+			},
+			request: { ip: actor.ip, userAgent: actor.userAgent },
 		});
 	}
 

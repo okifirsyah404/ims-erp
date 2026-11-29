@@ -16,7 +16,22 @@ export const auditQuerySchema = z.object({
 	action: z.enum(AUDIT_ACTIONS).optional(),
 	actorUserId: z.string().min(1).optional(),
 	targetType: z
-		.enum(['invitation', 'user', 'role', 'member', 'organization'])
+		.enum([
+			'invitation',
+			'user',
+			'role',
+			'member',
+			'organization',
+			// P7-1: approval and export targets, filterable on the audit page.
+			'quotation',
+			'sales_order',
+			'purchase_order',
+			'payment',
+			'expense_claim',
+			'cash_advance',
+			'payroll_run',
+			'export',
+		])
 		.optional(),
 	organizationId: z.string().min(1).optional(),
 	/** Inclusive ISO-8601 lower bound. */

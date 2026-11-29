@@ -85,7 +85,11 @@ function makeService(options: {
 	const audit = { record: mock(() => Promise.resolve()) };
 	const memberRoles = {
 		updateRolesByUser: mock(() =>
-			Promise.resolve({ id: 'member-1', role: 'sales' }),
+			Promise.resolve({
+				id: 'member-1',
+				role: 'member,sales',
+				previousRole: 'member,warehouse',
+			}),
 		),
 	};
 
@@ -292,14 +296,17 @@ describe('UserAdminService.updateRoles (M12-14)', () => {
 				roles: ['sales', 'finance'],
 				callerRoles: ['owner'],
 				isPlatformAdmin: false,
+				// The organization module writes its own entry and needs the
+				// caller (P7-1).
+				actor: ACTOR,
 			}),
 		);
 	});
 
-	test('audits the change as member.roleChanged', async () => {
+	test('audits the change as member.roleChanged with old and new roles (P7-1)', async () => {
 		const { service, audit } = makeService({ user: makeUser() });
 
-		await service.updateRoles(
+		const result = await service.updateRoles(
 			'user-1',
 			'org-1',
 			['sales'],
@@ -308,13 +315,43 @@ describe('UserAdminService.updateRoles (M12-14)', () => {
 			new Headers(),
 		);
 
+		expect(result).toEqual({ id: 'member-1', role: 'member,sales' });
+		expect(audit.record).toHaveBeenCalledTimes(1);
 		expect(audit.record).toHaveBeenCalledWith(
 			expect.objectContaining({
 				action: 'member.roleChanged',
+				targetType: 'user',
 				targetId: 'user-1',
-				meta: expect.objectContaining({ organizationId: 'org-1' }),
+				organizationId: 'org-1',
+				meta: {
+					source: 'user_admin',
+					userId: 'user-1',
+					email: 'target@example.com',
+					organizationId: 'org-1',
+					oldRoles: ['member', 'warehouse'],
+					newRoles: ['member', 'sales'],
+				},
 			}),
 		);
+	});
+
+	test('a refused role change writes no audit row', async () => {
+		const { service, audit, memberRoles } = makeService({ user: makeUser() });
+		memberRoles.updateRolesByUser.mockImplementationOnce(() =>
+			Promise.reject(new Error('last owner')),
+		);
+
+		await expect(
+			service.updateRoles(
+				'user-1',
+				'org-1',
+				['sales'],
+				ACTOR,
+				{ callerRoles: ['owner'], isPlatformAdmin: false },
+				new Headers(),
+			),
+		).rejects.toThrow('last owner');
+		expect(audit.record).not.toHaveBeenCalled();
 	});
 
 	test('refuses an unknown user before touching the organization module', async () => {

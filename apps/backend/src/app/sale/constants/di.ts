@@ -13,6 +13,7 @@
  * with a tsyringe "cannot resolve" error.
  */
 import type { InjectionToken } from 'tsyringe';
+import type { AuditWriter } from '@shared/audit';
 import type { SaleCodeNumberingRepository } from '../repositories/code-numbering.repository';
 import type { ExportedOrderService } from '../services/exported-order.service';
 import type { TicketBillingService } from '../services/ticket-billing.service';
@@ -87,3 +88,10 @@ export const EXPORTED_ORDER_SERVICE_TOKEN: InjectionToken<ExportedOrderService> 
 
 /** Token resolving to the {@link TicketBillingService} (B-31: paid tickets billed by SPH or invoice). */
 export const TICKET_BILLING_SERVICE_TOKEN: InjectionToken<TicketBillingService> = Symbol('TICKET_BILLING_SERVICE_TOKEN');
+
+/**
+ * Token resolving to this module's {@link AuditWriter} (P7-1). Approvals that
+ * must be audited in the same transaction (`recordInTx`, self-approval meta)
+ * go through it.
+ */
+export const SALES_AUDIT_WRITER_TOKEN: InjectionToken<AuditWriter> = Symbol('SALES_AUDIT_WRITER');
