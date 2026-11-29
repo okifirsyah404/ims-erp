@@ -59,7 +59,7 @@ function masked(ctx: TEmployeeContext, dto: TEmployeeDto): TEmployeeDto {
 	return { ...dto, nationalId: maskTail(dto.nationalId ?? null), taxId: maskTail(dto.taxId ?? null) } as TEmployeeDto;
 }
 
-import { jakartaDate, personalPatchFrom, withPersonalFields } from './employee.mappers';
+import { jakartaDate, personalPatchFrom, withPersonalFields, freelanceFields } from './employee.mappers';
 import { maskTail } from '../utils/hr';
 
 /**
@@ -273,6 +273,15 @@ export class EmployeeService {
 			...(body.employmentStatus !== undefined ? { employmentStatus: body.employmentStatus } : {}),
 			...(body.employmentType !== undefined ? { employmentType: body.employmentType } : {}),
 			...(body.workType !== undefined ? { workType: body.workType } : {}),
+			...(body.placement !== undefined ? { placement: body.placement } : {}),
+			// B-45: the freelance pay fields follow the employment type after the patch.
+			...(body.employmentType !== undefined || body.freelanceRateType !== undefined || body.freelanceDailyRate !== undefined
+				? freelanceFields({
+						employmentType: body.employmentType ?? row.employmentType,
+						freelanceRateType: body.freelanceRateType !== undefined ? body.freelanceRateType : row.freelanceRateType,
+						freelanceDailyRate: body.freelanceDailyRate !== undefined ? body.freelanceDailyRate : row.freelanceDailyRate,
+					})
+				: {}),
 			...(body.hireDate !== undefined ? { hireDate: jakartaDate(body.hireDate) } : {}),
 			...(body.terminationDate !== undefined ? { terminationDate: jakartaDate(body.terminationDate) } : {}),
 			...(body.managerEmployeeId !== undefined ? { managerEmployeeId: body.managerEmployeeId } : {}),

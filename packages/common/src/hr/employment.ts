@@ -7,7 +7,7 @@ import { z } from 'zod';
  * @remarks
  * Mirrors the `hr.employees.employment_type` check constraint and
  * `EMPLOYMENT_TYPES` in the backend schema. Kept here (browser-safe) because
- * three separate layers must agree on the same five keys: the backend Zod
+ * three separate layers must agree on the same keys: the backend Zod
  * contract, the web-admin switch/labels and the template generator.
  *
  * The dialog's switch only distinguishes *permanent* (`permanent`) from
@@ -20,6 +20,8 @@ export const employmentTypeNames = [
 	'probation',
 	'internship',
 	'outsourced',
+	/** B-45 (KL-3): field technician paid per day or per job. */
+	'freelance',
 ] as const;
 
 export type EmploymentTypeName = (typeof employmentTypeNames)[number];
@@ -38,6 +40,7 @@ export const employmentTypeLabels: Record<
 	probation: { en: 'Probation', id: 'Percobaan' },
 	internship: { en: 'Internship', id: 'Magang' },
 	outsourced: { en: 'Outsourced', id: 'Alih daya' },
+	freelance: { en: 'Freelance', id: 'Freelance' },
 };
 
 /** True when `value` is a known employment type key. */

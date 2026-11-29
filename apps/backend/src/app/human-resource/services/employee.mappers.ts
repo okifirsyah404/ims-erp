@@ -2,6 +2,26 @@ import type { TEmployeeInsert, TEmployeeSelect } from '@drizzle/schemas/human-re
 import type { TUserPersonalFields, TUserPersonalFieldsPatch } from '@app/user/contracts/user-personal-fields.contract';
 import type { IUserPersonalFieldsPort } from '@app/user/contracts/user-personal-fields.port';
 import type { TEmployeeDto } from '../contracts/hr.contract';
+import { FreelanceRateError } from '../errors/hr.errors';
+
+/**
+ * B-45 (KL-3, KL-4): the freelance pay fields as stored. Only a freelance
+ * employee keeps them; one paid per day needs a daily rate; a lump-sum
+ * freelancer is paid per job (M09-18), so no rate is kept.
+ *
+ * @throws {FreelanceRateError} freelance, paid daily, without a rate
+ */
+export function freelanceFields(input: {
+	employmentType?: string | null;
+	freelanceRateType?: 'daily' | 'lump_sum' | null;
+	freelanceDailyRate?: number | null;
+}): { freelanceRateType: 'daily' | 'lump_sum' | null; freelanceDailyRate: number | null } {
+	if (input.employmentType !== 'freelance') return { freelanceRateType: null, freelanceDailyRate: null };
+	const rateType = input.freelanceRateType ?? 'daily';
+	if (rateType === 'lump_sum') return { freelanceRateType: 'lump_sum', freelanceDailyRate: null };
+	if (input.freelanceDailyRate === null || input.freelanceDailyRate === undefined) throw new FreelanceRateError();
+	return { freelanceRateType: 'daily', freelanceDailyRate: input.freelanceDailyRate };
+}
 
 /** Parses a `YYYY-MM-DD` business date into the instant at Jakarta midnight. */
 export function jakartaDate(value: string | null | undefined): Date | null {
@@ -27,6 +47,9 @@ export function toRow(body: {
 	employmentStatus?: string;
 	employmentType?: string;
 	workType?: string;
+	placement?: 'office' | 'field';
+	freelanceRateType?: 'daily' | 'lump_sum' | null;
+	freelanceDailyRate?: number | null;
 	hireDate?: string | null;
 	terminationDate?: string | null;
 	managerEmployeeId?: string | null;
@@ -44,6 +67,8 @@ export function toRow(body: {
 		employmentStatus: body.employmentStatus,
 		employmentType: body.employmentType,
 		workType: body.workType,
+		placement: body.placement ?? 'office',
+		...freelanceFields(body),
 		hireDate: jakartaDate(body.hireDate),
 		terminationDate: jakartaDate(body.terminationDate),
 		managerEmployeeId: body.managerEmployeeId ?? null,

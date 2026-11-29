@@ -1,3 +1,5 @@
+import { EXPORTED_HUMAN_RESOURCE_SERVICE_TOKEN } from '@app/human-resource/constants/di';
+import type { ExportedEmployeeService } from '@app/human-resource/services/exported-employee.service';
 import { PROJECT_BUDGET_SERVICE_TOKEN } from '@app/finance/constants/di';
 import type { ProjectBudgetService } from '@app/finance/services/project-budget.service';
 import { ORGANIZATION_SERVICE_TOKEN } from '@app/organization/constants/di';
@@ -73,6 +75,8 @@ export type TProjectContext = {
 };
 
 export type TPerson = { userId: string; name: string };
+/** B-45 (KL-9): a task assignee choice with its placement / employment type label (null when not an employee). */
+export type TWorker = TPerson & { placement: string | null; employmentType: string | null };
 export type TProjectView = TProjectSelect & { pic: TPerson | null };
 export type TTaskView = TTaskSelect & { assignee: TPerson | null };
 export type TEvidenceView = TEvidenceSelect & { url: string; uploader: TPerson | null };
@@ -160,6 +164,9 @@ export class ProjectService {
 		/** B-29: material taken out by manual stock issues for this project. */
 		@inject(EXPORTED_INVENTORY_SERVICE_TOKEN)
 		private readonly inventory?: Pick<ExportedInventoryService, 'projectMaterialMovements'>,
+		/** B-45 (KL-9): every active employee with a login can be a task assignee. */
+		@inject(EXPORTED_HUMAN_RESOURCE_SERVICE_TOKEN)
+		private readonly employees?: Pick<ExportedEmployeeService, 'activeWorkers'>,
 	) {}
 
 	// Visibility -------------------------------------------------------------
@@ -195,10 +202,11 @@ export class ProjectService {
 		if (!(await this.memberCan(ctx.organizationId, userId, { project: ['update'] }))) throw new ProjectStaffError('pic');
 	}
 
+	/** B-45 (KL-9): a task assignee works tasks (`task:update`) or is an active employee with a login. */
 	private async assertAssignee(ctx: TProjectContext, userId: string | null | undefined) {
-		if (userId && !(await this.memberCan(ctx.organizationId, userId, { task: ['update'] }))) {
-			throw new ProjectStaffError('assignee');
-		}
+		if (!userId || (await this.memberCan(ctx.organizationId, userId, { task: ['update'] }))) return;
+		const employees = (await this.employees?.activeWorkers(ctx.organizationId)) ?? [];
+		if (!employees.some((employee) => employee.userId === userId)) throw new ProjectStaffError('assignee');
 	}
 
 	// Queries ----------------------------------------------------------------
@@ -240,8 +248,12 @@ export class ProjectService {
 		}));
 	}
 
-	/** Members of the caller's organization who can lead projects / work tasks. */
-	async staff(ctx: TProjectContext): Promise<{ pics: TPerson[]; workers: TPerson[] }> {
+	/**
+	 * Members of the caller's organization who can lead projects / work tasks.
+	 * B-45 (KL-9): the workers are also every active employee with a login
+	 * (office, field, freelance), labelled with placement and employment type.
+	 */
+	async staff(ctx: TProjectContext): Promise<{ pics: TPerson[]; workers: TWorker[] }> {
 		const members = await this.organizations.listMembers(ctx.organizationId, { page: 1, limit: 100 });
 		const byRole = new Map<string, Promise<[boolean, boolean]>>();
 		const verdict = (role: string) => {
@@ -257,16 +269,30 @@ export class ProjectService {
 			}
 			return byRole.get(role)!;
 		};
+		const employees = new Map(((await this.employees?.activeWorkers(ctx.organizationId)) ?? []).map((employee) => [employee.userId, employee]));
 		const pics: TPerson[] = [];
-		const workers: TPerson[] = [];
+		const workers = new Map<string, TWorker>();
 		for (const member of members.data) {
 			const [leads, works] = await verdict(member.role);
 			const person = { userId: member.userId, name: member.user?.name ?? member.userId };
 			if (leads) pics.push(person);
-			if (works) workers.push(person);
+			if (works) {
+				const employee = employees.get(member.userId);
+				workers.set(member.userId, { ...person, placement: employee?.placement ?? null, employmentType: employee?.employmentType ?? null });
+			}
+		}
+		for (const employee of employees.values()) {
+			if (!workers.has(employee.userId)) {
+				workers.set(employee.userId, {
+					userId: employee.userId,
+					name: employee.name,
+					placement: employee.placement,
+					employmentType: employee.employmentType,
+				});
+			}
 		}
 		const byName = (a: TPerson, b: TPerson) => a.name.localeCompare(b.name);
-		return { pics: pics.sort(byName), workers: workers.sort(byName) };
+		return { pics: pics.sort(byName), workers: [...workers.values()].sort(byName) };
 	}
 
 	async get(ctx: TProjectContext, id: string): Promise<TProjectDetail> {
@@ -416,7 +442,13 @@ export class ProjectService {
 	// Tasks ------------------------------------------------------------------
 
 	private taskData(body: TTaskBodyRequest): TTaskData {
-		return { title: body.title, stage: body.stage, assigneeUserId: body.assigneeUserId ?? null, dueDate: body.dueDate ?? null };
+		return {
+			title: body.title,
+			stage: body.stage,
+			assigneeUserId: body.assigneeUserId ?? null,
+			dueDate: body.dueDate ?? null,
+			fieldStartTime: body.fieldStartTime ?? null,
+		};
 	}
 
 	async addTask(ctx: TProjectContext, id: string, body: TTaskBodyRequest): Promise<TTaskSelect> {

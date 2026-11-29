@@ -160,7 +160,9 @@ export function EmployeeList() {
 				cell: ({ row }) => (
 					<div className='text-sm'>
 						<div>{t(`hr:employmentType.${row.original.employmentType}`)}</div>
-						<div className='text-xs text-muted-foreground'>{t(`hr:workType.${row.original.workType}`)}</div>
+						<div className='text-xs text-muted-foreground'>
+							{t(`hr:placement.${row.original.placement ?? 'office'}`)} · {t(`hr:workType.${row.original.workType}`)}
+						</div>
 					</div>
 				),
 			},

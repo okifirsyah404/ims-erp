@@ -37,6 +37,7 @@ const LABELS: Record<string, NavKey> = {
 	'/tasks': 'item.hrTasks',
 	'/leave': 'item.leave',
 	'/overtime': 'item.overtime',
+	'/reports': 'item.workReports',
 	'/profile': 'item.employeeProfile',
 	'/projects': 'item.projects',
 	'/projects/$projectId': 'item.projects',
