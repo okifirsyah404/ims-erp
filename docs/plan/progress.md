@@ -12,6 +12,22 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-11-29 - M12-15 cancelled (KF-R3), docs only
+
+**Decision (Oki, 2026-11-29, grill session).** No user (owner and app admin
+included) may reset another user's password or issue a temporary password.
+Account recovery is self-service through the existing web-admin
+`/forgot-password` email link and `/reset-password` (Better Auth
+`sendResetPassword`). Accepted limitation: recovery depends on production SMTP
+(P7-7). Marked cancelled in `docs/adjustment/` (`peta-kode-oki.md`,
+`rencana-perubahan-modul-oki.md`, `kekurangan-fitur.md`, `peta-halaman.md`,
+`README.md`, `catatan-progres.md`). No code, schema, seeder or locale change;
+no command run; no UAT file. M12-15 had no `ERP-*` ID, so `backlog.md` and
+`features.md` are unchanged. `docs/database/` not affected.
+
+**Next task.** Unchanged: P7-3 (Dafrin) after P7-2 UAT; on Oki's list, the
+next index entry after M12-15 (PH-MASUK).
+
 ## 2026-11-29 - P7-2 ADR-0006 item 6 amended (ERP-0196)
 
 **Scope.** Step 7 task P7-2 (K1, K1a, K7a, OB7, OB8, E5), from `main`

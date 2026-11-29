@@ -56,7 +56,7 @@ yang menunggu Dafrin, Aqim, atau Bella ditulis dengan nama orangnya.
 | 5 | [M12-14](#m12-14-ubah-role-dari-halaman-pengguna--bug-form-karyawan-tinggi-kf-r1-kf-r2) | Ubah role dari halaman Pengguna + bug form karyawan | Tinggi | P7-1, P7-4 |
 | 6 | [M12-2](#m12-2-k12-satu-organisasi-tambah-organisasi-dimatikan-tinggi-oa1-oa2) | K12: satu organisasi, tambah organisasi dimatikan | Tinggi | P7-4 |
 | 7 | [PH-UNDANG](#ph-undang-pengguna--undang-tinggi-oa12-oa13-k12) | Pengguna / Undang | Tinggi | M12-2, P7-4 |
-| 8 | [M12-15](#m12-15-atur-ulang-kata-sandi-oleh-admin-tinggi-kf-r3) | Atur ulang kata sandi oleh admin | Tinggi | P7-1 |
+| 8 | [M12-15](#m12-15-atur-ulang-kata-sandi-oleh-admin-tinggi-kf-r3) | ~~Atur ulang kata sandi oleh admin~~ **Dibatalkan 29/11 (Oki)** | — | — (tidak dikerjakan) |
 | 9 | [PH-MASUK](#ph-masuk-halaman-masuk-tanpa-google-pesan-nonaktif-tinggi-k13-oa3-oa14) | Masuk tanpa Google, pesan nonaktif | Tinggi | — |
 | 10 | [M09-2](#m09-2-pemilih-akun-berpencarian-tinggi-ob2) | Pemilih akun berpencarian | Tinggi | P7-4 |
 | 11 | [M09-15](#m09-15-pindah-dana-antar-kasbank-tinggi-kf-k1) | Pindah dana antar kas/bank | Tinggi | M09-2 |
@@ -492,44 +492,27 @@ Laporkan hanya: file yang diubah dan hasil test.
 
 ### M12-15 Atur ulang kata sandi oleh admin (Tinggi, KF-R3)
 
-- **Seharusnya:**
-  - Aqim memberi **kata sandi sementara** untuk pengguna dari halaman Pengguna; semua sesi pengguna itu dicabut.
-  - Pengguna wajib mengganti kata sandi saat masuk berikutnya (dicek saat desain: penanda di `auth.users` atau alur reset email).
-  - Aksi diaudit (`user.passwordReset`).
-- **Sekarang:** tidak ada layar; Better Auth `admin()` menyediakan `setUserPassword` (`src/providers/better-auth/plugins/admin.auth.ts:7`) tetapi tidak dipakai di `src/app/user/adapters/better-auth-user-management.ts` (dicek saat desain).
-- **File yang diubah:**
+> **Status: Dibatalkan 29/11 (Oki). Jangan dikerjakan.**
+> - **Alasan:** tidak ada pengguna, termasuk Pemilik dan admin aplikasi, yang
+>   boleh mereset kata sandi atau memberi kata sandi sementara untuk akun
+>   pengguna lain.
+> - **Pengganti:** pengguna memulihkan akunnya sendiri lewat **lupa kata
+>   sandi**, yang sudah ada di web-admin: `/forgot-password` mengirim tautan
+>   email (Better Auth `sendResetPassword`), lalu `/reset-password` dipakai
+>   untuk mengganti kata sandi.
+> - **Keterbatasan yang diterima:** pemulihan bergantung pada email yang
+>   terkirim, jadi butuh SMTP produksi (P7-7, Aqim). Selama SMTP belum jalan,
+>   pengguna yang lupa kata sandi belum bisa masuk.
+> - Rencana lama (kata sandi sementara lewat `setUserPassword`, cabut sesi,
+>   aksi audit `user.passwordReset`) tidak dibangun. Tidak ada perubahan
+>   kode, skema, seeder, atau locale, dan tidak ada berkas UAT.
 
-| Lapisan | Path | Perubahan |
-|---|---|---|
-| backend | `src/app/user/contracts/user-management-auth.gateway.interface.ts`, `src/app/user/adapters/better-auth-user-management.ts` | Metode `setPassword` + `revokeSessions` |
-| backend | `src/app/user/services/user-admin.service.ts` | `resetPassword(userId, actor)` + audit |
-| backend | `src/app/user/controllers/user-admin.controller.ts` | `POST /admin/users/:userId/reset-password` (`member:update`, hanya Pemilik/admin aplikasi) |
-| backend | `drizzle/schemas/audit.schema.ts` | Aksi `user.passwordReset` |
-| web-admin | `routes/_authed/admin/users/index.tsx`, `components/admin/reset-password-dialog.tsx` **(baru)** | Aksi + tampil kata sandi sementara sekali |
-| locale | `packages/locales/src/{en,id}/admin.ts` | Teks |
-| test | `test/unit/user-admin.service.test.ts` | Sesi dicabut, audit, hak |
-
-- **Skema/migrasi:** mungkin (kolom "wajib ganti kata sandi" di `auth.users`): bila ya, `docs.dbml` dulu dan edit tangan `auth.schema.ts` (jangan `auth:generate`).
-- **Test:** di atas.
-- **UAT:**
-  1. Aqim → Pengguna → Atur ulang kata sandi Fahri → muncul kata sandi sementara.
-  2. Fahri login dengan kata sandi sementara, diminta mengganti.
-  3. Sesi lama Fahri di perangkat lain keluar.
-- **Bergantung pada:** P7-1.
-
-**Prompt AI (salin):**
-
-```text
-Kerjakan M12-15 Atur ulang kata sandi oleh admin.
-Acuan: docs/adjustment/5-pengerjaan/peta-kode-oki.md bagian M12-15 (Seharusnya, File yang diubah, Test, UAT).
-Buka hanya file ini: src/app/user/contracts/user-management-auth.gateway.interface.ts, src/app/user/adapters/better-auth-user-management.ts, src/app/user/services/user-admin.service.ts, src/app/user/controllers/user-admin.controller.ts, drizzle/schemas/audit.schema.ts, routes/_authed/admin/users/index.tsx, components/admin/reset-password-dialog.tsx, packages/locales/src/{en,id}/admin.ts.
-Jangan menjelajah folder lain, jangan refactor di luar tugas. Ikuti AGENTS.md dan 5-pengerjaan/README.md.
-Bila skema berubah: edit docs/database/docs.dbml dulu, lalu validate-dbml harus OK.
-Tambahkan data seeder untuk fitur ini (A-10) dan teks bantuan menu/tabel/form (RF-28–RF-34, A-11).
-Test: test/unit/user-admin.service.test.ts (jalankan hanya ini saat iterasi).
-Selesai bila semua butir UAT di entri M12-15 terpenuhi; buat docs/adjustment/5-pengerjaan/uat/M12-15.md dari templat uat-pengerjaan.md.
-Laporkan hanya: file yang diubah dan hasil test.
-```
+- **Seharusnya:** tidak berlaku (dibatalkan).
+- **File yang diubah:** tidak berlaku.
+- **Skema/migrasi:** tidak.
+- **Test:** tidak berlaku.
+- **UAT:** tidak berlaku (tidak ada `uat/M12-15.md`).
+- **Prompt AI:** dihapus supaya tugas ini tidak dijalankan lagi.
 
 ### M12-16 Ekspor daftar utama + PDF laporan berkop (Tinggi, KF-R5, KF-R6)
 
