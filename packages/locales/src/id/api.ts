@@ -684,7 +684,7 @@ const api: Record<keyof typeof en, string> = {
 	'sales.invoiceCustomerInactive': 'Pelanggan tidak ditemukan atau tidak aktif. Pilih pelanggan yang aktif.',
 	'sales.receiptNotFound': 'Kwitansi tidak ditemukan',
 	'sales.receiptExceeds':
-		'Pembayaran melebihi sisa tagihan',
+		'Pembayaran ditambah potongan PPh 23 melebihi sisa tagihan',
 	'sales.receiptReversed': 'Kwitansi sudah dibatalkan',
 	'sales.invoiceNotPayable':
 		'Hanya faktur berstatus terbit atau sebagian dibayar yang dapat menerima pembayaran',

@@ -17,6 +17,7 @@ const receipt = {
 	code: 'KW-1',
 	receivedDate: '2026-11-25',
 	amount: 400_000,
+	withholdingAmount: 0,
 	method: 'cash',
 	receivedBy: 'finance-a',
 } as unknown as TReceiptSelect;

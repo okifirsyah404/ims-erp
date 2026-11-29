@@ -64,7 +64,7 @@ Table customer.customers {
 
 | Metric | Value |
 |---|---|
-| Logical reference columns | 218 |
+| Logical reference columns | 219 |
 | Distinct targets | 30 |
 | Cross-module `Ref:` declarations | 0 |
 | Intra-module `Ref:` declarations | 169 |
@@ -97,6 +97,7 @@ boundary. This document is regenerated with `gen-logical-references.ts`.
 | `procurement.purchase_orders.id` | Procurement | 2 |
 | `project.leads.id` | Project | 2 |
 | `sale.orders.id` | Sale | 2 |
+| `tax.taxes.id` | Tax | 2 |
 | `ticket.tickets.id` | Ticket | 2 |
 | `company.letterheads.id` | Company | 1 |
 | `finance.cash_bank_accounts.id` | Finance | 1 |
@@ -106,7 +107,6 @@ boundary. This document is regenerated with `gen-logical-references.ts`.
 | `project.warranties.id` | Project | 1 |
 | `sale.invoice_items.id` | Sale | 1 |
 | `supplier.suppliers.id` | Supplier | 1 |
-| `tax.taxes.id` | Tax | 1 |
 
 ## The 30 targets in full
 
@@ -377,6 +377,11 @@ boundary. This document is regenerated with `gen-logical-references.ts`.
 - `project.license_contracts`  ->  `order_id`
 - `project.projects`  ->  `order_id`
 
+### `tax.taxes.id` - owner Tax, 2 referring columns
+
+- `payment.payments`  ->  `withholding_tax_id`
+- `sale.receipts`  ->  `withholding_tax_id`
+
 ### `ticket.tickets.id` - owner Ticket, 2 referring columns
 
 - `sale.invoices`  ->  `ticket_id`
@@ -413,10 +418,6 @@ boundary. This document is regenerated with `gen-logical-references.ts`.
 ### `supplier.suppliers.id` - owner Supplier, 1 referring column
 
 - `procurement.purchase_orders`  ->  `supplier_pic_id`
-
-### `tax.taxes.id` - owner Tax, 1 referring column
-
-- `payment.payments`  ->  `withholding_tax_id`
 
 ## Contract obligations per target
 

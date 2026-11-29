@@ -12,6 +12,71 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-11-29 - B-33 PPh 23 withheld by the customer on a receipt (ERP-0199)
+
+**Renumbered.** Claimed as ERP-0196, which P7-2 (#196) took on `main` first; B-33 is ERP-0199 (ERP-0197 = B-14, ERP-0198 = B-45). The migration folder keeps its first name `20261129101538_erp0196_receipt_withholding` (already applied to the dev database; the name is only a label).
+
+**Scope.** Step 8 task B-33 (KF-K3, KF-T3, sale side), from `main`
+(`89788b53`, after B-41 was merged). Oki's M09-17 / M10-13 (tax credit of the
+customer's withholding slip) follows on top.
+
+**Gate 1.** Read `docs/database/docs.dbml` (`sale.receipts`, `sale.invoices`,
+`tax.taxes`, `tax.withholding_tax_records`) and `module-ownership.md` (sale,
+tax, finance); `logical-references.md` regenerated for the new tax reference.
+
+**Gate 2 (manual grill, answers).** Columns on `sale.receipts`:
+`withholding_amount bigint not null default 0` (CHECK >= 0, IDR minor units),
+`withholding_tax_id uuid` (logical reference to `tax.taxes`, stamped by the
+server with the `PPH23` rate in force on the received date through the new
+`ExportedTaxService.taxInForce`; null when nothing was withheld),
+`withholding_slip_number varchar(40)` (optional, dropped without a
+withholding). Rule: amount + withholding <= outstanding; the invoice's paid and
+outstanding totals move by both, and a reversal gives both back. Ledger: a new
+posting role `wht_prepaid` (default 1-1820 PPh 23 Dibayar Dimuka, an account
+already in the chart) is debited, so the receivable and the AR open item close
+in full. No `tax.withholding_tax_records` row: that table feeds the Coretax
+export of slips we issue; the customer's slip as a tax credit is M10-13
+(Oki). Tenant scoping, soft delete and status vocabulary unchanged.
+
+**Schema.** `docs.dbml` first, then `sale.schema.ts`; migration
+`20261129101538_erp0196_receipt_withholding` (3 ADD COLUMN + 1 CHECK,
+inspected) applied to the dev database with `bunx --bun drizzle-kit migrate`.
+
+**Backend.** `createReceiptSchema` (`withholdingAmount`,
+`withholdingSlipNumber`), `InvoiceService.addReceipt` (check, tax stamp),
+`InvoiceRepository.addReceipt` / `reverseReceipt` (settled = amount +
+withholding), `ReceiptLedgerService` (Dr `wht_prepaid`, open item takes both),
+`TReceiptView` and the `receipt.recorded` event carry the withholding,
+`ExportedTaxService.taxInForce`, `POSTING_ROLES` / `DEFAULT_POSTING_RULE_CODES`
++ `wht_prepaid` (finance file, for Oki's review). Error `sales.receiptExceeds`
+now names the PPh 23.
+
+**Web-admin.** Invoice page: Record payment dialog with "PPh 23 withheld (Rp)"
+and "Withholding slip no.", a live "payment + PPh 23 of outstanding" line, the
+dialog description and the receipts card help text; a PPh 23 column (with the
+slip number) on the invoice's receipts and on the receipts list. Locales
+`finance` (`receipt.*`) and `api` en+id.
+
+**Checks.**
+- `bun test test/unit/invoice-billing.service.test.ts test/unit/invoice-summary.test.ts`: 32 pass (6 new).
+- `bun run test` (root): 8/8 (backend 1730, web-admin 241, locales 110, portal 70; first run found 2 stale fixtures in `test/finance/receipts-gateway.test.ts` without `withholdingAmount`; fixed). `bun run lint`: 0 errors. tsc backend and web-admin clean; web-admin build clean.
+- `bun docs/database/gen-logical-references.ts` + `validate-dbml.ts`: OK. `gen-role-permission.ts`: 823 routes, no route change.
+- UAT `docs/adjustment/5-pengerjaan/uat/B-33.md`: 5/5 Valid on the dev database: DEMO/INV/B33/0001 Rp 10.000.000 issued, Rp 9.800.000 + PPh 23 Rp 200.000 → paid; journal Dr 1-1120 9.800.000, Dr 1-1820 200.000 / Cr 1-1310 10.000.000; AR open item paid; over the outstanding → 422 with the PPh 23 message; `sales_seed` → 403.
+
+**Seed (A-10).** `invoice-demo.seeder.ts` adds the draft
+`DEMO/INV/B33/0001` (installation service Rp 10.000.000, no VAT);
+`chart-of-accounts.seeder.ts` adds the `wht_prepaid` rule. Second run
+inserted 0 rows.
+
+**docs/database/.** `docs.dbml` (`sale.receipts` columns, check, note),
+`logical-references.md` (regenerated), `module-ownership.md` (sale B-33 note,
+tax contract).
+
+**Known (not B-33).** A toast raised inside an open dialog sits under the
+dialog's blurred overlay (both `z-50`); every dialog has it.
+
+**Next task.** B-45 (data part) per `peta-kode-dafrin.md`.
+
 ## 2026-11-29 - P7-2 ADR-0006 item 6 amended (ERP-0196)
 
 **Scope.** Step 7 task P7-2 (K1, K1a, K7a, OB7, OB8, E5), from `main`

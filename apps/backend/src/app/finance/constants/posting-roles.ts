@@ -26,6 +26,8 @@ export const POSTING_ROLES = [
 	'cash_receipt',
 	'cash_payment',
 	'wht_payable',
+	// B-33 (KF-K3): PPh 23 a customer withheld from a receipt (tax credit).
+	'wht_prepaid',
 	'vat_payable',
 	'vat_overpaid',
 	'pph25_payable',
@@ -120,6 +122,7 @@ export const DEFAULT_POSTING_RULE_CODES: Partial<Record<TPostingRole, string>> =
 	cash_receipt: '1-1120',
 	cash_payment: '1-1120',
 	wht_payable: '2-1430',
+	wht_prepaid: '1-1820',
 	vat_payable: '2-1460',
 	vat_overpaid: '1-1830',
 	pph25_payable: '2-1450',

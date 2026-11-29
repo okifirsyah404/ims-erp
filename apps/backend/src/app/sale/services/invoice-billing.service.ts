@@ -51,7 +51,17 @@ export type TBillingSummary = {
 /** A receipt as the invoice pages show it. */
 export type TReceiptView = Pick<
 	TReceiptSelect,
-	'id' | 'code' | 'receivedDate' | 'amount' | 'method' | 'reference' | 'notes' | 'status' | 'reversalReason'
+	| 'id'
+	| 'code'
+	| 'receivedDate'
+	| 'amount'
+	| 'withholdingAmount'
+	| 'withholdingSlipNumber'
+	| 'method'
+	| 'reference'
+	| 'notes'
+	| 'status'
+	| 'reversalReason'
 > & { invoiceId: string };
 
 /** One printed term of the order's payment schedule (invoice sample, page 2). */
@@ -90,6 +100,8 @@ const toReceiptView = (receipt: TReceiptSelect): TReceiptView => ({
 	invoiceId: receipt.invoiceId,
 	receivedDate: receipt.receivedDate,
 	amount: receipt.amount,
+	withholdingAmount: receipt.withholdingAmount,
+	withholdingSlipNumber: receipt.withholdingSlipNumber,
 	method: receipt.method,
 	reference: receipt.reference,
 	notes: receipt.notes,
