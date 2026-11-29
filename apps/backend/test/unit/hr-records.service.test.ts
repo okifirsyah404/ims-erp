@@ -25,6 +25,7 @@ import { AttendanceService } from '../../src/app/human-resource/services/attenda
 import { EmployeeService } from '../../src/app/human-resource/services/employee.service';
 import { LeaveService } from '../../src/app/human-resource/services/leave.service';
 import { HrPeopleService, worksOn } from '../../src/app/human-resource/services/people.service';
+import type { TAttendancePay } from '../../src/app/human-resource/utils/payroll-deduction';
 import { SalaryService } from '../../src/app/human-resource/services/salary.service';
 import { TaskService } from '../../src/app/human-resource/services/task.service';
 import { freelanceFields } from '../../src/app/human-resource/services/employee.mappers';
@@ -150,6 +151,9 @@ function leaveService() {
 					employeeId,
 					hours: overtime.filter((row) => row.employeeId === employeeId && row.status === 'approved').reduce((sum, row) => sum + Number(row.hours), 0),
 				})),
+			approvedOvertime: async () => [],
+			unpaidLeaveIds: async () => [],
+			setUnpaidTypes: async () => {},
 		},
 		{
 			upsertMany: upsert,
@@ -196,7 +200,7 @@ function attendanceService() {
 	);
 }
 
-function salaryService() {
+function salaryService(attendancePays?: Map<string, TAttendancePay>) {
 	return new SalaryService(
 		{
 			listPeriod: async (period, scoped) => salaries.filter((row) => row.period === period).filter(inScope(scoped)),
@@ -231,6 +235,10 @@ function salaryService() {
 		{ run: (work) => work({} as never) },
 		{ amountsFor: async () => agreed },
 		{ enqueue: async (recordId) => void payslipJobs.push(recordId) },
+		undefined,
+		undefined,
+		undefined,
+		attendancePays ? { forPeriod: async () => attendancePays } : undefined,
 	);
 }
 
@@ -578,6 +586,40 @@ describe('salary summaries', () => {
 		expect(payslipJobs.sort()).toEqual(salaries.filter((row) => row.period === '2026-11').map((row) => row.id).sort());
 		await expect(service.approve(scope, 'owner', '2026-11')).rejects.toBeInstanceOf(SalaryStateError);
 		await expect(service.save(scope, 'hr', salaryBodySchema.parse({ period: '2026-11', employeeId: E1, baseSalary: 1 }))).rejects.toMatchObject({ key: 'hr.salary.locked' });
+	});
+
+	test('B-39: drafts take the attendance deductions and overtime; HR edits them; other deductions are kept', async () => {
+		const pay: TAttendancePay = {
+			workingDays: 22,
+			absentDays: 1,
+			unpaidLeaveDays: 0,
+			lateCount: 2,
+			fieldDays: 1,
+			overtimeHours: 3,
+			absenceDeduction: 200_000_00,
+			unpaidLeaveDeduction: 0,
+			lateDeduction: 50_000_00,
+			prorateDeduction: 0,
+			overtimePay: 139_884_39,
+			overtimeComputed: true,
+		};
+		agreed.set(E1, { baseSalary: 4_400_000_00, allowances: 0 });
+		const service = salaryService(new Map([[E1, pay]]));
+		const generated = await service.generate(scope, 'hr', '2026-11');
+		const row = generated.rows.find((item) => item.employeeId === E1)!;
+		expect(row).toMatchObject({ absenceDeduction: 200_000_00, lateDeduction: 50_000_00, deductions: 250_000_00, overtimePay: 139_884_39, workingDays: 22, fieldDays: 1 });
+		expect(row.overtimeHours).toBe(3);
+		expect(row.netPay).toBe(4_400_000_00 + 139_884_39 - 250_000_00);
+		// PG-5: HR lowers the late deduction and adds another deduction of Rp 10.000.
+		const edited = await service.save(
+			scope,
+			'hr',
+			salaryBodySchema.parse({ period: '2026-11', employeeId: E1, baseSalary: 4_400_000_00, overtimePay: 139_884_39, absenceDeduction: 200_000_00, lateDeduction: 25_000_00, deductions: 10_000_00 }),
+		);
+		expect(edited).toMatchObject({ lateDeduction: 25_000_00, deductions: 235_000_00 });
+		// Recomputing from attendance restores the computed amounts and keeps the other deduction.
+		const applied = await service.applyAttendance(scope, '2026-11');
+		expect(applied.rows.find((item) => item.employeeId === E1)).toMatchObject({ lateDeduction: 50_000_00, deductions: 260_000_00 });
 	});
 
 	test('import reads rupiah, all rows or none', async () => {

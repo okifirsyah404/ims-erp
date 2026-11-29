@@ -12,6 +12,89 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-11-30 - B-48 project travel costs, stage 1: meal and ticket categories, transport detail, per person (ERP-0209)
+
+**Scope.** Step 8 task B-48 (BP-1..BP-6), Dafrin's part without Oki's travel
+settings. Branch `feat/b-48-biaya-perjalanan` stacked on B-39 (PR #208) so
+the migration snapshots stay one chain. **Partial:** the daily meal allowance
+from verified site check-ins (UAT step 3) waits for M09-19 (Oki: in-town /
+out-of-town amounts in Settings → Travel).
+
+**Schema (docs.dbml first).** `project.costs`:
+- category adds `meal` and `travel_ticket`;
+- `transport_kind` (`fuel`/`toll`/`parking`/`other`, transport only, CHECK);
+- `employee_id` (logical reference to `human_resource.employees`, nullable, indexed).
+
+Migration `20261129165624_erp0209_project_cost_person_transport` (5
+statements, applied to the dev database; a first copy generated on the B-45
+snapshot was dropped and its dev columns reverted before regenerating on
+B-39).
+
+**Code.**
+- Cost body: `transportKind` (refined to transport) and `employeeId`, checked through `ExportedEmployeeService.findEmployeeById` (`ProjectCostEmployeeError`, 422).
+- Cost summary: `byCategory` and `byPerson` (names through the new HR contract `ExportedEmployeeService.names` / `IEmployeeRepository.listByIds`), and `employee` on each entry.
+- `/projects/staff` workers carry `employeeId`.
+- Web-admin `project-costs-card.tsx`: new categories, a transport detail select, a person select, a person column, and per-category and per-person tables.
+- Locale `projects` and `api` keys (en/id); dead-key prefix `projects:transportKind.`.
+- No seeder: costs post journals, so demo costs are recorded through the form.
+
+**Checks.**
+- `validate-dbml`: OK. `bun run test` (root): 8/8 (backend 1799, web-admin 241, locales 110). `bun run lint`: 0 errors. Backend and web-admin tsc clean.
+- UAT `docs/adjustment/5-pengerjaan/uat/B-48.md`: steps 1, 2 and 4 Valid by API; step 3 waits for M09-19; browser view open.
+
+**Next task.** L-12-D after PH-ADJ (PR #202); B-35 after Oki's P7-7; B-37
+after Aqim's letter samples (NM-11); B-48 step 3 after M09-19.
+
+## 2026-11-29 - B-39 payroll from attendance, deduction settings and overtime pay (ERP-0208)
+
+**Scope.** Step 8 task B-39 (KF-H1, KF-H2, PG-1 to PG-6), branch
+`feat/b-39-gaji-absensi` stacked on B-45 (`feat/b-45-penempatan-freelance`,
+PR #199) with `main` (`6b2a8920`) merged in.
+
+**Schema (docs.dbml first).** `human_resource.employee_salary_records`:
+`absence_deduction`, `unpaid_leave_deduction`, `late_deduction`,
+`prorate_deduction` (bigint, each part of `deductions`), `working_days`,
+`absent_days`, `unpaid_leave_days`, `late_count`, `field_days` (integer),
+`overtime_hours` numeric(6,2), with three checks (non-negative, the four never
+exceed `deductions`, counts non-negative). `leave_types.is_paid` (default
+true). Deduction keys documented on `settings` (data, not columns). Migration
+`20261129162959_erp0208_payroll_attendance_deductions` (generated, inspected,
+applied to the dev database).
+
+**Code.**
+- `utils/payroll-deduction.ts`: `attendancePay`, pure.
+  - Working days come from the schedule (Monday to Saturday without one).
+  - Each day-based deduction is `round(base x days / working days)`.
+  - It counts absent days, unpaid leave, late arrivals beyond the tolerance and pro rata outside the employment.
+  - Field days are verified site check-ins: never late or absent.
+  - Statutory overtime is 1/173 of base, 1.5x the first hour and 2x after, or a flat hourly rate.
+  - Total deductions are capped at the base salary.
+- `PayrollDeductionService`:
+  - settings (`get`/`save`, which also marks the unpaid leave types);
+  - `forPeriod`, which loads schedules, attendance, unpaid leave, approved overtime and `ProjectLookupService.verifiedSiteDays` (B-45 contract) once.
+- `SalaryService`:
+  - `generate` fills the attendance figures of new drafts;
+  - new `applyAttendance` (`POST /human-resources/salary-records/attendance`, `payroll:calculate`) recomputes the drafts and keeps other deductions;
+  - `save` takes the four deductions (PG-5), and the body's `deductions` is the other deductions;
+  - import keeps the sheet's deduction as the total.
+- `GET|PUT /human-resources/payroll-settings/deductions` (`payroll:approve` or application admin, so the owner sets them; payday and statutory stay admin-only).
+- Payslip render data and `payslip-document.tsx` show each attendance deduction line, the other deductions and the overtime hours.
+- Web-admin:
+  - Settings → Payroll has a deductions card (owners see only that card) and the sidebar item now uses `payroll.approve` or app admin;
+  - the Payroll page has an attendance summary per row, a deduction breakdown, "Calculate from attendance" with a confirmation, and the four deductions in the edit dialog.
+- Locale: hr and settings keys (en/id).
+- Seeders: `UNPAID` "Izin tanpa gaji" leave type; `payroll-attendance-demo.seeder.ts` (`DEMO-B39-PAY`, dev only).
+- `role-permission.md` regenerated (836 routes).
+
+**Checks.**
+- `bun docs/database/validate-dbml.ts`: OK. `bunx --bun drizzle-kit generate` then `migrate`: applied.
+- Seeders `seedLeaveTypes` + `seedPayrollAttendanceDemo` run directly twice (second run inserted 0); the full seeder was not run because it flushes the shared dev Redis.
+- `bun run test` (root): 8/8 tasks (backend 1797, web-admin 241, locales 110). `bun run lint`: 0 errors (warnings unchanged). Backend and web-admin tsc clean.
+- UAT `docs/adjustment/5-pengerjaan/uat/B-39.md`: 6/6 Valid by API and tests. The settings card, payroll page and payslip PDF were not opened in the browser, because the user stopped browser automation during the session.
+
+**Next task.** B-48 (with Oki M09-19) after B-45; L-12-D after PH-ADJ
+(PR #202).
+
 ## 2026-11-29 - B-44 employee work reports (ERP-0201); B-45 closed (ERP-0198)
 
 **Scope.** Step 8 task B-44 (LK-1 to LK-7), on the B-45 working tree

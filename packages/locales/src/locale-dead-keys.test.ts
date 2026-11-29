@@ -174,6 +174,8 @@ const DYNAMIC_PREFIXES = [
 	'projects:taskStatus.',
 	'projects:evidenceKind.',
 	'projects:costCategory.',
+	// B-48: transport detail of a project cost.
+	'projects:transportKind.',
 	'projects:bast.party',
 	'projects:ticketStatus.',
 	'projects:channel.',

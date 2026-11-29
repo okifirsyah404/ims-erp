@@ -13,6 +13,13 @@ function periodLabel(period: string) {
 	return new Intl.DateTimeFormat('id-ID', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${period}-01T00:00:00Z`));
 }
 
+/** Hours as written on the slip: `3` or `2,5`. */
+const hours = (value: number) => new Intl.NumberFormat('id-ID', { maximumFractionDigits: 2 }).format(value);
+
+/** Deductions other than the four attendance deductions (B-39). */
+const otherDeductions = (record: TPayslipRender['record']) =>
+	record.deductions - record.absenceDeduction - record.unpaidLeaveDeduction - record.lateDeduction - record.prorateDeduction;
+
 function Line({ label, amount, strong, negative }: { label: string; amount: number; strong?: boolean; negative?: boolean }) {
 	return (
 		<tr className={strong ? 'border-t-2 border-black font-bold' : 'border-b border-gray-300'}>
@@ -71,9 +78,16 @@ export function PayslipDocument({ data }: { data: TPayslipRender }) {
 				<tbody>
 					<Line label='Gaji pokok' amount={record.baseSalary} />
 					<Line label='Tunjangan' amount={record.allowances} />
-					<Line label='Uang lembur' amount={record.overtimePay} />
+					<Line label={record.overtimeHours > 0 ? `Uang lembur (${hours(record.overtimeHours)} jam)` : 'Uang lembur'} amount={record.overtimePay} />
 					<Line label='Bonus' amount={record.bonus} />
-					<Line label='Potongan' amount={record.deductions} negative />
+					{/* B-39 (PG-5): each attendance deduction on its own line, then the rest. */}
+					{record.absenceDeduction > 0 && <Line label={`Potongan alpa (${record.absentDays} hari)`} amount={record.absenceDeduction} negative />}
+					{record.unpaidLeaveDeduction > 0 && (
+						<Line label={`Potongan izin tanpa gaji (${record.unpaidLeaveDays} hari)`} amount={record.unpaidLeaveDeduction} negative />
+					)}
+					{record.lateDeduction > 0 && <Line label={`Potongan terlambat (${record.lateCount} kali)`} amount={record.lateDeduction} negative />}
+					{record.prorateDeduction > 0 && <Line label='Potongan pro-rata (masuk/keluar)' amount={record.prorateDeduction} negative />}
+					<Line label={otherDeductions(record) === record.deductions ? 'Potongan' : 'Potongan lain'} amount={otherDeductions(record)} negative />
 					<Line label='Gaji bersih' amount={record.netPay} strong />
 				</tbody>
 			</table>
