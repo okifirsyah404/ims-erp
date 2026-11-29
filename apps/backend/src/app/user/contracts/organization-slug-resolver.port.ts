@@ -10,4 +10,11 @@
 export interface IOrganizationSlugResolverPort {
 	/** Null when no live (non-soft-deleted) organization has this slug. */
 	resolveIdBySlug(slug: string): Promise<string | null>;
+
+	/**
+	 * The id of the single live organization (K12: this ERP serves exactly
+	 * one company). Null when there is none, or when more than one is live
+	 * — the caller must not guess which one an invitation belongs to.
+	 */
+	resolveSoleOrganizationId(): Promise<string | null>;
 }

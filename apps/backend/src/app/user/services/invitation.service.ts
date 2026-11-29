@@ -133,12 +133,13 @@ export class InvitationService {
 	) {}
 
 	/**
-	 * Creates one invitation. Both paths require `name` (it prefills the
-	 * pre-created user and the claim profile form). The org path also
-	 * requires `organizationId`; the roles are the closed-enum
-	 * `organizationRoles` list, always prefixed with the base `member` role
-	 * (P7-4) and stored comma-joined (Better Auth multi-role convention,
-	 * ERP-0041).
+	 * Creates one invitation. `name` is required (it prefills the
+	 * pre-created user and the claim profile form). Every invitation joins
+	 * an organization (K12, PH-UNDANG): `organizationId`, else the bulk-file
+	 * `organizationSlug`, else the single live organization. The roles are
+	 * the closed-enum `organizationRoles` list, always prefixed with the base
+	 * `member` role (P7-4) and stored comma-joined (Better Auth multi-role
+	 * convention, ERP-0041).
 	 *
 	 * Overwrite rule: a pending invitation for the same email is reused —
 	 * same user row, new token, old token invalidated, counts resent. The
@@ -154,29 +155,25 @@ export class InvitationService {
 		/** Set false to skip email delivery (nested-users create with `sendInvites: false`). */
 		deliver = true,
 	): Promise<TInviteResult> {
-		const isOrgPath = Boolean(
-			input.organizationRoles?.length || input.organizationId || input.organizationSlug,
-		);
-		if (isOrgPath && !input.organizationId && !input.organizationSlug) {
-			throw new InvalidInvitationError();
-		}
 		if (!input.name) {
 			throw InvalidInvitationError.requiresName();
 		}
 
-		// Bulk-file convenience: a slug stands in for the UUID. Unknown slug
-		// is a domain error so the bulk loop reports it per row.
-		const organizationId = input.organizationId ?? (input.organizationSlug
-			? await this.resolveSlug(input.organizationSlug)
-			: undefined);
+		// K12 (PH-UNDANG): there is no application-level invitation any more.
+		// Bulk-file convenience: a slug stands in for the UUID (an unknown slug
+		// is a domain error so the bulk loop reports it per row); without
+		// either, the single live organization is used.
+		const organizationId =
+			input.organizationId ??
+			(input.organizationSlug
+				? await this.resolveSlug(input.organizationSlug)
+				: await this.resolveSoleOrganization());
 
 		// Comma-join, dedupe preserving order: the storage shape mirrors
 		// Better Auth's `auth.members.role` multi-role convention. The base
 		// `member` role is always added (P7-4), so the claimed membership
 		// carries it too.
-		const organizationRole = isOrgPath
-			? withBaseMemberRole(input.organizationRoles ?? []).join(',')
-			: null;
+		const organizationRole = withBaseMemberRole(input.organizationRoles ?? []).join(',');
 
 		// Overwrite rule: reuse the pending invitation + pre-created user.
 		const existingPending = await this.invitations.findPendingByEmail(
@@ -199,9 +196,9 @@ export class InvitationService {
 				// Sync context: the row must describe THIS invite, otherwise the
 				// email renders the stale template and claim attaches the wrong
 				// organization (or none).
-				type: isOrgPath ? 'org' : 'app',
+				type: 'org',
 				name: input.name,
-				organizationId: isOrgPath ? (organizationId ?? null) : null,
+				organizationId,
 				orgRole: organizationRole,
 			});
 			const updated = await this.invitations.findById(existingPending.id);
@@ -271,10 +268,10 @@ export class InvitationService {
 		const { token, tokenHash } = generateInvitationToken();
 		const invitation = await this.invitations.create({
 			id: crypto.randomUUID(),
-			type: isOrgPath ? 'org' : 'app',
+			type: 'org',
 			email: input.email,
 			name: input.name ?? null,
-			organizationId: organizationId ?? null,
+			organizationId,
 			orgRole: organizationRole,
 			tokenHash,
 			invitedBy: actor.userId,
@@ -609,6 +606,21 @@ export class InvitationService {
 		const id = await this.slugResolver.resolveIdBySlug(slug);
 		if (!id) {
 			throw InvalidInvitationError.unknownOrganizationSlug(slug);
+		}
+		return id;
+	}
+
+	/**
+	 * K12 (PH-UNDANG): the organization an invitation joins when the caller
+	 * sent none — the single live organization.
+	 *
+	 * @throws InvalidInvitationError When there is no live organization, or
+	 * more than one (the service must not guess which one is meant).
+	 */
+	private async resolveSoleOrganization(): Promise<string> {
+		const id = await this.slugResolver.resolveSoleOrganizationId();
+		if (!id) {
+			throw new InvalidInvitationError();
 		}
 		return id;
 	}

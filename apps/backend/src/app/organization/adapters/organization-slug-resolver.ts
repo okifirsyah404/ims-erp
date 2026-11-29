@@ -18,4 +18,14 @@ export class OrganizationSlugResolverAdapter implements IOrganizationSlugResolve
 		const organization = await this.organizations.findBySlug(slug);
 		return organization?.id ?? null;
 	}
+
+	/**
+	 * K12 (PH-UNDANG): the one live organization. The live total is checked
+	 * so a second live organization is refused instead of silently picking
+	 * the first.
+	 */
+	async resolveSoleOrganizationId(): Promise<string | null> {
+		const page = await this.organizations.paginate({ page: 1, limit: 1 });
+		return page.meta.total === 1 ? (page.data[0]?.id ?? null) : null;
+	}
 }

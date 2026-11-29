@@ -74,6 +74,7 @@ import { organizationsQueryOptions } from '@/lib/organization-api';
 import { DataTable } from '@/components/data-table/data-table';
 import type { DataTableFeatures } from '@/components/data-table/data-table-features';
 import { RowActions } from '@/components/data-table/row-actions';
+import { useConfirm } from '@/components/confirm-dialog';
 import { EmptyState, ErrorState } from '@/components/empty-state';
 import { PaginationControls } from '@/components/pagination/pagination-controls';
 import { InviteDialog } from '@/components/invite/invite-dialog';
@@ -611,6 +612,18 @@ function UserActions({
 		(canDelete && !user.deletedAt);
 	const [deleteOpen, setDeleteOpen] = useState(false);
 	const { t } = useTranslation(['admin', 'common']);
+	const confirm = useConfirm();
+
+	/** OA13 (PH-UNDANG): deactivation blocks sign-in, so it asks first. */
+	async function confirmDeactivate() {
+		const ok = await confirm({
+			title: t('users.deactivateConfirmTitle'),
+			description: t('users.deactivateConfirmDescription', { email: user.email }),
+			confirmLabel: t('users.deactivate'),
+			destructive: true,
+		});
+		if (ok) onDeactivate();
+	}
 
 	if (!hasActions) {
 		return <span className='text-xs text-muted-foreground'>—</span>;
@@ -633,7 +646,7 @@ function UserActions({
 						label: t('users.deactivate'),
 						icon: UserX,
 						hidden: !(canUpdate && isActive),
-						onSelect: onDeactivate,
+						onSelect: () => void confirmDeactivate(),
 					},
 					{
 						key: 'restore',

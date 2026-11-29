@@ -22,6 +22,7 @@ import type { IUserManagementAuthGateway } from '../../src/app/user/contracts/us
 import type { AuditService } from '../../src/app/audit/services/audit.service';
 import type { ExportedNotificationService } from '../../src/app/notification/services/exported-notification.service';
 import {
+	InvalidInvitationError,
 	InvitationNotFoundError,
 	InvitationPendingExistsError,
 } from '../../src/app/user/errors/invitation.errors';
@@ -103,6 +104,8 @@ function makeService(
 		pending?: TUserInvitationSelect | null;
 		invitation?: TUserInvitationSelect | null;
 		user?: TUserSelect | null;
+		/** The single live organization (K12); `null` = none or several. */
+		soleOrganizationId?: string | null;
 	} = {},
 ) {
 	const invitations = {
@@ -128,7 +131,14 @@ function makeService(
 		delete: mock(() => Promise.resolve()),
 	};
 	const mailer = { sendInvite: mock(() => Promise.resolve()) };
-	const slugResolver = { resolveIdBySlug: mock(() => Promise.resolve('org-a')) };
+	const slugResolver = {
+		resolveIdBySlug: mock(() => Promise.resolve('org-a')),
+		resolveSoleOrganizationId: mock(() =>
+			Promise.resolve(
+				options.soleOrganizationId === undefined ? ORG_A : options.soleOrganizationId,
+			),
+		),
+	};
 	const gateway = {};
 	const audit = { record: mock(() => Promise.resolve()) };
 	const notifications = { notify: mock(() => Promise.resolve()) };
@@ -218,9 +228,9 @@ describe('InvitationService — tenant rules on the overwrite path', () => {
 		);
 	});
 
-	test('rejects an app-level invite that would downgrade an org pending invite', async () => {
+	test('PH-UNDANG: an invite without an organization rejects a pending invite of another organization', async () => {
 		const { service, invitations } = makeService({
-			pending: makeInvitation({ organizationId: ORG_A }),
+			pending: makeInvitation({ organizationId: ORG_B }),
 		});
 
 		await expect(
@@ -254,6 +264,69 @@ describe('InvitationService — tenant rules on the overwrite path', () => {
 			'user-1',
 			'New Name',
 		);
+	});
+});
+
+describe('InvitationService — single organization (K12, PH-UNDANG)', () => {
+	test('an invite without an organization joins the single live organization', async () => {
+		const { service, invitations, slugResolver } = makeService();
+
+		await service.invite(
+			{
+				email: 'invitee@example.com',
+				name: 'Invitee',
+				organizationRoles: ['sales'],
+			},
+			ACTOR,
+		);
+
+		expect(slugResolver.resolveSoleOrganizationId).toHaveBeenCalledTimes(1);
+		expect(invitations.create).toHaveBeenCalledWith(
+			expect.objectContaining({
+				type: 'org',
+				organizationId: ORG_A,
+				orgRole: 'member,sales',
+			}),
+		);
+	});
+
+	test('an invite without organization or roles still joins it with the base member role', async () => {
+		const { service, invitations } = makeService();
+
+		await service.invite({ email: 'invitee@example.com', name: 'Invitee' }, ACTOR);
+
+		expect(invitations.create).toHaveBeenCalledWith(
+			expect.objectContaining({ type: 'org', organizationId: ORG_A, orgRole: 'member' }),
+		);
+	});
+
+	test('an explicit organization is used as sent, without a lookup', async () => {
+		const { service, invitations, slugResolver } = makeService();
+
+		await service.invite(
+			{
+				email: 'invitee@example.com',
+				name: 'Invitee',
+				organizationId: ORG_B,
+				organizationRoles: ['sales'],
+			},
+			ACTOR,
+		);
+
+		expect(slugResolver.resolveSoleOrganizationId).not.toHaveBeenCalled();
+		expect(invitations.create).toHaveBeenCalledWith(
+			expect.objectContaining({ organizationId: ORG_B }),
+		);
+	});
+
+	test('is refused before any write when there is not exactly one live organization', async () => {
+		const { service, invitations, users } = makeService({ soleOrganizationId: null });
+
+		await expect(
+			service.invite({ email: 'invitee@example.com', name: 'Invitee' }, ACTOR),
+		).rejects.toBeInstanceOf(InvalidInvitationError);
+		expect(users.createPendingUser).not.toHaveBeenCalled();
+		expect(invitations.create).not.toHaveBeenCalled();
 	});
 });
 

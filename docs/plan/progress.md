@@ -12,6 +12,73 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-11-30 - PH-UNDANG invite without an organization, confirmations (ERP-0210)
+
+**Scope.** PH-UNDANG (OA12, OA13, K12) from `peta-kode-oki.md`. Branch
+`feat/erp-0210-ph-undang` from `origin/main` (`22662038`). ERP-0210 claimed
+after checking `main`, all branches and PRs (#209 holds ERP-0209).
+
+**Grill answers (Oki, 2026-11-30, opencode question tool).** (1) The service
+gets the single organization through the existing user→organization port:
+`IOrganizationSlugResolverPort.resolveSoleOrganizationId()` (null when 0 or
+more than 1 live organization). (2) Application-level invitations (no
+organization) are removed entirely; a role is required in the dialog.
+(3) Bulk paste uses `email, name, role`; a sheet's `organizationSlug` column is
+ignored; the download template is unchanged (new task, noted in the code
+map). (4) Not exactly one live organization → the existing
+`InvalidInvitationError` (no new api key). (5) Cancel invitation also asks
+for confirmation, besides delete invitation and deactivate user. (6) No new
+seeder data (invitations are created through the UI during UAT). (7) Work up
+to a local commit, no push.
+
+**Gate 1/2.** No schema, table, column, route or guard change. One method
+added to an existing cross-module port (contract only, implemented by the
+organization adapter over `IOrganizationRepository.paginate`, live rows
+only). `docs/database/` reviewed and unchanged; `role-permission.md` not
+regenerated (no route or grant change). HR already cannot see Invite (`hr`
+holds `member: ['read']` only since P7-4; the route is `requireGlobalAdmin`).
+
+**Changed.** Backend: `user/services/invitation.service.ts` (every invite is
+an org invite; `organizationId` → slug → sole organization),
+`user/contracts/organization-slug-resolver.port.ts`,
+`organization/adapters/organization-slug-resolver.ts`. Web-admin:
+`components/invite/invite-dialog.tsx` (organization picker and
+`OrganizationSelect` removed, role required, bulk in `org` format, file rows
+pinned to the active organization), `components/admin/pending-invitations-panel.tsx`
+(`useConfirm` for cancel and delete, status tooltips, empty-state hint),
+`routes/_authed/admin/users/index.tsx` (`useConfirm` for deactivate).
+Locales `admin.ts` en/id: removed `invite.organization`,
+`invite.organizationPlaceholder`, `invite.organizationEmpty`,
+`invite.noOrganization`, `invite.rowsPlaceholderAdmin`, `invite.rowsHintAdmin`;
+added `invite.organizationAuto`, `invitations.emptyHint`,
+`invitations.pendingHint`, `invitations.expiredHint`,
+`invitations.cancelConfirm{Title,Description,Action}`,
+`invitations.deleteConfirm{Title,Description}`,
+`users.deactivateConfirm{Title,Description}`; reworded `invite.fileHint`.
+Test: `test/unit/invitation.service.test.ts` (+4, one app-level test
+rewritten for the single organization).
+
+**Checks.** The worktree had no `.env`; backend tests ran with the CI dummy
+env from `main-test-and-build-backend.yml` (no secrets). `bun install` first
+(fresh worktree).
+- `bun test test/unit/invitation.service.test.ts` (apps/backend): 18 pass, 0 fail.
+- `bun test` (apps/backend): 1770 pass, 0 fail.
+- `bun run test` (apps/web-admin): 241 pass, 0 fail.
+- `bun test --timeout 60000` (packages/locales): 110 pass, 0 fail (the
+  default 5 s timeout made `api` dead-keys time out once on a cold run; no
+  key failure).
+- `bun run typecheck` (apps/backend): exit 0;
+  `bunx tsc -p tsconfig.app.json --noEmit` (apps/web-admin): exit 0.
+- `bun run lint` (root): 7/7 tasks, 0 errors (warnings are pre-existing,
+  none in the changed files).
+- Seeder (A-10): unchanged by decision; not run (no local database).
+
+**Open.** Browser UAT `docs/adjustment/5-pengerjaan/uat/PH-UNDANG.md` steps
+1-7 and 9 (no browser + database session). Push waits for them.
+
+**Next task.** Run the PH-UNDANG browser UAT (it also unblocks M12-2 step 4),
+then No 4 P7-7 / No 9 PH-MASUK per `peta-kode-oki.md`.
+
 ## 2026-11-29 - M12-15 cancelled (KF-R3), docs only
 
 **Decision (Oki, 2026-11-29, grill session).** No user (owner and app admin
