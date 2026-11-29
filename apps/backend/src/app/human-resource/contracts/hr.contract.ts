@@ -4,6 +4,8 @@ import { organizationRoleSchema } from '@ims-erp/common';
 import {
 	EMPLOYMENT_STATUSES,
 	EMPLOYMENT_TYPES,
+	FREELANCE_RATE_TYPES,
+	PLACEMENTS,
 	WORK_TYPES,
 	type TEmployeeSelect,
 } from '@drizzle/schemas/human-resource.schema';
@@ -55,6 +57,12 @@ export const employeeBaseSchema = z.object({
 	employmentStatus: z.enum(EMPLOYMENT_STATUSES).default('active'),
 	employmentType: z.enum(EMPLOYMENT_TYPES).default('permanent'),
 	workType: z.enum(WORK_TYPES).default('onsite'),
+	/** B-45 (KL-1): office or field (default office). */
+	placement: z.enum(PLACEMENTS).default('office'),
+	/** B-45 (KL-4): freelance only; dropped for any other employment type. */
+	freelanceRateType: z.enum(FREELANCE_RATE_TYPES).nullish(),
+	/** B-45 (KL-4): IDR minor units per valid day; required when paid daily. */
+	freelanceDailyRate: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER).nullish(),
 	hireDate: z.iso.date().nullish(),
 	terminationDate: z.iso.date().nullish(),
 	managerEmployeeId: z.uuid().nullish(),
@@ -68,8 +76,19 @@ export const createEmployeeSchema = employeeBaseSchema.extend({
 	organizationRoles: z.array(organizationRoleSchema).min(1).optional(),
 });
 
-/** Patch: everything optional, identity columns never change here. */
+/**
+ * Patch: everything optional, identity columns never change here.
+ *
+ * @remarks
+ * B-45-F1: the defaulted fields are redeclared without their default, so a
+ * patch that omits them leaves them as they are (`.partial()` alone kept the
+ * defaults and reset employment status, type, work type and placement).
+ */
 export const updateEmployeeSchema = employeeBaseSchema.partial().extend({
+	employmentStatus: z.enum(EMPLOYMENT_STATUSES).optional(),
+	employmentType: z.enum(EMPLOYMENT_TYPES).optional(),
+	workType: z.enum(WORK_TYPES).optional(),
+	placement: z.enum(PLACEMENTS).optional(),
 	employeeCode: z
 		.string()
 		.trim()
@@ -92,6 +111,7 @@ export const employeeListQuerySchema = z.object({
 	scope: z.enum(['all', 'organization', 'company']).default('all'),
 	employmentType: z.enum(EMPLOYMENT_TYPES).optional(),
 	workType: z.enum(WORK_TYPES).optional(),
+	placement: z.enum(PLACEMENTS).optional(),
 	/** On `auth.users` (ERP-0034): resolved to user ids through the user module. */
 	gender: z.enum(['male', 'female']).optional(),
 	maritalStatus: z.enum(['single', 'married', 'divorced', 'widowed']).optional(),

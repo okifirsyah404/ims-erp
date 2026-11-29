@@ -44,6 +44,15 @@ export interface ISiteAttendanceRepository {
 	): Promise<{ distanceMeters: number; within: boolean } | null>;
 
 	findById(id: string): Promise<TSiteAttendanceSelect | null>;
+	/**
+	 * B-45 (KL-4): accepted check-ins (`verified`, live) of the given employees
+	 * between two business dates, with the project code.
+	 */
+	verifiedDays(
+		employeeIds: string[],
+		from: string,
+		to: string,
+	): Promise<{ employeeId: string; businessDate: string; projectId: string; projectCode: string }[]>;
 	/** The live row of one employee on one project on a date. */
 	findDay(projectId: string, employeeId: string, date: string): Promise<TSiteAttendanceSelect | null>;
 	create(data: TSiteAttendanceData): Promise<TSiteAttendanceSelect>;

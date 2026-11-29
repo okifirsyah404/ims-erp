@@ -19,6 +19,7 @@ import { Route as AuthedOvertimeRouteImport } from './routes/_authed.overtime'
 import { Route as AuthedPayslipsRouteImport } from './routes/_authed.payslips'
 import { Route as AuthedProfileRouteImport } from './routes/_authed.profile'
 import { Route as AuthedProjectsRouteImport } from './routes/_authed.projects'
+import { Route as AuthedReportsRouteImport } from './routes/_authed.reports'
 import { Route as AuthedScheduleRouteImport } from './routes/_authed.schedule'
 import { Route as AuthedSignatureRouteImport } from './routes/_authed.signature'
 import { Route as AuthedTasksRouteImport } from './routes/_authed.tasks'
@@ -75,6 +76,11 @@ const AuthedProjectsRoute = AuthedProjectsRouteImport.update({
   path: '/projects',
   getParentRoute: () => AuthedRoute,
 } as any)
+const AuthedReportsRoute = AuthedReportsRouteImport.update({
+  id: '/reports',
+  path: '/reports',
+  getParentRoute: () => AuthedRoute,
+} as any)
 const AuthedScheduleRoute = AuthedScheduleRouteImport.update({
   id: '/schedule',
   path: '/schedule',
@@ -116,6 +122,7 @@ export interface FileRoutesByFullPath {
   '/payslips': typeof AuthedPayslipsRoute
   '/profile': typeof AuthedProfileRoute
   '/projects': typeof AuthedProjectsRouteWithChildren
+  '/reports': typeof AuthedReportsRoute
   '/schedule': typeof AuthedScheduleRoute
   '/signature': typeof AuthedSignatureRoute
   '/tasks': typeof AuthedTasksRoute
@@ -131,6 +138,7 @@ export interface FileRoutesByTo {
   '/overtime': typeof AuthedOvertimeRoute
   '/payslips': typeof AuthedPayslipsRoute
   '/profile': typeof AuthedProfileRoute
+  '/reports': typeof AuthedReportsRoute
   '/schedule': typeof AuthedScheduleRoute
   '/signature': typeof AuthedSignatureRoute
   '/tasks': typeof AuthedTasksRoute
@@ -150,6 +158,7 @@ export interface FileRoutesById {
   '/_authed/payslips': typeof AuthedPayslipsRoute
   '/_authed/profile': typeof AuthedProfileRoute
   '/_authed/projects': typeof AuthedProjectsRouteWithChildren
+  '/_authed/reports': typeof AuthedReportsRoute
   '/_authed/schedule': typeof AuthedScheduleRoute
   '/_authed/signature': typeof AuthedSignatureRoute
   '/_authed/tasks': typeof AuthedTasksRoute
@@ -170,6 +179,7 @@ export interface FileRouteTypes {
     | '/payslips'
     | '/profile'
     | '/projects'
+    | '/reports'
     | '/schedule'
     | '/signature'
     | '/tasks'
@@ -185,6 +195,7 @@ export interface FileRouteTypes {
     | '/overtime'
     | '/payslips'
     | '/profile'
+    | '/reports'
     | '/schedule'
     | '/signature'
     | '/tasks'
@@ -203,6 +214,7 @@ export interface FileRouteTypes {
     | '/_authed/payslips'
     | '/_authed/profile'
     | '/_authed/projects'
+    | '/_authed/reports'
     | '/_authed/schedule'
     | '/_authed/signature'
     | '/_authed/tasks'
@@ -289,6 +301,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedProjectsRouteImport
       parentRoute: typeof AuthedRoute
     }
+    '/_authed/reports': {
+      id: '/_authed/reports'
+      path: '/reports'
+      fullPath: '/reports'
+      preLoaderRoute: typeof AuthedReportsRouteImport
+      parentRoute: typeof AuthedRoute
+    }
     '/_authed/schedule': {
       id: '/_authed/schedule'
       path: '/schedule'
@@ -357,6 +376,7 @@ interface AuthedRouteChildren {
   AuthedPayslipsRoute: typeof AuthedPayslipsRoute
   AuthedProfileRoute: typeof AuthedProfileRoute
   AuthedProjectsRoute: typeof AuthedProjectsRouteWithChildren
+  AuthedReportsRoute: typeof AuthedReportsRoute
   AuthedScheduleRoute: typeof AuthedScheduleRoute
   AuthedSignatureRoute: typeof AuthedSignatureRoute
   AuthedTasksRoute: typeof AuthedTasksRoute
@@ -372,6 +392,7 @@ const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedPayslipsRoute: AuthedPayslipsRoute,
   AuthedProfileRoute: AuthedProfileRoute,
   AuthedProjectsRoute: AuthedProjectsRouteWithChildren,
+  AuthedReportsRoute: AuthedReportsRoute,
   AuthedScheduleRoute: AuthedScheduleRoute,
   AuthedSignatureRoute: AuthedSignatureRoute,
   AuthedTasksRoute: AuthedTasksRoute,

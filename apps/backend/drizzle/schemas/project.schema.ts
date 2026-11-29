@@ -298,9 +298,11 @@ export const tasks = projectSchema.table(
 		position: integer('position').notNull().default(0),
 		title: text('title').notNull(),
 		stage: text('stage').$type<ProjectStage>().notNull(),
-		/** Logical reference to auth.users.id; must hold `task:update`. */
+		/** Logical reference to auth.users.id; holds `task:update` or is an active employee with a login (B-45). */
 		assigneeUserId: text('assignee_user_id'),
 		dueDate: date('due_date'),
+		/** B-45 (KL-9): optional field start time HH:MM (Asia/Jakarta). */
+		fieldStartTime: varchar('field_start_time', { length: 5 }),
 		status: text('status').$type<TaskStatus>().notNull().default('todo'),
 		doneBy: text('done_by'),
 		doneAt: unixTimestampNullable('done_at'),

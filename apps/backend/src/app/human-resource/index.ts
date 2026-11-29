@@ -11,6 +11,8 @@ import { EmployeeController } from './controllers/employee.controller';
 import { LeaveController } from './controllers/leave.controller';
 import { HrPeopleController } from './controllers/people.controller';
 import { SalaryController } from './controllers/salary.controller';
+import { FreelancePayController } from './controllers/freelance-pay.controller';
+import { WorkReportController } from './controllers/work-report.controller';
 import { TaskController } from './controllers/task.controller';
 import { ScheduleController } from './controllers/schedule.controller';
 import { SalaryPeriodController } from './controllers/salary-period.controller';
@@ -30,6 +32,8 @@ export * from './container';
 export * from './controllers/employee.controller';
 export { registerPayrollPayDaySchedule } from './queues/payroll-pay-day.queue';
 export { startPayrollPayDayWorker } from './queues/payroll-pay-day.worker';
+export { registerWorkReportReminderSchedule } from './queues/work-report-reminder.queue';
+export { startWorkReportReminderWorker } from './queues/work-report-reminder.worker';
 export { startAgreementPdfWorker } from './queues/agreement-pdf.worker';
 export { startPayslipPdfWorker } from './queues/payslip-pdf.worker';
 export type { ExportedEmployeeService } from './services/exported-employee.service';
@@ -50,6 +54,10 @@ export function humanResourceModule() {
 		.use(TaskController.plugin())
 		.use(ScheduleController.plugin())
 		.use(SalaryController.plugin())
+		// B-45 (KL-4): freelance pay recap.
+		.use(FreelancePayController.plugin())
+		// B-44 (LK-1 to LK-7): daily work reports, HR and owner side.
+		.use(WorkReportController.plugin())
 		.use(SalaryPeriodController.plugin())
 		.use(PayrollSettingsController.plugin())
 		.use(EmployeeDocumentController.plugin())
