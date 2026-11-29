@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import type { TCompanyProfile } from '@/lib/company-api';
 import { cashBankAccountsQueryOptions, type TCashBankAccount } from '@/lib/finance-api';
 import { formatBusinessDate } from '@/lib/format';
-import type { TInvoiceDetail, TScheduleRow } from '@/lib/invoice-api';
+import type { TInvoiceBank, TInvoiceDetail, TScheduleRow } from '@/lib/invoice-api';
 import { terbilangRupiah } from '@/lib/terbilang';
 
 /** Amounts as on the company's invoice: "Rp 36.100.000" (cents only when present). */
@@ -43,7 +43,16 @@ function pickInvoiceBank(accounts: TCashBankAccount[] | undefined, usage: 'vat' 
 	return { bankName: account.bankName ?? account.name, accountNumber: account.accountNumber ?? '', accountHolder: account.accountHolder ?? '' };
 }
 
-export function InvoiceDocument({ invoice, profile }: { invoice: TInvoiceDetail; profile: TCompanyProfile | null | undefined }) {
+export function InvoiceDocument({
+	invoice,
+	profile,
+	banks: givenBanks,
+}: {
+	invoice: TInvoiceDetail;
+	profile: TCompanyProfile | null | undefined;
+	/** B-41: the PDF print view has no session, so the server sends the accounts to print. */
+	banks?: { vat: TInvoiceBank | null; nonVat: TInvoiceBank | null };
+}) {
 	const { i18n } = useTranslation();
 	const t = i18n.getFixedT('id', 'finance');
 	const order = invoice.order;
@@ -53,8 +62,8 @@ export function InvoiceDocument({ invoice, profile }: { invoice: TInvoiceDetail;
 	// Bank details come from the finance cash/bank accounts (ADR-0024 Q19): the
 	// primary active account of each invoice usage. A viewer without
 	// cash_bank:read gets no accounts and the block is simply not printed.
-	const { data: accounts } = useQuery(cashBankAccountsQueryOptions());
-	const banks = {
+	const { data: accounts } = useQuery({ ...cashBankAccountsQueryOptions(), enabled: !givenBanks });
+	const banks = givenBanks ?? {
 		vat: pickInvoiceBank(accounts, 'vat'),
 		nonVat: pickInvoiceBank(accounts, 'non_vat'),
 	};
@@ -167,6 +176,20 @@ export function InvoiceDocument({ invoice, profile }: { invoice: TInvoiceDetail;
 							<td className={cell}>{rp(item.lineTotal + item.discountAmount)}</td>
 						</tr>
 					))}
+					{/* B-41: an invoice without a sales order (B-42) prints its own lines. */}
+					{!order &&
+						(invoice.items ?? []).map((item, index) => (
+							<tr key={item.id} className='[break-inside:avoid]'>
+								<td className={cell}>{index + 1}</td>
+								<td className={cell}>
+									<div className='whitespace-pre-line text-[10pt]'>{item.description ?? '-'}</div>
+								</td>
+								<td className={cell}>{Number(item.quantity).toLocaleString('id-ID')}</td>
+								<td className={cell}>{rp(item.unitPrice)}</td>
+								{/* Before VAT: the invoice line total includes its tax. */}
+								<td className={cell}>{rp(Math.round(Number(item.quantity) * item.unitPrice))}</td>
+							</tr>
+						))}
 				</tbody>
 			</table>
 
@@ -195,7 +218,7 @@ export function InvoiceDocument({ invoice, profile }: { invoice: TInvoiceDetail;
 							</>
 						)}
 						<tr>
-							<td className={cell}>{invoice.description}</td>
+							<td className={cell}>{invoice.description ?? (order ? '' : t('doc.subTotal'))}</td>
 							<td className={`${cell} text-right`}>{rp(invoice.subtotal)}</td>
 						</tr>
 						<tr>

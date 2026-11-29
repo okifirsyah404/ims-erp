@@ -2239,6 +2239,21 @@ tidak dipakai.
 
 Tidak ada perubahan kode.
 
+## 2026-11-29 - B-41 Kirim SPH/faktur tanpa n8n (ERP-0195)
+
+Branch `feat/b-41-kirim-dokumen-tanpa-n8n`, belum di-push.
+
+- Halaman SPH (terkirim/deal) dan faktur (terbit/terbayar sebagian/lunas)
+  punya kartu **Kirim ke pelanggan**: **Siapkan PDF dan tautan**, lalu
+  **Unduh PDF**, **Salin tautan**, **WhatsApp** (`wa.me` berisi pesan dan
+  tautan) dan **Email** (`mailto:`), tanpa n8n.
+- PDF dibuat sekali dan tautannya (30 hari) dipakai ulang, juga oleh kiriman
+  otomatis n8n.
+- Faktur kini punya PDF juga, lengkap dengan rekening bank; faktur tanpa SO
+  kini mencetak barisnya sendiri (temuan saat uji, sudah ditutup).
+- Tanpa perubahan skema; butuh Chromium di server (P7-7, Oki).
+- UAT: [`5-pengerjaan/uat/B-41.md`](5-pengerjaan/uat/B-41.md), 5/5 Valid.
+
 ## 2026-11-29 - B-36 Tombol konfirmasi tiket di portal pelanggan (ERP-0193)
 
 Branch `feat/b-36-konfirmasi-tiket-portal`, belum di-push.

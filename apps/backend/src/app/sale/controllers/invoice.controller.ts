@@ -16,7 +16,7 @@ import {
 	salesOrderIdParamSchema,
 } from '../contracts/invoice.contract';
 import type { InvoiceService } from '../services/invoice.service';
-import { INVOICE_BILLING_SERVICE_TOKEN, INVOICE_SERVICE_TOKEN } from '../constants/ar-di';
+import { INVOICE_BILLING_SERVICE_TOKEN, INVOICE_DELIVERY_SERVICE_TOKEN, INVOICE_SERVICE_TOKEN } from '../constants/ar-di';
 import { TICKET_BILLING_SERVICE_TOKEN } from '../constants/di';
 
 /**
@@ -33,6 +33,7 @@ export class InvoiceController {
 		const invoices = container.resolve<InvoiceService>(INVOICE_SERVICE_TOKEN);
 		const billing = container.resolve(INVOICE_BILLING_SERVICE_TOKEN);
 		const ticketBilling = container.resolve(TICKET_BILLING_SERVICE_TOKEN);
+		const delivery = container.resolve(INVOICE_DELIVERY_SERVICE_TOKEN);
 
 		const ctxOf = (erp: ErpContext) => ({
 			organizationId: erp.organizationId,
@@ -174,6 +175,15 @@ export class InvoiceController {
 				{
 					erp: { permission: ['invoice:update'] },
 					detail: { description: 'Cancels a draft invoice (no journal impact)' },
+				},
+			)
+			// B-41: the invoice PDF link (made once, reused) for download, WhatsApp or email without n8n.
+			.post(
+				'/invoices/:id/share-link',
+				async ({ params, erp }) => ok(await delivery.shareLink(ctxOf(erp), invoiceIdParamSchema.parse(params).id)),
+				{
+					erp: { permission: ['invoice:issue'] },
+					detail: { description: 'The public PDF link of an issued, partly paid or paid invoice (renders and shares it once, then reuses it)' },
 				},
 			)
 			.post(

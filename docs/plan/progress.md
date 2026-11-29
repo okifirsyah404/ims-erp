@@ -62,6 +62,59 @@ meta shapes, two write paths); `validate-dbml.ts` OK.
 
 **Next task.** P7-2 (ADR-0006 item 6). Revision of OA5/OA6 waits for
 programmer B's confirmation.
+## 2026-11-29 - B-41 send quotations and invoices without n8n (ERP-0195)
+
+**Scope.** Step 8 task B-41 (KF-S2), from `main` (`02926816`, after B-36
+was merged).
+
+**Gate 1.** Read `docs/database/docs.dbml` (`document.documents`,
+`document.document_files`, `document.document_shares`, `sale.quotations`,
+`sale.invoices`) and `module-ownership.md` (sale, document, finance). No
+table or column changes; `logical-references.md` not needed.
+
+**Gate 2 (manual grill, answers).** Storage: the PDF stays a file of the
+source's registry row and the link a `document_shares` row (ERP-0067), no new
+table. "Made once": `DocumentService.findLiveShare` returns the open link
+while it has more than a day left, otherwise the PDF is rendered again; the
+`quotation.sent` queue reuses it too. Routes are POST (the first call creates
+the file and the link): quotations `quotation:send` when sent or won,
+invoices `invoice:issue` when issued, partly paid or paid. Invoice render:
+a public print view with a 2-minute render token bound to organization and
+invoice (no session); the printed bank accounts come through
+`ExportedFinanceService.invoiceBankAccounts` (bank, number, holder only).
+Messages follow the UI language; phone numbers are normalised with
+`libphonenumber-js`. Known limit: the PDF is not refreshed when the status
+changes while the link is valid.
+
+**Backend.** `sale/utils/pdf-link.ts` (`ensurePdfLink`),
+`QuotationDeliveryService.shareLink`, `InvoiceDeliveryService` (+ token,
+registration), `InvoiceRenderController`, two share-link routes,
+`SalesPdfUnavailableError` (503 not configured / 422 not registered) and
+`SalesNotShareableError`; `DocumentService.findLiveShare`;
+`ExportedFinanceService.invoiceBankAccounts`. The authorization test
+containers register the two delivery tokens.
+
+**Web-admin.** `components/sales/send-document-card.tsx` on the quotation and
+invoice pages (prepare, then Download PDF / Copy link / WhatsApp / Email),
+`lib/share-links.ts`, public `/print/invoices/$invoiceId`, `InvoiceDocument`
+takes the server's accounts and prints the lines of an invoice without an
+order (B-41-F1). Locales `sales`, `api` en+id with help texts.
+
+**Checks.**
+- `bun test test/unit/quotation-delivery.service.test.ts`: 15 pass (7 new); `bun test test/unit/share-links.test.ts` (web-admin): 7 pass.
+- `bun run test` (root): 8/8 (backend 1724, web-admin 241, locales 110, portal 70). `bun run lint`: 7/7, 0 errors. tsc backend and web-admin clean; web-admin build clean.
+- `bun docs/database/validate-dbml.ts`: OK. `bun docs/architecture/gen-role-permission.ts`: 823 routes (adds the two share-link routes and the invoice render route).
+- UAT `docs/adjustment/5-pengerjaan/uat/B-41.md`: 5/5 Valid with the local Chromium: SPH 0002/QT rendered once (about 5 s) and reused, opened without a session (302 to the stored PDF), WhatsApp `wa.me/6281234567890` with text and link, Copy link toast; invoices DEMO/INV/B42/0001 and 0003/INV rendered with the bank accounts; a draft invoice 422, `sales_seed` 403, a wrong render token 404.
+
+**Seed (A-10).** None: the PDF needs a document filed in the registry by
+the app (a seeded row answers 422); the dev DB's sent/won quotations and
+issued invoices cover the walk-through.
+
+**docs/database/.** `module-ownership.md` updated (document
+`findLiveShare`, finance `invoiceBankAccounts`, sale B-41 note);
+`docs.dbml` reviewed and unchanged.
+
+**Next task.** See `peta-kode-dafrin.md` order (B-38 needs its design first).
 
 ## 2026-11-29 - B-36 ticket confirmation in the customer portal (ERP-0193)
 

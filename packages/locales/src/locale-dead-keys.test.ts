@@ -116,6 +116,9 @@ const DYNAMIC_PREFIXES = [
 	'aftersales.ticketNotBillable.',
 	// B-40: the customer history composes `crm:history.tab.${tab}`.
 	'history.tab.',
+	// B-41: SalesPdfUnavailableError / SalesNotShareableError compose their keys.
+	'sales.pdfUnavailable.',
+	'sales.notShareable.',
 	// The code number settings page labels server values (schema, code type,
 	// reset policy) by composing the key.
 	'settings:numbering.section.',

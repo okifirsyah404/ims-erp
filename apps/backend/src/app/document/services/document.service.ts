@@ -399,6 +399,30 @@ export class DocumentService {
 		return { id: document.id, fileName: row.fileName };
 	}
 
+	/**
+	 * The public link already open for a source document's newest file, so a
+	 * sender reuses it instead of rendering and sharing again (B-41).
+	 *
+	 * @param minRemainingMs - A link closer to expiry than this is not reused
+	 * @returns `null` when the source is not registered, is void, has no live
+	 * file, or has no unrevoked link with enough time left
+	 */
+	async findLiveShare(
+		source: { module: string; sourceType: string; sourceId: string },
+		minRemainingMs: number,
+	): Promise<{ token: string; expiresAt: string | null; fileName: string } | null> {
+		const document = await this.repository.findLiveBySource(source.module, source.sourceType, source.sourceId);
+		if (!document) return null;
+		const [file] = await this.repository.listFiles(document.id);
+		if (!file) return null;
+		const keepUntil = Date.now() + minRemainingMs;
+		const share = (await this.repository.listShares(document.id)).find(
+			(row) => !row.isRevoked && row.token && (!row.expiresAt || row.expiresAt.getTime() > keepUntil),
+		);
+		if (!share?.token) return null;
+		return { token: share.token, expiresAt: share.expiresAt?.toISOString() ?? null, fileName: file.fileName };
+	}
+
 	/** Removes a file (soft delete) and records it on the trail. */
 	async deleteFile(id: string, fileId: string, actorUserId: string): Promise<void> {
 		const document = await this.repository.findById(id);

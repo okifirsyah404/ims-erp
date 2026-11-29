@@ -29,6 +29,7 @@ import { Textarea } from '@ims-erp/ui/components/textarea';
 import { DataTable } from '@/components/data-table/data-table';
 import type { DataTableFeatures } from '@/components/data-table/data-table-features';
 import { CreateOrderDialog } from '@/components/sales/create-order-dialog';
+import { SendDocumentCard } from '@/components/sales/send-document-card';
 import { toast } from '@/components/toast';
 import { authClient } from '@/lib/auth-client';
 import { formatBusinessDate, formatDateTime, formatIdr } from '@/lib/format';
@@ -39,6 +40,7 @@ import {
 	QUOTATION_OPEN_STATUSES,
 	QUOTATION_STATUS_VARIANT,
 	quotationQueryOptions,
+	quotationShareLink,
 	reviseQuotation,
 	sendQuotation,
 	submitQuotation,
@@ -272,6 +274,17 @@ function QuotationDetailPage() {
 					{t('sales:quotation.lostReason')}: {t(`sales:lostReason.${data.lostReason}`)}
 					{data.lostNote ? ` — ${data.lostNote}` : ''}
 				</p>
+			)}
+
+			{/* B-41: download the SPH PDF or send its link by WhatsApp or email, without n8n. */}
+			{canSend && ['approved', 'sent', 'won'].includes(data.status) && (
+				<SendDocumentCard
+					kind='quotation'
+					code={data.code}
+					customer={{ name: customer.name, phone: customer.whatsapp ?? customer.phone, email: customer.email }}
+					shareable={data.status === 'sent' || data.status === 'won'}
+					fetchLink={() => quotationShareLink(data.id)}
+				/>
 			)}
 
 			<div className='grid gap-6 lg:grid-cols-2'>

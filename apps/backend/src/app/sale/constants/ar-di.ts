@@ -2,6 +2,7 @@ import type { ReceiptLedgerService } from '../services/receipt-ledger.service';
 import type { InjectionToken } from 'tsyringe';
 import type { InvoiceService } from '../services/invoice.service';
 import type { InvoiceBillingService } from '../services/invoice-billing.service';
+import type { InvoiceDeliveryService } from '../services/invoice-delivery.service';
 import type { TInvoiceRepository } from '../contracts/invoice.repository.interface';
 import type { IExportedInvoiceService } from '../contracts/exported-invoice.contract';
 import type { IInvoicePaymentPort } from '../contracts/invoice-payment.port';
@@ -17,6 +18,9 @@ export const INVOICE_REPOSITORY_TOKEN: InjectionToken<TInvoiceRepository> =
 
 /** Billing an order by terms, the invoice page and voiding (M02 web, restored after PR #68). */
 export const INVOICE_BILLING_SERVICE_TOKEN: InjectionToken<InvoiceBillingService> = Symbol('INVOICE_BILLING_SERVICE_TOKEN');
+
+/** B-41: the invoice PDF link and its public print data. */
+export const INVOICE_DELIVERY_SERVICE_TOKEN: InjectionToken<InvoiceDeliveryService> = Symbol('INVOICE_DELIVERY_SERVICE_TOKEN');
 
 /** Token resolving to the `payment.gateway_payments` repository (ERP-0020). */
 export const INVOICE_PAYMENT_PORT_TOKEN: InjectionToken<IInvoicePaymentPort> = Symbol(

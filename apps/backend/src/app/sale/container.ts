@@ -20,6 +20,7 @@ import { InvoiceService } from './services/invoice.service';
 import { TicketBillingService } from './services/ticket-billing.service';
 import { InvoiceLookupService } from './services/invoice-lookup.service';
 import { QuotationDeliveryService } from './services/quotation-delivery.service';
+import { InvoiceDeliveryService } from './services/invoice-delivery.service';
 import { BullQuotationSentDispatcher } from './queues/quotation-sent.queue';
 import {
 	QUOTATION_REPOSITORY_TOKEN,
@@ -44,6 +45,7 @@ import {
 	INVOICE_REPOSITORY_TOKEN,
 	INVOICE_SERVICE_TOKEN,
 	INVOICE_BILLING_SERVICE_TOKEN,
+	INVOICE_DELIVERY_SERVICE_TOKEN,
 	INVOICE_PAYMENT_PORT_TOKEN,
 	RECEIPT_LEDGER_SERVICE_TOKEN,
 	EXPORTED_INVOICE_SERVICE_TOKEN,
@@ -105,4 +107,6 @@ export function registerSales(container: DependencyContainer): void {
 	container.register(SALES_FULFILMENT_SERVICE_TOKEN, { useClass: SalesFulfilmentService });
 	container.register(QUOTATION_SENT_DISPATCHER_TOKEN, { useClass: BullQuotationSentDispatcher });
 	container.register(QUOTATION_DELIVERY_SERVICE_TOKEN, { useClass: QuotationDeliveryService });
+	// B-41: invoice PDF link (download, WhatsApp, email without n8n).
+	container.register(INVOICE_DELIVERY_SERVICE_TOKEN, { useClass: InvoiceDeliveryService });
 }
