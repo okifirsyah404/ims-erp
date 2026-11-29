@@ -12,6 +12,57 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-11-29 - P7-1 audit write paths (ERP-0194)
+
+**Scope.** Step 7 task P7-1 (OA5–OA7, L-1), from `main` (`02926816`).
+
+**Gate 1 / Gate 2.** Read `docs/database/docs.dbml` (`audit.audit_logs`)
+and the audit schema; no table, column or index change, so no migration.
+Grill answers (owner of the task, 2026-11-29, recorded as a revision of
+OA5/OA6 in `docs/adjustment/2-keputusan/bahan-keputusan-modul-oki.md`):
+member role change, member removal and account (de)activation stay
+fire-and-forget (Better Auth writes, not a Drizzle transaction); a role
+change from the admin users page is recorded twice (`meta.source`
+`user_admin` and `organization`); approval actions and `export.performed`
+are added now for P7-3/M12-16; self-approval is `meta.self_approved`
+(OA7 form a) via a static helper, no `meta` index; old roles come back from
+the organization module (`previousRole`), never from a user-module query.
+Boundaries checked against `elysia-module` / `elysia-layered-architecture`.
+
+**Backend.** `IAuditRepository.insert(entry, tx?)`, `AuditRepository`
+writes on `tx ?? database`; `AuditService.recordInTx` (throws);
+`AuditWriter.recordInTx` + `AuditWriter.selfApproved`; 8 actions and 8
+target types; audit read filter knows the new target types;
+`OrganizationService.updateMemberRole/removeMember` write
+`member.roleChanged` (old/new roles) and `member.removed` (audit injected as
+an optional last argument, like the transaction runner); the controller
+passes the session actor; the member-role port carries the actor and returns
+`previousRole`; `UserAdminService.updateRoles` records `source: user_admin`
+with old/new roles; `SALES_`, `PROCUREMENT_`, `HUMAN_RESOURCE_`,
+`PAYMENT_AUDIT_WRITER_TOKEN` registered per module.
+
+**Web admin.** Audit page: readable action names, role `old → new`, badges
+"via Users page" and "Self-approved", how-to panel (dismissible, remembered
+per browser), (i) hint on the Metadata column; new actions and targets in the
+filters; locales `admin` en + id.
+
+**Checks.**
+- `bun test test/unit/audit-writer.test.ts test/unit/user-admin.service.test.ts test/unit/organization-member-roles.test.ts`: 29 pass.
+- `bun run test` (root): 8/8 (backend 1729, web-admin 234, locales 110, portal 70, landing 25, employee 5, react-email 6). `bun run lint`: 0 errors. `bun run typecheck`: 6/6; `apps/web-admin` `bunx tsc -p tsconfig.app.json --noEmit` clean.
+- `bun docs/database/gen-logical-references.ts` (no content change) and `bun docs/database/validate-dbml.ts`: OK.
+- Throwaway Postgres + Redis containers: `drizzle:migrate` applied, `drizzle:seed` twice (audit demo 4, then 0); backend on :3994: role change from Organizations and from Users, member removal, `GET /admin/audit` — rows as expected. Containers removed.
+- UAT `docs/adjustment/5-pengerjaan/uat/P7-1.md`: 5/5 Valid (over HTTP + unit tests; the in-app browser could not load the Vite dev server, so the audit page was not checked visually).
+- Backend tests in a fresh worktree need `apps/backend/.env`; the CI test env values from `.github/workflows/main-test-and-build-backend.yml` work.
+
+**Seed (A-10).** `audit-demo.seeder.ts`: 4 demo rows with fixed ids
+(dev only, needs the seed admin and organization).
+
+**docs/database/.** `docs.dbml` notes on `audit.audit_logs` (vocabulary,
+meta shapes, two write paths); `validate-dbml.ts` OK.
+
+**Next task.** P7-2 (ADR-0006 item 6). Revision of OA5/OA6 waits for
+programmer B's confirmation.
+
 ## 2026-11-29 - B-36 ticket confirmation in the customer portal (ERP-0193)
 
 **Scope.** Step 8 task B-36 (FU10, full flow 10), from `main` (`b55f4bff`,

@@ -1,4 +1,5 @@
 import { inject, injectable } from 'tsyringe';
+import type { TTx } from '@drizzle/types';
 import { pinoLogger } from '@providers/logger/logger';
 import { AUDIT_REPOSITORY_TOKEN } from '../constants/di';
 import type {
@@ -9,11 +10,19 @@ import type {
 export type { TAuditEntry };
 
 /**
- * Append-only audit writer for user-management events.
+ * Append-only audit writer for every audited domain.
  *
  * @remarks
- * Fire-and-forget by contract: callers never block on audit persistence, and
- * an audit failure is logged, never thrown into the business flow.
+ * Two write paths (P7-1, OA5):
+ *
+ * - {@link record} - fire-and-forget: callers never block on audit
+ *   persistence, and an audit failure is logged, never thrown into the
+ *   business flow. Member role changes, member removal and account
+ *   activation/deactivation use this path (OA5/OA6 revision 2026-11-29).
+ * - {@link recordInTx} - mandatory: written on the caller's transaction and
+ *   throws on failure, so a failed audit write rolls the business change
+ *   back. Used for self-approvals (`meta.self_approved`, P7-3) and exports
+ *   (M12-16).
  *
  * Persistence goes through {@link IAuditRepository} — this service holds no
  * Drizzle handle and issues no SQL.
@@ -38,5 +47,15 @@ export class AuditService {
 				'audit write failed',
 			);
 		}
+	}
+
+	/**
+	 * Writes one mandatory entry on the caller's transaction.
+	 *
+	 * @param tx - The transaction holding the business change
+	 * @throws The repository error, unchanged, so the transaction aborts
+	 */
+	async recordInTx(entry: TAuditEntry, tx: TTx): Promise<void> {
+		await this.repository.insert(entry, tx);
 	}
 }

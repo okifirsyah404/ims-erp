@@ -129,6 +129,18 @@ export const AUDIT_ACTIONS = [
 	'receivable.write_off_requested',
 	'receivable.write_off_cancelled',
 	'receivable.write_off_approved',
+	// --- P7-1 (OA6, OA7 a): approvals and exports. A self-approval is the
+	// same `*.approved` action with `meta.self_approved = true`, never a
+	// separate action. Writers for these modules are registered per module
+	// (`*_AUDIT_WRITER_TOKEN`); the call sites land in P7-3 and M12-16. ---
+	'quotation.approved',
+	'sales_order.approved',
+	'purchase_order.approved',
+	'payment.approved',
+	'expense_claim.approved',
+	'cash_advance.approved',
+	'payroll.approved',
+	'export.performed',
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 

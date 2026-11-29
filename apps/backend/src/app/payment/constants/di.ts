@@ -1,4 +1,5 @@
 import type { InjectionToken } from 'tsyringe';
+import type { AuditWriter } from '@shared/audit';
 import type { IGatewayRepository } from '../contracts/gateway.repository.interface';
 import type { IPaymentLedgerGateway } from '../contracts/payment-ledger.gateway.interface';
 import type { IPaymentRepository } from '../contracts/payment.repository.interface';
@@ -47,3 +48,10 @@ export const PAYMENT_CODE_NUMBERING_REPOSITORY_TOKEN: InjectionToken<PaymentCode
 export const PAYMENT_NUMBERING_SERVICE_TOKEN: InjectionToken<PaymentNumberingService> = Symbol(
 	'PAYMENT_NUMBERING_SERVICE_TOKEN',
 );
+
+/**
+ * Token resolving to this module's {@link AuditWriter} (P7-1). Approvals that
+ * must be audited in the same transaction (`recordInTx`, self-approval meta)
+ * go through it.
+ */
+export const PAYMENT_AUDIT_WRITER_TOKEN: InjectionToken<AuditWriter> = Symbol('PAYMENT_AUDIT_WRITER');

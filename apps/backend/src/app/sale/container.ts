@@ -51,6 +51,10 @@ import {
 
 import type { DependencyContainer } from 'tsyringe';
 
+import { AUDIT_SERVICE_TOKEN } from '@app/audit/constants/di';
+import type { AuditService } from '@app/audit/services/audit.service';
+import { AuditWriter } from '@shared/audit';
+import { SALES_AUDIT_WRITER_TOKEN } from './constants/di';
 export * from './constants/di';
 
 /**
@@ -63,6 +67,10 @@ export * from './constants/di';
  * @param container - The tsyringe container to populate
  */
 export function registerSales(container: DependencyContainer): void {
+	// P7-1: this module's audit writer (mandatory approvals use recordInTx).
+	container.register(SALES_AUDIT_WRITER_TOKEN, {
+		useFactory: (c) => new AuditWriter(c.resolve<AuditService>(AUDIT_SERVICE_TOKEN)),
+	});
 	container.register(QUOTATION_REPOSITORY_TOKEN, {
 		useClass: QuotationRepository,
 	});

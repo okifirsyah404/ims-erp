@@ -30,10 +30,18 @@ import { PurchaseReturnService } from './services/purchase-return.service';
 import { PurchaseTermTemplateRepository } from './repositories/purchase-term-template.repository';
 import { PurchaseTermTemplateService } from './services/purchase-term-template.service';
 
+import { AUDIT_SERVICE_TOKEN } from '@app/audit/constants/di';
+import type { AuditService } from '@app/audit/services/audit.service';
+import { AuditWriter } from '@shared/audit';
+import { PROCUREMENT_AUDIT_WRITER_TOKEN } from './constants/di';
 export * from './constants/di';
 
 /** Registers the Procurement module's repositories and services. */
 export function registerProcurement(container: DependencyContainer): void {
+	// P7-1: this module's audit writer (mandatory approvals use recordInTx).
+	container.register(PROCUREMENT_AUDIT_WRITER_TOKEN, {
+		useFactory: (c) => new AuditWriter(c.resolve<AuditService>(AUDIT_SERVICE_TOKEN)),
+	});
 	container.register(PROCUREMENT_CODE_NUMBERING_REPOSITORY_TOKEN, { useClass: ProcurementCodeNumberingRepository });
 	container.register(PROCUREMENT_NUMBERING_SERVICE_TOKEN, { useClass: ProcurementNumberingService });
 	container.register(PURCHASE_ORDER_REPOSITORY_TOKEN, { useClass: PurchaseOrderRepository });

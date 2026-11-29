@@ -70,6 +70,10 @@ import {
 	TASK_SERVICE_TOKEN,
 } from './constants/di';
 
+import { AUDIT_SERVICE_TOKEN } from '@app/audit/constants/di';
+import type { AuditService } from '@app/audit/services/audit.service';
+import { AuditWriter } from '@shared/audit';
+import { HUMAN_RESOURCE_AUDIT_WRITER_TOKEN } from './constants/di';
 export * from './constants/di';
 
 /**
@@ -82,6 +86,10 @@ export * from './constants/di';
  * tables of its own (elysia-module rule 3.3).
  */
 export function registerHumanResource(container: DependencyContainer): void {
+	// P7-1: this module's audit writer (mandatory approvals use recordInTx).
+	container.register(HUMAN_RESOURCE_AUDIT_WRITER_TOKEN, {
+		useFactory: (c) => new AuditWriter(c.resolve<AuditService>(AUDIT_SERVICE_TOKEN)),
+	});
 	container.register(EMPLOYEE_REPOSITORY_TOKEN, {
 		useClass: EmployeeRepository,
 	});

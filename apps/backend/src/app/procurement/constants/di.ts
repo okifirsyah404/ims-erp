@@ -7,6 +7,7 @@ import type { ExportedPurchaseOrderService } from '../services/exported-purchase
  * module's exported contracts (goods receipts and finance use them later).
  */
 import type { InjectionToken } from 'tsyringe';
+import type { AuditWriter } from '@shared/audit';
 import type {
 	IPurchaseOrderRepository,
 } from '../contracts/procurement.repository.interface';
@@ -42,3 +43,10 @@ export const EXPORTED_PURCHASE_ORDER_SERVICE_TOKEN: InjectionToken<ExportedPurch
 /** `procurement.purchase_term_templates` repository and use cases (ERP-0165). */
 export const PURCHASE_TERM_TEMPLATE_REPOSITORY_TOKEN: InjectionToken<IPurchaseTermTemplateRepository> = Symbol('PURCHASE_TERM_TEMPLATE_REPOSITORY');
 export const PURCHASE_TERM_TEMPLATE_SERVICE_TOKEN: InjectionToken<PurchaseTermTemplateService> = Symbol('PURCHASE_TERM_TEMPLATE_SERVICE');
+
+/**
+ * Token resolving to this module's {@link AuditWriter} (P7-1). Approvals that
+ * must be audited in the same transaction (`recordInTx`, self-approval meta)
+ * go through it.
+ */
+export const PROCUREMENT_AUDIT_WRITER_TOKEN: InjectionToken<AuditWriter> = Symbol('PROCUREMENT_AUDIT_WRITER');
