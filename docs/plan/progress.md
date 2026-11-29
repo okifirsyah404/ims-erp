@@ -12,6 +12,56 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-11-29 - PH-SPH quotation page: valid until, % discount, VAT from the tax master (ERP-0204)
+
+**Scope.** Step 8 task PH-SPH (FU3, OC4, K1, TF-1), branch
+`feat/ph-sph-halaman-penawaran` from `main` (`d3cd6c7c`).
+
+**Gate 1.** Read `docs.dbml` (`sale.quotations`, `tax.taxes`),
+`module-ownership.md` (sale, tax), `integrity-and-consistency.md` (status).
+
+**Gate 2 (manual grill, answers).** Valid until is required at the API (the
+column stays nullable for older rows); the form fills the quotation date +
+14 days. The percent discount is a screen aid: the amount is stored in
+`discount_amount`. The VAT rate is the tax master's dated `PPN` rate on the
+quotation date through `ExportedTaxService.taxInForce` (already there since
+B-33, so the task does not wait for Oki; the tax master screen stays Oki's,
+OC4); the standard 11% applies when the master has none. A different rate
+needs a reason, stored in the new `sale.quotations.vat_rate_reason
+varchar(500)` (null when the master rate applies). Expiry stays derived
+(`expired`), never a status; a list filter `expired=true` serves the
+dashboard. Revision and the reject reason already existed.
+
+**Schema.** `docs.dbml` first; migration
+`20261129201615_erp0204_quotation_vat_rate_reason` (one ADD COLUMN) inspected
+and applied to the dev database.
+
+**Backend.** Contract: `validUntil` required with a `dateOrder` issue when
+it is before the quotation date, `vatRateReason`, list `expired`, VAT rate
+query. `QuotationService.masterVatRate` + the rule in `build`;
+`QuotationVatReasonRequiredError` (422 `sales.quotationVatReason`);
+repository `expired` filter; `GET /sales/quotations/vat-rate`
+(`quotation:create`).
+
+**Web-admin.** Quotation form: valid until defaults to +14 days and is
+required, discount per line in Rp or %, VAT rate from the master with a
+required reason when changed; detail: submit and approve confirmations,
+the VAT reason under the totals; dashboard: Expired quotations card.
+
+**Seed (A-10).** `quotation-validity-demo.seeder.ts`: a sent quotation dated
+20 days ago, valid until 6 days ago (`DEMO/QT/PHSPH/0001`); run twice, 0 rows
+the second time.
+
+**Checks.**
+- `bun test test/unit/quotation.service.test.ts`: 24 pass (4 new); web-admin `quotation-helpers.test.ts` pass (percent discount); `test/authorization/` 419 pass.
+- `bun run test` (root): 8/8 (backend 1766, web-admin 242, locales 110, web-landing 25, portal 70, web-employee 5, react-email 6). `bun run lint`: 0 errors (warnings unchanged: backend 26, web-admin 20). tsc backend and web-admin clean. `validate-dbml.ts` OK. `gen-role-permission.ts`: 824 routes (+ the VAT rate route).
+- UAT `docs/adjustment/5-pengerjaan/uat/PH-SPH.md`: 6/6 Valid (browser as `aqim_seed`: default valid until, 10% discount → Rp 100.000, VAT 10% with reason, submit confirmation, Expired badge, dashboard card; API: missing valid until 400, before the date 400 `dateOrder`, 12% without reason 422). Fix during UAT: PH-SPH-F1 (date-order message).
+
+**docs/database/.** `docs.dbml` (one column, two notes); `logical-references.md`
+unchanged.
+
+**Next task.** PH-PO (purchase order page) in `peta-kode-dafrin.md` order.
+
 ## 2026-11-29 - PH-ADJ stock adjustment page: cost at approval, reason on reject (ERP-0203)
 
 **Scope.** Step 8 task PH-ADJ (FU8, FR3, K1, TF-9), branch

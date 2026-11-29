@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router';
+import { quotationsQueryOptions } from '@/lib/quotation-api';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { LayoutDashboard } from 'lucide-react';
@@ -90,6 +91,7 @@ function useDashboardAccess() {
 		product: usePermissionState('product.read'),
 		project: usePermissionState('project.read'),
 		license: usePermissionState('license.read'),
+		quotation: usePermissionState('quotation.read'),
 		organization: usePermissionState('organization.read'),
 	};
 	const isPending = Object.values(checks).some((check) => check.isPending);
@@ -143,7 +145,7 @@ export function DashboardPage() {
 	}
 
 	const showFinance = can.cash || can.profit;
-	const showOperations = can.invoice || can.product || can.project || can.license;
+	const showOperations = can.invoice || can.product || can.project || can.license || can.quotation;
 	const quickLinks = QUICK_LINKS.filter((link) => can[link.access]);
 	const showActivity = can.invoice || quickLinks.length > 0;
 	return (
@@ -202,6 +204,7 @@ export function DashboardPage() {
 								{can.product && <InventoryWidget organizationId={organizationId} />}
 								{can.project && <ProjectsWidget organizationId={organizationId} />}
 								{can.license && <SubscriptionsWidget organizationId={organizationId} />}
+								{can.quotation && <ExpiredQuotationsWidget organizationId={organizationId} />}
 							</div>
 						</DashboardSection>
 					)}
@@ -516,6 +519,39 @@ function ProjectsWidget({ organizationId }: { organizationId: string | null }) {
 						);
 					})}
 				</div>
+			</QueryBody>
+		</Widget>
+	);
+}
+
+/**
+ * FU3: open quotations past their valid-until date (derived, never a status),
+ * so sales can follow up or mark them lost.
+ */
+function ExpiredQuotationsWidget({ organizationId }: { organizationId: string | null }) {
+	const { t } = useTranslation('dashboard');
+	const query = useQuery({
+		...quotationsQueryOptions({ expired: true, limit: 3 }),
+		enabled: organizationId !== null,
+	});
+	const rows = query.data?.rows ?? [];
+
+	return (
+		<Widget title={t('widget.quotations.title')} to='/sales/quotes' titleKeyLink='nav:item.quotes'>
+			<QueryBody isPending={query.isPending} isError={query.isError} onRetry={() => void query.refetch()}>
+				<Figure label={t('widget.quotations.expired')} value={String(query.data?.pagination.total ?? 0)} />
+				{rows.length > 0 ? (
+					<ul className='text-sm'>
+						{rows.map((row) => (
+							<li key={row.id} className='flex justify-between gap-2'>
+								<Link to='/sales/quotes/$quotationId' params={{ quotationId: row.id }} className='truncate hover:underline'>
+									{row.code} · {row.customerSnapshot.name}
+								</Link>
+								<span className='text-muted-foreground shrink-0'>{row.validUntil}</span>
+							</li>
+						))}
+					</ul>
+				) : null}
 			</QueryBody>
 		</Widget>
 	);

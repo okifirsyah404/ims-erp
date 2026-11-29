@@ -2239,6 +2239,22 @@ tidak dipakai.
 
 Tidak ada perubahan kode.
 
+## 2026-11-29 - PH-SPH Halaman Penawaran (ERP-0204)
+
+Branch `feat/ph-sph-halaman-penawaran`, belum di-push.
+
+- **Berlaku sampai** wajib; SPH baru otomatis Tanggal SPH + 14 hari.
+- Diskon per baris bisa dalam **Rp atau %** (persen dihitung ke rupiah).
+- **Tarif PPN dari master pajak** pada Tanggal SPH; tarif lain wajib
+  **alasan** dan alasannya tersimpan di penawaran (kolom baru
+  `vat_rate_reason`, migrasi ERP-0204).
+- **Ajukan** dan **Setujui** meminta konfirmasi; Tolak tetap wajib alasan;
+  Revisi sudah ada.
+- SPH yang lewat Berlaku sampai tampil **Kedaluwarsa** di daftar dan di
+  kartu baru **Penawaran kedaluwarsa** di dasbor.
+- Seeder: satu SPH Terkirim yang sudah kedaluwarsa.
+- UAT: [`5-pengerjaan/uat/PH-SPH.md`](5-pengerjaan/uat/PH-SPH.md), 6/6 Valid.
+
 ## 2026-11-29 - PH-ADJ Halaman Penyesuaian Stok (ERP-0203)
 
 Branch `feat/ph-adj-penyesuaian-stok`, belum di-push.

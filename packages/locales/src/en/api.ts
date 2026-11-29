@@ -49,6 +49,7 @@ const api = {
 	'location.villageNotFound': 'Village not found',
 
 	'sales.quotationNotFound': 'Quotation not found',
+	'sales.quotationVatReason': 'The VAT rate in the tax master is {{percent}}%. Give a reason for using a different rate.',
 	'procurement.supplierNotFound': 'Supplier not found',
 	'procurement.supplierCodeTaken': 'Supplier code {{code}} is already used',
 	'procurement.supplierAlreadyActive': 'The supplier is already active',

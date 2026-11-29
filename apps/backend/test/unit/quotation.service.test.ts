@@ -165,6 +165,8 @@ function body(overrides: Record<string, unknown> = {}) {
 	return quotationBodySchema.parse({
 		customerId: CUSTOMER,
 		title: 'Penawaran swing gate',
+		// FU3: required; far enough ahead to never expire in a test.
+		validUntil: '2099-12-31',
 		lines: [{ productId: ITEM, quantity: 2 }],
 		...overrides,
 	});
@@ -512,5 +514,42 @@ describe('K1 maker-checker on quotations (P7-3)', () => {
 		const second = await service.create(salesManager, body());
 		await service.submit(salesManager, second.id);
 		await expect(service.decide(salesManager, second.id, { decision: 'approve' })).rejects.toBeInstanceOf(QuotationSelfApprovalError);
+	});
+});
+
+describe('PH-SPH: valid until and the master VAT rate (FU3, OC4)', () => {
+	const inOrg: TQuotationContext = { ...sales, organizationId: 'org-1' };
+	const withMaster = (rate: string | null) =>
+		Object.assign(service, { taxes: { taxInForce: async () => (rate === null ? null : { id: 'ppn', code: 'PPN', taxType: 'vat', rate }) } });
+
+	test('valid until is required and cannot be before the quotation date', () => {
+		expect(() => quotationBodySchema.parse({ customerId: CUSTOMER, title: 'X', lines: [{ productId: ITEM, quantity: 1 }] })).toThrow();
+		expect(() => body({ quotationDate: '2026-11-29', validUntil: '2026-11-28' })).toThrow();
+		expect(body({ quotationDate: '2026-11-29', validUntil: '2026-12-13' }).validUntil).toBe('2026-12-13');
+	});
+
+	test('the VAT rate comes from the dated tax master', async () => {
+		withMaster('12.0000');
+		const quotation = await service.create(inOrg, body());
+		expect(quotation).toMatchObject({ vatRateBps: 1200, vatRateReason: null });
+		expect(await service.masterVatRate('org-1', '2026-11-29')).toEqual({ rateBps: 1200, fromMaster: true });
+	});
+
+	test('a different rate needs a reason, which is kept on the document', async () => {
+		withMaster('11.0000');
+		await expect(service.create(inOrg, body({ vatRateBps: 1000 }))).rejects.toMatchObject({
+			key: 'sales.quotationVatReason',
+			params: { percent: '11' },
+		});
+		const excepted = await service.create(inOrg, body({ vatRateBps: 1000, vatRateReason: 'Fasilitas PPN DTP proyek pemerintah' }));
+		expect(excepted).toMatchObject({ vatRateBps: 1000, vatRateReason: 'Fasilitas PPN DTP proyek pemerintah' });
+		// The master rate sent explicitly with a reason keeps no reason.
+		expect(await service.create(inOrg, body({ vatRateBps: 1100, vatRateReason: 'tidak perlu' }))).toMatchObject({ vatRateReason: null });
+	});
+
+	test('without a master rate the standard rate applies', async () => {
+		withMaster(null);
+		expect(await service.masterVatRate('org-1')).toEqual({ rateBps: 1100, fromMaster: false });
+		expect(await service.create(inOrg, body())).toMatchObject({ vatRateBps: 1100 });
 	});
 });

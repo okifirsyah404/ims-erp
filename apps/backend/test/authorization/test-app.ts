@@ -276,6 +276,7 @@ export function quotationBody(title = 'Penawaran access door') {
 	return {
 		customerId: TEST_CUSTOMER_ID,
 		title,
+		validUntil: '2099-12-31',
 		lines: [{ productId: TEST_ITEM_ID, quantity: 2 }],
 	};
 }
@@ -493,6 +494,9 @@ export async function buildTestApp() {
 	// P7-3: the quotation service writes the owner self-approval audit row through this module's writer.
 	const { SALES_AUDIT_WRITER_TOKEN } = await import('../../src/app/sale/constants/di');
 	container.register(SALES_AUDIT_WRITER_TOKEN, { useValue: { recordInTx: async () => undefined, record: async () => undefined } as never });
+	// PH-SPH (OC4): no tax master here, so quotations take the standard VAT rate.
+	const { EXPORTED_TAX_SERVICE_TOKEN } = await import('../../src/app/tax/constants/di');
+	container.register(EXPORTED_TAX_SERVICE_TOKEN, { useValue: { taxInForce: async () => null } as never });
 	container.register(QUOTATION_SERVICE_TOKEN, { useClass: QuotationService });
 
 	const { SignatureController, DocumentSignatureController } = await import(

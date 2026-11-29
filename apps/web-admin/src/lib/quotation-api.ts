@@ -85,6 +85,8 @@ export type TQuotation = {
 	guarantee: string | null;
 	vatEnabled: boolean;
 	vatRateBps: number;
+	/** OC4: why the VAT rate differs from the tax master's; null when it does not. */
+	vatRateReason: string | null;
 	/** Integer IDR minor units. */
 	subtotal: number;
 	discountTotal: number;
@@ -161,9 +163,12 @@ export type TQuotationInput = {
 	paymentSchedule: TPaymentScheduleItem[] | null;
 	guarantee: string | null;
 	quotationDate: string;
-	validUntil: string | null;
+	/** FU3: required. */
+	validUntil: string;
 	vatEnabled: boolean;
 	vatRateBps: number | null;
+	/** OC4: required when the rate differs from the tax master's. */
+	vatRateReason: string | null;
 	notes: string | null;
 	terms: string | null;
 	lines: TQuotationLineInput[];
@@ -175,6 +180,8 @@ export type TQuotationListParams = {
 	search?: string;
 	status?: TQuotationStatus;
 	customerId?: string;
+	/** FU3: open quotations past their valid-until date. */
+	expired?: boolean;
 };
 
 async function request<T>(path: string, init?: RequestInit): Promise<TApiResponse<T>> {
@@ -196,6 +203,23 @@ async function request<T>(path: string, init?: RequestInit): Promise<TApiRespons
 
 const send = async <T>(path: string, method: string, body?: unknown) =>
 	(await request<T>(path, { method, body: body === undefined ? undefined : JSON.stringify(body) })).data as T;
+
+/** The tax master's PPN rate on a date (OC4); `fromMaster` false = the standard rate. */
+export function vatRateQueryOptions(date: string) {
+	return queryOptions({
+		queryKey: ['sales', 'quotations', 'vat-rate', date] as const,
+		queryFn: async () =>
+			(await request<{ rateBps: number; fromMaster: boolean }>(`/sales/quotations/vat-rate?date=${encodeURIComponent(date)}`)).data!,
+		staleTime: 5 * 60_000,
+	});
+}
+
+/** Whole rupiah typed in a percent-discount line → the discount in IDR minor units (half-up). */
+export function percentDiscount(grossMinor: number, percent: string): number {
+	const value = Number(percent || '0');
+	if (!Number.isFinite(value) || value <= 0) return 0;
+	return Math.round((grossMinor * Math.min(value, 100)) / 100);
+}
 
 export function quotationsQueryOptions(params: TQuotationListParams) {
 	return queryOptions({
