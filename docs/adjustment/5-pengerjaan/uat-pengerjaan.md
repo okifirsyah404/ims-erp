@@ -27,6 +27,7 @@ Salin templat bagian 3.
 | U-7 | **Push hanya bila** semua langkah ✅ dan semua perbaikan berstatus Selesai |
 | U-9 | UAT memeriksa juga **informasi penggunaan** (RF-28–RF-34): keterangan menu, panel cara pakai, tooltip kolom, keadaan kosong, teks aturan di isian, tooltip status |
 | U-10 | UAT memakai **data seeder** (`rancangan-data-seeder.md`); data yang belum ada ditambahkan ke seeder di PR yang sama (A-10) |
+| U-11 | Status di kolom **Progres** peta kode mengikuti file UAT: **✅ Selesai** hanya bila "Hasil akhir" berbunyi Valid semua dan tidak ada perbaikan terbuka; sudah merge tetapi masih ada langkah belum diuji/❌ = **🧪 UAT terbuka**, dengan langkah yang terbuka disebut di blok Progres entri (README §1 langkah 10) |
 | U-8 | Akun uji per role (Pemilik, Penjualan, Gudang, Keuangan, Manajer Proyek, Teknisi, Pekerja Lepas) dipakai untuk memeriksa hak; jangan memakai data pribadi sungguhan |
 
 ## 3. Templat

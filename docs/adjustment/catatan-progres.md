@@ -2239,6 +2239,71 @@ tidak dipakai.
 
 Tidak ada perubahan kode.
 
+## 2026-11-29 - M12-14 (KF-R2) Form karyawan tidak lagi menimpa role (ERP-0180)
+
+Branch `fix/erp-0180-employee-form-roles`, belum di-push.
+
+- Form ubah karyawan: dropdown satu role dan tombol "Simpan peran" dihapus.
+  Role tampil sebagai label; tombol **Ubah peran** (hanya `member.update`)
+  membuka dialog centang yang sama dengan halaman Pengguna. Role tambahan dan
+  role di atas tingkat pemanggil tetap ada setelah simpan. Tombol Simpan
+  karyawan tidak menyentuh role.
+- Member dicari dengan `?userId=` di `GET /organizations/:id/members`, jadi
+  tidak lagi terbatas 100 member pertama.
+- Kode KF-R1 ditinjau: tidak ada perubahan.
+- Tanpa perubahan skema dan seeder.
+- UAT: [`5-pengerjaan/uat/M12-14.md`](5-pengerjaan/uat/M12-14.md), langkah
+  7–11 ditambahkan; langkah browser belum dijalankan, push menunggu.
+
+## 2026-11-29 - P7-3 Aturan persetujuan K1 (ERP-0200)
+
+Branch `feat/p7-3-aturan-k1`.
+
+- Satu aturan bersama: **pembuat dokumen tidak boleh menyetujui dokumennya
+  sendiri, kecuali Pemilik**. Berlaku di PR, PO, retur pembelian, SPH, retur
+  penjualan, cuti/lembur, dan penyesuaian stok (pengecualian lama
+  penyesuaian stok untuk semua pemegang hak setuju dihapus).
+- Pemilik melihat tombol **Setujui** pada dokumennya sendiri dan harus
+  mengonfirmasi "Anda menyetujui {dokumen} buatan Anda sendiri. Tindakan ini
+  dicatat di log audit."; Log Audit menandai **Disetujui oleh pembuat**.
+- Yang bukan Pemilik melihat keterangan "harus disetujui rekan atau
+  Pemilik"; lewat API ditolak dengan pesan yang sama.
+- Temuan saat uji P7-3-F1 (baris audit tanpa organisasi) ditutup.
+- Tanpa perubahan skema.
+- UAT: [`5-pengerjaan/uat/P7-3.md`](5-pengerjaan/uat/P7-3.md), 5/5 Valid.
+
+## 2026-11-29 - B-14 Masa perpanjangan lisensi dan kode aplikasi (ERP-0197)
+
+Branch `feat/b-14-perpanjangan-lisensi`.
+
+- Perpanjangan dihitung per **bulan/tahun kalender**: kontrak 1 Mar 2027 –
+  29 Feb 2028 diperpanjang menjadi 1 Mar 2028 – 28 Feb 2029.
+- Perpanjangan yang lunas atau diaktifkan lebih awal **tidak langsung
+  memindah kunci**: pelanggan tetap di kontrak lama sampai periode baru mulai,
+  lalu kunci pindah otomatis (dicek saat register dibuka, saat kunci
+  divalidasi, dan oleh job harian). Halaman kontrak menampilkan tanggal kunci
+  pindah. Pengingat jatuh tempo tidak dikirim lagi untuk kontrak yang
+  perpanjangannya sudah aktif.
+- Kode dan sumber aplikasi **terkunci** begitu aplikasi punya kontrak atau
+  kunci API; nama, vendor, deskripsi tetap bisa diubah.
+- Tanpa perubahan skema.
+- UAT: [`5-pengerjaan/uat/B-14.md`](5-pengerjaan/uat/B-14.md), 4/4 Valid.
+## 2026-11-29 - B-33 PPh 23 dipotong pelanggan di kuitansi (ERP-0199)
+
+Branch `feat/b-33-pph23-kuitansi`.
+
+- Dialog **Catat pembayaran** di faktur kini punya isian **Potongan PPh 23**
+  dan **No. bukti potong**. Bayar + potongan menutup sisa tagihan, jadi
+  faktur jasa Rp 10.000.000 yang dibayar Rp 9.800.000 + PPh 23 Rp 200.000
+  menjadi **Lunas**.
+- Bayar + potongan yang melebihi sisa tagihan ditolak dengan pesan.
+- Kwitansi menampilkan potongan PPh 23 (halaman faktur dan daftar kwitansi).
+- Jurnal: potongan dicatat di akun **1-1820 PPh 23 Dibayar Dimuka**.
+  Pencatatan bukti potong sebagai kredit pajak tetap bagian Oki (M09-17,
+  M10-13).
+- Skema: tiga kolom baru di `sale.receipts` (migrasi ERP-0199; nama berkas `erp0196_receipt_withholding` dari nomor awal).
+- UAT: [`5-pengerjaan/uat/B-33.md`](5-pengerjaan/uat/B-33.md), 5/5 Valid.
+
 ## 2026-11-29 - B-41 Kirim SPH/faktur tanpa n8n (ERP-0195)
 
 Branch `feat/b-41-kirim-dokumen-tanpa-n8n`, belum di-push.
@@ -2662,6 +2727,36 @@ Docs diperbarui: `bahan-keputusan-modul-oki.md` (OA5, OA6, OA7),
 `uat/P7-1.md` (5/5 Valid lewat HTTP dan unit test; tampilan Log Audit
 belum diperiksa di browser).
 
+## 2026-11-29 - Cek progres per tugas di peta kode
+
+Permintaan Dafrin: setiap tugas di `5-pengerjaan/` punya cek progres.
+- `peta-kode-dafrin.md` dan `peta-kode-oki.md`: kolom **Progres** di
+  Indeks (⬜ Belum / 🔄 Dikerjakan / 🧪 UAT terbuka / ✅ Selesai + nomor PR
+  dan tautan UAT), keterangan arti status, dan ringkasan di atas tabel;
+  blok **Progres** (checklist 8 butir dari Checklist sebelum push) di
+  setiap entri, tepat sebelum "Prompt AI". Entri penunjuk (M12-1, M12-5,
+  M09-1, X-1-X-5) hanya menulis "ikut <tugas induk>"; M09-1 dan X-3 diberi
+  satu butir sisa bagian Oki.
+- Status awal dari `git log` (sampai `46d0fc2c`, PR #198) dan file `uat/`:
+  Dafrin ✅ 15/30 (P7-6, P7-5, B-21, B-32, B-30, B-42, B-31, B-29, B-13,
+  B-40, B-36, B-41, P7-3, B-33, B-14), 🧪 1 (M12-14-D: PR #198, langkah 7-11
+  `uat/M12-14.md` belum diuji di browser); Oki ✅ 2/46 (P7-1, P7-4), 🧪 3
+  (P7-2: langkah 1 tinggal dibenarkan Dafrin; M12-2 dan M12-14 sudah di
+  `main` lewat PR #178/#198 tetapi langkah browser belum diuji).
+  Centang di tugas ✅ diambil dari isi PR: semuanya memperbarui
+  `progress`/`backlog`/`features`/`catatan-progres` dan file UAT; PR B-21,
+  B-32, B-29, B-41, P7-3, #178, dan #198 tanpa file seeder (ditulis di butir
+  seeder); PR P7-2 tanpa `catatan-progres.md` (butir dibiarkan terbuka).
+- Temuan: judul commit B-33 (#194) menyebut ERP-0196, padahal `backlog.md`
+  mencatat B-33 = ERP-0199 (ERP-0196 = P7-2). Peta kode memakai ERP-0199.
+- `5-pengerjaan/README.md`: langkah 10 baru (progres peta kode diperbarui di
+  PR yang sama), langkah merge jadi 11, butir baru di Checklist sebelum
+  push dan templat PR. `uat-pengerjaan.md`: aturan U-11 (✅ hanya bila UAT
+  Valid semua).
+
+Tidak ada perubahan kode; `docs/plan/` tidak diubah (perubahan dokumen
+kerja saja).
+
 ## 2026-11-29 - M12-15 dibatalkan (KF-R3)
 
 Keputusan Oki (29/11, sesi grill): tidak ada pengguna, termasuk Pemilik dan
@@ -2674,6 +2769,8 @@ butuh SMTP produksi (P7-7, Aqim).
 Docs diperbarui: `peta-kode-oki.md` (indeks no. 8 dan entri M12-15 ditandai
 dibatalkan, prompt AI dihapus), `rencana-perubahan-modul-oki.md`,
 `kekurangan-fitur.md` (KF-R3), `peta-halaman.md`, `README.md` langkah 8.
+Kolom Progres peta kode Oki diberi status baru ❌ Dibatalkan; ringkasan
+menjadi ✅ 2 · 🧪 3 · 🔄 0 · ⬜ 40 · ❌ 1 dari 46.
 Tidak ada berkas UAT. Baris lama di entri 28/11 tidak diubah.
 
 Tidak ada perubahan kode.

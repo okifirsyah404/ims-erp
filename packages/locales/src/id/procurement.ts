@@ -95,7 +95,7 @@ const procurement: Record<keyof typeof en, string> = {
 	'prs.cancelled': 'Permintaan pembelian dibatalkan',
 	'prs.cancel': 'Batalkan permintaan',
 	'prs.createPo': 'Buat purchase order',
-	'prs.ownNoApprove': 'Anda yang membuat permintaan ini, jadi orang lain yang harus menyetujuinya.',
+	'prs.ownNoApprove': 'Anda yang membuat permintaan ini, jadi harus disetujui rekan atau Pemilik.',
 	'pr.header': 'Permintaan',
 	'pr.code': 'Nomor permintaan',
 	'pr.noNumber': 'Draf (belum bernomor)',
@@ -152,7 +152,7 @@ const procurement: Record<keyof typeof en, string> = {
 	'pos.closed': 'PO {{code}} ditutup. Sisa barang tidak lagi ditunggu.',
 	'pos.closeHint':
 		'Pakai ini bila pemasok tidak akan mengirim sisa barang. PO keluar dari Penerimaan Barang, barang yang sudah diterima tetap bisa ditagih, dan anggaran proyek hanya memakai nilai yang diterima. Tidak bisa dibatalkan.',
-	'pos.ownNoApprove': 'Anda yang membuat purchase order ini, jadi persetujuannya harus oleh orang lain.',
+	'pos.ownNoApprove': 'Anda yang membuat purchase order ini, jadi harus disetujui rekan atau Pemilik.',
 	'pos.readyToReceive': 'Sudah disetujui: gudang bisa langsung menerimanya di Penerimaan Barang. Kirim PO ke pemasok dari tombol Cetak.',
 
 	'po.code': 'Nomor PO',
@@ -266,7 +266,7 @@ const procurement: Record<keyof typeof en, string> = {
 	'returns.shippedHint': 'Sudah dikirim: barang keluar dari stok dan PO menunggu barang pengganti.',
 	'returns.cancel': 'Batalkan retur',
 	'returns.cancelled': 'Retur pembelian dibatalkan',
-	'returns.ownNoApprove': 'Anda yang membuat retur ini, jadi harus disetujui orang lain.',
+	'returns.ownNoApprove': 'Anda yang membuat retur ini, jadi harus disetujui rekan atau Pemilik.',
 	'returns.returnGoods': 'Retur barang',
 	'return.code': 'Nomor retur',
 	'return.date': 'Tanggal retur',

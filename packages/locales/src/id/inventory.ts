@@ -153,8 +153,7 @@ const inventory = {
 	'adjustmentActions.rejected': 'Penyesuaian ditolak',
 	'adjustmentActions.cancelled': 'Penyesuaian dibatalkan',
 	'adjustmentActions.posted': 'Penyesuaian dicatat ke stok',
-	'adjustmentActions.selfApprovalBlocked':
-		'Anda yang mengajukan penyesuaian ini, jadi orang lain harus menyetujuinya.',
+	'adjustmentActions.selfApprovalBlocked': 'Anda yang mengajukan penyesuaian ini, jadi harus disetujui rekan atau Pemilik.',
 
 	// Adjustment form.
 	'adjustmentForm.new': 'Penyesuaian baru',

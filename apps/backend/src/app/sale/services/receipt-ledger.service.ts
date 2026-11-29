@@ -16,7 +16,9 @@ import { businessDateOf } from '@utils/business-date.util';
  * transaction: Dr cash (`cash_receipt`, refined by the receipt method through
  * the posting rules) or Dr gateway clearing for an online payment / Cr
  * receivable, and the open item takes the payment. A reversal reverses that
- * journal and gives the amount back to the open item.
+ * journal and gives the amount back to the open item. B-33 (KF-K3): PPh 23
+ * the customer withheld is a Dr `wht_prepaid` line (PPh 23 Dibayar Dimuka)
+ * and settles the receivable and the open item together with the cash.
  */
 @injectable()
 export class ReceiptLedgerService {
@@ -34,6 +36,9 @@ export class ReceiptLedgerService {
 	): Promise<void> {
 		const organizationId = receipt.organizationId ?? '';
 		const party = { partyType: 'customer', partyId: invoice.customerId };
+		// B-33: the PPh 23 the customer withheld is a prepaid tax, and settles the receivable with the cash.
+		const withheld = receipt.withholdingAmount;
+		const settled = receipt.amount + withheld;
 		await this.posting.postBusinessEvent(tx, {
 			organizationId,
 			entryDate: receipt.receivedDate ?? businessDateOf(),
@@ -54,10 +59,11 @@ export class ReceiptLedgerService {
 							debit: receipt.amount,
 							credit: 0,
 						},
-				{ role: 'receivable', debit: 0, credit: receipt.amount, ...party },
+				...(withheld > 0 ? [{ role: 'wht_prepaid' as const, debit: withheld, credit: 0 }] : []),
+				{ role: 'receivable', debit: 0, credit: settled, ...party },
 			],
 		});
-		await this.arLedger.applyReceipt(organizationId, invoice.id, receipt.amount, tx);
+		await this.arLedger.applyReceipt(organizationId, invoice.id, settled, tx);
 	}
 
 	async reverse(tx: TTx, receipt: TReceiptSelect, actorUserId: string, reason: string): Promise<void> {
@@ -68,7 +74,7 @@ export class ReceiptLedgerService {
 			await this.posting.reverse(tx, organizationId, entry.id, actorUserId, {
 				description: `Receipt ${receipt.code ?? ''} reversed: ${reason}`.slice(0, 500),
 			});
-			await this.arLedger.applyReceipt(organizationId, receipt.invoiceId, -receipt.amount, tx);
+			await this.arLedger.applyReceipt(organizationId, receipt.invoiceId, -(receipt.amount + receipt.withholdingAmount), tx);
 		}
 	}
 }

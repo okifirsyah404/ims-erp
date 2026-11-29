@@ -1,3 +1,6 @@
+import { decideMakerChecker } from '@shared/approval/maker-checker';
+import { AuditWriter } from '@shared/audit';
+import { PROCUREMENT_AUDIT_WRITER_TOKEN } from '../constants/di';
 import { PRODUCT_SERVICE_TOKEN } from '@app/product/constants/di';
 import type { ProductService } from '@app/product/services/product.service';
 import { PROCUREMENT_NUMBERING_SERVICE_TOKEN } from '../constants/di';
@@ -70,6 +73,9 @@ export class PurchaseRequestService {
 		/** P7-5: document number + write in one transaction; optional for unit tests built by hand. */
 		@inject(TRANSACTION_RUNNER_TOKEN)
 		private readonly transactions?: ITransactionRunner,
+		/** P7-3 (K1): an owner self-approval is audited in the approval's transaction. */
+		@inject(PROCUREMENT_AUDIT_WRITER_TOKEN)
+		private readonly audit?: Pick<AuditWriter, 'recordInTx'>,
 	) {}
 
 	private async require(id: string): Promise<TPurchaseRequestSelect> {
@@ -211,20 +217,50 @@ export class PurchaseRequestService {
 		}
 	}
 
-	async approve(actorUserId: string, id: string): Promise<TPurchaseRequestSelect> {
+	/**
+	 * Approves a submitted request (K1: not one's own, unless the approver is
+	 * the owner; an owner self-approval is audited in the same transaction).
+	 *
+	 * @param roles - The approver's roles in the resolved organization
+	 */
+	async approve(
+		actorUserId: string,
+		id: string,
+		roles: readonly string[] = [],
+		actorEmail: string | null = null,
+		organizationId: string | null = null,
+	): Promise<TPurchaseRequestSelect> {
 		const request = await this.require(id);
 		if (request.status !== 'submitted') throw new PurchaseRequestStateError('notSubmitted');
-		if (request.requestedBy === actorUserId) throw new PurchaseRequestSelfApprovalError();
-		const approved = await this.requests.transition(id, ['submitted'], 'approved', { approvedBy: actorUserId, approvedAt: new Date() });
-		if (!approved) throw new PurchaseRequestStateError('notSubmitted');
-		return approved;
+		const verdict = decideMakerChecker({ makerUserId: request.requestedBy, approver: { userId: actorUserId, roles } });
+		if (verdict === 'refused') throw new PurchaseRequestSelfApprovalError();
+		return inTransaction(this.transactions, async (tx) => {
+			const approved = await this.requests.transition(id, ['submitted'], 'approved', { approvedBy: actorUserId, approvedAt: new Date() }, tx);
+			if (!approved) throw new PurchaseRequestStateError('notSubmitted');
+			if (verdict === 'self' && tx) {
+				await this.audit?.recordInTx(
+					{
+						actor: { userId: actorUserId, email: actorEmail },
+						action: 'purchase_request.approved',
+						targetType: 'purchase_request',
+						targetId: id,
+						organizationId,
+						meta: AuditWriter.selfApproved({ code: approved.code }),
+					},
+					tx,
+				);
+			}
+			return approved;
+		});
 	}
 
 	/** Back to draft with the reason, for the requester to revise. */
-	async reject(actorUserId: string, id: string, reason: string): Promise<TPurchaseRequestSelect> {
+	async reject(actorUserId: string, id: string, reason: string, roles: readonly string[] = []): Promise<TPurchaseRequestSelect> {
 		const request = await this.require(id);
 		if (request.status !== 'submitted') throw new PurchaseRequestStateError('notSubmitted');
-		if (request.requestedBy === actorUserId) throw new PurchaseRequestSelfApprovalError();
+		if (decideMakerChecker({ makerUserId: request.requestedBy, approver: { userId: actorUserId, roles } }) === 'refused') {
+			throw new PurchaseRequestSelfApprovalError();
+		}
 		const rejected = await this.requests.transition(id, ['submitted'], 'draft', { rejectionReason: reason });
 		if (!rejected) throw new PurchaseRequestStateError('notSubmitted');
 		return rejected;

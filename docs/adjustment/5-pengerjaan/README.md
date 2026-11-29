@@ -15,7 +15,7 @@ of done). Bila bertentangan, `AGENTS.md` yang menang.
 | File | Kegunaan |
 |---|---|
 | `README.md` | Aturan ini |
-| [`peta-kode-dafrin.md`](peta-kode-dafrin.md) | Per tugas programmer B: seharusnya, sekarang, file yang diubah, skema, test, UAT, ketergantungan |
+| [`peta-kode-dafrin.md`](peta-kode-dafrin.md) | Per tugas programmer B: seharusnya, sekarang, file yang diubah, skema, test, UAT, ketergantungan, **progres** (kolom di Indeks + checklist di entri) |
 | [`peta-kode-oki.md`](peta-kode-oki.md) | Sama, untuk tugas Oki |
 | [`uat-pengerjaan.md`](uat-pengerjaan.md) | Format UAT setelah pengerjaan, status Valid/Tidak valid, daftar perbaikan |
 | [`prompt-ai.md`](prompt-ai.md) | Trik prompt supaya AI langsung ke file yang dituju dan hemat token |
@@ -64,8 +64,8 @@ flowchart TD
   F --> G["7. UAT pengerjaan di browser"]
   G --> H{"Semua Valid?"}
   H -- "Tidak" --> I["Catat di Daftar perbaikan"] --> J["Perbaiki"] --> F
-  H -- "Ya" --> K["8. Checklist sebelum push"] --> L["9. Push + PR + tinjauan"]
-  L --> M["10. Merge, status di README dan catatan-progres"]
+  H -- "Ya" --> K["8. Checklist sebelum push + 10. progres peta kode"] --> L["9. Push + PR + tinjauan"]
+  L --> M["11. Merge, status di README dan catatan-progres"]
 ```
 
 ### Langkah rinci
@@ -106,8 +106,17 @@ flowchart TD
 9. **PR** dengan templat bagian 4. Bagian bersama (K11: `src/shared`,
    `src/http`, `packages/*`, dokumen, notifikasi, webhook, deploy) ditinjau
    programmer lain.
-10. **Setelah merge:** perbarui status tugas di README langkah 7/8,
-    `catatan-progres.md`, dan bila perlu peta kode.
+10. **Progres di peta kode** diperbarui **di PR yang sama** dengan
+    kodenya: kolom **Progres** di Indeks (⬜ Belum / 🔄 Dikerjakan /
+    🧪 UAT terbuka / ✅ Selesai) dan blok **Progres** di entri tugas
+    (checklist dicentang sesuai keadaan sebenarnya, nomor PR diisi).
+    Ringkasan di atas Indeks dihitung ulang. ✅ hanya bila "Hasil akhir"
+    `uat/<ID>.md` berbunyi Valid semua (U-11); sudah merge tetapi UAT belum
+    Valid semua = 🧪. Saat mulai mengerjakan, ubah ⬜ menjadi 🔄 dengan
+    nama branch.
+11. **Setelah merge:** perbarui status tugas di README langkah 7/8 dan
+    `catatan-progres.md`; bila UAT masih 🧪, tutup langkah yang terbuka lalu
+    ubah ke ✅ di PR berikutnya.
 
 ---
 
@@ -142,6 +151,7 @@ flowchart TD
 - [ ] Seeder diperbarui untuk fitur ini dan dijalankan dua kali tanpa baris ganda (A-10)
 - [ ] `docs/plan/progress.md`, `backlog.md`, `features.md` diperbarui
 - [ ] `docs/adjustment/catatan-progres.md` diperbarui, status tugas di README
+- [ ] Peta kode: kolom **Progres** di Indeks, ringkasan, dan checklist **Progres** di entri tugas diperbarui (langkah 10)
 - [ ] `docs/architecture/role-permission.md` dibuat ulang bila rute/role berubah
 - [ ] Dokumen yang dipakai (runbook, api-conventions, testing-strategy, stack-compatibility) diperbarui bila isinya berubah (A-14)
 - [ ] Tidak ada rahasia; pesan commit Conventional Commits
@@ -168,6 +178,7 @@ flowchart TD
 ## UAT
 File: docs/adjustment/5-pengerjaan/uat/<tugas>.md — <n> langkah, semua Valid.
 Perbaikan yang ditemukan dan ditutup: <ID / tidak ada>
+Progres peta kode: <✅ / 🧪 + langkah yang masih terbuka>, Indeks dan checklist entri diperbarui
 
 ## Catatan untuk peninjau
 <bagian bersama yang disentuh, risiko, hal di luar tugas yang dicatat sebagai tugas baru>

@@ -9,16 +9,17 @@ import { PageSkeleton } from '@/components/page-skeleton';
 
 import { Badge } from '@ims-erp/ui/components/badge';
 import { Button } from '@ims-erp/ui/components/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@ims-erp/ui/components/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@ims-erp/ui/components/card';
 import { DatePicker } from '@ims-erp/ui/components/date-picker';
 import {
 	Dialog,
 	DialogContent,
+	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
 } from '@ims-erp/ui/components/dialog';
-import { Field, FieldGroup } from '@ims-erp/ui/components/field';
+import { Field, FieldDescription, FieldGroup } from '@ims-erp/ui/components/field';
 import { FieldLabel } from '@/components/form/field-label';
 import { Input } from '@ims-erp/ui/components/input';
 import {
@@ -90,6 +91,8 @@ function InvoiceDetailPage() {
 	const [receivedDate, setReceivedDate] = useState(todayBusinessDate());
 	const [method, setMethod] = useState<TReceiptMethod>('bank_transfer');
 	const [reference, setReference] = useState('');
+	const [withholding, setWithholding] = useState('');
+	const [slipNumber, setSlipNumber] = useState('');
 	const { data, isPending, isError, error } = useQuery(invoiceQueryOptions(invoiceId));
 
 	async function run(action: () => Promise<unknown>, message: string) {
@@ -122,7 +125,11 @@ function InvoiceDetailPage() {
 	const payable = data.status === 'issued' || data.status === 'partially_paid';
 	const voidable = (data.status === 'draft' || data.status === 'issued') && data.paidTotal === 0;
 	const open = (next: TDialog) => {
-		if (next === 'receipt') setAmount(minorToRupiah(data.outstandingTotal));
+		if (next === 'receipt') {
+			setAmount(minorToRupiah(data.outstandingTotal));
+			setWithholding('');
+			setSlipNumber('');
+		}
 		if (next === 'issue') setDueDate(data.dueDate ?? '');
 		setDialog(next);
 	};
@@ -240,6 +247,7 @@ function InvoiceDetailPage() {
 			<Card>
 				<CardHeader>
 					<CardTitle>{t('finance:receipt.title')}</CardTitle>
+					<CardDescription>{t('finance:receipt.help')}</CardDescription>
 				</CardHeader>
 				<CardContent className='p-0'>
 					{data.receipts.length === 0 ? (
@@ -253,6 +261,7 @@ function InvoiceDetailPage() {
 									<TableHead>{t('finance:receipt.method')}</TableHead>
 									<TableHead>{t('finance:receipt.reference')}</TableHead>
 									<TableHead className='text-right'>{t('finance:receipt.amount')}</TableHead>
+									<TableHead className='text-right'>{t('finance:receipt.withholding')}</TableHead>
 									<TableHead />
 								</TableRow>
 							</TableHeader>
@@ -264,6 +273,20 @@ function InvoiceDetailPage() {
 										<TableCell>{t(`finance:method.${receipt.method}`)}</TableCell>
 										<TableCell>{receipt.reference ?? '—'}</TableCell>
 										<TableCell className='text-right'>{formatIdr(receipt.amount)}</TableCell>
+										<TableCell className='text-right'>
+											{receipt.withholdingAmount > 0 ? (
+												<div className='flex flex-col items-end'>
+													<span>{formatIdr(receipt.withholdingAmount)}</span>
+													{receipt.withholdingSlipNumber && (
+														<span className='text-muted-foreground text-xs'>
+															{t('finance:receipt.slipShort', { number: receipt.withholdingSlipNumber })}
+														</span>
+													)}
+												</div>
+											) : (
+												'—'
+											)}
+										</TableCell>
 										<TableCell className='text-right'>
 											{receipt.status === 'posted' && canReverse && (
 												<Button variant='ghost' size='sm' onClick={() => open({ reverse: receipt.id })}>
@@ -293,6 +316,8 @@ function InvoiceDetailPage() {
 									() =>
 										addReceipt(invoiceId, {
 											amount: rupiahToMinor(amount),
+											withholdingAmount: withholding ? rupiahToMinor(withholding) : 0,
+											withholdingSlipNumber: withholding ? slipNumber.trim() || null : null,
 											receivedDate,
 											method,
 											reference: reference.trim() || null,
@@ -315,6 +340,7 @@ function InvoiceDetailPage() {
 											? t('finance:receipt.add')
 											: t('finance:receipt.reverse')}
 							</DialogTitle>
+							{dialog === 'receipt' && <DialogDescription>{t('finance:receipt.addHelp')}</DialogDescription>}
 						</DialogHeader>
 						<FieldGroup className='py-4'>
 							{dialog === 'issue' && (
@@ -387,6 +413,33 @@ function InvoiceDetailPage() {
 											/>
 										</Field>
 									</div>
+									<div className='grid gap-4 sm:grid-cols-2'>
+										<Field>
+											<FieldLabel htmlFor='receipt-withholding' optional>
+												{t('finance:receipt.withholdingRp')}
+											</FieldLabel>
+											<MoneyInput id='receipt-withholding' value={withholding} onValueChange={setWithholding} />
+											<FieldDescription>{t('finance:receipt.withholdingHint')}</FieldDescription>
+										</Field>
+										<Field>
+											<FieldLabel htmlFor='receipt-slip' optional>
+												{t('finance:receipt.slipNumber')}
+											</FieldLabel>
+											<Input
+												id='receipt-slip'
+												maxLength={40}
+												disabled={!withholding || rupiahToMinor(withholding) === 0}
+												value={slipNumber}
+												onChange={(e) => setSlipNumber(e.target.value)}
+											/>
+										</Field>
+									</div>
+									<p className='text-muted-foreground text-sm'>
+										{t('finance:receipt.settles', {
+											total: formatIdr((amount ? rupiahToMinor(amount) : 0) + (withholding ? rupiahToMinor(withholding) : 0)),
+											outstanding: formatIdr(data.outstandingTotal),
+										})}
+									</p>
 								</>
 							)}
 							{(dialog === 'void' || (typeof dialog === 'object' && dialog !== null)) && (

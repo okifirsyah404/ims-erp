@@ -1,6 +1,6 @@
 import { DRIZZLE_TOKEN } from '@di/provider';
 import { likePattern } from '@drizzle/search';
-import { licenseApplications, licenseContracts, licenseKeys } from '@drizzle/schemas/project.schema';
+import { licenseApiKeys, licenseApplications, licenseContracts, licenseKeys } from '@drizzle/schemas/project.schema';
 import type { TTx } from '@drizzle/types';
 import type { TPaginationResult } from '@ims-erp/common';
 import { paginationResult } from '@utils/pagination.util';
@@ -49,6 +49,21 @@ export class LicensingRepository implements ILicensingRepository {
 			.where(and(eq(licenseApplications.id, id), isNull(licenseApplications.deletedAt)))
 			.returning();
 		return row ?? null;
+	}
+
+	async applicationsInUse(ids: string[]) {
+		if (ids.length === 0) return new Set<string>();
+		const [contracts, apiKeys] = await Promise.all([
+			this.database
+				.selectDistinct({ id: licenseContracts.licenseApplicationId })
+				.from(licenseContracts)
+				.where(and(inArray(licenseContracts.licenseApplicationId, ids), isNull(licenseContracts.deletedAt))),
+			this.database
+				.selectDistinct({ id: licenseApiKeys.licenseApplicationId })
+				.from(licenseApiKeys)
+				.where(and(inArray(licenseApiKeys.licenseApplicationId, ids), isNull(licenseApiKeys.deletedAt))),
+		]);
+		return new Set([...contracts, ...apiKeys].map((row) => row.id).filter((id): id is string => Boolean(id)));
 	}
 
 	// Contracts --------------------------------------------------------------
@@ -181,6 +196,22 @@ export class LicensingRepository implements ILicensingRepository {
 						: isNotNull(licenseContracts.renewedFromContractId),
 					isNotNull(licenseContracts.orderId),
 					isNotNull(licenseContracts.startDate),
+				),
+			);
+	}
+
+	listStartedRenewals(today: string, renewedFromContractId?: string) {
+		return this.database
+			.select()
+			.from(licenseContracts)
+			.where(
+				and(
+					isNull(licenseContracts.deletedAt),
+					eq(licenseContracts.status, 'active'),
+					renewedFromContractId
+						? eq(licenseContracts.renewedFromContractId, renewedFromContractId)
+						: isNotNull(licenseContracts.renewedFromContractId),
+					lte(licenseContracts.startDate, today),
 				),
 			);
 	}

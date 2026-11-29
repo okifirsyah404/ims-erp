@@ -139,7 +139,7 @@ const admin_: Record<keyof typeof admin, string> = {
 	'audit.help.step2':
 		'Perubahan peran menampilkan peran lama dan peran baru. Perubahan dari halaman Pengguna tercatat dua kali: dari halaman Pengguna dan dari organisasi.',
 	'audit.help.step3':
-		'Persetujuan oleh pembuat dokumen sendiri ditandai "Disetujui sendiri".',
+		'Persetujuan oleh pembuat dokumen sendiri ditandai "Disetujui oleh pembuat".',
 	'audit.help.step4':
 		'Saring menurut tindakan, jenis sasaran, atau rentang tanggal, lalu tekan Terapkan. Baris tidak pernah bisa diubah atau dihapus.',
 	'audit.help.dismiss': 'Sembunyikan',
@@ -147,7 +147,7 @@ const admin_: Record<keyof typeof admin, string> = {
 		'Rincian yang dicatat bersama tindakan, misalnya peran lama dan baru. Ekspor mencatat siapa, apa, dan kapan, tanpa isi data yang diekspor.',
 	'audit.meta.roleChange': '{{oldRoles}} → {{newRoles}}',
 	'audit.meta.removedRoles': 'Peran yang dimiliki: {{roles}}',
-	'audit.meta.selfApproved': 'Disetujui sendiri',
+	'audit.meta.selfApproved': 'Disetujui oleh pembuat',
 	'audit.meta.fromUsersPage': 'lewat halaman Pengguna',
 	'audit.actions.invitation.sent': 'Undangan dikirim',
 	'audit.actions.invitation.resent': 'Undangan dikirim ulang',
@@ -173,6 +173,12 @@ const admin_: Record<keyof typeof admin, string> = {
 	'audit.actions.cash_advance.approved': 'Kasbon disetujui',
 	'audit.actions.payroll.approved': 'Penggajian disetujui',
 	'audit.actions.export.performed': 'Data diekspor',
+	'audit.actions.purchase_request.approved': 'Permintaan pembelian disetujui',
+	'audit.actions.purchase_return.approved': 'Retur pembelian disetujui',
+	'audit.actions.sales_return.approved': 'Retur penjualan disetujui',
+	'audit.actions.stock_adjustment.approved': 'Penyesuaian stok disetujui',
+	'audit.actions.leave.approved': 'Cuti disetujui',
+	'audit.actions.overtime.approved': 'Lembur disetujui',
 
 	// Ubah peran dari tabel pengguna (M12-14): pengganti kunci `memberEdit.*`.
 	'users.editRoles': 'Ubah peran',

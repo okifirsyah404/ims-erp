@@ -135,6 +135,7 @@ function OvertimePage() {
 				meta: { align: 'right' },
 				cell: ({ row }) => (
 					<RequestActions
+						document='overtime'
 						status={row.original.status}
 						recordedByMe={row.original.recordedBy === userId}
 						canApprove={canApprove}

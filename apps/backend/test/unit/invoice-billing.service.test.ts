@@ -19,11 +19,14 @@ import {
 	InvoiceOrderUnavailableError,
 	InvoiceTermError,
 	InvoiceTicketWithOrderError,
+	ReceiptExceedsOutstandingError,
 } from '../../src/app/sale/errors/invoice.errors';
 import { TicketAlreadyBilledError, TicketCustomerMismatchError } from '../../src/app/sale/errors/ticket-billing.errors';
 import { TicketBillingService } from '../../src/app/sale/services/ticket-billing.service';
 import { TicketNotBillableError } from '../../src/app/ticket/errors/ticket.errors';
 import { InvoiceService } from '../../src/app/sale/services/invoice.service';
+import { ReceiptLedgerService } from '../../src/app/sale/services/receipt-ledger.service';
+import { ExportedTaxService } from '../../src/app/tax/services/exported-tax.service';
 import { InvoiceBillingService } from '../../src/app/sale/services/invoice-billing.service';
 import { computeTerm, nextPlannedTerm, sumTerms } from '../../src/app/sale/utils/invoice-terms';
 
@@ -247,6 +250,7 @@ describe('summary and detail', () => {
 /* ------------------------------------------------------------------ */
 
 const ACTIVE_CUSTOMER = '0190a1b2-0000-7000-8000-0000000000c9';
+const PPH23_TAX = '0190a1b2-0000-7000-8000-0000000000d3';
 const INACTIVE_CUSTOMER = '0190a1b2-0000-7000-8000-0000000000ca';
 
 function freeInvoiceHarness() {
@@ -271,18 +275,21 @@ function freeInvoiceHarness() {
 			const row = invoiceRows.find((item) => item.id === id);
 			return row ? Object.assign(row, patch) : null;
 		},
-		async addReceipt(data: { invoiceId: string; amount: number; code: string; receivedDate: string }) {
+		async addReceipt(data: { invoiceId: string; amount: number; withholdingAmount?: number; code: string; receivedDate: string }) {
 			const invoice = invoiceRows.find((row) => row.id === data.invoiceId)!;
-			const paidTotal = invoice.paidTotal + data.amount;
+			const paidTotal = invoice.paidTotal + data.amount + (data.withholdingAmount ?? 0);
 			Object.assign(invoice, {
 				paidTotal,
 				outstandingTotal: invoice.grandTotal - paidTotal,
 				status: paidTotal >= invoice.grandTotal ? 'paid' : 'partially_paid',
 			});
-			return { ...data, id: crypto.randomUUID(), status: 'posted' } as unknown as TReceiptSelect;
+			const receipt = { ...data, id: crypto.randomUUID(), status: 'posted' } as unknown as TReceiptSelect;
+			receiptRows.push(receipt);
+			return receipt;
 		},
 		sumLiveDownPaymentBase: async () => 0,
 	};
+	const receiptRows: TReceiptSelect[] = [];
 	const invoices = new InvoiceService(
 		{ transaction: async (work: (tx: unknown) => Promise<unknown>) => work('tx') } as never,
 		repo as never,
@@ -307,8 +314,10 @@ function freeInvoiceHarness() {
 			activeCustomerOptions: async (search?: string) =>
 				[{ id: ACTIVE_CUSTOMER, code: 'CUS-00009', name: 'PT Servis Jaya' }].filter((row) => !search || row.name.includes(search)),
 		},
+		undefined,
+		{ taxInForce: async (_org: string, code: string) => (code === 'PPH23' ? { id: PPH23_TAX, code, taxType: 'pph', rate: '2.0000' } : null) },
 	);
-	return { invoices, invoiceRows, lineRows, posted, openItems, registry };
+	return { invoices, invoiceRows, lineRows, posted, openItems, registry, receiptRows };
 }
 
 const freeBody = (extra: Record<string, unknown> = {}) =>
@@ -347,7 +356,7 @@ describe('invoice without a sales order (B-42, KF-S6)', () => {
 		expect(h.openItems).toEqual([expect.objectContaining({ customerId: ACTIVE_CUSTOMER, originalAmount: 55_500_000, dueDate: '2026-12-29' })]);
 		expect(h.registry).toEqual(['0001/INV/IMS/XI/26']);
 
-		await h.invoices.addReceipt(ctx, draft.id, { amount: 55_500_000, receivedDate: '2026-11-30', method: 'bank_transfer', reference: null, notes: null });
+		await h.invoices.addReceipt(ctx, draft.id, { amount: 55_500_000, withholdingAmount: 0, withholdingSlipNumber: null, receivedDate: '2026-11-30', method: 'bank_transfer', reference: null, notes: null });
 		expect(h.invoiceRows[0]).toMatchObject({ status: 'paid', paidTotal: 55_500_000, outstandingTotal: 0 });
 		expect(h.registry).toEqual(['0001/INV/IMS/XI/26', '0002/KW/IMS/XI/26']);
 	});
@@ -446,5 +455,111 @@ describe('billing a paid ticket (B-31, KF-P1)', () => {
 		await expect(h.billing.assertBillable(TICKET, '0190a1b2-0000-7000-8000-0000000000ff')).rejects.toBeInstanceOf(TicketCustomerMismatchError);
 		await expect(h.invoices.create(ctx, ticketBody({ orderId: ORDER }))).rejects.toBeInstanceOf(InvoiceTicketWithOrderError);
 		expect(h.invoiceRows).toEqual([]);
+	});
+});
+
+/* ------------------------------------------------------------------ */
+/* B-33 (KF-K3): PPh 23 the customer withheld on a receipt              */
+/* ------------------------------------------------------------------ */
+
+describe('PPh 23 withheld by the customer (B-33, KF-K3)', () => {
+	const serviceInvoice = async () => {
+		const h = freeInvoiceHarness();
+		const draft = await h.invoices.create(
+			ctx,
+			freeBody({ vatEnabled: false, items: [{ description: 'Jasa instalasi', quantity: 1, unitPrice: 1_000_000_000 }] }),
+		);
+		await h.invoices.issue(ctx, draft.id, { issueDate: '2026-11-29', dueDate: null });
+		return { h, invoiceId: draft.id };
+	};
+	const receipt = (amount: number, withholdingAmount: number, withholdingSlipNumber: string | null = null) =>
+		({ amount, withholdingAmount, withholdingSlipNumber, receivedDate: '2026-11-30', method: 'bank_transfer', reference: null, notes: null }) as const;
+
+	test('Rp 10.000.000 invoice: Rp 9.800.000 paid + Rp 200.000 PPh 23 → paid in full, the rate and slip stamped', async () => {
+		const { h, invoiceId } = await serviceInvoice();
+		await h.invoices.addReceipt(ctx, invoiceId, receipt(980_000_000, 20_000_000, 'BP-23/0001'));
+		expect(h.invoiceRows[0]).toMatchObject({ status: 'paid', paidTotal: 1_000_000_000, outstandingTotal: 0 });
+		expect(h.receiptRows[0]).toMatchObject({
+			amount: 980_000_000,
+			withholdingAmount: 20_000_000,
+			withholdingTaxId: PPH23_TAX,
+			withholdingSlipNumber: 'BP-23/0001',
+		});
+	});
+
+	test('payment + PPh 23 above the outstanding total is refused, nothing recorded', async () => {
+		const { h, invoiceId } = await serviceInvoice();
+		await expect(h.invoices.addReceipt(ctx, invoiceId, receipt(980_000_000, 20_000_100))).rejects.toBeInstanceOf(
+			ReceiptExceedsOutstandingError,
+		);
+		expect(h.receiptRows).toEqual([]);
+		expect(h.invoiceRows[0]).toMatchObject({ status: 'issued', outstandingTotal: 1_000_000_000 });
+	});
+
+	test('no withholding: no rate, the slip number is dropped, the invoice stays partly paid', async () => {
+		const { h, invoiceId } = await serviceInvoice();
+		await h.invoices.addReceipt(ctx, invoiceId, receipt(500_000_000, 0, 'BP-IGNORED'));
+		expect(h.receiptRows[0]).toMatchObject({ withholdingAmount: 0, withholdingTaxId: null, withholdingSlipNumber: null });
+		expect(h.invoiceRows[0]).toMatchObject({ status: 'partially_paid', outstandingTotal: 500_000_000 });
+	});
+
+	test('journal: Dr cash 9.8M + Dr PPh 23 prepaid 0.2M / Cr receivable 10M; the open item takes 10M, a reversal gives it back', async () => {
+		const events: { lines: { role: string; debit: number; credit: number }[] }[] = [];
+		const applied: number[] = [];
+		const ledger = new ReceiptLedgerService(
+			{
+				postBusinessEvent: async (_tx: unknown, event: never) => void events.push(event),
+				reverse: async () => undefined,
+			} as never,
+			{
+				applyReceipt: async (_org: string, _invoice: string, amount: number) => void applied.push(amount),
+				findPostedEntryForSource: async () => ({ id: 'je-1', status: 'posted', reversedByEntryId: null }),
+			} as never,
+		);
+		const row = {
+			id: 'r1',
+			code: '0001/KW',
+			organizationId: ORG,
+			invoiceId: 'inv-1',
+			receivedDate: '2026-11-30',
+			amount: 980_000_000,
+			withholdingAmount: 20_000_000,
+			method: 'bank_transfer',
+			receivedBy: 'finance',
+		} as TReceiptSelect;
+		await ledger.post('tx' as never, row, { id: 'inv-1', code: '0001/INV', customerId: ACTIVE_CUSTOMER }, false);
+		expect(events[0].lines.map(({ role, debit, credit }) => ({ role, debit, credit }))).toEqual([
+			{ role: 'cash_receipt', debit: 980_000_000, credit: 0 },
+			{ role: 'wht_prepaid', debit: 20_000_000, credit: 0 },
+			{ role: 'receivable', debit: 0, credit: 1_000_000_000 },
+		]);
+		await ledger.reverse('tx' as never, row, 'finance', 'salah input');
+		expect(applied).toEqual([1_000_000_000, -1_000_000_000]);
+	});
+
+	test('a receipt without withholding posts no PPh 23 line', async () => {
+		const events: { lines: { role: string }[] }[] = [];
+		const ledger = new ReceiptLedgerService(
+			{ postBusinessEvent: async (_tx: unknown, event: never) => void events.push(event), reverse: async () => undefined } as never,
+			{ applyReceipt: async () => undefined, findPostedEntryForSource: async () => null } as never,
+		);
+		await ledger.post(
+			'tx' as never,
+			{ id: 'r2', organizationId: ORG, invoiceId: 'inv-1', amount: 100, withholdingAmount: 0, method: 'cash' } as TReceiptSelect,
+			{ id: 'inv-1', code: null, customerId: null },
+			false,
+		);
+		expect(events[0].lines.map((line) => line.role)).toEqual(['cash_receipt', 'receivable']);
+	});
+
+	test('the PPh 23 rate in force on the received date comes from the tax contract', async () => {
+		const rows = [
+			{ id: 'old', code: 'PPH23', taxType: 'pph', rate: '2.0000', isActive: true, effectiveFrom: '2020-01-01', effectiveTo: '2026-06-30' },
+			{ id: 'new', code: 'PPH23', taxType: 'pph', rate: '2.5000', isActive: true, effectiveFrom: '2026-07-01', effectiveTo: null },
+		];
+		const tax = new ExportedTaxService({ findTaxTypesByCode: async () => rows } as never, {} as never);
+		expect((await tax.taxInForce(ORG, 'PPH23', '2026-05-01'))?.id).toBe('old');
+		expect((await tax.taxInForce(ORG, 'PPH23', '2026-11-30'))?.id).toBe('new');
+		expect(await tax.taxInForce(ORG, 'PPH23', '2019-12-31')).toBeNull();
 	});
 });

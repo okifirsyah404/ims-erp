@@ -25,8 +25,238 @@ Account recovery is self-service through the existing web-admin
 no command run; no UAT file. M12-15 had no `ERP-*` ID, so `backlog.md` and
 `features.md` are unchanged. `docs/database/` not affected.
 
-**Next task.** Unchanged: P7-3 (Dafrin) after P7-2 UAT; on Oki's list, the
-next index entry after M12-15 (PH-MASUK).
+**Next task.** Oki's list: No 4 P7-7 (per the `peta-kode-oki.md` summary);
+M12-15 is shown as ❌ Dibatalkan in its Progres column.
+
+## 2026-11-29 - M12-14 (KF-R2): employee form keeps extra roles (ERP-0180)
+
+**Scope.** Rest of M12-14 (KF-R2) plus a review of the KF-R1 code already on
+`main` (`eace6228`). Branch `fix/erp-0180-employee-form-roles` from `main`
+(`eaf1f39e`).
+
+**Grill answers (task owner, 2026-11-29).** Employee form reuses
+`UserRolesDialog` (multi-role) and keeps saving through
+`PATCH /organizations/:id/members/:memberId` (`updateMemberRole` stays); the
+single-role dropdown and "Save role" button are removed, roles render
+read-only. The 100-member lookup cap is fixed now with an optional `userId`
+filter on `GET /organizations/:id/members` (route and `member:read` guard
+unchanged). KF-R1 review: backend correct (ladder, last-owner guard, two audit
+rows by owner decision); `organizations[0]` in `users/index.tsx:471` left as is
+(single organization); no second confirmation in the dialog (peta row
+corrected). Seeder unchanged. ERP number stays ERP-0180.
+
+**Changed.** Backend: `organization.contract.ts` (`memberQuerySchema.userId`),
+`organization.repository.interface.ts` (`TMemberPaginationRequest.userId`),
+`organization.repository.ts` (`paginateMembers` filters `members.user_id`),
+`organization.controller.ts` (forwards `userId`). Web-admin:
+`lib/organization-api.ts` (`listMembers` `userId`,
+`organizationMemberByUserQueryOptions`), `components/hr/employee-edit-form.tsx`
+(read-only role badges, "Change roles" → `UserRolesDialog`, invalidates
+member lists, `admin-users`, `erp-has-permission`). Locales `hr.ts` en/id:
+added `form.roleManageHint`, `form.editRoles`, `form.rolesSaved`; reworded
+`form.roleReadOnly`; removed `form.rolesMultiple`, `form.rolesLocked`,
+`form.saveRole`. Test: `test/unit/organization-member-roles.test.ts` (+4).
+
+**Checks.** The worktree has no `.env`; backend tests ran with a scratch env
+file derived from `.env.example` (placeholders for the required keys only, no
+secrets).
+- `bun --env-file=<scratch> test test/unit/organization-member-roles.test.ts test/unit/user-admin.service.test.ts test/unit/role-assignment.test.ts`
+  (apps/backend): 41 pass, 0 fail.
+- `bun --env-file=<scratch> test` (apps/backend): 1740 pass, 0 fail.
+- `bun run test` (apps/web-admin): 241 pass, 0 fail.
+- `bun test` (packages/locales): 110 pass, 0 fail.
+- `bunx tsc -p tsconfig.app.json --noEmit` (apps/web-admin): exit 0;
+  `bunx tsc --noEmit -p tsconfig.json` (apps/backend): exit 0.
+- `bun run lint` (root): 7/7 tasks, 0 errors.
+- `bun docs/architecture/gen-role-permission.ts`: 823 routes, no content diff
+  (query parameter only).
+- `bun docs/database/validate-dbml.ts`: OK. `docs/database/` reviewed and
+  unchanged (no table, column, index or status change).
+- Seeder (A-10): unchanged; Bilal (uji) already holds four roles and
+  `hr.seeder.ts` gives every member an employee row. Seed not re-run (no
+  local database in this session).
+
+**Open.** Browser UAT `docs/adjustment/5-pengerjaan/uat/M12-14.md` steps 1-2
+and 4-11 (no browser + database session). Push waits for them.
+
+**Next task.** Run the M12-14 browser UAT, then M12-15 (admin password reset).
+
+## 2026-11-29 - P7-3 shared K1 maker-checker rule (ERP-0200)
+
+**Scope.** Step 7 task P7-3 = B-1 (K1, A1, B-1, X-2), from `main`
+(`54eeb165`), after P7-1 (audit in the transaction, ERP-0194) and P7-2
+(ADR-0006 item 6, ERP-0196) landed.
+
+**Gate 1.** Read `docs/database/docs.dbml` (`audit.audit_logs`) and
+`module-ownership.md` (audit, procurement, sale, human_resource, inventory).
+No table or column change; the audit action vocabulary is application-guarded
+(no CHECK), so no migration; the `docs.dbml` column notes now list the new
+actions and target types.
+
+**Gate 2 (manual grill, answers).** One shared pure helper
+(`shared/approval/maker-checker.ts`): someone else → normal path; the creator
+with the `owner` membership role (from the guard-resolved `erp.member.role`,
+never the global admin role) → allowed, the service writes `*.approved` with
+`meta.self_approved = true` through `AuditWriter.recordInTx` on the approval's
+transaction (a failed audit rolls the approval back); anyone else approving
+their own → the module's domain error; manual journal → always a second
+person (K1a, ready for Oki's module, unused here). Rejection follows the same
+rule without an extra audit row. Seven flows: purchase request, purchase
+order, purchase return, quotation (repository transition gains an `inTx`
+hook), sales return, leave and overtime (overtime transition joins a
+transaction), stock adjustment (the `canSelfApprove` bypass for every
+approver is removed). New audit actions `purchase_request.approved`,
+`purchase_return.approved`, `sales_return.approved`, `leave.approved`,
+`overtime.approved` and target types. "Approved by its creator" in the
+history is the audit-log badge (`meta.self_approved`), no new column.
+
+**Backend.** The helper; procurement, sale, HR and inventory services and
+their controllers pass the actor's roles, email and organization; module
+audit writers (registered in P7-1) injected as optional last constructor
+arguments; error messages name "a colleague or the owner". **P7-3-F1
+(closed):** procurement/sale audit rows were written without an organization
+and did not show in the organization's audit log; controllers now pass
+`erp.organizationId`.
+
+**Web-admin.** `lib/use-self-approval.ts`: the approve/reject buttons stay
+hidden for a creator who is not the owner; the owner sees them and confirms
+"You are approving {document} that you created yourself. This action is
+recorded in the audit log." Applied to the purchase request, purchase order,
+purchase return, quotation and sales return pages, the leave/overtime row
+actions and the stock adjustment detail. Audit log: labels for the new
+actions and target types; the badge reads "Approved by its creator" /
+"Disetujui oleh pembuat". Locales `common`, `admin`, `api`, `procurement`,
+`sales`, `hr`, `inventory` en+id.
+
+**Checks.**
+- `bun test` maker-checker + purchase-request + procurement + purchase-return + quotation + sales-return + hr-records + adjustment: 152 pass.
+- `bun run test` (root): 8/8 (backend 1756, web-admin 241, locales 110, portal 70). `bun run lint`: 0 errors. tsc backend and web-admin clean; web-admin build clean.
+- Authorization suite: 419 pass; the old "multi-role sales+finance cannot self-approve" case used a sales + owner fixture, so it now expects the owner exception (200) and a new case keeps a plain salesperson at 403.
+- `bun docs/database/validate-dbml.ts`: OK. `gen-role-permission.ts`: no route change.
+- UAT `docs/adjustment/5-pengerjaan/uat/P7-3.md`: 5/5 Valid on the dev database (owner self-approved PO with the K1 dialog and an audit row `self_approved`; Bilal's own SPH → 403 with the message, a colleague approves; Agus cannot approve his adjustment, Aqim can; Aqim approves a leave he recorded, audited).
+
+**Seed (A-10).** No new seeder; the per-person test accounts of
+`organization-members.seeder.ts` (P7-4) were run on the dev database.
+
+**docs/database/.** `docs.dbml` audit column notes (vocabulary); no
+structural change.
+
+**Next task.** B-44 (daily reports) on top of the stashed B-45 work.
+
+## 2026-11-29 - B-14 calendar license renewals and locked application codes (ERP-0197)
+
+**Scope.** Task B-14 (T-2, T-3; priority Sedang, asked into the code map),
+from `main` (`89788b53`). Independent of B-33 (PR #194).
+
+**Gate 1.** Read `docs/database/docs.dbml` (`project.license_applications`,
+`license_contracts`, `license_keys`, `license_api_keys`, `license_events`).
+No table, column, index or status change: `docs/database/` reviewed and
+unchanged.
+
+**Gate 2 (manual grill, answers).** Period: the old period's whole calendar
+months (1 Mar 2027 – 29 Feb 2028 = 12), else the billing cycle's months, else
+its length in days; a day the target month lacks becomes the month end.
+Switch-over: an activated renewal whose `start_date` is later stays `active`
+while the old contract keeps running with the keys; once `start_date <= today`
+the old contract becomes `renewed` and the keys move (guarded on the old
+status, so once). Checked on every register read, on key validation through
+the license API and by the existing daily `license.due` job (no new job, no
+new status). No due reminder for a contract whose renewal is already active.
+Lock: code **and** source of an application with a live contract (any status)
+or a live API key; name, vendor and description stay editable. Events:
+`renewed` with result `scheduled` at early activation, `ok` at the switch.
+
+**Backend.** `project/utils/license.ts` (`addMonths`, `wholeMonths`,
+`CYCLE_MONTHS`, `renewalPeriod` by calendar), `LicensingService`
+(`activateDraft` schedules or switches, new `switchOver` /
+`switchStartedRenewals`, `activatePaidRenewals` also switches started
+renewals, `publishDueNotices` skips renewed contracts, `listApplications`
+returns `inUse`, `updateApplication` throws `ApplicationLockedError`, detail
+`keySwitchOn` and `renewal.startDate`), repository `applicationsInUse` and
+`listStartedRenewals`. Error `licensing.applicationLocked` (api en+id).
+
+**Web-admin.** Applications dialog: code and source disabled with "Locked"
+text when the application is in use (hint mentions the lock); contract page:
+"the keys move on {date}" under the period. Locales `licensing` en+id.
+
+**Checks.**
+- `bun test test/unit/licensing.service.test.ts test/unit/license-api.service.test.ts`: 34 pass.
+- `bun run test` (root): 8/8 (backend 1730, web-admin 241, locales 110, portal 70). `bun run lint`: 0 errors. tsc backend and web-admin clean; web-admin build clean.
+- `bun docs/database/validate-dbml.ts`: OK (no change). `gen-role-permission.ts`: 823 routes, no route change.
+- UAT `docs/adjustment/5-pengerjaan/uat/B-14.md`: 4/4 Valid on the dev database: DEMO/LIC/B14/0001 (1 Mar 2027 – 29 Feb 2028) renewed as 1 Mar 2028 – 28 Feb 2029; activated early, the old contract keeps the key, both pages say the keys move on 1 March 2028; DEMO-B14 code change → 422 with the message, vendor change → 200; `finance_seed` renew → 403.
+
+**Seed (A-10).** New `license-demo.seeder.ts` (application `DEMO-B14`, active
+contract `DEMO/LIC/B14/0001` with one vendor key), registered in
+`seeders/index.ts`; second run inserted 0 rows.
+
+**docs/database/.** Reviewed, unchanged (no structural change).
+
+**Next task.** B-45 (data part) per `peta-kode-dafrin.md`, after the owner's
+call on its daily-report dependency (B-44).
+## 2026-11-29 - B-33 PPh 23 withheld by the customer on a receipt (ERP-0199)
+
+**Renumbered.** Claimed as ERP-0196, which P7-2 (#196) took on `main` first; B-33 is ERP-0199 (ERP-0197 = B-14, ERP-0198 = B-45). The migration folder keeps its first name `20261129101538_erp0196_receipt_withholding` (already applied to the dev database; the name is only a label).
+
+**Scope.** Step 8 task B-33 (KF-K3, KF-T3, sale side), from `main`
+(`89788b53`, after B-41 was merged). Oki's M09-17 / M10-13 (tax credit of the
+customer's withholding slip) follows on top.
+
+**Gate 1.** Read `docs/database/docs.dbml` (`sale.receipts`, `sale.invoices`,
+`tax.taxes`, `tax.withholding_tax_records`) and `module-ownership.md` (sale,
+tax, finance); `logical-references.md` regenerated for the new tax reference.
+
+**Gate 2 (manual grill, answers).** Columns on `sale.receipts`:
+`withholding_amount bigint not null default 0` (CHECK >= 0, IDR minor units),
+`withholding_tax_id uuid` (logical reference to `tax.taxes`, stamped by the
+server with the `PPH23` rate in force on the received date through the new
+`ExportedTaxService.taxInForce`; null when nothing was withheld),
+`withholding_slip_number varchar(40)` (optional, dropped without a
+withholding). Rule: amount + withholding <= outstanding; the invoice's paid and
+outstanding totals move by both, and a reversal gives both back. Ledger: a new
+posting role `wht_prepaid` (default 1-1820 PPh 23 Dibayar Dimuka, an account
+already in the chart) is debited, so the receivable and the AR open item close
+in full. No `tax.withholding_tax_records` row: that table feeds the Coretax
+export of slips we issue; the customer's slip as a tax credit is M10-13
+(Oki). Tenant scoping, soft delete and status vocabulary unchanged.
+
+**Schema.** `docs.dbml` first, then `sale.schema.ts`; migration
+`20261129101538_erp0196_receipt_withholding` (3 ADD COLUMN + 1 CHECK,
+inspected) applied to the dev database with `bunx --bun drizzle-kit migrate`.
+
+**Backend.** `createReceiptSchema` (`withholdingAmount`,
+`withholdingSlipNumber`), `InvoiceService.addReceipt` (check, tax stamp),
+`InvoiceRepository.addReceipt` / `reverseReceipt` (settled = amount +
+withholding), `ReceiptLedgerService` (Dr `wht_prepaid`, open item takes both),
+`TReceiptView` and the `receipt.recorded` event carry the withholding,
+`ExportedTaxService.taxInForce`, `POSTING_ROLES` / `DEFAULT_POSTING_RULE_CODES`
++ `wht_prepaid` (finance file, for Oki's review). Error `sales.receiptExceeds`
+now names the PPh 23.
+
+**Web-admin.** Invoice page: Record payment dialog with "PPh 23 withheld (Rp)"
+and "Withholding slip no.", a live "payment + PPh 23 of outstanding" line, the
+dialog description and the receipts card help text; a PPh 23 column (with the
+slip number) on the invoice's receipts and on the receipts list. Locales
+`finance` (`receipt.*`) and `api` en+id.
+
+**Checks.**
+- `bun test test/unit/invoice-billing.service.test.ts test/unit/invoice-summary.test.ts`: 32 pass (6 new).
+- `bun run test` (root): 8/8 (backend 1730, web-admin 241, locales 110, portal 70; first run found 2 stale fixtures in `test/finance/receipts-gateway.test.ts` without `withholdingAmount`; fixed). `bun run lint`: 0 errors. tsc backend and web-admin clean; web-admin build clean.
+- `bun docs/database/gen-logical-references.ts` + `validate-dbml.ts`: OK. `gen-role-permission.ts`: 823 routes, no route change.
+- UAT `docs/adjustment/5-pengerjaan/uat/B-33.md`: 5/5 Valid on the dev database: DEMO/INV/B33/0001 Rp 10.000.000 issued, Rp 9.800.000 + PPh 23 Rp 200.000 → paid; journal Dr 1-1120 9.800.000, Dr 1-1820 200.000 / Cr 1-1310 10.000.000; AR open item paid; over the outstanding → 422 with the PPh 23 message; `sales_seed` → 403.
+
+**Seed (A-10).** `invoice-demo.seeder.ts` adds the draft
+`DEMO/INV/B33/0001` (installation service Rp 10.000.000, no VAT);
+`chart-of-accounts.seeder.ts` adds the `wht_prepaid` rule. Second run
+inserted 0 rows.
+
+**docs/database/.** `docs.dbml` (`sale.receipts` columns, check, note),
+`logical-references.md` (regenerated), `module-ownership.md` (sale B-33 note,
+tax contract).
+
+**Known (not B-33).** A toast raised inside an open dialog sits under the
+dialog's blurred overlay (both `z-50`); every dialog has it.
+
+**Next task.** B-45 (data part) per `peta-kode-dafrin.md`.
 
 ## 2026-11-29 - P7-2 ADR-0006 item 6 amended (ERP-0196)
 

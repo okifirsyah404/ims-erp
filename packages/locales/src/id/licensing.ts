@@ -83,6 +83,7 @@ const licensing: Record<keyof typeof en, string> = {
 	'detail.terms': 'Ketentuan',
 	'detail.renewedFrom': 'Memperpanjang',
 	'detail.renewal': 'Perpanjangan',
+	'detail.keySwitch': 'Perpanjangan sudah aktif: kunci pindah ke perpanjangan pada {{date}}, saat periodenya mulai. Sampai saat itu pelanggan tetap memakai kontrak sekarang.',
 	'detail.renewHint': 'Perpanjangan membuat draf periode berikutnya dengan ketentuan yang sama. Tagih lewat SPH baru dan tautkan sales order-nya ke draf: draf aktif sendiri begitu order itu lunas (atau aktifkan manual).',
 	'detail.terminationReason': 'Alasan penghentian',
 	'detail.openOrder': 'Buka sales order',
@@ -115,7 +116,8 @@ const licensing: Record<keyof typeof en, string> = {
 	'applications.restore': 'Pulihkan',
 	'applications.retired': 'Dipensiunkan',
 	'applications.saved': 'Aplikasi disimpan',
-	'applications.codeHint': 'Huruf, angka, titik, strip, dan garis bawah.',
+	'applications.codeHint': 'Huruf, angka, titik, strip, dan garis bawah. Terkunci setelah aplikasi punya kontrak atau kunci API.',
+	'applications.codeLocked': 'Terkunci: aplikasi ini sudah punya kontrak atau kunci API, jadi kode dan sumbernya tidak bisa diubah lagi.',
 
 	'timing.grace': 'Masa tenggang sampai {{date}}',
 	'action.release': 'Lepas',

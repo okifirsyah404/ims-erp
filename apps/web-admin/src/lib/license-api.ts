@@ -41,6 +41,8 @@ export type TLicensableApplication = {
 	source: TApplicationSource;
 	description: string | null;
 	status: 'active' | 'retired';
+	/** B-14 (T-3): has a contract or an API key, so code and source are locked. */
+	inUse?: boolean;
 };
 
 export type TLicenseContract = {
@@ -131,7 +133,9 @@ export type TLicenseKey = {
 export type TLicenseContractDetail = TLicenseContract & {
 	keys: TLicenseKey[];
 	renewedFrom: { id: string; code: string } | null;
-	renewal: { id: string; code: string; status: TContractStatus; orderId: string | null } | null;
+	renewal: { id: string; code: string; status: TContractStatus; orderId: string | null; startDate: string | null } | null;
+	/** B-14 (T-2): the date the keys move to the activated renewal; null when nothing waits. */
+	keySwitchOn: string | null;
 	events: TLicenseEvent[];
 };
 

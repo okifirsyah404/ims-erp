@@ -15,6 +15,13 @@ export class ApplicationCodeTakenError extends AppError {
 	}
 }
 
+/** B-14 (T-3): the application already has a contract or an API key, so its code and source stay. */
+export class ApplicationLockedError extends AppError {
+	constructor() {
+		super(422, 'licensing.applicationLocked', 'The application already has a contract or an API key; its code and source can no longer change');
+	}
+}
+
 /** A contract's references do not fit (customer, application, sales order, dates). */
 export class ContractInvalidError extends AppError {
 	constructor(kind: 'customer' | 'application' | 'order' | 'dates' | 'startRequired') {

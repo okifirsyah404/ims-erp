@@ -61,12 +61,11 @@ const hr_ = {
 	'form.roleHint': 'Tingkat akses di dalam organisasi.',
 	'form.roleNoMember':
 		'Karyawan ini belum memiliki keanggotaan organisasi; peran diberikan saat invitasi diklaim.',
-	'form.roleReadOnly': 'Anda dapat melihat peran ini tetapi tidak mengubahnya; minta pemilik atau admin organisasi.',
-	'form.rolesMultiple':
-		'Anggota ini saat ini memegang beberapa peran; menyimpan pilihan akan menggantinya dengan satu peran.',
-	'form.rolesLocked':
-		'Peran yang tidak dapat Anda ubah disembunyikan: {{roles}}. Hanya pemilik yang dapat mengubahnya.',
-	'form.saveRole': 'Simpan peran',
+	'form.roleManageHint':
+		'Peran menentukan menu dan hak akses. Ubah lewat tombol Ubah peran; perubahan langsung tersimpan, tercatat di Log Audit, dan tidak ikut tombol Simpan karyawan. Peran yang tidak boleh Anda berikan tetap dipertahankan.',
+	'form.roleReadOnly': 'Hanya pengguna dengan hak ubah anggota yang dapat mengubah peran.',
+	'form.editRoles': 'Ubah peran',
+	'form.rolesSaved': 'Peran diperbarui',
 	'form.employeeCode': 'Kode karyawan',
 	'form.inviteAndCreate': 'Invitasi & buat',
 	'form.cancel': 'Batal',
@@ -246,7 +245,7 @@ const hr_ = {
 	'request.done.approve': 'Disetujui',
 	'request.done.reject': 'Ditolak',
 	'request.done.cancel': 'Dibatalkan',
-	'request.recordedByYou': 'Anda yang mencatat: orang lain yang memutuskan',
+	'request.recordedByYou': 'Anda yang mencatat: diputuskan rekan atau Pemilik',
 	'request.actions': 'Tindakan',
 	'request.edit': 'Ubah',
 	'request.updated': 'Pengajuan diperbarui',

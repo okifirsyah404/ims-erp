@@ -47,54 +47,64 @@ luar daftar ini. Urutan disusun 2026-11-28 dari baris "Bergantung pada"
 setiap entri: tugas yang ditunggu banyak tugas lain ada di atas. Tugas
 yang menunggu Dafrin, Aqim, atau Bella ditulis dengan nama orangnya.
 
-| No | Tugas | Judul | Prioritas | Mulai setelah |
-|---|---|---|---|---|
-| 1 | [P7-1](#p7-1-audit-di-dalam-transaksi-tinggi-oa5oa7-l-1) | Audit di dalam transaksi | Tinggi | — (mulai sekarang) |
-| 2 | [P7-2](#p7-2-ubah-adr-0006-tinggi-k1-k1a-e5) | Ubah ADR-0006 | Tinggi | P7-1 |
-| 3 | [P7-4](#p7-4-hak-role-baru-tinggi-k2-k2b-k2d-ro1-ro4-oa8-oa12-kl-6-kl-10-b4) | Hak role baru | Tinggi | — |
-| 4 | [P7-7](#p7-7-server-siap-pakai-dan-batas-login-tinggi-nm-5-nm-6-l-10-l-11) | Server siap pakai + batas login | Tinggi | — (bagian dev); Aqim: server dan SMTP untuk produksi |
-| 5 | [M12-14](#m12-14-ubah-role-dari-halaman-pengguna--bug-form-karyawan-tinggi-kf-r1-kf-r2) | Ubah role dari halaman Pengguna + bug form karyawan | Tinggi | P7-1, P7-4 |
-| 6 | [M12-2](#m12-2-k12-satu-organisasi-tambah-organisasi-dimatikan-tinggi-oa1-oa2) | K12: satu organisasi, tambah organisasi dimatikan | Tinggi | P7-4 |
-| 7 | [PH-UNDANG](#ph-undang-pengguna--undang-tinggi-oa12-oa13-k12) | Pengguna / Undang | Tinggi | M12-2, P7-4 |
-| 8 | [M12-15](#m12-15-atur-ulang-kata-sandi-oleh-admin-tinggi-kf-r3) | ~~Atur ulang kata sandi oleh admin~~ **Dibatalkan 29/11 (Oki)** | — | — (tidak dikerjakan) |
-| 9 | [PH-MASUK](#ph-masuk-halaman-masuk-tanpa-google-pesan-nonaktif-tinggi-k13-oa3-oa14) | Masuk tanpa Google, pesan nonaktif | Tinggi | — |
-| 10 | [M09-2](#m09-2-pemilih-akun-berpencarian-tinggi-ob2) | Pemilih akun berpencarian | Tinggi | P7-4 |
-| 11 | [M09-15](#m09-15-pindah-dana-antar-kasbank-tinggi-kf-k1) | Pindah dana antar kas/bank | Tinggi | M09-2 |
-| 12 | [M09-3](#m09-3-layar-pembayaran-pemasok-tinggi-ob3) | Layar pembayaran pemasok (baru) | Tinggi | M09-2, P7-1 |
-| 13 | [M09-4](#m09-4-siapkan-dan-buka-kembali-periode-tinggi-ob4-ob6-ro1-ro4) | Siapkan dan buka kembali periode | Tinggi | P7-1, P7-4 |
-| 14 | [M09-16](#m09-16-batalkan-transaksi-kasbank-tinggi-kf-k2) | Batalkan transaksi kas/bank | Tinggi | P7-1 |
-| 15 | [M09-8](#m09-8-write-off-langsung-ke-beban-tinggi-ob10) | Write-off langsung ke beban | Tinggi | — |
-| 16 | [M10-1](#m10-1-jenis-pajak-memakai-kosakata-server-tinggi-oc1) | Jenis pajak kosakata server | Tinggi | — |
-| 17 | [M10-2](#m10-2-hitung-ulang-catatan-pajak-draf-tinggi-oc2) | Hitung ulang catatan pajak draf | Tinggi | M10-1 |
-| 18 | [M10-3](#m10-3-masa-bupot-otomatis-tinggi-oc3) | Masa Bupot otomatis | Tinggi | — |
-| 19 | [M06-3](#m06-3-sen-di-penyimpanan-rupiah-di-layar-tinggi-od3) | Sen di penyimpanan, rupiah di layar | Tinggi | — |
-| 20 | [M06-14](#m06-14-satu-jalur-penyusutan-tinggi-kf-a1) | Satu jalur penyusutan | Tinggi | M06-3 |
-| 21 | [M06-6](#m06-6-tolak-hapusnonaktif-aset-yang-dipinjam-tinggi-od6) | Tolak hapus/nonaktif aset dipinjam | Tinggi | — |
-| 22 | [M06-1](#m06-1-daftar-unit-yang-bisa-dipinjam-tinggi-od1) | Daftar unit yang bisa dipinjam | Tinggi | P7-4 |
-| 23 | [M09-7](#m09-7-kasbon-dan-pertanggungjawaban-satu-langkah-tinggi-ob9-ob13-ro5-ro6-kl-10) | Kasbon + pertanggungjawaban satu langkah | Tinggi | P7-1, P7-2, P7-4; Dafrin: P7-3 |
-| 24 | [M06-2](#m06-2-persetujuan-sendiri-peminjaman-ikut-k1-tinggi-od2) | Persetujuan sendiri peminjaman ikut K1 | Tinggi | P7-1, P7-2; Dafrin: P7-3 |
-| 25 | [PH-PINJAM](#ph-pinjam-halaman-peminjaman-aset-tinggi-od4-c13-od7-fu13) | Halaman Peminjaman Aset | Tinggi | M06-1, M06-2 |
-| 26 | [PH-PORTAL](#ph-portal-portal-karyawan-kasbon-riwayat-lokasi-lupa-sandi-radius-tinggi-ob13-og1og3-pk-1) | Portal: kasbon, riwayat lokasi, lupa sandi, radius | Tinggi | P7-7, M09-7; persetujuan Dafrin (absensi lokasi) |
-| 27 | [PK-9](#pk-9-layar-admin-kunjungan-lokasi-tinggi-kf-e1) | Layar admin kunjungan lokasi | Tinggi | persetujuan Dafrin (modul `project`) |
-| 28 | [M12-16](#m12-16-ekspor-daftar-utama--pdf-laporan-berkop-tinggi-kf-r5-kf-r6) | Ekspor daftar utama + PDF laporan berkop | Tinggi | P7-1, P7-7; endpoint ekspor Dafrin |
-| 29 | [M09-17 + M10-13](#m09-17--m10-13-pph-23-dipotong-pelanggan-tinggi-kf-k3-kf-t3) | PPh 23 dipotong pelanggan | Tinggi | dikerjakan bersama Dafrin B-33 |
-| 30 | [M10-11](#m10-11-terutang--dibayar--sisa-per-masa-tinggi-kf-t1) | Terutang / dibayar / sisa per masa | Tinggi | M09-17, M10-3 |
-| 31 | [M09-18](#m09-18-pembayaran-upah-freelance-tinggi-kl-4) | Pembayaran upah freelance | Tinggi | M09-3; Dafrin: B-45 |
-| 32 | [PK-10](#pk-10-menu-portal-per-penempatan-dan-freelance-tinggi-kl-2-kl-5-kl-10) | Menu portal per penempatan/freelance | Tinggi | P7-4, M09-18; Dafrin: B-45 |
-| 33 | [M09-19](#m09-19-biaya-perjalanan-kasbon-nota-klaim-batas-tinggi-bp-1bp-6) | Biaya perjalanan | Tinggi | M09-7, PH-PORTAL; dikerjakan bersama Dafrin B-48 |
-| 34 | [PH-LAPHARIAN](#ph-lapharian-portal-laporan-harian-tinggi-b-44-dafrin--oki) | Portal: laporan harian (layar) | Tinggi | Dafrin: B-44 |
-| 35 | [PH-IMPOR](#ph-impor-impor-data-awal-modul-oki-tinggi-l-12-nm-1-nm-2) | Impor data awal (bagian Oki) | Tinggi | Dafrin: P7-6, P7-3 |
-| 36 | [M11-4](#m11-4-adr-dan-schema-investor-tinggi-iv-1) | ADR + schema investor | Tinggi | Aqim: rincian dana per proyek (IV-5); boleh diselipkan lebih awal begitu jawabannya ada |
-| 37 | [M11-5](#m11-5-daftar-investor-dan-dana-tinggi-iv-2iv-4-iv-7-iv-8) | Daftar investor dan dana | Tinggi | M11-4, P7-1 |
-| 38 | [M11-6](#m11-6-bagi-hasil-tahunan-tinggi-iv-5) | Bagi hasil tahunan | Tinggi | M11-5; Aqim: aturan rinci |
-| 39 | [M11-7](#m11-7-portal-investor-tinggi-iv-6-iv-9-iv-10) | Portal investor | Tinggi | M11-5, M11-6, P7-7 |
-| 40 | [X-13](#x-13-backup-harian-dan-panduan-deploy-tinggi-nm-3-nm-10-l-13) | Backup harian + panduan deploy | Tinggi | P7-7; Aqim: akses server, lokasi backup |
-| 41 | [X-7](#x-7-deploy-s3-smtp-scheduler-web-investor-backup-tinggi-untuk-produksi) | Deploy S3/SMTP/scheduler/backup | Tinggi produksi | P7-7, X-13 |
-| 42 | [X-14](#x-14-n8n-dan-waha-self-host-tinggi-n8-1-n8-2) | n8n + WAHA self-host | Tinggi | P7-7, X-13; Dafrin: B-46 |
-| 43 | [PH-WA](#ph-wa-profil-pengguna-nomor-wa-staf-tinggi-b-46) | Profil pengguna: nomor WA staf | Tinggi | X-14; Dafrin: B-46 |
-| 44 | [M10-9](#m10-9-gerbang-sebelum-lapor-tinggi-sebelum-lapor-oc8) | Gerbang sebelum lapor | Tinggi sebelum lapor | M09-3, M10-3; Bella: keputusan (sebelum lapor pajak) |
-| 45 | [M10-12](#m10-12-pengaturan-rezim-pajak-sedang-tinggi-bila-umkm-kf-t2) | Pengaturan rezim pajak | Sedang (Tinggi bila UMKM) | Bella: rezim pajak |
-| 46 | [PH-DASBOR](#ph-dasbor-dasbor-sedang-rd1rd3-of1of3) | Dasbor (M01-1..M01-4) | Sedang | P7-4; kartu modul Dafrin (langkah 9) |
+**Kolom Progres** (diperbarui di PR yang menutup tugas, lihat
+[README §1 langkah 10](README.md#langkah-rinci)): ⬜ Belum · 🔄 Dikerjakan
+(tulis nama branch) · 🧪 UAT terbuka (sudah di `main`, tetapi `uat/<ID>.md`
+belum Valid semua) · ✅ Selesai (sudah di `main` dan UAT Valid semua) ·
+❌ Dibatalkan (tidak dikerjakan; alasan di entrinya).
+Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
+2026-11-29 dari riwayat merge dan file `uat/`.
+
+**Ringkasan 2026-11-29:** ✅ 2 dari 46 · 🧪 3 · 🔄 0 · ⬜ 40 · ❌ 1 (M12-15). Berikutnya: No 4 P7-7; tutup juga UAT yang masih terbuka (P7-2 tinggal dibenarkan Dafrin karena P7-3 sudah di `main`; M12-2 dan M12-14 butuh putaran browser).
+
+| No | Tugas | Judul | Prioritas | Mulai setelah | Progres |
+|---|---|---|---|---|---|
+| 1 | [P7-1](#p7-1-audit-di-dalam-transaksi-tinggi-oa5oa7-l-1) | Audit di dalam transaksi | Tinggi | — (mulai sekarang) | ✅ #192 · [UAT](uat/P7-1.md) |
+| 2 | [P7-2](#p7-2-ubah-adr-0006-tinggi-k1-k1a-e5) | Ubah ADR-0006 | Tinggi | P7-1 | 🧪 #196 · [UAT](uat/P7-2.md) |
+| 3 | [P7-4](#p7-4-hak-role-baru-tinggi-k2-k2b-k2d-ro1-ro4-oa8-oa12-kl-6-kl-10-b4) | Hak role baru | Tinggi | — | ✅ #185 · [UAT](uat/P7-4.md) |
+| 4 | [P7-7](#p7-7-server-siap-pakai-dan-batas-login-tinggi-nm-5-nm-6-l-10-l-11) | Server siap pakai + batas login | Tinggi | — (bagian dev); Aqim: server dan SMTP untuk produksi | ⬜ |
+| 5 | [M12-14](#m12-14-ubah-role-dari-halaman-pengguna--bug-form-karyawan-tinggi-kf-r1-kf-r2) | Ubah role dari halaman Pengguna + bug form karyawan | Tinggi | P7-1, P7-4 | 🧪 #178, #198 · [UAT](uat/M12-14.md) |
+| 6 | [M12-2](#m12-2-k12-satu-organisasi-tambah-organisasi-dimatikan-tinggi-oa1-oa2) | K12: satu organisasi, tambah organisasi dimatikan | Tinggi | P7-4 | 🧪 #178 · [UAT](uat/M12-2.md) |
+| 7 | [PH-UNDANG](#ph-undang-pengguna--undang-tinggi-oa12-oa13-k12) | Pengguna / Undang | Tinggi | M12-2, P7-4 | ⬜ |
+| 8 | [M12-15](#m12-15-atur-ulang-kata-sandi-oleh-admin-tinggi-kf-r3) | ~~Atur ulang kata sandi oleh admin~~ **Dibatalkan 29/11 (Oki)** | — | — (tidak dikerjakan) | ❌ Dibatalkan |
+| 9 | [PH-MASUK](#ph-masuk-halaman-masuk-tanpa-google-pesan-nonaktif-tinggi-k13-oa3-oa14) | Masuk tanpa Google, pesan nonaktif | Tinggi | — | ⬜ |
+| 10 | [M09-2](#m09-2-pemilih-akun-berpencarian-tinggi-ob2) | Pemilih akun berpencarian | Tinggi | P7-4 | ⬜ |
+| 11 | [M09-15](#m09-15-pindah-dana-antar-kasbank-tinggi-kf-k1) | Pindah dana antar kas/bank | Tinggi | M09-2 | ⬜ |
+| 12 | [M09-3](#m09-3-layar-pembayaran-pemasok-tinggi-ob3) | Layar pembayaran pemasok (baru) | Tinggi | M09-2, P7-1 | ⬜ |
+| 13 | [M09-4](#m09-4-siapkan-dan-buka-kembali-periode-tinggi-ob4-ob6-ro1-ro4) | Siapkan dan buka kembali periode | Tinggi | P7-1, P7-4 | ⬜ |
+| 14 | [M09-16](#m09-16-batalkan-transaksi-kasbank-tinggi-kf-k2) | Batalkan transaksi kas/bank | Tinggi | P7-1 | ⬜ |
+| 15 | [M09-8](#m09-8-write-off-langsung-ke-beban-tinggi-ob10) | Write-off langsung ke beban | Tinggi | — | ⬜ |
+| 16 | [M10-1](#m10-1-jenis-pajak-memakai-kosakata-server-tinggi-oc1) | Jenis pajak kosakata server | Tinggi | — | ⬜ |
+| 17 | [M10-2](#m10-2-hitung-ulang-catatan-pajak-draf-tinggi-oc2) | Hitung ulang catatan pajak draf | Tinggi | M10-1 | ⬜ |
+| 18 | [M10-3](#m10-3-masa-bupot-otomatis-tinggi-oc3) | Masa Bupot otomatis | Tinggi | — | ⬜ |
+| 19 | [M06-3](#m06-3-sen-di-penyimpanan-rupiah-di-layar-tinggi-od3) | Sen di penyimpanan, rupiah di layar | Tinggi | — | ⬜ |
+| 20 | [M06-14](#m06-14-satu-jalur-penyusutan-tinggi-kf-a1) | Satu jalur penyusutan | Tinggi | M06-3 | ⬜ |
+| 21 | [M06-6](#m06-6-tolak-hapusnonaktif-aset-yang-dipinjam-tinggi-od6) | Tolak hapus/nonaktif aset dipinjam | Tinggi | — | ⬜ |
+| 22 | [M06-1](#m06-1-daftar-unit-yang-bisa-dipinjam-tinggi-od1) | Daftar unit yang bisa dipinjam | Tinggi | P7-4 | ⬜ |
+| 23 | [M09-7](#m09-7-kasbon-dan-pertanggungjawaban-satu-langkah-tinggi-ob9-ob13-ro5-ro6-kl-10) | Kasbon + pertanggungjawaban satu langkah | Tinggi | P7-1, P7-2, P7-4; Dafrin: P7-3 | ⬜ |
+| 24 | [M06-2](#m06-2-persetujuan-sendiri-peminjaman-ikut-k1-tinggi-od2) | Persetujuan sendiri peminjaman ikut K1 | Tinggi | P7-1, P7-2; Dafrin: P7-3 | ⬜ |
+| 25 | [PH-PINJAM](#ph-pinjam-halaman-peminjaman-aset-tinggi-od4-c13-od7-fu13) | Halaman Peminjaman Aset | Tinggi | M06-1, M06-2 | ⬜ |
+| 26 | [PH-PORTAL](#ph-portal-portal-karyawan-kasbon-riwayat-lokasi-lupa-sandi-radius-tinggi-ob13-og1og3-pk-1) | Portal: kasbon, riwayat lokasi, lupa sandi, radius | Tinggi | P7-7, M09-7; persetujuan Dafrin (absensi lokasi) | ⬜ |
+| 27 | [PK-9](#pk-9-layar-admin-kunjungan-lokasi-tinggi-kf-e1) | Layar admin kunjungan lokasi | Tinggi | persetujuan Dafrin (modul `project`) | ⬜ |
+| 28 | [M12-16](#m12-16-ekspor-daftar-utama--pdf-laporan-berkop-tinggi-kf-r5-kf-r6) | Ekspor daftar utama + PDF laporan berkop | Tinggi | P7-1, P7-7; endpoint ekspor Dafrin | ⬜ |
+| 29 | [M09-17 + M10-13](#m09-17--m10-13-pph-23-dipotong-pelanggan-tinggi-kf-k3-kf-t3) | PPh 23 dipotong pelanggan | Tinggi | dikerjakan bersama Dafrin B-33 | ⬜ |
+| 30 | [M10-11](#m10-11-terutang--dibayar--sisa-per-masa-tinggi-kf-t1) | Terutang / dibayar / sisa per masa | Tinggi | M09-17, M10-3 | ⬜ |
+| 31 | [M09-18](#m09-18-pembayaran-upah-freelance-tinggi-kl-4) | Pembayaran upah freelance | Tinggi | M09-3; Dafrin: B-45 | ⬜ |
+| 32 | [PK-10](#pk-10-menu-portal-per-penempatan-dan-freelance-tinggi-kl-2-kl-5-kl-10) | Menu portal per penempatan/freelance | Tinggi | P7-4, M09-18; Dafrin: B-45 | ⬜ |
+| 33 | [M09-19](#m09-19-biaya-perjalanan-kasbon-nota-klaim-batas-tinggi-bp-1bp-6) | Biaya perjalanan | Tinggi | M09-7, PH-PORTAL; dikerjakan bersama Dafrin B-48 | ⬜ |
+| 34 | [PH-LAPHARIAN](#ph-lapharian-portal-laporan-harian-tinggi-b-44-dafrin--oki) | Portal: laporan harian (layar) | Tinggi | Dafrin: B-44 | ⬜ |
+| 35 | [PH-IMPOR](#ph-impor-impor-data-awal-modul-oki-tinggi-l-12-nm-1-nm-2) | Impor data awal (bagian Oki) | Tinggi | Dafrin: P7-6, P7-3 | ⬜ |
+| 36 | [M11-4](#m11-4-adr-dan-schema-investor-tinggi-iv-1) | ADR + schema investor | Tinggi | Aqim: rincian dana per proyek (IV-5); boleh diselipkan lebih awal begitu jawabannya ada | ⬜ |
+| 37 | [M11-5](#m11-5-daftar-investor-dan-dana-tinggi-iv-2iv-4-iv-7-iv-8) | Daftar investor dan dana | Tinggi | M11-4, P7-1 | ⬜ |
+| 38 | [M11-6](#m11-6-bagi-hasil-tahunan-tinggi-iv-5) | Bagi hasil tahunan | Tinggi | M11-5; Aqim: aturan rinci | ⬜ |
+| 39 | [M11-7](#m11-7-portal-investor-tinggi-iv-6-iv-9-iv-10) | Portal investor | Tinggi | M11-5, M11-6, P7-7 | ⬜ |
+| 40 | [X-13](#x-13-backup-harian-dan-panduan-deploy-tinggi-nm-3-nm-10-l-13) | Backup harian + panduan deploy | Tinggi | P7-7; Aqim: akses server, lokasi backup | ⬜ |
+| 41 | [X-7](#x-7-deploy-s3-smtp-scheduler-web-investor-backup-tinggi-untuk-produksi) | Deploy S3/SMTP/scheduler/backup | Tinggi produksi | P7-7, X-13 | ⬜ |
+| 42 | [X-14](#x-14-n8n-dan-waha-self-host-tinggi-n8-1-n8-2) | n8n + WAHA self-host | Tinggi | P7-7, X-13; Dafrin: B-46 | ⬜ |
+| 43 | [PH-WA](#ph-wa-profil-pengguna-nomor-wa-staf-tinggi-b-46) | Profil pengguna: nomor WA staf | Tinggi | X-14; Dafrin: B-46 | ⬜ |
+| 44 | [M10-9](#m10-9-gerbang-sebelum-lapor-tinggi-sebelum-lapor-oc8) | Gerbang sebelum lapor | Tinggi sebelum lapor | M09-3, M10-3; Bella: keputusan (sebelum lapor pajak) | ⬜ |
+| 45 | [M10-12](#m10-12-pengaturan-rezim-pajak-sedang-tinggi-bila-umkm-kf-t2) | Pengaturan rezim pajak | Sedang (Tinggi bila UMKM) | Bella: rezim pajak | ⬜ |
+| 46 | [PH-DASBOR](#ph-dasbor-dasbor-sedang-rd1rd3-of1of3) | Dasbor (M01-1..M01-4) | Sedang | P7-4; kartu modul Dafrin (langkah 9) | ⬜ |
 
 **Tanpa nomor sendiri** (dikerjakan di tugas lain; entrinya tetap ada di bawah sebagai rincian): M12-1 = P7-1, M12-5 = P7-4, M09-1 = P7-4, X-1 = M12-2 + P7-4 (satu organisasi), X-2 = P7-3 (Dafrin), X-3 = P7-5 (Dafrin), X-4 = P7-1, X-5 = P7-7.
 
@@ -160,6 +170,17 @@ yang menunggu Dafrin, Aqim, atau Bella ditulis dengan nama orangnya.
   3. Paksa audit gagal (test) → perubahan bisnis ikut batal.
 - **Bergantung pada:** — . Dibutuhkan oleh P7-2, P7-3 (Dafrin), M06-2, M12-16.
 
+**Progres:** ✅ Selesai: PR #192 (ERP-0194), UAT [`uat/P7-1.md`](uat/P7-1.md) Valid semua.
+
+- [x] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
+- [x] Kode + test sesuai "File yang diubah"
+- [x] Locale `en`/`id` + teks bantuan RF-28–RF-34
+- [x] Seeder diperbarui dan dijalankan dua kali (A-10)
+- [x] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
+- [x] UAT [`uat/P7-1.md`](uat/P7-1.md) Valid semua, perbaikan tertutup
+- [x] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [x] PR di-merge ke `main`: #192
+
 **Prompt AI (salin):**
 
 ```text
@@ -194,6 +215,17 @@ Laporkan hanya: file yang diubah dan hasil test.
 - **Test:** tidak ada (dokumen).
 - **UAT:** Dafrin membaca butir 6 dan bisa menurunkan aturan P7-3 tanpa bertanya.
 - **Bergantung pada:** P7-1. Dibutuhkan oleh P7-3 (Dafrin), M06-2, M09-7.
+
+**Progres:** 🧪 UAT terbuka: PR #196 (ERP-0196) sudah di `main`; [`uat/P7-2.md`](uat/P7-2.md) langkah 1 belum ditandai; P7-3 yang diturunkan dari butir 6 ADR-0006 sudah di `main` (#197), tinggal Dafrin membenarkan langkah 1.
+
+- [x] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
+- [x] Kode + test sesuai "File yang diubah" (tugas dokumen: ADR-0006 diubah, tanpa kode)
+- [x] Locale `en`/`id` + teks bantuan RF-28–RF-34 (tidak berlaku: tugas dokumen)
+- [x] Seeder diperbarui dan dijalankan dua kali (A-10) (tidak berlaku: tugas dokumen)
+- [x] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema) (tidak berlaku: tugas dokumen)
+- [ ] UAT [`uat/P7-2.md`](uat/P7-2.md) Valid semua, perbaikan tertutup
+- [ ] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui (`progress.md`, `backlog.md`, `features.md` diperbarui; `catatan-progres.md` belum)
+- [x] PR di-merge ke `main`: #196
 
 **Prompt AI (salin):**
 
@@ -252,6 +284,17 @@ Laporkan hanya: file yang diubah dan hasil test.
   5. Login SDM: tidak ada tombol Undang; Log Audit hanya terbuka untuk Pemilik.
 - **Bergantung pada:** — . Dibutuhkan oleh M09-1, M09-4, M09-7, M12-14, PK-10.
 
+**Progres:** ✅ Selesai: PR #185 (ERP-0187), UAT [`uat/P7-4.md`](uat/P7-4.md) Valid semua.
+
+- [x] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
+- [x] Kode + test sesuai "File yang diubah"
+- [x] Locale `en`/`id` + teks bantuan RF-28–RF-34
+- [x] Seeder diperbarui dan dijalankan dua kali (A-10)
+- [x] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
+- [x] UAT [`uat/P7-4.md`](uat/P7-4.md) Valid semua, perbaikan tertutup
+- [x] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [x] PR di-merge ke `main`: #185
+
 **Prompt AI (salin):**
 
 ```text
@@ -300,6 +343,17 @@ Laporkan hanya: file yang diubah dan hasil test.
   4. Login salah beberapa kali → pesan "terlalu banyak percobaan", berhasil lagi setelah jeda.
 - **Bergantung pada:** akses server dan akun SMTP dari Aqim (produksi). Terkait X-5, X-7, X-13.
 
+**Progres:** ⬜ Belum
+
+- [ ] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
+- [ ] Kode + test sesuai "File yang diubah"
+- [ ] Locale `en`/`id` + teks bantuan RF-28–RF-34
+- [ ] Seeder diperbarui dan dijalankan dua kali (A-10)
+- [ ] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
+- [ ] UAT [`uat/P7-7.md`](uat/P7-7.md) Valid semua, perbaikan tertutup
+- [ ] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [ ] PR di-merge ke `main`: #…
+
 ---
 
 **Prompt AI (salin):**
@@ -321,6 +375,8 @@ Laporkan hanya: file yang diubah dan hasil test.
 ### M12-1 Audit peristiwa wajib (Tinggi)
 
 Sama dengan [P7-1](#p7-1-audit-di-dalam-transaksi-tinggi-oa5oa7-l-1). Bagian ekspor (OA6) diselesaikan di M12-16.
+
+**Progres:** ikut [P7-1](#p7-1-audit-di-dalam-transaksi-tinggi-oa5oa7-l-1) (✅ #192); bagian ekspor (OA6) ikut M12-16 (⬜).
 
 **Prompt AI (salin):** tugas ini penunjuk; pakai prompt di entri yang dirujuk.
 
@@ -407,6 +463,17 @@ Sama dengan [P7-1](#p7-1-audit-di-dalam-transaksi-tinggi-oa5oa7-l-1). Bagian eks
 > `multi-organization.test.ts` dipangkas/dihapus. Tombol Tambah dihapus dari
 > halaman Organisasi dan sidebar (bukan hanya disembunyikan). ADR: ADR-0031.
 
+**Progres:** 🧪 UAT terbuka: PR #178 (ERP-0179) sudah di `main`; [`uat/M12-2.md`](uat/M12-2.md) langkah 1, 2, dan 4 belum diuji di browser (langkah 4 bergantung PH-UNDANG).
+
+- [x] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
+- [x] Kode + test sesuai "File yang diubah"
+- [x] Locale `en`/`id` + teks bantuan RF-28–RF-34
+- [x] Seeder diperbarui dan dijalankan dua kali (A-10) (tidak ada seeder baru di PR)
+- [x] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
+- [ ] UAT [`uat/M12-2.md`](uat/M12-2.md) Valid semua, perbaikan tertutup
+- [x] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [x] PR di-merge ke `main`: #178
+
 **Prompt AI (salin):**
 
 ```text
@@ -423,6 +490,8 @@ Laporkan hanya: file yang diubah dan hasil test.
 ### M12-5 `erp-permissions.ts` (Tinggi)
 
 Sama dengan [P7-4](#p7-4-hak-role-baru-tinggi-k2-k2b-k2d-ro1-ro4-oa8-oa12-kl-6-kl-10-b4).
+
+**Progres:** ikut [P7-4](#p7-4-hak-role-baru-tinggi-k2-k2b-k2d-ro1-ro4-oa8-oa12-kl-6-kl-10-b4) (✅ #185).
 
 **Prompt AI (salin):** tugas ini penunjuk; pakai prompt di entri yang dirujuk.
 
@@ -441,11 +510,13 @@ Sama dengan [P7-4](#p7-4-hak-role-baru-tinggi-k2-k2b-k2d-ro1-ro4-oa8-oa12-kl-6-k
 | backend | `src/app/user/services/user-admin.service.ts` atau `src/app/organization/services/organization.service.ts:553` | Ganti set role + audit dalam tx |
 | backend | `src/app/user/contracts/admin.contract.ts` | Skema zod `roles: string[]` min 1 |
 | web-admin | `routes/_authed/admin/users/index.tsx` | Aksi "Ubah role" + dialog |
-| web-admin | `components/admin/user-roles-dialog.tsx` **(baru)** | Centang role, `confirm-dialog.tsx` |
-| web-admin | `components/hr/employee-edit-form.tsx` | Pertahankan role tersembunyi/tambahan saat simpan (bersama Dafrin) |
+| web-admin | `components/admin/user-roles-dialog.tsx` **(baru)** | Centang role; tanpa konfirmasi kedua (dialog itu sendiri tindakan eksplisit, keputusan 29/11) |
+| web-admin | `components/hr/employee-edit-form.tsx` | Pertahankan role tersembunyi/tambahan saat simpan (bersama Dafrin): role hanya-baca + dialog `UserRolesDialog` |
 | web-admin | `lib/admin-api.ts` | Fungsi `updateUserRoles` |
+| web-admin | `lib/organization-api.ts` | `listMembers` menerima `userId`; `organizationMemberByUserQueryOptions` (KF-R2) |
+| backend | `src/app/organization/contracts/organization.contract.ts`, `organization.repository.interface.ts`, `repositories/organization.repository.ts`, `controllers/organization.controller.ts` | Filter opsional `?userId=` di `GET /organizations/:id/members` (KF-R2; rute dan guard `member:read` tetap) |
 | locale | `packages/locales/src/{en,id}/admin.ts`, `hr.ts` | Teks dialog |
-| test | `test/unit/user-admin.service.test.ts`, `test/unit/role-assignment.test.ts` | Ganti role, tolak role tak ditawarkan, audit |
+| test | `test/unit/user-admin.service.test.ts`, `test/unit/role-assignment.test.ts`, `test/unit/organization-member-roles.test.ts` | Ganti role, tolak role tak ditawarkan, audit; filter `userId`, role di atas tingkat HR tetap |
 | docs | `docs/architecture/role-permission.md` (generator) | Rute baru |
 
 - **Skema/migrasi:** tidak.
@@ -475,6 +546,33 @@ Sama dengan [P7-4](#p7-4-hak-role-baru-tinggi-k2-k2b-k2d-ro1-ro4-oa8-oa12-kl-6-k
 >   file `components/hr/employee-edit-form.tsx` di luar lingkup permintaan ini
 >   dan menyentuh modul Dafrin. Dicatat sebagai sisa tugas.
 > - UAT: `docs/adjustment/5-pengerjaan/uat/M12-14.md`.
+
+> **Catatan pengerjaan 2026-11-29 (AI, KF-R2, branch
+> `fix/erp-0180-employee-form-roles`, ERP-0180):**
+> - Form ubah karyawan tidak lagi punya dropdown satu role dan tombol
+>   "Simpan peran". Role tampil sebagai label hanya-baca; tombol "Ubah peran"
+>   (hanya `member.update`) membuka `UserRolesDialog` yang sama dengan halaman
+>   Pengguna. Dialog mulai dari daftar lengkap, jadi role tambahan dan role di
+>   atas tingkat pemanggil ikut terkirim dan tetap ada. Simpan tetap lewat
+>   `PATCH /organizations/:id/members/:memberId` (audit satu baris, sumber
+>   `organization`). Tombol Simpan karyawan tidak menyentuh role.
+> - Member dicari lewat `GET /organizations/:id/members?userId=` (filter baru,
+>   rute dan guard tetap), menggantikan halaman pertama 100 member.
+> - Tinjauan KF-R1: backend sesuai; `organizations[0]` di
+>   `users/index.tsx` dibiarkan (satu organisasi); tanpa konfirmasi kedua.
+> - Seeder tidak berubah (Bilal sudah 4 role + baris karyawan).
+> - UAT langkah 7–11 ditambahkan.
+
+**Progres:** 🧪 UAT terbuka: PR #178 (KF-R1) dan #198 (KF-R2), ERP-0180, sudah di `main`; [`uat/M12-14.md`](uat/M12-14.md) langkah 1, 2, dan 4–11 belum diuji di browser.
+
+- [x] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
+- [x] Kode + test sesuai "File yang diubah"
+- [x] Locale `en`/`id` + teks bantuan RF-28–RF-34
+- [x] Seeder diperbarui dan dijalankan dua kali (A-10) (tidak ada seeder baru di PR)
+- [x] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
+- [ ] UAT [`uat/M12-14.md`](uat/M12-14.md) Valid semua, perbaikan tertutup
+- [x] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [x] PR di-merge ke `main`: #178, #198
 
 **Prompt AI (salin):**
 
@@ -514,6 +612,8 @@ Laporkan hanya: file yang diubah dan hasil test.
 - **UAT:** tidak berlaku (tidak ada `uat/M12-15.md`).
 - **Prompt AI:** dihapus supaya tugas ini tidak dijalankan lagi.
 
+**Progres:** ❌ Dibatalkan 29/11 (Oki), tidak dikerjakan.
+
 ### M12-16 Ekspor daftar utama + PDF laporan berkop (Tinggi, KF-R5, KF-R6)
 
 - **Seharusnya:**
@@ -546,6 +646,17 @@ Laporkan hanya: file yang diubah dan hasil test.
   3. Log Audit → Ekspor CSV → lalu Log Audit memuat baris "ekspor log audit".
 - **Bergantung pada:** P7-1, P7-7 (Chromium untuk PDF); endpoint ekspor modul Dafrin (koordinasi).
 
+**Progres:** ⬜ Belum
+
+- [ ] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
+- [ ] Kode + test sesuai "File yang diubah"
+- [ ] Locale `en`/`id` + teks bantuan RF-28–RF-34
+- [ ] Seeder diperbarui dan dijalankan dua kali (A-10)
+- [ ] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
+- [ ] UAT [`uat/M12-16.md`](uat/M12-16.md) Valid semua, perbaikan tertutup
+- [ ] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [ ] PR di-merge ke `main`: #…
+
 ---
 
 **Prompt AI (salin):**
@@ -567,6 +678,10 @@ Laporkan hanya: file yang diubah dan hasil test.
 ### M09-1 Keuangan membaca bagan akun (Tinggi, OB1)
 
 Tercakup [P7-4](#p7-4-hak-role-baru-tinggi-k2-k2b-k2d-ro1-ro4-oa8-oa12-kl-6-kl-10-b4) (K2d). UAT tambahan: Bella membuka form Kas/Bank dan pilihan akun lawan terisi.
+
+**Progres:** ikut [P7-4](#p7-4-hak-role-baru-tinggi-k2-k2b-k2d-ro1-ro4-oa8-oa12-kl-6-kl-10-b4) (✅ #185).
+
+- [ ] UAT tambahan: Bella membuka form Kas/Bank dan pilihan akun lawan terisi
 
 **Prompt AI (salin):** tugas ini penunjuk; pakai prompt di entri yang dirujuk.
 
@@ -592,6 +707,17 @@ Tercakup [P7-4](#p7-4-hak-role-baru-tinggi-k2-k2b-k2d-ro1-ro4-oa8-oa12-kl-6-kl-1
   2. Ketik "kas" di pilihan akun → muncul akun kas yang cocok.
   3. Akun ke-150 (di luar 100 pertama) bisa ditemukan lewat pencarian.
 - **Bergantung pada:** P7-4 (hak bagan akun untuk Keuangan).
+
+**Progres:** ⬜ Belum
+
+- [ ] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
+- [ ] Kode + test sesuai "File yang diubah"
+- [ ] Locale `en`/`id` + teks bantuan RF-28–RF-34
+- [ ] Seeder diperbarui dan dijalankan dua kali (A-10)
+- [ ] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
+- [ ] UAT [`uat/M09-2.md`](uat/M09-2.md) Valid semua, perbaikan tertutup
+- [ ] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [ ] PR di-merge ke `main`: #…
 
 **Prompt AI (salin):**
 
@@ -633,6 +759,17 @@ Laporkan hanya: file yang diubah dan hasil test.
   3. Jurnal: Utang usaha (D), Kas/Bank (K), Utang PPh 23 (K).
 - **Bergantung pada:** M09-2 (pemilih akun), P7-1 (audit). Terkait M10-9.
 
+**Progres:** ⬜ Belum
+
+- [ ] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
+- [ ] Kode + test sesuai "File yang diubah"
+- [ ] Locale `en`/`id` + teks bantuan RF-28–RF-34
+- [ ] Seeder diperbarui dan dijalankan dua kali (A-10)
+- [ ] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
+- [ ] UAT [`uat/M09-3.md`](uat/M09-3.md) Valid semua, perbaikan tertutup
+- [ ] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [ ] PR di-merge ke `main`: #…
+
 **Prompt AI (salin):**
 
 ```text
@@ -667,6 +804,17 @@ Laporkan hanya: file yang diubah dan hasil test.
   1. Bella → Tutup periode → Siapkan periode Desember → berhasil.
   2. Bella tidak melihat "Buka kembali" pada periode terkunci; Aqim bisa, dan Log Audit mencatat.
 - **Bergantung pada:** P7-4, P7-1.
+
+**Progres:** ⬜ Belum
+
+- [ ] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
+- [ ] Kode + test sesuai "File yang diubah"
+- [ ] Locale `en`/`id` + teks bantuan RF-28–RF-34
+- [ ] Seeder diperbarui dan dijalankan dua kali (A-10)
+- [ ] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
+- [ ] UAT [`uat/M09-4.md`](uat/M09-4.md) Valid semua, perbaikan tertutup
+- [ ] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [ ] PR di-merge ke `main`: #…
 
 **Prompt AI (salin):**
 
@@ -709,6 +857,17 @@ Laporkan hanya: file yang diubah dan hasil test.
   3. Karyawan tanpa tugas proyek aktif ditolak dengan pesan KL (portal).
 - **Bergantung pada:** P7-1, P7-2, P7-3 (helper K1), P7-4 (hak `advance` untuk freelancer).
 
+**Progres:** ⬜ Belum
+
+- [ ] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
+- [ ] Kode + test sesuai "File yang diubah"
+- [ ] Locale `en`/`id` + teks bantuan RF-28–RF-34
+- [ ] Seeder diperbarui dan dijalankan dua kali (A-10)
+- [ ] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
+- [ ] UAT [`uat/M09-7.md`](uat/M09-7.md) Valid semua, perbaikan tertutup
+- [ ] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [ ] PR di-merge ke `main`: #…
+
 **Prompt AI (salin):**
 
 ```text
@@ -744,6 +903,17 @@ Laporkan hanya: file yang diubah dan hasil test.
   1. Ajukan dan setujui write-off faktur Rp 1.000.000 → jurnal Beban Kerugian Piutang (D) / Piutang (K).
   2. Laba rugi periode itu memuat beban Rp 1.000.000.
 - **Bergantung pada:** — .
+
+**Progres:** ⬜ Belum
+
+- [ ] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
+- [ ] Kode + test sesuai "File yang diubah"
+- [ ] Locale `en`/`id` + teks bantuan RF-28–RF-34
+- [ ] Seeder diperbarui dan dijalankan dua kali (A-10)
+- [ ] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
+- [ ] UAT [`uat/M09-8.md`](uat/M09-8.md) Valid semua, perbaikan tertutup
+- [ ] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [ ] PR di-merge ke `main`: #…
 
 **Prompt AI (salin):**
 
@@ -782,6 +952,17 @@ Laporkan hanya: file yang diubah dan hasil test.
   2. Mutasi tampil di kedua akun dengan keterangan yang sama.
 - **Bergantung pada:** M09-2.
 
+**Progres:** ⬜ Belum
+
+- [ ] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
+- [ ] Kode + test sesuai "File yang diubah"
+- [ ] Locale `en`/`id` + teks bantuan RF-28–RF-34
+- [ ] Seeder diperbarui dan dijalankan dua kali (A-10)
+- [ ] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
+- [ ] UAT [`uat/M09-15.md`](uat/M09-15.md) Valid semua, perbaikan tertutup
+- [ ] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [ ] PR di-merge ke `main`: #…
+
 **Prompt AI (salin):**
 
 ```text
@@ -816,6 +997,17 @@ Laporkan hanya: file yang diubah dan hasil test.
   1. Batalkan mutasi salah → wajib isi alasan → status Dibatalkan, saldo kembali.
   2. Transaksi dari pembayaran/kuitansi tidak bisa dibatalkan di sini (diarahkan ke sumbernya; dicek saat desain).
 - **Bergantung pada:** P7-1.
+
+**Progres:** ⬜ Belum
+
+- [ ] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
+- [ ] Kode + test sesuai "File yang diubah"
+- [ ] Locale `en`/`id` + teks bantuan RF-28–RF-34
+- [ ] Seeder diperbarui dan dijalankan dua kali (A-10)
+- [ ] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
+- [ ] UAT [`uat/M09-16.md`](uat/M09-16.md) Valid semua, perbaikan tertutup
+- [ ] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [ ] PR di-merge ke `main`: #…
 
 **Prompt AI (salin):**
 
@@ -859,6 +1051,17 @@ Laporkan hanya: file yang diubah dan hasil test.
   3. Pemotongan PPh → saringan "dari pelanggan" menampilkan bupotnya.
 - **Bergantung pada:** B-33 (Dafrin, kuitansi). Terkait M10-11.
 
+**Progres:** ⬜ Belum
+
+- [ ] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
+- [ ] Kode + test sesuai "File yang diubah"
+- [ ] Locale `en`/`id` + teks bantuan RF-28–RF-34
+- [ ] Seeder diperbarui dan dijalankan dua kali (A-10)
+- [ ] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
+- [ ] UAT [`uat/M09-17.md`](uat/M09-17.md) Valid semua, perbaikan tertutup
+- [ ] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [ ] PR di-merge ke `main`: #…
+
 **Prompt AI (salin):**
 
 ```text
@@ -897,6 +1100,17 @@ Laporkan hanya: file yang diubah dan hasil test.
   2. Detail proyek → Biaya bertambah sebesar upah.
   3. Ade melihat status Dibayar di portal Rekap upah.
 - **Bergantung pada:** B-45 (Dafrin: data tarif + rekap), M09-3 (pola pembayaran).
+
+**Progres:** ⬜ Belum
+
+- [ ] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
+- [ ] Kode + test sesuai "File yang diubah"
+- [ ] Locale `en`/`id` + teks bantuan RF-28–RF-34
+- [ ] Seeder diperbarui dan dijalankan dua kali (A-10)
+- [ ] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
+- [ ] UAT [`uat/M09-18.md`](uat/M09-18.md) Valid semua, perbaikan tertutup
+- [ ] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [ ] PR di-merge ke `main`: #…
 
 **Prompt AI (salin):**
 
@@ -941,6 +1155,17 @@ Laporkan hanya: file yang diubah dan hasil test.
   3. Aqim menyetujui; detail proyek → Biaya memuat hotel per orang.
 - **Bergantung pada:** M09-7, PH-PORTAL (kasbon portal), B-48 (Dafrin: kategori + uang makan dari check-in).
 
+**Progres:** ⬜ Belum
+
+- [ ] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
+- [ ] Kode + test sesuai "File yang diubah"
+- [ ] Locale `en`/`id` + teks bantuan RF-28–RF-34
+- [ ] Seeder diperbarui dan dijalankan dua kali (A-10)
+- [ ] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
+- [ ] UAT [`uat/M09-19.md`](uat/M09-19.md) Valid semua, perbaikan tertutup
+- [ ] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [ ] PR di-merge ke `main`: #…
+
 ---
 
 **Prompt AI (salin):**
@@ -979,6 +1204,17 @@ Laporkan hanya: file yang diubah dan hasil test.
   2. Ubah tarifnya → tersimpan.
 - **Bergantung pada:** — .
 
+**Progres:** ⬜ Belum
+
+- [ ] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
+- [ ] Kode + test sesuai "File yang diubah"
+- [ ] Locale `en`/`id` + teks bantuan RF-28–RF-34
+- [ ] Seeder diperbarui dan dijalankan dua kali (A-10)
+- [ ] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
+- [ ] UAT [`uat/M10-1.md`](uat/M10-1.md) Valid semua, perbaikan tertutup
+- [ ] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [ ] PR di-merge ke `main`: #…
+
 **Prompt AI (salin):**
 
 ```text
@@ -1009,6 +1245,17 @@ Laporkan hanya: file yang diubah dan hasil test.
 - **Test:** di atas.
 - **UAT:** ubah DPP draf dari 10.000.000 ke 12.000.000 (PPN 11%) → pajak menjadi 1.320.000 setelah simpan.
 - **Bergantung pada:** M10-1.
+
+**Progres:** ⬜ Belum
+
+- [ ] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
+- [ ] Kode + test sesuai "File yang diubah"
+- [ ] Locale `en`/`id` + teks bantuan RF-28–RF-34
+- [ ] Seeder diperbarui dan dijalankan dua kali (A-10)
+- [ ] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
+- [ ] UAT [`uat/M10-2.md`](uat/M10-2.md) Valid semua, perbaikan tertutup
+- [ ] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [ ] PR di-merge ke `main`: #…
 
 **Prompt AI (salin):**
 
@@ -1041,6 +1288,17 @@ Laporkan hanya: file yang diubah dan hasil test.
 - **UAT:** catat pemotongan bertanggal 15/12 tanpa mengisi masa → masa Desember; muncul di ekspor Coretax Desember.
 - **Bergantung pada:** — .
 
+**Progres:** ⬜ Belum
+
+- [ ] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
+- [ ] Kode + test sesuai "File yang diubah"
+- [ ] Locale `en`/`id` + teks bantuan RF-28–RF-34
+- [ ] Seeder diperbarui dan dijalankan dua kali (A-10)
+- [ ] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
+- [ ] UAT [`uat/M10-3.md`](uat/M10-3.md) Valid semua, perbaikan tertutup
+- [ ] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [ ] PR di-merge ke `main`: #…
+
 **Prompt AI (salin):**
 
 ```text
@@ -1071,6 +1329,17 @@ Laporkan hanya: file yang diubah dan hasil test.
 - **Test:** di atas.
 - **UAT:** Bella mengunggah XML Bupot satu masa ke Coretax (lingkungan uji DJP) tanpa galat.
 - **Bergantung pada:** M09-3, M10-3, keputusan Bella.
+
+**Progres:** ⬜ Belum
+
+- [ ] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
+- [ ] Kode + test sesuai "File yang diubah"
+- [ ] Locale `en`/`id` + teks bantuan RF-28–RF-34
+- [ ] Seeder diperbarui dan dijalankan dua kali (A-10)
+- [ ] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
+- [ ] UAT [`uat/M10-9.md`](uat/M10-9.md) Valid semua, perbaikan tertutup
+- [ ] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [ ] PR di-merge ke `main`: #…
 
 **Prompt AI (salin):**
 
@@ -1109,6 +1378,17 @@ Laporkan hanya: file yang diubah dan hasil test.
   2. Keuangan → Setor pajak Rp 600.000 → rekap: dibayar 600.000, sisa 0; pemotongan terkait berstatus Dibayar.
 - **Bergantung pada:** M09-17 (kredit PPh 23), M10-3.
 
+**Progres:** ⬜ Belum
+
+- [ ] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
+- [ ] Kode + test sesuai "File yang diubah"
+- [ ] Locale `en`/`id` + teks bantuan RF-28–RF-34
+- [ ] Seeder diperbarui dan dijalankan dua kali (A-10)
+- [ ] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
+- [ ] UAT [`uat/M10-11.md`](uat/M10-11.md) Valid semua, perbaikan tertutup
+- [ ] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [ ] PR di-merge ke `main`: #…
+
 **Prompt AI (salin):**
 
 ```text
@@ -1131,6 +1411,17 @@ Laporkan hanya: file yang diubah dan hasil test.
 - **Skema/migrasi:** ya bila dikerjakan.
 - **UAT:** rezim UMKM dipilih → rekap bulan menampilkan omzet × 0,5%.
 - **Bergantung pada:** keputusan Bella.
+
+**Progres:** ⬜ Belum
+
+- [ ] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
+- [ ] Kode + test sesuai "File yang diubah"
+- [ ] Locale `en`/`id` + teks bantuan RF-28–RF-34
+- [ ] Seeder diperbarui dan dijalankan dua kali (A-10)
+- [ ] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
+- [ ] UAT [`uat/M10-12.md`](uat/M10-12.md) Valid semua, perbaikan tertutup
+- [ ] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [ ] PR di-merge ke `main`: #…
 
 ---
 
@@ -1159,6 +1450,17 @@ Laporkan hanya: file yang diubah dan hasil test.
   1. Login Fahri (Teknisi) → Peminjaman → Baru → daftar unit siap pinjam muncul (tanpa harga).
   2. Unit yang sedang dipinjam tidak muncul.
 - **Bergantung pada:** P7-4 (hak freelancer untuk peminjaman).
+
+**Progres:** ⬜ Belum
+
+- [ ] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
+- [ ] Kode + test sesuai "File yang diubah"
+- [ ] Locale `en`/`id` + teks bantuan RF-28–RF-34
+- [ ] Seeder diperbarui dan dijalankan dua kali (A-10)
+- [ ] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
+- [ ] UAT [`uat/M06-1.md`](uat/M06-1.md) Valid semua, perbaikan tertutup
+- [ ] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [ ] PR di-merge ke `main`: #…
 
 **Prompt AI (salin):**
 
@@ -1194,6 +1496,17 @@ Laporkan hanya: file yang diubah dan hasil test.
   2. Aqim membuat dan menyetujui pengajuannya → berhasil; Log Audit "disetujui oleh pembuat".
 - **Bergantung pada:** P7-1, P7-2, P7-3 (helper K1).
 
+**Progres:** ⬜ Belum
+
+- [ ] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
+- [ ] Kode + test sesuai "File yang diubah"
+- [ ] Locale `en`/`id` + teks bantuan RF-28–RF-34
+- [ ] Seeder diperbarui dan dijalankan dua kali (A-10)
+- [ ] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
+- [ ] UAT [`uat/M06-2.md`](uat/M06-2.md) Valid semua, perbaikan tertutup
+- [ ] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [ ] PR di-merge ke `main`: #…
+
 **Prompt AI (salin):**
 
 ```text
@@ -1228,6 +1541,17 @@ Laporkan hanya: file yang diubah dan hasil test.
   2. Penghapusan dengan hasil jual Rp 500.000 → tampil Rp 500.000; jurnal di Keuangan sama.
 - **Bergantung pada:** — .
 
+**Progres:** ⬜ Belum
+
+- [ ] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
+- [ ] Kode + test sesuai "File yang diubah"
+- [ ] Locale `en`/`id` + teks bantuan RF-28–RF-34
+- [ ] Seeder diperbarui dan dijalankan dua kali (A-10)
+- [ ] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
+- [ ] UAT [`uat/M06-3.md`](uat/M06-3.md) Valid semua, perbaikan tertutup
+- [ ] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [ ] PR di-merge ke `main`: #…
+
 **Prompt AI (salin):**
 
 ```text
@@ -1259,6 +1583,17 @@ Laporkan hanya: file yang diubah dan hasil test.
 - **Test:** di atas.
 - **UAT:** aset berstatus Dipinjam → Nonaktifkan atau Ajukan penghapusan → pesan "Aset sedang dipinjam".
 - **Bergantung pada:** — .
+
+**Progres:** ⬜ Belum
+
+- [ ] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
+- [ ] Kode + test sesuai "File yang diubah"
+- [ ] Locale `en`/`id` + teks bantuan RF-28–RF-34
+- [ ] Seeder diperbarui dan dijalankan dua kali (A-10)
+- [ ] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
+- [ ] UAT [`uat/M06-6.md`](uat/M06-6.md) Valid semua, perbaikan tertutup
+- [ ] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [ ] PR di-merge ke `main`: #…
 
 **Prompt AI (salin):**
 
@@ -1295,6 +1630,17 @@ Laporkan hanya: file yang diubah dan hasil test.
   1. Detail aset tidak lagi punya form penyusutan manual.
   2. Keuangan → Jalankan penyusutan November → semua aset aktif tersusutkan dan jurnal terbentuk.
 - **Bergantung pada:** M06-3.
+
+**Progres:** ⬜ Belum
+
+- [ ] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
+- [ ] Kode + test sesuai "File yang diubah"
+- [ ] Locale `en`/`id` + teks bantuan RF-28–RF-34
+- [ ] Seeder diperbarui dan dijalankan dua kali (A-10)
+- [ ] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
+- [ ] UAT [`uat/M06-14.md`](uat/M06-14.md) Valid semua, perbaikan tertutup
+- [ ] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [ ] PR di-merge ke `main`: #…
 
 **Prompt AI (salin):**
 
@@ -1335,6 +1681,17 @@ Laporkan hanya: file yang diubah dan hasil test.
   3. Daftar peminjaman menampilkan nama peminjam dan lencana Terlambat.
 - **Bergantung pada:** M06-1, M06-2.
 
+**Progres:** ⬜ Belum
+
+- [ ] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
+- [ ] Kode + test sesuai "File yang diubah"
+- [ ] Locale `en`/`id` + teks bantuan RF-28–RF-34
+- [ ] Seeder diperbarui dan dijalankan dua kali (A-10)
+- [ ] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
+- [ ] UAT [`uat/PH-PINJAM.md`](uat/PH-PINJAM.md) Valid semua, perbaikan tertutup
+- [ ] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [ ] PR di-merge ke `main`: #…
+
 ---
 
 **Prompt AI (salin):**
@@ -1374,6 +1731,17 @@ Laporkan hanya: file yang diubah dan hasil test.
 - **Test:** `test/unit/module-seams.test.ts` (batas modul), seeder test **(baru)**.
 - **UAT:** Dafrin/Oki meninjau ADR; `validate-dbml.ts` OK.
 - **Bergantung pada:** Gate 1–2; jawaban Aqim untuk rincian dana per proyek (IV-5).
+
+**Progres:** ⬜ Belum
+
+- [ ] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
+- [ ] Kode + test sesuai "File yang diubah"
+- [ ] Locale `en`/`id` + teks bantuan RF-28–RF-34
+- [ ] Seeder diperbarui dan dijalankan dua kali (A-10)
+- [ ] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
+- [ ] UAT [`uat/M11-4.md`](uat/M11-4.md) Valid semua, perbaikan tertutup
+- [ ] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [ ] PR di-merge ke `main`: #…
 
 **Prompt AI (salin):**
 
@@ -1419,6 +1787,17 @@ Laporkan hanya: file yang diubah dan hasil test.
   4. Role selain Pemilik/Keuangan tidak bisa membuka `/finance/investors`.
 - **Bergantung pada:** M11-4, P7-1.
 
+**Progres:** ⬜ Belum
+
+- [ ] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
+- [ ] Kode + test sesuai "File yang diubah"
+- [ ] Locale `en`/`id` + teks bantuan RF-28–RF-34
+- [ ] Seeder diperbarui dan dijalankan dua kali (A-10)
+- [ ] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
+- [ ] UAT [`uat/M11-5.md`](uat/M11-5.md) Valid semua, perbaikan tertutup
+- [ ] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [ ] PR di-merge ke `main`: #…
+
 **Prompt AI (salin):**
 
 ```text
@@ -1457,6 +1836,17 @@ Laporkan hanya: file yang diubah dan hasil test.
   1. Laba sesudah pajak 2026 Rp 500.000.000, cadangan 20%, porsi Budi 10% → bagian Rp 40.000.000 dengan rincian langkah.
   2. Aqim menyetujui, Bella membayar → status Dibayar, jurnal Prive/Dividen 3-4000.
 - **Bergantung pada:** M11-5; kontrak margin proyek dari Dafrin; aturan rinci dari Aqim.
+
+**Progres:** ⬜ Belum
+
+- [ ] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
+- [ ] Kode + test sesuai "File yang diubah"
+- [ ] Locale `en`/`id` + teks bantuan RF-28–RF-34
+- [ ] Seeder diperbarui dan dijalankan dua kali (A-10)
+- [ ] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
+- [ ] UAT [`uat/M11-6.md`](uat/M11-6.md) Valid semua, perbaikan tertutup
+- [ ] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [ ] PR di-merge ke `main`: #…
 
 **Prompt AI (salin):**
 
@@ -1500,6 +1890,17 @@ Laporkan hanya: file yang diubah dan hasil test.
   4. Budi tidak bisa membuka data investor lain (ganti id di URL → ditolak).
 - **Bergantung pada:** M11-5, M11-6, P7-7 (SMTP, Chromium).
 
+**Progres:** ⬜ Belum
+
+- [ ] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
+- [ ] Kode + test sesuai "File yang diubah"
+- [ ] Locale `en`/`id` + teks bantuan RF-28–RF-34
+- [ ] Seeder diperbarui dan dijalankan dua kali (A-10)
+- [ ] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
+- [ ] UAT [`uat/M11-7.md`](uat/M11-7.md) Valid semua, perbaikan tertutup
+- [ ] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [ ] PR di-merge ke `main`: #…
+
 ---
 
 **Prompt AI (salin):**
@@ -1542,6 +1943,17 @@ Laporkan hanya: file yang diubah dan hasil test.
   3. Teknisi tidak bisa membuka halaman ini.
 - **Bergantung pada:** persetujuan Dafrin (modul `project`).
 
+**Progres:** ⬜ Belum
+
+- [ ] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
+- [ ] Kode + test sesuai "File yang diubah"
+- [ ] Locale `en`/`id` + teks bantuan RF-28–RF-34
+- [ ] Seeder diperbarui dan dijalankan dua kali (A-10)
+- [ ] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
+- [ ] UAT [`uat/PK-9.md`](uat/PK-9.md) Valid semua, perbaikan tertutup
+- [ ] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [ ] PR di-merge ke `main`: #…
+
 **Prompt AI (salin):**
 
 ```text
@@ -1582,6 +1994,17 @@ Laporkan hanya: file yang diubah dan hasil test.
   2. Bilal (Kantor) yang punya tugas proyek hari ini → kartu "Tugas lapangan: {proyek}" + tombol Check-in di lokasi; menu Kasbon tampil.
   3. Karyawan kantor tanpa tugas → kartu Absen kantor Masuk/Pulang; menu Kasbon tidak tampil.
 - **Bergantung pada:** B-45 (Dafrin), P7-4, M09-18.
+
+**Progres:** ⬜ Belum
+
+- [ ] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
+- [ ] Kode + test sesuai "File yang diubah"
+- [ ] Locale `en`/`id` + teks bantuan RF-28–RF-34
+- [ ] Seeder diperbarui dan dijalankan dua kali (A-10)
+- [ ] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
+- [ ] UAT [`uat/PK-10.md`](uat/PK-10.md) Valid semua, perbaikan tertutup
+- [ ] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [ ] PR di-merge ke `main`: #…
 
 **Prompt AI (salin):**
 
@@ -1624,6 +2047,17 @@ Laporkan hanya: file yang diubah dan hasil test.
   4. Fahri mengajukan kasbon di portal → Aqim melihatnya di Keuangan.
 - **Bergantung pada:** P7-7 (SMTP), M09-7, persetujuan Dafrin (site attendance).
 
+**Progres:** ⬜ Belum
+
+- [ ] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
+- [ ] Kode + test sesuai "File yang diubah"
+- [ ] Locale `en`/`id` + teks bantuan RF-28–RF-34
+- [ ] Seeder diperbarui dan dijalankan dua kali (A-10)
+- [ ] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
+- [ ] UAT [`uat/PH-PORTAL.md`](uat/PH-PORTAL.md) Valid semua, perbaikan tertutup
+- [ ] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [ ] PR di-merge ke `main`: #…
+
 ---
 
 **Prompt AI (salin):**
@@ -1660,6 +2094,17 @@ Laporkan hanya: file yang diubah dan hasil test.
 - **UAT:** halaman Masuk tanpa tombol Google (kedua aplikasi); akun nonaktif → "Akun dinonaktifkan, hubungi Pemilik"; akun undangan belum diklaim → "Selesaikan undangan dari email".
 - **Bergantung pada:** — .
 
+**Progres:** ⬜ Belum
+
+- [ ] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
+- [ ] Kode + test sesuai "File yang diubah"
+- [ ] Locale `en`/`id` + teks bantuan RF-28–RF-34
+- [ ] Seeder diperbarui dan dijalankan dua kali (A-10)
+- [ ] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
+- [ ] UAT [`uat/PH-MASUK.md`](uat/PH-MASUK.md) Valid semua, perbaikan tertutup
+- [ ] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [ ] PR di-merge ke `main`: #…
+
 **Prompt AI (salin):**
 
 ```text
@@ -1692,6 +2137,17 @@ Laporkan hanya: file yang diubah dan hasil test.
 - **UAT:** SDM tidak melihat tombol Undang; Aqim mengundang tanpa memilih organisasi; Hapus undangan dan Nonaktifkan meminta konfirmasi.
 - **Bergantung pada:** P7-4, M12-2.
 
+**Progres:** ⬜ Belum
+
+- [ ] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
+- [ ] Kode + test sesuai "File yang diubah"
+- [ ] Locale `en`/`id` + teks bantuan RF-28–RF-34
+- [ ] Seeder diperbarui dan dijalankan dua kali (A-10)
+- [ ] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
+- [ ] UAT [`uat/PH-UNDANG.md`](uat/PH-UNDANG.md) Valid semua, perbaikan tertutup
+- [ ] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [ ] PR di-merge ke `main`: #…
+
 **Prompt AI (salin):**
 
 ```text
@@ -1715,6 +2171,17 @@ Laporkan hanya: file yang diubah dan hasil test.
 - **UAT:** unggah templat akun dengan satu baris salah → tidak ada yang masuk, kesalahan menyebut baris; perbaiki → semua masuk.
 - **Bergantung pada:** P7-6 (komponen form/kesalahan bersama), P7-3 untuk stok awal (Dafrin).
 
+**Progres:** ⬜ Belum
+
+- [ ] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
+- [ ] Kode + test sesuai "File yang diubah"
+- [ ] Locale `en`/`id` + teks bantuan RF-28–RF-34
+- [ ] Seeder diperbarui dan dijalankan dua kali (A-10)
+- [ ] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
+- [ ] UAT [`uat/PH-IMPOR.md`](uat/PH-IMPOR.md) Valid semua, perbaikan tertutup
+- [ ] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [ ] PR di-merge ke `main`: #…
+
 **Prompt AI (salin):** tugas ini penunjuk; pakai prompt di entri yang dirujuk.
 
 ### PH-LAPHARIAN Portal: laporan harian (Tinggi, B-44 Dafrin + Oki)
@@ -1726,6 +2193,17 @@ Laporkan hanya: file yang diubah dan hasil test.
 - **UAT:** isi laporan hari ini → kartu Beranda "Sudah diisi pukul …"; laporan 3 hari lalu tidak bisa disusul.
 - **Bergantung pada:** B-44 (Dafrin).
 
+**Progres:** ⬜ Belum
+
+- [ ] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
+- [ ] Kode + test sesuai "File yang diubah"
+- [ ] Locale `en`/`id` + teks bantuan RF-28–RF-34
+- [ ] Seeder diperbarui dan dijalankan dua kali (A-10)
+- [ ] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
+- [ ] UAT [`uat/PH-LAPHARIAN.md`](uat/PH-LAPHARIAN.md) Valid semua, perbaikan tertutup
+- [ ] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [ ] PR di-merge ke `main`: #…
+
 **Prompt AI (salin):** tugas ini penunjuk; pakai prompt di entri yang dirujuk.
 
 ### PH-WA Profil pengguna: nomor WA staf (Tinggi, B-46)
@@ -1736,6 +2214,17 @@ Laporkan hanya: file yang diubah dan hasil test.
 - **Skema/migrasi:** tidak (kolom ada).
 - **UAT:** Bella mengisi 0812… di profil → tersimpan dalam format E.164; pesan uji n8n masuk.
 - **Bergantung pada:** B-46 (Dafrin), X-14.
+
+**Progres:** ⬜ Belum
+
+- [ ] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
+- [ ] Kode + test sesuai "File yang diubah"
+- [ ] Locale `en`/`id` + teks bantuan RF-28–RF-34
+- [ ] Seeder diperbarui dan dijalankan dua kali (A-10)
+- [ ] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
+- [ ] UAT [`uat/PH-WA.md`](uat/PH-WA.md) Valid semua, perbaikan tertutup
+- [ ] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [ ] PR di-merge ke `main`: #…
 
 **Prompt AI (salin):** tugas ini penunjuk; pakai prompt di entri yang dirujuk.
 
@@ -1750,6 +2239,17 @@ Bukan Tinggi; dicatat karena baris O di peta halaman. M01-1..M01-4 semuanya Rend
 - **UAT:** login Penjualan → tidak ada tautan Stok yang berujung 403; kartu Laba tanpa "Sementara".
 - **Bergantung pada:** P7-4; kartu modul Dafrin (RD1).
 
+**Progres:** ⬜ Belum
+
+- [ ] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
+- [ ] Kode + test sesuai "File yang diubah"
+- [ ] Locale `en`/`id` + teks bantuan RF-28–RF-34
+- [ ] Seeder diperbarui dan dijalankan dua kali (A-10)
+- [ ] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
+- [ ] UAT [`uat/PH-DASBOR.md`](uat/PH-DASBOR.md) Valid semua, perbaikan tertutup
+- [ ] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [ ] PR di-merge ke `main`: #…
+
 ---
 
 **Prompt AI (salin):** tugas ini penunjuk; pakai prompt di entri yang dirujuk.
@@ -1760,11 +2260,15 @@ Bukan Tinggi; dicatat karena baris O di peta halaman. M01-1..M01-4 semuanya Rend
 
 Pecah ke [M12-2](#m12-2-k12-satu-organisasi-tambah-organisasi-dimatikan-tinggi-oa1-oa2), [PH-MASUK](#ph-masuk-halaman-masuk-tanpa-google-pesan-nonaktif-tinggi-k13-oa3-oa14), [PH-UNDANG](#ph-undang-pengguna--undang-tinggi-oa12-oa13-k12), [P7-4](#p7-4-hak-role-baru-tinggi-k2-k2b-k2d-ro1-ro4-oa8-oa12-kl-6-kl-10-b4). Portal pelanggan (OA4) di Dafrin.
 
+**Progres:** ikut [M12-2](#m12-2-k12-satu-organisasi-tambah-organisasi-dimatikan-tinggi-oa1-oa2) (🧪), [PH-MASUK](#ph-masuk-halaman-masuk-tanpa-google-pesan-nonaktif-tinggi-k13-oa3-oa14) (⬜), [PH-UNDANG](#ph-undang-pengguna--undang-tinggi-oa12-oa13-k12) (⬜), [P7-4](#p7-4-hak-role-baru-tinggi-k2-k2b-k2d-ro1-ro4-oa8-oa12-kl-6-kl-10-b4) (✅ #185).
+
 **Prompt AI (salin):** tugas ini penunjuk; pakai prompt di entri yang dirujuk.
 
 ### X-2 Aturan persetujuan K1 bersama (Tinggi)
 
 Dikerjakan Dafrin sebagai P7-3 (lihat `peta-kode-dafrin.md`). Bagian Oki: `AuditWriter.recordInTx` + `meta.self_approved` (P7-1), ADR-0006 (P7-2), dan meninjau PR. Helper K1 diusulkan di `apps/backend/src/shared/approval/` **(baru, bagian bersama K11)**; dipakai juga M06-2 dan M09-7.
+
+**Progres:** ikut [P7-3](peta-kode-dafrin.md#p7-3--b-1-aturan-persetujuan-k1-tinggi-k1-a1-b-1-x-2) di peta Dafrin (✅ #197); bagian Oki ikut P7-1 (✅ #192) dan P7-2 (🧪 #196).
 
 **Prompt AI (salin):** tugas ini penunjuk; pakai prompt di entri yang dirujuk.
 
@@ -1772,11 +2276,17 @@ Dikerjakan Dafrin sebagai P7-3 (lihat `peta-kode-dafrin.md`). Bagian Oki: `Audit
 
 Dikerjakan Dafrin sebagai P7-5 (`src/shared/numbering`, `CODE_MAX_LENGTH`, nomor di dalam transaksi). Bagian Oki: meninjau PR, dan memastikan `FinanceNumberingService` (`src/app/finance/services/finance-numbering.service.ts`), `TaxNumberingService`, `PaymentNumberingService`, `InventoryNumberingService` (aset) ikut pola baru setelah P7-5 masuk.
 
+**Progres:** ikut [P7-5](peta-kode-dafrin.md#p7-5-penomoran-tanpa-celah-dan-kode-pemasok-pendek-tinggi-t-1-k6-l-2-b-27) di peta Dafrin (✅ #180).
+
+- [ ] Bagian Oki: `FinanceNumberingService`, `TaxNumberingService`, `PaymentNumberingService`, `InventoryNumberingService` (aset) diperiksa memakai pola baru P7-5
+
 **Prompt AI (salin):** tugas ini penunjuk; pakai prompt di entri yang dirujuk.
 
 ### X-4 Audit sebagai aktivitas bisnis (Tinggi)
 
 Sama dengan [P7-1](#p7-1-audit-di-dalam-transaksi-tinggi-oa5oa7-l-1).
+
+**Progres:** ikut [P7-1](#p7-1-audit-di-dalam-transaksi-tinggi-oa5oa7-l-1) (✅ #192).
 
 **Prompt AI (salin):** tugas ini penunjuk; pakai prompt di entri yang dirujuk.
 
@@ -1784,11 +2294,24 @@ Sama dengan [P7-1](#p7-1-audit-di-dalam-transaksi-tinggi-oa5oa7-l-1).
 
 Bagian dari [P7-7](#p7-7-server-siap-pakai-dan-batas-login-tinggi-nm-5-nm-6-l-10-l-11). Pelebaran `document.documents.code` hanya bila opsi 3 penomoran dipilih di P7-5 (dicek saat P7-5).
 
+**Progres:** ikut [P7-7](#p7-7-server-siap-pakai-dan-batas-login-tinggi-nm-5-nm-6-l-10-l-11) (⬜).
+
 **Prompt AI (salin):** tugas ini penunjuk; pakai prompt di entri yang dirujuk.
 
 ### X-7 Deploy: S3, SMTP, scheduler, web-investor, backup (Tinggi untuk produksi)
 
 S3/SMTP/scheduler di [P7-7](#p7-7-server-siap-pakai-dan-batas-login-tinggi-nm-5-nm-6-l-10-l-11); `web-investor` di [M11-7](#m11-7-portal-investor-tinggi-iv-6-iv-9-iv-10); backup di [X-13](#x-13-backup-harian-dan-panduan-deploy-tinggi-nm-3-nm-10-l-13).
+
+**Progres:** ⬜ Belum
+
+- [ ] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
+- [ ] Kode + test sesuai "File yang diubah"
+- [ ] Locale `en`/`id` + teks bantuan RF-28–RF-34
+- [ ] Seeder diperbarui dan dijalankan dua kali (A-10)
+- [ ] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
+- [ ] UAT [`uat/X-7.md`](uat/X-7.md) Valid semua, perbaikan tertutup
+- [ ] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [ ] PR di-merge ke `main`: #…
 
 **Prompt AI (salin):** tugas ini penunjuk; pakai prompt di entri yang dirujuk.
 
@@ -1815,6 +2338,17 @@ S3/SMTP/scheduler di [P7-7](#p7-7-server-siap-pakai-dan-batas-login-tinggi-nm-5-
   2. Restore ke server uji → login dan data terakhir ada.
   3. Dafrin bisa mengikuti panduan rollback tanpa bertanya.
 - **Bergantung pada:** P7-7, akses server (NM-4) dan lokasi penyimpanan luar dari Aqim.
+
+**Progres:** ⬜ Belum
+
+- [ ] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
+- [ ] Kode + test sesuai "File yang diubah"
+- [ ] Locale `en`/`id` + teks bantuan RF-28–RF-34
+- [ ] Seeder diperbarui dan dijalankan dua kali (A-10)
+- [ ] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
+- [ ] UAT [`uat/X-13.md`](uat/X-13.md) Valid semua, perbaikan tertutup
+- [ ] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [ ] PR di-merge ke `main`: #…
 
 **Prompt AI (salin):**
 
@@ -1850,6 +2384,17 @@ Laporkan hanya: file yang diubah dan hasil test.
   2. Event ERP (mis. SPH terkirim) memicu workflow; pesan WA terkirim dari nomor perusahaan.
   3. Volume n8n ada di backup malam.
 - **Bergantung pada:** P7-7, X-13, B-46 (Dafrin: sakelar pesan).
+
+**Progres:** ⬜ Belum
+
+- [ ] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
+- [ ] Kode + test sesuai "File yang diubah"
+- [ ] Locale `en`/`id` + teks bantuan RF-28–RF-34
+- [ ] Seeder diperbarui dan dijalankan dua kali (A-10)
+- [ ] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
+- [ ] UAT [`uat/X-14.md`](uat/X-14.md) Valid semua, perbaikan tertutup
+- [ ] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [ ] PR di-merge ke `main`: #…
 
 ---
 

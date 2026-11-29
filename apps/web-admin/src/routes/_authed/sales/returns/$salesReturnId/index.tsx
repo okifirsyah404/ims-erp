@@ -1,3 +1,4 @@
+import { useSelfApproval } from '@/lib/use-self-approval';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import type { CellData, ColumnDef } from '@tanstack/react-table';
@@ -135,6 +136,7 @@ function SalesReturnDetailPage() {
 	const canUpdate = usePermission('sales_return.update');
 	const canSubmit = usePermission('sales_return.submit');
 	const canApprove = usePermission('sales_return.approve');
+	const selfApproval = useSelfApproval();
 	const canReceive = usePermission('sales_return.receive');
 	const canCancel = usePermission('sales_return.cancel');
 	const canSeeCost = usePermission('product.read_cost');
@@ -198,9 +200,18 @@ function SalesReturnDetailPage() {
 							{t('sales:returns.submit')}
 						</Button>
 					)}
-					{data.status === 'submitted' && canApprove && !own && (
+					{data.status === 'submitted' && canApprove && !selfApproval.blocked(own) && (
 						<>
-							<Button disabled={busy} onClick={() => void run(() => decideSalesReturn(salesReturnId, 'approve'), t('sales:returns.approved'))}>
+							<Button
+								disabled={busy}
+								onClick={() =>
+									void (async () => {
+										// K1 (P7-3): the owner confirms approving their own return; it is audited.
+										if (!(await selfApproval.confirmOwn(own, 'salesReturn'))) return;
+										await run(() => decideSalesReturn(salesReturnId, 'approve'), t('sales:returns.approved'));
+									})()
+								}
+							>
 								{t('sales:returns.approve')}
 							</Button>
 							<Button variant='outline' disabled={busy} onClick={() => setDialog('reject')}>
@@ -220,7 +231,7 @@ function SalesReturnDetailPage() {
 					)}
 				</div>
 			</div>
-			{data.status === 'submitted' && canApprove && own && <p className='text-sm text-muted-foreground'>{t('sales:returns.ownNoApprove')}</p>}
+			{data.status === 'submitted' && canApprove && selfApproval.blocked(own) && <p className='text-sm text-muted-foreground'>{t('sales:returns.ownNoApprove')}</p>}
 			{data.status === 'draft' && data.rejectionReason && (
 				<p className='text-sm text-destructive'>
 					{t('sales:return.rejectionReason')}: {data.rejectionReason}

@@ -50,6 +50,8 @@ function ApplicationsPage() {
 	const [source, setSource] = useState<TApplicationSource>('third_party');
 	const [description, setDescription] = useState('');
 	const [busy, setBusy] = useState(false);
+	/** B-14 (T-3): an application with a contract or an API key keeps its code and source. */
+	const locked = editing !== null && editing !== 'new' && editing.inUse === true;
 
 	const open = (app: TLicensableApplication | 'new') => {
 		const current = app === 'new' ? null : app;
@@ -204,10 +206,11 @@ function ApplicationsPage() {
 									required
 									maxLength={32}
 									pattern='[A-Za-z0-9._\-]+'
+									disabled={locked}
 									value={code}
 									onChange={(event) => setCode(event.target.value)}
 								/>
-								<FieldDescription>{t('licensing:applications.codeHint')}</FieldDescription>
+								<FieldDescription>{locked ? t('licensing:applications.codeLocked') : t('licensing:applications.codeHint')}</FieldDescription>
 							</Field>
 							<Field>
 								<FieldLabel htmlFor='app-name'>{t('licensing:field.name')}</FieldLabel>
@@ -219,7 +222,7 @@ function ApplicationsPage() {
 							</Field>
 							<Field>
 								<FieldLabel htmlFor='app-source'>{t('licensing:field.source')}</FieldLabel>
-								<Select value={source} onValueChange={(value: string | null) => setSource(value as TApplicationSource)}>
+								<Select disabled={locked} value={source} onValueChange={(value: string | null) => setSource(value as TApplicationSource)}>
 									<SelectTrigger id='app-source' className='w-full'>
 										<SelectValue />
 									</SelectTrigger>

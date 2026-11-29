@@ -68,6 +68,9 @@ export type TReceipt = {
 	invoiceId: string | null;
 	receivedDate: string;
 	amount: number;
+	/** B-33: PPh 23 the customer withheld; amount + this settled the invoice. */
+	withholdingAmount: number;
+	withholdingSlipNumber: string | null;
 	method: TReceiptMethod;
 	reference: string | null;
 	notes: string | null;
@@ -321,7 +324,15 @@ export function invoiceRenderQueryOptions(id: string, organizationId: string, to
 }
 export const addReceipt = (
 	id: string,
-	input: { amount: number; receivedDate: string; method: TReceiptMethod; reference: string | null; notes: string | null },
+	input: {
+		amount: number;
+		withholdingAmount: number;
+		withholdingSlipNumber: string | null;
+		receivedDate: string;
+		method: TReceiptMethod;
+		reference: string | null;
+		notes: string | null;
+	},
 ) => send<TReceipt>(`/sales/invoices/${id}/receipts`, 'POST', input);
 export const reverseReceipt = (id: string, reason: string) => send<TReceipt>(`/sales/receipts/${id}/reverse`, 'POST', { reason });
 

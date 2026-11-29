@@ -172,15 +172,15 @@ export class AdjustmentTransitionError extends AppError {
  * The requester tried to approve their own adjustment.
  *
  * @remarks
- * The `stock_adjustment:approve` permission is the bypass: holding it means the
- * approval step is not a separate person's control for that user.
+ * P7-3 (K1): only the owner may approve an adjustment they raised (the old
+ * permission bypass is gone).
  */
 export class SelfApprovalForbiddenError extends AppError {
 	constructor() {
 		super(
 			403,
 			'inventory.selfApprovalForbidden',
-			'You cannot approve your own stock adjustment',
+			'Your own stock adjustment must be approved by a colleague or the owner',
 		);
 	}
 }

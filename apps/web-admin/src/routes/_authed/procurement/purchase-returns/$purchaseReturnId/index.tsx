@@ -1,3 +1,4 @@
+import { useSelfApproval } from '@/lib/use-self-approval';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import type { CellData, ColumnDef } from '@tanstack/react-table';
@@ -117,6 +118,7 @@ function PurchaseReturnDetailPage() {
 	const canUpdate = usePermission('purchase_return.update');
 	const canSubmit = usePermission('purchase_return.submit');
 	const canApprove = usePermission('purchase_return.approve');
+	const selfApproval = useSelfApproval();
 	const canShip = usePermission('purchase_return.ship');
 	const canCancel = usePermission('purchase_return.cancel');
 	const canSeeCost = usePermission('product.read_cost');
@@ -176,11 +178,17 @@ function PurchaseReturnDetailPage() {
 							{t('procurement:pos.submit')}
 						</Button>
 					)}
-					{data.status === 'submitted' && canApprove && !own && (
+					{data.status === 'submitted' && canApprove && !selfApproval.blocked(own) && (
 						<>
 							<Button
 								disabled={busy}
-								onClick={() => void run(() => decidePurchaseReturn(purchaseReturnId, 'approve'), t('procurement:pos.approved'))}
+								onClick={() =>
+									void (async () => {
+										// K1 (P7-3): the owner confirms approving their own return; it is audited.
+										if (!(await selfApproval.confirmOwn(own, 'purchaseReturn'))) return;
+										await run(() => decidePurchaseReturn(purchaseReturnId, 'approve'), t('procurement:pos.approved'));
+									})()
+								}
 							>
 								{t('procurement:pos.approve')}
 							</Button>
@@ -201,7 +209,7 @@ function PurchaseReturnDetailPage() {
 					)}
 				</div>
 			</div>
-			{data.status === 'submitted' && canApprove && own && (
+			{data.status === 'submitted' && canApprove && selfApproval.blocked(own) && (
 				<p className='text-sm text-muted-foreground'>{t('procurement:returns.ownNoApprove')}</p>
 			)}
 			{data.status === 'draft' && data.rejectionReason && (
