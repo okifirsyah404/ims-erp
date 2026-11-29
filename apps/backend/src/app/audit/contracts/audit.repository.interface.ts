@@ -1,5 +1,6 @@
 import { AUDIT_ACTIONS, type TAuditLogSelect } from '@drizzle/schemas/audit.schema';
 import type { TPaginationRequest, TPaginationResult } from '@ims-erp/common';
+import type { TTx } from '@drizzle/types';
 
 /**
  * Data-access contract over the append-only audit ledger
@@ -41,7 +42,17 @@ export type TAuditTargetType =
 	| 'posting_rule'
 	| 'cost_center'
 	| 'credit_memo'
-	| 'ar_open_item';
+	| 'ar_open_item'
+	// P7-1: approval and export targets (sale, procurement, payment,
+	// human_resource; exports carry who/what/when, never the content).
+	| 'quotation'
+	| 'sales_order'
+	| 'purchase_order'
+	| 'payment'
+	| 'expense_claim'
+	| 'cash_advance'
+	| 'payroll_run'
+	| 'export';
 
 /** One audited action (mirrors the `audit.audit_logs.action` enum). */
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
@@ -85,8 +96,13 @@ export type TAuditPaginationRequest = TPaginationRequest & {
 };
 
 export interface IAuditRepository {
-	/** Appends one immutable audit row. */
-	insert(entry: TAuditEntry): Promise<void>;
+	/**
+	 * Appends one immutable audit row.
+	 *
+	 * @param tx - Caller's transaction; when given, the row commits or rolls
+	 * back with the business change (P7-1, OA5 b)
+	 */
+	insert(entry: TAuditEntry, tx?: TTx): Promise<void>;
 	/** Fetches one filtered page of ledger rows, newest first. */
 	paginate(
 		request: TAuditPaginationRequest,

@@ -20,6 +20,10 @@ import {
 	PAYMENT_SERVICE_TOKEN,
 } from './constants/di';
 
+import { AUDIT_SERVICE_TOKEN } from '@app/audit/constants/di';
+import type { AuditService } from '@app/audit/services/audit.service';
+import { AuditWriter } from '@shared/audit';
+import { PAYMENT_AUDIT_WRITER_TOKEN } from './constants/di';
 export * from './constants/di';
 
 /**
@@ -43,6 +47,10 @@ export * from './constants/di';
  * @param container - The tsyringe container to populate
  */
 export function registerPayment(container: DependencyContainer): void {
+	// P7-1: this module's audit writer (mandatory approvals use recordInTx).
+	container.register(PAYMENT_AUDIT_WRITER_TOKEN, {
+		useFactory: (c) => new AuditWriter(c.resolve<AuditService>(AUDIT_SERVICE_TOKEN)),
+	});
 	container.register(GATEWAY_REPOSITORY_TOKEN, { useClass: GatewayRepository });
 	container.register(GATEWAY_CONFIG_SERVICE_TOKEN, { useClass: GatewayConfigService });
 	container.register(GATEWAY_CHECKOUT_SERVICE_TOKEN, { useClass: GatewayCheckoutService });

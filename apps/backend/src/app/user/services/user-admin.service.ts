@@ -1,5 +1,5 @@
 import { inject, injectable } from 'tsyringe';
-import type { TPaginationResult } from '@ims-erp/common';
+import { parseRoleList, type TPaginationResult } from '@ims-erp/common';
 import type { TAdminUser, TUserQuery } from '../contracts/admin.contract';
 import {
 	USER_MANAGEMENT_AUTH_GATEWAY_TOKEN,
@@ -24,7 +24,9 @@ import {
  * @remarks
  * Deactivate keeps every membership but revokes all sessions (locked
  * decision D9); restore brings the full context back. Soft delete hides the
- * account and also kills its sessions. All three are audited.
+ * account and also kills its sessions. All three are audited on the
+ * fire-and-forget path: an audit failure is logged and never undoes the
+ * account change (P7-1, OA5/OA6 revision 2026-11-29).
  *
  * Authorization is the caller's responsibility (the controller's `erp`
  * guard with its `member:update`/`member:delete` permission — granted only
@@ -196,19 +198,31 @@ export class UserAdminService {
 			roles,
 			callerRoles: assignment.callerRoles,
 			isPlatformAdmin: assignment.isPlatformAdmin,
+			actor,
 		});
 
+		// The organization module writes its own entry (`source:
+		// 'organization'`); this one records that the change came from the
+		// admin user page (P7-1, owner decision 2026-11-29: both rows kept).
 		await this.audit.record({
 			actorUserId: actor.userId,
 			actorEmail: actor.email,
 			action: 'member.roleChanged',
 			targetType: 'user',
 			targetId: userId,
-			meta: { email: user.email, organizationId, roles: result.role },
+			organizationId,
+			meta: {
+				source: 'user_admin',
+				userId,
+				email: user.email,
+				organizationId,
+				oldRoles: parseRoleList(result.previousRole),
+				newRoles: parseRoleList(result.role),
+			},
 			request: { ip: actor.ip, userAgent: actor.userAgent },
 		});
 
-		return result;
+		return { id: result.id, role: result.role };
 	}
 
 	/** Loads a live (or, with `includeDeleted`, any) user row. */

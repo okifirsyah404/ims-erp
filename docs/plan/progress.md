@@ -12,7 +12,9 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
-## 2026-11-29 - B-33 PPh 23 withheld by the customer on a receipt (ERP-0196)
+## 2026-11-29 - B-33 PPh 23 withheld by the customer on a receipt (ERP-0199)
+
+**Renumbered.** Claimed as ERP-0196, which P7-2 (#196) took on `main` first; B-33 is ERP-0199 (ERP-0197 = B-14, ERP-0198 = B-45). The migration folder keeps its first name `20261129101538_erp0196_receipt_withholding` (already applied to the dev database; the name is only a label).
 
 **Scope.** Step 8 task B-33 (KF-K3, KF-T3, sale side), from `main`
 (`89788b53`, after B-41 was merged). Oki's M09-17 / M10-13 (tax credit of the
@@ -75,6 +77,84 @@ dialog's blurred overlay (both `z-50`); every dialog has it.
 
 **Next task.** B-45 (data part) per `peta-kode-dafrin.md`.
 
+## 2026-11-29 - P7-2 ADR-0006 item 6 amended (ERP-0196)
+
+**Scope.** Step 7 task P7-2 (K1, K1a, K7a, OB7, OB8, E5), from `main`
+(`ac7690fa`, after P7-1 / ERP-0194 was merged). Docs only.
+
+**Grill answers (task owner, 2026-11-29).** The owner exception applies to the
+`owner` membership role in the resolved organization only (not global admin,
+not other organization roles); it covers every approval flow including cash
+advances and settlement (K1a); manual journals always need a second person,
+the owner included; payments, payroll and expense claims are single-step with
+no second checker (K7a), monitored by audit; a failed self-approval audit
+write rolls the approval back (`recordInTx`, `meta.self_approved`); ADR
+amended in place (item 6 + "Revision 2026-11"), not superseded.
+
+**Changed.** `docs/architecture/decisions/ADR-0006-two-layer-authorization.md`:
+status line, item 6 rewritten, new "Revision 2026-11" section with the
+implementer table for P7-3 / M06-2 / M09-7. `security-and-access.md` not
+opened or changed (held, T-6).
+
+**Checks.** No tests apply (peta kode entry: "Test: tidak ada (dokumen)"); no
+test run. `docs/database/` reviewed and unchanged (no table, column or
+status change). Seeder (A-10) and help texts (RF-28–RF-34, A-11): not
+applicable, no screen or data. UAT `docs/adjustment/5-pengerjaan/uat/P7-2.md`:
+step 1 needs Dafrin's read, still open.
+
+**Next task.** P7-3 (K1 approval helper, Dafrin) once Dafrin confirms the UAT
+of P7-2.
+
+## 2026-11-29 - P7-1 audit write paths (ERP-0194)
+
+**Scope.** Step 7 task P7-1 (OA5–OA7, L-1), from `main` (`02926816`).
+
+**Gate 1 / Gate 2.** Read `docs/database/docs.dbml` (`audit.audit_logs`)
+and the audit schema; no table, column or index change, so no migration.
+Grill answers (owner of the task, 2026-11-29, recorded as a revision of
+OA5/OA6 in `docs/adjustment/2-keputusan/bahan-keputusan-modul-oki.md`):
+member role change, member removal and account (de)activation stay
+fire-and-forget (Better Auth writes, not a Drizzle transaction); a role
+change from the admin users page is recorded twice (`meta.source`
+`user_admin` and `organization`); approval actions and `export.performed`
+are added now for P7-3/M12-16; self-approval is `meta.self_approved`
+(OA7 form a) via a static helper, no `meta` index; old roles come back from
+the organization module (`previousRole`), never from a user-module query.
+Boundaries checked against `elysia-module` / `elysia-layered-architecture`.
+
+**Backend.** `IAuditRepository.insert(entry, tx?)`, `AuditRepository`
+writes on `tx ?? database`; `AuditService.recordInTx` (throws);
+`AuditWriter.recordInTx` + `AuditWriter.selfApproved`; 8 actions and 8
+target types; audit read filter knows the new target types;
+`OrganizationService.updateMemberRole/removeMember` write
+`member.roleChanged` (old/new roles) and `member.removed` (audit injected as
+an optional last argument, like the transaction runner); the controller
+passes the session actor; the member-role port carries the actor and returns
+`previousRole`; `UserAdminService.updateRoles` records `source: user_admin`
+with old/new roles; `SALES_`, `PROCUREMENT_`, `HUMAN_RESOURCE_`,
+`PAYMENT_AUDIT_WRITER_TOKEN` registered per module.
+
+**Web admin.** Audit page: readable action names, role `old → new`, badges
+"via Users page" and "Self-approved", how-to panel (dismissible, remembered
+per browser), (i) hint on the Metadata column; new actions and targets in the
+filters; locales `admin` en + id.
+
+**Checks.**
+- `bun test test/unit/audit-writer.test.ts test/unit/user-admin.service.test.ts test/unit/organization-member-roles.test.ts`: 29 pass.
+- `bun run test` (root): 8/8 (backend 1729, web-admin 234, locales 110, portal 70, landing 25, employee 5, react-email 6). `bun run lint`: 0 errors. `bun run typecheck`: 6/6; `apps/web-admin` `bunx tsc -p tsconfig.app.json --noEmit` clean.
+- `bun docs/database/gen-logical-references.ts` (no content change) and `bun docs/database/validate-dbml.ts`: OK.
+- Throwaway Postgres + Redis containers: `drizzle:migrate` applied, `drizzle:seed` twice (audit demo 4, then 0); backend on :3994: role change from Organizations and from Users, member removal, `GET /admin/audit` — rows as expected. Containers removed.
+- UAT `docs/adjustment/5-pengerjaan/uat/P7-1.md`: 5/5 Valid (over HTTP + unit tests; the in-app browser could not load the Vite dev server, so the audit page was not checked visually).
+- Backend tests in a fresh worktree need `apps/backend/.env`; the CI test env values from `.github/workflows/main-test-and-build-backend.yml` work.
+
+**Seed (A-10).** `audit-demo.seeder.ts`: 4 demo rows with fixed ids
+(dev only, needs the seed admin and organization).
+
+**docs/database/.** `docs.dbml` notes on `audit.audit_logs` (vocabulary,
+meta shapes, two write paths); `validate-dbml.ts` OK.
+
+**Next task.** P7-2 (ADR-0006 item 6). Revision of OA5/OA6 waits for
+programmer B's confirmation.
 ## 2026-11-29 - B-41 send quotations and invoices without n8n (ERP-0195)
 
 **Scope.** Step 8 task B-41 (KF-S2), from `main` (`02926816`, after B-36

@@ -1,9 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
-import { ScrollText } from 'lucide-react';
+import { Info, ScrollText } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { Alert, AlertDescription, AlertTitle } from '@ims-erp/ui/components/alert';
 import { Badge } from '@ims-erp/ui/components/badge';
 import { Button } from '@ims-erp/ui/components/button';
 import {
@@ -36,28 +37,70 @@ import type { DataTableFeatures } from '@/components/data-table/data-table-featu
 import { EmptyState, ErrorState } from '@/components/empty-state';
 import { PaginationControls } from '@/components/pagination/pagination-controls';
 
-/** Audit actions the user-management domain emits (mirrors the backend). */
-const AUDIT_ACTIONS = [
-	'invitation.sent',
-	'invitation.resent',
-	'invitation.cancelled',
-	'invitation.deleted',
-	'invitation.claimed',
-	'user.precreated',
-	'user.deactivated',
-	'user.restored',
-	'user.deleted',
-	'role.created',
-	'role.updated',
-	'role.deleted',
-	'member.added',
-	'member.removed',
-	'member.roleChanged',
-	'org.created',
-] as const;
+/**
+ * Audit actions shown in the filter, each with its readable label key
+ * (mirrors the backend vocabulary; P7-1 added approvals and exports).
+ */
+const AUDIT_ACTION_LABELS = {
+	'invitation.sent': 'audit.actions.invitation.sent',
+	'invitation.resent': 'audit.actions.invitation.resent',
+	'invitation.cancelled': 'audit.actions.invitation.cancelled',
+	'invitation.deleted': 'audit.actions.invitation.deleted',
+	'invitation.claimed': 'audit.actions.invitation.claimed',
+	'user.precreated': 'audit.actions.user.precreated',
+	'user.deactivated': 'audit.actions.user.deactivated',
+	'user.restored': 'audit.actions.user.restored',
+	'user.deleted': 'audit.actions.user.deleted',
+	'role.created': 'audit.actions.role.created',
+	'role.updated': 'audit.actions.role.updated',
+	'role.deleted': 'audit.actions.role.deleted',
+	'member.added': 'audit.actions.member.added',
+	'member.removed': 'audit.actions.member.removed',
+	'member.roleChanged': 'audit.actions.member.roleChanged',
+	'org.created': 'audit.actions.org.created',
+	'quotation.approved': 'audit.actions.quotation.approved',
+	'sales_order.approved': 'audit.actions.sales_order.approved',
+	'purchase_order.approved': 'audit.actions.purchase_order.approved',
+	'payment.approved': 'audit.actions.payment.approved',
+	'expense_claim.approved': 'audit.actions.expense_claim.approved',
+	'cash_advance.approved': 'audit.actions.cash_advance.approved',
+	'payroll.approved': 'audit.actions.payroll.approved',
+	'export.performed': 'audit.actions.export.performed',
+} as const;
+
+type TAuditActionKey = keyof typeof AUDIT_ACTION_LABELS;
+
+const AUDIT_ACTIONS = Object.keys(AUDIT_ACTION_LABELS) as TAuditActionKey[];
 
 /** Target types the backend vocabulary uses. */
-const TARGET_TYPES = ['invitation', 'user', 'role', 'member', 'organization'] as const;
+const TARGET_TYPES = [
+	'invitation',
+	'user',
+	'role',
+	'member',
+	'organization',
+	'quotation',
+	'sales_order',
+	'purchase_order',
+	'payment',
+	'expense_claim',
+	'cash_advance',
+	'payroll_run',
+	'export',
+] as const;
+
+/** Remembers that the how-to panel was hidden (RF-29), per browser. */
+const HELP_DISMISSED_KEY = 'ims.audit.help.dismissed';
+
+function isAuditActionKey(action: string): action is TAuditActionKey {
+	return Object.hasOwn(AUDIT_ACTION_LABELS, action);
+}
+
+function roleList(value: unknown): string | null {
+	return Array.isArray(value) && value.every((role) => typeof role === 'string')
+		? value.join(', ')
+		: null;
+}
 
 type TAuditSearch = {
 	page?: number;
@@ -88,6 +131,9 @@ function AuditPage() {
 
 	const [fromDraft, setFromDraft] = useState(search.from ?? '');
 	const [toDraft, setToDraft] = useState(search.to ?? '');
+	const [helpVisible, setHelpVisible] = useState(
+		() => globalThis.localStorage?.getItem(HELP_DISMISSED_KEY) !== '1',
+	);
 
 	const params: TAuditListParams = {
 		page: search.page ?? 1,
@@ -116,7 +162,14 @@ function AuditPage() {
 			{
 				accessorKey: 'action',
 				header: t('audit.action'),
-				cell: ({ row }) => <Badge variant='secondary'>{row.original.action}</Badge>,
+				cell: ({ row }) => {
+					const { action } = row.original;
+					return (
+						<Badge variant='secondary' title={action}>
+							{isAuditActionKey(action) ? t(AUDIT_ACTION_LABELS[action]) : action}
+						</Badge>
+					);
+				},
 			},
 			{
 				id: 'actor',
@@ -137,10 +190,42 @@ function AuditPage() {
 			},
 			{
 				id: 'metadata',
-				header: t('audit.metadata'),
-				meta: { cellClassName: 'max-w-md truncate text-xs text-muted-foreground' },
-				cell: ({ row }) =>
-					row.original.meta ? JSON.stringify(row.original.meta) : '-',
+				header: () => (
+					<span className='inline-flex items-center gap-1' title={t('audit.metadataHint')}>
+						{t('audit.metadata')}
+						<Info className='size-3.5 text-muted-foreground' aria-label={t('audit.metadataHint')} />
+					</span>
+				),
+				meta: { cellClassName: 'max-w-md text-xs text-muted-foreground' },
+				cell: ({ row }) => {
+					const meta = row.original.meta as Record<string, unknown> | null;
+					if (!meta) return '-';
+					const oldRoles = roleList(meta.oldRoles);
+					const newRoles = roleList(meta.newRoles);
+					const heldRoles = roleList(meta.roles);
+					const raw = JSON.stringify(meta);
+					return (
+						<div className='flex flex-wrap items-center gap-1' title={raw}>
+							{oldRoles !== null && newRoles !== null ? (
+								<span className='text-foreground'>
+									{t('audit.meta.roleChange', { oldRoles, newRoles })}
+								</span>
+							) : row.original.action === 'member.removed' && heldRoles !== null ? (
+								<span className='text-foreground'>
+									{t('audit.meta.removedRoles', { roles: heldRoles })}
+								</span>
+							) : (
+								<span className='truncate'>{raw}</span>
+							)}
+							{meta.source === 'user_admin' && (
+								<Badge variant='outline'>{t('audit.meta.fromUsersPage')}</Badge>
+							)}
+							{meta.self_approved === true && (
+								<Badge variant='outline'>{t('audit.meta.selfApproved')}</Badge>
+							)}
+						</div>
+					);
+				},
 			},
 		],
 		[t],
@@ -176,6 +261,32 @@ function AuditPage() {
 				<p className='text-sm text-muted-foreground'>{t('audit.description')}</p>
 			</div>
 
+			{helpVisible && (
+				<Alert>
+					<Info />
+					<AlertTitle>{t('audit.help.title')}</AlertTitle>
+					<AlertDescription>
+						<ol className='list-decimal space-y-1 pl-4'>
+							<li>{t('audit.help.step1')}</li>
+							<li>{t('audit.help.step2')}</li>
+							<li>{t('audit.help.step3')}</li>
+							<li>{t('audit.help.step4')}</li>
+						</ol>
+						<Button
+							variant='link'
+							size='sm'
+							className='h-auto px-0'
+							onClick={() => {
+								globalThis.localStorage?.setItem(HELP_DISMISSED_KEY, '1');
+								setHelpVisible(false);
+							}}
+						>
+							{t('audit.help.dismiss')}
+						</Button>
+					</AlertDescription>
+				</Alert>
+			)}
+
 			{/* Filters ------------------------------------------------------ */}
 			<div className='flex flex-wrap items-end gap-3'>
 				<div className='flex flex-col gap-1'>
@@ -201,7 +312,7 @@ function AuditPage() {
 							<SelectItem value='all'>{t('audit.allActions')}</SelectItem>
 							{AUDIT_ACTIONS.map((action) => (
 								<SelectItem key={action} value={action}>
-									{action}
+									{t(AUDIT_ACTION_LABELS[action])}
 								</SelectItem>
 							))}
 						</SelectContent>

@@ -2239,7 +2239,7 @@ tidak dipakai.
 
 Tidak ada perubahan kode.
 
-## 2026-11-29 - B-33 PPh 23 dipotong pelanggan di kuitansi (ERP-0196)
+## 2026-11-29 - B-33 PPh 23 dipotong pelanggan di kuitansi (ERP-0199)
 
 Branch `feat/b-33-pph23-kuitansi`.
 
@@ -2252,7 +2252,7 @@ Branch `feat/b-33-pph23-kuitansi`.
 - Jurnal: potongan dicatat di akun **1-1820 PPh 23 Dibayar Dimuka**.
   Pencatatan bukti potong sebagai kredit pajak tetap bagian Oki (M09-17,
   M10-13).
-- Skema: tiga kolom baru di `sale.receipts` (migrasi ERP-0196).
+- Skema: tiga kolom baru di `sale.receipts` (migrasi ERP-0199; nama berkas `erp0196_receipt_withholding` dari nomor awal).
 - UAT: [`5-pengerjaan/uat/B-33.md`](5-pengerjaan/uat/B-33.md), 5/5 Valid.
 
 ## 2026-11-29 - B-41 Kirim SPH/faktur tanpa n8n (ERP-0195)
@@ -2654,3 +2654,26 @@ Seharusnya, file, migrasi, test, UAT, prompt), `menu-dan-form-per-role.md`
 tidak diubah.
 
 Tidak ada perubahan kode.
+
+## 2026-11-29 - P7-1 dikerjakan: dua jalur audit (ERP-0194)
+
+Grill P7-1 bersama Oki (29/11) menghasilkan revisi OA5/OA6: perubahan role,
+hapus anggota, dan aktif/nonaktif akun **tetap tercatat tetapi
+fire-and-forget**, karena ketiganya ditulis lewat Better Auth, bukan
+transaksi Drizzle. Jalur wajib ecordInTx (gagal audit = transaksi batal)
+disediakan untuk persetujuan sendiri (P7-3) dan ekspor (M12-16). Perubahan
+role dari halaman Pengguna sengaja tercatat dua baris (`meta.source`).
+Persetujuan sendiri = aksi `*.approved` biasa + `meta.self_approved`
+(OA7 a). Revisi ini **perlu dikonfirmasi Dafrin** sebelum PR di-merge.
+
+Kode: audit (repository/service/writer, 8 aksi dan sasaran baru), organisasi
+(audit ubah role dengan role lama dan baru, audit hapus anggota), halaman
+Pengguna (`source: user_admin`), penulis audit per modul sale,
+procurement, human_resource, payment; halaman Log Audit (nama tindakan
+terbaca, role lama -> baru, panel cara pakai); seeder `audit-demo`.
+
+Docs diperbarui: `bahan-keputusan-modul-oki.md` (OA5, OA6, OA7),
+`peta-kode-oki.md` (P7-1: revisi, file tambahan, test dikoreksi),
+`docs/database/docs.dbml` (catatan `audit.audit_logs`), UAT
+`uat/P7-1.md` (5/5 Valid lewat HTTP dan unit test; tampilan Log Audit
+belum diperiksa di browser).
