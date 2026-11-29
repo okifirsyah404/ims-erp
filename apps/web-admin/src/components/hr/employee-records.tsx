@@ -14,14 +14,17 @@ import { usePermission } from '@/lib/use-permission';
  * Record cards on the ERP-0034 employee page: this year's leave balance,
  * with `payroll.read` the "Gaji" cards (salary periods and the payee
  * accounts finance owns, ERP-0119), and the employee's documents (ERP-0121).
+ * B-45 (KL-3): a freelance employee has no leave quota and no monthly
+ * salary, so those two cards are left out; the payee accounts stay (the
+ * freelance pay goes to them).
  */
-export function EmployeeRecordCards({ employeeId, fullName }: { employeeId: string; fullName: string }) {
+export function EmployeeRecordCards({ employeeId, fullName, freelance = false }: { employeeId: string; fullName: string; freelance?: boolean }) {
 	const canReadLeave = usePermission('leave.read');
 	const canReadPayroll = usePermission('payroll.read');
 	return (
 		<div className='grid gap-4 lg:grid-cols-2'>
-			{canReadLeave && <LeaveBalanceCard employeeId={employeeId} />}
-			{canReadPayroll && <SalaryPeriodsCard employeeId={employeeId} />}
+			{canReadLeave && !freelance && <LeaveBalanceCard employeeId={employeeId} />}
+			{canReadPayroll && !freelance && <SalaryPeriodsCard employeeId={employeeId} />}
 			{canReadPayroll && <BankAccountsCard employeeId={employeeId} fullName={fullName} />}
 			{/* ERP-0121: the employee's documents; the page itself already needs employee.read. */}
 			<EmployeeDocumentsCard employeeId={employeeId} />

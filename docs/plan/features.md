@@ -948,6 +948,20 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   self-approval is audited in the same transaction (`meta.self_approved`);
   manual journals always need a second person; payments, payroll and expense
   claims are single-step. Waiting for Dafrin's read (`uat/P7-2.md`).
+- ERP-0201 B-44 employee work reports (2026-11-29, verified, not pushed):
+  every employee files a daily report in the employee portal (work done,
+  project, hours, photos, obstacles, plan for tomorrow); a missed day can be
+  caught up within 2 days, older days stay missing; an evening reminder goes
+  to who has not filed; the weekly/monthly report adds up the days, the
+  employee adds a summary, the owner scores four aspects 1-5 with a comment,
+  and HR prints the report per employee. UAT `uat/B-44.md` 5/5 Valid.
+- ERP-0198 B-45 office/field placement and freelance employees (2026-11-29,
+  verified, not pushed): employees get a placement (office/field) and the
+  Freelance type with a daily or per-job rate; freelancers have no leave,
+  overtime or monthly salary; a new Freelance pay page lists valid working
+  days (accepted check-in and a daily report) and the amount due; project
+  task assignees include every active employee with a login, labelled, with
+  an optional field start time. UAT `uat/B-45.md` 5/5 Valid.
 - ERP-0195 B-41 send quotations and invoices without n8n (2026-11-29): the
   quotation and invoice pages have a Send to the customer card: prepare the
   PDF once, then Download PDF, Copy link, WhatsApp (wa.me with a message and

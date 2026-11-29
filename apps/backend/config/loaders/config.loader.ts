@@ -281,6 +281,8 @@ export function loadEnvConfig(
 			billDueCron: process.env.SCHEDULER_BILL_DUE_CRON ?? '0 8 * * *',
 			// ERP-0120: daily payroll draft tick (Asia/Jakarta, 01:00 WIB); the tick checks the payday.
 			payrollCron: process.env.SCHEDULER_PAYROLL_CRON ?? '0 1 * * *',
+			// B-44 (LK-3): the evening daily-report reminder, 16:00 Jakarta.
+			workReportReminderCron: process.env.SCHEDULER_WORK_REPORT_REMINDER_CRON ?? '0 16 * * *',
 			guestPiiRetentionMonths:
 				process.env.GUEST_PII_RETENTION_MONTHS == null
 					? 24

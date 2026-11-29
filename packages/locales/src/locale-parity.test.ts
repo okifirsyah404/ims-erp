@@ -152,6 +152,12 @@ describe('locale values', () => {
 			// Brand and channel names (B-41 send buttons).
 			'sales:send.whatsapp',
 			'sales:send.email',
+			// B-44: "PDF" is the same in both languages.
+			'hr:workReports.pdf',
+			// B-45: "Freelance" is used as is in Indonesian; "Total" is the same word.
+			'projects:worker.freelance',
+			'hr:employmentType.freelance',
+			'hr:freelancePay.total',
 			'sales:detail.email',
 			'sales:status.won',
 			// The printed SPH keeps the company's own (partly English) labels.

@@ -1,6 +1,7 @@
 import type { TProjectSelect } from '@drizzle/schemas/project.schema';
 import { inject, injectable } from 'tsyringe';
-import { LICENSING_REPOSITORY_TOKEN, PROJECT_REPOSITORY_TOKEN } from '../constants/di';
+import { LICENSING_REPOSITORY_TOKEN, PROJECT_REPOSITORY_TOKEN, SITE_ATTENDANCE_REPOSITORY_TOKEN } from '../constants/di';
+import type { ISiteAttendanceRepository } from '../contracts/site-attendance.repository.interface';
 import type { ILicensingRepository } from '../contracts/licensing.contract';
 import type { IProjectRepository } from '../contracts/project.repository.interface';
 
@@ -14,11 +15,32 @@ import type { IProjectRepository } from '../contracts/project.repository.interfa
 export class ProjectLookupService {
 	constructor(
 		@inject(PROJECT_REPOSITORY_TOKEN)
-		private readonly projects: Pick<IProjectRepository, 'findLiveBySalesOrder' | 'findById' | 'paginate'>,
+		private readonly projects: Pick<IProjectRepository, 'findLiveBySalesOrder' | 'findById' | 'paginate'> &
+			Partial<Pick<IProjectRepository, 'tasksDoneBy'>>,
 		/** ERP-0149: licence renewals for finance's cash forecast; optional for older tests. */
 		@inject(LICENSING_REPOSITORY_TOKEN)
 		private readonly licensing?: Pick<ILicensingRepository, 'paginateContracts'>,
+		/** B-45: accepted site check-ins for the freelance pay recap; optional for older tests. */
+		@inject(SITE_ATTENDANCE_REPOSITORY_TOKEN)
+		private readonly siteAttendances?: Pick<ISiteAttendanceRepository, 'verifiedDays'>,
 	) {}
+
+	/** B-44 (LK-4): project tasks each user marked done between two dates (HR work reports). */
+	tasksDoneBy(userIds: string[], from: string, to: string): Promise<{ userId: string; count: number }[]> {
+		return this.projects.tasksDoneBy ? this.projects.tasksDoneBy(userIds, from, to) : Promise.resolve([]);
+	}
+
+	/**
+	 * B-45 (KL-4): accepted site check-ins of the given employees between two
+	 * business dates (HR's freelance pay recap). No caller visibility.
+	 */
+	verifiedSiteDays(
+		employeeIds: string[],
+		from: string,
+		to: string,
+	): Promise<{ employeeId: string; businessDate: string; projectId: string; projectCode: string }[]> {
+		return this.siteAttendances ? this.siteAttendances.verifiedDays(employeeIds, from, to) : Promise.resolve([]);
+	}
 
 	/** Active licence contracts ending on or before `until` (finance cash forecast, ERP-0149). */
 	async renewalsDue(until: string): Promise<Array<{ id: string; code: string; customerName: string; endDate: string | null; billingCycle: string }>> {

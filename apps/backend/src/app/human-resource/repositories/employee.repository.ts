@@ -124,6 +124,35 @@ export class EmployeeRepository implements IEmployeeRepository {
 		return row ?? null;
 	}
 
+	listActiveWithLogin(organizationId?: string): Promise<TEmployeeSelect[]> {
+		return this.database
+			.select()
+			.from(employees)
+			.where(
+				and(
+					isNull(employees.deletedAt),
+					isNotNull(employees.userId),
+					eq(employees.employmentStatus, 'active'),
+					organizationId ? or(eq(employees.organizationId, organizationId), isNull(employees.organizationId)) : undefined,
+				),
+			)
+			.orderBy(asc(employees.fullName));
+	}
+
+	listFreelance(organizationId: string): Promise<TEmployeeSelect[]> {
+		return this.database
+			.select()
+			.from(employees)
+			.where(
+				and(
+					isNull(employees.deletedAt),
+					eq(employees.employmentType, 'freelance'),
+					or(eq(employees.organizationId, organizationId), isNull(employees.organizationId)),
+				),
+			)
+			.orderBy(asc(employees.fullName));
+	}
+
 	async findByUserAndOrganization(
 		userId: string,
 		organizationId: string,

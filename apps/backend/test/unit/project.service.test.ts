@@ -36,6 +36,8 @@ let tasks: TTaskSelect[];
 let evidence: TEvidenceSelect[];
 let costs: TCostSelect[];
 let roles: Record<string, string>;
+/** B-45: active employees with a login, as the HR contract lists them. */
+let employeeWorkers: { userId: string; employeeId: string; name: string; placement: string; employmentType: string }[];
 let stored: string[];
 let journals: Array<Array<Record<string, unknown>>> = [];
 let reversals: string[] = [];
@@ -110,6 +112,7 @@ function fakeRepository(): IProjectRepository {
 		},
 		listTasks: async (projectId) => tasks.filter((task) => task.projectId === projectId && !task.deletedAt),
 		findTask: async (projectId, taskId) => tasks.find((task) => task.id === taskId && task.projectId === projectId && !task.deletedAt) ?? null,
+		tasksDoneBy: async () => [],
 		async addTask(projectId, actor, data) {
 			const task = { ...data, id: crypto.randomUUID(), projectId, position: tasks.length, status: 'todo', createdBy: actor } as TTaskSelect;
 			tasks.push(task);
@@ -160,6 +163,7 @@ beforeEach(() => {
 	journals = [];
 	reversals = [];
 	roles = { pm: 'project_manager', tech: 'technician', sales: 'sales' };
+	employeeWorkers = [];
 	const grants: Record<string, string[]> = { project_manager: ['project:update', 'task:update'], technician: ['task:update'], sales: [] };
 	service = new ProjectService(
 		fakeRepository(),
@@ -201,6 +205,9 @@ beforeEach(() => {
 				return {} as never;
 			},
 		} as never,
+		undefined,
+		undefined,
+		{ activeWorkers: async () => employeeWorkers },
 	);
 });
 
@@ -239,6 +246,26 @@ describe('projects', () => {
 		const staff = await service.staff(pm);
 		expect(staff.pics.map((person) => person.userId)).toEqual(['pm']);
 		expect(staff.workers.map((person) => person.userId).sort()).toEqual(['pm', 'tech']);
+	});
+
+	test('B-45 (KL-9): any active employee with a login can take a task, labelled; the field start time is kept', async () => {
+		const project = await createProject();
+		employeeWorkers = [
+			{ userId: 'bilal', employeeId: 'e-bilal', name: 'Bilal', placement: 'office', employmentType: 'permanent' },
+			{ userId: 'fajar', employeeId: 'e-fajar', name: 'Fajar', placement: 'field', employmentType: 'freelance' },
+			{ userId: 'tech', employeeId: 'e-tech', name: 'Tech', placement: 'field', employmentType: 'permanent' },
+		];
+		const staff = await service.staff(pm);
+		expect(staff.workers.map((worker) => [worker.userId, worker.placement, worker.employmentType])).toEqual([
+			['bilal', 'office', 'permanent'],
+			['fajar', 'field', 'freelance'],
+			['pm', null, null],
+			['tech', 'field', 'permanent'],
+		]);
+		const task = await service.addTask(pm, project.id, { title: 'Pasang reader', stage: 'installation', assigneeUserId: 'bilal', dueDate: '2026-11-12', fieldStartTime: '08:30' });
+		expect(task).toMatchObject({ assigneeUserId: 'bilal', fieldStartTime: '08:30' });
+		// Neither task:update nor an active employee: refused.
+		await expect(service.addTask(pm, project.id, { title: 'X', stage: 'testing', assigneeUserId: 'sales', dueDate: null })).rejects.toBeInstanceOf(ProjectStaffError);
 	});
 
 	test('visibility: a technician sees a project only once a task is assigned; only the assignee moves it', async () => {

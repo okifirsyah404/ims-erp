@@ -17,6 +17,7 @@ import { EmployeeRecordCards } from '@/components/hr/employee-records';
 import { toast } from '@/components/toast';
 import { archiveEmployee, employeeDetailQueryOptions } from '@/lib/hr-api';
 import { usePermission } from '@/lib/use-permission';
+import { formatIdr } from '@/lib/format';
 
 /** `/hr/employees/$employeeId` — employee detail. */
 export const Route = createFileRoute('/_authed/hr/employees/$employeeId')({
@@ -71,6 +72,15 @@ function EmployeeDetailPage() {
 		[t('hr:form.nationalId'), employee.nationalId],
 		[t('hr:form.employmentType'), t(`hr:employmentType.${employee.employmentType}`)],
 		[t('hr:form.workType'), t(`hr:workType.${employee.workType}`)],
+		[t('hr:form.placement'), t(`hr:placement.${employee.placement ?? 'office'}`)],
+		[
+			t('hr:form.freelanceRateType'),
+			employee.employmentType === 'freelance' && employee.freelanceRateType
+				? employee.freelanceRateType === 'daily' && employee.freelanceDailyRate !== null
+					? t('hr:freelanceRate.dailyAmount', { amount: formatIdr(employee.freelanceDailyRate) })
+					: t(`hr:freelanceRate.${employee.freelanceRateType}`)
+				: null,
+		],
 		[
 			t('hr:form.hireDate'),
 			employee.hireDate ? new Date(employee.hireDate).toLocaleDateString() : null,
@@ -132,7 +142,7 @@ function EmployeeDetailPage() {
 				{/* The linked auth.users account and the personal fields stored on it. */}
 				<EmployeeAccountCard employee={employee} />
 			</div>
-			<EmployeeRecordCards employeeId={employee.id} fullName={employee.fullName} />
+			<EmployeeRecordCards employeeId={employee.id} fullName={employee.fullName} freelance={employee.employmentType === 'freelance'} />
 			{canArchive && (
 				<Button
 					variant='destructive'
