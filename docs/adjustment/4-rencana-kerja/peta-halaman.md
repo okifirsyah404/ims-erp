@@ -112,7 +112,7 @@ Sedang/Rendah = langkah 9 dan sesudahnya (lihat README).
 | Detail pelanggan | Riwayat SPH/SO/faktur/proyek/lisensi/tiket dan saldo | B-40 | Tinggi | D |
 | Detail SPH / faktur | Unduh PDF, salin tautan, wa.me / email | B-41 | Tinggi | D |
 | Faktur tanpa SO **[baru]** | Faktur jasa / biaya tambahan / perpanjangan | B-42 | Tinggi | D |
-| Pengguna | Ubah beberapa role; reset kata sandi | M12-14, M12-15 | Tinggi | O |
+| Pengguna | Ubah beberapa role (reset kata sandi oleh admin, M12-15, dibatalkan 29/11) | M12-14 | Tinggi | O |
 | Ubah karyawan | Bug role tambahan hilang | M12-14 | Tinggi | O + D |
 | Ekspor di daftar utama; PDF laporan keuangan | Ekspor CSV/XLSX, laporan berkop | M12-16 | Tinggi | O (+ pemilik modul) |
 | Kunjungan lokasi teknisi **[baru]** | Layar admin check-in lokasi dan swafoto | PK-9 | Tinggi | O |

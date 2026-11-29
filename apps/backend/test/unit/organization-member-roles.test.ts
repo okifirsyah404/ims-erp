@@ -7,10 +7,17 @@
  * with old and new roles, `member.removed`) on the fire-and-forget path: a
  * failed audit write never undoes the membership change (OA5/OA6 revision
  * 2026-11-29).
+ *
+ * M12-14 (KF-R2): the HR employee form looks its member up by `?userId=` and
+ * sends the full role list back, so an above-tier role survives the save.
  */
 import { describe, expect, test } from 'bun:test';
 import type { IOrganizationAuthGateway } from '../../src/app/organization/contracts/organization-auth.gateway.interface';
-import type { IOrganizationRepository } from '../../src/app/organization/contracts/organization.repository.interface';
+import type {
+	IOrganizationRepository,
+	TMemberPaginationRequest,
+} from '../../src/app/organization/contracts/organization.repository.interface';
+import { memberQuerySchema } from '../../src/app/organization/contracts/organization.contract';
 import { MemberRoleNotAssignableError } from '../../src/app/organization/errors/organization.errors';
 import { OrganizationService } from '../../src/app/organization/services/organization.service';
 import { AuditService, type TAuditEntry } from '../../src/app/audit/services/audit.service';
@@ -30,6 +37,7 @@ function makeService(memberRole = 'member,sales', options: { auditFails?: boolea
 	const updated: Array<{ role: string }> = [];
 	const removed: string[] = [];
 	const audited: TAuditEntry[] = [];
+	const memberQueries: TMemberPaginationRequest[] = [];
 	const gateway = {
 		addMember: async (input: { userId: string; roles: string[] }) => {
 			added.push({ roles: input.roles });
@@ -59,6 +67,10 @@ function makeService(memberRole = 'member,sales', options: { auditFails?: boolea
 			user: { name: 'Sari', email: 'sari@example.com', image: null },
 		}),
 		countOwners: async () => 2,
+		paginateMembers: async (_organizationId: string, request: TMemberPaginationRequest) => {
+			memberQueries.push(request);
+			return { data: [], total: 0, page: request.page, limit: request.limit, totalPages: 0 };
+		},
 	} as unknown as IOrganizationRepository;
 	// The real AuditService over a stub repository: proves the swallow
 	// policy end to end rather than trusting a mock that never throws.
@@ -77,8 +89,44 @@ function makeService(memberRole = 'member,sales', options: { auditFails?: boolea
 		{ notify: async () => {} } as never,
 		new AuditService(auditRepository),
 	);
-	return { service, added, updated, removed, audited };
+	return { service, added, updated, removed, audited, memberQueries };
 }
+
+describe('member lookup by user (M12-14, KF-R2)', () => {
+	test('the member query accepts an optional userId', () => {
+		expect(memberQuerySchema.parse({ userId: 'u-1' })).toMatchObject({
+			page: 1,
+			limit: 20,
+			userId: 'u-1',
+		});
+		expect(memberQuerySchema.parse({}).userId).toBeUndefined();
+	});
+
+	test('an empty userId is rejected', () => {
+		expect(memberQuerySchema.safeParse({ userId: '' }).success).toBe(false);
+	});
+
+	test('listMembers forwards the userId filter to the repository', async () => {
+		const { service, memberQueries } = makeService();
+		await service.listMembers('org-1', { page: 1, limit: 1, userId: 'u-1' });
+		expect(memberQueries).toEqual([{ page: 1, limit: 1, userId: 'u-1' }]);
+	});
+
+	test('the employee form saving the full list keeps a role above the HR tier', async () => {
+		// The HR form now sends every current role back (the dialog starts from
+		// the full list): an existing above-tier grant must survive the save.
+		const { service, updated } = makeService('member,hr,sales');
+		await service.updateMemberRole(
+			new Headers(),
+			'org-1',
+			'm-1',
+			{ roles: ['hr', 'sales', 'warehouse'] } as never,
+			{ callerRoles: ['member', 'hr'], isPlatformAdmin: false },
+			ACTOR,
+		);
+		expect(updated[0]?.role).toBe('member,hr,sales,warehouse');
+	});
+});
 
 describe('base member role on every role write (P7-4)', () => {
 	test('adding a member stores member plus the picked roles', async () => {
