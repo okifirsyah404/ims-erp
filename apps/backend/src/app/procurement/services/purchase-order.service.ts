@@ -192,6 +192,14 @@ export class PurchaseOrderService {
 		return this.orders.paginate(query);
 	}
 
+	/**
+	 * FU6: the last price each item was ordered at (newest approved-or-later
+	 * PO); the form pre-fills it and warns on a > 20% difference.
+	 */
+	lastPurchasePrices(productIds: readonly string[]) {
+		return this.orders.lastUnitPrices(productIds);
+	}
+
 	async get(id: string): Promise<TPurchaseOrderDetail> {
 		const order = await this.require(id);
 		const [items, requests, letterhead] = await Promise.all([

@@ -12,6 +12,44 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-11-29 - PH-PO purchase order page: last purchase price and confirmations (ERP-0205)
+
+**Scope.** Step 8 task PH-PO (FU6, K6, RF-23, RF-24), branch
+`feat/ph-po-harga-beli-terakhir` from `main` (`d3cd6c7c`). No schema change;
+`docs/database/` reviewed (`procurement.purchase_orders`,
+`purchase_order_items`) and unchanged.
+
+**Gate 2 (manual grill, answers).** "Last purchase price" = the unit price on
+the item's newest order (by order date) that was approved or went further
+(sent, partially received, received, closed); drafts, submitted and cancelled
+orders do not count. Access is `purchase_order:create`: the PO creator
+already sees purchase prices on every order, so `product:read_cost` is not
+added. The warning threshold is 20% either way; the price stays editable.
+
+**Backend.** `IPurchaseOrderRepository.lastUnitPrices` (DISTINCT ON per item),
+`PurchaseOrderService.lastPurchasePrices`,
+`GET /procurement/purchase-orders/last-prices?productIds=` with
+`lastPurchasePricesQuerySchema` (comma list, max 100).
+
+**Web-admin.** PO form: a new line starts at the last purchase price (else
+the master purchase price) with "Last bought at … (PO, date)" under the price,
+and a yellow warning past 20%; PO detail: submit and approve confirmations
+("Once approved, the purchase order can no longer be changed and appears
+straight away in Goods receipts."). Cancel with a required reason and the
+receipt check already existed.
+
+**Seed (A-10).** `purchase-order-demo.seeder.ts`: approved
+`DEMO/PO/PHPO/0001` (HIT, `CMP-PSU-12V` 10 × Rp 2.000, 10 days ago); run
+twice, 0 rows the second time.
+
+**Checks.**
+- `bun test test/unit/procurement.service.test.ts`: 16 pass (3 new).
+- `bun run test` (root): 8/8 (backend 1765, web-admin 241, locales 110, web-landing 25, portal 70, web-employee 5, react-email 6). `bun run lint`: 0 errors (warnings unchanged: backend 26, web-admin 20). tsc backend and web-admin clean. `validate-dbml.ts` OK. `gen-role-permission.ts`: 824 routes (+ last-prices).
+- UAT `docs/adjustment/5-pengerjaan/uat/PH-PO.md`: 4/4 Valid (browser as `aqim_seed`: price filled with Rp 100.000 from PO/DEV-HIT/HW/1126/006 instead of the master Rp 1.500, yellow warning at Rp 130.000, approve confirmation on a PO raised by `purchasing_seed`; API: sales 403).
+
+**Next task.** B-39 (salary from attendance) and B-48 depend on B-45 (PR
+#199) being merged; M12-14-D next in `peta-kode-dafrin.md` order.
+
 ## 2026-11-29 - PH-SPH quotation page: valid until, % discount, VAT from the tax master (ERP-0204)
 
 **Scope.** Step 8 task PH-SPH (FU3, OC4, K1, TF-1), branch

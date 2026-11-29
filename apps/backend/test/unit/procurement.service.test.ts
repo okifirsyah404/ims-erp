@@ -14,7 +14,7 @@ import type {
 import type { TSupplierCompanySelect, TSupplierSelect } from '@drizzle/schemas/supplier.schema';
 import type { IPurchaseOrderRepository } from '../../src/app/procurement/contracts/procurement.repository.interface';
 import type { TPurchaseOrderWrite } from '../../src/app/procurement/contracts/procurement.repository.interface';
-import { purchaseOrderBodySchema } from '../../src/app/procurement/contracts/purchase-order.contract';
+import { lastPurchasePricesQuerySchema, purchaseOrderBodySchema } from '../../src/app/procurement/contracts/purchase-order.contract';
 import { LetterheadNotFoundError } from '../../src/app/company/errors/company.errors';
 import {
 	PurchaseOrderItemUnavailableError,
@@ -134,6 +134,18 @@ class FakeOrders implements IPurchaseOrderRepository {
 	}
 	async hasReceipts(id: string) {
 		return this.received.has(id);
+	}
+	/** Mirrors the repository: newest approved-or-later order per item. */
+	async lastUnitPrices(productIds: readonly string[]) {
+		const confirmed = new Set<PurchaseOrderStatus>(['approved', 'sent', 'partially_received', 'received', 'closed']);
+		const newestFirst = [...this.rows].filter((row) => confirmed.has(row.status)).sort((a, b) => (a.orderDate < b.orderDate ? 1 : -1));
+		return productIds.flatMap((productId) => {
+			for (const order of newestFirst) {
+				const item = (this.items.get(order.id) ?? []).find((line) => line.productId === productId);
+				if (item) return [{ productId, unitPrice: item.unitPrice, purchaseOrderId: order.id, purchaseOrderCode: order.code, orderDate: order.orderDate }];
+			}
+			return [];
+		});
 	}
 }
 
@@ -440,5 +452,32 @@ describe('K1 maker-checker on purchase orders (P7-3)', () => {
 		const approved = await orders.decide('purchasing', order.id, { decision: 'approve' }, ['owner']);
 		expect(approved).toMatchObject({ status: 'approved', approvedBy: 'purchasing' });
 		expect(audit.txEntries.map(({ entry }) => [entry.action, entry.meta?.self_approved])).toEqual([['purchase_order.approved', true]]);
+	});
+});
+
+describe('PH-PO: last purchase price per item (FU6)', () => {
+	const order = (id: string, status: PurchaseOrderStatus, orderDate: string, unitPrice: number, productId = ITEM) => {
+		orderRepo.rows.push({ id, code: `PO-${id}`, status, orderDate } as TPurchaseOrderSelect);
+		orderRepo.items.set(id, [{ productId, unitPrice } as TPurchaseOrderItemSelect]);
+	};
+
+	test('the newest approved-or-later order wins; drafts and cancelled orders do not count', async () => {
+		order('a', 'received', '2026-10-01', 1_000_000_00);
+		order('b', 'approved', '2026-11-01', 1_200_000_00);
+		order('c', 'draft', '2026-11-20', 9_999_999_00);
+		order('d', 'cancelled', '2026-11-25', 1_00);
+		expect(await orders.lastPurchasePrices([ITEM])).toEqual([
+			{ productId: ITEM, unitPrice: 1_200_000_00, purchaseOrderId: 'b', purchaseOrderCode: 'PO-b', orderDate: '2026-11-01' },
+		]);
+	});
+
+	test('an item never ordered has no last price', async () => {
+		order('a', 'received', '2026-10-01', 1_000_000_00);
+		expect(await orders.lastPurchasePrices(['01920000-0000-7000-8000-0000000000ff'])).toEqual([]);
+	});
+
+	test('the query takes a comma list of item ids', () => {
+		expect(lastPurchasePricesQuerySchema.parse({ productIds: `${ITEM}, ${ITEM}` }).productIds).toEqual([ITEM]);
+		expect(() => lastPurchasePricesQuerySchema.parse({ productIds: 'not-an-id' })).toThrow();
 	});
 });

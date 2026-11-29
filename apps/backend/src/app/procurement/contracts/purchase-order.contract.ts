@@ -86,6 +86,16 @@ export const purchaseOrderCancelSchema = z.object({ reason: z.string().trim().mi
 /** B-32: closing a short-delivered order needs a reason, like a cancellation. */
 export const purchaseOrderCloseSchema = z.object({ reason: z.string().trim().min(1).max(1000) });
 
+/** FU6: `?productIds=a,b` - the items whose last purchase price the form needs (max 100). */
+export const lastPurchasePricesQuerySchema = z.object({
+	productIds: z
+		.string()
+		.trim()
+		.min(1)
+		.transform((value) => [...new Set(value.split(',').map((id) => id.trim()).filter(Boolean))])
+		.pipe(z.array(z.uuid()).min(1).max(100)),
+});
+
 export const purchaseOrderListQuerySchema = z.object({
 	page: z.coerce.number().int().min(1).default(1),
 	limit: z.coerce.number().int().min(1).max(100).default(20),

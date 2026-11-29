@@ -918,6 +918,11 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   columns); it leaves Goods receipts, stays billable for what arrived, and the
   project budget keeps only the received value. Verified: backend 1667,
   web-admin 230, locales 110, migration applied, UAT `uat/B-32.md` all Valid.
+- ERP-0205 PH-PO purchase order page (2026-11-29, verified, not pushed): a
+  new order line starts at the price the item was last bought at (with the
+  order and date shown), a price more than 20% away shows a yellow warning,
+  and submitting or approving an order asks for confirmation. UAT
+  `uat/PH-PO.md` 4/4 Valid.
 - ERP-0204 PH-SPH quotation page (2026-11-29, verified, not pushed): a new
   quotation is valid for 14 days by default and the valid-until date is
   required; a line discount can be typed in rupiah or as a percent; the VAT

@@ -2239,6 +2239,19 @@ tidak dipakai.
 
 Tidak ada perubahan kode.
 
+## 2026-11-29 - PH-PO Halaman Pesanan Pembelian (ERP-0205)
+
+Branch `feat/ph-po-harga-beli-terakhir`, belum di-push.
+
+- Baris PO baru terisi **harga beli terakhir** barang itu (dari PO yang
+  sudah disetujui atau lebih jauh), dengan keterangan nomor dan tanggal PO;
+  harga tetap bisa diubah.
+- Harga yang berbeda **lebih dari 20%** memunculkan peringatan kuning.
+- **Ajukan** dan **Setujui** PO meminta konfirmasi ("Setelah disetujui, PO
+  tidak bisa diubah dan langsung muncul di Penerimaan Barang.").
+- Seeder: satu PO disetujui untuk harga beli terakhir. Tanpa perubahan skema.
+- UAT: [`5-pengerjaan/uat/PH-PO.md`](5-pengerjaan/uat/PH-PO.md), 4/4 Valid.
+
 ## 2026-11-29 - PH-SPH Halaman Penawaran (ERP-0204)
 
 Branch `feat/ph-sph-halaman-penawaran`, belum di-push.
