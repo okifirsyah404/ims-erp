@@ -733,13 +733,15 @@ export const navSections: {
 				icon: FileText,
 				open: true,
 			},
-			// ERP-0120: the payday of the daily payroll draft run; application
-			// admins only (the backend uses `appAdminOnly`).
+			// ERP-0120: the payday and statutory settings are application-admin
+			// only; B-39: the owner (`payroll.approve`) sets the attendance
+			// deductions on the same page.
 			{
 				titleKey: 'item.payrollSettings',
 				url: '/settings/payroll',
 				icon: Wallet,
-				appAdminOnly: true,
+				permission: 'payroll.approve',
+				orAppAdmin: true,
 			},
 		],
 	},

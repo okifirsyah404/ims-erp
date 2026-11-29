@@ -9,6 +9,7 @@ import {
 	HR_PEOPLE_SERVICE_TOKEN,
 	LEAVE_SERVICE_TOKEN,
 	PAYROLL_CALCULATION_SERVICE_TOKEN,
+	PAYROLL_DEDUCTION_SERVICE_TOKEN,
 	PAYSLIP_QUEUE_TOKEN,
 	SALARY_PERIOD_SERVICE_TOKEN,
 	SALARY_REPOSITORY_TOKEN,
@@ -26,10 +27,12 @@ import { MAX_IMPORT_ROWS, readRows, templateWorkbook } from '../utils/spreadshee
 import { type HrPeopleService, worksOn } from './people.service';
 import type { LeaveService } from './leave.service';
 import type { SalaryPeriodService } from './salary-period.service';
+import type { PayrollDeductionService } from './payroll-deduction.service';
+import { attendanceDeductions, type TAttendancePay } from '../utils/payroll-deduction';
 
 export type TSalaryPeriod = {
 	period: string;
-	rows: (TEmployeeSalaryRecordSelect & { overtimeHours: number })[];
+	rows: (Omit<TEmployeeSalaryRecordSelect, 'overtimeHours'> & { overtimeHours: number })[];
 	totals: Pick<
 		TEmployeeSalaryRecordSelect,
 		'baseSalary' | 'allowances' | 'overtimePay' | 'bonus' | 'deductions' | 'pph21Amount' | 'bpjsEmployeeAmount' | 'bpjsCompanyAmount' | 'netPay'
@@ -84,7 +87,75 @@ export class SalaryService {
 		@inject(PAYROLL_LEDGER_SERVICE_TOKEN) private readonly finance?: Pick<PayrollLedgerService, 'postPayroll'>,
 		/** ERP-0138: the BP21 Coretax file. */
 		@inject(EXPORTED_TAX_SERVICE_TOKEN) private readonly taxes?: Pick<ExportedTaxService, 'bp21Xml'>,
+		/** B-39: attendance deductions and overtime pay; without it drafts carry none. */
+		@inject(PAYROLL_DEDUCTION_SERVICE_TOKEN) private readonly attendance?: Pick<PayrollDeductionService, 'forPeriod'>,
 	) {}
+
+	/** B-39: the record fields that come from attendance (counts, deductions, overtime). */
+	private static attendanceFields(pay: TAttendancePay) {
+		return {
+			absenceDeduction: pay.absenceDeduction,
+			unpaidLeaveDeduction: pay.unpaidLeaveDeduction,
+			lateDeduction: pay.lateDeduction,
+			prorateDeduction: pay.prorateDeduction,
+			workingDays: pay.workingDays,
+			absentDays: pay.absentDays,
+			unpaidLeaveDays: pay.unpaidLeaveDays,
+			lateCount: pay.lateCount,
+			fieldDays: pay.fieldDays,
+			overtimeHours: pay.overtimeHours.toFixed(2),
+		};
+	}
+
+	/**
+	 * B-39 (PG-2..PG-6, KF-H2): recomputes the attendance deductions, counts
+	 * and (when switched on) overtime pay of every visible draft of a period.
+	 * Other deductions HR entered are kept; the statutory amounts follow.
+	 */
+	async applyAttendance(scope: THrScope, period: string): Promise<TSalaryPeriod> {
+		if (!this.attendance) return this.period(scope, period);
+		const drafts = (await this.repository.listPeriod(period, scope)).filter((row) => row.status === 'draft');
+		const people = new Map((await this.employees.listVisible(scope)).map((employee) => [employee.id, employee]));
+		const targets = drafts.flatMap((row) => {
+			const employee = people.get(row.employeeId);
+			return employee ? [{ row, employee }] : [];
+		});
+		const pays = await this.attendance.forPeriod(
+			scope,
+			period,
+			targets.map(({ row, employee }) => ({ employee, baseSalary: row.baseSalary })),
+		);
+		const month = await this.month(period);
+		await this.transactions.run(async (tx) => {
+			for (const { row, employee } of targets) {
+				const pay = pays.get(employee.id);
+				if (!pay) continue;
+				const other = Math.max(0, row.deductions - attendanceDeductions(row));
+				const amounts = {
+					baseSalary: row.baseSalary,
+					allowances: row.allowances,
+					overtimePay: pay.overtimeComputed ? pay.overtimePay : row.overtimePay,
+					bonus: row.bonus,
+					deductions: other + attendanceDeductions(pay),
+				};
+				await this.repository.upsertDraft(
+					{
+						...amounts,
+						...(await this.figures(month, employee, amounts, tx)),
+						...SalaryService.attendanceFields(pay),
+						period,
+						employeeId: row.employeeId,
+						employeeName: row.employeeName,
+						notes: row.notes,
+						status: 'draft',
+						createdBy: row.createdBy,
+					},
+					tx,
+				);
+			}
+		});
+		return this.period(scope, period);
+	}
 
 	private month(period: string): Promise<TPayrollMonth | null> {
 		return this.calculator ? this.calculator.month(period) : Promise.resolve(null);
@@ -129,7 +200,11 @@ export class SalaryService {
 		const totals = Object.fromEntries(AMOUNTS.map((key) => [key, rows.reduce((sum, row) => sum + row[key], 0)])) as TSalaryPeriod['totals'];
 		return {
 			period,
-			rows: rows.map((row) => ({ ...row, overtimeHours: byEmployee.get(row.employeeId) ?? 0 })),
+			// B-39: the stored hours once attendance was applied, otherwise the live approved hours.
+			rows: rows.map((row) => ({
+				...row,
+				overtimeHours: row.workingDays > 0 ? Number(row.overtimeHours) : (byEmployee.get(row.employeeId) ?? 0),
+			})),
 			totals,
 			state: rows.length === 0 ? 'empty' : rows.some((row) => row.status === 'draft') ? 'draft' : 'approved',
 		};
@@ -137,9 +212,11 @@ export class SalaryService {
 
 	async save(scope: THrScope, actorUserId: string, body: TSalaryBody): Promise<TEmployeeSalaryRecordSelect> {
 		const employee = await this.employees.require(scope, body.employeeId);
-		const result = await this.figures(await this.month(body.period), employee, body);
+		// B-39 (PG-5): the total holds the attendance deductions plus the other deductions.
+		const amounts = { ...body, deductions: body.deductions + attendanceDeductions(body) };
+		const result = await this.figures(await this.month(body.period), employee, amounts);
 		const saved = await this.repository.upsertDraft({
-			...body,
+			...amounts,
 			...result,
 			employeeName: employee.fullName,
 			status: 'draft',
@@ -177,14 +254,29 @@ export class SalaryService {
 		// B-45 (KL-3): a freelance employee has no monthly salary (paid per day or per job).
 		const working = (employee: TEmployeeSelect) =>
 			employee.employmentType !== 'freelance' && (worksOn(employee, start) || worksOn(employee, end));
-		for (const employee of people.filter(working)) {
-			if (existing.has(employee.id)) continue;
-			// The salary period in force (ERP-0119); without one, last month's summary.
-			const before = agreed.get(employee.id) ?? last.get(employee.id);
-			const amounts = { baseSalary: before?.baseSalary ?? 0, allowances: before?.allowances ?? 0, overtimePay: 0, bonus: 0, deductions: 0 };
+		// The salary period in force (ERP-0119); without one, last month's summary.
+		const fresh = people
+			.filter(working)
+			.filter((employee) => !existing.has(employee.id))
+			.map((employee) => {
+				const before = agreed.get(employee.id) ?? last.get(employee.id);
+				return { employee, baseSalary: before?.baseSalary ?? 0, allowances: before?.allowances ?? 0 };
+			});
+		// B-39: attendance deductions and overtime pay of the month.
+		const pays = this.attendance ? await this.attendance.forPeriod(scope, period, fresh) : new Map<string, TAttendancePay>();
+		for (const { employee, baseSalary, allowances } of fresh) {
+			const pay = pays.get(employee.id);
+			const amounts = {
+				baseSalary,
+				allowances,
+				overtimePay: pay?.overtimePay ?? 0,
+				bonus: 0,
+				deductions: pay ? attendanceDeductions(pay) : 0,
+			};
 			await this.repository.upsertDraft({
 				...amounts,
 				...(await this.figures(month, employee, amounts)),
+				...(pay ? SalaryService.attendanceFields(pay) : {}),
 				period,
 				employeeId: employee.id,
 				employeeName: employee.fullName,
@@ -316,6 +408,11 @@ export class SalaryService {
 			drafts.push({
 				...values,
 				...result,
+				// B-39: the sheet's `potongan` is the whole deduction (no attendance split).
+				absenceDeduction: 0,
+				unpaidLeaveDeduction: 0,
+				lateDeduction: 0,
+				prorateDeduction: 0,
 				period,
 				employeeId: employee.id,
 				employeeName: employee.fullName,
