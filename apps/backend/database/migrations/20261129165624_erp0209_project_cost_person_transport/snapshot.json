@@ -1,0 +1,179 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "d2727cde-0f16-4760-be4e-e78f37df92a7",
+  "prevIds": [
+    "6e20c4a2-ebec-4108-bff8-3a480c9a863d"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "project",
+        "costs",
+        "transport_kind"
+      ],
+      "writes": [
+        "s|col|project.costs.transport_kind",
+        "n|col|project.costs.transport_kind",
+        "e|col|project.costs.transport_kind"
+      ],
+      "reads": [
+        "n|tbl|project.costs",
+        "n|sch|project"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "project",
+        "costs",
+        "employee_id"
+      ],
+      "writes": [
+        "s|col|project.costs.employee_id",
+        "n|col|project.costs.employee_id",
+        "e|col|project.costs.employee_id"
+      ],
+      "reads": [
+        "n|tbl|project.costs",
+        "n|sch|project"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "project",
+        "costs",
+        "costs_employee_id_idx"
+      ],
+      "writes": [
+        "s|idx|project.costs_employee_id_idx",
+        "n|idx|project.costs_employee_id_idx",
+        "e|idx|project.costs_employee_id_idx",
+        "n|rel|project.costs_employee_id_idx"
+      ],
+      "reads": [
+        "n|tbl|project.costs",
+        "n|sch|project",
+        "n|col|project.costs.employee_id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "project",
+        "costs"
+      ],
+      "writes": [
+        "s|ck|project.costs.costs_transport_kind_check",
+        "n|ck|project.costs.costs_transport_kind_check",
+        "e|ck|project.costs.costs_transport_kind_check",
+        "n|con|project.costs.costs_transport_kind_check"
+      ],
+      "reads": [
+        "n|tbl|project.costs",
+        "n|sch|project",
+        "n|col|project.costs.transport_kind",
+        "n|col|project.costs.category"
+      ]
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "project",
+        "costs"
+      ],
+      "writes": [
+        "s|ck|project.costs.costs_category_check"
+      ],
+      "reads": [
+        "n|tbl|project.costs",
+        "n|sch|project",
+        "n|col|project.costs.category",
+        "e|col|project.costs.category"
+      ],
+      "sqlHash": "842ffab783e87e81"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "project",
+        "table": "costs",
+        "name": "transport_kind",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "project",
+        "table": "costs",
+        "name": "employee_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "project",
+        "table": "costs",
+        "name": "costs_employee_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "employee_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "project",
+        "table": "costs",
+        "name": "costs_transport_kind_check",
+        "value": "\"transport_kind\" IS NULL OR (\"category\" = 'transport' AND \"transport_kind\" IN ('fuel', 'toll', 'parking', 'other'))",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"project\",\"costs\",\"costs_category_check\"]",
+      "set": {
+        "value": "\"category\" IN ('material', 'transport', 'accommodation', 'subcontract', 'meal', 'travel_ticket', 'other')"
+      }
+    }
+  ]
+}

@@ -2811,6 +2811,43 @@ Permintaan Dafrin: setiap tugas di `5-pengerjaan/` punya cek progres.
 Tidak ada perubahan kode; `docs/plan/` tidak diubah (perubahan dokumen
 kerja saja).
 
+## 2026-11-29 - B-39 Gaji memakai absensi dan pengaturan potongan (ERP-0208)
+
+Branch `feat/b-39-gaji-absensi` (di atas B-45, PR #199).
+
+- **Pengaturan → Gaji** (Pemilik): sakelar potongan alpa, izin tanpa gaji
+  (centang jenis cuti yang tidak dibayar), keterlambatan (toleransi menit dan
+  nominal per kejadian), pro-rata masuk/keluar, dan upah lembur (tarif per
+  jam, atau kosong = 1/173 gaji pokok, 1,5x jam pertama, 2x berikutnya).
+- **SDM → Gaji**: **Susun draf** langsung menghitung potongan dari jadwal dan
+  absensi; **Hitung dari absensi** menghitung ulang draf yang sudah ada.
+  Setiap baris menampilkan hari kerja, alpa, terlambat, hari lapangan, dan
+  rincian potongan. SDM bisa mengoreksi tiap potongan sebelum disetujui.
+- Tarif harian = gaji pokok ÷ hari kerja terjadwal bulan itu. Contoh Rp
+  4.400.000, 22 hari, 1 alpa, 2 terlambat (Rp 25.000) → alpa Rp 200.000,
+  terlambat Rp 50.000.
+- Hari check-in di lokasi proyek = hadir, tidak dihitung terlambat.
+- Slip gaji menampilkan baris potongan per jenis dan jam lembur.
+- Skema: kolom rincian potongan di `employee_salary_records`,
+  `leave_types.is_paid`.
+- UAT: [`5-pengerjaan/uat/B-39.md`](5-pengerjaan/uat/B-39.md), 6/6 Valid
+  lewat API dan test; tampilan halaman belum dicek di browser.
+
+## 2026-11-30 - B-48 Biaya perjalanan di proyek, tahap 1 (ERP-0209)
+
+Branch `feat/b-48-biaya-perjalanan` (di atas B-39, PR #208).
+
+- Biaya proyek punya kategori baru **Makan/konsumsi** dan **Tiket
+  perjalanan**.
+- Transport bisa dirinci **Bensin/Tol/Parkir/Transport lain**.
+- Setiap biaya bisa dicatat milik **orang** tertentu; tanpa orang berarti
+  biaya seluruh proyek.
+- Kartu Biaya menampilkan ringkasan **per kategori** dan **per orang**.
+- **Belum:** uang makan harian dari check-in lokasi (dalam/luar kota)
+  menunggu Pengaturan → Perjalanan milik Oki (M09-19).
+- UAT: [`5-pengerjaan/uat/B-48.md`](5-pengerjaan/uat/B-48.md), langkah 1, 2, 4
+  Valid lewat API; langkah 3 menunggu M09-19.
+
 ## 2026-11-29 - M12-15 dibatalkan (KF-R3)
 
 Keputusan Oki (29/11, sesi grill): tidak ada pengguna, termasuk Pemilik dan
