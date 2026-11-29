@@ -17,6 +17,7 @@ import type { BunSQLDatabase } from 'drizzle-orm/bun-sql/postgres';
 import { inject, injectable } from 'tsyringe';
 import type {
 	IPurchaseOrderRepository,
+	TLastPurchasePrice,
 	TPurchaseOrderHeaderData,
 	TPurchaseOrderItemData,
 	TPurchaseOrderTransitionPatch,
@@ -31,6 +32,9 @@ import type {
 	TUnreceiveResult,
 } from '../contracts/goods-receipt.repository.interface';
 import { quantityToMilli } from '@utils/money.util';
+
+/** FU6: orders whose prices count as "bought at" (approved or further, never a draft). */
+const LAST_PRICE_STATUSES: PurchaseOrderStatus[] = ['approved', 'sent', 'partially_received', 'received', 'closed'];
 
 /** Drizzle implementation of {@link IPurchaseOrderRepository}. */
 @injectable()
@@ -71,6 +75,31 @@ export class PurchaseOrderRepository implements IPurchaseOrderRepository, IPurch
 			.limit(limit)
 			.offset((page - 1) * limit);
 		return paginationResult({ page, limit }, total, data);
+	}
+
+	async lastUnitPrices(productIds: readonly string[]): Promise<TLastPurchasePrice[]> {
+		if (productIds.length === 0) return [];
+		// Newest confirmed order per item (DISTINCT ON keeps the first row per product).
+		const rows = await this.database
+			.selectDistinctOn([purchaseOrderItems.productId], {
+				productId: purchaseOrderItems.productId,
+				unitPrice: purchaseOrderItems.unitPrice,
+				purchaseOrderId: purchaseOrders.id,
+				purchaseOrderCode: purchaseOrders.code,
+				orderDate: purchaseOrders.orderDate,
+			})
+			.from(purchaseOrderItems)
+			.innerJoin(purchaseOrders, eq(purchaseOrders.id, purchaseOrderItems.purchaseOrderId))
+			.where(
+				and(
+					inArray(purchaseOrderItems.productId, [...productIds]),
+					inArray(purchaseOrders.status, LAST_PRICE_STATUSES),
+					isNull(purchaseOrders.deletedAt),
+					isNull(purchaseOrderItems.deletedAt),
+				),
+			)
+			.orderBy(purchaseOrderItems.productId, desc(purchaseOrders.orderDate), desc(purchaseOrders.createdAt));
+		return rows.flatMap((row) => (row.productId ? [{ ...row, productId: row.productId }] : []));
 	}
 
 	async findById(id: string): Promise<TPurchaseOrderSelect | null> {

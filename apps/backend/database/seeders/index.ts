@@ -28,6 +28,7 @@ import { seedHrDocuments } from './seed/hr-documents.seeder';
 import { seedDemoProject } from './seed/project-demo.seeder';
 import { seedDemoLeads } from './seed/lead-demo.seeder';
 import { seedDemoSuppliers } from './seed/supplier-demo.seeder';
+import { seedPurchaseOrderDemo } from './seed/purchase-order-demo.seeder';
 import { seedInvoiceDemo } from './seed/invoice-demo.seeder';
 import { seedLicenseDemo } from './seed/license-demo.seeder';
 import { seedTicketDemo } from './seed/ticket-demo.seeder';
@@ -102,6 +103,8 @@ export async function runSeeders(): Promise<void> {
 	await seedDemoLeads();
 	// Demo suppliers for document numbering (P7-5): two short codes, one long legacy code.
 	await seedDemoSuppliers();
+	// PH-PO: an approved order whose price is the item's last purchase price (dev only).
+	await seedPurchaseOrderDemo();
 	// B-42: one draft invoice without a sales order (dev only, needs an active customer).
 	await seedInvoiceDemo();
 	// B-14: one active license contract over a leap day (dev only, needs an active customer).

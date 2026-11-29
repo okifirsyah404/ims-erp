@@ -402,6 +402,7 @@ Laporkan hanya: file yang diubah dan hasil test.
 | web-admin | `apps/web-admin/src/routes/_authed/procurement/purchase-orders/$purchaseOrderId/index.tsx` | Konfirmasi Ajukan/Setujui (`confirm-dialog.tsx`) |
 | locale | `packages/locales/src/{en,id}/procurement.ts` | Teks peringatan harga dan konfirmasi |
 | test | `apps/backend/test/unit/procurement.service.test.ts` | Harga terakhir per barang; tanpa riwayat → kosong |
+| tambahan (dikerjakan 29/11) | `contracts/procurement.repository.interface.ts` (`lastUnitPrices`), `contracts/purchase-order.contract.ts` (`lastPurchasePricesQuerySchema`); seeder `purchase-order-demo.seeder.ts` + index | Hak cukup `purchase_order:create` (pembuat PO sudah melihat harga beli); "terakhir" = PO terbaru yang disetujui atau lebih jauh |
 
 - **Skema/migrasi:** Tidak.
 - **UAT:**

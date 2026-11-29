@@ -23,6 +23,7 @@ import { Textarea } from '@ims-erp/ui/components/textarea';
 import { DataTable } from '@/components/data-table/data-table';
 import type { DataTableFeatures } from '@/components/data-table/data-table-features';
 import { toast } from '@/components/toast';
+import { useConfirm } from '@/components/confirm-dialog';
 import { authClient } from '@/lib/auth-client';
 import { formatBusinessDate, formatIdr } from '@/lib/format';
 import {
@@ -117,6 +118,7 @@ function PurchaseOrderDetailPage() {
 	const canSubmit = usePermission('purchase_order.submit');
 	const canApprove = usePermission('purchase_order.approve');
 	const selfApproval = useSelfApproval();
+	const confirm = useConfirm();
 	const canCancel = usePermission('purchase_order.cancel');
 	const canReceive = usePermission('stock.receive');
 	const [dialog, setDialog] = useState<'reject' | 'cancel' | 'close' | null>(null);
@@ -181,7 +183,18 @@ function PurchaseOrderDetailPage() {
 						</Button>
 					)}
 					{data.status === 'draft' && canSubmit && (
-						<Button disabled={busy} onClick={() => void run(() => submitPurchaseOrder(purchaseOrderId), t('procurement:pos.submitted'))}>
+						<Button
+							disabled={busy}
+							onClick={() =>
+								void confirm({
+									title: t('procurement:pos.confirmSubmitTitle'),
+									description: t('procurement:pos.confirmSubmitBody'),
+									confirmLabel: t('procurement:pos.submit'),
+								}).then((go) => {
+									if (go) void run(() => submitPurchaseOrder(purchaseOrderId), t('procurement:pos.submitted'));
+								})
+							}
+						>
 							{t('procurement:pos.submit')}
 						</Button>
 					)}
@@ -192,7 +205,15 @@ function PurchaseOrderDetailPage() {
 								onClick={() =>
 									void (async () => {
 										// K1 (P7-3): the owner confirms approving their own PO; it is audited.
-										if (!(await selfApproval.confirmOwn(own, 'purchaseOrder'))) return;
+										// PH-PO: anyone else confirms the approval too.
+										const go = own
+											? await selfApproval.confirmOwn(own, 'purchaseOrder')
+											: await confirm({
+													title: t('procurement:pos.confirmApproveTitle'),
+													description: t('procurement:pos.confirmApproveBody'),
+													confirmLabel: t('procurement:pos.approve'),
+												});
+										if (!go) return;
 										await run(
 											() => decidePurchaseOrder(purchaseOrderId, 'approve'),
 											(approved) => t('procurement:pos.approvedReady', { code: approved.code ?? '' }),
