@@ -19,6 +19,7 @@ import {
 	LayoutTemplate,
 	ListTodo,
 	MessageSquare,
+	NotebookPen,
 	Package,
 	PenLine,
 	ReceiptText,
@@ -547,9 +548,23 @@ export const navSections: {
 				permission: 'overtime.read',
 			},
 			{
+				// B-44 (LK-3, LK-4): filed and missing daily reports, weekly scores.
+				titleKey: 'item.workReports',
+				url: '/hr/work-reports',
+				icon: NotebookPen,
+				permission: 'employee.read',
+			},
+			{
 				titleKey: 'item.payroll',
 				url: '/hr/payroll',
 				icon: Wallet,
+				permission: 'payroll.read',
+			},
+			{
+				// B-45 (KL-4): valid working days and amount due per freelance employee.
+				titleKey: 'item.freelancePay',
+				url: '/hr/freelance-pay',
+				icon: HandCoins,
 				permission: 'payroll.read',
 			},
 		],

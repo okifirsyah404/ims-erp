@@ -1,3 +1,6 @@
+import { WorkReportRepository } from './repositories/work-report.repository';
+import { WorkReportService } from './services/work-report.service';
+import { FreelancePayService } from './services/freelance-pay.service';
 import type { DependencyContainer } from 'tsyringe';
 import { HumanResourceCodeNumberingRepository } from './repositories/code-numbering.repository';
 import { HumanResourceNumberingService } from './services/human-resource-numbering.service';
@@ -50,6 +53,9 @@ import {
 	LEAVE_SERVICE_TOKEN,
 	SALARY_REPOSITORY_TOKEN,
 	SALARY_SERVICE_TOKEN,
+	FREELANCE_PAY_SERVICE_TOKEN,
+	WORK_REPORT_REPOSITORY_TOKEN,
+	WORK_REPORT_SERVICE_TOKEN,
 	SCHEDULE_REPOSITORY_TOKEN,
 	SALARY_PERIOD_REPOSITORY_TOKEN,
 	SALARY_PERIOD_SERVICE_TOKEN,
@@ -123,6 +129,11 @@ export function registerHumanResource(container: DependencyContainer): void {
 	container.register(LEAVE_SERVICE_TOKEN, { useClass: LeaveService });
 	container.register(TASK_SERVICE_TOKEN, { useClass: TaskService });
 	container.register(SALARY_SERVICE_TOKEN, { useClass: SalaryService });
+	// B-44 (LK-1 to LK-7): daily work reports.
+	container.register(WORK_REPORT_REPOSITORY_TOKEN, { useClass: WorkReportRepository });
+	container.register(WORK_REPORT_SERVICE_TOKEN, { useClass: WorkReportService });
+	// B-45 (KL-4): freelance pay recap.
+	container.register(FREELANCE_PAY_SERVICE_TOKEN, { useClass: FreelancePayService });
 
 	// Employee work schedule (ERP-0118).
 	container.register(SCHEDULE_REPOSITORY_TOKEN, { useClass: ScheduleRepository });

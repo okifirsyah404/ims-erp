@@ -40,8 +40,11 @@ export class EmployeeInviteError extends AppError {
 
 /** The record does not exist. */
 export class HrNotFoundError extends AppError {
-	constructor(kind: 'employee' | 'leaveType' | 'leave' | 'overtime' | 'task' | 'salary' | 'attendance' | 'schedule' | 'salaryPeriod' | 'document') {
+	constructor(
+		kind: 'employee' | 'leaveType' | 'leave' | 'overtime' | 'task' | 'salary' | 'attendance' | 'schedule' | 'salaryPeriod' | 'document' | 'workReport',
+	) {
 		const messages = {
+			workReport: 'Work report not found',
 			document: 'Employee document not found',
 			salaryPeriod: 'Salary period not found',
 			schedule: 'Schedule not found',
@@ -76,6 +79,61 @@ export class LeaveInvalidError extends AppError {
 			quota: 'Not enough leave left this year',
 		};
 		super(kind === 'overlap' ? 409 : 422, `hr.leave.${kind}` as const, messages[kind], params);
+	}
+}
+
+/** B-45 (KL-3): a freelance employee has no leave quota and no overtime. */
+export class FreelanceNotEligibleError extends AppError {
+	constructor(kind: 'leave' | 'overtime') {
+		const messages = {
+			leave: 'A freelance employee has no leave quota',
+			overtime: 'A freelance employee has no overtime; field days are paid as freelance days',
+		};
+		super(422, `hr.freelance.${kind}` as const, messages[kind]);
+	}
+}
+
+/** B-45 (KL-4): a freelance employee paid per day needs a daily rate. */
+export class FreelanceRateError extends AppError {
+	constructor() {
+		super(422, 'hr.freelance.rateRequired', 'Enter the daily rate of a freelance employee paid per day');
+	}
+}
+
+/** B-44 (LK-3): a report for a future date, or past the two-day catch-up window. */
+export class WorkReportWindowError extends AppError {
+	constructor(kind: 'future' | 'tooLate') {
+		const messages = {
+			future: 'A daily report cannot be filed for a future date',
+			tooLate: 'A daily report can be caught up at most 2 days later',
+		};
+		super(422, `hr.workReport.${kind}` as const, messages[kind]);
+	}
+}
+
+/** B-44 (LK-2): the photo is not a JPG/PNG/WebP image, too large, or over five per report. */
+export class WorkReportPhotoError extends AppError {
+	constructor(kind: 'type' | 'size' | 'limit') {
+		const messages = {
+			type: 'Only JPG, PNG or WebP photos can be attached',
+			size: 'A photo is at most 10 MB',
+			limit: 'A daily report has at most 5 photos',
+		};
+		super(422, `hr.workReport.photo.${kind}` as const, messages[kind]);
+	}
+}
+
+/** B-44: the project of a daily report does not exist. */
+export class WorkReportProjectError extends AppError {
+	constructor() {
+		super(422, 'hr.workReport.project', 'The project of the daily report does not exist');
+	}
+}
+
+/** B-44 (LK-5): only the owner scores weekly and monthly reports. */
+export class WorkReportReviewForbiddenError extends AppError {
+	constructor() {
+		super(403, 'hr.workReport.reviewForbidden', 'Only the owner scores work reports');
 	}
 }
 

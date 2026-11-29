@@ -518,7 +518,7 @@ App roles live on `user.role` and grant **no** organization permission; they onl
 
 ## Endpoints
 
-824 routes across 22 modules, read from `apps/backend/src/app/*/controllers` and the shared code-numbering controller. 0 route(s) could not be resolved statically.
+834 routes across 22 modules, read from `apps/backend/src/app/*/controllers` and the shared code-numbering controller. 0 route(s) could not be resolved statically.
 
 Columns: **Guard** is the check the route opts into; **Requirement** is every `resource:action` it needs (ALL must pass);
 **Who** lists the organization roles whose grants satisfy it (`owner` holds every ERP statement except `warehouse:*`, which is app-admin-only).
@@ -855,6 +855,7 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | GET | `/human-resources/employees/:id/salaries` | org member + permission | `payroll:read` | `owner`, `finance`, `hr` |
 | POST | `/human-resources/employees/:id/salaries` | org member + permission | `payroll:create` | `owner`, `finance`, `hr` |
 | GET | `/human-resources/employees/picker` | org member + permission | `employee:read` | `owner`, `operations_manager`, `finance`, `hr` |
+| GET | `/human-resources/freelance-pay` | org member + permission | `payroll:read` | `owner`, `finance`, `hr` |
 | GET | `/human-resources/leave` | org member + permission | `leave:read` | `owner`, `hr` |
 | POST | `/human-resources/leave` | org member + permission | `leave:create` | `owner`, `hr` |
 | GET | `/human-resources/leave-types` | org member + permission | `leave:read` | `owner`, `hr` |
@@ -882,6 +883,12 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | GET | `/human-resources/me/schedule` | no guard macro | - | - |
 | GET | `/human-resources/me/tasks` | no guard macro | - | - |
 | POST | `/human-resources/me/tasks/:id/status` | no guard macro | - | - |
+| GET | `/human-resources/me/work-reports` | no guard macro | - | - |
+| PUT | `/human-resources/me/work-reports` | no guard macro | - | - |
+| POST | `/human-resources/me/work-reports/:id/photos` | no guard macro | - | - |
+| DELETE | `/human-resources/me/work-reports/:id/photos/:photoId` | no guard macro | - | - |
+| GET | `/human-resources/me/work-reports/period` | no guard macro | - | - |
+| PUT | `/human-resources/me/work-reports/period/summary` | no guard macro | - | - |
 | GET | `/human-resources/overtime` | org member + permission | `overtime:read` | `owner`, `hr` |
 | POST | `/human-resources/overtime` | org member + permission | `overtime:create` | `owner`, `hr` |
 | PUT | `/human-resources/overtime/:id` | org member + permission | `overtime:create` | `owner`, `hr` |
@@ -913,6 +920,9 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | PUT | `/human-resources/schedules/:id` | org member + permission | `schedule:update` | `owner`, `hr` |
 | POST | `/human-resources/schedules/fill` | org member + permission | `schedule:create` | `owner`, `hr` |
 | GET | `/human-resources/schedules/week` | org member + permission | `schedule:read` | `owner`, `hr` |
+| GET | `/human-resources/work-reports` | org member + permission | `employee:read` | `owner`, `operations_manager`, `finance`, `hr` |
+| GET | `/human-resources/work-reports/employees/:id` | org member + permission | `employee:read` | `owner`, `operations_manager`, `finance`, `hr` |
+| PUT | `/human-resources/work-reports/employees/:id/review` | org member + permission | `employee:read` | `owner`, `operations_manager`, `finance`, `hr` |
 | GET | `/users/me/payslips` | session | - | any signed-in user |
 | GET | `/users/me/payslips/:id/download` | session | - | any signed-in user |
 

@@ -14,7 +14,9 @@ import { CountryPhoneField } from '@/components/form/country-phone-field';
 import { FieldLabel } from '@/components/form/field-label';
 import { ScrollDialogContent } from '@/components/scroll-dialog-content';
 import { toast } from '@/components/toast';
-import { createEmployee, EMPLOYMENT_TYPES, type TEmploymentType, type TWorkType, WORK_TYPES } from '@/lib/hr-api';
+import { createEmployee, EMPLOYMENT_TYPES, type TEmploymentType, type TFreelanceRateType, type TPlacement, type TWorkType, WORK_TYPES } from '@/lib/hr-api';
+import { rupiahToMinor } from '@/lib/format';
+import { FreelanceRateFields, PlacementField } from '@/components/hr/placement-fields';
 import { useActiveOrganizationId } from '@/lib/use-active-organization';
 import { useGrantableOrgRoles } from '@/lib/use-caller-org-roles';
 
@@ -49,6 +51,10 @@ export function EmployeeCreateDialog({ onClose }: { onClose: () => void }) {
 	const [nationalId, setNationalId] = useState('');
 	const [employmentType, setEmploymentType] = useState<TEmploymentType>('permanent');
 	const [workType, setWorkType] = useState<TWorkType>('onsite');
+	const [placement, setPlacement] = useState<TPlacement>('office');
+	const [rateType, setRateType] = useState<TFreelanceRateType>('daily');
+	const [dailyRate, setDailyRate] = useState('');
+	const freelance = employmentType === 'freelance';
 	const [hireDate, setHireDate] = useState('');
 	const [organizationRole, setOrganizationRole] = useState<string>('member');
 
@@ -74,6 +80,9 @@ export function EmployeeCreateDialog({ onClose }: { onClose: () => void }) {
 				nationalId: nationalId.trim() || null,
 				employmentType,
 				workType,
+				placement,
+				freelanceRateType: freelance ? rateType : null,
+				freelanceDailyRate: freelance && rateType === 'daily' && dailyRate ? rupiahToMinor(dailyRate) : null,
 				hireDate: hireDate || null,
 			}),
 		onSuccess: async (employee) => {
@@ -136,6 +145,16 @@ export function EmployeeCreateDialog({ onClose }: { onClose: () => void }) {
 									</SelectContent>
 								</Select>
 							</Field>
+							{freelance && (
+								<FreelanceRateFields
+									idPrefix='employee'
+									rateType={rateType}
+									onRateTypeChange={setRateType}
+									dailyRate={dailyRate}
+									onDailyRateChange={setDailyRate}
+								/>
+							)}
+							<PlacementField id='employee-placement' value={placement} onChange={setPlacement} />
 							<Field>
 								<FieldLabel htmlFor='employee-work-type'>{t('hr:form.workType')}</FieldLabel>
 								<Select value={workType} onValueChange={(value: string | null) => setWorkType((value ?? 'onsite') as TWorkType)}>
