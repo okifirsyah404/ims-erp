@@ -5443,6 +5443,7 @@ Table human_resource.leave_types {
   attendance_status text [not null, default: 'leave', note: "Attendance status written for the approved days."]
   uses_quota boolean [not null, default: false]
   annual_quota_days integer [not null, default: 0]
+  is_paid boolean [not null, default: true, note: "B-39 (PG-1, PG-3): false = unpaid leave; when the unpaid-leave deduction is on, each approved day is deducted at the daily rate."]
   is_active boolean [not null, default: true]
   created_at bigint [not null]
   updated_at bigint [not null]
@@ -5643,7 +5644,17 @@ Table human_resource.employee_salary_records {
   allowances bigint [not null, default: 0]
   overtime_pay bigint [not null, default: 0]
   bonus bigint [not null, default: 0]
-  deductions bigint [not null, default: 0]
+  deductions bigint [not null, default: 0, note: "Total deductions: the four attendance deductions below plus any other deduction HR enters (B-39)."]
+  absence_deduction bigint [not null, default: 0, note: "B-39 (PG-3): absent days x daily rate (base salary / working days of the month)."]
+  unpaid_leave_deduction bigint [not null, default: 0, note: "B-39 (PG-3): approved days of an unpaid leave type x daily rate."]
+  late_deduction bigint [not null, default: 0, note: "B-39 (PG-3): late arrivals beyond the tolerance x the amount per late arrival."]
+  prorate_deduction bigint [not null, default: 0, note: "B-39 (PG-3): working days before the hire date or after the termination date x daily rate."]
+  working_days integer [not null, default: 0, note: "B-39 (PG-2): scheduled working days of the month (Monday to Saturday when the employee has no schedule)."]
+  absent_days integer [not null, default: 0]
+  unpaid_leave_days integer [not null, default: 0]
+  late_count integer [not null, default: 0]
+  field_days integer [not null, default: 0, note: "B-39 (PG-6): days with a verified project site check-in; never late, never absent."]
+  overtime_hours numeric(6,2) [not null, default: 0, note: "B-39 (KF-H2): approved overtime hours of the month that overtime_pay was computed from."]
   pph21_amount bigint [not null, default: 0, note: "PPh 21 withheld (ERP-0138). Negative only in the last tax month when the annual reconciliation refunds."]
   bpjs_employee_amount bigint [not null, default: 0, note: "Employee BPJS share: Kesehatan 1% plus JHT 2% and JP 1%."]
   bpjs_company_amount bigint [not null, default: 0, note: "Company BPJS share: Kesehatan 4%, JHT 3.7%, JP 2%, JKK, JKM."]
@@ -5671,6 +5682,9 @@ Table human_resource.employee_salary_records {
   Checks {
     `status IN ('draft', 'approved')`
     `base_salary >= 0 AND allowances >= 0 AND overtime_pay >= 0 AND bonus >= 0 AND deductions >= 0`
+    `absence_deduction >= 0 AND unpaid_leave_deduction >= 0 AND late_deduction >= 0 AND prorate_deduction >= 0`
+    `deductions >= absence_deduction + unpaid_leave_deduction + late_deduction + prorate_deduction`
+    `working_days >= 0 AND absent_days >= 0 AND unpaid_leave_days >= 0 AND late_count >= 0 AND field_days >= 0 AND overtime_hours >= 0`
     `net_pay = base_salary + allowances + overtime_pay + bonus - deductions - pph21_amount - bpjs_employee_amount`
     `bpjs_employee_amount >= 0 AND bpjs_company_amount >= 0 AND pension_employee_amount >= 0 AND taxable_gross >= 0`
     `tax_method IS NULL OR tax_method IN ('ter', 'annual')`
@@ -5710,7 +5724,7 @@ Table human_resource.settings {
   updated_by text [note: "Logical reference to auth.users.id."]
   created_at bigint [not null]
   updated_at bigint [not null]
-  Note: "Human resource module configuration key value store."
+  Note: "Human resource module configuration key value store. Group payroll: pay_day (ERP-0120), the statutory keys (ERP-0138) and the B-39 deduction keys deduction_absence_enabled, deduction_unpaid_leave_enabled, deduction_late_enabled, deduction_prorate_enabled, late_tolerance_minutes, late_deduction_amount (minor units), overtime_pay_enabled, overtime_hourly_rate (minor units; empty = statutory 1/173 of the base salary, 1.5x the first hour of a day and 2x after)."
   Indexes {
     (setting_group, setting_key) [unique, name: 'human_resource_settings_scope_uq']
   }
