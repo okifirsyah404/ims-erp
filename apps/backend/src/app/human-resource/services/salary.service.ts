@@ -174,7 +174,9 @@ export class SalaryService {
 		const month = await this.month(period);
 		const existing = new Set(current.map((row) => row.employeeId));
 		const last = new Map(previous.map((row) => [row.employeeId, row]));
-		const working = (employee: TEmployeeSelect) => worksOn(employee, start) || worksOn(employee, end);
+		// B-45 (KL-3): a freelance employee has no monthly salary (paid per day or per job).
+		const working = (employee: TEmployeeSelect) =>
+			employee.employmentType !== 'freelance' && (worksOn(employee, start) || worksOn(employee, end));
 		for (const employee of people.filter(working)) {
 			if (existing.has(employee.id)) continue;
 			// The salary period in force (ERP-0119); without one, last month's summary.

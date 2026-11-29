@@ -85,6 +85,11 @@ export function notificationText(
 					documentName: variables.documentName ?? '',
 				}),
 			};
+		case 'hr.work_report_missing':
+			return {
+				title: t('template.hr.workReportMissing.title', { date: variables.date ?? '' }),
+				body: t('template.hr.workReportMissing.body', { date: variables.date ?? '' }),
+			};
 		case 'hr.payslip_ready':
 			return {
 				title: t('template.hr.payslipReady.title', { period: variables.period ?? '' }),

@@ -41,6 +41,8 @@ const LABELS: Record<string, NavKey> = {
 	'/hr/leave': 'item.leave',
 	'/hr/overtime': 'item.overtime',
 	'/hr/payroll': 'item.payroll',
+	'/hr/work-reports': 'item.workReports',
+	'/hr/freelance-pay': 'item.freelancePay',
 	'/hr/tasks': 'item.hrTasks',
 	'/hr/schedule': 'item.schedule',
 	'/admin/company': 'item.companyProfile',
@@ -125,6 +127,7 @@ const LABELS: Record<string, NavKey> = {
 	'/sales/quotes/new': 'breadcrumb.quotationNew',
 	'/sales/quotes/$quotationId/edit': 'breadcrumb.quotationEdit',
 	'/sales/quotes/$quotationId/print': 'breadcrumb.print',
+	'/hr/work-reports/$employeeId/print': 'breadcrumb.print',
 };
 
 /**

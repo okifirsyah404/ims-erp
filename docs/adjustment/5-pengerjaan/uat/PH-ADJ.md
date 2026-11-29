@@ -3,7 +3,7 @@
 - Tugas: PH-ADJ (peta kode: [peta-kode-dafrin.md#ph-adj](../peta-kode-dafrin.md#ph-adj-halaman-penyesuaian-stok-tinggi-fu8-k1-tf-9)) · backlog ERP-0203
 - Keputusan: FU8, FR3, K1 (P7-3), TF-9
 - Penulis kode: Dafrin (dibantu AI) · Branch: `feat/ph-adj-penyesuaian-stok` (dari `main` `d3cd6c7c`) · Commit uji: belum di-commit
-- Lingkungan: lokal (`turbo dev` backend :3001 + web-admin :5173), database dev Docker (:15432), migrasi `20261129145035_erp0203_adjustment_rejection_reason` diterapkan
+- Lingkungan: lokal (`turbo dev` backend :3001 + web-admin :5173), database dev Docker (:15432), migrasi `20261129192050_erp0203_adjustment_rejection_reason` diterapkan
 - Tanggal uji: 2026-11-29
 
 ## Ringkasan
