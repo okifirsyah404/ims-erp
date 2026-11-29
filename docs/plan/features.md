@@ -918,6 +918,12 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   columns); it leaves Goods receipts, stays billable for what arrived, and the
   project budget keeps only the received value. Verified: backend 1667,
   web-admin 230, locales 110, migration applied, UAT `uat/B-32.md` all Valid.
+- ERP-0203 PH-ADJ stock adjustment page (2026-11-29, verified, not pushed):
+  the warehouse enters only the counted quantities; when the owner approves,
+  each line that adds stock takes the item's average cost (or the price the
+  owner types), and an item without any cost cannot be approved until a price
+  is entered; posting asks for confirmation; a rejection needs a reason that
+  the requester sees. UAT `uat/PH-ADJ.md` 5/5 Valid.
 - ERP-0202 L-18 API documentation (2026-11-29, verified, not pushed): the
   `/docs` page of the backend now shows, for every external endpoint (provider
   webhooks, the license API, the website API and catalog, print data, document

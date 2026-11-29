@@ -68,6 +68,20 @@ export const setAdjustmentLinesSchema = z.object({
 	lines: z.array(adjustmentLineSchema).min(1),
 });
 
+/**
+ * Body of approve (PH-ADJ, FU8): optional unit costs in IDR minor units per
+ * line id, for lines that add stock. Only `product:read_cost` holders' costs
+ * are kept; blanks take the balance's average cost.
+ */
+export const approveAdjustmentSchema = z.object({
+	costs: z.record(z.uuid(), z.number().int().positive()).optional(),
+});
+
+/** Body of reject: the reason is required (FU8). */
+export const rejectAdjustmentSchema = z.object({
+	reason: z.string().trim().min(1).max(1000),
+});
+
 /** List filter for adjustment documents. */
 export const adjustmentListQuerySchema = inventoryPaginationSchema.extend({
 	warehouseId: z.uuid().optional(),

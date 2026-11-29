@@ -147,6 +147,12 @@ function fakeAdjustments() {
 					row.stockAdjustmentId === adjustmentId && row.deletedAt === null,
 			);
 		},
+		async setLineCosts(costs: readonly { lineId: string; unitCost: number }[]) {
+			for (const cost of costs) {
+				const row = lines.find((line) => line.id === cost.lineId);
+				if (row) row.unitCost = cost.unitCost;
+			}
+		},
 		async createLines(input: readonly TAdjustmentLineData[]) {
 			const created = input.map((line, index) => ({
 				id: `line-${sequence}-${index}`,
@@ -188,6 +194,12 @@ function fakeAdjustments() {
  *
  * @param onHand - Seeded on-hand quantity per product id
  */
+/**
+ * PH-ADJ: the average cost (IDR minor units) of each product's balance;
+ * products absent here average Rp 100. Tests set `0` for "no average yet".
+ */
+let averageCosts: Record<string, number> = {};
+
 function fakeStock(onHand: Record<string, string> = {}) {
 	const posted: TPostMovementInput[] = [];
 	/**
@@ -224,7 +236,7 @@ function fakeStock(onHand: Record<string, string> = {}) {
 		},
 		async balanceFor(_scope, _warehouseId, productId) {
 			const quantity = onHand[productId];
-			return quantity === undefined ? null : ({ quantityOnHand: quantity } as never);
+			return { quantityOnHand: quantity ?? '0', averageCost: averageCosts[productId] ?? 10_000 } as never;
 		},
 		async postMovement(input, _tx) {
 			onPost?.();
@@ -295,6 +307,7 @@ const users: Pick<ExportedUserService, 'summaries'> = {
 };
 
 function build(onHand: Record<string, string> = {}) {
+	averageCosts = {};
 	adjustments = fakeAdjustments();
 	stock = fakeStock(onHand);
 	products = fakeProducts([ITEM_ID, ITEM_ID_2]);
@@ -458,7 +471,7 @@ describe('adjustment — lifecycle', () => {
 	test('reject and cancel are terminal', async () => {
 		const rejectedId = await raise();
 		await service.submit(rejectedId, ORG_A);
-		await service.reject(rejectedId, ORG_A);
+		await service.reject(rejectedId, ORG_A, 'Hitungan salah');
 
 		await expect(
 			service.approve(rejectedId, ORG_A, actor(APPROVER)),
@@ -596,7 +609,7 @@ describe('adjustment — lines are validated against the product module (ADR-002
 				},
 				actor(REQUESTER),
 			),
-		).rejects.toBeInstanceOf(AdjustmentTransitionError);
+		).rejects.toMatchObject({ key: 'inventory.adjustmentDuplicateLine', params: { name: 'Door controller' } });
 	});
 });
 
@@ -656,7 +669,7 @@ describe('adjustment — the state machine refuses every illegal edge', () => {
 				await service.approve(id, ORG_A, actor(APPROVER));
 				return;
 			case 'rejected':
-				await service.reject(id, ORG_A);
+				await service.reject(id, ORG_A, 'Hitungan salah');
 				return;
 			case 'posted':
 				await service.post(id, ORG_A, actor(APPROVER));
@@ -694,6 +707,74 @@ describe('adjustment — the state machine refuses every illegal edge', () => {
 			});
 		}
 	}
+});
+
+describe('PH-ADJ — the cost of a line that adds stock (FU8)', () => {
+	test('the counter enters no cost: approval stamps the average cost', async () => {
+		averageCosts[ITEM_ID] = 25_000_00;
+		const id = await raise('10.000');
+		await approved(id);
+		const detail = await service.findDetail(id, ORG_A);
+		expect(detail.lines[0]!.unitCost).toBe(25_000_00);
+		expect(detail.averageCosts?.[detail.lines[0]!.id]).toBe(25_000_00);
+	});
+
+	test('the approver may enter the price instead', async () => {
+		averageCosts[ITEM_ID] = 25_000_00;
+		const id = await raise('10.000');
+		await service.submit(id, ORG_A);
+		const [line] = (await service.findDetail(id, ORG_A)).lines;
+		await service.approve(id, ORG_A, actor(APPROVER), { [line!.id]: 30_000_00 });
+		expect((await service.findDetail(id, ORG_A)).lines[0]!.unitCost).toBe(30_000_00);
+	});
+
+	test('no average and no price: approval is refused with the item name', async () => {
+		averageCosts[ITEM_ID] = 0;
+		const id = await raise('10.000');
+		await service.submit(id, ORG_A);
+		await expect(service.approve(id, ORG_A, actor(APPROVER))).rejects.toMatchObject({
+			key: 'inventory.adjustmentCostMissing',
+			params: { name: 'Door controller' },
+		});
+		expect((await service.findDetail(id, ORG_A)).adjustment.status).toBe('submitted');
+		// With a price it goes through.
+		const [line] = (await service.findDetail(id, ORG_A)).lines;
+		await service.approve(id, ORG_A, actor(APPROVER), { [line!.id]: 12_000_00 });
+		expect((await service.findDetail(id, ORG_A)).adjustment.status).toBe('approved');
+	});
+
+	test('a line that removes stock needs no price (the moving average applies)', async () => {
+		averageCosts[ITEM_ID] = 0;
+		seedWorld({ [ITEM_ID]: '20.000' });
+		averageCosts[ITEM_ID] = 0;
+		const id = await raise('5.000');
+		await approved(id);
+		expect((await service.findDetail(id, ORG_A)).lines[0]!.unitCost).toBeNull();
+	});
+});
+
+describe('PH-ADJ — posting re-checks the cost', () => {
+	test('a line that became an increase since approval, with no average, refuses the whole posting', async () => {
+		const onHand: Record<string, string> = { [ITEM_ID]: '10.000' };
+		seedWorld(onHand);
+		const id = await raise('5.000');
+		await approved(id);
+		// The shelf was emptied meanwhile: counting 5 now adds 3, and nothing has an average.
+		onHand[ITEM_ID] = '2.000';
+		averageCosts[ITEM_ID] = 0;
+		await expect(service.post(id, ORG_A, actor(APPROVER))).rejects.toMatchObject({ key: 'inventory.adjustmentCostMissing' });
+		expect(stock.posted).toHaveLength(0);
+		expect((await service.findDetail(id, ORG_A)).adjustment.status).toBe('approved');
+	});
+});
+
+describe('PH-ADJ — rejecting needs a reason (FU8)', () => {
+	test('the reason is stored on the document', async () => {
+		const id = await raise();
+		await service.submit(id, ORG_A);
+		const rejected = await service.reject(id, ORG_A, 'Hitungan ulang besok');
+		expect(rejected).toMatchObject({ status: 'rejected', rejectionReason: 'Hitungan ulang besok' });
+	});
 });
 
 describe('adjustment — self-approval', () => {

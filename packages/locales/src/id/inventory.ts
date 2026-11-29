@@ -126,6 +126,7 @@ const inventory = {
 	'adjustments.approvedBy': 'Disetujui oleh',
 	'adjustments.postedAt': 'Dicatat',
 	'adjustments.notes': 'Catatan',
+	'adjustments.rejectionReason': 'Alasan ditolak',
 	'adjustments.notFound': 'Penyesuaian tidak ditemukan.',
 	'adjustments.lines': 'Baris',
 	'adjustments.noLines': 'Penyesuaian ini tidak memiliki baris.',
@@ -153,6 +154,17 @@ const inventory = {
 	'adjustmentActions.rejected': 'Penyesuaian ditolak',
 	'adjustmentActions.cancelled': 'Penyesuaian dibatalkan',
 	'adjustmentActions.posted': 'Penyesuaian dicatat ke stok',
+	'adjustmentForm.savedDraft': 'Penyesuaian {{code}} disimpan sebagai draf',
+	'adjustmentForm.costByApprover': 'Harga tidak diisi di sini: baris yang menambah stok memakai harga rata-rata barang, dan Pemilik bisa mengubahnya saat menyetujui.',
+	'adjustmentApprove.title': 'Setujui penyesuaian {{code}}',
+	'adjustmentApprove.description': 'Baris yang menambah stok masuk dengan harga satuan ini. Sudah terisi harga rata-rata; ubah bila perlu.',
+	'adjustmentApprove.average': 'Rata-rata: {{value}}',
+	'adjustmentApprove.noAverage': 'Belum ada rata-rata: isi harganya',
+	'adjustmentPost.title': 'Catat penyesuaian {{code}} ke stok?',
+	'adjustmentPost.description': 'Stok akan berubah sesuai selisih tiap baris dan dicatat ke akun persediaan. Penyesuaian yang sudah dicatat tidak bisa dibatalkan.',
+	'adjustmentReject.title': 'Tolak penyesuaian {{code}}',
+	'adjustmentReject.reason': 'Alasan',
+	'adjustmentReject.reasonHint': 'Wajib diisi. Pengaju melihatnya di penyesuaian.',
 	'adjustmentActions.selfApprovalBlocked': 'Anda yang mengajukan penyesuaian ini, jadi harus disetujui rekan atau Pemilik.',
 
 	// Adjustment form.
@@ -180,7 +192,6 @@ const inventory = {
 	'adjustmentForm.emptyLines': 'Tambahkan minimal satu baris.',
 
 	'adjustmentForm.unitCost': 'Harga pokok per unit (Rp)',
-	'adjustmentForm.unitCostPlaceholder': 'Kosong = harga rata-rata',
 	'adjustmentForm.reasonOpeningStock': 'Stok awal',
 	'value.title': 'Nilai persediaan',
 	'value.description': 'Stok yang ada dinilai dengan HPP rata-rata bergerak, per barang dan gudang. Penerimaan masuk dengan harga pokoknya; pengiriman dan pengurangan keluar dengan harga rata-rata.',
