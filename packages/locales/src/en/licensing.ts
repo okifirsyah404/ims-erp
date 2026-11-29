@@ -81,6 +81,7 @@ const licensing = {
 	'detail.terms': 'Terms',
 	'detail.renewedFrom': 'Renews',
 	'detail.renewal': 'Renewal',
+	'detail.keySwitch': 'The renewal is active: the keys move to it on {{date}}, when its period starts. Until then the customer stays on the current contract.',
 	'detail.renewHint': 'Renewing drafts the next period with the same terms. Bill it with a new SPH and link its sales order to the draft: the draft activates by itself once that order is paid in full (or activate it by hand).',
 	'detail.terminationReason': 'Termination reason',
 	'detail.openOrder': 'Open the sales order',
@@ -113,7 +114,8 @@ const licensing = {
 	'applications.restore': 'Restore',
 	'applications.retired': 'Retired',
 	'applications.saved': 'Application saved',
-	'applications.codeHint': 'Letters, digits, dot, dash and underscore.',
+	'applications.codeHint': 'Letters, digits, dot, dash and underscore. Locked once the application has a contract or an API key.',
+	'applications.codeLocked': 'Locked: this application already has a contract or an API key, so its code and source can no longer change.',
 
 	'timing.grace': 'Grace period until {{date}}',
 	'action.release': 'Release',

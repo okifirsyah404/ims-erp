@@ -924,6 +924,12 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   purchase orders, purchase returns, quotations, sales returns, leave and
   overtime, and stock adjustments. Verified: target tests 152, UAT
   `uat/P7-3.md` all Valid.
+- ERP-0197 B-14 license renewals by calendar (2026-11-29): renewing 1 Mar
+  2027 – 29 Feb 2028 gives 1 Mar 2028 – 28 Feb 2029; a renewal paid or
+  activated early keeps the customer (and the keys) on the current contract
+  until the new period starts, and the contract page says when the keys move;
+  an application that has a contract or an API key keeps its code and source.
+  Verified: licensing tests 34, UAT `uat/B-14.md` all Valid.
 - ERP-0199 B-33 PPh 23 withheld by the customer (2026-11-29): Record payment
   takes the PPh 23 the customer withheld (and its slip number); payment plus
   PPh 23 settles the invoice, which becomes Paid, and the receipt shows the

@@ -2256,6 +2256,22 @@ Branch `feat/p7-3-aturan-k1`.
 - Tanpa perubahan skema.
 - UAT: [`5-pengerjaan/uat/P7-3.md`](5-pengerjaan/uat/P7-3.md), 5/5 Valid.
 
+## 2026-11-29 - B-14 Masa perpanjangan lisensi dan kode aplikasi (ERP-0197)
+
+Branch `feat/b-14-perpanjangan-lisensi`.
+
+- Perpanjangan dihitung per **bulan/tahun kalender**: kontrak 1 Mar 2027 –
+  29 Feb 2028 diperpanjang menjadi 1 Mar 2028 – 28 Feb 2029.
+- Perpanjangan yang lunas atau diaktifkan lebih awal **tidak langsung
+  memindah kunci**: pelanggan tetap di kontrak lama sampai periode baru mulai,
+  lalu kunci pindah otomatis (dicek saat register dibuka, saat kunci
+  divalidasi, dan oleh job harian). Halaman kontrak menampilkan tanggal kunci
+  pindah. Pengingat jatuh tempo tidak dikirim lagi untuk kontrak yang
+  perpanjangannya sudah aktif.
+- Kode dan sumber aplikasi **terkunci** begitu aplikasi punya kontrak atau
+  kunci API; nama, vendor, deskripsi tetap bisa diubah.
+- Tanpa perubahan skema.
+- UAT: [`5-pengerjaan/uat/B-14.md`](5-pengerjaan/uat/B-14.md), 4/4 Valid.
 ## 2026-11-29 - B-33 PPh 23 dipotong pelanggan di kuitansi (ERP-0199)
 
 Branch `feat/b-33-pph23-kuitansi`.

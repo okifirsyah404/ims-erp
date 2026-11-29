@@ -461,6 +461,7 @@ const api: Record<keyof typeof en, string> = {
 	'licensing.notFound.contract': 'Kontrak lisensi tidak ditemukan',
 	'licensing.notFound.key': 'Kunci lisensi tidak ditemukan',
 	'licensing.applicationCodeTaken': 'Kode ini sudah dipakai aplikasi lain',
+	'licensing.applicationLocked': 'Aplikasi ini sudah punya kontrak atau kunci API; kode dan sumbernya tidak bisa diubah lagi',
 	'licensing.contract.customer': 'Pelanggan tidak ada atau tidak aktif',
 	'licensing.contract.application': 'Aplikasi tidak ada atau sudah dipensiunkan',
 	'licensing.contract.order': 'Sales order tidak ada atau milik pelanggan lain',
