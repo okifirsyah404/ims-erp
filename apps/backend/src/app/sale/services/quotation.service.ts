@@ -1,3 +1,6 @@
+import { decideMakerChecker } from '@shared/approval/maker-checker';
+import { AuditWriter } from '@shared/audit';
+import { SALES_AUDIT_WRITER_TOKEN } from '../constants/di';
 import { TICKET_BILLING_SERVICE_TOKEN } from '../constants/di';
 import type { TicketBillingService } from './ticket-billing.service';
 import { EXPORTED_CUSTOMER_SERVICE_TOKEN } from '@app/customer/constants/di';
@@ -63,6 +66,12 @@ export type TQuotationContext = {
 	 * (owner decision 2026-10-31, same rule as leads).
 	 */
 	canViewAll: boolean;
+	/** P7-3 (K1): the actor's roles in the resolved organization (the owner may approve their own SPH). */
+	roles?: readonly string[];
+	/** P7-3: the actor's email, for a readable audit row. */
+	email?: string | null;
+	/** P7-3: the resolved organization, so the audit row shows in that organization's log. */
+	organizationId?: string | null;
 	/**
 	 * Billing staff (`invoice:read`, e.g. finance) also see "Deal" (`won`)
 	 * SPHs and that SPH's earlier revisions, read only (decision 2026-11-04).
@@ -143,6 +152,9 @@ export class QuotationService {
 		/** B-31: a paid ticket is billed once (live SPH or invoice). */
 		@inject(TICKET_BILLING_SERVICE_TOKEN)
 		private readonly ticketBilling?: Pick<TicketBillingService, 'assertBillable'>,
+		/** P7-3 (K1): an owner self-approval is audited in the approval's transaction. */
+		@inject(SALES_AUDIT_WRITER_TOKEN)
+		private readonly audit?: Pick<AuditWriter, 'recordInTx'>,
 	) {}
 
 	/**
@@ -386,7 +398,9 @@ export class QuotationService {
 
 	async decide(ctx: TQuotationContext, id: string, input: TQuotationDecisionRequest): Promise<TQuotationSelect> {
 		const quotation = await this.requireVisible(ctx, id);
-		if (quotation.createdBy === ctx.actorUserId) throw new QuotationSelfApprovalError();
+		// K1: not one's own SPH, unless the approver is the owner (audited in the transaction).
+		const verdict = decideMakerChecker({ makerUserId: quotation.createdBy, approver: { userId: ctx.actorUserId, roles: ctx.roles ?? [] } });
+		if (verdict === 'refused') throw new QuotationSelfApprovalError();
 		const approve = input.decision === 'approve';
 		const updated = await this.quotations.transition(
 			id,
@@ -395,7 +409,25 @@ export class QuotationService {
 			approve
 				? { approvedBy: ctx.actorUserId, approvedAt: new Date(), rejectedReason: null }
 				: { rejectedReason: input.reason ?? null },
-			{ userId: ctx.actorUserId, note: approve ? null : (input.reason ?? null) },
+			{
+				userId: ctx.actorUserId,
+				note: approve ? null : (input.reason ?? null),
+				inTx:
+					approve && verdict === 'self' && this.audit
+						? (tx, row) =>
+								this.audit!.recordInTx(
+									{
+										actor: { userId: ctx.actorUserId, email: ctx.email ?? null },
+										action: 'quotation.approved',
+										targetType: 'quotation',
+										targetId: id,
+										organizationId: ctx.organizationId ?? null,
+										meta: AuditWriter.selfApproved({ code: row.code }),
+									},
+									tx,
+								)
+						: undefined,
+			},
 		);
 		if (!updated) throw new QuotationStateError('notSubmitted');
 		return updated;

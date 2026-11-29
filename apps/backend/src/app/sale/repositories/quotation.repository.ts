@@ -186,7 +186,7 @@ export class QuotationRepository implements IQuotationRepository {
 		from: readonly QuotationStatus[],
 		to: QuotationStatus,
 		patch: TQuotationTransitionPatch,
-		actor: { userId: string; note?: string | null },
+		actor: { userId: string; note?: string | null; inTx?: (tx: TTx, row: TQuotationSelect) => Promise<void> },
 	): Promise<TQuotationSelect | null> {
 		return this.database.transaction(async (tx) => {
 			const now = new Date();
@@ -203,6 +203,7 @@ export class QuotationRepository implements IQuotationRepository {
 				.returning();
 			if (!row) return null;
 			await this.log(tx, id, current.status, to, actor.userId, now, actor.note ?? null);
+			await actor.inTx?.(tx, row);
 			return row;
 		});
 	}

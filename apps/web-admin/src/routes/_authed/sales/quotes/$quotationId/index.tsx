@@ -1,3 +1,4 @@
+import { useSelfApproval } from '@/lib/use-self-approval';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import type { CellData, ColumnDef } from '@tanstack/react-table';
@@ -122,6 +123,7 @@ function QuotationDetailPage() {
 	const canUpdate = usePermission('quotation.update');
 	const canSubmit = usePermission('quotation.submit');
 	const canApprove = usePermission('quotation.approve');
+	const selfApproval = useSelfApproval();
 	const canSend = usePermission('quotation.send');
 	const canOrder = usePermission('sales_order.create');
 	const [ordering, setOrdering] = useState(false);
@@ -205,12 +207,16 @@ function QuotationDetailPage() {
 							{t('sales:detail.submit')}
 						</Button>
 					)}
-					{data.status === 'submitted' && canApprove && !own && (
+					{data.status === 'submitted' && canApprove && !selfApproval.blocked(own) && (
 						<>
 							<Button
 								disabled={busy}
 								onClick={() =>
-									void run(() => decideQuotation(quotationId, 'approve'), t('sales:detail.approved'))
+									void (async () => {
+										// K1 (P7-3): the owner confirms approving their own SPH; it is audited.
+										if (!(await selfApproval.confirmOwn(own, 'quotation'))) return;
+										await run(() => decideQuotation(quotationId, 'approve'), t('sales:detail.approved'));
+									})()
 								}
 							>
 								{t('sales:detail.approve')}
@@ -261,7 +267,7 @@ function QuotationDetailPage() {
 				</div>
 			</div>
 
-			{data.status === 'submitted' && canApprove && own && (
+			{data.status === 'submitted' && canApprove && selfApproval.blocked(own) && (
 				<p className='text-sm text-muted-foreground'>{t('sales:detail.ownNoApprove')}</p>
 			)}
 			{data.status === 'rejected' && data.rejectedReason && (

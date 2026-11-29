@@ -7,6 +7,7 @@
  * mapping a refused request line to its error.
  */
 import { beforeEach, describe, expect, test } from 'bun:test';
+import { AuditWriterDouble } from '../helpers/audit-writer-double';
 import type {
 	PurchaseRequestStatus,
 	TPurchaseRequestItemSelect,
@@ -201,5 +202,36 @@ describe('cancelling', () => {
 		repo.ordered.add(request.id);
 		await expect(service.cancel('tech-1', request.id, 'x')).rejects.toBeInstanceOf(PurchaseRequestStateError);
 		expect(repo.rows[0]!.status).toBe('approved');
+	});
+});
+
+/** P7-3: hands a hand-built service the audit writer and runner the container injects. */
+function arm<T extends object>(service: T, withRunner = false): AuditWriterDouble {
+	const audit = new AuditWriterDouble();
+	Object.assign(service, { audit }, withRunner ? { transactions: { run: async (work: (tx: unknown) => Promise<unknown>) => work('tx') } } : {});
+	return audit;
+}
+
+describe('K1 maker-checker (P7-3)', () => {
+	test('the owner approves their own request, audited as self-approved; a colleague leaves no audit', async () => {
+		const audit = arm(service, true);
+		const own = await service.create(REQUESTER, body());
+		await service.submit('tech-1', own.id);
+		const approved = await service.approve('tech-1', own.id, ['owner']);
+		expect(approved).toMatchObject({ status: 'approved', approvedBy: 'tech-1' });
+		expect(audit.txEntries.map(({ entry }) => [entry.action, entry.targetType, entry.meta?.self_approved])).toEqual([
+			['purchase_request.approved', 'purchase_request', true],
+		]);
+		const other = await service.create(REQUESTER, body());
+		await service.submit('tech-1', other.id);
+		await service.approve(MANAGER, other.id, ['purchasing']);
+		expect(audit.txEntries).toHaveLength(1);
+	});
+
+	test('a non-owner cannot approve or reject their own request', async () => {
+		const own = await service.create(REQUESTER, body());
+		await service.submit('tech-1', own.id);
+		await expect(service.approve('tech-1', own.id, ['purchasing', 'finance'])).rejects.toBeInstanceOf(PurchaseRequestSelfApprovalError);
+		await expect(service.reject('tech-1', own.id, 'x', ['purchasing'])).rejects.toBeInstanceOf(PurchaseRequestSelfApprovalError);
 	});
 });

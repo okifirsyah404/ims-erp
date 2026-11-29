@@ -1,3 +1,6 @@
+import { decideMakerChecker } from '@shared/approval/maker-checker';
+import { AuditWriter } from '@shared/audit';
+import { HUMAN_RESOURCE_AUDIT_WRITER_TOKEN } from '../constants/di';
 import type { TLeaveRequestSelect, TLeaveTypeSelect, TOvertimeRequestSelect } from '@drizzle/schemas/human-resource.schema';
 import type { TPaginationResult } from '@ims-erp/common';
 import { type ITransactionRunner, TRANSACTION_RUNNER_TOKEN } from '@providers/database/transaction-runner';
@@ -43,7 +46,17 @@ export class LeaveService {
 		/** Cross-module notification seam; a failure never blocks the decision. */
 		@inject(EXPORTED_NOTIFICATION_SERVICE_TOKEN)
 		private readonly notifications?: Pick<ExportedNotificationService, 'notify'>,
+		/** P7-3 (K1): an owner self-approval is audited in the approval's transaction. */
+		@inject(HUMAN_RESOURCE_AUDIT_WRITER_TOKEN)
+		private readonly audit?: Pick<AuditWriter, 'recordInTx'>,
 	) {}
+
+	/** K1: the recorder may decide their own request only as the owner. */
+	private verdict(recordedBy: string | null, actorUserId: string, roles: readonly string[]) {
+		const verdict = decideMakerChecker({ makerUserId: recordedBy, approver: { userId: actorUserId, roles } });
+		if (verdict === 'refused') throw new SelfDecisionError();
+		return verdict;
+	}
 
 	listTypes(includeInactive = false): Promise<TLeaveTypeSelect[]> {
 		return this.repository.listTypes(includeInactive);
@@ -146,10 +159,17 @@ export class LeaveService {
 	}
 
 	/** Approves and writes the attendance days in one transaction. */
-	async approveLeave(scope: THrScope, actorUserId: string, id: string, note: string | null): Promise<TLeaveView> {
+	async approveLeave(
+		scope: THrScope,
+		actorUserId: string,
+		id: string,
+		note: string | null,
+		roles: readonly string[] = [],
+		actorEmail: string | null = null,
+	): Promise<TLeaveView> {
 		const current = await this.requireLeave(scope, id);
 		if (current.status !== 'submitted') throw new RequestStateError('decide');
-		if (current.recordedBy === actorUserId) throw new SelfDecisionError();
+		const verdict = this.verdict(current.recordedBy, actorUserId, roles);
 		const type = await this.repository.findType(current.leaveTypeId);
 		if (!type) throw new HrNotFoundError('leaveType');
 		await this.transactions.run(async (tx) => {
@@ -174,15 +194,28 @@ export class LeaveService {
 				})),
 				tx,
 			);
+			if (verdict === 'self') {
+				await this.audit?.recordInTx(
+					{
+						actor: { userId: actorUserId, email: actorEmail },
+						action: 'leave.approved',
+						targetType: 'leave_request',
+						targetId: id,
+						organizationId: scope.organizationId,
+						meta: AuditWriter.selfApproved({ employeeId: current.employeeId, startDate: current.startDate, endDate: current.endDate }),
+					},
+					tx,
+				);
+			}
 		});
 		const approved = await this.requireLeave(scope, id);
 		await this.notifyDecision(scope, approved, 'leave', 'approved');
 		return this.leaveView(scope, approved);
 	}
 
-	async rejectLeave(scope: THrScope, actorUserId: string, id: string, note: string | null): Promise<TLeaveView> {
+	async rejectLeave(scope: THrScope, actorUserId: string, id: string, note: string | null, roles: readonly string[] = []): Promise<TLeaveView> {
 		const current = await this.requireLeave(scope, id);
-		if (current.recordedBy === actorUserId) throw new SelfDecisionError();
+		this.verdict(current.recordedBy, actorUserId, roles);
 		const rejected = await this.repository.transitionLeave(id, ['submitted'], {
 			status: 'rejected',
 			decidedBy: actorUserId,
@@ -282,26 +315,50 @@ export class LeaveService {
 		return this.overtimeView(scope, updated);
 	}
 
-	private async decideOvertime(scope: THrScope, actorUserId: string, id: string, status: 'approved' | 'rejected', note: string | null) {
+	private async decideOvertime(
+		scope: THrScope,
+		actorUserId: string,
+		id: string,
+		status: 'approved' | 'rejected',
+		note: string | null,
+		roles: readonly string[] = [],
+		actorEmail: string | null = null,
+	) {
 		const current = await this.requireOvertime(scope, id);
-		if (current.recordedBy === actorUserId) throw new SelfDecisionError();
-		const decided = await this.repository.transitionOvertime(id, ['submitted'], {
-			status,
-			decidedBy: actorUserId,
-			decidedAt: new Date(),
-			decisionNote: note,
+		const verdict = this.verdict(current.recordedBy, actorUserId, roles);
+		const decided = await this.transactions.run(async (tx) => {
+			const row = await this.repository.transitionOvertime(
+				id,
+				['submitted'],
+				{ status, decidedBy: actorUserId, decidedAt: new Date(), decisionNote: note },
+				tx,
+			);
+			if (row && status === 'approved' && verdict === 'self') {
+				await this.audit?.recordInTx(
+					{
+						actor: { userId: actorUserId, email: actorEmail },
+						action: 'overtime.approved',
+						targetType: 'overtime_request',
+						targetId: id,
+						organizationId: scope.organizationId,
+						meta: AuditWriter.selfApproved({ employeeId: row.employeeId, workDate: row.workDate }),
+					},
+					tx,
+				);
+			}
+			return row;
 		});
 		if (!decided) throw new RequestStateError('decide');
 		await this.notifyDecision(scope, decided, 'overtime', status);
 		return this.overtimeView(scope, decided);
 	}
 
-	approveOvertime(scope: THrScope, actorUserId: string, id: string, note: string | null) {
-		return this.decideOvertime(scope, actorUserId, id, 'approved', note);
+	approveOvertime(scope: THrScope, actorUserId: string, id: string, note: string | null, roles: readonly string[] = [], actorEmail: string | null = null) {
+		return this.decideOvertime(scope, actorUserId, id, 'approved', note, roles, actorEmail);
 	}
 
-	rejectOvertime(scope: THrScope, actorUserId: string, id: string, note: string | null) {
-		return this.decideOvertime(scope, actorUserId, id, 'rejected', note);
+	rejectOvertime(scope: THrScope, actorUserId: string, id: string, note: string | null, roles: readonly string[] = []) {
+		return this.decideOvertime(scope, actorUserId, id, 'rejected', note, roles);
 	}
 
 	async cancelOvertime(scope: THrScope, actorUserId: string, id: string, note: string | null): Promise<TOvertimeView> {

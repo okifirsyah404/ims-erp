@@ -2239,6 +2239,23 @@ tidak dipakai.
 
 Tidak ada perubahan kode.
 
+## 2026-11-29 - P7-3 Aturan persetujuan K1 (ERP-0200)
+
+Branch `feat/p7-3-aturan-k1`.
+
+- Satu aturan bersama: **pembuat dokumen tidak boleh menyetujui dokumennya
+  sendiri, kecuali Pemilik**. Berlaku di PR, PO, retur pembelian, SPH, retur
+  penjualan, cuti/lembur, dan penyesuaian stok (pengecualian lama
+  penyesuaian stok untuk semua pemegang hak setuju dihapus).
+- Pemilik melihat tombol **Setujui** pada dokumennya sendiri dan harus
+  mengonfirmasi "Anda menyetujui {dokumen} buatan Anda sendiri. Tindakan ini
+  dicatat di log audit."; Log Audit menandai **Disetujui oleh pembuat**.
+- Yang bukan Pemilik melihat keterangan "harus disetujui rekan atau
+  Pemilik"; lewat API ditolak dengan pesan yang sama.
+- Temuan saat uji P7-3-F1 (baris audit tanpa organisasi) ditutup.
+- Tanpa perubahan skema.
+- UAT: [`5-pengerjaan/uat/P7-3.md`](5-pengerjaan/uat/P7-3.md), 5/5 Valid.
+
 ## 2026-11-29 - B-14 Masa perpanjangan lisensi dan kode aplikasi (ERP-0197)
 
 Branch `feat/b-14-perpanjangan-lisensi`.

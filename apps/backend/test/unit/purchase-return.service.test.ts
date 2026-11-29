@@ -6,6 +6,7 @@
  * takes the quantity off the PO - or nothing at all.
  */
 import { beforeEach, describe, expect, test } from 'bun:test';
+import { AuditWriterDouble } from '../helpers/audit-writer-double';
 import type {
 	PurchaseReturnStatus,
 	TGoodsReceiptItemSelect,
@@ -365,5 +366,24 @@ describe('shipping a purchase return', () => {
 		const cancelled = await service.cancel(CREATOR, row.id, 'Supplier repairs on site');
 		expect(cancelled.status).toBe('cancelled');
 		expect(documents).toEqual(['register:purchase_return', 'void:purchase_return']);
+	});
+});
+
+/** P7-3: hands a hand-built service the audit writer and runner the container injects. */
+function arm<T extends object>(service: T, withRunner = false): AuditWriterDouble {
+	const audit = new AuditWriterDouble();
+	Object.assign(service, { audit }, withRunner ? { transactions: { run: async (work: (tx: unknown) => Promise<unknown>) => work('tx') } } : {});
+	return audit;
+}
+
+describe('K1 maker-checker on purchase returns (P7-3)', () => {
+	test('the owner approves their own return, audited; a colleague approves without a self-approval row', async () => {
+		const audit = arm(service);
+		const own = await service.create(CREATOR, body([{ goodsReceiptItemId: CABLE_LINE, quantity: '1' }]));
+		await service.submit(CREATOR, own.id);
+		await expect(service.decide(CREATOR, own.id, { decision: 'approve' }, ['purchasing'])).rejects.toBeInstanceOf(PurchaseReturnSelfApprovalError);
+		const approved = await service.decide(CREATOR, own.id, { decision: 'approve' }, ['owner']);
+		expect(approved.status).toBe('approved');
+		expect(audit.txEntries.map(({ entry }) => [entry.action, entry.meta?.self_approved])).toEqual([['purchase_return.approved', true]]);
 	});
 });

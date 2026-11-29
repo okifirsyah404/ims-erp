@@ -119,6 +119,8 @@ const DYNAMIC_PREFIXES = [
 	// B-41: SalesPdfUnavailableError / SalesNotShareableError compose their keys.
 	'sales.pdfUnavailable.',
 	'sales.notShareable.',
+	// P7-3: the K1 confirmation names the document through a composed key.
+	'common:approval.document.',
 	// The code number settings page labels server values (schema, code type,
 	// reset policy) by composing the key.
 	'settings:numbering.section.',

@@ -35,7 +35,7 @@ export class PurchaseOrderStateError extends AppError {
 
 export class PurchaseOrderSelfApprovalError extends AppError {
 	constructor() {
-		super(403, 'procurement.selfApproval', 'You cannot approve or reject your own purchase order');
+		super(403, 'procurement.selfApproval', 'Your own purchase order must be approved or rejected by a colleague or the owner');
 	}
 }
 
@@ -104,7 +104,7 @@ export class PurchaseReturnStateError extends AppError {
 
 export class PurchaseReturnSelfApprovalError extends AppError {
 	constructor() {
-		super(403, 'procurement.returnSelfApproval', 'You cannot approve or reject your own purchase return');
+		super(403, 'procurement.returnSelfApproval', 'Your own purchase return must be approved or rejected by a colleague or the owner');
 	}
 }
 
@@ -142,7 +142,7 @@ export class PurchaseRequestCodeTakenError extends AppError {
 
 export class PurchaseRequestSelfApprovalError extends AppError {
 	constructor() {
-		super(403, 'procurement.prSelfApproval', 'You cannot approve or reject your own purchase request');
+		super(403, 'procurement.prSelfApproval', 'Your own purchase request must be approved or rejected by a colleague or the owner');
 	}
 }
 

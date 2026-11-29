@@ -67,10 +67,12 @@ const FOREIGN_BIN_ID = '01920000-0000-7000-8000-0000000000b2';
 const REQUESTER = 'user-requester';
 const APPROVER = 'user-approver';
 
-const actor = (userId: string, canSelfApprove = false): TAdjustmentActor => ({
+/** P7-3 (K1): the actor's organization roles; only `owner` may approve their own adjustment. */
+const actor = (userId: string, roles: string[] = ['warehouse']): TAdjustmentActor => ({
 	actorUserId: userId,
-	canSelfApprove,
+	roles,
 });
+let auditDouble: AuditWriterDouble;
 
 /** In-memory adjustment repository. */
 function fakeAdjustments() {
@@ -343,7 +345,7 @@ function build(onHand: Record<string, string> = {}) {
 			products.facade,
 			container.resolve(STOCK_SERVICE_TOKEN),
 			createNumberingDouble(),
-			new AuditWriterDouble(),
+			(auditDouble = new AuditWriterDouble()),
 			database,
 			users,
 			{ storageInWarehouse: async (storageId: string) => storageId === BIN_ID },
@@ -708,12 +710,30 @@ describe('adjustment — self-approval', () => {
 		expect(document.adjustment.status).toBe('submitted');
 	});
 
-	test('holding stock_adjustment:approve is the documented bypass', async () => {
+	test('P7-3 (K1): an approver who is not the owner cannot approve their own (no permission bypass)', async () => {
 		const id = await raise();
 		await service.submit(id, ORG_A);
 
-		const document = await service.approve(id, ORG_A, actor(REQUESTER, true));
+		await expect(service.approve(id, ORG_A, actor(REQUESTER, ['warehouse', 'finance']))).rejects.toBeInstanceOf(SelfApprovalForbiddenError);
+		expect(auditDouble.txEntries).toHaveLength(0);
+	});
+
+	test('P7-3 (K1): the owner approves their own adjustment, audited as self-approved in the transaction', async () => {
+		const id = await raise();
+		await service.submit(id, ORG_A);
+
+		const document = await service.approve(id, ORG_A, actor(REQUESTER, ['owner']));
 		expect(document.status).toBe('approved');
+		expect(auditDouble.txEntries.map(({ entry }) => [entry.action, entry.meta?.self_approved])).toEqual([['stock_adjustment.approved', true]]);
+	});
+
+	test('P7-3 (K1): when the self-approval audit fails, the approval rolls back', async () => {
+		const id = await raise();
+		await service.submit(id, ORG_A);
+		auditDouble.failInTx = new Error('audit down');
+
+		await expect(service.approve(id, ORG_A, actor(REQUESTER, ['owner']))).rejects.toThrow('audit down');
+		expect((await service.findDetail(id, ORG_A)).adjustment.status).toBe('submitted');
 	});
 
 	test('a different person can approve', async () => {

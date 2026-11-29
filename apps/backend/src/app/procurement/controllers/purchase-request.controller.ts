@@ -1,3 +1,4 @@
+import { parseRoleList } from '@ims-erp/common';
 import { container } from 'tsyringe';
 import type { ErpContext } from '@authorization/elysia-auth';
 import { domainPlugin } from '@http/plugin';
@@ -63,14 +64,14 @@ export class PurchaseRequestController {
 				erp: { permission: ['purchase_request:submit'] },
 				detail: { description: 'Draft to submitted (numbered on the first submit)' },
 			})
-			.post('/:id/approve', async ({ params, erp }) => ok(await service.approve(erp.session.user.id, id(params))), {
+			.post('/:id/approve', async ({ params, erp }) => ok(await service.approve(erp.session.user.id, id(params), parseRoleList(erp.member.role), erp.session.user.email, erp.organizationId)), {
 				erp: { permission: ['purchase_request:approve'] },
 				detail: { description: 'Submitted to approved; never one own request' },
 			})
 			.post(
 				'/:id/reject',
 				async ({ params, body, erp }) =>
-					ok(await service.reject(erp.session.user.id, id(params), purchaseRequestCancelSchema.parse(body).reason)),
+					ok(await service.reject(erp.session.user.id, id(params), purchaseRequestCancelSchema.parse(body).reason, parseRoleList(erp.member.role))),
 				{ erp: { permission: ['purchase_request:reject'] }, detail: { description: 'Submitted back to draft with the reason' } },
 			)
 			.post(

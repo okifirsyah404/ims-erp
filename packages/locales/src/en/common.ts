@@ -106,6 +106,17 @@ const common = {
 	'gallery.moveLater': 'Move later',
 	'gallery.limit': 'You can add at most {{max}} images.',
 	'gallery.hint': 'Up to {{max}} images, PNG, JPG or WebP. The first image is the cover. New images upload when you save.',
+	'approval.selfTitle': 'Approve your own document?',
+	'approval.selfDescription': 'You are approving {{document}} that you created yourself. This action is recorded in the audit log.',
+	'approval.selfConfirm': 'Approve',
+	'approval.document.purchaseRequest': 'a purchase request',
+	'approval.document.purchaseOrder': 'a purchase order',
+	'approval.document.purchaseReturn': 'a purchase return',
+	'approval.document.quotation': 'a quotation',
+	'approval.document.salesReturn': 'a sales return',
+	'approval.document.leave': 'a leave request',
+	'approval.document.overtime': 'an overtime request',
+	'approval.document.stockAdjustment': 'a stock adjustment',
 } as const;
 
 export default common;

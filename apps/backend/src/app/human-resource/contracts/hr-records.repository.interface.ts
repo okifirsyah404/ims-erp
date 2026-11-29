@@ -71,7 +71,13 @@ export interface ILeaveRepository {
 	paginateOvertime(query: TRequestListQuery, scope: THrScope): Promise<TPaginationResult<TOvertimeRequestSelect>>;
 	findOvertime(id: string): Promise<TOvertimeRequestSelect | null>;
 	createOvertime(data: TNew<TOvertimeRequestInsert>): Promise<TOvertimeRequestSelect>;
-	transitionOvertime(id: string, from: TOvertimeRequestSelect['status'][], data: Partial<TOvertimeRequestInsert>): Promise<TOvertimeRequestSelect | null>;
+	/** `tx`: P7-3, joins the decision's transaction (the K1 self-approval audit). */
+	transitionOvertime(
+		id: string,
+		from: TOvertimeRequestSelect['status'][],
+		data: Partial<TOvertimeRequestInsert>,
+		tx?: TTx,
+	): Promise<TOvertimeRequestSelect | null>;
 	/** Approved overtime hours per employee in a date range. */
 	approvedHours(start: string, end: string): Promise<{ employeeId: string; hours: number }[]>;
 }

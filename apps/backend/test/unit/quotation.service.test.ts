@@ -4,6 +4,7 @@
  * Repository and neighbour modules are in-memory fakes.
  */
 import { beforeEach, describe, expect, test } from 'bun:test';
+import { AuditWriterDouble } from '../helpers/audit-writer-double';
 import { endOfBusinessDate } from '@utils/business-date.util';
 import { quantityTimesPrice } from '@utils/money.util';
 import type {
@@ -99,12 +100,14 @@ class FakeQuotations implements IQuotationRepository {
 		from: readonly QuotationStatus[],
 		to: QuotationStatus,
 		patch: object,
-		actor: { userId: string },
+		actor: { userId: string; inTx?: (tx: never, row: never) => Promise<void> },
 	) {
 		const row = await this.findById(id);
 		if (!row || !from.includes(row.status)) return null;
 		this.log(id, row.status, to, actor.userId);
-		return Object.assign(row, patch, { status: to });
+		const updated = Object.assign(row, patch, { status: to });
+		await actor.inTx?.('tx' as never, updated as never);
+		return updated;
 	}
 	async createRevision(id: string, from: readonly QuotationStatus[], actorUserId: string) {
 		const old = await this.findById(id);
@@ -484,5 +487,30 @@ describe('follow-up reminders (ERP-0066)', () => {
 		repo.rows = [sent('F', '2026-11-01T03:00:00Z', null)];
 		await service.publishFollowUpNotices(new Date('2026-11-16T01:00:00Z'));
 		expect(followUps.map((event) => event.data.stage)).toEqual(['sent_7d']);
+	});
+});
+
+/** P7-3: hands a hand-built service the audit writer and runner the container injects. */
+function arm<T extends object>(service: T, withRunner = false): AuditWriterDouble {
+	const audit = new AuditWriterDouble();
+	Object.assign(service, { audit }, withRunner ? { transactions: { run: async (work: (tx: unknown) => Promise<unknown>) => work('tx') } } : {});
+	return audit;
+}
+
+describe('K1 maker-checker on quotations (P7-3)', () => {
+	test('the owner approves their own SPH, audited as self-approved; a sales manager cannot', async () => {
+		const audit = arm(service);
+		const owner: TQuotationContext = { ...manager, roles: ['owner'] };
+		const own = await service.create(owner, body());
+		await service.submit(owner, own.id);
+		const approved = await service.decide(owner, own.id, { decision: 'approve' });
+		expect(approved.status).toBe('approved');
+		expect(audit.txEntries.map(({ entry }) => [entry.action, entry.targetType, entry.meta?.self_approved])).toEqual([
+			['quotation.approved', 'quotation', true],
+		]);
+		const salesManager: TQuotationContext = { ...manager, roles: ['sales'] };
+		const second = await service.create(salesManager, body());
+		await service.submit(salesManager, second.id);
+		await expect(service.decide(salesManager, second.id, { decision: 'approve' })).rejects.toBeInstanceOf(QuotationSelfApprovalError);
 	});
 });

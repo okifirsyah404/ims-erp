@@ -918,6 +918,12 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   columns); it leaves Goods receipts, stays billable for what arrived, and the
   project budget keeps only the received value. Verified: backend 1667,
   web-admin 230, locales 110, migration applied, UAT `uat/B-32.md` all Valid.
+- ERP-0200 P7-3 approval rule K1 (2026-11-29): nobody approves their own
+  document except the owner, who confirms a dialog and is recorded in the
+  audit log ("approved by its creator"); applies to purchase requests,
+  purchase orders, purchase returns, quotations, sales returns, leave and
+  overtime, and stock adjustments. Verified: target tests 152, UAT
+  `uat/P7-3.md` all Valid.
 - ERP-0197 B-14 license renewals by calendar (2026-11-29): renewing 1 Mar
   2027 – 29 Feb 2028 gives 1 Mar 2028 – 28 Feb 2029; a renewal paid or
   activated early keeps the customer (and the keys) on the current contract

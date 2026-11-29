@@ -66,6 +66,13 @@ const AUDIT_ACTION_LABELS = {
 	'cash_advance.approved': 'audit.actions.cash_advance.approved',
 	'payroll.approved': 'audit.actions.payroll.approved',
 	'export.performed': 'audit.actions.export.performed',
+	// P7-3 (K1): written for an owner self-approval (badge "self-approved").
+	'purchase_request.approved': 'audit.actions.purchase_request.approved',
+	'purchase_return.approved': 'audit.actions.purchase_return.approved',
+	'sales_return.approved': 'audit.actions.sales_return.approved',
+	'stock_adjustment.approved': 'audit.actions.stock_adjustment.approved',
+	'leave.approved': 'audit.actions.leave.approved',
+	'overtime.approved': 'audit.actions.overtime.approved',
 } as const;
 
 type TAuditActionKey = keyof typeof AUDIT_ACTION_LABELS;
@@ -87,6 +94,12 @@ const TARGET_TYPES = [
 	'cash_advance',
 	'payroll_run',
 	'export',
+	'purchase_request',
+	'purchase_return',
+	'sales_return',
+	'stock_adjustment',
+	'leave_request',
+	'overtime_request',
 ] as const;
 
 /** Remembers that the how-to panel was hidden (RF-29), per browser. */
