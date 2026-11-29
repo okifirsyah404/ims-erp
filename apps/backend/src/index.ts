@@ -13,7 +13,14 @@ import { registerHumanResource } from '@app/human-resource';
 import { registerWebhook } from '@app/webhook';
 import { registerQuotationFollowUpSchedule, startQuotationFollowUpWorker, startQuotationSentWorker } from '@app/sale';
 import { registerSupplierBillDueSchedule, startSupplierBillDueWorker } from '@app/finance';
-import { registerPayrollPayDaySchedule, startAgreementPdfWorker, startPayrollPayDayWorker, startPayslipPdfWorker } from '@app/human-resource';
+import {
+	registerPayrollPayDaySchedule,
+	registerWorkReportReminderSchedule,
+	startAgreementPdfWorker,
+	startPayrollPayDayWorker,
+	startPayslipPdfWorker,
+	startWorkReportReminderWorker,
+} from '@app/human-resource';
 import { registerAutomation, startOutboxWorker, startWhatsappWorker } from '@app/automation';
 import { registerFinance } from '@app/finance';
 import { registerTax } from '@app/tax';
@@ -193,6 +200,8 @@ const quotationFollowUpWorker = startQuotationFollowUpWorker();
 const billDueWorker = startSupplierBillDueWorker();
 // ERP-0120: the daily payroll draft tick, same switch.
 const payrollPayDayWorker = startPayrollPayDayWorker();
+// B-44 (LK-3): the evening daily-report reminder, same switch.
+const workReportReminderWorker = startWorkReportReminderWorker();
 startWorkers(
 	[
 		startAvatarWorker(),
@@ -212,6 +221,7 @@ startWorkers(
 		...(quotationFollowUpWorker ? [quotationFollowUpWorker] : []),
 		...(billDueWorker ? [billDueWorker] : []),
 		...(payrollPayDayWorker ? [payrollPayDayWorker] : []),
+		...(workReportReminderWorker ? [workReportReminderWorker] : []),
 	],
 	(error) => pinoLogger.error({ err: error }, 'background worker error'),
 );
@@ -237,6 +247,12 @@ if (payrollPayDayWorker) {
 	await registerPayrollPayDaySchedule().then(
 		() => pinoLogger.info('payroll payday schedule registered'),
 		(error: unknown) => pinoLogger.error({ err: error }, 'payroll payday schedule not registered'),
+	);
+}
+if (workReportReminderWorker) {
+	await registerWorkReportReminderSchedule().then(
+		() => pinoLogger.info('daily report reminder schedule registered'),
+		(error: unknown) => pinoLogger.error({ err: error }, 'daily report reminder schedule not registered'),
 	);
 }
 if (mailWorker) {

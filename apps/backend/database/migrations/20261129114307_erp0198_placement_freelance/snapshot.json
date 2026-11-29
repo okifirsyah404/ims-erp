@@ -1,0 +1,261 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "184ba1d0-268b-4361-9e46-31d909b541c8",
+  "prevIds": [
+    "6fa1bb6b-4480-4f2f-825d-4840a38f54a2"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "human_resource",
+        "employees",
+        "placement"
+      ],
+      "writes": [
+        "s|col|human_resource.employees.placement",
+        "n|col|human_resource.employees.placement",
+        "e|col|human_resource.employees.placement"
+      ],
+      "reads": [
+        "n|tbl|human_resource.employees",
+        "n|sch|human_resource"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "human_resource",
+        "employees",
+        "freelance_rate_type"
+      ],
+      "writes": [
+        "s|col|human_resource.employees.freelance_rate_type",
+        "n|col|human_resource.employees.freelance_rate_type",
+        "e|col|human_resource.employees.freelance_rate_type"
+      ],
+      "reads": [
+        "n|tbl|human_resource.employees",
+        "n|sch|human_resource"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "human_resource",
+        "employees",
+        "freelance_daily_rate"
+      ],
+      "writes": [
+        "s|col|human_resource.employees.freelance_daily_rate",
+        "n|col|human_resource.employees.freelance_daily_rate",
+        "e|col|human_resource.employees.freelance_daily_rate"
+      ],
+      "reads": [
+        "n|tbl|human_resource.employees",
+        "n|sch|human_resource"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "project",
+        "tasks",
+        "field_start_time"
+      ],
+      "writes": [
+        "s|col|project.tasks.field_start_time",
+        "n|col|project.tasks.field_start_time",
+        "e|col|project.tasks.field_start_time"
+      ],
+      "reads": [
+        "n|tbl|project.tasks",
+        "n|sch|project"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "human_resource",
+        "employees"
+      ],
+      "writes": [
+        "s|ck|human_resource.employees.employees_placement_check",
+        "n|ck|human_resource.employees.employees_placement_check",
+        "e|ck|human_resource.employees.employees_placement_check",
+        "n|con|human_resource.employees.employees_placement_check"
+      ],
+      "reads": [
+        "n|tbl|human_resource.employees",
+        "n|sch|human_resource",
+        "n|col|human_resource.employees.placement"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "human_resource",
+        "employees"
+      ],
+      "writes": [
+        "s|ck|human_resource.employees.employees_freelance_rate_type_check",
+        "n|ck|human_resource.employees.employees_freelance_rate_type_check",
+        "e|ck|human_resource.employees.employees_freelance_rate_type_check",
+        "n|con|human_resource.employees.employees_freelance_rate_type_check"
+      ],
+      "reads": [
+        "n|tbl|human_resource.employees",
+        "n|sch|human_resource",
+        "n|col|human_resource.employees.freelance_rate_type"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "human_resource",
+        "employees"
+      ],
+      "writes": [
+        "s|ck|human_resource.employees.employees_freelance_daily_rate_check",
+        "n|ck|human_resource.employees.employees_freelance_daily_rate_check",
+        "e|ck|human_resource.employees.employees_freelance_daily_rate_check",
+        "n|con|human_resource.employees.employees_freelance_daily_rate_check"
+      ],
+      "reads": [
+        "n|tbl|human_resource.employees",
+        "n|sch|human_resource",
+        "n|col|human_resource.employees.freelance_daily_rate"
+      ]
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "human_resource",
+        "employees"
+      ],
+      "writes": [
+        "s|ck|human_resource.employees.employees_employment_type_check"
+      ],
+      "reads": [
+        "n|tbl|human_resource.employees",
+        "n|sch|human_resource",
+        "n|col|human_resource.employees.employment_type",
+        "e|col|human_resource.employees.employment_type"
+      ],
+      "sqlHash": "0185b239a8d4af57"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "employees",
+        "name": "placement",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'office'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "employees",
+        "name": "freelance_rate_type",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "employees",
+        "name": "freelance_daily_rate",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "project",
+        "table": "tasks",
+        "name": "field_start_time",
+        "type": "varchar(5)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "employees",
+        "name": "employees_placement_check",
+        "value": "placement IN ('office', 'field')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "employees",
+        "name": "employees_freelance_rate_type_check",
+        "value": "freelance_rate_type IS NULL OR freelance_rate_type IN ('daily', 'lump_sum')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "employees",
+        "name": "employees_freelance_daily_rate_check",
+        "value": "freelance_daily_rate IS NULL OR freelance_daily_rate >= 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"human_resource\",\"employees\",\"employees_employment_type_check\"]",
+      "set": {
+        "value": "employment_type IN ('permanent', 'contract', 'probation', 'internship', 'outsourced', 'freelance')"
+      }
+    }
+  ]
+}

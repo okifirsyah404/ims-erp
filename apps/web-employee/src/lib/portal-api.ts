@@ -275,3 +275,91 @@ export const myTasksQueryOptions = (status?: TTaskStatus) =>
 
 export const setMyTaskStatus = (id: string, status: TTaskStatus) =>
 	sendData<TMyTask>('POST', `/human-resources/me/tasks/${id}/status`, { status });
+
+/* ----------------------------- B-44 daily work reports ----------------------------- */
+
+export type TWorkReportPhoto = { id: string; fileName: string; url: string };
+export type TWorkReport = {
+	id: string;
+	reportDate: string;
+	workDone: string;
+	projectId: string | null;
+	taskId: string | null;
+	hoursWorked: string;
+	obstacles: string | null;
+	planTomorrow: string | null;
+	submittedAt: string;
+	isLate: boolean;
+	photos: TWorkReportPhoto[];
+};
+export type TWorkReportDay = { date: string; status: 'filed' | 'catchUp' | 'missing' | 'leave'; report: TWorkReport | null };
+export type TWorkReportPeriod = {
+	periodType: 'week' | 'month';
+	start: string;
+	end: string;
+	figures: {
+		workingDays: number;
+		filed: number;
+		missing: number;
+		late: number;
+		hours: number;
+		attendanceDays: number;
+		leaveDays: number;
+		overtimeHours: number;
+		tasksDone: number;
+		projectTasksDone: number;
+	};
+	days: TWorkReportDay[];
+	review: {
+		employeeSummary: string | null;
+		employeePlan: string | null;
+		scoreAttendance: number | null;
+		scoreTimeliness: number | null;
+		scoreQuality: number | null;
+		scoreCompleteness: number | null;
+		reviewerComment: string | null;
+		reviewedAt: string | null;
+	} | null;
+};
+export type TWorkReportInput = {
+	reportDate: string;
+	workDone: string;
+	projectId: string | null;
+	hoursWorked: number;
+	obstacles: string | null;
+	planTomorrow: string | null;
+};
+
+export const myWorkReportsQueryOptions = () =>
+	queryOptions({
+		queryKey: ['employee-portal', 'work-reports'] as const,
+		queryFn: () => getData<TWorkReportDay[]>('/human-resources/me/work-reports'),
+	});
+export const myWorkReportPeriodQueryOptions = (periodType: 'week' | 'month', date: string) =>
+	queryOptions({
+		queryKey: ['employee-portal', 'work-reports', 'period', periodType, date] as const,
+		queryFn: () => getData<TWorkReportPeriod>(`/human-resources/me/work-reports/period${query({ periodType, date })}`),
+	});
+export const saveMyWorkReport = (body: TWorkReportInput) => sendData<TWorkReport>('PUT', '/human-resources/me/work-reports', body);
+export const saveMyWorkReportSummary = (body: { periodType: 'week' | 'month'; date: string; summary: string | null; plan: string | null }) =>
+	sendData<TWorkReportPeriod>('PUT', '/human-resources/me/work-reports/period/summary', body);
+export const removeMyWorkReportPhoto = (reportId: string, photoId: string) =>
+	sendData<TWorkReport>('DELETE', `/human-resources/me/work-reports/${reportId}/photos/${photoId}`);
+
+/** Multipart upload of one photo; the JSON helpers cannot send a FormData body. */
+export async function uploadMyWorkReportPhoto(reportId: string, file: File): Promise<TWorkReport> {
+	const form = new FormData();
+	form.set('file', file);
+	const response = await fetch(`${API_URL}/human-resources/me/work-reports/${reportId}/photos`, {
+		method: 'POST',
+		credentials: 'include',
+		headers: { 'Accept-Language': currentLanguage(), ...organizationHeaders() },
+		body: form,
+	});
+	const text = await response.text();
+	const envelope = (text ? JSON.parse(text) : {}) as TApiResponse<TWorkReport>;
+	if (!response.ok || !envelope.data) {
+		throw new Error(envelope.errors?.[0]?.message ?? envelope.message ?? `Request failed (${response.status})`);
+	}
+	return envelope.data;
+}

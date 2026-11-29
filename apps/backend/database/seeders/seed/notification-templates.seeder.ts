@@ -114,6 +114,14 @@ export const NOTIFICATION_TEMPLATE_SEEDS: ReadonlyArray<{
 		bodyTemplate: 'Your payslip for {{period}} can be downloaded from your account page.',
 		variables: ['period'],
 	},
+	{
+		// B-44 (LK-3): the evening reminder.
+		code: 'hr.work_report_missing',
+		name: 'Daily report missing',
+		subjectTemplate: 'Daily report {{date}} not filled in yet',
+		bodyTemplate: 'Your daily work report for {{date}} has not been filled in yet. Fill it in from the employee portal.',
+		variables: ['date'],
+	},
 ];
 
 /**

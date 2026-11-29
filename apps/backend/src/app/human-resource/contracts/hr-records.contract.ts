@@ -117,6 +117,15 @@ export const salaryBodySchema = z.object({
 
 export const salaryPeriodQuerySchema = z.object({ period: periodSchema });
 
+/** B-45: the freelance pay recap period, at most 62 days. */
+export const freelancePayQuerySchema = z
+	.object({ from: z.iso.date(), to: z.iso.date() })
+	.refine((value) => value.from <= value.to, { message: 'from must not be after to', path: ['to'] })
+	.refine((value) => (Date.parse(value.to) - Date.parse(value.from)) / 86_400_000 <= 62, {
+		message: 'The period is at most 62 days',
+		path: ['to'],
+	});
+
 export const recordIdParamSchema = z.object({ id: z.uuid() });
 
 export type TAttendanceEntry = z.output<typeof attendanceEntrySchema>;

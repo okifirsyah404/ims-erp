@@ -7,7 +7,7 @@ import type { ExportedNotificationService } from '@app/notification/services/exp
 import { ATTENDANCE_REPOSITORY_TOKEN, HR_PEOPLE_SERVICE_TOKEN, LEAVE_REPOSITORY_TOKEN } from '../constants/di';
 import type { THrScope, TLeaveBody, TOvertimeBody, TRequestListQuery } from '../contracts/hr-records.contract';
 import type { IAttendanceRepository, ILeaveRepository } from '../contracts/hr-records.repository.interface';
-import { HrNotFoundError, LeaveInvalidError, RequestStateError, SelfDecisionError } from '../errors/hr.errors';
+import { HrNotFoundError, LeaveInvalidError, RequestStateError, SelfDecisionError, FreelanceNotEligibleError } from '../errors/hr.errors';
 import { leaveDates, periodRange } from '../utils/hr';
 import { type HrPeopleService, personOf, type TPersonRef } from './people.service';
 
@@ -100,7 +100,9 @@ export class LeaveService {
 	}
 
 	async createLeave(scope: THrScope, actorUserId: string, body: TLeaveBody): Promise<TLeaveView> {
-		await this.employees.requireActive(scope, body.employeeId);
+		const employee = await this.employees.requireActive(scope, body.employeeId);
+		// B-45 (KL-3): no leave quota for a freelance employee.
+		if (employee.employmentType === 'freelance') throw new FreelanceNotEligibleError('leave');
 		const type = await this.repository.findType(body.leaveTypeId);
 		if (!type) throw new HrNotFoundError('leaveType');
 		if (!type.isActive) throw new LeaveInvalidError('typeInactive');
@@ -262,7 +264,9 @@ export class LeaveService {
 	}
 
 	async createOvertime(scope: THrScope, actorUserId: string, body: TOvertimeBody): Promise<TOvertimeView> {
-		await this.employees.requireActive(scope, body.employeeId);
+		const employee = await this.employees.requireActive(scope, body.employeeId);
+		// B-45 (KL-3): freelance days are paid as freelance days, not overtime.
+		if (employee.employmentType === 'freelance') throw new FreelanceNotEligibleError('overtime');
 		const created = await this.repository.createOvertime({
 			...body,
 			hours: body.hours.toFixed(2),

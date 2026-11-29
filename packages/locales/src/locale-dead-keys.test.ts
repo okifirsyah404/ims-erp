@@ -119,6 +119,14 @@ const DYNAMIC_PREFIXES = [
 	// B-41: SalesPdfUnavailableError / SalesNotShareableError compose their keys.
 	'sales.pdfUnavailable.',
 	'sales.notShareable.',
+	// B-44: work report errors compose their keys; day statuses come from server values.
+	'hr.workReport.',
+	'hr:workReports.status.',
+	// B-45: FreelanceNotEligibleError composes its key; placement / pay type / worker labels come from server values.
+	'hr.freelance.',
+	'hr:placement.',
+	'hr:freelanceRate.',
+	'projects:worker.',
 	// The code number settings page labels server values (schema, code type,
 	// reset policy) by composing the key.
 	'settings:numbering.section.',

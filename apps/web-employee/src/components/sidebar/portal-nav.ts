@@ -6,6 +6,7 @@ import {
 	FileText,
 	FolderKanban,
 	House,
+	NotebookPen,
 	Timer,
 	PenLine,
 	Wallet,
@@ -54,9 +55,12 @@ export const portalNavSections: TPortalNavSection[] = [
 		items: [
 			{ titleKey: 'item.attendance', url: '/attendance', icon: CalendarCheck, mobile: true, phase: 'a' },
 			{ titleKey: 'item.schedule', url: '/schedule', icon: CalendarClock, phase: 'a' },
-			{ titleKey: 'item.leave', url: '/leave', icon: CalendarOff, mobile: true, phase: 'a' },
+			{ titleKey: 'item.leave', url: '/leave', icon: CalendarOff, phase: 'a' },
 			{ titleKey: 'item.overtime', url: '/overtime', icon: Timer, phase: 'a' },
 			{ titleKey: 'item.hrTasks', url: '/tasks', icon: ClipboardList, mobile: true, phase: 'a' },
+			// B-44 (LK-1): the daily work report, for every employee. Filed every
+			// day, so it takes leave's place in the mobile bottom bar.
+			{ titleKey: 'item.workReports', url: '/reports', icon: NotebookPen, mobile: true, phase: 'a' },
 		],
 	},
 	{

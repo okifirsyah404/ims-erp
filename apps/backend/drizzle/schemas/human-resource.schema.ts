@@ -27,6 +27,7 @@ import {
 	integer,
 	numeric,
 	pgSchema,
+	smallint,
 	text,
 	uniqueIndex,
 	uuid,
@@ -48,8 +49,18 @@ export const EMPLOYMENT_TYPES = [
 	'probation',
 	'internship',
 	'outsourced',
+	/** B-45 (KL-3): field technician paid per day or per job; no leave quota, no monthly salary. */
+	'freelance',
 ] as const;
 export type EmploymentType = (typeof EMPLOYMENT_TYPES)[number];
+
+/** B-45 (KL-1, KL-11): where an employee works by default. */
+export const PLACEMENTS = ['office', 'field'] as const;
+export type Placement = (typeof PLACEMENTS)[number];
+
+/** B-45 (KL-4): how a freelance employee is paid. */
+export const FREELANCE_RATE_TYPES = ['daily', 'lump_sum'] as const;
+export type FreelanceRateType = (typeof FREELANCE_RATE_TYPES)[number];
 
 export const WORK_TYPES = ['onsite', 'remote', 'hybrid'] as const;
 export type WorkType = (typeof WORK_TYPES)[number];
@@ -136,6 +147,12 @@ export const employees = humanResourceSchema.table(
 		employmentStatus: text('employment_status').notNull().default('active'),
 		employmentType: text('employment_type').notNull().default('permanent'),
 		workType: text('work_type').notNull().default('onsite'),
+		/** B-45 (KL-1): office or field, a default not a limit (KL-7). */
+		placement: text('placement').$type<Placement>().notNull().default('office'),
+		/** B-45 (KL-4): daily or lump_sum, freelance only. */
+		freelanceRateType: text('freelance_rate_type').$type<FreelanceRateType>(),
+		/** B-45 (KL-4): IDR minor units per valid day, when paid daily. */
+		freelanceDailyRate: bigint('freelance_daily_rate', { mode: 'number' }),
 		/** Unix milliseconds, not a business date (shipped that way in ERP-0034). */
 		hireDate: unixTimestampNullable('hire_date'),
 		terminationDate: unixTimestampNullable('termination_date'),
@@ -163,11 +180,20 @@ export const employees = humanResourceSchema.table(
 		),
 		check(
 			'employees_employment_type_check',
-			sql`employment_type IN ('permanent', 'contract', 'probation', 'internship', 'outsourced')`,
+			sql`employment_type IN ('permanent', 'contract', 'probation', 'internship', 'outsourced', 'freelance')`,
 		),
 		check(
 			'employees_work_type_check',
 			sql`work_type IN ('onsite', 'remote', 'hybrid')`,
+		),
+		check('employees_placement_check', sql`placement IN ('office', 'field')`),
+		check(
+			'employees_freelance_rate_type_check',
+			sql`freelance_rate_type IS NULL OR freelance_rate_type IN ('daily', 'lump_sum')`,
+		),
+		check(
+			'employees_freelance_daily_rate_check',
+			sql`freelance_daily_rate IS NULL OR freelance_daily_rate >= 0`,
 		),
 		check(
 			'employees_ptkp_status_check',
@@ -543,6 +569,113 @@ export const employeeSalaryRecords = humanResourceSchema.table(
 		),
 	],
 );
+
+/* ------------------------------------------------------------------------ *
+ * human_resource.work_reports / work_report_photos / work_report_reviews (B-44)
+ * ------------------------------------------------------------------------ */
+
+/** B-44 (LK-4): the period a work report review covers. */
+export const WORK_REPORT_PERIOD_TYPES = ['week', 'month'] as const;
+export type WorkReportPeriodType = (typeof WORK_REPORT_PERIOD_TYPES)[number];
+
+/** B-44 (LK-1 to LK-3): one daily work report per employee and date. */
+export const workReports = humanResourceSchema.table(
+	'work_reports',
+	{
+		id: id(),
+		/** Logical reference to auth.organizations.id — cross-module FK omitted. */
+		organizationId: text('organization_id'),
+		employeeId: uuid('employee_id')
+			.notNull()
+			.references(() => employees.id, { onDelete: 'restrict' }),
+		reportDate: date('report_date').notNull(),
+		workDone: text('work_done').notNull(),
+		/** Logical reference to project.projects.id — cross-module FK omitted. */
+		projectId: uuid('project_id'),
+		/** Logical reference to project.tasks.id — cross-module FK omitted. */
+		taskId: uuid('task_id'),
+		hoursWorked: numeric('hours_worked', { precision: 5, scale: 2 }).notNull().default('0'),
+		obstacles: text('obstacles'),
+		planTomorrow: text('plan_tomorrow'),
+		submittedAt: unixTimestamp('submitted_at').notNull(),
+		isLate: boolean('is_late').notNull().default(false),
+		/** Logical reference to auth.users.id. */
+		recordedBy: text('recorded_by'),
+		...timestamps,
+	},
+	(table) => [
+		uniqueIndex('work_reports_employee_date_uq')
+			.on(table.employeeId, table.reportDate)
+			.where(sql`deleted_at IS NULL`),
+		index('work_reports_report_date_idx').on(table.reportDate),
+		index('work_reports_project_id_idx').on(table.projectId),
+		check('work_reports_hours_check', sql`hours_worked >= 0 AND hours_worked <= 24`),
+	],
+);
+
+/** B-44 (LK-2): photo evidence of a daily report (at most 5 live). */
+export const workReportPhotos = humanResourceSchema.table(
+	'work_report_photos',
+	{
+		id: id(),
+		workReportId: uuid('work_report_id')
+			.notNull()
+			.references(() => workReports.id, { onDelete: 'restrict' }),
+		storageKey: text('storage_key').notNull(),
+		fileName: varchar('file_name', { length: 200 }).notNull(),
+		contentType: varchar('content_type', { length: 100 }).notNull(),
+		sizeBytes: integer('size_bytes').notNull(),
+		...timestamps,
+	},
+	(table) => [
+		index('work_report_photos_report_id_idx').on(table.workReportId),
+		check('work_report_photos_size_check', sql`size_bytes > 0`),
+	],
+);
+
+/** B-44 (LK-4 to LK-6): a weekly or monthly report: the employee's summary and the owner's scores. */
+export const workReportReviews = humanResourceSchema.table(
+	'work_report_reviews',
+	{
+		id: id(),
+		/** Logical reference to auth.organizations.id — cross-module FK omitted. */
+		organizationId: text('organization_id'),
+		employeeId: uuid('employee_id')
+			.notNull()
+			.references(() => employees.id, { onDelete: 'restrict' }),
+		periodType: text('period_type').$type<WorkReportPeriodType>().notNull(),
+		periodStart: date('period_start').notNull(),
+		periodEnd: date('period_end').notNull(),
+		employeeSummary: text('employee_summary'),
+		employeePlan: text('employee_plan'),
+		scoreAttendance: smallint('score_attendance'),
+		scoreTimeliness: smallint('score_timeliness'),
+		scoreQuality: smallint('score_quality'),
+		scoreCompleteness: smallint('score_completeness'),
+		reviewerComment: text('reviewer_comment'),
+		/** Logical reference to auth.users.id; only the owner reviews (LK-5). */
+		reviewedBy: text('reviewed_by'),
+		reviewedAt: unixTimestampNullable('reviewed_at'),
+		...timestamps,
+	},
+	(table) => [
+		uniqueIndex('work_report_reviews_period_uq')
+			.on(table.employeeId, table.periodType, table.periodStart)
+			.where(sql`deleted_at IS NULL`),
+		check('work_report_reviews_period_type_check', sql`period_type IN ('week', 'month')`),
+		check('work_report_reviews_period_check', sql`period_end >= period_start`),
+		check('work_report_reviews_score_attendance_check', sql`score_attendance IS NULL OR score_attendance BETWEEN 1 AND 5`),
+		check('work_report_reviews_score_timeliness_check', sql`score_timeliness IS NULL OR score_timeliness BETWEEN 1 AND 5`),
+		check('work_report_reviews_score_quality_check', sql`score_quality IS NULL OR score_quality BETWEEN 1 AND 5`),
+		check('work_report_reviews_score_completeness_check', sql`score_completeness IS NULL OR score_completeness BETWEEN 1 AND 5`),
+	],
+);
+
+export type TWorkReportSelect = typeof workReports.$inferSelect;
+export type TWorkReportInsert = typeof workReports.$inferInsert;
+export type TWorkReportPhotoSelect = typeof workReportPhotos.$inferSelect;
+export type TWorkReportReviewSelect = typeof workReportReviews.$inferSelect;
+export type TWorkReportReviewInsert = typeof workReportReviews.$inferInsert;
 
 /* ------------------------------------------------------------------------ *
  * human_resource.settings / code_numberings
