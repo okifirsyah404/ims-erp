@@ -95,6 +95,11 @@ export interface ILicensingRepository {
 	findApplication(id: string): Promise<TLicenseApplicationSelect | null>;
 	createApplication(data: Omit<TLicenseApplicationInsert, 'id' | 'createdAt' | 'updatedAt' | 'deletedAt'>): Promise<TLicenseApplicationSelect>;
 	updateApplication(id: string, data: Partial<TLicenseApplicationInsert>): Promise<TLicenseApplicationSelect | null>;
+	/**
+	 * B-14 (T-3): ids of the given applications that have a live contract (any
+	 * status) or an API key (any status): their code and source are locked.
+	 */
+	applicationsInUse(ids: string[]): Promise<Set<string>>;
 
 	paginateContracts(query: TContractListQuery & { dueBefore?: string }): Promise<TPaginationResult<TContractRow>>;
 	findContract(id: string): Promise<TContractRow | null>;
@@ -117,6 +122,13 @@ export interface ILicensingRepository {
 	 * `renewedFromContractId` is given.
 	 */
 	listRenewalCandidates(renewedFromContractId?: string): Promise<TLicenseContractSelect[]>;
+	/**
+	 * B-14 (T-2): active renewals whose period has started (`start_date <=
+	 * today`): their old contract is switched over (marked renewed, keys
+	 * moved) if that has not happened yet. Narrowed like
+	 * {@link listRenewalCandidates}.
+	 */
+	listStartedRenewals(today: string, renewedFromContractId?: string): Promise<TLicenseContractSelect[]>;
 	/**
 	 * Moves the live keys of a renewed contract to its renewal; a key that
 	 * expired with the old contract gets the new end.

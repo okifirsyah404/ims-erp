@@ -12,6 +12,56 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-11-29 - B-14 calendar license renewals and locked application codes (ERP-0197)
+
+**Scope.** Task B-14 (T-2, T-3; priority Sedang, asked into the code map),
+from `main` (`89788b53`). Independent of B-33 (PR #194).
+
+**Gate 1.** Read `docs/database/docs.dbml` (`project.license_applications`,
+`license_contracts`, `license_keys`, `license_api_keys`, `license_events`).
+No table, column, index or status change: `docs/database/` reviewed and
+unchanged.
+
+**Gate 2 (manual grill, answers).** Period: the old period's whole calendar
+months (1 Mar 2027 – 29 Feb 2028 = 12), else the billing cycle's months, else
+its length in days; a day the target month lacks becomes the month end.
+Switch-over: an activated renewal whose `start_date` is later stays `active`
+while the old contract keeps running with the keys; once `start_date <= today`
+the old contract becomes `renewed` and the keys move (guarded on the old
+status, so once). Checked on every register read, on key validation through
+the license API and by the existing daily `license.due` job (no new job, no
+new status). No due reminder for a contract whose renewal is already active.
+Lock: code **and** source of an application with a live contract (any status)
+or a live API key; name, vendor and description stay editable. Events:
+`renewed` with result `scheduled` at early activation, `ok` at the switch.
+
+**Backend.** `project/utils/license.ts` (`addMonths`, `wholeMonths`,
+`CYCLE_MONTHS`, `renewalPeriod` by calendar), `LicensingService`
+(`activateDraft` schedules or switches, new `switchOver` /
+`switchStartedRenewals`, `activatePaidRenewals` also switches started
+renewals, `publishDueNotices` skips renewed contracts, `listApplications`
+returns `inUse`, `updateApplication` throws `ApplicationLockedError`, detail
+`keySwitchOn` and `renewal.startDate`), repository `applicationsInUse` and
+`listStartedRenewals`. Error `licensing.applicationLocked` (api en+id).
+
+**Web-admin.** Applications dialog: code and source disabled with "Locked"
+text when the application is in use (hint mentions the lock); contract page:
+"the keys move on {date}" under the period. Locales `licensing` en+id.
+
+**Checks.**
+- `bun test test/unit/licensing.service.test.ts test/unit/license-api.service.test.ts`: 34 pass.
+- `bun run test` (root): 8/8 (backend 1730, web-admin 241, locales 110, portal 70). `bun run lint`: 0 errors. tsc backend and web-admin clean; web-admin build clean.
+- `bun docs/database/validate-dbml.ts`: OK (no change). `gen-role-permission.ts`: 823 routes, no route change.
+- UAT `docs/adjustment/5-pengerjaan/uat/B-14.md`: 4/4 Valid on the dev database: DEMO/LIC/B14/0001 (1 Mar 2027 – 29 Feb 2028) renewed as 1 Mar 2028 – 28 Feb 2029; activated early, the old contract keeps the key, both pages say the keys move on 1 March 2028; DEMO-B14 code change → 422 with the message, vendor change → 200; `finance_seed` renew → 403.
+
+**Seed (A-10).** New `license-demo.seeder.ts` (application `DEMO-B14`, active
+contract `DEMO/LIC/B14/0001` with one vendor key), registered in
+`seeders/index.ts`; second run inserted 0 rows.
+
+**docs/database/.** Reviewed, unchanged (no structural change).
+
+**Next task.** B-45 (data part) per `peta-kode-dafrin.md`, after the owner's
+call on its daily-report dependency (B-44).
 ## 2026-11-29 - B-33 PPh 23 withheld by the customer on a receipt (ERP-0199)
 
 **Renumbered.** Claimed as ERP-0196, which P7-2 (#196) took on `main` first; B-33 is ERP-0199 (ERP-0197 = B-14, ERP-0198 = B-45). The migration folder keeps its first name `20261129101538_erp0196_receipt_withholding` (already applied to the dev database; the name is only a label).

@@ -1605,6 +1605,7 @@ Laporkan hanya: file yang diubah dan hasil test.
 | web-admin | `apps/web-admin/src/routes/_authed/subscription/applications/index.tsx`, `apps/web-admin/src/routes/_authed/subscription/$contractId/index.tsx` | Isian kode terkunci; info "kunci pindah pada {tanggal}" |
 | locale | `packages/locales/src/{en,id}/licensing.ts`, `api.ts` | Teks |
 | test | `apps/backend/test/unit/licensing.service.test.ts`, `license-api.service.test.ts` | 2028-02-29 → 2029-02-28; perpanjangan dini tidak memindah kunci sebelum mulai |
+| tambahan (dikerjakan 29/11) | `project/repositories/licensing.repository.ts` (`applicationsInUse`, `listStartedRenewals`), `project/contracts/licensing.contract.ts`, `project/services/license-api.service.ts` (komentar), web-admin `lib/license-api.ts`, seeder `license-demo.seeder.ts` + `seeders/index.ts` | `license-due.worker.ts` tidak diubah: job harian sudah memanggil pemeriksaan yang sama (`activatePaidRenewals` kini juga memindah perpanjangan yang sudah mulai); sumber aplikasi ikut dikunci bersama kode |
 
 - **Skema/migrasi:** Tidak.
 - **UAT:**

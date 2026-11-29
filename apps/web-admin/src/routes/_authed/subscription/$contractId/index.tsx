@@ -203,6 +203,11 @@ function ContractDetailPage() {
 						{data.isExpired && data.daysLeft !== null && (
 							<div className='text-xs text-destructive'>{t('licensing:timing.daysAgo', { count: -data.daysLeft })}</div>
 						)}
+						{data.keySwitchOn && (
+							<div className='text-xs text-muted-foreground'>
+								{t('licensing:detail.keySwitch', { date: formatBusinessDate(data.keySwitchOn, i18n.language) })}
+							</div>
+						)}
 					</Detail>
 					<Detail label={t('licensing:field.value')}>
 						{formatIdr(data.contractValue)} · {t(`licensing:cycle.${data.billingCycle}`)}

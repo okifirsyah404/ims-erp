@@ -463,6 +463,7 @@ const api = {
 	'licensing.notFound.contract': 'License contract not found',
 	'licensing.notFound.key': 'License key not found',
 	'licensing.applicationCodeTaken': 'Another application already uses this code',
+	'licensing.applicationLocked': 'The application already has a contract or an API key; its code and source can no longer change',
 	'licensing.contract.customer': 'The customer is missing or inactive',
 	'licensing.contract.application': 'The application is missing or retired',
 	'licensing.contract.order': 'The sales order is missing or belongs to another customer',
