@@ -185,6 +185,17 @@ export class AdjustmentRepository implements IAdjustmentRepository {
 			.orderBy(asc(stockAdjustmentItems.createdAt), asc(stockAdjustmentItems.id));
 	}
 
+	async setLineCosts(costs: readonly { lineId: string; unitCost: number }[], tx?: TTx): Promise<void> {
+		const executor = tx ?? this.database;
+		const now = new Date();
+		for (const cost of costs) {
+			await executor
+				.update(stockAdjustmentItems)
+				.set({ unitCost: cost.unitCost, updatedAt: now })
+				.where(and(eq(stockAdjustmentItems.id, cost.lineId), isNull(stockAdjustmentItems.deletedAt)));
+		}
+	}
+
 	/** Inserts many lines in one statement. */
 	async createLines(
 		lines: readonly TAdjustmentLineData[],

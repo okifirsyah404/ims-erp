@@ -157,6 +157,23 @@ export class AdjustmentCodeTakenError extends AppError {
 }
 
 /** An adjustment transition is not legal from its current status. */
+/**
+ * A line that adds stock has no cost: none was entered and the balance has
+ * no average cost yet (PH-ADJ, FU8). Entering the price at approval fixes it.
+ */
+export class AdjustmentCostMissingError extends AppError {
+	constructor(name: string) {
+		super(422, 'inventory.adjustmentCostMissing', `Item ${name} has no cost price yet. Enter the price before posting.`, { name });
+	}
+}
+
+/** The same item appears twice for one storage location on an adjustment. */
+export class AdjustmentDuplicateLineError extends AppError {
+	constructor(name: string) {
+		super(422, 'inventory.adjustmentDuplicateLine', `Item ${name} appears twice for the same storage location`, { name });
+	}
+}
+
 export class AdjustmentTransitionError extends AppError {
 	constructor(from: string, to: string) {
 		super(

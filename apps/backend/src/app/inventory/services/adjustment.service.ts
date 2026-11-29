@@ -23,6 +23,8 @@ import type { TTx } from '@drizzle/types';
 import { INVENTORY_NUMBERING_SERVICE_TOKEN } from '../constants/di';
 import type { InventoryNumberingService } from './inventory-numbering.service';
 import {
+	AdjustmentCostMissingError,
+	AdjustmentDuplicateLineError,
 	AdjustmentHasNoLinesError,
 	AdjustmentNotFoundError,
 	AdjustmentTransitionError,
@@ -127,6 +129,12 @@ export type TAdjustmentDetail = {
 	 * Absent on the write paths, which the client re-reads anyway.
 	 */
 	names?: TAdjustmentNames;
+	/**
+	 * PH-ADJ: the average cost (IDR minor units) of each line's balance, keyed
+	 * by line id; `null` when the balance has none yet. The controller strips it
+	 * for callers without `product:read_cost`.
+	 */
+	averageCosts?: Record<string, number | null>;
 };
 
 /** Names for the product and person ids a document carries. */
@@ -213,7 +221,25 @@ export class AdjustmentService {
 	): Promise<TAdjustmentDetail> {
 		const adjustment = await this.requireDocument(id, organizationId);
 		const lines = await this.adjustmentRepository.listLines(id);
-		return { adjustment, lines, names: await this.namesFor(adjustment, lines) };
+		const [names, averages] = await Promise.all([this.namesFor(adjustment, lines), this.averageCosts(adjustment, lines)]);
+		return { adjustment, lines, names, averageCosts: Object.fromEntries(averages) };
+	}
+
+	/** The average cost of each line's balance (`null` = none yet), keyed by line id. */
+	private async averageCosts(
+		adjustment: TStockAdjustmentSelect,
+		lines: readonly TStockAdjustmentItemSelect[],
+	): Promise<Map<string, number | null>> {
+		const result = new Map<string, number | null>();
+		if (!adjustment.warehouseId || lines.length === 0) return result;
+		const { scopeOrganizationId } = await this.stockService.resolveScope(adjustment.warehouseId);
+		for (const line of lines) {
+			if (!line.productId) continue;
+			const balance = await this.stockService.balanceFor(scopeOrganizationId, adjustment.warehouseId, line.productId, line.binId);
+			const average = Number(balance?.averageCost ?? 0);
+			result.set(line.id, average > 0 ? average : null);
+		}
+		return result;
 	}
 
 	/**
@@ -366,6 +392,12 @@ export class AdjustmentService {
 		id: string,
 		organizationId: string,
 		actor: TAdjustmentActor,
+		/**
+		 * PH-ADJ: unit costs (IDR minor units) the approver entered, by line id.
+		 * Only `product:read_cost` holders may send them (the controller drops
+		 * them otherwise).
+		 */
+		costs: Readonly<Record<string, number>> = {},
 	): Promise<TStockAdjustmentSelect> {
 		const adjustment = await this.requireDocument(id, organizationId);
 		// K1 (P7-3), checked before the transition so the refusal is a specific
@@ -374,11 +406,18 @@ export class AdjustmentService {
 			? decideMakerChecker({ makerUserId: adjustment.requestedBy, approver: { userId: actor.actorUserId, roles: actor.roles } })
 			: 'other';
 		if (verdict === 'refused') throw new SelfApprovalForbiddenError();
-		const patch = { approvedBy: actorAuditActor(actor).userId, approvedAt: new Date() };
-		if (verdict !== 'self') return this.transition(id, organizationId, 'approved', patch, actorAuditActor(actor));
-		// The owner's self-approval and its audit row commit together (ADR-0006 item 6).
 		if (!isLegalTransition(adjustment.status, 'approved')) throw new AdjustmentTransitionError(adjustment.status, 'approved');
+		// FU8: the counter enters no cost; a line that adds stock takes the
+		// approver's price, else the balance's average cost, else it is refused.
+		const lineCosts = await this.costsForApproval(adjustment, costs);
+		const patch = { approvedBy: actorAuditActor(actor).userId, approvedAt: new Date() };
+		if (verdict !== 'self') {
+			if (lineCosts.length > 0) await this.adjustmentRepository.setLineCosts(lineCosts);
+			return this.transition(id, organizationId, 'approved', patch, actorAuditActor(actor));
+		}
+		// The owner's self-approval and its audit row commit together (ADR-0006 item 6).
 		return this.database.transaction(async (tx) => {
+			if (lineCosts.length > 0) await this.adjustmentRepository.setLineCosts(lineCosts, tx);
 			const updated = await this.adjustmentRepository.update(id, { status: 'approved', ...patch }, tx);
 			if (!updated) throw new AdjustmentNotFoundError();
 			await this.audit.recordInTx(
@@ -396,13 +435,14 @@ export class AdjustmentService {
 		});
 	}
 
-	/** Moves `submitted → rejected`. */
+	/** Moves `submitted → rejected`; the reason is required (FU8) and shown on the document. */
 	async reject(
 		id: string,
 		organizationId: string,
+		reason: string,
 		actor: TAuditActor = SYSTEM_AUDIT_ACTOR,
 	): Promise<TStockAdjustmentSelect> {
-		return this.transition(id, organizationId, 'rejected', {}, actor);
+		return this.transition(id, organizationId, 'rejected', { rejectionReason: reason }, actor, { reason });
 	}
 
 	/** Moves `draft|submitted → cancelled`. */
@@ -494,6 +534,13 @@ export class AdjustmentService {
 				// path would either post a zero row (rejected by the schema
 				// check) or double-count the balance.
 				if (delta === 0) continue;
+
+				// FU8: an increase needs a cost. The approval stamped one; a line
+				// that only turned into an increase since then falls back to the
+				// average, and without one the whole posting is refused.
+				if (delta > 0 && line.unitCost === null && Number(current?.averageCost ?? 0) <= 0) {
+					throw new AdjustmentCostMissingError(await this.productName(requireId(line.productId, 'product')));
+				}
 
 				const movementType: MovementType =
 					delta > 0 ? 'adjustment_in' : 'adjustment_out';
@@ -589,6 +636,7 @@ export class AdjustmentService {
 		to: AdjustmentStatus,
 		extra: Partial<TStockAdjustmentSelect>,
 		actor: TAuditActor = SYSTEM_AUDIT_ACTOR,
+		meta: Record<string, unknown> = {},
 	): Promise<TStockAdjustmentSelect> {
 		const adjustment = await this.requireDocument(id, organizationId);
 		if (!isLegalTransition(adjustment.status, to)) {
@@ -612,9 +660,41 @@ export class AdjustmentService {
 				code: adjustment.code,
 				from: adjustment.status,
 				to,
+				...meta,
 			},
 		});
 		return updated;
+	}
+
+	/**
+	 * The costs to stamp at approval (PH-ADJ, FU8): every line that adds stock
+	 * (counted above the snapshot) gets the approver's price, else its stored
+	 * cost, else the balance's average cost.
+	 *
+	 * @throws {AdjustmentCostMissingError} When a line that adds stock has none
+	 */
+	private async costsForApproval(
+		adjustment: TStockAdjustmentSelect,
+		entered: Readonly<Record<string, number>>,
+	): Promise<{ lineId: string; unitCost: number }[]> {
+		const lines = await this.adjustmentRepository.listLines(adjustment.id);
+		const averages = await this.averageCosts(adjustment, lines);
+		const result: { lineId: string; unitCost: number }[] = [];
+		for (const line of lines) {
+			const adds = Number(line.quantityAfter) > Number(line.quantityBefore);
+			if (!adds) continue;
+			const typed = entered[line.id];
+			const cost = typed !== undefined && typed > 0 ? typed : (line.unitCost ?? averages.get(line.id) ?? null);
+			if (cost === null || cost <= 0) throw new AdjustmentCostMissingError(await this.productName(requireId(line.productId, 'product')));
+			if (cost !== line.unitCost) result.push({ lineId: line.id, unitCost: cost });
+		}
+		return result;
+	}
+
+	/** A product's name for a message (its id when unknown). */
+	private async productName(productId: string): Promise<string> {
+		const products = await this.products.productsById([productId]);
+		return products.get(productId)?.name ?? productId;
 	}
 
 	/**
@@ -668,7 +748,7 @@ export class AdjustmentService {
 			if (seen.has(key)) {
 				// Two lines for one item/bin would make the posted total depend on
 				// iteration order; refuse rather than silently collapse them.
-				throw new AdjustmentTransitionError('duplicate line', key);
+				throw new AdjustmentDuplicateLineError(await this.productName(input.productId));
 			}
 			seen.add(key);
 

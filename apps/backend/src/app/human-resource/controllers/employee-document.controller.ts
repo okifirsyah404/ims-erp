@@ -1,3 +1,4 @@
+import { renderDoc } from '@http/openapi';
 import { domainPlugin } from '@http/plugin';
 import { created, ok } from '@http/response';
 import { container } from 'tsyringe';
@@ -93,7 +94,14 @@ export class AgreementRenderController {
 				if (!data) throw new HrNotFoundError('document');
 				return ok(data);
 			},
-			{ detail: { description: 'Employment agreement data for the print view (render token, no session)' } },
+			{
+				detail: renderDoc('Employment agreement data for the print view (render token, no session); 404 for a missing, wrong or expired token', {
+					document: 'id, code, title, status of the agreement document',
+					employee: 'Identity and employment of the employee (code, name, national id, contacts, type, hire date, birth data)',
+					address: 'Home address with village, district, regency and province names (null when none)',
+					profile: 'Company profile: name, address, contacts, logo, tax id',
+				}),
+			},
 		);
 	}
 }

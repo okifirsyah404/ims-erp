@@ -1,3 +1,4 @@
+import { renderDoc } from '@http/openapi';
 import { domainPlugin } from '@http/plugin';
 import { ok } from '@http/response';
 import { businessDateOf } from '@utils/business-date.util';
@@ -93,7 +94,15 @@ export class PayslipRenderController {
 				if (!data) throw new HrNotFoundError('document');
 				return ok(data);
 			},
-			{ detail: { description: 'Payslip data for the print view (render token, no session)' } },
+			{
+				detail: renderDoc('Payslip data for the print view (render token, no session); 404 for a missing, wrong or expired token', {
+					document: 'id, code, title of the payslip document',
+					record: 'Salary record: period, base salary, allowances, overtime pay, bonus, deductions, net pay (IDR minor units), notes, approval',
+					employee: 'employeeCode, fullName, employmentType',
+					payee: 'Bank, masked account number and holder (null when not set)',
+					profile: 'Company profile: name, address, contacts, logo, tax id',
+				}),
+			},
 		);
 	}
 }

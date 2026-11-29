@@ -57,6 +57,8 @@ export type TStockAdjustment = {
 	approvedBy: string | null;
 	approvedAt: string | null;
 	postedAt: string | null;
+	/** Why it was rejected (required on reject, PH-ADJ). */
+	rejectionReason: string | null;
 	createdAt: string;
 	updatedAt: string | null;
 	deletedAt: string | null;
@@ -94,6 +96,11 @@ export type TStockAdjustmentDetail = {
 		products: Record<string, { name: string; sku: string }>;
 		people: Record<string, string>;
 	};
+	/**
+	 * Average cost (IDR minor units) of each line's balance by line id; `null` =
+	 * none yet. Only for `product:read_cost` holders (PH-ADJ).
+	 */
+	averageCosts?: Record<string, number | null>;
 };
 
 /** One line as the form submits it. */
@@ -211,10 +218,15 @@ export async function setAdjustmentLines(
 export async function transitionAdjustment(
 	adjustmentId: string,
 	action: 'submit' | 'approve' | 'reject' | 'cancel' | 'post',
+	/**
+	 * `approve`: `{ costs }` unit costs (IDR minor units) by line id;
+	 * `reject`: `{ reason }` (required).
+	 */
+	body?: { costs?: Record<string, number> } | { reason: string },
 ) {
 	const envelope = await request<TStockAdjustment | TStockAdjustmentDetail>(
 		`/stock/adjustments/${adjustmentId}/${action}`,
-		{ method: 'POST' },
+		{ method: 'POST', ...(body ? { body: JSON.stringify(body) } : {}) },
 	);
 	const data = envelope.data as TStockAdjustmentDetail | TStockAdjustment;
 	return 'adjustment' in data ? data.adjustment : data;

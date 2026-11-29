@@ -1,7 +1,9 @@
 import { publicApiGuard } from '@authorization/public-api-auth';
+import { type AssertDoc, type DocFits, queryDoc, rawResponseDoc, requestBodyDoc, responseDoc, securityDoc } from '@http/openapi';
 import { domainPlugin } from '@http/plugin';
 import { ok, okPaginated } from '@http/response';
 import { container } from 'tsyringe';
+import { z } from 'zod';
 import { PRODUCT_LISTING_SERVICE_TOKEN } from '../constants/di';
 import {
 	cartSchema,
@@ -9,7 +11,39 @@ import {
 	searchQuerySchema,
 	slugParamSchema,
 	slugsQuerySchema,
+	webCartPriceSchema,
+	webCategorySchema,
+	webFacetsSchema,
+	webPricingSchema,
+	webProductSchema,
+	webSearchSchema,
+	webSolutionSchema,
+	webStockSchema,
 } from '../contracts/product-listing.contract';
+import type { ProductListingService } from '../services/product-listing.service';
+import type { TWebProduct } from '../utils/product-listing';
+
+type TReturn<K extends keyof ProductListingService> = ProductListingService[K] extends (...args: never[]) => Promise<infer R> ? R : never;
+
+/** `/docs` must match what the service returns (L-18). */
+export type TPublicCatalogDocs = [
+	AssertDoc<DocFits<TWebProduct, typeof webProductSchema>>,
+	AssertDoc<DocFits<TReturn<'listCategories'>[number], typeof webCategorySchema>>,
+	AssertDoc<DocFits<TReturn<'getFacets'>, typeof webFacetsSchema>>,
+	AssertDoc<DocFits<TReturn<'getStock'>, typeof webStockSchema>>,
+	AssertDoc<DocFits<TReturn<'getPricing'>, typeof webPricingSchema>>,
+	AssertDoc<DocFits<TReturn<'listSolutions'>[number], typeof webSolutionSchema>>,
+	AssertDoc<DocFits<TReturn<'search'>, typeof webSearchSchema>>,
+	AssertDoc<DocFits<TReturn<'priceCart'>, typeof webCartPriceSchema>>,
+];
+
+/** Every website route: the website key, and 401/429 from the key check. */
+const keyed = (description: string, data: z.ZodType, extra: Record<string, unknown> = {}, errors: number[] = []) => ({
+	description,
+	...securityDoc('websiteApiKey'),
+	...extra,
+	...responseDoc(data, { errors: [401, 429, ...errors] }),
+});
 
 /**
  * Public website catalog (`/products/public/v1/catalog` M04 stage 1): the website's
@@ -40,41 +74,54 @@ export class PublicCatalogController {
 			.use(publicApiGuard())
 			.get('/products', async ({ request }) => okPaginated(await service.listProducts(productQuerySchema.parse(query(request)))), {
 				publicApi: true,
-				detail: { description: 'listProducts: filter, sort and page published products' },
+				detail: {
+					description: 'listProducts: filter, sort and page published products',
+					...securityDoc('websiteApiKey'),
+					...queryDoc(productQuerySchema),
+					...responseDoc(webProductSchema, { paginated: true, errors: [401, 429] }),
+				},
 			})
 			.get('/products/:slug', async ({ params }) => ok(await service.getProduct(slug(params))), {
 				publicApi: true,
-				detail: { description: 'getProduct: one published product (404 when hidden)' },
+				detail: keyed('getProduct: one published product (404 when hidden)', webProductSchema, {}, [404]),
 			})
 			.get(
 				'/products/:slug/image',
 				async ({ params, redirect }) => redirect(await service.imageUrl(slug(params)), 302),
-				{ detail: { description: 'Product photo: redirects to a short-lived URL (no key; browsers load it)' } },
+				{
+					detail: {
+						description: 'Product photo: redirects to a short-lived URL (no key; browsers load it)',
+						...rawResponseDoc({ status: 302, description: 'Redirect to the photo' }, [404]),
+					},
+				},
 			)
 			.get('/categories', async () => ok(await service.listCategories()), {
 				publicApi: true,
-				detail: { description: 'listCategories: categories with published products' },
+				detail: keyed('listCategories: categories with published products', z.array(webCategorySchema)),
 			})
-			.get('/facets', async () => ok(await service.getFacets()), { publicApi: true, detail: { description: 'getFacets' } })
+			.get('/facets', async () => ok(await service.getFacets()), {
+				publicApi: true,
+				detail: keyed('getFacets: product counts per category and stock status', webFacetsSchema),
+			})
 			.get('/stock', async ({ request }) => ok(await service.getStock(slugsQuerySchema.parse(query(request)).slug)), {
 				publicApi: true,
-				detail: { description: 'getStock: status per slug' },
+				detail: keyed('getStock: status per slug', webStockSchema, queryDoc(slugsQuerySchema)),
 			})
 			.get('/pricing', async ({ request }) => ok(await service.getPricing(slugsQuerySchema.parse(query(request)).slug)), {
 				publicApi: true,
-				detail: { description: 'getPricing: whole-rupiah price per slug (null = quotation)' },
+				detail: keyed('getPricing: whole-rupiah price per slug (null = quotation)', webPricingSchema, queryDoc(slugsQuerySchema)),
 			})
 			.get('/solutions', async () => ok(await service.listSolutions()), {
 				publicApi: true,
-				detail: { description: 'listSolutions: the company’s own software (M03)' },
+				detail: keyed('listSolutions: the company’s own software (M03)', z.array(webSolutionSchema)),
 			})
 			.get('/search', async ({ query }) => {
 				const { q, limit } = searchQuerySchema.parse(query);
 				return ok(await service.search(q, limit));
-			}, { publicApi: true, detail: { description: 'search: products, categories and solutions' } })
+			}, { publicApi: true, detail: keyed('search: products, categories and solutions', webSearchSchema, queryDoc(searchQuerySchema)) })
 			.post('/cart/price', async ({ body }) => ok(await service.priceCart(cartSchema.parse(body).lines)), {
 				publicApi: true,
-				detail: { description: 'priceCart: server-side cart pricing' },
+				detail: keyed('priceCart: server-side cart pricing', webCartPriceSchema, requestBodyDoc(cartSchema)),
 			});
 	}
 }

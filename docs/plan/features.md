@@ -922,6 +922,32 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   and employees download as Excel with the filters on screen, for holders of
   the export permission only; each export is in the audit log. UAT
   `uat/M12-16-D.md` 5/5 Valid.
+- ERP-0206 M12-14-D employee form and roles (2026-11-30, superseded): covered
+  by ERP-0180 on `main` (the employee form edits roles in the multi-role
+  dialog and keeps extra roles); PR #206 only records it.
+- ERP-0205 PH-PO purchase order page (2026-11-29, verified, not pushed): a
+  new order line starts at the price the item was last bought at (with the
+  order and date shown), a price more than 20% away shows a yellow warning,
+  and submitting or approving an order asks for confirmation. UAT
+  `uat/PH-PO.md` 4/4 Valid.
+- ERP-0204 PH-SPH quotation page (2026-11-29, verified, not pushed): a new
+  quotation is valid for 14 days by default and the valid-until date is
+  required; a line discount can be typed in rupiah or as a percent; the VAT
+  rate comes from the tax master and a different rate needs a reason kept on
+  the quotation; submitting and approving ask for confirmation; expired
+  quotations show on the dashboard. UAT `uat/PH-SPH.md` 6/6 Valid.
+- ERP-0203 PH-ADJ stock adjustment page (2026-11-29, verified, not pushed):
+  the warehouse enters only the counted quantities; when the owner approves,
+  each line that adds stock takes the item's average cost (or the price the
+  owner types), and an item without any cost cannot be approved until a price
+  is entered; posting asks for confirmation; a rejection needs a reason that
+  the requester sees. UAT `uat/PH-ADJ.md` 5/5 Valid.
+- ERP-0202 L-18 API documentation (2026-11-29, verified, not pushed): the
+  `/docs` page of the backend now shows, for every external endpoint (provider
+  webhooks, the license API, the website API and catalog, print data, document
+  share links, the customer portal), what to send and what comes back, success
+  and error, with the credential each one needs. The documented answers are
+  locked to the code by a type check. UAT `uat/L-18.md` 4/4 Valid.
 - ERP-0200 P7-3 approval rule K1 (2026-11-29): nobody approves their own
   document except the owner, who confirms a dialog and is recorded in the
   audit log ("approved by its creator"); applies to purchase requests,

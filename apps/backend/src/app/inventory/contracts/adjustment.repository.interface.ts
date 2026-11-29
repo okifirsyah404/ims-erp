@@ -119,6 +119,9 @@ export interface IAdjustmentRepository {
 	/** Lists the alive lines of a document. */
 	listLines(adjustmentId: string): Promise<TStockAdjustmentItemSelect[]>;
 
+	/** PH-ADJ: stamps the unit cost (IDR minor units) of lines at approval. */
+	setLineCosts(costs: readonly { lineId: string; unitCost: number }[], tx?: TTx): Promise<void>;
+
 	/** Inserts many lines in one statement, optionally in a caller's transaction. */
 	createLines(
 		lines: readonly TAdjustmentLineData[],

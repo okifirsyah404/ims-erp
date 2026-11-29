@@ -263,6 +263,27 @@ export function purchaseOrdersQueryOptions(params: { page?: number; limit?: numb
 	});
 }
 
+/** FU6: the price an item was last ordered at (IDR minor units). */
+export type TLastPurchasePrice = { productId: string; unitPrice: number; purchaseOrderId: string; purchaseOrderCode: string | null; orderDate: string };
+
+export const getLastPurchasePrices = async (productIds: readonly string[]): Promise<TLastPurchasePrice[]> =>
+	productIds.length === 0
+		? []
+		: ((await request<TLastPurchasePrice[]>(`/procurement/purchase-orders/last-prices?productIds=${productIds.map(encodeURIComponent).join(',')}`)).data ?? []);
+
+export function lastPurchasePricesQueryOptions(productIds: readonly string[]) {
+	const ids = [...new Set(productIds.filter(Boolean))].sort();
+	return queryOptions({
+		queryKey: ['procurement', 'purchase-orders', 'last-prices', ids] as const,
+		queryFn: () => getLastPurchasePrices(ids),
+		enabled: ids.length > 0,
+		staleTime: 60_000,
+	});
+}
+
+/** FU6: a price more than 20% away from the last purchase price is worth a second look. */
+export const PRICE_WARNING_RATIO = 0.2;
+
 export function purchaseOrderQueryOptions(id: string) {
 	return queryOptions({
 		queryKey: ['procurement', 'purchase-orders', id] as const,
