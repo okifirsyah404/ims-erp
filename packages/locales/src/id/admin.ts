@@ -36,6 +36,9 @@ const admin_: Record<keyof typeof admin, string> = {
 	'users.allOrganizations': 'Semua organisasi',
 	'users.joined': 'Bergabung',
 	'users.openActions': 'Buka menu tindakan',
+	'users.deactivateConfirmTitle': 'Nonaktifkan pengguna ini?',
+	'users.deactivateConfirmDescription':
+		'{{email}} tidak bisa masuk lagi. Data dan peran tetap disimpan; pakai Pulihkan untuk mengaktifkan akun kembali.',
 
 	'invite.title': 'Undang pengguna',
 	'invite.description':
@@ -65,19 +68,13 @@ const admin_: Record<keyof typeof admin, string> = {
 	'invite.sentMixed': '{{succeeded}} terkirim, {{failed}} gagal',
 	'invite.emailRequired': 'Email wajib diisi',
 	'invite.nameRequired': 'Nama wajib diisi',
-	'invite.organization': 'Organisasi',
-	'invite.organizationPlaceholder': 'Cari organisasi…',
-	'invite.organizationEmpty': 'Organisasi tidak ditemukan.',
-	'invite.noOrganization': 'Tanpa organisasi (tingkat aplikasi)',
-	'invite.rowsPlaceholderAdmin':
-		'email@perusahaan.com, Budi Santoso, kode-organisasi, sales',
-	'invite.rowsHintAdmin':
-		'Satu per baris: <code>email, nama, kode organisasi, peran</code>. Kosongkan kode organisasi untuk mengundang tanpa organisasi. Kode yang tidak dikenali hanya menggagalkan baris itu.',
+	'invite.organizationAuto':
+		'Semua yang Anda undang otomatis masuk ke perusahaan ini; tidak ada organisasi yang perlu dipilih. Setiap penerima undangan wajib punya minimal satu peran.',
 	'invite.rowsEmpty': 'Tidak ada baris valid untuk dikirim.',
 	'invite.file': 'Unggah file',
 	'invite.fileLabel': 'Lembar kerja (.csv atau .xlsx, maks {{max}} baris)',
 	'invite.fileHint':
-		'Kolom: <code>email, name, organizationSlug, role, employmentType</code>. Hanya email dan nama yang wajib; unduh templat untuk tata letak pastinya.',
+		'Kolom: <code>email, name, role, employmentType</code>. Email dan nama wajib; baris tanpa peran memakai peran bawaan dari tab massal. Kolom <code>organizationSlug</code> diabaikan: semua baris masuk ke perusahaan ini.',
 	'invite.fileTooLarge': 'Ukuran file melebihi 1 MB',
 	'invite.fileEmpty': 'File tidak berisi baris data',
 	'invite.fileUnreadable': 'File tidak dapat dibaca',
@@ -110,6 +107,19 @@ const admin_: Record<keyof typeof admin, string> = {
 	'invitations.cancelled': 'Undangan dibatalkan',
 	'invitations.deleted': 'Undangan dihapus',
 	'invitations.empty': 'Tidak ada undangan tertunda.',
+	'invitations.emptyHint':
+		'Pakai tombol "Undang pengguna" di atas halaman untuk mengirim undangan pertama. Undangan yang sudah diterima keluar dari daftar ini.',
+	'invitations.pendingHint':
+		'Menunggu penerima membuka tautan. Langkah berikutnya: penerima membuat nama pengguna dan kata sandi.',
+	'invitations.expiredHint':
+		'Tautan sudah tidak berlaku. Langkah berikutnya: kirim ulang untuk tautan baru 3 hari, atau hapus undangan.',
+	'invitations.cancelConfirmTitle': 'Batalkan undangan ini?',
+	'invitations.cancelConfirmDescription':
+		'Tautan yang dikirim ke {{email}} langsung tidak berlaku. Undangan tetap tercatat di riwayat sebagai dibatalkan.',
+	'invitations.cancelConfirmAction': 'Batalkan undangan',
+	'invitations.deleteConfirmTitle': 'Hapus undangan ini?',
+	'invitations.deleteConfirmDescription':
+		'Pakai ini bila alamat email salah. Undangan untuk {{email}} dan akunnya yang belum diklaim dihapus, dan tautannya tidak berlaku lagi.',
 
 
 	'audit.title': 'Log audit',

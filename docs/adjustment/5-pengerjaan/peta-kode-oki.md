@@ -55,7 +55,7 @@ belum Valid semua) · ✅ Selesai (sudah di `main` dan UAT Valid semua) ·
 Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 2026-11-29 dari riwayat merge dan file `uat/`.
 
-**Ringkasan 2026-11-29:** ✅ 2 dari 46 · 🧪 3 · 🔄 0 · ⬜ 40 · ❌ 1 (M12-15). Berikutnya: No 4 P7-7; tutup juga UAT yang masih terbuka (P7-2 tinggal dibenarkan Dafrin karena P7-3 sudah di `main`; M12-2 dan M12-14 butuh putaran browser).
+**Ringkasan 2026-11-30:** ✅ 2 dari 46 · 🧪 3 · 🔄 1 (PH-UNDANG) · ⬜ 39 · ❌ 1 (M12-15). Berikutnya: No 4 P7-7; tutup juga UAT yang masih terbuka (P7-2 tinggal dibenarkan Dafrin karena P7-3 sudah di `main`; M12-2 dan M12-14 butuh putaran browser).
 
 | No | Tugas | Judul | Prioritas | Mulai setelah | Progres |
 |---|---|---|---|---|---|
@@ -65,7 +65,7 @@ Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 | 4 | [P7-7](#p7-7-server-siap-pakai-dan-batas-login-tinggi-nm-5-nm-6-l-10-l-11) | Server siap pakai + batas login | Tinggi | — (bagian dev); Aqim: server dan SMTP untuk produksi | ⬜ |
 | 5 | [M12-14](#m12-14-ubah-role-dari-halaman-pengguna--bug-form-karyawan-tinggi-kf-r1-kf-r2) | Ubah role dari halaman Pengguna + bug form karyawan | Tinggi | P7-1, P7-4 | 🧪 #178, #198 · [UAT](uat/M12-14.md) |
 | 6 | [M12-2](#m12-2-k12-satu-organisasi-tambah-organisasi-dimatikan-tinggi-oa1-oa2) | K12: satu organisasi, tambah organisasi dimatikan | Tinggi | P7-4 | 🧪 #178 · [UAT](uat/M12-2.md) |
-| 7 | [PH-UNDANG](#ph-undang-pengguna--undang-tinggi-oa12-oa13-k12) | Pengguna / Undang | Tinggi | M12-2, P7-4 | ⬜ |
+| 7 | [PH-UNDANG](#ph-undang-pengguna--undang-tinggi-oa12-oa13-k12) | Pengguna / Undang | Tinggi | M12-2, P7-4 | 🔄 #210 `feat/erp-0210-ph-undang` · [UAT](uat/PH-UNDANG.md) |
 | 8 | [M12-15](#m12-15-atur-ulang-kata-sandi-oleh-admin-tinggi-kf-r3) | ~~Atur ulang kata sandi oleh admin~~ **Dibatalkan 29/11 (Oki)** | — | — (tidak dikerjakan) | ❌ Dibatalkan |
 | 9 | [PH-MASUK](#ph-masuk-halaman-masuk-tanpa-google-pesan-nonaktif-tinggi-k13-oa3-oa14) | Masuk tanpa Google, pesan nonaktif | Tinggi | — | ⬜ |
 | 10 | [M09-2](#m09-2-pemilih-akun-berpencarian-tinggi-ob2) | Pemilih akun berpencarian | Tinggi | P7-4 | ⬜ |
@@ -2130,23 +2130,25 @@ Laporkan hanya: file yang diubah dan hasil test.
 | web-admin | `components/invite/invite-dialog.tsx` | Hapus pemilih organisasi (pakai organisasi tunggal) |
 | web-admin | `components/admin/pending-invitations-panel.tsx`, `routes/_authed/admin/users/index.tsx` | `confirm-dialog.tsx` |
 | backend | `src/app/user/services/invitation.service.ts` | Isi organisasi tunggal bila tidak dikirim |
+| backend | `src/app/user/contracts/organization-slug-resolver.port.ts`, `src/app/organization/adapters/organization-slug-resolver.ts` | **(ditambah 30/11)** `resolveSoleOrganizationId()`: sumber "organisasi tunggal" untuk service (null bila 0 atau lebih dari 1 organisasi hidup) |
 | locale | `packages/locales/src/{en,id}/admin.ts` | Teks konfirmasi |
 | test | `test/unit/invitation.service.test.ts` | Tanpa organisasi → organisasi tunggal |
 
 - **Skema/migrasi:** tidak.
 - **UAT:** SDM tidak melihat tombol Undang; Aqim mengundang tanpa memilih organisasi; Hapus undangan dan Nonaktifkan meminta konfirmasi.
 - **Bergantung pada:** P7-4, M12-2.
+- **Keputusan grill 30/11:** undangan tingkat aplikasi (tanpa organisasi) dihapus total; backend mengisi organisasi tunggal lewat port, bila tidak tepat satu organisasi hidup → `InvalidInvitationError` yang sudah ada; tab Massal memakai format `email, nama, peran`, kolom `organizationSlug` di file diabaikan; **Batalkan** undangan ikut meminta konfirmasi; tanpa seeder baru (undangan dibuat lewat UI saat UAT). **Tugas baru (di luar PH-UNDANG):** templat unduhan undangan (`/admin/invitations/template`) masih memuat kolom `organizationSlug`.
 
-**Progres:** ⬜ Belum
+**Progres:** 🔄 Dikerjakan, branch `feat/erp-0210-ph-undang` (ERP-0210)
 
-- [ ] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
-- [ ] Kode + test sesuai "File yang diubah"
-- [ ] Locale `en`/`id` + teks bantuan RF-28–RF-34
-- [ ] Seeder diperbarui dan dijalankan dua kali (A-10)
-- [ ] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
-- [ ] UAT [`uat/PH-UNDANG.md`](uat/PH-UNDANG.md) Valid semua, perbaikan tertutup
-- [ ] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
-- [ ] PR di-merge ke `main`: #…
+- [x] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul" (tidak menyentuh skema; port lintas modul user→organization diperluas satu metode)
+- [x] Kode + test sesuai "File yang diubah"
+- [x] Locale `en`/`id` + teks bantuan RF-28–RF-34
+- [ ] Seeder diperbarui dan dijalankan dua kali (A-10): tidak ada data baru (keputusan grill); undangan dibuat lewat UI saat UAT
+- [x] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
+- [ ] UAT [`uat/PH-UNDANG.md`](uat/PH-UNDANG.md) Valid semua, perbaikan tertutup (langkah browser belum diuji)
+- [x] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [ ] PR di-merge ke `main`: #210 (terbuka)
 
 **Prompt AI (salin):**
 
@@ -2260,7 +2262,7 @@ Bukan Tinggi; dicatat karena baris O di peta halaman. M01-1..M01-4 semuanya Rend
 
 Pecah ke [M12-2](#m12-2-k12-satu-organisasi-tambah-organisasi-dimatikan-tinggi-oa1-oa2), [PH-MASUK](#ph-masuk-halaman-masuk-tanpa-google-pesan-nonaktif-tinggi-k13-oa3-oa14), [PH-UNDANG](#ph-undang-pengguna--undang-tinggi-oa12-oa13-k12), [P7-4](#p7-4-hak-role-baru-tinggi-k2-k2b-k2d-ro1-ro4-oa8-oa12-kl-6-kl-10-b4). Portal pelanggan (OA4) di Dafrin.
 
-**Progres:** ikut [M12-2](#m12-2-k12-satu-organisasi-tambah-organisasi-dimatikan-tinggi-oa1-oa2) (🧪), [PH-MASUK](#ph-masuk-halaman-masuk-tanpa-google-pesan-nonaktif-tinggi-k13-oa3-oa14) (⬜), [PH-UNDANG](#ph-undang-pengguna--undang-tinggi-oa12-oa13-k12) (⬜), [P7-4](#p7-4-hak-role-baru-tinggi-k2-k2b-k2d-ro1-ro4-oa8-oa12-kl-6-kl-10-b4) (✅ #185).
+**Progres:** ikut [M12-2](#m12-2-k12-satu-organisasi-tambah-organisasi-dimatikan-tinggi-oa1-oa2) (🧪), [PH-MASUK](#ph-masuk-halaman-masuk-tanpa-google-pesan-nonaktif-tinggi-k13-oa3-oa14) (⬜), [PH-UNDANG](#ph-undang-pengguna--undang-tinggi-oa12-oa13-k12) (🔄), [P7-4](#p7-4-hak-role-baru-tinggi-k2-k2b-k2d-ro1-ro4-oa8-oa12-kl-6-kl-10-b4) (✅ #185).
 
 **Prompt AI (salin):** tugas ini penunjuk; pakai prompt di entri yang dirujuk.
 

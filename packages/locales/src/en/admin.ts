@@ -34,6 +34,9 @@ const admin = {
 	'users.allOrganizations': 'All organizations',
 	'users.joined': 'Joined',
 	'users.openActions': 'Open actions menu',
+	'users.deactivateConfirmTitle': 'Deactivate this user?',
+	'users.deactivateConfirmDescription':
+		'{{email}} can no longer sign in. Data and roles are kept; use Restore to reactivate the account later.',
 
 	'invite.title': 'Invite users',
 	'invite.description':
@@ -63,19 +66,13 @@ const admin = {
 	'invite.sentMixed': '{{succeeded}} sent, {{failed}} failed',
 	'invite.emailRequired': 'Email is required',
 	'invite.nameRequired': 'Name is required',
-	'invite.organization': 'Organization',
-	'invite.organizationPlaceholder': 'Search organizations…',
-	'invite.organizationEmpty': 'No organizations found.',
-	'invite.noOrganization': 'No organization (application-level)',
-	'invite.rowsPlaceholderAdmin':
-		'email@company.com, Jane Doe, org-code, sales',
-	'invite.rowsHintAdmin':
-		'One per line: <code>email, name, org code, role</code>. Leave the org code empty to invite without an organization. An unknown code fails only that row.',
+	'invite.organizationAuto':
+		'Everyone you invite joins this company automatically; there is no organization to choose. Each invitee needs at least one role.',
 	'invite.rowsEmpty': 'No valid rows to send.',
 	'invite.file': 'Upload file',
 	'invite.fileLabel': 'Spreadsheet (.csv or .xlsx, {{max}} rows max)',
 	'invite.fileHint':
-		'Columns: <code>email, name, organizationSlug, role, employmentType</code>. Only email and name are required; download the template for the exact layout.',
+		'Columns: <code>email, name, role, employmentType</code>. Email and name are required; a row without a role uses the default roles from the bulk tab. An <code>organizationSlug</code> column is ignored: every row joins this company.',
 	'invite.fileTooLarge': 'The file is larger than 1 MB',
 	'invite.fileEmpty': 'The file has no data rows',
 	'invite.fileUnreadable': 'The file could not be read',
@@ -108,6 +105,19 @@ const admin = {
 	'invitations.cancelled': 'Invitation cancelled',
 	'invitations.deleted': 'Invitation deleted',
 	'invitations.empty': 'No pending invitations.',
+	'invitations.emptyHint':
+		'Use "Invite users" at the top of the page to send the first invitation. Accepted invitations leave this list.',
+	'invitations.pendingHint':
+		'Waiting for the invitee to open the link. Next step: they set a username and password.',
+	'invitations.expiredHint':
+		'The link no longer works. Next step: resend to issue a new 3-day link, or delete the invitation.',
+	'invitations.cancelConfirmTitle': 'Cancel this invitation?',
+	'invitations.cancelConfirmDescription':
+		'The link sent to {{email}} stops working at once. The invitation stays in the history as cancelled.',
+	'invitations.cancelConfirmAction': 'Cancel invitation',
+	'invitations.deleteConfirmTitle': 'Delete this invitation?',
+	'invitations.deleteConfirmDescription':
+		'Use this for a wrong email address. The invitation for {{email}} and its unclaimed account are removed, and the link stops working.',
 
 	'audit.title': 'Audit log',
 	'audit.description':

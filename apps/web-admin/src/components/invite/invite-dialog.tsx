@@ -1,17 +1,9 @@
-import { useMutation, useQuery } from '@tanstack/react-query';
-import { useMemo, useState } from 'react';
+import { useMutation } from '@tanstack/react-query';
+import { useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { toast } from '@/components/toast';
 
 import { Button } from '@ims-erp/ui/components/button';
-import {
-	Combobox,
-	ComboboxContent,
-	ComboboxEmpty,
-	ComboboxInput,
-	ComboboxItem,
-	ComboboxList,
-} from '@ims-erp/ui/components/combobox';
 import {
 	Dialog,
 	DialogDescription,
@@ -39,7 +31,6 @@ import {
 	type TBulkInviteResult,
 	type TInviteInput,
 } from '@/lib/admin-api';
-import { listOrganizations, type TOrganization } from '@/lib/organization-api';
 import {
 	sendOrgInvitations,
 	downloadOrgInvitationTemplate,
@@ -47,28 +38,22 @@ import {
 import { useGrantableOrgRoles } from '@/lib/use-caller-org-roles';
 import { RoleCombobox } from './role-combobox';
 
-/** `admin` = application-level dialog (`/admin/users`); `org` = organization detail. */
+/** `admin` = `/admin/users` endpoints; `org` = organization endpoints. */
 export type TInviteMode = 'admin' | 'org';
-
-/** Selector value for the explicit "no organization" (application-level) choice. */
-const NO_ORGANIZATION = '__none__';
-
-/** One row of the organization picker. */
-type TOrgItem = { value: string; label: string };
 
 /**
  * Invitation dialog, shared by the two entry points.
  *
  * @remarks
- * - `mode='admin'` (application administrators, `/admin/users`): the invitee
- *   may be attached to any live organization or to none. Bulk rows read
- *   `email, name, org-code, role`; an empty code means an application-level
- *   invite and the role is ignored.
- * - `mode='org'` (organization members tab): the organization comes from the
- *   page, never from the dialog. Bulk rows read `email, name, role`.
+ * K12 (PH-UNDANG): this ERP serves a single organization, so the dialog never
+ * asks for one. Every invitee joins `organizationId` (the active organization)
+ * and needs at least one role; bulk rows read `email, name, role` in both
+ * modes, and a spreadsheet `organizationSlug` cell is ignored. The mode only
+ * selects the endpoints (`/admin/invitations` vs the organization surface).
  *
- * The dialog is UX only; the backend re-validates every row and re-checks the
- * caller's permission and organization scope.
+ * The dialog is UX only; the backend re-validates every row, re-checks the
+ * caller's permission, and fills the single organization itself when a
+ * request omits it.
  */
 export function InviteDialog({
 	mode,
@@ -78,7 +63,7 @@ export function InviteDialog({
 	onInvited,
 }: {
 	mode: TInviteMode;
-	/** `org` mode target; also the `admin` mode default selection. */
+	/** The organization every invitee joins (the active, single organization). */
 	organizationId?: string;
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
@@ -90,9 +75,6 @@ export function InviteDialog({
 	// P7-4: several roles per invite; starts empty (the base `member` role is
 	// added by the backend and is never picked here).
 	const [organizationRoles, setOrganizationRoles] = useState<string[]>([]);
-	const [targetOrganizationId, setTargetOrganizationId] = useState<string | null>(
-		organizationId ?? null,
-	);
 	const [bulk, setBulk] = useState('');
 	const [fileRows, setFileRows] = useState<TInviteInput[] | null>(null);
 	const [fileErrors, setFileErrors] = useState<string[]>([]);
@@ -104,29 +86,12 @@ export function InviteDialog({
 	const employmentType = isPermanent ? 'permanent' : 'contract';
 	const { t, i18n } = useTranslation(['admin', 'common']);
 
-	// Every live organization, for the admin-mode selector and bulk codes.
-	// Deleted organizations are excluded: an invitation into one cannot be
-	// accepted, so offering it would only produce a failure.
-	const { data: organizations } = useQuery({
-		queryKey: ['organizations', 'invite-selector'],
-		queryFn: () => listOrganizations({ limit: 100 }),
-		enabled: isAdmin && open,
-		staleTime: 60 * 1000,
-	});
-	const options = (organizations?.rows ?? []).filter((row) => !row.deletedAt);
+	// The caller's membership in the single organization governs which roles
+	// the dropdown offers.
+	const { roles: grantableRoles } = useGrantableOrgRoles(organizationId ?? null);
 
-	// The organization whose membership governs the role dropdown. In `org`
-	// mode it is the page's organization; in `admin` mode it follows the
-	// selector, so switching target organizations re-evaluates the caller's
-	// tier there (a platform admin may be owner in one org and a plain member
-	// in another).
-	const roleScopeOrganizationId = isAdmin ? targetOrganizationId : (organizationId ?? null);
-	const { roles: grantableRoles } = useGrantableOrgRoles(roleScopeOrganizationId);
-
-	// Derived, not synced in an effect: a role picked for one organization may
-	// sit above the caller's tier in the next, so the *effective* roles are
-	// clamped at render time. The stored value is left untouched so returning
-	// to an organization where they are legal restores them.
+	// Derived, not synced in an effect: the grantable list loads after the
+	// dialog opens, so the *effective* roles are clamped at render time.
 	const effectiveRoles = organizationRoles.filter((role) =>
 		(grantableRoles as readonly string[]).includes(role),
 	);
@@ -194,32 +159,32 @@ export function InviteDialog({
 			toast.error(t('invite.nameRequired'));
 			return;
 		}
-		if (targetOrganizationId && effectiveRoles.length === 0) {
+		// Every invitee joins the single organization, so a role is required.
+		if (effectiveRoles.length === 0) {
 			toast.error(t('invite.roleRequired'));
 			return;
 		}
 		setReport(null);
-		// A role only means something inside an organization.
 		send.mutate({
 			email: email.trim(),
 			name: name.trim(),
-			organizationId: targetOrganizationId ?? undefined,
-			organizationRoles: targetOrganizationId ? effectiveRoles : undefined,
-			// Every invitation creates an employee record (company-level when no
-			// organization is chosen), so the switch always applies.
+			organizationId,
+			organizationRoles: effectiveRoles,
+			// Every invitation creates an employee record, so the switch
+			// always applies.
 			employmentType,
 		});
 	}
 
 	function submitBulk() {
+		// `org` row format (`email, name, role`) in both modes: there is no
+		// organization code to paste any more (K12).
 		const { rows, rowErrors, error } = parseBulkInviteRows(bulk, {
-			mode,
+			mode: 'org',
 			organizationId,
 			organizationRoles: effectiveRoles,
 			allowedRoles: grantableRoles,
 			employmentType,
-			resolveOrganizationCode: (code) =>
-				options.find((row) => row.slug === code)?.id ?? null,
 		});
 		if (error) {
 			setReport([error]);
@@ -260,25 +225,17 @@ export function InviteDialog({
 			const errors = parsed.errors.map((e) =>
 				t('invite.fileRowError', { row: e.row, message: e.message }),
 			);
-			// Admin rows resolve the slug client-side; org rows pin to the page's
-			// organization. Backend re-validates everything regardless.
+			// Every row joins the single organization (K12); a sheet's
+			// `organizationSlug` cell is ignored. Backend re-validates everything.
 			const rows: TInviteInput[] = parsed.rows.flatMap((row) => {
-				const targetOrgId = isAdmin
-					? (row.organizationSlug
-						? (options.find((o) => o.slug === row.organizationSlug)?.id ??
-							row.organizationSlug)
-						: undefined)
-					: organizationId;
 				// Sheet cells carry pipe-separated roles ('sales|warehouse');
 				// empty falls back to the dialog defaults.
-				const roles = targetOrgId
-					? (row.role
-						? row.role.split('|').map((r) => r.trim()).filter(Boolean)
-						: effectiveRoles)
-					: undefined;
-				// P7-4: an organization row needs at least one role (the sheet
-				// cell or the default roles picked on the bulk tab).
-				if (roles && roles.length === 0) {
+				const roles = row.role
+					? row.role.split('|').map((r) => r.trim()).filter(Boolean)
+					: effectiveRoles;
+				// P7-4: every row needs at least one role (the sheet cell or the
+				// default roles picked on the bulk tab).
+				if (roles.length === 0) {
 					errors.push(
 						t('invite.fileRowError', {
 							row: row.row,
@@ -291,7 +248,7 @@ export function InviteDialog({
 					{
 						email: row.email,
 						name: row.name,
-						organizationId: targetOrgId,
+						organizationId,
 						organizationRoles: roles,
 						// A row may override the switch (spreadsheet column).
 						employmentType: row.employmentType ?? employmentType,
@@ -384,6 +341,7 @@ export function InviteDialog({
 				<DialogHeader>
 					<DialogTitle>{t('invite.title')}</DialogTitle>
 					<DialogDescription>{t('invite.description')}</DialogDescription>
+					<p className='text-xs text-muted-foreground'>{t('invite.organizationAuto')}</p>
 				</DialogHeader>
 
 				{employmentSwitch}
@@ -418,24 +376,10 @@ export function InviteDialog({
 									onChange={(event) => setName(event.target.value)}
 								/>
 							</Field>
-							{isAdmin && (
-								<Field>
-									<FieldLabel>{t('invite.organization')}</FieldLabel>
-									<OrganizationSelect
-										options={options}
-										value={targetOrganizationId}
-										onChange={setTargetOrganizationId}
-										placeholder={t('invite.organizationPlaceholder')}
-										emptyLabel={t('invite.organizationEmpty')}
-									/>
-								</Field>
-							)}
-							{targetOrganizationId && (
-								<Field>
-									<FieldLabel htmlFor='invite-roles'>{t('invite.role')}</FieldLabel>
-									{roleSelect('invite-roles', t('invite.rolePlaceholder'))}
-								</Field>
-							)}
+							<Field>
+								<FieldLabel htmlFor='invite-roles'>{t('invite.role')}</FieldLabel>
+								{roleSelect('invite-roles', t('invite.rolePlaceholder'))}
+							</Field>
 						</FieldGroup>
 						<DialogFooter className='mt-6'>
 							<Button
@@ -460,20 +404,14 @@ export function InviteDialog({
 								<Textarea
 									id='invite-bulk'
 									className='min-h-40 font-mono text-xs'
-									placeholder={
-										isAdmin
-											? t('invite.rowsPlaceholderAdmin')
-											: t('invite.rowsPlaceholder')
-									}
+									placeholder={t('invite.rowsPlaceholder')}
 									value={bulk}
 									onChange={(event) => setBulk(event.target.value)}
 								/>
 								<p className='text-xs text-muted-foreground'>
 									<Trans
 										t={t}
-										i18nKey={
-											isAdmin ? 'invite.rowsHintAdmin' : 'invite.rowsHint'
-										}
+										i18nKey='invite.rowsHint'
 										components={{ code: <code />, strong: <strong /> }}
 									/>
 								</p>
@@ -577,75 +515,5 @@ export function InviteDialog({
 				)}
 			</ScrollDialogContent>
 		</Dialog>
-	);
-}
-
-/**
- * Searchable organization picker with an explicit application-level option.
- *
- * @remarks
- * `null` means "no organization" (the invite creates a user without a
- * membership) — a deliberate choice, not an empty state, which is why it is a
- * list item rather than a cleared input.
- */
-function OrganizationSelect({
-	options,
-	value,
-	onChange,
-	placeholder,
-	emptyLabel,
-}: {
-	options: TOrganization[];
-	value: string | null;
-	onChange: (value: string | null) => void;
-	placeholder: string;
-	emptyLabel: string;
-}) {
-	const { t } = useTranslation(['admin']);
-	const items = useMemo<TOrgItem[]>(
-		() => [
-			{ value: NO_ORGANIZATION, label: t('invite.noOrganization') },
-			...options.map((row) => ({ value: row.id, label: row.name })),
-		],
-		[options, t],
-	);
-	const selected = items.find((item) => item.value === (value ?? NO_ORGANIZATION)) ?? null;
-	const [query, setQuery] = useState('');
-
-	// Filtered here, not via a `ComboboxList` function child: that child must be
-	// the list's only child, and the empty state sits inside the list too.
-	const matches = useMemo(() => {
-		const term = query.trim().toLowerCase();
-		if (!term) return items;
-		return items.filter((item) => item.label.toLowerCase().includes(term));
-	}, [items, query]);
-
-	return (
-		<Combobox
-			items={items}
-			value={selected}
-			onValueChange={(next: TOrgItem | null) =>
-				onChange(
-					!next || next.value === NO_ORGANIZATION ? null : next.value,
-				)
-			}
-			isItemEqualToValue={(item: TOrgItem, candidate: TOrgItem) =>
-				item.value === candidate.value
-			}
-			itemToStringLabel={(item: TOrgItem) => item.label}
-			onInputValueChange={(input: string) => setQuery(input)}
-		>
-			<ComboboxInput placeholder={placeholder} showClear />
-			<ComboboxContent>
-				<ComboboxList>
-					<ComboboxEmpty>{emptyLabel}</ComboboxEmpty>
-					{matches.map((item) => (
-						<ComboboxItem key={item.value} value={item}>
-							{item.label}
-						</ComboboxItem>
-					))}
-				</ComboboxList>
-			</ComboboxContent>
-		</Combobox>
 	);
 }

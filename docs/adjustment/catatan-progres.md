@@ -2944,3 +2944,24 @@ menjadi ✅ 2 · 🧪 3 · 🔄 0 · ⬜ 40 · ❌ 1 dari 46.
 Tidak ada berkas UAT. Baris lama di entri 28/11 tidak diubah.
 
 Tidak ada perubahan kode.
+
+## 2026-11-30 - PH-UNDANG dikerjakan (ERP-0210)
+
+Grill bersama Oki (30/11, lewat opencode question): undangan tanpa
+organisasi (tingkat aplikasi) dihapus total; backend mengisi organisasi
+tunggal lewat port `resolveSoleOrganizationId()` dan menolak dengan galat
+yang sudah ada bila tidak tepat satu organisasi hidup; tab Massal memakai
+format `email, nama, peran` dan kolom `organizationSlug` di file diabaikan;
+**Batalkan** undangan ikut meminta konfirmasi (selain Hapus undangan dan
+Nonaktifkan pengguna); tanpa seeder baru. SDM sudah tidak melihat tombol
+Undang sejak P7-4.
+
+Kode: `invitation.service.ts`, port dan adapter resolver organisasi, dialog
+Undang, panel Undangan tertunda, halaman Pengguna, locale `admin` en/id
+(teks konfirmasi, tooltip status, keadaan kosong). Test unit 18 lulus (+4).
+Tugas baru: templat unduhan undangan masih memuat kolom `organizationSlug`.
+
+Docs diperbarui: `peta-kode-oki.md` (no. 7 🔄, file tambahan, keputusan
+grill), UAT `uat/PH-UNDANG.md` (langkah 8 Valid lewat unit test; langkah
+browser belum diuji), `docs/plan/` (progress, backlog ERP-0210, features).
+Belum di-push.

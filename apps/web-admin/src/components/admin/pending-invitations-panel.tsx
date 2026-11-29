@@ -7,6 +7,7 @@ import { DataTable } from '@/components/data-table/data-table';
 import { DataTableColumnHeader } from '@/components/data-table/data-table-column-header';
 import type { DataTableFeatures } from '@/components/data-table/data-table-features';
 import { RowActions } from '@/components/data-table/row-actions';
+import { useConfirm } from '@/components/confirm-dialog';
 import { EmptyState, ErrorState } from '@/components/empty-state';
 import { SectionSkeleton } from '@/components/page-skeleton';
 import { toast } from '@/components/toast';
@@ -65,6 +66,7 @@ export function PendingInvitationsPanel({
 	const canCreate = usePermission(ADMIN_PERMISSIONS.createInvitations);
 	const canDelete = usePermission(ADMIN_PERMISSIONS.cancelInvitations);
 	const { t } = useTranslation(['admin', 'common']);
+	const confirm = useConfirm();
 
 	const { data, isPending, isError, error } = useQuery(source.queryOptions);
 
@@ -115,8 +117,33 @@ export function PendingInvitationsPanel({
 			staleTime: 60 * 1000,
 		}).data ?? 0;
 
-	const columns = useMemo<ColumnDef<DataTableFeatures, TInvitation, CellData>[]>(
-		() => [
+	const columns = useMemo<ColumnDef<DataTableFeatures, TInvitation, CellData>[]>(() => {
+		/**
+		 * OA13 (PH-UNDANG): cancelling or deleting an invitation kills its
+		 * link, so both ask first. Resend is harmless (a new link replaces the
+		 * old one) and runs at once.
+		 */
+		async function confirmCancel(invitation: TInvitation) {
+			const ok = await confirm({
+				title: t('invitations.cancelConfirmTitle'),
+				description: t('invitations.cancelConfirmDescription', { email: invitation.email }),
+				confirmLabel: t('invitations.cancelConfirmAction'),
+				destructive: true,
+			});
+			if (ok) cancel.mutate(invitation.id);
+		}
+
+		async function confirmDelete(invitation: TInvitation) {
+			const ok = await confirm({
+				title: t('invitations.deleteConfirmTitle'),
+				description: t('invitations.deleteConfirmDescription', { email: invitation.email }),
+				confirmLabel: t('invitations.delete'),
+				destructive: true,
+			});
+			if (ok) remove.mutate(invitation.id);
+		}
+
+		return [
 			{
 				accessorKey: 'email',
 				header: ({ column }) => (
@@ -140,7 +167,11 @@ export function PendingInvitationsPanel({
 				cell: ({ row }) => {
 					const expired = new Date(row.original.expiresAt).getTime() <= now;
 					return (
-						<Badge variant={expired ? 'destructive' : 'secondary'}>
+						// RF-32: the badge explains itself and the next step.
+						<Badge
+							variant={expired ? 'destructive' : 'secondary'}
+							title={expired ? t('invitations.expiredHint') : t('invitations.pendingHint')}
+						>
 							{expired ? t('invitations.expired') : t('invitations.pending')}
 						</Badge>
 					);
@@ -188,7 +219,7 @@ export function PendingInvitationsPanel({
 								icon: Ban,
 								destructive: true,
 								hidden: !canDelete,
-								onSelect: () => cancel.mutate(row.original.id),
+								onSelect: () => void confirmCancel(row.original),
 							},
 							{
 								key: 'delete',
@@ -196,15 +227,14 @@ export function PendingInvitationsPanel({
 								icon: Trash2,
 								destructive: true,
 								hidden: !canDelete,
-								onSelect: () => remove.mutate(row.original.id),
+								onSelect: () => void confirmDelete(row.original),
 							},
 						]}
 					/>
 				),
 			},
-		],
-		[busy, canCreate, canDelete, cancel, now, remove, resend, t],
-	);
+		];
+	}, [busy, canCreate, canDelete, cancel, confirm, now, remove, resend, t]);
 
 	return (
 		<Card>
@@ -219,7 +249,11 @@ export function PendingInvitationsPanel({
 				{isPending && <SectionSkeleton />}
 				{isError && <ErrorState error={error} size='sm' />}
 				{!isPending && !isError && rows.length === 0 && (
-					<EmptyState title={t('invitations.empty')} size='sm' />
+					<EmptyState
+						title={t('invitations.empty')}
+						description={t('invitations.emptyHint')}
+						size='sm'
+					/>
 				)}
 				{rows.length > 0 && (
 					<DataTable columns={columns} data={rows} getRowId={(row) => row.id} />

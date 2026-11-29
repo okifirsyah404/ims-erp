@@ -1348,6 +1348,15 @@ Validation, toast and cache invalidation unchanged. Implemented; browser: dialog
   The member is looked up by `GET /organizations/:id/members?userId=` (no
   100-member cap). Evidence: `test/unit/organization-member-roles.test.ts`
   (4 new tests); browser UAT steps 7-11 open.
+- Invite without an organization, confirmations — ERP-0210, PH-UNDANG (OA12,
+  OA13, K12, 2026-11-30, implemented, not merged): the invite dialog has no
+  organization picker (every invitee joins the single organization and needs
+  a role; bulk rows read `email, name, role`; a sheet's `organizationSlug` is
+  ignored), the backend fills the single live organization when a request
+  omits it (refused when there is not exactly one), and cancelling or
+  deleting an invitation and deactivating a user each ask for confirmation.
+  Evidence: `test/unit/invitation.service.test.ts` (18, 4 new); browser UAT
+  `docs/adjustment/5-pengerjaan/uat/PH-UNDANG.md` open.
 
 ### planned
 - XLSX/PDF exports for statements (CSV only today) — T30.
@@ -1370,8 +1379,8 @@ Validation, toast and cache invalidation unchanged. Implemented; browser: dialog
   invitations (`/organizations/:organizationId/invitations`, path org
   authoritative, out-of-scope → 404) without the app-admin-only
   `/admin/invitations`; `components/invite/invite-dialog.tsx` serves both
-  `/admin/users` (org picker incl. explicit “no organization”) and the
-  organization Members tab; claim phone is E.164 (`libphonenumber-js`).
+  `/admin/users` (org picker incl. explicit “no organization”; picker removed
+  by ERP-0210, PH-UNDANG) and the organization Members tab; claim phone is E.164 (`libphonenumber-js`).
   Evidence: `apps/backend/src/app/organization/controllers/
   organization-invitation.controller.ts`,
   `test/unit/invitation.service.test.ts` (12),
