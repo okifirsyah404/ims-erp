@@ -92,9 +92,16 @@ export const COST_CATEGORIES = [
 	'transport',
 	'accommodation',
 	'subcontract',
+	/** B-48 (BP-5): meals and travel tickets of a field trip. */
+	'meal',
+	'travel_ticket',
 	'other',
 ] as const;
 export type CostCategory = (typeof COST_CATEGORIES)[number];
+
+/** B-48 (BP-5): what a transport cost was for. */
+export const TRANSPORT_KINDS = ['fuel', 'toll', 'parking', 'other'] as const;
+export type TransportKind = (typeof TRANSPORT_KINDS)[number];
 
 /** Who paid a project cost; decides the credit side of its journal (ERP-0141). */
 export const COST_PAYMENT_SOURCES = ['employee_claim', 'petty_cash', 'bank'] as const;
@@ -359,6 +366,10 @@ export const costs = projectSchema.table(
 			.default(sql`uuidv7()`),
 		projectId: uuid('project_id').notNull(),
 		category: text('category').$type<CostCategory>().notNull(),
+		/** B-48 (BP-5): only on a transport cost. */
+		transportKind: text('transport_kind').$type<TransportKind>(),
+		/** Logical reference to human_resource.employees.id - cross-module FK omitted (B-48, per person). */
+		employeeId: uuid('employee_id'),
 		costDate: date('cost_date').notNull(),
 		amount: bigint('amount', { mode: 'number' }).notNull(),
 		description: varchar('description', { length: 300 }).notNull(),
@@ -378,9 +389,14 @@ export const costs = projectSchema.table(
 	},
 	(table) => [
 		index('costs_project_date_idx').on(table.projectId, table.costDate),
+		index('costs_employee_id_idx').on(table.employeeId),
 		check(
 			'costs_category_check',
-			sql`${table.category} IN ('material', 'transport', 'accommodation', 'subcontract', 'other')`,
+			sql`${table.category} IN ('material', 'transport', 'accommodation', 'subcontract', 'meal', 'travel_ticket', 'other')`,
+		),
+		check(
+			'costs_transport_kind_check',
+			sql`${table.transportKind} IS NULL OR (${table.category} = 'transport' AND ${table.transportKind} IN ('fuel', 'toll', 'parking', 'other'))`,
 		),
 		check('costs_amount_check', sql`${table.amount} > 0`),
 		check(

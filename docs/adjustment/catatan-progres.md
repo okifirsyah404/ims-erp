@@ -2821,6 +2821,21 @@ Branch `feat/b-39-gaji-absensi` (di atas B-45, PR #199).
 - UAT: [`5-pengerjaan/uat/B-39.md`](5-pengerjaan/uat/B-39.md), 6/6 Valid
   lewat API dan test; tampilan halaman belum dicek di browser.
 
+## 2026-11-30 - B-48 Biaya perjalanan di proyek, tahap 1 (ERP-0209)
+
+Branch `feat/b-48-biaya-perjalanan` (di atas B-39, PR #208).
+
+- Biaya proyek punya kategori baru **Makan/konsumsi** dan **Tiket
+  perjalanan**.
+- Transport bisa dirinci **Bensin/Tol/Parkir/Transport lain**.
+- Setiap biaya bisa dicatat milik **orang** tertentu; tanpa orang berarti
+  biaya seluruh proyek.
+- Kartu Biaya menampilkan ringkasan **per kategori** dan **per orang**.
+- **Belum:** uang makan harian dari check-in lokasi (dalam/luar kota)
+  menunggu Pengaturan → Perjalanan milik Oki (M09-19).
+- UAT: [`5-pengerjaan/uat/B-48.md`](5-pengerjaan/uat/B-48.md), langkah 1, 2, 4
+  Valid lewat API; langkah 3 menunggu M09-19.
+
 ## 2026-11-29 - M12-15 dibatalkan (KF-R3)
 
 Keputusan Oki (29/11, sesi grill): tidak ada pengguna, termasuk Pemilik dan

@@ -12,6 +12,39 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-11-30 - B-48 project travel costs, stage 1: meal and ticket categories, transport detail, per person (ERP-0209)
+
+**Scope.** Step 8 task B-48 (BP-1..BP-6), Dafrin's part without Oki's travel
+settings. Branch `feat/b-48-biaya-perjalanan` stacked on B-39 (PR #208) so
+the migration snapshots stay one chain. **Partial:** the daily meal allowance
+from verified site check-ins (UAT step 3) waits for M09-19 (Oki: in-town /
+out-of-town amounts in Settings → Travel).
+
+**Schema (docs.dbml first).** `project.costs`:
+- category adds `meal` and `travel_ticket`;
+- `transport_kind` (`fuel`/`toll`/`parking`/`other`, transport only, CHECK);
+- `employee_id` (logical reference to `human_resource.employees`, nullable, indexed).
+
+Migration `20261129165624_erp0209_project_cost_person_transport` (5
+statements, applied to the dev database; a first copy generated on the B-45
+snapshot was dropped and its dev columns reverted before regenerating on
+B-39).
+
+**Code.**
+- Cost body: `transportKind` (refined to transport) and `employeeId`, checked through `ExportedEmployeeService.findEmployeeById` (`ProjectCostEmployeeError`, 422).
+- Cost summary: `byCategory` and `byPerson` (names through the new HR contract `ExportedEmployeeService.names` / `IEmployeeRepository.listByIds`), and `employee` on each entry.
+- `/projects/staff` workers carry `employeeId`.
+- Web-admin `project-costs-card.tsx`: new categories, a transport detail select, a person select, a person column, and per-category and per-person tables.
+- Locale `projects` and `api` keys (en/id); dead-key prefix `projects:transportKind.`.
+- No seeder: costs post journals, so demo costs are recorded through the form.
+
+**Checks.**
+- `validate-dbml`: OK. `bun run test` (root): 8/8 (backend 1799, web-admin 241, locales 110). `bun run lint`: 0 errors. Backend and web-admin tsc clean.
+- UAT `docs/adjustment/5-pengerjaan/uat/B-48.md`: steps 1, 2 and 4 Valid by API; step 3 waits for M09-19; browser view open.
+
+**Next task.** L-12-D after PH-ADJ (PR #202); B-35 after Oki's P7-7; B-37
+after Aqim's letter samples (NM-11); B-48 step 3 after M09-19.
+
 ## 2026-11-29 - B-39 payroll from attendance, deduction settings and overtime pay (ERP-0208)
 
 **Scope.** Step 8 task B-39 (KF-H1, KF-H2, PG-1 to PG-6), branch
