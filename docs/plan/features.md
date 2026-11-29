@@ -918,6 +918,9 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   columns); it leaves Goods receipts, stays billable for what arrived, and the
   project budget keeps only the received value. Verified: backend 1667,
   web-admin 230, locales 110, migration applied, UAT `uat/B-32.md` all Valid.
+- ERP-0206 M12-14-D employee form and roles (2026-11-30, superseded): covered
+  by ERP-0180 on `main` (the employee form edits roles in the multi-role
+  dialog and keeps extra roles); PR #206 only records it.
 - ERP-0205 PH-PO purchase order page (2026-11-29, verified, not pushed): a
   new order line starts at the price the item was last bought at (with the
   order and date shown), a price more than 20% away shows a yellow warning,

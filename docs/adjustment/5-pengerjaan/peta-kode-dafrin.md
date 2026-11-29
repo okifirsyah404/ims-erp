@@ -1625,6 +1625,7 @@ Laporkan hanya: file yang diubah dan hasil test.
 | web-admin | `apps/web-admin/src/components/hr/employee-edit-form.tsx` | Role tampil baca saja + tautan ke halaman Pengguna, atau simpan dengan mempertahankan role lain (keputusan bersama Oki) |
 | locale | `packages/locales/src/{en,id}/hr.ts` | Teks tautan |
 | test | `apps/web-admin/test/unit/` (helper gabung role bila dibuat) | Role lain tetap |
+| dikerjakan 29/11 | — | Tercakup ERP-0180 (#198, Oki): form karyawan memakai dialog multi-role yang sama dengan halaman Pengguna, peran lain tetap saat disimpan. Versi "baca saja + tautan" di PR #206 dibatalkan saat sinkron dengan `main` 30/11; PR #206 tinggal dokumen |
 
 - **Skema/migrasi:** Tidak.
 - **UAT:**

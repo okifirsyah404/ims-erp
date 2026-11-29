@@ -12,6 +12,29 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-11-29 - M12-14-D employee edit form no longer overwrites roles (ERP-0206)
+
+**Scope.** Step 8 task M12-14-D (KF-R2, Dafrin's part of M12-14), branch
+`feat/m12-14-d-role-karyawan` from `main` (`d3cd6c7c`). Web-admin only; no
+backend, schema or migration change; `docs/database/` not involved.
+
+**Decision.** Of the two options in the task entry, the roles were shown read
+only (badges) with a link to the Users page.
+
+**Superseded (2026-11-30).** When PR #206 was synced with `main`, ERP-0180
+(#198, Oki) had already shipped the other option: the employee form edits the
+roles in the shared multi-role dialog and keeps extra roles. The merge takes
+`main`'s `employee-edit-form.tsx` and `hr` keys unchanged; PR #206 now carries
+only these notes and the UAT record. Checks after the sync: root test 8/8,
+web-admin tsc clean.
+
+**Checks.**
+- `bun run test` (root): 8/8 (backend 1762, web-admin 241, locales 110, web-landing 25, portal 70, web-employee 5, react-email 6). `bun run lint`: 0 errors (web-admin warnings unchanged at 20). tsc web-admin clean.
+- UAT `docs/adjustment/5-pengerjaan/uat/M12-14-D.md`: 2/2 Valid (browser as `aqim_seed` on `EMP-00006` with roles `member,hr`: roles shown as badges, nickname saved, `auth.members.role` still `member,hr`).
+
+**Next task.** M12-16-D (export of Dafrin's module lists) when Oki's export
+pattern (M12-16) is in `main`; B-39 and B-48 after B-45 (PR #199).
+
 ## 2026-11-29 - PH-PO purchase order page: last purchase price and confirmations (ERP-0205)
 
 **Scope.** Step 8 task PH-PO (FU6, K6, RF-23, RF-24), branch

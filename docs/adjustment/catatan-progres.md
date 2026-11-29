@@ -2239,6 +2239,18 @@ tidak dipakai.
 
 Tidak ada perubahan kode.
 
+## 2026-11-29 - M12-14-D Form ubah karyawan tidak menimpa peran (ERP-0206)
+
+Branch `feat/m12-14-d-role-karyawan` (PR #206).
+
+- Hasil akhir: **tercakup ERP-0180 (#198, Oki)** yang sudah di `main`. Form
+  **Ubah karyawan** memakai dialog multi-role yang sama dengan halaman
+  Pengguna; peran lain tetap saat data karyawan disimpan.
+- Versi PR #206 (peran baca saja + tautan ke halaman Pengguna) dibatalkan saat
+  sinkron dengan `main` pada 2026-11-30; kode form mengikuti `main`, PR #206
+  tinggal dokumen penutup tugas.
+- UAT: [`5-pengerjaan/uat/M12-14-D.md`](5-pengerjaan/uat/M12-14-D.md).
+
 ## 2026-11-29 - PH-PO Halaman Pesanan Pembelian (ERP-0205)
 
 Branch `feat/ph-po-harga-beli-terakhir`, belum di-push.
