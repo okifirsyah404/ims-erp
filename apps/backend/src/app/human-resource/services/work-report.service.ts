@@ -1,4 +1,6 @@
 import { EXPORTED_NOTIFICATION_SERVICE_TOKEN } from '@app/notification/constants/di';
+// LK-5: only the owner scores work reports (same role as the K1 rule, P7-3).
+import { OWNER_ROLE } from '@shared/approval/maker-checker';
 import type { ExportedNotificationService } from '@app/notification/services/exported-notification.service';
 import { PROJECT_LOOKUP_SERVICE_TOKEN } from '@app/project/constants/di';
 import type { ProjectLookupService } from '@app/project/services/project-lookup.service';
@@ -28,13 +30,6 @@ import {
 	WORK_REPORT_PHOTO_MAX_BYTES,
 	workingDays,
 } from '../utils/work-report';
-
-/**
- * LK-5: the membership role that scores work reports. Same value as
- * `OWNER_ROLE` of the shared K1 helper (P7-3, `shared/approval/maker-checker`);
- * use that one once both are on `main`.
- */
-const OWNER_ROLE = 'owner';
 
 /** A daily report as the screens show it, photos with short-lived links. */
 export type TWorkReportView = TWorkReportSelect & { photos: (TWorkReportPhotoSelect & { url: string })[] };

@@ -152,7 +152,7 @@ export class RequestStateError extends AppError {
 /** Whoever recorded a request cannot approve or reject it. */
 export class SelfDecisionError extends AppError {
 	constructor() {
-		super(403, 'hr.selfDecision', 'Someone other than the person who recorded it must decide');
+		super(403, 'hr.selfDecision', 'A request you recorded must be decided by a colleague or the owner');
 	}
 }
 

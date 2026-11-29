@@ -1,3 +1,4 @@
+import { useSelfApproval } from '@/lib/use-self-approval';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import type { CellData, ColumnDef } from '@tanstack/react-table';
@@ -115,6 +116,7 @@ function PurchaseOrderDetailPage() {
 	const canUpdate = usePermission('purchase_order.update');
 	const canSubmit = usePermission('purchase_order.submit');
 	const canApprove = usePermission('purchase_order.approve');
+	const selfApproval = useSelfApproval();
 	const canCancel = usePermission('purchase_order.cancel');
 	const canReceive = usePermission('stock.receive');
 	const [dialog, setDialog] = useState<'reject' | 'cancel' | 'close' | null>(null);
@@ -183,15 +185,19 @@ function PurchaseOrderDetailPage() {
 							{t('procurement:pos.submit')}
 						</Button>
 					)}
-					{data.status === 'submitted' && canApprove && !own && (
+					{data.status === 'submitted' && canApprove && !selfApproval.blocked(own) && (
 						<>
 							<Button
 								disabled={busy}
 								onClick={() =>
-									void run(
-										() => decidePurchaseOrder(purchaseOrderId, 'approve'),
-										(approved) => t('procurement:pos.approvedReady', { code: approved.code ?? '' }),
-									)
+									void (async () => {
+										// K1 (P7-3): the owner confirms approving their own PO; it is audited.
+										if (!(await selfApproval.confirmOwn(own, 'purchaseOrder'))) return;
+										await run(
+											() => decidePurchaseOrder(purchaseOrderId, 'approve'),
+											(approved) => t('procurement:pos.approvedReady', { code: approved.code ?? '' }),
+										);
+									})()
 								}
 							>
 								{t('procurement:pos.approve')}
@@ -223,7 +229,7 @@ function PurchaseOrderDetailPage() {
 					)}
 				</div>
 			</div>
-			{data.status === 'submitted' && canApprove && own && (
+			{data.status === 'submitted' && canApprove && selfApproval.blocked(own) && (
 				<p className='text-sm text-muted-foreground'>{t('procurement:pos.ownNoApprove')}</p>
 			)}
 			{data.status === 'approved' && (

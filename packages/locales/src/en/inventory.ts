@@ -173,8 +173,7 @@ const inventory = {
 	'adjustmentActions.rejected': 'Adjustment rejected',
 	'adjustmentActions.cancelled': 'Adjustment cancelled',
 	'adjustmentActions.posted': 'Adjustment posted to stock',
-	'adjustmentActions.selfApprovalBlocked':
-		'You raised this adjustment, so someone else must approve it.',
+	'adjustmentActions.selfApprovalBlocked': 'You raised this adjustment, so a colleague or the owner has to approve it.',
 
 	// Adjustment form.
 	'adjustmentForm.new': 'New adjustment',

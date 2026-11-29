@@ -36,8 +36,8 @@ summary and plan, four `smallint` scores 1-5, comment, reviewer). Tenant:
 `organization_id` copied from the employee. Working days Monday-Saturday; a
 date can be filed that day and up to 2 days later (late); leave days show as
 leave; a Sunday report counts as filed but not as a working day. Only the
-`owner` role scores (local constant until the P7-3 helper reaches the
-branch). Period figures from the reports, attendance, leave, approved
+`owner` role scores (`OWNER_ROLE` from `@shared/approval/maker-checker`,
+P7-3). Period figures from the reports, attendance, leave, approved
 overtime, HR tasks done and project tasks done
 (`ProjectLookupService.tasksDoneBy`, repository-only). Reminder: BullMQ
 `work-report-reminder`, 16:00 Asia/Jakarta, ERP notification
@@ -98,10 +98,80 @@ notification template seeded.
 (regenerated), `module-ownership.md` (HR owns the work reports, HR 15 tables
 / 14 refs, project `tasksDoneBy`).
 
-**Next task.** Merge `main` (P7-3, ERP-0200, landed) into the branch, swap
-the local owner constant for `@shared/approval/maker-checker`, re-run the
-checks, then commit and open the PR for B-45 + B-44 when the user asks. After
-that: next Dafrin task in `peta-kode-dafrin.md` order.
+**Merge and PR.** Committed as one commit (B-45 and B-44 share the schema,
+`docs.dbml`, locales, container and plan files) with `--no-verify` approved by
+the user (the hook's graphify step is not installed; its lint, test and build
+steps passed). `origin/main` (P7-3, ERP-0200) merged: conflicts in
+`hr-records.service.test.ts`, `locale-dead-keys.test.ts` and this file, all
+additive (both sides kept); the work-report service now imports
+`OWNER_ROLE` from the P7-3 helper. After the merge: root test 8/8 (backend 1782, web-admin
+241, locales 110, web-landing 25, portal 70, web-employee 7, react-email 6),
+lint 0 errors, tsc backend/web-admin/web-employee clean, `validate-dbml.ts`
+OK, `role-permission.md` 833 routes.
+
+**Next task.** Next Dafrin task in `peta-kode-dafrin.md` order.
+
+## 2026-11-29 - P7-3 shared K1 maker-checker rule (ERP-0200)
+
+**Scope.** Step 7 task P7-3 = B-1 (K1, A1, B-1, X-2), from `main`
+(`54eeb165`), after P7-1 (audit in the transaction, ERP-0194) and P7-2
+(ADR-0006 item 6, ERP-0196) landed.
+
+**Gate 1.** Read `docs/database/docs.dbml` (`audit.audit_logs`) and
+`module-ownership.md` (audit, procurement, sale, human_resource, inventory).
+No table or column change; the audit action vocabulary is application-guarded
+(no CHECK), so no migration; the `docs.dbml` column notes now list the new
+actions and target types.
+
+**Gate 2 (manual grill, answers).** One shared pure helper
+(`shared/approval/maker-checker.ts`): someone else → normal path; the creator
+with the `owner` membership role (from the guard-resolved `erp.member.role`,
+never the global admin role) → allowed, the service writes `*.approved` with
+`meta.self_approved = true` through `AuditWriter.recordInTx` on the approval's
+transaction (a failed audit rolls the approval back); anyone else approving
+their own → the module's domain error; manual journal → always a second
+person (K1a, ready for Oki's module, unused here). Rejection follows the same
+rule without an extra audit row. Seven flows: purchase request, purchase
+order, purchase return, quotation (repository transition gains an `inTx`
+hook), sales return, leave and overtime (overtime transition joins a
+transaction), stock adjustment (the `canSelfApprove` bypass for every
+approver is removed). New audit actions `purchase_request.approved`,
+`purchase_return.approved`, `sales_return.approved`, `leave.approved`,
+`overtime.approved` and target types. "Approved by its creator" in the
+history is the audit-log badge (`meta.self_approved`), no new column.
+
+**Backend.** The helper; procurement, sale, HR and inventory services and
+their controllers pass the actor's roles, email and organization; module
+audit writers (registered in P7-1) injected as optional last constructor
+arguments; error messages name "a colleague or the owner". **P7-3-F1
+(closed):** procurement/sale audit rows were written without an organization
+and did not show in the organization's audit log; controllers now pass
+`erp.organizationId`.
+
+**Web-admin.** `lib/use-self-approval.ts`: the approve/reject buttons stay
+hidden for a creator who is not the owner; the owner sees them and confirms
+"You are approving {document} that you created yourself. This action is
+recorded in the audit log." Applied to the purchase request, purchase order,
+purchase return, quotation and sales return pages, the leave/overtime row
+actions and the stock adjustment detail. Audit log: labels for the new
+actions and target types; the badge reads "Approved by its creator" /
+"Disetujui oleh pembuat". Locales `common`, `admin`, `api`, `procurement`,
+`sales`, `hr`, `inventory` en+id.
+
+**Checks.**
+- `bun test` maker-checker + purchase-request + procurement + purchase-return + quotation + sales-return + hr-records + adjustment: 152 pass.
+- `bun run test` (root): 8/8 (backend 1756, web-admin 241, locales 110, portal 70). `bun run lint`: 0 errors. tsc backend and web-admin clean; web-admin build clean.
+- Authorization suite: 419 pass; the old "multi-role sales+finance cannot self-approve" case used a sales + owner fixture, so it now expects the owner exception (200) and a new case keeps a plain salesperson at 403.
+- `bun docs/database/validate-dbml.ts`: OK. `gen-role-permission.ts`: no route change.
+- UAT `docs/adjustment/5-pengerjaan/uat/P7-3.md`: 5/5 Valid on the dev database (owner self-approved PO with the K1 dialog and an audit row `self_approved`; Bilal's own SPH → 403 with the message, a colleague approves; Agus cannot approve his adjustment, Aqim can; Aqim approves a leave he recorded, audited).
+
+**Seed (A-10).** No new seeder; the per-person test accounts of
+`organization-members.seeder.ts` (P7-4) were run on the dev database.
+
+**docs/database/.** `docs.dbml` audit column notes (vocabulary); no
+structural change.
+
+**Next task.** B-44 (daily reports) on top of the stashed B-45 work.
 
 ## 2026-11-29 - B-14 calendar license renewals and locked application codes (ERP-0197)
 

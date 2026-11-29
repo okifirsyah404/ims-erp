@@ -136,7 +136,7 @@ const admin = {
 	'audit.help.step2':
 		'Role changes show the old roles and the new roles. A change made from the Users page appears twice: once from the Users page and once from the organization.',
 	'audit.help.step3':
-		'Approvals by the document creator themselves are marked "Self-approved".',
+		'Approvals by the document creator themselves are marked "Approved by its creator".',
 	'audit.help.step4':
 		'Filter by action, target type or date range, then press Apply. Rows can never be edited or deleted.',
 	'audit.help.dismiss': 'Hide',
@@ -144,7 +144,7 @@ const admin = {
 		'Details recorded with the action, for example old and new roles. Exports record who, what and when, never the exported content.',
 	'audit.meta.roleChange': '{{oldRoles}} → {{newRoles}}',
 	'audit.meta.removedRoles': 'Roles held: {{roles}}',
-	'audit.meta.selfApproved': 'Self-approved',
+	'audit.meta.selfApproved': 'Approved by its creator',
 	'audit.meta.fromUsersPage': 'via Users page',
 	'audit.actions.invitation.sent': 'Invitation sent',
 	'audit.actions.invitation.resent': 'Invitation resent',
@@ -170,6 +170,12 @@ const admin = {
 	'audit.actions.cash_advance.approved': 'Cash advance approved',
 	'audit.actions.payroll.approved': 'Payroll approved',
 	'audit.actions.export.performed': 'Data exported',
+	'audit.actions.purchase_request.approved': 'Purchase request approved',
+	'audit.actions.purchase_return.approved': 'Purchase return approved',
+	'audit.actions.sales_return.approved': 'Sales return approved',
+	'audit.actions.stock_adjustment.approved': 'Stock adjustment approved',
+	'audit.actions.leave.approved': 'Leave approved',
+	'audit.actions.overtime.approved': 'Overtime approved',
 
 	// Role change from the users table (M12-14): the organization's member
 	// edit moved here, so these keys replace `memberEdit.*`.

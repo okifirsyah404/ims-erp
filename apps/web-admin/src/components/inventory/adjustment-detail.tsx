@@ -1,3 +1,4 @@
+import { useSelfApproval } from '@/lib/use-self-approval';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -40,6 +41,7 @@ export function AdjustmentDetail({ adjustmentId }: { adjustmentId: string }) {
 	// Same permissions the backend guards each transition with.
 	const canWrite = usePermission('stock_adjustment.create');
 	const canApprove = usePermission('stock_adjustment.approve');
+	const selfApproval = useSelfApproval();
 	const canPost = usePermission('stock_adjustment.post');
 	const { data: session } = authClient.useSession();
 	const { t } = useTranslation(['inventory', 'common']);
@@ -237,11 +239,16 @@ export function AdjustmentDetail({ adjustmentId }: { adjustmentId: string }) {
 							</Button>
 						</>
 					) : null}
-					{adjustment.status === 'submitted' && canApprove ? (
+					{adjustment.status === 'submitted' && canApprove && !selfApproval.blocked(ownSubmission) ? (
 						<>
 							<Button
 								disabled={transition.isPending}
-								onClick={() => transition.mutate('approve')}
+								onClick={() =>
+									void selfApproval.confirmOwn(ownSubmission, 'stockAdjustment').then((go) => {
+										// K1 (P7-3): the owner confirms approving their own adjustment; it is audited.
+										if (go) transition.mutate('approve');
+									})
+								}
 							>
 								{t('inventory:adjustmentActions.approve')}
 							</Button>
@@ -254,10 +261,9 @@ export function AdjustmentDetail({ adjustmentId }: { adjustmentId: string }) {
 							</Button>
 						</>
 					) : null}
-					{/* Holders of the approve permission may approve their own
-					    adjustment (documented bypass in AdjustmentService), so the
-					    hint is only for a requester who cannot. */}
-					{adjustment.status === 'submitted' && ownSubmission && !canApprove ? (
+					{/* K1 (P7-3): only the owner approves an adjustment they raised;
+					    any other requester sees why the buttons are missing. */}
+					{adjustment.status === 'submitted' && selfApproval.blocked(ownSubmission) ? (
 						<p className='max-w-xs text-right text-xs text-muted-foreground'>
 							{t('inventory:adjustmentActions.selfApprovalBlocked')}
 						</p>

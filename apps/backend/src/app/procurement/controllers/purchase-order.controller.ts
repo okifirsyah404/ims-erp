@@ -1,3 +1,4 @@
+import { parseRoleList } from '@ims-erp/common';
 import { container } from 'tsyringe';
 import { domainPlugin } from '@http/plugin';
 import { created, ok, okPaginated } from '@http/response';
@@ -48,7 +49,7 @@ export class PurchaseOrderController {
 			.post(
 				'/:id/decision',
 				async ({ params, body, erp }) =>
-					ok(await service.decide(erp.session.user.id, id(params), purchaseOrderDecisionSchema.parse(body))),
+					ok(await service.decide(erp.session.user.id, id(params), purchaseOrderDecisionSchema.parse(body), parseRoleList(erp.member.role), erp.session.user.email, erp.organizationId)),
 				{ erp: { permission: ['purchase_order:approve'] }, detail: { description: 'Approves (numbers) or rejects to draft' } },
 			)
 			.post(

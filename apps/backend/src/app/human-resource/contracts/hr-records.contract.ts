@@ -151,4 +151,8 @@ export type THrContext = {
 	scope: THrScope;
 	/** `employee:read_private`: NIK and bank account unmasked. */
 	canReadPrivate: boolean;
+	/** P7-3 (K1): the actor's roles in the resolved organization (the owner may decide their own request). */
+	roles?: readonly string[];
+	/** P7-3: the actor's email, for a readable audit row. */
+	actorEmail?: string | null;
 };

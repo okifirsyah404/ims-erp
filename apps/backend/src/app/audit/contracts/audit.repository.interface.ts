@@ -52,7 +52,13 @@ export type TAuditTargetType =
 	| 'expense_claim'
 	| 'cash_advance'
 	| 'payroll_run'
-	| 'export';
+	| 'export'
+	// P7-3 (K1): owner self-approvals of these documents.
+	| 'purchase_request'
+	| 'purchase_return'
+	| 'sales_return'
+	| 'leave_request'
+	| 'overtime_request';
 
 /** One audited action (mirrors the `audit.audit_logs.action` enum). */
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];

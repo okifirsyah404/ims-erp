@@ -103,6 +103,17 @@ const common_: Record<keyof typeof common, string> = {
 	'gallery.moveLater': 'Geser mundur',
 	'gallery.limit': 'Maksimal {{max}} gambar.',
 	'gallery.hint': 'Maksimal {{max}} gambar, PNG, JPG, atau WebP. Gambar pertama menjadi sampul. Gambar baru diunggah saat disimpan.',
+	'approval.selfTitle': 'Setujui dokumen buatan sendiri?',
+	'approval.selfDescription': 'Anda menyetujui {{document}} buatan Anda sendiri. Tindakan ini dicatat di log audit.',
+	'approval.selfConfirm': 'Setujui',
+	'approval.document.purchaseRequest': 'permintaan pembelian',
+	'approval.document.purchaseOrder': 'purchase order',
+	'approval.document.purchaseReturn': 'retur pembelian',
+	'approval.document.quotation': 'penawaran (SPH)',
+	'approval.document.salesReturn': 'retur penjualan',
+	'approval.document.leave': 'pengajuan cuti',
+	'approval.document.overtime': 'pengajuan lembur',
+	'approval.document.stockAdjustment': 'penyesuaian stok',
 };
 
 export default common_;

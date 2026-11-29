@@ -127,6 +127,8 @@ const DYNAMIC_PREFIXES = [
 	'hr:placement.',
 	'hr:freelanceRate.',
 	'projects:worker.',
+	// P7-3: the K1 confirmation names the document through a composed key.
+	'common:approval.document.',
 	// The code number settings page labels server values (schema, code type,
 	// reset policy) by composing the key.
 	'settings:numbering.section.',
