@@ -2430,6 +2430,9 @@ Table sale.receipts {
   payment_id uuid [note: "Logical reference to payment.payments.id. Cross-module FK intentionally omitted. Validated through the Payment module contract."]
   received_date date
   amount bigint [not null, default: 0]
+  withholding_amount bigint [not null, default: 0, note: "PPh 23 the customer withheld from this payment (B-33, KF-K3), IDR minor units. amount + withholding_amount settles the invoice."]
+  withholding_tax_id uuid [note: "Logical reference to tax.taxes.id. Cross-module FK intentionally omitted. Validated through the Tax module contract. The PPh 23 rate in force on the received date; null when nothing was withheld."]
+  withholding_slip_number varchar(40) [note: "Customer's bukti potong number, optional."]
   currency_code varchar(3) [not null, default: 'IDR']
   method text [not null, default: 'bank_transfer']
   reference varchar(100)
@@ -2443,7 +2446,7 @@ Table sale.receipts {
   created_at bigint [not null]
   updated_at bigint [not null]
   deleted_at bigint
-  Note: "Cash receipt register, kwitansi. It is the customer facing proof of a payment; the money movement stays in payment.payments. Issued against a sales invoice; never more than the invoice's outstanding amount."
+  Note: "Cash receipt register, kwitansi. It is the customer facing proof of a payment; the money movement stays in payment.payments. Issued against a sales invoice; amount plus the PPh 23 withheld (B-33) is never more than the invoice's outstanding amount."
   Indexes {
     (organization_id, code) [unique, name: 'receipts_org_code_uq']
     invoice_id [name: 'receipts_invoice_id_idx']
@@ -2453,6 +2456,7 @@ Table sale.receipts {
   Checks {
     `status IN ('draft', 'verified', 'posted', 'reversed', 'void')`
     `amount > 0`
+    `withholding_amount >= 0`
     `method IN ('bank_transfer', 'cash', 'card', 'e_wallet', 'cheque')`
   }
 }
@@ -6019,8 +6023,8 @@ Table audit.audit_logs {
   id text [pk]
   actor_user_id text [note: "Logical reference to auth.users.id. Cross-module FK intentionally omitted."]
   actor_email text [note: "Denormalized actor display for readability without joins."]
-  action text [not null, note: "Vocabulary guarded by application code (AUDIT_ACTIONS). P7-1 adds 'quotation.approved', 'sales_order.approved', 'purchase_order.approved', 'payment.approved', 'expense_claim.approved', 'cash_advance.approved', 'payroll.approved', 'export.performed'. A self-approval is the ordinary '*.approved' action with meta.self_approved = true (OA7 form a), never a separate action."]
-  target_type text [not null, note: "'invitation' | 'user' | 'role' | 'member' | 'organization' | 'item' | 'warehouse' | 'quotation' | 'sales_order' | 'purchase_order' | 'payment' | 'expense_claim' | 'cash_advance' | 'payroll_run' | 'export' | ..."]
+  action text [not null, note: "Vocabulary guarded by application code (AUDIT_ACTIONS). P7-1 adds 'quotation.approved', 'sales_order.approved', 'purchase_order.approved', 'payment.approved', 'expense_claim.approved', 'cash_advance.approved', 'payroll.approved', 'export.performed'; P7-3 adds 'purchase_request.approved', 'purchase_return.approved', 'sales_return.approved', 'leave.approved', 'overtime.approved' (written for an owner self-approval, together with the existing 'quotation.approved', 'purchase_order.approved' and 'stock_adjustment.approved'). A self-approval is the ordinary '*.approved' action with meta.self_approved = true (OA7 form a), never a separate action."]
+  target_type text [not null, note: "'invitation' | 'user' | 'role' | 'member' | 'organization' | 'item' | 'warehouse' | 'quotation' | 'sales_order' | 'purchase_order' | 'payment' | 'expense_claim' | 'cash_advance' | 'payroll_run' | 'export' | 'purchase_request' | 'purchase_return' | 'sales_return' | 'leave_request' | 'overtime_request' | ..."]
   target_id text [not null]
   organization_id text [note: "Tenant scope; null for global (app-admin) actions. Logical reference to auth.organizations.id. Cross-module FK intentionally omitted. Validated through the Identity module contract."]
   meta jsonb [note: "Action-specific payload (before/after, emails, role names). member.roleChanged carries source ('organization' | 'user_admin'), userId, email, oldRoles[], newRoles[]; member.removed carries source, userId, email, roles[]; self-approvals carry self_approved = true; exports record who/what/when, never the exported content. No index on meta (no report filters it yet)."]

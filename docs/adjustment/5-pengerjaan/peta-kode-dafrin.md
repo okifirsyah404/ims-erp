@@ -287,6 +287,7 @@ Laporkan hanya: file yang diubah dan hasil test.
 | web-admin | Halaman detail dokumen (riwayat) | Label "disetujui oleh pembuat" bila audit/kolom menandai (sumber data dicek saat desain: audit `meta.self_approved`) |
 | locale | `packages/locales/src/{en,id}/api.ts` (`procurement.selfApproval`, `sales.selfApproval`, `hr.selfDecision`, `inventory.selfApprovalForbidden`, ...), `packages/locales/src/{en,id}/common.ts` | Teks error dan konfirmasi K1 |
 | test | `apps/backend/test/unit/purchase-request.service.test.ts`, `procurement.service.test.ts`, `purchase-return.service.test.ts`, `quotation.service.test.ts`, `sales-return.service.test.ts`, `hr-records.service.test.ts`, `adjustment.service.test.ts`, `apps/backend/test/unit/maker-checker.test.ts` (baru) | Pemilik menyetujui milik sendiri → lolos + audit `self_approved`; non-Pemilik → 403; orang lain → lolos tanpa tanda |
+| tambahan (dikerjakan 29/11) | `audit` (kosakata aksi dan sasaran), `sale/repositories/quotation.repository.ts` (kait `inTx`), `human-resource/repositories/leave.repository.ts` (lembur dalam transaksi), `hr-context.ts`, `hr-records.contract.ts`, error modul, web-admin `lib/use-self-approval.ts` (baru), `admin/audit/index.tsx`, `hr/overtime/index.tsx`, locale `common`/`admin`/`procurement`/`sales`/`hr`/`inventory` | "Disetujui oleh pembuat" lewat lencana Log Audit (`meta.self_approved`), tanpa kolom baru; organisasi aktif ikut dicatat (P7-3-F1); test otorisasi inventaris tidak menguji alur penyesuaian, K1 dibuktikan unit test |
 | docs | `docs/architecture/decisions/` (ADR-0006 diubah di P7-2 oleh Oki) | Dirujuk, tidak ditulis di paket ini |
 
 - **Skema/migrasi:** Tidak (audit memakai `meta`; kolom audit bila ada di
@@ -701,6 +702,7 @@ Laporkan hanya: file yang diubah dan hasil test.
 | web-admin | `apps/web-admin/src/routes/_authed/sales/invoices/$invoiceId/index.tsx`, `apps/web-admin/src/lib/invoice-api.ts` | Isian potongan PPh 23 di dialog kuitansi |
 | locale | `packages/locales/src/{en,id}/finance.ts` (kunci `receipt.*`), `api.ts` | Teks |
 | test | `apps/backend/test/unit/invoice-billing.service.test.ts` / `invoice-summary.test.ts` | Faktur 100, bayar 98 + PPh 2 → lunas |
+| tambahan (dikerjakan 29/11) | `sale/repositories/invoice.repository.ts`, `sale/services/invoice-billing.service.ts`, `sale/errors/invoice.errors.ts`, `sale/utils/invoice-events.ts`, `tax/services/exported-tax.service.ts` (`taxInForce`), `finance/constants/posting-roles.ts` (`wht_prepaid` → 1-1820), web-admin `routes/_authed/sales/receipts/index.tsx`, seeder `invoice-demo.seeder.ts`, test `test/finance/receipts-gateway.test.ts`, `module-ownership.md` | Nama kolom final: `withholding_amount`, `withholding_tax_id` (diisi server dengan tarif PPH23 yang berlaku), `withholding_slip_number`; tidak membuat `tax.withholding_tax_records` (itu M10-13) |
 
 - **Skema/migrasi:** Ya: `sale.receipts` (kolom potongan); `docs.dbml` dulu;
   logical reference ke `tax.taxes` lewat kontrak modul `tax`.
@@ -1604,6 +1606,7 @@ Laporkan hanya: file yang diubah dan hasil test.
 | web-admin | `apps/web-admin/src/routes/_authed/subscription/applications/index.tsx`, `apps/web-admin/src/routes/_authed/subscription/$contractId/index.tsx` | Isian kode terkunci; info "kunci pindah pada {tanggal}" |
 | locale | `packages/locales/src/{en,id}/licensing.ts`, `api.ts` | Teks |
 | test | `apps/backend/test/unit/licensing.service.test.ts`, `license-api.service.test.ts` | 2028-02-29 → 2029-02-28; perpanjangan dini tidak memindah kunci sebelum mulai |
+| tambahan (dikerjakan 29/11) | `project/repositories/licensing.repository.ts` (`applicationsInUse`, `listStartedRenewals`), `project/contracts/licensing.contract.ts`, `project/services/license-api.service.ts` (komentar), web-admin `lib/license-api.ts`, seeder `license-demo.seeder.ts` + `seeders/index.ts` | `license-due.worker.ts` tidak diubah: job harian sudah memanggil pemeriksaan yang sama (`activatePaidRenewals` kini juga memindah perpanjangan yang sudah mulai); sumber aplikasi ikut dikunci bersama kode |
 
 - **Skema/migrasi:** Tidak.
 - **UAT:**

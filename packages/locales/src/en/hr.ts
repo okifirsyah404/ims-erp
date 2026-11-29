@@ -245,7 +245,7 @@ const hr = {
 	'request.done.approve': 'Approved',
 	'request.done.reject': 'Rejected',
 	'request.done.cancel': 'Cancelled',
-	'request.recordedByYou': 'Recorded by you: someone else decides',
+	'request.recordedByYou': 'Recorded by you: a colleague or the owner decides',
 	'request.actions': 'Actions',
 	'request.edit': 'Edit',
 	'request.updated': 'Request updated',

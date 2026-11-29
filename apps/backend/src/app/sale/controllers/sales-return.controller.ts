@@ -1,3 +1,4 @@
+import { parseRoleList } from '@ims-erp/common';
 import type { ErpContext } from '@authorization/elysia-auth';
 import {
 	type IPermissionResolver,
@@ -74,7 +75,7 @@ export class SalesReturnController {
 			.post(
 				'/:id/decision',
 				async ({ params, body, erp }) =>
-					ok(await service.decide(erp.session.user.id, id(params), salesReturnDecisionSchema.parse(body))),
+					ok(await service.decide(erp.session.user.id, id(params), salesReturnDecisionSchema.parse(body), parseRoleList(erp.member.role), erp.session.user.email, erp.organizationId)),
 				{ erp: { permission: ['sales_return:approve'] }, detail: { description: 'Approves (numbers) or rejects to draft' } },
 			)
 			.post(

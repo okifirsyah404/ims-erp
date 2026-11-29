@@ -5,6 +5,7 @@
  * arrived.
  */
 import { beforeEach, describe, expect, test } from 'bun:test';
+import { AuditWriterDouble } from '../helpers/audit-writer-double';
 import type {
 	PurchaseOrderStatus,
 	TPurchaseOrderItemSelect,
@@ -419,5 +420,25 @@ describe('purchase orders', () => {
 		const refused = orders.create('purchasing', body(supplier.id, { lines: [{ productId: ITEM, quantity: 2, purchaseRequestItemId: requestLine }] }));
 		await expect(refused).rejects.toBeInstanceOf(PurchaseRequestLineUnavailableError);
 		await expect(refused).rejects.toMatchObject({ params: { line: 1 } });
+	});
+});
+
+/** P7-3: hands a hand-built service the audit writer and runner the container injects. */
+function arm<T extends object>(service: T, withRunner = false): AuditWriterDouble {
+	const audit = new AuditWriterDouble();
+	Object.assign(service, { audit }, withRunner ? { transactions: { run: async (work: (tx: unknown) => Promise<unknown>) => work('tx') } } : {});
+	return audit;
+}
+
+describe('K1 maker-checker on purchase orders (P7-3)', () => {
+	test('the owner approves their own PO, audited as self-approved; a non-owner is refused', async () => {
+		const audit = arm(orders, true);
+		const supplier = suppliers.addCompany();
+		const order = await orders.create('purchasing', purchaseOrderBodySchema.parse({ supplierCompanyId: supplier.id, category: 'hardware', subject: 'Pembelian Hardware', orderDate: '2026-10-28', vatMode: 'included', lines: [{ productId: ITEM, quantity: 33 }] }));
+		await orders.submit('purchasing', order.id);
+		await expect(orders.decide('purchasing', order.id, { decision: 'approve' }, ['purchasing'])).rejects.toBeInstanceOf(PurchaseOrderSelfApprovalError);
+		const approved = await orders.decide('purchasing', order.id, { decision: 'approve' }, ['owner']);
+		expect(approved).toMatchObject({ status: 'approved', approvedBy: 'purchasing' });
+		expect(audit.txEntries.map(({ entry }) => [entry.action, entry.meta?.self_approved])).toEqual([['purchase_order.approved', true]]);
 	});
 });

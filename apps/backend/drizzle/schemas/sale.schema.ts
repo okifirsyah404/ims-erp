@@ -838,6 +838,12 @@ export const receipts = saleSchema.table(
 		paymentId: uuid('payment_id'),
 		receivedDate: date('received_date', { mode: 'string' }),
 		amount: bigint('amount', { mode: 'number' }).notNull().default(0),
+		/** PPh 23 the customer withheld (B-33, KF-K3); amount + this settles the invoice. */
+		withholdingAmount: bigint('withholding_amount', { mode: 'number' }).notNull().default(0),
+		/** Logical reference to tax.taxes.id — cross-module FK omitted (Tax module contract). */
+		withholdingTaxId: uuid('withholding_tax_id'),
+		/** Customer's bukti potong number, optional. */
+		withholdingSlipNumber: varchar('withholding_slip_number', { length: 40 }),
 		currencyCode: varchar('currency_code', { length: 3 })
 			.notNull()
 			.default('IDR'),
@@ -867,6 +873,7 @@ export const receipts = saleSchema.table(
 			sql`status IN ('draft', 'verified', 'posted', 'reversed', 'void')`,
 		),
 		check('receipts_amount_check', sql`amount > 0`),
+		check('receipts_withholding_amount_check', sql`withholding_amount >= 0`),
 		check(
 			'receipts_method_check',
 			sql`method IN ('bank_transfer', 'cash', 'card', 'e_wallet', 'cheque')`,

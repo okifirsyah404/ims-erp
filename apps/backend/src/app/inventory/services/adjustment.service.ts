@@ -1,3 +1,4 @@
+import { decideMakerChecker } from '@shared/approval/maker-checker';
 import { inject, injectable } from 'tsyringe';
 import { DRIZZLE_TOKEN } from '@di/provider';
 import type { BunSQLDatabase } from 'drizzle-orm/bun-sql/postgres';
@@ -46,7 +47,7 @@ import type { ExportedWarehouseService } from '@app/warehouse/services/exported-
  * one directly; transitions only need the user id.
  */
 function actorAuditActor(actor: TAdjustmentActor): TAuditActor {
-	return { userId: actor.actorUserId ?? 'system' };
+	return { userId: actor.actorUserId ?? 'system', email: actor.email ?? null };
 }
 
 /**
@@ -107,14 +108,13 @@ export type TAdjustmentActor = {
 	/** The acting user id, recorded on approve/post. */
 	actorUserId: string | null;
 	/**
-	 * Whether the actor holds `stock_adjustment:approve`.
-	 *
-	 * @remarks
-	 * This is the documented bypass for the self-approval rule: holding the
-	 * permission means the approval step is not a separate person's control
-	 * for that user.
+	 * The actor's roles in the resolved organization (P7-3, K1): only the
+	 * owner may approve an adjustment they raised. Replaces the old
+	 * `canSelfApprove` bypass that let any approver approve their own.
 	 */
-	canSelfApprove: boolean;
+	roles: readonly string[];
+	/** P7-3: the actor's email, for a readable audit row. */
+	email?: string | null;
 };
 
 /** A document plus its lines. */
@@ -368,19 +368,32 @@ export class AdjustmentService {
 		actor: TAdjustmentActor,
 	): Promise<TStockAdjustmentSelect> {
 		const adjustment = await this.requireDocument(id, organizationId);
-		// Checked before the transition so the refusal is a specific 403 rather
-		// than a generic transition error.
-		if (
-			!actor.canSelfApprove &&
-			adjustment.requestedBy !== null &&
-			adjustment.requestedBy === actor.actorUserId
-		) {
-			throw new SelfApprovalForbiddenError();
-		}
-		return this.transition(id, organizationId, 'approved', {
-			approvedBy: actorAuditActor(actor).userId,
-			approvedAt: new Date(),
-		}, actorAuditActor(actor));
+		// K1 (P7-3), checked before the transition so the refusal is a specific
+		// 403 rather than a generic transition error.
+		const verdict = actor.actorUserId
+			? decideMakerChecker({ makerUserId: adjustment.requestedBy, approver: { userId: actor.actorUserId, roles: actor.roles } })
+			: 'other';
+		if (verdict === 'refused') throw new SelfApprovalForbiddenError();
+		const patch = { approvedBy: actorAuditActor(actor).userId, approvedAt: new Date() };
+		if (verdict !== 'self') return this.transition(id, organizationId, 'approved', patch, actorAuditActor(actor));
+		// The owner's self-approval and its audit row commit together (ADR-0006 item 6).
+		if (!isLegalTransition(adjustment.status, 'approved')) throw new AdjustmentTransitionError(adjustment.status, 'approved');
+		return this.database.transaction(async (tx) => {
+			const updated = await this.adjustmentRepository.update(id, { status: 'approved', ...patch }, tx);
+			if (!updated) throw new AdjustmentNotFoundError();
+			await this.audit.recordInTx(
+				{
+					actor: actorAuditActor(actor),
+					action: 'stock_adjustment.approved',
+					targetType: 'stock_adjustment',
+					targetId: id,
+					organizationId,
+					meta: AuditWriter.selfApproved({ code: adjustment.code, from: adjustment.status, to: 'approved' }),
+				},
+				tx,
+			);
+			return updated;
+		});
 	}
 
 	/** Moves `submitted → rejected`. */

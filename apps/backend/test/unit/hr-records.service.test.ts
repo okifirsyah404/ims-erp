@@ -9,6 +9,7 @@
  * import in rupiah).
  */
 import { beforeEach, describe, expect, test } from 'bun:test';
+import { AuditWriterDouble } from '../helpers/audit-writer-double';
 import type {
 	TAttendanceSelect,
 	TEmployeeSelect,
@@ -584,5 +585,35 @@ describe('salary summaries', () => {
 		const good = csv('gaji.csv', 'kode,pokok,tunjangan,lembur,bonus,potongan,catatan\nEMP-0001,5.000.000,500000,250000,0,"100000",Catatan\nEMP-0002,4500000,0,0,1000000,0,\n');
 		expect(await service.import(scope, 'hr', '2026-11', good)).toEqual({ imported: 2, errors: [] });
 		expect(salaries[0]).toMatchObject({ baseSalary: 5_000_000_00, netPay: 5_650_000_00, notes: 'Catatan' });
+	});
+});
+
+/** P7-3: hands a hand-built service the audit writer and runner the container injects. */
+function arm<T extends object>(service: T, withRunner = false): AuditWriterDouble {
+	const audit = new AuditWriterDouble();
+	Object.assign(service, { audit }, withRunner ? { transactions: { run: async (work: (tx: unknown) => Promise<unknown>) => work('tx') } } : {});
+	return audit;
+}
+
+describe('K1 maker-checker on leave and overtime (P7-3)', () => {
+	test('a leave the owner recorded can be approved by the owner and is audited', async () => {
+		const service = leaveService();
+		const audit = arm(service);
+		const leave = await service.createLeave(scope, 'aqim', leaveBodySchema.parse({ employeeId: E1, leaveTypeId: ANNUAL, startDate: '2026-11-09', endDate: '2026-11-10' }));
+		await expect(service.approveLeave(scope, 'aqim', leave.id, null, ['hr'])).rejects.toBeInstanceOf(SelfDecisionError);
+		const approved = await service.approveLeave(scope, 'aqim', leave.id, null, ['owner']);
+		expect(approved.status).toBe('approved');
+		expect(audit.txEntries.map(({ entry }) => [entry.action, entry.targetType, entry.meta?.self_approved])).toEqual([
+			['leave.approved', 'leave_request', true],
+		]);
+	});
+
+	test('overtime: the owner decides their own, audited only on approval; others need a colleague', async () => {
+		const service = leaveService();
+		const audit = arm(service);
+		const row = await service.createOvertime(scope, 'aqim', overtimeBodySchema.parse({ employeeId: E1, workDate: '2026-11-09', hours: 2, reason: 'Lembur' }));
+		await expect(service.approveOvertime(scope, 'aqim', row.id, null, ['hr'])).rejects.toBeInstanceOf(SelfDecisionError);
+		expect((await service.approveOvertime(scope, 'aqim', row.id, null, ['owner'])).status).toBe('approved');
+		expect(audit.txEntries.map(({ entry }) => entry.action)).toEqual(['overtime.approved']);
 	});
 });

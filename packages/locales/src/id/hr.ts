@@ -245,7 +245,7 @@ const hr_ = {
 	'request.done.approve': 'Disetujui',
 	'request.done.reject': 'Ditolak',
 	'request.done.cancel': 'Dibatalkan',
-	'request.recordedByYou': 'Anda yang mencatat: orang lain yang memutuskan',
+	'request.recordedByYou': 'Anda yang mencatat: diputuskan rekan atau Pemilik',
 	'request.actions': 'Tindakan',
 	'request.edit': 'Ubah',
 	'request.updated': 'Pengajuan diperbarui',

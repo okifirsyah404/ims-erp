@@ -141,6 +141,13 @@ export const AUDIT_ACTIONS = [
 	'cash_advance.approved',
 	'payroll.approved',
 	'export.performed',
+	// --- P7-3 (K1): the other approval flows of the shared maker-checker
+	// rule; written only for an owner self-approval (meta.self_approved). ---
+	'purchase_request.approved',
+	'purchase_return.approved',
+	'sales_return.approved',
+	'leave.approved',
+	'overtime.approved',
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 

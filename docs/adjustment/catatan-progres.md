@@ -2255,6 +2255,55 @@ Branch `fix/erp-0180-employee-form-roles`, belum di-push.
 - UAT: [`5-pengerjaan/uat/M12-14.md`](5-pengerjaan/uat/M12-14.md), langkah
   7–11 ditambahkan; langkah browser belum dijalankan, push menunggu.
 
+## 2026-11-29 - P7-3 Aturan persetujuan K1 (ERP-0200)
+
+Branch `feat/p7-3-aturan-k1`.
+
+- Satu aturan bersama: **pembuat dokumen tidak boleh menyetujui dokumennya
+  sendiri, kecuali Pemilik**. Berlaku di PR, PO, retur pembelian, SPH, retur
+  penjualan, cuti/lembur, dan penyesuaian stok (pengecualian lama
+  penyesuaian stok untuk semua pemegang hak setuju dihapus).
+- Pemilik melihat tombol **Setujui** pada dokumennya sendiri dan harus
+  mengonfirmasi "Anda menyetujui {dokumen} buatan Anda sendiri. Tindakan ini
+  dicatat di log audit."; Log Audit menandai **Disetujui oleh pembuat**.
+- Yang bukan Pemilik melihat keterangan "harus disetujui rekan atau
+  Pemilik"; lewat API ditolak dengan pesan yang sama.
+- Temuan saat uji P7-3-F1 (baris audit tanpa organisasi) ditutup.
+- Tanpa perubahan skema.
+- UAT: [`5-pengerjaan/uat/P7-3.md`](5-pengerjaan/uat/P7-3.md), 5/5 Valid.
+
+## 2026-11-29 - B-14 Masa perpanjangan lisensi dan kode aplikasi (ERP-0197)
+
+Branch `feat/b-14-perpanjangan-lisensi`.
+
+- Perpanjangan dihitung per **bulan/tahun kalender**: kontrak 1 Mar 2027 –
+  29 Feb 2028 diperpanjang menjadi 1 Mar 2028 – 28 Feb 2029.
+- Perpanjangan yang lunas atau diaktifkan lebih awal **tidak langsung
+  memindah kunci**: pelanggan tetap di kontrak lama sampai periode baru mulai,
+  lalu kunci pindah otomatis (dicek saat register dibuka, saat kunci
+  divalidasi, dan oleh job harian). Halaman kontrak menampilkan tanggal kunci
+  pindah. Pengingat jatuh tempo tidak dikirim lagi untuk kontrak yang
+  perpanjangannya sudah aktif.
+- Kode dan sumber aplikasi **terkunci** begitu aplikasi punya kontrak atau
+  kunci API; nama, vendor, deskripsi tetap bisa diubah.
+- Tanpa perubahan skema.
+- UAT: [`5-pengerjaan/uat/B-14.md`](5-pengerjaan/uat/B-14.md), 4/4 Valid.
+## 2026-11-29 - B-33 PPh 23 dipotong pelanggan di kuitansi (ERP-0199)
+
+Branch `feat/b-33-pph23-kuitansi`.
+
+- Dialog **Catat pembayaran** di faktur kini punya isian **Potongan PPh 23**
+  dan **No. bukti potong**. Bayar + potongan menutup sisa tagihan, jadi
+  faktur jasa Rp 10.000.000 yang dibayar Rp 9.800.000 + PPh 23 Rp 200.000
+  menjadi **Lunas**.
+- Bayar + potongan yang melebihi sisa tagihan ditolak dengan pesan.
+- Kwitansi menampilkan potongan PPh 23 (halaman faktur dan daftar kwitansi).
+- Jurnal: potongan dicatat di akun **1-1820 PPh 23 Dibayar Dimuka**.
+  Pencatatan bukti potong sebagai kredit pajak tetap bagian Oki (M09-17,
+  M10-13).
+- Skema: tiga kolom baru di `sale.receipts` (migrasi ERP-0199; nama berkas `erp0196_receipt_withholding` dari nomor awal).
+- UAT: [`5-pengerjaan/uat/B-33.md`](5-pengerjaan/uat/B-33.md), 5/5 Valid.
+
 ## 2026-11-29 - B-41 Kirim SPH/faktur tanpa n8n (ERP-0195)
 
 Branch `feat/b-41-kirim-dokumen-tanpa-n8n`, belum di-push.

@@ -546,7 +546,9 @@ export class InvoiceRepository implements TInvoiceRepository {
 			const amount = options.capToOutstanding
 				? Math.min(data.amount, invoice.outstandingTotal)
 				: data.amount;
-			if (amount <= 0 || amount > invoice.outstandingTotal) return null;
+			// B-33: the PPh 23 the customer withheld settles the invoice with the payment.
+			const settled = amount + (data.withholdingAmount ?? 0);
+			if (amount <= 0 || settled > invoice.outstandingTotal) return null;
 			const now = new Date();
 			const [receipt] = await tx
 				.insert(receipts)
@@ -554,8 +556,8 @@ export class InvoiceRepository implements TInvoiceRepository {
 				.returning();
 			// ERP-0139: outstanding moves by the receipt, so a credit memo that
 			// already lowered it (ERP-0135) is not undone by `grand - paid`.
-			const paid = invoice.paidTotal + amount;
-			const outstanding = invoice.outstandingTotal - amount;
+			const paid = invoice.paidTotal + settled;
+			const outstanding = invoice.outstandingTotal - settled;
 			await tx
 				.update(invoices)
 				.set({
@@ -605,8 +607,9 @@ export class InvoiceRepository implements TInvoiceRepository {
 				.from(invoices)
 				.where(eq(invoices.id, receipt.invoiceId))
 				.for('update');
-			const paid = invoice.paidTotal - receipt.amount;
-			const outstanding = invoice.outstandingTotal + receipt.amount;
+			const settled = receipt.amount + receipt.withholdingAmount;
+			const paid = invoice.paidTotal - settled;
+			const outstanding = invoice.outstandingTotal + settled;
 			await tx
 				.update(invoices)
 				.set({

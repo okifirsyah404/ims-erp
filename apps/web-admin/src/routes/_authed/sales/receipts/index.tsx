@@ -86,6 +86,12 @@ function ReceiptsPage() {
 				meta: { align: 'right' },
 				cell: ({ row }) => formatIdr(row.original.amount),
 			},
+			{
+				id: 'withholding',
+				header: t('finance:receipt.withholding'),
+				meta: { align: 'right' },
+				cell: ({ row }) => (row.original.withholdingAmount > 0 ? formatIdr(row.original.withholdingAmount) : '—'),
+			},
 		],
 		[t, i18n.language],
 	);

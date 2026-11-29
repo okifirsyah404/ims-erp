@@ -1,3 +1,4 @@
+import { parseRoleList } from '@ims-erp/common';
 import type { ErpContext } from '@authorization/elysia-auth';
 import {
 	type IPermissionResolver,
@@ -40,7 +41,15 @@ export class QuotationController {
 				can({ quotation: ['export'] }),
 				can({ invoice: ['read'] }),
 			]);
-			return { actorUserId: erp.session.user.id, canViewAll: approve || exportAll, canViewDeals: invoices };
+			return {
+				actorUserId: erp.session.user.id,
+				canViewAll: approve || exportAll,
+				canViewDeals: invoices,
+				// P7-3 (K1): the owner may approve their own SPH.
+				roles: parseRoleList(erp.member.role),
+				email: erp.session.user.email,
+				organizationId: erp.organizationId,
+			};
 		};
 		const id = (params: unknown) => quotationIdParamSchema.parse(params).id;
 

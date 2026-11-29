@@ -207,6 +207,11 @@ no central code-number module.
   `createShare` and reuse an open link through `findLiveShare`; the public
   invoice print view reads the printed bank accounts through
   `ExportedFinanceService.invoiceBankAccounts`.
+- B-33: a receipt records the PPh 23 the customer withheld
+  (`withholding_amount`, `withholding_slip_number`) and stamps
+  `withholding_tax_id` with the `PPH23` rate in force through
+  `ExportedTaxService.taxInForce`; the receipt journal debits the
+  `wht_prepaid` posting role (1-1820 PPh 23 Dibayar Dimuka).
 
 ### 10. Procurement - `procurement`
 
@@ -241,6 +246,8 @@ no central code-number module.
 
 - **Owns** `taxes`, period `records`, signed `corrections`,
   `withholding_tax_records`. HTTP lives under `/taxes`.
+- **Contract**: `ExportedTaxService` (`findTax`, `taxInForce`,
+  `recordWithholding`, `reverseWithholdingBySource`, PPh 21 tables).
 
 ### 13. Payment - `payment`
 

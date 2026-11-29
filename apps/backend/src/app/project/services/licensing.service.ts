@@ -35,6 +35,7 @@ import type {
 } from '../contracts/licensing.contract';
 import {
 	ApplicationCodeTakenError,
+	ApplicationLockedError,
 	ContractInvalidError,
 	ContractStateError,
 	LicenseKeyError,
@@ -63,9 +64,16 @@ export type TKeyView = TLicenseKeySelect & { masked: boolean; activations: TLice
 export type TContractDetail = TContractView & {
 	keys: TKeyView[];
 	renewedFrom: { id: string; code: string } | null;
-	renewal: { id: string; code: string; status: string; orderId: string | null } | null;
+	renewal: { id: string; code: string; status: string; orderId: string | null; startDate: string | null } | null;
+	/**
+	 * B-14 (T-2): the date the keys move to the renewal, while an activated
+	 * renewal waits for its period to start; null otherwise.
+	 */
+	keySwitchOn: string | null;
 	events: TEventRow[];
 };
+/** An application as listed; `inUse` = it has a contract or an API key, so code and source are locked (B-14). */
+export type TApplicationView = TLicenseApplicationSelect & { inUse: boolean };
 export type TLicenseSummary = { endingWithinDays: number; endingSoon: number; ended: number };
 
 /** Days ahead the due list and the dashboard look by default. */
@@ -79,11 +87,14 @@ export const DUE_WITHIN_DAYS = 30;
  * the company's own application), its period and value. Billing stays in
  * the sales flow (SPH → SO → invoice); a contract may point to its sales
  * order. `draft → active ⇄ suspended → terminated`; renewing creates a
- * draft for the next period, and activating it marks the old contract
- * `renewed` and moves its keys (with their seats) to the renewal. A draft
+ * draft for the next calendar period, and once the renewal is active **and
+ * its period has started** the old contract is marked `renewed` and its
+ * keys (with their seats) move to the renewal (B-14, T-2): a renewal paid
+ * early leaves the customer on the old contract until then. A draft
  * renewal whose sales order is paid in full activates by itself (stage 2):
  * checked whenever the register is read and whenever its key is validated,
- * so no background job is needed. "Due", "expired" and the grace period are
+ * and the daily `license.due` job runs the same check, so the switch-over
+ * happens on the start date even when nobody looks. "Due", "expired" and the grace period are
  * derived from the end date. Staff overrides are written to the license
  * event log with the actor.
  */
@@ -105,8 +116,10 @@ export class LicensingService {
 
 	// Applications -----------------------------------------------------------
 
-	listApplications(includeRetired = false): Promise<TLicenseApplicationSelect[]> {
-		return this.repository.listApplications(includeRetired);
+	async listApplications(includeRetired = false): Promise<TApplicationView[]> {
+		const rows = await this.repository.listApplications(includeRetired);
+		const inUse = await this.repository.applicationsInUse(rows.map((row) => row.id));
+		return rows.map((row) => ({ ...row, inUse: inUse.has(row.id) }));
 	}
 
 	async getApplication(id: string): Promise<TLicenseApplicationSelect> {
@@ -124,7 +137,16 @@ export class LicensingService {
 		}
 	}
 
+	/**
+	 * @throws {ApplicationLockedError} B-14 (T-3): the code or source changes
+	 * while the application has a contract or an API key (machines and
+	 * contracts refer to it by code).
+	 */
 	async updateApplication(id: string, body: TApplicationBody): Promise<TLicenseApplicationSelect> {
+		const current = await this.getApplication(id);
+		if (body.code !== current.code || body.source !== current.source) {
+			if ((await this.repository.applicationsInUse([id])).has(id)) throw new ApplicationLockedError();
+		}
 		try {
 			const updated = await this.repository.updateApplication(id, body);
 			if (!updated) throw new LicensingNotFoundError('application');
@@ -188,8 +210,8 @@ export class LicensingService {
 
 	async get(ctx: TLicenseContext, id: string): Promise<TContractDetail> {
 		const before = await this.require(id);
-		// Its own renewal, or itself when it is a paid draft renewal.
-		await this.activatePaidRenewals(before.status === 'draft' && before.renewedFromContractId ? before.renewedFromContractId : id);
+		// Its own renewal, or itself when it is a renewal (paid draft, or active and started).
+		await this.activatePaidRenewals(before.renewedFromContractId && ['draft', 'active'].includes(before.status) ? before.renewedFromContractId : id);
 		const contract = await this.require(id);
 		const [keys, renewal, renewedFrom, events] = await Promise.all([
 			this.repository.listKeys(id),
@@ -198,6 +220,12 @@ export class LicensingService {
 			this.api.paginateEvents({ page: 1, limit: 30, contractId: id }),
 		]);
 		const activations = await this.api.listActivations(keys.map((key) => key.id));
+		// B-14: an activated renewal waits for its start; the old contract keeps the keys till then.
+		const waiting = (renewalRow: { status: string; startDate: string | null } | null) =>
+			renewalRow?.status === 'active' && renewalRow.startDate && renewalRow.startDate > businessDateOf() ? renewalRow.startDate : null;
+		const keySwitchOn =
+			waiting(renewal) ??
+			(renewedFrom && ['active', 'suspended'].includes(renewedFrom.status) ? waiting(contract) : null);
 		return {
 			...this.timed(contract),
 			keys: keys.map((key) =>
@@ -208,7 +236,10 @@ export class LicensingService {
 				),
 			),
 			renewedFrom: renewedFrom ? { id: renewedFrom.id, code: renewedFrom.code } : null,
-			renewal: renewal ? { id: renewal.id, code: renewal.code, status: renewal.status, orderId: renewal.orderId } : null,
+			renewal: renewal
+				? { id: renewal.id, code: renewal.code, status: renewal.status, orderId: renewal.orderId, startDate: renewal.startDate }
+				: null,
+			keySwitchOn,
 			events: events.data,
 		};
 	}
@@ -275,11 +306,18 @@ export class LicensingService {
 	}
 
 	/**
-	 * Draft → active in one transaction; a renewal also marks the contract it
-	 * renews `renewed` and takes over its keys. `actorUserId` null = activated
-	 * by full payment.
+	 * Draft → active in one transaction. A renewal whose period has started
+	 * also marks the contract it renews `renewed` and takes over its keys; one
+	 * that starts later only logs the scheduled switch-over (B-14, T-2), done
+	 * by {@link switchStartedRenewals} on the start date. `actorUserId` null =
+	 * activated by full payment.
 	 */
-	private async activateDraft(current: TLicenseContractSelect, actorUserId: string | null, description: string | null) {
+	private async activateDraft(
+		current: TLicenseContractSelect,
+		actorUserId: string | null,
+		description: string | null,
+		today = businessDateOf(),
+	) {
 		if (current.status !== 'draft') throw new ContractStateError('activate');
 		if (!current.startDate) throw new ContractInvalidError('startRequired');
 		// The registry title names the counterparty, so the file name does too.
@@ -309,21 +347,68 @@ export class LicensingService {
 				tx,
 			);
 			if (!current.renewedFromContractId) return;
-			const old = await this.repository.transition(current.renewedFromContractId, ['active', 'suspended'], { status: 'renewed' }, tx);
-			if (!old) return;
-			const moved = await this.repository.moveKeys(old.id, current.id, old.endDate, current.endDate, tx);
-			await this.api.insertEvent(
-				{
-					eventType: 'renewed',
-					result: 'ok',
-					licenseContractId: current.id,
-					actorUserId,
-					description: `${description ?? 'Renewal activated'}: renews ${old.code}, ${moved.length} key(s) moved`,
-					eventAt: new Date(),
-				},
-				tx,
-			);
+			if (current.startDate && current.startDate > today) {
+				await this.api.insertEvent(
+					{
+						eventType: 'renewed',
+						result: 'scheduled',
+						licenseContractId: current.id,
+						actorUserId,
+						description: `${description ?? 'Renewal activated'}: keys move on ${current.startDate}`,
+						eventAt: new Date(),
+					},
+					tx,
+				);
+				return;
+			}
+			await this.switchOver(current, actorUserId, description, tx);
 		});
+	}
+
+	/**
+	 * The old contract becomes `renewed` and its keys move to the renewal, in
+	 * the caller's transaction. Guarded on the old status, so it happens once.
+	 */
+	private async switchOver(
+		renewal: TLicenseContractSelect,
+		actorUserId: string | null,
+		description: string | null,
+		tx: Parameters<Parameters<ITransactionRunner['run']>[0]>[0],
+	): Promise<boolean> {
+		if (!renewal.renewedFromContractId) return false;
+		const old = await this.repository.transition(renewal.renewedFromContractId, ['active', 'suspended'], { status: 'renewed' }, tx);
+		if (!old) return false;
+		const moved = await this.repository.moveKeys(old.id, renewal.id, old.endDate, renewal.endDate, tx);
+		await this.api.insertEvent(
+			{
+				eventType: 'renewed',
+				result: 'ok',
+				licenseContractId: renewal.id,
+				actorUserId,
+				description: `${description ?? 'Renewal activated'}: renews ${old.code}, ${moved.length} key(s) moved`,
+				eventAt: new Date(),
+			},
+			tx,
+		);
+		return true;
+	}
+
+	/**
+	 * B-14 (T-2): active renewals whose period started today or earlier take
+	 * over from the contract they renew (marked `renewed`, keys moved).
+	 * Idempotent; failures are logged and never break the caller.
+	 */
+	async switchStartedRenewals(renewedFromContractId?: string, today = businessDateOf()): Promise<number> {
+		const started = await this.repository.listStartedRenewals(today, renewedFromContractId);
+		let switched = 0;
+		for (const renewal of started) {
+			try {
+				if (await this.transactions.run((tx) => this.switchOver(renewal, null, `Period started ${renewal.startDate}`, tx))) switched += 1;
+			} catch (error) {
+				pinoLogger.warn({ err: error, contractId: renewal.id }, 'license renewal switch-over skipped');
+			}
+		}
+		return switched;
 	}
 
 	async activate(ctx: TLicenseContext, id: string): Promise<TContractView> {
@@ -334,11 +419,13 @@ export class LicensingService {
 
 	/**
 	 * Activates draft renewals whose sales order is paid in full (owner
-	 * decision 2026-11-06). Idempotent: activation is guarded on `draft`, so
-	 * a payment renews once however often this runs. Failures are logged and
-	 * never break the read that triggered the check.
+	 * decision 2026-11-06), then switches over the active renewals whose
+	 * period has started (B-14). Returns how many contracts changed.
+	 * Idempotent: activation is guarded on `draft` and the switch-over on the
+	 * old contract's status, so a payment renews once however often this
+	 * runs. Failures are logged and never break the read that triggered it.
 	 */
-	async activatePaidRenewals(renewedFromContractId?: string): Promise<number> {
+	async activatePaidRenewals(renewedFromContractId?: string, today = businessDateOf()): Promise<number> {
 		const candidates = await this.repository.listRenewalCandidates(renewedFromContractId);
 		let activated = 0;
 		for (const draft of candidates) {
@@ -347,13 +434,13 @@ export class LicensingService {
 				if (!order || order.customerId !== draft.customerId || order.grandTotal <= 0) continue;
 				const paid = await this.invoices.paidTotal(order.id);
 				if (paid < order.grandTotal) continue;
-				await this.activateDraft(draft, null, `Paid in full (${order.code})`);
+				await this.activateDraft(draft, null, `Paid in full (${order.code})`, today);
 				activated += 1;
 			} catch (error) {
 				pinoLogger.warn({ err: error, contractId: draft.id }, 'license renewal auto-activation skipped');
 			}
 		}
-		return activated;
+		return activated + (await this.switchStartedRenewals(renewedFromContractId, today));
 	}
 
 	/**
@@ -365,7 +452,7 @@ export class LicensingService {
 	 * reminded.
 	 */
 	async publishDueNotices(today = businessDateOf()): Promise<{ processed: number; skipped: number }> {
-		await this.activatePaidRenewals();
+		await this.activatePaidRenewals(undefined, today);
 		let processed = 0;
 		let skipped = 0;
 		for (let page = 1; ; page += 1) {
@@ -374,6 +461,11 @@ export class LicensingService {
 				const contract = this.timed(row, today);
 				const threshold = dueNoticeThreshold(contract.daysLeft);
 				if (threshold === null || contract.status !== 'active' || !contract.endDate) {
+					skipped += 1;
+					continue;
+				}
+				// B-14: already renewed (paid, waiting for the new period): no reminder.
+				if ((await this.repository.findOpenRenewal(contract.id))?.status === 'active') {
 					skipped += 1;
 					continue;
 				}

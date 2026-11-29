@@ -105,7 +105,8 @@ export interface IQuotationRepository {
 		from: readonly QuotationStatus[],
 		to: QuotationStatus,
 		patch: TQuotationTransitionPatch,
-		actor: { userId: string; note?: string | null },
+		/** `inTx`: P7-3, runs inside the transition's transaction (the K1 self-approval audit). */
+		actor: { userId: string; note?: string | null; inTx?: (tx: TTx, row: TQuotationSelect) => Promise<void> },
 	): Promise<TQuotationSelect | null>;
 
 	/**

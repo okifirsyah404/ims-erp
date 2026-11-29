@@ -165,8 +165,8 @@ export class LeaveRepository implements ILeaveRepository {
 		return row;
 	}
 
-	async transitionOvertime(id: string, from: string[], data: Parameters<ILeaveRepository['transitionOvertime']>[2]) {
-		const [row] = await this.database
+	async transitionOvertime(id: string, from: string[], data: Parameters<ILeaveRepository['transitionOvertime']>[2], tx?: TTx) {
+		const [row] = await (tx ?? this.database)
 			.update(overtimeRequests)
 			.set({ ...data, updatedAt: new Date() })
 			.where(
