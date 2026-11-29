@@ -269,14 +269,17 @@ export class OrganizationRepository implements IOrganizationRepository {
 	 * hook to keep a cache coherent.
 	 *
 	 * @param organizationId - The organization whose members are listed
-	 * @param request - Page settings plus an optional exact role filter
+	 * @param request - Page settings plus optional exact role and user filters
 	 */
 	async paginateMembers(
 		organizationId: string,
 		request: TMemberPaginationRequest,
 	): Promise<TPaginationResult<TOrganizationMember>> {
-		const { page, limit, role } = request;
+		const { page, limit, role, userId } = request;
 		const conditions = [eq(members.organizationId, organizationId)];
+		// One user's membership (the HR employee form, M12-14): no page cap
+		// can hide it the way a fixed first page of 100 members could.
+		if (userId) conditions.push(eq(members.userId, userId));
 		if (role) {
 			// Multi-role members are comma-joined (ERP-0041); the wrapped list
 			// matches a whole entry, not a substring ('sales' does not match a

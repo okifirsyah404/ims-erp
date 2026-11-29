@@ -57,12 +57,15 @@ const hr = {
 	'form.employmentType': 'Employment type',
 	'form.workType': 'Work type',
 	'form.hireDate': 'Hire date',
-	'form.rolesOnUsersPage': 'Roles are managed on the Users page (a member can hold several). Saving this form never changes them.',
-	'form.openUsersPage': 'Open the Users page',
 	'form.role': 'Organization role',
 	'form.roleHint': 'Access level inside the organization.',
 	'form.roleNoMember':
 		'This employee has no organization membership yet; the role is granted when the invitation is claimed.',
+	'form.roleManageHint':
+		'Roles decide the menus and access rights. Change them with Change roles: the change is saved at once, recorded in the Audit Log, and is not part of the employee Save button. Roles you may not grant are kept.',
+	'form.roleReadOnly': 'Only a user allowed to update members can change roles.',
+	'form.editRoles': 'Change roles',
+	'form.rolesSaved': 'Roles updated',
 	'form.employeeCode': 'Employee code',
 	'form.inviteAndCreate': 'Invite & create',
 	'form.cancel': 'Cancel',

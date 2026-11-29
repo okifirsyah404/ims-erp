@@ -918,10 +918,9 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   columns); it leaves Goods receipts, stays billable for what arrived, and the
   project budget keeps only the received value. Verified: backend 1667,
   web-admin 230, locales 110, migration applied, UAT `uat/B-32.md` all Valid.
-- ERP-0206 M12-14-D employee form and roles (2026-11-29, verified, not
-  pushed): the employee edit form only shows the member's roles and links to
-  the Users page, so saving an employee never removes a second role. UAT
-  `uat/M12-14-D.md` 2/2 Valid.
+- ERP-0206 M12-14-D employee form and roles (2026-11-30, superseded): covered
+  by ERP-0180 on `main` (the employee form edits roles in the multi-role
+  dialog and keeps extra roles); PR #206 only records it.
 - ERP-0200 P7-3 approval rule K1 (2026-11-29): nobody approves their own
   document except the owner, who confirms a dialog and is recorded in the
   audit log ("approved by its creator"); applies to purchase requests,
@@ -1290,7 +1289,13 @@ Validation, toast and cache invalidation unchanged. Implemented; browser: dialog
   Evidence: `test/unit/user-admin.service.test.ts`,
   `web-admin/test/unit/filter-nav.test.ts`, `test/build-crumbs.test.ts`;
   browser UAT `docs/adjustment/5-pengerjaan/uat/M12-14.md` open. KF-R2
-  (employee form overwriting extra roles) still open.
+  (2026-11-29, implemented): the HR employee edit form no longer overwrites
+  extra roles — the single-role dropdown is gone; the roles show read-only
+  and "Change roles" opens the same multi-role dialog (saved through
+  `PATCH /organizations/:id/members/:memberId`), so above-tier roles are kept.
+  The member is looked up by `GET /organizations/:id/members?userId=` (no
+  100-member cap). Evidence: `test/unit/organization-member-roles.test.ts`
+  (4 new tests); browser UAT steps 7-11 open.
 
 ### planned
 - XLSX/PDF exports for statements (CSV only today) — T30.

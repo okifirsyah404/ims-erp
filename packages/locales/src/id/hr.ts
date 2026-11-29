@@ -57,12 +57,15 @@ const hr_ = {
 	'form.employmentType': 'Tipe kepegawaian',
 	'form.workType': 'Tipe kerja',
 	'form.hireDate': 'Tanggal masuk',
-	'form.rolesOnUsersPage': 'Peran diatur di halaman Pengguna (satu anggota bisa punya beberapa peran). Menyimpan form ini tidak mengubahnya.',
-	'form.openUsersPage': 'Buka halaman Pengguna',
 	'form.role': 'Peran organisasi',
 	'form.roleHint': 'Tingkat akses di dalam organisasi.',
 	'form.roleNoMember':
 		'Karyawan ini belum memiliki keanggotaan organisasi; peran diberikan saat invitasi diklaim.',
+	'form.roleManageHint':
+		'Peran menentukan menu dan hak akses. Ubah lewat tombol Ubah peran; perubahan langsung tersimpan, tercatat di Log Audit, dan tidak ikut tombol Simpan karyawan. Peran yang tidak boleh Anda berikan tetap dipertahankan.',
+	'form.roleReadOnly': 'Hanya pengguna dengan hak ubah anggota yang dapat mengubah peran.',
+	'form.editRoles': 'Ubah peran',
+	'form.rolesSaved': 'Peran diperbarui',
 	'form.employeeCode': 'Kode karyawan',
 	'form.inviteAndCreate': 'Invitasi & buat',
 	'form.cancel': 'Batal',

@@ -1,9 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, useNavigate } from '@tanstack/react-router';
+import { useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { erpRoleLabel } from '@ims-erp/common';
+import { BASE_MEMBER_ROLE, erpRoleLabel, parseRoleList } from '@ims-erp/common';
 import { Badge } from '@ims-erp/ui/components/badge';
 import { Button } from '@ims-erp/ui/components/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@ims-erp/ui/components/card';
@@ -11,6 +11,7 @@ import { DatePicker } from '@ims-erp/ui/components/date-picker';
 import { Input } from '@ims-erp/ui/components/input';
 import { Label } from '@ims-erp/ui/components/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ims-erp/ui/components/select';
+import { UserRolesDialog } from '@/components/admin/user-roles-dialog';
 import { toast } from '@/components/toast';
 import { CountryPhoneField } from '@/components/form/country-phone-field';
 import {
@@ -25,7 +26,7 @@ import {
 	PTKP_STATUSES,
 	type TPtkpStatus,
 } from '@/lib/hr-api';
-import { organizationMembersQueryOptions } from '@/lib/organization-api';
+import { organizationMemberByUserQueryOptions, updateMemberRole } from '@/lib/organization-api';
 import { usePermission } from '@/lib/use-permission';
 
 /**
@@ -69,21 +70,48 @@ export function EmployeeEditForm({ employee }: { employee: TEmployee }) {
 
 	const back = () => void navigate({ to: '/hr/employees/$employeeId', params: { employeeId: employee.id } });
 
-	// M12-14-D (KF-R2): the organization roles are a membership fact managed on
-	// the Users page (several roles per member, M12-14). This form only shows
-	// them, so saving an employee can never overwrite a member's roles.
-	// A pending invite has no membership row yet: the roles land on claim.
+	// The organization roles are a membership fact, not an employee column, so
+	// they are saved through the organization member endpoint rather than
+	// `PATCH /human-resources/...`, and never by the employee Save button. A
+	// pending invite has no membership row yet: the roles land on claim.
+	//
+	// KF-R2 (M12-14): the roles are edited in the same multi-role dialog as
+	// `/admin/users`. The dialog starts from the member's full list, so a role
+	// the caller may not grant (or any extra role) is sent back unchanged and
+	// survives the save; the old single-role dropdown replaced the whole list.
+	//
+	// The roles always render, but only a caller holding `member.update` can
+	// change them. UX only: the backend re-checks every assignment.
 	const organizationId = employee.organizationId;
-	const canManageUsers = usePermission('member.update');
-	const members = useQuery({
-		...organizationMembersQueryOptions(organizationId ?? '', 1, 100),
+	const canUpdateRoles = usePermission('member.update');
+	const [rolesOpen, setRolesOpen] = useState(false);
+	// Looked up by user id (`?userId=`), so no page cap can hide the member.
+	const memberQuery = useQuery({
+		...organizationMemberByUserQueryOptions(organizationId ?? '', employee.userId ?? ''),
 		enabled: Boolean(organizationId && employee.userId),
 	});
-	const member = members.data?.rows.find((row) => row.userId === employee.userId);
-	const currentRoles = (member?.role ?? '')
-		.split(',')
-		.map((role) => role.trim())
-		.filter(Boolean);
+	const member = memberQuery.data ?? undefined;
+	// The base `member` role is never picked; the backend adds it back (P7-4).
+	const currentRoles = parseRoleList(member?.role ?? '').filter((roleName) => roleName !== BASE_MEMBER_ROLE);
+
+	const saveRoles = useMutation({
+		mutationFn: (roles: string[]) => {
+			if (!organizationId || !member) throw new Error('No organization membership');
+			return updateMemberRole(organizationId, member.id, roles);
+		},
+		onSuccess: async () => {
+			toast.success(t('hr:form.rolesSaved'));
+			setRolesOpen(false);
+			// The edited member may be the caller: every nav gate reads the
+			// permission cache, so it is refreshed with the member lists.
+			await Promise.all([
+				queryClient.invalidateQueries({ queryKey: ['organizations', organizationId, 'members'] }),
+				queryClient.invalidateQueries({ queryKey: ['admin-users'] }),
+				queryClient.invalidateQueries({ queryKey: ['erp-has-permission'] }),
+			]);
+		},
+		onError: (error: Error) => toast.error(error.message),
+	});
 
 	const save = useMutation({
 		mutationFn: () =>
@@ -119,6 +147,7 @@ export function EmployeeEditForm({ employee }: { employee: TEmployee }) {
 	);
 
 	return (
+		<>
 		<form
 			className='space-y-4 p-6'
 			onSubmit={(event) => {
@@ -202,12 +231,14 @@ export function EmployeeEditForm({ employee }: { employee: TEmployee }) {
 							</SelectContent>
 						</Select>
 					</div>
-					{/* M12-14-D: the roles are shown, never saved from here. */}
+					{/* Organization roles sit with the other employment fields (a
+					    membership fact, saved through the organization member
+					    endpoint); read-only here, changed in the roles dialog. */}
 					<div className='space-y-2'>
-						<Label>{t('hr:form.role')}</Label>
+						<Label id='employee-role-label'>{t('hr:form.role')}</Label>
 						{member ? (
-							<div className='flex flex-wrap gap-1'>
-								{currentRoles.map((roleName) => (
+							<div aria-labelledby='employee-role-label' className='flex flex-wrap gap-1.5'>
+								{(currentRoles.length > 0 ? currentRoles : [BASE_MEMBER_ROLE]).map((roleName) => (
 									<Badge key={roleName} variant='secondary'>
 										{erpRoleLabel(roleName, i18n.language)}
 									</Badge>
@@ -227,10 +258,19 @@ export function EmployeeEditForm({ employee }: { employee: TEmployee }) {
 					</div>
 					{member && (
 						<div className='flex flex-wrap items-center gap-2 sm:col-span-2'>
-							<p className='text-xs text-muted-foreground'>{t('hr:form.rolesOnUsersPage')}</p>
-							{canManageUsers && (
-								<Button type='button' size='sm' variant='outline' className='ml-auto' render={<Link to='/admin/users' />}>
-									{t('hr:form.openUsersPage')}
+							<p className='text-xs text-muted-foreground'>
+								{canUpdateRoles ? t('hr:form.roleManageHint') : t('hr:form.roleReadOnly')}
+							</p>
+							{canUpdateRoles && organizationId && (
+								<Button
+									type='button'
+									size='sm'
+									variant='outline'
+									className='ml-auto'
+									disabled={saveRoles.isPending}
+									onClick={() => setRolesOpen(true)}
+								>
+									{t('hr:form.editRoles')}
 								</Button>
 							)}
 						</div>
@@ -274,5 +314,18 @@ export function EmployeeEditForm({ employee }: { employee: TEmployee }) {
 				</Button>
 			</div>
 		</form>
+		{/* Outside the employee form: the dialog's Save must never submit it. */}
+		{member && organizationId && (
+			<UserRolesDialog
+				open={rolesOpen}
+				onOpenChange={setRolesOpen}
+				userName={member.user?.name || employee.fullName}
+				organizationId={organizationId}
+				currentRoles={currentRoles}
+				saving={saveRoles.isPending}
+				onSave={(roles) => saveRoles.mutate(roles)}
+			/>
+		)}
+		</>
 	);
 }
