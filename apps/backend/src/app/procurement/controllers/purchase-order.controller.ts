@@ -8,6 +8,7 @@ import {
 	purchaseOrderCancelSchema,
 	purchaseOrderCloseSchema,
 	purchaseOrderDecisionSchema,
+	lastPurchasePricesQuerySchema,
 	purchaseOrderListQuerySchema,
 } from '../contracts/purchase-order.contract';
 import { idParamSchema } from '../contracts/params.schema';
@@ -27,6 +28,15 @@ export class PurchaseOrderController {
 				erp: { permission: ['purchase_order:read'] },
 				detail: { description: 'Paginated purchase orders' },
 			})
+			.get(
+				'/last-prices',
+				async ({ query }) => ok(await service.lastPurchasePrices(lastPurchasePricesQuerySchema.parse(query).productIds)),
+				{
+					// The creator already sees purchase prices on every PO; no extra cost permission.
+					erp: { permission: ['purchase_order:create'] },
+					detail: { description: 'FU6: per item, the unit price on its newest approved-or-later PO (items never ordered are absent)' },
+				},
+			)
 			.get('/:id', async ({ params }) => ok(await service.get(id(params))), {
 				erp: { permission: ['purchase_order:read'] },
 				detail: { description: 'One purchase order with its items' },

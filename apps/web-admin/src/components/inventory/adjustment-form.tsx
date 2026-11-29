@@ -1,4 +1,4 @@
-import { MoneyInput } from '@/components/money-input';
+import { toast } from '@/components/toast';
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { useCallback, useState } from 'react';
@@ -39,7 +39,6 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from '@ims-erp/ui/components/select';
-import { usePermission } from '@/lib/use-permission';
 
 /** One editable line row. `key` is React's, so removing a row cannot reuse state. */
 type TLineDraft = {
@@ -49,8 +48,6 @@ type TLineDraft = {
 	binId: string;
 	/** Counted total as typed; empty means "not entered yet". */
 	quantityAfter: string;
-	/** Unit cost in rupiah as typed (opening stock); empty = moving average. */
-	unitCost: string;
 	note: string;
 };
 
@@ -60,7 +57,6 @@ const blankLine = (): TLineDraft => ({
 	itemId: '',
 	binId: '',
 	quantityAfter: '',
-	unitCost: '',
 	note: '',
 });
 
@@ -139,7 +135,6 @@ export function AdjustmentForm({
 	const { t } = useTranslation(['inventory', 'common', 'product']);
 	const queryClient = useQueryClient();
 	// Line costs (opening stock) are for `product:read_cost` holders only.
-	const canSeeCost = usePermission('product.read_cost');
 
 	const [warehouseId, setWarehouseId] = useState(initial?.warehouseId ?? '');
 	const [adjustmentType, setAdjustmentType] =
@@ -175,6 +170,7 @@ export function AdjustmentForm({
 			void queryClient.invalidateQueries({ queryKey: ['stock'] });
 			// Open the new draft so the counter sees its number and can submit it.
 			if (!created) return;
+			toast.success(t('inventory:adjustmentForm.savedDraft', { code: created.adjustment.code }));
 			void navigate({
 				to: '/inventory/stock/adjustments/$adjustmentId',
 				params: { adjustmentId: created.adjustment.id },
@@ -200,8 +196,8 @@ export function AdjustmentForm({
 				productId: line.itemId,
 				binId: line.binId === '' ? null : line.binId,
 				quantityAfter: Number(line.quantityAfter),
-				// Rupiah as typed → IDR minor units (ADR-0002).
-				unitCost: canSeeCost && line.unitCost !== '' ? Math.round(Number(line.unitCost) * 100) : null,
+				// FU8: the counter enters no cost; the approver sets it (average by default).
+				unitCost: null,
 				note: line.note === '' ? null : line.note,
 			}));
 
@@ -374,14 +370,15 @@ export function AdjustmentForm({
 				<CardHeader>
 					<CardTitle>{t('inventory:adjustmentForm.lines')}</CardTitle>
 					<CardDescription>
-						{t('inventory:adjustmentForm.linesDescription')}
+						{t('inventory:adjustmentForm.linesDescription')}{' '}
+						{t('inventory:adjustmentForm.costByApprover')}
 					</CardDescription>
 				</CardHeader>
 				<CardContent className='space-y-3'>
 					{lines.map((line, index) => (
 						<div
 							key={line.key}
-							className='grid items-end gap-3 sm:grid-cols-[2fr_1fr_1fr_1fr_2fr_auto]'
+							className='grid items-end gap-3 sm:grid-cols-2 xl:grid-cols-[2fr_1.5fr_0.7fr_0.8fr_0.7fr_1.5fr_auto]'
 						>
 							<Field>
 								<FieldLabel htmlFor={`line-item-${line.key}`}>
@@ -450,21 +447,6 @@ export function AdjustmentForm({
 									}
 								/>
 							</Field>
-							{canSeeCost && (
-								<Field>
-									<FieldLabel htmlFor={`line-cost-${line.key}`} optional>
-										{t('inventory:adjustmentForm.unitCost')}
-									</FieldLabel>
-									<MoneyInput
-										id={`line-cost-${line.key}`}
-										placeholder={t('inventory:adjustmentForm.unitCostPlaceholder')}
-										value={line.unitCost}
-										onValueChange={(value) =>
-											updateLine(line.key, { unitCost: value })
-										}
-									/>
-								</Field>
-							)}
 							<Field>
 								<FieldLabel htmlFor={`line-diff-${line.key}`}>
 									{t('inventory:adjustmentForm.difference')}

@@ -11,6 +11,7 @@ import { created, ok, okPaginated } from '@http/response';
 import { QUOTATION_DELIVERY_SERVICE_TOKEN, QUOTATION_SERVICE_TOKEN } from '../constants/di';
 import {
 	quotationBodySchema,
+	quotationVatRateQuerySchema,
 	quotationDecisionSchema,
 	quotationIdParamSchema,
 	quotationListQuerySchema,
@@ -59,6 +60,14 @@ export class QuotationController {
 				async ({ query, erp }) =>
 					okPaginated(await service.list(await context(erp), quotationListQuerySchema.parse(query))),
 				{ erp: { permission: ['quotation:read'] }, detail: { description: 'Paginated quotations visible to the caller' } },
+			)
+			.get(
+				'/vat-rate',
+				async ({ query, erp }) => ok(await service.masterVatRate(erp.organizationId, quotationVatRateQuerySchema.parse(query).date)),
+				{
+					erp: { permission: ['quotation:create'] },
+					detail: { description: "The tax master's PPN rate on a date (OC4), in basis points; `fromMaster` false = the standard rate" },
+				},
 			)
 			.get('/:id', async ({ params, erp }) => ok(await service.get(await context(erp), id(params))), {
 				erp: { permission: ['quotation:read'] },

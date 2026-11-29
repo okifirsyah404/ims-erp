@@ -1586,6 +1586,7 @@ Table inventory.stock_adjustments {
   approved_by text [note: "Logical reference to auth.users.id. Cross-module FK intentionally omitted."]
   approved_at bigint
   posted_at bigint
+  rejection_reason text [note: "Why the approver rejected it (required on reject, PH-ADJ / FU8)."]
   created_at bigint [not null]
   updated_at bigint
   deleted_at bigint
@@ -1981,12 +1982,13 @@ Table sale.quotations {
   attention varchar(200) [note: "Attention person (Up)."]
   status text [not null, default: 'draft']
   quotation_date date [not null]
-  valid_until date [note: "Valid through the end of this Jakarta day. Expiry is shown, never a status."]
+  valid_until date [note: "Valid through the end of this Jakarta day; required on every save since PH-SPH (FU3), nullable for older rows. Expiry is shown, never a status."]
   payment_terms varchar(300)
   payment_schedule jsonb [note: "Planned billing terms [{label, percentBps}], shares summing to 10000. Null = billed in one term."]
   guarantee varchar(300)
   vat_enabled boolean [not null, default: true]
-  vat_rate_bps integer [not null, default: 0, note: "VAT rate snapshot in basis points (1100 = 11%); 0 when VAT is off."]
+  vat_rate_bps integer [not null, default: 0, note: "VAT rate snapshot in basis points (1100 = 11%); 0 when VAT is off. Taken from the dated PPN rate of the tax master on the quotation date (OC4)."]
+  vat_rate_reason varchar(500) [note: "Why this document uses a VAT rate other than the tax master's (required then, OC4); null when the master rate applies."]
   subtotal bigint [not null, default: 0]
   discount_total bigint [not null, default: 0]
   tax_total bigint [not null, default: 0]

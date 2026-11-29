@@ -49,6 +49,7 @@ const api = {
 	'location.villageNotFound': 'Village not found',
 
 	'sales.quotationNotFound': 'Quotation not found',
+	'sales.quotationVatReason': 'The VAT rate in the tax master is {{percent}}%. Give a reason for using a different rate.',
 	'procurement.supplierNotFound': 'Supplier not found',
 	'procurement.supplierCodeTaken': 'Supplier code {{code}} is already used',
 	'procurement.supplierAlreadyActive': 'The supplier is already active',
@@ -248,6 +249,8 @@ const api = {
 	'inventory.adjustmentTransition':
 		'An adjustment cannot move from "{{from}}" to "{{to}}"',
 	'inventory.selfApprovalForbidden': 'Your own stock adjustment must be approved by a colleague or the owner',
+	'inventory.adjustmentDuplicateLine': 'Item {{name}} appears twice for the same storage location. Keep one line.',
+	'inventory.adjustmentCostMissing': 'Item {{name}} has no cost price yet. Enter the price before posting.',
 	'inventory.adjustmentHasNoLines':
 		'A stock adjustment must have at least one line',
 

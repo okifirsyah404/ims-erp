@@ -24,7 +24,7 @@ import {
 import { Textarea } from '@ims-erp/ui/components/textarea';
 import { Search } from 'lucide-react';
 import { EmptyState } from '@/components/empty-state';
-import { formatIdr, minorToRupiah, rupiahToMinor, todayBusinessDate } from '@/lib/format';
+import { formatBusinessDate, formatIdr, minorToRupiah, rupiahToMinor, todayBusinessDate } from '@/lib/format';
 import { listProducts, type TProduct } from '@/lib/inventory-api';
 import { letterheadsQueryOptions } from '@/lib/letterhead-api';
 import { toast } from '@/components/toast';
@@ -40,8 +40,28 @@ import {
 	type TPurchaseCategory,
 	type TPurchaseOrderDetail,
 	type TPurchaseOrderInput,
+	getLastPurchasePrices,
+	lastPurchasePricesQueryOptions,
+	PRICE_WARNING_RATIO,
+	type TLastPurchasePrice,
 } from '@/lib/procurement-api';
 import { supplierCompaniesQueryOptions, supplierPeopleQueryOptions } from '@/lib/supplier-api';
+
+/** FU6: the last purchase price under the price field; yellow when more than 20% away. */
+function PriceHint({ line, last }: { line: { unitPrice: string }; last: TLastPurchasePrice | undefined }) {
+	const { t, i18n } = useTranslation('procurement');
+	if (!last) return null;
+	const price = rupiahToMinor(line.unitPrice);
+	const values = { price: formatIdr(last.unitPrice), code: last.purchaseOrderCode ?? '—', date: formatBusinessDate(last.orderDate, i18n.language) };
+	const far = last.unitPrice > 0 && price > 0 && Math.abs(price - last.unitPrice) / last.unitPrice > PRICE_WARNING_RATIO;
+	return far ? (
+		<p role='status' className='rounded-md bg-amber-100 px-2 py-1 text-amber-900 text-xs dark:bg-amber-900/40 dark:text-amber-100'>
+			{t('po.lastPriceWarning', values)}
+		</p>
+	) : (
+		<p className='text-muted-foreground text-xs'>{t('po.lastPrice', values)}</p>
+	);
+}
 
 type TLineDraft = {
 	key: string;
@@ -221,8 +241,13 @@ export function PurchaseOrderForm({
 	const supplierOptions = suppliers.data?.rows ?? [];
 	const patch = (key: string, value: Partial<TLineDraft>) =>
 		setLines((current) => current.map((line) => (line.key === key ? { ...line, ...value } : line)));
+	// FU6: the last purchase price of every item on the order, for the warnings.
+	const lastPrices = useQuery(lastPurchasePricesQueryOptions(lines.map((line) => line.productId)));
+	const lastPriceOf = (productId: string) => lastPrices.data?.find((row) => row.productId === productId);
 
-	function addItem(item: TProduct) {
+	async function addItem(item: TProduct) {
+		// FU6: a new line starts at the item's last purchase price, else its purchase price.
+		const [last] = await getLastPurchasePrices([item.id]).catch(() => []);
 		setLines((current) => [
 			...current,
 			{
@@ -232,7 +257,7 @@ export function PurchaseOrderForm({
 				name: item.name,
 				unit: item.unitLabel,
 				quantity: '1',
-				unitPrice: minorToRupiah(item.purchasePrice),
+				unitPrice: minorToRupiah(last?.unitPrice ?? item.purchasePrice),
 				specification: item.specification ?? '',
 				purchaseRequestItemId: null,
 				requestLabel: null,
@@ -455,6 +480,7 @@ export function PurchaseOrderForm({
 									value={line.unitPrice}
 									onValueChange={(value) => patch(line.key, { unitPrice: value })}
 								/>
+								<PriceHint line={line} last={lastPriceOf(line.productId)} />
 							</Field>
 							<div className='flex flex-col justify-end text-right text-sm sm:col-span-2'>
 								<span className='text-muted-foreground'>{t('procurement:po.lineTotal')}</span>
@@ -530,7 +556,7 @@ export function PurchaseOrderForm({
 										<button
 											type='button'
 											className='flex w-full justify-between gap-4 px-3 py-2 text-left text-sm hover:bg-muted'
-											onClick={() => addItem(item)}
+											onClick={() => void addItem(item)}
 										>
 											<span>
 												<span className='font-medium'>{item.name}</span>

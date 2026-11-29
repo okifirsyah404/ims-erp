@@ -7,7 +7,9 @@ import { domainPlugin } from '@http/plugin';
 import { created, ok, okPaginated } from '@http/response';
 import {
 	adjustmentListQuerySchema,
+	approveAdjustmentSchema,
 	createAdjustmentSchema,
+	rejectAdjustmentSchema,
 	setAdjustmentLinesSchema,
 } from '../contracts/adjustment.contract';
 import { idParamSchema } from '../contracts/pagination.contract';
@@ -77,7 +79,7 @@ export class AdjustmentController {
 		const present = async (erp: ErpContext, detail: TAdjustmentDetail) =>
 			(await canSeeCost(erp))
 				? detail
-				: { ...detail, lines: detail.lines.map((line) => ({ ...line, unitCost: null })) };
+				: { ...detail, lines: detail.lines.map((line) => ({ ...line, unitCost: null })), averageCosts: undefined };
 		const withoutCostInput = async <T extends { lines: { unitCost?: number | null }[] }>(
 			erp: ErpContext,
 			body: T,
@@ -192,35 +194,41 @@ export class AdjustmentController {
 			)
 			.post(
 				'/:id/approve',
-				async ({ params, erp }) =>
-					ok(
+				async ({ params, body, erp }) => {
+					// FU8: only `product:read_cost` holders may set the price; others
+					// approve at the average cost.
+					const { costs } = approveAdjustmentSchema.parse(body ?? {});
+					return ok(
 						await adjustmentService.approve(
 							idParamSchema.parse(params).id,
 							erp.organizationId,
 							await actorFor(erp),
+							(await canSeeCost(erp)) ? (costs ?? {}) : {},
 						),
-					),
+					);
+				},
 				{
 					erp: { permission: ['stock_adjustment:approve'] },
 					detail: {
 						description:
-							'Approves a submitted adjustment. Self-approval needs stock_adjustment:approve',
+							'Approves a submitted adjustment (only the owner may approve their own). A line that adds stock takes the entered cost (product:read_cost holders), else the average cost; without either it is refused (422 inventory.adjustmentCostMissing)',
 					},
 				},
 			)
 			.post(
 				'/:id/reject',
-				async ({ params, erp, request }) =>
+				async ({ params, body, erp, request }) =>
 					ok(
 						await adjustmentService.reject(
 							idParamSchema.parse(params).id,
 							erp.organizationId,
+							rejectAdjustmentSchema.parse(body ?? {}).reason,
 							auditActor(erp, request),
 						),
 					),
 				{
 					erp: { permission: ['stock_adjustment:approve'] },
-					detail: { description: 'Rejects a submitted adjustment' },
+					detail: { description: 'Rejects a submitted adjustment; `reason` is required and shown on the document' },
 				},
 			)
 			.post(

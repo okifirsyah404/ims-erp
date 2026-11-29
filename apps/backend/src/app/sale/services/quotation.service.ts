@@ -1,3 +1,5 @@
+import { EXPORTED_TAX_SERVICE_TOKEN } from '@app/tax/constants/di';
+import type { ExportedTaxService } from '@app/tax/services/exported-tax.service';
 import { decideMakerChecker } from '@shared/approval/maker-checker';
 import { AuditWriter } from '@shared/audit';
 import { SALES_AUDIT_WRITER_TOKEN } from '../constants/di';
@@ -48,6 +50,7 @@ import type {
 import {
 	QuotationCustomerUnavailableError,
 	QuotationDiscountTooLargeError,
+	QuotationVatReasonRequiredError,
 	QuotationItemUnavailableError,
 	QuotationLeadNotFoundError,
 	QuotationNotFoundError,
@@ -57,6 +60,9 @@ import {
 import { describeSchedule } from '../utils/payment-schedule';
 import { computeTotals, DEFAULT_VAT_RATE_BPS, lineGross, lineTotal } from '../utils/quotation-totals';
 import { isQuotationExpired, quotationExpiresAt } from '../utils/quotation-validity';
+
+/** The tax master code of the VAT rate (OC4). */
+export const PPN_TAX_CODE = 'PPN';
 
 export type TQuotationContext = {
 	actorUserId: string;
@@ -155,7 +161,19 @@ export class QuotationService {
 		/** P7-3 (K1): an owner self-approval is audited in the approval's transaction. */
 		@inject(SALES_AUDIT_WRITER_TOKEN)
 		private readonly audit?: Pick<AuditWriter, 'recordInTx'>,
+		/** OC4: the dated PPN rate of the tax master. */
+		@inject(EXPORTED_TAX_SERVICE_TOKEN)
+		private readonly taxes?: Pick<ExportedTaxService, 'taxInForce'>,
 	) {}
+
+	/**
+	 * The tax master's PPN rate on a date in basis points (OC4); the standard
+	 * rate when the master has none for that date.
+	 */
+	async masterVatRate(organizationId: string | null | undefined, date: string = businessDateOf()): Promise<{ rateBps: number; fromMaster: boolean }> {
+		const tax = organizationId ? await this.taxes?.taxInForce(organizationId, PPN_TAX_CODE, date) : null;
+		return tax ? { rateBps: Math.round(Number(tax.rate) * 100), fromMaster: true } : { rateBps: DEFAULT_VAT_RATE_BPS, fromMaster: false };
+	}
 
 	/**
 	 * Daily `quotation.follow_up_due` reminders (ERP-0066, weekdays): a
@@ -215,7 +233,10 @@ export class QuotationService {
 	}
 
 	/** Validates references and derives the snapshot header and priced lines. */
-	private async build(body: TQuotationBodyRequest): Promise<{ header: TQuotationHeaderData; items: TQuotationItemData[] }> {
+	private async build(
+		body: TQuotationBodyRequest,
+		organizationId?: string | null,
+	): Promise<{ header: TQuotationHeaderData; items: TQuotationItemData[] }> {
 		const customer = await this.customers.getActiveCustomer(body.customerId);
 		if (!customer) throw new QuotationCustomerUnavailableError();
 
@@ -263,7 +284,12 @@ export class QuotationService {
 			return { ...base, ...amounts, lineTotal: lineTotal(amounts) };
 		});
 
-		const vatRateBps = body.vatEnabled ? (body.vatRateBps ?? DEFAULT_VAT_RATE_BPS) : 0;
+		// OC4: the dated master rate applies; another rate is an exception with a reason.
+		const quotationDate = body.quotationDate ?? businessDateOf();
+		const master = body.vatEnabled ? await this.masterVatRate(organizationId, quotationDate) : null;
+		const vatRateBps = master ? (body.vatRateBps ?? master.rateBps) : 0;
+		const vatDiffers = master !== null && vatRateBps !== master.rateBps;
+		if (vatDiffers && !body.vatRateReason) throw new QuotationVatReasonRequiredError(master.rateBps);
 		const totals = computeTotals(
 			items.map((item) => ({ quantity: String(item.quantity), unitPrice: item.unitPrice!, discountAmount: item.discountAmount! })),
 			{ enabled: body.vatEnabled, rateBps: vatRateBps },
@@ -284,10 +310,11 @@ export class QuotationService {
 				paymentTerms: body.paymentTerms ?? (body.paymentSchedule ? describeSchedule(body.paymentSchedule) : null),
 				paymentSchedule: body.paymentSchedule ?? null,
 				guarantee: body.guarantee,
-				quotationDate: body.quotationDate ?? businessDateOf(),
-				validUntil: body.validUntil ?? null,
+				quotationDate,
+				validUntil: body.validUntil,
 				vatEnabled: body.vatEnabled,
 				vatRateBps,
+				vatRateReason: vatDiffers ? body.vatRateReason : null,
 				subtotal: totals.subtotal,
 				discountTotal: totals.discountTotal,
 				taxTotal: totals.taxTotal,
@@ -338,7 +365,7 @@ export class QuotationService {
 	}
 
 	async create(ctx: TQuotationContext, body: TQuotationBodyRequest): Promise<TQuotationSelect> {
-		const { header, items } = await this.build(body);
+		const { header, items } = await this.build(body, ctx.organizationId);
 		if (header.leadId && !(await this.leads.noteQuotation(header.leadId))) throw new QuotationLeadNotFoundError();
 		// B-31 (KF-P1): a paid ticket is billed once; the SPH names the ticket's customer.
 		if (body.ticketId && this.ticketBilling) await this.ticketBilling.assertBillable(body.ticketId, body.customerId);
@@ -374,7 +401,7 @@ export class QuotationService {
 	async update(ctx: TQuotationContext, id: string, body: TQuotationBodyRequest): Promise<TQuotationSelect> {
 		const quotation = await this.requireVisible(ctx, id);
 		if (quotation.status !== 'draft') throw new QuotationStateError('notDraft');
-		const { header, items } = await this.build(body);
+		const { header, items } = await this.build(body, ctx.organizationId);
 		if (header.leadId && header.leadId !== quotation.leadId && !(await this.leads.noteQuotation(header.leadId))) {
 			throw new QuotationLeadNotFoundError();
 		}

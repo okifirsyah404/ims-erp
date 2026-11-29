@@ -68,3 +68,65 @@ export const cartSchema = z.object({
 export type TListingBody = z.output<typeof listingBodySchema>;
 export type TProductQuery = z.output<typeof productQuerySchema>;
 
+
+// ---------------------------------------------------------------------------
+// Response bodies of the public catalog, for `/docs` (L-18). The type checks
+// in `controllers/public-catalog.controller.ts` keep them equal to what
+// `ProductListingService` returns. Money is whole rupiah.
+// ---------------------------------------------------------------------------
+
+export const webProductSchema = z.object({
+	slug: z.string(),
+	name: z.string(),
+	categorySlug: z.string(),
+	category: z.string(),
+	shortCategory: z.string(),
+	specs: z.string().describe('One-line specification'),
+	stock: z.enum(STOCK_STATUSES),
+	priceCaption: z.string(),
+	price: z.number().nullable().describe('Whole rupiah; null = price on quotation'),
+	rating: z.number(),
+	applications: z.array(z.string()).describe('Use-case tags'),
+	popularity: z.number(),
+	listedAt: z.string().describe('ISO date-time the listing was published'),
+	image: z.string().optional().describe('Absolute URL of the photo redirect (https deployments only)'),
+});
+
+export const webCategorySchema = z.object({ slug: z.string(), name: z.string(), productCount: z.number() });
+
+export const webFacetsSchema = z.object({
+	total: z.number(),
+	categories: z.record(z.string(), z.number()).describe('Product count per category slug'),
+	availability: z.record(z.string(), z.number()).describe('Product count per stock status'),
+});
+
+export const webStockSchema = z.array(
+	z.object({ slug: z.string(), status: z.enum(STOCK_STATUSES), leadTimeLabel: z.string().optional() }),
+);
+
+export const webPricingSchema = z.array(
+	z.object({ slug: z.string(), price: z.number().nullable().describe('Whole rupiah; null = quotation'), currency: z.literal('IDR') }),
+);
+
+export const webSolutionSchema = z.object({ slug: z.string(), name: z.string(), description: z.string(), tags: z.array(z.string()) });
+
+export const webSearchSchema = z.object({
+	products: z.array(
+		z.object({ slug: z.string(), name: z.string(), category: z.string(), price: z.number().nullable(), image: z.string().optional() }),
+	),
+	categories: z.array(webCategorySchema),
+	solutions: z.array(webSolutionSchema),
+});
+
+export const webCartPriceSchema = z.object({
+	lines: z.array(
+		z.object({
+			productSlug: z.string(),
+			quantity: z.number(),
+			unitPrice: z.number().nullable().describe('Whole rupiah; null = unknown, unpublished or quotation only'),
+			lineTotal: z.number(),
+			available: z.boolean(),
+		}),
+	),
+	subtotal: z.number(),
+});

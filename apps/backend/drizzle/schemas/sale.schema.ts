@@ -193,6 +193,8 @@ export const quotations = saleSchema.table(
 		guarantee: varchar('guarantee', { length: 300 }),
 		vatEnabled: boolean('vat_enabled').notNull().default(true),
 		vatRateBps: integer('vat_rate_bps').notNull().default(0),
+		/** OC4: why the VAT rate differs from the tax master's; null when it does not. */
+		vatRateReason: varchar('vat_rate_reason', { length: 500 }),
 		subtotal: bigint('subtotal', { mode: 'number' }).notNull().default(0),
 		discountTotal: bigint('discount_total', { mode: 'number' })
 			.notNull()

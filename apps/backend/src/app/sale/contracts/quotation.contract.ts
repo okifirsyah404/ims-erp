@@ -88,19 +88,32 @@ export const quotationBodySchema = z
 		guarantee: optionalText(300),
 		/** Defaults to today (Jakarta). */
 		quotationDate: businessDate.nullish(),
-		validUntil: businessDate.nullish(),
+		/** FU3: required; the form fills the quotation date + 14 days. */
+		validUntil: businessDate,
 		vatEnabled: z.boolean().default(true),
-		/** Basis points (1100 = 11%); defaults to the standard rate. */
+		/**
+		 * Basis points (1100 = 11%). Empty = the tax master's dated PPN rate on the
+		 * quotation date (OC4); a different rate needs `vatRateReason`.
+		 */
 		vatRateBps: z.number().int().min(0).max(10_000).nullish(),
+		/** OC4: why this document uses a VAT rate other than the master's. */
+		vatRateReason: optionalText(500),
 		notes: optionalText(4000),
 		terms: optionalText(8000),
 		/** B-31: the paid service ticket this SPH bills (set on create only). */
 		ticketId: z.uuid().nullish(),
 		lines: z.array(quotationLineSchema).min(1).max(200),
 	})
-	.refine((body) => !body.validUntil || !body.quotationDate || body.validUntil >= body.quotationDate, {
-		message: 'Valid until cannot be before the quotation date',
-		path: ['validUntil'],
+	.superRefine((body, ctx) => {
+		// TF-1: the shared `dateOrder` key, so the message names the quotation date.
+		if (body.quotationDate && body.validUntil < body.quotationDate) {
+			ctx.addIssue({
+				code: 'custom',
+				path: ['validUntil'],
+				message: 'Valid until cannot be before the quotation date',
+				params: { key: 'dateOrder', other: body.quotationDate },
+			});
+		}
 	});
 
 export const quotationDecisionSchema = z
@@ -130,7 +143,15 @@ export const quotationListQuerySchema = z.object({
 	search: z.string().trim().max(100).optional(),
 	status: z.enum(QUOTATION_STATUSES).optional(),
 	customerId: z.uuid().optional(),
+	/** FU3: only quotations past their valid-until date that are still open. */
+	expired: z
+		.enum(['true', 'false'])
+		.transform((value) => value === 'true')
+		.optional(),
 });
+
+/** The master VAT rate on a date (OC4), for the quotation form. */
+export const quotationVatRateQuerySchema = z.object({ date: businessDate.optional() });
 
 export const quotationIdParamSchema = z.object({ id: z.uuid() });
 
