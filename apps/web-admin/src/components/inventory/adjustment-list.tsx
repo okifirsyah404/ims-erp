@@ -1,6 +1,6 @@
-import { Link } from '@tanstack/react-router';
+import { Link, useNavigate } from '@tanstack/react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { CellData, ColumnDef } from '@tanstack/react-table';
 
@@ -56,6 +56,13 @@ export function AdjustmentList() {
 		adjustmentsQueryOptions({ limit: 100 }),
 	);
 
+	const navigate = useNavigate();
+	// PH-ADJ: approving (prices), rejecting (reason) and posting (confirmation)
+	// happen on the detail page, where those dialogs live.
+	const openDetail = useCallback(
+		(adjustmentId: string) => void navigate({ to: '/inventory/stock/adjustments/$adjustmentId', params: { adjustmentId } }),
+		[navigate],
+	);
 	const transition = useMutation({
 		mutationFn: ({
 			id,
@@ -179,7 +186,7 @@ export function AdjustmentList() {
 								hidden: row.original.status !== 'submitted' || !canApprove,
 								disabled: transition.isPending,
 								onSelect: () =>
-									transition.mutate({ id: row.original.id, action: 'approve' }),
+									openDetail(row.original.id),
 							},
 							{
 								key: 'reject',
@@ -188,7 +195,7 @@ export function AdjustmentList() {
 								hidden: row.original.status !== 'submitted' || !canApprove,
 								disabled: transition.isPending,
 								onSelect: () =>
-									transition.mutate({ id: row.original.id, action: 'reject' }),
+									openDetail(row.original.id),
 							},
 							{
 								key: 'post',
@@ -197,14 +204,14 @@ export function AdjustmentList() {
 								hidden: row.original.status !== 'approved' || !canPost,
 								disabled: transition.isPending,
 								onSelect: () =>
-									transition.mutate({ id: row.original.id, action: 'post' }),
+									openDetail(row.original.id),
 							},
 						]}
 					/>
 				),
 			},
 		],
-		[t, transition, canWrite, canApprove, canPost],
+		[t, transition, canWrite, canApprove, canPost, openDetail],
 	);
 
 	const rows = data?.rows ?? [];

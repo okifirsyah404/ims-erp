@@ -19,7 +19,12 @@ export const TASK_STATUSES = ['todo', 'in_progress', 'done'] as const;
 export type TTaskStatus = (typeof TASK_STATUSES)[number];
 export const EVIDENCE_KINDS = ['testing', 'training', 'bast', 'photo', 'other'] as const;
 export type TEvidenceKind = (typeof EVIDENCE_KINDS)[number];
-export const COST_CATEGORIES = ['material', 'transport', 'accommodation', 'subcontract', 'other'] as const;
+export const COST_CATEGORIES = ['material', 'transport', 'accommodation', 'subcontract', 'meal', 'travel_ticket', 'other'] as const;
+/** B-48 (BP-5): what a transport cost was for. */
+export const TRANSPORT_KINDS = ['fuel', 'toll', 'parking', 'other'] as const;
+export type TTransportKind = (typeof TRANSPORT_KINDS)[number];
+/** B-48: the person of a cost (`null` = project-wide). */
+export type TCostPerson = { id: string; code: string; name: string };
 export type TCostCategory = (typeof COST_CATEGORIES)[number];
 
 export const PROJECT_STATUS_VARIANT: Record<TProjectStatus, 'default' | 'secondary' | 'outline'> = {
@@ -64,6 +69,8 @@ export type TProjectTask = {
 	assigneeUserId: string | null;
 	assignee: TPerson | null;
 	dueDate: string | null;
+	/** B-45 (KL-9): optional field start time HH:MM. */
+	fieldStartTime: string | null;
 	status: TTaskStatus;
 	doneAt: string | null;
 };
@@ -85,6 +92,8 @@ export type TProjectEvidence = {
 export type TProjectCost = {
 	id: string;
 	category: TCostCategory;
+	transportKind: TTransportKind | null;
+	employee: TCostPerson | null;
 	costDate: string;
 	amount: number;
 	description: string;
@@ -103,6 +112,9 @@ export type TProjectCosts = {
 	materialTotal: number;
 	total: number;
 	contractValue: number;
+	/** B-48: valid entries per category and per person, largest first. */
+	byCategory: { category: TCostCategory; total: number }[];
+	byPerson: { employee: TCostPerson | null; total: number }[];
 };
 
 export type TProjectDetail = TProject & {
@@ -132,7 +144,17 @@ export type TProjectInput = {
 	notes: string | null;
 };
 
-export type TTaskInput = { title: string; stage: TProjectStage; assigneeUserId: string | null; dueDate: string | null };
+export type TTaskInput = {
+	title: string;
+	stage: TProjectStage;
+	assigneeUserId: string | null;
+	dueDate: string | null;
+	/** B-45 (KL-9): optional field start time HH:MM. */
+	fieldStartTime?: string | null;
+};
+
+/** B-45 (KL-9): a task assignee choice, labelled with placement and employment type (null when not an employee). */
+export type TWorker = TPerson & { placement: 'office' | 'field' | null; employmentType: string | null; employeeId: string | null };
 
 async function request<T>(path: string, init?: RequestInit): Promise<TApiResponse<T>> {
 	const json = init?.body != null && !(init.body instanceof FormData);
@@ -206,7 +228,7 @@ export function openDealsQueryOptions() {
 export function projectStaffQueryOptions() {
 	return queryOptions({
 		queryKey: ['projects', 'staff'] as const,
-		queryFn: async () => (await request<{ pics: TPerson[]; workers: TPerson[] }>('/projects/staff')).data as { pics: TPerson[]; workers: TPerson[] },
+		queryFn: async () => (await request<{ pics: TPerson[]; workers: TWorker[] }>('/projects/staff')).data as { pics: TPerson[]; workers: TWorker[] },
 	});
 }
 
@@ -238,6 +260,8 @@ export function addCost(
 	id: string,
 	input: {
 		category: TCostCategory;
+		transportKind?: TTransportKind | null;
+		employeeId?: string | null;
 		costDate: string;
 		amount: number;
 		description: string;
@@ -248,6 +272,8 @@ export function addCost(
 ) {
 	const body = new FormData();
 	body.set('category', input.category);
+	if (input.transportKind && input.category === 'transport') body.set('transportKind', input.transportKind);
+	if (input.employeeId) body.set('employeeId', input.employeeId);
 	body.set('costDate', input.costDate);
 	body.set('amount', String(input.amount));
 	body.set('description', input.description);

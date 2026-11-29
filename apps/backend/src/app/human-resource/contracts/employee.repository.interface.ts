@@ -21,6 +21,12 @@ export interface IEmployeeRepository {
 
 	/** Alive employee linked to a login user, if any. */
 	findByUserId(userId: string, tx?: TTx): Promise<TEmployeeSelect | null>;
+	/** B-45: live, active employees with a login in the organization (or company-level); every organization when omitted (B-44 reminder). */
+	listActiveWithLogin(organizationId?: string): Promise<TEmployeeSelect[]>;
+	/** B-45: live freelance employees of the organization (or company-level). */
+	listFreelance(organizationId: string): Promise<TEmployeeSelect[]>;
+	/** B-48: live employees by id (any organization), for names on other modules' rows. */
+	listByIds(ids: string[]): Promise<TEmployeeSelect[]>;
 
 	/** Alive employee linked to a login user inside one organization (portal). */
 	findByUserAndOrganization(

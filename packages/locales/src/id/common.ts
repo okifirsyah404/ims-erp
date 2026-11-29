@@ -114,6 +114,11 @@ const common_: Record<keyof typeof common, string> = {
 	'approval.document.leave': 'pengajuan cuti',
 	'approval.document.overtime': 'pengajuan lembur',
 	'approval.document.stockAdjustment': 'penyesuaian stok',
+	'export.action': 'Ekspor',
+	'export.running': 'Mengekspor…',
+	'export.done': 'File Excel sudah diunduh.',
+	'export.failed': 'Ekspor gagal.',
+	'export.hint': 'Unduh daftar ini dengan filter yang tampil sebagai file Excel (maksimal 5.000 baris). Ekspor dicatat di log audit.',
 };
 
 export default common_;

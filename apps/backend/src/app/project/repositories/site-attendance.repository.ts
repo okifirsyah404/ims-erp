@@ -1,8 +1,8 @@
 import { DRIZZLE_TOKEN } from '@di/provider';
 import { pointSql } from '@drizzle/datatypes/geo';
-import { addresses, projectSettings, siteAttendances, type TSiteAttendanceSelect } from '@drizzle/schemas/project.schema';
+import { addresses, projectSettings, projects, siteAttendances, type TSiteAttendanceSelect } from '@drizzle/schemas/project.schema';
 import type { TPaginationResult } from '@ims-erp/common';
-import { and, count, desc, eq, gte, isNotNull, isNull, lte, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gte, inArray, isNotNull, isNull, lte, sql } from 'drizzle-orm';
 import type { BunSQLDatabase } from 'drizzle-orm/bun-sql/postgres';
 import { inject, injectable } from 'tsyringe';
 import { paginationResult } from '@utils/pagination.util';
@@ -33,6 +33,29 @@ export const RADIUS_SETTING_KEY = 'site_radius_meters';
 @injectable()
 export class SiteAttendanceRepository implements ISiteAttendanceRepository {
 	constructor(@inject(DRIZZLE_TOKEN) private readonly database: BunSQLDatabase) {}
+
+	async verifiedDays(employeeIds: string[], from: string, to: string) {
+		if (employeeIds.length === 0) return [];
+		return this.database
+			.select({
+				employeeId: siteAttendances.employeeId,
+				businessDate: siteAttendances.businessDate,
+				projectId: siteAttendances.projectId,
+				projectCode: projects.code,
+			})
+			.from(siteAttendances)
+			.innerJoin(projects, eq(projects.id, siteAttendances.projectId))
+			.where(
+				and(
+					inArray(siteAttendances.employeeId, employeeIds),
+					eq(siteAttendances.status, 'verified'),
+					isNull(siteAttendances.deletedAt),
+					gte(siteAttendances.businessDate, from),
+					lte(siteAttendances.businessDate, to),
+				),
+			)
+			.orderBy(asc(siteAttendances.businessDate));
+	}
 
 	async findSitePoint(projectId: string): Promise<TSitePoint | null> {
 		const [row] = await this.database

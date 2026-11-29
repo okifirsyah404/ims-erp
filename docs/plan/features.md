@@ -918,6 +918,36 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   columns); it leaves Goods receipts, stays billable for what arrived, and the
   project budget keeps only the received value. Verified: backend 1667,
   web-admin 230, locales 110, migration applied, UAT `uat/B-32.md` all Valid.
+- ERP-0207 M12-16-D list exports (2026-11-29, verified): customers, invoices
+  and employees download as Excel with the filters on screen, for holders of
+  the export permission only; each export is in the audit log. UAT
+  `uat/M12-16-D.md` 5/5 Valid.
+- ERP-0206 M12-14-D employee form and roles (2026-11-30, superseded): covered
+  by ERP-0180 on `main` (the employee form edits roles in the multi-role
+  dialog and keeps extra roles); PR #206 only records it.
+- ERP-0205 PH-PO purchase order page (2026-11-29, verified, not pushed): a
+  new order line starts at the price the item was last bought at (with the
+  order and date shown), a price more than 20% away shows a yellow warning,
+  and submitting or approving an order asks for confirmation. UAT
+  `uat/PH-PO.md` 4/4 Valid.
+- ERP-0204 PH-SPH quotation page (2026-11-29, verified, not pushed): a new
+  quotation is valid for 14 days by default and the valid-until date is
+  required; a line discount can be typed in rupiah or as a percent; the VAT
+  rate comes from the tax master and a different rate needs a reason kept on
+  the quotation; submitting and approving ask for confirmation; expired
+  quotations show on the dashboard. UAT `uat/PH-SPH.md` 6/6 Valid.
+- ERP-0203 PH-ADJ stock adjustment page (2026-11-29, verified, not pushed):
+  the warehouse enters only the counted quantities; when the owner approves,
+  each line that adds stock takes the item's average cost (or the price the
+  owner types), and an item without any cost cannot be approved until a price
+  is entered; posting asks for confirmation; a rejection needs a reason that
+  the requester sees. UAT `uat/PH-ADJ.md` 5/5 Valid.
+- ERP-0202 L-18 API documentation (2026-11-29, verified, not pushed): the
+  `/docs` page of the backend now shows, for every external endpoint (provider
+  webhooks, the license API, the website API and catalog, print data, document
+  share links, the customer portal), what to send and what comes back, success
+  and error, with the credential each one needs. The documented answers are
+  locked to the code by a type check. UAT `uat/L-18.md` 4/4 Valid.
 - ERP-0200 P7-3 approval rule K1 (2026-11-29): nobody approves their own
   document except the owner, who confirms a dialog and is recorded in the
   audit log ("approved by its creator"); applies to purchase requests,
@@ -948,6 +978,31 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   self-approval is audited in the same transaction (`meta.self_approved`);
   manual journals always need a second person; payments, payroll and expense
   claims are single-step. Waiting for Dafrin's read (`uat/P7-2.md`).
+- ERP-0209 B-48 project travel costs (2026-11-30, in progress): project
+  costs take meals and travel tickets, a transport detail (fuel, toll,
+  parking) and the person they belong to; the cost card shows totals per
+  category and per person. The daily meal allowance waits for Oki's travel
+  settings (M09-19). UAT `uat/B-48.md`.
+- ERP-0208 B-39 payroll from attendance (2026-11-29, verified): the owner
+  switches on deductions for absence, unpaid leave, late arrivals and joining
+  or leaving mid-month, and overtime pay; salary drafts take them from the
+  schedule, attendance and approved overtime, field days are never late, HR
+  corrects each line before approval and the payslip lists them. UAT
+  `uat/B-39.md` 6/6 Valid.
+- ERP-0201 B-44 employee work reports (2026-11-29, verified, not pushed):
+  every employee files a daily report in the employee portal (work done,
+  project, hours, photos, obstacles, plan for tomorrow); a missed day can be
+  caught up within 2 days, older days stay missing; an evening reminder goes
+  to who has not filed; the weekly/monthly report adds up the days, the
+  employee adds a summary, the owner scores four aspects 1-5 with a comment,
+  and HR prints the report per employee. UAT `uat/B-44.md` 5/5 Valid.
+- ERP-0198 B-45 office/field placement and freelance employees (2026-11-29,
+  verified, not pushed): employees get a placement (office/field) and the
+  Freelance type with a daily or per-job rate; freelancers have no leave,
+  overtime or monthly salary; a new Freelance pay page lists valid working
+  days (accepted check-in and a daily report) and the amount due; project
+  task assignees include every active employee with a login, labelled, with
+  an optional field start time. UAT `uat/B-45.md` 5/5 Valid.
 - ERP-0195 B-41 send quotations and invoices without n8n (2026-11-29): the
   quotation and invoice pages have a Send to the customer card: prepare the
   PDF once, then Download PDF, Copy link, WhatsApp (wa.me with a message and

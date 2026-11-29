@@ -1,8 +1,8 @@
 import { domainPlugin } from '@http/plugin';
 import { ok } from '@http/response';
 import { container } from 'tsyringe';
-import { PAYROLL_SCHEDULE_SERVICE_TOKEN, PAYROLL_STATUTORY_SERVICE_TOKEN } from '../constants/di';
-import { payrollSettingsSchema, payrollStatutorySchema } from '../contracts/payroll-settings.contract';
+import { PAYROLL_DEDUCTION_SERVICE_TOKEN, PAYROLL_SCHEDULE_SERVICE_TOKEN, PAYROLL_STATUTORY_SERVICE_TOKEN } from '../constants/di';
+import { payrollDeductionSchema, payrollSettingsSchema, payrollStatutorySchema } from '../contracts/payroll-settings.contract';
 
 /**
  * Payroll settings (`/settings/payroll`, ERP-0120): the company-wide payday
@@ -13,7 +13,10 @@ export class PayrollSettingsController {
 	static plugin() {
 		const service = container.resolve(PAYROLL_SCHEDULE_SERVICE_TOKEN);
 		const statutory = container.resolve(PAYROLL_STATUTORY_SERVICE_TOKEN);
+		const deductions = container.resolve(PAYROLL_DEDUCTION_SERVICE_TOKEN);
 		const appAdminOnly = { appAdminOnly: true } as const;
+		// B-39 (PG-1): the owner sets the deductions (`payroll:approve`); application admins too.
+		const payrollOwner = { permission: ['payroll:approve'] } as const;
 
 		return domainPlugin({ name: 'hr-payroll-settings', prefix: '/human-resources/payroll-settings', tags: ['Human Resource'], guards: 'admin-or-erp' })
 			.get('', async () => ok(await service.get()), {
@@ -34,6 +37,18 @@ export class PayrollSettingsController {
 				{
 					adminOrErp: appAdminOnly,
 					detail: { description: 'Sets the PPh 21 and BPJS toggles and parameters (application admins only)' },
+				},
+			)
+			.get('/deductions', async () => ok(await deductions.get()), {
+				adminOrErp: payrollOwner,
+				detail: { description: 'B-39: attendance deduction toggles, late tolerance and amount, overtime pay and the unpaid leave types (payroll:approve or application admin)' },
+			})
+			.put(
+				'/deductions',
+				async ({ body, erp }) => ok(await deductions.save(erp.session.user.id, payrollDeductionSchema.parse(body))),
+				{
+					adminOrErp: payrollOwner,
+					detail: { description: 'B-39: saves the attendance deduction and overtime settings and marks the unpaid leave types (payroll:approve or application admin)' },
 				},
 			);
 	}

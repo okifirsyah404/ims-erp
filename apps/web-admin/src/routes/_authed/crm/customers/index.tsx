@@ -37,6 +37,7 @@ import {
 	type TCustomerStatus,
 	type TCustomerType,
 } from '@/lib/customer-api';
+import { ExportListButton } from '@/components/export-list-button';
 import { usePermission } from '@/lib/use-permission';
 
 const PAGE_SIZES = [10, 20, 50, 100] as const;
@@ -60,6 +61,7 @@ function CustomerListPage() {
 	const navigate = useNavigate();
 	const queryClient = useQueryClient();
 	const canCreate = usePermission('customer.create');
+	const canExport = usePermission('customer.export');
 	const [tab, setTab] = useState<TTab>('people');
 	const [page, setPage] = useState(1);
 	const [pageSize, setPageSize] = useState<number>(20);
@@ -273,11 +275,27 @@ function CustomerListPage() {
 					<h1 className='text-2xl font-bold'>{t('crm:customers.title')}</h1>
 					<p className='text-sm text-muted-foreground'>{t('crm:customers.description')}</p>
 				</div>
-				{canCreate && (
-					<Button onClick={() => setCreating(true)}>
-						{tab === 'companies' ? t('crm:customers.newCompany') : t('crm:customers.new')}
-					</Button>
-				)}
+				<div className='flex flex-wrap gap-2'>
+					{canExport && tab === 'people' && (
+						<ExportListButton
+							path='/customers/people/export'
+							name='customers'
+							params={{
+								search: common.search,
+								status: common.status,
+								sort: common.sort,
+								order: common.order,
+								customerType: personType || undefined,
+								companyId: companyFilter?.id,
+							}}
+						/>
+					)}
+					{canCreate && (
+						<Button onClick={() => setCreating(true)}>
+							{tab === 'companies' ? t('crm:customers.newCompany') : t('crm:customers.new')}
+						</Button>
+					)}
+				</div>
 			</div>
 
 			<div className='flex flex-wrap gap-2'>

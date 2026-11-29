@@ -12,7 +12,8 @@ import {
 import { likePattern } from '@drizzle/search';
 import type { TPaginationResult } from '@ims-erp/common';
 import { paginationResult } from '@utils/pagination.util';
-import { and, asc, count, desc, eq, ilike, inArray, isNull, ne, notInArray, or, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, ilike, inArray, isNull, lt, ne, notInArray, or, sql } from 'drizzle-orm';
+import { businessDateOf } from '@utils/business-date.util';
 import type { BunSQLDatabase } from 'drizzle-orm/bun-sql/postgres';
 import { inject, injectable } from 'tsyringe';
 import type {
@@ -81,12 +82,16 @@ export class QuotationRepository implements IQuotationRepository {
 	}
 
 	async paginate(request: TQuotationPaginationRequest): Promise<TPaginationResult<TQuotationSelect>> {
-		const { page, limit, search, status, customerId, createdBy, includeWon, excludeSuperseded } = request;
+		const { page, limit, search, status, customerId, createdBy, includeWon, excludeSuperseded, expired } = request;
 		const where = and(
 			isNull(quotations.deletedAt),
 			status ? eq(quotations.status, status) : undefined,
 			excludeSuperseded && status !== 'superseded' ? ne(quotations.status, 'superseded') : undefined,
 			customerId ? eq(quotations.customerId, customerId) : undefined,
+			// FU3: past the valid-until day (Jakarta) and still open; derived, never a status.
+			expired
+				? and(lt(quotations.validUntil, businessDateOf()), notInArray(quotations.status, ['won', 'lost', 'superseded']))
+				: undefined,
 			createdBy
 				? includeWon
 					? or(eq(quotations.createdBy, createdBy), eq(quotations.status, 'won'))

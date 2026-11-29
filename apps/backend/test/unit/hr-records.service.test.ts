@@ -25,8 +25,12 @@ import { AttendanceService } from '../../src/app/human-resource/services/attenda
 import { EmployeeService } from '../../src/app/human-resource/services/employee.service';
 import { LeaveService } from '../../src/app/human-resource/services/leave.service';
 import { HrPeopleService, worksOn } from '../../src/app/human-resource/services/people.service';
+import type { TAttendancePay } from '../../src/app/human-resource/utils/payroll-deduction';
 import { SalaryService } from '../../src/app/human-resource/services/salary.service';
 import { TaskService } from '../../src/app/human-resource/services/task.service';
+import { freelanceFields } from '../../src/app/human-resource/services/employee.mappers';
+import { FreelanceNotEligibleError, FreelanceRateError } from '../../src/app/human-resource/errors/hr.errors';
+import { employeeBaseSchema, updateEmployeeSchema } from '../../src/app/human-resource/contracts/hr.contract';
 import type { TEmployeeTaskSelect } from '@drizzle/schemas/human-resource.schema';
 import { isBusinessDate, jakartaTime, leaveDates, maskTail, netPay, periodRange, previousPeriod, toJakartaTime } from '../../src/app/human-resource/utils/hr';
 
@@ -147,6 +151,9 @@ function leaveService() {
 					employeeId,
 					hours: overtime.filter((row) => row.employeeId === employeeId && row.status === 'approved').reduce((sum, row) => sum + Number(row.hours), 0),
 				})),
+			approvedOvertime: async () => [],
+			unpaidLeaveIds: async () => [],
+			setUnpaidTypes: async () => {},
 		},
 		{
 			upsertMany: upsert,
@@ -193,7 +200,7 @@ function attendanceService() {
 	);
 }
 
-function salaryService() {
+function salaryService(attendancePays?: Map<string, TAttendancePay>) {
 	return new SalaryService(
 		{
 			listPeriod: async (period, scoped) => salaries.filter((row) => row.period === period).filter(inScope(scoped)),
@@ -228,6 +235,10 @@ function salaryService() {
 		{ run: (work) => work({} as never) },
 		{ amountsFor: async () => agreed },
 		{ enqueue: async (recordId) => void payslipJobs.push(recordId) },
+		undefined,
+		undefined,
+		undefined,
+		attendancePays ? { forPeriod: async () => attendancePays } : undefined,
 	);
 }
 
@@ -577,6 +588,40 @@ describe('salary summaries', () => {
 		await expect(service.save(scope, 'hr', salaryBodySchema.parse({ period: '2026-11', employeeId: E1, baseSalary: 1 }))).rejects.toMatchObject({ key: 'hr.salary.locked' });
 	});
 
+	test('B-39: drafts take the attendance deductions and overtime; HR edits them; other deductions are kept', async () => {
+		const pay: TAttendancePay = {
+			workingDays: 22,
+			absentDays: 1,
+			unpaidLeaveDays: 0,
+			lateCount: 2,
+			fieldDays: 1,
+			overtimeHours: 3,
+			absenceDeduction: 200_000_00,
+			unpaidLeaveDeduction: 0,
+			lateDeduction: 50_000_00,
+			prorateDeduction: 0,
+			overtimePay: 139_884_39,
+			overtimeComputed: true,
+		};
+		agreed.set(E1, { baseSalary: 4_400_000_00, allowances: 0 });
+		const service = salaryService(new Map([[E1, pay]]));
+		const generated = await service.generate(scope, 'hr', '2026-11');
+		const row = generated.rows.find((item) => item.employeeId === E1)!;
+		expect(row).toMatchObject({ absenceDeduction: 200_000_00, lateDeduction: 50_000_00, deductions: 250_000_00, overtimePay: 139_884_39, workingDays: 22, fieldDays: 1 });
+		expect(row.overtimeHours).toBe(3);
+		expect(row.netPay).toBe(4_400_000_00 + 139_884_39 - 250_000_00);
+		// PG-5: HR lowers the late deduction and adds another deduction of Rp 10.000.
+		const edited = await service.save(
+			scope,
+			'hr',
+			salaryBodySchema.parse({ period: '2026-11', employeeId: E1, baseSalary: 4_400_000_00, overtimePay: 139_884_39, absenceDeduction: 200_000_00, lateDeduction: 25_000_00, deductions: 10_000_00 }),
+		);
+		expect(edited).toMatchObject({ lateDeduction: 25_000_00, deductions: 235_000_00 });
+		// Recomputing from attendance restores the computed amounts and keeps the other deduction.
+		const applied = await service.applyAttendance(scope, '2026-11');
+		expect(applied.rows.find((item) => item.employeeId === E1)).toMatchObject({ lateDeduction: 50_000_00, deductions: 260_000_00 });
+	});
+
 	test('import reads rupiah, all rows or none', async () => {
 		const service = salaryService();
 		const bad = csv('gaji.csv', 'kode,pokok,tunjangan,lembur,bonus,potongan,catatan\nEMP-0001,5.000.000,500000,0,0,0,\nEMP-0002,abc,0,0,0,0,\n');
@@ -585,6 +630,62 @@ describe('salary summaries', () => {
 		const good = csv('gaji.csv', 'kode,pokok,tunjangan,lembur,bonus,potongan,catatan\nEMP-0001,5.000.000,500000,250000,0,"100000",Catatan\nEMP-0002,4500000,0,0,1000000,0,\n');
 		expect(await service.import(scope, 'hr', '2026-11', good)).toEqual({ imported: 2, errors: [] });
 		expect(salaries[0]).toMatchObject({ baseSalary: 5_000_000_00, netPay: 5_650_000_00, notes: 'Catatan' });
+	});
+});
+
+/* ------------------------------------------------------------------ */
+/* B-45 (KL-1, KL-3, KL-4): placement and freelance employees           */
+/* ------------------------------------------------------------------ */
+
+describe('freelance employees (B-45)', () => {
+	test('a freelance employee cannot request leave or overtime; others still can', async () => {
+		staff[0] = person(E1, 'EMP-0001', { employmentType: 'freelance', placement: 'field', freelanceRateType: 'daily', freelanceDailyRate: 200_000_00 });
+		await expect(
+			leaveService().createLeave(scope, 'hr', leaveBodySchema.parse({ employeeId: E1, leaveTypeId: ANNUAL, startDate: '2026-11-09', endDate: '2026-11-10' })),
+		).rejects.toBeInstanceOf(FreelanceNotEligibleError);
+		await expect(
+			leaveService().createOvertime(scope, 'hr', overtimeBodySchema.parse({ employeeId: E1, workDate: '2026-11-09', hours: 2, reason: 'Lembur' })),
+		).rejects.toMatchObject({ key: 'hr.freelance.overtime' });
+		expect(leaves).toHaveLength(0);
+		expect(overtime).toHaveLength(0);
+		expect((await leaveService().createLeave(scope, 'hr', leaveBodySchema.parse({ employeeId: E2, leaveTypeId: ANNUAL, startDate: '2026-11-09', endDate: '2026-11-10' }))).days).toBe(2);
+	});
+
+	test('the monthly salary run leaves freelance employees out', async () => {
+		staff[1] = person(E2, 'EMP-0002', { organizationId: null, employmentType: 'freelance', freelanceRateType: 'daily', freelanceDailyRate: 200_000_00 });
+		const generated = await salaryService().generate(scope, 'hr', '2026-11');
+		expect(generated.rows.map((row) => row.employeeId)).toEqual([E1]);
+	});
+
+	test('freelance pay fields: kept only for freelance, daily needs a rate, lump sum keeps none', () => {
+		expect(freelanceFields({ employmentType: 'permanent', freelanceRateType: 'daily', freelanceDailyRate: 1 })).toEqual({ freelanceRateType: null, freelanceDailyRate: null });
+		expect(freelanceFields({ employmentType: 'freelance', freelanceRateType: 'daily', freelanceDailyRate: 200_000_00 })).toEqual({
+			freelanceRateType: 'daily',
+			freelanceDailyRate: 200_000_00,
+		});
+		expect(freelanceFields({ employmentType: 'freelance', freelanceRateType: 'lump_sum', freelanceDailyRate: 5 })).toEqual({ freelanceRateType: 'lump_sum', freelanceDailyRate: null });
+		expect(() => freelanceFields({ employmentType: 'freelance', freelanceRateType: 'daily', freelanceDailyRate: null })).toThrow(FreelanceRateError);
+		// No rate type given: daily by default, so the rate is still required.
+		expect(() => freelanceFields({ employmentType: 'freelance' })).toThrow(FreelanceRateError);
+	});
+
+	test('the employee body takes placement (default office) and the freelance type', () => {
+		expect(employeeBaseSchema.parse({ fullName: 'A' })).toMatchObject({ placement: 'office', employmentType: 'permanent' });
+		expect(employeeBaseSchema.parse({ fullName: 'B', placement: 'field', employmentType: 'freelance', freelanceRateType: 'daily', freelanceDailyRate: 200_000_00 })).toMatchObject({
+			placement: 'field',
+			employmentType: 'freelance',
+			freelanceDailyRate: 200_000_00,
+		});
+		expect(employeeBaseSchema.safeParse({ fullName: 'C', placement: 'mixed' }).success).toBe(false);
+	});
+
+	test('B-45-F1: a patch that omits a field leaves it alone (no defaults on update)', () => {
+		const patch = updateEmployeeSchema.parse({ placement: 'field' });
+		expect(patch.placement).toBe('field');
+		expect(patch.employmentType).toBeUndefined();
+		expect(patch.employmentStatus).toBeUndefined();
+		expect(patch.workType).toBeUndefined();
+		expect(updateEmployeeSchema.parse({ freelanceDailyRate: 1 }).placement).toBeUndefined();
 	});
 });
 

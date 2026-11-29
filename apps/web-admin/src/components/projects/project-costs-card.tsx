@@ -1,5 +1,5 @@
 import { MoneyInput } from '@/components/money-input';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -33,8 +33,11 @@ import {
 	addCost,
 	COST_CATEGORIES,
 	COST_PAYMENT_SOURCES,
+	projectStaffQueryOptions,
+	TRANSPORT_KINDS,
 	type TCostPaymentSource,
 	type TCostCategory,
+	type TTransportKind,
 	type TProjectCost,
 	type TProjectDetail,
 	voidCost,
@@ -54,6 +57,12 @@ export function ProjectCostsCard({ project }: { project: TProjectDetail & { cost
 	const costs = project.costs;
 	const receiptRef = useRef<HTMLInputElement>(null);
 	const [category, setCategory] = useState<TCostCategory>('transport');
+	// B-48 (BP-5): transport detail and the person the cost belongs to.
+	const [transportKind, setTransportKind] = useState<TTransportKind | ''>('');
+	const [employeeId, setEmployeeId] = useState('');
+	const staff = useQuery({ ...projectStaffQueryOptions(), enabled: active && canRecord });
+	const people = (staff.data?.workers ?? []).filter((worker) => worker.employeeId);
+	const NONE = 'none';
 	const [costDate, setCostDate] = useState(todayBusinessDate());
 	const [amount, setAmount] = useState('');
 	const [description, setDescription] = useState('');
@@ -96,7 +105,20 @@ export function ProjectCostsCard({ project }: { project: TProjectDetail & { cost
 				header: ({ column }) => (
 					<DataTableColumnHeader column={column} title={t('projects:costs.category')} />
 				),
-				cell: ({ row }) => t(`projects:costCategory.${row.original.category}`),
+				cell: ({ row }) => (
+					<>
+						{t(`projects:costCategory.${row.original.category}`)}
+						{row.original.transportKind && (
+							<div className='text-xs text-muted-foreground'>{t(`projects:transportKind.${row.original.transportKind}`)}</div>
+						)}
+					</>
+				),
+			},
+			{
+				id: 'person',
+				accessorFn: (cost) => cost.employee?.name ?? '',
+				header: ({ column }) => <DataTableColumnHeader column={column} title={t('projects:costs.person')} />,
+				cell: ({ row }) => row.original.employee?.name || t('projects:costs.projectWide'),
 			},
 			{
 				id: 'description',
@@ -183,6 +205,37 @@ export function ProjectCostsCard({ project }: { project: TProjectDetail & { cost
 						</div>
 					))}
 				</dl>
+				{/* B-48 (BP view): valid direct costs per category and per person. */}
+				{costs.byCategory.length > 0 && (
+					<div className='grid gap-4 sm:grid-cols-2'>
+						<div>
+							<p className='mb-1 text-sm font-medium'>{t('projects:costs.byCategory')}</p>
+							<table className='w-full text-sm'>
+								<tbody>
+									{costs.byCategory.map((row) => (
+										<tr key={row.category} className='border-b last:border-0'>
+											<td className='py-1'>{t(`projects:costCategory.${row.category}`)}</td>
+											<td className='py-1 text-right tabular-nums'>{formatIdr(row.total)}</td>
+										</tr>
+									))}
+								</tbody>
+							</table>
+						</div>
+						<div>
+							<p className='mb-1 text-sm font-medium'>{t('projects:costs.byPerson')}</p>
+							<table className='w-full text-sm'>
+								<tbody>
+									{costs.byPerson.map((row) => (
+										<tr key={row.employee?.id ?? NONE} className='border-b last:border-0'>
+											<td className='py-1'>{row.employee?.name || t('projects:costs.projectWide')}</td>
+											<td className='py-1 text-right tabular-nums'>{formatIdr(row.total)}</td>
+										</tr>
+									))}
+								</tbody>
+							</table>
+						</div>
+					</div>
+				)}
 				{costs.materials.length > 0 && (
 					<p className='text-xs text-muted-foreground'>
 						{t('projects:costs.materialNote', { notes: costs.materials.map((note) => note.code).join(', ') })}
@@ -209,6 +262,8 @@ export function ProjectCostsCard({ project }: { project: TProjectDetail & { cost
 							void run(async () => {
 								await addCost(project.id, {
 									category,
+									transportKind: category === 'transport' && transportKind ? transportKind : null,
+									employeeId: employeeId || null,
 									costDate,
 									// Rupiah as typed → IDR minor units (ADR-0002).
 									amount: Math.round(Number(amount) * 100),
@@ -239,6 +294,44 @@ export function ProjectCostsCard({ project }: { project: TProjectDetail & { cost
 									))}
 								</SelectContent>
 							</Select>
+						</Field>
+						{category === 'transport' && (
+							<Field>
+								<FieldLabel htmlFor='cost-transport-kind'>{t('projects:costs.transportKind')}</FieldLabel>
+								<Select
+									value={transportKind || NONE}
+									onValueChange={(value: string | null) => setTransportKind(!value || value === NONE ? '' : (value as TTransportKind))}
+								>
+									<SelectTrigger id='cost-transport-kind' className='w-full'>
+										<SelectValue />
+									</SelectTrigger>
+									<SelectContent>
+										<SelectItem value={NONE}>{t('projects:costs.transportKindNone')}</SelectItem>
+										{TRANSPORT_KINDS.map((value) => (
+											<SelectItem key={value} value={value}>
+												{t(`projects:transportKind.${value}`)}
+											</SelectItem>
+										))}
+									</SelectContent>
+								</Select>
+							</Field>
+						)}
+						<Field>
+							<FieldLabel htmlFor='cost-person'>{t('projects:costs.person')}</FieldLabel>
+							<Select value={employeeId || NONE} onValueChange={(value: string | null) => setEmployeeId(!value || value === NONE ? '' : value)}>
+								<SelectTrigger id='cost-person' className='w-full'>
+									<SelectValue />
+								</SelectTrigger>
+								<SelectContent>
+									<SelectItem value={NONE}>{t('projects:costs.projectWide')}</SelectItem>
+									{people.map((worker) => (
+										<SelectItem key={worker.employeeId!} value={worker.employeeId!}>
+											{worker.name}
+										</SelectItem>
+									))}
+								</SelectContent>
+							</Select>
+							<p className='text-muted-foreground text-xs'>{t('projects:costs.personHint')}</p>
 						</Field>
 						<Field>
 							<FieldLabel htmlFor='cost-date'>{t('projects:costs.date')}</FieldLabel>

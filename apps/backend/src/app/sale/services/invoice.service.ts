@@ -1,3 +1,8 @@
+import { type AuditWriter, type TAuditActor } from '@shared/audit';
+import { collectPages } from '@shared/export/list-export';
+import { recordExport } from '@shared/export/record-export';
+import { type ITransactionRunner, TRANSACTION_RUNNER_TOKEN } from '@providers/database/transaction-runner';
+import { SALES_AUDIT_WRITER_TOKEN } from '../constants/di';
 import { inject, injectable } from 'tsyringe';
 import type { BunSQLDatabase } from 'drizzle-orm/bun-sql/postgres';
 import type { TTx } from '@drizzle/types';
@@ -128,7 +133,20 @@ export class InvoiceService {
 		/** B-33: the PPh 23 rate in force is stamped on a receipt with a withholding (tax contract). */
 		@inject(EXPORTED_TAX_SERVICE_TOKEN)
 		private readonly taxes?: Pick<ExportedTaxService, 'taxInForce'>,
+		/** M12-16-D: list exports are audited. */
+		@inject(SALES_AUDIT_WRITER_TOKEN)
+		private readonly audit?: Pick<AuditWriter, 'record' | 'recordInTx'>,
+		@inject(TRANSACTION_RUNNER_TOKEN)
+		private readonly transactions?: ITransactionRunner,
 	) {}
+
+	/** M12-16-D: every invoice matching the list filters (up to the export limit), audited. */
+	async exportInvoices(actor: TAuditActor, request: Omit<TInvoiceListRequest, 'page' | 'limit'>): Promise<TInvoiceSelect[]> {
+		const rows = await collectPages((page, limit) => this.list({ ...request, page, limit } as TInvoiceListRequest));
+		const { organizationId, ...filters } = request;
+		await recordExport(this.audit, this.transactions, { actor, list: 'invoices', rows: rows.length, organizationId, filters });
+		return rows;
+	}
 
 	/**
 	 * Fetches one filtered page of the tenant's invoices.

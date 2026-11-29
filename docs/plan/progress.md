@@ -79,6 +79,434 @@ env from `main-test-and-build-backend.yml` (no secrets). `bun install` first
 **Next task.** Run the PH-UNDANG browser UAT (it also unblocks M12-2 step 4),
 then No 4 P7-7 / No 9 PH-MASUK per `peta-kode-oki.md`.
 
+## 2026-11-29 - M12-16-D list exports for customers, invoices and employees (ERP-0207)
+
+**Scope.** Step 8 task M12-16-D (KF-R5, the module owner's part of M12-16),
+branch `feat/m12-16-d-ekspor-daftar` from `main` (`6b2a8920`). No schema
+change: `export.performed` and the `export` target exist since P7-1;
+`docs/database/` was reviewed and is unchanged (`validate-dbml` OK).
+
+**What changed.**
+- Shared `apps/backend/src/shared/export/`: `collectPages` (every page of the
+  filtered list, up to 5,000 rows), `listWorkbook` (bold frozen header,
+  money as rupiah `#,##0`, vocabulary codes as translated labels),
+  `exportTranslator` (request language over every namespace), `xlsxDownload`,
+  and `recordExport` (mandatory audit: written in a transaction, a failed write
+  fails the export).
+- `GET /customers/people/export` (`customer:export`),
+  `GET /sales/invoices/export` (`invoice:export`),
+  `GET /human-resources/employees/export` (`employee:export`), each with the
+  same query as its list; service methods `exportCustomers`, `exportInvoices`,
+  `exportEmployees`; columns in each module's `utils/*-export-columns.ts`.
+  Employee exports never carry NIK, NPWP or BPJS numbers.
+- New `CUSTOMER_AUDIT_WRITER_TOKEN` registered in `registerCustomer`.
+- Web-admin `ExportListButton` (`components/export-list-button.tsx`, uses
+  `lib/download.ts`) on the customer people tab, the invoice list (and the
+  down-payment list that shares it) and the employee list, shown only with the
+  resource's `export` permission. Locale: `api:export.column.*` and
+  `common:export.*` (en/id).
+- `docs/architecture/role-permission.md` regenerated (826 routes).
+
+**Checks.**
+- `bun run test` (root): 8/8 tasks (backend 1781 incl. the new
+  `list-export.test.ts`; permission matrix 30 with the new export case;
+  locales 110). `bun run lint`: 0 errors (warnings unchanged: backend 26,
+  web-admin 20, web-employee 6). Backend tsc and web-admin
+  `tsc -p tsconfig.app.json` clean.
+- UAT `docs/adjustment/5-pengerjaan/uat/M12-16-D.md`: 5/5 Valid (browser as
+  `aqim_seed`, `sales_seed`, `project_manager_seed`; API as `finance_seed`,
+  `hr_seed`, `technician_seed`; `audit.audit_logs` rows checked).
+
+**Next task.** B-39 and B-48 after B-45 (PR #199); L-12-D after PH-ADJ
+
+## 2026-11-29 - M12-14-D employee edit form no longer overwrites roles (ERP-0206)
+
+**Scope.** Step 8 task M12-14-D (KF-R2, Dafrin's part of M12-14), branch
+`feat/m12-14-d-role-karyawan` from `main` (`d3cd6c7c`). Web-admin only; no
+backend, schema or migration change; `docs/database/` not involved.
+
+**Decision.** Of the two options in the task entry, the roles were shown read
+only (badges) with a link to the Users page.
+
+**Superseded (2026-11-30).** When PR #206 was synced with `main`, ERP-0180
+(#198, Oki) had already shipped the other option: the employee form edits the
+roles in the shared multi-role dialog and keeps extra roles. The merge takes
+`main`'s `employee-edit-form.tsx` and `hr` keys unchanged; PR #206 now carries
+only these notes and the UAT record. Checks after the sync: root test 8/8,
+web-admin tsc clean.
+
+**Checks.**
+- `bun run test` (root): 8/8 (backend 1762, web-admin 241, locales 110, web-landing 25, portal 70, web-employee 5, react-email 6). `bun run lint`: 0 errors (web-admin warnings unchanged at 20). tsc web-admin clean.
+- UAT `docs/adjustment/5-pengerjaan/uat/M12-14-D.md`: 2/2 Valid (browser as `aqim_seed` on `EMP-00006` with roles `member,hr`: roles shown as badges, nickname saved, `auth.members.role` still `member,hr`).
+
+**Next task.** M12-16-D (export of Dafrin's module lists) when Oki's export
+pattern (M12-16) is in `main`; B-39 and B-48 after B-45 (PR #199).
+
+## 2026-11-29 - PH-PO purchase order page: last purchase price and confirmations (ERP-0205)
+
+**Scope.** Step 8 task PH-PO (FU6, K6, RF-23, RF-24), branch
+`feat/ph-po-harga-beli-terakhir` from `main` (`d3cd6c7c`). No schema change;
+`docs/database/` reviewed (`procurement.purchase_orders`,
+`purchase_order_items`) and unchanged.
+
+**Gate 2 (manual grill, answers).** "Last purchase price" = the unit price on
+the item's newest order (by order date) that was approved or went further
+(sent, partially received, received, closed); drafts, submitted and cancelled
+orders do not count. Access is `purchase_order:create`: the PO creator
+already sees purchase prices on every order, so `product:read_cost` is not
+added. The warning threshold is 20% either way; the price stays editable.
+
+**Backend.** `IPurchaseOrderRepository.lastUnitPrices` (DISTINCT ON per item),
+`PurchaseOrderService.lastPurchasePrices`,
+`GET /procurement/purchase-orders/last-prices?productIds=` with
+`lastPurchasePricesQuerySchema` (comma list, max 100).
+
+**Web-admin.** PO form: a new line starts at the last purchase price (else
+the master purchase price) with "Last bought at … (PO, date)" under the price,
+and a yellow warning past 20%; PO detail: submit and approve confirmations
+("Once approved, the purchase order can no longer be changed and appears
+straight away in Goods receipts."). Cancel with a required reason and the
+receipt check already existed.
+
+**Seed (A-10).** `purchase-order-demo.seeder.ts`: approved
+`DEMO/PO/PHPO/0001` (HIT, `CMP-PSU-12V` 10 × Rp 2.000, 10 days ago); run
+twice, 0 rows the second time.
+
+**Checks.**
+- `bun test test/unit/procurement.service.test.ts`: 16 pass (3 new).
+- `bun run test` (root): 8/8 (backend 1765, web-admin 241, locales 110, web-landing 25, portal 70, web-employee 5, react-email 6). `bun run lint`: 0 errors (warnings unchanged: backend 26, web-admin 20). tsc backend and web-admin clean. `validate-dbml.ts` OK. `gen-role-permission.ts`: 824 routes (+ last-prices).
+- UAT `docs/adjustment/5-pengerjaan/uat/PH-PO.md`: 4/4 Valid (browser as `aqim_seed`: price filled with Rp 100.000 from PO/DEV-HIT/HW/1126/006 instead of the master Rp 1.500, yellow warning at Rp 130.000, approve confirmation on a PO raised by `purchasing_seed`; API: sales 403).
+
+**Next task.** B-39 (salary from attendance) and B-48 depend on B-45 (PR
+#199) being merged; M12-14-D next in `peta-kode-dafrin.md` order.
+
+## 2026-11-29 - PH-SPH quotation page: valid until, % discount, VAT from the tax master (ERP-0204)
+
+**Scope.** Step 8 task PH-SPH (FU3, OC4, K1, TF-1), branch
+`feat/ph-sph-halaman-penawaran` from `main` (`d3cd6c7c`).
+
+**Gate 1.** Read `docs.dbml` (`sale.quotations`, `tax.taxes`),
+`module-ownership.md` (sale, tax), `integrity-and-consistency.md` (status).
+
+**Gate 2 (manual grill, answers).** Valid until is required at the API (the
+column stays nullable for older rows); the form fills the quotation date +
+14 days. The percent discount is a screen aid: the amount is stored in
+`discount_amount`. The VAT rate is the tax master's dated `PPN` rate on the
+quotation date through `ExportedTaxService.taxInForce` (already there since
+B-33, so the task does not wait for Oki; the tax master screen stays Oki's,
+OC4); the standard 11% applies when the master has none. A different rate
+needs a reason, stored in the new `sale.quotations.vat_rate_reason
+varchar(500)` (null when the master rate applies). Expiry stays derived
+(`expired`), never a status; a list filter `expired=true` serves the
+dashboard. Revision and the reject reason already existed.
+
+**Schema.** `docs.dbml` first; migration
+`20261129201615_erp0204_quotation_vat_rate_reason` (one ADD COLUMN) inspected
+and applied to the dev database.
+
+**Backend.** Contract: `validUntil` required with a `dateOrder` issue when
+it is before the quotation date, `vatRateReason`, list `expired`, VAT rate
+query. `QuotationService.masterVatRate` + the rule in `build`;
+`QuotationVatReasonRequiredError` (422 `sales.quotationVatReason`);
+repository `expired` filter; `GET /sales/quotations/vat-rate`
+(`quotation:create`).
+
+**Web-admin.** Quotation form: valid until defaults to +14 days and is
+required, discount per line in Rp or %, VAT rate from the master with a
+required reason when changed; detail: submit and approve confirmations,
+the VAT reason under the totals; dashboard: Expired quotations card.
+
+**Seed (A-10).** `quotation-validity-demo.seeder.ts`: a sent quotation dated
+20 days ago, valid until 6 days ago (`DEMO/QT/PHSPH/0001`); run twice, 0 rows
+the second time.
+
+**Checks.**
+- `bun test test/unit/quotation.service.test.ts`: 24 pass (4 new); web-admin `quotation-helpers.test.ts` pass (percent discount); `test/authorization/` 419 pass.
+- `bun run test` (root): 8/8 (backend 1766, web-admin 242, locales 110, web-landing 25, portal 70, web-employee 5, react-email 6). `bun run lint`: 0 errors (warnings unchanged: backend 26, web-admin 20). tsc backend and web-admin clean. `validate-dbml.ts` OK. `gen-role-permission.ts`: 824 routes (+ the VAT rate route).
+- UAT `docs/adjustment/5-pengerjaan/uat/PH-SPH.md`: 6/6 Valid (browser as `aqim_seed`: default valid until, 10% discount → Rp 100.000, VAT 10% with reason, submit confirmation, Expired badge, dashboard card; API: missing valid until 400, before the date 400 `dateOrder`, 12% without reason 422). Fix during UAT: PH-SPH-F1 (date-order message).
+
+**docs/database/.** `docs.dbml` (one column, two notes); `logical-references.md`
+unchanged.
+
+**Next task.** PH-PO (purchase order page) in `peta-kode-dafrin.md` order.
+
+## 2026-11-29 - PH-ADJ stock adjustment page: cost at approval, reason on reject (ERP-0203)
+
+**Scope.** Step 8 task PH-ADJ (FU8, FR3, K1, TF-9), branch
+`feat/ph-adj-penyesuaian-stok` from `main` (`d3cd6c7c`).
+
+**Gate 1.** Read `docs.dbml` (`inventory.stock_adjustments`,
+`stock_adjustment_items`, `stocks`), `module-ownership.md` (inventory),
+`integrity-and-consistency.md` (status vocabularies). Others skipped (no
+cross-module reference, no money/date type change).
+
+**Gate 2 (manual grill, answers).** The counter enters no cost. A line that
+adds stock (counted above the snapshot) gets its unit cost at approval: the
+approver's price (only `product:read_cost` holders' prices are kept), else the
+stored cost, else the average cost of that line's balance; without any it is
+refused with the item name. Lines that remove stock keep the moving average.
+Posting re-checks a line that has only become an increase since approval. A
+reject needs a reason, stored in a new `inventory.stock_adjustments.rejection_reason
+text` column (the procurement/sale pattern; the task entry said no
+migration, but the requester could not see the reason without it). Status
+vocabulary unchanged.
+
+**Schema.** `docs.dbml` first; migration
+`20261129193955_erp0203_adjustment_rejection_reason` (one ADD COLUMN)
+inspected and applied to the dev database.
+
+**Backend.** `AdjustmentService.approve(…, costs)` stamps line costs
+(`setLineCosts` on the repository) in the same transaction as an owner's
+self-approval; `reject(…, reason)`; `post` refuses an increase without cost
+or average; `findDetail` adds `averageCosts` (stripped by the controller for
+callers without `product:read_cost`). New errors
+`AdjustmentCostMissingError` (422 `inventory.adjustmentCostMissing`) and
+`AdjustmentDuplicateLineError` (replaces the misused transition error for a
+duplicated item/bin). Bodies `approveAdjustmentSchema` / `rejectAdjustmentSchema`.
+
+**Web-admin.** Adjustment form without the cost field and with the rule as
+help text, toast "Adjustment {code} saved as a draft", line grid 2 columns /
+7 columns on wide screens; detail page approve dialog with the unit cost of
+each increasing line (average filled, "no average yet: enter the price"),
+post confirmation, reject dialog with a required reason, toasts, rejection
+reason shown; list row actions approve/reject/post open the detail page;
+breadcrumb "New adjustment".
+
+**Seed (A-10).** `inventory.seeder.ts` values opening stock at the product's
+purchase price, so seeded balances have an average cost; existing balances
+are left alone (the seeder skips seeded rows).
+
+**Checks.**
+- `bun test test/unit/adjustment.service.test.ts`: 62 pass (7 new); `stock-authorization.test.ts` pass.
+- `bun run test` (root): 8/8 (backend 1768, web-admin 241, locales 110, web-landing 25, portal 70, web-employee 5, react-email 6). `bun run lint`: 0 errors, warnings unchanged (backend 26, web-admin 20). tsc backend and web-admin clean. `validate-dbml.ts` OK.
+- UAT `docs/adjustment/5-pengerjaan/uat/PH-ADJ.md`: 5/5 Valid in the browser as `agus_seed` (create, submit) and `aqim_seed` (approve with prices, post, reject); API checks: warehouse approve 403, no average 422 with the item name, reject without reason 400. Fixes during UAT: PH-ADJ-F1 (line grid), F2 (breadcrumb), F3 (duplicate-line message), post dialog wording.
+
+**docs/database/.** `docs.dbml` (one column); `logical-references.md`
+unchanged (no new reference).
+
+**Next task.** PH-SPH (quotation page) when Oki's VAT master (OC4) is in
+`main`; otherwise PH-PO.
+
+## 2026-11-29 - L-18 OpenAPI request and response bodies of the external API (ERP-0202)
+
+**Scope.** Step 8 task L-18 (NM-8, T32), branch `feat/l-18-dokumentasi-api`
+from `main` (`d3cd6c7c`). Documentation only: no endpoint behaviour, schema
+or migration changed. `docs/database/` reviewed and unchanged (Gate 1/2 not
+applicable beyond that).
+
+**Shared.** `src/http/response.ts` exports zod schemas of the envelopes
+(`envelopeSchema`, `paginatedEnvelopeSchema`, `errorEnvelopeSchema`,
+`apiErrorMessageSchema`) without touching the builders. `src/http/openapi.ts`
+adds `responseDoc` (envelope around `data`, error envelope for 400, 500 and
+listed statuses, `paginated`, `status`, `alsoStatus`, `sameBody`),
+`rawResponseDoc` (files, redirects), `queryDoc`, `renderDoc`, `securityDoc` +
+`EXTERNAL_SECURITY_SCHEMES`, a `filesField` for multipart request bodies, and
+the type checks `DocFits` / `AssertDoc` (both directions on the JSON form) so a
+documented schema fails tsc when the service result drifts. `app.ts` builds
+the document: title "Entragate ERP API", version `v1`, server from
+`APP_URL`, tag descriptions (License API notes moved from the removed
+`docs/architecture/api/licensing.yaml`), the four external security schemes.
+
+**Routes.** Request and response bodies on all 50 external operations:
+webhooks, license API (validate/activate/deactivate), website forms (RFQ
+multipart, contact, demo, `Idempotency-Key`), public catalog (10, with query
+parameters), quotation/invoice/payslip/agreement render data, document shares
+(view + 302 file), customer portal (sign-in and signed-in routes). Response schemas live in
+the owning `contracts/` (`license-api.contract.ts`,
+`product-listing.contract.ts`, `document.contract.ts`, new
+`customer/contracts/portal-response.contract.ts`) and each controller asserts
+them against the service or presenter return types.
+
+**Checks.**
+- `bun test test/unit/openapi-docs.test.ts` (new): 5 pass, 170 expects (every external prefix present, success + error envelope on each operation, body only where the route takes one, credentials named).
+- `bun run test` (root): 8/8 (backend 1767, web-admin 241, locales 110, web-landing 25, portal 70, web-employee 5, react-email 6). `bun run lint`: 0 errors (backend warnings unchanged at 26). tsc backend clean. `validate-dbml.ts` OK.
+- Live `/docs/json`: 50 external operations, 0 without `responses`.
+- UAT `docs/adjustment/5-pengerjaan/uat/L-18.md`: 4/4 Valid. Real license API answers (200 unknown key, 404, 401, 400) parsed with the documented schemas: all match. An own application `UAT-L18` was created in the dev DB for this (its UAT API key was revoked). The `/docs` UI itself was not opened (browser consent for :3001 unanswered); its source `/docs/json` was checked.
+
+**Next task.** PH-ADJ (stock adjustment page) in `peta-kode-dafrin.md` order.
+
+## 2026-11-30 - B-48 project travel costs, stage 1: meal and ticket categories, transport detail, per person (ERP-0209)
+
+**Scope.** Step 8 task B-48 (BP-1..BP-6), Dafrin's part without Oki's travel
+settings. Branch `feat/b-48-biaya-perjalanan` stacked on B-39 (PR #208) so
+the migration snapshots stay one chain. **Partial:** the daily meal allowance
+from verified site check-ins (UAT step 3) waits for M09-19 (Oki: in-town /
+out-of-town amounts in Settings → Travel).
+
+**Schema (docs.dbml first).** `project.costs`:
+- category adds `meal` and `travel_ticket`;
+- `transport_kind` (`fuel`/`toll`/`parking`/`other`, transport only, CHECK);
+- `employee_id` (logical reference to `human_resource.employees`, nullable, indexed).
+
+Migration `20261129165624_erp0209_project_cost_person_transport` (5
+statements, applied to the dev database; a first copy generated on the B-45
+snapshot was dropped and its dev columns reverted before regenerating on
+B-39).
+
+**Code.**
+- Cost body: `transportKind` (refined to transport) and `employeeId`, checked through `ExportedEmployeeService.findEmployeeById` (`ProjectCostEmployeeError`, 422).
+- Cost summary: `byCategory` and `byPerson` (names through the new HR contract `ExportedEmployeeService.names` / `IEmployeeRepository.listByIds`), and `employee` on each entry.
+- `/projects/staff` workers carry `employeeId`.
+- Web-admin `project-costs-card.tsx`: new categories, a transport detail select, a person select, a person column, and per-category and per-person tables.
+- Locale `projects` and `api` keys (en/id); dead-key prefix `projects:transportKind.`.
+- No seeder: costs post journals, so demo costs are recorded through the form.
+
+**Checks.**
+- `validate-dbml`: OK. `bun run test` (root): 8/8 (backend 1799, web-admin 241, locales 110). `bun run lint`: 0 errors. Backend and web-admin tsc clean.
+- UAT `docs/adjustment/5-pengerjaan/uat/B-48.md`: steps 1, 2 and 4 Valid by API; step 3 waits for M09-19; browser view open.
+
+**Next task.** L-12-D after PH-ADJ (PR #202); B-35 after Oki's P7-7; B-37
+after Aqim's letter samples (NM-11); B-48 step 3 after M09-19.
+
+## 2026-11-29 - B-39 payroll from attendance, deduction settings and overtime pay (ERP-0208)
+
+**Scope.** Step 8 task B-39 (KF-H1, KF-H2, PG-1 to PG-6), branch
+`feat/b-39-gaji-absensi` stacked on B-45 (`feat/b-45-penempatan-freelance`,
+PR #199) with `main` (`6b2a8920`) merged in.
+
+**Schema (docs.dbml first).** `human_resource.employee_salary_records`:
+`absence_deduction`, `unpaid_leave_deduction`, `late_deduction`,
+`prorate_deduction` (bigint, each part of `deductions`), `working_days`,
+`absent_days`, `unpaid_leave_days`, `late_count`, `field_days` (integer),
+`overtime_hours` numeric(6,2), with three checks (non-negative, the four never
+exceed `deductions`, counts non-negative). `leave_types.is_paid` (default
+true). Deduction keys documented on `settings` (data, not columns). Migration
+`20261129162959_erp0208_payroll_attendance_deductions` (generated, inspected,
+applied to the dev database).
+
+**Code.**
+- `utils/payroll-deduction.ts`: `attendancePay`, pure.
+  - Working days come from the schedule (Monday to Saturday without one).
+  - Each day-based deduction is `round(base x days / working days)`.
+  - It counts absent days, unpaid leave, late arrivals beyond the tolerance and pro rata outside the employment.
+  - Field days are verified site check-ins: never late or absent.
+  - Statutory overtime is 1/173 of base, 1.5x the first hour and 2x after, or a flat hourly rate.
+  - Total deductions are capped at the base salary.
+- `PayrollDeductionService`:
+  - settings (`get`/`save`, which also marks the unpaid leave types);
+  - `forPeriod`, which loads schedules, attendance, unpaid leave, approved overtime and `ProjectLookupService.verifiedSiteDays` (B-45 contract) once.
+- `SalaryService`:
+  - `generate` fills the attendance figures of new drafts;
+  - new `applyAttendance` (`POST /human-resources/salary-records/attendance`, `payroll:calculate`) recomputes the drafts and keeps other deductions;
+  - `save` takes the four deductions (PG-5), and the body's `deductions` is the other deductions;
+  - import keeps the sheet's deduction as the total.
+- `GET|PUT /human-resources/payroll-settings/deductions` (`payroll:approve` or application admin, so the owner sets them; payday and statutory stay admin-only).
+- Payslip render data and `payslip-document.tsx` show each attendance deduction line, the other deductions and the overtime hours.
+- Web-admin:
+  - Settings → Payroll has a deductions card (owners see only that card) and the sidebar item now uses `payroll.approve` or app admin;
+  - the Payroll page has an attendance summary per row, a deduction breakdown, "Calculate from attendance" with a confirmation, and the four deductions in the edit dialog.
+- Locale: hr and settings keys (en/id).
+- Seeders: `UNPAID` "Izin tanpa gaji" leave type; `payroll-attendance-demo.seeder.ts` (`DEMO-B39-PAY`, dev only).
+- `role-permission.md` regenerated (836 routes).
+
+**Checks.**
+- `bun docs/database/validate-dbml.ts`: OK. `bunx --bun drizzle-kit generate` then `migrate`: applied.
+- Seeders `seedLeaveTypes` + `seedPayrollAttendanceDemo` run directly twice (second run inserted 0); the full seeder was not run because it flushes the shared dev Redis.
+- `bun run test` (root): 8/8 tasks (backend 1797, web-admin 241, locales 110). `bun run lint`: 0 errors (warnings unchanged). Backend and web-admin tsc clean.
+- UAT `docs/adjustment/5-pengerjaan/uat/B-39.md`: 6/6 Valid by API and tests. The settings card, payroll page and payslip PDF were not opened in the browser, because the user stopped browser automation during the session.
+
+**Next task.** B-48 (with Oki M09-19) after B-45; L-12-D after PH-ADJ
+(PR #202).
+
+## 2026-11-29 - B-44 employee work reports (ERP-0201); B-45 closed (ERP-0198)
+
+**Scope.** Step 8 task B-44 (LK-1 to LK-7), on the B-45 working tree
+(`feat/b-45-penempatan-freelance`, fast-forwarded to `dee123d8`). Closes
+B-45-F2: a freelance valid day now needs a daily report.
+
+**Gate 1.** Read `docs/database/docs.dbml` (`human_resource` employees,
+attendances, leave, overtime, tasks; `project.tasks`, `project.daily_reports`,
+`project.kpi_*` targets), `module-ownership.md` (project, human_resource),
+`integrity-and-consistency.md` (soft delete, unique keys),
+`data-dictionary.md` (dates, numeric hours). `implementation-phases.md`
+skipped (history only).
+
+**Gate 2 (manual grill, answers).** Owner: `human_resource` (the report is
+about the employee; `project.daily_reports` stays a separate site-report
+target). Tables: `work_reports` (one per employee per date, unique while not
+deleted, `hours_worked numeric(5,2)`, `is_late`, `submitted_at`,
+`project_id` / `task_id` logical references to `project`),
+`work_report_photos` (storage key, at most 5 images of 10 MB),
+`work_report_reviews` (employee + `week`/`month` + period start: employee
+summary and plan, four `smallint` scores 1-5, comment, reviewer). Tenant:
+`organization_id` copied from the employee. Working days Monday-Saturday; a
+date can be filed that day and up to 2 days later (late); leave days show as
+leave; a Sunday report counts as filed but not as a working day. Only the
+`owner` role scores (`OWNER_ROLE` from `@shared/approval/maker-checker`,
+P7-3). Period figures from the reports, attendance, leave, approved
+overtime, HR tasks done and project tasks done
+(`ProjectLookupService.tasksDoneBy`, repository-only). Reminder: BullMQ
+`work-report-reminder`, 16:00 Asia/Jakarta, ERP notification
+`hr.work_report_missing` to active employees with a login and no report
+today, skipped on Sunday; the n8n/WhatsApp event belongs to B-46. PDF: the
+browser print page, like the other documents.
+
+**Schema.** `docs.dbml` first; migration
+`20261129132049_erp0201_work_reports` (3 CREATE TABLE, FKs inside
+`human_resource`, partial unique indexes) inspected and applied to the dev
+database. `notification` template code `hr.work_report_missing` added to the
+schema's code list.
+
+**Backend.** `utils/work-report.ts` (filing window, week/month range,
+working days), `contracts/work-report.contract.ts`, repository, service,
+`WorkReportController` (`/human-resources/work-reports`, employee period,
+review; `employee:read`, scoring owner-only in the service), portal routes
+under `/human-resources/me/work-reports` (days, save, photos, period,
+summary), reminder queue + worker (`SCHEDULER_WORK_REPORT_REMINDER_CRON`,
+default `0 16 * * *`, in `.env.example`), errors
+`WorkReportWindowError` / `WorkReportPhotoError` / `WorkReportProjectError` /
+`WorkReportReviewForbiddenError`. `FreelancePayService`: a valid day needs
+an accepted check-in and a report (`reportsRequired: true`, `days[].reported`).
+
+**Web-employee.** `/reports` (daily form with photos, 14-day list with
+catch-up and missing badges, weekly figures, summary and the owner's scores),
+nav, crumbs, notification text.
+ Mobile app layout (user decision): Work report replaces Leave in the
+mobile bottom bar (Leave moves to "More"); photos are added with an app-style
+"Add photo" button over a hidden file input.
+
+**Web-admin.** `/hr/work-reports` (who filed and who did not, employee
+weekly/monthly report, owner scoring form, read-only note for others) and the
+print page `/hr/work-reports/$employeeId/print`; nav, crumbs, notification
+text; freelance pay page shows the valid-day rule instead of the interim note.
+
+**UAT fixes.** B-44-F1 (portal form empty on reopening although today's
+report existed: the form now opens on today's report), B-44-F2 (a Sunday
+report raised the working-day count to 7: the count uses scheduled working
+days only, regression test), B-44-F3 (the employee detail opened under a
+30-row table with no visible reaction: it scrolls into view; the print page
+crumb read "Print": registered as `breadcrumb.print`).
+
+**Checks.**
+- `bun test test/unit/work-report.service.test.ts`: 10 pass; web-employee `bun test`: 7 pass (`work-report.test.ts` 2).
+- `bun run test` (root): 8/8 (backend 1768, web-admin 241, locales 110, web-landing 25, customer portal 70, web-employee 7). `bun run lint`: 0 errors (web-employee back to its 6 existing warnings after B-44-F1 moved off an effect).
+- tsc backend, web-admin (`tsconfig.app.json`) and web-employee: clean (re-run after the UAT fixes).
+- `bun docs/database/gen-logical-references.ts`: 223 refs; `validate-dbml.ts`: OK (0 drift). `gen-role-permission.ts`: 833 routes (adds the 10 work-report routes).
+- Seeder `work-report-demo.seeder.ts` run twice through `seedWorkReportDemo()`: 0 rows the second time (the full seeder was not re-run because it flushes the shared Redis).
+- UAT `docs/adjustment/5-pengerjaan/uat/B-44.md`: 5/5 Valid (portal as `hr_seed`, recap as HR, scoring as `aqim_seed`, print page). `uat/B-45.md` step 3 re-tested: 3 check-ins, 2 reported → 2 valid days × Rp 200.000 = Rp 400.000; 5/5 Valid, B-45-F2 closed.
+- Local only (git-ignored): `apps/web-employee/.env.local` points the portal at the backend on :3001 and `apps/backend/cors.json` allows :5174.
+
+**Seed (A-10).** `work-report-demo.seeder.ts`: `DEMO-B45-FL` and the first
+employee with a login get reports 3 and 1 days before the seed day;
+notification template seeded.
+
+**docs/database/.** `docs.dbml` (3 tables), `logical-references.md`
+(regenerated), `module-ownership.md` (HR owns the work reports, HR 15 tables
+/ 14 refs, project `tasksDoneBy`).
+
+**Merge and PR.** Committed as one commit (B-45 and B-44 share the schema,
+`docs.dbml`, locales, container and plan files) with `--no-verify` approved by
+the user (the hook's graphify step is not installed; its lint, test and build
+steps passed). `origin/main` (P7-3, ERP-0200) merged: conflicts in
+`hr-records.service.test.ts`, `locale-dead-keys.test.ts` and this file, all
+additive (both sides kept); the work-report service now imports
+`OWNER_ROLE` from the P7-3 helper. After the merge: root test 8/8 (backend 1782, web-admin
+241, locales 110, web-landing 25, portal 70, web-employee 7, react-email 6),
+lint 0 errors, tsc backend/web-admin/web-employee clean, `validate-dbml.ts`
+OK, `role-permission.md` 833 routes.
+
+**Next task.** Next Dafrin task in `peta-kode-dafrin.md` order.
+
 ## 2026-11-29 - M12-15 cancelled (KF-R3), docs only
 
 **Decision (Oki, 2026-11-29, grill session).** No user (owner and app admin
@@ -403,6 +831,69 @@ meta shapes, two write paths); `validate-dbml.ts` OK.
 
 **Next task.** P7-2 (ADR-0006 item 6). Revision of OA5/OA6 waits for
 programmer B's confirmation.
+## 2026-11-29 - B-45 office/field placement, freelance employees and their pay (ERP-0198)
+
+> Closed by the B-44 entry above: B-45-F2 fixed, UAT 5/5 Valid.
+
+**Scope.** Step 8 task B-45 (KL-1, KL-3, KL-4, KL-7, KL-9, KL-11), from `main`
+(`ac7690fa`, after P7-1). Data and backend part done; the daily-report
+condition of a valid day waits for B-44 (B-45-F2, open), so the branch is not
+pushed yet (U-7).
+
+**Gate 1.** Read `docs/database/docs.dbml` (`human_resource.employees`,
+`human_resource.attendances`, `human_resource.schedules`, `project.tasks`,
+`project.site_attendances`, `project.daily_reports` target) and
+`module-ownership.md` (project, human_resource).
+
+**Gate 2 (manual grill, answers).** `employees.placement` (office/field,
+default office, KL-11 two values); `employment_type` + `freelance`;
+`freelance_rate_type` (daily/lump_sum) and `freelance_daily_rate bigint` kept
+for freelance only, daily needs a rate, lump sum keeps none (paid per job,
+M09-18). `project.tasks.field_start_time varchar(5)` HH:MM like the schedules.
+Freelance: no leave, no overtime, skipped by the monthly salary run. Valid
+day = accepted (`verified`) site check-in, read through the repository-only
+`ProjectLookupService.verifiedSiteDays` (no service cycle); the daily report
+joins the rule in B-44 (`reportsRequired` flag). Task assignee: `task:update`
+or an active employee with a login (`ExportedEmployeeService.activeWorkers`),
+labelled. Tenant scoping: freelance list = the caller's organization plus
+company level; no soft-delete or money-type change beyond the new bigint.
+
+**Schema.** `docs.dbml` first; migration
+`20261129114307_erp0198_placement_freelance` (4 ADD COLUMN, 3 CHECK, the
+employment type CHECK widened) inspected and applied to the dev database.
+
+**Backend.** HR: contract fields, `freelanceFields` normalisation,
+`FreelanceNotEligibleError` / `FreelanceRateError`, leave/overtime refusal,
+salary run skip, `FreelancePayService` + `GET /human-resources/freelance-pay`
+(`payroll:read`, max 62 days), repository `listActiveWithLogin` /
+`listFreelance`. Project: `verifiedDays` repository method, assignee rule,
+`staff()` labels, task `fieldStartTime`. **B-45-F1 (closed):** `updateEmployeeSchema`
+kept the base schema's defaults, so a PATCH that omitted employment status,
+type, work type (and now placement) reset them; redeclared without defaults,
+with a regression test.
+
+**Web-admin.** Placement and freelance pay fields on the employee create and
+edit forms (`components/hr/placement-fields.tsx`), placement and pay on the
+detail and list, task assignee labels and field start time on the project
+tasks card, new page `/hr/freelance-pay` with nav entry. Locales `hr`,
+`projects`, `nav`, `api` en+id.
+
+**Checks.**
+- `bun test test/unit/hr-records.service.test.ts test/unit/site-attendance.service.test.ts test/unit/freelance-pay.service.test.ts test/unit/project.service.test.ts`: 52 pass.
+- `bun run test` (root): 8/8 (backend 1746, web-admin 241, locales 110, portal 70). `bun run lint`: 0 errors. tsc backend and web-admin clean; web-admin build clean.
+- `bun docs/database/gen-logical-references.ts` + `validate-dbml.ts`: OK. `gen-role-permission.ts`: 824 routes (adds the freelance pay route).
+- UAT `docs/adjustment/5-pengerjaan/uat/B-45.md`: 4/5 Valid; step 3 (2 valid days with 2 daily reports) waits for B-44 (B-45-F2 open); today 3 accepted check-ins → 3 valid days × Rp 200.000 = Rp 600.000.
+
+**Seed (A-10).** New `freelance-demo.seeder.ts` (`DEMO-B45-FL`, field,
+Rp 200.000/day, 3 accepted check-ins on `PRJ-DEMO-001`); second run inserted
+0 rows.
+
+**docs/database/.** `docs.dbml`, `logical-references.md` (regenerated),
+`module-ownership.md` (project and HR contracts).
+
+**Next task.** B-44 backend (daily reports), which closes B-45-F2; then push
+B-45 and B-44.
+
 ## 2026-11-29 - B-41 send quotations and invoices without n8n (ERP-0195)
 
 **Scope.** Step 8 task B-41 (KF-S2), from `main` (`02926816`, after B-36

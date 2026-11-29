@@ -51,6 +51,7 @@ const nav_: Record<keyof typeof nav, string> = {
 	'item.purchaseReturns': 'Retur Pembelian',
 	'item.deliveryNotes': 'Surat Jalan',
 	'item.salesReturns': 'Retur Penjualan',
+	'breadcrumb.adjustmentNew': 'Penyesuaian baru',
 	'breadcrumb.deliveryNoteNew': 'Buat surat jalan',
 	'item.assets': 'Aset & Peralatan',
 	'item.assetRegister': 'Register Aset',
@@ -70,6 +71,7 @@ const nav_: Record<keyof typeof nav, string> = {
 	'item.leave': 'Cuti',
 	'item.overtime': 'Lembur',
 	'item.employeeProfile': 'Profil Karyawan',
+	'item.freelancePay': 'Rekap upah freelance',
 	'item.payroll': 'Penggajian',
 	'item.finance': 'Keuangan',
 	'item.accounts': 'Daftar Akun',
@@ -156,6 +158,7 @@ const nav_: Record<keyof typeof nav, string> = {
 	'item.fixedAssets': 'Aset tetap',
 	'item.projectBudgets': 'Anggaran proyek',
 	'item.termTemplates': 'Template Syarat',
+	'item.workReports': 'Laporan kerja',
 };
 
 export default nav_;

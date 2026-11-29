@@ -32,6 +32,7 @@ import type { DataTableFeatures } from '@/components/data-table/data-table-featu
 import { CreateOrderDialog } from '@/components/sales/create-order-dialog';
 import { SendDocumentCard } from '@/components/sales/send-document-card';
 import { toast } from '@/components/toast';
+import { useConfirm } from '@/components/confirm-dialog';
 import { authClient } from '@/lib/auth-client';
 import { formatBusinessDate, formatDateTime, formatIdr } from '@/lib/format';
 import {
@@ -124,6 +125,7 @@ function QuotationDetailPage() {
 	const canSubmit = usePermission('quotation.submit');
 	const canApprove = usePermission('quotation.approve');
 	const selfApproval = useSelfApproval();
+	const confirm = useConfirm();
 	const canSend = usePermission('quotation.send');
 	const canOrder = usePermission('sales_order.create');
 	const [ordering, setOrdering] = useState(false);
@@ -202,7 +204,15 @@ function QuotationDetailPage() {
 					{data.status === 'draft' && canSubmit && (
 						<Button
 							disabled={busy}
-							onClick={() => void run(() => submitQuotation(quotationId), t('sales:detail.submitted'))}
+							onClick={() =>
+								void confirm({
+									title: t('sales:confirm.submitTitle', { code: data.code }),
+									description: t('sales:confirm.submitBody'),
+									confirmLabel: t('sales:detail.submit'),
+								}).then((go) => {
+									if (go) void run(() => submitQuotation(quotationId), t('sales:detail.submitted'));
+								})
+							}
 						>
 							{t('sales:detail.submit')}
 						</Button>
@@ -214,7 +224,15 @@ function QuotationDetailPage() {
 								onClick={() =>
 									void (async () => {
 										// K1 (P7-3): the owner confirms approving their own SPH; it is audited.
-										if (!(await selfApproval.confirmOwn(own, 'quotation'))) return;
+										// FU3: anyone else confirms the approval too.
+										const go = own
+											? await selfApproval.confirmOwn(own, 'quotation')
+											: await confirm({
+													title: t('sales:confirm.approveTitle', { code: data.code }),
+													description: t('sales:confirm.approveBody'),
+													confirmLabel: t('sales:detail.approve'),
+												});
+										if (!go) return;
 										await run(() => decideQuotation(quotationId, 'approve'), t('sales:detail.approved'));
 									})()
 								}
@@ -342,6 +360,11 @@ function QuotationDetailPage() {
 							</dt>
 							<dd>{formatIdr(data.taxTotal)}</dd>
 						</div>
+						{data.vatRateReason ? (
+							<p className='text-muted-foreground text-xs'>
+								{t('sales:quotation.vatReason')}: {data.vatRateReason}
+							</p>
+						) : null}
 						<div className='flex justify-between border-t pt-1 text-base font-bold'>
 							<dt>{t('sales:quotation.grandTotal')}</dt>
 							<dd>{formatIdr(data.grandTotal)}</dd>

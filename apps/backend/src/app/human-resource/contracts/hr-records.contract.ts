@@ -111,11 +111,26 @@ export const salaryBodySchema = z.object({
 	allowances: money.default(0),
 	overtimePay: money.default(0),
 	bonus: money.default(0),
+	/** Other deductions, on top of the four attendance deductions below (B-39). */
 	deductions: money.default(0),
+	/** B-39 (PG-5): attendance deductions, editable by HR before approval. */
+	absenceDeduction: money.default(0),
+	unpaidLeaveDeduction: money.default(0),
+	lateDeduction: money.default(0),
+	prorateDeduction: money.default(0),
 	notes: optionalText(1000),
 });
 
 export const salaryPeriodQuerySchema = z.object({ period: periodSchema });
+
+/** B-45: the freelance pay recap period, at most 62 days. */
+export const freelancePayQuerySchema = z
+	.object({ from: z.iso.date(), to: z.iso.date() })
+	.refine((value) => value.from <= value.to, { message: 'from must not be after to', path: ['to'] })
+	.refine((value) => (Date.parse(value.to) - Date.parse(value.from)) / 86_400_000 <= 62, {
+		message: 'The period is at most 62 days',
+		path: ['to'],
+	});
 
 export const recordIdParamSchema = z.object({ id: z.uuid() });
 

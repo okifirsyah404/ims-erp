@@ -765,6 +765,8 @@ export const stockAdjustments = inventorySchema.table(
 		approvedBy: text('approved_by'),
 		approvedAt: unixTimestampNullable('approved_at'),
 		postedAt: unixTimestampNullable('posted_at'),
+		/** Why the approver rejected it (required on reject, PH-ADJ / FU8). */
+		rejectionReason: text('rejection_reason'),
 		...softDeleteTimestamps,
 	},
 	(table) => [

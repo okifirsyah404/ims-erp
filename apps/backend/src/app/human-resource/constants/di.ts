@@ -1,3 +1,6 @@
+import type { IWorkReportRepository } from '../contracts/work-report.contract';
+import type { WorkReportService } from '../services/work-report.service';
+import type { FreelancePayService } from '../services/freelance-pay.service';
 /**
  * Injection tokens for the HR module.
  */
@@ -22,6 +25,7 @@ import type { ScheduleService } from '../services/schedule.service';
 import type { SalaryPeriodService } from '../services/salary-period.service';
 import type { PayrollScheduleService } from '../services/payroll-schedule.service';
 import type { PayrollStatutoryService } from '../services/payroll-statutory.service';
+import type { PayrollDeductionService } from '../services/payroll-deduction.service';
 import type { PayrollCalculationService } from '../services/payroll-calculation.service';
 import type { ExportedPayrollService } from '../services/exported-payroll.service';
 import type { IAgreementPdfQueue, IEmployeeAddressRepository } from '../contracts/employee-document.contract';
@@ -58,6 +62,11 @@ export const ATTENDANCE_REPOSITORY_TOKEN: InjectionToken<IAttendanceRepository> 
 export const LEAVE_REPOSITORY_TOKEN: InjectionToken<ILeaveRepository> = Symbol('LEAVE_REPOSITORY');
 export const TASK_REPOSITORY_TOKEN: InjectionToken<ITaskRepository> = Symbol('TASK_REPOSITORY');
 export const SALARY_REPOSITORY_TOKEN: InjectionToken<ISalaryRepository> = Symbol('SALARY_REPOSITORY');
+/** B-44 (LK-1 to LK-7): daily work reports. */
+export const WORK_REPORT_REPOSITORY_TOKEN: InjectionToken<IWorkReportRepository> = Symbol('WORK_REPORT_REPOSITORY');
+export const WORK_REPORT_SERVICE_TOKEN: InjectionToken<WorkReportService> = Symbol('WORK_REPORT_SERVICE');
+/** B-45 (KL-4): freelance pay recap. */
+export const FREELANCE_PAY_SERVICE_TOKEN: InjectionToken<FreelancePayService> = Symbol('FREELANCE_PAY_SERVICE');
 
 /** The M08 view of ERP-0034 employees (scope, bank account). */
 export const HR_PEOPLE_SERVICE_TOKEN: InjectionToken<HrPeopleService> = Symbol('HR_PEOPLE_SERVICE');
@@ -80,6 +89,8 @@ export const PAYROLL_SCHEDULE_SERVICE_TOKEN: InjectionToken<PayrollScheduleServi
 
 /** PPh 21 and BPJS toggles and parameters (ERP-0138). */
 export const PAYROLL_STATUTORY_SERVICE_TOKEN: InjectionToken<PayrollStatutoryService> = Symbol('PAYROLL_STATUTORY_SERVICE');
+/** B-39: attendance deductions and overtime pay of a payroll month. */
+export const PAYROLL_DEDUCTION_SERVICE_TOKEN: InjectionToken<PayrollDeductionService> = Symbol('PAYROLL_DEDUCTION_SERVICE');
 /** PPh 21 and BPJS on salary records (ERP-0138). */
 export const PAYROLL_CALCULATION_SERVICE_TOKEN: InjectionToken<PayrollCalculationService> = Symbol('PAYROLL_CALCULATION_SERVICE');
 

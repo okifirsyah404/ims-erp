@@ -79,10 +79,10 @@ Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 | 17 | [B-33](#b-33-pph-23-dipotong-pelanggan-di-kuitansi-tinggi-kf-k3-kf-t3-bersama-oki-m09-17) | PPh 23 dipotong pelanggan di kuitansi | Tinggi | P7-6; dikerjakan bersama Oki M09-17 | ✅ #194 · [UAT](uat/B-33.md) |
 | 18 | [B-45](#b-45-penempatan-kantorlapangan-freelance-dan-tarif-tinggi-kl-1kl-12) | Penempatan, Freelance, tarif freelance | Tinggi | Oki: P7-4. Bagian data dulu; layar Oki (M09-18, PK-10) menyusul | ⬜ |
 | 19 | [B-44](#b-44-laporan-kerja-karyawan-tinggi-lk-1lk-7) | Laporan kerja karyawan | Tinggi | B-45; Oki: layar `web-employee`, P7-7 | ⬜ |
-| 20 | [B-39](#b-39-gaji-memakai-absensi-dan-pengaturan-potongan-tinggi-kf-h1-kf-h2-pg-1pg-6) | Gaji memakai absensi + pengaturan potongan | Tinggi | B-45 | ⬜ |
-| 21 | [B-48](#b-48-biaya-perjalanan-di-proyek-tinggi-bp-1bp-6) | Biaya perjalanan di proyek | Tinggi | B-45; dikerjakan bersama Oki M09-19 | ⬜ |
+| 20 | [B-39](#b-39-gaji-memakai-absensi-dan-pengaturan-potongan-tinggi-kf-h1-kf-h2-pg-1pg-6) | Gaji memakai absensi + pengaturan potongan | Tinggi | B-45 | 🔄 #208 · [UAT](uat/B-39.md) |
+| 21 | [B-48](#b-48-biaya-perjalanan-di-proyek-tinggi-bp-1bp-6) | Biaya perjalanan di proyek | Tinggi | B-45; dikerjakan bersama Oki M09-19 | 🔄 #209 (tahap 1; uang makan menunggu M09-19) · [UAT](uat/B-48.md) |
 | 22 | [M12-14-D](#m12-14-d-form-ubah-karyawan-tidak-menimpa-role-tinggi-kf-r2-bagian-dafrin) | Form ubah karyawan tidak menimpa role (bagian Dafrin) | Tinggi | Oki: M12-14 | 🧪 #198 · [UAT](uat/M12-14.md) |
-| 23 | [M12-16-D](#m12-16-d-ekspor-daftar-utama-modul-dafrin-tinggi-kf-r5-bagian-pemilik-modul) | Ekspor daftar utama modul Dafrin | Tinggi | Oki: pola ekspor M12-16 | ⬜ |
+| 23 | [M12-16-D](#m12-16-d-ekspor-daftar-utama-modul-dafrin-tinggi-kf-r5-bagian-pemilik-modul) | Ekspor daftar utama modul Dafrin | Tinggi | Oki: pola ekspor M12-16 | 🔄 #207 · [UAT](uat/M12-16-D.md) |
 | 24 | [B-41](#b-41-kirim-sphfaktur-tanpa-n8n-tinggi-kf-s2) | Kirim SPH/faktur tanpa n8n | Tinggi | Oki: P7-7 (Chromium) | ✅ #193 · [UAT](uat/B-41.md) |
 | 25 | [B-35](#b-35-notifikasi-tugas-proyek-ke-teknisi-tinggi-alur-lengkap-7) | Notifikasi tugas proyek | Tinggi | Oki: P7-7 (scheduler) | ⬜ |
 | 26 | [B-37](#b-37-halaman-cetak-so-kuitansi-bpb-retur-tinggi-alur-lengkap-6-nm-11) | Cetak SO, kuitansi, BPB, retur | Tinggi (kuitansi dulu) | Aqim: contoh surat (NM-11) | ⬜ |
@@ -455,6 +455,7 @@ Laporkan hanya: file yang diubah dan hasil test.
 | web-admin | `apps/web-admin/src/routes/_authed/procurement/purchase-orders/$purchaseOrderId/index.tsx` | Konfirmasi Ajukan/Setujui (`confirm-dialog.tsx`) |
 | locale | `packages/locales/src/{en,id}/procurement.ts` | Teks peringatan harga dan konfirmasi |
 | test | `apps/backend/test/unit/procurement.service.test.ts` | Harga terakhir per barang; tanpa riwayat → kosong |
+| tambahan (dikerjakan 29/11) | `contracts/procurement.repository.interface.ts` (`lastUnitPrices`), `contracts/purchase-order.contract.ts` (`lastPurchasePricesQuerySchema`); seeder `purchase-order-demo.seeder.ts` + index | Hak cukup `purchase_order:create` (pembuat PO sudah melihat harga beli); "terakhir" = PO terbaru yang disetujui atau lebih jauh |
 
 - **Skema/migrasi:** Tidak.
 - **UAT:**
@@ -573,6 +574,7 @@ Laporkan hanya: file yang diubah dan hasil test.
 | web-admin | `apps/web-admin/src/components/inventory/adjustment-detail.tsx` | Harga bisa diubah saat setujui (pemegang read_cost); konfirmasi posting; alasan tolak; toast |
 | locale | `packages/locales/src/{en,id}/inventory.ts`, `api.ts` | Teks |
 | test | `apps/backend/test/unit/adjustment.service.test.ts` | Harga dari rata-rata; tanpa rata-rata ditolak |
+| tambahan (dikerjakan 29/11) | `docs.dbml` + `drizzle/schemas/inventory.schema.ts` + migrasi ERP-0203 (`stock_adjustments.rejection_reason`); kontrak `adjustment.contract.ts`, repository + port (`setLineCosts`), `adjustment.controller.ts`; `inventory.seeder.ts`; web-admin `adjustment-decision-dialogs.tsx` (baru), `adjustment-list.tsx`, `lib/adjustment-api.ts`, `build-crumbs.ts`; locale `nav.ts`; test `stock-authorization.test.ts` + doubles | Kolom alasan tolak ditambahkan (tanpa itu pengaju tidak bisa melihat alasan); harga hanya untuk baris yang menambah stok; pesan baris ganda diperbaiki (`AdjustmentDuplicateLineError`); temuan UAT PH-ADJ-F1 s.d. F3 |
 
 - **Skema/migrasi:** Tidak.
 - **UAT:**
@@ -759,6 +761,7 @@ Laporkan hanya: file yang diubah dan hasil test.
 | web-admin | `apps/web-admin/src/routes/_authed/sales/quotes/$quotationId/index.tsx`, `apps/web-admin/src/routes/_authed/sales/quotes/index.tsx` | Badge Kedaluwarsa (turunan tanggal); konfirmasi; tombol Revisi |
 | locale | `packages/locales/src/{en,id}/sales.ts` | Teks FU3 |
 | test | `apps/backend/test/unit/quotation.service.test.ts`, `apps/web-admin/test/unit/quotation-helpers.test.ts` | Berlaku sampai wajib; diskon % → jumlah; PPN master |
+| tambahan (dikerjakan 29/11) | `docs.dbml` + `sale.schema.ts` + migrasi ERP-0204 (`vat_rate_reason`); `quotation.errors.ts`, `quotation.repository.ts` (filter `expired`), `quotation.controller.ts` (`GET /sales/quotations/vat-rate`); web-admin `lib/quotation-api.ts`, `dashboard-page.tsx` (kartu Penawaran kedaluwarsa); seeder `quotation-validity-demo.seeder.ts`; locale `dashboard.ts`, `api.ts`; `test-app.ts` | `exported-tax.service.ts` tidak diubah: `taxInForce` (B-33) sudah memberi tarif PPN bertanggal, jadi tidak menunggu Oki; temuan UAT PH-SPH-F1 (pesan urutan tanggal) |
 
 - **Skema/migrasi:** Mungkin: kolom alasan perubahan PPN di
   `sale.quotations` (OC4 "pengecualian per dokumen dengan alasan"); diskon %
@@ -1432,6 +1435,7 @@ Laporkan hanya: file yang diubah dan hasil test.
 | web-admin | `apps/web-admin/src/routes/_authed/hr/freelance-pay/index.tsx` (baru), `apps/web-admin/src/lib/hr-api.ts`, `nav-config.ts` | Rekap upah freelance (tombol bayar milik Oki, M09-18) |
 | locale | `packages/locales/src/{en,id}/hr.ts`, `projects.ts`, `nav.ts` | Teks |
 | test | `apps/backend/test/unit/hr-records.service.test.ts`, `site-attendance.service.test.ts`, `freelance-pay.service.test.ts` (baru) | Freelance tanpa kuota; rekap hari sah |
+| tambahan (dikerjakan 29/11) | HR `errors/hr.errors.ts`, `contracts/hr-records.contract.ts`, `contracts/employee.repository.interface.ts`, `repositories/employee.repository.ts`, `services/exported-employee.service.ts`, `services/employee.mappers.ts`, `controllers/freelance-pay.controller.ts`, `constants/di.ts`, `container.ts`, `index.ts`; project `site-attendance` repository + port, `project-lookup.service.ts`, `project.repository.interface.ts`; web-admin `components/hr/placement-fields.tsx`, detail/list karyawan, `lib/project-api.ts`, `lib/hr-records-api.ts`, `components/sidebar/nav-config.ts`, `build-crumbs.ts`; seeder `freelance-demo.seeder.ts`; test `project.service.test.ts` | Nama final: `placement`, `freelance_rate_type`, `freelance_daily_rate`, `field_start_time`; perbaikan B-45-F1 (PATCH karyawan mereset isian berdefault); syarat laporan harian di hari sah menunggu B-44 (B-45-F2) |
 
 - **Skema/migrasi:** Ya: `human_resource.employees` (penempatan, freelance,
   tarif), `project.tasks` (jam mulai lapangan); `docs.dbml` dulu.
@@ -1502,6 +1506,7 @@ Laporkan hanya: file yang diubah dan hasil test.
 | web-admin | `apps/web-admin/src/routes/_authed/hr/payroll/index.tsx`, `apps/web-admin/src/components/hr/employee-salary-cards.tsx` | Kolom potongan, hari lapangan, lembur |
 | locale | `packages/locales/src/{en,id}/hr.ts`, `settings.ts` | Teks |
 | test | `apps/backend/test/unit/payroll-deduction.service.test.ts` (baru), `hr-salary-period.service.test.ts`, `hr-payslip.service.test.ts`, `payroll-statutory.test.ts` | Contoh angka PG-2; hari lapangan tanpa jam mulai tidak terlambat; lembur |
+| dikerjakan 29/11 | `utils/payroll-deduction.ts`, `leave.repository.ts`, `task-salary.repository.ts`, `hr-records.contract.ts`, `controllers/salary.controller.ts`, `routes/_authed/hr/payroll/index.tsx`, `components/sidebar/nav-config.ts`, `test/unit/hr-records.service.test.ts`, seeder `payroll-attendance-demo.seeder.ts` | Rincian potongan + jumlah hari di rekap; `deductions` tetap total; tombol **Hitung dari absensi**; pengaturan potongan untuk `payroll:approve` (Pemilik) atau admin aplikasi; hari lapangan dari kontrak B-45 (`site-attendance.service.ts` tidak diubah) |
 
 - **Skema/migrasi:** Ya: rincian potongan di `employee_salary_records`,
   `leave_types.is_paid`; pengaturan di `settings` (data, bukan kolom);
@@ -1515,15 +1520,15 @@ Laporkan hanya: file yang diubah dan hasil test.
   4. Hari check-in di lokasi proyek tanpa jam mulai lapangan → tidak terlambat.
 - **Bergantung pada:** B-45 (hari lapangan, freelance dikecualikan).
 
-**Progres:** ⬜ Belum
+**Progres:** 🔄 PR menunggu merge
 
-- [ ] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
-- [ ] Kode + test sesuai "File yang diubah"
-- [ ] Locale `en`/`id` + teks bantuan RF-28–RF-34
-- [ ] Seeder diperbarui dan dijalankan dua kali (A-10)
-- [ ] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
-- [ ] UAT [`uat/B-39.md`](uat/B-39.md) Valid semua, perbaikan tertutup
-- [ ] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [x] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
+- [x] Kode + test sesuai "File yang diubah"
+- [x] Locale `en`/`id` + teks bantuan RF-28–RF-34
+- [x] Seeder diperbarui dan dijalankan dua kali (A-10)
+- [x] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
+- [x] UAT [`uat/B-39.md`](uat/B-39.md) Valid semua, perbaikan tertutup (tampilan browser dicek pengguna)
+- [x] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
 - [ ] PR di-merge ke `main`: #…
 
 **Prompt AI (salin):**
@@ -1567,6 +1572,7 @@ Laporkan hanya: file yang diubah dan hasil test.
 | web-admin | `apps/web-admin/src/routes/_authed/hr/work-reports/index.tsx` (baru), `apps/web-admin/src/components/hr/work-report-document.tsx` (baru), `lib/hr-api.ts`, `nav-config.ts` | Rekap, penilaian, PDF |
 | locale | `packages/locales/src/{en,id}/hr.ts`, `employee.ts`, `notifications.ts` | Teks |
 | test | `apps/backend/test/unit/work-report.service.test.ts` (baru); `apps/web-employee/test/unit/` | Susulan > 2 hari ditolak; rangkuman; hanya Aqim menilai |
+| tambahan (dikerjakan 29/11) | HR `utils/work-report.ts`, `errors/hr.errors.ts`, `constants/di.ts`, `container.ts`, `index.ts`, `queues/work-report-reminder.worker.ts`, `services/freelance-pay.service.ts`, employee repository + port; `src/index.ts`, `config.loader.ts` + `config.schema.ts`, `.env.example`; project `project.repository(.interface).ts`, `project-lookup.service.ts` (`tasksDoneBy`); `notification.schema.ts` + seeder templat; web-employee `lib/work-report.ts`, nav, crumbs, `notification-text.ts`; web-admin `lib/hr-records-api.ts` (bukan `hr-api.ts`), `routes/_authed/hr/work-reports/$employeeId.print.tsx`, nav, `build-crumbs.ts`, `notification-text.ts`, halaman rekap upah freelance; locale `nav`, `api` + locale guards; seeder `work-report-demo.seeder.ts`; `module-ownership.md`, `role-permission.md` | Pemilik tabel diputuskan `human_resource` (`work_reports`, `work_report_photos`, `work_report_reviews`); `project.daily_reports` tetap target terpisah; `employee-portal.service.ts` tidak diubah (rute portal memanggil `WorkReportService`); event n8n pengingat masuk B-46; PDF lewat halaman cetak; temuan UAT B-44-F1 s.d. F3 |
 
 - **Skema/migrasi:** Ya (tabel baru); `docs.dbml` dulu.
 - **UAT:**
@@ -1619,6 +1625,7 @@ Laporkan hanya: file yang diubah dan hasil test.
 | web-admin | `apps/web-admin/src/components/hr/employee-edit-form.tsx` | Role tampil baca saja + tautan ke halaman Pengguna, atau simpan dengan mempertahankan role lain (keputusan bersama Oki) |
 | locale | `packages/locales/src/{en,id}/hr.ts` | Teks tautan |
 | test | `apps/web-admin/test/unit/` (helper gabung role bila dibuat) | Role lain tetap |
+| dikerjakan 29/11 | — | Tercakup ERP-0180 (#198, Oki): form karyawan memakai dialog multi-role yang sama dengan halaman Pengguna, peran lain tetap saat disimpan. Versi "baca saja + tautan" di PR #206 dibatalkan saat sinkron dengan `main` 30/11; PR #206 tinggal dokumen |
 
 - **Skema/migrasi:** Tidak.
 - **UAT:**
@@ -1680,6 +1687,7 @@ Laporkan hanya: file yang diubah dan hasil test.
 | web-admin | `apps/web-admin/src/components/projects/project-costs-card.tsx`, `apps/web-admin/src/lib/project-api.ts` | Kategori baru, rincian transport, tabel per orang, uang makan |
 | locale | `packages/locales/src/{en,id}/projects.ts` | Teks kategori |
 | test | `apps/backend/test/unit/project.service.test.ts`, `meal-allowance.service.test.ts` (baru) | Hari lapangan sah → uang makan; out_of_range tidak dihitung |
+| dikerjakan 30/11 (tahap 1) | `human-resource/services/exported-employee.service.ts` (`names`), `repositories/employee.repository.ts` (`listByIds`), `project/errors/project.errors.ts`, `packages/locales/src/{en,id}/api.ts`, `locale-dead-keys.test.ts` | Kategori makan/tiket, rincian transport, orang per biaya, ringkasan per kategori/orang. **Belum:** `meal-allowance.service.ts` dan uang makan harian (menunggu M09-19 Oki: nominal dalam/luar kota) |
 
 - **Skema/migrasi:** Ya: `project.costs` (kategori, rincian, orang);
   `docs.dbml` dulu.
@@ -1808,6 +1816,7 @@ Laporkan hanya: file yang diubah dan hasil test.
 | backend | `apps/backend/src/app/human-resource/controllers/employee.controller.ts` (+ service) | Ekspor karyawan (data sensitif sesuai hak) |
 | web-admin | `apps/web-admin/src/routes/_authed/crm/customers/index.tsx`, `sales/invoices/index.tsx`, `hr/employees/index.tsx`, `apps/web-admin/src/lib/download.ts` | Tombol Ekspor |
 | test | `apps/backend/test/authorization/permission-matrix.test.ts`, unit per modul | Hak export; audit tercatat |
+| dikerjakan 29/11 | `apps/backend/src/shared/export/`, `*/utils/*-export-columns.ts`, `apps/web-admin/src/components/export-list-button.tsx`, `components/finance/invoice-list.tsx`, `components/hr/employee-list.tsx`, `test/unit/list-export.test.ts` | URL mengikuti daftar (`/customers/people/export`, `/sales/invoices/export`, `/human-resources/employees/export`), XLSX dengan filter daftar; helper bersama dan audit wajib `export.performed`; tombol di komponen daftar; ekspor karyawan tanpa NIK/NPWP/BPJS |
 
 - **Skema/migrasi:** Tidak.
 - **UAT:**
@@ -1815,15 +1824,15 @@ Laporkan hanya: file yang diubah dan hasil test.
   2. Pengguna tanpa hak export tidak melihat tombol; Log Audit mencatat ekspor.
 - **Bergantung pada:** pola ekspor + audit Oki (M12-16, P7-1).
 
-**Progres:** ⬜ Belum
+**Progres:** 🔄 PR menunggu merge
 
-- [ ] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
-- [ ] Kode + test sesuai "File yang diubah"
-- [ ] Locale `en`/`id` + teks bantuan RF-28–RF-34
-- [ ] Seeder diperbarui dan dijalankan dua kali (A-10)
-- [ ] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
-- [ ] UAT [`uat/M12-16-D.md`](uat/M12-16-D.md) Valid semua, perbaikan tertutup
-- [ ] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [x] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul" (tanpa skema; `validate-dbml` OK)
+- [x] Kode + test sesuai "File yang diubah"
+- [x] Locale `en`/`id` + teks bantuan RF-28–RF-34
+- [x] Seeder diperbarui dan dijalankan dua kali (A-10) (tidak perlu data baru)
+- [x] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
+- [x] UAT [`uat/M12-16-D.md`](uat/M12-16-D.md) Valid semua, perbaikan tertutup
+- [x] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
 - [ ] PR di-merge ke `main`: #…
 
 **Prompt AI (salin):**
@@ -1982,6 +1991,7 @@ Laporkan hanya: file yang diubah dan hasil test.
 | backend | `apps/backend/src/app/app.ts` | Gabungkan dokumen modul ke `/docs` (bukan hanya Better Auth); judul, versi, server |
 | docs | `docs/architecture/api/licensing.yaml` | Dihapus, diganti tautan ke `/docs` |
 | test | `apps/backend/test/unit/openapi-docs.test.ts` (baru) | Memastikan setiap rute eksternal punya request (bila ada body) dan response di dokumen OpenAPI |
+| tambahan (dikerjakan 29/11) | kontrak `project/contracts/license-api.contract.ts`, `product/contracts/product-listing.contract.ts`, `document/contracts/document.contract.ts`, `customer/contracts/portal-response.contract.ts` (baru); controller render `sale/controllers/invoice-render.controller.ts`, `human-resource/controllers/payslip.controller.ts`, `employee-document.controller.ts` | Skema respons di `contracts/` modul pemilik, dikunci ke tipe hasil service lewat `AssertDoc<DocFits<…>>`; helper tambahan `rawResponseDoc`, `queryDoc`, `renderDoc`, `securityDoc`; 50 operasi eksternal (termasuk render faktur, slip gaji, perjanjian kerja) |
 
 - **Skema/migrasi:** tidak.
 - **Test:** `apps/backend/test/unit/openapi-docs.test.ts` (baru).

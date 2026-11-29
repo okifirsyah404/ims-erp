@@ -518,7 +518,7 @@ App roles live on `user.role` and grant **no** organization permission; they onl
 
 ## Endpoints
 
-823 routes across 22 modules, read from `apps/backend/src/app/*/controllers` and the shared code-numbering controller. 0 route(s) could not be resolved statically.
+841 routes across 22 modules, read from `apps/backend/src/app/*/controllers` and the shared code-numbering controller. 0 route(s) could not be resolved statically.
 
 Columns: **Guard** is the check the route opts into; **Requirement** is every `resource:action` it needs (ALL must pass);
 **Who** lists the organization roles whose grants satisfy it (`owner` holds every ERP statement except `warehouse:*`, which is app-admin-only).
@@ -599,6 +599,7 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | POST | `/customers/people/:id/deactivate` | org member + permission | `customer:archive` | `owner`, `sales` |
 | DELETE | `/customers/people/:id/photo` | org member + permission | `customer:update` | `owner`, `sales` |
 | POST | `/customers/people/:id/photo` | org member + permission | `customer:update` | `owner`, `sales` |
+| GET | `/customers/people/export` | org member + permission | `customer:export` | `owner`, `sales` |
 | GET | `/customers/portal/v1/account` | customer portal session | - | `customer` app role |
 | POST | `/customers/portal/v1/account/close` | customer portal session | - | `customer` app role |
 | GET | `/customers/portal/v1/account/devices` | customer portal session | - | `customer` app role |
@@ -854,7 +855,9 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | POST | `/human-resources/employees/:id/documents/:documentId/void` | org member + permission | `employee:update` | `owner`, `hr` |
 | GET | `/human-resources/employees/:id/salaries` | org member + permission | `payroll:read` | `owner`, `finance`, `hr` |
 | POST | `/human-resources/employees/:id/salaries` | org member + permission | `payroll:create` | `owner`, `finance`, `hr` |
+| GET | `/human-resources/employees/export` | org member + permission | `employee:export` | `owner`, `hr` |
 | GET | `/human-resources/employees/picker` | org member + permission | `employee:read` | `owner`, `operations_manager`, `finance`, `hr` |
+| GET | `/human-resources/freelance-pay` | org member + permission | `payroll:read` | `owner`, `finance`, `hr` |
 | GET | `/human-resources/leave` | org member + permission | `leave:read` | `owner`, `hr` |
 | POST | `/human-resources/leave` | org member + permission | `leave:create` | `owner`, `hr` |
 | GET | `/human-resources/leave-types` | org member + permission | `leave:read` | `owner`, `hr` |
@@ -882,6 +885,12 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | GET | `/human-resources/me/schedule` | no guard macro | - | - |
 | GET | `/human-resources/me/tasks` | no guard macro | - | - |
 | POST | `/human-resources/me/tasks/:id/status` | no guard macro | - | - |
+| GET | `/human-resources/me/work-reports` | no guard macro | - | - |
+| PUT | `/human-resources/me/work-reports` | no guard macro | - | - |
+| POST | `/human-resources/me/work-reports/:id/photos` | no guard macro | - | - |
+| DELETE | `/human-resources/me/work-reports/:id/photos/:photoId` | no guard macro | - | - |
+| GET | `/human-resources/me/work-reports/period` | no guard macro | - | - |
+| PUT | `/human-resources/me/work-reports/period/summary` | no guard macro | - | - |
 | GET | `/human-resources/overtime` | org member + permission | `overtime:read` | `owner`, `hr` |
 | POST | `/human-resources/overtime` | org member + permission | `overtime:create` | `owner`, `hr` |
 | PUT | `/human-resources/overtime/:id` | org member + permission | `overtime:create` | `owner`, `hr` |
@@ -890,6 +899,8 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | POST | `/human-resources/overtime/:id/reject` | org member + permission | `overtime:reject` | `owner`, `hr` |
 | GET | `/human-resources/payroll-settings` | app admin | - | app admin |
 | PUT | `/human-resources/payroll-settings` | app admin | - | app admin |
+| GET | `/human-resources/payroll-settings/deductions` | app admin, or org member + permission | `payroll:approve` | app admin; `owner` |
+| PUT | `/human-resources/payroll-settings/deductions` | app admin, or org member + permission | `payroll:approve` | app admin; `owner` |
 | GET | `/human-resources/payroll-settings/statutory` | app admin | - | app admin |
 | PUT | `/human-resources/payroll-settings/statutory` | app admin | - | app admin |
 | GET | `/human-resources/public/v1/render/employment-agreements/:id` | no guard macro | - | - |
@@ -902,6 +913,7 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | GET | `/human-resources/salary-records/:id/payslip` | org member + permission | `payroll:read` | `owner`, `finance`, `hr` |
 | POST | `/human-resources/salary-records/:id/payslip/regenerate` | org member + permission | `payroll:update` | `owner`, `finance`, `hr` |
 | POST | `/human-resources/salary-records/approve` | org member + permission | `payroll:approve` | `owner` |
+| POST | `/human-resources/salary-records/attendance` | org member + permission | `payroll:calculate` | `owner`, `hr` |
 | GET | `/human-resources/salary-records/bp21.xml` | org member + permission | `payroll:export` | `owner`, `finance`, `hr` |
 | POST | `/human-resources/salary-records/generate` | org member + permission | `payroll:create` | `owner`, `finance`, `hr` |
 | POST | `/human-resources/salary-records/import` | org member + permission | `payroll:create` | `owner`, `finance`, `hr` |
@@ -913,6 +925,9 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | PUT | `/human-resources/schedules/:id` | org member + permission | `schedule:update` | `owner`, `hr` |
 | POST | `/human-resources/schedules/fill` | org member + permission | `schedule:create` | `owner`, `hr` |
 | GET | `/human-resources/schedules/week` | org member + permission | `schedule:read` | `owner`, `hr` |
+| GET | `/human-resources/work-reports` | org member + permission | `employee:read` | `owner`, `operations_manager`, `finance`, `hr` |
+| GET | `/human-resources/work-reports/employees/:id` | org member + permission | `employee:read` | `owner`, `operations_manager`, `finance`, `hr` |
+| PUT | `/human-resources/work-reports/employees/:id/review` | org member + permission | `employee:read` | `owner`, `operations_manager`, `finance`, `hr` |
 | GET | `/users/me/payslips` | session | - | any signed-in user |
 | GET | `/users/me/payslips/:id/download` | session | - | any signed-in user |
 
@@ -1094,6 +1109,7 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | POST | `/procurement/purchase-orders/:id/close` | org member + permission | `purchase_order:cancel` | `owner` |
 | POST | `/procurement/purchase-orders/:id/decision` | org member + permission | `purchase_order:approve` | `owner`, `operations_manager` |
 | POST | `/procurement/purchase-orders/:id/submit` | org member + permission | `purchase_order:submit` | `owner`, `purchasing` |
+| GET | `/procurement/purchase-orders/last-prices` | org member + permission | `purchase_order:create` | `owner`, `purchasing` |
 | GET | `/procurement/purchase-requests` | org member + permission | `purchase_request:read` | `owner`, `operations_manager`, `project_manager`, `technician`, `purchasing` |
 | POST | `/procurement/purchase-requests` | org member + permission | `purchase_request:create` | `owner`, `project_manager`, `technician`, `purchasing` |
 | GET | `/procurement/purchase-requests/:id` | org member + permission | `purchase_request:read` | `owner`, `operations_manager`, `project_manager`, `technician`, `purchasing` |
@@ -1275,6 +1291,7 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | GET | `/sales/invoices/by-ticket/:ticketId` | org member + permission | `service_ticket:read` | `owner`, `project_manager`, `technician`, `customer_service` |
 | GET | `/sales/invoices/customer-balance` | org member + permission | `invoice:read` | `owner`, `finance` |
 | GET | `/sales/invoices/customer-options` | org member + permission | `invoice:create` | `owner`, `finance` |
+| GET | `/sales/invoices/export` | org member + permission | `invoice:export` | `owner`, `finance` |
 | GET | `/sales/invoices/orders/:orderId/summary` | org member + permission | `invoice:read` | `owner`, `finance` |
 | GET | `/sales/invoices/summary` | org member + permission | `invoice:read` | `owner`, `finance` |
 | GET | `/sales/orders` | org member + permission | `sales_order:read` | `owner`, `sales`, `warehouse`, `finance` |
@@ -1293,6 +1310,7 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | POST | `/sales/quotations/:id/send` | org member + permission | `quotation:send` | `owner`, `sales` |
 | POST | `/sales/quotations/:id/share-link` | org member + permission | `quotation:send` | `owner`, `sales` |
 | POST | `/sales/quotations/:id/submit` | org member + permission | `quotation:submit` | `owner`, `sales` |
+| GET | `/sales/quotations/vat-rate` | org member + permission | `quotation:create` | `owner`, `sales` |
 | GET | `/sales/receipts` | org member + permission | `receipt:read` | `owner`, `finance` |
 | POST | `/sales/receipts/:id/reverse` | org member + permission | `receipt:reverse` | `owner`, `finance` |
 | GET | `/sales/returns` | org member + permission | `sales_return:read` | `owner`, `sales`, `warehouse`, `finance` |

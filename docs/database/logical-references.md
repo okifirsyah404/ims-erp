@@ -64,10 +64,10 @@ Table customer.customers {
 
 | Metric | Value |
 |---|---|
-| Logical reference columns | 219 |
-| Distinct targets | 30 |
+| Logical reference columns | 224 |
+| Distinct targets | 31 |
 | Cross-module `Ref:` declarations | 0 |
-| Intra-module `Ref:` declarations | 169 |
+| Intra-module `Ref:` declarations | 172 |
 
 Counts are re-derived on every run of `validate-dbml.ts`, which parses
 `docs.dbml` with `@dbml/core` and fails the run if a `Ref:` crosses a module
@@ -77,12 +77,12 @@ boundary. This document is regenerated with `gen-logical-references.ts`.
 
 | Target | Owner | Referring columns |
 |---|---|---|
-| `auth.organizations.id` | Identity | 62 |
+| `auth.organizations.id` | Identity | 64 |
 | `auth.users.id` | Identity | 33 |
 | `product.products.id` | Product | 16 |
 | `customer.customers.id` | Customer | 13 |
-| `human_resource.employees.id` | Human Resource | 10 |
-| `project.projects.id` | Project | 10 |
+| `human_resource.employees.id` | Human Resource | 11 |
+| `project.projects.id` | Project | 11 |
 | `location.villages.id` | Location | 8 |
 | `warehouse.warehouse_storages.id` | Warehouse | 8 |
 | `warehouse.warehouses.id` | Warehouse | 8 |
@@ -104,13 +104,14 @@ boundary. This document is regenerated with `gen-logical-references.ts`.
 | `finance.payment_terms.id` | Finance | 1 |
 | `inventory.item_serials.id` | Inventory | 1 |
 | `procurement.purchase_order_items.id` | Procurement | 1 |
+| `project.tasks.id` | Project | 1 |
 | `project.warranties.id` | Project | 1 |
 | `sale.invoice_items.id` | Sale | 1 |
 | `supplier.suppliers.id` | Supplier | 1 |
 
-## The 30 targets in full
+## The 31 targets in full
 
-### `auth.organizations.id` - owner Identity, 62 referring columns
+### `auth.organizations.id` - owner Identity, 64 referring columns
 
 - `finance.account_balances`  ->  `organization_id`
 - `finance.accounting_periods`  ->  `organization_id`
@@ -146,6 +147,8 @@ boundary. This document is regenerated with `gen-logical-references.ts`.
 - `finance.supplier_bill_items`  ->  `organization_id`
 - `finance.supplier_bills`  ->  `organization_id`
 - `human_resource.employees`  ->  `organization_id`
+- `human_resource.work_report_reviews`  ->  `organization_id`
+- `human_resource.work_reports`  ->  `organization_id`
 - `inventory.stock_adjustment_items`  ->  `organization_id`
 - `inventory.stock_adjustments`  ->  `organization_id`
 - `payment.gateways`  ->  `organization_id`
@@ -246,7 +249,7 @@ boundary. This document is regenerated with `gen-logical-references.ts`.
 - `sale.returns`  ->  `customer_id`
 - `ticket.tickets`  ->  `customer_id`
 
-### `human_resource.employees.id` - owner Human Resource, 10 referring columns
+### `human_resource.employees.id` - owner Human Resource, 11 referring columns
 
 - `finance.cash_bank_accounts`  ->  `employee_id`
 - `finance.employee_advances`  ->  `employee_id`
@@ -254,12 +257,13 @@ boundary. This document is regenerated with `gen-logical-references.ts`.
 - `finance.expense_settlements`  ->  `employee_id`
 - `inventory.maintenances`  ->  `performed_by_employee_id`
 - `inventory.tool_sets`  ->  `custodian_employee_id`
+- `project.costs`  ->  `employee_id`
 - `project.daily_reports`  ->  `technician_employee_id`
 - `project.kpi_evaluations`  ->  `employee_id`
 - `project.site_assignments`  ->  `employee_id`
 - `project.site_attendances`  ->  `employee_id`
 
-### `project.projects.id` - owner Project, 10 referring columns
+### `project.projects.id` - owner Project, 11 referring columns
 
 - `finance.employee_advances`  ->  `project_id`
 - `finance.expense_claims`  ->  `project_id`
@@ -267,6 +271,7 @@ boundary. This document is regenerated with `gen-logical-references.ts`.
 - `finance.expense_settlements`  ->  `project_id`
 - `finance.journal_lines`  ->  `project_id`
 - `finance.project_budgets`  ->  `project_id`
+- `human_resource.work_reports`  ->  `project_id`
 - `inventory.borrowing_items`  ->  `project_id`
 - `procurement.purchase_orders`  ->  `project_id`
 - `sale.invoices`  ->  `project_id`
@@ -406,6 +411,10 @@ boundary. This document is regenerated with `gen-logical-references.ts`.
 ### `procurement.purchase_order_items.id` - owner Procurement, 1 referring column
 
 - `finance.supplier_bill_items`  ->  `purchase_order_item_id`
+
+### `project.tasks.id` - owner Project, 1 referring column
+
+- `human_resource.work_reports`  ->  `task_id`
 
 ### `project.warranties.id` - owner Project, 1 referring column
 

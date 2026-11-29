@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import {
-	COST_CATEGORIES, COST_PAYMENT_SOURCES,
+	COST_CATEGORIES, COST_PAYMENT_SOURCES, TRANSPORT_KINDS,
 	EVIDENCE_KINDS,
 	PROJECT_STAGES,
 	PROJECT_STATUSES,
@@ -55,6 +55,12 @@ export const taskBodySchema = z.object({
 	stage: z.enum(PROJECT_STAGES),
 	assigneeUserId: z.string().min(1).nullish(),
 	dueDate: businessDate.nullish(),
+	/** B-45 (KL-9): optional field start time HH:MM (Asia/Jakarta); lateness that day counts from it. */
+	fieldStartTime: z
+		.string()
+		.regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Expected HH:MM')
+		.nullish()
+		.or(z.literal('').transform(() => null)),
 });
 
 export const taskStatusSchema = z.object({ status: z.enum(TASK_STATUSES) });
@@ -68,16 +74,25 @@ export const evidenceUploadSchema = z.object({
 });
 
 /** Multipart: the cost fields and an optional receipt (`nota`). */
-export const costBodySchema = z.object({
-	category: z.enum(COST_CATEGORIES),
-	costDate: businessDate,
-	amount: z.coerce.number().int().min(1).max(Number.MAX_SAFE_INTEGER),
-	description: z.string().trim().min(1).max(300),
-	receipt: z.instanceof(File).optional(),
-	/** Who paid; decides the credit side of the journal (ERP-0141). */
-	paymentSource: z.enum(COST_PAYMENT_SOURCES).default('employee_claim'),
-	reference: z.string().trim().max(100).optional(),
-});
+export const costBodySchema = z
+	.object({
+		category: z.enum(COST_CATEGORIES),
+		/** B-48 (BP-5): fuel, toll, parking or other; transport costs only. */
+		transportKind: z.enum(TRANSPORT_KINDS).optional().or(z.literal('').transform(() => undefined)),
+		/** B-48: the employee the cost belongs to (per-person view); empty = project-wide. */
+		employeeId: z.uuid().optional().or(z.literal('').transform(() => undefined)),
+		costDate: businessDate,
+		amount: z.coerce.number().int().min(1).max(Number.MAX_SAFE_INTEGER),
+		description: z.string().trim().min(1).max(300),
+		receipt: z.instanceof(File).optional(),
+		/** Who paid; decides the credit side of the journal (ERP-0141). */
+		paymentSource: z.enum(COST_PAYMENT_SOURCES).default('employee_claim'),
+		reference: z.string().trim().max(100).optional(),
+	})
+	.refine((body) => !body.transportKind || body.category === 'transport', {
+		message: 'A transport detail is only for a transport cost',
+		path: ['transportKind'],
+	});
 
 export const reasonSchema = z.object({ reason: z.string().trim().min(1).max(1000) });
 

@@ -52,12 +52,12 @@ parsing it (`@dbml/core` 11.0.0, transient, outside the repo).
 | 13 | Payment | `payment` | 5 | 2 |
 | 14 | Project | `project` | 28 | 23 |
 | 15 | Ticket | `ticket` | 6 | 4 |
-| 16 | Human Resource | `human_resource` | 12 | 11 |
+| 16 | Human Resource | `human_resource` | 15 | 14 |
 | 17 | Document | `document` | 12 | 10 |
 | 18 | Notification | `notification` | 2 | 1 |
 | 19 | Audit | `audit` | 1 | 0 |
 | 20 | Automation | `automation` | 4 | 2 |
-| | **Total** | **20 schemas** | **201** | **160** |
+| | **Total** | **20 schemas** | **204** | **163** |
 
 The `webhook` module (ADR-0024 Q38) has **no schema and no tables**: it owns
 the inbound provider HTTP edge and hands every call to `payment` or
@@ -268,7 +268,12 @@ no central code-number module.
 - **Contract**: project/lead/warranty reads through its services;
   `ProjectLookupService` (repository-only: `getProject`, `liveProjectOfOrder`,
   `hasLiveProject`, `activeProjectOptions` - the inventory stock screens'
-  project picker, B-29).
+  project picker, B-29; `verifiedSiteDays` - accepted site check-ins for
+  HR's freelance pay recap, B-45; `tasksDoneBy` - project tasks done per
+  assignee for HR's weekly/monthly work report, B-44).
+  B-45: a task assignee holds `task:update` or is an active employee with a
+  login (`ExportedEmployeeService.activeWorkers`, labelled with placement and
+  employment type); `project.tasks.field_start_time` (KL-9).
   The
   service-ticket warranty check (`WarrantyService.check`, B-30) reads the
   project certificate, then `ExportedInventoryService.serialWarranty`, then
@@ -288,9 +293,16 @@ no central code-number module.
 ### 16. Human Resource - `human_resource` (was `hr`)
 
 - **Owns** employees and addresses, attendance, leave types/requests,
-  overtime, tasks, salaries and salary records, schedules, settings.
+  overtime, tasks, salaries and salary records, schedules, settings, and the
+  employee work reports (B-44: `work_reports`, `work_report_photos`,
+  `work_report_reviews`; `work_reports.project_id` / `task_id` are logical
+  references to `project`, checked with `ProjectLookupService.getProject`).
 - **Contract**: `ExportedEmployeeService` (`findEmployeeById`,
-  `findEmployeeByUserId`). Finance calls `findEmployeeById` before writing an
+  `findEmployeeByUserId`, `activeWorkers` - B-45 task assignee picker).
+  B-45: `employees.placement` (office/field), `employment_type` `freelance`
+  with `freelance_rate_type` / `freelance_daily_rate`; freelance employees
+  have no leave, overtime or monthly salary; `FreelancePayService` reads
+  accepted check-ins through `ProjectLookupService.verifiedSiteDays`. Finance calls `findEmployeeById` before writing an
   employee payee account (`finance.cash_bank_accounts.employee_id`, ERP-0119).
 
 ### 17. Document - `document`

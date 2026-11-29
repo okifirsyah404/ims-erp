@@ -28,8 +28,17 @@ export const EMPLOYMENT_TYPES = [
 	'probation',
 	'internship',
 	'outsourced',
+	'freelance',
 ] as const;
 export type TEmploymentType = (typeof EMPLOYMENT_TYPES)[number];
+
+/** B-45 (KL-1): office or field. */
+export const PLACEMENTS = ['office', 'field'] as const;
+export type TPlacement = (typeof PLACEMENTS)[number];
+
+/** B-45 (KL-4): a freelance employee is paid per day or per job. */
+export const FREELANCE_RATE_TYPES = ['daily', 'lump_sum'] as const;
+export type TFreelanceRateType = (typeof FREELANCE_RATE_TYPES)[number];
 
 export const WORK_TYPES = ['onsite', 'remote', 'hybrid'] as const;
 export type TWorkType = (typeof WORK_TYPES)[number];
@@ -55,6 +64,10 @@ export type TEmployee = {
 	employmentStatus: TEmploymentStatus;
 	employmentType: TEmploymentType;
 	workType: TWorkType;
+	placement: TPlacement;
+	freelanceRateType: TFreelanceRateType | null;
+	/** IDR minor units per valid day. */
+	freelanceDailyRate: number | null;
 	hireDate: string | null;
 	terminationDate: string | null;
 	managerEmployeeId: string | null;
@@ -204,6 +217,9 @@ export function employeePickerQueryOptions(organizationIds: string[], search?: s
 export function createEmployee(input: {
 	fullName: string;
 	email: string;
+	placement?: TPlacement;
+	freelanceRateType?: TFreelanceRateType | null;
+	freelanceDailyRate?: number | null;
 	organizationId?: string | null;
 	organizationRoles?: string[];
 	employeeCode?: string | null;

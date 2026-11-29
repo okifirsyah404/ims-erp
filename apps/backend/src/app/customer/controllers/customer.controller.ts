@@ -2,6 +2,8 @@
 import { sniffImageType, UnsupportedImageError } from '@utils/image.util';
 import { container } from 'tsyringe';
 import { domainPlugin } from '@http/plugin';
+import { exportDate, exportTranslator, listWorkbook, xlsxDownload } from '@shared/export/list-export';
+import { CUSTOMER_EXPORT_COLUMNS } from '../utils/customer-export-columns';
 import { created, noContent, ok, okPaginated } from '@http/response';
 import { CUSTOMER_SERVICE_TOKEN } from '../constants/di';
 import {
@@ -191,6 +193,33 @@ export class CustomerController {
 				{
 					erp: { permission: ['customer:read'] },
 					detail: { description: 'Paginated customer people' },
+				},
+			)
+			// Before `/people/:id`, so `export` is never read as an id.
+			.get(
+				'/people/export',
+				async (ctx) => {
+					const { query, erp, request } = ctx;
+					const { page: _page, limit: _limit, ...filters } = customerListQuerySchema.parse(query);
+					const rows = await service.exportCustomers(
+						{
+							userId: erp.session.user.id,
+							email: erp.session.user.email,
+							ip: request.headers.get('x-forwarded-for'),
+							userAgent: request.headers.get('user-agent'),
+						},
+						erp.organizationId,
+						filters,
+					);
+					const bytes = await listWorkbook('Customers', CUSTOMER_EXPORT_COLUMNS, rows, exportTranslator(request.headers));
+					return xlsxDownload(bytes, 'customers', exportDate());
+				},
+				{
+					erp: { permission: ['customer:export'] },
+					detail: {
+						description:
+							'M12-16-D: the customer list with the same filters as an .xlsx file (up to 5000 rows, headers in the request language). Audited as export.performed; a failed audit write fails the export.',
+					},
 				},
 			)
 			.get(

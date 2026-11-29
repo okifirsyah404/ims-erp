@@ -29,12 +29,23 @@ import { customerQueryOptions, customersQueryOptions } from '@/lib/customer-api'
 import { formatIdr, minorToRupiah, rupiahToMinor, todayBusinessDate } from '@/lib/format';
 import { ITEM_UNIT_LABELS, listProducts, type TItemUnitLabel, type TProduct } from '@/lib/inventory-api';
 import {
-	DEFAULT_VAT_RATE_BPS,
+	percentDiscount,
 	previewLineTotal,
 	previewTotals,
 	type TQuotationDetail,
 	type TQuotationInput,
+	vatRateQueryOptions,
 } from '@/lib/quotation-api';
+
+/** A business date `days` later (`YYYY-MM-DD`). */
+function addDays(date: string, days: number): string {
+	const value = new Date(`${date}T00:00:00Z`);
+	value.setUTCDate(value.getUTCDate() + days);
+	return value.toISOString().slice(0, 10);
+}
+
+/** FU3: a new quotation is valid for 14 days by default. */
+const DEFAULT_VALIDITY_DAYS = 14;
 
 /** A line while it is being edited: money as typed rupiah strings. */
 type TLineDraft = {
@@ -47,6 +58,9 @@ type TLineDraft = {
 	quantity: string;
 	unitPrice: string;
 	discount: string;
+	/** FU3: the discount is typed in rupiah or as a percent of the line. */
+	discountMode: 'amount' | 'percent';
+	discountPercent: string;
 };
 
 type TScheduleDraft = { key: string; label: string; percent: string };
@@ -85,13 +99,18 @@ export function QuotationForm({
 	const [heading, setHeading] = useState(quotation?.heading ?? '');
 	const [attention, setAttention] = useState(quotation?.attention ?? '');
 	const [quotationDate, setQuotationDate] = useState(quotation?.quotationDate ?? todayBusinessDate());
-	const [validUntil, setValidUntil] = useState(quotation?.validUntil ?? '');
+	const [validUntil, setValidUntil] = useState(
+		quotation?.validUntil ?? addDays(quotation?.quotationDate ?? todayBusinessDate(), DEFAULT_VALIDITY_DAYS),
+	);
+	// Follows the quotation date until the user picks a date themselves.
+	const [validUntilTouched, setValidUntilTouched] = useState(!!quotation?.validUntil);
+	const [validUntilMissing, setValidUntilMissing] = useState(false);
 	const [paymentTerms, setPaymentTerms] = useState(quotation?.paymentTerms ?? '');
 	const [guarantee, setGuarantee] = useState(quotation?.guarantee ?? '');
 	const [vatEnabled, setVatEnabled] = useState(quotation?.vatEnabled ?? true);
-	const [vatPercent, setVatPercent] = useState(
-		String((quotation?.vatEnabled ? quotation.vatRateBps : DEFAULT_VAT_RATE_BPS) / 100),
-	);
+	// OC4: empty = the tax master's rate on the quotation date.
+	const [vatPercent, setVatPercent] = useState(quotation?.vatEnabled ? String(quotation.vatRateBps / 100) : '');
+	const [vatReason, setVatReason] = useState(quotation?.vatRateReason ?? '');
 	const [notes, setNotes] = useState(quotation?.notes ?? '');
 	const [terms, setTerms] = useState(quotation?.terms ?? defaultTerms ?? '');
 	const [schedule, setSchedule] = useState<TScheduleDraft[]>(
@@ -114,6 +133,8 @@ export function QuotationForm({
 						quantity: '1',
 						unitPrice: minorToRupiah(initialTicket.unitPriceMinor),
 						discount: '',
+						discountMode: 'amount',
+						discountPercent: '',
 					},
 				]
 			: (quotation?.items ?? []).map((item) => ({
@@ -126,6 +147,8 @@ export function QuotationForm({
 			quantity: String(Number(item.quantity)),
 			unitPrice: minorToRupiah(item.unitPrice),
 			discount: item.discountAmount ? minorToRupiah(item.discountAmount) : '',
+			discountMode: 'amount' as const,
+			discountPercent: '',
 		})),
 	);
 	const [itemSearch, setItemSearch] = useState('');
@@ -146,7 +169,15 @@ export function QuotationForm({
 	const chosen = customer.data;
 	const pickedInList = customerOptions.some((row) => row.id === customerId);
 
-	const vatRateBps = Math.round(Number(vatPercent || '0') * 100);
+	const masterVat = useQuery(vatRateQueryOptions(quotationDate));
+	const masterPercent = masterVat.data ? String(masterVat.data.rateBps / 100) : '';
+	const shownVatPercent = vatPercent === '' ? masterPercent : vatPercent;
+	const vatRateBps = Math.round(Number(shownVatPercent || '0') * 100);
+	const vatDiffers = vatEnabled && !!masterVat.data && vatRateBps !== masterVat.data.rateBps;
+	const grossOf = (line: TLineDraft) =>
+		previewLineTotal({ quantity: line.quantity, unitPrice: line.unitPrice === '' ? null : rupiahToMinor(line.unitPrice), discountAmount: 0 });
+	const discountOf = (line: TLineDraft) =>
+		line.discountMode === 'percent' ? percentDiscount(grossOf(line), line.discountPercent) : rupiahToMinor(line.discount);
 	const inputLines = lines.map((line) => ({
 		productId: line.productId,
 		name: line.name.trim() || null,
@@ -154,7 +185,7 @@ export function QuotationForm({
 		unit: line.unit,
 		quantity: line.quantity,
 		unitPrice: line.unitPrice === '' ? null : rupiahToMinor(line.unitPrice),
-		discountAmount: rupiahToMinor(line.discount),
+		discountAmount: discountOf(line),
 	}));
 	const totals = previewTotals(inputLines, vatEnabled, vatRateBps);
 	const scheduleTotal = schedule.reduce((sum, term) => sum + Math.round(Number(term.percent || '0') * 100), 0);
@@ -176,6 +207,8 @@ export function QuotationForm({
 				quantity: '1',
 				unitPrice: minorToRupiah(item.sellingPrice),
 				discount: '',
+				discountMode: 'amount',
+				discountPercent: '',
 			},
 		]);
 		setItemSearch('');
@@ -184,7 +217,7 @@ export function QuotationForm({
 	function addCustomLine() {
 		setLines((current) => [
 			...current,
-			{ key: newKey(), productId: null, sku: null, name: '', specification: '', unit: 'paket', quantity: '1', unitPrice: '', discount: '' },
+			{ key: newKey(), productId: null, sku: null, name: '', specification: '', unit: 'paket', quantity: '1', unitPrice: '', discount: '', discountMode: 'amount', discountPercent: '' },
 		]);
 	}
 
@@ -193,6 +226,11 @@ export function QuotationForm({
 			className='flex flex-col gap-6'
 			onSubmit={(event) => {
 				event.preventDefault();
+				// FU3: the valid-until date is required.
+				if (!validUntil) {
+					setValidUntilMissing(true);
+					return;
+				}
 				onSubmit({
 					customerId,
 					// The billed company is the chosen person's (a contact of it), if any.
@@ -208,9 +246,10 @@ export function QuotationForm({
 						: null,
 					guarantee: guarantee.trim() || null,
 					quotationDate,
-					validUntil: validUntil || null,
+					validUntil,
 					vatEnabled,
 					vatRateBps: vatEnabled ? vatRateBps : null,
+					vatRateReason: vatDiffers ? vatReason.trim() || null : null,
 					notes: notes.trim() || null,
 					terms: terms.trim() || null,
 					lines: inputLines,
@@ -311,17 +350,30 @@ export function QuotationForm({
 								id='quotation-date'
 								required
 								value={quotationDate}
-								onChange={setQuotationDate}
+								onChange={(value) => {
+									setQuotationDate(value);
+									if (value && (!validUntilTouched || validUntil < value)) setValidUntil(addDays(value, DEFAULT_VALIDITY_DAYS));
+								}}
 							/>
 						</Field>
 						<Field>
-							<FieldLabel htmlFor='quotation-valid-until'>{t('sales:quotation.validUntil')}</FieldLabel>
+							<FieldLabel htmlFor='quotation-valid-until' required>{t('sales:quotation.validUntil')}</FieldLabel>
 							<DatePicker
 								id='quotation-valid-until'
 								min={quotationDate}
+								required
 								value={validUntil}
-								onChange={setValidUntil}
+								onChange={(value) => {
+									setValidUntil(value);
+									setValidUntilTouched(true);
+									if (value) setValidUntilMissing(false);
+								}}
 							/>
+							{validUntilMissing && !validUntil ? (
+								<p role='alert' className='text-destructive text-sm'>
+									{t('sales:form.validUntilRequired')}
+								</p>
+							) : null}
 							<FieldDescription>{t('sales:form.validUntilHint')}</FieldDescription>
 						</Field>
 						<Field>
@@ -430,12 +482,48 @@ export function QuotationForm({
 								/>
 							</Field>
 							<Field>
-								<FieldLabel htmlFor={`line-discount-${line.key}`} optional>{t('sales:line.discount')}</FieldLabel>
-								<MoneyInput
-									id={`line-discount-${line.key}`}
-									value={line.discount}
-									onValueChange={(value) => patchLine(line.key, { discount: value })}
-								/>
+								<FieldLabel htmlFor={`line-discount-${line.key}`} optional>
+									{line.discountMode === 'percent' ? t('sales:line.discountPercent') : t('sales:line.discount')}
+								</FieldLabel>
+								<div className='flex gap-2'>
+									<Select
+										value={line.discountMode}
+										onValueChange={(value) => {
+											// Switching keeps the same discount: the percent fills the rupiah and back.
+											if (value === 'amount') patchLine(line.key, { discountMode: 'amount', discount: minorToRupiah(discountOf(line)) });
+											else if (value === 'percent') patchLine(line.key, { discountMode: 'percent' });
+										}}
+									>
+										<SelectTrigger className='w-20' aria-label={t('sales:line.discountMode')}>
+											<SelectValue />
+										</SelectTrigger>
+										<SelectContent>
+											<SelectItem value='amount'>Rp</SelectItem>
+											<SelectItem value='percent'>%</SelectItem>
+										</SelectContent>
+									</Select>
+									{line.discountMode === 'percent' ? (
+										<Input
+											id={`line-discount-${line.key}`}
+											type='number'
+											min='0'
+											max='100'
+											step='0.01'
+											inputMode='decimal'
+											value={line.discountPercent}
+											onChange={(e) => patchLine(line.key, { discountPercent: e.target.value })}
+										/>
+									) : (
+										<MoneyInput
+											id={`line-discount-${line.key}`}
+											value={line.discount}
+											onValueChange={(value) => patchLine(line.key, { discount: value })}
+										/>
+									)}
+								</div>
+								{line.discountMode === 'percent' ? (
+									<FieldDescription>{t('sales:line.discountComputedHint', { amount: formatIdr(discountOf(line)) })}</FieldDescription>
+								) : null}
 							</Field>
 							<div className='flex flex-col justify-end text-right text-sm'>
 								<span className='text-muted-foreground'>{t('sales:line.total')}</span>
@@ -515,9 +603,29 @@ export function QuotationForm({
 									max='100'
 									step='0.01'
 									inputMode='decimal'
-									value={vatPercent}
+									value={shownVatPercent}
 									onChange={(e) => setVatPercent(e.target.value)}
 								/>
+								{masterVat.data ? (
+									<FieldDescription>
+										{masterVat.data.fromMaster
+											? t('sales:quotation.vatFromMaster', { percent: masterPercent })
+											: t('sales:quotation.vatFromDefault', { percent: masterPercent })}
+									</FieldDescription>
+								) : null}
+							</Field>
+						)}
+						{vatDiffers && (
+							<Field>
+								<FieldLabel htmlFor='quotation-vat-reason' required>{t('sales:quotation.vatReason')}</FieldLabel>
+								<Textarea
+									id='quotation-vat-reason'
+									required
+									maxLength={500}
+									value={vatReason}
+									onChange={(e) => setVatReason(e.target.value)}
+								/>
+								<FieldDescription>{t('sales:quotation.vatReasonHint')}</FieldDescription>
 							</Field>
 						)}
 						<div className='flex flex-col gap-2'>

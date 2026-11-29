@@ -2239,6 +2239,82 @@ tidak dipakai.
 
 Tidak ada perubahan kode.
 
+## 2026-11-29 - M12-14-D Form ubah karyawan tidak menimpa peran (ERP-0206)
+
+Branch `feat/m12-14-d-role-karyawan` (PR #206).
+
+- Hasil akhir: **tercakup ERP-0180 (#198, Oki)** yang sudah di `main`. Form
+  **Ubah karyawan** memakai dialog multi-role yang sama dengan halaman
+  Pengguna; peran lain tetap saat data karyawan disimpan.
+- Versi PR #206 (peran baca saja + tautan ke halaman Pengguna) dibatalkan saat
+  sinkron dengan `main` pada 2026-11-30; kode form mengikuti `main`, PR #206
+  tinggal dokumen penutup tugas.
+- UAT: [`5-pengerjaan/uat/M12-14-D.md`](5-pengerjaan/uat/M12-14-D.md).
+
+## 2026-11-29 - PH-PO Halaman Pesanan Pembelian (ERP-0205)
+
+Branch `feat/ph-po-harga-beli-terakhir`, belum di-push.
+
+- Baris PO baru terisi **harga beli terakhir** barang itu (dari PO yang
+  sudah disetujui atau lebih jauh), dengan keterangan nomor dan tanggal PO;
+  harga tetap bisa diubah.
+- Harga yang berbeda **lebih dari 20%** memunculkan peringatan kuning.
+- **Ajukan** dan **Setujui** PO meminta konfirmasi ("Setelah disetujui, PO
+  tidak bisa diubah dan langsung muncul di Penerimaan Barang.").
+- Seeder: satu PO disetujui untuk harga beli terakhir. Tanpa perubahan skema.
+- UAT: [`5-pengerjaan/uat/PH-PO.md`](5-pengerjaan/uat/PH-PO.md), 4/4 Valid.
+
+## 2026-11-29 - PH-SPH Halaman Penawaran (ERP-0204)
+
+Branch `feat/ph-sph-halaman-penawaran`, belum di-push.
+
+- **Berlaku sampai** wajib; SPH baru otomatis Tanggal SPH + 14 hari.
+- Diskon per baris bisa dalam **Rp atau %** (persen dihitung ke rupiah).
+- **Tarif PPN dari master pajak** pada Tanggal SPH; tarif lain wajib
+  **alasan** dan alasannya tersimpan di penawaran (kolom baru
+  `vat_rate_reason`, migrasi ERP-0204).
+- **Ajukan** dan **Setujui** meminta konfirmasi; Tolak tetap wajib alasan;
+  Revisi sudah ada.
+- SPH yang lewat Berlaku sampai tampil **Kedaluwarsa** di daftar dan di
+  kartu baru **Penawaran kedaluwarsa** di dasbor.
+- Seeder: satu SPH Terkirim yang sudah kedaluwarsa.
+- UAT: [`5-pengerjaan/uat/PH-SPH.md`](5-pengerjaan/uat/PH-SPH.md), 6/6 Valid.
+
+## 2026-11-29 - PH-ADJ Halaman Penyesuaian Stok (ERP-0203)
+
+Branch `feat/ph-adj-penyesuaian-stok`, belum di-push.
+
+- Gudang hanya mengisi **hasil hitung**; kolom harga dihapus dari form.
+- Saat **Pemilik menyetujui**, baris yang menambah stok memakai **harga
+  rata-rata** barang (bisa diubah); barang yang belum punya harga harus diisi
+  dulu ("Barang … belum punya harga pokok. Isi harga sebelum posting.").
+- **Catat ke stok** meminta konfirmasi; **Tolak** wajib alasan dan alasannya
+  terlihat oleh pengaju (kolom baru `rejection_reason`, migrasi ERP-0203).
+- Toast setelah simpan dan setiap aksi; aksi Setujui/Tolak/Catat dari daftar
+  membuka halaman detail.
+- Seeder: stok pembuka dinilai dengan harga beli produk, jadi punya harga
+  rata-rata.
+- Temuan saat uji (tata letak baris, breadcrumb, pesan baris ganda) sudah
+  diperbaiki.
+- UAT: [`5-pengerjaan/uat/PH-ADJ.md`](5-pengerjaan/uat/PH-ADJ.md), 5/5 Valid.
+
+## 2026-11-29 - L-18 Dokumentasi API request/response (ERP-0202)
+
+Branch `feat/l-18-dokumentasi-api`, belum di-push.
+
+- Halaman `/docs` di backend sekarang memuat **contoh data yang dikirim dan
+  jawaban** (sukses dan galat) untuk setiap endpoint eksternal: webhook
+  pembayaran/WhatsApp, API lisensi, API website + katalog, data cetak, tautan
+  berbagi dokumen, dan portal pelanggan, beserta kredensial yang dibutuhkan.
+- Jawaban yang didokumentasikan dikunci ke kode (pemeriksaan tipe), jadi tidak
+  bisa berbeda diam-diam dari jawaban nyata.
+- `docs/architecture/api/licensing.yaml` dihapus; satu sumber saja, yaitu
+  `/docs`.
+- Endpoint internal web-admin dilengkapi bertahap setiap kali tugas lain
+  menyentuh controller-nya.
+- Tanpa perubahan skema dan perilaku.
+- UAT: [`5-pengerjaan/uat/L-18.md`](5-pengerjaan/uat/L-18.md), 4/4 Valid.
+
 ## 2026-11-29 - M12-14 (KF-R2) Form karyawan tidak lagi menimpa role (ERP-0180)
 
 Branch `fix/erp-0180-employee-form-roles`, belum di-push.
@@ -2303,6 +2379,48 @@ Branch `feat/b-33-pph23-kuitansi`.
   M10-13).
 - Skema: tiga kolom baru di `sale.receipts` (migrasi ERP-0199; nama berkas `erp0196_receipt_withholding` dari nomor awal).
 - UAT: [`5-pengerjaan/uat/B-33.md`](5-pengerjaan/uat/B-33.md), 5/5 Valid.
+## 2026-11-29 - B-44 Laporan kerja karyawan (ERP-0201)
+
+Branch `feat/b-45-penempatan-freelance` (bersama B-45), belum di-push.
+
+- Menu baru di portal karyawan **Laporan kerja**: isi laporan harian
+  (pekerjaan, proyek, jam, foto maks. 5, kendala, rencana besok); hari yang
+  terlewat bisa disusul paling lambat 2 hari (kuning), lebih dari itu tercatat
+  tidak diisi (merah).
+- Pengingat sore pukul 16.00 (Senin–Sabtu) ke karyawan yang belum mengisi.
+- Laporan mingguan/bulanan dijumlahkan otomatis (laporan diisi, jam, hadir,
+  cuti, lembur, tugas selesai); karyawan menambah ringkasan dan rencana.
+- Menu baru **SDM → Laporan kerja**: siapa yang sudah/belum mengisi, laporan
+  per karyawan, **penilaian Pemilik** 1–5 untuk 4 aspek + komentar (role lain
+  hanya melihat), dan halaman cetak/PDF.
+- Rekap upah freelance (B-45) sekarang hanya menghitung hari dengan check-in
+  diterima **dan** laporan harian (B-45-F2 ditutup).
+- Temuan UAT B-44-F1 s.d. F3 (form portal kosong saat dibuka ulang, hitungan
+  hari kerja ikut hari Minggu, detail rekap tidak terlihat) sudah diperbaiki.
+- Skema: 3 tabel baru di `human_resource` (migrasi ERP-0201).
+- UAT: [`5-pengerjaan/uat/B-44.md`](5-pengerjaan/uat/B-44.md), 5/5 Valid.
+
+## 2026-11-29 - B-45 Penempatan Kantor/Lapangan, Freelance, dan tarif (ERP-0198)
+
+Branch `feat/b-45-penempatan-freelance`, belum di-push (dikirim bersama B-44).
+
+- Data karyawan punya **Penempatan Kantor/Lapangan**, jenis kepegawaian
+  **Freelance**, dan **bayaran freelance** harian (dengan tarif) atau
+  borongan.
+- Freelance **tidak bisa cuti atau lembur** dan **tidak masuk rekap gaji
+  bulanan**.
+- Menu baru **SDM → Rekap upah freelance**: hari kerja sah dan upah per
+  freelance. Hari sah = check-in lokasi diterima dan laporan harian terisi
+  (syarat laporan ditambahkan di B-44, temuan B-45-F2 ditutup).
+- Pilihan petugas tugas proyek memuat semua karyawan aktif yang punya login
+  dengan label (Kantor/Lapangan/Freelance), dan tugas punya **jam mulai
+  lapangan** opsional.
+- Ditemukan dan diperbaiki bug lama (B-45-F1): mengubah karyawan lewat API
+  tanpa mengirim jenis kepegawaian/status/jenis kerja mengembalikannya ke
+  nilai bawaan.
+- Skema: kolom baru di `human_resource.employees` dan `project.tasks`
+  (migrasi ERP-0198).
+- UAT: [`5-pengerjaan/uat/B-45.md`](5-pengerjaan/uat/B-45.md), 5/5 Valid.
 
 ## 2026-11-29 - B-41 Kirim SPH/faktur tanpa n8n (ERP-0195)
 
@@ -2756,6 +2874,58 @@ Permintaan Dafrin: setiap tugas di `5-pengerjaan/` punya cek progres.
 
 Tidak ada perubahan kode; `docs/plan/` tidak diubah (perubahan dokumen
 kerja saja).
+
+## 2026-11-29 - M12-16-D Ekspor daftar pelanggan, faktur, karyawan (ERP-0207)
+
+Branch `feat/m12-16-d-ekspor-daftar`.
+
+- Tombol **Ekspor** di daftar Pelanggan (tab Orang), Faktur (juga Uang muka)
+  dan Karyawan: mengunduh file Excel sesuai filter yang tampil, maksimal
+  5.000 baris. Judul kolom dan label status mengikuti bahasa.
+- Tombol hanya tampil untuk pemegang hak `export` (pelanggan: Sales,
+  faktur: Finance, karyawan: SDM, Pemilik semua); server menolak yang lain.
+- Setiap ekspor tercatat di Log Audit (`export.performed`: siapa, daftar apa,
+  berapa baris, filter apa). Bila catatan audit gagal ditulis, ekspor gagal.
+- Ekspor karyawan tidak memuat NIK, NPWP dan nomor BPJS.
+- Tanpa perubahan skema.
+- UAT: [`5-pengerjaan/uat/M12-16-D.md`](5-pengerjaan/uat/M12-16-D.md), 5/5 Valid.
+
+## 2026-11-29 - B-39 Gaji memakai absensi dan pengaturan potongan (ERP-0208)
+
+Branch `feat/b-39-gaji-absensi` (di atas B-45, PR #199).
+
+- **Pengaturan → Gaji** (Pemilik): sakelar potongan alpa, izin tanpa gaji
+  (centang jenis cuti yang tidak dibayar), keterlambatan (toleransi menit dan
+  nominal per kejadian), pro-rata masuk/keluar, dan upah lembur (tarif per
+  jam, atau kosong = 1/173 gaji pokok, 1,5x jam pertama, 2x berikutnya).
+- **SDM → Gaji**: **Susun draf** langsung menghitung potongan dari jadwal dan
+  absensi; **Hitung dari absensi** menghitung ulang draf yang sudah ada.
+  Setiap baris menampilkan hari kerja, alpa, terlambat, hari lapangan, dan
+  rincian potongan. SDM bisa mengoreksi tiap potongan sebelum disetujui.
+- Tarif harian = gaji pokok ÷ hari kerja terjadwal bulan itu. Contoh Rp
+  4.400.000, 22 hari, 1 alpa, 2 terlambat (Rp 25.000) → alpa Rp 200.000,
+  terlambat Rp 50.000.
+- Hari check-in di lokasi proyek = hadir, tidak dihitung terlambat.
+- Slip gaji menampilkan baris potongan per jenis dan jam lembur.
+- Skema: kolom rincian potongan di `employee_salary_records`,
+  `leave_types.is_paid`.
+- UAT: [`5-pengerjaan/uat/B-39.md`](5-pengerjaan/uat/B-39.md), 6/6 Valid
+  lewat API dan test; tampilan halaman belum dicek di browser.
+
+## 2026-11-30 - B-48 Biaya perjalanan di proyek, tahap 1 (ERP-0209)
+
+Branch `feat/b-48-biaya-perjalanan` (di atas B-39, PR #208).
+
+- Biaya proyek punya kategori baru **Makan/konsumsi** dan **Tiket
+  perjalanan**.
+- Transport bisa dirinci **Bensin/Tol/Parkir/Transport lain**.
+- Setiap biaya bisa dicatat milik **orang** tertentu; tanpa orang berarti
+  biaya seluruh proyek.
+- Kartu Biaya menampilkan ringkasan **per kategori** dan **per orang**.
+- **Belum:** uang makan harian dari check-in lokasi (dalam/luar kota)
+  menunggu Pengaturan → Perjalanan milik Oki (M09-19).
+- UAT: [`5-pengerjaan/uat/B-48.md`](5-pengerjaan/uat/B-48.md), langkah 1, 2, 4
+  Valid lewat API; langkah 3 menunggu M09-19.
 
 ## 2026-11-29 - M12-15 dibatalkan (KF-R3)
 

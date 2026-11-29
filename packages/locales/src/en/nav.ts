@@ -54,6 +54,7 @@ const nav = {
 	'item.deliveryNotes': 'Delivery Notes',
 	'item.salesReturns': 'Sales Returns',
 	'breadcrumb.deliveryNoteNew': 'New delivery note',
+	'breadcrumb.adjustmentNew': 'New adjustment',
 	'item.assets': 'Assets & Equipment',
 	'item.assetRegister': 'Asset Register',
 	'item.serviceRecords': 'Service Records',
@@ -74,6 +75,7 @@ const nav = {
 	'item.overtime': 'Overtime',
 	/** Portal-only label: the employee's own profile screen. */
 	'item.employeeProfile': 'Employee Profile',
+	'item.freelancePay': 'Freelance pay',
 	'item.payroll': 'Payroll',
 	'item.finance': 'Finance',
 	'item.accounts': 'Chart of Accounts',
@@ -160,6 +162,7 @@ const nav = {
 	'item.fixedAssets': 'Fixed assets',
 	'item.projectBudgets': 'Project budgets',
 	'item.termTemplates': 'Term Templates',
+	'item.workReports': 'Work reports',
 } as const;
 
 export default nav;

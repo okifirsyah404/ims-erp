@@ -117,6 +117,11 @@ const common = {
 	'approval.document.leave': 'a leave request',
 	'approval.document.overtime': 'an overtime request',
 	'approval.document.stockAdjustment': 'a stock adjustment',
+	'export.action': 'Export',
+	'export.running': 'Exporting…',
+	'export.done': 'The Excel file is downloaded.',
+	'export.failed': 'Export failed.',
+	'export.hint': 'Download this list with the filters on screen as an Excel file (up to 5,000 rows). The export is recorded in the audit log.',
 } as const;
 
 export default common;

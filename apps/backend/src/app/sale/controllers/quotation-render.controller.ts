@@ -1,6 +1,7 @@
 import { container } from 'tsyringe';
 import { z } from 'zod';
 import { AppError } from '@http/errors';
+import { renderDoc } from '@http/openapi';
 import { domainPlugin } from '@http/plugin';
 import { ok } from '@http/response';
 import { QUOTATION_DELIVERY_SERVICE_TOKEN } from '../constants/di';
@@ -35,7 +36,12 @@ export class QuotationRenderController {
 				if (!data) throw new RenderNotFoundError();
 				return ok(data);
 			},
-			{ detail: { description: 'Quotation and company profile for the SPH print view (render token, no session)' } },
+			{
+				detail: renderDoc('Quotation and company profile for the SPH print view (render token, no session); 404 for a missing, wrong or expired token', {
+					quotation: 'The quotation with its lines and totals, as GET /sales/quotations/:id returns it',
+					profile: 'Company profile: name, address, contacts, logo, tax id',
+				}),
+			},
 		);
 	}
 }

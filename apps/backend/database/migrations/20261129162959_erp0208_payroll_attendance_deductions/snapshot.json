@@ -1,0 +1,486 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "6e20c4a2-ebec-4108-bff8-3a480c9a863d",
+  "prevIds": [
+    "b18235bb-7a5a-4bf2-a388-0b3aa6bb3d6e"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "human_resource",
+        "employee_salary_records",
+        "absence_deduction"
+      ],
+      "writes": [
+        "s|col|human_resource.employee_salary_records.absence_deduction",
+        "n|col|human_resource.employee_salary_records.absence_deduction",
+        "e|col|human_resource.employee_salary_records.absence_deduction"
+      ],
+      "reads": [
+        "n|tbl|human_resource.employee_salary_records",
+        "n|sch|human_resource"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "human_resource",
+        "employee_salary_records",
+        "unpaid_leave_deduction"
+      ],
+      "writes": [
+        "s|col|human_resource.employee_salary_records.unpaid_leave_deduction",
+        "n|col|human_resource.employee_salary_records.unpaid_leave_deduction",
+        "e|col|human_resource.employee_salary_records.unpaid_leave_deduction"
+      ],
+      "reads": [
+        "n|tbl|human_resource.employee_salary_records",
+        "n|sch|human_resource"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "human_resource",
+        "employee_salary_records",
+        "late_deduction"
+      ],
+      "writes": [
+        "s|col|human_resource.employee_salary_records.late_deduction",
+        "n|col|human_resource.employee_salary_records.late_deduction",
+        "e|col|human_resource.employee_salary_records.late_deduction"
+      ],
+      "reads": [
+        "n|tbl|human_resource.employee_salary_records",
+        "n|sch|human_resource"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "human_resource",
+        "employee_salary_records",
+        "prorate_deduction"
+      ],
+      "writes": [
+        "s|col|human_resource.employee_salary_records.prorate_deduction",
+        "n|col|human_resource.employee_salary_records.prorate_deduction",
+        "e|col|human_resource.employee_salary_records.prorate_deduction"
+      ],
+      "reads": [
+        "n|tbl|human_resource.employee_salary_records",
+        "n|sch|human_resource"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "human_resource",
+        "employee_salary_records",
+        "working_days"
+      ],
+      "writes": [
+        "s|col|human_resource.employee_salary_records.working_days",
+        "n|col|human_resource.employee_salary_records.working_days",
+        "e|col|human_resource.employee_salary_records.working_days"
+      ],
+      "reads": [
+        "n|tbl|human_resource.employee_salary_records",
+        "n|sch|human_resource"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "human_resource",
+        "employee_salary_records",
+        "absent_days"
+      ],
+      "writes": [
+        "s|col|human_resource.employee_salary_records.absent_days",
+        "n|col|human_resource.employee_salary_records.absent_days",
+        "e|col|human_resource.employee_salary_records.absent_days"
+      ],
+      "reads": [
+        "n|tbl|human_resource.employee_salary_records",
+        "n|sch|human_resource"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "human_resource",
+        "employee_salary_records",
+        "unpaid_leave_days"
+      ],
+      "writes": [
+        "s|col|human_resource.employee_salary_records.unpaid_leave_days",
+        "n|col|human_resource.employee_salary_records.unpaid_leave_days",
+        "e|col|human_resource.employee_salary_records.unpaid_leave_days"
+      ],
+      "reads": [
+        "n|tbl|human_resource.employee_salary_records",
+        "n|sch|human_resource"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "human_resource",
+        "employee_salary_records",
+        "late_count"
+      ],
+      "writes": [
+        "s|col|human_resource.employee_salary_records.late_count",
+        "n|col|human_resource.employee_salary_records.late_count",
+        "e|col|human_resource.employee_salary_records.late_count"
+      ],
+      "reads": [
+        "n|tbl|human_resource.employee_salary_records",
+        "n|sch|human_resource"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "human_resource",
+        "employee_salary_records",
+        "field_days"
+      ],
+      "writes": [
+        "s|col|human_resource.employee_salary_records.field_days",
+        "n|col|human_resource.employee_salary_records.field_days",
+        "e|col|human_resource.employee_salary_records.field_days"
+      ],
+      "reads": [
+        "n|tbl|human_resource.employee_salary_records",
+        "n|sch|human_resource"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "human_resource",
+        "employee_salary_records",
+        "overtime_hours"
+      ],
+      "writes": [
+        "s|col|human_resource.employee_salary_records.overtime_hours",
+        "n|col|human_resource.employee_salary_records.overtime_hours",
+        "e|col|human_resource.employee_salary_records.overtime_hours"
+      ],
+      "reads": [
+        "n|tbl|human_resource.employee_salary_records",
+        "n|sch|human_resource"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "human_resource",
+        "leave_types",
+        "is_paid"
+      ],
+      "writes": [
+        "s|col|human_resource.leave_types.is_paid",
+        "n|col|human_resource.leave_types.is_paid",
+        "e|col|human_resource.leave_types.is_paid"
+      ],
+      "reads": [
+        "n|tbl|human_resource.leave_types",
+        "n|sch|human_resource"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "human_resource",
+        "employee_salary_records"
+      ],
+      "writes": [
+        "s|ck|human_resource.employee_salary_records.employee_salary_records_attendance_deductions_check",
+        "n|ck|human_resource.employee_salary_records.employee_salary_records_attendance_deductions_check",
+        "e|ck|human_resource.employee_salary_records.employee_salary_records_attendance_deductions_check",
+        "n|con|human_resource.employee_salary_records.employee_salary_records_attendance_deductions_check"
+      ],
+      "reads": [
+        "n|tbl|human_resource.employee_salary_records",
+        "n|sch|human_resource",
+        "n|col|human_resource.employee_salary_records.absence_deduction",
+        "n|col|human_resource.employee_salary_records.unpaid_leave_deduction",
+        "n|col|human_resource.employee_salary_records.late_deduction",
+        "n|col|human_resource.employee_salary_records.prorate_deduction"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "human_resource",
+        "employee_salary_records"
+      ],
+      "writes": [
+        "s|ck|human_resource.employee_salary_records.employee_salary_records_deductions_total_check",
+        "n|ck|human_resource.employee_salary_records.employee_salary_records_deductions_total_check",
+        "e|ck|human_resource.employee_salary_records.employee_salary_records_deductions_total_check",
+        "n|con|human_resource.employee_salary_records.employee_salary_records_deductions_total_check"
+      ],
+      "reads": [
+        "n|tbl|human_resource.employee_salary_records",
+        "n|sch|human_resource",
+        "n|col|human_resource.employee_salary_records.deductions",
+        "n|col|human_resource.employee_salary_records.absence_deduction",
+        "n|col|human_resource.employee_salary_records.unpaid_leave_deduction",
+        "n|col|human_resource.employee_salary_records.late_deduction",
+        "n|col|human_resource.employee_salary_records.prorate_deduction"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "human_resource",
+        "employee_salary_records"
+      ],
+      "writes": [
+        "s|ck|human_resource.employee_salary_records.employee_salary_records_attendance_counts_check",
+        "n|ck|human_resource.employee_salary_records.employee_salary_records_attendance_counts_check",
+        "e|ck|human_resource.employee_salary_records.employee_salary_records_attendance_counts_check",
+        "n|con|human_resource.employee_salary_records.employee_salary_records_attendance_counts_check"
+      ],
+      "reads": [
+        "n|tbl|human_resource.employee_salary_records",
+        "n|sch|human_resource",
+        "n|col|human_resource.employee_salary_records.working_days",
+        "n|col|human_resource.employee_salary_records.absent_days",
+        "n|col|human_resource.employee_salary_records.unpaid_leave_days",
+        "n|col|human_resource.employee_salary_records.late_count",
+        "n|col|human_resource.employee_salary_records.field_days",
+        "n|col|human_resource.employee_salary_records.overtime_hours"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "employee_salary_records",
+        "name": "absence_deduction",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "employee_salary_records",
+        "name": "unpaid_leave_deduction",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "employee_salary_records",
+        "name": "late_deduction",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "employee_salary_records",
+        "name": "prorate_deduction",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "employee_salary_records",
+        "name": "working_days",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "employee_salary_records",
+        "name": "absent_days",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "employee_salary_records",
+        "name": "unpaid_leave_days",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "employee_salary_records",
+        "name": "late_count",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "employee_salary_records",
+        "name": "field_days",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "employee_salary_records",
+        "name": "overtime_hours",
+        "type": "numeric(6,2)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'0'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "leave_types",
+        "name": "is_paid",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "true",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "employee_salary_records",
+        "name": "employee_salary_records_attendance_deductions_check",
+        "value": "absence_deduction >= 0 AND unpaid_leave_deduction >= 0 AND late_deduction >= 0 AND prorate_deduction >= 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "employee_salary_records",
+        "name": "employee_salary_records_deductions_total_check",
+        "value": "deductions >= absence_deduction + unpaid_leave_deduction + late_deduction + prorate_deduction",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "employee_salary_records",
+        "name": "employee_salary_records_attendance_counts_check",
+        "value": "working_days >= 0 AND absent_days >= 0 AND unpaid_leave_days >= 0 AND late_count >= 0 AND field_days >= 0 AND overtime_hours >= 0",
+        "entityType": "checks"
+      }
+    }
+  ]
+}
