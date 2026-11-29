@@ -1286,7 +1286,13 @@ Validation, toast and cache invalidation unchanged. Implemented; browser: dialog
   Evidence: `test/unit/user-admin.service.test.ts`,
   `web-admin/test/unit/filter-nav.test.ts`, `test/build-crumbs.test.ts`;
   browser UAT `docs/adjustment/5-pengerjaan/uat/M12-14.md` open. KF-R2
-  (employee form overwriting extra roles) still open.
+  (2026-11-29, implemented): the HR employee edit form no longer overwrites
+  extra roles — the single-role dropdown is gone; the roles show read-only
+  and "Change roles" opens the same multi-role dialog (saved through
+  `PATCH /organizations/:id/members/:memberId`), so above-tier roles are kept.
+  The member is looked up by `GET /organizations/:id/members?userId=` (no
+  100-member cap). Evidence: `test/unit/organization-member-roles.test.ts`
+  (4 new tests); browser UAT steps 7-11 open.
 
 ### planned
 - XLSX/PDF exports for statements (CSV only today) — T30.

@@ -2239,6 +2239,22 @@ tidak dipakai.
 
 Tidak ada perubahan kode.
 
+## 2026-11-29 - M12-14 (KF-R2) Form karyawan tidak lagi menimpa role (ERP-0180)
+
+Branch `fix/erp-0180-employee-form-roles`, belum di-push.
+
+- Form ubah karyawan: dropdown satu role dan tombol "Simpan peran" dihapus.
+  Role tampil sebagai label; tombol **Ubah peran** (hanya `member.update`)
+  membuka dialog centang yang sama dengan halaman Pengguna. Role tambahan dan
+  role di atas tingkat pemanggil tetap ada setelah simpan. Tombol Simpan
+  karyawan tidak menyentuh role.
+- Member dicari dengan `?userId=` di `GET /organizations/:id/members`, jadi
+  tidak lagi terbatas 100 member pertama.
+- Kode KF-R1 ditinjau: tidak ada perubahan.
+- Tanpa perubahan skema dan seeder.
+- UAT: [`5-pengerjaan/uat/M12-14.md`](5-pengerjaan/uat/M12-14.md), langkah
+  7–11 ditambahkan; langkah browser belum dijalankan, push menunggu.
+
 ## 2026-11-29 - P7-3 Aturan persetujuan K1 (ERP-0200)
 
 Branch `feat/p7-3-aturan-k1`.
