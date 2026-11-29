@@ -51,6 +51,7 @@ const nav_: Record<keyof typeof nav, string> = {
 	'item.purchaseReturns': 'Retur Pembelian',
 	'item.deliveryNotes': 'Surat Jalan',
 	'item.salesReturns': 'Retur Penjualan',
+	'breadcrumb.adjustmentNew': 'Penyesuaian baru',
 	'breadcrumb.deliveryNoteNew': 'Buat surat jalan',
 	'item.assets': 'Aset & Peralatan',
 	'item.assetRegister': 'Register Aset',

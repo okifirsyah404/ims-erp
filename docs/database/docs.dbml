@@ -1586,6 +1586,7 @@ Table inventory.stock_adjustments {
   approved_by text [note: "Logical reference to auth.users.id. Cross-module FK intentionally omitted."]
   approved_at bigint
   posted_at bigint
+  rejection_reason text [note: "Why the approver rejected it (required on reject, PH-ADJ / FU8)."]
   created_at bigint [not null]
   updated_at bigint
   deleted_at bigint

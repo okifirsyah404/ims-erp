@@ -54,6 +54,7 @@ const nav = {
 	'item.deliveryNotes': 'Delivery Notes',
 	'item.salesReturns': 'Sales Returns',
 	'breadcrumb.deliveryNoteNew': 'New delivery note',
+	'breadcrumb.adjustmentNew': 'New adjustment',
 	'item.assets': 'Assets & Equipment',
 	'item.assetRegister': 'Asset Register',
 	'item.serviceRecords': 'Service Records',

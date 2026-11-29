@@ -498,6 +498,7 @@ Laporkan hanya: file yang diubah dan hasil test.
 | web-admin | `apps/web-admin/src/components/inventory/adjustment-detail.tsx` | Harga bisa diubah saat setujui (pemegang read_cost); konfirmasi posting; alasan tolak; toast |
 | locale | `packages/locales/src/{en,id}/inventory.ts`, `api.ts` | Teks |
 | test | `apps/backend/test/unit/adjustment.service.test.ts` | Harga dari rata-rata; tanpa rata-rata ditolak |
+| tambahan (dikerjakan 29/11) | `docs.dbml` + `drizzle/schemas/inventory.schema.ts` + migrasi ERP-0203 (`stock_adjustments.rejection_reason`); kontrak `adjustment.contract.ts`, repository + port (`setLineCosts`), `adjustment.controller.ts`; `inventory.seeder.ts`; web-admin `adjustment-decision-dialogs.tsx` (baru), `adjustment-list.tsx`, `lib/adjustment-api.ts`, `build-crumbs.ts`; locale `nav.ts`; test `stock-authorization.test.ts` + doubles | Kolom alasan tolak ditambahkan (tanpa itu pengaju tidak bisa melihat alasan); harga hanya untuk baris yang menambah stok; pesan baris ganda diperbaiki (`AdjustmentDuplicateLineError`); temuan UAT PH-ADJ-F1 s.d. F3 |
 
 - **Skema/migrasi:** Tidak.
 - **UAT:**

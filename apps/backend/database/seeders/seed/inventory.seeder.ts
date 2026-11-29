@@ -354,7 +354,11 @@ async function ensureDamagedReturn(input: {
 	logger.info({ sku, warehouseId, quantity }, 'Seeded damaged return');
 }
 
-/** Records one opening receipt and its balance when absent. */
+/**
+ * Records one opening receipt and its balance when absent. The opening stock
+ * is valued at the product's purchase price, so the balance has an average
+ * cost from the start (PH-ADJ: an approver sees it as the default price).
+ */
 
 async function ensureOpeningStock(input: {
 	scopeOrganizationId: string | null;
@@ -366,7 +370,7 @@ async function ensureOpeningStock(input: {
 	const { scopeOrganizationId, warehouseId, sku, quantity, productOrganizationId } = input;
 
 	const [product] = await drizzleDB
-		.select({ id: products.id })
+		.select({ id: products.id, purchasePrice: products.purchasePrice })
 		.from(products)
 		.where(
 			and(
@@ -398,10 +402,13 @@ async function ensureOpeningStock(input: {
 	if (existing) return;
 
 	const now = new Date();
+	const unitCost = product.purchasePrice;
+	const totalValue = Math.round(Number(quantity) * unitCost);
 	await drizzleDB.transaction(async (tx) => {
 		await tx.insert(movements).values({
 			organizationId: scopeOrganizationId,
 			code: `MV-SEED-${warehouseId.slice(0, 8)}-${sku}`.slice(0, 32),
+			unitCost,
 			movementType: 'receipt',
 			productId: product.id,
 			warehouseId,
@@ -424,8 +431,8 @@ async function ensureOpeningStock(input: {
 				quantityOnHand: quantity,
 				quantityReserved: '0',
 				quantityAvailable: quantity,
-				averageCost: 0,
-				totalValue: 0,
+				averageCost: unitCost,
+				totalValue,
 				createdAt: now,
 				updatedAt: now,
 			})
@@ -437,6 +444,8 @@ async function ensureOpeningStock(input: {
 				set: {
 					quantityOnHand: quantity,
 					quantityAvailable: quantity,
+					averageCost: unitCost,
+					totalValue,
 					updatedAt: now,
 				},
 			});

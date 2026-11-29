@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "ff86ce0c-8ff7-4b3f-b410-13970d7463e7",
+  "prevIds": [
+    "6fa1bb6b-4480-4f2f-825d-4840a38f54a2"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "inventory",
+        "stock_adjustments",
+        "rejection_reason"
+      ],
+      "writes": [
+        "s|col|inventory.stock_adjustments.rejection_reason",
+        "n|col|inventory.stock_adjustments.rejection_reason",
+        "e|col|inventory.stock_adjustments.rejection_reason"
+      ],
+      "reads": [
+        "n|tbl|inventory.stock_adjustments",
+        "n|sch|inventory"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "stock_adjustments",
+        "name": "rejection_reason",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 import { useSelfApproval } from '@/lib/use-self-approval';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { CellData, ColumnDef } from '@tanstack/react-table';
 
@@ -21,6 +21,9 @@ import { PageSkeleton } from '@/components/page-skeleton';
 import { formatIdr } from '@/lib/format';
 import { usePermission } from '@/lib/use-permission';
 import { authClient } from '@/lib/auth-client';
+import { useConfirm } from '@/components/confirm-dialog';
+import { toast } from '@/components/toast';
+import { AdjustmentApproveDialog, AdjustmentRejectDialog, type TCostLine } from './adjustment-decision-dialogs';
 import {
 	adjustmentQueryOptions,
 	transitionAdjustment,
@@ -50,13 +53,39 @@ export function AdjustmentDetail({ adjustmentId }: { adjustmentId: string }) {
 		adjustmentQueryOptions(adjustmentId),
 	);
 
+	const confirm = useConfirm();
+	const [dialog, setDialog] = useState<'approve' | 'reject' | null>(null);
 	const transition = useMutation({
-		mutationFn: (
-			action: 'submit' | 'approve' | 'reject' | 'cancel' | 'post',
-		) => transitionAdjustment(adjustmentId, action),
-		onSuccess: () => {
+		mutationFn: ({
+			action,
+			body,
+		}: {
+			action: 'submit' | 'approve' | 'reject' | 'cancel' | 'post';
+			body?: { costs?: Record<string, number> } | { reason: string };
+		}) => transitionAdjustment(adjustmentId, action, body),
+		onSuccess: (_data, { action }) => {
+			setDialog(null);
+			// Each key spelled out so the compiler and the dead-key scan see it.
+			switch (action) {
+				case 'submit':
+					toast.success(t('inventory:adjustmentActions.submitted'));
+					break;
+				case 'approve':
+					toast.success(t('inventory:adjustmentActions.approved'));
+					break;
+				case 'reject':
+					toast.success(t('inventory:adjustmentActions.rejected'));
+					break;
+				case 'cancel':
+					toast.success(t('inventory:adjustmentActions.cancelled'));
+					break;
+				case 'post':
+					toast.success(t('inventory:adjustmentActions.posted'));
+					break;
+			}
 			void queryClient.invalidateQueries({ queryKey: ['stock'] });
 		},
+		onError: (mutationError) => toast.error(mutationError.message),
 	});
 
 	const columns = useMemo<
@@ -144,6 +173,28 @@ export function AdjustmentDetail({ adjustmentId }: { adjustmentId: string }) {
 	const personName = (userId: string | null) =>
 		userId === null ? '—' : (data.names?.people[userId] ?? userId);
 	const ownSubmission = adjustment.requestedBy !== null && adjustment.requestedBy === session?.user.id;
+	// FU8: lines that add stock get their unit cost at approval (read_cost holders see and may change it).
+	const costLines: TCostLine[] = lines
+		.filter((line) => Number(line.quantityAfter) > Number(line.quantityBefore))
+		.map((line) => {
+			const product = line.productId ? data.names?.products[line.productId] : undefined;
+			return { line, label: product ? product.name : (line.productId ?? '—'), average: data.averageCosts?.[line.id] ?? null };
+		});
+	const approve = () =>
+		void selfApproval.confirmOwn(ownSubmission, 'stockAdjustment').then((go) => {
+			// K1 (P7-3): the owner confirms approving their own adjustment; it is audited.
+			if (!go) return;
+			if (canSeeCost && costLines.length > 0) setDialog('approve');
+			else transition.mutate({ action: 'approve' });
+		});
+	const post = () =>
+		void confirm({
+			title: t('inventory:adjustmentPost.title', { code: adjustment.code }),
+			description: t('inventory:adjustmentPost.description'),
+			confirmLabel: t('inventory:adjustmentActions.post'),
+		}).then((go) => {
+			if (go) transition.mutate({ action: 'post' });
+		});
 
 	return (
 		<div className='space-y-4'>
@@ -204,6 +255,12 @@ export function AdjustmentDetail({ adjustmentId }: { adjustmentId: string }) {
 							{adjustment.reasonCode}
 						</p>
 					) : null}
+					{adjustment.status === 'rejected' && adjustment.rejectionReason ? (
+						<p className='mt-2 text-sm text-destructive'>
+							<span className='font-medium'>{t('inventory:adjustments.rejectionReason')}:</span>{' '}
+							{adjustment.rejectionReason}
+						</p>
+					) : null}
 					{adjustment.notes ? (
 						<p className='mt-2 text-sm text-muted-foreground'>
 							<span className='font-medium'>
@@ -226,14 +283,14 @@ export function AdjustmentDetail({ adjustmentId }: { adjustmentId: string }) {
 						<>
 							<Button
 								disabled={transition.isPending}
-								onClick={() => transition.mutate('submit')}
+								onClick={() => transition.mutate({ action: 'submit' })}
 							>
 								{t('inventory:adjustmentActions.submit')}
 							</Button>
 							<Button
 								variant='ghost'
 								disabled={transition.isPending}
-								onClick={() => transition.mutate('cancel')}
+								onClick={() => transition.mutate({ action: 'cancel' })}
 							>
 								{t('inventory:adjustmentActions.cancel')}
 							</Button>
@@ -243,19 +300,14 @@ export function AdjustmentDetail({ adjustmentId }: { adjustmentId: string }) {
 						<>
 							<Button
 								disabled={transition.isPending}
-								onClick={() =>
-									void selfApproval.confirmOwn(ownSubmission, 'stockAdjustment').then((go) => {
-										// K1 (P7-3): the owner confirms approving their own adjustment; it is audited.
-										if (go) transition.mutate('approve');
-									})
-								}
+								onClick={approve}
 							>
 								{t('inventory:adjustmentActions.approve')}
 							</Button>
 							<Button
 								variant='ghost'
 								disabled={transition.isPending}
-								onClick={() => transition.mutate('reject')}
+								onClick={() => setDialog('reject')}
 							>
 								{t('inventory:adjustmentActions.reject')}
 							</Button>
@@ -271,7 +323,7 @@ export function AdjustmentDetail({ adjustmentId }: { adjustmentId: string }) {
 					{adjustment.status === 'approved' && canPost ? (
 						<Button
 							disabled={transition.isPending}
-							onClick={() => transition.mutate('post')}
+							onClick={post}
 						>
 							{t('inventory:adjustmentActions.post')}
 						</Button>
@@ -282,6 +334,24 @@ export function AdjustmentDetail({ adjustmentId }: { adjustmentId: string }) {
 
 			{transition.isError ? (
 				<p className='text-sm text-destructive'>{transition.error.message}</p>
+			) : null}
+
+			{dialog === 'approve' ? (
+				<AdjustmentApproveDialog
+					code={adjustment.code}
+					lines={costLines}
+					submitting={transition.isPending}
+					onConfirm={(costs) => transition.mutate({ action: 'approve', body: { costs } })}
+					onClose={() => setDialog(null)}
+				/>
+			) : null}
+			{dialog === 'reject' ? (
+				<AdjustmentRejectDialog
+					code={adjustment.code}
+					submitting={transition.isPending}
+					onConfirm={(reason) => transition.mutate({ action: 'reject', body: { reason } })}
+					onClose={() => setDialog(null)}
+				/>
 			) : null}
 
 			<Card>

@@ -2239,6 +2239,24 @@ tidak dipakai.
 
 Tidak ada perubahan kode.
 
+## 2026-11-29 - PH-ADJ Halaman Penyesuaian Stok (ERP-0203)
+
+Branch `feat/ph-adj-penyesuaian-stok`, belum di-push.
+
+- Gudang hanya mengisi **hasil hitung**; kolom harga dihapus dari form.
+- Saat **Pemilik menyetujui**, baris yang menambah stok memakai **harga
+  rata-rata** barang (bisa diubah); barang yang belum punya harga harus diisi
+  dulu ("Barang … belum punya harga pokok. Isi harga sebelum posting.").
+- **Catat ke stok** meminta konfirmasi; **Tolak** wajib alasan dan alasannya
+  terlihat oleh pengaju (kolom baru `rejection_reason`, migrasi ERP-0203).
+- Toast setelah simpan dan setiap aksi; aksi Setujui/Tolak/Catat dari daftar
+  membuka halaman detail.
+- Seeder: stok pembuka dinilai dengan harga beli produk, jadi punya harga
+  rata-rata.
+- Temuan saat uji (tata letak baris, breadcrumb, pesan baris ganda) sudah
+  diperbaiki.
+- UAT: [`5-pengerjaan/uat/PH-ADJ.md`](5-pengerjaan/uat/PH-ADJ.md), 5/5 Valid.
+
 ## 2026-11-29 - P7-3 Aturan persetujuan K1 (ERP-0200)
 
 Branch `feat/p7-3-aturan-k1`.
