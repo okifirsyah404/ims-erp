@@ -115,6 +115,17 @@ export type TSalaryRow = {
 	notes: string | null;
 	status: 'draft' | 'approved';
 	overtimeHours: number;
+	/** B-39 (PG-3): attendance deductions, each part of `deductions`. */
+	absenceDeduction: number;
+	unpaidLeaveDeduction: number;
+	lateDeduction: number;
+	prorateDeduction: number;
+	/** B-39 (PG-2, PG-6): the counts behind them; 0 until attendance was applied. */
+	workingDays: number;
+	absentDays: number;
+	unpaidLeaveDays: number;
+	lateCount: number;
+	fieldDays: number;
 };
 export type TSalaryPeriod = {
 	period: string;
@@ -125,7 +136,26 @@ export type TSalaryPeriod = {
 	>;
 	state: 'empty' | 'draft' | 'approved';
 };
-export type TSalaryInput = Pick<TSalaryRow, 'period' | 'employeeId' | 'baseSalary' | 'allowances' | 'overtimePay' | 'bonus' | 'deductions' | 'notes'>;
+/** `deductions` = the other deductions; the server adds the four attendance deductions (B-39). */
+export type TSalaryInput = Pick<
+	TSalaryRow,
+	| 'period'
+	| 'employeeId'
+	| 'baseSalary'
+	| 'allowances'
+	| 'overtimePay'
+	| 'bonus'
+	| 'deductions'
+	| 'notes'
+	| 'absenceDeduction'
+	| 'unpaidLeaveDeduction'
+	| 'lateDeduction'
+	| 'prorateDeduction'
+>;
+
+/** B-39: the sum of the four attendance deductions of a row. */
+export const attendanceDeductions = (row: Pick<TSalaryRow, 'absenceDeduction' | 'unpaidLeaveDeduction' | 'lateDeduction' | 'prorateDeduction'>) =>
+	row.absenceDeduction + row.unpaidLeaveDeduction + row.lateDeduction + row.prorateDeduction;
 
 async function request<T>(path: string, init?: RequestInit): Promise<TApiResponse<T>> {
 	const isForm = init?.body instanceof FormData;
@@ -319,6 +349,25 @@ export const payrollStatutoryQueryOptions = () =>
 export const savePayrollStatutory = (input: TPayrollStatutory) =>
 	send<TPayrollStatutory>('/human-resources/payroll-settings/statutory', 'PUT', input);
 
+// Attendance deductions and overtime pay (B-39): application admins only
+export type TPayrollDeductions = {
+	absenceEnabled: boolean;
+	unpaidLeaveEnabled: boolean;
+	lateEnabled: boolean;
+	prorateEnabled: boolean;
+	lateToleranceMinutes: number;
+	/** Minor units per late arrival. */
+	lateDeductionAmount: number;
+	overtimePayEnabled: boolean;
+	/** Minor units per hour; `null` = statutory (1/173 of the base salary, 1.5x / 2x). */
+	overtimeHourlyRate: number | null;
+	unpaidLeaveTypeIds: string[];
+};
+export const payrollDeductionsQueryOptions = () =>
+	single<TPayrollDeductions>(['hr', 'payroll-deductions'], '/human-resources/payroll-settings/deductions');
+export const savePayrollDeductions = (input: TPayrollDeductions) =>
+	send<TPayrollDeductions>('/human-resources/payroll-settings/deductions', 'PUT', input);
+
 // Employee documents (ERP-0121): registry rows of the document module kept on the employee
 export const EMPLOYEE_DOCUMENT_TYPES = ['employment_agreement', 'id_card', 'tax_id', 'cv', 'certificate', 'other'] as const;
 export type TEmployeeDocumentType = (typeof EMPLOYEE_DOCUMENT_TYPES)[number];
@@ -402,6 +451,15 @@ export type TPayslipRender = {
 		overtimePay: number;
 		bonus: number;
 		deductions: number;
+		/** B-39: attendance deductions and their counts. */
+		absenceDeduction: number;
+		unpaidLeaveDeduction: number;
+		lateDeduction: number;
+		prorateDeduction: number;
+		absentDays: number;
+		unpaidLeaveDays: number;
+		lateCount: number;
+		overtimeHours: number;
 		netPay: number;
 		notes: string | null;
 		approvedAt: string | null;
@@ -444,6 +502,9 @@ export const approveSalary = (period: string) => send<TSalaryPeriod>(`/human-res
 /** ERP-0138: recompute PPh 21 and BPJS on the month's drafts. */
 export const recalculateSalary = (period: string) =>
 	send<TSalaryPeriod>(`/human-resources/salary-records/recalculate?period=${period}`, 'POST');
+/** B-39: recomputes the drafts' attendance deductions and overtime pay from attendance. */
+export const applySalaryAttendance = (period: string) =>
+	send<TSalaryPeriod>(`/human-resources/salary-records/attendance?period=${period}`, 'POST');
 export const importSalary = (period: string, file: File) => upload(`/human-resources/salary-records/import?period=${period}`, file);
 
 /* ----------------------------- B-44 daily work reports ----------------------------- */

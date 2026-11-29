@@ -518,7 +518,7 @@ App roles live on `user.role` and grant **no** organization permission; they onl
 
 ## Endpoints
 
-833 routes across 22 modules, read from `apps/backend/src/app/*/controllers` and the shared code-numbering controller. 0 route(s) could not be resolved statically.
+836 routes across 22 modules, read from `apps/backend/src/app/*/controllers` and the shared code-numbering controller. 0 route(s) could not be resolved statically.
 
 Columns: **Guard** is the check the route opts into; **Requirement** is every `resource:action` it needs (ALL must pass);
 **Who** lists the organization roles whose grants satisfy it (`owner` holds every ERP statement except `warehouse:*`, which is app-admin-only).
@@ -897,6 +897,8 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | POST | `/human-resources/overtime/:id/reject` | org member + permission | `overtime:reject` | `owner`, `hr` |
 | GET | `/human-resources/payroll-settings` | app admin | - | app admin |
 | PUT | `/human-resources/payroll-settings` | app admin | - | app admin |
+| GET | `/human-resources/payroll-settings/deductions` | app admin, or org member + permission | `payroll:approve` | app admin; `owner` |
+| PUT | `/human-resources/payroll-settings/deductions` | app admin, or org member + permission | `payroll:approve` | app admin; `owner` |
 | GET | `/human-resources/payroll-settings/statutory` | app admin | - | app admin |
 | PUT | `/human-resources/payroll-settings/statutory` | app admin | - | app admin |
 | GET | `/human-resources/public/v1/render/employment-agreements/:id` | no guard macro | - | - |
@@ -909,6 +911,7 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | GET | `/human-resources/salary-records/:id/payslip` | org member + permission | `payroll:read` | `owner`, `finance`, `hr` |
 | POST | `/human-resources/salary-records/:id/payslip/regenerate` | org member + permission | `payroll:update` | `owner`, `finance`, `hr` |
 | POST | `/human-resources/salary-records/approve` | org member + permission | `payroll:approve` | `owner` |
+| POST | `/human-resources/salary-records/attendance` | org member + permission | `payroll:calculate` | `owner`, `hr` |
 | GET | `/human-resources/salary-records/bp21.xml` | org member + permission | `payroll:export` | `owner`, `finance`, `hr` |
 | POST | `/human-resources/salary-records/generate` | org member + permission | `payroll:create` | `owner`, `finance`, `hr` |
 | POST | `/human-resources/salary-records/import` | org member + permission | `payroll:create` | `owner`, `finance`, `hr` |

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@ims-erp/ui/components/button';
+import { Checkbox } from '@ims-erp/ui/components/checkbox';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@ims-erp/ui/components/card';
 import { Field, FieldDescription, FieldGroup } from '@ims-erp/ui/components/field';
 import { Input } from '@ims-erp/ui/components/input';
@@ -14,15 +15,20 @@ import { PageSkeleton } from '@/components/page-skeleton';
 import { toast } from '@/components/toast';
 import { formatBusinessDate } from '@/lib/format';
 import {
+	leaveTypesQueryOptions,
+	payrollDeductionsQueryOptions,
 	payrollSettingsQueryOptions,
 	payrollStatutoryQueryOptions,
+	savePayrollDeductions,
 	savePayrollSettings,
 	savePayrollStatutory,
+	type TPayrollDeductions,
 	type TPayrollSettings,
 	type TPayrollStatutory,
 } from '@/lib/hr-records-api';
 import { MoneyInput } from '@/components/money-input';
 import { useIsAppAdmin } from '@/lib/use-is-app-admin';
+import { usePermission } from '@/lib/use-permission';
 
 /**
  * `/settings/payroll` — the company-wide payday of the daily payroll draft
@@ -38,8 +44,28 @@ function PayrollSettingsPage() {
 	const { isAppAdmin, isPending: checking } = useIsAppAdmin();
 	const query = useQuery({ ...payrollSettingsQueryOptions(), enabled: isAppAdmin });
 	const statutory = useQuery({ ...payrollStatutoryQueryOptions(), enabled: isAppAdmin });
+	// B-39: the owner (`payroll.approve`) sets the attendance deductions; the other cards stay admin-only.
+	const canSetDeductions = usePermission('payroll.approve');
+	const deductions = useQuery({ ...payrollDeductionsQueryOptions(), enabled: isAppAdmin || canSetDeductions });
 
 	if (checking) return <PageSkeleton cards={1} />;
+	if (!isAppAdmin && canSetDeductions) {
+		return (
+			<div className='mx-auto flex max-w-2xl flex-col gap-6 p-6'>
+				<div>
+					<h1 className='text-2xl font-bold'>{t('settings:payroll.title')}</h1>
+					<p className='text-sm text-muted-foreground'>{t('settings:payroll.ownerDescription')}</p>
+				</div>
+				{deductions.isPending ? (
+					<PageSkeleton cards={1} />
+				) : deductions.isError ? (
+					<ErrorState error={deductions.error} bordered />
+				) : (
+					<DeductionForm current={deductions.data} />
+				)}
+			</div>
+		);
+	}
 	if (!isAppAdmin) {
 		return (
 			<div className='p-6'>
@@ -64,6 +90,11 @@ function PayrollSettingsPage() {
 				<ErrorState error={statutory.error} bordered />
 			) : (
 				<StatutoryForm current={statutory.data} />
+			)}
+			{deductions.isPending ? null : deductions.isError ? (
+				<ErrorState error={deductions.error} bordered />
+			) : (
+				<DeductionForm current={deductions.data} />
 			)}
 		</div>
 	);
@@ -212,6 +243,129 @@ function StatutoryForm({ current }: { current: TPayrollStatutory }) {
 							<FieldDescription>{t('settings:payroll.pensionWageCapHint')}</FieldDescription>
 						</Field>
 						<p className='text-sm text-muted-foreground'>{t('settings:payroll.statutoryHint')}</p>
+						<div>
+							<Button type='submit' disabled={busy || !valid}>
+								{t('common:action.save')}
+							</Button>
+						</div>
+					</FieldGroup>
+				</form>
+			</CardContent>
+		</Card>
+	);
+}
+
+/** B-39 (PG-1, PG-4, KF-H2): attendance deductions, late rule, overtime pay and the unpaid leave types. */
+function DeductionForm({ current }: { current: TPayrollDeductions }) {
+	const { t } = useTranslation(['settings', 'common']);
+	const queryClient = useQueryClient();
+	const leaveTypes = useQuery(leaveTypesQueryOptions());
+	const [absence, setAbsence] = useState(current.absenceEnabled);
+	const [unpaidLeave, setUnpaidLeave] = useState(current.unpaidLeaveEnabled);
+	const [late, setLate] = useState(current.lateEnabled);
+	const [prorate, setProrate] = useState(current.prorateEnabled);
+	const [tolerance, setTolerance] = useState(String(current.lateToleranceMinutes));
+	const [lateAmount, setLateAmount] = useState(toRupiahText(current.lateDeductionAmount));
+	const [overtime, setOvertime] = useState(current.overtimePayEnabled);
+	const [hourlyRate, setHourlyRate] = useState(toRupiahText(current.overtimeHourlyRate));
+	const [unpaidTypes, setUnpaidTypes] = useState<string[]>(current.unpaidLeaveTypeIds);
+	const [busy, setBusy] = useState(false);
+	const toleranceValue = Number(tolerance);
+	const valid = tolerance.trim() !== '' && Number.isInteger(toleranceValue) && toleranceValue >= 0 && toleranceValue <= 240;
+
+	const toggle = (id: string, label: string, hint: string, checked: boolean, set: (value: boolean) => void) => (
+		<div className='flex flex-col gap-1'>
+			<label className='flex items-center gap-2 text-sm' htmlFor={id}>
+				<Switch id={id} checked={checked} onCheckedChange={(value: boolean) => set(value)} />
+				{label}
+			</label>
+			<p className='pl-11 text-xs text-muted-foreground'>{hint}</p>
+		</div>
+	);
+
+	return (
+		<Card>
+			<CardHeader>
+				<CardTitle>{t('settings:payroll.deductionTitle')}</CardTitle>
+				<CardDescription>{t('settings:payroll.deductionDescription')}</CardDescription>
+			</CardHeader>
+			<CardContent>
+				<form
+					onSubmit={async (event) => {
+						event.preventDefault();
+						if (!valid) return;
+						setBusy(true);
+						try {
+							const saved = await savePayrollDeductions({
+								absenceEnabled: absence,
+								unpaidLeaveEnabled: unpaidLeave,
+								lateEnabled: late,
+								prorateEnabled: prorate,
+								lateToleranceMinutes: toleranceValue,
+								lateDeductionAmount: toMinorOrNull(lateAmount) ?? 0,
+								overtimePayEnabled: overtime,
+								overtimeHourlyRate: toMinorOrNull(hourlyRate),
+								unpaidLeaveTypeIds: unpaidTypes,
+							});
+							queryClient.setQueryData(payrollDeductionsQueryOptions().queryKey, saved);
+							toast.success(t('settings:payroll.saved'));
+						} catch (cause) {
+							toast.error(cause instanceof Error ? cause.message : t('common:error.failed'));
+						} finally {
+							setBusy(false);
+						}
+					}}
+				>
+					<FieldGroup>
+						{toggle('deduction-absence', t('settings:payroll.absenceEnabled'), t('settings:payroll.absenceHint'), absence, setAbsence)}
+						{toggle('deduction-unpaid-leave', t('settings:payroll.unpaidLeaveEnabled'), t('settings:payroll.unpaidLeaveHint'), unpaidLeave, setUnpaidLeave)}
+						<Field>
+							<FieldLabel>{t('settings:payroll.unpaidLeaveTypes')}</FieldLabel>
+							<div className='flex flex-col gap-2'>
+								{(leaveTypes.data ?? []).map((type) => (
+									<label key={type.id} className='flex items-center gap-2 text-sm' htmlFor={`unpaid-${type.id}`}>
+										<Checkbox
+											id={`unpaid-${type.id}`}
+											checked={unpaidTypes.includes(type.id)}
+											onCheckedChange={(checked: boolean) =>
+												setUnpaidTypes(checked ? [...unpaidTypes, type.id] : unpaidTypes.filter((id) => id !== type.id))
+											}
+										/>
+										{type.name}
+									</label>
+								))}
+							</div>
+							<FieldDescription>{t('settings:payroll.unpaidLeaveTypesHint')}</FieldDescription>
+						</Field>
+						{toggle('deduction-late', t('settings:payroll.lateEnabled'), t('settings:payroll.lateHint'), late, setLate)}
+						<div className='grid gap-3 sm:grid-cols-2'>
+							<Field>
+								<FieldLabel htmlFor='late-tolerance'>{t('settings:payroll.lateTolerance')}</FieldLabel>
+								<Input
+									id='late-tolerance'
+									type='number'
+									min={0}
+									max={240}
+									className='w-28'
+									value={tolerance}
+									onChange={(event) => setTolerance(event.target.value)}
+								/>
+							</Field>
+							<Field>
+								<FieldLabel htmlFor='late-amount'>{t('settings:payroll.lateAmount')}</FieldLabel>
+								<MoneyInput id='late-amount' value={lateAmount} onValueChange={setLateAmount} />
+							</Field>
+						</div>
+						{toggle('deduction-prorate', t('settings:payroll.prorateEnabled'), t('settings:payroll.prorateHint'), prorate, setProrate)}
+						{toggle('overtime-pay', t('settings:payroll.overtimeEnabled'), t('settings:payroll.overtimeHint'), overtime, setOvertime)}
+						<Field>
+							<FieldLabel htmlFor='overtime-rate' optional>
+								{t('settings:payroll.overtimeRate')}
+							</FieldLabel>
+							<MoneyInput id='overtime-rate' value={hourlyRate} onValueChange={setHourlyRate} />
+							<FieldDescription>{t('settings:payroll.overtimeRateHint')}</FieldDescription>
+						</Field>
+						<p className='text-sm text-muted-foreground'>{t('settings:payroll.deductionHint')}</p>
 						<div>
 							<Button type='submit' disabled={busy || !valid}>
 								{t('common:action.save')}

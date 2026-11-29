@@ -68,3 +68,34 @@ export interface IHrSettingsRepository {
 	/** Inserts or replaces the live value of (group, key). */
 	upsert(group: string, key: string, value: string | null, valueType: 'number' | 'string' | 'boolean', updatedBy: string | null): Promise<void>;
 }
+
+/**
+ * Attendance deduction and overtime settings (B-39, PG-1, PG-4, KF-H2), in
+ * `human_resource.settings` group `payroll`. The unpaid leave types are the
+ * `leave_types.is_paid = false` rows, saved through the same form.
+ */
+export const DEDUCTION_KEYS = {
+	absenceEnabled: 'deduction_absence_enabled',
+	unpaidLeaveEnabled: 'deduction_unpaid_leave_enabled',
+	lateEnabled: 'deduction_late_enabled',
+	prorateEnabled: 'deduction_prorate_enabled',
+	lateToleranceMinutes: 'late_tolerance_minutes',
+	lateDeductionAmount: 'late_deduction_amount',
+	overtimePayEnabled: 'overtime_pay_enabled',
+	overtimeHourlyRate: 'overtime_hourly_rate',
+} as const;
+
+export const payrollDeductionSchema = z.object({
+	absenceEnabled: z.boolean(),
+	unpaidLeaveEnabled: z.boolean(),
+	lateEnabled: z.boolean(),
+	prorateEnabled: z.boolean(),
+	lateToleranceMinutes: z.number().int().min(0).max(240),
+	lateDeductionAmount: minor,
+	overtimePayEnabled: z.boolean(),
+	/** `null` = statutory (1/173 of the base salary, 1.5x the first hour, 2x after). */
+	overtimeHourlyRate: minor.nullable(),
+	unpaidLeaveTypeIds: z.array(z.uuid()).max(50),
+});
+
+export type TPayrollDeductionSettings = z.output<typeof payrollDeductionSchema>;

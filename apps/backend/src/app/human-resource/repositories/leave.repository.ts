@@ -195,4 +195,44 @@ export class LeaveRepository implements ILeaveRepository {
 			.groupBy(overtimeRequests.employeeId);
 		return rows.map((row) => ({ employeeId: row.employeeId, hours: Number(row.hours) }));
 	}
+
+	async approvedOvertime(start: string, end: string) {
+		const rows = await this.database
+			.select({ employeeId: overtimeRequests.employeeId, workDate: overtimeRequests.workDate, hours: overtimeRequests.hours })
+			.from(overtimeRequests)
+			.where(
+				and(
+					isNull(overtimeRequests.deletedAt),
+					eq(overtimeRequests.status, 'approved'),
+					gte(overtimeRequests.workDate, start),
+					lte(overtimeRequests.workDate, end),
+				),
+			);
+		return rows.map((row) => ({ employeeId: row.employeeId, workDate: row.workDate, hours: Number(row.hours) }));
+	}
+
+	async unpaidLeaveIds(start: string, end: string) {
+		const rows = await this.database
+			.select({ id: leaveRequests.id })
+			.from(leaveRequests)
+			.innerJoin(leaveTypes, eq(leaveTypes.id, leaveRequests.leaveTypeId))
+			.where(
+				and(
+					isNull(leaveRequests.deletedAt),
+					eq(leaveRequests.status, 'approved'),
+					eq(leaveTypes.isPaid, false),
+					lte(leaveRequests.startDate, end),
+					gte(leaveRequests.endDate, start),
+				),
+			);
+		return rows.map((row) => row.id);
+	}
+
+	async setUnpaidTypes(ids: string[]) {
+		const now = new Date();
+		await this.database.transaction(async (tx) => {
+			await tx.update(leaveTypes).set({ isPaid: true, updatedAt: now }).where(and(isNull(leaveTypes.deletedAt), eq(leaveTypes.isPaid, false)));
+			if (ids.length > 0) await tx.update(leaveTypes).set({ isPaid: false, updatedAt: now }).where(and(isNull(leaveTypes.deletedAt), inArray(leaveTypes.id, ids)));
+		});
+	}
 }
