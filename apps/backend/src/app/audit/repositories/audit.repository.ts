@@ -3,6 +3,7 @@ import type { BunSQLDatabase } from 'drizzle-orm/bun-sql/postgres';
 import { and, count, desc, eq, gte, lt } from 'drizzle-orm';
 import type { TPaginationResult } from '@ims-erp/common';
 import { DRIZZLE_TOKEN } from '@di/tokens';
+import type { TTx } from '@drizzle/types';
 import { auditLogs, type TAuditLogSelect } from '@drizzle/schemas/audit.schema';
 import { paginationResult } from '@utils/pagination.util';
 import type {
@@ -33,9 +34,12 @@ export class AuditRepository implements IAuditRepository {
 	 * Deliberately does not swallow errors - the swallowing policy belongs
 	 * to the calling service, which must not fail a business operation just
 	 * because auditing failed.
+	 *
+	 * With `tx` the row is written on the caller's transaction, so a mandatory
+	 * entry commits or rolls back together with the business change (P7-1).
 	 */
-	async insert(entry: TAuditEntry): Promise<void> {
-		await this.database.insert(auditLogs).values({
+	async insert(entry: TAuditEntry, tx?: TTx): Promise<void> {
+		await (tx ?? this.database).insert(auditLogs).values({
 			id: crypto.randomUUID(),
 			actorUserId: entry.actorUserId,
 			actorEmail: entry.actorEmail ?? null,

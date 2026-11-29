@@ -36,6 +36,7 @@ import { seedTicketConfirmDemo } from './seed/ticket-confirm-demo.seeder';
 import { seedPortalDemo } from './seed/portal-demo.seeder';
 import { seedNotificationTemplates } from './seed/notification-templates.seeder';
 import { seedNotificationDemo } from './seed/notification-demo.seeder';
+import { seedAuditDemo } from './seed/audit-demo.seeder';
 import { redisClient } from '../../src/providers/redis/redis';
 
 const logger = pino({
@@ -123,6 +124,8 @@ export async function runSeeders(): Promise<void> {
 	// `seedAuth` created above.
 	await seedNotificationTemplates();
 	await seedNotificationDemo();
+	// P7-1: demo audit rows (role change old → new, member removed, self-approval), dev only.
+	await seedAuditDemo();
 
 	const finishedAt = DateTime.now();
 	const elapsed = Duration.fromObject({

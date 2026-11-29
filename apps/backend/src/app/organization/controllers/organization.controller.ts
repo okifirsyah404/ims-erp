@@ -20,6 +20,7 @@ import {
 	type TMemberAssignmentContext,
 } from '../services/organization.service';
 import { organizationImageFrom } from '../utils/organization-image';
+import type { TActor } from '@app/user/services/invitation.service';
 import {
 	LastOrganizationError,
 	LastOwnerError,
@@ -40,6 +41,19 @@ function memberAssignmentContext(erp: ErpContext): TMemberAssignmentContext {
 	return {
 		callerRoles: parseRoleList(erp.member.role),
 		isPlatformAdmin: isGlobalAdmin({ erp }),
+	};
+}
+
+/**
+ * Audit actor from the guard-resolved session (never client input), for the
+ * member role change and removal entries (P7-1).
+ */
+function actorFrom(erp: ErpContext, request: Request): TActor {
+	return {
+		userId: erp.session.user.id,
+		email: erp.session.user.email,
+		ip: request.headers.get('x-forwarded-for'),
+		userAgent: request.headers.get('user-agent'),
 	};
 }
 
@@ -323,8 +337,9 @@ export class OrganizationController {
 						params.memberId,
 						body,
 						memberAssignmentContext(erp),
+						actorFrom(erp, request),
 					);
-					return ok(member);
+					return ok({ id: member.id, role: member.role });
 				},
 				{
 					params: memberIdParamsSchema,
@@ -335,11 +350,12 @@ export class OrganizationController {
 			// Members: remove
 			.delete(
 				'/:organizationId/members/:memberId',
-				async ({ request, params }) => {
+				async ({ request, params, erp }) => {
 					await organizationService.removeMember(
 						request.headers,
 						params.organizationId,
 						params.memberId,
+						actorFrom(erp, request),
 					);
 					return ok(null);
 				},

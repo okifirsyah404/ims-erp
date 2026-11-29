@@ -115,6 +115,12 @@ yang menunggu Dafrin, Aqim, atau Bella ditulis dengan nama orangnya.
   - Disediakan penulis audit untuk modul `sale`, `procurement`,
     `human_resource`, `payment` (dipakai Dafrin di P7-3).
   - Peristiwa tidak wajib boleh tetap fire-and-forget.
+  - **Revisi 2026-11-29 (grill P7-1, OA5/OA6 di `bahan-keputusan-modul-oki.md`):**
+    perubahan role, hapus anggota, dan aktif/nonaktif akun tetap
+    **fire-and-forget** (ditulis lewat Better Auth, bukan transaksi Drizzle);
+    `recordInTx` disediakan untuk persetujuan sendiri (P7-3) dan ekspor
+    (M12-16). Role dari halaman Pengguna tercatat dua baris (`meta.source`).
+    UAT 3 dibuktikan lewat unit test `recordInTx`.
 - **Sekarang:**
   - `AuditService.record` menelan galat (`src/app/audit/services/audit.service.ts:31-40`);
     `AuditWriter.record` "never throws" (`src/shared/audit/audit.writer.ts:20-45`);
@@ -138,8 +144,13 @@ yang menunggu Dafrin, Aqim, atau Bella ditulis dengan nama orangnya.
 | backend | `src/app/{sale,procurement,human-resource,payment}/constants/di.ts` | Token `*_AUDIT_WRITER_TOKEN` |
 | test | `test/unit/audit-writer.test.ts` **(baru)** | `recordInTx` melempar; transaksi gagal tidak menyisakan baris |
 | test | `test/helpers/audit-writer-double.ts` | Tambah `recordInTx` pada double |
-| test | `test/unit/user-admin.service.test.ts`, `test/unit/multi-organization.test.ts` | Audit role berubah/anggota dihapus |
+| test | `test/unit/user-admin.service.test.ts`, `test/unit/organization-member-roles.test.ts` (dikoreksi 29/11: `multi-organization.test.ts` tidak ada) | Audit role berubah/anggota dihapus |
 | docs | `docs/database/docs.dbml` (`audit.audit_logs`), catatan audit di `docs/database/docs.dbml` | Catatan "wajib dalam transaksi"; kosakata aksi |
+| backend | `src/app/audit/contracts/audit.contract.ts` **(ditambah 29/11)** | Saringan `targetType` mengenal sasaran baru |
+| backend | `src/app/organization/controllers/organization.controller.ts` **(ditambah 29/11)** | Meneruskan pelaku audit (sesi) ke ubah role dan hapus anggota |
+| backend | `src/app/user/contracts/organization-member-role.port.ts`, `src/app/organization/adapters/organization-member-role.ts` **(ditambah 29/11)** | Port membawa pelaku dan mengembalikan `previousRole` (role lama dibaca pemilik `auth.members`, bukan modul user) |
+| backend | `database/seeders/seed/audit-demo.seeder.ts` **(baru)**, `database/seeders/index.ts` | Data uji Log Audit (A-10) |
+| frontend | `apps/web-admin/src/routes/_authed/admin/audit/index.tsx`, `packages/locales/src/{en,id}/admin.ts` **(ditambah 29/11)** | Nama tindakan terbaca, role lama → baru, panel cara pakai, bantuan kolom (A-11) |
 
 - **Skema/migrasi:** tidak (kolom `action` text bebas, indeks sudah ada di `audit_logs`). Bila desain menambah indeks untuk `meta->>'self_approved'`: `docs.dbml` dulu, migrasi baru.
 - **Test:** di atas; `bun run test` di backend.

@@ -129,6 +129,47 @@ const admin = {
 	'audit.from': 'From',
 	'audit.to': 'To',
 	'audit.empty': 'No audit entries found',
+	// P7-1: how-to panel (RF-29), column help (RF-30) and readable actions.
+	'audit.help.title': 'How to read the audit log',
+	'audit.help.step1':
+		'Each row is one action: who did it, when, on what, and the details in the last column.',
+	'audit.help.step2':
+		'Role changes show the old roles and the new roles. A change made from the Users page appears twice: once from the Users page and once from the organization.',
+	'audit.help.step3':
+		'Approvals by the document creator themselves are marked "Self-approved".',
+	'audit.help.step4':
+		'Filter by action, target type or date range, then press Apply. Rows can never be edited or deleted.',
+	'audit.help.dismiss': 'Hide',
+	'audit.metadataHint':
+		'Details recorded with the action, for example old and new roles. Exports record who, what and when, never the exported content.',
+	'audit.meta.roleChange': '{{oldRoles}} → {{newRoles}}',
+	'audit.meta.removedRoles': 'Roles held: {{roles}}',
+	'audit.meta.selfApproved': 'Self-approved',
+	'audit.meta.fromUsersPage': 'via Users page',
+	'audit.actions.invitation.sent': 'Invitation sent',
+	'audit.actions.invitation.resent': 'Invitation resent',
+	'audit.actions.invitation.cancelled': 'Invitation cancelled',
+	'audit.actions.invitation.deleted': 'Invitation deleted',
+	'audit.actions.invitation.claimed': 'Invitation claimed',
+	'audit.actions.user.precreated': 'Account pre-created',
+	'audit.actions.user.deactivated': 'Account deactivated',
+	'audit.actions.user.restored': 'Account restored',
+	'audit.actions.user.deleted': 'Account deleted',
+	'audit.actions.role.created': 'Role created',
+	'audit.actions.role.updated': 'Role updated',
+	'audit.actions.role.deleted': 'Role deleted',
+	'audit.actions.member.added': 'Member added',
+	'audit.actions.member.removed': 'Member removed',
+	'audit.actions.member.roleChanged': 'Role changed',
+	'audit.actions.org.created': 'Organization created',
+	'audit.actions.quotation.approved': 'Quotation approved',
+	'audit.actions.sales_order.approved': 'Sales order approved',
+	'audit.actions.purchase_order.approved': 'Purchase order approved',
+	'audit.actions.payment.approved': 'Payment approved',
+	'audit.actions.expense_claim.approved': 'Expense claim approved',
+	'audit.actions.cash_advance.approved': 'Cash advance approved',
+	'audit.actions.payroll.approved': 'Payroll approved',
+	'audit.actions.export.performed': 'Data exported',
 
 	// Role change from the users table (M12-14): the organization's member
 	// edit moved here, so these keys replace `memberEdit.*`.

@@ -2655,3 +2655,26 @@ Seharusnya, file, migrasi, test, UAT, prompt), `menu-dan-form-per-role.md`
 tidak diubah.
 
 Tidak ada perubahan kode.
+
+## 2026-11-29 - P7-1 dikerjakan: dua jalur audit (ERP-0194)
+
+Grill P7-1 bersama Oki (29/11) menghasilkan revisi OA5/OA6: perubahan role,
+hapus anggota, dan aktif/nonaktif akun **tetap tercatat tetapi
+fire-and-forget**, karena ketiganya ditulis lewat Better Auth, bukan
+transaksi Drizzle. Jalur wajib ecordInTx (gagal audit = transaksi batal)
+disediakan untuk persetujuan sendiri (P7-3) dan ekspor (M12-16). Perubahan
+role dari halaman Pengguna sengaja tercatat dua baris (`meta.source`).
+Persetujuan sendiri = aksi `*.approved` biasa + `meta.self_approved`
+(OA7 a). Revisi ini **perlu dikonfirmasi Dafrin** sebelum PR di-merge.
+
+Kode: audit (repository/service/writer, 8 aksi dan sasaran baru), organisasi
+(audit ubah role dengan role lama dan baru, audit hapus anggota), halaman
+Pengguna (`source: user_admin`), penulis audit per modul sale,
+procurement, human_resource, payment; halaman Log Audit (nama tindakan
+terbaca, role lama -> baru, panel cara pakai); seeder `audit-demo`.
+
+Docs diperbarui: `bahan-keputusan-modul-oki.md` (OA5, OA6, OA7),
+`peta-kode-oki.md` (P7-1: revisi, file tambahan, test dikoreksi),
+`docs/database/docs.dbml` (catatan `audit.audit_logs`), UAT
+`uat/P7-1.md` (5/5 Valid lewat HTTP dan unit test; tampilan Log Audit
+belum diperiksa di browser).

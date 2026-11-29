@@ -6019,15 +6019,15 @@ Table audit.audit_logs {
   id text [pk]
   actor_user_id text [note: "Logical reference to auth.users.id. Cross-module FK intentionally omitted."]
   actor_email text [note: "Denormalized actor display for readability without joins."]
-  action text [not null, note: "Vocabulary guarded by application code (AUDIT_ACTIONS)."]
-  target_type text [not null, note: "'invitation' | 'user' | 'role' | 'member' | 'organization' | 'item' | 'warehouse' | ..."]
+  action text [not null, note: "Vocabulary guarded by application code (AUDIT_ACTIONS). P7-1 adds 'quotation.approved', 'sales_order.approved', 'purchase_order.approved', 'payment.approved', 'expense_claim.approved', 'cash_advance.approved', 'payroll.approved', 'export.performed'. A self-approval is the ordinary '*.approved' action with meta.self_approved = true (OA7 form a), never a separate action."]
+  target_type text [not null, note: "'invitation' | 'user' | 'role' | 'member' | 'organization' | 'item' | 'warehouse' | 'quotation' | 'sales_order' | 'purchase_order' | 'payment' | 'expense_claim' | 'cash_advance' | 'payroll_run' | 'export' | ..."]
   target_id text [not null]
   organization_id text [note: "Tenant scope; null for global (app-admin) actions. Logical reference to auth.organizations.id. Cross-module FK intentionally omitted. Validated through the Identity module contract."]
-  meta jsonb [note: "Action-specific payload (before/after, emails, role names)."]
+  meta jsonb [note: "Action-specific payload (before/after, emails, role names). member.roleChanged carries source ('organization' | 'user_admin'), userId, email, oldRoles[], newRoles[]; member.removed carries source, userId, email, roles[]; self-approvals carry self_approved = true; exports record who/what/when, never the exported content. No index on meta (no report filters it yet)."]
   ip_address text
   user_agent text
   created_at bigint [not null]
-  Note: "Append-only audit trail. Insert-only ledger, exempt from soft delete."
+  Note: "Append-only audit trail. Insert-only ledger, exempt from soft delete. Two write paths (P7-1): mandatory entries (self-approvals, exports) are inserted on the caller's transaction and a failed insert aborts the business change (OA5 b); optional entries are fire-and-forget. Member role changes, member removal and account activation/deactivation are fire-and-forget (OA5/OA6 revision 2026-11-29)."
   Indexes {
     created_at [name: 'audit_logs_created_at_idx']
     organization_id [name: 'audit_logs_organization_id_idx']

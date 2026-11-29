@@ -29,7 +29,7 @@ export class OrganizationMemberRoleAdapter implements IOrganizationMemberRolePor
 
 	async updateRolesByUser(
 		input: Parameters<IOrganizationMemberRolePort['updateRolesByUser']>[0],
-	): Promise<{ id: string; role: string }> {
+	): Promise<{ id: string; role: string; previousRole: string }> {
 		try {
 			return await this.organizations.updateMemberRolesByUser(
 				input.headers,
@@ -40,6 +40,7 @@ export class OrganizationMemberRoleAdapter implements IOrganizationMemberRolePor
 					callerRoles: input.callerRoles,
 					isPlatformAdmin: input.isPlatformAdmin,
 				},
+				input.actor,
 			);
 		} catch (error) {
 			if (error instanceof MemberNotFoundError) {
