@@ -1,3 +1,4 @@
+import { type AssertDoc, type DocFits, rawResponseDoc, responseDoc } from '@http/openapi';
 import { domainPlugin } from '@http/plugin';
 import { errorEnvelope, ok, okPaginated } from '@http/response';
 import { translator } from '@providers/i18n/translator';
@@ -5,11 +6,13 @@ import { container } from 'tsyringe';
 import { z } from 'zod';
 import { DOCUMENT_SERVICE_TOKEN } from '../constants/di';
 import {
+	publicDocumentViewSchema,
 	createDocumentShareSchema,
 	createDocumentTemplateSchema,
 	documentListQuerySchema,
 	issueDocumentSchema,
 } from '../contracts/document.contract';
+import type { TPublicDocumentView } from '../contracts/document.contract';
 import {
 	DocumentFileNotFoundError,
 	DocumentFileStateError,
@@ -17,6 +20,9 @@ import {
 	DocumentNotVoidableError,
 	DocumentShareNotFoundError,
 } from '../errors/document.errors';
+
+/** `/docs` must match the public share view (L-18). */
+export type TPublicDocumentDocs = AssertDoc<DocFits<TPublicDocumentView, typeof publicDocumentViewSchema>>;
 
 const documentIdParamsSchema = z.object({ id: z.uuid() });
 
@@ -201,11 +207,17 @@ export class PublicDocumentController {
 		})
 			.get('/:token', async ({ params }) => ok(await service.resolvePublicShare(params.token)), {
 				params: shareTokenParamsSchema,
-				detail: { description: 'A shared document by its public token (no session)' },
+				detail: {
+					description: 'A shared document by its public token (no session); 404 unknown, expired or revoked link',
+					...responseDoc(publicDocumentViewSchema, { errors: [404] }),
+				},
 			})
 			.get('/:token/file', async ({ params, redirect }) => redirect(await service.resolvePublicFile(params.token), 302), {
 				params: shareTokenParamsSchema,
-				detail: { description: "Redirects to a short-lived URL of the shared document's newest file (no session)" },
+				detail: {
+					description: "Redirects to a short-lived URL of the shared document's newest file (no session)",
+					...rawResponseDoc({ status: 302, description: 'Redirect to the file' }, [404]),
+				},
 			});
 	}
 }

@@ -924,6 +924,12 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   owner types), and an item without any cost cannot be approved until a price
   is entered; posting asks for confirmation; a rejection needs a reason that
   the requester sees. UAT `uat/PH-ADJ.md` 5/5 Valid.
+- ERP-0202 L-18 API documentation (2026-11-29, verified, not pushed): the
+  `/docs` page of the backend now shows, for every external endpoint (provider
+  webhooks, the license API, the website API and catalog, print data, document
+  share links, the customer portal), what to send and what comes back, success
+  and error, with the credential each one needs. The documented answers are
+  locked to the code by a type check. UAT `uat/L-18.md` 4/4 Valid.
 - ERP-0200 P7-3 approval rule K1 (2026-11-29): nobody approves their own
   document except the owner, who confirms a dialog and is recorded in the
   audit log ("approved by its creator"); applies to purchase requests,
