@@ -1,6 +1,7 @@
 import { container } from 'tsyringe';
 import { z } from 'zod';
 import { AppError } from '@http/errors';
+import { renderDoc } from '@http/openapi';
 import { domainPlugin } from '@http/plugin';
 import { ok } from '@http/response';
 import { INVOICE_DELIVERY_SERVICE_TOKEN } from '../constants/ar-di';
@@ -35,7 +36,17 @@ export class InvoiceRenderController {
 				if (!data) throw new RenderNotFoundError();
 				return ok(data);
 			},
-			{ detail: { description: 'Invoice and company profile for the invoice print view (render token, no session)' } },
+			{
+				detail: renderDoc(
+					'Invoice and company profile for the invoice print view (render token, no session); 404 for a missing, wrong or expired token',
+					{
+						invoice: 'The invoice with its lines, receipts and totals, as GET /sales/invoices/:id returns it',
+						profile: 'Company profile: name, address, contacts, logo, tax id',
+						banks: 'Bank accounts printed on the invoice: `vat` and `nonVat` (each null when not set)',
+					},
+					z.object({ org: z.string().describe('Organization of the invoice') }),
+				),
+			},
 		);
 	}
 }

@@ -55,6 +55,34 @@ conventions carry over from the prior backend implementation.
   `GET /inventory/public/v1/catalog/products` answers `okPaginated(...)`
   (rows in `data`, meta in `pagination`).
 
+## OpenAPI documentation (`/docs`, L-18)
+
+The backend serves one OpenAPI document at `/docs` (UI) and `/docs/json`,
+built from the route declarations; there is no hand-written spec (the old
+`docs/architecture/api/licensing.yaml` was removed).
+
+- **Request body.** A route that parses its body with zod in the handler
+  declares the same schema with `requestBodyDoc(schema)` from
+  `src/http/openapi.ts` (`{ multipart: true, filesField }` for form uploads).
+  Query parameters parsed in the handler: `queryDoc(schema)`.
+- **Response body.** `responseDoc(dataSchema, options)` wraps the schema of
+  `data` in the envelope of `src/http/response.ts` (`paginated: true` for
+  `okPaginated`; `status: 201`; `alsoStatus` for a 200 replay) and adds the
+  error envelope for 400, 500 and the listed `errors`. Files and redirects:
+  `rawResponseDoc`. Print-view data for the PDF renderer: `renderDoc`.
+- **Credentials.** `securityDoc('websiteApiKey' | 'licenseApiKey' |
+  'portalSession' | 'renderToken')`; the schemes are registered once in
+  `app.ts`.
+- **No drift.** The response schema lives in the module's `contracts/` and
+  the controller asserts it against what the service or presenter returns:
+  `export type TXDocs = AssertDoc<DocFits<TServiceResult, typeof xSchema>>`.
+  `DocFits` compares both directions on the JSON form (dates as ISO
+  strings), so a missing, extra or retyped field fails the type check.
+- **Scope.** Every external entry point (URL layout below) documents its
+  request and response, enforced by `test/unit/openapi-docs.test.ts`.
+  Internal web-admin routes are completed when a task touches their
+  controller.
+
 ## URL layout (ADR-0024)
 
 Each module mounts under its own prefix; there are **no URL aliases** (removed

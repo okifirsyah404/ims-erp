@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { formatBusinessDate, formatIdr, rupiahToMinor } from '../../src/lib/format';
-import { previewLineTotal, previewTotals } from '../../src/lib/quotation-api';
+import { percentDiscount, previewLineTotal, previewTotals } from '../../src/lib/quotation-api';
 import { terbilangRupiah } from '../../src/lib/terbilang';
 
 describe('quotation previews (mirror the server rules)', () => {
@@ -28,5 +28,15 @@ describe('document helpers', () => {
 		expect(rupiahToMinor('1234.56')).toBe(123_456);
 		expect(formatBusinessDate('2026-11-05', 'id')).toBe('5 November 2026');
 		expect(formatBusinessDate(null)).toBe('—');
+	});
+});
+
+describe('PH-SPH: discount as a percent (FU3)', () => {
+	test('10% of a Rp 1.000.000 line is Rp 100.000; out-of-range and empty percents are safe', () => {
+		expect(percentDiscount(rupiahToMinor('1000000'), '10')).toBe(rupiahToMinor('100000'));
+		expect(percentDiscount(rupiahToMinor('333'), '33.33')).toBe(11_099); // 110.99 rupiah, half-up
+		expect(percentDiscount(rupiahToMinor('1000'), '150')).toBe(rupiahToMinor('1000'));
+		expect(percentDiscount(rupiahToMinor('1000'), '')).toBe(0);
+		expect(percentDiscount(rupiahToMinor('1000'), '-5')).toBe(0);
 	});
 });

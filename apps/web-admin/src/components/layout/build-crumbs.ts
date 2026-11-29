@@ -70,6 +70,7 @@ const LABELS: Record<string, NavKey> = {
 	'/inventory/materials/$productId/edit': 'breadcrumb.quotationEdit',
 	'/inventory/stock': 'item.stock',
 	'/inventory/stock/adjustments': 'item.stockAdjustments',
+	'/inventory/stock/adjust': 'breadcrumb.adjustmentNew',
 	'/inventory/stock/movements': 'item.itemMovements',
 	'/inventory/stock/receive': 'item.stockReceive',
 	'/inventory/stock/issue': 'item.stockIssue',

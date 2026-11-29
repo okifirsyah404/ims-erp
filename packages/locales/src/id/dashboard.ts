@@ -76,6 +76,8 @@ const dashboard: Record<keyof typeof en, string> = {
 	'widget.projects.overdue': 'Lewat tanggal target',
 	'widget.projects.attention': 'Terlambat',
 
+	'widget.quotations.title': 'Penawaran kedaluwarsa',
+	'widget.quotations.expired': 'Penawaran terbuka yang lewat Berlaku sampai',
 	'widget.subscriptions.title': 'Langganan',
 	'widget.subscriptions.endingSoon': 'Berakhir dalam 30 hari',
 	'widget.subscriptions.expired': 'Sudah berakhir',

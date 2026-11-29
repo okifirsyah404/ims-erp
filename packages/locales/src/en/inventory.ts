@@ -146,6 +146,7 @@ const inventory = {
 	'adjustments.approvedBy': 'Approved by',
 	'adjustments.postedAt': 'Posted',
 	'adjustments.notes': 'Notes',
+	'adjustments.rejectionReason': 'Rejection reason',
 	'adjustments.notFound': 'Adjustment not found.',
 	'adjustments.lines': 'Lines',
 	'adjustments.noLines': 'This adjustment has no lines.',
@@ -173,6 +174,17 @@ const inventory = {
 	'adjustmentActions.rejected': 'Adjustment rejected',
 	'adjustmentActions.cancelled': 'Adjustment cancelled',
 	'adjustmentActions.posted': 'Adjustment posted to stock',
+	'adjustmentForm.savedDraft': 'Adjustment {{code}} saved as a draft',
+	'adjustmentForm.costByApprover': 'No price is entered here: lines that add stock use the item’s average cost, and the owner can change it when approving.',
+	'adjustmentApprove.title': 'Approve adjustment {{code}}',
+	'adjustmentApprove.description': 'Lines that add stock enter the stock at this unit cost. It is filled with the average cost; change it if needed.',
+	'adjustmentApprove.average': 'Average: {{value}}',
+	'adjustmentApprove.noAverage': 'No average yet: enter the price',
+	'adjustmentPost.title': 'Post adjustment {{code}} to stock?',
+	'adjustmentPost.description': 'Stock will change by the difference of each line and the change is booked to the inventory accounts. A posted adjustment cannot be undone.',
+	'adjustmentReject.title': 'Reject adjustment {{code}}',
+	'adjustmentReject.reason': 'Reason',
+	'adjustmentReject.reasonHint': 'Required. The requester sees it on the adjustment.',
 	'adjustmentActions.selfApprovalBlocked': 'You raised this adjustment, so a colleague or the owner has to approve it.',
 
 	// Adjustment form.
@@ -200,7 +212,6 @@ const inventory = {
 	'adjustmentForm.emptyLines': 'Add at least one line.',
 
 	'adjustmentForm.unitCost': 'Unit cost (Rp)',
-	'adjustmentForm.unitCostPlaceholder': 'Empty = average cost',
 	'adjustmentForm.reasonOpeningStock': 'Opening stock',
 	'value.title': 'Inventory value',
 	'value.description': 'Stock on hand at its moving-average cost (HPP), per item and warehouse. Receipts add at their cost; deliveries and decreases leave at the average.',

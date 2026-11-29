@@ -83,6 +83,8 @@ const dashboard = {
 	'widget.projects.overdue': 'Past target date',
 	'widget.projects.attention': 'Late',
 
+	'widget.quotations.title': 'Expired quotations',
+	'widget.quotations.expired': 'Open quotations past their valid-until date',
 	'widget.subscriptions.title': 'Subscriptions',
 	'widget.subscriptions.endingSoon': 'Ending within 30 days',
 	'widget.subscriptions.expired': 'Already expired',

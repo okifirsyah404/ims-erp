@@ -18,6 +18,7 @@ import type {
 	TApiResponse,
 	TPaginationResult,
 } from '@ims-erp/common';
+import { z } from 'zod';
 
 /**
  * Builds the request-scoped envelope metadata.
@@ -93,3 +94,44 @@ export function errorEnvelope(
 ): TApiResponse<null> {
 	return { ...buildMeta(status, message, requestId), data: null, errors };
 }
+
+// ---------------------------------------------------------------------------
+// Envelope schemas for the OpenAPI document (L-18). They describe what the
+// builders above produce; nothing here validates or changes a response.
+// ---------------------------------------------------------------------------
+
+/** One error of `errors[]` (P7-6): the field, the translation key and its values. */
+export const apiErrorMessageSchema = z.object({
+	field: z.string().nullable().optional().describe('Request field the error belongs to; absent for a request-level error'),
+	message: z.string().describe('Message in the request language'),
+	key: z.string().optional().describe('Translation key of the message (form error vocabulary)'),
+	params: z.record(z.string(), z.union([z.string(), z.number()])).optional().describe('Values interpolated into the message'),
+});
+
+const envelopeMeta = {
+	requestId: z.string().describe('Request id; quote it to support for a 500'),
+	status: z.number().int().describe('HTTP status, mirrored in the body'),
+	message: z.string().describe('Outcome in the request language'),
+	timestamp: z.number().int().describe('Unix milliseconds'),
+};
+
+/** The success envelope of `ok` / `created` / `noContent` around a `data` schema. */
+export function envelopeSchema<T extends z.ZodType>(data: T) {
+	return z.object({ ...envelopeMeta, data });
+}
+
+/** `pagination` of `okPaginated` (the shared `TPaginationMeta`). */
+export const paginationMetaSchema = z.object({
+	page: z.number().int(),
+	limit: z.number().int(),
+	total: z.number().int().describe('Rows across all pages'),
+	totalPages: z.number().int(),
+});
+
+/** The paginated envelope of `okPaginated` around a row schema. */
+export function paginatedEnvelopeSchema<T extends z.ZodType>(row: T) {
+	return z.object({ ...envelopeMeta, pagination: paginationMetaSchema, data: z.array(row) });
+}
+
+/** The error envelope of `errorEnvelope`: `data` is null and `errors` is always present. */
+export const errorEnvelopeSchema = z.object({ ...envelopeMeta, data: z.null(), errors: z.array(apiErrorMessageSchema) });

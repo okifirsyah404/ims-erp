@@ -262,6 +262,7 @@ export function installStockDoubles(): void {
 		async listLines() {
 			return [];
 		},
+		async setLineCosts() {},
 		async createLines() {
 			return [];
 		},

@@ -1307,6 +1307,7 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | POST | `/sales/quotations/:id/send` | org member + permission | `quotation:send` | `owner`, `sales` |
 | POST | `/sales/quotations/:id/share-link` | org member + permission | `quotation:send` | `owner`, `sales` |
 | POST | `/sales/quotations/:id/submit` | org member + permission | `quotation:submit` | `owner`, `sales` |
+| GET | `/sales/quotations/vat-rate` | org member + permission | `quotation:create` | `owner`, `sales` |
 | GET | `/sales/receipts` | org member + permission | `receipt:read` | `owner`, `finance` |
 | POST | `/sales/receipts/:id/reverse` | org member + permission | `receipt:reverse` | `owner`, `finance` |
 | GET | `/sales/returns` | org member + permission | `sales_return:read` | `owner`, `sales`, `warehouse`, `finance` |

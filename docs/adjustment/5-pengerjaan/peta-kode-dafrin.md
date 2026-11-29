@@ -574,6 +574,7 @@ Laporkan hanya: file yang diubah dan hasil test.
 | web-admin | `apps/web-admin/src/components/inventory/adjustment-detail.tsx` | Harga bisa diubah saat setujui (pemegang read_cost); konfirmasi posting; alasan tolak; toast |
 | locale | `packages/locales/src/{en,id}/inventory.ts`, `api.ts` | Teks |
 | test | `apps/backend/test/unit/adjustment.service.test.ts` | Harga dari rata-rata; tanpa rata-rata ditolak |
+| tambahan (dikerjakan 29/11) | `docs.dbml` + `drizzle/schemas/inventory.schema.ts` + migrasi ERP-0203 (`stock_adjustments.rejection_reason`); kontrak `adjustment.contract.ts`, repository + port (`setLineCosts`), `adjustment.controller.ts`; `inventory.seeder.ts`; web-admin `adjustment-decision-dialogs.tsx` (baru), `adjustment-list.tsx`, `lib/adjustment-api.ts`, `build-crumbs.ts`; locale `nav.ts`; test `stock-authorization.test.ts` + doubles | Kolom alasan tolak ditambahkan (tanpa itu pengaju tidak bisa melihat alasan); harga hanya untuk baris yang menambah stok; pesan baris ganda diperbaiki (`AdjustmentDuplicateLineError`); temuan UAT PH-ADJ-F1 s.d. F3 |
 
 - **Skema/migrasi:** Tidak.
 - **UAT:**
@@ -760,6 +761,7 @@ Laporkan hanya: file yang diubah dan hasil test.
 | web-admin | `apps/web-admin/src/routes/_authed/sales/quotes/$quotationId/index.tsx`, `apps/web-admin/src/routes/_authed/sales/quotes/index.tsx` | Badge Kedaluwarsa (turunan tanggal); konfirmasi; tombol Revisi |
 | locale | `packages/locales/src/{en,id}/sales.ts` | Teks FU3 |
 | test | `apps/backend/test/unit/quotation.service.test.ts`, `apps/web-admin/test/unit/quotation-helpers.test.ts` | Berlaku sampai wajib; diskon % → jumlah; PPN master |
+| tambahan (dikerjakan 29/11) | `docs.dbml` + `sale.schema.ts` + migrasi ERP-0204 (`vat_rate_reason`); `quotation.errors.ts`, `quotation.repository.ts` (filter `expired`), `quotation.controller.ts` (`GET /sales/quotations/vat-rate`); web-admin `lib/quotation-api.ts`, `dashboard-page.tsx` (kartu Penawaran kedaluwarsa); seeder `quotation-validity-demo.seeder.ts`; locale `dashboard.ts`, `api.ts`; `test-app.ts` | `exported-tax.service.ts` tidak diubah: `taxInForce` (B-33) sudah memberi tarif PPN bertanggal, jadi tidak menunggu Oki; temuan UAT PH-SPH-F1 (pesan urutan tanggal) |
 
 - **Skema/migrasi:** Mungkin: kolom alasan perubahan PPN di
   `sale.quotations` (OC4 "pengecualian per dokumen dengan alasan"); diskon %
@@ -1987,6 +1989,7 @@ Laporkan hanya: file yang diubah dan hasil test.
 | backend | `apps/backend/src/app/app.ts` | Gabungkan dokumen modul ke `/docs` (bukan hanya Better Auth); judul, versi, server |
 | docs | `docs/architecture/api/licensing.yaml` | Dihapus, diganti tautan ke `/docs` |
 | test | `apps/backend/test/unit/openapi-docs.test.ts` (baru) | Memastikan setiap rute eksternal punya request (bila ada body) dan response di dokumen OpenAPI |
+| tambahan (dikerjakan 29/11) | kontrak `project/contracts/license-api.contract.ts`, `product/contracts/product-listing.contract.ts`, `document/contracts/document.contract.ts`, `customer/contracts/portal-response.contract.ts` (baru); controller render `sale/controllers/invoice-render.controller.ts`, `human-resource/controllers/payslip.controller.ts`, `employee-document.controller.ts` | Skema respons di `contracts/` modul pemilik, dikunci ke tipe hasil service lewat `AssertDoc<DocFits<…>>`; helper tambahan `rawResponseDoc`, `queryDoc`, `renderDoc`, `securityDoc`; 50 operasi eksternal (termasuk render faktur, slip gaji, perjanjian kerja) |
 
 - **Skema/migrasi:** tidak.
 - **Test:** `apps/backend/test/unit/openapi-docs.test.ts` (baru).
