@@ -154,6 +154,7 @@ const api = {
 	'projects.siteAttendance.notCheckedIn': 'Check in before checking out',
 	'projects.siteAttendance.alreadyCheckedOut': 'This site visit is already checked out',
 	'projects.file.empty': 'The file is empty',
+	'projects.costEmployee': 'The employee of this cost was not found',
 	'projects.costVoided': 'This cost is already voided',
 	'sales.orderHasProject': 'This sales order has a project; cancel the project first',
 	'projects.bastNotFound': 'BAST not found in this project',

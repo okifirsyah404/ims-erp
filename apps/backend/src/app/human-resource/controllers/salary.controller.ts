@@ -66,6 +66,17 @@ export class SalaryController {
 				async ({ query, erp }) => ok(await service.recalculate((await context(erp)).scope, period(query))),
 				{ erp: { permission: ['payroll:calculate'] }, detail: { description: 'Recalculates PPh 21 and BPJS on the drafts of a month (ERP-0138)' } },
 			)
+			.post(
+				'/attendance',
+				async ({ query, erp }) => ok(await service.applyAttendance((await context(erp)).scope, period(query))),
+				{
+					erp: { permission: ['payroll:calculate'] },
+					detail: {
+						description:
+							'B-39: recomputes the attendance deductions (absent, unpaid leave, late, pro rata), the working and field days and the overtime pay of the drafts of a month from the schedule, attendance and approved overtime',
+					},
+				},
+			)
 			.get(
 				'/bp21.xml',
 				async ({ query, erp }) => {

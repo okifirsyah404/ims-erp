@@ -31,7 +31,12 @@ export const PAYSLIP_RENDER_KIND = 'payslip';
 /** Everything the payslip print view shows (grill-me Q34). */
 export type TPayslipRenderData = {
 	document: { id: string; code: string; title: string };
-	record: Pick<TEmployeeSalaryRecordSelect, 'period' | 'baseSalary' | 'allowances' | 'overtimePay' | 'bonus' | 'deductions' | 'netPay' | 'notes'> & {
+	record: Pick<
+		TEmployeeSalaryRecordSelect,
+		'period' | 'baseSalary' | 'allowances' | 'overtimePay' | 'bonus' | 'deductions' | 'netPay' | 'notes' | 'absenceDeduction' | 'unpaidLeaveDeduction' | 'lateDeduction' | 'prorateDeduction' | 'absentDays' | 'unpaidLeaveDays' | 'lateCount'
+	> & {
+		/** B-39: approved overtime hours behind the overtime pay. */
+		overtimeHours: number;
 		approvedAt: string | null;
 		approvedByName: string | null;
 	};
@@ -149,6 +154,15 @@ export class PayslipService {
 				overtimePay: record.overtimePay,
 				bonus: record.bonus,
 				deductions: record.deductions,
+				// B-39: the attendance deductions shown line by line on the slip.
+				absenceDeduction: record.absenceDeduction,
+				unpaidLeaveDeduction: record.unpaidLeaveDeduction,
+				lateDeduction: record.lateDeduction,
+				prorateDeduction: record.prorateDeduction,
+				absentDays: record.absentDays,
+				unpaidLeaveDays: record.unpaidLeaveDays,
+				lateCount: record.lateCount,
+				overtimeHours: Number(record.overtimeHours),
 				netPay: record.netPay,
 				notes: record.notes,
 				approvedAt: record.approvedAt?.toISOString() ?? null,

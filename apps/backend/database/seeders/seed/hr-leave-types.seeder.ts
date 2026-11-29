@@ -16,6 +16,8 @@ const LEAVE_TYPES = [
 	{ code: 'SPECIAL', name: 'Cuti khusus (menikah, melahirkan, duka)', attendanceStatus: 'leave', usesQuota: false, annualQuotaDays: 0 },
 	{ code: 'SICK', name: 'Sakit', attendanceStatus: 'sick', usesQuota: false, annualQuotaDays: 0 },
 	{ code: 'PERMIT', name: 'Izin', attendanceStatus: 'permit', usesQuota: false, annualQuotaDays: 0 },
+	// B-39 (PG-1): unpaid leave, deducted at the daily rate when the deduction is switched on.
+	{ code: 'UNPAID', name: 'Izin tanpa gaji', attendanceStatus: 'permit', usesQuota: false, annualQuotaDays: 0, isPaid: false },
 ] as const;
 
 /**
