@@ -29,16 +29,48 @@ export function periodDays(start: string, end: string): number {
 }
 
 /**
- * The renewal period: starts the day after the old end and lasts as long as
- * the old one (a perpetual or undated contract renews from today for a year).
+ * `date` + `months` calendar months; a day the target month lacks becomes
+ * its last day (31 Jan + 1 month = 28/29 Feb).
  */
-export function renewalPeriod(old: { startDate: string | null; endDate: string | null }, today: string): { startDate: string; endDate: string } {
-	if (!old.endDate) {
-		const nextYear = new Date(`${today}T00:00:00Z`);
-		nextYear.setUTCFullYear(nextYear.getUTCFullYear() + 1);
-		return { startDate: today, endDate: addDays(nextYear.toISOString().slice(0, 10), -1) };
-	}
+export function addMonths(date: string, months: number): string {
+	const [year, month, day] = date.split('-').map(Number);
+	const target = new Date(Date.UTC(year, month - 1 + months, 1));
+	const lastDay = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0)).getUTCDate();
+	target.setUTCDate(Math.min(day, lastDay));
+	return target.toISOString().slice(0, 10);
+}
+
+/** Calendar months of each billing cycle (`one_time` has none). */
+export const CYCLE_MONTHS: Record<string, number> = { monthly: 1, quarterly: 3, semi_annual: 6, annual: 12 };
+
+/**
+ * Whole calendar months a period covers (1 Mar 2027 – 29 Feb 2028 = 12), or
+ * null when it does not end the day before the same day of a later month.
+ */
+export function wholeMonths(start: string, end: string): number | null {
+	const next = addDays(end, 1);
+	const [startYear, startMonth] = start.split('-').map(Number);
+	const [nextYear, nextMonth] = next.split('-').map(Number);
+	const months = (nextYear - startYear) * 12 + (nextMonth - startMonth);
+	return months > 0 && addMonths(start, months) === next ? months : null;
+}
+
+/**
+ * The renewal period (B-14, T-2): starts the day after the old end and lasts
+ * the same number of **calendar** months, so 1 Mar 2027 – 29 Feb 2028 renews
+ * as 1 Mar 2028 – 28 Feb 2029 (not a day short or long over a leap day).
+ * A period that is not whole months renews by its billing cycle, and only
+ * then by its length in days. A perpetual or undated contract renews from
+ * today for a calendar year.
+ */
+export function renewalPeriod(
+	old: { startDate: string | null; endDate: string | null; billingCycle?: string | null },
+	today: string,
+): { startDate: string; endDate: string } {
+	if (!old.endDate) return { startDate: today, endDate: addDays(addMonths(today, 12), -1) };
 	const startDate = addDays(old.endDate, 1);
+	const months = (old.startDate ? wholeMonths(old.startDate, old.endDate) : null) ?? CYCLE_MONTHS[old.billingCycle ?? ''] ?? null;
+	if (months) return { startDate, endDate: addDays(addMonths(startDate, months), -1) };
 	const length = old.startDate ? periodDays(old.startDate, old.endDate) : 365;
 	return { startDate, endDate: addDays(startDate, length - 1) };
 }

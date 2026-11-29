@@ -918,6 +918,12 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   columns); it leaves Goods receipts, stays billable for what arrived, and the
   project budget keeps only the received value. Verified: backend 1667,
   web-admin 230, locales 110, migration applied, UAT `uat/B-32.md` all Valid.
+- ERP-0197 B-14 license renewals by calendar (2026-11-29): renewing 1 Mar
+  2027 – 29 Feb 2028 gives 1 Mar 2028 – 28 Feb 2029; a renewal paid or
+  activated early keeps the customer (and the keys) on the current contract
+  until the new period starts, and the contract page says when the keys move;
+  an application that has a contract or an API key keeps its code and source.
+  Verified: licensing tests 34, UAT `uat/B-14.md` all Valid.
 - ERP-0195 B-41 send quotations and invoices without n8n (2026-11-29): the
   quotation and invoice pages have a Send to the customer card: prepare the
   PDF once, then Download PDF, Copy link, WhatsApp (wa.me with a message and

@@ -176,7 +176,7 @@ export class LicenseApiService {
 		const found = await this.repository.findKeyWithContract(licenseKey);
 		if (!found || found.contract.licenseApplicationId !== client.applicationId) return null;
 		if ((await this.licensing.activatePaidRenewals(found.contract.id)) === 0) return found;
-		// The key moved to the renewal.
+		// The key may have moved to the renewal (paid, or its period started: B-14).
 		return this.repository.findKeyWithContract(licenseKey);
 	}
 

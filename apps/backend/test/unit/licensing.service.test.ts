@@ -8,9 +8,9 @@ import { beforeEach, describe, expect, test } from 'bun:test';
 import type { TLicenseApplicationSelect, TLicenseContractSelect, TLicenseKeySelect } from '@drizzle/schemas/project.schema';
 import { businessDateOf } from '@utils/business-date.util';
 import { contractBodySchema, keyBodySchema, type TContractRow } from '../../src/app/project/contracts/licensing.contract';
-import { ContractInvalidError, ContractStateError, LicenseKeyError } from '../../src/app/project/errors/licensing.errors';
+import { ApplicationLockedError, ContractInvalidError, ContractStateError, LicenseKeyError } from '../../src/app/project/errors/licensing.errors';
 import { LicensingService, type TLicenseContext } from '../../src/app/project/services/licensing.service';
-import { addDays, contractTiming, dueNoticeThreshold, generateLicenseKey, maskLicenseKey, renewalPeriod } from '../../src/app/project/utils/license';
+import { addDays, addMonths, contractTiming, dueNoticeThreshold, generateLicenseKey, maskLicenseKey, renewalPeriod, wholeMonths } from '../../src/app/project/utils/license';
 
 const CUSTOMER = '0190a1b2-0000-7000-8000-00000000c001';
 const OTHER = '0190a1b2-0000-7000-8000-00000000c002';
@@ -35,6 +35,8 @@ let voided: string[];
 let service: LicensingService;
 let notices: { data: Record<string, unknown>; dedupeKey?: string }[];
 let dedupeKeys: Set<string>;
+/** Applications that have an API key (B-14: their code is locked). */
+let apiKeyApps: Set<string>;
 
 const app = (id: string, source: 'own' | 'third_party', status: 'active' | 'retired' = 'active') =>
 	({ id, code: id.slice(-4), name: `App ${id.slice(-4)}`, source, status }) as TLicenseApplicationSelect;
@@ -53,6 +55,7 @@ beforeEach(() => {
 	events = [];
 	notices = [];
 	dedupeKeys = new Set();
+	apiKeyApps = new Set();
 	registered = [];
 	voided = [];
 	service = new LicensingService(
@@ -62,7 +65,12 @@ beforeEach(() => {
 			createApplication: async () => {
 				throw new Error('unused');
 			},
-			updateApplication: async () => null,
+			updateApplication: async (id, data) => {
+				const found = applications.find((item) => item.id === id);
+				return found ? Object.assign(found, data) : null;
+			},
+			applicationsInUse: async (ids) =>
+				new Set(ids.filter((id) => apiKeyApps.has(id) || contracts.some((contract) => contract.licenseApplicationId === id))),
 			paginateContracts: async () => ({ meta: { page: 1, limit: 20, total: contracts.length, totalPages: 1 }, data: contracts.map(row) }),
 			findContract: async (id) => {
 				const found = contracts.find((item) => item.id === id);
@@ -99,6 +107,15 @@ beforeEach(() => {
 						(!from || item.renewedFromContractId === from) &&
 						item.orderId &&
 						item.startDate,
+				),
+			listStartedRenewals: async (today, from) =>
+				contracts.filter(
+					(item) =>
+						item.status === 'active' &&
+						item.renewedFromContractId &&
+						(!from || item.renewedFromContractId === from) &&
+						item.startDate &&
+						item.startDate <= today,
 				),
 			async moveKeys(from, to, oldEnd, newEnd) {
 				const moved = keys.filter((key) => key.licenseContractId === from);
@@ -223,11 +240,20 @@ describe('license contracts', () => {
 		expect(contracts.find((item) => item.id === renewal.id)?.status).toBe('draft');
 		paid[RENEWAL_ORDER] = 1_000_000_00;
 		const detail = await service.get(manager, old.id); // reading the register runs the check
-		expect(detail.status).toBe('renewed');
+		// B-14 (T-2): paid early, the renewal is active but the customer stays on the old contract.
+		expect(detail).toMatchObject({ status: 'active', keySwitchOn: '2027-01-01', renewal: { status: 'active', startDate: '2027-01-01' } });
 		expect(contracts.find((item) => item.id === renewal.id)).toMatchObject({ status: 'active', activatedBy: null });
+		expect(keys[0]).toMatchObject({ licenseContractId: old.id, expiresOn: '2026-12-31' });
+		expect(await service.activatePaidRenewals(undefined, '2026-12-31')).toBe(0);
+		// The new period starts: the old contract is renewed and the keys move, once.
+		expect(await service.activatePaidRenewals(undefined, '2027-01-01')).toBe(1);
+		expect(contracts.find((item) => item.id === old.id)?.status).toBe('renewed');
 		expect(keys[0]).toMatchObject({ licenseContractId: renewal.id, expiresOn: '2027-12-31' });
-		expect(await service.activatePaidRenewals()).toBe(0);
-		expect(events.filter((event) => event.eventType === 'renewed')).toHaveLength(1);
+		expect(await service.activatePaidRenewals(undefined, '2027-01-02')).toBe(0);
+		expect(events.filter((event) => event.eventType === 'renewed').map((event) => (event as { result?: string }).result)).toEqual([
+			'scheduled',
+			'ok',
+		]);
 	});
 
 	test('activation needs a start date', async () => {
@@ -243,9 +269,57 @@ describe('license contracts', () => {
 		expect(renewal).toMatchObject({ status: 'draft', startDate: '2027-01-01', endDate: '2027-12-31', renewedFromContractId: id, contractValue: 1_200_000_00 });
 		await expect(service.renew(manager, id)).rejects.toBeInstanceOf(ContractStateError);
 		await service.activate(manager, renewal.id);
-		expect(contracts.find((item) => item.id === id)?.status).toBe('renewed');
+		// B-14: activated before 2027-01-01, the old contract keeps running until then.
+		expect(contracts.find((item) => item.id === id)?.status).toBe('active');
 		const detail = await service.get(manager, renewal.id);
-		expect(detail.renewedFrom?.id).toBe(id);
+		expect(detail).toMatchObject({ renewedFrom: { id }, keySwitchOn: '2027-01-01' });
+		expect(await service.switchStartedRenewals(undefined, '2027-01-01')).toBe(1);
+		expect(contracts.find((item) => item.id === id)?.status).toBe('renewed');
+	});
+
+	test('B-14: a renewal whose period already started switches over on activation', async () => {
+		const old = await draft({ startDate: '2025-01-01', endDate: '2025-12-31' });
+		await service.addKey(manager, old.id, keyBodySchema.parse({ licenseKey: 'VENDOR-KEY-0010' }));
+		await service.activate(manager, old.id);
+		const renewal = await service.renew(manager, old.id);
+		expect(renewal).toMatchObject({ startDate: '2026-01-01', endDate: '2026-12-31' });
+		await service.activate(manager, renewal.id);
+		expect(contracts.find((item) => item.id === old.id)?.status).toBe('renewed');
+		expect(keys[0].licenseContractId).toBe(renewal.id);
+		expect((await service.get(manager, renewal.id)).keySwitchOn).toBeNull();
+	});
+
+	test('B-14: no due reminder for a contract whose renewal is already active', async () => {
+		const old = await draft({ endDate: '2026-12-20' });
+		await service.activate(manager, old.id);
+		const renewal = await service.renew(manager, old.id);
+		await service.activate(manager, renewal.id);
+		expect(await service.publishDueNotices('2026-11-25')).toMatchObject({ processed: 0 });
+	});
+});
+
+describe('application code lock (B-14, T-3)', () => {
+	const body = (extra: Record<string, unknown> = {}) => ({ code: 'NEWCODE', name: 'App', vendor: null, source: 'third_party' as const, description: null, ...extra });
+
+	test('an unused application can change its code; one with a contract or an API key cannot', async () => {
+		expect((await service.updateApplication(VENDOR_APP, body())).code).toBe('NEWCODE');
+		await draft();
+		await expect(service.updateApplication(VENDOR_APP, body({ code: 'OTHER' }))).rejects.toBeInstanceOf(ApplicationLockedError);
+		await expect(service.updateApplication(VENDOR_APP, body({ source: 'own' }))).rejects.toBeInstanceOf(ApplicationLockedError);
+		// Name, vendor and description stay editable.
+		expect((await service.updateApplication(VENDOR_APP, body({ name: 'Renamed' }))).name).toBe('Renamed');
+		apiKeyApps.add(OWN_APP);
+		await expect(service.updateApplication(OWN_APP, body({ source: 'own' }))).rejects.toBeInstanceOf(ApplicationLockedError);
+	});
+
+	test('the list marks the applications in use', async () => {
+		await draft();
+		const list = await service.listApplications();
+		expect(list.map((item) => [item.id, item.inUse])).toEqual([
+			[VENDOR_APP, true],
+			[OWN_APP, false],
+			[RETIRED_APP, false],
+		]);
 	});
 });
 
@@ -278,6 +352,39 @@ describe('license rules', () => {
 	test('renewal period keeps the length; perpetual renews a year from today', () => {
 		expect(renewalPeriod({ startDate: '2026-03-01', endDate: '2026-05-31' }, '2026-05-20')).toEqual({ startDate: '2026-06-01', endDate: '2026-08-31' });
 		expect(renewalPeriod({ startDate: '2026-01-01', endDate: null }, '2026-11-06')).toEqual({ startDate: '2026-11-06', endDate: '2027-11-05' });
+	});
+
+	test('B-14 (T-2): calendar periods over a leap day', () => {
+		// 1 Mar 2027 – 29 Feb 2028 renews as 1 Mar 2028 – 28 Feb 2029, not a day short.
+		expect(renewalPeriod({ startDate: '2027-03-01', endDate: '2028-02-29', billingCycle: 'annual' }, '2028-02-01')).toEqual({
+			startDate: '2028-03-01',
+			endDate: '2029-02-28',
+		});
+		// And back into a leap year: 1 Mar 2027 – 29 Feb 2028 is a calendar year, as is 1 Mar 2026 – 28 Feb 2027.
+		expect(renewalPeriod({ startDate: '2026-03-01', endDate: '2027-02-28' }, '2027-02-01')).toEqual({ startDate: '2027-03-01', endDate: '2028-02-29' });
+		// A monthly contract: February is short, March is not.
+		expect(renewalPeriod({ startDate: '2027-02-01', endDate: '2027-02-28', billingCycle: 'monthly' }, '2027-02-20')).toEqual({
+			startDate: '2027-03-01',
+			endDate: '2027-03-31',
+		});
+		// Not whole months: the billing cycle decides; without one, the length in days.
+		expect(renewalPeriod({ startDate: '2026-01-10', endDate: '2026-12-31', billingCycle: 'annual' }, '2026-12-01')).toEqual({
+			startDate: '2027-01-01',
+			endDate: '2027-12-31',
+		});
+		expect(renewalPeriod({ startDate: '2026-01-10', endDate: '2026-01-19', billingCycle: 'one_time' }, '2026-01-15')).toEqual({
+			startDate: '2026-01-20',
+			endDate: '2026-01-29',
+		});
+	});
+
+	test('addMonths clamps to the month end; wholeMonths only for exact months', () => {
+		expect(addMonths('2027-01-31', 1)).toBe('2027-02-28');
+		expect(addMonths('2028-01-31', 1)).toBe('2028-02-29');
+		expect(addMonths('2027-11-15', 3)).toBe('2028-02-15');
+		expect(wholeMonths('2027-03-01', '2028-02-29')).toBe(12);
+		expect(wholeMonths('2026-03-01', '2026-05-31')).toBe(3);
+		expect(wholeMonths('2026-01-10', '2026-12-31')).toBeNull();
 	});
 
 	test('timing: due within the window, expired after the end, only when active', () => {
