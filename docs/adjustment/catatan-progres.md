@@ -2771,3 +2771,21 @@ Branch `feat/m12-16-d-ekspor-daftar`.
 - Ekspor karyawan tidak memuat NIK, NPWP dan nomor BPJS.
 - Tanpa perubahan skema.
 - UAT: [`5-pengerjaan/uat/M12-16-D.md`](5-pengerjaan/uat/M12-16-D.md), 5/5 Valid.
+
+## 2026-11-29 - M12-15 dibatalkan (KF-R3)
+
+Keputusan Oki (29/11, sesi grill): tidak ada pengguna, termasuk Pemilik dan
+admin aplikasi, yang boleh mereset kata sandi atau memberi kata sandi
+sementara untuk akun pengguna lain. Pengguna memulihkan akunnya sendiri lewat
+lupa kata sandi yang sudah ada di web-admin (`/forgot-password` mengirim
+tautan email, lalu `/reset-password`). Keterbatasan yang diterima: pemulihan
+butuh SMTP produksi (P7-7, Aqim).
+
+Docs diperbarui: `peta-kode-oki.md` (indeks no. 8 dan entri M12-15 ditandai
+dibatalkan, prompt AI dihapus), `rencana-perubahan-modul-oki.md`,
+`kekurangan-fitur.md` (KF-R3), `peta-halaman.md`, `README.md` langkah 8.
+Kolom Progres peta kode Oki diberi status baru ❌ Dibatalkan; ringkasan
+menjadi ✅ 2 · 🧪 3 · 🔄 0 · ⬜ 40 · ❌ 1 dari 46.
+Tidak ada berkas UAT. Baris lama di entri 28/11 tidak diubah.
+
+Tidak ada perubahan kode.
