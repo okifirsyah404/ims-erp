@@ -918,6 +918,12 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   columns); it leaves Goods receipts, stays billable for what arrived, and the
   project budget keeps only the received value. Verified: backend 1667,
   web-admin 230, locales 110, migration applied, UAT `uat/B-32.md` all Valid.
+- ERP-0204 PH-SPH quotation page (2026-11-29, verified, not pushed): a new
+  quotation is valid for 14 days by default and the valid-until date is
+  required; a line discount can be typed in rupiah or as a percent; the VAT
+  rate comes from the tax master and a different rate needs a reason kept on
+  the quotation; submitting and approving ask for confirmation; expired
+  quotations show on the dashboard. UAT `uat/PH-SPH.md` 6/6 Valid.
 - ERP-0200 P7-3 approval rule K1 (2026-11-29): nobody approves their own
   document except the owner, who confirms a dialog and is recorded in the
   audit log ("approved by its creator"); applies to purchase requests,

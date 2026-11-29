@@ -36,6 +36,14 @@ export class QuotationItemUnavailableError extends AppError {
 }
 
 /** A line discount is larger than the line itself. */
+/** OC4: a VAT rate other than the tax master's needs a reason on the document. */
+export class QuotationVatReasonRequiredError extends AppError {
+	constructor(masterRateBps: number) {
+		const percent = String(masterRateBps / 100);
+		super(422, 'sales.quotationVatReason', `The master VAT rate is ${percent}%; give a reason for a different rate`, { percent });
+	}
+}
+
 export class QuotationDiscountTooLargeError extends AppError {
 	constructor(line: number) {
 		super(422, 'sales.discountTooLarge', `Line ${line}: the discount exceeds the line amount`, { line });

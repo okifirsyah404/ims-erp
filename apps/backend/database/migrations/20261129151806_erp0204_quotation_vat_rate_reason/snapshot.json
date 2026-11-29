@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "e3b675fa-b116-488b-8cfe-8fd37198eb2b",
+  "prevIds": [
+    "6fa1bb6b-4480-4f2f-825d-4840a38f54a2"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "sale",
+        "quotations",
+        "vat_rate_reason"
+      ],
+      "writes": [
+        "s|col|sale.quotations.vat_rate_reason",
+        "n|col|sale.quotations.vat_rate_reason",
+        "e|col|sale.quotations.vat_rate_reason"
+      ],
+      "reads": [
+        "n|tbl|sale.quotations",
+        "n|sch|sale"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "sale",
+        "table": "quotations",
+        "name": "vat_rate_reason",
+        "type": "varchar(500)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

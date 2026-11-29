@@ -29,6 +29,7 @@ import { seedDemoProject } from './seed/project-demo.seeder';
 import { seedDemoLeads } from './seed/lead-demo.seeder';
 import { seedDemoSuppliers } from './seed/supplier-demo.seeder';
 import { seedInvoiceDemo } from './seed/invoice-demo.seeder';
+import { seedQuotationValidityDemo } from './seed/quotation-validity-demo.seeder';
 import { seedLicenseDemo } from './seed/license-demo.seeder';
 import { seedTicketDemo } from './seed/ticket-demo.seeder';
 import { seedCustomerHistoryDemo } from './seed/customer-history-demo.seeder';
@@ -104,6 +105,8 @@ export async function runSeeders(): Promise<void> {
 	await seedDemoSuppliers();
 	// B-42: one draft invoice without a sales order (dev only, needs an active customer).
 	await seedInvoiceDemo();
+	// PH-SPH: a sent quotation past its valid-until date (dev only).
+	await seedQuotationValidityDemo();
 	// B-14: one active license contract over a leap day (dev only, needs an active customer).
 	await seedLicenseDemo();
 	// B-31: one resolved, paid ticket out of warranty (dev only, needs an active customer).

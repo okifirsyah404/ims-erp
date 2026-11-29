@@ -1,0 +1,1 @@
+ALTER TABLE "sale"."quotations" ADD COLUMN "vat_rate_reason" varchar(500);

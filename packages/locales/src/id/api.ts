@@ -42,6 +42,7 @@ const api: Record<keyof typeof en, string> = {
 	'location.districtNotFound': 'Kecamatan tidak ditemukan',
 	'location.villageNotFound': 'Kelurahan/desa tidak ditemukan',
 
+	'sales.quotationVatReason': 'Tarif PPN di master pajak {{percent}}%. Isi alasan bila memakai tarif lain.',
 	'sales.quotationNotFound': 'Penawaran tidak ditemukan',
 	'procurement.supplierNotFound': 'Pemasok tidak ditemukan',
 	'procurement.supplierCodeTaken': 'Kode pemasok {{code}} sudah dipakai',
