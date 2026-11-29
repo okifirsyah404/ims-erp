@@ -918,6 +918,10 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   columns); it leaves Goods receipts, stays billable for what arrived, and the
   project budget keeps only the received value. Verified: backend 1667,
   web-admin 230, locales 110, migration applied, UAT `uat/B-32.md` all Valid.
+- ERP-0206 M12-14-D employee form and roles (2026-11-29, verified, not
+  pushed): the employee edit form only shows the member's roles and links to
+  the Users page, so saving an employee never removes a second role. UAT
+  `uat/M12-14-D.md` 2/2 Valid.
 - ERP-0200 P7-3 approval rule K1 (2026-11-29): nobody approves their own
   document except the owner, who confirms a dialog and is recorded in the
   audit log ("approved by its creator"); applies to purchase requests,

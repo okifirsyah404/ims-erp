@@ -57,16 +57,12 @@ const hr = {
 	'form.employmentType': 'Employment type',
 	'form.workType': 'Work type',
 	'form.hireDate': 'Hire date',
+	'form.rolesOnUsersPage': 'Roles are managed on the Users page (a member can hold several). Saving this form never changes them.',
+	'form.openUsersPage': 'Open the Users page',
 	'form.role': 'Organization role',
 	'form.roleHint': 'Access level inside the organization.',
 	'form.roleNoMember':
 		'This employee has no organization membership yet; the role is granted when the invitation is claimed.',
-	'form.roleReadOnly': 'You can see these roles but not change them; ask an organization owner or admin.',
-	'form.rolesMultiple':
-		'This member holds several roles today; saving the dropdown replaces them with one.',
-	'form.rolesLocked':
-		'Roles you cannot change are hidden: {{roles}}. Only an owner can change them.',
-	'form.saveRole': 'Save role',
 	'form.employeeCode': 'Employee code',
 	'form.inviteAndCreate': 'Invite & create',
 	'form.cancel': 'Cancel',

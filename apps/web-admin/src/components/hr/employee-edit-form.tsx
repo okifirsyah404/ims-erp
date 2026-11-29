@@ -1,9 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useNavigate } from '@tanstack/react-router';
+import { Link, useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { erpRoleLabel } from '@ims-erp/common';
+import { Badge } from '@ims-erp/ui/components/badge';
 import { Button } from '@ims-erp/ui/components/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@ims-erp/ui/components/card';
 import { DatePicker } from '@ims-erp/ui/components/date-picker';
@@ -24,8 +25,7 @@ import {
 	PTKP_STATUSES,
 	type TPtkpStatus,
 } from '@/lib/hr-api';
-import { organizationMembersQueryOptions, updateMemberRole } from '@/lib/organization-api';
-import { useAssignableOrgRoles } from '@/lib/use-caller-org-roles';
+import { organizationMembersQueryOptions } from '@/lib/organization-api';
 import { usePermission } from '@/lib/use-permission';
 
 /**
@@ -69,16 +69,12 @@ export function EmployeeEditForm({ employee }: { employee: TEmployee }) {
 
 	const back = () => void navigate({ to: '/hr/employees/$employeeId', params: { employeeId: employee.id } });
 
-	// The organization role is a membership fact, not an employee column, so it
-	// is saved through the organization member endpoint (the same one the
-	// organization member page uses) rather than `PATCH /human-resources/...`.
+	// M12-14-D (KF-R2): the organization roles are a membership fact managed on
+	// the Users page (several roles per member, M12-14). This form only shows
+	// them, so saving an employee can never overwrite a member's roles.
 	// A pending invite has no membership row yet: the roles land on claim.
-	//
-	// The card always renders (the roles are worth seeing even without the
-	// grant), but only a caller holding `member.update` can change them. UX
-	// only: the backend re-checks every assignment.
 	const organizationId = employee.organizationId;
-	const canUpdateRoles = usePermission('member.update');
+	const canManageUsers = usePermission('member.update');
 	const members = useQuery({
 		...organizationMembersQueryOptions(organizationId ?? '', 1, 100),
 		enabled: Boolean(organizationId && employee.userId),
@@ -88,32 +84,6 @@ export function EmployeeEditForm({ employee }: { employee: TEmployee }) {
 		.split(',')
 		.map((role) => role.trim())
 		.filter(Boolean);
-	const { roles: assignableRoles } = useAssignableOrgRoles(organizationId, currentRoles);
-	// `null` until the user edits: the member query is async, so the saved role
-	// is derived at render, not copied in an effect.
-	const [role, setRole] = useState<string | null>(null);
-	// One role in the dropdown, like `/admin/users` (the invite dialog). A
-	// member that already holds several keeps the first until the user picks.
-	const chosen = role ?? currentRoles[0] ?? 'member';
-	const effectiveRole = assignableRoles.includes(chosen as never)
-		? chosen
-		: assignableRoles.includes('member')
-			? 'member'
-			: (assignableRoles[0] ?? 'member');
-	const hiddenRoles = currentRoles.filter((roleName) => !assignableRoles.includes(roleName as never));
-
-	const saveRoles = useMutation({
-		mutationFn: () => {
-			if (!organizationId || !member) throw new Error('No organization membership');
-			// Single-role dropdown: the save replaces the whole comma-joined set.
-			return updateMemberRole(organizationId, member.id, [effectiveRole]);
-		},
-		onSuccess: async () => {
-			toast.success(t('hr:form.saved'));
-			await queryClient.invalidateQueries({ queryKey: ['organizations', organizationId, 'members'] });
-		},
-		onError: (error: Error) => toast.error(error.message),
-	});
 
 	const save = useMutation({
 		mutationFn: () =>
@@ -232,28 +202,17 @@ export function EmployeeEditForm({ employee }: { employee: TEmployee }) {
 							</SelectContent>
 						</Select>
 					</div>
-					{/* Organization role sits with the other employment fields (a
-					    membership fact, saved through the organization member
-					    endpoint); only the write controls are gated. */}
+					{/* M12-14-D: the roles are shown, never saved from here. */}
 					<div className='space-y-2'>
-						<Label htmlFor='employee-role'>{t('hr:form.role')}</Label>
+						<Label>{t('hr:form.role')}</Label>
 						{member ? (
-							<Select
-								value={effectiveRole}
-								disabled={!canUpdateRoles}
-								onValueChange={(value: string | null) => setRole(value ?? 'member')}
-							>
-								<SelectTrigger id='employee-role' className='w-full'>
-									<SelectValue />
-								</SelectTrigger>
-								<SelectContent>
-									{assignableRoles.map((roleName) => (
-										<SelectItem key={roleName} value={roleName}>
-											{erpRoleLabel(roleName, i18n.language)}
-										</SelectItem>
-									))}
-								</SelectContent>
-							</Select>
+							<div className='flex flex-wrap gap-1'>
+								{currentRoles.map((roleName) => (
+									<Badge key={roleName} variant='secondary'>
+										{erpRoleLabel(roleName, i18n.language)}
+									</Badge>
+								))}
+							</div>
 						) : (
 							<p className='text-sm text-muted-foreground'>{t('hr:form.roleNoMember')}</p>
 						)}
@@ -268,24 +227,10 @@ export function EmployeeEditForm({ employee }: { employee: TEmployee }) {
 					</div>
 					{member && (
 						<div className='flex flex-wrap items-center gap-2 sm:col-span-2'>
-							<p className='text-xs text-muted-foreground'>
-								{canUpdateRoles ? t('hr:form.roleHint') : t('hr:form.roleReadOnly')}
-								{hiddenRoles.length > 0 &&
-									` ${t('hr:form.rolesLocked', {
-										roles: hiddenRoles.map((roleName) => erpRoleLabel(roleName, i18n.language)).join(', '),
-									})}`}
-								{currentRoles.length > 1 && ` ${t('hr:form.rolesMultiple')}`}
-							</p>
-							{canUpdateRoles && (
-								<Button
-									type='button'
-									size='sm'
-									variant='outline'
-									className='ml-auto'
-									disabled={saveRoles.isPending || effectiveRole === member.role}
-									onClick={() => saveRoles.mutate()}
-								>
-									{t('hr:form.saveRole')}
+							<p className='text-xs text-muted-foreground'>{t('hr:form.rolesOnUsersPage')}</p>
+							{canManageUsers && (
+								<Button type='button' size='sm' variant='outline' className='ml-auto' render={<Link to='/admin/users' />}>
+									{t('hr:form.openUsersPage')}
 								</Button>
 							)}
 						</div>

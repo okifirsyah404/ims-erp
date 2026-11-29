@@ -2239,6 +2239,18 @@ tidak dipakai.
 
 Tidak ada perubahan kode.
 
+## 2026-11-29 - M12-14-D Form ubah karyawan tidak menimpa peran (ERP-0206)
+
+Branch `feat/m12-14-d-role-karyawan`, belum di-push.
+
+- Form **Ubah karyawan** sekarang hanya **menampilkan** peran anggota
+  (lencana) dengan tombol **Buka halaman Pengguna**; peran diatur di halaman
+  Pengguna (beberapa peran per anggota, M12-14).
+- Menyimpan data karyawan tidak lagi mengganti peran: anggota dengan dua
+  peran tetap punya keduanya.
+- Tanpa perubahan backend dan skema.
+- UAT: [`5-pengerjaan/uat/M12-14-D.md`](5-pengerjaan/uat/M12-14-D.md), 2/2 Valid.
+
 ## 2026-11-29 - P7-3 Aturan persetujuan K1 (ERP-0200)
 
 Branch `feat/p7-3-aturan-k1`.

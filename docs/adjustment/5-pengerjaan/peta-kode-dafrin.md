@@ -1357,6 +1357,7 @@ Laporkan hanya: file yang diubah dan hasil test.
 | web-admin | `apps/web-admin/src/components/hr/employee-edit-form.tsx` | Role tampil baca saja + tautan ke halaman Pengguna, atau simpan dengan mempertahankan role lain (keputusan bersama Oki) |
 | locale | `packages/locales/src/{en,id}/hr.ts` | Teks tautan |
 | test | `apps/web-admin/test/unit/` (helper gabung role bila dibuat) | Role lain tetap |
+| dikerjakan 29/11 | — | Dipilih "role tampil baca saja + tautan ke halaman Pengguna"; helper gabung role tidak dibuat (form tidak menyimpan role); empat kunci hr yang tidak terpakai dihapus |
 
 - **Skema/migrasi:** Tidak.
 - **UAT:**

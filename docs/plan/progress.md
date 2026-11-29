@@ -12,6 +12,25 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-11-29 - M12-14-D employee edit form no longer overwrites roles (ERP-0206)
+
+**Scope.** Step 8 task M12-14-D (KF-R2, Dafrin's part of M12-14), branch
+`feat/m12-14-d-role-karyawan` from `main` (`d3cd6c7c`). Web-admin only; no
+backend, schema or migration change; `docs/database/` not involved.
+
+**Decision.** Of the two options in the task entry, the roles are shown read
+only (badges) with a link to the Users page, which manages several roles per
+member (M12-14). The employee form no longer calls `updateMemberRole`, so
+saving an employee can never replace a member's role set with one role. The
+single-role dropdown, "Save role" and their four hint keys are removed (en/id).
+
+**Checks.**
+- `bun run test` (root): 8/8 (backend 1762, web-admin 241, locales 110, web-landing 25, portal 70, web-employee 5, react-email 6). `bun run lint`: 0 errors (web-admin warnings unchanged at 20). tsc web-admin clean.
+- UAT `docs/adjustment/5-pengerjaan/uat/M12-14-D.md`: 2/2 Valid (browser as `aqim_seed` on `EMP-00006` with roles `member,hr`: roles shown as badges, nickname saved, `auth.members.role` still `member,hr`).
+
+**Next task.** M12-16-D (export of Dafrin's module lists) when Oki's export
+pattern (M12-16) is in `main`; B-39 and B-48 after B-45 (PR #199).
+
 ## 2026-11-29 - P7-3 shared K1 maker-checker rule (ERP-0200)
 
 **Scope.** Step 7 task P7-3 = B-1 (K1, A1, B-1, X-2), from `main`
