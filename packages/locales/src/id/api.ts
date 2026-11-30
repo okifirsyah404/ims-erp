@@ -582,6 +582,8 @@ const api: Record<keyof typeof en, string> = {
 	'accounting.taxTypeOverlap':
 		'Periode berlaku bertabrakan dengan tarif yang ada untuk kode pajak ini',
 	'accounting.taxTypeInUse': 'Jenis pajak masih digunakan',
+	'accounting.taxTypeLocked':
+		'Tarif ini sudah berlaku atau sudah dipakai. Buat baris tarif baru dengan tanggal berlaku baru.',
 	'accounting.taxRateNotFound': 'Tidak ada tarif pajak aktif untuk tanggal ini',
 	'accounting.taxRecordNotFound': 'Catatan pajak tidak ditemukan',
 	'accounting.taxRecordPeriodTaken':

@@ -3197,3 +3197,35 @@ lint 0 error, tsc, `validate-dbml` OK, seed dua kali di database buangan).
 **UAT browser belum dijalankan** (arahan pengguna).
 [`5-pengerjaan/uat/M06-2.md`](5-pengerjaan/uat/M06-2.md) memuat 5 langkah
 dengan bukti test unit saja. Peta kode no. 24 🔄.
+
+## 2026-11-30 - M10-1 Jenis pajak memakai kosakata server dikerjakan (ERP-0219), belum UAT browser
+
+Branch `feat/erp-0219-tax-type-vocabulary`. Grill 30/11 lewat opencode
+question; keputusan Oki di sesi kerja (melebar dari entri, entri peta kode
+diperbarui di PR yang sama):
+- **Ubah tarif:** UAT 2 tidak bisa jalan karena server tidak menerima `rate`
+  saat ubah. Diputuskan: tarif, dasar, dan "termasuk pajak" bisa diubah hanya
+  selama baris **belum berlaku** dan **belum dipakai** catatan pajak,
+  pemotongan, kuitansi (sale), atau pembayaran (payment); selain itu ditolak
+  dan tarif baru = baris baru (D7). Kunci "sudah berlaku" ditambahkan setelah
+  cek sistem pajak: PPN dibaca dari kodenya dan disalin ke dokumen, sehingga
+  tidak pernah tercatat "dipakai".
+- **Jenis, kode, berlaku mulai** tidak bisa diubah setelah disimpan
+  (pembayaran pemasok mewajibkan jenis `pph`; sale membaca PPN/PPH23 dari kode).
+- **Hapus** ditolak bila dirujuk modul mana pun (sale dan payment lewat dua
+  metode kontrak baru); list membawa `inUse`.
+- Form memuat semua isian kontrak; keterangan menu untuk enam sub-menu Pajak.
+- UAT 1 memakai kode `PPH23-UAT` dan tanggal mulai besok, karena `PPH23` seed
+  sudah berlaku tanpa tanggal akhir.
+- K12: satu organisasi, `organization_id` tetap; tidak ada perubahan.
+
+Hasil: form jenis pajak memakai `ppn/pph/ppn_input/ppn_output/other`, aksi
+Ubah, kolom Jenis, ikon gembok dan legenda, teks bantuan isian dan kolom,
+keadaan kosong dengan tombol; seeder `PPN_IN`. Cek otomatis hijau (backend
+1917, web-admin 267, locale 110 dengan `--timeout 60000`, lint 0 error, tsc,
+`validate-dbml` OK, seed dua kali di database buangan).
+
+**UAT browser belum dijalankan** (arahan Oki).
+[`5-pengerjaan/uat/M10-1.md`](5-pengerjaan/uat/M10-1.md) memuat 6 langkah
+dengan bukti test otomatis sebagai catatan sementara. Peta kode no. 16 🔄.
+PR draf #225 (menunggu UAT browser).

@@ -5,9 +5,19 @@ import type {
 	TWithholdingTaxRecordSelect,
 } from '@drizzle/schemas/tax.schema';
 import type { TPaginationResult } from '@ims-erp/common';
+import { PAYMENT_LEDGER_GATEWAY_TOKEN } from '@app/payment/constants/di';
+import type { IPaymentLedgerGateway } from '@app/payment/contracts/payment-ledger.gateway.interface';
+import { EXPORTED_INVOICE_SERVICE_TOKEN } from '@app/sale/constants/ar-di';
+import type { IExportedInvoiceService } from '@app/sale/contracts/exported-invoice.contract';
+import { businessDateOf } from '@utils/business-date.util';
 import { inject, injectable } from 'tsyringe';
 import { TAX_REPOSITORY_TOKEN } from '../constants/di';
-import type { TTaxRepository, TTaxPaginationRequest, TTaxRecordPaginationRequest } from '../contracts/tax.repository.interface';
+import type {
+	TTaxRepository,
+	TTaxPaginationRequest,
+	TTaxRecordPaginationRequest,
+	TTaxTypePatch,
+} from '../contracts/tax.repository.interface';
 import {
 	TaxRateNotFoundError,
 	TaxRecordLockedError,
@@ -15,6 +25,7 @@ import {
 	TaxRecordPeriodTakenError,
 	TaxTransitionError,
 	TaxTypeInUseError,
+	TaxTypeLockedError,
 	TaxTypeNotFoundError,
 	TaxTypeOverlapError,
 	WithholdingLockedError,
@@ -65,6 +76,13 @@ export type TCreateTaxTypeInput = {
 	isActive: boolean;
 };
 
+/**
+ * A rate row as the list returns it (M10-1). `inUse` is true when the rate is
+ * locked: already in force (start date on or before today, Asia/Jakarta) or
+ * referenced by a tax record, a withholding row, a sale receipt or a payment.
+ */
+export type TTaxTypeView = TTaxSelect & { inUse: boolean };
+
 export type TCreateTaxRecordInput = {
 	taxTypeId: string;
 	periodYear: number;
@@ -100,17 +118,63 @@ export type TRecapLine = {
 export class TaxService {
 	constructor(
 		@inject(TAX_REPOSITORY_TOKEN) private readonly repo: TTaxRepository,
+		/** M10-1: receipts that copied a withholding rate (sale contract). */
+		@inject(EXPORTED_INVOICE_SERVICE_TOKEN)
+		private readonly invoices: Pick<IExportedInvoiceService, 'countReceiptsByWithholdingTaxIds'>,
+		/** M10-1: payments that withheld at a rate (payment contract). */
+		@inject(PAYMENT_LEDGER_GATEWAY_TOKEN)
+		private readonly payments: Pick<IPaymentLedgerGateway, 'countByWithholdingTaxIds'>,
 	) {}
 
 	/* -------------------------------------------------------------- *
 	 * Tax types (effective-dated rates)
 	 * -------------------------------------------------------------- */
 
-	/** Fetches one page of the tenant's tax types. */
+	/**
+	 * How many live rows of any module reference each tax type (M10-1): tax
+	 * records and withholding rows here, receipts in sale, payments in payment.
+	 * Soft-deleted rows do not count; every other status does, because those
+	 * rows copied the rate.
+	 */
+	private async countUsage(
+		organizationId: string,
+		ids: readonly string[],
+	): Promise<Map<string, number>> {
+		const usage = new Map<string, number>();
+		if (ids.length === 0) return usage;
+		const sources = await Promise.all([
+			this.repo.countReferencesByTaxTypeIds(organizationId, ids),
+			this.invoices.countReceiptsByWithholdingTaxIds(organizationId, ids),
+			this.payments.countByWithholdingTaxIds(organizationId, ids),
+		]);
+		for (const source of sources) {
+			for (const [id, value] of source) usage.set(id, (usage.get(id) ?? 0) + value);
+		}
+		return usage;
+	}
+
+	/** True when the rate row may no longer be re-rated (M10-1). */
+	private static isLocked(row: TTaxSelect, usage: number, today: string): boolean {
+		return usage > 0 || row.effectiveFrom <= today;
+	}
+
+	/** Fetches one page of the tenant's tax types with their lock flag. */
 	async listTaxTypes(
 		request: TTaxPaginationRequest,
-	): Promise<TPaginationResult<TTaxSelect>> {
-		return this.repo.paginateTaxTypes(request);
+	): Promise<TPaginationResult<TTaxTypeView>> {
+		const page = await this.repo.paginateTaxTypes(request);
+		const usage = await this.countUsage(
+			request.organizationId,
+			page.data.map((row) => row.id),
+		);
+		const today = businessDateOf();
+		return {
+			...page,
+			data: page.data.map((row) => ({
+				...row,
+				inUse: TaxService.isLocked(row, usage.get(row.id) ?? 0, today),
+			})),
+		};
 	}
 
 	async getTaxType(organizationId: string, id: string): Promise<TTaxSelect> {
@@ -144,19 +208,33 @@ export class TaxService {
 	}
 
 	/**
-	 * Updates name, active flag, or end date. The start date and code are the
-	 * row's identity and are not editable. An end-date change is re-checked
-	 * against the other rows of the same code.
+	 * Updates a rate row (M10-1). Code, kind and start date are the row's
+	 * identity and are not editable. Name, active flag and end date always are;
+	 * rate, base and inclusive flag only while the row is unlocked (not yet in
+	 * force and not referenced). Sending a locked field with its current value
+	 * is accepted. An end-date change is re-checked against the other rows of
+	 * the same code.
 	 *
 	 * @throws TaxTypeNotFoundError 404
+	 * @throws TaxTypeLockedError 409 when a locked field changes
 	 * @throws TaxTypeOverlapError 409 when the new end date overlaps a sibling
 	 */
 	async updateTaxType(
 		id: string,
-		patch: Partial<{ name: string; isActive: boolean; effectiveTo: string | null }>,
+		patch: TTaxTypePatch,
 		ctx: TTaxActionContext,
 	): Promise<TTaxSelect> {
 		const current = await this.getTaxType(ctx.organizationId, id);
+		const changesRate =
+			(patch.rate !== undefined && Number(patch.rate) !== Number(current.rate)) ||
+			(patch.baseType !== undefined && patch.baseType !== current.baseType) ||
+			(patch.isInclusive !== undefined && patch.isInclusive !== current.isInclusive);
+		if (changesRate) {
+			const usage = await this.countUsage(ctx.organizationId, [id]);
+			if (TaxService.isLocked(current, usage.get(id) ?? 0, businessDateOf())) {
+				throw new TaxTypeLockedError();
+			}
+		}
 		if (patch.effectiveTo !== undefined) {
 			const siblings = await this.repo.findTaxTypesByCode(
 				ctx.organizationId,
@@ -177,15 +255,17 @@ export class TaxService {
 	}
 
 	/**
-	 * Soft deletes a rate row. Refused while recaps or withholding rows still
-	 * reference the tax type, so history stays readable.
+	 * Soft deletes a rate row. Refused while any module still references the
+	 * tax type (recaps, withholding rows, sale receipts, payments; M10-1), so
+	 * history stays readable. A row already in force but never referenced may
+	 * still be removed.
 	 *
 	 * @throws TaxTypeInUseError 409
 	 */
 	async removeTaxType(id: string, ctx: TTaxActionContext): Promise<void> {
 		await this.getTaxType(ctx.organizationId, id);
-		const refs = await this.repo.countReferencesToTaxType(ctx.organizationId, id);
-		if (refs > 0) throw new TaxTypeInUseError();
+		const usage = await this.countUsage(ctx.organizationId, [id]);
+		if ((usage.get(id) ?? 0) > 0) throw new TaxTypeInUseError();
 		const removed = await this.repo.softDeleteTaxType(ctx.organizationId, id);
 		if (!removed) throw new TaxTypeNotFoundError();
 	}

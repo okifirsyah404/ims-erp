@@ -21,9 +21,18 @@ export class ExportedInvoiceService implements IExportedInvoiceService {
 		@inject(INVOICE_REPOSITORY_TOKEN)
 		private readonly invoices: Pick<
 			TInvoiceRepository,
-			'findById' | 'update' | 'countDraftsInWindow' | 'listTaxInvoicesInRange' | 'listItems'
+			| 'findById'
+			| 'update'
+			| 'countDraftsInWindow'
+			| 'listTaxInvoicesInRange'
+			| 'listItems'
+			| 'countReceiptsByWithholdingTaxIds'
 		>,
 	) {}
+
+	countReceiptsByWithholdingTaxIds(organizationId: string, taxIds: readonly string[]): Promise<Map<string, number>> {
+		return this.invoices.countReceiptsByWithholdingTaxIds(organizationId, taxIds);
+	}
 
 	findById(organizationId: string, id: string, tx?: unknown): Promise<TInvoiceSelect | null> {
 		return this.invoices.findById(organizationId, id, tx);

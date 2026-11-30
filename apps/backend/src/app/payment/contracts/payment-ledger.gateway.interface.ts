@@ -21,6 +21,12 @@ export interface IPaymentLedgerGateway {
 	/** Payments not yet executed: the month-end close checklist count. */
 	countOpen(organizationId: string): Promise<number>;
 
+	/**
+	 * Live payments per withholding tax row (M10-1). The tax module counts them
+	 * before it lets a rate row be re-rated or removed.
+	 */
+	countByWithholdingTaxIds(organizationId: string, taxIds: readonly string[]): Promise<Map<string, number>>;
+
 	/** All allocations of a payment (F7 reversal rolls each one back). */
 	listAllocations(organizationId: string, paymentId: string, tx?: unknown): Promise<TPaymentAllocationSelect[]>;
 

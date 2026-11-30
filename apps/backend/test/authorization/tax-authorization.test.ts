@@ -30,6 +30,8 @@ const TAX_RECORD_ID = '01920000-0000-7000-8000-0000000000ab';
 const WITHHOLDING_ID = '01920000-0000-7000-8000-0000000000ac';
 
 let app: Elysia<any, any, any, any, any, any>;
+const createTaxTypeMock = mock(async (input: unknown) => input);
+const updateTaxTypeMock = mock(async (_id: string, patch: unknown) => patch);
 
 const jsonRequest = (
 	method: string,
@@ -58,14 +60,15 @@ const ROUTES: ReadonlyArray<{
 		method: 'POST',
 		path: '/taxes',
 		body: {
-			code: 'PPN',
-			name: 'PPN',
-			taxType: 'vat',
-			rate: '11',
+			code: 'PPH23-UAT',
+			name: 'PPh 23',
+			taxType: 'pph',
+			rate: '2',
 			effectiveFrom: '2026-01-01',
 		},
 	},
 	{ method: 'PATCH', path: `/taxes/${TAX_TYPE_ID}`, body: { name: 'PPN' } },
+	{ method: 'PATCH', path: `/taxes/${TAX_TYPE_ID}`, body: { rate: '2.5' } },
 	{ method: 'DELETE', path: `/taxes/${TAX_TYPE_ID}` },
 	{ method: 'GET', path: '/taxes/recap', body: undefined },
 	{ method: 'GET', path: '/taxes/export.csv' },
@@ -154,8 +157,8 @@ beforeAll(async () => {
 	const serviceStub = {
 		listTaxTypes: mock(async () => ({ data: [], meta: { page: 1, limit: 20, total: 0, totalPages: 1 } })),
 		getTaxType: noop,
-		createTaxType: noop,
-		updateTaxType: noop,
+		createTaxType: createTaxTypeMock,
+		updateTaxType: updateTaxTypeMock,
 		removeTaxType: noop,
 		recap: mock(async () => ({ lines: [], totalNetPayable: 0 })),
 		listTaxRecords: mock(async () => ({ data: [], meta: { page: 1, limit: 20, total: 0, totalPages: 1 } })),		getTaxRecord: noop,
@@ -217,6 +220,61 @@ describe('tax routes — sales has no tax grants at all', () => {
 			expect(response.status).toBe(403);
 		},
 	);
+});
+
+describe('tax types use the server vocabulary (M10-1)', () => {
+	test('POST /taxes with kind `pph` reaches the service and returns 201', async () => {
+		createTaxTypeMock.mockClear();
+		const response = await app.handle(
+			jsonRequest('POST', '/taxes', FINANCE, {
+				code: 'PPH23-UAT',
+				name: 'PPh 23',
+				taxType: 'pph',
+				rate: '2',
+				effectiveFrom: '2026-12-01',
+			}),
+		);
+		expect(response.status).toBe(201);
+		expect(createTaxTypeMock).toHaveBeenCalledTimes(1);
+		expect(createTaxTypeMock.mock.calls[0]?.[0]).toMatchObject({ taxType: 'pph', rate: '2' });
+	});
+
+	test('POST /taxes with the old kind `vat` is rejected before the service', async () => {
+		createTaxTypeMock.mockClear();
+		const response = await app.handle(
+			jsonRequest('POST', '/taxes', FINANCE, {
+				code: 'PPN',
+				name: 'PPN',
+				taxType: 'vat',
+				rate: '11',
+				effectiveFrom: '2026-12-01',
+			}),
+		);
+		expect(response.status).toBeGreaterThanOrEqual(400);
+		expect(response.status).toBeLessThan(500);
+		expect(createTaxTypeMock).not.toHaveBeenCalled();
+	});
+
+	test('PATCH /taxes/:id forwards a rate change to the service lock rule', async () => {
+		updateTaxTypeMock.mockClear();
+		const response = await app.handle(
+			jsonRequest('PATCH', `/taxes/${TAX_TYPE_ID}`, FINANCE, { rate: '2.5' }),
+		);
+		expect(response.status).toBe(200);
+		expect(updateTaxTypeMock.mock.calls[0]?.[1]).toEqual({ rate: '2.5' });
+	});
+
+	test('PATCH /taxes/:id refuses to change the code, kind or start date', async () => {
+		updateTaxTypeMock.mockClear();
+		for (const body of [{ code: 'X' }, { taxType: 'pph' }, { effectiveFrom: '2026-12-01' }]) {
+			const response = await app.handle(
+				jsonRequest('PATCH', `/taxes/${TAX_TYPE_ID}`, FINANCE, body),
+			);
+			expect(response.status).toBeGreaterThanOrEqual(400);
+			expect(response.status).toBeLessThan(500);
+		}
+		expect(updateTaxTypeMock).not.toHaveBeenCalled();
+	});
 });
 
 describe('tax routes — full tax:* passes the guard', () => {

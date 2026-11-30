@@ -305,6 +305,7 @@ function makeService() {
 		findById: async (_org, id) => rows.find((row) => row.id === id) ?? null,
 		paginate: async () => ({ data: rows, meta: { page: 1, limit: 20, total: rows.length, totalPages: 1 } }),
 		countOpen: async () => 0,
+		countByWithholdingTaxIds: async () => new Map<string, number>(),
 		async insert(data) {
 			const row = {
 				...data,

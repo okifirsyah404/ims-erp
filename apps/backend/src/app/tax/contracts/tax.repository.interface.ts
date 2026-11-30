@@ -17,6 +17,20 @@ export type TTaxPaginationRequest = TPaginationRequest & {
 	organizationId: string;
 };
 
+/**
+ * The editable fields of a tax rate row (M10-1). Code, kind and start date are
+ * the row's identity; rate, base and inclusive flag change only while the row
+ * is unlocked (see `TaxService.updateTaxType`).
+ */
+export type TTaxTypePatch = Partial<{
+	name: string;
+	isActive: boolean;
+	effectiveTo: string | null;
+	rate: string;
+	baseType: string;
+	isInclusive: boolean;
+}>;
+
 /** Page settings, tenant and the period filters of the tax-record listing. */
 export type TTaxRecordPaginationRequest = TTaxPaginationRequest & {
 	year?: number;
@@ -63,21 +77,20 @@ export type TTaxRepository = {
 	updateTaxType(
 		organizationId: string,
 		id: string,
-		patch: Partial<{
-			name: string;
-			isActive: boolean;
-			effectiveTo: string | null;
-		}>,
+		patch: TTaxTypePatch,
 	): Promise<TTaxSelect | null>;
 
 	/** Soft delete. Returns `false` when the row is absent or foreign. */
 	softDeleteTaxType(organizationId: string, id: string): Promise<boolean>;
 
-	/** Counts live recaps and withholding rows that reference a tax type. */
-	countReferencesToTaxType(
+	/**
+	 * Live recaps plus withholding rows per tax type, for a batch of ids (M10-1).
+	 * Ids with no reference are absent from the map.
+	 */
+	countReferencesByTaxTypeIds(
 		organizationId: string,
-		taxTypeId: string,
-	): Promise<number>;
+		taxTypeIds: readonly string[],
+	): Promise<Map<string, number>>;
 
 	paginateTaxRecords(
 		request: TTaxRecordPaginationRequest,

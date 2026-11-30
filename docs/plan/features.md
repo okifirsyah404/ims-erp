@@ -1089,6 +1089,17 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   finance and admin errors, bulk row errors and guard refusals follow the UI
   language. Open: invitation claim, file upload, `en` view.
 
+- ERP-0219 M10-1 tax types use the server vocabulary (2026-11-30, **in
+  progress**, branch `feat/erp-0219-tax-type-vocabulary`): the tax type form
+  offers VAT, income tax, input VAT, output VAT and other (no more `vat`, which
+  the server rejected) with every contract field, and rows can be edited. A
+  rate, base or inclusive flag changes only while the row is not yet in force
+  and not used by a tax record, withholding, receipt or payment; otherwise a
+  new rate is a new row. Code, kind and start date are fixed. Removal is
+  refused while any module references the row. Help text on the menu, columns
+  and fields. Verified: backend 1917, web-admin 267, locales 110, lint 0
+  errors, tsc, seed twice. **Browser UAT not done.** Draft PR #225.
+
 - ERP-0218 M06-2 borrowing self-approval follows K1 (2026-11-30, **in
   progress**, branch `feat/erp-0218-borrowing-self-approval`): a requester can
   no longer approve, or issue before approval, their own borrowing request

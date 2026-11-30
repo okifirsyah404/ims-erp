@@ -8,6 +8,11 @@
 import 'reflect-metadata';
 import { beforeEach, describe, expect, test } from 'bun:test';
 import { TaxService } from '../../src/app/tax/services/tax.service';
+import {
+	taxTypeCreateSchema,
+	taxTypeUpdateSchema,
+} from '../../src/app/tax/contracts/tax.contract';
+import { TaxTypeInUseError, TaxTypeLockedError } from '../../src/app/tax/errors/tax.errors';
 import type {
 	TTaxCorrectionSelect,
 	TTaxRecordSelect,
@@ -25,7 +30,7 @@ function taxTypeRow(overrides: Partial<TTaxSelect> = {}): TTaxSelect {
 		organizationId: ORG,
 		code: 'PPN',
 		name: 'PPN',
-		taxType: 'vat',
+		taxType: 'ppn_output',
 		rate: '11',
 		baseType: 'gross',
 		isInclusive: false,
@@ -66,6 +71,9 @@ function makeHarness() {
 	const records = new Map<string, TTaxRecordSelect>([['tr-1', taxRecordRow()]]);
 	const corrections: TTaxCorrectionSelect[] = [];
 	let correctionSequence = 0;
+	const taxRefs = new Map<string, number>();
+	const receiptRefs = new Map<string, number>();
+	const paymentRefs = new Map<string, number>();
 
 	const repo = {
 		findTaxTypesByCode: async () => [...types.values()],
@@ -79,9 +87,16 @@ function makeHarness() {
 			types.set(created.id, created);
 			return created;
 		},
-		updateTaxType: async () => null,
-		softDeleteTaxType: async () => true,
-		countReferencesToTaxType: async () => 0,
+		updateTaxType: async (org: string, id: string, patch: Record<string, unknown>) => {
+			const row = types.get(id);
+			if (!row || row.organizationId !== org) return null;
+			const updated = { ...row, ...patch, updatedAt: new Date() } as TTaxSelect;
+			types.set(id, updated);
+			return updated;
+		},
+		softDeleteTaxType: async (_org: string, id: string) => types.delete(id),
+		countReferencesByTaxTypeIds: async (_org: string, ids: readonly string[]) =>
+			pick(taxRefs, ids),
 		paginateTaxRecords: async () => ({
 			data: [...records.values()],
 			meta: { page: 1, limit: 20, total: records.size, totalPages: 1 },
@@ -141,7 +156,34 @@ function makeHarness() {
 		transitionWithholding: async () => null,
 	};
 
-	return { repo: repo as never, types, records, corrections };
+	/** Cross-module doubles (M10-1): sale receipts and payments per tax id. */
+	const invoices = {
+		countReceiptsByWithholdingTaxIds: async (_org: string, ids: readonly string[]) =>
+			pick(receiptRefs, ids),
+	};
+	const payments = {
+		countByWithholdingTaxIds: async (_org: string, ids: readonly string[]) =>
+			pick(paymentRefs, ids),
+	};
+	const service = () => new TaxService(repo as never, invoices, payments);
+
+	return {
+		repo: repo as never,
+		service,
+		invoices,
+		payments,
+		types,
+		records,
+		corrections,
+		taxRefs,
+		receiptRefs,
+		paymentRefs,
+	};
+}
+
+/** The subset of a reference map that the batch asked for. */
+function pick(source: Map<string, number>, ids: readonly string[]): Map<string, number> {
+	return new Map([...source].filter(([id]) => ids.includes(id)));
 }
 
 describe('TaxService — record state machine', () => {
@@ -150,7 +192,7 @@ describe('TaxService — record state machine', () => {
 
 	beforeEach(() => {
 		const harness = makeHarness();
-		service = new TaxService(harness.repo);
+		service = harness.service();
 		records = harness.records;
 	});
 
@@ -197,7 +239,7 @@ describe('TaxService — draft-only edits', () => {
 
 	beforeEach(() => {
 		const harness = makeHarness();
-		service = new TaxService(harness.repo);
+		service = harness.service();
 		records = harness.records;
 	});
 
@@ -226,7 +268,7 @@ describe('TaxService — corrections', () => {
 
 	beforeEach(() => {
 		const harness = makeHarness();
-		service = new TaxService(harness.repo);
+		service = harness.service();
 		records = harness.records;
 		corrections = harness.corrections;
 	});
@@ -270,13 +312,13 @@ describe('TaxService — rate windows', () => {
 			'tt-2',
 			taxTypeRow({ id: 'tt-2', effectiveFrom: '2026-03-01', effectiveTo: null }),
 		);
-		const service = new TaxService(harness.repo);
+		const service = harness.service();
 		await expect(
 			service.createTaxType(
 				{
 					code: 'PPN',
 					name: 'PPN new',
-					taxType: 'vat',
+					taxType: 'ppn',
 					rate: '12',
 					baseType: 'gross',
 					isInclusive: false,
@@ -295,12 +337,12 @@ describe('TaxService — rate windows', () => {
 			'tt-1',
 			taxTypeRow({ effectiveFrom: '2026-01-01', effectiveTo: '2026-12-31' }),
 		);
-		const service = new TaxService(harness.repo);
+		const service = harness.service();
 		const created = await service.createTaxType(
 			{
 				code: 'PPN',
 				name: 'PPN new',
-				taxType: 'vat',
+				taxType: 'ppn',
 				rate: '12',
 				baseType: 'gross',
 				isInclusive: false,
@@ -317,7 +359,7 @@ describe('TaxService — rate windows', () => {
 describe('TaxService — preview', () => {
 	test('previews tax from the rate effective on the given date', async () => {
 		const harness = makeHarness();
-		const service = new TaxService(harness.repo);
+		const service = harness.service();
 		const preview = await service.previewTax(ORG, {
 			taxTypeId: 'tt-1',
 			taxableBase: 122_500,
@@ -326,5 +368,120 @@ describe('TaxService — preview', () => {
 		// 2%... no: PPN 11% of 1,225.00 = 134.75 -> half-up 135 IDR
 		expect(preview.taxAmount).toBe(13_500);
 		expect(preview.rate).toBe('11');
+	});
+});
+
+/** A start date that is always in the future, so the row is not yet in force. */
+const FUTURE = '2999-01-01';
+/** A start date that is always in the past, so the row is in force. */
+const PAST = '2000-01-01';
+
+describe('TaxService — tax types use the server vocabulary (M10-1)', () => {
+	test('the create contract accepts `pph` and rejects the old `vat`', () => {
+		const base = { code: 'PPH23-UAT', name: 'PPh 23', rate: '2', effectiveFrom: FUTURE };
+		expect(taxTypeCreateSchema.safeParse({ ...base, taxType: 'pph' }).success).toBe(true);
+		expect(taxTypeCreateSchema.safeParse({ ...base, taxType: 'vat' }).success).toBe(false);
+	});
+
+	test('the update contract accepts rate, base and inclusive flag but not code, kind or start date', () => {
+		expect(
+			taxTypeUpdateSchema.safeParse({ rate: '2.5', baseType: 'net', isInclusive: true }).success,
+		).toBe(true);
+		expect(taxTypeUpdateSchema.safeParse({ code: 'X' }).success).toBe(false);
+		expect(taxTypeUpdateSchema.safeParse({ taxType: 'pph' }).success).toBe(false);
+		expect(taxTypeUpdateSchema.safeParse({ effectiveFrom: FUTURE }).success).toBe(false);
+	});
+
+	test('creating a PPh 2% rate row succeeds', async () => {
+		const harness = makeHarness();
+		harness.types.clear();
+		const created = await harness.service().createTaxType(
+			{
+				code: 'PPH23-UAT',
+				name: 'PPh 23',
+				taxType: 'pph',
+				rate: '2',
+				baseType: 'gross',
+				isInclusive: false,
+				effectiveFrom: FUTURE,
+				effectiveTo: null,
+				isActive: true,
+			},
+			ctx,
+		);
+		expect(created.taxType).toBe('pph');
+		expect(created.rate).toBe('2');
+	});
+});
+
+describe('TaxService — rate lock (M10-1)', () => {
+	test('a row not yet in force and not referenced can be re-rated', async () => {
+		const harness = makeHarness();
+		harness.types.set('tt-1', taxTypeRow({ effectiveFrom: FUTURE, rate: '2.0000' }));
+		const row = await harness
+			.service()
+			.updateTaxType('tt-1', { rate: '2.5', baseType: 'net', isInclusive: true }, ctx);
+		expect(row.rate).toBe('2.5');
+		expect(row.baseType).toBe('net');
+		expect(row.isInclusive).toBe(true);
+	});
+
+	test('a row already in force cannot be re-rated', async () => {
+		const harness = makeHarness();
+		harness.types.set('tt-1', taxTypeRow({ effectiveFrom: PAST }));
+		await expect(
+			harness.service().updateTaxType('tt-1', { rate: '12' }, ctx),
+		).rejects.toBeInstanceOf(TaxTypeLockedError);
+		expect(harness.types.get('tt-1')?.rate).toBe('11');
+	});
+
+	for (const source of ['taxRefs', 'receiptRefs', 'paymentRefs'] as const) {
+		test(`a future row referenced through ${source} cannot be re-rated`, async () => {
+			const harness = makeHarness();
+			harness.types.set('tt-1', taxTypeRow({ effectiveFrom: FUTURE }));
+			harness[source].set('tt-1', 1);
+			await expect(
+				harness.service().updateTaxType('tt-1', { isInclusive: true }, ctx),
+			).rejects.toBeInstanceOf(TaxTypeLockedError);
+		});
+	}
+
+	test('a locked row still takes name and end-date edits, and an unchanged rate', async () => {
+		const harness = makeHarness();
+		harness.types.set('tt-1', taxTypeRow({ effectiveFrom: PAST, rate: '11.0000' }));
+		harness.paymentRefs.set('tt-1', 3);
+		const row = await harness
+			.service()
+			.updateTaxType('tt-1', { name: 'PPN 2026', effectiveTo: '2030-12-31', rate: '11' }, ctx);
+		expect(row.name).toBe('PPN 2026');
+		expect(row.effectiveTo).toBe('2030-12-31');
+		expect(row.rate).toBe('11');
+	});
+
+	test('the list flags each row: in force or referenced is in use, a clean future row is not', async () => {
+		const harness = makeHarness();
+		harness.types.set('tt-1', taxTypeRow({ effectiveFrom: PAST }));
+		harness.types.set('tt-2', taxTypeRow({ id: 'tt-2', effectiveFrom: FUTURE }));
+		harness.types.set('tt-3', taxTypeRow({ id: 'tt-3', effectiveFrom: FUTURE }));
+		harness.receiptRefs.set('tt-3', 1);
+		const page = await harness.service().listTaxTypes({ organizationId: ORG, page: 1, limit: 20 });
+		const flags = Object.fromEntries(page.data.map((row) => [row.id, row.inUse]));
+		expect(flags).toEqual({ 'tt-1': true, 'tt-2': false, 'tt-3': true });
+	});
+
+	test('removal is refused while another module references the row', async () => {
+		const harness = makeHarness();
+		harness.paymentRefs.set('tt-1', 1);
+		await expect(harness.service().removeTaxType('tt-1', ctx)).rejects.toBeInstanceOf(
+			TaxTypeInUseError,
+		);
+		expect(harness.types.has('tt-1')).toBe(true);
+	});
+
+	test('a row in force but never referenced can still be removed', async () => {
+		const harness = makeHarness();
+		harness.types.set('tt-1', taxTypeRow({ effectiveFrom: PAST }));
+		await harness.service().removeTaxType('tt-1', ctx);
+		expect(harness.types.has('tt-1')).toBe(false);
 	});
 });

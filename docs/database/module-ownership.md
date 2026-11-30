@@ -212,6 +212,10 @@ no central code-number module.
   `withholding_tax_id` with the `PPH23` rate in force through
   `ExportedTaxService.taxInForce`; the receipt journal debits the
   `wht_prepaid` posting role (1-1820 PPh 23 Dibayar Dimuka).
+- M10-1: `ExportedInvoiceService.countReceiptsByWithholdingTaxIds(organizationId,
+  taxIds)` counts live (not soft-deleted) receipts per `withholding_tax_id`,
+  any status, so `tax` can lock or refuse to remove a rate row a receipt
+  copied.
 
 ### 10. Procurement - `procurement`
 
@@ -248,6 +252,14 @@ no central code-number module.
   `withholding_tax_records`. HTTP lives under `/taxes`.
 - **Contract**: `ExportedTaxService` (`findTax`, `taxInForce`,
   `recordWithholding`, `reverseWithholdingBySource`, PPh 21 tables).
+- M10-1: a rate row's `tax_type` (`ppn|pph|ppn_input|ppn_output|other`),
+  `code` and `effective_from` are its identity and never change. Its `rate`,
+  `base_type` and `is_inclusive` are locked once the row is in force
+  (`effective_from` <= today, Asia/Jakarta) or referenced by a live tax
+  record, withholding row, `sale.receipts.withholding_tax_id` or
+  `payment.payments.withholding_tax_id` (counted through the sale and
+  payment contracts); a changed rate is then a new row. Removal is refused
+  only while referenced.
 
 ### 13. Payment - `payment`
 
@@ -255,8 +267,9 @@ no central code-number module.
   polymorphic `payment_allocations`, provider `gateways` (write-only secrets
   sealed with AES-256-GCM, `PAYMENT_SECRET_KEY`), settings.
 - **Contract**: `ExportedPaymentService` (`listAllocations`,
-  `requireExecuted`), `ExportedPaymentWebhookService` for the `webhook`
-  module.
+  `requireExecuted`; M10-1: `countByWithholdingTaxIds(organizationId, taxIds)`,
+  live payments per `withholding_tax_id` for the tax rate lock),
+  `ExportedPaymentWebhookService` for the `webhook` module.
 
 ### 14. Project - `project` (was `projects`; absorbs leads, licensing, warranty)
 
