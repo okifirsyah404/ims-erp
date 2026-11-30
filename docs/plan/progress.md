@@ -12,6 +12,19 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-01 - Project dashboard test no longer expires with the calendar
+
+**Scope.** Test-only fix, no ERP id (no behaviour change). From 2026-12-01
+`project.service.test.ts` "dashboard stats count only what the caller may
+see, and only active projects are overdue" failed on `main` and every PR:
+`createProject()` used `targetEndDate: '2026-11-30'`, so the fresh project
+counted as overdue once that date passed (expected 0, got 1). The fixture now
+uses `2099-12-31`; the overdue half of the test still sets `2000-01-01`.
+Project module (Dafrin). `docs/database/` reviewed and unchanged.
+
+**Checks.** `bun test test/unit/project`: 12 pass. `bun test` in
+`apps/backend`: 1933 pass, 0 fail.
+
 ## 2026-11-30 - P7-7 server ready for use and sign-in limit (ERP-0221)
 
 **Scope.** Oki's step 7 task P7-7 (NM-5, NM-6, L-10, L-11), dev part, done by
