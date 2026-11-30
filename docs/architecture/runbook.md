@@ -16,7 +16,8 @@ bun install          # restore workspace installs
 
 Environment is loaded per-workspace from `.env` (the backend uses
 `dotenv` + `dotenv-expand`). Variable **names** (never commit values):
-`APP_*`, `POSTGRES_*`, `REDIS_*`, `S3_*`, `SMTP_*`; frontend `VITE_API_URL`. Inspect
+`APP_*`, `POSTGRES_*`, `REDIS_*`, `S3_*`, `MAIL_*` (`MAIL_SMTP_*`, not
+`SMTP_*`), `PDF_*`, `SCHEDULER_*`; frontend `VITE_API_URL`. Inspect
 `apps/backend/src` for the authoritative list when touching config.
 
 ## Build / run
@@ -256,8 +257,43 @@ that runs `bun install --frozen-lockfile` copies `patches/` first.
 
 ```powershell
 docker compose -f docker-compose.yml -f docker-compose.local.yml up postgres redis    # infra for local backend dev
+docker compose -f docker-compose.yml -f docker-compose.local.yml up rustfs s3-init mailpit   # S3 + email for local backend dev
 docker compose -f docker-compose.yml -f docker-compose.local.yml up --build web-landing web-customer-portal
 ```
+
+### Server ready for use (P7-7, ERP-0221)
+
+What a deployed backend needs, and how each part is checked. Values live in
+the server's `.env`; only the names are listed here.
+
+| Part | Variables | Notes |
+|---|---|---|
+| PDF (SPH, payslip, agreement) | `PDF_CHROMIUM_PATH` (set by the image: `/usr/bin/chromium-browser`), `PDF_RENDER_BASE_URL` (empty = `APP_WEB_URL`) | The backend image installs Alpine `chromium` and fonts. Chromium opens the admin print page, so the render URL must be reachable **from the backend container**. |
+| File storage | `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_REGION`, `S3_BUCKET`, `S3_ENDPOINT` (empty = AWS), `S3_USE_PATH_STYLE` (compose default `true`) | The bucket must exist; the backend never creates it. |
+| Email | `MAIL_PROVIDER`, `MAIL_FROM`, `MAIL_SMTP_HOST`, `MAIL_SMTP_PORT` (compose default 587), `MAIL_SMTP_USER`, `MAIL_SMTP_PASSWORD`, `MAIL_SMTP_SECURE`, or `MAIL_RESEND_API_KEY` | Before P7-7 the compose file passed `SMTP_*`, which the config loader never read, so no email left a Docker deploy. |
+| Scheduled reminders | `SCHEDULER_ENABLED` (compose default `true`), `SCHEDULER_*_CRON` | Exactly one backend instance should run the scheduler. |
+| Sign-in limit | none | Better Auth allows 10 sign-in requests per 5 minutes per client IP (`src/providers/better-auth/options/rate-limit.auth.ts`), counted in Redis. Over the limit: HTTP 429 with `X-Retry-After`; the login forms say "too many attempts". The IP is read from `x-forwarded-for`: the reverse proxy must set it, or every client shares one bucket. |
+
+`docker-compose.local.yml` adds RustFS (S3 :9000, console :9001, keys
+`rustfsadmin`/`rustfsadmin`, bucket `ims-erp-local` made by the one-shot
+`s3-init`) and Mailpit (SMTP :1025, inbox http://localhost:8025), and points
+the locally built backend at them. The compose files are checked with
+`docker compose -f docker-compose.yml -f docker-compose.local.yml config --quiet`.
+
+Verification (2026-11-30, local):
+
+- the backend image's Chromium prints a PDF: checked by the CI smoke test
+  in `main-test-and-build-backend.yml` (a local build stalled on the Alpine
+  mirror here);
+- a product image upload lands in RustFS and is served back (presigned URL);
+- a resent invitation arrives in Mailpit with the claim link;
+- with `SCHEDULER_ENABLED=true` the daily-report reminder fires on its own
+  and writes `hr.work_report_missing` notifications;
+- the eleventh sign-in attempt within the window gets 429 and the form shows
+  the message.
+
+Production still needs the server and SMTP account from the owner (NM-5),
+and the daily backup below.
 
 ## Troubleshooting notes
 

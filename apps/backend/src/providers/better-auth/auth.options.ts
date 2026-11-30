@@ -17,6 +17,7 @@ import {
 import { betterAuthChangeEmailOptions } from './options/change-email.auth.js';
 import { betterAuthEmailAndPasswordOptions } from './options/email-and-password.auth.js';
 import { betterAuthEmailVerificationOptions } from './options/email-verification.auth.js';
+import { betterAuthRateLimitOptions } from './options/rate-limit.auth.js';
 import { betterAuthSecondaryStorage } from './options/secondary-storage.auth.js';
 import { betterAuthTrustedOrigins } from './options/social-providers.auth.js';
 import { sessionAutoActivateOrganizationHook } from './options/session.auth.js';
@@ -167,6 +168,8 @@ export const betterAuthOptions = {
 	// session persistence (Redis-only per architecture decision). The 5-minute
 	// cookie cache avoids a storage round-trip on every request.
 	secondaryStorage: betterAuthSecondaryStorage,
+	// Sign-in attempts are limited per client IP, counted in Redis (P7-7).
+	rateLimit: betterAuthRateLimitOptions,
 	session: {
 		storeSessionInDatabase: false,
 		cookieCache: {

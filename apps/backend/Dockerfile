@@ -59,6 +59,12 @@ FROM alpine:3.24 AS runtime
 #   - CA bundle: already in the base image; the avatar worker calls the DiceBear
 #     API over HTTPS.
 RUN apk add --no-cache libstdc++ libgcc tzdata
+# P7-7: server-side PDFs (quotation SPH, payslips) print an admin page with
+# headless Chromium (src/providers/pdf/pdf-renderer.ts, playwright-core). The
+# browser is not bundled with Playwright, so the Alpine package provides it,
+# with fonts for Latin text and the symbols the print views use.
+RUN apk add --no-cache chromium nss freetype harfbuzz ttf-freefont font-noto
+ENV PDF_CHROMIUM_PATH=/usr/bin/chromium-browser
 # Non-root: the avatar worker writes to a cwd-relative `.tmp/avatars`, so the
 # whole workspace dir must belong to the runtime user.
 RUN addgroup -S app && adduser -S -G app app \

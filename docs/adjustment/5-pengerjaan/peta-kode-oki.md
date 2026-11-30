@@ -55,6 +55,8 @@ belum Valid semua) · ✅ Selesai (sudah di `main` dan UAT Valid semua) ·
 Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 2026-11-29 dari riwayat merge dan file `uat/`.
 
+**Ringkasan 2026-11-30 (P7-7):** ✅ 4 dari 46 · 🧪 4 · 🔄 7 · ⬜ 30 · ❌ 1. P7-7 bagian dev selesai (Chromium di image, compose dev RustFS + Mailpit, `MAIL_SMTP_*`, scheduler, batas login).
+
 **Ringkasan 2026-11-30 (PH-UNDANG putaran 3):** ✅ 3 dari 46 · 🧪 4 · 🔄 7 · ⬜ 31 · ❌ 1. PH-UNDANG: klaim dari email dan `en` Valid, F6–F7 diperbaiki (ERP-0222); tinggal klik Unggah file.
 
 **Ringkasan 2026-11-30 (setelah merge M09-7 dengan main):** ✅ 3 dari 46 · 🧪 4 · 🔄 7 · ⬜ 31 · ❌ 1. P7-2 sudah ✅ di `main` (#223); baris M09-7 di bawah ditulis sebelum itu.
@@ -70,7 +72,7 @@ Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 | 1 | [P7-1](#p7-1-audit-di-dalam-transaksi-tinggi-oa5oa7-l-1) | Audit di dalam transaksi | Tinggi | — (mulai sekarang) | ✅ #192 · [UAT](uat/P7-1.md) |
 | 2 | [P7-2](#p7-2-ubah-adr-0006-tinggi-k1-k1a-e5) | Ubah ADR-0006 | Tinggi | P7-1 | ✅ #196 · [UAT](uat/P7-2.md) |
 | 3 | [P7-4](#p7-4-hak-role-baru-tinggi-k2-k2b-k2d-ro1-ro4-oa8-oa12-kl-6-kl-10-b4) | Hak role baru | Tinggi | — | ✅ #185 · [UAT](uat/P7-4.md) |
-| 4 | [P7-7](#p7-7-server-siap-pakai-dan-batas-login-tinggi-nm-5-nm-6-l-10-l-11) | Server siap pakai + batas login | Tinggi | — (bagian dev); Aqim: server dan SMTP untuk produksi | ⬜ |
+| 4 | [P7-7](#p7-7-server-siap-pakai-dan-batas-login-tinggi-nm-5-nm-6-l-10-l-11) | Server siap pakai + batas login | Tinggi | — (bagian dev); Aqim: server dan SMTP untuk produksi | ✅ PR (ERP-0221) · [UAT](uat/P7-7.md) |
 | 5 | [M12-14](#m12-14-ubah-role-dari-halaman-pengguna--bug-form-karyawan-tinggi-kf-r1-kf-r2) | Ubah role dari halaman Pengguna + bug form karyawan | Tinggi | P7-1, P7-4 | 🧪 #178, #198 · [UAT](uat/M12-14.md) |
 | 6 | [M12-2](#m12-2-k12-satu-organisasi-tambah-organisasi-dimatikan-tinggi-oa1-oa2) | K12: satu organisasi, tambah organisasi dimatikan | Tinggi | P7-4 | 🧪 #178 · [UAT](uat/M12-2.md) |
 | 7 | [PH-UNDANG](#ph-undang-pengguna--undang-tinggi-oa12-oa13-k12) | Pengguna / Undang | Tinggi | M12-2, P7-4 | 🧪 #210, #213; F6–F7 `fix/ph-undang-claim-accepted` (ERP-0222) · [UAT](uat/PH-UNDANG.md) |
@@ -351,16 +353,16 @@ Laporkan hanya: file yang diubah dan hasil test.
   4. Login salah beberapa kali → pesan "terlalu banyak percobaan", berhasil lagi setelah jeda.
 - **Bergantung pada:** akses server dan akun SMTP dari Aqim (produksi). Terkait X-5, X-7, X-13.
 
-**Progres:** ⬜ Belum
+**Progres:** ✅ Bagian dev selesai (ERP-0221, branch `feat/p7-7-server-siap-pakai`, dikerjakan Dafrin untuk Oki); [`uat/P7-7.md`](uat/P7-7.md) Valid semua, P7-7-F1 (job id notifikasi berisi `:`) diperbaiki. Produksi (server, akun SMTP, backup harian) menunggu Aqim (NM-5, X-13).
 
-- [ ] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
-- [ ] Kode + test sesuai "File yang diubah"
-- [ ] Locale `en`/`id` + teks bantuan RF-28–RF-34
-- [ ] Seeder diperbarui dan dijalankan dua kali (A-10)
-- [ ] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
-- [ ] UAT [`uat/P7-7.md`](uat/P7-7.md) Valid semua, perbaikan tertutup
-- [ ] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
-- [x] PR di-merge ke `main`: #212
+- [x] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
+- [x] Kode + test sesuai "File yang diubah"
+- [x] Locale `en`/`id` + teks bantuan RF-28–RF-34
+- [x] Seeder: tidak perlu (tidak ada data baru)
+- [x] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
+- [x] UAT [`uat/P7-7.md`](uat/P7-7.md) Valid semua, perbaikan tertutup
+- [x] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [ ] PR di-merge ke `main` (catatan lama "#212" salah: #212 adalah M09-2)
 
 ---
 

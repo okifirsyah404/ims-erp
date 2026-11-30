@@ -126,6 +126,12 @@ export function LoginForm({
 			const { error: signInError } = isEmail
 				? await authClient.signIn.email({ email: identifier, password })
 				: await authClient.signIn.username({ username: identifier, password });
+			if (signInError?.status === 429) {
+				// Better Auth's rate limiter (P7-7) answers without an error code,
+				// so its message is not localized: ours replaces it.
+				setError(t('login.tooManyAttempts'));
+				return;
+			}
 			if (signInError) {
 				// Better Auth's message comes back already localized (the backend
 				// runs the i18n plugin with header detection); the fallback is ours.
