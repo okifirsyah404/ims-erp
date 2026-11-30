@@ -159,6 +159,13 @@ const nav_: Record<keyof typeof nav, string> = {
 	'item.projectBudgets': 'Anggaran proyek',
 	'item.termTemplates': 'Template Syarat',
 	'item.workReports': 'Laporan kerja',
+	// Keterangan menu (RF-28, M10-1): untuk apa setiap menu.
+	'hint.taxTypes': 'Master tarif pajak per kode dan tanggal berlaku',
+	'hint.taxRecords': 'Kertas kerja pajak bulanan per jenis pajak',
+	'hint.taxRecap': 'Neto pajak terutang per jenis dalam satu masa, bisa diekspor',
+	'hint.taxWithholding': 'Pajak yang dipotong saat pembayaran, dengan data Coretax',
+	'hint.taxPph21': 'Tabel PTKP, TER, dan Pasal 17 untuk penggajian',
+	'hint.taxCorrections': 'Koreksi bertanda dan bukti untuk catatan pajak terverifikasi',
 };
 
 export default nav_;

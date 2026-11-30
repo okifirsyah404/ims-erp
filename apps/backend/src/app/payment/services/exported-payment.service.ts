@@ -22,6 +22,10 @@ export class ExportedPaymentService implements IPaymentLedgerGateway {
 		return this.repo.countOpen(organizationId);
 	}
 
+	countByWithholdingTaxIds(organizationId: string, taxIds: readonly string[]): Promise<Map<string, number>> {
+		return this.repo.countByWithholdingTaxIds(organizationId, taxIds);
+	}
+
 	listAllocations(
 		organizationId: string,
 		paymentId: string,

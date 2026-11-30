@@ -27,6 +27,134 @@ implementers" table alone:
 They match P7-3 (ERP-0200, #197, `shared/approval/maker-checker.ts`). Oki's
 code map: P7-2 ✅. No code change.
 
+## 2026-11-30 - M10-1 tax types use the server vocabulary (ERP-0219) - browser UAT not done
+
+**Scope.** Step 8 task M10-1 (OC1 a), branch `feat/erp-0219-tax-type-vocabulary`
+from `main` (`8eed699c`), rebased on `main` `2776e686` (M06-2, #224). ERP-0218
+is M06-2, so this task is ERP-0219. Grill
+2026-11-30 (opencode question, owner answers):
+- UAT step 2 ("change the rate") could not run: `PATCH /taxes/:id` accepted
+  only name, active flag and end date. The update now accepts rate, base and
+  inclusive flag, but only while the row is **not yet in force** and **not
+  referenced** by a live tax record, withholding row, sale receipt or payment
+  (any status); otherwise `TaxTypeLockedError` (409). The in-force rule was
+  added after checking the existing tax flows: PPN is read by code
+  (`taxInForce`) and copied into `vat_rate_bps`, so it is never "referenced".
+- Code, kind and start date are the row's identity and cannot be edited.
+- Removal is refused while any module references the row (was: tax records
+  and withholdings only).
+- The list returns `inUse`, counted in one batch per page.
+- The form carries every contract field; menu hints for the six Tax entries.
+- K12 (single organization) changes nothing here.
+
+**Code.**
+- Backend tax: contract, repository interface + `countReferencesByTaxTypeIds`
+  (replaces `countReferencesToTaxType`), service (`countUsage`, lock rule,
+  `TTaxTypeView`), `TaxTypeLockedError`, controller route descriptions.
+- Backend sale: `ExportedInvoiceService.countReceiptsByWithholdingTaxIds` +
+  `InvoiceRepository` method. Backend payment:
+  `ExportedPaymentService.countByWithholdingTaxIds` + `PaymentRepository`
+  method. Both facades stay repository-only (no DI cycle).
+- Web-admin: `tax-type-dialog.tsx` (create/edit), `tax-type-form.ts` (new,
+  pure helpers), `tax-type-list.tsx`, `lib/tax-api.ts`, sidebar `hintKey`
+  (`sidebar-item.ts`, `nav-config.ts`, `sidebar-section.tsx`).
+- Locale: `tax`, `nav`, `api` en/id; dead-key prefixes `tax:types.kindValue.`,
+  `tax:types.baseValue.`; `types.creating` removed (unused).
+- Seeder: `PPN_IN` (ppn_input 11%) in `tax.seeder.ts`.
+- `docs/database/module-ownership.md`: the two contract methods and the lock
+  rule. `docs.dbml` unchanged (no table, column, constraint or vocabulary
+  change); `gen-logical-references.ts` and `gen-role-permission.ts` produced
+  no content change.
+
+**Checks.**
+- `bun install` (fresh worktree); `apps/backend/.env` copied from the main
+  checkout (gitignored) so the authorization suite can load its config.
+- `bun test test/authorization/tax-authorization.test.ts test/tax/tax.service.test.ts`
+  (apps/backend): 135 pass (first cold run timed out a `beforeAll` at 5 s;
+  re-run and `--timeout 60000` pass).
+- `bun test test/tax-type-list.test.tsx test/unit/tax-type-form.test.ts`
+  (apps/web-admin): 11 pass.
+- `bunx tsc --noEmit -p tsconfig.json` (apps/backend) and
+  `bunx tsc -p tsconfig.app.json --noEmit` (apps/web-admin): clean.
+- `bun run lint` (root): 0 errors (7/7 tasks).
+- `bun run test` (root): backend 1917 pass, web-admin 267 pass, locales 109
+  pass + 1 fail (the dead-keys scan timing out at 5 s, known); `bun test
+  --timeout 60000` (packages/locales): 110 pass.
+- After the rebase on `main` `2776e686`: backend + web-admin tsc clean,
+  `bun run lint` 0 errors, `bun run test` 8/8 (backend 1921, web-admin 267,
+  locales 110).
+- `bun docs/database/validate-dbml.ts`: OK.
+- Throwaway database `ims_erp_scratch_m101` (created with `createdb`, then
+  `bun run database/migrate-reset.ts` and `bun run database/seeders/index.ts`
+  with `POSTGRES_DB` pointed at it): tax seeding inserted 4, then 0; database
+  dropped. The dev database's `tax.taxes` was checked afterwards and is
+  untouched (3 rows from 2026-11-28).
+- **Browser UAT not done** (owner's instruction). `docs/adjustment/5-pengerjaan/uat/M10-1.md`
+  lists 6 steps with the automated evidence as non-binding notes.
+
+**Next task.** Browser UAT M10-1 (6 steps) and M06-1, then push and open the
+PRs (the sale and payment facades are cross-module contracts: ask the other
+programmer to review them). After M10-1 is in `main`: M10-2.
+
+## 2026-11-30 - M06-2 borrowing self-approval follows K1 (ERP-0218) - browser UAT not done
+
+**Scope.** Step 8 task M06-2 (OD2 a, K1), branch
+`feat/erp-0218-borrowing-self-approval` from `main` (`8eed699c`). Grill
+2026-11-30 (opencode question, owner answers):
+- the actor carries membership `roles` (replaces `canApprove`); the service
+  calls the shared K1 helper `decideMakerChecker` (pattern of the stock
+  adjustment, P7-3);
+- **issue from `requested` follows K1 too**: the requester issues their own
+  request only as the owner (closes the M06-1 interim bypass);
+- **every approval is audited** `borrowing.approved` through `recordInTx`
+  (also the implicit approval at issue, meta `via: 'issue'`); only the owner's
+  own approval carries `meta.self_approved = true`;
+- cancel: new `BorrowingCancelForbiddenError`
+  (`assets.borrowingCancelForbidden`) instead of the self-approval error;
+  **the owner may cancel someone else's request** (`borrowing.cancelled`
+  meta `cancelled_by_owner: true`);
+- K12 (single organization): no rule change, roles come from the session's
+  membership.
+
+**Code.**
+- Backend inventory: `borrowing-view.types.ts` (`roles`),
+  `borrowing.controller.ts`, `borrowing-request.service.ts` (`approve`,
+  `cancel`, `transition` takes an in-tx hook, exported `approvalAuditMeta`),
+  `borrowing.service.ts` (`issue`), `borrowing.errors.ts` (K1 messages,
+  `BorrowingCancelForbiddenError`).
+- Web-admin: `borrowing-detail.tsx` K1 help text on a `requested` request;
+  audit page labels `borrowing.approved`/`borrowing.cancelled`, target type
+  `borrowing`, "cancelled by the owner" badge.
+- Locale en/id: `api` (K1 messages, cancel message), `assets`
+  (`borrowings.approvalHint`), `admin` (audit labels, badge).
+- Seeder `borrowing-demo.seeder.ts`: `PJM-SEED-002` requested by Agus (PM),
+  `PJM-SEED-003` requested by Aqim (owner).
+- No route, guard or role change: `role-permission.md` not regenerated.
+- `docs/database/` reviewed, unchanged (`borrowing.approved` and
+  `borrowing.cancelled` already in `AUDIT_ACTIONS`; no table or column change).
+
+**Checks.**
+- `bun install` (fresh worktree).
+- `bun test test/unit/borrowing.service.test.ts` (apps/backend): 27 pass.
+- `bun test` (apps/backend, with a local `.env` from `.env.example` plus
+  placeholders, removed afterwards): 1901 pass, 0 fail.
+- `bun run typecheck` (apps/backend) and
+  `bunx tsc -p tsconfig.app.json --noEmit` (apps/web-admin): clean.
+- `bun run lint` (root): 0 errors (23 existing warnings in web-admin).
+- `bun run test` (apps/web-admin): 256 pass.
+- `bun test --timeout 60000` (packages/locales): 110 pass (default 5 s times
+  out the dead-keys scan on this machine).
+- `bun docs/database/validate-dbml.ts`: OK.
+- Throwaway database `ims_erp_m062_scratch` (dropped afterwards; Redis DB 15
+  flushed): `drizzle:migrate`, then `drizzle:seed` twice: borrowing demo
+  `inserted 3` then `inserted 0`.
+- **Browser UAT not done** (owner's instruction):
+  `docs/adjustment/5-pengerjaan/uat/M06-2.md` lists 5 steps with unit-test
+  evidence only.
+
+**Next task.** Browser UAT M06-2 (5 steps) and M06-1, then PR. Then
+PH-PINJAM (No 25) once M06-1 and M06-2 are in `main`.
+
 ## 2026-11-30 - M06-1 borrowable unit list (ERP-0217) - browser UAT not done
 
 **Scope.** Step 8 task M06-1 (OD1/X7), branch `feat/erp-0217-borrowable-units`

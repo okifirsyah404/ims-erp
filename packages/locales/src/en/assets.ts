@@ -242,6 +242,8 @@ const assets = {
 	'borrowings.redacted': 'Identity withheld',
 	'borrowings.redactedHint':
 		'The identity number, address, and document reference are visible only to callers who can mark a unit lost.',
+	'borrowings.approvalHint':
+		'Approve or issue needs someone other than the requester. Only the owner may approve their own request; that approval is recorded in the Audit Log as approved by its creator. The requester or the owner can cancel before issue.',
 	'borrowings.origin': 'Origin',
 	'borrowings.issuedAt': 'Issued',
 	'borrowings.returnedAt': 'Returned',

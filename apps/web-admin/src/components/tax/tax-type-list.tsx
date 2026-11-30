@@ -9,7 +9,7 @@ import { useTranslation } from 'react-i18next';
 import { Badge } from '@ims-erp/ui/components/badge';
 import { Button } from '@ims-erp/ui/components/button';
 import type { CellData, ColumnDef } from '@tanstack/react-table';
-import { Pause, Play, Plus, Scale, Trash2 } from 'lucide-react';
+import { Info, Lock, Pause, Pencil, Play, Plus, Scale, Trash2 } from 'lucide-react';
 import { DataTable } from '@/components/data-table/data-table';
 import { DataTableCard } from '@/components/data-table/data-table-card';
 import { TaxTypeDialog } from './tax-type-dialog';
@@ -27,13 +27,24 @@ import {
 } from '@/lib/tax-api';
 import { usePermission } from '@/lib/use-permission';
 
-/** The route API for `/finance/tax/types` (validated search params). */
-
 const PAGE_SIZE = 20;
 
+/** A column header with an (i) hint read on hover (RF-30). */
+function HintedHeader({ label, hint }: { label: string; hint: string }) {
+	return (
+		<span className='inline-flex items-center gap-1' title={hint}>
+			{label}
+			<Info className='size-3 text-muted-foreground' aria-hidden />
+			<span className='sr-only'>{hint}</span>
+		</span>
+	);
+}
+
 /**
- * Tax types & rates (ERP-0016): effective-dated rate rows with soft delete.
- * Overlap rejection happens server-side; the error surfaces as a toast.
+ * Tax types & rates (ERP-0016, M10-1): effective-dated rate rows with soft
+ * delete. The kind uses the server vocabulary; Edit opens the same dialog
+ * with the identity fixed and, for a locked row, the rate fixed too.
+ * Overlap and lock rejections happen server-side and surface as a toast.
  */
 export function TaxTypeList() {
 	const { t } = useTranslation(['tax', 'common']);
@@ -42,6 +53,7 @@ export function TaxTypeList() {
 	const confirm = useConfirm();
 
 	const [creating, setCreating] = useState(false);
+	const [editing, setEditing] = useState<TTaxType | null>(null);
 
 	const [page, setPage] = useState(1);
 	const { data, isPending, isError, error } = useQuery({
@@ -80,9 +92,33 @@ export function TaxTypeList() {
 			},
 			{ accessorKey: 'name', header: t('tax:types.name') },
 			{
+				accessorKey: 'taxType',
+				header: () => (
+					<HintedHeader label={t('tax:types.kind')} hint={t('tax:types.kindHint')} />
+				),
+				cell: ({ row }) => (
+					<Badge variant='secondary'>
+						{t(`tax:types.kindValue.${row.original.taxType}`)}
+					</Badge>
+				),
+			},
+			{
 				accessorKey: 'rate',
-				header: t('tax:types.rate'),
+				header: () => (
+					<HintedHeader label={t('tax:types.rate')} hint={t('tax:types.rateColumnHint')} />
+				),
 				meta: { cellClassName: 'font-mono text-xs' },
+				cell: ({ row }) => (
+					<span className='inline-flex items-center gap-1'>
+						{Number(row.original.rate)}
+						{row.original.inUse ? (
+							<span title={t('tax:types.lockedHint')}>
+								<Lock className='size-3 text-muted-foreground' aria-hidden />
+								<span className='sr-only'>{t('tax:types.lockedHint')}</span>
+							</span>
+						) : null}
+					</span>
+				),
 			},
 			{
 				accessorKey: 'effectiveFrom',
@@ -111,12 +147,18 @@ export function TaxTypeList() {
 			...base,
 			{
 				id: 'actions',
-				header: () => <span className='sr-only'>{t('common:action.delete')}</span>,
+				header: () => <span className='sr-only'>{t('tax:types.actions')}</span>,
 				meta: { align: 'right' },
 				cell: ({ row }) => (
 					<RowActions
-						label={t('common:action.delete')}
+						label={t('tax:types.actions')}
 						actions={[
+							{
+								key: 'edit',
+								label: t('tax:types.editAction'),
+								icon: Pencil,
+								onSelect: () => setEditing(row.original),
+							},
 							{
 								key: 'toggleActive',
 								label: row.original.isActive
@@ -177,6 +219,14 @@ export function TaxTypeList() {
 						icon={Scale}
 						title={t('tax:types.title')}
 						description={t('tax:types.empty')}
+						action={
+							canUpdate ? (
+								<Button size='sm' onClick={() => setCreating(true)}>
+									<Plus className='size-4' data-icon='inline-start' />
+									{t('tax:types.create')}
+								</Button>
+							) : undefined
+						}
 					/>
 				) : (
 					<DataTable
@@ -192,8 +242,19 @@ export function TaxTypeList() {
 					totalPages={data?.pagination.totalPages ?? 1}
 					onPageChange={setPage}
 				/>
+				<p className='flex items-center gap-1 text-xs text-muted-foreground'>
+					<Lock className='size-3' aria-hidden />
+					{t('tax:types.legend')}
+				</p>
 			</DataTableCard>
 			{creating ? <TaxTypeDialog onClose={() => setCreating(false)} /> : null}
+			{editing ? (
+				<TaxTypeDialog
+					key={editing.id}
+					taxType={editing}
+					onClose={() => setEditing(null)}
+				/>
+			) : null}
 		</div>
 	);
 }

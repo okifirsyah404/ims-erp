@@ -74,6 +74,9 @@ const DYNAMIC_PREFIXES = [
 	'projects:costs.paymentSource.',
 	'tax:coretax.statusValue.',
 	'tax:pph21.importError.',
+	// Tax kinds and bases are server vocabularies (M10-1).
+	'tax:types.kindValue.',
+	'tax:types.baseValue.',
 	'finance:openingSubledger.error.',
 	'finance:openingSubledger.ledgerName.',
 	'finance:statement.amountModeValue.',

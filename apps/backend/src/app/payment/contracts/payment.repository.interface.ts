@@ -40,6 +40,8 @@ export interface IPaymentRepository {
 	paginate(request: TPaymentPaginationRequest): Promise<TPaginationResult<TPaymentSelect>>;
 	/** Payments not yet executed: the month-end close checklist count (F7). */
 	countOpen(organizationId: string): Promise<number>;
+	/** Live (not soft-deleted) payments per withholding tax row, any status (M10-1). */
+	countByWithholdingTaxIds(organizationId: string, taxIds: readonly string[]): Promise<Map<string, number>>;
 	insert(row: TPaymentData, tx?: unknown): Promise<TPaymentSelect>;
 	update(
 		organizationId: string,

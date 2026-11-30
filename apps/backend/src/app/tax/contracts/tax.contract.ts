@@ -32,11 +32,19 @@ export const taxTypeCreateSchema = z
 		message: 'effectiveTo must not be before effectiveFrom',
 	});
 
+/**
+ * Editable fields of a rate row (M10-1). `code`, `taxType` and
+ * `effectiveFrom` are the row's identity and are rejected (strict object);
+ * rate, base and inclusive flag are re-checked by the service lock rule.
+ */
 export const taxTypeUpdateSchema = z
-	.object({
+	.strictObject({
 		name: z.string().min(1).optional(),
 		isActive: z.boolean().optional(),
 		effectiveTo: isoDate.nullable().optional(),
+		rate: rateSchema.optional(),
+		baseType: z.enum(TAX_BASE_TYPES).optional(),
+		isInclusive: z.boolean().optional(),
 	})
 	.refine((data) => Object.keys(data).length > 0, {
 		message: 'At least one field is required',

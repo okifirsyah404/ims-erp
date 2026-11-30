@@ -25,7 +25,8 @@ import { idParamSchema } from '../contracts/pagination.contract';
  * a plain {@link TBorrowingActor} and never reads a session. Uses the resolver
  * and the dynamic-then-static fallback of `erpGuard`, so a capability computed
  * here cannot disagree with the route's own permission check:
- * - `canApprove`: the self-approval bypass;
+ * - `roles`: the membership roles; the service applies K1 (M06-2): only the
+ *   owner approves, issues from `requested`, or cancels another person's request;
  * - `canIssue`: skipping approval is a privilege, not a default;
  * - `canSeeGuestPii`: keyed on `asset_borrowing:mark_lost`, deliberately not a new statement.
  */
@@ -36,7 +37,7 @@ function actorResolver(resolver: IPermissionResolver) {
 			resolver.hasPermission(erp.organizationId, roles, { asset_borrowing: [action] } as never);
 		return {
 			actorUserId: erp.session.user.id,
-			canApprove: await has('approve'),
+			roles,
 			canIssue: await has('issue'),
 			canSeeGuestPii: await has('mark_lost'),
 		};
@@ -50,6 +51,8 @@ function actorResolver(resolver: IPermissionResolver) {
  * @remarks
  * Permissions per route (`asset_borrowing:*`): `create` raises/submits/cancels,
  * `approve` approves/rejects, `issue` issues, `extend` moves the due date.
+ * On top of the route permission, the requester approves (or issues from
+ * `requested`) their own request only as the owner, audited (M06-2, K1).
  * Tenant scope is always `ctx.erp.organizationId`; a cross-tenant id is a 404.
  */
 export class BorrowingRequestController {

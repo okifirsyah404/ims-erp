@@ -111,7 +111,7 @@ export class TaxController {
 					),
 				{
 					erp: { permission: ['tax:read'] },
-					detail: { description: 'Paginated tax rate rows' },
+					detail: { description: 'Paginated tax rate rows, each with its inUse (locked) flag' },
 				},
 			)
 			.get(
@@ -157,7 +157,10 @@ export class TaxController {
 					),
 				{
 					erp: { permission: ['tax:update'] },
-					detail: { description: 'Updates name, active flag, or end date' },
+					detail: {
+						description:
+							'Updates name, active flag or end date; rate, base and inclusive flag only while the row is not in force and not referenced',
+					},
 				},
 			)
 			.delete(
