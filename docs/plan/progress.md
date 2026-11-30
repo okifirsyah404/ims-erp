@@ -109,6 +109,14 @@ role `warehouse` added.
   hr, inventory, location, notification, org-invitation, organization, tax,
   user, warehouse) and the sheet-parser messages from `@ims-erp/common`.
 
+**CI fix (PR #213).** "Unit Test Web Admin" failed on `a7678a72`: the four
+`AccountCombobox` DOM tests (ERP-0211) never got account data on the Linux
+runner (input value stayed empty), flaky since PR #212 and also failing on
+`main` at `99e43831`; not reproducible on Windows with bun 1.4.5 or 1.4.4.
+`test/account-combobox.test.tsx` now sets `onlineManager.setOnline(true)` and
+`networkMode: 'always'` so React Query never pauses the faked queries on an
+"offline" happy-dom. Local `bun run test:cov` → 250 pass; CI result pending.
+
 `docs/database/` reviewed and unchanged (no table, column or status change).
 
 **Next task.** Push `fix/erp-0212-owner-invite` and open its PR; finish the
