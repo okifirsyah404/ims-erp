@@ -12,6 +12,23 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-01 - Browser UAT: M12-2 all Valid, M12-14 step 6 Valid (docs only)
+
+**Scope.** Oki's open UAT steps, run by Dafrin on local `main` `20252aa2`
+(after P7-7). No code change; `docs/database/` reviewed and unchanged.
+
+**Results.**
+- M12-14 step 6: `rina_uat_undang` (Warehouse) opens the bell ("1 unread",
+  "You joined Entragate"), clicks the row, lands on the dashboard `/`, the
+  notification is read. Valid; M12-14-F6 closed. Still open: step 9 (Oki's
+  decision, F9), logo upload (step 2), 409 last owner (step 3).
+- M12-2 step 2 (employee portal, :5174): static "Entragate / entragate" card
+  in the sidebar header, no menu; step 4 claim: proven by PH-UNDANG round 3
+  (Rina signs in with the Warehouse menus, `/admin/users` redirects). M12-2 UAT
+  all Valid; peta Oki M12-2 ✅; backlog ERP-0179 evidence updated.
+- PH-UNDANG Upload file: the browser tool cannot reach the Invite dialog
+  contents (portal), so the click stays a manual step.
+
 ## 2026-12-01 - Project dashboard test no longer expires with the calendar
 
 **Scope.** Test-only fix, no ERP id (no behaviour change). From 2026-12-01
