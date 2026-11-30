@@ -17,6 +17,7 @@ import {
 	WriteOffNotRequestedError,
 	WriteOffSelfApprovalError,
 } from '../../src/app/finance/errors/ledger.errors';
+import { DEFAULT_POSTING_RULE_CODES, POSTING_ROLES } from '../../src/app/finance/constants/posting-roles';
 
 const ORG = 'org-1';
 const runner = { run: <T>(work: (tx: never) => Promise<T>) => work({} as never) };
@@ -250,10 +251,23 @@ describe('credit memos and write-offs', () => {
 		await h.service.approveWriteOff(checker, 'inv-1');
 		expect(h.posted[0]).toMatchObject({ eventType: 'finance.receivable_written_off' });
 		expect(h.posted[0].lines.map((l) => [l.role, l.debit, l.credit])).toEqual([
-			['bad_debt_allowance', 1_000_000, 0],
+			['bad_debt_expense', 1_000_000, 0],
 			['receivable', 0, 1_000_000],
 		]);
 		expect(h.current()).toMatchObject({ status: 'written_off', outstandingAmount: 0, originalAmount: 110_000, adjustedAmount: 1_000_000 });
 		expect(h.invoiceUpdates[h.invoiceUpdates.length - 1]).toEqual({ outstandingTotal: 0, status: 'written_off' });
+	});
+
+	test('a write-off debits bad-debt expense 6-2600, never the allowance (M09-8, OB10)', async () => {
+		expect(POSTING_ROLES).toContain('bad_debt_expense');
+		expect(DEFAULT_POSTING_RULE_CODES.bad_debt_expense).toBe('6-2600');
+		const h = adjustmentHarness(openItem({ outstandingAmount: 1_000_000, status: 'open' }));
+		await h.service.requestWriteOff(maker, 'inv-1', 'pelanggan pailit');
+		await h.service.approveWriteOff(checker, 'inv-1');
+		const roles = h.posted[0].lines.map((l) => l.role);
+		expect(roles).not.toContain('bad_debt_allowance');
+		const debit = h.posted[0].lines.find((l) => l.debit > 0);
+		expect(debit).toMatchObject({ role: 'bad_debt_expense', debit: 1_000_000 });
+		expect(sum(h.posted[0].lines, 'debit')).toBe(sum(h.posted[0].lines, 'credit'));
 	});
 });

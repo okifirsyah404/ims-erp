@@ -50,6 +50,14 @@ import { POSTABLE_ACCOUNT_FILTER, accountLabel, useAccountLabels } from './accou
 
 const NONE = 'none';
 
+/** RF-31: extra guidance shown under the role field for roles that need it (M09-8). */
+const ROLE_HINTS: Partial<
+	Record<TPostingRole, 'finance:postingRules.roleHint.bad_debt_expense' | 'finance:postingRules.roleHint.bad_debt_allowance'>
+> = {
+	bad_debt_expense: 'finance:postingRules.roleHint.bad_debt_expense',
+	bad_debt_allowance: 'finance:postingRules.roleHint.bad_debt_allowance',
+};
+
 /**
  * Posting rules (ERP-0128): the account each business-event role posts to.
  * The server resolves the most specific active rule; this page lists them,
@@ -242,6 +250,7 @@ function PostingRuleDialog({
 		onError: (e: Error) => toast.error(e.message),
 	});
 
+	const roleHint = ROLE_HINTS[role];
 	const valid = accountId !== '' && (discriminatorType === '' || discriminatorValue.trim() !== '');
 
 	return (
@@ -271,6 +280,8 @@ function PostingRuleDialog({
 								))}
 							</SelectContent>
 						</Select>
+						<FieldDescription>{t('finance:postingRules.roleHint')}</FieldDescription>
+						{roleHint ? <FieldDescription>{t(roleHint)}</FieldDescription> : null}
 					</Field>
 					<Field>
 						<FieldLabel htmlFor='rule-event'>{t('finance:postingRules.eventType')}</FieldLabel>

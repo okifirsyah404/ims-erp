@@ -414,6 +414,7 @@ export const POSTING_ROLES = [
 	'accumulated_depreciation',
 	'depreciation_expense',
 	'bad_debt_allowance',
+	'bad_debt_expense',
 	'retained_earnings',
 	'income_tax_expense',
 ] as const;

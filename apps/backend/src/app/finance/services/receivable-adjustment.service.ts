@@ -219,7 +219,8 @@ export class ReceivableAdjustmentService {
 				description: `Write-off: ${item.writeOffReason ?? ''}`.trim(),
 				actorUserId: ctx.actorUserId,
 				lines: [
-					{ role: 'bad_debt_allowance', debit: amount, credit: 0, ...party },
+					// M09-8 (OB10): direct write-off method, no allowance account.
+					{ role: 'bad_debt_expense', debit: amount, credit: 0, ...party },
 					{ role: 'receivable', debit: 0, credit: amount, ...party },
 				],
 			});

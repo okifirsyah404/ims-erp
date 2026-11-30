@@ -1089,6 +1089,15 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   finance and admin errors, bulk row errors and guard refusals follow the UI
   language. Open: invitation claim, file upload, `en` view.
 
+- ERP-0215 M09-8 write-off straight to expense (2026-11-30, **in progress**,
+  branch `feat/erp-0215-write-off-expense`): an approved receivable write-off
+  now debits Bad-debt expense (6-2600) through the new posting role
+  `bad_debt_expense` instead of the allowance (1-1390), so the loss shows in
+  the profit and loss of the write-off period (OB10). The seeder adds the
+  default rule; the posting-rule form explains the role. Verified: backend
+  1871, web-admin 250, locales 110, lint 0 errors, tsc; seed twice; browser
+  UAT `uat/M09-8.md` all Valid. Not merged.
+
 - ERP-0214 M09-4 prepare and reopen a period (2026-11-30, **in progress**,
   branch `feat/erp-0214-period-reopen`): Owner and Finance prepare a month on
   Period Closing; only the owner reopens a closed or locked period, through a
