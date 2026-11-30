@@ -1,6 +1,8 @@
 import type { TAccountingPeriodSelect } from '@drizzle/schemas/finance.schema';
 import type { TPaginationResult } from '@ims-erp/common';
 import { inject, injectable } from 'tsyringe';
+import type { BunSQLDatabase } from 'drizzle-orm/bun-sql/postgres';
+import { DRIZZLE_TOKEN } from '@di/provider';
 import type { AuditWriter } from '@shared/audit';
 import { ACCOUNTING_PERIOD_REPOSITORY_TOKEN, JOURNAL_REPOSITORY_TOKEN, ACCOUNT_BALANCE_REPOSITORY_TOKEN, FINANCE_AUDIT_WRITER_TOKEN, DEFERRED_REVENUE_REPOSITORY_TOKEN } from '../constants/di';
 import type { IDeferredRevenueRepository } from '../contracts/deferred-revenue.repository.interface';
@@ -8,6 +10,7 @@ import {
 	DeferredRevenuePendingError,
 	PeriodLockBlockedError,
 	PeriodNotFoundError,
+	PeriodReopenReasonRequiredError,
 	PeriodTransitionError,
 } from '../errors/ledger.errors';
 import type {
@@ -20,11 +23,14 @@ import type { IAccountBalanceRepository } from '../contracts/account-balance.rep
 export type TPeriodTransitionContext = {
 	organizationId: string;
 	actorUserId: string;
-	/** Optional reason (reopen); stored in the audit log. */
+	/** Reason stored in the audit log; required (5+ characters) for a reopen. */
 	reason?: string | null;
 };
 
-/** Allowed period transitions. `locked → open` is owner-only (guard level). */
+/** Shortest accepted reopen reason, after trimming (M09-4). */
+export const REOPEN_REASON_MIN_LENGTH = 5;
+
+/** Allowed period transitions. `→ open` is owner-only (guard level, RO4). */
 const PERIOD_TRANSITIONS: Record<string, readonly string[]> = {
 	open: ['closed'],
 	closed: ['locked', 'open'],
@@ -40,12 +46,14 @@ const PERIOD_TRANSITIONS: Record<string, readonly string[]> = {
  * the `account_balances` snapshot (finance plan D7: balances are a
  * period-close snapshot, never incrementally maintained) and then flips the
  * status. Reopening is allowed from `closed` and `locked` (the route guard
- * restricts `locked → open` to owner) and is audited through the actor
- * stamping on the row.
+ * restricts it to the owner), needs a reason, and writes its audit row in
+ * the same transaction as the status change (M09-4).
  */
 @injectable()
 export class PeriodService {
 	constructor(
+		/** M09-4: the reopen and its audit row share one transaction. */
+		@inject(DRIZZLE_TOKEN) private readonly database: BunSQLDatabase,
 		@inject(ACCOUNTING_PERIOD_REPOSITORY_TOKEN) private readonly periods: IAccountingPeriodRepository,
 		@inject(JOURNAL_REPOSITORY_TOKEN) private readonly journal: IJournalRepository,
 		@inject(ACCOUNT_BALANCE_REPOSITORY_TOKEN) private readonly balances: IAccountBalanceRepository,
@@ -102,8 +110,8 @@ export class PeriodService {
 	 * Moves a period through `open → closed → locked` and back.
 	 *
 	 * @remarks Closing to `closed` writes the per-account balance snapshot
-	 * first (D7). The `locked → open` transition is owner-only at the route
-	 * guard and audited via `reopened_by`/`reopened_at`.
+	 * first (D7). Moving back to `open` is owner-only at the route guard and
+	 * handled by {@link PeriodService.reopen} (reason + audit in one tx).
 	 */
 	async transition(
 		organizationId: string,
@@ -117,6 +125,8 @@ export class PeriodService {
 		const allowed = PERIOD_TRANSITIONS[period.status] ?? [];
 		if (!allowed.includes(to)) throw new PeriodTransitionError();
 
+		if (to === 'open') return this.reopen(organizationId, period, ctx);
+
 		const now = new Date();
 		let updated: TAccountingPeriodSelect;
 
@@ -128,7 +138,7 @@ export class PeriodService {
 					closedBy: ctx.actorUserId,
 					closedAt: now,
 				})) ?? period;
-		} else if (to === 'locked') {
+		} else {
 			// Hard-close gate (ERP-0130): manual journals still in draft,
 			// submitted or approved must be posted or voided first.
 			const pending = await this.journal.countUnpostedInPeriod(organizationId, period.id);
@@ -142,29 +152,67 @@ export class PeriodService {
 				(await this.periods.updatePeriodStatus(organizationId, period.id, {
 					status: 'locked',
 				})) ?? period;
-		} else {
-			updated =
-				(await this.periods.updatePeriodStatus(organizationId, period.id, {
-					status: 'open',
-					reopenedBy: ctx.actorUserId,
-					reopenedAt: now,
-				})) ?? period;
 		}
 
 		await this.audit?.record({
 			actor: { userId: ctx.actorUserId },
-			action:
-				to === 'closed'
-					? 'accounting_period.closed'
-					: to === 'locked'
-						? 'accounting_period.locked'
-						: 'accounting_period.reopened',
+			action: to === 'closed' ? 'accounting_period.closed' : 'accounting_period.locked',
 			targetType: 'accounting_period',
 			targetId: period.id,
 			organizationId,
 			meta: { code: period.code, from: period.status, to, reason: ctx.reason ?? null },
 		});
 		return updated;
+	}
+
+	/**
+	 * Moves a `closed` or `locked` period back to `open` (M09-4, RO4).
+	 *
+	 * @remarks
+	 * The route guard already limits this to `accounting_period:reopen`
+	 * (owner only). The reason is mandatory, and the status change and the
+	 * `accounting_period.reopened` audit row are written in one transaction:
+	 * a failed audit write rolls the reopen back.
+	 *
+	 * @throws {@link PeriodReopenReasonRequiredError} When the reason is
+	 * shorter than {@link REOPEN_REASON_MIN_LENGTH} characters
+	 */
+	private async reopen(
+		organizationId: string,
+		period: TAccountingPeriodSelect,
+		ctx: TPeriodTransitionContext,
+	): Promise<TAccountingPeriodSelect> {
+		const reason = ctx.reason?.trim() ?? '';
+		if (reason.length < REOPEN_REASON_MIN_LENGTH) {
+			throw new PeriodReopenReasonRequiredError();
+		}
+		const audit = this.audit;
+		if (!audit) {
+			// A reopen must never happen unaudited; this is a wiring defect.
+			throw new Error('Finance audit writer is not registered');
+		}
+		const from = period.status;
+		return this.database.transaction(async (tx) => {
+			const updated =
+				(await this.periods.updatePeriodStatus(
+					organizationId,
+					period.id,
+					{ status: 'open', reopenedBy: ctx.actorUserId, reopenedAt: new Date() },
+					tx,
+				)) ?? period;
+			await audit.recordInTx(
+				{
+					actor: { userId: ctx.actorUserId },
+					action: 'accounting_period.reopened',
+					targetType: 'accounting_period',
+					targetId: period.id,
+					organizationId,
+					meta: { code: period.code, from, to: 'open', reason },
+				},
+				tx,
+			);
+			return updated;
+		});
 	}
 
 	/**

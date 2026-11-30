@@ -10,7 +10,7 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from '@ims-erp/ui/components/dialog';
-import { Field } from '@ims-erp/ui/components/field';
+import { Field, FieldDescription } from '@ims-erp/ui/components/field';
 import { Input } from '@ims-erp/ui/components/input';
 import { FieldLabel } from '@/components/form/field-label';
 import { ScrollDialogContent } from '@/components/scroll-dialog-content';
@@ -64,7 +64,7 @@ export function PeriodDialog({
 				>
 					<DialogHeader>
 						<DialogTitle>{t('finance:periods.create')}</DialogTitle>
-						<DialogDescription>{t('finance:closing.description')}</DialogDescription>
+						<DialogDescription>{t('finance:periods.createHint')}</DialogDescription>
 					</DialogHeader>
 					<div className='grid gap-3 sm:grid-cols-2'>
 						<Field>
@@ -75,6 +75,7 @@ export function PeriodDialog({
 								value={year}
 								onChange={(event) => setYear(event.target.value)}
 							/>
+							<FieldDescription>{t('finance:periods.yearHint')}</FieldDescription>
 						</Field>
 						<Field>
 							<FieldLabel htmlFor='period-month'>{t('finance:closing.month')}</FieldLabel>
@@ -84,6 +85,7 @@ export function PeriodDialog({
 								value={month}
 								onChange={(event) => setMonth(event.target.value)}
 							/>
+							<FieldDescription>{t('finance:periods.monthHint')}</FieldDescription>
 						</Field>
 					</div>
 					<DialogFooter>

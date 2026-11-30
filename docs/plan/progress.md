@@ -12,6 +12,95 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-11-30 - M09-4 prepare and reopen a period (ERP-0214)
+
+**Scope.** `peta-kode-oki.md` M09-4 (RO1, RO4, OA8, P7-1). Branch
+`feat/erp-0214-period-reopen` from `origin/main` (`d6db7e43`); ERP-0214
+claimed after checking `backlog.md`, local/remote branches and open PRs
+(none).
+
+**Gate 1 / Gate 2.** No table, column or constraint change: read the
+`audit.audit_logs.action` note and `finance.accounting_periods` in
+`docs.dbml`; `module-ownership.md`, `logical-references.md` skipped (no
+cross-module reference). Grill (opencode question, Oki, 2026-11-30): Q1 scope
+narrowed, since P7-4 already gave `finance` `accounting_period:create`, added
+the `reopen` policy on `POST /finance/periods/:id/transition` and hid the
+button, so the controller is unchanged. Q2 only the reopen runs in a
+transaction (close/lock keep the best-effort `record`). Q3 `database` is the
+first `PeriodService` constructor parameter (`gl-foundation.test.ts` adjusted).
+Q4 a reopen without a wired audit writer throws. Q5 the reason is
+**mandatory**; Q8 enforced in the service with a new 422 error; Q9 5–500
+characters; Q10 a new reason dialog. Q6 seeder: October 2026 locked, November
+2026 open, December left for the UAT. Q7 help texts on the page and both
+dialogs.
+
+**Changed.**
+- `apps/backend/src/app/finance/services/period.service.ts`: `DRIZZLE_TOKEN`
+  injected; `transition(→ open)` delegates to `reopen()` (reason check,
+  `PeriodReopenReasonRequiredError`, audit writer required, `updatePeriodStatus`
+  + `recordInTx('accounting_period.reopened')` in `database.transaction`, `from`
+  captured before the write); `REOPEN_REASON_MIN_LENGTH = 5`.
+- `apps/backend/src/app/finance/errors/ledger.errors.ts`: new error.
+- `apps/backend/database/seeders/seed/accounting-period-demo.seeder.ts` (new,
+  dev only, anchor organization + year + month) and `seeders/index.ts`.
+- `apps/web-admin/src/components/finance/period-reopen-dialog.tsx` (new),
+  `closing-page.tsx` (Reopen opens the dialog; status legend, badge tooltips,
+  empty state with "Prepare period"), `period-dialog.tsx` (help texts).
+- M09-4-F1 (found in UAT step 3): `routes/_authed/admin.tsx` `OWNER_PATHS` +
+  `/admin/audit`, `components/sidebar/nav-config.ts` Audit Log `ownerOnly`,
+  `routes/_authed/admin/audit/index.tsx` labels for
+  `accounting_period.{closed,locked,reopened}` and target `accounting_period`,
+  `test/unit/route-guard.test.ts`.
+- `packages/locales/src/{en,id}/finance.ts` (15 `periods.*` keys,
+  `closing.description` rewritten), `{en,id}/api.ts` (1), `{en,id}/admin.ts` (3).
+- Tests: `test/finance/month-end-close.test.ts` +6 (prepare idempotent; reopen
+  stamps + audits in tx with trimmed reason; short/empty reason refused, no
+  change; failed audit rolls back; missing writer refused; close/lock need no
+  reason), `test/authorization/permission-matrix.test.ts` +1 (prepare = owner
+  + finance only), `test/finance/gl-foundation.test.ts` (constructor).
+- `docs/database/docs.dbml`: `audit.audit_logs.action` note only.
+
+**Commands.**
+- `cd apps/backend && bun --env-file=<CI-style dummy env> test
+  test/finance/month-end-close.test.ts test/authorization/permission-matrix.test.ts
+  test/finance/gl-foundation.test.ts test/authorization/period-reopen-authorization.test.ts`
+  → 64 pass. (The worktree had no `.env`; the dummy values mirror
+  `main-test-and-build-backend.yml`.) Full backend → 1870 pass.
+- `cd apps/web-admin && bun test` → 250 pass; `bunx tsc -p tsconfig.app.json
+  --noEmit` → clean. `cd packages/locales && bun test` → 110 pass.
+- `bun run typecheck` (backend clean after one test fix), `bun run lint` →
+  7/7, 0 errors.
+- `bun docs/database/gen-logical-references.ts` (224 refs, no content change)
+  and `bun docs/database/validate-dbml.ts` → OK.
+- Local dev database `ims_erp_main_oki_adjustment` (`.env` copied from the
+  `adjustment/oki-work` worktree, gitignored): Redis container
+  `ims-erp-redis-1` started; first seed stopped on the product seeder (column
+  `warranty_months` missing) → `bun run drizzle:migrate` (owner approved)
+  applied the pending `main` migrations; `drizzle:seed` twice → "Accounting
+  period demo seeded" `inserted: 2`, then `inserted: 0`.
+
+**UAT outcome.** `docs/adjustment/5-pengerjaan/uat/M09-4.md`: 3/3 Valid (Bella
+finance, Aqim owner, UI `id`). Bella prepared 2026-12; Bella sees "—" on the
+locked 2026-10 and gets 403 from the API; Aqim reopened it (button disabled at
+4 characters), the audit row carries the reason. M09-4-F1 (owner could not open
+the Audit Log page) fixed and re-checked. The local `APP_WEB_URL` was set to
+5173 so CORS matches Better Auth's trusted origin (env only, not committed).
+M09-4-F2 (Oki request): the pre-close checklist labels came in English from
+`month-end-close.service.ts`; `closing-page.tsx` now translates them by the
+item `key` through a static map to `finance:closing.item.*` (5 keys en/id;
+the server `label` stays the fallback for an unknown key). Re-checked in the
+browser as Bella in `en` and `id`; `cd apps/web-admin && bunx tsc -p
+tsconfig.app.json --noEmit` clean, `bun test` 250 pass; `cd packages/locales
+&& bun test` 110 pass. Outside the task (not fixed): the audit "Actor" column
+shows the user id because the transition context carries no email.
+
+`docs/database/` changed: only the `audit.audit_logs.action` note (no table,
+column or constraint change). Routes and guards unchanged, so
+`role-permission.md` was not regenerated.
+
+**Next task.** Push `feat/erp-0214-period-reopen` and open its PR; set M09-3
+to ✅ (merged as #214, UAT all Valid); then No 4 P7-7.
+
 ## 2026-11-30 - M09-3 supplier payment screen (ERP-0213)
 
 **Scope.** `peta-kode-oki.md` M09-3 (OB3, OB7, P7-1). Branch

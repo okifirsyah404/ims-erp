@@ -9,8 +9,11 @@ import { isOwnerRole } from '@/lib/internal-role';
 import { myOrganizationsQueryOptions } from '@/lib/organization-api';
 import { useIsAppAdmin } from '@/lib/use-is-app-admin';
 
-/** `/admin/*` pages the organization owner opens too (OA12, ERP-0212). */
-const OWNER_PATHS = ['/admin/users'];
+/**
+ * `/admin/*` pages the organization owner opens too: Users (OA12, ERP-0212)
+ * and the Audit Log, which only the owner reads (OA8, M09-4-F1).
+ */
+const OWNER_PATHS = ['/admin/users', '/admin/audit'];
 
 export const Route = createFileRoute('/_authed/admin')({
 	component: AdminLayout,
@@ -18,8 +21,8 @@ export const Route = createFileRoute('/_authed/admin')({
 
 /**
  * Guards the `/admin/*` surface for application administrators; the
- * organization owner also opens Users (`OWNER_PATHS`), where the invitation
- * and account actions follow the owner's grants.
+ * organization owner also opens Users and the Audit Log (`OWNER_PATHS`),
+ * where the actions follow the owner's grants.
  *
  * @remarks
  * Renders an in-place 403 rather than redirecting: a link sent to an

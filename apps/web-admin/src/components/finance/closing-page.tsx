@@ -29,12 +29,32 @@ import {
 } from '@/lib/finance-api';
 import { usePermission } from '@/lib/use-permission';
 import { PeriodDialog } from './period-dialog';
+import { PeriodReopenDialog } from './period-reopen-dialog';
 
 const currentYear = () => new Date().getFullYear();
 const currentMonth = () => new Date().getMonth() + 1;
 
 const statusKey = (status: string) =>
 	`finance:periods.status.${status}` as const;
+
+/**
+ * Pre-close checklist labels by the server's stable item `key` (M09-4); the
+ * server's English `label` is the fallback for a key added later.
+ */
+const checklistLabelKey = {
+	draft_invoices: 'finance:closing.item.draft_invoices',
+	pending_payments: 'finance:closing.item.pending_payments',
+	draft_bills: 'finance:closing.item.draft_bills',
+	open_reconciliations: 'finance:closing.item.open_reconciliations',
+	posted_entries: 'finance:closing.item.posted_entries',
+} as const;
+
+/** Badge tooltip: meaning and next step of each period status (RF-32, M09-4). */
+const statusHintKey = {
+	open: 'finance:periods.statusHint.open',
+	closed: 'finance:periods.statusHint.closed',
+	locked: 'finance:periods.statusHint.locked',
+} as const;
 
 /** Period closing: advisory checklist + close/lock transitions (F2/F7). */
 export function ClosingPage() {
@@ -50,6 +70,8 @@ export function ClosingPage() {
 	const [monthInput, setMonthInput] = useState(String(currentMonth()));
 	const [applied, setApplied] = useState({ year: currentYear(), month: currentMonth() });
 	const [creatingPeriod, setCreatingPeriod] = useState(false);
+	// M09-4: reopening asks for a reason first.
+	const [reopening, setReopening] = useState<TPeriod | null>(null);
 
 	const { data: checklist } = useQuery({
 		...closeChecklistQueryOptions(applied.year, applied.month),
@@ -147,6 +169,11 @@ export function ClosingPage() {
 				header: t('finance:common.status'),
 				cell: ({ row }) => (
 					<Badge
+						title={
+							row.original.status in statusHintKey
+								? t(statusHintKey[row.original.status as keyof typeof statusHintKey])
+								: undefined
+						}
 						variant={
 							row.original.status === 'open'
 								? 'secondary'
@@ -181,10 +208,12 @@ export function ClosingPage() {
 												label: t(action.labelKey as never),
 												icon: action.to === 'open' ? LockOpen : Lock,
 												onSelect: () =>
-													void transition.mutateAsync({
-														id: row.original.id,
-														to: action.to,
-													}),
+													action.to === 'open'
+														? setReopening(row.original)
+														: void transition.mutateAsync({
+																id: row.original.id,
+																to: action.to,
+															}),
 											},
 										]
 									: []
@@ -281,7 +310,9 @@ export function ClosingPage() {
 												) : (
 													<CircleX className='text-destructive size-4' />
 												)}
-												{item.label}
+												{item.key in checklistLabelKey
+													? t(checklistLabelKey[item.key as keyof typeof checklistLabelKey])
+													: item.label}
 											</span>
 											<span className='font-mono text-xs'>{item.count}</span>
 										</div>
@@ -296,16 +327,34 @@ export function ClosingPage() {
 			{isError ? (
 				<ErrorState error={error} bordered />
 			) : !isPending && (periods?.rows.length ?? 0) === 0 ? (
-				<EmptyState icon={CalendarCheck} title={t('finance:periods.empty')} bordered />
-			) : (
-				<DataTable
-					columns={columns}
-					data={periods?.rows ?? []}
-					loading={isPending}
-					getRowId={(row) => row.id}
+				<EmptyState
+					icon={CalendarCheck}
+					title={t('finance:periods.empty')}
+					description={t('finance:periods.emptyHint')}
+					action={
+						canCreatePeriod ? (
+							<Button size='sm' onClick={() => setCreatingPeriod(true)}>
+								{t('finance:periods.create')}
+							</Button>
+						) : undefined
+					}
 					bordered
 				/>
+			) : (
+				<div className='space-y-2'>
+					<p className='text-muted-foreground text-xs'>{t('finance:periods.statusLegend')}</p>
+					<DataTable
+						columns={columns}
+						data={periods?.rows ?? []}
+						loading={isPending}
+						getRowId={(row) => row.id}
+						bordered
+					/>
+				</div>
 			)}
+			{reopening ? (
+				<PeriodReopenDialog period={reopening} onClose={() => setReopening(null)} />
+			) : null}
 			{creatingPeriod ? (
 				<PeriodDialog
 					defaultYear={applied.year}

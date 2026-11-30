@@ -602,6 +602,8 @@ const api: Record<keyof typeof en, string> = {
 		'Periode akuntansi untuk tanggal ini sudah ditutup',
 	'accounting.periodTransition':
 		'Perubahan status tersebut tidak diizinkan untuk periode ini',
+	'accounting.periodReopenReasonRequired':
+		'Membuka kembali periode memerlukan alasan minimal 5 karakter',
 	'accounting.journalEntryNotFound': 'Entri jurnal tidak ditemukan',
 	'accounting.journalUnbalanced':
 		'Entri jurnal tidak seimbang: debit harus sama dengan kredit',

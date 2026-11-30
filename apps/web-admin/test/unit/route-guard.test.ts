@@ -62,9 +62,10 @@ describe('canOpenPath', () => {
 		expect(await canOpenPath('/crm/customers', internal, client)).toBe(false);
 	});
 
-	test('app admin-only page: admin allowed, others denied (owner too)', async () => {
+	test('Audit Log (OA8, M09-4-F1): app admin or organization owner only', async () => {
 		expect(await canOpenPath('/admin/audit', admin, fakeClient([]))).toBe(true);
-		expect(await canOpenPath('/admin/audit', internal, fakeClient([{ role: 'member,owner' }]))).toBe(false);
+		expect(await canOpenPath('/admin/audit', internal, fakeClient([{ role: 'member,owner' }]))).toBe(true);
+		expect(await canOpenPath('/admin/audit', internal, fakeClient([{ role: 'member,finance' }]))).toBe(false);
 	});
 
 	test('Users page (OA12, ERP-0212): app admin or organization owner', async () => {

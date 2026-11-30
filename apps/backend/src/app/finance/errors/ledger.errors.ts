@@ -75,6 +75,17 @@ export class PeriodTransitionError extends AppError {
 	}
 }
 
+/** Reopening a period without a reason of at least 5 characters (M09-4). */
+export class PeriodReopenReasonRequiredError extends AppError {
+	constructor() {
+		super(
+			422,
+			'accounting.periodReopenReasonRequired',
+			'Reopening a period needs a reason of at least 5 characters',
+		);
+	}
+}
+
 export class JournalEntryNotFoundError extends AppError {
 	constructor() {
 		super(404, 'accounting.journalEntryNotFound', 'Journal entry not found');

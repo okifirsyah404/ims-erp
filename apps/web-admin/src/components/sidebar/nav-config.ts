@@ -687,7 +687,9 @@ export const navSections: {
 				titleKey: 'item.auditLog',
 				url: '/admin/audit',
 				icon: ScrollText,
-				appAdminOnly: true,
+				// Only the owner reads the audit log (OA8, M09-4-F1); the
+				// backend gates on `audit_log:read`.
+				ownerOnly: true,
 			},
 		],
 	},

@@ -78,6 +78,10 @@ const AUDIT_ACTION_LABELS = {
 	'payment.submitted': 'audit.actions.payment.submitted',
 	'payment.executed': 'audit.actions.payment.executed',
 	'payment.voided': 'audit.actions.payment.voided',
+	// M09-4 (RO4): period transitions; the reopen carries its reason in meta.
+	'accounting_period.closed': 'audit.actions.accounting_period.closed',
+	'accounting_period.locked': 'audit.actions.accounting_period.locked',
+	'accounting_period.reopened': 'audit.actions.accounting_period.reopened',
 } as const;
 
 type TAuditActionKey = keyof typeof AUDIT_ACTION_LABELS;
@@ -105,6 +109,7 @@ const TARGET_TYPES = [
 	'stock_adjustment',
 	'leave_request',
 	'overtime_request',
+	'accounting_period',
 ] as const;
 
 /** Remembers that the how-to panel was hidden (RF-29), per browser. */

@@ -34,6 +34,7 @@ import { seedDemoSuppliers } from './seed/supplier-demo.seeder';
 import { seedPurchaseOrderDemo } from './seed/purchase-order-demo.seeder';
 import { seedChartOfAccountsDemo } from './seed/chart-of-accounts-demo.seeder';
 import { seedInvoiceDemo } from './seed/invoice-demo.seeder';
+import { seedAccountingPeriodDemo } from './seed/accounting-period-demo.seeder';
 import { seedQuotationValidityDemo } from './seed/quotation-validity-demo.seeder';
 import { seedLicenseDemo } from './seed/license-demo.seeder';
 import { seedTicketDemo } from './seed/ticket-demo.seeder';
@@ -118,6 +119,8 @@ export async function runSeeders(): Promise<void> {
 	await seedPurchaseOrderDemo();
 	// M09-2: 80 detail expense accounts (chart past 100) + a draft bill with its own expense account (dev only).
 	await seedChartOfAccountsDemo();
+	// M09-4: October 2026 locked (owner reopens) + November 2026 open; December left for Finance to prepare (dev only).
+	await seedAccountingPeriodDemo();
 	// B-42: one draft invoice without a sales order (dev only, needs an active customer).
 	await seedInvoiceDemo();
 	// PH-SPH: a sent quotation past its valid-until date (dev only).
