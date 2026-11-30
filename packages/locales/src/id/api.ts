@@ -303,6 +303,10 @@ const api: Record<keyof typeof en, string> = {
 		'Penyusutan tidak boleh melebihi nilai buku tersisa',
 	'assets.toolSetNotEmpty':
 		'Tidak dapat mengarsipkan set perkakas yang masih berisi item',
+	'assets.assetBorrowed':
+		'Aset sedang dipinjam. Kembalikan dulu sebelum dinonaktifkan atau diajukan penghapusan.',
+	'assets.disposalCancelledAssetBorrowed':
+		'Aset sedang dipinjam, jadi penghapusan ini dibatalkan otomatis.',
 
 	'user.notFound': 'Pengguna tidak ditemukan',
 	'user.emailInUse': 'Email sudah digunakan',

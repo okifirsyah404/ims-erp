@@ -20,6 +20,7 @@ import {
 } from '../constants/di';
 import type { IItemCategoryRepository } from '../contracts/item-category.repository.interface';
 import {
+	ItemBorrowedError,
 	ItemCategoryNotFoundError,
 	ItemNotFoundError,
 	ItemRuleViolationError,
@@ -31,8 +32,9 @@ import { AuditWriter, SYSTEM_AUDIT_ACTOR, type TAuditActor } from '@shared/audit
  * Legal status edges for the asset lifecycle (D12/D18/D21).
  *
  * @remarks
- * `inactive` is the D18 parked state (enter from any non-terminal status,
- * leave back to `ready`). `disposed` is terminal and only reachable via
+ * `inactive` is the D18 parked state (enter from `ready` or `maintenance`,
+ * leave back to `ready`). A `borrowed` asset cannot be parked until it is
+ * returned (OD6, M06-6). `disposed` is terminal and only reachable via
  * the disposal workflow (D21) — never through `update`.
  *
  * ERP-0036 D7 vocabulary: `in_stock` → `ready`, `in_use` → `borrowed`.
@@ -41,7 +43,7 @@ import { AuditWriter, SYSTEM_AUDIT_ACTOR, type TAuditActor } from '@shared/audit
  */
 export const ITEM_STATUS_TRANSITIONS: Record<ItemStatus, ItemStatus[]> = {
 	ready: ['borrowed', 'maintenance', 'inactive', 'lost'],
-	borrowed: ['ready', 'maintenance', 'inactive', 'lost'],
+	borrowed: ['ready', 'maintenance', 'lost'],
 	maintenance: ['ready', 'inactive', 'lost'],
 	inactive: ['ready', 'lost'],
 	lost: [],
@@ -232,8 +234,10 @@ export class ItemService {
 	}
 
 	/**
-	 * D18: parks an asset with a mandatory reason. Legal from any
-	 * non-terminal status; use {@link reactivateItem} to bring it back.
+	 * D18: parks an asset with a mandatory reason. Legal from `ready` or
+	 * `maintenance`; use {@link reactivateItem} to bring it back.
+	 *
+	 * @throws {ItemBorrowedError} When the asset is out on a borrowing (OD6)
 	 */
 	async deactivateItem(
 		id: string,
@@ -241,6 +245,8 @@ export class ItemService {
 		actor: TItemActor = SYSTEM_AUDIT_ACTOR,
 	): Promise<TItemSelect> {
 		const current = await this.requireItem(id);
+		// OD6: a clear "borrowed" message instead of the generic transition error.
+		if (current.status === 'borrowed') throw new ItemBorrowedError();
 		if (
 			!ITEM_STATUS_TRANSITIONS[current.status as ItemStatus].includes(
 				'inactive',

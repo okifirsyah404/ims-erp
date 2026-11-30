@@ -3322,3 +3322,21 @@ layar belum dilihat. Peta kode no. 23 🔄.
   belum punya kata sandi), jadi orang lain bisa tahu ada undangan tertunda
   untuk email tersebut.
 - Login Google portal pelanggan (Dafrin) tidak diubah.
+
+## 2026-12-01 - M06-6 aset dipinjam tidak bisa dinonaktifkan atau dihapus
+
+- ERP-0225, branch `fix/erp-0225-m06-6-borrowed-asset-guard`. Aset yang
+  sedang dipinjam ditolak saat Nonaktifkan dan Ajukan penghapusan dengan pesan
+  "Aset sedang dipinjam. Kembalikan dulu sebelum dinonaktifkan atau diajukan
+  penghapusan." (OD6).
+- Keputusan tambahan di sesi kerja (melebihi "Seharusnya" yang hanya
+  menolak): bila aset dipinjam setelah penghapusan diajukan, Setujui dan
+  Eksekusi membatalkan penghapusan otomatis, mencatatnya di Log Audit
+  ("Penghapusan aset dibatalkan otomatis (aset dipinjam)"), dan menampilkan
+  "Aset sedang dipinjam, jadi penghapusan ini dibatalkan otomatis."
+  **Perlu diberitahukan ke Pemilik.**
+- Dialog Nonaktifkan dan Ajukan penghapusan menyebut aturan ini sebelum
+  diisi. Tanpa migrasi; seeder tidak berubah (`AST-SEED-001` sudah dipinjam).
+- UAT Valid lewat test; browser tidak dijalankan atas permintaan.
+- Sisa: aset dengan penghapusan terbuka masih bisa dipinjam (sisi
+  peminjaman, tugas baru bila diinginkan).

@@ -12,6 +12,73 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-01 - M06-6 borrowed assets cannot be deactivated or disposed of (ERP-0225)
+
+**Scope.** Oki's task M06-6 (OD6). Branch
+`fix/erp-0225-m06-6-borrowed-asset-guard` from `origin/main` (`0e29e644`).
+Grill (Gate 2) answers are recorded in
+`docs/adjustment/5-pengerjaan/uat/M06-6.md`. K12 (one organization) checked:
+no organization change needed. No route or guard change, so
+`role-permission.md` is not regenerated.
+
+**Gate 1 / docs/database.** No table, column, index or constraint changed and
+no migration. The `AUDIT_ACTIONS` vocabulary gained
+`asset.disposal_auto_cancelled`: `docs.dbml` Note on `audit_logs.action`
+edited first, then `drizzle/schemas/audit.schema.ts`. Read: `docs.dbml`
+(audit module note); the rest of `docs/database/` skipped, nothing else in
+scope.
+
+**Changes.**
+- `inventory/services/item.service.ts`: `borrowed -> inactive` removed from
+  `ITEM_STATUS_TRANSITIONS`; `deactivateItem` throws `ItemBorrowedError`
+  (422 `assets.assetBorrowed`) for a borrowed asset before the generic
+  transition check.
+- `inventory/services/disposal.service.ts`: `requestDisposal` refuses a
+  borrowed asset (`ItemBorrowedError`, no draft). `approveDisposal` and
+  `executeDisposal` cancel the disposal when the asset is borrowed (stored,
+  audited `asset.disposal_auto_cancelled` with `code`, `from`,
+  `reason: 'asset_borrowed'`, `step`), then throw
+  `DisposalCancelledAssetBorrowedError` (422
+  `assets.disposalCancelledAssetBorrowed`). The auto-cancel goes beyond the
+  task's "Seharusnya" (refuse only); it was decided in the work session and
+  is noted in the peta kode entry.
+- `inventory/errors/item.errors.ts`: the two errors above.
+- web-admin: `asset-register-list.tsx` card menu deactivate uses
+  `assets:form.deactivateDescription`; `asset-disposal-list.tsx` refreshes
+  the list on an approve/execute error; Audit Log page labels the new action
+  and filters by `asset_disposal`.
+- Locales en/id: `api` `assets.assetBorrowed`,
+  `assets.disposalCancelledAssetBorrowed`; `assets` deactivate/dispose dialog
+  descriptions state the borrowed rule (RF-31); `admin`
+  `audit.actions.asset.disposal_auto_cancelled`.
+- Seeder unchanged: `AST-SEED-001` is already `borrowed` (A-10 reviewed).
+
+**Checks.**
+- `bun test test/unit/item-operations.test.ts test/unit/serial-status-matrix.test.ts`: 48 pass.
+- `bun docs/database/gen-logical-references.ts` then
+  `bun docs/database/validate-dbml.ts`: OK (0 cross-module refs, 0 timestamp
+  gaps, 0 drizzle parity drift, 0 column parity drift).
+- `bunx tsc --noEmit -p tsconfig.json` (backend) and
+  `bunx tsc -p tsconfig.app.json --noEmit` (web-admin): clean.
+- `bun run lint`: 0 errors (7/7 tasks).
+- `bun run test` (root): web-admin 264, web-employee 7, landing 25, portal
+  70, react-email 6, backend 1955, all pass. Two flaky timeouts under the
+  parallel turbo load, each green when rerun alone: the first root run had
+  one unidentified backend failure (1944 pass / 1 fail; reruns
+  `turbo run test --filter=@ims-erp/backend --force` and root both 1955/0),
+  the second had `locale dead keys > api` timing out at 5000 ms (locales
+  alone: 110 pass).
+- A fresh worktree needed `bun install` and a local `apps/backend/.env` with
+  the CI placeholder values (gitignored, not committed).
+- Outside the task (decided in the session): the pre-commit hook failed on
+  `locale dead keys > api` timing out at 5000 ms, even run alone (5.2-5.3 s
+  on this machine; no key reported dead). `locale-dead-keys.test.ts` now
+  passes a 30 s timeout to each namespace test. `bun test` in
+  `packages/locales`: 110 pass.
+
+**UAT** `docs/adjustment/5-pengerjaan/uat/M06-6.md`: 4 steps Valid through
+unit tests; **browser not run** on request.
+
 ## 2026-12-01 - PH-MASUK sign-in without Google, deactivated vs pending messages (ERP-0223)
 
 **Scope.** Oki's task PH-MASUK (K13, OA3, OA14), done by Dafrin. Branch

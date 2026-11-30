@@ -69,14 +69,14 @@ const assets = {
 	'form.saving': 'Saving.',
 	'form.deactivateTitle': 'Deactivate asset',
 	'form.deactivateDescription':
-		'The asset is parked; a reason is required (audit).',
+		'The asset is parked; a reason is required (audit). A borrowed asset cannot be deactivated; return it first.',
 	'form.reason': 'Reason',
 	'form.reasonPlaceholder': 'Why is this asset being deactivated?',
 	'form.deactivate': 'Deactivate',
 	'form.deactivating': 'Deactivating.',
 	'form.disposeTitle': 'Request disposal',
 	'form.disposeDescription':
-		'A disposal is created in draft; approval and execution follow.',
+		'A disposal is created in draft; approval and execution follow. A borrowed asset cannot be put up for disposal; if the asset is borrowed before approval or execution, the disposal is cancelled automatically.',
 	'form.proceedsAmount': 'Proceeds',
 	'form.dispose': 'Create disposal',
 	'form.cancel': 'Cancel',

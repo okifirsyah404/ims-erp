@@ -99,6 +99,8 @@ export const AUDIT_ACTIONS = [
 	'asset.disposal_approved',
 	'asset.disposal_executed',
 	'asset.disposal_cancelled',
+	// M06-6 (OD6): approve/execute found the item borrowed and cancelled the disposal.
+	'asset.disposal_auto_cancelled',
 	'asset.tool_set_created',
 	'asset.tool_set_updated',
 	'asset.tool_set_archived',

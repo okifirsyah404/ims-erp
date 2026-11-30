@@ -310,6 +310,10 @@ const api = {
 		'Depreciation cannot exceed the remaining book value',
 	'assets.toolSetNotEmpty':
 		'Cannot archive a tool set that still holds items',
+	'assets.assetBorrowed':
+		'This asset is currently borrowed. Return it before deactivating or disposing of it.',
+	'assets.disposalCancelledAssetBorrowed':
+		'This asset is currently borrowed, so the disposal was cancelled automatically.',
 
 	'user.notFound': 'User not found',
 	'user.emailInUse': 'Email already in use',

@@ -76,13 +76,22 @@ export function AssetDisposalList() {
 		await queryClient.invalidateQueries({ queryKey: ['assets'] });
 	};
 
+	/**
+	 * M06-6 (OD6): approving or executing a disposal of a borrowed asset fails
+	 * after the server cancelled it, so the list is refreshed on error too.
+	 */
+	const failAndRefresh = async (mutationError: Error) => {
+		toast.error(mutationError.message);
+		await invalidate();
+	};
+
 	const approve = useMutation({
 		mutationFn: approveDisposal,
 		onSuccess: async () => {
 			toast.success(t('assets:disposals.approved'));
 			await invalidate();
 		},
-		onError: (mutationError: Error) => toast.error(mutationError.message),
+		onError: failAndRefresh,
 	});
 	const execute = useMutation({
 		mutationFn: executeDisposal,
@@ -90,7 +99,7 @@ export function AssetDisposalList() {
 			toast.success(t('assets:disposals.executed'));
 			await invalidate();
 		},
-		onError: (mutationError: Error) => toast.error(mutationError.message),
+		onError: failAndRefresh,
 	});
 	const cancel = useMutation({
 		mutationFn: cancelDisposal,
