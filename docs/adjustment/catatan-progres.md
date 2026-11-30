@@ -1,7 +1,7 @@
-# Catatan progres - penyesuaian konsep saat ini
+# Catatan progres   penyesuaian konsep saat ini
 
 Log perubahan dan catatan dari sesi validasi konsep saat ini (mulai
-2026-11-24): uji alur, perbaikan kecil web-admin, UAT per modul programmer
+2026 11-24): uji alur, perbaikan kecil web-admin, UAT per modul programmer
 B, catatan skema, dan diagram per role. Dokumen bersama
 (`docs/plan/progress.md`, `backlog.md`, `features.md`) sengaja tidak
 diubah. Isi catatan ini dipindahkan ke sana setelah disepakati.

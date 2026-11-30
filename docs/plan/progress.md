@@ -1,12 +1,12 @@
 # Progress
 
-Feature status rollup: `docs/plan/plans/features.md` (todo / in-progress /
+Feature status rollup: `docs/plan/plans/features.md` (todo / in progress /
 done by module; update in the same change as a `backlog.md` status move).
 
 Latest verified state. Update this file every working session, including
 exact commands and outcomes. `progress.md` lies are worse than missing code.
 
-> **Historical paths:** entries dated before 2026-11-05 may reference
+> **Historical paths:** entries dated before 2026 11-05 may reference
 > `.agents/docs/...` locations (e.g. `progress.md`, `backlog.md`, `modules/`,
 > `decisions/`, plan docs). These were moved on 2026-11-05: tech docs to
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
