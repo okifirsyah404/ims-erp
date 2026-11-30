@@ -65,6 +65,14 @@ commit each).**
    table - including server pages of 20 - lost rows beyond 10). Test
    `test/data-table.test.tsx` +1 (fails without the fix: 11 rows rendered).
    `cd apps/web-admin && bun test test/data-table.test.tsx` - 8 pass.
+2. Invoice detail not refreshed after a write-off or credit memo:
+   `receivable-adjustments-card.tsx` invalidated `['invoice']`/`['invoices']`
+   while the invoice queries live under `['finance', 'invoices', ...]`. Now one
+   exported `ADJUSTMENT_REFRESH_KEYS` list (memos, write-off requests,
+   invoices, AR aging). New `test/receivable-adjustments-card.test.ts` matches
+   the prefixes against the real query keys (fails with the old keys).
+   `bun test test/receivable-adjustments-card.test.ts` - 2 pass; web-admin tsc
+   exit 0.
 
 **Next task.** Push `feat/erp-0215-write-off-expense` and open its PR; set
 M09-3 and M09-4 to ✅ in `peta-kode-oki.md`; then No 4 P7-7.

@@ -30,6 +30,18 @@ import { useSession } from '@/lib/auth-client';
 import { ReasonDialog } from './reason-dialog';
 
 const today = () => new Date().toISOString().slice(0, 10);
+
+/**
+ * Query-key prefixes refreshed after a credit memo or write-off changes an
+ * invoice: the memo and request lists, the invoice detail and list
+ * (`['finance', 'invoices', …]`, `invoice-api.ts`) and the AR aging.
+ */
+export const ADJUSTMENT_REFRESH_KEYS = [
+	['credit-memos'],
+	['write-offs'],
+	['finance', 'invoices'],
+	['ar-aging'],
+] as const;
 const money = (minor: number) => (minor / 100).toLocaleString();
 
 /**
@@ -73,10 +85,7 @@ export function ReceivableAdjustmentsCard({
 	const request = requests?.find((item) => item.invoiceId === invoiceId) ?? null;
 
 	const refresh = () => {
-		void queryClient.invalidateQueries({ queryKey: ['credit-memos'] });
-		void queryClient.invalidateQueries({ queryKey: ['write-offs'] });
-		void queryClient.invalidateQueries({ queryKey: ['invoice'] });
-		void queryClient.invalidateQueries({ queryKey: ['invoices'] });
+		for (const queryKey of ADJUSTMENT_REFRESH_KEYS) void queryClient.invalidateQueries({ queryKey: [...queryKey] });
 	};
 	const action = useMutation({
 		mutationFn: (work: () => Promise<unknown>) => work(),
