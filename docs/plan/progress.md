@@ -113,9 +113,17 @@ role `warehouse` added.
 `AccountCombobox` DOM tests (ERP-0211) never got account data on the Linux
 runner (input value stayed empty), flaky since PR #212 and also failing on
 `main` at `99e43831`; not reproducible on Windows with bun 1.4.5 or 1.4.4.
-`test/account-combobox.test.tsx` now sets `onlineManager.setOnline(true)` and
-`networkMode: 'always'` so React Query never pauses the faked queries on an
-"offline" happy-dom. Local `bun run test:cov` → 250 pass; CI result pending.
+A first attempt (forcing React Query online, `0516a2ee`) did not help.
+Reproduced in Docker `oven/bun:1.4.4` with the CI command
+(`bun run test:cov -- --reporter=junit ...`): 246 pass, 4 fail; bisected to
+`test/data-table.test.tsx` (DOM-less `renderToString`) running before the
+combobox file, which registered happy-dom only for itself. Fix: new
+`apps/web-admin/bunfig.toml` preloads `test/setup-dom.ts` (happy-dom with
+origin `http://localhost:5173/`, since `about:blank` gives origin "null" and
+broke `presignedUrlExpiresAt`) for every file; the combobox test no longer
+registers/unregisters the DOM and the online workaround is reverted;
+`docs/architecture/testing-strategy.md` updated. Results: Linux container
+250 pass, 0 fail; Windows `bun run test:cov` 250 pass.
 
 `docs/database/` reviewed and unchanged (no table, column or status change).
 

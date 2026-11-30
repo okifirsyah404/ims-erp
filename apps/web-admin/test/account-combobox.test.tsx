@@ -1,21 +1,12 @@
 /**
  * Searchable account picker (M09-2, OB2, ERP-0211). Runs against a DOM
- * (happy-dom, registered for this file only) so typing really drives the
- * server search; the API is an in-memory chart of 179 accounts.
+ * (happy-dom, registered for every test file by `test/setup-dom.ts`) so
+ * typing really drives the server search; the API is an in-memory chart of
+ * 179 accounts.
  */
-import { GlobalRegistrator } from '@happy-dom/global-registrator';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 
-GlobalRegistrator.register();
-
-const { QueryClient, QueryClientProvider, onlineManager } = await import('@tanstack/react-query');
-
-// React Query pauses queries while it believes the browser is offline
-// (`networkMode: 'online'`, read from happy-dom's `navigator.onLine` and its
-// online/offline events). On CI that left every query paused and the picker
-// empty (flaky on PR #212 and on `main` after it); the fake API below never
-// needs a network, so the tests do not depend on that state.
-onlineManager.setOnline(true);
+const { QueryClient, QueryClientProvider } = await import('@tanstack/react-query');
 const { cleanup, configure, render, screen, waitFor } = await import('@testing-library/react');
 
 // CI runners with coverage instrumentation are much slower than a dev
@@ -112,14 +103,11 @@ beforeAll(async () => {
 afterAll(async () => {
 	cleanup();
 	globalThis.fetch = realFetch;
-	await GlobalRegistrator.unregister();
 });
 
 function renderPicker(props: Partial<Parameters<typeof AccountCombobox>[0]> = {}) {
 	const picked: (string | null)[] = [];
-	const client = new QueryClient({
-		defaultOptions: { queries: { retry: false, networkMode: 'always' } },
-	});
+	const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 	render(
 		<QueryClientProvider client={client}>
 			<AccountCombobox value={null} onChange={(account) => picked.push(account?.id ?? null)} ariaLabel='account' {...props} />
