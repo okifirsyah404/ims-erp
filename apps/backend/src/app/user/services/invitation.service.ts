@@ -552,6 +552,11 @@ export class InvitationService {
 			});
 		}
 
+		// PH-UNDANG-F6: the invitation is used up only now, after the
+		// credentials and the membership exist. Lost in ERP-0041, so a claimed
+		// invitation stayed `pending` in the admin list and could be resent.
+		await this.invitations.markStatus(invitation.id, 'accepted', new Date());
+
 		const { setCookie } = await this.authGateway.createSession(user.id, {
 			password: input.password,
 		}, headers);

@@ -3272,3 +3272,17 @@ PRJ-DEMO-001, dua kasbon Diajukan, satu dibuat Aqim). Cek otomatis hijau
 **UAT browser tidak dijalankan** (arahan Oki: "Tidak perlu browser UAT (note
 saja)"). Empat langkah UAT Valid dengan bukti test dan database; tampilan
 layar belum dilihat. Peta kode no. 23 🔄.
+
+## 2026-11-30 - PH-UNDANG putaran 3 (dibantu Dafrin)
+
+- Dengan Mailpit dari P7-7, klaim undangan dari email bisa diuji: email masuk,
+  tautan membuka halaman "Siapkan akun Anda", akun aktif dengan peran yang
+  diundang.
+- Temuan F6: setelah diklaim, undangan tetap "tertunda" (masih bisa dikirim
+  ulang/dibatalkan). Temuan F7: tanggal "Dibuat" pengguna undangan maju 7 jam
+  (tampil 1/12). Keduanya diperbaiki (ERP-0222) dan diuji ulang.
+- Tampilan bahasa Inggris halaman Pengguna sesuai.
+- Masih terbuka: klik **Unggah file** di dialog Undang perlu dicoba manual
+  (logikanya sudah diuji).
+- Untuk Oki: kolom tanggal `defaultNow()` lain di skema `auth` berisiko sama
+  dengan F7; isi email undangan masih bahasa Inggris dengan peran mentah.

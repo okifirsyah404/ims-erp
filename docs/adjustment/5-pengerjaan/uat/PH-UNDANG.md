@@ -10,20 +10,23 @@
 | Langkah | Status |
 |---|---|
 | 1 | ✅ Valid (browser 30/11) |
-| 2 | ✅ Valid setelah F2 (browser 30/11, putaran 2); klaim lewat email belum diuji |
+| 2 | ✅ Valid setelah F2, F6, F7 (putaran 3: undangan → Mailpit → tautan klaim → anggota `member,sales`) |
 | 3 | ✅ Valid setelah F5 (browser 30/11, putaran 2) |
-| 4 | ✅ Valid untuk Tempel massal setelah F4 (browser 30/11, putaran 2); Unggah file belum (pane tidak bisa unggah file) |
+| 4 | ⏳ Tempel massal ✅ (putaran 2); Unggah file: logika ✅ (putaran 3, parser yang sama + endpoint massal), klik unggah di browser menunggu uji manual |
 | 5 | ✅ Valid (browser 30/11, putaran 2) |
 | 6 | ✅ Valid (browser 30/11, putaran 2) |
 | 7 | ✅ Valid setelah F3 (browser 30/11, putaran 2) |
 | 8 | ✅ Valid (unit test service) |
-| 9 | ✅ Valid untuk `id` (browser 30/11, putaran 2); bahasa `en` belum dilihat |
+| 9 | ✅ Valid (`id` putaran 2, `en` putaran 3) |
 
 **Hasil akhir:** Belum Valid semua. Putaran 1 menemukan F2 (Pemilik tidak
 bisa mengundang). Pemilik memutuskan 30/11 "Pemilik boleh undang"; F2–F5
 diperbaiki di `fix/erp-0212-owner-invite` (ERP-0212) dan putaran 2 lulus.
-Yang masih terbuka: klaim undangan dari email (langkah 2), Unggah file
-(langkah 4), dan tampilan bahasa `en` (langkah 9).
+Putaran 3 (Mailpit dari P7-7) menemukan F6 (undangan tetap "tertunda"
+setelah diklaim) dan F7 (tanggal dibuat pengguna undangan maju 7 jam),
+keduanya diperbaiki di `fix/ph-undang-claim-accepted` (ERP-0222) dan diuji
+ulang. Yang masih terbuka: klik **Unggah file** di browser (langkah 4), karena
+otomasi browser tidak bisa menjangkau isi dialog; logikanya sudah Valid.
 
 ## Langkah
 
@@ -160,6 +163,8 @@ Yang masih terbuka: klaim undangan dari email (langkah 2), Unggah file
 | PH-UNDANG-F2 | 2–7, 9 | Pemilik (Aqim: keanggotaan `member,owner,hr`, role platform `user`) membuka `/admin/users` → dialihkan ke dasbor dengan toast "Anda tidak memiliki akses…"; `POST /admin/invitations` → 403 "Global administrator role required". Hanya akun platform `admin` yang bisa mengundang, bertentangan dengan OA12 ("mengundang lewat Pemilik") | `apps/backend/src/app/user/controllers/invitation.controller.ts:48` (`requireGlobalAdmin` sebagai policy), `apps/backend/src/authorization/require-global-admin.ts`; guard rute `/admin/*` di web-admin | Selesai: keputusan pemilik 30/11 "Pemilik boleh undang". Rute `/admin/invitations` memakai hak `invitation:create` / `invitation:cancel` (dimiliki `owner`, tidak dimiliki `hr`); bukan admin aplikasi dikunci ke organisasi terpilih (isi organisasi di body diganti, resend/batal/hapus diberi scope organisasi). Web-admin: menu Pengguna `ownerOnly`, layout `/admin` membuka `/admin/users` untuk Pemilik (Log Audit tetap admin aplikasi). Test `test/authorization/invitation-authorization.test.ts` (8) | 2026-11-30, `fix/erp-0212-owner-invite` |
 | PH-UNDANG-F3 | 7 | Nonaktifkan → konfirmasi → HTTP 500; status di database sudah `deactivated` tetapi layar tetap Aktif dan sesi tidak dicabut | `apps/backend/src/app/user/adapters/better-auth-user-management.ts:77` memanggil `auth.api.revokeUserSessions` (endpoint plugin admin, butuh sesi admin di header) tanpa header | Selesai: sesi dihapus lewat `internalAdapter.deleteUserSessions` dalam konteks endpoint internal; test `test/unit/user-management-gateway.test.ts` | 2026-11-30, `fix/erp-0212-owner-invite` |
 | PH-UNDANG-F4 | 4 | Tempel massal dengan baris tanpa peran dan tanpa peran bawaan: toast "1 undangan terkirim", dialog tertutup, baris yang ditolak hilang tanpa pesan | `apps/web-admin/src/components/invite/invite-dialog.tsx` `onSuccess` menghapus `report` galat baris dari parser klien bila server tidak gagal | Selesai: galat baris klien disimpan sampai batch menjawab dan digabung ke ringkasan ("1 terkirim, 1 gagal" + "Row 2: choose at least one role", dialog tetap terbuka) | 2026-11-30, `fix/erp-0212-owner-invite` |
+| PH-UNDANG-F6 | 2 | Setelah klaim berhasil (akun aktif, anggota `member,sales`), undangan tetap `pending` dengan `claimed_at` kosong: masih tampil di "Undangan tertunda" dengan tombol Kirim ulang/Batal | `apps/backend/src/app/user/services/invitation.service.ts` `claim()`: pemanggilan `markStatus(invitation.id, 'accepted', …)` hilang di commit ERP-0041 (4123ff76), komentar "BEFORE accepting the invitation" tertinggal | Selesai: `markStatus` dipanggil lagi setelah keanggotaan dibuat dan sebelum sesi; gagal pasang keanggotaan tetap `pending` (bisa diulang); 2 test baru di `invitation.service.test.ts`; uji ulang: Rina `accepted`, tidak tampil di daftar tertunda, tautan yang sama → 422 | 2026-11-30, `fix/ph-undang-claim-accepted` |
+| PH-UNDANG-F7 | 2 | Kolom "Dibuat" pengguna undangan 1/12 padahal dibuat 30/11 malam (`auth.users.created_at` 22:24 UTC untuk undangan 15:24 UTC) | `auth.users.created_at` bertipe `timestamp` tanpa zona waktu dengan `defaultNow()`, dan zona waktu Postgres `Asia/Jakarta` (juga di compose): jam Jakarta tersimpan lalu terbaca sebagai UTC. `user-management.repository.ts` `createPendingUser` tidak mengisi tanggal | Selesai untuk jalur undangan: `createPendingUser` mengisi `createdAt`/`updatedAt` dari aplikasi; uji ulang Rina 15:28 UTC. Kolom `defaultNow()` lain di `auth.schema.ts` (7) punya risiko sama bila diisi tanpa tanggal dari aplikasi: dicatat untuk Oki | 2026-11-30, `fix/ph-undang-claim-accepted` |
 | PH-UNDANG-F5 | 3 | Label Nama bertulisan "(Opsional)" padahal Kirim menolak nama kosong ("Nama wajib diisi") dan kontrak backend mewajibkannya | `invite-dialog.tsx` `FieldLabel htmlFor='invite-name' optional` | Selesai: tanda opsional dihapus | 2026-11-30, `fix/erp-0212-owner-invite` |
 
 ## Putaran browser 2026-11-30
@@ -207,3 +212,18 @@ Catatan sampingan (di luar tugas): pesan galat baris massal ("Row 2: choose at l
 | Teks yang belum diterjemahkan | Galat baris Tempel massal kini bahasa UI ("Baris 1: peran "boss" tidak dikenal", "Baris 2: "bukan-email" tidak berisi email yang sah", "Baris 3: pilih minimal satu peran"); penolakan guard (mis. 403 undangan untuk SDM) memakai bahasa permintaan ("Anda tidak memiliki hak untuk tindakan ini") | ✅ |
 
 Undangan uji `uat.pending@contoh.test` dihapus lagi.
+
+
+## Putaran 2026-11-30 (3, setelah P7-7: Mailpit)
+
+- Lingkungan: lokal, backend :3001 dan web-admin :5173 (`turbo dev`), database dev, Mailpit dev (:8025). Akun Pemilik `aqim_seed`.
+
+| Langkah | Yang terlihat | Status |
+|---|---|---|
+| 2 | Dialog Undang: tanpa isian Organisasi, catatan "otomatis masuk ke perusahaan ini". Undangan `uat-phundang-sari@example.test` (Penjualan) dikirim lewat endpoint dialog (`POST /admin/invitations`; isian dialog tidak terjangkau otomasi). Email "You are invited to join Entragate" masuk Mailpit; tautannya membuka "Siapkan akun Anda — Hai Sari UAT Undang". Formulir klaim dikirim lewat endpoint yang sama dengan tombol **Buat akun** (pemilih tanggal lahir tidak bisa dioperasikan otomasi) → 200, `next: /profile/complete`. Sari: Aktif, Entragate (Penjualan), keanggotaan `member,sales` di organisasi tunggal | ❌ → F6, F7 |
+| 2 (ulang) | Setelah F6/F7: Rina (`uat-phundang-rina@example.test`, Gudang) undang → email → klaim → `accepted`, `claimed_at` terisi; tidak tampil di "Undangan tertunda"; Dibuat dan Bergabung 11/30; tautan yang sama dipakai lagi → 422 | ✅ |
+| 4 | File CSV (`email,name,organizationSlug,role,employmentType`) dibaca dengan `parseInviteSheet` (fungsi yang dipakai dialog): baris dengan `organizationSlug` sembarang lolos, peran `bukan_peran` → "unknown role", `temporary` → "unknown employmentType" (nilai yang benar `contract`). Dua baris sah dikirim ke endpoint massal → keduanya organisasi tunggal (`member,sales`, `member,warehouse,technician`), `organizationSlug` diabaikan | ✅ logika; klik unggah di browser menunggu uji manual |
+| 9 | Bahasa `en` (dipilih di halaman login): "Users", "Invite users", "Pending invitations", "Single-use links, valid for 3 days…", badge "pending", "(3d left)", "No memberships"; tidak ada kunci mentah | ✅ |
+
+Data uji: Sari dan Rina tetap sebagai pengguna aktif uji; undangan Sari (diklaim sebelum F6) ditandai `accepted` langsung di database dev; undangan file `uat-phundang-file1/2` dan `uat-l12-budi` masih tertunda.
+Catatan sampingan (di luar tugas): isi email undangan berbahasa Inggris dan menulis peran mentah "member,technician"; respons `POST /admin/invitations` memuat `tokenHash` (hash, bukan token, tetapi tidak perlu dikirim ke klien).

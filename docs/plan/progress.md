@@ -12,6 +12,36 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-11-30 - PH-UNDANG round 3: claimed invitation marked accepted, invited user created_at (ERP-0222)
+
+**Scope.** Oki's PH-UNDANG UAT round 3, done by Dafrin with the dev Mailpit
+from P7-7. Branch `fix/ph-undang-claim-accepted` from `main` (`f51508b1`).
+No schema change: `docs/database/` reviewed and unchanged.
+
+**Findings and fixes.**
+- PH-UNDANG-F6: `InvitationService.claim` never marked the invitation
+  `accepted` (the `markStatus` call was lost in ERP-0041, 4123ff76), so a
+  claimed invitation stayed `pending` in the admin list with Resend/Cancel.
+  The call is back, after the membership attach and before the session; a
+  failed attach still leaves it `pending` (retryable).
+- PH-UNDANG-F7: `auth.users.created_at` is `timestamp` without time zone
+  with `defaultNow()`, and the database time zone is `Asia/Jakarta`, so a
+  pre-created invited user read 7 hours ahead ("Created 12/1").
+  `createPendingUser` now supplies `createdAt`/`updatedAt`. The other
+  `defaultNow()` columns in `auth.schema.ts` carry the same risk when a
+  writer omits the value (noted for Oki).
+
+**Checks.** `bun test test/unit/invitation.service.test.ts`: 20 pass (2 new);
+`notification.producers.test.ts` fake gained `markStatus`. `bun test` in
+`apps/backend`: 1923 pass, 0 fail. `bun run test` (root, before the producer
+fake fix): web-admin 267, web-employee 7, landing 25, portal 70, react-email 6
+pass. `bun run lint`: 0 errors. Backend tsc clean.
+
+**UAT** `docs/adjustment/5-pengerjaan/uat/PH-UNDANG.md` round 3: claim from the
+emailed link (Mailpit) ✅ after F6/F7, `en` view ✅, bulk file logic ✅
+(same parser + bulk endpoint). Open: the Upload file click in the browser
+(the automation cannot reach inside the dialog).
+
 ## 2026-11-30 - M09-7 one-step advance settlement, K1 on advances, KL-10/FU12 (ERP-0220) - browser UAT not run
 
 **Scope.** Step 8 task M09-7 (RO5, OB9, OB13/RO6, KL-10, FU12), branch
