@@ -68,6 +68,10 @@ class FakeCompanies implements ICompanyRepository {
 		return this.rows.find((row) => row.code === code && row.deletedAt === null) ?? null;
 	}
 
+	async findByTaxIds(taxIds: string[]) {
+		return this.rows.filter((row) => row.taxId !== null && taxIds.includes(row.taxId) && row.deletedAt === null);
+	}
+
 	async create(data: TNewCompany) {
 		this.seq += 1;
 		const now = new Date();

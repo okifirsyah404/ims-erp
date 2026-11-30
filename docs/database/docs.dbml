@@ -705,7 +705,7 @@ Table customer.companies {
   Note: "Customer company (the B2B entity), company-wide, a data record without a login of its own. Was crm.customers rows of type company/government/partner (ADR-0024 Q16). Inactive companies cannot be used on new documents. One owner (owner_customer_id) and N staff contacts (ERP-0114)."
   Indexes {
     name [name: 'customer_companies_name_idx']
-    tax_id [name: 'customer_companies_tax_id_idx']
+    tax_id [unique, name: 'customer_companies_tax_id_uq', note: 'WHERE deleted_at IS NULL AND tax_id IS NOT NULL. L-12-D: one live company per NPWP (form and import).']
   }
   Checks {
     `company_type IN ('company', 'government', 'partner')`
@@ -864,7 +864,7 @@ Table supplier.companies {
   Indexes {
     name [name: 'supplier_companies_name_idx']
     status [name: 'supplier_companies_status_idx']
-    tax_id [name: 'supplier_companies_tax_id_idx']
+    tax_id [unique, name: 'supplier_companies_tax_id_uq', note: 'WHERE deleted_at IS NULL AND tax_id IS NOT NULL. L-12-D: one live supplier per NPWP (form and import).']
   }
   Checks {
     `supplier_type IN ('company', 'government')`

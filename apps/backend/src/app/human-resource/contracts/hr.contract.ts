@@ -185,3 +185,9 @@ export type TEmployeeDto = TEmployeeSelect & {
 };
 
 export type TEmployeePage = TPaginationResult<TEmployeeDto>;
+
+/** L-12-D: invites an employee without a login (e.g. imported); email defaults to the record. */
+export const inviteExistingEmployeeSchema = z.object({
+	email: z.email().max(320).nullish(),
+	organizationRoles: z.array(organizationRoleSchema).min(1).optional(),
+});

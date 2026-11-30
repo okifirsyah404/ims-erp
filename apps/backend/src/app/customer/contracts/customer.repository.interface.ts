@@ -53,6 +53,9 @@ export interface ICompanyRepository {
 
 	findByCode(code: string): Promise<TCustomerCompanySelect | null>;
 
+	/** L-12-D: live companies holding any of these NPWPs (unique among live rows). */
+	findByTaxIds(taxIds: string[]): Promise<TCustomerCompanySelect[]>;
+
 	/** `tx` joins the caller's transaction (number allocation, P7-5). */
 	create(data: TNewCompany, tx?: TTx): Promise<TCustomerCompanySelect>;
 

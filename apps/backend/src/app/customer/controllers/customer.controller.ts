@@ -2,6 +2,7 @@
 import { sniffImageType, UnsupportedImageError } from '@utils/image.util';
 import { container } from 'tsyringe';
 import { domainPlugin } from '@http/plugin';
+import { fileOf, xlsxResponse } from '@shared/import';
 import { exportDate, exportTranslator, listWorkbook, xlsxDownload } from '@shared/export/list-export';
 import { CUSTOMER_EXPORT_COLUMNS } from '../utils/customer-export-columns';
 import { created, noContent, ok, okPaginated } from '@http/response';
@@ -61,6 +62,19 @@ export class CustomerController {
 				{
 					erp: { permission: ['customer:read'] },
 					detail: { description: 'Paginated customer companies' },
+				},
+			)
+			// L-12-D: before `/companies/:id`, so `import` is never read as an id.
+			.get('/companies/import/template', async () => xlsxResponse(await service.companyTemplate(), 'template-perusahaan-pelanggan.xlsx'), {
+				erp: { permission: ['customer:create'] },
+				detail: { description: 'L-12-D: the customer company import template (.xlsx)' },
+			})
+			.post(
+				'/companies/import',
+				async ({ body, erp }) => ok(await service.importCompanies(erp.session.user.id, erp.organizationId, fileOf(body))),
+				{
+					erp: { permission: ['customer:create'] },
+					detail: { description: 'L-12-D: imports customer companies from a filled template; all rows or none, errors per row' },
 				},
 			)
 			.get(

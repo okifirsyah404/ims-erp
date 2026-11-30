@@ -20,10 +20,9 @@ import { type TSalaryAmounts, type TStatutoryResult, withoutStatutory } from '..
 import type { IPayslipQueue } from '../contracts/payslip.contract';
 import type { THrScope, TSalaryBody } from '../contracts/hr-records.contract';
 import type { ISalaryRepository } from '../contracts/hr-records.repository.interface';
-import { HrNotFoundError, ImportFileError, PayrollStatutoryError, SalaryStateError } from '../errors/hr.errors';
+import { HrNotFoundError, PayrollStatutoryError, SalaryStateError } from '../errors/hr.errors';
 import { periodRange, previousPeriod } from '../utils/hr';
-import { assertImportFile, type TImportResult, type TRowError } from '../utils/import-file';
-import { MAX_IMPORT_ROWS, readRows, templateWorkbook } from '../utils/spreadsheet';
+import { assertImportFile, ImportFileError, MAX_IMPORT_ROWS, readRows, templateWorkbook, type TImportResult, type TRowError } from '@shared/import';
 import { type HrPeopleService, worksOn } from './people.service';
 import type { LeaveService } from './leave.service';
 import type { SalaryPeriodService } from './salary-period.service';

@@ -38,6 +38,7 @@ import {
 	type TCustomerType,
 } from '@/lib/customer-api';
 import { ExportListButton } from '@/components/export-list-button';
+import { OpeningImportButton } from '@/components/opening-import-button';
 import { usePermission } from '@/lib/use-permission';
 
 const PAGE_SIZES = [10, 20, 50, 100] as const;
@@ -289,6 +290,9 @@ function CustomerListPage() {
 								companyId: companyFilter?.id,
 							}}
 						/>
+					)}
+					{canCreate && tab === 'companies' && (
+						<OpeningImportButton kind='customerCompanies' onDone={() => void queryClient.invalidateQueries({ queryKey: ['crm', 'customers', 'companies'] })} />
 					)}
 					{canCreate && (
 						<Button onClick={() => setCreating(true)}>

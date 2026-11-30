@@ -43,6 +43,12 @@ export class ExportedWarehouseService {
 		return !!warehouse && warehouse.isActive;
 	}
 
+	/** L-12-D: alive warehouses by upper-cased code (opening stock import). */
+	async warehousesByCode(): Promise<Map<string, { id: string; name: string; isActive: boolean }>> {
+		const rows = await this.warehouses.findAlive();
+		return new Map(rows.map((row) => [row.code.toUpperCase(), { id: row.id, name: row.name, isActive: row.isActive }]));
+	}
+
 	/** Whether the storage exists and belongs to the warehouse. */
 	async storageInWarehouse(storageId: string, warehouseId: string): Promise<boolean> {
 		const storage = await this.storages.findById(storageId);

@@ -15,7 +15,7 @@ import { MonthPicker } from '@ims-erp/ui/components/month-picker';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@ims-erp/ui/components/table';
 import { DataTableCard } from '@/components/data-table/data-table-card';
 import { EmployeeSelect } from '@/components/hr/employee-select';
-import { ImportDialog } from '@/components/hr/import-dialog';
+import { ImportDialog } from '@/components/import-dialog';
 import { toast } from '@/components/toast';
 import { useConfirm } from '@/components/confirm-dialog';
 import { formatIdr, minorToRupiah, rupiahToMinor, todayBusinessDate } from '@/lib/format';

@@ -23,6 +23,13 @@ export class SupplierPersonNotFoundError extends AppError {
 }
 
 /** The company code is already taken by a live row. */
+/** L-12-D: a live supplier already has this NPWP. */
+export class SupplierTaxIdTakenError extends AppError {
+	constructor(taxId: string) {
+		super(409, 'procurement.supplierTaxIdTaken', `NPWP ${taxId} is already used by another supplier`, { taxId });
+	}
+}
+
 export class SupplierCompanyCodeTakenError extends AppError {
 	constructor(code: string) {
 		super(409, 'procurement.supplierCodeTaken', 'Supplier code already in use', {

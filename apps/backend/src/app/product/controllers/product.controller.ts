@@ -3,6 +3,7 @@ import type { ErpContext } from '@authorization/elysia-auth';
 import { GLOBAL_ADMIN_ROLE, hasAppRole } from '@providers/better-auth/ac/admin-ac';
 import { domainPlugin } from '@http/plugin';
 import { created, noContent, ok, okPaginated } from '@http/response';
+import { fileOf, xlsxResponse } from '@shared/import';
 import {
 	createProductSchema,
 	idParamSchema,
@@ -87,6 +88,20 @@ export class ProductController {
 				{
 					erp: { permission: ['product:read'] },
 					detail: { description: 'Highest selling price and highest summed stock, for the list filter sliders' },
+				},
+			)
+			// L-12-D: before `/:id`, so `import` is never read as an id.
+			.get('/import/template', async () => xlsxResponse(await productService.productTemplate(), 'template-barang.xlsx'), {
+				erp: { permission: ['product:import'] },
+				detail: { description: 'L-12-D: the product import template (.xlsx)' },
+			})
+			.post(
+				'/import',
+				async ({ body, erp, request }) =>
+					ok(await productService.importProducts(resolveOrganizationId(null, erp), auditActor(erp, request), fileOf(body))),
+				{
+					erp: { permission: ['product:import'] },
+					detail: { description: 'L-12-D: imports products from a filled template; all rows or none, errors per row (opening stock is a separate inventory import)' },
 				},
 			)
 			.get(

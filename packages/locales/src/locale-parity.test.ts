@@ -268,7 +268,7 @@ describe('locale values', () => {
 			// HR terms used verbatim in Indonesian (M08).
 			'hr:field.status',
 			'hr:bank.name',
-			'hr:import.file',
+			'common:import.file',
 			'hr:salary.bonus',
 			'hr:salary.total',
 			'hr:detail.companyLevel',

@@ -26,6 +26,13 @@ export class CustomerCodeTakenError extends AppError {
 	}
 }
 
+/** L-12-D: a live company already has this NPWP. */
+export class CustomerTaxIdTakenError extends AppError {
+	constructor(taxId: string) {
+		super(409, 'crm.customerTaxIdTaken', `NPWP ${taxId} is already used by another company`, { taxId });
+	}
+}
+
 /** The requested status change does not apply (already in that status). */
 export class CustomerStatusUnchangedError extends AppError {
 	constructor(active: boolean) {

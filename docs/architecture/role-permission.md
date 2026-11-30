@@ -518,7 +518,7 @@ App roles live on `user.role` and grant **no** organization permission; they onl
 
 ## Endpoints
 
-841 routes across 22 modules, read from `apps/backend/src/app/*/controllers` and the shared code-numbering controller. 0 route(s) could not be resolved statically.
+852 routes across 22 modules, read from `apps/backend/src/app/*/controllers` and the shared code-numbering controller. 0 route(s) could not be resolved statically.
 
 Columns: **Guard** is the check the route opts into; **Requirement** is every `resource:action` it needs (ALL must pass);
 **Who** lists the organization roles whose grants satisfy it (`owner` holds every ERP statement except `warehouse:*`, which is app-admin-only).
@@ -588,6 +588,8 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | DELETE | `/customers/companies/:id/addresses/:addressId` | org member + permission | `customer:update` | `owner`, `sales` |
 | PATCH | `/customers/companies/:id/addresses/:addressId` | org member + permission | `customer:update` | `owner`, `sales` |
 | POST | `/customers/companies/:id/deactivate` | org member + permission | `customer:archive` | `owner`, `sales` |
+| POST | `/customers/companies/import` | org member + permission | `customer:create` | `owner`, `sales` |
+| GET | `/customers/companies/import/template` | org member + permission | `customer:create` | `owner`, `sales` |
 | GET | `/customers/people` | org member + permission | `customer:read` | `owner`, `sales`, `project_manager`, `customer_service`, `marketing` |
 | POST | `/customers/people` | org member + permission | `customer:create` | `owner`, `sales` |
 | GET | `/customers/people/:id` | org member + permission | `customer:read` | `owner`, `sales`, `project_manager`, `customer_service`, `marketing` |
@@ -853,9 +855,12 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | GET | `/human-resources/employees/:id/documents/:documentId/files/:fileId/download` | org member + permission | `employee:read` | `owner`, `operations_manager`, `finance`, `hr` |
 | POST | `/human-resources/employees/:id/documents/:documentId/regenerate-pdf` | org member + permission | `employee:update` | `owner`, `hr` |
 | POST | `/human-resources/employees/:id/documents/:documentId/void` | org member + permission | `employee:update` | `owner`, `hr` |
+| POST | `/human-resources/employees/:id/invite` | org member + permission | `employee:create` | `owner`, `hr` |
 | GET | `/human-resources/employees/:id/salaries` | org member + permission | `payroll:read` | `owner`, `finance`, `hr` |
 | POST | `/human-resources/employees/:id/salaries` | org member + permission | `payroll:create` | `owner`, `finance`, `hr` |
 | GET | `/human-resources/employees/export` | org member + permission | `employee:export` | `owner`, `hr` |
+| POST | `/human-resources/employees/import` | org member + permission | `employee:create` | `owner`, `hr` |
+| GET | `/human-resources/employees/import/template` | org member + permission | `employee:create` | `owner`, `hr` |
 | GET | `/human-resources/employees/picker` | org member + permission | `employee:read` | `owner`, `operations_manager`, `finance`, `hr` |
 | GET | `/human-resources/freelance-pay` | org member + permission | `payroll:read` | `owner`, `finance`, `hr` |
 | GET | `/human-resources/leave` | org member + permission | `leave:read` | `owner`, `hr` |
@@ -1008,6 +1013,8 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | POST | `/stock/adjustments/:id/post` | org member + permission | `stock_adjustment:post` | `owner`, `operations_manager` |
 | POST | `/stock/adjustments/:id/reject` | org member + permission | `stock_adjustment:approve` | `owner`, `operations_manager` |
 | POST | `/stock/adjustments/:id/submit` | org member + permission | `stock_adjustment:create` | `owner`, `purchasing`, `warehouse` |
+| POST | `/stock/adjustments/import` | org member + permission | `stock_adjustment:create` | `owner`, `purchasing`, `warehouse` |
+| GET | `/stock/adjustments/import/template` | org member + permission | `stock_adjustment:create` | `owner`, `purchasing`, `warehouse` |
 | GET | `/stock/balances` | org member + permission | `stock:read` | `owner`, `operations_manager`, `purchasing`, `warehouse`, `finance` |
 | POST | `/stock/balances/recompute` | org member + permission | `stock_adjustment:post` | `owner`, `operations_manager` |
 | POST | `/stock/issues` | org member + permission | `stock:issue` | `owner`, `warehouse` |
@@ -1164,6 +1171,8 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | GET | `/products/code-numberings` | app admin, or org member + permission | `code_number:read` | app admin; `owner` |
 | PUT | `/products/code-numberings/:codeType` | app admin, or org member + permission | `code_number:update` | app admin; `owner` |
 | POST | `/products/code-numberings/:codeType/preview` | app admin, or org member + permission | `code_number:read` | app admin; `owner` |
+| POST | `/products/import` | org member + permission | `product:import` | `owner` |
+| GET | `/products/import/template` | org member + permission | `product:import` | `owner` |
 | POST | `/products/public/v1/catalog/cart/price` | public API key | - | - |
 | GET | `/products/public/v1/catalog/categories` | public API key | - | - |
 | GET | `/products/public/v1/catalog/facets` | public API key | - | - |
@@ -1339,6 +1348,8 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | DELETE | `/suppliers/companies/:id/addresses/:addressId` | org member + permission | `supplier:update` | `owner`, `purchasing` |
 | PATCH | `/suppliers/companies/:id/addresses/:addressId` | org member + permission | `supplier:update` | `owner`, `purchasing` |
 | POST | `/suppliers/companies/:id/deactivate` | org member + permission | `supplier:archive` | `owner`, `purchasing` |
+| POST | `/suppliers/companies/import` | org member + permission | `supplier:create` | `owner`, `purchasing` |
+| GET | `/suppliers/companies/import/template` | org member + permission | `supplier:create` | `owner`, `purchasing` |
 | GET | `/suppliers/people` | org member + permission | `supplier:read` | `owner`, `purchasing`, `finance` |
 | POST | `/suppliers/people` | org member + permission | `supplier:create` | `owner`, `purchasing` |
 | DELETE | `/suppliers/people/:id` | org member + permission | `supplier:update` | `owner`, `purchasing` |

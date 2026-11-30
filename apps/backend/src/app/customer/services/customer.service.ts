@@ -1,3 +1,5 @@
+import { assertImportFile, cellsOf, ImportFileError, MAX_IMPORT_ROWS, readRows, rowIssues, templateWorkbook, type TImportResult, type TRowError } from '@shared/import';
+import { createCompanySchema } from '../contracts/customer.contract';
 import { type AuditWriter, type TAuditActor } from '@shared/audit';
 import { collectPages } from '@shared/export/list-export';
 import { recordExport } from '@shared/export/record-export';
@@ -48,6 +50,7 @@ import {
 	CustomerAccountMissingError,
 	CustomerAddressNotFoundError,
 	CustomerCodeTakenError,
+	CustomerTaxIdTakenError,
 	CustomerEmailVerifiedError,
 	CustomerNotFoundError,
 	CustomerOwnerInvalidError,
@@ -56,6 +59,20 @@ import {
 
 /** The short reference to a company or person other rows show. */
 export type TCustomerRef = { id: string; code: string; name: string };
+
+/** L-12-D: columns of the customer company import template, in order. */
+export const COMPANY_IMPORT_COLUMNS = ['kode', 'nama', 'jenis', 'nama_legal', 'npwp', 'email', 'telepon', 'website', 'catatan'] as const;
+
+/** The company type words a sheet may use (Indonesian or the stored value). */
+const COMPANY_TYPE_WORDS: Record<string, string> = {
+	'': 'company',
+	perusahaan: 'company',
+	company: 'company',
+	pemerintah: 'government',
+	government: 'government',
+	mitra: 'partner',
+	partner: 'partner',
+};
 
 /** A company row as lists and the detail show it: with its owner (ERP-0114). */
 export type TCustomerCompanyRow = TCustomerCompanySelect & { owner: TCustomerRef | null };
@@ -176,6 +193,7 @@ export class CustomerService {
 		organizationId?: string | null,
 	): Promise<TCustomerCompanySelect> {
 		// P7-5 (T-1): a generated code is taken in the insert's transaction (no gap).
+		await this.assertTaxIdFree(input.taxId);
 		return inTransaction(this.transactions, async (tx) => {
 			const code = input.code ?? (await this.numbering.next('customer_company', tx, new Date(), organizationId));
 			await this.assertCodeFree(code);
@@ -183,10 +201,96 @@ export class CustomerService {
 		});
 	}
 
+	/** L-12-D: one live company per NPWP. */
+	private async assertTaxIdFree(taxId: string | null | undefined, exceptId?: string): Promise<void> {
+		if (!taxId) return;
+		const holders = await this.companies.findByTaxIds([taxId]);
+		if (holders.some((row) => row.id !== exceptId)) throw new CustomerTaxIdTakenError(taxId);
+	}
+
+	/** The import template of customer companies (L-12-D): headers and one example row. */
+	companyTemplate(): Promise<Uint8Array> {
+		return templateWorkbook('Perusahaan pelanggan', [...COMPANY_IMPORT_COLUMNS], [
+			['', 'PT Contoh Sejahtera', 'perusahaan', 'PT Contoh Sejahtera Abadi', '01.234.567.8-901.000', 'info@contoh.co.id', '081234567890', 'contoh.co.id', ''],
+		]);
+	}
+
+	/**
+	 * Imports customer companies from a filled template (L-12-D, NM-1): all
+	 * rows or none. Companies carry no login; people (with their accounts)
+	 * are still created one by one from the form. An empty code is generated.
+	 */
+	async importCompanies(actorUserId: string, organizationId: string | null, file: unknown): Promise<TImportResult> {
+		const rows = await readRows(assertImportFile(file));
+		if (rows.length === 0) throw new ImportFileError('empty');
+		if (rows.length > MAX_IMPORT_ROWS) throw new ImportFileError('tooMany');
+		const errors: TRowError[] = [];
+		const valid: { row: number; input: TCreateCompanyInput }[] = [];
+		const seenTax = new Set<string>();
+		const seenCode = new Set<string>();
+		for (const { row, cells: raw } of rows) {
+			const cells = cellsOf(COMPANY_IMPORT_COLUMNS, raw);
+			const parsed = createCompanySchema.safeParse({
+				code: cells.kode,
+				name: cells.nama,
+				companyType: COMPANY_TYPE_WORDS[cells.jenis.toLowerCase()] ?? cells.jenis,
+				legalName: cells.nama_legal,
+				taxId: cells.npwp,
+				email: cells.email,
+				phone: cells.telepon,
+				website: cells.website,
+				notes: cells.catatan,
+			});
+			if (!parsed.success) {
+				errors.push(
+					...rowIssues(
+						row,
+						parsed.error,
+						{ code: cells.kode, name: cells.nama, companyType: cells.jenis, taxId: cells.npwp, email: cells.email, phone: cells.telepon },
+						{ code: 'codeInvalid', name: 'nameInvalid', companyType: 'typeInvalid', taxId: 'taxIdInvalid', email: 'emailInvalid', phone: 'phoneInvalid' },
+					),
+				);
+				continue;
+			}
+			const input = parsed.data;
+			if (input.taxId && seenTax.has(input.taxId)) errors.push({ row, code: 'duplicate', value: cells.npwp });
+			if (input.code && seenCode.has(input.code)) errors.push({ row, code: 'duplicate', value: cells.kode });
+			if (input.taxId) seenTax.add(input.taxId);
+			if (input.code) seenCode.add(input.code);
+			valid.push({ row, input });
+		}
+		// What already exists: an NPWP of a live company, a code of a company or person.
+		const taken = new Set((await this.companies.findByTaxIds([...seenTax])).map((company) => company.taxId));
+		for (const { row, input } of valid) {
+			if (input.taxId && taken.has(input.taxId)) errors.push({ row, code: 'taxIdTaken', value: input.taxId });
+			if (input.code && (await this.codeUsed(input.code))) errors.push({ row, code: 'codeTaken', value: input.code });
+		}
+		if (errors.length > 0) return { imported: 0, errors: errors.sort((a, b) => a.row - b.row) };
+		await inTransaction(this.transactions, async (tx) => {
+			for (const { input } of valid) {
+				const code = input.code ?? (await this.numbering.next('customer_company', tx, new Date(), organizationId));
+				await this.companies.create({ ...input, code, createdBy: actorUserId }, tx);
+			}
+		});
+		return { imported: valid.length, errors: [] };
+	}
+
+	/** Whether a live company or person already uses this code. */
+	private async codeUsed(code: string): Promise<boolean> {
+		return this.assertCodeFree(code).then(
+			() => false,
+			(error: unknown) => {
+				if (error instanceof CustomerCodeTakenError) return true;
+				throw error;
+			},
+		);
+	}
+
 	/** Updates a company; `ownerCustomerId` moves ownership to one of its contacts. */
 	async updateCompany(id: string, patch: TUpdateCompanyInput): Promise<TCustomerCompanySelect> {
 		const { ownerCustomerId, ...fields } = patch;
 		if (fields.code !== undefined) await this.assertCodeFree(fields.code, id);
+		if (fields.taxId !== undefined) await this.assertTaxIdFree(fields.taxId, id);
 		const row = await this.companies.update(id, fields);
 		if (!row) throw new CustomerNotFoundError();
 		if (ownerCustomerId === undefined) return row;

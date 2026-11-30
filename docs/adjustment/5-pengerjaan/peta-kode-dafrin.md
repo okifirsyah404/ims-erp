@@ -86,7 +86,7 @@ Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 | 24 | [B-41](#b-41-kirim-sphfaktur-tanpa-n8n-tinggi-kf-s2) | Kirim SPH/faktur tanpa n8n | Tinggi | Oki: P7-7 (Chromium) | ✅ #193 · [UAT](uat/B-41.md) |
 | 25 | [B-35](#b-35-notifikasi-tugas-proyek-ke-teknisi-tinggi-alur-lengkap-7) | Notifikasi tugas proyek | Tinggi | Oki: P7-7 (scheduler) | ⬜ |
 | 26 | [B-37](#b-37-halaman-cetak-so-kuitansi-bpb-retur-tinggi-alur-lengkap-6-nm-11) | Cetak SO, kuitansi, BPB, retur | Tinggi (kuitansi dulu) | Aqim: contoh surat (NM-11) | ⬜ |
-| 27 | [L-12-D](#l-12-d-templat-impor-data-awal-modul-dafrin-tinggi-nm-1-nm-2) | Templat impor data awal modul Dafrin | Tinggi | P7-6, PH-ADJ | ⬜ |
+| 27 | [L-12-D](#l-12-d-templat-impor-data-awal-modul-dafrin-tinggi-nm-1-nm-2) | Templat impor data awal modul Dafrin | Tinggi | P7-6, PH-ADJ | 🔄 #219 · [UAT](uat/L-12-D.md) |
 | 28 | [B-38](#b-38-portal-pelanggan-dan-website-pesanan-online-tinggi-pp-1pp-8-t21-t25) | Portal pelanggan + website: pesanan online | Tinggi (rancang dulu) | B-37, B-24, B-22; dirancang bersama B-46; Oki: payment | ⬜ |
 | 29 | [B-46](#b-46-n8n-dan-whatsapp-dijalankan-sungguhan-tinggi-n8-1n8-10) | n8n dan WhatsApp sungguhan | Tinggi | P7-3, B-38, B-44; Oki: X-14; Aqim: nomor WA, penyedia AI | ⬜ |
 | 30 | [B-14](#b-14-masa-perpanjangan-lisensi-dan-kode-aplikasi-sedang-t-2-t-3) | Perpanjangan lisensi + kode aplikasi | **Sedang** (diminta masuk peta) | — (Sedang, langkah 9) | ✅ #195 · [UAT](uat/B-14.md) |
@@ -1869,6 +1869,7 @@ Laporkan hanya: file yang diubah dan hasil test.
 | web-admin | `apps/web-admin/src/components/import-dialog.tsx` (baru, dari `components/hr/import-dialog.tsx`) + tombol di daftar pelanggan, pemasok, barang, karyawan | Unggah, daftar kesalahan per baris |
 | locale | `packages/locales/src/{en,id}/common.ts` dan namespace modul | Teks |
 | test | `apps/backend/test/unit/customer.service.test.ts`, `supplier.service.test.ts`, `product.service.test.ts`, `hr-records.service.test.ts` | Satu baris salah → tidak ada yang tersimpan |
+| dikerjakan 30/11 | `apps/backend/src/shared/import/` (pindahan HR + `rowIssues`), `customer/`, `supplier/`, `product/` (impor barang), `inventory/` (stok awal = penyesuaian draf, kontrak `productsBySku`/`warehousesByCode`), `human-resource/` (impor tanpa login + `POST /employees/:id/invite`), migrasi `erp0216_unique_tax_id`, web `components/import-dialog.tsx`, `components/opening-import-button.tsx`, `lib/import-api.ts`, `components/hr/employee-invite-section.tsx`, `test/unit/opening-data-import.test.ts` | Keputusan 30/11: perusahaan pelanggan saja (orang punya login), NPWP unik (pelanggan + pemasok), karyawan tanpa login lalu diundang, hak impor = `create` per modul (`product:import` untuk barang); satu file stok awal = satu gudang |
 
 - **Skema/migrasi:** Tidak.
 - **UAT:**
@@ -1878,15 +1879,15 @@ Laporkan hanya: file yang diubah dan hasil test.
   3. Impor stok awal → muncul penyesuaian draf menunggu persetujuan Aqim.
 - **Bergantung pada:** P7-6 (pesan per baris), PH-ADJ (stok awal).
 
-**Progres:** ⬜ Belum
+**Progres:** 🔄 #219 (PR menunggu merge)
 
-- [ ] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
-- [ ] Kode + test sesuai "File yang diubah"
-- [ ] Locale `en`/`id` + teks bantuan RF-28–RF-34
-- [ ] Seeder diperbarui dan dijalankan dua kali (A-10)
-- [ ] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
-- [ ] UAT [`uat/L-12-D.md`](uat/L-12-D.md) Valid semua, perbaikan tertutup
-- [ ] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [x] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
+- [x] Kode + test sesuai "File yang diubah"
+- [x] Locale `en`/`id` + teks bantuan RF-28–RF-34
+- [x] Seeder diperbarui dan dijalankan dua kali (A-10)
+- [x] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
+- [x] UAT [`uat/L-12-D.md`](uat/L-12-D.md) Valid semua, perbaikan tertutup
+- [x] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
 - [ ] PR di-merge ke `main`: #…
 
 ---

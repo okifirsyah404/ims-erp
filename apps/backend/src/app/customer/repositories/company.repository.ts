@@ -7,7 +7,7 @@ import {
 } from '@drizzle/schemas/customer.schema';
 import { likePattern } from '@drizzle/search';
 import type { TPaginationResult } from '@ims-erp/common';
-import { and, asc, count, desc, eq, ilike, isNull, or } from 'drizzle-orm';
+import { and, asc, count, desc, eq, ilike, isNull, or, inArray } from 'drizzle-orm';
 import type { BunSQLDatabase } from 'drizzle-orm/bun-sql/postgres';
 import { inject, injectable } from 'tsyringe';
 import { cacheIdKey } from '@utils/cache.util';
@@ -121,6 +121,14 @@ export class CompanyRepository implements ICompanyRepository {
 				return row ?? null;
 			},
 		);
+	}
+
+	async findByTaxIds(taxIds: string[]): Promise<TCustomerCompanySelect[]> {
+		if (taxIds.length === 0) return [];
+		return this.database
+			.select()
+			.from(customerCompanies)
+			.where(and(inArray(customerCompanies.taxId, taxIds), isNull(customerCompanies.deletedAt)));
 	}
 
 	async create(data: TNewCompany, tx?: TTx): Promise<TCustomerCompanySelect> {

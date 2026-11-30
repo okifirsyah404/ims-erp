@@ -1089,6 +1089,11 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   finance and admin errors, bulk row errors and guard refusals follow the UI
   language. Open: invitation claim, file upload, `en` view.
 
+- ERP-0216 L-12-D opening data imports (2026-11-30, verified): customer
+  companies, suppliers, products, opening stock (as a draft adjustment for
+  approval) and employees (without a login, invited later) are imported from
+  Excel templates, all rows or none with errors per row; NPWP is unique per
+  customer and supplier company. UAT `uat/L-12-D.md` 7/7 Valid.
 - ERP-0215 M09-8 write-off straight to expense (2026-11-30, **in progress**,
   branch `feat/erp-0215-write-off-expense`): an approved receivable write-off
   now debits Bad-debt expense (6-2600) through the new posting role
