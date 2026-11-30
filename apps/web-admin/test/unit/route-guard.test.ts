@@ -62,10 +62,16 @@ describe('canOpenPath', () => {
 		expect(await canOpenPath('/crm/customers', internal, client)).toBe(false);
 	});
 
-	test('app admin-only page: admin allowed, others denied', async () => {
-		const client = fakeClient([]);
-		expect(await canOpenPath('/admin/users', admin, client)).toBe(true);
-		expect(await canOpenPath('/admin/users', investorOnly, client)).toBe(false);
+	test('app admin-only page: admin allowed, others denied (owner too)', async () => {
+		expect(await canOpenPath('/admin/audit', admin, fakeClient([]))).toBe(true);
+		expect(await canOpenPath('/admin/audit', internal, fakeClient([{ role: 'member,owner' }]))).toBe(false);
+	});
+
+	test('Users page (OA12, ERP-0212): app admin or organization owner', async () => {
+		expect(await canOpenPath('/admin/users', admin, fakeClient([]))).toBe(true);
+		expect(await canOpenPath('/admin/users', internal, fakeClient([{ role: 'member,owner,hr' }]))).toBe(true);
+		expect(await canOpenPath('/admin/users', internal, fakeClient([{ role: 'member,hr' }]))).toBe(false);
+		expect(await canOpenPath('/admin/users', investorOnly, fakeClient([]))).toBe(false);
 	});
 
 	test('path with no nav leaf is allowed here (backend still enforces)', async () => {

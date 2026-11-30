@@ -79,6 +79,13 @@ const admin_: Record<keyof typeof admin, string> = {
 	'invite.fileEmpty': 'File tidak berisi baris data',
 	'invite.fileUnreadable': 'File tidak dapat dibaca',
 	'invite.fileRowError': 'Baris {{row}}: {{message}}',
+	'invite.rowError.empty': 'Tempel minimal satu baris',
+	'invite.rowError.tooMany': 'Terlalu banyak baris ({{count}}); batasnya {{max}}',
+	'invite.rowError.noEmail': 'Baris {{row}}: "{{line}}" tidak berisi email yang sah',
+	'invite.rowError.unknownOrganization': 'Baris {{row}}: kode organisasi "{{code}}" tidak dikenal',
+	'invite.rowError.unknownRole': 'Baris {{row}}: peran "{{role}}" tidak dikenal',
+	'invite.rowError.noRole': 'Baris {{row}}: pilih minimal satu peran',
+	'invite.rowError.roleNotAllowed': 'Baris {{row}}: Anda tidak boleh memberi peran "{{roles}}"',
 	'invite.fileReady': '{{count}} baris siap dikirim',
 	'invite.permanentEmployee': 'Karyawan tetap',
 	'invite.permanentEmployeeHint':

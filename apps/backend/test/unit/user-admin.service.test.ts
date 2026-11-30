@@ -7,6 +7,7 @@ import type { TAdminUserRow } from '../../src/app/user/contracts/admin-listing.t
 import type { IUserManagementAuthGateway } from '../../src/app/user/contracts/user-management-auth.gateway.interface';
 import type { AuditService } from '../../src/app/audit/services/audit.service';
 import {
+	AppAdminProtectedError,
 	UserNotFoundError,
 	UserStateError,
 } from '../../src/app/user/errors/invitation.errors';
@@ -368,5 +369,66 @@ describe('UserAdminService.updateRoles (M12-14)', () => {
 			),
 		).rejects.toBeInstanceOf(UserNotFoundError);
 		expect(memberRoles.updateRolesByUser).not.toHaveBeenCalled();
+	});
+});
+
+/**
+ * ERP-0212: the organization owner (not an application admin) manages the
+ * members of the selected organization only, and never an application
+ * administrator account.
+ */
+describe('UserAdminService organization scope (ERP-0212)', () => {
+	const SCOPE = { organizationId: ORG };
+	const member = [{ id: ORG, name: 'Entragate', role: 'member,sales' }];
+
+	test('the listing is pinned to the scoped organization', async () => {
+		const { service, users } = makeService();
+		await service.list(
+			{ page: 1, limit: 20, includeDeleted: false, organizationId: 'org-other' } as never,
+			SCOPE,
+		);
+		expect(users.paginateUsers).toHaveBeenCalledWith(
+			expect.objectContaining({ organizationId: ORG }),
+		);
+	});
+
+	test('a member of the scoped organization is deactivated', async () => {
+		const { service, users } = makeService({ user: makeUser(), memberships: member });
+		await service.deactivate('user-1', ACTOR, SCOPE);
+		expect(users.setStatus).toHaveBeenCalledWith('user-1', 'deactivated');
+	});
+
+	test('a user outside the scoped organization answers not found and is untouched', async () => {
+		const { service, users, gateway } = makeService({
+			user: makeUser(),
+			anyUser: makeUser(),
+			memberships: [{ id: 'org-other', name: 'Lain', role: 'member' }],
+		});
+		await expect(service.deactivate('user-1', ACTOR, SCOPE)).rejects.toBeInstanceOf(UserNotFoundError);
+		await expect(service.remove('user-1', ACTOR, SCOPE)).rejects.toBeInstanceOf(UserNotFoundError);
+		await expect(service.restore('user-1', ACTOR, SCOPE)).rejects.toBeInstanceOf(UserNotFoundError);
+		expect(users.setStatus).not.toHaveBeenCalled();
+		expect(users.delete).not.toHaveBeenCalled();
+		expect(gateway.revokeSessions).not.toHaveBeenCalled();
+	});
+
+	test('an application administrator account is refused', async () => {
+		const { service, users, memberRoles } = makeService({
+			user: makeUser({ role: 'admin' }),
+			memberships: [{ id: ORG, name: 'Entragate', role: 'member,owner' }],
+		});
+		await expect(service.deactivate('user-1', ACTOR, SCOPE)).rejects.toBeInstanceOf(AppAdminProtectedError);
+		await expect(
+			service.updateRoles('user-1', ORG, ['sales'], ACTOR, { callerRoles: ['owner'], isPlatformAdmin: false }, new Headers(), SCOPE),
+		).rejects.toBeInstanceOf(AppAdminProtectedError);
+		expect(users.setStatus).not.toHaveBeenCalled();
+		expect(memberRoles.updateRolesByUser).not.toHaveBeenCalled();
+	});
+
+	test('without a scope (application admin) no membership is required', async () => {
+		const { service, users } = makeService({ user: makeUser({ role: 'admin' }) });
+		await service.deactivate('user-1', ACTOR);
+		expect(users.listMemberships).not.toHaveBeenCalled();
+		expect(users.setStatus).toHaveBeenCalledWith('user-1', 'deactivated');
 	});
 });

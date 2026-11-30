@@ -1073,8 +1073,21 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   optional expense account (`supplier_bills.expense_account_id`) that the
   record journal debits instead of the posting rule. Verified: backend 1846,
   web-admin 248 (DOM test for the picker), locales 110, lint 0 errors, tsc,
-  `validate-dbml` OK. Open: migration + seed twice on a database, browser UAT
-  `uat/M09-2.md`.
+  `validate-dbml` OK. Browser UAT 2026-11-30: migration + seed twice OK on a
+  throwaway database, steps 1, 2, 6, 7 Valid; open: steps 3-5 partly.
+
+- ERP-0212 owner invites (2026-11-30, **in progress**, PH-UNDANG-F2..F5): the
+  organization owner opens Users and invites, resends, cancels and deletes
+  invitations of its own organization (`invitation:create`/`invitation:cancel`
+  instead of the platform admin role); HR still cannot. Deactivating a user no
+  longer fails with 500; bulk rows the dialog rejects are reported instead of
+  silently dropped; the invitee name is marked required. Verified: backend
+  1855, web-admin 249, locales 110, lint 0 errors, tsc; browser UAT
+  `uat/PH-UNDANG.md` round 2. Same branch: the organization name in the
+  sidebar updates on save; the owner sees and manages only its organization's
+  users and never an application admin account; period status, posting roles,
+  finance and admin errors, bulk row errors and guard refusals follow the UI
+  language. Open: invitation claim, file upload, `en` view.
 
 - ERP-0170 opening-balance row dialog (2026-11-27): the inline add-row form on
   `/finance/opening-balances` moved to `opening-balance-row-dialog.tsx`; the
@@ -1366,7 +1379,11 @@ Validation, toast and cache invalidation unchanged. Implemented; browser: dialog
   omits it (refused when there is not exactly one), and cancelling or
   deleting an invitation and deactivating a user each ask for confirmation.
   Evidence: `test/unit/invitation.service.test.ts` (18, 4 new); browser UAT
-  `docs/adjustment/5-pengerjaan/uat/PH-UNDANG.md` open.
+  `docs/adjustment/5-pengerjaan/uat/PH-UNDANG.md` round 1 found that only a
+  platform admin could invite; ERP-0212 (2026-11-30, implemented, not merged)
+  lets the organization owner open Users and manage invitations, fixes the
+  500 on deactivate, keeps rejected bulk rows in the report and marks the
+  name required. Round 2 Valid except the claim, file upload and `en` view.
 
 ### planned
 - XLSX/PDF exports for statements (CSV only today) — T30.

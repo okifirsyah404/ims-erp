@@ -433,6 +433,8 @@ const api: Record<keyof typeof en, string> = {
 	'claim.alreadyInUse': 'Nama pengguna atau email sudah digunakan',
 
 	'userAdmin.accountAlreadyActive': 'Akun sudah aktif',
+	'userAdmin.appAdminProtected':
+		'Hanya administrator aplikasi yang dapat mengubah akun administrator aplikasi',
 	'userAdmin.cannotDeactivate':
 		'Tidak dapat menonaktifkan akun yang tidak berstatus aktif',
 
@@ -443,6 +445,19 @@ const api: Record<keyof typeof en, string> = {
 		'Akun ini belum aktif. Terima undangan Anda terlebih dahulu, atau hubungi administrator.',
 	'auth.webAdminAccessDenied':
 		'Akun ini tidak memiliki akses ke ERP. Hubungi administrator.',
+
+	// Penolakan guard permintaan (ERP-0212).
+	'guard.authenticationRequired': 'Silakan masuk terlebih dahulu',
+	'guard.organizationRequired':
+		'Organisasi belum dipilih (pilih organisasi aktif atau kirim x-organization-id)',
+	'guard.membershipRequired': 'Anda bukan anggota organisasi ini',
+	'guard.insufficientPermissions': 'Anda tidak memiliki hak untuk tindakan ini',
+	'guard.invalidPermission': 'Syarat hak akses tidak valid',
+	'guard.appAdminRequired': 'Perlu peran administrator aplikasi',
+	'guard.webAdminRoleRequired': 'Akses web admin memerlukan peran internal di organisasi',
+	'guard.warehouseIdRequired': 'Rute gudang memerlukan id gudang',
+	'guard.warehousePicRequired': 'Perlu akses penanggung jawab gudang',
+	'guard.warehouseNotFound': 'Gudang tidak ditemukan',
 
 	// Borrowing (S4)
 	'assets.borrowingNotFound': 'Peminjaman tidak ditemukan',

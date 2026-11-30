@@ -108,6 +108,13 @@ export const fixture = {
 			role: 'warehouse',
 			globalRole: 'user',
 		},
+		/** HR (P7-4): reads members, holds no `invitation:*` grant. */
+		hr: {
+			id: 'user-hr',
+			organizationId: ORG_A,
+			role: 'member,hr',
+			globalRole: 'user',
+		},
 		finance: {
 			id: 'user-finance',
 			organizationId: ORG_A,

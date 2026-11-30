@@ -55,7 +55,7 @@ belum Valid semua) · ✅ Selesai (sudah di `main` dan UAT Valid semua) ·
 Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 2026-11-29 dari riwayat merge dan file `uat/`.
 
-**Ringkasan 2026-11-30:** ✅ 2 dari 46 · 🧪 3 · 🔄 2 (PH-UNDANG, M09-2) · ⬜ 38 · ❌ 1 (M12-15). Berikutnya: No 4 P7-7; tutup juga UAT yang masih terbuka (P7-2 tinggal dibenarkan Dafrin karena P7-3 sudah di `main`; M12-2 dan M12-14 butuh putaran browser).
+**Ringkasan 2026-11-30 (setelah UAT browser):** ✅ 2 dari 46 · 🧪 5 (P7-2, M12-14, M12-2, PH-UNDANG, M09-2) · 🔄 0 · ⬜ 38 · ❌ 1 (M12-15). Perbaikan PH-UNDANG-F2–F5, M12-14-F12, daftar Pengguna per organisasi, dan teks terjemahan di `fix/erp-0212-owner-invite` (ERP-0212). Berikutnya: push ERP-0212; tutup langkah UAT yang tersisa; lalu No 4 P7-7.
 
 | No | Tugas | Judul | Prioritas | Mulai setelah | Progres |
 |---|---|---|---|---|---|
@@ -65,10 +65,10 @@ Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 | 4 | [P7-7](#p7-7-server-siap-pakai-dan-batas-login-tinggi-nm-5-nm-6-l-10-l-11) | Server siap pakai + batas login | Tinggi | — (bagian dev); Aqim: server dan SMTP untuk produksi | ⬜ |
 | 5 | [M12-14](#m12-14-ubah-role-dari-halaman-pengguna--bug-form-karyawan-tinggi-kf-r1-kf-r2) | Ubah role dari halaman Pengguna + bug form karyawan | Tinggi | P7-1, P7-4 | 🧪 #178, #198 · [UAT](uat/M12-14.md) |
 | 6 | [M12-2](#m12-2-k12-satu-organisasi-tambah-organisasi-dimatikan-tinggi-oa1-oa2) | K12: satu organisasi, tambah organisasi dimatikan | Tinggi | P7-4 | 🧪 #178 · [UAT](uat/M12-2.md) |
-| 7 | [PH-UNDANG](#ph-undang-pengguna--undang-tinggi-oa12-oa13-k12) | Pengguna / Undang | Tinggi | M12-2, P7-4 | 🔄 #210 `feat/erp-0210-ph-undang` · [UAT](uat/PH-UNDANG.md) |
+| 7 | [PH-UNDANG](#ph-undang-pengguna--undang-tinggi-oa12-oa13-k12) | Pengguna / Undang | Tinggi | M12-2, P7-4 | 🧪 #210; perbaikan F2–F5 `fix/erp-0212-owner-invite` (ERP-0212) · [UAT](uat/PH-UNDANG.md) |
 | 8 | [M12-15](#m12-15-atur-ulang-kata-sandi-oleh-admin-tinggi-kf-r3) | ~~Atur ulang kata sandi oleh admin~~ **Dibatalkan 29/11 (Oki)** | — | — (tidak dikerjakan) | ❌ Dibatalkan |
 | 9 | [PH-MASUK](#ph-masuk-halaman-masuk-tanpa-google-pesan-nonaktif-tinggi-k13-oa3-oa14) | Masuk tanpa Google, pesan nonaktif | Tinggi | — | ⬜ |
-| 10 | [M09-2](#m09-2-pemilih-akun-berpencarian-tinggi-ob2) | Pemilih akun berpencarian | Tinggi | P7-4 | 🔄 `feat/erp-0211-m09-2-account-combobox` (ERP-0211) · [UAT](uat/M09-2.md) |
+| 10 | [M09-2](#m09-2-pemilih-akun-berpencarian-tinggi-ob2) | Pemilih akun berpencarian | Tinggi | P7-4 | 🧪 #212 · [UAT](uat/M09-2.md) |
 | 11 | [M09-15](#m09-15-pindah-dana-antar-kasbank-tinggi-kf-k1) | Pindah dana antar kas/bank | Tinggi | M09-2 | ⬜ |
 | 12 | [M09-3](#m09-3-layar-pembayaran-pemasok-tinggi-ob3) | Layar pembayaran pemasok (baru) | Tinggi | M09-2, P7-1 | ⬜ |
 | 13 | [M09-4](#m09-4-siapkan-dan-buka-kembali-periode-tinggi-ob4-ob6-ro1-ro4) | Siapkan dan buka kembali periode | Tinggi | P7-1, P7-4 | ⬜ |
@@ -352,7 +352,7 @@ Laporkan hanya: file yang diubah dan hasil test.
 - [ ] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
 - [ ] UAT [`uat/P7-7.md`](uat/P7-7.md) Valid semua, perbaikan tertutup
 - [ ] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
-- [ ] PR di-merge ke `main`: #…
+- [x] PR di-merge ke `main`: #212
 
 ---
 
@@ -725,14 +725,14 @@ Keuangan. File yang ikut diubah:
   3. Akun ke-150 (di luar 100 pertama) bisa ditemukan lewat pencarian.
 - **Bergantung pada:** P7-4 (hak bagan akun untuk Keuangan).
 
-**Progres:** 🔄 Dikerjakan (`feat/erp-0211-m09-2-account-combobox`, ERP-0211)
+**Progres:** 🧪 UAT terbuka (#212 di `main`, ERP-0211)
 
 - [x] Gate 1/2 dijalankan: `docs.dbml` (modul Finance) dibaca; grill 4 ronde 2026-11-30 (jawaban di `progress.md` dan deskripsi PR)
 - [x] Kode + test sesuai "File yang diubah" (termasuk tambahan grill)
 - [x] Locale `en`/`id` + teks bantuan RF-28–RF-34 (teks aturan di bawah setiap pemilih, tooltip kolom "Akun beban")
-- [ ] Seeder diperbarui dan dijalankan dua kali (A-10) — seeder ditulis; **belum dijalankan** (Postgres tidak berjalan)
+- [x] Seeder diperbarui dan dijalankan dua kali (A-10) — 30/11 di database sekali pakai: seed kedua 0 baris
 - [x] Cek otomatis hijau (typecheck, lint 0 error, test 8/8 workspace; `validate-dbml` OK; `drizzle-kit check` OK)
-- [ ] UAT [`uat/M09-2.md`](uat/M09-2.md) Valid semua, perbaikan tertutup — langkah browser dan seed belum dijalankan
+- [ ] UAT [`uat/M09-2.md`](uat/M09-2.md) Valid semua, perbaikan tertutup — 30/11: langkah 1, 2, 6, 7, 8 Valid; 3–5 sebagian
 - [x] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
 - [ ] PR di-merge ke `main`: #…
 
@@ -2150,22 +2150,26 @@ Laporkan hanya: file yang diubah dan hasil test.
 | backend | `src/app/user/contracts/organization-slug-resolver.port.ts`, `src/app/organization/adapters/organization-slug-resolver.ts` | **(ditambah 30/11)** `resolveSoleOrganizationId()`: sumber "organisasi tunggal" untuk service (null bila 0 atau lebih dari 1 organisasi hidup) |
 | locale | `packages/locales/src/{en,id}/admin.ts` | Teks konfirmasi |
 | test | `test/unit/invitation.service.test.ts` | Tanpa organisasi → organisasi tunggal |
+| backend | `src/app/user/controllers/invitation.controller.ts` | **(ditambah 30/11, ERP-0212, F2)** guard `invitation:create`/`invitation:cancel` menggantikan admin aplikasi; bukan admin dikunci ke organisasi terpilih |
+| backend | `src/app/user/adapters/better-auth-user-management.ts` | **(ditambah 30/11, ERP-0212, F3)** cabut sesi lewat `internalAdapter.deleteUserSessions` |
+| web-admin | `components/sidebar/nav-config.ts`, `routes/_authed/admin.tsx` | **(ditambah 30/11, ERP-0212, F2)** menu dan halaman Pengguna untuk Pemilik |
+| test | `test/authorization/invitation-authorization.test.ts` (baru), `test/authorization/test-app.ts`, `test/unit/user-management-gateway.test.ts` (baru), web-admin `test/unit/route-guard.test.ts` | **(ditambah 30/11, ERP-0212)** |
 
 - **Skema/migrasi:** tidak.
 - **UAT:** SDM tidak melihat tombol Undang; Aqim mengundang tanpa memilih organisasi; Hapus undangan dan Nonaktifkan meminta konfirmasi.
 - **Bergantung pada:** P7-4, M12-2.
 - **Keputusan grill 30/11:** undangan tingkat aplikasi (tanpa organisasi) dihapus total; backend mengisi organisasi tunggal lewat port, bila tidak tepat satu organisasi hidup → `InvalidInvitationError` yang sudah ada; tab Massal memakai format `email, nama, peran`, kolom `organizationSlug` di file diabaikan; **Batalkan** undangan ikut meminta konfirmasi; tanpa seeder baru (undangan dibuat lewat UI saat UAT). **Tugas baru (di luar PH-UNDANG):** templat unduhan undangan (`/admin/invitations/template`) masih memuat kolom `organizationSlug`.
 
-**Progres:** 🔄 Dikerjakan, branch `feat/erp-0210-ph-undang` (ERP-0210)
+**Progres:** 🧪 UAT terbuka (#210 di `main`); perbaikan F2–F5 di `fix/erp-0212-owner-invite` (ERP-0212). Keputusan pemilik 30/11: **Pemilik boleh undang**. Temuan lanjutan UAT (daftar/aksi `/admin/users` per organisasi, galat baris massal dan pesan 403 yang belum diterjemahkan) ikut ditutup di ERP-0212.
 
 - [x] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul" (tidak menyentuh skema; port lintas modul user→organization diperluas satu metode)
 - [x] Kode + test sesuai "File yang diubah"
 - [x] Locale `en`/`id` + teks bantuan RF-28–RF-34
 - [ ] Seeder diperbarui dan dijalankan dua kali (A-10): tidak ada data baru (keputusan grill); undangan dibuat lewat UI saat UAT
 - [x] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
-- [ ] UAT [`uat/PH-UNDANG.md`](uat/PH-UNDANG.md) Valid semua, perbaikan tertutup (langkah browser belum diuji)
+- [ ] UAT [`uat/PH-UNDANG.md`](uat/PH-UNDANG.md) Valid semua, perbaikan tertutup — putaran 2 (30/11) Valid kecuali klaim email, Unggah file, tampilan `en`
 - [x] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
-- [ ] PR di-merge ke `main`: #210 (terbuka)
+- [x] PR di-merge ke `main`: #210; ERP-0212 belum di-push
 
 **Prompt AI (salin):**
 

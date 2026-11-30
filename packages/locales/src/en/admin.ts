@@ -77,6 +77,13 @@ const admin = {
 	'invite.fileEmpty': 'The file has no data rows',
 	'invite.fileUnreadable': 'The file could not be read',
 	'invite.fileRowError': 'Row {{row}}: {{message}}',
+	'invite.rowError.empty': 'Paste at least one row',
+	'invite.rowError.tooMany': 'Too many rows ({{count}}); the limit is {{max}}',
+	'invite.rowError.noEmail': 'Row {{row}}: "{{line}}" has no valid email',
+	'invite.rowError.unknownOrganization': 'Row {{row}}: unknown organization code "{{code}}"',
+	'invite.rowError.unknownRole': 'Row {{row}}: unknown role "{{role}}"',
+	'invite.rowError.noRole': 'Row {{row}}: choose at least one role',
+	'invite.rowError.roleNotAllowed': 'Row {{row}}: you may not give the role "{{roles}}"',
 	'invite.fileReady': '{{count}} row(s) ready to send',
 	'invite.permanentEmployee': 'Permanent employee',
 	'invite.permanentEmployeeHint':

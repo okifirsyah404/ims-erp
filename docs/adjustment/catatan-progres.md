@@ -2991,3 +2991,39 @@ belum dijalankan dua kali, dan UAT browser `uat/M09-2.md` belum dijalankan.
 Docs diperbarui: `peta-kode-oki.md` (no. 10 🔄, file tambahan hasil grill),
 `docs/plan/` (progress, backlog ERP-0211, features), `docs/database/docs.dbml`.
 Belum di-push.
+
+## 2026-11-30 - UAT browser tugas Oki dan perbaikan "Pemilik boleh undang" (ERP-0212)
+
+UAT browser dijalankan untuk tugas Oki yang UAT-nya masih terbuka (M12-2,
+M12-14, PH-UNDANG, M09-2) di database lokal `ims_erp_local` dengan akun
+seeder Aqim, SDM, dan Bella. P7-2 dilewati (dokumen, dibaca Dafrin). Hasil
+per langkah ada di `5-pengerjaan/uat/`.
+
+Temuan utama PH-UNDANG-F2: Pemilik (Aqim) tidak bisa membuka Pengguna dan
+tidak bisa mengundang karena rute undangan khusus admin aplikasi. Keputusan
+pemilik 30/11: **Pemilik boleh undang**. Diperbaiki di
+`fix/erp-0212-owner-invite` (ERP-0212) bersama F3 (Nonaktifkan pengguna
+selalu galat 500), F4 (baris massal yang ditolak hilang tanpa pesan), dan F5
+(label Nama tertulis opsional). Putaran 2 PH-UNDANG lulus kecuali klaim
+undangan dari email, Unggah file, dan tampilan bahasa `en`.
+
+Temuan lain yang masih terbuka: M12-14-F12 (nama organisasi di sidebar baru
+berubah setelah reload). Dicatat sebagai tugas baru: daftar dan aksi
+`/admin/users` belum dibatasi per organisasi; beberapa teks belum
+diterjemahkan (status periode, dua peran aturan posting, galat periode
+akuntansi, galat baris undangan massal, pesan 403 undangan).
+
+Docs diperbarui: UAT `PH-UNDANG.md`, `M12-2.md`, `M12-14.md`, `M09-2.md`,
+`peta-kode-oki.md` (Indeks, ringkasan, entri PH-UNDANG), `docs/plan/`
+(progress, backlog ERP-0212, features), `role-permission.md`. Belum di-push.
+
+Lanjutan di branch yang sama (permintaan Oki "sekalian"): M12-14-F12
+ditutup (nama organisasi di sidebar langsung berubah setelah simpan);
+halaman Pengguna untuk Pemilik kini hanya berisi anggota organisasinya plus
+undangan yang masih tertunda, aksi di luar organisasi ditolak 404, dan akun
+admin aplikasi tidak bisa diubah Pemilik (403, tanpa tombol aksi). Filter
+organisasi di daftar pengguna ternyata tidak pernah bekerja; ikut diperbaiki.
+Teks yang belum diterjemahkan sudah ditangani: status periode, lima peran
+aturan posting, galat Keuangan dan Pengguna (header bahasa), galat baris
+undangan massal, dan pesan penolakan hak akses dari server. Klien API
+web-admin lain yang belum mengirim bahasa dicatat di `progress.md`.

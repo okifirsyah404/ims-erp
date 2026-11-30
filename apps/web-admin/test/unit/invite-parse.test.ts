@@ -97,6 +97,20 @@ describe('parseBulkInviteRows — organization mode', () => {
 		expect(rowErrors).toEqual(['Row 1: choose at least one role']);
 	});
 
+	test('ERP-0212: the caller formats the row errors (UI language)', () => {
+		const { rowErrors, error } = parseBulkInviteRows('jane@example.com, Jane Doe', {
+			mode: 'org',
+			organizationId: 'org-1',
+			organizationRoles: [],
+			formatError: (problem) => `${problem.key}:${'row' in problem ? problem.row : ''}`,
+		});
+		expect(rowErrors).toEqual(['noRole:1']);
+		expect(error).toBeNull();
+		expect(
+			parseBulkInviteRows('  ', { mode: 'org', formatError: (problem) => problem.key }).error,
+		).toBe('empty');
+	});
+
 	test('P7-4: the base member role is accepted even though it is never offered', () => {
 		const { rows, rowErrors } = parseBulkInviteRows('jane@example.com, Jane Doe, member|sales', {
 			mode: 'org',

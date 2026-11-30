@@ -6,6 +6,7 @@ import {
 	countDistinct,
 	desc,
 	eq,
+	exists,
 	ilike,
 	inArray,
 	isNotNull,
@@ -20,7 +21,12 @@ import type { ICacheClient } from '@cache/cache.client';
 import type { TPaginationResult } from '@ims-erp/common';
 import { paginationResult } from '@utils/pagination.util';
 import type { TUserSelect } from '@drizzle/schemas/auth.schema';
-import { members, organizations, users } from '@drizzle/schemas/auth.schema';
+import {
+	members,
+	organizations,
+	userInvitations,
+	users,
+} from '@drizzle/schemas/auth.schema';
 import type { IUserManagementRepository } from '../contracts/user-management.repository.interface';
 import type { TAdminUserRow, TUserPaginationRequest } from '../contracts/admin-listing.types';
 import {
@@ -244,6 +250,28 @@ export class UserManagementRepository implements IUserManagementRepository {
 						ilike(users.name, `%${search}%`),
 						ilike(users.email, `%${search}%`),
 						ilike(users.username, `%${search}%`),
+					)
+				: undefined,
+			// ERP-0212: an organization filter keeps that organization's
+			// members plus the pending invitees of its live invitations. The
+			// LEFT JOIN below never removed a row on its own, so the filter was
+			// silently ignored before.
+			organizationId
+				? or(
+						isNotNull(members.userId),
+						exists(
+							this.database
+								.select({ id: userInvitations.id })
+								.from(userInvitations)
+								.where(
+									and(
+										eq(userInvitations.email, users.email),
+										eq(userInvitations.organizationId, organizationId),
+										eq(userInvitations.status, 'pending'),
+										isNull(userInvitations.deletedAt),
+									),
+								),
+						),
 					)
 				: undefined,
 		].filter(Boolean);

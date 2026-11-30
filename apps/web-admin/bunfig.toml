@@ -1,0 +1,4 @@
+[test]
+# One happy-dom window for every test file, loaded before any of them
+# (test/setup-dom.ts explains why the order matters).
+preload = ["./test/setup-dom.ts"]

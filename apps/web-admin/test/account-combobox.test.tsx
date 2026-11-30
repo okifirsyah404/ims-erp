@@ -1,12 +1,10 @@
 /**
  * Searchable account picker (M09-2, OB2, ERP-0211). Runs against a DOM
- * (happy-dom, registered for this file only) so typing really drives the
- * server search; the API is an in-memory chart of 179 accounts.
+ * (happy-dom, registered for every test file by `test/setup-dom.ts`) so
+ * typing really drives the server search; the API is an in-memory chart of
+ * 179 accounts.
  */
-import { GlobalRegistrator } from '@happy-dom/global-registrator';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-
-GlobalRegistrator.register();
 
 const { QueryClient, QueryClientProvider } = await import('@tanstack/react-query');
 const { cleanup, configure, render, screen, waitFor } = await import('@testing-library/react');
@@ -105,7 +103,6 @@ beforeAll(async () => {
 afterAll(async () => {
 	cleanup();
 	globalThis.fetch = realFetch;
-	await GlobalRegistrator.unregister();
 });
 
 function renderPicker(props: Partial<Parameters<typeof AccountCombobox>[0]> = {}) {

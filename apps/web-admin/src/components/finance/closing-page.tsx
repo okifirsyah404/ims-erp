@@ -155,7 +155,7 @@ export function ClosingPage() {
 									: 'outline'
 						}
 					>
-						{t(`finance:${statusKey(row.original.status)}` as never)}
+						{t(statusKey(row.original.status) as never)}
 					</Badge>
 				),
 			},

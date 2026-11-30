@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { toast } from '@/components/toast';
 
@@ -28,6 +28,7 @@ import {
 	parseBulkInviteRows,
 	sendInvitations,
 	downloadInvitationTemplate,
+	type TBulkInviteError,
 	type TBulkInviteResult,
 	type TInviteInput,
 } from '@/lib/admin-api';
@@ -79,6 +80,9 @@ export function InviteDialog({
 	const [fileRows, setFileRows] = useState<TInviteInput[] | null>(null);
 	const [fileErrors, setFileErrors] = useState<string[]>([]);
 	const [report, setReport] = useState<string[] | null>(null);
+	// Rows the bulk parser rejected before sending (PH-UNDANG-F4): kept until
+	// the batch answers, so a clean server summary cannot hide them.
+	const skippedRows = useRef<string[]>([]);
 	// Permanent vs. temporary employee. Applies to every tab: single, bulk and
 	// file rows all create an employee record, and a sheet row without its own
 	// `employmentType` cell falls back to this.
@@ -107,16 +111,21 @@ export function InviteDialog({
 			// Bulk returns a per-row summary; single returns the invitation.
 			const bulkResult = result as TBulkInviteResult | undefined;
 			if (bulkResult?.results) {
-				const failures = bulkResult.results
-					.filter((row) => !row.ok)
-					.map((row) => (row.ok ? '' : `${row.email}: ${row.error}`))
-					.filter(Boolean);
-				if (bulkResult.failed > 0) {
+				const skipped = skippedRows.current;
+				skippedRows.current = [];
+				const failures = [
+					...skipped,
+					...bulkResult.results
+						.filter((row) => !row.ok)
+						.map((row) => (row.ok ? '' : `${row.email}: ${row.error}`))
+						.filter(Boolean),
+				];
+				if (failures.length > 0) {
 					setReport(failures);
 					toast.error(
 						t('invite.sentMixed', {
 							succeeded: bulkResult.succeeded,
-							failed: bulkResult.failed,
+							failed: bulkResult.failed + skipped.length,
 						}),
 					);
 				} else {
@@ -134,7 +143,9 @@ export function InviteDialog({
 			onInvited();
 		},
 		onError: (error: Error) => {
-			setReport([error.message]);
+			const skipped = skippedRows.current;
+			skippedRows.current = [];
+			setReport([...skipped, error.message]);
 			toast.error(error.message);
 		},
 	});
@@ -176,6 +187,26 @@ export function InviteDialog({
 		});
 	}
 
+	/** Bulk parse problems in the UI language (ERP-0212). */
+	function formatBulkError(error: TBulkInviteError): string {
+		switch (error.key) {
+			case 'empty':
+				return t('invite.rowError.empty');
+			case 'tooMany':
+				return t('invite.rowError.tooMany', { count: error.count, max: error.max });
+			case 'noEmail':
+				return t('invite.rowError.noEmail', { row: error.row, line: error.line });
+			case 'unknownOrganization':
+				return t('invite.rowError.unknownOrganization', { row: error.row, code: error.code });
+			case 'unknownRole':
+				return t('invite.rowError.unknownRole', { row: error.row, role: error.role });
+			case 'noRole':
+				return t('invite.rowError.noRole', { row: error.row });
+			case 'roleNotAllowed':
+				return t('invite.rowError.roleNotAllowed', { row: error.row, roles: error.roles });
+		}
+	}
+
 	function submitBulk() {
 		// `org` row format (`email, name, role`) in both modes: there is no
 		// organization code to paste any more (K12).
@@ -185,6 +216,7 @@ export function InviteDialog({
 			organizationRoles: effectiveRoles,
 			allowedRoles: grantableRoles,
 			employmentType,
+			formatError: formatBulkError,
 		});
 		if (error) {
 			setReport([error]);
@@ -198,6 +230,7 @@ export function InviteDialog({
 			toast.error(rowErrors[0] ?? t('invite.rowsEmpty'));
 			return;
 		}
+		skippedRows.current = rowErrors;
 		send.mutate(rows);
 	}
 
@@ -281,6 +314,8 @@ export function InviteDialog({
 			return;
 		}
 		setReport(null);
+		// File rows with errors are listed under the input before sending.
+		skippedRows.current = [];
 		send.mutate(fileRows);
 	}
 
@@ -368,7 +403,7 @@ export function InviteDialog({
 								/>
 							</Field>
 							<Field>
-								<FieldLabel htmlFor='invite-name' optional>{t('invite.name')}</FieldLabel>
+								<FieldLabel htmlFor='invite-name'>{t('invite.name')}</FieldLabel>
 								<Input
 									id='invite-name'
 									placeholder={t('invite.namePlaceholder')}

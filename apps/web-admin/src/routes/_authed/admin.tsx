@@ -1,17 +1,25 @@
-import { createFileRoute, Outlet, useNavigate } from '@tanstack/react-router';
+import { useQuery } from '@tanstack/react-query';
+import { createFileRoute, Outlet, useLocation, useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@ims-erp/ui/components/button';
 import { Card, CardContent } from '@ims-erp/ui/components/card';
 import { PageSkeleton } from '@/components/page-skeleton';
+import { isOwnerRole } from '@/lib/internal-role';
+import { myOrganizationsQueryOptions } from '@/lib/organization-api';
 import { useIsAppAdmin } from '@/lib/use-is-app-admin';
+
+/** `/admin/*` pages the organization owner opens too (OA12, ERP-0212). */
+const OWNER_PATHS = ['/admin/users'];
 
 export const Route = createFileRoute('/_authed/admin')({
 	component: AdminLayout,
 });
 
 /**
- * Guards the `/admin/*` surface for application administrators.
+ * Guards the `/admin/*` surface for application administrators; the
+ * organization owner also opens Users (`OWNER_PATHS`), where the invitation
+ * and account actions follow the owner's grants.
  *
  * @remarks
  * Renders an in-place 403 rather than redirecting: a link sent to an
@@ -22,14 +30,21 @@ export const Route = createFileRoute('/_authed/admin')({
  */
 function AdminLayout() {
 	const { isAppAdmin, isPending } = useIsAppAdmin();
+	const { pathname } = useLocation();
+	const ownerPath = OWNER_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`));
+	const { data: myOrgs, isPending: orgsPending } = useQuery({
+		...myOrganizationsQueryOptions,
+		enabled: ownerPath && !isAppAdmin,
+	});
+	const isOwner = (myOrgs ?? []).some((org) => isOwnerRole(org.role));
 	const navigate = useNavigate();
 	const { t } = useTranslation(['admin', 'common']);
 
 	// The session is already resolved by `_authed`; this avoids flashing the
 	// 403 while the client-side session query settles.
-	if (isPending) return <PageSkeleton />;
+	if (isPending || (ownerPath && !isAppAdmin && orgsPending)) return <PageSkeleton />;
 
-	if (!isAppAdmin) {
+	if (!isAppAdmin && !(ownerPath && isOwner)) {
 		return (
 			<Card className='mx-auto max-w-lg'>
 				<CardContent className='flex flex-col items-center gap-3 py-10 text-center'>

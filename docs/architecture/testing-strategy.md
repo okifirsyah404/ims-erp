@@ -13,9 +13,12 @@ acceptance of a feature.
   connection strings). `reflect-metadata` preload required for tsyringe.
 - Frontend (`apps/web-admin`): `bun test` in `test/`. Static render tests use
   `react-dom/server` `renderToString` (no DOM). Interaction tests (typing,
-  picking) register happy-dom **in the test file** before importing
-  testing-library (`GlobalRegistrator.register()` at the top,
-  `unregister()` in `afterAll`) and fake the API at the network edge
+  picking) rely on the happy-dom window that `apps/web-admin/bunfig.toml`
+  preloads for every file (`test/setup-dom.ts`, origin
+  `http://localhost:5173/`); do **not** register or unregister it in a test
+  file: when a DOM-less file ran first, the shared React modules were loaded
+  without a `window` and the interaction tests got no query data on the Linux
+  CI runner (ERP-0212). They fake the API at the network edge
   (replace `globalThis.fetch`, restore it in `afterAll`). Do **not** rely on
   `mock.module` for an API module a component imports: when another test file
   already loaded the real module (shared cache in one `bun test` process), the

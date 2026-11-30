@@ -14,14 +14,17 @@ import {
 	USER_MANAGEMENT_REPOSITORY_TOKEN,
 } from '../constants/di';
 import type { IInvitationEmployeePort } from '../contracts/invitation-employee.port';
-import type { InvitationService, TActor } from '../../user/services/invitation.service';
+import type {
+	InvitationService,
+	TActor,
+	TInvitationScope,
+} from '../../user/services/invitation.service';
 import type { IUserManagementRepository } from '../contracts/user-management.repository.interface';
 import {
 	RoleNotAssignableError,
 	UserManagementError,
 } from '../errors/invitation.errors';
 import { GLOBAL_ADMIN_ROLE, hasAppRole } from '@providers/better-auth/ac/admin-ac';
-import { NotGlobalAdminError } from '@http/errors';
 import { domainPlugin } from '@http/plugin';
 import { buildInvitationTemplate } from '../utils/invitation-template';
 import { created, errorEnvelope, ok, okPaginated } from '@http/response';
@@ -40,15 +43,27 @@ function actorFrom(erp: ErpContext, request: Request): TActor {
 }
 
 /**
- * Server-side global-admin check (same pattern as the user module):
- * application invitations and cross-org invitation administration are
- * Better Auth's global-admin domain, not organization-scoped ERP access
- * control.
+ * Invitation guards (PH-UNDANG-F2, ERP-0212): the organization owner invites
+ * (OA12), so the routes require the organization `invitation` grants instead
+ * of the platform `admin` role. `owner` and `admin` hold
+ * `invitation:create`/`invitation:cancel`; `hr` holds neither (P7-4). The
+ * `erp` guard also requires a membership in the selected organization.
  */
-function requireGlobalAdmin({ erp }: { erp: { session: { user: { role?: string | null } } } }): void {
-	if (!hasAppRole(erp.session.user.role, GLOBAL_ADMIN_ROLE)) {
-		throw new NotGlobalAdminError();
-	}
+const CAN_INVITE = { permission: ['invitation:create'] } as const;
+const CAN_CANCEL = { permission: ['invitation:cancel'] } as const;
+
+/** Whether the caller holds the platform administrator role. */
+function isAppAdmin(erp: ErpContext): boolean {
+	return hasAppRole(erp.session.user.role, GLOBAL_ADMIN_ROLE);
+}
+
+/**
+ * Ownership scope for id-targeted invitation calls: an application admin
+ * reaches every invitation, anyone else only those of the selected
+ * organization (a foreign id answers 404, never acts).
+ */
+function scopeOf(erp: ErpContext): TInvitationScope | undefined {
+	return isAppAdmin(erp) ? undefined : { organizationId: erp.organizationId };
 }
 
 /**
@@ -58,7 +73,7 @@ function requireGlobalAdmin({ erp }: { erp: { session: { user: { role?: string |
  * Layered boundary: HTTP concerns only — parsing, envelope/status mapping —
  * business logic lives in {@link InvitationService}. The claim flow is
  * public but token-gated (single-use hashed token; no session required);
- * admin routes require a global admin session.
+ * admin routes require the organization `invitation` grants (owner/admin).
  *
  * Admin routes live under `/admin/invitations` so every application-admin
  * surface shares one prefix. The claim flow stays at `/invitations/claim`,
@@ -93,12 +108,19 @@ export class InvitationController {
 				'/',
 				async (ctx) => {
 					const actor = actorFrom(ctx.erp, ctx.request);
-					const parsed = createInvitationSchema.parse(ctx.body);
+					const body = createInvitationSchema.parse(ctx.body);
+					// A non-admin caller (the owner) only invites into the
+					// selected organization: any organization id or slug in the
+					// body is replaced by it (record ownership is server-side).
+					const pin = <T extends { organizationId?: string }>(row: T): T =>
+						isAppAdmin(ctx.erp)
+							? row
+							: { ...row, organizationId: ctx.erp.organizationId };
+					const parsed = Array.isArray(body) ? body.map(pin) : pin(body);
 					// Role-assignment ladder, same rule as the organization
-					// surface: `owner` is never invitable, and the tier of the
-					// target organization decides whether `admin`/`hr` are.
-					// Application admins reach this route, so they clear every
-					// tier except `owner`.
+					// surface: `owner` is never invitable, and the caller's tier
+					// decides whether `admin`/`hr` are. Application admins clear
+					// every tier except `owner`.
 					const assignment = roleAssignmentContext(ctx.erp);
 					const requestedRoles = (Array.isArray(parsed) ? parsed : [parsed])
 						.flatMap((row) => row.organizationRoles ?? []);
@@ -115,7 +137,7 @@ export class InvitationController {
 					const result = await employeePort.invite(parsed, actor);
 					return created(result);
 				},
-				{ erp: { policy: requireGlobalAdmin } },
+				{ erp: CAN_INVITE },
 			)
 			.get(
 				'/',
@@ -125,16 +147,15 @@ export class InvitationController {
 						...parsed,
 						// Org-scoped callers are pinned to their own organization;
 						// global admins may pass any organizationId filter.
-						organizationId:
-							hasAppRole(erp.session.user.role, GLOBAL_ADMIN_ROLE)
-								? parsed.organizationId
-								: erp.organizationId,
+						organizationId: isAppAdmin(erp)
+							? parsed.organizationId
+							: erp.organizationId,
 						page: 1,
 						limit: 50,
 					});
 					return okPaginated(result);
 				},
-				{ erp: { policy: requireGlobalAdmin } },
+				{ erp: CAN_INVITE },
 			)
 			.get(
 				'/template',
@@ -145,7 +166,7 @@ export class InvitationController {
 					set.headers['content-disposition'] = `attachment; filename="${file.fileName}"`;
 					return file.body;
 				},
-				{ erp: { policy: requireGlobalAdmin } },
+				{ erp: CAN_INVITE },
 			)
 			.post(
 				'/:invitationId/resend',
@@ -153,10 +174,11 @@ export class InvitationController {
 					await invitationService.resend(
 						invitationIdParamsSchema.parse(params).invitationId,
 						actorFrom(erp, request),
+						scopeOf(erp),
 					);
 					return ok(null);
 				},
-				{ erp: { policy: requireGlobalAdmin } },
+				{ erp: CAN_INVITE },
 			)
 			.post(
 				'/:invitationId/cancel',
@@ -164,10 +186,11 @@ export class InvitationController {
 					await invitationService.cancel(
 						invitationIdParamsSchema.parse(params).invitationId,
 						actorFrom(erp, request),
+						scopeOf(erp),
 					);
 					return ok(null);
 				},
-				{ erp: { policy: requireGlobalAdmin } },
+				{ erp: CAN_CANCEL },
 			)
 			.delete(
 				'/:invitationId',
@@ -175,10 +198,11 @@ export class InvitationController {
 					await invitationService.deleteUnclaimed(
 						invitationIdParamsSchema.parse(params).invitationId,
 						actorFrom(erp, request),
+						scopeOf(erp),
 					);
 					return ok(null);
 				},
-				{ erp: { policy: requireGlobalAdmin } },
+				{ erp: CAN_CANCEL },
 			);
 	}
 }
