@@ -42,7 +42,17 @@ import type { ReportService } from '../services/report.service';
 import type { ReportArchiveService } from '../services/report-archive.service';
 import type { BankReconciliationService } from '../services/bank-reconciliation.service';
 import type { MonthEndCloseService } from '../services/month-end-close.service';
-import { AR_OPEN_ITEM_REPOSITORY_TOKEN, AP_OPEN_ITEM_REPOSITORY_TOKEN } from '../constants/di';
+import {
+	AR_OPEN_ITEM_REPOSITORY_TOKEN,
+	AP_OPEN_ITEM_REPOSITORY_TOKEN,
+	FINANCIAL_REPORT_EXPORT_SERVICE_TOKEN,
+	RECEIVABLE_EXPORT_SERVICE_TOKEN,
+} from '../constants/di';
+import type { FinancialReportExportService } from '../services/financial-report-export.service';
+import type { ReceivableExportService } from '../services/receivable-export.service';
+import { agingBucketOf } from '../utils/aging';
+import { RECEIVABLE_EXPORT_COLUMNS } from '../utils/receivable-export-columns';
+import { exportDate, exportTranslator, listWorkbook, xlsxDownload } from '@shared/export/list-export';
 import type { IArOpenItemRepository } from '../contracts/ar-open-item.repository.interface';
 import type { IApOpenItemRepository } from '../contracts/ap-open-item.repository.interface';
 
@@ -89,23 +99,31 @@ export class FinanceOperationsController {
 		const apOpenItems = container.resolve<IApOpenItemRepository>(
 			AP_OPEN_ITEM_REPOSITORY_TOKEN,
 		);
+		const receivableExport = container.resolve<ReceivableExportService>(
+			RECEIVABLE_EXPORT_SERVICE_TOKEN,
+		);
+		const reportExport = container.resolve<FinancialReportExportService>(
+			FINANCIAL_REPORT_EXPORT_SERVICE_TOKEN,
+		);
+		/** Who downloads, from the session and request headers (audit, OA6). */
+		const actorOf = (erp: ErpContext, request: Request) => ({
+			userId: erp.session.user.id,
+			email: erp.session.user.email,
+			ip: request.headers.get('x-forwarded-for'),
+			userAgent: request.headers.get('user-agent'),
+		});
+		const pdfResponse = (bytes: Uint8Array, filename: string) =>
+			new Response(new Blob([bytes as BlobPart]), {
+				headers: {
+					'Content-Type': 'application/pdf',
+					'Content-Disposition': `attachment; filename="${filename}"`,
+				},
+			});
 
 		const ctxOf = (erp: ErpContext) => ({
 			organizationId: erp.organizationId,
 			actorUserId: erp.session.user.id,
 		});
-
-		const agingBucketOf = (dueDate: string | null, asOf: string): TAgingBucket => {
-			if (!dueDate) return 'current';
-			const days = Math.floor(
-				(Date.parse(asOf) - Date.parse(dueDate)) / 86_400_000,
-			);
-			if (days <= 0) return 'current';
-			if (days <= 30) return 'd1_30';
-			if (days <= 60) return 'd31_60';
-			if (days <= 90) return 'd61_90';
-			return 'd90plus';
-		};
 
 		return domainPlugin({
 			name: 'finance-operations',
@@ -179,6 +197,27 @@ export class FinanceOperationsController {
 					detail: {
 						description:
 							'AR aging buckets (current/1-30/31-60/61-90/90+) computed on demand from the sub-ledger (D7)',
+					},
+				},
+			)
+			.get(
+				'/ar/aging/export',
+				async ({ query, erp, request }) => {
+					const { asOfDate, customerId } = arAgingQuerySchema.parse(query);
+					const asOf = asOfDate ?? exportDate();
+					const rows = await receivableExport.exportOpenItems(
+						actorOf(erp, request),
+						erp.organizationId,
+						{ asOfDate: asOf, customerId },
+					);
+					const bytes = await listWorkbook('Receivables', RECEIVABLE_EXPORT_COLUMNS, rows, exportTranslator(request.headers));
+					return xlsxDownload(bytes, 'receivables', asOf);
+				},
+				{
+					erp: { permission: ['payment:export'] },
+					detail: {
+						description:
+							'M12-16: open receivables as .xlsx, one row per open invoice (number, customer, dates, days overdue, aging bucket, open amount) as of asOfDate. Audited as export.performed.',
 					},
 				},
 			)
@@ -419,13 +458,14 @@ export class FinanceOperationsController {
 			/* ---------------- statement exports (M12 T30) ---------------- */
 			.get(
 				'/reports/profit-and-loss.csv',
-				async ({ query, erp, set }) => {
+				async ({ query, erp, set, request }) => {
 					const { startDate, endDate } = profitAndLossQuerySchema.parse(query);
 					const report = await reports.profitAndLoss(
 						{ organizationId: erp.organizationId },
 						startDate,
 						endDate,
 					);
+					await reportExport.recordCsv(actorOf(erp, request), erp.organizationId, 'profit-and-loss', { startDate, endDate });
 					return csvResponse(
 						set,
 						`profit-and-loss-${startDate}_${endDate}.csv`,
@@ -439,12 +479,13 @@ export class FinanceOperationsController {
 			)
 			.get(
 				'/reports/balance-sheet.csv',
-				async ({ query, erp, set }) => {
+				async ({ query, erp, set, request }) => {
 					const { asOfDate } = balanceSheetQuerySchema.parse(query);
 					const report = await reports.balanceSheet(
 						{ organizationId: erp.organizationId },
 						asOfDate,
 					);
+					await reportExport.recordCsv(actorOf(erp, request), erp.organizationId, 'balance-sheet', { asOfDate });
 					return csvResponse(
 						set,
 						`balance-sheet-${asOfDate}.csv`,
@@ -458,13 +499,14 @@ export class FinanceOperationsController {
 			)
 			.get(
 				'/reports/cash-flow.csv',
-				async ({ query, erp, set }) => {
+				async ({ query, erp, set, request }) => {
 					const { startDate, endDate } = cashFlowQuerySchema.parse(query);
 					const report = await reports.cashFlow(
 						{ organizationId: erp.organizationId },
 						startDate,
 						endDate,
 					);
+					await reportExport.recordCsv(actorOf(erp, request), erp.organizationId, 'cash-flow', { startDate, endDate });
 					return csvResponse(
 						set,
 						`cash-flow-${startDate}_${endDate}.csv`,
@@ -474,6 +516,43 @@ export class FinanceOperationsController {
 				{
 					erp: { permission: ['financial_report:export'] },
 					detail: { description: 'Cash flow statement as CSV' },
+				},
+			)
+			/* ---------------- statement PDFs with the letterhead (M12-16, KF-R6) ---------------- */
+			.get(
+				'/reports/profit-and-loss.pdf',
+				async ({ query, erp, request }) => {
+					const { startDate, endDate } = profitAndLossQuerySchema.parse(query);
+					const bytes = await reportExport.pdf(actorOf(erp, request), erp.organizationId, 'profit-and-loss', { startDate, endDate });
+					return pdfResponse(bytes, `profit-and-loss-${startDate}_${endDate}.pdf`);
+				},
+				{
+					erp: { permission: ['financial_report:export'] },
+					detail: { description: 'M12-16: income statement as PDF with the company letterhead (Chromium); 503 when PDF printing is not configured. Audited.' },
+				},
+			)
+			.get(
+				'/reports/balance-sheet.pdf',
+				async ({ query, erp, request }) => {
+					const { asOfDate } = balanceSheetQuerySchema.parse(query);
+					const bytes = await reportExport.pdf(actorOf(erp, request), erp.organizationId, 'balance-sheet', { asOfDate });
+					return pdfResponse(bytes, `balance-sheet-${asOfDate}.pdf`);
+				},
+				{
+					erp: { permission: ['financial_report:export'] },
+					detail: { description: 'M12-16: balance sheet as PDF with the company letterhead (Chromium); 503 when PDF printing is not configured. Audited.' },
+				},
+			)
+			.get(
+				'/reports/cash-flow.pdf',
+				async ({ query, erp, request }) => {
+					const { startDate, endDate } = cashFlowQuerySchema.parse(query);
+					const bytes = await reportExport.pdf(actorOf(erp, request), erp.organizationId, 'cash-flow', { startDate, endDate });
+					return pdfResponse(bytes, `cash-flow-${startDate}_${endDate}.pdf`);
+				},
+				{
+					erp: { permission: ['financial_report:export'] },
+					detail: { description: 'M12-16: cash flow statement as PDF with the company letterhead (Chromium); 503 when PDF printing is not configured. Audited.' },
 				},
 			)
 			/* ---------------- monthly report archive (M12 T30) ---------------- */

@@ -12,6 +12,52 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-01 - M12-16 exports and financial statement PDFs (ERP-0224)
+
+**Scope.** Oki's task M12-16 (KF-R5, KF-R6, OA6), Oki's part, done by
+Dafrin; Dafrin's part was ERP-0207. Branch `feat/erp-0224-m12-16-exports`
+from `main` (`0e29e644`). No schema change: `docs/database/` reviewed and
+unchanged. Gate 2 answered by Dafrin: new exports as `.xlsx` through the
+shared helper (not CSV), receivables one row per open invoice, PDF through
+the server Chromium.
+
+**Changes.**
+- web-admin `reports-page.tsx`: CSV buttons call `/finance/reports/*.csv`
+  (the old `/reports/*.csv` answered 404) and each statement card gets a PDF
+  button; a failed download shows a toast.
+- `GET /finance/reports/{profit-and-loss,balance-sheet,cash-flow}.pdf`
+  (`financial_report:export`): `FinancialReportExportService` mints a render
+  token over report, organization and dates, Chromium prints the new public
+  web-admin view `/print/financial-reports/:kind` (letterhead, Indonesian
+  labels, "Jumlah …" totals, print time), whose data comes from
+  `GET /finance/public/v1/render/reports/:kind` (404 on a bad token); 503
+  `finance.reportPdfUnavailable` without Chromium.
+- `GET /admin/audit/export` (`audit_log:export`): the filtered audit log as
+  `.xlsx` (Jakarta time, translated action, metadata JSON).
+- `GET /finance/ar/aging/export` (`payment:export`): one row per open
+  invoice (number and customer from the sale module's exported invoice
+  contract, dates, days overdue, bucket, open amount). Aging bucket helper
+  moved to `finance/utils/aging.ts`.
+- Every list export, CSV and PDF download writes `export.performed` (OA6).
+- Locales en/id (`api` export columns and PDF error, `finance` PDF labels);
+  `role-permission.md` regenerated (858 routes, 6 new).
+
+**Checks.**
+- `bun test test/unit/m12-16-exports.test.ts test/unit/report-csv.test.ts test/finance/reports-reconciliation.test.ts test/unit/list-export.test.ts`: 39 pass.
+- `bun run test` (root): backend 1962, web-admin 264, web-employee 7,
+  landing 25, portal 70, react-email 6; locales 109/1: the known dead-key
+  test timed out (5.7 s > 5 s) under the parallel run; `turbo run test
+  --filter=@ims-erp/locales --force`: 110 pass.
+- `bun run lint`: 0 errors. tsc backend and web-admin clean.
+
+**UAT** `docs/adjustment/5-pengerjaan/uat/M12-16.md`, all Valid (local; the
+built-in browser pane was unavailable, so clicks ran in Playwright with the
+dev Chromium, plus HTTP): P&L CSV downloads; balance sheet, P&L and cash
+flow PDFs carry the letterhead; audit log export downloads and the log shows
+"Data diekspor"; receivables export lists the two open invoices (943,500
+total, matching the aging table); finance role gets 403 on the audit export
+and 200 on receivables and PDFs.
+
 ## 2026-12-01 - PH-MASUK sign-in without Google, deactivated vs pending messages (ERP-0223)
 
 **Scope.** Oki's task PH-MASUK (K13, OA3, OA14), done by Dafrin. Branch

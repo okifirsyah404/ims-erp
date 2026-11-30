@@ -16,6 +16,8 @@ import type { EmployeeAdvanceService } from '../services/employee-advance.servic
 import type { IOpeningSubledgerRepository } from '../contracts/opening-subledger.contract';
 import type { OpeningSubledgerService } from '../services/opening-subledger.service';
 import type { PayrollLedgerService } from '../services/payroll-ledger.service';
+import type { ReceivableExportService } from '../services/receivable-export.service';
+import type { FinancialReportExportService } from '../services/financial-report-export.service';
 /**
  * DI tokens for the accounting module (tax + ledger slices).
  *
@@ -178,6 +180,14 @@ export const DEFERRED_REVENUE_SERVICE_TOKEN: InjectionToken<DeferredRevenueServi
 export const DEFERRED_REVENUE_PORT_TOKEN: InjectionToken<IDeferredRevenuePort> = Symbol('DEFERRED_REVENUE_PORT');
 export const RECEIVABLE_ADJUSTMENT_SERVICE_TOKEN: InjectionToken<ReceivableAdjustmentService> = Symbol(
 	'RECEIVABLE_ADJUSTMENT_SERVICE',
+);
+/** M12-16: one row per open invoice as `.xlsx`, audited. */
+export const RECEIVABLE_EXPORT_SERVICE_TOKEN: InjectionToken<ReceivableExportService> = Symbol(
+	'RECEIVABLE_EXPORT_SERVICE',
+);
+/** M12-16: financial statement PDF with the letterhead, and audited CSV/PDF downloads. */
+export const FINANCIAL_REPORT_EXPORT_SERVICE_TOKEN: InjectionToken<FinancialReportExportService> = Symbol(
+	'FINANCIAL_REPORT_EXPORT_SERVICE',
 );
 
 /** Payment-gateway settlement: net payout + fee against gateway clearing (ERP-0139). */

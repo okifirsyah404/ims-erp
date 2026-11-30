@@ -1,3 +1,4 @@
+import { ExportListButton } from '@/components/export-list-button';
 import { useQuery } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
 import { Info, ScrollText } from 'lucide-react';
@@ -157,6 +158,7 @@ function AuditPage() {
 	const search = Route.useSearch();
 	const navigate = Route.useNavigate();
 	const canRead = usePermission(ADMIN_PERMISSIONS.readAudit);
+	const canExport = usePermission(ADMIN_PERMISSIONS.exportAudit);
 	const { t } = useTranslation(['admin', 'common']);
 
 	const [fromDraft, setFromDraft] = useState(search.from ?? '');
@@ -286,12 +288,28 @@ function AuditPage() {
 
 	return (
 		<div className='flex flex-col gap-6'>
-			<div>
-				<h1 className='flex items-center gap-2 text-2xl font-bold'>
-					<ScrollText className='size-6' />
-					{t('audit.title')}
-				</h1>
-				<p className='text-sm text-muted-foreground'>{t('audit.description')}</p>
+			<div className='flex flex-wrap items-start justify-between gap-3'>
+				<div>
+					<h1 className='flex items-center gap-2 text-2xl font-bold'>
+						<ScrollText className='size-6' />
+						{t('audit.title')}
+					</h1>
+					<p className='text-sm text-muted-foreground'>{t('audit.description')}</p>
+				</div>
+				{/* M12-16 (OA6): the filtered log as .xlsx; the export is itself logged. */}
+				{canExport && (
+					<ExportListButton
+						path='/admin/audit/export'
+						name='audit-log'
+						params={{
+							action: params.action,
+							targetType: params.targetType,
+							organizationId: params.organizationId,
+							from: params.from,
+							to: params.to,
+						}}
+					/>
+				)}
 			</div>
 
 			{helpVisible && (

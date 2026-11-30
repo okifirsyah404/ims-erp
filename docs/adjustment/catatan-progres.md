@@ -3322,3 +3322,13 @@ layar belum dilihat. Peta kode no. 23 🔄.
   belum punya kata sandi), jadi orang lain bisa tahu ada undangan tertunda
   untuk email tersebut.
 - Login Google portal pelanggan (Dafrin) tidak diubah.
+
+## 2026-12-01 - M12-16 ekspor dan PDF laporan berkop
+
+- Dikerjakan Dafrin untuk Oki (ERP-0224). Tombol CSV di Laporan Keuangan
+  kembali berfungsi (sebelumnya memanggil alamat yang tidak ada).
+- Laba rugi, neraca dan arus kas bisa diunduh sebagai PDF berkop perusahaan.
+- Pemilik bisa mengekspor Log Audit; Keuangan bisa mengekspor piutang per
+  faktur yang belum lunas (Excel).
+- Setiap ekspor dan unduhan laporan tercatat di Log Audit ("Data diekspor").
+- M12 prioritas Tinggi tinggal M12-14 (menunggu keputusan Oki soal langkah 9).

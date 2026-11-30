@@ -812,6 +812,17 @@ const api: Record<keyof typeof en, string> = {
 	'export.column.employmentType': 'Jenis kepegawaian',
 	'export.column.workType': 'Tipe kerja',
 	'export.column.hireDate': 'Tanggal masuk',
+	'export.column.time': 'Waktu',
+	'export.column.actor': 'Pengguna',
+	'export.column.action': 'Aksi',
+	'export.column.target': 'Sasaran',
+	'export.column.targetId': 'ID sasaran',
+	'export.column.ipAddress': 'Alamat IP',
+	'export.column.details': 'Rincian',
+	'export.column.invoice': 'Faktur',
+	'export.column.daysOverdue': 'Hari terlambat',
+	'export.column.agingBucket': 'Umur',
+	'finance.reportPdfUnavailable': 'Cetak PDF belum disiapkan di server ini (Chromium). Unduh CSV sebagai gantinya.',
 };
 
 export default api;
