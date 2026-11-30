@@ -150,6 +150,14 @@ export type TInvoiceRepository = {
 		startDate: string,
 		endDate: string,
 	): Promise<number>;
+	/**
+	 * Live (not soft-deleted) receipts per withholding tax row, any status
+	 * (M10-1): the tax module locks a rate row that a receipt copied.
+	 */
+	countReceiptsByWithholdingTaxIds(
+		organizationId: string,
+		taxIds: readonly string[],
+	): Promise<Map<string, number>>;
 	insert(
 		row: Record<string, unknown>,
 		tx?: unknown,

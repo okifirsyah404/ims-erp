@@ -12,13 +12,14 @@ import {
 } from '@drizzle/schemas/tax.schema';
 import type { TPaginationResult } from '@ims-erp/common';
 import type { BunSQLDatabase } from 'drizzle-orm/bun-sql/postgres';
-import { and, asc, count, eq, isNull, sql } from 'drizzle-orm';
+import { and, asc, count, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { inject, injectable } from 'tsyringe';
 import { paginationResult } from '@utils/pagination.util';
 import type {
 	TTaxPaginationRequest,
 	TTaxRecordPaginationRequest,
 	TTaxRepository,
+	TTaxTypePatch,
 } from '../contracts/tax.repository.interface';
 
 /**
@@ -116,11 +117,7 @@ export class TaxRepository implements TTaxRepository {
 	async updateTaxType(
 		organizationId: string,
 		id: string,
-		patch: Partial<{
-			name: string;
-			isActive: boolean;
-			effectiveTo: string | null;
-		}>,
+		patch: TTaxTypePatch,
 	): Promise<TTaxSelect | null> {
 		const [row] = await this.database
 			.update(taxes)
@@ -151,31 +148,39 @@ export class TaxRepository implements TTaxRepository {
 		return rows.length > 0;
 	}
 
-	async countReferencesToTaxType(
+	async countReferencesByTaxTypeIds(
 		organizationId: string,
-		taxTypeId: string,
-	): Promise<number> {
-		const [records] = await this.database
-			.select({ value: count() })
+		taxTypeIds: readonly string[],
+	): Promise<Map<string, number>> {
+		const counts = new Map<string, number>();
+		if (taxTypeIds.length === 0) return counts;
+		const ids = [...taxTypeIds];
+		const records = await this.database
+			.select({ taxTypeId: taxRecords.taxTypeId, value: count() })
 			.from(taxRecords)
 			.where(
 				and(
 					eq(taxRecords.organizationId, organizationId),
-					eq(taxRecords.taxTypeId, taxTypeId),
+					inArray(taxRecords.taxTypeId, ids),
 					isNull(taxRecords.deletedAt),
 				),
-			);
-		const [withholding] = await this.database
-			.select({ value: count() })
+			)
+			.groupBy(taxRecords.taxTypeId);
+		const withholding = await this.database
+			.select({ taxTypeId: withholdingTaxRecords.taxTypeId, value: count() })
 			.from(withholdingTaxRecords)
 			.where(
 				and(
 					eq(withholdingTaxRecords.organizationId, organizationId),
-					eq(withholdingTaxRecords.taxTypeId, taxTypeId),
+					inArray(withholdingTaxRecords.taxTypeId, ids),
 					isNull(withholdingTaxRecords.deletedAt),
 				),
-			);
-		return Number(records.value) + Number(withholding.value);
+			)
+			.groupBy(withholdingTaxRecords.taxTypeId);
+		for (const row of [...records, ...withholding]) {
+			counts.set(row.taxTypeId, (counts.get(row.taxTypeId) ?? 0) + Number(row.value));
+		}
+		return counts;
 	}
 
 	async paginateTaxRecords(

@@ -71,6 +71,9 @@ const AUDIT_ACTION_LABELS = {
 	'purchase_return.approved': 'audit.actions.purchase_return.approved',
 	'sales_return.approved': 'audit.actions.sales_return.approved',
 	'stock_adjustment.approved': 'audit.actions.stock_adjustment.approved',
+	// M06-2: every borrowing approval (and the implicit one at issue) is audited.
+	'borrowing.approved': 'audit.actions.borrowing.approved',
+	'borrowing.cancelled': 'audit.actions.borrowing.cancelled',
 	'leave.approved': 'audit.actions.leave.approved',
 	'overtime.approved': 'audit.actions.overtime.approved',
 	// M09-3 (OB7): the other payment transitions.
@@ -109,6 +112,7 @@ const TARGET_TYPES = [
 	'purchase_return',
 	'sales_return',
 	'stock_adjustment',
+	'borrowing',
 	'leave_request',
 	'overtime_request',
 	'accounting_period',
@@ -248,6 +252,9 @@ function AuditPage() {
 							)}
 							{meta.self_approved === true && (
 								<Badge variant='outline'>{t('audit.meta.selfApproved')}</Badge>
+							)}
+							{meta.cancelled_by_owner === true && (
+								<Badge variant='outline'>{t('audit.meta.cancelledByOwner')}</Badge>
 							)}
 						</div>
 					);

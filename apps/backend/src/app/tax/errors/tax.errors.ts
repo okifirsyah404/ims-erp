@@ -32,6 +32,21 @@ export class TaxTypeInUseError extends AppError {
 	}
 }
 
+/**
+ * The rate, base or inclusive flag of a row that is already in force or
+ * referenced was changed (M10-1). A rate change is a new row with a new
+ * start date (D7).
+ */
+export class TaxTypeLockedError extends AppError {
+	constructor() {
+		super(
+			409,
+			'accounting.taxTypeLocked',
+			'This rate is already in force or in use; add a new rate row with a new start date',
+		);
+	}
+}
+
 /** No active rate covers the date for this tax code. */
 export class TaxRateNotFoundError extends AppError {
 	constructor() {

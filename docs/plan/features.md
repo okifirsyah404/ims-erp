@@ -1099,6 +1099,26 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   advances panel explains statuses, next steps and the rules. Verified:
   backend 1907, web-admin 256, locales 110, lint 0 errors, tsc, seed twice on
   a throwaway database. **Browser UAT not run** (owner's instruction).
+
+- ERP-0219 M10-1 tax types use the server vocabulary (2026-11-30, **in
+  progress**, branch `feat/erp-0219-tax-type-vocabulary`): the tax type form
+  offers VAT, income tax, input VAT, output VAT and other (no more `vat`, which
+  the server rejected) with every contract field, and rows can be edited. A
+  rate, base or inclusive flag changes only while the row is not yet in force
+  and not used by a tax record, withholding, receipt or payment; otherwise a
+  new rate is a new row. Code, kind and start date are fixed. Removal is
+  refused while any module references the row. Help text on the menu, columns
+  and fields. Verified: backend 1917, web-admin 267, locales 110, lint 0
+  errors, tsc, seed twice. **Browser UAT not done.** Draft PR #225.
+
+- ERP-0218 M06-2 borrowing self-approval follows K1 (2026-11-30, **in
+  progress**, branch `feat/erp-0218-borrowing-self-approval`): a requester can
+  no longer approve, or issue before approval, their own borrowing request
+  unless they are the owner; every approval is written to the Audit Log, the
+  owner's own one marked "approved by its creator". Cancelling someone else's
+  request now says only the requester or the owner may cancel, and the owner
+  can. Verified: backend 1901, web-admin 256, locales 110, lint 0 errors, tsc,
+  seed twice. **Browser UAT not done.**
 - ERP-0217 M06-1 borrowable unit list (2026-11-30, **in progress**, branch
   `feat/erp-0217-borrowable-units`): the borrowing form picks units from a
   searchable list of units ready to borrow (ready, in a warehouse, not on an
