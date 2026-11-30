@@ -1098,7 +1098,7 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   new rate is a new row. Code, kind and start date are fixed. Removal is
   refused while any module references the row. Help text on the menu, columns
   and fields. Verified: backend 1917, web-admin 267, locales 110, lint 0
-  errors, tsc, seed twice. **Browser UAT not done.**
+  errors, tsc, seed twice. **Browser UAT not done.** Draft PR #225.
 
 - ERP-0218 M06-2 borrowing self-approval follows K1 (2026-11-30, **in
   progress**, branch `feat/erp-0218-borrowing-self-approval`): a requester can

@@ -3228,4 +3228,4 @@ keadaan kosong dengan tombol; seeder `PPN_IN`. Cek otomatis hijau (backend
 **UAT browser belum dijalankan** (arahan Oki).
 [`5-pengerjaan/uat/M10-1.md`](5-pengerjaan/uat/M10-1.md) memuat 6 langkah
 dengan bukti test otomatis sebagai catatan sementara. Peta kode no. 16 🔄.
-Belum di-push.
+PR draf #225 (menunggu UAT browser).
