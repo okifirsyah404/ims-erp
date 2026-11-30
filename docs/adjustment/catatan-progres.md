@@ -3230,7 +3230,14 @@ keadaan kosong dengan tombol; seeder `PPN_IN`. Cek otomatis hijau (backend
 dengan bukti test otomatis sebagai catatan sementara. Peta kode no. 16 🔄.
 PR draf #225 (menunggu UAT browser).
 
-
+## 2026-11-30 - P7-2 dibenarkan Dafrin
+
+- UAT P7-2 langkah 1 Valid: aturan persetujuan sendiri (hanya Pemilik, dicatat
+  di audit dalam transaksi; jurnal manual tanpa pengecualian; pembayaran, gaji,
+  klaim biaya satu langkah; kasbon ikut aturan Pemilik) bisa diturunkan dari
+  ADR-0006 butir 6 saja, dan sama dengan yang dipakai P7-3.
+- Peta Oki: P7-2 ✅.
+
 ## 2026-11-30 - P7-7 server siap pakai dan batas login (bagian dev)
 
 - Dikerjakan Dafrin untuk Oki (ERP-0221). Image backend kini berisi Chromium
