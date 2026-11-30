@@ -26,6 +26,7 @@ const auth_: Record<keyof typeof auth, string> = {
 		'Akun dengan email ini sudah ada, tetapi Google belum terhubung. Masuk dengan kata sandi, lalu hubungkan Google di pengaturan Akun.',
 	'login.banned': 'Akun ini diblokir. Hubungi administrator.',
 	'login.googleFailed': 'Masuk dengan Google gagal. Silakan coba lagi.',
+	'login.tooManyAttempts': 'Terlalu banyak percobaan masuk. Tunggu beberapa menit, lalu coba lagi.',
 
 	'forgot.title': 'Lupa kata sandi Anda?',
 	'forgot.subtitle':

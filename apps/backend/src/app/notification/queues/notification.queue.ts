@@ -54,8 +54,11 @@ export function notificationJobId(input: {
 	// delimiter), so the separator is a dash. The event's `sourceId` is the
 	// preferred suffix; without one the variables are hashed so a replayed
 	// producer call dedupes while two different organizations do not collide.
+	// A producer may build its `sourceId` with a colon (e.g. the daily report
+	// reminder `<employeeId>:<date>`, found in P7-7 UAT): BullMQ would refuse
+	// the job, so every colon in the id becomes a dash.
 	const suffix = input.sourceId ?? hashVariables(input.variables ?? {});
-	return `notification-${input.templateCode}-${input.userId}-${suffix}`;
+	return `notification-${input.templateCode}-${input.userId}-${suffix}`.replaceAll(':', '-');
 }
 
 /** Enqueues one `send` job. */

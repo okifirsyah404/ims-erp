@@ -24,6 +24,7 @@ const auth = {
 		'An account with this email exists but Google is not connected to it. Sign in with your password, then connect Google in Account settings.',
 	'login.banned': 'This account has been blocked. Contact an administrator.',
 	'login.googleFailed': 'Google sign-in failed. Please try again.',
+	'login.tooManyAttempts': 'Too many sign-in attempts. Wait a few minutes, then try again.',
 
 	'forgot.title': 'Forgot your password?',
 	'forgot.subtitle': "Enter your email and we'll send you a reset link",
