@@ -130,6 +130,13 @@ describe('attendance pay (B-39)', () => {
 		expect(pay.absentDays).toBe(0);
 	});
 
+	test('B-39-F1: a schedule for part of the month; the other dates count Monday to Saturday', () => {
+		// One scheduled week (2-8 November: Mon-Fri shifts, Sat and Sun off), nothing else.
+		const week = schedule().filter((row) => row.date >= '2026-11-02' && row.date <= '2026-11-08').map((row) => ({ ...row, dayOff: row.dayOff || row.date === '2026-11-07' }));
+		// 5 scheduled days + Monday to Saturday from the 9th to the 30th (19 days; the 1st is a Sunday).
+		expect(attendancePay(input({ schedule: week })).workingDays).toBe(24);
+	});
+
 	test('without a schedule, Monday to Saturday are the working days', () => {
 		expect(attendancePay(input({ schedule: [] })).workingDays).toBe(25);
 	});

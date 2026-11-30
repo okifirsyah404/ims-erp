@@ -1,7 +1,7 @@
-# Catatan progres - penyesuaian konsep saat ini
+# Catatan progres   penyesuaian konsep saat ini
 
 Log perubahan dan catatan dari sesi validasi konsep saat ini (mulai
-2026-11-24): uji alur, perbaikan kecil web-admin, UAT per modul programmer
+2026 11-24): uji alur, perbaikan kecil web-admin, UAT per modul programmer
 B, catatan skema, dan diagram per role. Dokumen bersama
 (`docs/plan/progress.md`, `backlog.md`, `features.md`) sengaja tidak
 diubah. Isi catatan ini dipindahkan ke sana setelah disepakati.
@@ -3132,3 +3132,16 @@ Hasil:
 - Data pribadi karyawan yang tersimpan di akun (jenis kelamin, tanggal lahir,
   status nikah) diisi setelah diundang.
 - UAT: [`5-pengerjaan/uat/L-12-D.md`](5-pengerjaan/uat/L-12-D.md), 7/7 Valid.
+
+## 2026-11-30 - UAT browser B-39 dan B-48, perbaikan B-39-F1
+
+- **B-39**: Pengaturan → Penggajian, halaman Gaji (rincian potongan, Ubah
+  baris, Hitung dari absensi) dicek di browser dan sesuai. Status di peta ✅.
+- **B-39-F1**: bila jadwal karyawan hanya terisi sebagian bulan, hari kerja
+  dulu hanya dihitung dari jadwal itu (mis. 7 hari), sehingga tarif harian
+  terlalu besar. Sekarang tanggal tanpa jadwal dihitung Senin–Sabtu.
+- **B-48**: kartu Biaya proyek (per kategori, per orang, rincian transport)
+  dicek di browser; biaya parkir dicatat lewat form. Tetap 🧪 karena uang
+  makan menunggu M09-19.
+- **M12-14-D**: ✅, karena langkah 8 `uat/M12-14.md` sudah Valid di browser.
+- PDF slip gaji belum dibuka (perlu menyetujui periode November di dev).
