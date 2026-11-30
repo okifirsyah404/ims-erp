@@ -3100,3 +3100,14 @@ D 6-2600 Beban Kerugian Piutang / K 1-1310 Piutang Usaha, laba rugi November
 memuat bebannya. Empat temuan di luar tugas dicatat di file UAT untuk tugas
 baru. Docs diperbarui: `peta-kode-oki.md` (no. 15 🔄), `docs/plan/`
 (progress, backlog ERP-0215, features). Belum di-push.
+
+## 2026-11-30 - Peta kode Dafrin diperbaiki, status disamakan dengan main
+
+- #217 ikut membawa 75 penanda konflik dari `git stash pop` yang belum
+  selesai, sehingga tabel indeks terduplikasi dan status lama kembali muncul.
+  File dipulihkan ke isi sebelum #217; format ulangnya ditunda.
+- Status: ✅ L-18, PH-ADJ, PH-SPH, PH-PO, B-45, B-44, M12-16-D; 🧪 B-39, B-48
+  (#211, tampilan browser belum dicek; uang makan B-48 menunggu M09-19),
+  M12-14-D (#198, putaran browser M12-14 langkah 7–11). Ringkasan ✅ 22 dari 30.
+- Berikutnya L-12-D. Terblokir: B-35 (P7-7), B-37 (contoh surat NM-11), B-38
+  dan B-46 (rancang dulu; X-14).
