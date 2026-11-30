@@ -10,7 +10,11 @@ import {
 } from '../contracts/admin.contract';
 import { USER_ADMIN_SERVICE_TOKEN } from '../constants/di';
 import { roleAssignmentContext } from '@authorization/role-assignment';
-import type { UserAdminService } from '../../user/services/user-admin.service';
+import type {
+	TUserAdminScope,
+	UserAdminService,
+} from '../../user/services/user-admin.service';
+import { GLOBAL_ADMIN_ROLE, hasAppRole } from '@providers/better-auth/ac/admin-ac';
 import { UserManagementError } from '../errors/invitation.errors';
 import type { TActor } from '../../user/services/invitation.service';
 
@@ -22,6 +26,17 @@ function actorFrom(erp: ErpContext, request: Request): TActor {
 		ip: request.headers.get('x-forwarded-for'),
 		userAgent: request.headers.get('user-agent'),
 	};
+}
+
+/**
+ * Organization scope for a caller who is not an application admin
+ * (ERP-0212): the organization owner manages the members of the selected
+ * organization only. An application admin keeps the unscoped surface.
+ */
+function scopeOf(erp: ErpContext): TUserAdminScope | undefined {
+	return hasAppRole(erp.session.user.role, GLOBAL_ADMIN_ROLE)
+		? undefined
+		: { organizationId: erp.organizationId };
 }
 
 /** Shared error mapping for the admin endpoints. */
@@ -83,8 +98,8 @@ export class UserAdminController {
 			// ---------------------------------------------------------------
 			.get(
 				'/users',
-				async ({ query }) =>
-					okPaginated(await userAdmin.list(userQuerySchema.parse(query))),
+				async ({ query, erp }) =>
+					okPaginated(await userAdmin.list(userQuerySchema.parse(query), scopeOf(erp))),
 				{ erp: { permission: ['member:read'] } },
 			)
 			.post(
@@ -94,6 +109,7 @@ export class UserAdminController {
 					await userAdmin.deactivate(
 						userId,
 						actorFrom(erp, request),
+						scopeOf(erp),
 					);
 					return ok(null);
 				},
@@ -103,7 +119,7 @@ export class UserAdminController {
 				'/users/:userId/restore',
 				async ({ params, erp, request }) => {
 					const { userId } = userIdParamsSchema.parse(params);
-					await userAdmin.restore(userId, actorFrom(erp, request));
+					await userAdmin.restore(userId, actorFrom(erp, request), scopeOf(erp));
 					return ok(null);
 				},
 				{ erp: { permission: ['member:update'] } },
@@ -115,6 +131,7 @@ export class UserAdminController {
 					await userAdmin.remove(
 						userId,
 						actorFrom(erp, request),
+						scopeOf(erp),
 					);
 					return ok(null);
 				},
@@ -124,15 +141,19 @@ export class UserAdminController {
 				'/users/:userId/roles',
 				async ({ params, body, erp, request }) => {
 					const { userId } = userIdParamsSchema.parse(params);
-					const { organizationId, roles } = updateUserRolesSchema.parse(body);
+					const parsed = updateUserRolesSchema.parse(body);
+					const scope = scopeOf(erp);
+					// A non-admin caller changes roles in the selected organization only.
+					const organizationId = scope ? scope.organizationId : parsed.organizationId;
 					return ok(
 						await userAdmin.updateRoles(
 							userId,
 							organizationId,
-							roles,
+							parsed.roles,
 							actorFrom(erp, request),
 							roleAssignmentContext(erp),
 							request.headers,
+							scope,
 						),
 					);
 				},

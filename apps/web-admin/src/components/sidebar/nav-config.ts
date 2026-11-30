@@ -679,7 +679,9 @@ export const navSections: {
 				titleKey: 'item.users',
 				url: '/admin/users',
 				icon: Users,
-				appAdminOnly: true,
+				// The owner invites and manages accounts (OA12, ERP-0212);
+				// the backend gates on `member:*` / `invitation:*`.
+				ownerOnly: true,
 			},
 			{
 				titleKey: 'item.auditLog',

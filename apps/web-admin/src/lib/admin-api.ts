@@ -5,6 +5,7 @@ import {
 	type TApiResponse,
 } from '@ims-erp/common';
 import { queryOptions } from '@tanstack/react-query';
+import { currentLanguage } from '@/i18n';
 import type { Permission } from './permissions';
 
 /**
@@ -30,6 +31,8 @@ async function request<T>(
 		...rest,
 		headers: {
 			'x-organization-id': organizationId,
+			// Server error messages come back in the UI language.
+			'Accept-Language': currentLanguage(),
 			...(rest.body != null ? { 'Content-Type': 'application/json' } : {}),
 			...rest.headers,
 		},
@@ -384,6 +387,44 @@ export type TBulkInviteParseOptions = {
 	 */
 	employmentType?: string;
 	/** Resolves a pasted organization code (slug) to its id; null if unknown. */	resolveOrganizationCode?: (code: string) => string | null;
+	/**
+	 * Turns a parse problem into the text shown to the user (ERP-0212). The
+	 * dialog passes its `t()`; without it the English defaults below are used,
+	 * so the parser stays a pure function for the tests.
+	 */
+	formatError?: TBulkInviteErrorFormatter;
+};
+
+/** Parse problems of a pasted bulk-invite row or batch. */
+export type TBulkInviteError =
+	| { key: 'empty' }
+	| { key: 'tooMany'; count: number; max: number }
+	| { key: 'noEmail'; row: number; line: string }
+	| { key: 'unknownOrganization'; row: number; code: string }
+	| { key: 'unknownRole'; row: number; role: string }
+	| { key: 'noRole'; row: number }
+	| { key: 'roleNotAllowed'; row: number; roles: string };
+
+export type TBulkInviteErrorFormatter = (error: TBulkInviteError) => string;
+
+/** English fallback texts of {@link TBulkInviteError}. */
+export const defaultBulkInviteErrorFormatter: TBulkInviteErrorFormatter = (error) => {
+	switch (error.key) {
+		case 'empty':
+			return 'Paste at least one row';
+		case 'tooMany':
+			return `Too many rows (${error.count}); the limit is ${error.max}`;
+		case 'noEmail':
+			return `Row ${error.row}: "${error.line}" has no valid email`;
+		case 'unknownOrganization':
+			return `Row ${error.row}: unknown organization code "${error.code}"`;
+		case 'unknownRole':
+			return `Row ${error.row}: unknown role "${error.role}"`;
+		case 'noRole':
+			return `Row ${error.row}: choose at least one role`;
+		case 'roleNotAllowed':
+			return `Row ${error.row}: role not allowed for you "${error.roles}"`;
+	}
 };
 
 /**
@@ -407,19 +448,20 @@ export function parseBulkInviteRows(
 	pasted: string,
 	options: TBulkInviteParseOptions,
 ): { rows: TInviteInput[]; rowErrors: string[]; error: string | null } {
+	const format = options.formatError ?? defaultBulkInviteErrorFormatter;
 	const lines = pasted
 		.split(/\r?\n/)
 		.map((line) => line.trim())
 		.filter(Boolean);
 
 	if (lines.length === 0) {
-		return { rows: [], rowErrors: [], error: 'Paste at least one row' };
+		return { rows: [], rowErrors: [], error: format({ key: 'empty' }) };
 	}
 	if (lines.length > BULK_INVITE_LIMIT) {
 		return {
 			rows: [],
 			rowErrors: [],
-			error: `Too many rows (${lines.length}); the limit is ${BULK_INVITE_LIMIT}`,
+			error: format({ key: 'tooMany', count: lines.length, max: BULK_INVITE_LIMIT }),
 		};
 	}
 
@@ -433,7 +475,7 @@ export function parseBulkInviteRows(
 		const rawRole = isAdmin ? parts[3] : parts[2];
 
 		if (!rawEmail || !rawEmail.includes('@')) {
-			rowErrors.push(`Row ${index + 1}: "${line}" has no valid email`);
+			rowErrors.push(format({ key: 'noEmail', row: index + 1, line }));
 			continue;
 		}
 
@@ -444,7 +486,7 @@ export function parseBulkInviteRows(
 				const resolved = options.resolveOrganizationCode?.(rawCode) ?? null;
 				if (!resolved) {
 					rowErrors.push(
-						`Row ${index + 1}: unknown organization code "${rawCode}"`,
+						format({ key: 'unknownOrganization', row: index + 1, code: rawCode }),
 					);
 					continue;
 				}
@@ -461,11 +503,11 @@ export function parseBulkInviteRows(
 			? resolveOrganizationRoles(rawRole, options)
 			: undefined;
 		if (organizationId && rawRole && roles === undefined) {
-			rowErrors.push(`Row ${index + 1}: unknown role "${rawRole}"`);
+			rowErrors.push(format({ key: 'unknownRole', row: index + 1, role: rawRole }));
 			continue;
 		}
 		if (organizationId && (!roles || roles.length === 0)) {
-			rowErrors.push(`Row ${index + 1}: choose at least one role`);
+			rowErrors.push(format({ key: 'noRole', row: index + 1 }));
 			continue;
 		}
 		if (organizationId && roles && options.allowedRoles) {
@@ -475,7 +517,7 @@ export function parseBulkInviteRows(
 			);
 			if (forbidden.length > 0) {
 				rowErrors.push(
-					`Row ${index + 1}: role not allowed for you "${forbidden.join(', ')}"`,
+					format({ key: 'roleNotAllowed', row: index + 1, roles: forbidden.join(', ') }),
 				);
 				continue;
 			}

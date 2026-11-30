@@ -1,5 +1,5 @@
 import { inject, injectable } from 'tsyringe';
-import { parseRoleList, type TPaginationResult } from '@ims-erp/common';
+import { hasRole, parseRoleList, type TPaginationResult } from '@ims-erp/common';
 import type { TAdminUser, TUserQuery } from '../contracts/admin.contract';
 import {
 	USER_MANAGEMENT_AUTH_GATEWAY_TOKEN,
@@ -14,9 +14,16 @@ import type { AuditService } from '../../audit/services/audit.service';
 import { presignObjectUrl } from '@providers/s3/s3';
 import type { TActor } from './invitation.service';
 import {
+	AppAdminProtectedError,
 	UserNotFoundError,
 	UserStateError,
 } from '../errors/invitation.errors';
+
+/**
+ * Organization scope of a caller who is not an application admin
+ * (ERP-0212): the listing and every account action stay inside it.
+ */
+export type TUserAdminScope = { organizationId: string };
 
 /**
  * Account lifecycle administration (phase 4).
@@ -52,13 +59,18 @@ export class UserAdminService {
 	 *
 	 * @param query validated listing filters
 	 */
-	async list(query: TUserQuery): Promise<TPaginationResult<TAdminUser>> {
+	async list(
+		query: TUserQuery,
+		scope?: TUserAdminScope,
+	): Promise<TPaginationResult<TAdminUser>> {
 		const result = await this.users.paginateUsers({
 			status: query.status,
 			role: query.role,
 			search: query.search,
 			includeDeleted: query.includeDeleted,
-			organizationId: query.organizationId,
+			// A caller who is not an application admin sees the members of the
+			// selected organization only; the query filter is ignored.
+			organizationId: scope ? scope.organizationId : query.organizationId,
 			sortBy: query.sortBy,
 			sortDir: query.sortDir,
 			page: query.page,
@@ -98,8 +110,12 @@ export class UserAdminService {
 	 *
 	 * @throws UserStateError when the account is not active
 	 */
-	async deactivate(userId: string, actor: TActor): Promise<void> {
-		const user = await this.requireUser(userId);
+	async deactivate(
+		userId: string,
+		actor: TActor,
+		scope?: TUserAdminScope,
+	): Promise<void> {
+		const user = await this.requireUser(userId, false, scope);
 		if (user.status !== 'active') {
 			throw new UserStateError();
 		}
@@ -123,8 +139,12 @@ export class UserAdminService {
 	 *
 	 * @throws UserStateError when the account is already active
 	 */
-	async restore(userId: string, actor: TActor): Promise<void> {
-		const user = await this.requireUser(userId, true);
+	async restore(
+		userId: string,
+		actor: TActor,
+		scope?: TUserAdminScope,
+	): Promise<void> {
+		const user = await this.requireUser(userId, true, scope);
 		if (user.deletedAt) {
 			// Reuse the invite-path restore (clears deletedAt) then activate.
 			await this.users.restore(userId);
@@ -149,8 +169,12 @@ export class UserAdminService {
 	 * Soft-deletes an account and revokes its sessions.
 	 *
 	/** Soft-deletes an account and revokes its sessions. */
-	async remove(userId: string, actor: TActor): Promise<void> {
-		const user = await this.requireUser(userId);
+	async remove(
+		userId: string,
+		actor: TActor,
+		scope?: TUserAdminScope,
+	): Promise<void> {
+		const user = await this.requireUser(userId, false, scope);
 
 		await this.users.delete(userId);
 		await this.gateway.revokeSessions(userId);
@@ -189,8 +213,9 @@ export class UserAdminService {
 		actor: TActor,
 		assignment: { callerRoles: readonly string[]; isPlatformAdmin: boolean },
 		headers: Headers,
+		scope?: TUserAdminScope,
 	): Promise<{ id: string; role: string }> {
-		const user = await this.requireUser(userId);
+		const user = await this.requireUser(userId, false, scope);
 		const result = await this.memberRoles.updateRolesByUser({
 			headers,
 			organizationId,
@@ -225,11 +250,34 @@ export class UserAdminService {
 		return { id: result.id, role: result.role };
 	}
 
-	/** Loads a live (or, with `includeDeleted`, any) user row. */
-	private async requireUser(userId: string, includeDeleted = false) {		const user = includeDeleted
+	/**
+	 * Loads a live (or, with `includeDeleted`, any) user row.
+	 *
+	 * @remarks
+	 * With a `scope` (caller is not an application admin) the user must be a
+	 * member of the scoped organization — otherwise it answers 404, never
+	 * acting on another organization's account — and an application
+	 * administrator account is refused (403): only another application admin
+	 * changes it.
+	 */
+	private async requireUser(
+		userId: string,
+		includeDeleted = false,
+		scope?: TUserAdminScope,
+	) {
+		const user = includeDeleted
 			? await this.users.findAnyById(userId)
 			: await this.users.findById(userId);
 		if (!user) throw new UserNotFoundError(userId);
+		if (scope) {
+			const memberships = await this.users.listMemberships(userId);
+			if (!memberships.some((row) => row.id === scope.organizationId)) {
+				throw new UserNotFoundError(userId);
+			}
+			if (hasRole(user.role, 'admin')) {
+				throw new AppAdminProtectedError();
+			}
+		}
 		return user;
 	}
 }

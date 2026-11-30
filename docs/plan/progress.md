@@ -12,6 +12,109 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-11-30 - Browser UAT round, owner invites (ERP-0212)
+
+**Scope.** Browser UAT of the open Oki tasks (M12-2, M12-14, PH-UNDANG,
+M09-2) against the local `ims_erp_local` (57 migrations) with the running
+backend (3001) and web-admin (5173), seed accounts `aqim_seed`, `hr_seed`,
+`bella_seed`. P7-2 skipped (document read by Dafrin). Results are in the four
+`docs/adjustment/5-pengerjaan/uat/*.md` files. The round found PH-UNDANG-F2:
+the owner (`member,owner,hr`, platform role `user`) could not open Users nor
+invite (`requireGlobalAdmin` on `/admin/invitations`, `appAdminOnly` nav and
+`/admin` layout), against OA12. Owner decision 2026-11-30: "Pemilik boleh
+undang". Branch `fix/erp-0212-owner-invite` from `origin/main` (`99e43831`);
+ERP-0212 claimed after checking `backlog.md` and all branches (highest
+ERP-0211; `gh` is not logged in here, so open PRs were not listed).
+
+**Changed.**
+- `apps/backend/src/app/user/controllers/invitation.controller.ts`: the six
+  `/admin/invitations` routes require `invitation:create` (create, list,
+  template, resend) or `invitation:cancel` (cancel, delete) instead of the
+  platform admin policy. A caller who is not an application admin is pinned
+  to the selected organization: body `organizationId`/`organizationSlug` are
+  replaced by it, the list ignores the `organizationId` filter, and
+  resend/cancel/delete pass the service `scope` (foreign id → 404).
+- `apps/backend/src/app/user/adapters/better-auth-user-management.ts`
+  (PH-UNDANG-F3): `revokeSessions` deletes sessions through
+  `internalAdapter.deleteUserSessions`; `auth.api.revokeUserSessions` needs an
+  admin session in the headers and made deactivate/remove answer 500 after the
+  status was written.
+- `apps/web-admin/src/components/sidebar/nav-config.ts` (Users `ownerOnly`),
+  `routes/_authed/admin.tsx` (owner opens `/admin/users`; Audit stays
+  application admin), `components/invite/invite-dialog.tsx` (PH-UNDANG-F4:
+  bulk rows rejected by the client parser stay in the report and count as
+  failed; PH-UNDANG-F5: Name label no longer "(Optional)").
+- Tests: new `apps/backend/test/authorization/invitation-authorization.test.ts`
+  (8, real `erpGuard` pipeline: owner invites/lists/resends/cancels/deletes in
+  its organization, body organization replaced, `owner` role refused, HR and
+  sales 403, application admin unscoped), fixture `hr` in `test-app.ts`, new
+  `test/unit/user-management-gateway.test.ts` (1), `apps/web-admin/test/unit/
+  route-guard.test.ts` (Users: admin or owner; Audit: admin only).
+- `docs/architecture/role-permission.md` regenerated (`bun docs/architecture/
+  gen-role-permission.ts`, 841 routes; the invitation rows now show
+  `invitation:create`/`invitation:cancel` → `owner`).
+
+**Commands.**
+- `cd apps/backend && bunx tsc --noEmit` → clean.
+- `cd apps/backend && bun test` → 1855 pass, 0 fail.
+- `cd apps/web-admin && bunx tsc -p tsconfig.app.json --noEmit` → clean;
+  `bun test` → 249 pass (needed `bun install` first: the ERP-0211 devDependency
+  `@happy-dom/global-registrator` was in the lockfile but not installed).
+- `cd packages/locales && bun test` → 110 pass. `bun run lint` → 0 errors.
+- M09-2 step 8 on a throwaway database `ims_erp_uat_tmp` (created, then
+  dropped): `drizzle:migrate` → 57 migrations; `drizzle:seed` twice → second run
+  `accountsInserted: 0, billsInserted: 0`, no `inserted` > 0.
+
+**UAT outcome.** PH-UNDANG steps 1-9 Valid in round 2 except the email claim,
+file upload and the `en` view; M12-14 steps 1, 3-5, 7, 8, 10, 11 Valid, step 2
+Not valid (M12-14-F12: the sidebar keeps the old organization name until a
+reload), step 6 not run, step 9 not applicable since P7-4; M12-2 steps 1-4
+Valid for web-admin (portal and the 409 path not run); M09-2 steps 1, 2, 6, 7,
+8 Valid, 3-5 partial. Test data left in `ims_erp_local`: period 2026-11
+(open), bill `0001/SB/DEV/XI/26` (recorded), EMP-00001 placement `field` and
+role `warehouse` added.
+
+**Follow-up in the same branch (owner request "sekalian", 2026-11-30).**
+- M12-14-F12: `routes/_authed/settings/organizations/index.tsx` also
+  invalidates `myOrganizationsQueryOptions` after a profile save and a logo
+  change; the sidebar shows the new name at once (browser-verified).
+- Users per organization: `UserAdminService.list/deactivate/restore/remove/
+  updateRoles` take an optional `TUserAdminScope`; the controller passes it for
+  callers who are not application admins. Listing pinned to the selected
+  organization; a target outside it answers 404 (`listMemberships`); an
+  application-admin account answers 403 `userAdmin.appAdminProtected`
+  (`AppAdminProtectedError`), and its row shows no actions to the owner.
+  `UserManagementRepository.paginateUsers`: the organization filter never
+  filtered (a LEFT JOIN keeps every row); it now keeps members plus users with
+  a live `pending` invitation to that organization.
+- Translations: `closing-page.tsx` status badge (double `finance:` prefix);
+  five posting-role labels in `finance` en/id; `finance-api.ts` and
+  `admin-api.ts` send `Accept-Language`; `parseBulkInviteRows` takes a
+  `formatError` callback (English default for tests) and the dialog passes
+  `admin:invite.rowError.*` (7 keys en/id); guard refusals (`ErpAuthError`)
+  are answered in the request language through `api:guard.*` (10 keys en/id)
+  in `authorization/elysia-auth.ts`.
+- Tests: `user-admin.service.test.ts` +5 (scope), `invitation-authorization
+  .test.ts` +1 (guard message id/en), web-admin `invite-parse.test.ts` +1.
+- Commands: backend `bunx tsc --noEmit` clean, `bun test` 1860 pass; web-admin
+  tsc clean, `bun test` 250 pass; locales 110 pass; `bun run lint` 0 errors;
+  `gen-role-permission.ts` 841 routes (no further change).
+- Browser (same environment): sidebar name updates without reload; owner
+  list 42 users, cancelled-invite pending user gone, pending invitee shown;
+  admin account 403 in Indonesian and no row actions; closing badge "Terbuka";
+  no raw posting-role keys; finance client error "Periode akuntansi tidak
+  ditemukan"; bulk row errors in Indonesian.
+- Still English: the other web-admin API clients that do not send
+  `Accept-Language` (account, adjustment, asset, borrowing, claim, dashboard,
+  hr, inventory, location, notification, org-invitation, organization, tax,
+  user, warehouse) and the sheet-parser messages from `@ims-erp/common`.
+
+`docs/database/` reviewed and unchanged (no table, column or status change).
+
+**Next task.** Push `fix/erp-0212-owner-invite` and open its PR; finish the
+open UAT steps (invitation claim, file upload, `en`, portal sidebar, 409
+paths, logo upload); then P7-7 (No 4 in `peta-kode-oki.md`).
+
 ## 2026-11-30 - M09-2 searchable account picker, bill expense account (ERP-0211)
 
 **Scope.** M09-2 (OB2) from `peta-kode-oki.md`. Branch

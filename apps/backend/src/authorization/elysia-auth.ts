@@ -37,6 +37,7 @@ import { isWebAdminSessionAllowed } from '@providers/better-auth/options/session
 import { auth } from '@providers/better-auth/auth';
 import { GLOBAL_ADMIN_ROLE, hasAppRole } from '@providers/better-auth/ac/admin-ac';
 import type { ErpResource } from '@ims-erp/common';
+import { translateForRequest, type ApiKey } from '@providers/i18n/translator';
 import {
 	PERMISSION_RESOLVER_TOKEN,
 	type IPermissionResolver,
@@ -105,6 +106,31 @@ function envelope(status: number, message: string) {
 		data: null,
 		errors: [{ message }],
 	};
+}
+
+/**
+ * API keys of the guard refusals (ERP-0212). The guards keep throwing the
+ * English text (logs, tests); the response carries the request language.
+ */
+const GUARD_MESSAGE_KEYS: Record<string, ApiKey> = {
+	'Authentication required': 'guard.authenticationRequired',
+	'Organization context required (set active organization or send x-organization-id)':
+		'guard.organizationRequired',
+	'Organization membership required': 'guard.membershipRequired',
+	'Insufficient permissions': 'guard.insufficientPermissions',
+	'Invalid permission requirement': 'guard.invalidPermission',
+	'Application administrator role required': 'guard.appAdminRequired',
+	'Web-admin access requires an internal organization role': 'guard.webAdminRoleRequired',
+	'Warehouse route requires a warehouse id': 'guard.warehouseIdRequired',
+	'Warehouse person-in-charge access required': 'guard.warehousePicRequired',
+	'Warehouse not found': 'guard.warehouseNotFound',
+};
+
+/** Error envelope of a guard refusal, in the request's language. */
+function guardEnvelope(error: ErpAuthError, request: Request | undefined) {
+	const key = GUARD_MESSAGE_KEYS[error.message];
+	const message = key ? translateForRequest(key, request?.headers) : error.message;
+	return envelope(error.status, message);
 }
 
 function parseRequirement(requirement: string): {
@@ -247,10 +273,10 @@ export function erpGuard() {
 
 	return new Elysia({ name: 'erp-guard' })
 		.error({ ErpAuthError })
-		.onError({ as: 'global' }, ({ code, error, set }) => {
+		.onError({ as: 'global' }, ({ code, error, set, request }) => {
 			if (code === 'ErpAuthError') {
 				set.status = error.status;
-				return envelope(error.status, error.message);
+				return guardEnvelope(error, request);
 			}
 			return undefined;
 		})
@@ -290,10 +316,10 @@ export function erpGuard() {
 export function sessionGuard() {
 	return new Elysia({ name: 'session-guard' })
 		.error({ ErpAuthError })
-		.onError({ as: 'global' }, ({ code, error, set }) => {
+		.onError({ as: 'global' }, ({ code, error, set, request }) => {
 			if (code === 'ErpAuthError') {
 				set.status = error.status;
-				return envelope(error.status, error.message);
+				return guardEnvelope(error, request);
 			}
 			return undefined;
 		})
@@ -366,10 +392,10 @@ export function warehouseGuard() {
 
 	return new Elysia({ name: 'warehouse-guard' })
 		.error({ ErpAuthError })
-		.onError({ as: 'global' }, ({ code, error, set }) => {
+		.onError({ as: 'global' }, ({ code, error, set, request }) => {
 			if (code === 'ErpAuthError') {
 				set.status = error.status;
-				return envelope(error.status, error.message);
+				return guardEnvelope(error, request);
 			}
 			return undefined;
 		})
@@ -463,10 +489,10 @@ export function adminOrErpGuard() {
 
 	return new Elysia({ name: 'admin-or-erp-guard' })
 		.error({ ErpAuthError })
-		.onError({ as: 'global' }, ({ code, error, set }) => {
+		.onError({ as: 'global' }, ({ code, error, set, request }) => {
 			if (code === 'ErpAuthError') {
 				set.status = error.status;
-				return envelope(error.status, error.message);
+				return guardEnvelope(error, request);
 			}
 			return undefined;
 		})

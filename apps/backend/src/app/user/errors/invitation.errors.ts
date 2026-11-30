@@ -211,6 +211,20 @@ export class UserNotFoundError extends UserManagementError {
 	}
 }
 
+/**
+ * An organization owner (not an application admin) acting on an application
+ * administrator account (ERP-0212): only another application admin may.
+ */
+export class AppAdminProtectedError extends UserManagementError {
+	constructor() {
+		super(
+			403,
+			'userAdmin.appAdminProtected',
+			'Only an application administrator can change an application administrator account',
+		);
+	}
+}
+
 /** Lifecycle transition not allowed from the user's current state. */
 export class UserStateError extends UserManagementError {
 	constructor() {

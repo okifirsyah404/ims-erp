@@ -1406,12 +1406,12 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 
 | Method | Path | Guard | Requirement | Who |
 | --- | --- | --- | --- | --- |
-| GET | `/admin/invitations/` | org member | - | every organization member |
-| POST | `/admin/invitations/` | org member | - | every organization member |
-| DELETE | `/admin/invitations/:invitationId` | org member | - | every organization member |
-| POST | `/admin/invitations/:invitationId/cancel` | org member | - | every organization member |
-| POST | `/admin/invitations/:invitationId/resend` | org member | - | every organization member |
-| GET | `/admin/invitations/template` | org member | - | every organization member |
+| GET | `/admin/invitations/` | org member + permission | `invitation:create` | `owner` |
+| POST | `/admin/invitations/` | org member + permission | `invitation:create` | `owner` |
+| DELETE | `/admin/invitations/:invitationId` | org member + permission | `invitation:cancel` | `owner` |
+| POST | `/admin/invitations/:invitationId/cancel` | org member + permission | `invitation:cancel` | `owner` |
+| POST | `/admin/invitations/:invitationId/resend` | org member + permission | `invitation:create` | `owner` |
+| GET | `/admin/invitations/template` | org member + permission | `invitation:create` | `owner` |
 | GET | `/admin/users` | org member + permission | `member:read` | `owner`, `hr` |
 | DELETE | `/admin/users/:userId` | org member + permission | `member:delete` | `owner` |
 | POST | `/admin/users/:userId/deactivate` | org member + permission | `member:update` | `owner` |

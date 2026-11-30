@@ -74,8 +74,21 @@ export class BetterAuthUserManagementGateway
 		}
 	}
 
+	/**
+	 * Deletes every session of the user through the internal adapter.
+	 *
+	 * @remarks
+	 * PH-UNDANG-F3 (ERP-0212): `auth.api.revokeUserSessions` is an admin-plugin
+	 * endpoint that requires an admin session in the headers; called here
+	 * without one it threw, so deactivate/remove answered 500 after the status
+	 * was already written. The caller's authority is checked by the route
+	 * guard (`member:update` / `member:delete`), not by Better Auth.
+	 */
 	async revokeSessions(userId: string): Promise<void> {
-		await auth.api.revokeUserSessions({ body: { userId } });
+		await runWithEndpointContext(claimContext(new Headers()), async () => {
+			const ctx = await auth.$context;
+			await ctx.internalAdapter.deleteUserSessions(userId);
+		});
 	}
 
 	async createSession(

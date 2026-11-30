@@ -4,7 +4,16 @@ import type {
 	TPaginationMeta,
 } from '@ims-erp/common';
 import { queryOptions } from '@tanstack/react-query';
-import { organizationHeaders } from './organization-store';
+import { currentLanguage } from '@/i18n';
+import { organizationHeaders as organizationOnlyHeaders } from './organization-store';
+
+/**
+ * Organization header plus `Accept-Language`, so finance errors (for example
+ * "Accounting period not found") come back in the UI language.
+ */
+function organizationHeaders(): Record<string, string> {
+	return { ...organizationOnlyHeaders(), 'Accept-Language': currentLanguage() };
+}
 
 /**
  * API client for the finance module (ADR-0024: accounting was absorbed into

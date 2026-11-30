@@ -9,20 +9,21 @@
 ## Ringkasan
 | Langkah | Status |
 |---|---|
-| 1 | ⏳ Belum diuji (browser) |
-| 2 | ⏳ Belum diuji (browser); sisi backend ✅ unit test |
-| 3 | ⏳ Belum diuji (browser) |
-| 4 | ⏳ Belum diuji (browser) |
-| 5 | ⏳ Belum diuji (browser) |
-| 6 | ⏳ Belum diuji (browser) |
-| 7 | ⏳ Belum diuji (browser) |
+| 1 | ✅ Valid (browser 30/11) |
+| 2 | ✅ Valid setelah F2 (browser 30/11, putaran 2); klaim lewat email belum diuji |
+| 3 | ✅ Valid setelah F5 (browser 30/11, putaran 2) |
+| 4 | ✅ Valid untuk Tempel massal setelah F4 (browser 30/11, putaran 2); Unggah file belum (pane tidak bisa unggah file) |
+| 5 | ✅ Valid (browser 30/11, putaran 2) |
+| 6 | ✅ Valid (browser 30/11, putaran 2) |
+| 7 | ✅ Valid setelah F3 (browser 30/11, putaran 2) |
 | 8 | ✅ Valid (unit test service) |
-| 9 | ⏳ Belum diuji (browser) |
+| 9 | ✅ Valid untuk `id` (browser 30/11, putaran 2); bahasa `en` belum dilihat |
 
-**Hasil akhir:** Belum bisa dinyatakan valid semua. Bukti otomatis hijau
-(backend 1770 test, web-admin 241 test, locale 110 test, typecheck backend dan
-web-admin, lint 0 error), tetapi langkah browser belum dijalankan (tidak ada
-database uji dan sesi browser pada sesi ini). Push belum boleh (U-7).
+**Hasil akhir:** Belum Valid semua. Putaran 1 menemukan F2 (Pemilik tidak
+bisa mengundang). Pemilik memutuskan 30/11 "Pemilik boleh undang"; F2–F5
+diperbaiki di `fix/erp-0212-owner-invite` (ERP-0212) dan putaran 2 lulus.
+Yang masih terbuka: klaim undangan dari email (langkah 2), Unggah file
+(langkah 4), dan tampilan bahasa `en` (langkah 9).
 
 ## Langkah
 
@@ -155,9 +156,54 @@ database uji dan sesi browser pada sesi ini). Push belum boleh (U-7).
 ## Daftar perbaikan
 | ID | Langkah | Temuan | Sebab (file:baris) | Status | Ditutup (tanggal, commit) |
 |---|---|---|---|---|---|
-| PH-UNDANG-F1 | 1–7, 9 | Langkah browser belum dijalankan | - (tidak ada database uji dan sesi browser) | Terbuka | - |
+| PH-UNDANG-F1 | 1–7, 9 | Langkah browser belum dijalankan | - (tidak ada database uji dan sesi browser) | Selesai untuk langkah 1–2 (diganti F2 untuk sisanya) | 2026-11-30, putaran browser |
+| PH-UNDANG-F2 | 2–7, 9 | Pemilik (Aqim: keanggotaan `member,owner,hr`, role platform `user`) membuka `/admin/users` → dialihkan ke dasbor dengan toast "Anda tidak memiliki akses…"; `POST /admin/invitations` → 403 "Global administrator role required". Hanya akun platform `admin` yang bisa mengundang, bertentangan dengan OA12 ("mengundang lewat Pemilik") | `apps/backend/src/app/user/controllers/invitation.controller.ts:48` (`requireGlobalAdmin` sebagai policy), `apps/backend/src/authorization/require-global-admin.ts`; guard rute `/admin/*` di web-admin | Selesai: keputusan pemilik 30/11 "Pemilik boleh undang". Rute `/admin/invitations` memakai hak `invitation:create` / `invitation:cancel` (dimiliki `owner`, tidak dimiliki `hr`); bukan admin aplikasi dikunci ke organisasi terpilih (isi organisasi di body diganti, resend/batal/hapus diberi scope organisasi). Web-admin: menu Pengguna `ownerOnly`, layout `/admin` membuka `/admin/users` untuk Pemilik (Log Audit tetap admin aplikasi). Test `test/authorization/invitation-authorization.test.ts` (8) | 2026-11-30, `fix/erp-0212-owner-invite` |
+| PH-UNDANG-F3 | 7 | Nonaktifkan → konfirmasi → HTTP 500; status di database sudah `deactivated` tetapi layar tetap Aktif dan sesi tidak dicabut | `apps/backend/src/app/user/adapters/better-auth-user-management.ts:77` memanggil `auth.api.revokeUserSessions` (endpoint plugin admin, butuh sesi admin di header) tanpa header | Selesai: sesi dihapus lewat `internalAdapter.deleteUserSessions` dalam konteks endpoint internal; test `test/unit/user-management-gateway.test.ts` | 2026-11-30, `fix/erp-0212-owner-invite` |
+| PH-UNDANG-F4 | 4 | Tempel massal dengan baris tanpa peran dan tanpa peran bawaan: toast "1 undangan terkirim", dialog tertutup, baris yang ditolak hilang tanpa pesan | `apps/web-admin/src/components/invite/invite-dialog.tsx` `onSuccess` menghapus `report` galat baris dari parser klien bila server tidak gagal | Selesai: galat baris klien disimpan sampai batch menjawab dan digabung ke ringkasan ("1 terkirim, 1 gagal" + "Row 2: choose at least one role", dialog tetap terbuka) | 2026-11-30, `fix/erp-0212-owner-invite` |
+| PH-UNDANG-F5 | 3 | Label Nama bertulisan "(Opsional)" padahal Kirim menolak nama kosong ("Nama wajib diisi") dan kontrak backend mewajibkannya | `invite-dialog.tsx` `FieldLabel htmlFor='invite-name' optional` | Selesai: tanda opsional dihapus | 2026-11-30, `fix/erp-0212-owner-invite` |
+
+## Putaran browser 2026-11-30
+
+- Lingkungan: lokal, `apps/backend` (port 3001) + `apps/web-admin` (port 5173) yang sudah berjalan, database `ims_erp_local` (57 migrasi, termasuk `20261130004025_erp0211_…`). Browser: pane bawaan Claude. Bahasa UI `id`.
+- Akun: `hr_seed` (SDM), `aqim_seed` (Pemilik), dari seeder `organization-members.seeder.ts`.
+
+| Langkah | Yang terlihat | Status |
+|---|---|---|
+| 1 | SDM: menu Administrasi → Pengguna tidak ada; membuka `/admin/users` langsung dialihkan ke `/` + toast "Anda tidak memiliki akses ke halaman tersebut."; `POST /admin/invitations` → 403. Tidak ada tombol Undang sama sekali (lebih ketat dari yang diminta) | ✅ Valid |
+| 2 | Aqim: `/admin/users` dialihkan ke `/` dengan toast yang sama; `POST /admin/invitations` → 403 "Global administrator role required". Dialog Undang tidak bisa dibuka | ❌ Tidak valid → F2 |
+| 3–7, 9 | Tidak bisa dijalankan dengan akun Pemilik (F2). Belum diuji dengan akun platform `admin` (kata sandinya hanya ada di `.env`, tidak dipakai oleh AI) | ⛔ Terblokir |
+
+Catatan sampingan (di luar PH-UNDANG): pesan 403 `/admin/invitations` tetap berbahasa Inggris walau UI `id`, sedangkan `POST /organizations` sudah "Peran administrator global diperlukan".
 
 **Catatan:** PH-UNDANG-F1 bukan bug yang ditemukan, melainkan langkah UAT yang
 belum dijalankan. File ini sengaja tidak menandainya ✅ agar tidak mengklaim
 verifikasi yang tidak ada. Setelah lulus, langkah 4 di [`M12-2.md`](M12-2.md)
 juga bisa diuji.
+
+## Putaran browser 2026-11-30 (2, setelah ERP-0212)
+
+- Lingkungan sama dengan putaran 1; backend (mode `--watch`) dan web-admin (HMR) memuat kode branch `fix/erp-0212-owner-invite`.
+
+| Langkah | Yang terlihat | Status |
+|---|---|---|
+| 1 | Tetap: SDM tidak punya menu Pengguna; test otomatis menolak SDM di kelima rute undangan (403) | ✅ |
+| 2 | Aqim membuka Pengguna (menu Administrasi → Pengguna), tombol "Undang pengguna"; dialog tanpa isian Organisasi + catatan "Semua yang Anda undang otomatis masuk ke perusahaan ini…"; kirim `uat.budi@contoh.test`, Penjualan → toast "Undangan terkirim"; `auth.user_invitations`: `type=org`, organisasi tunggal, `org_role=member,sales`, `pending`. Daftar peran tidak menawarkan Pemilik. Klaim dari email tidak diuji | ✅ |
+| 3 | Kirim kosong → "Email wajib diisi"; email saja → "Nama wajib diisi"; email + nama tanpa peran → "Pilih minimal satu peran", tidak ada request | ✅ |
+| 4 | Tempel massal, placeholder `email@perusahaan.com, Budi Santoso, sales|warehouse`, teks bantuan format `email, nama, peran`. `budi3, sales` + `sari3` tanpa peran bawaan → "1 terkirim, 1 gagal", dialog tetap terbuka dengan "Row 2: choose at least one role" (setelah F4). Ulang `sari3` dengan peran bawaan Gudang → "1 undangan terkirim", `member,warehouse`, organisasi tunggal | ✅ |
+| 5 | Hapus → dialog "Hapus undangan ini?" dengan email; Esc → tetap tertunda; Hapus di dialog → toast "Undangan dihapus", baris hilang | ✅ |
+| 6 | Batal → dialog "Batalkan undangan ini?"; tombol Batal di dialog → tetap `pending`; "Batalkan undangan" → toast "Undangan dibatalkan", status `cancelled`, panel kosong | ✅ |
+| 7 | `marketing_seed`: Nonaktifkan → dialog "Nonaktifkan pengguna ini?" dengan email; Batal → tetap Aktif; konfirmasi → toast "Pengguna dinonaktifkan", status Dinonaktifkan (setelah F3; sebelumnya 500). Akun dipulihkan lagi lewat Pulihkan | ✅ |
+| 9 | Badge "tertunda" ber-tooltip "Menunggu penerima membuka tautan. Langkah berikutnya: …"; keadaan kosong "Tidak ada undangan tertunda. Pakai tombol "Undang pengguna"…"; tidak ada kunci mentah di halaman (`id`) | ✅ (`id`) |
+
+Data uji dibersihkan: undangan `uat.*` dihapus lewat Hapus (soft delete), `uat.sari@contoh.test` tercatat `cancelled`, `marketing_seed` dipulihkan.
+Catatan sampingan (di luar tugas): pesan galat baris massal ("Row 2: choose at least one role") masih berbahasa Inggris di UI `id`; kolom Kedaluwarsa menampilkan "(4h lagi)" untuk undangan yang berlaku 3 hari.
+
+## Lanjutan 2026-11-30 (ERP-0212, tiga poin terbuka)
+
+| Hal | Yang terlihat | Status |
+|---|---|---|
+| Daftar Pengguna per organisasi | Pemilik: `GET /admin/users` dipaku ke organisasi terpilih (filter `organizationId` dari query diabaikan). Filter organisasi di repository sebelumnya tidak bekerja (LEFT JOIN tidak pernah membuang baris); kini berisi anggota organisasi + pengguna tertunda yang punya undangan `pending` ke organisasi itu. Uji: 42 baris, pengguna dari undangan yang dibatalkan (`uat.sari@contoh.test`) tidak tampil, undangan tertunda baru (`uat.pending@contoh.test`) tampil | ✅ |
+| Aksi akun di luar organisasi / akun admin aplikasi | Nonaktifkan/pulihkan/hapus/ubah peran oleh Pemilik: pengguna bukan anggota organisasi → 404; akun admin aplikasi (`admin@local.com`) → 403 "Hanya administrator aplikasi yang dapat mengubah akun administrator aplikasi"; baris admin aplikasi tanpa tombol aksi untuk Pemilik | ✅ |
+| Teks yang belum diterjemahkan | Galat baris Tempel massal kini bahasa UI ("Baris 1: peran "boss" tidak dikenal", "Baris 2: "bukan-email" tidak berisi email yang sah", "Baris 3: pilih minimal satu peran"); penolakan guard (mis. 403 undangan untuk SDM) memakai bahasa permintaan ("Anda tidak memiliki hak untuk tindakan ini") | ✅ |
+
+Undangan uji `uat.pending@contoh.test` dihapus lagi.

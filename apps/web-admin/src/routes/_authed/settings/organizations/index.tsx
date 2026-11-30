@@ -25,6 +25,7 @@ import { encodeImage } from '@/lib/image-file';
 import {
 	deleteOrganizationImage,
 	getOrganizationImage,
+	myOrganizationsQueryOptions,
 	organizationQueryOptions,
 	updateOrganization,
 	uploadOrganizationImage,
@@ -114,9 +115,16 @@ function OrganizationProfileCard({
 				description: description.trim(),
 			});
 			toast.success(t('settings:organizationSettings.saved'));
-			await queryClient.invalidateQueries({
-				queryKey: organizationQueryOptions(organizationId).queryKey,
-			});
+			// The sidebar card and the dashboard read the caller's organization
+			// list, not this row (M12-14-F12): refresh both.
+			await Promise.all([
+				queryClient.invalidateQueries({
+					queryKey: organizationQueryOptions(organizationId).queryKey,
+				}),
+				queryClient.invalidateQueries({
+					queryKey: myOrganizationsQueryOptions.queryKey,
+				}),
+			]);
 		} catch (cause) {
 			toast.error(
 				cause instanceof Error ? cause.message : t('common:error.failed'),
@@ -260,6 +268,7 @@ function OrganizationLogoPicker({
 		queryClient.invalidateQueries({
 			queryKey: organizationQueryOptions(organizationId).queryKey,
 		});
+		queryClient.invalidateQueries({ queryKey: myOrganizationsQueryOptions.queryKey });
 	};
 
 	async function handleFile(file: File) {

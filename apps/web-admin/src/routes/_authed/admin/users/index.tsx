@@ -85,6 +85,7 @@ import {
 } from '@/components/admin/pending-invitations-panel';
 import { useActiveOrganizationId } from '@/lib/use-active-organization';
 import { usePermission } from '@/lib/use-permission';
+import { useIsAppAdmin } from '@/lib/use-is-app-admin';
 import { humanizeIdentifier } from '@/lib/format';
 import { BASE_MEMBER_ROLE, erpRoleLabel, hasRole, parseRoleList } from '@ims-erp/common';
 
@@ -606,10 +607,15 @@ function UserActions({
 	// A membership is what the role editor edits, so a user with none (or a
 	// soft-deleted account) gets no entry.
 	const canEditRoles = canUpdate && !user.deletedAt && user.organizations.length > 0;
+	// ERP-0212: an application administrator account is changed by another
+	// application admin only (the backend answers 403 to the owner).
+	const { isAppAdmin } = useIsAppAdmin();
+	const protectedAccount = !isAppAdmin && hasRole(user.role, 'admin');
 	const hasActions =
-		canEditRoles ||
-		(canUpdate && (isActive || canRestore)) ||
-		(canDelete && !user.deletedAt);
+		!protectedAccount &&
+		(canEditRoles ||
+			(canUpdate && (isActive || canRestore)) ||
+			(canDelete && !user.deletedAt));
 	const [deleteOpen, setDeleteOpen] = useState(false);
 	const { t } = useTranslation(['admin', 'common']);
 	const confirm = useConfirm();

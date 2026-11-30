@@ -438,6 +438,8 @@ const api = {
 	'claim.alreadyInUse': 'Username or email already in use',
 
 	'userAdmin.accountAlreadyActive': 'Account is already active',
+	'userAdmin.appAdminProtected':
+		'Only an application administrator can change an application administrator account',
 	'userAdmin.cannotDeactivate':
 		'Cannot deactivate an account that is not active',
 
@@ -447,6 +449,19 @@ const api = {
 		'This account is not active. Accept your invitation first, or contact an administrator.',
 	'auth.webAdminAccessDenied':
 		'This account has no access to the ERP. Contact an administrator.',
+
+	// Request guard refusals (ERP-0212): previously always English.
+	'guard.authenticationRequired': 'Authentication required',
+	'guard.organizationRequired':
+		'Organization context required (set active organization or send x-organization-id)',
+	'guard.membershipRequired': 'Organization membership required',
+	'guard.insufficientPermissions': 'You do not have permission for this action',
+	'guard.invalidPermission': 'Invalid permission requirement',
+	'guard.appAdminRequired': 'Application administrator role required',
+	'guard.webAdminRoleRequired': 'Web-admin access requires an internal organization role',
+	'guard.warehouseIdRequired': 'Warehouse route requires a warehouse id',
+	'guard.warehousePicRequired': 'Warehouse person-in-charge access required',
+	'guard.warehouseNotFound': 'Warehouse not found',
 
 	// Borrowing (S4)
 	'assets.borrowingNotFound': 'Borrowing not found',
