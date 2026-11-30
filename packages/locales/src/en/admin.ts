@@ -197,6 +197,9 @@ const admin = {
 	'audit.actions.payment.submitted': 'Payment submitted',
 	'audit.actions.payment.executed': 'Payment executed',
 	'audit.actions.payment.voided': 'Payment voided',
+	'audit.actions.accounting_period.closed': 'Period closed',
+	'audit.actions.accounting_period.locked': 'Period locked',
+	'audit.actions.accounting_period.reopened': 'Period reopened',
 
 	// Role change from the users table (M12-14): the organization's member
 	// edit moved here, so these keys replace `memberEdit.*`.

@@ -250,6 +250,21 @@ const finance: Record<keyof typeof en, string> = {
 	'periods.status.closed': 'Ditutup',
 	'periods.status.locked': 'Terkunci',
 	'periods.empty': 'Belum ada periode.',
+	// M09-4 teks bantuan (RF-30–RF-32).
+	'periods.emptyHint': 'Siapkan dulu bulan yang akan diposting; setiap jurnal dan penerimaan barang memerlukan periode terbuka.',
+	'periods.statusLegend': 'Terbuka: jurnal bisa diposting. Ditutup: saldo dipotret, posting diblokir. Terkunci: final, hanya Pemilik yang bisa membuka kembali.',
+	'periods.statusHint.open': 'Terbuka · Langkah berikutnya: tutup periode setelah daftar periksa bersih',
+	'periods.statusHint.closed': 'Ditutup · Langkah berikutnya: kunci periode bila bulan sudah final',
+	'periods.statusHint.locked': 'Terkunci · Hanya Pemilik yang bisa membuka kembali, dengan alasan',
+	'periods.createHint': 'Pemilik dan Keuangan bisa menyiapkan periode. Bila bulan itu sudah ada, periode yang ada tetap dipakai.',
+	'periods.yearHint': 'Empat angka, misalnya 2026.',
+	'periods.monthHint': 'Angka 1 (Januari) sampai 12 (Desember).',
+	'periods.reopen.title': 'Buka kembali periode {{code}}',
+	'periods.reopen.description': 'Periode kembali Terbuka supaya jurnal bisa dikoreksi. Pembukaan kembali dan alasannya tercatat di Log Audit.',
+	'periods.reopen.reason': 'Alasan',
+	'periods.reopen.reasonHint': 'Wajib, {{min}} sampai {{max}} karakter. Jelaskan apa yang harus dikoreksi.',
+	'periods.reopen.submit': 'Buka kembali periode',
+	'periods.reopen.pending': 'Membuka kembali…',
 
 	/* journal */
 	'journal.title': 'Jurnal',
@@ -487,10 +502,15 @@ const finance: Record<keyof typeof en, string> = {
 	/* closing (period close + checklist) */
 	'closing.title': 'Penutupan Periode',
 	'closing.description':
-		'Checklist pra-penutupan bersifat advisory, lalu tutup dan kunci periode. Membuka kembali periode terkunci khusus owner dan terekam audit.',
+		'Pemilik dan Keuangan menyiapkan periode bulanan, memeriksa daftar periksa, lalu menutup dan mengunci periode. Membuka kembali periode khusus Pemilik, wajib beralasan, dan tercatat di Log Audit.',
 	'closing.year': 'Tahun',
 	'closing.month': 'Bulan',
 	'closing.checklist': 'Checklist pra-penutupan',
+	'closing.item.draft_invoices': 'Faktur draf pada bulan ini harus diterbitkan atau dibatalkan',
+	'closing.item.pending_payments': 'Pembayaran yang belum dieksekusi harus diselesaikan atau dibatalkan',
+	'closing.item.draft_bills': 'Tagihan pemasok draf harus direkam atau dibatalkan',
+	'closing.item.open_reconciliations': 'Rekonsiliasi bank harus selesai atau ditutup',
+	'closing.item.posted_entries': 'Jurnal terposting pada periode ini (informasi saja)',
 	'closing.allClear': 'Semua beres — aman untuk ditutup',
 	'closing.notClear': 'Masih ada item terbuka sebelum tutup',
 

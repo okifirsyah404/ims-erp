@@ -1089,6 +1089,18 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   finance and admin errors, bulk row errors and guard refusals follow the UI
   language. Open: invitation claim, file upload, `en` view.
 
+- ERP-0214 M09-4 prepare and reopen a period (2026-11-30, **in progress**,
+  branch `feat/erp-0214-period-reopen`): Owner and Finance prepare a month on
+  Period Closing; only the owner reopens a closed or locked period, through a
+  dialog that requires a reason (5–500 characters). The reopen and its
+  `accounting_period.reopened` audit row (with the reason) are written in one
+  transaction. The owner now opens the Audit Log (OA8, M09-4-F1); the pre-close
+checklist labels follow the UI language (M09-4-F2). Help texts on
+  the page, status legend and tooltips, and both dialogs; seeder adds October
+  2026 locked and November 2026 open. Verified: backend 1870, web-admin 250,
+  locales 110, lint 0 errors, tsc, `validate-dbml` OK; browser UAT
+  `uat/M09-4.md` all Valid. Not merged.
+
 - ERP-0213 M09-3 supplier payment screen (2026-11-30, **in progress**, branch
   `feat/erp-0213-supplier-payment`): from Payables, "Pay supplier" drafts one
   payment that settles several recorded bills of one supplier (amount per bill,

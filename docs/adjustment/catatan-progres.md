@@ -3053,3 +3053,30 @@ aging utang kini menampilkan nama pemasok, bukan uuid. Catatan di luar
 tugas: `base_amount` potongan PPh masih bruto termasuk PPN (untuk M10-9). Docs diperbarui: `peta-kode-oki.md` (no. 12 🔄, file tambahan),
 `docs/plan/` (progress, backlog ERP-0213, features), `docs/database/docs.dbml`
 (catatan kolom audit). Belum di-push.
+
+## 2026-11-30 - M09-4 siapkan dan buka kembali periode dikerjakan (ERP-0214)
+
+Grill bersama Oki (30/11, lewat opencode question, 3 ronde + 1 temuan): hak
+`finance` untuk menyiapkan periode, pemeriksaan `reopen` di rute dan
+penyembunyian tombol sudah masuk lewat P7-4, jadi M09-4 tinggal audit dalam
+transaksi, test, seeder, dan teks bantuan. Keputusan baru: alasan buka kembali
+**wajib** 5–500 karakter (ditegakkan di service, galat 422), lewat dialog
+baru; buka kembali ditolak bila penulis audit tidak terpasang; tutup dan
+kunci tidak berubah. Seeder: Oktober 2026 terkunci, November 2026 terbuka.
+
+Kode: `PeriodService` (status + audit `accounting_period.reopened` dengan
+alasan dalam satu transaksi), galat baru, dialog `period-reopen-dialog.tsx`,
+legenda status, tooltip, keadaan kosong dan teks bantuan di Penutupan Periode,
+locale `finance`/`api`/`admin` en/id, test (`month-end-close` +6,
+`permission-matrix` +1). Cek otomatis hijau (backend 1870, web-admin 250,
+locale 110, lint 0 error, typecheck, `validate-dbml` OK). Seed dua kali di
+database dev (2 lalu 0 baris) setelah `drizzle:migrate` atas izin Oki.
+
+UAT browser `uat/M09-4.md`: 3 langkah Valid. Temuan M09-4-F1 (Pemilik tidak
+bisa membuka Log Audit di web, bertentangan dengan OA8) ditutup: Log Audit
+kini terbuka untuk Pemilik dan menampilkan label aksi periode. Atas permintaan
+Oki, M09-4-F2 juga ditutup: label daftar periksa pra-penutupan kini dua bahasa
+lewat i18n (diterjemahkan dari `key` item). Docs diperbarui:
+`peta-kode-oki.md` (no. 13 🔄, file tambahan), `docs/plan/` (progress, backlog
+ERP-0214, features), `docs/database/docs.dbml` (catatan kolom audit). Belum
+di-push.

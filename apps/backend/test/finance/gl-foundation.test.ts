@@ -507,7 +507,7 @@ describe('period lock gate (ERP-0130)', () => {
 	test('locking is refused while manual journals are unposted, and audited when it succeeds', async () => {
 		const h = makeHarness();
 		h.periods.get('per-2026-01')!.status = 'closed';
-		const service = new PeriodService(h.repo as never, h.repo as never, { upsertAccountBalance: async () => {} } as never, {
+		const service = new PeriodService({} as never, h.repo as never, h.repo as never, { upsertAccountBalance: async () => {} } as never, {
 			record: async (input: { action: string; targetId: string }) => {
 				h.audits.push(input);
 			},

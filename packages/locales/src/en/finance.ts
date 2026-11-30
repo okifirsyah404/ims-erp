@@ -249,6 +249,21 @@ const finance = {
 	'periods.status.closed': 'Closed',
 	'periods.status.locked': 'Locked',
 	'periods.empty': 'No periods yet.',
+	// M09-4 usage help (RF-30–RF-32).
+	'periods.emptyHint': 'Prepare the month you want to post into first; every journal and goods receipt needs an open period.',
+	'periods.statusLegend': 'Open: entries can be posted. Closed: balances are snapshotted, posting is blocked. Locked: final, only the owner can reopen.',
+	'periods.statusHint.open': 'Open · Next step: close the period once the checklist is clear',
+	'periods.statusHint.closed': 'Closed · Next step: lock the period when the month is final',
+	'periods.statusHint.locked': 'Locked · Only the owner can reopen it, with a reason',
+	'periods.createHint': 'Owner and Finance can prepare a period. Preparing a month that already exists simply keeps it.',
+	'periods.yearHint': 'Four digits, for example 2026.',
+	'periods.monthHint': 'A number from 1 (January) to 12 (December).',
+	'periods.reopen.title': 'Reopen period {{code}}',
+	'periods.reopen.description': 'The period becomes Open again so entries can be corrected. The reopen and its reason are recorded in the Audit Log.',
+	'periods.reopen.reason': 'Reason',
+	'periods.reopen.reasonHint': 'Required, {{min}} to {{max}} characters. Explain what must be corrected.',
+	'periods.reopen.submit': 'Reopen period',
+	'periods.reopen.pending': 'Reopening…',
 
 	/* journal */
 	'journal.title': 'Journal',
@@ -485,10 +500,15 @@ const finance = {
 	/* closing (period close + checklist) */
 	'closing.title': 'Period Closing',
 	'closing.description':
-		'Advisory pre-close checklist, then close and lock periods. Reopening a locked period is owner-only and audited.',
+		'Owner and Finance prepare monthly periods, review the checklist, then close and lock them. Reopening a period is owner-only, needs a reason and is recorded in the Audit Log.',
 	'closing.year': 'Year',
 	'closing.month': 'Month',
 	'closing.checklist': 'Pre-close checklist',
+	'closing.item.draft_invoices': 'Draft invoices in the month must be issued or voided',
+	'closing.item.pending_payments': 'Payments not yet executed must be finished or voided',
+	'closing.item.draft_bills': 'Draft supplier bills must be recorded or voided',
+	'closing.item.open_reconciliations': 'Bank reconciliations must be reconciled or closed',
+	'closing.item.posted_entries': 'Posted entries in the period (information only)',
 	'closing.allClear': 'All clear — safe to close',
 	'closing.notClear': 'Open items before close',
 

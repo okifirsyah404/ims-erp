@@ -55,7 +55,7 @@ belum Valid semua) · ✅ Selesai (sudah di `main` dan UAT Valid semua) ·
 Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 2026-11-29 dari riwayat merge dan file `uat/`.
 
-**Ringkasan 2026-11-30 (M09-3):** ✅ 2 dari 46 · 🧪 5 (P7-2, M12-14, M12-2, PH-UNDANG, M09-2) · 🔄 1 (M09-3, `feat/erp-0213-supplier-payment`, UAT Valid semua) · ⬜ 37 · ❌ 1 (M12-15). ERP-0212 sudah di `main` (#213). Berikutnya: push dan PR ERP-0213; tutup langkah UAT yang tersisa; lalu No 4 P7-7.
+**Ringkasan 2026-11-30 (M09-4):** ✅ 2 dari 46 · 🧪 5 (P7-2, M12-14, M12-2, PH-UNDANG, M09-2) · 🔄 2 (M09-3 #214 sudah di `main`, UAT Valid semua; M09-4 `feat/erp-0214-period-reopen`, UAT Valid semua) · ⬜ 36 · ❌ 1 (M12-15). Berikutnya: push dan PR ERP-0214; ubah M09-3 ke ✅; tutup langkah UAT yang tersisa; lalu No 4 P7-7.
 
 | No | Tugas | Judul | Prioritas | Mulai setelah | Progres |
 |---|---|---|---|---|---|
@@ -71,7 +71,7 @@ Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 | 10 | [M09-2](#m09-2-pemilih-akun-berpencarian-tinggi-ob2) | Pemilih akun berpencarian | Tinggi | P7-4 | 🧪 #212 · [UAT](uat/M09-2.md) |
 | 11 | [M09-15](#m09-15-pindah-dana-antar-kasbank-tinggi-kf-k1) | Pindah dana antar kas/bank | Tinggi | M09-2 | ⬜ |
 | 12 | [M09-3](#m09-3-layar-pembayaran-pemasok-tinggi-ob3) | Layar pembayaran pemasok (baru) | Tinggi | M09-2, P7-1 | 🔄 #214 `feat/erp-0213-supplier-payment` (ERP-0213) · [UAT](uat/M09-3.md) Valid semua |
-| 13 | [M09-4](#m09-4-siapkan-dan-buka-kembali-periode-tinggi-ob4-ob6-ro1-ro4) | Siapkan dan buka kembali periode | Tinggi | P7-1, P7-4 | ⬜ |
+| 13 | [M09-4](#m09-4-siapkan-dan-buka-kembali-periode-tinggi-ob4-ob6-ro1-ro4) | Siapkan dan buka kembali periode | Tinggi | P7-1, P7-4 | 🔄 #215 `feat/erp-0214-period-reopen` (ERP-0214) · [UAT](uat/M09-4.md) Valid semua |
 | 14 | [M09-16](#m09-16-batalkan-transaksi-kasbank-tinggi-kf-k2) | Batalkan transaksi kas/bank | Tinggi | P7-1 | ⬜ |
 | 15 | [M09-8](#m09-8-write-off-langsung-ke-beban-tinggi-ob10) | Write-off langsung ke beban | Tinggi | — | ⬜ |
 | 16 | [M10-1](#m10-1-jenis-pajak-memakai-kosakata-server-tinggi-oc1) | Jenis pajak kosakata server | Tinggi | — | ⬜ |
@@ -836,16 +836,32 @@ Laporkan hanya: file yang diubah dan hasil test.
   2. Bella tidak melihat "Buka kembali" pada periode terkunci; Aqim bisa, dan Log Audit mencatat.
 - **Bergantung pada:** P7-4, P7-1.
 
-**Progres:** ⬜ Belum
+**Tambahan hasil grill 2026-11-30 (ERP-0214, disetujui Oki):** hak `finance`
+`accounting_period:create`, policy `reopen` di rute transisi dan penyembunyian
+tombol sudah masuk lewat P7-4, jadi controller tidak diubah. Buka kembali
+wajib beralasan (5–500 karakter) dan ditulis bersama auditnya dalam satu
+transaksi. File yang ikut diubah:
 
-- [ ] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
-- [ ] Kode + test sesuai "File yang diubah"
-- [ ] Locale `en`/`id` + teks bantuan RF-28–RF-34
-- [ ] Seeder diperbarui dan dijalankan dua kali (A-10)
-- [ ] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
-- [ ] UAT [`uat/M09-4.md`](uat/M09-4.md) Valid semua, perbaikan tertutup
-- [ ] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
-- [ ] PR di-merge ke `main`: #…
+| Lapisan | Path | Perubahan |
+|---|---|---|
+| backend | `src/app/finance/errors/ledger.errors.ts` | `PeriodReopenReasonRequiredError` (422 `accounting.periodReopenReasonRequired`) |
+| test | `test/finance/gl-foundation.test.ts` | Konstruktor `PeriodService` mendapat `database` di depan |
+| web-admin | `components/finance/period-reopen-dialog.tsx` **(baru)**, `closing-page.tsx`, `period-dialog.tsx` | Dialog alasan; legenda status, tooltip badge, keadaan kosong; teks bantuan Siapkan periode; M09-4-F2: label daftar periksa diterjemahkan lewat `key` item (`finance:closing.item.*`) |
+| web-admin | `routes/_authed/admin.tsx`, `components/sidebar/nav-config.ts`, `routes/_authed/admin/audit/index.tsx`, `test/unit/route-guard.test.ts` | M09-4-F1: Pemilik membuka Log Audit (OA8); label aksi periode |
+| locale | `packages/locales/src/{en,id}/{finance,api,admin}.ts` | Teks bantuan, dialog, galat, label audit |
+| seeder | `database/seeders/seed/accounting-period-demo.seeder.ts` **(baru)**, `database/seeders/index.ts` | Okt 2026 terkunci + Nov 2026 terbuka (dev) |
+| skema (dokumen) | `docs/database/docs.dbml` | Catatan kolom `audit.audit_logs.action` (tanpa DDL) |
+
+**Progres:** 🔄 Dikerjakan (`feat/erp-0214-period-reopen`, ERP-0214)
+
+- [x] Gate 1/2 dijalankan: tidak menyentuh skema (hanya catatan `docs.dbml`); grill 3 ronde 2026-11-30 (jawaban di `progress.md` dan `uat/M09-4.md`)
+- [x] Kode + test sesuai "File yang diubah" (termasuk tambahan grill)
+- [x] Locale `en`/`id` + teks bantuan RF-28–RF-34 (kalimat halaman, legenda status, tooltip badge dengan langkah berikutnya, keadaan kosong dengan tombol, teks aturan Tahun/Bulan/Alasan)
+- [x] Seeder diperbarui dan dijalankan dua kali (A-10) — 30/11 di database dev: seed pertama 2 baris, kedua 0
+- [x] Cek otomatis hijau (typecheck, lint 0 error, test backend/web-admin/locales; `validate-dbml` OK)
+- [x] UAT [`uat/M09-4.md`](uat/M09-4.md) Valid semua, perbaikan tertutup (M09-4-F1, M09-4-F2)
+- [x] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [ ] PR di-merge ke `main`: #215
 
 **Prompt AI (salin):**
 

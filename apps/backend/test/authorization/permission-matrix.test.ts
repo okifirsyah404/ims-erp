@@ -89,6 +89,16 @@ describe('organization access control', () => {
 		).toBe(true);
 	});
 
+	test('preparing a period is for the owner and finance only (M09-4, RO1)', () => {
+		const preparers = ['owner', 'finance'];
+		for (const role of preparers) {
+			expect(authorizeErpPermissions([role], { accounting_period: ['create'] })).toBe(true);
+		}
+		for (const role of erpRoleNames.filter((name) => !preparers.includes(name))) {
+			expect(authorizeErpPermissions([role], { accounting_period: ['create'] })).toBe(false);
+		}
+	});
+
 	test('reopening a period is owner-only (RO4)', () => {
 		expect(authorizeErpPermissions(['owner'], { accounting_period: ['reopen'] })).toBe(true);
 		for (const role of erpRoleNames.filter((name) => name !== 'owner')) {

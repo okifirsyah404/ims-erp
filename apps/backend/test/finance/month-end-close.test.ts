@@ -25,6 +25,8 @@ import { CashBankService } from '../../src/app/finance/services/cash-bank.servic
 import { PaymentService } from '../../src/app/payment/services/payment.service';
 import { SupplierBillService } from '../../src/app/finance/services/supplier-bill.service';
 import { MonthEndCloseService } from '../../src/app/finance/services/month-end-close.service';
+import { PeriodService } from '../../src/app/finance/services/period.service';
+import { PeriodReopenReasonRequiredError } from '../../src/app/finance/errors/ledger.errors';
 import {
 	PaymentInvalidTransitionError,
 	PaymentNotFoundError,
@@ -690,5 +692,154 @@ describe('voidExecutedPayment (F7, deferred from F4 4a)', () => {
 		await expect(
 			h.closeService.voidExecutedPayment(ctx, draft.id, { reason: 'x' }),
 		).rejects.toThrow(PaymentInvalidTransitionError);
+	});
+});
+
+/**
+ * M09-4: preparing a period (owner + finance, RO1) and the owner-only
+ * reopen (RO4). The route guard owns the role check; the service owns the
+ * mandatory reason and writes the status change and its audit row in one
+ * transaction, so a failed audit write leaves the period as it was.
+ */
+function makePeriodHarness(options: { failAudit?: boolean; noAudit?: boolean } = {}) {
+	const periods = new Map<string, TAccountingPeriodSelect>();
+	const audits: Array<{ action: string; targetId: string; meta?: Record<string, unknown>; inTx: boolean }> = [];
+	let seq = 0;
+	const repo = {
+		findPeriodByMonth: async (_o: string, y: number, m: number) =>
+			[...periods.values()].find((p) => p.periodYear === y && p.periodMonth === m) ?? null,
+		findPeriodById: async (_o: string, id: string) => periods.get(id) ?? null,
+		insertPeriod: async (row: Partial<TAccountingPeriodSelect>) => {
+			const created = {
+				id: `per-${++seq}`,
+				closedBy: null,
+				closedAt: null,
+				reopenedBy: null,
+				reopenedAt: null,
+				createdAt: new Date(),
+				updatedAt: new Date(),
+				deletedAt: null,
+				...row,
+			} as TAccountingPeriodSelect;
+			periods.set(created.id, created);
+			return created;
+		},
+		updatePeriodStatus: async (_o: string, id: string, patch: Partial<TAccountingPeriodSelect>) => {
+			const row = periods.get(id);
+			if (!row) return null;
+			Object.assign(row, patch);
+			return row;
+		},
+	};
+	// The fake transaction restores the period rows when the callback throws,
+	// the way Postgres rolls the update back.
+	const database = {
+		transaction: async <T>(fn: (tx: never) => Promise<T>) => {
+			const snapshot = new Map([...periods].map(([key, row]) => [key, { ...row }]));
+			try {
+				return await fn({ tx: true } as never);
+			} catch (error) {
+				periods.clear();
+				for (const [key, row] of snapshot) periods.set(key, row);
+				throw error;
+			}
+		},
+	};
+	const audit = {
+		record: async (input: { action: string; targetId: string; meta?: Record<string, unknown> }) => {
+			audits.push({ ...input, inTx: false });
+		},
+		recordInTx: async (input: { action: string; targetId: string; meta?: Record<string, unknown> }, tx: unknown) => {
+			if (options.failAudit) throw new Error('audit insert failed');
+			audits.push({ ...input, inTx: Boolean(tx) });
+		},
+	};
+	const service = new PeriodService(
+		database as never,
+		repo as never,
+		{ countUnpostedInPeriod: async () => 0, accountTotalsForPeriod: async () => [] } as never,
+		{ upsertAccountBalance: async () => {} } as never,
+		(options.noAudit ? undefined : audit) as never,
+	);
+	return { service, periods, audits };
+}
+
+describe('prepare and reopen a period (M09-4)', () => {
+	const owner = { organizationId: ORG, actorUserId: 'owner-aqim' };
+
+	test('preparing a month creates it open, and preparing it again returns the same row', async () => {
+		const h = makePeriodHarness();
+		const december = await h.service.ensurePeriod(ORG, 2026, 12);
+		expect(december.status).toBe('open');
+		expect(december.code).toBe('2026-12');
+		expect(december.endDate).toBe('2026-12-31');
+		const again = await h.service.ensurePeriod(ORG, 2026, 12);
+		expect(again.id).toBe(december.id);
+		expect(h.periods.size).toBe(1);
+	});
+
+	test('reopening a locked period stamps the row and audits it in the same transaction', async () => {
+		const h = makePeriodHarness();
+		const period = await h.service.ensurePeriod(ORG, 2026, 10);
+		h.periods.get(period.id)!.status = 'locked';
+
+		const reopened = await h.service.transition(ORG, period.id, 'open', {
+			...owner,
+			reason: '  Koreksi faktur pemasok  ',
+		});
+
+		expect(reopened.status).toBe('open');
+		expect(reopened.reopenedBy).toBe('owner-aqim');
+		expect(reopened.reopenedAt).toBeInstanceOf(Date);
+		const entry = h.audits[h.audits.length - 1];
+		expect(entry?.action).toBe('accounting_period.reopened');
+		expect(entry?.inTx).toBe(true);
+		expect(entry?.meta).toEqual({ code: '2026-10', from: 'locked', to: 'open', reason: 'Koreksi faktur pemasok' });
+	});
+
+	test('a reopen without a reason of 5+ characters is refused and changes nothing', async () => {
+		const h = makePeriodHarness();
+		const period = await h.service.ensurePeriod(ORG, 2026, 10);
+		h.periods.get(period.id)!.status = 'locked';
+
+		for (const reason of [undefined, null, '', '   ', 'abcd']) {
+			await expect(
+				h.service.transition(ORG, period.id, 'open', { ...owner, reason }),
+			).rejects.toThrow(PeriodReopenReasonRequiredError);
+		}
+		expect(h.periods.get(period.id)?.status).toBe('locked');
+		expect(h.audits).toHaveLength(0);
+	});
+
+	test('a failed audit write rolls the reopen back', async () => {
+		const h = makePeriodHarness({ failAudit: true });
+		const period = await h.service.ensurePeriod(ORG, 2026, 10);
+		h.periods.get(period.id)!.status = 'locked';
+
+		await expect(
+			h.service.transition(ORG, period.id, 'open', { ...owner, reason: 'Koreksi faktur pemasok' }),
+		).rejects.toThrow('audit insert failed');
+		expect(h.periods.get(period.id)?.status).toBe('locked');
+		expect(h.periods.get(period.id)?.reopenedBy).toBeNull();
+	});
+
+	test('a reopen is refused when no audit writer is wired', async () => {
+		const h = makePeriodHarness({ noAudit: true });
+		const period = await h.service.ensurePeriod(ORG, 2026, 10);
+		h.periods.get(period.id)!.status = 'locked';
+
+		await expect(
+			h.service.transition(ORG, period.id, 'open', { ...owner, reason: 'Koreksi faktur pemasok' }),
+		).rejects.toThrow('Finance audit writer is not registered');
+		expect(h.periods.get(period.id)?.status).toBe('locked');
+	});
+
+	test('closing and locking still need no reason and keep their audit actions', async () => {
+		const h = makePeriodHarness();
+		const period = await h.service.ensurePeriod(ORG, 2026, 11);
+		await h.service.transition(ORG, period.id, 'closed', { organizationId: ORG, actorUserId: 'finance-bella' });
+		await h.service.transition(ORG, period.id, 'locked', { organizationId: ORG, actorUserId: 'finance-bella' });
+		expect(h.periods.get(period.id)?.status).toBe('locked');
+		expect(h.audits.map((entry) => entry.action)).toEqual(['accounting_period.closed', 'accounting_period.locked']);
 	});
 });

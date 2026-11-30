@@ -200,6 +200,9 @@ const admin_: Record<keyof typeof admin, string> = {
 	'audit.actions.payment.submitted': 'Pembayaran dikirim',
 	'audit.actions.payment.executed': 'Pembayaran dijalankan',
 	'audit.actions.payment.voided': 'Pembayaran dibatalkan',
+	'audit.actions.accounting_period.closed': 'Periode ditutup',
+	'audit.actions.accounting_period.locked': 'Periode dikunci',
+	'audit.actions.accounting_period.reopened': 'Periode dibuka kembali',
 
 	// Ubah peran dari tabel pengguna (M12-14): pengganti kunci `memberEdit.*`.
 	'users.editRoles': 'Ubah peran',

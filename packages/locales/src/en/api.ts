@@ -602,6 +602,8 @@ const api = {
 	'accounting.periodLocked': 'The accounting period for this date is closed',
 	'accounting.periodTransition':
 		'That status change is not allowed for this period',
+	'accounting.periodReopenReasonRequired':
+		'Reopening a period needs a reason of at least 5 characters',
 	'accounting.journalEntryNotFound': 'Journal entry not found',
 	'accounting.journalUnbalanced':
 		'Journal entry is not balanced: debits must equal credits',
