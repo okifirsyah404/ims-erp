@@ -3171,3 +3171,12 @@ pengajuan `PJM-SEED-001`. Cek otomatis hijau (backend 1896, locale 110, lint
 [`5-pengerjaan/uat/M06-1.md`](5-pengerjaan/uat/M06-1.md) memuat 6 langkah;
 pemeriksaan sementara lewat browser jarak jauh dan HTTP dicatat sebagai
 bukan pengganti. Peta kode no. 22 🔄. PR draf #222 (menunggu UAT browser).
+
+
+## 2026-11-30 - P7-2 dibenarkan Dafrin
+
+- UAT P7-2 langkah 1 Valid: aturan persetujuan sendiri (hanya Pemilik, dicatat
+  di audit dalam transaksi; jurnal manual tanpa pengecualian; pembayaran, gaji,
+  klaim biaya satu langkah; kasbon ikut aturan Pemilik) bisa diturunkan dari
+  ADR-0006 butir 6 saja, dan sama dengan yang dipakai P7-3.
+- Peta Oki: P7-2 ✅.
