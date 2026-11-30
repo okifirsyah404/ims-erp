@@ -1097,7 +1097,7 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   raise requests without access to the asset register. The warehouse cannot
   issue a request it raised itself before someone else approves it.
   Verified: backend 1896, locales 110, lint 0 errors, tsc, seed twice.
-  **Browser UAT not done.**
+  **Browser UAT not done.** Draft PR #222.
 - ERP-0216 L-12-D opening data imports (2026-11-30, verified): customer
   companies, suppliers, products, opening stock (as a draft adjustment for
   approval) and employees (without a login, invited later) are imported from

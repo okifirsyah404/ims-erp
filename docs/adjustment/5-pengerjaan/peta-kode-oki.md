@@ -55,7 +55,7 @@ belum Valid semua) · ✅ Selesai (sudah di `main` dan UAT Valid semua) ·
 Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 2026-11-29 dari riwayat merge dan file `uat/`.
 
-**Ringkasan 2026-11-30 (M06-1):** ✅ 2 dari 46 · 🧪 5 (P7-2, M12-14, M12-2, PH-UNDANG, M09-2) · 🔄 4 (M09-3 #214, M09-4 #215 dan M09-8 #216 sudah di `main`, UAT Valid semua; M06-1 `feat/erp-0217-borrowable-units`, kode dan test selesai, **belum UAT browser**) · ⬜ 34 · ❌ 1 (M12-15). Berikutnya: UAT browser M06-1 lalu PR; ubah M09-3, M09-4, M09-8 ke ✅; tutup langkah UAT yang tersisa; lalu No 4 P7-7.
+**Ringkasan 2026-11-30 (M06-1):** ✅ 2 dari 46 · 🧪 5 (P7-2, M12-14, M12-2, PH-UNDANG, M09-2) · 🔄 4 (M09-3 #214, M09-4 #215 dan M09-8 #216 sudah di `main`, UAT Valid semua; M06-1 #222 (draf) `feat/erp-0217-borrowable-units`, kode dan test selesai, **belum UAT browser**) · ⬜ 34 · ❌ 1 (M12-15). Berikutnya: UAT browser M06-1 lalu PR; ubah M09-3, M09-4, M09-8 ke ✅; tutup langkah UAT yang tersisa; lalu No 4 P7-7.
 
 | No | Tugas | Judul | Prioritas | Mulai setelah | Progres |
 |---|---|---|---|---|---|
@@ -80,7 +80,7 @@ Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 | 19 | [M06-3](#m06-3-sen-di-penyimpanan-rupiah-di-layar-tinggi-od3) | Sen di penyimpanan, rupiah di layar | Tinggi | — | ⬜ |
 | 20 | [M06-14](#m06-14-satu-jalur-penyusutan-tinggi-kf-a1) | Satu jalur penyusutan | Tinggi | M06-3 | ⬜ |
 | 21 | [M06-6](#m06-6-tolak-hapusnonaktif-aset-yang-dipinjam-tinggi-od6) | Tolak hapus/nonaktif aset dipinjam | Tinggi | — | ⬜ |
-| 22 | [M06-1](#m06-1-daftar-unit-yang-bisa-dipinjam-tinggi-od1) | Daftar unit yang bisa dipinjam | Tinggi | P7-4 | 🔄 `feat/erp-0217-borrowable-units` (ERP-0217) · [UAT](uat/M06-1.md) belum UAT browser |
+| 22 | [M06-1](#m06-1-daftar-unit-yang-bisa-dipinjam-tinggi-od1) | Daftar unit yang bisa dipinjam | Tinggi | P7-4 | 🔄 #222 (draf) `feat/erp-0217-borrowable-units` (ERP-0217) · [UAT](uat/M06-1.md) belum UAT browser |
 | 23 | [M09-7](#m09-7-kasbon-dan-pertanggungjawaban-satu-langkah-tinggi-ob9-ob13-ro5-ro6-kl-10) | Kasbon + pertanggungjawaban satu langkah | Tinggi | P7-1, P7-2, P7-4; Dafrin: P7-3 | ⬜ |
 | 24 | [M06-2](#m06-2-persetujuan-sendiri-peminjaman-ikut-k1-tinggi-od2) | Persetujuan sendiri peminjaman ikut K1 | Tinggi | P7-1, P7-2; Dafrin: P7-3 | ⬜ |
 | 25 | [PH-PINJAM](#ph-pinjam-halaman-peminjaman-aset-tinggi-od4-c13-od7-fu13) | Halaman Peminjaman Aset | Tinggi | M06-1, M06-2 | ⬜ |
@@ -1531,7 +1531,7 @@ Laporkan hanya: file yang diubah dan hasil test.
 > - Temuan di luar tugas (dicatat, tidak dikerjakan): sidebar akun Teknisi
 >   menampilkan "Tidak ada organisasi" walau sesi punya organisasi aktif.
 
-**Progres:** 🔄 Dikerjakan `feat/erp-0217-borrowable-units` (ERP-0217), belum UAT browser
+**Progres:** 🔄 Dikerjakan #222 (draf) `feat/erp-0217-borrowable-units` (ERP-0217), belum UAT browser
 
 - [x] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul" (tanpa perubahan skema; grill dicatat di catatan pengerjaan)
 - [x] Kode + test sesuai "File yang diubah"
@@ -1540,7 +1540,7 @@ Laporkan hanya: file yang diubah dan hasil test.
 - [x] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
 - [ ] UAT [`uat/M06-1.md`](uat/M06-1.md) Valid semua, perbaikan tertutup — **belum UAT browser**
 - [x] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
-- [ ] PR di-merge ke `main`: #…
+- [ ] PR di-merge ke `main`: #222 (draf, belum merge)
 
 **Prompt AI (salin):**
 

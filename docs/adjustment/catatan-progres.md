@@ -3157,4 +3157,4 @@ pengajuan `PJM-SEED-001`. Cek otomatis hijau (backend 1896, locale 110, lint
 **UAT browser belum dijalankan** (arahan Oki).
 [`5-pengerjaan/uat/M06-1.md`](5-pengerjaan/uat/M06-1.md) memuat 6 langkah;
 pemeriksaan sementara lewat browser jarak jauh dan HTTP dicatat sebagai
-bukan pengganti. Peta kode no. 22 🔄. Belum di-commit.
+bukan pengganti. Peta kode no. 22 🔄. PR draf #222 (menunggu UAT browser).

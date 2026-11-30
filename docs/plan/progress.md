@@ -68,8 +68,8 @@ from `main` (`18fffed8`). Grill 2026-11-30 (opencode question, owner answers):
   remote browser (ngrok, connection dropped) and HTTP are recorded in
   `docs/adjustment/5-pengerjaan/uat/M06-1.md` as non-binding.
 
-**Next task.** Browser UAT M06-1 (6 steps), then commit, PR (Dafrin reviews
-the warehouse module and `packages/common`). Out of task: the technician's
+**Next task.** Browser UAT M06-1 (6 steps), then mark draft PR #222 ready
+(Dafrin reviews the warehouse module and `packages/common`). Out of task: the technician's
 sidebar shows "Tidak ada organisasi" although the session has an active
 organization.
 
