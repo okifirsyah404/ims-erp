@@ -52,20 +52,33 @@ export default function SidebarSection({
 								</CollapsibleTrigger>
 								<CollapsibleContent>
 									<SidebarMenuSub>
-										{item.items?.map((subItem) => (
-											<SidebarMenuSubItem key={subItem.titleKey}>
-												<SidebarMenuSubButton
-													render={
-														<Link
-															to={subItem.url}
-															activeProps={{ 'data-active': true }}
-														/>
-													}
-												>
-													<span>{t(subItem.titleKey)}</span>
-												</SidebarMenuSubButton>
-											</SidebarMenuSubItem>
-										))}
+										{item.items?.map((subItem) => {
+											// RF-28: tooltip on desktop, a muted line under the name on a phone.
+											const hint = subItem.hintKey ? t(subItem.hintKey) : undefined;
+											return (
+												<SidebarMenuSubItem key={subItem.titleKey}>
+													<SidebarMenuSubButton
+														title={hint}
+														className={hint ? 'max-md:h-auto max-md:py-1.5' : undefined}
+														render={
+															<Link
+																to={subItem.url}
+																activeProps={{ 'data-active': true }}
+															/>
+														}
+													>
+														<span className='flex min-w-0 flex-col'>
+															<span className='truncate'>{t(subItem.titleKey)}</span>
+															{hint ? (
+																<span className='text-xs whitespace-normal text-muted-foreground md:hidden'>
+																	{hint}
+																</span>
+															) : null}
+														</span>
+													</SidebarMenuSubButton>
+												</SidebarMenuSubItem>
+											);
+										})}
 									</SidebarMenuSub>
 								</CollapsibleContent>
 							</Collapsible>

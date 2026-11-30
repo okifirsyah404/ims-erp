@@ -29,6 +29,12 @@ export interface IExportedInvoiceService {
 	/** How many invoices are still `draft` and were created inside a window. */
 	countDraftsInWindow(organizationId: string, startDate: string, endDate: string): Promise<number>;
 
+	/**
+	 * Live receipts per withholding tax row (M10-1). The tax module counts them
+	 * before it lets a rate row be re-rated or removed.
+	 */
+	countReceiptsByWithholdingTaxIds(organizationId: string, taxIds: readonly string[]): Promise<Map<string, number>>;
+
 	/** Issued (not void) invoices with VAT whose issue date falls in the range, with their lines (Coretax, ERP-0140). */
 	listTaxInvoices(
 		organizationId: string,

@@ -583,6 +583,8 @@ const api = {
 	'accounting.taxTypeOverlap':
 		'Effective period overlaps an existing rate for this tax code',
 	'accounting.taxTypeInUse': 'Tax type is still in use',
+	'accounting.taxTypeLocked':
+		'This rate is already in force or in use. Add a new rate row with a new start date instead.',
 	'accounting.taxRateNotFound': 'No active tax rate covers this date',
 	'accounting.taxRecordNotFound': 'Tax record not found',
 	'accounting.taxRecordPeriodTaken':

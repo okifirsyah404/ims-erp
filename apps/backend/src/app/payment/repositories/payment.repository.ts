@@ -83,6 +83,26 @@ export class PaymentRepository implements IPaymentRepository {
 		return Number(value ?? 0);
 	}
 
+	async countByWithholdingTaxIds(organizationId: string, taxIds: readonly string[]): Promise<Map<string, number>> {
+		const counts = new Map<string, number>();
+		if (taxIds.length === 0) return counts;
+		const rows = await this.database
+			.select({ taxId: payments.withholdingTaxId, value: count() })
+			.from(payments)
+			.where(
+				and(
+					eq(payments.organizationId, organizationId),
+					isNull(payments.deletedAt),
+					inArray(payments.withholdingTaxId, [...taxIds]),
+				),
+			)
+			.groupBy(payments.withholdingTaxId);
+		for (const row of rows) {
+			if (row.taxId) counts.set(row.taxId, Number(row.value));
+		}
+		return counts;
+	}
+
 	async insert(row: TPaymentData, tx?: unknown): Promise<TPaymentSelect> {
 		const now = new Date();
 		const [created] = await this.db(tx)

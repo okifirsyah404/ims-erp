@@ -182,6 +182,29 @@ export class InvoiceRepository implements TInvoiceRepository {
 		return Number(row?.value ?? 0);
 	}
 
+	async countReceiptsByWithholdingTaxIds(
+		organizationId: string,
+		taxIds: readonly string[],
+	): Promise<Map<string, number>> {
+		const counts = new Map<string, number>();
+		if (taxIds.length === 0) return counts;
+		const rows = await this.database
+			.select({ taxId: receipts.withholdingTaxId, value: count() })
+			.from(receipts)
+			.where(
+				and(
+					eq(receipts.organizationId, organizationId),
+					isNull(receipts.deletedAt),
+					inArray(receipts.withholdingTaxId, [...taxIds]),
+				),
+			)
+			.groupBy(receipts.withholdingTaxId);
+		for (const row of rows) {
+			if (row.taxId) counts.set(row.taxId, Number(row.value));
+		}
+		return counts;
+	}
+
 	async customerBalance(organizationId: string, customerId: string, overdueOn: string): Promise<TCustomerBalance> {
 		const [row] = await this.database
 			.select({

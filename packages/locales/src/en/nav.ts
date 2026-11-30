@@ -163,6 +163,13 @@ const nav = {
 	'item.projectBudgets': 'Project budgets',
 	'item.termTemplates': 'Term Templates',
 	'item.workReports': 'Work reports',
+	// Menu hints (RF-28, M10-1): what each entry is for.
+	'hint.taxTypes': 'Tax rate master per code and effective date',
+	'hint.taxRecords': 'Monthly tax working papers per tax type',
+	'hint.taxRecap': 'Net tax payable per type for one period, with export',
+	'hint.taxWithholding': 'Tax withheld on payments, with Coretax data',
+	'hint.taxPph21': 'PTKP, TER and Pasal 17 tables used by payroll',
+	'hint.taxCorrections': 'Signed corrections and evidence for verified tax records',
 } as const;
 
 export default nav;
