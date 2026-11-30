@@ -1,5 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
-import { useMemo, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@ims-erp/ui/components/button';
@@ -25,12 +24,12 @@ import { FieldLabel } from '@/components/form/field-label';
 import { ScrollDialogContent } from '@/components/scroll-dialog-content';
 import {
 	ACCOUNT_TYPES,
-	accountsQueryOptions,
 	CASH_FLOW_CATEGORIES,
 	type TAccount,
 	type TAccountType,
 	type TCashFlowCategory,
 } from '@/lib/finance-api';
+import { AccountCombobox } from './account-combobox';
 
 /** Values the create/edit dialog hands to the caller. */
 export type TAccountFormValues = {
@@ -107,13 +106,9 @@ export function AccountFormDialog({
 	);
 	const [description, setDescription] = useState(account?.description ?? '');
 
-	// Parents come from the unfiltered list: the table's own filters are not
-	// what the hierarchy means.
-	const { data } = useQuery(accountsQueryOptions({ page: 1, limit: 100 }));
-	const parents = useMemo(
-		() => (data?.rows ?? []).filter((row) => row.id !== account?.id),
-		[data, account?.id],
-	);
+	// Parents are searched unfiltered: the table's own filters are not what the
+	// hierarchy means. An account is never its own parent.
+	const excludeSelf = useCallback((row: TAccount) => row.id === account?.id, [account?.id]);
 
 	return (
 		<Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -249,27 +244,16 @@ export function AccountFormDialog({
 							<FieldLabel htmlFor='account-parent' optional>
 								{t('finance:accounts.parent')}
 							</FieldLabel>
-							<Select
-								value={parentAccountId}
+							<AccountCombobox
+								id='account-parent'
+								value={parentAccountId === NONE ? null : parentAccountId}
+								exclude={excludeSelf}
+								placeholder={t('finance:accounts.parentNone')}
 								disabled={editing}
-								onValueChange={(value: string | null) =>
-									setParentAccountId(value ?? NONE)
-								}
-							>
-								<SelectTrigger id='account-parent' className='w-full'>
-									<SelectValue />
-								</SelectTrigger>
-								<SelectContent>
-									<SelectItem value={NONE}>
-										{t('finance:accounts.parentNone')}
-									</SelectItem>
-									{parents.map((parent) => (
-										<SelectItem key={parent.id} value={parent.id}>
-											{parent.code} — {parent.name}
-										</SelectItem>
-									))}
-								</SelectContent>
-							</Select>
+								clearable
+								onChange={(parent) => setParentAccountId(parent?.id ?? NONE)}
+							/>
+							<FieldDescription>{t('finance:accountPicker.hint')}</FieldDescription>
 						</Field>
 						<Field>
 							<FieldLabel htmlFor='account-cash-flow' optional>

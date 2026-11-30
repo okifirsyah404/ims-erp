@@ -1066,6 +1066,16 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   project material cost. Verified: backend 1677, web-admin 230, locales 110,
   migration applied, UAT `uat/B-29.md` all Valid. GL posting still open (Oki).
 
+- ERP-0211 M09-2 searchable account picker (2026-11-30, **in progress**): every
+  chart-of-accounts picker in Finance searches the server (code or name, 20
+  rows, type/active/postable filters kept) instead of loading 100-300 accounts;
+  tables label accounts through the new `ids` filter; supplier bills take an
+  optional expense account (`supplier_bills.expense_account_id`) that the
+  record journal debits instead of the posting rule. Verified: backend 1846,
+  web-admin 248 (DOM test for the picker), locales 110, lint 0 errors, tsc,
+  `validate-dbml` OK. Open: migration + seed twice on a database, browser UAT
+  `uat/M09-2.md`.
+
 - ERP-0170 opening-balance row dialog (2026-11-27): the inline add-row form on
   `/finance/opening-balances` moved to `opening-balance-row-dialog.tsx`; the
   button sits in the rows card header via the new `action` slot on

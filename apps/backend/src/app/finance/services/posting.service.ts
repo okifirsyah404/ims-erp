@@ -91,6 +91,12 @@ export type TPostingInput = {
  */
 export type TBusinessEventLine = Omit<TPostingLine, 'accountId' | 'accountCode'> & {
 	role: string;
+	/**
+	 * Account chosen on the source document (ERP-0211, e.g. a bill's expense
+	 * account). When set it wins over the posting rule; `post()` still checks
+	 * it is active and postable.
+	 */
+	accountId?: string | null;
 	discriminatorType?: string | null;
 	discriminatorValue?: string | null;
 };
@@ -153,12 +159,14 @@ export class PostingService {
 		if (!this.rules) throw new JournalTransitionError();
 		const lines: TPostingLine[] = [];
 		for (const line of input.lines) {
-			const { role, discriminatorType, discriminatorValue, ...rest } = line;
-			const accountId = await this.rules.resolveAccountId(
-				input.organizationId,
-				{ eventType: input.eventType, role, discriminatorType, discriminatorValue },
-				tx,
-			);
+			const { role, discriminatorType, discriminatorValue, accountId: chosen, ...rest } = line;
+			const accountId =
+				chosen ??
+				(await this.rules.resolveAccountId(
+					input.organizationId,
+					{ eventType: input.eventType, role, discriminatorType, discriminatorValue },
+					tx,
+				));
 			lines.push({ ...rest, accountId });
 		}
 		return this.post(tx, { ...input, lines });

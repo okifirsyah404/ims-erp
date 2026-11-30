@@ -28,12 +28,13 @@ import { FieldLabel } from '@/components/form/field-label';
 import { ScrollDialogContent } from '@/components/scroll-dialog-content';
 import { toast } from '@/components/toast';
 import {
-	accountsQueryOptions,
 	costCentersQueryOptions,
 	createJournalDraft,
 	toMinor,
 } from '@/lib/finance-api';
 import { usePermission } from '@/lib/use-permission';
+import { AccountCombobox } from './account-combobox';
+import { POSTABLE_ACCOUNT_FILTER } from './account-picker';
 
 const NONE = 'none';
 
@@ -69,7 +70,6 @@ export function JournalEntryDialog({ onClose }: { onClose: () => void }) {
 	const [isAdjusting, setIsAdjusting] = useState(false);
 	const [lines, setLines] = useState<TDraftLine[]>([emptyLine(), emptyLine()]);
 
-	const { data: accounts } = useQuery(accountsQueryOptions({ page: 1, limit: 100 }));
 	const { data: costCenters } = useQuery({
 		...costCentersQueryOptions({ page: 1, limit: 100, isActive: true }),
 		enabled: canReadCostCenters,
@@ -149,30 +149,17 @@ export function JournalEntryDialog({ onClose }: { onClose: () => void }) {
 					) : null}
 
 					<div className='space-y-2'>
+						<p className='text-muted-foreground text-xs'>{t('finance:accountPicker.hintPostable')}</p>
 						{lines.map((line, index) => (
 							<div key={index} className='flex flex-wrap items-center gap-2'>
-								<Select
-									value={line.accountId === '' ? NONE : line.accountId}
-									onValueChange={(value: string | null) =>
-										setLine(index, {
-											accountId: value == null || value === NONE ? '' : value,
-										})
-									}
-								>
-									<SelectTrigger className='w-72'>
-										<SelectValue />
-									</SelectTrigger>
-									<SelectContent>
-										<SelectItem value={NONE}>{t('finance:journal.line.account')}</SelectItem>
-										{accounts?.rows
-											.filter((account) => account.isActive && account.isPostable)
-											.map((account) => (
-												<SelectItem key={account.id} value={account.id}>
-													{account.code} — {account.name}
-												</SelectItem>
-											))}
-									</SelectContent>
-								</Select>
+								<AccountCombobox
+									className='w-72'
+									value={line.accountId === '' ? null : line.accountId}
+									filter={POSTABLE_ACCOUNT_FILTER}
+									placeholder={t('finance:journal.line.account')}
+									ariaLabel={t('finance:journal.line.account')}
+									onChange={(account) => setLine(index, { accountId: account?.id ?? '' })}
+								/>
 								{canReadCostCenters ? (
 									<Select
 										value={line.costCenterId === '' ? NONE : line.costCenterId}

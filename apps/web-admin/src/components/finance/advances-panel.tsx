@@ -25,7 +25,6 @@ import { PaymentsTable } from '@/components/finance/payments-table';
 import { ScrollDialogContent } from '@/components/scroll-dialog-content';
 import { toast } from '@/components/toast';
 import {
-	accountsQueryOptions,
 	advanceAction,
 	advancesQueryOptions,
 	createAdvance,
@@ -38,6 +37,9 @@ import {
 	toMinor,
 } from '@/lib/finance-api';
 import { employeePickerQueryOptions } from '@/lib/hr-api';
+import { AccountCombobox } from './account-combobox';
+import { EXPENSE_ACCOUNT_FILTER } from './account-picker';
+
 import { getActiveOrganizationId } from '@/lib/organization-store';
 import { usePermission } from '@/lib/use-permission';
 import { EmployeePaymentDialog } from './employee-payment-dialog';
@@ -353,7 +355,6 @@ type TLine = { key: number; expenseDate: string; categoryCode: string; descripti
 
 function SettlementDialog({ advance, onClose, onSaved }: { advance: TEmployeeAdvance; onClose: () => void; onSaved: () => void }) {
 	const { t } = useTranslation(['finance', 'common']);
-	const accounts = useQuery(accountsQueryOptions({ page: 1, limit: 200, accountType: 'expense', isActive: true, isPostable: true }));
 	const [date, setDate] = useState(today());
 	const [lines, setLines] = useState<TLine[]>([{ key: 1, expenseDate: today(), categoryCode: 'none', description: '', amount: '', taxAmount: '' }]);
 	const total = lines.reduce((sum, line) => sum + toMinor(line.amount) + toMinor(line.taxAmount), 0);
@@ -402,22 +403,18 @@ function SettlementDialog({ advance, onClose, onSaved }: { advance: TEmployeeAdv
 						<FieldLabel htmlFor='set-date'>{t('finance:common.date')}</FieldLabel>
 						<DatePicker value={date} onChange={setDate} />
 					</Field>
+					<p className='text-muted-foreground text-xs'>{t('finance:accountPicker.hintExpense')}</p>
 					{lines.map((line) => (
 						<div key={line.key} className='grid items-end gap-2 sm:grid-cols-[9rem_1fr_1fr_8rem_7rem_auto]'>
 							<DatePicker value={line.expenseDate} onChange={(value) => update(line.key, { expenseDate: value })} />
-							<Select value={line.categoryCode} onValueChange={(value: string | null) => update(line.key, { categoryCode: value ?? 'none' })}>
-								<SelectTrigger>
-									<SelectValue />
-								</SelectTrigger>
-								<SelectContent>
-									<SelectItem value='none'>{t('finance:settlements.account')}</SelectItem>
-									{(accounts.data?.rows ?? []).map((account) => (
-										<SelectItem key={account.id} value={account.code}>
-											{account.code} — {account.name}
-										</SelectItem>
-									))}
-								</SelectContent>
-							</Select>
+							<AccountCombobox
+								value={line.categoryCode === 'none' ? null : line.categoryCode}
+								valueKey='code'
+								filter={EXPENSE_ACCOUNT_FILTER}
+								placeholder={t('finance:settlements.account')}
+								ariaLabel={t('finance:settlements.account')}
+								onChange={(account) => update(line.key, { categoryCode: account?.code ?? 'none' })}
+							/>
 							<Input
 								placeholder={t('finance:settlements.lineDescription')}
 								value={line.description}

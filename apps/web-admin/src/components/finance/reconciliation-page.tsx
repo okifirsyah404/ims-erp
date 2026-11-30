@@ -30,13 +30,14 @@ import {
 	reconcileReconciliation,
 	reconciliationQueryOptions,
 	reconciliationsQueryOptions,
-	accountsQueryOptions,
 	createStatementTransaction,
 	type TBankReconciliation,
 	type TBankReconciliationItem,
 	toMinor,
 } from '@/lib/finance-api';
 import { usePermission } from '@/lib/use-permission';
+import { AccountCombobox } from './account-combobox';
+import { POSTABLE_ACCOUNT_FILTER } from './account-picker';
 import { ReconciliationDialog } from './reconciliation-dialog';
 import { StatementImportPanel } from './statement-import-panel';
 
@@ -76,10 +77,6 @@ export function ReconciliationPage() {
 		enabled: canRead && selectedId != null,
 	});
 	const items: TBankReconciliationItem[] | undefined = detail?.items;
-	const { data: postable } = useQuery({
-		...accountsQueryOptions({ page: 1, limit: 200, isActive: true, isPostable: true }),
-		enabled: canReconcile && selectedId != null,
-	});
 
 	const reconciliation = page?.rows.find((row) => row.id === selectedId) ?? null;
 
@@ -363,25 +360,17 @@ export function ReconciliationPage() {
 											</Select>
 										) : null}
 										{canReconcile && !item.isMatched && item.direction && reconciliation.status !== 'closed' ? (
-											<Select
-												value='none'
+											<AccountCombobox
+												className='w-64 text-xs'
+												value={null}
+												filter={POSTABLE_ACCOUNT_FILTER}
+												placeholder={t('finance:statement.bookAs')}
+												ariaLabel={t('finance:statement.bookAs')}
 												disabled={book.isPending}
-												onValueChange={(value: string | null) => {
-													if (value && value !== 'none') void book.mutateAsync({ itemId: item.id, accountId: value });
+												onChange={(account) => {
+													if (account) void book.mutateAsync({ itemId: item.id, accountId: account.id });
 												}}
-											>
-												<SelectTrigger className='w-56 text-xs'>
-													<SelectValue />
-												</SelectTrigger>
-												<SelectContent>
-													<SelectItem value='none'>{t('finance:statement.bookAs')}</SelectItem>
-													{postable?.rows.map((account) => (
-														<SelectItem key={account.id} value={account.id}>
-															{account.code} — {account.name}
-														</SelectItem>
-													))}
-												</SelectContent>
-											</Select>
+											/>
 										) : null}
 									</span>
 								</div>

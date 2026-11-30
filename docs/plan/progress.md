@@ -12,6 +12,100 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-11-30 - M09-2 searchable account picker, bill expense account (ERP-0211)
+
+**Scope.** M09-2 (OB2) from `peta-kode-oki.md`. Branch
+`feat/erp-0211-m09-2-account-combobox` from `origin/main` (`f7fb2720`).
+ERP-0211 claimed after checking `backlog.md`, all branches and open PRs
+(highest ERP-0210, no open PR).
+
+**Grill answers (Oki, 2026-11-30, opencode question tool, 4 rounds).**
+(1) `bills-table.tsx` has no account picker → add an optional **expense
+account** to supplier bills, in this same PR. (2) Replace **every**
+chart-of-accounts picker in Finance (the 5 listed files + chart parent,
+journal, expense claim, posting rules, general ledger, opening balance,
+cash/bank movement counterpart); treasury cash/bank account selects stay
+`Select` (another entity). (3) Labels of values held by id come from a new
+`ids` filter on `GET /finance/ledger/accounts` (≤100 uuids, AND-ed with the
+other filters, deleted rows excluded → the screen shows the id). (4) Seeder:
+a separate dev-only demo block of 80 detail expense accounts `6-9001..6-9080`
+under `6-9000`, hand-written, idempotent per (organization, code), plus one
+draft bill with an expense account. (5) Tests with happy-dom +
+testing-library, DOM registered in the new test file only. (6) 20 rows per
+search; reconciliation "Book as" still books on pick; help text under every
+picker. (7) Bill expense account: `finance.supplier_bills.expense_account_id`
+uuid NULL, real FK to `finance.chart_of_accounts` (same schema), applies to
+the non-stock part of manual and PO bills, NULL = posting rule.
+(8) `TBusinessEventLine.accountId` overrides the rule; `post()` still checks
+active + postable; the bill service checks tenant, active, postable, type
+expense at create (no update endpoint). (9) Bills table gets an "Expense
+account" column.
+
+**Gate 1/2.** Read `docs/database/docs.dbml` (Finance module: supplier_bills,
+chart_of_accounts, refs). Skipped `module-ownership.md` /
+`logical-references.md` reading beyond the regeneration: the new reference is
+intra-module (no cross-module link, no contract method). `docs.dbml` edited
+first (column + index + `Ref ... [delete: restrict]`), then Drizzle.
+
+**Changed.** Backend: `finance/contracts/{ledger.contract,payment.contract,
+chart-of-account.repository.interface,supplier-bill.repository.interface}.ts`,
+`finance/repositories/{chart-of-account,supplier-bill}.repository.ts`,
+`finance/services/{posting,supplier-bill}.service.ts`,
+`finance/errors/ledger.errors.ts` (`BillExpenseAccountInvalidError`),
+`drizzle/schemas/finance.schema.ts`, migration
+`database/migrations/20261130004025_erp0211_supplier_bill_expense_account`
+(ADD COLUMN nullable, index, FK ON DELETE RESTRICT — inspected), seeder
+`database/seeders/seed/chart-of-accounts-demo.seeder.ts` + `index.ts`.
+Web-admin: new `components/finance/account-combobox.tsx` and
+`account-picker.ts`; pickers replaced in `reconciliation-page`,
+`fixed-assets-page`, `advances-panel`, `project-budgets-page`,
+`cash-bank-form-dialog`, `account-form-dialog`, `journal-entry-dialog`,
+`expense-form-dialog`, `posting-rules-page`, `ledger-reports`,
+`opening-balance-row-dialog`, `cash-bank-movement-dialog`; labels via
+`useAccountLabels` in `opening-balance-page`, `cash-bank-page`,
+`posting-rules-page`, `project-budgets-page`, `bills-table`; bill forms
+`bill-form-dialog`, `bill-from-order-form`; `lib/finance-api.ts`. Locales:
+`finance` en/id (`accountPicker.*`, `bills.expenseAccount*`), `api` en/id
+(`accounting.billExpenseAccountInvalid`). Tests: new
+`apps/web-admin/test/account-combobox.test.tsx`,
+`apps/backend/test/finance/supplier-bill-expense-account.test.ts`; extended
+`test/bills-table.test.tsx`, `test/finance/posting.service.test.ts`.
+DevDeps (web-admin): `@happy-dom/global-registrator` 21.0.4,
+`@testing-library/react` 16.3.3, `@testing-library/user-event` 14.6.13.
+No route or guard change → `role-permission.md` not regenerated.
+
+**Checks.** `bun install` first (fresh worktree). `apps/backend/.env` copied
+from the main checkout (gitignored; only variable names inspected).
+- `bun docs/database/gen-logical-references.ts`: 224 refs, 173 intra-module.
+- `bun docs/database/validate-dbml.ts`: OK (0 cross-module refs, 0 timestamp
+  gaps, 0 drizzle/column parity drift).
+- `bunx --bun drizzle-kit generate --name erp0211_supplier_bill_expense_account`
+  then `bunx --bun drizzle-kit check`: "Everything's fine".
+- `bun test test/finance/supplier-bill-expense-account.test.ts
+  test/finance/posting.service.test.ts test/finance/bill-from-order.test.ts
+  test/finance/ap-flows.test.ts test/finance/month-end-close.test.ts`
+  (apps/backend): 48 pass, 0 fail.
+- `bun test test/account-combobox.test.tsx test/bills-table.test.tsx`
+  (apps/web-admin): 7 pass, 0 fail.
+- `bun run test` (root): first run 7/8 tasks — backend 1835 pass, 1 fail
+  (not reproduced: `bun test` in apps/backend 1846/0, `turbo run test
+  --filter=@ims-erp/backend --force` 1846/0); `bun run test --force` rerun:
+  8/8 tasks (backend 1846, web-admin 248, locales 110, portal 70, landing 25,
+  employee 7, react-email 6), 0 fail.
+- `bun run typecheck` (root): 6/6; `bunx tsc -p tsconfig.app.json --noEmit`
+  (apps/web-admin): exit 0.
+- `bun run lint` (root): 7/7 tasks, 0 errors; no warning in the changed files.
+
+**Open.** Local Postgres (127.0.0.1:15432) refused connections and the Docker
+daemon was down: the migration is not applied, the seeder has not run twice,
+and browser UAT `docs/adjustment/5-pengerjaan/uat/M09-2.md` steps 1-8 are open
+(owner decision: record as open). Plan: throwaway database `ims_erp_m092_tmp`
+(note the seeder flushes the shared dev Redis). Not pushed.
+
+**Next task.** Bring up Postgres/Redis, run the M09-2 migration + seed twice
+and the browser UAT; then No 11 M09-15 (depends on M09-2) per
+`peta-kode-oki.md`.
+
 ## 2026-11-30 - PH-UNDANG invite without an organization, confirmations (ERP-0210)
 
 **Scope.** PH-UNDANG (OA12, OA13, K12) from `peta-kode-oki.md`. Branch

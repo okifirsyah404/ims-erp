@@ -12,22 +12,13 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from '@ims-erp/ui/components/dialog';
-import { Field } from '@ims-erp/ui/components/field';
-import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from '@ims-erp/ui/components/select';
+import { Field, FieldDescription } from '@ims-erp/ui/components/field';
 import { FieldLabel } from '@/components/form/field-label';
 import { ScrollDialogContent } from '@/components/scroll-dialog-content';
 import { toast } from '@/components/toast';
-import {
-	addOpeningBalanceRow,
-	toMinor,
-	type TAccount,
-} from '@/lib/finance-api';
+import { addOpeningBalanceRow, toMinor } from '@/lib/finance-api';
+import { AccountCombobox } from './account-combobox';
+import { POSTABLE_ACCOUNT_FILTER } from './account-picker';
 
 const NONE = 'none';
 
@@ -39,13 +30,7 @@ const NONE = 'none';
  * entry, so a non-postable account would fail at posting time. Debit and credit
  * are separate inputs because an opening balance is a single-sided figure.
  */
-export function OpeningBalanceRowDialog({
-	accounts,
-	onClose,
-}: {
-	accounts: TAccount[];
-	onClose: () => void;
-}) {
+export function OpeningBalanceRowDialog({ onClose }: { onClose: () => void }) {
 	const { t } = useTranslation(['finance', 'common']);
 	const queryClient = useQueryClient();
 	const [accountId, setAccountId] = useState(NONE);
@@ -69,7 +54,6 @@ export function OpeningBalanceRowDialog({
 		onError: (error: Error) => toast.error(error.message),
 	});
 
-	const postable = accounts.filter((account) => account.isActive && account.isPostable);
 	const hasAmount = toMinor(debit) > 0 || toMinor(credit) > 0;
 	const valid = accountId !== NONE && hasAmount;
 
@@ -89,19 +73,13 @@ export function OpeningBalanceRowDialog({
 					</DialogHeader>
 					<Field>
 						<FieldLabel htmlFor='opening-account'>{t('finance:opening.account')}</FieldLabel>
-						<Select value={accountId} onValueChange={(value: string | null) => setAccountId(value ?? NONE)}>
-							<SelectTrigger id='opening-account'>
-								<SelectValue />
-							</SelectTrigger>
-							<SelectContent>
-								<SelectItem value={NONE}>{t('finance:opening.account')}</SelectItem>
-								{postable.map((account) => (
-									<SelectItem key={account.id} value={account.id}>
-										{account.code} — {account.name}
-									</SelectItem>
-								))}
-							</SelectContent>
-						</Select>
+						<AccountCombobox
+							id='opening-account'
+							value={accountId === NONE ? null : accountId}
+							filter={POSTABLE_ACCOUNT_FILTER}
+							onChange={(account) => setAccountId(account?.id ?? NONE)}
+						/>
+						<FieldDescription>{t('finance:accountPicker.hintPostable')}</FieldDescription>
 					</Field>
 					<Field>
 						<FieldLabel htmlFor='opening-as-of'>{t('finance:opening.asOf')}</FieldLabel>

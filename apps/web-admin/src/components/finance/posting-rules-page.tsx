@@ -11,7 +11,7 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from '@ims-erp/ui/components/dialog';
-import { Field } from '@ims-erp/ui/components/field';
+import { Field, FieldDescription } from '@ims-erp/ui/components/field';
 import { Input } from '@ims-erp/ui/components/input';
 import {
 	Select,
@@ -32,14 +32,12 @@ import { toast } from '@/components/toast';
 import { FieldLabel } from '@/components/form/field-label';
 import { ScrollDialogContent } from '@/components/scroll-dialog-content';
 import {
-	accountsQueryOptions,
 	archivePostingRule,
 	createPostingRule,
 	POSTING_DISCRIMINATORS,
 	POSTING_EVENT_TYPES,
 	POSTING_ROLES,
 	postingRulesQueryOptions,
-	type TAccount,
 	type TPostingDiscriminator,
 	type TPostingEventType,
 	type TPostingRole,
@@ -47,6 +45,8 @@ import {
 	updatePostingRule,
 } from '@/lib/finance-api';
 import { usePermission } from '@/lib/use-permission';
+import { AccountCombobox } from './account-combobox';
+import { POSTABLE_ACCOUNT_FILTER, accountLabel, useAccountLabels } from './account-picker';
 
 const NONE = 'none';
 
@@ -68,8 +68,8 @@ export function PostingRulesPage() {
 		...postingRulesQueryOptions({ includeInactive: showInactive }),
 		enabled: canRead,
 	});
-	const { data: accounts } = useQuery({ ...accountsQueryOptions({ page: 1, limit: 100 }), enabled: canRead });
-	const accountById = useMemo(() => new Map((accounts?.rows ?? []).map((a) => [a.id, a])), [accounts]);
+	const ruleAccountIds = useMemo(() => (data ?? []).map((rule) => rule.accountId), [data]);
+	const accountById = useAccountLabels(ruleAccountIds);
 
 	const invalidate = () => void queryClient.invalidateQueries({ queryKey: ['posting-rules'] });
 	const archive = useMutation({
@@ -109,7 +109,7 @@ export function PostingRulesPage() {
 					return (
 						<div className='flex items-center gap-2'>
 							<span className='font-mono text-xs'>
-								{account ? `${account.code} — ${account.name}` : row.original.accountId}
+								{account ? accountLabel(account) : row.original.accountId}
 							</span>
 							{row.original.isActive ? null : <Badge variant='outline'>{t('finance:postingRules.inactive')}</Badge>}
 						</div>
@@ -195,7 +195,6 @@ export function PostingRulesPage() {
 			{dialog ? (
 				<PostingRuleDialog
 					rule={dialog.rule}
-					accounts={(accounts?.rows ?? []).filter((a) => a.isActive && a.isPostable)}
 					onClose={() => setDialog(null)}
 					onSaved={() => {
 						setDialog(null);
@@ -209,12 +208,10 @@ export function PostingRulesPage() {
 
 function PostingRuleDialog({
 	rule,
-	accounts,
 	onClose,
 	onSaved,
 }: {
 	rule: TPostingRule | null;
-	accounts: TAccount[];
 	onClose: () => void;
 	onSaved: () => void;
 }) {
@@ -328,19 +325,13 @@ function PostingRuleDialog({
 					</div>
 					<Field>
 						<FieldLabel htmlFor='rule-account'>{t('finance:postingRules.account')}</FieldLabel>
-						<Select value={accountId === '' ? NONE : accountId} onValueChange={(v: string | null) => setAccountId(v == null || v === NONE ? '' : v)}>
-							<SelectTrigger id='rule-account'>
-								<SelectValue />
-							</SelectTrigger>
-							<SelectContent>
-								<SelectItem value={NONE}>{t('finance:postingRules.account')}</SelectItem>
-								{accounts.map((account) => (
-									<SelectItem key={account.id} value={account.id}>
-										{account.code} — {account.name}
-									</SelectItem>
-								))}
-							</SelectContent>
-						</Select>
+						<AccountCombobox
+							id='rule-account'
+							value={accountId === '' ? null : accountId}
+							filter={POSTABLE_ACCOUNT_FILTER}
+							onChange={(account) => setAccountId(account?.id ?? '')}
+						/>
+						<FieldDescription>{t('finance:accountPicker.hintPostable')}</FieldDescription>
 					</Field>
 					{rule ? (
 						<Field orientation='horizontal'>

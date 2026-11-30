@@ -12,7 +12,6 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { MoneyInput } from '@/components/money-input';
 import { toast } from '@/components/toast';
 import {
-	accountsQueryOptions,
 	activateBudget,
 	budgetReportQueryOptions,
 	budgetVersionsQueryOptions,
@@ -23,6 +22,8 @@ import {
 	toMinor,
 } from '@/lib/finance-api';
 import { usePermission } from '@/lib/use-permission';
+import { AccountCombobox } from './account-combobox';
+import { accountLabel, EXPENSE_ACCOUNT_FILTER, useAccountLabels } from './account-picker';
 import { ProjectSelect } from './project-select';
 
 const money = (minor: number) => (minor / 100).toLocaleString('id-ID');
@@ -39,8 +40,12 @@ export function ProjectBudgetsPage() {
 	const [projectId, setProjectId] = useState<string | null>(null);
 	const versions = useQuery({ ...budgetVersionsQueryOptions(projectId ?? ''), enabled: projectId !== null });
 	const report = useQuery({ ...budgetReportQueryOptions(projectId ?? ''), enabled: projectId !== null });
-	const accounts = useQuery(accountsQueryOptions({ page: 1, limit: 300, accountType: 'expense', isActive: true, isPostable: true }));
-	const accountName = useMemo(() => new Map((accounts.data?.rows ?? []).map((a) => [a.id, `${a.code} — ${a.name}`])), [accounts.data]);
+	const reportAccountIds = useMemo(() => (report.data?.rows ?? []).map((row) => row.accountId), [report.data]);
+	const accountName = useAccountLabels(reportAccountIds);
+	const accountText = (id: string) => {
+		const account = accountName.get(id);
+		return account ? accountLabel(account) : id;
+	};
 	const draft = versions.data?.find((version) => version.status === 'draft') ?? null;
 	const [lines, setLines] = useState<Array<TBudgetLine & { key: string }> | null>(null);
 	const editing = lines ?? (draft ? draft.lines.map((line) => ({ ...line, key: line.id })) : []);
@@ -104,21 +109,16 @@ export function ProjectBudgetsPage() {
 								<CardTitle>{t('finance:budgets.draftTitle', { version: draft.version })}</CardTitle>
 							</CardHeader>
 							<CardContent className='space-y-2'>
+							<p className='text-muted-foreground text-xs'>{t('finance:accountPicker.hintExpense')}</p>
 							{editing.map((line) => (
 								<div key={line.key} className='grid items-center gap-2 sm:grid-cols-[1fr_9rem_10rem_auto]'>
-									<Select value={line.accountId || 'none'} onValueChange={(value: string | null) => update(line.key, { accountId: value && value !== 'none' ? value : '' })}>
-										<SelectTrigger>
-											<SelectValue />
-										</SelectTrigger>
-										<SelectContent>
-											<SelectItem value='none'>{t('finance:settlements.account')}</SelectItem>
-											{(accounts.data?.rows ?? []).map((account) => (
-												<SelectItem key={account.id} value={account.id}>
-													{account.code} — {account.name}
-												</SelectItem>
-											))}
-										</SelectContent>
-									</Select>
+									<AccountCombobox
+										value={line.accountId || null}
+										filter={EXPENSE_ACCOUNT_FILTER}
+										placeholder={t('finance:settlements.account')}
+										ariaLabel={t('finance:settlements.account')}
+										onChange={(account) => update(line.key, { accountId: account?.id ?? '' })}
+									/>
 									<Input type='month' value={line.period} onChange={(event) => update(line.key, { period: event.target.value })} />
 									<MoneyInput value={String(line.amount / 100)} onValueChange={(value) => update(line.key, { amount: toMinor(value) })} />
 									<Button type='button' size='icon' variant='ghost' aria-label={t('finance:settlements.removeLine')} onClick={() => setLines(editing.filter((item) => item.key !== line.key))}>
@@ -174,7 +174,7 @@ export function ProjectBudgetsPage() {
 									{report.data.rows.map((row) => (
 										<TableRow key={`${row.accountId}-${row.period}`}>
 											<TableCell>{row.period}</TableCell>
-											<TableCell>{accountName.get(row.accountId) ?? row.accountId}</TableCell>
+											<TableCell>{accountText(row.accountId)}</TableCell>
 											<TableCell className='text-right tabular-nums'>{money(row.budget)}</TableCell>
 											<TableCell className='text-right tabular-nums'>{money(row.actual)}</TableCell>
 											<TableCell className={`text-right tabular-nums ${row.budget - row.actual < 0 ? 'text-destructive' : ''}`}>{money(row.budget - row.actual)}</TableCell>

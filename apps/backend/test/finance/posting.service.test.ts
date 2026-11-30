@@ -80,7 +80,7 @@ function period(
 /** No-op transaction handle — the doubles are synchronous in-memory maps. */
 const tx = {} as never;
 
-function makeHarness() {
+function makeHarness(rules?: { resolveAccountId: (...args: unknown[]) => Promise<string> }) {
 	const accounts = new Map<string, TChartOfAccountSelect>([
 		['acc-cash', account()],
 		['acc-rev', account({ id: 'acc-rev', code: '4-1000', name: 'Revenue', accountType: 'revenue', normalBalance: 'credit' })],
@@ -170,6 +170,8 @@ function makeHarness() {
 		repo as never,
 		repo as never,
 		numbering,
+		undefined,
+		rules as never,
 	);
 	return { service, entries, lines };
 }
@@ -398,5 +400,51 @@ describe('PostingService.reverse', () => {
 		await expect(
 			h.service.reverse(tx, ORG, 'je-nope', 'user-1'),
 		).rejects.toThrow(JournalTransitionError);
+	});
+});
+
+describe('PostingService.postBusinessEvent (ERP-0211 account override)', () => {
+	const event = (lines: Array<{ role: string; accountId?: string | null; debit: number; credit: number }>) => ({
+		organizationId: ORG,
+		entryDate: '2026-01-15',
+		sourceModule: 'finance',
+		eventType: 'finance.supplier_bill_recorded',
+		lines,
+	});
+
+	test('a line with its own account skips the posting rule; the others resolve by role', async () => {
+		const asked: string[] = [];
+		const h = makeHarness({
+			resolveAccountId: async (_org: unknown, scope: unknown) => {
+				const role = (scope as { role: string }).role;
+				asked.push(role);
+				return role === 'payable' ? 'acc-ar' : 'acc-cash';
+			},
+		});
+		const { lines } = await h.service.postBusinessEvent(tx, event([
+			{ role: 'expense', accountId: 'acc-rev', debit: 500, credit: 0 },
+			{ role: 'payable', debit: 0, credit: 500 },
+		]));
+		expect(asked).toEqual(['payable']);
+		expect(lines.map((line) => line.accountId)).toEqual(['acc-rev', 'acc-ar']);
+	});
+
+	test('a null account falls back to the posting rule', async () => {
+		const h = makeHarness({ resolveAccountId: async () => 'acc-cash' });
+		const { lines } = await h.service.postBusinessEvent(tx, event([
+			{ role: 'expense', accountId: null, debit: 500, credit: 0 },
+			{ role: 'payable', accountId: 'acc-ar', debit: 0, credit: 500 },
+		]));
+		expect(lines.map((line) => line.accountId)).toEqual(['acc-cash', 'acc-ar']);
+	});
+
+	test('the chosen account is still checked: a header account is refused', async () => {
+		const h = makeHarness({ resolveAccountId: async () => 'acc-ar' });
+		await expect(
+			h.service.postBusinessEvent(tx, event([
+				{ role: 'expense', accountId: 'acc-head', debit: 500, credit: 0 },
+				{ role: 'payable', debit: 0, credit: 500 },
+			])),
+		).rejects.toThrow(AccountNotPostableError);
 	});
 });

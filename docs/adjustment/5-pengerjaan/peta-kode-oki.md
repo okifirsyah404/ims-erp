@@ -55,7 +55,7 @@ belum Valid semua) · ✅ Selesai (sudah di `main` dan UAT Valid semua) ·
 Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 2026-11-29 dari riwayat merge dan file `uat/`.
 
-**Ringkasan 2026-11-30:** ✅ 2 dari 46 · 🧪 3 · 🔄 1 (PH-UNDANG) · ⬜ 39 · ❌ 1 (M12-15). Berikutnya: No 4 P7-7; tutup juga UAT yang masih terbuka (P7-2 tinggal dibenarkan Dafrin karena P7-3 sudah di `main`; M12-2 dan M12-14 butuh putaran browser).
+**Ringkasan 2026-11-30:** ✅ 2 dari 46 · 🧪 3 · 🔄 2 (PH-UNDANG, M09-2) · ⬜ 38 · ❌ 1 (M12-15). Berikutnya: No 4 P7-7; tutup juga UAT yang masih terbuka (P7-2 tinggal dibenarkan Dafrin karena P7-3 sudah di `main`; M12-2 dan M12-14 butuh putaran browser).
 
 | No | Tugas | Judul | Prioritas | Mulai setelah | Progres |
 |---|---|---|---|---|---|
@@ -68,7 +68,7 @@ Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 | 7 | [PH-UNDANG](#ph-undang-pengguna--undang-tinggi-oa12-oa13-k12) | Pengguna / Undang | Tinggi | M12-2, P7-4 | 🔄 #210 `feat/erp-0210-ph-undang` · [UAT](uat/PH-UNDANG.md) |
 | 8 | [M12-15](#m12-15-atur-ulang-kata-sandi-oleh-admin-tinggi-kf-r3) | ~~Atur ulang kata sandi oleh admin~~ **Dibatalkan 29/11 (Oki)** | — | — (tidak dikerjakan) | ❌ Dibatalkan |
 | 9 | [PH-MASUK](#ph-masuk-halaman-masuk-tanpa-google-pesan-nonaktif-tinggi-k13-oa3-oa14) | Masuk tanpa Google, pesan nonaktif | Tinggi | — | ⬜ |
-| 10 | [M09-2](#m09-2-pemilih-akun-berpencarian-tinggi-ob2) | Pemilih akun berpencarian | Tinggi | P7-4 | ⬜ |
+| 10 | [M09-2](#m09-2-pemilih-akun-berpencarian-tinggi-ob2) | Pemilih akun berpencarian | Tinggi | P7-4 | 🔄 `feat/erp-0211-m09-2-account-combobox` (ERP-0211) · [UAT](uat/M09-2.md) |
 | 11 | [M09-15](#m09-15-pindah-dana-antar-kasbank-tinggi-kf-k1) | Pindah dana antar kas/bank | Tinggi | M09-2 | ⬜ |
 | 12 | [M09-3](#m09-3-layar-pembayaran-pemasok-tinggi-ob3) | Layar pembayaran pemasok (baru) | Tinggi | M09-2, P7-1 | ⬜ |
 | 13 | [M09-4](#m09-4-siapkan-dan-buka-kembali-periode-tinggi-ob4-ob6-ro1-ro4) | Siapkan dan buka kembali periode | Tinggi | P7-1, P7-4 | ⬜ |
@@ -700,7 +700,24 @@ Tercakup [P7-4](#p7-4-hak-role-baru-tinggi-k2-k2b-k2d-ro1-ro4-oa8-oa12-kl-6-kl-1
 | locale | `packages/locales/src/{en,id}/finance.ts` | "Cari akun…", "Tidak ada akun" |
 | test | test komponen web-admin **(baru, dicek saat desain lokasi `*.test.tsx`)** | Pencarian memanggil `search` |
 
-- **Skema/migrasi:** tidak.
+**Tambahan hasil grill 2026-11-30 (ERP-0211, disetujui pemilik):** `bills-table.tsx`
+ternyata tidak punya pemilih akun; pemilik memutuskan menambah isian **akun
+beban** di tagihan pemasok dan mengganti **semua** pemilih bagan akun di
+Keuangan. File yang ikut diubah:
+
+| Lapisan | Path | Perubahan |
+|---|---|---|
+| web-admin | `components/finance/account-picker.ts` **(baru)** | Saringan bersama, format label, `accountSearchParams`, `useAccountLabels` (label lewat filter `ids`) |
+| web-admin | `account-form-dialog.tsx`, `journal-entry-dialog.tsx`, `expense-form-dialog.tsx`, `posting-rules-page.tsx`, `ledger-reports.tsx`, `opening-balance-row-dialog.tsx`, `opening-balance-page.tsx`, `cash-bank-movement-dialog.tsx`, `cash-bank-page.tsx` | Pemilih akun lain → combobox; tabel memakai `useAccountLabels` |
+| web-admin | `bill-form-dialog.tsx`, `bill-from-order-form.tsx`, `bills-table.tsx`, `lib/finance-api.ts` | Isian dan kolom "Akun beban"; `ids` dan `expenseAccountId` di klien API |
+| backend | `src/app/finance/contracts/ledger.contract.ts`, `chart-of-account.repository.interface.ts`, `repositories/chart-of-account.repository.ts` | Filter `ids` (≤100 uuid) di `GET /finance/ledger/accounts` |
+| backend | `contracts/payment.contract.ts`, `supplier-bill.repository.interface.ts`, `repositories/supplier-bill.repository.ts`, `services/supplier-bill.service.ts`, `services/posting.service.ts`, `errors/ledger.errors.ts` | `expenseAccountId` divalidasi (aktif, postable, jenis beban) dan mengalahkan aturan posting saat dicatat |
+| skema | `docs/database/docs.dbml`, `drizzle/schemas/finance.schema.ts`, migrasi `20261130004025_erp0211_supplier_bill_expense_account` | `finance.supplier_bills.expense_account_id` uuid NULL, FK ke `finance.chart_of_accounts` |
+| seeder | `database/seeders/seed/chart-of-accounts-demo.seeder.ts` **(baru)**, `database/seeders/index.ts` | 80 akun beban rinci `6-9001`..`6-9080` + tagihan demo berakun beban (dev saja) |
+| locale | `packages/locales/src/{en,id}/api.ts` | `accounting.billExpenseAccountInvalid` |
+| test | `apps/web-admin/test/account-combobox.test.tsx` **(baru, happy-dom)**, `test/bills-table.test.tsx`, `apps/backend/test/finance/supplier-bill-expense-account.test.ts` **(baru)**, `test/finance/posting.service.test.ts` | Pencarian, akun ke-150, label, akun beban tagihan |
+
+- **Skema/migrasi:** ya (tambahan grill): satu kolom nullable + index + FK satu skema.
 - **Test:** di atas.
 - **UAT:**
   1. Rekonsiliasi, Aset tetap, Kasbon, Anggaran proyek terbuka tanpa galat validasi.
@@ -708,15 +725,15 @@ Tercakup [P7-4](#p7-4-hak-role-baru-tinggi-k2-k2b-k2d-ro1-ro4-oa8-oa12-kl-6-kl-1
   3. Akun ke-150 (di luar 100 pertama) bisa ditemukan lewat pencarian.
 - **Bergantung pada:** P7-4 (hak bagan akun untuk Keuangan).
 
-**Progres:** ⬜ Belum
+**Progres:** 🔄 Dikerjakan (`feat/erp-0211-m09-2-account-combobox`, ERP-0211)
 
-- [ ] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
-- [ ] Kode + test sesuai "File yang diubah"
-- [ ] Locale `en`/`id` + teks bantuan RF-28–RF-34
-- [ ] Seeder diperbarui dan dijalankan dua kali (A-10)
-- [ ] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
-- [ ] UAT [`uat/M09-2.md`](uat/M09-2.md) Valid semua, perbaikan tertutup
-- [ ] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [x] Gate 1/2 dijalankan: `docs.dbml` (modul Finance) dibaca; grill 4 ronde 2026-11-30 (jawaban di `progress.md` dan deskripsi PR)
+- [x] Kode + test sesuai "File yang diubah" (termasuk tambahan grill)
+- [x] Locale `en`/`id` + teks bantuan RF-28–RF-34 (teks aturan di bawah setiap pemilih, tooltip kolom "Akun beban")
+- [ ] Seeder diperbarui dan dijalankan dua kali (A-10) — seeder ditulis; **belum dijalankan** (Postgres tidak berjalan)
+- [x] Cek otomatis hijau (typecheck, lint 0 error, test 8/8 workspace; `validate-dbml` OK; `drizzle-kit check` OK)
+- [ ] UAT [`uat/M09-2.md`](uat/M09-2.md) Valid semua, perbaikan tertutup — langkah browser dan seed belum dijalankan
+- [x] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
 - [ ] PR di-merge ke `main`: #…
 
 **Prompt AI (salin):**

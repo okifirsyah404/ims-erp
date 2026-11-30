@@ -16,13 +16,13 @@ import { EmptyState, ErrorState } from '@/components/empty-state';
 import { useConfirm } from '@/components/confirm-dialog';
 import { toast } from '@/components/toast';
 import {
-	accountsQueryOptions,
 	openingBalancesQueryOptions,
 	postOpeningBalances,
 	removeOpeningBalanceRow,
 	type TOpeningBalanceRow,
 } from '@/lib/finance-api';
 import { usePermission } from '@/lib/use-permission';
+import { accountLabel, useAccountLabels } from './account-picker';
 
 const formatMoney = (minor: number) => (minor / 100).toLocaleString();
 
@@ -47,10 +47,8 @@ export function OpeningBalancePage() {
 		enabled: canRead,
 	});
 
-	const { data: accounts } = useQuery({
-		...accountsQueryOptions({ page: 1, limit: 100 }),
-		enabled: canEdit,
-	});
+	const rowAccountIds = useMemo(() => (rows ?? []).map((row) => row.accountId), [rows]);
+	const accountById = useAccountLabels(rowAccountIds);
 
 	const invalidate = () =>
 		queryClient.invalidateQueries({ queryKey: ['opening-balances'] });
@@ -83,7 +81,6 @@ export function OpeningBalancePage() {
 	const hasPosted = rows?.some((row) => row.postedAt != null) ?? false;
 
 	const showActions = canEdit && !hasPosted;
-	const accountRows = accounts?.rows;
 	const columns = useMemo<
 		ColumnDef<DataTableFeatures, TOpeningBalanceRow, CellData>[]
 	>(() => {
@@ -92,12 +89,8 @@ export function OpeningBalancePage() {
 				id: 'account',
 				header: t('finance:opening.account'),
 				cell: ({ row }) => {
-					const account = accountRows?.find(
-						(item) => item.id === row.original.accountId,
-					);
-					return account
-						? `${account.code} — ${account.name}`
-						: row.original.accountId;
+					const account = accountById.get(row.original.accountId);
+					return account ? accountLabel(account) : row.original.accountId;
 				},
 			},
 			{ accessorKey: 'asOfDate', header: t('finance:opening.asOf') },
@@ -159,7 +152,7 @@ export function OpeningBalancePage() {
 				),
 			},
 		];
-	}, [accountRows, confirm, removeRow, showActions, t]);
+	}, [accountById, confirm, removeRow, showActions, t]);
 
 	if (!canRead) {
 		return (
@@ -246,10 +239,7 @@ export function OpeningBalancePage() {
 			<OpeningSubledgerCard canEdit={canEdit && !hasPosted} />
 
 			{adding ? (
-				<OpeningBalanceRowDialog
-					accounts={accounts?.rows ?? []}
-					onClose={() => setAdding(false)}
-				/>
+				<OpeningBalanceRowDialog onClose={() => setAdding(false)} />
 			) : null}
 		</div>
 	);

@@ -5,22 +5,14 @@ import { FileSpreadsheet } from 'lucide-react';
 
 import { Badge } from '@ims-erp/ui/components/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@ims-erp/ui/components/card';
-import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from '@ims-erp/ui/components/select';
 import { EmptyState } from '@/components/empty-state';
 import {
-	accountsQueryOptions,
 	generalLedgerQueryOptions,
 	trialBalanceQueryOptions,
 } from '@/lib/finance-api';
+import { AccountCombobox } from './account-combobox';
 
 const formatMoney = (minor: number) => (minor === 0 ? '—' : (minor / 100).toLocaleString());
-const NONE = 'none';
 
 /** Trial balance for the applied range (ERP-0133): opening, movement, closing. */
 export function TrialBalanceReport({ startDate, endDate }: { startDate: string; endDate: string }) {
@@ -103,7 +95,6 @@ function FragmentHeads({ debit, credit }: { debit: string; credit: string }) {
 export function GeneralLedgerReport({ startDate, endDate }: { startDate: string; endDate: string }) {
 	const { t } = useTranslation(['finance', 'common']);
 	const [accountId, setAccountId] = useState('');
-	const { data: accounts } = useQuery(accountsQueryOptions({ page: 1, limit: 100 }));
 	const { data } = useQuery({
 		...generalLedgerQueryOptions(accountId, startDate, endDate),
 		enabled: accountId !== '' && startDate !== '' && startDate <= endDate,
@@ -113,21 +104,17 @@ export function GeneralLedgerReport({ startDate, endDate }: { startDate: string;
 	return (
 		<div className='space-y-3'>
 			<h3 className='text-sm font-medium'>{t('finance:reports.tab.generalLedger')}</h3>
-			<Select value={accountId === '' ? NONE : accountId} onValueChange={(v: string | null) => setAccountId(v == null || v === NONE ? '' : v)}>
-				<SelectTrigger className='w-80'>
-					<SelectValue />
-				</SelectTrigger>
-				<SelectContent>
-					<SelectItem value={NONE}>{t('finance:reports.gl.selectAccount')}</SelectItem>
-					{accounts?.rows
-						.filter((account) => account.isPostable)
-						.map((account) => (
-							<SelectItem key={account.id} value={account.id}>
-								{account.code} — {account.name}
-							</SelectItem>
-						))}
-				</SelectContent>
-			</Select>
+			<div className='space-y-1'>
+				<AccountCombobox
+					className='w-80'
+					value={accountId === '' ? null : accountId}
+					filter={{ isPostable: true }}
+					placeholder={t('finance:reports.gl.selectAccount')}
+					ariaLabel={t('finance:reports.gl.selectAccount')}
+					onChange={(account) => setAccountId(account?.id ?? '')}
+				/>
+				<p className='text-muted-foreground text-xs'>{t('finance:accountPicker.hint')}</p>
+			</div>
 			{!data ? (
 				<EmptyState icon={FileSpreadsheet} title={t('finance:reports.gl.selectAccount')} bordered />
 			) : (

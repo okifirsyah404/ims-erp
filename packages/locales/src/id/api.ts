@@ -75,6 +75,7 @@ const api: Record<keyof typeof en, string> = {
 	'procurement.receiptLine.over': 'Baris {{line}}: melebihi sisa yang belum diterima',
 	'procurement.receiptLine.serials': 'Baris {{line}}: isi satu nomor seri unik per unit',
 	'accounting.billOrderNotBillable': 'Hanya PO yang barangnya sudah diterima yang bisa ditagih',
+	'accounting.billExpenseAccountInvalid': 'Akun beban harus akun beban yang aktif dan bisa diposting',
 	'accounting.billLine.unknown': 'Baris {{line}}: bukan baris PO ini',
 	'accounting.billLine.duplicate': 'Baris {{line}}: baris PO ini sudah ada di tagihan',
 	'accounting.billLine.over': 'Baris {{line}}: melebihi jumlah yang sudah diterima dan belum ditagih',

@@ -13,6 +13,8 @@ export const supplierBillCreateSchema = z.object({
 	taxTotal: minorAmount.default(0),
 	currencyCode: z.string().length(3).default('IDR'),
 	notes: z.string().nullish().transform((v) => v ?? null),
+	/** Optional expense account; null keeps the posting-rule default (ERP-0211). */
+	expenseAccountId: z.string().uuid().nullish().transform((v) => v ?? null),
 });
 
 /** A bill made from a purchase order (ERP-0012): only received, unbilled quantities. */
@@ -21,6 +23,8 @@ export const supplierBillFromOrderSchema = z.object({
 	supplierInvoiceNumber: z.string().trim().min(1).max(100),
 	billDate: isoDate,
 	dueDate: isoDate.nullish().transform((v) => v ?? null),
+	/** Optional expense account of the non-stock part (ERP-0211). */
+	expenseAccountId: z.string().uuid().nullish().transform((v) => v ?? null),
 	lines: z
 		.array(
 			z.object({

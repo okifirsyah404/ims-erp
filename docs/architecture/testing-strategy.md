@@ -11,7 +11,13 @@ acceptance of a feature.
   `test/helpers/mock-db.ts`. Conventions: `.agents/skills/bun-test`
   (DB + Redis always mocked via constructor injection, no network, no real
   connection strings). `reflect-metadata` preload required for tsyringe.
-- Frontend/other workspaces: not established yet.
+- Frontend (`apps/web-admin`): `bun test` in `test/`. Static render tests use
+  `react-dom/server` `renderToString` (no DOM). Interaction tests (typing,
+  picking) register happy-dom **in the test file** before importing
+  testing-library (`GlobalRegistrator.register()` at the top,
+  `unregister()` in `afterAll`), mock API modules with `mock.module` and
+  restore them in `afterAll`; reference `test/account-combobox.test.tsx`
+  (ERP-0211). No global DOM preload, so other test files stay DOM-free.
 - No Docker/testcontainers wiring exists yet - integration tests, when
   introduced, target a real local PostgreSQL configured by env names
   (`POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_USER`, `POSTGRES_DB`,

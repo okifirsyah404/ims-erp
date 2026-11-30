@@ -2965,3 +2965,29 @@ Docs diperbarui: `peta-kode-oki.md` (no. 7 🔄, file tambahan, keputusan
 grill), UAT `uat/PH-UNDANG.md` (langkah 8 Valid lewat unit test; langkah
 browser belum diuji), `docs/plan/` (progress, backlog ERP-0210, features).
 Belum di-push.
+
+## 2026-11-30 - M09-2 pemilih akun berpencarian dikerjakan (ERP-0211)
+
+Grill bersama Oki (30/11, lewat opencode question, 4 ronde): cakupan
+diperluas oleh pemilik. Semua pemilih bagan akun di Keuangan memakai
+combobox berpencarian ke server (20 hasil, saringan jenis/aktif/postable
+tetap); rekening kas/bank tetap Select. Label nilai yang hanya punya id
+diambil lewat filter baru `ids` di daftar akun. `bills-table` ternyata tidak
+punya pemilih akun, jadi tagihan pemasok mendapat isian **akun beban**
+opsional (kolom `finance.supplier_bills.expense_account_id`, FK satu skema);
+saat dicatat, jurnal mendebit akun itu, bila kosong tetap memakai aturan
+posting. Seeder demo baru: 80 akun beban rinci `6-9001`..`6-9080` dan satu
+tagihan demo berakun beban (dev saja).
+
+Kode: komponen `account-combobox.tsx` + `account-picker.ts`, 17 file
+Keuangan web-admin, kontrak/repository/service Keuangan backend, migrasi
+`20261130004025_erp0211_supplier_bill_expense_account`, locale `finance` dan
+`api` en/id, test DOM baru (happy-dom) dan test backend baru. Cek otomatis
+hijau (backend 1846, web-admin 248, locale 110, lint 0 error, typecheck,
+`validate-dbml` OK).
+
+Terbuka: Postgres/Docker lokal mati, jadi migrasi belum diterapkan, seeder
+belum dijalankan dua kali, dan UAT browser `uat/M09-2.md` belum dijalankan.
+Docs diperbarui: `peta-kode-oki.md` (no. 10 🔄, file tambahan hasil grill),
+`docs/plan/` (progress, backlog ERP-0211, features), `docs/database/docs.dbml`.
+Belum di-push.
