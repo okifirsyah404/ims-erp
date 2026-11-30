@@ -3230,6 +3230,14 @@ keadaan kosong dengan tombol; seeder `PPN_IN`. Cek otomatis hijau (backend
 dengan bukti test otomatis sebagai catatan sementara. Peta kode no. 16 🔄.
 PR draf #225 (menunggu UAT browser).
 
+## 2026-11-30 - P7-2 dibenarkan Dafrin
+
+- UAT P7-2 langkah 1 Valid: aturan persetujuan sendiri (hanya Pemilik, dicatat
+  di audit dalam transaksi; jurnal manual tanpa pengecualian; pembayaran, gaji,
+  klaim biaya satu langkah; kasbon ikut aturan Pemilik) bisa diturunkan dari
+  ADR-0006 butir 6 saja, dan sama dengan yang dipakai P7-3.
+- Peta Oki: P7-2 ✅.
+
 ## 2026-11-30 - M09-7 Kasbon dan pertanggungjawaban satu langkah dikerjakan (ERP-0220), tanpa UAT browser
 
 Branch `feat/erp-0220-m09-7-advance-one-step` dari `main` (`8eed699c`); nomor

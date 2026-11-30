@@ -89,6 +89,21 @@ Grill 2026-11-30 (opencode question, owner answers Q1-Q18, recorded in
 badge, tooltips) when convenient; then PR for M09-7. Afterwards PH-PORTAL
 (portal advance routes and screen reuse the KL-10/FU12 service checks).
 
+## 2026-11-30 - P7-2 UAT step 1 confirmed by Dafrin (docs only)
+
+`docs/adjustment/5-pengerjaan/uat/P7-2.md` step 1 is Valid. The five rules
+of the step can be derived from ADR-0006 item 6 and its "Rules for
+implementers" table alone:
+- only the `owner` membership role self-approves;
+- the self-approval writes `*.approved` with `meta.self_approved` via
+  `recordInTx`, and an audit failure rolls the approval back;
+- a manual journal has no exception;
+- payments, payroll and expense claims are single step;
+- cash advances follow the owner rule.
+
+They match P7-3 (ERP-0200, #197, `shared/approval/maker-checker.ts`). Oki's
+code map: P7-2 ✅. No code change.
+
 ## 2026-11-30 - M10-1 tax types use the server vocabulary (ERP-0219) - browser UAT not done
 
 **Scope.** Step 8 task M10-1 (OC1 a), branch `feat/erp-0219-tax-type-vocabulary`
