@@ -261,7 +261,7 @@ docker compose -f docker-compose.yml -f docker-compose.local.yml up rustfs s3-in
 docker compose -f docker-compose.yml -f docker-compose.local.yml up --build web-landing web-customer-portal
 ```
 
-### Server ready for use (P7-7, ERP-0218)
+### Server ready for use (P7-7, ERP-0221)
 
 What a deployed backend needs, and how each part is checked. Values live in
 the server's `.env`; only the names are listed here.
