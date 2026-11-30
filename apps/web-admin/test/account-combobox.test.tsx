@@ -9,7 +9,12 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 GlobalRegistrator.register();
 
 const { QueryClient, QueryClientProvider } = await import('@tanstack/react-query');
-const { cleanup, render, screen, waitFor } = await import('@testing-library/react');
+const { cleanup, configure, render, screen, waitFor } = await import('@testing-library/react');
+
+// CI runners with coverage instrumentation are much slower than a dev
+// machine: the 1 s default of findBy/waitFor timed out there (PR #212).
+configure({ asyncUtilTimeout: 10_000 });
+const SLOW = 30_000;
 const { default: userEvent } = await import('@testing-library/user-event');
 const { default: i18n } = await import('i18next');
 const { initReactI18next } = await import('react-i18next');
@@ -141,7 +146,7 @@ describe('AccountCombobox', () => {
 		]));
 		expect(calls.every((params) => params.limit <= 100)).toBe(true);
 		cleanup();
-	});
+	}, SLOW);
 
 	test('account 150 (outside the first 100) is found by search and picked by id', async () => {
 		const target = CHART[149]!;
@@ -153,7 +158,7 @@ describe('AccountCombobox', () => {
 		await waitFor(() => expect(picked).toEqual([target.id]));
 		expect(calls.some((params) => params.search === target.code && params.accountType === 'expense')).toBe(true);
 		cleanup();
-	});
+	}, SLOW);
 
 	test('a value held only by id shows its label through the ids lookup', async () => {
 		const target = CHART[170]!;
@@ -161,12 +166,12 @@ describe('AccountCombobox', () => {
 		await waitFor(() => expect((input as HTMLInputElement).value).toBe(`${target.code} — ${target.name}`));
 		expect(calls.some((params) => params.ids?.includes(target.id))).toBe(true);
 		cleanup();
-	});
+	}, SLOW);
 
 	test('a code-keyed value (expense lines) resolves through a code search', async () => {
 		const target = CHART[160]!;
 		const { input } = renderPicker({ value: target.code, valueKey: 'code' });
 		await waitFor(() => expect((input as HTMLInputElement).value).toBe(`${target.code} — ${target.name}`));
 		cleanup();
-	});
+	}, SLOW);
 });
