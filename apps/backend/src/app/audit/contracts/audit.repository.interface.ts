@@ -58,7 +58,9 @@ export type TAuditTargetType =
 	| 'purchase_return'
 	| 'sales_return'
 	| 'leave_request'
-	| 'overtime_request';
+	| 'overtime_request'
+	// M09-7 (K1): owner self-approval of an advance settlement.
+	| 'expense_settlement';
 
 /** One audited action (mirrors the `audit.audit_logs.action` enum). */
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];

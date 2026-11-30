@@ -1,5 +1,6 @@
 import type { ErpContext } from '@authorization/elysia-auth';
 import { domainPlugin } from '@http/plugin';
+import { parseRoleList } from '@ims-erp/common';
 import { created, ok, okPaginated } from '@http/response';
 import { container } from 'tsyringe';
 import { z } from 'zod';
@@ -12,12 +13,20 @@ const idSchema = z.object({ id: z.uuid() });
  * Employee advances (`/finance/advances`) and their settlements
  * (`/finance/settlements`), ERP-0144. Permissions from the existing
  * `advance` and `settlement` resources; disbursement and pay-out happen in
- * `payment` (allocations `employee_advance` / `expense_settlement`).
+ * `payment` (allocations `employee_advance` / `expense_settlement`). M09-7:
+ * a settlement is approved in one step (no verify route, RO5); both
+ * approvals follow K1, so the actor's membership roles go to the service.
+ * The employee portal's own advance routes live in PH-PORTAL.
  */
 export class EmployeeAdvanceController {
 	static plugin() {
 		const service = container.resolve(EMPLOYEE_ADVANCE_SERVICE_TOKEN);
-		const ctxOf = (erp: ErpContext) => ({ organizationId: erp.organizationId, actorUserId: erp.session.user.id });
+		const ctxOf = (erp: ErpContext) => ({
+			organizationId: erp.organizationId,
+			actorUserId: erp.session.user.id,
+			roles: parseRoleList(erp.member.role),
+			actorEmail: erp.session.user.email ?? null,
+		});
 		const id = (params: unknown) => idSchema.parse(params).id;
 
 		return domainPlugin({ name: 'finance-advances', prefix: '/finance', tags: ['Finance'], guards: 'erp' })
@@ -40,7 +49,7 @@ export class EmployeeAdvanceController {
 			})
 			.post('/advances/:id/approve', async ({ params, erp }) => ok(await service.approveAdvance(ctxOf(erp), id(params))), {
 				erp: { permission: ['advance:approve'] },
-				detail: { description: 'submitted -> approved (not by the requester)' },
+				detail: { description: 'submitted -> approved (K1: not the requester, unless the owner; audited)' },
 			})
 			.post('/advances/:id/cancel', async ({ params, erp }) => ok(await service.cancelAdvance(ctxOf(erp), id(params))), {
 				erp: { permission: ['advance:reject'] },
@@ -64,17 +73,13 @@ export class EmployeeAdvanceController {
 				erp: { permission: ['settlement:submit'] },
 				detail: { description: 'draft -> submitted' },
 			})
-			.post('/settlements/:id/verify', async ({ params, erp }) => ok(await service.verifySettlement(ctxOf(erp), id(params))), {
-				erp: { permission: ['settlement:verify'] },
-				detail: { description: 'submitted -> verified (not by the submitter)' },
-			})
 			.post('/settlements/:id/approve', async ({ params, erp }) => ok(await service.approveSettlement(ctxOf(erp), id(params))), {
 				erp: { permission: ['settlement:approve'] },
-				detail: { description: 'verified -> approved: posts the settlement journal and offsets the advance' },
+				detail: { description: 'submitted -> approved in one step: posts the settlement journal and offsets the advance (K1)' },
 			})
 			.post('/settlements/:id/reject', async ({ params, erp }) => ok(await service.rejectSettlement(ctxOf(erp), id(params))), {
 				erp: { permission: ['settlement:reject'] },
-				detail: { description: 'submitted/verified -> rejected' },
+				detail: { description: 'submitted -> rejected' },
 			})
 			.post('/settlements/:id/cancel', async ({ params, erp }) => ok(await service.cancelSettlement(ctxOf(erp), id(params))), {
 				erp: { permission: ['settlement:update'] },

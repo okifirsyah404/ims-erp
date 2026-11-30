@@ -170,7 +170,7 @@ Each role is a closed grant set from `erpRoleGrants`; a member holding several r
 | `daily_report` | read, create, update, submit, verify, export |
 | `kpi` | read, configure, evaluate, export |
 | `advance` | read, create, update, submit, approve, reject, disburse |
-| `settlement` | read, create, update, submit, verify, approve, reject |
+| `settlement` | read, create, update, submit, approve, reject |
 | `employee` | read, create, update, archive, export, read_private |
 | `employment_contract` | read, create, update, approve, export |
 | `attendance` | read, check_in, check_out, request_correction, approve_correction, export, record |
@@ -255,7 +255,7 @@ Each role is a closed grant set from `erpRoleGrants`; a member holding several r
 | `budget` | read, create, update, submit, approve, export |
 | `work_plan` | read, create, update, approve |
 | `advance` | read, approve, reject |
-| `settlement` | read, verify, approve, reject |
+| `settlement` | read, approve, reject |
 | `purchase_request` | read, approve, reject |
 | `purchase_order` | read, approve |
 | `purchase_return` | read, approve |
@@ -518,7 +518,7 @@ App roles live on `user.role` and grant **no** organization permission; they onl
 
 ## Endpoints
 
-853 routes across 22 modules, read from `apps/backend/src/app/*/controllers` and the shared code-numbering controller. 0 route(s) could not be resolved statically.
+852 routes across 22 modules, read from `apps/backend/src/app/*/controllers` and the shared code-numbering controller. 0 route(s) could not be resolved statically.
 
 Columns: **Guard** is the check the route opts into; **Requirement** is every `resource:action` it needs (ALL must pass);
 **Who** lists the organization roles whose grants satisfy it (`owner` holds every ERP statement except `warehouse:*`, which is app-admin-only).
@@ -811,7 +811,6 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | POST | `/finance/settlements/:id/cancel` | org member + permission | `settlement:update` | `owner`, `project_manager`, `technician`, `freelancer` |
 | POST | `/finance/settlements/:id/reject` | org member + permission | `settlement:reject` | `owner`, `operations_manager` |
 | POST | `/finance/settlements/:id/submit` | org member + permission | `settlement:submit` | `owner`, `project_manager`, `technician`, `freelancer` |
-| POST | `/finance/settlements/:id/verify` | org member + permission | `settlement:verify` | `owner`, `operations_manager` |
 | GET | `/finance/supplier-bills` | org member + permission | `bill:read` | `owner`, `finance` |
 | POST | `/finance/supplier-bills` | org member + permission | `bill:create` | `owner`, `finance` |
 | GET | `/finance/supplier-bills/:id` | org member + permission | `bill:read` | `owner`, `finance` |

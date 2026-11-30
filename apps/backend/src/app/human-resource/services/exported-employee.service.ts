@@ -18,16 +18,21 @@ export class ExportedEmployeeService {
 		private readonly repository: IEmployeeRepository,
 	) {}
 
-	/** Minimal snapshot for access/validity checks, or `null` when absent. */
+	/**
+	 * Minimal snapshot for access/validity checks, or `null` when absent.
+	 * `userId` is the login (null without one); M09-7 uses it to ask Projects
+	 * about the employee's tasks (KL-10).
+	 */
 	async findEmployeeById(
 		id: string,
-	): Promise<{ id: string; organizationId: string | null; employmentStatus: string } | null> {
+	): Promise<{ id: string; organizationId: string | null; employmentStatus: string; userId: string | null } | null> {
 		const row = await this.repository.findById(id);
 		if (!row) return null;
 		return {
 			id: row.id,
 			organizationId: row.organizationId,
 			employmentStatus: row.employmentStatus,
+			userId: row.userId ?? null,
 		};
 	}
 

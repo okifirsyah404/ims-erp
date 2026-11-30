@@ -1,26 +1,45 @@
 /**
- * Employee advances and settlements (ERP-0144): maker-checker steps, the
+ * Employee advances and settlements (ERP-0144, M09-7): K1 approvals with the
+ * owner's audited self-approval, one-step settlement approval (RO5), the
+ * active-project-task rule (KL-10), the unsettled-advance rule (FU12), the
  * settlement journal and the payment contract.
  */
 import 'reflect-metadata';
 import { describe, expect, test } from 'bun:test';
 import { EmployeeAdvanceService } from '../../src/app/finance/services/employee-advance.service';
-import { AdvanceSameActorError, AdvanceStateError, SettlementAdvanceError } from '../../src/app/finance/errors/advance.errors';
-import { ExpenseClaimAccountError } from '../../src/app/finance/errors/expense.errors';
+import {
+	AdvanceNoActiveTaskError,
+	AdvanceSameActorError,
+	AdvanceStateError,
+	AdvanceUnsettledError,
+	SettlementAdvanceError,
+} from '../../src/app/finance/errors/advance.errors';
+import { ExpenseClaimAccountError, ExpenseClaimEmployeeError } from '../../src/app/finance/errors/expense.errors';
 
 const rp = (rupiah: number) => rupiah * 100;
-const as = (user: string) => ({ organizationId: 'org-1', actorUserId: user });
+const as = (user: string, roles: string[] = ['member']) => ({ organizationId: 'org-1', actorUserId: user, roles, actorEmail: `${user}@example.com` });
+const owner = (user = 'aqim') => as(user, ['owner', 'hr']);
 
-function harness() {
+type TEmployee = { id: string; organizationId: string; employmentStatus: string; userId: string | null };
+
+function harness(options: { employees?: TEmployee[]; activeTasks?: Array<{ userId: string; projectId: string }> } = {}) {
 	const advances = new Map<string, Record<string, any>>();
 	const settlements = new Map<string, Record<string, any>>();
 	const items: Array<Record<string, any>> = [];
 	const posted: Array<{ lines: Array<Record<string, any>>; eventType: string }> = [];
+	const audited: Array<{ entry: Record<string, any>; tx: unknown }> = [];
+	const taskQueries: Array<{ userId: string; projectId: string | null | undefined }> = [];
+	const employees = new Map(
+		(options.employees ?? [{ id: 'emp-1', organizationId: 'org-1', employmentStatus: 'active', userId: 'fahri' }]).map((row) => [row.id, row]),
+	);
+	const activeTasks = [...(options.activeTasks ?? [{ userId: 'fahri', projectId: 'prj-1' }])];
 	let seq = 0;
 	const service = new EmployeeAdvanceService(
 		{
 			paginateAdvances: async () => ({ data: [...advances.values()], meta: {} }) as never,
 			findAdvance: async (_o: string, id: string) => (advances.get(id) ?? null) as never,
+			findDisbursedAdvanceOfEmployee: async (_o: string, employeeId: string, exceptId?: string) =>
+				([...advances.values()].find((row) => row.employeeId === employeeId && row.status === 'disbursed' && row.id !== exceptId) ?? null) as never,
 			insertAdvance: async (row: Record<string, unknown>) => {
 				const created = { ...row, id: `adv-${++seq}` };
 				advances.set(created.id, created);
@@ -42,8 +61,8 @@ function harness() {
 				return rows as never;
 			},
 		},
-		{ run: <T>(work: (tx: never) => Promise<T>) => work({} as never) } as never,
-		{ next: async (type: string) => `${type}-1` },
+		{ run: <T>(work: (tx: never) => Promise<T>) => work('tx-1' as never) } as never,
+		{ next: async (type: string) => `${type}-${seq + 1}` },
 		{
 			findAccountByCode: async (_o: string, code: string) =>
 				code.startsWith('6-') ? ({ id: `acc-${code}`, accountType: 'expense', isActive: true, isPostable: true } as never) : null,
@@ -55,29 +74,46 @@ function harness() {
 				return { entry: { id: 'je-set' } } as never;
 			},
 		} as never,
-		{ findEmployeeById: async () => ({ id: 'emp-1', organizationId: 'org-1', employmentStatus: 'active' }) as never },
+		{ findEmployeeById: async (id: string) => (employees.get(id) ?? null) as never },
+		{
+			hasActiveTask: async (userId: string, projectId?: string | null) => {
+				taskQueries.push({ userId, projectId });
+				return activeTasks.some((task) => task.userId === userId && (!projectId || task.projectId === projectId));
+			},
+		},
+		{
+			recordInTx: async (entry: never, tx: unknown) => {
+				audited.push({ entry, tx });
+			},
+		},
 	);
-	return { service, advances, settlements, posted };
+	return { service, advances, settlements, posted, audited, taskQueries, activeTasks };
 }
 
-async function disbursedAdvance(h: ReturnType<typeof harness>, amount = rp(2_000_000)) {
-	const advance = await h.service.createAdvance(as('staff'), {
+type THarness = ReturnType<typeof harness>;
+
+const request = (h: THarness, by = as('fahri'), overrides: Record<string, unknown> = {}) =>
+	h.service.createAdvance(by, {
 		employeeId: 'emp-1',
 		projectId: 'prj-1',
-		amount,
+		amount: rp(2_000_000),
 		requestDate: '2026-11-02',
 		purpose: 'Instalasi akses kontrol di Bandung',
-	});
-	await h.service.submitAdvance(as('staff'), advance.id);
-	await expect(h.service.approveAdvance(as('staff'), advance.id)).rejects.toThrow(AdvanceSameActorError);
-	await h.service.approveAdvance(as('manager'), advance.id);
+		...overrides,
+	} as never);
+
+async function disbursedAdvance(h: THarness, amount = rp(2_000_000)) {
+	const advance = await request(h, as('fahri'), { amount });
+	await h.service.submitAdvance(as('fahri'), advance.id);
+	await expect(h.service.approveAdvance(as('fahri'), advance.id)).rejects.toThrow(AdvanceSameActorError);
+	await h.service.approveAdvance(owner(), advance.id);
 	expect(await h.service.payable('org-1', 'employee_advance', advance.id, 'out')).toEqual({ outstanding: amount, exact: true, employeeId: 'emp-1' });
 	await h.service.applyPayment('org-1', 'employee_advance', advance.id, 'out', amount, 'pay-1', {} as never);
 	return advance;
 }
 
-const settle = (h: ReturnType<typeof harness>, advanceId: string, amounts: number[]) =>
-	h.service.createSettlement(as('staff'), {
+const settle = (h: THarness, advanceId: string, amounts: number[], by = as('fahri')) =>
+	h.service.createSettlement(by, {
 		employeeAdvanceId: advanceId,
 		settlementDate: '2026-11-20',
 		notes: null,
@@ -90,21 +126,20 @@ const settle = (h: ReturnType<typeof harness>, advanceId: string, amounts: numbe
 		})),
 	});
 
-async function approve(h: ReturnType<typeof harness>, id: string) {
-	await h.service.submitSettlement(as('staff'), id);
-	await expect(h.service.verifySettlement(as('staff'), id)).rejects.toThrow(AdvanceSameActorError);
-	await h.service.verifySettlement(as('finance'), id);
-	await expect(h.service.approveSettlement(as('finance'), id)).rejects.toThrow(AdvanceSameActorError);
-	return h.service.approveSettlement(as('manager'), id);
+/** RO5: Fahri submits, Aqim approves once; nobody verifies. */
+async function approve(h: THarness, id: string) {
+	await h.service.submitSettlement(as('fahri'), id);
+	return h.service.approveSettlement(owner(), id);
 }
 
 describe('employee advances', () => {
 	test('approved advance is disbursed by a payment; only disbursed advances settle', async () => {
 		const h = harness();
 		const advance = await disbursedAdvance(h);
-		expect(h.advances.get(advance.id)).toMatchObject({ status: 'disbursed', paymentId: 'pay-1' });
-		await expect(h.service.cancelAdvance(as('manager'), advance.id)).rejects.toThrow(AdvanceStateError);
+		expect(h.advances.get(advance.id)).toMatchObject({ status: 'disbursed', paymentId: 'pay-1', approvedBy: 'aqim' });
+		await expect(h.service.cancelAdvance(owner(), advance.id)).rejects.toThrow(AdvanceStateError);
 		expect(await h.service.payable('org-1', 'employee_advance', advance.id, 'out')).toBeNull();
+		expect(h.audited).toHaveLength(0);
 	});
 
 	test('expenses below the advance offset it; the employee returns the rest by receipt', async () => {
@@ -113,7 +148,7 @@ describe('employee advances', () => {
 		const settlement = await settle(h, advance.id, [rp(1_200_000), rp(300_000)]);
 		await expect(settle(h, advance.id, [rp(1)])).rejects.toThrow(SettlementAdvanceError);
 		const approved = await approve(h, settlement.id);
-		expect(approved).toMatchObject({ status: 'approved', advanceOffsetAmount: rp(1_500_000), payableAmount: 0, journalEntryId: 'je-set' });
+		expect(approved).toMatchObject({ status: 'approved', approvedBy: 'aqim', advanceOffsetAmount: rp(1_500_000), payableAmount: 0, journalEntryId: 'je-set' });
 		expect(h.posted[0]!.eventType).toBe('finance.advance_settled');
 		expect(h.posted[0]!.lines).toEqual([
 			{ accountId: 'acc-6-2100', debit: rp(1_200_000), credit: 0, projectId: 'prj-1' },
@@ -145,12 +180,180 @@ describe('employee advances', () => {
 		const h = harness();
 		const advance = await disbursedAdvance(h);
 		await expect(
-			h.service.createSettlement(as('staff'), {
+			h.service.createSettlement(as('fahri'), {
 				employeeAdvanceId: advance.id,
 				settlementDate: '2026-11-20',
 				notes: null,
 				items: [{ expenseDate: '2026-11-10', categoryCode: '1-1110', description: null, amount: 1, taxAmount: 0 }],
 			}),
 		).rejects.toThrow(ExpenseClaimAccountError);
+	});
+});
+
+describe('M09-7 one-step settlement (RO5)', () => {
+	test('a submitted settlement is approved in one step; a draft is not', async () => {
+		const h = harness();
+		const advance = await disbursedAdvance(h);
+		const settlement = await settle(h, advance.id, [rp(500_000)]);
+		await expect(h.service.approveSettlement(owner(), settlement.id)).rejects.toThrow(AdvanceStateError);
+		await h.service.submitSettlement(as('fahri'), settlement.id);
+		const approved = await h.service.approveSettlement(owner(), settlement.id);
+		expect(approved).toMatchObject({ status: 'approved', approvedBy: 'aqim', advanceOffsetAmount: rp(500_000) });
+		expect(approved.verifiedBy ?? null).toBeNull();
+		expect(h.posted).toHaveLength(1);
+	});
+
+	test('a submitted settlement can be rejected; an approved one cannot', async () => {
+		const h = harness();
+		const advance = await disbursedAdvance(h);
+		const first = await settle(h, advance.id, [rp(500_000)]);
+		await h.service.submitSettlement(as('fahri'), first.id);
+		expect(await h.service.rejectSettlement(owner(), first.id)).toMatchObject({ status: 'rejected' });
+		const second = await settle(h, advance.id, [rp(400_000)]);
+		await approve(h, second.id);
+		await expect(h.service.rejectSettlement(owner(), second.id)).rejects.toThrow(AdvanceStateError);
+	});
+
+	test('the submitter approves their own settlement only as the owner, audited in the transaction', async () => {
+		const h = harness({
+			employees: [
+				{ id: 'emp-1', organizationId: 'org-1', employmentStatus: 'active', userId: 'fahri' },
+				{ id: 'emp-2', organizationId: 'org-1', employmentStatus: 'active', userId: 'bilal' },
+			],
+			activeTasks: [
+				{ userId: 'fahri', projectId: 'prj-1' },
+				{ userId: 'bilal', projectId: 'prj-2' },
+			],
+		});
+		const advance = await disbursedAdvance(h);
+		const settlement = await settle(h, advance.id, [rp(300_000)]);
+		await h.service.submitSettlement(as('agus', ['project_manager', 'technician']), settlement.id);
+		await expect(h.service.approveSettlement(as('agus', ['project_manager', 'technician']), settlement.id)).rejects.toThrow(AdvanceSameActorError);
+		expect(h.posted).toHaveLength(0);
+
+		const own = await settle(h, (await disbursedAdvanceFor(h)).id, [rp(100_000)]);
+		await h.service.submitSettlement(owner(), own.id);
+		await h.service.approveSettlement(owner(), own.id);
+		expect(h.audited).toEqual([
+			{
+				entry: {
+					actor: { userId: 'aqim', email: 'aqim@example.com' },
+					action: 'expense_settlement.approved',
+					targetType: 'expense_settlement',
+					targetId: own.id,
+					organizationId: 'org-1',
+					meta: { code: own.code, advanceCode: expect.any(String), self_approved: true },
+				},
+				tx: 'tx-1',
+			},
+		]);
+	});
+});
+
+/** A second employee's disbursed advance (FU12 is per employee). */
+async function disbursedAdvanceFor(h: THarness) {
+	const advance = await request(h, owner(), { employeeId: 'emp-2', projectId: null });
+	await h.service.submitAdvance(owner(), advance.id);
+	await h.service.approveAdvance(as('bella', ['finance']), advance.id);
+	await h.service.applyPayment('org-1', 'employee_advance', advance.id, 'out', advance.amount, 'pay-9', {} as never);
+	return advance;
+}
+
+describe('M09-7 K1 on advances (OB9)', () => {
+	test('the owner approves an advance they created; the self-approval is audited', async () => {
+		const h = harness();
+		const advance = await request(h, owner());
+		await h.service.submitAdvance(owner(), advance.id);
+		const approved = await h.service.approveAdvance(owner(), advance.id);
+		expect(approved).toMatchObject({ status: 'approved', requestedBy: 'aqim', approvedBy: 'aqim' });
+		expect(h.audited).toEqual([
+			{
+				entry: {
+					actor: { userId: 'aqim', email: 'aqim@example.com' },
+					action: 'cash_advance.approved',
+					targetType: 'cash_advance',
+					targetId: advance.id,
+					organizationId: 'org-1',
+					meta: { code: advance.code, self_approved: true },
+				},
+				tx: 'tx-1',
+			},
+		]);
+	});
+
+	test('anyone else approving their own advance is refused; a second person is not audited', async () => {
+		const h = harness();
+		const advance = await request(h, as('agus', ['project_manager']));
+		await h.service.submitAdvance(as('agus', ['project_manager']), advance.id);
+		await expect(h.service.approveAdvance(as('agus', ['project_manager']), advance.id)).rejects.toThrow(AdvanceSameActorError);
+		expect(h.advances.get(advance.id)!.status).toBe('submitted');
+		await h.service.approveAdvance(owner(), advance.id);
+		expect(h.advances.get(advance.id)!.status).toBe('approved');
+		expect(h.audited).toHaveLength(0);
+	});
+
+	test('only a submitted advance is approved', async () => {
+		const h = harness();
+		const advance = await request(h);
+		await expect(h.service.approveAdvance(owner(), advance.id)).rejects.toThrow(AdvanceStateError);
+	});
+});
+
+describe('M09-7 who may hold an advance (KL-10, FU12)', () => {
+	const people: TEmployee[] = [
+		{ id: 'emp-1', organizationId: 'org-1', employmentStatus: 'active', userId: 'fahri' },
+		{ id: 'emp-2', organizationId: 'org-1', employmentStatus: 'active', userId: 'bilal' },
+		{ id: 'emp-3', organizationId: 'org-1', employmentStatus: 'active', userId: 'jamil' },
+		{ id: 'emp-fl', organizationId: 'org-1', employmentStatus: 'active', userId: null },
+		{ id: 'emp-x', organizationId: 'org-1', employmentStatus: 'terminated', userId: 'ex' },
+	];
+	const tasks = [
+		{ userId: 'fahri', projectId: 'prj-1' },
+		{ userId: 'bilal', projectId: 'prj-2' },
+	];
+
+	test('an employee without an active project task is refused, whoever creates the advance', async () => {
+		const h = harness({ employees: people, activeTasks: tasks });
+		await expect(request(h, as('jamil'), { employeeId: 'emp-3', projectId: null })).rejects.toThrow(AdvanceNoActiveTaskError);
+		await expect(request(h, owner(), { employeeId: 'emp-3', projectId: null })).rejects.toThrow(AdvanceNoActiveTaskError);
+		await expect(request(h, owner(), { employeeId: 'emp-fl', projectId: null })).rejects.toThrow(AdvanceNoActiveTaskError);
+		await expect(request(h, owner(), { employeeId: 'emp-x', projectId: null })).rejects.toThrow(ExpenseClaimEmployeeError);
+		expect(h.advances.size).toBe(0);
+	});
+
+	test('the task must be in the advance project when it names one', async () => {
+		const h = harness({ employees: people, activeTasks: tasks });
+		await expect(request(h, owner(), { employeeId: 'emp-2', projectId: 'prj-1' })).rejects.toThrow(AdvanceNoActiveTaskError);
+		const ok = await request(h, owner(), { employeeId: 'emp-2', projectId: 'prj-2' });
+		const anyProject = await request(h, owner(), { employeeId: 'emp-2', projectId: null });
+		expect([ok.status, anyProject.status]).toEqual(['draft', 'draft']);
+		expect(h.taskQueries.slice(-3)).toEqual([
+			{ userId: 'bilal', projectId: 'prj-1' },
+			{ userId: 'bilal', projectId: 'prj-2' },
+			{ userId: 'bilal', projectId: null },
+		]);
+	});
+
+	test('submitting checks the task again', async () => {
+		const h = harness({ employees: people, activeTasks: tasks });
+		const advance = await request(h);
+		h.activeTasks.splice(0, 1);
+		await expect(h.service.submitAdvance(as('fahri'), advance.id)).rejects.toThrow(AdvanceNoActiveTaskError);
+		expect(h.advances.get(advance.id)!.status).toBe('draft');
+	});
+
+	test('a disbursed, unsettled advance blocks a new one until it is settled', async () => {
+		const h = harness({ employees: people, activeTasks: tasks });
+		const pending = await request(h);
+		const first = await disbursedAdvance(h, rp(1_000_000));
+		const blocked = await request(h).catch((error: unknown) => error);
+		expect(blocked).toBeInstanceOf(AdvanceUnsettledError);
+		expect((blocked as AdvanceUnsettledError).params).toEqual({ code: first.code });
+		await expect(h.service.submitAdvance(as('fahri'), pending.id)).rejects.toThrow(AdvanceUnsettledError);
+		const settlement = await settle(h, first.id, [rp(1_000_000)]);
+		await approve(h, settlement.id);
+		expect(h.advances.get(first.id)!.status).toBe('settled');
+		expect((await h.service.submitAdvance(as('fahri'), pending.id)).status).toBe('submitted');
+		expect((await request(h)).status).toBe('draft');
 	});
 });

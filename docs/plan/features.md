@@ -1089,6 +1089,17 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   finance and admin errors, bulk row errors and guard refusals follow the UI
   language. Open: invitation claim, file upload, `en` view.
 
+- ERP-0220 M09-7 advances and one-step settlements (2026-11-30, **in progress**,
+  branch `feat/erp-0220-m09-7-advance-one-step`): the owner approves an
+  advance settlement in one step (no separate verification, RO5); the owner
+  may approve an advance or settlement they created, after a confirmation, and
+  the audit log records it as approved by its creator (K1, OB9); an advance is
+  only for an employee with an open task in an active project (KL-10) and not
+  while an earlier advance of theirs is disbursed and unsettled (FU12). The
+  advances panel explains statuses, next steps and the rules. Verified:
+  backend 1907, web-admin 256, locales 110, lint 0 errors, tsc, seed twice on
+  a throwaway database. **Browser UAT not run** (owner's instruction).
+
 - ERP-0219 M10-1 tax types use the server vocabulary (2026-11-30, **in
   progress**, branch `feat/erp-0219-tax-type-vocabulary`): the tax type form
   offers VAT, income tax, input VAT, output VAT and other (no more `vat`, which
@@ -1108,6 +1119,13 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   request now says only the requester or the owner may cancel, and the owner
   can. Verified: backend 1901, web-admin 256, locales 110, lint 0 errors, tsc,
   seed twice. **Browser UAT not done.**
+- ERP-0222 PH-UNDANG round 3 (2026-11-30, **in progress**, branch
+  `fix/ph-undang-claim-accepted`): a claimed invitation now leaves the
+  pending list (it stayed "pending" with Resend/Cancel since ERP-0041), and an
+  invited user shows its real created date instead of 7 hours ahead. Claim
+  from the emailed link and the English view verified; the Upload file click
+  in the browser is still to be tried by hand.
+
 - ERP-0217 M06-1 borrowable unit list (2026-11-30, **in progress**, branch
   `feat/erp-0217-borrowable-units`): the borrowing form picks units from a
   searchable list of units ready to borrow (ready, in a warehouse, not on an

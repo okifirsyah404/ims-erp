@@ -154,6 +154,10 @@ export const AUDIT_ACTIONS = [
 	'payment.submitted',
 	'payment.executed',
 	'payment.voided',
+	// --- M09-7 (OB9, ERP-0218): an owner approving the settlement of an
+	// advance they submitted (K1, meta.self_approved); the advance itself
+	// keeps the P7-1 `cash_advance.approved` above. ---
+	'expense_settlement.approved',
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 
