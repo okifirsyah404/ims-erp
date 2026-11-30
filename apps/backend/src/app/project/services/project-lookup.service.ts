@@ -16,7 +16,7 @@ export class ProjectLookupService {
 	constructor(
 		@inject(PROJECT_REPOSITORY_TOKEN)
 		private readonly projects: Pick<IProjectRepository, 'findLiveBySalesOrder' | 'findById' | 'paginate'> &
-			Partial<Pick<IProjectRepository, 'tasksDoneBy'>>,
+			Partial<Pick<IProjectRepository, 'tasksDoneBy' | 'hasActiveTask'>>,
 		/** ERP-0149: licence renewals for finance's cash forecast; optional for older tests. */
 		@inject(LICENSING_REPOSITORY_TOKEN)
 		private readonly licensing?: Pick<ILicensingRepository, 'paginateContracts'>,
@@ -28,6 +28,15 @@ export class ProjectLookupService {
 	/** B-44 (LK-4): project tasks each user marked done between two dates (HR work reports). */
 	tasksDoneBy(userIds: string[], from: string, to: string): Promise<{ userId: string; count: number }[]> {
 		return this.projects.tasksDoneBy ? this.projects.tasksDoneBy(userIds, from, to) : Promise.resolve([]);
+	}
+
+	/**
+	 * M09-7 (KL-10): whether the user has an open (`todo`/`in_progress`) task
+	 * in an active project, or in `projectId` when given. Finance asks before
+	 * an employee advance is requested or submitted. No caller visibility.
+	 */
+	hasActiveTask(userId: string, projectId?: string | null): Promise<boolean> {
+		return this.projects.hasActiveTask ? this.projects.hasActiveTask(userId, projectId) : Promise.resolve(false);
 	}
 
 	/**

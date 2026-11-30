@@ -114,6 +114,8 @@ const common_: Record<keyof typeof common, string> = {
 	'approval.document.leave': 'pengajuan cuti',
 	'approval.document.overtime': 'pengajuan lembur',
 	'approval.document.stockAdjustment': 'penyesuaian stok',
+	'approval.document.advance': 'uang muka karyawan',
+	'approval.document.settlement': 'pertanggungjawaban uang muka',
 	'export.action': 'Ekspor',
 	'export.running': 'Mengekspor…',
 	'export.done': 'File Excel sudah diunduh.',

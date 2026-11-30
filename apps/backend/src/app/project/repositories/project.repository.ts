@@ -246,6 +246,25 @@ export class ProjectRepository implements IProjectRepository {
 		return rows.flatMap((row) => (row.userId ? [{ userId: row.userId, count: Number(row.value) }] : []));
 	}
 
+	async hasActiveTask(userId: string, projectId?: string | null) {
+		const [row] = await this.database
+			.select({ id: tasks.id })
+			.from(tasks)
+			.innerJoin(projects, eq(projects.id, tasks.projectId))
+			.where(
+				and(
+					eq(tasks.assigneeUserId, userId),
+					inArray(tasks.status, ['todo', 'in_progress']),
+					isNull(tasks.deletedAt),
+					eq(projects.status, 'active'),
+					isNull(projects.deletedAt),
+					projectId ? eq(projects.id, projectId) : undefined,
+				),
+			)
+			.limit(1);
+		return !!row;
+	}
+
 	async addTask(projectId: string, actorUserId: string, data: TTaskData) {
 		const [{ next }] = await this.database
 			.select({ next: sql<number>`coalesce(max(${tasks.position}) + 1, 0)` })

@@ -1,13 +1,18 @@
 import { EXPORTED_HUMAN_RESOURCE_SERVICE_TOKEN } from '@app/human-resource/constants/di';
 import type { ExportedEmployeeService } from '@app/human-resource/services/exported-employee.service';
+import { PROJECT_LOOKUP_SERVICE_TOKEN } from '@app/project/constants/di';
+import type { ProjectLookupService } from '@app/project/services/project-lookup.service';
 import type { TEmployeeAdvanceSelect, TExpenseSettlementSelect } from '@drizzle/schemas/finance.schema';
 import type { TTx } from '@drizzle/types';
 import type { TPaginationResult } from '@ims-erp/common';
 import { type ITransactionRunner, TRANSACTION_RUNNER_TOKEN } from '@providers/database/transaction-runner';
+import { decideMakerChecker } from '@shared/approval/maker-checker';
+import { AuditWriter } from '@shared/audit';
 import { inject, injectable } from 'tsyringe';
 import {
 	CHART_OF_ACCOUNT_REPOSITORY_TOKEN,
 	EMPLOYEE_ADVANCE_REPOSITORY_TOKEN,
+	FINANCE_AUDIT_WRITER_TOKEN,
 	FINANCE_NUMBERING_SERVICE_TOKEN,
 	POSTING_RULE_SERVICE_TOKEN,
 	POSTING_SERVICE_TOKEN,
@@ -21,8 +26,10 @@ import type {
 	TSettlementDetail,
 } from '../contracts/employee-advance.contract';
 import {
+	AdvanceNoActiveTaskError,
 	AdvanceSameActorError,
 	AdvanceStateError,
+	AdvanceUnsettledError,
 	EmployeeAdvanceNotFoundError,
 	ExpenseSettlementNotFoundError,
 	SettlementAdvanceError,
@@ -32,25 +39,38 @@ import type { FinanceNumberingService } from './finance-numbering.service';
 import type { PostingRuleService } from './posting-rule.service';
 import type { PostingService } from './posting.service';
 
-export type TAdvanceContext = { organizationId: string; actorUserId: string };
+/**
+ * Who acts: `roles` are the actor's membership roles in the resolved
+ * organization (guard-resolved, never client input), used by the K1 rule;
+ * `actorEmail` is copied onto the self-approval audit row.
+ */
+export type TAdvanceContext = {
+	organizationId: string;
+	actorUserId: string;
+	roles?: readonly string[];
+	actorEmail?: string | null;
+};
 
-const OPEN_SETTLEMENT = ['draft', 'submitted', 'verified'];
+const OPEN_SETTLEMENT = ['draft', 'submitted'];
 
 /**
- * Employee advances and their settlements (ERP-0144, grill decisions on
- * advances).
+ * Employee advances and their settlements (ERP-0144, M09-7).
  *
  * @remarks
- * Advance: draft -> submitted -> approved (by someone other than the
- * requester) -> disbursed (a payment allocation `employee_advance` executes:
- * Dr Uang Muka Karyawan / Cr cash) -> settled once `settled_amount` reaches
- * the amount. Settlement of a disbursed advance: draft -> submitted ->
- * verified -> approved, each step by a different user than the previous one.
- * Approval posts Dr expenses (with the advance's project on every expense
- * line) and PPN input / Cr Uang Muka Karyawan up to the advance's open
- * balance / Cr claims payable for the rest, which a payment allocation
- * `expense_settlement` pays out. Cash the employee hands back is a receipt
- * allocated to the advance.
+ * Advance: draft -> submitted -> approved -> disbursed (a payment allocation
+ * `employee_advance` executes: Dr Uang Muka Karyawan / Cr cash) -> settled
+ * once `settled_amount` reaches the amount. Only an employee with an open
+ * project task may get one (KL-10), and not while another advance of theirs
+ * is disbursed and unsettled (FU12); both are checked on create and submit.
+ * Settlement of a disbursed advance: draft -> submitted -> approved in one
+ * step (RO5); the `verified` status is no longer produced. Both approvals
+ * follow K1: someone other than the requester/submitter, or the owner
+ * approving their own, audited with `meta.self_approved` in the approval's
+ * transaction (OB9). Settlement approval posts Dr expenses (with the
+ * advance's project on every expense line) and PPN input / Cr Uang Muka
+ * Karyawan up to the advance's open balance / Cr claims payable for the
+ * rest, which a payment allocation `expense_settlement` pays out. Cash the
+ * employee hands back is a receipt allocated to the advance.
  */
 @injectable()
 export class EmployeeAdvanceService {
@@ -62,12 +82,37 @@ export class EmployeeAdvanceService {
 		@inject(POSTING_RULE_SERVICE_TOKEN) private readonly rules: Pick<PostingRuleService, 'resolveAccountId'>,
 		@inject(POSTING_SERVICE_TOKEN) private readonly posting: Pick<PostingService, 'post'>,
 		@inject(EXPORTED_HUMAN_RESOURCE_SERVICE_TOKEN) private readonly employees: Pick<ExportedEmployeeService, 'findEmployeeById'>,
+		/** KL-10: whether the employee's login has an open project task. */
+		@inject(PROJECT_LOOKUP_SERVICE_TOKEN) private readonly projects: Pick<ProjectLookupService, 'hasActiveTask'>,
+		/** K1 (OB9): an owner self-approval is audited in the approval's transaction. */
+		@inject(FINANCE_AUDIT_WRITER_TOKEN) private readonly audit?: Pick<AuditWriter, 'recordInTx'>,
 	) {}
 
-	private async assertEmployee(organizationId: string, employeeId: string): Promise<void> {
-		const employee = await this.employees.findEmployeeById(employeeId);
-		if (!employee || employee.employmentStatus === 'terminated') throw new ExpenseClaimEmployeeError();
+	/**
+	 * The employee may hold a new advance: a live, not terminated employee of
+	 * the organization whose login has an open task in an active project (in
+	 * the advance's project when it names one, KL-10), and who holds no other
+	 * disbursed advance that is not settled (FU12).
+	 */
+	private async assertEligible(
+		organizationId: string,
+		employeeId: string | null,
+		projectId: string | null,
+		exceptAdvanceId?: string,
+	): Promise<void> {
+		const employee = employeeId ? await this.employees.findEmployeeById(employeeId) : null;
+		if (!employeeId || !employee || employee.employmentStatus === 'terminated') throw new ExpenseClaimEmployeeError();
 		if (employee.organizationId && employee.organizationId !== organizationId) throw new ExpenseClaimEmployeeError();
+		if (!employee.userId || !(await this.projects.hasActiveTask(employee.userId, projectId))) throw new AdvanceNoActiveTaskError();
+		const unsettled = await this.repo.findDisbursedAdvanceOfEmployee(organizationId, employeeId, exceptAdvanceId);
+		if (unsettled) throw new AdvanceUnsettledError(unsettled.code);
+	}
+
+	/** K1: the maker approves their own document only as the owner. */
+	private verdict(ctx: TAdvanceContext, makerUserId: string | null) {
+		const verdict = decideMakerChecker({ makerUserId, approver: { userId: ctx.actorUserId, roles: ctx.roles ?? [] } });
+		if (verdict === 'refused') throw new AdvanceSameActorError();
+		return verdict;
 	}
 
 	/* ------------------------------- advances ------------------------------- */
@@ -83,7 +128,7 @@ export class EmployeeAdvanceService {
 	}
 
 	async createAdvance(ctx: TAdvanceContext, input: TAdvanceCreate): Promise<TEmployeeAdvanceSelect> {
-		await this.assertEmployee(ctx.organizationId, input.employeeId);
+		await this.assertEligible(ctx.organizationId, input.employeeId, input.projectId);
 		return this.transactions.run(async (tx) => {
 			const code = await this.numbering.next('employee_advance', { date: new Date(`${input.requestDate}T12:00:00+07:00`), tx });
 			return this.repo.insertAdvance(
@@ -117,14 +162,42 @@ export class EmployeeAdvanceService {
 		return (await this.repo.updateAdvance(ctx.organizationId, id, { status: to, ...patch(advance) })) ?? advance;
 	}
 
-	submitAdvance(ctx: TAdvanceContext, id: string) {
+	/** draft -> submitted; KL-10 and FU12 are checked again (the task may be done by now). */
+	async submitAdvance(ctx: TAdvanceContext, id: string) {
+		const advance = await this.getAdvance(ctx.organizationId, id);
+		if (advance.status !== 'draft') throw new AdvanceStateError(advance.status, 'submitted');
+		await this.assertEligible(ctx.organizationId, advance.employeeId, advance.projectId, advance.id);
 		return this.moveAdvance(ctx, id, ['draft'], 'submitted', () => ({ submittedAt: new Date() }));
 	}
 
-	approveAdvance(ctx: TAdvanceContext, id: string) {
-		return this.moveAdvance(ctx, id, ['submitted'], 'approved', (advance) => {
-			if (advance.requestedBy === ctx.actorUserId) throw new AdvanceSameActorError();
-			return { approvedBy: ctx.actorUserId, approvedAt: new Date() };
+	/**
+	 * submitted -> approved under K1 (OB9): someone other than the requester,
+	 * or the owner approving their own advance, audited as
+	 * `cash_advance.approved` with `meta.self_approved` in the same
+	 * transaction. Disbursement stays a payment (RO6).
+	 */
+	async approveAdvance(ctx: TAdvanceContext, id: string): Promise<TEmployeeAdvanceSelect> {
+		const advance = await this.getAdvance(ctx.organizationId, id);
+		if (advance.status !== 'submitted') throw new AdvanceStateError(advance.status, 'approved');
+		const verdict = this.verdict(ctx, advance.requestedBy);
+		return this.transactions.run(async (tx) => {
+			const approved =
+				(await this.repo.updateAdvance(ctx.organizationId, id, { status: 'approved', approvedBy: ctx.actorUserId, approvedAt: new Date() }, tx)) ??
+				advance;
+			if (verdict === 'self') {
+				await this.audit?.recordInTx(
+					{
+						actor: { userId: ctx.actorUserId, email: ctx.actorEmail ?? null },
+						action: 'cash_advance.approved',
+						targetType: 'cash_advance',
+						targetId: id,
+						organizationId: ctx.organizationId,
+						meta: AuditWriter.selfApproved({ code: advance.code }),
+					},
+					tx,
+				);
+			}
+			return approved;
 		});
 	}
 
@@ -212,27 +285,24 @@ export class EmployeeAdvanceService {
 		return this.moveSettlement(ctx, id, ['draft'], 'submitted', () => ({ submittedBy: ctx.actorUserId, submittedAt: new Date() }));
 	}
 
-	verifySettlement(ctx: TAdvanceContext, id: string) {
-		return this.moveSettlement(ctx, id, ['submitted'], 'verified', (settlement) => {
-			if (settlement.submittedBy === ctx.actorUserId) throw new AdvanceSameActorError();
-			return { verifiedBy: ctx.actorUserId, verifiedAt: new Date() };
-		});
-	}
-
 	rejectSettlement(ctx: TAdvanceContext, id: string) {
-		return this.moveSettlement(ctx, id, ['submitted', 'verified'], 'rejected', () => ({}));
+		return this.moveSettlement(ctx, id, ['submitted'], 'rejected', () => ({}));
 	}
 
 	cancelSettlement(ctx: TAdvanceContext, id: string) {
 		return this.moveSettlement(ctx, id, ['draft'], 'cancelled', () => ({}));
 	}
 
-	/** verified -> approved: posts the settlement journal and offsets the advance. */
+	/**
+	 * submitted -> approved in one step (RO5): posts the settlement journal
+	 * and offsets the advance. K1: the submitter approves only as the owner,
+	 * audited as `expense_settlement.approved` with `meta.self_approved`.
+	 */
 	async approveSettlement(ctx: TAdvanceContext, id: string): Promise<TExpenseSettlementSelect> {
 		return this.transactions.run(async (tx) => {
 			const settlement = await this.getSettlement(ctx.organizationId, id, tx);
-			if (settlement.status !== 'verified') throw new AdvanceStateError(settlement.status, 'approved');
-			if (settlement.verifiedBy === ctx.actorUserId) throw new AdvanceSameActorError();
+			if (settlement.status !== 'submitted') throw new AdvanceStateError(settlement.status, 'approved');
+			const verdict = this.verdict(ctx, settlement.submittedBy);
 			if (!settlement.employeeAdvanceId) throw new SettlementAdvanceError();
 			const advance = await this.getAdvance(ctx.organizationId, settlement.employeeAdvanceId, tx);
 			if (advance.status !== 'disbursed') throw new SettlementAdvanceError();
@@ -275,6 +345,19 @@ export class EmployeeAdvanceService {
 				{ settledAmount, ...(settledAmount === advance.amount ? { status: 'settled' } : {}) },
 				tx,
 			);
+			if (verdict === 'self') {
+				await this.audit?.recordInTx(
+					{
+						actor: { userId: ctx.actorUserId, email: ctx.actorEmail ?? null },
+						action: 'expense_settlement.approved',
+						targetType: 'expense_settlement',
+						targetId: id,
+						organizationId: ctx.organizationId,
+						meta: AuditWriter.selfApproved({ code: settlement.code, advanceCode: advance.code }),
+					},
+					tx,
+				);
+			}
 			return (
 				(await this.repo.updateSettlement(
 					ctx.organizationId,

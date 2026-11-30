@@ -1664,6 +1664,9 @@ export type TEmployeeAdvance = {
 	purpose: string | null;
 	status: 'draft' | 'submitted' | 'approved' | 'disbursed' | 'settled' | 'cancelled';
 	paymentId: string | null;
+	/** Who requested it and who approved it (K1: equal only for an owner self-approval). */
+	requestedBy: string | null;
+	approvedBy: string | null;
 };
 
 export type TExpenseSettlement = {
@@ -1676,8 +1679,11 @@ export type TExpenseSettlement = {
 	payableAmount: number;
 	paidAmount: number;
 	settlementDate: string | null;
-	status: 'draft' | 'submitted' | 'verified' | 'approved' | 'rejected' | 'paid' | 'cancelled';
+	/** M09-7 (RO5): approval is one step from `submitted`; `verified` is no longer produced. */
+	status: 'draft' | 'submitted' | 'approved' | 'rejected' | 'paid' | 'cancelled';
 	journalEntryId: string | null;
+	submittedBy: string | null;
+	approvedBy: string | null;
 };
 
 export function advancesQueryOptions() {

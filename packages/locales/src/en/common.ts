@@ -117,6 +117,8 @@ const common = {
 	'approval.document.leave': 'a leave request',
 	'approval.document.overtime': 'an overtime request',
 	'approval.document.stockAdjustment': 'a stock adjustment',
+	'approval.document.advance': 'an employee advance',
+	'approval.document.settlement': 'an advance settlement',
 	'export.action': 'Export',
 	'export.running': 'Exporting…',
 	'export.done': 'The Excel file is downloaded.',

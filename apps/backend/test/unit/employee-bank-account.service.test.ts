@@ -21,10 +21,10 @@ const E2 = '0190a1b2-0000-7000-8000-0000000000e2';
 const E3 = '0190a1b2-0000-7000-8000-0000000000e3';
 const ctx: TEmployeeBankAccountContext = { organizationId: 'org-sales', actorUserId: 'hr', allOrganizations: false, canReadPrivate: true };
 
-const employees: Record<string, { id: string; organizationId: string | null; employmentStatus: string }> = {
-	[E1]: { id: E1, organizationId: 'org-sales', employmentStatus: 'active' },
-	[E2]: { id: E2, organizationId: null, employmentStatus: 'active' },
-	[E3]: { id: E3, organizationId: 'org-other', employmentStatus: 'active' },
+const employees: Record<string, { id: string; organizationId: string | null; employmentStatus: string; userId: string | null }> = {
+	[E1]: { id: E1, organizationId: 'org-sales', employmentStatus: 'active', userId: null },
+	[E2]: { id: E2, organizationId: null, employmentStatus: 'active', userId: null },
+	[E3]: { id: E3, organizationId: 'org-other', employmentStatus: 'active', userId: null },
 };
 
 let rows: TCashBankAccountSelect[];

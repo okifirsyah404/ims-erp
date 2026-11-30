@@ -85,6 +85,8 @@ const AUDIT_ACTION_LABELS = {
 	'accounting_period.closed': 'audit.actions.accounting_period.closed',
 	'accounting_period.locked': 'audit.actions.accounting_period.locked',
 	'accounting_period.reopened': 'audit.actions.accounting_period.reopened',
+	// M09-7 (K1): an owner approving the settlement of their own advance.
+	'expense_settlement.approved': 'audit.actions.expense_settlement.approved',
 } as const;
 
 type TAuditActionKey = keyof typeof AUDIT_ACTION_LABELS;
@@ -114,6 +116,7 @@ const TARGET_TYPES = [
 	'leave_request',
 	'overtime_request',
 	'accounting_period',
+	'expense_settlement',
 ] as const;
 
 /** Remembers that the how-to panel was hidden (RF-29), per browser. */

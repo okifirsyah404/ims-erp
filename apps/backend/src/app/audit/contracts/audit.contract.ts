@@ -31,6 +31,8 @@ export const auditQuerySchema = z.object({
 			'cash_advance',
 			'payroll_run',
 			'export',
+			// M09-7: settlement of an advance.
+			'expense_settlement',
 		])
 		.optional(),
 	organizationId: z.string().min(1).optional(),
