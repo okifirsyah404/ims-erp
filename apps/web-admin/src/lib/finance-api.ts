@@ -378,7 +378,10 @@ export function archiveCostCenter(id: string) {
 
 /* ----------------------------- posting rules (ERP-0128) ----------------------------- */
 
-/** Mirrors `POSTING_ROLES` in the backend (`constants/posting-roles.ts`). */
+/**
+ * Mirrors `POSTING_ROLES` in the backend (`constants/posting-roles.ts`), same
+ * order; `test/posting-vocabulary.test.ts` fails when the two drift.
+ */
 export const POSTING_ROLES = [
 	'receivable',
 	'revenue',
@@ -397,6 +400,7 @@ export const POSTING_ROLES = [
 	'cash_receipt',
 	'cash_payment',
 	'wht_payable',
+	'wht_prepaid',
 	'vat_payable',
 	'vat_overpaid',
 	'pph25_payable',
@@ -410,6 +414,10 @@ export const POSTING_ROLES = [
 	'pph21_payable',
 	'bpjs_payable',
 	'employee_receivable',
+	'employee_advance',
+	'disposal_receivable',
+	'asset_disposal_gain',
+	'asset_disposal_loss',
 	'fixed_asset',
 	'accumulated_depreciation',
 	'depreciation_expense',
@@ -442,6 +450,10 @@ export const POSTING_EVENT_TYPES = [
 	'finance.tax_paid',
 	'payroll.approved',
 	'payroll.paid',
+	'finance.advance_settled',
+	'finance.asset_capitalized',
+	'finance.asset_depreciated',
+	'finance.asset_disposed',
 ] as const;
 export type TPostingEventType = (typeof POSTING_EVENT_TYPES)[number];
 

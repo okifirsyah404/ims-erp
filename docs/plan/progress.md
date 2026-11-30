@@ -85,6 +85,16 @@ commit each).**
    old logic); harnesses in `cost-reports`/`gl-foundation` pass the new
    argument. `cd apps/backend && bunx tsc --noEmit` exit 0; `bun test` 1872
    pass. `docs/database/` reviewed and unchanged (no schema change).
+4. Web posting vocabulary drifted from the backend: five roles (`wht_prepaid`,
+   `employee_advance`, `disposal_receivable`, `asset_disposal_gain`,
+   `asset_disposal_loss`) and four events (`finance.advance_settled`,
+   `finance.asset_capitalized`, `finance.asset_depreciated`,
+   `finance.asset_disposed`) were missing from `lib/finance-api.ts`; the events
+   had no labels. Lists aligned in backend order, event labels added en/id,
+   new `test/posting-vocabulary.test.ts` compares the web lists with the
+   backend constants and checks every label (fails with the old lists).
+   `bun test test/posting-vocabulary.test.ts` - 3 pass; locales 110 pass;
+   web-admin tsc exit 0.
 
 **Next task.** Push `feat/erp-0215-write-off-expense` and open its PR; set
 M09-3 and M09-4 to ✅ in `peta-kode-oki.md`; then No 4 P7-7.
