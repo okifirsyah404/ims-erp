@@ -12,6 +12,7 @@ import { seedProduct } from './seed/product.seeder';
 import { seedWarehouse } from './seed/warehouse.seeder';
 import { seedInventory } from './seed/inventory.seeder';
 import { seedWarehouseManagers } from './seed/warehouse-managers.seeder';
+import { seedBorrowingDemo } from './seed/borrowing-demo.seeder';
 import { seedFinance } from './seed/finance.seeder';
 import { seedChartOfAccounts } from './seed/chart-of-accounts.seeder';
 import { seedTax } from './seed/tax.seeder';
@@ -91,6 +92,9 @@ export async function runSeeders(): Promise<void> {
 	// Needs the live warehouse rows above and the seeded `warehouse` role
 	// account from `seedOrganizationMembers` (ADR-0017).
 	await seedWarehouseManagers();
+	// M06-1: an approved, not yet issued request (its unit leaves the borrowable
+	// list) and a shelved unit; needs the fleet above and Fahri/Agus (dev only).
+	await seedBorrowingDemo();
 	// COA first: `seedFinance` links the cash/bank accounts to its `1-1xxx` rows.
 	await seedChartOfAccounts();
 	await seedFinance();

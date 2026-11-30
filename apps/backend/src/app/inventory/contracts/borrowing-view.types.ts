@@ -64,6 +64,28 @@ export type TBorrowingView = TBorrowingRequestSelect & {
 	guestIdentityRedacted: boolean;
 };
 
+/**
+ * One unit a borrower may request (M06-1, OD1/X7): identity and location only.
+ *
+ * @remarks
+ * Deliberately carries **no value column** (acquisition cost, book value,
+ * salvage value, depreciation): the list is guarded by `asset_borrowing:create`,
+ * not `asset:read`, so it must never become a back door into the register.
+ */
+export type TBorrowableUnit = {
+	id: string;
+	code: string;
+	name: string;
+	serialNumber: string | null;
+	warehouseId: string | null;
+	storageId: string | null;
+	locationDescription: string | null;
+	/** Resolved through the warehouse module; `null` when unknown or archived. */
+	warehouseName: string | null;
+	/** The storage (bin) name, or its code; `null` when not placed in one. */
+	storageName: string | null;
+};
+
 /** Result of one sweep pass. */
 export type TSweepResult = {
 	/** Items marked late, or requests whose PII was nulled. */

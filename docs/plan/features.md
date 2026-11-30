@@ -1089,6 +1089,15 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   finance and admin errors, bulk row errors and guard refusals follow the UI
   language. Open: invitation claim, file upload, `en` view.
 
+- ERP-0217 M06-1 borrowable unit list (2026-11-30, **in progress**, branch
+  `feat/erp-0217-borrowable-units`): the borrowing form picks units from a
+  searchable list of units ready to borrow (ready, in a warehouse, not on an
+  approved request), with warehouse and shelf but no asset value, so
+  technicians, project managers, freelancers and now the warehouse role can
+  raise requests without access to the asset register. The warehouse cannot
+  issue a request it raised itself before someone else approves it.
+  Verified: backend 1896, locales 110, lint 0 errors, tsc, seed twice.
+  **Browser UAT not done.** Draft PR #222.
 - ERP-0216 L-12-D opening data imports (2026-11-30, verified): customer
   companies, suppliers, products, opening stock (as a draft adjustment for
   approval) and employees (without a login, invited later) are imported from

@@ -121,3 +121,18 @@ export class BorrowingSelfApprovalForbiddenError extends AppError {
 		);
 	}
 }
+
+/**
+ * The caller tried to issue a still-`requested` request they raised, without
+ * the approve bypass (M06-1): issuing from `requested` approves implicitly, so
+ * a requester holding only `issue` would approve their own request.
+ */
+export class BorrowingSelfIssueForbiddenError extends AppError {
+	constructor() {
+		super(
+			403,
+			'assets.borrowingSelfIssueForbidden',
+			'You cannot issue a request you raised before someone else approves it',
+		);
+	}
+}

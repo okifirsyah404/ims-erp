@@ -1,7 +1,7 @@
 import { DRIZZLE_TOKEN } from '@di/provider';
 import { warehouseStorages } from '@drizzle/schemas/warehouse.schema';
 import type { BunSQLDatabase } from 'drizzle-orm/bun-sql/postgres';
-import { and, asc, eq, isNull } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
 import { inject, injectable } from 'tsyringe';
 import type {
 	IWarehouseStorageRepository,
@@ -57,6 +57,26 @@ export class WarehouseStorageRepository
 			)
 			.limit(1);
 		return row ?? null;
+	}
+
+	/** @inheritdoc */
+	async findLabelsByIds(
+		ids: string[],
+	): Promise<Array<{ id: string; code: string; name: string | null }>> {
+		if (ids.length === 0) return [];
+		return this.database
+			.select({
+				id: warehouseStorages.id,
+				code: warehouseStorages.code,
+				name: warehouseStorages.name,
+			})
+			.from(warehouseStorages)
+			.where(
+				and(
+					inArray(warehouseStorages.id, ids),
+					isNull(warehouseStorages.deletedAt),
+				),
+			);
 	}
 
 	/** Fetches one alive storage by warehouse + code. */

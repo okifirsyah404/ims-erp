@@ -3132,7 +3132,7 @@ Hasil:
 - Data pribadi karyawan yang tersimpan di akun (jenis kelamin, tanggal lahir,
   status nikah) diisi setelah diundang.
 - UAT: [`5-pengerjaan/uat/L-12-D.md`](5-pengerjaan/uat/L-12-D.md), 7/7 Valid.
-
+
 ## 2026-11-30 - UAT browser B-39 dan B-48, perbaikan B-39-F1
 
 - **B-39**: Pengaturan → Penggajian, halaman Gaji (rincian potongan, Ubah
@@ -3145,3 +3145,29 @@ Hasil:
   makan menunggu M09-19.
 - **M12-14-D**: ✅, karena langkah 8 `uat/M12-14.md` sudah Valid di browser.
 - PDF slip gaji belum dibuka (perlu menyetujui periode November di dev).
+
+## 2026-11-30 - M06-1 Daftar unit yang bisa dipinjam dikerjakan (ERP-0217), belum UAT browser
+
+Branch `feat/erp-0217-borrowable-units`. Grill 30/11 lewat opencode question,
+keputusan pemilik di sesi kerja (menyimpang dari entri, dicatat di "Catatan
+pengerjaan" entri M06-1):
+- **Gudang diberi `asset_borrowing:create`** supaya bisa membuat pengajuan
+  dari form (entri menyebut Gudang, tetapi hak P7-4 belum ada).
+- **Serah sendiri ditolak:** Gudang punya `issue`, dan menyerahkan pengajuan
+  `requested` buatannya sendiri sama dengan menyetujui diam-diam. Pengecualian
+  sementara pemegang `approve`; M06-2 (K1) menyempitkannya ke Pemilik.
+- **Nama rak** tampil lewat kontrak baru modul warehouse; minta tinjauan
+  Dafrin (modul warehouse dan `packages/common`).
+- Organisasi tunggal (K12) tidak mengubah aturan: daftar memakai organisasi
+  sesi atau unit tanpa organisasi, sama dengan saat membuat pengajuan.
+
+Hasil: daftar unit siap pinjam (berstatus Siap, ada di gudang, belum masuk
+pengajuan disetujui) dengan pencarian, lokasi `Gudang / Rak`, tanpa nilai aset;
+teks bantuan kolom Unit dan keadaan kosong (id/en); seeder akun Fahri dan
+pengajuan `PJM-SEED-001`. Cek otomatis hijau (backend 1896, locale 110, lint
+0 error, tsc, `validate-dbml` OK, seed dua kali di database buangan).
+
+**UAT browser belum dijalankan** (arahan Oki).
+[`5-pengerjaan/uat/M06-1.md`](5-pengerjaan/uat/M06-1.md) memuat 6 langkah;
+pemeriksaan sementara lewat browser jarak jauh dan HTTP dicatat sebagai
+bukan pengganti. Peta kode no. 22 🔄. PR draf #222 (menunggu UAT browser).

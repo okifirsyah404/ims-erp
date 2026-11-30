@@ -699,8 +699,11 @@ export const erpRoleGrants: Record<ErpRoleName, ErpPermissionRequest> = {
 		// B4 (P7-4): reads the orders behind goods in and goods out.
 		purchase_order: ['read'],
 		sales_order: ['read'],
+		// M06-1 (OD1): raises requests from the borrowable unit list. Issuing a
+		// still-`requested` request it raised itself is refused by the service.
 		asset_borrowing: [
 			'read',
+			'create',
 			'update',
 			'issue',
 			'return',

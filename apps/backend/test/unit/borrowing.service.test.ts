@@ -22,6 +22,7 @@ import type { TTx } from '@drizzle/types';
 import type { TBorrowingActor, TBorrowingCreateInput } from '../../src/app/inventory/contracts/borrowing-view.types';
 import {
 	BorrowingSelfApprovalForbiddenError,
+	BorrowingSelfIssueForbiddenError,
 	BorrowingTransitionError,
 	UnitNotAvailableError,
 	UnitNotOnBorrowingError,
@@ -31,6 +32,7 @@ import { BorrowingService, monthsBefore } from '../../src/app/inventory/services
 
 const ORG = 'org-1';
 const WH = '0190a1b2-0000-7000-8000-0000000000w1';
+const BIN = '0190a1b2-0000-7000-8000-0000000000b1';
 const staff: TBorrowingActor = { actorUserId: 'staff', canApprove: false, canIssue: false, canSeeGuestPii: true };
 const manager: TBorrowingActor = { actorUserId: 'manager', canApprove: true, canIssue: true, canSeeGuestPii: true };
 const viewer: TBorrowingActor = { actorUserId: 'viewer', canApprove: false, canIssue: false, canSeeGuestPii: false };
@@ -48,6 +50,7 @@ function world() {
 	const events: (TBorrowingEventInsert & { id: string })[] = [];
 	const movements: { id: string; movementType: string; itemId: string; referenceId?: string | null }[] = [];
 	const toolSetStatus = new Map<string, string>();
+	const borrowableRequests: { page: number; limit: number; organizationId: string; search?: string }[] = [];
 	let codes = 0;
 
 	const unit = (patch: Partial<TItemSelect> = {}): TItemSelect => {
@@ -146,6 +149,30 @@ function world() {
 			const row = items.find((item) => item.id === iid && !item.markedLateAt);
 			return row ? Object.assign(row, { markedLateAt: at }) : null;
 		},
+		/**
+		 * Mirrors the SQL rule (M06-1) so the service is tested against the same
+		 * definition of "borrowable"; the query itself is proved by the UAT.
+		 */
+		paginateBorrowableUnits: async (request: { page: number; limit: number; organizationId: string; search?: string }) => {
+			borrowableRequests.push(request);
+			const reserved = new Set(
+				items
+					.filter((row) => !row.borrowingId && requests.find((r) => r.id === row.borrowingRequestId)?.status === 'approved')
+					.map((row) => row.itemId),
+			);
+			const data = [...units.values()]
+				.filter(
+					(row) =>
+						(row.organizationId === request.organizationId || row.organizationId === null) &&
+						row.status === 'ready' &&
+						row.warehouseId !== null &&
+						!reserved.has(row.id),
+				)
+				// The real query selects identity/location columns only; the
+				// double returns the whole row so the service projection is tested.
+				.map((row) => ({ ...row }));
+			return { meta: { page: request.page, limit: request.limit, total: data.length, totalPages: 1 }, data };
+		},
 	};
 	const requestEventRepo = {
 		append: async (event: TBorrowingRequestEventInsert) => {
@@ -211,6 +238,12 @@ function world() {
 	const numbering = { next: async (type: string) => `${type}-${++codes}` };
 	const audit = { record: async () => {} } as never;
 	const transactions = { run: <T>(work: (tx: TTx) => Promise<T>) => work({} as TTx) };
+	const warehouses = {
+		getNameMap: async (ids: string[]) =>
+			new Map(ids.filter((wid) => wid === WH).map((wid) => [wid, 'Main warehouse'])),
+		getStorageNameMap: async (ids: string[]) =>
+			new Map(ids.filter((sid) => sid === BIN).map((sid) => [sid, 'Rack A-01'])),
+	};
 
 	const requestService = new BorrowingRequestService(
 		requestRepo as never,
@@ -223,6 +256,7 @@ function world() {
 		numbering,
 		audit,
 		transactions,
+		warehouses,
 	);
 	const service = new BorrowingService(
 		requestService,
@@ -238,7 +272,7 @@ function world() {
 		audit,
 		transactions,
 	);
-	return { unit, requests, borrowings, items, requestEvents, events, movements, toolSetStatus, requestService, service, units };
+	return { unit, requests, borrowings, items, requestEvents, events, movements, toolSetStatus, requestService, service, units, borrowableRequests };
 }
 
 const input = (itemIds: string[], extra: Partial<TBorrowingCreateInput> = {}): TBorrowingCreateInput => ({
@@ -331,6 +365,7 @@ describe('borrowing request', () => {
 				{ next: async () => 'BRW-1' },
 				{ record: async () => {} } as never,
 				{ run: <T>(work: (tx: TTx) => Promise<T>) => work({} as TTx) },
+				{} as never,
 			);
 			return withSet.create(input([], { toolSetId: 'kit-1' }), ORG, staff);
 		})();
@@ -339,10 +374,103 @@ describe('borrowing request', () => {
 	});
 });
 
+describe('borrowable unit list (M06-1)', () => {
+	let w: ReturnType<typeof world>;
+	beforeEach(() => {
+		w = world();
+	});
+
+	const VALUE_KEYS = ['acquisitionCost', 'bookValue', 'salvageValue', 'accumulatedDepreciation', 'acquisitionDate', 'currencyCode'];
+
+	test('passes the tenant, search and page to the repository', async () => {
+		await w.requestService.listAvailableUnits({ page: 2, limit: 10, organizationId: ORG, search: 'drill' });
+		expect(w.borrowableRequests).toEqual([{ page: 2, limit: 10, organizationId: ORG, search: 'drill' }]);
+	});
+
+	test('lists ready, placed units with warehouse and storage names, never asset value', async () => {
+		const placed = w.unit({
+			name: 'Drill',
+			serialNumber: 'SN-1',
+			storageId: BIN,
+			locationDescription: null,
+			acquisitionCost: 1_500_000_00,
+			bookValue: 1_000_000_00,
+			salvageValue: 0,
+			accumulatedDepreciation: 500_000_00,
+		} as Partial<TItemSelect>);
+		const page = await w.requestService.listAvailableUnits({ page: 1, limit: 20, organizationId: ORG });
+		expect(page.data).toHaveLength(1);
+		expect(page.data[0]).toEqual({
+			id: placed.id,
+			code: placed.code,
+			name: 'Drill',
+			serialNumber: 'SN-1',
+			warehouseId: WH,
+			storageId: BIN,
+			locationDescription: null,
+			warehouseName: 'Main warehouse',
+			storageName: 'Rack A-01',
+		});
+		for (const key of VALUE_KEYS) expect(page.data[0]).not.toHaveProperty(key);
+	});
+
+	test('hides borrowed, warehouse-less and foreign units, and units on an approved request not yet issued', async () => {
+		const free = w.unit();
+		w.unit({ status: 'borrowed' });
+		w.unit({ warehouseId: null });
+		w.unit({ organizationId: 'other-org' });
+		const reserved = w.unit();
+		const view = await w.requestService.create(input([reserved.id]), ORG, staff);
+		await w.requestService.approve(view.id, ORG, manager);
+
+		const page = await w.requestService.listAvailableUnits({ page: 1, limit: 20, organizationId: ORG });
+		expect(page.data.map((row) => row.id)).toEqual([free.id]);
+	});
+
+	test('a unit on a request that is only requested stays listed; the approver decides', async () => {
+		const a = w.unit();
+		await w.requestService.create(input([a.id]), ORG, staff);
+		const page = await w.requestService.listAvailableUnits({ page: 1, limit: 20, organizationId: ORG });
+		expect(page.data.map((row) => row.id)).toEqual([a.id]);
+	});
+
+	test('an organization-less unit is listed, as create accepts it', async () => {
+		const global = w.unit({ organizationId: null });
+		const page = await w.requestService.listAvailableUnits({ page: 1, limit: 20, organizationId: ORG });
+		expect(page.data.map((row) => row.id)).toEqual([global.id]);
+	});
+
+	test('unknown warehouse or storage ids resolve to null names', async () => {
+		w.unit({ warehouseId: 'unknown-wh', storageId: 'unknown-bin' });
+		const page = await w.requestService.listAvailableUnits({ page: 1, limit: 20, organizationId: ORG });
+		expect(page.data[0]).toMatchObject({ warehouseName: null, storageName: null });
+	});
+});
+
 describe('borrowing (issue and return)', () => {
 	let w: ReturnType<typeof world>;
 	beforeEach(() => {
 		w = world();
+	});
+
+	test('M06-1: a requester holding issue but not approve cannot issue their own requested request', async () => {
+		const warehouse: TBorrowingActor = { actorUserId: 'wh', canApprove: false, canIssue: true, canSeeGuestPii: true };
+		const own = await w.requestService.create(input([w.unit().id]), ORG, warehouse);
+		await expect(w.service.issue(own.id, ORG, warehouse)).rejects.toBeInstanceOf(BorrowingSelfIssueForbiddenError);
+		expect(w.borrowings).toHaveLength(0);
+		expect(w.movements).toHaveLength(0);
+
+		// Once someone else approves, the same person issues it.
+		await w.requestService.approve(own.id, ORG, manager);
+		expect((await w.service.issue(own.id, ORG, warehouse)).borrowing).toMatchObject({ status: 'issued', issuedBy: 'wh' });
+
+		// Someone else's requested request: the issue privilege still skips approval.
+		const other = await w.requestService.create(input([w.unit().id]), ORG, staff);
+		expect((await w.service.issue(other.id, ORG, warehouse)).borrowing).toMatchObject({ status: 'issued' });
+
+		// The approve bypass (owner/PM today, owner only after M06-2) still issues its own.
+		const managers = await w.requestService.create(input([w.unit().id]), ORG, manager);
+		expect((await w.service.issue(managers.id, ORG, manager)).borrowing).toMatchObject({ status: 'issued' });
 	});
 
 	test('issue needs approval unless the caller may skip it; it creates the borrowing and the movements', async () => {

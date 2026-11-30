@@ -35,6 +35,7 @@ import {
 	BorrowingHasNoItemsError,
 	BorrowingItemNotFoundError,
 	BorrowingNotFoundError,
+	BorrowingSelfIssueForbiddenError,
 	BorrowingTransitionError,
 	UnitNotAvailableError,
 	UnitNotOnBorrowingError,
@@ -149,6 +150,7 @@ export class BorrowingService {
 	 * Creates the `borrowings` row (code `BRW-...`, unique per request).
 	 *
 	 * @throws {BorrowingTransitionError} When the request cannot be issued
+	 * @throws {BorrowingSelfIssueForbiddenError} When the requester issues their own `requested` request without the approve bypass
 	 * @throws {UnitNotAvailableError} When a unit is no longer `ready`
 	 */
 	async issue(
@@ -159,6 +161,18 @@ export class BorrowingService {
 		const request = await this.requestService.requireRequest(requestId, organizationId);
 		if (request.status === 'requested' && !actor.canIssue && !actor.canApprove) {
 			throw new BorrowingTransitionError(request.status, 'issued');
+		}
+		// M06-1: issuing from `requested` approves implicitly, so a requester who
+		// holds `issue` but not `approve` (warehouse, since it may raise requests)
+		// would approve their own request. The bypass stays `canApprove`, like
+		// `approve`; M06-2 (K1) narrows both to the owner.
+		if (
+			request.status === 'requested' &&
+			!actor.canApprove &&
+			request.requestedBy !== null &&
+			request.requestedBy === actor.actorUserId
+		) {
+			throw new BorrowingSelfIssueForbiddenError();
 		}
 		if (request.status !== 'requested' && request.status !== 'approved') {
 			throw new BorrowingTransitionError(request.status, 'issued');

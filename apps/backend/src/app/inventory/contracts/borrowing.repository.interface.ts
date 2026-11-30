@@ -45,6 +45,26 @@ export type TBorrowingPaginationRequest = {
 	search?: string;
 };
 
+/** Pagination and filters of the borrowable unit list (M06-1). */
+export type TBorrowableUnitPaginationRequest = {
+	page: number;
+	limit: number;
+	organizationId: string;
+	/** Matches the unit code, name or serial number. */
+	search?: string;
+};
+
+/** One borrowable unit as stored: no value columns, no resolved names. */
+export type TBorrowableUnitRow = {
+	id: string;
+	code: string;
+	name: string;
+	serialNumber: string | null;
+	warehouseId: string | null;
+	storageId: string | null;
+	locationDescription: string | null;
+};
+
 /** An item that is due but not yet returned, late, or lost. */
 export type TDueBorrowingItem = {
 	item: TBorrowingItemSelect;
@@ -145,6 +165,15 @@ export interface IBorrowingItemRepository {
 
 	/** Marks one item late, only while it is still unmarked. */
 	markLate(id: string, at: Date): Promise<TBorrowingItemSelect | null>;
+
+	/**
+	 * One page of units that may be requested (M06-1): `ready`, placed in a
+	 * warehouse, alive, in the organization or organization-less, and not on an
+	 * `approved` request that has not been issued yet.
+	 */
+	paginateBorrowableUnits(
+		request: TBorrowableUnitPaginationRequest,
+	): Promise<TPaginationResult<TBorrowableUnitRow>>;
 }
 
 /** Persistence port for `inventory.borrowing_events` (append-only). */

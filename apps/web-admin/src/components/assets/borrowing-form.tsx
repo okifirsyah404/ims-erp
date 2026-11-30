@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -13,7 +13,7 @@ import {
 	CardTitle,
 } from '@ims-erp/ui/components/card';
 import { DatePicker } from '@ims-erp/ui/components/date-picker';
-import { Field, FieldGroup } from '@ims-erp/ui/components/field';
+import { Field, FieldDescription, FieldGroup } from '@ims-erp/ui/components/field';
 import { FieldLabel } from '@/components/form/field-label';
 import { Input } from '@ims-erp/ui/components/input';
 import { NativeSelect } from '@ims-erp/ui/components/native-select';
@@ -21,12 +21,13 @@ import {
 	BORROWING_PURPOSES,
 	GUEST_ID_TYPES,
 	createBorrowing,
+	type TBorrowableUnit,
 	type TBorrowerInput,
 	type TBorrowingItemInput,
 	type TBorrowingPurpose,
 	type TGuestIdType,
 } from '@/lib/borrowing-api';
-import { assetsQueryOptions } from '@/lib/asset-api';
+import { UnitCombobox, borrowableUnitLabel } from '@/components/assets/unit-combobox';
 import { toast } from '@/components/toast';
 import { CountryPhoneField } from '@/components/form/country-phone-field';
 
@@ -55,9 +56,11 @@ let nextKey = 1;
  * only the active branch's fields are sent; the backend rejects a mixed body at
  * the edge rather than trusting this form to be careful.
  *
- * The unit picker lists assets that are currently `ready`; the backend
- * re-checks availability and custody under guard, so the list is a convenience
- * rather than a second source of truth.
+ * The unit picker ({@link UnitCombobox}, M06-1) lists units ready to borrow
+ * from an endpoint guarded by `asset_borrowing:create`, so a technician needs no
+ * `asset:read` and never sees asset value. The backend re-checks availability
+ * and custody under guard, so the list is a convenience rather than a second
+ * source of truth.
  */
 export function BorrowingForm() {
 	const { t } = useTranslation(['assets', 'common']);
@@ -78,16 +81,13 @@ export function BorrowingForm() {
 	const [dueAt, setDueAt] = useState('');
 	const [notes, setNotes] = useState('');
 	const [units, setUnits] = useState<TUnitDraft[]>([]);
-	const [unitSelect, setUnitSelect] = useState('');
-
-	const readyAssets = useQuery(
-		assetsQueryOptions({ page: 1, limit: 100, status: 'ready' }),
-	);
+	const [unitPick, setUnitPick] = useState<TBorrowableUnit | null>(null);
 
 	const creation = useMutation({
 		mutationFn: (input: Parameters<typeof createBorrowing>[0]) =>
 			createBorrowing(input),
 		onSuccess: () => {
+			// Also refreshes the unit picker (`['assets', 'borrowings', 'available-units']`).
 			void queryClient.invalidateQueries({ queryKey: ['assets'] });
 			toast.success(t('assets:borrowingForm.created'));
 			setUnits([]);
@@ -121,18 +121,17 @@ export function BorrowingForm() {
 	}
 
 	function addUnit() {
-		if (unitSelect === '') return;
-		if (units.some((unit) => unit.itemId === unitSelect)) return;
-		const asset = readyAssets.data?.rows.find((row) => row.id === unitSelect);
+		if (!unitPick) return;
+		if (units.some((unit) => unit.itemId === unitPick.id)) return;
 		setUnits((current) => [
 			...current,
 			{
 				key: nextKey++,
-				itemId: unitSelect,
-				label: asset ? `${asset.code} · ${asset.name}` : unitSelect,
+				itemId: unitPick.id,
+				label: borrowableUnitLabel(unitPick),
 			},
 		]);
-		setUnitSelect('');
+		setUnitPick(null);
 	}
 
 	function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -342,32 +341,24 @@ export function BorrowingForm() {
 
 						<Field>
 							<FieldLabel htmlFor='unitInput'>
-								{t('assets:borrowings.serial')}
+								{t('assets:borrowingForm.units')}
 							</FieldLabel>
-							<p className='text-xs text-muted-foreground'>
+							<FieldDescription>
 								{t('assets:borrowingForm.unitsDescription')}
-							</p>
+							</FieldDescription>
 							<div className='flex gap-2'>
-								<NativeSelect
+								<UnitCombobox
 									id='unitInput'
-									value={unitSelect}
-									onChange={(event) => setUnitSelect(event.target.value)}
+									value={unitPick}
+									onChange={setUnitPick}
+									excludeIds={units.map((unit) => unit.itemId)}
+								/>
+								<Button
+									type='button'
+									variant='secondary'
+									onClick={addUnit}
+									disabled={!unitPick}
 								>
-									<option value=''>
-										{t('assets:borrowingForm.searchUnits')}
-									</option>
-									{(readyAssets.data?.rows ?? [])
-										.filter(
-											(asset) =>
-												!units.some((unit) => unit.itemId === asset.id),
-										)
-										.map((asset) => (
-											<option key={asset.id} value={asset.id}>
-												{asset.code} · {asset.name}
-											</option>
-										))}
-								</NativeSelect>
-								<Button type='button' variant='secondary' onClick={addUnit}>
 									{t('assets:borrowingForm.addUnit')}
 								</Button>
 							</div>
