@@ -3300,3 +3300,13 @@ layar belum dilihat. Peta kode no. 23 🔄.
 - Untuk Dafrin: teks notifikasi B-44 masih berbahasa Inggris; penawaran
   seeder PH-SPH tidak punya catatan registri dokumen (tautan PDF 422).
 - Produksi (server, akun SMTP, backup harian) menunggu Aqim.
+
+## 2026-12-01 - UAT browser M12-2 dan M12-14
+
+- M12-2 (satu organisasi) Valid semua: portal karyawan menampilkan kartu
+  organisasi tanpa menu, dan pengguna yang diundang masuk dengan peran yang
+  dipilih. Status ✅.
+- M12-14 langkah 6 Valid: klik notifikasi "bergabung dengan organisasi"
+  membuka dasbor. Sisa: langkah 9 menunggu keputusan Oki, unggah logo, dan
+  uji 409 pemilik terakhir.
+- PH-UNDANG: klik Unggah file masih perlu dicoba manual.

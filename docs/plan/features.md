@@ -1438,7 +1438,7 @@ Validation, toast and cache invalidation unchanged. Implemented; browser: dialog
   "M12 T30".
 - Reports UI: `/reports` renders `ReportsPage` (was a stub). Evidence: progress
   2026-11-15 "M12 T30".
-- Single organization — ERP-0179, M12-2 (K12, 2026-11-28, implemented):
+- Single organization — ERP-0179, M12-2 (K12, 2026-11-28, implemented; UAT all Valid 2026-12-01):
   organization creation is closed (`OrganizationAlreadyExistsError` 409,
   `organization.singleOrganization`; plugin `allowUserToCreateOrganization`
   returns false), the web-admin sidebar and employee portal show a static

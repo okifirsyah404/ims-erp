@@ -55,6 +55,8 @@ belum Valid semua) · ✅ Selesai (sudah di `main` dan UAT Valid semua) ·
 Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 2026-11-29 dari riwayat merge dan file `uat/`.
 
+**Ringkasan 2026-12-01 (UAT browser M12-2, M12-14):** ✅ 5 dari 46 · 🧪 3 · 🔄 7 · ⬜ 30 · ❌ 1. M12-2 ✅ (portal karyawan + klaim undangan Valid); M12-14 langkah 6 Valid, tinggal langkah 9 (keputusan Oki), unggah logo dan 409; PH-UNDANG tinggal klik Unggah file (manual).
+
 **Ringkasan 2026-11-30 (P7-7):** ✅ 4 dari 46 · 🧪 4 · 🔄 7 · ⬜ 30 · ❌ 1. P7-7 bagian dev selesai (Chromium di image, compose dev RustFS + Mailpit, `MAIL_SMTP_*`, scheduler, batas login).
 
 **Ringkasan 2026-11-30 (PH-UNDANG putaran 3):** ✅ 3 dari 46 · 🧪 4 · 🔄 7 · ⬜ 31 · ❌ 1. PH-UNDANG: klaim dari email dan `en` Valid, F6–F7 diperbaiki (ERP-0222); tinggal klik Unggah file.
@@ -74,7 +76,7 @@ Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 | 3 | [P7-4](#p7-4-hak-role-baru-tinggi-k2-k2b-k2d-ro1-ro4-oa8-oa12-kl-6-kl-10-b4) | Hak role baru | Tinggi | — | ✅ #185 · [UAT](uat/P7-4.md) |
 | 4 | [P7-7](#p7-7-server-siap-pakai-dan-batas-login-tinggi-nm-5-nm-6-l-10-l-11) | Server siap pakai + batas login | Tinggi | — (bagian dev); Aqim: server dan SMTP untuk produksi | ✅ PR (ERP-0221) · [UAT](uat/P7-7.md) |
 | 5 | [M12-14](#m12-14-ubah-role-dari-halaman-pengguna--bug-form-karyawan-tinggi-kf-r1-kf-r2) | Ubah role dari halaman Pengguna + bug form karyawan | Tinggi | P7-1, P7-4 | 🧪 #178, #198 · [UAT](uat/M12-14.md) |
-| 6 | [M12-2](#m12-2-k12-satu-organisasi-tambah-organisasi-dimatikan-tinggi-oa1-oa2) | K12: satu organisasi, tambah organisasi dimatikan | Tinggi | P7-4 | 🧪 #178 · [UAT](uat/M12-2.md) |
+| 6 | [M12-2](#m12-2-k12-satu-organisasi-tambah-organisasi-dimatikan-tinggi-oa1-oa2) | K12: satu organisasi, tambah organisasi dimatikan | Tinggi | P7-4 | ✅ #178 · [UAT](uat/M12-2.md) |
 | 7 | [PH-UNDANG](#ph-undang-pengguna--undang-tinggi-oa12-oa13-k12) | Pengguna / Undang | Tinggi | M12-2, P7-4 | 🧪 #210, #213; F6–F7 `fix/ph-undang-claim-accepted` (ERP-0222) · [UAT](uat/PH-UNDANG.md) |
 | 8 | [M12-15](#m12-15-atur-ulang-kata-sandi-oleh-admin-tinggi-kf-r3) | ~~Atur ulang kata sandi oleh admin~~ **Dibatalkan 29/11 (Oki)** | — | — (tidak dikerjakan) | ❌ Dibatalkan |
 | 9 | [PH-MASUK](#ph-masuk-halaman-masuk-tanpa-google-pesan-nonaktif-tinggi-k13-oa3-oa14) | Masuk tanpa Google, pesan nonaktif | Tinggi | — | ⬜ |
@@ -473,14 +475,14 @@ Sama dengan [P7-1](#p7-1-audit-di-dalam-transaksi-tinggi-oa5oa7-l-1). Bagian eks
 > `multi-organization.test.ts` dipangkas/dihapus. Tombol Tambah dihapus dari
 > halaman Organisasi dan sidebar (bukan hanya disembunyikan). ADR: ADR-0031.
 
-**Progres:** 🧪 UAT terbuka: PR #178 (ERP-0179) sudah di `main`; [`uat/M12-2.md`](uat/M12-2.md) langkah 1, 2, dan 4 belum diuji di browser (langkah 4 bergantung PH-UNDANG).
+**Progres:** ✅ Selesai: PR #178 (ERP-0179) di `main`; [`uat/M12-2.md`](uat/M12-2.md) Valid semua (portal karyawan dan klaim undangan diuji 2026-12-01).
 
 - [x] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
 - [x] Kode + test sesuai "File yang diubah"
 - [x] Locale `en`/`id` + teks bantuan RF-28–RF-34
 - [x] Seeder diperbarui dan dijalankan dua kali (A-10) (tidak ada seeder baru di PR)
 - [x] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
-- [ ] UAT [`uat/M12-2.md`](uat/M12-2.md) Valid semua, perbaikan tertutup
+- [x] UAT [`uat/M12-2.md`](uat/M12-2.md) Valid semua, perbaikan tertutup
 - [x] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
 - [x] PR di-merge ke `main`: #178
 
@@ -573,7 +575,7 @@ Sama dengan [P7-4](#p7-4-hak-role-baru-tinggi-k2-k2b-k2d-ro1-ro4-oa8-oa12-kl-6-k
 > - Seeder tidak berubah (Bilal sudah 4 role + baris karyawan).
 > - UAT langkah 7–11 ditambahkan.
 
-**Progres:** 🧪 UAT terbuka: PR #178 (KF-R1) dan #198 (KF-R2), ERP-0180, sudah di `main`; [`uat/M12-14.md`](uat/M12-14.md) langkah 1, 2, dan 4–11 belum diuji di browser.
+**Progres:** 🧪 UAT terbuka: PR #178 (KF-R1) dan #198 (KF-R2), ERP-0180, sudah di `main`; [`uat/M12-14.md`](uat/M12-14.md) langkah 1–8, 10, 11 Valid (browser 30/11 dan 1/12); terbuka: langkah 9 (keputusan Oki, F9), unggah logo (langkah 2), 409 pemilik terakhir (langkah 3).
 
 - [x] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
 - [x] Kode + test sesuai "File yang diubah"
