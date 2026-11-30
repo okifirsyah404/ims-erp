@@ -3,7 +3,7 @@
  * ap_open_items), supplier payment execution (cash out = DR AP / CR cash) and
  * AP aging. Real posting service over fake repos (same harness as F4).
  */
-import { fixturePostingRules } from './posting-rules.fixture';
+import { fixturePostingRules, LEGACY_FIXTURE_CODES } from './posting-rules.fixture';
 import 'reflect-metadata';
 import { PaymentAllocationMixedError, PaymentWithholdingError } from '../../src/app/payment/errors/payment.errors';
 import { beforeEach, describe, expect, test } from 'bun:test';
@@ -69,7 +69,10 @@ function makeHarness() {
 		['acc-exp', account('acc-exp', '5-1000', { name: 'Operating expense', accountType: 'expense', normalBalance: 'debit' })],
 		['acc-tax-in', account('acc-tax-in', '1-1800', { name: 'Input tax' })],
 		['acc-cash-gl', account('acc-cash-gl', '1-1100', { name: 'Cash GL' })],
+		['acc-pph23', account('acc-pph23', '2-1320', { name: 'PPh 23 payable', accountType: 'liability', normalBalance: 'credit' })],
 	]);
+	// M09-3: the withholding payable resolves like the other fixture roles.
+	const ruleCodes = { ...LEGACY_FIXTURE_CODES, wht_payable: '2-1320' };
 	const periods = new Map<string, TAccountingPeriodSelect>([
 		[
 			'per-2026-01',
@@ -316,9 +319,27 @@ function makeHarness() {
 	const employeePayments: Array<Record<string, unknown>> = [];
 	const cashInputs: Array<Record<string, unknown>> = [];
 	const withholdingRecords: Array<Record<string, unknown>> = [];
+	const auditRows: Array<{ action: string; targetId: string; meta?: Record<string, unknown> }> = [];
 	const settlement = {
-		postWithholding: async (input: Record<string, unknown>) => {
+		// Mirrors LedgerSettlementPortService.postWithholding: DR AP / CR PPh payable.
+		postWithholding: async (input: Record<string, unknown>, txIn: never) => {
 			withholdings.push(input);
+			const party = { partyType: 'supplier', partyId: input.supplierId as string | null };
+			await posting.postBusinessEvent(txIn, {
+				organizationId: input.organizationId as string,
+				entryDate: input.businessDate as string,
+				sourceModule: 'payment',
+				sourceType: 'payment_withholding',
+				sourceId: input.paymentId as string,
+				idempotencyKey: `payment_withholding:${input.paymentId as string}`,
+				eventType: 'payment.withholding_recorded',
+				description: `PPh withheld on payment ${input.paymentCode as string}`,
+				actorUserId: input.actorUserId as string,
+				lines: [
+					{ role: 'payable', debit: input.amount as number, credit: 0, ...party },
+					{ role: 'wht_payable', discriminatorType: 'tax', discriminatorValue: input.taxCode as string, debit: 0, credit: input.amount as number, ...party },
+				],
+			} as never);
 		},
 		findSalesInvoice: async () => null,
 		findArOpenItem: async () => null,
@@ -374,9 +395,9 @@ function makeHarness() {
 		repo as never,
 		numbering,
 		undefined,
-		fixturePostingRules(repo as never),
+		fixturePostingRules(repo as never, ruleCodes),
 	);
-	const arResolver = new ArAccountResolverService(fixturePostingRules(repo as never));
+	const arResolver = new ArAccountResolverService(fixturePostingRules(repo as never, ruleCodes));
 	const cashBank = new CashBankService(dbLike, repo as never, repo as never, posting, numbering);
 	const paymentService = new PaymentService(dbLike, paymentLedger as never, settlement as never, numbering, {
 		findTax: async (_org: string, id: string) =>
@@ -384,7 +405,11 @@ function makeHarness() {
 		recordWithholding: async (_tx: unknown, input: Record<string, unknown>) => {
 			withholdingRecords.push(input);
 		},
-	});
+	}, {
+		record: async (input: { action: string; targetId: string; meta?: Record<string, unknown> }) => {
+			auditRows.push(input);
+		},
+	} as never);
 	const billService = new SupplierBillService(
 		dbLike,
 		repo as never,
@@ -399,6 +424,7 @@ function makeHarness() {
 	);
 
 	return {
+		auditRows,
 		employeePayments,
 		cashInputs,
 		withholdings,
@@ -624,6 +650,85 @@ describe('Supplier payments + AP aging (F5)', () => {
 			sourceModule: 'payment',
 			sourceId: payment.id,
 		});
+	});
+
+	test('M09-3: one supplier payment settles two bills with PPh 23 withheld, journaled and audited', async () => {
+		const first = await seedRecordedBill(h, 1_000_000);
+		const second = await seedRecordedBill(h, 500_000);
+		const payment = await h.paymentService.create(
+			ctx,
+			{
+				paymentType: 'disbursement',
+				counterpartyType: 'supplier',
+				counterpartyId: 'sup-1',
+				amount: 1_500_000,
+				paymentMethod: 'bank_transfer',
+				paymentDate: '2026-01-25',
+				cashBankAccountId: cashId(h),
+				referenceNumber: 'TRF-001',
+				notes: null,
+				withholding: { taxId: 'tax-pph23', amount: 30_000, taxObjectCode: '24-104-14' },
+			},
+			[],
+		);
+		await h.paymentService.setAllocations(ctx, payment.id, [
+			{ payableType: 'supplier_bill', payableId: first.id, amount: 1_000_000 },
+			{ payableType: 'supplier_bill', payableId: second.id, amount: 500_000 },
+		]);
+		await h.paymentService.submit(ctx, payment.id);
+		await h.paymentService.approve(ctx, payment.id);
+		await h.paymentService.execute(ctx, payment.id);
+
+		// both bills paid, AP aging (open items) emptied
+		expect(h.bills.get(first.id)!.status).toBe('paid');
+		expect(h.bills.get(second.id)!.status).toBe('paid');
+		expect(h.apItems.every((item) => item.status === 'paid' && item.outstandingAmount === 0)).toBe(true);
+		// bank pays the net
+		expect(h.cashAccounts.get(cashId(h))!.currentBalance).toBe(5_000_000 - 1_470_000);
+
+		// journals of this payment: AP debit gross, cash credit net, PPh 23 payable credit
+		const paymentEntries = [...h.entries.values()].filter((e) => e.sourceId === payment.id);
+		const lines = h.journalLinesRows.filter((l) => paymentEntries.some((e) => e.id === l.journalEntryId));
+		const sum = (accountId: string, side: 'debit' | 'credit') =>
+			lines.filter((l) => l.accountId === accountId).reduce((s, l) => s + l[side], 0);
+		expect(sum('acc-ap', 'debit')).toBe(1_500_000);
+		expect(sum('acc-cash-gl', 'credit')).toBe(1_470_000);
+		expect(sum('acc-pph23', 'credit')).toBe(30_000);
+		expect(lines.reduce((s, l) => s + l.debit, 0)).toBe(lines.reduce((s, l) => s + l.credit, 0));
+
+		// OB7: every transition audited, self-approval marked
+		const trail = h.auditRows.filter((row) => row.targetId === payment.id);
+		expect(trail.map((row) => row.action)).toEqual([
+			'payment.created',
+			'payment.submitted',
+			'payment.approved',
+			'payment.executed',
+		]);
+		expect(trail[2].meta).toMatchObject({ self_approved: true, withholdingAmount: 30_000 });
+		expect(trail[3].meta).toMatchObject({ status: 'executed', amount: 1_500_000 });
+	});
+
+	test('voiding a draft payment is audited with its reason', async () => {
+		const bill = await seedRecordedBill(h, 100_000);
+		const payment = await h.paymentService.create(
+			ctx,
+			{
+				paymentType: 'disbursement',
+				counterpartyType: 'supplier',
+				counterpartyId: 'sup-1',
+				amount: 100_000,
+				paymentMethod: 'cash',
+				paymentDate: '2026-01-25',
+				cashBankAccountId: cashId(h),
+				referenceNumber: null,
+				notes: null,
+			},
+			[{ payableType: 'supplier_bill', payableId: bill.id, amount: 100_000 }],
+		);
+		await h.paymentService.void(ctx, payment.id, 'Salah pemasok');
+		const trail = h.auditRows.filter((row) => row.targetId === payment.id);
+		expect(trail[0].meta).toMatchObject({ allocations: [{ payableType: 'supplier_bill', payableId: bill.id, amount: 100_000 }] });
+		expect(trail[1]).toMatchObject({ action: 'payment.voided', meta: { reason: 'Salah pemasok', previousStatus: 'draft' } });
 	});
 
 	test('partial bill payment leaves mirrors partially_paid', async () => {

@@ -1089,6 +1089,18 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   finance and admin errors, bulk row errors and guard refusals follow the UI
   language. Open: invitation claim, file upload, `en` view.
 
+- ERP-0213 M09-3 supplier payment screen (2026-11-30, **in progress**, branch
+  `feat/erp-0213-supplier-payment`): from Payables, "Pay supplier" drafts one
+  payment that settles several recorded bills of one supplier (amount per bill,
+  at most the open balance), from a cash/bank account, with optional PPh
+  withheld (suggested rate x DPP allocated, editable); the supplier payments
+  table shows supplier, PPh and net paid. Every payment transition is audited
+  (`payment.created/submitted/approved/executed/voided`, self-approval marked).
+  Verified: backend 1863, web-admin 250, locales 110, lint 0 errors, tsc,
+  `validate-dbml` OK; browser UAT `uat/M09-3.md` all Valid on a throwaway
+  database (two bills paid, journals AP D 3,052,500 / bank C 2,997,500 / PPh 23
+  C 55,000). Not merged.
+
 - ERP-0170 opening-balance row dialog (2026-11-27): the inline add-row form on
   `/finance/opening-balances` moved to `opening-balance-row-dialog.tsx`; the
   button sits in the rows card header via the new `action` slot on

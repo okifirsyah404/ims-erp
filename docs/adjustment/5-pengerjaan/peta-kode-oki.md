@@ -55,7 +55,7 @@ belum Valid semua) · ✅ Selesai (sudah di `main` dan UAT Valid semua) ·
 Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 2026-11-29 dari riwayat merge dan file `uat/`.
 
-**Ringkasan 2026-11-30 (setelah UAT browser):** ✅ 2 dari 46 · 🧪 5 (P7-2, M12-14, M12-2, PH-UNDANG, M09-2) · 🔄 0 · ⬜ 38 · ❌ 1 (M12-15). Perbaikan PH-UNDANG-F2–F5, M12-14-F12, daftar Pengguna per organisasi, dan teks terjemahan di `fix/erp-0212-owner-invite` (ERP-0212). Berikutnya: push ERP-0212; tutup langkah UAT yang tersisa; lalu No 4 P7-7.
+**Ringkasan 2026-11-30 (M09-3):** ✅ 2 dari 46 · 🧪 5 (P7-2, M12-14, M12-2, PH-UNDANG, M09-2) · 🔄 1 (M09-3, `feat/erp-0213-supplier-payment`, UAT Valid semua) · ⬜ 37 · ❌ 1 (M12-15). ERP-0212 sudah di `main` (#213). Berikutnya: push dan PR ERP-0213; tutup langkah UAT yang tersisa; lalu No 4 P7-7.
 
 | No | Tugas | Judul | Prioritas | Mulai setelah | Progres |
 |---|---|---|---|---|---|
@@ -70,7 +70,7 @@ Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 | 9 | [PH-MASUK](#ph-masuk-halaman-masuk-tanpa-google-pesan-nonaktif-tinggi-k13-oa3-oa14) | Masuk tanpa Google, pesan nonaktif | Tinggi | — | ⬜ |
 | 10 | [M09-2](#m09-2-pemilih-akun-berpencarian-tinggi-ob2) | Pemilih akun berpencarian | Tinggi | P7-4 | 🧪 #212 · [UAT](uat/M09-2.md) |
 | 11 | [M09-15](#m09-15-pindah-dana-antar-kasbank-tinggi-kf-k1) | Pindah dana antar kas/bank | Tinggi | M09-2 | ⬜ |
-| 12 | [M09-3](#m09-3-layar-pembayaran-pemasok-tinggi-ob3) | Layar pembayaran pemasok (baru) | Tinggi | M09-2, P7-1 | ⬜ |
+| 12 | [M09-3](#m09-3-layar-pembayaran-pemasok-tinggi-ob3) | Layar pembayaran pemasok (baru) | Tinggi | M09-2, P7-1 | 🔄 #214 `feat/erp-0213-supplier-payment` (ERP-0213) · [UAT](uat/M09-3.md) Valid semua |
 | 13 | [M09-4](#m09-4-siapkan-dan-buka-kembali-periode-tinggi-ob4-ob6-ro1-ro4) | Siapkan dan buka kembali periode | Tinggi | P7-1, P7-4 | ⬜ |
 | 14 | [M09-16](#m09-16-batalkan-transaksi-kasbank-tinggi-kf-k2) | Batalkan transaksi kas/bank | Tinggi | P7-1 | ⬜ |
 | 15 | [M09-8](#m09-8-write-off-langsung-ke-beban-tinggi-ob10) | Write-off langsung ke beban | Tinggi | — | ⬜ |
@@ -776,16 +776,30 @@ Laporkan hanya: file yang diubah dan hasil test.
   3. Jurnal: Utang usaha (D), Kas/Bank (K), Utang PPh 23 (K).
 - **Bergantung pada:** M09-2 (pemilih akun), P7-1 (audit). Terkait M10-9.
 
-**Progres:** ⬜ Belum
+**Tambahan hasil grill 2026-11-30 (ERP-0213, disetujui pemilik):** audit
+semua transisi butuh empat aksi baru (kolom `action` bertipe `text`, tanpa
+migrasi); seeder menambah dua tagihan draf. File yang ikut diubah:
 
-- [ ] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
-- [ ] Kode + test sesuai "File yang diubah"
-- [ ] Locale `en`/`id` + teks bantuan RF-28–RF-34
-- [ ] Seeder diperbarui dan dijalankan dua kali (A-10)
-- [ ] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
-- [ ] UAT [`uat/M09-3.md`](uat/M09-3.md) Valid semua, perbaikan tertutup
-- [ ] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
-- [ ] PR di-merge ke `main`: #…
+| Lapisan | Path | Perubahan |
+|---|---|---|
+| backend | `drizzle/schemas/audit.schema.ts` | `payment.created`, `payment.submitted`, `payment.executed`, `payment.voided` di `AUDIT_ACTIONS` |
+| skema (dokumen) | `docs/database/docs.dbml` | Catatan kolom `audit.audit_logs.action` menyebut empat aksi baru (tanpa DDL) |
+| web-admin | `routes/_authed/admin/audit/index.tsx` | Label empat aksi di Log Audit |
+| locale | `packages/locales/src/{en,id}/admin.ts` | `audit.actions.payment.{created,submitted,executed,voided}` |
+| web-admin | `lib/supplier-api.ts`, `lib/tax-api.ts` | Hanya dibaca (daftar pemasok, jenis pajak PPh) |
+| web-admin | `components/finance/aging-table.tsx` | M09-3-F2: prop `renderParty`; Utang menampilkan `kode — nama` pemasok, bukan uuid |
+| seeder | `database/seeders/seed/chart-of-accounts-demo.seeder.ts` | Tagihan draf `DEMO/BILL/M093/0001` dan `/0002` pemasok HIT |
+
+**Progres:** 🔄 Dikerjakan (`feat/erp-0213-supplier-payment`, ERP-0213)
+
+- [x] Gate 1/2 dijalankan: `docs.dbml` (audit, payment, finance) dibaca; grill 3 ronde 2026-11-30 (jawaban di `progress.md` dan `uat/M09-3.md`)
+- [x] Kode + test sesuai "File yang diubah" (termasuk tambahan grill)
+- [x] Locale `en`/`id` + teks bantuan RF-28–RF-34 (keterangan tabel, tooltip kolom dan tombol, teks aturan setiap isian, keadaan kosong)
+- [x] Seeder diperbarui dan dijalankan dua kali (A-10) — 30/11 di database sekali pakai: seed kedua 0 baris
+- [x] Cek otomatis hijau (typecheck, lint 0 error, test 8/8 workspace; `validate-dbml` OK)
+- [x] UAT [`uat/M09-3.md`](uat/M09-3.md) Valid semua, perbaikan tertutup (M09-3-F1)
+- [x] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [ ] PR di-merge ke `main`: #214
 
 **Prompt AI (salin):**
 

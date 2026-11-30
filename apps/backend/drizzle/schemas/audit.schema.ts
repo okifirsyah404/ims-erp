@@ -148,6 +148,12 @@ export const AUDIT_ACTIONS = [
 	'sales_return.approved',
 	'leave.approved',
 	'overtime.approved',
+	// --- M09-3 (OB7, ERP-0213): every payment transition is audited; the
+	// approval keeps the P7-1 `payment.approved` above. ---
+	'payment.created',
+	'payment.submitted',
+	'payment.executed',
+	'payment.voided',
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 

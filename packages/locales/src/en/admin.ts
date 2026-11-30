@@ -193,6 +193,10 @@ const admin = {
 	'audit.actions.stock_adjustment.approved': 'Stock adjustment approved',
 	'audit.actions.leave.approved': 'Leave approved',
 	'audit.actions.overtime.approved': 'Overtime approved',
+	'audit.actions.payment.created': 'Payment drafted',
+	'audit.actions.payment.submitted': 'Payment submitted',
+	'audit.actions.payment.executed': 'Payment executed',
+	'audit.actions.payment.voided': 'Payment voided',
 
 	// Role change from the users table (M12-14): the organization's member
 	// edit moved here, so these keys replace `memberEdit.*`.

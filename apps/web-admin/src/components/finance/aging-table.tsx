@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@ims-erp/ui/components/button';
@@ -40,7 +40,10 @@ export function AgingTable({
 	enabled,
 	asOfDate,
 	onAsOfChange,
+	renderParty,
 }: {
+	/** Renders a party id as a readable label (e.g. supplier `code — name`); the raw id otherwise. */
+	renderParty?: (id: string) => ReactNode;
 	title: string;
 	description: string;
 	partyLabel: string;
@@ -118,7 +121,9 @@ export function AgingTable({
 							{rows.map((row, index) => (
 								<TableRow key={row[partyKey] ?? `row-${index}`}>
 									<TableCell>
-										{row[partyKey] ?? t('finance:aging.unassigned')}
+										{row[partyKey]
+											? (renderParty?.(row[partyKey]) ?? row[partyKey])
+											: t('finance:aging.unassigned')}
 									</TableCell>
 									{AGING_BUCKETS.map((bucket) => (
 										<TableCell key={bucket} className='text-right'>

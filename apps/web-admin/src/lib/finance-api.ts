@@ -735,6 +735,37 @@ export type TPayment = {
 	notes: string | null;
 	voidedAt: string | null;
 	voidReason: string | null;
+	/** PPh withheld (ERP-0140, M09-3); the bank pays `amount - withholdingAmount`. */
+	withholdingTaxId: string | null;
+	withholdingAmount: number;
+	taxObjectCode: string | null;
+};
+
+/** What a payment settles (backend `payableType`). */
+export type TPayableType = 'sale_invoice' | 'supplier_bill' | TEmployeePayableType;
+
+export type TPaymentAllocationInput = {
+	payableType: TPayableType;
+	payableId: string;
+	/** Minor units. */
+	amount: number;
+};
+
+/** `POST /payments`: a draft with its first allocations (M09-3, ERP-0144). */
+export type TCreatePaymentInput = {
+	paymentType: 'receipt' | 'disbursement';
+	counterpartyType: 'customer' | 'supplier' | 'employee';
+	counterpartyId: string;
+	/** Gross minor units = Σ allocations. */
+	amount: number;
+	paymentMethod: 'bank_transfer' | 'cash';
+	paymentDate: string;
+	cashBankAccountId: string;
+	referenceNumber?: string | null;
+	notes?: string | null;
+	allocations: TPaymentAllocationInput[];
+	/** PPh withheld from a supplier payment; omit or null when none. */
+	withholding?: { taxId: string; amount: number; taxObjectCode: string | null } | null;
 };
 
 export type TPaymentAllocation = {
@@ -789,18 +820,12 @@ export function paymentAllocationsQueryOptions(id: string) {
 	});
 }
 
-export function createPayment(input: Record<string, unknown>) {
+export function createPayment(input: TCreatePaymentInput) {
 	return sendData<TPayment>('/payments', 'POST', input);
 }
 
-export function setPaymentAllocations(
-	id: string,
-	allocations: Array<{
-		salesInvoiceId?: string;
-		supplierBillId?: string;
-		amount: number;
-	}>,
-) {
+/** Replaces a draft's allocations (backend `{ payableType, payableId, amount }`). */
+export function setPaymentAllocations(id: string, allocations: TPaymentAllocationInput[]) {
 	return sendData<TPayment>(`/payments/${id}/allocations`, 'POST', { allocations });
 }
 

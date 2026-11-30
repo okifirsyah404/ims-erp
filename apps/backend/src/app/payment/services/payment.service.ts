@@ -9,7 +9,9 @@ import { DRIZZLE_TOKEN } from '@di/provider';
 import type { BunSQLDatabase } from 'drizzle-orm/bun-sql/postgres';
 import { LEDGER_SETTLEMENT_PORT_TOKEN } from '@app/finance/constants/ar-di';
 import type { ILedgerSettlementPort } from '@app/finance/contracts/ledger-settlement.port';
-import { PAYMENT_NUMBERING_SERVICE_TOKEN, PAYMENT_REPOSITORY_TOKEN } from '../constants/di';
+import type { AuditAction } from '@app/audit/contracts/audit.repository.interface';
+import type { AuditWriter } from '@shared/audit';
+import { PAYMENT_AUDIT_WRITER_TOKEN, PAYMENT_NUMBERING_SERVICE_TOKEN, PAYMENT_REPOSITORY_TOKEN } from '../constants/di';
 import type { IPaymentRepository, TPaymentPaginationRequest } from '../contracts/payment.repository.interface';
 import type { PaymentNumberingService } from './payment-numbering.service';
 import type {
@@ -61,6 +63,8 @@ export class PaymentService implements IPaymentService {
 		/** ERP-0140: validates and records PPh withheld from supplier payments. */
 		@inject(EXPORTED_TAX_SERVICE_TOKEN)
 		private readonly taxes?: Pick<ExportedTaxService, 'findTax' | 'recordWithholding'>,
+		/** M09-3 (OB7, P7-1): every transition is audited; no second checker is required. */
+		@inject(PAYMENT_AUDIT_WRITER_TOKEN) private readonly audit?: Pick<AuditWriter, 'record'>,
 	) {}
 
 	async get(organizationId: string, id: string): Promise<TPaymentSelect> {
@@ -76,8 +80,16 @@ export class PaymentService implements IPaymentService {
 	async create(
 		ctx: TPaymentActionContext,
 		input: TCreatePaymentInput,
-		_allocations: TAllocationInput[],
+		allocations: TAllocationInput[],
 	): Promise<TPaymentSelect> {
+		const created = await this.insertDraft(ctx, input);
+		await this.record(ctx, 'payment.created', created, {
+			allocations: allocations.map((a) => ({ payableType: a.payableType, payableId: a.payableId, amount: a.amount })),
+		});
+		return created;
+	}
+
+	private async insertDraft(ctx: TPaymentActionContext, input: TCreatePaymentInput): Promise<TPaymentSelect> {
 		const withholding = input.withholding ?? null;
 		if (withholding) {
 			// ERP-0140: only a supplier disbursement withholds, never all of it.
@@ -143,15 +155,21 @@ export class PaymentService implements IPaymentService {
 		});
 	}
 
-	submit(ctx: TPaymentActionContext, id: string): Promise<TPaymentSelect> {
-		return this.transition(ctx, id, 'draft', 'submitted', () => ({ submittedAt: new Date() }));
+	async submit(ctx: TPaymentActionContext, id: string): Promise<TPaymentSelect> {
+		const payment = await this.transition(ctx, id, 'draft', 'submitted', () => ({ submittedAt: new Date() }));
+		await this.record(ctx, 'payment.submitted', payment);
+		return payment;
 	}
 
-	approve(ctx: TPaymentActionContext, id: string): Promise<TPaymentSelect> {
-		return this.transition(ctx, id, 'submitted', 'approved', () => ({
-			approvedBy: ctx.actorUserId,
-			approvedAt: new Date(),
-		}));
+	/** OB7: the requester may approve their own payment; the audit row marks it. */
+	async approve(ctx: TPaymentActionContext, id: string): Promise<TPaymentSelect> {
+		let selfApproved = false;
+		const payment = await this.transition(ctx, id, 'submitted', 'approved', (current) => {
+			selfApproved = current.requestedBy === ctx.actorUserId;
+			return { approvedBy: ctx.actorUserId, approvedAt: new Date() };
+		});
+		await this.record(ctx, 'payment.approved', payment, selfApproved ? { self_approved: true } : {});
+		return payment;
 	}
 
 	/** Void pre-execution only; no journal impact (nothing posted yet). */
@@ -159,11 +177,13 @@ export class PaymentService implements IPaymentService {
 		const payment = await this.mustFind(ctx.organizationId, id);
 		if (payment.status === 'executed') throw new PaymentVoidNotAllowedError();
 		if (payment.status === 'void') throw new PaymentInvalidTransitionError();
+		const previousStatus = payment.status;
 		const updated = await this.repo.update(ctx.organizationId, id, {
 			status: 'void',
 			voidedAt: new Date(),
 			voidReason: reason,
 		});
+		await this.record(ctx, 'payment.voided', updated ?? payment, { reason, previousStatus });
 		return updated ?? payment;
 	}
 
@@ -173,6 +193,12 @@ export class PaymentService implements IPaymentService {
 	 * DR cash / CR AR) inside one transaction.
 	 */
 	async execute(ctx: TPaymentActionContext, id: string): Promise<TPaymentSelect> {
+		const executed = await this.executeInTx(ctx, id);
+		await this.record(ctx, 'payment.executed', executed);
+		return executed;
+	}
+
+	private executeInTx(ctx: TPaymentActionContext, id: string): Promise<TPaymentSelect> {
 		return this.database.transaction(async (tx) => {
 			const payment = await this.mustFind(ctx.organizationId, id, tx);
 			if (payment.status !== 'approved') throw new PaymentInvalidTransitionError();
@@ -281,6 +307,31 @@ export class PaymentService implements IPaymentService {
 	}
 
 	/* ----------------------------- internals ----------------------------- */
+
+	/** Writes one optional audit row for a payment transition (never throws). */
+	private async record(
+		ctx: TPaymentActionContext,
+		action: AuditAction,
+		payment: TPaymentSelect,
+		meta: Record<string, unknown> = {},
+	): Promise<void> {
+		await this.audit?.record({
+			actor: { userId: ctx.actorUserId },
+			action,
+			targetType: 'payment',
+			targetId: payment.id,
+			organizationId: ctx.organizationId,
+			meta: {
+				code: payment.code,
+				status: payment.status,
+				amount: payment.amount,
+				withholdingAmount: payment.withholdingAmount ?? 0,
+				counterpartyType: payment.counterpartyType,
+				counterpartyId: payment.counterpartyId,
+				...meta,
+			},
+		});
+	}
 
 	private async mustFind(organizationId: string, id: string, tx?: TTx): Promise<TPaymentSelect> {
 		const payment = await this.repo.findById(organizationId, id, tx);

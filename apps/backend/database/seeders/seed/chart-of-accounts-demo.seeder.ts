@@ -42,14 +42,18 @@ const COST_KINDS = [
 ] as const;
 const UNITS = ['Instalasi', 'Maintenance', 'Proyek', 'Kantor'] as const;
 
-/** Demo draft bill that debits a demo expense account beyond the first 100 accounts. */
-const DEMO_BILL = {
-	code: 'DEMO/BILL/M092/0001',
-	supplierCode: 'HIT',
-	expenseAccountCode: '6-9077',
-	subtotal: 1_500_000_00,
-	taxTotal: 165_000_00,
-} as const;
+/**
+ * Demo draft bills of the demo supplier: the M09-2 bill debits a demo expense
+ * account beyond the first 100 accounts; the two M09-3 bills (posting-rule
+ * expense account) are recorded and then paid together with PPh 23 withheld
+ * in the supplier payment UAT.
+ */
+const DEMO_BILLS = [
+	{ code: 'DEMO/BILL/M092/0001', expenseAccountCode: '6-9077', subtotal: 1_500_000_00, taxTotal: 165_000_00, billDays: -3, dueDays: 27 },
+	{ code: 'DEMO/BILL/M093/0001', expenseAccountCode: null, subtotal: 2_000_000_00, taxTotal: 220_000_00, billDays: -20, dueDays: 10 },
+	{ code: 'DEMO/BILL/M093/0002', expenseAccountCode: null, subtotal: 750_000_00, taxTotal: 82_500_00, billDays: -10, dueDays: 20 },
+] as const;
+const DEMO_SUPPLIER_CODE = 'HIT';
 
 /** Every demo account, in code order (deterministic, hand-written, no faker). */
 export function demoExpenseAccounts(): { code: string; name: string }[] {
@@ -70,7 +74,8 @@ function businessDate(days: number): string {
  * Detail expense accounts for the searchable account picker (M09-2,
  * ERP-0211): pushes the chart past 100 accounts so an account outside the
  * first page can only be found by searching, plus one draft supplier bill
- * that carries its own expense account.
+ * that carries its own expense account, and two draft bills of the same
+ * supplier for the supplier payment screen (M09-3, ERP-0213).
  *
  * @remarks
  * Dev only. Idempotent on `(organization, code)` for accounts and on the demo
@@ -148,39 +153,42 @@ export async function seedChartOfAccountsDemo(): Promise<void> {
 	}
 
 	let billsInserted = 0;
-	const [existingBill] = await drizzleDB
-		.select({ id: supplierBills.id })
-		.from(supplierBills)
-		.where(and(eq(supplierBills.code, DEMO_BILL.code), isNull(supplierBills.deletedAt)))
-		.limit(1);
 	const [supplier] = await drizzleDB
 		.select({ id: supplierCompanies.id })
 		.from(supplierCompanies)
-		.where(and(eq(supplierCompanies.code, DEMO_BILL.supplierCode), isNull(supplierCompanies.deletedAt)))
+		.where(and(eq(supplierCompanies.code, DEMO_SUPPLIER_CODE), isNull(supplierCompanies.deletedAt)))
 		.limit(1);
-	const expenseAccount = await findAccount(DEMO_BILL.expenseAccountCode);
-	if (!existingBill && supplier && expenseAccount) {
+	for (const bill of DEMO_BILLS) {
+		const [existingBill] = await drizzleDB
+			.select({ id: supplierBills.id })
+			.from(supplierBills)
+			.where(and(eq(supplierBills.code, bill.code), isNull(supplierBills.deletedAt)))
+			.limit(1);
+		if (existingBill) continue;
+		const expenseAccount = bill.expenseAccountCode ? await findAccount(bill.expenseAccountCode) : null;
+		if (!supplier || (bill.expenseAccountCode && !expenseAccount)) {
+			logger.info({ code: bill.code }, 'Demo bill skipped: the demo supplier or expense account is missing');
+			continue;
+		}
 		const now = new Date();
 		await drizzleDB.insert(supplierBills).values({
 			organizationId: organization.id,
-			code: DEMO_BILL.code,
+			code: bill.code,
 			supplierCompanyId: supplier.id,
-			billDate: businessDate(-3),
-			dueDate: businessDate(27),
-			subtotal: DEMO_BILL.subtotal,
-			taxTotal: DEMO_BILL.taxTotal,
-			grandTotal: DEMO_BILL.subtotal + DEMO_BILL.taxTotal,
+			billDate: businessDate(bill.billDays),
+			dueDate: businessDate(bill.dueDays),
+			subtotal: bill.subtotal,
+			taxTotal: bill.taxTotal,
+			grandTotal: bill.subtotal + bill.taxTotal,
 			paidTotal: 0,
 			outstandingTotal: 0,
 			currencyCode: 'IDR',
 			status: 'draft',
-			expenseAccountId: expenseAccount.id,
+			expenseAccountId: expenseAccount?.id ?? null,
 			createdAt: now,
 			updatedAt: now,
 		});
-		billsInserted = 1;
-	} else if (!existingBill) {
-		logger.info('Demo bill skipped: the demo supplier or expense account is missing');
+		billsInserted += 1;
 	}
 
 	logger.info({ accountsInserted: inserted, billsInserted }, 'Chart of accounts demo seeded');
