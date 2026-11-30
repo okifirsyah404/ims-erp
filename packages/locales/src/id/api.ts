@@ -478,9 +478,11 @@ const api: Record<keyof typeof en, string> = {
 	'assets.guestIdentityIncomplete':
 		'Peminjam tamu belum melengkapi data identitas wajib',
 	'assets.borrowingSelfApprovalForbidden':
-		'Anda tidak dapat menyetujui peminjaman Anda sendiri',
+		'Pengajuan peminjaman buatan Anda harus disetujui rekan atau Pemilik',
 	'assets.borrowingSelfIssueForbidden':
-		'Anda tidak dapat menyerahkan pengajuan yang Anda buat sebelum disetujui orang lain',
+		'Anda tidak dapat menyerahkan pengajuan yang Anda buat sebelum disetujui rekan atau Pemilik',
+	'assets.borrowingCancelForbidden':
+		'Hanya pembuat pengajuan atau Pemilik yang dapat membatalkannya',
 	'licensing.notFound.application': 'Aplikasi tidak ditemukan',
 	'licensing.notFound.contract': 'Kontrak lisensi tidak ditemukan',
 	'licensing.notFound.key': 'Kunci lisensi tidak ditemukan',

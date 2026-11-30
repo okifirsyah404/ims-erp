@@ -12,6 +12,65 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-11-30 - M06-2 borrowing self-approval follows K1 (ERP-0218) - browser UAT not done
+
+**Scope.** Step 8 task M06-2 (OD2 a, K1), branch
+`feat/erp-0218-borrowing-self-approval` from `main` (`8eed699c`). Grill
+2026-11-30 (opencode question, owner answers):
+- the actor carries membership `roles` (replaces `canApprove`); the service
+  calls the shared K1 helper `decideMakerChecker` (pattern of the stock
+  adjustment, P7-3);
+- **issue from `requested` follows K1 too**: the requester issues their own
+  request only as the owner (closes the M06-1 interim bypass);
+- **every approval is audited** `borrowing.approved` through `recordInTx`
+  (also the implicit approval at issue, meta `via: 'issue'`); only the owner's
+  own approval carries `meta.self_approved = true`;
+- cancel: new `BorrowingCancelForbiddenError`
+  (`assets.borrowingCancelForbidden`) instead of the self-approval error;
+  **the owner may cancel someone else's request** (`borrowing.cancelled`
+  meta `cancelled_by_owner: true`);
+- K12 (single organization): no rule change, roles come from the session's
+  membership.
+
+**Code.**
+- Backend inventory: `borrowing-view.types.ts` (`roles`),
+  `borrowing.controller.ts`, `borrowing-request.service.ts` (`approve`,
+  `cancel`, `transition` takes an in-tx hook, exported `approvalAuditMeta`),
+  `borrowing.service.ts` (`issue`), `borrowing.errors.ts` (K1 messages,
+  `BorrowingCancelForbiddenError`).
+- Web-admin: `borrowing-detail.tsx` K1 help text on a `requested` request;
+  audit page labels `borrowing.approved`/`borrowing.cancelled`, target type
+  `borrowing`, "cancelled by the owner" badge.
+- Locale en/id: `api` (K1 messages, cancel message), `assets`
+  (`borrowings.approvalHint`), `admin` (audit labels, badge).
+- Seeder `borrowing-demo.seeder.ts`: `PJM-SEED-002` requested by Agus (PM),
+  `PJM-SEED-003` requested by Aqim (owner).
+- No route, guard or role change: `role-permission.md` not regenerated.
+- `docs/database/` reviewed, unchanged (`borrowing.approved` and
+  `borrowing.cancelled` already in `AUDIT_ACTIONS`; no table or column change).
+
+**Checks.**
+- `bun install` (fresh worktree).
+- `bun test test/unit/borrowing.service.test.ts` (apps/backend): 27 pass.
+- `bun test` (apps/backend, with a local `.env` from `.env.example` plus
+  placeholders, removed afterwards): 1901 pass, 0 fail.
+- `bun run typecheck` (apps/backend) and
+  `bunx tsc -p tsconfig.app.json --noEmit` (apps/web-admin): clean.
+- `bun run lint` (root): 0 errors (23 existing warnings in web-admin).
+- `bun run test` (apps/web-admin): 256 pass.
+- `bun test --timeout 60000` (packages/locales): 110 pass (default 5 s times
+  out the dead-keys scan on this machine).
+- `bun docs/database/validate-dbml.ts`: OK.
+- Throwaway database `ims_erp_m062_scratch` (dropped afterwards; Redis DB 15
+  flushed): `drizzle:migrate`, then `drizzle:seed` twice: borrowing demo
+  `inserted 3` then `inserted 0`.
+- **Browser UAT not done** (owner's instruction):
+  `docs/adjustment/5-pengerjaan/uat/M06-2.md` lists 5 steps with unit-test
+  evidence only.
+
+**Next task.** Browser UAT M06-2 (5 steps) and M06-1, then PR. Then
+PH-PINJAM (No 25) once M06-1 and M06-2 are in `main`.
+
 ## 2026-11-30 - M06-1 borrowable unit list (ERP-0217) - browser UAT not done
 
 **Scope.** Step 8 task M06-1 (OD1/X7), branch `feat/erp-0217-borrowable-units`

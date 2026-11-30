@@ -3171,3 +3171,29 @@ pengajuan `PJM-SEED-001`. Cek otomatis hijau (backend 1896, locale 110, lint
 [`5-pengerjaan/uat/M06-1.md`](5-pengerjaan/uat/M06-1.md) memuat 6 langkah;
 pemeriksaan sementara lewat browser jarak jauh dan HTTP dicatat sebagai
 bukan pengganti. Peta kode no. 22 🔄. PR draf #222 (menunggu UAT browser).
+
+## 2026-11-30 - M06-2 Persetujuan sendiri peminjaman ikut K1 dikerjakan (ERP-0218), belum UAT browser
+
+Branch `feat/erp-0218-borrowing-self-approval`. Grill 30/11 lewat opencode
+question (dicatat di "Catatan pengerjaan" entri M06-2):
+- Controller mengirim **role keanggotaan**, service memakai helper K1
+  `decideMakerChecker` (pola penyesuaian stok P7-3); `canApprove` dihapus.
+- **Serah dari `requested` ikut K1**: pembuat hanya boleh menyerahkan
+  pengajuannya sendiri bila Pemilik (pengecualian sementara M06-1 ditutup).
+- **Setiap persetujuan diaudit** `borrowing.approved` dalam transaksi yang
+  sama, termasuk persetujuan implisit saat serah; lencana "Disetujui oleh
+  pembuat" hanya untuk Pemilik yang menyetujui miliknya.
+- **Pembatalan:** pesan baru "Hanya pembuat pengajuan atau Pemilik yang dapat
+  membatalkannya"; **Pemilik boleh membatalkan pengajuan orang lain**, tercatat
+  di Log Audit dengan lencana "Dibatalkan oleh Pemilik".
+- Organisasi tunggal (K12) tidak mengubah aturan: role dibaca dari keanggotaan
+  organisasi sesi.
+
+Hasil: teks bantuan K1 di detail peminjaman berstatus Diajukan; label Log Audit
+peminjaman (id/en); seeder `PJM-SEED-002` (diajukan Agus) dan `PJM-SEED-003`
+(diajukan Aqim). Cek otomatis hijau (backend 1901, web-admin 256, locale 110,
+lint 0 error, tsc, `validate-dbml` OK, seed dua kali di database buangan).
+
+**UAT browser belum dijalankan** (arahan pengguna).
+[`5-pengerjaan/uat/M06-2.md`](5-pengerjaan/uat/M06-2.md) memuat 5 langkah
+dengan bukti test unit saja. Peta kode no. 24 🔄.
