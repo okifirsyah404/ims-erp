@@ -281,6 +281,6 @@ describe('employees (L-12-D)', () => {
 		});
 		await service.inviteExisting(ctx, 'e1', { organizationRoles: ['technician'] }).catch(() => undefined);
 		expect(invites).toEqual([{ id: 'e1', email: 'budi@contoh.id', roles: ['technician'] }]);
-		await expect(service.inviteExisting(ctx, 'e2', {})).rejects.toMatchObject({ key: 'hr.employeeInvite' });
+		await expect(service.inviteExisting(ctx, 'e2', {})).rejects.toMatchObject({ key: 'hr.employeeInviteRefused.alreadyLinked', status: 409 });
 	});
 });

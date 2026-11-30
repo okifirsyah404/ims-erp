@@ -30,6 +30,17 @@ export class EmployeeEmailTakenError extends AppError {
 }
 
 /** The invitation part of the employee creation failed. */
+/** L-12-D: an existing employee cannot be invited (already has a login, or no email to send to). */
+export class EmployeeInviteRefusedError extends AppError {
+	constructor(kind: 'alreadyLinked' | 'emailRequired') {
+		const messages = {
+			alreadyLinked: 'This employee already has a login; manage it on the Users page',
+			emailRequired: 'Enter an email to send the invitation to',
+		};
+		super(kind === 'alreadyLinked' ? 409 : 422, `hr.employeeInviteRefused.${kind}` as const, messages[kind]);
+	}
+}
+
 export class EmployeeInviteError extends AppError {
 	constructor(message: string) {
 		super(422, 'hr.employeeInvite', message);

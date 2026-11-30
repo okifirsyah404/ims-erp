@@ -28,6 +28,7 @@ import {
 	CompanyEmployeeForbiddenError,
 	EmployeeEmailTakenError,
 	EmployeeInviteError,
+	EmployeeInviteRefusedError,
 	EmployeeNotFoundError,
 } from '../errors/hr.errors';
 
@@ -332,9 +333,9 @@ export class EmployeeService {
 		if (!row) throw new EmployeeNotFoundError();
 		if (row.organizationId === null && !ctx.isPlatformAdmin) throw new CompanyEmployeeForbiddenError();
 		if (row.organizationId !== null && ctx.organizationId !== null && row.organizationId !== ctx.organizationId) throw new EmployeeNotFoundError();
-		if (row.userId) throw new EmployeeInviteError('The employee already has a login');
+		if (row.userId) throw new EmployeeInviteRefusedError('alreadyLinked');
 		const email = (body.email ?? row.email ?? '').trim().toLowerCase();
-		if (!email) throw new EmployeeInviteError('An email is required to invite the employee');
+		if (!email) throw new EmployeeInviteRefusedError('emailRequired');
 		const holder = await this.repository.findByEmail(email);
 		if (holder && holder.id !== row.id) throw new EmployeeEmailTakenError();
 		const { employee } = await this.inviteService.inviteExisting(row, email, body.organizationRoles, {

@@ -47,6 +47,8 @@ inspected, applied to the dev database; no duplicates there before).
   Each has a `/template` endpoint.
 - New `POST /human-resources/employees/:id/invite` invites an employee
   without a login. It uses the invite role ladder and `employee:create`.
+  A refusal has its own message: already linked (409) or no email (422),
+  `hr.employeeInviteRefused.*`.
 - The customer and supplier forms refuse a used NPWP:
   `crm.customerTaxIdTaken` / `procurement.supplierTaxIdTaken` (409). The
   supplier NPWP is now normalised to 15/16 digits like the customer one.

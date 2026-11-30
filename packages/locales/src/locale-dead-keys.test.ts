@@ -235,6 +235,7 @@ const DYNAMIC_PREFIXES = [
 	'aftersales.ticketState.',
 	'hr.notFound.',
 	'hr.employeeState.',
+	'hr.employeeInviteRefused.',
 	'hr.leave.',
 	'hr.requestState.',
 	'hr.salary.',

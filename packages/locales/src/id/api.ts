@@ -518,6 +518,8 @@ const api: Record<keyof typeof en, string> = {
 	'hr.employeeNotFound': 'Karyawan tidak ditemukan',
 	'hr.companyEmployeeForbidden': 'Karyawan company-level hanya dikelola oleh admin aplikasi',
 	'hr.employeeEmailTaken': 'Email atau kode login sudah dipakai karyawan lain',
+	'hr.employeeInviteRefused.alreadyLinked': 'Karyawan ini sudah punya login; kelola di halaman Pengguna',
+	'hr.employeeInviteRefused.emailRequired': 'Isi email tujuan undangan',
 	'hr.employeeInvite': 'Invitasi karyawan gagal',
 	'hr.notFound.employee': 'Karyawan tidak ditemukan',
 	'hr.notFound.leaveType': 'Jenis cuti tidak ditemukan',

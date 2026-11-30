@@ -519,6 +519,8 @@ const api = {
 	'hr.employeeNotFound': 'Employee not found',
 	'hr.companyEmployeeForbidden': 'Company-level employees are managed by application admins only',
 	'hr.employeeEmailTaken': 'Another employee already uses this login email or code',
+	'hr.employeeInviteRefused.alreadyLinked': 'This employee already has a login; manage it on the Users page',
+	'hr.employeeInviteRefused.emailRequired': 'Enter an email to send the invitation to',
 	'hr.employeeInvite': 'The employee invitation failed',
 	'hr.notFound.employee': 'Employee not found',
 	'hr.notFound.leaveType': 'Leave type not found',
