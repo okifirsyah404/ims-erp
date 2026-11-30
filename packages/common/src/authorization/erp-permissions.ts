@@ -56,7 +56,8 @@ export const erpStatements = {
 	daily_report: ['read', 'create', 'update', 'submit', 'verify', 'export'],
 	kpi: ['read', 'configure', 'evaluate', 'export'],
 	advance: ['read', 'create', 'update', 'submit', 'approve', 'reject', 'disburse'],
-	settlement: ['read', 'create', 'update', 'submit', 'verify', 'approve', 'reject'],
+	// M09-7 (RO5): no `verify`; a settlement is approved in one step.
+	settlement: ['read', 'create', 'update', 'submit', 'approve', 'reject'],
 
 	// HR and payroll
 	/**
@@ -563,7 +564,7 @@ export const erpRoleGrants: Record<ErpRoleName, ErpPermissionRequest> = {
 		budget: ['read', 'create', 'update', 'submit', 'approve', 'export'],
 		work_plan: ['read', 'create', 'update', 'approve'],
 		advance: ['read', 'approve', 'reject'],
-		settlement: ['read', 'verify', 'approve', 'reject'],
+		settlement: ['read', 'approve', 'reject'],
 		purchase_request: ['read', 'approve', 'reject'],
 		purchase_order: ['read', 'approve'],
 		purchase_return: ['read', 'approve'],

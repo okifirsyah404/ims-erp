@@ -12,7 +12,10 @@ export type TSelfApprovalDocument =
 	| 'salesReturn'
 	| 'leave'
 	| 'overtime'
-	| 'stockAdjustment';
+	| 'stockAdjustment'
+	// M09-7 (OB9): employee advances and their settlements.
+	| 'advance'
+	| 'settlement';
 
 /**
  * K1 maker-checker on the approval buttons (P7-3, ADR-0006 item 6): the

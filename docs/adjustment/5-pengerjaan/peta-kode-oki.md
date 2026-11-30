@@ -55,7 +55,7 @@ belum Valid semua) · ✅ Selesai (sudah di `main` dan UAT Valid semua) ·
 Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 2026-11-29 dari riwayat merge dan file `uat/`.
 
-**Ringkasan 2026-11-30 (M06-1):** ✅ 2 dari 46 · 🧪 5 (P7-2, M12-14, M12-2, PH-UNDANG, M09-2) · 🔄 4 (M09-3 #214, M09-4 #215 dan M09-8 #216 sudah di `main`, UAT Valid semua; M06-1 #222 (draf) `feat/erp-0217-borrowable-units`, kode dan test selesai, **belum UAT browser**) · ⬜ 34 · ❌ 1 (M12-15). Berikutnya: UAT browser M06-1 lalu PR; ubah M09-3, M09-4, M09-8 ke ✅; tutup langkah UAT yang tersisa; lalu No 4 P7-7.
+**Ringkasan 2026-11-30 (M09-7):** ✅ 2 dari 46 · 🧪 5 (P7-2, M12-14, M12-2, PH-UNDANG, M09-2) · 🔄 5 (M09-3 #214, M09-4 #215 dan M09-8 #216 sudah di `main`, UAT Valid semua; M06-1 #222 (draf) `feat/erp-0217-borrowable-units`, kode dan test selesai, **belum UAT browser**; M09-7 `feat/erp-0220-m09-7-advance-one-step`, kode, test dan seeder selesai, UAT Valid lewat test + DB, browser tidak dijalankan atas permintaan Oki) · ⬜ 33 · ❌ 1 (M12-15). Berikutnya: UAT browser M06-1 lalu PR; ubah M09-3, M09-4, M09-8 ke ✅; tutup langkah UAT yang tersisa; lalu No 4 P7-7.
 
 | No | Tugas | Judul | Prioritas | Mulai setelah | Progres |
 |---|---|---|---|---|---|
@@ -81,7 +81,7 @@ Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 | 20 | [M06-14](#m06-14-satu-jalur-penyusutan-tinggi-kf-a1) | Satu jalur penyusutan | Tinggi | M06-3 | ⬜ |
 | 21 | [M06-6](#m06-6-tolak-hapusnonaktif-aset-yang-dipinjam-tinggi-od6) | Tolak hapus/nonaktif aset dipinjam | Tinggi | — | ⬜ |
 | 22 | [M06-1](#m06-1-daftar-unit-yang-bisa-dipinjam-tinggi-od1) | Daftar unit yang bisa dipinjam | Tinggi | P7-4 | 🔄 #222 (draf) `feat/erp-0217-borrowable-units` (ERP-0217) · [UAT](uat/M06-1.md) belum UAT browser |
-| 23 | [M09-7](#m09-7-kasbon-dan-pertanggungjawaban-satu-langkah-tinggi-ob9-ob13-ro5-ro6-kl-10) | Kasbon + pertanggungjawaban satu langkah | Tinggi | P7-1, P7-2, P7-4; Dafrin: P7-3 | ⬜ |
+| 23 | [M09-7](#m09-7-kasbon-dan-pertanggungjawaban-satu-langkah-tinggi-ob9-ob13-ro5-ro6-kl-10) | Kasbon + pertanggungjawaban satu langkah | Tinggi | P7-1, P7-2, P7-4; Dafrin: P7-3 | 🔄 `feat/erp-0220-m09-7-advance-one-step` (ERP-0220) · [UAT](uat/M09-7.md) Valid (test + DB), browser tidak dijalankan |
 | 24 | [M06-2](#m06-2-persetujuan-sendiri-peminjaman-ikut-k1-tinggi-od2) | Persetujuan sendiri peminjaman ikut K1 | Tinggi | P7-1, P7-2; Dafrin: P7-3 | ⬜ |
 | 25 | [PH-PINJAM](#ph-pinjam-halaman-peminjaman-aset-tinggi-od4-c13-od7-fu13) | Halaman Peminjaman Aset | Tinggi | M06-1, M06-2 | ⬜ |
 | 26 | [PH-PORTAL](#ph-portal-portal-karyawan-kasbon-riwayat-lokasi-lupa-sandi-radius-tinggi-ob13-og1og3-pk-1) | Portal: kasbon, riwayat lokasi, lupa sandi, radius | Tinggi | P7-7, M09-7; persetujuan Dafrin (absensi lokasi) | ⬜ |
@@ -904,15 +904,15 @@ Laporkan hanya: file yang diubah dan hasil test.
   3. Karyawan tanpa tugas proyek aktif ditolak dengan pesan KL (portal).
 - **Bergantung pada:** P7-1, P7-2, P7-3 (helper K1), P7-4 (hak `advance` untuk freelancer).
 
-**Progres:** ⬜ Belum
+**Progres:** 🔄 Dikerjakan `feat/erp-0220-m09-7-advance-one-step` (ERP-0220), 2026-11-30: kode, test, seeder selesai; UAT otomatis Valid; browser UAT tidak dijalankan (permintaan Oki)
 
-- [ ] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
-- [ ] Kode + test sesuai "File yang diubah"
-- [ ] Locale `en`/`id` + teks bantuan RF-28–RF-34
-- [ ] Seeder diperbarui dan dijalankan dua kali (A-10)
-- [ ] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
-- [ ] UAT [`uat/M09-7.md`](uat/M09-7.md) Valid semua, perbaikan tertutup
-- [ ] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [x] Gate 1/2 dijalankan (grill 30/11 Q1–Q18 lewat opencode question; Gate 1: `docs.dbml` finance + audit dibaca; tanpa DDL, hanya Note)
+- [x] Kode + test sesuai "File yang diubah" (ditambah kontrak lintas modul: `ProjectLookupService.hasActiveTask`, `findEmployeeById` + `userId`, aksi audit `expense_settlement.approved`, hak `settlement:verify` dihapus)
+- [x] Locale `en`/`id` + teks bantuan RF-28–RF-34 (`finance`, `api`, `common`, `admin`)
+- [x] Seeder diperbarui dan dijalankan dua kali (A-10): `employee-advance-demo.seeder.ts`, run 2 = 0 baris
+- [x] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` OK; `role-permission.md` diregenerasi)
+- [ ] UAT [`uat/M09-7.md`](uat/M09-7.md) Valid semua (bukti test + DB), perbaikan tertutup; **browser belum dilihat**
+- [x] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
 - [ ] PR di-merge ke `main`: #…
 
 **Prompt AI (salin):**

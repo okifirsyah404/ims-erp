@@ -12,6 +12,83 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-11-30 - M09-7 one-step advance settlement, K1 on advances, KL-10/FU12 (ERP-0220) - browser UAT not run
+
+**Scope.** Step 8 task M09-7 (RO5, OB9, OB13/RO6, KL-10, FU12), branch
+`feat/erp-0220-m09-7-advance-one-step` from `main` (`8eed699c`). ERP-0218
+(M06-2) and ERP-0219 are taken on other branches, so this task is ERP-0220.
+Grill 2026-11-30 (opencode question, owner answers Q1-Q18, recorded in
+`docs/adjustment/5-pengerjaan/uat/M09-7.md`):
+- no schema change: `verified` stays in the `expense_settlements` CHECK and
+  `verified_by`/`verified_at` stay, unused; only the `docs.dbml` notes move;
+- settlement approval `submitted -> approved` in one step; reject only from
+  `submitted`; the verify route and the `settlement:verify` permission are gone;
+- K1 on both approvals (`decideMakerChecker`); an owner self-approval is
+  audited in the approval transaction (`cash_advance.approved`, new
+  `expense_settlement.approved`, `meta.self_approved`);
+- KL-10: the advance's employee needs a login with a live `todo`/`in_progress`
+  task in an `active` project (that project when the advance names one);
+  FU12: no other `disbursed` advance of the same employee; both checked on
+  create and submit, whoever creates the advance;
+- portal routes and screen stay in PH-PORTAL; K12 single organization changes
+  nothing (scoping by `organization_id` kept).
+
+**Code.**
+- Backend finance: `EmployeeAdvanceService` (`assertEligible`, K1 `verdict`,
+  audited approvals, `verifySettlement` removed), controller (roles + email to
+  the service, verify route removed), contract/repository
+  `findDisbursedAdvanceOfEmployee`, errors `AdvanceNoActiveTaskError`,
+  `AdvanceUnsettledError`, `AdvanceSameActorError` message per K1.
+- Cross-module contracts: `ProjectLookupService.hasActiveTask` +
+  `IProjectRepository.hasActiveTask` (project); `ExportedEmployeeService.findEmployeeById`
+  returns `userId` (human_resource). Audit vocabulary: `expense_settlement.approved`
+  action and `expense_settlement` target (text column, no migration).
+- `packages/common`: `settlement` without `verify` (catalog and
+  `operations_manager`); `role-permission.md` regenerated (852 routes).
+- Web-admin: `advances-panel.tsx` (one Approve button through
+  `use-self-approval`, "approved by its creator" badge, status legend, badge
+  tooltips with the next step, empty states, form hints), `finance-api.ts`
+  types (no `verified`, maker/approver ids), `use-self-approval.ts` documents
+  `advance`/`settlement`, audit page labels.
+- Locale (en/id): `finance` (help texts, `verify` keys removed), `api`
+  (3 keys), `common` (2), `admin` (1).
+- Seeder: `employee-advance-demo.seeder.ts` (dev only): Fahri's employee row
+  `DEMO-M097-FAHRI` when his login has none, an `in_progress` task on
+  `PRJ-DEMO-001`, advances `DEMO/ADV/M097/0001` (Fahri) and `/0002` (created by
+  Aqim) both `submitted`; nothing disbursed.
+- Tests: `employee-advances.test.ts` rewritten (14 tests); fakes in
+  `expense-flows`, `employee-bank-account.service`, `project.service` tests
+  follow the two widened contracts.
+- `docs/database/docs.dbml`: notes of `finance.employee_advances`,
+  `finance.expense_settlements`, `audit.audit_logs.action/target_type`; no DDL.
+
+**Checks.**
+- `bun install` (fresh worktree).
+- `bun test test/finance/employee-advances.test.ts` (apps/backend): 14 pass.
+- `bun test` (apps/backend, dev `.env` loaded into the process): 1907 pass,
+  0 fail. Without the env the run reports 83 `ZodError` config failures
+  (environment only, no `.env` in a fresh worktree).
+- `bun test` (apps/web-admin): 256 pass. `bun test --timeout 60000`
+  (packages/locales): 110 pass.
+- `bun run typecheck` (root, 6/6) and `bunx tsc -p tsconfig.app.json --noEmit`
+  (apps/web-admin): clean. `bun run lint` (root): 0 errors.
+- `bun docs/database/gen-logical-references.ts` + `validate-dbml.ts`: OK.
+- `bun docs/architecture/gen-role-permission.ts`: 852 routes.
+- Throwaway database `ims_erp_m097_tmp` on `ims-erp-postgres-1` with a
+  throwaway Redis container (`m097-redis`, so the seeder's `FLUSHALL` did not
+  touch the shared Redis): `drizzle:migrate`, `drizzle:seed` twice (run 1
+  `employee 1, task 1, advances 2`; run 2 all 0); the new repository SQL run
+  against it: `hasActiveTask` Fahri any/PRJ-DEMO-001 `true`, other project
+  `false`, Aqim `false`; `findDisbursedAdvanceOfEmployee` found
+  `DEMO/ADV/M097/0001` once marked disbursed. Database and container removed.
+- **Browser UAT not run** (owner's instruction "Tidak perlu browser UAT (note
+  saja)"); `uat/M09-7.md` steps 1-4 are Valid on test + database evidence, the
+  screens themselves are unseen.
+
+**Next task.** Browser look at the advances panel (one Approve, K1 dialog,
+badge, tooltips) when convenient; then PR for M09-7. Afterwards PH-PORTAL
+(portal advance routes and screen reuse the KL-10/FU12 service checks).
+
 ## 2026-11-30 - M06-1 borrowable unit list (ERP-0217) - browser UAT not done
 
 **Scope.** Step 8 task M06-1 (OD1/X7), branch `feat/erp-0217-borrowable-units`

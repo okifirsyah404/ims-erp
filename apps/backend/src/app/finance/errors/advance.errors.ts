@@ -1,5 +1,5 @@
 /**
- * Employee advance and settlement errors (ERP-0144).
+ * Employee advance and settlement errors (ERP-0144, M09-7).
  */
 import { AppError } from '@http/errors';
 
@@ -22,10 +22,28 @@ export class AdvanceStateError extends AppError {
 	}
 }
 
-/** Maker-checker: the same user may not take two consecutive steps. */
+/**
+ * K1 (OB9, M09-7): the requester of an advance or the submitter of a
+ * settlement approves it only as the owner; anyone else needs a second
+ * person.
+ */
 export class AdvanceSameActorError extends AppError {
 	constructor() {
-		super(403, 'accounting.advanceSameActor', 'A different user must take this step');
+		super(403, 'accounting.advanceSameActor', 'Only the owner may approve their own advance or settlement');
+	}
+}
+
+/** KL-10 (M09-7): an advance is only for an employee with an open project task. */
+export class AdvanceNoActiveTaskError extends AppError {
+	constructor() {
+		super(422, 'accounting.advanceNoActiveTask', 'An advance is only for an employee with an active project task');
+	}
+}
+
+/** FU12 (M09-7): the employee still holds a disbursed advance that is not settled. */
+export class AdvanceUnsettledError extends AppError {
+	constructor(code: string) {
+		super(422, 'accounting.advanceUnsettled', `Advance ${code} is not settled yet. Settle it before requesting a new advance`, { code });
 	}
 }
 
