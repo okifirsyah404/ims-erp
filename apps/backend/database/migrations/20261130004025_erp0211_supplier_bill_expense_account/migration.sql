@@ -1,0 +1,3 @@
+ALTER TABLE "finance"."supplier_bills" ADD COLUMN "expense_account_id" uuid;--> statement-breakpoint
+CREATE INDEX "supplier_bills_expense_account_id_idx" ON "finance"."supplier_bills" ("expense_account_id");--> statement-breakpoint
+ALTER TABLE "finance"."supplier_bills" ADD CONSTRAINT "supplier_bills_expense_account_id_chart_of_accounts_id_fkey" FOREIGN KEY ("expense_account_id") REFERENCES "finance"."chart_of_accounts"("id") ON DELETE RESTRICT;

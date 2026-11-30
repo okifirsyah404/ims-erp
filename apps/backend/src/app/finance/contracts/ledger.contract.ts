@@ -51,6 +51,22 @@ export const accountListQuerySchema = z.object({
 	accountType: z.enum(ACCOUNT_TYPES).optional(),
 	/** Case-insensitive match on `code` or `name`. */
 	search: z.string().trim().max(100).optional(),
+	/**
+	 * Comma-separated account ids (at most 100), for label lookups of values a
+	 * screen only holds by id (M09-2 account picker, ERP-0211).
+	 */
+	ids: z
+		.string()
+		.optional()
+		.transform((value) =>
+			value === undefined
+				? undefined
+				: value
+						.split(',')
+						.map((id) => id.trim())
+						.filter((id) => id !== ''),
+		)
+		.pipe(z.array(z.uuid()).max(100).optional()),
 	isActive: z
 		.enum(['true', 'false'])
 		.optional()

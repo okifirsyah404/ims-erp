@@ -22,12 +22,15 @@ import {
 } from '../constants/ar-di';
 import {
 	AP_OPEN_ITEM_REPOSITORY_TOKEN,
+	CHART_OF_ACCOUNT_REPOSITORY_TOKEN,
 	SUPPLIER_BILL_ITEM_REPOSITORY_TOKEN,
 	SUPPLIER_BILL_REPOSITORY_TOKEN,
 } from '../constants/di';
+import type { IChartOfAccountRepository } from '../contracts/chart-of-account.repository.interface';
 import type { PostingService } from './posting.service';
 import type { ArAccountResolverService } from './ar-account-resolver.service';
 import {
+	BillExpenseAccountInvalidError,
 	BillLineError,
 	BillNotDraftError,
 	BillNotFoundError,
@@ -55,6 +58,8 @@ export type TCreateSupplierBillInput = {
 	taxTotal: number;
 	currencyCode: string;
 	notes: string | null;
+	/** Optional expense account; null keeps the posting-rule default (ERP-0211). */
+	expenseAccountId?: string | null;
 };
 
 /** A bill made from a purchase order (ERP-0012). */
@@ -63,6 +68,8 @@ export type TCreateBillFromOrderInput = {
 	supplierInvoiceNumber: string;
 	billDate: string;
 	dueDate: string | null;
+	/** Optional expense account of the non-stock part (ERP-0211). */
+	expenseAccountId?: string | null;
 	lines: { purchaseOrderItemId: string; quantity: string }[];
 };
 
@@ -106,7 +113,25 @@ export class SupplierBillService {
 		private readonly outbox: Pick<OutboxService, 'publish'>,
 		@inject(EXPORTED_SUPPLIER_SERVICE_TOKEN)
 		private readonly suppliers: Pick<ExportedSupplierService, 'assertActiveCompany'>,
+		/** ERP-0211: validates the optional expense account of a bill. */
+		@inject(CHART_OF_ACCOUNT_REPOSITORY_TOKEN)
+		private readonly accounts?: Pick<IChartOfAccountRepository, 'findAccountById'>,
 	) {}
+
+	/**
+	 * Checks the optional expense account of a new bill (ERP-0211): it must be
+	 * the tenant's own active, postable expense account.
+	 *
+	 * @returns The id to store, or `null` for the posting-rule default.
+	 */
+	private async assertExpenseAccount(organizationId: string, id: string | null | undefined): Promise<string | null> {
+		if (!id) return null;
+		const account = await this.accounts?.findAccountById(organizationId, id);
+		if (!account || !account.isActive || !account.isPostable || account.accountType !== 'expense') {
+			throw new BillExpenseAccountInvalidError();
+		}
+		return account.id;
+	}
 
 	/** Supplier contact for an event, never the bank details; `null` when unknown. */
 	private async supplierOf(supplierCompanyId: string | null): Promise<TBillEventSupplier | null> {
@@ -208,6 +233,7 @@ export class SupplierBillService {
 			order,
 			chosen.map(({ orderLine, quantity }) => ({ quantity, unitPrice: orderLine.unitPrice })),
 		);
+		const expenseAccountId = await this.assertExpenseAccount(ctx.organizationId, input.expenseAccountId);
 
 		const created = await this.database.transaction(async (tx) => {
 			await this.billItems.lockPurchaseOrderBilling(order.id, tx);
@@ -232,6 +258,7 @@ export class SupplierBillService {
 					supplierInvoiceNumber: input.supplierInvoiceNumber,
 					billDate: input.billDate,
 					dueDate: input.dueDate,
+					expenseAccountId,
 					subtotal: priced.subtotal,
 					taxTotal: priced.taxTotal,
 					grandTotal: priced.grandTotal,
@@ -285,6 +312,7 @@ export class SupplierBillService {
 		ctx: TBillActionContext,
 		input: TCreateSupplierBillInput,
 	): Promise<TSupplierBillSelect> {
+		const expenseAccountId = await this.assertExpenseAccount(ctx.organizationId, input.expenseAccountId);
 		return this.database.transaction(async (tx) => {
 			const code = await this.numbering.next('supplier_bill', {
 				date: new Date(`${input.billDate}T12:00:00+07:00`),
@@ -298,6 +326,7 @@ export class SupplierBillService {
 					purchaseOrderId: input.purchaseOrderId,
 					billDate: input.billDate,
 					dueDate: input.dueDate,
+					expenseAccountId,
 					subtotal: input.subtotal,
 					taxTotal: input.taxTotal,
 					grandTotal: input.subtotal + input.taxTotal,
@@ -363,7 +392,8 @@ export class SupplierBillService {
 			const lines = [
 				{ role: 'grir_clearing', debit: grir, credit: 0 },
 				{ role: 'purchase_price_variance', debit: Math.max(variance, 0), credit: Math.max(-variance, 0) },
-				{ role: 'expense', debit: bill.subtotal - stockBase, credit: 0 },
+				// ERP-0211: the bill's own expense account wins over the rule.
+				{ role: 'expense', accountId: bill.expenseAccountId ?? null, debit: bill.subtotal - stockBase, credit: 0 },
 				{ role: 'vat_input', debit: bill.taxTotal, credit: 0 },
 				{ role: 'payable', debit: 0, credit: bill.grandTotal, ...party },
 			].filter((line) => line.debit > 0 || line.credit > 0);

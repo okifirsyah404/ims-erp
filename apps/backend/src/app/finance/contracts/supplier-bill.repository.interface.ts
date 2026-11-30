@@ -17,6 +17,8 @@ export interface ISupplierBillRepository {
 			supplierCompanyId: string;
 			purchaseOrderId: string | null;
 			supplierInvoiceNumber?: string | null;
+			/** Own expense account (ERP-0211); null = posting-rule default. */
+			expenseAccountId?: string | null;
 			billDate: string | null;
 			dueDate: string | null;
 			subtotal: number;

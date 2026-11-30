@@ -1,0 +1,133 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "f46928fb-ee18-44ff-ab0d-3f0d3efbf141",
+  "prevIds": [
+    "f4fa0f9f-82d5-4130-9849-a055016424b7"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "finance",
+        "supplier_bills",
+        "expense_account_id"
+      ],
+      "writes": [
+        "s|col|finance.supplier_bills.expense_account_id",
+        "n|col|finance.supplier_bills.expense_account_id",
+        "e|col|finance.supplier_bills.expense_account_id"
+      ],
+      "reads": [
+        "n|tbl|finance.supplier_bills",
+        "n|sch|finance"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "finance",
+        "supplier_bills",
+        "supplier_bills_expense_account_id_idx"
+      ],
+      "writes": [
+        "s|idx|finance.supplier_bills_expense_account_id_idx",
+        "n|idx|finance.supplier_bills_expense_account_id_idx",
+        "e|idx|finance.supplier_bills_expense_account_id_idx",
+        "n|rel|finance.supplier_bills_expense_account_id_idx"
+      ],
+      "reads": [
+        "n|tbl|finance.supplier_bills",
+        "n|sch|finance",
+        "n|col|finance.supplier_bills.expense_account_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "finance",
+        "supplier_bills"
+      ],
+      "writes": [
+        "s|fk|finance.supplier_bills.supplier_bills_expense_account_id_chart_of_accounts_id_fkey",
+        "n|fk|finance.supplier_bills.supplier_bills_expense_account_id_chart_of_accounts_id_fkey",
+        "e|fk|finance.supplier_bills.supplier_bills_expense_account_id_chart_of_accounts_id_fkey",
+        "n|con|finance.supplier_bills.supplier_bills_expense_account_id_chart_of_accounts_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|finance.supplier_bills",
+        "n|sch|finance",
+        "n|tbl|finance.chart_of_accounts",
+        "n|sch|finance",
+        "n|col|finance.supplier_bills.expense_account_id",
+        "n|col|finance.chart_of_accounts.id",
+        "e|uniqueness|finance.chart_of_accounts.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "finance",
+        "table": "supplier_bills",
+        "name": "expense_account_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "finance",
+        "table": "supplier_bills",
+        "name": "supplier_bills_expense_account_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "expense_account_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "finance",
+        "table": "supplier_bills",
+        "name": "supplier_bills_expense_account_id_chart_of_accounts_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "expense_account_id"
+        ],
+        "schemaTo": "finance",
+        "tableTo": "chart_of_accounts",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    }
+  ]
+}

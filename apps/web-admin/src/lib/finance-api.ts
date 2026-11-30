@@ -127,11 +127,14 @@ export function accountsQueryOptions(params: {
 	isActive?: boolean;
 	isPostable?: boolean;
 	search?: string;
+	/** Label lookup of accounts held only by id (ERP-0211, at most 100). */
+	ids?: string[];
 }) {
 	const search = new URLSearchParams({
 		page: String(params.page),
 		limit: String(params.limit),
 	});
+	if (params.ids) search.set('ids', params.ids.join(','));
 	if (params.accountType) search.set('accountType', params.accountType);
 	if (params.isActive !== undefined)
 		search.set('isActive', String(params.isActive));
@@ -821,6 +824,8 @@ export type TSupplierBill = {
 	currencyCode: string;
 	status: 'draft' | 'approved' | 'partially_paid' | 'paid' | 'overdue' | 'void';
 	notes: string | null;
+	/** Own expense account (ERP-0211); null = posting-rule default. */
+	expenseAccountId: string | null;
 };
 
 /** A line of a supplier bill, as returned in the bill detail. */
@@ -876,6 +881,7 @@ export function createBill(input: {
 	taxTotal: number;
 	currencyCode?: string;
 	notes?: string | null;
+	expenseAccountId?: string | null;
 }) {
 	return sendData<TSupplierBill>('/finance/supplier-bills', 'POST', input);
 }
@@ -916,6 +922,7 @@ export function createBillFromOrder(input: {
 	supplierInvoiceNumber: string;
 	billDate: string;
 	dueDate: string | null;
+	expenseAccountId?: string | null;
 	lines: { purchaseOrderItemId: string; quantity: string }[];
 }) {
 	return sendData<TSupplierBill>('/finance/supplier-bills/from-purchase-order', 'POST', input);

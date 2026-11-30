@@ -14,7 +14,7 @@ import {
 	CardTitle,
 } from '@ims-erp/ui/components/card';
 import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@ims-erp/ui/components/dialog';
-import { Field } from '@ims-erp/ui/components/field';
+import { Field, FieldDescription } from '@ims-erp/ui/components/field';
 import { Input } from '@ims-erp/ui/components/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ims-erp/ui/components/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@ims-erp/ui/components/table';
@@ -25,7 +25,6 @@ import { ScrollDialogContent } from '@/components/scroll-dialog-content';
 import { toast } from '@/components/toast';
 import { assetsQueryOptions } from '@/lib/asset-api';
 import {
-	accountsQueryOptions,
 	capitalizeAsset,
 	FISCAL_GROUPS,
 	fiscalReportQueryOptions,
@@ -35,6 +34,8 @@ import {
 	type TFiscalGroup,
 } from '@/lib/finance-api';
 import { usePermission } from '@/lib/use-permission';
+import { AccountCombobox } from './account-combobox';
+import { POSTABLE_ACCOUNT_FILTER } from './account-picker';
 
 const money = (minor: number | null) => (minor === null ? '—' : (minor / 100).toLocaleString('id-ID'));
 const NONE = 'none';
@@ -201,7 +202,6 @@ export function FixedAssetsPage() {
 function CapitalizeDialog({ onClose, onSaved }: { onClose: () => void; onSaved: () => void }) {
 	const { t } = useTranslation(['finance', 'common']);
 	const items = useQuery(assetsQueryOptions({ page: 1, limit: 100 }));
-	const accounts = useQuery(accountsQueryOptions({ page: 1, limit: 200, isActive: true, isPostable: true }));
 	const [itemId, setItemId] = useState(NONE);
 	const [accountId, setAccountId] = useState(NONE);
 	const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
@@ -255,19 +255,13 @@ function CapitalizeDialog({ onClose, onSaved }: { onClose: () => void; onSaved: 
 					</Field>
 					<Field>
 						<FieldLabel htmlFor='cap-account'>{t('finance:fixedAssets.counterpart')}</FieldLabel>
-						<Select value={accountId} onValueChange={(value: string | null) => setAccountId(value ?? NONE)}>
-							<SelectTrigger id='cap-account'>
-								<SelectValue />
-							</SelectTrigger>
-							<SelectContent>
-								<SelectItem value={NONE}>{t('finance:common.none')}</SelectItem>
-								{(accounts.data?.rows ?? []).map((account) => (
-									<SelectItem key={account.id} value={account.id}>
-										{account.code} — {account.name}
-									</SelectItem>
-								))}
-							</SelectContent>
-						</Select>
+						<AccountCombobox
+							id='cap-account'
+							value={accountId === NONE ? null : accountId}
+							filter={POSTABLE_ACCOUNT_FILTER}
+							onChange={(account) => setAccountId(account?.id ?? NONE)}
+						/>
+						<FieldDescription>{t('finance:accountPicker.hintPostable')}</FieldDescription>
 					</Field>
 					<div className='grid gap-3 sm:grid-cols-2'>
 						<Field>

@@ -21,6 +21,7 @@ import {
 	type TSupplierBill,
 } from '@/lib/finance-api';
 import { usePermission } from '@/lib/use-permission';
+import { accountLabel, useAccountLabels } from './account-picker';
 import { BillFormDialog } from './bill-form-dialog';
 import { BillFromOrderForm } from './bill-from-order-form';
 
@@ -44,6 +45,9 @@ export function BillsTable() {
 		placeholderData: (previous) => previous,
 		enabled: canRead,
 	});
+
+	const expenseAccountIds = useMemo(() => (data?.rows ?? []).map((row) => row.expenseAccountId), [data]);
+	const expenseAccounts = useAccountLabels(expenseAccountIds);
 
 	const invalidate = () =>
 		queryClient.invalidateQueries({ queryKey: ['bills'] });
@@ -102,6 +106,20 @@ export function BillsTable() {
 				header: t('finance:bills.outstanding'),
 				meta: { align: 'right' },
 				cell: ({ row }) => formatMoney(row.original.outstandingTotal),
+			},
+			{
+				id: 'expenseAccount',
+				header: () => (
+					<span title={t('finance:bills.expenseAccountColumnHint')}>{t('finance:bills.expenseAccount')}</span>
+				),
+				cell: ({ row }) => {
+					const id = row.original.expenseAccountId;
+					const account = id ? expenseAccounts.get(id) : undefined;
+					if (!id) {
+						return <span className='text-muted-foreground text-xs'>{t('finance:bills.expenseAccountDefault')}</span>;
+					}
+					return <span className='font-mono text-xs'>{account ? accountLabel(account) : id}</span>;
+				},
 			},
 			{
 				id: 'status',
@@ -168,6 +186,7 @@ export function BillsTable() {
 			cancel,
 			canRecord,
 			confirm,
+			expenseAccounts,
 			record,
 			t,
 		],

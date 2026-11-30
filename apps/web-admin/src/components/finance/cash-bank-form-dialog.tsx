@@ -1,4 +1,3 @@
-import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -24,10 +23,11 @@ import { FieldLabel } from '@/components/form/field-label';
 import { MoneyInput } from '@/components/money-input';
 import { ScrollDialogContent } from '@/components/scroll-dialog-content';
 import {
-	accountsQueryOptions,
 	toMinor,
 	type TCashBankAccount,
 } from '@/lib/finance-api';
+import { AccountCombobox } from './account-combobox';
+import { POSTABLE_ACCOUNT_FILTER } from './account-picker';
 
 /** Values the create/edit dialog hands to the caller (money already in minor units). */
 export type TCashBankFormValues = {
@@ -103,10 +103,6 @@ export function CashBankFormDialog({
 		account ? String(account.openingBalance / 100) : '',
 	);
 	const [glAccountId, setGlAccountId] = useState(account?.glAccountId ?? NONE);
-
-	const { data: glAccounts } = useQuery(
-		accountsQueryOptions({ page: 1, limit: 100, isActive: true, isPostable: true }),
-	);
 
 	return (
 		<Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -200,26 +196,16 @@ export function CashBankFormDialog({
 							<FieldLabel htmlFor='cash-bank-gl'>
 								{t('finance:cashBank.glLink')}
 							</FieldLabel>
-							<Select
-								value={glAccountId}
-								onValueChange={(value: string | null) =>
-									setGlAccountId(value ?? NONE)
-								}
-							>
-								<SelectTrigger id='cash-bank-gl' className='w-full'>
-									<SelectValue />
-								</SelectTrigger>
-								<SelectContent>
-									<SelectItem value={NONE}>{t('finance:common.none')}</SelectItem>
-									{(glAccounts?.rows ?? []).map((gl) => (
-										<SelectItem key={gl.id} value={gl.id}>
-											{gl.code} — {gl.name}
-										</SelectItem>
-									))}
-								</SelectContent>
-							</Select>
+							<AccountCombobox
+								id='cash-bank-gl'
+								value={glAccountId === NONE ? null : glAccountId}
+								filter={POSTABLE_ACCOUNT_FILTER}
+								clearable
+								onChange={(gl) => setGlAccountId(gl?.id ?? NONE)}
+							/>
 							<FieldDescription>
-								{t('finance:cashBank.glLinkRequired')}
+								{t('finance:cashBank.glLinkRequired')}{' '}
+								{t('finance:accountPicker.hintPostable')}
 							</FieldDescription>
 						</Field>
 						{editing ? null : (

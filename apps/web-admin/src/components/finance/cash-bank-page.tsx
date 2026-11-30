@@ -18,7 +18,6 @@ import {
 	type TCashBankFormValues,
 } from '@/components/finance/cash-bank-form-dialog';
 import {
-	accountsQueryOptions,
 	cashBankAccountsQueryOptions,
 	cashBankTransactionsQueryOptions,
 	createCashBankAccount,
@@ -27,6 +26,7 @@ import {
 	updateCashBankAccount,
 } from '@/lib/finance-api';
 import { usePermission } from '@/lib/use-permission';
+import { useAccountLabels } from './account-picker';
 import { CashBankMovementDialog } from './cash-bank-movement-dialog';
 import { GatewaySettlementDialog } from './gateway-settlement-dialog';
 import { TaxPaymentDialog } from './tax-payment-dialog';
@@ -76,15 +76,8 @@ export function CashBankPage() {
 		enabled: canRead,
 	});
 
-	const { data: glAccounts } = useQuery({
-		...accountsQueryOptions({ page: 1, limit: 100 }),
-		enabled: canRead,
-	});
-
-	const glById = useMemo(
-		() => new Map((glAccounts?.rows ?? []).map((gl) => [gl.id, gl])),
-		[glAccounts],
-	);
+	const glAccountIds = useMemo(() => (accounts ?? []).map((row) => row.glAccountId), [accounts]);
+	const glById = useAccountLabels(glAccountIds);
 
 	const accountTotalPages = Math.max(
 		1,
@@ -297,7 +290,6 @@ export function CashBankPage() {
 			{movementOpen ? (
 				<CashBankMovementDialog
 					accounts={accounts ?? []}
-					glAccounts={glAccounts?.rows ?? []}
 					onClose={() => setMovementOpen(false)}
 				/>
 			) : null}

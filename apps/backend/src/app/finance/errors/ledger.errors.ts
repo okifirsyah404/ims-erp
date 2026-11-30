@@ -286,6 +286,13 @@ export class BillNotDraftError extends AppError {
 	}
 }
 
+/** The chosen bill expense account is unknown, inactive, not postable or not an expense account (ERP-0211). */
+export class BillExpenseAccountInvalidError extends AppError {
+	constructor() {
+		super(422, 'accounting.billExpenseAccountInvalid', 'The bill expense account must be an active, postable expense account');
+	}
+}
+
 /** The purchase order has nothing received to bill (ERP-0012). */
 export class BillOrderNotBillableError extends AppError {
 	constructor() {

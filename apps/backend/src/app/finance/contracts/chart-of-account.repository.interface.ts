@@ -8,6 +8,8 @@ export type TAccountPaginationRequest = TPaginationRequest & {
 	accountType?: string;
 	/** Case-insensitive match on `code` or `name`. */
 	search?: string;
+	/** Restricts the page to these account ids (label lookups, ERP-0211). */
+	ids?: string[];
 	isActive?: boolean;
 	isPostable?: boolean;
 };

@@ -12,7 +12,7 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from '@ims-erp/ui/components/dialog';
-import { Field } from '@ims-erp/ui/components/field';
+import { Field, FieldDescription } from '@ims-erp/ui/components/field';
 import {
 	Select,
 	SelectContent,
@@ -25,6 +25,8 @@ import { ScrollDialogContent } from '@/components/scroll-dialog-content';
 import { toast } from '@/components/toast';
 import { createBill, toMinor } from '@/lib/finance-api';
 import { supplierCompaniesQueryOptions } from '@/lib/supplier-api';
+import { AccountCombobox } from './account-combobox';
+import { EXPENSE_ACCOUNT_FILTER } from './account-picker';
 
 const NONE = 'none';
 
@@ -37,6 +39,7 @@ export function BillFormDialog({ onClose }: { onClose: () => void }) {
 	const [dueDate, setDueDate] = useState('');
 	const [subtotal, setSubtotal] = useState('');
 	const [taxTotal, setTaxTotal] = useState('');
+	const [expenseAccountId, setExpenseAccountId] = useState<string | null>(null);
 
 	const suppliers = useQuery(
 		supplierCompaniesQueryOptions({ status: 'active', limit: 100 }),
@@ -50,6 +53,7 @@ export function BillFormDialog({ onClose }: { onClose: () => void }) {
 				dueDate: dueDate || null,
 				subtotal: toMinor(subtotal),
 				taxTotal: toMinor(taxTotal),
+				expenseAccountId,
 			}),
 		onSuccess: () => {
 			toast.success(t('finance:bills.created'));
@@ -109,6 +113,20 @@ export function BillFormDialog({ onClose }: { onClose: () => void }) {
 							<MoneyInput id='bill-tax' value={taxTotal} onValueChange={setTaxTotal} />
 						</Field>
 					</div>
+					<Field>
+						<FieldLabel htmlFor='bill-expense-account' optional>
+							{t('finance:bills.expenseAccount')}
+						</FieldLabel>
+						<AccountCombobox
+							id='bill-expense-account'
+							value={expenseAccountId}
+							filter={EXPENSE_ACCOUNT_FILTER}
+							placeholder={t('finance:bills.expenseAccountDefault')}
+							clearable
+							onChange={(account) => setExpenseAccountId(account?.id ?? null)}
+						/>
+						<FieldDescription>{t('finance:bills.expenseAccountHint')}</FieldDescription>
+					</Field>
 					<DialogFooter>
 						<Button type='button' variant='outline' onClick={onClose}>
 							{t('common:action.cancel')}

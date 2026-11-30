@@ -28,11 +28,13 @@ import {
 	createExpenseClaim,
 	toMinor,
 	updateExpenseClaim,
-	type TAccount,
 	type TExpenseClaimDetail,
 } from '@/lib/finance-api';
 import { employeePickerQueryOptions, type TEmployeePickerRow } from '@/lib/hr-api';
+import { AccountCombobox } from './account-combobox';
+import { EXPENSE_ACCOUNT_FILTER } from './account-picker';
 import { ProjectSelect } from './project-select';
+
 import { getActiveOrganizationId } from '@/lib/organization-store';
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -102,19 +104,14 @@ function ExpenseFormBody(props: {
 		...employeePickerQueryOptions(organizationId ? [organizationId] : []),
 		enabled: Boolean(organizationId),
 	});
-	const accounts = useQuery(
-		accountsQueryOptions({ page: 1, limit: 100, accountType: 'expense', isActive: true }),
-	);
+	// One row is enough to know whether any expense account exists at all.
+	const accounts = useQuery(accountsQueryOptions({ page: 1, limit: 1, ...EXPENSE_ACCOUNT_FILTER }));
 
 	const employeeName = useMemo(() => {
 		const rows: TEmployeePickerRow[] = employees.data ?? [];
 		return new Map(rows.map((row) => [row.id, `${row.employeeCode} - ${row.fullName}`]));
 	}, [employees.data]);
 
-	const expenseAccounts: TAccount[] = useMemo(
-		() => (accounts.data?.rows ?? []).filter((account) => account.isPostable),
-		[accounts.data],
-	);
 
 	const total = lines.reduce(
 		(sum, line) => sum + toMinor(line.amount) + toMinor(line.taxAmount),
@@ -200,9 +197,11 @@ function ExpenseFormBody(props: {
 				onChange={(event) => setNotes(event.target.value)}
 			/>
 
-			{expenseAccounts.length === 0 && !accounts.isPending ? (
+			{accounts.data && accounts.data.rows.length === 0 ? (
 				<p className='text-destructive text-sm'>{t('finance:expenses.noAccounts')}</p>
-			) : null}
+			) : (
+				<p className='text-muted-foreground text-xs'>{t('finance:accountPicker.hintExpense')}</p>
+			)}
 
 			<div className='space-y-2'>
 				<div className='flex items-center justify-between'>
@@ -219,26 +218,15 @@ function ExpenseFormBody(props: {
 							value={line.expenseDate}
 							onChange={(value) => patchLine(line.key, { expenseDate: value })}
 						/>
-						<Select
-							value={line.categoryCode || 'none'}
-							onValueChange={(value: string | null) =>
-								patchLine(line.key, {
-									categoryCode: value == null || value === 'none' ? '' : value,
-								})
-							}
-						>
-							<SelectTrigger className='w-56'>
-								<SelectValue placeholder={t('finance:expenses.selectCategory')} />
-							</SelectTrigger>
-							<SelectContent>
-								<SelectItem value='none'>{t('finance:expenses.selectCategory')}</SelectItem>
-								{expenseAccounts.map((account) => (
-									<SelectItem key={account.id} value={account.code}>
-										{account.code} - {account.name}
-									</SelectItem>
-								))}
-							</SelectContent>
-						</Select>
+						<AccountCombobox
+							className='w-64'
+							value={line.categoryCode || null}
+							valueKey='code'
+							filter={EXPENSE_ACCOUNT_FILTER}
+							placeholder={t('finance:expenses.selectCategory')}
+							ariaLabel={t('finance:expenses.selectCategory')}
+							onChange={(account) => patchLine(line.key, { categoryCode: account?.code ?? '' })}
+						/>
 						<Input
 							className='w-48'
 							placeholder={t('finance:expenses.lineDescription')}

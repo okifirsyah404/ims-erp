@@ -11,6 +11,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { toast } from '@/components/toast';
 import { billableOrdersQueryOptions, createBillFromOrder } from '@/lib/finance-api';
 import { formatIdr, todayBusinessDate } from '@/lib/format';
+import { AccountCombobox } from './account-combobox';
+import { EXPENSE_ACCOUNT_FILTER } from './account-picker';
 
 /**
  * Drafts a supplier bill from a purchase order (ERP-0012): pick the order,
@@ -26,6 +28,7 @@ export function BillFromOrderForm({ onDone }: { onDone: () => void }) {
 	const [invoiceNumber, setInvoiceNumber] = useState('');
 	const [billDate, setBillDate] = useState(todayBusinessDate());
 	const [dueDate, setDueDate] = useState('');
+	const [expenseAccountId, setExpenseAccountId] = useState<string | null>(null);
 	const [quantities, setQuantities] = useState<Record<string, string>>({});
 	const [busy, setBusy] = useState(false);
 	const order = orders.data?.find((row) => row.id === orderId);
@@ -45,6 +48,7 @@ export function BillFromOrderForm({ onDone }: { onDone: () => void }) {
 						supplierInvoiceNumber: invoiceNumber.trim(),
 						billDate,
 						dueDate: dueDate || null,
+						expenseAccountId,
 						lines: chosen.map((line) => ({ purchaseOrderItemId: line.id, quantity: quantities[line.id]! })),
 					});
 					toast.success(t('finance:bills.created'));
@@ -94,6 +98,20 @@ export function BillFromOrderForm({ onDone }: { onDone: () => void }) {
 				<Field>
 					<FieldLabel htmlFor='bill-due' optional>{t('finance:bills.dueDate')}</FieldLabel>
 					<DatePicker id='bill-due' min={billDate} value={dueDate} onChange={setDueDate} />
+				</Field>
+				<Field>
+					<FieldLabel htmlFor='bill-po-expense-account' optional>
+						{t('finance:bills.expenseAccount')}
+					</FieldLabel>
+					<AccountCombobox
+						id='bill-po-expense-account'
+						value={expenseAccountId}
+						filter={EXPENSE_ACCOUNT_FILTER}
+						placeholder={t('finance:bills.expenseAccountDefault')}
+						clearable
+						onChange={(account) => setExpenseAccountId(account?.id ?? null)}
+					/>
+					<FieldDescription>{t('finance:bills.expenseAccountHint')}</FieldDescription>
 				</Field>
 			</FieldGroup>
 

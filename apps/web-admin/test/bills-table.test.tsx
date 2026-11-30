@@ -56,4 +56,41 @@ describe('BillsTable', () => {
 		expect(html).toContain('Bill from a purchase order');
 		expect(html).toContain('New bill');
 	});
+
+	test('shows the expense account column; a bill without one uses the posting rule (ERP-0211)', () => {
+		const client = new QueryClient({
+			defaultOptions: { queries: { retry: false } },
+		});
+		const bill = {
+			id: 'bill-1',
+			code: 'SB-0001',
+			supplierCompanyId: null,
+			purchaseOrderId: null,
+			supplierInvoiceNumber: null,
+			billDate: '2026-11-30',
+			dueDate: null,
+			subtotal: 100,
+			taxTotal: 0,
+			grandTotal: 100,
+			paidTotal: 0,
+			outstandingTotal: 100,
+			currencyCode: 'IDR',
+			status: 'draft' as const,
+			notes: null,
+			expenseAccountId: null,
+		};
+		client.setQueryData(billsQueryOptions({ page: 1, limit: 20 }).queryKey, {
+			rows: [bill],
+			pagination: { page: 1, limit: 20, total: 1, totalPages: 1 },
+		});
+
+		const html = renderToString(
+			<QueryClientProvider client={client}>
+				<BillsTable />
+			</QueryClientProvider>,
+		);
+
+		expect(html).toContain('Expense account');
+		expect(html).toContain('Posting rule default');
+	});
 });

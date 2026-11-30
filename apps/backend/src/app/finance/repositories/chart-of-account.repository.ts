@@ -113,12 +113,16 @@ export class ChartOfAccountRepository implements IChartOfAccountRepository {
 	async paginateAccounts(
 		request: TAccountPaginationRequest,
 	): Promise<TPaginationResult<TChartOfAccountSelect>> {
-		const { organizationId, accountType, search, isActive, isPostable, page, limit } =
+		const { organizationId, accountType, search, ids, isActive, isPostable, page, limit } =
 			request;
 		const conditions = [
 			eq(chartOfAccounts.organizationId, organizationId),
 			isNull(chartOfAccounts.deletedAt),
 		];
+		if (ids !== undefined) {
+			if (ids.length === 0) return paginationResult(request, 0, []);
+			conditions.push(inArray(chartOfAccounts.id, ids));
+		}
 		if (accountType) {
 			conditions.push(eq(chartOfAccounts.accountType, accountType));
 		}

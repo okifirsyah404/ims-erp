@@ -909,6 +909,10 @@ export const supplierBills = financeSchema.table(
 		outstandingTotal: moneyAmount('outstanding_total'),
 		currencyCode: currencyCode(),
 		status: text('status').notNull().default('draft'),
+		/** Optional expense account of the non-stock part (ERP-0211); null = posting rule. */
+		expenseAccountId: uuid('expense_account_id').references(() => chartOfAccounts.id, {
+			onDelete: 'restrict',
+		}),
 		approvedBy: text('approved_by'),
 		approvedAt: unixTimestampNullable('approved_at'),
 		...timestamps,
@@ -923,6 +927,7 @@ export const supplierBills = financeSchema.table(
 		index('supplier_bills_purchase_order_id_idx').on(table.purchaseOrderId),
 		index('supplier_bills_status_idx').on(table.status),
 		index('supplier_bills_due_date_idx').on(table.dueDate),
+		index('supplier_bills_expense_account_id_idx').on(table.expenseAccountId),
 		check(
 			'supplier_bills_status_check',
 			sql`status IN ('draft', 'approved', 'partially_paid', 'paid', 'overdue', 'void')`,
