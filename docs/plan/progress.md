@@ -12,6 +12,79 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-11-30 - M09-3 supplier payment screen (ERP-0213)
+
+**Scope.** `peta-kode-oki.md` M09-3 (OB3, OB7, P7-1). Branch
+`feat/erp-0213-supplier-payment` from `origin/main` (`bd2bc238`); ERP-0213
+claimed after checking `backlog.md`, remote branches and open PRs (none).
+
+**Gate 1 / Gate 2.** Read `docs.dbml` notes for `audit.audit_logs.action`,
+`payment.payments` and the supplier bill/AP tables; `module-ownership.md` not
+needed (no new cross-module reference). Grill (opencode question, owner
+answers 2026-11-30): Q1 PPh suggested as rate × DPP allocated (allocation ×
+subtotal/grandTotal), editable; backend `base_amount` (gross incl. VAT) left
+for M10-9. Q2 two journals (withholding + cash) accepted for UAT 3. Q3 seeder
+two draft bills. Q4/Q10 audit every transition: four new actions + labels.
+Q5 supplier/PPh/net columns. Q6 Save = draft. Q7 gross = Σ allocations,
+amount per bill ≤ open balance. Q8 PPh optional (active `pph` tax types),
+tax object code optional, method transfer/cash. Q9 extra files recorded in
+the peta-kode entry.
+
+**Changed.**
+- `apps/web-admin/src/components/finance/supplier-payment-dialog.tsx` (new),
+  `payables-page.tsx`, `payments-table.tsx`, `lib/finance-api.ts`.
+- `apps/backend/src/app/payment/services/payment.service.ts`: optional
+  `PAYMENT_AUDIT_WRITER_TOKEN` writer; `payment.created` (with allocations),
+  `submitted`, `approved` (`self_approved` when requester = approver, OB7),
+  `executed` (after the transaction commits), `voided` (reason, previous
+  status).
+- `apps/backend/drizzle/schemas/audit.schema.ts` (+4 actions, text column,
+  no migration), `docs/database/docs.dbml` (action note),
+  `apps/web-admin/src/routes/_authed/admin/audit/index.tsx` (labels).
+- `packages/locales/src/{en,id}/finance.ts` (30 `supplierPayment.*` keys),
+  `{en,id}/admin.ts` (4 audit action labels).
+- `apps/backend/database/seeders/seed/chart-of-accounts-demo.seeder.ts`:
+  draft bills `DEMO/BILL/M093/0001` and `/0002` (supplier HIT).
+- `apps/backend/test/finance/ap-flows.test.ts`: harness posts the withholding
+  journal like `LedgerSettlementPortService.postWithholding` (`wht_payable` →
+  fixture `2-1320`) and records audit rows; +2 tests (two bills with PPh 23:
+  bills paid, AP D 1,500,000 / cash C 1,470,000 / PPh C 30,000, audit trail;
+  void audited with reason).
+
+**Commands.**
+- `cd apps/backend && bun test test/finance/ap-flows.test.ts` → 11 pass.
+- `bun run test` → 8/8 tasks: backend 1863, web-admin 250, locales 110,
+  web-customer-portal 70, web-landing 25, web-employee 7, react-email 6.
+- `bun run typecheck` → 6/6; `cd apps/web-admin && bunx tsc -p
+  tsconfig.app.json --noEmit` → clean. `bun run lint` → 0 errors.
+- `bun docs/database/gen-logical-references.ts` (224 refs) and
+  `bun docs/database/validate-dbml.ts` → OK.
+- Throwaway database `erp_m093_tmp` in the local Postgres container plus a
+  temporary Redis (`m093-redis`): `drizzle:migrate` OK; `drizzle:seed` twice →
+  first `accountsInserted: 81, billsInserted: 3`, second `0, 0`. Database
+  dropped and Redis stopped after the browser UAT. The worktree needed
+  `bun install` and local `.env`/`cors.json` copies (gitignored).
+
+**UAT outcome.** `docs/adjustment/5-pengerjaan/uat/M09-3.md`: 6/6 Valid
+(finance seed account, UI `id`). Two bills paid with PPh 23 (gross 3,052,500,
+PPh 55,000, bank 2,997,500), both Lunas, AP aging only shows the unpaid bill,
+journals AP D / BCA C / Utang PPh 23 C, four audit rows. M09-3-F1 (help text
+said "Kirim/Jalankan" while the buttons say "Ajukan/Eksekusi") fixed and
+re-checked. M09-3-F2 (owner request): the AP aging table showed the supplier
+uuid; `aging-table.tsx` takes an optional `renderParty`, `payables-page.tsx`
+passes `SupplierLabel` (cached `supplierCompanyQueryOptions(id)` per row, uuid
+if the supplier is not found). Re-checked on a fresh throwaway database (same
+migrate/seed, dropped after): aging row "HIT — PT Contoh Kunci Digital
+2,220,000". web-admin tsc clean, `bun test` 250 pass. Receivables (customer
+ids) unchanged. Outside the task (not fixed): the withholding record
+`base_amount` is the gross incl. VAT (M10-9).
+
+`docs/database/` changed: only the `audit.audit_logs.action` note (no table,
+column or constraint change).
+
+**Next task.** Push `feat/erp-0213-supplier-payment` and open its PR; finish
+the open UAT steps of earlier tasks; then P7-7 (No 4 in `peta-kode-oki.md`).
+
 ## 2026-11-30 - Browser UAT round, owner invites (ERP-0212)
 
 **Scope.** Browser UAT of the open Oki tasks (M12-2, M12-14, PH-UNDANG,

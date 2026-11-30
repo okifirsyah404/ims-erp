@@ -196,6 +196,10 @@ const admin_: Record<keyof typeof admin, string> = {
 	'audit.actions.stock_adjustment.approved': 'Penyesuaian stok disetujui',
 	'audit.actions.leave.approved': 'Cuti disetujui',
 	'audit.actions.overtime.approved': 'Lembur disetujui',
+	'audit.actions.payment.created': 'Draf pembayaran dibuat',
+	'audit.actions.payment.submitted': 'Pembayaran dikirim',
+	'audit.actions.payment.executed': 'Pembayaran dijalankan',
+	'audit.actions.payment.voided': 'Pembayaran dibatalkan',
 
 	// Ubah peran dari tabel pengguna (M12-14): pengganti kunci `memberEdit.*`.
 	'users.editRoles': 'Ubah peran',

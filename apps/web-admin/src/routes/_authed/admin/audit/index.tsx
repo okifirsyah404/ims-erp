@@ -73,6 +73,11 @@ const AUDIT_ACTION_LABELS = {
 	'stock_adjustment.approved': 'audit.actions.stock_adjustment.approved',
 	'leave.approved': 'audit.actions.leave.approved',
 	'overtime.approved': 'audit.actions.overtime.approved',
+	// M09-3 (OB7): the other payment transitions.
+	'payment.created': 'audit.actions.payment.created',
+	'payment.submitted': 'audit.actions.payment.submitted',
+	'payment.executed': 'audit.actions.payment.executed',
+	'payment.voided': 'audit.actions.payment.voided',
 } as const;
 
 type TAuditActionKey = keyof typeof AUDIT_ACTION_LABELS;

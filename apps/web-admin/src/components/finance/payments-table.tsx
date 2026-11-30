@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useMemo, useState } from 'react';
+import { type ReactNode, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { EmptyState, ErrorState } from '@/components/empty-state';
 
@@ -21,6 +21,7 @@ import {
 	voidExecutedPayment,
 	voidPayment,
 } from '@/lib/finance-api';
+import { supplierCompaniesQueryOptions } from '@/lib/supplier-api';
 import { usePermission } from '@/lib/use-permission';
 
 const formatMoney = (minor: number) => (minor / 100).toLocaleString();
@@ -148,19 +149,35 @@ function PaymentRowActions({ payment }: { payment: TPayment }) {
 export function PaymentsTable({
 	paymentType,
 	title,
+	description,
+	action,
 }: {
 	paymentType: 'customer_payment' | 'supplier_payment' | 'employee_payment';
 	title: string;
+	/** Usage hint under the title (RF-28–RF-34). */
+	description?: string;
+	/** Header action, e.g. "Pay supplier" on Payables (M09-3). */
+	action?: ReactNode;
 }) {
 	const { t } = useTranslation(['finance', 'common']);
 	const canRead = usePermission('payment.read');
 	const [page, setPage] = useState(1);
+	const isSupplier = paymentType === 'supplier_payment';
 
 	const { data, isPending, isError, error } = useQuery({
 		...paymentsQueryOptions({ page, limit: 20, paymentType }),
 		placeholderData: (previous) => previous,
 		enabled: canRead,
 	});
+	// M09-3: supplier names for the supplier column (same list the forms use).
+	const suppliers = useQuery({
+		...supplierCompaniesQueryOptions({ limit: 100 }),
+		enabled: canRead && isSupplier,
+	});
+	const supplierNames = useMemo(
+		() => new Map((suppliers.data?.rows ?? []).map((row) => [row.id, `${row.code} — ${row.name}`])),
+		[suppliers.data],
+	);
 
 	const columns = useMemo<ColumnDef<DataTableFeatures, TPayment, CellData>[]>(
 		() => [
@@ -170,12 +187,52 @@ export function PaymentsTable({
 				meta: { cellClassName: 'font-mono text-xs' },
 			},
 			{ accessorKey: 'paymentDate', header: t('finance:common.date') },
+			...(isSupplier
+				? ([
+						{
+							id: 'supplier',
+							header: t('finance:aging.party.supplier'),
+							cell: ({ row }) =>
+								row.original.counterpartyId
+									? (supplierNames.get(row.original.counterpartyId) ?? '—')
+									: '—',
+						},
+					] satisfies ColumnDef<DataTableFeatures, TPayment, CellData>[])
+				: []),
 			{
 				id: 'amount',
-				header: t('finance:common.amount'),
+				header: () => (
+					<span title={isSupplier ? t('finance:supplierPayment.grossColumnHint') : undefined}>
+						{t('finance:common.amount')}
+					</span>
+				),
 				meta: { align: 'right' },
 				cell: ({ row }) => formatMoney(row.original.amount),
 			},
+			...(isSupplier
+				? ([
+						{
+							id: 'withheld',
+							header: () => (
+								<span title={t('finance:supplierPayment.withheldColumnHint')}>
+									{t('finance:supplierPayment.withheld')}
+								</span>
+							),
+							meta: { align: 'right' },
+							cell: ({ row }) => formatMoney(row.original.withholdingAmount ?? 0),
+						},
+						{
+							id: 'net',
+							header: () => (
+								<span title={t('finance:supplierPayment.netColumnHint')}>
+									{t('finance:supplierPayment.net')}
+								</span>
+							),
+							meta: { align: 'right' },
+							cell: ({ row }) => formatMoney(row.original.amount - (row.original.withholdingAmount ?? 0)),
+						},
+					] satisfies ColumnDef<DataTableFeatures, TPayment, CellData>[])
+				: []),
 			{
 				id: 'method',
 				header: t('finance:payments.method'),
@@ -206,14 +263,14 @@ export function PaymentsTable({
 				cell: ({ row }) => <PaymentRowActions payment={row.original} />,
 			},
 		],
-		[t],
+		[t, isSupplier, supplierNames],
 	);
 
 	if (!canRead) return null;
 
 	return (
 		<div className='space-y-3'>
-			<DataTableCard title={title}>
+			<DataTableCard title={title} description={description} action={action}>
 				{isError ? (
 					<ErrorState error={error} />
 				) : !isPending && (data?.rows.length ?? 0) === 0 ? (

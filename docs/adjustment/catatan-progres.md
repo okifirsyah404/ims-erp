@@ -3027,3 +3027,29 @@ Teks yang belum diterjemahkan sudah ditangani: status periode, lima peran
 aturan posting, galat Keuangan dan Pengguna (header bahasa), galat baris
 undangan massal, dan pesan penolakan hak akses dari server. Klien API
 web-admin lain yang belum mengirim bahasa dicatat di `progress.md`.
+
+## 2026-11-30 - M09-3 layar pembayaran pemasok dikerjakan (ERP-0213)
+
+Grill bersama Oki (30/11, lewat opencode question, 3 ronde + 1 temuan):
+saran PPh = tarif × DPP yang dialokasikan dan boleh diubah; dua jurnal
+(PPh dan kas) diterima untuk UAT 3; Simpan membuat draf, alur Ajukan →
+Setujui → Eksekusi tetap di tabel; bruto = jumlah alokasi; PPh dan kode
+objek opsional; metode transfer/tunai; kolom Pemasok, PPh dipotong, Dibayar
+bank. Audit semua transisi butuh empat aksi baru (`payment.created`,
+`submitted`, `executed`, `voided`; kolom `action` bertipe teks, tanpa
+migrasi) dan labelnya di Log Audit. Seeder: dua tagihan draf
+`DEMO/BILL/M093/0001` dan `/0002` pemasok HIT.
+
+Kode: dialog baru `supplier-payment-dialog.tsx`, tombol "Bayar pemasok" di
+Utang, kolom baru di tabel pembayaran pemasok, tipe `createPayment` di
+`finance-api.ts`, audit di `PaymentService`, locale `finance` dan `admin`
+en/id, test `ap-flows` (+2). Cek otomatis hijau (backend 1863, web-admin 250,
+locale 110, lint 0 error, typecheck, `validate-dbml` OK).
+
+UAT browser `uat/M09-3.md` di database sekali pakai: 6 langkah Valid; satu
+temuan M09-3-F1 (teks bantuan menyebut "Kirim/Jalankan", tombolnya
+"Ajukan/Eksekusi") ditutup. Atas permintaan Oki, M09-3-F2 juga ditutup:
+aging utang kini menampilkan nama pemasok, bukan uuid. Catatan di luar
+tugas: `base_amount` potongan PPh masih bruto termasuk PPN (untuk M10-9). Docs diperbarui: `peta-kode-oki.md` (no. 12 🔄, file tambahan),
+`docs/plan/` (progress, backlog ERP-0213, features), `docs/database/docs.dbml`
+(catatan kolom audit). Belum di-push.
