@@ -57,6 +57,15 @@ rows without a pager; invoice detail refreshes only on reload after approval;
 cash flow lists the non-cash write-off; web-admin `POSTING_ROLES` lags the
 backend).
 
+**Out-of-task findings resolved on the same branch (owner request, one
+commit each).**
+1. Tables cut at 10 rows: `components/data-table/data-table.tsx` now passes
+   `manualPagination: true` (the shared `features` register a paginated row
+   model whose default page size is 10, and `DataTable` has no pager, so every
+   table - including server pages of 20 - lost rows beyond 10). Test
+   `test/data-table.test.tsx` +1 (fails without the fix: 11 rows rendered).
+   `cd apps/web-admin && bun test test/data-table.test.tsx` - 8 pass.
+
 **Next task.** Push `feat/erp-0215-write-off-expense` and open its PR; set
 M09-3 and M09-4 to ✅ in `peta-kode-oki.md`; then No 4 P7-7.
 

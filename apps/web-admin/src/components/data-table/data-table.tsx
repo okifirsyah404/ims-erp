@@ -102,7 +102,11 @@ export function DataTable<TData extends RowData>({
 	 */
 	onRowClick?: (row: TData) => void;
 }) {
-	const table = useTable({ features, columns, data, getRowId });
+	// `data` is already one server page (or a whole in-memory collection) and this
+	// component has no pager, so client pagination must not slice it: without
+	// `manualPagination` the registered paginated row model cut every table to
+	// TanStack's default page size of 10 rows.
+	const table = useTable({ features, columns, data, getRowId, manualPagination: true });
 	const headers = table.getHeaderGroups()[0]?.headers ?? [];
 	const columnCount = Math.max(table.getAllLeafColumns().length, 1);
 	const rows = table.getRowModel().rows;

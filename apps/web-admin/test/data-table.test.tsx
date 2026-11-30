@@ -97,4 +97,11 @@ describe('DataTable', () => {
 		);
 		expect(html.match(/is-selected-row/g)?.length).toBe(1);
 	});
+
+	test('renders every row it is given, never a client page of 10', () => {
+		const many: TRow[] = Array.from({ length: 53 }, (_, i) => ({ id: `r${i}`, code: `R-${i}`, total: i }));
+		const html = renderToString(<DataTable columns={columns} data={many} getRowId={(row) => row.id} />);
+		expect(html.match(/<tr/g)?.length).toBe(54); // header + 53 rows
+		expect(html).toContain('>R-52<');
+	});
 });
