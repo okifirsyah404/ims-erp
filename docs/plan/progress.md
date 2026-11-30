@@ -12,6 +12,75 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-11-30 - L-12-D opening data imports for Dafrin's modules (ERP-0216)
+
+**Scope.** Step 8 task L-12-D (NM-1, NM-2, L-12), branch
+`feat/l-12-d-impor-data-awal` from `main` (`cead2c7a`). User decisions
+2026-11-30:
+1. customer **companies** only (people get a login and an email, ERP-0114);
+2. NPWP unique for customer and supplier companies;
+3. employees imported **without a login** and invited later from their page;
+4. import rights are each module's `create` (`product:import` for products).
+
+**Schema (docs.dbml first).** `customer.companies` and `supplier.companies`:
+the plain `tax_id` indexes become unique partial indexes
+(`WHERE deleted_at IS NULL AND tax_id IS NOT NULL`). Migration
+`20261130091727_erp0216_unique_tax_id` (generated with create hints,
+inspected, applied to the dev database; no duplicates there before).
+
+**Code.**
+- Shared `src/shared/import/` (K11): `import-file.ts` and `spreadsheet.ts`
+  moved from HR, plus a shared `ImportFileError` (keys `hr.import.*` →
+  `import.*`) and `rowIssues`/`cellsOf`.
+- Imports, each all rows or none with errors per row:
+  - customer companies: `/customers/companies/import`, `customer:create`;
+  - suppliers: `/suppliers/companies/import`, `supplier:create`; no bank details;
+  - products: `/products/import`, `product:import`; prices in rupiah, codes per kind;
+  - opening stock: `/stock/adjustments/import`, `stock_adjustment:create`.
+    One warehouse per file. It becomes one draft adjustment (`recount`,
+    reason `opening_stock`) through the new contracts
+    `ExportedProductService.productsBySku` and
+    `ExportedWarehouseService.warehousesByCode`;
+  - employees: `/human-resources/employees/import`, `employee:create`;
+    no login, freelancers refused.
+
+  Each has a `/template` endpoint.
+- New `POST /human-resources/employees/:id/invite` invites an employee
+  without a login. It uses the invite role ladder and `employee:create`.
+- The customer and supplier forms refuse a used NPWP:
+  `crm.customerTaxIdTaken` / `procurement.supplierTaxIdTaken` (409). The
+  supplier NPWP is now normalised to 15/16 digits like the customer one.
+- Web-admin:
+  - `components/import-dialog.tsx` is shared (moved from
+    `components/hr/`, keys `hr:import.*` → `common:import.*`);
+  - `components/opening-import-button.tsx` and `lib/import-api.ts` are new;
+  - **Import** buttons on customers (Companies tab), suppliers, products,
+    stock adjustments and employees;
+  - the employee account card has an invite section for employees without a
+    login.
+- Locale: `common:import.*` (row error codes, hints), `hr:invite.*`,
+  `api:import.*`, two NPWP keys (en/id).
+- `role-permission.md` regenerated (852 routes).
+
+**Checks.**
+- `bun install` first: `main` added `@happy-dom/global-registrator` (#212).
+  Without it every web-admin test failed to load.
+- `bun run test` (root): 8/8 (backend 1882 including
+  `opening-data-import.test.ts` 10, web-admin 256, locales 110).
+- `bun run lint`: 0 errors. The warnings come from untouched lines on `main`.
+- Backend and web-admin tsc clean; `validate-dbml` OK.
+- UAT `docs/adjustment/5-pengerjaan/uat/L-12-D.md`: 7/7 Valid.
+  - The API covered the 10-row customer import (duplicate NPWP rejected, then
+    10 saved) and an opening-stock draft `0004/ADJ/DEV/XI/26`.
+  - The browser covered the dialog, the Import buttons and the invite section.
+- Dev environment: the `ims-erp-redis-1` container had disappeared. It was
+  recreated with its `ims-erp-redisdata` volume on port 16379, password
+  from `.env`, not printed. Dev sessions were reset.
+
+**Next task.** Browser UATs still open (B-39, B-48, M12-14 steps 7–11).
+Blocked: B-35 (P7-7), B-37 (NM-11), B-38 and B-46 (design; X-14), B-48 step
+3 (M09-19).
+
 ## 2026-11-30 - Code map repaired and statuses synced with main (docs only)
 
 **Scope.** `docs/adjustment/5-pengerjaan/peta-kode-dafrin.md`,

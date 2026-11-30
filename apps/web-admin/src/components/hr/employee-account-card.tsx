@@ -5,6 +5,8 @@ import { Badge } from '@ims-erp/ui/components/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@ims-erp/ui/components/card';
 import { formatBusinessDate, formatDateTime } from '@/lib/format';
 import type { TEmployee } from '@/lib/hr-api';
+import { usePermission } from '@/lib/use-permission';
+import { EmployeeInviteSection } from './employee-invite-section';
 
 type TMaritalStatus = 'single' | 'married' | 'divorced' | 'widowed';
 
@@ -17,6 +19,7 @@ type TMaritalStatus = 'single' | 'married' | 'divorced' | 'widowed';
 export function EmployeeAccountCard({ employee }: { employee: TEmployee }) {
 	const { t, i18n } = useTranslation(['hr', 'common']);
 	const account = employee.account ?? null;
+	const canInvite = usePermission('employee.create');
 
 	const personal: Array<[string, string | null]> = [
 		[t('hr:account.gender'), employee.gender ? t(`hr:account.genderOption.${employee.gender}`) : null],
@@ -32,6 +35,8 @@ export function EmployeeAccountCard({ employee }: { employee: TEmployee }) {
 				<CardDescription>{account ? t('hr:account.description') : t('hr:account.none')}</CardDescription>
 			</CardHeader>
 			<CardContent className='space-y-4 text-sm'>
+				{/* L-12-D: an employee without a login (e.g. imported) is invited from here. */}
+				{!account && !employee.userId && canInvite && <EmployeeInviteSection employee={employee} />}
 				{account && (
 					<>
 						<div className='flex items-center gap-3'>

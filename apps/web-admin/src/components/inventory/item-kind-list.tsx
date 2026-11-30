@@ -60,6 +60,7 @@ import { ItemFiltersPopover } from './item-filters-popover';
 import { hasItemFilters, type TItemListFilters } from '@/lib/item-list-search';
 import { useClampPage } from '@/lib/use-clamp-page';
 import { usePermission } from '@/lib/use-permission';
+import { OpeningImportButton } from '@/components/opening-import-button';
 import { ItemForm } from './item-form';
 import { EmptyState, ErrorState } from '@/components/empty-state';
 /** Cards per page: 4 columns x 6 rows. */
@@ -109,6 +110,7 @@ export function ItemKindList({
 	const navigate = useNavigate();
 	const categoryNames = useItemCategoryNames();
 	const canCreate = usePermission('product.create');
+	const canImport = usePermission('product.import');
 	const canUpdate = usePermission('product.update');
 	const canArchive = usePermission('product.archive');
 	const canAdjust = usePermission('stock_adjustment.create');
@@ -239,12 +241,16 @@ export function ItemKindList({
 						{t('product:items.description')}
 					</p>
 				</div>
-				{canCreate ? (
-					<Button className='shrink-0' onClick={() => setCreating(true)}>
-						<Plus className='size-4' data-icon='inline-start' />
-						{t('product:form.newItem')}
-					</Button>
-				) : null}
+				<div className='flex shrink-0 flex-wrap gap-2'>
+					{/* L-12-D: one template covers every kind (column jenis). */}
+					{canImport && <OpeningImportButton kind='products' onDone={() => void queryClient.invalidateQueries({ queryKey: ['inventory', 'products'] })} />}
+					{canCreate ? (
+						<Button className='shrink-0' onClick={() => setCreating(true)}>
+							<Plus className='size-4' data-icon='inline-start' />
+							{t('product:form.newItem')}
+						</Button>
+					) : null}
+				</div>
 			</div>
 
 			{/* Filters ------------------------------------------------------ */}

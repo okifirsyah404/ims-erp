@@ -3111,3 +3111,24 @@ baru. Docs diperbarui: `peta-kode-oki.md` (no. 15 🔄), `docs/plan/`
   M12-14-D (#198, putaran browser M12-14 langkah 7–11). Ringkasan ✅ 22 dari 30.
 - Berikutnya L-12-D. Terblokir: B-35 (P7-7), B-37 (contoh surat NM-11), B-38
   dan B-46 (rancang dulu; X-14).
+
+## 2026-11-30 - L-12-D Impor data awal modul Dafrin (ERP-0216)
+
+Branch `feat/l-12-d-impor-data-awal`. Keputusan pengguna 30/11:
+- Pelanggan **perorangan** tidak diimpor (setiap orang mendapat login dan
+  email); yang diimpor **perusahaan pelanggan**.
+- **NPWP unik** untuk perusahaan pelanggan dan pemasok (form dan impor).
+- **Karyawan diimpor tanpa login**, lalu diundang dari halaman karyawan
+  (bagian baru di kartu Akun pengguna).
+- Hak impor = hak `create` tiap modul; barang memakai `product:import`.
+
+Hasil:
+- Tombol **Impor** (unduh templat, unggah .xlsx/.csv, semua-atau-tidak, daftar
+  kesalahan per baris) di Pelanggan (tab Perusahaan), Pemasok, Produk,
+  Penyesuaian Stok, dan Karyawan.
+- **Stok awal**: satu file untuk satu gudang, menjadi satu penyesuaian **draf**
+  (hitung ulang, alasan stok awal) yang tetap diajukan dan disetujui Pemilik.
+- Pemasok diimpor tanpa data bank; freelance ditambahkan lewat form.
+- Data pribadi karyawan yang tersimpan di akun (jenis kelamin, tanggal lahir,
+  status nikah) diisi setelah diundang.
+- UAT: [`5-pengerjaan/uat/L-12-D.md`](5-pengerjaan/uat/L-12-D.md), 7/7 Valid.

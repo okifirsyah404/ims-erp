@@ -85,6 +85,10 @@ class FakeCompanies implements ISupplierCompanyRepository {
 		return this.rows.find((row) => row.id === id && row.deletedAt === null) ?? null;
 	}
 
+	async findByTaxIds(taxIds: string[]) {
+		return this.rows.filter((row) => row.taxId !== null && taxIds.includes(row.taxId) && row.deletedAt === null);
+	}
+
 	async findByCode(code: string) {
 		return (
 			this.rows.find((row) => row.code === code && row.deletedAt === null) ??

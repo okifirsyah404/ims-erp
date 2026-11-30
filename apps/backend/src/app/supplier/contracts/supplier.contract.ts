@@ -25,7 +25,14 @@ export const supplierCompanyCreateSchema = z.object({
 	name: z.string().min(1).max(200),
 	legalName: z.string().max(200).optional().nullable(),
 	supplierType: z.enum(['company', 'government']).default('company'),
-	taxId: z.string().max(16).optional().nullable(),
+	/** L-12-D: NPWP digits only (formatting stripped), 15 or 16; unique among live suppliers. */
+	taxId: z
+		.string()
+		.nullable()
+		.transform((value) => (value ?? '').replace(/[^0-9]/g, ''))
+		.refine((value) => value.length === 0 || value.length === 15 || value.length === 16)
+		.transform((value) => (value.length === 0 ? null : value))
+		.optional(),
 	email: z.string().email().optional().nullable(),
 	phone: z.string().max(30).optional().nullable(),
 	website: z.string().max(200).optional().nullable(),

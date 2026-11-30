@@ -1,3 +1,5 @@
+import { assertImportFile, cellsOf, ImportFileError, MAX_IMPORT_ROWS, readRows, rowIssues, templateWorkbook, type TImportResult, type TRowError } from '@shared/import';
+import { createProductSchema } from '../contracts/product.contract';
 import { inject, injectable } from 'tsyringe';
 import { inTransaction, type ITransactionRunner, TRANSACTION_RUNNER_TOKEN } from '@providers/database/transaction-runner';
 import { AuditWriter, SYSTEM_AUDIT_ACTOR, type TAuditActor } from '@shared/audit';
@@ -57,6 +59,29 @@ function productCodeType(kind: string) {
  * unit count) are read through the module's own export facade, so the rules
  * live in one place and the composition stays a single wiring point.
  */
+/** L-12-D: columns of the product import template, in order. */
+export const PRODUCT_IMPORT_COLUMNS = ['sku', 'nama', 'jenis', 'satuan', 'merek', 'harga_jual', 'harga_beli', 'stok_dilacak', 'berserial', 'garansi_bulan', 'deskripsi'] as const;
+
+/** The product kind words a sheet may use (Indonesian or the stored value). */
+const PRODUCT_KIND_WORDS: Record<string, string> = { '': 'product', barang: 'product', produk: 'product', product: 'product', komponen: 'component', component: 'component', material: 'material', bahan: 'material' };
+
+/** `ya`/`tidak` (or yes/no, 1/0); empty = the default; anything else `null`. */
+function yesNo(value: string, fallback: boolean): boolean | null {
+	const word = value.trim().toLowerCase();
+	if (word === '') return fallback;
+	if (['ya', 'y', 'yes', '1', 'true'].includes(word)) return true;
+	if (['tidak', 't', 'no', 'n', '0', 'false'].includes(word)) return false;
+	return null;
+}
+
+/** Whole or decimal rupiah as typed (`1.500.000`, `1500000,50`) → minor units; empty = 0; invalid `null`. */
+function rupiahMinor(value: string): number | null {
+	if (value.trim() === '') return 0;
+	const normalized = value.replace(/[Rp\s]/gi, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.');
+	if (!/^\d+(\.\d{1,2})?$/.test(normalized)) return null;
+	return Math.round(Number(normalized) * 100);
+}
+
 @injectable()
 export class ProductService {
 	constructor(
@@ -253,6 +278,99 @@ export class ProductService {
 	 *
 	 * @throws {ProductRuleViolationError} When the shape is impossible
 	 */
+	/** The product import template (L-12-D): headers and one example row. */
+	productTemplate(): Promise<Uint8Array> {
+		return templateWorkbook('Barang', [...PRODUCT_IMPORT_COLUMNS], [
+			['KTR-001', 'Kontroler Akses Pintu', 'barang', 'unit', 'Entragate', '2500000', '1800000', 'ya', 'tidak', '12', ''],
+		]);
+	}
+
+	/**
+	 * Imports products from a filled template (L-12-D, NM-1): all rows or
+	 * none. Codes come from the numbering authority per kind; prices are typed
+	 * in rupiah. Opening stock is imported separately as a draft stock
+	 * adjustment (inventory), so it still needs the owner's approval.
+	 */
+	async importProducts(organizationId: string | null, actor: TAuditActor, file: unknown): Promise<TImportResult> {
+		const rows = await readRows(assertImportFile(file));
+		if (rows.length === 0) throw new ImportFileError('empty');
+		if (rows.length > MAX_IMPORT_ROWS) throw new ImportFileError('tooMany');
+		const errors: TRowError[] = [];
+		const valid: { row: number; data: TProductCreateData }[] = [];
+		const seenSku = new Set<string>();
+		for (const { row, cells: raw } of rows) {
+			const cells = cellsOf(PRODUCT_IMPORT_COLUMNS, raw);
+			const before = errors.length;
+			const sellingPrice = rupiahMinor(cells.harga_jual);
+			const purchasePrice = rupiahMinor(cells.harga_beli);
+			const isStockTracked = yesNo(cells.stok_dilacak, true);
+			const isSerialized = yesNo(cells.berserial, false);
+			if (sellingPrice === null) errors.push({ row, code: 'amountInvalid', value: cells.harga_jual });
+			if (purchasePrice === null) errors.push({ row, code: 'amountInvalid', value: cells.harga_beli });
+			if (isStockTracked === null) errors.push({ row, code: 'yesNoInvalid', value: cells.stok_dilacak });
+			if (isSerialized === null) errors.push({ row, code: 'yesNoInvalid', value: cells.berserial });
+			const parsed = createProductSchema.safeParse({
+				sku: cells.sku,
+				name: cells.nama,
+				productKind: PRODUCT_KIND_WORDS[cells.jenis.toLowerCase()] ?? cells.jenis,
+				unitLabel: cells.satuan === '' ? undefined : cells.satuan.toLowerCase(),
+				brand: cells.merek || null,
+				sellingPrice: sellingPrice ?? 0,
+				purchasePrice: purchasePrice ?? 0,
+				isStockTracked: isStockTracked ?? true,
+				isSerialized: isSerialized ?? false,
+				warrantyMonths: cells.garansi_bulan === '' ? null : cells.garansi_bulan,
+				description: cells.deskripsi || null,
+			});
+			if (!parsed.success) {
+				errors.push(
+					...rowIssues(
+						row,
+						parsed.error,
+						{ sku: cells.sku, name: cells.nama, productKind: cells.jenis, unitLabel: cells.satuan, warrantyMonths: cells.garansi_bulan },
+						{ sku: 'skuInvalid', name: 'nameInvalid', productKind: 'kindInvalid', unitLabel: 'unitInvalid', warrantyMonths: 'warrantyInvalid' },
+					),
+				);
+				continue;
+			}
+			if (errors.length > before) continue;
+			const data = { ...parsed.data, organizationId } as TProductCreateData;
+			try {
+				this.assertProductShape(data);
+			} catch (error) {
+				if (!(error instanceof ProductRuleViolationError)) throw error;
+				errors.push({ row, code: 'serialNeedsStock', value: cells.berserial });
+				continue;
+			}
+			const sku = data.sku.trim();
+			if (seenSku.has(sku.toLowerCase())) errors.push({ row, code: 'duplicate', value: sku });
+			seenSku.add(sku.toLowerCase());
+			valid.push({ row, data: { ...data, sku } });
+		}
+		for (const { row, data } of valid) {
+			if (await this.products.findBySku(organizationId, data.sku)) errors.push({ row, code: 'skuTaken', value: data.sku });
+		}
+		if (errors.length > 0) return { imported: 0, errors: errors.sort((a, b) => a.row - b.row) };
+		const created = await inTransaction(this.transactions, async (tx) => {
+			const rowsCreated: TProductSelect[] = [];
+			for (const { data } of valid) {
+				rowsCreated.push(await this.products.create(data, await this.numbering.next(productCodeType(data.productKind), tx), tx));
+			}
+			return rowsCreated;
+		});
+		for (const product of created) {
+			await this.audit.record({
+				actor,
+				action: 'item.created',
+				targetType: 'item',
+				targetId: product.id,
+				organizationId: product.organizationId,
+				meta: { code: product.code, sku: product.sku, name: product.name, productKind: product.productKind, source: 'import' },
+			});
+		}
+		return { imported: created.length, errors: [] };
+	}
+
 	private assertProductShape(data: TProductCreateData): void {
 		if (data.isSerialized && !data.isStockTracked) {
 			throw new ProductRuleViolationError(

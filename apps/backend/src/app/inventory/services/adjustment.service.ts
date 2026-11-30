@@ -1,3 +1,4 @@
+import { assertImportFile, cellsOf, ImportFileError, MAX_IMPORT_ROWS, readRows, templateWorkbook, type TImportResult, type TRowError } from '@shared/import';
 import { decideMakerChecker } from '@shared/approval/maker-checker';
 import { inject, injectable } from 'tsyringe';
 import { DRIZZLE_TOKEN } from '@di/provider';
@@ -170,6 +171,17 @@ export type TAdjustmentNames = {
  * against a global warehouse moves the shared balance — the tenant still owns
  * the document, but the stock is shared.
  */
+/** L-12-D: columns of the opening stock import template, in order. */
+export const OPENING_STOCK_COLUMNS = ['gudang', 'sku', 'jumlah', 'harga_beli', 'catatan'] as const;
+
+/** Unit cost typed in rupiah → minor units; empty = `null` (cost entered at approval); invalid `undefined`. */
+function openingCost(value: string): number | null | undefined {
+	if (value.trim() === '') return null;
+	const normalized = value.replace(/[Rp\s]/gi, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.');
+	if (!/^\d+(\.\d{1,2})?$/.test(normalized)) return undefined;
+	return Math.round(Number(normalized) * 100);
+}
+
 @injectable()
 export class AdjustmentService {
 	constructor(
@@ -177,7 +189,7 @@ export class AdjustmentService {
 		private readonly adjustmentRepository: IAdjustmentRepository,
 		/** Product validation, read through the `product` module (ADR-0026). */
 		@inject(EXPORTED_PRODUCT_SERVICE_TOKEN)
-		private readonly products: Pick<ExportedProductService, 'assertProduct' | 'productsById'>,
+		private readonly products: Pick<ExportedProductService, 'assertProduct' | 'productsById'> & Partial<Pick<ExportedProductService, 'productsBySku'>>,
 		@inject(STOCK_SERVICE_TOKEN)
 		private readonly stockService: StockService,
 		/**
@@ -194,7 +206,7 @@ export class AdjustmentService {
 		private readonly users: Pick<ExportedUserService, 'summaries'>,
 		/** Bin ownership, read through the `warehouse` module (ADR-0026). */
 		@inject(EXPORTED_WAREHOUSE_SERVICE_TOKEN)
-		private readonly warehouses: Pick<ExportedWarehouseService, 'storageInWarehouse'>,
+		private readonly warehouses: Pick<ExportedWarehouseService, 'storageInWarehouse'> & Partial<Pick<ExportedWarehouseService, 'warehousesByCode'>>,
 		/** ERP-0137: posted adjustments book inventory against inventory variance. */
 		@inject(POSTING_SERVICE_TOKEN)
 		private readonly posting?: Pick<PostingService, 'postBusinessEvent'>,
@@ -338,6 +350,75 @@ export class AdjustmentService {
 			});
 			return detail;
 		});
+	}
+
+	/** The opening stock import template (L-12-D): one warehouse per file. */
+	openingStockTemplate(): Promise<Uint8Array> {
+		return templateWorkbook('Stok awal', [...OPENING_STOCK_COLUMNS], [['GDG-UTAMA', 'KTR-001', '10', '1800000', '']]);
+	}
+
+	/**
+	 * Imports opening stock as one draft adjustment (L-12-D, NM-2): all rows
+	 * or none, one warehouse per file, each line the counted quantity
+	 * (`recount`, reason `opening_stock`). The draft still goes through
+	 * submit and the owner's approval like any adjustment.
+	 *
+	 * @param options.withCost - The caller may enter unit costs (`product:read_cost`); otherwise the cost column is ignored
+	 * @param options.assertLinked - Throws when the warehouse is not linked to the caller's organization
+	 */
+	async importOpeningStock(
+		organizationId: string,
+		file: unknown,
+		actor: TAdjustmentActor,
+		options: { withCost: boolean; assertLinked: (warehouseId: string) => Promise<void> },
+	): Promise<TImportResult & { adjustmentId?: string; adjustmentCode?: string }> {
+		const rows = await readRows(assertImportFile(file));
+		if (rows.length === 0) throw new ImportFileError('empty');
+		if (rows.length > MAX_IMPORT_ROWS) throw new ImportFileError('tooMany');
+		const parsedRows = rows.map(({ row, cells }) => ({ row, cells: cellsOf(OPENING_STOCK_COLUMNS, cells) }));
+		if (!this.warehouses.warehousesByCode || !this.products.productsBySku) throw new Error('Opening stock import is not wired');
+		const [warehouses, products] = await Promise.all([
+			this.warehouses.warehousesByCode(),
+			this.products.productsBySku(organizationId, parsedRows.map(({ cells }) => cells.sku)),
+		]);
+		const errors: TRowError[] = [];
+		const lines: TAdjustmentLineInput[] = [];
+		const seen = new Set<string>();
+		let warehouseCode: string | null = null;
+		for (const { row, cells } of parsedRows) {
+			const code = cells.gudang.toUpperCase();
+			const warehouse = warehouses.get(code);
+			if (!warehouse || !warehouse.isActive) errors.push({ row, code: 'warehouseUnknown', value: cells.gudang });
+			else if (warehouseCode !== null && code !== warehouseCode) errors.push({ row, code: 'warehouseMixed', value: cells.gudang });
+			else warehouseCode = code;
+			const product = products.get(cells.sku.toLowerCase());
+			if (!product) errors.push({ row, code: 'productUnknown', value: cells.sku });
+			else if (!product.isStockTracked) errors.push({ row, code: 'notStockTracked', value: cells.sku });
+			else if (product.isSerialized) errors.push({ row, code: 'serialized', value: cells.sku });
+			else if (seen.has(product.id)) errors.push({ row, code: 'duplicate', value: cells.sku });
+			const quantity = Number(cells.jumlah.replace(',', '.'));
+			if (cells.jumlah === '' || !Number.isFinite(quantity) || quantity <= 0) errors.push({ row, code: 'quantityInvalid', value: cells.jumlah });
+			const cost = openingCost(cells.harga_beli);
+			if (cost === undefined) errors.push({ row, code: 'amountInvalid', value: cells.harga_beli });
+			if (product && !seen.has(product.id)) seen.add(product.id);
+			if (product && errors.every((error) => error.row !== row)) {
+				lines.push({
+					productId: product.id,
+					quantityAfter: quantity.toFixed(3),
+					unitCost: options.withCost && cost !== undefined ? cost : null,
+					note: cells.catatan || null,
+				} as TAdjustmentLineInput);
+			}
+		}
+		if (errors.length > 0 || !warehouseCode) return { imported: 0, errors: errors.sort((a, b) => a.row - b.row) };
+		const warehouseId = warehouses.get(warehouseCode)!.id;
+		await options.assertLinked(warehouseId);
+		const detail = await this.create(
+			organizationId,
+			{ warehouseId, adjustmentType: 'recount', reasonCode: 'opening_stock', notes: 'Stok awal (impor L-12-D)', lines },
+			actor,
+		);
+		return { imported: lines.length, errors: [], adjustmentId: detail.adjustment.id, adjustmentCode: detail.adjustment.code };
 	}
 
 	/**

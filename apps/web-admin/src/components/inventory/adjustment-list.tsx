@@ -21,6 +21,7 @@ import { Ban, Check, ClipboardList, Play, Send, X } from 'lucide-react';
 import { RowActions } from '@/components/data-table/row-actions';
 import { toast } from '@/components/toast';
 import { usePermission } from '@/lib/use-permission';
+import { OpeningImportButton } from '@/components/opening-import-button';
 
 /** Badge emphasis per status: only `posted` actually moved stock. */
 const STATUS_VARIANT: Record<
@@ -228,12 +229,10 @@ export function AdjustmentList() {
 					</p>
 				</div>
 				{canWrite ? (
-					<Button
-						render={<Link to='/inventory/stock/adjust' />}
-						className='shrink-0'
-					>
-						{t('inventory:adjustments.new')}
-					</Button>
+					<div className='flex shrink-0 flex-wrap gap-2'>
+						<OpeningImportButton kind='openingStock' onDone={() => void queryClient.invalidateQueries({ queryKey: ['stock'] })} />
+						<Button render={<Link to='/inventory/stock/adjust' />}>{t('inventory:adjustments.new')}</Button>
+					</div>
 				) : null}
 			</div>
 

@@ -4,11 +4,10 @@ import { ATTENDANCE_REPOSITORY_TOKEN, HR_PEOPLE_SERVICE_TOKEN } from '../constan
 import type { TPaginationResult } from '@ims-erp/common';
 import type { TAttendanceEntry, TAttendanceListQuery, TAttendanceRecordBody, THrScope } from '../contracts/hr-records.contract';
 import type { IAttendanceRepository, TAttendanceUpsert } from '../contracts/hr-records.repository.interface';
-import { AttendanceStateError, AttendanceTimeError, HrNotFoundError, ImportFileError } from '../errors/hr.errors';
+import { AttendanceStateError, AttendanceTimeError, HrNotFoundError } from '../errors/hr.errors';
 import { isBusinessDate, jakartaTime, periodRange, toJakartaTime } from '../utils/hr';
-import { MAX_IMPORT_ROWS, readRows, templateWorkbook } from '../utils/spreadsheet';
+import { assertImportFile, ImportFileError, MAX_IMPORT_ROWS, readRows, templateWorkbook, type TImportResult, type TRowError } from '@shared/import';
 import { type HrPeopleService, personOf, type TPersonRef, worksOn } from './people.service';
-import { assertImportFile, type TImportResult, type TRowError } from '../utils/import-file';
 
 export type TAttendanceView = {
 	status: AttendanceStatus;

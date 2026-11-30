@@ -1,7 +1,7 @@
 import ExcelJS from 'exceljs';
 
 /**
- * Spreadsheet import/export helpers for the HR templates (M08): `.xlsx`
+ * Spreadsheet import/export helpers for the import templates (M08, L-12-D): `.xlsx`
  * through exceljs, `.csv` (comma or semicolon) by hand. Every cell comes
  * back as trimmed text: dates as `YYYY-MM-DD`, times as `HH:MM`.
  */

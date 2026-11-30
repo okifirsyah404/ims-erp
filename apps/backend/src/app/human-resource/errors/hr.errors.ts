@@ -168,19 +168,6 @@ export class SalaryStateError extends AppError {
 	}
 }
 
-/** The uploaded file cannot be read. */
-export class ImportFileError extends AppError {
-	constructor(kind: 'type' | 'size' | 'empty' | 'tooMany') {
-		const messages = {
-			type: 'Upload an .xlsx or .csv file',
-			size: 'The file is larger than 2 MB',
-			empty: 'The file has no data rows',
-			tooMany: 'The file has more than 2000 rows',
-		};
-		super(422, `hr.import.${kind}` as const, messages[kind]);
-	}
-}
-
 /** The check-out time is before the check-in time. */
 export class AttendanceTimeError extends AppError {
 	constructor() {

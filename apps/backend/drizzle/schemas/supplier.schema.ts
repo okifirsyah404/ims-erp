@@ -88,7 +88,10 @@ export const supplierCompanies = supplierSchema.table(
 			.where(sql`deleted_at IS NULL`),
 		index('supplier_companies_name_idx').on(table.name),
 		index('supplier_companies_status_idx').on(table.status),
-		index('supplier_companies_tax_id_idx').on(table.taxId),
+		// L-12-D: one live supplier per NPWP (form and import).
+		uniqueIndex('supplier_companies_tax_id_uq')
+			.on(table.taxId)
+			.where(sql`deleted_at IS NULL AND tax_id IS NOT NULL`),
 		check(
 			'supplier_companies_type_check',
 			sql`${table.supplierType} IN ('company', 'government')`,

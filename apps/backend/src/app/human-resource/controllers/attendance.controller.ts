@@ -10,8 +10,7 @@ import {
 	attendanceRecordSchema,
 	recordIdParamSchema,
 } from '../contracts/hr-records.contract';
-import { fileOf } from '../utils/import-file';
-import { xlsxResponse } from '../utils/spreadsheet';
+import { fileOf, xlsxResponse } from '@shared/import';
 import { hrContext } from './hr-context';
 
 /**

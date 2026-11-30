@@ -57,6 +57,7 @@ import {
 	type TSupplierSortField,
 } from '@/lib/supplier-api';
 import { usePermission } from '@/lib/use-permission';
+import { OpeningImportButton } from '@/components/opening-import-button';
 
 const PAGE_SIZE = 20;
 
@@ -264,7 +265,12 @@ function SupplierListPage() {
 					</h1>
 					<p className='text-sm text-muted-foreground'>{t('procurement:suppliers.description')}</p>
 				</div>
-				{canCreate && <Button onClick={() => setCreating(true)}>{t('procurement:suppliers.new')}</Button>}
+				{canCreate && (
+					<div className='flex flex-wrap gap-2'>
+						<OpeningImportButton kind='suppliers' onDone={() => void queryClient.invalidateQueries({ queryKey: ['procurement', 'suppliers'] })} />
+						<Button onClick={() => setCreating(true)}>{t('procurement:suppliers.new')}</Button>
+					</div>
+				)}
 			</div>
 
 			{/* Filters ------------------------------------------------------ */}
