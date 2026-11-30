@@ -55,7 +55,7 @@ belum Valid semua) · ✅ Selesai (sudah di `main` dan UAT Valid semua) ·
 Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 2026-11-29 dari riwayat merge dan file `uat/`.
 
-**Ringkasan 2026-11-30 (M09-8):** ✅ 2 dari 46 · 🧪 5 (P7-2, M12-14, M12-2, PH-UNDANG, M09-2) · 🔄 3 (M09-3 #214 dan M09-4 #215 sudah di `main`, UAT Valid semua; M09-8 `feat/erp-0215-write-off-expense`, UAT Valid semua) · ⬜ 35 · ❌ 1 (M12-15). Berikutnya: push dan PR ERP-0215; ubah M09-3 dan M09-4 ke ✅; tutup langkah UAT yang tersisa; lalu No 4 P7-7.
+**Ringkasan 2026-11-30 (M09-8):** ✅ 2 dari 46 · 🧪 5 (P7-2, M12-14, M12-2, PH-UNDANG, M09-2) · 🔄 3 (M09-3 #214 dan M09-4 #215 sudah di `main`, UAT Valid semua; M09-8 #216 `feat/erp-0215-write-off-expense`, UAT Valid semua) · ⬜ 35 · ❌ 1 (M12-15). Berikutnya: tinjau dan merge #216; ubah M09-3 dan M09-4 ke ✅; tutup langkah UAT yang tersisa; lalu No 4 P7-7.
 
 | No | Tugas | Judul | Prioritas | Mulai setelah | Progres |
 |---|---|---|---|---|---|
@@ -73,7 +73,7 @@ Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 | 12 | [M09-3](#m09-3-layar-pembayaran-pemasok-tinggi-ob3) | Layar pembayaran pemasok (baru) | Tinggi | M09-2, P7-1 | 🔄 #214 `feat/erp-0213-supplier-payment` (ERP-0213) · [UAT](uat/M09-3.md) Valid semua |
 | 13 | [M09-4](#m09-4-siapkan-dan-buka-kembali-periode-tinggi-ob4-ob6-ro1-ro4) | Siapkan dan buka kembali periode | Tinggi | P7-1, P7-4 | 🔄 #215 `feat/erp-0214-period-reopen` (ERP-0214) · [UAT](uat/M09-4.md) Valid semua |
 | 14 | [M09-16](#m09-16-batalkan-transaksi-kasbank-tinggi-kf-k2) | Batalkan transaksi kas/bank | Tinggi | P7-1 | ⬜ |
-| 15 | [M09-8](#m09-8-write-off-langsung-ke-beban-tinggi-ob10) | Write-off langsung ke beban | Tinggi | — | 🔄 `feat/erp-0215-write-off-expense` (ERP-0215) · [UAT](uat/M09-8.md) Valid semua |
+| 15 | [M09-8](#m09-8-write-off-langsung-ke-beban-tinggi-ob10) | Write-off langsung ke beban | Tinggi | — | 🔄 #216 `feat/erp-0215-write-off-expense` (ERP-0215) · [UAT](uat/M09-8.md) Valid semua |
 | 16 | [M10-1](#m10-1-jenis-pajak-memakai-kosakata-server-tinggi-oc1) | Jenis pajak kosakata server | Tinggi | — | ⬜ |
 | 17 | [M10-2](#m10-2-hitung-ulang-catatan-pajak-draf-tinggi-oc2) | Hitung ulang catatan pajak draf | Tinggi | M10-1 | ⬜ |
 | 18 | [M10-3](#m10-3-masa-bupot-otomatis-tinggi-oc3) | Masa Bupot otomatis | Tinggi | — | ⬜ |
@@ -960,7 +960,7 @@ Laporkan hanya: file yang diubah dan hasil test.
 - [x] Cek otomatis hijau (typecheck, lint, test; skema tidak berubah)
 - [x] UAT [`uat/M09-8.md`](uat/M09-8.md) Valid semua, perbaikan tertutup
 - [x] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
-- [ ] PR di-merge ke `main`: #…
+- [ ] PR di-merge ke `main`: #216
 
 **Prompt AI (salin):**
 

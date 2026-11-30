@@ -96,7 +96,7 @@ commit each).**
    `bun test test/posting-vocabulary.test.ts` - 3 pass; locales 110 pass;
    web-admin tsc exit 0.
 
-**Next task.** Push `feat/erp-0215-write-off-expense` and open its PR; set
+**Next task.** Review and merge PR #216 (`feat/erp-0215-write-off-expense`); set
 M09-3 and M09-4 to ✅ in `peta-kode-oki.md`; then No 4 P7-7.
 
 ## 2026-11-30 - M09-4 prepare and reopen a period (ERP-0214)
