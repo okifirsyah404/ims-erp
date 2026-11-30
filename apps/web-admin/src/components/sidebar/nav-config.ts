@@ -237,31 +237,37 @@ export const navSections: {
 				items: [
 					{
 						titleKey: 'item.taxTypes',
+						hintKey: 'hint.taxTypes',
 						url: '/finance/tax/types',
 						permission: 'tax.read',
 					},
 					{
 						titleKey: 'item.taxRecords',
+						hintKey: 'hint.taxRecords',
 						url: '/finance/tax/records',
 						permission: 'tax.read',
 					},
 					{
 						titleKey: 'item.taxRecap',
+						hintKey: 'hint.taxRecap',
 						url: '/finance/tax/recap',
 						permission: 'tax.read',
 					},
 					{
 						titleKey: 'item.taxWithholding',
+						hintKey: 'hint.taxWithholding',
 						url: '/finance/tax/withholding',
 						permission: 'tax.read',
 					},
 					{
 						titleKey: 'item.taxPph21',
+						hintKey: 'hint.taxPph21',
 						url: '/finance/tax/pph21',
 						permission: 'tax.read',
 					},
 					{
 						titleKey: 'item.taxCorrections',
+						hintKey: 'hint.taxCorrections',
 						url: '/finance/tax/corrections',
 						permission: 'tax.read',
 					},

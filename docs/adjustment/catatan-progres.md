@@ -3171,3 +3171,61 @@ pengajuan `PJM-SEED-001`. Cek otomatis hijau (backend 1896, locale 110, lint
 [`5-pengerjaan/uat/M06-1.md`](5-pengerjaan/uat/M06-1.md) memuat 6 langkah;
 pemeriksaan sementara lewat browser jarak jauh dan HTTP dicatat sebagai
 bukan pengganti. Peta kode no. 22 🔄. PR draf #222 (menunggu UAT browser).
+
+## 2026-11-30 - M06-2 Persetujuan sendiri peminjaman ikut K1 dikerjakan (ERP-0218), belum UAT browser
+
+Branch `feat/erp-0218-borrowing-self-approval`. Grill 30/11 lewat opencode
+question (dicatat di "Catatan pengerjaan" entri M06-2):
+- Controller mengirim **role keanggotaan**, service memakai helper K1
+  `decideMakerChecker` (pola penyesuaian stok P7-3); `canApprove` dihapus.
+- **Serah dari `requested` ikut K1**: pembuat hanya boleh menyerahkan
+  pengajuannya sendiri bila Pemilik (pengecualian sementara M06-1 ditutup).
+- **Setiap persetujuan diaudit** `borrowing.approved` dalam transaksi yang
+  sama, termasuk persetujuan implisit saat serah; lencana "Disetujui oleh
+  pembuat" hanya untuk Pemilik yang menyetujui miliknya.
+- **Pembatalan:** pesan baru "Hanya pembuat pengajuan atau Pemilik yang dapat
+  membatalkannya"; **Pemilik boleh membatalkan pengajuan orang lain**, tercatat
+  di Log Audit dengan lencana "Dibatalkan oleh Pemilik".
+- Organisasi tunggal (K12) tidak mengubah aturan: role dibaca dari keanggotaan
+  organisasi sesi.
+
+Hasil: teks bantuan K1 di detail peminjaman berstatus Diajukan; label Log Audit
+peminjaman (id/en); seeder `PJM-SEED-002` (diajukan Agus) dan `PJM-SEED-003`
+(diajukan Aqim). Cek otomatis hijau (backend 1901, web-admin 256, locale 110,
+lint 0 error, tsc, `validate-dbml` OK, seed dua kali di database buangan).
+
+**UAT browser belum dijalankan** (arahan pengguna).
+[`5-pengerjaan/uat/M06-2.md`](5-pengerjaan/uat/M06-2.md) memuat 5 langkah
+dengan bukti test unit saja. Peta kode no. 24 🔄.
+
+## 2026-11-30 - M10-1 Jenis pajak memakai kosakata server dikerjakan (ERP-0219), belum UAT browser
+
+Branch `feat/erp-0219-tax-type-vocabulary`. Grill 30/11 lewat opencode
+question; keputusan Oki di sesi kerja (melebar dari entri, entri peta kode
+diperbarui di PR yang sama):
+- **Ubah tarif:** UAT 2 tidak bisa jalan karena server tidak menerima `rate`
+  saat ubah. Diputuskan: tarif, dasar, dan "termasuk pajak" bisa diubah hanya
+  selama baris **belum berlaku** dan **belum dipakai** catatan pajak,
+  pemotongan, kuitansi (sale), atau pembayaran (payment); selain itu ditolak
+  dan tarif baru = baris baru (D7). Kunci "sudah berlaku" ditambahkan setelah
+  cek sistem pajak: PPN dibaca dari kodenya dan disalin ke dokumen, sehingga
+  tidak pernah tercatat "dipakai".
+- **Jenis, kode, berlaku mulai** tidak bisa diubah setelah disimpan
+  (pembayaran pemasok mewajibkan jenis `pph`; sale membaca PPN/PPH23 dari kode).
+- **Hapus** ditolak bila dirujuk modul mana pun (sale dan payment lewat dua
+  metode kontrak baru); list membawa `inUse`.
+- Form memuat semua isian kontrak; keterangan menu untuk enam sub-menu Pajak.
+- UAT 1 memakai kode `PPH23-UAT` dan tanggal mulai besok, karena `PPH23` seed
+  sudah berlaku tanpa tanggal akhir.
+- K12: satu organisasi, `organization_id` tetap; tidak ada perubahan.
+
+Hasil: form jenis pajak memakai `ppn/pph/ppn_input/ppn_output/other`, aksi
+Ubah, kolom Jenis, ikon gembok dan legenda, teks bantuan isian dan kolom,
+keadaan kosong dengan tombol; seeder `PPN_IN`. Cek otomatis hijau (backend
+1917, web-admin 267, locale 110 dengan `--timeout 60000`, lint 0 error, tsc,
+`validate-dbml` OK, seed dua kali di database buangan).
+
+**UAT browser belum dijalankan** (arahan Oki).
+[`5-pengerjaan/uat/M10-1.md`](5-pengerjaan/uat/M10-1.md) memuat 6 langkah
+dengan bukti test otomatis sebagai catatan sementara. Peta kode no. 16 🔄.
+PR draf #225 (menunggu UAT browser).

@@ -27,6 +27,15 @@ const SEED_TAX_TYPES = [
 		isInclusive: false,
 	},
 	{
+		// M10-1: the input-VAT direction, so both PPN kinds show in the list.
+		code: 'PPN_IN',
+		name: 'PPN Masukan (placeholder 11%)',
+		taxType: 'ppn_input',
+		rate: '11.0000',
+		baseType: 'gross',
+		isInclusive: false,
+	},
+	{
 		code: 'PPH23',
 		name: 'PPh 23 (placeholder 2%)',
 		taxType: 'pph',

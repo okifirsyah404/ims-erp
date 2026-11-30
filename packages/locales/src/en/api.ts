@@ -479,9 +479,11 @@ const api = {
 	'assets.guestIdentityIncomplete':
 		'A guest borrower is missing required identity data',
 	'assets.borrowingSelfApprovalForbidden':
-		'You cannot approve your own borrowing',
+		'Your own borrowing request must be approved by a colleague or the owner',
 	'assets.borrowingSelfIssueForbidden':
-		'You cannot issue a request you raised before someone else approves it',
+		'You cannot issue a request you raised before a colleague or the owner approves it',
+	'assets.borrowingCancelForbidden':
+		'Only the person who raised this request, or the owner, can cancel it',
 	'licensing.notFound.application': 'Application not found',
 	'licensing.notFound.contract': 'License contract not found',
 	'licensing.notFound.key': 'License key not found',
@@ -581,6 +583,8 @@ const api = {
 	'accounting.taxTypeOverlap':
 		'Effective period overlaps an existing rate for this tax code',
 	'accounting.taxTypeInUse': 'Tax type is still in use',
+	'accounting.taxTypeLocked':
+		'This rate is already in force or in use. Add a new rate row with a new start date instead.',
 	'accounting.taxRateNotFound': 'No active tax rate covers this date',
 	'accounting.taxRecordNotFound': 'Tax record not found',
 	'accounting.taxRecordPeriodTaken':

@@ -240,6 +240,8 @@ const assets = {
 	'borrowings.redacted': 'Identitas disembunyikan',
 	'borrowings.redactedHint':
 		'Nomor identitas, alamat, dan referensi dokumen hanya terlihat oleh pengguna yang dapat menandai unit hilang.',
+	'borrowings.approvalHint':
+		'Setujui atau Serahkan harus dilakukan orang selain pembuat pengajuan. Hanya Pemilik yang boleh menyetujui pengajuannya sendiri; persetujuan itu tercatat di Log Audit sebagai disetujui oleh pembuat. Pembuat atau Pemilik dapat membatalkan sebelum diserahkan.',
 	'borrowings.origin': 'Asal',
 	'borrowings.issuedAt': 'Dipinjamkan',
 	'borrowings.returnedAt': 'Dikembalikan',

@@ -8,8 +8,12 @@ import type { TBorrowingItemInput } from './borrowing.repository.interface';
 /** Who is acting, and what they may bypass. */
 export type TBorrowingActor = {
 	actorUserId: string;
-	/** Holding `asset_borrowing:approve`: may approve without a second person. */
-	canApprove: boolean;
+	/**
+	 * The actor's membership roles in the resolved organization (M06-2, K1):
+	 * only `owner` approves, issues from `requested`, or cancels a request
+	 * someone else raised. From the guard-resolved membership, never client input.
+	 */
+	roles: readonly string[];
 	/** Holding `asset_borrowing:issue`: may skip approval entirely. */
 	canIssue: boolean;
 	/** Holding `asset_borrowing:mark_lost` (or app admin): sees guest PII. */
