@@ -45,26 +45,53 @@ export function isWebAdminAllowed(input: {
 	return input.memberRoles.some((role) => hasInternalOrgRole(role));
 }
 
-/** Error codes the login gate returns; also the web `/login?error=` values. */
-export const ACCOUNT_NOT_ACTIVE = 'ACCOUNT_NOT_ACTIVE';
+/**
+ * Error codes the login gate returns; also the web `/login?error=` values.
+ *
+ * @remarks
+ * PH-MASUK (OA14): a deactivated account and an invitation that was not
+ * claimed yet get different codes, so the sign-in form can tell the user
+ * what to do (contact the owner, or finish the invitation from the email).
+ */
+export const ACCOUNT_DEACTIVATED = 'ACCOUNT_DEACTIVATED';
+export const INVITATION_PENDING = 'INVITATION_PENDING';
 export const WEB_ADMIN_ACCESS_DENIED = 'WEB_ADMIN_ACCESS_DENIED';
 
-export type TWebAdminDenial = typeof ACCOUNT_NOT_ACTIVE | typeof WEB_ADMIN_ACCESS_DENIED;
+export type TAccountDenial = typeof ACCOUNT_DEACTIVATED | typeof INVITATION_PENDING;
+export type TWebAdminDenial = TAccountDenial | typeof WEB_ADMIN_ACCESS_DENIED;
+
+/**
+ * Why an `auth.users` row may not sign in (ERP-0111 hardening, PH-MASUK).
+ *
+ * @remarks
+ * `pending` = pre-created by an invitation that was not claimed yet (the
+ * claim sets `active` before it opens the first session) →
+ * {@link INVITATION_PENDING}. `deactivated`, a soft-deleted row, a missing
+ * row or any other status → {@link ACCOUNT_DEACTIVATED}. A `null` status is
+ * treated as `active` (rows written before the column).
+ *
+ * @returns `null` when the account may sign in, otherwise the denial code
+ */
+export function accountDenial(input: {
+	status: string | null | undefined;
+	deletedAt: Date | string | null | undefined;
+}): TAccountDenial | null {
+	const status = input.status ?? 'active';
+	if (status === 'active' && !input.deletedAt) return null;
+	if (status === 'pending' && !input.deletedAt) return INVITATION_PENDING;
+	return ACCOUNT_DEACTIVATED;
+}
 
 /**
  * Whether an `auth.users` row may sign in at all (ERP-0111 hardening).
  *
- * @remarks
- * `pending` = pre-created by an invitation that was not claimed yet (the
- * claim sets `active` before it opens the first session); `deactivated` =
- * switched off by an administrator; a soft-deleted row never signs in. A
- * `null` status is treated as `active` (rows written before the column).
+ * @see {@link accountDenial} for the reason when it may not
  */
 export function isAccountActive(input: {
 	status: string | null | undefined;
 	deletedAt: Date | string | null | undefined;
 }): boolean {
-	return (input.status ?? 'active') === 'active' && !input.deletedAt;
+	return accountDenial(input) === null;
 }
 
 /**
@@ -78,6 +105,7 @@ export function webAdminDenial(input: {
 	status: string | null | undefined;
 	deletedAt: Date | string | null | undefined;
 }): TWebAdminDenial | null {
-	if (!isAccountActive(input)) return ACCOUNT_NOT_ACTIVE;
+	const account = accountDenial(input);
+	if (account) return account;
 	return isWebAdminAllowed(input) ? null : WEB_ADMIN_ACCESS_DENIED;
 }

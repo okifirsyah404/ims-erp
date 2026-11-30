@@ -5,7 +5,8 @@ import { members, users } from '../../../../drizzle/schemas/auth.schema';
 import { customers } from '../../../../drizzle/schemas/customer.schema';
 import { and, asc, eq, isNull } from 'drizzle-orm';
 import {
-	ACCOUNT_NOT_ACTIVE,
+	ACCOUNT_DEACTIVATED,
+	INVITATION_PENDING,
 	WEB_ADMIN_ACCESS_DENIED,
 	hasInternalOrgRole,
 	webAdminDenial,
@@ -44,7 +45,8 @@ export async function loadMembershipsForGate(userId: string) {
 
 /** Translation key per gate denial code (`api` namespace). */
 const DENIAL_MESSAGE_KEY = {
-	[ACCOUNT_NOT_ACTIVE]: 'auth.accountNotActive',
+	[ACCOUNT_DEACTIVATED]: 'auth.accountDeactivated',
+	[INVITATION_PENDING]: 'auth.invitationPending',
 	[WEB_ADMIN_ACCESS_DENIED]: 'auth.webAdminAccessDenied',
 } as const;
 
@@ -61,7 +63,7 @@ const DENIAL_MESSAGE_KEY = {
  *
  * @param userId - The user to check
  * @param headers - Request headers, for the message language
- * @throws {APIError} FORBIDDEN with `ACCOUNT_NOT_ACTIVE` or
+ * @throws {APIError} FORBIDDEN with `ACCOUNT_DEACTIVATED`, `INVITATION_PENDING` or
  * `WEB_ADMIN_ACCESS_DENIED`
  */
 export async function assertWebAdminAllowed(

@@ -1136,6 +1136,14 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   Verified: backend 1896, locales 110, lint 0 errors, tsc, seed twice.
   **Browser UAT not done.** Draft PR #222.
 
+- ERP-0223 PH-MASUK sign-in without Google (2026-12-01, **done**, branch
+  `feat/erp-0223-ph-masuk`): the sign-in pages of the ERP and the employee
+  portal offer email/username and password only. A deactivated account is
+  told to contact the owner; someone whose invitation is not claimed yet is
+  told to finish it from the invitation email (shown as soon as the email is
+  typed, since such an account has no password yet). Customer portal Google
+  sign-in is unchanged.
+
 - ERP-0221 P7-7 server ready for use and sign-in limit (2026-11-30, **done
   for dev**, branch `feat/p7-7-server-siap-pakai`): the backend image prints
   PDFs with its own Chromium; Docker deploys finally pass the email settings

@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 import {
-	ACCOUNT_NOT_ACTIVE,
+	ACCOUNT_DEACTIVATED,
+	INVITATION_PENDING,
+	accountDenial,
 	WEB_ADMIN_ACCESS_DENIED,
 	hasInternalOrgRole,
 	isAccountActive,
@@ -78,6 +80,24 @@ describe('isAccountActive (ERP-0111)', () => {
 	});
 });
 
+describe('accountDenial (PH-MASUK, OA14)', () => {
+	test('active and legacy null status may sign in', () => {
+		expect(accountDenial({ status: 'active', deletedAt: null })).toBeNull();
+		expect(accountDenial({ status: null, deletedAt: null })).toBeNull();
+	});
+
+	test('an unclaimed invitation and a deactivated account get different codes', () => {
+		expect(accountDenial({ status: 'pending', deletedAt: null })).toBe(INVITATION_PENDING);
+		expect(accountDenial({ status: 'deactivated', deletedAt: null })).toBe(ACCOUNT_DEACTIVATED);
+	});
+
+	test('deleted, missing or unknown status counts as deactivated', () => {
+		expect(accountDenial({ status: 'pending', deletedAt: new Date() })).toBe(ACCOUNT_DEACTIVATED);
+		expect(accountDenial({ status: 'active', deletedAt: '2026-12-01' })).toBe(ACCOUNT_DEACTIVATED);
+		expect(accountDenial({ status: 'missing', deletedAt: null })).toBe(ACCOUNT_DEACTIVATED);
+	});
+});
+
 describe('webAdminDenial (ERP-0111)', () => {
 	const admin = { userRole: 'admin', memberRoles: [] as string[] };
 
@@ -89,15 +109,15 @@ describe('webAdminDenial (ERP-0111)', () => {
 	});
 
 	test('a pending invitation is refused even for an invited admin', () => {
-		expect(webAdminDenial({ ...admin, status: 'pending', deletedAt: null })).toBe(ACCOUNT_NOT_ACTIVE);
+		expect(webAdminDenial({ ...admin, status: 'pending', deletedAt: null })).toBe(INVITATION_PENDING);
 	});
 
 	test('deactivated and deleted accounts are refused before the role check', () => {
 		expect(webAdminDenial({ ...admin, status: 'deactivated', deletedAt: null })).toBe(
-			ACCOUNT_NOT_ACTIVE,
+			ACCOUNT_DEACTIVATED,
 		);
 		expect(webAdminDenial({ ...admin, status: 'active', deletedAt: new Date() })).toBe(
-			ACCOUNT_NOT_ACTIVE,
+			ACCOUNT_DEACTIVATED,
 		);
 	});
 

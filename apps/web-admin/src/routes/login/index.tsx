@@ -15,9 +15,9 @@ import { resetAndNavigate, safeRedirectPath } from '@/lib/account-switch';
 /**
  * `redirect` carries the path the user originally requested (set by the
  * `_authed` guard); after sign-in they are sent straight back to it.
- * `error` is appended by Better Auth when a Google sign-in is refused
- * (ERP-0109: unknown email, pending invitation, deactivated account, no ERP
- * role).
+ * `error` carries a login-gate refusal code (`ACCOUNT_DEACTIVATED`,
+ * `INVITATION_PENDING`, `WEB_ADMIN_ACCESS_DENIED`, `BANNED_USER`); Google
+ * sign-in was removed in PH-MASUK.
  */
 const loginSearchSchema = z.object({
 	redirect: z.string().optional(),
@@ -46,7 +46,7 @@ function LoginPage() {
 	const navigate = useNavigate({ from: Route.fullPath });
 	const search = Route.useSearch();
 	const { t } = useTranslation('auth');
-	// Read the Google error once; it is cleared from the URL so a reload or a
+	// Read the refusal once; it is cleared from the URL so a reload or a
 	// shared link does not repeat it.
 	const [initialErrorKey] = useState(() => loginErrorKey(search.error));
 
@@ -62,7 +62,6 @@ function LoginPage() {
 		<div className='flex min-h-svh flex-col items-center justify-center bg-muted p-6 md:p-10'>
 			<div className='w-full max-w-sm md:max-w-4xl'>
 				<LoginForm
-					redirect={search.redirect}
 					initialError={initialErrorKey ? t(initialErrorKey) : null}
 					onSuccess={() =>
 						// Full page load with an empty cache, so the new account

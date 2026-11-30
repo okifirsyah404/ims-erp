@@ -12,6 +12,53 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-01 - PH-MASUK sign-in without Google, deactivated vs pending messages (ERP-0223)
+
+**Scope.** Oki's task PH-MASUK (K13, OA3, OA14), done by Dafrin. Branch
+`feat/erp-0223-ph-masuk` from `main` (`35ab24c2`). No schema change:
+`docs/database/` reviewed and unchanged; no route or guard change, so
+`role-permission.md` is not regenerated.
+
+**Changes.**
+- `ac/login-gate.ts`: `accountDenial()` returns `INVITATION_PENDING` for a
+  `pending` row and `ACCOUNT_DEACTIVATED` for deactivated, deleted, missing
+  or unknown status; `ACCOUNT_NOT_ACTIVE` is gone. `session.auth.ts` and the
+  Google account-link guard (`account-link.auth.ts`) use the new codes and
+  messages.
+- New plugin `plugins/pending-invitation.auth.ts` (after `email-identifier`):
+  `/sign-in/email` and `/sign-in/username` with an email answer 403
+  `INVITATION_PENDING` for a pending, not deleted user before the password
+  check. Needed because an invited user has no credential account, so the
+  session gate is never reached and the user saw "invalid email or
+  password". Trade-off (OA14): typing the email reveals an unclaimed
+  invitation.
+- web-admin and web-employee `login-form.tsx`: Google button, divider and
+  "last used" badge removed (`redirect` prop dropped; the route keeps it for
+  after sign-in). `login-error.ts` maps `ACCOUNT_DEACTIVATED`,
+  `INVITATION_PENDING`, `WEB_ADMIN_ACCESS_DENIED`, `BANNED_USER`; the
+  Google URL helpers are gone. web-employee `lib/last-login.ts` and
+  `components/icons/google-icon.tsx` deleted (unused); web-admin keeps
+  `last-login.ts` for the connected-accounts card (M12-4/PK-8, not touched).
+- Locales en/id: `auth.accountDeactivated`, `auth.invitationPending`,
+  `login.accountDeactivated`, `login.invitationPending` added; Google and
+  `accountNotActive` keys removed.
+
+**Checks.**
+- `bun test test/unit/pending-invitation.auth.test.ts test/unit/login-gate.test.ts test/unit/google-login-hardening.auth.test.ts test/authorization/login-gate.guard.test.ts`: 40 pass.
+- `bun run test` (root): backend 1950, web-admin 264, web-employee 7,
+  locales 110, landing 25, portal 70, react-email 6; 8/8 tasks.
+- `bun run lint`: 0 errors. tsc backend, web-admin (`tsconfig.app.json`),
+  web-employee clean.
+
+**UAT** `docs/adjustment/5-pengerjaan/uat/PH-MASUK.md`, all Valid (local):
+no Google on either sign-in page; deactivated Sari (correct password) reads
+"Akun ini dinonaktifkan. Hubungi Pemilik." in web-admin and the employee
+portal, then reactivated; pending invitee Budi L12 reads the invitation
+message (id in web-admin, en in the portal); an active account still signs
+in and a wrong password keeps the generic message. Note: the dev backend
+does not watch `packages/locales`, so a restart was needed to load the new
+messages.
+
 ## 2026-12-01 - Browser UAT: M12-2 all Valid, M12-14 step 6 Valid (docs only)
 
 **Scope.** Oki's open UAT steps, run by Dafrin on local `main` `20252aa2`
