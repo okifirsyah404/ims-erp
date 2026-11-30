@@ -7,6 +7,7 @@ import { container } from 'tsyringe';
 import { BORROWING_REQUEST_SERVICE_TOKEN, BORROWING_SERVICE_TOKEN, ITEM_IMAGE_SERVICE_TOKEN } from '../constants/di';
 import type { TBorrowingActor } from '../contracts/borrowing-view.types';
 import {
+	borrowableUnitListQuerySchema,
 	borrowingListQuerySchema,
 	borrowingRequestListQuerySchema,
 	createBorrowingSchema,
@@ -200,11 +201,13 @@ export class BorrowingRequestController {
 
 /**
  * REST controller for borrowings, the issue/return documents
- * (`/inventory/borrowings`): list, read, return, extend, report lost, close.
+ * (`/inventory/borrowings`): list, read, return, extend, report lost, close,
+ * plus the borrowable unit picker (`/available-units`, `asset_borrowing:create`).
  */
 export class BorrowingController {
 	static plugin() {
 		const borrowings = container.resolve(BORROWING_SERVICE_TOKEN);
+		const requests = container.resolve(BORROWING_REQUEST_SERVICE_TOKEN);
 		const actorFor = actorResolver(container.resolve<IPermissionResolver>(PERMISSION_RESOLVER_TOKEN));
 		const id = (params: unknown) => idParamSchema.parse(params).id;
 
@@ -214,6 +217,24 @@ export class BorrowingController {
 			tags: ['Inventory'],
 			guards: 'erp',
 		})
+			// Registered before `/:id` so the static segment is never read as an id.
+			.get(
+				'/available-units',
+				async ({ query, erp }) =>
+					okPaginated(
+						await requests.listAvailableUnits({
+							...borrowableUnitListQuerySchema.parse(query),
+							organizationId: erp.organizationId,
+						}),
+					),
+				{
+					erp: { permission: ['asset_borrowing:create'] },
+					detail: {
+						description:
+							'Paginated units that may be requested (ready, placed, not on an approved request); identity and location only, never asset value (M06-1)',
+					},
+				},
+			)
 			.get(
 				'',
 				async ({ query, erp }) =>

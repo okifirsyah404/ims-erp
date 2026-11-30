@@ -24,7 +24,7 @@ export class ExportedWarehouseService {
 			'findById' | 'findNamesByIds' | 'isLinked' | 'findByIds' | 'findAlive'
 		>,
 		@inject(WAREHOUSE_STORAGE_REPOSITORY_TOKEN)
-		private readonly storages: Pick<IWarehouseStorageRepository, 'findById'>,
+		private readonly storages: Pick<IWarehouseStorageRepository, 'findById' | 'findLabelsByIds'>,
 		@inject(WAREHOUSE_ADDRESS_REPOSITORY_TOKEN)
 		private readonly addresses: Pick<IWarehouseAddressRepository, 'findByWarehouseId'>,
 	) {}
@@ -59,6 +59,15 @@ export class ExportedWarehouseService {
 	async getNameMap(ids: string[]): Promise<Map<string, string>> {
 		const rows = await this.warehouses.findNamesByIds(ids);
 		return new Map(rows.map((row) => [row.id, row.name]));
+	}
+
+	/**
+	 * Alive storage (bin) labels for the ids: the name, or the code when the
+	 * storage has no name. Unknown or archived ids are absent (M06-1).
+	 */
+	async getStorageNameMap(ids: string[]): Promise<Map<string, string>> {
+		const rows = await this.storages.findLabelsByIds(ids);
+		return new Map(rows.map((row) => [row.id, row.name ?? row.code]));
 	}
 
 	/**

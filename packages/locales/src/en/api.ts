@@ -480,6 +480,8 @@ const api = {
 		'A guest borrower is missing required identity data',
 	'assets.borrowingSelfApprovalForbidden':
 		'You cannot approve your own borrowing',
+	'assets.borrowingSelfIssueForbidden':
+		'You cannot issue a request you raised before someone else approves it',
 	'licensing.notFound.application': 'Application not found',
 	'licensing.notFound.contract': 'License contract not found',
 	'licensing.notFound.key': 'License key not found',

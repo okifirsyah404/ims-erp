@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { inventoryPaginationSchema } from './pagination.contract';
 
 /**
  * Request schemas for the borrowing workflow.
@@ -119,6 +120,11 @@ export const borrowingListQuerySchema = z.object({
 	status: z.enum(['issued', 'partially_returned', 'returned', 'closed']).optional(),
 	search: z.string().min(1).optional(),
 });
+/** Filters for the borrowable unit list (M06-1): the shared pagination plus a search. */
+export const borrowableUnitListQuerySchema = inventoryPaginationSchema.extend({
+	search: z.string().trim().min(1).max(100).optional(),
+});
+
 /** Body for a return: one line or all, always with a condition. */
 export const returnBorrowingSchema = z.object({
 	/** Omit to return every open line. */

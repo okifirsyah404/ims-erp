@@ -88,6 +88,9 @@ export const PERSON_SEED_CONFIG: readonly TPersonSeedEntry[] = [
 	},
 	{ slug: 'dafrin', name: 'Dafrin (uji)', roles: ['freelancer'] },
 	{ slug: 'oki', name: 'Oki (uji)', roles: ['freelancer'] },
+	// M06-1: Teknisi + Anggota (the base `member` role is added for everyone).
+	// Last in the list so the accounts above keep their faker content.
+	{ slug: 'fahri', name: 'Fahri (uji)', roles: ['technician'] },
 ];
 
 /**

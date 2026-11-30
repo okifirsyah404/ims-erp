@@ -286,6 +286,9 @@ beforeAll(async () => {
 		async listByWarehouse() {
 			return [];
 		},
+		async findLabelsByIds() {
+			return [];
+		},
 		async findById(id) {
 			if (id !== STORAGE_ID) return null;
 			return {

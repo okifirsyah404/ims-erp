@@ -319,8 +319,10 @@ const assets = {
 	'borrowingForm.notes': 'Catatan',
 	'borrowingForm.units': 'Unit',
 	'borrowingForm.unitsDescription':
-		'Cari berdasarkan nomor seri. Hanya unit yang ada di stok yang dapat dipinjam.',
-	'borrowingForm.searchUnits': 'Cari nomor seri',
+		'Hanya unit siap pinjam yang tampil: berstatus Siap, ada di gudang, dan belum masuk pengajuan yang disetujui. Nilai aset tidak ditampilkan.',
+	'borrowingForm.searchUnits': 'Cari kode, nama, atau nomor seri, mis. AST-001',
+	'borrowingForm.noAvailableUnits':
+		'Tidak ada unit siap pinjam yang cocok. Unit yang sedang dipinjam, dalam perawatan, atau sudah masuk pengajuan yang disetujui tidak ditampilkan.',
 	'borrowingForm.addUnit': 'Tambah unit',
 	'borrowingForm.removeUnit': 'Hapus',
 	'borrowingForm.create': 'Ajukan peminjaman',

@@ -29,6 +29,12 @@ import {
 } from './test-app';
 
 let app: Elysia<any, any, any, any, any, any>;
+const availableUnitRequests: Array<{
+	page: number;
+	limit: number;
+	organizationId: string;
+	search?: string;
+}> = [];
 
 const baseHeaders = (session?: string, org?: string): Headers => {
 	const headers = new Headers({ 'content-type': 'application/json' });
@@ -105,7 +111,30 @@ beforeAll(async () => {
 	container.registerInstance(DISPOSAL_SERVICE_TOKEN, {} as never);
 	container.registerInstance(TOOL_SET_SERVICE_TOKEN, {} as never);
 	container.registerInstance(ITEM_DOCUMENT_SERVICE_TOKEN, {} as never);
-	container.registerInstance(BORROWING_REQUEST_SERVICE_TOKEN, {} as never);
+	// M06-1: the borrowable unit list is the one borrowing handler the wall lets
+	// a technician/warehouse through to, so it answers one unit and records the
+	// scope it was asked for.
+	container.registerInstance(BORROWING_REQUEST_SERVICE_TOKEN, {
+		async listAvailableUnits(request: (typeof availableUnitRequests)[number]) {
+			availableUnitRequests.push(request);
+			return {
+				meta: { page: 1, limit: 20, total: 1, totalPages: 1 },
+				data: [
+					{
+						id: '00000000-0000-4000-8000-000000000001',
+						code: 'AST-001',
+						name: 'Drill',
+						serialNumber: 'SN-1',
+						warehouseId: '00000000-0000-4000-8000-0000000000aa',
+						storageId: null,
+						locationDescription: null,
+						warehouseName: 'Main',
+						storageName: null,
+					},
+				],
+			};
+		},
+	} as never);
 	container.registerInstance(BORROWING_SERVICE_TOKEN, {} as never);
 
 	// `erpGuard` + the inventory controllers only: the guards refuse before a
@@ -176,6 +205,66 @@ describe('inventory routes — organization scope', () => {
 	});
 });
 
+describe('GET /inventory/borrowings/available-units (M06-1)', () => {
+	const path = '/inventory/borrowings/available-units';
+	const VALUE_KEYS = [
+		'acquisitionCost',
+		'bookValue',
+		'salvageValue',
+		'accumulatedDepreciation',
+	];
+
+	test('without a session returns 401', async () => {
+		const response = await app.handle(jsonRequest('GET', path));
+		expect(response.status).toBe(401);
+	});
+
+	test('a technician (no asset:read) gets the list, scoped to the session organization', async () => {
+		availableUnitRequests.length = 0;
+		const response = await app.handle(
+			jsonRequest('GET', `${path}?search=drill`, 'technician', undefined, fixture.orgA),
+		);
+		expect(response.status).toBe(200);
+		const body = (await response.json()) as { data: Array<Record<string, unknown>> };
+		expect(body.data).toHaveLength(1);
+		for (const key of VALUE_KEYS) expect(body.data[0]).not.toHaveProperty(key);
+		expect(availableUnitRequests).toEqual([
+			{ page: 1, limit: 20, search: 'drill', organizationId: fixture.orgA },
+		]);
+	});
+
+	test('the warehouse role gets the list (asset_borrowing:create since M06-1)', async () => {
+		const response = await app.handle(
+			jsonRequest('GET', path, 'warehouse', undefined, fixture.orgA),
+		);
+		expect(response.status).toBe(200);
+	});
+
+	test('the route is not swallowed by /:id', async () => {
+		// `/:id` would answer 400 (not a uuid) or 404, never the paginated list.
+		const response = await app.handle(
+			jsonRequest('GET', path, 'owner', undefined, fixture.orgA),
+		);
+		expect(response.status).toBe(200);
+	});
+
+	test('roles without asset_borrowing:create are refused (403)', async () => {
+		for (const session of ['finance', 'member']) {
+			const response = await app.handle(
+				jsonRequest('GET', path, session, undefined, fixture.orgA),
+			);
+			expect({ session, status: response.status }).toEqual({ session, status: 403 });
+		}
+	});
+
+	test('the limit is capped by the shared pagination contract', async () => {
+		const response = await app.handle(
+			jsonRequest('GET', `${path}?limit=500`, 'technician', undefined, fixture.orgA),
+		);
+		expect(response.status).not.toBe(200);
+	});
+});
+
 describe('inventory routes — permission vocabulary', () => {
 	test('no organization role holds any warehouse action', () => {
 		for (const [role, grants] of Object.entries(erpRoleGrants)) {
@@ -215,6 +304,15 @@ describe('inventory routes — permission vocabulary', () => {
 		>;
 		expect(technician.asset_borrowing).toContain('create');
 		expect(technician.asset_borrowing).not.toContain('issue');
+	});
+
+	test('the warehouse role may request (M06-1) and issue, but not approve', () => {
+		const warehouse = erpRoleGrants.warehouse as Record<string, readonly string[]>;
+		expect(warehouse.asset_borrowing).toContain('create');
+		expect(warehouse.asset_borrowing).toContain('issue');
+		expect(warehouse.asset_borrowing).not.toContain('approve');
+		// No register access: the unit list is its only window on the assets.
+		expect(warehouse.asset ?? []).not.toContain('read');
 	});
 
 	test('only management roles may mark a unit lost', () => {

@@ -321,8 +321,10 @@ const assets = {
 	'borrowingForm.notes': 'Notes',
 	'borrowingForm.units': 'Units',
 	'borrowingForm.unitsDescription':
-		'Search by serial number. Only units currently in stock can be borrowed.',
-	'borrowingForm.searchUnits': 'Search serial number',
+		'Only units ready to borrow are listed: status Ready, placed in a warehouse, and not on an approved request yet. Asset values are not shown.',
+	'borrowingForm.searchUnits': 'Search code, name or serial, e.g. AST-001',
+	'borrowingForm.noAvailableUnits':
+		'No ready-to-borrow unit matches. Borrowed units, units under maintenance and units on an approved request are not listed.',
 	'borrowingForm.addUnit': 'Add unit',
 	'borrowingForm.removeUnit': 'Remove',
 	'borrowingForm.create': 'Raise borrowing',

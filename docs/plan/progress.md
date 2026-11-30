@@ -12,6 +12,67 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-11-30 - M06-1 borrowable unit list (ERP-0217) - browser UAT not done
+
+**Scope.** Step 8 task M06-1 (OD1/X7), branch `feat/erp-0217-borrowable-units`
+from `main` (`18fffed8`). Grill 2026-11-30 (opencode question, owner answers):
+- route `GET /inventory/borrowings/available-units`, `asset_borrowing:create`;
+- borrowable = `ready`, placed in a warehouse, own organization or
+  organization-less (same rule as create; K12 single organization changes
+  nothing), not on an `approved` request that has not been issued;
+  `requested` requests do not hide a unit;
+- existing pagination schema; query in `BorrowingItemRepository`;
+- warehouse and **storage** names through the warehouse module's exported
+  service (new `getStorageNameMap` + `findLabelsByIds`);
+- **the `warehouse` role gets `asset_borrowing:create`**, and an issuer cannot
+  issue a still-`requested` request it raised itself without the approve
+  bypass (`BorrowingSelfIssueForbiddenError`, 403). Bypass stays `canApprove`
+  until M06-2 (K1).
+
+**Code.**
+- Backend inventory: controller route, `listAvailableUnits`,
+  `paginateBorrowableUnits` (explicit select, no value column, `NOT EXISTS`
+  approved-not-issued), `borrowableUnitListQuerySchema`, `TBorrowableUnit`,
+  self-issue guard in `BorrowingService.issue`.
+- Backend warehouse (programmer B's module, review requested):
+  `ExportedWarehouseService.getStorageNameMap`,
+  `IWarehouseStorageRepository.findLabelsByIds`.
+- `packages/common` (K11): `warehouse` + `asset_borrowing:create`.
+- Web-admin: `components/assets/unit-combobox.tsx` (new, server search),
+  `borrowing-form.tsx` uses it (no more `asset:read` list), `borrowing-api.ts`
+  `listBorrowableUnits` + query options.
+- Locale: `assets:borrowingForm.unitsDescription|searchUnits|noAvailableUnits`,
+  `api:assets.borrowingSelfIssueForbidden` (en/id).
+- Seeder: Fahri (technician + member) per-person account;
+  `borrowing-demo.seeder.ts` (dev only) adds `PJM-SEED-001` approved, not
+  issued, for AST-SEED-002 and puts AST-SEED-004 on shelf B1.
+- `role-permission.md` regenerated (853 routes).
+- `docs/database/` reviewed, unchanged (no table, column or vocabulary change).
+
+**Checks.**
+- `bun install` (fresh worktree).
+- `bun test test/unit/borrowing.service.test.ts test/authorization/inventory-authorization.test.ts`
+  (apps/backend): 42 pass.
+- `bun test` (apps/backend): 1896 pass, 0 fail.
+- `bun run typecheck` (apps/backend) and
+  `bunx tsc -p tsconfig.app.json --noEmit` (apps/web-admin): clean.
+- `bun run lint` (root): 0 errors.
+- `bun test` (packages/locales): 109 pass, 1 fail. The failure was the
+  dead-keys scan timing out at 5 s on this machine. With `--timeout 60000`:
+  110 pass.
+- `bun docs/database/validate-dbml.ts`: OK.
+- Throwaway database `ims_erp_m06_1`: `drizzle:migrate` then `drizzle:seed`
+  twice (second run: borrowing demo `inserted 0, shelved 0`, warehouse PIC 0).
+  Note: the seeder's `FLUSHALL` cleared the shared local Redis cache.
+- **Browser UAT not done** (owner's instruction). Interim checks through a
+  remote browser (ngrok, connection dropped) and HTTP are recorded in
+  `docs/adjustment/5-pengerjaan/uat/M06-1.md` as non-binding.
+
+**Next task.** Browser UAT M06-1 (6 steps), then commit, PR (Dafrin reviews
+the warehouse module and `packages/common`). Out of task: the technician's
+sidebar shows "Tidak ada organisasi" although the session has an active
+organization.
+
 ## 2026-11-30 - L-12-D opening data imports for Dafrin's modules (ERP-0216)
 
 **Scope.** Step 8 task L-12-D (NM-1, NM-2, L-12), branch

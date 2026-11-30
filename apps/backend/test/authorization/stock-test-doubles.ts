@@ -394,6 +394,9 @@ export function installStockDoubles(): void {
 		async listByWarehouse() {
 			return [];
 		},
+		async findLabelsByIds() {
+			return [];
+		},
 		async findByCode() {
 			return null;
 		},

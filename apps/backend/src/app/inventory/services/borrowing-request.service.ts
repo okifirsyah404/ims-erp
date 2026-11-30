@@ -18,7 +18,10 @@ import {
 	ITEM_REPOSITORY_TOKEN,
 	TOOL_SET_ITEM_REPOSITORY_TOKEN,
 } from '../constants/di';
+import { EXPORTED_WAREHOUSE_SERVICE_TOKEN } from '@app/warehouse/constants/di';
+import type { ExportedWarehouseService } from '@app/warehouse/services/exported-warehouse.service';
 import type {
+	TBorrowableUnit,
 	TBorrowingActor,
 	TBorrowingCreateInput,
 	TBorrowingRequestListItem,
@@ -31,6 +34,7 @@ import type {
 	IBorrowingRepository,
 	IBorrowingRequestEventRepository,
 	IBorrowingRequestRepository,
+	TBorrowableUnitPaginationRequest,
 	TBorrowingItemInput,
 	TBorrowingRequestPaginationRequest,
 } from '../contracts/borrowing.repository.interface';
@@ -105,7 +109,47 @@ export class BorrowingRequestService {
 		private readonly audit: AuditWriter,
 		@inject(TRANSACTION_RUNNER_TOKEN)
 		private readonly transactions: ITransactionRunner,
+		@inject(EXPORTED_WAREHOUSE_SERVICE_TOKEN)
+		private readonly warehouses: Pick<ExportedWarehouseService, 'getNameMap' | 'getStorageNameMap'>,
 	) {}
+
+	/**
+	 * One page of units the caller may request (M06-1, OD1/X7).
+	 *
+	 * @remarks
+	 * Guarded by `asset_borrowing:create`, not `asset:read`: a technician sees
+	 * what can be borrowed and where it is, never what it is worth. Warehouse and
+	 * storage names come from the warehouse module's exported service.
+	 */
+	async listAvailableUnits(
+		request: TBorrowableUnitPaginationRequest,
+	): Promise<TPaginationResult<TBorrowableUnit>> {
+		const result = await this.borrowingItems.paginateBorrowableUnits(request);
+		const warehouseIds = [
+			...new Set(result.data.flatMap((row) => (row.warehouseId ? [row.warehouseId] : []))),
+		];
+		const storageIds = [
+			...new Set(result.data.flatMap((row) => (row.storageId ? [row.storageId] : []))),
+		];
+		const [warehouseNames, storageNames] = await Promise.all([
+			this.warehouses.getNameMap(warehouseIds),
+			this.warehouses.getStorageNameMap(storageIds),
+		]);
+		return {
+			...result,
+			data: result.data.map((row) => ({
+				id: row.id,
+				code: row.code,
+				name: row.name,
+				serialNumber: row.serialNumber,
+				warehouseId: row.warehouseId,
+				storageId: row.storageId,
+				locationDescription: row.locationDescription,
+				warehouseName: row.warehouseId ? (warehouseNames.get(row.warehouseId) ?? null) : null,
+				storageName: row.storageId ? (storageNames.get(row.storageId) ?? null) : null,
+			})),
+		};
+	}
 
 	/** One page of requests for a tenant, each with a display photo. */
 	async paginate(

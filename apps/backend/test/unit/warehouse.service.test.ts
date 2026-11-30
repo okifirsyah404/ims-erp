@@ -291,6 +291,9 @@ function makeRepos(seed: TWarehouseSelect[] = []) {
 					(options?.includeArchived === true || row.deletedAt === null),
 			) as unknown as TWarehouseStorageSelect[];
 		},
+		async findLabelsByIds() {
+			return [];
+		},
 		async findById(id: string) {
 			return (
 				(storageRows.find((row) => row.id === id) as unknown as TWarehouseStorageSelect) ??

@@ -479,6 +479,8 @@ const api: Record<keyof typeof en, string> = {
 		'Peminjam tamu belum melengkapi data identitas wajib',
 	'assets.borrowingSelfApprovalForbidden':
 		'Anda tidak dapat menyetujui peminjaman Anda sendiri',
+	'assets.borrowingSelfIssueForbidden':
+		'Anda tidak dapat menyerahkan pengajuan yang Anda buat sebelum disetujui orang lain',
 	'licensing.notFound.application': 'Aplikasi tidak ditemukan',
 	'licensing.notFound.contract': 'Kontrak lisensi tidak ditemukan',
 	'licensing.notFound.key': 'Kunci lisensi tidak ditemukan',

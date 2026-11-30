@@ -387,7 +387,7 @@ Each role is a closed grant set from `erpRoleGrants`; a member holding several r
 | `sales_return` | read, receive |
 | `purchase_order` | read |
 | `sales_order` | read |
-| `asset_borrowing` | read, update, issue, return, extend, mark_late, mark_lost, export |
+| `asset_borrowing` | read, create, update, issue, return, extend, mark_late, mark_lost, export |
 | `document` | read, download, signature_read, signature_sign, signature_request |
 | `self_service` | read_profile, update_profile, read_attendance, read_payslip, request_leave |
 
@@ -518,7 +518,7 @@ App roles live on `user.role` and grant **no** organization permission; they onl
 
 ## Endpoints
 
-852 routes across 22 modules, read from `apps/backend/src/app/*/controllers` and the shared code-numbering controller. 0 route(s) could not be resolved statically.
+853 routes across 22 modules, read from `apps/backend/src/app/*/controllers` and the shared code-numbering controller. 0 route(s) could not be resolved statically.
 
 Columns: **Guard** is the check the route opts into; **Requirement** is every `resource:action` it needs (ALL must pass);
 **Who** lists the organization roles whose grants satisfy it (`owner` holds every ERP statement except `warehouse:*`, which is app-admin-only).
@@ -941,20 +941,21 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | Method | Path | Guard | Requirement | Who |
 | --- | --- | --- | --- | --- |
 | GET | `/inventory/borrowing-requests` | org member + permission | `asset_borrowing:read` | `owner`, `operations_manager`, `sales`, `project_manager`, `technician`, `freelancer`, `warehouse`, `customer_service` |
-| POST | `/inventory/borrowing-requests` | org member + permission | `asset_borrowing:create` | `owner`, `operations_manager`, `sales`, `project_manager`, `technician`, `freelancer`, `customer_service` |
+| POST | `/inventory/borrowing-requests` | org member + permission | `asset_borrowing:create` | `owner`, `operations_manager`, `sales`, `project_manager`, `technician`, `freelancer`, `warehouse`, `customer_service` |
 | GET | `/inventory/borrowing-requests/:id` | org member + permission | `asset_borrowing:read` | `owner`, `operations_manager`, `sales`, `project_manager`, `technician`, `freelancer`, `warehouse`, `customer_service` |
 | POST | `/inventory/borrowing-requests/:id/approve` | org member + permission | `asset_borrowing:approve` | `owner`, `operations_manager`, `project_manager` |
-| POST | `/inventory/borrowing-requests/:id/cancel` | org member + permission | `asset_borrowing:create` | `owner`, `operations_manager`, `sales`, `project_manager`, `technician`, `freelancer`, `customer_service` |
+| POST | `/inventory/borrowing-requests/:id/cancel` | org member + permission | `asset_borrowing:create` | `owner`, `operations_manager`, `sales`, `project_manager`, `technician`, `freelancer`, `warehouse`, `customer_service` |
 | POST | `/inventory/borrowing-requests/:id/extend` | org member + permission | `asset_borrowing:extend` | `owner`, `operations_manager`, `warehouse` |
 | POST | `/inventory/borrowing-requests/:id/issue` | org member + permission | `asset_borrowing:issue` | `owner`, `operations_manager`, `warehouse` |
 | POST | `/inventory/borrowing-requests/:id/reject` | org member + permission | `asset_borrowing:approve` | `owner`, `operations_manager`, `project_manager` |
-| POST | `/inventory/borrowing-requests/:id/submit` | org member + permission | `asset_borrowing:create` | `owner`, `operations_manager`, `sales`, `project_manager`, `technician`, `freelancer`, `customer_service` |
+| POST | `/inventory/borrowing-requests/:id/submit` | org member + permission | `asset_borrowing:create` | `owner`, `operations_manager`, `sales`, `project_manager`, `technician`, `freelancer`, `warehouse`, `customer_service` |
 | GET | `/inventory/borrowings` | org member + permission | `asset_borrowing:read` | `owner`, `operations_manager`, `sales`, `project_manager`, `technician`, `freelancer`, `warehouse`, `customer_service` |
 | GET | `/inventory/borrowings/:id` | org member + permission | `asset_borrowing:read` | `owner`, `operations_manager`, `sales`, `project_manager`, `technician`, `freelancer`, `warehouse`, `customer_service` |
 | POST | `/inventory/borrowings/:id/close` | org member + permission | `asset_borrowing:update` | `owner`, `operations_manager`, `warehouse` |
 | POST | `/inventory/borrowings/:id/extend` | org member + permission | `asset_borrowing:extend` | `owner`, `operations_manager`, `warehouse` |
 | POST | `/inventory/borrowings/:id/mark-lost` | org member + permission | `asset_borrowing:mark_lost` | `owner`, `operations_manager`, `warehouse` |
 | POST | `/inventory/borrowings/:id/return` | org member + permission | `asset_borrowing:return` | `owner`, `operations_manager`, `warehouse` |
+| GET | `/inventory/borrowings/available-units` | org member + permission | `asset_borrowing:create` | `owner`, `operations_manager`, `sales`, `project_manager`, `technician`, `freelancer`, `warehouse`, `customer_service` |
 | GET | `/inventory/code-numberings` | app admin, or org member + permission | `code_number:read` | app admin; `owner` |
 | PUT | `/inventory/code-numberings/:codeType` | app admin, or org member + permission | `code_number:update` | app admin; `owner` |
 | POST | `/inventory/code-numberings/:codeType/preview` | app admin, or org member + permission | `code_number:read` | app admin; `owner` |
