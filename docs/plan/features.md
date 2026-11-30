@@ -925,24 +925,24 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
 - ERP-0206 M12-14-D employee form and roles (2026-11-30, superseded): covered
   by ERP-0180 on `main` (the employee form edits roles in the multi-role
   dialog and keeps extra roles); PR #206 only records it.
-- ERP-0205 PH-PO purchase order page (2026-11-29, verified, not pushed): a
+- ERP-0205 PH-PO purchase order page (2026-11-29, verified, on main via #205): a
   new order line starts at the price the item was last bought at (with the
   order and date shown), a price more than 20% away shows a yellow warning,
   and submitting or approving an order asks for confirmation. UAT
   `uat/PH-PO.md` 4/4 Valid.
-- ERP-0204 PH-SPH quotation page (2026-11-29, verified, not pushed): a new
+- ERP-0204 PH-SPH quotation page (2026-11-29, verified, on main via #203): a new
   quotation is valid for 14 days by default and the valid-until date is
   required; a line discount can be typed in rupiah or as a percent; the VAT
   rate comes from the tax master and a different rate needs a reason kept on
   the quotation; submitting and approving ask for confirmation; expired
   quotations show on the dashboard. UAT `uat/PH-SPH.md` 6/6 Valid.
-- ERP-0203 PH-ADJ stock adjustment page (2026-11-29, verified, not pushed):
+- ERP-0203 PH-ADJ stock adjustment page (2026-11-29, verified, on main via #202):
   the warehouse enters only the counted quantities; when the owner approves,
   each line that adds stock takes the item's average cost (or the price the
   owner types), and an item without any cost cannot be approved until a price
   is entered; posting asks for confirmation; a rejection needs a reason that
   the requester sees. UAT `uat/PH-ADJ.md` 5/5 Valid.
-- ERP-0202 L-18 API documentation (2026-11-29, verified, not pushed): the
+- ERP-0202 L-18 API documentation (2026-11-29, verified, on main via #201): the
   `/docs` page of the backend now shows, for every external endpoint (provider
   webhooks, the license API, the website API and catalog, print data, document
   share links, the customer portal), what to send and what comes back, success
@@ -978,7 +978,7 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   self-approval is audited in the same transaction (`meta.self_approved`);
   manual journals always need a second person; payments, payroll and expense
   claims are single-step. Waiting for Dafrin's read (`uat/P7-2.md`).
-- ERP-0209 B-48 project travel costs (2026-11-30, in progress): project
+- ERP-0209 B-48 project travel costs (2026-11-30, in progress, stage 1 on main via #211): project
   costs take meals and travel tickets, a transport detail (fuel, toll,
   parking) and the person they belong to; the cost card shows totals per
   category and per person. The daily meal allowance waits for Oki's travel
@@ -989,7 +989,7 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   schedule, attendance and approved overtime, field days are never late, HR
   corrects each line before approval and the payslip lists them. UAT
   `uat/B-39.md` 6/6 Valid.
-- ERP-0201 B-44 employee work reports (2026-11-29, verified, not pushed):
+- ERP-0201 B-44 employee work reports (2026-11-29, verified, on main via #199):
   every employee files a daily report in the employee portal (work done,
   project, hours, photos, obstacles, plan for tomorrow); a missed day can be
   caught up within 2 days, older days stay missing; an evening reminder goes
@@ -997,7 +997,7 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   employee adds a summary, the owner scores four aspects 1-5 with a comment,
   and HR prints the report per employee. UAT `uat/B-44.md` 5/5 Valid.
 - ERP-0198 B-45 office/field placement and freelance employees (2026-11-29,
-  verified, not pushed): employees get a placement (office/field) and the
+  verified, on main via #199): employees get a placement (office/field) and the
   Freelance type with a daily or per-job rate; freelancers have no leave,
   overtime or monthly salary; a new Freelance pay page lists valid working
   days (accepted check-in and a daily report) and the amount due; project

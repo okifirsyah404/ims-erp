@@ -12,6 +12,31 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-11-30 - Code map repaired and statuses synced with main (docs only)
+
+**Scope.** `docs/adjustment/5-pengerjaan/peta-kode-dafrin.md`,
+`docs/plan/backlog.md`, `docs/plan/features.md`. No code change.
+
+- **Repair.** #217 ("reformat peta-kode-dafrin.md") was committed from a
+  worktree with an unresolved `git stash pop`: `main` carried 75 conflict
+  markers (`<<<<<<< Updated upstream` / `>>>>>>> Stashed changes`, 25 blocks)
+  and duplicated index tables, and the stashed side brought back task statuses
+  from before the merges. The file is restored to its content before #217
+  (`09765317`, no markers). The reformat itself (hard line breaks, plain
+  file names) is dropped; it can be redone on a clean copy if still wanted.
+- **Statuses.** Code map index, Progres line and checklist:
+  - ✅ L-18 #201, PH-ADJ #202, PH-SPH #203, PH-PO #205, B-45 and B-44 #199,
+    M12-16-D #207;
+  - 🧪 B-39 and B-48 #211 (browser views open; B-48 step 3 waits for M09-19),
+    M12-14-D #198 recorded by #206 (`uat/M12-14.md` steps 7–11).
+
+  Summary: ✅ 22 of 30, 🧪 3, ⬜ 5.
+- `backlog.md`: ERP-0198, 0201..0205, 0207..0209 carry "merged to `main` by
+  #NNN"; statuses stay `verified` (`accepted` needs reviewer approval).
+  `features.md`: "not pushed" replaced by "on main via #NNN".
+
+**Checks.** `grep -cE '^(<<<<<<<|=======|>>>>>>>)' peta-kode-dafrin.md` = 0.
+
 ## 2026-11-30 - peta-kode-dafrin.md reformatted (docs only)
 
 `docs/adjustment/5-pengerjaan/peta-kode-dafrin.md` was found reformatted in the
