@@ -73,6 +73,18 @@ commit each).**
    the prefixes against the real query keys (fails with the old keys).
    `bun test test/receivable-adjustments-card.test.ts` - 2 pass; web-admin tsc
    exit 0.
+3. Cash flow counted non-cash entries: `ReportService.cashFlow` (Reports page
+   and CSV) summed the period movement of every account with a
+   `cash_flow_category`, whether or not the entry touched cash, so accruals
+   (an unpaid invoice, a write-off) showed as cash and the net change could be
+   wrong. It now reads `StatementRepository.cashCounterparts` (ERP-0148: only
+   entries touching a cash account) and classifies with the shared
+   `utils/cash-flow-category.ts`, which `StatementService` now also uses
+   (behaviour unchanged). `ReportService` gets `STATEMENT_REPOSITORY_TOKEN`
+   (already registered). `reports-reconciliation.test.ts` +1 (fails with the
+   old logic); harnesses in `cost-reports`/`gl-foundation` pass the new
+   argument. `cd apps/backend && bunx tsc --noEmit` exit 0; `bun test` 1872
+   pass. `docs/database/` reviewed and unchanged (no schema change).
 
 **Next task.** Push `feat/erp-0215-write-off-expense` and open its PR; set
 M09-3 and M09-4 to ✅ in `peta-kode-oki.md`; then No 4 P7-7.

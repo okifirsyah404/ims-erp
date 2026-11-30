@@ -90,7 +90,7 @@ describe('ReportService contra accounts (ERP-0147 fix)', () => {
 			{ accountId: 'acc', debit: 0, credit: rp(1_000_000) },
 			{ accountId: 'eq', debit: 0, credit: rp(3_100_000) },
 		];
-		const service = new ReportService({ listAccountActivity: async () => activity } as never, { listAccountsMap: async () => accounts } as never);
+		const service = new ReportService({ listAccountActivity: async () => activity } as never, { listAccountsMap: async () => accounts } as never, {} as never);
 		const pl = await service.profitAndLoss({ organizationId: 'org-1' }, '2026-01-01', '2026-12-31');
 		expect(pl.totalRevenue).toBe(rp(900_000));
 		expect(pl.revenue.find((line) => line.code === '4-1900')?.amount).toBe(-rp(100_000));

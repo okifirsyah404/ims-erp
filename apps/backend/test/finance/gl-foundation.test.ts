@@ -556,7 +556,7 @@ describe('trial balance and general ledger (ERP-0133)', () => {
 		listAccountsMap: async () => accounts,
 		findAccountById: async (_o: string, id: string) => accounts.get(id) ?? null,
 	};
-	const reports = new ReportService(journal as never, accountRepo as never);
+	const reports = new ReportService(journal as never, accountRepo as never, {} as never);
 
 	test('opening + movement = closing, and the columns tie', async () => {
 		const tb = await reports.trialBalance({ organizationId: ORG }, '2026-01-01', '2026-01-31');

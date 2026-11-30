@@ -1,8 +1,10 @@
 import { inject, injectable } from 'tsyringe';
-import { JOURNAL_REPOSITORY_TOKEN, CHART_OF_ACCOUNT_REPOSITORY_TOKEN } from '../constants/di';
+import { JOURNAL_REPOSITORY_TOKEN, CHART_OF_ACCOUNT_REPOSITORY_TOKEN, STATEMENT_REPOSITORY_TOKEN } from '../constants/di';
 import type { TChartOfAccountSelect } from '@drizzle/schemas/finance.schema';
 import type { IJournalRepository } from '../contracts/journal.repository.interface';
 import type { IChartOfAccountRepository } from '../contracts/chart-of-account.repository.interface';
+import type { IStatementRepository } from '../contracts/statement.contract';
+import { cashFlowCategoryOf } from '../utils/cash-flow-category';
 import { AccountNotFoundError } from '../errors/ledger.errors';
 
 export type TReportContext = {
@@ -135,6 +137,8 @@ export class ReportService {
 	constructor(
 				@inject(JOURNAL_REPOSITORY_TOKEN) private readonly journal: IJournalRepository,
 		@inject(CHART_OF_ACCOUNT_REPOSITORY_TOKEN) private readonly accounts: IChartOfAccountRepository,
+		@inject(STATEMENT_REPOSITORY_TOKEN)
+		private readonly statements: Pick<IStatementRepository, 'cashAccountIds' | 'cashCounterparts'>,
 	) {}
 
 	/** Income statement: revenue − expenses over a date range. */
@@ -250,8 +254,16 @@ export class ReportService {
 	}
 
 	/**
-	 * Direct-method cash flow: actual cash movements classified by each
-	 * counterpart account's `cash_flow_category` (D11).
+	 * Direct-method cash flow (D11): only posted entries that touch a cash
+	 * account (Kas dan Setara Kas or a GL account linked to a cash/bank
+	 * account) count, through their non-cash lines netted per counterpart
+	 * account - in a balanced entry their credit - debit is exactly the cash
+	 * moved. Counterparts are classified like the ERP-0148 statements
+	 * ({@link cashFlowCategoryOf}).
+	 *
+	 * @remarks
+	 * Non-cash entries never appear: an unpaid invoice (AR / revenue) or a
+	 * receivable write-off (bad-debt expense / AR) moves no cash (M09-8 UAT).
 	 */
 	async cashFlow(
 		ctx: TReportContext,
@@ -259,46 +271,32 @@ export class ReportService {
 		endDate: string,
 	): Promise<TCashFlowStatement> {
 		const accounts = await this.accounts.listAccountsMap(ctx.organizationId);
-		const activity = await this.journal.listAccountActivity(
-			ctx.organizationId,
-			startDate,
-			endDate,
-		);
+		const cashIds = await this.statements.cashAccountIds(ctx.organizationId);
+		const counterparts = await this.statements.cashCounterparts(ctx.organizationId, cashIds, startDate, endDate);
 		const operating: TCashFlowEntry[] = [];
 		const investing: TCashFlowEntry[] = [];
 		const financing: TCashFlowEntry[] = [];
 		let netOperating = 0;
 		let netInvesting = 0;
 		let netFinancing = 0;
-		for (const row of activity) {
+		for (const row of counterparts) {
 			const account = accounts.get(row.accountId);
-			if (!account?.cashFlowCategory) continue;
-			if (account.accountType === 'asset' && account.code.startsWith('1-1')) {
-				// cash-against-cash transfers net out; the cash GL accounts
-				// themselves are not cash flow categories.
-				continue;
-			}
-			// The cash flow impact equals the *cash side* of each journal:
-			// cash debited (inflow) ⇔ counterpart credited. So the flow is
-			// the counterpart's credit movement minus its debit movement,
-			// independent of the account's normal balance: buying equipment
-			// debits the asset (outflow, negative), a loan drawdown credits
-			// the liability (inflow, positive).
-			const amount = row.credit - row.debit;
+			const category = account ? cashFlowCategoryOf(account) : 'operating';
+			const amount = row.inflow;
 			const entry: TCashFlowEntry = {
-				accountId: account.id,
-				code: account.code,
-				name: account.name,
-				cashFlowCategory: account.cashFlowCategory,
+				accountId: row.accountId,
+				code: account?.code ?? '?',
+				name: account?.name ?? row.accountId,
+				cashFlowCategory: category,
 				amount,
 			};
-			if (account.cashFlowCategory === 'operating') {
+			if (category === 'operating') {
 				operating.push(entry);
 				netOperating += amount;
-			} else if (account.cashFlowCategory === 'investing') {
+			} else if (category === 'investing') {
 				investing.push(entry);
 				netInvesting += amount;
-			} else if (account.cashFlowCategory === 'financing') {
+			} else {
 				financing.push(entry);
 				netFinancing += amount;
 			}
