@@ -55,14 +55,16 @@ belum Valid semua) · ✅ Selesai (sudah di `main` dan UAT Valid semua) ·
 Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 2026-11-29 dari riwayat merge dan file `uat/`.
 
-**Ringkasan 2026-11-30 (PH-UNDANG putaran 3):** ✅ 2 dari 46 · 🧪 5 · 🔄 6 · ⬜ 32 · ❌ 1. PH-UNDANG: klaim dari email dan `en` Valid, F6–F7 diperbaiki (ERP-0222); tinggal klik Unggah file.
+**Ringkasan 2026-11-30 (PH-UNDANG putaran 3):** ✅ 3 dari 46 · 🧪 4 · 🔄 6 · ⬜ 32 · ❌ 1. PH-UNDANG: klaim dari email dan `en` Valid, F6–F7 diperbaiki (ERP-0222); tinggal klik Unggah file.
+
+**Ringkasan 2026-11-30 (P7-2 UAT):** ✅ 3 dari 46 · 🧪 4 · 🔄 6 · ⬜ 32 · ❌ 1. P7-2 langkah 1 dibenarkan Dafrin (P7-2 ✅).
 
 **Ringkasan 2026-11-30 (M10-1):** ✅ 2 dari 46 · 🧪 5 (P7-2, M12-14, M12-2, PH-UNDANG, M09-2) · 🔄 6 (M09-3 #214, M09-4 #215 dan M09-8 #216 sudah di `main`, UAT Valid semua; M06-1 #222 `feat/erp-0217-borrowable-units`, kode dan test selesai, **belum UAT browser**; M06-2 #224 `feat/erp-0218-borrowing-self-approval`, kode dan test selesai, **belum UAT browser**; M10-1 #225 (draf) `feat/erp-0219-tax-type-vocabulary`, kode dan test selesai, **belum UAT browser**) · ⬜ 32 · ❌ 1 (M12-15). Berikutnya: UAT browser M06-1, M06-2 dan M10-1; ubah M09-3, M09-4, M09-8 ke ✅; tutup langkah UAT yang tersisa; lalu No 4 P7-7 atau No 17 M10-2 (setelah M10-1 masuk `main`).
 
 | No | Tugas | Judul | Prioritas | Mulai setelah | Progres |
 |---|---|---|---|---|---|
 | 1 | [P7-1](#p7-1-audit-di-dalam-transaksi-tinggi-oa5oa7-l-1) | Audit di dalam transaksi | Tinggi | — (mulai sekarang) | ✅ #192 · [UAT](uat/P7-1.md) |
-| 2 | [P7-2](#p7-2-ubah-adr-0006-tinggi-k1-k1a-e5) | Ubah ADR-0006 | Tinggi | P7-1 | 🧪 #196 · [UAT](uat/P7-2.md) |
+| 2 | [P7-2](#p7-2-ubah-adr-0006-tinggi-k1-k1a-e5) | Ubah ADR-0006 | Tinggi | P7-1 | ✅ #196 · [UAT](uat/P7-2.md) |
 | 3 | [P7-4](#p7-4-hak-role-baru-tinggi-k2-k2b-k2d-ro1-ro4-oa8-oa12-kl-6-kl-10-b4) | Hak role baru | Tinggi | — | ✅ #185 · [UAT](uat/P7-4.md) |
 | 4 | [P7-7](#p7-7-server-siap-pakai-dan-batas-login-tinggi-nm-5-nm-6-l-10-l-11) | Server siap pakai + batas login | Tinggi | — (bagian dev); Aqim: server dan SMTP untuk produksi | ⬜ |
 | 5 | [M12-14](#m12-14-ubah-role-dari-halaman-pengguna--bug-form-karyawan-tinggi-kf-r1-kf-r2) | Ubah role dari halaman Pengguna + bug form karyawan | Tinggi | P7-1, P7-4 | 🧪 #178, #198 · [UAT](uat/M12-14.md) |
@@ -218,15 +220,15 @@ Laporkan hanya: file yang diubah dan hasil test.
 - **UAT:** Dafrin membaca butir 6 dan bisa menurunkan aturan P7-3 tanpa bertanya.
 - **Bergantung pada:** P7-1. Dibutuhkan oleh P7-3 (Dafrin), M06-2, M09-7.
 
-**Progres:** 🧪 UAT terbuka: PR #196 (ERP-0196) sudah di `main`; [`uat/P7-2.md`](uat/P7-2.md) langkah 1 belum ditandai; P7-3 yang diturunkan dari butir 6 ADR-0006 sudah di `main` (#197), tinggal Dafrin membenarkan langkah 1.
+**Progres:** ✅ Selesai: PR #196 di `main`; [`uat/P7-2.md`](uat/P7-2.md) langkah 1 dibenarkan Dafrin 30/11 (aturan butir 6 sama dengan P7-3 #197).
 
 - [x] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
 - [x] Kode + test sesuai "File yang diubah" (tugas dokumen: ADR-0006 diubah, tanpa kode)
 - [x] Locale `en`/`id` + teks bantuan RF-28–RF-34 (tidak berlaku: tugas dokumen)
 - [x] Seeder diperbarui dan dijalankan dua kali (A-10) (tidak berlaku: tugas dokumen)
 - [x] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema) (tidak berlaku: tugas dokumen)
-- [ ] UAT [`uat/P7-2.md`](uat/P7-2.md) Valid semua, perbaikan tertutup
-- [ ] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui (`progress.md`, `backlog.md`, `features.md` diperbarui; `catatan-progres.md` belum)
+- [x] UAT [`uat/P7-2.md`](uat/P7-2.md) Valid semua, perbaikan tertutup
+- [x] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
 - [x] PR di-merge ke `main`: #196
 
 **Prompt AI (salin):**

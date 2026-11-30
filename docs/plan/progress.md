@@ -42,6 +42,21 @@ emailed link (Mailpit) ✅ after F6/F7, `en` view ✅, bulk file logic ✅
 (same parser + bulk endpoint). Open: the Upload file click in the browser
 (the automation cannot reach inside the dialog).
 
+## 2026-11-30 - P7-2 UAT step 1 confirmed by Dafrin (docs only)
+
+`docs/adjustment/5-pengerjaan/uat/P7-2.md` step 1 is Valid. The five rules
+of the step can be derived from ADR-0006 item 6 and its "Rules for
+implementers" table alone:
+- only the `owner` membership role self-approves;
+- the self-approval writes `*.approved` with `meta.self_approved` via
+  `recordInTx`, and an audit failure rolls the approval back;
+- a manual journal has no exception;
+- payments, payroll and expense claims are single step;
+- cash advances follow the owner rule.
+
+They match P7-3 (ERP-0200, #197, `shared/approval/maker-checker.ts`). Oki's
+code map: P7-2 ✅. No code change.
+
 ## 2026-11-30 - M10-1 tax types use the server vocabulary (ERP-0219) - browser UAT not done
 
 **Scope.** Step 8 task M10-1 (OC1 a), branch `feat/erp-0219-tax-type-vocabulary`
