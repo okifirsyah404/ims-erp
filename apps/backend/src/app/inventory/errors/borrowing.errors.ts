@@ -111,28 +111,45 @@ export class GuestIdentityIncompleteError extends AppError {
 	}
 }
 
-/** The caller tried to approve a borrowing they raised, without the bypass. */
+/**
+ * The caller tried to approve a borrowing they raised and is not the owner
+ * (M06-2, K1: only the owner approves their own document, audited).
+ */
 export class BorrowingSelfApprovalForbiddenError extends AppError {
 	constructor() {
 		super(
 			403,
 			'assets.borrowingSelfApprovalForbidden',
-			'You cannot approve your own borrowing',
+			'Your own borrowing request must be approved by a colleague or the owner',
 		);
 	}
 }
 
 /**
- * The caller tried to issue a still-`requested` request they raised, without
- * the approve bypass (M06-1): issuing from `requested` approves implicitly, so
- * a requester holding only `issue` would approve their own request.
+ * The caller tried to issue a still-`requested` request they raised and is not
+ * the owner (M06-1, narrowed by M06-2/K1): issuing from `requested` approves
+ * implicitly, so it follows the same rule as approving.
  */
 export class BorrowingSelfIssueForbiddenError extends AppError {
 	constructor() {
 		super(
 			403,
 			'assets.borrowingSelfIssueForbidden',
-			'You cannot issue a request you raised before someone else approves it',
+			'You cannot issue a request you raised before a colleague or the owner approves it',
+		);
+	}
+}
+
+/**
+ * The caller tried to cancel a request someone else raised and is not the
+ * owner (M06-2). Before M06-2 this answered with the self-approval message.
+ */
+export class BorrowingCancelForbiddenError extends AppError {
+	constructor() {
+		super(
+			403,
+			'assets.borrowingCancelForbidden',
+			'Only the person who raised this request, or the owner, can cancel it',
 		);
 	}
 }

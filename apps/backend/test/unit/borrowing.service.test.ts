@@ -21,6 +21,7 @@ import type {
 import type { TTx } from '@drizzle/types';
 import type { TBorrowingActor, TBorrowingCreateInput } from '../../src/app/inventory/contracts/borrowing-view.types';
 import {
+	BorrowingCancelForbiddenError,
 	BorrowingSelfApprovalForbiddenError,
 	BorrowingSelfIssueForbiddenError,
 	BorrowingTransitionError,
@@ -33,9 +34,13 @@ import { BorrowingService, monthsBefore } from '../../src/app/inventory/services
 const ORG = 'org-1';
 const WH = '0190a1b2-0000-7000-8000-0000000000w1';
 const BIN = '0190a1b2-0000-7000-8000-0000000000b1';
-const staff: TBorrowingActor = { actorUserId: 'staff', canApprove: false, canIssue: false, canSeeGuestPii: true };
-const manager: TBorrowingActor = { actorUserId: 'manager', canApprove: true, canIssue: true, canSeeGuestPii: true };
-const viewer: TBorrowingActor = { actorUserId: 'viewer', canApprove: false, canIssue: false, canSeeGuestPii: false };
+const staff: TBorrowingActor = { actorUserId: 'staff', roles: ['technician'], canIssue: false, canSeeGuestPii: true };
+const manager: TBorrowingActor = { actorUserId: 'manager', roles: ['project_manager', 'warehouse'], canIssue: true, canSeeGuestPii: true };
+const owner: TBorrowingActor = { actorUserId: 'owner', roles: ['owner', 'hr'], canIssue: true, canSeeGuestPii: true };
+const viewer: TBorrowingActor = { actorUserId: 'viewer', roles: ['member'], canIssue: false, canSeeGuestPii: false };
+
+/** One audit row the services wrote; `inTx` tells the mandatory path apart. */
+type TAuditRow = { action: string; targetId: string; actorUserId: string; meta?: Record<string, unknown>; inTx: boolean };
 
 let seq = 0;
 const id = () => `id-${++seq}`;
@@ -236,7 +241,11 @@ function world() {
 	};
 	const toolSetItems = { listItemIds: async () => [] as string[] } as never;
 	const numbering = { next: async (type: string) => `${type}-${++codes}` };
-	const audit = { record: async () => {} } as never;
+	const auditRows: TAuditRow[] = [];
+	const auditRow = (inTx: boolean) => async (entry: { action: string; targetId: string; actor: { userId: string }; meta?: Record<string, unknown> }) => {
+		auditRows.push({ action: entry.action, targetId: entry.targetId, actorUserId: entry.actor.userId, meta: entry.meta, inTx });
+	};
+	const audit = { record: auditRow(false), recordInTx: auditRow(true) } as never;
 	const transactions = { run: <T>(work: (tx: TTx) => Promise<T>) => work({} as TTx) };
 	const warehouses = {
 		getNameMap: async (ids: string[]) =>
@@ -272,7 +281,7 @@ function world() {
 		audit,
 		transactions,
 	);
-	return { unit, requests, borrowings, items, requestEvents, events, movements, toolSetStatus, requestService, service, units, borrowableRequests };
+	return { unit, requests, borrowings, items, requestEvents, events, movements, toolSetStatus, requestService, service, units, borrowableRequests, auditRows };
 }
 
 const input = (itemIds: string[], extra: Partial<TBorrowingCreateInput> = {}): TBorrowingCreateInput => ({
@@ -313,21 +322,77 @@ describe('borrowing request', () => {
 		expect(w.requests).toHaveLength(0);
 	});
 
-	test('a requester cannot approve their own request without the bypass; another person can', async () => {
-		const view = await w.requestService.create(input([w.unit().id]), ORG, staff);
-		await expect(w.requestService.approve(view.id, ORG, staff)).rejects.toBeInstanceOf(BorrowingSelfApprovalForbiddenError);
-		const approved = await w.requestService.approve(view.id, ORG, { ...manager, actorUserId: 'someone-else', canApprove: false });
+	test('M06-2 (K1): a project manager cannot approve their own request; another person can, audited in the transaction', async () => {
+		const view = await w.requestService.create(input([w.unit().id]), ORG, manager);
+		await expect(w.requestService.approve(view.id, ORG, manager)).rejects.toBeInstanceOf(BorrowingSelfApprovalForbiddenError);
+		expect(w.requests[0]?.status).toBe('requested');
+		expect(w.auditRows).toHaveLength(0);
+
+		const approved = await w.requestService.approve(view.id, ORG, { ...manager, actorUserId: 'someone-else' });
 		expect(approved.status).toBe('approved');
 		expect(approved.approvedBy).toBe('someone-else');
+		expect(w.auditRows).toEqual([
+			{
+				action: 'borrowing.approved',
+				targetId: view.id,
+				actorUserId: 'someone-else',
+				meta: { code: view.code, from: 'requested', to: 'approved' },
+				inTx: true,
+			},
+		]);
 	});
 
-	test('only the requester cancels, and only before issue', async () => {
+	test('M06-2 (K1): the owner approves their own request, marked self_approved', async () => {
+		const view = await w.requestService.create(input([w.unit().id]), ORG, owner);
+		const approved = await w.requestService.approve(view.id, ORG, owner);
+		expect(approved).toMatchObject({ status: 'approved', approvedBy: 'owner' });
+		expect(w.auditRows).toEqual([
+			{
+				action: 'borrowing.approved',
+				targetId: view.id,
+				actorUserId: 'owner',
+				meta: { code: view.code, from: 'requested', to: 'approved', self_approved: true },
+				inTx: true,
+			},
+		]);
+	});
+
+	test('the approval fails when its audit row cannot be written (recordInTx inside the transaction)', async () => {
+		const view = await w.requestService.create(input([w.unit().id]), ORG, owner);
+		const failing = new BorrowingRequestService(
+			{
+				findById: async () => w.requests[0] ?? null,
+				// Optimistic update succeeds; the audit then throws inside the same tx.
+				update: async () => ({ ...w.requests[0]!, status: 'approved' }),
+			} as never,
+			{ findByRequestId: async () => null } as never,
+			{ listByRequest: async () => [] } as never,
+			{ append: async () => ({}) as never, listByRequest: async () => [] } as never,
+			{ listByBorrowing: async () => [] } as never,
+			{ findById: async () => null } as never,
+			{ listItemIds: async () => [] } as never,
+			{ next: async () => 'x' },
+			{ record: async () => {}, recordInTx: async () => { throw new Error('audit down'); } } as never,
+			{ run: <T>(work: (tx: TTx) => Promise<T>) => work({} as TTx) },
+			{} as never,
+		);
+		await expect(failing.approve(view.id, ORG, owner)).rejects.toThrow('audit down');
+	});
+
+	test('the requester or the owner cancels, and only before issue (M06-2)', async () => {
 		const view = await w.requestService.create(input([w.unit().id]), ORG, staff);
-		await expect(w.requestService.cancel(view.id, ORG, manager)).rejects.toBeInstanceOf(BorrowingSelfApprovalForbiddenError);
+		await expect(w.requestService.cancel(view.id, ORG, manager)).rejects.toBeInstanceOf(BorrowingCancelForbiddenError);
 		const second = await w.requestService.create(input([w.unit().id]), ORG, staff);
 		await w.service.issue(second.id, ORG, manager);
 		await expect(w.requestService.cancel(second.id, ORG, staff)).rejects.toBeInstanceOf(BorrowingTransitionError);
 		expect((await w.requestService.cancel(view.id, ORG, staff)).status).toBe('cancelled');
+
+		const third = await w.requestService.create(input([w.unit().id]), ORG, staff);
+		expect((await w.requestService.cancel(third.id, ORG, owner)).status).toBe('cancelled');
+		expect(w.auditRows.filter((row) => row.action === 'borrowing.cancelled').map((row) => row.meta)).toEqual([
+			{ code: view.code },
+			{ code: third.code, cancelled_by_owner: true },
+		]);
 	});
 
 	test('a request in another tenant answers not found', async () => {
@@ -453,8 +518,8 @@ describe('borrowing (issue and return)', () => {
 		w = world();
 	});
 
-	test('M06-1: a requester holding issue but not approve cannot issue their own requested request', async () => {
-		const warehouse: TBorrowingActor = { actorUserId: 'wh', canApprove: false, canIssue: true, canSeeGuestPii: true };
+	test('M06-1: a requester holding issue cannot issue their own requested request', async () => {
+		const warehouse: TBorrowingActor = { actorUserId: 'wh', roles: ['warehouse'], canIssue: true, canSeeGuestPii: true };
 		const own = await w.requestService.create(input([w.unit().id]), ORG, warehouse);
 		await expect(w.service.issue(own.id, ORG, warehouse)).rejects.toBeInstanceOf(BorrowingSelfIssueForbiddenError);
 		expect(w.borrowings).toHaveLength(0);
@@ -468,9 +533,46 @@ describe('borrowing (issue and return)', () => {
 		const other = await w.requestService.create(input([w.unit().id]), ORG, staff);
 		expect((await w.service.issue(other.id, ORG, warehouse)).borrowing).toMatchObject({ status: 'issued' });
 
-		// The approve bypass (owner/PM today, owner only after M06-2) still issues its own.
+	});
+
+	test('M06-2 (K1): only the owner issues their own requested request; the implicit approval is audited', async () => {
+		// A project manager holding approve and issue no longer bypasses.
 		const managers = await w.requestService.create(input([w.unit().id]), ORG, manager);
-		expect((await w.service.issue(managers.id, ORG, manager)).borrowing).toMatchObject({ status: 'issued' });
+		await expect(w.service.issue(managers.id, ORG, manager)).rejects.toBeInstanceOf(BorrowingSelfIssueForbiddenError);
+		expect(w.borrowings).toHaveLength(0);
+		expect(w.auditRows).toHaveLength(0);
+
+		const owners = await w.requestService.create(input([w.unit().id]), ORG, owner);
+		expect((await w.service.issue(owners.id, ORG, owner)).borrowing).toMatchObject({ status: 'issued', issuedBy: 'owner' });
+		expect(w.auditRows.filter((row) => row.action === 'borrowing.approved')).toEqual([
+			{
+				action: 'borrowing.approved',
+				targetId: owners.id,
+				actorUserId: 'owner',
+				meta: { code: owners.code, from: 'requested', to: 'approved', via: 'issue', self_approved: true },
+				inTx: true,
+			},
+		]);
+
+		// Someone else's request: audited as an ordinary approval.
+		const others = await w.requestService.create(input([w.unit().id]), ORG, staff);
+		await w.service.issue(others.id, ORG, manager);
+		const approvals = w.auditRows.filter((row) => row.action === 'borrowing.approved');
+		expect(approvals).toHaveLength(2);
+		expect(approvals[1]).toMatchObject({
+			action: 'borrowing.approved',
+			targetId: others.id,
+			actorUserId: 'manager',
+			meta: { code: others.code, from: 'requested', to: 'approved', via: 'issue' },
+		});
+		expect(approvals[1]?.meta).not.toHaveProperty('self_approved');
+	});
+
+	test('issuing an already approved request writes no second approval audit row', async () => {
+		const view = await w.requestService.create(input([w.unit().id]), ORG, staff);
+		await w.requestService.approve(view.id, ORG, manager);
+		await w.service.issue(view.id, ORG, manager);
+		expect(w.auditRows.filter((row) => row.action === 'borrowing.approved')).toHaveLength(1);
 	});
 
 	test('issue needs approval unless the caller may skip it; it creates the borrowing and the movements', async () => {

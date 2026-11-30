@@ -1089,6 +1089,14 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   finance and admin errors, bulk row errors and guard refusals follow the UI
   language. Open: invitation claim, file upload, `en` view.
 
+- ERP-0218 M06-2 borrowing self-approval follows K1 (2026-11-30, **in
+  progress**, branch `feat/erp-0218-borrowing-self-approval`): a requester can
+  no longer approve, or issue before approval, their own borrowing request
+  unless they are the owner; every approval is written to the Audit Log, the
+  owner's own one marked "approved by its creator". Cancelling someone else's
+  request now says only the requester or the owner may cancel, and the owner
+  can. Verified: backend 1901, web-admin 256, locales 110, lint 0 errors, tsc,
+  seed twice. **Browser UAT not done.**
 - ERP-0217 M06-1 borrowable unit list (2026-11-30, **in progress**, branch
   `feat/erp-0217-borrowable-units`): the borrowing form picks units from a
   searchable list of units ready to borrow (ready, in a warehouse, not on an

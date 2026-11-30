@@ -55,7 +55,7 @@ belum Valid semua) · ✅ Selesai (sudah di `main` dan UAT Valid semua) ·
 Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 2026-11-29 dari riwayat merge dan file `uat/`.
 
-**Ringkasan 2026-11-30 (M06-1):** ✅ 2 dari 46 · 🧪 5 (P7-2, M12-14, M12-2, PH-UNDANG, M09-2) · 🔄 4 (M09-3 #214, M09-4 #215 dan M09-8 #216 sudah di `main`, UAT Valid semua; M06-1 #222 (draf) `feat/erp-0217-borrowable-units`, kode dan test selesai, **belum UAT browser**) · ⬜ 34 · ❌ 1 (M12-15). Berikutnya: UAT browser M06-1 lalu PR; ubah M09-3, M09-4, M09-8 ke ✅; tutup langkah UAT yang tersisa; lalu No 4 P7-7.
+**Ringkasan 2026-11-30 (M06-2):** ✅ 2 dari 46 · 🧪 5 (P7-2, M12-14, M12-2, PH-UNDANG, M09-2) · 🔄 5 (M09-3 #214, M09-4 #215 dan M09-8 #216 sudah di `main`, UAT Valid semua; M06-1 #222 `feat/erp-0217-borrowable-units`, kode dan test selesai, **belum UAT browser**; M06-2 `feat/erp-0218-borrowing-self-approval`, kode dan test selesai, **belum UAT browser**) · ⬜ 33 · ❌ 1 (M12-15). Berikutnya: UAT browser M06-1 dan M06-2 lalu PR; ubah M09-3, M09-4, M09-8 ke ✅; tutup langkah UAT yang tersisa; lalu No 4 P7-7.
 
 | No | Tugas | Judul | Prioritas | Mulai setelah | Progres |
 |---|---|---|---|---|---|
@@ -82,7 +82,7 @@ Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 | 21 | [M06-6](#m06-6-tolak-hapusnonaktif-aset-yang-dipinjam-tinggi-od6) | Tolak hapus/nonaktif aset dipinjam | Tinggi | — | ⬜ |
 | 22 | [M06-1](#m06-1-daftar-unit-yang-bisa-dipinjam-tinggi-od1) | Daftar unit yang bisa dipinjam | Tinggi | P7-4 | 🔄 #222 (draf) `feat/erp-0217-borrowable-units` (ERP-0217) · [UAT](uat/M06-1.md) belum UAT browser |
 | 23 | [M09-7](#m09-7-kasbon-dan-pertanggungjawaban-satu-langkah-tinggi-ob9-ob13-ro5-ro6-kl-10) | Kasbon + pertanggungjawaban satu langkah | Tinggi | P7-1, P7-2, P7-4; Dafrin: P7-3 | ⬜ |
-| 24 | [M06-2](#m06-2-persetujuan-sendiri-peminjaman-ikut-k1-tinggi-od2) | Persetujuan sendiri peminjaman ikut K1 | Tinggi | P7-1, P7-2; Dafrin: P7-3 | ⬜ |
+| 24 | [M06-2](#m06-2-persetujuan-sendiri-peminjaman-ikut-k1-tinggi-od2) | Persetujuan sendiri peminjaman ikut K1 | Tinggi | P7-1, P7-2; Dafrin: P7-3 | 🔄 `feat/erp-0218-borrowing-self-approval` (ERP-0218) · [UAT](uat/M06-2.md) belum UAT browser |
 | 25 | [PH-PINJAM](#ph-pinjam-halaman-peminjaman-aset-tinggi-od4-c13-od7-fu13) | Halaman Peminjaman Aset | Tinggi | M06-1, M06-2 | ⬜ |
 | 26 | [PH-PORTAL](#ph-portal-portal-karyawan-kasbon-riwayat-lokasi-lupa-sandi-radius-tinggi-ob13-og1og3-pk-1) | Portal: kasbon, riwayat lokasi, lupa sandi, radius | Tinggi | P7-7, M09-7; persetujuan Dafrin (absensi lokasi) | ⬜ |
 | 27 | [PK-9](#pk-9-layar-admin-kunjungan-lokasi-tinggi-kf-e1) | Layar admin kunjungan lokasi | Tinggi | persetujuan Dafrin (modul `project`) | ⬜ |
@@ -1568,6 +1568,11 @@ Laporkan hanya: file yang diubah dan hasil test.
 | backend | `src/app/inventory/controllers/borrowing.controller.ts` | Kirim `isOwner` alih-alih `canApprove` sebagai pengecualian |
 | backend | `src/app/inventory/errors/borrowing.errors.ts` | Pesan pembatalan |
 | test | `test/unit/borrowing.service.test.ts` | PM ditolak menyetujui miliknya; Pemilik boleh + audit |
+| backend | `src/app/inventory/contracts/borrowing-view.types.ts` **(ditambah 30/11)** | `TBorrowingActor.canApprove` diganti `roles` (pola adjustment P7-3) |
+| backend | `src/app/inventory/services/borrowing.service.ts` **(ditambah 30/11)** | Serah dari `requested` ikut K1 + audit persetujuan implisit dalam tx |
+| frontend | `components/assets/borrowing-detail.tsx`, `routes/_authed/admin/audit/index.tsx` **(ditambah 30/11)** | Teks bantuan K1 di detail berstatus Diajukan; label aksi `borrowing.approved`/`borrowing.cancelled`, sasaran `borrowing`, lencana "Dibatalkan oleh Pemilik" |
+| locale | `packages/locales/src/{en,id}/api.ts`, `assets.ts`, `admin.ts` **(ditambah 30/11)** | Pesan K1, pesan pembatalan baru, teks bantuan, label Log Audit |
+| seeder | `database/seeders/seed/borrowing-demo.seeder.ts` **(ditambah 30/11)** | `PJM-SEED-002` diajukan Agus, `PJM-SEED-003` diajukan Aqim (keduanya `requested`) |
 
 - **Skema/migrasi:** tidak.
 - **Test:** di atas.
@@ -1576,15 +1581,34 @@ Laporkan hanya: file yang diubah dan hasil test.
   2. Aqim membuat dan menyetujui pengajuannya → berhasil; Log Audit "disetujui oleh pembuat".
 - **Bergantung pada:** P7-1, P7-2, P7-3 (helper K1).
 
-**Progres:** ⬜ Belum
+> **Catatan pengerjaan 2026-11-30 (AI, atas keputusan di sesi grill):**
+> - Helper K1 sudah ada: `src/shared/approval/maker-checker.ts`
+>   (`decideMakerChecker`, `OWNER_ROLE`); controller mengirim `roles`
+>   (bukan `isOwner`), sama dengan adjustment.
+> - **Serah dari `requested` ikut K1** (catatan M06-1): pembuat hanya boleh
+>   menyerahkan pengajuannya sendiri bila Pemilik; `canIssue` tetap syarat
+>   melewati persetujuan.
+> - **Setiap persetujuan diaudit** `borrowing.approved` lewat `recordInTx`
+>   (termasuk persetujuan implisit saat serah, meta `via: 'issue'`);
+>   `self_approved: true` hanya untuk Pemilik yang menyetujui miliknya.
+> - **Pembatalan:** galat baru `BorrowingCancelForbiddenError`
+>   (`assets.borrowingCancelForbidden`); **Pemilik boleh membatalkan
+>   pengajuan orang lain**, audit `borrowing.cancelled` dengan meta
+>   `cancelled_by_owner: true`.
+> - K12 (satu organisasi) tidak mengubah aturan: role dibaca dari keanggotaan
+>   organisasi tunggal sesi (`erp.member.role`).
+> - Kosakata audit tidak berubah (`borrowing.approved`/`borrowing.cancelled`
+>   sudah ada di `AUDIT_ACTIONS`), jadi `docs.dbml` tidak diubah.
 
-- [ ] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
-- [ ] Kode + test sesuai "File yang diubah"
-- [ ] Locale `en`/`id` + teks bantuan RF-28–RF-34
-- [ ] Seeder diperbarui dan dijalankan dua kali (A-10)
-- [ ] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
-- [ ] UAT [`uat/M06-2.md`](uat/M06-2.md) Valid semua, perbaikan tertutup
-- [ ] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+**Progres:** 🔄 Dikerjakan `feat/erp-0218-borrowing-self-approval` (ERP-0218), belum UAT browser
+
+- [x] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul" (tanpa perubahan skema; grill dicatat di catatan pengerjaan)
+- [x] Kode + test sesuai "File yang diubah"
+- [x] Locale `en`/`id` + teks bantuan RF-28–RF-34
+- [x] Seeder diperbarui dan dijalankan dua kali (A-10)
+- [x] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
+- [ ] UAT [`uat/M06-2.md`](uat/M06-2.md) Valid semua, perbaikan tertutup — **belum UAT browser**
+- [x] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
 - [ ] PR di-merge ke `main`: #…
 
 **Prompt AI (salin):**
