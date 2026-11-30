@@ -81,7 +81,7 @@ Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 | 6 | [M12-2](#m12-2-k12-satu-organisasi-tambah-organisasi-dimatikan-tinggi-oa1-oa2) | K12: satu organisasi, tambah organisasi dimatikan | Tinggi | P7-4 | ✅ #178 · [UAT](uat/M12-2.md) |
 | 7 | [PH-UNDANG](#ph-undang-pengguna--undang-tinggi-oa12-oa13-k12) | Pengguna / Undang | Tinggi | M12-2, P7-4 | 🧪 #210, #213; F6–F7 `fix/ph-undang-claim-accepted` (ERP-0222) · [UAT](uat/PH-UNDANG.md) |
 | 8 | [M12-15](#m12-15-atur-ulang-kata-sandi-oleh-admin-tinggi-kf-r3) | ~~Atur ulang kata sandi oleh admin~~ **Dibatalkan 29/11 (Oki)** | — | — (tidak dikerjakan) | ❌ Dibatalkan |
-| 9 | [PH-MASUK](#ph-masuk-halaman-masuk-tanpa-google-pesan-nonaktif-tinggi-k13-oa3-oa14) | Masuk tanpa Google, pesan nonaktif | Tinggi | — | ✅ PR (ERP-0223) · [UAT](uat/PH-MASUK.md) |
+| 9 | [PH-MASUK](#ph-masuk-halaman-masuk-tanpa-google-pesan-nonaktif-tinggi-k13-oa3-oa14) | Masuk tanpa Google, pesan nonaktif | Tinggi | — | ✅ #231 (ERP-0223) · [UAT](uat/PH-MASUK.md) |
 | 10 | [M09-2](#m09-2-pemilih-akun-berpencarian-tinggi-ob2) | Pemilih akun berpencarian | Tinggi | P7-4 | 🧪 #212 · [UAT](uat/M09-2.md) |
 | 11 | [M09-15](#m09-15-pindah-dana-antar-kasbank-tinggi-kf-k1) | Pindah dana antar kas/bank | Tinggi | M09-2 | ⬜ |
 | 12 | [M09-3](#m09-3-layar-pembayaran-pemasok-tinggi-ob3) | Layar pembayaran pemasok (baru) | Tinggi | M09-2, P7-1 | 🔄 #214 `feat/erp-0213-supplier-payment` (ERP-0213) · [UAT](uat/M09-3.md) Valid semua |
