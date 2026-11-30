@@ -3229,3 +3229,18 @@ keadaan kosong dengan tombol; seeder `PPN_IN`. Cek otomatis hijau (backend
 [`5-pengerjaan/uat/M10-1.md`](5-pengerjaan/uat/M10-1.md) memuat 6 langkah
 dengan bukti test otomatis sebagai catatan sementara. Peta kode no. 16 🔄.
 PR draf #225 (menunggu UAT browser).
+
+
+## 2026-11-30 - P7-7 server siap pakai dan batas login (bagian dev)
+
+- Dikerjakan Dafrin untuk Oki (ERP-0221). Image backend kini berisi Chromium
+  untuk PDF; compose mengirim nama email yang benar (`MAIL_SMTP_*`), S3, dan
+  scheduler; compose dev punya RustFS (penyimpanan file) dan Mailpit (kotak
+  surat uji).
+- Login salah lebih dari 10 kali dalam 5 menit dari satu IP ditolak dengan
+  pesan "Terlalu banyak percobaan masuk", lalu bisa lagi setelah jeda.
+- Temuan P7-7-F1: pengingat laporan harian (B-44) gagal menyimpan notifikasi
+  karena tanda `:` di nomor job; sudah diperbaiki.
+- Untuk Dafrin: teks notifikasi B-44 masih berbahasa Inggris; penawaran
+  seeder PH-SPH tidak punya catatan registri dokumen (tautan PDF 422).
+- Produksi (server, akun SMTP, backup harian) menunggu Aqim.

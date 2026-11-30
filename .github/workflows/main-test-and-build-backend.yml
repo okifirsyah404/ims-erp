@@ -164,7 +164,22 @@ jobs:
           context: .
           file: ./apps/backend/Dockerfile
           push: false
+          load: true
           tags: ims-erp-backend:ci
           cache-from: type=gha,scope=backend
           cache-to: type=gha,scope=backend,mode=max,ignore-error=true
+
+      # P7-7: the image must print PDFs on its own (quotations, payslips).
+      # Chromium at PDF_CHROMIUM_PATH prints a page; the file must be a PDF.
+      - name: Smoke test Chromium PDF in the image
+        run: |
+          docker run --rm --entrypoint sh ims-erp-backend:ci -c '
+            set -e
+            test -x "$PDF_CHROMIUM_PATH"
+            "$PDF_CHROMIUM_PATH" --version
+            "$PDF_CHROMIUM_PATH" --headless --no-sandbox --disable-gpu --disable-dev-shm-usage \
+              --print-to-pdf=/tmp/smoke.pdf "data:text/html,<h1>Surat Penawaran Harga P7-7</h1>"
+            head -c 5 /tmp/smoke.pdf | grep -q "%PDF-"
+            echo "PDF bytes: $(wc -c < /tmp/smoke.pdf)"
+          '
 

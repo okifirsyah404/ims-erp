@@ -282,7 +282,9 @@ the locally built backend at them. The compose files are checked with
 
 Verification (2026-11-30, local):
 
-- the backend image builds and its Chromium prints a PDF;
+- the backend image's Chromium prints a PDF: checked by the CI smoke test
+  in `main-test-and-build-backend.yml` (a local build stalled on the Alpine
+  mirror here);
 - a product image upload lands in RustFS and is served back (presigned URL);
 - a resent invitation arrives in Mailpit with the claim link;
 - with `SCHEDULER_ENABLED=true` the daily-report reminder fires on its own

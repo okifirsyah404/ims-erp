@@ -55,6 +55,8 @@ belum Valid semua) · ✅ Selesai (sudah di `main` dan UAT Valid semua) ·
 Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 2026-11-29 dari riwayat merge dan file `uat/`.
 
+**Ringkasan 2026-11-30 (P7-7):** ✅ 3 dari 46 · 🧪 5 · 🔄 6 · ⬜ 31. P7-7 bagian dev selesai (Chromium di image, compose dev RustFS + Mailpit, `MAIL_SMTP_*`, scheduler, batas login).
+
 **Ringkasan 2026-11-30 (M10-1):** ✅ 2 dari 46 · 🧪 5 (P7-2, M12-14, M12-2, PH-UNDANG, M09-2) · 🔄 6 (M09-3 #214, M09-4 #215 dan M09-8 #216 sudah di `main`, UAT Valid semua; M06-1 #222 `feat/erp-0217-borrowable-units`, kode dan test selesai, **belum UAT browser**; M06-2 #224 `feat/erp-0218-borrowing-self-approval`, kode dan test selesai, **belum UAT browser**; M10-1 #225 (draf) `feat/erp-0219-tax-type-vocabulary`, kode dan test selesai, **belum UAT browser**) · ⬜ 32 · ❌ 1 (M12-15). Berikutnya: UAT browser M06-1, M06-2 dan M10-1; ubah M09-3, M09-4, M09-8 ke ✅; tutup langkah UAT yang tersisa; lalu No 4 P7-7 atau No 17 M10-2 (setelah M10-1 masuk `main`).
 
 | No | Tugas | Judul | Prioritas | Mulai setelah | Progres |
@@ -62,7 +64,7 @@ Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 | 1 | [P7-1](#p7-1-audit-di-dalam-transaksi-tinggi-oa5oa7-l-1) | Audit di dalam transaksi | Tinggi | — (mulai sekarang) | ✅ #192 · [UAT](uat/P7-1.md) |
 | 2 | [P7-2](#p7-2-ubah-adr-0006-tinggi-k1-k1a-e5) | Ubah ADR-0006 | Tinggi | P7-1 | 🧪 #196 · [UAT](uat/P7-2.md) |
 | 3 | [P7-4](#p7-4-hak-role-baru-tinggi-k2-k2b-k2d-ro1-ro4-oa8-oa12-kl-6-kl-10-b4) | Hak role baru | Tinggi | — | ✅ #185 · [UAT](uat/P7-4.md) |
-| 4 | [P7-7](#p7-7-server-siap-pakai-dan-batas-login-tinggi-nm-5-nm-6-l-10-l-11) | Server siap pakai + batas login | Tinggi | — (bagian dev); Aqim: server dan SMTP untuk produksi | ⬜ |
+| 4 | [P7-7](#p7-7-server-siap-pakai-dan-batas-login-tinggi-nm-5-nm-6-l-10-l-11) | Server siap pakai + batas login | Tinggi | — (bagian dev); Aqim: server dan SMTP untuk produksi | ✅ PR (ERP-0221) · [UAT](uat/P7-7.md) |
 | 5 | [M12-14](#m12-14-ubah-role-dari-halaman-pengguna--bug-form-karyawan-tinggi-kf-r1-kf-r2) | Ubah role dari halaman Pengguna + bug form karyawan | Tinggi | P7-1, P7-4 | 🧪 #178, #198 · [UAT](uat/M12-14.md) |
 | 6 | [M12-2](#m12-2-k12-satu-organisasi-tambah-organisasi-dimatikan-tinggi-oa1-oa2) | K12: satu organisasi, tambah organisasi dimatikan | Tinggi | P7-4 | 🧪 #178 · [UAT](uat/M12-2.md) |
 | 7 | [PH-UNDANG](#ph-undang-pengguna--undang-tinggi-oa12-oa13-k12) | Pengguna / Undang | Tinggi | M12-2, P7-4 | 🧪 #210; perbaikan F2–F5 `fix/erp-0212-owner-invite` (ERP-0212) · [UAT](uat/PH-UNDANG.md) |
@@ -343,16 +345,16 @@ Laporkan hanya: file yang diubah dan hasil test.
   4. Login salah beberapa kali → pesan "terlalu banyak percobaan", berhasil lagi setelah jeda.
 - **Bergantung pada:** akses server dan akun SMTP dari Aqim (produksi). Terkait X-5, X-7, X-13.
 
-**Progres:** ⬜ Belum
+**Progres:** ✅ Bagian dev selesai (ERP-0221, branch `feat/p7-7-server-siap-pakai`, dikerjakan Dafrin untuk Oki); [`uat/P7-7.md`](uat/P7-7.md) Valid semua, P7-7-F1 (job id notifikasi berisi `:`) diperbaiki. Produksi (server, akun SMTP, backup harian) menunggu Aqim (NM-5, X-13).
 
-- [ ] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
-- [ ] Kode + test sesuai "File yang diubah"
-- [ ] Locale `en`/`id` + teks bantuan RF-28–RF-34
-- [ ] Seeder diperbarui dan dijalankan dua kali (A-10)
-- [ ] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
-- [ ] UAT [`uat/P7-7.md`](uat/P7-7.md) Valid semua, perbaikan tertutup
-- [ ] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
-- [x] PR di-merge ke `main`: #212
+- [x] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
+- [x] Kode + test sesuai "File yang diubah"
+- [x] Locale `en`/`id` + teks bantuan RF-28–RF-34
+- [x] Seeder: tidak perlu (tidak ada data baru)
+- [x] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
+- [x] UAT [`uat/P7-7.md`](uat/P7-7.md) Valid semua, perbaikan tertutup
+- [x] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [ ] PR di-merge ke `main` (catatan lama "#212" salah: #212 adalah M09-2)
 
 ---
 

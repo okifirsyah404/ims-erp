@@ -1117,6 +1117,15 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   issue a request it raised itself before someone else approves it.
   Verified: backend 1896, locales 110, lint 0 errors, tsc, seed twice.
   **Browser UAT not done.** Draft PR #222.
+
+- ERP-0221 P7-7 server ready for use and sign-in limit (2026-11-30, **done
+  for dev**, branch `feat/p7-7-server-siap-pakai`): the backend image prints
+  PDFs with its own Chromium; Docker deploys finally pass the email settings
+  the backend reads (`MAIL_SMTP_*`), S3-compatible storage and the scheduler;
+  the local compose runs RustFS and Mailpit; sign-in is limited to 10 tries
+  per 5 minutes per IP with a translated message. Daily report reminders no
+  longer fail on a colon in the notification job id. Production server, SMTP
+  and backup wait for the owner.
 - ERP-0216 L-12-D opening data imports (2026-11-30, verified): customer
   companies, suppliers, products, opening stock (as a draft adjustment for
   approval) and employees (without a login, invited later) are imported from

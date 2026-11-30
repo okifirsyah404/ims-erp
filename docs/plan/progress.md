@@ -12,6 +12,58 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-11-30 - P7-7 server ready for use and sign-in limit (ERP-0221)
+
+**Scope.** Oki's step 7 task P7-7 (NM-5, NM-6, L-10, L-11), dev part, done by
+Dafrin. Branch `feat/p7-7-server-siap-pakai` from `main` (`8eed699c`).
+No schema change: `docs/database/` reviewed and unchanged.
+
+**Changes.**
+- `apps/backend/Dockerfile`: runtime installs Alpine `chromium` + fonts and
+  sets `PDF_CHROMIUM_PATH=/usr/bin/chromium-browser`.
+- `docker-compose.yml` backend: `SMTP_*` (never read by the config loader)
+  replaced by `MAIL_PROVIDER`, `MAIL_FROM`, `MAIL_SMTP_*`,
+  `MAIL_RESEND_API_KEY`; added `APP_WEB_URL`, `S3_ENDPOINT`,
+  `S3_USE_PATH_STYLE` (default true), `PDF_RENDER_BASE_URL`,
+  `SCHEDULER_ENABLED` (default true).
+- `docker-compose.local.yml`: fixed the broken line 42 (`Dockerfile      args:`,
+  the file did not parse on `main`); added `rustfs`, one-shot `s3-init`
+  (bucket) and `mailpit`, and pointed the local backend at them.
+- Better Auth `rateLimit` (`options/rate-limit.auth.ts`): enabled everywhere,
+  secondary storage (Redis), `/sign-in/*` 10 requests per 5 minutes per IP.
+  Login forms of web-admin and web-employee show
+  `auth:login.tooManyAttempts` on 429 (en/id).
+- P7-7-F1: `notificationJobId` replaces `:` with `-`. The B-44 daily report
+  reminder builds `sourceId` `<employeeId>:<date>` and BullMQ refused every
+  job ("Custom Id cannot contain :"), so no reminder was ever stored.
+- `.env.example` comments and `runbook.md` "Server ready for use".
+- `main-deploy-backend.yml` unchanged: it only builds and pushes the image;
+  no SMTP secret lives there.
+
+**Checks.**
+- `bun test test/unit/login-rate-limit.auth.test.ts test/unit/notification.worker.test.ts`: 14 pass.
+- `bun run test` (root): first run backend 1892 pass / 1 fail while a Docker
+  build ran in parallel; `bun test` in `apps/backend` and
+  `turbo run test --filter=@ims-erp/backend --force`: 1903 pass, 0 fail.
+  Web-admin 256, web-employee 7, landing 25, portal 70, react-email 6.
+- `bun run lint`: 0 errors. tsc backend, web-admin, web-employee clean.
+- `docker compose -f docker-compose.yml [-f docker-compose.local.yml] config --quiet`: OK
+  (the `main` version of the local file fails to parse).
+- Backend Docker image: the local build stalled on this network (Alpine mirror, Chromium packages); the server binary compiled in the image (`bun build --compile` stage passed). The PR adds a CI smoke test (`main-test-and-build-backend.yml`): the built image's Chromium prints a page to PDF; result in the PR checks.
+
+**UAT** `docs/adjustment/5-pengerjaan/uat/P7-7.md`, all Valid (local):
+product image to RustFS and back; quotation PDF link downloads a PDF; a
+resent invitation arrives in Mailpit and its link opens the claim page;
+the daily report reminder fires on its own (30 notifications after F1, no
+duplicates on the next run); the 11th sign-in in the window gets 429 with
+the message, a correct password works again after 5 minutes.
+
+**Notes for Dafrin's modules.** B-44 notification title/body are English;
+the PH-SPH demo quotation `DEMO/QT/PHSPH/0001` has no document registry row,
+so its share link answers 422 after about 20 s.
+
+**Open.** Production server, SMTP account and daily backup (Aqim; NM-5, X-13).
+
 ## 2026-11-30 - M10-1 tax types use the server vocabulary (ERP-0219) - browser UAT not done
 
 **Scope.** Step 8 task M10-1 (OC1 a), branch `feat/erp-0219-tax-type-vocabulary`
