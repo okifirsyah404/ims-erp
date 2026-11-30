@@ -1,6 +1,8 @@
 # Local development compose overrides: builds application images from source
-# instead of pulling from GHCR. Infra (postgres, redis) comes from the
-# base file.
+# instead of pulling from GHCR, and adds the dev-only services the backend
+# needs to be fully usable (P7-7): RustFS (S3-compatible storage) and Mailpit
+# (catches every outgoing email). Infra (postgres, redis) comes from the base
+# file.
 #
 # Usage:
 #   docker compose -f docker-compose.yml -f docker-compose.local.yml up --build
@@ -11,6 +13,68 @@ services:
       context: .
       dockerfile: apps/backend/Dockerfile
     image: ims-erp-backend:local
+    # Dev wiring: uploads go to RustFS, every email lands in Mailpit, and the
+    # PDF renderer prints the admin app served by the web-admin container.
+    environment:
+      S3_ENDPOINT: http://rustfs:9000
+      S3_USE_PATH_STYLE: "true"
+      S3_REGION: ${S3_REGION:-us-east-1}
+      S3_BUCKET: ${S3_BUCKET:-ims-erp-local}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:-rustfsadmin}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:-rustfsadmin}
+      MAIL_PROVIDER: smtp
+      MAIL_FROM: ${MAIL_FROM:-ERP <noreply@localhost>}
+      MAIL_SMTP_HOST: mailpit
+      MAIL_SMTP_PORT: 1025
+      MAIL_SMTP_USER: ""
+      MAIL_SMTP_PASSWORD: ""
+      MAIL_SMTP_SECURE: "false"
+      PDF_RENDER_BASE_URL: ${PDF_RENDER_BASE_URL:-http://web-admin}
+    depends_on:
+      s3-init:
+        condition: service_completed_successfully
+      mailpit:
+        condition: service_started
+
+  # S3-compatible object storage. Console: http://localhost:9001
+  rustfs:
+    image: rustfs/rustfs:latest
+    restart: unless-stopped
+    environment:
+      RUSTFS_VOLUMES: /data
+      RUSTFS_ACCESS_KEY: ${S3_ACCESS_KEY:-rustfsadmin}
+      RUSTFS_SECRET_KEY: ${S3_SECRET_KEY:-rustfsadmin}
+      RUSTFS_CONSOLE_ENABLE: "true"
+    ports:
+      - "${S3_PORT:-9000}:9000"
+      - "${S3_CONSOLE_PORT:-9001}:9001"
+    volumes:
+      - rustfs-data:/data
+
+  # One-shot: creates the upload bucket (the backend never creates it).
+  s3-init:
+    image: minio/mc:latest
+    depends_on:
+      - rustfs
+    environment:
+      S3_BUCKET: ${S3_BUCKET:-ims-erp-local}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:-rustfsadmin}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:-rustfsadmin}
+    entrypoint:
+      - /bin/sh
+      - -c
+      - >-
+        until mc alias set local http://rustfs:9000 "$S3_ACCESS_KEY" "$S3_SECRET_KEY" >/dev/null 2>&1;
+        do sleep 1; done;
+        mc mb --ignore-existing "local/$S3_BUCKET"
+
+  # SMTP sink for development. Inbox: http://localhost:8025
+  mailpit:
+    image: axllent/mailpit:latest
+    restart: unless-stopped
+    ports:
+      - "${MAILPIT_SMTP_PORT:-1025}:1025"
+      - "${MAILPIT_UI_PORT:-8025}:8025"
 
   web-admin:
     build:
@@ -39,8 +103,12 @@ services:
   web-customer-portal:
     build:
       context: .
-      dockerfile: apps/web-customer-portal/Dockerfile      args:
+      dockerfile: apps/web-customer-portal/Dockerfile
+      args:
         PUBLIC_WEB_URL: ${PUBLIC_WEB_URL:-}
         PUBLIC_SUPPORT_WHATSAPP: ${PUBLIC_SUPPORT_WHATSAPP:-}
         PUBLIC_SUPPORT_PHONE: ${PUBLIC_SUPPORT_PHONE:-}
     image: ims-erp-customer-portal:local
+
+volumes:
+  rustfs-data:

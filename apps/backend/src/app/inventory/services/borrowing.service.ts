@@ -35,11 +35,13 @@ import {
 	BorrowingHasNoItemsError,
 	BorrowingItemNotFoundError,
 	BorrowingNotFoundError,
+	BorrowingSelfIssueForbiddenError,
 	BorrowingTransitionError,
 	UnitNotAvailableError,
 	UnitNotOnBorrowingError,
 } from '../errors/borrowing.errors';
-import type { BorrowingRequestService } from './borrowing-request.service';
+import { approvalAuditMeta, type BorrowingRequestService } from './borrowing-request.service';
+import { decideMakerChecker } from '@shared/approval/maker-checker';
 import { AuditWriter } from '@shared/audit';
 import type { InventoryNumberingService } from './inventory-numbering.service';
 import type { ItemCustodyService } from './item-custody.service';
@@ -144,11 +146,13 @@ export class BorrowingService {
 	 *
 	 * @remarks
 	 * Legal from `approved`; from `requested` only for a caller holding
-	 * `asset_borrowing:issue` or `:approve` (skippable approval is a privilege,
-	 * never a default) - the request is then approved implicitly by the issuer.
+	 * `asset_borrowing:issue` (skippable approval is a privilege, never a
+	 * default) - the request is then approved implicitly by the issuer, under
+	 * the K1 rule of `approve` and with the same `borrowing.approved` audit row.
 	 * Creates the `borrowings` row (code `BRW-...`, unique per request).
 	 *
 	 * @throws {BorrowingTransitionError} When the request cannot be issued
+	 * @throws {BorrowingSelfIssueForbiddenError} When the requester issues their own `requested` request and is not the owner
 	 * @throws {UnitNotAvailableError} When a unit is no longer `ready`
 	 */
 	async issue(
@@ -157,9 +161,20 @@ export class BorrowingService {
 		actor: TBorrowingActor,
 	): Promise<TBorrowingView> {
 		const request = await this.requestService.requireRequest(requestId, organizationId);
-		if (request.status === 'requested' && !actor.canIssue && !actor.canApprove) {
+		if (request.status === 'requested' && !actor.canIssue) {
 			throw new BorrowingTransitionError(request.status, 'issued');
 		}
+		// M06-1/M06-2 (K1): issuing from `requested` approves implicitly, so it
+		// follows the approval rule - the requester issues their own request
+		// only when they are the owner, and the implicit approval is audited.
+		const verdict =
+			request.status === 'requested'
+				? decideMakerChecker({
+						makerUserId: request.requestedBy,
+						approver: { userId: actor.actorUserId, roles: actor.roles },
+					})
+				: null;
+		if (verdict === 'refused') throw new BorrowingSelfIssueForbiddenError();
 		if (request.status !== 'requested' && request.status !== 'approved') {
 			throw new BorrowingTransitionError(request.status, 'issued');
 		}
@@ -186,6 +201,22 @@ export class BorrowingService {
 						actorUserId: actor.actorUserId,
 						occurredAt: now,
 						note: 'approved by issue',
+					},
+					tx,
+				);
+				await this.audit.recordInTx(
+					{
+						actor: { userId: actor.actorUserId },
+						action: 'borrowing.approved',
+						targetType: 'borrowing',
+						targetId: requestId,
+						organizationId,
+						meta: approvalAuditMeta(verdict === 'self' ? 'self' : 'other', {
+							code: request.code,
+							from: 'requested',
+							to: 'approved',
+							via: 'issue',
+						}),
 					},
 					tx,
 				);

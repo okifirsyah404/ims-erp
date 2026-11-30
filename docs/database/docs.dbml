@@ -705,7 +705,7 @@ Table customer.companies {
   Note: "Customer company (the B2B entity), company-wide, a data record without a login of its own. Was crm.customers rows of type company/government/partner (ADR-0024 Q16). Inactive companies cannot be used on new documents. One owner (owner_customer_id) and N staff contacts (ERP-0114)."
   Indexes {
     name [name: 'customer_companies_name_idx']
-    tax_id [name: 'customer_companies_tax_id_idx']
+    tax_id [unique, name: 'customer_companies_tax_id_uq', note: 'WHERE deleted_at IS NULL AND tax_id IS NOT NULL. L-12-D: one live company per NPWP (form and import).']
   }
   Checks {
     `company_type IN ('company', 'government', 'partner')`
@@ -864,7 +864,7 @@ Table supplier.companies {
   Indexes {
     name [name: 'supplier_companies_name_idx']
     status [name: 'supplier_companies_status_idx']
-    tax_id [name: 'supplier_companies_tax_id_idx']
+    tax_id [unique, name: 'supplier_companies_tax_id_uq', note: 'WHERE deleted_at IS NULL AND tax_id IS NOT NULL. L-12-D: one live supplier per NPWP (form and import).']
   }
   Checks {
     `supplier_type IN ('company', 'government')`
@@ -3857,7 +3857,7 @@ Table finance.employee_advances {
   created_at bigint [not null]
   updated_at bigint [not null]
   deleted_at bigint
-  Note: "Cash advance to an employee (ERP-0144): draft -> submitted -> approved -> disbursed -> settled, or cancelled. Disbursement is a payment.payments row (allocation payable_type employee_advance, Dr Uang Muka Karyawan / Cr cash); the advance is never a payment ledger of its own. settled_amount counts what an approved settlement offset plus cash the employee returned (a receipt allocated to the advance); settled when it reaches amount."
+  Note: "Cash advance to an employee (ERP-0144): draft -> submitted -> approved -> disbursed -> settled, or cancelled. M09-7 (ERP-0218): only an employee whose login has a todo/in_progress task in an active project (that project when project_id is set; KL-10, checked through the Projects contract) may get one, and not while another advance of theirs is disbursed and unsettled (FU12); both are checked on create and submit. Approval follows K1: approved_by differs from requested_by, or both are the owner, and that self-approval is audited as cash_advance.approved with meta.self_approved (OB9). Disbursement is a payment.payments row (allocation payable_type employee_advance, Dr Uang Muka Karyawan / Cr cash); the advance is never a payment ledger of its own. settled_amount counts what an approved settlement offset plus cash the employee returned (a receipt allocated to the advance); settled when it reaches amount."
   Indexes {
     (organization_id, code) [unique, name: 'employee_advances_org_code_uq']
     employee_id [name: 'employee_advances_employee_id_idx']
@@ -3900,7 +3900,7 @@ Table finance.expense_settlements {
   created_at bigint [not null]
   updated_at bigint [not null]
   deleted_at bigint
-  Note: "Settlement of an employee advance (ERP-0144): draft -> submitted -> verified -> approved -> paid, or rejected / cancelled; verification and approval are separate steps by different users. Approval posts Dr expenses (+ PPN input) / Cr Uang Muka Karyawan up to the advance's open balance / Cr claims payable for the rest. Only settlement_type advance is created; plain expense reimbursements stay finance.expense_claims."
+  Note: "Settlement of an employee advance (ERP-0144, M09-7): draft -> submitted -> approved -> paid, or rejected (from submitted) / cancelled (from draft). Approval is one step (RO5, ERP-0218): 'verified' stays in the status CHECK and verified_by / verified_at stay as columns for compatibility only; the code no longer writes them. Approval follows K1: approved_by differs from submitted_by, or both are the owner, and that self-approval is audited as expense_settlement.approved with meta.self_approved (OB9). Approval posts Dr expenses (+ PPN input) / Cr Uang Muka Karyawan up to the advance's open balance / Cr claims payable for the rest. Only settlement_type advance is created; plain expense reimbursements stay finance.expense_claims."
   Indexes {
     (organization_id, code) [unique, name: 'expense_settlements_org_code_uq']
     employee_id [name: 'expense_settlements_employee_id_idx']
@@ -6136,8 +6136,8 @@ Table audit.audit_logs {
   id text [pk]
   actor_user_id text [note: "Logical reference to auth.users.id. Cross-module FK intentionally omitted."]
   actor_email text [note: "Denormalized actor display for readability without joins."]
-  action text [not null, note: "Vocabulary guarded by application code (AUDIT_ACTIONS). P7-1 adds 'quotation.approved', 'sales_order.approved', 'purchase_order.approved', 'payment.approved', 'expense_claim.approved', 'cash_advance.approved', 'payroll.approved', 'export.performed'; P7-3 adds 'purchase_request.approved', 'purchase_return.approved', 'sales_return.approved', 'leave.approved', 'overtime.approved' (written for an owner self-approval, together with the existing 'quotation.approved', 'purchase_order.approved' and 'stock_adjustment.approved'). M09-3 (ERP-0213) adds 'payment.created', 'payment.submitted', 'payment.executed', 'payment.voided' so every payment transition is audited (OB7). M09-4 (ERP-0214): 'accounting_period.reopened' is written in the same transaction as the reopen and carries the mandatory reason in meta (RO4); 'accounting_period.closed' and 'accounting_period.locked' stay best-effort. A self-approval is the ordinary '*.approved' action with meta.self_approved = true (OA7 form a), never a separate action."]
-  target_type text [not null, note: "'invitation' | 'user' | 'role' | 'member' | 'organization' | 'item' | 'warehouse' | 'quotation' | 'sales_order' | 'purchase_order' | 'payment' | 'expense_claim' | 'cash_advance' | 'payroll_run' | 'export' | 'purchase_request' | 'purchase_return' | 'sales_return' | 'leave_request' | 'overtime_request' | ..."]
+  action text [not null, note: "Vocabulary guarded by application code (AUDIT_ACTIONS). P7-1 adds 'quotation.approved', 'sales_order.approved', 'purchase_order.approved', 'payment.approved', 'expense_claim.approved', 'cash_advance.approved', 'payroll.approved', 'export.performed'; P7-3 adds 'purchase_request.approved', 'purchase_return.approved', 'sales_return.approved', 'leave.approved', 'overtime.approved' (written for an owner self-approval, together with the existing 'quotation.approved', 'purchase_order.approved' and 'stock_adjustment.approved'). M09-3 (ERP-0213) adds 'payment.created', 'payment.submitted', 'payment.executed', 'payment.voided' so every payment transition is audited (OB7). M09-4 (ERP-0214): 'accounting_period.reopened' is written in the same transaction as the reopen and carries the mandatory reason in meta (RO4); 'accounting_period.closed' and 'accounting_period.locked' stay best-effort. M09-7 (ERP-0218) adds 'expense_settlement.approved' (target 'expense_settlement'), written with 'cash_advance.approved' only for an owner self-approval of an advance or its settlement, in the approval's transaction. A self-approval is the ordinary '*.approved' action with meta.self_approved = true (OA7 form a), never a separate action."]
+  target_type text [not null, note: "'invitation' | 'user' | 'role' | 'member' | 'organization' | 'item' | 'warehouse' | 'quotation' | 'sales_order' | 'purchase_order' | 'payment' | 'expense_claim' | 'cash_advance' | 'payroll_run' | 'export' | 'purchase_request' | 'purchase_return' | 'sales_return' | 'leave_request' | 'overtime_request' | 'expense_settlement' | ..."]
   target_id text [not null]
   organization_id text [note: "Tenant scope; null for global (app-admin) actions. Logical reference to auth.organizations.id. Cross-module FK intentionally omitted. Validated through the Identity module contract."]
   meta jsonb [note: "Action-specific payload (before/after, emails, role names). member.roleChanged carries source ('organization' | 'user_admin'), userId, email, oldRoles[], newRoles[]; member.removed carries source, userId, email, roles[]; self-approvals carry self_approved = true; exports record who/what/when, never the exported content. No index on meta (no report filters it yet)."]

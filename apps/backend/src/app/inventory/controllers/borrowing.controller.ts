@@ -7,6 +7,7 @@ import { container } from 'tsyringe';
 import { BORROWING_REQUEST_SERVICE_TOKEN, BORROWING_SERVICE_TOKEN, ITEM_IMAGE_SERVICE_TOKEN } from '../constants/di';
 import type { TBorrowingActor } from '../contracts/borrowing-view.types';
 import {
+	borrowableUnitListQuerySchema,
 	borrowingListQuerySchema,
 	borrowingRequestListQuerySchema,
 	createBorrowingSchema,
@@ -24,7 +25,8 @@ import { idParamSchema } from '../contracts/pagination.contract';
  * a plain {@link TBorrowingActor} and never reads a session. Uses the resolver
  * and the dynamic-then-static fallback of `erpGuard`, so a capability computed
  * here cannot disagree with the route's own permission check:
- * - `canApprove`: the self-approval bypass;
+ * - `roles`: the membership roles; the service applies K1 (M06-2): only the
+ *   owner approves, issues from `requested`, or cancels another person's request;
  * - `canIssue`: skipping approval is a privilege, not a default;
  * - `canSeeGuestPii`: keyed on `asset_borrowing:mark_lost`, deliberately not a new statement.
  */
@@ -35,7 +37,7 @@ function actorResolver(resolver: IPermissionResolver) {
 			resolver.hasPermission(erp.organizationId, roles, { asset_borrowing: [action] } as never);
 		return {
 			actorUserId: erp.session.user.id,
-			canApprove: await has('approve'),
+			roles,
 			canIssue: await has('issue'),
 			canSeeGuestPii: await has('mark_lost'),
 		};
@@ -49,6 +51,8 @@ function actorResolver(resolver: IPermissionResolver) {
  * @remarks
  * Permissions per route (`asset_borrowing:*`): `create` raises/submits/cancels,
  * `approve` approves/rejects, `issue` issues, `extend` moves the due date.
+ * On top of the route permission, the requester approves (or issues from
+ * `requested`) their own request only as the owner, audited (M06-2, K1).
  * Tenant scope is always `ctx.erp.organizationId`; a cross-tenant id is a 404.
  */
 export class BorrowingRequestController {
@@ -200,11 +204,13 @@ export class BorrowingRequestController {
 
 /**
  * REST controller for borrowings, the issue/return documents
- * (`/inventory/borrowings`): list, read, return, extend, report lost, close.
+ * (`/inventory/borrowings`): list, read, return, extend, report lost, close,
+ * plus the borrowable unit picker (`/available-units`, `asset_borrowing:create`).
  */
 export class BorrowingController {
 	static plugin() {
 		const borrowings = container.resolve(BORROWING_SERVICE_TOKEN);
+		const requests = container.resolve(BORROWING_REQUEST_SERVICE_TOKEN);
 		const actorFor = actorResolver(container.resolve<IPermissionResolver>(PERMISSION_RESOLVER_TOKEN));
 		const id = (params: unknown) => idParamSchema.parse(params).id;
 
@@ -214,6 +220,24 @@ export class BorrowingController {
 			tags: ['Inventory'],
 			guards: 'erp',
 		})
+			// Registered before `/:id` so the static segment is never read as an id.
+			.get(
+				'/available-units',
+				async ({ query, erp }) =>
+					okPaginated(
+						await requests.listAvailableUnits({
+							...borrowableUnitListQuerySchema.parse(query),
+							organizationId: erp.organizationId,
+						}),
+					),
+				{
+					erp: { permission: ['asset_borrowing:create'] },
+					detail: {
+						description:
+							'Paginated units that may be requested (ready, placed, not on an approved request); identity and location only, never asset value (M06-1)',
+					},
+				},
+			)
 			.get(
 				'',
 				async ({ query, erp }) =>

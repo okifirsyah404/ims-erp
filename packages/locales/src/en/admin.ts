@@ -162,6 +162,7 @@ const admin = {
 	'audit.meta.roleChange': '{{oldRoles}} → {{newRoles}}',
 	'audit.meta.removedRoles': 'Roles held: {{roles}}',
 	'audit.meta.selfApproved': 'Approved by its creator',
+	'audit.meta.cancelledByOwner': 'Cancelled by the owner',
 	'audit.meta.fromUsersPage': 'via Users page',
 	'audit.actions.invitation.sent': 'Invitation sent',
 	'audit.actions.invitation.resent': 'Invitation resent',
@@ -191,6 +192,8 @@ const admin = {
 	'audit.actions.purchase_return.approved': 'Purchase return approved',
 	'audit.actions.sales_return.approved': 'Sales return approved',
 	'audit.actions.stock_adjustment.approved': 'Stock adjustment approved',
+	'audit.actions.borrowing.approved': 'Borrowing approved',
+	'audit.actions.borrowing.cancelled': 'Borrowing cancelled',
 	'audit.actions.leave.approved': 'Leave approved',
 	'audit.actions.overtime.approved': 'Overtime approved',
 	'audit.actions.payment.created': 'Payment drafted',
@@ -200,6 +203,7 @@ const admin = {
 	'audit.actions.accounting_period.closed': 'Period closed',
 	'audit.actions.accounting_period.locked': 'Period locked',
 	'audit.actions.accounting_period.reopened': 'Period reopened',
+	'audit.actions.expense_settlement.approved': 'Advance settlement approved',
 
 	// Role change from the users table (M12-14): the organization's member
 	// edit moved here, so these keys replace `memberEdit.*`.

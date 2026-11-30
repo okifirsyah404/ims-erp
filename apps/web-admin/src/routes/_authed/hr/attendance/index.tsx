@@ -16,7 +16,7 @@ import { DataTable } from '@/components/data-table/data-table';
 import { DataTableCard } from '@/components/data-table/data-table-card';
 import type { DataTableFeatures } from '@/components/data-table/data-table-features';
 import { AttendanceList } from '@/components/hr/attendance-list';
-import { ImportDialog } from '@/components/hr/import-dialog';
+import { ImportDialog } from '@/components/import-dialog';
 import { toast } from '@/components/toast';
 import { todayBusinessDate } from '@/lib/format';
 import {

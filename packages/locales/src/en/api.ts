@@ -51,6 +51,7 @@ const api = {
 	'sales.quotationNotFound': 'Quotation not found',
 	'sales.quotationVatReason': 'The VAT rate in the tax master is {{percent}}%. Give a reason for using a different rate.',
 	'procurement.supplierNotFound': 'Supplier not found',
+	'procurement.supplierTaxIdTaken': 'NPWP {{taxId}} is already used by another supplier',
 	'procurement.supplierCodeTaken': 'Supplier code {{code}} is already used',
 	'procurement.supplierAlreadyActive': 'The supplier is already active',
 	'procurement.supplierAlreadyInactive': 'The supplier is already inactive',
@@ -204,6 +205,7 @@ const api = {
 	'sales.selfApproval': 'Your own quotation must be approved or rejected by a sales colleague or the owner',
 
 	'crm.customerNotFound': 'Customer not found',
+	'crm.customerTaxIdTaken': 'NPWP {{taxId}} is already used by another company',
 	'crm.customerCodeTaken': 'Customer code {{code}} is already used',
 	'crm.customerAlreadyActive': 'The customer is already active',
 	'crm.customerAlreadyInactive': 'The customer is already inactive',
@@ -445,8 +447,9 @@ const api = {
 
 	'auth.ownerGrantRequired': 'Only organization owners can grant the owner role',
 	'auth.roleNotGrantable': 'Role not grantable: {{roles}}',
-	'auth.accountNotActive':
-		'This account is not active. Accept your invitation first, or contact an administrator.',
+	'auth.accountDeactivated': 'This account has been deactivated. Contact the owner.',
+	'auth.invitationPending':
+		'This account is not set up yet. Open the invitation link sent to your email to finish it.',
 	'auth.webAdminAccessDenied':
 		'This account has no access to the ERP. Contact an administrator.',
 
@@ -477,7 +480,11 @@ const api = {
 	'assets.guestIdentityIncomplete':
 		'A guest borrower is missing required identity data',
 	'assets.borrowingSelfApprovalForbidden':
-		'You cannot approve your own borrowing',
+		'Your own borrowing request must be approved by a colleague or the owner',
+	'assets.borrowingSelfIssueForbidden':
+		'You cannot issue a request you raised before a colleague or the owner approves it',
+	'assets.borrowingCancelForbidden':
+		'Only the person who raised this request, or the owner, can cancel it',
 	'licensing.notFound.application': 'Application not found',
 	'licensing.notFound.contract': 'License contract not found',
 	'licensing.notFound.key': 'License key not found',
@@ -552,10 +559,10 @@ const api = {
 	'hr.salary.locked': 'This salary summary is approved and locked',
 	'hr.salary.nothingToApprove': 'This period has no draft summary to approve',
 	'hr.salary.netNegative': 'Deductions are larger than the pay',
-	'hr.import.type': 'Upload an .xlsx or .csv file',
-	'hr.import.size': 'The file is larger than 2 MB',
-	'hr.import.empty': 'The file has no data rows',
-	'hr.import.tooMany': 'The file has more than 2000 rows',
+	'import.type': 'Upload an .xlsx or .csv file',
+	'import.size': 'The file is larger than 2 MB',
+	'import.empty': 'The file has no data rows',
+	'import.tooMany': 'The file has more than 2000 rows',
 	'hr.attendanceTimes': 'The check-out time is before the check-in time',
 	'hr.attendance.leaveOwned': 'This day was written by an approved leave request; cancel the leave instead',
 	'hr.attendance.duplicate': 'The employee already has an attendance record on this date',
@@ -577,6 +584,8 @@ const api = {
 	'accounting.taxTypeOverlap':
 		'Effective period overlaps an existing rate for this tax code',
 	'accounting.taxTypeInUse': 'Tax type is still in use',
+	'accounting.taxTypeLocked':
+		'This rate is already in force or in use. Add a new rate row with a new start date instead.',
 	'accounting.taxRateNotFound': 'No active tax rate covers this date',
 	'accounting.taxRecordNotFound': 'Tax record not found',
 	'accounting.taxRecordPeriodTaken':
@@ -767,7 +776,9 @@ const api = {
 	'accounting.advanceNotFound': 'Employee advance not found',
 	'accounting.settlementNotFound': 'Expense settlement not found',
 	'accounting.advanceTransition': 'Cannot move from {{from}} to {{to}}',
-	'accounting.advanceSameActor': 'A different user must take this step',
+	'accounting.advanceSameActor': 'Only the owner may approve their own advance or settlement',
+	'accounting.advanceNoActiveTask': 'An advance is only for an employee with an active project task',
+	'accounting.advanceUnsettled': 'Advance {{code}} is not settled yet. Settle it before requesting a new advance.',
 	'accounting.settlementAdvanceInvalid': 'The advance must be disbursed and have no other open settlement',
 	'payment.allocationMixed': 'A payment cannot mix invoices or bills, claims and advances',
 	'accounting.employeePaymentVoid': 'Payments of claims, advances and settlements cannot be voided yet; correct them with a new payment',

@@ -1,3 +1,5 @@
+import { assertImportFile, cellsOf, ImportFileError, MAX_IMPORT_ROWS, readRows, rowIssues, templateWorkbook, type TImportResult, type TRowError } from '@shared/import';
+import { supplierCompanyCreateSchema } from '../contracts/supplier.contract';
 import { inject, injectable } from 'tsyringe';
 import { inTransaction, type ITransactionRunner, TRANSACTION_RUNNER_TOKEN } from '@providers/database/transaction-runner';
 
@@ -35,6 +37,7 @@ import type {
 import {
 	SupplierAddressNotFoundError,
 	SupplierCompanyCodeTakenError,
+	SupplierTaxIdTakenError,
 	SupplierCompanyNotFoundError,
 	SupplierPersonNotFoundError,
 } from '../errors/supplier.errors';
@@ -47,6 +50,12 @@ import {
  * table. Permission checks live in the controller guards; ownership of bank
  * detail readability is enforced at read sites via `ExportedSupplierService`.
  */
+/** L-12-D: columns of the supplier import template, in order. */
+export const SUPPLIER_IMPORT_COLUMNS = ['kode', 'nama', 'jenis', 'nama_legal', 'npwp', 'email', 'telepon', 'website', 'catatan'] as const;
+
+/** The supplier type words a sheet may use (Indonesian or the stored value). */
+const SUPPLIER_TYPE_WORDS: Record<string, string> = { '': 'company', perusahaan: 'company', company: 'company', pemerintah: 'government', government: 'government' };
+
 @injectable()
 export class SupplierService {
 	constructor(
@@ -97,6 +106,7 @@ export class SupplierService {
 		actorUserId: string,
 		organizationId?: string | null,
 	) {
+		await this.assertTaxIdFree(data.taxId);
 		// P7-5 (T-1): a generated code is allocated in the insert's transaction,
 		// so a refused or failed insert does not use the number up.
 		return inTransaction(this.transactions, async (tx) => {
@@ -108,7 +118,80 @@ export class SupplierService {
 		});
 	}
 
+	/** L-12-D: one live supplier per NPWP. */
+	private async assertTaxIdFree(taxId: string | null | undefined, exceptId?: string): Promise<void> {
+		if (!taxId) return;
+		const holders = await this.companies.findByTaxIds([taxId]);
+		if (holders.some((row) => row.id !== exceptId)) throw new SupplierTaxIdTakenError(taxId);
+	}
+
+	/** The supplier company import template (L-12-D); bank details are entered on the form (`supplier:read_bank`). */
+	companyTemplate(): Promise<Uint8Array> {
+		return templateWorkbook('Pemasok', [...SUPPLIER_IMPORT_COLUMNS], [
+			['', 'PT Pemasok Contoh', 'perusahaan', 'PT Pemasok Contoh Utama', '01.234.567.8-901.000', 'sales@pemasok.co.id', '0215551234', 'pemasok.co.id', ''],
+		]);
+	}
+
+	/**
+	 * Imports supplier companies from a filled template (L-12-D, NM-1): all
+	 * rows or none. An empty code is generated; bank details are not imported.
+	 */
+	async importCompanies(actorUserId: string, organizationId: string | null, file: unknown): Promise<TImportResult> {
+		const rows = await readRows(assertImportFile(file));
+		if (rows.length === 0) throw new ImportFileError('empty');
+		if (rows.length > MAX_IMPORT_ROWS) throw new ImportFileError('tooMany');
+		const errors: TRowError[] = [];
+		const valid: { row: number; input: TSupplierCompanyCreateInput }[] = [];
+		const seenTax = new Set<string>();
+		const seenCode = new Set<string>();
+		for (const { row, cells: raw } of rows) {
+			const cells = cellsOf(SUPPLIER_IMPORT_COLUMNS, raw);
+			const parsed = supplierCompanyCreateSchema.safeParse({
+				code: cells.kode,
+				name: cells.nama,
+				supplierType: SUPPLIER_TYPE_WORDS[cells.jenis.toLowerCase()] ?? cells.jenis,
+				legalName: cells.nama_legal || null,
+				taxId: cells.npwp,
+				email: cells.email || null,
+				phone: cells.telepon || null,
+				website: cells.website || null,
+				notes: cells.catatan || null,
+			});
+			if (!parsed.success) {
+				errors.push(
+					...rowIssues(
+						row,
+						parsed.error,
+						{ code: cells.kode, name: cells.nama, supplierType: cells.jenis, taxId: cells.npwp, email: cells.email, phone: cells.telepon },
+						{ code: 'codeInvalid', name: 'nameInvalid', supplierType: 'typeInvalid', taxId: 'taxIdInvalid', email: 'emailInvalid', phone: 'phoneInvalid' },
+					),
+				);
+				continue;
+			}
+			const input = parsed.data;
+			if (input.taxId && seenTax.has(input.taxId)) errors.push({ row, code: 'duplicate', value: cells.npwp });
+			if (input.code && seenCode.has(input.code)) errors.push({ row, code: 'duplicate', value: cells.kode });
+			if (input.taxId) seenTax.add(input.taxId);
+			if (input.code) seenCode.add(input.code);
+			valid.push({ row, input });
+		}
+		const taken = new Set((await this.companies.findByTaxIds([...seenTax])).map((company) => company.taxId));
+		for (const { row, input } of valid) {
+			if (input.taxId && taken.has(input.taxId)) errors.push({ row, code: 'taxIdTaken', value: input.taxId });
+			if (input.code && (await this.companies.findByCode(input.code))) errors.push({ row, code: 'codeTaken', value: input.code });
+		}
+		if (errors.length > 0) return { imported: 0, errors: errors.sort((a, b) => a.row - b.row) };
+		await inTransaction(this.transactions, async (tx) => {
+			for (const { input } of valid) {
+				const code = input.code ?? (await this.numbering.next('supplier_company', tx, new Date(), organizationId));
+				await this.companies.create({ ...input, code, createdBy: actorUserId }, tx);
+			}
+		});
+		return { imported: valid.length, errors: [] };
+	}
+
 	async updateCompany(id: string, patch: TSupplierCompanyUpdateInput) {
+		if (patch.taxId !== undefined) await this.assertTaxIdFree(patch.taxId, id);
 		const row = await this.companies.update(id, patch);
 		if (!row) throw new SupplierCompanyNotFoundError();
 		return row;

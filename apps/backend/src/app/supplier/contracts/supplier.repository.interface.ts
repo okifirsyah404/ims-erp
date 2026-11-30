@@ -47,6 +47,9 @@ export interface ISupplierCompanyRepository {
 
 	findByCode(code: string): Promise<TSupplierCompanySelect | null>;
 
+	/** L-12-D: live companies holding any of these NPWPs (unique among live rows). */
+	findByTaxIds(taxIds: string[]): Promise<TSupplierCompanySelect[]>;
+
 	/** The longest code of a live company, `null` without companies (P7-5 preview). */
 	findLongestCode(): Promise<string | null>;
 

@@ -5,6 +5,7 @@ import {
 	PERMISSION_RESOLVER_TOKEN,
 } from '@authorization/permission-resolver';
 import { domainPlugin } from '@http/plugin';
+import { fileOf, xlsxResponse } from '@shared/import';
 import { created, noContent, ok, okPaginated } from '@http/response';
 import { SUPPLIER_SERVICE_TOKEN } from '../constants/di';
 import {
@@ -74,6 +75,19 @@ export class SupplierController {
 				{
 					erp: { permission: ['supplier:read'] },
 					detail: { description: 'Paginated supplier companies' },
+				},
+			)
+			// L-12-D: before `/companies/:id`, so `import` is never read as an id.
+			.get('/companies/import/template', async () => xlsxResponse(await service.companyTemplate(), 'template-pemasok.xlsx'), {
+				erp: { permission: ['supplier:create'] },
+				detail: { description: 'L-12-D: the supplier company import template (.xlsx)' },
+			})
+			.post(
+				'/companies/import',
+				async ({ body, erp }) => ok(await service.importCompanies(erp.session.user.id, erp.organizationId, fileOf(body))),
+				{
+					erp: { permission: ['supplier:create'] },
+					detail: { description: 'L-12-D: imports supplier companies from a filled template; all rows or none, errors per row; no bank details' },
 				},
 			)
 			.get(

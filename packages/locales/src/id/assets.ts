@@ -240,6 +240,8 @@ const assets = {
 	'borrowings.redacted': 'Identitas disembunyikan',
 	'borrowings.redactedHint':
 		'Nomor identitas, alamat, dan referensi dokumen hanya terlihat oleh pengguna yang dapat menandai unit hilang.',
+	'borrowings.approvalHint':
+		'Setujui atau Serahkan harus dilakukan orang selain pembuat pengajuan. Hanya Pemilik yang boleh menyetujui pengajuannya sendiri; persetujuan itu tercatat di Log Audit sebagai disetujui oleh pembuat. Pembuat atau Pemilik dapat membatalkan sebelum diserahkan.',
 	'borrowings.origin': 'Asal',
 	'borrowings.issuedAt': 'Dipinjamkan',
 	'borrowings.returnedAt': 'Dikembalikan',
@@ -319,8 +321,10 @@ const assets = {
 	'borrowingForm.notes': 'Catatan',
 	'borrowingForm.units': 'Unit',
 	'borrowingForm.unitsDescription':
-		'Cari berdasarkan nomor seri. Hanya unit yang ada di stok yang dapat dipinjam.',
-	'borrowingForm.searchUnits': 'Cari nomor seri',
+		'Hanya unit siap pinjam yang tampil: berstatus Siap, ada di gudang, dan belum masuk pengajuan yang disetujui. Nilai aset tidak ditampilkan.',
+	'borrowingForm.searchUnits': 'Cari kode, nama, atau nomor seri, mis. AST-001',
+	'borrowingForm.noAvailableUnits':
+		'Tidak ada unit siap pinjam yang cocok. Unit yang sedang dipinjam, dalam perawatan, atau sudah masuk pengajuan yang disetujui tidak ditampilkan.',
 	'borrowingForm.addUnit': 'Tambah unit',
 	'borrowingForm.removeUnit': 'Hapus',
 	'borrowingForm.create': 'Ajukan peminjaman',

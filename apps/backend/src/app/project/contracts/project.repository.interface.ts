@@ -84,6 +84,11 @@ export interface IProjectRepository {
 	create(data: TProjectCreateData, tasks: TTaskData[], tx?: TTx): Promise<TProjectSelect>;
 	/** B-44 (LK-4): project tasks each user marked done between two Jakarta dates. */
 	tasksDoneBy(userIds: string[], from: string, to: string): Promise<{ userId: string; count: number }[]>;
+	/**
+	 * M09-7 (KL-10): whether the user has a live `todo`/`in_progress` task in
+	 * a live `active` project (that project only, when `projectId` is given).
+	 */
+	hasActiveTask(userId: string, projectId?: string | null): Promise<boolean>;
 	update(id: string, data: TProjectHeaderData): Promise<TProjectSelect | null>;
 	transition(id: string, data: TProjectTransition): Promise<TProjectSelect | null>;
 

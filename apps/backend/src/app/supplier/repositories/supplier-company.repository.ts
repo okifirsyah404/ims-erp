@@ -5,7 +5,7 @@ import {
 } from '@drizzle/schemas/supplier.schema';
 import { likePattern } from '@drizzle/search';
 import type { TPaginationResult } from '@ims-erp/common';
-import { and, asc, count, desc, eq, ilike, isNull, or, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, ilike, inArray, isNull, or, sql } from 'drizzle-orm';
 import type { TTx } from '@drizzle/types';
 import type { BunSQLDatabase } from 'drizzle-orm/bun-sql/postgres';
 import { inject, injectable } from 'tsyringe';
@@ -108,6 +108,14 @@ export class SupplierCompanyRepository implements ISupplierCompanyRepository {
 				return row ?? null;
 			},
 		);
+	}
+
+	async findByTaxIds(taxIds: string[]): Promise<TSupplierCompanySelect[]> {
+		if (taxIds.length === 0) return [];
+		return this.database
+			.select()
+			.from(supplierCompanies)
+			.where(and(inArray(supplierCompanies.taxId, taxIds), isNull(supplierCompanies.deletedAt)));
 	}
 
 	async findByCode(code: string): Promise<TSupplierCompanySelect | null> {

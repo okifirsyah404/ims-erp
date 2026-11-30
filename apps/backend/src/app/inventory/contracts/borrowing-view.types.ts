@@ -8,8 +8,12 @@ import type { TBorrowingItemInput } from './borrowing.repository.interface';
 /** Who is acting, and what they may bypass. */
 export type TBorrowingActor = {
 	actorUserId: string;
-	/** Holding `asset_borrowing:approve`: may approve without a second person. */
-	canApprove: boolean;
+	/**
+	 * The actor's membership roles in the resolved organization (M06-2, K1):
+	 * only `owner` approves, issues from `requested`, or cancels a request
+	 * someone else raised. From the guard-resolved membership, never client input.
+	 */
+	roles: readonly string[];
 	/** Holding `asset_borrowing:issue`: may skip approval entirely. */
 	canIssue: boolean;
 	/** Holding `asset_borrowing:mark_lost` (or app admin): sees guest PII. */
@@ -62,6 +66,28 @@ export type TBorrowingView = TBorrowingRequestSelect & {
 	events: TBorrowingTimelineEvent[];
 	/** `true` when guest identity fields were withheld from this caller. */
 	guestIdentityRedacted: boolean;
+};
+
+/**
+ * One unit a borrower may request (M06-1, OD1/X7): identity and location only.
+ *
+ * @remarks
+ * Deliberately carries **no value column** (acquisition cost, book value,
+ * salvage value, depreciation): the list is guarded by `asset_borrowing:create`,
+ * not `asset:read`, so it must never become a back door into the register.
+ */
+export type TBorrowableUnit = {
+	id: string;
+	code: string;
+	name: string;
+	serialNumber: string | null;
+	warehouseId: string | null;
+	storageId: string | null;
+	locationDescription: string | null;
+	/** Resolved through the warehouse module; `null` when unknown or archived. */
+	warehouseName: string | null;
+	/** The storage (bin) name, or its code; `null` when not placed in one. */
+	storageName: string | null;
 };
 
 /** Result of one sweep pass. */

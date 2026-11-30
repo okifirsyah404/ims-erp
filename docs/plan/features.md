@@ -1089,6 +1089,74 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   finance and admin errors, bulk row errors and guard refusals follow the UI
   language. Open: invitation claim, file upload, `en` view.
 
+- ERP-0220 M09-7 advances and one-step settlements (2026-11-30, **in progress**,
+  branch `feat/erp-0220-m09-7-advance-one-step`): the owner approves an
+  advance settlement in one step (no separate verification, RO5); the owner
+  may approve an advance or settlement they created, after a confirmation, and
+  the audit log records it as approved by its creator (K1, OB9); an advance is
+  only for an employee with an open task in an active project (KL-10) and not
+  while an earlier advance of theirs is disbursed and unsettled (FU12). The
+  advances panel explains statuses, next steps and the rules. Verified:
+  backend 1907, web-admin 256, locales 110, lint 0 errors, tsc, seed twice on
+  a throwaway database. **Browser UAT not run** (owner's instruction).
+
+- ERP-0219 M10-1 tax types use the server vocabulary (2026-11-30, **in
+  progress**, branch `feat/erp-0219-tax-type-vocabulary`): the tax type form
+  offers VAT, income tax, input VAT, output VAT and other (no more `vat`, which
+  the server rejected) with every contract field, and rows can be edited. A
+  rate, base or inclusive flag changes only while the row is not yet in force
+  and not used by a tax record, withholding, receipt or payment; otherwise a
+  new rate is a new row. Code, kind and start date are fixed. Removal is
+  refused while any module references the row. Help text on the menu, columns
+  and fields. Verified: backend 1917, web-admin 267, locales 110, lint 0
+  errors, tsc, seed twice. **Browser UAT not done.** Draft PR #225.
+
+- ERP-0218 M06-2 borrowing self-approval follows K1 (2026-11-30, **in
+  progress**, branch `feat/erp-0218-borrowing-self-approval`): a requester can
+  no longer approve, or issue before approval, their own borrowing request
+  unless they are the owner; every approval is written to the Audit Log, the
+  owner's own one marked "approved by its creator". Cancelling someone else's
+  request now says only the requester or the owner may cancel, and the owner
+  can. Verified: backend 1901, web-admin 256, locales 110, lint 0 errors, tsc,
+  seed twice. **Browser UAT not done.**
+- ERP-0222 PH-UNDANG round 3 (2026-11-30, **in progress**, branch
+  `fix/ph-undang-claim-accepted`): a claimed invitation now leaves the
+  pending list (it stayed "pending" with Resend/Cancel since ERP-0041), and an
+  invited user shows its real created date instead of 7 hours ahead. Claim
+  from the emailed link and the English view verified; the Upload file click
+  in the browser is still to be tried by hand.
+
+- ERP-0217 M06-1 borrowable unit list (2026-11-30, **in progress**, branch
+  `feat/erp-0217-borrowable-units`): the borrowing form picks units from a
+  searchable list of units ready to borrow (ready, in a warehouse, not on an
+  approved request), with warehouse and shelf but no asset value, so
+  technicians, project managers, freelancers and now the warehouse role can
+  raise requests without access to the asset register. The warehouse cannot
+  issue a request it raised itself before someone else approves it.
+  Verified: backend 1896, locales 110, lint 0 errors, tsc, seed twice.
+  **Browser UAT not done.** Draft PR #222.
+
+- ERP-0223 PH-MASUK sign-in without Google (2026-12-01, **done**, branch
+  `feat/erp-0223-ph-masuk`): the sign-in pages of the ERP and the employee
+  portal offer email/username and password only. A deactivated account is
+  told to contact the owner; someone whose invitation is not claimed yet is
+  told to finish it from the invitation email (shown as soon as the email is
+  typed, since such an account has no password yet). Customer portal Google
+  sign-in is unchanged.
+
+- ERP-0221 P7-7 server ready for use and sign-in limit (2026-11-30, **done
+  for dev**, branch `feat/p7-7-server-siap-pakai`): the backend image prints
+  PDFs with its own Chromium; Docker deploys finally pass the email settings
+  the backend reads (`MAIL_SMTP_*`), S3-compatible storage and the scheduler;
+  the local compose runs RustFS and Mailpit; sign-in is limited to 10 tries
+  per 5 minutes per IP with a translated message. Daily report reminders no
+  longer fail on a colon in the notification job id. Production server, SMTP
+  and backup wait for the owner.
+- ERP-0216 L-12-D opening data imports (2026-11-30, verified): customer
+  companies, suppliers, products, opening stock (as a draft adjustment for
+  approval) and employees (without a login, invited later) are imported from
+  Excel templates, all rows or none with errors per row; NPWP is unique per
+  customer and supplier company. UAT `uat/L-12-D.md` 7/7 Valid.
 - ERP-0215 M09-8 write-off straight to expense (2026-11-30, **in progress**,
   branch `feat/erp-0215-write-off-expense`): an approved receivable write-off
   now debits Bad-debt expense (6-2600) through the new posting role
@@ -1378,7 +1446,7 @@ Validation, toast and cache invalidation unchanged. Implemented; browser: dialog
   "M12 T30".
 - Reports UI: `/reports` renders `ReportsPage` (was a stub). Evidence: progress
   2026-11-15 "M12 T30".
-- Single organization — ERP-0179, M12-2 (K12, 2026-11-28, implemented):
+- Single organization — ERP-0179, M12-2 (K12, 2026-11-28, implemented; UAT all Valid 2026-12-01):
   organization creation is closed (`OrganizationAlreadyExistsError` 409,
   `organization.singleOrganization`; plugin `allowUserToCreateOrganization`
   returns false), the web-admin sidebar and employee portal show a static

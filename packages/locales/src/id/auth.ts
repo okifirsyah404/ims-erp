@@ -14,18 +14,12 @@ const auth_: Record<keyof typeof auth, string> = {
 	'login.submit': 'Masuk',
 	'login.submitting': 'Sedang masuk…',
 	'login.invalidCredentials': 'Email/username atau kata sandi salah',
-	'login.orContinueWith': 'Atau lanjutkan dengan',
-	'login.googleSignIn': 'Masuk dengan Google',
-	'login.lastUsed': 'Terakhir dipakai',
-	'login.googleNotRegistered':
-		'Akun Google ini belum terdaftar. Akses hanya melalui undangan: minta administrator untuk mengundang Anda.',
-	'login.accountNotActive':
-		'Akun Anda belum aktif. Terima undangan yang dikirim ke email Anda terlebih dahulu, atau hubungi administrator.',
+	'login.accountDeactivated': 'Akun ini dinonaktifkan. Hubungi Pemilik.',
+	'login.invitationPending':
+		'Akun ini belum siap dipakai. Selesaikan undangan dari tautan yang dikirim ke email Anda.',
 	'login.noAccess': 'Akun ini tidak memiliki akses ke ERP. Hubungi administrator.',
-	'login.googleNotLinked':
-		'Akun dengan email ini sudah ada, tetapi Google belum terhubung. Masuk dengan kata sandi, lalu hubungkan Google di pengaturan Akun.',
 	'login.banned': 'Akun ini diblokir. Hubungi administrator.',
-	'login.googleFailed': 'Masuk dengan Google gagal. Silakan coba lagi.',
+	'login.tooManyAttempts': 'Terlalu banyak percobaan masuk. Tunggu beberapa menit, lalu coba lagi.',
 
 	'forgot.title': 'Lupa kata sandi Anda?',
 	'forgot.subtitle':

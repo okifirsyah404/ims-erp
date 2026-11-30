@@ -3,8 +3,7 @@ import { ok } from '@http/response';
 import { container } from 'tsyringe';
 import { SALARY_SERVICE_TOKEN } from '../constants/di';
 import { recordIdParamSchema, salaryBodySchema, salaryPeriodQuerySchema } from '../contracts/hr-records.contract';
-import { fileOf } from '../utils/import-file';
-import { xlsxResponse } from '../utils/spreadsheet';
+import { fileOf, xlsxResponse } from '@shared/import';
 import { hrContext } from './hr-context';
 
 /**

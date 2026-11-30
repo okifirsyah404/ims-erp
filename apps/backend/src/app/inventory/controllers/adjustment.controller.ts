@@ -4,6 +4,7 @@ import { GLOBAL_ADMIN_ROLE, hasAppRole } from '@providers/better-auth/ac/admin-a
 import { PERMISSION_RESOLVER_TOKEN } from '@authorization/permission-resolver';
 import type { IPermissionResolver } from '@authorization/permission-resolver';
 import { domainPlugin } from '@http/plugin';
+import { fileOf, xlsxResponse } from '@shared/import';
 import { created, ok, okPaginated } from '@http/response';
 import {
 	adjustmentListQuerySchema,
@@ -113,6 +114,30 @@ export class AdjustmentController {
 				{
 					erp: { permission: ['stock_adjustment:read'] },
 					detail: { description: 'Paginated stock adjustments' },
+				},
+			)
+			// L-12-D: before `/:id`, so `import` is never read as an id.
+			.get('/import/template', async () => xlsxResponse(await adjustmentService.openingStockTemplate(), 'template-stok-awal.xlsx'), {
+				erp: { permission: ['stock_adjustment:create'] },
+				detail: { description: 'L-12-D: the opening stock import template (.xlsx), one warehouse per file' },
+			})
+			.post(
+				'/import',
+				async ({ body, erp }) =>
+					ok(
+						await adjustmentService.importOpeningStock(erp.organizationId, fileOf(body), await actorFor(erp), {
+							withCost: await canSeeCost(erp),
+							// ERP-0031: the warehouse must be linked to the caller's organization (global admins bypass).
+							assertLinked: async (warehouseId) => {
+								if (!hasAppRole(erp.session.user.role, GLOBAL_ADMIN_ROLE)) {
+									await stockServiceForLinks.assertWarehouseLinkedFor(warehouseId, erp.organizationId);
+								}
+							},
+						}),
+					),
+				{
+					erp: { permission: ['stock_adjustment:create'] },
+					detail: { description: 'L-12-D: imports opening stock as one draft adjustment (recount, reason opening_stock); all rows or none, errors per row' },
 				},
 			)
 			.get(

@@ -138,6 +138,17 @@ describe('notificationJobId', () => {
 		expect(first).not.toContain(':');
 	});
 
+	test('a source id with a colon still gives a colon-free id (P7-7)', () => {
+		const id = notificationJobId({
+			templateCode: 'hr.work_report_missing',
+			userId: 'user-1',
+			sourceId: 'employee-1:2026-11-30',
+		});
+
+		expect(id).toBe('notification-hr.work_report_missing-user-1-employee-1-2026-11-30');
+		expect(id).not.toContain(':');
+	});
+
 	test('without a source id, hashes the variables so replays dedupe', () => {
 		const variables = { organizationName: 'Entragate', role: 'member' };
 		const first = notificationJobId({

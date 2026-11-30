@@ -12,6 +12,7 @@ import { betterAuthPasskeyPlugin } from './plugins/passkey.auth.js';
 import { betterAuthUsernamePlugin } from './plugins/username.auth.js';
 import { betterAuthEmailIdentifierPlugin } from './plugins/identifier.auth.js';
 import { betterAuthLastLoginMethodPlugin } from './plugins/last-login-method.auth.js';
+import { betterAuthPendingInvitationPlugin } from './plugins/pending-invitation.auth.js';
 
 export const betterAuthPlugins = [
   betterAuthOpenAPIPlugin,
@@ -19,6 +20,7 @@ export const betterAuthPlugins = [
   betterAuthOrganizationPlugin,
   betterAuthUsernamePlugin,
   betterAuthEmailIdentifierPlugin,
+  betterAuthPendingInvitationPlugin,
   betterAuthMultiSessionPlugin,
   betterAuthEmailOTPPlugin,
   betterAuthPasskeyPlugin,

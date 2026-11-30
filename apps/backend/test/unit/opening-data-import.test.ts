@@ -1,0 +1,286 @@
+import { describe, expect, test } from 'bun:test';
+import { CustomerService } from '../../src/app/customer/services/customer.service';
+import { CustomerTaxIdTakenError } from '../../src/app/customer/errors/customer.errors';
+import { EmployeeService } from '../../src/app/human-resource/services/employee.service';
+import { AdjustmentService } from '../../src/app/inventory/services/adjustment.service';
+import { ProductService } from '../../src/app/product/services/product.service';
+import { SupplierService } from '../../src/app/supplier/services/supplier.service';
+import { SupplierTaxIdTakenError } from '../../src/app/supplier/errors/supplier.errors';
+import { ImportFileError } from '../../src/shared/import';
+
+/**
+ * L-12-D (NM-1, NM-2): opening data imports. Every import is all rows or none:
+ * one wrong row means nothing is written and the problems come back per row.
+ */
+
+const csv = (lines: string[]) => new File([lines.join('\n')], 'data.csv', { type: 'text/csv' });
+const runner = { run: <T>(work: (tx: never) => Promise<T>) => work({} as never) };
+/** A service instance with only the fields an import touches. */
+const bare = <T extends object>(proto: T, fields: Record<string, unknown>): T => Object.assign(Object.create(proto), fields);
+
+describe('customer companies (L-12-D)', () => {
+	function setup(existing: { taxId: string | null; code: string }[] = []) {
+		const created: Record<string, unknown>[] = [];
+		let seq = 0;
+		const service = bare(CustomerService.prototype, {
+			companies: {
+				findByTaxIds: async (taxIds: string[]) => existing.filter((row) => row.taxId && taxIds.includes(row.taxId)).map((row) => ({ ...row, id: 'old' })),
+				findByCode: async (code: string) => (existing.some((row) => row.code === code) ? { id: 'old', code } : null),
+				create: async (data: Record<string, unknown>) => {
+					created.push(data);
+					return data;
+				},
+			},
+			people: { findByCode: async () => null },
+			numbering: { next: async () => `CMP-${String((seq += 1)).padStart(5, '0')}` },
+			transactions: runner,
+		});
+		return { service, created };
+	}
+	const header = 'kode,nama,jenis,nama_legal,npwp,email,telepon,website,catatan';
+	const tenRows = (taxOf: (index: number) => string) =>
+		Array.from({ length: 10 }, (_, index) => `,PT Pelanggan ${index + 1},perusahaan,,${taxOf(index)},,,,`);
+
+	test('UAT 1-2: one duplicate NPWP rejects all ten rows; fixed, all ten are saved', async () => {
+		const { service, created } = setup();
+		const npwp = (index: number) => `0123456789012${String(index).padStart(2, '0')}`;
+		const rejected = await service.importCompanies('u1', 'org', csv([header, ...tenRows((index) => (index === 9 ? npwp(0) : npwp(index)))]));
+		expect(rejected).toEqual({ imported: 0, errors: [{ row: 11, code: 'duplicate', value: npwp(0) }] });
+		expect(created).toHaveLength(0);
+		const accepted = await service.importCompanies('u1', 'org', csv([header, ...tenRows(npwp)]));
+		expect(accepted).toEqual({ imported: 10, errors: [] });
+		expect(created.map((row) => row.code)).toEqual(Array.from({ length: 10 }, (_, index) => `CMP-${String(index + 1).padStart(5, '0')}`));
+	});
+
+	test('row errors: invalid NPWP and type, NPWP and code already used', async () => {
+		const { service, created } = setup([{ taxId: '0123456789012345', code: 'C-1' }]);
+		const result = await service.importCompanies(
+			'u1',
+			'org',
+			csv([header, ',PT A,perusahaan,,12345,,,,', ',PT B,koperasi,,,,,,', ',PT C,,,01.234.567.8-901.2345,,,,', 'C-1,PT D,,,,,,,']),
+		);
+		expect(result.errors).toEqual([
+			{ row: 2, code: 'taxIdInvalid', value: '12345' },
+			{ row: 3, code: 'typeInvalid', value: 'koperasi' },
+			{ row: 4, code: 'taxIdTaken', value: '0123456789012345' },
+			{ row: 5, code: 'codeTaken', value: 'C-1' },
+		]);
+		expect(created).toHaveLength(0);
+	});
+
+	test('an empty file is refused; the form rejects a used NPWP', async () => {
+		const { service } = setup([{ taxId: '0123456789012345', code: 'C-1' }]);
+		await expect(service.importCompanies('u1', 'org', csv([header]))).rejects.toBeInstanceOf(ImportFileError);
+		await expect(service.createCompany({ name: 'X', taxId: '0123456789012345' } as never, 'u1', 'org')).rejects.toBeInstanceOf(CustomerTaxIdTakenError);
+	});
+});
+
+describe('suppliers (L-12-D)', () => {
+	test('NPWP normalised and unique, all rows or none, bank details not imported', async () => {
+		const created: Record<string, unknown>[] = [];
+		const service = bare(SupplierService.prototype, {
+			companies: {
+				findByTaxIds: async (taxIds: string[]) => (taxIds.includes('0987654321098765') ? [{ id: 'old', taxId: '0987654321098765' }] : []),
+				findByCode: async () => null,
+				create: async (data: Record<string, unknown>) => {
+					created.push(data);
+					return data;
+				},
+			},
+			numbering: { next: async () => 'SUP-1' },
+			transactions: runner,
+		});
+		const header = 'kode,nama,jenis,nama_legal,npwp,email,telepon,website,catatan';
+		const bad = await service.importCompanies('u1', 'org', csv([header, ',PT Satu,,,01.234.567.8-901.000,,,,', ',PT Dua,,,0987654321098765,,,,']));
+		expect(bad).toEqual({ imported: 0, errors: [{ row: 3, code: 'taxIdTaken', value: '0987654321098765' }] });
+		expect(created).toHaveLength(0);
+		const good = await service.importCompanies('u1', 'org', csv([header, ',PT Satu,pemerintah,,01.234.567.8-901.000,,,,']));
+		expect(good.imported).toBe(1);
+		expect(created[0]).toMatchObject({ name: 'PT Satu', supplierType: 'government', taxId: '012345678901000', code: 'SUP-1' });
+		expect(created[0]).not.toHaveProperty('bankAccountNumber');
+		await expect(service.createCompany({ name: 'X', supplierType: 'company', taxId: '0987654321098765' } as never, 'u1', 'org')).rejects.toBeInstanceOf(SupplierTaxIdTakenError);
+	});
+});
+
+describe('products (L-12-D)', () => {
+	test('prices in rupiah, kinds and yes/no words, SKU checks', async () => {
+		const created: Record<string, unknown>[] = [];
+		const audit: unknown[] = [];
+		const service = bare(ProductService.prototype, {
+			products: {
+				findBySku: async (_org: string | null, sku: string) => (sku === 'OLD-1' ? { id: 'old' } : null),
+				create: async (data: Record<string, unknown>, code: string) => {
+					const row = { ...data, id: `p${created.length + 1}`, code };
+					created.push(row);
+					return row;
+				},
+			},
+			numbering: { next: async (type: string) => `${type}-1` },
+			audit: { record: async (entry: unknown) => void audit.push(entry) },
+			transactions: runner,
+		});
+		const header = 'sku,nama,jenis,satuan,merek,harga_jual,harga_beli,stok_dilacak,berserial,garansi_bulan,deskripsi';
+		const bad = await service.importProducts('org', { userId: 'u1' }, csv([
+			header,
+			'OLD-1,Lama,barang,unit,,0,0,,,,',
+			'KTR-1,Kontroler,alat,unit,,abc,0,,,,',
+			'KTR-2,Kabel,material,meter,,0,0,,,,',
+			'KTR-3,Sensor,komponen,pcs,,0,0,tidak,ya,,',
+			'KTR-4,Sensor,komponen,pcs,,0,0,mungkin,,,',
+		]));
+		expect(bad.errors.map((error) => [error.row, error.code])).toEqual([
+			[2, 'skuTaken'],
+			[3, 'amountInvalid'],
+			[3, 'kindInvalid'],
+			[4, 'unitInvalid'],
+			[5, 'serialNeedsStock'],
+			[6, 'yesNoInvalid'],
+		]);
+		expect(created).toHaveLength(0);
+		const good = await service.importProducts('org', { userId: 'u1' }, csv([header, 'KTR-1,Kontroler,barang,unit,Entragate,"2.500.000","1.800.000",ya,tidak,12,']));
+		expect(good.imported).toBe(1);
+		expect(created[0]).toMatchObject({ sku: 'KTR-1', productKind: 'product', sellingPrice: 250_000_000, purchasePrice: 180_000_000, organizationId: 'org', code: 'item_product-1' });
+		expect(audit).toHaveLength(1);
+	});
+});
+
+describe('opening stock (L-12-D)', () => {
+	function setup() {
+		const drafts: Record<string, unknown>[] = [];
+		const service = bare(AdjustmentService.prototype, {
+			warehouses: {
+				warehousesByCode: async () =>
+					new Map([
+						['GDG-UTAMA', { id: 'w1', name: 'Utama', isActive: true }],
+						['GDG-2', { id: 'w2', name: 'Kedua', isActive: true }],
+					]),
+			},
+			products: {
+				productsBySku: async () =>
+					new Map([
+						['ktr-1', { id: 'p1', isStockTracked: true, isSerialized: false }],
+						['cam-1', { id: 'p2', isStockTracked: true, isSerialized: true }],
+						['jasa-1', { id: 'p3', isStockTracked: false, isSerialized: false }],
+					]),
+			},
+		});
+		service.create = (async (_org: string, data: Record<string, unknown>) => {
+			drafts.push(data);
+			return { adjustment: { id: 'adj-1', code: 'ADJ-1' }, lines: [] };
+		}) as never;
+		return { service, drafts };
+	}
+	const header = 'gudang,sku,jumlah,harga_beli,catatan';
+	const actor = { actorUserId: 'u1', roles: ['owner'] };
+
+	test('UAT 3: opening stock becomes one draft adjustment waiting for approval', async () => {
+		const { service, drafts } = setup();
+		const linked: string[] = [];
+		const result = await service.importOpeningStock('org', csv([header, 'GDG-UTAMA,KTR-1,10,"1.800.000",awal']), actor, {
+			withCost: true,
+			assertLinked: async (id) => void linked.push(id),
+		});
+		expect(result).toMatchObject({ imported: 1, errors: [], adjustmentId: 'adj-1', adjustmentCode: 'ADJ-1' });
+		expect(linked).toEqual(['w1']);
+		expect(drafts[0]).toMatchObject({
+			warehouseId: 'w1',
+			adjustmentType: 'recount',
+			reasonCode: 'opening_stock',
+			lines: [{ productId: 'p1', quantityAfter: '10.000', unitCost: 180_000_000, note: 'awal' }],
+		});
+	});
+
+	test('unknown, serialized, untracked and mixed warehouses are row errors; no draft', async () => {
+		const { service, drafts } = setup();
+		const result = await service.importOpeningStock(
+			'org',
+			csv([header, 'GDG-UTAMA,KTR-1,5,,', 'GDG-2,KTR-1,5,,', 'GDG-UTAMA,CAM-1,1,,', 'GDG-UTAMA,JASA-1,1,,', 'GDG-X,NOPE,0,,']),
+			actor,
+			{ withCost: false, assertLinked: async () => {} },
+		);
+		expect(result.errors.map((error) => [error.row, error.code])).toEqual([
+			[3, 'warehouseMixed'],
+			[3, 'duplicate'],
+			[4, 'serialized'],
+			[5, 'notStockTracked'],
+			[6, 'warehouseUnknown'],
+			[6, 'productUnknown'],
+			[6, 'quantityInvalid'],
+		]);
+		expect(drafts).toHaveLength(0);
+	});
+});
+
+describe('employees (L-12-D)', () => {
+	function setup() {
+		const inserted: Record<string, unknown>[] = [];
+		const service = bare(EmployeeService.prototype, {
+			repository: {
+				codeTaken: async (_org: string, code: string) => code === 'EMP-OLD',
+				findByEmail: async (email: string) => (email === 'ada@contoh.id' ? { id: 'e-old' } : null),
+				insert: async (row: Record<string, unknown>) => {
+					inserted.push(row);
+					return row;
+				},
+			},
+			numbering: { next: async () => `EMP-${String(inserted.length + 1).padStart(5, '0')}` },
+			transactions: runner,
+		});
+		return { service, inserted };
+	}
+	const ctx = { actor: { userId: 'hr' }, organizationId: 'org', isPlatformAdmin: false, canManage: true } as never;
+	const header = 'kode,nama,panggilan,email,telepon,nik,npwp,ptkp,bpjs_kesehatan,bpjs_ketenagakerjaan,jenis,tipe_kerja,penempatan,tanggal_masuk';
+
+	test('imported without a login, into the caller organization', async () => {
+		const { service, inserted } = setup();
+		const result = await service.importEmployees(ctx, csv([header, ',Budi Santoso,Budi,budi@contoh.id,,3171234567890001,,tk/0,,,kontrak,,lapangan,2026-01-05']));
+		expect(result).toEqual({ imported: 1, errors: [] });
+		expect(inserted[0]).toMatchObject({
+			fullName: 'Budi Santoso',
+			employeeCode: 'EMP-00001',
+			organizationId: 'org',
+			userId: null,
+			employmentType: 'contract',
+			placement: 'field',
+			ptkpStatus: 'TK/0',
+		});
+	});
+
+	test('taken code or email, freelancers and bad dates are row errors; nothing inserted', async () => {
+		const { service, inserted } = setup();
+		const result = await service.importEmployees(
+			ctx,
+			csv([header, 'EMP-OLD,A,,,,,,,,,,,,', ',B,,ada@contoh.id,,,,,,,,,,', ',C,,,,,,,,,freelance,,,', ',D,,,,,,,,,,,,05-01-2026']),
+		);
+		expect(result.errors.map((error) => [error.row, error.code])).toEqual([
+			[2, 'codeTaken'],
+			[3, 'emailTaken'],
+			[4, 'freelanceNotImported'],
+			[5, 'dateInvalid'],
+		]);
+		expect(inserted).toHaveLength(0);
+	});
+
+	test('inviting an imported employee links the login; one with a login is refused', async () => {
+		const invites: unknown[] = [];
+		const service = bare(EmployeeService.prototype, {
+			repository: {
+				findById: async (id: string) =>
+					id === 'e1'
+						? { id: 'e1', organizationId: 'org', userId: null, email: 'budi@contoh.id', fullName: 'Budi' }
+						: { id: 'e2', organizationId: 'org', userId: 'u2', email: null, fullName: 'Ani' },
+				findByEmail: async () => null,
+			},
+			inviteService: {
+				inviteExisting: async (row: Record<string, unknown>, email: string, roles: unknown) => {
+					invites.push({ id: row.id, email, roles });
+					return { invitation: {}, employee: { ...row, userId: 'new-user' } };
+				},
+			},
+			personalFields: { read: async () => ({}), readMany: async () => new Map() },
+		});
+		await service.inviteExisting(ctx, 'e1', { organizationRoles: ['technician'] }).catch(() => undefined);
+		expect(invites).toEqual([{ id: 'e1', email: 'budi@contoh.id', roles: ['technician'] }]);
+		await expect(service.inviteExisting(ctx, 'e2', {})).rejects.toMatchObject({ key: 'hr.employeeInvite' });
+	});
+});

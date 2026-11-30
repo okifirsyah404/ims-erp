@@ -31,6 +31,7 @@ import {
 	type TActor,
 } from '../../src/app/user/services/invitation.service';
 import { claimInvitationSchema } from '../../src/app/user/contracts/invitation.contract';
+import { hashToken } from '../../src/app/user/utils/token';
 
 /**
  * Unit tests for the invitation pipeline's tenant rules and the claim phone
@@ -426,5 +427,75 @@ describe('claimInvitationSchema — phone is E.164', () => {
 		expect(() =>
 			claimInvitationSchema.parse({ ...base, phone: '+6212' }),
 		).toThrow();
+	});
+});
+
+describe('InvitationService.claim — the invitation is used up (PH-UNDANG-F6)', () => {
+	test('marks the invitation accepted after the membership, before the session', async () => {
+		const raw = 'raw-claim-token';
+		const { service, invitations, users } = makeService({
+			user: makeUser(),
+		});
+		const order: string[] = [];
+		Object.assign(invitations, {
+			findByTokenHash: mock(() =>
+				Promise.resolve(makeInvitation({ tokenHash: hashToken(raw), orgRole: 'member,sales' })),
+			),
+		});
+		Object.assign(users, {
+			isUsernameAvailable: mock(() => Promise.resolve(true)),
+			isPhoneAvailable: mock(() => Promise.resolve(true)),
+			setClaimed: mock(() => Promise.resolve()),
+		});
+		invitations.markStatus = mock(() => {
+			order.push('markStatus');
+			return Promise.resolve();
+		});
+		const gateway = {
+			claimCredentials: mock(() => Promise.resolve()),
+			attachMembership: mock(() => {
+				order.push('attachMembership');
+				return Promise.resolve('Entragate');
+			}),
+			createSession: mock(() => {
+				order.push('createSession');
+				return Promise.resolve({ setCookie: [] });
+			}),
+		};
+		Object.assign(service as unknown as { authGateway: unknown }, { authGateway: gateway });
+
+		await service.claim(raw, { username: 'sari_uat', password: 'sari123456', phone: '+6281234500999' }, new Headers());
+
+		expect(invitations.markStatus).toHaveBeenCalledTimes(1);
+		const [id, status, claimedAt] = (invitations.markStatus as ReturnType<typeof mock>).mock.calls[0]!;
+		expect(id).toBe('inv-1');
+		expect(status).toBe('accepted');
+		expect(claimedAt).toBeInstanceOf(Date);
+		expect(order).toEqual(['attachMembership', 'markStatus', 'createSession']);
+	});
+
+	test('a failed membership attach leaves the invitation pending (retryable)', async () => {
+		const raw = 'raw-claim-token';
+		const { service, invitations, users } = makeService({ user: makeUser() });
+		Object.assign(invitations, {
+			findByTokenHash: mock(() => Promise.resolve(makeInvitation({ tokenHash: hashToken(raw) }))),
+		});
+		Object.assign(users, {
+			isUsernameAvailable: mock(() => Promise.resolve(true)),
+			isPhoneAvailable: mock(() => Promise.resolve(true)),
+			setClaimed: mock(() => Promise.resolve()),
+		});
+		Object.assign(service as unknown as { authGateway: unknown }, {
+			authGateway: {
+				claimCredentials: mock(() => Promise.resolve()),
+				attachMembership: mock(() => Promise.reject(new Error('attach failed'))),
+				createSession: mock(() => Promise.resolve({ setCookie: [] })),
+			},
+		});
+
+		await expect(
+			service.claim(raw, { username: 'sari_uat', password: 'sari123456', phone: '+6281234500999' }, new Headers()),
+		).rejects.toThrow('attach failed');
+		expect(invitations.markStatus).not.toHaveBeenCalled();
 	});
 });

@@ -1,4 +1,4 @@
-import { ImportFileError } from '../errors/hr.errors';
+import { ImportFileError } from './import.errors';
 import { MAX_IMPORT_BYTES } from './spreadsheet';
 
 /** One problem in an imported row; `code` is translated by the web admin. */

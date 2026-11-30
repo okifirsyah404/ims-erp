@@ -12,18 +12,12 @@ const auth = {
 	'login.submit': 'Login',
 	'login.submitting': 'Signing in…',
 	'login.invalidCredentials': 'Invalid email/username or password',
-	'login.orContinueWith': 'Or continue with',
-	'login.googleSignIn': 'Sign in with Google',
-	'login.lastUsed': 'Last used',
-	'login.googleNotRegistered':
-		'This Google account is not registered. Sign-in is by invitation only: ask an administrator to invite you.',
-	'login.accountNotActive':
-		'Your account is not active yet. Accept the invitation sent to your email first, or contact an administrator.',
+	'login.accountDeactivated': 'This account has been deactivated. Contact the owner.',
+	'login.invitationPending':
+		'This account is not set up yet. Open the invitation link sent to your email to finish it.',
 	'login.noAccess': 'This account has no access to the ERP. Contact an administrator.',
-	'login.googleNotLinked':
-		'An account with this email exists but Google is not connected to it. Sign in with your password, then connect Google in Account settings.',
 	'login.banned': 'This account has been blocked. Contact an administrator.',
-	'login.googleFailed': 'Google sign-in failed. Please try again.',
+	'login.tooManyAttempts': 'Too many sign-in attempts. Wait a few minutes, then try again.',
 
 	'forgot.title': 'Forgot your password?',
 	'forgot.subtitle': "Enter your email and we'll send you a reset link",

@@ -122,6 +122,12 @@ export class UserManagementRepository implements IUserManagementRepository {
 				email: input.email,
 				emailVerified: true,
 				status: 'pending',
+				// PH-UNDANG-F7: `auth.users` timestamps have no time zone and the
+				// database runs on Asia/Jakarta, so the column default `now()`
+				// stored Jakarta wall time that reads back 7 hours ahead. The app
+				// supplies the instant, like Better Auth does for its own rows.
+				createdAt: new Date(),
+				updatedAt: new Date(),
 			})
 			.returning({ id: users.id });
 		// A new row also stales the list cache.

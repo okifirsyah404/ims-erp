@@ -5,6 +5,7 @@ import {
 } from '@authorization/role-assignment';
 import { GLOBAL_ADMIN_ROLE, hasAppRole } from '@providers/better-auth/ac/admin-ac';
 import { domainPlugin } from '@http/plugin';
+import { fileOf, xlsxResponse } from '@shared/import';
 import { exportDate, exportTranslator, listWorkbook, xlsxDownload } from '@shared/export/list-export';
 import { EMPLOYEE_EXPORT_COLUMNS } from '../utils/employee-export-columns';
 import { created, ok, okPaginated } from '@http/response';
@@ -15,6 +16,7 @@ import {
 	createEmployeeSchema,
 	employeeListQuerySchema,
 	employeePickerQuerySchema,
+	inviteExistingEmployeeSchema,
 	idParamSchema,
 	updateEmployeeSchema,
 } from '../contracts/hr.contract';
@@ -114,6 +116,42 @@ export class EmployeeController {
 					// id/code/name — no PII beyond the list page.
 					erp: { permission: ['employee:read'] },
 					detail: { description: 'PIC candidates for the warehouse form (linked orgs + company-level)' },
+				},
+			)
+			// L-12-D: before `/:id`, so `import` is never read as an id.
+			.get('/import/template', async () => xlsxResponse(await service.employeeTemplate(), 'template-karyawan.xlsx'), {
+				erp: { permission: ['employee:create'] },
+				detail: { description: 'L-12-D: the employee import template (.xlsx)' },
+			})
+			.post(
+				'/import',
+				async ({ body, erp }) => ok(await service.importEmployees(contextFrom(erp), fileOf(body))),
+				{
+					erp: { permission: ['employee:create'] },
+					detail: { description: 'L-12-D: imports employees without a login into the caller organization; all rows or none, errors per row' },
+				},
+			)
+			.post(
+				'/:id/invite',
+				async ({ params, body, erp, request }) => {
+					const parsed = inviteExistingEmployeeSchema.parse(body ?? {});
+					// The same ladder as every invitation: HR cannot grant admin/hr/owner here.
+					if (parsed.organizationRoles?.length) {
+						const illegal = unassignableInviteRoles(roleAssignmentContext(erp), parsed.organizationRoles);
+						if (illegal.length > 0) throw new RoleNotAssignableError(illegal);
+					}
+					const ctx = contextFrom(erp);
+					return ok(
+						await service.inviteExisting(
+							{ ...ctx, actor: { ...ctx.actor, ip: request.headers.get('x-forwarded-for'), userAgent: request.headers.get('user-agent') } },
+							id(params),
+							parsed,
+						),
+					);
+				},
+				{
+					erp: { permission: ['employee:create'] },
+					detail: { description: 'L-12-D: sends the invitation of an employee without a login and links the login' },
 				},
 			)
 			.get(

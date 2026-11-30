@@ -61,19 +61,58 @@ async function getDataPaginated<T>(path: string): Promise<TPaginated<T>> {
 
 /* ------------------------------ tax types ------------------------------ */
 
+/**
+ * Tax kinds the server accepts (`TAX_TYPE_KINDS` in the backend tax schema,
+ * M10-1). `ppn_input` / `ppn_output` are the two PPN directions.
+ */
+export const TAX_TYPE_KINDS = ['ppn', 'pph', 'ppn_input', 'ppn_output', 'other'] as const;
+export type TTaxTypeKind = (typeof TAX_TYPE_KINDS)[number];
+
+/** Tax bases the server accepts (`TAX_BASE_TYPES`). */
+export const TAX_BASE_TYPES = ['gross', 'net', 'specific'] as const;
+export type TTaxBaseType = (typeof TAX_BASE_TYPES)[number];
+
 export type TTaxType = {
 	id: string;
 	organizationId: string | null;
 	code: string;
 	name: string;
-	taxType: string;
+	taxType: TTaxTypeKind;
 	rate: string;
-	baseType: string;
+	baseType: TTaxBaseType;
+	isInclusive: boolean;
+	effectiveFrom: string;
+	effectiveTo: string | null;
+	isActive: boolean;
+	/**
+	 * Locked (M10-1): already in force or referenced by a record, withholding,
+	 * receipt or payment. Rate, base and inclusive flag are then read-only.
+	 */
+	inUse: boolean;
+};
+
+/** Body of `POST /taxes`. */
+export type TTaxTypeCreateInput = {
+	code: string;
+	name: string;
+	taxType: TTaxTypeKind;
+	rate: string;
+	baseType: TTaxBaseType;
 	isInclusive: boolean;
 	effectiveFrom: string;
 	effectiveTo: string | null;
 	isActive: boolean;
 };
+
+/** Body of `PATCH /taxes/:id`: code, kind and start date are not editable. */
+export type TTaxTypePatch = Partial<{
+	name: string;
+	rate: string;
+	baseType: TTaxBaseType;
+	isInclusive: boolean;
+	effectiveTo: string | null;
+	isActive: boolean;
+}>;
 
 export type TTaxTypeListParams = { page: number; limit: number };
 
@@ -88,11 +127,11 @@ export function taxTypesQueryOptions(params: TTaxTypeListParams) {
 	});
 }
 
-export function createTaxType(input: Record<string, unknown>) {
+export function createTaxType(input: TTaxTypeCreateInput) {
 	return sendData<TTaxType>('/taxes', 'POST', input);
 }
 
-export function updateTaxType(id: string, input: Record<string, unknown>) {
+export function updateTaxType(id: string, input: TTaxTypePatch) {
 	return sendData<TTaxType>(`/taxes/${id}`, 'PATCH', input);
 }
 

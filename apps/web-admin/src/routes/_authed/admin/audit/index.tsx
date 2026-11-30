@@ -71,6 +71,9 @@ const AUDIT_ACTION_LABELS = {
 	'purchase_return.approved': 'audit.actions.purchase_return.approved',
 	'sales_return.approved': 'audit.actions.sales_return.approved',
 	'stock_adjustment.approved': 'audit.actions.stock_adjustment.approved',
+	// M06-2: every borrowing approval (and the implicit one at issue) is audited.
+	'borrowing.approved': 'audit.actions.borrowing.approved',
+	'borrowing.cancelled': 'audit.actions.borrowing.cancelled',
 	'leave.approved': 'audit.actions.leave.approved',
 	'overtime.approved': 'audit.actions.overtime.approved',
 	// M09-3 (OB7): the other payment transitions.
@@ -82,6 +85,8 @@ const AUDIT_ACTION_LABELS = {
 	'accounting_period.closed': 'audit.actions.accounting_period.closed',
 	'accounting_period.locked': 'audit.actions.accounting_period.locked',
 	'accounting_period.reopened': 'audit.actions.accounting_period.reopened',
+	// M09-7 (K1): an owner approving the settlement of their own advance.
+	'expense_settlement.approved': 'audit.actions.expense_settlement.approved',
 } as const;
 
 type TAuditActionKey = keyof typeof AUDIT_ACTION_LABELS;
@@ -107,9 +112,11 @@ const TARGET_TYPES = [
 	'purchase_return',
 	'sales_return',
 	'stock_adjustment',
+	'borrowing',
 	'leave_request',
 	'overtime_request',
 	'accounting_period',
+	'expense_settlement',
 ] as const;
 
 /** Remembers that the how-to panel was hidden (RF-29), per browser. */
@@ -245,6 +252,9 @@ function AuditPage() {
 							)}
 							{meta.self_approved === true && (
 								<Badge variant='outline'>{t('audit.meta.selfApproved')}</Badge>
+							)}
+							{meta.cancelled_by_owner === true && (
+								<Badge variant='outline'>{t('audit.meta.cancelledByOwner')}</Badge>
 							)}
 						</div>
 					);

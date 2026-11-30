@@ -9,6 +9,11 @@ export type SidebarItem = {
 	 * `useTranslation` — these item lists are module-level constants.
 	 */
 	titleKey: NavKey;
+	/**
+	 * Optional `nav` key of a one-line "what is this for" hint (RF-28, M10-1):
+	 * a tooltip on desktop, a muted line under the name on a phone.
+	 */
+	hintKey?: NavKey;
 	url?: string;
 	icon?: LucideIcon;
 	isActive?: boolean;

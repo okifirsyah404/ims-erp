@@ -45,6 +45,7 @@ const api: Record<keyof typeof en, string> = {
 	'sales.quotationVatReason': 'Tarif PPN di master pajak {{percent}}%. Isi alasan bila memakai tarif lain.',
 	'sales.quotationNotFound': 'Penawaran tidak ditemukan',
 	'procurement.supplierNotFound': 'Pemasok tidak ditemukan',
+	'procurement.supplierTaxIdTaken': 'NPWP {{taxId}} sudah dipakai pemasok lain',
 	'procurement.supplierCodeTaken': 'Kode pemasok {{code}} sudah dipakai',
 	'procurement.supplierAlreadyActive': 'Pemasok sudah aktif',
 	'procurement.supplierAlreadyInactive': 'Pemasok sudah nonaktif',
@@ -198,6 +199,7 @@ const api: Record<keyof typeof en, string> = {
 	'sales.selfApproval': 'Penawaran buatan Anda harus disetujui rekan Penjualan atau Pemilik',
 
 	'crm.customerNotFound': 'Pelanggan tidak ditemukan',
+	'crm.customerTaxIdTaken': 'NPWP {{taxId}} sudah dipakai perusahaan lain',
 	'crm.customerCodeTaken': 'Kode pelanggan {{code}} sudah dipakai',
 	'crm.customerAlreadyActive': 'Pelanggan sudah aktif',
 	'crm.customerAlreadyInactive': 'Pelanggan sudah nonaktif',
@@ -441,8 +443,9 @@ const api: Record<keyof typeof en, string> = {
 	'auth.ownerGrantRequired':
 		'Hanya pemilik organisasi yang dapat memberikan peran pemilik',
 	'auth.roleNotGrantable': 'Peran tidak dapat diberikan: {{roles}}',
-	'auth.accountNotActive':
-		'Akun ini belum aktif. Terima undangan Anda terlebih dahulu, atau hubungi administrator.',
+	'auth.accountDeactivated': 'Akun ini dinonaktifkan. Hubungi Pemilik.',
+	'auth.invitationPending':
+		'Akun ini belum siap dipakai. Selesaikan undangan dari tautan yang dikirim ke email Anda.',
 	'auth.webAdminAccessDenied':
 		'Akun ini tidak memiliki akses ke ERP. Hubungi administrator.',
 
@@ -476,7 +479,11 @@ const api: Record<keyof typeof en, string> = {
 	'assets.guestIdentityIncomplete':
 		'Peminjam tamu belum melengkapi data identitas wajib',
 	'assets.borrowingSelfApprovalForbidden':
-		'Anda tidak dapat menyetujui peminjaman Anda sendiri',
+		'Pengajuan peminjaman buatan Anda harus disetujui rekan atau Pemilik',
+	'assets.borrowingSelfIssueForbidden':
+		'Anda tidak dapat menyerahkan pengajuan yang Anda buat sebelum disetujui rekan atau Pemilik',
+	'assets.borrowingCancelForbidden':
+		'Hanya pembuat pengajuan atau Pemilik yang dapat membatalkannya',
 	'licensing.notFound.application': 'Aplikasi tidak ditemukan',
 	'licensing.notFound.contract': 'Kontrak lisensi tidak ditemukan',
 	'licensing.notFound.key': 'Kunci lisensi tidak ditemukan',
@@ -551,10 +558,10 @@ const api: Record<keyof typeof en, string> = {
 	'hr.salary.locked': 'Ringkasan gaji ini sudah disetujui dan terkunci',
 	'hr.salary.nothingToApprove': 'Tidak ada draf ringkasan gaji di periode ini',
 	'hr.salary.netNegative': 'Potongan lebih besar dari pendapatan',
-	'hr.import.type': 'Unggah file .xlsx atau .csv',
-	'hr.import.size': 'Ukuran file lebih dari 2 MB',
-	'hr.import.empty': 'File tidak berisi baris data',
-	'hr.import.tooMany': 'File berisi lebih dari 2000 baris',
+	'import.type': 'Unggah file .xlsx atau .csv',
+	'import.size': 'Ukuran file lebih dari 2 MB',
+	'import.empty': 'File tidak berisi baris data',
+	'import.tooMany': 'File berisi lebih dari 2000 baris',
 	'hr.attendanceTimes': 'Jam pulang lebih awal dari jam masuk',
 	'hr.attendance.leaveOwned': 'Hari ini dicatat oleh cuti yang disetujui; batalkan cutinya',
 	'hr.attendance.duplicate': 'Karyawan sudah memiliki data absensi pada tanggal ini',
@@ -576,6 +583,8 @@ const api: Record<keyof typeof en, string> = {
 	'accounting.taxTypeOverlap':
 		'Periode berlaku bertabrakan dengan tarif yang ada untuk kode pajak ini',
 	'accounting.taxTypeInUse': 'Jenis pajak masih digunakan',
+	'accounting.taxTypeLocked':
+		'Tarif ini sudah berlaku atau sudah dipakai. Buat baris tarif baru dengan tanggal berlaku baru.',
 	'accounting.taxRateNotFound': 'Tidak ada tarif pajak aktif untuk tanggal ini',
 	'accounting.taxRecordNotFound': 'Catatan pajak tidak ditemukan',
 	'accounting.taxRecordPeriodTaken':
@@ -769,7 +778,9 @@ const api: Record<keyof typeof en, string> = {
 	'accounting.advanceNotFound': 'Uang muka karyawan tidak ditemukan',
 	'accounting.settlementNotFound': 'Pertanggungjawaban tidak ditemukan',
 	'accounting.advanceTransition': 'Tidak bisa berpindah dari {{from}} ke {{to}}',
-	'accounting.advanceSameActor': 'Langkah ini harus dilakukan pengguna lain',
+	'accounting.advanceSameActor': 'Hanya Pemilik yang boleh menyetujui kasbon atau pertanggungjawabannya sendiri',
+	'accounting.advanceNoActiveTask': 'Kasbon hanya untuk karyawan yang punya tugas proyek aktif',
+	'accounting.advanceUnsettled': 'Kasbon {{code}} belum dipertanggungjawabkan. Selesaikan dulu sebelum mengajukan kasbon baru.',
 	'accounting.settlementAdvanceInvalid': 'Uang muka harus sudah dicairkan dan tidak punya pertanggungjawaban lain yang masih terbuka',
 	'payment.allocationMixed': 'Satu pembayaran tidak boleh mencampur faktur/tagihan, klaim, dan uang muka',
 	'accounting.employeePaymentVoid': 'Pembayaran klaim, uang muka, dan pertanggungjawaban belum bisa dibatalkan; koreksi dengan pembayaran baru',

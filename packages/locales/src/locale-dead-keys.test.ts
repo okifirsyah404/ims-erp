@@ -74,6 +74,9 @@ const DYNAMIC_PREFIXES = [
 	'projects:costs.paymentSource.',
 	'tax:coretax.statusValue.',
 	'tax:pph21.importError.',
+	// Tax kinds and bases are server vocabularies (M10-1).
+	'tax:types.kindValue.',
+	'tax:types.baseValue.',
 	'finance:openingSubledger.error.',
 	'finance:openingSubledger.ledgerName.',
 	'finance:statement.amountModeValue.',
@@ -190,7 +193,9 @@ const DYNAMIC_PREFIXES = [
 	// M08 records: server values composed into label keys.
 	'hr:request.status.',
 	'hr:request.done.',
-	'hr:import.error.',
+	'common:import.error.',
+	// L-12-D: the import button hint per list.
+	'common:import.hint.',
 	'hr:taskStatus.',
 	'hr:salary.state.',
 	'licensing:keys.source.',
@@ -236,7 +241,7 @@ const DYNAMIC_PREFIXES = [
 	'hr.leave.',
 	'hr.requestState.',
 	'hr.salary.',
-	'hr.import.',
+	'import.',
 	'accounting.terImport.',
 	'hr.payroll.',
 	'accounting.openingSubledgerFile.',

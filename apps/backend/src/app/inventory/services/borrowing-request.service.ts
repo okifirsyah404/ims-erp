@@ -18,7 +18,10 @@ import {
 	ITEM_REPOSITORY_TOKEN,
 	TOOL_SET_ITEM_REPOSITORY_TOKEN,
 } from '../constants/di';
+import { EXPORTED_WAREHOUSE_SERVICE_TOKEN } from '@app/warehouse/constants/di';
+import type { ExportedWarehouseService } from '@app/warehouse/services/exported-warehouse.service';
 import type {
+	TBorrowableUnit,
 	TBorrowingActor,
 	TBorrowingCreateInput,
 	TBorrowingRequestListItem,
@@ -31,6 +34,7 @@ import type {
 	IBorrowingRepository,
 	IBorrowingRequestEventRepository,
 	IBorrowingRequestRepository,
+	TBorrowableUnitPaginationRequest,
 	TBorrowingItemInput,
 	TBorrowingRequestPaginationRequest,
 } from '../contracts/borrowing.repository.interface';
@@ -38,6 +42,7 @@ import type { IItemRepository } from '../contracts/item.repository.interface';
 import type { IToolSetItemRepository } from '../contracts/item-operations.repository.interface';
 import {
 	BorrowerIdentityError,
+	BorrowingCancelForbiddenError,
 	BorrowingHasNoItemsError,
 	BorrowingNotFoundError,
 	BorrowingSelfApprovalForbiddenError,
@@ -46,8 +51,22 @@ import {
 	UnitNotAvailableError,
 	UnitNotOnBorrowingError,
 } from '../errors/borrowing.errors';
+import type { TTx } from '@drizzle/types';
+import { decideMakerChecker, OWNER_ROLE, type TMakerCheckerVerdict } from '@shared/approval/maker-checker';
 import { AuditWriter } from '@shared/audit';
 import type { InventoryNumberingService } from './inventory-numbering.service';
+
+/**
+ * Meta of a `borrowing.approved` audit row (M06-2): the owner approving their
+ * own request is marked `self_approved` (K1, OA7 form a). Shared with the
+ * implicit approval at issue (`BorrowingService.issue`).
+ */
+export function approvalAuditMeta(
+	verdict: Exclude<TMakerCheckerVerdict, 'refused'>,
+	meta: Record<string, unknown>,
+): Record<string, unknown> {
+	return verdict === 'self' ? AuditWriter.selfApproved(meta) : meta;
+}
 
 /**
  * Legal status edges of a borrowing request (D19, ADR-0024 Q26).
@@ -105,7 +124,47 @@ export class BorrowingRequestService {
 		private readonly audit: AuditWriter,
 		@inject(TRANSACTION_RUNNER_TOKEN)
 		private readonly transactions: ITransactionRunner,
+		@inject(EXPORTED_WAREHOUSE_SERVICE_TOKEN)
+		private readonly warehouses: Pick<ExportedWarehouseService, 'getNameMap' | 'getStorageNameMap'>,
 	) {}
+
+	/**
+	 * One page of units the caller may request (M06-1, OD1/X7).
+	 *
+	 * @remarks
+	 * Guarded by `asset_borrowing:create`, not `asset:read`: a technician sees
+	 * what can be borrowed and where it is, never what it is worth. Warehouse and
+	 * storage names come from the warehouse module's exported service.
+	 */
+	async listAvailableUnits(
+		request: TBorrowableUnitPaginationRequest,
+	): Promise<TPaginationResult<TBorrowableUnit>> {
+		const result = await this.borrowingItems.paginateBorrowableUnits(request);
+		const warehouseIds = [
+			...new Set(result.data.flatMap((row) => (row.warehouseId ? [row.warehouseId] : []))),
+		];
+		const storageIds = [
+			...new Set(result.data.flatMap((row) => (row.storageId ? [row.storageId] : []))),
+		];
+		const [warehouseNames, storageNames] = await Promise.all([
+			this.warehouses.getNameMap(warehouseIds),
+			this.warehouses.getStorageNameMap(storageIds),
+		]);
+		return {
+			...result,
+			data: result.data.map((row) => ({
+				id: row.id,
+				code: row.code,
+				name: row.name,
+				serialNumber: row.serialNumber,
+				warehouseId: row.warehouseId,
+				storageId: row.storageId,
+				locationDescription: row.locationDescription,
+				warehouseName: row.warehouseId ? (warehouseNames.get(row.warehouseId) ?? null) : null,
+				storageName: row.storageId ? (storageNames.get(row.storageId) ?? null) : null,
+			})),
+		};
+	}
 
 	/** One page of requests for a tenant, each with a display photo. */
 	async paginate(
@@ -251,23 +310,43 @@ export class BorrowingRequestService {
 	/**
 	 * `requested -> approved`.
 	 *
-	 * @throws {BorrowingSelfApprovalForbiddenError} When the approver raised it and has no bypass
+	 * @remarks
+	 * M06-2 (K1, ADR-0006 item 6): the requester approves their own request
+	 * only when they are the owner. Every approval writes `borrowing.approved`
+	 * on the approval's transaction; the owner's self-approval carries
+	 * `meta.self_approved = true`.
+	 *
+	 * @throws {BorrowingSelfApprovalForbiddenError} When the requester approves their own request and is not the owner
 	 */
 	async approve(id: string, organizationId: string, actor: TBorrowingActor): Promise<TBorrowingView> {
 		const request = await this.requireRequest(id, organizationId);
 		// Checked before the edge so the refusal is a specific 403, not a
 		// generic transition error - mirrors the adjustment workflow.
-		if (
-			!actor.canApprove &&
-			request.requestedBy !== null &&
-			request.requestedBy === actor.actorUserId
-		) {
-			throw new BorrowingSelfApprovalForbiddenError();
-		}
-		await this.transition(id, organizationId, 'approved', {
-			approvedBy: actor.actorUserId,
-			approvedAt: new Date(),
-		}, actor.actorUserId);
+		const verdict = decideMakerChecker({
+			makerUserId: request.requestedBy,
+			approver: { userId: actor.actorUserId, roles: actor.roles },
+		});
+		if (verdict === 'refused') throw new BorrowingSelfApprovalForbiddenError();
+		const auditMeta = approvalAuditMeta(verdict, { code: request.code, from: request.status, to: 'approved' });
+		await this.transition(
+			id,
+			organizationId,
+			'approved',
+			{ approvedBy: actor.actorUserId, approvedAt: new Date() },
+			actor.actorUserId,
+			(tx) =>
+				this.audit.recordInTx(
+					{
+						actor: { userId: actor.actorUserId },
+						action: 'borrowing.approved',
+						targetType: 'borrowing',
+						targetId: id,
+						organizationId,
+						meta: auditMeta,
+					},
+					tx,
+				),
+		);
 		return this.getById(id, organizationId, actor);
 	}
 
@@ -278,13 +357,17 @@ export class BorrowingRequestService {
 	}
 
 	/**
-	 * Cancels a request that has not been issued. Only the requester may cancel;
-	 * a request with a borrowing is never cancelled (return the items instead).
+	 * Cancels a request that has not been issued. The requester or the owner
+	 * may cancel (M06-2); a request with a borrowing is never cancelled (return
+	 * the items instead).
+	 *
+	 * @throws {BorrowingCancelForbiddenError} When someone else raised it and the caller is not the owner
 	 */
 	async cancel(id: string, organizationId: string, actor: TBorrowingActor): Promise<TBorrowingView> {
 		const request = await this.requireRequest(id, organizationId);
-		if (request.requestedBy !== null && request.requestedBy !== actor.actorUserId) {
-			throw new BorrowingSelfApprovalForbiddenError();
+		const ownRequest = request.requestedBy === null || request.requestedBy === actor.actorUserId;
+		if (!ownRequest && !actor.roles.includes(OWNER_ROLE)) {
+			throw new BorrowingCancelForbiddenError();
 		}
 		if (await this.borrowings.findByRequestId(id)) {
 			throw new BorrowingTransitionError(request.status, 'cancelled');
@@ -296,7 +379,8 @@ export class BorrowingRequestService {
 			targetType: 'borrowing',
 			targetId: id,
 			organizationId,
-			meta: { code: request.code },
+			// Marks the owner cancelling a request someone else raised.
+			meta: ownRequest ? { code: request.code } : { code: request.code, cancelled_by_owner: true },
 		});
 		return this.getById(id, organizationId, actor);
 	}
@@ -343,13 +427,17 @@ export class BorrowingRequestService {
 
 	/* ------------------------------------------------------------------ */
 
-	/** Applies one status change with an optimistic guard and records its event. */
+	/**
+	 * Applies one status change with an optimistic guard and records its event.
+	 * `inTx` runs last on the same transaction (the mandatory audit row).
+	 */
 	private async transition(
 		id: string,
 		organizationId: string,
 		to: BorrowingRequestStatus,
 		data: Partial<TBorrowingRequestInsert>,
 		actorUserId: string,
+		inTx?: (tx: TTx) => Promise<void>,
 	): Promise<void> {
 		const request = await this.requireRequest(id, organizationId);
 		if (!isLegalRequestTransition(request.status, to)) {
@@ -373,6 +461,7 @@ export class BorrowingRequestService {
 				},
 				tx,
 			);
+			if (inTx) await inTx(tx);
 		});
 	}
 

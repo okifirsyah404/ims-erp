@@ -6,9 +6,17 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Field, FieldLabel } from '@ims-erp/ui/components/field';
 import { Input } from '@ims-erp/ui/components/input';
 import { toast } from '@/components/toast';
-import { downloadTemplate, type TImportResult } from '@/lib/hr-records-api';
+import { downloadFile } from '@/lib/download';
 
-type TImportErrorCode =
+/** One problem in an imported row; `code` is a `common:import.error.*` key. */
+export type TImportRowError = { row: number; code: string; value: string };
+
+/** Outcome of an all-or-nothing import. */
+export type TImportResult = { imported: number; errors: TImportRowError[] };
+
+/** Every row error code the server reports (`common:import.error.<code>`). */
+export type TImportErrorCode =
+	| 'employeeAmbiguous'
 	| 'employeeUnknown'
 	| 'employeeInactive'
 	| 'dateInvalid'
@@ -18,11 +26,39 @@ type TImportErrorCode =
 	| 'leaveDay'
 	| 'amountInvalid'
 	| 'salaryLocked'
-	| 'netNegative';
+	| 'netNegative'
+	| 'codeInvalid'
+	| 'codeTaken'
+	| 'nameInvalid'
+	| 'typeInvalid'
+	| 'taxIdInvalid'
+	| 'taxIdTaken'
+	| 'emailInvalid'
+	| 'emailTaken'
+	| 'phoneInvalid'
+	| 'valueInvalid'
+	| 'skuInvalid'
+	| 'skuTaken'
+	| 'kindInvalid'
+	| 'unitInvalid'
+	| 'warrantyInvalid'
+	| 'yesNoInvalid'
+	| 'serialNeedsStock'
+	| 'warehouseUnknown'
+	| 'warehouseMixed'
+	| 'productUnknown'
+	| 'notStockTracked'
+	| 'serialized'
+	| 'quantityInvalid'
+	| 'ptkpInvalid'
+	| 'workTypeInvalid'
+	| 'placementInvalid'
+	| 'freelanceNotImported';
 
 /**
- * Uploads a filled HR template. All rows or none: when the server reports
- * problems they are listed by spreadsheet row and nothing is saved.
+ * Uploads a filled import template (HR records, L-12-D opening data). All
+ * rows or none: when the server reports problems they are listed by
+ * spreadsheet row and nothing is saved.
  */
 export function ImportDialog({
 	open,
@@ -41,7 +77,7 @@ export function ImportDialog({
 	onImport: (file: File) => Promise<TImportResult>;
 	onDone: () => void;
 }) {
-	const { t } = useTranslation(['hr', 'common']);
+	const { t } = useTranslation(['common']);
 	const [file, setFile] = useState<File | null>(null);
 	const [result, setResult] = useState<TImportResult | null>(null);
 	const [busy, setBusy] = useState(false);
@@ -66,7 +102,7 @@ export function ImportDialog({
 							const outcome = await onImport(file);
 							setResult(outcome);
 							if (outcome.errors.length === 0) {
-								toast.success(t('hr:import.done', { count: outcome.imported }));
+								toast.success(t('common:import.done', { count: outcome.imported }));
 								onDone();
 								close(false);
 							}
@@ -78,22 +114,22 @@ export function ImportDialog({
 					}}
 				>
 					<DialogHeader>
-						<DialogTitle>{t('hr:import.title')}</DialogTitle>
-						<DialogDescription>{t('hr:import.hint')}</DialogDescription>
+						<DialogTitle>{t('common:import.title')}</DialogTitle>
+						<DialogDescription>{t('common:import.hint')}</DialogDescription>
 					</DialogHeader>
 					<div className='flex flex-col gap-4 py-4'>
 						<Button
 							type='button'
 							variant='outline'
 							className='self-start'
-							onClick={() => void downloadTemplate(templatePath, templateName).catch(() => toast.error(t('common:error.failed')))}
+							onClick={() => void downloadFile(templatePath, templateName).catch(() => toast.error(t('common:error.failed')))}
 						>
 							{templateLabel}
 						</Button>
 						<Field>
-							<FieldLabel htmlFor='hr-import-file'>{t('hr:import.file')}</FieldLabel>
+							<FieldLabel htmlFor='import-file'>{t('common:import.file')}</FieldLabel>
 							<Input
-								id='hr-import-file'
+								id='import-file'
 								type='file'
 								accept='.xlsx,.csv'
 								required
@@ -105,11 +141,11 @@ export function ImportDialog({
 						</Field>
 						{result && result.errors.length > 0 && (
 							<div className='rounded-md border border-destructive/40 p-3 text-sm' role='alert'>
-								<p className='mb-2 font-medium text-destructive'>{t('hr:import.failed')}</p>
+								<p className='mb-2 font-medium text-destructive'>{t('common:import.failed')}</p>
 								<ul className='max-h-56 list-disc overflow-auto pl-5'>
 									{result.errors.map((error, index) => (
 										<li key={index}>
-											{t('hr:import.row', { row: error.row })}: {t(`hr:import.error.${error.code as TImportErrorCode}`)}
+											{t('common:import.row', { row: error.row })}: {t(`common:import.error.${error.code as TImportErrorCode}`)}
 											{error.value && <span className='text-muted-foreground'> ({error.value})</span>}
 										</li>
 									))}
@@ -122,7 +158,7 @@ export function ImportDialog({
 							{t('common:action.cancel')}
 						</Button>
 						<Button type='submit' disabled={busy || !file}>
-							{t('hr:import.submit')}
+							{t('common:import.submit')}
 						</Button>
 					</DialogFooter>
 				</form>

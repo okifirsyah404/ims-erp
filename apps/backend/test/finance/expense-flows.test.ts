@@ -195,7 +195,7 @@ function makeHarness(employeeStatus = 'active') {
 	const employees = {
 		findEmployeeById: async (id: string) =>
 			id === 'emp-1'
-				? { id, organizationId: ORG, employmentStatus: employeeStatus }
+				? { id, organizationId: ORG, employmentStatus: employeeStatus, userId: null }
 				: null,
 	};
 

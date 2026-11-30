@@ -304,6 +304,13 @@ export function BorrowingDetail({ borrowingId }: { borrowingId: string }) {
 				</div>
 			</div>
 
+			{status === 'requested' ? (
+				// RF-28–RF-34 (M06-2, K1): who may approve, before the click is refused.
+				<p className='text-sm text-muted-foreground'>
+					{t('assets:borrowings.approvalHint')}
+				</p>
+			) : null}
+
 			<BorrowerCard borrowing={data} />
 
 			<Card>

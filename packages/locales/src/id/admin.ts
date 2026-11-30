@@ -165,6 +165,7 @@ const admin_: Record<keyof typeof admin, string> = {
 	'audit.meta.roleChange': '{{oldRoles}} → {{newRoles}}',
 	'audit.meta.removedRoles': 'Peran yang dimiliki: {{roles}}',
 	'audit.meta.selfApproved': 'Disetujui oleh pembuat',
+	'audit.meta.cancelledByOwner': 'Dibatalkan oleh Pemilik',
 	'audit.meta.fromUsersPage': 'lewat halaman Pengguna',
 	'audit.actions.invitation.sent': 'Undangan dikirim',
 	'audit.actions.invitation.resent': 'Undangan dikirim ulang',
@@ -194,6 +195,8 @@ const admin_: Record<keyof typeof admin, string> = {
 	'audit.actions.purchase_return.approved': 'Retur pembelian disetujui',
 	'audit.actions.sales_return.approved': 'Retur penjualan disetujui',
 	'audit.actions.stock_adjustment.approved': 'Penyesuaian stok disetujui',
+	'audit.actions.borrowing.approved': 'Peminjaman disetujui',
+	'audit.actions.borrowing.cancelled': 'Peminjaman dibatalkan',
 	'audit.actions.leave.approved': 'Cuti disetujui',
 	'audit.actions.overtime.approved': 'Lembur disetujui',
 	'audit.actions.payment.created': 'Draf pembayaran dibuat',
@@ -203,6 +206,7 @@ const admin_: Record<keyof typeof admin, string> = {
 	'audit.actions.accounting_period.closed': 'Periode ditutup',
 	'audit.actions.accounting_period.locked': 'Periode dikunci',
 	'audit.actions.accounting_period.reopened': 'Periode dibuka kembali',
+	'audit.actions.expense_settlement.approved': 'Pertanggungjawaban kasbon disetujui',
 
 	// Ubah peran dari tabel pengguna (M12-14): pengganti kunci `memberEdit.*`.
 	'users.editRoles': 'Ubah peran',

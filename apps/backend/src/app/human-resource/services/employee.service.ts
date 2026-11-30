@@ -1,4 +1,7 @@
-import { type ITransactionRunner, TRANSACTION_RUNNER_TOKEN } from '@providers/database/transaction-runner';
+import { assertImportFile, cellsOf, ImportFileError, MAX_IMPORT_ROWS, readRows, rowIssues, templateWorkbook, type TImportResult, type TRowError } from '@shared/import';
+import type { z } from 'zod';
+import { employeeBaseSchema } from '../contracts/hr.contract';
+import { inTransaction, type ITransactionRunner, TRANSACTION_RUNNER_TOKEN } from '@providers/database/transaction-runner';
 import type { AuditWriter } from '@shared/audit';
 import { collectPages } from '@shared/export/list-export';
 import { recordExport } from '@shared/export/record-export';
@@ -59,7 +62,7 @@ function masked(ctx: TEmployeeContext, dto: TEmployeeDto): TEmployeeDto {
 	return { ...dto, nationalId: maskTail(dto.nationalId ?? null), taxId: maskTail(dto.taxId ?? null) } as TEmployeeDto;
 }
 
-import { jakartaDate, personalPatchFrom, withPersonalFields, freelanceFields } from './employee.mappers';
+import { jakartaDate, personalPatchFrom, toRow, withPersonalFields, freelanceFields } from './employee.mappers';
 import { maskTail } from '../utils/hr';
 
 /**
@@ -78,6 +81,15 @@ import { maskTail } from '../utils/hr';
  * **Roles**: the employee row carries none. Permissions come exclusively
  * from the caller's Better Auth organization membership.
  */
+/** L-12-D: columns of the employee import template, in order. */
+export const EMPLOYEE_IMPORT_COLUMNS = ['kode', 'nama', 'panggilan', 'email', 'telepon', 'nik', 'npwp', 'ptkp', 'bpjs_kesehatan', 'bpjs_ketenagakerjaan', 'jenis', 'tipe_kerja', 'penempatan', 'tanggal_masuk'] as const;
+
+/** Employment type words a sheet may use (Indonesian or the stored value). */
+const EMPLOYMENT_TYPE_WORDS: Record<string, string> = { '': 'permanent', tetap: 'permanent', permanent: 'permanent', kontrak: 'contract', contract: 'contract', percobaan: 'probation', probation: 'probation', magang: 'internship', internship: 'internship', 'alih daya': 'outsourced', alih_daya: 'outsourced', outsourced: 'outsourced', freelance: 'freelance' };
+
+/** Placement words (B-45). */
+const PLACEMENT_WORDS: Record<string, string> = { '': 'office', kantor: 'office', office: 'office', lapangan: 'field', field: 'field' };
+
 @injectable()
 export class EmployeeService {
 	constructor(
@@ -229,6 +241,109 @@ export class EmployeeService {
 				userAgent: ctx.actor.userAgent ?? undefined,
 			},
 		)).employee;
+	}
+
+	/** The employee import template (L-12-D): headers and one example row. */
+	employeeTemplate(): Promise<Uint8Array> {
+		return templateWorkbook('Karyawan', [...EMPLOYEE_IMPORT_COLUMNS], [
+			['', 'Budi Santoso', 'Budi', 'budi@contoh.co.id', '081234567890', '3171234567890001', '', 'TK/0', '', '', 'tetap', 'onsite', 'kantor', '2026-01-05'],
+		]);
+	}
+
+	/**
+	 * Imports employees from a filled template (L-12-D, NM-1): all rows or
+	 * none, into the caller's organization, **without a login**: each one is
+	 * invited later from its page (`inviteExisting`). Freelancers need a rate
+	 * and are added from the form. Personal fields that live on the login
+	 * (gender, birth date, marital status) are filled after the invite.
+	 */
+	async importEmployees(ctx: TEmployeeContext, file: unknown): Promise<TImportResult> {
+		const organizationId = ctx.organizationId;
+		if (organizationId === null) throw new CompanyEmployeeForbiddenError();
+		const rows = await readRows(assertImportFile(file));
+		if (rows.length === 0) throw new ImportFileError('empty');
+		if (rows.length > MAX_IMPORT_ROWS) throw new ImportFileError('tooMany');
+		const errors: TRowError[] = [];
+		const valid: { row: number; body: z.output<typeof employeeBaseSchema> }[] = [];
+		const seenCode = new Set<string>();
+		const seenEmail = new Set<string>();
+		for (const { row, cells: raw } of rows) {
+			const cells = cellsOf(EMPLOYEE_IMPORT_COLUMNS, raw);
+			const parsed = employeeBaseSchema.safeParse({
+				employeeCode: cells.kode,
+				fullName: cells.nama,
+				nickname: cells.panggilan || null,
+				email: cells.email || null,
+				phone: cells.telepon || null,
+				nationalId: cells.nik || null,
+				taxId: cells.npwp || null,
+				ptkpStatus: cells.ptkp ? cells.ptkp.toUpperCase() : null,
+				bpjsHealthNumber: cells.bpjs_kesehatan || null,
+				bpjsEmploymentNumber: cells.bpjs_ketenagakerjaan || null,
+				employmentType: EMPLOYMENT_TYPE_WORDS[cells.jenis.toLowerCase()] ?? cells.jenis,
+				workType: cells.tipe_kerja === '' ? undefined : cells.tipe_kerja.toLowerCase(),
+				placement: PLACEMENT_WORDS[cells.penempatan.toLowerCase()] ?? cells.penempatan,
+				hireDate: cells.tanggal_masuk || null,
+			});
+			if (!parsed.success) {
+				errors.push(
+					...rowIssues(
+						row,
+						parsed.error,
+						{ fullName: cells.nama, email: cells.email, ptkpStatus: cells.ptkp, employmentType: cells.jenis, workType: cells.tipe_kerja, placement: cells.penempatan, hireDate: cells.tanggal_masuk, employeeCode: cells.kode },
+						{ fullName: 'nameInvalid', email: 'emailInvalid', ptkpStatus: 'ptkpInvalid', employmentType: 'typeInvalid', workType: 'workTypeInvalid', placement: 'placementInvalid', hireDate: 'dateInvalid', employeeCode: 'codeInvalid' },
+					),
+				);
+				continue;
+			}
+			const body = parsed.data;
+			if (body.employmentType === 'freelance') {
+				errors.push({ row, code: 'freelanceNotImported', value: cells.jenis });
+				continue;
+			}
+			if (body.employeeCode && seenCode.has(body.employeeCode.toUpperCase())) errors.push({ row, code: 'duplicate', value: cells.kode });
+			if (body.email && seenEmail.has(body.email.toLowerCase())) errors.push({ row, code: 'duplicate', value: cells.email });
+			if (body.employeeCode) seenCode.add(body.employeeCode.toUpperCase());
+			if (body.email) seenEmail.add(body.email.toLowerCase());
+			valid.push({ row, body });
+		}
+		for (const { row, body } of valid) {
+			if (body.employeeCode && (await this.repository.codeTaken(organizationId, body.employeeCode))) errors.push({ row, code: 'codeTaken', value: body.employeeCode });
+			if (body.email && (await this.repository.findByEmail(body.email))) errors.push({ row, code: 'emailTaken', value: body.email });
+		}
+		if (errors.length > 0) return { imported: 0, errors: errors.sort((a, b) => a.row - b.row) };
+		await inTransaction(this.transactions, async (tx) => {
+			for (const { body } of valid) {
+				const employeeCode = body.employeeCode ?? (await this.nextCode(tx));
+				await this.repository.insert({ ...toRow(body), employeeCode, organizationId, userId: null, createdAt: new Date() }, tx);
+			}
+		});
+		return { imported: valid.length, errors: [] };
+	}
+
+	/**
+	 * L-12-D: sends the invitation of an employee without a login (an
+	 * imported one) and links the login. The email comes from the body or the
+	 * employee record; organization roles follow the invite ladder (checked
+	 * by the controller).
+	 */
+	async inviteExisting(ctx: TEmployeeContext, id: string, body: { email?: string | null; organizationRoles?: import('../contracts/hr.contract').TCreateEmployee['organizationRoles'] }): Promise<TEmployeeDto> {
+		const row = await this.repository.findById(id);
+		if (!row) throw new EmployeeNotFoundError();
+		if (row.organizationId === null && !ctx.isPlatformAdmin) throw new CompanyEmployeeForbiddenError();
+		if (row.organizationId !== null && ctx.organizationId !== null && row.organizationId !== ctx.organizationId) throw new EmployeeNotFoundError();
+		if (row.userId) throw new EmployeeInviteError('The employee already has a login');
+		const email = (body.email ?? row.email ?? '').trim().toLowerCase();
+		if (!email) throw new EmployeeInviteError('An email is required to invite the employee');
+		const holder = await this.repository.findByEmail(email);
+		if (holder && holder.id !== row.id) throw new EmployeeEmailTakenError();
+		const { employee } = await this.inviteService.inviteExisting(row, email, body.organizationRoles, {
+			userId: ctx.actor.userId,
+			email: ctx.actor.email,
+			ip: ctx.actor.ip ?? undefined,
+			userAgent: ctx.actor.userAgent ?? undefined,
+		});
+		return this.withPersonal(employee).then((dto) => masked(ctx, dto));
 	}
 
 	/** Patch of mutable fields; identity columns (`user_id`, org) never change. */

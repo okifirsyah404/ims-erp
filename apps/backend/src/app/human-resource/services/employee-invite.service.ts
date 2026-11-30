@@ -21,6 +21,7 @@ import type { TCreateEmployee } from '../contracts/hr.contract';
 import { toRow, personalPatchFrom, withPersonalFields } from './employee.mappers';
 import type { IEmployeeRepository } from '../contracts/employee.repository.interface';
 import type { TEmployeeDto } from '../contracts/hr.contract';
+import type { TEmployeeSelect } from '@drizzle/schemas/human-resource.schema';
 import {
 	EmployeeEmailTakenError,
 	EmployeeInviteError,
@@ -131,6 +132,38 @@ export class EmployeeInviteService {
 			succeeded: results.filter((r) => r.ok).length,
 			failed: results.filter((r) => !r.ok).length,
 		};
+	}
+
+	/**
+	 * L-12-D: invites an employee that was imported without a login. The
+	 * invitation pre-creates the user, the employee row is linked to it and
+	 * the draft agreement is ensured; any failure withdraws the invitation.
+	 */
+	async inviteExisting(
+		employee: TEmployeeSelect,
+		email: string,
+		organizationRoles: TCreateEmployee['organizationRoles'],
+		actor: TActor,
+	): Promise<{ invitation: Awaited<ReturnType<EmployeeInviteService['invitations']['invite']>>; employee: TEmployeeSelect }> {
+		const invited = await this.invitations.invite(
+			{
+				email,
+				name: employee.fullName,
+				organizationId: employee.organizationId ?? undefined,
+				organizationRoles: employee.organizationId ? (organizationRoles ?? ['member']) : undefined,
+			},
+			actor,
+		);
+		try {
+			const linked = await this.employees.update(employee.id, { userId: invited.userId, email });
+			if (!linked) throw new EmployeeInviteError('The employee was not found');
+			await this.documents.ensureAgreement(linked);
+			return { invitation: invited, employee: linked };
+		} catch (error) {
+			await this.invitations.rollbackPending(invited.invitation.id, invited.userId, actor);
+			if (error instanceof AppError) throw new EmployeeInviteError(error.message);
+			throw error;
+		}
 	}
 
 	private async createOne(

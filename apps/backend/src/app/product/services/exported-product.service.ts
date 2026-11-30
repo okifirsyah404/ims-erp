@@ -39,6 +39,7 @@ export class ExportedProductService {
 		private readonly products: Pick<
 			IProductRepository,
 			| 'findById'
+			| 'findBySku'
 			| 'findByIds'
 			| 'findActiveByIds'
 			| 'findBySku'
@@ -170,6 +171,19 @@ export class ExportedProductService {
 	 *
 	 * @throws {ProductSkuTakenError} When another live product uses it
 	 */
+	/**
+	 * L-12-D: alive products by SKU (lower-cased key) for the opening stock
+	 * import; a SKU of the organization wins over a company-wide one.
+	 */
+	async productsBySku(organizationId: string | null, skus: string[]): Promise<Map<string, TProductSnapshot>> {
+		const found = new Map<string, TProductSnapshot>();
+		for (const sku of new Set(skus.map((value) => value.trim()).filter(Boolean))) {
+			const row = (await this.products.findBySku(organizationId, sku)) ?? (organizationId ? await this.products.findBySku(null, sku) : null);
+			if (row) found.set(sku.toLowerCase(), toSnapshot(row));
+		}
+		return found;
+	}
+
 	async assertSkuFree(organizationId: string | null, sku: string): Promise<void> {
 		const existing = await this.products.findBySku(organizationId, sku);
 		if (existing) throw new ProductSkuTakenError();

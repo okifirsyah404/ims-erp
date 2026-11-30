@@ -19,6 +19,7 @@ import type { DataTableFeatures } from '@/components/data-table/data-table-featu
 import { RowActions } from '@/components/data-table/row-actions';
 import { EmptyState, ErrorState } from '@/components/empty-state';
 import { ExportListButton } from '@/components/export-list-button';
+import { OpeningImportButton } from '@/components/opening-import-button';
 import { EmployeeCreateDialog } from '@/components/hr/employee-create-dialog';
 import { PaginationControls } from '@/components/pagination/pagination-controls';
 import { toast } from '@/components/toast';
@@ -248,6 +249,7 @@ export function EmployeeList() {
 				</div>
 				<div className='flex shrink-0 flex-wrap gap-2'>
 					{canExport && <ExportListButton path='/human-resources/employees/export' name='employees' params={filters} />}
+					{canCreate && <OpeningImportButton kind='employees' onDone={() => void queryClient.invalidateQueries({ queryKey: ['hr', 'employees'] })} />}
 					{canCreate && (
 						<Button className='shrink-0' onClick={() => setCreating(true)}>
 							<Plus className='size-4' data-icon='inline-start' />

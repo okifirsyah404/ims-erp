@@ -1,7 +1,7 @@
-# Catatan progres - penyesuaian konsep saat ini
+# Catatan progres   penyesuaian konsep saat ini
 
 Log perubahan dan catatan dari sesi validasi konsep saat ini (mulai
-2026-11-24): uji alur, perbaikan kecil web-admin, UAT per modul programmer
+2026 11-24): uji alur, perbaikan kecil web-admin, UAT per modul programmer
 B, catatan skema, dan diagram per role. Dokumen bersama
 (`docs/plan/progress.md`, `backlog.md`, `features.md`) sengaja tidak
 diubah. Isi catatan ini dipindahkan ke sana setelah disepakati.
@@ -3111,3 +3111,214 @@ baru. Docs diperbarui: `peta-kode-oki.md` (no. 15 🔄), `docs/plan/`
   M12-14-D (#198, putaran browser M12-14 langkah 7–11). Ringkasan ✅ 22 dari 30.
 - Berikutnya L-12-D. Terblokir: B-35 (P7-7), B-37 (contoh surat NM-11), B-38
   dan B-46 (rancang dulu; X-14).
+
+## 2026-11-30 - L-12-D Impor data awal modul Dafrin (ERP-0216)
+
+Branch `feat/l-12-d-impor-data-awal`. Keputusan pengguna 30/11:
+- Pelanggan **perorangan** tidak diimpor (setiap orang mendapat login dan
+  email); yang diimpor **perusahaan pelanggan**.
+- **NPWP unik** untuk perusahaan pelanggan dan pemasok (form dan impor).
+- **Karyawan diimpor tanpa login**, lalu diundang dari halaman karyawan
+  (bagian baru di kartu Akun pengguna).
+- Hak impor = hak `create` tiap modul; barang memakai `product:import`.
+
+Hasil:
+- Tombol **Impor** (unduh templat, unggah .xlsx/.csv, semua-atau-tidak, daftar
+  kesalahan per baris) di Pelanggan (tab Perusahaan), Pemasok, Produk,
+  Penyesuaian Stok, dan Karyawan.
+- **Stok awal**: satu file untuk satu gudang, menjadi satu penyesuaian **draf**
+  (hitung ulang, alasan stok awal) yang tetap diajukan dan disetujui Pemilik.
+- Pemasok diimpor tanpa data bank; freelance ditambahkan lewat form.
+- Data pribadi karyawan yang tersimpan di akun (jenis kelamin, tanggal lahir,
+  status nikah) diisi setelah diundang.
+- UAT: [`5-pengerjaan/uat/L-12-D.md`](5-pengerjaan/uat/L-12-D.md), 7/7 Valid.
+
+## 2026-11-30 - UAT browser B-39 dan B-48, perbaikan B-39-F1
+
+- **B-39**: Pengaturan → Penggajian, halaman Gaji (rincian potongan, Ubah
+  baris, Hitung dari absensi) dicek di browser dan sesuai. Status di peta ✅.
+- **B-39-F1**: bila jadwal karyawan hanya terisi sebagian bulan, hari kerja
+  dulu hanya dihitung dari jadwal itu (mis. 7 hari), sehingga tarif harian
+  terlalu besar. Sekarang tanggal tanpa jadwal dihitung Senin–Sabtu.
+- **B-48**: kartu Biaya proyek (per kategori, per orang, rincian transport)
+  dicek di browser; biaya parkir dicatat lewat form. Tetap 🧪 karena uang
+  makan menunggu M09-19.
+- **M12-14-D**: ✅, karena langkah 8 `uat/M12-14.md` sudah Valid di browser.
+- PDF slip gaji belum dibuka (perlu menyetujui periode November di dev).
+
+## 2026-11-30 - M06-1 Daftar unit yang bisa dipinjam dikerjakan (ERP-0217), belum UAT browser
+
+Branch `feat/erp-0217-borrowable-units`. Grill 30/11 lewat opencode question,
+keputusan pemilik di sesi kerja (menyimpang dari entri, dicatat di "Catatan
+pengerjaan" entri M06-1):
+- **Gudang diberi `asset_borrowing:create`** supaya bisa membuat pengajuan
+  dari form (entri menyebut Gudang, tetapi hak P7-4 belum ada).
+- **Serah sendiri ditolak:** Gudang punya `issue`, dan menyerahkan pengajuan
+  `requested` buatannya sendiri sama dengan menyetujui diam-diam. Pengecualian
+  sementara pemegang `approve`; M06-2 (K1) menyempitkannya ke Pemilik.
+- **Nama rak** tampil lewat kontrak baru modul warehouse; minta tinjauan
+  Dafrin (modul warehouse dan `packages/common`).
+- Organisasi tunggal (K12) tidak mengubah aturan: daftar memakai organisasi
+  sesi atau unit tanpa organisasi, sama dengan saat membuat pengajuan.
+
+Hasil: daftar unit siap pinjam (berstatus Siap, ada di gudang, belum masuk
+pengajuan disetujui) dengan pencarian, lokasi `Gudang / Rak`, tanpa nilai aset;
+teks bantuan kolom Unit dan keadaan kosong (id/en); seeder akun Fahri dan
+pengajuan `PJM-SEED-001`. Cek otomatis hijau (backend 1896, locale 110, lint
+0 error, tsc, `validate-dbml` OK, seed dua kali di database buangan).
+
+**UAT browser belum dijalankan** (arahan Oki).
+[`5-pengerjaan/uat/M06-1.md`](5-pengerjaan/uat/M06-1.md) memuat 6 langkah;
+pemeriksaan sementara lewat browser jarak jauh dan HTTP dicatat sebagai
+bukan pengganti. Peta kode no. 22 🔄. PR draf #222 (menunggu UAT browser).
+
+## 2026-11-30 - M06-2 Persetujuan sendiri peminjaman ikut K1 dikerjakan (ERP-0218), belum UAT browser
+
+Branch `feat/erp-0218-borrowing-self-approval`. Grill 30/11 lewat opencode
+question (dicatat di "Catatan pengerjaan" entri M06-2):
+- Controller mengirim **role keanggotaan**, service memakai helper K1
+  `decideMakerChecker` (pola penyesuaian stok P7-3); `canApprove` dihapus.
+- **Serah dari `requested` ikut K1**: pembuat hanya boleh menyerahkan
+  pengajuannya sendiri bila Pemilik (pengecualian sementara M06-1 ditutup).
+- **Setiap persetujuan diaudit** `borrowing.approved` dalam transaksi yang
+  sama, termasuk persetujuan implisit saat serah; lencana "Disetujui oleh
+  pembuat" hanya untuk Pemilik yang menyetujui miliknya.
+- **Pembatalan:** pesan baru "Hanya pembuat pengajuan atau Pemilik yang dapat
+  membatalkannya"; **Pemilik boleh membatalkan pengajuan orang lain**, tercatat
+  di Log Audit dengan lencana "Dibatalkan oleh Pemilik".
+- Organisasi tunggal (K12) tidak mengubah aturan: role dibaca dari keanggotaan
+  organisasi sesi.
+
+Hasil: teks bantuan K1 di detail peminjaman berstatus Diajukan; label Log Audit
+peminjaman (id/en); seeder `PJM-SEED-002` (diajukan Agus) dan `PJM-SEED-003`
+(diajukan Aqim). Cek otomatis hijau (backend 1901, web-admin 256, locale 110,
+lint 0 error, tsc, `validate-dbml` OK, seed dua kali di database buangan).
+
+**UAT browser belum dijalankan** (arahan pengguna).
+[`5-pengerjaan/uat/M06-2.md`](5-pengerjaan/uat/M06-2.md) memuat 5 langkah
+dengan bukti test unit saja. Peta kode no. 24 🔄.
+
+## 2026-11-30 - M10-1 Jenis pajak memakai kosakata server dikerjakan (ERP-0219), belum UAT browser
+
+Branch `feat/erp-0219-tax-type-vocabulary`. Grill 30/11 lewat opencode
+question; keputusan Oki di sesi kerja (melebar dari entri, entri peta kode
+diperbarui di PR yang sama):
+- **Ubah tarif:** UAT 2 tidak bisa jalan karena server tidak menerima `rate`
+  saat ubah. Diputuskan: tarif, dasar, dan "termasuk pajak" bisa diubah hanya
+  selama baris **belum berlaku** dan **belum dipakai** catatan pajak,
+  pemotongan, kuitansi (sale), atau pembayaran (payment); selain itu ditolak
+  dan tarif baru = baris baru (D7). Kunci "sudah berlaku" ditambahkan setelah
+  cek sistem pajak: PPN dibaca dari kodenya dan disalin ke dokumen, sehingga
+  tidak pernah tercatat "dipakai".
+- **Jenis, kode, berlaku mulai** tidak bisa diubah setelah disimpan
+  (pembayaran pemasok mewajibkan jenis `pph`; sale membaca PPN/PPH23 dari kode).
+- **Hapus** ditolak bila dirujuk modul mana pun (sale dan payment lewat dua
+  metode kontrak baru); list membawa `inUse`.
+- Form memuat semua isian kontrak; keterangan menu untuk enam sub-menu Pajak.
+- UAT 1 memakai kode `PPH23-UAT` dan tanggal mulai besok, karena `PPH23` seed
+  sudah berlaku tanpa tanggal akhir.
+- K12: satu organisasi, `organization_id` tetap; tidak ada perubahan.
+
+Hasil: form jenis pajak memakai `ppn/pph/ppn_input/ppn_output/other`, aksi
+Ubah, kolom Jenis, ikon gembok dan legenda, teks bantuan isian dan kolom,
+keadaan kosong dengan tombol; seeder `PPN_IN`. Cek otomatis hijau (backend
+1917, web-admin 267, locale 110 dengan `--timeout 60000`, lint 0 error, tsc,
+`validate-dbml` OK, seed dua kali di database buangan).
+
+**UAT browser belum dijalankan** (arahan Oki).
+[`5-pengerjaan/uat/M10-1.md`](5-pengerjaan/uat/M10-1.md) memuat 6 langkah
+dengan bukti test otomatis sebagai catatan sementara. Peta kode no. 16 🔄.
+PR draf #225 (menunggu UAT browser).
+
+## 2026-11-30 - P7-2 dibenarkan Dafrin
+
+- UAT P7-2 langkah 1 Valid: aturan persetujuan sendiri (hanya Pemilik, dicatat
+  di audit dalam transaksi; jurnal manual tanpa pengecualian; pembayaran, gaji,
+  klaim biaya satu langkah; kasbon ikut aturan Pemilik) bisa diturunkan dari
+  ADR-0006 butir 6 saja, dan sama dengan yang dipakai P7-3.
+- Peta Oki: P7-2 ✅.
+
+## 2026-11-30 - M09-7 Kasbon dan pertanggungjawaban satu langkah dikerjakan (ERP-0220), tanpa UAT browser
+
+Branch `feat/erp-0220-m09-7-advance-one-step` dari `main` (`8eed699c`); nomor
+ERP-0218 dan ERP-0219 sudah dipakai branch lain (M06-2 dan M10-1), jadi tugas
+ini ERP-0220. Gate 2 lewat grill opencode question (Q1–Q18, jawaban Oki,
+dicatat di [`5-pengerjaan/uat/M09-7.md`](5-pengerjaan/uat/M09-7.md)):
+- **Tanpa perubahan skema:** status `verified` dan kolom `verified_by`/
+  `verified_at` tetap di tabel tetapi tidak dipakai lagi; hanya Note
+  `docs.dbml` yang diperbarui.
+- **RO5:** pertanggungjawaban disetujui satu langkah dari Diajukan; rute
+  `verify` dan hak `settlement:verify` dihapus.
+- **OB9 (K1):** kasbon dan pertanggungjawaban buatan sendiri hanya boleh
+  disetujui Pemilik, dengan dialog konfirmasi, dan dicatat di Log Audit
+  (`cash_advance.approved`, baru `expense_settlement.approved`,
+  `self_approved`); lencana "Disetujui oleh pembuat" di panel.
+- **KL-10:** kasbon hanya untuk karyawan yang login-nya punya tugas
+  `todo`/`in_progress` di proyek aktif (di proyek kasbon bila diisi); dicek di
+  service saat membuat dan mengajukan, siapa pun pembuatnya.
+- **FU12** (ikut dikerjakan atas keputusan Oki): kasbon baru ditolak bila
+  kasbon lain karyawan itu sudah dicairkan dan belum dipertanggungjawabkan.
+- Organisasi tunggal (K12, diubah 28/11) tidak mengubah apa pun: pelingkupan
+  `organization_id` tetap.
+- Layar dan rute kasbon portal tetap di PH-PORTAL.
+
+Hasil: panel Uang muka karyawan dengan satu tombol Setujui, legenda status,
+tooltip langkah berikutnya, keadaan kosong, dan teks aturan di form (id/en);
+seeder `employee-advance-demo.seeder.ts` (karyawan Fahri + tugas aktif di
+PRJ-DEMO-001, dua kasbon Diajukan, satu dibuat Aqim). Cek otomatis hijau
+(test target 14, backend 1907, web-admin 256, locale 110, lint 0 error, tsc,
+`validate-dbml` OK, seed dua kali di database buangan dengan Redis buangan).
+
+**UAT browser tidak dijalankan** (arahan Oki: "Tidak perlu browser UAT (note
+saja)"). Empat langkah UAT Valid dengan bukti test dan database; tampilan
+layar belum dilihat. Peta kode no. 23 🔄.
+
+## 2026-11-30 - PH-UNDANG putaran 3 (dibantu Dafrin)
+
+- Dengan Mailpit dari P7-7, klaim undangan dari email bisa diuji: email masuk,
+  tautan membuka halaman "Siapkan akun Anda", akun aktif dengan peran yang
+  diundang.
+- Temuan F6: setelah diklaim, undangan tetap "tertunda" (masih bisa dikirim
+  ulang/dibatalkan). Temuan F7: tanggal "Dibuat" pengguna undangan maju 7 jam
+  (tampil 1/12). Keduanya diperbaiki (ERP-0222) dan diuji ulang.
+- Tampilan bahasa Inggris halaman Pengguna sesuai.
+- Masih terbuka: klik **Unggah file** di dialog Undang perlu dicoba manual
+  (logikanya sudah diuji).
+- Untuk Oki: kolom tanggal `defaultNow()` lain di skema `auth` berisiko sama
+  dengan F7; isi email undangan masih bahasa Inggris dengan peran mentah.
+
+## 2026-11-30 - P7-7 server siap pakai dan batas login (bagian dev)
+
+- Dikerjakan Dafrin untuk Oki (ERP-0221). Image backend kini berisi Chromium
+  untuk PDF; compose mengirim nama email yang benar (`MAIL_SMTP_*`), S3, dan
+  scheduler; compose dev punya RustFS (penyimpanan file) dan Mailpit (kotak
+  surat uji).
+- Login salah lebih dari 10 kali dalam 5 menit dari satu IP ditolak dengan
+  pesan "Terlalu banyak percobaan masuk", lalu bisa lagi setelah jeda.
+- Temuan P7-7-F1: pengingat laporan harian (B-44) gagal menyimpan notifikasi
+  karena tanda `:` di nomor job; sudah diperbaiki.
+- Untuk Dafrin: teks notifikasi B-44 masih berbahasa Inggris; penawaran
+  seeder PH-SPH tidak punya catatan registri dokumen (tautan PDF 422).
+- Produksi (server, akun SMTP, backup harian) menunggu Aqim.
+
+## 2026-12-01 - UAT browser M12-2 dan M12-14
+
+- M12-2 (satu organisasi) Valid semua: portal karyawan menampilkan kartu
+  organisasi tanpa menu, dan pengguna yang diundang masuk dengan peran yang
+  dipilih. Status ✅.
+- M12-14 langkah 6 Valid: klik notifikasi "bergabung dengan organisasi"
+  membuka dasbor. Sisa: langkah 9 menunggu keputusan Oki, unggah logo, dan
+  uji 409 pemilik terakhir.
+- PH-UNDANG: klik Unggah file masih perlu dicoba manual.
+
+## 2026-12-01 - PH-MASUK halaman Masuk tanpa Google
+
+- Dikerjakan Dafrin untuk Oki (ERP-0223). Halaman Masuk ERP dan portal
+  karyawan kini hanya berisi email/username dan kata sandi.
+- Akun yang dinonaktifkan mendapat pesan "Akun ini dinonaktifkan. Hubungi
+  Pemilik."; orang yang undangannya belum diklaim mendapat pesan "Selesaikan
+  undangan dari tautan yang dikirim ke email Anda".
+- Catatan: pesan undangan muncul begitu email undangan diketik (akun itu
+  belum punya kata sandi), jadi orang lain bisa tahu ada undangan tertunda
+  untuk email tersebut.
+- Login Google portal pelanggan (Dafrin) tidak diubah.

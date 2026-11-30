@@ -402,6 +402,58 @@ export async function markBorrowingItemLost(
 	return envelope.data as TBorrowingView;
 }
 
+/**
+ * One unit that may be requested (M06-1).
+ *
+ * @remarks
+ * Identity and location only: the endpoint is guarded by
+ * `asset_borrowing:create`, not `asset:read`, so it never carries asset value.
+ */
+export type TBorrowableUnit = {
+	id: string;
+	code: string;
+	name: string;
+	serialNumber: string | null;
+	warehouseId: string | null;
+	storageId: string | null;
+	locationDescription: string | null;
+	warehouseName: string | null;
+	storageName: string | null;
+};
+
+/** How many units one search shows in the picker. */
+export const BORROWABLE_UNIT_SEARCH_LIMIT = 20;
+
+/**
+ * Fetches one page of borrowable units: `ready`, placed in a warehouse and not
+ * on an approved request that has not been issued yet.
+ */
+export async function listBorrowableUnits(params?: {
+	page?: number;
+	limit?: number;
+	search?: string;
+}) {
+	const search = new URLSearchParams();
+	if (params?.page) search.set('page', String(params.page));
+	if (params?.limit) search.set('limit', String(params.limit));
+	if (params?.search) search.set('search', params.search);
+	const query = search.toString();
+
+	const envelope = (await request<TBorrowableUnit[]>(
+		`/inventory/borrowings/available-units${query ? `?${query}` : ''}`,
+	)) as TApiPaginatedResponse<TBorrowableUnit>;
+	return { rows: envelope.data, pagination: envelope.pagination };
+}
+
+/** Query options for the borrowable unit picker. */
+export const borrowableUnitsQueryOptions = (
+	params: { page?: number; limit?: number; search?: string } = {},
+) =>
+	queryOptions({
+		queryKey: ['assets', 'borrowings', 'available-units', params] as const,
+		queryFn: () => listBorrowableUnits(params),
+	});
+
 /** Query options for the request list. */
 export const borrowingRequestsQueryOptions = (
 	params: {

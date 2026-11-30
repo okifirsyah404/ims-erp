@@ -113,7 +113,10 @@ export const customerCompanies = customerSchema.table(
 			.on(table.code)
 			.where(sql`deleted_at IS NULL`),
 		index('customer_companies_name_idx').on(table.name),
-		index('customer_companies_tax_id_idx').on(table.taxId),
+		// L-12-D: one live company per NPWP (form and import).
+		uniqueIndex('customer_companies_tax_id_uq')
+			.on(table.taxId)
+			.where(sql`deleted_at IS NULL AND tax_id IS NOT NULL`),
 		uniqueIndex('customer_companies_owner_uq')
 			.on(table.ownerCustomerId)
 			.where(sql`owner_customer_id IS NOT NULL AND deleted_at IS NULL`),

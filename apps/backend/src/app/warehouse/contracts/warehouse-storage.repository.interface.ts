@@ -48,6 +48,15 @@ export interface IWarehouseStorageRepository {
 	/** Fetches one alive storage by id. */
 	findById(id: string): Promise<TWarehouseStorageSelect | null>;
 
+	/**
+	 * Labels of alive storages for the ids (M06-1, the borrowable unit list).
+	 *
+	 * @returns `{ id, code, name }` rows; unknown or archived ids are absent
+	 */
+	findLabelsByIds(
+		ids: string[],
+	): Promise<Array<{ id: string; code: string; name: string | null }>>;
+
 	/** Fetches one alive storage by warehouse + code. */
 	findByCode(
 		warehouseId: string,

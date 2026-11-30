@@ -50,6 +50,11 @@ export type TSettlementDetail = TExpenseSettlementSelect & { items: TExpenseSett
 export interface IEmployeeAdvanceRepository {
 	paginateAdvances(organizationId: string, query: TAdvanceListQuery): Promise<TPaginationResult<TEmployeeAdvanceSelect>>;
 	findAdvance(organizationId: string, id: string, tx?: TTx): Promise<TEmployeeAdvanceSelect | null>;
+	/**
+	 * M09-7 (FU12): another live advance of the employee that was disbursed
+	 * and is not settled yet, or `null`.
+	 */
+	findDisbursedAdvanceOfEmployee(organizationId: string, employeeId: string, exceptId?: string, tx?: TTx): Promise<TEmployeeAdvanceSelect | null>;
 	insertAdvance(row: Omit<typeof import('@drizzle/schemas/finance.schema').employeeAdvances.$inferInsert, 'createdAt' | 'updatedAt'>, tx?: TTx): Promise<TEmployeeAdvanceSelect>;
 	updateAdvance(organizationId: string, id: string, patch: Partial<TEmployeeAdvanceSelect>, tx?: TTx): Promise<TEmployeeAdvanceSelect | null>;
 	paginateSettlements(organizationId: string, query: TAdvanceListQuery): Promise<TPaginationResult<TExpenseSettlementSelect>>;

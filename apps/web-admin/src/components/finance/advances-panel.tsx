@@ -15,10 +15,11 @@ import {
 	CardTitle,
 } from '@ims-erp/ui/components/card';
 import { Dialog, DialogFooter, DialogHeader, DialogTitle } from '@ims-erp/ui/components/dialog';
-import { Field } from '@ims-erp/ui/components/field';
+import { Field, FieldDescription } from '@ims-erp/ui/components/field';
 import { Input } from '@ims-erp/ui/components/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ims-erp/ui/components/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@ims-erp/ui/components/table';
+import { EmptyState } from '@/components/empty-state';
 import { FieldLabel } from '@/components/form/field-label';
 import { MoneyInput } from '@/components/money-input';
 import { PaymentsTable } from '@/components/finance/payments-table';
@@ -40,12 +41,33 @@ import { employeePickerQueryOptions } from '@/lib/hr-api';
 import { AccountCombobox } from './account-combobox';
 import { EXPENSE_ACCOUNT_FILTER } from './account-picker';
 
+import { authClient } from '@/lib/auth-client';
 import { getActiveOrganizationId } from '@/lib/organization-store';
 import { usePermission } from '@/lib/use-permission';
+import { useSelfApproval } from '@/lib/use-self-approval';
 import { EmployeePaymentDialog } from './employee-payment-dialog';
 
 const money = (minor: number) => (minor / 100).toLocaleString('id-ID');
 const today = () => new Date().toISOString().slice(0, 10);
+
+/** RF-32: status badge tooltips naming the next step. */
+const advanceHint = {
+	draft: 'finance:advances.statusHint.draft',
+	submitted: 'finance:advances.statusHint.submitted',
+	approved: 'finance:advances.statusHint.approved',
+	disbursed: 'finance:advances.statusHint.disbursed',
+	settled: 'finance:advances.statusHint.settled',
+	cancelled: 'finance:advances.statusHint.cancelled',
+} as const;
+
+const settlementHint = {
+	draft: 'finance:settlements.statusHint.draft',
+	submitted: 'finance:settlements.statusHint.submitted',
+	approved: 'finance:settlements.statusHint.approved',
+	rejected: 'finance:settlements.statusHint.rejected',
+	paid: 'finance:settlements.statusHint.paid',
+	cancelled: 'finance:settlements.statusHint.cancelled',
+} as const;
 
 type TPay = {
 	employeeId: string;
@@ -58,13 +80,20 @@ type TPay = {
 };
 
 /**
- * Employee advances and their settlements (ERP-0144) on the expenses page:
- * request, approve, disburse through a payment, settle with expense lines,
- * verify, approve, then pay out an excess or take back the rest.
+ * Employee advances and their settlements (ERP-0144, M09-7) on the expenses
+ * page: request, approve, disburse through a payment, settle with expense
+ * lines, approve the settlement in one step (RO5), then pay out an excess or
+ * take back the rest. Both approvals follow K1 (OB9): one's own advance or
+ * settlement is approved only by the owner, after the confirmation, and the
+ * server audits it; the requester-side rules (active project task, no
+ * unsettled advance) are enforced by the server and explained in the form.
  */
 export function AdvancesPanel() {
 	const { t } = useTranslation(['finance', 'common']);
 	const queryClient = useQueryClient();
+	const { data: session } = authClient.useSession();
+	const me = session?.user.id ?? null;
+	const selfApproval = useSelfApproval();
 	const can = {
 		readAdvance: usePermission('advance.read'),
 		createAdvance: usePermission('advance.create'),
@@ -74,7 +103,6 @@ export function AdvancesPanel() {
 		readSettlement: usePermission('settlement.read'),
 		createSettlement: usePermission('settlement.create'),
 		submitSettlement: usePermission('settlement.submit'),
-		verifySettlement: usePermission('settlement.verify'),
 		approveSettlement: usePermission('settlement.approve'),
 		rejectSettlement: usePermission('settlement.reject'),
 		pay: usePermission('payment.create'),
@@ -104,6 +132,15 @@ export function AdvancesPanel() {
 				{label}
 			</Button>
 		) : null;
+	/** K1: approve one's own document only as the owner, after the confirmation. */
+	const approve = (kind: 'advance' | 'settlement', id: string, own: boolean) =>
+		void selfApproval.confirmOwn(own, kind).then((go) => {
+			if (go) act.mutate({ kind, id, action: 'approve' });
+		});
+	const ownNote = (show: boolean, key: 'finance:advances.recordedByYou' | 'finance:settlements.recordedByYou') =>
+		show ? <span className='text-muted-foreground text-xs'>{t(key)}</span> : null;
+	const advanceRows = advances.data?.rows ?? [];
+	const settlementRows = settlements.data?.rows ?? [];
 
 	if (!can.readAdvance && !can.readSettlement) return null;
 	return (
@@ -121,7 +158,22 @@ export function AdvancesPanel() {
 						</CardAction>
 					) : null}
 				</CardHeader>
-				<CardContent>
+				<CardContent className='space-y-3'>
+				<p className='text-muted-foreground text-xs'>{t('finance:advances.statusLegend')}</p>
+				{advances.isSuccess && advanceRows.length === 0 ? (
+					<EmptyState
+						size='sm'
+						title={t('finance:advances.empty')}
+						description={t('finance:advances.emptyHint')}
+						action={
+							can.createAdvance ? (
+								<Button size='sm' variant='outline' onClick={() => setCreating(true)}>
+									{t('finance:advances.create')}
+								</Button>
+							) : undefined
+						}
+					/>
+				) : (
 				<Table>
 					<TableHeader>
 						<TableRow>
@@ -135,9 +187,12 @@ export function AdvancesPanel() {
 						</TableRow>
 					</TableHeader>
 					<TableBody>
-						{(advances.data?.rows ?? []).map((row) => {
+						{advanceRows.map((row) => {
 							const open = row.amount - row.settledAmount;
 							const employeeId = row.employeeId ?? '';
+							const own = !!me && row.requestedBy === me;
+							const selfApproved = !!row.approvedBy && row.approvedBy === row.requestedBy;
+							const mayApprove = can.approveAdvance && row.status === 'submitted';
 							return (
 								<TableRow key={row.id}>
 									<TableCell className='font-mono text-xs'>{row.code}</TableCell>
@@ -146,16 +201,24 @@ export function AdvancesPanel() {
 									<TableCell className='text-right tabular-nums'>{money(row.amount)}</TableCell>
 									<TableCell className='text-right tabular-nums'>{money(row.settledAmount)}</TableCell>
 									<TableCell>
-										<Badge variant='outline'>{t(`finance:advances.status.${row.status}`)}</Badge>
+										<div className='flex flex-wrap gap-1'>
+											<Badge variant='outline' title={t(advanceHint[row.status])}>
+												{t(`finance:advances.status.${row.status}`)}
+											</Badge>
+											{selfApproved ? (
+												<Badge variant='secondary' title={t('finance:advances.selfApprovedHint')}>
+													{t('finance:advances.selfApproved')}
+												</Badge>
+											) : null}
+										</div>
 									</TableCell>
 									<TableCell>
-										<div className='flex flex-wrap justify-end gap-1'>
+										<div className='flex flex-wrap items-center justify-end gap-1'>
 											{button(can.submitAdvance && row.status === 'draft', t('finance:advances.submit'), () =>
 												act.mutate({ kind: 'advance', id: row.id, action: 'submit' }),
 											)}
-											{button(can.approveAdvance && row.status === 'submitted', t('finance:advances.approve'), () =>
-												act.mutate({ kind: 'advance', id: row.id, action: 'approve' }),
-											)}
+											{button(mayApprove && !selfApproval.blocked(own), t('finance:advances.approve'), () => approve('advance', row.id, own))}
+											{ownNote(mayApprove && selfApproval.blocked(own), 'finance:advances.recordedByYou')}
 											{button(
 												can.rejectAdvance && ['draft', 'submitted', 'approved'].includes(row.status),
 												t('finance:advances.cancel'),
@@ -192,6 +255,7 @@ export function AdvancesPanel() {
 						})}
 					</TableBody>
 					</Table>
+				)}
 				</CardContent>
 			</Card>
 
@@ -200,21 +264,33 @@ export function AdvancesPanel() {
 					<CardTitle>{t('finance:settlements.title')}</CardTitle>
 					<CardDescription>{t('finance:settlements.description')}</CardDescription>
 				</CardHeader>
-				<CardContent>
+				<CardContent className='space-y-3'>
+				<p className='text-muted-foreground text-xs'>{t('finance:settlements.statusLegend')}</p>
+				{settlements.isSuccess && settlementRows.length === 0 ? (
+					<EmptyState size='sm' title={t('finance:settlements.empty')} description={t('finance:settlements.emptyHint')} />
+				) : (
 				<Table>
 					<TableHeader>
 						<TableRow>
 							<TableHead>{t('finance:common.code')}</TableHead>
 							<TableHead>{t('finance:advances.employee')}</TableHead>
 							<TableHead className='text-right'>{t('finance:common.amount')}</TableHead>
-							<TableHead className='text-right'>{t('finance:settlements.offset')}</TableHead>
-							<TableHead className='text-right'>{t('finance:settlements.payable')}</TableHead>
+							<TableHead className='text-right' title={t('finance:settlements.offsetHint')}>
+								{t('finance:settlements.offset')}
+							</TableHead>
+							<TableHead className='text-right' title={t('finance:settlements.payableHint')}>
+								{t('finance:settlements.payable')}
+							</TableHead>
 							<TableHead>{t('finance:common.status')}</TableHead>
 							<TableHead />
 						</TableRow>
 					</TableHeader>
 					<TableBody>
-						{(settlements.data?.rows ?? []).map((row: TExpenseSettlement) => (
+						{settlementRows.map((row: TExpenseSettlement) => {
+							const own = !!me && row.submittedBy === me;
+							const selfApproved = !!row.approvedBy && row.approvedBy === row.submittedBy;
+							const pending = row.status === 'submitted';
+							return (
 							<TableRow key={row.id}>
 								<TableCell className='font-mono text-xs'>{row.code}</TableCell>
 								<TableCell>{employeeName.get(row.employeeId ?? '') ?? '—'}</TableCell>
@@ -222,25 +298,32 @@ export function AdvancesPanel() {
 								<TableCell className='text-right tabular-nums'>{money(row.advanceOffsetAmount)}</TableCell>
 								<TableCell className='text-right tabular-nums'>{money(row.payableAmount)}</TableCell>
 								<TableCell>
-									<Badge variant='outline'>{t(`finance:settlements.status.${row.status}`)}</Badge>
+									<div className='flex flex-wrap gap-1'>
+										<Badge variant='outline' title={t(settlementHint[row.status])}>
+											{t(`finance:settlements.status.${row.status}`)}
+										</Badge>
+										{selfApproved ? (
+											<Badge variant='secondary' title={t('finance:advances.selfApprovedHint')}>
+												{t('finance:advances.selfApproved')}
+											</Badge>
+										) : null}
+									</div>
 								</TableCell>
 								<TableCell>
-									<div className='flex flex-wrap justify-end gap-1'>
+									<div className='flex flex-wrap items-center justify-end gap-1'>
 										{button(can.submitSettlement && row.status === 'draft', t('finance:advances.submit'), () =>
 											act.mutate({ kind: 'settlement', id: row.id, action: 'submit' }),
 										)}
-										{button(can.verifySettlement && row.status === 'submitted', t('finance:settlements.verify'), () =>
-											act.mutate({ kind: 'settlement', id: row.id, action: 'verify' }),
-										)}
-										{button(can.approveSettlement && row.status === 'verified', t('finance:advances.approve'), () =>
-											act.mutate({ kind: 'settlement', id: row.id, action: 'approve' }),
+										{button(can.approveSettlement && pending && !selfApproval.blocked(own), t('finance:advances.approve'), () =>
+											approve('settlement', row.id, own),
 										)}
 										{button(
-											can.rejectSettlement && (row.status === 'submitted' || row.status === 'verified'),
+											can.rejectSettlement && pending && !selfApproval.blocked(own),
 											t('finance:settlements.reject'),
 											() => act.mutate({ kind: 'settlement', id: row.id, action: 'reject' }),
 											'ghost',
 										)}
+										{ownNote((can.approveSettlement || can.rejectSettlement) && pending && selfApproval.blocked(own), 'finance:settlements.recordedByYou')}
 										{button(can.pay && row.status === 'approved' && row.payableAmount > row.paidAmount, t('finance:settlements.payOut'), () =>
 											setPay({
 												employeeId: row.employeeId ?? '',
@@ -255,9 +338,11 @@ export function AdvancesPanel() {
 									</div>
 								</TableCell>
 							</TableRow>
-						))}
+							);
+						})}
 					</TableBody>
 				</Table>
+				)}
 				</CardContent>
 			</Card>
 
@@ -322,6 +407,7 @@ function AdvanceDialog({
 								))}
 							</SelectContent>
 						</Select>
+						<FieldDescription>{t('finance:advances.employeeHint')}</FieldDescription>
 					</Field>
 					<div className='grid gap-3 sm:grid-cols-2'>
 						<Field>
@@ -331,6 +417,7 @@ function AdvanceDialog({
 						<Field>
 							<FieldLabel htmlFor='adv-amount'>{t('finance:common.amount')}</FieldLabel>
 							<MoneyInput value={amount} onValueChange={setAmount} />
+							<FieldDescription>{t('finance:advances.amountHint')}</FieldDescription>
 						</Field>
 					</div>
 					<Field>
@@ -403,6 +490,7 @@ function SettlementDialog({ advance, onClose, onSaved }: { advance: TEmployeeAdv
 						<FieldLabel htmlFor='set-date'>{t('finance:common.date')}</FieldLabel>
 						<DatePicker value={date} onChange={setDate} />
 					</Field>
+					<p className='text-muted-foreground text-xs'>{t('finance:settlements.formHint')}</p>
 					<p className='text-muted-foreground text-xs'>{t('finance:accountPicker.hintExpense')}</p>
 					{lines.map((line) => (
 						<div key={line.key} className='grid items-end gap-2 sm:grid-cols-[9rem_1fr_1fr_8rem_7rem_auto]'>

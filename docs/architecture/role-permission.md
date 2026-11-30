@@ -170,7 +170,7 @@ Each role is a closed grant set from `erpRoleGrants`; a member holding several r
 | `daily_report` | read, create, update, submit, verify, export |
 | `kpi` | read, configure, evaluate, export |
 | `advance` | read, create, update, submit, approve, reject, disburse |
-| `settlement` | read, create, update, submit, verify, approve, reject |
+| `settlement` | read, create, update, submit, approve, reject |
 | `employee` | read, create, update, archive, export, read_private |
 | `employment_contract` | read, create, update, approve, export |
 | `attendance` | read, check_in, check_out, request_correction, approve_correction, export, record |
@@ -255,7 +255,7 @@ Each role is a closed grant set from `erpRoleGrants`; a member holding several r
 | `budget` | read, create, update, submit, approve, export |
 | `work_plan` | read, create, update, approve |
 | `advance` | read, approve, reject |
-| `settlement` | read, verify, approve, reject |
+| `settlement` | read, approve, reject |
 | `purchase_request` | read, approve, reject |
 | `purchase_order` | read, approve |
 | `purchase_return` | read, approve |
@@ -387,7 +387,7 @@ Each role is a closed grant set from `erpRoleGrants`; a member holding several r
 | `sales_return` | read, receive |
 | `purchase_order` | read |
 | `sales_order` | read |
-| `asset_borrowing` | read, update, issue, return, extend, mark_late, mark_lost, export |
+| `asset_borrowing` | read, create, update, issue, return, extend, mark_late, mark_lost, export |
 | `document` | read, download, signature_read, signature_sign, signature_request |
 | `self_service` | read_profile, update_profile, read_attendance, read_payslip, request_leave |
 
@@ -518,7 +518,7 @@ App roles live on `user.role` and grant **no** organization permission; they onl
 
 ## Endpoints
 
-841 routes across 22 modules, read from `apps/backend/src/app/*/controllers` and the shared code-numbering controller. 0 route(s) could not be resolved statically.
+852 routes across 22 modules, read from `apps/backend/src/app/*/controllers` and the shared code-numbering controller. 0 route(s) could not be resolved statically.
 
 Columns: **Guard** is the check the route opts into; **Requirement** is every `resource:action` it needs (ALL must pass);
 **Who** lists the organization roles whose grants satisfy it (`owner` holds every ERP statement except `warehouse:*`, which is app-admin-only).
@@ -588,6 +588,8 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | DELETE | `/customers/companies/:id/addresses/:addressId` | org member + permission | `customer:update` | `owner`, `sales` |
 | PATCH | `/customers/companies/:id/addresses/:addressId` | org member + permission | `customer:update` | `owner`, `sales` |
 | POST | `/customers/companies/:id/deactivate` | org member + permission | `customer:archive` | `owner`, `sales` |
+| POST | `/customers/companies/import` | org member + permission | `customer:create` | `owner`, `sales` |
+| GET | `/customers/companies/import/template` | org member + permission | `customer:create` | `owner`, `sales` |
 | GET | `/customers/people` | org member + permission | `customer:read` | `owner`, `sales`, `project_manager`, `customer_service`, `marketing` |
 | POST | `/customers/people` | org member + permission | `customer:create` | `owner`, `sales` |
 | GET | `/customers/people/:id` | org member + permission | `customer:read` | `owner`, `sales`, `project_manager`, `customer_service`, `marketing` |
@@ -809,7 +811,6 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | POST | `/finance/settlements/:id/cancel` | org member + permission | `settlement:update` | `owner`, `project_manager`, `technician`, `freelancer` |
 | POST | `/finance/settlements/:id/reject` | org member + permission | `settlement:reject` | `owner`, `operations_manager` |
 | POST | `/finance/settlements/:id/submit` | org member + permission | `settlement:submit` | `owner`, `project_manager`, `technician`, `freelancer` |
-| POST | `/finance/settlements/:id/verify` | org member + permission | `settlement:verify` | `owner`, `operations_manager` |
 | GET | `/finance/supplier-bills` | org member + permission | `bill:read` | `owner`, `finance` |
 | POST | `/finance/supplier-bills` | org member + permission | `bill:create` | `owner`, `finance` |
 | GET | `/finance/supplier-bills/:id` | org member + permission | `bill:read` | `owner`, `finance` |
@@ -853,9 +854,12 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | GET | `/human-resources/employees/:id/documents/:documentId/files/:fileId/download` | org member + permission | `employee:read` | `owner`, `operations_manager`, `finance`, `hr` |
 | POST | `/human-resources/employees/:id/documents/:documentId/regenerate-pdf` | org member + permission | `employee:update` | `owner`, `hr` |
 | POST | `/human-resources/employees/:id/documents/:documentId/void` | org member + permission | `employee:update` | `owner`, `hr` |
+| POST | `/human-resources/employees/:id/invite` | org member + permission | `employee:create` | `owner`, `hr` |
 | GET | `/human-resources/employees/:id/salaries` | org member + permission | `payroll:read` | `owner`, `finance`, `hr` |
 | POST | `/human-resources/employees/:id/salaries` | org member + permission | `payroll:create` | `owner`, `finance`, `hr` |
 | GET | `/human-resources/employees/export` | org member + permission | `employee:export` | `owner`, `hr` |
+| POST | `/human-resources/employees/import` | org member + permission | `employee:create` | `owner`, `hr` |
+| GET | `/human-resources/employees/import/template` | org member + permission | `employee:create` | `owner`, `hr` |
 | GET | `/human-resources/employees/picker` | org member + permission | `employee:read` | `owner`, `operations_manager`, `finance`, `hr` |
 | GET | `/human-resources/freelance-pay` | org member + permission | `payroll:read` | `owner`, `finance`, `hr` |
 | GET | `/human-resources/leave` | org member + permission | `leave:read` | `owner`, `hr` |
@@ -936,20 +940,21 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | Method | Path | Guard | Requirement | Who |
 | --- | --- | --- | --- | --- |
 | GET | `/inventory/borrowing-requests` | org member + permission | `asset_borrowing:read` | `owner`, `operations_manager`, `sales`, `project_manager`, `technician`, `freelancer`, `warehouse`, `customer_service` |
-| POST | `/inventory/borrowing-requests` | org member + permission | `asset_borrowing:create` | `owner`, `operations_manager`, `sales`, `project_manager`, `technician`, `freelancer`, `customer_service` |
+| POST | `/inventory/borrowing-requests` | org member + permission | `asset_borrowing:create` | `owner`, `operations_manager`, `sales`, `project_manager`, `technician`, `freelancer`, `warehouse`, `customer_service` |
 | GET | `/inventory/borrowing-requests/:id` | org member + permission | `asset_borrowing:read` | `owner`, `operations_manager`, `sales`, `project_manager`, `technician`, `freelancer`, `warehouse`, `customer_service` |
 | POST | `/inventory/borrowing-requests/:id/approve` | org member + permission | `asset_borrowing:approve` | `owner`, `operations_manager`, `project_manager` |
-| POST | `/inventory/borrowing-requests/:id/cancel` | org member + permission | `asset_borrowing:create` | `owner`, `operations_manager`, `sales`, `project_manager`, `technician`, `freelancer`, `customer_service` |
+| POST | `/inventory/borrowing-requests/:id/cancel` | org member + permission | `asset_borrowing:create` | `owner`, `operations_manager`, `sales`, `project_manager`, `technician`, `freelancer`, `warehouse`, `customer_service` |
 | POST | `/inventory/borrowing-requests/:id/extend` | org member + permission | `asset_borrowing:extend` | `owner`, `operations_manager`, `warehouse` |
 | POST | `/inventory/borrowing-requests/:id/issue` | org member + permission | `asset_borrowing:issue` | `owner`, `operations_manager`, `warehouse` |
 | POST | `/inventory/borrowing-requests/:id/reject` | org member + permission | `asset_borrowing:approve` | `owner`, `operations_manager`, `project_manager` |
-| POST | `/inventory/borrowing-requests/:id/submit` | org member + permission | `asset_borrowing:create` | `owner`, `operations_manager`, `sales`, `project_manager`, `technician`, `freelancer`, `customer_service` |
+| POST | `/inventory/borrowing-requests/:id/submit` | org member + permission | `asset_borrowing:create` | `owner`, `operations_manager`, `sales`, `project_manager`, `technician`, `freelancer`, `warehouse`, `customer_service` |
 | GET | `/inventory/borrowings` | org member + permission | `asset_borrowing:read` | `owner`, `operations_manager`, `sales`, `project_manager`, `technician`, `freelancer`, `warehouse`, `customer_service` |
 | GET | `/inventory/borrowings/:id` | org member + permission | `asset_borrowing:read` | `owner`, `operations_manager`, `sales`, `project_manager`, `technician`, `freelancer`, `warehouse`, `customer_service` |
 | POST | `/inventory/borrowings/:id/close` | org member + permission | `asset_borrowing:update` | `owner`, `operations_manager`, `warehouse` |
 | POST | `/inventory/borrowings/:id/extend` | org member + permission | `asset_borrowing:extend` | `owner`, `operations_manager`, `warehouse` |
 | POST | `/inventory/borrowings/:id/mark-lost` | org member + permission | `asset_borrowing:mark_lost` | `owner`, `operations_manager`, `warehouse` |
 | POST | `/inventory/borrowings/:id/return` | org member + permission | `asset_borrowing:return` | `owner`, `operations_manager`, `warehouse` |
+| GET | `/inventory/borrowings/available-units` | org member + permission | `asset_borrowing:create` | `owner`, `operations_manager`, `sales`, `project_manager`, `technician`, `freelancer`, `warehouse`, `customer_service` |
 | GET | `/inventory/code-numberings` | app admin, or org member + permission | `code_number:read` | app admin; `owner` |
 | PUT | `/inventory/code-numberings/:codeType` | app admin, or org member + permission | `code_number:update` | app admin; `owner` |
 | POST | `/inventory/code-numberings/:codeType/preview` | app admin, or org member + permission | `code_number:read` | app admin; `owner` |
@@ -1008,6 +1013,8 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | POST | `/stock/adjustments/:id/post` | org member + permission | `stock_adjustment:post` | `owner`, `operations_manager` |
 | POST | `/stock/adjustments/:id/reject` | org member + permission | `stock_adjustment:approve` | `owner`, `operations_manager` |
 | POST | `/stock/adjustments/:id/submit` | org member + permission | `stock_adjustment:create` | `owner`, `purchasing`, `warehouse` |
+| POST | `/stock/adjustments/import` | org member + permission | `stock_adjustment:create` | `owner`, `purchasing`, `warehouse` |
+| GET | `/stock/adjustments/import/template` | org member + permission | `stock_adjustment:create` | `owner`, `purchasing`, `warehouse` |
 | GET | `/stock/balances` | org member + permission | `stock:read` | `owner`, `operations_manager`, `purchasing`, `warehouse`, `finance` |
 | POST | `/stock/balances/recompute` | org member + permission | `stock_adjustment:post` | `owner`, `operations_manager` |
 | POST | `/stock/issues` | org member + permission | `stock:issue` | `owner`, `warehouse` |
@@ -1164,6 +1171,8 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | GET | `/products/code-numberings` | app admin, or org member + permission | `code_number:read` | app admin; `owner` |
 | PUT | `/products/code-numberings/:codeType` | app admin, or org member + permission | `code_number:update` | app admin; `owner` |
 | POST | `/products/code-numberings/:codeType/preview` | app admin, or org member + permission | `code_number:read` | app admin; `owner` |
+| POST | `/products/import` | org member + permission | `product:import` | `owner` |
+| GET | `/products/import/template` | org member + permission | `product:import` | `owner` |
 | POST | `/products/public/v1/catalog/cart/price` | public API key | - | - |
 | GET | `/products/public/v1/catalog/categories` | public API key | - | - |
 | GET | `/products/public/v1/catalog/facets` | public API key | - | - |
@@ -1339,6 +1348,8 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | DELETE | `/suppliers/companies/:id/addresses/:addressId` | org member + permission | `supplier:update` | `owner`, `purchasing` |
 | PATCH | `/suppliers/companies/:id/addresses/:addressId` | org member + permission | `supplier:update` | `owner`, `purchasing` |
 | POST | `/suppliers/companies/:id/deactivate` | org member + permission | `supplier:archive` | `owner`, `purchasing` |
+| POST | `/suppliers/companies/import` | org member + permission | `supplier:create` | `owner`, `purchasing` |
+| GET | `/suppliers/companies/import/template` | org member + permission | `supplier:create` | `owner`, `purchasing` |
 | GET | `/suppliers/people` | org member + permission | `supplier:read` | `owner`, `purchasing`, `finance` |
 | POST | `/suppliers/people` | org member + permission | `supplier:create` | `owner`, `purchasing` |
 | DELETE | `/suppliers/people/:id` | org member + permission | `supplier:update` | `owner`, `purchasing` |

@@ -1,16 +1,557 @@
 # Progress
 
-Feature status rollup: `docs/plan/plans/features.md` (todo / in-progress /
+Feature status rollup: `docs/plan/plans/features.md` (todo / in progress /
 done by module; update in the same change as a `backlog.md` status move).
 
 Latest verified state. Update this file every working session, including
 exact commands and outcomes. `progress.md` lies are worse than missing code.
 
-> **Historical paths:** entries dated before 2026-11-05 may reference
+> **Historical paths:** entries dated before 2026 11-05 may reference
 > `.agents/docs/...` locations (e.g. `progress.md`, `backlog.md`, `modules/`,
 > `decisions/`, plan docs). These were moved on 2026-11-05: tech docs to
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
+
+## 2026-12-01 - PH-MASUK sign-in without Google, deactivated vs pending messages (ERP-0223)
+
+**Scope.** Oki's task PH-MASUK (K13, OA3, OA14), done by Dafrin. Branch
+`feat/erp-0223-ph-masuk` from `main` (`35ab24c2`). No schema change:
+`docs/database/` reviewed and unchanged; no route or guard change, so
+`role-permission.md` is not regenerated.
+
+**Changes.**
+- `ac/login-gate.ts`: `accountDenial()` returns `INVITATION_PENDING` for a
+  `pending` row and `ACCOUNT_DEACTIVATED` for deactivated, deleted, missing
+  or unknown status; `ACCOUNT_NOT_ACTIVE` is gone. `session.auth.ts` and the
+  Google account-link guard (`account-link.auth.ts`) use the new codes and
+  messages.
+- New plugin `plugins/pending-invitation.auth.ts` (after `email-identifier`):
+  `/sign-in/email` and `/sign-in/username` with an email answer 403
+  `INVITATION_PENDING` for a pending, not deleted user before the password
+  check. Needed because an invited user has no credential account, so the
+  session gate is never reached and the user saw "invalid email or
+  password". Trade-off (OA14): typing the email reveals an unclaimed
+  invitation.
+- web-admin and web-employee `login-form.tsx`: Google button, divider and
+  "last used" badge removed (`redirect` prop dropped; the route keeps it for
+  after sign-in). `login-error.ts` maps `ACCOUNT_DEACTIVATED`,
+  `INVITATION_PENDING`, `WEB_ADMIN_ACCESS_DENIED`, `BANNED_USER`; the
+  Google URL helpers are gone. web-employee `lib/last-login.ts` and
+  `components/icons/google-icon.tsx` deleted (unused); web-admin keeps
+  `last-login.ts` for the connected-accounts card (M12-4/PK-8, not touched).
+- Locales en/id: `auth.accountDeactivated`, `auth.invitationPending`,
+  `login.accountDeactivated`, `login.invitationPending` added; Google and
+  `accountNotActive` keys removed.
+
+**Checks.**
+- `bun test test/unit/pending-invitation.auth.test.ts test/unit/login-gate.test.ts test/unit/google-login-hardening.auth.test.ts test/authorization/login-gate.guard.test.ts`: 40 pass.
+- `bun run test` (root): backend 1950, web-admin 264, web-employee 7,
+  locales 110, landing 25, portal 70, react-email 6; 8/8 tasks.
+- `bun run lint`: 0 errors. tsc backend, web-admin (`tsconfig.app.json`),
+  web-employee clean.
+
+**UAT** `docs/adjustment/5-pengerjaan/uat/PH-MASUK.md`, all Valid (local):
+no Google on either sign-in page; deactivated Sari (correct password) reads
+"Akun ini dinonaktifkan. Hubungi Pemilik." in web-admin and the employee
+portal, then reactivated; pending invitee Budi L12 reads the invitation
+message (id in web-admin, en in the portal); an active account still signs
+in and a wrong password keeps the generic message. Note: the dev backend
+does not watch `packages/locales`, so a restart was needed to load the new
+messages.
+
+## 2026-12-01 - Browser UAT: M12-2 all Valid, M12-14 step 6 Valid (docs only)
+
+**Scope.** Oki's open UAT steps, run by Dafrin on local `main` `20252aa2`
+(after P7-7). No code change; `docs/database/` reviewed and unchanged.
+
+**Results.**
+- M12-14 step 6: `rina_uat_undang` (Warehouse) opens the bell ("1 unread",
+  "You joined Entragate"), clicks the row, lands on the dashboard `/`, the
+  notification is read. Valid; M12-14-F6 closed. Still open: step 9 (Oki's
+  decision, F9), logo upload (step 2), 409 last owner (step 3).
+- M12-2 step 2 (employee portal, :5174): static "Entragate / entragate" card
+  in the sidebar header, no menu; step 4 claim: proven by PH-UNDANG round 3
+  (Rina signs in with the Warehouse menus, `/admin/users` redirects). M12-2 UAT
+  all Valid; peta Oki M12-2 ✅; backlog ERP-0179 evidence updated.
+- PH-UNDANG Upload file: the browser tool cannot reach the Invite dialog
+  contents (portal), so the click stays a manual step.
+
+## 2026-12-01 - Project dashboard test no longer expires with the calendar
+
+**Scope.** Test-only fix, no ERP id (no behaviour change). From 2026-12-01
+`project.service.test.ts` "dashboard stats count only what the caller may
+see, and only active projects are overdue" failed on `main` and every PR:
+`createProject()` used `targetEndDate: '2026-11-30'`, so the fresh project
+counted as overdue once that date passed (expected 0, got 1). The fixture now
+uses `2099-12-31`; the overdue half of the test still sets `2000-01-01`.
+Project module (Dafrin). `docs/database/` reviewed and unchanged.
+
+**Checks.** `bun test test/unit/project`: 12 pass. `bun test` in
+`apps/backend`: 1933 pass, 0 fail.
+
+## 2026-11-30 - P7-7 server ready for use and sign-in limit (ERP-0221)
+
+**Scope.** Oki's step 7 task P7-7 (NM-5, NM-6, L-10, L-11), dev part, done by
+Dafrin. Branch `feat/p7-7-server-siap-pakai` from `main` (`8eed699c`).
+No schema change: `docs/database/` reviewed and unchanged.
+
+**Changes.**
+- `apps/backend/Dockerfile`: runtime installs Alpine `chromium` + fonts and
+  sets `PDF_CHROMIUM_PATH=/usr/bin/chromium-browser`.
+- `docker-compose.yml` backend: `SMTP_*` (never read by the config loader)
+  replaced by `MAIL_PROVIDER`, `MAIL_FROM`, `MAIL_SMTP_*`,
+  `MAIL_RESEND_API_KEY`; added `APP_WEB_URL`, `S3_ENDPOINT`,
+  `S3_USE_PATH_STYLE` (default true), `PDF_RENDER_BASE_URL`,
+  `SCHEDULER_ENABLED` (default true).
+- `docker-compose.local.yml`: fixed the broken line 42 (`Dockerfile      args:`,
+  the file did not parse on `main`); added `rustfs`, one-shot `s3-init`
+  (bucket) and `mailpit`, and pointed the local backend at them.
+- Better Auth `rateLimit` (`options/rate-limit.auth.ts`): enabled everywhere,
+  secondary storage (Redis), `/sign-in/*` 10 requests per 5 minutes per IP.
+  Login forms of web-admin and web-employee show
+  `auth:login.tooManyAttempts` on 429 (en/id).
+- P7-7-F1: `notificationJobId` replaces `:` with `-`. The B-44 daily report
+  reminder builds `sourceId` `<employeeId>:<date>` and BullMQ refused every
+  job ("Custom Id cannot contain :"), so no reminder was ever stored.
+- `.env.example` comments and `runbook.md` "Server ready for use".
+- `main-deploy-backend.yml` unchanged: it only builds and pushes the image;
+  no SMTP secret lives there.
+
+**Checks.**
+- `bun test test/unit/login-rate-limit.auth.test.ts test/unit/notification.worker.test.ts`: 14 pass.
+- `bun run test` (root): first run backend 1892 pass / 1 fail while a Docker
+  build ran in parallel; `bun test` in `apps/backend` and
+  `turbo run test --filter=@ims-erp/backend --force`: 1903 pass, 0 fail.
+  Web-admin 256, web-employee 7, landing 25, portal 70, react-email 6.
+- `bun run lint`: 0 errors. tsc backend, web-admin, web-employee clean.
+- `docker compose -f docker-compose.yml [-f docker-compose.local.yml] config --quiet`: OK
+  (the `main` version of the local file fails to parse).
+- Backend Docker image: the local build stalled on this network (Alpine mirror, Chromium packages); the server binary compiled in the image (`bun build --compile` stage passed). The PR adds a CI smoke test (`main-test-and-build-backend.yml`): the built image's Chromium prints a page to PDF; result in the PR checks.
+
+**UAT** `docs/adjustment/5-pengerjaan/uat/P7-7.md`, all Valid (local):
+product image to RustFS and back; quotation PDF link downloads a PDF; a
+resent invitation arrives in Mailpit and its link opens the claim page;
+the daily report reminder fires on its own (30 notifications after F1, no
+duplicates on the next run); the 11th sign-in in the window gets 429 with
+the message, a correct password works again after 5 minutes.
+
+**Notes for Dafrin's modules.** B-44 notification title/body are English;
+the PH-SPH demo quotation `DEMO/QT/PHSPH/0001` has no document registry row,
+so its share link answers 422 after about 20 s.
+
+**Open.** Production server, SMTP account and daily backup (Aqim; NM-5, X-13).
+
+## 2026-11-30 - PH-UNDANG round 3: claimed invitation marked accepted, invited user created_at (ERP-0222)
+
+**Scope.** Oki's PH-UNDANG UAT round 3, done by Dafrin with the dev Mailpit
+from P7-7. Branch `fix/ph-undang-claim-accepted` from `main` (`f51508b1`).
+No schema change: `docs/database/` reviewed and unchanged.
+
+**Findings and fixes.**
+- PH-UNDANG-F6: `InvitationService.claim` never marked the invitation
+  `accepted` (the `markStatus` call was lost in ERP-0041, 4123ff76), so a
+  claimed invitation stayed `pending` in the admin list with Resend/Cancel.
+  The call is back, after the membership attach and before the session; a
+  failed attach still leaves it `pending` (retryable).
+- PH-UNDANG-F7: `auth.users.created_at` is `timestamp` without time zone
+  with `defaultNow()`, and the database time zone is `Asia/Jakarta`, so a
+  pre-created invited user read 7 hours ahead ("Created 12/1").
+  `createPendingUser` now supplies `createdAt`/`updatedAt`. The other
+  `defaultNow()` columns in `auth.schema.ts` carry the same risk when a
+  writer omits the value (noted for Oki).
+
+**Checks.** `bun test test/unit/invitation.service.test.ts`: 20 pass (2 new);
+`notification.producers.test.ts` fake gained `markStatus`. `bun test` in
+`apps/backend`: 1923 pass, 0 fail. `bun run test` (root, before the producer
+fake fix): web-admin 267, web-employee 7, landing 25, portal 70, react-email 6
+pass. `bun run lint`: 0 errors. Backend tsc clean.
+
+**UAT** `docs/adjustment/5-pengerjaan/uat/PH-UNDANG.md` round 3: claim from the
+emailed link (Mailpit) ✅ after F6/F7, `en` view ✅, bulk file logic ✅
+(same parser + bulk endpoint). Open: the Upload file click in the browser
+(the automation cannot reach inside the dialog).
+
+## 2026-11-30 - M09-7 one-step advance settlement, K1 on advances, KL-10/FU12 (ERP-0220) - browser UAT not run
+
+**Scope.** Step 8 task M09-7 (RO5, OB9, OB13/RO6, KL-10, FU12), branch
+`feat/erp-0220-m09-7-advance-one-step` from `main` (`8eed699c`). ERP-0218
+(M06-2) and ERP-0219 are taken on other branches, so this task is ERP-0220.
+Grill 2026-11-30 (opencode question, owner answers Q1-Q18, recorded in
+`docs/adjustment/5-pengerjaan/uat/M09-7.md`):
+- no schema change: `verified` stays in the `expense_settlements` CHECK and
+  `verified_by`/`verified_at` stay, unused; only the `docs.dbml` notes move;
+- settlement approval `submitted -> approved` in one step; reject only from
+  `submitted`; the verify route and the `settlement:verify` permission are gone;
+- K1 on both approvals (`decideMakerChecker`); an owner self-approval is
+  audited in the approval transaction (`cash_advance.approved`, new
+  `expense_settlement.approved`, `meta.self_approved`);
+- KL-10: the advance's employee needs a login with a live `todo`/`in_progress`
+  task in an `active` project (that project when the advance names one);
+  FU12: no other `disbursed` advance of the same employee; both checked on
+  create and submit, whoever creates the advance;
+- portal routes and screen stay in PH-PORTAL; K12 single organization changes
+  nothing (scoping by `organization_id` kept).
+
+**Code.**
+- Backend finance: `EmployeeAdvanceService` (`assertEligible`, K1 `verdict`,
+  audited approvals, `verifySettlement` removed), controller (roles + email to
+  the service, verify route removed), contract/repository
+  `findDisbursedAdvanceOfEmployee`, errors `AdvanceNoActiveTaskError`,
+  `AdvanceUnsettledError`, `AdvanceSameActorError` message per K1.
+- Cross-module contracts: `ProjectLookupService.hasActiveTask` +
+  `IProjectRepository.hasActiveTask` (project); `ExportedEmployeeService.findEmployeeById`
+  returns `userId` (human_resource). Audit vocabulary: `expense_settlement.approved`
+  action and `expense_settlement` target (text column, no migration).
+- `packages/common`: `settlement` without `verify` (catalog and
+  `operations_manager`); `role-permission.md` regenerated (852 routes).
+- Web-admin: `advances-panel.tsx` (one Approve button through
+  `use-self-approval`, "approved by its creator" badge, status legend, badge
+  tooltips with the next step, empty states, form hints), `finance-api.ts`
+  types (no `verified`, maker/approver ids), `use-self-approval.ts` documents
+  `advance`/`settlement`, audit page labels.
+- Locale (en/id): `finance` (help texts, `verify` keys removed), `api`
+  (3 keys), `common` (2), `admin` (1).
+- Seeder: `employee-advance-demo.seeder.ts` (dev only): Fahri's employee row
+  `DEMO-M097-FAHRI` when his login has none, an `in_progress` task on
+  `PRJ-DEMO-001`, advances `DEMO/ADV/M097/0001` (Fahri) and `/0002` (created by
+  Aqim) both `submitted`; nothing disbursed.
+- Tests: `employee-advances.test.ts` rewritten (14 tests); fakes in
+  `expense-flows`, `employee-bank-account.service`, `project.service` tests
+  follow the two widened contracts.
+- `docs/database/docs.dbml`: notes of `finance.employee_advances`,
+  `finance.expense_settlements`, `audit.audit_logs.action/target_type`; no DDL.
+
+**Checks.**
+- `bun install` (fresh worktree).
+- `bun test test/finance/employee-advances.test.ts` (apps/backend): 14 pass.
+- `bun test` (apps/backend, dev `.env` loaded into the process): 1907 pass,
+  0 fail. Without the env the run reports 83 `ZodError` config failures
+  (environment only, no `.env` in a fresh worktree).
+- `bun test` (apps/web-admin): 256 pass. `bun test --timeout 60000`
+  (packages/locales): 110 pass.
+- `bun run typecheck` (root, 6/6) and `bunx tsc -p tsconfig.app.json --noEmit`
+  (apps/web-admin): clean. `bun run lint` (root): 0 errors.
+- `bun docs/database/gen-logical-references.ts` + `validate-dbml.ts`: OK.
+- `bun docs/architecture/gen-role-permission.ts`: 852 routes.
+- Throwaway database `ims_erp_m097_tmp` on `ims-erp-postgres-1` with a
+  throwaway Redis container (`m097-redis`, so the seeder's `FLUSHALL` did not
+  touch the shared Redis): `drizzle:migrate`, `drizzle:seed` twice (run 1
+  `employee 1, task 1, advances 2`; run 2 all 0); the new repository SQL run
+  against it: `hasActiveTask` Fahri any/PRJ-DEMO-001 `true`, other project
+  `false`, Aqim `false`; `findDisbursedAdvanceOfEmployee` found
+  `DEMO/ADV/M097/0001` once marked disbursed. Database and container removed.
+- **Browser UAT not run** (owner's instruction "Tidak perlu browser UAT (note
+  saja)"); `uat/M09-7.md` steps 1-4 are Valid on test + database evidence, the
+  screens themselves are unseen.
+
+**Next task.** Browser look at the advances panel (one Approve, K1 dialog,
+badge, tooltips) when convenient; then PR for M09-7. Afterwards PH-PORTAL
+(portal advance routes and screen reuse the KL-10/FU12 service checks).
+
+## 2026-11-30 - P7-2 UAT step 1 confirmed by Dafrin (docs only)
+
+`docs/adjustment/5-pengerjaan/uat/P7-2.md` step 1 is Valid. The five rules
+of the step can be derived from ADR-0006 item 6 and its "Rules for
+implementers" table alone:
+- only the `owner` membership role self-approves;
+- the self-approval writes `*.approved` with `meta.self_approved` via
+  `recordInTx`, and an audit failure rolls the approval back;
+- a manual journal has no exception;
+- payments, payroll and expense claims are single step;
+- cash advances follow the owner rule.
+
+They match P7-3 (ERP-0200, #197, `shared/approval/maker-checker.ts`). Oki's
+code map: P7-2 ✅. No code change.
+
+## 2026-11-30 - M10-1 tax types use the server vocabulary (ERP-0219) - browser UAT not done
+
+**Scope.** Step 8 task M10-1 (OC1 a), branch `feat/erp-0219-tax-type-vocabulary`
+from `main` (`8eed699c`), rebased on `main` `2776e686` (M06-2, #224). ERP-0218
+is M06-2, so this task is ERP-0219. Grill
+2026-11-30 (opencode question, owner answers):
+- UAT step 2 ("change the rate") could not run: `PATCH /taxes/:id` accepted
+  only name, active flag and end date. The update now accepts rate, base and
+  inclusive flag, but only while the row is **not yet in force** and **not
+  referenced** by a live tax record, withholding row, sale receipt or payment
+  (any status); otherwise `TaxTypeLockedError` (409). The in-force rule was
+  added after checking the existing tax flows: PPN is read by code
+  (`taxInForce`) and copied into `vat_rate_bps`, so it is never "referenced".
+- Code, kind and start date are the row's identity and cannot be edited.
+- Removal is refused while any module references the row (was: tax records
+  and withholdings only).
+- The list returns `inUse`, counted in one batch per page.
+- The form carries every contract field; menu hints for the six Tax entries.
+- K12 (single organization) changes nothing here.
+
+**Code.**
+- Backend tax: contract, repository interface + `countReferencesByTaxTypeIds`
+  (replaces `countReferencesToTaxType`), service (`countUsage`, lock rule,
+  `TTaxTypeView`), `TaxTypeLockedError`, controller route descriptions.
+- Backend sale: `ExportedInvoiceService.countReceiptsByWithholdingTaxIds` +
+  `InvoiceRepository` method. Backend payment:
+  `ExportedPaymentService.countByWithholdingTaxIds` + `PaymentRepository`
+  method. Both facades stay repository-only (no DI cycle).
+- Web-admin: `tax-type-dialog.tsx` (create/edit), `tax-type-form.ts` (new,
+  pure helpers), `tax-type-list.tsx`, `lib/tax-api.ts`, sidebar `hintKey`
+  (`sidebar-item.ts`, `nav-config.ts`, `sidebar-section.tsx`).
+- Locale: `tax`, `nav`, `api` en/id; dead-key prefixes `tax:types.kindValue.`,
+  `tax:types.baseValue.`; `types.creating` removed (unused).
+- Seeder: `PPN_IN` (ppn_input 11%) in `tax.seeder.ts`.
+- `docs/database/module-ownership.md`: the two contract methods and the lock
+  rule. `docs.dbml` unchanged (no table, column, constraint or vocabulary
+  change); `gen-logical-references.ts` and `gen-role-permission.ts` produced
+  no content change.
+
+**Checks.**
+- `bun install` (fresh worktree); `apps/backend/.env` copied from the main
+  checkout (gitignored) so the authorization suite can load its config.
+- `bun test test/authorization/tax-authorization.test.ts test/tax/tax.service.test.ts`
+  (apps/backend): 135 pass (first cold run timed out a `beforeAll` at 5 s;
+  re-run and `--timeout 60000` pass).
+- `bun test test/tax-type-list.test.tsx test/unit/tax-type-form.test.ts`
+  (apps/web-admin): 11 pass.
+- `bunx tsc --noEmit -p tsconfig.json` (apps/backend) and
+  `bunx tsc -p tsconfig.app.json --noEmit` (apps/web-admin): clean.
+- `bun run lint` (root): 0 errors (7/7 tasks).
+- `bun run test` (root): backend 1917 pass, web-admin 267 pass, locales 109
+  pass + 1 fail (the dead-keys scan timing out at 5 s, known); `bun test
+  --timeout 60000` (packages/locales): 110 pass.
+- After the rebase on `main` `2776e686`: backend + web-admin tsc clean,
+  `bun run lint` 0 errors, `bun run test` 8/8 (backend 1921, web-admin 267,
+  locales 110).
+- `bun docs/database/validate-dbml.ts`: OK.
+- Throwaway database `ims_erp_scratch_m101` (created with `createdb`, then
+  `bun run database/migrate-reset.ts` and `bun run database/seeders/index.ts`
+  with `POSTGRES_DB` pointed at it): tax seeding inserted 4, then 0; database
+  dropped. The dev database's `tax.taxes` was checked afterwards and is
+  untouched (3 rows from 2026-11-28).
+- **Browser UAT not done** (owner's instruction). `docs/adjustment/5-pengerjaan/uat/M10-1.md`
+  lists 6 steps with the automated evidence as non-binding notes.
+
+**Next task.** Browser UAT M10-1 (6 steps) and M06-1, then push and open the
+PRs (the sale and payment facades are cross-module contracts: ask the other
+programmer to review them). After M10-1 is in `main`: M10-2.
+
+## 2026-11-30 - M06-2 borrowing self-approval follows K1 (ERP-0218) - browser UAT not done
+
+**Scope.** Step 8 task M06-2 (OD2 a, K1), branch
+`feat/erp-0218-borrowing-self-approval` from `main` (`8eed699c`). Grill
+2026-11-30 (opencode question, owner answers):
+- the actor carries membership `roles` (replaces `canApprove`); the service
+  calls the shared K1 helper `decideMakerChecker` (pattern of the stock
+  adjustment, P7-3);
+- **issue from `requested` follows K1 too**: the requester issues their own
+  request only as the owner (closes the M06-1 interim bypass);
+- **every approval is audited** `borrowing.approved` through `recordInTx`
+  (also the implicit approval at issue, meta `via: 'issue'`); only the owner's
+  own approval carries `meta.self_approved = true`;
+- cancel: new `BorrowingCancelForbiddenError`
+  (`assets.borrowingCancelForbidden`) instead of the self-approval error;
+  **the owner may cancel someone else's request** (`borrowing.cancelled`
+  meta `cancelled_by_owner: true`);
+- K12 (single organization): no rule change, roles come from the session's
+  membership.
+
+**Code.**
+- Backend inventory: `borrowing-view.types.ts` (`roles`),
+  `borrowing.controller.ts`, `borrowing-request.service.ts` (`approve`,
+  `cancel`, `transition` takes an in-tx hook, exported `approvalAuditMeta`),
+  `borrowing.service.ts` (`issue`), `borrowing.errors.ts` (K1 messages,
+  `BorrowingCancelForbiddenError`).
+- Web-admin: `borrowing-detail.tsx` K1 help text on a `requested` request;
+  audit page labels `borrowing.approved`/`borrowing.cancelled`, target type
+  `borrowing`, "cancelled by the owner" badge.
+- Locale en/id: `api` (K1 messages, cancel message), `assets`
+  (`borrowings.approvalHint`), `admin` (audit labels, badge).
+- Seeder `borrowing-demo.seeder.ts`: `PJM-SEED-002` requested by Agus (PM),
+  `PJM-SEED-003` requested by Aqim (owner).
+- No route, guard or role change: `role-permission.md` not regenerated.
+- `docs/database/` reviewed, unchanged (`borrowing.approved` and
+  `borrowing.cancelled` already in `AUDIT_ACTIONS`; no table or column change).
+
+**Checks.**
+- `bun install` (fresh worktree).
+- `bun test test/unit/borrowing.service.test.ts` (apps/backend): 27 pass.
+- `bun test` (apps/backend, with a local `.env` from `.env.example` plus
+  placeholders, removed afterwards): 1901 pass, 0 fail.
+- `bun run typecheck` (apps/backend) and
+  `bunx tsc -p tsconfig.app.json --noEmit` (apps/web-admin): clean.
+- `bun run lint` (root): 0 errors (23 existing warnings in web-admin).
+- `bun run test` (apps/web-admin): 256 pass.
+- `bun test --timeout 60000` (packages/locales): 110 pass (default 5 s times
+  out the dead-keys scan on this machine).
+- `bun docs/database/validate-dbml.ts`: OK.
+- Throwaway database `ims_erp_m062_scratch` (dropped afterwards; Redis DB 15
+  flushed): `drizzle:migrate`, then `drizzle:seed` twice: borrowing demo
+  `inserted 3` then `inserted 0`.
+- **Browser UAT not done** (owner's instruction):
+  `docs/adjustment/5-pengerjaan/uat/M06-2.md` lists 5 steps with unit-test
+  evidence only.
+
+**Next task.** Browser UAT M06-2 (5 steps) and M06-1, then PR. Then
+PH-PINJAM (No 25) once M06-1 and M06-2 are in `main`.
+
+## 2026-11-30 - M06-1 borrowable unit list (ERP-0217) - browser UAT not done
+
+**Scope.** Step 8 task M06-1 (OD1/X7), branch `feat/erp-0217-borrowable-units`
+from `main` (`18fffed8`). Grill 2026-11-30 (opencode question, owner answers):
+- route `GET /inventory/borrowings/available-units`, `asset_borrowing:create`;
+- borrowable = `ready`, placed in a warehouse, own organization or
+  organization-less (same rule as create; K12 single organization changes
+  nothing), not on an `approved` request that has not been issued;
+  `requested` requests do not hide a unit;
+- existing pagination schema; query in `BorrowingItemRepository`;
+- warehouse and **storage** names through the warehouse module's exported
+  service (new `getStorageNameMap` + `findLabelsByIds`);
+- **the `warehouse` role gets `asset_borrowing:create`**, and an issuer cannot
+  issue a still-`requested` request it raised itself without the approve
+  bypass (`BorrowingSelfIssueForbiddenError`, 403). Bypass stays `canApprove`
+  until M06-2 (K1).
+
+**Code.**
+- Backend inventory: controller route, `listAvailableUnits`,
+  `paginateBorrowableUnits` (explicit select, no value column, `NOT EXISTS`
+  approved-not-issued), `borrowableUnitListQuerySchema`, `TBorrowableUnit`,
+  self-issue guard in `BorrowingService.issue`.
+- Backend warehouse (programmer B's module, review requested):
+  `ExportedWarehouseService.getStorageNameMap`,
+  `IWarehouseStorageRepository.findLabelsByIds`.
+- `packages/common` (K11): `warehouse` + `asset_borrowing:create`.
+- Web-admin: `components/assets/unit-combobox.tsx` (new, server search),
+  `borrowing-form.tsx` uses it (no more `asset:read` list), `borrowing-api.ts`
+  `listBorrowableUnits` + query options.
+- Locale: `assets:borrowingForm.unitsDescription|searchUnits|noAvailableUnits`,
+  `api:assets.borrowingSelfIssueForbidden` (en/id).
+- Seeder: Fahri (technician + member) per-person account;
+  `borrowing-demo.seeder.ts` (dev only) adds `PJM-SEED-001` approved, not
+  issued, for AST-SEED-002 and puts AST-SEED-004 on shelf B1.
+- `role-permission.md` regenerated (853 routes).
+- `docs/database/` reviewed, unchanged (no table, column or vocabulary change).
+
+**Checks.**
+- `bun install` (fresh worktree).
+- `bun test test/unit/borrowing.service.test.ts test/authorization/inventory-authorization.test.ts`
+  (apps/backend): 42 pass.
+- `bun test` (apps/backend): 1896 pass, 0 fail.
+- `bun run typecheck` (apps/backend) and
+  `bunx tsc -p tsconfig.app.json --noEmit` (apps/web-admin): clean.
+- `bun run lint` (root): 0 errors.
+- `bun test` (packages/locales): 109 pass, 1 fail. The failure was the
+  dead-keys scan timing out at 5 s on this machine. With `--timeout 60000`:
+  110 pass.
+- `bun docs/database/validate-dbml.ts`: OK.
+- Throwaway database `ims_erp_m06_1`: `drizzle:migrate` then `drizzle:seed`
+  twice (second run: borrowing demo `inserted 0, shelved 0`, warehouse PIC 0).
+  Note: the seeder's `FLUSHALL` cleared the shared local Redis cache.
+- **Browser UAT not done** (owner's instruction). Interim checks through a
+  remote browser (ngrok, connection dropped) and HTTP are recorded in
+  `docs/adjustment/5-pengerjaan/uat/M06-1.md` as non-binding.
+
+**Next task.** Browser UAT M06-1 (6 steps), then mark draft PR #222 ready
+(Dafrin reviews the warehouse module and `packages/common`). Out of task: the technician's
+sidebar shows "Tidak ada organisasi" although the session has an active
+organization.
+
+## 2026-11-30 - Browser UAT of B-39 and B-48; fix B-39-F1 working days of a partly scheduled month
+
+**Scope.** Branch `fix/b-39-f1-hari-kerja` from `main` (`18fffed8`).
+
+**Browser round (owner `aqim_seed`).**
+- B-39: Settings → Payroll deductions card (owner view), save; payroll
+  page row figures and breakdown; edit dialog; "Calculate from attendance"
+  confirmation.
+- B-48: project cost card summaries, person column, transport detail; a
+  parking cost recorded through the form.
+- The payslip PDF was not opened: it needs the November period approved,
+  which locks the dev payroll.
+- M12-14-D: step 8 of `uat/M12-14.md` was already Valid in the browser.
+
+**B-39-F1.** With a schedule filled for part of the month (the seed has one
+week), the working days were that week only, so the daily rate became base ÷
+7. `attendancePay` now decides per date: a schedule row decides (shift or
+day off), a date without one counts Monday to Saturday. New test case.
+Dev data after "Calculate from attendance": Adinata 25 working days; the
+B-39 demo keeps 22 days and Rp 260.000.
+
+**Checks.** Backend tsc clean.
+
+- `bun run test` (root): 7/8. Backend 1883 and web-admin 256 pass.
+  The locales dead-key test `api: every key is referenced by the app` timed
+  out at about 6.8 s against the 5 s limit; with `--timeout 30000` it
+  passes 110/110. This PR changes no locale file.
+- `bun run lint`: 0 errors.
+
+**Statuses.** Code map: B-39 ✅, M12-14-D ✅, B-48 stays 🧪 (step 3 waits
+for M09-19).
+
+## 2026-11-30 - L-12-D opening data imports for Dafrin's modules (ERP-0216)
+
+**Scope.** Step 8 task L-12-D (NM-1, NM-2, L-12), branch
+`feat/l-12-d-impor-data-awal` from `main` (`cead2c7a`). User decisions
+2026-11-30:
+1. customer **companies** only (people get a login and an email, ERP-0114);
+2. NPWP unique for customer and supplier companies;
+3. employees imported **without a login** and invited later from their page;
+4. import rights are each module's `create` (`product:import` for products).
+
+**Schema (docs.dbml first).** `customer.companies` and `supplier.companies`:
+the plain `tax_id` indexes become unique partial indexes
+(`WHERE deleted_at IS NULL AND tax_id IS NOT NULL`). Migration
+`20261130091727_erp0216_unique_tax_id` (generated with create hints,
+inspected, applied to the dev database; no duplicates there before).
+
+**Code.**
+- Shared `src/shared/import/` (K11): `import-file.ts` and `spreadsheet.ts`
+  moved from HR, plus a shared `ImportFileError` (keys `hr.import.*` →
+  `import.*`) and `rowIssues`/`cellsOf`.
+- Imports, each all rows or none with errors per row:
+  - customer companies: `/customers/companies/import`, `customer:create`;
+  - suppliers: `/suppliers/companies/import`, `supplier:create`; no bank details;
+  - products: `/products/import`, `product:import`; prices in rupiah, codes per kind;
+  - opening stock: `/stock/adjustments/import`, `stock_adjustment:create`.
+    One warehouse per file. It becomes one draft adjustment (`recount`,
+    reason `opening_stock`) through the new contracts
+    `ExportedProductService.productsBySku` and
+    `ExportedWarehouseService.warehousesByCode`;
+  - employees: `/human-resources/employees/import`, `employee:create`;
+    no login, freelancers refused.
+
+  Each has a `/template` endpoint.
+- New `POST /human-resources/employees/:id/invite` invites an employee
+  without a login. It uses the invite role ladder and `employee:create`.
+- The customer and supplier forms refuse a used NPWP:
+  `crm.customerTaxIdTaken` / `procurement.supplierTaxIdTaken` (409). The
+  supplier NPWP is now normalised to 15/16 digits like the customer one.
+- Web-admin:
+  - `components/import-dialog.tsx` is shared (moved from
+    `components/hr/`, keys `hr:import.*` → `common:import.*`);
+  - `components/opening-import-button.tsx` and `lib/import-api.ts` are new;
+  - **Import** buttons on customers (Companies tab), suppliers, products,
+    stock adjustments and employees;
+  - the employee account card has an invite section for employees without a
+    login.
+- Locale: `common:import.*` (row error codes, hints), `hr:invite.*`,
+  `api:import.*`, two NPWP keys (en/id).
+- `role-permission.md` regenerated (852 routes).
+
+**Checks.**
+- `bun install` first: `main` added `@happy-dom/global-registrator` (#212).
+  Without it every web-admin test failed to load.
+- `bun run test` (root): 8/8 (backend 1882 including
+  `opening-data-import.test.ts` 10, web-admin 256, locales 110).
+- `bun run lint`: 0 errors. The warnings come from untouched lines on `main`.
+- Backend and web-admin tsc clean; `validate-dbml` OK.
+- UAT `docs/adjustment/5-pengerjaan/uat/L-12-D.md`: 7/7 Valid.
+  - The API covered the 10-row customer import (duplicate NPWP rejected, then
+    10 saved) and an opening-stock draft `0004/ADJ/DEV/XI/26`.
+  - The browser covered the dialog, the Import buttons and the invite section.
+- Dev environment: the `ims-erp-redis-1` container had disappeared. It was
+  recreated with its `ims-erp-redisdata` volume on port 16379, password
+  from `.env`, not printed. Dev sessions were reset.
+
+**Next task.** Browser UATs still open (B-39, B-48, M12-14 steps 7–11).
+Blocked: B-35 (P7-7), B-37 (NM-11), B-38 and B-46 (design; X-14), B-48 step
+3 (M09-19).
 
 ## 2026-11-30 - Code map repaired and statuses synced with main (docs only)
 
