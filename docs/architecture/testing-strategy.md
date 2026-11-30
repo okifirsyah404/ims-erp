@@ -15,9 +15,13 @@ acceptance of a feature.
   `react-dom/server` `renderToString` (no DOM). Interaction tests (typing,
   picking) register happy-dom **in the test file** before importing
   testing-library (`GlobalRegistrator.register()` at the top,
-  `unregister()` in `afterAll`), mock API modules with `mock.module` and
-  restore them in `afterAll`; reference `test/account-combobox.test.tsx`
-  (ERP-0211). No global DOM preload, so other test files stay DOM-free.
+  `unregister()` in `afterAll`) and fake the API at the network edge
+  (replace `globalThis.fetch`, restore it in `afterAll`). Do **not** rely on
+  `mock.module` for an API module a component imports: when another test file
+  already loaded the real module (shared cache in one `bun test` process), the
+  mock is a no-op and the test passes or fails depending on file order (seen
+  on CI for ERP-0211). Reference `test/account-combobox.test.tsx`. No global
+  DOM preload, so other test files stay DOM-free.
 - No Docker/testcontainers wiring exists yet - integration tests, when
   introduced, target a real local PostgreSQL configured by env names
   (`POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_USER`, `POSTGRES_DB`,

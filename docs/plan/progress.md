@@ -102,6 +102,16 @@ and browser UAT `docs/adjustment/5-pengerjaan/uat/M09-2.md` steps 1-8 are open
 (owner decision: record as open). Plan: throwaway database `ims_erp_m092_tmp`
 (note the seeder flushes the shared dev Redis). Not pushed.
 
+**CI fix (PR #212).** No git conflict (`main` still `f7fb2720`, PR
+`MERGEABLE`); the PR was blocked by CI "Unit Test Web Admin": the 4 DOM tests
+of `account-combobox.test.tsx` failed because `bills-table.test.tsx` had
+already loaded the real `finance-api` through `account-picker`, so
+`mock.module` did nothing. Reproduced locally (`bun test
+test/bills-table.test.tsx <old test>`: 3 pass, 4 fail). The test now fakes
+`globalThis.fetch` instead: `bun test test/bills-table.test.tsx
+test/account-combobox.test.tsx` 7 pass, `bun run test:cov` (apps/web-admin,
+the CI command) 248 pass, 0 fail. `testing-strategy.md` updated.
+
 **Next task.** Bring up Postgres/Redis, run the M09-2 migration + seed twice
 and the browser UAT; then No 11 M09-15 (depends on M09-2) per
 `peta-kode-oki.md`.

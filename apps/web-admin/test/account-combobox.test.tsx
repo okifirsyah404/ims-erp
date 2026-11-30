@@ -4,11 +4,11 @@
  * server search; the API is an in-memory chart of 179 accounts.
  */
 import { GlobalRegistrator } from '@happy-dom/global-registrator';
-import { afterAll, beforeAll, describe, expect, mock, test } from 'bun:test';
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 
 GlobalRegistrator.register();
 
-const { QueryClient, QueryClientProvider, queryOptions } = await import('@tanstack/react-query');
+const { QueryClient, QueryClientProvider } = await import('@tanstack/react-query');
 const { cleanup, render, screen, waitFor } = await import('@testing-library/react');
 const { default: userEvent } = await import('@testing-library/user-event');
 const { default: i18n } = await import('i18next');
@@ -54,13 +54,34 @@ function serve(params: TParams) {
 	};
 }
 
-mock.module('@/lib/finance-api', () => ({
-	...financeApi,
-	accountsQueryOptions: (params: TParams) => {
-		calls.push(params);
-		return queryOptions({ queryKey: ['accounts', params], queryFn: async () => serve(params) });
-	},
-}));
+/**
+ * The API is faked at the network edge (`fetch`), not with `mock.module`:
+ * another test file may already have loaded the real `finance-api` through
+ * the shared module cache, which would make a module mock a no-op.
+ */
+const realFetch = globalThis.fetch;
+globalThis.fetch = (async (input: RequestInfo | URL) => {
+	const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url);
+	if (!url.pathname.endsWith('/finance/ledger/accounts')) {
+		return new Response(JSON.stringify({ message: 'not faked' }), { status: 404 });
+	}
+	const query = url.searchParams;
+	const params: TParams = {
+		page: Number(query.get('page') ?? 1),
+		limit: Number(query.get('limit') ?? 50),
+		...(query.get('accountType') ? { accountType: query.get('accountType') as financeApi.TAccountType } : {}),
+		...(query.get('search') ? { search: query.get('search')! } : {}),
+		...(query.get('ids') ? { ids: query.get('ids')!.split(',') } : {}),
+		...(query.get('isActive') ? { isActive: query.get('isActive') === 'true' } : {}),
+		...(query.get('isPostable') ? { isPostable: query.get('isPostable') === 'true' } : {}),
+	};
+	calls.push(params);
+	const { rows, pagination } = serve(params);
+	return new Response(JSON.stringify({ success: true, data: rows, pagination }), {
+		status: 200,
+		headers: { 'Content-Type': 'application/json' },
+	});
+}) as typeof fetch;
 
 const { AccountCombobox } = await import('@/components/finance/account-combobox');
 const { accountSearchParams, ACCOUNT_SEARCH_LIMIT, EXPENSE_ACCOUNT_FILTER } = await import('@/components/finance/account-picker');
@@ -78,7 +99,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
 	cleanup();
-	mock.module('@/lib/finance-api', () => financeApi);
+	globalThis.fetch = realFetch;
 	await GlobalRegistrator.unregister();
 });
 
