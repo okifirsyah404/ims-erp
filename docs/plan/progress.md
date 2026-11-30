@@ -12,6 +12,14 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-11-30 - peta-kode-dafrin.md reformatted (docs only)
+
+`docs/adjustment/5-pengerjaan/peta-kode-dafrin.md` was found reformatted in the
+M09-8 worktree by a tool outside that task (hard line breaks as `\`, relative
+links turned into plain code text, blank lines before lists); committed on the
+owner's request as a docs-only change. No code, backlog or feature status
+moved.
+
 ## 2026-11-30 - M09-8 write-off straight to bad-debt expense (ERP-0215)
 
 **Scope.** `peta-kode-oki.md` M09-8 (OB10). Branch
