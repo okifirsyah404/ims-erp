@@ -3229,3 +3229,18 @@ keadaan kosong dengan tombol; seeder `PPN_IN`. Cek otomatis hijau (backend
 [`5-pengerjaan/uat/M10-1.md`](5-pengerjaan/uat/M10-1.md) memuat 6 langkah
 dengan bukti test otomatis sebagai catatan sementara. Peta kode no. 16 🔄.
 PR draf #225 (menunggu UAT browser).
+
+
+## 2026-11-30 - PH-UNDANG putaran 3 (dibantu Dafrin)
+
+- Dengan Mailpit dari P7-7, klaim undangan dari email bisa diuji: email masuk,
+  tautan membuka halaman "Siapkan akun Anda", akun aktif dengan peran yang
+  diundang.
+- Temuan F6: setelah diklaim, undangan tetap "tertunda" (masih bisa dikirim
+  ulang/dibatalkan). Temuan F7: tanggal "Dibuat" pengguna undangan maju 7 jam
+  (tampil 1/12). Keduanya diperbaiki (ERP-0222) dan diuji ulang.
+- Tampilan bahasa Inggris halaman Pengguna sesuai.
+- Masih terbuka: klik **Unggah file** di dialog Undang perlu dicoba manual
+  (logikanya sudah diuji).
+- Untuk Oki: kolom tanggal `defaultNow()` lain di skema `auth` berisiko sama
+  dengan F7; isi email undangan masih bahasa Inggris dengan peran mentah.

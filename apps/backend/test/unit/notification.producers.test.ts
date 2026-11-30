@@ -118,6 +118,8 @@ describe('invitation claim producer', () => {
 		const invitations = {
 			findByTokenHash: mock(() => Promise.resolve(null)),
 			setDeliveryFailed: mock(() => Promise.resolve()),
+			// PH-UNDANG-F6: a successful claim marks the invitation accepted.
+			markStatus: mock(() => Promise.resolve()),
 		};
 		const users = {
 			findById: mock(() => Promise.resolve(null)),
