@@ -6,8 +6,10 @@ import { periodRange } from './hr';
  * tested directly.
  *
  * @remarks
- * - Working days (PG-2): the employee's scheduled working days of the month;
- *   without any schedule row, Monday to Saturday.
+ * - Working days (PG-2): per date, the employee's schedule decides (a shift
+ *   or a day off); a date without a schedule row counts Monday to Saturday
+ *   (B-39-F1: a schedule filled for part of the month no longer shrinks the
+ *   month and inflates the daily rate).
  * - Daily rate: base salary / working days. Each day-based deduction is
  *   `round(base x days / working days)`, so 22 days of Rp 4.400.000 give
  *   exactly Rp 200.000 per day.
@@ -111,9 +113,10 @@ export function attendancePay(input: TAttendancePayInput): TAttendancePay {
 	const scheduled = new Map(input.schedule.map((row) => [row.date, row]));
 	const dates = monthDates(input.period);
 	const working = new Set(
-		input.schedule.length > 0
-			? dates.filter((date) => scheduled.get(date)?.dayOff === false)
-			: dates.filter((date) => new Date(`${date}T00:00:00Z`).getUTCDay() !== 0),
+		dates.filter((date) => {
+			const row = scheduled.get(date);
+			return row ? !row.dayOff : new Date(`${date}T00:00:00Z`).getUTCDay() !== 0;
+		}),
 	);
 	const workingDays = working.size;
 

@@ -1,12 +1,12 @@
 # Progress
 
-Feature status rollup: `docs/plan/plans/features.md` (todo / in-progress /
+Feature status rollup: `docs/plan/plans/features.md` (todo / in progress /
 done by module; update in the same change as a `backlog.md` status move).
 
 Latest verified state. Update this file every working session, including
 exact commands and outcomes. `progress.md` lies are worse than missing code.
 
-> **Historical paths:** entries dated before 2026-11-05 may reference
+> **Historical paths:** entries dated before 2026 11-05 may reference
 > `.agents/docs/...` locations (e.g. `progress.md`, `backlog.md`, `modules/`,
 > `decisions/`, plan docs). These were moved on 2026-11-05: tech docs to
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
@@ -72,6 +72,38 @@ from `main` (`18fffed8`). Grill 2026-11-30 (opencode question, owner answers):
 (Dafrin reviews the warehouse module and `packages/common`). Out of task: the technician's
 sidebar shows "Tidak ada organisasi" although the session has an active
 organization.
+
+## 2026-11-30 - Browser UAT of B-39 and B-48; fix B-39-F1 working days of a partly scheduled month
+
+**Scope.** Branch `fix/b-39-f1-hari-kerja` from `main` (`18fffed8`).
+
+**Browser round (owner `aqim_seed`).**
+- B-39: Settings → Payroll deductions card (owner view), save; payroll
+  page row figures and breakdown; edit dialog; "Calculate from attendance"
+  confirmation.
+- B-48: project cost card summaries, person column, transport detail; a
+  parking cost recorded through the form.
+- The payslip PDF was not opened: it needs the November period approved,
+  which locks the dev payroll.
+- M12-14-D: step 8 of `uat/M12-14.md` was already Valid in the browser.
+
+**B-39-F1.** With a schedule filled for part of the month (the seed has one
+week), the working days were that week only, so the daily rate became base ÷
+7. `attendancePay` now decides per date: a schedule row decides (shift or
+day off), a date without one counts Monday to Saturday. New test case.
+Dev data after "Calculate from attendance": Adinata 25 working days; the
+B-39 demo keeps 22 days and Rp 260.000.
+
+**Checks.** Backend tsc clean.
+
+- `bun run test` (root): 7/8. Backend 1883 and web-admin 256 pass.
+  The locales dead-key test `api: every key is referenced by the app` timed
+  out at about 6.8 s against the 5 s limit; with `--timeout 30000` it
+  passes 110/110. This PR changes no locale file.
+- `bun run lint`: 0 errors.
+
+**Statuses.** Code map: B-39 ✅, M12-14-D ✅, B-48 stays 🧪 (step 3 waits
+for M09-19).
 
 ## 2026-11-30 - L-12-D opening data imports for Dafrin's modules (ERP-0216)
 
