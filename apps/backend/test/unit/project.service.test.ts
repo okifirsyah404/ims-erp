@@ -220,7 +220,7 @@ beforeEach(() => {
 /** B-48: the one live employee the HR contract double knows. */
 const EMP_BUDI = '0196f5a0-0000-7000-8000-0000000000b4';
 
-const createProject = () => service.create(pm, { orderId: SO, picUserId: 'pm', siteName: 'Lobi', targetStartDate: '2026-11-10', targetEndDate: '2026-11-30', notes: null });
+const createProject = () => service.create(pm, { orderId: SO, picUserId: 'pm', siteName: 'Lobi', targetStartDate: '2026-11-10', targetEndDate: '2099-12-31', notes: null });
 const upload = (kind: 'testing' | 'training' | 'bast', bytes: Uint8Array<ArrayBuffer> = PNG) =>
 	service.addEvidence(pm, rows[0]!.id, { file: new File([bytes], `${kind}.png`, { type: 'image/png' }), kind });
 
