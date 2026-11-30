@@ -8,7 +8,7 @@ import {
 } from '@drizzle/schemas/finance.schema';
 import type { TTx } from '@drizzle/types';
 import { paginationResult } from '@utils/pagination.util';
-import { and, asc, count, desc, eq, isNull } from 'drizzle-orm';
+import { and, asc, count, desc, eq, isNull, ne } from 'drizzle-orm';
 import type { BunSQLDatabase } from 'drizzle-orm/bun-sql/postgres';
 import { inject, injectable } from 'tsyringe';
 import type { IEmployeeAdvanceRepository, TAdvanceListQuery } from '../contracts/employee-advance.contract';
@@ -43,6 +43,24 @@ export class EmployeeAdvanceRepository implements IEmployeeAdvanceRepository {
 			.select()
 			.from(employeeAdvances)
 			.where(and(eq(employeeAdvances.organizationId, organizationId), eq(employeeAdvances.id, id), isNull(employeeAdvances.deletedAt)))
+			.limit(1);
+		return row ?? null;
+	}
+
+	async findDisbursedAdvanceOfEmployee(organizationId: string, employeeId: string, exceptId?: string, tx?: TTx) {
+		const [row] = await (tx ?? this.database)
+			.select()
+			.from(employeeAdvances)
+			.where(
+				and(
+					eq(employeeAdvances.organizationId, organizationId),
+					eq(employeeAdvances.employeeId, employeeId),
+					eq(employeeAdvances.status, 'disbursed'),
+					isNull(employeeAdvances.deletedAt),
+					exceptId ? ne(employeeAdvances.id, exceptId) : undefined,
+				),
+			)
+			.orderBy(asc(employeeAdvances.createdAt))
 			.limit(1);
 		return row ?? null;
 	}

@@ -3237,3 +3237,38 @@ PR draf #225 (menunggu UAT browser).
   klaim biaya satu langkah; kasbon ikut aturan Pemilik) bisa diturunkan dari
   ADR-0006 butir 6 saja, dan sama dengan yang dipakai P7-3.
 - Peta Oki: P7-2 ✅.
+
+## 2026-11-30 - M09-7 Kasbon dan pertanggungjawaban satu langkah dikerjakan (ERP-0220), tanpa UAT browser
+
+Branch `feat/erp-0220-m09-7-advance-one-step` dari `main` (`8eed699c`); nomor
+ERP-0218 dan ERP-0219 sudah dipakai branch lain (M06-2 dan M10-1), jadi tugas
+ini ERP-0220. Gate 2 lewat grill opencode question (Q1–Q18, jawaban Oki,
+dicatat di [`5-pengerjaan/uat/M09-7.md`](5-pengerjaan/uat/M09-7.md)):
+- **Tanpa perubahan skema:** status `verified` dan kolom `verified_by`/
+  `verified_at` tetap di tabel tetapi tidak dipakai lagi; hanya Note
+  `docs.dbml` yang diperbarui.
+- **RO5:** pertanggungjawaban disetujui satu langkah dari Diajukan; rute
+  `verify` dan hak `settlement:verify` dihapus.
+- **OB9 (K1):** kasbon dan pertanggungjawaban buatan sendiri hanya boleh
+  disetujui Pemilik, dengan dialog konfirmasi, dan dicatat di Log Audit
+  (`cash_advance.approved`, baru `expense_settlement.approved`,
+  `self_approved`); lencana "Disetujui oleh pembuat" di panel.
+- **KL-10:** kasbon hanya untuk karyawan yang login-nya punya tugas
+  `todo`/`in_progress` di proyek aktif (di proyek kasbon bila diisi); dicek di
+  service saat membuat dan mengajukan, siapa pun pembuatnya.
+- **FU12** (ikut dikerjakan atas keputusan Oki): kasbon baru ditolak bila
+  kasbon lain karyawan itu sudah dicairkan dan belum dipertanggungjawabkan.
+- Organisasi tunggal (K12, diubah 28/11) tidak mengubah apa pun: pelingkupan
+  `organization_id` tetap.
+- Layar dan rute kasbon portal tetap di PH-PORTAL.
+
+Hasil: panel Uang muka karyawan dengan satu tombol Setujui, legenda status,
+tooltip langkah berikutnya, keadaan kosong, dan teks aturan di form (id/en);
+seeder `employee-advance-demo.seeder.ts` (karyawan Fahri + tugas aktif di
+PRJ-DEMO-001, dua kasbon Diajukan, satu dibuat Aqim). Cek otomatis hijau
+(test target 14, backend 1907, web-admin 256, locale 110, lint 0 error, tsc,
+`validate-dbml` OK, seed dua kali di database buangan dengan Redis buangan).
+
+**UAT browser tidak dijalankan** (arahan Oki: "Tidak perlu browser UAT (note
+saja)"). Empat langkah UAT Valid dengan bukti test dan database; tampilan
+layar belum dilihat. Peta kode no. 23 🔄.
