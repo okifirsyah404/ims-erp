@@ -447,8 +447,9 @@ const api = {
 
 	'auth.ownerGrantRequired': 'Only organization owners can grant the owner role',
 	'auth.roleNotGrantable': 'Role not grantable: {{roles}}',
-	'auth.accountNotActive':
-		'This account is not active. Accept your invitation first, or contact an administrator.',
+	'auth.accountDeactivated': 'This account has been deactivated. Contact the owner.',
+	'auth.invitationPending':
+		'This account is not set up yet. Open the invitation link sent to your email to finish it.',
 	'auth.webAdminAccessDenied':
 		'This account has no access to the ERP. Contact an administrator.',
 

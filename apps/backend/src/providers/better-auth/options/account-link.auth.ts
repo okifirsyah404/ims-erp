@@ -1,7 +1,7 @@
 import type { BetterAuthOptions } from 'better-auth';
 import { APIError } from 'better-auth/api';
 import { translateForRequest } from '@providers/i18n/translator';
-import { ACCOUNT_NOT_ACTIVE, isAccountActive } from '../ac/login-gate';
+import { ACCOUNT_DEACTIVATED, accountDenial } from '../ac/login-gate';
 
 type AccountCreateBefore = NonNullable<
 	NonNullable<
@@ -26,10 +26,11 @@ type TAccountOwner = {
  * The `credential` account is exempt: the claim itself writes the password
  * while the row is still `pending`.
  *
- * The thrown error carries `ACCOUNT_NOT_ACTIVE`, which Better Auth's OAuth
- * callback forwards as `?error=ACCOUNT_NOT_ACTIVE` to the error callback URL.
- * A missing owner is refused too (sign-up is disabled for social providers,
- * so a social account is never created together with a new user).
+ * The thrown error carries `INVITATION_PENDING` or `ACCOUNT_DEACTIVATED`
+ * (PH-MASUK), which Better Auth's OAuth callback forwards as `?error=<code>`
+ * to the error callback URL. A missing owner is refused as deactivated
+ * (sign-up is disabled for social providers, so a social account is never
+ * created together with a new user).
  *
  * @param loadOwner - Reads the owning user's status (Drizzle in production,
  * a fake in tests)
@@ -40,11 +41,15 @@ export function socialAccountLinkGuard(
 	return async (account, context) => {
 		if (account.providerId === 'credential') return;
 		const owner = await loadOwner(account.userId);
-		if (owner && isAccountActive(owner)) return;
+		const denial = owner ? accountDenial(owner) : ACCOUNT_DEACTIVATED;
+		if (!denial) return;
 		const headers = (context as { headers?: Headers } | null | undefined)?.headers;
 		throw new APIError('FORBIDDEN', {
-			code: ACCOUNT_NOT_ACTIVE,
-			message: translateForRequest('auth.accountNotActive', headers),
+			code: denial,
+			message: translateForRequest(
+				denial === ACCOUNT_DEACTIVATED ? 'auth.accountDeactivated' : 'auth.invitationPending',
+				headers,
+			),
 		});
 	};
 }

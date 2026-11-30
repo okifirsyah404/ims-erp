@@ -49,7 +49,7 @@ function LoginPage() {
 	const navigate = useNavigate({ from: Route.fullPath });
 	const search = Route.useSearch();
 	const { t } = useTranslation('auth');
-	// Read the Google error once; it is cleared from the URL so a reload or a
+	// Read the refusal once; it is cleared from the URL so a reload or a
 	// shared link does not repeat it.
 	const [initialErrorKey] = useState(() => loginErrorKey(search.error));
 	const [portalDenial] = useState(() =>
@@ -82,7 +82,6 @@ function LoginPage() {
 					</div>
 				) : null}
 				<LoginForm
-					redirect={search.redirect}
 					initialError={initialErrorKey ? t(initialErrorKey) : null}
 					onSuccess={() =>
 						// A router path; history.push keeps it verbatim (navigate

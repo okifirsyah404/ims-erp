@@ -55,6 +55,8 @@ belum Valid semua) · ✅ Selesai (sudah di `main` dan UAT Valid semua) ·
 Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 2026-11-29 dari riwayat merge dan file `uat/`.
 
+**Ringkasan 2026-12-01 (PH-MASUK):** ✅ 6 dari 46 · 🧪 3 · 🔄 7 · ⬜ 29 · ❌ 1. PH-MASUK selesai (tanpa Google di web-admin dan portal karyawan; pesan akun nonaktif dan undangan belum diklaim dibedakan).
+
 **Ringkasan 2026-12-01 (UAT browser M12-2, M12-14):** ✅ 5 dari 46 · 🧪 3 · 🔄 7 · ⬜ 30 · ❌ 1. M12-2 ✅ (portal karyawan + klaim undangan Valid); M12-14 langkah 6 Valid, tinggal langkah 9 (keputusan Oki), unggah logo dan 409; PH-UNDANG tinggal klik Unggah file (manual).
 
 **Ringkasan 2026-11-30 (P7-7):** ✅ 4 dari 46 · 🧪 4 · 🔄 7 · ⬜ 30 · ❌ 1. P7-7 bagian dev selesai (Chromium di image, compose dev RustFS + Mailpit, `MAIL_SMTP_*`, scheduler, batas login).
@@ -79,7 +81,7 @@ Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 | 6 | [M12-2](#m12-2-k12-satu-organisasi-tambah-organisasi-dimatikan-tinggi-oa1-oa2) | K12: satu organisasi, tambah organisasi dimatikan | Tinggi | P7-4 | ✅ #178 · [UAT](uat/M12-2.md) |
 | 7 | [PH-UNDANG](#ph-undang-pengguna--undang-tinggi-oa12-oa13-k12) | Pengguna / Undang | Tinggi | M12-2, P7-4 | 🧪 #210, #213; F6–F7 `fix/ph-undang-claim-accepted` (ERP-0222) · [UAT](uat/PH-UNDANG.md) |
 | 8 | [M12-15](#m12-15-atur-ulang-kata-sandi-oleh-admin-tinggi-kf-r3) | ~~Atur ulang kata sandi oleh admin~~ **Dibatalkan 29/11 (Oki)** | — | — (tidak dikerjakan) | ❌ Dibatalkan |
-| 9 | [PH-MASUK](#ph-masuk-halaman-masuk-tanpa-google-pesan-nonaktif-tinggi-k13-oa3-oa14) | Masuk tanpa Google, pesan nonaktif | Tinggi | — | ⬜ |
+| 9 | [PH-MASUK](#ph-masuk-halaman-masuk-tanpa-google-pesan-nonaktif-tinggi-k13-oa3-oa14) | Masuk tanpa Google, pesan nonaktif | Tinggi | — | ✅ PR (ERP-0223) · [UAT](uat/PH-MASUK.md) |
 | 10 | [M09-2](#m09-2-pemilih-akun-berpencarian-tinggi-ob2) | Pemilih akun berpencarian | Tinggi | P7-4 | 🧪 #212 · [UAT](uat/M09-2.md) |
 | 11 | [M09-15](#m09-15-pindah-dana-antar-kasbank-tinggi-kf-k1) | Pindah dana antar kas/bank | Tinggi | M09-2 | ⬜ |
 | 12 | [M09-3](#m09-3-layar-pembayaran-pemasok-tinggi-ob3) | Layar pembayaran pemasok (baru) | Tinggi | M09-2, P7-1 | 🔄 #214 `feat/erp-0213-supplier-payment` (ERP-0213) · [UAT](uat/M09-3.md) Valid semua |
@@ -2217,15 +2219,15 @@ Laporkan hanya: file yang diubah dan hasil test.
 - **UAT:** halaman Masuk tanpa tombol Google (kedua aplikasi); akun nonaktif → "Akun dinonaktifkan, hubungi Pemilik"; akun undangan belum diklaim → "Selesaikan undangan dari email".
 - **Bergantung pada:** — .
 
-**Progres:** ⬜ Belum
+**Progres:** ✅ Kode selesai (ERP-0223, branch `feat/erp-0223-ph-masuk`, dikerjakan Dafrin untuk Oki); [`uat/PH-MASUK.md`](uat/PH-MASUK.md) Valid semua, tanpa temuan. Tambahan di luar daftar file: plugin `plugins/pending-invitation.auth.ts` (akun undangan tidak punya kata sandi, jadi pesannya harus keluar sebelum cek kata sandi) dan `options/account-link.auth.ts` (kode baru).
 
-- [ ] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
-- [ ] Kode + test sesuai "File yang diubah"
-- [ ] Locale `en`/`id` + teks bantuan RF-28–RF-34
-- [ ] Seeder diperbarui dan dijalankan dua kali (A-10)
-- [ ] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
-- [ ] UAT [`uat/PH-MASUK.md`](uat/PH-MASUK.md) Valid semua, perbaikan tertutup
-- [ ] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [x] Gate 1/2: tidak menyentuh skema/modul (hanya Better Auth provider, form login, locale)
+- [x] Kode + test sesuai "File yang diubah"
+- [x] Locale `en`/`id` + teks bantuan RF-28–RF-34
+- [x] Seeder: tidak perlu (tidak ada data baru; uji memakai akun undangan dan akun dev yang ada)
+- [x] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
+- [x] UAT [`uat/PH-MASUK.md`](uat/PH-MASUK.md) Valid semua, perbaikan tertutup
+- [x] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
 - [ ] PR di-merge ke `main`: #…
 
 **Prompt AI (salin):**

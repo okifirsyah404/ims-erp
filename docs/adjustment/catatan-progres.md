@@ -3310,3 +3310,15 @@ layar belum dilihat. Peta kode no. 23 🔄.
   membuka dasbor. Sisa: langkah 9 menunggu keputusan Oki, unggah logo, dan
   uji 409 pemilik terakhir.
 - PH-UNDANG: klik Unggah file masih perlu dicoba manual.
+
+## 2026-12-01 - PH-MASUK halaman Masuk tanpa Google
+
+- Dikerjakan Dafrin untuk Oki (ERP-0223). Halaman Masuk ERP dan portal
+  karyawan kini hanya berisi email/username dan kata sandi.
+- Akun yang dinonaktifkan mendapat pesan "Akun ini dinonaktifkan. Hubungi
+  Pemilik."; orang yang undangannya belum diklaim mendapat pesan "Selesaikan
+  undangan dari tautan yang dikirim ke email Anda".
+- Catatan: pesan undangan muncul begitu email undangan diketik (akun itu
+  belum punya kata sandi), jadi orang lain bisa tahu ada undangan tertunda
+  untuk email tersebut.
+- Login Google portal pelanggan (Dafrin) tidak diubah.

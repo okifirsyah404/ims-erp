@@ -48,14 +48,14 @@ describe('socialAccountLinkGuard', () => {
 	});
 
 	test.each([
-		['a pending invitation', { status: 'pending', deletedAt: null }],
-		['a deactivated account', { status: 'deactivated', deletedAt: null }],
-		['a soft-deleted account', { status: 'active', deletedAt: new Date() }],
-		['a missing owner', null],
-	])('refuses Google for %s with ACCOUNT_NOT_ACTIVE', async (_label, owner) => {
+		['a pending invitation', { status: 'pending', deletedAt: null }, 'INVITATION_PENDING'],
+		['a deactivated account', { status: 'deactivated', deletedAt: null }, 'ACCOUNT_DEACTIVATED'],
+		['a soft-deleted account', { status: 'active', deletedAt: new Date() }, 'ACCOUNT_DEACTIVATED'],
+		['a missing owner', null, 'ACCOUNT_DEACTIVATED'],
+	])('refuses Google for %s', async (_label, owner, code) => {
 		const error = await refusal(guardFor(owner)(account('google'), context));
 		expect(error).toBeInstanceOf(APIError);
-		expect((error as APIError).body?.code).toBe('ACCOUNT_NOT_ACTIVE');
+		expect((error as APIError).body?.code).toBe(code);
 	});
 
 	test('the claim may still write the password of a pending invitation', async () => {
