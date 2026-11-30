@@ -3080,3 +3080,23 @@ lewat i18n (diterjemahkan dari `key` item). Docs diperbarui:
 `peta-kode-oki.md` (no. 13 🔄, file tambahan), `docs/plan/` (progress, backlog
 ERP-0214, features), `docs/database/docs.dbml` (catatan kolom audit). Belum
 di-push.
+
+## 2026-11-30 - M09-8 write-off langsung ke beban dikerjakan (ERP-0215)
+
+Grill (30/11, lewat opencode question): peran lama `bad_debt_allowance`
+(1-1390) tetap ada tetapi tidak dipakai write-off; organisasi lama mendapat
+aturan baru lewat seeder saja, tanpa fallback di runtime; form Aturan Posting
+memberi hint isian Peran dan hint per peran. Skema tidak berubah (peran
+posting = data, `finance.posting_rules.role` tanpa CHECK).
+
+Kode: peran posting baru `bad_debt_expense` → 6-2600, write-off yang disetujui
+mendebit peran itu; daftar peran web-admin, hint form, locale `finance` en/id,
+test `ar-postings` (+1). Cek otomatis hijau (backend 1871, web-admin 250,
+locale 110, lint 0 error, typecheck). Seed dua kali di database buangan (53
+lalu 0 aturan).
+
+UAT browser `uat/M09-8.md`: 4 langkah Valid; jurnal write-off Rp 1.000.000 =
+D 6-2600 Beban Kerugian Piutang / K 1-1310 Piutang Usaha, laba rugi November
+memuat bebannya. Empat temuan di luar tugas dicatat di file UAT untuk tugas
+baru. Docs diperbarui: `peta-kode-oki.md` (no. 15 🔄), `docs/plan/`
+(progress, backlog ERP-0215, features). Belum di-push.

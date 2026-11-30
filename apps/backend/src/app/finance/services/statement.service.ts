@@ -3,8 +3,7 @@ import { inject, injectable } from 'tsyringe';
 import { CHART_OF_ACCOUNT_REPOSITORY_TOKEN, STATEMENT_REPOSITORY_TOKEN } from '../constants/di';
 import type { IChartOfAccountRepository } from '../contracts/chart-of-account.repository.interface';
 import type { IStatementRepository, TCashFlowSection, TStatementLine } from '../contracts/statement.contract';
-
-type TCategory = 'operating' | 'investing' | 'financing';
+import { cashFlowCategoryOf, isContraAsset, isPl, type TCashFlowCategory as TCategory } from '../utils/cash-flow-category';
 const DAY = 86_400_000;
 const shift = (date: string, days: number) => new Date(Date.parse(`${date}T00:00:00Z`) + days * DAY).toISOString().slice(0, 10);
 const minusYear = (date: string) => {
@@ -25,9 +24,6 @@ function previousPeriod(from: string, to: string): { from: string; to: string } 
 	const days = Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY);
 	return { from: shift(from, -(days + 1)), to: shift(from, -1) };
 }
-const isPl = (account: TChartOfAccountSelect) => account.accountType === 'revenue' || account.accountType === 'expense';
-/** Contra assets (accumulated depreciation) carry a credit normal balance. */
-const isContraAsset = (account: TChartOfAccountSelect) => account.accountType === 'asset' && account.normalBalance === 'credit';
 
 /**
  * Financial statements beyond the ERP-0133 set (ERP-0148): the direct cash
@@ -54,9 +50,7 @@ export class StatementService {
 	) {}
 
 	private category(account: TChartOfAccountSelect): TCategory {
-		if (isPl(account) || isContraAsset(account)) return 'operating';
-		if (account.cashFlowCategory) return account.cashFlowCategory as TCategory;
-		return account.accountType === 'equity' ? 'financing' : 'operating';
+		return cashFlowCategoryOf(account);
 	}
 
 	private section(lines: TStatementLine[]): TCashFlowSection {

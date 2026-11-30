@@ -49,6 +49,8 @@ export const POSTING_ROLES = [
 	'accumulated_depreciation',
 	'depreciation_expense',
 	'bad_debt_allowance',
+	// M09-8 (OB10): approved receivable write-offs post straight to expense.
+	'bad_debt_expense',
 	'retained_earnings',
 	// ERP-0153: income tax expense, split out by the closed-period profit contract.
 	'income_tax_expense',
@@ -144,6 +146,7 @@ export const DEFAULT_POSTING_RULE_CODES: Partial<Record<TPostingRole, string>> =
 	fixed_asset: '1-2110',
 	accumulated_depreciation: '1-2210',
 	bad_debt_allowance: '1-1390',
+	bad_debt_expense: '6-2600',
 	retained_earnings: '3-2000',
 	income_tax_expense: '8-3000',
 };

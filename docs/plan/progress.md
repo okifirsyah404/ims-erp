@@ -12,6 +12,93 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-11-30 - M09-8 write-off straight to bad-debt expense (ERP-0215)
+
+**Scope.** `peta-kode-oki.md` M09-8 (OB10). Branch
+`feat/erp-0215-write-off-expense` from `origin/main` (`a4312694`); ERP-0215
+claimed after checking `backlog.md`, local/remote branches and open PRs
+(none).
+
+**Gate 1 / Gate 2.** No schema change: `docs.dbml` `finance.posting_rules.role`
+is `text` guarded by `POSTING_ROLES` in code (no CHECK), so a new role is data.
+`module-ownership.md`, `logical-references.md`, `integrity-and-consistency.md`,
+`data-dictionary.md` skipped (no table, column or cross-module change).
+`docs/database/` reviewed and unchanged; `validate-dbml` not applicable.
+Grill (opencode question, 2026-11-30): Q1 keep `bad_debt_allowance`
+(1-1390) in the vocabulary, unused by write-offs; Q2 existing organizations
+get the new `'*'` rule through the idempotent seeder only, no runtime
+fallback (nothing deployed); Q3 the posting-rule form shows a role hint plus a
+per-role hint for `bad_debt_expense` and `bad_debt_allowance`.
+
+**Changes.** Backend `constants/posting-roles.ts` (role `bad_debt_expense`,
+default `6-2600`), `services/receivable-adjustment.service.ts`
+(`approveWriteOff` debits `bad_debt_expense`); seeder
+`chart-of-accounts.seeder.ts` unchanged in code: it seeds every
+`DEFAULT_POSTING_RULE_CODES` entry, so the new rule comes with it (A-10; the
+seeders create no receivables, so no demo write-off). Web-admin
+`lib/finance-api.ts` (`POSTING_ROLES`), `components/finance/posting-rules-page.tsx`
+(role hints, RF-31); locales `finance` en/id (role label, `roleHint`,
+`roleHint.bad_debt_expense`, `roleHint.bad_debt_allowance`); test
+`test/finance/ar-postings.test.ts` (write-off expectation + new test).
+
+**Commands.**
+- `bun install` (fresh worktree) - 1273 packages.
+- `cd apps/backend && bun test test/finance/ar-postings.test.ts` - 11 pass, 0 fail.
+- `bun run typecheck` - 6/6 tasks; `cd apps/web-admin && bunx tsc -p tsconfig.app.json --noEmit` - exit 0.
+- `bun run lint` - 7/7 tasks, 0 errors (pre-existing warnings only).
+- `bun run test` - 8/8 tasks: backend 1871, web-admin 250, locales 110, web-customer-portal 70, web-landing 25, web-employee 7, react-email 6; 0 fail.
+- Throwaway database `ims_erp_uat_m098` on the local Postgres container: `bun run drizzle:migrate` OK; `bun run drizzle:seed` twice - chart of accounts `rulesInserted` 53 then 0; `bad_debt_expense -> 6-2600` present once. Database and the temporary Redis container dropped after UAT.
+
+**UAT.** `docs/adjustment/5-pengerjaan/uat/M09-8.md` 4/4 Valid: rule visible,
+form hints, finance requests and owner approves a Rp 1,000,000 write-off
+(journal D 6-2600 / C 1-1310, invoice `written_off`), P&L November 2026 shows
+the expense. Out-of-task findings logged there (posting-rule table shows 10
+rows without a pager; invoice detail refreshes only on reload after approval;
+cash flow lists the non-cash write-off; web-admin `POSTING_ROLES` lags the
+backend).
+
+**Out-of-task findings resolved on the same branch (owner request, one
+commit each).**
+1. Tables cut at 10 rows: `components/data-table/data-table.tsx` now passes
+   `manualPagination: true` (the shared `features` register a paginated row
+   model whose default page size is 10, and `DataTable` has no pager, so every
+   table - including server pages of 20 - lost rows beyond 10). Test
+   `test/data-table.test.tsx` +1 (fails without the fix: 11 rows rendered).
+   `cd apps/web-admin && bun test test/data-table.test.tsx` - 8 pass.
+2. Invoice detail not refreshed after a write-off or credit memo:
+   `receivable-adjustments-card.tsx` invalidated `['invoice']`/`['invoices']`
+   while the invoice queries live under `['finance', 'invoices', ...]`. Now one
+   exported `ADJUSTMENT_REFRESH_KEYS` list (memos, write-off requests,
+   invoices, AR aging). New `test/receivable-adjustments-card.test.ts` matches
+   the prefixes against the real query keys (fails with the old keys).
+   `bun test test/receivable-adjustments-card.test.ts` - 2 pass; web-admin tsc
+   exit 0.
+3. Cash flow counted non-cash entries: `ReportService.cashFlow` (Reports page
+   and CSV) summed the period movement of every account with a
+   `cash_flow_category`, whether or not the entry touched cash, so accruals
+   (an unpaid invoice, a write-off) showed as cash and the net change could be
+   wrong. It now reads `StatementRepository.cashCounterparts` (ERP-0148: only
+   entries touching a cash account) and classifies with the shared
+   `utils/cash-flow-category.ts`, which `StatementService` now also uses
+   (behaviour unchanged). `ReportService` gets `STATEMENT_REPOSITORY_TOKEN`
+   (already registered). `reports-reconciliation.test.ts` +1 (fails with the
+   old logic); harnesses in `cost-reports`/`gl-foundation` pass the new
+   argument. `cd apps/backend && bunx tsc --noEmit` exit 0; `bun test` 1872
+   pass. `docs/database/` reviewed and unchanged (no schema change).
+4. Web posting vocabulary drifted from the backend: five roles (`wht_prepaid`,
+   `employee_advance`, `disposal_receivable`, `asset_disposal_gain`,
+   `asset_disposal_loss`) and four events (`finance.advance_settled`,
+   `finance.asset_capitalized`, `finance.asset_depreciated`,
+   `finance.asset_disposed`) were missing from `lib/finance-api.ts`; the events
+   had no labels. Lists aligned in backend order, event labels added en/id,
+   new `test/posting-vocabulary.test.ts` compares the web lists with the
+   backend constants and checks every label (fails with the old lists).
+   `bun test test/posting-vocabulary.test.ts` - 3 pass; locales 110 pass;
+   web-admin tsc exit 0.
+
+**Next task.** Review and merge PR #216 (`feat/erp-0215-write-off-expense`); set
+M09-3 and M09-4 to ✅ in `peta-kode-oki.md`; then No 4 P7-7.
+
 ## 2026-11-30 - M09-4 prepare and reopen a period (ERP-0214)
 
 **Scope.** `peta-kode-oki.md` M09-4 (RO1, RO4, OA8, P7-1). Branch

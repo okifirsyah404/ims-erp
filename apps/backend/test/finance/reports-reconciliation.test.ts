@@ -182,6 +182,23 @@ function makeHarness() {
 				credit: agg.credit,
 			}));
 		},
+		// statements (ERP-0148 contract): cash accounts are the postable 1-11xx ones.
+		cashAccountIds: async () => [...accounts.values()].filter((a) => a.code.startsWith('1-11') && a.isPostable).map((a) => a.id),
+		cashCounterparts: async (_org: string, cashIds: string[], from: string, to: string) => {
+			const cash = new Set(cashIds);
+			const touching = new Set(
+				[...entries.values()]
+					.filter((e) => e.status === 'posted' && e.entryDate >= from && e.entryDate <= to)
+					.filter((e) => journalLinesRows.some((l) => l.journalEntryId === e.id && cash.has(l.accountId)))
+					.map((e) => e.id),
+			);
+			const inflow = new Map<string, number>();
+			for (const line of journalLinesRows) {
+				if (!touching.has(line.journalEntryId) || cash.has(line.accountId)) continue;
+				inflow.set(line.accountId, (inflow.get(line.accountId) ?? 0) + line.credit - line.debit);
+			}
+			return [...inflow.entries()].filter(([, value]) => value !== 0).map(([accountId, value]) => ({ accountId, inflow: value }));
+		},
 		// cash/bank (for reconciliation book balance)
 		findCashBankAccountById: async (_o: string, id: string) =>
 			cashAccounts.get(id) ?? null,
@@ -250,7 +267,7 @@ function makeHarness() {
 	} as unknown as BunSQLDatabase;
 
 	const posting = new PostingService({} as unknown as BunSQLDatabase, repo as never, repo as never, repo as never, numbering);
-	const reports = new ReportService(repo as never, repo as never);
+	const reports = new ReportService(repo as never, repo as never, repo as never);
 	const reconciliationsService = new BankReconciliationService(
 		dbLike,
 		repo as never,
@@ -368,6 +385,31 @@ describe('ReportService (F6)', () => {
 		expect(cf.netInvesting).toBe(-500_000);
 		expect(cf.netFinancing).toBe(2_000_000);
 		expect(cf.netChangeInCash).toBe(2_300_000);
+	});
+
+	test('cash flow: entries that move no cash never appear (M09-8 UAT finding)', async () => {
+		// Categorised like the seeded chart: revenue and bad-debt expense are operating.
+		h.accounts.set('acc-rev', { ...h.accounts.get('acc-rev')!, cashFlowCategory: 'operating' });
+		h.accounts.set('acc-exp', { ...h.accounts.get('acc-exp')!, cashFlowCategory: 'operating' });
+		// Unpaid invoice, then its write-off straight to expense.
+		await h.post('2026-01-10', [
+			{ accountId: 'acc-ar', debit: 1_000_000 },
+			{ accountId: 'acc-rev', credit: 1_000_000 },
+		]);
+		await h.post('2026-01-20', [
+			{ accountId: 'acc-exp', debit: 1_000_000 },
+			{ accountId: 'acc-ar', credit: 1_000_000 },
+		]);
+		// One real cash sale.
+		await h.post('2026-01-25', [
+			{ accountId: 'acc-cash', debit: 300_000 },
+			{ accountId: 'acc-rev', credit: 300_000 },
+		]);
+
+		const cf = await h.reports.cashFlow(reportCtx, '2026-01-01', '2026-01-31');
+		expect(cf.operating.map((e) => [e.code, e.amount])).toEqual([['4-1000', 300_000]]);
+		expect(cf.operating.some((e) => e.code === '5-1000')).toBe(false);
+		expect(cf.netChangeInCash).toBe(300_000);
 	});
 });
 
