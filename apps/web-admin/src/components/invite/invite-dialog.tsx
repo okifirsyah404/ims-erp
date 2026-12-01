@@ -20,8 +20,10 @@ import { Textarea } from '@ims-erp/ui/components/textarea';
 import { ScrollDialogContent } from '@/components/scroll-dialog-content';
 import {
 	employmentTypeLabels,
+	employmentTypeNames,
 	parseInviteSheet,
 	MAX_INVITE_SHEET_ROWS,
+	type TInviteSheetError,
 } from '@ims-erp/common';
 import {
 	BULK_INVITE_LIMIT,
@@ -187,6 +189,31 @@ export function InviteDialog({
 		});
 	}
 
+	/** Uploaded sheet problems in the UI language (PH-UNDANG-F8). */
+	function formatSheetError(error: TInviteSheetError): string {
+		const value = error.value ?? '';
+		switch (error.code) {
+			case 'emailRequired':
+				return t('invite.rowError.emailRequired', { row: error.row });
+			case 'emailInvalid':
+				return t('invite.rowError.emailInvalid', { row: error.row, value });
+			case 'nameRequired':
+				return t('invite.rowError.nameRequired', { row: error.row });
+			case 'duplicateEmail':
+				return t('invite.rowError.duplicateEmail', { row: error.row, value });
+			case 'unknownRole':
+				return t('invite.rowError.unknownRole', { row: error.row, role: value });
+			case 'roleNotAllowed':
+				return t('invite.rowError.roleNotAllowed', { row: error.row, roles: value });
+			case 'unknownEmploymentType':
+				return t('invite.rowError.unknownEmploymentType', {
+					row: error.row,
+					value,
+					types: employmentTypeNames.join(', '),
+				});
+		}
+	}
+
 	/** Bulk parse problems in the UI language (ERP-0212). */
 	function formatBulkError(error: TBulkInviteError): string {
 		switch (error.key) {
@@ -255,9 +282,7 @@ export function InviteDialog({
 				setFileErrors([t('invite.fileEmpty')]);
 				return;
 			}
-			const errors = parsed.errors.map((e) =>
-				t('invite.fileRowError', { row: e.row, message: e.message }),
-			);
+			const errors = parsed.errors.map(formatSheetError);
 			// Every row joins the single organization (K12); a sheet's
 			// `organizationSlug` cell is ignored. Backend re-validates everything.
 			const rows: TInviteInput[] = parsed.rows.flatMap((row) => {

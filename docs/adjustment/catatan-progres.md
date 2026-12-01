@@ -3535,3 +3535,15 @@ layar belum dilihat. Peta kode no. 23 🔄.
 - Log Audit menampilkan perubahan peran dengan nama peran ("Gudang,
   Penjualan → Gudang").
 - Sisa M12: M12-17.
+
+## 2026-12-01 - PH-UNDANG ditutup
+
+- Unggah file undangan diuji di browser: 2 baris terkirim (email sampai di
+  Mailpit), baris dengan peran tak dikenal ditolak, kolom organisasi
+  diabaikan.
+- Diperbaiki (ERP-0234): pesan kesalahan baris dari file kini berbahasa
+  Indonesia ("Baris 4: peran "bukan_peran" tidak dikenal").
+- Dafrin menyetujui PH-PORTAL dan PK-9 menyentuh absensi lokasi dan modul
+  proyek. Urutan berikutnya: PH-PORTAL, PK-9, PK-10, PH-LAPHARIAN, PH-IMPOR.
+- Catatan: email undangan masih berbahasa Inggris (semua email memakai
+  bahasa bawaan Inggris); perlu keputusan bila ingin Bahasa Indonesia.

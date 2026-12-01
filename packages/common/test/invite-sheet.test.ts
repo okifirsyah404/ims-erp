@@ -44,11 +44,14 @@ describe('rowsToInviteSheet', () => {
 
 	test('an unknown employmentType is a per-row error', () => {
 		const result = rowsToInviteSheet([
-			{ email: 'a@b.co', name: 'A', employmentType: 'freelance' },
+			// `freelance` became valid with B-45, so the unknown value is made up.
+			{ email: 'a@b.co', name: 'A', employmentType: 'volunteer' },
 			{ email: 'c@d.co', name: 'C', employmentType: 'contract' },
 		]);
 		expect(result.rows).toHaveLength(1);
 		expect(result.errors[0]?.message).toContain('unknown employmentType');
+		// PH-UNDANG-F8: a code and the value, so the screen can word it.
+		expect(result.errors[0]).toMatchObject({ row: 2, code: 'unknownEmploymentType', value: 'volunteer' });
 	});
 
 	test('per-row errors: missing email, bad email, missing name, bad role', () => {
@@ -60,6 +63,8 @@ describe('rowsToInviteSheet', () => {
 		]);
 		expect(result.rows).toHaveLength(0);
 		expect(result.errors.map((e) => e.row)).toEqual([2, 3, 4, 5]);
+		expect(result.errors.map((e) => e.code)).toEqual(['emailRequired', 'emailInvalid', 'nameRequired', 'unknownRole']);
+		expect(result.errors[3]?.value).toBe('superadmin');
 	});
 
 	test('roles come from the shared catalog: the removed app roles are rejected', () => {

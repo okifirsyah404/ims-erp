@@ -55,6 +55,8 @@ belum Valid semua) · ✅ Selesai (sudah di `main` dan UAT Valid semua) ·
 Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 2026-11-29 dari riwayat merge dan file `uat/`.
 
+**Ringkasan 2026-12-01 (PH-UNDANG ditutup):** ✅ 10 dari 48 · 🧪 1 · 🔄 13 · ⬜ 23 · ❌ 1. PH-UNDANG Valid semua: Unggah file diuji di browser, F8 (pesan kesalahan baris berbahasa Inggris) ditutup di ERP-0234. Berikutnya PH-PORTAL dan PK-9 (disetujui Dafrin 1/12), lalu PK-10, PH-LAPHARIAN, PH-IMPOR.
+
 **Ringkasan 2026-12-01 (M12-14 ditutup):** ✅ 9 dari 48 · 🧪 2 · 🔄 13 · ⬜ 23 · ❌ 1. M12-14 UAT Valid semua (langkah 9 gugur, keputusan Dafrin; logo dan 409 pemilik terakhir diuji); temuan F13 (cek izin 429 karena batas P7-7) dan F14 (label peran di Log Audit) ditutup di ERP-0233. M12 kini sepenuhnya bagian Dafrin; sisa M12: M12-17.
 
 **Ringkasan 2026-12-01 (M12-SISA):** ✅ 8 dari 48 · 🧪 3 · 🔄 13 · ⬜ 23 · ❌ 1. M12-6..M12-13 dicek di kode: M12-6, M12-7, M12-13 gugur; M12-8, M12-9 sudah; M12-10..M12-12 selesai sebagai M12-SISA (pesan nama pengguna klaim, galat masuk Bahasa Indonesia, Log Audit: hari Jakarta, semua 115 tindakan bisa dicari, jenis sasaran dan rincian terbaca). Sisa M12: M12-14 (keputusan Oki langkah 9), M12-17 (daftar tunggu).
@@ -96,7 +98,7 @@ Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 | 4 | [P7-7](#p7-7-server-siap-pakai-dan-batas-login-tinggi-nm-5-nm-6-l-10-l-11) | Server siap pakai + batas login | Tinggi | — (bagian dev); Aqim: server dan SMTP untuk produksi | ✅ PR (ERP-0221) · [UAT](uat/P7-7.md) |
 | 5 | [M12-14](#m12-14-ubah-role-dari-halaman-pengguna--bug-form-karyawan-tinggi-kf-r1-kf-r2) | Ubah role dari halaman Pengguna + bug form karyawan | Tinggi | P7-1, P7-4 | ✅ #178, #198, #240 (ERP-0233) · [UAT](uat/M12-14.md) |
 | 6 | [M12-2](#m12-2-k12-satu-organisasi-tambah-organisasi-dimatikan-tinggi-oa1-oa2) | K12: satu organisasi, tambah organisasi dimatikan | Tinggi | P7-4 | ✅ #178 · [UAT](uat/M12-2.md) |
-| 7 | [PH-UNDANG](#ph-undang-pengguna--undang-tinggi-oa12-oa13-k12) | Pengguna / Undang | Tinggi | M12-2, P7-4 | 🧪 #210, #213; F6–F7 `fix/ph-undang-claim-accepted` (ERP-0222) · [UAT](uat/PH-UNDANG.md) |
+| 7 | [PH-UNDANG](#ph-undang-pengguna--undang-tinggi-oa12-oa13-k12) | Pengguna / Undang | Tinggi | M12-2, P7-4 | ✅ #210, #213, #227 (ERP-0212, ERP-0222), PR (ERP-0234) · [UAT](uat/PH-UNDANG.md) |
 | 8 | [M12-15](#m12-15-atur-ulang-kata-sandi-oleh-admin-tinggi-kf-r3) | ~~Atur ulang kata sandi oleh admin~~ **Dibatalkan 29/11 (Oki)** | — | — (tidak dikerjakan) | ❌ Dibatalkan |
 | 9 | [PH-MASUK](#ph-masuk-halaman-masuk-tanpa-google-pesan-nonaktif-tinggi-k13-oa3-oa14) | Masuk tanpa Google, pesan nonaktif | Tinggi | — | ✅ #231 (ERP-0223) · [UAT](uat/PH-MASUK.md) |
 | 10 | [M09-2](#m09-2-pemilih-akun-berpencarian-tinggi-ob2) | Pemilih akun berpencarian | Tinggi | P7-4 | 🧪 #212 · [UAT](uat/M09-2.md) |
@@ -2421,14 +2423,14 @@ Laporkan hanya: file yang diubah dan hasil test.
 - **Bergantung pada:** P7-4, M12-2.
 - **Keputusan grill 30/11:** undangan tingkat aplikasi (tanpa organisasi) dihapus total; backend mengisi organisasi tunggal lewat port, bila tidak tepat satu organisasi hidup → `InvalidInvitationError` yang sudah ada; tab Massal memakai format `email, nama, peran`, kolom `organizationSlug` di file diabaikan; **Batalkan** undangan ikut meminta konfirmasi; tanpa seeder baru (undangan dibuat lewat UI saat UAT). **Tugas baru (di luar PH-UNDANG):** templat unduhan undangan (`/admin/invitations/template`) masih memuat kolom `organizationSlug`.
 
-**Progres:** 🧪 UAT terbuka. #210 dan #213 (ERP-0212) di `main`; putaran 3 (30/11, Mailpit) menutup klaim dari email dan bahasa `en`, menemukan F6 (undangan tetap tertunda setelah klaim) dan F7 (tanggal dibuat maju 7 jam), diperbaiki di `fix/ph-undang-claim-accepted` (ERP-0222, dikerjakan Dafrin). Terbuka: klik **Unggah file** di browser (langkah 4, logika sudah Valid).
+**Progres:** ✅ Selesai (1/12): Unggah file diuji di browser; F8 (pesan kesalahan baris dari file berbahasa Inggris) ditutup di ERP-0234, branch `fix/erp-0234-ph-undang-sheet-errors`; [`uat/PH-UNDANG.md`](uat/PH-UNDANG.md) Valid semua. Riwayat: #210 dan #213 (ERP-0212) di `main`; putaran 3 (30/11, Mailpit) menutup klaim dari email dan bahasa `en`, menemukan F6 (undangan tetap tertunda setelah klaim) dan F7 (tanggal dibuat maju 7 jam), diperbaiki di `fix/ph-undang-claim-accepted` (ERP-0222, dikerjakan Dafrin). Terbuka: klik **Unggah file** di browser (langkah 4, logika sudah Valid).
 
 - [x] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul" (tidak menyentuh skema; port lintas modul user→organization diperluas satu metode)
 - [x] Kode + test sesuai "File yang diubah"
 - [x] Locale `en`/`id` + teks bantuan RF-28–RF-34
 - [ ] Seeder diperbarui dan dijalankan dua kali (A-10): tidak ada data baru (keputusan grill); undangan dibuat lewat UI saat UAT
 - [x] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
-- [ ] UAT [`uat/PH-UNDANG.md`](uat/PH-UNDANG.md) Valid semua, perbaikan tertutup — putaran 2 (30/11) Valid kecuali klaim email, Unggah file, tampilan `en`
+- [x] UAT [`uat/PH-UNDANG.md`](uat/PH-UNDANG.md) Valid semua, perbaikan tertutup (putaran 4, 1/12)
 - [x] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
 - [x] PR di-merge ke `main`: #210; ERP-0212 belum di-push
 
