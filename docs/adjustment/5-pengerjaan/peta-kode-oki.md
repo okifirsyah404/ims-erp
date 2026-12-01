@@ -2024,6 +2024,8 @@ Laporkan hanya: file yang diubah dan hasil test.
 
 **Progres:** ✅ Selesai (ERP-0242, branch `feat/erp-0242-ph-pinjam`, dikerjakan Dafrin untuk Oki); [`uat/PH-PINJAM.md`](uat/PH-PINJAM.md) Valid semua, satu temuan (PH-PINJAM-F1) ditutup.
 
+Tindak lanjut 2026-12-02 (ERP-0250, Dafrin): temuan PH-PINJAM-F2–F5 dari penulisan panduan NM-8c ditutup: **Pinjamkan** di daftar hanya untuk Pemilik, pemilih nama peminjam (pengguna/pelanggan) menggantikan isian Id, jenis dokumen identitas diterjemahkan, catatan perpanjangan "Jatuh tempo baru: …".
+
 Yang dibangun: serah hanya setelah disetujui, kecuali Pemilik (C13, `BorrowingNotApprovedError` 409); nama orang, pelanggan, unit (kode · nama · nomor seri) dan gudang di daftar dan detail (OD4, lewat kontrak `user`/`customer`/`warehouse`); dialog Kembalikan dengan kondisi + catatan wajib bila Rusak/Tidak lengkap, konfirmasi Tandai hilang, semua unit hilang → Ditutup, sebagian kembali + sisanya hilang → Dikembalikan (OD7); lencana Terlambat di daftar dan detail (FU13). F1: serah dengan jatuh tempo lewat kini 409 `assets.borrowingDuePassed` (bukan 500), dan Perpanjang pengajuan ikut memindahkan jatuh tempo unitnya.
 
 - [x] Gate 1/2: tanpa skema (kolom kondisi/catatan sudah ada); lintas modul hanya lewat kontrak yang sudah diekspor

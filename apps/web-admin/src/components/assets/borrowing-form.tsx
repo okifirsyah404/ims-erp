@@ -23,11 +23,13 @@ import {
 	createBorrowing,
 	type TBorrowableUnit,
 	type TBorrowerInput,
+	type TBorrowerOption,
 	type TBorrowingItemInput,
 	type TBorrowingPurpose,
 	type TGuestIdType,
 } from '@/lib/borrowing-api';
 import { UnitCombobox, borrowableUnitLabel } from '@/components/assets/unit-combobox';
+import { BorrowerCombobox } from '@/components/assets/borrower-combobox';
 import { toast } from '@/components/toast';
 import { CountryPhoneField } from '@/components/form/country-phone-field';
 
@@ -69,8 +71,9 @@ export function BorrowingForm() {
 	const [borrowerType, setBorrowerType] = useState<
 		'user' | 'customer' | 'guest'
 	>('user');
-	const [borrowerUserId, setBorrowerUserId] = useState('');
-	const [borrowerCustomerId, setBorrowerCustomerId] = useState('');
+	// ERP-0250 (OD4): picked by name; only the id is sent.
+	const [borrowerUser, setBorrowerUser] = useState<TBorrowerOption | null>(null);
+	const [borrowerCustomer, setBorrowerCustomer] = useState<TBorrowerOption | null>(null);
 	const [guestName, setGuestName] = useState('');
 	const [guestPhone, setGuestPhone] = useState('');
 	const [guestIdType, setGuestIdType] = useState<TGuestIdType | ''>('');
@@ -99,12 +102,12 @@ export function BorrowingForm() {
 	/** Assembles the borrower branch, or explains what is missing. */
 	function buildBorrower(): TBorrowerInput | null {
 		if (borrowerType === 'user') {
-			if (!borrowerUserId) return null;
-			return { borrowerType: 'user', borrowerUserId };
+			if (!borrowerUser) return null;
+			return { borrowerType: 'user', borrowerUserId: borrowerUser.id };
 		}
 		if (borrowerType === 'customer') {
-			if (!borrowerCustomerId) return null;
-			return { borrowerType: 'customer', borrowerCustomerId };
+			if (!borrowerCustomer) return null;
+			return { borrowerType: 'customer', borrowerCustomerId: borrowerCustomer.id };
 		}
 		// The backend's schema CHECK requires the name/phone/id triple, so the form
 		// refuses to submit without all three rather than earning a 422.
@@ -196,11 +199,13 @@ export function BorrowingForm() {
 								<FieldLabel htmlFor='borrowerUserId'>
 									{t('assets:borrowingForm.userId')}
 								</FieldLabel>
-								<Input
+								<BorrowerCombobox
 									id='borrowerUserId'
-									value={borrowerUserId}
-									onChange={(event) => setBorrowerUserId(event.target.value)}
+									type='user'
+									value={borrowerUser}
+									onChange={setBorrowerUser}
 								/>
+								<FieldDescription>{t('assets:borrowingForm.userHint')}</FieldDescription>
 							</Field>
 						) : null}
 
@@ -209,12 +214,11 @@ export function BorrowingForm() {
 								<FieldLabel htmlFor='borrowerCustomerId'>
 									{t('assets:borrowingForm.customerId')}
 								</FieldLabel>
-								<Input
+								<BorrowerCombobox
 									id='borrowerCustomerId'
-									value={borrowerCustomerId}
-									onChange={(event) =>
-										setBorrowerCustomerId(event.target.value)
-									}
+									type='customer'
+									value={borrowerCustomer}
+									onChange={setBorrowerCustomer}
 								/>
 							</Field>
 						) : null}
@@ -251,7 +255,7 @@ export function BorrowingForm() {
 										<option value=''>—</option>
 										{GUEST_ID_TYPES.map((type) => (
 											<option key={type} value={type}>
-												{type.toUpperCase()}
+												{t(`assets:guestIdType.${type}` as 'assets:guestIdType.ktp')}
 											</option>
 										))}
 									</NativeSelect>

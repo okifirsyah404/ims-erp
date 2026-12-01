@@ -1155,6 +1155,12 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   browser UAT 6/6 Valid on 2026-12-01, where borrowing errors were made to
   follow the UI language (M06-1-F1). PR #222.
 
+- ERP-0250 PH-PINJAM follow-up (2026-12-02, **done**, branch
+  `fix/erp-0250-pinjam-tindak-lanjut`): the borrowing list shows the
+  hand-over button only to the owner, the new-borrowing form picks the
+  employee or customer by name, guest ID documents and the extend note are
+  in the user's language.
+
 - ERP-0249 NM-8c user guide book "Pengadaan & Gudang" (2026-12-02,
   **done**, branch `feat/user-guide-pengadaan-gudang`): how to buy from
   suppliers (PR, PO, receipt, return), keep stock right (movements,

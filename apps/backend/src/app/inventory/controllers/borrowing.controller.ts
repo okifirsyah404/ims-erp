@@ -8,6 +8,7 @@ import { BORROWING_REQUEST_SERVICE_TOKEN, BORROWING_SERVICE_TOKEN, ITEM_IMAGE_SE
 import type { TBorrowingActor } from '../contracts/borrowing-view.types';
 import {
 	borrowableUnitListQuerySchema,
+	borrowerOptionsQuerySchema,
 	borrowingListQuerySchema,
 	borrowingRequestListQuerySchema,
 	createBorrowingSchema,
@@ -69,6 +70,21 @@ export class BorrowingRequestController {
 			tags: ['Inventory'],
 			guards: 'erp',
 		})
+			// ERP-0250 (OD4): pick the borrower by name, guarded like the unit picker.
+			.get(
+				'/borrower-options',
+				async ({ query, erp }) => {
+					const parsed = borrowerOptionsQuerySchema.parse(query);
+					return ok(await requests.borrowerOptions(erp.organizationId, parsed.type, parsed.search));
+				},
+				{
+					erp: { permission: ['asset_borrowing:create'] },
+					detail: {
+						description:
+							'Borrower picker: active employees with a login (type=user) or active customers (type=customer), by name; at most 20',
+					},
+				},
+			)
 			.get(
 				'',
 				async ({ query, erp }) => {

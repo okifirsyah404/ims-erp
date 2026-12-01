@@ -12,6 +12,46 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-02 - PH-PINJAM follow-up: hand-over button, borrower picker, labels (ERP-0250)
+
+**Scope.** Four borrowing findings logged while writing the NM-8c guide
+(`uat/NM-8c.md`), closed as PH-PINJAM-F2..F5 in `uat/PH-PINJAM.md`. Branch
+`fix/erp-0250-pinjam-tindak-lanjut` from `main` (`a4e36ec8`). No schema,
+migration or seeder change; `docs/database/` reviewed and unchanged (the new
+route reads through existing exported contracts: HR `activeWorkers`,
+customer `activeCustomerOptions`).
+
+**Changes.**
+- F2 (C13): `borrowing-list.tsx` offers **Pinjamkan** on requested rows to
+  the owner only (`useCallerOrgRoles`), matching the server and the detail
+  page.
+- F3 (OD4): new `GET /inventory/borrowing-requests/borrower-options`
+  (`borrowerOptionsQuerySchema`, `asset_borrowing:create`, registered before
+  `/:id`), `BorrowingRequestService.borrowerOptions` (employees with a login
+  sorted by name, or active customers; at most 20); web
+  `components/assets/borrower-combobox.tsx` replaces the raw id inputs.
+- F4: guest ID document kinds use `assets:guestIdType.*` (dead-key prefix
+  added).
+- F5: extend events store the ISO date only; the timeline shows
+  "Jatuh tempo baru: <date>" and parses older "New due date: <ISO>" notes.
+- Guide: `apps/user-guide` borrowing chapter step 2 and its form screenshot
+  updated. `docs/architecture/role-permission.md` regenerated (886 routes).
+
+**Checks.** `bun test` backend 2082 pass (borrowing unit tests: picker and
+extend note; `test/authorization/inventory-authorization.test.ts` 23 pass with
+four new cases), web-admin 274, locales 110; `bunx tsc --noEmit` (backend) and
+`tsc -p tsconfig.app.json` (web-admin) clean; `bun run lint` 0 errors.
+
+**UAT** (Playwright, dev DB): Bilal (warehouse) sees Setujui/Tolak/Batalkan on
+a requested row, Aqim (owner) also Pinjamkan; the user picker "fah" shows
+"Fahri · Lapangan", the customer picker lists customers with codes; guest ID
+kinds read KTP, SIM, Paspor, Lainnya; a new request picked by name shows
+"Fahri (uji)"; new and old extend notes read "Jatuh tempo baru: …". A test
+click on Batalkan as Bilal was refused by the server (not the maker); the
+request stayed "Diminta".
+
+**Next.** Book "SDM" or "Penjualan & Admin kantor".
+
 ## 2026-12-02 - User guide book "Pengadaan & Gudang" (NM-8c, ERP-0249)
 
 **Scope.** Third user-guide step: the purchasing and warehouse book,

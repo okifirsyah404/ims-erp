@@ -688,6 +688,8 @@ describe('borrowing (issue and return)', () => {
 		const extended = await w.service.extend(issued.borrowing!.id, ORG, staff, later);
 		expect(extended.borrowing?.dueAt).toEqual(later);
 		expect(extended.items[0]?.dueAt).toEqual(later);
+		// ERP-0250: the note keeps the date only; the screen words it per language.
+		expect(w.events.find((e) => e.eventType === 'due_date_extended')?.note).toBe(later.toISOString());
 		await expect(w.service.close(issued.borrowing!.id, ORG, staff)).rejects.toBeInstanceOf(BorrowingTransitionError);
 		await w.service.returnItems(issued.borrowing!.id, ORG, staff, { condition: 'good' });
 		const closed = await w.service.close(issued.borrowing!.id, ORG, staff);
@@ -771,5 +773,50 @@ describe('names instead of ids (PH-PINJAM, OD4)', () => {
 		expect(Object.values(view.names.warehouses)).toEqual(['Main warehouse']);
 		// No user module in this harness: people stay unnamed rather than failing.
 		expect(view.names.people).toEqual({});
+	});
+
+	test('ERP-0250: the borrower picker lists employees with a login and active customers by name', async () => {
+		const w = world();
+		// Same dependencies as the harness, plus the customer and HR contracts.
+		const base = w.requestService as unknown as Record<string, unknown>;
+		const picker = new BorrowingRequestService(
+			base.requests as never,
+			base.borrowings as never,
+			base.borrowingItems as never,
+			base.requestEvents as never,
+			base.borrowingEvents as never,
+			base.itemRepository as never,
+			base.toolSetItems as never,
+			base.numbering as never,
+			base.audit as never,
+			base.transactions as never,
+			base.warehouses as never,
+			undefined,
+			{
+				getActiveCustomer: async () => null,
+				activeCustomerOptions: async (search?: string) =>
+					[
+						{ id: 'c-1', code: 'CUS-001', name: 'PT Contoh Satu' },
+						{ id: 'c-2', code: 'CUS-002', name: 'CV Dua' },
+					].filter((row) => !search || row.name.includes(search)),
+			},
+			{
+				activeWorkers: async (organizationId: string) =>
+					organizationId === ORG
+						? [
+								{ userId: 'u-2', employeeId: 'e-2', name: 'Fahri', placement: 'field', employmentType: 'permanent' },
+								{ userId: 'u-1', employeeId: 'e-1', name: 'Bilal', placement: 'office', employmentType: 'permanent' },
+							]
+						: [],
+			},
+		);
+		expect(await picker.borrowerOptions(ORG, 'user')).toEqual([
+			{ id: 'u-1', name: 'Bilal', detail: 'office' },
+			{ id: 'u-2', name: 'Fahri', detail: 'field' },
+		]);
+		expect(await picker.borrowerOptions(ORG, 'user', 'fah')).toEqual([{ id: 'u-2', name: 'Fahri', detail: 'field' }]);
+		expect(await picker.borrowerOptions(ORG, 'customer', 'Dua')).toEqual([{ id: 'c-2', name: 'CV Dua', detail: 'CUS-002' }]);
+		// Without the contracts (tests, scripts) the picker is empty, not an error.
+		expect(await w.requestService.borrowerOptions(ORG, 'user')).toEqual([]);
 	});
 });

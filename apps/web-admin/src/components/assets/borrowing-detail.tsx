@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 
 import { Badge } from '@ims-erp/ui/components/badge';
@@ -419,7 +420,9 @@ export function BorrowingDetail({ borrowingId }: { borrowingId: string }) {
 									)}
 									{event.note ? (
 										<span className='text-xs text-muted-foreground'>
-											{event.note}
+											{event.eventType === 'due_date_extended'
+												? extendNote(event.note, t)
+												: event.note}
 										</span>
 									) : null}
 								</li>
@@ -453,6 +456,16 @@ export function BorrowingDetail({ borrowingId }: { borrowingId: string }) {
 			) : null}
 		</div>
 	);
+}
+
+/**
+ * ERP-0250: an extend event's note is the new due date (ISO). Older rows
+ * carry "New due date: <ISO>"; both read as "Jatuh tempo baru: <date>".
+ */
+function extendNote(note: string, t: TFunction<['assets', 'common']>): string {
+	const iso = /\d{4}-\d{2}-\d{2}T[\d:.]+Z/.exec(note)?.[0];
+	if (!iso) return note;
+	return t('assets:borrowings.newDueDate', { date: new Date(iso).toLocaleDateString() });
 }
 
 /**

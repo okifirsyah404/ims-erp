@@ -458,7 +458,7 @@ export class BorrowingService {
 					movementId: null,
 					actorUserId: actor.actorUserId,
 					occurredAt: new Date(),
-					note: `New due date: ${dueAt.toISOString()}`,
+					note: dueAt.toISOString(),
 				},
 				tx,
 			);
