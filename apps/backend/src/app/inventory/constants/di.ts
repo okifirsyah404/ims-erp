@@ -12,6 +12,7 @@
  * {@link EXPORTED_PRODUCT_SERVICE_TOKEN} / {@link EXPORTED_WAREHOUSE_SERVICE_TOKEN}
  * from `@app/product` and `@app/warehouse` instead of owning repositories.
  */
+import type { AssetImportService } from '../services/asset-import.service';
 import type { IGalleryImageRepository } from '@shared/media';
 import type { InjectionToken } from 'tsyringe';
 import type { IItemSerialRepository } from '../contracts/item-serial.repository.interface';
@@ -144,3 +145,6 @@ export const DISPOSAL_SERVICE_TOKEN: InjectionToken<DisposalService> = Symbol('D
 export const ITEM_DOCUMENT_SERVICE_TOKEN: InjectionToken<ItemDocumentService> =
 	Symbol('ITEM_DOCUMENT_SERVICE');
 export const TOOL_SET_SERVICE_TOKEN: InjectionToken<ToolSetService> = Symbol('TOOL_SET_SERVICE');
+
+/** PH-IMPOR: the asset register from a template. */
+export const ASSET_IMPORT_SERVICE_TOKEN: InjectionToken<AssetImportService> = Symbol('ASSET_IMPORT_SERVICE');

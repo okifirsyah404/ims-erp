@@ -12,6 +12,41 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-01 - PH-IMPOR PR 2: asset register import (ERP-0240)
+
+**Scope.** Second PR of Oki's PH-IMPOR (Dafrin's split), done by Dafrin.
+Branch `feat/erp-0240-ph-impor-assets` from `main` (`da694ff4`). No schema
+change: `docs/database/` reviewed and unchanged. Gate 2 (answered with PR 1):
+the import writes the register only; the monthly depreciation run (M06-14)
+capitalizes assets with a cost, so no journal at import.
+
+**Changes.**
+- `AssetImportService` (new, inventory): `.xlsx` template; each row checks
+  name, category code, kind and condition (English or Indonesian words),
+  serial already used or repeated in the file, acquisition date, cost and
+  salvage (salvage not above cost), useful life (1-600 months); one
+  transaction, codes from the `AST` numbering, status ready, book value =
+  cost; `asset.created` audited per asset (`source: import`).
+- `IItemRepository.serialsTaken` (exact serial probe among alive assets).
+- Routes `GET/POST /inventory/items/import[/template]` (`asset:create`);
+  `role-permission.md` regenerated (874 routes).
+- Web: Import on the asset register (`OPENING_IMPORTS.assets`); locales
+  en/id (hint, four error codes).
+
+**Checks.**
+- `bun test test/unit/asset-import.test.ts`: 2 pass.
+- `bun run test` (root): backend 2037, web-admin 274, web-employee 13,
+  locales 110, portal 70, landing 25, react-email 6, all pass.
+- `bun run lint`: 0 errors. tsc backend and web-admin clean.
+
+**UAT** `docs/adjustment/5-pengerjaan/uat/PH-IMPOR.md` step 5 Valid
+(Playwright with real .xlsx files): an unknown category and a repeated
+serial reject the file naming row 3; the fixed file registers AST-000001 and
+AST-000002, ready, book value = cost. PH-IMPOR is complete.
+
+**Next.** Oki's executable M12/PH/PK tasks are done. Waiting: PH-PINJAM
+(M06-1/M06-2 drafts), PH-WA (X-14), PH-DASBOR (module cards, step 9).
+
 ## 2026-12-01 - PH-IMPOR PR 1: finance opening imports (ERP-0239)
 
 **Scope.** Oki's PH-IMPOR, finance part, done by Dafrin; the entry points to

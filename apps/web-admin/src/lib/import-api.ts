@@ -16,6 +16,8 @@ export const OPENING_IMPORTS = {
 	// PH-IMPOR (NM-2): the finance part of the opening data.
 	accounts: { template: '/finance/ledger/accounts/import/template', upload: '/finance/ledger/accounts/import', file: 'template-akun.xlsx' },
 	openingBalances: { template: '/finance/ledger/opening-balances/import/template', upload: '/finance/ledger/opening-balances/import', file: 'template-saldo-awal.xlsx' },
+	// PH-IMPOR PR 2: the asset register.
+	assets: { template: '/inventory/items/import/template', upload: '/inventory/items/import', file: 'template-aset.xlsx' },
 } as const;
 
 export type TOpeningImport = keyof typeof OPENING_IMPORTS;

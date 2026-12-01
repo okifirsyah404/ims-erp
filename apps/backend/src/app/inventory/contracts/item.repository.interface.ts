@@ -89,6 +89,9 @@ export interface IItemRepository {
 		code: string,
 	): Promise<TItemSelect | null>;
 
+	/** PH-IMPOR: which of these serial numbers an alive asset of the organization already holds. */
+	serialsTaken(organizationId: string, serials: string[]): Promise<string[]>;
+
 	create(data: TItemInsert, tx?: TTx): Promise<TItemSelect>;
 
 	update(

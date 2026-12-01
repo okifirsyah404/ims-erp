@@ -1151,6 +1151,11 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   Verified: backend 1896, locales 110, lint 0 errors, tsc, seed twice.
   **Browser UAT not done.** Draft PR #222.
 
+- ERP-0240 PH-IMPOR asset import (2026-12-01, **done**, branch
+  `feat/erp-0240-ph-impor-assets`): the asset register is imported from an
+  Excel template, all rows or none, with each wrong row named; assets with a
+  cost are capitalized by the monthly depreciation run.
+
 - ERP-0239 PH-IMPOR finance opening imports (2026-12-01, **done**, branch
   `feat/erp-0239-ph-impor-finance`): the chart of accounts and the opening
   balance per account are imported from an Excel template, all rows or none,

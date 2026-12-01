@@ -1,3 +1,4 @@
+import { AssetImportService } from './services/asset-import.service';
 import type { DependencyContainer } from 'tsyringe';
 import { AUDIT_SERVICE_TOKEN } from '../audit/constants/di';
 import type { AuditService } from '../audit/services/audit.service';
@@ -74,6 +75,7 @@ import {
 	ITEM_IMAGE_REPOSITORY_TOKEN,
 	ITEM_IMAGE_SERVICE_TOKEN,
 	ITEM_SERVICE_TOKEN,
+	ASSET_IMPORT_SERVICE_TOKEN,
 	MOVEMENT_REPOSITORY_TOKEN,
 	ITEM_SERIAL_REPOSITORY_TOKEN,
 	SERIAL_UNIT_SERVICE_TOKEN,
@@ -118,6 +120,7 @@ export function registerInventory(container: DependencyContainer): void {
 	container.register(ITEM_REPOSITORY_TOKEN, { useClass: ItemRepository });
 	container.register(ITEM_CATEGORY_REPOSITORY_TOKEN, { useClass: ItemCategoryRepository });
 	container.register(ITEM_SERVICE_TOKEN, { useClass: ItemService });
+	container.register(ASSET_IMPORT_SERVICE_TOKEN, { useClass: AssetImportService });
 	container.register(ITEM_IMAGE_REPOSITORY_TOKEN, { useClass: ItemImageRepository });
 	container.register(ITEM_IMAGE_SERVICE_TOKEN, { useClass: ItemImageService });
 	container.register(ITEM_CATEGORY_SERVICE_TOKEN, { useClass: ItemCategoryService });
