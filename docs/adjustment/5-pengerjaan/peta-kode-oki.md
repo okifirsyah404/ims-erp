@@ -55,6 +55,8 @@ belum Valid semua) · ✅ Selesai (sudah di `main` dan UAT Valid semua) ·
 Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 2026-11-29 dari riwayat merge dan file `uat/`.
 
+**Ringkasan 2026-12-01 (M10-2):** ✅ 25 dari 50 · 🧪 1 · 🔄 4 · ⬜ 19 · ❌ 1. M10-2 (ERP-0245; ERP-0242–0244 sudah dipakai PH-PINJAM, B-35, M10-3) kode, test, seeder dan dokumen selesai: DPP draf diubah → pajak dihitung ulang DPP × tarif tanggal 1 masa di service, `taxAmount` kiriman diabaikan (juga saat buat catatan), dialog menampilkan pajak hasil hitung; UAT Valid lewat test + database sekali pakai, langkah 2 dan 6 (tampilan dialog, teks bantuan) menunggu browser (tidak dijalankan atas permintaan).
+
 **Ringkasan 2026-12-01 (UAT browser 10 tugas digabung dengan PH-IMPOR selesai):** ✅ 25 dari 50 · 🧪 1 · 🔄 3 · ⬜ 20 · ❌ 1. Hitungan ulang setelah sinkron #249 dengan `main` (PH-IMPOR #247/#248).
 
 **Ringkasan 2026-12-01 (UAT browser 10 tugas, setelah sinkron dengan `main` sampai PH-IMPOR PR 1):** ✅ 24 dari 50 · 🧪 1 · 🔄 4 · ⬜ 20 · ❌ 1. Sepuluh tugas yang menunggu UAT browser kini ✅ (M09-15, M09-16, M10-1, M06-3, M06-14, M06-6, M06-1, M06-2, M09-7, M09-18); ringkasan per tugas di bawah dihitung sebelum sinkron (dari 47).
@@ -144,7 +146,7 @@ Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 | 14 | [M09-16](#m09-16-batalkan-transaksi-kasbank-tinggi-kf-k2) | Batalkan transaksi kas/bank | Tinggi | P7-1 | ✅ #237 (ERP-0230); F1 `docs/uat-browser-oki-2026-12-01` · [UAT](uat/M09-16.md) |
 | 15 | [M09-8](#m09-8-write-off-langsung-ke-beban-tinggi-ob10) | Write-off langsung ke beban | Tinggi | — | 🔄 #216 `feat/erp-0215-write-off-expense` (ERP-0215) · [UAT](uat/M09-8.md) Valid semua |
 | 16 | [M10-1](#m10-1-jenis-pajak-memakai-kosakata-server-tinggi-oc1) | Jenis pajak kosakata server | Tinggi | — | ✅ #225 (ERP-0219); F1 `docs/uat-browser-oki-2026-12-01` · [UAT](uat/M10-1.md) |
-| 17 | [M10-2](#m10-2-hitung-ulang-catatan-pajak-draf-tinggi-oc2) | Hitung ulang catatan pajak draf | Tinggi | M10-1 | ⬜ |
+| 17 | [M10-2](#m10-2-hitung-ulang-catatan-pajak-draf-tinggi-oc2) | Hitung ulang catatan pajak draf | Tinggi | M10-1 | 🔄 `feat/erp-0245-tax-draft-recompute` (ERP-0245) · [UAT](uat/M10-2.md) langkah 2, 6 menunggu browser |
 | 18 | [M10-3](#m10-3-masa-bupot-otomatis-tinggi-oc3) | Masa Bupot otomatis | Tinggi | — | ⬜ |
 | 19 | [M06-3](#m06-3-sen-di-penyimpanan-rupiah-di-layar-tinggi-od3) | Sen di penyimpanan, rupiah di layar (diperluas ke seluruh aplikasi, T-8) | Tinggi | — | ✅ #234 (ERP-0225) · [UAT](uat/M06-3.md) |
 | 20 | [M06-14](#m06-14-satu-jalur-penyusutan-tinggi-kf-a1) | Satu jalur penyusutan | Tinggi | M06-3 | ✅ #235 (ERP-0228) · [UAT](uat/M06-14.md) |
@@ -1457,6 +1459,8 @@ Laporkan hanya: file yang diubah dan hasil test.
 |---|---|---|
 | backend | `src/app/tax/services/tax.service.ts` | Ambil tarif (`resolveRate` `:199`), hitung via `src/app/tax/utils/tax-math.ts` |
 | web-admin | `components/tax/tax-record-edit-dialog.tsx` | Tampilkan pajak hasil hitung (pratinjau `previewTax` `:215`) |
+| locale | `packages/locales/src/{en,id}/tax.ts` | Teks bantuan DPP dan pajak hitung (RF-31) |
+| seeder | `database/seeders/seed/tax.seeder.ts` | Catatan draf PPN 2026-11 DPP Rp 10.000.000 (A-10) |
 | test | `test/tax/tax.service.test.ts`, `test/tax/tax-math.test.ts` | DPP berubah → pajak berubah |
 
 - **Skema/migrasi:** tidak.
@@ -1464,15 +1468,15 @@ Laporkan hanya: file yang diubah dan hasil test.
 - **UAT:** ubah DPP draf dari 10.000.000 ke 12.000.000 (PPN 11%) → pajak menjadi 1.320.000 setelah simpan.
 - **Bergantung pada:** M10-1.
 
-**Progres:** ⬜ Belum
+**Progres:** 🔄 Dikerjakan, branch `feat/erp-0245-tax-draft-recompute` (ERP-0245); browser UAT tidak dijalankan atas permintaan
 
-- [ ] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
-- [ ] Kode + test sesuai "File yang diubah"
-- [ ] Locale `en`/`id` + teks bantuan RF-28–RF-34
-- [ ] Seeder diperbarui dan dijalankan dua kali (A-10)
-- [ ] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
-- [ ] UAT [`uat/M10-2.md`](uat/M10-2.md) Valid semua, perbaikan tertutup
-- [ ] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [x] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul" (tidak menyentuh skema/modul; grill 01/12 Q1–Q10 di `uat/M10-2.md`)
+- [x] Kode + test sesuai "File yang diubah"
+- [x] Locale `en`/`id` + teks bantuan RF-28–RF-34 (form ubah)
+- [x] Seeder diperbarui dan dijalankan dua kali (A-10)
+- [x] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
+- [ ] UAT [`uat/M10-2.md`](uat/M10-2.md) Valid semua, perbaikan tertutup (langkah 2 dan 6 menunggu browser)
+- [x] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
 - [ ] PR di-merge ke `main`: #…
 
 **Prompt AI (salin):**

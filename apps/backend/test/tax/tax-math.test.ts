@@ -30,6 +30,12 @@ describe('tax-math', () => {
 		expect(computeTaxAmountMinor(0, '11')).toBe(0);
 	});
 
+	test('a changed base changes the tax (M10-2 UAT figures)', () => {
+		// PPN 11% of Rp 10,000,000 = Rp 1,100,000; of Rp 12,000,000 = Rp 1,320,000
+		expect(computeTaxAmountMinor(1_000_000_000, '11.0000')).toBe(110_000_000);
+		expect(computeTaxAmountMinor(1_200_000_000, '11.0000')).toBe(132_000_000);
+	});
+
 	test('rejects non-integer or negative bases', () => {
 		expect(() => computeTaxAmountMinor(1.5, '11')).toThrow(RangeError);
 		expect(() => computeTaxAmountMinor(-1, '11')).toThrow(RangeError);

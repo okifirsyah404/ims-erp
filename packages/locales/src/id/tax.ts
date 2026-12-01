@@ -79,6 +79,11 @@ const tax = {
 	'records.taxType': 'Jenis pajak',
 	'records.taxableBase': 'Dasar pengenaan',
 	'records.taxAmount': 'Jumlah pajak',
+	'records.taxableBaseHint':
+		'Dasar pengenaan pajak (DPP) dalam rupiah, 0 atau lebih. Saat disimpan, pajak dihitung ulang; hanya catatan draf yang bisa diubah.',
+	'records.computedTax': 'Pajak (dihitung otomatis)',
+	'records.computedTaxHint':
+		'DPP × tarif yang berlaku pada tanggal 1 masa pajak, dibulatkan ke rupiah terdekat. Tidak bisa diketik; angka yang disimpan dihitung oleh server.',
 	'records.status': 'Status',
 	'records.verify': 'Verifikasi',
 	'records.file': 'Lapor',
