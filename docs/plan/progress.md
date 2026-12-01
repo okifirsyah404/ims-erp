@@ -12,6 +12,33 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-02 - User guide book "SDM" (NM-8d, ERP-0251)
+
+**Scope.** Fourth user-guide book, the HR book (Dafrin's M08 screens, stable).
+Branch `feat/user-guide-sdm` from `main` (`d1165cdf`). Content only: no app
+code, schema, locale or seeder change; `docs/database/` untouched.
+
+**Changes.** `apps/user-guide/src/content/docs/sdm/`: overview (who sees
+which HR menu per `nav-config.ts` and `erp-permissions.ts`, approval rules,
+monthly cycle) and 7 chapters: employees and invitations; schedule and
+attendance (pattern fill, daily sheet, all-or-nothing import with the
+template columns); leave and overtime (decided by someone else, 12-day
+annual quota counting pending days); HR tasks and work reports (owner score,
+print); site visits; payroll (fill from last month, import, recalc from
+attendance, PPh 21/BPJS, owner approval locks the month, posts the journal
+and issues payslips, payday drafts, settings by role); freelance wages (valid
+days, paid by finance). 14 screenshots as `aqim_seed`; the payroll page was
+captured with the browser clock on 28/11/2026 to show the approved November
+month (no data changed).
+
+**Checks.** `apps/user-guide`: `bun run build` 43 pages and a Pagefind
+index; `bun run check` 0 errors, 0 warnings; link check over `dist/` clean;
+all 14 images referenced.
+
+**UAT** `docs/adjustment/5-pengerjaan/uat/NM-8d.md`, 4/4 Valid, no findings.
+
+**Next.** Book "Penjualan & Admin kantor".
+
 ## 2026-12-02 - PH-PINJAM follow-up: hand-over button, borrower picker, labels (ERP-0250)
 
 **Scope.** Four borrowing findings logged while writing the NM-8c guide

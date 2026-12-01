@@ -56,6 +56,8 @@ belum Valid semua) · ✅ Selesai (sudah di `main` dan UAT Valid semua).
 Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 2026-11-29 dari riwayat merge dan file `uat/`.
 
+**Ringkasan 2026-12-02 (NM-8d):** ✅ 30 dari 34 · 🧪 1 · 🔄 0 · ⬜ 3. Buku SDM selesai (NM-8d); berikutnya buku Penjualan. Terbuka: B-48 langkah 3 (M09-19 sudah merge di #255, tinggal dicek). Terblokir: B-37 (contoh surat Aqim, NM-11), B-38 dan B-46 (rancang dulu; X-14 Oki).
+
 **Ringkasan 2026-12-02 (NM-8c):** ✅ 29 dari 33 · 🧪 1 · 🔄 0 · ⬜ 3. Buku Pengadaan & Gudang selesai (NM-8c); berikutnya buku SDM atau Penjualan. Terbuka: B-48 langkah 3 (M09-19 sudah merge di #255, tinggal dicek). Terblokir: B-37 (contoh surat Aqim, NM-11), B-38 dan B-46 (rancang dulu; X-14 Oki).
 
 **Ringkasan 2026-12-02 (NM-8b):** ✅ 28 dari 32 · 🧪 1 · 🔄 0 · ⬜ 3. Buku Portal karyawan selesai (NM-8b); berikutnya buku Pengadaan & Gudang. Terbuka: B-48 langkah 3 (M09-19 sudah merge di #255, tinggal dicek). Terblokir: B-37 (contoh surat Aqim, NM-11), B-38 dan B-46 (rancang dulu; X-14 Oki).
@@ -101,6 +103,7 @@ Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 | 31 | [NM-8a](#nm-8a-panduan-pengguna-kerangka-situs-dan-buku-0-mulai-di-sini-langkah-12-nm-8) | Panduan pengguna: kerangka + Buku 0 | Langkah 12 (dimulai lebih awal) | — | ✅ PR (ERP-0247) · [UAT](uat/NM-8a.md) |
 | 32 | [NM-8b](#nm-8b-buku-panduan-portal-karyawan-langkah-12-nm-8) | Buku panduan Portal karyawan | Langkah 12 (dimulai lebih awal) | NM-8a | ✅ PR (ERP-0248) · [UAT](uat/NM-8b.md) |
 | 33 | [NM-8c](#nm-8c-buku-panduan-pengadaan--gudang-langkah-12-nm-8) | Buku panduan Pengadaan & Gudang | Langkah 12 (dimulai lebih awal) | NM-8a, PH-PINJAM | ✅ PR (ERP-0249) · [UAT](uat/NM-8c.md) |
+| 34 | [NM-8d](#nm-8d-buku-panduan-sdm-langkah-12-nm-8) | Buku panduan SDM | Langkah 12 (dimulai lebih awal) | NM-8a | ✅ PR (ERP-0251) · [UAT](uat/NM-8d.md) |
 
 
 
@@ -2159,3 +2162,36 @@ Prompt AI: pakai prompt di entri NM-8a dengan `<folder>` = `portal-karyawan`.
 - [ ] PR di-merge ke `main`: #…
 
 Prompt AI: pakai prompt di entri NM-8a dengan `<folder>` = `pengadaan-gudang`.
+
+### NM-8d Buku panduan SDM (Langkah 12, NM-8)
+
+- **Seharusnya:** buku SDM di `apps/user-guide` menjelaskan data karyawan dan undangan, jadwal, absensi (termasuk impor), cuti dan lembur, tugas dan laporan kerja (nilai Pemilik), kunjungan lokasi, penggajian (persetujuan Pemilik, slip gaji, draf otomatis, pengaturan), dan upah freelance, untuk SDM, Pemilik, dan Keuangan, dengan label persis locale `id` dan tangkapan layar asli (bentuk dan prompt: NM-8a).
+- **Sekarang:** halaman buku hanya berisi rencana bab (NM-8a).
+- **File yang diubah:**
+
+| Lapisan | Path | Perubahan |
+|---|---|---|
+| konten | `apps/user-guide/src/content/docs/sdm/*.mdx` | Gambaran umum + 7 bab: Karyawan dan undangan, Jadwal dan absensi, Cuti dan lembur, Tugas dan laporan kerja, Kunjungan lokasi, Penggajian dan slip gaji, Rekap upah freelance |
+| konten | `apps/user-guide/src/assets/sdm/*.png` | 14 tangkapan layar (akun `aqim_seed`) |
+
+- **Skema/migrasi:** tidak.
+- **Test:** `bun run build` dan `bun run check` di `apps/user-guide`; pemeriksaan tautan di `dist/`.
+- **UAT:**
+  1. Menu samping buku menampilkan gambaran umum + 7 bab.
+  2. Isi cocok dengan layar, hak per peran, dan aturan persetujuan.
+  3. Semua gambar tampil dan tautan terbuka.
+  4. Pencarian "slip gaji" menemukan buku ini.
+- **Bergantung pada:** NM-8a.
+
+**Progres:** ✅ Selesai (ERP-0251, branch `feat/user-guide-sdm`); [`uat/NM-8d.md`](uat/NM-8d.md) Valid semua, tanpa temuan.
+
+- [x] Gate 1/2: tidak menyentuh skema/modul (konten panduan saja)
+- [x] Konten sesuai "File yang diubah"
+- [x] Locale aplikasi tidak berubah
+- [x] Seeder: tidak perlu (data demo seeder)
+- [x] Cek otomatis hijau (`astro build`, `astro check`)
+- [x] UAT [`uat/NM-8d.md`](uat/NM-8d.md) Valid semua
+- [x] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [ ] PR di-merge ke `main`: #…
+
+Prompt AI: pakai prompt di entri NM-8a dengan `<folder>` = `sdm`.

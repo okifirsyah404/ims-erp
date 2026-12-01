@@ -1,0 +1,32 @@
+---
+title: Rekap upah freelance
+description: Menghitung hari sah dan membayar upah freelance.
+sidebar:
+  order: 7
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+Menu: **Sumber Daya Manusia › Rekap upah freelance**. Hari kerja sah dan upah yang harus dibayar per karyawan freelance. **Pembayaran dilakukan Keuangan** (atau Pemilik); SDM hanya melihat rekap.
+
+![Rekap upah freelance](../../../assets/sdm/upah-freelance.png)
+
+:::note[Hari sah]
+Hari sah = hari dengan **check-in lokasi yang diterima** dan **laporan harian** terisi di hari yang sama. Hari tanpa salah satunya tidak dibayar.
+:::
+
+Pilih periode dengan **Dari** dan **Sampai**. Kolom **Hari check-in**, **Hari sah**, **Hari dibayar**, **Upah**, dan **Belum dibayar** menunjukkan posisinya; arahkan kursor ke judul kolom untuk penjelasan.
+
+## Membayar (Keuangan)
+
+<Steps>
+
+1. Klik **Bayar** pada karyawannya.
+2. **Freelance harian**: semua hari sah yang belum dibayar dilunasi dengan tarif harian. **Freelance borongan**: isi **Proyek**, **Nilai**, dan **Pekerjaan**.
+3. Pilih **Kas & Bank**, **Tanggal**, dan **Cara bayar** (Transfer bank, Tunai, Dompet digital), lalu konfirmasi.
+
+</Steps>
+
+Upah langsung menjadi biaya proyek dan pembayarannya dieksekusi. Pembayaran yang salah dibatalkan dengan **Batalkan** dan alasannya; hari-harinya bisa dibayar lagi. Status upah: **Tercatat**, **Dibayar**, **Dibatalkan**.
+
+Pesan yang mungkin muncul: **"Tidak ada hari kerja sah yang belum dibayar pada periode ini"**.
