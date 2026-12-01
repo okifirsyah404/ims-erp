@@ -65,6 +65,37 @@ export class OpeningBalanceRepository implements IOpeningBalanceRepository {
 		return created;
 	}
 
+	async upsertOpeningBalanceDraft(
+		row: {
+			organizationId: string;
+			accountId: string;
+			asOfDate: string;
+			debitBalance: number;
+			creditBalance: number;
+			currencyCode: string;
+			description: string | null;
+		},
+		tx?: TTx,
+	): Promise<TOpeningBalanceSelect> {
+		const db = tx ?? this.database;
+		const now = new Date();
+		const [saved] = await db
+			.insert(openingBalances)
+			.values({ ...row, createdAt: now, updatedAt: now })
+			.onConflictDoUpdate({
+				target: [openingBalances.accountId, openingBalances.asOfDate],
+				set: {
+					debitBalance: row.debitBalance,
+					creditBalance: row.creditBalance,
+					description: row.description,
+					deletedAt: null,
+					updatedAt: now,
+				},
+			})
+			.returning();
+		return saved;
+	}
+
 	async updateOpeningBalance(
 		organizationId: string,
 		id: string,

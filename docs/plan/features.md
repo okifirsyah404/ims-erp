@@ -1151,6 +1151,12 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   Verified: backend 1896, locales 110, lint 0 errors, tsc, seed twice.
   **Browser UAT not done.** Draft PR #222.
 
+- ERP-0239 PH-IMPOR finance opening imports (2026-12-01, **done**, branch
+  `feat/erp-0239-ph-impor-finance`): the chart of accounts and the opening
+  balance per account are imported from an Excel template, all rows or none,
+  with each wrong row named; the AR/AP opening template is Excel too. Asset
+  import follows in a second PR.
+
 - ERP-0237 PK-10 portal menu per employee (2026-12-01, **done**, branch
   `feat/erp-0237-pk-10-portal-menu`): freelancers see no leave, overtime,
   schedule or payslips but their wage recap; the advance menu appears only

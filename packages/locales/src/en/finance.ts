@@ -290,6 +290,8 @@ const finance = {
 	'opening.title': 'Opening Balances',
 	'opening.description':
 		'Draft rows freely, then post the whole batch as ONE journal entry. Posted batches are immutable.',
+	'opening.importHint': 'Import the opening balances from the template as of this date; the file replaces the draft rows.',
+	'opening.importDate': 'Opening balance date',
 	'opening.account': 'Account',
 	'opening.asOf': 'As of date',
 	'opening.debit': 'Debit balance',
@@ -899,7 +901,7 @@ const finance = {
 	'openingSubledger.notTied': 'Does not tie',
 	'openingSubledger.posted': 'Posted',
 	'openingSubledger.template': 'Template',
-	'openingSubledger.import': 'Import CSV',
+	'openingSubledger.import': 'Import Excel/CSV',
 	'openingSubledger.discard': 'Discard',
 	'openingSubledger.imported': '{{count}} items imported',
 	'openingSubledger.rejected': 'Nothing was imported. Fix these rows and upload again:',

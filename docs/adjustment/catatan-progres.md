@@ -3587,3 +3587,13 @@ layar belum dilihat. Peta kode no. 23 🔄.
   "Menu ini tidak tersedia untuk Anda".
 - Belum: alamat lokasi, tombol peta, dan jam mulai lapangan di kartu; bisa
   menyusul bersama peta Leaflet.
+
+## 2026-12-01 - PH-IMPOR PR 1 impor data awal keuangan
+
+- Dikerjakan Dafrin untuk Oki (ERP-0239). Dipecah 2 PR (keputusan Dafrin):
+  Keuangan dulu, aset menyusul.
+- Daftar akun dan saldo awal per akun bisa diimpor dari templat Excel;
+  semua-atau-tidak, setiap baris salah disebut. Kode akun yang sudah ada
+  ditolak (akun inti tidak tertimpa). Impor saldo awal mengganti baris draf;
+  posting tetap lewat tombol di halaman Saldo awal.
+- Templat piutang/utang awal kini Excel (CSV tetap diterima).
