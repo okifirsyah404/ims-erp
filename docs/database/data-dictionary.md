@@ -123,8 +123,10 @@ mix.
 |---|---|
 | Type | `bigint` |
 | Unit | exact minor units (rupiah cents) |
-| Currency | `currency_code varchar(3) NOT NULL DEFAULT 'IDR'` |
+| Currency | `currency_code varchar(3) NOT NULL DEFAULT 'IDR'`; IDR is the only currency (no multi-currency, ADR-0032) |
 | Floats | forbidden (ADR-0002) |
+| Code | conversions, formatting and arithmetic through `@ims-erp/common/money` (dinero.js, ADR-0032); seeders write fixed amounts as `rupiah(2_500_000)` |
+| Rounding | half-even to the sen, with the named exceptions in ADR-0032 (PPh 21/BPJS/PKP down, gateway charge up, period splits by allocation) |
 
 ```dbml
 grand_total bigint [not null, default: 0]

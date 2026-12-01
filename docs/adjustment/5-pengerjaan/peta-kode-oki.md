@@ -55,6 +55,8 @@ belum Valid semua) · ✅ Selesai (sudah di `main` dan UAT Valid semua) ·
 Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 2026-11-29 dari riwayat merge dan file `uat/`.
 
+**Ringkasan 2026-12-01 (M06-3):** ✅ 6 dari 47 · 🧪 3 · 🔄 8 · ⬜ 29 · ❌ 1. M06-3 dikerjakan dan diperluas ke seluruh aplikasi (T-8, ADR-0032): modul uang `@ims-erp/common/money` (dinero.js), semua tampilan/isian uang web lewat modul itu, seeder aset/produk/PO demo dalam sen; belum UAT browser. Tugas baru M06-15 (No 20a): semua hitungan uang lewat dinero, half-even.
+
 **Ringkasan 2026-12-01 (PH-MASUK):** ✅ 6 dari 46 · 🧪 3 · 🔄 7 · ⬜ 29 · ❌ 1. PH-MASUK selesai (tanpa Google di web-admin dan portal karyawan; pesan akun nonaktif dan undangan belum diklaim dibedakan).
 
 **Ringkasan 2026-12-01 (UAT browser M12-2, M12-14):** ✅ 5 dari 46 · 🧪 3 · 🔄 7 · ⬜ 30 · ❌ 1. M12-2 ✅ (portal karyawan + klaim undangan Valid); M12-14 langkah 6 Valid, tinggal langkah 9 (keputusan Oki), unggah logo dan 409; PH-UNDANG tinggal klik Unggah file (manual).
@@ -91,8 +93,9 @@ Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 | 16 | [M10-1](#m10-1-jenis-pajak-memakai-kosakata-server-tinggi-oc1) | Jenis pajak kosakata server | Tinggi | — | 🔄 #225 (draf) `feat/erp-0219-tax-type-vocabulary` (ERP-0219), kode dan test selesai, **belum UAT browser** · [UAT](uat/M10-1.md) |
 | 17 | [M10-2](#m10-2-hitung-ulang-catatan-pajak-draf-tinggi-oc2) | Hitung ulang catatan pajak draf | Tinggi | M10-1 | ⬜ |
 | 18 | [M10-3](#m10-3-masa-bupot-otomatis-tinggi-oc3) | Masa Bupot otomatis | Tinggi | — | ⬜ |
-| 19 | [M06-3](#m06-3-sen-di-penyimpanan-rupiah-di-layar-tinggi-od3) | Sen di penyimpanan, rupiah di layar | Tinggi | — | ⬜ |
+| 19 | [M06-3](#m06-3-sen-di-penyimpanan-rupiah-di-layar-tinggi-od3) | Sen di penyimpanan, rupiah di layar (diperluas ke seluruh aplikasi, T-8) | Tinggi | — | 🔄 `feat/erp-0225-m06-3-money-rupiah` (ERP-0225), kode, test dan seeder selesai, **belum UAT browser** · [UAT](uat/M06-3.md) |
 | 20 | [M06-14](#m06-14-satu-jalur-penyusutan-tinggi-kf-a1) | Satu jalur penyusutan | Tinggi | M06-3 | ⬜ |
+| 20a | [M06-15](#m06-15-semua-hitungan-uang-lewat-dinero-tinggi-t-8-adr-0032) | Semua hitungan uang lewat dinero (half-even) | Tinggi | M06-3; Dafrin meninjau (sale, procurement) | ⬜ |
 | 21 | [M06-6](#m06-6-tolak-hapusnonaktif-aset-yang-dipinjam-tinggi-od6) | Tolak hapus/nonaktif aset dipinjam | Tinggi | — | ⬜ |
 | 22 | [M06-1](#m06-1-daftar-unit-yang-bisa-dipinjam-tinggi-od1) | Daftar unit yang bisa dipinjam | Tinggi | P7-4 | 🔄 #222 (draf) `feat/erp-0217-borrowable-units` (ERP-0217) · [UAT](uat/M06-1.md) belum UAT browser |
 | 23 | [M09-7](#m09-7-kasbon-dan-pertanggungjawaban-satu-langkah-tinggi-ob9-ob13-ro5-ro6-kl-10) | Kasbon + pertanggungjawaban satu langkah | Tinggi | P7-1, P7-2, P7-4; Dafrin: P7-3 | 🔄 `feat/erp-0220-m09-7-advance-one-step` (ERP-0220) · [UAT](uat/M09-7.md) Valid (test + DB), browser tidak dijalankan |
@@ -1648,16 +1651,23 @@ Laporkan hanya: file yang diubah dan hasil test.
 
 ### M06-3 Sen di penyimpanan, rupiah di layar (Tinggi, OD3)
 
-- **Seharusnya:** semua nilai aset disimpan dalam sen (aturan uang di `AGENTS.md`) dan tampil sebagai rupiah: form, detail, disposal, penyusutan, seeder (OD3 a).
-- **Sekarang:** form aset sudah mengonversi (`components/assets/asset-form.tsx:4, 71`), tetapi `formatMoney` tidak membagi 100 (`lib/asset-api.ts:605-611`, dipakai `asset-detail.tsx:133, 179, 188`, `asset-disposal-list.tsx:132`, `asset-depreciation-list.tsx:73`); hasil penjualan disposal dikirim tanpa konversi (`asset-disposal-list.tsx:253`); seeder `acquisitionCost: 2_500_000` = Rp 25.000 (`database/seeders/seed/inventory.seeder.ts:48`).
+- **Seharusnya:** semua nilai aset disimpan dalam sen (aturan uang di `AGENTS.md`) dan tampil sebagai rupiah: form, detail, disposal, penyusutan, seeder (OD3 a). **Diperluas 01/12 (T-8, ADR-0032, grill M06-3):** aturan yang sama untuk seluruh aplikasi lewat satu modul uang `@ims-erp/common/money` berbasis dinero.js; hanya IDR; tanpa mengubah aturan pembulatan (itu M06-15).
+- **Sekarang:** form aset sudah mengonversi (`components/assets/asset-form.tsx:4, 71`), tetapi `formatMoney` tidak membagi 100 (`lib/asset-api.ts:605-611`, dipakai `asset-detail.tsx:133, 179, 188`, `asset-disposal-list.tsx:132`, `asset-depreciation-list.tsx:73`); hasil penjualan disposal dikirim tanpa konversi (`asset-disposal-list.tsx:253`); seeder `acquisitionCost: 2_500_000` = Rp 25.000 (`database/seeders/seed/inventory.seeder.ts:48`). Dikoreksi saat mengerjakan: form penyusutan manual ada di `asset-depreciation-list.tsx:221` (bukan `asset-detail.tsx`) dan juga mengirim tanpa konversi; `asset-detail.tsx` dan `asset-service-record-list.tsx` hanya menampilkan; seeder produk dan PO demo punya bug yang sama (pengendali pintu Rp 25.000).
 - **File yang diubah:**
 
 | Lapisan | Path | Perubahan |
 |---|---|---|
-| web-admin | `lib/asset-api.ts` | `formatMoney` memakai `minorToRupiah` (`lib/format.ts`) |
-| web-admin | `components/assets/asset-disposal-list.tsx`, `asset-detail.tsx` (form penyusutan), `asset-service-record-list.tsx` | Input pakai `money-input.tsx` + `rupiahToMinor` |
-| backend | `database/seeders/seed/inventory.seeder.ts` | Nilai × 100 |
-| test | `apps/backend/test/unit/inventory-seeder.data.test.ts`; test `lib/asset-api` web-admin **(baru)** | Seeder sen; format |
+| paket | `packages/common/src/money/index.ts` **(baru)**, `packages/common/package.json` (`exports["./money"]`, `dinero.js` 2.0.2), `packages/common/src/procurement/po-placeholders.ts` | Modul uang: `rupiah`, `toMinor`, `fromMinor`, `formatIdr`, `toRupiahNumber`, `idr`; `formatPoRupiah` memakainya |
+| web-admin | `lib/format.ts` | `formatIdr`, `rupiahToMinor`, `minorToRupiah`, `toRupiahNumber` dari modul uang; `formatAmount` (angka id-ID) baru |
+| web-admin | `lib/asset-api.ts` | `formatMoney` dihapus |
+| web-admin | `components/assets/asset-disposal-list.tsx`, `asset-depreciation-list.tsx`, `asset-form.tsx`, `asset-detail.tsx`, `asset-register-list.tsx`, `asset-service-record-list.tsx` | Tampil `formatIdr`; kirim `rupiahToMinor`; teks bantuan isian uang (RF-31) |
+| web-admin | `components/finance/*` (29 file), `components/tax/*` (8), `components/{crm,dashboard,projects,procurement,sales}/*` (8), `lib/finance-api.ts`, `routes/_authed/{reports/monthly-archives,settings/payroll,tickets/$ticketId}` | Formatter dan parser lokal `/ 100`, `* 100`, `toLocaleString()` diganti helper bersama; dokumen cetak tetap tata letaknya |
+| web-employee | `lib/format.ts` | Helper dari modul uang |
+| web-landing, web-customer-portal | `src/lib/format.ts` | `formatRupiah` lewat modul uang, tetap `Rp 38.500.000` |
+| backend | `database/seeders/seed/inventory.seeder.ts`, `product.seeder.ts`, `purchase-order-demo.seeder.ts` | Nilai lewat `rupiah(...)`; baris seed lama ditimpa nilai seed (idempoten) |
+| locale | `packages/locales/src/{en,id}/assets.ts` | `form.moneyHint`, `form.proceedsHint` |
+| test | `packages/common/test/money.test.ts` **(baru)**, `apps/web-admin/test/unit/money-format.test.ts` **(baru)**, `apps/backend/test/unit/inventory-seeder.data.test.ts` | Konversi/format; UAT 1–2; seeder sen |
+| docs | ADR-0032 **(baru)**, ADR-0002 (status), `AGENTS.md`, `stack-compatibility.md`, `data-dictionary.md` §1.4, `5-pengerjaan/README.md` A-4, `lembar-keputusan-rapat.md` T-5/T-8 | Aturan uang |
 
 - **Skema/migrasi:** tidak (data dev diperbaiki lewat seed ulang).
 - **Test:** di atas; seed dua kali.
@@ -1666,15 +1676,15 @@ Laporkan hanya: file yang diubah dan hasil test.
   2. Penghapusan dengan hasil jual Rp 500.000 → tampil Rp 500.000; jurnal di Keuangan sama.
 - **Bergantung pada:** — .
 
-**Progres:** ⬜ Belum
+**Progres:** 🔄 Dikerjakan · `feat/erp-0225-m06-3-money-rupiah` (ERP-0225) · belum UAT browser
 
-- [ ] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
-- [ ] Kode + test sesuai "File yang diubah"
-- [ ] Locale `en`/`id` + teks bantuan RF-28–RF-34
-- [ ] Seeder diperbarui dan dijalankan dua kali (A-10)
-- [ ] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
-- [ ] UAT [`uat/M06-3.md`](uat/M06-3.md) Valid semua, perbaikan tertutup
-- [ ] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [x] Gate 1/2 dijalankan: tidak menyentuh skema (`docs.dbml` ditinjau, tidak berubah); grill M06-3 dengan programmer B 01/12 (T-8, ADR-0032)
+- [x] Kode + test sesuai "File yang diubah"
+- [x] Locale `en`/`id` + teks bantuan RF-28–RF-34 (RF-31 isian uang aset)
+- [x] Seeder diperbarui dan dijalankan dua kali (A-10): database buangan, seed 3× (koreksi baris lama, lalu tanpa perubahan)
+- [x] Cek otomatis hijau: typecheck 6/6 + web-admin `tsc`, lint 0 galat; test 8/8 dan build 7/7 di hook pre-commit (lihat `progress.md`)
+- [ ] UAT [`uat/M06-3.md`](uat/M06-3.md) Valid semua, perbaikan tertutup: langkah 4 ✅; langkah 1, 2, 3, 5 belum diuji di browser
+- [x] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
 - [ ] PR di-merge ke `main`: #…
 
 **Prompt AI (salin):**
@@ -1690,6 +1700,31 @@ Test: apps/backend/test/unit/inventory-seeder.data.test.ts (jalankan hanya ini s
 Selesai bila semua butir UAT di entri M06-3 terpenuhi; buat docs/adjustment/5-pengerjaan/uat/M06-3.md dari templat uat-pengerjaan.md.
 Laporkan hanya: file yang diubah dan hasil test.
 ```
+
+### M06-15 Semua hitungan uang lewat dinero (Tinggi, T-8, ADR-0032)
+
+- **Seharusnya:** setiap hitungan uang (jumlah baris, qty × harga, persen/PPN/PPh, diskon, alokasi, sisa/terbayar) di backend dan pratinjau web lewat `@ims-erp/common/money` (dinero.js), sehingga pratinjau = hasil server. Pembulatan **half-even** sampai sen, kecuali: PPh 21/BPJS/PKP ke bawah, tagihan gateway ke atas, penyusutan dan pendapatan ditangguhkan dengan `allocate` (sisa ke periode terakhir). Pajak sampai sen (T-5 diubah); ekspor Coretax dibulatkan saat ekspor hanya bila skema DJP mewajibkan rupiah penuh (dicek dulu). `SUM(bigint)` tetap di SQL; `ROUND(qty * harga)` per baris pindah ke JS. `apps/backend/src/utils/money.util.ts` dihapus.
+- **Sekarang:** sekitar 83 lokasi di 9 modul backend dengan empat perilaku pembulatan (BigInt half-up `money.util.ts`/`tax-math.ts`, float `Math.round`, floor rupiah penuh, ceil gateway); total faktur `totalsOf` / `computeInvoiceTotals` mengalikan kuantitas float tanpa pembulatan (`src/app/sale/services/invoice.service.ts:476-490`, `src/app/sale/contracts/invoice.repository.interface.ts:263-277`); `ROUND` di SQL (`src/app/sale/repositories/delivery-note.repository.ts:158`, `src/app/procurement/repositories/purchase-order.repository.ts:284`); pratinjau web menyalin rumus server dengan float (`lib/quotation-api.ts:221, 284-292`, `lib/procurement-api.ts:369-376`, `components/sales/invoice-form.tsx:70, 124-128`, `components/finance/supplier-payment-dialog.tsx:44-48`); `packages/common/src/procurement/po-placeholders.ts` `share()` float; batas slider harga `components/inventory/item-filters-popover.tsx:74`; `lib/terbilang.ts:63` (integer, belum lewat modul). Daftar lengkap per modul: inventaris grill M06-3 (ADR-0032 bagian Context).
+- **File yang diubah:** dirinci saat mengerjakan, per modul: `sale`, `procurement`, `inventory`, `finance`, `payment`, `tax`, `human-resource`, `product`, `project`, `src/shared/export/list-export.ts`; web-admin pratinjau di atas; `packages/common/src/money/index.ts` (operasi `add`, `subtract`, `multiplyQuantity`, `percentOf(bps, rounding)`, `allocate`).
+- **Skema/migrasi:** tidak.
+- **Test:** test hitungan yang ada harus tetap lulus; ekspektasi yang berubah karena half-even dicatat satu per satu di PR; test baru untuk setiap pengecualian pembulatan.
+- **UAT:**
+  1. SPH dengan qty desimal dan PPN: pratinjau = dokumen tersimpan = PDF, sampai sen.
+  2. PPh 21 slip gaji dan BPJS tetap dibulatkan ke bawah.
+  3. Tagihan gateway untuk faktur dengan sen dibulatkan ke atas.
+  4. Penyusutan 12 bulan: jumlah = nilai yang disusutkan, tanpa selisih sen.
+- **Bergantung pada:** M06-3. Peninjau wajib Dafrin (modul `sale`, `procurement`). Pemilik dan Aqim diberi tahu (tindak lanjut 5 di lembar keputusan) sebelum merge.
+
+**Progres:** ⬜ Belum
+
+- [ ] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
+- [ ] Kode + test sesuai "File yang diubah"
+- [ ] Locale `en`/`id` + teks bantuan RF-28–RF-34
+- [ ] Seeder diperbarui dan dijalankan dua kali (A-10)
+- [ ] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
+- [ ] UAT [`uat/M06-15.md`](uat/M06-15.md) Valid semua, perbaikan tertutup
+- [ ] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [ ] PR di-merge ke `main`: #…
 
 ### M06-6 Tolak hapus/nonaktif aset yang dipinjam (Tinggi, OD6)
 

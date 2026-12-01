@@ -3322,3 +3322,25 @@ layar belum dilihat. Peta kode no. 23 🔄.
   belum punya kata sandi), jadi orang lain bisa tahu ada undangan tertunda
   untuk email tersebut.
 - Login Google portal pelanggan (Dafrin) tidak diubah.
+
+## 2026-12-01 - M06-3 sen di penyimpanan, rupiah di layar (diperluas)
+
+- Dikerjakan Dafrin untuk Oki (ERP-0225, branch `feat/erp-0225-m06-3-money-rupiah`).
+  Sesi grill dengan programmer B memperluas tugas ke seluruh aplikasi
+  (keputusan T-8, ADR-0032): penyimpanan tetap integer sen, hanya IDR, semua
+  konversi dan format lewat modul baru `@ims-erp/common/money` (dinero.js
+  2.0.2).
+- Aset: nilai buku, biaya servis, penyusutan, dan hasil penjualan kini tampil
+  `Rp 2.500.000,00` (dulu sen tampil sebagai rupiah). Hasil penjualan dan
+  penyusutan manual dikirim dalam sen. Isian uang aset diberi teks bantuan.
+- Semua formatter/parser uang lokal di web-admin (sekitar 45 file), portal
+  karyawan, situs publik, dan portal pelanggan memakai helper bersama.
+  Tampilan dokumen cetak dan situs publik tidak berubah; tabel yang dulu
+  mengikuti bahasa browser kini selalu format Indonesia.
+- Seeder aset, produk, dan PO demo menulis nilai lewat `rupiah(...)`;
+  database dev lama ikut dikoreksi saat `drizzle:seed` berikutnya. Diuji di
+  database buangan: seed 3× (koreksi, lalu tanpa perubahan).
+- Pembulatan belum diubah. Hitungan (half-even, pajak sampai sen, pengecualian
+  PPh 21/BPJS/gateway) dipindah ke tugas baru M06-15. T-5 diubah: pajak sampai
+  sen. Pemilik dan Aqim perlu diberi tahu sebelum M06-15 di-merge.
+- UAT browser belum dijalankan (atas keputusan programmer B); status 🔄/🧪.

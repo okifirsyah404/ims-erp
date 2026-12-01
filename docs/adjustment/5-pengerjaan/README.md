@@ -127,7 +127,7 @@ flowchart TD
 | A-1 | Ikuti `AGENTS.md`: controller hanya HTTP, service memegang aturan, repository memegang query; tidak ada akses ke tabel modul lain; referensi lintas modul nullable |
 | A-2 | Keputusan di `../2-keputusan/` dan `../3-rancangan/` adalah acuan. Bila kode menunjukkan keputusan tidak bisa dijalankan, **berhenti dan tanyakan**, jangan mengubah keputusan diam-diam |
 | A-3 | `docs/database/docs.dbml` diubah **sebelum** skema Drizzle; migrasi append-only |
-| A-4 | Uang integer sen; waktu unix milidetik; tanggal bisnis Asia/Jakarta |
+| A-4 | Uang integer sen, hanya IDR; semua konversi, format, dan hitungan lewat `@ims-erp/common/money` (dinero.js, ADR-0032), tidak ada `/ 100` atau `* 100` buatan sendiri; waktu unix milidetik; tanggal bisnis Asia/Jakarta |
 | A-5 | Semua teks layar di `packages/locales` (`en` + `id`); pesan server lewat kunci terjemahan |
 | A-6 | Setiap perubahan aturan bisnis punya test (otorisasi, kepemilikan, validasi) |
 | A-7 | Tidak ada rahasia di kode, log, commit, atau PR |
