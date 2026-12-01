@@ -124,6 +124,23 @@ erp0230, erp0231). `docs/database/` reviewed and unchanged.
   Requested request. No code change for this task (its refusals read in
   Indonesian after M06-1-F1).
 
+- M09-7 (ERP-0220): browser UAT 4/4 Valid as Aqim after **M09-7-F1 fixed:**
+  `apps/web-admin/src/routes/_authed/finance/expenses/index.tsx` had mounted
+  only `ExpenseList` since `894d8519` (2026-11-28 finance UI rework), so the
+  advances and settlements cards (and the employee payments table inside
+  `AdvancesPanel`) were unreachable; the route renders `ExpenseList` +
+  `AdvancesPanel` again. Then: `DEMO/ADV/M097/0001` approved, disbursed by
+  payment `0002/PAY/DEV/XII/26`, settled with Rp 1,800,000 on 6-2400 and
+  approved once (no Verify; "Dari uang muka" 1,500,000, "Kurang bayar"
+  300,000; journal `0020/JE` Dr 6-2400 / Cr 1-1340 / Cr 2-1200);
+  `DEMO/ADV/M097/0002` (created by Aqim) approved through the K1 dialog with
+  the "Disetujui oleh pembuat" badge; `DEMO-B45-FL` refused 422 (no active
+  task); after 0002 was disbursed, submitting Fahri's new draft returns 422
+  "Kasbon DEMO/ADV/M097/0002 belum dipertanggungjawabkan…". The advances
+  table only refreshes on reload after a payment executes (noted).
+  `bunx tsc -p tsconfig.app.json --noEmit` exit 0; web-admin `bun test`
+  269/0; `bunx oxlint` clean.
+
 ## 2026-12-01 - M09-18 freelance wage payment (ERP-0231) - browser UAT not run
 
 **Scope.** Oki's task M09-18 (KL-4). Branch

@@ -55,6 +55,8 @@ belum Valid semua) · ✅ Selesai (sudah di `main` dan UAT Valid semua) ·
 Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 2026-11-29 dari riwayat merge dan file `uat/`.
 
+**Ringkasan 2026-12-01 (UAT browser M09-7):** ✅ 15 dari 47 · 🧪 3 · 🔄 4 · ⬜ 24 · ❌ 1. M09-7 ✅: kasbon disetujui, dicairkan, dipertanggungjawabkan dan disetujui sekali dengan jurnal, persetujuan sendiri Pemilik, tolak tanpa tugas aktif dan FU12 dilihat di browser; M09-7-F1 (kartu kasbon hilang dari halaman Beban sejak 28/11) diperbaiki.
+
 **Ringkasan 2026-12-01 (UAT browser M06-2):** ✅ 14 dari 47 · 🧪 3 · 🔄 5 · ⬜ 24 · ❌ 1. M06-2 ✅: PM ditolak menyetujui/menyerahkan pengajuannya sendiri, Pemilik menyetujui sendiri dengan lencana audit, persetujuan orang lain dan serah langsung diaudit, pembatalan oleh Pemilik, teks bantuan id/en dilihat di browser.
 
 **Ringkasan 2026-12-01 (UAT browser M06-1):** ✅ 13 dari 47 · 🧪 3 · 🔄 6 · ⬜ 24 · ❌ 1. M06-1 ✅: daftar unit siap pinjam tanpa nilai aset untuk Teknisi dan Gudang, pencarian, serah sendiri ditolak, teks bantuan id/en dilihat di browser; M06-1-F1 (pesan peminjaman dalam bahasa Inggris) diperbaiki.
@@ -123,7 +125,7 @@ Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 | 20a | [M06-15](#m06-15-semua-hitungan-uang-lewat-dinero-tinggi-t-8-adr-0032) | Semua hitungan uang lewat dinero (half-even) | Tinggi | M06-3; Dafrin meninjau (sale, procurement) | ⬜ |
 | 21 | [M06-6](#m06-6-tolak-hapusnonaktif-aset-yang-dipinjam-tinggi-od6) | Tolak hapus/nonaktif aset dipinjam | Tinggi | — | ✅ #233 (ERP-0227); F1 `docs/uat-browser-oki-2026-12-01` · [UAT](uat/M06-6.md) |
 | 22 | [M06-1](#m06-1-daftar-unit-yang-bisa-dipinjam-tinggi-od1) | Daftar unit yang bisa dipinjam | Tinggi | P7-4 | ✅ #222 (ERP-0217); F1 `docs/uat-browser-oki-2026-12-01` · [UAT](uat/M06-1.md) |
-| 23 | [M09-7](#m09-7-kasbon-dan-pertanggungjawaban-satu-langkah-tinggi-ob9-ob13-ro5-ro6-kl-10) | Kasbon + pertanggungjawaban satu langkah | Tinggi | P7-1, P7-2, P7-4; Dafrin: P7-3 | 🔄 `feat/erp-0220-m09-7-advance-one-step` (ERP-0220) · [UAT](uat/M09-7.md) Valid (test + DB), browser tidak dijalankan |
+| 23 | [M09-7](#m09-7-kasbon-dan-pertanggungjawaban-satu-langkah-tinggi-ob9-ob13-ro5-ro6-kl-10) | Kasbon + pertanggungjawaban satu langkah | Tinggi | P7-1, P7-2, P7-4; Dafrin: P7-3 | ✅ #226 (ERP-0220); F1 `docs/uat-browser-oki-2026-12-01` · [UAT](uat/M09-7.md) |
 | 24 | [M06-2](#m06-2-persetujuan-sendiri-peminjaman-ikut-k1-tinggi-od2) | Persetujuan sendiri peminjaman ikut K1 | Tinggi | P7-1, P7-2; Dafrin: P7-3 | ✅ #224 (ERP-0218) · [UAT](uat/M06-2.md) |
 | 25 | [PH-PINJAM](#ph-pinjam-halaman-peminjaman-aset-tinggi-od4-c13-od7-fu13) | Halaman Peminjaman Aset | Tinggi | M06-1, M06-2 | ⬜ |
 | 26 | [PH-PORTAL](#ph-portal-portal-karyawan-kasbon-riwayat-lokasi-lupa-sandi-radius-tinggi-ob13-og1og3-pk-1) | Portal: kasbon, riwayat lokasi, lupa sandi, radius | Tinggi | P7-7, M09-7; persetujuan Dafrin (absensi lokasi) | ⬜ |
@@ -946,16 +948,16 @@ Laporkan hanya: file yang diubah dan hasil test.
   3. Karyawan tanpa tugas proyek aktif ditolak dengan pesan KL (portal).
 - **Bergantung pada:** P7-1, P7-2, P7-3 (helper K1), P7-4 (hak `advance` untuk freelancer).
 
-**Progres:** 🔄 Dikerjakan `feat/erp-0220-m09-7-advance-one-step` (ERP-0220), 2026-11-30: kode, test, seeder selesai; UAT otomatis Valid; browser UAT tidak dijalankan (permintaan Oki)
+**Progres:** ✅ Selesai · PR #226 (ERP-0220) di `main`; [`uat/M09-7.md`](uat/M09-7.md) Valid semua (test + DB, lalu UAT browser 2026-12-01); M09-7-F1 (kartu kasbon dipasang kembali di halaman Beban) diperbaiki di `docs/uat-browser-oki-2026-12-01`
 
 - [x] Gate 1/2 dijalankan (grill 30/11 Q1–Q18 lewat opencode question; Gate 1: `docs.dbml` finance + audit dibaca; tanpa DDL, hanya Note)
 - [x] Kode + test sesuai "File yang diubah" (ditambah kontrak lintas modul: `ProjectLookupService.hasActiveTask`, `findEmployeeById` + `userId`, aksi audit `expense_settlement.approved`, hak `settlement:verify` dihapus)
 - [x] Locale `en`/`id` + teks bantuan RF-28–RF-34 (`finance`, `api`, `common`, `admin`)
 - [x] Seeder diperbarui dan dijalankan dua kali (A-10): `employee-advance-demo.seeder.ts`, run 2 = 0 baris
 - [x] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` OK; `role-permission.md` diregenerasi)
-- [ ] UAT [`uat/M09-7.md`](uat/M09-7.md) Valid semua (bukti test + DB), perbaikan tertutup; **browser belum dilihat**
+- [x] UAT [`uat/M09-7.md`](uat/M09-7.md) Valid semua, perbaikan tertutup (test + DB, browser 2026-12-01; M09-7-F1 ditutup)
 - [x] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
-- [ ] PR di-merge ke `main`: #…
+- [x] PR di-merge ke `main`: #226
 
 **Prompt AI (salin):**
 

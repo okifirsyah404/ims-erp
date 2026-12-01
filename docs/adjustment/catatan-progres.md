@@ -3568,3 +3568,12 @@ lolos.
   membatalkan pengajuan Fahri, Aqim berhasil ("Dibatalkan oleh Pemilik"),
   Fahri membatalkan miliknya; teks bantuan detail id/en hanya pada status
   Diminta.
+- **M09-7 ✅** **M09-7-F1** diperbaiki dulu: halaman Keuangan → Beban sejak
+  `894d8519` (28/11) hanya memasang Klaim biaya, kartu Uang muka karyawan dan
+  Pertanggungjawaban tidak tampil; rute kini memasang `AdvancesPanel` lagi.
+  Lalu Aqim: kasbon 0001 disetujui, dicairkan lewat pembayaran,
+  dipertanggungjawabkan Rp 1.800.000 dan disetujui sekali (tanpa Verifikasi;
+  Dari uang muka 1.500.000, kurang bayar 300.000; jurnal 6-2400 / 1-1340 /
+  2-1200); kasbon 0002 buatan Aqim disetujui dengan dialog K1 dan lencana
+  "Disetujui oleh pembuat"; karyawan tanpa tugas ditolak; FU12 memblokir
+  kasbon baru Fahri setelah 0002 dicairkan.
