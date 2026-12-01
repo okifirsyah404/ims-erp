@@ -49,6 +49,11 @@ the server Chromium.
   test timed out (5.7 s > 5 s) under the parallel run; `turbo run test
   --filter=@ims-erp/locales --force`: 110 pass.
 - `bun run lint`: 0 errors. tsc backend and web-admin clean.
+- CI follow-up: two PDF tests failed on CI with "Invalid URL" (CI has no
+  `PDF_RENDER_BASE_URL`/`APP_WEB_URL`, a local `.env` does); the test now pins
+  `appConfig.pdf.renderBaseUrl` like `hr-payslip.service.test.ts`.
+  `bun test test/unit/m12-16-exports.test.ts` 12 pass, also with both
+  variables empty.
 
 **UAT** `docs/adjustment/5-pengerjaan/uat/M12-16.md`, all Valid (local; the
 built-in browser pane was unavailable, so clicks ran in Playwright with the

@@ -1,4 +1,5 @@
-import { describe, expect, test } from 'bun:test';
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { appConfig } from '@config/providers/config';
 import ExcelJS from 'exceljs';
 import { AuditQueryService } from '../../src/app/audit/services/audit-query.service';
 import { AUDIT_EXPORT_COLUMNS } from '../../src/app/audit/utils/audit-export-columns';
@@ -189,6 +190,16 @@ describe('receivables export (M12-16)', () => {
 });
 
 describe('financial report PDF with the letterhead (M12-16, KF-R6)', () => {
+	// CI has no PDF_RENDER_BASE_URL / APP_WEB_URL while a developer's .env
+	// usually does: pin one so the printed URL is absolute in both.
+	const savedRenderBaseUrl = appConfig.pdf.renderBaseUrl;
+	beforeAll(() => {
+		appConfig.pdf.renderBaseUrl = 'http://print.test/';
+	});
+	afterAll(() => {
+		appConfig.pdf.renderBaseUrl = savedRenderBaseUrl;
+	});
+
 	const reports = {
 		profitAndLoss: async (_ctx: unknown, startDate: string, endDate: string) => ({ startDate, endDate, netIncome: 1 }),
 		balanceSheet: async (_ctx: unknown, asOfDate: string) => ({ asOfDate, totalAssets: 2 }),
