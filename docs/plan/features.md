@@ -1151,6 +1151,12 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   Verified: backend 1896, locales 110, lint 0 errors, tsc, seed twice.
   **Browser UAT not done.** Draft PR #222.
 
+- ERP-0236 PK-9 site visits (2026-12-01, **done**, branch
+  `feat/erp-0236-pk-9-site-visits`): the owner and HR open HR → Site
+  visits to see every check-in at a project site (today by default, or a
+  date range, per project or person) with the selfie, the distance against
+  the radius and a map link. An embedded map (Leaflet) is planned next.
+
 - ERP-0235 PH-PORTAL employee portal (2026-12-01, **done**, branch
   `feat/erp-0235-ph-portal`): employees ask for a cash advance in the
   portal and can withdraw it until the owner approves; project workers see

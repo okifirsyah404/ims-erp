@@ -55,6 +55,8 @@ belum Valid semua) · ✅ Selesai (sudah di `main` dan UAT Valid semua) ·
 Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 2026-11-29 dari riwayat merge dan file `uat/`.
 
+**Ringkasan 2026-12-01 (PK-9):** ✅ 12 dari 48 · 🧪 1 · 🔄 13 · ⬜ 21 · ❌ 1. PK-9 selesai (SDM → Kunjungan lokasi untuk Pemilik dan SDM: hari ini, saring rentang/proyek/karyawan, swafoto, jarak, tautan Google Maps; peta Leaflet tertanam dicatat sebagai pengembangan berikutnya). Berikutnya PK-10, lalu PH-LAPHARIAN, PH-IMPOR.
+
 **Ringkasan 2026-12-01 (PH-PORTAL, setelah sinkron dengan PH-UNDANG):** ✅ 11 dari 48 · 🧪 1 · 🔄 13 · ⬜ 22 · ❌ 1. PH-PORTAL selesai (kasbon di portal, riwayat kunjungan sendiri, lupa sandi, absen di luar radius ditolak saat check-in dan check-out). Berikutnya PK-9, lalu PK-10, PH-LAPHARIAN, PH-IMPOR.
 
 **Ringkasan 2026-12-01 (PH-UNDANG ditutup):** ✅ 10 dari 48 · 🧪 1 · 🔄 13 · ⬜ 23 · ❌ 1. PH-UNDANG Valid semua: Unggah file diuji di browser, F8 (pesan kesalahan baris berbahasa Inggris) ditutup di ERP-0234. Berikutnya PH-PORTAL dan PK-9 (disetujui Dafrin 1/12), lalu PK-10, PH-LAPHARIAN, PH-IMPOR.
@@ -121,7 +123,7 @@ Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 | 24 | [M06-2](#m06-2-persetujuan-sendiri-peminjaman-ikut-k1-tinggi-od2) | Persetujuan sendiri peminjaman ikut K1 | Tinggi | P7-1, P7-2; Dafrin: P7-3 | 🔄 #224 `feat/erp-0218-borrowing-self-approval` (ERP-0218) · [UAT](uat/M06-2.md) belum UAT browser |
 | 25 | [PH-PINJAM](#ph-pinjam-halaman-peminjaman-aset-tinggi-od4-c13-od7-fu13) | Halaman Peminjaman Aset | Tinggi | M06-1, M06-2 | ⬜ |
 | 26 | [PH-PORTAL](#ph-portal-portal-karyawan-kasbon-riwayat-lokasi-lupa-sandi-radius-tinggi-ob13-og1og3-pk-1) | Portal: kasbon, riwayat lokasi, lupa sandi, radius | Tinggi | P7-7, M09-7; persetujuan Dafrin (absensi lokasi) | ✅ #243 (ERP-0235) · [UAT](uat/PH-PORTAL.md) |
-| 27 | [PK-9](#pk-9-layar-admin-kunjungan-lokasi-tinggi-kf-e1) | Layar admin kunjungan lokasi | Tinggi | persetujuan Dafrin (modul `project`) | ⬜ |
+| 27 | [PK-9](#pk-9-layar-admin-kunjungan-lokasi-tinggi-kf-e1) | Layar admin kunjungan lokasi | Tinggi | persetujuan Dafrin (modul `project`) | ✅ PR (ERP-0236) · [UAT](uat/PK-9.md) |
 | 28 | [M12-16](#m12-16-ekspor-daftar-utama--pdf-laporan-berkop-tinggi-kf-r5-kf-r6) | Ekspor daftar utama + PDF laporan berkop | Tinggi | P7-1, P7-7; endpoint ekspor Dafrin | ✅ #232 (ERP-0224) · [UAT](uat/M12-16.md) |
 | 29 | [M09-17 + M10-13](#m09-17--m10-13-pph-23-dipotong-pelanggan-tinggi-kf-k3-kf-t3) | PPh 23 dipotong pelanggan | Tinggi | dikerjakan bersama Dafrin B-33 | ⬜ |
 | 30 | [M10-11](#m10-11-terutang--dibayar--sisa-per-masa-tinggi-kf-t1) | Terutang / dibayar / sisa per masa | Tinggi | M09-17, M10-3 | ⬜ |
@@ -2225,15 +2227,19 @@ Laporkan hanya: file yang diubah dan hasil test.
   3. Teknisi tidak bisa membuka halaman ini.
 - **Bergantung pada:** persetujuan Dafrin (modul `project`).
 
-**Progres:** ⬜ Belum
+**Progres:** ✅ Kode selesai (ERP-0236, branch `feat/erp-0236-pk-9-site-visits`, dikerjakan Dafrin untuk Oki); [`uat/PK-9.md`](uat/PK-9.md) Valid semua, tanpa temuan. Perubahan modul `project` disetujui Dafrin 2026-12-01.
 
-- [ ] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
-- [ ] Kode + test sesuai "File yang diubah"
-- [ ] Locale `en`/`id` + teks bantuan RF-28–RF-34
-- [ ] Seeder diperbarui dan dijalankan dua kali (A-10)
-- [ ] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
-- [ ] UAT [`uat/PK-9.md`](uat/PK-9.md) Valid semua, perbaikan tertutup
-- [ ] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+Hasil Gate 2 (dijawab Dafrin 2026-12-01): hak `attendance:read` (Pemilik + SDM; `project:read` tidak dipakai karena Teknisi memegangnya); peta berupa tautan Google Maps; saringan dibuka pada hari ini dan bisa rentang. Rute akhir: `GET /projects/site-attendance` (`from`, `to`, `projectId`, `employeeId`, `status`; nama karyawan lewat kontrak HR `names()`, URL swafoto bertanda tangan). File tambahan di luar daftar: `project/contracts/site-attendance.contract.ts`, `site-attendance.repository.interface.ts`, `repositories/site-attendance.repository.ts`, web `components/layout/build-crumbs.ts`, `packages/locales/src/{en,id}/nav.ts`, test `test/authorization/dashboard-aggregates.test.ts` (token layanan didaftarkan).
+
+**Pengembangan berikutnya (permintaan Dafrin 2026-12-01):** peta tertanam di halaman Kunjungan lokasi memakai **Leaflet**, menggantikan tautan Google Maps.
+
+- [x] Gate 1/2: skema tidak berubah (`docs/database/` dibaca, tidak diubah); grill 3 pertanyaan dijawab Dafrin (lihat di atas)
+- [x] Kode + test sesuai "File yang diubah"
+- [x] Locale `en`/`id` + teks bantuan RF-28–RF-34
+- [x] Seeder: tidak perlu (kunjungan dari portal dan seeder portal-demo)
+- [x] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
+- [x] UAT [`uat/PK-9.md`](uat/PK-9.md) Valid semua, perbaikan tertutup
+- [x] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
 - [ ] PR di-merge ke `main`: #…
 
 **Prompt AI (salin):**

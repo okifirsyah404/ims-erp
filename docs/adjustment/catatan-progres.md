@@ -3562,3 +3562,14 @@ layar belum dilihat. Peta kode no. 23 🔄.
 - Portal punya halaman lupa kata sandi (email reset).
 - Catatan: email reset sandi masih berbahasa Inggris, sama dengan email
   undangan; perlu keputusan bila ingin Bahasa Indonesia.
+
+## 2026-12-01 - PK-9 layar kunjungan lokasi
+
+- Dikerjakan Dafrin untuk Oki (ERP-0236); perubahan modul proyek disetujui
+  Dafrin.
+- Menu baru SDM → Kunjungan lokasi untuk Pemilik dan SDM: semua check-in di
+  lokasi proyek, dibuka pada hari ini, bisa disaring per rentang tanggal,
+  proyek, dan karyawan; tampil jam, jarak dari lokasi dan batas radius,
+  swafoto, dan tautan Google Maps. Teknisi tidak bisa membukanya.
+- **Pengembangan berikutnya (permintaan Dafrin):** peta tertanam di halaman
+  memakai Leaflet, menggantikan tautan Google Maps.

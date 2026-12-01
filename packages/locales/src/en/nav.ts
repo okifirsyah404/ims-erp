@@ -70,6 +70,7 @@ const nav = {
 	'item.schedule': 'Schedule',
 	'item.employees': 'Employees',
 	'item.attendance': 'Attendance',
+	'item.siteVisits': 'Site visits',
 	'item.leave': 'Leave',
 	'item.overtime': 'Overtime',
 	/** Portal-only label: the employee's own profile screen. */

@@ -37,6 +37,24 @@ export const siteAttendanceListQuerySchema = z.object({
 	status: z.enum(SITE_ATTENDANCE_STATUSES).optional(),
 });
 
+/**
+ * The admin list of every site visit (PK-9, KL 6.4): business-date range
+ * (Asia/Jakarta days; the screen opens on today), person and project.
+ */
+export const siteAttendanceAdminListQuerySchema = z
+	.object({
+		...page,
+		from: z.iso.date().optional(),
+		to: z.iso.date().optional(),
+		projectId: z.uuid().optional(),
+		employeeId: z.uuid().optional(),
+		status: z.enum(SITE_ATTENDANCE_STATUSES).optional(),
+	})
+	.refine((query) => !query.from || !query.to || query.from <= query.to, {
+		message: 'from must not be after to',
+		path: ['to'],
+	});
+
 export const siteCheckInSchema = z.object({
 	projectId: z.uuid(),
 	latitude,
@@ -59,3 +77,4 @@ export const siteAttendanceIdParamSchema = z.object({ id: z.uuid() });
 export type TSiteAttendanceListQuery = z.output<typeof siteAttendanceListQuerySchema>;
 export type TSiteCheckInBody = z.output<typeof siteCheckInSchema>;
 export type TSiteCheckOutBody = z.output<typeof siteCheckOutSchema>;
+export type TSiteAttendanceAdminListQuery = z.output<typeof siteAttendanceAdminListQuerySchema>;
