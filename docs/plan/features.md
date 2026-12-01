@@ -712,6 +712,21 @@ Decision: ADR-0019 (`accepted` 2026-11-14).
 - Asset register: value, PIC, condition, service notes — T07, ERP-0015.
   Evidence: dbml `assets` only.
 - Depreciation as manual journal — T07, ERP-0015. Evidence: none.
+- ERP-0226 M06-15 every money calculation through `@ims-erp/common/money`,
+  half-even to the sen with named exceptions (ADR-0032). Cross-cutting
+  (sale, procurement, inventory, finance, payment, tax, HR, product,
+  project); depends on ERP-0225.
+
+### in progress
+
+- ERP-0225 M06-3 sen in storage, rupiah on screen, widened to the whole app
+  (2026-12-01, **implemented**, branch `feat/erp-0225-m06-3-money-rupiah`):
+  one money module `@ims-erp/common/money` on dinero.js 2.0.2; asset values,
+  disposal proceeds and manual depreciation now stored as sen and shown as
+  `Rp 2.500.000,00`; every web money formatter/parser uses the module;
+  seeders write `rupiah(...)` and correct old seed rows. Evidence: unit tests
+  (money 16, seeder 20, web-admin 15), typecheck, lint, throwaway DB seed 3×.
+  Pending: browser UAT (`uat/M06-3.md` steps 1, 2, 3, 5).
 
 ### implemented
 - Asset categories create/edit dialog (ERP-0155, 2026-11-25): `/assets/categories`
@@ -1135,6 +1150,70 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   issue a request it raised itself before someone else approves it.
   Verified: backend 1896, locales 110, lint 0 errors, tsc, seed twice.
   **Browser UAT not done.** Draft PR #222.
+
+- ERP-0231 M09-18 freelance wage payment (2026-12-01, **in progress**,
+  branch `feat/erp-0231-m09-18-freelance-wage`): Finance pays a freelancer
+  from the freelance pay recap in one click. A daily freelancer is paid for
+  every valid day not paid yet (a day with two projects is split evenly), a
+  lump-sum freelancer per job of one project. The wage is booked as a
+  project cost (category "Freelance wages"), the payment is executed from the
+  chosen cash/bank account, and the recap marks the days paid so none is
+  paid twice. A wrong wage is voided with a reason: the money, the journal
+  and the project cost are reversed. The freelancer sees the wage and its
+  status in the employee portal (Rekap upah). Verified: backend 1972,
+  web-admin 269, locales 110, lint 0 errors, tsc, `validate-dbml` OK, seed
+  twice and the UAT scenario on a throwaway database. **Browser UAT not
+  done** (on request); accounts 5-1500/2-1610 to be confirmed by Bella.
+- ERP-0230 M09-16 cancel a cash/bank movement (2026-12-01, **in progress**,
+  branch `feat/erp-0230-m09-16-cash-bank-reverse`): Finance and the owner
+  cancel a wrong manual cash/bank movement with a reason of 10-500
+  characters. The movement shows Cancelled, its journal is mirrored, the
+  account balance returns, and the audit log records it. A wrong fund
+  transfer is cancelled as one pair (both legs, both balances, one journal
+  reversal). Movements created by
+  a payment, receipt, gateway settlement, bank reconciliation or tax/payroll
+  payment are refused and pointed to that document; reconciled movements,
+  inactive accounts and cancellations that would make the balance negative
+  are refused too; the journal screen can no longer reverse a cash/bank
+  journal on its own. Cash/bank API routes moved to `/finance/cash-banks/*`.
+  Verified: backend 1970, web-admin 269, locales 110, lint 0 errors, tsc,
+  `validate-dbml` OK, migrate + seed twice on a throwaway database.
+  **Browser UAT not done** (on request). PR #237.
+
+- ERP-0229 M09-15 fund transfer between cash/bank accounts (2026-12-01,
+  **in progress**, branch `feat/erp-0229-m09-15-cash-transfer`): Finance →
+  Cash & Bank → Transfer funds moves money between two cash/bank accounts
+  (cash deposit, cash withdrawal, petty-cash top-up). One journal entry and a
+  movement on each account are posted together. Both movements carry the same
+  description and a Transfer badge, and the movement table now shows the
+  account. Same account, accounts on the same GL account, or an amount above
+  the source balance are refused. Verified: `finance-flows.test.ts` 17,
+  backend 1971, web-admin 269, locales 110, lint 0 errors, tsc,
+  `validate-dbml` OK, seed twice on a throwaway database. **Browser UAT not
+  done** (on request). PR #236.
+
+- ERP-0228 M06-14 one depreciation path (2026-12-01, **in progress**,
+  branch `feat/erp-0228-m06-14-one-depreciation-path`): depreciation is
+  recorded only by Finance → Fixed assets → Run depreciation, which posts the
+  journal. The manual entry and the Assets → Depreciation page and menu are
+  gone. The run covers every asset in the register, capitalizes assets that
+  are not on the books yet, takes old entries without a journal into its
+  journal, and lists every asset it could not depreciate with the reason. The
+  asset detail shows the history read only, with a link to Finance. Verified:
+  backend 1960, web-admin 269, locales 110, lint 0 errors, tsc,
+  `validate-dbml` OK, seed twice and a November run on a throwaway database.
+  **Browser UAT not done** (on request).
+
+- ERP-0227 M06-6 borrowed assets cannot be deactivated or disposed of
+  (2026-12-01, **in progress**, branch
+  `fix/erp-0225-m06-6-borrowed-asset-guard`): deactivating or requesting the
+  disposal of an asset that is out on a borrowing is refused with "the asset
+  is currently borrowed"; if the asset is borrowed after a disposal was
+  requested, approving or executing it cancels the disposal automatically,
+  says so, and records it in the audit log. The deactivate and disposal
+  dialogs state the rule up front. Verified: backend 1955, web-admin 264,
+  locales 110, lint 0 errors, tsc, `validate-dbml` OK. **Browser UAT not
+  done** (on request).
 
 - ERP-0224 M12-16 exports and letterhead PDFs (2026-12-01, **done**, branch
   `feat/erp-0224-m12-16-exports`): the CSV buttons on Financial Reports

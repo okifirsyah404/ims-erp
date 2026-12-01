@@ -1,6 +1,9 @@
 import type { IWorkReportRepository } from '../contracts/work-report.contract';
 import type { WorkReportService } from '../services/work-report.service';
 import type { FreelancePayService } from '../services/freelance-pay.service';
+import type { IFreelanceWageRepository } from '../contracts/freelance-wage.contract';
+import type { FreelanceWageService } from '../services/freelance-wage.service';
+import type { ExportedFreelanceWageService } from '../services/exported-freelance-wage.service';
 /**
  * Injection tokens for the HR module.
  */
@@ -67,6 +70,11 @@ export const WORK_REPORT_REPOSITORY_TOKEN: InjectionToken<IWorkReportRepository>
 export const WORK_REPORT_SERVICE_TOKEN: InjectionToken<WorkReportService> = Symbol('WORK_REPORT_SERVICE');
 /** B-45 (KL-4): freelance pay recap. */
 export const FREELANCE_PAY_SERVICE_TOKEN: InjectionToken<FreelancePayService> = Symbol('FREELANCE_PAY_SERVICE');
+/** M09-18 (KL-4): freelance wages paid from the recap. */
+export const FREELANCE_WAGE_REPOSITORY_TOKEN: InjectionToken<IFreelanceWageRepository> = Symbol('FREELANCE_WAGE_REPOSITORY');
+export const FREELANCE_WAGE_SERVICE_TOKEN: InjectionToken<FreelanceWageService> = Symbol('FREELANCE_WAGE_SERVICE');
+/** M09-18: repository-only facade the payment module validates and settles a wage through. */
+export const EXPORTED_FREELANCE_WAGE_SERVICE_TOKEN: InjectionToken<ExportedFreelanceWageService> = Symbol('EXPORTED_FREELANCE_WAGE_SERVICE');
 
 /** The M08 view of ERP-0034 employees (scope, bank account). */
 export const HR_PEOPLE_SERVICE_TOKEN: InjectionToken<HrPeopleService> = Symbol('HR_PEOPLE_SERVICE');

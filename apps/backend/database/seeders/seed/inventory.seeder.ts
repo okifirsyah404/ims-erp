@@ -8,6 +8,7 @@
  * nothing.
  */
 import { and, eq, inArray, isNull, isNotNull, sql } from 'drizzle-orm';
+import { rupiah } from '@ims-erp/common/money';
 import pino from 'pino';
 import { drizzleDB } from '../../../drizzle/db';
 import { products } from '../../../drizzle/schemas/product.schema';
@@ -36,6 +37,8 @@ const SEED_ITEMS: readonly {
 	condition: 'good' | 'fair' | 'damaged';
 	placed: boolean;
 	acquisitionCost: number;
+	/** M06-14: own useful life; without it the category default applies. */
+	usefulLifeMonths?: number;
 }[] = [
 	{
 		code: 'AST-SEED-001',
@@ -45,7 +48,7 @@ const SEED_ITEMS: readonly {
 		status: 'borrowed',
 		condition: 'good',
 		placed: false,
-		acquisitionCost: 2_500_000,
+		acquisitionCost: rupiah(2_500_000),
 	},
 	{
 		code: 'AST-SEED-002',
@@ -55,7 +58,7 @@ const SEED_ITEMS: readonly {
 		status: 'ready',
 		condition: 'good',
 		placed: true,
-		acquisitionCost: 3_200_000,
+		acquisitionCost: rupiah(3_200_000),
 	},
 	{
 		code: 'AST-SEED-003',
@@ -65,7 +68,7 @@ const SEED_ITEMS: readonly {
 		status: 'lost',
 		condition: 'damaged',
 		placed: false,
-		acquisitionCost: 1_750_000,
+		acquisitionCost: rupiah(1_750_000),
 	},
 	{
 		code: 'AST-SEED-004',
@@ -75,7 +78,7 @@ const SEED_ITEMS: readonly {
 		status: 'ready',
 		condition: 'good',
 		placed: true,
-		acquisitionCost: 850_000,
+		acquisitionCost: rupiah(850_000),
 	},
 	{
 		code: 'AST-SEED-005',
@@ -85,7 +88,7 @@ const SEED_ITEMS: readonly {
 		status: 'ready',
 		condition: 'fair',
 		placed: true,
-		acquisitionCost: 1_100_000,
+		acquisitionCost: rupiah(1_100_000),
 	},
 	{
 		code: 'AST-SEED-006',
@@ -95,7 +98,8 @@ const SEED_ITEMS: readonly {
 		status: 'ready',
 		condition: 'good',
 		placed: true,
-		acquisitionCost: 12_000_000,
+		acquisitionCost: rupiah(12_000_000),
+		usefulLifeMonths: 60,
 	},
 ] as const;
 
@@ -147,11 +151,19 @@ export async function seedInventory(input: {
 
 }
 
-/** Inserts the item categories of the dev tool fleet. */
+/**
+ * Inserts the item categories of the dev tool fleet.
+ *
+ * @remarks
+ * M06-14: each category carries a default useful life, so the monthly
+ * depreciation run covers every seeded register item (straight line). A
+ * category seeded before that gets the default once; a value set since is
+ * kept.
+ */
 async function ensureItemCategories(organizationId: string | null): Promise<void> {
 	const wanted = [
-		{ code: 'TOOLS', name: 'Tools and instruments', itemKind: 'tool' as const },
-		{ code: 'EQUIP', name: 'Site equipment', itemKind: 'equipment' as const },
+		{ code: 'TOOLS', name: 'Tools and instruments', itemKind: 'tool' as const, defaultUsefulLifeMonths: 48 },
+		{ code: 'EQUIP', name: 'Site equipment', itemKind: 'equipment' as const, defaultUsefulLifeMonths: 60 },
 	];
 	const existing = await drizzleDB
 		.select({ code: itemCategories.code })
@@ -166,6 +178,20 @@ async function ensureItemCategories(organizationId: string | null): Promise<void
 			),
 		);
 	const have = new Set(existing.map((row) => row.code));
+	for (const category of wanted.filter((row) => have.has(row.code))) {
+		const updated = await drizzleDB
+			.update(itemCategories)
+			.set({ defaultUsefulLifeMonths: category.defaultUsefulLifeMonths, updatedAt: new Date() })
+			.where(
+				and(
+					eq(itemCategories.code, category.code),
+					isNull(itemCategories.defaultUsefulLifeMonths),
+					isNull(itemCategories.deletedAt),
+				),
+			)
+			.returning({ id: itemCategories.id });
+		if (updated.length > 0) logger.info({ code: category.code }, 'Item category default useful life set');
+	}
 	const missing = wanted.filter((category) => !have.has(category.code));
 	if (missing.length === 0) return;
 	const now = new Date();
@@ -203,7 +229,35 @@ async function ensureItems(organizationId: string | null, warehouseId: string): 
 				),
 			)
 			.limit(1);
-		if (existing) continue;
+		if (existing) {
+			// M06-3: rows seeded before the fix hold the rupiah figure as sen
+			// (Rp 25.000 for a Rp 2.500.000 multimeter). The seed cost wins on
+			// these dev rows; once correct, the update changes nothing. M06-14:
+			// the book value is cost minus the depreciation already booked, so
+			// a second seed after a depreciation run leaves the valuation alone.
+			const updated = await drizzleDB
+				.update(items)
+				.set({
+					acquisitionCost: seed.acquisitionCost,
+					bookValue: sql`${seed.acquisitionCost} - ${items.accumulatedDepreciation}`,
+					updatedAt: new Date(),
+				})
+				.where(
+					and(
+						eq(items.id, existing.id),
+						sql`${items.acquisitionCost} is distinct from ${seed.acquisitionCost}`,
+					),
+				)
+				.returning({ id: items.id });
+			if (updated.length > 0) logger.info({ code: seed.code }, 'Item seed cost corrected');
+			if (seed.usefulLifeMonths) {
+				await drizzleDB
+					.update(items)
+					.set({ usefulLifeMonths: seed.usefulLifeMonths, updatedAt: new Date() })
+					.where(and(eq(items.id, existing.id), isNull(items.usefulLifeMonths)));
+			}
+			continue;
+		}
 
 		const now = new Date();
 		await drizzleDB.insert(items).values({
@@ -217,6 +271,8 @@ async function ensureItems(organizationId: string | null, warehouseId: string): 
 			acquisitionCost: seed.acquisitionCost,
 			bookValue: seed.acquisitionCost,
 			currencyCode: 'IDR',
+			usefulLifeMonths: seed.usefulLifeMonths ?? null,
+			depreciationMethod: 'straight_line',
 			condition: seed.condition,
 			status: seed.status,
 			warehouseId: seed.placed ? warehouseId : null,

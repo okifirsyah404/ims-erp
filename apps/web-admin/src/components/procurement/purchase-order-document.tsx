@@ -2,13 +2,13 @@ import { renderPoPlaceholders, type TPoPlaceholderValues } from '@ims-erp/common
 import { useTranslation } from 'react-i18next';
 
 import type { TCompanyProfile } from '@/lib/company-api';
-import { formatBusinessDate } from '@/lib/format';
+import { formatBusinessDate, formatIdr } from '@/lib/format';
 import type { TPurchaseOrderDetail } from '@/lib/procurement-api';
 import { terbilangRupiah } from '@/lib/terbilang';
 
 /** Amounts as on the company's PO: "Rp1.900.000". */
 function rp(minor: number): string {
-	return `Rp${new Intl.NumberFormat('id-ID', { minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(minor / 100)}`;
+	return formatIdr(minor, { fraction: 'auto', prefix: 'tight' });
 }
 
 const teal = 'text-[#118a8c]';

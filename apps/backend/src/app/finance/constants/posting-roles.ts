@@ -48,12 +48,19 @@ export const POSTING_ROLES = [
 	'fixed_asset',
 	'accumulated_depreciation',
 	'depreciation_expense',
+	// M06-14: credit side of the capitalization the monthly run posts for a
+	// register item that has no fixed-asset book yet.
+	'capitalization_counterpart',
 	'bad_debt_allowance',
 	// M09-8 (OB10): approved receivable write-offs post straight to expense.
 	'bad_debt_expense',
 	'retained_earnings',
 	// ERP-0153: income tax expense, split out by the closed-period profit contract.
 	'income_tax_expense',
+	// M09-18 (KL-4): a freelance wage is a project labour cost, not payroll;
+	// accrued when finance pays it from the recap, settled by the payment.
+	'freelance_wage_expense',
+	'freelance_wage_payable',
 ] as const;
 export type TPostingRole = (typeof POSTING_ROLES)[number];
 
@@ -80,6 +87,8 @@ export const POSTING_EVENT_TYPES = [
 	'finance.tax_paid',
 	'payroll.approved',
 	'payroll.paid',
+	// M09-18: the accrual of a freelance wage (per project).
+	'payroll.freelance_wage_recorded',
 	'finance.advance_settled',
 	'finance.asset_capitalized',
 	'finance.asset_depreciated',
@@ -102,6 +111,8 @@ export const LEGACY_ROLE_MAP = {
 	inventory: 'inventory',
 	claimPayable: 'claim_payable',
 	employeeAdvance: 'employee_advance',
+	// M09-18: the counterpart of a freelance wage payment's cash movement.
+	freelanceWagePayable: 'freelance_wage_payable',
 } as const satisfies Record<string, TPostingRole>;
 export type TLegacyPostingRole = keyof typeof LEGACY_ROLE_MAP;
 
@@ -145,8 +156,12 @@ export const DEFAULT_POSTING_RULE_CODES: Partial<Record<TPostingRole, string>> =
 	depreciation_expense: '6-2500',
 	fixed_asset: '1-2110',
 	accumulated_depreciation: '1-2210',
+	capitalization_counterpart: '3-1000',
 	bad_debt_allowance: '1-1390',
 	bad_debt_expense: '6-2600',
 	retained_earnings: '3-2000',
 	income_tax_expense: '8-3000',
+	// M09-18: proposed accounts, to be confirmed by Bella (posting rules can remap them).
+	freelance_wage_expense: '5-1500',
+	freelance_wage_payable: '2-1610',
 };

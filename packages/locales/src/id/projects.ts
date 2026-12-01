@@ -43,6 +43,7 @@ const projects: Record<keyof typeof en, string> = {
 	'costCategory.subcontract': 'Subkontraktor',
 	'costCategory.meal': 'Makan/konsumsi',
 	'costCategory.travel_ticket': 'Tiket perjalanan',
+	'costCategory.labor': 'Upah tenaga lepas',
 	'transportKind.fuel': 'Bensin',
 	'transportKind.toll': 'Tol',
 	'transportKind.parking': 'Parkir',

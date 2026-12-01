@@ -34,13 +34,14 @@ import {
 	type TExpenseClaim,
 	type TExpenseClaimStatus,
 } from '@/lib/finance-api';
+import { formatAmount } from '@/lib/format';
 import { employeePickerQueryOptions } from '@/lib/hr-api';
 import { getActiveOrganizationId } from '@/lib/organization-store';
 import { usePermission } from '@/lib/use-permission';
 import { ExpenseFormDialog } from './expense-form-dialog';
 
 const PAGE_SIZE = 20;
-const money = (minor: number) => (minor / 100).toLocaleString();
+const money = (minor: number) => formatAmount(minor);
 
 /** Expense claims list: filters, create dialog, row workflow actions (ERP-0013). */
 export function ExpenseList() {

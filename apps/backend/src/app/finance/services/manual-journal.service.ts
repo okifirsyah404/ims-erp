@@ -10,9 +10,11 @@ import {
 import type { IJournalRepository } from '../contracts/journal.repository.interface';
 import {
 	JournalEntryNotFoundError,
+	JournalReverseViaCashBankError,
 	JournalSelfApprovalError,
 	JournalTransitionError,
 } from '../errors/ledger.errors';
+import { CASH_BANK_JOURNAL_KEY_PREFIXES } from './cash-bank.service';
 import type { PostingService, TPostingLine, TPostingResult } from './posting.service';
 
 export type TManualJournalActor = { organizationId: string; actorUserId: string };
@@ -159,12 +161,25 @@ export class ManualJournalService {
 		return updated;
 	}
 
-	/** Manual reversal; the reason becomes the reversal's description. */
+	/**
+	 * Manual reversal; the reason becomes the reversal's description.
+	 *
+	 * @remarks
+	 * A journal posted by a cash/bank movement (idempotency key `cb:…`) or a
+	 * fund transfer (`cbt:…`) is refused (M09-16): reversing it here would
+	 * leave the movements posted and the balances wrong. Cash & Bank, or the
+	 * source document, cancels both together.
+	 */
 	async reverse(
 		ctx: TManualJournalActor,
 		entryId: string,
 		input: { entryDate?: string; reason: string },
 	): Promise<TPostingResult> {
+		const entry = await this.requireEntry(ctx.organizationId, entryId);
+		const key = entry.idempotencyKey;
+		if (key && CASH_BANK_JOURNAL_KEY_PREFIXES.some((prefix) => key.startsWith(prefix))) {
+			throw new JournalReverseViaCashBankError();
+		}
 		const result = await this.transactions.run((tx) =>
 			this.posting.reverse(tx, ctx.organizationId, entryId, ctx.actorUserId, {
 				entryDate: input.entryDate,

@@ -1,7 +1,8 @@
 /**
  * Item operations unit tests (ADR-0024 P3 step 2c): custody status derivation
  * and movements, maintenance and condition checks, the disposal workflow, tool
- * sets, item documents and the depreciation hook finance calls.
+ * sets, item documents and the depreciation hook finance calls. M06-6 (OD6):
+ * a borrowed asset cannot be deactivated or disposed of.
  */
 import { beforeEach, describe, expect, test } from 'bun:test';
 import type {
@@ -13,6 +14,8 @@ import type {
 } from '@drizzle/schemas/inventory.schema';
 import type { TTx } from '@drizzle/types';
 import {
+	DisposalCancelledAssetBorrowedError,
+	ItemBorrowedError,
 	ItemNotFoundError,
 	ItemRuleViolationError,
 	ItemTransitionError,
@@ -20,7 +23,7 @@ import {
 import { DisposalService } from '../../src/app/inventory/services/disposal.service';
 import { ItemCustodyService } from '../../src/app/inventory/services/item-custody.service';
 import { ItemDocumentService } from '../../src/app/inventory/services/item-document.service';
-import { ItemService } from '../../src/app/inventory/services/item.service';
+import { ITEM_STATUS_TRANSITIONS, ItemService } from '../../src/app/inventory/services/item.service';
 import { MaintenanceService } from '../../src/app/inventory/services/maintenance.service';
 import { ToolSetService } from '../../src/app/inventory/services/tool-set.service';
 
@@ -264,6 +267,50 @@ describe('DisposalService', () => {
 		await expect(service.requestDisposal(gone.id, ORG, { disposalMethod: 'scrap', proceedsAmount: 0 }, actor)).rejects.toBeInstanceOf(ItemTransitionError);
 	});
 
+	test('OD6: a borrowed asset cannot be put up for disposal, and no draft is created', async () => {
+		const busy = w.add({ status: 'borrowed' });
+		await expect(
+			service.requestDisposal(busy.id, ORG, { disposalMethod: 'scrap', proceedsAmount: 0 }, actor),
+		).rejects.toBeInstanceOf(ItemBorrowedError);
+		await expect(
+			service.requestDisposal(busy.id, ORG, { disposalMethod: 'scrap', proceedsAmount: 0 }, actor),
+		).rejects.toMatchObject({ status: 422, key: 'assets.assetBorrowed' });
+		expect(rows).toHaveLength(0);
+	});
+
+	test('OD6: approving a disposal whose asset was borrowed since cancels it and says why', async () => {
+		const trail: { action: string; meta?: unknown }[] = [];
+		Object.assign(service, { audit: { record: async (entry: { action: string; meta?: unknown }) => void trail.push(entry) } });
+		const a = w.add();
+		const draft = await service.requestDisposal(a.id, ORG, { disposalMethod: 'scrap', proceedsAmount: 0 }, actor);
+		w.rows.get(a.id)!.status = 'borrowed';
+		await expect(service.approveDisposal(draft.id, ORG, actor)).rejects.toBeInstanceOf(DisposalCancelledAssetBorrowedError);
+		expect(rows.find((r) => r.id === draft.id)?.status).toBe('cancelled');
+		expect(trail[trail.length - 1]).toMatchObject({
+			action: 'asset.disposal_auto_cancelled',
+			meta: { code: draft.code, from: 'draft', reason: 'asset_borrowed', step: 'approve' },
+		});
+	});
+
+	test('OD6: executing an approved disposal whose asset was borrowed since cancels it, the asset is untouched', async () => {
+		const trail: { action: string; meta?: unknown }[] = [];
+		Object.assign(service, { audit: { record: async (entry: { action: string; meta?: unknown }) => void trail.push(entry) } });
+		const a = w.add({ bookValue: 500_000 });
+		const draft = await service.requestDisposal(a.id, ORG, { disposalMethod: 'sale', proceedsAmount: 100_000 }, actor);
+		await service.approveDisposal(draft.id, ORG, actor);
+		w.rows.get(a.id)!.status = 'borrowed';
+		await expect(service.executeDisposal(draft.id, ORG, actor)).rejects.toMatchObject({
+			status: 422,
+			key: 'assets.disposalCancelledAssetBorrowed',
+		});
+		expect(rows.find((r) => r.id === draft.id)).toMatchObject({ status: 'cancelled', executedAt: null });
+		expect(w.rows.get(a.id)).toMatchObject({ status: 'borrowed', bookValue: 500_000, deletedAt: null });
+		expect(trail[trail.length - 1]).toMatchObject({
+			action: 'asset.disposal_auto_cancelled',
+			meta: { from: 'approved', reason: 'asset_borrowed', step: 'execute' },
+		});
+	});
+
 	test('a disposal of another tenant answers not found', async () => {
 		const a = w.add();
 		const draft = await service.requestDisposal(a.id, ORG, { disposalMethod: 'scrap', proceedsAmount: 0 }, actor);
@@ -354,6 +401,30 @@ describe('ItemDocumentService', () => {
 		expect(view).not.toHaveProperty('objectKey');
 		await expect(service.upload(a.id, ORG, new File([], 'empty.pdf'), 'manual')).rejects.toBeInstanceOf(ItemRuleViolationError);
 		await expect(service.upload(a.id, 'other-org', new File(['x'], 'a.pdf'), 'manual')).rejects.toBeInstanceOf(ItemNotFoundError);
+	});
+});
+
+describe('ItemService.deactivateItem (OD6)', () => {
+	test('the status machine has no borrowed -> inactive edge', () => {
+		expect(ITEM_STATUS_TRANSITIONS.borrowed).not.toContain('inactive');
+		expect(ITEM_STATUS_TRANSITIONS.ready).toContain('inactive');
+		expect(ITEM_STATUS_TRANSITIONS.maintenance).toContain('inactive');
+	});
+
+	test('a borrowed asset is refused with the borrowed message; a ready asset is parked', async () => {
+		const w = items();
+		const busy = w.add({ status: 'borrowed' });
+		const ready = w.add();
+		const service = Object.create(ItemService.prototype) as ItemService;
+		Object.assign(service, { itemRepository: w.repo, audit });
+		await expect(service.deactivateItem(busy.id, 'Rusak', actor)).rejects.toBeInstanceOf(ItemBorrowedError);
+		await expect(service.deactivateItem(busy.id, 'Rusak', actor)).rejects.toMatchObject({
+			status: 422,
+			key: 'assets.assetBorrowed',
+		});
+		expect(w.rows.get(busy.id)?.status).toBe('borrowed');
+		const parked = await service.deactivateItem(ready.id, 'Rusak', actor);
+		expect(parked).toMatchObject({ status: 'inactive', deactivationReason: 'Rusak' });
 	});
 });
 

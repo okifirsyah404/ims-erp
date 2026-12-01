@@ -160,6 +160,7 @@ export const navSections: {
 						titleKey: 'item.cashBank',
 						url: '/finance/cash-bank',
 						permission: 'cash_bank.read',
+						hintKey: 'hint.cashBank',
 					},
 					// The page posts through `/finance/ledger/opening-balances`
 					// (`journal:read` / `create` / `post`).
@@ -197,6 +198,7 @@ export const navSections: {
 						titleKey: 'item.fixedAssets',
 						url: '/finance/fixed-assets',
 						permission: 'asset.read',
+						hintKey: 'hint.fixedAssets',
 					},
 					{
 						titleKey: 'item.reconciliation',
@@ -461,12 +463,8 @@ export const navSections: {
 						url: '/assets/disposals',
 						permission: 'asset.read',
 					},
-					// `/finance/depreciations` is guarded by `asset:read`.
-					{
-						titleKey: 'item.depreciation',
-						url: '/assets/depreciation',
-						permission: 'asset.read',
-					},
+					// M06-14: no Depreciation entry here any more. Depreciation has
+					// one path, Finance -> Fixed assets -> Run depreciation.
 				],
 			},
 			{

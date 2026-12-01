@@ -61,7 +61,6 @@ const nav = {
 	'item.assetCategories': 'Asset Categories',
 	'item.toolSets': 'Tool Sets',
 	'item.disposals': 'Disposals',
-	'item.depreciation': 'Depreciation',
 	'item.projects': 'Projects',
 	'item.tickets': 'Tickets',
 	'item.warranty': 'Warranty',
@@ -163,6 +162,7 @@ const nav = {
 	'item.projectBudgets': 'Project budgets',
 	'item.termTemplates': 'Term Templates',
 	'item.workReports': 'Work reports',
+	'item.freelanceWages': 'Wage recap',
 	// Menu hints (RF-28, M10-1): what each entry is for.
 	'hint.taxTypes': 'Tax rate master per code and effective date',
 	'hint.taxRecords': 'Monthly tax working papers per tax type',
@@ -170,6 +170,8 @@ const nav = {
 	'hint.taxWithholding': 'Tax withheld on payments, with Coretax data',
 	'hint.taxPph21': 'PTKP, TER and Pasal 17 tables used by payroll',
 	'hint.taxCorrections': 'Signed corrections and evidence for verified tax records',
+	'hint.fixedAssets': 'Capitalize assets and run the monthly depreciation that posts the journal',
+	'hint.cashBank': 'Cash and bank accounts, their movements and balances; cancel a wrong manual movement with a reason',
 } as const;
 
 export default nav;

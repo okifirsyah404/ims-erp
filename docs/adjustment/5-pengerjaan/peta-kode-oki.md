@@ -55,7 +55,18 @@ belum Valid semua) · ✅ Selesai (sudah di `main` dan UAT Valid semua) ·
 Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 2026-11-29 dari riwayat merge dan file `uat/`.
 
-**Ringkasan 2026-12-01 (M12-16):** ✅ 7 dari 46 · 🧪 3 · 🔄 7 · ⬜ 28 · ❌ 1. M12-16 selesai (alamat CSV laporan diperbaiki; ekspor Log Audit dan piutang `.xlsx`; PDF laba rugi/neraca/arus kas berkop; setiap unduhan diaudit). M12 prioritas Tinggi tinggal M12-14 (keputusan Oki langkah 9).
+**Ringkasan 2026-12-01 (M12-16, setelah sinkron dengan M06/M09 di `main`):** ✅ 7 dari 47 · 🧪 3 · 🔄 13 · ⬜ 23 · ❌ 1. M12-16 selesai (alamat CSV laporan diperbaiki; ekspor Log Audit dan piutang `.xlsx`; PDF laba rugi/neraca/arus kas berkop; setiap unduhan diaudit). M12 prioritas Tinggi tinggal M12-14 (keputusan Oki langkah 9).
+
+**Ringkasan 2026-12-01 (M09-18, setelah sinkron dengan M09-15/M09-16 di `main`):** ✅ 6 dari 47 · 🧪 3 · 🔄 13 · ⬜ 24 · ❌ 1. M09-18 (ERP-0231; ERP-0229/0230 dipakai M09-15/M09-16) kode, test, migrasi, seeder dan dokumen selesai: Bella membayar upah freelance dari rekap B-45 dalam satu klik (tabel HR `freelance_wages`/`freelance_wage_days`, jurnal akrual 5-1500/2-1610, biaya proyek kategori `labor`, pembayaran `freelance_wage` dieksekusi), Batalkan membalik semuanya, portal "Rekap upah"; UAT Valid lewat test + database sekali pakai, browser tidak dijalankan atas permintaan.
+**Ringkasan 2026-12-01 (M09-16):** ✅ 6 dari 47 · 🧪 3 · 🔄 12 · ⬜ 25 · ❌ 1. M09-16 (ERP-0230; ERP-0229 dipakai M09-15) kode, test, seeder dan dokumen selesai, sudah disinkronkan dengan M09-15 di `main`: mutasi kas/bank manual dibatalkan dengan alasan (Dibatalkan, jurnal pembalik, saldo kembali, audit); pindah dana dibatalkan sebagai satu pasangan (Q19); mutasi dokumen lain diarahkan ke sumbernya; hak baru `cash_bank:reverse`; semua rute kas/bank pindah ke `/finance/cash-banks/*`; belum UAT browser (atas arahan Oki).
+
+**Ringkasan 2026-12-01 (M09-15):** ✅ 6 dari 47 · 🧪 3 · 🔄 11 · ⬜ 26 · ❌ 1. M09-15 (ERP-0229) kode, test, seeder dan dokumen selesai: Pindah dana antar akun kas/bank (satu jurnal, dua mutasi berpasangan `source_type 'cash_transfer'` + `source_id`, tanpa migrasi), kolom Akun dan lencana Pindah dana di tabel mutasi; UAT Valid lewat test + DB, browser tidak dijalankan atas permintaan.
+
+**Ringkasan 2026-12-01 (M06-14):** ✅ 6 dari 47 · 🧪 3 · 🔄 10 · ⬜ 27 · ❌ 1. M06-14 (ERP-0228) kode, test, seeder dan dokumen selesai: satu jalur penyusutan (POST manual, halaman dan menu Aset → Penyusutan dihapus; run bulanan mencakup semua aset register, mengkapitalisasi yang belum punya buku, mengadopsi entri tanpa jurnal, dan menyebut aset yang dilewati); belum UAT browser (atas permintaan).
+
+**Ringkasan 2026-12-01 (M06-6, setelah sinkron dengan M06-3):** ✅ 6 dari 47 · 🧪 3 · 🔄 9 · ⬜ 28 · ❌ 1. M06-6 (ERP-0227; ERP-0225 sudah dipakai M06-3, ERP-0226 dipesan M06-15) kode, test dan dokumen selesai (aset dipinjam ditolak saat Nonaktifkan dan Ajukan penghapusan; Setujui/Eksekusi membatalkan penghapusan otomatis); UAT Valid lewat test, browser tidak dijalankan atas permintaan.
+
+**Ringkasan 2026-12-01 (M06-3):** ✅ 6 dari 47 · 🧪 3 · 🔄 8 · ⬜ 29 · ❌ 1. M06-3 dikerjakan dan diperluas ke seluruh aplikasi (T-8, ADR-0032): modul uang `@ims-erp/common/money` (dinero.js), semua tampilan/isian uang web lewat modul itu, seeder aset/produk/PO demo dalam sen; belum UAT browser. Tugas baru M06-15 (No 20a): semua hitungan uang lewat dinero, half-even.
 
 **Ringkasan 2026-12-01 (PH-MASUK):** ✅ 6 dari 46 · 🧪 3 · 🔄 7 · ⬜ 29 · ❌ 1. PH-MASUK selesai (tanpa Google di web-admin dan portal karyawan; pesan akun nonaktif dan undangan belum diklaim dibedakan).
 
@@ -85,17 +96,18 @@ Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 | 8 | [M12-15](#m12-15-atur-ulang-kata-sandi-oleh-admin-tinggi-kf-r3) | ~~Atur ulang kata sandi oleh admin~~ **Dibatalkan 29/11 (Oki)** | — | — (tidak dikerjakan) | ❌ Dibatalkan |
 | 9 | [PH-MASUK](#ph-masuk-halaman-masuk-tanpa-google-pesan-nonaktif-tinggi-k13-oa3-oa14) | Masuk tanpa Google, pesan nonaktif | Tinggi | — | ✅ #231 (ERP-0223) · [UAT](uat/PH-MASUK.md) |
 | 10 | [M09-2](#m09-2-pemilih-akun-berpencarian-tinggi-ob2) | Pemilih akun berpencarian | Tinggi | P7-4 | 🧪 #212 · [UAT](uat/M09-2.md) |
-| 11 | [M09-15](#m09-15-pindah-dana-antar-kasbank-tinggi-kf-k1) | Pindah dana antar kas/bank | Tinggi | M09-2 | ⬜ |
+| 11 | [M09-15](#m09-15-pindah-dana-antar-kasbank-tinggi-kf-k1) | Pindah dana antar kas/bank | Tinggi | M09-2 | 🔄 #236 `feat/erp-0229-m09-15-cash-transfer` (ERP-0229), kode, test dan seeder selesai, **belum UAT browser** · [UAT](uat/M09-15.md) |
 | 12 | [M09-3](#m09-3-layar-pembayaran-pemasok-tinggi-ob3) | Layar pembayaran pemasok (baru) | Tinggi | M09-2, P7-1 | 🔄 #214 `feat/erp-0213-supplier-payment` (ERP-0213) · [UAT](uat/M09-3.md) Valid semua |
 | 13 | [M09-4](#m09-4-siapkan-dan-buka-kembali-periode-tinggi-ob4-ob6-ro1-ro4) | Siapkan dan buka kembali periode | Tinggi | P7-1, P7-4 | 🔄 #215 `feat/erp-0214-period-reopen` (ERP-0214) · [UAT](uat/M09-4.md) Valid semua |
-| 14 | [M09-16](#m09-16-batalkan-transaksi-kasbank-tinggi-kf-k2) | Batalkan transaksi kas/bank | Tinggi | P7-1 | ⬜ |
+| 14 | [M09-16](#m09-16-batalkan-transaksi-kasbank-tinggi-kf-k2) | Batalkan transaksi kas/bank | Tinggi | P7-1 | 🔄 #237 `feat/erp-0230-m09-16-cash-bank-reverse` (ERP-0230), kode dan test selesai, **belum UAT browser** · [UAT](uat/M09-16.md) |
 | 15 | [M09-8](#m09-8-write-off-langsung-ke-beban-tinggi-ob10) | Write-off langsung ke beban | Tinggi | — | 🔄 #216 `feat/erp-0215-write-off-expense` (ERP-0215) · [UAT](uat/M09-8.md) Valid semua |
 | 16 | [M10-1](#m10-1-jenis-pajak-memakai-kosakata-server-tinggi-oc1) | Jenis pajak kosakata server | Tinggi | — | 🔄 #225 (draf) `feat/erp-0219-tax-type-vocabulary` (ERP-0219), kode dan test selesai, **belum UAT browser** · [UAT](uat/M10-1.md) |
 | 17 | [M10-2](#m10-2-hitung-ulang-catatan-pajak-draf-tinggi-oc2) | Hitung ulang catatan pajak draf | Tinggi | M10-1 | ⬜ |
 | 18 | [M10-3](#m10-3-masa-bupot-otomatis-tinggi-oc3) | Masa Bupot otomatis | Tinggi | — | ⬜ |
-| 19 | [M06-3](#m06-3-sen-di-penyimpanan-rupiah-di-layar-tinggi-od3) | Sen di penyimpanan, rupiah di layar | Tinggi | — | ⬜ |
-| 20 | [M06-14](#m06-14-satu-jalur-penyusutan-tinggi-kf-a1) | Satu jalur penyusutan | Tinggi | M06-3 | ⬜ |
-| 21 | [M06-6](#m06-6-tolak-hapusnonaktif-aset-yang-dipinjam-tinggi-od6) | Tolak hapus/nonaktif aset dipinjam | Tinggi | — | ⬜ |
+| 19 | [M06-3](#m06-3-sen-di-penyimpanan-rupiah-di-layar-tinggi-od3) | Sen di penyimpanan, rupiah di layar (diperluas ke seluruh aplikasi, T-8) | Tinggi | — | 🔄 #234 `feat/erp-0225-m06-3-money-rupiah` (ERP-0225), kode, test dan seeder selesai, **belum UAT browser** · [UAT](uat/M06-3.md) |
+| 20 | [M06-14](#m06-14-satu-jalur-penyusutan-tinggi-kf-a1) | Satu jalur penyusutan | Tinggi | M06-3 | 🔄 `feat/erp-0228-m06-14-one-depreciation-path` (ERP-0228), kode, test dan seeder selesai, **belum UAT browser** · [UAT](uat/M06-14.md) |
+| 20a | [M06-15](#m06-15-semua-hitungan-uang-lewat-dinero-tinggi-t-8-adr-0032) | Semua hitungan uang lewat dinero (half-even) | Tinggi | M06-3; Dafrin meninjau (sale, procurement) | ⬜ |
+| 21 | [M06-6](#m06-6-tolak-hapusnonaktif-aset-yang-dipinjam-tinggi-od6) | Tolak hapus/nonaktif aset dipinjam | Tinggi | — | 🔄 #233 `fix/erp-0225-m06-6-borrowed-asset-guard` (ERP-0227; nama branch dari sebelum ERP-0225 dipakai M06-3) · [UAT](uat/M06-6.md) Valid (test), browser tidak dijalankan |
 | 22 | [M06-1](#m06-1-daftar-unit-yang-bisa-dipinjam-tinggi-od1) | Daftar unit yang bisa dipinjam | Tinggi | P7-4 | 🔄 #222 (draf) `feat/erp-0217-borrowable-units` (ERP-0217) · [UAT](uat/M06-1.md) belum UAT browser |
 | 23 | [M09-7](#m09-7-kasbon-dan-pertanggungjawaban-satu-langkah-tinggi-ob9-ob13-ro5-ro6-kl-10) | Kasbon + pertanggungjawaban satu langkah | Tinggi | P7-1, P7-2, P7-4; Dafrin: P7-3 | 🔄 `feat/erp-0220-m09-7-advance-one-step` (ERP-0220) · [UAT](uat/M09-7.md) Valid (test + DB), browser tidak dijalankan |
 | 24 | [M06-2](#m06-2-persetujuan-sendiri-peminjaman-ikut-k1-tinggi-od2) | Persetujuan sendiri peminjaman ikut K1 | Tinggi | P7-1, P7-2; Dafrin: P7-3 | 🔄 #224 `feat/erp-0218-borrowing-self-approval` (ERP-0218) · [UAT](uat/M06-2.md) belum UAT browser |
@@ -105,7 +117,7 @@ Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 | 28 | [M12-16](#m12-16-ekspor-daftar-utama--pdf-laporan-berkop-tinggi-kf-r5-kf-r6) | Ekspor daftar utama + PDF laporan berkop | Tinggi | P7-1, P7-7; endpoint ekspor Dafrin | ✅ #232 (ERP-0224) · [UAT](uat/M12-16.md) |
 | 29 | [M09-17 + M10-13](#m09-17--m10-13-pph-23-dipotong-pelanggan-tinggi-kf-k3-kf-t3) | PPh 23 dipotong pelanggan | Tinggi | dikerjakan bersama Dafrin B-33 | ⬜ |
 | 30 | [M10-11](#m10-11-terutang--dibayar--sisa-per-masa-tinggi-kf-t1) | Terutang / dibayar / sisa per masa | Tinggi | M09-17, M10-3 | ⬜ |
-| 31 | [M09-18](#m09-18-pembayaran-upah-freelance-tinggi-kl-4) | Pembayaran upah freelance | Tinggi | M09-3; Dafrin: B-45 | ⬜ |
+| 31 | [M09-18](#m09-18-pembayaran-upah-freelance-tinggi-kl-4) | Pembayaran upah freelance | Tinggi | M09-3; Dafrin: B-45 | 🔄 #238 `feat/erp-0231-m09-18-freelance-wage` (ERP-0231) · [UAT](uat/M09-18.md) Valid (test + DB), browser tidak dijalankan |
 | 32 | [PK-10](#pk-10-menu-portal-per-penempatan-dan-freelance-tinggi-kl-2-kl-5-kl-10) | Menu portal per penempatan/freelance | Tinggi | P7-4, M09-18; Dafrin: B-45 | ⬜ |
 | 33 | [M09-19](#m09-19-biaya-perjalanan-kasbon-nota-klaim-batas-tinggi-bp-1bp-6) | Biaya perjalanan | Tinggi | M09-7, PH-PORTAL; dikerjakan bersama Dafrin B-48 | ⬜ |
 | 34 | [PH-LAPHARIAN](#ph-lapharian-portal-laporan-harian-tinggi-b-44-dafrin--oki) | Portal: laporan harian (layar) | Tinggi | Dafrin: B-44 | ⬜ |
@@ -1002,30 +1014,32 @@ Laporkan hanya: file yang diubah dan hasil test.
 
 | Lapisan | Path | Perubahan |
 |---|---|---|
-| skema | `docs/database/docs.dbml` lalu `drizzle/schemas/finance.schema.ts` | Kolom `transfer_id` (uuid, nullable) atau `source_type = 'transfer'` (dicek saat desain) |
-| backend | `src/app/finance/contracts/cash-bank.repository.interface.ts`, `src/app/finance/repositories/cash-bank.repository.ts` | Simpan pasangan dalam tx |
+| skema | `docs/database/docs.dbml` (`drizzle/schemas/finance.schema.ts` tidak berubah) | Dicek saat desain (grill 01/12): `source_type = 'cash_transfer'` + `source_id` (id transfer) bersama di kedua mutasi; hanya catatan kolom/tabel, tanpa migrasi |
+| backend | `src/app/finance/contracts/cash-bank.repository.interface.ts`, `src/app/finance/repositories/cash-bank.repository.ts` | Simpan pasangan dalam tx (`sourceType`/`sourceId` di `insertCashBankTransaction`), `lockCashBankAccounts` (`FOR UPDATE`, urut id) |
 | backend | `src/app/finance/services/cash-bank.service.ts` | `transfer(input)` |
-| backend | `src/app/finance/controllers/finance-operations.controller.ts` (dicek saat desain: controller kas/bank) | `POST /finance/cash-bank/transfers` (`cash_bank:create`) |
-| web-admin | `components/finance/cash-transfer-dialog.tsx` **(baru)**, `components/finance/cash-bank-page.tsx` | Tombol + form |
-| locale | `packages/locales/src/{en,id}/finance.ts` | Teks |
+| backend | `src/app/finance/controllers/ledger.controller.ts` (controller kas/bank yang sebenarnya; bukan `finance-operations.controller.ts`), `src/app/finance/contracts/ledger.contract.ts`, `src/app/finance/errors/ledger.errors.ts` | `POST /finance/cash-banks/transfers` (`cash_bank:create`), `cashBankTransferSchema`, `CashBankTransferSameAccountError`, `CashBankTransferSameLedgerError` |
+| web-admin | `components/finance/cash-transfer-dialog.tsx` **(baru)**, `components/finance/cash-bank-page.tsx`, `lib/finance-api.ts` | Tombol + form; kolom Akun + lencana Pindah dana; `postCashBankTransfer` |
+| locale | `packages/locales/src/{en,id}/finance.ts`, `packages/locales/src/{en,id}/api.ts` | Teks + teks bantuan; pesan galat |
+| seeder | `database/seeders/seed/cash-transfer-demo.seeder.ts` **(baru)**, `database/seeders/index.ts` | Setoran modal ke CASH lalu pindah dana Rp 5.000.000 CASH → BANK-BCA (A-10) |
+| dokumen | `docs/architecture/role-permission.md` (generator) | Rute baru |
 | test | `test/finance/finance-flows.test.ts` | Saldo kedua akun, satu jurnal |
 
-- **Skema/migrasi:** mungkin; `docs.dbml` dulu, migrasi append-only.
+- **Skema/migrasi:** tidak ada migrasi; `docs.dbml` hanya catatan (grill 01/12).
 - **Test:** di atas.
 - **UAT:**
   1. Kas & Bank → Pindah dana Rp 5.000.000 dari Kas ke BCA → saldo Kas turun, BCA naik.
   2. Mutasi tampil di kedua akun dengan keterangan yang sama.
 - **Bergantung pada:** M09-2.
 
-**Progres:** ⬜ Belum
+**Progres:** 🔄 Dikerjakan · PR #236 `feat/erp-0229-m09-15-cash-transfer` (ERP-0229)
 
-- [ ] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
-- [ ] Kode + test sesuai "File yang diubah"
-- [ ] Locale `en`/`id` + teks bantuan RF-28–RF-34
-- [ ] Seeder diperbarui dan dijalankan dua kali (A-10)
-- [ ] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
-- [ ] UAT [`uat/M09-15.md`](uat/M09-15.md) Valid semua, perbaikan tertutup
-- [ ] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [x] Gate 1/2 dijalankan (grill 01/12, jawaban di [`uat/M09-15.md`](uat/M09-15.md))
+- [x] Kode + test sesuai "File yang diubah"
+- [x] Locale `en`/`id` + teks bantuan RF-28–RF-34
+- [x] Seeder diperbarui dan dijalankan dua kali (A-10)
+- [x] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
+- [ ] UAT [`uat/M09-15.md`](uat/M09-15.md) Valid semua, perbaikan tertutup (Valid lewat test + DB; browser belum dijalankan atas permintaan)
+- [x] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
 - [ ] PR di-merge ke `main`: #…
 
 **Prompt AI (salin):**
@@ -1033,7 +1047,7 @@ Laporkan hanya: file yang diubah dan hasil test.
 ```text
 Kerjakan M09-15 Pindah dana antar kas/bank.
 Acuan: docs/adjustment/5-pengerjaan/peta-kode-oki.md bagian M09-15 (Seharusnya, File yang diubah, Test, UAT).
-Buka hanya file ini: docs/database/docs.dbml, drizzle/schemas/finance.schema.ts, src/app/finance/contracts/cash-bank.repository.interface.ts, src/app/finance/repositories/cash-bank.repository.ts, src/app/finance/services/cash-bank.service.ts, src/app/finance/controllers/finance-operations.controller.ts, components/finance/cash-transfer-dialog.tsx, components/finance/cash-bank-page.tsx, packages/locales/src/{en,id}/finance.ts.
+Buka hanya file ini: docs/database/docs.dbml, drizzle/schemas/finance.schema.ts, src/app/finance/contracts/cash-bank.repository.interface.ts, src/app/finance/repositories/cash-bank.repository.ts, src/app/finance/services/cash-bank.service.ts, src/app/finance/controllers/ledger.controller.ts, src/app/finance/contracts/ledger.contract.ts, src/app/finance/errors/ledger.errors.ts, database/seeders/seed/cash-transfer-demo.seeder.ts, components/finance/cash-transfer-dialog.tsx, components/finance/cash-bank-page.tsx, lib/finance-api.ts, packages/locales/src/{en,id}/{finance,api}.ts.
 Jangan menjelajah folder lain, jangan refactor di luar tugas. Ikuti AGENTS.md dan 5-pengerjaan/README.md.
 Bila skema berubah: edit docs/database/docs.dbml dulu, lalu validate-dbml harus OK.
 Tambahkan data seeder untuk fitur ini (A-10) dan teks bantuan menu/tabel/form (RF-28–RF-34, A-11).
@@ -1052,9 +1066,25 @@ Laporkan hanya: file yang diubah dan hasil test.
 |---|---|---|
 | skema | `docs.dbml` + `finance.schema.ts` | Kolom `reversal_reason`, `reversed_by`, `reversed_at` bila belum ada (dicek; kolom tidak terlihat di `:746-792`) |
 | backend | `src/app/finance/services/cash-bank.service.ts`, `src/app/finance/repositories/cash-bank.repository.ts` | `reverse(id, reason)` + jurnal pembalik lewat `posting.service.ts` |
-| backend | controller kas/bank | `POST /finance/cash-bank/transactions/:id/reverse` (`cash_bank:update` atau aksi baru) |
+| backend | controller kas/bank | ~~`POST /finance/cash-bank/transactions/:id/reverse` (`cash_bank:update` atau aksi baru)~~ → `POST /finance/cash-banks/transactions/:id/reverse` dengan aksi baru `cash_bank:reverse` (grill 01/12) |
 | web-admin | `components/finance/cash-bank-page.tsx`, `components/finance/reason-dialog.tsx` | Tombol Batalkan + alasan |
 | test | `test/finance/finance-flows.test.ts` | Pembalik, saldo, tolak dua kali |
+
+**File tambahan (grill 01/12, README langkah 2):**
+
+| Lapisan | Path | Perubahan |
+|---|---|---|
+| skema | `database/migrations/20261201034210_erp0230_cash_bank_reversal/` | 3 kolom + CHECK alasan wajib bila `reversed` |
+| backend | `contracts/cash-bank.repository.interface.ts`, `contracts/ledger.contract.ts`, `errors/ledger.errors.ts` | Metode repository baru, `cashBankReversalSchema`, 6 galat |
+| backend | `controllers/ledger.controller.ts`, `controllers/finance-operations.controller.ts` | Semua rute kas/bank pindah ke `/finance/cash-banks/{accounts,transactions}` tanpa alias (Q14/Q17) + rute pembatalan |
+| backend | `services/manual-journal.service.ts` | Layar Jurnal menolak membalik jurnal `cb:` dan `cbt:` (Q15, Q19) |
+| backend | `services/cash-bank.service.ts`, `repositories/cash-bank.repository.ts` | Pindah dana (M09-15) dibatalkan sebagai satu pasangan (Q19, setelah sinkron dengan `main`) |
+| bersama (K11) | `packages/common/src/authorization/erp-permissions.ts`; `drizzle/schemas/audit.schema.ts`, `app/audit/contracts/audit.repository.interface.ts` | Aksi `cash_bank:reverse` (Pemilik, Keuangan); aksi audit `cash_bank_transaction.reversed` |
+| web-admin | `lib/finance-api.ts`, `lib/dashboard-api.ts`, `components/sidebar/nav-config.ts`, `routes/_authed/admin/audit/index.tsx` | Rute baru, `reverseCashBankTransaction`, keterangan menu, aksi audit |
+| locale | `packages/locales` `finance`, `nav`, `admin`, `api` (en/id), `locale-parity.test.ts` | Teks layar dan bantuan RF-28–RF-34 |
+| seeder | `database/seeders/seed/cash-bank-reversal-demo.seeder.ts`, `database/seeders/index.ts` | `SEED-M0916-01` Diposting, `SEED-M0916-02` Dibatalkan |
+| test | `test/authorization/dashboard-aggregates.test.ts` | Rute ringkasan kas baru |
+| docs | `docs/architecture/role-permission.md` | Dibuat ulang (853 rute setelah sinkron) |
 
 - **Skema/migrasi:** ya bila kolom alasan ditambah; `docs.dbml` dulu.
 - **Test:** di atas.
@@ -1063,16 +1093,16 @@ Laporkan hanya: file yang diubah dan hasil test.
   2. Transaksi dari pembayaran/kuitansi tidak bisa dibatalkan di sini (diarahkan ke sumbernya; dicek saat desain).
 - **Bergantung pada:** P7-1.
 
-**Progres:** ⬜ Belum
+**Progres:** 🔄 Dikerjakan · `feat/erp-0230-m09-16-cash-bank-reverse` (ERP-0230)
 
-- [ ] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
-- [ ] Kode + test sesuai "File yang diubah"
-- [ ] Locale `en`/`id` + teks bantuan RF-28–RF-34
-- [ ] Seeder diperbarui dan dijalankan dua kali (A-10)
-- [ ] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
-- [ ] UAT [`uat/M09-16.md`](uat/M09-16.md) Valid semua, perbaikan tertutup
-- [ ] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
-- [ ] PR di-merge ke `main`: #…
+- [x] Gate 1/2 dijalankan (grill 01/12, 18 pertanyaan; jawaban di `catatan-progres.md` dan `uat/M09-16.md`)
+- [x] Kode + test sesuai "File yang diubah" (+ file tambahan di atas)
+- [x] Locale `en`/`id` + teks bantuan RF-28–RF-34 (RF-33 tidak disentuh)
+- [x] Seeder diperbarui dan dijalankan dua kali (A-10): 2/1 lalu 0/0 di database buangan
+- [x] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` OK)
+- [ ] UAT [`uat/M09-16.md`](uat/M09-16.md) Valid semua, perbaikan tertutup: **langkah 1–8 belum UAT browser** (atas arahan Oki)
+- [x] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [ ] PR di-merge ke `main`: #237 (terbuka)
 
 **Prompt AI (salin):**
 
@@ -1157,8 +1187,17 @@ Laporkan hanya: file yang diubah dan hasil test.
 | web-admin | `components/finance/freelance-wage-payment-dialog.tsx` **(baru)**; layar rekap milik B-45 | Tombol Bayar dari rekap |
 | locale | `packages/locales/src/{en,id}/finance.ts` | Teks |
 | test | `test/unit/payment-gateway.test.ts` atau `test/finance/expense-flows.test.ts` | Bayar rekap → biaya proyek bertambah |
+| tambahan (dikerjakan 01/12, grill Q1–Q14 di `uat/M09-18.md`) | skema: `docs.dbml` + `human-resource.schema.ts` (`freelance_wages`, `freelance_wage_days`), `project.schema.ts` (`costs.category` + `labor`, `MANUAL_COST_CATEGORIES`), migrasi `20261201045644_erp0231_freelance_wage`; `docs/database/module-ownership.md`, `data-dictionary.md`, `integrity-and-consistency.md`, `logical-references.md` (generator) | Upah freelance tersimpan di HR; kategori biaya `labor` |
+| tambahan | HR: `contracts/freelance-wage.contract.ts`, `repositories/freelance-wage.repository.ts`, `services/freelance-wage.service.ts`, `services/exported-freelance-wage.service.ts`, `services/freelance-pay.service.ts` (hari dibayar, sisa, daftar upah), `controllers/freelance-pay.controller.ts` (`POST/GET /wages`, `POST /wages/:id/void`, `payment:execute`), `controllers/employee-portal.controller.ts` (`GET /me/freelance-wages`), `errors/hr.errors.ts`, `constants/di.ts`, `container.ts` | Alur bayar/batalkan diorkestrasi HR |
+| tambahan | finance: `services/freelance-wage-ledger.service.ts` (akrual + pembalikan), `constants/di.ts`, `container.ts`, `contracts/ledger-settlement.port.ts` + `services/ledger-settlement.port.service.ts` (lawan kas `freelance_wage_payable`), `services/month-end-close.service.ts` (void pembayaran upah ditolak); `posting.service.ts` tidak diubah (`postBusinessEvent` + `reverse` sudah cukup) | Akun 5-1500 / 2-1610 usulan, dicek Bella |
+| tambahan | payment: `contracts/payment.service.interface.ts` (`payNow`, `reverseFreelanceWagePayment`) | Bayar satu klik dan pembalikan di transaksi HR |
+| tambahan | project (modul Dafrin, ditinjau di PR): `services/project-lookup.service.ts` (`recordLaborCosts`, `voidLaborCosts`), `repositories/project.repository.ts` + interface (`voidLaborCostsByJournal`), `services/project.service.ts` (void `labor` ditolak), `contracts/project.contract.ts`, `errors/project.errors.ts` | Biaya proyek dari upah |
+| tambahan | shared: `packages/common/src/money/index.ts` (`times`, `splitEvenly` lewat dinero) + `test/money.test.ts` | ADR-0032: hitungan uang lewat modul uang |
+| tambahan | web-admin: `routes/_authed/hr/freelance-pay/index.tsx` (tombol Bayar/Batalkan, kolom Hari dibayar/Belum dibayar, Cara pakai), `lib/hr-records-api.ts`, `lib/finance-api.ts` (peran/event posting), `lib/project-api.ts`, `components/projects/project-costs-card.tsx`; portal `apps/web-employee`: `routes/_authed.wages.tsx`, `lib/portal-api.ts`, `lib/labels.ts`, `components/sidebar/portal-nav.ts`, `components/layout/build-crumbs.ts`, `routeTree.gen.ts` | Layar |
+| tambahan | locale `api`, `hr`, `projects`, `employee`, `nav` (en/id); `locale-dead-keys.test.ts` (prefix dinamis) | Teks + teks bantuan RF-28–RF-34 |
+| tambahan | seeder `chart-of-accounts.seeder.ts` (5-1500, 2-1610), `freelance-wage-demo.seeder.ts` (baru), `seeders/index.ts`; test `test/finance/freelance-wage.test.ts` (baru), `test/unit/project.service.test.ts`; `docs/architecture/role-permission.md` (generator) | A-10, A-6 |
 
-- **Skema/migrasi:** ya (`payment` CHECK); `docs.dbml` dulu.
+- **Skema/migrasi:** ya (`payment` CHECK, dua tabel HR, `project.costs` CHECK); `docs.dbml` dulu.
 - **Test:** di atas.
 - **UAT:**
   1. Rekap upah Ade (harian, 5 hari sah) → Bella Bayar → status Dibayar.
@@ -1166,15 +1205,15 @@ Laporkan hanya: file yang diubah dan hasil test.
   3. Ade melihat status Dibayar di portal Rekap upah.
 - **Bergantung pada:** B-45 (Dafrin: data tarif + rekap), M09-3 (pola pembayaran).
 
-**Progres:** ⬜ Belum
+**Progres:** 🔄 Dikerjakan (`feat/erp-0231-m09-18-freelance-wage`, ERP-0231, PR #238)
 
-- [ ] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
-- [ ] Kode + test sesuai "File yang diubah"
-- [ ] Locale `en`/`id` + teks bantuan RF-28–RF-34
-- [ ] Seeder diperbarui dan dijalankan dua kali (A-10)
-- [ ] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
-- [ ] UAT [`uat/M09-18.md`](uat/M09-18.md) Valid semua, perbaikan tertutup
-- [ ] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [x] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul" (grill lewat opencode question, jawaban di `uat/M09-18.md`)
+- [x] Kode + test sesuai "File yang diubah" (daftar diperluas di baris "tambahan")
+- [x] Locale `en`/`id` + teks bantuan RF-28–RF-34
+- [x] Seeder diperbarui dan dijalankan dua kali (A-10) di database sekali pakai (run 2: 0 baris)
+- [x] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
+- [x] UAT [`uat/M09-18.md`](uat/M09-18.md) Valid semua (test + DB), perbaikan tertutup; browser tidak dijalankan atas permintaan
+- [x] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
 - [ ] PR di-merge ke `main`: #…
 
 **Prompt AI (salin):**
@@ -1652,16 +1691,23 @@ Laporkan hanya: file yang diubah dan hasil test.
 
 ### M06-3 Sen di penyimpanan, rupiah di layar (Tinggi, OD3)
 
-- **Seharusnya:** semua nilai aset disimpan dalam sen (aturan uang di `AGENTS.md`) dan tampil sebagai rupiah: form, detail, disposal, penyusutan, seeder (OD3 a).
-- **Sekarang:** form aset sudah mengonversi (`components/assets/asset-form.tsx:4, 71`), tetapi `formatMoney` tidak membagi 100 (`lib/asset-api.ts:605-611`, dipakai `asset-detail.tsx:133, 179, 188`, `asset-disposal-list.tsx:132`, `asset-depreciation-list.tsx:73`); hasil penjualan disposal dikirim tanpa konversi (`asset-disposal-list.tsx:253`); seeder `acquisitionCost: 2_500_000` = Rp 25.000 (`database/seeders/seed/inventory.seeder.ts:48`).
+- **Seharusnya:** semua nilai aset disimpan dalam sen (aturan uang di `AGENTS.md`) dan tampil sebagai rupiah: form, detail, disposal, penyusutan, seeder (OD3 a). **Diperluas 01/12 (T-8, ADR-0032, grill M06-3):** aturan yang sama untuk seluruh aplikasi lewat satu modul uang `@ims-erp/common/money` berbasis dinero.js; hanya IDR; tanpa mengubah aturan pembulatan (itu M06-15).
+- **Sekarang:** form aset sudah mengonversi (`components/assets/asset-form.tsx:4, 71`), tetapi `formatMoney` tidak membagi 100 (`lib/asset-api.ts:605-611`, dipakai `asset-detail.tsx:133, 179, 188`, `asset-disposal-list.tsx:132`, `asset-depreciation-list.tsx:73`); hasil penjualan disposal dikirim tanpa konversi (`asset-disposal-list.tsx:253`); seeder `acquisitionCost: 2_500_000` = Rp 25.000 (`database/seeders/seed/inventory.seeder.ts:48`). Dikoreksi saat mengerjakan: form penyusutan manual ada di `asset-depreciation-list.tsx:221` (bukan `asset-detail.tsx`) dan juga mengirim tanpa konversi; `asset-detail.tsx` dan `asset-service-record-list.tsx` hanya menampilkan; seeder produk dan PO demo punya bug yang sama (pengendali pintu Rp 25.000).
 - **File yang diubah:**
 
 | Lapisan | Path | Perubahan |
 |---|---|---|
-| web-admin | `lib/asset-api.ts` | `formatMoney` memakai `minorToRupiah` (`lib/format.ts`) |
-| web-admin | `components/assets/asset-disposal-list.tsx`, `asset-detail.tsx` (form penyusutan), `asset-service-record-list.tsx` | Input pakai `money-input.tsx` + `rupiahToMinor` |
-| backend | `database/seeders/seed/inventory.seeder.ts` | Nilai × 100 |
-| test | `apps/backend/test/unit/inventory-seeder.data.test.ts`; test `lib/asset-api` web-admin **(baru)** | Seeder sen; format |
+| paket | `packages/common/src/money/index.ts` **(baru)**, `packages/common/package.json` (`exports["./money"]`, `dinero.js` 2.0.2), `packages/common/src/procurement/po-placeholders.ts` | Modul uang: `rupiah`, `toMinor`, `fromMinor`, `formatIdr`, `toRupiahNumber`, `idr`; `formatPoRupiah` memakainya |
+| web-admin | `lib/format.ts` | `formatIdr`, `rupiahToMinor`, `minorToRupiah`, `toRupiahNumber` dari modul uang; `formatAmount` (angka id-ID) baru |
+| web-admin | `lib/asset-api.ts` | `formatMoney` dihapus |
+| web-admin | `components/assets/asset-disposal-list.tsx`, `asset-depreciation-list.tsx`, `asset-form.tsx`, `asset-detail.tsx`, `asset-register-list.tsx`, `asset-service-record-list.tsx` | Tampil `formatIdr`; kirim `rupiahToMinor`; teks bantuan isian uang (RF-31) |
+| web-admin | `components/finance/*` (29 file), `components/tax/*` (8), `components/{crm,dashboard,projects,procurement,sales}/*` (8), `lib/finance-api.ts`, `routes/_authed/{reports/monthly-archives,settings/payroll,tickets/$ticketId}` | Formatter dan parser lokal `/ 100`, `* 100`, `toLocaleString()` diganti helper bersama; dokumen cetak tetap tata letaknya |
+| web-employee | `lib/format.ts` | Helper dari modul uang |
+| web-landing, web-customer-portal | `src/lib/format.ts` | `formatRupiah` lewat modul uang, tetap `Rp 38.500.000` |
+| backend | `database/seeders/seed/inventory.seeder.ts`, `product.seeder.ts`, `purchase-order-demo.seeder.ts` | Nilai lewat `rupiah(...)`; baris seed lama ditimpa nilai seed (idempoten) |
+| locale | `packages/locales/src/{en,id}/assets.ts` | `form.moneyHint`, `form.proceedsHint` |
+| test | `packages/common/test/money.test.ts` **(baru)**, `apps/web-admin/test/unit/money-format.test.ts` **(baru)**, `apps/backend/test/unit/inventory-seeder.data.test.ts` | Konversi/format; UAT 1–2; seeder sen |
+| docs | ADR-0032 **(baru)**, ADR-0002 (status), `AGENTS.md`, `stack-compatibility.md`, `data-dictionary.md` §1.4, `5-pengerjaan/README.md` A-4, `lembar-keputusan-rapat.md` T-5/T-8 | Aturan uang |
 
 - **Skema/migrasi:** tidak (data dev diperbaiki lewat seed ulang).
 - **Test:** di atas; seed dua kali.
@@ -1670,16 +1716,16 @@ Laporkan hanya: file yang diubah dan hasil test.
   2. Penghapusan dengan hasil jual Rp 500.000 → tampil Rp 500.000; jurnal di Keuangan sama.
 - **Bergantung pada:** — .
 
-**Progres:** ⬜ Belum
+**Progres:** 🔄 Dikerjakan · #234 `feat/erp-0225-m06-3-money-rupiah` (ERP-0225) · belum UAT browser
 
-- [ ] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
-- [ ] Kode + test sesuai "File yang diubah"
-- [ ] Locale `en`/`id` + teks bantuan RF-28–RF-34
-- [ ] Seeder diperbarui dan dijalankan dua kali (A-10)
-- [ ] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
-- [ ] UAT [`uat/M06-3.md`](uat/M06-3.md) Valid semua, perbaikan tertutup
-- [ ] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
-- [ ] PR di-merge ke `main`: #…
+- [x] Gate 1/2 dijalankan: tidak menyentuh skema (`docs.dbml` ditinjau, tidak berubah); grill M06-3 dengan programmer B 01/12 (T-8, ADR-0032)
+- [x] Kode + test sesuai "File yang diubah"
+- [x] Locale `en`/`id` + teks bantuan RF-28–RF-34 (RF-31 isian uang aset)
+- [x] Seeder diperbarui dan dijalankan dua kali (A-10): database buangan, seed 3× (koreksi baris lama, lalu tanpa perubahan)
+- [x] Cek otomatis hijau: typecheck 6/6 + web-admin `tsc`, lint 0 galat; test 8/8 dan build 7/7 di hook pre-commit (lihat `progress.md`)
+- [ ] UAT [`uat/M06-3.md`](uat/M06-3.md) Valid semua, perbaikan tertutup: langkah 4 ✅; langkah 1, 2, 3, 5 belum diuji di browser
+- [x] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [ ] PR di-merge ke `main`: #234 (dibuka 2026-12-01)
 
 **Prompt AI (salin):**
 
@@ -1695,23 +1741,19 @@ Selesai bila semua butir UAT di entri M06-3 terpenuhi; buat docs/adjustment/5-pe
 Laporkan hanya: file yang diubah dan hasil test.
 ```
 
-### M06-6 Tolak hapus/nonaktif aset yang dipinjam (Tinggi, OD6)
+### M06-15 Semua hitungan uang lewat dinero (Tinggi, T-8, ADR-0032)
 
-- **Seharusnya:** pengajuan penghapusan dan nonaktif ditolak selama status `borrowed` (OD6 a), dengan pesan jelas.
-- **Sekarang:** disposal hanya menolak `disposed` (`src/app/inventory/services/disposal.service.ts:62`); transisi `borrowed → inactive` diizinkan (`src/app/inventory/services/item.service.ts:44`).
-- **File yang diubah:**
-
-| Lapisan | Path | Perubahan |
-|---|---|---|
-| backend | `src/app/inventory/services/disposal.service.ts`, `src/app/inventory/services/item.service.ts` | Tolak bila `borrowed`; hapus `inactive` dari daftar transisi `borrowed` |
-| backend | `src/app/inventory/errors/item.errors.ts` | Galat "aset sedang dipinjam" (kunci `api`) |
-| locale | `packages/locales/src/{en,id}/api.ts` | Pesan |
-| test | `test/unit/serial-status-matrix.test.ts`, `test/unit/item-operations.test.ts` | Penolakan |
-
+- **Seharusnya:** setiap hitungan uang (jumlah baris, qty × harga, persen/PPN/PPh, diskon, alokasi, sisa/terbayar) di backend dan pratinjau web lewat `@ims-erp/common/money` (dinero.js), sehingga pratinjau = hasil server. Pembulatan **half-even** sampai sen, kecuali: PPh 21/BPJS/PKP ke bawah, tagihan gateway ke atas, penyusutan dan pendapatan ditangguhkan dengan `allocate` (sisa ke periode terakhir). Pajak sampai sen (T-5 diubah); ekspor Coretax dibulatkan saat ekspor hanya bila skema DJP mewajibkan rupiah penuh (dicek dulu). `SUM(bigint)` tetap di SQL; `ROUND(qty * harga)` per baris pindah ke JS. `apps/backend/src/utils/money.util.ts` dihapus.
+- **Sekarang:** sekitar 83 lokasi di 9 modul backend dengan empat perilaku pembulatan (BigInt half-up `money.util.ts`/`tax-math.ts`, float `Math.round`, floor rupiah penuh, ceil gateway); total faktur `totalsOf` / `computeInvoiceTotals` mengalikan kuantitas float tanpa pembulatan (`src/app/sale/services/invoice.service.ts:476-490`, `src/app/sale/contracts/invoice.repository.interface.ts:263-277`); `ROUND` di SQL (`src/app/sale/repositories/delivery-note.repository.ts:158`, `src/app/procurement/repositories/purchase-order.repository.ts:284`); pratinjau web menyalin rumus server dengan float (`lib/quotation-api.ts:221, 284-292`, `lib/procurement-api.ts:369-376`, `components/sales/invoice-form.tsx:70, 124-128`, `components/finance/supplier-payment-dialog.tsx:44-48`); `packages/common/src/procurement/po-placeholders.ts` `share()` float; batas slider harga `components/inventory/item-filters-popover.tsx:74`; `lib/terbilang.ts:63` (integer, belum lewat modul). Daftar lengkap per modul: inventaris grill M06-3 (ADR-0032 bagian Context).
+- **File yang diubah:** dirinci saat mengerjakan, per modul: `sale`, `procurement`, `inventory`, `finance`, `payment`, `tax`, `human-resource`, `product`, `project`, `src/shared/export/list-export.ts`; web-admin pratinjau di atas; `packages/common/src/money/index.ts` (operasi `add`, `subtract`, `multiplyQuantity`, `percentOf(bps, rounding)`, `allocate`).
 - **Skema/migrasi:** tidak.
-- **Test:** di atas.
-- **UAT:** aset berstatus Dipinjam → Nonaktifkan atau Ajukan penghapusan → pesan "Aset sedang dipinjam".
-- **Bergantung pada:** — .
+- **Test:** test hitungan yang ada harus tetap lulus; ekspektasi yang berubah karena half-even dicatat satu per satu di PR; test baru untuk setiap pengecualian pembulatan.
+- **UAT:**
+  1. SPH dengan qty desimal dan PPN: pratinjau = dokumen tersimpan = PDF, sampai sen.
+  2. PPh 21 slip gaji dan BPJS tetap dibulatkan ke bawah.
+  3. Tagihan gateway untuk faktur dengan sen dibulatkan ke atas.
+  4. Penyusutan 12 bulan: jumlah = nilai yang disusutkan, tanpa selisih sen.
+- **Bergantung pada:** M06-3. Peninjau wajib Dafrin (modul `sale`, `procurement`). Pemilik dan Aqim diberi tahu (tindak lanjut 5 di lembar keputusan) sebelum merge.
 
 **Progres:** ⬜ Belum
 
@@ -1720,9 +1762,42 @@ Laporkan hanya: file yang diubah dan hasil test.
 - [ ] Locale `en`/`id` + teks bantuan RF-28–RF-34
 - [ ] Seeder diperbarui dan dijalankan dua kali (A-10)
 - [ ] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
-- [ ] UAT [`uat/M06-6.md`](uat/M06-6.md) Valid semua, perbaikan tertutup
+- [ ] UAT [`uat/M06-15.md`](uat/M06-15.md) Valid semua, perbaikan tertutup
 - [ ] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
 - [ ] PR di-merge ke `main`: #…
+
+### M06-6 Tolak hapus/nonaktif aset yang dipinjam (Tinggi, OD6)
+
+- **Seharusnya:** pengajuan penghapusan dan nonaktif ditolak selama status `borrowed` (OD6 a), dengan pesan jelas.
+- **Sekarang:** disposal hanya menolak `disposed` (`src/app/inventory/services/disposal.service.ts:62`); transisi `borrowed → inactive` diizinkan (`src/app/inventory/services/item.service.ts:44`).
+- **File yang diubah:**
+
+| Lapisan | Path | Perubahan |
+|---|---|---|
+| backend | `src/app/inventory/services/disposal.service.ts`, `src/app/inventory/services/item.service.ts` | Tolak bila `borrowed`; hapus `inactive` dari daftar transisi `borrowed`; Setujui/Eksekusi membatalkan penghapusan otomatis bila aset dipinjam |
+| backend | `src/app/inventory/errors/item.errors.ts` | Galat "aset sedang dipinjam" (`ItemBorrowedError`, `assets.assetBorrowed`) dan `DisposalCancelledAssetBorrowedError` (`assets.disposalCancelledAssetBorrowed`) |
+| backend | `drizzle/schemas/audit.schema.ts` | Aksi audit `asset.disposal_auto_cancelled` (tanpa migrasi; kolom text) |
+| database | `docs/database/docs.dbml` | Note `audit_logs.action`: aksi baru |
+| web-admin | `components/assets/asset-register-list.tsx`, `components/assets/asset-disposal-list.tsx`, `routes/_authed/admin/audit/index.tsx` | Menu kartu memakai teks bantuan aset; daftar penghapusan dimuat ulang saat galat; label aksi + target `asset_disposal` di Log Audit |
+| locale | `packages/locales/src/{en,id}/api.ts`, `{en,id}/assets.ts`, `{en,id}/admin.ts` | Pesan; teks bantuan dialog Nonaktifkan dan Ajukan penghapusan (RF-31); label Log Audit |
+| test | `test/unit/item-operations.test.ts` | Penolakan, pembatalan otomatis, tabel transisi (`serial-status-matrix.test.ts` menguji status unit serial, bukan aset, jadi tidak diubah) |
+
+- **Skema/migrasi:** tidak ada tabel/kolom berubah; kosakata `AUDIT_ACTIONS` bertambah satu (Note `docs.dbml`, `validate-dbml` OK).
+- **Test:** di atas.
+- **UAT:** aset berstatus Dipinjam → Nonaktifkan atau Ajukan penghapusan → pesan "Aset sedang dipinjam".
+- **Bergantung pada:** — .
+- **Catatan pengerjaan (2026-12-01, keputusan di sesi kerja):** "Seharusnya" hanya menolak. Diputuskan juga: bila aset dipinjam **setelah** penghapusan diajukan, Setujui dan Eksekusi **membatalkan penghapusan otomatis** (tersimpan, diaudit `asset.disposal_auto_cancelled`) lalu menjawab 422 "Aset sedang dipinjam, jadi penghapusan ini dibatalkan otomatis." Sisi peminjaman (aset dengan penghapusan terbuka masih bisa dipinjam) tidak diubah; perlu tugas baru bila diinginkan.
+
+**Progres:** 🔄 Dikerjakan, #233 `fix/erp-0225-m06-6-borrowed-asset-guard` (ERP-0227)
+
+- [x] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul" (Gate 1: `docs.dbml` Note `audit_logs.action`; Gate 2: grill lewat opencode question, jawaban di `uat/M06-6.md`)
+- [x] Kode + test sesuai "File yang diubah"
+- [x] Locale `en`/`id` + teks bantuan RF-28–RF-34 (RF-31 di dialog; menu, tabel, status tidak berubah)
+- [x] Seeder diperbarui dan dijalankan dua kali (A-10): tidak perlu, `AST-SEED-001` sudah `borrowed`; seeder tidak berubah
+- [x] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
+- [x] UAT [`uat/M06-6.md`](uat/M06-6.md) Valid semua lewat test, perbaikan tertutup; **browser tidak dijalankan** atas permintaan
+- [x] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [ ] PR di-merge ke `main`: #233 (terbuka)
 
 **Prompt AI (salin):**
 
@@ -1752,23 +1827,30 @@ Laporkan hanya: file yang diubah dan hasil test.
 | locale | `packages/locales/src/{en,id}/assets.ts` | Hapus kunci mati |
 | test | `test/finance/fixed-assets.test.ts`, `test/unit/finance-depreciation-gateway.test.ts` | Tidak ada entri tanpa jurnal |
 | docs | `docs/architecture/role-permission.md` (generator) | Rute dihapus |
+| backend (ditambah 01/12, grill) | `src/app/finance/contracts/depreciation.contract.ts`, `contracts/depreciation.repository.interface.ts`, `repositories/depreciation.repository.ts` (`setJournalEntry`), `errors/depreciation.errors.ts` (dihapus), `constants/posting-roles.ts` (`capitalization_counterpart`, bawaan 3-1000) | Skema create dan galat periode dihapus; entri tanpa jurnal diadopsi run |
+| backend inventory (ditambah) | `src/app/inventory/contracts/item.repository.interface.ts`, `repositories/item.repository.ts`, `services/item.service.ts` | Kontrak `listDepreciable` (biaya > 0, bukan disposed/lost, + default kategori) |
+| seeder (ditambah) | `database/seeders/seed/fixed-asset-demo.seeder.ts` (baru), `seed/inventory.seeder.ts`, `seeders/index.ts` | AST-SEED-006 dikapitalisasi 2026-11-01 + jurnal; umur bawaan kategori TOOLS 48 / EQUIP 60; koreksi biaya M06-3 tidak lagi mereset nilai buku |
+| web-admin (ditambah) | `routes/_authed/assets/depreciation/index.tsx` (dihapus), `routeTree.gen.ts`, `components/sidebar/nav-config.ts`, `components/finance/fixed-assets-page.tsx`, `components/finance/posting-rules-page.tsx`, `lib/finance-api.ts` | Halaman dan menu Penyusutan dihapus; hasil run + daftar dilewati; peran posting baru |
+| locale (ditambah) | `packages/locales/src/{en,id}/{nav,finance,api}.ts`, `locale-dead-keys.test.ts` | Teks bantuan RF-28/RF-31, alasan dilewati, kunci mati dihapus |
+| docs (ditambah) | `docs/database/docs.dbml` (catatan tabel saja), `3-rancangan/menu-dan-form-per-role.md` | Satu jalur; menu Penyusutan dihapus |
 
-- **Skema/migrasi:** tidak.
+- **Keputusan grill 01/12 (programmer B):** POST manual dihapus total (Q1); halaman + menu Aset → Penyusutan dihapus (Q2); run mencakup semua aset register, aset tanpa buku dikapitalisasi otomatis dalam run, jurnal bertanggal akhir bulan run, tanpa mengejar bulan lampau, akun lawan peran `capitalization_counterpart` (Q4, Q10, Q13); ikut bila biaya > 0 dan bukan disposed/lost (Q11); umur kosong pakai default kategori, sisanya disebut di daftar "dilewati" (Q12); entri bulan itu tanpa jurnal diadopsi ke jurnal run (Q3, Q15); seeder buku + jurnal lewat PostingService (Q5, Q16). Rinciannya di `catatan-progres.md` 2026-12-01.
+- **Skema/migrasi:** tidak (hanya catatan tabel di `docs.dbml`; peran posting tidak dicek database).
 - **Test:** di atas.
 - **UAT:**
   1. Detail aset tidak lagi punya form penyusutan manual.
   2. Keuangan → Jalankan penyusutan November → semua aset aktif tersusutkan dan jurnal terbentuk.
 - **Bergantung pada:** M06-3.
 
-**Progres:** ⬜ Belum
+**Progres:** 🔄 Dikerjakan · `feat/erp-0228-m06-14-one-depreciation-path` (ERP-0228)
 
-- [ ] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
-- [ ] Kode + test sesuai "File yang diubah"
-- [ ] Locale `en`/`id` + teks bantuan RF-28–RF-34
-- [ ] Seeder diperbarui dan dijalankan dua kali (A-10)
-- [ ] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
-- [ ] UAT [`uat/M06-14.md`](uat/M06-14.md) Valid semua, perbaikan tertutup
-- [ ] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [x] Gate 1/2 dijalankan: `docs.dbml` dibaca (finance `asset_depreciations`, `fixed_asset_books`, inventory `items`, `item_categories`), grill 18 pertanyaan 01/12
+- [x] Kode + test sesuai "File yang diubah" (termasuk file tambahan)
+- [x] Locale `en`/`id` + teks bantuan RF-28–RF-34
+- [x] Seeder diperbarui dan dijalankan dua kali (A-10), database buangan
+- [x] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` OK)
+- [ ] UAT [`uat/M06-14.md`](uat/M06-14.md) Valid semua, perbaikan tertutup (langkah 1, 2, 4, 5 belum diuji di browser)
+- [x] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
 - [ ] PR di-merge ke `main`: #…
 
 **Prompt AI (salin):**

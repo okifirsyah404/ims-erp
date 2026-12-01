@@ -1,0 +1,145 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "34aee8b3-62af-4d67-a9ed-b740ade7aff5",
+  "prevIds": [
+    "4fb382fc-22d7-4b15-8d87-267853ebece9"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "finance",
+        "cash_bank_transactions",
+        "reversal_reason"
+      ],
+      "writes": [
+        "s|col|finance.cash_bank_transactions.reversal_reason",
+        "n|col|finance.cash_bank_transactions.reversal_reason",
+        "e|col|finance.cash_bank_transactions.reversal_reason"
+      ],
+      "reads": [
+        "n|tbl|finance.cash_bank_transactions",
+        "n|sch|finance"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "finance",
+        "cash_bank_transactions",
+        "reversed_by"
+      ],
+      "writes": [
+        "s|col|finance.cash_bank_transactions.reversed_by",
+        "n|col|finance.cash_bank_transactions.reversed_by",
+        "e|col|finance.cash_bank_transactions.reversed_by"
+      ],
+      "reads": [
+        "n|tbl|finance.cash_bank_transactions",
+        "n|sch|finance"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "finance",
+        "cash_bank_transactions",
+        "reversed_at"
+      ],
+      "writes": [
+        "s|col|finance.cash_bank_transactions.reversed_at",
+        "n|col|finance.cash_bank_transactions.reversed_at",
+        "e|col|finance.cash_bank_transactions.reversed_at"
+      ],
+      "reads": [
+        "n|tbl|finance.cash_bank_transactions",
+        "n|sch|finance"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "finance",
+        "cash_bank_transactions"
+      ],
+      "writes": [
+        "s|ck|finance.cash_bank_transactions.cash_bank_transactions_reversal_reason_check",
+        "n|ck|finance.cash_bank_transactions.cash_bank_transactions_reversal_reason_check",
+        "e|ck|finance.cash_bank_transactions.cash_bank_transactions_reversal_reason_check",
+        "n|con|finance.cash_bank_transactions.cash_bank_transactions_reversal_reason_check"
+      ],
+      "reads": [
+        "n|tbl|finance.cash_bank_transactions",
+        "n|sch|finance",
+        "n|col|finance.cash_bank_transactions.status",
+        "n|col|finance.cash_bank_transactions.reversal_reason"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "finance",
+        "table": "cash_bank_transactions",
+        "name": "reversal_reason",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "finance",
+        "table": "cash_bank_transactions",
+        "name": "reversed_by",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "finance",
+        "table": "cash_bank_transactions",
+        "name": "reversed_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "finance",
+        "table": "cash_bank_transactions",
+        "name": "cash_bank_transactions_reversal_reason_check",
+        "value": "status <> 'reversed' OR reversal_reason IS NOT NULL",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

@@ -247,6 +247,28 @@ export const myLeaveBalancesQueryOptions = queryOptions({
 	queryFn: () => getData<TMyLeaveBalance[]>('/human-resources/me/leave-balances'),
 });
 
+/** M09-18 (KL-4): one of the caller's freelance wages and whether it is paid. */
+export type TMyFreelanceWage = {
+	id: string;
+	rateType: 'daily' | 'lump_sum';
+	status: 'recorded' | 'paid' | 'void';
+	amount: number;
+	validDays: number;
+	dailyRate: number | null;
+	periodFrom: string | null;
+	periodTo: string | null;
+	description: string | null;
+	paidAt: string | null;
+	voidReason: string | null;
+	days: { workDate: string; amount: number; projectCodes: string }[];
+};
+
+export const myFreelanceWagesQueryOptions = (page = 1) =>
+	queryOptions({
+		queryKey: ['employee-portal', 'freelance-wages', page] as const,
+		queryFn: () => getPaginated<TMyFreelanceWage>(`/human-resources/me/freelance-wages${query({ page, limit: 20 })}`),
+	});
+
 export const myLeaveListQueryOptions = (period?: string) =>
 	queryOptions({
 		queryKey: ['employee-portal', 'leave', 'list', period ?? 'all'] as const,

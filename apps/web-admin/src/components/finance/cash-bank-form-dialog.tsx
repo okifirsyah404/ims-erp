@@ -26,6 +26,7 @@ import {
 	toMinor,
 	type TCashBankAccount,
 } from '@/lib/finance-api';
+import { minorToRupiah } from '@/lib/format';
 import { AccountCombobox } from './account-combobox';
 import { POSTABLE_ACCOUNT_FILTER } from './account-picker';
 
@@ -100,7 +101,7 @@ export function CashBankFormDialog({
 	const [invoiceUsage, setInvoiceUsage] = useState(account?.invoiceUsage ?? NONE);
 	const [isPrimary, setIsPrimary] = useState(account?.isPrimary ?? false);
 	const [openingBalance, setOpeningBalance] = useState(
-		account ? String(account.openingBalance / 100) : '',
+		account ? minorToRupiah(account.openingBalance) : '',
 	);
 	const [glAccountId, setGlAccountId] = useState(account?.glAccountId ?? NONE);
 

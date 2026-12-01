@@ -279,6 +279,33 @@ export const cashBankMovementSchema = z.object({
 });
 
 /**
+ * Fund transfer between two treasury accounts (M09-15): one journal, an
+ * `out` movement on the source and an `in` movement on the destination.
+ */
+export const cashBankTransferSchema = z
+	.object({
+		fromAccountId: z.string().uuid(),
+		toAccountId: z.string().uuid(),
+		transactionDate: isoDate,
+		amount: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
+		description: z.string().max(500).nullish().transform((v) => v ?? null),
+		referenceNumber: z.string().max(100).nullish().transform((v) => v ?? null),
+	})
+	.refine((data) => data.fromAccountId !== data.toAccountId, {
+		message: 'Source and destination must be different accounts',
+		path: ['toAccountId'],
+	});
+
+/**
+ * Cancelling a manual movement (M09-16). The 10-500 character rule lives in
+ * the service so the client gets its own translated message; this only
+ * bounds the payload.
+ */
+export const cashBankReversalSchema = z.object({
+	reason: z.string().max(2000),
+});
+
+/**
  * Window for the dashboard's cash in/out aggregate (M01, ERP-0113).
  *
  * @remarks

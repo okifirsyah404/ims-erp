@@ -59,7 +59,6 @@ const nav_: Record<keyof typeof nav, string> = {
 	'item.assetCategories': 'Kategori Aset',
 	'item.toolSets': 'Set Peralatan',
 	'item.disposals': 'Penghapusan Aset',
-	'item.depreciation': 'Penyusutan',
 	'item.projects': 'Proyek',
 	'item.tickets': 'Tiket',
 	'item.warranty': 'Garansi',
@@ -159,6 +158,7 @@ const nav_: Record<keyof typeof nav, string> = {
 	'item.projectBudgets': 'Anggaran proyek',
 	'item.termTemplates': 'Template Syarat',
 	'item.workReports': 'Laporan kerja',
+	'item.freelanceWages': 'Rekap upah',
 	// Keterangan menu (RF-28, M10-1): untuk apa setiap menu.
 	'hint.taxTypes': 'Master tarif pajak per kode dan tanggal berlaku',
 	'hint.taxRecords': 'Kertas kerja pajak bulanan per jenis pajak',
@@ -166,6 +166,8 @@ const nav_: Record<keyof typeof nav, string> = {
 	'hint.taxWithholding': 'Pajak yang dipotong saat pembayaran, dengan data Coretax',
 	'hint.taxPph21': 'Tabel PTKP, TER, dan Pasal 17 untuk penggajian',
 	'hint.taxCorrections': 'Koreksi bertanda dan bukti untuk catatan pajak terverifikasi',
+	'hint.fixedAssets': 'Kapitalisasi aset dan jalankan penyusutan bulanan yang memposting jurnal',
+	'hint.cashBank': 'Akun kas dan bank, mutasi, dan saldonya; batalkan mutasi manual yang salah dengan alasan',
 };
 
 export default nav_;

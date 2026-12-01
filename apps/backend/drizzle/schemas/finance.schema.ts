@@ -764,6 +764,10 @@ export const cashBankTransactions = financeSchema.table(
 		balanceAfter: moneyAmount('balance_after'),
 		postedBy: text('posted_by'),
 		postedAt: unixTimestampNullable('posted_at'),
+		/** M09-16: why a manual movement was cancelled; required once reversed. */
+		reversalReason: text('reversal_reason'),
+		reversedBy: text('reversed_by'),
+		reversedAt: unixTimestampNullable('reversed_at'),
 		...timestamps,
 	},
 	(table) => [
@@ -786,6 +790,10 @@ export const cashBankTransactions = financeSchema.table(
 		check(
 			'cash_bank_transactions_status_check',
 			sql`status IN ('draft', 'posted', 'reversed')`,
+		),
+		check(
+			'cash_bank_transactions_reversal_reason_check',
+			sql`status <> 'reversed' OR reversal_reason IS NOT NULL`,
 		),
 	],
 );

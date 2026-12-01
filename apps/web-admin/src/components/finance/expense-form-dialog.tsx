@@ -30,6 +30,7 @@ import {
 	updateExpenseClaim,
 	type TExpenseClaimDetail,
 } from '@/lib/finance-api';
+import { formatAmount, minorToRupiah } from '@/lib/format';
 import { employeePickerQueryOptions, type TEmployeePickerRow } from '@/lib/hr-api';
 import { AccountCombobox } from './account-combobox';
 import { EXPENSE_ACCOUNT_FILTER } from './account-picker';
@@ -58,7 +59,7 @@ const newLine = (): TLineDraft => ({
 	taxAmount: '',
 });
 
-const money = (minor: number) => (minor / 100).toLocaleString();
+const money = (minor: number) => formatAmount(minor);
 
 /** Create/edit dialog for an expense claim, with its line editor (ERP-0013). */
 export function ExpenseFormDialog(props: {
@@ -94,8 +95,8 @@ function ExpenseFormBody(props: {
 					expenseDate: item.expenseDate ?? today(),
 					categoryCode: item.categoryCode ?? '',
 					description: item.description ?? '',
-					amount: String(item.amount / 100),
-					taxAmount: item.taxAmount ? String(item.taxAmount / 100) : '',
+					amount: minorToRupiah(item.amount),
+					taxAmount: item.taxAmount ? minorToRupiah(item.taxAmount) : '',
 				}))
 			: [newLine()],
 	);

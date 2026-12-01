@@ -40,13 +40,14 @@ import {
 	executeDisposal,
 	approveDisposal,
 	cancelDisposal,
-	formatMoney,
 	requestDisposal,
 	assetsQueryOptions,
 	type TAssetDisposal,
 	type TDisposalMethod,
 } from '@/lib/asset-api';
+import { formatIdr, rupiahToMinor } from '@/lib/format';
 import { usePermission } from '@/lib/use-permission';
+import { Field, FieldDescription } from '@ims-erp/ui/components/field';
 
 /** The route API for `/assets/disposals` (validated search params). */
 const routeApi = getRouteApi('/_authed/assets/disposals/');
@@ -76,13 +77,22 @@ export function AssetDisposalList() {
 		await queryClient.invalidateQueries({ queryKey: ['assets'] });
 	};
 
+	/**
+	 * M06-6 (OD6): approving or executing a disposal of a borrowed asset fails
+	 * after the server cancelled it, so the list is refreshed on error too.
+	 */
+	const failAndRefresh = async (mutationError: Error) => {
+		toast.error(mutationError.message);
+		await invalidate();
+	};
+
 	const approve = useMutation({
 		mutationFn: approveDisposal,
 		onSuccess: async () => {
 			toast.success(t('assets:disposals.approved'));
 			await invalidate();
 		},
-		onError: (mutationError: Error) => toast.error(mutationError.message),
+		onError: failAndRefresh,
 	});
 	const execute = useMutation({
 		mutationFn: executeDisposal,
@@ -90,7 +100,7 @@ export function AssetDisposalList() {
 			toast.success(t('assets:disposals.executed'));
 			await invalidate();
 		},
-		onError: (mutationError: Error) => toast.error(mutationError.message),
+		onError: failAndRefresh,
 	});
 	const cancel = useMutation({
 		mutationFn: cancelDisposal,
@@ -128,8 +138,7 @@ export function AssetDisposalList() {
 			{
 				id: 'proceeds',
 				header: t('assets:disposals.proceeds'),
-				cell: ({ row }) =>
-					formatMoney(row.original.proceedsAmount, row.original.currencyCode),
+				cell: ({ row }) => formatIdr(row.original.proceedsAmount),
 			},
 			{
 				id: 'actions',
@@ -250,7 +259,7 @@ function RequestDisposalDialog({ onClose }: { onClose: () => void }) {
 		mutationFn: () =>
 			requestDisposal(assetId, {
 				disposalMethod: method,
-				proceedsAmount: Number(proceeds) || 0,
+				proceedsAmount: rupiahToMinor(proceeds) || 0,
 			}),
 		onSuccess: async () => {
 			toast.success(t('disposalRequested'));
@@ -295,11 +304,14 @@ function RequestDisposalDialog({ onClose }: { onClose: () => void }) {
 							))}
 						</SelectContent>
 					</Select>
-					<MoneyInput
-						placeholder={t('form.proceedsAmount')}
-						value={proceeds}
-						onValueChange={setProceeds}
-					/>
+					<Field>
+						<MoneyInput
+							placeholder={t('form.proceedsAmount')}
+							value={proceeds}
+							onValueChange={setProceeds}
+						/>
+						<FieldDescription>{t('form.proceedsHint')}</FieldDescription>
+					</Field>
 				</div>
 				<DialogFooter>
 					<Button variant='outline' onClick={onClose}>

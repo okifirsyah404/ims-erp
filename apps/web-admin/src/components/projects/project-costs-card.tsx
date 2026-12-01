@@ -27,6 +27,7 @@ import { toast } from '@/components/toast';
 import {
 	formatBusinessDate,
 	formatIdr,
+	rupiahToMinor,
 	todayBusinessDate,
 } from '@/lib/format';
 import {
@@ -166,7 +167,8 @@ export function ProjectCostsCard({ project }: { project: TProjectDetail & { cost
 								label: t('projects:costs.void'),
 								icon: Ban,
 								destructive: true,
-								hidden: !(active && canRecord && !row.original.voidedAt),
+								// M09-18: a labor cost is voided with its freelance wage, not here.
+								hidden: !(active && canRecord && !row.original.voidedAt && row.original.category !== 'labor'),
 								onSelect: () => {
 									const reason = window.prompt(t('projects:costs.voidReason'));
 									if (reason?.trim()) {
@@ -266,7 +268,7 @@ export function ProjectCostsCard({ project }: { project: TProjectDetail & { cost
 									employeeId: employeeId || null,
 									costDate,
 									// Rupiah as typed → IDR minor units (ADR-0002).
-									amount: Math.round(Number(amount) * 100),
+									amount: rupiahToMinor(amount),
 									description: description.trim(),
 									receipt,
 									paymentSource,

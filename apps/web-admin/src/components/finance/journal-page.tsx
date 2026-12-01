@@ -32,6 +32,7 @@ import {
 	type TJournalStatus,
 	voidJournalEntry,
 } from '@/lib/finance-api';
+import { formatAmount } from '@/lib/format';
 import { usePermission } from '@/lib/use-permission';
 import { JournalEntryDialog } from './journal-entry-dialog';
 import { ReasonDialog } from './reason-dialog';
@@ -139,7 +140,7 @@ export function JournalPage() {
 				id: 'amount',
 				header: t('finance:common.amount'),
 				meta: { align: 'right' },
-				cell: ({ row }) => (row.original.totalDebit / 100).toLocaleString(),
+				cell: ({ row }) => formatAmount(row.original.totalDebit),
 			},
 			{
 				id: 'status',

@@ -1,11 +1,12 @@
 import { inject, injectable } from 'tsyringe';
 import type { BunSQLDatabase } from 'drizzle-orm/bun-sql/postgres';
-import { and, count, eq, ilike, inArray, isNull, or } from 'drizzle-orm';
+import { and, count, eq, gt, ilike, inArray, isNull, notInArray, or } from 'drizzle-orm';
 import type { TPaginationResult } from '@ims-erp/common';
 import { paginationResult } from '@utils/pagination.util';
 import { DRIZZLE_TOKEN } from '@di/provider';
 import {
 	borrowingItems,
+	itemCategories,
 	items,
 	maintenances,
 	type TItemInsert,
@@ -14,6 +15,7 @@ import {
 import type { TTx } from '@drizzle/types';
 import type {
 	IItemRepository,
+	TDepreciableItem,
 	TItemCreateData,
 	TItemPaginationRequest,
 	TItemUpdateData,
@@ -188,6 +190,36 @@ export class ItemRepository implements IItemRepository {
 				),
 			)
 			.groupBy(items.warehouseId);
+	}
+
+	/** @inheritdoc */
+	async listDepreciable(organizationId: string, tx?: TTx): Promise<TDepreciableItem[]> {
+		const db = tx ?? this.database;
+		const rows = await db
+			.select({
+				item: items,
+				categoryDefaultUsefulLifeMonths: itemCategories.defaultUsefulLifeMonths,
+				categoryDefaultDepreciationMethod: itemCategories.defaultDepreciationMethod,
+			})
+			.from(items)
+			.leftJoin(
+				itemCategories,
+				and(eq(itemCategories.id, items.itemCategoryId), isNull(itemCategories.deletedAt)),
+			)
+			.where(
+				and(
+					eq(items.organizationId, organizationId),
+					isNull(items.deletedAt),
+					gt(items.acquisitionCost, 0),
+					notInArray(items.status, ['disposed', 'lost']),
+				),
+			)
+			.orderBy(items.code);
+		return rows.map((row) => ({
+			...row.item,
+			categoryDefaultUsefulLifeMonths: row.categoryDefaultUsefulLifeMonths,
+			categoryDefaultDepreciationMethod: row.categoryDefaultDepreciationMethod,
+		}));
 	}
 }
 

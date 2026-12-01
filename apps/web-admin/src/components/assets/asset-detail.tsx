@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Badge } from '@ims-erp/ui/components/badge';
@@ -8,6 +8,7 @@ import {
 	Card,
 	CardAction,
 	CardContent,
+	CardDescription,
 	CardHeader,
 	CardTitle,
 } from '@ims-erp/ui/components/card';
@@ -28,11 +29,11 @@ import { toast } from '@/components/toast';
 import {
 	assetDepreciationsQueryOptions,
 	assetDetailQueryOptions,
-	formatMoney,
 	placeAsset,
 	transferAsset,
 	type TAssetCore,
 } from '@/lib/asset-api';
+import { formatIdr } from '@/lib/format';
 import { linkedWarehousesQueryOptions } from '@/lib/warehouse-api';
 import { usePermission } from '@/lib/use-permission';
 
@@ -50,7 +51,8 @@ export function AssetDetail({ assetId }: { assetId: string }) {
 		...assetDetailQueryOptions(assetId),
 		placeholderData: (previous) => previous,
 	});
-	// Depreciation is finance-owned now, so it is its own endpoint.
+	// Depreciation is finance-owned, so it is its own endpoint. Read only:
+	// the monthly run in Finance -> Fixed assets is the one writer (M06-14).
 	const depreciations = useQuery(assetDepreciationsQueryOptions(assetId));
 
 	if (isError) {
@@ -130,7 +132,7 @@ export function AssetDetail({ assetId }: { assetId: string }) {
 						</CardTitle>
 					</CardHeader>
 					<CardContent className='text-lg font-semibold'>
-						{formatMoney(asset.bookValue, asset.currencyCode)}
+						{formatIdr(asset.bookValue)}
 					</CardContent>
 				</Card>
 				<Card>
@@ -176,16 +178,22 @@ export function AssetDetail({ assetId }: { assetId: string }) {
 					rows={history.maintenances.map((maintenance) => ({
 						id: maintenance.id,
 						left: `${maintenance.code} · ${t(`assets:maintenanceType.${maintenance.maintenanceType}`)}`,
-						right: formatMoney(maintenance.cost, maintenance.currencyCode),
+						right: formatIdr(maintenance.cost),
 					}))}
 				/>
 				<HistorySection
 					title={t('assets:detail.depreciations')}
+					hint={t('assets:detail.depreciationsHint')}
+					action={
+						<Button variant='link' size='sm' render={<Link to='/finance/fixed-assets' />}>
+							{t('assets:detail.openFixedAssets')}
+						</Button>
+					}
 					empty={t('assets:detail.noHistory')}
 					rows={(depreciations.data?.rows ?? []).map((entry) => ({
 						id: entry.id,
 						left: `${entry.periodYear}-${String(entry.periodMonth).padStart(2, '0')}`,
-						right: formatMoney(entry.depreciationAmount, entry.currencyCode),
+						right: formatIdr(entry.depreciationAmount),
 					}))}
 				/>
 				<HistorySection
@@ -379,15 +387,22 @@ function HistorySection({
 	title,
 	empty,
 	rows,
+	hint,
+	action,
 }: {
 	title: string;
 	empty: string;
 	rows: Array<{ id: string; left: string; right: string }>;
+	/** RF-29: one line under the title explaining the section. */
+	hint?: string;
+	action?: ReactNode;
 }) {
 	return (
 		<Card>
 			<CardHeader>
 				<CardTitle className='text-sm'>{title}</CardTitle>
+				{hint ? <CardDescription>{hint}</CardDescription> : null}
+				{action ? <CardAction>{action}</CardAction> : null}
 			</CardHeader>
 			<CardContent>
 				{rows.length === 0 ? (

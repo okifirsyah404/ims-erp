@@ -16,7 +16,6 @@ const assets = {
 	'register.includeArchived': 'Sertakan yang diarsipkan',
 	'register.filterAllStatuses': 'Semua status',
 	'register.filterAllTypes': 'Semua tipe',
-	'register.code': 'Kode',
 	'register.name': 'Nama',
 	'register.status': 'Status',
 	'register.condition': 'Kondisi',
@@ -36,6 +35,9 @@ const assets = {
 	'detail.conditionChecks': 'Pemeriksaan kondisi',
 	'detail.maintenances': 'Catatan servis',
 	'detail.depreciations': 'Penyusutan',
+	'detail.depreciationsHint':
+		'Hanya dibaca. Penyusutan punya satu jalur: Keuangan menjalankannya setiap bulan untuk semua aset dan jurnalnya ikut terposting.',
+	'detail.openFixedAssets': 'Buka Keuangan → Aset tetap',
 	'detail.documents': 'Dokumen',
 	'detail.noHistory': 'Belum ada catatan.',
 	'detail.borrow': 'Pinjamkan',
@@ -66,15 +68,18 @@ const assets = {
 	'form.saving': 'Menyimpan.',
 	'form.deactivateTitle': 'Nonaktifkan aset',
 	'form.deactivateDescription':
-		'Aset diparkir; alasan wajib diisi (audit).',
+		'Aset diparkir; alasan wajib diisi (audit). Aset yang sedang dipinjam tidak bisa dinonaktifkan; kembalikan dulu.',
 	'form.reason': 'Alasan',
 	'form.reasonPlaceholder': 'Mengapa aset ini dinonaktifkan?',
 	'form.deactivate': 'Nonaktifkan',
 	'form.deactivating': 'Menonaktifkan.',
 	'form.disposeTitle': 'Ajukan penghapusan',
 	'form.disposeDescription':
-		'Penghapusan dibuat sebagai draf; persetujuan dan eksekusi menyusul.',
+		'Penghapusan dibuat sebagai draf; persetujuan dan eksekusi menyusul. Aset yang sedang dipinjam tidak bisa diajukan; bila aset dipinjam sebelum disetujui atau dieksekusi, penghapusan dibatalkan otomatis.',
 	'form.proceedsAmount': 'Hasil penjualan',
+	'form.proceedsHint':
+		'Hasil penjualan dalam rupiah, misalnya 500.000. Isi 0 bila aset dibuang atau disumbangkan. Keuangan memposting jumlah yang sama ke jurnal.',
+	'form.moneyHint': 'Dalam rupiah, misalnya 2.500.000 atau 2.500.000,50. Paling banyak dua angka di belakang koma (sen).',
 	'form.dispose': 'Buat penghapusan',
 	'form.cancel': 'Batal',
 
@@ -105,18 +110,6 @@ const assets = {
 	'service.date': 'Tanggal',
 	'service.cost': 'Biaya',
 	'service.status': 'Status',
-
-	// Depreciation page.
-	'depreciation.title': 'Penyusutan',
-	'depreciation.description':
-		'Entri penyusutan bulanan manual (log gaya keuangan).',
-	'depreciation.empty': 'Belum ada entri penyusutan.',
-	'depreciation.emptyTitle': 'Belum ada apa pun di sini',
-	'depreciation.period': 'Periode',
-	'depreciation.record': 'Catat entri',
-	'depreciation.periodYear': 'Tahun',
-	'depreciation.periodMonth': 'Bulan',
-	'depreciation.depreciationAmount': 'Jumlah penyusutan',
 
 	// Tool sets page.
 	'toolSets.title': 'Set Perkakas',
@@ -209,7 +202,6 @@ const assets = {
 	'deactivated': 'Aset dinonaktifkan.',
 	'reactivated': 'Aset diaktifkan kembali.',
 	'archived': 'Aset diarsipkan.',
-	'depreciated': 'Penyusutan dicatat.',
 	'serviced': 'Catatan servis disimpan.',
 	'disposalRequested': 'Penghapusan diajukan.',
 // Borrowing (S4)

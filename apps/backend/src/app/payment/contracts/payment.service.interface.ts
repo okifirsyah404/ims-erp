@@ -21,7 +21,14 @@ export type TCreatePaymentInput = {
 
 /** What a payment settles: a payable document and the amount applied to it. */
 export type TAllocationInput = {
-	payableType: 'sale_invoice' | 'supplier_bill' | 'employee_advance' | 'expense_claim' | 'expense_settlement' | 'employee_salary_record';
+	payableType:
+		| 'sale_invoice'
+		| 'supplier_bill'
+		| 'employee_advance'
+		| 'expense_claim'
+		| 'expense_settlement'
+		| 'employee_salary_record'
+		| 'freelance_wage';
 	payableId: string;
 	amount: number;
 };
@@ -56,4 +63,16 @@ export interface IPaymentService {
 	approve(ctx: TPaymentActionContext, id: string): Promise<TPaymentSelect>;
 	void(ctx: TPaymentActionContext, id: string, reason: string): Promise<TPaymentSelect>;
 	execute(ctx: TPaymentActionContext, id: string): Promise<TPaymentSelect>;
+	/**
+	 * M09-18: creates, approves and executes a payment inside the caller's
+	 * transaction (the one-click freelance wage payment). The audit rows mark
+	 * it self-approved; the requester is the approver and executor.
+	 */
+	payNow(ctx: TPaymentActionContext, input: TCreatePaymentInput, allocations: TAllocationInput[], tx: unknown): Promise<TPaymentSelect>;
+	/**
+	 * M09-18: reverses an executed freelance wage payment inside the caller's
+	 * transaction: the mirrored cash movement (money back into the account,
+	 * against the wage payable) and status `reversed`.
+	 */
+	reverseFreelanceWagePayment(ctx: TPaymentActionContext, id: string, reason: string, tx: unknown): Promise<TPaymentSelect>;
 }

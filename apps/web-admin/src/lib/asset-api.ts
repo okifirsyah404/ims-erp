@@ -9,7 +9,8 @@ import { queryOptions } from '@tanstack/react-query';
  * API client for the asset register: physical tool/asset units owned by the
  * inventory module (`/inventory/items*`, `/inventory/item-categories*`,
  * `/inventory/tool-sets*`, `/inventory/disposals*`) plus the finance-owned
- * depreciation log (`/finance/depreciations`).
+ * depreciation log (`/finance/depreciations`, read only: the monthly run in
+ * Finance -> Fixed assets is the one writer, M06-14).
  *
  * @remarks
  * Tenant scope comes from the caller's active organization server-side.
@@ -515,17 +516,6 @@ export function assetDepreciationsQueryOptions(itemId: string) {
 	});
 }
 
-/** Records one period's entry; idempotent per item and period (D14). */
-export function recordDepreciation(
-	itemId: string,
-	input: { periodYear: number; periodMonth: number; depreciationAmount: number },
-) {
-	return sendData<TAssetDepreciation>('/finance/depreciations', 'POST', {
-		itemId,
-		...input,
-	});
-}
-
 /* ------------------------------- disposals ----------------------------- */
 
 export function requestDisposal(
@@ -599,15 +589,6 @@ export function addToolSetItem(toolSetId: string, itemId: string) {
 /** Removes one tool-set row (`rowId` is the `tool_set_items.id`, not the item id). */
 export function removeToolSetItem(toolSetId: string, rowId: string) {
 	return sendData<void>(`/inventory/tool-sets/${toolSetId}/items/${rowId}`, 'DELETE');
-}
-
-/** Formats an integer minor-unit amount for display. */
-export function formatMoney(amount: number, currencyCode = 'IDR'): string {
-	return new Intl.NumberFormat('id-ID', {
-		style: 'currency',
-		currency: currencyCode,
-		maximumFractionDigits: 0,
-	}).format(amount);
 }
 
 export type { ListMeta };

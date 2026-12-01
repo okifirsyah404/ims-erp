@@ -3323,6 +3323,180 @@ layar belum dilihat. Peta kode no. 23 🔄.
   untuk email tersebut.
 - Login Google portal pelanggan (Dafrin) tidak diubah.
 
+## 2026-12-01 - M06-6 aset dipinjam tidak bisa dinonaktifkan atau dihapus
+
+- ERP-0227 (ERP-0225 sudah dipakai M06-3), PR #233, branch
+  `fix/erp-0225-m06-6-borrowed-asset-guard`. Aset yang
+  sedang dipinjam ditolak saat Nonaktifkan dan Ajukan penghapusan dengan pesan
+  "Aset sedang dipinjam. Kembalikan dulu sebelum dinonaktifkan atau diajukan
+  penghapusan." (OD6).
+- Keputusan tambahan di sesi kerja (melebihi "Seharusnya" yang hanya
+  menolak): bila aset dipinjam setelah penghapusan diajukan, Setujui dan
+  Eksekusi membatalkan penghapusan otomatis, mencatatnya di Log Audit
+  ("Penghapusan aset dibatalkan otomatis (aset dipinjam)"), dan menampilkan
+  "Aset sedang dipinjam, jadi penghapusan ini dibatalkan otomatis."
+  **Perlu diberitahukan ke Pemilik.**
+- Dialog Nonaktifkan dan Ajukan penghapusan menyebut aturan ini sebelum
+  diisi. Tanpa migrasi; seeder tidak berubah (`AST-SEED-001` sudah dipinjam).
+- UAT Valid lewat test; browser tidak dijalankan atas permintaan.
+- Sisa: aset dengan penghapusan terbuka masih bisa dipinjam (sisi
+  peminjaman, tugas baru bila diinginkan).
+
+## 2026-12-01 - M06-3 sen di penyimpanan, rupiah di layar (diperluas)
+
+- Dikerjakan Dafrin untuk Oki (ERP-0225, branch `feat/erp-0225-m06-3-money-rupiah`).
+  Sesi grill dengan programmer B memperluas tugas ke seluruh aplikasi
+  (keputusan T-8, ADR-0032): penyimpanan tetap integer sen, hanya IDR, semua
+  konversi dan format lewat modul baru `@ims-erp/common/money` (dinero.js
+  2.0.2).
+- Aset: nilai buku, biaya servis, penyusutan, dan hasil penjualan kini tampil
+  `Rp 2.500.000,00` (dulu sen tampil sebagai rupiah). Hasil penjualan dan
+  penyusutan manual dikirim dalam sen. Isian uang aset diberi teks bantuan.
+- Semua formatter/parser uang lokal di web-admin (sekitar 45 file), portal
+  karyawan, situs publik, dan portal pelanggan memakai helper bersama.
+  Tampilan dokumen cetak dan situs publik tidak berubah; tabel yang dulu
+  mengikuti bahasa browser kini selalu format Indonesia.
+- Seeder aset, produk, dan PO demo menulis nilai lewat `rupiah(...)`;
+  database dev lama ikut dikoreksi saat `drizzle:seed` berikutnya. Diuji di
+  database buangan: seed 3× (koreksi, lalu tanpa perubahan).
+- Pembulatan belum diubah. Hitungan (half-even, pajak sampai sen, pengecualian
+  PPh 21/BPJS/gateway) dipindah ke tugas baru M06-15. T-5 diubah: pajak sampai
+  sen. Pemilik dan Aqim perlu diberi tahu sebelum M06-15 di-merge.
+- UAT browser belum dijalankan (atas keputusan programmer B); status 🔄/🧪.
+
+## 2026-12-01 - M06-14 satu jalur penyusutan
+
+- Dikerjakan Dafrin untuk Oki (ERP-0228, branch
+  `feat/erp-0228-m06-14-one-depreciation-path`). Penyusutan kini hanya lewat
+  Keuangan → Aset tetap → Jalankan penyusutan, yang memposting jurnal (KF-A1).
+- **Keputusan baru grill 01/12 (programmer B), mengubah rancangan:**
+  - Q1: entri manual (`POST /finance/depreciations`) dihapus total.
+  - Q2: halaman dan menu Aset & Peralatan → Penyusutan dihapus (bukan
+    dijadikan baca saja). `menu-dan-form-per-role.md` baris menu, MN2, dan form
+    "Catat penyusutan manual" dicoret.
+  - Q4/Q10/Q11: run mencakup **semua aset register** yang punya harga
+    perolehan dan tidak dilepas/hilang. Aset yang belum punya buku aset tetap
+    dikapitalisasi otomatis dalam run yang sama.
+  - Q13: jurnal kapitalisasi otomatis bertanggal akhir bulan run; penyusutan
+    mulai bulan itu, bulan lampau tidak dikejar. Akun lawan: aturan posting
+    baru "Lawan kapitalisasi" (bawaan 3-1000 Modal Disetor, bisa diubah).
+  - Q12: umur manfaat kosong memakai bawaan kategori; aset yang tetap tidak
+    bisa disusutkan disebut di layar dengan alasannya (tidak dilewati diam-diam).
+  - Q3/Q15: entri bulan itu yang belum berjurnal (sisa entri manual lama)
+    dimasukkan ke jurnal run tanpa menurunkan nilai buku lagi.
+  - Q5/Q16: seeder mengkapitalisasi AST-SEED-006 per 2026-11-01 dengan jurnal;
+    kategori TOOLS/EQUIP diberi umur bawaan 48/60 bulan.
+  - **Perlu diberitahukan ke Pemilik** (menu hilang; akun Modal Disetor
+    dipakai sebagai lawan kapitalisasi otomatis).
+- Detail aset tetap menampilkan riwayat penyusutan (baca saja) dengan tautan ke
+  Keuangan → Aset tetap. Tanpa migrasi; `docs.dbml` hanya catatan tabel.
+- Diuji di database buangan: seed dua kali, run November (5 aset disusutkan, 4
+  dikapitalisasi otomatis, 0 entri tanpa jurnal), seed ketiga tidak mengubah
+  nilai buku (perbaikan: koreksi biaya seeder M06-3 dulu mereset nilai buku).
+- Organisasi tunggal (K12) tidak mengubah apa pun.
+- UAT browser belum dijalankan (atas keputusan programmer B); status 🔄, lalu
+  🧪 setelah merge.
+
+## 2026-12-01 - M09-15 pindah dana antar kas/bank
+
+- Tugas Oki M09-15 (KF-K1), ERP-0229, branch
+  `feat/erp-0229-m09-15-cash-transfer`. Keuangan → Kas & Bank → **Pindah
+  dana** (header kartu Mutasi) memindahkan uang antar dua akun kas/bank:
+  satu jurnal (DR GL tujuan / CR GL asal) dan dua mutasi (keluar di asal,
+  masuk di tujuan) dalam satu transaksi.
+- **Jawaban grill 01/12 (opencode question):**
+  - Pasangan mutasi memakai kolom yang sudah ada: `source_type =
+    'cash_transfer'` + `source_id` (id transfer) yang sama. Tanpa migrasi;
+    `docs.dbml` hanya catatan.
+  - Ditolak: akun asal = tujuan, kedua akun tertaut ke GL yang sama, akun
+    tanpa tautan GL atau nonaktif, jumlah melebihi saldo asal. Kedua akun
+    dikunci `FOR UPDATE` sebelum saldo dibaca.
+  - Keterangan opsional; bila kosong menjadi `Transfer {kode asal} → {kode
+    tujuan}`, sama di kedua mutasi dan jurnal. Ada isian No. referensi.
+  - Ringkasan kas masuk/keluar dasbor **tetap** menghitung pindah dana.
+  - Tabel mutasi diberi kolom Akun dan lencana Pindah dana.
+  - Endpoint `POST /finance/cash-banks/transfers` (`cash_bank:create`) di
+    `ledger.controller.ts` (rute kas/bank ada di sana, bukan di
+    `finance-operations.controller.ts` seperti tertulis di peta kode).
+- Seeder `cash-transfer-demo.seeder.ts`: setoran modal Rp 20.000.000 ke CASH
+  (2026-11-02), lalu pindah dana Rp 5.000.000 CASH → BANK-BCA (2026-11-03);
+  diuji dua kali di database buangan (2 lalu 0 baris).
+- Organisasi tunggal (K12) tidak mengubah apa pun.
+- UAT browser belum dijalankan (atas permintaan); status 🔄, lalu 🧪 setelah
+  merge. M09-16 nanti perlu membatalkan kedua sisi pindah dana lewat
+  `source_id` yang sama.
+
+## 2026-12-01 - M09-16 batalkan transaksi kas/bank
+
+- Dikerjakan dengan AI untuk Oki (ERP-0230, branch
+  `feat/erp-0230-m09-16-cash-bank-reverse`). Mutasi kas/bank manual yang salah
+  bisa dibatalkan dengan alasan (KF-K2): status Dibatalkan, jurnal pembalik
+  otomatis, saldo kembali, tercatat di log audit.
+- **Keputusan grill 01/12 (Oki):**
+  - Q1: baris asli menjadi `reversed`; tidak ada baris mutasi lawan.
+  - Q2/Q16: hanya mutasi **manual**. Mutasi dari pembayaran, kuitansi,
+    settlement gateway, rekonsiliasi, pajak, dan gaji ditolak dan diarahkan ke
+    dokumennya (UAT 2). Baris lama tanpa sumber dinilai dari jurnalnya.
+  - Q4: kolom `reversal_reason`, `reversed_by`, `reversed_at` + CHECK alasan
+    wajib (migrasi `20261201034210_erp0230_cash_bank_reversal`).
+  - Q5/Q13: hak baru `cash_bank:reverse` untuk Pemilik dan Keuangan
+    (`packages/common`, bagian bersama K11: perlu ditinjau Dafrin).
+  - Q14/Q17: **semua** rute kas/bank pindah ke
+    `/finance/cash-banks/{accounts,transactions}` tanpa alias. Rute pembatalan
+    adalah `POST /finance/cash-banks/transactions/:id/reverse`.
+  - Q7: pembatalan juga ditolak bila mutasi sudah direkonsiliasi, akunnya
+    nonaktif, atau saldo akan menjadi negatif.
+  - Q8/Q9: tanggal jurnal pembalik otomatis; alasan 10–500 karakter.
+  - Q11/Q15: layar Jurnal tidak lagi bisa membalik jurnal milik mutasi
+    kas/bank (dulu mutasinya tetap "Diposting").
+  - Q10: seeder `SEED-M0916-01` (Diposting) dan `SEED-M0916-02` (Dibatalkan).
+- Teks bantuan: keterangan menu Kas & Bank, tooltip status (arti + langkah
+  berikutnya), ikon (i) kolom Saldo setelah, aturan alasan sebelum diisi.
+- Diuji di database buangan: migrasi dari nol, seed dua kali (2/1 lalu 0/0),
+  saldo dan jurnal dicek dengan SQL.
+- **Sinkron dengan `main` setelah M09-15 (ERP-0229) masuk:** M09-15 sudah
+  memakai `/finance/cash-banks/transfers`, jadi cocok dengan pindah rute.
+  Keputusan baru **Q19 (Oki):** pindah dana yang salah dibatalkan di Kas &
+  Bank **sebagai satu pasangan**. Batalkan salah satu baris maka kedua baris
+  (keluar dan masuk) menjadi Dibatalkan dengan alasan yang sama, jurnal
+  `cbt:` dibalik, saldo kedua akun kembali, dan tercatat satu log audit.
+  Ditolak bila salah satu baris sudah direkonsiliasi atau saldo akun tujuan
+  akan negatif. Layar Jurnal juga menolak membalik jurnal pindah dana.
+- Organisasi tunggal (K12) tidak mengubah apa pun.
+- UAT browser belum dijalankan (atas arahan Oki); status 🔄, lalu 🧪 setelah
+  merge.
+
+## 2026-12-01 - M09-18 pembayaran upah freelance
+
+- M09-18 (Oki, ERP-0231, branch `feat/erp-0231-m09-18-freelance-wage`): Bella
+  membayar upah freelance dari Rekap upah freelance (B-45) dan upah dicatat
+  sebagai biaya proyek, bukan slip gaji (KL-4).
+- **Keputusan grill 01/12 (programmer B, lewat opencode question), rinci di
+  `5-pengerjaan/uat/M09-18.md`:**
+  - Upah disimpan di HR: tabel baru `freelance_wages` + `freelance_wage_days`
+    (satu hari tidak pernah dibayar dua kali). Status Tercatat / Dibayar /
+    Dibatalkan.
+  - Bayar satu klik: upah, jurnal akrual (Dr Upah Tenaga Lepas Proyek / Cr
+    Utang Upah Tenaga Lepas), biaya proyek, dan pembayaran yang langsung
+    dieksekusi, dalam satu transaksi. Hak: izin pembayaran Keuangan.
+  - Harian: semua hari sah yang belum dibayar × tarif; hari dengan dua proyek
+    dibagi rata. Borongan: satu proyek + nilai + uraian per pembayaran.
+  - Kategori biaya proyek baru "Upah tenaga lepas" (`labor`), hanya dari upah;
+    tidak bisa dipilih di form biaya dan tidak bisa dibatalkan dari proyek.
+    **Perlu ditinjau Dafrin** (modul project).
+  - Akun 5-1500 dan 2-1610 adalah usulan; **perlu dikonfirmasi Bella** (bisa
+    diubah di Aturan posting).
+  - Batalkan upah yang sudah dibayar (dengan alasan) membalik kas, jurnal, dan
+    biaya proyek; hari-harinya bisa dibayar lagi.
+  - Portal karyawan: halaman "Rekap upah"; menu per jenis karyawan tetap PK-10.
+- Organisasi tunggal (K12): tabel baru tetap memakai `organization_id` yang
+  diisi organisasi tunggal, seperti tabel HR lain.
+- Diuji di database buangan: migrasi, seed dua kali (kedua 0 baris), lalu
+  skenario UAT lewat service nyata (bayar Ade 5 hari → biaya proyek +Rp
+  1.000.000 → portal Dibayar → bayar ulang ditolak → batalkan → bayar lagi).
+- UAT browser belum dijalankan (atas permintaan); status 🔄, lalu 🧪 setelah
+  merge.
+
 ## 2026-12-01 - M12-16 ekspor dan PDF laporan berkop
 
 - Dikerjakan Dafrin untuk Oki (ERP-0224). Tombol CSV di Laporan Keuangan

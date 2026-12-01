@@ -187,7 +187,9 @@ export class MonthEndCloseService {
 			);
 			// ERP-0144: employee payables (claims, advances, settlements) have no
 			// rollback yet; voiding would reverse the cash but leave them paid.
-			if (allocations.some((allocation) => ['expense_claim', 'employee_advance', 'expense_settlement'].includes(allocation.payableType))) {
+			// M09-18: a freelance wage payment is corrected by voiding the wage
+			// (it also reverses the accrual and the project costs).
+			if (allocations.some((allocation) => ['expense_claim', 'employee_advance', 'expense_settlement', 'freelance_wage'].includes(allocation.payableType))) {
 				throw new EmployeePaymentVoidError();
 			}
 			// ADR-0024 Q18: the direction is the ledger fact, not a type name.

@@ -15,6 +15,7 @@ import { PROJECT_STAGES } from '@drizzle/schemas/project.schema';
 import type { TOrderSelect } from '@drizzle/schemas/sale.schema';
 import type { IProjectRepository } from '../../src/app/project/contracts/project.repository.interface';
 import {
+	ProjectCostLaborError,
 	ProjectDealError,
 	ProjectEvidenceMissingError,
 	ProjectFileError,
@@ -25,6 +26,7 @@ import {
 } from '../../src/app/project/errors/project.errors';
 import { costBodySchema } from '../../src/app/project/contracts/project.contract';
 import { ProjectService, type TProjectContext } from '../../src/app/project/services/project.service';
+import { ProjectLookupService } from '../../src/app/project/services/project-lookup.service';
 
 const SO = '0190a1b2-0000-7000-8000-00000000a001';
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]);
@@ -152,6 +154,11 @@ function fakeRepository(): IProjectRepository {
 		async setCostJournal(costId: string, journalEntryId: string) {
 			const cost = costs.find((row) => row.id === costId);
 			if (cost) cost.journalEntryId = journalEntryId;
+		},
+		async voidLaborCostsByJournal(journalEntryId: string, actor: string, reason: string) {
+			const hits = costs.filter((row) => row.journalEntryId === journalEntryId && row.category === 'labor' && !row.voidedAt);
+			for (const cost of hits) Object.assign(cost, { voidedAt: new Date(), voidedBy: actor, voidReason: reason });
+			return hits.length;
 		},
 	};
 }
@@ -385,6 +392,27 @@ describe('projects', () => {
 		expect(cash.journalEntryId).toBe('je-2');
 		await service.voidCost(pm, project.id, cash.id, 'dobel');
 		expect(reversals).toEqual(['je-2']);
+	});
+
+	test('M09-18: a freelance wage is a labor cost of the project; it is voided with the wage, never from the project', async () => {
+		const project = await createProject();
+		const lookup = new ProjectLookupService(fakeRepository());
+		await lookup.recordLaborCosts(
+			[{ projectId: project.id, employeeId: EMP_BUDI, costDate: '2026-11-30', amount: 1_000_000_00, description: 'Upah lepas', journalEntryId: 'je-wage', actorUserId: 'bella' }],
+			{},
+		);
+		const detail = await service.get(pm, project.id);
+		expect(detail.costs).toMatchObject({ directTotal: 1_000_000_00 });
+		expect(detail.costs!.byCategory).toEqual([{ category: 'labor', total: 1_000_000_00 }]);
+		// Nothing is posted by the project: the wage's accrual journal is HR's.
+		expect(journals).toEqual([]);
+		const labor = costs.find((cost) => cost.category === 'labor')!;
+		expect(labor).toMatchObject({ journalEntryId: 'je-wage', paymentSource: 'bank', employeeId: EMP_BUDI });
+		await expect(service.voidCost(pm, project.id, labor.id, 'x')).rejects.toBeInstanceOf(ProjectCostLaborError);
+		expect(await lookup.voidLaborCosts('je-wage', 'bella', 'Salah periode', {})).toBe(1);
+		expect((await service.get(pm, project.id)).costs).toMatchObject({ directTotal: 0 });
+		// The cost form cannot pick the labor category.
+		expect(costBodySchema.safeParse({ costDate: '2026-11-12', amount: '1000', description: 'Upah', category: 'labor' }).success).toBe(false);
 	});
 
 	test('cancelling frees the deal for a new project', async () => {

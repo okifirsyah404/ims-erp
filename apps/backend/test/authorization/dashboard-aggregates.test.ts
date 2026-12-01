@@ -145,7 +145,7 @@ describe('dashboard aggregates authorization', () => {
 		expect(response.status).toBe(200);
 	});
 
-	const cashSummary = '/finance/cash-bank-transactions/summary?from=2026-11-01&to=2026-11-23';
+	const cashSummary = '/finance/cash-banks/transactions/summary?from=2026-11-01&to=2026-11-23';
 
 	test('cash summary: 401 without a session', async () => {
 		const response = await app.handle(jsonRequest(cashSummary));
@@ -178,7 +178,7 @@ describe('dashboard aggregates authorization', () => {
 
 	test('cash summary: an inverted window is rejected', async () => {
 		const response = await app.handle(
-			jsonRequest('/finance/cash-bank-transactions/summary?from=2026-11-23&to=2026-11-01', 'finance'),
+			jsonRequest('/finance/cash-banks/transactions/summary?from=2026-11-23&to=2026-11-01', 'finance'),
 		);
 		expect(response.status).toBe(400);
 	});

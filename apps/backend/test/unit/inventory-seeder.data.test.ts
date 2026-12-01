@@ -23,6 +23,7 @@
  * - `inventory.stocks_quantity_check` - quantities >= 0, `numeric(18,3)`.
  */
 import { describe, expect, test } from 'bun:test';
+import { rupiah } from '@ims-erp/common/money';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ITEM_CONDITIONS, ITEM_STATUSES } from '@drizzle/schemas/inventory.schema';
@@ -61,10 +62,11 @@ function readConst(file: string, name: string): unknown[] {
 		}
 	}
 	if (end < 0) throw new Error(`unbalanced literal for ${name} in ${file}`);
-	// The slice is a plain literal (string/number/boolean/array values only),
-	// so evaluating it is equivalent to reading it back.
+	// The slice is a plain literal (string/number/boolean/array values, and
+	// money written as `rupiah(...)`), so evaluating it with the same `rupiah`
+	// helper in scope is equivalent to reading it back.
 	const literal = source.slice(start, end + 1).replace(/ as const$/, '');
-	return new Function(`return ${literal};`)() as unknown[];
+	return new Function('rupiah', `return ${literal};`)(rupiah) as unknown[];
 }
 
 type TSeedProduct = {
@@ -216,6 +218,40 @@ describe('seeded item units use the schema vocabularies', () => {
 			expect(item.acquisitionCost).toBeGreaterThanOrEqual(0);
 			expect(Number.isInteger(item.acquisitionCost)).toBe(true);
 		}
+	});
+});
+
+describe('seeded money is sen in storage (M06-3)', () => {
+	const source = (file: string) => readFileSync(join(SEED_DIR, file), 'utf8');
+
+	test('the Rp 2.500.000 multimeter is stored as 250.000.000 sen', () => {
+		const multimeter = SEED_ITEMS.find((item) => item.code === 'AST-SEED-001');
+		expect(multimeter?.acquisitionCost).toBe(250_000_000);
+	});
+
+	test('every seeded asset cost is whole rupiah, written through rupiah()', () => {
+		for (const item of SEED_ITEMS) {
+			expect(item.acquisitionCost % 100).toBe(0);
+			// A tool or projector below Rp 100.000 means sen were written as rupiah again.
+			expect(item.acquisitionCost).toBeGreaterThanOrEqual(rupiah(100_000));
+		}
+		expect(source('inventory.seeder.ts')).not.toMatch(/acquisitionCost:\s*[\d_]+,/);
+	});
+
+	test('the Rp 2.500.000 controller is priced in sen, as is every product', () => {
+		const controller = SEED_PRODUCTS.find((product) => product.name === 'Door access controller');
+		expect(controller?.sellingPrice).toBe(250_000_000);
+		for (const product of SEED_PRODUCTS) {
+			expect(product.sellingPrice % 100).toBe(0);
+			expect(product.purchasePrice % 100).toBe(0);
+		}
+		expect(source('product.seeder.ts')).not.toMatch(/(selling|purchase)Price:\s*[\d_]+,/);
+	});
+
+	test('existing seed rows are corrected, so a re-seed fixes an old dev database', () => {
+		expect(source('inventory.seeder.ts')).toContain('Item seed cost corrected');
+		expect(source('product.seeder.ts')).toContain('Product seed price corrected');
+		expect(source('purchase-order-demo.seeder.ts')).toContain('unitPrice: rupiah(200_000)');
 	});
 });
 

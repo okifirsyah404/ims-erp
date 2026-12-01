@@ -16,13 +16,14 @@ import {
 	archiveMonth,
 	reportArchivesQueryOptions,
 } from '@/lib/finance-api';
+import { formatAmount } from '@/lib/format';
 import { usePermission } from '@/lib/use-permission';
 
 export const Route = createFileRoute('/_authed/reports/monthly-archives/')({
 	component: MonthlyArchivesPage,
 });
 
-const formatMoney = (minor: number) => (minor / 100).toLocaleString();
+const formatMoney = (minor: number) => formatAmount(minor);
 
 /** Current business month, so the form opens on the month just closed. */
 const lastMonth = () => {

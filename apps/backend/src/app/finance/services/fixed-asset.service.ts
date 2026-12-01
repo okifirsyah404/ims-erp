@@ -1,4 +1,5 @@
 import { ITEM_SERVICE_TOKEN } from '@app/inventory/constants/di';
+import type { TDepreciableItem } from '@app/inventory/contracts/item.repository.interface';
 import type { ItemService } from '@app/inventory/services/item.service';
 import type { TFiscalGroup, TFixedAssetBookSelect } from '@drizzle/schemas/finance.schema';
 import type { TTx } from '@drizzle/types';
@@ -34,6 +35,28 @@ export type TFixedAssetView = TFixedAssetBookSelect & {
 	depreciationMethod: string;
 };
 
+/** Why the monthly run left a register item out (shown to the user, never silent). */
+export type TDepreciationRunSkip = {
+	itemId: string;
+	itemCode: string;
+	itemName: string;
+	reason: 'no_useful_life' | 'method_none' | 'fully_depreciated' | 'acquired_after_period';
+};
+
+/** Outcome of one monthly depreciation run (M06-14). */
+export type TDepreciationRunResult = {
+	/** Items depreciated by this run. */
+	depreciated: number;
+	/** Register items this run capitalized because they had no book yet. */
+	capitalized: number;
+	/** Entries of the month without a journal that this run's journal now carries. */
+	adopted: number;
+	skipped: TDepreciationRunSkip[];
+	/** Sum of the journal (depreciated plus adopted amounts), in sen. */
+	total: number;
+	journalEntryId: string | null;
+};
+
 const periodEnd = (year: number, month: number) => new Date(Date.UTC(year, month, 0)).toISOString().slice(0, 10);
 
 /**
@@ -44,10 +67,11 @@ const periodEnd = (year: number, month: number) => new Date(Date.UTC(year, month
  * The physical unit stays `inventory.items` (ADR-0024 Q15) - no second asset
  * master. Finance keeps a book per capitalized item: capitalization posts Dr
  * fixed asset (posting-rule discriminator `item_kind`) / Cr the chosen
- * counterpart; the monthly run depreciates every active book (straight line or
- * double declining, never below salvage) through `ItemService.applyDepreciation`
- * and posts one journal per run, Dr Beban Penyusutan / Cr Akumulasi
- * Penyusutan by item kind; inventory's disposal execution posts the disposal
+ * counterpart; the monthly run is the only depreciation path (M06-14): it
+ * depreciates every register item (capitalizing those without a book first;
+ * straight line or double declining, never below salvage) through
+ * `ItemService.applyDepreciation` and posts one journal per run, Dr Beban
+ * Penyusutan / Cr Akumulasi Penyusutan by item kind; inventory's disposal execution posts the disposal
  * journal here. The fiscal report applies the UU PPh Pasal 11 groups to the
  * same assets and shows the difference to the commercial book.
  */
@@ -56,8 +80,9 @@ export class FixedAssetService {
 	constructor(
 		@inject(FIXED_ASSET_BOOK_REPOSITORY_TOKEN) private readonly books: IFixedAssetBookRepository,
 		@inject(DEPRECIATION_REPOSITORY_TOKEN)
-		private readonly depreciations: Pick<IDepreciationRepository, 'findPeriod' | 'create' | 'listForItem'>,
-		@inject(ITEM_SERVICE_TOKEN) private readonly items: Pick<ItemService, 'getItem' | 'applyDepreciation'>,
+		private readonly depreciations: Pick<IDepreciationRepository, 'findPeriod' | 'create' | 'listForItem' | 'setJournalEntry'>,
+		@inject(ITEM_SERVICE_TOKEN)
+		private readonly items: Pick<ItemService, 'getItem' | 'applyDepreciation' | 'listDepreciable'>,
 		@inject(CHART_OF_ACCOUNT_REPOSITORY_TOKEN) private readonly accounts: Pick<IChartOfAccountRepository, 'findAccountById'>,
 		@inject(POSTING_RULE_SERVICE_TOKEN) private readonly rules: Pick<PostingRuleService, 'resolveAccountId'>,
 		@inject(POSTING_SERVICE_TOKEN) private readonly posting: Pick<PostingService, 'post'>,
@@ -147,40 +172,132 @@ export class FixedAssetService {
 	}
 
 	/**
-	 * Depreciates every active book for one month. Items that already have
-	 * an entry for the month are skipped, so a rerun only picks up assets
-	 * capitalized since; each run with something to post is one journal.
+	 * Capitalization posted by the monthly run for a register item that has
+	 * no book yet (M06-14): Dr fixed asset (by item kind) / Cr the
+	 * `capitalization_counterpart` rule, dated the end of the run month.
 	 */
-	async runMonth(ctx: TFixedAssetContext, year: number, month: number): Promise<{ depreciated: number; total: number; journalEntryId: string | null }> {
+	private async autoCapitalize(ctx: TFixedAssetContext, item: TDepreciableItem, end: string, tx: TTx): Promise<TFixedAssetBookSelect> {
+		const counterpartAccountId = await this.role(ctx.organizationId, 'finance.asset_capitalized', 'capitalization_counterpart', item.itemKind, tx);
+		const { entry } = await this.posting.post(tx, {
+			organizationId: ctx.organizationId,
+			entryDate: end,
+			sourceModule: 'finance',
+			sourceType: 'fixed_asset_capitalization',
+			sourceId: item.id,
+			idempotencyKey: `fixed_asset_capitalization:${item.id}`,
+			eventType: 'finance.asset_capitalized',
+			description: `Capitalization ${item.code}`,
+			actorUserId: ctx.actorUserId,
+			lines: [
+				{
+					accountId: await this.role(ctx.organizationId, 'finance.asset_capitalized', 'fixed_asset', item.itemKind, tx),
+					debit: item.acquisitionCost,
+					credit: 0,
+				},
+				{ accountId: counterpartAccountId, debit: 0, credit: item.acquisitionCost },
+			],
+		});
+		return this.books.insert(
+			{
+				organizationId: ctx.organizationId,
+				itemId: item.id,
+				fiscalGroup: null,
+				capitalizedOn: item.acquisitionDate ?? end,
+				capitalizedAmount: item.acquisitionCost,
+				counterpartAccountId,
+				capitalizationEntryId: entry.id,
+				status: 'active',
+				createdBy: ctx.actorUserId,
+			},
+			tx,
+		);
+	}
+
+	/**
+	 * The one depreciation path (M06-14, KF-A1): depreciates every register
+	 * item for one month and posts one journal.
+	 *
+	 * @remarks
+	 * The run covers every item `ItemService.listDepreciable` returns (cost
+	 * above zero, not disposed or lost). An item without a book is
+	 * capitalized first, dated the end of the run month; its depreciation
+	 * starts that month, earlier months are not caught up. Useful life falls
+	 * back to the category default; an item that still cannot be depreciated
+	 * comes back in `skipped` with a reason, never silently. An entry of the
+	 * month that already carries a journal makes a rerun skip the item; one
+	 * without a journal (a legacy manual entry) is adopted: its amount joins
+	 * the run's journal without moving the book value again, and the entry is
+	 * stamped with the journal.
+	 */
+	async runMonth(ctx: TFixedAssetContext, year: number, month: number): Promise<TDepreciationRunResult> {
 		const end = periodEnd(year, month);
 		return this.transactions.run(async (tx) => {
-			const books = (await this.books.list(ctx.organizationId, tx)).filter((book) => book.status === 'active' && book.capitalizedOn <= end);
+			const books = new Map((await this.books.list(ctx.organizationId, tx)).map((book) => [book.itemId as string, book]));
 			const credits = new Map<string, number>();
 			const done: Array<{ itemId: string; amount: number; opening: number; closing: number; method: string }> = [];
-			for (const book of books) {
-				const itemId = book.itemId as string;
-				if (await this.depreciations.findPeriod(itemId, year, month, tx)) continue;
-				const item = await this.items.getItem(itemId);
-				const startedOn = item.depreciationStartedOn ?? book.capitalizedOn;
-				if (startedOn > end || !item.usefulLifeMonths) continue;
-				const elapsed = (await this.depreciations.listForItem(itemId, tx)).length;
+			const adopted: Array<{ entryId: string; itemId: string; amount: number }> = [];
+			const skipped: TDepreciationRunSkip[] = [];
+			let capitalized = 0;
+			const credit = async (itemKind: string, amount: number) => {
+				const account = await this.role(ctx.organizationId, 'finance.asset_depreciated', 'accumulated_depreciation', itemKind, tx);
+				credits.set(account, (credits.get(account) ?? 0) + amount);
+			};
+			for (const item of await this.items.listDepreciable(ctx.organizationId, tx)) {
+				const skip = (reason: TDepreciationRunSkip['reason']) => skipped.push({ itemId: item.id, itemCode: item.code, itemName: item.name, reason });
+				let book = books.get(item.id);
+				if (book && book.status !== 'active') continue;
+				if ((item.acquisitionDate && item.acquisitionDate > end) || (book && book.capitalizedOn > end)) {
+					skip('acquired_after_period');
+					continue;
+				}
+				const existing = await this.depreciations.findPeriod(item.id, year, month, tx);
+				if (existing?.journalEntryId) continue;
+				if (existing) {
+					adopted.push({ entryId: existing.id, itemId: item.id, amount: existing.depreciationAmount });
+					await credit(item.itemKind, existing.depreciationAmount);
+					continue;
+				}
+				const usefulLifeMonths = item.usefulLifeMonths ?? item.categoryDefaultUsefulLifeMonths;
+				if (!usefulLifeMonths) {
+					skip('no_useful_life');
+					continue;
+				}
+				if (item.depreciationMethod === 'none') {
+					skip('method_none');
+					continue;
+				}
+				const startedOn = item.depreciationStartedOn ?? book?.capitalizedOn ?? item.acquisitionDate ?? end;
+				if (startedOn > end) {
+					skip('acquired_after_period');
+					continue;
+				}
+				const elapsed = (await this.depreciations.listForItem(item.id, tx)).length;
 				const amount = monthlyDepreciation({
 					cost: item.acquisitionCost,
 					salvage: item.salvageValue,
 					bookValue: item.bookValue,
-					usefulLifeMonths: item.usefulLifeMonths,
+					usefulLifeMonths,
 					method: item.depreciationMethod as 'straight_line' | 'declining_balance' | 'none',
 					monthsElapsed: elapsed,
 				});
-				if (amount <= 0) continue;
-				const updated = await this.items.applyDepreciation(itemId, ctx.organizationId, amount, tx);
-				const account = await this.role(ctx.organizationId, 'finance.asset_depreciated', 'accumulated_depreciation', item.itemKind, tx);
-				credits.set(account, (credits.get(account) ?? 0) + amount);
-				done.push({ itemId, amount, opening: item.bookValue, closing: updated.bookValue, method: item.depreciationMethod });
+				if (amount <= 0) {
+					skip('fully_depreciated');
+					continue;
+				}
+				if (!book) {
+					book = await this.autoCapitalize(ctx, item, end, tx);
+					books.set(item.id, book);
+					capitalized += 1;
+				}
+				const updated = await this.items.applyDepreciation(item.id, ctx.organizationId, amount, tx);
+				await credit(item.itemKind, amount);
+				done.push({ itemId: item.id, amount, opening: item.bookValue, closing: updated.bookValue, method: item.depreciationMethod });
 			}
-			if (done.length === 0) return { depreciated: 0, total: 0, journalEntryId: null };
-			const total = done.reduce((sum, row) => sum + row.amount, 0);
-			const first = done.map((row) => row.itemId).sort()[0];
+			if (done.length === 0 && adopted.length === 0) {
+				return { depreciated: 0, capitalized, adopted: 0, skipped, total: 0, journalEntryId: null };
+			}
+			const total = [...done, ...adopted].reduce((sum, row) => sum + row.amount, 0);
+			const first = [...done, ...adopted].map((row) => row.itemId).sort()[0];
 			const { entry } = await this.posting.post(tx, {
 				organizationId: ctx.organizationId,
 				entryDate: end,
@@ -214,7 +331,8 @@ export class FixedAssetService {
 					tx,
 				);
 			}
-			return { depreciated: done.length, total, journalEntryId: entry.id };
+			for (const row of adopted) await this.depreciations.setJournalEntry(row.entryId, entry.id, tx);
+			return { depreciated: done.length, capitalized, adopted: adopted.length, skipped, total, journalEntryId: entry.id };
 		});
 	}
 

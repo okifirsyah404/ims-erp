@@ -52,6 +52,34 @@ export class ItemRuleViolationError extends AppError {
 }
 
 /**
+ * The asset is out on a borrowing (`borrowed`), so it cannot be deactivated
+ * or put up for disposal until it is returned (OD6, M06-6).
+ */
+export class ItemBorrowedError extends ItemRuleViolationError {
+	constructor() {
+		super(
+			'asset_borrowed',
+			'assets.assetBorrowed',
+			'This asset is currently borrowed. Return it before deactivating or disposing of it.',
+		);
+	}
+}
+
+/**
+ * Approving or executing a disposal found the asset borrowed; the disposal
+ * has already been cancelled automatically when this is thrown (OD6, M06-6).
+ */
+export class DisposalCancelledAssetBorrowedError extends ItemRuleViolationError {
+	constructor() {
+		super(
+			'disposal_cancelled_asset_borrowed',
+			'assets.disposalCancelledAssetBorrowed',
+			'This asset is currently borrowed, so the disposal was cancelled automatically.',
+		);
+	}
+}
+
+/**
  * A lifecycle transition attempted from the wrong state (status machine
  * violation), distinct from a business-rule refusal above.
  */

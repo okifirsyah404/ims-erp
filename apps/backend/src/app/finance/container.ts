@@ -48,6 +48,7 @@ import {
 	GATEWAY_SETTLEMENT_SERVICE_TOKEN,
 	TAX_LEDGER_SERVICE_TOKEN,
 	PAYROLL_LEDGER_SERVICE_TOKEN,
+	FREELANCE_WAGE_LEDGER_SERVICE_TOKEN,
 	OPENING_SUBLEDGER_REPOSITORY_TOKEN,
 	OPENING_SUBLEDGER_SERVICE_TOKEN,
 	EMPLOYEE_ADVANCE_REPOSITORY_TOKEN,
@@ -110,6 +111,7 @@ import { ReceivableExportService } from './services/receivable-export.service';
 import { FinancialReportExportService } from './services/financial-report-export.service';
 import { GatewaySettlementService } from './services/gateway-settlement.service';
 import { PayrollLedgerService } from './services/payroll-ledger.service';
+import { FreelanceWageLedgerService } from './services/freelance-wage-ledger.service';
 import { OpeningSubledgerRepository } from './repositories/opening-subledger.repository';
 import { OpeningSubledgerService } from './services/opening-subledger.service';
 import { EmployeeAdvanceRepository } from './repositories/employee-advance.repository';
@@ -241,6 +243,8 @@ export function registerFinance(container: DependencyContainer): void {
 	container.register(GATEWAY_SETTLEMENT_SERVICE_TOKEN, { useClass: GatewaySettlementService });
 	container.register(TAX_LEDGER_SERVICE_TOKEN, { useClass: TaxLedgerService });
 	container.register(PAYROLL_LEDGER_SERVICE_TOKEN, { useClass: PayrollLedgerService });
+	// M09-18: the freelance wage accrual (project labour cost).
+	container.register(FREELANCE_WAGE_LEDGER_SERVICE_TOKEN, { useClass: FreelanceWageLedgerService });
 	container.register(OPENING_SUBLEDGER_REPOSITORY_TOKEN, { useClass: OpeningSubledgerRepository });
 	container.register(OPENING_SUBLEDGER_SERVICE_TOKEN, { useClass: OpeningSubledgerService });
 	container.register(EMPLOYEE_ADVANCE_REPOSITORY_TOKEN, { useClass: EmployeeAdvanceRepository });

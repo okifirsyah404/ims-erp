@@ -43,6 +43,7 @@ const LABELS: Record<string, NavKey> = {
 	'/projects/$projectId': 'item.projects',
 	'/documents': 'item.files',
 	'/payslips': 'item.payroll',
+	'/wages': 'item.freelanceWages',
 };
 
 function normalize(fullPath: string): string {

@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { WORK_REPORT_SERVICE_TOKEN } from '../constants/di';
+import { FREELANCE_WAGE_SERVICE_TOKEN, WORK_REPORT_SERVICE_TOKEN } from '../constants/di';
+import { myFreelanceWageQuerySchema } from '../contracts/freelance-wage.contract';
 import {
 	myWorkReportQuerySchema,
 	workReportBodySchema,
@@ -63,6 +64,7 @@ export class EmployeePortalController {
 	static plugin() {
 		const service = container.resolve(EMPLOYEE_PORTAL_SERVICE_TOKEN);
 		const workReports = container.resolve(WORK_REPORT_SERVICE_TOKEN);
+		const freelanceWages = container.resolve(FREELANCE_WAGE_SERVICE_TOKEN);
 		const id = (params: unknown) => recordIdParamSchema.parse(params).id;
 		const photoParamSchema = z.object({ id: z.uuid(), photoId: z.uuid() });
 
@@ -195,6 +197,15 @@ export class EmployeePortalController {
 			.put('/work-reports/period/summary', async ({ body, erp }) => ok(await workReports.saveSummary(erp.employee.id, workReportSummarySchema.parse(body))), {
 				employeePortal: { enabled: true },
 				detail: { description: 'The caller adds a summary and plan to a weekly or monthly report' },
-			});
+			})
+			// M09-18 (KL-4): a freelancer sees their wages and whether each is paid.
+			.get(
+				'/freelance-wages',
+				async ({ query, erp }) => {
+					const { page, limit } = myFreelanceWageQuerySchema.parse(query);
+					return okPaginated(await freelanceWages.mine(erp.employee.id, page, limit));
+				},
+				{ employeePortal: { enabled: true }, detail: { description: "The caller's freelance wages with their pay status, newest first" } },
+			);
 	}
 }

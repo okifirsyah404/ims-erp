@@ -600,6 +600,98 @@ export const employeeSalaryRecords = humanResourceSchema.table(
 );
 
 /* ------------------------------------------------------------------------ *
+ * human_resource.freelance_wages / freelance_wage_days (M09-18)
+ * ------------------------------------------------------------------------ */
+
+/** M09-18 (KL-4): a freelance wage is accrued and paid in one action, or voided. */
+export const FREELANCE_WAGE_STATUSES = ['recorded', 'paid', 'void'] as const;
+export type FreelanceWageStatus = (typeof FREELANCE_WAGE_STATUSES)[number];
+
+/**
+ * M09-18 (KL-4): a freelance wage finance pays from the B-45 recap, booked
+ * as a project cost (not a payslip). Daily: rate × valid days of a period;
+ * lump sum: one job of one project. Corrected by voiding, never deleted.
+ */
+export const freelanceWages = humanResourceSchema.table(
+	'freelance_wages',
+	{
+		id: id(),
+		/** Logical reference to auth.organizations.id — cross-module FK omitted. */
+		organizationId: text('organization_id'),
+		employeeId: uuid('employee_id')
+			.notNull()
+			.references(() => employees.id, { onDelete: 'restrict' }),
+		employeeName: text('employee_name').notNull(),
+		rateType: text('rate_type').$type<FreelanceRateType>().notNull(),
+		periodFrom: date('period_from'),
+		periodTo: date('period_to'),
+		validDays: integer('valid_days').notNull().default(0),
+		dailyRate: bigint('daily_rate', { mode: 'number' }),
+		/** Logical reference to project.projects.id — cross-module FK omitted (lump sum only). */
+		projectId: uuid('project_id'),
+		description: varchar('description', { length: 300 }),
+		amount: bigint('amount', { mode: 'number' }).notNull(),
+		status: text('status').$type<FreelanceWageStatus>().notNull().default('recorded'),
+		/** Logical reference to finance.journal_entries.id — the accrual journal. */
+		journalEntryId: uuid('journal_entry_id'),
+		/** Logical reference to payment.payments.id — the disbursement that paid it. */
+		paymentId: uuid('payment_id'),
+		paidAt: unixTimestampNullable('paid_at'),
+		/** Logical reference to auth.users.id. */
+		voidedBy: text('voided_by'),
+		voidedAt: unixTimestampNullable('voided_at'),
+		voidReason: text('void_reason'),
+		/** Logical reference to auth.users.id. */
+		createdBy: text('created_by'),
+		...timestamps,
+	},
+	(table) => [
+		index('freelance_wages_employee_id_idx').on(table.employeeId),
+		index('freelance_wages_org_status_idx').on(table.organizationId, table.status),
+		check('freelance_wages_rate_type_check', sql`rate_type IN ('daily', 'lump_sum')`),
+		check('freelance_wages_status_check', sql`status IN ('recorded', 'paid', 'void')`),
+		check('freelance_wages_amount_check', sql`amount > 0`),
+		check('freelance_wages_valid_days_check', sql`valid_days >= 0`),
+		check(
+			'freelance_wages_shape_check',
+			sql`(rate_type = 'daily' AND period_from IS NOT NULL AND period_to IS NOT NULL AND period_to >= period_from AND daily_rate IS NOT NULL AND daily_rate > 0 AND valid_days > 0) OR (rate_type = 'lump_sum' AND project_id IS NOT NULL AND description IS NOT NULL)`,
+		),
+		check('freelance_wages_void_check', sql`status <> 'void' OR voided_at IS NOT NULL`),
+	],
+);
+
+/** M09-18: one valid day a daily wage paid; a live day is never paid twice. */
+export const freelanceWageDays = humanResourceSchema.table(
+	'freelance_wage_days',
+	{
+		id: id(),
+		freelanceWageId: uuid('freelance_wage_id')
+			.notNull()
+			.references(() => freelanceWages.id, { onDelete: 'restrict' }),
+		employeeId: uuid('employee_id')
+			.notNull()
+			.references(() => employees.id, { onDelete: 'restrict' }),
+		workDate: date('work_date').notNull(),
+		amount: bigint('amount', { mode: 'number' }).notNull(),
+		/** Comma-separated project codes of that day (snapshot). */
+		projectCodes: text('project_codes').notNull(),
+		...timestamps,
+	},
+	(table) => [
+		uniqueIndex('freelance_wage_days_employee_date_uq')
+			.on(table.employeeId, table.workDate)
+			.where(sql`deleted_at IS NULL`),
+		index('freelance_wage_days_wage_id_idx').on(table.freelanceWageId),
+		check('freelance_wage_days_amount_check', sql`amount > 0`),
+	],
+);
+
+export type TFreelanceWageSelect = typeof freelanceWages.$inferSelect;
+export type TFreelanceWageInsert = typeof freelanceWages.$inferInsert;
+export type TFreelanceWageDaySelect = typeof freelanceWageDays.$inferSelect;
+export type TFreelanceWageDayInsert = typeof freelanceWageDays.$inferInsert;
+
+/* ------------------------------------------------------------------------ *
  * human_resource.work_reports / work_report_photos / work_report_reviews (B-44)
  * ------------------------------------------------------------------------ */
 

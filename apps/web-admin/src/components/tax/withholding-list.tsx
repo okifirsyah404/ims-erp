@@ -27,6 +27,7 @@ import { Ban, Check, CircleCheck, Pencil, ReceiptText, Plus, FileCode } from 'lu
 import { PaginationControls } from '@/components/pagination/pagination-controls';
 import { EmptyState, ErrorState } from '@/components/empty-state';
 import { toast } from '@/components/toast';
+import { formatAmount, rupiahToMinor } from '@/lib/format';
 import {
 	createWithholding,
 	taxTypesQueryOptions,
@@ -87,8 +88,8 @@ export function WithholdingList() {
 				code,
 				taxTypeId,
 				counterpartyType: counterparty || null,
-				baseAmount: Math.round(Number(baseAmount) * 100),
-				taxAmount: Math.round(Number(taxAmount) * 100),
+				baseAmount: rupiahToMinor(baseAmount),
+				taxAmount: rupiahToMinor(taxAmount),
 			}),
 		onSuccess: async () => {
 			toast.success(t('tax:withholding.created'));
@@ -136,13 +137,13 @@ export function WithholdingList() {
 				id: 'baseAmount',
 				header: t('tax:withholding.baseAmount'),
 				meta: { align: 'right', cellClassName: 'font-mono text-xs' },
-				cell: ({ row }) => (row.original.baseAmount / 100).toLocaleString(),
+				cell: ({ row }) => formatAmount(row.original.baseAmount),
 			},
 			{
 				id: 'taxAmount',
 				header: t('tax:withholding.taxAmount'),
 				meta: { align: 'right', cellClassName: 'font-mono text-xs' },
-				cell: ({ row }) => (row.original.taxAmount / 100).toLocaleString(),
+				cell: ({ row }) => formatAmount(row.original.taxAmount),
 			},
 			{
 				id: 'status',

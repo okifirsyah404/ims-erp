@@ -85,6 +85,8 @@ const DYNAMIC_PREFIXES = [
 	'finance:settlements.status.',
 	'finance:fixedAssets.group.',
 	'finance:fixedAssets.status.',
+	// M06-14: reasons the monthly depreciation run left an asset out.
+	'finance:fixedAssets.skip.',
 	'finance:budgets.status.',
 	'finance:budgets.total.',
 	'finance:statements.compare.',
@@ -129,6 +131,11 @@ const DYNAMIC_PREFIXES = [
 	'hr.freelance.',
 	'hr:placement.',
 	'hr:freelanceRate.',
+	// M09-18: FreelanceWageError composes its key; wage statuses and pay methods are server values.
+	'hr.freelanceWage.',
+	'hr:freelanceWage.status.',
+	'hr:freelanceWage.statusHint.',
+	'finance:freelanceWage.methods.',
 	'projects:worker.',
 	// P7-3: the K1 confirmation names the document through a composed key.
 	'common:approval.document.',
@@ -365,14 +372,25 @@ function isReferenced(namespace: string, key: string): boolean {
 	return false;
 }
 
+/**
+ * Each key is a linear scan of the concatenated sources, so the large `api`
+ * namespace takes about 5 s on a slower machine, over bun's 5 s default
+ * (ERP-0227: it failed the pre-commit hook). 30 s leaves room under load.
+ */
+const DEAD_KEY_TIMEOUT_MS = 30_000;
+
 describe('locale dead keys', () => {
 	for (const [namespace, bundle] of Object.entries(en)) {
-		test(`${namespace}: every key is referenced by the app`, () => {
-			const dead = Object.keys(bundle).filter(
-				(key) => !isReferenced(namespace, key),
-			);
-			expect(dead).toEqual([]);
-		});
+		test(
+			`${namespace}: every key is referenced by the app`,
+			() => {
+				const dead = Object.keys(bundle).filter(
+					(key) => !isReferenced(namespace, key),
+				);
+				expect(dead).toEqual([]);
+			},
+			DEAD_KEY_TIMEOUT_MS,
+		);
 	}
 });
 

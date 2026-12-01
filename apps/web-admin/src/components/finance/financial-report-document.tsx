@@ -7,12 +7,15 @@ import type {
 	TFinancialReportRender,
 	TProfitAndLoss,
 } from '@/lib/finance-api';
-import { formatBusinessDate } from '@/lib/format';
+import { formatBusinessDate, formatIdr } from '@/lib/format';
 
-/** Rupiah from IDR minor units, as on the company's documents: "Rp 1.250.000". */
+/**
+ * Rupiah from IDR minor units through the shared money module (ADR-0032), as
+ * on the company's documents: "Rp 1.250.000", a negative amount in brackets.
+ */
 function rupiah(minor: number): string {
-	const value = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 2 }).format(Math.abs(minor) / 100);
-	return minor < 0 ? `(Rp ${value})` : `Rp ${value}`;
+	const value = formatIdr(Math.abs(minor), { fraction: 'auto', prefix: 'space' });
+	return minor < 0 ? `(${value})` : value;
 }
 
 type TLine = { code: string; name: string; amount: number };

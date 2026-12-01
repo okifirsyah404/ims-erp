@@ -47,6 +47,16 @@ export interface ICashBankRepository {
 		id: string,
 		tx?: TTx,
 	): Promise<TCashBankAccountSelect | null>;
+	/**
+	 * Reads and row-locks (`FOR UPDATE`) the tenant's live treasury accounts
+	 * with these ids, in id order so two concurrent transfers over the same
+	 * pair lock in the same sequence (M09-15). Must run inside `tx`.
+	 */
+	lockCashBankAccounts(
+		organizationId: string,
+		ids: string[],
+		tx: TTx,
+	): Promise<TCashBankAccountSelect[]>;
 	listCashBankAccounts(organizationId: string): Promise<TCashBankAccountSelect[]>;
 	/** The same list, each row carrying its active GL link (left join). */
 	listCashBankAccountsWithLink(
@@ -107,9 +117,42 @@ export interface ICashBankRepository {
 			balanceAfter: number;
 			postedBy: string | null;
 			postedAt: Date | null;
+			/** Producer of the row, e.g. `cash_transfer` for both legs of a fund transfer. */
+			sourceType?: string | null;
+			/** Shared by the rows of one producer (the transfer id of both legs). */
+			sourceId?: string | null;
 		},
 		tx?: TTx,
 	): Promise<TCashBankTransactionSelect>;
+	/** One live movement of the tenant, or `null`. */
+	findCashBankTransactionById(
+		organizationId: string,
+		id: string,
+		tx?: TTx,
+	): Promise<TCashBankTransactionSelect | null>;
+	/** Live movements of one producer, e.g. both legs of a fund transfer. */
+	listCashBankTransactionsBySource(
+		organizationId: string,
+		sourceType: string,
+		sourceId: string,
+		tx?: TTx,
+	): Promise<TCashBankTransactionSelect[]>;
+	/**
+	 * Flips a `posted` movement to `reversed` with its reason and actor.
+	 * Returns `null` when the row is no longer `posted` (a concurrent reversal).
+	 */
+	markCashBankTransactionReversed(
+		organizationId: string,
+		id: string,
+		reversal: { reason: string; reversedBy: string; reversedAt: Date },
+		tx?: TTx,
+	): Promise<TCashBankTransactionSelect | null>;
+	/** Whether the movement is matched in a live bank-reconciliation item. */
+	isCashBankTransactionMatched(
+		organizationId: string,
+		id: string,
+		tx?: TTx,
+	): Promise<boolean>;
 	/** Fetches one page of cash/bank movements, newest first. */
 	paginateTransactions(
 		request: TCashBankTransactionPaginationRequest,

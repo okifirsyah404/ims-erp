@@ -123,8 +123,10 @@ mix.
 |---|---|
 | Type | `bigint` |
 | Unit | exact minor units (rupiah cents) |
-| Currency | `currency_code varchar(3) NOT NULL DEFAULT 'IDR'` |
+| Currency | `currency_code varchar(3) NOT NULL DEFAULT 'IDR'`; IDR is the only currency (no multi-currency, ADR-0032) |
 | Floats | forbidden (ADR-0002) |
+| Code | conversions, formatting and arithmetic through `@ims-erp/common/money` (dinero.js, ADR-0032); seeders write fixed amounts as `rupiah(2_500_000)` |
+| Rounding | half-even to the sen, with the named exceptions in ADR-0032 (PPh 21/BPJS/PKP down, gateway charge up, period splits by allocation) |
 
 ```dbml
 grand_total bigint [not null, default: 0]
@@ -581,7 +583,7 @@ The supplier master is in `supplier`, not here.
 | Term | Meaning |
 |---|---|
 | payment | **the** money movement of the ERP. One ledger, both directions (`direction in|out`), channel `manual` or `gateway` (the former gateway payments merged in, ADR-0024 Q18). |
-| payment allocation | the polymorphic allocation of one payment to a payable (`sale_invoice`, `supplier_bill`, `employee_advance`, `expense_claim`, `expense_settlement`, `employee_salary_record`). |
+| payment allocation | the polymorphic allocation of one payment to a payable (`sale_invoice`, `supplier_bill`, `employee_advance`, `expense_claim`, `expense_settlement`, `employee_salary_record`, `freelance_wage` - M09-18). |
 | gateway | a provider configuration (`xendit`, `singapay`, `fake`); secrets are write-only and sealed. |
 
 ### Project (`project`, absorbs leads, licensing and warranty)

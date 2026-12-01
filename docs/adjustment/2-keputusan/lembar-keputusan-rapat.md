@@ -294,7 +294,8 @@ Hal teknis yang tidak masuk ringkasan Pemilik, diputuskan setelah rapat.
 | T-2 | Perpanjangan lisensi (M03 temuan 1–2) | Masa dihitung tahun/bulan kalender; kunci tetap di kontrak lama sampai periode baru mulai |
 | T-3 | Kode/sumber aplikasi lisensi (M03 temuan 13) | Dikunci setelah aplikasi punya kontrak atau kunci API |
 | T-4 | Tabel tanpa alur (S6): diskon, kontrak, target; tahap, milestone, laporan harian, KPI, rencana kerja; templat dan sub-tiket | **Dibangun alurnya**, setelah perbaikan prioritas tinggi; dirancang dulu per kelompok |
-| T-5 | Tarif dan pembulatan pajak final (ERP-0016) | Bella mengisi tarif di master pajak saat UAT; pembulatan rupiah penuh per dokumen; Aqim mengonfirmasi |
+| T-5 | Tarif dan pembulatan pajak final (ERP-0016) | Bella mengisi tarif di master pajak saat UAT; ~~pembulatan rupiah penuh per dokumen~~ → **diubah 01/12 (programmer B, T-8): pajak dihitung sampai sen**; Aqim mengonfirmasi |
+| T-8 | Uang di seluruh aplikasi (grill M06-3, programmer B 01/12; ADR-0032) | Penyimpanan tetap integer sen (`bigint`), hanya IDR (tanpa multi-currency). Semua konversi, format, dan hitungan lewat satu modul `@ims-erp/common/money` berbasis dinero.js. Layar admin `Rp 2.500.000,00`; situs publik dan portal pelanggan `Rp 38.500.000`. Pembulatan **half-even** sampai sen, kecuali PPh 21/BPJS/PKP dibulatkan ke bawah (aturan pajak), tagihan gateway ke atas (tidak kurang bayar), penyusutan dan pendapatan ditangguhkan dibagi rata dengan sisa ke bulan terakhir. Pajak sampai sen; ekspor Coretax dibulatkan saat ekspor bila DJP mewajibkan rupiah penuh. Tahap 1 = M06-3 (format/isian/seeder), tahap 2 = M06-15 (semua hitungan). Hasil hitungan bisa bergeser ±1 sen; jurnal lama tidak dihitung ulang. **Perlu diberitahukan ke Pemilik dan Aqim** |
 | T-6 | Dokumen arsitektur usang (E1–E5, ADR-0020, ADR-0012 ganda) | Diperbaiki programmer B lewat PR, Oki meninjau; ADR-0020 accepted; `security-and-access.md` ditunda |
 | T-7 | Aplikasi pilot lisensi (T24) | **Ditunda** |
 
@@ -403,6 +404,7 @@ Rincian di `3-rancangan/rancangan-biaya-perjalanan.md` dan `3-rancangan/rancanga
 | 2  | Ubah ADR-0006 butir 6 sesuai K1 = (b) | Oki | Sebelum K1 dikodekan (setelah audit dalam transaksi, OA5–OA7) |
 | 3  | Atur ulang role anggota sesuai K2 (bagian 1, tabel role per orang) | Aqim | Setelah rilis perubahan hak role (M12-5: K2b, K2d, Anggota, Admin) |
 | 4  | Atur format kode pemasok sesuai K6 (Administrasi → Nomor Kode) | Aqim | Setelah perbaikan pratinjau nomor (X-3); sebelum PO pertama berikutnya |
+| 5  | Beri tahu Pemilik dan Aqim tentang T-8 (pajak sampai sen, pembulatan half-even, selisih ±1 sen; jurnal lama tetap) | Oki | Sebelum M06-15 di-merge |
 |    |                                                                                                |                  |         |
 
 **Tanda tangan**

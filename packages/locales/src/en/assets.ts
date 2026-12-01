@@ -19,7 +19,6 @@ const assets = {
 	'register.includeArchived': 'Include archived',
 	'register.filterAllStatuses': 'All statuses',
 	'register.filterAllTypes': 'All types',
-	'register.code': 'Code',
 	'register.name': 'Name',
 	'register.status': 'Status',
 	'register.condition': 'Condition',
@@ -39,6 +38,9 @@ const assets = {
 	'detail.conditionChecks': 'Condition checks',
 	'detail.maintenances': 'Service records',
 	'detail.depreciations': 'Depreciation',
+	'detail.depreciationsHint':
+		'Read only. Depreciation has one path: Finance runs it every month for all assets and the journal is posted with it.',
+	'detail.openFixedAssets': 'Open Finance → Fixed assets',
 	'detail.documents': 'Documents',
 	'detail.noHistory': 'Nothing recorded yet.',
 	'detail.borrow': 'Borrow',
@@ -69,15 +71,18 @@ const assets = {
 	'form.saving': 'Saving.',
 	'form.deactivateTitle': 'Deactivate asset',
 	'form.deactivateDescription':
-		'The asset is parked; a reason is required (audit).',
+		'The asset is parked; a reason is required (audit). A borrowed asset cannot be deactivated; return it first.',
 	'form.reason': 'Reason',
 	'form.reasonPlaceholder': 'Why is this asset being deactivated?',
 	'form.deactivate': 'Deactivate',
 	'form.deactivating': 'Deactivating.',
 	'form.disposeTitle': 'Request disposal',
 	'form.disposeDescription':
-		'A disposal is created in draft; approval and execution follow.',
+		'A disposal is created in draft; approval and execution follow. A borrowed asset cannot be put up for disposal; if the asset is borrowed before approval or execution, the disposal is cancelled automatically.',
 	'form.proceedsAmount': 'Proceeds',
+	'form.proceedsHint':
+		'Sale proceeds in rupiah, for example 500.000. Fill 0 when the asset is scrapped or donated. Finance posts the same amount to the journal.',
+	'form.moneyHint': 'In rupiah, for example 2.500.000 or 2.500.000,50. At most two digits after the comma (sen).',
 	'form.dispose': 'Create disposal',
 	'form.cancel': 'Cancel',
 
@@ -108,18 +113,6 @@ const assets = {
 	'service.date': 'Date',
 	'service.cost': 'Cost',
 	'service.status': 'Status',
-
-	// Depreciation page.
-	'depreciation.title': 'Depreciation',
-	'depreciation.description':
-		'Manual monthly depreciation entries (finance-style log).',
-	'depreciation.empty': 'No depreciation entries yet.',
-	'depreciation.emptyTitle': 'Nothing here yet',
-	'depreciation.period': 'Period',
-	'depreciation.record': 'Record entry',
-	'depreciation.periodYear': 'Year',
-	'depreciation.periodMonth': 'Month',
-	'depreciation.depreciationAmount': 'Depreciation amount',
 
 	// Tool sets page.
 	'toolSets.title': 'Tool Sets',
@@ -211,7 +204,6 @@ const assets = {
 	'deactivated': 'Asset deactivated.',
 	'reactivated': 'Asset reactivated.',
 	'archived': 'Asset archived.',
-	'depreciated': 'Depreciation recorded.',
 	'serviced': 'Service record saved.',
 	'disposalRequested': 'Disposal requested.',
 // Borrowing (S4)

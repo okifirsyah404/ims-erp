@@ -204,6 +204,8 @@ const admin = {
 	'audit.actions.accounting_period.locked': 'Period locked',
 	'audit.actions.accounting_period.reopened': 'Period reopened',
 	'audit.actions.expense_settlement.approved': 'Advance settlement approved',
+	'audit.actions.asset.disposal_auto_cancelled': 'Asset disposal cancelled (asset borrowed)',
+	'audit.actions.cash_bank_transaction.reversed': 'Cash/bank movement cancelled',
 
 	// Role change from the users table (M12-14): the organization's member
 	// edit moved here, so these keys replace `memberEdit.*`.

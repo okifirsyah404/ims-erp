@@ -54,6 +54,16 @@ the server Chromium.
   `appConfig.pdf.renderBaseUrl` like `hr-payslip.service.test.ts`.
   `bun test test/unit/m12-16-exports.test.ts` 12 pass, also with both
   variables empty.
+- Synced with `main` after ERP-0225..0231 (M06-3, M06-6, M06-14, M09-15,
+  M09-16, M09-18): conflicts were additive only (finance DI tokens, report
+  page imports, plan/adjustment logs); `role-permission.md` regenerated
+  (863 routes). The statement PDF formats money with `formatIdr` from the
+  shared money module (ADR-0032) instead of its own `Intl.NumberFormat`;
+  output unchanged. `bun install` (dinero.js), tsc backend and web-admin
+  clean; `bun run lint` 0 errors; `bun run test`: web-admin 269, locales
+  110, portal 70, landing 25, web-employee 7, react-email 6, backend 1997/2:
+  the two failures are `test/notification/realtime.smoke.test.ts` timing out
+  under the parallel run (2 pass alone, not touched here).
 
 **UAT** `docs/adjustment/5-pengerjaan/uat/M12-16.md`, all Valid (local; the
 built-in browser pane was unavailable, so clicks ran in Playwright with the
@@ -62,6 +72,642 @@ flow PDFs carry the letterhead; audit log export downloads and the log shows
 "Data diekspor"; receivables export lists the two open invoices (943,500
 total, matching the aging table); finance role gets 403 on the audit export
 and 200 on receivables and PDFs.
+## 2026-12-01 - M09-18 freelance wage payment (ERP-0231) - browser UAT not run
+
+**Scope.** Oki's task M09-18 (KL-4). Branch
+`feat/erp-0231-m09-18-freelance-wage` from `origin/main` (`5e8ae7cd`).
+ERP-0231 was the next free number (ERP-0229 and ERP-0230 are used by the
+local M09-15 and M09-16 branches). Gate 2: a 14-question grill on 2026-12-01
+through opencode question; answers in
+`docs/adjustment/5-pengerjaan/uat/M09-18.md`. K12 checked in
+`docs/adjustment/2-keputusan` (one organization, `organization_id` kept and
+filled): the new HR table carries `organization_id` like its siblings.
+The task's file list was too narrow for the agreed design and was widened
+(recorded in the peta kode entry, "tambahan" rows).
+
+**Gate 1 / docs/database.** Read `docs.dbml` (payment allocations, project
+costs, human_resource salary records and work reports, module headers),
+`module-ownership.md` (HR, project, payment), `integrity-and-consistency.md`
+(unique keys), `data-dictionary.md` (payment allocation). Skipped
+`implementation-phases.md` (history only). `docs.dbml` edited first:
+`human_resource.freelance_wages` + `freelance_wage_days` (new, with the three
+intra-module refs), `payment_allocations.payable_type` + `freelance_wage`,
+`project.costs.category` + `labor`. Then the Drizzle schemas and the
+migration `20261201045644_erp0231_freelance_wage` (2 tables, 4 indexes,
+3 FKs, 2 CHECK replacements; inspected). `module-ownership.md`,
+`data-dictionary.md`, `integrity-and-consistency.md` updated;
+`logical-references.md` regenerated.
+
+**Changes.**
+- HR: `FreelanceWageService` (pay: wage + days + accrual + labor costs +
+  executed payment in one transaction; void: payment reversal, accrual
+  reversal, labor costs voided, days released), `FreelanceWageRepository`,
+  `ExportedFreelanceWageService` (repository-only `payable`/`markPaid`, so
+  payment and HR form no DI cycle), contract + zod schemas, errors
+  `hr.freelanceWage.*`. `FreelancePayService` marks paid days and returns
+  `paidDays`, `unpaidDays`, `unpaidAmount`, `wages`, `totalUnpaid`. Routes
+  `GET/POST /human-resources/freelance-pay/wages`,
+  `POST /human-resources/freelance-pay/wages/:id/void` (`payment:execute`
+  to pay and void, `payroll:read` to list) and the portal
+  `GET /human-resources/me/freelance-wages`.
+- finance: `FreelanceWageLedgerService` (Dr `freelance_wage_expense` per
+  project / Cr `freelance_wage_payable`, event
+  `payroll.freelance_wage_recorded`, and its reversal); new posting roles
+  with default accounts 5-1500 "Upah Tenaga Lepas Proyek" and 2-1610 "Utang
+  Upah Tenaga Lepas" (to be confirmed by Bella); cash movement counterpart
+  `freelance_wage_payable`; the month-end void of an executed payment refuses
+  a freelance wage payment. `posting.service.ts` unchanged.
+- payment: `PaymentService.payNow` (draft, allocation, self-approval audited,
+  execution inside the caller's transaction) and
+  `reverseFreelanceWagePayment` (mirrored cash movement on the payment date,
+  status `reversed`); `freelance_wage` validated (disbursement, exact amount,
+  wage `recorded`) and settled through HR's facade.
+- project: `ProjectLookupService.recordLaborCosts` / `voidLaborCosts`;
+  `ProjectService.voidCost` refuses a `labor` row (`projects.costLabor`); the
+  cost form cannot pick `labor` (`MANUAL_COST_CATEGORIES`).
+- shared money module: `times` and `splitEvenly` (dinero `multiply` /
+  `allocate`) for the daily amount and the even project split (ADR-0032).
+- web-admin: `components/finance/freelance-wage-payment-dialog.tsx` (new;
+  daily and lump-sum forms, RF-31 rules), the recap page gets Pay/Void, Paid
+  days and Still to pay columns with (i) hints, status tooltips, a How to use
+  panel; posting role/event lists; project cost card hides Void on labor rows.
+  web-employee: `/wages` page "Rekap upah", nav entry and crumb (PK-10 will
+  filter the entry by employment type), `routeTree.gen.ts` regenerated
+  (`vite build`).
+- Locales en/id: `api`, `finance`, `hr`, `projects`, `employee`, `nav`;
+  `locale-dead-keys.test.ts` declares the dynamic prefixes
+  `hr.freelanceWage.`, `hr:freelanceWage.status.`,
+  `hr:freelanceWage.statusHint.`, `finance:freelanceWage.methods.`.
+- Seeders (A-10): accounts 5-1500 and 2-1610 (with their default rules);
+  `freelance-wage-demo.seeder.ts` (new, dev only): Ade (`DEMO-M0918-ADE`,
+  daily Rp 200.000) with 5 accepted check-ins and daily reports on
+  23-27 November 2026 left unpaid for the UAT, a lump-sum freelancer whose
+  job (Rp 1.500.000, PRJ-DEMO-001) is paid through the real chain, and an
+  owner capital deposit of Rp 25.000.000 into BANK-BCA so payments have funds.
+- Tests: `test/finance/freelance-wage.test.ts` (new, 11), a labor-cost test
+  in `test/unit/project.service.test.ts`, `times`/`splitEvenly` in
+  `packages/common/test/money.test.ts`.
+- Docs: `role-permission.md` regenerated (855 routes); peta kode, UAT file,
+  `catatan-progres.md`, this file, `backlog.md`, `features.md`.
+
+**Checks.**
+- `bun test test/unit/project.service.test.ts test/unit/freelance-pay.service.test.ts test/unit/payment-gateway.test.ts test/finance/expense-flows.test.ts test/finance/freelance-wage.test.ts test/finance/ap-flows.test.ts test/finance/ar-flows.test.ts`: 85 pass.
+- `bun docs/database/gen-logical-references.ts`, then
+  `bun docs/database/validate-dbml.ts`: OK (215 tables, 0 cross-module refs,
+  0 drizzle parity drift, 0 column parity drift).
+- `bunx --bun drizzle-kit generate --name erp0231_freelance_wage`: one
+  migration, SQL inspected.
+- `bun run typecheck` (root, 6/6) and
+  `bunx tsc -p tsconfig.app.json --noEmit` (web-admin), `bunx tsc -b`
+  (web-employee): clean.
+- `bun run lint`: 0 errors (7/7); the warnings in touched files are older
+  lines (same code in `HEAD`).
+- `bun run test` (root): backend 1972, web-admin 269, locales 110, portal 70,
+  landing 25, employee 7, react-email 6; all pass after the dead-key
+  prefixes were declared (the first run failed 3 locale dead-key tests).
+  Backend tests need a local `apps/backend/.env` (config validation); one was
+  made from `.env.example` with dummy values, not committed, then deleted.
+- Throwaway database `ims_erp_m0918_tmp` on the dev Postgres (:15432), Redis
+  db 9/10: `drizzle-kit migrate` OK; seed 1 logged `Freelance wage demo
+  seeded deposits: 1, freelancers: 2, paidJobs: 1`, seed 2 `0, 0, 0`. A
+  temporary script (deleted) ran the UAT through the real services: Ade
+  5 valid days unpaid -> Pay -> wage paid Rp 1.000.000, project cost +Rp
+  1.000.000, portal list shows paid, second pay refused
+  (`hr.freelanceWage.nothingToPay`), void -> cost back to 0 and 5 days unpaid,
+  pay again OK. SQL: wage payable 2-1610 balance 0, BANK-BCA 22.500.000. The
+  database was dropped and Redis db 9/10 flushed afterwards.
+
+**Sync with `main` (M09-15 #236, M09-16 #237).** `git merge origin/main`;
+conflicts were additions at the same place (seeders index, peta kode
+summary, catatan-progres, backlog, features, this file) and were kept on
+both sides; `role-permission.md` regenerated (857 routes). The M09-16
+migration `20261201034210_erp0230_cash_bank_reversal` had the same parent
+snapshot as this task's, so the unpushed migration was regenerated on top
+of it as `20261201045644_erp0231_freelance_wage` (identical SQL;
+`drizzle-kit check`: "Everything's fine"). M09-16's cash/bank cancel refuses
+movements of other documents, so a freelance wage payment is only reversed
+through the wage void. Re-verified on a fresh throwaway database: migrate
+from zero OK; seed 1 `Cash transfer demo inserted: 2`, `Cash/bank reversal
+demo posted: 2, reversed: 1`, `Freelance wage demo deposits: 1,
+freelancers: 2, paidJobs: 1`; seed 2 all 0; backend typecheck clean.
+
+**UAT** `docs/adjustment/5-pengerjaan/uat/M09-18.md`: 7/7 Valid through
+tests and the throwaway database; **browser not run** on request. Peta kode
+stays 🔄, and becomes 🧪 after merge until the browser steps are seen.
+
+**Open.** Bella to confirm accounts 5-1500/2-1610; Dafrin to review the
+`labor` cost category (project module); M09-16 (cash/bank reversal) may later
+absorb `reverseFreelanceWagePayment`; PK-10 filters the portal menu.
+
+**Next.** Browser UAT of M09-18; then PK-10 (No 32), which now has the
+`/wages` page to show to freelancers only.
+## 2026-12-01 - M09-16 cancel a cash/bank movement (ERP-0230) - browser UAT not run
+
+**Scope.** Oki's task M09-16 (KF-K2, decided 27/11 KF-1), done with AI.
+Branch `feat/erp-0230-m09-16-cash-bank-reverse` from `5e8ae7cd` (ERP-0228).
+ERP-0229 is held by the local M09-15 branch `feat/erp-0229-m09-15-cash-transfer`,
+so ERP-0230 was the next free number. Gate 2: an 18-question grill on
+2026-12-01 with Oki; answers in `catatan-progres.md`, the peta kode entry and
+`uat/M09-16.md`. Two answers widen the entry: (1) **every** cash/bank route
+moves to `/finance/cash-banks/{accounts,transactions}` (no aliases), and (2)
+the journal screen may no longer reverse a cash/bank journal on its own. K12
+(one organization) was checked and changes nothing.
+
+**Gate 1 / docs/database.** Read `docs.dbml` finance `cash_bank_transactions`,
+`journal_entries`, `bank_reconciliation_items`, and `data-dictionary.md` §3.4
+(posted/reversed). `module-ownership.md` and `logical-references.md` need no
+change: the new `reversed_by` is an `auth.users` logical reference like
+`posted_by`, nothing crosses a module boundary.
+`implementation-phases.md` skipped (history only).
+
+**Changes.**
+- Schema: `finance.cash_bank_transactions` gets `reversal_reason`,
+  `reversed_by`, `reversed_at` (nullable) and CHECK
+  `cash_bank_transactions_reversal_reason_check` (`status <> 'reversed' OR
+  reversal_reason IS NOT NULL`); table Note rewritten. `docs.dbml` first,
+  then `finance.schema.ts`, then migration
+  `20261201034210_erp0230_cash_bank_reversal` (3 `ADD COLUMN` + 1 `ADD
+  CONSTRAINT`, inspected).
+- finance backend: `CashBankService.reverse(ctx, id, { reason })` in one
+  transaction. It finds the movement's journal by its idempotency key
+  `cb:<account>:<code>` (`findPostedEntryByIdempotencyKey`), mirrors it with
+  `PostingService.reverse` (period rules, once only), flips the row to
+  `reversed` with the reason and actor (`status = 'posted'` predicate as the
+  concurrency guard), restores `current_balance`, and writes the audit row
+  `cash_bank_transaction.reversed` with `recordInTx`. It refuses: a reason
+  outside 10-500 characters (422), a movement that is already reversed or not
+  posted, one created by another document (payment, receipt, settlement,
+  reconciliation, tax or payroll payment), one matched in a bank
+  reconciliation, one on an inactive account, and one whose cancellation
+  would make the balance negative. `postMovement` now stores
+  `source_type`/`source_id` on the row; rows written before this change are
+  judged from their journal (no backfill). New repository methods:
+  `findCashBankTransactionById`, `markCashBankTransactionReversed` and
+  `isCashBankTransactionMatched`. `ManualJournalService.reverse` refuses a
+  `cb:` journal with `JournalReverseViaCashBankError`. Six new errors with
+  `api` keys en/id.
+- Routes: `POST /finance/cash-banks/transactions/:id/reverse` behind the new
+  action `cash_bank:reverse` (owner through `allErpStatements`, finance
+  granted explicitly). Moved without aliases: `/finance/cash-bank-accounts[/:id]`
+  -> `/finance/cash-banks/accounts[/:id]`, `.../:id/statement-mapping` ->
+  `/finance/cash-banks/accounts/:id/statement-mapping`,
+  `/finance/cash-bank-transactions[/summary]` ->
+  `/finance/cash-banks/transactions[/summary]`. Updated callers:
+  web-admin `lib/finance-api.ts` and `lib/dashboard-api.ts`, the test
+  `test/authorization/dashboard-aggregates.test.ts`, and comments (company
+  service/controller, `company-api.ts` web-admin/web-employee,
+  `test/unit/cash-flow-summary.test.ts`). Page URL `/finance/cash-bank` and
+  React query keys are unchanged.
+- Shared (K11, for review by the other programmer): `packages/common`
+  `erp-permissions.ts` (`cash_bank` adds `reverse`; finance grant), audit
+  vocabulary `cash_bank_transaction.reversed` + target `cash_bank_transaction`
+  (`audit.schema.ts`, text column, no migration).
+- web-admin: the Movements table has a Status column with a badge tooltip
+  (meaning + next step, reason and time once cancelled, RF-32), an (i) hint
+  on "Balance after" (RF-30), and an explanation in the card header. Manual
+  posted rows get a Cancel action that opens `ReasonDialog`; the dialog now
+  takes `minLength` and `hint` and shows the rule and a character count
+  before typing (RF-31). Rows from other documents show "Cancel from:
+  <document>". The menu hint is `nav:hint.cashBank` (RF-28). The audit page
+  lists the new action and target.
+- Locales en/id: `finance:cashBank.*` (status, reverse, source, hints),
+  `nav:hint.cashBank`, `admin:audit.actions.cash_bank_transaction.reversed`,
+  six `api` keys; `finance:cashBank.status` ("Status") added to
+  `ALLOWED_IDENTICAL`.
+- Seeder (A-10): new `cash-bank-reversal-demo.seeder.ts` (dev only, after
+  `seedFixedAssetDemo`) wires `CashBankService` by hand. It posts petty-cash
+  `SEED-M0916-01` (in Rp5,000,000, counterpart 3-1000) and `SEED-M0916-02`
+  (out Rp3,500,000, counterpart 6-2300), then cancels the second with a
+  reason. Anchored on the reference number; an already-cancelled row is not
+  cancelled again.
+- Docs: `role-permission.md` regenerated (853 routes after the sync); `logical-references.md`
+  regenerated, unchanged; peta kode entry M09-16 updated with the extra
+  files.
+
+**Checks.**
+- `bun docs/database/gen-logical-references.ts` then
+  `bun docs/database/validate-dbml.ts`: OK (0 cross-module refs, 0 timestamp
+  gaps, 0 drizzle parity drift, 0 column parity drift).
+- `bun test test/finance/finance-flows.test.ts` (backend, with env): 16 pass
+  (10 new: source stored, cancel with mirror/balance/audit-in-tx, twice,
+  reason bounds, other document, legacy row judged by journal,
+  reconciled, negative balance, inactive account, journal-screen guard).
+- Backend `bun test` (all): 1970 pass, 0 fail. web-admin 269, locales 110,
+  web-customer-portal 70, web-landing 25, web-employee 7, react-email 6;
+  all pass.
+- `bun run typecheck` (root 6/6) and `bunx tsc -p tsconfig.app.json --noEmit`
+  (web-admin): clean. `bun run lint`: 0 errors (7/7); no warning in the
+  touched files.
+- `bun docs/architecture/gen-role-permission.ts`: 853 routes (after the sync).
+- Throwaway containers `m0916-throwaway-pg` (postgis 18, :25432, database
+  `m0916`) and `m0916-throwaway-redis` (:26379; the seeder runs `flushall`,
+  so the shared dev Redis was not used). `drizzle-kit migrate` applied every
+  migration from zero. Seed 1: `Cash/bank reversal demo seeded posted: 2
+  reversed: 1`; seed 2: `posted: 0 reversed: 0`. SQL: `0002/CB` is
+  `reversed` with reason and actor; CASH `current_balance` 500000000 sen
+  (Rp5,000,000); `0003/JE` `reversed` + `0004/JE` `journal_reversal`
+  `posted`; one `cash_bank_transaction.reversed` audit row. Both containers
+  were removed afterwards.
+- Known failure, **pre-existing** (fails the same way with this change
+  reverted): `packages/common` `bun test` -> `invite-sheet.test.ts` "an
+  unknown employmentType is a per-row error" (2 errors instead of 1). Not
+  part of `bun run test`.
+- The fresh worktree needed `bun install` and a local `apps/backend/.env`
+  (copied, gitignored, not committed, values not printed).
+
+**UAT** `docs/adjustment/5-pengerjaan/uat/M09-16.md`: 7 steps. Each has
+automated or SQL evidence. **Browser not run**, on Oki's instruction. Peta
+kode is 🔄, and becomes 🧪 after merge until the browser steps are Valid.
+
+**Sync with `origin/main` (517d37da, M09-15 ERP-0229 merged).** Rebased;
+conflicts resolved by keeping both features (transfer and reverse in
+`cash-bank.service.ts`, both error sets, both seeders, both test blocks,
+locales). M09-15 already used `/finance/cash-banks/transfers`, so the route
+move fits; it has no migration, so the ERP-0230 migration snapshot chain is
+unchanged. New decision Q19 (Oki): a fund transfer is cancelled in Cash &
+Bank **as one pair**. Cancelling either leg reverses the transfer journal
+(`cbt:<transferId>`, now `cashTransferJournalKey`), flips both legs to
+`reversed` with the same reason, restores both balances (refused if one
+would go negative), writes one audit row with `transferId` and the legs, and
+refuses when either leg is reconciled. New repository method
+`listCashBankTransactionsBySource`. `reverse` now locks the account rows
+(`lockCashBankAccounts`, M09-15) before reading balances. The journal-screen
+guard covers `cb:` and `cbt:` (`CASH_BANK_JOURNAL_KEY_PREFIXES`). web-admin:
+transfer legs get the Cancel action and a dialog text for the pair
+(`finance:cashBank.reverse.transferDescription`).
+
+Re-run after the sync:
+- `finance-flows.test.ts`: 31 pass (4 new transfer-pair tests). `bun run
+  test` (root, 8/8): backend 1985, web-admin 269, locales 110, portal 70,
+  landing 25, employee 7, react-email 6; all pass.
+- `bun run typecheck` (6/6), web-admin `tsc` clean, `bun run lint` 0 errors
+  (7/7). `validate-dbml.ts` OK. `gen-role-permission.ts`: 853 routes.
+- Throwaway containers again (recreated, then removed): migrate from zero;
+  seed 1 `Cash transfer demo inserted: 2` + `reversal demo posted: 2
+  reversed: 1`, seed 2 all 0; CASH 2,000,000,000 sen. A scratch probe outside
+  the repo cancelled the seeded transfer through the real repositories: both
+  legs `reversed` with the reason, CASH 2,500,000,000 and BANK-BCA 0 sen,
+  `cash_transfer` journal `reversed` + a `journal_reversal` entry, one more
+  audit row, and a second attempt refused with
+  `CashBankTransactionAlreadyReversedError`.
+
+**PR.** #237 (open).
+
+**Next.** Browser UAT of M09-16 steps 1-8.
+
+## 2026-12-01 - M09-15 fund transfer between cash/bank accounts (ERP-0229) - browser UAT not run
+
+**Scope.** Oki's task M09-15 (KF-K1), done with AI. Branch
+`feat/erp-0229-m09-15-cash-transfer` from `origin/main` (`5e8ae7cd`).
+ERP-0229 was the next free number (ERP-0226 is reserved for M06-15; local
+worktrees already hold ERP-0230 for M09-16 and ERP-0231 for M09-18). Gate 2:
+a 13-question grill on 2026-12-01 (opencode question). The answers are in
+`docs/adjustment/5-pengerjaan/uat/M09-15.md`. K12 (one organization,
+`organization_id` kept) was checked and needs no change.
+
+**Gate 1 / docs/database.** Read `docs.dbml` for finance
+`cash_bank_transactions` and `cash_bank_accounts`; the rest of
+`docs/database/` was skipped (no column, index, constraint or cross-module
+link changes). The pair is carried by the existing `source_type` /
+`source_id` columns (`'cash_transfer'` + a service-generated transfer id), so
+only the Notes of `source_type`, `source_id` and the table changed. No
+migration.
+
+**Changes.**
+- finance: `CashBankService.transfer` writes, in one transaction, one journal
+  (DR destination GL / CR source GL, `source_type 'cash_transfer'`,
+  `source_id` = transfer id) and two movements (`out` on the source, `in` on
+  the destination) with the same `source_id`, description and reference. Both
+  accounts are locked first (`ICashBankRepository.lockCashBankAccounts`,
+  `FOR UPDATE` in id order). An empty description becomes
+  `Transfer {from} → {to}`. Refused: same account
+  (`CashBankTransferSameAccountError`), both linked to the same GL
+  (`CashBankTransferSameLedgerError`), no GL link, inactive, unknown account,
+  insufficient source balance. `insertCashBankTransaction` accepts
+  `sourceType`/`sourceId`. Route `POST /finance/cash-banks/transfers`
+  (`cash_bank:create`) in `ledger.controller.ts`, body
+  `cashBankTransferSchema`. `postMovement` and the dashboard summary are
+  unchanged (transfers still count in cash in/out, grill Q4).
+- web-admin: new `cash-transfer-dialog.tsx` (From, To, Date, Amount,
+  Description, Reference; field rules and the source balance shown before
+  input, RF-31). Cash & Bank: a "Transfer funds" button in the Movements card
+  header, an Account column with a header hint and a "Transfer" badge with a
+  tooltip (RF-30). `postCashBankTransfer`, `CASH_TRANSFER_SOURCE`, and
+  `sourceType`/`sourceId` on `TCashBankTransaction`.
+- Locales en/id: `finance:cashTransfer.*`, `finance:cashBank.account*`,
+  `cashBank.transferBadge*`; `api` `accounting.cashBankTransferSameAccount`
+  and `accounting.cashBankTransferSameLedger`.
+- Seeders (A-10): new `cash-transfer-demo.seeder.ts` (dev only) builds the
+  posting chain by hand. It deposits Rp 20.000.000 into CASH (counterpart
+  3-1000) on 2026-11-02, then moves Rp 5.000.000 CASH -> BANK-BCA on
+  2026-11-03 through `CashBankService`. Each step is anchored on its
+  reference number.
+- Docs: `role-permission.md` regenerated (852 routes). The peta kode entry
+  lists the extra files.
+
+**Checks.**
+- `bun test test/finance/finance-flows.test.ts`: 17 pass (11 new).
+- `bun docs/database/gen-logical-references.ts`, then
+  `bun docs/database/validate-dbml.ts`: OK (0 drizzle parity drift, 0 column
+  parity drift). `logical-references.md` only had line-ending noise, reverted.
+- `bun docs/architecture/gen-role-permission.ts`: 852 routes (+
+  `POST /finance/cash-banks/transfers`).
+- `bun run typecheck` (backend) and `bunx tsc -p tsconfig.app.json --noEmit`
+  (web-admin): clean.
+- `bun run lint`: 0 errors (7/7); no warning in the touched files.
+- `bun run test --force` (root, 8/8): backend 1971, web-admin 269, locales
+  110, portal 70, landing 25, employee 7, react-email 6; all pass. The first,
+  cached `bun run test` reported backend 1960 pass / 1 fail. A direct
+  `bun test` (1971/0) and the forced rerun were green. The failing name was
+  not captured, so it is noted as a possible flaky test.
+- Throwaway database `ims_erp_m0915` on the dev Postgres (:15432): created,
+  `bun run drizzle:migrate` OK. Seed 1 logged
+  `Cash transfer demo seeded inserted: 2`, seed 2 `inserted: 0`. SQL: CASH
+  1,500,000,000 sen, BANK-BCA 500,000,000; two `cash_transfer` rows with one
+  `source_id`; one `cash_transfer` journal `posted` with DR 1-1120 / CR 1-1110
+  500,000,000. The dev database `ims_erp_main` was untouched (0 seed rows).
+  Then dropped.
+- The fresh worktree needed `bun install` and local `.env` files (copied,
+  gitignored, not committed, values not printed).
+
+**UAT** `docs/adjustment/5-pengerjaan/uat/M09-15.md`: steps 1-4 are Valid on
+automated and database evidence; **browser not run** on request. Peta kode
+stays 🔄 and becomes 🧪 after merge until the browser steps are seen.
+
+**Next.** Browser UAT of M09-15; M09-16 (ERP-0230) must reverse both legs of
+a transfer through the shared `source_id`.
+
+## 2026-12-01 - M06-14 one depreciation path (ERP-0228) - browser UAT not run
+
+**Scope.** Oki's task M06-14 (KF-A1), done by Dafrin with AI. Branch
+`feat/erp-0228-m06-14-one-depreciation-path` from `origin/main`
+(`ae707cf4`). ERP-0228 was the next free number (ERP-0224 is held by the
+open M12-16 PR, ERP-0226 is reserved for M06-15). Gate 2: an 18-question
+grill on 2026-12-01 with programmer B. Its answers are in `catatan-progres.md`
+and the peta kode entry. Several answers differ from the entry's first
+design: the Assets -> Depreciation page and menu are removed, and the run
+covers every register item, capitalizing the ones without a book. K12 (one
+organization) was checked and needs no change.
+
+**Gate 1 / docs/database.** Read `docs.dbml` for finance
+`asset_depreciations` and `fixed_asset_books`, and inventory `items` and
+`item_categories`; the rest of `docs/database/` was skipped (no column,
+index, constraint or cross-module link changes). Only the table Notes of
+those two finance tables changed (one path; adoption of entries without a
+journal; the run capitalizes items without a book). No migration. The new
+posting role `capitalization_counterpart` is application-guarded (no DB
+check).
+
+**Changes.**
+- finance: `POST /finance/depreciations` removed. Also removed:
+  `DepreciationService.record`, `depreciationCreateSchema`, and
+  `errors/depreciation.errors.ts` with the `api` key
+  `assets.periodAlreadyDepreciated`. `DepreciationService` now only lists.
+  `FixedAssetService.runMonth` reads `ItemService.listDepreciable`. An item
+  without a book is capitalized in the run: the journal is dated the end of
+  the run month (Dr fixed asset by kind / Cr `capitalization_counterpart`,
+  default 3-1000), and the book's `capitalizedOn` is the acquisition date or,
+  without one, the end of the month. Useful life falls back to the category
+  default; items left out are returned in `skipped` with a reason
+  (`no_useful_life`, `method_none`, `fully_depreciated`,
+  `acquired_after_period`). An entry of the month without a journal is
+  adopted into the run journal and stamped (`setJournalEntry`) without moving
+  the book value again. The result is now `{ depreciated, capitalized,
+  adopted, skipped, total, journalEntryId }`.
+- inventory: `IItemRepository.listDepreciable` / `ItemService.listDepreciable`
+  return live items with cost > 0, not disposed or lost, joined with their
+  category defaults.
+- web-admin: `asset-depreciation-list.tsx` and route
+  `_authed/assets/depreciation/` deleted, `routeTree.gen.ts` regenerated
+  (`vite build`), menu entry removed. The depreciation history on the asset
+  detail page is read-only and has a help line and a link to Finance -> Fixed
+  assets. The Fixed assets page shows the run rules (RF-31) and a result card
+  listing skipped assets; the menu has a hint (RF-28); the posting rules page
+  gets the new role and its hint. `recordDepreciation` removed;
+  `TDepreciationRunResult` added.
+- Locales en/id: dead keys removed (`assets` `depreciation.*`,
+  `depreciated`, `register.code`; `nav` `item.depreciation`; `api`
+  `assets.periodAlreadyDepreciated`). New keys: `assets:detail.depreciationsHint`
+  and `openFixedAssets`, `nav:hint.fixedAssets`, `finance:fixedAssets.run*`
+  and `skip*`, `postingRules.role(Hint).capitalization_counterpart`.
+  `locale-dead-keys.test.ts` declares the dynamic prefix
+  `finance:fixedAssets.skip.`.
+- Seeders (A-10): the new `fixed-asset-demo.seeder.ts` builds the posting
+  chain by hand and capitalizes `AST-SEED-006` on 2026-11-01 (fiscal group
+  1), anchored on the live book. Categories TOOLS/EQUIP get default useful
+  lives of 48/60 months, and AST-SEED-006 its own 60. Fixed a defect found in
+  the M06-3 cost correction: on every seed it reset `book_value` to the cost.
+  It now runs only when the cost differs, and the book value becomes cost
+  minus accumulated depreciation.
+- Docs: `role-permission.md` regenerated (852 -> 851 routes). In
+  `menu-dan-form-per-role.md`, the Depreciation menu row and the manual form
+  row are struck through. Peta kode entry updated with the extra files.
+
+**Checks.**
+- `bun test test/finance/fixed-assets.test.ts test/unit/finance-depreciation-gateway.test.ts`: 16 pass.
+- `bun docs/database/gen-logical-references.ts`, then
+  `bun docs/database/validate-dbml.ts`: OK (0 drizzle parity drift, 0 column
+  parity drift).
+- `bun docs/architecture/gen-role-permission.ts`: 851 routes.
+- `bun run typecheck` (root, 6/6) and
+  `bunx tsc -p tsconfig.app.json --noEmit` (web-admin): clean.
+- `bun run lint`: 0 errors (7/7). Remaining warnings are older ones.
+- `bun run test` (root, 8/8): backend 1960, web-admin 269, locales 110,
+  portal 70, landing 25, employee 7, react-email 6; all pass.
+- Throwaway database `ims_erp_m0614_tmp` on the dev Postgres (:15432),
+  created, then dropped with `DROP DATABASE ... WITH (FORCE)`.
+  `bun run drizzle:migrate` OK. Seed 1 logged
+  `Fixed asset demo seeded inserted: 1`; seed 2 `inserted: 0`. A scratch probe
+  outside the repo ran `runMonth(2026, 11)` through the real repositories:
+  5 depreciated, 4 capitalized, total 35,937,300 sen. A rerun posted nothing.
+  SQL: 0 entries without a journal; both journals balance; the lost
+  AST-SEED-003 was left out. Seed 3 after the run left every book value
+  unchanged.
+- The fresh worktree needed `bun install` and a local `apps/backend/.env`
+  (copied, gitignored, not committed, values not printed).
+
+**UAT** `docs/adjustment/5-pengerjaan/uat/M06-14.md`: step 3 (seeder) is
+Valid on the throwaway database. Steps 1, 2, 4 and 5 have automated
+evidence only; **browser not run** on request. Peta kode stays 🔄, and
+becomes 🧪 after merge until the browser steps are Valid.
+
+**Next.** Browser UAT of M06-14 steps 1, 2, 4 and 5; then M06-15
+(ERP-0226).
+
+## 2026-12-01 - M06-6 borrowed assets cannot be deactivated or disposed of (ERP-0227)
+
+**Scope.** Oki's task M06-6 (OD6), PR #233. Numbered ERP-0227: ERP-0225 was taken by M06-3 (#234) and ERP-0226 is reserved for M06-15; the branch name keeps the old number. Branch
+`fix/erp-0225-m06-6-borrowed-asset-guard` from `origin/main` (`0e29e644`).
+Grill (Gate 2) answers are recorded in
+`docs/adjustment/5-pengerjaan/uat/M06-6.md`. K12 (one organization) checked:
+no organization change needed. No route or guard change, so
+`role-permission.md` is not regenerated.
+
+**Gate 1 / docs/database.** No table, column, index or constraint changed and
+no migration. The `AUDIT_ACTIONS` vocabulary gained
+`asset.disposal_auto_cancelled`: `docs.dbml` Note on `audit_logs.action`
+edited first, then `drizzle/schemas/audit.schema.ts`. Read: `docs.dbml`
+(audit module note); the rest of `docs/database/` skipped, nothing else in
+scope.
+
+**Changes.**
+- `inventory/services/item.service.ts`: `borrowed -> inactive` removed from
+  `ITEM_STATUS_TRANSITIONS`; `deactivateItem` throws `ItemBorrowedError`
+  (422 `assets.assetBorrowed`) for a borrowed asset before the generic
+  transition check.
+- `inventory/services/disposal.service.ts`: `requestDisposal` refuses a
+  borrowed asset (`ItemBorrowedError`, no draft). `approveDisposal` and
+  `executeDisposal` cancel the disposal when the asset is borrowed (stored,
+  audited `asset.disposal_auto_cancelled` with `code`, `from`,
+  `reason: 'asset_borrowed'`, `step`), then throw
+  `DisposalCancelledAssetBorrowedError` (422
+  `assets.disposalCancelledAssetBorrowed`). The auto-cancel goes beyond the
+  task's "Seharusnya" (refuse only); it was decided in the work session and
+  is noted in the peta kode entry.
+- `inventory/errors/item.errors.ts`: the two errors above.
+- web-admin: `asset-register-list.tsx` card menu deactivate uses
+  `assets:form.deactivateDescription`; `asset-disposal-list.tsx` refreshes
+  the list on an approve/execute error; Audit Log page labels the new action
+  and filters by `asset_disposal`.
+- Locales en/id: `api` `assets.assetBorrowed`,
+  `assets.disposalCancelledAssetBorrowed`; `assets` deactivate/dispose dialog
+  descriptions state the borrowed rule (RF-31); `admin`
+  `audit.actions.asset.disposal_auto_cancelled`.
+- Seeder unchanged: `AST-SEED-001` is already `borrowed` (A-10 reviewed).
+
+**Checks.**
+- `bun test test/unit/item-operations.test.ts test/unit/serial-status-matrix.test.ts`: 48 pass.
+- `bun docs/database/gen-logical-references.ts` then
+  `bun docs/database/validate-dbml.ts`: OK (0 cross-module refs, 0 timestamp
+  gaps, 0 drizzle parity drift, 0 column parity drift).
+- `bunx tsc --noEmit -p tsconfig.json` (backend) and
+  `bunx tsc -p tsconfig.app.json --noEmit` (web-admin): clean.
+- `bun run lint`: 0 errors (7/7 tasks).
+- `bun run test` (root): web-admin 264, web-employee 7, landing 25, portal
+  70, react-email 6, backend 1955, all pass. Two flaky timeouts under the
+  parallel turbo load, each green when rerun alone: the first root run had
+  one unidentified backend failure (1944 pass / 1 fail; reruns
+  `turbo run test --filter=@ims-erp/backend --force` and root both 1955/0),
+  the second had `locale dead keys > api` timing out at 5000 ms (locales
+  alone: 110 pass).
+- A fresh worktree needed `bun install` and a local `apps/backend/.env` with
+  the CI placeholder values (gitignored, not committed).
+- Outside the task (decided in the session): the pre-commit hook failed on
+  `locale dead keys > api` timing out at 5000 ms, even run alone (5.2-5.3 s
+  on this machine; no key reported dead). `locale-dead-keys.test.ts` now
+  passes a 30 s timeout to each namespace test. `bun test` in
+  `packages/locales`: 110 pass.
+
+**UAT** `docs/adjustment/5-pengerjaan/uat/M06-6.md`: 4 steps Valid through
+unit tests; **browser not run** on request.
+
+**Sync with `origin/main` (M06-3, #234).** `git merge origin/main`:
+conflicts only in `peta-kode-oki.md`, `catatan-progres.md`, `backlog.md`,
+`progress.md` (both entries kept); M06-6 renumbered ERP-0225 → ERP-0227.
+Code auto-merged (`asset-disposal-list.tsx`, `asset-register-list.tsx`,
+`assets.ts` en/id). Re-run after the merge: `validate-dbml.ts` OK;
+`item-operations.test.ts` + `serial-status-matrix.test.ts` 48 pass; tsc
+backend and web-admin clean; lint/test/build in the pre-commit hook of the
+merge commit.
+
+## 2026-12-01 - M06-3 sen in storage, rupiah on screen, widened to the whole app (ERP-0225) - browser UAT not run
+
+**Scope.** Oki's task M06-3 (OD3), done by Dafrin with AI. Branch
+`feat/erp-0225-m06-3-money-rupiah` from `main` (`0e29e644`). A grill session
+with programmer B widened it (decision T-8, ADR-0032): storage stays `bigint`
+sen, IDR only, and every money conversion and format goes through one module
+built on dinero.js. Rounding rules do **not** change here; all calculations
+move in the new task M06-15. No schema change: `docs/database/docs.dbml`
+reviewed and unchanged (no `validate-dbml` run needed); `data-dictionary.md`
+§1.4 gained the module and rounding rows. No route or guard change.
+
+**Changes.**
+- `packages/common`: new `src/money/index.ts` exported as
+  `@ims-erp/common/money` (`idr`, `minorOf`, `rupiah`, `toMinor`, `fromMinor`,
+  `toRupiahNumber`, `formatIdr` with `fraction`/`prefix`/`locale` options);
+  dependency `dinero.js` 2.0.2 (exact); `formatPoRupiah` uses it.
+- web-admin: `lib/format.ts` re-exports `formatIdr`, `rupiahToMinor`,
+  `minorToRupiah`, `toRupiahNumber` from the module and adds `formatAmount`;
+  `lib/asset-api.ts` `formatMoney` (did not divide by 100) deleted; asset
+  register, detail, service, depreciation and disposal screens use
+  `formatIdr`; disposal proceeds and the manual depreciation amount
+  (`asset-depreciation-list.tsx`, not `asset-detail.tsx` as the map said) are
+  sent through `rupiahToMinor`; RF-31 help under the money inputs
+  (`assets:form.moneyHint`, `assets:form.proceedsHint`, en/id). About 45 other
+  files (finance 29, tax 8, crm/dashboard/projects/procurement/sales,
+  `lib/finance-api.ts`, monthly archives, payroll settings, ticket resolve)
+  lost their local `/ 100`, `* 100` and `toLocaleString()` helpers. Printed
+  documents keep their layout; tables that followed the browser locale now
+  always use `id-ID`; rupiah text such as `1e3` or `12abc` now parses to NaN.
+- web-employee `lib/format.ts`, web-landing and web-customer-portal
+  `src/lib/format.ts` delegate to the module (public pages keep
+  `Rp 38.500.000`, the public API still sends rupiah).
+- Seeders: `inventory.seeder.ts`, `product.seeder.ts`,
+  `purchase-order-demo.seeder.ts` write amounts as `rupiah(...)` (the
+  multimeter was Rp 25.000, the door controller Rp 25.000, the CAT6 cable
+  Rp 120) and overwrite existing seed rows with the seed amounts (decision in
+  the grill session), so an old dev database is corrected by the next seed.
+- Docs: ADR-0032 (new), ADR-0002 status amended, `AGENTS.md` money rule,
+  `stack-compatibility.md` dinero row, `5-pengerjaan/README.md` A-4,
+  `lembar-keputusan-rapat.md` T-5 changed and T-8 added (owner and Aqim to be
+  told before M06-15), peta kode M06-3 entry and new M06-15 entry.
+
+**Checks.**
+- `cd packages/common; bun test test/money.test.ts`: 16 pass.
+- `cd apps/backend; bun test test/unit/inventory-seeder.data.test.ts`: 20 pass.
+- `cd apps/web-admin; bun test test/unit/money-format.test.ts test/unit/money-input.test.ts`: 15 pass.
+- `cd apps/web-admin; bunx tsc -p tsconfig.app.json --noEmit`: exit 0.
+  `bun run typecheck`: 6/6 tasks (Astro `astro check` 0 errors).
+- `bun run lint`: 7/7 tasks, 0 errors (warnings pre-existing, none on changed
+  lines).
+- `bun run test` (root): web-admin 269, web-employee 7, landing 25, portal 70,
+  react-email 6 pass. Backend: this worktree had no `apps/backend/.env`, so 83
+  suites failed config validation; with a temporary `.env` copied from
+  `.env.example` plus placeholder values (deleted afterwards, never
+  committed): 1953 pass, 1 fail. The failure is pre-existing and not money
+  related: `test/finance/month-end-close.test.ts` "voidExecutedPayment"
+  creates the open period from the local month (`new Date().getMonth()`)
+  while posting uses the Asia/Jakarta business date, so it fails around a
+  month boundary (it failed at 06:58 WIB = 23:58 UTC on 2026-11-30 and
+  passes from 07:00 WIB). Locales: 1 dead-key test hit the 5 s timeout under
+  the parallel run (5376 ms); `cd packages/locales; bun test` alone: 110 pass.
+- After 07:00 WIB, with the same temporary `.env`, the husky pre-commit hook
+  (`bun run lint`, `bun run test`, `bun run build`, `graphify update .`) ran
+  green for each commit of this branch: test 8/8 tasks (backend all pass),
+  build 7/7 tasks.
+- Known, pre-existing: `packages/common/package.json` has `"test"` outside
+  `scripts`, so its tests never run in `bun run test`;
+  `test/invite-sheet.test.ts` fails there (45 pass, 1 fail with the money
+  tests). Left as is (A-8).
+- Seed (A-10) on a throwaway database `ims_erp_m063_throwaway` in the dev
+  Postgres container (Redis DB 9/10): `bun run drizzle:migrate` OK;
+  `drizzle:seed` 1 exit 0 (multimeter 250000000 sen, door controller
+  250000000/180000000, PO demo unit 20000000); seed values divided by 100 to
+  mimic an old dev database; seed 2 exit 0 corrected 6 items, 3 products and
+  the demo PO with the same row counts; seed 3 exit 0, 0 corrections, item
+  rows (including `updated_at`) unchanged. Database dropped, Redis DB 9/10
+  flushed.
+
+- CI on PR #234 failed "Docker Build Web Landing" and "Docker Build Web
+  Customer Portal": the build stage copied only `packages/common/package.json`
+  (the apps used to import types only), so Rolldown could not resolve
+  `@ims-erp/common/money`, then could not find the root `tsconfig.json` that
+  `packages/common/tsconfig.json` extends. Both Dockerfiles now copy
+  `tsconfig.json` and `packages/common/` into the build stage. Verified
+  locally: `docker build -f apps/web-landing/Dockerfile .` and
+  `-f apps/web-customer-portal/Dockerfile .` exit 0; in both images the money
+  module is bundled and `dinero.js` (external) is in the runtime
+  `node_modules`; loading the bundled `format` chunk in the image returns
+  `Rp 38.500.000`; the landing server answers `GET /` 200 and the portal
+  server starts (port 4322) without errors. Test images removed.
+
+**UAT** `docs/adjustment/5-pengerjaan/uat/M06-3.md`: step 4 (seed) Valid;
+steps 1, 2, 3, 5 not run in the browser (programmer B's decision), with
+automated evidence noted. Peta kode M06-3 🔄 until merged, then 🧪.
+
+**Next.** Browser UAT of M06-3 (asset Rp 2.500.000, disposal Rp 500.000 and
+its journal, other modules unchanged, help text), then M06-15 (all money
+calculations through the module, half-even) or M06-14.
 
 ## 2026-12-01 - PH-MASUK sign-in without Google, deactivated vs pending messages (ERP-0223)
 
@@ -283,7 +929,7 @@ Grill 2026-11-30 (opencode question, owner answers Q1-Q18, recorded in
 - `bun run typecheck` (root, 6/6) and `bunx tsc -p tsconfig.app.json --noEmit`
   (apps/web-admin): clean. `bun run lint` (root): 0 errors.
 - `bun docs/database/gen-logical-references.ts` + `validate-dbml.ts`: OK.
-- `bun docs/architecture/gen-role-permission.ts`: 852 routes.
+- `bun docs/architecture/gen-role-permission.ts`: 853 routes (after the sync).
 - Throwaway database `ims_erp_m097_tmp` on `ims-erp-postgres-1` with a
   throwaway Redis container (`m097-redis`, so the seeder's `FLUSHALL` did not
   touch the shared Redis): `drizzle:migrate`, `drizzle:seed` twice (run 1

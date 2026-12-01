@@ -30,6 +30,7 @@ import {
 	bucketLabel,
 	deltaPercent,
 } from '@/lib/dashboard-api';
+import { rupiahToMinor, toRupiahNumber } from '@/lib/format';
 import { useChartRange } from '@/lib/use-chart-range';
 import {
 	QueryBody,
@@ -199,8 +200,8 @@ export function CashFlowChartCard({
 	// Minor units → whole rupiah for the axis; the tooltip formats from minor.
 	const data = (query.data?.buckets ?? []).map((row) => ({
 		label: bucketLabel(row.period, i18n.language),
-		income: row.totalIn / 100,
-		outcome: row.totalOut / 100,
+		income: toRupiahNumber(row.totalIn),
+		outcome: toRupiahNumber(row.totalOut),
 	}));
 
 	return (
@@ -254,7 +255,7 @@ export function CashFlowChartCard({
 													{t(name === 'income' ? 'kpi.income' : 'kpi.outcome')}
 												</span>
 												<span className='font-medium tabular-nums'>
-													{formatIdr(Number(value) * 100)}
+													{formatIdr(rupiahToMinor(String(value)))}
 												</span>
 											</span>
 										)}

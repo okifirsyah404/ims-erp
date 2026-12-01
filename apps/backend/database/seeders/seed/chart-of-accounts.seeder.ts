@@ -128,6 +128,8 @@ const ACCOUNTS: TAccountSeed[] = [
 	p('2-1460', 'Utang PPN', 'liability', '2-1400', 'operating'),
 	p('2-1500', 'Pendapatan Diterima Dimuka', 'liability', '2-1000', 'operating'),
 	p('2-1600', 'Utang Gaji', 'liability', '2-1000', 'operating'),
+	// M09-18: freelance wages accrued from the recap until the payment clears them.
+	p('2-1610', 'Utang Upah Tenaga Lepas', 'liability', '2-1000', 'operating'),
 	p('2-1700', 'Utang BPJS', 'liability', '2-1000', 'operating'),
 	p('2-1800', 'Biaya Masih Harus Dibayar', 'liability', '2-1000', 'operating'),
 	p('2-1900', 'Utang Bagi Hasil', 'liability', '2-1000', 'financing'),
@@ -154,6 +156,8 @@ const ACCOUNTS: TAccountSeed[] = [
 	p('5-1200', 'HPP Proyek', 'expense', '5-0000', 'operating'),
 	p('5-1300', 'Selisih Harga Pembelian', 'expense', '5-0000', 'operating'),
 	p('5-1400', 'Selisih Persediaan', 'expense', '5-0000', 'operating'),
+	// M09-18 (KL-4): freelance wages are a project cost, not payroll.
+	p('5-1500', 'Upah Tenaga Lepas Proyek', 'expense', '5-0000', 'operating'),
 	// 6 Beban Operasional
 	h('6-0000', 'Beban Operasional', 'expense'),
 	h('6-1000', 'Beban Karyawan', 'expense', '6-0000'),

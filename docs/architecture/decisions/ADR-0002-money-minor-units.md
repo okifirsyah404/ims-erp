@@ -1,6 +1,9 @@
 # ADR-0002 — Money Representation: Integer IDR Minor Units
 
-- **Status:** accepted (business decision, 2026-10-25)
+- **Status:** accepted (business decision, 2026-10-25); amended by
+  [ADR-0032](ADR-0032-money-through-dinero.md) (2026-12-01): storage below is
+  unchanged, but money arithmetic and formatting now go through the shared
+  dinero.js module, reversing the "JS decimal library" rejection.
 - **Context:** Nothing in the current schema stores money yet
   (existing numeric-looking fields are text placeholders). Financial modules
   (ledger, tax, payroll, profit sharing, payables) are upcoming; the model

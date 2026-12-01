@@ -95,9 +95,16 @@ export const COST_CATEGORIES = [
 	/** B-48 (BP-5): meals and travel tickets of a field trip. */
 	'meal',
 	'travel_ticket',
+	/** M09-18 (KL-4): a freelance wage, written only through the project contract. */
+	'labor',
 	'other',
 ] as const;
 export type CostCategory = (typeof COST_CATEGORIES)[number];
+
+/** Categories the cost form may use: `labor` comes only from a freelance wage (M09-18). */
+export const MANUAL_COST_CATEGORIES = COST_CATEGORIES.filter(
+	(category): category is Exclude<CostCategory, 'labor'> => category !== 'labor',
+) as [Exclude<CostCategory, 'labor'>, ...Exclude<CostCategory, 'labor'>[]];
 
 /** B-48 (BP-5): what a transport cost was for. */
 export const TRANSPORT_KINDS = ['fuel', 'toll', 'parking', 'other'] as const;
@@ -392,7 +399,7 @@ export const costs = projectSchema.table(
 		index('costs_employee_id_idx').on(table.employeeId),
 		check(
 			'costs_category_check',
-			sql`${table.category} IN ('material', 'transport', 'accommodation', 'subcontract', 'meal', 'travel_ticket', 'other')`,
+			sql`${table.category} IN ('material', 'transport', 'accommodation', 'subcontract', 'meal', 'travel_ticket', 'labor', 'other')`,
 		),
 		check(
 			'costs_transport_kind_check',

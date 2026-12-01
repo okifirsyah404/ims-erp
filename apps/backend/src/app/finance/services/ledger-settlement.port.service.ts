@@ -19,6 +19,7 @@ import type { CashBankService } from '../services/cash-bank.service';
 import type { ArAccountResolverService } from '../services/ar-account-resolver.service';
 import type {
 	ILedgerSettlementPort,
+	TSettlementCounterpartRole,
 	TSettlementDocument,
 	TSettlementOpenItem,
 } from '../contracts/ledger-settlement.port';
@@ -217,7 +218,7 @@ export class LedgerSettlementPortService implements ILedgerSettlementPort {
 			actorUserId: string;
 			cashBankAccountId: string;
 			side: 'receivable' | 'payable';
-			counterpartRole?: 'claim_payable' | 'employee_advance';
+			counterpartRole?: TSettlementCounterpartRole;
 			direction: 'in' | 'out';
 			amount: number;
 			businessDate: string;
@@ -228,7 +229,16 @@ export class LedgerSettlementPortService implements ILedgerSettlementPort {
 		},
 		tx: TTx,
 	): Promise<void> {
-		const key = input.counterpartRole === 'claim_payable' ? 'claimPayable' : input.counterpartRole === 'employee_advance' ? 'employeeAdvance' : input.side === 'payable' ? 'ap' : 'ar';
+		const key =
+			input.counterpartRole === 'claim_payable'
+				? 'claimPayable'
+				: input.counterpartRole === 'employee_advance'
+					? 'employeeAdvance'
+					: input.counterpartRole === 'freelance_wage_payable'
+						? 'freelanceWagePayable'
+						: input.side === 'payable'
+							? 'ap'
+							: 'ar';
 		const counterpartAccountId = await this.arResolver.resolve(input.organizationId, key);
 		await this.cashBank.postMovement(
 			{ organizationId: input.organizationId, actorUserId: input.actorUserId },

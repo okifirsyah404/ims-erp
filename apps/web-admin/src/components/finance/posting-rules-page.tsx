@@ -52,10 +52,16 @@ const NONE = 'none';
 
 /** RF-31: extra guidance shown under the role field for roles that need it (M09-8). */
 const ROLE_HINTS: Partial<
-	Record<TPostingRole, 'finance:postingRules.roleHint.bad_debt_expense' | 'finance:postingRules.roleHint.bad_debt_allowance'>
+	Record<
+		TPostingRole,
+		| 'finance:postingRules.roleHint.bad_debt_expense'
+		| 'finance:postingRules.roleHint.bad_debt_allowance'
+		| 'finance:postingRules.roleHint.capitalization_counterpart'
+	>
 > = {
 	bad_debt_expense: 'finance:postingRules.roleHint.bad_debt_expense',
 	bad_debt_allowance: 'finance:postingRules.roleHint.bad_debt_allowance',
+	capitalization_counterpart: 'finance:postingRules.roleHint.capitalization_counterpart',
 };
 
 /**

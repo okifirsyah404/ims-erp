@@ -755,7 +755,7 @@ export class FinanceOperationsController {
 			)
 			/* ---------------- bank statement import (ERP-0143) ---------------- */
 			.put(
-				'/cash-bank-accounts/:id/statement-mapping',
+				'/cash-banks/accounts/:id/statement-mapping',
 				async ({ params, body, erp }) =>
 					ok(await reconciliations.setStatementMapping(ctxOf(erp), ledgerIdParamSchema.parse(params).id, body)),
 				{
