@@ -3522,3 +3522,12 @@ lolos.
   (`01a2301b` di semua baris), kini kode mutasi. Di luar tugas (dicatat):
   rekonsiliasi menawarkan mutasi Dibatalkan untuk dicocokkan; status
   rekonsiliasi tampil sebagai kunci mentah.
+- **M10-1 ✅** Bella menambah `PPH23-UAT` (PPh 2%, mulai besok) lalu mengubah
+  tarif ke 2.5; PPN yang sudah berlaku hanya boleh ubah nama dan tanggal
+  akhir; PPH23 yang dirujuk catatan pajak tidak bisa dihapus dan tarifnya
+  terkunci; Bilal tanpa menu Pajak (403); teks bantuan id/en. **M10-1-F1**
+  diperbaiki: `lib/tax-api.ts` tidak mengirim `Accept-Language`, jadi galat
+  pajak tampil dalam bahasa Inggris. Catatan: seeder tidak punya rujukan
+  PPH23, jadi Hapus pertama berhasil (sesuai aturan) dan baris dipulihkan
+  lewat SQL di DB dev; klien web-admin lain dengan pola yang sama dicatat
+  untuk tugas lintas modul.

@@ -4,7 +4,16 @@ import type {
 	TPaginationMeta,
 } from '@ims-erp/common';
 import { queryOptions } from '@tanstack/react-query';
-import { organizationHeaders } from './organization-store';
+import { currentLanguage } from '@/i18n';
+import { organizationHeaders as organizationOnlyHeaders } from './organization-store';
+
+/**
+ * Organization header plus `Accept-Language`, so tax errors (for example an
+ * overlapping rate period) come back in the UI language (M10-1-F1).
+ */
+function organizationHeaders(): Record<string, string> {
+	return { ...organizationOnlyHeaders(), 'Accept-Language': currentLanguage() };
+}
 
 /**
  * API client for the tax module (`/taxes*`, ERP-0016; split out of accounting by ADR-0024).

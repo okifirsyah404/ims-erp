@@ -1115,8 +1115,8 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   backend 1907, web-admin 256, locales 110, lint 0 errors, tsc, seed twice on
   a throwaway database. **Browser UAT not run** (owner's instruction).
 
-- ERP-0219 M10-1 tax types use the server vocabulary (2026-11-30, **in
-  progress**, branch `feat/erp-0219-tax-type-vocabulary`): the tax type form
+- ERP-0219 M10-1 tax types use the server vocabulary (2026-11-30,
+  implemented, merged in PR #225; browser UAT all Valid 2026-12-01): the tax type form
   offers VAT, income tax, input VAT, output VAT and other (no more `vat`, which
   the server rejected) with every contract field, and rows can be edited. A
   rate, base or inclusive flag changes only while the row is not yet in force
@@ -1124,7 +1124,8 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   new rate is a new row. Code, kind and start date are fixed. Removal is
   refused while any module references the row. Help text on the menu, columns
   and fields. Verified: backend 1917, web-admin 267, locales 110, lint 0
-  errors, tsc, seed twice. **Browser UAT not done.** Draft PR #225.
+  errors, tsc, seed twice; browser UAT 6/6 Valid on 2026-12-01, where tax
+  errors were made to follow the UI language (M10-1-F1). PR #225.
 
 - ERP-0218 M06-2 borrowing self-approval follows K1 (2026-11-30, **in
   progress**, branch `feat/erp-0218-borrowing-self-approval`): a requester can

@@ -47,6 +47,22 @@ erp0230, erp0231). `docs/database/` reviewed and unchanged.
   Outside the task (noted): reconciliation offers reversed movements for
   matching; reconciliation status shows a raw key.
 
+- M10-1 (ERP-0219): browser UAT 6/6 Valid as Bella/Bilal. `PPH23-UAT` added
+  (PPh, 2, from 2026-12-02) and re-rated to 2.5; PPN edit shows the lock box
+  with rate/base disabled; Simpan disabled without kind and with a 5-decimal
+  rate; overlap 409; PPH23 referenced by tax record `TR-202612-B6175233`:
+  delete 409 "Jenis pajak masih digunakan", `PATCH {rate}` 409; Bilal 403 on
+  `GET/POST/PATCH /taxes`; help text in id and en. **M10-1-F1 fixed:** server
+  errors on the tax screens came back in English because
+  `apps/web-admin/src/lib/tax-api.ts` sent no `Accept-Language`; it now sends
+  `currentLanguage()` like `finance-api.ts` (the overlap message now reads
+  "Periode berlaku bertabrakan dengan tarif yang ada untuk kode pajak ini").
+  Note: the seed has no PPH23 reference, so the first delete of the in-force
+  but unreferenced PPH23 succeeded as designed; the row was restored on the
+  dev database (`update tax.taxes set deleted_at = null`).
+  `cd apps/web-admin && bunx tsc -p tsconfig.app.json --noEmit` exit 0;
+  `bun test` (web-admin) 269 pass / 0 fail; `bunx oxlint` on the file clean.
+
 ## 2026-12-01 - M09-18 freelance wage payment (ERP-0231) - browser UAT not run
 
 **Scope.** Oki's task M09-18 (KL-4). Branch

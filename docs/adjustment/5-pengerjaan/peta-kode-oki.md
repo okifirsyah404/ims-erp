@@ -55,6 +55,8 @@ belum Valid semua) · ✅ Selesai (sudah di `main` dan UAT Valid semua) ·
 Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 2026-11-29 dari riwayat merge dan file `uat/`.
 
+**Ringkasan 2026-12-01 (UAT browser M10-1):** ✅ 9 dari 47 · 🧪 3 · 🔄 10 · ⬜ 24 · ❌ 1. M10-1 ✅: tambah/ubah tarif, kunci tarif berlaku dan dirujuk, hapus ditolak bila dirujuk, hak akses, teks bantuan id/en dilihat di browser; M10-1-F1 (galat pajak dalam bahasa Inggris) diperbaiki.
+
 **Ringkasan 2026-12-01 (UAT browser M09-16):** ✅ 8 dari 47 · 🧪 3 · 🔄 11 · ⬜ 24 · ❌ 1. M09-16 ✅: batal mutasi manual dan pindah dana sepasang, penolakan (dua kali, dokumen lain, rekonsiliasi, layar Jurnal, saldo), hak akses, dan rute baru dilihat di browser; M09-16-F1 (kolom Kode) diperbaiki.
 
 **Ringkasan 2026-12-01 (UAT browser M09-15):** ✅ 7 dari 47 · 🧪 3 · 🔄 12 · ⬜ 24 · ❌ 1. M09-15 ✅: pindah dana CASH → BCA, keterangan bawaan, kolom Akun, lencana, penolakan saldo dan hak akses dilihat di browser.
@@ -103,7 +105,7 @@ Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 | 13 | [M09-4](#m09-4-siapkan-dan-buka-kembali-periode-tinggi-ob4-ob6-ro1-ro4) | Siapkan dan buka kembali periode | Tinggi | P7-1, P7-4 | 🔄 #215 `feat/erp-0214-period-reopen` (ERP-0214) · [UAT](uat/M09-4.md) Valid semua |
 | 14 | [M09-16](#m09-16-batalkan-transaksi-kasbank-tinggi-kf-k2) | Batalkan transaksi kas/bank | Tinggi | P7-1 | ✅ #237 (ERP-0230); F1 `docs/uat-browser-oki-2026-12-01` · [UAT](uat/M09-16.md) |
 | 15 | [M09-8](#m09-8-write-off-langsung-ke-beban-tinggi-ob10) | Write-off langsung ke beban | Tinggi | — | 🔄 #216 `feat/erp-0215-write-off-expense` (ERP-0215) · [UAT](uat/M09-8.md) Valid semua |
-| 16 | [M10-1](#m10-1-jenis-pajak-memakai-kosakata-server-tinggi-oc1) | Jenis pajak kosakata server | Tinggi | — | 🔄 #225 (draf) `feat/erp-0219-tax-type-vocabulary` (ERP-0219), kode dan test selesai, **belum UAT browser** · [UAT](uat/M10-1.md) |
+| 16 | [M10-1](#m10-1-jenis-pajak-memakai-kosakata-server-tinggi-oc1) | Jenis pajak kosakata server | Tinggi | — | ✅ #225 (ERP-0219); F1 `docs/uat-browser-oki-2026-12-01` · [UAT](uat/M10-1.md) |
 | 17 | [M10-2](#m10-2-hitung-ulang-catatan-pajak-draf-tinggi-oc2) | Hitung ulang catatan pajak draf | Tinggi | M10-1 | ⬜ |
 | 18 | [M10-3](#m10-3-masa-bupot-otomatis-tinggi-oc3) | Masa Bupot otomatis | Tinggi | — | ⬜ |
 | 19 | [M06-3](#m06-3-sen-di-penyimpanan-rupiah-di-layar-tinggi-od3) | Sen di penyimpanan, rupiah di layar (diperluas ke seluruh aplikasi, T-8) | Tinggi | — | 🔄 #234 `feat/erp-0225-m06-3-money-rupiah` (ERP-0225), kode, test dan seeder selesai, **belum UAT browser** · [UAT](uat/M06-3.md) |
@@ -1315,16 +1317,16 @@ Laporkan hanya: file yang diubah dan hasil test.
   2. Ubah tarifnya → tersimpan (baris belum berlaku dan belum dipakai). Baris yang sudah berlaku menolak ubah tarif.
 - **Bergantung pada:** — .
 
-**Progres:** 🔄 `feat/erp-0219-tax-type-vocabulary` (ERP-0219) — kode dan test selesai, UAT browser belum
+**Progres:** ✅ Selesai · PR #225 (ERP-0219) di `main`; [`uat/M10-1.md`](uat/M10-1.md) Valid semua (UAT browser 2026-12-01); M10-1-F1 (galat pajak mengikuti bahasa antarmuka) diperbaiki di `docs/uat-browser-oki-2026-12-01`
 
 - [x] Gate 1/2 dijalankan (grill 30/11; `module-ownership.md` diperbarui, `docs.dbml` tidak berubah)
 - [x] Kode + test sesuai "File yang diubah"
 - [x] Locale `en`/`id` + teks bantuan RF-28–RF-31 (menu, kolom, legenda, keadaan kosong, isian)
 - [x] Seeder diperbarui dan dijalankan dua kali (A-10) — `ims_erp_scratch_m101`, seed kedua 0 baris
 - [x] Cek otomatis hijau (typecheck backend + web-admin, lint 0 error, test; `validate-dbml` OK)
-- [ ] UAT [`uat/M10-1.md`](uat/M10-1.md) Valid semua, perbaikan tertutup — **belum UAT browser**
+- [x] UAT [`uat/M10-1.md`](uat/M10-1.md) Valid semua, perbaikan tertutup (browser 2026-12-01; M10-1-F1 ditutup)
 - [x] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
-- [ ] PR di-merge ke `main`: #225 (draf, menunggu UAT browser)
+- [x] PR di-merge ke `main`: #225
 
 **Prompt AI (salin):**
 
