@@ -598,6 +598,7 @@ export const ADMIN_PERMISSIONS = {
 	createInvitations: 'invitation.create' as Permission,
 	cancelInvitations: 'invitation.cancel' as Permission,
 	readAudit: 'audit_log.read' as Permission,
+	exportAudit: 'audit_log.export' as Permission,
 };
 
 // ---------------------------------------------------------------------------

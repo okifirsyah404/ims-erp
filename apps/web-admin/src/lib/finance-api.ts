@@ -4,6 +4,7 @@ import type {
 	TPaginationMeta,
 } from '@ims-erp/common';
 import { queryOptions } from '@tanstack/react-query';
+import type { TCompanyProfile } from './company-api';
 import { currentLanguage } from '@/i18n';
 import { minorToRupiah, rupiahToMinor } from './format';
 import { organizationHeaders as organizationOnlyHeaders } from './organization-store';
@@ -1129,6 +1130,32 @@ export type TCashFlowStatement = {
 	netInvesting: number;
 	netFinancing: number;
 	netChangeInCash: number;
+};
+
+/** The statements that print with the company letterhead (M12-16, KF-R6). */
+export type TFinancialReportKind = 'profit-and-loss' | 'balance-sheet' | 'cash-flow';
+
+/** Data of the public financial report print view (render token, no session). */
+export type TFinancialReportRender = {
+	kind: TFinancialReportKind;
+	params: { startDate?: string; endDate?: string; asOfDate?: string };
+	report: TProfitAndLoss | TBalanceSheet | TCashFlowStatement;
+	profile: TCompanyProfile | null;
+	printedAt: string;
+};
+
+/** M12-16: the print view's data; the token signs the report, organization and dates. */
+export const financialReportRenderQueryOptions = (
+	kind: TFinancialReportKind,
+	search: { org: string; token: string; startDate?: string; endDate?: string; asOfDate?: string },
+) => {
+	const query = new URLSearchParams();
+	for (const [key, value] of Object.entries(search)) if (value) query.set(key, value);
+	return queryOptions({
+		queryKey: ['finance', 'report-render', kind, query.toString()],
+		queryFn: () => getData<TFinancialReportRender>(`/finance/public/v1/render/reports/${kind}?${query}`),
+		retry: false,
+	});
 };
 
 export function profitAndLossQueryOptions(startDate: string, endDate: string) {

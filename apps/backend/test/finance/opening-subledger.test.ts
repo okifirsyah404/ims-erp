@@ -59,7 +59,10 @@ function harness() {
 	);
 	return { service, items, arItems, apItems, bills };
 }
-const csv = (text: string, name = 'opening.csv') => new File([text], name, { type: 'text/csv' });
+// PH-IMPOR: the first row is the template header, as in the Excel template.
+const HEADER = 'kode,nomor_dokumen,tanggal_dokumen,jatuh_tempo,sisa_rupiah\n';
+const csv = (text: string, name = 'opening.csv') =>
+	new File([text === '' || text.startsWith('kode_') ? text : HEADER + text], name, { type: 'text/csv' });
 const row = (accountId: string, debit: number, credit: number) =>
 	({ accountId, debitBalance: debit, creditBalance: credit, asOfDate: '2026-10-31', postedAt: null }) as never;
 

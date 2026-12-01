@@ -39,6 +39,8 @@ beforeAll(async () => {
 	container.register(finance.POSTING_SERVICE_TOKEN, { useValue: {} as never });
 	container.register(finance.OPENING_BALANCE_SERVICE_TOKEN, { useValue: {} as never });
 	container.register(finance.OPENING_SUBLEDGER_SERVICE_TOKEN, { useValue: {} as never });
+	// PH-IMPOR: the ledger controller also serves the account and opening-balance imports.
+	container.register(finance.FINANCE_OPENING_IMPORT_SERVICE_TOKEN, { useValue: {} as never });
 	container.register(finance.MANUAL_JOURNAL_SERVICE_TOKEN, { useValue: {} as never });
 	container.register(finance.CASH_BANK_SERVICE_TOKEN, { useValue: {} as never });
 	container.register(finance.PERIOD_SERVICE_TOKEN, {

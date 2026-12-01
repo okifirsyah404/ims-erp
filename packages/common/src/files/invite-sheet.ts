@@ -40,7 +40,27 @@ export type TInviteSheetRow = {
 	employmentType: string | null;
 };
 
-export type TInviteSheetError = { row: number; message: string };
+/**
+ * Why a sheet row was refused. `code` and `value` let a screen word the
+ * error in its own language (PH-UNDANG-F8); `message` stays English for logs
+ * and tests.
+ */
+export type TInviteSheetErrorCode =
+	| 'emailRequired'
+	| 'emailInvalid'
+	| 'nameRequired'
+	| 'duplicateEmail'
+	| 'unknownRole'
+	| 'roleNotAllowed'
+	| 'unknownEmploymentType';
+
+export type TInviteSheetError = {
+	row: number;
+	code: TInviteSheetErrorCode;
+	/** The offending value(s), e.g. the unknown roles or the first row of a duplicate. */
+	value?: string;
+	message: string;
+};
 
 export type TInviteSheetParseResult = {
 	rows: TInviteSheetRow[];
@@ -100,20 +120,25 @@ export function rowsToInviteSheet(
 		const email = normalize(headerKey(record, 'email')).toLowerCase();
 		const name = normalize(headerKey(record, 'name'));
 		if (!email) {
-			errors.push({ row, message: 'email is required' });
+			errors.push({ row, code: 'emailRequired', message: 'email is required' });
 			return;
 		}
 		if (!EMAIL_RE.test(email)) {
-			errors.push({ row, message: `invalid email: ${email}` });
+			errors.push({ row, code: 'emailInvalid', value: email, message: `invalid email: ${email}` });
 			return;
 		}
 		if (!name) {
-			errors.push({ row, message: 'name is required' });
+			errors.push({ row, code: 'nameRequired', message: 'name is required' });
 			return;
 		}
 		const duplicateAt = seen.get(email);
 		if (duplicateAt !== undefined) {
-			errors.push({ row, message: `duplicate email (also on row ${duplicateAt})` });
+			errors.push({
+				row,
+				code: 'duplicateEmail',
+				value: String(duplicateAt),
+				message: `duplicate email (also on row ${duplicateAt})`,
+			});
 			return;
 		}
 		const role = normalize(headerKey(record, 'role')).toLowerCase() || null;
@@ -123,7 +148,12 @@ export function rowsToInviteSheet(
 			const roles = role.split('|').map((r) => r.trim()).filter(Boolean);
 			const unknown = roles.filter((r) => !(erpRoleNames as readonly string[]).includes(r));
 			if (unknown.length > 0) {
-				errors.push({ row, message: `unknown role: ${unknown.join(', ')}` });
+				errors.push({
+					row,
+					code: 'unknownRole',
+					value: unknown.join(', '),
+					message: `unknown role: ${unknown.join(', ')}`,
+				});
 				return;
 			}
 			const allowed = options.allowedRoles;
@@ -134,6 +164,8 @@ export function rowsToInviteSheet(
 				if (forbidden.length > 0) {
 					errors.push({
 						row,
+						code: 'roleNotAllowed',
+						value: forbidden.join(', '),
 						message: `role not allowed for you: ${forbidden.join(', ')}`,
 					});
 					return;
@@ -145,6 +177,8 @@ export function rowsToInviteSheet(
 		if (rawEmploymentType && !isEmploymentTypeName(rawEmploymentType)) {
 			errors.push({
 				row,
+				code: 'unknownEmploymentType',
+				value: rawEmploymentType,
 				message: `unknown employmentType: ${rawEmploymentType} (use ${employmentTypeNames.join(', ')})`,
 			});
 			return;

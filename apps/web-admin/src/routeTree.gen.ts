@@ -40,6 +40,7 @@ import { Route as AuthedWarehousesIndexRouteImport } from './routes/_authed/ware
 import { Route as AuthedWarehousesWarehouseIdRouteImport } from './routes/_authed/warehouses/$warehouseId'
 import { Route as AuthedWarrantiesIndexRouteImport } from './routes/_authed/warranties/index'
 import { Route as PrintEmploymentAgreementsDocumentIdRouteImport } from './routes/print/employment-agreements.$documentId'
+import { Route as PrintFinancialReportsKindRouteImport } from './routes/print/financial-reports.$kind'
 import { Route as PrintInvoicesInvoiceIdRouteImport } from './routes/print/invoices.$invoiceId'
 import { Route as PrintPayslipsDocumentIdRouteImport } from './routes/print/payslips.$documentId'
 import { Route as PrintQuotationsQuotationIdRouteImport } from './routes/print/quotations.$quotationId'
@@ -87,6 +88,7 @@ import { Route as AuthedHrLeaveIndexRouteImport } from './routes/_authed/hr/leav
 import { Route as AuthedHrOvertimeIndexRouteImport } from './routes/_authed/hr/overtime/index'
 import { Route as AuthedHrPayrollIndexRouteImport } from './routes/_authed/hr/payroll/index'
 import { Route as AuthedHrScheduleIndexRouteImport } from './routes/_authed/hr/schedule/index'
+import { Route as AuthedHrSiteVisitsIndexRouteImport } from './routes/_authed/hr/site-visits/index'
 import { Route as AuthedHrTasksIndexRouteImport } from './routes/_authed/hr/tasks/index'
 import { Route as AuthedHrWorkReportsIndexRouteImport } from './routes/_authed/hr/work-reports/index'
 import { Route as AuthedIntegrationsWebhooksIndexRouteImport } from './routes/_authed/integrations/webhooks/index'
@@ -339,6 +341,12 @@ const PrintEmploymentAgreementsDocumentIdRoute =
   PrintEmploymentAgreementsDocumentIdRouteImport.update({
     id: '/print/employment-agreements/$documentId',
     path: '/print/employment-agreements/$documentId',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const PrintFinancialReportsKindRoute =
+  PrintFinancialReportsKindRouteImport.update({
+    id: '/print/financial-reports/$kind',
+    path: '/print/financial-reports/$kind',
     getParentRoute: () => rootRouteImport,
   } as any)
 const PrintInvoicesInvoiceIdRoute = PrintInvoicesInvoiceIdRouteImport.update({
@@ -606,6 +614,11 @@ const AuthedHrPayrollIndexRoute = AuthedHrPayrollIndexRouteImport.update({
 const AuthedHrScheduleIndexRoute = AuthedHrScheduleIndexRouteImport.update({
   id: '/hr/schedule/',
   path: '/hr/schedule/',
+  getParentRoute: () => AuthedRoute,
+} as any)
+const AuthedHrSiteVisitsIndexRoute = AuthedHrSiteVisitsIndexRouteImport.update({
+  id: '/hr/site-visits/',
+  path: '/hr/site-visits/',
   getParentRoute: () => AuthedRoute,
 } as any)
 const AuthedHrTasksIndexRoute = AuthedHrTasksIndexRouteImport.update({
@@ -1188,6 +1201,7 @@ export interface FileRoutesByFullPath {
   '/tickets/new': typeof AuthedTicketsNewRoute
   '/warehouses/$warehouseId': typeof AuthedWarehousesWarehouseIdRouteWithChildren
   '/print/employment-agreements/$documentId': typeof PrintEmploymentAgreementsDocumentIdRoute
+  '/print/financial-reports/$kind': typeof PrintFinancialReportsKindRoute
   '/print/invoices/$invoiceId': typeof PrintInvoicesInvoiceIdRoute
   '/print/payslips/$documentId': typeof PrintPayslipsDocumentIdRoute
   '/print/quotations/$quotationId': typeof PrintQuotationsQuotationIdRoute
@@ -1271,6 +1285,7 @@ export interface FileRoutesByFullPath {
   '/hr/overtime/': typeof AuthedHrOvertimeIndexRoute
   '/hr/payroll/': typeof AuthedHrPayrollIndexRoute
   '/hr/schedule/': typeof AuthedHrScheduleIndexRoute
+  '/hr/site-visits/': typeof AuthedHrSiteVisitsIndexRoute
   '/hr/tasks/': typeof AuthedHrTasksIndexRoute
   '/hr/work-reports/': typeof AuthedHrWorkReportsIndexRoute
   '/integrations/webhooks/': typeof AuthedIntegrationsWebhooksIndexRoute
@@ -1362,6 +1377,7 @@ export interface FileRoutesByTo {
   '/tickets/new': typeof AuthedTicketsNewRoute
   '/warehouses/$warehouseId': typeof AuthedWarehousesWarehouseIdRouteWithChildren
   '/print/employment-agreements/$documentId': typeof PrintEmploymentAgreementsDocumentIdRoute
+  '/print/financial-reports/$kind': typeof PrintFinancialReportsKindRoute
   '/print/invoices/$invoiceId': typeof PrintInvoicesInvoiceIdRoute
   '/print/payslips/$documentId': typeof PrintPayslipsDocumentIdRoute
   '/print/quotations/$quotationId': typeof PrintQuotationsQuotationIdRoute
@@ -1445,6 +1461,7 @@ export interface FileRoutesByTo {
   '/hr/overtime': typeof AuthedHrOvertimeIndexRoute
   '/hr/payroll': typeof AuthedHrPayrollIndexRoute
   '/hr/schedule': typeof AuthedHrScheduleIndexRoute
+  '/hr/site-visits': typeof AuthedHrSiteVisitsIndexRoute
   '/hr/tasks': typeof AuthedHrTasksIndexRoute
   '/hr/work-reports': typeof AuthedHrWorkReportsIndexRoute
   '/integrations/webhooks': typeof AuthedIntegrationsWebhooksIndexRoute
@@ -1538,6 +1555,7 @@ export interface FileRoutesById {
   '/_authed/tickets/new': typeof AuthedTicketsNewRoute
   '/_authed/warehouses/$warehouseId': typeof AuthedWarehousesWarehouseIdRouteWithChildren
   '/print/employment-agreements/$documentId': typeof PrintEmploymentAgreementsDocumentIdRoute
+  '/print/financial-reports/$kind': typeof PrintFinancialReportsKindRoute
   '/print/invoices/$invoiceId': typeof PrintInvoicesInvoiceIdRoute
   '/print/payslips/$documentId': typeof PrintPayslipsDocumentIdRoute
   '/print/quotations/$quotationId': typeof PrintQuotationsQuotationIdRoute
@@ -1621,6 +1639,7 @@ export interface FileRoutesById {
   '/_authed/hr/overtime/': typeof AuthedHrOvertimeIndexRoute
   '/_authed/hr/payroll/': typeof AuthedHrPayrollIndexRoute
   '/_authed/hr/schedule/': typeof AuthedHrScheduleIndexRoute
+  '/_authed/hr/site-visits/': typeof AuthedHrSiteVisitsIndexRoute
   '/_authed/hr/tasks/': typeof AuthedHrTasksIndexRoute
   '/_authed/hr/work-reports/': typeof AuthedHrWorkReportsIndexRoute
   '/_authed/integrations/webhooks/': typeof AuthedIntegrationsWebhooksIndexRoute
@@ -1714,6 +1733,7 @@ export interface FileRouteTypes {
     | '/tickets/new'
     | '/warehouses/$warehouseId'
     | '/print/employment-agreements/$documentId'
+    | '/print/financial-reports/$kind'
     | '/print/invoices/$invoiceId'
     | '/print/payslips/$documentId'
     | '/print/quotations/$quotationId'
@@ -1797,6 +1817,7 @@ export interface FileRouteTypes {
     | '/hr/overtime/'
     | '/hr/payroll/'
     | '/hr/schedule/'
+    | '/hr/site-visits/'
     | '/hr/tasks/'
     | '/hr/work-reports/'
     | '/integrations/webhooks/'
@@ -1888,6 +1909,7 @@ export interface FileRouteTypes {
     | '/tickets/new'
     | '/warehouses/$warehouseId'
     | '/print/employment-agreements/$documentId'
+    | '/print/financial-reports/$kind'
     | '/print/invoices/$invoiceId'
     | '/print/payslips/$documentId'
     | '/print/quotations/$quotationId'
@@ -1971,6 +1993,7 @@ export interface FileRouteTypes {
     | '/hr/overtime'
     | '/hr/payroll'
     | '/hr/schedule'
+    | '/hr/site-visits'
     | '/hr/tasks'
     | '/hr/work-reports'
     | '/integrations/webhooks'
@@ -2063,6 +2086,7 @@ export interface FileRouteTypes {
     | '/_authed/tickets/new'
     | '/_authed/warehouses/$warehouseId'
     | '/print/employment-agreements/$documentId'
+    | '/print/financial-reports/$kind'
     | '/print/invoices/$invoiceId'
     | '/print/payslips/$documentId'
     | '/print/quotations/$quotationId'
@@ -2146,6 +2170,7 @@ export interface FileRouteTypes {
     | '/_authed/hr/overtime/'
     | '/_authed/hr/payroll/'
     | '/_authed/hr/schedule/'
+    | '/_authed/hr/site-visits/'
     | '/_authed/hr/tasks/'
     | '/_authed/hr/work-reports/'
     | '/_authed/integrations/webhooks/'
@@ -2229,6 +2254,7 @@ export interface RootRouteChildren {
   LoginIndexRoute: typeof LoginIndexRoute
   ResetPasswordIndexRoute: typeof ResetPasswordIndexRoute
   PrintEmploymentAgreementsDocumentIdRoute: typeof PrintEmploymentAgreementsDocumentIdRoute
+  PrintFinancialReportsKindRoute: typeof PrintFinancialReportsKindRoute
   PrintInvoicesInvoiceIdRoute: typeof PrintInvoicesInvoiceIdRoute
   PrintPayslipsDocumentIdRoute: typeof PrintPayslipsDocumentIdRoute
   PrintQuotationsQuotationIdRoute: typeof PrintQuotationsQuotationIdRoute
@@ -2451,6 +2477,13 @@ declare module '@tanstack/react-router' {
       path: '/print/employment-agreements/$documentId'
       fullPath: '/print/employment-agreements/$documentId'
       preLoaderRoute: typeof PrintEmploymentAgreementsDocumentIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/print/financial-reports/$kind': {
+      id: '/print/financial-reports/$kind'
+      path: '/print/financial-reports/$kind'
+      fullPath: '/print/financial-reports/$kind'
+      preLoaderRoute: typeof PrintFinancialReportsKindRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/print/invoices/$invoiceId': {
@@ -2780,6 +2813,13 @@ declare module '@tanstack/react-router' {
       path: '/hr/schedule'
       fullPath: '/hr/schedule/'
       preLoaderRoute: typeof AuthedHrScheduleIndexRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/hr/site-visits/': {
+      id: '/_authed/hr/site-visits/'
+      path: '/hr/site-visits'
+      fullPath: '/hr/site-visits/'
+      preLoaderRoute: typeof AuthedHrSiteVisitsIndexRouteImport
       parentRoute: typeof AuthedRoute
     }
     '/_authed/hr/tasks/': {
@@ -3567,6 +3607,7 @@ interface AuthedRouteChildren {
   AuthedHrOvertimeIndexRoute: typeof AuthedHrOvertimeIndexRoute
   AuthedHrPayrollIndexRoute: typeof AuthedHrPayrollIndexRoute
   AuthedHrScheduleIndexRoute: typeof AuthedHrScheduleIndexRoute
+  AuthedHrSiteVisitsIndexRoute: typeof AuthedHrSiteVisitsIndexRoute
   AuthedHrTasksIndexRoute: typeof AuthedHrTasksIndexRoute
   AuthedHrWorkReportsIndexRoute: typeof AuthedHrWorkReportsIndexRoute
   AuthedIntegrationsWebhooksIndexRoute: typeof AuthedIntegrationsWebhooksIndexRoute
@@ -3740,6 +3781,7 @@ const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedHrOvertimeIndexRoute: AuthedHrOvertimeIndexRoute,
   AuthedHrPayrollIndexRoute: AuthedHrPayrollIndexRoute,
   AuthedHrScheduleIndexRoute: AuthedHrScheduleIndexRoute,
+  AuthedHrSiteVisitsIndexRoute: AuthedHrSiteVisitsIndexRoute,
   AuthedHrTasksIndexRoute: AuthedHrTasksIndexRoute,
   AuthedHrWorkReportsIndexRoute: AuthedHrWorkReportsIndexRoute,
   AuthedIntegrationsWebhooksIndexRoute: AuthedIntegrationsWebhooksIndexRoute,
@@ -3869,6 +3911,7 @@ const rootRouteChildren: RootRouteChildren = {
   ResetPasswordIndexRoute: ResetPasswordIndexRoute,
   PrintEmploymentAgreementsDocumentIdRoute:
     PrintEmploymentAgreementsDocumentIdRoute,
+  PrintFinancialReportsKindRoute: PrintFinancialReportsKindRoute,
   PrintInvoicesInvoiceIdRoute: PrintInvoicesInvoiceIdRoute,
   PrintPayslipsDocumentIdRoute: PrintPayslipsDocumentIdRoute,
   PrintQuotationsQuotationIdRoute: PrintQuotationsQuotationIdRoute,

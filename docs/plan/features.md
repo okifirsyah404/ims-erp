@@ -1155,6 +1155,52 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   browser UAT 6/6 Valid on 2026-12-01, where borrowing errors were made to
   follow the UI language (M06-1-F1). PR #222.
 
+- ERP-0239 PH-IMPOR finance opening imports (2026-12-01, **done**, branch
+  `feat/erp-0239-ph-impor-finance`): the chart of accounts and the opening
+  balance per account are imported from an Excel template, all rows or none,
+  with each wrong row named; the AR/AP opening template is Excel too. Asset
+  import follows in a second PR.
+
+- ERP-0238 PH-LAPHARIAN daily report card (2026-12-01, **done**, branch
+  `feat/erp-0238-ph-lapharian`): the portal home shows whether today's
+  daily report is filed (and when), with a button to fill it, and the missed
+  days that can still be caught up.
+
+- ERP-0237 PK-10 portal menu per employee (2026-12-01, **done**, branch
+  `feat/erp-0237-pk-10-portal-menu`): freelancers see no leave, overtime,
+  schedule or payslips but their wage recap; the advance menu appears only
+  with project work or an open advance; the home "Today" card shows leave,
+  the field project with its site check-in, or the office check-in.
+
+- ERP-0236 PK-9 site visits (2026-12-01, **done**, branch
+  `feat/erp-0236-pk-9-site-visits`): the owner and HR open HR → Site
+  visits to see every check-in at a project site (today by default, or a
+  date range, per project or person) with the selfie, the distance against
+  the radius and a map link. An embedded map (Leaflet) is planned next.
+
+- ERP-0235 PH-PORTAL employee portal (2026-12-01, **done**, branch
+  `feat/erp-0235-ph-portal`): employees ask for a cash advance in the
+  portal and can withdraw it until the owner approves; project workers see
+  their own site visits; the portal has a forgot-password page; checking in
+  or out away from the site is refused with the distance and the limit.
+
+- ERP-0234 PH-UNDANG closed (2026-12-01, **done**, branch
+  `fix/erp-0234-ph-undang-sheet-errors`): uploading an invitation sheet
+  works in the browser and each refused row is explained in Indonesian.
+
+- ERP-0233 M12-14 closed (2026-12-01, **done**, branch
+  `fix/erp-0233-m12-14-uat-close`): pages no longer tell an owner "no
+  permission" after a few quick page loads (the permission checks were
+  caught by the sign-in protection limit); the audit log shows role changes
+  with role names; changing roles from the Users page is fully tested.
+
+- ERP-0232 M12-SISA remaining M12 fixes (2026-12-01, **done**, branch
+  `feat/erp-0232-m12-sisa`): the Audit Log covers every module (all 115
+  actions labelled and searchable, target types and details readable) and
+  its dates are Jakarta days; a wrong username at sign-in is answered in
+  Indonesian; the invitation claim page no longer suggests hyphens in a
+  username.
+
 - ERP-0231 M09-18 freelance wage payment (2026-12-01, implemented, merged
   in PR #238; browser UAT 2026-12-01): Finance pays a freelancer
   from the freelance pay recap in one click. A daily freelancer is paid for
@@ -1220,6 +1266,13 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   locales 110, lint 0 errors, tsc, `validate-dbml` OK; browser UAT 4/4
   Valid on 2026-12-01, where asset errors were made to follow the UI language
   (M06-6-F1).
+
+- ERP-0224 M12-16 exports and letterhead PDFs (2026-12-01, **done**, branch
+  `feat/erp-0224-m12-16-exports`): the CSV buttons on Financial Reports
+  work again (they called a path that did not exist); each statement can be
+  downloaded as a PDF with the company letterhead; the owner exports the
+  audit log and finance exports open receivables per invoice as Excel; every
+  export and report download is written to the audit log.
 
 - ERP-0223 PH-MASUK sign-in without Google (2026-12-01, **done**, branch
   `feat/erp-0223-ph-masuk`): the sign-in pages of the ERP and the employee

@@ -151,6 +151,8 @@ const api: Record<keyof typeof en, string> = {
 	'projects.siteAttendance.alreadyCheckedIn': 'Anda sudah check-in di proyek ini hari ini',
 	'projects.siteAttendance.notCheckedIn': 'Check-in dulu sebelum check-out',
 	'projects.siteAttendance.alreadyCheckedOut': 'Kunjungan lokasi ini sudah check-out',
+	'projects.siteAttendance.outOfRange.checkIn': 'Anda berada {{distance}} m dari lokasi {{project}} (batas {{radius}} m). Check-in tidak bisa dicatat.',
+	'projects.siteAttendance.outOfRange.checkOut': 'Anda berada {{distance}} m dari lokasi {{project}} (batas {{radius}} m). Check-out tidak bisa dicatat.',
 	'projects.costEmployee': 'Karyawan untuk biaya ini tidak ditemukan',
 	'projects.costVoided': 'Biaya ini sudah dibatalkan',
 	'projects.costLabor': 'Biaya upah tenaga lepas dibatalkan dari Rekap upah freelance, bukan dari proyek',
@@ -451,6 +453,14 @@ const api: Record<keyof typeof en, string> = {
 		'Akun ini belum siap dipakai. Selesaikan undangan dari tautan yang dikirim ke email Anda.',
 	'auth.webAdminAccessDenied':
 		'Akun ini tidak memiliki akses ke ERP. Hubungi administrator.',
+	'auth.username.invalidCredentials': 'Nama pengguna atau kata sandi salah',
+	'auth.username.taken': 'Nama pengguna sudah digunakan. Silakan pilih yang lain.',
+	'auth.username.tooShort': 'Nama pengguna terlalu pendek',
+	'auth.username.tooLong': 'Nama pengguna terlalu panjang',
+	'auth.username.invalid': 'Nama pengguna tidak valid',
+	'auth.username.invalidDisplay': 'Nama tampilan tidak valid',
+	'auth.username.immutable': 'Nama pengguna tidak bisa diubah',
+	'auth.username.unexpected': 'Terjadi kesalahan tak terduga',
 
 	// Penolakan guard permintaan (ERP-0212).
 	'guard.authenticationRequired': 'Silakan masuk terlebih dahulu',
@@ -838,6 +848,17 @@ const api: Record<keyof typeof en, string> = {
 	'export.column.employmentType': 'Jenis kepegawaian',
 	'export.column.workType': 'Tipe kerja',
 	'export.column.hireDate': 'Tanggal masuk',
+	'export.column.time': 'Waktu',
+	'export.column.actor': 'Pengguna',
+	'export.column.action': 'Aksi',
+	'export.column.target': 'Sasaran',
+	'export.column.targetId': 'ID sasaran',
+	'export.column.ipAddress': 'Alamat IP',
+	'export.column.details': 'Rincian',
+	'export.column.invoice': 'Faktur',
+	'export.column.daysOverdue': 'Hari terlambat',
+	'export.column.agingBucket': 'Umur',
+	'finance.reportPdfUnavailable': 'Cetak PDF belum disiapkan di server ini (Chromium). Unduh CSV sebagai gantinya.',
 };
 
 export default api;

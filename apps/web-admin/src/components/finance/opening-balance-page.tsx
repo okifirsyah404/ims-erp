@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { OpeningSubledgerCard } from './opening-subledger-card';
+import { OpeningBalanceImport } from './opening-balance-import';
 import { OpeningBalanceRowDialog } from './opening-balance-row-dialog';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -179,10 +180,14 @@ export function OpeningBalancePage() {
 				title={t('finance:opening.rows')}
 				action={
 					canEdit && !hasPosted ? (
-						<Button size='sm' onClick={() => setAdding(true)}>
-							<Plus className='size-4' data-icon='inline-start' />
-							{t('finance:opening.addRow')}
-						</Button>
+						<div className='flex flex-wrap items-center gap-2'>
+							{/* PH-IMPOR (NM-2): replaces the draft rows with the template. */}
+							<OpeningBalanceImport defaultDate={rows?.[0]?.asOfDate ?? null} onDone={() => void invalidate()} />
+							<Button size='sm' onClick={() => setAdding(true)}>
+								<Plus className='size-4' data-icon='inline-start' />
+								{t('finance:opening.addRow')}
+							</Button>
+						</div>
 					) : null
 				}
 			>

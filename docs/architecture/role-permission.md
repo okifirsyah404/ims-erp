@@ -518,7 +518,7 @@ App roles live on `user.role` and grant **no** organization permission; they onl
 
 ## Endpoints
 
-857 routes across 22 modules, read from `apps/backend/src/app/*/controllers` and the shared code-numbering controller. 0 route(s) could not be resolved statically.
+872 routes across 22 modules, read from `apps/backend/src/app/*/controllers` and the shared code-numbering controller. 0 route(s) could not be resolved statically.
 
 Columns: **Guard** is the check the route opts into; **Requirement** is every `resource:action` it needs (ALL must pass);
 **Who** lists the organization roles whose grants satisfy it (`owner` holds every ERP statement except `warehouse:*`, which is app-admin-only).
@@ -528,6 +528,7 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | Method | Path | Guard | Requirement | Who |
 | --- | --- | --- | --- | --- |
 | GET | `/admin/audit` | org member + permission | `audit_log:read` | `owner` |
+| GET | `/admin/audit/export` | org member + permission | `audit_log:export` | `owner` |
 
 ### automation
 
@@ -688,6 +689,7 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | POST | `/finance/ar/:invoiceId/write-off/cancel` | org member + permission | `ar_write_off:request` | `owner`, `finance` |
 | POST | `/finance/ar/:invoiceId/write-off/request` | org member + permission | `ar_write_off:request` | `owner`, `finance` |
 | GET | `/finance/ar/aging` | org member + permission | `payment:read` | `owner`, `finance` |
+| GET | `/finance/ar/aging/export` | org member + permission | `payment:export` | `owner`, `finance` |
 | GET | `/finance/ar/write-offs` | org member + permission | `ar_write_off:read` | `owner`, `finance` |
 | POST | `/finance/bank-reconciliations/:id/items/:productId/match` | org member + permission | `cash_bank:reconcile` | `owner`, `finance` |
 | GET | `/finance/cash-banks/accounts` | org member + permission | `cash_bank:read` | `owner`, `finance` |
@@ -739,6 +741,8 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | DELETE | `/finance/ledger/accounts/:id` | org member + permission | `chart_of_account:archive` | `owner`, `finance` |
 | GET | `/finance/ledger/accounts/:id` | org member + permission | `chart_of_account:read` | `owner`, `finance` |
 | PATCH | `/finance/ledger/accounts/:id` | org member + permission | `chart_of_account:update` | `owner`, `finance` |
+| POST | `/finance/ledger/accounts/import` | org member + permission | `chart_of_account:create` | `owner`, `finance` |
+| GET | `/finance/ledger/accounts/import/template` | org member + permission | `chart_of_account:create` | `owner`, `finance` |
 | GET | `/finance/ledger/journal` | org member + permission | `journal:read` | `owner`, `finance` |
 | POST | `/finance/ledger/journal` | org member + permission | `journal:create` | `owner`, `finance` |
 | GET | `/finance/ledger/journal/:id` | org member + permission | `journal:read` | `owner`, `finance` |
@@ -752,11 +756,16 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | POST | `/finance/ledger/opening-balances` | org member + permission | `journal:create` | `owner`, `finance` |
 | DELETE | `/finance/ledger/opening-balances/:id` | org member + permission | `journal:update` | `owner`, `finance` |
 | PATCH | `/finance/ledger/opening-balances/:id` | org member + permission | `journal:update` | `owner`, `finance` |
+| POST | `/finance/ledger/opening-balances/import` | org member + permission | `journal:create` | `owner`, `finance` |
+| GET | `/finance/ledger/opening-balances/import/template` | org member + permission | `journal:read` | `owner`, `finance` |
 | POST | `/finance/ledger/opening-balances/post` | org member + permission | `journal:post` | `owner`, `finance` |
 | GET | `/finance/ledger/opening-balances/subledger` | org member + permission | `journal:read` | `owner`, `finance` |
 | POST | `/finance/ledger/opening-balances/subledger/discard` | org member + permission | `journal:update` | `owner`, `finance` |
 | POST | `/finance/ledger/opening-balances/subledger/import` | org member + permission | `journal:create` | `owner`, `finance` |
-| GET | `/finance/ledger/opening-balances/subledger/template.csv` | org member + permission | `journal:read` | `owner`, `finance` |
+| GET | `/finance/ledger/opening-balances/subledger/template` | org member + permission | `journal:read` | `owner`, `finance` |
+| GET | `/finance/me/advances` | no guard macro | - | - |
+| POST | `/finance/me/advances` | no guard macro | - | - |
+| POST | `/finance/me/advances/:id/cancel` | no guard macro | - | - |
 | POST | `/finance/payments/:id/void-executed` | org member + permission | `payment:approve` | `owner`, `finance` |
 | POST | `/finance/payroll/payments` | org member + permission | `payroll_payment:execute` | `owner`, `finance` |
 | GET | `/finance/periods` | org member + permission | `accounting_period:read` | `owner`, `finance` |
@@ -773,6 +782,7 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | GET | `/finance/project-budgets/projects/:projectId` | org member + permission | `project:read` | `owner`, `operations_manager`, `project_manager`, `technician`, `freelancer`, `finance`, `customer_service` |
 | POST | `/finance/project-budgets/projects/:projectId` | org member + permission | `journal:approve` | `owner`, `finance` |
 | GET | `/finance/project-budgets/projects/:projectId/report` | org member + permission | `project:read` | `owner`, `operations_manager`, `project_manager`, `technician`, `freelancer`, `finance`, `customer_service` |
+| GET | `/finance/public/v1/render/reports/:kind` | no guard macro | - | - |
 | GET | `/finance/reconciliations` | org member + permission | `cash_bank:read` | `owner`, `finance` |
 | POST | `/finance/reconciliations` | org member + permission | `cash_bank:reconcile` | `owner`, `finance` |
 | GET | `/finance/reconciliations/:id` | org member + permission | `cash_bank:read` | `owner`, `finance` |
@@ -787,8 +797,10 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | GET | `/finance/reports/archives/:id` | org member + permission | `financial_report:read` | `owner`, `finance` |
 | GET | `/finance/reports/balance-sheet` | org member + permission | `financial_report:read` | `owner`, `finance` |
 | GET | `/finance/reports/balance-sheet.csv` | org member + permission | `financial_report:export` | `owner`, `finance` |
+| GET | `/finance/reports/balance-sheet.pdf` | org member + permission | `financial_report:export` | `owner`, `finance` |
 | GET | `/finance/reports/cash-flow` | org member + permission | `financial_report:read` | `owner`, `finance` |
 | GET | `/finance/reports/cash-flow.csv` | org member + permission | `financial_report:export` | `owner`, `finance` |
+| GET | `/finance/reports/cash-flow.pdf` | org member + permission | `financial_report:export` | `owner`, `finance` |
 | GET | `/finance/reports/cash-forecast` | org member + permission | `financial_report:read` | `owner`, `finance` |
 | GET | `/finance/reports/cash-forecast/lines` | org member + permission | `financial_report:read` | `owner`, `finance` |
 | POST | `/finance/reports/cash-forecast/lines` | org member + permission | `cash_bank:create` | `owner`, `finance` |
@@ -799,6 +811,7 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | GET | `/finance/reports/management-pack.xlsx` | org member + permission | `financial_report:export` | `owner`, `finance` |
 | GET | `/finance/reports/profit-and-loss` | org member + permission | `financial_report:read` | `owner`, `finance` |
 | GET | `/finance/reports/profit-and-loss.csv` | org member + permission | `financial_report:export` | `owner`, `finance` |
+| GET | `/finance/reports/profit-and-loss.pdf` | org member + permission | `financial_report:export` | `owner`, `finance` |
 | GET | `/finance/reports/profitability` | org member + permission | `financial_report:read` | `owner`, `finance` |
 | GET | `/finance/reports/project-costing` | org member + permission | `financial_report:read` | `owner`, `finance` |
 | GET | `/finance/reports/project-costing/:projectId` | org member + permission | `financial_report:read` | `owner`, `finance` |
@@ -1265,11 +1278,13 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | GET | `/projects/me/site-attendance` | no guard macro | - | - |
 | POST | `/projects/me/site-attendance/:id/check-out` | no guard macro | - | - |
 | POST | `/projects/me/site-attendance/check-in` | no guard macro | - | - |
+| GET | `/projects/me/site-attendance/radius` | no guard macro | - | - |
 | GET | `/projects/me/staff` | no guard macro | - | - |
 | GET | `/projects/open-deals` | org member + permission | `project:create` | `owner`, `operations_manager`, `project_manager` |
 | POST | `/projects/public/v1/contact` | public API key | - | - |
 | POST | `/projects/public/v1/demo` | public API key | - | - |
 | POST | `/projects/public/v1/rfq` | public API key | - | - |
+| GET | `/projects/site-attendance` | org member + permission | `attendance:read` | `owner`, `hr` |
 | GET | `/projects/staff` | org member + permission | `project:read` | `owner`, `operations_manager`, `project_manager`, `technician`, `freelancer`, `finance`, `customer_service` |
 | GET | `/projects/stats` | org member + permission | `project:read` | `owner`, `operations_manager`, `project_manager`, `technician`, `freelancer`, `finance`, `customer_service` |
 | GET | `/warranties` | org member + permission | `project:read` | `owner`, `operations_manager`, `project_manager`, `technician`, `freelancer`, `finance`, `customer_service` |

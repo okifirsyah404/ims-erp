@@ -3591,3 +3591,112 @@ lolos.
   `Accept-Language` di 12 klien web-admin lain; daftar Aset tetap 404
   setelah aset berbuku dihapus (sejak ERP-0145); rute reversal pembayaran
   karyawan; rekonsiliasi menawarkan mutasi Dibatalkan.
+
+
+## 2026-12-01 - M12-16 ekspor dan PDF laporan berkop
+
+- Dikerjakan Dafrin untuk Oki (ERP-0224). Tombol CSV di Laporan Keuangan
+  kembali berfungsi (sebelumnya memanggil alamat yang tidak ada).
+- Laba rugi, neraca dan arus kas bisa diunduh sebagai PDF berkop perusahaan.
+- Pemilik bisa mengekspor Log Audit; Keuangan bisa mengekspor piutang per
+  faktur yang belum lunas (Excel).
+- Setiap ekspor dan unduhan laporan tercatat di Log Audit ("Data diekspor").
+- M12 prioritas Tinggi tinggal M12-14 (menunggu keputusan Oki soal langkah 9).
+
+## 2026-12-01 - M12-SISA sisa perbaikan M12
+
+- Dikerjakan Dafrin untuk Oki (ERP-0232). M12-6..M12-13 dicek di kode:
+  M12-6, M12-7, M12-13 gugur (halamannya sudah dihapus); M12-8, M12-9 sudah.
+- Halaman klaim undangan: pesan nama pengguna tidak lagi menyebut tanda
+  hubung (memang ditolak).
+- Salah nama pengguna saat masuk kini dijawab dalam Bahasa Indonesia.
+- Log Audit: semua 115 tindakan dari semua modul punya label dan bisa dicari;
+  jenis sasaran dan rincian terbaca; tanggal dan jam memakai WIB.
+- Catatan: setelah banyak muat ulang, cek izin kena batas 429 (P7-7) dan Log
+  Audit menampilkan "tidak memiliki izin" ke Pemilik. Perlu dicek terpisah.
+- Sisa M12: M12-14 (keputusan Oki langkah 9), M12-17 (daftar tunggu).
+
+## 2026-12-01 - M12-14 ditutup
+
+- M12 kini sepenuhnya bagian Dafrin (tidak menunggu keputusan Oki).
+  Langkah 9 UAT M12-14 gugur: role SDM tidak punya hak ubah anggota sejak
+  P7-4.
+- Diuji: unggah dan hapus logo organisasi; ubah peran dari halaman Pengguna;
+  penolakan "pemilik terakhir" (lewat test, karena data dev punya dua
+  pemilik).
+- Ditemukan dan diperbaiki (ERP-0233): setelah masuk, membuka halaman
+  berikutnya dengan cepat membuat sebagian cek izin ditolak oleh batas
+  percobaan masuk (P7-7), sehingga Pemilik melihat "tidak memiliki izin".
+  Cek izin kini tidak dibatasi; batas percobaan masuk tetap.
+- Log Audit menampilkan perubahan peran dengan nama peran ("Gudang,
+  Penjualan → Gudang").
+- Sisa M12: M12-17.
+
+## 2026-12-01 - PH-UNDANG ditutup
+
+- Unggah file undangan diuji di browser: 2 baris terkirim (email sampai di
+  Mailpit), baris dengan peran tak dikenal ditolak, kolom organisasi
+  diabaikan.
+- Diperbaiki (ERP-0234): pesan kesalahan baris dari file kini berbahasa
+  Indonesia ("Baris 4: peran "bukan_peran" tidak dikenal").
+- Dafrin menyetujui PH-PORTAL dan PK-9 menyentuh absensi lokasi dan modul
+  proyek. Urutan berikutnya: PH-PORTAL, PK-9, PK-10, PH-LAPHARIAN, PH-IMPOR.
+- Catatan: email undangan masih berbahasa Inggris (semua email memakai
+  bahasa bawaan Inggris); perlu keputusan bila ingin Bahasa Indonesia.
+
+## 2026-12-01 - PH-PORTAL portal karyawan
+
+- Dikerjakan Dafrin untuk Oki (ERP-0235); perubahan absensi lokasi disetujui
+  Dafrin.
+- Kasbon di portal: karyawan mengajukan langsung ke Pemilik dan bisa
+  menariknya selama belum disetujui (keputusan Dafrin 1/12). Hanya untuk yang
+  punya tugas proyek aktif (KL-10).
+- Absen lokasi di luar radius ditolak saat check-in dan check-out, dengan
+  jarak dan batasnya ("Anda berada 298 m dari lokasi … (batas 100 m)").
+  Percobaan yang ditolak tidak dicatat.
+- Pekerja yang bukan PIC melihat riwayat kunjungan lokasinya sendiri.
+- Portal punya halaman lupa kata sandi (email reset).
+- Catatan: email reset sandi masih berbahasa Inggris, sama dengan email
+  undangan; perlu keputusan bila ingin Bahasa Indonesia.
+
+## 2026-12-01 - PK-9 layar kunjungan lokasi
+
+- Dikerjakan Dafrin untuk Oki (ERP-0236); perubahan modul proyek disetujui
+  Dafrin.
+- Menu baru SDM → Kunjungan lokasi untuk Pemilik dan SDM: semua check-in di
+  lokasi proyek, dibuka pada hari ini, bisa disaring per rentang tanggal,
+  proyek, dan karyawan; tampil jam, jarak dari lokasi dan batas radius,
+  swafoto, dan tautan Google Maps. Teknisi tidak bisa membukanya.
+- **Pengembangan berikutnya (permintaan Dafrin):** peta tertanam di halaman
+  memakai Leaflet, menggantikan tautan Google Maps.
+
+## 2026-12-01 - PK-10 menu portal per karyawan
+
+- Dikerjakan Dafrin untuk Oki (ERP-0237).
+- Pekerja lepas tidak melihat Jadwal, Cuti, Lembur, dan Penggajian, tetapi
+  melihat Rekap upah. Menu Kasbon hanya tampil untuk yang punya tugas proyek
+  aktif atau kasbon yang belum selesai. Menu Proyek hanya untuk yang terlibat
+  di proyek.
+- Kartu "Hari ini" di Beranda mengikuti keadaan hari: cuti, tugas lapangan
+  (dengan tombol check-in di lokasi), atau absen kantor (Masuk/Pulang).
+- Halaman yang menunya tersembunyi, bila dibuka lewat alamat, menampilkan
+  "Menu ini tidak tersedia untuk Anda".
+- Belum: alamat lokasi, tombol peta, dan jam mulai lapangan di kartu; bisa
+  menyusul bersama peta Leaflet.
+
+## 2026-12-01 - PH-LAPHARIAN kartu laporan harian
+
+- Dikerjakan Dafrin untuk Oki (ERP-0238). Layar laporan harian portal sudah
+  ada dari B-44; ditambah kartu "Laporan harian" di Beranda: sudah/belum
+  diisi hari ini (tombol Isi laporan) dan hari yang masih bisa disusul
+  bertanda kuning. Laporan lebih dari 2 hari ke belakang tetap ditolak.
+
+## 2026-12-01 - PH-IMPOR PR 1 impor data awal keuangan
+
+- Dikerjakan Dafrin untuk Oki (ERP-0239). Dipecah 2 PR (keputusan Dafrin):
+  Keuangan dulu, aset menyusul.
+- Daftar akun dan saldo awal per akun bisa diimpor dari templat Excel;
+  semua-atau-tidak, setiap baris salah disebut. Kode akun yang sudah ada
+  ditolak (akun inti tidak tertimpa). Impor saldo awal mengganti baris draf;
+  posting tetap lewat tombol di halaman Saldo awal.
+- Templat piutang/utang awal kini Excel (CSV tetap diterima).

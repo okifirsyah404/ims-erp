@@ -12,7 +12,7 @@ const claim = {
 		'Hi {{name}} — this invitation is for {{email}}. Choose a username and password to finish setting up your account.',
 	'form.username': 'Username',
 	'form.usernameInvalid':
-		'Use 3-30 letters, numbers or underscores.',
+		'Use 3-30 letters, numbers or underscores (no spaces or hyphens).',
 	'form.usernameAvailable': 'Username is available.',
 	'form.usernameTaken': 'Username is already taken.',
 	'form.password': 'Password',

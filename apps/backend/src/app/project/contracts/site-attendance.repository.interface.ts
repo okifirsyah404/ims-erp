@@ -3,7 +3,7 @@ import type {
 	TSiteAttendanceSelect,
 } from '@drizzle/schemas/project.schema';
 import type { TPaginationResult } from '@ims-erp/common';
-import type { TSiteAttendanceListQuery } from './site-attendance.contract';
+import type { TSiteAttendanceAdminListQuery, TSiteAttendanceListQuery } from './site-attendance.contract';
 
 /** The project's site point, if the address has coordinates. */
 export type TSitePoint = {
@@ -68,6 +68,12 @@ export interface ISiteAttendanceRepository {
 	): Promise<TPaginationResult<TSiteAttendanceSelect>>;
 
 	/** Everyone's rows on one project, newest first (PIC / HR view). */
+	/** Every visit of the organization in a business-date range (PK-9). */
+	paginateForOrganization(
+		organizationId: string,
+		query: TSiteAttendanceAdminListQuery,
+	): Promise<TPaginationResult<TSiteAttendanceSelect>>;
+
 	paginateForProject(
 		projectId: string,
 		query: TSiteAttendanceListQuery,

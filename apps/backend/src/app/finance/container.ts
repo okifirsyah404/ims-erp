@@ -43,12 +43,15 @@ import {
 	DEFERRED_REVENUE_REPOSITORY_TOKEN,
 	DEFERRED_REVENUE_SERVICE_TOKEN,
 	RECEIVABLE_ADJUSTMENT_SERVICE_TOKEN,
+	RECEIVABLE_EXPORT_SERVICE_TOKEN,
+	FINANCIAL_REPORT_EXPORT_SERVICE_TOKEN,
 	GATEWAY_SETTLEMENT_SERVICE_TOKEN,
 	TAX_LEDGER_SERVICE_TOKEN,
 	PAYROLL_LEDGER_SERVICE_TOKEN,
 	FREELANCE_WAGE_LEDGER_SERVICE_TOKEN,
 	OPENING_SUBLEDGER_REPOSITORY_TOKEN,
 	OPENING_SUBLEDGER_SERVICE_TOKEN,
+	FINANCE_OPENING_IMPORT_SERVICE_TOKEN,
 	EMPLOYEE_ADVANCE_REPOSITORY_TOKEN,
 	EMPLOYEE_ADVANCE_SERVICE_TOKEN,
 	FIXED_ASSET_BOOK_REPOSITORY_TOKEN,
@@ -105,11 +108,14 @@ import { CreditMemoRepository } from './repositories/credit-memo.repository';
 import { DeferredRevenueRepository } from './repositories/deferred-revenue.repository';
 import { DeferredRevenueService } from './services/deferred-revenue.service';
 import { ReceivableAdjustmentService } from './services/receivable-adjustment.service';
+import { ReceivableExportService } from './services/receivable-export.service';
+import { FinancialReportExportService } from './services/financial-report-export.service';
 import { GatewaySettlementService } from './services/gateway-settlement.service';
 import { PayrollLedgerService } from './services/payroll-ledger.service';
 import { FreelanceWageLedgerService } from './services/freelance-wage-ledger.service';
 import { OpeningSubledgerRepository } from './repositories/opening-subledger.repository';
 import { OpeningSubledgerService } from './services/opening-subledger.service';
+import { FinanceOpeningImportService } from './services/opening-import.service';
 import { EmployeeAdvanceRepository } from './repositories/employee-advance.repository';
 import { EmployeeAdvanceService } from './services/employee-advance.service';
 import { FixedAssetBookRepository } from './repositories/fixed-asset.repository';
@@ -234,6 +240,8 @@ export function registerFinance(container: DependencyContainer): void {
 	container.register(DEFERRED_REVENUE_SERVICE_TOKEN, { useClass: DeferredRevenueService });
 	container.register(DEFERRED_REVENUE_PORT_TOKEN, { useClass: DeferredRevenueService });
 	container.register(RECEIVABLE_ADJUSTMENT_SERVICE_TOKEN, { useClass: ReceivableAdjustmentService });
+	container.register(RECEIVABLE_EXPORT_SERVICE_TOKEN, { useClass: ReceivableExportService });
+	container.register(FINANCIAL_REPORT_EXPORT_SERVICE_TOKEN, { useClass: FinancialReportExportService });
 	container.register(GATEWAY_SETTLEMENT_SERVICE_TOKEN, { useClass: GatewaySettlementService });
 	container.register(TAX_LEDGER_SERVICE_TOKEN, { useClass: TaxLedgerService });
 	container.register(PAYROLL_LEDGER_SERVICE_TOKEN, { useClass: PayrollLedgerService });
@@ -241,6 +249,7 @@ export function registerFinance(container: DependencyContainer): void {
 	container.register(FREELANCE_WAGE_LEDGER_SERVICE_TOKEN, { useClass: FreelanceWageLedgerService });
 	container.register(OPENING_SUBLEDGER_REPOSITORY_TOKEN, { useClass: OpeningSubledgerRepository });
 	container.register(OPENING_SUBLEDGER_SERVICE_TOKEN, { useClass: OpeningSubledgerService });
+	container.register(FINANCE_OPENING_IMPORT_SERVICE_TOKEN, { useClass: FinanceOpeningImportService });
 	container.register(EMPLOYEE_ADVANCE_REPOSITORY_TOKEN, { useClass: EmployeeAdvanceRepository });
 	container.register(EMPLOYEE_ADVANCE_SERVICE_TOKEN, { useClass: EmployeeAdvanceService });
 	container.register(FIXED_ASSET_BOOK_REPOSITORY_TOKEN, { useClass: FixedAssetBookRepository });

@@ -156,6 +156,9 @@ const api = {
 	'projects.siteAttendance.alreadyCheckedIn': 'You already checked in on this project today',
 	'projects.siteAttendance.notCheckedIn': 'Check in before checking out',
 	'projects.siteAttendance.alreadyCheckedOut': 'This site visit is already checked out',
+	// OG1, PK-1 (KL 6.3): outside the site radius the visit is refused.
+	'projects.siteAttendance.outOfRange.checkIn': 'You are {{distance}} m from the {{project}} site (limit {{radius}} m). The check-in cannot be recorded.',
+	'projects.siteAttendance.outOfRange.checkOut': 'You are {{distance}} m from the {{project}} site (limit {{radius}} m). The check-out cannot be recorded.',
 	'projects.file.empty': 'The file is empty',
 	'projects.costEmployee': 'The employee of this cost was not found',
 	'projects.costVoided': 'This cost is already voided',
@@ -455,6 +458,15 @@ const api = {
 		'This account is not set up yet. Open the invitation link sent to your email to finish it.',
 	'auth.webAdminAccessDenied':
 		'This account has no access to the ERP. Contact an administrator.',
+	// Better Auth username plugin errors (M12-11): its built-in `id` bundle has none.
+	'auth.username.invalidCredentials': 'Invalid username or password',
+	'auth.username.taken': 'Username is already taken. Please try another.',
+	'auth.username.tooShort': 'Username is too short',
+	'auth.username.tooLong': 'Username is too long',
+	'auth.username.invalid': 'Username is invalid',
+	'auth.username.invalidDisplay': 'Display username is invalid',
+	'auth.username.immutable': 'Username cannot be updated',
+	'auth.username.unexpected': 'Unexpected error',
 
 	// Request guard refusals (ERP-0212): previously always English.
 	'guard.authenticationRequired': 'Authentication required',
@@ -836,6 +848,17 @@ const api = {
 	'export.column.employmentType': 'Employment type',
 	'export.column.workType': 'Work type',
 	'export.column.hireDate': 'Hire date',
+	'export.column.time': 'Time',
+	'export.column.actor': 'User',
+	'export.column.action': 'Action',
+	'export.column.target': 'Target',
+	'export.column.targetId': 'Target ID',
+	'export.column.ipAddress': 'IP address',
+	'export.column.details': 'Details',
+	'export.column.invoice': 'Invoice',
+	'export.column.daysOverdue': 'Days overdue',
+	'export.column.agingBucket': 'Aging',
+	'finance.reportPdfUnavailable': 'PDF printing is not set up on this server (Chromium). Download the CSV instead.',
 } as const;
 
 export default api;

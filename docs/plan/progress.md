@@ -159,6 +159,402 @@ erp0230, erp0231). `docs/database/` reviewed and unchanged.
   booked asset is disposed (since ERP-0145); the employee-payment reversal
   route; reconciliation offering reversed movements.
 
+## 2026-12-01 - PH-IMPOR PR 1: finance opening imports (ERP-0239)
+
+**Scope.** Oki's PH-IMPOR, finance part, done by Dafrin; the entry points to
+L-12-D, whose shared import (`@shared/import`, web `ImportDialog`,
+`OpeningImportButton`) is reused. Branch `feat/erp-0239-ph-impor-finance`
+from `main` (`3b645492`). No schema change: `docs/database/` reviewed and
+unchanged. Gate 2 answered by Dafrin: two PRs (finance, then assets); an
+existing account code is a row error; the opening-balance import replaces the
+unposted drafts; assets are capitalized by the monthly depreciation run.
+
+**Changes.**
+- `FinanceOpeningImportService` (new): chart of accounts (code format, code
+  in the chart or repeated, name, type in English or Indonesian words, parent
+  from the chart or an earlier row, yes/no, cash-flow category; normal balance
+  from the type; one transaction; `chart_of_account.created` audited per
+  account) and opening balances (postable active account, one side, no
+  repeats; replaces the unposted drafts dated otherwise or not in the file;
+  refused once a batch is posted; totals returned).
+- `IOpeningBalanceRepository.upsertOpeningBalanceDraft`: the unique
+  `(account_id, as_of_date)` index counts soft-deleted rows, so the import
+  writes over the pair instead of insert-after-delete.
+- AR/AP opening: `.xlsx` template at `/subledger/template`; the import reads
+  `.xlsx` or `.csv` through `readRows` (header row dropped), an unreadable
+  file is the existing file error; row rules unchanged.
+- Routes `GET/POST /finance/ledger/accounts/import[/template]`
+  (`chart_of_account:create`), `GET /finance/ledger/opening-balances/import/template`
+  (`journal:read`), `POST /finance/ledger/opening-balances/import?asOfDate`
+  (`journal:create`); `role-permission.md` regenerated (872 routes).
+- Web: Import on Chart of accounts and Opening balances (date + Import),
+  `OPENING_IMPORTS.accounts/openingBalances`, upload query support; AR/AP
+  card downloads the Excel template and accepts `.xlsx`/`.csv`; locales en/id.
+- Tests: `test/finance/opening-import.test.ts` (new, 6); the AR/AP test
+  helper now writes the header row; two authorization tests register the new
+  token.
+
+**Checks.**
+- `bun test test/finance/opening-import.test.ts test/finance/opening-subledger.test.ts`: 11 pass.
+- `bun run test` (root): backend 2035, web-admin 274, web-employee 13,
+  locales 110, portal 70, landing 25, react-email 6, all pass.
+- `bun run lint`: 0 errors. tsc backend and web-admin clean.
+
+**UAT** `docs/adjustment/5-pengerjaan/uat/PH-IMPOR.md`, steps 1-4 Valid
+(Playwright with real .xlsx files): an account file with an existing code is
+refused naming row 4 and saves nothing; the fixed file adds three accounts
+with their levels; a wrong opening file is refused per row, the right one
+writes two balanced drafts; the AR/AP template downloads as Excel. Noted:
+the manual "remove a row, add the same account and date again" path can hit
+the same unique index (pre-existing, not changed).
+
+**Next.** PH-IMPOR PR 2: asset import.
+
+## 2026-12-01 - PH-LAPHARIAN daily report card on the portal home (ERP-0238)
+
+**Scope.** Oki's PH-LAPHARIAN, done by Dafrin. The entry points to B-44's
+prompt; the portal `/reports` screen (file, missing, two-day catch-up,
+weekly/monthly summary) already came with B-44 (#199, ERP-0201), so what was
+left is the home card of KL 6.1. Branch `feat/erp-0238-ph-lapharian` from
+`main` (`3b645492`). No schema, route or seeder change; `docs/database/`
+untouched.
+
+**Changes.** `components/home/work-report-card.tsx` on Beranda after "Hari
+ini": today's report filed (time) or not (button to `/reports`), leave day,
+and the earlier days with status `catchUp` as yellow badges; locales en/id
+(`home.report*`).
+
+**Checks.** `bun run test` (root): backend 2029, web-employee 13, web-admin
+274, locales 110, portal 70, landing 25, react-email 6, all pass. `bun run
+lint`: 0 errors. tsc web-employee clean.
+
+**UAT** `docs/adjustment/5-pengerjaan/uat/PH-LAPHARIAN.md`, 3/3 Valid
+(Playwright + HTTP): card "belum diisi" → filled through the form → "sudah
+diisi pukul 19:34"; the date field stops at two days back and a report three
+days back is refused (422); 30 Nov shown as catch-up.
+
+**Next.** PH-IMPOR.
+
+## 2026-12-01 - PK-10 employee portal menu per placement and freelance (ERP-0237)
+
+**Scope.** Oki's PK-10, done by Dafrin following the peta-kode-oki prompt.
+Branch `feat/erp-0237-pk-10-portal-menu` from `main` (`dd3529ff`). The
+entry's "Sekarang" was outdated: placement, freelance (B-45) and `/wages`
+(M09-18) were already on `main`. No schema change: `docs/database/`
+reviewed and unchanged. Gate 2 by default (KL 6.1/6.2 settle the rules):
+field work = an open task in an active project (tasks carry no work date);
+an open advance = draft, submitted, approved or disbursed; the site
+check-in stays on the project page.
+
+**Changes.**
+- Backend: `EmployeePortalService.context` adds `placement`,
+  `employmentType` and `activeTaskProjects` through the new
+  `ProjectLookupService.activeTaskProjects` (project repository, active
+  projects with an open task for the user).
+- Portal: nav entries carry a `show` rule over `TPortalMenuFacts`
+  (`usePortalMenuFacts`: context, own projects, own advances); sidebar and
+  bottom bar render `portalMenu(facts)`; `PortalRouteGate` in `_authed`
+  shows "Menu ini tidak tersedia untuk Anda" for a hidden page opened by URL;
+  Beranda's first card is `TodayCard` (leave; field work per project with
+  the site check-in or the visit made; otherwise office Masuk/Pulang with the
+  shift).
+- Locales en/id (`employee` `today.*`, `menu.*`); dead key
+  `employee:nav.attendance` removed with the old card.
+- Seeder `portal-menu-demo.seeder.ts`: Ade (new seed person `ade`,
+  freelancer, field, daily rate, open task), Bilal (office, open task), Bella
+  (office, no task).
+
+**Checks.**
+- `bun test test/unit/employee-portal.service.test.ts` 10 pass (+2);
+  web-employee `test/unit/portal-menu.test.ts` 6 pass.
+- `bun run test` (root): backend 2029, web-employee 13, web-admin 274,
+  locales 110, portal 70, landing 25, react-email 6, all pass.
+- `bun run lint`: 0 errors. tsc backend and web-employee clean.
+- `bun run drizzle:seed` twice on the dev database: 3 employees + 2 tasks,
+  then 0.
+
+**UAT** `docs/adjustment/5-pengerjaan/uat/PK-10.md`, 4/4 Valid (Playwright,
+three accounts): Ade without leave/overtime/schedule/payslips, with wage
+recap, projects and advances; Bilal's card shows the field task and his menu
+has advances; Bella's card is the office check-in without advances; hidden
+pages opened by URL are refused.
+
+**Next.** PH-LAPHARIAN, then PH-IMPOR. Follow-up: site address, map button
+and field start time on the "Hari ini" card (with the PK-9 Leaflet map).
+
+## 2026-12-01 - PK-9 web-admin site visits (ERP-0236)
+
+**Scope.** Oki's PK-9, done by Dafrin following the peta-kode-oki prompt.
+Branch `feat/erp-0236-pk-9-site-visits` from `main` (`3610ef68`). Dafrin
+approved the `project` change. No schema change: `docs/database/` reviewed
+and unchanged. Gate 2 answered by Dafrin: `attendance:read` (owner and HR;
+`project:read` would let technicians in), a Google Maps link for now with an
+embedded Leaflet map as a follow-up, the screen opens on today with a range.
+
+**Changes.**
+- `GET /projects/site-attendance` (`attendance:read`, mounted before
+  `/projects/:id`): `SiteAttendanceService.listForOrganization` over the new
+  `paginateForOrganization` (business-date range, project, employee,
+  status), with signed selfie URLs, the employee's name and code through the
+  HR module's exported `names()` and the project's code and title.
+- web-admin `/hr/site-visits` (nav under HR after Attendance, breadcrumb):
+  date range (today by default), project and employee filters, a table with
+  time in Jakarta, person, project, distance against the radius, status,
+  selfie thumbnail and a Google Maps link (`components/hr/site-visit-list.tsx`).
+- Locales en/id (`hr`, `nav`), dead-key prefixes for the status labels;
+  `role-permission.md` regenerated (868 routes).
+- `test/authorization/dashboard-aggregates.test.ts` registers the
+  site-attendance token, since the project controller now resolves it.
+
+**Checks.**
+- `bun test test/unit/site-attendance.service.test.ts` 16 pass (+3);
+  `test/authorization/dashboard-aggregates.test.ts` 11 pass.
+- `bun run test` (root): backend 2027, web-admin 274, locales 110, portal 70,
+  landing 25, web-employee 7, react-email 6, all pass.
+- `bun run lint`: 0 errors. tsc backend and web-admin clean.
+
+**UAT** `docs/adjustment/5-pengerjaan/uat/PK-9.md`, 4/4 Valid (Playwright +
+HTTP): today's visit with selfie, distance, status and map link; project
+filter narrows to that project and shows the empty state for another;
+technician 403, HR 200.
+
+**Next.** PK-10, then PH-LAPHARIAN, PH-IMPOR. Follow-up: embedded Leaflet map
+on Site visits.
+
+## 2026-12-01 - PH-PORTAL employee portal: advances, own visits, forgot password, radius (ERP-0235)
+
+**Scope.** Oki's PH-PORTAL, done by Dafrin following the peta-kode-oki
+prompt. Branch `feat/erp-0235-ph-portal` from `main` (`5fe83841`). Dafrin
+approved the change to site attendance (module `project`). No schema
+change: `docs/database/` reviewed and unchanged. Gate 2 answered by Dafrin:
+a portal advance is created and submitted in one step; the employee may
+withdraw it until it is approved; an out-of-range visit is refused and
+nothing is stored. Settling an advance with receipts stays in M09-19.
+
+**Changes.**
+- Finance: `EmployeePortalFinanceController` (`/finance/me`, guard
+  `employee-portal`): `GET /advances` (own), `POST /advances` (created as
+  `submitted` in one insert, dated today in Jakarta; KL-10 and FU12 as in
+  the ERP), `POST /advances/:id/cancel` (own, draft or submitted only).
+  `createAdvance` gained a `submit` option.
+- Project: `SiteAttendanceService` refuses outside the radius at check-in
+  (OG1; before the selfie is stored) and at check-out (PK-1) with
+  `SiteOutOfRangeError` (422, `projects.siteAttendance.outOfRange.*`,
+  KL 6.3 wording with distance, limit and project);
+  `GET /projects/me/site-attendance/radius` for the hint.
+- Portal: `/advances` page and nav entry (section Projects), non-PIC
+  workers list their own visits on the project page (OG2), the check-in hint
+  reads the radius from the settings, `/forgot-password` and
+  `/reset-password` (forms shared with web-admin, OG3); route tree
+  regenerated.
+- Locales en/id (`api`, `employee`, `nav`), two dynamic prefixes in the
+  dead-key test; `role-permission.md` regenerated (867 routes).
+
+**Checks.**
+- `bun test test/unit/site-attendance.service.test.ts
+  test/finance/employee-advances.test.ts`: 31 pass.
+- `bun run test` (root): backend 2024, web-admin 274, locales 110, portal 70,
+  landing 25, web-employee 7, react-email 6, all pass.
+- `bun run lint`: 0 errors. tsc backend and web-employee clean.
+- Dev database: `bun run drizzle:migrate` (ERP-0230 columns were missing),
+  then `bun run drizzle:seed` (Fahri and the M09-7 demo data were missing);
+  the seeder flushes Redis.
+
+**UAT** `docs/adjustment/5-pengerjaan/uat/PH-PORTAL.md`, 6/6 Valid
+(Playwright with a GPS override, Mailpit): check-in 298 m away refused with
+the KL 6.3 message, at the site recorded; Fahri (not PIC) sees his own
+visit; check-out 517 m away refused; forgot password by email to a new
+password (restored to the seed password afterwards); advance requested,
+seen by the owner in Finance, then withdrawn. Not changed: reset and
+invitation emails are English (every email defaults to `en`).
+
+**Next.** PK-9, then PK-10, PH-LAPHARIAN, PH-IMPOR.
+
+## 2026-12-01 - PH-UNDANG UAT closed; sheet row errors translated (ERP-0234)
+
+**Scope.** Close the last open PH-UNDANG UAT step (4, clicking Upload file in
+the browser), following the peta-kode-oki prompt. Branch
+`fix/erp-0234-ph-undang-sheet-errors` from `main` (`5fe83841`). No schema or
+route change: `docs/database/` and `role-permission.md` unchanged.
+
+**Found and fixed.** PH-UNDANG-F8: an uploaded sheet row with an unknown role
+showed "Baris 4: unknown role: bukan_peran". `parseInviteSheet`
+(`packages/common`, shared K11 code) only returned English text, which the
+dialog printed as is, while the paste tab already used `invite.rowError.*`.
+Parser errors now carry `code` and `value` (the English `message` stays for
+logs and tests); the dialog words them through `invite.rowError.*` (5 new
+keys en/id). The stale parser test that used `freelance` as an unknown
+employment type (valid since B-45) now uses a made-up value; code assertions
+added.
+
+**Checks.**
+- `packages/common`: `bun test` 49 pass (on `main` 1 fail, the stale case).
+- `bun run test` (root): backend 2019, web-admin 274, locales 110, portal 70,
+  landing 25, web-employee 7, react-email 6. Note: the root run builds
+  `packages/common` but does not run its tests.
+- `bun run lint`: 0 errors. tsc web-admin clean.
+
+**UAT** `docs/adjustment/5-pengerjaan/uat/PH-UNDANG.md` Valid: Playwright set
+the file on the real input, "2 baris siap dikirim", row 4 refused,
+`POST /admin/invitations` 201, Mailpit received two invitations. Not
+changed: invitation emails are English with a UTC expiry (every email
+defaults to `en`).
+
+**Next.** PH-PORTAL and PK-9 (approved by Dafrin 2026-12-01), then PK-10,
+PH-LAPHARIAN, PH-IMPOR.
+
+## 2026-12-01 - M12-14 UAT closed; permission checks out of the rate limit (ERP-0233)
+
+**Scope.** Close the open M12-14 UAT (ERP-0180, PRs #178, #198) following the
+peta-kode-oki prompt. Dafrin now owns every M12 decision, so step 9 (HR
+changing roles from the employee form) is dropped: `hr` has had no
+`member.update` since P7-4, and its refusal path was already Valid. Branch
+`fix/erp-0233-m12-14-uat-close` from `main` (`36ba1bfb`). No schema or route
+change: `docs/database/` and `role-permission.md` unchanged.
+
+**Found and fixed in the UAT.**
+- M12-14-F13 (P7-7 follow-up): one web-admin page load sends about 56
+  `POST /api/auth/organization/has-permission` (measured: 56 on
+  `/admin/audit`); since P7-7 enabled Better Auth rate limiting everywhere,
+  that path fell under the library global rule (100 per 10 s per IP), so the
+  page after sign-in, or a quick reload, got 429 on part of its checks and
+  the UI treated them as "no access" (the owner saw "Anda tidak memiliki
+  izin" on the Audit Log). `rate-limit.auth.ts` now sets
+  `'/organization/has-permission': false`; the sign-in rule and every other
+  path keep their limits. Retest: four reloads right after sign-in, 224
+  checks, 0 refused.
+- M12-14-F14: Audit Log role change lines showed raw codes
+  (`member, warehouse, sales`); `roleLabels` (`lib/audit-labels.ts`) shows
+  labels without the base `member` role, as on the Users page.
+- Step 3 (last owner): the dev database has two owners, so a real request
+  would succeed and demote Aqim; the 409 is proven through the real
+  `OrganizationService` and `OrganizationMemberRoleAdapter` instead.
+
+**Checks.**
+- `bun test test/unit/login-rate-limit.auth.test.ts` 8 pass (+3: a burst of
+  3 × 56 permission checks is never refused, `/get-session` still hits 429
+  after 100; the burst test fails when the exemption is removed);
+  `test/unit/organization-member-roles.test.ts` 15 pass (+3);
+  web-admin `test/audit-labels.test.ts` 4 pass (+1).
+- `bun run test` (root): backend 2019, web-admin 274, locales 110, portal 70,
+  landing 25, web-employee 7, react-email 6, all pass.
+- `bun run lint`: 0 errors. tsc backend and web-admin clean.
+
+**UAT** `docs/adjustment/5-pengerjaan/uat/M12-14.md`, Valid (step 9 dropped):
+logo upload and removal, Users page role change on Rina (reverted), Audit
+Log "Peran anggota diubah" rows with role names (Playwright with the dev
+Chromium, local).
+
+**Next.** M12-17 (second-part KF wait list), item by item.
+
+## 2026-12-01 - M12-SISA remaining M12 fixes: claim message, sign-in errors, Audit Log (ERP-0232)
+
+**Scope.** Oki's M12 tasks below High priority, done by Dafrin. Branch
+`feat/erp-0232-m12-sisa` from `main` (`0d74138d`). M12-6..M12-13 checked in
+code first: M12-6, M12-7, M12-13 dropped (member card, member edit page and
+organization detail were removed by M12-2/M12-14, `eace6228`); M12-8 done
+(multi-role invitations, P7-4); M12-9 done (OA13 in PH-UNDANG, OA14 in
+PH-MASUK). The rest became the peta entry M12-SISA with its AI prompt. No
+schema change: `docs/database/` reviewed and unchanged. Gate 2 by default
+(no schema, no API change), recorded in the peta entry.
+
+**Changes.**
+- M12-10: the claim page username message lists letters, numbers and
+  underscores only (Better Auth's username plugin refuses hyphens), en/id.
+- M12-11: `i18n.auth.ts` adds the username plugin's error codes to the
+  built-in `@better-auth/i18n` bundles from new `api` keys
+  `auth.username.*` (the built-in `id` bundle has none of them); `id/claim.ts`
+  typed `Record<keyof typeof en, string>`.
+- M12-12 Audit Log (`routes/_authed/admin/audit/index.tsx`, new
+  `lib/audit-labels.ts`): the date filter is the Asia/Jakarta day sent as UTC
+  (`z.string().datetime()` takes UTC only), the time column is Jakarta time,
+  the action filter is a searchable combobox over every `AUDIT_ACTIONS` value
+  (73 new `admin` labels; the list is read from the locale keys and a
+  backend test keeps it equal to `AUDIT_ACTIONS`), target types and common
+  metadata keys are labelled, details read as "key: value" pairs with long
+  ids shortened and the raw JSON in the tooltip; help panel and description
+  updated (RF-29). The M12-16 audit export reuses the same action labels.
+- Locale guards: three dynamic prefixes in `locale-dead-keys.test.ts`, five
+  identical metadata labels (Email, Status, Format, SKU, Total) in
+  `locale-parity.test.ts`.
+
+**Checks.**
+- `bun test test/unit/audit-action-labels.test.ts test/unit/i18n-auth.test.ts`
+  (backend) 4 pass; `bun test test/audit-labels.test.ts
+  test/claim-username-message.test.tsx` (web-admin) 4 pass.
+- `bun run test` (root): backend 2013, web-admin 273, locales 110, portal 70,
+  landing 25, web-employee 7, react-email 6, all pass.
+- `bun run lint`: 0 errors. tsc backend and web-admin clean.
+
+**UAT** `docs/adjustment/5-pengerjaan/uat/M12-SISA.md`, all Valid (local,
+Playwright with the dev Chromium plus HTTP; step 1 through a component test,
+since a real invitation would send mail over the dev SMTP). Noted, not
+changed: after many reloads in a row `organization/has-permission` answers
+429 (P7-7 limit) and the Audit Log shows "no permission" to the owner.
+
+**Next.** M12-14 waits on Oki (step 9); M12-17 needs a decision per item.
+Other options in Oki's scope: PH-LAPHARIAN, PH-IMPOR, PH-DASBOR.
+
+## 2026-12-01 - M12-16 exports and financial statement PDFs (ERP-0224)
+
+**Scope.** Oki's task M12-16 (KF-R5, KF-R6, OA6), Oki's part, done by
+Dafrin; Dafrin's part was ERP-0207. Branch `feat/erp-0224-m12-16-exports`
+from `main` (`0e29e644`). No schema change: `docs/database/` reviewed and
+unchanged. Gate 2 answered by Dafrin: new exports as `.xlsx` through the
+shared helper (not CSV), receivables one row per open invoice, PDF through
+the server Chromium.
+
+**Changes.**
+- web-admin `reports-page.tsx`: CSV buttons call `/finance/reports/*.csv`
+  (the old `/reports/*.csv` answered 404) and each statement card gets a PDF
+  button; a failed download shows a toast.
+- `GET /finance/reports/{profit-and-loss,balance-sheet,cash-flow}.pdf`
+  (`financial_report:export`): `FinancialReportExportService` mints a render
+  token over report, organization and dates, Chromium prints the new public
+  web-admin view `/print/financial-reports/:kind` (letterhead, Indonesian
+  labels, "Jumlah …" totals, print time), whose data comes from
+  `GET /finance/public/v1/render/reports/:kind` (404 on a bad token); 503
+  `finance.reportPdfUnavailable` without Chromium.
+- `GET /admin/audit/export` (`audit_log:export`): the filtered audit log as
+  `.xlsx` (Jakarta time, translated action, metadata JSON).
+- `GET /finance/ar/aging/export` (`payment:export`): one row per open
+  invoice (number and customer from the sale module's exported invoice
+  contract, dates, days overdue, bucket, open amount). Aging bucket helper
+  moved to `finance/utils/aging.ts`.
+- Every list export, CSV and PDF download writes `export.performed` (OA6).
+- Locales en/id (`api` export columns and PDF error, `finance` PDF labels);
+  `role-permission.md` regenerated (858 routes, 6 new).
+
+**Checks.**
+- `bun test test/unit/m12-16-exports.test.ts test/unit/report-csv.test.ts test/finance/reports-reconciliation.test.ts test/unit/list-export.test.ts`: 39 pass.
+- `bun run test` (root): backend 1962, web-admin 264, web-employee 7,
+  landing 25, portal 70, react-email 6; locales 109/1: the known dead-key
+  test timed out (5.7 s > 5 s) under the parallel run; `turbo run test
+  --filter=@ims-erp/locales --force`: 110 pass.
+- `bun run lint`: 0 errors. tsc backend and web-admin clean.
+- CI follow-up: two PDF tests failed on CI with "Invalid URL" (CI has no
+  `PDF_RENDER_BASE_URL`/`APP_WEB_URL`, a local `.env` does); the test now pins
+  `appConfig.pdf.renderBaseUrl` like `hr-payslip.service.test.ts`.
+  `bun test test/unit/m12-16-exports.test.ts` 12 pass, also with both
+  variables empty.
+- Synced with `main` after ERP-0225..0231 (M06-3, M06-6, M06-14, M09-15,
+  M09-16, M09-18): conflicts were additive only (finance DI tokens, report
+  page imports, plan/adjustment logs); `role-permission.md` regenerated
+  (863 routes). The statement PDF formats money with `formatIdr` from the
+  shared money module (ADR-0032) instead of its own `Intl.NumberFormat`;
+  output unchanged. `bun install` (dinero.js), tsc backend and web-admin
+  clean; `bun run lint` 0 errors; `bun run test`: web-admin 269, locales
+  110, portal 70, landing 25, web-employee 7, react-email 6, backend 1997/2:
+  the two failures are `test/notification/realtime.smoke.test.ts` timing out
+  under the parallel run (2 pass alone, not touched here).
+
+**UAT** `docs/adjustment/5-pengerjaan/uat/M12-16.md`, all Valid (local; the
+built-in browser pane was unavailable, so clicks ran in Playwright with the
+dev Chromium, plus HTTP): P&L CSV downloads; balance sheet, P&L and cash
+flow PDFs carry the letterhead; audit log export downloads and the log shows
+"Data diekspor"; receivables export lists the two open invoices (943,500
+total, matching the aging table); finance role gets 403 on the audit export
+and 200 on receivables and PDFs.
 ## 2026-12-01 - M09-18 freelance wage payment (ERP-0231) - browser UAT not run
 
 **Scope.** Oki's task M09-18 (KL-4). Branch

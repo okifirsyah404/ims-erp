@@ -1,4 +1,5 @@
 import type { InjectionToken } from 'tsyringe';
+import type { AuditWriter } from '@shared/audit';
 import type { IAuditRepository } from '../contracts/audit.repository.interface';
 import type { AuditService } from '../services/audit.service';
 import type { AuditQueryService } from '../services/audit-query.service';
@@ -18,3 +19,6 @@ export const AUDIT_SERVICE_TOKEN: InjectionToken<AuditService> =
 	Symbol('AUDIT_SERVICE');
 export const AUDIT_QUERY_SERVICE_TOKEN: InjectionToken<AuditQueryService> =
 	Symbol('AUDIT_QUERY_SERVICE');
+/** M12-16: the writer the audit log export records its own entry with. */
+export const AUDIT_EXPORT_WRITER_TOKEN: InjectionToken<AuditWriter> =
+	Symbol('AUDIT_EXPORT_WRITER');

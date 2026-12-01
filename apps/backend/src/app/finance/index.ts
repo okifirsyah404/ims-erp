@@ -9,6 +9,7 @@
  * entry point.
  */
 import { EmployeeAdvanceController } from './controllers/employee-advance.controller';
+import { EmployeePortalFinanceController } from './controllers/employee-portal-finance.controller';
 import { FixedAssetController } from './controllers/fixed-asset.controller';
 import { ProjectBudgetController } from './controllers/project-budget.controller';
 import { CostReportController } from './controllers/cost-report.controller';
@@ -21,6 +22,7 @@ import { DepreciationController } from './controllers/depreciation.controller';
 import { ExpenseController } from './controllers/expense.controller';
 import { LedgerController } from './controllers/ledger.controller';
 import { FinanceOperationsController } from './controllers/finance-operations.controller';
+import { FinancialReportRenderController } from './controllers/financial-report-render.controller';
 import { EmployeeBankAccountController } from './controllers/employee-bank-account.controller';
 
 export { registerFinance } from './container';
@@ -46,7 +48,10 @@ export function financeModule() {
 		.use(FinanceSetupController.plugin())
 		.use(ReceivablesController.plugin())
 		.use(EmployeeAdvanceController.plugin())
+		.use(EmployeePortalFinanceController.plugin())
 		.use(FixedAssetController.plugin())
 		.use(ProjectBudgetController.plugin())
-		.use(CostReportController.plugin());
+		.use(CostReportController.plugin())
+		// Public: the render token is the only credential (M12-16).
+		.use(FinancialReportRenderController.plugin());
 }

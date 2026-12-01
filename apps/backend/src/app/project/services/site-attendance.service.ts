@@ -14,12 +14,16 @@ import type {
 	TSiteCheckInBody,
 	TSiteCheckOutBody,
 } from '../contracts/site-attendance.contract';
+import type { TSiteAttendanceAdminListQuery } from '../contracts/site-attendance.contract';
+import { EXPORTED_HUMAN_RESOURCE_SERVICE_TOKEN } from '@app/human-resource/constants/di';
+import type { ExportedEmployeeService } from '@app/human-resource/services/exported-employee.service';
 import {
 	ProjectForbiddenError,
 	ProjectNotFoundError,
 	ProjectNotActiveError,
 	ProjectSiteCoordinatesError,
 	SiteAttendanceStateError,
+	SiteOutOfRangeError,
 	SiteSelfieError,
 } from '../errors/project.errors';
 
@@ -57,6 +61,14 @@ export type TSiteAttendanceView = TSiteAttendanceSelect & {
 	radius: number;
 };
 
+/** PK-9: a visit as the web-admin list shows it. */
+export type TSiteAttendanceAdminView = TSiteAttendanceView & {
+	employeeName: string | null;
+	employeeCode: string | null;
+	projectCode: string | null;
+	projectTitle: string | null;
+};
+
 /**
  * Field attendance at a project site (employee portal Phase B).
  *
@@ -67,10 +79,12 @@ export type TSiteAttendanceView = TSiteAttendanceSelect & {
  * result is snapshotted (`distance_meters`, `radius_meters`, `status`) so a
  * later settings change cannot rewrite history.
  *
- * An out-of-range check-in is **recorded** as `out_of_range`, not rejected: the
- * row is evidence a supervisor can review, and dropping it would hide the
- * attempt. A missing selfie is rejected, because without it the coordinates are
- * only the phone's claim.
+ * Outside the radius the visit is **refused**, at check-in (OG1) and at
+ * check-out (PK-1), with the distance and the limit in the message (KL 6.3);
+ * nothing is stored for a refused attempt (PH-PORTAL, Dafrin 2026-12-01).
+ * Rows stored as `out_of_range` before that decision stay as history. A
+ * missing selfie is rejected, because without it the coordinates are only the
+ * phone's claim.
  *
  * PIC management is `project.projects.pic_user_id = caller`, which is the same
  * fact the admin screen shows; organization permissions stay out of this path
@@ -85,6 +99,9 @@ export class SiteAttendanceService {
 		@inject(OBJECT_STORAGE_TOKEN) private readonly storage: Pick<IObjectStorage, 'put' | 'presignGet'>,
 		@inject(EXPORTED_NOTIFICATION_SERVICE_TOKEN)
 		private readonly notifications?: Pick<ExportedNotificationService, 'notify'>,
+		/** PK-9: who checked in, through the HR module's exported contract. */
+		@inject(EXPORTED_HUMAN_RESOURCE_SERVICE_TOKEN)
+		private readonly employees?: Pick<ExportedEmployeeService, 'names'>,
 	) {}
 
 	private view(row: TSiteAttendanceSelect): TSiteAttendanceView {
@@ -132,6 +149,10 @@ export class SiteAttendanceService {
 			radius,
 		);
 		if (!measured) throw new ProjectSiteCoordinatesError();
+		// OG1: refused before the selfie is stored, so a refusal leaves nothing behind.
+		if (!measured.within) {
+			throw new SiteOutOfRangeError('checkIn', measured.distanceMeters, radius, project.title);
+		}
 		const type = await this.checkSelfie(body.selfie);
 		const storageKey = `projects/${project.id}/site-attendance/${crypto.randomUUID()}.${type.ext}`;
 		await this.storage.put(storageKey, body.selfie, type.contentType);
@@ -188,6 +209,19 @@ export class SiteAttendanceService {
 		const row = await this.repository.findById(id);
 		if (!row || row.employeeId !== actor.employeeId) throw new ProjectNotFoundError();
 		if (row.checkOutAt) throw new SiteAttendanceStateError('alreadyCheckedOut');
+		// PK-1: the check-out point is measured against the same site, with the
+		// radius in force now.
+		const radius = await this.repository.radiusMeters();
+		const measured = await this.repository.measure(
+			row.projectId,
+			{ latitude: body.latitude, longitude: body.longitude },
+			radius,
+		);
+		if (!measured) throw new ProjectSiteCoordinatesError();
+		if (!measured.within) {
+			const project = await this.projects.findById(row.projectId);
+			throw new SiteOutOfRangeError('checkOut', measured.distanceMeters, radius, project?.title ?? '');
+		}
 		const updated = await this.repository.checkOut(id, {
 			at: new Date(),
 			latitude: body.latitude,
@@ -204,6 +238,41 @@ export class SiteAttendanceService {
 		return { meta: result.meta, data: result.data.map((row) => this.view(row)) };
 	}
 
+	/**
+	 * Every site visit of the organization for the web-admin screen (PK-9,
+	 * KL 6.4): office and field staff alike, filtered by business-date range,
+	 * person, project and status, each with a signed selfie URL, the person's
+	 * name and code (HR contract) and the project's code and title. The
+	 * `attendance:read` guard on the route is the access rule (owner and HR).
+	 */
+	async listForOrganization(
+		organizationId: string,
+		query: TSiteAttendanceAdminListQuery,
+	): Promise<TPaginationResult<TSiteAttendanceAdminView>> {
+		const result = await this.repository.paginateForOrganization(organizationId, query);
+		const names = (await this.employees?.names([...new Set(result.data.map((row) => row.employeeId))])) ?? new Map();
+		const projectIds = [...new Set(result.data.map((row) => row.projectId))];
+		const projects = new Map(
+			(await Promise.all(projectIds.map((projectId) => this.projects.findById(projectId)))).flatMap((project) =>
+				project ? [[project.id, project] as const] : [],
+			),
+		);
+		return {
+			meta: result.meta,
+			data: result.data.map((row) => {
+				const person = names.get(row.employeeId);
+				const project = projects.get(row.projectId);
+				return {
+					...this.view(row),
+					employeeName: person?.name ?? null,
+					employeeCode: person?.code ?? null,
+					projectCode: project?.code ?? null,
+					projectTitle: project?.title ?? null,
+				};
+			}),
+		};
+	}
+
 	/** Everyone's visits on one project; PIC only. */
 	async listProject(
 		actor: TPortalActor,
@@ -213,6 +282,11 @@ export class SiteAttendanceService {
 		await this.requirePic(actor, projectId);
 		const result = await this.repository.paginateForProject(projectId, { ...query, projectId });
 		return { meta: result.meta, data: result.data.map((row) => this.view(row)) };
+	}
+
+	/** The radius in force (project settings), shown before a check-in (OG1). */
+	radius(): Promise<number> {
+		return this.repository.radiusMeters();
 	}
 
 	/** The PIC gate, exposed for the task/evidence routes of the same controller. */

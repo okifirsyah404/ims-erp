@@ -1,3 +1,4 @@
+import type { FinanceOpeningImportService } from '../services/opening-import.service';
 import type { ExportedProfitService } from '../services/exported-profit.service';
 import type { ManagementPackService } from '../services/management-pack.service';
 import type { RatioService } from '../services/ratio.service';
@@ -16,6 +17,8 @@ import type { EmployeeAdvanceService } from '../services/employee-advance.servic
 import type { IOpeningSubledgerRepository } from '../contracts/opening-subledger.contract';
 import type { OpeningSubledgerService } from '../services/opening-subledger.service';
 import type { PayrollLedgerService } from '../services/payroll-ledger.service';
+import type { ReceivableExportService } from '../services/receivable-export.service';
+import type { FinancialReportExportService } from '../services/financial-report-export.service';
 import type { FreelanceWageLedgerService } from '../services/freelance-wage-ledger.service';
 /**
  * DI tokens for the accounting module (tax + ledger slices).
@@ -180,6 +183,14 @@ export const DEFERRED_REVENUE_PORT_TOKEN: InjectionToken<IDeferredRevenuePort> =
 export const RECEIVABLE_ADJUSTMENT_SERVICE_TOKEN: InjectionToken<ReceivableAdjustmentService> = Symbol(
 	'RECEIVABLE_ADJUSTMENT_SERVICE',
 );
+/** M12-16: one row per open invoice as `.xlsx`, audited. */
+export const RECEIVABLE_EXPORT_SERVICE_TOKEN: InjectionToken<ReceivableExportService> = Symbol(
+	'RECEIVABLE_EXPORT_SERVICE',
+);
+/** M12-16: financial statement PDF with the letterhead, and audited CSV/PDF downloads. */
+export const FINANCIAL_REPORT_EXPORT_SERVICE_TOKEN: InjectionToken<FinancialReportExportService> = Symbol(
+	'FINANCIAL_REPORT_EXPORT_SERVICE',
+);
 
 /** Payment-gateway settlement: net payout + fee against gateway clearing (ERP-0139). */
 export const GATEWAY_SETTLEMENT_SERVICE_TOKEN: InjectionToken<GatewaySettlementService> = Symbol(
@@ -198,6 +209,9 @@ export const FREELANCE_WAGE_LEDGER_SERVICE_TOKEN: InjectionToken<FreelanceWageLe
 /** Sub-ledger opening balances (ERP-0142). */
 export const OPENING_SUBLEDGER_REPOSITORY_TOKEN: InjectionToken<IOpeningSubledgerRepository> = Symbol('OPENING_SUBLEDGER_REPOSITORY');
 export const OPENING_SUBLEDGER_SERVICE_TOKEN: InjectionToken<OpeningSubledgerService> = Symbol('OPENING_SUBLEDGER_SERVICE');
+
+/** PH-IMPOR: chart-of-accounts and opening-balance imports. */
+export const FINANCE_OPENING_IMPORT_SERVICE_TOKEN: InjectionToken<FinanceOpeningImportService> = Symbol('FINANCE_OPENING_IMPORT_SERVICE');
 
 /** Employee advances and settlements (ERP-0144). */
 export const EMPLOYEE_ADVANCE_REPOSITORY_TOKEN: InjectionToken<IEmployeeAdvanceRepository> = Symbol('EMPLOYEE_ADVANCE_REPOSITORY');

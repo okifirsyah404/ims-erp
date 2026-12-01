@@ -67,6 +67,7 @@ const nav_: Record<keyof typeof nav, string> = {
 	'item.schedule': 'Jadwal Kerja',
 	'item.employees': 'Karyawan',
 	'item.attendance': 'Absensi',
+	'item.siteVisits': 'Kunjungan lokasi',
 	'item.leave': 'Cuti',
 	'item.overtime': 'Lembur',
 	'item.employeeProfile': 'Profil Karyawan',
@@ -159,6 +160,7 @@ const nav_: Record<keyof typeof nav, string> = {
 	'item.termTemplates': 'Template Syarat',
 	'item.workReports': 'Laporan kerja',
 	'item.freelanceWages': 'Rekap upah',
+	'item.advances': 'Kasbon',
 	// Keterangan menu (RF-28, M10-1): untuk apa setiap menu.
 	'hint.taxTypes': 'Master tarif pajak per kode dan tanggal berlaku',
 	'hint.taxRecords': 'Kertas kerja pajak bulanan per jenis pajak',

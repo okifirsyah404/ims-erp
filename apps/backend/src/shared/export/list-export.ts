@@ -25,6 +25,8 @@ const PAGE_SIZE = 100;
  */
 export type TExportLabels =
 	| 'finance:status'
+	| 'finance:aging.bucket'
+	| 'admin:audit.actions'
 	| 'crm:customerType'
 	| 'crm:customerStatus'
 	| 'hr:status'

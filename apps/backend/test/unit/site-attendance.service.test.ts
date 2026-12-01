@@ -5,8 +5,8 @@
  *
  * 1. The radius verdict comes from the repository's PostGIS measurement (the
  *    fake returns one), and both the verdict and the distance are snapshotted.
- * 2. An out-of-range check-in is recorded (`out_of_range`), not rejected: the
- *    row is evidence a supervisor can review.
+ * 2. Outside the radius the visit is refused, at check-in (OG1) and at
+ *    check-out (PK-1), and nothing is stored (PH-PORTAL).
  * 3. One visit per employee per project per day.
  * 4. A selfie is mandatory; without it the coordinates are just a claim.
  * 5. A project without site coordinates cannot be measured -> 422.
@@ -16,7 +16,9 @@
 import { beforeEach, describe, expect, test } from 'bun:test';
 import type { TSiteAttendanceSelect } from '@drizzle/schemas/project.schema';
 import { SiteAttendanceService, type TPortalActor } from '../../src/app/project/services/site-attendance.service';
+import { siteAttendanceAdminListQuerySchema } from '../../src/app/project/contracts/site-attendance.contract';
 import {
+	SiteOutOfRangeError,
 	ProjectNotFoundError,
 	ProjectSiteCoordinatesError,
 	SiteAttendanceStateError,
@@ -131,18 +133,23 @@ describe('SiteAttendanceService check-in', () => {
 		expect(String(created()?.distanceMeters)).toBe('12.00');
 	});
 
-	test('outside the radius is recorded as out_of_range, not rejected', async () => {
-		const { instance, created } = service({ measured: { distanceMeters: 250.4, within: false } });
-		const view = await instance.checkIn(actor, {
-			projectId: 'proj-1',
-			latitude: -6.3,
-			longitude: 106.9,
-			accuracyMeters: null,
-			note: null,
-			selfie: selfie(),
-		});
-		expect(view.status).toBe('out_of_range');
-		expect(String(created()?.distanceMeters)).toBe('250.40');
+	test('outside the radius the check-in is refused with distance and limit, and nothing is stored (OG1)', async () => {
+		const { instance, created } = service({ measured: { distanceMeters: 300.4, within: false } });
+		const error = await instance
+			.checkIn(actor, {
+				projectId: 'proj-1',
+				latitude: -6.3,
+				longitude: 106.9,
+				accuracyMeters: null,
+				note: null,
+				selfie: selfie(),
+			})
+			.catch((e: unknown) => e);
+		expect(error).toBeInstanceOf(SiteOutOfRangeError);
+		expect((error as SiteOutOfRangeError).status).toBe(422);
+		expect((error as SiteOutOfRangeError).key).toBe('projects.siteAttendance.outOfRange.checkIn');
+		expect((error as SiteOutOfRangeError).params).toMatchObject({ distance: 300, radius: 100 });
+		expect(created()).toBeNull();
 	});
 
 	test('the PIC is notified, but never a check-in by the PIC themself', async () => {
@@ -223,6 +230,16 @@ describe('SiteAttendanceService check-out', () => {
 		).rejects.toBeInstanceOf(SiteAttendanceStateError);
 	});
 
+	test('outside the radius the check-out is refused too (PK-1)', async () => {
+		const { instance } = service({ openRow: row(), measured: { distanceMeters: 520, within: false } });
+		const error = await instance
+			.checkOut(actor, 'att-1', { latitude: -6.3, longitude: 106.9, accuracyMeters: null, note: null })
+			.catch((e: unknown) => e);
+		expect(error).toBeInstanceOf(SiteOutOfRangeError);
+		expect((error as SiteOutOfRangeError).key).toBe('projects.siteAttendance.outOfRange.checkOut');
+		expect((error as SiteOutOfRangeError).params).toMatchObject({ distance: 520, radius: 100 });
+	});
+
 	test('the open visit is stamped', async () => {
 		const { instance } = service({ openRow: row() });
 		const view = await instance.checkOut(actor, 'att-1', {
@@ -239,5 +256,62 @@ describe('SiteAttendanceService check-out', () => {
 		await expect(
 			instance.listProject(actor, 'proj-1', { page: 1, limit: 20, projectId: undefined, period: undefined, status: undefined }),
 		).rejects.toBeInstanceOf(Error);
+	});
+});
+
+/**
+ * PK-9 (KL 6.4): the web-admin list of every visit. The route guard
+ * (`attendance:read`, owner and HR) is the access rule; the service scopes
+ * to the organization, forwards the filters, and names the person (HR
+ * contract) and the project.
+ */
+describe('SiteAttendanceService admin list (PK-9)', () => {
+	function adminService(rows: TRow[]) {
+		const queries: Array<{ organizationId: string; query: Record<string, unknown> }> = [];
+		const instance = new SiteAttendanceService(
+			{
+				paginateForOrganization: async (organizationId: string, query: Record<string, unknown>) => {
+					queries.push({ organizationId, query });
+					return { meta: { page: 1, limit: 20, total: rows.length, totalPages: 1 }, data: rows };
+				},
+			} as never,
+			{
+				findById: async (id: string) =>
+					id === 'proj-1' ? { id: 'proj-1', code: 'PRJ-001', title: 'Instalasi Gedung A' } : { id, code: 'PRJ-002', title: 'Kantor Cabang' },
+			} as never,
+			{ put: async () => undefined, presignGet: () => 'https://signed/selfie.jpg' } as never,
+			undefined,
+			{
+				names: async (ids: string[]) =>
+					new Map(ids.filter((id) => id !== 'emp-gone').map((id) => [id, { code: `EMP-${id}`, name: id === 'emp-1' ? 'Fahri' : 'Sari' }])),
+			} as never,
+		);
+		return { instance, queries };
+	}
+
+	test('every visit carries the person, the project, the distance and a signed selfie', async () => {
+		const { instance, queries } = adminService([
+			row({ id: 'a1', employeeId: 'emp-1', projectId: 'proj-1' }),
+			row({ id: 'a2', employeeId: 'emp-2', projectId: 'proj-2', distanceMeters: '48.50' }),
+		]);
+		const query = { page: 1, limit: 20, from: '2026-12-01', to: '2026-12-01', projectId: undefined, employeeId: undefined, status: undefined };
+		const result = await instance.listForOrganization('org-1', query);
+		expect(queries).toEqual([{ organizationId: 'org-1', query }]);
+		expect(result.data.map((v) => [v.employeeName, v.employeeCode, v.projectCode, v.projectTitle, v.distance])).toEqual([
+			['Fahri', 'EMP-emp-1', 'PRJ-001', 'Instalasi Gedung A', 12],
+			['Sari', 'EMP-emp-2', 'PRJ-002', 'Kantor Cabang', 48.5],
+		]);
+		expect(result.data[0]?.selfieUrl).toBe('https://signed/selfie.jpg');
+	});
+
+	test('a person the HR module no longer knows still lists, without a name', async () => {
+		const { instance } = adminService([row({ employeeId: 'emp-gone' })]);
+		const result = await instance.listForOrganization('org-1', { page: 1, limit: 20 } as never);
+		expect(result.data[0]).toMatchObject({ employeeName: null, employeeCode: null, projectCode: 'PRJ-001' });
+	});
+
+	test('the query refuses a range that ends before it starts', () => {
+		expect(siteAttendanceAdminListQuerySchema.safeParse({ from: '2026-12-02', to: '2026-12-01' }).success).toBe(false);
+		expect(siteAttendanceAdminListQuerySchema.parse({ from: '2026-12-01', to: '2026-12-01' })).toMatchObject({ page: 1, limit: 20 });
 	});
 });

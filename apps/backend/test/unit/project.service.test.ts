@@ -117,6 +117,7 @@ function fakeRepository(): IProjectRepository {
 		findTask: async (projectId, taskId) => tasks.find((task) => task.id === taskId && task.projectId === projectId && !task.deletedAt) ?? null,
 		tasksDoneBy: async () => [],
 		hasActiveTask: async () => false,
+		activeTaskProjects: async () => [],
 		async addTask(projectId, actor, data) {
 			const task = { ...data, id: crypto.randomUUID(), projectId, position: tasks.length, status: 'todo', createdBy: actor } as TTaskSelect;
 			tasks.push(task);

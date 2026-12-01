@@ -9,7 +9,8 @@ import {
 	SheetTrigger,
 } from '@ims-erp/ui/components/sheet';
 import { cn } from 'cn';
-import { liveNavItems } from './portal-nav';
+import { usePortalMenuFacts } from '@/lib/use-portal-menu';
+import { portalMenu } from './portal-nav';
 
 /**
  * Mobile navigation: the `mobile` destinations as a bottom bar, the rest behind
@@ -19,12 +20,14 @@ import { liveNavItems } from './portal-nav';
  * The desktop rail is unusable on a phone (a drawer covers the content and the
  * thumb cannot reach the top of the screen), so the primary destinations stay
  * pinned within thumb reach. Rendered only below `md`. The sheet reuses the same
- * `liveNavItems`, so a hidden page can never leak into it.
+ * per-employee menu, so a hidden page can never leak into it.
  */
 export function PortalBottomBar() {
 	const { t } = useTranslation('nav');
-	const primary = liveNavItems.filter((item) => item.mobile);
-	const rest = liveNavItems.filter((item) => !item.mobile);
+	// PK-10 (KL 6.2): the entries this employee may use.
+	const items = portalMenu(usePortalMenuFacts()).flatMap((section) => section.items);
+	const primary = items.filter((item) => item.mobile);
+	const rest = items.filter((item) => !item.mobile);
 
 	return (
 		<nav
