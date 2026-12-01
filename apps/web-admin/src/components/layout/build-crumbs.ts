@@ -53,6 +53,7 @@ const LABELS: Record<string, NavKey> = {
 	'/settings/payment-gateways': 'item.paymentGateways',
 	'/settings/documents': 'item.documentSettings',
 	'/settings/payroll': 'item.payrollSettings',
+	'/settings/travel': 'item.travelSettings',
 	'/finance': 'item.finance',
 	'/finance/expenses': 'item.expenses',
 	'/finance/expenses/$claimId': 'item.expenses',

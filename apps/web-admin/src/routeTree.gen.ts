@@ -138,6 +138,7 @@ import { Route as AuthedSettingsDocumentsIndexRouteImport } from './routes/_auth
 import { Route as AuthedSettingsOrganizationsIndexRouteImport } from './routes/_authed/settings/organizations/index'
 import { Route as AuthedSettingsPaymentGatewaysIndexRouteImport } from './routes/_authed/settings/payment-gateways/index'
 import { Route as AuthedSettingsPayrollIndexRouteImport } from './routes/_authed/settings/payroll/index'
+import { Route as AuthedSettingsTravelIndexRouteImport } from './routes/_authed/settings/travel/index'
 import { Route as AuthedSubscriptionContractIdIndexRouteImport } from './routes/_authed/subscription/$contractId/index'
 import { Route as AuthedSubscriptionContractIdEditRouteImport } from './routes/_authed/subscription/$contractId/edit'
 import { Route as AuthedSubscriptionActivationsIndexRouteImport } from './routes/_authed/subscription/activations/index'
@@ -908,6 +909,12 @@ const AuthedSettingsPayrollIndexRoute =
     path: '/settings/payroll/',
     getParentRoute: () => AuthedRoute,
   } as any)
+const AuthedSettingsTravelIndexRoute =
+  AuthedSettingsTravelIndexRouteImport.update({
+    id: '/settings/travel/',
+    path: '/settings/travel/',
+    getParentRoute: () => AuthedRoute,
+  } as any)
 const AuthedSubscriptionContractIdIndexRoute =
   AuthedSubscriptionContractIdIndexRouteImport.update({
     id: '/subscription/$contractId/',
@@ -1316,6 +1323,7 @@ export interface FileRoutesByFullPath {
   '/settings/organizations/': typeof AuthedSettingsOrganizationsIndexRoute
   '/settings/payment-gateways/': typeof AuthedSettingsPaymentGatewaysIndexRoute
   '/settings/payroll/': typeof AuthedSettingsPayrollIndexRoute
+  '/settings/travel/': typeof AuthedSettingsTravelIndexRoute
   '/subscription/$contractId/': typeof AuthedSubscriptionContractIdIndexRoute
   '/subscription/activations/': typeof AuthedSubscriptionActivationsIndexRoute
   '/subscription/api-keys/': typeof AuthedSubscriptionApiKeysIndexRoute
@@ -1492,6 +1500,7 @@ export interface FileRoutesByTo {
   '/settings/organizations': typeof AuthedSettingsOrganizationsIndexRoute
   '/settings/payment-gateways': typeof AuthedSettingsPaymentGatewaysIndexRoute
   '/settings/payroll': typeof AuthedSettingsPayrollIndexRoute
+  '/settings/travel': typeof AuthedSettingsTravelIndexRoute
   '/subscription/$contractId': typeof AuthedSubscriptionContractIdIndexRoute
   '/subscription/activations': typeof AuthedSubscriptionActivationsIndexRoute
   '/subscription/api-keys': typeof AuthedSubscriptionApiKeysIndexRoute
@@ -1670,6 +1679,7 @@ export interface FileRoutesById {
   '/_authed/settings/organizations/': typeof AuthedSettingsOrganizationsIndexRoute
   '/_authed/settings/payment-gateways/': typeof AuthedSettingsPaymentGatewaysIndexRoute
   '/_authed/settings/payroll/': typeof AuthedSettingsPayrollIndexRoute
+  '/_authed/settings/travel/': typeof AuthedSettingsTravelIndexRoute
   '/_authed/subscription/$contractId/': typeof AuthedSubscriptionContractIdIndexRoute
   '/_authed/subscription/activations/': typeof AuthedSubscriptionActivationsIndexRoute
   '/_authed/subscription/api-keys/': typeof AuthedSubscriptionApiKeysIndexRoute
@@ -1848,6 +1858,7 @@ export interface FileRouteTypes {
     | '/settings/organizations/'
     | '/settings/payment-gateways/'
     | '/settings/payroll/'
+    | '/settings/travel/'
     | '/subscription/$contractId/'
     | '/subscription/activations/'
     | '/subscription/api-keys/'
@@ -2024,6 +2035,7 @@ export interface FileRouteTypes {
     | '/settings/organizations'
     | '/settings/payment-gateways'
     | '/settings/payroll'
+    | '/settings/travel'
     | '/subscription/$contractId'
     | '/subscription/activations'
     | '/subscription/api-keys'
@@ -2201,6 +2213,7 @@ export interface FileRouteTypes {
     | '/_authed/settings/organizations/'
     | '/_authed/settings/payment-gateways/'
     | '/_authed/settings/payroll/'
+    | '/_authed/settings/travel/'
     | '/_authed/subscription/$contractId/'
     | '/_authed/subscription/activations/'
     | '/_authed/subscription/api-keys/'
@@ -3165,6 +3178,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedSettingsPayrollIndexRouteImport
       parentRoute: typeof AuthedRoute
     }
+    '/_authed/settings/travel/': {
+      id: '/_authed/settings/travel/'
+      path: '/settings/travel'
+      fullPath: '/settings/travel/'
+      preLoaderRoute: typeof AuthedSettingsTravelIndexRouteImport
+      parentRoute: typeof AuthedRoute
+    }
     '/_authed/subscription/$contractId/': {
       id: '/_authed/subscription/$contractId/'
       path: '/subscription/$contractId'
@@ -3638,6 +3658,7 @@ interface AuthedRouteChildren {
   AuthedSettingsOrganizationsIndexRoute: typeof AuthedSettingsOrganizationsIndexRoute
   AuthedSettingsPaymentGatewaysIndexRoute: typeof AuthedSettingsPaymentGatewaysIndexRoute
   AuthedSettingsPayrollIndexRoute: typeof AuthedSettingsPayrollIndexRoute
+  AuthedSettingsTravelIndexRoute: typeof AuthedSettingsTravelIndexRoute
   AuthedSubscriptionContractIdIndexRoute: typeof AuthedSubscriptionContractIdIndexRoute
   AuthedSubscriptionActivationsIndexRoute: typeof AuthedSubscriptionActivationsIndexRoute
   AuthedSubscriptionApiKeysIndexRoute: typeof AuthedSubscriptionApiKeysIndexRoute
@@ -3820,6 +3841,7 @@ const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedSettingsPaymentGatewaysIndexRoute:
     AuthedSettingsPaymentGatewaysIndexRoute,
   AuthedSettingsPayrollIndexRoute: AuthedSettingsPayrollIndexRoute,
+  AuthedSettingsTravelIndexRoute: AuthedSettingsTravelIndexRoute,
   AuthedSubscriptionContractIdIndexRoute:
     AuthedSubscriptionContractIdIndexRoute,
   AuthedSubscriptionActivationsIndexRoute:

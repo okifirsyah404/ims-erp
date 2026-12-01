@@ -12,6 +12,96 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-02 - M09-19 travel costs: advance settlement, receipts, claims, limits (ERP-0246)
+
+**Scope.** Oki task M09-19 (BP-1..BP-6). Branch
+`feat/erp-0246-m09-19-biaya-perjalanan` from `main` `a78a7b5c` (ERP-0242/0243
+taken by open PRs #251/#252, ERP-0244/0245 merged). Gate 1: `docs.dbml`
+finance (settings, expense claims/items, advances, settlements/items) and
+project `costs`, `module-ownership.md`. Gate 2: grill 2026-12-02 through
+opencode question, answers in `docs/adjustment/5-pengerjaan/uat/M09-19.md`.
+K12: the new tables carry `organization_id` filled with the single
+organization.
+
+**Changes.**
+- Schema (`docs.dbml` first): `finance.travel_settings` (meal allowance in /
+  out of town), `finance.travel_limits` (one live limit per travel category,
+  `per_line` / `per_day` / `per_night`); travel columns on
+  `expense_claim_items` and `expense_settlement_items` (`travel_category`,
+  `transport_kind`, `nights`, `is_over_limit`, `limit_amount`,
+  `over_limit_reason`, receipt storage key / file name / content type);
+  `project.costs.source_type` and payment source `employee_advance`.
+  Migration `20261201180555_erp0246_travel_expenses`.
+- Finance: `TravelSettingService` (settings get/update, `prepareLines`: limit
+  check, reason >= 10 characters when over, receipt required except meal and
+  sniffed JPG/PNG/WebP/PDF <= 10 MB, stored in object storage, expense
+  account from the `project_cogs` rule per `cost_category`, default 5-1200);
+  `EmployeeAdvanceService.settleOwnAdvance` / `listOwnSettlements` /
+  `getOwnSettlement` / `cancelOwnSettlement`; `ExpenseClaimService.requestOwn`
+  / `listOwn` / `getOwn` / `cancelOwn` (project required, a task in it, budget
+  check); both approvals record each travel line as a project cost
+  (`ProjectLookupService.recordTravelCosts`, carrying finance's journal); the
+  settlement journal follows the settlement's project.
+  `ExportedFinanceService.travelMealAllowance` for B-48. Routes
+  `/finance/me/{advances/:id/settlement, settlements, settlements/:id,
+  settlements/:id/cancel, claims, claims/:id, claims/:id/cancel,
+  travel-limits}` (multipart `payload` + `receipt_<n>`, `parseTravelForm`) and
+  `GET/PUT /finance/travel-settings`.
+- Project: `hasTaskInProject`, `recordTravelCosts`; `voidCost` refuses a row
+  with `source_type` (422 `projects.costFinanceSource`). Needs Dafrin's review.
+- Permissions: `travel_setting: ['read', 'update']` (owner all, finance read);
+  `docs/architecture/role-permission.md` regenerated (885 routes).
+- Web-admin: Settings → Travel page, sidebar item with hint, over-limit banner
+  / badges / limit / reason / receipt link in the settlement detail (new
+  "Rincian" dialog) and the claim detail, approval confirmation naming the
+  over-limit lines; project costs hide the void action for finance-sourced
+  rows and show their source.
+- Employee portal: settlement form on a disbursed advance, "Pertanggungjawaban
+  saya" list, new `/claims` page, shared travel line form with live limit
+  warning, menu entry "Klaim perjalanan".
+- Locales en/id: `nav`, `api`, `settings`, `finance`, `projects`, `employee`;
+  dead-key prefixes added.
+- Seeder `travel-expense-demo.seeder.ts`: travel settings, three limits and
+  Fahri's submitted claim `DEMO/EC/M0919/0001` with one hotel line over the
+  limit (no receipt file; the seeder does not upload).
+- `docs/database/`: `docs.dbml`, `logical-references.md` (regenerated),
+  `module-ownership.md` (new contract methods).
+
+**Checks.**
+- `bun docs/database/gen-logical-references.ts`; `bun
+  docs/database/validate-dbml.ts`: OK (217 tables, 0 cross-module refs, 0
+  drift).
+- `cd apps/backend && bun test test/finance/employee-advances.test.ts
+  test/finance/expense-flows.test.ts`: 40 pass (16 new);
+  `test/unit/project.service.test.ts` 14 pass (1 new). `cd apps/backend &&
+  bun test` (with `apps/backend/.env`): 2072 pass, 0 fail. `bun run
+  typecheck`: clean.
+- `cd apps/web-admin && bunx tsc -p tsconfig.app.json --noEmit`: clean;
+  `bun test` 274 pass. `cd apps/web-employee && bunx tsc -p
+  tsconfig.app.json --noEmit`: clean; `bun test` 22 pass.
+  `cd packages/locales && bun test`: 110 pass.
+- `bun run lint`: 7/7 tasks, 0 errors (no warning in the touched files).
+- Throwaway database `ims_erp_m0919_scratch` (local Postgres container) with
+  a temporary Redis on port 16390 (the seeder runs `flushall`): `bun run
+  drizzle:migrate` applied; `bun run drizzle:seed` first run "Travel expense
+  demo seeded" settings 1 / limits 3 / claims 1, second run 0 / 0 / 0. UAT
+  scenario through the real services (DB, local S3): settings saved and read
+  by `travelMealAllowance`; claim without reason 422, with reason submitted
+  and flagged (limit Rp 400.000, receipt stored); settlement of the seeded
+  advance flagged; both approved; `project.costs` has two Fahri accommodation
+  rows with journal and receipt; project per-person view Fahri Rp 1.000.000;
+  void from the project 422. Database dropped, temporary Redis stopped.
+
+**UAT** `docs/adjustment/5-pengerjaan/uat/M09-19.md`: steps 4, 7, 8 Valid;
+steps 1, 2, 3 Valid on the server side (real services), their screens and
+steps 5-6 are not run in a browser (by instruction, noted only). Peta kode
+status 🔄, becomes 🧪 after merge.
+
+**Next.** Browser UAT of M09-19 (Settings → Travel, portal forms, over-limit
+banner, project cost card); Dafrin reviews the project-module changes and
+continues B-48 step 3 (meal allowance from check-ins) on
+`travelMealAllowance`.
+
 ## 2026-12-01 - M10-3 withholding (bupot) period filled from the transaction date (ERP-0244)
 
 **Scope.** Oki task M10-3 (decision OC3 a + b). Branch

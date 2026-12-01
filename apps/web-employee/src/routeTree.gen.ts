@@ -13,6 +13,7 @@ import { Route as AuthedRouteImport } from './routes/_authed'
 import { Route as AuthedIndexRouteImport } from './routes/_authed.index'
 import { Route as AuthedAdvancesRouteImport } from './routes/_authed.advances'
 import { Route as AuthedAttendanceRouteImport } from './routes/_authed.attendance'
+import { Route as AuthedClaimsRouteImport } from './routes/_authed.claims'
 import { Route as AuthedDocumentsRouteImport } from './routes/_authed.documents'
 import { Route as AuthedLeaveRouteImport } from './routes/_authed.leave'
 import { Route as AuthedNotificationsRouteImport } from './routes/_authed.notifications'
@@ -48,6 +49,11 @@ const AuthedAdvancesRoute = AuthedAdvancesRouteImport.update({
 const AuthedAttendanceRoute = AuthedAttendanceRouteImport.update({
   id: '/attendance',
   path: '/attendance',
+  getParentRoute: () => AuthedRoute,
+} as any)
+const AuthedClaimsRoute = AuthedClaimsRouteImport.update({
+  id: '/claims',
+  path: '/claims',
   getParentRoute: () => AuthedRoute,
 } as any)
 const AuthedDocumentsRoute = AuthedDocumentsRouteImport.update({
@@ -140,6 +146,7 @@ export interface FileRoutesByFullPath {
   '/': typeof AuthedIndexRoute
   '/advances': typeof AuthedAdvancesRoute
   '/attendance': typeof AuthedAttendanceRoute
+  '/claims': typeof AuthedClaimsRoute
   '/documents': typeof AuthedDocumentsRoute
   '/leave': typeof AuthedLeaveRoute
   '/notifications': typeof AuthedNotificationsRoute
@@ -161,6 +168,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/advances': typeof AuthedAdvancesRoute
   '/attendance': typeof AuthedAttendanceRoute
+  '/claims': typeof AuthedClaimsRoute
   '/documents': typeof AuthedDocumentsRoute
   '/leave': typeof AuthedLeaveRoute
   '/notifications': typeof AuthedNotificationsRoute
@@ -184,6 +192,7 @@ export interface FileRoutesById {
   '/_authed': typeof AuthedRouteWithChildren
   '/_authed/advances': typeof AuthedAdvancesRoute
   '/_authed/attendance': typeof AuthedAttendanceRoute
+  '/_authed/claims': typeof AuthedClaimsRoute
   '/_authed/documents': typeof AuthedDocumentsRoute
   '/_authed/leave': typeof AuthedLeaveRoute
   '/_authed/notifications': typeof AuthedNotificationsRoute
@@ -209,6 +218,7 @@ export interface FileRouteTypes {
     | '/'
     | '/advances'
     | '/attendance'
+    | '/claims'
     | '/documents'
     | '/leave'
     | '/notifications'
@@ -230,6 +240,7 @@ export interface FileRouteTypes {
   to:
     | '/advances'
     | '/attendance'
+    | '/claims'
     | '/documents'
     | '/leave'
     | '/notifications'
@@ -252,6 +263,7 @@ export interface FileRouteTypes {
     | '/_authed'
     | '/_authed/advances'
     | '/_authed/attendance'
+    | '/_authed/claims'
     | '/_authed/documents'
     | '/_authed/leave'
     | '/_authed/notifications'
@@ -307,6 +319,13 @@ declare module '@tanstack/react-router' {
       path: '/attendance'
       fullPath: '/attendance'
       preLoaderRoute: typeof AuthedAttendanceRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/claims': {
+      id: '/_authed/claims'
+      path: '/claims'
+      fullPath: '/claims'
+      preLoaderRoute: typeof AuthedClaimsRouteImport
       parentRoute: typeof AuthedRoute
     }
     '/_authed/documents': {
@@ -448,6 +467,7 @@ const AuthedProjectsRouteWithChildren = AuthedProjectsRoute._addFileChildren(
 interface AuthedRouteChildren {
   AuthedAdvancesRoute: typeof AuthedAdvancesRoute
   AuthedAttendanceRoute: typeof AuthedAttendanceRoute
+  AuthedClaimsRoute: typeof AuthedClaimsRoute
   AuthedDocumentsRoute: typeof AuthedDocumentsRoute
   AuthedLeaveRoute: typeof AuthedLeaveRoute
   AuthedNotificationsRoute: typeof AuthedNotificationsRoute
@@ -466,6 +486,7 @@ interface AuthedRouteChildren {
 const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedAdvancesRoute: AuthedAdvancesRoute,
   AuthedAttendanceRoute: AuthedAttendanceRoute,
+  AuthedClaimsRoute: AuthedClaimsRoute,
   AuthedDocumentsRoute: AuthedDocumentsRoute,
   AuthedLeaveRoute: AuthedLeaveRoute,
   AuthedNotificationsRoute: AuthedNotificationsRoute,

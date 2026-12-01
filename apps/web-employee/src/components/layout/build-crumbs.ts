@@ -45,6 +45,7 @@ const LABELS: Record<string, NavKey> = {
 	'/payslips': 'item.payroll',
 	'/wages': 'item.freelanceWages',
 	'/advances': 'item.advances',
+	'/claims': 'item.claims',
 };
 
 function normalize(fullPath: string): string {

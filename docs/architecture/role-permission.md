@@ -125,7 +125,7 @@ elsewhere and are not in the table:
 
 | Role | English | Indonesian | Resources granted |
 | --- | --- | --- | --- |
-| `owner` | Owner | Pemilik | 80 |
+| `owner` | Owner | Pemilik | 81 |
 | `member` | Member | Anggota | 1 |
 | `operations_manager` | Operations Manager | Manajer Operasional | 21 |
 | `sales` | Sales | Penjualan | 18 |
@@ -134,7 +134,7 @@ elsewhere and are not in the table:
 | `freelancer` | Freelancer | Pekerja Lepas | 8 |
 | `purchasing` | Purchasing | Pembelian | 12 |
 | `warehouse` | Warehouse | Gudang | 11 |
-| `finance` | Finance | Keuangan | 35 |
+| `finance` | Finance | Keuangan | 36 |
 | `hr` | Human Resource | Sumber Daya Manusia | 16 |
 | `customer_service` | Customer Service | Layanan Pelanggan | 12 |
 | `marketing` | Marketing | Pemasaran | 12 |
@@ -197,6 +197,7 @@ Each role is a closed grant set from `erpRoleGrants`; a member holding several r
 | `accounting_period` | read, create, close, reopen |
 | `posting_rule` | read, update |
 | `cost_center` | read, create, update, archive |
+| `travel_setting` | read, update |
 | `credit_memo` | read, create, apply, void |
 | `ar_write_off` | read, request, approve |
 | `tax` | read, create, update, verify, export |
@@ -422,6 +423,7 @@ Each role is a closed grant set from `erpRoleGrants`; a member holding several r
 | `accounting_period` | read, create, close |
 | `posting_rule` | read, update |
 | `cost_center` | read, create, update, archive |
+| `travel_setting` | read |
 | `credit_memo` | read, create, apply, void |
 | `ar_write_off` | read, request, approve |
 | `tax` | read, create, update, verify, export |
@@ -518,7 +520,7 @@ App roles live on `user.role` and grant **no** organization permission; they onl
 
 ## Endpoints
 
-874 routes across 22 modules, read from `apps/backend/src/app/*/controllers` and the shared code-numbering controller. 0 route(s) could not be resolved statically.
+885 routes across 22 modules, read from `apps/backend/src/app/*/controllers` and the shared code-numbering controller. 0 route(s) could not be resolved statically.
 
 Columns: **Guard** is the check the route opts into; **Requirement** is every `resource:action` it needs (ALL must pass);
 **Who** lists the organization roles whose grants satisfy it (`owner` holds every ERP statement except `warehouse:*`, which is app-admin-only).
@@ -766,6 +768,15 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | GET | `/finance/me/advances` | no guard macro | - | - |
 | POST | `/finance/me/advances` | no guard macro | - | - |
 | POST | `/finance/me/advances/:id/cancel` | no guard macro | - | - |
+| POST | `/finance/me/advances/:id/settlement` | no guard macro | - | - |
+| GET | `/finance/me/claims` | no guard macro | - | - |
+| POST | `/finance/me/claims` | no guard macro | - | - |
+| GET | `/finance/me/claims/:id` | no guard macro | - | - |
+| POST | `/finance/me/claims/:id/cancel` | no guard macro | - | - |
+| GET | `/finance/me/settlements` | no guard macro | - | - |
+| GET | `/finance/me/settlements/:id` | no guard macro | - | - |
+| POST | `/finance/me/settlements/:id/cancel` | no guard macro | - | - |
+| GET | `/finance/me/travel-limits` | no guard macro | - | - |
 | POST | `/finance/payments/:id/void-executed` | org member + permission | `payment:approve` | `owner`, `finance` |
 | POST | `/finance/payroll/payments` | org member + permission | `payroll_payment:execute` | `owner`, `finance` |
 | GET | `/finance/periods` | org member + permission | `accounting_period:read` | `owner`, `finance` |
@@ -834,6 +845,8 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | POST | `/finance/supplier-bills/from-purchase-order` | org member + permission | `bill:create` | `owner`, `finance` |
 | POST | `/finance/tax/payments` | org member + permission | `cash_bank:create` | `owner`, `finance` |
 | POST | `/finance/tax/ppn-settlements` | org member + permission | `journal:post` | `owner`, `finance` |
+| GET | `/finance/travel-settings` | org member + permission | `travel_setting:read` | `owner`, `finance` |
+| PUT | `/finance/travel-settings` | org member + permission | `travel_setting:update` | `owner` |
 
 ### human-resource
 

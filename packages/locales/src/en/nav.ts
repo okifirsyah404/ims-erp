@@ -127,6 +127,8 @@ const nav = {
 	'item.codeNumbers': 'Code Number',
 	'item.documentSettings': 'Document',
 	'item.payrollSettings': 'Payroll',
+	'item.travelSettings': 'Travel',
+	'hint.travelSettings': 'Meal allowances in and out of town, and the travel cost limit per category (owner)',
 	'item.paymentGateways': 'Payment gateways',
 
 	'theme.label': 'Theme',
@@ -165,6 +167,7 @@ const nav = {
 	'item.workReports': 'Work reports',
 	'item.freelanceWages': 'Wage recap',
 	'item.advances': 'Cash advances',
+	'item.claims': 'Travel claims',
 	// Menu hints (RF-28, M10-1): what each entry is for.
 	'hint.taxTypes': 'Tax rate master per code and effective date',
 	'hint.taxRecords': 'Monthly tax working papers per tax type',

@@ -171,6 +171,21 @@ export const DEPRECIATION_METHODS = [
 ] as const;
 export type DepreciationMethod = (typeof DEPRECIATION_METHODS)[number];
 
+/**
+ * M09-19 (BP-5): the categories of a travel line; the same words as the
+ * project cost categories, so an approved line becomes a project cost as is.
+ */
+export const TRAVEL_CATEGORIES = ['accommodation', 'meal', 'transport', 'travel_ticket', 'other'] as const;
+export type TravelCategory = (typeof TRAVEL_CATEGORIES)[number];
+
+/** M09-19 (BP-5): what a transport line was for (as `project.costs.transport_kind`). */
+export const TRAVEL_TRANSPORT_KINDS = ['fuel', 'toll', 'parking', 'other'] as const;
+export type TravelTransportKind = (typeof TRAVEL_TRANSPORT_KINDS)[number];
+
+/** M09-19 (BP-4): how a travel limit is measured. */
+export const TRAVEL_LIMIT_UNITS = ['per_line', 'per_day', 'per_night'] as const;
+export type TravelLimitUnit = (typeof TRAVEL_LIMIT_UNITS)[number];
+
 /** Which invoices print a bank account: with VAT and without VAT. */
 export const INVOICE_USAGES = ['vat', 'non_vat'] as const;
 export type InvoiceUsage = (typeof INVOICE_USAGES)[number];
@@ -193,6 +208,37 @@ const timestamps = {
 	updatedAt: unixTimestamp('updated_at').notNull(),
 	deletedAt: unixTimestampNullable('deleted_at'),
 };
+
+/**
+ * M09-19 (BP-3, BP-4, BP-5): the travel columns of a claim or settlement
+ * line from the employee portal. All nullable (or defaulted): a line finance
+ * enters in the ERP keeps none of them.
+ */
+const travelLineColumns = () => ({
+	travelCategory: text('travel_category').$type<TravelCategory>(),
+	transportKind: text('transport_kind').$type<TravelTransportKind>(),
+	nights: integer('nights'),
+	isOverLimit: boolean('is_over_limit').notNull().default(false),
+	limitAmount: bigint('limit_amount', { mode: 'number' }),
+	overLimitReason: text('over_limit_reason'),
+	receiptStorageKey: text('receipt_storage_key'),
+	receiptFileName: varchar('receipt_file_name', { length: 200 }),
+	receiptContentType: varchar('receipt_content_type', { length: 100 }),
+});
+
+const travelLineChecks = (tableName: string) => [
+	check(
+		`${tableName}_travel_category_check`,
+		sql`travel_category IS NULL OR travel_category IN ('accommodation', 'meal', 'transport', 'travel_ticket', 'other')`,
+	),
+	check(
+		`${tableName}_transport_kind_check`,
+		sql`transport_kind IS NULL OR (travel_category = 'transport' AND transport_kind IN ('fuel', 'toll', 'parking', 'other'))`,
+	),
+	check(`${tableName}_nights_check`, sql`nights IS NULL OR (travel_category = 'accommodation' AND nights > 0)`),
+	check(`${tableName}_limit_amount_check`, sql`limit_amount IS NULL OR limit_amount > 0`),
+	check(`${tableName}_over_limit_reason_check`, sql`NOT is_over_limit OR over_limit_reason IS NOT NULL`),
+];
 
 /* ------------------------------------------------------------------------ *
  * General ledger (was accounting.*)
@@ -1041,6 +1087,7 @@ export const expenseClaimItems = financeSchema.table(
 		currencyCode: currencyCode(),
 		/** Logical reference to document.documents.id — FK omitted (receipts deferred). */
 		receiptDocumentId: uuid('receipt_document_id'),
+		...travelLineColumns(),
 		...timestamps,
 	},
 	(table) => [
@@ -1048,6 +1095,7 @@ export const expenseClaimItems = financeSchema.table(
 		index('expense_claim_items_claim_id_idx').on(table.expenseClaimId),
 		check('expense_claim_items_amount_check', sql`amount >= 0`),
 		check('expense_claim_items_tax_amount_check', sql`tax_amount >= 0`),
+		...travelLineChecks('expense_claim_items'),
 	],
 );
 
@@ -1307,6 +1355,7 @@ export const expenseSettlementItems = financeSchema.table(
 		projectId: uuid('project_id'),
 		/** Logical reference to document.documents.id — cross-module FK omitted. */
 		receiptDocumentId: uuid('receipt_document_id'),
+		...travelLineColumns(),
 		...timestamps,
 	},
 	(table) => [
@@ -1314,6 +1363,7 @@ export const expenseSettlementItems = financeSchema.table(
 		index('expense_settlement_items_settlement_id_idx').on(table.expenseSettlementId),
 		check('expense_settlement_items_amount_check', sql`amount >= 0`),
 		check('expense_settlement_items_tax_amount_check', sql`tax_amount >= 0`),
+		...travelLineChecks('expense_settlement_items'),
 	],
 );
 
@@ -1503,6 +1553,50 @@ export const financeSettings = financeSchema.table(
 	],
 );
 
+/** M09-19 (BP-2): the travel settings of the organization, one live row. */
+export const travelSettings = financeSchema.table(
+	'travel_settings',
+	{
+		id: uuid('id').primaryKey().default(sql`uuidv7()`),
+		organizationId: organizationId(),
+		mealAllowanceInTown: bigint('meal_allowance_in_town', { mode: 'number' }),
+		mealAllowanceOutOfTown: bigint('meal_allowance_out_of_town', { mode: 'number' }),
+		/** Logical reference to auth.users.id. */
+		updatedBy: text('updated_by'),
+		...timestamps,
+	},
+	(table) => [
+		uniqueIndex('travel_settings_org_uq').on(table.organizationId).where(sql`deleted_at IS NULL`),
+		check('travel_settings_meal_in_town_check', sql`meal_allowance_in_town IS NULL OR meal_allowance_in_town >= 0`),
+		check('travel_settings_meal_out_of_town_check', sql`meal_allowance_out_of_town IS NULL OR meal_allowance_out_of_town >= 0`),
+	],
+);
+
+/** M09-19 (BP-4): one travel limit per category; no live row = no limit. */
+export const travelLimits = financeSchema.table(
+	'travel_limits',
+	{
+		id: uuid('id').primaryKey().default(sql`uuidv7()`),
+		organizationId: organizationId(),
+		travelCategory: text('travel_category').$type<TravelCategory>().notNull(),
+		unit: text('unit').$type<TravelLimitUnit>().notNull(),
+		limitAmount: bigint('limit_amount', { mode: 'number' }).notNull(),
+		/** Logical reference to auth.users.id. */
+		updatedBy: text('updated_by'),
+		...timestamps,
+	},
+	(table) => [
+		uniqueIndex('travel_limits_org_category_uq').on(table.organizationId, table.travelCategory).where(sql`deleted_at IS NULL`),
+		check(
+			'travel_limits_category_check',
+			sql`travel_category IN ('accommodation', 'meal', 'transport', 'travel_ticket', 'other')`,
+		),
+		check('travel_limits_unit_check', sql`unit IN ('per_line', 'per_day', 'per_night')`),
+		check('travel_limits_per_night_check', sql`unit <> 'per_night' OR travel_category = 'accommodation'`),
+		check('travel_limits_amount_check', sql`limit_amount > 0`),
+	],
+);
+
 export const financeCodeNumberings = createCodeNumberingTable(financeSchema);
 
 export type TChartOfAccountSelect = typeof chartOfAccounts.$inferSelect;
@@ -1560,6 +1654,8 @@ export type TApOpenItemInsert = typeof apOpenItems.$inferInsert;
 export type TAssetDepreciationSelect = typeof assetDepreciations.$inferSelect;
 export type TAssetDepreciationInsert = typeof assetDepreciations.$inferInsert;
 export type TFinanceSettingSelect = typeof financeSettings.$inferSelect;
+export type TTravelSettingSelect = typeof travelSettings.$inferSelect;
+export type TTravelLimitSelect = typeof travelLimits.$inferSelect;
 export type TFinanceSettingInsert = typeof financeSettings.$inferInsert;
 export type TFinanceCodeNumberingSelect =
 	typeof financeCodeNumberings.$inferSelect;

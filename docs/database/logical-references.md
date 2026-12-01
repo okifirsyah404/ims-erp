@@ -64,7 +64,7 @@ Table customer.customers {
 
 | Metric | Value |
 |---|---|
-| Logical reference columns | 228 |
+| Logical reference columns | 230 |
 | Distinct targets | 31 |
 | Cross-module `Ref:` declarations | 0 |
 | Intra-module `Ref:` declarations | 176 |
@@ -77,7 +77,7 @@ boundary. This document is regenerated with `gen-logical-references.ts`.
 
 | Target | Owner | Referring columns |
 |---|---|---|
-| `auth.organizations.id` | Identity | 65 |
+| `auth.organizations.id` | Identity | 67 |
 | `auth.users.id` | Identity | 33 |
 | `product.products.id` | Product | 16 |
 | `customer.customers.id` | Customer | 13 |
@@ -111,7 +111,7 @@ boundary. This document is regenerated with `gen-logical-references.ts`.
 
 ## The 31 targets in full
 
-### `auth.organizations.id` - owner Identity, 65 referring columns
+### `auth.organizations.id` - owner Identity, 67 referring columns
 
 - `finance.account_balances`  ->  `organization_id`
 - `finance.accounting_periods`  ->  `organization_id`
@@ -146,6 +146,8 @@ boundary. This document is regenerated with `gen-logical-references.ts`.
 - `finance.settings`  ->  `organization_id`
 - `finance.supplier_bill_items`  ->  `organization_id`
 - `finance.supplier_bills`  ->  `organization_id`
+- `finance.travel_limits`  ->  `organization_id`
+- `finance.travel_settings`  ->  `organization_id`
 - `human_resource.employees`  ->  `organization_id`
 - `human_resource.freelance_wages`  ->  `organization_id`
 - `human_resource.work_report_reviews`  ->  `organization_id`

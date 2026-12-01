@@ -89,6 +89,8 @@ export interface IProjectRepository {
 	 * a live `active` project (that project only, when `projectId` is given).
 	 */
 	hasActiveTask(userId: string, projectId?: string | null): Promise<boolean>;
+	/** M09-19: whether the user holds a live task (any status) in the live project. */
+	hasTaskInProject(userId: string, projectId: string): Promise<boolean>;
 	/** PK-10: active projects where the user holds an open task, by code. */
 	activeTaskProjects(userId: string): Promise<Array<{ id: string; code: string; title: string }>>;
 	update(id: string, data: TProjectHeaderData): Promise<TProjectSelect | null>;

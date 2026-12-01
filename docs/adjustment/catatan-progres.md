@@ -3753,3 +3753,38 @@ lolos.
   database sekali pakai.
 - UAT `uat/M10-3.md`: langkah 2 dan 5 Valid; langkah layar 1, 3, 4, 6 belum
   diuji di browser (dicatat atas arahan). Setelah merge status 🧪.
+
+## 2026-12-02 - M09-19 Biaya perjalanan: kasbon, nota, klaim, batas (ERP-0246)
+
+- Dikerjakan AI untuk Oki di `feat/erp-0246-m09-19-biaya-perjalanan`.
+  Keputusan BP-1 sampai BP-6; jawaban grill 02/12 (lewat opencode question)
+  dicatat di `5-pengerjaan/uat/M09-19.md`.
+- **Pengaturan → Perjalanan** (Pemilik mengubah, Keuangan membaca, izin baru
+  `travel_setting:read/update`): uang makan dalam kota / luar kota dan satu
+  batas per kategori (hotel per malam, per hari, atau per baris). Skema baru
+  `finance.travel_settings` dan `finance.travel_limits`.
+- **Portal karyawan:** pertanggungjawaban kasbon yang sudah cair dan klaim
+  perjalanan (uang sendiri) dengan baris per biaya: kategori (hotel, makan,
+  transport + rincian bensin/tol/parkir, tiket, lain-lain), jumlah malam,
+  foto nota (wajib kecuali makan). Melebihi batas tetap boleh dengan alasan
+  minimal 10 karakter; baris ditandai untuk Aqim. Diajukan dalam satu langkah
+  dan bisa ditarik sebelum diputuskan. Klaim wajib proyek tempat karyawan
+  punya tugas; kasbon tanpa proyek memilih proyek saat pertanggungjawaban.
+- **Akun dan biaya proyek:** akun beban diambil dari aturan posting
+  `project_cogs` per kategori biaya (bawaan HPP Proyek 5-1200, bisa diubah
+  Bella). Saat Aqim menyetujui, tiap baris perjalanan menjadi biaya proyek
+  per orang (sumber dana "Kasbon karyawan" / "Klaim karyawan") yang membawa
+  jurnal Keuangan dan tidak bisa dibatalkan dari proyek. Kolom
+  `project.costs.source_type` dan nilai `employee_advance` ditambahkan di
+  modul project: **perlu ditinjau Dafrin**.
+- **Untuk B-48 (Dafrin):** uang makan dalam/luar kota bisa dibaca lewat
+  `ExportedFinanceService.travelMealAllowance`; aturan dalam/luar kota dan
+  hitungan dari check-in tetap B-48.
+- Organisasi tunggal (K12): tabel baru tetap memakai `organization_id` yang
+  diisi organisasi tunggal.
+- Seeder: pengaturan perjalanan contoh + klaim Fahri yang menunggu
+  persetujuan dengan satu baris hotel melebihi batas; dijalankan dua kali di
+  database sekali pakai (kedua 0 baris).
+- UAT `uat/M09-19.md`: skenario 1-3 dijalankan lewat service nyata di
+  database sekali pakai dan S3 lokal; tampilan layar belum diuji di browser
+  (dicatat atas arahan). Setelah merge status 🧪.
