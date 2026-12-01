@@ -34,6 +34,8 @@ import type { IToolSetRepository } from '../contracts/item-operations.repository
 import {
 	BorrowingHasNoItemsError,
 	BorrowingItemNotFoundError,
+	BorrowingDuePassedError,
+	BorrowingNotApprovedError,
 	BorrowingNotFoundError,
 	BorrowingSelfIssueForbiddenError,
 	BorrowingTransitionError,
@@ -41,7 +43,7 @@ import {
 	UnitNotOnBorrowingError,
 } from '../errors/borrowing.errors';
 import { approvalAuditMeta, type BorrowingRequestService } from './borrowing-request.service';
-import { decideMakerChecker } from '@shared/approval/maker-checker';
+import { decideMakerChecker, OWNER_ROLE } from '@shared/approval/maker-checker';
 import { AuditWriter } from '@shared/audit';
 import type { InventoryNumberingService } from './inventory-numbering.service';
 import type { ItemCustodyService } from './item-custody.service';
@@ -55,8 +57,9 @@ import type { ItemCustodyService } from './item-custody.service';
  * `closed` follows `returned` and starts the guest-PII retention clock.
  */
 const BORROWING_TRANSITIONS: Record<BorrowingStatus, readonly BorrowingStatus[]> = {
-	issued: ['partially_returned', 'returned'],
-	partially_returned: ['returned'],
+	// OD7 (PH-PINJAM): when every unit is lost the borrowing closes at once.
+	issued: ['partially_returned', 'returned', 'closed'],
+	partially_returned: ['returned', 'closed'],
 	returned: ['closed'],
 	closed: [],
 };
@@ -164,9 +167,13 @@ export class BorrowingService {
 		if (request.status === 'requested' && !actor.canIssue) {
 			throw new BorrowingTransitionError(request.status, 'issued');
 		}
-		// M06-1/M06-2 (K1): issuing from `requested` approves implicitly, so it
-		// follows the approval rule - the requester issues their own request
-		// only when they are the owner, and the implicit approval is audited.
+		// C13 (PH-PINJAM): a request is approved before its units are handed
+		// over; only the owner hands over a `requested` one directly. That
+		// implicit approval still follows K1 (M06-2): the owner may approve
+		// their own request, and it is audited.
+		if (request.status === 'requested' && !actor.roles.includes(OWNER_ROLE)) {
+			throw new BorrowingNotApprovedError();
+		}
 		const verdict =
 			request.status === 'requested'
 				? decideMakerChecker({
@@ -185,6 +192,10 @@ export class BorrowingService {
 		if (items.length === 0) throw new BorrowingHasNoItemsError();
 
 		const now = new Date();
+		// PH-PINJAM-F1: a past due date fails the due-after-issue check (500).
+		if (items.some((item) => (item.dueAt ?? request.dueAt).getTime() <= now.getTime())) {
+			throw new BorrowingDuePassedError();
+		}
 		const borrowing = await this.transactions.run(async (tx) => {
 			if (request.status === 'requested') {
 				const approved = await this.requests.update(
@@ -356,12 +367,29 @@ export class BorrowingService {
 		if (item.returnedAt !== null || item.markedLostAt !== null) throw new UnitNotOnBorrowingError();
 
 		const now = new Date();
+		// OD7: once nothing is still out, the borrowing ends: closed when every
+		// unit was lost, `returned` (then closed as usual) when some came back.
+		const others = (await this.borrowingItems.listByBorrowing(id)).filter((row) => row.id !== item.id);
+		const stillOut = others.some((row) => row.issuedAt !== null && row.returnedAt === null && row.markedLostAt === null);
+		const anyReturned = others.some((row) => row.returnedAt !== null);
+		const finalStatus: BorrowingStatus | null = stillOut ? null : anyReturned ? 'returned' : 'closed';
 		await this.transactions.run(async (tx) => {
 			await this.borrowingItems.update(
 				item.id,
 				{ markedLostAt: now, lostReportedBy: actor.actorUserId },
 				tx,
 			);
+			if (finalStatus) {
+				const updated = await this.borrowings.update(
+					id,
+					finalStatus === 'closed'
+						? { status: 'closed', closedBy: actor.actorUserId, closedAt: now }
+						: { status: 'returned' },
+					borrowing.status as BorrowingStatus,
+					tx,
+				);
+				if (!updated) throw new BorrowingTransitionError(borrowing.status, finalStatus);
+			}
 			const movement = await this.custody.markLost(
 				item.itemId,
 				organizationId,
@@ -441,7 +469,9 @@ export class BorrowingService {
 	/** Closes a fully returned borrowing; `closed_at` starts the PII retention clock. */
 	async close(id: string, organizationId: string, actor: TBorrowingActor): Promise<TBorrowingView> {
 		const borrowing = await this.requireBorrowing(id, organizationId);
-		if (!isLegalBorrowingTransition(borrowing.status, 'closed')) {
+		// Closing by hand needs every unit back; only the all-lost path (OD7)
+		// closes an issued borrowing, inside markLost.
+		if (borrowing.status !== 'returned' || !isLegalBorrowingTransition(borrowing.status, 'closed')) {
 			throw new BorrowingTransitionError(borrowing.status, 'closed');
 		}
 		const now = new Date();

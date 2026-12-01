@@ -118,6 +118,8 @@ export type TBorrowingRequest = {
 	deletedAt: string | null;
 	/** List projection only: first requested item's photo; `null` when none. */
 	imageUrl?: string | null;
+	/** List projection only (PH-PINJAM, OD4): the user's or customer's name. */
+	borrowerName?: string | null;
 };
 
 /** The issue/return document of an issued request. */
@@ -186,8 +188,18 @@ export type TBorrowingEvent = {
 	note: string | null;
 };
 
+/** PH-PINJAM (OD4): names for the ids a request carries. */
+export type TBorrowingNames = {
+	people: Record<string, string>;
+	customer: string | null;
+	units: Record<string, { code: string; name: string; serialNumber: string | null }>;
+	warehouses: Record<string, string>;
+};
+
 /** One request with its borrowing (once issued), items and full timeline. */
 export type TBorrowingView = TBorrowingRequest & {
+	/** PH-PINJAM (OD4): display names; the screens never show a raw id. */
+	names: TBorrowingNames;
 	/** The issue document; `null` until the request is issued. */
 	borrowing: TBorrowingDocument | null;
 	items: TBorrowingItem[];

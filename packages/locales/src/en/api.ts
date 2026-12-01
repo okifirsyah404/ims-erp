@@ -496,6 +496,8 @@ const api = {
 		'A guest borrower is missing required identity data',
 	'assets.borrowingSelfApprovalForbidden':
 		'Your own borrowing request must be approved by a colleague or the owner',
+	'assets.borrowingDuePassed': 'The due date has passed. Extend the due date before handing the units over.',
+	'assets.borrowingNotApproved': 'The request must be approved before the units are handed over. Only the owner can hand over without approval.',
 	'assets.borrowingSelfIssueForbidden':
 		'You cannot issue a request you raised before a colleague or the owner approves it',
 	'assets.borrowingCancelForbidden':

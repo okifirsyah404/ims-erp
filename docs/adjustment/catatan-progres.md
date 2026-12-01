@@ -3710,3 +3710,15 @@ lolos.
   penyusutan bulanan. PH-IMPOR selesai.
 - Tugas M12/PH/PK bagian Oki yang bisa dikerjakan sudah habis; tersisa yang
   tertahan: PH-PINJAM, PH-WA, PH-DASBOR.
+
+## 2026-12-01 - PH-PINJAM halaman peminjaman aset
+
+- Dikerjakan Dafrin untuk Oki (ERP-0242). Unit hanya bisa dipinjamkan setelah
+  pengajuan disetujui; Pemilik boleh langsung. Daftar dan detail menampilkan
+  nama orang, unit dan gudang, bukan ID. Pengembalian memakai kondisi
+  (Baik/Rusak/Tidak lengkap) dengan catatan wajib bila tidak baik; Tandai
+  hilang minta konfirmasi; semua unit hilang menutup peminjaman. Peminjaman
+  lewat jatuh tempo berlencana Terlambat.
+- Temuan UAT PH-PINJAM-F1 ditutup: pengajuan yang jatuh temponya sudah lewat
+  kini ditolak dengan pesan "Perpanjang jatuh tempo dulu" (sebelumnya galat),
+  dan Perpanjang pengajuan ikut memindahkan jatuh tempo unitnya.

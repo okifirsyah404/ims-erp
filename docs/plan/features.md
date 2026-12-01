@@ -1155,6 +1155,12 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   browser UAT 6/6 Valid on 2026-12-01, where borrowing errors were made to
   follow the UI language (M06-1-F1). PR #222.
 
+- ERP-0242 PH-PINJAM asset borrowing page (2026-12-01, **done**, branch
+  `feat/erp-0242-ph-pinjam`): units are handed over only after approval
+  (the owner may hand over directly), people, units and warehouses show by
+  name, returns record condition and note, all-lost closes the borrowing,
+  and late borrowings carry a badge.
+
 - ERP-0240 PH-IMPOR asset import (2026-12-01, **done**, branch
   `feat/erp-0240-ph-impor-assets`): the asset register is imported from an
   Excel template, all rows or none, with each wrong row named; assets with a

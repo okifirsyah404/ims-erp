@@ -12,6 +12,50 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-01 - PH-PINJAM asset borrowing page (ERP-0242)
+
+**Scope.** Oki's PH-PINJAM (OD4, C13, OD7, FU13), done by Dafrin, unblocked
+by M06-1 (#222) and M06-2 (#224). Branch `feat/erp-0242-ph-pinjam` from
+`main` (`529d4ac3`); ERP-0241 is taken by Oki's open #250. Gate 1/2: no
+table or column change (return condition and note already exist), names come
+through already-exported contracts (`EXPORTED_USER_SERVICE_TOKEN.summaries`,
+`EXPORTED_CUSTOMER_SERVICE_TOKEN.getActiveCustomer`,
+`EXPORTED_WAREHOUSE_SERVICE_TOKEN.getNameMap`). `docs/database/` reviewed and
+unchanged. No route or guard change. Seeder unchanged.
+
+**Changes.** Backend: `borrowing.service.ts` refuses `issue` on a
+`requested` request unless the caller holds `owner` (C13,
+`BorrowingNotApprovedError` 409; the owner's implicit approval keeps the K1
+audit); `markLost` closes the borrowing when every unit is lost, or moves it
+to `returned` when the rest came back (OD7; transitions issued/partially
+returned → closed), `close` still needs `returned`.
+`borrowing-request.service.ts` adds `borrowerName` to the list and a `names`
+map to the view. Web: return dialog with condition and note (required when not
+good), mark-lost confirmation, names for borrower, actors, units (code · name ·
+serial) and origin warehouse, Terlambat badge on list and detail, help text on
+the approval card. Locales en/id (`assets`, `api`); dead key
+`borrowings.movement` removed.
+
+**UAT fix PH-PINJAM-F1.** Handing over a request whose due date had passed
+returned 500 (`borrowing_items_due_after_issue_check`), and extending the
+request did not move its lines' due dates. Now `issue` throws
+`BorrowingDuePassedError` (409 `assets.borrowingDuePassed`) and the request
+`extend` moves its lines. The unit tests used a fixed due date (2026-12-01)
+that had just passed; they now use dates relative to the clock.
+
+**Checks.** `bun test test/unit/borrowing` 30 pass. Backend `bun test` 2040
+pass, web-admin 274, locales 110; `bunx tsc --noEmit` (backend) and
+`bunx tsc -p tsconfig.app.json --noEmit` (web-admin) clean; `bun run lint`
+0 errors.
+
+**UAT** `docs/adjustment/5-pengerjaan/uat/PH-PINJAM.md`, 3/3 Valid
+(Playwright + HTTP): no Pinjamkan before approval and the API refuses with 409,
+the owner hands over a requested one; return as Rusak with a required note
+shows in the history with names, no raw ids; the list shows borrower names and
+Terlambat on an overdue borrowing.
+
+**Next.** B-35 (task notifications, Dafrin).
+
 ## 2026-12-01 - Browser UAT of Oki's tasks not yet seen in a browser (docs + one UI fix)
 
 **Scope.** Branch `docs/uat-browser-oki-2026-12-01` from `main` `05aaef52`;
