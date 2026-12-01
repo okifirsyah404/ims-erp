@@ -1155,6 +1155,11 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   browser UAT 6/6 Valid on 2026-12-01, where borrowing errors were made to
   follow the UI language (M06-1-F1). PR #222.
 
+- ERP-0249 NM-8c user guide book "Pengadaan & Gudang" (2026-12-02,
+  **done**, branch `feat/user-guide-pengadaan-gudang`): how to buy from
+  suppliers (PR, PO, receipt, return), keep stock right (movements,
+  adjustments) and lend equipment, with who approves what.
+
 - ERP-0248 NM-8b user guide book "Portal karyawan" (2026-12-02, **done**,
   branch `feat/user-guide-portal-karyawan`): how to use every employee
   portal menu, for office staff, field technicians and freelancers, with
