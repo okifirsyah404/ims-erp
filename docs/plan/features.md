@@ -1155,6 +1155,11 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   browser UAT 6/6 Valid on 2026-12-01, where borrowing errors were made to
   follow the UI language (M06-1-F1). PR #222.
 
+- ERP-0248 NM-8b user guide book "Portal karyawan" (2026-12-02, **done**,
+  branch `feat/user-guide-portal-karyawan`): how to use every employee
+  portal menu, for office staff, field technicians and freelancers, with
+  screenshots.
+
 - ERP-0247 NM-8a user guide site (2026-12-02, **done**, branch
   `feat/user-guide-starlight`): a searchable Indonesian guide site
   (`apps/user-guide`) with one book per role; book 0 "Mulai di sini"
