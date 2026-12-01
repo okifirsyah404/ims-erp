@@ -518,7 +518,7 @@ App roles live on `user.role` and grant **no** organization permission; they onl
 
 ## Endpoints
 
-863 routes across 22 modules, read from `apps/backend/src/app/*/controllers` and the shared code-numbering controller. 0 route(s) could not be resolved statically.
+867 routes across 22 modules, read from `apps/backend/src/app/*/controllers` and the shared code-numbering controller. 0 route(s) could not be resolved statically.
 
 Columns: **Guard** is the check the route opts into; **Requirement** is every `resource:action` it needs (ALL must pass);
 **Who** lists the organization roles whose grants satisfy it (`owner` holds every ERP statement except `warehouse:*`, which is app-admin-only).
@@ -759,6 +759,9 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | POST | `/finance/ledger/opening-balances/subledger/discard` | org member + permission | `journal:update` | `owner`, `finance` |
 | POST | `/finance/ledger/opening-balances/subledger/import` | org member + permission | `journal:create` | `owner`, `finance` |
 | GET | `/finance/ledger/opening-balances/subledger/template.csv` | org member + permission | `journal:read` | `owner`, `finance` |
+| GET | `/finance/me/advances` | no guard macro | - | - |
+| POST | `/finance/me/advances` | no guard macro | - | - |
+| POST | `/finance/me/advances/:id/cancel` | no guard macro | - | - |
 | POST | `/finance/payments/:id/void-executed` | org member + permission | `payment:approve` | `owner`, `finance` |
 | POST | `/finance/payroll/payments` | org member + permission | `payroll_payment:execute` | `owner`, `finance` |
 | GET | `/finance/periods` | org member + permission | `accounting_period:read` | `owner`, `finance` |
@@ -1271,6 +1274,7 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | GET | `/projects/me/site-attendance` | no guard macro | - | - |
 | POST | `/projects/me/site-attendance/:id/check-out` | no guard macro | - | - |
 | POST | `/projects/me/site-attendance/check-in` | no guard macro | - | - |
+| GET | `/projects/me/site-attendance/radius` | no guard macro | - | - |
 | GET | `/projects/me/staff` | no guard macro | - | - |
 | GET | `/projects/open-deals` | org member + permission | `project:create` | `owner`, `operations_manager`, `project_manager` |
 | POST | `/projects/public/v1/contact` | public API key | - | - |

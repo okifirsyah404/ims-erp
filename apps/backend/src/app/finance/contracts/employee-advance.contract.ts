@@ -17,6 +17,22 @@ export const advanceCreateSchema = z.object({
 	purpose: z.string().trim().min(1).max(500),
 });
 
+/**
+ * An advance requested from the employee portal (PH-PORTAL, RO6): the
+ * employee is the caller and the request date is today in Jakarta, both set
+ * by the server.
+ */
+export const ownAdvanceRequestSchema = z.object({
+	projectId: z.uuid().nullish().transform((v) => v ?? null),
+	amount: money.positive(),
+	purpose: z.string().trim().min(1).max(500),
+});
+
+export const ownAdvanceListQuerySchema = z.object({
+	page: z.coerce.number().int().min(1).default(1),
+	limit: z.coerce.number().int().min(1).max(100).default(20),
+});
+
 export const settlementItemSchema = z.object({
 	expenseDate: z.iso.date(),
 	/** Expense account code, as on expense claim items. */
@@ -41,6 +57,8 @@ export const advanceListQuerySchema = z.object({
 });
 
 export type TAdvanceCreate = z.output<typeof advanceCreateSchema>;
+export type TOwnAdvanceRequest = z.output<typeof ownAdvanceRequestSchema>;
+export type TOwnAdvanceListQuery = z.output<typeof ownAdvanceListQuerySchema>;
 export type TSettlementCreate = z.output<typeof settlementCreateSchema>;
 export type TAdvanceListQuery = z.output<typeof advanceListQuerySchema>;
 

@@ -1151,6 +1151,12 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   Verified: backend 1896, locales 110, lint 0 errors, tsc, seed twice.
   **Browser UAT not done.** Draft PR #222.
 
+- ERP-0235 PH-PORTAL employee portal (2026-12-01, **done**, branch
+  `feat/erp-0235-ph-portal`): employees ask for a cash advance in the
+  portal and can withdraw it until the owner approves; project workers see
+  their own site visits; the portal has a forgot-password page; checking in
+  or out away from the site is refused with the distance and the limit.
+
 - ERP-0234 PH-UNDANG closed (2026-12-01, **done**, branch
   `fix/erp-0234-ph-undang-sheet-errors`): uploading an invitation sheet
   works in the browser and each refused row is explained in Indonesian.

@@ -37,6 +37,7 @@ import {
 	checkOutOfSite,
 	EVIDENCE_KINDS,
 	myProjectQueryOptions,
+	mySiteAttendanceQueryOptions,
 	PROJECT_TASK_STATUSES,
 	projectSiteAttendanceQueryOptions,
 	removeProjectTask,
@@ -63,7 +64,12 @@ export function ProjectDetailPage() {
 	const queryClient = useQueryClient();
 	const confirm = useConfirm();
 	const project = useQuery(myProjectQueryOptions(projectId));
-	const visits = useQuery(projectSiteAttendanceQueryOptions(projectId));
+	// OG2: the PIC sees everyone's visits on the project; any other worker sees
+	// their own (the PIC-only route answered them 403 before).
+	const isPic = project.data?.isPic === true;
+	const picVisits = useQuery({ ...projectSiteAttendanceQueryOptions(projectId), enabled: project.isSuccess && isPic });
+	const myVisits = useQuery({ ...mySiteAttendanceQueryOptions({ projectId }), enabled: project.isSuccess && !isPic });
+	const visits = isPic ? picVisits : myVisits;
 
 	const refresh = async () => {
 		await queryClient.invalidateQueries({ queryKey: ['employee-portal', 'project', projectId] });

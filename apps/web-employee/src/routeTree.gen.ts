@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AuthedRouteImport } from './routes/_authed'
 import { Route as AuthedIndexRouteImport } from './routes/_authed.index'
+import { Route as AuthedAdvancesRouteImport } from './routes/_authed.advances'
 import { Route as AuthedAttendanceRouteImport } from './routes/_authed.attendance'
 import { Route as AuthedDocumentsRouteImport } from './routes/_authed.documents'
 import { Route as AuthedLeaveRouteImport } from './routes/_authed.leave'
@@ -24,7 +25,9 @@ import { Route as AuthedScheduleRouteImport } from './routes/_authed.schedule'
 import { Route as AuthedSignatureRouteImport } from './routes/_authed.signature'
 import { Route as AuthedTasksRouteImport } from './routes/_authed.tasks'
 import { Route as AuthedWagesRouteImport } from './routes/_authed.wages'
+import { Route as ForgotPasswordIndexRouteImport } from './routes/forgot-password/index'
 import { Route as LoginIndexRouteImport } from './routes/login/index'
+import { Route as ResetPasswordIndexRouteImport } from './routes/reset-password/index'
 import { Route as AuthedProjectsIndexRouteImport } from './routes/_authed.projects.index'
 import { Route as AuthedProjectsProjectIdRouteImport } from './routes/_authed.projects.$projectId'
 
@@ -35,6 +38,11 @@ const AuthedRoute = AuthedRouteImport.update({
 const AuthedIndexRoute = AuthedIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AuthedRoute,
+} as any)
+const AuthedAdvancesRoute = AuthedAdvancesRouteImport.update({
+  id: '/advances',
+  path: '/advances',
   getParentRoute: () => AuthedRoute,
 } as any)
 const AuthedAttendanceRoute = AuthedAttendanceRouteImport.update({
@@ -102,9 +110,19 @@ const AuthedWagesRoute = AuthedWagesRouteImport.update({
   path: '/wages',
   getParentRoute: () => AuthedRoute,
 } as any)
+const ForgotPasswordIndexRoute = ForgotPasswordIndexRouteImport.update({
+  id: '/forgot-password/',
+  path: '/forgot-password/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LoginIndexRoute = LoginIndexRouteImport.update({
   id: '/login/',
   path: '/login/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResetPasswordIndexRoute = ResetPasswordIndexRouteImport.update({
+  id: '/reset-password/',
+  path: '/reset-password/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthedProjectsIndexRoute = AuthedProjectsIndexRouteImport.update({
@@ -120,6 +138,7 @@ const AuthedProjectsProjectIdRoute = AuthedProjectsProjectIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof AuthedIndexRoute
+  '/advances': typeof AuthedAdvancesRoute
   '/attendance': typeof AuthedAttendanceRoute
   '/documents': typeof AuthedDocumentsRoute
   '/leave': typeof AuthedLeaveRoute
@@ -133,11 +152,14 @@ export interface FileRoutesByFullPath {
   '/signature': typeof AuthedSignatureRoute
   '/tasks': typeof AuthedTasksRoute
   '/wages': typeof AuthedWagesRoute
+  '/forgot-password/': typeof ForgotPasswordIndexRoute
   '/login/': typeof LoginIndexRoute
+  '/reset-password/': typeof ResetPasswordIndexRoute
   '/projects/$projectId': typeof AuthedProjectsProjectIdRoute
   '/projects/': typeof AuthedProjectsIndexRoute
 }
 export interface FileRoutesByTo {
+  '/advances': typeof AuthedAdvancesRoute
   '/attendance': typeof AuthedAttendanceRoute
   '/documents': typeof AuthedDocumentsRoute
   '/leave': typeof AuthedLeaveRoute
@@ -151,13 +173,16 @@ export interface FileRoutesByTo {
   '/tasks': typeof AuthedTasksRoute
   '/wages': typeof AuthedWagesRoute
   '/': typeof AuthedIndexRoute
+  '/forgot-password': typeof ForgotPasswordIndexRoute
   '/login': typeof LoginIndexRoute
+  '/reset-password': typeof ResetPasswordIndexRoute
   '/projects/$projectId': typeof AuthedProjectsProjectIdRoute
   '/projects': typeof AuthedProjectsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_authed': typeof AuthedRouteWithChildren
+  '/_authed/advances': typeof AuthedAdvancesRoute
   '/_authed/attendance': typeof AuthedAttendanceRoute
   '/_authed/documents': typeof AuthedDocumentsRoute
   '/_authed/leave': typeof AuthedLeaveRoute
@@ -172,7 +197,9 @@ export interface FileRoutesById {
   '/_authed/tasks': typeof AuthedTasksRoute
   '/_authed/wages': typeof AuthedWagesRoute
   '/_authed/': typeof AuthedIndexRoute
+  '/forgot-password/': typeof ForgotPasswordIndexRoute
   '/login/': typeof LoginIndexRoute
+  '/reset-password/': typeof ResetPasswordIndexRoute
   '/_authed/projects/$projectId': typeof AuthedProjectsProjectIdRoute
   '/_authed/projects/': typeof AuthedProjectsIndexRoute
 }
@@ -180,6 +207,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/advances'
     | '/attendance'
     | '/documents'
     | '/leave'
@@ -193,11 +221,14 @@ export interface FileRouteTypes {
     | '/signature'
     | '/tasks'
     | '/wages'
+    | '/forgot-password/'
     | '/login/'
+    | '/reset-password/'
     | '/projects/$projectId'
     | '/projects/'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/advances'
     | '/attendance'
     | '/documents'
     | '/leave'
@@ -211,12 +242,15 @@ export interface FileRouteTypes {
     | '/tasks'
     | '/wages'
     | '/'
+    | '/forgot-password'
     | '/login'
+    | '/reset-password'
     | '/projects/$projectId'
     | '/projects'
   id:
     | '__root__'
     | '/_authed'
+    | '/_authed/advances'
     | '/_authed/attendance'
     | '/_authed/documents'
     | '/_authed/leave'
@@ -231,14 +265,18 @@ export interface FileRouteTypes {
     | '/_authed/tasks'
     | '/_authed/wages'
     | '/_authed/'
+    | '/forgot-password/'
     | '/login/'
+    | '/reset-password/'
     | '/_authed/projects/$projectId'
     | '/_authed/projects/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   AuthedRoute: typeof AuthedRouteWithChildren
+  ForgotPasswordIndexRoute: typeof ForgotPasswordIndexRoute
   LoginIndexRoute: typeof LoginIndexRoute
+  ResetPasswordIndexRoute: typeof ResetPasswordIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -255,6 +293,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof AuthedIndexRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/advances': {
+      id: '/_authed/advances'
+      path: '/advances'
+      fullPath: '/advances'
+      preLoaderRoute: typeof AuthedAdvancesRouteImport
       parentRoute: typeof AuthedRoute
     }
     '/_authed/attendance': {
@@ -348,11 +393,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedWagesRouteImport
       parentRoute: typeof AuthedRoute
     }
+    '/forgot-password/': {
+      id: '/forgot-password/'
+      path: '/forgot-password'
+      fullPath: '/forgot-password/'
+      preLoaderRoute: typeof ForgotPasswordIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/login/': {
       id: '/login/'
       path: '/login'
       fullPath: '/login/'
       preLoaderRoute: typeof LoginIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reset-password/': {
+      id: '/reset-password/'
+      path: '/reset-password'
+      fullPath: '/reset-password/'
+      preLoaderRoute: typeof ResetPasswordIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authed/projects/': {
@@ -387,6 +446,7 @@ const AuthedProjectsRouteWithChildren = AuthedProjectsRoute._addFileChildren(
 )
 
 interface AuthedRouteChildren {
+  AuthedAdvancesRoute: typeof AuthedAdvancesRoute
   AuthedAttendanceRoute: typeof AuthedAttendanceRoute
   AuthedDocumentsRoute: typeof AuthedDocumentsRoute
   AuthedLeaveRoute: typeof AuthedLeaveRoute
@@ -404,6 +464,7 @@ interface AuthedRouteChildren {
 }
 
 const AuthedRouteChildren: AuthedRouteChildren = {
+  AuthedAdvancesRoute: AuthedAdvancesRoute,
   AuthedAttendanceRoute: AuthedAttendanceRoute,
   AuthedDocumentsRoute: AuthedDocumentsRoute,
   AuthedLeaveRoute: AuthedLeaveRoute,
@@ -425,7 +486,9 @@ const AuthedRouteWithChildren =
 
 const rootRouteChildren: RootRouteChildren = {
   AuthedRoute: AuthedRouteWithChildren,
+  ForgotPasswordIndexRoute: ForgotPasswordIndexRoute,
   LoginIndexRoute: LoginIndexRoute,
+  ResetPasswordIndexRoute: ResetPasswordIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

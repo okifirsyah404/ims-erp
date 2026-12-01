@@ -55,6 +55,8 @@ belum Valid semua) · ✅ Selesai (sudah di `main` dan UAT Valid semua) ·
 Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 2026-11-29 dari riwayat merge dan file `uat/`.
 
+**Ringkasan 2026-12-01 (PH-PORTAL, setelah sinkron dengan PH-UNDANG):** ✅ 11 dari 48 · 🧪 1 · 🔄 13 · ⬜ 22 · ❌ 1. PH-PORTAL selesai (kasbon di portal, riwayat kunjungan sendiri, lupa sandi, absen di luar radius ditolak saat check-in dan check-out). Berikutnya PK-9, lalu PK-10, PH-LAPHARIAN, PH-IMPOR.
+
 **Ringkasan 2026-12-01 (PH-UNDANG ditutup):** ✅ 10 dari 48 · 🧪 1 · 🔄 13 · ⬜ 23 · ❌ 1. PH-UNDANG Valid semua: Unggah file diuji di browser, F8 (pesan kesalahan baris berbahasa Inggris) ditutup di ERP-0234. Berikutnya PH-PORTAL dan PK-9 (disetujui Dafrin 1/12), lalu PK-10, PH-LAPHARIAN, PH-IMPOR.
 
 **Ringkasan 2026-12-01 (M12-14 ditutup):** ✅ 9 dari 48 · 🧪 2 · 🔄 13 · ⬜ 23 · ❌ 1. M12-14 UAT Valid semua (langkah 9 gugur, keputusan Dafrin; logo dan 409 pemilik terakhir diuji); temuan F13 (cek izin 429 karena batas P7-7) dan F14 (label peran di Log Audit) ditutup di ERP-0233. M12 kini sepenuhnya bagian Dafrin; sisa M12: M12-17.
@@ -118,7 +120,7 @@ Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 | 23 | [M09-7](#m09-7-kasbon-dan-pertanggungjawaban-satu-langkah-tinggi-ob9-ob13-ro5-ro6-kl-10) | Kasbon + pertanggungjawaban satu langkah | Tinggi | P7-1, P7-2, P7-4; Dafrin: P7-3 | 🔄 `feat/erp-0220-m09-7-advance-one-step` (ERP-0220) · [UAT](uat/M09-7.md) Valid (test + DB), browser tidak dijalankan |
 | 24 | [M06-2](#m06-2-persetujuan-sendiri-peminjaman-ikut-k1-tinggi-od2) | Persetujuan sendiri peminjaman ikut K1 | Tinggi | P7-1, P7-2; Dafrin: P7-3 | 🔄 #224 `feat/erp-0218-borrowing-self-approval` (ERP-0218) · [UAT](uat/M06-2.md) belum UAT browser |
 | 25 | [PH-PINJAM](#ph-pinjam-halaman-peminjaman-aset-tinggi-od4-c13-od7-fu13) | Halaman Peminjaman Aset | Tinggi | M06-1, M06-2 | ⬜ |
-| 26 | [PH-PORTAL](#ph-portal-portal-karyawan-kasbon-riwayat-lokasi-lupa-sandi-radius-tinggi-ob13-og1og3-pk-1) | Portal: kasbon, riwayat lokasi, lupa sandi, radius | Tinggi | P7-7, M09-7; persetujuan Dafrin (absensi lokasi) | ⬜ |
+| 26 | [PH-PORTAL](#ph-portal-portal-karyawan-kasbon-riwayat-lokasi-lupa-sandi-radius-tinggi-ob13-og1og3-pk-1) | Portal: kasbon, riwayat lokasi, lupa sandi, radius | Tinggi | P7-7, M09-7; persetujuan Dafrin (absensi lokasi) | ✅ #243 (ERP-0235) · [UAT](uat/PH-PORTAL.md) |
 | 27 | [PK-9](#pk-9-layar-admin-kunjungan-lokasi-tinggi-kf-e1) | Layar admin kunjungan lokasi | Tinggi | persetujuan Dafrin (modul `project`) | ⬜ |
 | 28 | [M12-16](#m12-16-ekspor-daftar-utama--pdf-laporan-berkop-tinggi-kf-r5-kf-r6) | Ekspor daftar utama + PDF laporan berkop | Tinggi | P7-1, P7-7; endpoint ekspor Dafrin | ✅ #232 (ERP-0224) · [UAT](uat/M12-16.md) |
 | 29 | [M09-17 + M10-13](#m09-17--m10-13-pph-23-dipotong-pelanggan-tinggi-kf-k3-kf-t3) | PPh 23 dipotong pelanggan | Tinggi | dikerjakan bersama Dafrin B-33 | ⬜ |
@@ -2327,15 +2329,17 @@ Laporkan hanya: file yang diubah dan hasil test.
   4. Fahri mengajukan kasbon di portal → Aqim melihatnya di Keuangan.
 - **Bergantung pada:** P7-7 (SMTP), M09-7, persetujuan Dafrin (site attendance).
 
-**Progres:** ⬜ Belum
+**Progres:** ✅ Kode selesai (ERP-0235, branch `feat/erp-0235-ph-portal`, dikerjakan Dafrin untuk Oki); [`uat/PH-PORTAL.md`](uat/PH-PORTAL.md) Valid semua, tanpa temuan. Perubahan absensi lokasi (modul `project`) disetujui Dafrin 2026-12-01.
 
-- [ ] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
-- [ ] Kode + test sesuai "File yang diubah"
-- [ ] Locale `en`/`id` + teks bantuan RF-28–RF-34
-- [ ] Seeder diperbarui dan dijalankan dua kali (A-10)
-- [ ] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
-- [ ] UAT [`uat/PH-PORTAL.md`](uat/PH-PORTAL.md) Valid semua, perbaikan tertutup
-- [ ] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+Hasil Gate 2 (dijawab Dafrin 2026-12-01): kasbon portal langsung diajukan (tanpa draf); karyawan boleh menarik kasbonnya selama belum disetujui; absen di luar radius ditolak tanpa dicatat (baris `out_of_range` lama tetap). Rute akhir: `GET/POST /finance/me/advances`, `POST /finance/me/advances/:id/cancel` (penjaga `employee-portal`, kelayakan KL-10/FU12 di service), `GET /projects/me/site-attendance/radius`; portal `/advances`, `/forgot-password`, `/reset-password` (form sama dengan web-admin). File tambahan di luar daftar: `finance/contracts/employee-advance.contract.ts`, `finance/services/employee-advance.service.ts`, `finance/index.ts`, `project/errors/project.errors.ts`, `project/controllers/portal-project.controller.ts`, portal `components/projects/selfie-capture.tsx`, `lib/project-api.ts`, `components/form/{forgot,reset}-password-form.tsx`, `components/layout/build-crumbs.ts`, `packages/locales/src/{en,id}/nav.ts`. Seeder: tidak ada data baru (data M09-7 dan portal-demo dipakai).
+
+- [x] Gate 1/2: skema tidak berubah (`docs/database/` dibaca, tidak diubah); grill 3 pertanyaan dijawab Dafrin (lihat di atas)
+- [x] Kode + test sesuai "File yang diubah"
+- [x] Locale `en`/`id` + teks bantuan RF-28–RF-34
+- [x] Seeder: tidak perlu data baru (Fahri, tugas dan kasbon dari seeder M09-7; dijalankan di database dev 1/12)
+- [x] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
+- [x] UAT [`uat/PH-PORTAL.md`](uat/PH-PORTAL.md) Valid semua, perbaikan tertutup
+- [x] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
 - [ ] PR di-merge ke `main`: #…
 
 ---

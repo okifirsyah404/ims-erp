@@ -12,6 +12,7 @@ import {
 	AdvanceSameActorError,
 	AdvanceStateError,
 	AdvanceUnsettledError,
+	EmployeeAdvanceNotFoundError,
 	SettlementAdvanceError,
 } from '../../src/app/finance/errors/advance.errors';
 import { ExpenseClaimAccountError, ExpenseClaimEmployeeError } from '../../src/app/finance/errors/expense.errors';
@@ -36,7 +37,8 @@ function harness(options: { employees?: TEmployee[]; activeTasks?: Array<{ userI
 	let seq = 0;
 	const service = new EmployeeAdvanceService(
 		{
-			paginateAdvances: async () => ({ data: [...advances.values()], meta: {} }) as never,
+			paginateAdvances: async (_o: string, query?: { employeeId?: string }) =>
+				({ data: [...advances.values()].filter((row) => !query?.employeeId || row.employeeId === query.employeeId), meta: {} }) as never,
 			findAdvance: async (_o: string, id: string) => (advances.get(id) ?? null) as never,
 			findDisbursedAdvanceOfEmployee: async (_o: string, employeeId: string, exceptId?: string) =>
 				([...advances.values()].find((row) => row.employeeId === employeeId && row.status === 'disbursed' && row.id !== exceptId) ?? null) as never,
@@ -355,5 +357,55 @@ describe('M09-7 who may hold an advance (KL-10, FU12)', () => {
 		expect(h.advances.get(first.id)!.status).toBe('settled');
 		expect((await h.service.submitAdvance(as('fahri'), pending.id)).status).toBe('submitted');
 		expect((await request(h)).status).toBe('draft');
+	});
+});
+
+describe('PH-PORTAL own advances in the employee portal (RO6, KL-10)', () => {
+	const people: TEmployee[] = [
+		{ id: 'emp-1', organizationId: 'org-1', employmentStatus: 'active', userId: 'fahri' },
+		{ id: 'emp-3', organizationId: 'org-1', employmentStatus: 'active', userId: 'jamil' },
+	];
+	const fahri = { organizationId: 'org-1', actorUserId: 'fahri', actorEmail: 'fahri@example.com' };
+	const body = { projectId: 'prj-1', amount: rp(500_000), purpose: 'Bensin dan makan di lokasi' };
+
+	test('a request is created and submitted to the owner in one step, dated today, for the caller', async () => {
+		const h = harness({ employees: people });
+		const advance = await h.service.requestOwnAdvance(fahri, 'emp-1', body);
+		expect(advance).toMatchObject({ status: 'submitted', employeeId: 'emp-1', requestedBy: 'fahri', projectId: 'prj-1' });
+		expect(advance.submittedAt).toBeInstanceOf(Date);
+		expect(advance.requestDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+		// The owner approves it as usual (K1: someone other than the requester).
+		expect((await h.service.approveAdvance(owner(), advance.id)).status).toBe('approved');
+	});
+
+	test('without an open project task the request is refused and nothing is stored (KL-10)', async () => {
+		const h = harness({ employees: people });
+		await expect(h.service.requestOwnAdvance(as('jamil'), 'emp-3', { ...body, projectId: null })).rejects.toThrow(
+			AdvanceNoActiveTaskError,
+		);
+		expect(h.advances.size).toBe(0);
+	});
+
+	test('the list holds only the caller own advances', async () => {
+		const h = harness({ employees: people, activeTasks: [{ userId: 'fahri', projectId: 'prj-1' }] });
+		await h.service.requestOwnAdvance(fahri, 'emp-1', body);
+		await request(h, owner(), { employeeId: 'emp-1', projectId: null });
+		h.advances.set('adv-other', { id: 'adv-other', employeeId: 'emp-3', status: 'submitted' });
+		const mine = await h.service.listOwnAdvances('org-1', 'emp-1', { page: 1, limit: 20 });
+		expect(mine.data.map((row) => row.employeeId)).toEqual(['emp-1', 'emp-1']);
+	});
+
+	test('the employee withdraws a request until the owner approves it; another person advance is not found', async () => {
+		const h = harness({ employees: people });
+		const first = await h.service.requestOwnAdvance(fahri, 'emp-1', body);
+		expect((await h.service.cancelOwnAdvance(fahri, 'emp-1', first.id)).status).toBe('cancelled');
+
+		const second = await h.service.requestOwnAdvance(fahri, 'emp-1', body);
+		await h.service.approveAdvance(owner(), second.id);
+		await expect(h.service.cancelOwnAdvance(fahri, 'emp-1', second.id)).rejects.toThrow(AdvanceStateError);
+
+		const third = await h.service.requestOwnAdvance(fahri, 'emp-1', body);
+		await expect(h.service.cancelOwnAdvance(as('jamil'), 'emp-3', third.id)).rejects.toThrow(EmployeeAdvanceNotFoundError);
+		expect(h.advances.get(third.id)!.status).toBe('submitted');
 	});
 });

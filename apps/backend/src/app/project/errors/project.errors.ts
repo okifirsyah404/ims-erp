@@ -126,6 +126,21 @@ export class ProjectSiteCoordinatesError extends AppError {
 	}
 }
 
+/**
+ * The phone is outside the site radius (OG1 check-in, PK-1 check-out): the
+ * visit is refused and nothing is stored (PH-PORTAL, Dafrin 2026-12-01).
+ */
+export class SiteOutOfRangeError extends AppError {
+	constructor(kind: 'checkIn' | 'checkOut', distance: number, radius: number, project: string) {
+		super(
+			422,
+			`projects.siteAttendance.outOfRange.${kind}` as const,
+			`You are ${Math.round(distance)} m from ${project} (limit ${radius} m)`,
+			{ distance: Math.round(distance), radius, project },
+		);
+	}
+}
+
 /** The selfie is missing or not an accepted image. */
 export class SiteSelfieError extends AppError {
 	constructor(kind: 'missing' | 'type' | 'size' | 'empty') {

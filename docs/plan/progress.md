@@ -12,6 +12,55 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-01 - PH-PORTAL employee portal: advances, own visits, forgot password, radius (ERP-0235)
+
+**Scope.** Oki's PH-PORTAL, done by Dafrin following the peta-kode-oki
+prompt. Branch `feat/erp-0235-ph-portal` from `main` (`5fe83841`). Dafrin
+approved the change to site attendance (module `project`). No schema
+change: `docs/database/` reviewed and unchanged. Gate 2 answered by Dafrin:
+a portal advance is created and submitted in one step; the employee may
+withdraw it until it is approved; an out-of-range visit is refused and
+nothing is stored. Settling an advance with receipts stays in M09-19.
+
+**Changes.**
+- Finance: `EmployeePortalFinanceController` (`/finance/me`, guard
+  `employee-portal`): `GET /advances` (own), `POST /advances` (created as
+  `submitted` in one insert, dated today in Jakarta; KL-10 and FU12 as in
+  the ERP), `POST /advances/:id/cancel` (own, draft or submitted only).
+  `createAdvance` gained a `submit` option.
+- Project: `SiteAttendanceService` refuses outside the radius at check-in
+  (OG1; before the selfie is stored) and at check-out (PK-1) with
+  `SiteOutOfRangeError` (422, `projects.siteAttendance.outOfRange.*`,
+  KL 6.3 wording with distance, limit and project);
+  `GET /projects/me/site-attendance/radius` for the hint.
+- Portal: `/advances` page and nav entry (section Projects), non-PIC
+  workers list their own visits on the project page (OG2), the check-in hint
+  reads the radius from the settings, `/forgot-password` and
+  `/reset-password` (forms shared with web-admin, OG3); route tree
+  regenerated.
+- Locales en/id (`api`, `employee`, `nav`), two dynamic prefixes in the
+  dead-key test; `role-permission.md` regenerated (867 routes).
+
+**Checks.**
+- `bun test test/unit/site-attendance.service.test.ts
+  test/finance/employee-advances.test.ts`: 31 pass.
+- `bun run test` (root): backend 2024, web-admin 274, locales 110, portal 70,
+  landing 25, web-employee 7, react-email 6, all pass.
+- `bun run lint`: 0 errors. tsc backend and web-employee clean.
+- Dev database: `bun run drizzle:migrate` (ERP-0230 columns were missing),
+  then `bun run drizzle:seed` (Fahri and the M09-7 demo data were missing);
+  the seeder flushes Redis.
+
+**UAT** `docs/adjustment/5-pengerjaan/uat/PH-PORTAL.md`, 6/6 Valid
+(Playwright with a GPS override, Mailpit): check-in 298 m away refused with
+the KL 6.3 message, at the site recorded; Fahri (not PIC) sees his own
+visit; check-out 517 m away refused; forgot password by email to a new
+password (restored to the seed password afterwards); advance requested,
+seen by the owner in Finance, then withdrawn. Not changed: reset and
+invitation emails are English (every email defaults to `en`).
+
+**Next.** PK-9, then PK-10, PH-LAPHARIAN, PH-IMPOR.
+
 ## 2026-12-01 - PH-UNDANG UAT closed; sheet row errors translated (ERP-0234)
 
 **Scope.** Close the last open PH-UNDANG UAT step (4, clicking Upload file in
