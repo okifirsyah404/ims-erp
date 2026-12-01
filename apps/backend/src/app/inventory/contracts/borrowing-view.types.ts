@@ -47,6 +47,14 @@ export type TBorrowingRequestListItem = TBorrowingRequestSelect & {
 	borrowerName: string | null;
 };
 
+/** ERP-0250: one choice in the borrower picker. */
+export type TBorrowerOption = {
+	id: string;
+	name: string;
+	/** Second line: customer code, or the employee's placement. */
+	detail: string | null;
+};
+
 /**
  * PH-PINJAM (OD4): names for the ids a request carries, so the screens never
  * show a raw id. Resolved through the owning modules' contracts.

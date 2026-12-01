@@ -79,7 +79,7 @@ atau PIC, jadi tanpa gambar.
 Temuan pada layar aplikasi, ditemukan saat menulis; tidak diubah di PR
 panduan ini:
 
-- **Peminjaman (PH-PINJAM, Dafrin):** di daftar peminjaman, tombol
+- **Peminjaman (PH-PINJAM, Dafrin) — ditutup di ERP-0250 (PH-PINJAM-F2–F5):** di daftar peminjaman, tombol
   **Pinjamkan** tampil di setiap baris "Diminta", padahal server menolaknya
   untuk selain Pemilik (halaman detail sudah benar). Formulir peminjaman
   baru masih meminta **Id pengguna** / **Id pelanggan** mentah, dan pilihan

@@ -22,10 +22,13 @@ import { EXPORTED_WAREHOUSE_SERVICE_TOKEN } from '@app/warehouse/constants/di';
 import { EXPORTED_USER_SERVICE_TOKEN } from '@app/user/constants/di';
 import type { ExportedUserService } from '@app/user/services/exported-user.service';
 import { EXPORTED_CUSTOMER_SERVICE_TOKEN } from '@app/customer/constants/di';
+import { EXPORTED_HUMAN_RESOURCE_SERVICE_TOKEN } from '@app/human-resource/constants/di';
+import type { ExportedEmployeeService } from '@app/human-resource/services/exported-employee.service';
 import type { ExportedCustomerService } from '@app/customer/services/exported-customer.service';
 import type { ExportedWarehouseService } from '@app/warehouse/services/exported-warehouse.service';
 import type {
 	TBorrowableUnit,
+	TBorrowerOption,
 	TBorrowingActor,
 	TBorrowingCreateInput,
 	TBorrowingNames,
@@ -136,8 +139,35 @@ export class BorrowingRequestService {
 		private readonly users?: Pick<ExportedUserService, 'summaries'>,
 		/** PH-PINJAM (OD4): a customer borrower's name through the customer module. */
 		@inject(EXPORTED_CUSTOMER_SERVICE_TOKEN)
-		private readonly customers?: Pick<ExportedCustomerService, 'getActiveCustomer'>,
+		private readonly customers?: Pick<ExportedCustomerService, 'getActiveCustomer'> &
+			Partial<Pick<ExportedCustomerService, 'activeCustomerOptions'>>,
+		/** ERP-0250: registered-user borrowers are active employees with a login. */
+		@inject(EXPORTED_HUMAN_RESOURCE_SERVICE_TOKEN)
+		private readonly employees?: Pick<ExportedEmployeeService, 'activeWorkers'>,
 	) {}
+
+	/**
+	 * Borrower picker (ERP-0250, OD4): names instead of raw ids. Users are the
+	 * organization's active employees with a login; customers are active
+	 * customers. At most 20, filtered by name (and customer code).
+	 */
+	async borrowerOptions(
+		organizationId: string,
+		type: 'user' | 'customer',
+		search?: string,
+	): Promise<TBorrowerOption[]> {
+		if (type === 'customer') {
+			const rows = (await this.customers?.activeCustomerOptions?.(search)) ?? [];
+			return rows.slice(0, 20).map((row) => ({ id: row.id, name: row.name, detail: row.code }));
+		}
+		const needle = search?.toLocaleLowerCase('id-ID');
+		const rows = (await this.employees?.activeWorkers(organizationId)) ?? [];
+		return rows
+			.filter((row) => !needle || row.name.toLocaleLowerCase('id-ID').includes(needle))
+			.sort((a, b) => a.name.localeCompare(b.name, 'id-ID'))
+			.slice(0, 20)
+			.map((row) => ({ id: row.userId, name: row.name, detail: row.placement }));
+	}
 
 	/** User id → name for the given ids (unknown ids are left out). */
 	private async peopleNames(ids: Array<string | null | undefined>): Promise<Record<string, string>> {
@@ -485,7 +515,7 @@ export class BorrowingRequestService {
 					eventType: 'due_date_extended',
 					actorUserId: actor.actorUserId,
 					occurredAt: new Date(),
-					note: `New due date: ${dueAt.toISOString()}`,
+					note: dueAt.toISOString(),
 				},
 				tx,
 			);

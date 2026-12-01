@@ -13,7 +13,7 @@
 | 2 | ✅ Valid |
 | 3 | ✅ Valid |
 
-**Hasil akhir:** Valid semua; satu temuan (F1) ditemukan dan ditutup di branch ini.
+**Hasil akhir:** Valid semua; F1 ditutup di branch ini; F2–F5 (ditemukan saat menulis panduan NM-8c) ditutup di ERP-0250.
 
 **Cek awal:** Gate 1/2: tanpa skema (kolom kondisi dan catatan pengembalian
 sudah ada), tanpa rute baru. Nama diambil lewat kontrak yang sudah diekspor
@@ -75,6 +75,10 @@ meminta konfirmasi.
 | ID | Langkah | Temuan | Sebab (file:baris) | Status | Ditutup (tanggal, commit) |
 |---|---|---|---|---|---|
 | PH-PINJAM-F1 | 1 | Serah pengajuan yang jatuh temponya sudah lewat gagal 500 (cek `borrowing_items_due_after_issue_check`); Perpanjang pengajuan tidak memindahkan jatuh tempo unitnya, jadi tetap gagal | `borrowing.service.ts:195` (belum ada cek), `borrowing-request.service.ts:479` (extend hanya header) | ✅ Ditutup | 2026-12-01, commit PR ini: 409 `assets.borrowingDuePassed`; extend pengajuan ikut memindahkan unit; test unit baru |
+| PH-PINJAM-F2 | 1 | Di daftar peminjaman, **Pinjamkan** tampil di setiap baris "Diminta" untuk semua orang, padahal server menolak selain Pemilik (ditemukan 2026-12-02 saat menulis panduan NM-8c) | `components/assets/borrowing-list.tsx` (aksi `issue` hanya disembunyikan per status) | ✅ Ditutup | 2026-12-02, ERP-0250: aksi Pinjamkan di baris "Diminta" hanya untuk Pemilik; uji browser Bilal (gudang) melihat Setujui, Tolak, Batalkan; Aqim melihat Pinjamkan |
+| PH-PINJAM-F3 | — | Formulir peminjaman baru meminta **Id pengguna** / **Id pelanggan** mentah (OD4) | `components/assets/borrowing-form.tsx` (isian teks) | ✅ Ditutup | 2026-12-02, ERP-0250: pemilih nama dari `GET /inventory/borrowing-requests/borrower-options` (`asset_borrowing:create`; karyawan aktif ber-akun lewat kontrak HR `activeWorkers`, pelanggan aktif lewat `activeCustomerOptions`) |
+| PH-PINJAM-F4 | — | Jenis dokumen identitas tamu tampil sebagai kode (KTP, SIM, PASSPORT, OTHER) | `borrowing-form.tsx` (`type.toUpperCase()`) | ✅ Ditutup | 2026-12-02, ERP-0250: label `assets:guestIdType.*` (KTP, SIM, Paspor, Lainnya) |
+| PH-PINJAM-F5 | 2 | Catatan perpanjangan di riwayat berbahasa Inggris ("New due date: …") | `borrowing-request.service.ts`, `borrowing.service.ts` (catatan berisi teks Inggris) | ✅ Ditutup | 2026-12-02, ERP-0250: catatan menyimpan tanggal saja; layar menampilkan "Jatuh tempo baru: …" (catatan lama ikut terbaca) |
 
 ## Catatan
 

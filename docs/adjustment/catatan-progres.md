@@ -3841,3 +3841,11 @@ lolos.
   pengajuan Diminta (server menolak selain Pemilik); formulir peminjaman
   masih memakai Id pengguna/pelanggan; pesan retur memakai teks PO. Dicatat
   untuk perbaikan susulan.
+
+## 2026-12-02 - Tindak lanjut peminjaman (ERP-0250)
+
+- Temuan dari penulisan panduan Pengadaan & Gudang ditutup (PH-PINJAM-F2–F5):
+  tombol Pinjamkan di daftar peminjaman hanya untuk Pemilik; peminjam
+  dipilih dengan nama (karyawan aktif ber-akun atau pelanggan aktif), bukan
+  Id; jenis dokumen identitas tamu diterjemahkan (KTP, SIM, Paspor, Lainnya);
+  catatan perpanjangan tampil "Jatuh tempo baru: …".
