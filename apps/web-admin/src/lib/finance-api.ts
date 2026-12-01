@@ -661,6 +661,10 @@ export type TCashBankTransaction = {
 	balanceAfter: number;
 	description: string | null;
 	referenceNumber: string | null;
+	/** Producer of the row; `cash_transfer` on both legs of a fund transfer. */
+	sourceType: string | null;
+	/** Shared by the rows of one producer (the transfer id of both legs). */
+	sourceId: string | null;
 };
 
 export function cashBankAccountsQueryOptions() {
@@ -729,6 +733,30 @@ export function postCashBankMovement(input: {
 	counterpartAccountId: string;
 }) {
 	return sendData<TCashBankTransaction>('/finance/cash-bank-transactions', 'POST', input);
+}
+
+/** `sourceType` of both movements of a fund transfer (M09-15). */
+export const CASH_TRANSFER_SOURCE = 'cash_transfer';
+
+export type TCashBankTransferResult = {
+	transferId: string;
+	out: TCashBankTransaction;
+	in: TCashBankTransaction;
+};
+
+/**
+ * Moves funds between two cash/bank accounts (M09-15): one journal, an out
+ * movement on the source and an in movement on the destination.
+ */
+export function postCashBankTransfer(input: {
+	fromAccountId: string;
+	toAccountId: string;
+	transactionDate: string;
+	amount: number;
+	description?: string | null;
+	referenceNumber?: string | null;
+}) {
+	return sendData<TCashBankTransferResult>('/finance/cash-banks/transfers', 'POST', input);
 }
 
 /* --------------------------- payments (F4/F5) ----------------------------- */

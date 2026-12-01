@@ -518,7 +518,7 @@ App roles live on `user.role` and grant **no** organization permission; they onl
 
 ## Endpoints
 
-851 routes across 22 modules, read from `apps/backend/src/app/*/controllers` and the shared code-numbering controller. 0 route(s) could not be resolved statically.
+852 routes across 22 modules, read from `apps/backend/src/app/*/controllers` and the shared code-numbering controller. 0 route(s) could not be resolved statically.
 
 Columns: **Guard** is the check the route opts into; **Requirement** is every `resource:action` it needs (ALL must pass);
 **Who** lists the organization roles whose grants satisfy it (`owner` holds every ERP statement except `warehouse:*`, which is app-admin-only).
@@ -698,6 +698,7 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | GET | `/finance/cash-bank-transactions` | org member + permission | `cash_bank:read` | `owner`, `finance` |
 | POST | `/finance/cash-bank-transactions` | org member + permission | `cash_bank:create` | `owner`, `finance` |
 | GET | `/finance/cash-bank-transactions/summary` | org member + permission | `cash_bank:read` | `owner`, `finance` |
+| POST | `/finance/cash-banks/transfers` | org member + permission | `cash_bank:create` | `owner`, `finance` |
 | GET | `/finance/close/checklist` | org member + permission | `accounting_period:close` | `owner`, `finance` |
 | GET | `/finance/code-numberings` | app admin, or org member + permission | `code_number:read` | app admin; `owner` |
 | PUT | `/finance/code-numberings/:codeType` | app admin, or org member + permission | `code_number:update` | app admin; `owner` |

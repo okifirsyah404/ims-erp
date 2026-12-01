@@ -6,7 +6,7 @@ import { Badge } from '@ims-erp/ui/components/badge';
 import { Button } from '@ims-erp/ui/components/button';
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@ims-erp/ui/components/card';
 import type { CellData, ColumnDef } from '@tanstack/react-table';
-import { ArrowLeftRight, Landmark, Pencil, Plus, Receipt, Users } from 'lucide-react';
+import { ArrowLeftRight, ArrowRightLeft, Landmark, Pencil, Plus, Receipt, Users } from 'lucide-react';
 import { DataTable } from '@/components/data-table/data-table';
 import type { DataTableFeatures } from '@/components/data-table/data-table-features';
 import { RowActions } from '@/components/data-table/row-actions';
@@ -18,6 +18,7 @@ import {
 	type TCashBankFormValues,
 } from '@/components/finance/cash-bank-form-dialog';
 import {
+	CASH_TRANSFER_SOURCE,
 	cashBankAccountsQueryOptions,
 	cashBankTransactionsQueryOptions,
 	createCashBankAccount,
@@ -29,6 +30,7 @@ import { formatAmount } from '@/lib/format';
 import { usePermission } from '@/lib/use-permission';
 import { useAccountLabels } from './account-picker';
 import { CashBankMovementDialog } from './cash-bank-movement-dialog';
+import { CashTransferDialog } from './cash-transfer-dialog';
 import { GatewaySettlementDialog } from './gateway-settlement-dialog';
 import { TaxPaymentDialog } from './tax-payment-dialog';
 
@@ -59,6 +61,7 @@ export function CashBankPage() {
 	const [creating, setCreating] = useState(false);
 	const [editing, setEditing] = useState<TCashBankAccount | null>(null);
 	const [movementOpen, setMovementOpen] = useState(false);
+	const [transferOpen, setTransferOpen] = useState(false);
 	const [page, setPage] = useState(1);
 	const [accountPage, setAccountPage] = useState(1);
 	const {
@@ -225,6 +228,11 @@ export function CashBankPage() {
 		];
 	}, [canUpdate, editAccount.isPending, glById, t]);
 
+	const accountById = useMemo(
+		() => new Map((accounts ?? []).map((row) => [row.id, row])),
+		[accounts],
+	);
+
 	const movementColumns = useMemo<
 		ColumnDef<DataTableFeatures, TCashBankTransaction, CellData>[]
 	>(
@@ -235,6 +243,29 @@ export function CashBankPage() {
 				header: t('finance:common.code'),
 				meta: { cellClassName: 'font-mono text-xs' },
 				cell: ({ row }) => row.original.id.slice(0, 8),
+			},
+			{
+				id: 'account',
+				header: () => (
+					<span title={t('finance:cashBank.accountColumnHint')}>
+						{t('finance:cashBank.account')}
+					</span>
+				),
+				cell: ({ row }) => {
+					const account = accountById.get(row.original.cashBankAccountId);
+					return (
+						<span className='flex flex-wrap items-center gap-1.5'>
+							<span className='text-xs'>
+								{account ? `${account.code} — ${account.name}` : t('finance:common.none')}
+							</span>
+							{row.original.sourceType === CASH_TRANSFER_SOURCE ? (
+								<Badge variant='outline' title={t('finance:cashBank.transferBadgeHint')}>
+									{t('finance:cashBank.transferBadge')}
+								</Badge>
+							) : null}
+						</span>
+					);
+				},
 			},
 			{
 				id: 'direction',
@@ -266,7 +297,7 @@ export function CashBankPage() {
 				cell: ({ row }) => row.original.description ?? t('finance:common.none'),
 			},
 		],
-		[t],
+		[accountById, t],
 	);
 
 	if (!canRead) {
@@ -292,6 +323,12 @@ export function CashBankPage() {
 				<CashBankMovementDialog
 					accounts={accounts ?? []}
 					onClose={() => setMovementOpen(false)}
+				/>
+			) : null}
+			{transferOpen ? (
+				<CashTransferDialog
+					accounts={accounts ?? []}
+					onClose={() => setTransferOpen(false)}
 				/>
 			) : null}
 
@@ -366,7 +403,11 @@ export function CashBankPage() {
 					<CardTitle>{t('finance:cashBank.movements')}</CardTitle>
 					<CardDescription>{t('finance:cashBank.glLinkRequired')}</CardDescription>
 					{canCreate ? (
-						<CardAction>
+						<CardAction className='flex gap-2'>
+							<Button size='sm' variant='outline' onClick={() => setTransferOpen(true)}>
+								<ArrowRightLeft className='size-4' data-icon='inline-start' />
+								{t('finance:cashTransfer.title')}
+							</Button>
 							<Button size='sm' onClick={() => setMovementOpen(true)}>
 								<Plus className='size-4' data-icon='inline-start' />
 								{t('finance:cashBank.newMovement')}

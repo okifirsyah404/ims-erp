@@ -344,6 +344,35 @@ const finance: Record<keyof typeof en, string> = {
 	'cashBank.movementDate': 'Tanggal transaksi',
 	'cashBank.accountsEmpty': 'Belum ada akun kas/bank.',
 	'cashBank.movementsEmpty': 'Belum ada transaksi.',
+	'cashBank.account': 'Akun',
+	'cashBank.accountColumnHint':
+		'Akun kas/bank pemilik mutasi. Pindah dana tampil satu baris di masing-masing dari kedua akunnya.',
+	'cashBank.transferBadge': 'Pindah dana',
+	'cashBank.transferBadgeHint':
+		'Pindah dana antar dua akun. Baris pasangannya di akun lain memiliki keterangan yang sama.',
+	/* pindah dana antar akun kas/bank (M09-15) */
+	'cashTransfer.title': 'Pindah dana',
+	'cashTransfer.description':
+		'Pindahkan uang antar dua akun kas/bank Anda, misalnya setor tunai ke bank, tarik tunai, atau isi kas kecil. Tercatat satu jurnal, mutasi keluar di akun asal, dan mutasi masuk di akun tujuan.',
+	'cashTransfer.from': 'Dari akun',
+	'cashTransfer.fromHint':
+		'Wajib. Akun aktif yang sudah tertaut ke akun buku besar; jumlah tidak boleh melebihi saldonya.',
+	'cashTransfer.fromBalance': 'Saldo tersedia: {{balance}}',
+	'cashTransfer.to': 'Ke akun',
+	'cashTransfer.toHint':
+		'Wajib. Harus berbeda dari akun asal dan tertaut ke akun buku besar yang berbeda.',
+	'cashTransfer.selectAccount': 'Pilih akun',
+	'cashTransfer.dateHint':
+		'Wajib. Tanggal bisnis pindah dana; periode akuntansinya harus terbuka.',
+	'cashTransfer.amountHint': 'Wajib. Lebih dari Rp 0 dan tidak melebihi saldo akun asal.',
+	'cashTransfer.descriptionHint':
+		'Opsional. Bila kosong, terisi "Transfer <kode asal> → <kode tujuan>". Tampil di kedua mutasi dan di jurnal.',
+	'cashTransfer.reference': 'Nomor referensi',
+	'cashTransfer.referenceHint':
+		'Opsional, misalnya nomor slip setoran. Tampil di kedua mutasi.',
+	'cashTransfer.sameAccount': 'Pilih akun tujuan yang berbeda dari akun asal.',
+	'cashTransfer.insufficient': 'Jumlah melebihi saldo akun asal.',
+	'cashTransfer.created': 'Dana berhasil dipindahkan',
 	'accountType.bank': 'Bank',
 	'accountType.cash': 'Kas',
 	'accountType.ewallet': 'Dompet digital',

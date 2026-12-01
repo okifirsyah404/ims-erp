@@ -12,6 +12,88 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-01 - M09-15 fund transfer between cash/bank accounts (ERP-0229) - browser UAT not run
+
+**Scope.** Oki's task M09-15 (KF-K1), done with AI. Branch
+`feat/erp-0229-m09-15-cash-transfer` from `origin/main` (`5e8ae7cd`).
+ERP-0229 was the next free number (ERP-0226 is reserved for M06-15; local
+worktrees already hold ERP-0230 for M09-16 and ERP-0231 for M09-18). Gate 2:
+a 13-question grill on 2026-12-01 (opencode question). The answers are in
+`docs/adjustment/5-pengerjaan/uat/M09-15.md`. K12 (one organization,
+`organization_id` kept) was checked and needs no change.
+
+**Gate 1 / docs/database.** Read `docs.dbml` for finance
+`cash_bank_transactions` and `cash_bank_accounts`; the rest of
+`docs/database/` was skipped (no column, index, constraint or cross-module
+link changes). The pair is carried by the existing `source_type` /
+`source_id` columns (`'cash_transfer'` + a service-generated transfer id), so
+only the Notes of `source_type`, `source_id` and the table changed. No
+migration.
+
+**Changes.**
+- finance: `CashBankService.transfer` writes, in one transaction, one journal
+  (DR destination GL / CR source GL, `source_type 'cash_transfer'`,
+  `source_id` = transfer id) and two movements (`out` on the source, `in` on
+  the destination) with the same `source_id`, description and reference. Both
+  accounts are locked first (`ICashBankRepository.lockCashBankAccounts`,
+  `FOR UPDATE` in id order). An empty description becomes
+  `Transfer {from} → {to}`. Refused: same account
+  (`CashBankTransferSameAccountError`), both linked to the same GL
+  (`CashBankTransferSameLedgerError`), no GL link, inactive, unknown account,
+  insufficient source balance. `insertCashBankTransaction` accepts
+  `sourceType`/`sourceId`. Route `POST /finance/cash-banks/transfers`
+  (`cash_bank:create`) in `ledger.controller.ts`, body
+  `cashBankTransferSchema`. `postMovement` and the dashboard summary are
+  unchanged (transfers still count in cash in/out, grill Q4).
+- web-admin: new `cash-transfer-dialog.tsx` (From, To, Date, Amount,
+  Description, Reference; field rules and the source balance shown before
+  input, RF-31). Cash & Bank: a "Transfer funds" button in the Movements card
+  header, an Account column with a header hint and a "Transfer" badge with a
+  tooltip (RF-30). `postCashBankTransfer`, `CASH_TRANSFER_SOURCE`, and
+  `sourceType`/`sourceId` on `TCashBankTransaction`.
+- Locales en/id: `finance:cashTransfer.*`, `finance:cashBank.account*`,
+  `cashBank.transferBadge*`; `api` `accounting.cashBankTransferSameAccount`
+  and `accounting.cashBankTransferSameLedger`.
+- Seeders (A-10): new `cash-transfer-demo.seeder.ts` (dev only) builds the
+  posting chain by hand. It deposits Rp 20.000.000 into CASH (counterpart
+  3-1000) on 2026-11-02, then moves Rp 5.000.000 CASH -> BANK-BCA on
+  2026-11-03 through `CashBankService`. Each step is anchored on its
+  reference number.
+- Docs: `role-permission.md` regenerated (852 routes). The peta kode entry
+  lists the extra files.
+
+**Checks.**
+- `bun test test/finance/finance-flows.test.ts`: 17 pass (11 new).
+- `bun docs/database/gen-logical-references.ts`, then
+  `bun docs/database/validate-dbml.ts`: OK (0 drizzle parity drift, 0 column
+  parity drift). `logical-references.md` only had line-ending noise, reverted.
+- `bun docs/architecture/gen-role-permission.ts`: 852 routes (+
+  `POST /finance/cash-banks/transfers`).
+- `bun run typecheck` (backend) and `bunx tsc -p tsconfig.app.json --noEmit`
+  (web-admin): clean.
+- `bun run lint`: 0 errors (7/7); no warning in the touched files.
+- `bun run test --force` (root, 8/8): backend 1971, web-admin 269, locales
+  110, portal 70, landing 25, employee 7, react-email 6; all pass. The first,
+  cached `bun run test` reported backend 1960 pass / 1 fail. A direct
+  `bun test` (1971/0) and the forced rerun were green. The failing name was
+  not captured, so it is noted as a possible flaky test.
+- Throwaway database `ims_erp_m0915` on the dev Postgres (:15432): created,
+  `bun run drizzle:migrate` OK. Seed 1 logged
+  `Cash transfer demo seeded inserted: 2`, seed 2 `inserted: 0`. SQL: CASH
+  1,500,000,000 sen, BANK-BCA 500,000,000; two `cash_transfer` rows with one
+  `source_id`; one `cash_transfer` journal `posted` with DR 1-1120 / CR 1-1110
+  500,000,000. The dev database `ims_erp_main` was untouched (0 seed rows).
+  Then dropped.
+- The fresh worktree needed `bun install` and local `.env` files (copied,
+  gitignored, not committed, values not printed).
+
+**UAT** `docs/adjustment/5-pengerjaan/uat/M09-15.md`: steps 1-4 are Valid on
+automated and database evidence; **browser not run** on request. Peta kode
+stays 🔄 and becomes 🧪 after merge until the browser steps are seen.
+
+**Next.** Browser UAT of M09-15; M09-16 (ERP-0230) must reverse both legs of
+a transfer through the shared `source_id`.
+
 ## 2026-12-01 - M06-14 one depreciation path (ERP-0228) - browser UAT not run
 
 **Scope.** Oki's task M06-14 (KF-A1), done by Dafrin with AI. Branch

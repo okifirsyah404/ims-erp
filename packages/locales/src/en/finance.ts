@@ -343,6 +343,35 @@ const finance = {
 	'cashBank.movementDate': 'Transaction date',
 	'cashBank.accountsEmpty': 'No cash/bank accounts yet.',
 	'cashBank.movementsEmpty': 'No movements yet.',
+	'cashBank.account': 'Account',
+	'cashBank.accountColumnHint':
+		'Cash/bank account the movement belongs to. A fund transfer shows one row on each of its two accounts.',
+	'cashBank.transferBadge': 'Transfer',
+	'cashBank.transferBadgeHint':
+		'Fund transfer between two accounts. The paired row on the other account carries the same description.',
+	/* fund transfer between cash/bank accounts (M09-15) */
+	'cashTransfer.title': 'Transfer funds',
+	'cashTransfer.description':
+		'Move money between two of your cash/bank accounts, for example a cash deposit to the bank, a cash withdrawal or a petty cash top-up. It posts one journal entry, an out movement on the source and an in movement on the destination.',
+	'cashTransfer.from': 'From account',
+	'cashTransfer.fromHint':
+		'Required. An active account with a GL link; the amount cannot exceed its balance.',
+	'cashTransfer.fromBalance': 'Available balance: {{balance}}',
+	'cashTransfer.to': 'To account',
+	'cashTransfer.toHint':
+		'Required. Must differ from the source account and post to a different GL account.',
+	'cashTransfer.selectAccount': 'Choose an account',
+	'cashTransfer.dateHint':
+		'Required. Business date of the transfer; its accounting period must be open.',
+	'cashTransfer.amountHint': 'Required. More than Rp 0 and no more than the source balance.',
+	'cashTransfer.descriptionHint':
+		'Optional. Left empty, it becomes "Transfer <source code> → <destination code>". Shown on both movements and on the journal entry.',
+	'cashTransfer.reference': 'Reference number',
+	'cashTransfer.referenceHint':
+		'Optional, for example the deposit slip number. Shown on both movements.',
+	'cashTransfer.sameAccount': 'Choose a destination different from the source account.',
+	'cashTransfer.insufficient': 'The amount exceeds the source balance.',
+	'cashTransfer.created': 'Funds transferred',
 	'accountType.bank': 'Bank',
 	'accountType.cash': 'Cash',
 	'accountType.ewallet': 'E-wallet',

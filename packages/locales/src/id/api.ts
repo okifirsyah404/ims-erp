@@ -645,6 +645,10 @@ const api: Record<keyof typeof en, string> = {
 		'Transaksi kas/bank tidak ditemukan',
 	'accounting.cashBankInsufficientFunds':
 		'Saldo akun kas/bank tidak mencukupi',
+	'accounting.cashBankTransferSameAccount':
+		'Akun asal dan akun tujuan pindah dana harus berbeda',
+	'accounting.cashBankTransferSameLedger':
+		'Kedua akun tertaut ke akun buku besar yang sama; pindah dana di antara keduanya tidak menghasilkan jurnal',
 
 	// Faktur & Piutang (F4)
 	'accounting.arAccountNotConfigured':
