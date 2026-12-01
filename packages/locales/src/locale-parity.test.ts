@@ -90,6 +90,8 @@ describe('locale values', () => {
 			'finance:costReports.marginPct',
 			'finance:costReports.total',
 			'finance:forecast.statutory',
+			// M09-16: "Status" column of the cash/bank movements, same word in Indonesian.
+			'finance:cashBank.status',
 			// "Owner" of a customer company is the same loanword in Indonesian (ERP-0114).
 			'crm:customer.owner',
 			'crm:customer.ownerBadge',

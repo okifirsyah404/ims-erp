@@ -650,6 +650,18 @@ const api = {
 		'Source and destination of a fund transfer must be different accounts',
 	'accounting.cashBankTransferSameLedger':
 		'Both accounts post to the same general-ledger account; a transfer between them has no journal',
+	'accounting.cashBankReversalReasonRequired':
+		'Cancelling a movement needs a reason of 10 to 500 characters',
+	'accounting.cashBankTransactionAlreadyReversed':
+		'This movement has already been cancelled',
+	'accounting.cashBankTransactionNotPosted':
+		'Only a posted movement can be cancelled',
+	'accounting.cashBankReverseFromSource':
+		'This movement was created by another document; cancel it from that document',
+	'accounting.cashBankTransactionReconciled':
+		'This movement is matched in a bank reconciliation; remove the match first',
+	'accounting.journalReverseViaCashBank':
+		'This journal belongs to a cash/bank movement; cancel it from Cash & Bank or from its source document',
 
 	// Invoices & AR (F4)
 	'accounting.arAccountNotConfigured':

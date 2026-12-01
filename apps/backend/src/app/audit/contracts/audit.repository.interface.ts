@@ -60,7 +60,9 @@ export type TAuditTargetType =
 	| 'leave_request'
 	| 'overtime_request'
 	// M09-7 (K1): owner self-approval of an advance settlement.
-	| 'expense_settlement';
+	| 'expense_settlement'
+	// M09-16 (KF-K2): a cancelled manual cash/bank movement.
+	| 'cash_bank_transaction';
 
 /** One audited action (mirrors the `audit.audit_logs.action` enum). */
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];

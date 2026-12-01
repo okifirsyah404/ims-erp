@@ -38,6 +38,7 @@ import { seedInvoiceDemo } from './seed/invoice-demo.seeder';
 import { seedAccountingPeriodDemo } from './seed/accounting-period-demo.seeder';
 import { seedFixedAssetDemo } from './seed/fixed-asset-demo.seeder';
 import { seedCashTransferDemo } from './seed/cash-transfer-demo.seeder';
+import { seedCashBankReversalDemo } from './seed/cash-bank-reversal-demo.seeder';
 import { seedEmployeeAdvanceDemo } from './seed/employee-advance-demo.seeder';
 import { seedQuotationValidityDemo } from './seed/quotation-validity-demo.seeder';
 import { seedLicenseDemo } from './seed/license-demo.seeder';
@@ -132,6 +133,7 @@ export async function runSeeders(): Promise<void> {
 	await seedFixedAssetDemo();
 	// M09-15: Rp 20.000.000 deposited into CASH, then Rp 5.000.000 moved CASH -> BANK-BCA in November 2026 (dev only).
 	await seedCashTransferDemo();
+	await seedCashBankReversalDemo();
 	// M09-7: Fahri as an employee with an open task on PRJ-DEMO-001 + two submitted advances (one created by Aqim) (dev only).
 	await seedEmployeeAdvanceDemo();
 	// B-42: one draft invoice without a sales order (dev only, needs an active customer).

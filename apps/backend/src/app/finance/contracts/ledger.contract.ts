@@ -297,6 +297,15 @@ export const cashBankTransferSchema = z
 	});
 
 /**
+ * Cancelling a manual movement (M09-16). The 10-500 character rule lives in
+ * the service so the client gets its own translated message; this only
+ * bounds the payload.
+ */
+export const cashBankReversalSchema = z.object({
+	reason: z.string().max(2000),
+});
+
+/**
  * Window for the dashboard's cash in/out aggregate (M01, ERP-0113).
  *
  * @remarks

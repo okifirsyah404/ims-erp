@@ -373,6 +373,41 @@ const finance: Record<keyof typeof en, string> = {
 	'cashTransfer.sameAccount': 'Pilih akun tujuan yang berbeda dari akun asal.',
 	'cashTransfer.insufficient': 'Jumlah melebihi saldo akun asal.',
 	'cashTransfer.created': 'Dana berhasil dipindahkan',
+	/* M09-16: membatalkan mutasi manual yang salah (KF-K2) */
+	'cashBank.movementsHelp':
+		'Mutasi yang diposting ikut saldo. Mutasi manual atau pindah dana yang salah bisa dibatalkan dengan alasan (pindah dana sebagai satu pasangan); mutasi dari pembayaran, kuitansi, settlement, rekonsiliasi, atau pembayaran pajak dan gaji dibatalkan dari dokumennya.',
+	'cashBank.balanceAfterHint':
+		'Saldo akun tepat setelah mutasi ini diposting. Pembatalan kemudian mengembalikan saldo saat ini, tetapi tidak menulis ulang angka ini.',
+	'cashBank.status': 'Status',
+	'cashBank.status.draft': 'Draf',
+	'cashBank.status.posted': 'Diposting',
+	'cashBank.status.reversed': 'Dibatalkan',
+	'cashBank.statusHint.draft': 'Draf · belum masuk saldo.',
+	'cashBank.statusHint.posted':
+		'Diposting · ikut saldo akun. Langkah berikutnya: tidak ada; mutasi manual yang salah bisa dibatalkan dengan alasan.',
+	'cashBank.statusHint.reversed':
+		'Dibatalkan · tidak lagi ikut saldo; jurnalnya sudah dibalik. Langkah berikutnya: catat mutasi baru yang benar bila perlu.',
+	'cashBank.reversedDetail': 'Dibatalkan {{when}}. Alasan: {{reason}}',
+	'cashBank.reverse': 'Batalkan mutasi',
+	'cashBank.reverse.title': 'Batalkan mutasi {{code}}',
+	'cashBank.reverse.description':
+		'Jurnal pembalik diposting dan saldo akun dikembalikan. Pembatalan tidak bisa diurungkan; catat mutasi baru bila perlu.',
+	'cashBank.reverse.transferDescription':
+		'Ini salah satu kaki pindah dana: kedua kaki dibatalkan bersama, satu jurnal pembalik diposting, dan saldo kedua akun dikembalikan. Pembatalan tidak bisa diurungkan.',
+	'cashBank.reverse.confirm': 'Batalkan mutasi',
+	'cashBank.reverse.reasonHint':
+		'Wajib, {{min}} sampai {{max}} karakter. Jelaskan apa yang salah, misalnya nominal atau akun keliru.',
+	'cashBank.reverse.done': 'Mutasi dibatalkan',
+	'cashBank.source.payment': 'Pembayaran',
+	'cashBank.source.receipt': 'Kuitansi',
+	'cashBank.source.gatewaySettlement': 'Settlement gateway',
+	'cashBank.source.reconciliation': 'Rekonsiliasi bank',
+	'cashBank.source.taxPayment': 'Pembayaran pajak',
+	'cashBank.source.payrollPayment': 'Pembayaran gaji',
+	'cashBank.source.other': 'dokumen sumbernya',
+	'cashBank.source.cancelAt': 'Batalkan dari: {{source}}',
+	'cashBank.source.cancelAtHint':
+		'Mutasi ini dibuat oleh {{source}}. Batalkan dari dokumen tersebut supaya keduanya tetap sesuai.',
 	'accountType.bank': 'Bank',
 	'accountType.cash': 'Kas',
 	'accountType.ewallet': 'Dompet digital',

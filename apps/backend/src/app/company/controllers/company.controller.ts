@@ -20,7 +20,7 @@ const imageKind = (params: unknown): TCompanyImageKind => imageKindSchema.parse(
  * @remarks
  * Any organization member may read it, because every printed document needs
  * the letterhead. Saving needs `company:update`. Invoice bank accounts are not
- * served here: they live in `finance` (`/finance/cash-bank-accounts`).
+ * served here: they live in `finance` (`/finance/cash-banks/accounts`).
  */
 export class CompanyController {
 	static plugin() {

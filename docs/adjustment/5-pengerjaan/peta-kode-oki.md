@@ -55,6 +55,8 @@ belum Valid semua) · ✅ Selesai (sudah di `main` dan UAT Valid semua) ·
 Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 2026-11-29 dari riwayat merge dan file `uat/`.
 
+**Ringkasan 2026-12-01 (M09-16):** ✅ 6 dari 47 · 🧪 3 · 🔄 12 · ⬜ 25 · ❌ 1. M09-16 (ERP-0230; ERP-0229 dipakai M09-15) kode, test, seeder dan dokumen selesai, sudah disinkronkan dengan M09-15 di `main`: mutasi kas/bank manual dibatalkan dengan alasan (Dibatalkan, jurnal pembalik, saldo kembali, audit); pindah dana dibatalkan sebagai satu pasangan (Q19); mutasi dokumen lain diarahkan ke sumbernya; hak baru `cash_bank:reverse`; semua rute kas/bank pindah ke `/finance/cash-banks/*`; belum UAT browser (atas arahan Oki).
+
 **Ringkasan 2026-12-01 (M09-15):** ✅ 6 dari 47 · 🧪 3 · 🔄 11 · ⬜ 26 · ❌ 1. M09-15 (ERP-0229) kode, test, seeder dan dokumen selesai: Pindah dana antar akun kas/bank (satu jurnal, dua mutasi berpasangan `source_type 'cash_transfer'` + `source_id`, tanpa migrasi), kolom Akun dan lencana Pindah dana di tabel mutasi; UAT Valid lewat test + DB, browser tidak dijalankan atas permintaan.
 
 **Ringkasan 2026-12-01 (M06-14):** ✅ 6 dari 47 · 🧪 3 · 🔄 10 · ⬜ 27 · ❌ 1. M06-14 (ERP-0228) kode, test, seeder dan dokumen selesai: satu jalur penyusutan (POST manual, halaman dan menu Aset → Penyusutan dihapus; run bulanan mencakup semua aset register, mengkapitalisasi yang belum punya buku, mengadopsi entri tanpa jurnal, dan menyebut aset yang dilewati); belum UAT browser (atas permintaan).
@@ -94,7 +96,7 @@ Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 | 11 | [M09-15](#m09-15-pindah-dana-antar-kasbank-tinggi-kf-k1) | Pindah dana antar kas/bank | Tinggi | M09-2 | 🔄 #236 `feat/erp-0229-m09-15-cash-transfer` (ERP-0229), kode, test dan seeder selesai, **belum UAT browser** · [UAT](uat/M09-15.md) |
 | 12 | [M09-3](#m09-3-layar-pembayaran-pemasok-tinggi-ob3) | Layar pembayaran pemasok (baru) | Tinggi | M09-2, P7-1 | 🔄 #214 `feat/erp-0213-supplier-payment` (ERP-0213) · [UAT](uat/M09-3.md) Valid semua |
 | 13 | [M09-4](#m09-4-siapkan-dan-buka-kembali-periode-tinggi-ob4-ob6-ro1-ro4) | Siapkan dan buka kembali periode | Tinggi | P7-1, P7-4 | 🔄 #215 `feat/erp-0214-period-reopen` (ERP-0214) · [UAT](uat/M09-4.md) Valid semua |
-| 14 | [M09-16](#m09-16-batalkan-transaksi-kasbank-tinggi-kf-k2) | Batalkan transaksi kas/bank | Tinggi | P7-1 | ⬜ |
+| 14 | [M09-16](#m09-16-batalkan-transaksi-kasbank-tinggi-kf-k2) | Batalkan transaksi kas/bank | Tinggi | P7-1 | 🔄 `feat/erp-0230-m09-16-cash-bank-reverse` (ERP-0230), kode dan test selesai, **belum UAT browser** · [UAT](uat/M09-16.md) |
 | 15 | [M09-8](#m09-8-write-off-langsung-ke-beban-tinggi-ob10) | Write-off langsung ke beban | Tinggi | — | 🔄 #216 `feat/erp-0215-write-off-expense` (ERP-0215) · [UAT](uat/M09-8.md) Valid semua |
 | 16 | [M10-1](#m10-1-jenis-pajak-memakai-kosakata-server-tinggi-oc1) | Jenis pajak kosakata server | Tinggi | — | 🔄 #225 (draf) `feat/erp-0219-tax-type-vocabulary` (ERP-0219), kode dan test selesai, **belum UAT browser** · [UAT](uat/M10-1.md) |
 | 17 | [M10-2](#m10-2-hitung-ulang-catatan-pajak-draf-tinggi-oc2) | Hitung ulang catatan pajak draf | Tinggi | M10-1 | ⬜ |
@@ -1059,9 +1061,25 @@ Laporkan hanya: file yang diubah dan hasil test.
 |---|---|---|
 | skema | `docs.dbml` + `finance.schema.ts` | Kolom `reversal_reason`, `reversed_by`, `reversed_at` bila belum ada (dicek; kolom tidak terlihat di `:746-792`) |
 | backend | `src/app/finance/services/cash-bank.service.ts`, `src/app/finance/repositories/cash-bank.repository.ts` | `reverse(id, reason)` + jurnal pembalik lewat `posting.service.ts` |
-| backend | controller kas/bank | `POST /finance/cash-bank/transactions/:id/reverse` (`cash_bank:update` atau aksi baru) |
+| backend | controller kas/bank | ~~`POST /finance/cash-bank/transactions/:id/reverse` (`cash_bank:update` atau aksi baru)~~ → `POST /finance/cash-banks/transactions/:id/reverse` dengan aksi baru `cash_bank:reverse` (grill 01/12) |
 | web-admin | `components/finance/cash-bank-page.tsx`, `components/finance/reason-dialog.tsx` | Tombol Batalkan + alasan |
 | test | `test/finance/finance-flows.test.ts` | Pembalik, saldo, tolak dua kali |
+
+**File tambahan (grill 01/12, README langkah 2):**
+
+| Lapisan | Path | Perubahan |
+|---|---|---|
+| skema | `database/migrations/20261201034210_erp0230_cash_bank_reversal/` | 3 kolom + CHECK alasan wajib bila `reversed` |
+| backend | `contracts/cash-bank.repository.interface.ts`, `contracts/ledger.contract.ts`, `errors/ledger.errors.ts` | Metode repository baru, `cashBankReversalSchema`, 6 galat |
+| backend | `controllers/ledger.controller.ts`, `controllers/finance-operations.controller.ts` | Semua rute kas/bank pindah ke `/finance/cash-banks/{accounts,transactions}` tanpa alias (Q14/Q17) + rute pembatalan |
+| backend | `services/manual-journal.service.ts` | Layar Jurnal menolak membalik jurnal `cb:` dan `cbt:` (Q15, Q19) |
+| backend | `services/cash-bank.service.ts`, `repositories/cash-bank.repository.ts` | Pindah dana (M09-15) dibatalkan sebagai satu pasangan (Q19, setelah sinkron dengan `main`) |
+| bersama (K11) | `packages/common/src/authorization/erp-permissions.ts`; `drizzle/schemas/audit.schema.ts`, `app/audit/contracts/audit.repository.interface.ts` | Aksi `cash_bank:reverse` (Pemilik, Keuangan); aksi audit `cash_bank_transaction.reversed` |
+| web-admin | `lib/finance-api.ts`, `lib/dashboard-api.ts`, `components/sidebar/nav-config.ts`, `routes/_authed/admin/audit/index.tsx` | Rute baru, `reverseCashBankTransaction`, keterangan menu, aksi audit |
+| locale | `packages/locales` `finance`, `nav`, `admin`, `api` (en/id), `locale-parity.test.ts` | Teks layar dan bantuan RF-28–RF-34 |
+| seeder | `database/seeders/seed/cash-bank-reversal-demo.seeder.ts`, `database/seeders/index.ts` | `SEED-M0916-01` Diposting, `SEED-M0916-02` Dibatalkan |
+| test | `test/authorization/dashboard-aggregates.test.ts` | Rute ringkasan kas baru |
+| docs | `docs/architecture/role-permission.md` | Dibuat ulang (853 rute setelah sinkron) |
 
 - **Skema/migrasi:** ya bila kolom alasan ditambah; `docs.dbml` dulu.
 - **Test:** di atas.
@@ -1070,15 +1088,15 @@ Laporkan hanya: file yang diubah dan hasil test.
   2. Transaksi dari pembayaran/kuitansi tidak bisa dibatalkan di sini (diarahkan ke sumbernya; dicek saat desain).
 - **Bergantung pada:** P7-1.
 
-**Progres:** ⬜ Belum
+**Progres:** 🔄 Dikerjakan · `feat/erp-0230-m09-16-cash-bank-reverse` (ERP-0230)
 
-- [ ] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
-- [ ] Kode + test sesuai "File yang diubah"
-- [ ] Locale `en`/`id` + teks bantuan RF-28–RF-34
-- [ ] Seeder diperbarui dan dijalankan dua kali (A-10)
-- [ ] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
-- [ ] UAT [`uat/M09-16.md`](uat/M09-16.md) Valid semua, perbaikan tertutup
-- [ ] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [x] Gate 1/2 dijalankan (grill 01/12, 18 pertanyaan; jawaban di `catatan-progres.md` dan `uat/M09-16.md`)
+- [x] Kode + test sesuai "File yang diubah" (+ file tambahan di atas)
+- [x] Locale `en`/`id` + teks bantuan RF-28–RF-34 (RF-33 tidak disentuh)
+- [x] Seeder diperbarui dan dijalankan dua kali (A-10): 2/1 lalu 0/0 di database buangan
+- [x] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` OK)
+- [ ] UAT [`uat/M09-16.md`](uat/M09-16.md) Valid semua, perbaikan tertutup: **langkah 1–8 belum UAT browser** (atas arahan Oki)
+- [x] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
 - [ ] PR di-merge ke `main`: #…
 
 **Prompt AI (salin):**

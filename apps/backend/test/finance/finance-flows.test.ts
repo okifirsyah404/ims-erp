@@ -22,6 +22,7 @@ import type {
 import { PostingService } from '../../src/app/finance/services/posting.service';
 import { OpeningBalanceService } from '../../src/app/finance/services/opening-balance.service';
 import { CashBankService } from '../../src/app/finance/services/cash-bank.service';
+import { ManualJournalService } from '../../src/app/finance/services/manual-journal.service';
 import {
 	CashBankAccountInactiveError,
 	CashBankAccountNotFoundError,
@@ -29,6 +30,11 @@ import {
 	CashBankLinkRequiredError,
 	CashBankTransferSameAccountError,
 	CashBankTransferSameLedgerError,
+	CashBankReversalReasonRequiredError,
+	CashBankReverseFromSourceError,
+	CashBankTransactionAlreadyReversedError,
+	CashBankTransactionReconciledError,
+	JournalReverseViaCashBankError,
 	JournalUnbalancedError,
 	OpeningBalanceAlreadyPostedError,
 } from '../../src/app/finance/errors/ledger.errors';
@@ -100,6 +106,10 @@ function makeHarness() {
 	const cashTxRows: TCashBankTransactionSelect[] = [];
 	const links = new Map<string, TBankAccountLinkSelect>();
 	const lockCalls: string[][] = [];
+	/** Movement ids matched in a bank reconciliation (M09-16 guard). */
+	const matchedTxIds = new Set<string>();
+	/** Audit rows written inside the reversal transaction. */
+	const auditRows: Array<{ input: Record<string, unknown>; tx: unknown }> = [];
 	let entrySeq = 0;
 	let lineSeq = 0;
 	let obSeq = 0;
@@ -155,7 +165,10 @@ function makeHarness() {
 				journalLinesRows.push(created);
 				return created;
 			}),
-		markReversed: async () => {},
+		markReversed: async (_o: string, id: string, reversalId: string) => {
+			const entry = entries.get(id);
+			if (entry) Object.assign(entry, { status: 'reversed', reversedByEntryId: reversalId });
+		},
 		// opening balances
 		listOpeningBalances: async () => [...openingRows.values()],
 		findOpeningBalanceByAccountAndDate: async (
@@ -265,6 +278,26 @@ function makeHarness() {
 			cashTxRows.push(created);
 			return created;
 		},
+		findCashBankTransactionById: async (_o: string, id: string) =>
+			cashTxRows.find((r) => r.id === id) ?? null,
+		listCashBankTransactionsBySource: async (_o: string, sourceType: string, sourceId: string) =>
+			cashTxRows.filter((r) => r.sourceType === sourceType && r.sourceId === sourceId),
+		markCashBankTransactionReversed: async (
+			_o: string,
+			id: string,
+			reversal: { reason: string; reversedBy: string; reversedAt: Date },
+		) => {
+			const row = cashTxRows.find((r) => r.id === id && r.status === 'posted');
+			if (!row) return null;
+			Object.assign(row, {
+				status: 'reversed',
+				reversalReason: reversal.reason,
+				reversedBy: reversal.reversedBy,
+				reversedAt: reversal.reversedAt,
+			});
+			return row;
+		},
+		isCashBankTransactionMatched: async (_o: string, id: string) => matchedTxIds.has(id),
 		paginateTransactions: async () => ({
 			data: [...cashTxRows.values()],
 			meta: {
@@ -296,18 +329,32 @@ function makeHarness() {
 		repo as never,
 		posting,
 	);
+	const audit = {
+		recordInTx: async (input: Record<string, unknown>, auditTx: unknown) => {
+			auditRows.push({ input, tx: auditTx });
+		},
+	};
 	const cashBank = new CashBankService(
 		{ transaction: async (fn: (tx: never) => unknown) => fn(tx) } as unknown as BunSQLDatabase,
 		repo as never,
 		repo as never,
 		posting,
 		numbering,
+		repo as never,
+		audit as never,
+	);
+	const manualJournals = new ManualJournalService(
+		{ run: async (fn: (tx: never) => unknown) => fn(tx) } as never,
+		repo as never,
+		posting,
+		{ record: async () => {}, recordInTx: async () => {} } as never,
 	);
 
 	return {
 		posting,
 		opening,
 		cashBank,
+		manualJournals,
 		entries,
 		journalLinesRows,
 		openingRows,
@@ -315,6 +362,9 @@ function makeHarness() {
 		cashTxRows,
 		links,
 		lockCalls,
+		matchedTxIds,
+		auditRows,
+		tx,
 	};
 }
 
@@ -533,6 +583,75 @@ describe('CashBankService.transfer (M09-15)', () => {
 		expect(h.cashAccounts.get(bankId)!.currentBalance).toBe(AMOUNT);
 	});
 
+	/* M09-16 Q19: a wrong transfer is cancelled as one pair. */
+	const TRANSFER_REASON = 'Salah akun tujuan, seharusnya Mandiri';
+
+	test('cancelling either leg cancels both, restores both balances and mirrors the one journal', async () => {
+		const result = await transfer();
+		const reversed = await h.cashBank.reverse(ctx, result.in.id, { reason: TRANSFER_REASON });
+
+		expect(reversed.id).toBe(result.in.id);
+		const legs = h.cashTxRows.filter((row) => row.sourceId === result.transferId);
+		expect(legs.map((leg) => leg.status)).toEqual(['reversed', 'reversed']);
+		for (const leg of legs) expect(leg.reversalReason).toBe(TRANSFER_REASON);
+		expect(h.cashAccounts.get(cashId)!.currentBalance).toBe(DEPOSIT);
+		expect(h.cashAccounts.get(bankId)!.currentBalance).toBe(0);
+
+		const original = [...h.entries.values()].find(
+			(e) => e.idempotencyKey === `cbt:${result.transferId}`,
+		)!;
+		expect(original.status).toBe('reversed');
+		const mirror = [...h.entries.values()].find((e) => e.reversesEntryId === original.id)!;
+		const lines = h.journalLinesRows.filter((l) => l.journalEntryId === mirror.id);
+		expect(lines.find((l) => l.accountId === 'acc-cash-gl')!.debit).toBe(AMOUNT);
+		expect(lines.find((l) => l.accountId === 'acc-bank-gl')!.credit).toBe(AMOUNT);
+
+		expect(h.auditRows).toHaveLength(1);
+		expect(h.auditRows[0]!.input).toMatchObject({
+			action: 'cash_bank_transaction.reversed',
+			targetId: result.in.id,
+			meta: { transferId: result.transferId, reason: TRANSFER_REASON },
+		});
+		await expect(
+			h.cashBank.reverse(ctx, result.out.id, { reason: TRANSFER_REASON }),
+		).rejects.toThrow(CashBankTransactionAlreadyReversedError);
+	});
+
+	test('refuses to cancel a transfer whose destination money was already spent', async () => {
+		const result = await transfer();
+		await h.cashBank.postMovement(ctx, {
+			cashBankAccountId: bankId,
+			transactionDate: '2026-01-16',
+			direction: 'out',
+			amount: AMOUNT,
+			description: null,
+			referenceNumber: null,
+			counterpartAccountId: 'acc-sales',
+		});
+		await expect(
+			h.cashBank.reverse(ctx, result.out.id, { reason: TRANSFER_REASON }),
+		).rejects.toThrow(CashBankInsufficientFundsError);
+		expect(h.cashTxRows.filter((row) => row.status === 'reversed')).toHaveLength(0);
+	});
+
+	test('refuses to cancel a transfer when one leg is reconciled', async () => {
+		const result = await transfer();
+		h.matchedTxIds.add(result.in.id);
+		await expect(
+			h.cashBank.reverse(ctx, result.out.id, { reason: TRANSFER_REASON }),
+		).rejects.toThrow(CashBankTransactionReconciledError);
+	});
+
+	test('the journal screen refuses to reverse a transfer journal on its own', async () => {
+		const result = await transfer();
+		const entry = [...h.entries.values()].find(
+			(e) => e.idempotencyKey === `cbt:${result.transferId}`,
+		)!;
+		await expect(
+			h.manualJournals.reverse(ctx, entry.id, { reason: TRANSFER_REASON }),
+		).rejects.toThrow(JournalReverseViaCashBankError);
+	});
+
 	test('writes an out leg and an in leg sharing the transfer id, description and reference', async () => {
 		const result = await transfer({ referenceNumber: 'SLIP-001' });
 		const legs = h.cashTxRows.filter((row) => row.sourceType === 'cash_transfer');
@@ -619,5 +738,174 @@ describe('CashBankService.transfer (M09-15)', () => {
 		expect(h.cashAccounts.get(cashId)!.currentBalance).toBe(DEPOSIT);
 		expect(h.cashAccounts.get(bankId)!.currentBalance).toBe(0);
 		expect([...h.entries.values()].some((e) => e.sourceType === 'cash_transfer')).toBe(false);
+	});
+});
+
+/* M09-16 (KF-K2): cancelling a wrong manual cash/bank movement. */
+describe('CashBankService.reverse', () => {
+	let h: ReturnType<typeof makeHarness>;
+	const REASON = 'Nominal salah ketik, seharusnya 100.000';
+
+	beforeEach(async () => {
+		h = makeHarness();
+		await h.cashBank.createAccount(ctx, {
+			code: 'BCA-01',
+			name: 'BCA Operational',
+			accountType: 'bank',
+			openingBalance: 0,
+		});
+		h.links.set(accountId(), {
+			id: 'bal-x',
+			organizationId: ORG,
+			cashBankAccountId: accountId(),
+			chartOfAccountId: 'acc-cash-gl',
+			isActive: true,
+			createdAt: new Date(),
+			updatedAt: new Date(),
+			deletedAt: null,
+		} as TBankAccountLinkSelect);
+	});
+
+	const accountId = () => [...h.cashAccounts.keys()][0]!;
+	const balance = () => h.cashAccounts.get(accountId())!.currentBalance;
+
+	const post = (
+		direction: 'in' | 'out',
+		amount: number,
+		extra: { sourceType?: string; sourceId?: string | null } = {},
+	) =>
+		h.cashBank.postMovement(ctx, {
+			cashBankAccountId: accountId(),
+			transactionDate: '2026-01-10',
+			direction,
+			amount,
+			description: null,
+			referenceNumber: null,
+			counterpartAccountId: direction === 'in' ? 'acc-capital' : 'acc-sales',
+			...extra,
+		});
+
+	test('a new manual movement stores its source on the row', async () => {
+		const movement = await post('in', 1_000_000);
+		expect(movement.sourceType).toBe('cash_bank_transaction');
+		expect(movement.sourceId).toBeNull();
+	});
+
+	test('cancels a manual movement: reversed with reason, mirrored journal, balance restored, audited', async () => {
+		await post('in', 5_000_000);
+		const wrong = await post('out', 1_000_000);
+		expect(balance()).toBe(4_000_000);
+
+		const reversed = await h.cashBank.reverse(ctx, wrong.id, { reason: `  ${REASON}  ` });
+
+		expect(reversed.status).toBe('reversed');
+		expect(reversed.reversalReason).toBe(REASON);
+		expect(reversed.reversedBy).toBe(ACTOR);
+		expect(reversed.reversedAt).toBeInstanceOf(Date);
+		expect(balance()).toBe(5_000_000);
+
+		// Original journal is reversed, its mirror swaps the sides.
+		const original = [...h.entries.values()].find(
+			(e) => e.idempotencyKey === `cb:${accountId()}:${wrong.code}`,
+		)!;
+		expect(original.status).toBe('reversed');
+		const mirror = [...h.entries.values()].find((e) => e.reversesEntryId === original.id)!;
+		expect(mirror.status).toBe('posted');
+		expect(mirror.sourceType).toBe('journal_reversal');
+		const mirrorLines = h.journalLinesRows.filter((l) => l.journalEntryId === mirror.id);
+		expect(mirrorLines.find((l) => l.accountId === 'acc-cash-gl')!.debit).toBe(1_000_000);
+		expect(mirrorLines.find((l) => l.accountId === 'acc-sales')!.credit).toBe(1_000_000);
+
+		// One audit row, written on the reversal's transaction.
+		expect(h.auditRows).toHaveLength(1);
+		expect(h.auditRows[0]!.tx).toBe(h.tx);
+		expect(h.auditRows[0]!.input).toMatchObject({
+			action: 'cash_bank_transaction.reversed',
+			targetType: 'cash_bank_transaction',
+			targetId: wrong.id,
+			organizationId: ORG,
+			meta: { code: wrong.code, reason: REASON, amount: 1_000_000, direction: 'out' },
+		});
+	});
+
+	test('refuses a second cancellation', async () => {
+		const movement = await post('in', 1_000_000);
+		await h.cashBank.reverse(ctx, movement.id, { reason: REASON });
+		await expect(
+			h.cashBank.reverse(ctx, movement.id, { reason: REASON }),
+		).rejects.toThrow(CashBankTransactionAlreadyReversedError);
+		expect(balance()).toBe(0);
+		expect(h.auditRows).toHaveLength(1);
+	});
+
+	test('refuses a reason shorter than 10 characters or longer than 500', async () => {
+		const movement = await post('in', 1_000_000);
+		await expect(
+			h.cashBank.reverse(ctx, movement.id, { reason: '  salah   ' }),
+		).rejects.toThrow(CashBankReversalReasonRequiredError);
+		await expect(
+			h.cashBank.reverse(ctx, movement.id, { reason: 'x'.repeat(501) }),
+		).rejects.toThrow(CashBankReversalReasonRequiredError);
+		expect(h.cashTxRows[0]!.status).toBe('posted');
+	});
+
+	test('refuses a movement produced by another document (UAT 2)', async () => {
+		const fromPayment = await post('in', 1_000_000, { sourceType: 'payment', sourceId: 'pay-1' });
+		expect(fromPayment.sourceType).toBe('payment');
+		await expect(
+			h.cashBank.reverse(ctx, fromPayment.id, { reason: REASON }),
+		).rejects.toThrow(CashBankReverseFromSourceError);
+		expect(balance()).toBe(1_000_000);
+	});
+
+	test('a pre-M09-16 row without a source is judged by its journal', async () => {
+		const legacy = await post('in', 1_000_000, { sourceType: 'receipt', sourceId: 'rcp-1' });
+		// Rows written before M09-16 carry no source on the movement itself.
+		legacy.sourceType = null;
+		await expect(
+			h.cashBank.reverse(ctx, legacy.id, { reason: REASON }),
+		).rejects.toThrow(CashBankReverseFromSourceError);
+
+		const manualLegacy = await post('in', 2_000_000);
+		manualLegacy.sourceType = null;
+		const reversed = await h.cashBank.reverse(ctx, manualLegacy.id, { reason: REASON });
+		expect(reversed.status).toBe('reversed');
+		expect(balance()).toBe(1_000_000);
+	});
+
+	test('refuses a movement matched in a bank reconciliation', async () => {
+		const movement = await post('in', 1_000_000);
+		h.matchedTxIds.add(movement.id);
+		await expect(
+			h.cashBank.reverse(ctx, movement.id, { reason: REASON }),
+		).rejects.toThrow(CashBankTransactionReconciledError);
+	});
+
+	test('refuses when cancelling would leave the balance negative', async () => {
+		const deposit = await post('in', 1_000_000);
+		await post('out', 800_000);
+		await expect(
+			h.cashBank.reverse(ctx, deposit.id, { reason: REASON }),
+		).rejects.toThrow(CashBankInsufficientFundsError);
+		expect(balance()).toBe(200_000);
+	});
+
+	test('refuses a movement on an inactive account', async () => {
+		const movement = await post('in', 1_000_000);
+		h.cashAccounts.get(accountId())!.isActive = false;
+		await expect(
+			h.cashBank.reverse(ctx, movement.id, { reason: REASON }),
+		).rejects.toThrow(CashBankAccountInactiveError);
+	});
+
+	test('the journal screen refuses to reverse a cash/bank journal on its own', async () => {
+		const movement = await post('in', 1_000_000);
+		const entry = [...h.entries.values()].find(
+			(e) => e.idempotencyKey === `cb:${accountId()}:${movement.code}`,
+		)!;
+		await expect(
+			h.manualJournals.reverse(ctx, entry.id, { reason: REASON }),
+		).rejects.toThrow(JournalReverseViaCashBankError);
+		expect(entry.status).toBe('posted');
 	});
 });

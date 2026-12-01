@@ -6,7 +6,7 @@ import { Badge } from '@ims-erp/ui/components/badge';
 import { Button } from '@ims-erp/ui/components/button';
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@ims-erp/ui/components/card';
 import type { CellData, ColumnDef } from '@tanstack/react-table';
-import { ArrowLeftRight, ArrowRightLeft, Landmark, Pencil, Plus, Receipt, Users } from 'lucide-react';
+import { ArrowLeftRight, ArrowRightLeft, Info, Landmark, Pencil, Plus, Receipt, Undo2, Users } from 'lucide-react';
 import { DataTable } from '@/components/data-table/data-table';
 import type { DataTableFeatures } from '@/components/data-table/data-table-features';
 import { RowActions } from '@/components/data-table/row-actions';
@@ -24,6 +24,7 @@ import {
 	createCashBankAccount,
 	type TCashBankAccount,
 	type TCashBankTransaction,
+	reverseCashBankTransaction,
 	updateCashBankAccount,
 } from '@/lib/finance-api';
 import { formatAmount } from '@/lib/format';
@@ -32,10 +33,18 @@ import { useAccountLabels } from './account-picker';
 import { CashBankMovementDialog } from './cash-bank-movement-dialog';
 import { CashTransferDialog } from './cash-transfer-dialog';
 import { GatewaySettlementDialog } from './gateway-settlement-dialog';
+import { ReasonDialog } from './reason-dialog';
 import { TaxPaymentDialog } from './tax-payment-dialog';
 
 const PAGE_SIZE = 20;
 const ACCOUNT_PAGE_SIZE = 20;
+
+/** Cancellation reason bounds; the server enforces the same (M09-16). */
+const REVERSAL_REASON_MIN = 10;
+const REVERSAL_REASON_MAX = 500;
+
+/** `source_type` of a manual movement, the only kind cancelled here. */
+const MANUAL_SOURCE = 'cash_bank_transaction';
 
 const formatMoney = (minor: number) => formatAmount(minor);
 
@@ -47,6 +56,49 @@ const CASH_TYPE_KEYS = {
 	clearing: 'finance:accountType.clearing',
 } as const;
 
+/** Status badge label and its meaning + next step (RF-32). */
+const MOVEMENT_STATUS = {
+	draft: {
+		label: 'finance:cashBank.status.draft',
+		hint: 'finance:cashBank.statusHint.draft',
+		variant: 'outline',
+	},
+	posted: {
+		label: 'finance:cashBank.status.posted',
+		hint: 'finance:cashBank.statusHint.posted',
+		variant: 'secondary',
+	},
+	reversed: {
+		label: 'finance:cashBank.status.reversed',
+		hint: 'finance:cashBank.statusHint.reversed',
+		variant: 'destructive',
+	},
+} as const;
+
+/** Readable name of the document that produced a non-manual movement. */
+const SOURCE_LABEL_KEYS: Record<string, 'finance:cashBank.source.payment' | 'finance:cashBank.source.receipt' | 'finance:cashBank.source.gatewaySettlement' | 'finance:cashBank.source.reconciliation' | 'finance:cashBank.source.taxPayment' | 'finance:cashBank.source.payrollPayment'> = {
+	payment: 'finance:cashBank.source.payment',
+	payment_void: 'finance:cashBank.source.payment',
+	receipt: 'finance:cashBank.source.receipt',
+	gateway_settlement: 'finance:cashBank.source.gatewaySettlement',
+	gateway_settlement_fee: 'finance:cashBank.source.gatewaySettlement',
+	bank_statement: 'finance:cashBank.source.reconciliation',
+	tax_payment: 'finance:cashBank.source.taxPayment',
+	ppn_settlement: 'finance:cashBank.source.taxPayment',
+	payroll_payment: 'finance:cashBank.source.payrollPayment',
+};
+
+/**
+ * Whether the page offers the cancel action: movements made in Cash & Bank
+ * itself, i.e. manual ones and fund transfers (cancelled as one pair).
+ * Rows written before M09-16 have no source; the server decides those from
+ * their journal.
+ */
+const isCancellableHere = (row: TCashBankTransaction) =>
+	row.sourceType === null ||
+	row.sourceType === MANUAL_SOURCE ||
+	row.sourceType === CASH_TRANSFER_SOURCE;
+
 /** Cash & bank: accounts with GL links + movement ledger (F3). */
 export function CashBankPage() {
 	const { t } = useTranslation(['finance', 'common']);
@@ -54,6 +106,8 @@ export function CashBankPage() {
 	const canRead = usePermission('cash_bank.read');
 	const canCreate = usePermission('cash_bank.create');
 	const canUpdate = usePermission('cash_bank.update');
+	const canReverse = usePermission('cash_bank.reverse');
+	const [reversing, setReversing] = useState<TCashBankTransaction | null>(null);
 	const [settling, setSettling] = useState(false);
 	const [payingTax, setPayingTax] = useState(false);
 	const [payingPayroll, setPayingPayroll] = useState(false);
@@ -138,6 +192,17 @@ export function CashBankPage() {
 		onSuccess: async () => {
 			toast.success(t('finance:cashBank.updated'));
 			setEditing(null);
+			invalidate();
+		},
+		onError: (mutationError: Error) => toast.error(mutationError.message),
+	});
+
+	const reverseMovement = useMutation({
+		mutationFn: ({ id, reason }: { id: string; reason: string }) =>
+			reverseCashBankTransaction(id, reason),
+		onSuccess: async () => {
+			toast.success(t('finance:cashBank.reverse.done'));
+			setReversing(null);
 			invalidate();
 		},
 		onError: (mutationError: Error) => toast.error(mutationError.message),
@@ -286,7 +351,12 @@ export function CashBankPage() {
 			},
 			{
 				id: 'balanceAfter',
-				header: t('finance:cashBank.balanceAfter'),
+				header: () => (
+					<span className='inline-flex items-center gap-1' title={t('finance:cashBank.balanceAfterHint')}>
+						{t('finance:cashBank.balanceAfter')}
+						<Info className='size-3.5 text-muted-foreground' aria-hidden />
+					</span>
+				),
 				meta: { align: 'right' },
 				cell: ({ row }) => formatMoney(row.original.balanceAfter),
 			},
@@ -296,8 +366,76 @@ export function CashBankPage() {
 				meta: { cellClassName: 'max-w-72 truncate' },
 				cell: ({ row }) => row.original.description ?? t('finance:common.none'),
 			},
+			{
+				id: 'status',
+				header: t('finance:cashBank.status'),
+				cell: ({ row }) => {
+					const status = MOVEMENT_STATUS[row.original.status] ?? MOVEMENT_STATUS.posted;
+					const detail =
+						row.original.status === 'reversed' && row.original.reversalReason
+							? t('finance:cashBank.reversedDetail', {
+									when: row.original.reversedAt
+										? new Date(row.original.reversedAt).toLocaleString()
+										: t('finance:common.none'),
+									reason: row.original.reversalReason,
+								})
+							: null;
+					return (
+						<Badge
+							variant={status.variant}
+							title={detail ? `${t(status.hint)}\n${detail}` : t(status.hint)}
+						>
+							{t(status.label)}
+						</Badge>
+					);
+				},
+			},
+			...(canReverse
+				? [
+						{
+							id: 'actions',
+							header: () => <span className='sr-only'>{t('finance:common.actions')}</span>,
+							meta: { align: 'right' },
+							cell: ({ row }) => {
+								const movement = row.original;
+								if (movement.status !== 'posted') {
+									return <span className='text-xs text-muted-foreground'>—</span>;
+								}
+								if (!isCancellableHere(movement)) {
+									const source = t(
+										SOURCE_LABEL_KEYS[movement.sourceType ?? ''] ??
+											'finance:cashBank.source.other',
+									);
+									return (
+										<span
+											className='text-xs text-muted-foreground'
+											title={t('finance:cashBank.source.cancelAtHint', { source })}
+										>
+											{t('finance:cashBank.source.cancelAt', { source })}
+										</span>
+									);
+								}
+								return (
+									<RowActions
+										label={t('finance:common.actions')}
+										disabled={reverseMovement.isPending}
+										actions={[
+											{
+												key: 'reverse',
+												label: t('finance:cashBank.reverse'),
+												icon: Undo2,
+												destructive: true,
+												onSelect: () => setReversing(movement),
+											},
+										]}
+									/>
+								);
+							},
+						} satisfies ColumnDef<DataTableFeatures, TCashBankTransaction, CellData>,
+					]
+				: []),
 		],
-		[accountById, t],
+		[accountById, canReverse, reverseMovement.isPending, t],
 	);
 
 	if (!canRead) {
@@ -401,7 +539,9 @@ export function CashBankPage() {
 			<Card>
 				<CardHeader>
 					<CardTitle>{t('finance:cashBank.movements')}</CardTitle>
-					<CardDescription>{t('finance:cashBank.glLinkRequired')}</CardDescription>
+					<CardDescription>
+						{t('finance:cashBank.glLinkRequired')} {t('finance:cashBank.movementsHelp')}
+					</CardDescription>
 					{canCreate ? (
 						<CardAction className='flex gap-2'>
 							<Button size='sm' variant='outline' onClick={() => setTransferOpen(true)}>
@@ -444,6 +584,28 @@ export function CashBankPage() {
 					submitting={createAccount.isPending}
 					onClose={() => setCreating(false)}
 					onSave={(values) => void createAccount.mutateAsync(values)}
+				/>
+			) : null}
+
+			{reversing ? (
+				<ReasonDialog
+					title={t('finance:cashBank.reverse.title', { code: reversing.code })}
+					description={
+						reversing.sourceType === CASH_TRANSFER_SOURCE
+							? t('finance:cashBank.reverse.transferDescription')
+							: t('finance:cashBank.reverse.description')
+					}
+					confirmLabel={t('finance:cashBank.reverse.confirm')}
+					minLength={REVERSAL_REASON_MIN}
+					hint={t('finance:cashBank.reverse.reasonHint', {
+						min: REVERSAL_REASON_MIN,
+						max: REVERSAL_REASON_MAX,
+					})}
+					submitting={reverseMovement.isPending}
+					onClose={() => setReversing(null)}
+					onConfirm={(reason) =>
+						reverseMovement.mutate({ id: reversing.id, reason })
+					}
 				/>
 			) : null}
 
