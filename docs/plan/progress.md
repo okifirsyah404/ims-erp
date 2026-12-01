@@ -12,6 +12,42 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-02 - User guide site: skeleton and book 0 (NM-8a, ERP-0247)
+
+**Scope.** NM-8 (step 12) started early at Dafrin's request: a user guide per
+role (POV). Tool chosen after comparing Zudoku, VitePress and Starlight:
+**Starlight**, because the repo already runs Astro 7 under Bun
+(`web-landing`, `web-customer-portal`), Indonesian UI strings ship built in,
+and Pagefind search needs no external service. No PDF export (Dafrin,
+2026-12-02). Branch `feat/user-guide-starlight` from `main` (`7e53aea1`).
+No backend, schema, locale or seeder change; `docs/database/` untouched.
+
+**Changes.** New workspace app `apps/user-guide` (`@astrojs/starlight`
+0.43.2, peer `astro ^7.2.10`; single-language root locale `id`; sidebar
+groups per book via `items: [{ autogenerate }]`; port 4323; root script
+`dev:guide`). Content: home page with 10 book cards; book 0 "Mulai di sini"
+(sign-in and errors, main layout, account/language/theme, notifications,
+employee portal, roles, glossary) with screenshots taken by Playwright from
+web-admin and the employee portal with seeded accounts; a planned-chapter
+page for each other book. `src/content/i18n/id.json` adds the Pagefind
+strings Starlight lacks for Indonesian. Docs: peta NM-8a entry + AI prompt for
+the next books, `rancangan-serah-terima.md` NM-8 form, `docs/adjustment`
+README step 12, `docs/user-guide/README.md`, runbook row.
+
+**Checks.** `apps/user-guide`: `bun run build` 18 pages and a Pagefind
+index; `bun run check` (`astro check`) 0 errors, 0 warnings, 0 hints.
+
+**UAT** `docs/adjustment/5-pengerjaan/uat/NM-8a.md`, 4/4 Valid
+(Playwright): Indonesian UI, book 0 pages with steps and screenshots, search
+"kata sandi" returns "2 hasil untuk kata sandi", other books show their
+planned chapters. Fixed during the test: NM-8a-F1 (search texts in English),
+NM-8a-F2 (sidebar autogenerate format changed in Starlight 0.39).
+
+**Noted, out of scope.** The web-admin login page shows an empty image frame
+on the dev database (`/hero.png` missing, no onboarding image uploaded).
+
+**Next.** Book by book (NM-8b onward), Dafrin's modules first.
+
 ## 2026-12-02 - M09-19 travel costs: advance settlement, receipts, claims, limits (ERP-0246)
 
 **Scope.** Oki task M09-19 (BP-1..BP-6). Branch

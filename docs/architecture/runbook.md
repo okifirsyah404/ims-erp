@@ -29,6 +29,7 @@ Environment is loaded per-workspace from `.env` (the backend uses
 | `bun run build` | repo root / `apps/web-admin` | ✅ verified 2026-10-29/30 (web-admin tsc + vite) |
 | `bun run dev:website` / `bun run dev:portal` | repo root | proposed — the public website (`@ims-erp/web-landing`, :4321) and the customer portal (`@ims-erp/web-customer-portal`, :4322) in `apps/`, moved in 2026-11-15; their `astro check` (0 errors) and `astro build` were verified the same day, dev servers not started here |
 | `bun run dev:employee` | repo root | ✅ verified 2026-11-25 (build only) — the employee portal (`@ims-erp/web-employee`, :5174; web-admin keeps :5173). `vite build` and `tsc -p tsconfig.app.json --noEmit` clean; the dev server was not started |
+| `bun run dev:guide` | repo root | ✅ verified 2026-12-02 — the user guide site (`@ims-erp/user-guide`, Astro + Starlight, :4323). `bun run build` (18 pages + Pagefind index) and `bun run check` (`astro check`, 0 errors) inside `apps/user-guide`; `astro preview` served on :4323 |
 | `bun run typecheck` | repo root | ✅ verified 2026-11-15 — 6/6 turbo tasks, including `astro check` of `@ims-erp/web-landing` (167 files) and `@ims-erp/web-customer-portal` (147 files), 0 errors each |
 
 ## Checks

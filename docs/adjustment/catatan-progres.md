@@ -3788,3 +3788,11 @@ lolos.
 - UAT `uat/M09-19.md`: skenario 1-3 dijalankan lewat service nyata di
   database sekali pakai dan S3 lokal; tampilan layar belum diuji di browser
   (dicatat atas arahan). Setelah merge status 🧪.
+## 2026-12-02 - NM-8a situs panduan pengguna
+
+- ERP-0247. Panduan pengguna dibuat sebagai situs `apps/user-guide`
+  (Starlight, Bahasa Indonesia, ada pencarian), satu buku per peran. Tahap
+  pertama: kerangka 10 buku dan Buku 0 "Mulai di sini" (masuk, tampilan
+  utama, akun, notifikasi, portal karyawan, peran, istilah) dengan
+  tangkapan layar asli. Tanpa ekspor PDF. Buku lain menyusul bertahap,
+  modul Dafrin dulu. Jalankan dengan `bun run dev:guide` (port 4323).
