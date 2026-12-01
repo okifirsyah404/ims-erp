@@ -72,6 +72,12 @@ describe('locale values', () => {
 			// "Email" and "Status" are the same word in Indonesian.
 			'employee:profile.email',
 			'employee:profile.status',
+			// M12-12: audit metadata keys that read the same in Indonesian.
+			'admin:audit.metaKey.email',
+			'admin:audit.metaKey.status',
+			'admin:audit.metaKey.format',
+			'admin:audit.metaKey.sku',
+			'admin:audit.metaKey.total',
 			// List export headers (M12-16-D): the same words in Indonesian.
 			'api:export.column.email',
 			'api:export.column.status',

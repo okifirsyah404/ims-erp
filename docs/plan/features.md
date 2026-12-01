@@ -1151,6 +1151,13 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   Verified: backend 1896, locales 110, lint 0 errors, tsc, seed twice.
   **Browser UAT not done.** Draft PR #222.
 
+- ERP-0232 M12-SISA remaining M12 fixes (2026-12-01, **done**, branch
+  `feat/erp-0232-m12-sisa`): the Audit Log covers every module (all 115
+  actions labelled and searchable, target types and details readable) and
+  its dates are Jakarta days; a wrong username at sign-in is answered in
+  Indonesian; the invitation claim page no longer suggests hyphens in a
+  username.
+
 - ERP-0231 M09-18 freelance wage payment (2026-12-01, **in progress**,
   branch `feat/erp-0231-m09-18-freelance-wage`): Finance pays a freelancer
   from the freelance pay recap in one click. A daily freelancer is paid for
