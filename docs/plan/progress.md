@@ -113,6 +113,17 @@ erp0230, erp0231). `docs/database/` reviewed and unchanged.
   `Accept-Language`; it now sends `currentLanguage()`. tsc exit 0, web-admin
   `bun test` 269/0, `bunx oxlint` clean.
 
+- M06-2 (ERP-0218): browser UAT 5/5 Valid. Agus: approve and issue of his
+  own `PJM-SEED-002` refused 403 with the K1 messages; Aqim approves his own
+  `PJM-SEED-003` → audit "Peminjaman disetujui" `self_approved: true` badge
+  "Disetujui oleh pembuat"; Agus's approval of BRW-202612-0004 and direct
+  issue of Fahri's BRW-202612-0001 (`via: issue`) audited without the badge;
+  Agus cancelling Fahri's BRW-202612-0002 refused 403, Aqim cancels
+  BRW-202612-0003 (badge "Dibatalkan oleh Pemilik"), Fahri cancels his own
+  BRW-202612-0002 (no badge); detail help text in id and en only on a
+  Requested request. No code change for this task (its refusals read in
+  Indonesian after M06-1-F1).
+
 ## 2026-12-01 - M09-18 freelance wage payment (ERP-0231) - browser UAT not run
 
 **Scope.** Oki's task M09-18 (KL-4). Branch

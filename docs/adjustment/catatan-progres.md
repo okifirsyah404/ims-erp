@@ -3561,3 +3561,10 @@ lolos.
   **M06-1-F1** diperbaiki: `lib/borrowing-api.ts` tidak mengirim
   `Accept-Language`. Di luar tugas: form dan daftar peminjaman memakai id
   mentah untuk peminjam, unit, dan gudang.
+- **M06-2 ✅** Agus (PM) ditolak menyetujui dan menyerahkan PJM-SEED-002
+  miliknya; Aqim menyetujui PJM-SEED-003 miliknya dan Log Audit menandai
+  "Disetujui oleh pembuat"; persetujuan Agus atas pengajuan orang lain dan
+  serah langsung (`via: issue`) diaudit tanpa lencana; Agus ditolak
+  membatalkan pengajuan Fahri, Aqim berhasil ("Dibatalkan oleh Pemilik"),
+  Fahri membatalkan miliknya; teks bantuan detail id/en hanya pada status
+  Diminta.

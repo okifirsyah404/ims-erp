@@ -1127,14 +1127,14 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   errors, tsc, seed twice; browser UAT 6/6 Valid on 2026-12-01, where tax
   errors were made to follow the UI language (M10-1-F1). PR #225.
 
-- ERP-0218 M06-2 borrowing self-approval follows K1 (2026-11-30, **in
-  progress**, branch `feat/erp-0218-borrowing-self-approval`): a requester can
+- ERP-0218 M06-2 borrowing self-approval follows K1 (2026-11-30,
+  implemented, merged in PR #224; browser UAT all Valid 2026-12-01): a requester can
   no longer approve, or issue before approval, their own borrowing request
   unless they are the owner; every approval is written to the Audit Log, the
   owner's own one marked "approved by its creator". Cancelling someone else's
   request now says only the requester or the owner may cancel, and the owner
   can. Verified: backend 1901, web-admin 256, locales 110, lint 0 errors, tsc,
-  seed twice. **Browser UAT not done.**
+  seed twice; browser UAT 5/5 Valid on 2026-12-01. PR #224.
 - ERP-0222 PH-UNDANG round 3 (2026-11-30, **in progress**, branch
   `fix/ph-undang-claim-accepted`): a claimed invitation now leaves the
   pending list (it stayed "pending" with Resend/Cancel since ERP-0041), and an
