@@ -99,6 +99,17 @@ export class ProjectCostLaborError extends AppError {
 	}
 }
 
+/**
+ * M09-19: a travel cost Finance recorded from an approved settlement or
+ * claim carries Finance's journal; voiding it here would reverse that whole
+ * document.
+ */
+export class ProjectCostFinanceSourceError extends AppError {
+	constructor() {
+		super(422, 'projects.costFinanceSource', 'A travel cost from an approved settlement or claim is corrected in Finance, not from the project');
+	}
+}
+
 /** The BAST is not part of this project, or it is cancelled. */
 export class BastNotFoundError extends AppError {
 	constructor() {

@@ -11,6 +11,7 @@ import {
 	NotebookPen,
 	Timer,
 	PenLine,
+	ReceiptText,
 	Wallet,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -101,6 +102,15 @@ export const portalNavSections: TPortalNavSection[] = [
 				icon: Banknote,
 				phase: 'b',
 				show: (facts) => facts.hasActiveTask || facts.hasOpenAdvance,
+			},
+			// M09-19 (BP-1 b): travel costs the employee paid themself, for
+			// anyone with a project (a finished task still counts).
+			{
+				titleKey: 'item.claims',
+				url: '/claims',
+				icon: ReceiptText,
+				phase: 'b',
+				show: (facts) => facts.hasProjects || facts.hasActiveTask,
 			},
 		],
 	},

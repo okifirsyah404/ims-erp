@@ -28,6 +28,7 @@ import {
 	approveExpenseClaim,
 	cancelExpenseClaim,
 	EXPENSE_CLAIM_STATUSES,
+	expenseClaimQueryOptions,
 	expenseClaimsQueryOptions,
 	rejectExpenseClaim,
 	submitExpenseClaim,
@@ -39,6 +40,7 @@ import { employeePickerQueryOptions } from '@/lib/hr-api';
 import { getActiveOrganizationId } from '@/lib/organization-store';
 import { usePermission } from '@/lib/use-permission';
 import { ExpenseFormDialog } from './expense-form-dialog';
+import { useConfirmOverLimit } from './travel-over-limit';
 
 const PAGE_SIZE = 20;
 const money = (minor: number) => formatAmount(minor);
@@ -47,6 +49,7 @@ const money = (minor: number) => formatAmount(minor);
 export function ExpenseList() {
 	const { t } = useTranslation(['finance', 'common']);
 	const confirm = useConfirm();
+	const confirmOverLimit = useConfirmOverLimit();
 	const queryClient = useQueryClient();
 	const navigate = useNavigate();
 	const canCreate = usePermission('expense_claim.create');
@@ -97,8 +100,14 @@ export function ExpenseList() {
 		onError,
 	});
 	const approve = useMutation({
-		mutationFn: (id: string) => approveExpenseClaim(id),
-		onSuccess: async () => {
+		// M09-19 (BP-4): read the lines first; any over the travel limit needs a confirmation.
+		mutationFn: async (id: string) => {
+			const claim = await queryClient.fetchQuery(expenseClaimQueryOptions(id));
+			if (!(await confirmOverLimit(claim.items, t('finance:expenses.approve')))) return null;
+			return approveExpenseClaim(id);
+		},
+		onSuccess: async (approved) => {
+			if (!approved) return;
 			toast.success(t('finance:expenses.approved'));
 			await invalidate();
 		},

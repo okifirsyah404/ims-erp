@@ -1,6 +1,10 @@
 import { PROJECT_LOOKUP_SERVICE_TOKEN } from '@app/project/constants/di';
 import type { ProjectLookupService } from '@app/project/services/project-lookup.service';
-import { PROJECT_BUDGET_SERVICE_TOKEN } from '../constants/di';
+import { PROJECT_BUDGET_SERVICE_TOKEN, TRAVEL_SETTING_SERVICE_TOKEN } from '../constants/di';
+import type { TravelSettingService } from './travel-setting.service';
+import type { TOwnClaimInput, TOwnDocumentListQuery } from '../contracts/travel-setting.contract';
+import { TravelNoProjectTaskError } from '../errors/travel.errors';
+import { businessDateOf } from '@utils/business-date.util';
 import type { ProjectBudgetService } from './project-budget.service';
 import { ProjectBudgetProjectError } from '../errors/project-budget.errors';
 import { inject, injectable } from 'tsyringe';
@@ -69,7 +73,8 @@ export type TUpdateExpenseClaimInput = {
 };
 
 export type TExpenseClaimDetail = TExpenseClaimSelect & {
-	items: TExpenseClaimItemSelect[];
+	/** `receiptUrl`: a short-lived link to the line's receipt photo (M09-19). */
+	items: Array<TExpenseClaimItemSelect & { receiptUrl: string | null }>;
 	/** The accrual entry, once the claim has been approved. */
 	journalEntry: { id: string; code: string; entryDate: string | null } | null;
 };
@@ -102,11 +107,19 @@ export class ExpenseClaimService {
 		private readonly numbering: FinanceNumberingService,
 		@inject(EXPORTED_HUMAN_RESOURCE_SERVICE_TOKEN)
 		private readonly employees: Pick<ExportedEmployeeService, 'findEmployeeById'>,
-		/** ERP-0146: project validation and the budget check at submit; optional for older tests. */
+		/**
+		 * ERP-0146: project validation and the budget check at submit; M09-19:
+		 * the caller's task in the project and the travel project costs.
+		 * Optional for older tests.
+		 */
 		@inject(PROJECT_LOOKUP_SERVICE_TOKEN)
-		private readonly projects?: Pick<ProjectLookupService, 'getProject'>,
+		private readonly projects?: Pick<ProjectLookupService, 'getProject'> &
+			Partial<Pick<ProjectLookupService, 'hasTaskInProject' | 'recordTravelCosts'>>,
 		@inject(PROJECT_BUDGET_SERVICE_TOKEN)
 		private readonly budgets?: Pick<ProjectBudgetService, 'check'>,
+		/** M09-19: travel lines from the portal (limits, receipts, accounts). */
+		@inject(TRAVEL_SETTING_SERVICE_TOKEN)
+		private readonly travel?: Pick<TravelSettingService, 'prepareLines' | 'receiptUrl'>,
 	) {}
 
 	/** Projects are company-wide; the project must exist. */
@@ -148,7 +161,7 @@ export class ExpenseClaimService {
 		]);
 		return {
 			...claim,
-			items,
+			items: items.map((item) => ({ ...item, receiptUrl: this.travel?.receiptUrl(item.receiptStorageKey, item.receiptFileName) ?? null })),
 			journalEntry: entry
 				? { id: entry.id, code: entry.code ?? '', entryDate: entry.entryDate }
 				: null,
@@ -340,7 +353,7 @@ export class ExpenseClaimService {
 				credit: claim.totalAmount,
 			});
 
-			await this.posting.post(tx, {
+			const { entry } = await this.posting.post(tx, {
 				organizationId: ctx.organizationId,
 				entryDate: claim.claimDate ?? new Date().toISOString().slice(0, 10),
 				sourceModule: 'finance',
@@ -350,6 +363,32 @@ export class ExpenseClaimService {
 				description: `Expense claim ${claim.code}`,
 				lines,
 			});
+
+			// M09-19 (BP-1): every travel line becomes a project cost of the employee.
+			const travel = items.filter((item) => item.travelCategory);
+			if (travel.length > 0 && claim.projectId) {
+				if (!this.projects?.recordTravelCosts) throw new Error('Project contract cannot record travel costs');
+				await this.projects.recordTravelCosts(
+					travel.map((item) => ({
+						projectId: claim.projectId!,
+						category: item.travelCategory!,
+						transportKind: item.transportKind,
+						employeeId: claim.employeeId,
+						costDate: item.expenseDate ?? claim.claimDate ?? new Date().toISOString().slice(0, 10),
+						amount: item.amount,
+						description: item.description ?? claim.code,
+						receipt: item.receiptStorageKey
+							? { storageKey: item.receiptStorageKey, fileName: item.receiptFileName, contentType: item.receiptContentType }
+							: null,
+						paymentSource: 'employee_claim',
+						sourceType: 'expense_claim',
+						reference: claim.code,
+						journalEntryId: entry.id,
+						actorUserId: ctx.actorUserId,
+					})),
+					tx,
+				);
+			}
 
 			const updated = await this.claims.updateExpenseClaim(
 				ctx.organizationId,
@@ -368,6 +407,91 @@ export class ExpenseClaimService {
 
 	/** draft|submitted → cancelled (nothing was posted, so no reversal). */
 	async cancel(ctx: TExpenseActionContext, id: string): Promise<TExpenseClaimSelect> {
+		return this.transition(ctx.organizationId, id, ['draft', 'submitted'], 'cancelled');
+	}
+
+	/* ---------------------- employee portal (M09-19) ---------------------- */
+
+	/** The caller's own claims, newest first. */
+	listOwn(organizationId: string, employeeId: string, query: TOwnDocumentListQuery): Promise<TPaginationResult<TExpenseClaimSelect>> {
+		return this.claims.paginate({ organizationId, employeeId, page: query.page, limit: query.limit, sortBy: 'createdAt', sortDir: 'desc' });
+	}
+
+	/** One of the caller's claims with its lines; someone else's is not found. */
+	async getOwn(organizationId: string, employeeId: string, id: string): Promise<TExpenseClaimDetail> {
+		const claim = await this.detail(organizationId, id);
+		if (claim.employeeId !== employeeId) throw new ExpenseClaimNotFoundError();
+		return claim;
+	}
+
+	/**
+	 * BP-1 (b), BP-3, BP-4: a travel reimbursement the employee paid
+	 * themself, filed from the portal and submitted to the owner in one step,
+	 * dated today in Jakarta. The project is required and must be one where
+	 * the employee holds a task; every line but a meal carries a receipt
+	 * photo; a line over its travel limit needs a reason and is flagged. The
+	 * project budget is checked as on any project claim (ERP-0146).
+	 */
+	async requestOwn(
+		ctx: TExpenseActionContext,
+		employee: { id: string; userId: string },
+		input: TOwnClaimInput,
+		receipts: ReadonlyMap<number, File>,
+	): Promise<TExpenseClaimDetail> {
+		if (!this.travel) throw new Error('Travel lines are not available');
+		await this.assertEmployee(ctx.organizationId, employee.id);
+		const projectId = await this.assertProject(ctx.organizationId, input.projectId);
+		if (!projectId || !(await this.projects?.hasTaskInProject?.(employee.userId, projectId))) throw new TravelNoProjectTaskError();
+		const lines = await this.travel.prepareLines(
+			ctx.organizationId,
+			'finance.expense_claim_approved',
+			input.items,
+			receipts,
+			`finance/claims/${crypto.randomUUID()}`,
+		);
+		const total = lines.reduce((sum, line) => sum + line.amount + line.taxAmount, 0);
+		await this.budgets?.check({ projectId, amount: total });
+		const today = businessDateOf();
+		const created = await this.database.transaction(async (tx) => {
+			const code = await this.numbering.next('expense_claim', { date: new Date(`${today}T12:00:00+07:00`), tx });
+			const claim = await this.claims.insertExpenseClaim(
+				{
+					organizationId: ctx.organizationId,
+					code,
+					employeeId: employee.id,
+					projectId,
+					claimDate: today,
+					totalAmount: total,
+					currencyCode: 'IDR',
+					status: 'submitted',
+					submittedBy: ctx.actorUserId,
+					submittedAt: new Date(),
+					approvedBy: null,
+					approvedAt: null,
+					paymentId: null,
+					notes: input.notes,
+				},
+				tx,
+			);
+			await this.claims.insertExpenseClaimItems(
+				lines.map((line) => ({
+					...line,
+					organizationId: ctx.organizationId,
+					expenseClaimId: claim.id,
+					currencyCode: 'IDR',
+					receiptDocumentId: null,
+				})),
+				tx,
+			);
+			return claim;
+		});
+		return this.detail(ctx.organizationId, created.id);
+	}
+
+	/** The employee withdraws their own claim while the owner has not decided it. */
+	async cancelOwn(ctx: TExpenseActionContext, employeeId: string, id: string): Promise<TExpenseClaimSelect> {
+		const claim = await this.get(ctx.organizationId, id);
+		if (claim.employeeId !== employeeId) throw new ExpenseClaimNotFoundError();
 		return this.transition(ctx.organizationId, id, ['draft', 'submitted'], 'cancelled');
 	}
 }

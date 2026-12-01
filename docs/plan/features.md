@@ -1155,6 +1155,16 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   browser UAT 6/6 Valid on 2026-12-01, where borrowing errors were made to
   follow the UI language (M06-1-F1). PR #222.
 
+- ERP-0246 M09-19 travel costs (2026-12-02, **in progress**, branch
+  `feat/erp-0246-m09-19-biaya-perjalanan`): the owner sets the daily meal
+  allowance in and out of town and a cost limit per travel category in
+  Settings → Travel. In the employee portal a technician settles a paid-out
+  advance, or claims travel costs paid out of pocket, line by line with a
+  receipt photo; a line over its limit needs a reason and is flagged for the
+  owner. Approval turns every line into a project cost of that person.
+  Verified by tests and real services on a throwaway database; the screens
+  have not been checked in a browser yet.
+
 - ERP-0245 M10-2 draft tax record recomputed (2026-12-01, **in progress**,
   branch `feat/erp-0245-tax-draft-recompute`): changing the taxable base of a
   draft tax record recalculates the tax as base × the rate in force on the

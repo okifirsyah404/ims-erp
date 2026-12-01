@@ -19,6 +19,15 @@ import type {
 	TJournalLineSelect,
 } from '@drizzle/schemas/finance.schema';
 import { PostingService } from '../../src/app/finance/services/posting.service';
+import { TravelSettingService } from '../../src/app/finance/services/travel-setting.service';
+import {
+	TravelNoProjectTaskError,
+	TravelReasonRequiredError,
+	TravelReceiptRequiredError,
+} from '../../src/app/finance/errors/travel.errors';
+import type { TravelCategory } from '@drizzle/schemas/finance.schema';
+import { parseTravelForm } from '../../src/app/finance/utils/travel-form.util';
+import { ownClaimSchema } from '../../src/app/finance/contracts/travel-setting.contract';
 import { ArAccountResolverService } from '../../src/app/finance/services/ar-account-resolver.service';
 import { ExpenseClaimService } from '../../src/app/finance/services/expense-claim.service';
 import {
@@ -26,6 +35,7 @@ import {
 	ExpenseClaimEmployeeError,
 	ExpenseClaimEmptyError,
 	ExpenseClaimNotDraftError,
+	ExpenseClaimNotFoundError,
 	ExpenseClaimTransitionError,
 } from '../../src/app/finance/errors/expense.errors';
 
@@ -59,7 +69,12 @@ function account(
 	} as TChartOfAccountSelect;
 }
 
-function makeHarness(employeeStatus = 'active') {
+type TLimit = { travelCategory: TravelCategory; unit: 'per_line' | 'per_day' | 'per_night'; limitAmount: number };
+
+function makeHarness(
+	employeeStatus = 'active',
+	options: { tasks?: Array<{ userId: string; projectId: string }>; limits?: TLimit[] } = {},
+) {
 	const accounts = new Map<string, TChartOfAccountSelect>([
 		['acc-exp', account('acc-exp', '5-1000', { name: 'Operating expense', accountType: 'expense' })],
 		['acc-exp-2', account('acc-exp-2', '5-1100', { name: 'Travel expense', accountType: 'expense' })],
@@ -90,6 +105,9 @@ function makeHarness(employeeStatus = 'active') {
 			} as TAccountingPeriodSelect,
 		],
 	]);
+	// M09-19: a portal claim is dated today (Jakarta), so the current month is open too.
+	const [thisYear, thisMonth] = new Date(Date.now() + 7 * 3_600_000).toISOString().slice(0, 7).split('-').map(Number);
+	periods.set('per-current', { ...periods.get('per-2026-01')!, id: 'per-current', periodYear: thisYear!, periodMonth: thisMonth! });
 	const entries = new Map<string, TJournalEntrySelect>();
 	const journalLinesRows: TJournalLineSelect[] = [];
 	const claims = new Map<string, TExpenseClaimSelect>();
@@ -201,6 +219,38 @@ function makeHarness(employeeStatus = 'active') {
 
 	const posting = new PostingService(dbLike, repo as never, repo as never, repo as never, numbering);
 	const resolver = new ArAccountResolverService(fixturePostingRules(repo as never));
+
+	// M09-19: the project contract, the budget check and the travel service.
+	const tasks = options.tasks ?? [{ userId: 'fahri', projectId: 'prj-1' }];
+	const projectCosts: Array<Record<string, any>> = [];
+	const budgetChecks: Array<{ projectId: string; amount: number }> = [];
+	const stored: string[] = [];
+	const projects = {
+		getProject: async (id: string) => (id.startsWith('prj-') ? ({ id } as never) : null),
+		hasTaskInProject: async (userId: string, projectId: string) => tasks.some((task) => task.userId === userId && task.projectId === projectId),
+		recordTravelCosts: async (rows: Array<Record<string, any>>) => {
+			projectCosts.push(...rows);
+		},
+	};
+	const travel = new TravelSettingService(
+		{
+			findSettings: async () => null,
+			listLimits: async () => (options.limits ?? []).map((limit, index) => ({ id: `lim-${index}`, ...limit })) as never,
+			saveSettings: async () => ({}) as never,
+			insertLimit: async () => undefined,
+			updateLimit: async () => undefined,
+			removeLimit: async () => undefined,
+		},
+		{ run: <T>(work: (tx: never) => Promise<T>) => work(tx) } as never,
+		{
+			put: async (key: string) => {
+				stored.push(key);
+			},
+			presignGet: (key: string) => `https://files.test/${key}`,
+		},
+		{ resolveAccountId: async () => 'acc-exp-2' },
+		{ findAccountById: async (_o: string, id: string) => accounts.get(id) ?? null },
+	);
 	const service = new ExpenseClaimService(
 		dbLike,
 		repo as never,
@@ -210,9 +260,12 @@ function makeHarness(employeeStatus = 'active') {
 		resolver,
 		numbering,
 		employees,
+		projects,
+		{ check: async (input: { projectId: string; amount: number }) => void budgetChecks.push(input) } as never,
+		travel,
 	);
 
-	return { service, posting, claims, claimItems, entries, journalLinesRows, accounts };
+	return { service, posting, claims, claimItems, entries, journalLinesRows, accounts, projectCosts, budgetChecks, stored };
 }
 
 const line = (categoryCode: string, amount: number, taxAmount = 0) => ({
@@ -345,5 +398,131 @@ describe('expense claims (ERP-0013)', () => {
 		const inactive = await draft(h, [line('5-9999', 10_000)]);
 		await h.service.submit(ctx, inactive.id);
 		await expect(h.service.approve(ctx, inactive.id)).rejects.toBeInstanceOf(ExpenseClaimAccountError);
+	});
+});
+
+describe('M09-19 travel claim from the employee portal (BP-1 b, BP-3, BP-4)', () => {
+	const fahriCtx = { organizationId: ORG, actorUserId: 'fahri' };
+	const fahri = { id: 'emp-1', userId: 'fahri' };
+	const jpeg = () => new File([new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 16, 74, 70, 73, 70])], 'nota.jpg', { type: 'image/jpeg' });
+	const hotel = (overrides: Record<string, unknown> = {}) => ({
+		expenseDate: '2026-01-06',
+		travelCategory: 'accommodation' as const,
+		transportKind: null,
+		nights: 1,
+		description: 'Hotel Surabaya',
+		amount: 50_000_000,
+		overLimitReason: null,
+		...overrides,
+	});
+	const limits: TLimit[] = [{ travelCategory: 'accommodation', unit: 'per_night', limitAmount: 40_000_000 }];
+
+	test('the claim needs a project where the employee holds a task', async () => {
+		const h = makeHarness('active', { limits });
+		const input = { projectId: 'prj-2', notes: null, items: [hotel({ overLimitReason: 'Hanya hotel ini yang dekat lokasi' })] };
+		await expect(h.service.requestOwn(fahriCtx, fahri, input, new Map([[0, jpeg()]]))).rejects.toBeInstanceOf(TravelNoProjectTaskError);
+		expect(h.claims.size).toBe(0);
+	});
+
+	test('over the limit needs a reason; receipts are required; the claim is submitted in one step and budget-checked', async () => {
+		const h = makeHarness('active', { limits });
+		const input = (reason: string | null) => ({ projectId: 'prj-1', notes: null, items: [hotel({ overLimitReason: reason })] });
+		await expect(h.service.requestOwn(fahriCtx, fahri, input(null), new Map([[0, jpeg()]]))).rejects.toBeInstanceOf(TravelReasonRequiredError);
+		await expect(h.service.requestOwn(fahriCtx, fahri, input('Hanya hotel ini yang dekat lokasi'), new Map())).rejects.toBeInstanceOf(
+			TravelReceiptRequiredError,
+		);
+		const claim = await h.service.requestOwn(fahriCtx, fahri, input('Hanya hotel ini yang dekat lokasi'), new Map([[0, jpeg()]]));
+		expect(claim).toMatchObject({ status: 'submitted', submittedBy: 'fahri', employeeId: 'emp-1', projectId: 'prj-1', totalAmount: 50_000_000 });
+		expect(claim.items[0]).toMatchObject({
+			travelCategory: 'accommodation',
+			categoryCode: '5-1100',
+			isOverLimit: true,
+			limitAmount: 40_000_000,
+			overLimitReason: 'Hanya hotel ini yang dekat lokasi',
+			receiptFileName: 'nota.jpg',
+		});
+		expect(claim.items[0]!.receiptUrl).toBe(`https://files.test/${h.stored[0]}`);
+		expect(h.budgetChecks).toEqual([{ projectId: 'prj-1', amount: 50_000_000 }]);
+	});
+
+	test('approval posts the claim and records each travel line as a project cost of the employee', async () => {
+		const h = makeHarness('active', { limits });
+		const claim = await h.service.requestOwn(
+			fahriCtx,
+			fahri,
+			{
+				projectId: 'prj-1',
+				notes: null,
+				items: [
+					hotel({ overLimitReason: 'Hanya hotel ini yang dekat lokasi' }),
+					{ ...hotel(), travelCategory: 'meal' as const, nights: null, description: 'Konsumsi', amount: 7_500_000 },
+				],
+			},
+			new Map([[0, jpeg()]]),
+		);
+		await h.service.approve(ctx, claim.id);
+		const [entry] = [...h.entries.values()];
+		expect(h.journalLinesRows.find((row) => row.accountId === 'acc-exp-2')).toMatchObject({ debit: 57_500_000, projectId: 'prj-1' });
+		expect(h.projectCosts).toEqual([
+			expect.objectContaining({
+				projectId: 'prj-1',
+				category: 'accommodation',
+				employeeId: 'emp-1',
+				amount: 50_000_000,
+				paymentSource: 'employee_claim',
+				sourceType: 'expense_claim',
+				reference: claim.code,
+				journalEntryId: entry!.id,
+				actorUserId: ACTOR,
+			}),
+			expect.objectContaining({ category: 'meal', amount: 7_500_000, receipt: null }),
+		]);
+	});
+
+	test('a plain ERP claim records no project cost', async () => {
+		const h = makeHarness();
+		const claim = await draft(h);
+		await h.service.submit(ctx, claim.id);
+		await h.service.approve(ctx, claim.id);
+		expect(h.projectCosts).toHaveLength(0);
+	});
+
+	test('the employee sees and withdraws only their own claim', async () => {
+		const h = makeHarness('active', { limits: [] });
+		const claim = await h.service.requestOwn(
+			fahriCtx,
+			fahri,
+			{ projectId: 'prj-1', notes: null, items: [hotel({ amount: 30_000_000 })] },
+			new Map([[0, jpeg()]]),
+		);
+		await expect(h.service.getOwn(ORG, 'emp-9', claim.id)).rejects.toBeInstanceOf(ExpenseClaimNotFoundError);
+		await expect(h.service.cancelOwn(ctx, 'emp-9', claim.id)).rejects.toBeInstanceOf(ExpenseClaimNotFoundError);
+		expect((await h.service.getOwn(ORG, 'emp-1', claim.id)).items).toHaveLength(1);
+		expect((await h.service.cancelOwn(fahriCtx, 'emp-1', claim.id)).status).toBe('cancelled');
+		await expect(h.service.cancelOwn(fahriCtx, 'emp-1', claim.id)).rejects.toBeInstanceOf(ExpenseClaimTransitionError);
+	});
+});
+
+describe('M09-19 portal travel form (multipart)', () => {
+	test('payload JSON + receipt_<n> files; a broken payload is a validation error', () => {
+		const receipt = new File([new Uint8Array([1])], 'nota.jpg');
+		const payload = JSON.stringify({
+			projectId: '0190a3b0-0000-7000-8000-000000000001',
+			items: [{ expenseDate: '2026-12-01', travelCategory: 'accommodation', nights: 1, description: 'Hotel', amount: 50_000_000 }],
+		});
+		const parsed = parseTravelForm({ payload, receipt_0: receipt, receipt_x: receipt, receipt_1: 'not a file' }, ownClaimSchema);
+		expect(parsed.input.items[0]).toMatchObject({ travelCategory: 'accommodation', nights: 1, transportKind: null, overLimitReason: null });
+		expect([...parsed.receipts.keys()]).toEqual([0]);
+		expect(() => parseTravelForm({ payload: '{not json' }, ownClaimSchema)).toThrow();
+		// Nights are required for a hotel line and refused elsewhere; a transport detail only on transport.
+		const line = (extra: Record<string, unknown>) =>
+			ownClaimSchema.safeParse({
+				projectId: '0190a3b0-0000-7000-8000-000000000001',
+				items: [{ expenseDate: '2026-12-01', description: 'x', amount: 1, ...extra }],
+			}).success;
+		expect(line({ travelCategory: 'accommodation' })).toBe(false);
+		expect(line({ travelCategory: 'meal', nights: 2 })).toBe(false);
+		expect(line({ travelCategory: 'meal', transportKind: 'toll' })).toBe(false);
+		expect(line({ travelCategory: 'transport', transportKind: 'toll' })).toBe(true);
 	});
 });

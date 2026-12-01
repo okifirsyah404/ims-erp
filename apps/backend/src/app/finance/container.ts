@@ -54,6 +54,8 @@ import {
 	FINANCE_OPENING_IMPORT_SERVICE_TOKEN,
 	EMPLOYEE_ADVANCE_REPOSITORY_TOKEN,
 	EMPLOYEE_ADVANCE_SERVICE_TOKEN,
+	TRAVEL_SETTING_REPOSITORY_TOKEN,
+	TRAVEL_SETTING_SERVICE_TOKEN,
 	FIXED_ASSET_BOOK_REPOSITORY_TOKEN,
 	FIXED_ASSET_SERVICE_TOKEN,
 	PROJECT_BUDGET_REPOSITORY_TOKEN,
@@ -118,6 +120,8 @@ import { OpeningSubledgerService } from './services/opening-subledger.service';
 import { FinanceOpeningImportService } from './services/opening-import.service';
 import { EmployeeAdvanceRepository } from './repositories/employee-advance.repository';
 import { EmployeeAdvanceService } from './services/employee-advance.service';
+import { TravelSettingRepository } from './repositories/travel-setting.repository';
+import { TravelSettingService } from './services/travel-setting.service';
 import { FixedAssetBookRepository } from './repositories/fixed-asset.repository';
 import { FixedAssetService } from './services/fixed-asset.service';
 import { ProjectBudgetRepository } from './repositories/project-budget.repository';
@@ -252,6 +256,9 @@ export function registerFinance(container: DependencyContainer): void {
 	container.register(FINANCE_OPENING_IMPORT_SERVICE_TOKEN, { useClass: FinanceOpeningImportService });
 	container.register(EMPLOYEE_ADVANCE_REPOSITORY_TOKEN, { useClass: EmployeeAdvanceRepository });
 	container.register(EMPLOYEE_ADVANCE_SERVICE_TOKEN, { useClass: EmployeeAdvanceService });
+	// M09-19: travel settings, limits and the portal's travel lines.
+	container.register(TRAVEL_SETTING_REPOSITORY_TOKEN, { useClass: TravelSettingRepository });
+	container.register(TRAVEL_SETTING_SERVICE_TOKEN, { useClass: TravelSettingService });
 	container.register(FIXED_ASSET_BOOK_REPOSITORY_TOKEN, { useClass: FixedAssetBookRepository });
 	container.register(FIXED_ASSET_SERVICE_TOKEN, { useClass: FixedAssetService });
 	container.register(PROJECT_BUDGET_REPOSITORY_TOKEN, { useClass: ProjectBudgetRepository });

@@ -1,0 +1,1517 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "28b478f0-9f3e-448d-a69a-64b78ff1aae0",
+  "prevIds": [
+    "9222234b-33f9-48a4-9f12-3cdc8a0b7996"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "finance",
+        "travel_limits"
+      ],
+      "writes": [
+        "s|tbl|finance.travel_limits",
+        "n|tbl|finance.travel_limits",
+        "e|tbl|finance.travel_limits",
+        "n|rel|finance.travel_limits",
+        "n|type|finance.travel_limits",
+        "n|rel|finance.travel_limits_pkey"
+      ],
+      "reads": [
+        "n|sch|finance"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "finance",
+        "travel_settings"
+      ],
+      "writes": [
+        "s|tbl|finance.travel_settings",
+        "n|tbl|finance.travel_settings",
+        "e|tbl|finance.travel_settings",
+        "n|rel|finance.travel_settings",
+        "n|type|finance.travel_settings",
+        "n|rel|finance.travel_settings_pkey"
+      ],
+      "reads": [
+        "n|sch|finance"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "finance",
+        "expense_claim_items",
+        "travel_category"
+      ],
+      "writes": [
+        "s|col|finance.expense_claim_items.travel_category",
+        "n|col|finance.expense_claim_items.travel_category",
+        "e|col|finance.expense_claim_items.travel_category"
+      ],
+      "reads": [
+        "n|tbl|finance.expense_claim_items",
+        "n|sch|finance"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "finance",
+        "expense_claim_items",
+        "transport_kind"
+      ],
+      "writes": [
+        "s|col|finance.expense_claim_items.transport_kind",
+        "n|col|finance.expense_claim_items.transport_kind",
+        "e|col|finance.expense_claim_items.transport_kind"
+      ],
+      "reads": [
+        "n|tbl|finance.expense_claim_items",
+        "n|sch|finance"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "finance",
+        "expense_claim_items",
+        "nights"
+      ],
+      "writes": [
+        "s|col|finance.expense_claim_items.nights",
+        "n|col|finance.expense_claim_items.nights",
+        "e|col|finance.expense_claim_items.nights"
+      ],
+      "reads": [
+        "n|tbl|finance.expense_claim_items",
+        "n|sch|finance"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "finance",
+        "expense_claim_items",
+        "is_over_limit"
+      ],
+      "writes": [
+        "s|col|finance.expense_claim_items.is_over_limit",
+        "n|col|finance.expense_claim_items.is_over_limit",
+        "e|col|finance.expense_claim_items.is_over_limit"
+      ],
+      "reads": [
+        "n|tbl|finance.expense_claim_items",
+        "n|sch|finance"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "finance",
+        "expense_claim_items",
+        "limit_amount"
+      ],
+      "writes": [
+        "s|col|finance.expense_claim_items.limit_amount",
+        "n|col|finance.expense_claim_items.limit_amount",
+        "e|col|finance.expense_claim_items.limit_amount"
+      ],
+      "reads": [
+        "n|tbl|finance.expense_claim_items",
+        "n|sch|finance"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "finance",
+        "expense_claim_items",
+        "over_limit_reason"
+      ],
+      "writes": [
+        "s|col|finance.expense_claim_items.over_limit_reason",
+        "n|col|finance.expense_claim_items.over_limit_reason",
+        "e|col|finance.expense_claim_items.over_limit_reason"
+      ],
+      "reads": [
+        "n|tbl|finance.expense_claim_items",
+        "n|sch|finance"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "finance",
+        "expense_claim_items",
+        "receipt_storage_key"
+      ],
+      "writes": [
+        "s|col|finance.expense_claim_items.receipt_storage_key",
+        "n|col|finance.expense_claim_items.receipt_storage_key",
+        "e|col|finance.expense_claim_items.receipt_storage_key"
+      ],
+      "reads": [
+        "n|tbl|finance.expense_claim_items",
+        "n|sch|finance"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "finance",
+        "expense_claim_items",
+        "receipt_file_name"
+      ],
+      "writes": [
+        "s|col|finance.expense_claim_items.receipt_file_name",
+        "n|col|finance.expense_claim_items.receipt_file_name",
+        "e|col|finance.expense_claim_items.receipt_file_name"
+      ],
+      "reads": [
+        "n|tbl|finance.expense_claim_items",
+        "n|sch|finance"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "finance",
+        "expense_claim_items",
+        "receipt_content_type"
+      ],
+      "writes": [
+        "s|col|finance.expense_claim_items.receipt_content_type",
+        "n|col|finance.expense_claim_items.receipt_content_type",
+        "e|col|finance.expense_claim_items.receipt_content_type"
+      ],
+      "reads": [
+        "n|tbl|finance.expense_claim_items",
+        "n|sch|finance"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "finance",
+        "expense_settlement_items",
+        "travel_category"
+      ],
+      "writes": [
+        "s|col|finance.expense_settlement_items.travel_category",
+        "n|col|finance.expense_settlement_items.travel_category",
+        "e|col|finance.expense_settlement_items.travel_category"
+      ],
+      "reads": [
+        "n|tbl|finance.expense_settlement_items",
+        "n|sch|finance"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "finance",
+        "expense_settlement_items",
+        "transport_kind"
+      ],
+      "writes": [
+        "s|col|finance.expense_settlement_items.transport_kind",
+        "n|col|finance.expense_settlement_items.transport_kind",
+        "e|col|finance.expense_settlement_items.transport_kind"
+      ],
+      "reads": [
+        "n|tbl|finance.expense_settlement_items",
+        "n|sch|finance"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "finance",
+        "expense_settlement_items",
+        "nights"
+      ],
+      "writes": [
+        "s|col|finance.expense_settlement_items.nights",
+        "n|col|finance.expense_settlement_items.nights",
+        "e|col|finance.expense_settlement_items.nights"
+      ],
+      "reads": [
+        "n|tbl|finance.expense_settlement_items",
+        "n|sch|finance"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "finance",
+        "expense_settlement_items",
+        "is_over_limit"
+      ],
+      "writes": [
+        "s|col|finance.expense_settlement_items.is_over_limit",
+        "n|col|finance.expense_settlement_items.is_over_limit",
+        "e|col|finance.expense_settlement_items.is_over_limit"
+      ],
+      "reads": [
+        "n|tbl|finance.expense_settlement_items",
+        "n|sch|finance"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "finance",
+        "expense_settlement_items",
+        "limit_amount"
+      ],
+      "writes": [
+        "s|col|finance.expense_settlement_items.limit_amount",
+        "n|col|finance.expense_settlement_items.limit_amount",
+        "e|col|finance.expense_settlement_items.limit_amount"
+      ],
+      "reads": [
+        "n|tbl|finance.expense_settlement_items",
+        "n|sch|finance"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "finance",
+        "expense_settlement_items",
+        "over_limit_reason"
+      ],
+      "writes": [
+        "s|col|finance.expense_settlement_items.over_limit_reason",
+        "n|col|finance.expense_settlement_items.over_limit_reason",
+        "e|col|finance.expense_settlement_items.over_limit_reason"
+      ],
+      "reads": [
+        "n|tbl|finance.expense_settlement_items",
+        "n|sch|finance"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "finance",
+        "expense_settlement_items",
+        "receipt_storage_key"
+      ],
+      "writes": [
+        "s|col|finance.expense_settlement_items.receipt_storage_key",
+        "n|col|finance.expense_settlement_items.receipt_storage_key",
+        "e|col|finance.expense_settlement_items.receipt_storage_key"
+      ],
+      "reads": [
+        "n|tbl|finance.expense_settlement_items",
+        "n|sch|finance"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "finance",
+        "expense_settlement_items",
+        "receipt_file_name"
+      ],
+      "writes": [
+        "s|col|finance.expense_settlement_items.receipt_file_name",
+        "n|col|finance.expense_settlement_items.receipt_file_name",
+        "e|col|finance.expense_settlement_items.receipt_file_name"
+      ],
+      "reads": [
+        "n|tbl|finance.expense_settlement_items",
+        "n|sch|finance"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "finance",
+        "expense_settlement_items",
+        "receipt_content_type"
+      ],
+      "writes": [
+        "s|col|finance.expense_settlement_items.receipt_content_type",
+        "n|col|finance.expense_settlement_items.receipt_content_type",
+        "e|col|finance.expense_settlement_items.receipt_content_type"
+      ],
+      "reads": [
+        "n|tbl|finance.expense_settlement_items",
+        "n|sch|finance"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "project",
+        "costs",
+        "source_type"
+      ],
+      "writes": [
+        "s|col|project.costs.source_type",
+        "n|col|project.costs.source_type",
+        "e|col|project.costs.source_type"
+      ],
+      "reads": [
+        "n|tbl|project.costs",
+        "n|sch|project"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "finance",
+        "travel_limits",
+        "travel_limits_org_category_uq"
+      ],
+      "writes": [
+        "s|idx|finance.travel_limits_org_category_uq",
+        "n|idx|finance.travel_limits_org_category_uq",
+        "e|idx|finance.travel_limits_org_category_uq",
+        "n|rel|finance.travel_limits_org_category_uq"
+      ],
+      "reads": [
+        "n|tbl|finance.travel_limits",
+        "n|sch|finance",
+        "n|col|finance.travel_limits.organization_id",
+        "n|col|finance.travel_limits.travel_category"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "finance",
+        "travel_settings",
+        "travel_settings_org_uq"
+      ],
+      "writes": [
+        "s|idx|finance.travel_settings_org_uq",
+        "n|idx|finance.travel_settings_org_uq",
+        "e|idx|finance.travel_settings_org_uq",
+        "n|rel|finance.travel_settings_org_uq"
+      ],
+      "reads": [
+        "n|tbl|finance.travel_settings",
+        "n|sch|finance",
+        "n|col|finance.travel_settings.organization_id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "finance",
+        "expense_claim_items"
+      ],
+      "writes": [
+        "s|ck|finance.expense_claim_items.expense_claim_items_travel_category_check",
+        "n|ck|finance.expense_claim_items.expense_claim_items_travel_category_check",
+        "e|ck|finance.expense_claim_items.expense_claim_items_travel_category_check",
+        "n|con|finance.expense_claim_items.expense_claim_items_travel_category_check"
+      ],
+      "reads": [
+        "n|tbl|finance.expense_claim_items",
+        "n|sch|finance",
+        "n|col|finance.expense_claim_items.travel_category"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "finance",
+        "expense_claim_items"
+      ],
+      "writes": [
+        "s|ck|finance.expense_claim_items.expense_claim_items_transport_kind_check",
+        "n|ck|finance.expense_claim_items.expense_claim_items_transport_kind_check",
+        "e|ck|finance.expense_claim_items.expense_claim_items_transport_kind_check",
+        "n|con|finance.expense_claim_items.expense_claim_items_transport_kind_check"
+      ],
+      "reads": [
+        "n|tbl|finance.expense_claim_items",
+        "n|sch|finance",
+        "n|col|finance.expense_claim_items.transport_kind",
+        "n|col|finance.expense_claim_items.travel_category"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "finance",
+        "expense_claim_items"
+      ],
+      "writes": [
+        "s|ck|finance.expense_claim_items.expense_claim_items_nights_check",
+        "n|ck|finance.expense_claim_items.expense_claim_items_nights_check",
+        "e|ck|finance.expense_claim_items.expense_claim_items_nights_check",
+        "n|con|finance.expense_claim_items.expense_claim_items_nights_check"
+      ],
+      "reads": [
+        "n|tbl|finance.expense_claim_items",
+        "n|sch|finance",
+        "n|col|finance.expense_claim_items.nights",
+        "n|col|finance.expense_claim_items.travel_category"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "finance",
+        "expense_claim_items"
+      ],
+      "writes": [
+        "s|ck|finance.expense_claim_items.expense_claim_items_limit_amount_check",
+        "n|ck|finance.expense_claim_items.expense_claim_items_limit_amount_check",
+        "e|ck|finance.expense_claim_items.expense_claim_items_limit_amount_check",
+        "n|con|finance.expense_claim_items.expense_claim_items_limit_amount_check"
+      ],
+      "reads": [
+        "n|tbl|finance.expense_claim_items",
+        "n|sch|finance",
+        "n|col|finance.expense_claim_items.limit_amount"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "finance",
+        "expense_claim_items"
+      ],
+      "writes": [
+        "s|ck|finance.expense_claim_items.expense_claim_items_over_limit_reason_check",
+        "n|ck|finance.expense_claim_items.expense_claim_items_over_limit_reason_check",
+        "e|ck|finance.expense_claim_items.expense_claim_items_over_limit_reason_check",
+        "n|con|finance.expense_claim_items.expense_claim_items_over_limit_reason_check"
+      ],
+      "reads": [
+        "n|tbl|finance.expense_claim_items",
+        "n|sch|finance",
+        "n|col|finance.expense_claim_items.is_over_limit",
+        "n|col|finance.expense_claim_items.over_limit_reason"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "finance",
+        "expense_settlement_items"
+      ],
+      "writes": [
+        "s|ck|finance.expense_settlement_items.expense_settlement_items_travel_category_check",
+        "n|ck|finance.expense_settlement_items.expense_settlement_items_travel_category_check",
+        "e|ck|finance.expense_settlement_items.expense_settlement_items_travel_category_check",
+        "n|con|finance.expense_settlement_items.expense_settlement_items_travel_category_check"
+      ],
+      "reads": [
+        "n|tbl|finance.expense_settlement_items",
+        "n|sch|finance",
+        "n|col|finance.expense_settlement_items.travel_category"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "finance",
+        "expense_settlement_items"
+      ],
+      "writes": [
+        "s|ck|finance.expense_settlement_items.expense_settlement_items_transport_kind_check",
+        "n|ck|finance.expense_settlement_items.expense_settlement_items_transport_kind_check",
+        "e|ck|finance.expense_settlement_items.expense_settlement_items_transport_kind_check",
+        "n|con|finance.expense_settlement_items.expense_settlement_items_transport_kind_check"
+      ],
+      "reads": [
+        "n|tbl|finance.expense_settlement_items",
+        "n|sch|finance",
+        "n|col|finance.expense_settlement_items.transport_kind",
+        "n|col|finance.expense_settlement_items.travel_category"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "finance",
+        "expense_settlement_items"
+      ],
+      "writes": [
+        "s|ck|finance.expense_settlement_items.expense_settlement_items_nights_check",
+        "n|ck|finance.expense_settlement_items.expense_settlement_items_nights_check",
+        "e|ck|finance.expense_settlement_items.expense_settlement_items_nights_check",
+        "n|con|finance.expense_settlement_items.expense_settlement_items_nights_check"
+      ],
+      "reads": [
+        "n|tbl|finance.expense_settlement_items",
+        "n|sch|finance",
+        "n|col|finance.expense_settlement_items.nights",
+        "n|col|finance.expense_settlement_items.travel_category"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "finance",
+        "expense_settlement_items"
+      ],
+      "writes": [
+        "s|ck|finance.expense_settlement_items.expense_settlement_items_limit_amount_check",
+        "n|ck|finance.expense_settlement_items.expense_settlement_items_limit_amount_check",
+        "e|ck|finance.expense_settlement_items.expense_settlement_items_limit_amount_check",
+        "n|con|finance.expense_settlement_items.expense_settlement_items_limit_amount_check"
+      ],
+      "reads": [
+        "n|tbl|finance.expense_settlement_items",
+        "n|sch|finance",
+        "n|col|finance.expense_settlement_items.limit_amount"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "finance",
+        "expense_settlement_items"
+      ],
+      "writes": [
+        "s|ck|finance.expense_settlement_items.expense_settlement_items_over_limit_reason_check",
+        "n|ck|finance.expense_settlement_items.expense_settlement_items_over_limit_reason_check",
+        "e|ck|finance.expense_settlement_items.expense_settlement_items_over_limit_reason_check",
+        "n|con|finance.expense_settlement_items.expense_settlement_items_over_limit_reason_check"
+      ],
+      "reads": [
+        "n|tbl|finance.expense_settlement_items",
+        "n|sch|finance",
+        "n|col|finance.expense_settlement_items.is_over_limit",
+        "n|col|finance.expense_settlement_items.over_limit_reason"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "project",
+        "costs"
+      ],
+      "writes": [
+        "s|ck|project.costs.costs_source_type_check",
+        "n|ck|project.costs.costs_source_type_check",
+        "e|ck|project.costs.costs_source_type_check",
+        "n|con|project.costs.costs_source_type_check"
+      ],
+      "reads": [
+        "n|tbl|project.costs",
+        "n|sch|project",
+        "n|col|project.costs.source_type"
+      ]
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "project",
+        "costs"
+      ],
+      "writes": [
+        "s|ck|project.costs.costs_payment_source_check"
+      ],
+      "reads": [
+        "n|tbl|project.costs",
+        "n|sch|project",
+        "n|col|project.costs.payment_source",
+        "e|col|project.costs.payment_source"
+      ],
+      "sqlHash": "73f9616eaac64516"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "finance",
+        "name": "travel_limits",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "finance",
+        "name": "travel_settings",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "finance",
+        "table": "expense_claim_items",
+        "name": "travel_category",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "finance",
+        "table": "expense_claim_items",
+        "name": "transport_kind",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "finance",
+        "table": "expense_claim_items",
+        "name": "nights",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "finance",
+        "table": "expense_claim_items",
+        "name": "is_over_limit",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "finance",
+        "table": "expense_claim_items",
+        "name": "limit_amount",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "finance",
+        "table": "expense_claim_items",
+        "name": "over_limit_reason",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "finance",
+        "table": "expense_claim_items",
+        "name": "receipt_storage_key",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "finance",
+        "table": "expense_claim_items",
+        "name": "receipt_file_name",
+        "type": "varchar(200)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "finance",
+        "table": "expense_claim_items",
+        "name": "receipt_content_type",
+        "type": "varchar(100)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "finance",
+        "table": "expense_settlement_items",
+        "name": "travel_category",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "finance",
+        "table": "expense_settlement_items",
+        "name": "transport_kind",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "finance",
+        "table": "expense_settlement_items",
+        "name": "nights",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "finance",
+        "table": "expense_settlement_items",
+        "name": "is_over_limit",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "finance",
+        "table": "expense_settlement_items",
+        "name": "limit_amount",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "finance",
+        "table": "expense_settlement_items",
+        "name": "over_limit_reason",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "finance",
+        "table": "expense_settlement_items",
+        "name": "receipt_storage_key",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "finance",
+        "table": "expense_settlement_items",
+        "name": "receipt_file_name",
+        "type": "varchar(200)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "finance",
+        "table": "expense_settlement_items",
+        "name": "receipt_content_type",
+        "type": "varchar(100)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "finance",
+        "table": "travel_limits",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "finance",
+        "table": "travel_limits",
+        "name": "organization_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "finance",
+        "table": "travel_limits",
+        "name": "travel_category",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "finance",
+        "table": "travel_limits",
+        "name": "unit",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "finance",
+        "table": "travel_limits",
+        "name": "limit_amount",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "finance",
+        "table": "travel_limits",
+        "name": "updated_by",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "finance",
+        "table": "travel_limits",
+        "name": "created_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "finance",
+        "table": "travel_limits",
+        "name": "updated_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "finance",
+        "table": "travel_limits",
+        "name": "deleted_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "finance",
+        "table": "travel_settings",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "finance",
+        "table": "travel_settings",
+        "name": "organization_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "finance",
+        "table": "travel_settings",
+        "name": "meal_allowance_in_town",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "finance",
+        "table": "travel_settings",
+        "name": "meal_allowance_out_of_town",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "finance",
+        "table": "travel_settings",
+        "name": "updated_by",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "finance",
+        "table": "travel_settings",
+        "name": "created_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "finance",
+        "table": "travel_settings",
+        "name": "updated_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "finance",
+        "table": "travel_settings",
+        "name": "deleted_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "project",
+        "table": "costs",
+        "name": "source_type",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "finance",
+        "table": "travel_limits",
+        "name": "travel_limits_org_category_uq",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "organization_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "travel_category",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "deleted_at IS NULL",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "finance",
+        "table": "travel_settings",
+        "name": "travel_settings_org_uq",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "organization_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "deleted_at IS NULL",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "finance",
+        "table": "travel_limits",
+        "name": "travel_limits_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "finance",
+        "table": "travel_settings",
+        "name": "travel_settings_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "finance",
+        "table": "expense_claim_items",
+        "name": "expense_claim_items_travel_category_check",
+        "value": "travel_category IS NULL OR travel_category IN ('accommodation', 'meal', 'transport', 'travel_ticket', 'other')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "finance",
+        "table": "expense_claim_items",
+        "name": "expense_claim_items_transport_kind_check",
+        "value": "transport_kind IS NULL OR (travel_category = 'transport' AND transport_kind IN ('fuel', 'toll', 'parking', 'other'))",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "finance",
+        "table": "expense_claim_items",
+        "name": "expense_claim_items_nights_check",
+        "value": "nights IS NULL OR (travel_category = 'accommodation' AND nights > 0)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "finance",
+        "table": "expense_claim_items",
+        "name": "expense_claim_items_limit_amount_check",
+        "value": "limit_amount IS NULL OR limit_amount > 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "finance",
+        "table": "expense_claim_items",
+        "name": "expense_claim_items_over_limit_reason_check",
+        "value": "NOT is_over_limit OR over_limit_reason IS NOT NULL",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "finance",
+        "table": "expense_settlement_items",
+        "name": "expense_settlement_items_travel_category_check",
+        "value": "travel_category IS NULL OR travel_category IN ('accommodation', 'meal', 'transport', 'travel_ticket', 'other')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "finance",
+        "table": "expense_settlement_items",
+        "name": "expense_settlement_items_transport_kind_check",
+        "value": "transport_kind IS NULL OR (travel_category = 'transport' AND transport_kind IN ('fuel', 'toll', 'parking', 'other'))",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "finance",
+        "table": "expense_settlement_items",
+        "name": "expense_settlement_items_nights_check",
+        "value": "nights IS NULL OR (travel_category = 'accommodation' AND nights > 0)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "finance",
+        "table": "expense_settlement_items",
+        "name": "expense_settlement_items_limit_amount_check",
+        "value": "limit_amount IS NULL OR limit_amount > 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "finance",
+        "table": "expense_settlement_items",
+        "name": "expense_settlement_items_over_limit_reason_check",
+        "value": "NOT is_over_limit OR over_limit_reason IS NOT NULL",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "finance",
+        "table": "travel_limits",
+        "name": "travel_limits_category_check",
+        "value": "travel_category IN ('accommodation', 'meal', 'transport', 'travel_ticket', 'other')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "finance",
+        "table": "travel_limits",
+        "name": "travel_limits_unit_check",
+        "value": "unit IN ('per_line', 'per_day', 'per_night')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "finance",
+        "table": "travel_limits",
+        "name": "travel_limits_per_night_check",
+        "value": "unit <> 'per_night' OR travel_category = 'accommodation'",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "finance",
+        "table": "travel_limits",
+        "name": "travel_limits_amount_check",
+        "value": "limit_amount > 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "finance",
+        "table": "travel_settings",
+        "name": "travel_settings_meal_in_town_check",
+        "value": "meal_allowance_in_town IS NULL OR meal_allowance_in_town >= 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "finance",
+        "table": "travel_settings",
+        "name": "travel_settings_meal_out_of_town_check",
+        "value": "meal_allowance_out_of_town IS NULL OR meal_allowance_out_of_town >= 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "project",
+        "table": "costs",
+        "name": "costs_source_type_check",
+        "value": "\"source_type\" IS NULL OR \"source_type\" IN ('expense_settlement', 'expense_claim')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"project\",\"costs\",\"costs_payment_source_check\"]",
+      "set": {
+        "value": "\"payment_source\" IN ('employee_claim', 'petty_cash', 'bank', 'employee_advance')"
+      }
+    }
+  ]
+}

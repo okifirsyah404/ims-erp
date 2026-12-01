@@ -62,7 +62,8 @@ export type TOwnAdvanceListQuery = z.output<typeof ownAdvanceListQuerySchema>;
 export type TSettlementCreate = z.output<typeof settlementCreateSchema>;
 export type TAdvanceListQuery = z.output<typeof advanceListQuerySchema>;
 
-export type TSettlementDetail = TExpenseSettlementSelect & { items: TExpenseSettlementItemSelect[] };
+/** A settlement with its lines; `receiptUrl` is a short-lived link to the line's receipt (M09-19). */
+export type TSettlementDetail = TExpenseSettlementSelect & { items: Array<TExpenseSettlementItemSelect & { receiptUrl: string | null }> };
 
 /** Persistence port of employee advances and their settlements (ERP-0144). */
 export interface IEmployeeAdvanceRepository {

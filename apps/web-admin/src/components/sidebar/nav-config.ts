@@ -23,6 +23,7 @@ import {
 	NotebookPen,
 	Package,
 	PenLine,
+	Plane,
 	ReceiptText,
 	Scale,
 	ScrollText,
@@ -758,6 +759,15 @@ export const navSections: {
 				icon: Wallet,
 				permission: 'payroll.approve',
 				orAppAdmin: true,
+			},
+			// M09-19 (BP-2, BP-4): meal allowances and travel cost limits; finance
+			// reads them, the owner changes them.
+			{
+				titleKey: 'item.travelSettings',
+				url: '/settings/travel',
+				icon: Plane,
+				permission: 'travel_setting.read',
+				hintKey: 'hint.travelSettings',
 			},
 		],
 	},

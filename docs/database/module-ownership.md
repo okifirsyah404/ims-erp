@@ -232,7 +232,9 @@ no central code-number module.
 - **Owns** the chart of accounts, periods, journals and templates, opening and
   account balances, cash/bank accounts and transactions, reconciliations,
   supplier bills, AR/AP open items, credit memos, expense claims, advances and
-  settlements, asset depreciation, report archives, payment terms, settings.
+  settlements, asset depreciation, report archives, payment terms, settings,
+  and the travel settings and limits (M09-19: `travel_settings`,
+  `travel_limits`; the travel columns of claim and settlement lines).
 - Journal `source_module` vocabulary: `finance|sale|payment|tax|...`.
 - Salary stays in `human_resource` (Q39); the employees' salary payee accounts
   are `cash_bank_accounts` rows with `employee_id` (ERP-0119), served at
@@ -240,7 +242,9 @@ no central code-number module.
 - **Contract**: finance services for posting; `ExportedFinanceService`
   (repository-only, ERP-0122: `findPrimaryEmployeeBankAccount` for the
   payslip; B-41: `invoiceBankAccounts(organizationId)`, the primary VAT /
-  non-VAT account fields an invoice prints, no balances); `ExportedProfitService.closedPeriodProfit(organizationId, year,
+  non-VAT account fields an invoice prints, no balances; M09-19:
+  `travelMealAllowance(organizationId)`, the in-town / out-of-town daily meal
+  allowance from `travel_settings` for B-48); `ExportedProfitService.closedPeriodProfit(organizationId, year,
   month)` (ERP-0153, `EXPORTED_PROFIT_SERVICE_TOKEN`): profit before and
   after income tax of a `locked` period only, for a future M11 profit-sharing
   module (finance keeps no investor data); `ExportedJournalService` (tax
@@ -287,7 +291,14 @@ no central code-number module.
   `recordLaborCosts` / `voidLaborCosts` - the `costs` rows of category
   `labor` a freelance wage writes and voids inside HR's transaction, carrying
   HR's accrual journal; `ProjectService.voidCost` refuses a `labor` row and the
-  cost form cannot pick that category).
+  cost form cannot pick that category; M09-19: `hasTaskInProject` - whether
+  a user holds a task (any status) in a project, checked by finance before an
+  employee files travel costs for it, and `recordTravelCosts` - one `costs`
+  row per travel line of an approved settlement or claim, written inside
+  finance's approval transaction with finance's journal, `source_type`
+  `expense_settlement` / `expense_claim` and payment source
+  `employee_advance` / `employee_claim`; `ProjectService.voidCost` refuses a
+  row with `source_type`).
   B-45: a task assignee holds `task:update` or is an active employee with a
   login (`ExportedEmployeeService.activeWorkers`, labelled with placement and
   employment type); `project.tasks.field_start_time` (KL-9).

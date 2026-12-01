@@ -13,9 +13,20 @@ import {
 	AdvanceStateError,
 	AdvanceUnsettledError,
 	EmployeeAdvanceNotFoundError,
+	ExpenseSettlementNotFoundError,
 	SettlementAdvanceError,
 } from '../../src/app/finance/errors/advance.errors';
 import { ExpenseClaimAccountError, ExpenseClaimEmployeeError } from '../../src/app/finance/errors/expense.errors';
+import {
+	TravelNoProjectTaskError,
+	TravelProjectRequiredError,
+	TravelReasonRequiredError,
+	TravelReceiptFileError,
+	TravelReceiptRequiredError,
+} from '../../src/app/finance/errors/travel.errors';
+import { TravelSettingService } from '../../src/app/finance/services/travel-setting.service';
+import { checkTravelLimits } from '../../src/app/finance/utils/travel-limit.util';
+import type { TravelCategory } from '@drizzle/schemas/finance.schema';
 
 const rp = (rupiah: number) => rupiah * 100;
 const as = (user: string, roles: string[] = ['member']) => ({ organizationId: 'org-1', actorUserId: user, roles, actorEmail: `${user}@example.com` });
@@ -23,7 +34,48 @@ const owner = (user = 'aqim') => as(user, ['owner', 'hr']);
 
 type TEmployee = { id: string; organizationId: string; employmentStatus: string; userId: string | null };
 
-function harness(options: { employees?: TEmployee[]; activeTasks?: Array<{ userId: string; projectId: string }> } = {}) {
+type TLimit = { travelCategory: TravelCategory; unit: 'per_line' | 'per_day' | 'per_night'; limitAmount: number };
+
+/** M09-19: the real travel service over fakes (limits, storage, the project_cogs rule). */
+function travelService(limits: TLimit[], stored: string[]) {
+	return new TravelSettingService(
+		{
+			findSettings: async () => null,
+			listLimits: async () => limits.map((limit, index) => ({ id: `lim-${index}`, ...limit })) as never,
+			saveSettings: async () => ({}) as never,
+			insertLimit: async () => undefined,
+			updateLimit: async () => undefined,
+			removeLimit: async () => undefined,
+		},
+		{ run: <T>(work: (tx: never) => Promise<T>) => work('tx-1' as never) } as never,
+		{
+			put: async (key: string) => {
+				stored.push(key);
+			},
+			presignGet: (key: string) => `https://files.test/${key}`,
+		},
+		{
+			resolveAccountId: async (_o: string, lookup: { role: string; discriminatorValue?: string | null }) =>
+				`acc-${lookup.role}-${lookup.discriminatorValue}`,
+		},
+		{
+			findAccountById: async (_o: string, id: string) =>
+				({ id, code: id === 'acc-project_cogs-travel_ticket' ? '5-1210' : '5-1200', accountType: 'expense', isActive: true, isPostable: true }) as never,
+		},
+	);
+}
+
+/** A JPEG receipt (the type is sniffed from the first bytes). */
+const jpeg = (name = 'nota.jpg') => new File([new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 16, 74, 70, 73, 70])], name, { type: 'image/jpeg' });
+
+function harness(
+	options: {
+		employees?: TEmployee[];
+		activeTasks?: Array<{ userId: string; projectId: string }>;
+		projectTasks?: Array<{ userId: string; projectId: string }>;
+		limits?: TLimit[];
+	} = {},
+) {
 	const advances = new Map<string, Record<string, any>>();
 	const settlements = new Map<string, Record<string, any>>();
 	const items: Array<Record<string, any>> = [];
@@ -34,6 +86,9 @@ function harness(options: { employees?: TEmployee[]; activeTasks?: Array<{ userI
 		(options.employees ?? [{ id: 'emp-1', organizationId: 'org-1', employmentStatus: 'active', userId: 'fahri' }]).map((row) => [row.id, row]),
 	);
 	const activeTasks = [...(options.activeTasks ?? [{ userId: 'fahri', projectId: 'prj-1' }])];
+	const projectTasks = [...(options.projectTasks ?? activeTasks)];
+	const projectCosts: Array<Record<string, any>> = [];
+	const stored: string[] = [];
 	let seq = 0;
 	const service = new EmployeeAdvanceService(
 		{
@@ -67,7 +122,7 @@ function harness(options: { employees?: TEmployee[]; activeTasks?: Array<{ userI
 		{ next: async (type: string) => `${type}-${seq + 1}` },
 		{
 			findAccountByCode: async (_o: string, code: string) =>
-				code.startsWith('6-') ? ({ id: `acc-${code}`, accountType: 'expense', isActive: true, isPostable: true } as never) : null,
+				/^[56]-/.test(code) ? ({ id: `acc-${code}`, accountType: 'expense', isActive: true, isPostable: true } as never) : null,
 		},
 		{ resolveAccountId: async (_o: string, lookup: { role: string }) => `acc-${lookup.role}` },
 		{
@@ -82,14 +137,20 @@ function harness(options: { employees?: TEmployee[]; activeTasks?: Array<{ userI
 				taskQueries.push({ userId, projectId });
 				return activeTasks.some((task) => task.userId === userId && (!projectId || task.projectId === projectId));
 			},
+			hasTaskInProject: async (userId: string, projectId: string) =>
+				projectTasks.some((task) => task.userId === userId && task.projectId === projectId),
+			recordTravelCosts: async (rows: Array<Record<string, any>>, tx: unknown) => {
+				projectCosts.push(...rows.map((row) => ({ ...row, tx })));
+			},
 		},
 		{
 			recordInTx: async (entry: never, tx: unknown) => {
 				audited.push({ entry, tx });
 			},
 		},
+		travelService(options.limits ?? [], stored),
 	);
-	return { service, advances, settlements, posted, audited, taskQueries, activeTasks };
+	return { service, advances, settlements, items, posted, audited, taskQueries, activeTasks, projectCosts, stored };
 }
 
 type THarness = ReturnType<typeof harness>;
@@ -407,5 +468,203 @@ describe('PH-PORTAL own advances in the employee portal (RO6, KL-10)', () => {
 		const third = await h.service.requestOwnAdvance(fahri, 'emp-1', body);
 		await expect(h.service.cancelOwnAdvance(as('jamil'), 'emp-3', third.id)).rejects.toThrow(EmployeeAdvanceNotFoundError);
 		expect(h.advances.get(third.id)!.status).toBe('submitted');
+	});
+});
+
+describe('M09-19 travel settlement from the employee portal (BP-1, BP-3, BP-4)', () => {
+	const fahriCtx = { organizationId: 'org-1', actorUserId: 'fahri', actorEmail: 'fahri@example.com' };
+	const fahri = { id: 'emp-1', userId: 'fahri' };
+	const hotelLimit: TLimit = { travelCategory: 'accommodation', unit: 'per_night', limitAmount: rp(400_000) };
+	const hotel = (overrides: Record<string, unknown> = {}) => ({
+		expenseDate: '2026-11-10',
+		travelCategory: 'accommodation' as const,
+		transportKind: null,
+		nights: 1,
+		description: 'Hotel Bandung',
+		amount: rp(500_000),
+		overLimitReason: null,
+		...overrides,
+	});
+	const meal = { expenseDate: '2026-11-10', travelCategory: 'meal' as const, transportKind: null, nights: null, description: 'Konsumsi tim', amount: rp(80_000), overLimitReason: null };
+
+	test('UAT 2: a hotel night over the limit needs a reason; with it the line is flagged and submitted in one step', async () => {
+		const h = harness({ limits: [hotelLimit] });
+		const advance = await disbursedAdvance(h);
+		const receipts = new Map([[0, jpeg()]]);
+		await expect(
+			h.service.settleOwnAdvance(fahriCtx, fahri, advance.id, { projectId: null, notes: null, items: [hotel()] }, receipts),
+		).rejects.toThrow(TravelReasonRequiredError);
+		await expect(
+			h.service.settleOwnAdvance(fahriCtx, fahri, advance.id, { projectId: null, notes: null, items: [hotel({ overLimitReason: 'pendek' })] }, receipts),
+		).rejects.toThrow(TravelReasonRequiredError);
+		expect(h.settlements.size).toBe(0);
+		expect(h.stored).toHaveLength(0);
+
+		const settlement = await h.service.settleOwnAdvance(
+			fahriCtx,
+			fahri,
+			advance.id,
+			{ projectId: null, notes: null, items: [hotel({ overLimitReason: 'Hotel terdekat lokasi penuh, sisa kamar ini' })] },
+			receipts,
+		);
+		expect(settlement).toMatchObject({ status: 'submitted', submittedBy: 'fahri', projectId: 'prj-1', employeeId: 'emp-1', totalAmount: rp(500_000) });
+		expect(settlement.items[0]).toMatchObject({
+			travelCategory: 'accommodation',
+			nights: 1,
+			isOverLimit: true,
+			limitAmount: rp(400_000),
+			overLimitReason: 'Hotel terdekat lokasi penuh, sisa kamar ini',
+			categoryCode: '5-1200',
+			receiptFileName: 'nota.jpg',
+			receiptContentType: 'image/jpeg',
+			isAdvanceOffset: true,
+			projectId: 'prj-1',
+		});
+		expect(h.stored).toEqual([expect.stringMatching(new RegExp(`^finance/settlements/${advance.id}/.+\\.jpg$`))]);
+		expect(settlement.items[0]!.receiptUrl).toBe(`https://files.test/${h.stored[0]}`);
+	});
+
+	test('every line but a meal needs a receipt photo, sniffed from its content', async () => {
+		const h = harness({ limits: [hotelLimit] });
+		const advance = await disbursedAdvance(h);
+		const input = { projectId: null, notes: null, items: [meal, hotel({ amount: rp(350_000) })] };
+		await expect(h.service.settleOwnAdvance(fahriCtx, fahri, advance.id, input, new Map())).rejects.toThrow(TravelReceiptRequiredError);
+		const text = new File(['not an image'], 'nota.txt');
+		await expect(h.service.settleOwnAdvance(fahriCtx, fahri, advance.id, input, new Map([[1, text]]))).rejects.toThrow(TravelReceiptFileError);
+		const settlement = await h.service.settleOwnAdvance(fahriCtx, fahri, advance.id, input, new Map([[1, jpeg()]]));
+		expect(settlement.items.map((item) => [item.travelCategory, item.isOverLimit, item.receiptStorageKey !== null])).toEqual([
+			['meal', false, false],
+			['accommodation', false, true],
+		]);
+	});
+
+	test('UAT 3: the owner approves; every travel line becomes a project cost of the person, carrying the settlement journal', async () => {
+		const h = harness({ limits: [hotelLimit] });
+		const advance = await disbursedAdvance(h);
+		const settlement = await h.service.settleOwnAdvance(
+			fahriCtx,
+			fahri,
+			advance.id,
+			{
+				projectId: null,
+				notes: null,
+				items: [
+					hotel({ overLimitReason: 'Hotel terdekat lokasi penuh, sisa kamar ini' }),
+					{ ...meal, travelCategory: 'transport' as const, transportKind: 'toll' as const, description: 'Tol Cipularang', amount: rp(60_000) },
+				],
+			},
+			new Map([
+				[0, jpeg()],
+				[1, jpeg('tol.jpg')],
+			]),
+		);
+		await expect(h.service.approveSettlement(as('fahri'), settlement.id)).rejects.toThrow(AdvanceSameActorError);
+		expect(h.projectCosts).toHaveLength(0);
+		const approved = await h.service.approveSettlement(owner(), settlement.id);
+		expect(approved).toMatchObject({ status: 'approved', advanceOffsetAmount: rp(560_000), journalEntryId: 'je-set' });
+		expect(h.posted[0]!.lines[0]).toEqual({ accountId: 'acc-5-1200', debit: rp(560_000), credit: 0, projectId: 'prj-1' });
+		expect(h.projectCosts).toEqual([
+			expect.objectContaining({
+				projectId: 'prj-1',
+				category: 'accommodation',
+				transportKind: null,
+				employeeId: 'emp-1',
+				costDate: '2026-11-10',
+				amount: rp(500_000),
+				paymentSource: 'employee_advance',
+				sourceType: 'expense_settlement',
+				reference: settlement.code,
+				journalEntryId: 'je-set',
+				actorUserId: 'aqim',
+				receipt: expect.objectContaining({ fileName: 'nota.jpg', contentType: 'image/jpeg' }),
+				tx: 'tx-1',
+			}),
+			expect.objectContaining({ category: 'transport', transportKind: 'toll', amount: rp(60_000) }),
+		]);
+	});
+
+	test('a plain ERP settlement records no project cost', async () => {
+		const h = harness();
+		const advance = await disbursedAdvance(h);
+		const settlement = await settle(h, advance.id, [rp(300_000)]);
+		await approve(h, settlement.id);
+		expect(h.projectCosts).toHaveLength(0);
+	});
+
+	test('an advance without a project: the employee names one where they hold a task', async () => {
+		const h = harness({
+			activeTasks: [{ userId: 'fahri', projectId: 'prj-1' }],
+			projectTasks: [
+				{ userId: 'fahri', projectId: 'prj-1' },
+				{ userId: 'fahri', projectId: 'prj-old' },
+			],
+		});
+		const advance = await request(h, as('fahri'), { projectId: null });
+		await h.service.submitAdvance(as('fahri'), advance.id);
+		await h.service.approveAdvance(owner(), advance.id);
+		await h.service.applyPayment('org-1', 'employee_advance', advance.id, 'out', advance.amount, 'pay-1', {} as never);
+		const items = [meal];
+		await expect(h.service.settleOwnAdvance(fahriCtx, fahri, advance.id, { projectId: null, notes: null, items }, new Map())).rejects.toThrow(
+			TravelProjectRequiredError,
+		);
+		await expect(
+			h.service.settleOwnAdvance(fahriCtx, fahri, advance.id, { projectId: 'prj-other', notes: null, items }, new Map()),
+		).rejects.toThrow(TravelNoProjectTaskError);
+		// A finished task still counts: the trip may be over by now.
+		const settlement = await h.service.settleOwnAdvance(fahriCtx, fahri, advance.id, { projectId: 'prj-old', notes: null, items }, new Map());
+		expect(settlement.projectId).toBe('prj-old');
+		await h.service.approveSettlement(owner(), settlement.id);
+		expect(h.projectCosts[0]).toMatchObject({ projectId: 'prj-old', category: 'meal' });
+		expect(h.posted[0]!.lines[0]).toMatchObject({ projectId: 'prj-old' });
+	});
+
+	test('only the employee own disbursed advance, once; the employee withdraws it before the decision', async () => {
+		const h = harness({
+			employees: [
+				{ id: 'emp-1', organizationId: 'org-1', employmentStatus: 'active', userId: 'fahri' },
+				{ id: 'emp-3', organizationId: 'org-1', employmentStatus: 'active', userId: 'jamil' },
+			],
+		});
+		const advance = await disbursedAdvance(h);
+		const input = { projectId: null, notes: null, items: [meal] };
+		await expect(h.service.settleOwnAdvance(as('jamil'), { id: 'emp-3', userId: 'jamil' }, advance.id, input, new Map())).rejects.toThrow(
+			EmployeeAdvanceNotFoundError,
+		);
+		const first = await h.service.settleOwnAdvance(fahriCtx, fahri, advance.id, input, new Map());
+		await expect(h.service.settleOwnAdvance(fahriCtx, fahri, advance.id, input, new Map())).rejects.toThrow(SettlementAdvanceError);
+		await expect(h.service.cancelOwnSettlement(as('jamil'), 'emp-3', first.id)).rejects.toThrow(ExpenseSettlementNotFoundError);
+		expect((await h.service.cancelOwnSettlement(fahriCtx, 'emp-1', first.id)).status).toBe('cancelled');
+		expect((await h.service.settleOwnAdvance(fahriCtx, fahri, advance.id, input, new Map())).status).toBe('submitted');
+		await expect(h.service.getOwnSettlement('org-1', 'emp-3', first.id)).rejects.toThrow(ExpenseSettlementNotFoundError);
+	});
+});
+
+describe('M09-19 travel limit check (BP-4)', () => {
+	test('per line, per night x nights, and per day over the lines of one date', () => {
+		const verdicts = checkTravelLimits(
+			[
+				{ expenseDate: '2026-11-10', travelCategory: 'accommodation', nights: 2, amount: rp(800_000) },
+				{ expenseDate: '2026-11-10', travelCategory: 'accommodation', nights: 2, amount: rp(800_000) + 1 },
+				{ expenseDate: '2026-11-10', travelCategory: 'transport', nights: null, amount: rp(200_000) },
+				{ expenseDate: '2026-11-10', travelCategory: 'transport', nights: null, amount: rp(150_000) },
+				{ expenseDate: '2026-11-11', travelCategory: 'transport', nights: null, amount: rp(250_000) },
+				{ expenseDate: '2026-11-11', travelCategory: 'travel_ticket', nights: null, amount: rp(2_000_001) },
+				{ expenseDate: '2026-11-11', travelCategory: 'other', nights: null, amount: rp(9_000_000) },
+			],
+			[
+				{ travelCategory: 'accommodation', unit: 'per_night', limitAmount: rp(400_000) },
+				{ travelCategory: 'transport', unit: 'per_day', limitAmount: rp(300_000) },
+				{ travelCategory: 'travel_ticket', unit: 'per_line', limitAmount: rp(2_000_000) },
+			],
+		);
+		expect(verdicts).toEqual([
+			{ limitAmount: rp(800_000), isOverLimit: false },
+			{ limitAmount: rp(800_000), isOverLimit: true },
+			{ limitAmount: rp(300_000), isOverLimit: true },
+			{ limitAmount: rp(300_000), isOverLimit: true },
+			{ limitAmount: rp(300_000), isOverLimit: false },
+			{ limitAmount: rp(2_000_000), isOverLimit: true },
+			{ limitAmount: null, isOverLimit: false },
+		]);
 	});
 });

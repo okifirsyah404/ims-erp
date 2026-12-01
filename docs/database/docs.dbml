@@ -3714,6 +3714,47 @@ Table finance.settings {
   }
 }
 
+Table finance.travel_settings {
+  id uuid [pk, default: `uuidv7()`]
+  organization_id text [note: "Logical reference to auth.organizations.id. Cross-module FK intentionally omitted. Validated through the Identity module contract."]
+  meal_allowance_in_town bigint [note: "BP-2: fixed meal allowance per valid field day in town (IDR minor units); NULL = not set. Read by Human Resource/Project for the daily allowance (B-48) through ExportedFinanceService.travelMealAllowance."]
+  meal_allowance_out_of_town bigint [note: "BP-2: fixed meal allowance per valid field day out of town (IDR minor units); NULL = not set."]
+  updated_by text [note: "Logical reference to auth.users.id."]
+  created_at bigint [not null]
+  updated_at bigint [not null]
+  deleted_at bigint
+  Note: "Travel settings of the organization (M09-19, BP-2): one live row, edited by the owner in Settings -> Travel (travel_setting:update). The per-category limits are finance.travel_limits."
+  Indexes {
+    organization_id [unique, name: 'travel_settings_org_uq', note: 'WHERE deleted_at IS NULL']
+  }
+  Checks {
+    `meal_allowance_in_town IS NULL OR meal_allowance_in_town >= 0`
+    `meal_allowance_out_of_town IS NULL OR meal_allowance_out_of_town >= 0`
+  }
+}
+
+Table finance.travel_limits {
+  id uuid [pk, default: `uuidv7()`]
+  organization_id text [note: "Logical reference to auth.organizations.id. Cross-module FK intentionally omitted. Validated through the Identity module contract."]
+  travel_category text [not null, note: "accommodation, meal, transport, travel_ticket or other (the project cost categories a trip uses, BP-5)."]
+  unit text [not null, note: "per_line (each line), per_day (the lines of the category on one expense date of one document) or per_night (an accommodation line: limit x nights)."]
+  limit_amount bigint [not null, note: "IDR minor units."]
+  updated_by text [note: "Logical reference to auth.users.id."]
+  created_at bigint [not null]
+  updated_at bigint [not null]
+  deleted_at bigint
+  Note: "Travel limit per category (M09-19, BP-4). Exceeding it does not block: the line needs a reason and is flagged for the owner. A category without a live row has no limit. Saving the settings replaces the set: rows of removed categories are soft-deleted."
+  Indexes {
+    (organization_id, travel_category) [unique, name: 'travel_limits_org_category_uq', note: 'WHERE deleted_at IS NULL']
+  }
+  Checks {
+    `travel_category IN ('accommodation', 'meal', 'transport', 'travel_ticket', 'other')`
+    `unit IN ('per_line', 'per_day', 'per_night')`
+    `unit <> 'per_night' OR travel_category = 'accommodation'`
+    `limit_amount > 0`
+  }
+}
+
 Table finance.code_numberings {
   deleted_at bigint
   id uuid [pk, default: `uuidv7()`]
@@ -3802,7 +3843,7 @@ Table finance.expense_claims {
   created_at bigint [not null]
   updated_at bigint [not null]
   deleted_at bigint
-  Note: "Operational expense claim of an employee, settled by a payment.payments disbursement."
+  Note: "Operational expense claim of an employee, settled by a payment.payments disbursement. M09-19 (BP-1): an employee files a travel reimbursement from the employee portal (created and submitted in one step; project required and the employee must have a task in it, checked through ProjectLookupService.hasTaskInProject); approval records one project.costs row per travel line (recordTravelCosts, payment_source employee_claim)."
   Indexes {
     (organization_id, code) [unique, name: 'expense_claims_org_code_uq']
     employee_id [name: 'expense_claims_employee_id_idx']
@@ -3826,6 +3867,15 @@ Table finance.expense_claim_items {
   tax_amount bigint [not null, default: 0]
   currency_code varchar(3) [not null, default: 'IDR']
   receipt_document_id uuid [note: "Logical reference to document.documents.id. Cross-module FK intentionally omitted."]
+  travel_category text [note: "M09-19 (BP-5): set on a travel line from the employee portal (accommodation, meal, transport, travel_ticket, other); category_code then holds the expense account the project_cogs rule resolves for it. NULL = a plain line entered by finance."]
+  transport_kind text [note: "M09-19: fuel, toll, parking or other; only on a transport line."]
+  nights integer [note: "M09-19: nights of an accommodation line (the per_night limit is limit x nights)."]
+  is_over_limit boolean [not null, default: false, note: "M09-19 (BP-4): the line (or its day, for a per_day limit) exceeded the travel limit when it was submitted."]
+  limit_amount bigint [note: "M09-19: the limit that applied when the line was submitted (snapshot, IDR minor units); NULL = no limit."]
+  over_limit_reason text [note: "M09-19 (BP-4): why the employee went over the limit; required when is_over_limit."]
+  receipt_storage_key text [note: "M09-19 (BP-3): object-storage key of the receipt photo; required on travel lines except meal."]
+  receipt_file_name varchar(200)
+  receipt_content_type varchar(100)
   created_at bigint [not null]
   updated_at bigint [not null]
   deleted_at bigint
@@ -3837,6 +3887,11 @@ Table finance.expense_claim_items {
     `amount >= 0`
     `tax_amount >= 0`
     `currency_code = 'IDR'`
+    `travel_category IS NULL OR travel_category IN ('accommodation', 'meal', 'transport', 'travel_ticket', 'other')`
+    `transport_kind IS NULL OR (travel_category = 'transport' AND transport_kind IN ('fuel', 'toll', 'parking', 'other'))`
+    `nights IS NULL OR (travel_category = 'accommodation' AND nights > 0)`
+    `limit_amount IS NULL OR limit_amount > 0`
+    `NOT is_over_limit OR over_limit_reason IS NOT NULL`
   }
 }
 
@@ -3934,10 +3989,19 @@ Table finance.expense_settlement_items {
   is_advance_offset boolean [not null, default: false]
   project_id uuid [note: "Logical reference to project.projects.id. Cross-module FK intentionally omitted."]
   receipt_document_id uuid [note: "Logical reference to document.documents.id. Cross-module FK intentionally omitted."]
+  travel_category text [note: "M09-19 (BP-5): as on finance.expense_claim_items."]
+  transport_kind text [note: "M09-19: fuel, toll, parking or other; only on a transport line."]
+  nights integer [note: "M09-19: nights of an accommodation line."]
+  is_over_limit boolean [not null, default: false, note: "M09-19 (BP-4): as on finance.expense_claim_items."]
+  limit_amount bigint [note: "M09-19: the limit that applied when the line was submitted (snapshot)."]
+  over_limit_reason text [note: "M09-19 (BP-4): required when is_over_limit."]
+  receipt_storage_key text [note: "M09-19 (BP-3): object-storage key of the receipt photo."]
+  receipt_file_name varchar(200)
+  receipt_content_type varchar(100)
   created_at bigint [not null]
   updated_at bigint [not null]
   deleted_at bigint
-  Note: "Line of an expense settlement (ERP-0144). category_code is the expense account code, as on expense claim items."
+  Note: "Line of an expense settlement (ERP-0144). category_code is the expense account code, as on expense claim items. M09-19: a travel line from the employee portal carries travel_category, its receipt and the limit check; approving the settlement records one project.costs row per travel line through the Project module contract (recordTravelCosts)."
   Indexes {
     expense_settlement_id [name: 'expense_settlement_items_settlement_id_idx']
   }
@@ -3945,6 +4009,11 @@ Table finance.expense_settlement_items {
     `amount >= 0`
     `tax_amount >= 0`
     `currency_code = 'IDR'`
+    `travel_category IS NULL OR travel_category IN ('accommodation', 'meal', 'transport', 'travel_ticket', 'other')`
+    `transport_kind IS NULL OR (travel_category = 'transport' AND transport_kind IN ('fuel', 'toll', 'parking', 'other'))`
+    `nights IS NULL OR (travel_category = 'accommodation' AND nights > 0)`
+    `limit_amount IS NULL OR limit_amount > 0`
+    `NOT is_over_limit OR over_limit_reason IS NOT NULL`
   }
 }
 
@@ -4477,7 +4546,8 @@ Table project.costs {
   voided_by text [note: "Logical reference to auth.users.id."]
   voided_at bigint
   void_reason text
-  payment_source text [not null, default: 'employee_claim', note: "Who paid (ERP-0141): employee_claim (owed to the employee, Cr claims payable), petty_cash or bank (Cr cash by method)."]
+  payment_source text [not null, default: 'employee_claim', note: "Who paid (ERP-0141): employee_claim (owed to the employee, Cr claims payable), petty_cash or bank (Cr cash by method). M09-19 adds employee_advance: a travel line settled against an employee advance (finance.expense_settlements); never chosen on the cost form."]
+  source_type text [note: "M09-19: expense_settlement or expense_claim when Finance recorded the row through recordTravelCosts at approval (the row carries Finance's journal and posts nothing itself); NULL = entered on the cost form. Such a row is not voidable from the project."]
   reference varchar(100) [note: "Receipt or claim number; the UI warns on a duplicate within the project."]
   journal_entry_id uuid [note: "Logical reference to finance.journal_entries.id. Cross-module FK intentionally omitted. Validated through the Finance module contract. Dr project COGS / Cr the payment source, posted with the cost (ERP-0141). A labor row (M09-18) carries the wage's accrual journal posted by Human Resource and posts nothing itself."]
   created_at bigint [not null]
@@ -4492,7 +4562,8 @@ Table project.costs {
     `category IN ('material', 'transport', 'accommodation', 'subcontract', 'meal', 'travel_ticket', 'labor', 'other')`
     `transport_kind IS NULL OR (category = 'transport' AND transport_kind IN ('fuel', 'toll', 'parking', 'other'))`
     `amount > 0`
-    `payment_source IN ('employee_claim', 'petty_cash', 'bank')`
+    `payment_source IN ('employee_claim', 'petty_cash', 'bank', 'employee_advance')`
+    `source_type IS NULL OR source_type IN ('expense_settlement', 'expense_claim')`
   }
 }
 
