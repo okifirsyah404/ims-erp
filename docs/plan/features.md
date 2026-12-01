@@ -1151,6 +1151,12 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   Verified: backend 1896, locales 110, lint 0 errors, tsc, seed twice.
   **Browser UAT not done.** Draft PR #222.
 
+- ERP-0237 PK-10 portal menu per employee (2026-12-01, **done**, branch
+  `feat/erp-0237-pk-10-portal-menu`): freelancers see no leave, overtime,
+  schedule or payslips but their wage recap; the advance menu appears only
+  with project work or an open advance; the home "Today" card shows leave,
+  the field project with its site check-in, or the office check-in.
+
 - ERP-0236 PK-9 site visits (2026-12-01, **done**, branch
   `feat/erp-0236-pk-9-site-visits`): the owner and HR open HR → Site
   visits to see every check-in at a project site (today by default, or a

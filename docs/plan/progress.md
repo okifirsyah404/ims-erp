@@ -12,6 +12,53 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-01 - PK-10 employee portal menu per placement and freelance (ERP-0237)
+
+**Scope.** Oki's PK-10, done by Dafrin following the peta-kode-oki prompt.
+Branch `feat/erp-0237-pk-10-portal-menu` from `main` (`dd3529ff`). The
+entry's "Sekarang" was outdated: placement, freelance (B-45) and `/wages`
+(M09-18) were already on `main`. No schema change: `docs/database/`
+reviewed and unchanged. Gate 2 by default (KL 6.1/6.2 settle the rules):
+field work = an open task in an active project (tasks carry no work date);
+an open advance = draft, submitted, approved or disbursed; the site
+check-in stays on the project page.
+
+**Changes.**
+- Backend: `EmployeePortalService.context` adds `placement`,
+  `employmentType` and `activeTaskProjects` through the new
+  `ProjectLookupService.activeTaskProjects` (project repository, active
+  projects with an open task for the user).
+- Portal: nav entries carry a `show` rule over `TPortalMenuFacts`
+  (`usePortalMenuFacts`: context, own projects, own advances); sidebar and
+  bottom bar render `portalMenu(facts)`; `PortalRouteGate` in `_authed`
+  shows "Menu ini tidak tersedia untuk Anda" for a hidden page opened by URL;
+  Beranda's first card is `TodayCard` (leave; field work per project with
+  the site check-in or the visit made; otherwise office Masuk/Pulang with the
+  shift).
+- Locales en/id (`employee` `today.*`, `menu.*`); dead key
+  `employee:nav.attendance` removed with the old card.
+- Seeder `portal-menu-demo.seeder.ts`: Ade (new seed person `ade`,
+  freelancer, field, daily rate, open task), Bilal (office, open task), Bella
+  (office, no task).
+
+**Checks.**
+- `bun test test/unit/employee-portal.service.test.ts` 10 pass (+2);
+  web-employee `test/unit/portal-menu.test.ts` 6 pass.
+- `bun run test` (root): backend 2029, web-employee 13, web-admin 274,
+  locales 110, portal 70, landing 25, react-email 6, all pass.
+- `bun run lint`: 0 errors. tsc backend and web-employee clean.
+- `bun run drizzle:seed` twice on the dev database: 3 employees + 2 tasks,
+  then 0.
+
+**UAT** `docs/adjustment/5-pengerjaan/uat/PK-10.md`, 4/4 Valid (Playwright,
+three accounts): Ade without leave/overtime/schedule/payslips, with wage
+recap, projects and advances; Bilal's card shows the field task and his menu
+has advances; Bella's card is the office check-in without advances; hidden
+pages opened by URL are refused.
+
+**Next.** PH-LAPHARIAN, then PH-IMPOR. Follow-up: site address, map button
+and field start time on the "Hari ini" card (with the PK-9 Leaflet map).
+
 ## 2026-12-01 - PK-9 web-admin site visits (ERP-0236)
 
 **Scope.** Oki's PK-9, done by Dafrin following the peta-kode-oki prompt.

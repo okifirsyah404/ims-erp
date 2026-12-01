@@ -1,10 +1,11 @@
 import { Link } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
-import { CalendarDays, CheckCircle2, ClipboardList } from 'lucide-react';
+import { CalendarDays, CheckCircle2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { createFileRoute } from '@tanstack/react-router';
 import { Badge } from '@ims-erp/ui/components/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@ims-erp/ui/components/card';
+import { TodayCard } from '@/components/home/today-card';
 import { PageSkeleton } from '@/components/page-skeleton';
 import { businessDate } from '@/lib/date';
 import {
@@ -14,11 +15,11 @@ import {
 	myTodayQueryOptions,
 } from '@/lib/portal-api';
 
-/** `/` — the employee's day at a glance. */
+/** `/` — the employee's day at a glance; "Hari ini" follows the day (PK-10, KL 6.1). */
 export function HomePage() {
 	const { t } = useTranslation('employee');
 	const { data: context } = useQuery(myContextQueryOptions);
-	const { data: today, isPending } = useQuery(myTodayQueryOptions);
+	const { isPending } = useQuery(myTodayQueryOptions);
 	const { data: schedule } = useQuery(myScheduleQueryOptions(businessDate()));
 	const { data: tasks } = useQuery(myTasksQueryOptions('open'));
 
@@ -37,29 +38,7 @@ export function HomePage() {
 			</header>
 
 			<div className='grid gap-4 md:grid-cols-3'>
-				<Card>
-					<CardHeader className='flex-row items-center justify-between'>
-						<CardTitle className='text-base'>{t('home.attendanceCard')}</CardTitle>
-						<ClipboardList className='size-4 text-muted-foreground' />
-					</CardHeader>
-					<CardContent className='space-y-2 text-sm'>
-						{today?.record?.checkIn ? (
-							<>
-								<p>{t('attendance.checkedInAt', { time: today.record.checkIn })}</p>
-								{today.record.checkOut ? (
-									<p className='text-muted-foreground'>
-										{t('attendance.checkedOutAt', { time: today.record.checkOut })}
-									</p>
-								) : null}
-							</>
-						) : (
-							<p className='text-muted-foreground'>{t('attendance.notCheckedIn')}</p>
-						)}
-						<Link to='/attendance' className='text-primary text-sm underline-offset-4 hover:underline'>
-							{t('nav.attendance')}
-						</Link>
-					</CardContent>
-				</Card>
+				<TodayCard />
 
 				<Card>
 					<CardHeader className='flex-row items-center justify-between'>

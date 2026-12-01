@@ -35,7 +35,25 @@ export type TPortalNavItem = {
 	/** Rendered in the mobile bottom bar. */
 	mobile?: boolean;
 	phase: 'a' | 'b' | 'c';
+	/** PK-10 (KL 6.2): who sees the entry; absent means everyone. */
+	show?: (facts: TPortalMenuFacts) => boolean;
 };
+
+/**
+ * What the menu depends on (PK-10, KL 6.2, KL-10), from the portal context,
+ * the caller's projects and advances.
+ */
+export type TPortalMenuFacts = {
+	freelance: boolean;
+	/** An open task in an active project (KL-10). */
+	hasActiveTask: boolean;
+	/** A project where the caller is PIC or holds a live task. */
+	hasProjects: boolean;
+	/** An advance that is not settled or cancelled (KL-10). */
+	hasOpenAdvance: boolean;
+};
+
+const employeeOnly = (facts: TPortalMenuFacts) => !facts.freelance;
 
 export type TPortalNavSection = {
 	labelKey: NavKey;
@@ -56,9 +74,9 @@ export const portalNavSections: TPortalNavSection[] = [
 		labelKey: 'section.hr',
 		items: [
 			{ titleKey: 'item.attendance', url: '/attendance', icon: CalendarCheck, mobile: true, phase: 'a' },
-			{ titleKey: 'item.schedule', url: '/schedule', icon: CalendarClock, phase: 'a' },
-			{ titleKey: 'item.leave', url: '/leave', icon: CalendarOff, phase: 'a' },
-			{ titleKey: 'item.overtime', url: '/overtime', icon: Timer, phase: 'a' },
+			{ titleKey: 'item.schedule', url: '/schedule', icon: CalendarClock, phase: 'a', show: employeeOnly },
+			{ titleKey: 'item.leave', url: '/leave', icon: CalendarOff, phase: 'a', show: employeeOnly },
+			{ titleKey: 'item.overtime', url: '/overtime', icon: Timer, phase: 'a', show: employeeOnly },
 			{ titleKey: 'item.hrTasks', url: '/tasks', icon: ClipboardList, mobile: true, phase: 'a' },
 			// B-44 (LK-1): the daily work report, for every employee. Filed every
 			// day, so it takes leave's place in the mobile bottom bar.
@@ -68,10 +86,22 @@ export const portalNavSections: TPortalNavSection[] = [
 	{
 		labelKey: 'section.projects',
 		items: [
-			{ titleKey: 'item.projects', url: '/projects', icon: FolderKanban, phase: 'b' },
-			// PH-PORTAL (RO6, KL-10): own cash advances. PK-10 limits the entry to
+			{
+				titleKey: 'item.projects',
+				url: '/projects',
+				icon: FolderKanban,
+				phase: 'b',
+				show: (facts) => facts.hasProjects,
+			},
+			// PH-PORTAL (RO6): own cash advances; PK-10 (KL-10) shows the entry to
 			// employees with an active project task or an open advance.
-			{ titleKey: 'item.advances', url: '/advances', icon: Banknote, phase: 'b' },
+			{
+				titleKey: 'item.advances',
+				url: '/advances',
+				icon: Banknote,
+				phase: 'b',
+				show: (facts) => facts.hasActiveTask || facts.hasOpenAdvance,
+			},
 		],
 	},
 	{
@@ -86,10 +116,16 @@ export const portalNavSections: TPortalNavSection[] = [
 		items: [
 			// Payroll only: the employee's own profile is reached from the
 			// account menu in the header (`NavUser`), not from the rail.
-			{ titleKey: 'item.payroll', url: '/payslips', icon: Wallet, phase: 'c' },
+			{ titleKey: 'item.payroll', url: '/payslips', icon: Wallet, phase: 'c', show: employeeOnly },
 			// M09-18 (KL-4): a freelancer's wages and whether they are paid.
 			// PK-10 shows it to freelancers only (placement / employment type).
-			{ titleKey: 'item.freelanceWages', url: '/wages', icon: HandCoins, phase: 'c' },
+			{
+				titleKey: 'item.freelanceWages',
+				url: '/wages',
+				icon: HandCoins,
+				phase: 'c',
+				show: (facts) => facts.freelance,
+			},
 		],
 	},
 ];
@@ -104,5 +140,27 @@ export const liveNavSections: TPortalNavSection[] = portalNavSections
 
 /** Flat list, for the mobile bar and the route guard. */
 export const liveNavItems: TPortalNavItem[] = liveNavSections.flatMap((section) => section.items);
+
+/**
+ * The menu one employee sees (PK-10, KL 6.2). Without the facts yet, the
+ * conditional entries stay hidden, so nothing appears and then vanishes.
+ */
+export function portalMenu(facts: TPortalMenuFacts | null): TPortalNavSection[] {
+	return liveNavSections
+		.map((section) => ({
+			...section,
+			items: section.items.filter((item) => !item.show || (facts !== null && item.show(facts))),
+		}))
+		.filter((section) => section.items.length > 0);
+}
+
+/**
+ * Whether a path belongs to an entry this employee may not open (PK-10): a
+ * freelancer typing `/leave`, for example. Unknown paths are not refused here.
+ */
+export function isHiddenPath(facts: TPortalMenuFacts, pathname: string): boolean {
+	const item = liveNavItems.find((entry) => entry.url !== '/' && (pathname === entry.url || pathname.startsWith(`${entry.url}/`)));
+	return Boolean(item?.show && !item.show(facts));
+}
 
 

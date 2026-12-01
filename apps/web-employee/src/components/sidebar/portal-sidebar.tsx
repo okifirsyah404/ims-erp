@@ -5,7 +5,8 @@ import {
 	SidebarRail,
 } from '@ims-erp/ui/components/sidebar';
 import { PortalOrganizationSwitcher } from '@/components/organization/portal-organization-switcher';
-import { liveNavSections } from './portal-nav';
+import { usePortalMenuFacts } from '@/lib/use-portal-menu';
+import { portalMenu } from './portal-nav';
 import { PortalSidebarSection } from './portal-sidebar-section';
 
 /**
@@ -18,13 +19,15 @@ import { PortalSidebarSection } from './portal-sidebar-section';
  * switching organizations reads as the identity of the rail.
  */
 export function PortalSidebar(props: React.ComponentProps<typeof Sidebar>) {
+	// PK-10 (KL 6.2): the entries this employee may use.
+	const sections = portalMenu(usePortalMenuFacts());
 	return (
 		<Sidebar collapsible='icon' {...props}>
 			<SidebarHeader>
 				<PortalOrganizationSwitcher />
 			</SidebarHeader>
 			<SidebarContent>
-				{liveNavSections.map((section) => (
+				{sections.map((section) => (
 					<PortalSidebarSection key={section.labelKey} labelKey={section.labelKey} items={section.items} />
 				))}
 			</SidebarContent>
