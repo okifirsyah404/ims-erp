@@ -8,6 +8,22 @@ export interface IOpeningBalanceRepository {
 		accountId: string,
 		asOfDate: string,
 	): Promise<TOpeningBalanceSelect | null>;
+	/**
+	 * PH-IMPOR: writes a draft row on `(account, asOfDate)`, reviving a
+	 * soft-deleted one: the unique index on that pair counts deleted rows too.
+	 */
+	upsertOpeningBalanceDraft(
+		row: {
+			organizationId: string;
+			accountId: string;
+			asOfDate: string;
+			debitBalance: number;
+			creditBalance: number;
+			currencyCode: string;
+			description: string | null;
+		},
+		tx?: TTx,
+	): Promise<TOpeningBalanceSelect>;
 	insertOpeningBalance(
 		row: {
 			organizationId: string;

@@ -84,6 +84,12 @@ const admin = {
 	'invite.rowError.unknownRole': 'Row {{row}}: unknown role "{{role}}"',
 	'invite.rowError.noRole': 'Row {{row}}: choose at least one role',
 	'invite.rowError.roleNotAllowed': 'Row {{row}}: you may not give the role "{{roles}}"',
+	// PH-UNDANG-F8: uploaded sheet rows, worded here instead of the parser's English.
+	'invite.rowError.emailRequired': 'Row {{row}}: email is required',
+	'invite.rowError.emailInvalid': 'Row {{row}}: "{{value}}" is not a valid email',
+	'invite.rowError.nameRequired': 'Row {{row}}: name is required',
+	'invite.rowError.duplicateEmail': 'Row {{row}}: the same email is already on row {{value}}',
+	'invite.rowError.unknownEmploymentType': 'Row {{row}}: unknown employment type "{{value}}" (use {{types}})',
 	'invite.fileReady': '{{count}} row(s) ready to send',
 	'invite.permanentEmployee': 'Permanent employee',
 	'invite.permanentEmployeeHint':

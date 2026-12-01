@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { betterAuth } from 'better-auth';
 import { memoryAdapter } from 'better-auth/adapters/memory';
+import { organization } from 'better-auth/plugins';
 import {
 	betterAuthRateLimitOptions,
 	SIGN_IN_MAX_ATTEMPTS,
@@ -125,4 +126,66 @@ describe('login rate limit behaviour', () => {
 		advance(SIGN_IN_WINDOW_SECONDS + 1);
 		expect((await signIn('203.0.113.13')).status).toBe(401);
 	}, SLOW);
+});
+
+/**
+ * M12-14-F13: the web-admin checks each permission it shows with its own
+ * `has-permission` call (about 56 per page load), so that path must not share
+ * the global limit, while other paths keep it.
+ */
+describe('permission checks are not rate limited', () => {
+	function makeOrgAuth() {
+		const auth = betterAuth({
+			baseURL: 'http://localhost:3001',
+			secret: 'login-rate-limit-test-secret-at-least-32-chars',
+			database: memoryAdapter({
+				user: [],
+				session: [],
+				account: [],
+				verification: [],
+				organization: [],
+				member: [],
+				invitation: [],
+			}),
+			emailAndPassword: { enabled: true },
+			plugins: [organization()],
+			secondaryStorage: memorySecondaryStorage(() => Date.now()),
+			rateLimit: betterAuthRateLimitOptions,
+			logger: { disabled: true },
+		});
+		const call = (path: string, init: RequestInit = {}) =>
+			auth.handler(
+				new Request(`http://localhost:3001/api/auth${path}`, {
+					...init,
+					headers: { 'content-type': 'application/json', 'x-forwarded-for': '203.0.113.20', origin: 'http://localhost:3001' },
+				}),
+			);
+		return { call };
+	}
+
+	test('three page loads of permission checks in a burst are never refused with 429', async () => {
+		const { call } = makeOrgAuth();
+		const statuses = new Set<number>();
+		for (let request = 0; request < 3 * 56; request += 1) {
+			const response = await call('/organization/has-permission', {
+				method: 'POST',
+				body: JSON.stringify({ permissions: { member: ['read'] } }),
+			});
+			statuses.add(response.status);
+		}
+		expect(statuses.has(429)).toBe(false);
+	});
+
+	test('other paths keep the global limit', async () => {
+		const { call } = makeOrgAuth();
+		const statuses = new Set<number>();
+		for (let request = 0; request < 150; request += 1) {
+			statuses.add((await call('/get-session')).status);
+		}
+		expect(statuses.has(429)).toBe(true);
+	});
+
+	test('the option says so', () => {
+		expect(betterAuthRateLimitOptions.customRules['/organization/has-permission']).toBe(false);
+	});
 });

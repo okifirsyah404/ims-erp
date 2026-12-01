@@ -3497,6 +3497,102 @@ layar belum dilihat. Peta kode no. 23 🔄.
 - UAT browser belum dijalankan (atas permintaan); status 🔄, lalu 🧪 setelah
   merge.
 
+## 2026-12-01 - UAT browser tugas Oki yang belum diuji di browser
+
+Branch `docs/uat-browser-oki-2026-12-01` dari `main` `05aaef52`. Web-admin
+:5173 dan backend :3001 lokal. Database dev `ims_erp_local` di-reset dulu
+(`bun run drizzle:migrate-reset`, exit 0) karena tertinggal tiga migrasi
+(erp0216, erp0230, erp0231); `bun install` dijalankan karena `dinero.js`
+(M06-3) belum terpasang dan backend gagal start. Satu commit per tugas yang
+lolos.
+
+- **M09-15 ✅** Pindah dana CASH → BCA Rp 5.000.000 (25 Nov): aturan isian dan
+  "Saldo tersedia" sebelum diisi, saldo kedua akun berubah, satu jurnal
+  DR 1-1120 / CR 1-1110, dua baris berlencana Pindah dana dengan keterangan
+  bawaan `Transfer CASH → BANK-BCA`; jumlah melebihi saldo ditolak di form dan
+  server; Bilal (Penjualan) 403. Catatan: asal = tujuan lewat API ditolak
+  validasi zod dengan pesan umum (form tidak menawarkannya).
+- **M09-16 ✅** Bella membatalkan mutasi manual (aturan dan penghitung alasan
+  sebelum diisi, lencana Dibatalkan dengan alasan, saldo kembali, jurnal
+  Dibalik + pembalik, audit) dan pindah dana 25 Nov sebagai satu pasangan;
+  penolakan dua kali, dokumen lain ("Batalkan dari: Pembayaran"), mutasi yang
+  sudah direkonsiliasi, layar Jurnal, dan saldo negatif terlihat; Bilal 403;
+  dasbor/rekonsiliasi memakai `/finance/cash-banks/*` tanpa 404.
+  **M09-16-F1** diperbaiki: kolom Kode tabel Mutasi menampilkan potongan id
+  (`01a2301b` di semua baris), kini kode mutasi. Di luar tugas (dicatat):
+  rekonsiliasi menawarkan mutasi Dibatalkan untuk dicocokkan; status
+  rekonsiliasi tampil sebagai kunci mentah.
+- **M10-1 ✅** Bella menambah `PPH23-UAT` (PPh 2%, mulai besok) lalu mengubah
+  tarif ke 2.5; PPN yang sudah berlaku hanya boleh ubah nama dan tanggal
+  akhir; PPH23 yang dirujuk catatan pajak tidak bisa dihapus dan tarifnya
+  terkunci; Bilal tanpa menu Pajak (403); teks bantuan id/en. **M10-1-F1**
+  diperbaiki: `lib/tax-api.ts` tidak mengirim `Accept-Language`, jadi galat
+  pajak tampil dalam bahasa Inggris. Catatan: seeder tidak punya rujukan
+  PPH23, jadi Hapus pertama berhasil (sesuai aturan) dan baris dipulihkan
+  lewat SQL di DB dev; klien web-admin lain dengan pola yang sama dicatat
+  untuk tugas lintas modul.
+- **M06-3 ✅** Aset baru Rp 2.500.000 tersimpan 250.000.000 sen, tampil
+  Rp 2.500.000,00 di kartu/detail dan `2.500.000` di form Ubah; penghapusan
+  Rp 500.000 tampil Rp 500.000,00 dan jurnal penghapusan aset berbuku
+  (`0018/JE`) mencatat Piutang Lain-lain Rp 500.000. Catatan: aset yang belum
+  dikapitalisasi tidak menghasilkan jurnal (sesuai desain), jadi diulang pada
+  aset berbuku setelah run November dan Siapkan periode Desember. Di luar
+  tugas: setelah aset berbuku dihapus, Keuangan → Aset tetap gagal 404 (bug
+  sejak ERP-0145, perlu tugas baru).
+- **M06-14 ✅** Menu dan halaman Aset → Penyusutan hilang (`/assets/depreciation`
+  404, `POST /finance/depreciations` 404); detail aset hanya-baca dengan
+  tautan ke Keuangan; Bella menjalankan November: 5 disusutkan, 4
+  dikapitalisasi otomatis, jurnal `0017/JE` Rp 359.373 seimbang, run ulang
+  tidak memposting, Oktober ditolak periode tertutup; aset tanpa umur muncul
+  di tabel "Tidak disusutkan" dengan alasan; peran "Lawan kapitalisasi"
+  dengan petunjuk 3-1000. Aset uji `AST-000002` ditautkan ke kategori tanpa
+  umur lewat SQL (form aset tidak punya pilihan kategori).
+- **M06-6 ✅** Arsipkan AST-SEED-001 (dipinjam) dan Ajukan penghapusannya
+  ditolak dengan "Aset sedang dipinjam. Kembalikan dulu…"; penghapusan yang
+  asetnya kemudian dipinjam dibatalkan otomatis saat Setujui (AST-SEED-005)
+  dan Eksekusi (AST-SEED-006, nilai buku tetap, tanpa jurnal), Log Audit
+  "Penghapusan aset dibatalkan otomatis (aset dipinjam)". **M06-6-F1**
+  diperbaiki: `lib/asset-api.ts` tidak mengirim `Accept-Language`.
+- **M06-1 ✅** Fahri dan Gudang melihat daftar unit siap pinjam (AST-SEED-005,
+  006; tanpa harga), unit dipinjam/disetujui/hilang tidak tampil, pencarian
+  dan keadaan kosong id/en; Fahri dan Gudang tidak bisa membuka Register Aset;
+  Gudang tidak bisa menyerahkan atau menyetujui pengajuannya sendiri, Agus
+  menyetujui lalu Gudang menyerahkan dan 006 hilang dari daftar.
+  **M06-1-F1** diperbaiki: `lib/borrowing-api.ts` tidak mengirim
+  `Accept-Language`. Di luar tugas: form dan daftar peminjaman memakai id
+  mentah untuk peminjam, unit, dan gudang.
+- **M06-2 ✅** Agus (PM) ditolak menyetujui dan menyerahkan PJM-SEED-002
+  miliknya; Aqim menyetujui PJM-SEED-003 miliknya dan Log Audit menandai
+  "Disetujui oleh pembuat"; persetujuan Agus atas pengajuan orang lain dan
+  serah langsung (`via: issue`) diaudit tanpa lencana; Agus ditolak
+  membatalkan pengajuan Fahri, Aqim berhasil ("Dibatalkan oleh Pemilik"),
+  Fahri membatalkan miliknya; teks bantuan detail id/en hanya pada status
+  Diminta.
+- **M09-7 ✅** **M09-7-F1** diperbaiki dulu: halaman Keuangan → Beban sejak
+  `894d8519` (28/11) hanya memasang Klaim biaya, kartu Uang muka karyawan dan
+  Pertanggungjawaban tidak tampil; rute kini memasang `AdvancesPanel` lagi.
+  Lalu Aqim: kasbon 0001 disetujui, dicairkan lewat pembayaran,
+  dipertanggungjawabkan Rp 1.800.000 dan disetujui sekali (tanpa Verifikasi;
+  Dari uang muka 1.500.000, kurang bayar 300.000; jurnal 6-2400 / 1-1340 /
+  2-1200); kasbon 0002 buatan Aqim disetujui dengan dialog K1 dan lencana
+  "Disetujui oleh pembuat"; karyawan tanpa tugas ditolak; FU12 memblokir
+  kasbon baru Fahri setelah 0002 dicairkan.
+- **M09-18 ✅** Bella membayar upah Ade (5 hari sah, Rp 1.000.000) dari rekap
+  November, lalu membatalkannya dengan alasan "Salah periode" (pembayaran
+  dibalik, saldo BCA kembali, biaya proyek di-void, hari bisa dibayar lagi);
+  biaya proyek PRJ-DEMO-001 menampilkan kategori "Upah tenaga lepas" tanpa
+  tombol Batalkan; borongan Rp 1.500.000 dibayar dengan validasi isian; teks
+  bantuan dan tooltip status terlihat. Portal "Rekap upah" Ade tidak bisa
+  dilihat di browser (Ade tanpa login). Di luar tugas: tombol reversal di
+  tabel Pembayaran karyawan memanggil `/payments/:id/void-executed` (404,
+  rute sebenarnya `/finance/payments/...`).
+- **Sisa sesi:** M09-3, M09-4, M09-8 sudah Valid semua dan di `main` tetapi
+  masih 🔄 di peta (di luar permintaan sesi ini). Tugas baru yang disarankan:
+  `Accept-Language` di 12 klien web-admin lain; daftar Aset tetap 404
+  setelah aset berbuku dihapus (sejak ERP-0145); rute reversal pembayaran
+  karyawan; rekonsiliasi menawarkan mutasi Dibatalkan.
+
+
 ## 2026-12-01 - M12-16 ekspor dan PDF laporan berkop
 
 - Dikerjakan Dafrin untuk Oki (ERP-0224). Tombol CSV di Laporan Keuangan
@@ -3519,3 +3615,141 @@ layar belum dilihat. Peta kode no. 23 🔄.
 - Catatan: setelah banyak muat ulang, cek izin kena batas 429 (P7-7) dan Log
   Audit menampilkan "tidak memiliki izin" ke Pemilik. Perlu dicek terpisah.
 - Sisa M12: M12-14 (keputusan Oki langkah 9), M12-17 (daftar tunggu).
+
+## 2026-12-01 - M12-14 ditutup
+
+- M12 kini sepenuhnya bagian Dafrin (tidak menunggu keputusan Oki).
+  Langkah 9 UAT M12-14 gugur: role SDM tidak punya hak ubah anggota sejak
+  P7-4.
+- Diuji: unggah dan hapus logo organisasi; ubah peran dari halaman Pengguna;
+  penolakan "pemilik terakhir" (lewat test, karena data dev punya dua
+  pemilik).
+- Ditemukan dan diperbaiki (ERP-0233): setelah masuk, membuka halaman
+  berikutnya dengan cepat membuat sebagian cek izin ditolak oleh batas
+  percobaan masuk (P7-7), sehingga Pemilik melihat "tidak memiliki izin".
+  Cek izin kini tidak dibatasi; batas percobaan masuk tetap.
+- Log Audit menampilkan perubahan peran dengan nama peran ("Gudang,
+  Penjualan → Gudang").
+- Sisa M12: M12-17.
+
+## 2026-12-01 - PH-UNDANG ditutup
+
+- Unggah file undangan diuji di browser: 2 baris terkirim (email sampai di
+  Mailpit), baris dengan peran tak dikenal ditolak, kolom organisasi
+  diabaikan.
+- Diperbaiki (ERP-0234): pesan kesalahan baris dari file kini berbahasa
+  Indonesia ("Baris 4: peran "bukan_peran" tidak dikenal").
+- Dafrin menyetujui PH-PORTAL dan PK-9 menyentuh absensi lokasi dan modul
+  proyek. Urutan berikutnya: PH-PORTAL, PK-9, PK-10, PH-LAPHARIAN, PH-IMPOR.
+- Catatan: email undangan masih berbahasa Inggris (semua email memakai
+  bahasa bawaan Inggris); perlu keputusan bila ingin Bahasa Indonesia.
+
+## 2026-12-01 - PH-PORTAL portal karyawan
+
+- Dikerjakan Dafrin untuk Oki (ERP-0235); perubahan absensi lokasi disetujui
+  Dafrin.
+- Kasbon di portal: karyawan mengajukan langsung ke Pemilik dan bisa
+  menariknya selama belum disetujui (keputusan Dafrin 1/12). Hanya untuk yang
+  punya tugas proyek aktif (KL-10).
+- Absen lokasi di luar radius ditolak saat check-in dan check-out, dengan
+  jarak dan batasnya ("Anda berada 298 m dari lokasi … (batas 100 m)").
+  Percobaan yang ditolak tidak dicatat.
+- Pekerja yang bukan PIC melihat riwayat kunjungan lokasinya sendiri.
+- Portal punya halaman lupa kata sandi (email reset).
+- Catatan: email reset sandi masih berbahasa Inggris, sama dengan email
+  undangan; perlu keputusan bila ingin Bahasa Indonesia.
+
+## 2026-12-01 - PK-9 layar kunjungan lokasi
+
+- Dikerjakan Dafrin untuk Oki (ERP-0236); perubahan modul proyek disetujui
+  Dafrin.
+- Menu baru SDM → Kunjungan lokasi untuk Pemilik dan SDM: semua check-in di
+  lokasi proyek, dibuka pada hari ini, bisa disaring per rentang tanggal,
+  proyek, dan karyawan; tampil jam, jarak dari lokasi dan batas radius,
+  swafoto, dan tautan Google Maps. Teknisi tidak bisa membukanya.
+- **Pengembangan berikutnya (permintaan Dafrin):** peta tertanam di halaman
+  memakai Leaflet, menggantikan tautan Google Maps.
+
+## 2026-12-01 - PK-10 menu portal per karyawan
+
+- Dikerjakan Dafrin untuk Oki (ERP-0237).
+- Pekerja lepas tidak melihat Jadwal, Cuti, Lembur, dan Penggajian, tetapi
+  melihat Rekap upah. Menu Kasbon hanya tampil untuk yang punya tugas proyek
+  aktif atau kasbon yang belum selesai. Menu Proyek hanya untuk yang terlibat
+  di proyek.
+- Kartu "Hari ini" di Beranda mengikuti keadaan hari: cuti, tugas lapangan
+  (dengan tombol check-in di lokasi), atau absen kantor (Masuk/Pulang).
+- Halaman yang menunya tersembunyi, bila dibuka lewat alamat, menampilkan
+  "Menu ini tidak tersedia untuk Anda".
+- Belum: alamat lokasi, tombol peta, dan jam mulai lapangan di kartu; bisa
+  menyusul bersama peta Leaflet.
+
+## 2026-12-01 - PH-LAPHARIAN kartu laporan harian
+
+- Dikerjakan Dafrin untuk Oki (ERP-0238). Layar laporan harian portal sudah
+  ada dari B-44; ditambah kartu "Laporan harian" di Beranda: sudah/belum
+  diisi hari ini (tombol Isi laporan) dan hari yang masih bisa disusul
+  bertanda kuning. Laporan lebih dari 2 hari ke belakang tetap ditolak.
+
+## 2026-12-01 - PH-IMPOR PR 1 impor data awal keuangan
+
+- Dikerjakan Dafrin untuk Oki (ERP-0239). Dipecah 2 PR (keputusan Dafrin):
+  Keuangan dulu, aset menyusul.
+- Daftar akun dan saldo awal per akun bisa diimpor dari templat Excel;
+  semua-atau-tidak, setiap baris salah disebut. Kode akun yang sudah ada
+  ditolak (akun inti tidak tertimpa). Impor saldo awal mengganti baris draf;
+  posting tetap lewat tombol di halaman Saldo awal.
+- Templat piutang/utang awal kini Excel (CSV tetap diterima).
+
+## 2026-12-01 - PH-IMPOR PR 2 impor aset
+
+- Dikerjakan Dafrin untuk Oki (ERP-0240). Register aset bisa diimpor dari
+  templat Excel, semua-atau-tidak, setiap baris salah disebut (kategori tidak
+  dikenal, nomor seri dipakai, dll.). Kode aset dibuat otomatis.
+- Tanpa jurnal saat impor; aset yang punya harga dibukukan oleh run
+  penyusutan bulanan. PH-IMPOR selesai.
+- Tugas M12/PH/PK bagian Oki yang bisa dikerjakan sudah habis; tersisa yang
+  tertahan: PH-PINJAM, PH-WA, PH-DASBOR.
+
+## 2026-12-01 - ERP-0241 Aset tetap setelah aset berbuku dilepas
+
+- Bug sejak ERP-0145, ditemukan di UAT browser M06-3/M06-14: setelah
+  penghapusan aset berbuku dieksekusi, Keuangan → Aset tetap dan laporan
+  fiskal 404 "Aset tidak ditemukan" untuk seluruh daftar.
+- Keputusan OD10 (Oki): buku yang dilepas tampil sebagai riwayat dengan
+  lencana Dilepas; laporan fiskal menghitungnya sampai tahun pelepasan.
+- Inventory menambah bacaan unit termasuk yang diarsipkan
+  (`ItemService.getItemIncludingArchived`), hanya untuk tampilan riwayat.
+  UAT `uat/ERP-0241.md` 3/3 Valid. Belum: perlakuan fiskal pelepasan (sisa
+  nilai buku fiskal sebagai rugi/laba).
+
+## 2026-12-01 - M10-2 hitung ulang catatan pajak draf
+
+- ERP-0245 (ERP-0242–0244 sudah dipakai PH-PINJAM, B-35, M10-3), branch
+  `feat/erp-0245-tax-draft-recompute`. OC2 (a): saat DPP catatan draf
+  diubah, service menghitung ulang pajak = DPP × tarif yang berlaku tanggal 1
+  masa, dibulatkan ke rupiah. Jumlah pajak kiriman diabaikan, juga saat buat
+  catatan baru; tanpa tarif aktif simpan ditolak.
+- Dialog Ubah menampilkan "Pajak (dihitung otomatis)" dengan teks bantuan
+  id/en. Seeder: catatan draf PPN 2026-11 DPP Rp 10.000.000.
+- Tidak ada perubahan skema. Organisasi tunggal (K12) tidak mengubah apa pun.
+- UAT `uat/M10-2.md`: langkah data Valid lewat test + database sekali pakai;
+  tampilan dialog dan teks bantuan menunggu UAT browser (tidak dijalankan atas
+  permintaan).
+
+## 2026-12-01 - M10-3 Masa Bupot otomatis (ERP-0244)
+
+- Dikerjakan AI untuk Oki di `feat/erp-0244-masa-bupot-otomatis`. Keputusan
+  OC3: masa Bupot diisi dari tanggal transaksi (Asia/Jakarta) dan bisa
+  dikoreksi manual. Sebelumnya pemotongan dari layar tanpa masa, jadi tidak
+  pernah masuk ekspor XML Coretax.
+- Form Pemotongan punya Tanggal transaksi wajib (bawaan hari ini) dan isian
+  bulan/tahun masa yang ikut tanggal; dialog Ubah sama. Tabel menampilkan
+  Tanggal transaksi dan Masa Bupot dengan (i).
+- Server: masa kosong diisi dari tanggal; tanpa tanggal dari bulan sekarang
+  WIB; masa setengah ditolak; ubah tanggal tanpa masa menurunkan ulang masa.
+  Tanpa perubahan skema; tanpa backfill.
+- Seeder tiga pemotongan contoh (`SEED-WHT-001..003`), diuji dua kali di
+  database sekali pakai.
+- UAT `uat/M10-3.md`: langkah 2 dan 5 Valid; langkah layar 1, 3, 4, 6 belum
+  diuji di browser (dicatat atas arahan). Setelah merge status 🧪.

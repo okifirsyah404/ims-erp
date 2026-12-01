@@ -51,6 +51,7 @@ import {
 	FREELANCE_WAGE_LEDGER_SERVICE_TOKEN,
 	OPENING_SUBLEDGER_REPOSITORY_TOKEN,
 	OPENING_SUBLEDGER_SERVICE_TOKEN,
+	FINANCE_OPENING_IMPORT_SERVICE_TOKEN,
 	EMPLOYEE_ADVANCE_REPOSITORY_TOKEN,
 	EMPLOYEE_ADVANCE_SERVICE_TOKEN,
 	FIXED_ASSET_BOOK_REPOSITORY_TOKEN,
@@ -114,6 +115,7 @@ import { PayrollLedgerService } from './services/payroll-ledger.service';
 import { FreelanceWageLedgerService } from './services/freelance-wage-ledger.service';
 import { OpeningSubledgerRepository } from './repositories/opening-subledger.repository';
 import { OpeningSubledgerService } from './services/opening-subledger.service';
+import { FinanceOpeningImportService } from './services/opening-import.service';
 import { EmployeeAdvanceRepository } from './repositories/employee-advance.repository';
 import { EmployeeAdvanceService } from './services/employee-advance.service';
 import { FixedAssetBookRepository } from './repositories/fixed-asset.repository';
@@ -247,6 +249,7 @@ export function registerFinance(container: DependencyContainer): void {
 	container.register(FREELANCE_WAGE_LEDGER_SERVICE_TOKEN, { useClass: FreelanceWageLedgerService });
 	container.register(OPENING_SUBLEDGER_REPOSITORY_TOKEN, { useClass: OpeningSubledgerRepository });
 	container.register(OPENING_SUBLEDGER_SERVICE_TOKEN, { useClass: OpeningSubledgerService });
+	container.register(FINANCE_OPENING_IMPORT_SERVICE_TOKEN, { useClass: FinanceOpeningImportService });
 	container.register(EMPLOYEE_ADVANCE_REPOSITORY_TOKEN, { useClass: EmployeeAdvanceRepository });
 	container.register(EMPLOYEE_ADVANCE_SERVICE_TOKEN, { useClass: EmployeeAdvanceService });
 	container.register(FIXED_ASSET_BOOK_REPOSITORY_TOKEN, { useClass: FixedAssetBookRepository });

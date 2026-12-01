@@ -53,6 +53,7 @@ import {
 	updateAccount,
 } from '@/lib/finance-api';
 import { usePermission } from '@/lib/use-permission';
+import { OpeningImportButton } from '@/components/opening-import-button';
 
 const PAGE_SIZE = 20;
 
@@ -313,10 +314,14 @@ export function AccountList() {
 				title={t('finance:accounts.title')}
 				action={
 					canCreate ? (
-						<Button size='sm' onClick={() => setCreating(true)}>
-							<Plus className='size-4' data-icon='inline-start' />
-							{t('finance:accounts.create')}
-						</Button>
+						<div className='flex flex-wrap gap-2'>
+							{/* PH-IMPOR (NM-2): a whole chart from the template, all rows or none. */}
+							<OpeningImportButton kind='accounts' onDone={() => void invalidate()} />
+							<Button size='sm' onClick={() => setCreating(true)}>
+								<Plus className='size-4' data-icon='inline-start' />
+								{t('finance:accounts.create')}
+							</Button>
+						</div>
 					) : null
 				}
 				description={

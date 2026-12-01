@@ -1,9 +1,11 @@
+import { useQuery } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { Camera, MapPin } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@ims-erp/ui/components/button';
 import { Input } from '@ims-erp/ui/components/input';
 import { Label } from '@ims-erp/ui/components/label';
+import { siteRadiusQueryOptions } from '@/lib/project-api';
 
 /** Browser position, with the accuracy the API reports. */
 export type TPosition = { latitude: number; longitude: number; accuracyMeters: number | null };
@@ -59,6 +61,8 @@ async function grabFrame(video: HTMLVideoElement): Promise<File> {
  */
 export function SelfieCapture({ onCapture }: { onCapture: (file: File | null) => void }) {
 	const { t } = useTranslation('employee');
+	// OG1, PK-1: the radius in force, from the project settings.
+	const radius = useQuery(siteRadiusQueryOptions);
 	const videoRef = useRef<HTMLVideoElement>(null);
 	const streamRef = useRef<MediaStream | null>(null);
 	const [preview, setPreview] = useState<string | null>(null);
@@ -133,9 +137,11 @@ export function SelfieCapture({ onCapture }: { onCapture: (file: File | null) =>
 				}}
 			/>
 			{message ? <p className='text-xs text-destructive'>{message}</p> : null}
-			<p className='flex items-center gap-1 text-xs text-muted-foreground'>
-				<MapPin className='size-3' /> {t('projects.radius', { radius: 100 })}
-			</p>
+			{radius.data ? (
+				<p className='flex items-center gap-1 text-xs text-muted-foreground'>
+					<MapPin className='size-3' /> {t('projects.radiusRule', { radius: radius.data.radiusMeters })}
+				</p>
+			) : null}
 		</div>
 	);
 }

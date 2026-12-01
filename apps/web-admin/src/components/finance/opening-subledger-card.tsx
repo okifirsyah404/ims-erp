@@ -109,8 +109,8 @@ export function OpeningSubledgerCard({ canEdit }: { canEdit: boolean }) {
 										variant='ghost'
 										onClick={() =>
 											void downloadFile(
-												`/finance/ledger/opening-balances/subledger/template.csv?ledger=${tie.ledger}`,
-												`opening-${tie.ledger}-template.csv`,
+												`/finance/ledger/opening-balances/subledger/template?ledger=${tie.ledger}`,
+												tie.ledger === 'ar' ? 'template-piutang-awal.xlsx' : 'template-utang-awal.xlsx',
 											).catch((e: Error) => toast.error(e.message))
 										}
 									>
@@ -122,7 +122,7 @@ export function OpeningSubledgerCard({ canEdit }: { canEdit: boolean }) {
 											<input
 												ref={inputs[tie.ledger]}
 												type='file'
-												accept='.csv,text/csv'
+												accept='.xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv'
 												className='hidden'
 												onChange={(event) => {
 													const file = event.target.files?.[0];

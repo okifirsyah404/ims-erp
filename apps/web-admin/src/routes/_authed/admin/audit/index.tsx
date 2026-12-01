@@ -48,6 +48,7 @@ import {
 	jakartaDayEndUtc,
 	jakartaDayStartUtc,
 	readableMeta,
+	roleLabels,
 } from '@/lib/audit-labels';
 import { formatDateTime, humanizeIdentifier } from '@/lib/format';
 import { useActiveOrganizationId } from '@/lib/use-active-organization';
@@ -59,12 +60,6 @@ import { PaginationControls } from '@/components/pagination/pagination-controls'
 
 /** Remembers that the how-to panel was hidden (RF-29), per browser. */
 const HELP_DISMISSED_KEY = 'ims.audit.help.dismissed';
-
-function roleList(value: unknown): string | null {
-	return Array.isArray(value) && value.every((role) => typeof role === 'string')
-		? value.join(', ')
-		: null;
-}
 
 type TAuditSearch = {
 	page?: number;
@@ -174,9 +169,9 @@ function AuditPage() {
 				cell: ({ row }) => {
 					const meta = row.original.meta as Record<string, unknown> | null;
 					if (!meta) return '-';
-					const oldRoles = roleList(meta.oldRoles);
-					const newRoles = roleList(meta.newRoles);
-					const heldRoles = roleList(meta.roles);
+					const oldRoles = roleLabels(meta.oldRoles, i18n.language);
+					const newRoles = roleLabels(meta.newRoles, i18n.language);
+					const heldRoles = roleLabels(meta.roles, i18n.language);
 					const raw = JSON.stringify(meta);
 					const removedRolesShown = row.original.action === 'member.removed' && heldRoles !== null;
 					const entries = readableMeta(meta).filter((entry) => !(removedRolesShown && entry.key === 'roles'));

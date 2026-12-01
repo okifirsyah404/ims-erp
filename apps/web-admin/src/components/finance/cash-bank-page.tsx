@@ -307,7 +307,7 @@ export function CashBankPage() {
 				id: 'code',
 				header: t('finance:common.code'),
 				meta: { cellClassName: 'font-mono text-xs' },
-				cell: ({ row }) => row.original.id.slice(0, 8),
+				cell: ({ row }) => row.original.code,
 			},
 			{
 				id: 'account',

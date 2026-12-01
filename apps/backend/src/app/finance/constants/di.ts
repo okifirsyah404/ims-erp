@@ -1,3 +1,4 @@
+import type { FinanceOpeningImportService } from '../services/opening-import.service';
 import type { ExportedProfitService } from '../services/exported-profit.service';
 import type { ManagementPackService } from '../services/management-pack.service';
 import type { RatioService } from '../services/ratio.service';
@@ -208,6 +209,9 @@ export const FREELANCE_WAGE_LEDGER_SERVICE_TOKEN: InjectionToken<FreelanceWageLe
 /** Sub-ledger opening balances (ERP-0142). */
 export const OPENING_SUBLEDGER_REPOSITORY_TOKEN: InjectionToken<IOpeningSubledgerRepository> = Symbol('OPENING_SUBLEDGER_REPOSITORY');
 export const OPENING_SUBLEDGER_SERVICE_TOKEN: InjectionToken<OpeningSubledgerService> = Symbol('OPENING_SUBLEDGER_SERVICE');
+
+/** PH-IMPOR: chart-of-accounts and opening-balance imports. */
+export const FINANCE_OPENING_IMPORT_SERVICE_TOKEN: InjectionToken<FinanceOpeningImportService> = Symbol('FINANCE_OPENING_IMPORT_SERVICE');
 
 /** Employee advances and settlements (ERP-0144). */
 export const EMPLOYEE_ADVANCE_REPOSITORY_TOKEN: InjectionToken<IEmployeeAdvanceRepository> = Symbol('EMPLOYEE_ADVANCE_REPOSITORY');

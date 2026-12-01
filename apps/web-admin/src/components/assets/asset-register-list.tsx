@@ -44,6 +44,7 @@ type TAsset,
 } from '@/lib/asset-api';
 import { formatIdr } from '@/lib/format';
 import { usePermission } from '@/lib/use-permission';
+import { OpeningImportButton } from '@/components/opening-import-button';
 
 /** The route API for `/assets/register` (validated search params). */
 const routeApi = getRouteApi('/_authed/assets/register/');
@@ -172,10 +173,14 @@ export function AssetRegisterList() {
 					</p>
 				</div>
 				{canCreate ? (
-					<Button className='shrink-0' onClick={() => setCreating(true)}>
-						<Plus className='size-4' data-icon='inline-start' />
-						{t('assets:register.new')}
-					</Button>
+					<div className='flex shrink-0 flex-wrap gap-2'>
+						{/* PH-IMPOR (NM-2): the register from a template, all rows or none. */}
+						<OpeningImportButton kind='assets' onDone={() => void queryClient.invalidateQueries({ queryKey: ['assets'] })} />
+						<Button className='shrink-0' onClick={() => setCreating(true)}>
+							<Plus className='size-4' data-icon='inline-start' />
+							{t('assets:register.new')}
+						</Button>
+					</div>
 				) : null}
 			</div>
 

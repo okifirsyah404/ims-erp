@@ -1,3 +1,5 @@
+import { fileOf, xlsxResponse } from '@shared/import';
+import { ASSET_IMPORT_SERVICE_TOKEN } from '../constants/di';
 import { container } from 'tsyringe';
 import type { ErpContext } from '@authorization/elysia-auth';
 import { domainPlugin } from '@http/plugin';
@@ -72,6 +74,26 @@ export class ItemController {
 				{
 					erp: { permission: ['asset:read'] },
 					detail: { description: 'Item kinds for form and filter options' },
+				},
+			)
+			// PH-IMPOR (NM-2): the asset register from a template, all rows or none.
+			.get('/import/template', async () => xlsxResponse(await container.resolve(ASSET_IMPORT_SERVICE_TOKEN).template(), 'template-aset.xlsx'), {
+				erp: { permission: ['asset:create'] },
+				detail: { description: 'Excel template of an asset register import' },
+			})
+			.post(
+				'/import',
+				async ({ body, erp, request }) =>
+					ok(
+						await container
+							.resolve(ASSET_IMPORT_SERVICE_TOKEN)
+							.import({ organizationId: erp.organizationId, actor: auditActor(erp, request) }, fileOf(body)),
+					),
+				{
+					erp: { permission: ['asset:create'] },
+					detail: {
+						description: 'Registers assets from the template (codes from the AST numbering; capitalized later by the depreciation run)',
+					},
 				},
 			)
 			.post(

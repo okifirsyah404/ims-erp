@@ -4,7 +4,8 @@ import { container } from 'tsyringe';
 import { z } from 'zod';
 import { domainPlugin } from '@http/plugin';
 import { created, ok, okPaginated } from '@http/response';
-import { HANDOVER_SERVICE_TOKEN, PROJECT_SERVICE_TOKEN } from '../constants/di';
+import { HANDOVER_SERVICE_TOKEN, PROJECT_SERVICE_TOKEN, SITE_ATTENDANCE_SERVICE_TOKEN } from '../constants/di';
+import { siteAttendanceAdminListQuerySchema } from '../contracts/site-attendance.contract';
 import { bastBodySchema, bastParamSchema } from '../contracts/handover.contract';
 import { projectContextFor } from '../utils/project-context';
 import {
@@ -37,6 +38,7 @@ export class ProjectController {
 		const permissions = container.resolve<IPermissionResolver>(PERMISSION_RESOLVER_TOKEN);
 
 		const handover = container.resolve(HANDOVER_SERVICE_TOKEN);
+		const siteAttendance = container.resolve(SITE_ATTENDANCE_SERVICE_TOKEN);
 		const context = (erp: ErpContext): Promise<TProjectContext> => projectContextFor(permissions, erp);
 		const id = (params: unknown) => projectIdParamSchema.parse(params).id;
 		const child = (params: unknown) => projectChildParamSchema.parse(params);
@@ -59,6 +61,18 @@ export class ProjectController {
 				erp: { permission: ['project:read'] },
 				detail: { description: 'Dashboard counts over the projects this caller may see (M01)' },
 			})
+			// PK-9 (KL 6.4): every site visit for the owner and HR, before `/:id`.
+			.get(
+				'/site-attendance',
+				async ({ query, erp }) =>
+					okPaginated(
+						await siteAttendance.listForOrganization(erp.organizationId, siteAttendanceAdminListQuerySchema.parse(query)),
+					),
+				{
+					erp: { permission: ['attendance:read'] },
+					detail: { description: 'Every site visit of the organization: date range, person, project, status; signed selfie URLs' },
+				},
+			)
 			.get('/:id', async ({ params, erp }) => ok(await service.get(await context(erp), id(params))), {
 				erp: { permission: ['project:read'] },
 				detail: { description: 'One project with tasks, evidence and (with project:read_cost) costs' },

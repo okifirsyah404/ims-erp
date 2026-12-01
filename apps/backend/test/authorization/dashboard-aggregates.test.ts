@@ -30,7 +30,7 @@ beforeAll(async () => {
 		'../../src/app/sale/constants/ar-di'
 	);
 	const { InvoiceController } = await import('../../src/app/sale/controllers/invoice.controller');
-	const { PROJECT_SERVICE_TOKEN, HANDOVER_SERVICE_TOKEN } = await import(
+	const { PROJECT_SERVICE_TOKEN, HANDOVER_SERVICE_TOKEN, SITE_ATTENDANCE_SERVICE_TOKEN } = await import(
 		'../../src/app/project/constants/di'
 	);
 	const { ProjectController } = await import('../../src/app/project/controllers/project.controller');
@@ -45,6 +45,8 @@ beforeAll(async () => {
 	container.register(finance.POSTING_SERVICE_TOKEN, { useValue: {} as never });
 	container.register(finance.OPENING_BALANCE_SERVICE_TOKEN, { useValue: {} as never });
 	container.register(finance.OPENING_SUBLEDGER_SERVICE_TOKEN, { useValue: {} as never });
+	// PH-IMPOR: the ledger controller also serves the account and opening-balance imports.
+	container.register(finance.FINANCE_OPENING_IMPORT_SERVICE_TOKEN, { useValue: {} as never });
 	container.register(finance.MANUAL_JOURNAL_SERVICE_TOKEN, { useValue: {} as never });
 	container.register(finance.CASH_BANK_SERVICE_TOKEN, {
 		useValue: {
@@ -94,6 +96,8 @@ beforeAll(async () => {
 		} as never,
 	});
 	container.register(HANDOVER_SERVICE_TOKEN, { useValue: {} as never });
+	// PK-9: the project controller also serves the admin site-visit list.
+	container.register(SITE_ATTENDANCE_SERVICE_TOKEN, { useValue: {} as never });
 
 	app = new Elysia()
 		.use(erpGuard())

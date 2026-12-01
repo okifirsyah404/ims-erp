@@ -12,7 +12,16 @@ import { OPENING_IMPORTS, type TOpeningImport, uploadOpeningImport } from '@/lib
  * allowed to create the records (`create`, or `product.import` for products);
  * the server checks again.
  */
-export function OpeningImportButton({ kind, onDone }: { kind: TOpeningImport; onDone: () => void }) {
+export function OpeningImportButton({
+	kind,
+	onDone,
+	query,
+}: {
+	kind: TOpeningImport;
+	onDone: () => void;
+	/** Extra upload parameters, e.g. the opening balances' `asOfDate` (PH-IMPOR). */
+	query?: Record<string, string>;
+}) {
 	const { t } = useTranslation(['common']);
 	const [open, setOpen] = useState(false);
 	const endpoints = OPENING_IMPORTS[kind];
@@ -29,7 +38,7 @@ export function OpeningImportButton({ kind, onDone }: { kind: TOpeningImport; on
 				templateName={endpoints.file}
 				templateLabel={t('common:import.template')}
 				onImport={async (file) => {
-					const result = await uploadOpeningImport(kind, file);
+					const result = await uploadOpeningImport(kind, file, query);
 					if (result.adjustmentCode) toast.success(t('common:import.openingStockDraft', { code: result.adjustmentCode }));
 					return result;
 				}}

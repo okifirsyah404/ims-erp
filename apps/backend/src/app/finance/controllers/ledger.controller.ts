@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { fileOf, xlsxResponse } from '@shared/import';
+import type { FinanceOpeningImportService } from '../services/opening-import.service';
 import type { OpeningSubledgerService } from '../services/opening-subledger.service';
 import { container } from 'tsyringe';
 import { ErpAuthError, type ErpContext } from '@authorization/elysia-auth';
@@ -36,6 +38,7 @@ import {
 	CASH_BANK_SERVICE_TOKEN,
 	OPENING_BALANCE_SERVICE_TOKEN,
 	OPENING_SUBLEDGER_SERVICE_TOKEN,
+	FINANCE_OPENING_IMPORT_SERVICE_TOKEN,
 	PERIOD_SERVICE_TOKEN,
 	POSTING_SERVICE_TOKEN,
 	MANUAL_JOURNAL_SERVICE_TOKEN,
@@ -65,6 +68,8 @@ export class LedgerController {
 		const periods = container.resolve<PeriodService>(PERIOD_SERVICE_TOKEN);
 		const posting = container.resolve<PostingService>(POSTING_SERVICE_TOKEN);
 		const subledger = container.resolve<OpeningSubledgerService>(OPENING_SUBLEDGER_SERVICE_TOKEN);
+		const openingImport = container.resolve<FinanceOpeningImportService>(FINANCE_OPENING_IMPORT_SERVICE_TOKEN);
+		const asOfSchema = z.object({ asOfDate: z.iso.date() });
 		const subledgerLedgerSchema = z.object({ ledger: z.enum(['ar', 'ap']) });
 		const subledgerImportSchema = subledgerLedgerSchema.extend({ asOfDate: z.iso.date() });
 		const openingBalances = container.resolve<OpeningBalanceService>(
@@ -433,17 +438,39 @@ export class LedgerController {
 				detail: { description: 'AR/AP opening detail and its tie to the control accounts' },
 			})
 			.get(
-				'/ledger/opening-balances/subledger/template.csv',
-				({ query }) => {
+				'/ledger/opening-balances/subledger/template',
+				async ({ query }) => {
 					const { ledger } = subledgerLedgerSchema.parse(query);
-					return new Response(subledger.template(ledger), {
-						headers: {
-							'content-type': 'text/csv; charset=utf-8',
-							'content-disposition': `attachment; filename="opening-${ledger}-template.csv"`,
-						},
-					});
+					return xlsxResponse(await subledger.template(ledger), ledger === 'ar' ? 'template-piutang-awal.xlsx' : 'template-utang-awal.xlsx');
 				},
-				{ erp: { permission: ['journal:read'] }, detail: { description: 'CSV template of an AR or AP opening import' } },
+				{ erp: { permission: ['journal:read'] }, detail: { description: 'Excel template of an AR or AP opening import (PH-IMPOR)' } },
+			)
+			// PH-IMPOR (NM-1, NM-2): chart of accounts and opening balances, all rows or none.
+			.get('/ledger/accounts/import/template', async () => xlsxResponse(await openingImport.accountTemplate(), 'template-akun.xlsx'), {
+				erp: { permission: ['chart_of_account:create'] },
+				detail: { description: 'Excel template of a chart-of-accounts import' },
+			})
+			.post(
+				'/ledger/accounts/import',
+				async ({ body, erp }) => ok(await openingImport.importAccounts(ctxOf(erp), fileOf(body))),
+				{
+					erp: { permission: ['chart_of_account:create'] },
+					detail: { description: 'Adds accounts from the template; an existing code is a row error (all rows or none)' },
+				},
+			)
+			.get(
+				'/ledger/opening-balances/import/template',
+				async () => xlsxResponse(await openingImport.openingBalanceTemplate(), 'template-saldo-awal.xlsx'),
+				{ erp: { permission: ['journal:read'] }, detail: { description: 'Excel template of an opening-balance import' } },
+			)
+			.post(
+				'/ledger/opening-balances/import',
+				async ({ query, body, erp }) =>
+					ok(await openingImport.importOpeningBalances(ctxOf(erp), asOfSchema.parse(query).asOfDate, fileOf(body))),
+				{
+					erp: { permission: ['journal:create'] },
+					detail: { description: 'Replaces the unposted opening-balance drafts with the template rows (all rows or none)' },
+				},
 			)
 			.post(
 				'/ledger/opening-balances/subledger/import',

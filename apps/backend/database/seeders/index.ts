@@ -41,6 +41,7 @@ import { seedFixedAssetDemo } from './seed/fixed-asset-demo.seeder';
 import { seedCashTransferDemo } from './seed/cash-transfer-demo.seeder';
 import { seedCashBankReversalDemo } from './seed/cash-bank-reversal-demo.seeder';
 import { seedEmployeeAdvanceDemo } from './seed/employee-advance-demo.seeder';
+import { seedPortalMenuDemo } from './seed/portal-menu-demo.seeder';
 import { seedQuotationValidityDemo } from './seed/quotation-validity-demo.seeder';
 import { seedLicenseDemo } from './seed/license-demo.seeder';
 import { seedTicketDemo } from './seed/ticket-demo.seeder';
@@ -139,6 +140,8 @@ export async function runSeeders(): Promise<void> {
 	await seedFreelanceWageDemo();
 	// M09-7: Fahri as an employee with an open task on PRJ-DEMO-001 + two submitted advances (one created by Aqim) (dev only).
 	await seedEmployeeAdvanceDemo();
+	// PK-10: one employee per portal menu shape (freelance, office with and without a project task).
+	await seedPortalMenuDemo();
 	// B-42: one draft invoice without a sales order (dev only, needs an active customer).
 	await seedInvoiceDemo();
 	// PH-SPH: a sent quotation past its valid-until date (dev only).

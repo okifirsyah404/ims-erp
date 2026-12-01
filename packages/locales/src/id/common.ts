@@ -128,6 +128,9 @@ const common_: Record<keyof typeof common, string> = {
 	'import.hint.products': 'Impor barang dari templat; kode dibuat otomatis. Stok awal diimpor di halaman penyesuaian stok.',
 	'import.hint.openingStock': 'Impor stok awal satu gudang: hasilnya penyesuaian draf yang tetap perlu disetujui.',
 	'import.hint.employees': 'Impor karyawan dari templat tanpa login; undang masing-masing nanti dari halamannya.',
+	'import.hint.accounts': 'Impor akun dari templat. Kode yang sudah ada di daftar akun ditolak, jadi akun inti tetap seperti semula.',
+	'import.hint.openingBalances': 'Impor saldo awal per akun pada tanggal yang dipilih. File mengganti baris draf; posting batch sesudahnya.',
+	'import.hint.assets': 'Impor aset dari templat; kode dibuat otomatis. Aset yang punya harga dibukukan oleh run penyusutan bulanan.',
 	'import.openingStockDraft': 'Penyesuaian draf {{code}} dibuat; ajukan untuk disetujui.',
 	'import.title': 'Impor dari spreadsheet',
 	'import.hint': 'Gunakan template (.xlsx atau .csv, maksimal 2 MB). Jika ada baris yang salah, tidak ada yang diimpor.',
@@ -174,6 +177,14 @@ const common_: Record<keyof typeof common, string> = {
 	'import.error.amountInvalid': 'nominal tidak valid',
 	'import.error.salaryLocked': 'ringkasan sudah disetujui',
 	'import.error.netNegative': 'potongan lebih besar dari pendapatan',
+	'import.error.parentUnknown': 'kode akun induk tidak dikenal (pakai akun yang sudah ada atau baris di atasnya)',
+	'import.error.cashFlowInvalid': 'kategori arus kas tidak dikenal (operasi, investasi, pendanaan)',
+	'import.error.accountUnknown': 'kode akun tidak dikenal',
+	'import.error.accountNotPostable': 'akun ini tidak bisa diberi saldo (akun induk atau nonaktif)',
+	'import.error.categoryUnknown': 'kode kategori aset tidak dikenal',
+	'import.error.serialTaken': 'nomor seri ini sudah dipakai',
+	'import.error.usefulLifeInvalid': 'umur manfaat harus bulan bulat (1 sampai 600)',
+	'import.error.conditionInvalid': 'kondisi tidak dikenal (baru, baik, cukup, kurang, rusak)',
 };
 
 export default common_;

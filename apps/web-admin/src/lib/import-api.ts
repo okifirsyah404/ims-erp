@@ -13,6 +13,11 @@ export const OPENING_IMPORTS = {
 	products: { template: '/products/import/template', upload: '/products/import', file: 'template-barang.xlsx' },
 	openingStock: { template: '/stock/adjustments/import/template', upload: '/stock/adjustments/import', file: 'template-stok-awal.xlsx' },
 	employees: { template: '/human-resources/employees/import/template', upload: '/human-resources/employees/import', file: 'template-karyawan.xlsx' },
+	// PH-IMPOR (NM-2): the finance part of the opening data.
+	accounts: { template: '/finance/ledger/accounts/import/template', upload: '/finance/ledger/accounts/import', file: 'template-akun.xlsx' },
+	openingBalances: { template: '/finance/ledger/opening-balances/import/template', upload: '/finance/ledger/opening-balances/import', file: 'template-saldo-awal.xlsx' },
+	// PH-IMPOR PR 2: the asset register.
+	assets: { template: '/inventory/items/import/template', upload: '/inventory/items/import', file: 'template-aset.xlsx' },
 } as const;
 
 export type TOpeningImport = keyof typeof OPENING_IMPORTS;
@@ -29,10 +34,15 @@ async function call<T>(path: string, init: RequestInit): Promise<T> {
 }
 
 /** Uploads a filled template; the result lists the rows that failed (then nothing was saved). */
-export function uploadOpeningImport(kind: TOpeningImport, file: File): Promise<TImportResult & { adjustmentId?: string; adjustmentCode?: string }> {
+export function uploadOpeningImport(
+	kind: TOpeningImport,
+	file: File,
+	query?: Record<string, string>,
+): Promise<TImportResult & { adjustmentId?: string; adjustmentCode?: string }> {
 	const form = new FormData();
 	form.append('file', file);
-	return call(OPENING_IMPORTS[kind].upload, { method: 'POST', body: form });
+	const search = query ? `?${new URLSearchParams(query)}` : '';
+	return call(`${OPENING_IMPORTS[kind].upload}${search}`, { method: 'POST', body: form });
 }
 
 /** Sends the invitation of an employee without a login (an imported one) and links the login. */

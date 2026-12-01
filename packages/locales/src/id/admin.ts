@@ -86,6 +86,11 @@ const admin_: Record<keyof typeof admin, string> = {
 	'invite.rowError.unknownRole': 'Baris {{row}}: peran "{{role}}" tidak dikenal',
 	'invite.rowError.noRole': 'Baris {{row}}: pilih minimal satu peran',
 	'invite.rowError.roleNotAllowed': 'Baris {{row}}: Anda tidak boleh memberi peran "{{roles}}"',
+	'invite.rowError.emailRequired': 'Baris {{row}}: email wajib diisi',
+	'invite.rowError.emailInvalid': 'Baris {{row}}: "{{value}}" bukan email yang sah',
+	'invite.rowError.nameRequired': 'Baris {{row}}: nama wajib diisi',
+	'invite.rowError.duplicateEmail': 'Baris {{row}}: email yang sama sudah ada di baris {{value}}',
+	'invite.rowError.unknownEmploymentType': 'Baris {{row}}: jenis kepegawaian "{{value}}" tidak dikenal (pakai {{types}})',
 	'invite.fileReady': '{{count}} baris siap dikirim',
 	'invite.permanentEmployee': 'Karyawan tetap',
 	'invite.permanentEmployeeHint':

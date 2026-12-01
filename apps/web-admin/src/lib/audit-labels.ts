@@ -1,3 +1,4 @@
+import { BASE_MEMBER_ROLE, erpRoleLabel } from '@ims-erp/common';
 import { en } from '@ims-erp/locales';
 
 /**
@@ -83,4 +84,17 @@ export function readableMeta(meta: Record<string, unknown> | null | undefined): 
 	return Object.entries(meta)
 		.filter(([key]) => !SHOWN_ELSEWHERE.has(key))
 		.map(([key, value]) => ({ key, value: shortValue(key, plain(value)) }));
+}
+
+/**
+ * A stored role list as the Users page shows it (M12-14-F14): each role by
+ * its label, without the base `member` role every membership carries.
+ * `null` when the value is not a list of role codes.
+ */
+export function roleLabels(value: unknown, language: string): string | null {
+	if (!Array.isArray(value) || !value.every((role) => typeof role === 'string')) return null;
+	const labels = (value as string[])
+		.filter((role) => role !== BASE_MEMBER_ROLE)
+		.map((role) => erpRoleLabel(role, language));
+	return labels.length > 0 ? labels.join(', ') : '—';
 }

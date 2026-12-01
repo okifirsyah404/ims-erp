@@ -6,13 +6,19 @@
  * (signed, tax_amount untouched), and rate-window overlap.
  */
 import 'reflect-metadata';
-import { beforeEach, describe, expect, test } from 'bun:test';
-import { TaxService } from '../../src/app/tax/services/tax.service';
+import { afterEach, beforeEach, describe, expect, setSystemTime, test } from 'bun:test';
+import { TaxService, withholdingPeriodOf } from '../../src/app/tax/services/tax.service';
 import {
 	taxTypeCreateSchema,
 	taxTypeUpdateSchema,
+	withholdingCreateSchema,
+	withholdingPatchSchema,
 } from '../../src/app/tax/contracts/tax.contract';
-import { TaxTypeInUseError, TaxTypeLockedError } from '../../src/app/tax/errors/tax.errors';
+import {
+	TaxRateNotFoundError,
+	TaxTypeInUseError,
+	TaxTypeLockedError,
+} from '../../src/app/tax/errors/tax.errors';
 import type {
 	TTaxCorrectionSelect,
 	TTaxRecordSelect,
@@ -236,21 +242,90 @@ describe('TaxService — record state machine', () => {
 describe('TaxService — draft-only edits', () => {
 	let service: TaxService;
 	let records: Map<string, TTaxRecordSelect>;
+	let harness: ReturnType<typeof makeHarness>;
 
 	beforeEach(() => {
-		const harness = makeHarness();
+		harness = makeHarness();
 		service = harness.service();
 		records = harness.records;
 	});
 
-	test('a draft record accepts base and amount edits', async () => {
+	test('a new base recomputes the tax at the rate (M10-2, OC2)', async () => {
+		records.set(
+			'tr-1',
+			taxRecordRow({ taxableBase: 1_000_000_000, taxAmount: 110_000_000 }),
+		);
 		const row = await service.updateDraftTaxRecord(
 			'tr-1',
-			{ taxableBase: 200_000_000, taxAmount: 22_000_000 },
+			{ taxableBase: 1_200_000_000 },
 			ctx,
 		);
-		expect(row.taxableBase).toBe(200_000_000);
+		// Rp 12,000,000 × PPN 11% = Rp 1,320,000
+		expect(row.taxableBase).toBe(1_200_000_000);
+		expect(row.taxAmount).toBe(132_000_000);
+	});
+
+	test('a tax amount sent with the base is ignored', async () => {
+		const row = await service.updateDraftTaxRecord(
+			'tr-1',
+			{ taxableBase: 200_000_000, taxAmount: 1 },
+			ctx,
+		);
 		expect(row.taxAmount).toBe(22_000_000);
+	});
+
+	test('the rate is the one effective on the first day of the period', async () => {
+		harness.types.set(
+			'tt-1',
+			taxTypeRow({ effectiveFrom: '2025-01-01', effectiveTo: '2026-01-31' }),
+		);
+		harness.types.set(
+			'tt-2',
+			taxTypeRow({ id: 'tt-2', rate: '12', effectiveFrom: '2026-02-01' }),
+		);
+		records.set('tr-1', taxRecordRow({ periodMonth: 2 }));
+		const row = await service.updateDraftTaxRecord(
+			'tr-1',
+			{ taxableBase: 100_000_000 },
+			ctx,
+		);
+		expect(row.taxAmount).toBe(12_000_000);
+	});
+
+	test('a notes-only edit keeps the stored tax amount', async () => {
+		records.set('tr-1', taxRecordRow({ taxAmount: 10_999_900 }));
+		const row = await service.updateDraftTaxRecord('tr-1', { notes: 'cek' }, ctx);
+		expect(row.notes).toBe('cek');
+		expect(row.taxAmount).toBe(10_999_900);
+	});
+
+	test('a patch with only a tax amount writes nothing', async () => {
+		const before = records.get('tr-1');
+		const row = await service.updateDraftTaxRecord('tr-1', { taxAmount: 1 }, ctx);
+		expect(row).toBe(before!);
+		expect(records.get('tr-1')?.taxAmount).toBe(11_000_000);
+	});
+
+	test('no covering rate refuses the edit and stores nothing', async () => {
+		harness.types.set('tt-1', taxTypeRow({ isActive: false }));
+		await expect(
+			service.updateDraftTaxRecord('tr-1', { taxableBase: 200_000_000 }, ctx),
+		).rejects.toBeInstanceOf(TaxRateNotFoundError);
+		expect(records.get('tr-1')?.taxableBase).toBe(100_000_000);
+	});
+
+	test('creating a record ignores a sent tax amount (OC2)', async () => {
+		const row = await service.createTaxRecord(
+			{
+				taxTypeId: 'tt-1',
+				periodYear: 2026,
+				periodMonth: 3,
+				taxableBase: 1_000_000_000,
+				taxAmount: 1,
+			},
+			ctx,
+		);
+		expect(row.taxAmount).toBe(110_000_000);
 	});
 
 	test('a verified record is locked; changes go through corrections', async () => {
@@ -483,5 +558,196 @@ describe('TaxService — rate lock (M10-1)', () => {
 		harness.types.set('tt-1', taxTypeRow({ effectiveFrom: PAST }));
 		await harness.service().removeTaxType('tt-1', ctx);
 		expect(harness.types.has('tt-1')).toBe(false);
+	});
+});
+
+/* ------------------------------------------------------------------ *
+ * M10-3 (OC3): bupot period filled from the transaction date
+ * ------------------------------------------------------------------ */
+
+function withholdingRow(
+	overrides: Partial<TWithholdingTaxRecordSelect> = {},
+): TWithholdingTaxRecordSelect {
+	return {
+		id: 'wht-1',
+		organizationId: ORG,
+		code: 'WHT-1',
+		taxTypeId: 'tt-1',
+		counterpartyType: 'PT Contoh',
+		counterpartyId: null,
+		baseAmount: 1_000_000_00,
+		taxAmount: 20_000_00,
+		currencyCode: 'IDR',
+		transactionDate: '2026-12-15',
+		periodYear: 2026,
+		periodMonth: 12,
+		status: 'recorded',
+		taxObjectCode: null,
+		withholdingSlipNumber: null,
+		counterpartyTaxId: null,
+		sourceModule: null,
+		sourceId: null,
+		coretaxStatus: 'not_exported',
+		createdAt: new Date(),
+		updatedAt: new Date(),
+		deletedAt: null,
+		...overrides,
+	} as TWithholdingTaxRecordSelect;
+}
+
+/** Harness whose withholding repo methods keep rows in memory. */
+function makeWithholdingHarness() {
+	const harness = makeHarness();
+	const rows = new Map<string, TWithholdingTaxRecordSelect>([['wht-1', withholdingRow()]]);
+	const repo = harness.repo as unknown as Record<string, unknown>;
+	repo.findWithholdingById = async (org: string, id: string) => {
+		const row = rows.get(id);
+		return row && row.organizationId === org ? row : null;
+	};
+	repo.insertWithholding = async (row: Record<string, unknown>) => {
+		const created = withholdingRow({ id: 'wht-new', ...row } as never);
+		rows.set(created.id, created);
+		return created;
+	};
+	repo.updateRecordedWithholding = async (
+		org: string,
+		id: string,
+		patch: Record<string, unknown>,
+	) => {
+		const row = rows.get(id);
+		if (!row || row.organizationId !== org || row.status !== 'recorded') return null;
+		const updated = { ...row, ...patch, updatedAt: new Date() } as TWithholdingTaxRecordSelect;
+		rows.set(id, updated);
+		return updated;
+	};
+	return { service: harness.service(), rows };
+}
+
+const newWithholding = {
+	code: 'WHT-NEW',
+	taxTypeId: 'tt-1',
+	counterpartyType: 'PT Contoh',
+	counterpartyId: null,
+	baseAmount: 1_000_000_00,
+	taxAmount: 20_000_00,
+	transactionDate: null as string | null,
+	periodYear: null as number | null,
+	periodMonth: null as number | null,
+};
+
+describe('TaxService — withholding period (M10-3)', () => {
+	afterEach(() => {
+		setSystemTime();
+	});
+
+	test('the period comes from the transaction date when none is sent', async () => {
+		const { service } = makeWithholdingHarness();
+		const row = await service.createWithholding(
+			{ ...newWithholding, transactionDate: '2026-12-15' },
+			ctx,
+		);
+		expect([row.periodYear, row.periodMonth]).toEqual([2026, 12]);
+	});
+
+	test('without a date, 31 Jan 23:00 WIB is still the January period', async () => {
+		setSystemTime(new Date('2026-01-31T16:00:00Z'));
+		const { service } = makeWithholdingHarness();
+		const row = await service.createWithholding(newWithholding, ctx);
+		expect([row.periodYear, row.periodMonth]).toEqual([2026, 1]);
+		expect(row.transactionDate).toBeNull();
+	});
+
+	test('without a date, 1 Feb 00:30 WIB (31 Jan in UTC) is the February period', async () => {
+		setSystemTime(new Date('2026-01-31T17:30:00Z'));
+		const { service } = makeWithholdingHarness();
+		const row = await service.createWithholding(newWithholding, ctx);
+		expect([row.periodYear, row.periodMonth]).toEqual([2026, 2]);
+	});
+
+	test('an explicit period wins over the date (manual correction)', async () => {
+		const { service } = makeWithholdingHarness();
+		const row = await service.createWithholding(
+			{ ...newWithholding, transactionDate: '2027-01-02', periodYear: 2026, periodMonth: 12 },
+			ctx,
+		);
+		expect([row.periodYear, row.periodMonth]).toEqual([2026, 12]);
+		expect(row.transactionDate).toBe('2027-01-02');
+	});
+
+	test('a new date without a period re-derives the period on update', async () => {
+		const { service, rows } = makeWithholdingHarness();
+		await service.updateWithholding('wht-1', { transactionDate: '2027-02-03' }, ctx);
+		expect([rows.get('wht-1')?.periodYear, rows.get('wht-1')?.periodMonth]).toEqual([2027, 2]);
+	});
+
+	test('an explicit period in the patch wins over the new date', async () => {
+		const { service, rows } = makeWithholdingHarness();
+		await service.updateWithholding(
+			'wht-1',
+			{ transactionDate: '2027-01-02', periodYear: 2026, periodMonth: 12 },
+			ctx,
+		);
+		expect([rows.get('wht-1')?.periodYear, rows.get('wht-1')?.periodMonth]).toEqual([2026, 12]);
+	});
+
+	test('an amount-only edit keeps a hand-corrected period', async () => {
+		const { service, rows } = makeWithholdingHarness();
+		rows.set('wht-1', withholdingRow({ transactionDate: '2027-01-02', periodYear: 2026, periodMonth: 12 }));
+		await service.updateWithholding('wht-1', { taxAmount: 30_000_00 }, ctx);
+		expect([rows.get('wht-1')?.periodYear, rows.get('wht-1')?.periodMonth]).toEqual([2026, 12]);
+	});
+
+	test('a legacy row without a period gets one on its next edit', async () => {
+		const { service, rows } = makeWithholdingHarness();
+		rows.set('wht-1', withholdingRow({ transactionDate: '2026-12-15', periodYear: null, periodMonth: null }));
+		await service.updateWithholding('wht-1', { taxAmount: 30_000_00 }, ctx);
+		expect([rows.get('wht-1')?.periodYear, rows.get('wht-1')?.periodMonth]).toEqual([2026, 12]);
+	});
+
+	test('a row past recorded is still locked', async () => {
+		const { service, rows } = makeWithholdingHarness();
+		rows.set('wht-1', withholdingRow({ status: 'verified' }));
+		await expect(
+			service.updateWithholding('wht-1', { transactionDate: '2027-02-03' }, ctx),
+		).rejects.toThrow();
+		expect(rows.get('wht-1')?.periodMonth).toBe(12);
+	});
+
+	test('withholdingPeriodOf reads the Jakarta month of a given instant', () => {
+		expect(withholdingPeriodOf(null, new Date('2026-12-31T16:59:59Z'))).toEqual({
+			periodYear: 2026,
+			periodMonth: 12,
+		});
+		expect(withholdingPeriodOf(null, new Date('2026-12-31T17:00:00Z'))).toEqual({
+			periodYear: 2027,
+			periodMonth: 1,
+		});
+	});
+});
+
+describe('withholding contracts — period pair (M10-3)', () => {
+	const body = {
+		code: 'WHT-1',
+		taxTypeId: '00000000-0000-4000-8000-000000000001',
+		baseAmount: 100,
+		taxAmount: 2,
+	};
+
+	test('create accepts no period, or both parts', () => {
+		expect(withholdingCreateSchema.safeParse(body).success).toBe(true);
+		expect(
+			withholdingCreateSchema.safeParse({ ...body, periodYear: 2026, periodMonth: 12 }).success,
+		).toBe(true);
+	});
+
+	test('create rejects half a period', () => {
+		expect(withholdingCreateSchema.safeParse({ ...body, periodYear: 2026 }).success).toBe(false);
+		expect(withholdingCreateSchema.safeParse({ ...body, periodMonth: 12 }).success).toBe(false);
+	});
+
+	test('patch accepts both parts and rejects half a period', () => {
+		expect(withholdingPatchSchema.safeParse({ periodYear: 2026, periodMonth: 12 }).success).toBe(true);
+		expect(withholdingPatchSchema.safeParse({ periodMonth: 12 }).success).toBe(false);
+		expect(withholdingPatchSchema.safeParse({ periodYear: 2026, periodMonth: 13 }).success).toBe(false);
 	});
 });

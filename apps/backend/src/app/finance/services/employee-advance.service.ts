@@ -7,6 +7,7 @@ import type { TTx } from '@drizzle/types';
 import type { TPaginationResult } from '@ims-erp/common';
 import { type ITransactionRunner, TRANSACTION_RUNNER_TOKEN } from '@providers/database/transaction-runner';
 import { decideMakerChecker } from '@shared/approval/maker-checker';
+import { businessDateOf } from '@utils/business-date.util';
 import { AuditWriter } from '@shared/audit';
 import { inject, injectable } from 'tsyringe';
 import {
@@ -22,6 +23,8 @@ import type {
 	IEmployeeAdvanceRepository,
 	TAdvanceCreate,
 	TAdvanceListQuery,
+	TOwnAdvanceListQuery,
+	TOwnAdvanceRequest,
 	TSettlementCreate,
 	TSettlementDetail,
 } from '../contracts/employee-advance.contract';
@@ -127,7 +130,16 @@ export class EmployeeAdvanceService {
 		return advance;
 	}
 
-	async createAdvance(ctx: TAdvanceContext, input: TAdvanceCreate): Promise<TEmployeeAdvanceSelect> {
+	/**
+	 * Creates an advance as a draft, or already submitted when `submit` is set
+	 * (the employee portal's one-step request): one insert either way, so a
+	 * refused request leaves no draft behind.
+	 */
+	async createAdvance(
+		ctx: TAdvanceContext,
+		input: TAdvanceCreate,
+		options: { submit?: boolean } = {},
+	): Promise<TEmployeeAdvanceSelect> {
 		await this.assertEligible(ctx.organizationId, input.employeeId, input.projectId);
 		return this.transactions.run(async (tx) => {
 			const code = await this.numbering.next('employee_advance', { date: new Date(`${input.requestDate}T12:00:00+07:00`), tx });
@@ -142,7 +154,8 @@ export class EmployeeAdvanceService {
 					currencyCode: 'IDR',
 					requestDate: input.requestDate,
 					purpose: input.purpose,
-					status: 'draft',
+					status: options.submit ? 'submitted' : 'draft',
+					...(options.submit ? { submittedAt: new Date() } : {}),
 					requestedBy: ctx.actorUserId,
 				},
 				tx,
@@ -204,6 +217,42 @@ export class EmployeeAdvanceService {
 	/** Rejecting or cancelling before disbursement ends the advance. */
 	cancelAdvance(ctx: TAdvanceContext, id: string) {
 		return this.moveAdvance(ctx, id, ['draft', 'submitted', 'approved'], 'cancelled', () => ({}));
+	}
+
+	/* ------------------------- employee portal (PH-PORTAL) ------------------------- */
+
+	/** The caller's own advances, newest first. */
+	listOwnAdvances(
+		organizationId: string,
+		employeeId: string,
+		query: TOwnAdvanceListQuery,
+	): Promise<TPaginationResult<TEmployeeAdvanceSelect>> {
+		return this.repo.paginateAdvances(organizationId, { ...query, employeeId });
+	}
+
+	/**
+	 * The employee asks for an advance for themself: created and submitted to
+	 * the owner in one step (Dafrin 2026-12-01), dated today in Jakarta. KL-10
+	 * (an open task in an active project) and FU12 (no unsettled advance) are
+	 * the same checks as in the ERP.
+	 */
+	requestOwnAdvance(ctx: TAdvanceContext, employeeId: string, input: TOwnAdvanceRequest): Promise<TEmployeeAdvanceSelect> {
+		return this.createAdvance(
+			ctx,
+			{ ...input, employeeId, requestDate: businessDateOf() },
+			{ submit: true },
+		);
+	}
+
+	/**
+	 * The employee withdraws their own request while the owner has not
+	 * approved it yet (Dafrin 2026-12-01); after that only the owner cancels.
+	 * Someone else's advance is not found.
+	 */
+	async cancelOwnAdvance(ctx: TAdvanceContext, employeeId: string, id: string): Promise<TEmployeeAdvanceSelect> {
+		const advance = await this.getAdvance(ctx.organizationId, id);
+		if (advance.employeeId !== employeeId) throw new EmployeeAdvanceNotFoundError();
+		return this.moveAdvance(ctx, id, ['draft', 'submitted'], 'cancelled', () => ({}));
 	}
 
 	/* ------------------------------ settlements ------------------------------ */

@@ -200,7 +200,14 @@ export const addProjectEvidence = (
 export const removeProjectEvidence = (projectId: string, evidenceId: string) =>
 	send<TProjectEvidence>('DELETE', `/projects/me/projects/${projectId}/evidence/${evidenceId}`);
 
-export const mySiteAttendanceQueryOptions = (params: { projectId?: string; period?: string } = {}) =>
+/** The site radius in force (project settings), for the check-in hint (OG1, PK-1). */
+export const siteRadiusQueryOptions = queryOptions({
+	queryKey: ['employee-portal', 'site-attendance', 'radius'] as const,
+	queryFn: () => getData<{ radiusMeters: number }>('/projects/me/site-attendance/radius'),
+	staleTime: 300_000,
+});
+
+export const mySiteAttendanceQueryOptions =(params: { projectId?: string; period?: string } = {}) =>
 	queryOptions({
 		queryKey: ['employee-portal', 'site-attendance', params] as const,
 		queryFn: async () => (await getPaginated<TMySiteAttendance>(`/projects/me/site-attendance${query(params)}`)).data,
