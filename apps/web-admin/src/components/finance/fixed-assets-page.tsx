@@ -33,11 +33,12 @@ import {
 	setFiscalGroup,
 	type TFiscalGroup,
 } from '@/lib/finance-api';
+import { formatAmount } from '@/lib/format';
 import { usePermission } from '@/lib/use-permission';
 import { AccountCombobox } from './account-combobox';
 import { POSTABLE_ACCOUNT_FILTER } from './account-picker';
 
-const money = (minor: number | null) => (minor === null ? '—' : (minor / 100).toLocaleString('id-ID'));
+const money = (minor: number | null) => (minor === null ? '—' : formatAmount(minor));
 const NONE = 'none';
 
 /**

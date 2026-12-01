@@ -78,6 +78,9 @@ const assets = {
 	'form.disposeDescription':
 		'A disposal is created in draft; approval and execution follow.',
 	'form.proceedsAmount': 'Proceeds',
+	'form.proceedsHint':
+		'Sale proceeds in rupiah, for example 500.000. Fill 0 when the asset is scrapped or donated. Finance posts the same amount to the journal.',
+	'form.moneyHint': 'In rupiah, for example 2.500.000 or 2.500.000,50. At most two digits after the comma (sen).',
 	'form.dispose': 'Create disposal',
 	'form.cancel': 'Cancel',
 

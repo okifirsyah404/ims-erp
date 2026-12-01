@@ -28,11 +28,11 @@ import { toast } from '@/components/toast';
 import {
 	assetDepreciationsQueryOptions,
 	assetDetailQueryOptions,
-	formatMoney,
 	placeAsset,
 	transferAsset,
 	type TAssetCore,
 } from '@/lib/asset-api';
+import { formatIdr } from '@/lib/format';
 import { linkedWarehousesQueryOptions } from '@/lib/warehouse-api';
 import { usePermission } from '@/lib/use-permission';
 
@@ -130,7 +130,7 @@ export function AssetDetail({ assetId }: { assetId: string }) {
 						</CardTitle>
 					</CardHeader>
 					<CardContent className='text-lg font-semibold'>
-						{formatMoney(asset.bookValue, asset.currencyCode)}
+						{formatIdr(asset.bookValue)}
 					</CardContent>
 				</Card>
 				<Card>
@@ -176,7 +176,7 @@ export function AssetDetail({ assetId }: { assetId: string }) {
 					rows={history.maintenances.map((maintenance) => ({
 						id: maintenance.id,
 						left: `${maintenance.code} · ${t(`assets:maintenanceType.${maintenance.maintenanceType}`)}`,
-						right: formatMoney(maintenance.cost, maintenance.currencyCode),
+						right: formatIdr(maintenance.cost),
 					}))}
 				/>
 				<HistorySection
@@ -185,7 +185,7 @@ export function AssetDetail({ assetId }: { assetId: string }) {
 					rows={(depreciations.data?.rows ?? []).map((entry) => ({
 						id: entry.id,
 						left: `${entry.periodYear}-${String(entry.periodMonth).padStart(2, '0')}`,
-						right: formatMoney(entry.depreciationAmount, entry.currencyCode),
+						right: formatIdr(entry.depreciationAmount),
 					}))}
 				/>
 				<HistorySection

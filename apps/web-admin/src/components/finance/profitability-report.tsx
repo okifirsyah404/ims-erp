@@ -5,8 +5,9 @@ import { useTranslation } from 'react-i18next';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ims-erp/ui/components/select';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@ims-erp/ui/components/table';
 import { PROFITABILITY_DIMENSIONS, profitabilityQueryOptions, type TProfitabilityDimension } from '@/lib/finance-api';
+import { formatAmount } from '@/lib/format';
 
-const money = (minor: number) => (minor / 100).toLocaleString('id-ID');
+const money = (minor: number) => formatAmount(minor);
 const percent = (bps: number | null) => (bps === null ? '—' : `${(bps / 100).toLocaleString('id-ID', { maximumFractionDigits: 2 })}%`);
 
 /** Revenue, cost and margin by project, customer, product or business line (ERP-0150). */

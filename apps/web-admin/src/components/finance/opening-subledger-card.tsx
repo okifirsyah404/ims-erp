@@ -17,8 +17,9 @@ import {
 	type TOpeningSubledgerImportResult,
 	type TSubledger,
 } from '@/lib/finance-api';
+import { formatAmount } from '@/lib/format';
 
-const rupiah = (minor: number) => (minor / 100).toLocaleString('id-ID', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+const rupiah = (minor: number) => formatAmount(minor);
 
 /** Error codes of `OpeningSubledgerService.import`. */
 type TImportErrorCode = 'partyUnknown' | 'documentInvalid' | 'dateInvalid' | 'afterAsOf' | 'dueDateInvalid' | 'amountInvalid' | 'duplicate';

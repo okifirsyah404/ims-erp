@@ -1,13 +1,13 @@
 import { useTranslation } from 'react-i18next';
 
 import type { TCompanyProfile } from '@/lib/company-api';
-import { formatBusinessDate } from '@/lib/format';
+import { formatBusinessDate, formatIdr } from '@/lib/format';
 import type { TQuotationDetail } from '@/lib/quotation-api';
 import { terbilangRupiah } from '@/lib/terbilang';
 
 /** Amounts as on the company's SPH: "50,000,000" (the "Rp" sits in its own spot). */
 function amount(minor: number): string {
-	return new Intl.NumberFormat('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(minor / 100);
+	return formatIdr(minor, { fraction: 'auto', prefix: 'none', locale: 'en-US' });
 }
 
 /** "Tujuh Ratus Sembilan Puluh Sembilan Juta Rupiah" — every word capitalised, as printed. */

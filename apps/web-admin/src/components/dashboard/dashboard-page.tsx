@@ -48,7 +48,7 @@ import {
 	deltaPercent,
 } from '@/lib/dashboard-api';
 import { useChartRange } from '@/lib/use-chart-range';
-import { todayBusinessDate } from '@/lib/format';
+import { rupiahToMinor, toRupiahNumber, todayBusinessDate } from '@/lib/format';
 import type { TProjectStage } from '@/lib/project-api';
 import { useActiveOrganizationId } from '@/lib/use-active-organization';
 import { organizationQueryOptions } from '@/lib/organization-api';
@@ -608,7 +608,7 @@ function SalesChartCard({ organizationId, today }: { organizationId: string; tod
 	// Minor units → whole rupiah for the axis; the tooltip formats from minor.
 	const data = (query.data?.buckets ?? []).map((row) => ({
 		label: bucketLabel(row.period, i18n.language),
-		invoiced: row.invoiced / 100,
+		invoiced: toRupiahNumber(row.invoiced),
 	}));
 	const total = query.data?.totalInvoiced ?? 0;
 
@@ -657,7 +657,7 @@ function SalesChartCard({ organizationId, today }: { organizationId: string; tod
 								content={
 									<ChartTooltipContent
 										hideLabel
-										formatter={(value) => formatIdr(Number(value) * 100)}
+										formatter={(value) => formatIdr(rupiahToMinor(String(value)))}
 									/>
 								}
 							/>

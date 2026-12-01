@@ -5,8 +5,9 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@ims-erp/ui/components/button';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@ims-erp/ui/components/table';
 import { costCenterPlQueryOptions, projectCostingDetailQueryOptions, projectCostingQueryOptions } from '@/lib/finance-api';
+import { formatAmount } from '@/lib/format';
 
-const money = (minor: number | null) => (minor === null ? '—' : (minor / 100).toLocaleString('id-ID'));
+const money = (minor: number | null) => (minor === null ? '—' : formatAmount(minor));
 const percent = (bps: number | null) => (bps === null ? '—' : `${(bps / 100).toLocaleString('id-ID', { maximumFractionDigits: 2 })}%`);
 
 /** Project job costing for a date range (ERP-0147): revenue, cost, margin, budget; a row expands to accounts. */

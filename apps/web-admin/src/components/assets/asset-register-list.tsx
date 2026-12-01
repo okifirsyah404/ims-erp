@@ -39,10 +39,10 @@ reactivateAsset,
 type TAsset,
 	assetsQueryOptions,
 	ASSET_STATUSES,
-	formatMoney,
 	ITEM_KINDS,
 	type TAssetStatus,
 } from '@/lib/asset-api';
+import { formatIdr } from '@/lib/format';
 import { usePermission } from '@/lib/use-permission';
 
 /** The route API for `/assets/register` (validated search params). */
@@ -337,7 +337,7 @@ export function AssetRegisterList() {
 									</div>
 									<div className='flex min-w-0 flex-col'>
 										<span className='truncate font-semibold text-foreground tabular-nums'>
-											{formatMoney(asset.bookValue, asset.currencyCode)}
+											{formatIdr(asset.bookValue)}
 										</span>
 										<span className='text-xs text-muted-foreground'>
 											{t('assets:register.bookValue')}

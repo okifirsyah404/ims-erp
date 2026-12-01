@@ -14,6 +14,7 @@ import {
 } from '@ims-erp/ui/components/dialog';
 import { Field, FieldLabel } from '@ims-erp/ui/components/field';
 import { toast } from '@/components/toast';
+import { minorToRupiah, rupiahToMinor } from '@/lib/format';
 import { updateWithholding, type TWithholdingRecord } from '@/lib/tax-api';
 
 /**
@@ -38,13 +39,13 @@ export function WithholdingEditDialog({
 	const queryClient = useQueryClient();
 
 	const [taxAmount, setTaxAmount] = useState(() =>
-		String((withholding?.taxAmount ?? 0) / 100),
+		minorToRupiah(withholding?.taxAmount ?? 0),
 	);
 
 	const submit = useMutation({
 		mutationFn: () =>
 			updateWithholding(withholding!.id, {
-				taxAmount: Math.round(Number(taxAmount) * 100),
+				taxAmount: rupiahToMinor(taxAmount),
 			}),
 		onSuccess: async () => {
 			toast.success(t('tax:withholding.updated'));

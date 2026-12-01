@@ -32,6 +32,7 @@ import {
 	createJournalDraft,
 	toMinor,
 } from '@/lib/finance-api';
+import { formatAmount } from '@/lib/format';
 import { usePermission } from '@/lib/use-permission';
 import { AccountCombobox } from './account-combobox';
 import { POSTABLE_ACCOUNT_FILTER } from './account-picker';
@@ -223,10 +224,10 @@ export function JournalEntryDialog({ onClose }: { onClose: () => void }) {
 							{t('finance:journal.line.add')}
 						</Button>
 						<span>
-							{t('finance:journal.totalDebit')}: {(totalDebit / 100).toLocaleString()}
+							{t('finance:journal.totalDebit')}: {formatAmount(totalDebit)}
 						</span>
 						<span>
-							{t('finance:journal.totalCredit')}: {(totalCredit / 100).toLocaleString()}
+							{t('finance:journal.totalCredit')}: {formatAmount(totalCredit)}
 						</span>
 						<Badge variant={balanced ? 'secondary' : 'destructive'}>
 							{balanced ? t('finance:journal.balance') : t('finance:journal.mustBalance')}

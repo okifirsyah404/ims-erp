@@ -21,12 +21,13 @@ import {
 	type TBudgetLine,
 	toMinor,
 } from '@/lib/finance-api';
+import { formatAmount, minorToRupiah } from '@/lib/format';
 import { usePermission } from '@/lib/use-permission';
 import { AccountCombobox } from './account-combobox';
 import { accountLabel, EXPENSE_ACCOUNT_FILTER, useAccountLabels } from './account-picker';
 import { ProjectSelect } from './project-select';
 
-const money = (minor: number) => (minor / 100).toLocaleString('id-ID');
+const money = (minor: number) => formatAmount(minor);
 
 /**
  * `/finance/project-budgets` (ERP-0146): versioned budget per project x
@@ -120,7 +121,7 @@ export function ProjectBudgetsPage() {
 										onChange={(account) => update(line.key, { accountId: account?.id ?? '' })}
 									/>
 									<Input type='month' value={line.period} onChange={(event) => update(line.key, { period: event.target.value })} />
-									<MoneyInput value={String(line.amount / 100)} onValueChange={(value) => update(line.key, { amount: toMinor(value) })} />
+									<MoneyInput value={minorToRupiah(line.amount)} onValueChange={(value) => update(line.key, { amount: toMinor(value) })} />
 									<Button type='button' size='icon' variant='ghost' aria-label={t('finance:settlements.removeLine')} onClick={() => setLines(editing.filter((item) => item.key !== line.key))}>
 										<Trash2 className='size-4' />
 									</Button>

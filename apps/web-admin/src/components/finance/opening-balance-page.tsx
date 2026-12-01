@@ -21,10 +21,11 @@ import {
 	removeOpeningBalanceRow,
 	type TOpeningBalanceRow,
 } from '@/lib/finance-api';
+import { formatAmount } from '@/lib/format';
 import { usePermission } from '@/lib/use-permission';
 import { accountLabel, useAccountLabels } from './account-picker';
 
-const formatMoney = (minor: number) => (minor / 100).toLocaleString();
+const formatMoney = (minor: number) => formatAmount(minor);
 
 /** Opening balances: draft batch + one-shot post as ONE journal entry (F3). */
 export function OpeningBalancePage() {

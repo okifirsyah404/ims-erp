@@ -27,6 +27,7 @@ import { toast } from '@/components/toast';
 import {
 	formatBusinessDate,
 	formatIdr,
+	rupiahToMinor,
 	todayBusinessDate,
 } from '@/lib/format';
 import {
@@ -266,7 +267,7 @@ export function ProjectCostsCard({ project }: { project: TProjectDetail & { cost
 									employeeId: employeeId || null,
 									costDate,
 									// Rupiah as typed → IDR minor units (ADR-0002).
-									amount: Math.round(Number(amount) * 100),
+									amount: rupiahToMinor(amount),
 									description: description.trim(),
 									receipt,
 									paymentSource,

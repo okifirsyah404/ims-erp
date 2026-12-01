@@ -10,8 +10,9 @@ import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, Table
 import { toast } from '@/components/toast';
 import { downloadFile } from '@/lib/download';
 import { managementPackQueryOptions } from '@/lib/finance-api';
+import { formatAmount } from '@/lib/format';
 
-const money = (minor: number) => (minor / 100).toLocaleString('id-ID');
+const money = (minor: number) => formatAmount(minor);
 const ratio = (value: number | null, percent = false) =>
 	value === null ? '—' : percent ? `${(value * 100).toLocaleString('id-ID', { maximumFractionDigits: 1 })}%` : value.toLocaleString('id-ID', { maximumFractionDigits: 2 });
 

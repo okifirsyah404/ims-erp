@@ -75,6 +75,9 @@ const assets = {
 	'form.disposeDescription':
 		'Penghapusan dibuat sebagai draf; persetujuan dan eksekusi menyusul.',
 	'form.proceedsAmount': 'Hasil penjualan',
+	'form.proceedsHint':
+		'Hasil penjualan dalam rupiah, misalnya 500.000. Isi 0 bila aset dibuang atau disumbangkan. Keuangan memposting jumlah yang sama ke jurnal.',
+	'form.moneyHint': 'Dalam rupiah, misalnya 2.500.000 atau 2.500.000,50. Paling banyak dua angka di belakang koma (sen).',
 	'form.dispose': 'Buat penghapusan',
 	'form.cancel': 'Batal',
 

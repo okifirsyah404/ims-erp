@@ -25,6 +25,7 @@ import {
 	type TCashBankTransaction,
 	updateCashBankAccount,
 } from '@/lib/finance-api';
+import { formatAmount } from '@/lib/format';
 import { usePermission } from '@/lib/use-permission';
 import { useAccountLabels } from './account-picker';
 import { CashBankMovementDialog } from './cash-bank-movement-dialog';
@@ -34,7 +35,7 @@ import { TaxPaymentDialog } from './tax-payment-dialog';
 const PAGE_SIZE = 20;
 const ACCOUNT_PAGE_SIZE = 20;
 
-const formatMoney = (minor: number) => (minor / 100).toLocaleString();
+const formatMoney = (minor: number) => formatAmount(minor);
 
 /** Literal label keys of the treasury account types (typed for `t`). */
 const CASH_TYPE_KEYS = {

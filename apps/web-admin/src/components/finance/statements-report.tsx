@@ -5,8 +5,9 @@ import { useTranslation } from 'react-i18next';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ims-erp/ui/components/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@ims-erp/ui/components/table';
 import { statementsQueryOptions, type TStatementCompare, type TStatements } from '@/lib/finance-api';
+import { formatAmount } from '@/lib/format';
 
-const money = (minor: number | undefined) => (minor === undefined ? '' : (minor / 100).toLocaleString('id-ID'));
+const money = (minor: number | undefined) => (minor === undefined ? '' : formatAmount(minor));
 
 type TRow = { key: string; label: string; current: number; comparative?: number; strong?: boolean; indent?: boolean };
 

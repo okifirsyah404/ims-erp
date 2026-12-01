@@ -22,6 +22,7 @@ import {
 } from '@ims-erp/ui/components/select';
 import { ScrollDialogContent } from '@/components/scroll-dialog-content';
 import { toast } from '@/components/toast';
+import { formatAmount, rupiahToMinor } from '@/lib/format';
 import {
 	createTaxRecord,
 	previewTax,
@@ -57,7 +58,7 @@ export function TaxRecordCreateDialog({
 
 	const activeTypes = types.filter((type) => type.isActive);
 	const date = `${periodYear}-${periodMonth.padStart(2, '0')}-01`;
-	const baseMinor = Math.round(Number(taxableBase) * 100);
+	const baseMinor = rupiahToMinor(taxableBase);
 	const valid =
 		taxTypeId !== NONE &&
 		/^\d{4}$/.test(periodYear) &&
@@ -70,7 +71,7 @@ export function TaxRecordCreateDialog({
 		onSuccess: (result) =>
 			setPreview(
 				t('tax:records.previewResult', {
-					amount: (result.taxAmount / 100).toLocaleString(),
+					amount: formatAmount(result.taxAmount),
 					rate: result.rate,
 					date: result.effectiveFrom,
 				}),
