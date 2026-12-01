@@ -12,6 +12,45 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-01 - PK-9 web-admin site visits (ERP-0236)
+
+**Scope.** Oki's PK-9, done by Dafrin following the peta-kode-oki prompt.
+Branch `feat/erp-0236-pk-9-site-visits` from `main` (`3610ef68`). Dafrin
+approved the `project` change. No schema change: `docs/database/` reviewed
+and unchanged. Gate 2 answered by Dafrin: `attendance:read` (owner and HR;
+`project:read` would let technicians in), a Google Maps link for now with an
+embedded Leaflet map as a follow-up, the screen opens on today with a range.
+
+**Changes.**
+- `GET /projects/site-attendance` (`attendance:read`, mounted before
+  `/projects/:id`): `SiteAttendanceService.listForOrganization` over the new
+  `paginateForOrganization` (business-date range, project, employee,
+  status), with signed selfie URLs, the employee's name and code through the
+  HR module's exported `names()` and the project's code and title.
+- web-admin `/hr/site-visits` (nav under HR after Attendance, breadcrumb):
+  date range (today by default), project and employee filters, a table with
+  time in Jakarta, person, project, distance against the radius, status,
+  selfie thumbnail and a Google Maps link (`components/hr/site-visit-list.tsx`).
+- Locales en/id (`hr`, `nav`), dead-key prefixes for the status labels;
+  `role-permission.md` regenerated (868 routes).
+- `test/authorization/dashboard-aggregates.test.ts` registers the
+  site-attendance token, since the project controller now resolves it.
+
+**Checks.**
+- `bun test test/unit/site-attendance.service.test.ts` 16 pass (+3);
+  `test/authorization/dashboard-aggregates.test.ts` 11 pass.
+- `bun run test` (root): backend 2027, web-admin 274, locales 110, portal 70,
+  landing 25, web-employee 7, react-email 6, all pass.
+- `bun run lint`: 0 errors. tsc backend and web-admin clean.
+
+**UAT** `docs/adjustment/5-pengerjaan/uat/PK-9.md`, 4/4 Valid (Playwright +
+HTTP): today's visit with selfie, distance, status and map link; project
+filter narrows to that project and shows the empty state for another;
+technician 403, HR 200.
+
+**Next.** PK-10, then PH-LAPHARIAN, PH-IMPOR. Follow-up: embedded Leaflet map
+on Site visits.
+
 ## 2026-12-01 - PH-PORTAL employee portal: advances, own visits, forgot password, radius (ERP-0235)
 
 **Scope.** Oki's PH-PORTAL, done by Dafrin following the peta-kode-oki

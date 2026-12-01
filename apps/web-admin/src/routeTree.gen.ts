@@ -88,6 +88,7 @@ import { Route as AuthedHrLeaveIndexRouteImport } from './routes/_authed/hr/leav
 import { Route as AuthedHrOvertimeIndexRouteImport } from './routes/_authed/hr/overtime/index'
 import { Route as AuthedHrPayrollIndexRouteImport } from './routes/_authed/hr/payroll/index'
 import { Route as AuthedHrScheduleIndexRouteImport } from './routes/_authed/hr/schedule/index'
+import { Route as AuthedHrSiteVisitsIndexRouteImport } from './routes/_authed/hr/site-visits/index'
 import { Route as AuthedHrTasksIndexRouteImport } from './routes/_authed/hr/tasks/index'
 import { Route as AuthedHrWorkReportsIndexRouteImport } from './routes/_authed/hr/work-reports/index'
 import { Route as AuthedIntegrationsWebhooksIndexRouteImport } from './routes/_authed/integrations/webhooks/index'
@@ -613,6 +614,11 @@ const AuthedHrPayrollIndexRoute = AuthedHrPayrollIndexRouteImport.update({
 const AuthedHrScheduleIndexRoute = AuthedHrScheduleIndexRouteImport.update({
   id: '/hr/schedule/',
   path: '/hr/schedule/',
+  getParentRoute: () => AuthedRoute,
+} as any)
+const AuthedHrSiteVisitsIndexRoute = AuthedHrSiteVisitsIndexRouteImport.update({
+  id: '/hr/site-visits/',
+  path: '/hr/site-visits/',
   getParentRoute: () => AuthedRoute,
 } as any)
 const AuthedHrTasksIndexRoute = AuthedHrTasksIndexRouteImport.update({
@@ -1279,6 +1285,7 @@ export interface FileRoutesByFullPath {
   '/hr/overtime/': typeof AuthedHrOvertimeIndexRoute
   '/hr/payroll/': typeof AuthedHrPayrollIndexRoute
   '/hr/schedule/': typeof AuthedHrScheduleIndexRoute
+  '/hr/site-visits/': typeof AuthedHrSiteVisitsIndexRoute
   '/hr/tasks/': typeof AuthedHrTasksIndexRoute
   '/hr/work-reports/': typeof AuthedHrWorkReportsIndexRoute
   '/integrations/webhooks/': typeof AuthedIntegrationsWebhooksIndexRoute
@@ -1454,6 +1461,7 @@ export interface FileRoutesByTo {
   '/hr/overtime': typeof AuthedHrOvertimeIndexRoute
   '/hr/payroll': typeof AuthedHrPayrollIndexRoute
   '/hr/schedule': typeof AuthedHrScheduleIndexRoute
+  '/hr/site-visits': typeof AuthedHrSiteVisitsIndexRoute
   '/hr/tasks': typeof AuthedHrTasksIndexRoute
   '/hr/work-reports': typeof AuthedHrWorkReportsIndexRoute
   '/integrations/webhooks': typeof AuthedIntegrationsWebhooksIndexRoute
@@ -1631,6 +1639,7 @@ export interface FileRoutesById {
   '/_authed/hr/overtime/': typeof AuthedHrOvertimeIndexRoute
   '/_authed/hr/payroll/': typeof AuthedHrPayrollIndexRoute
   '/_authed/hr/schedule/': typeof AuthedHrScheduleIndexRoute
+  '/_authed/hr/site-visits/': typeof AuthedHrSiteVisitsIndexRoute
   '/_authed/hr/tasks/': typeof AuthedHrTasksIndexRoute
   '/_authed/hr/work-reports/': typeof AuthedHrWorkReportsIndexRoute
   '/_authed/integrations/webhooks/': typeof AuthedIntegrationsWebhooksIndexRoute
@@ -1808,6 +1817,7 @@ export interface FileRouteTypes {
     | '/hr/overtime/'
     | '/hr/payroll/'
     | '/hr/schedule/'
+    | '/hr/site-visits/'
     | '/hr/tasks/'
     | '/hr/work-reports/'
     | '/integrations/webhooks/'
@@ -1983,6 +1993,7 @@ export interface FileRouteTypes {
     | '/hr/overtime'
     | '/hr/payroll'
     | '/hr/schedule'
+    | '/hr/site-visits'
     | '/hr/tasks'
     | '/hr/work-reports'
     | '/integrations/webhooks'
@@ -2159,6 +2170,7 @@ export interface FileRouteTypes {
     | '/_authed/hr/overtime/'
     | '/_authed/hr/payroll/'
     | '/_authed/hr/schedule/'
+    | '/_authed/hr/site-visits/'
     | '/_authed/hr/tasks/'
     | '/_authed/hr/work-reports/'
     | '/_authed/integrations/webhooks/'
@@ -2801,6 +2813,13 @@ declare module '@tanstack/react-router' {
       path: '/hr/schedule'
       fullPath: '/hr/schedule/'
       preLoaderRoute: typeof AuthedHrScheduleIndexRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/hr/site-visits/': {
+      id: '/_authed/hr/site-visits/'
+      path: '/hr/site-visits'
+      fullPath: '/hr/site-visits/'
+      preLoaderRoute: typeof AuthedHrSiteVisitsIndexRouteImport
       parentRoute: typeof AuthedRoute
     }
     '/_authed/hr/tasks/': {
@@ -3588,6 +3607,7 @@ interface AuthedRouteChildren {
   AuthedHrOvertimeIndexRoute: typeof AuthedHrOvertimeIndexRoute
   AuthedHrPayrollIndexRoute: typeof AuthedHrPayrollIndexRoute
   AuthedHrScheduleIndexRoute: typeof AuthedHrScheduleIndexRoute
+  AuthedHrSiteVisitsIndexRoute: typeof AuthedHrSiteVisitsIndexRoute
   AuthedHrTasksIndexRoute: typeof AuthedHrTasksIndexRoute
   AuthedHrWorkReportsIndexRoute: typeof AuthedHrWorkReportsIndexRoute
   AuthedIntegrationsWebhooksIndexRoute: typeof AuthedIntegrationsWebhooksIndexRoute
@@ -3761,6 +3781,7 @@ const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedHrOvertimeIndexRoute: AuthedHrOvertimeIndexRoute,
   AuthedHrPayrollIndexRoute: AuthedHrPayrollIndexRoute,
   AuthedHrScheduleIndexRoute: AuthedHrScheduleIndexRoute,
+  AuthedHrSiteVisitsIndexRoute: AuthedHrSiteVisitsIndexRoute,
   AuthedHrTasksIndexRoute: AuthedHrTasksIndexRoute,
   AuthedHrWorkReportsIndexRoute: AuthedHrWorkReportsIndexRoute,
   AuthedIntegrationsWebhooksIndexRoute: AuthedIntegrationsWebhooksIndexRoute,

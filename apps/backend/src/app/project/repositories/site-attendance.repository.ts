@@ -6,7 +6,7 @@ import { and, asc, count, desc, eq, gte, inArray, isNotNull, isNull, lte, sql } 
 import type { BunSQLDatabase } from 'drizzle-orm/bun-sql/postgres';
 import { inject, injectable } from 'tsyringe';
 import { paginationResult } from '@utils/pagination.util';
-import type { TSiteAttendanceListQuery } from '../contracts/site-attendance.contract';
+import type { TSiteAttendanceAdminListQuery, TSiteAttendanceListQuery } from '../contracts/site-attendance.contract';
 import type {
 	ISiteAttendanceRepository,
 	TSiteAttendanceData,
@@ -220,6 +220,22 @@ export class SiteAttendanceRepository implements ISiteAttendanceRepository {
 
 	paginateForEmployee(employeeId: string, query: TSiteAttendanceListQuery): Promise<TPaginationResult<TSiteAttendanceSelect>> {
 		return this.paginate(and(this.where(query), eq(siteAttendances.employeeId, employeeId)), query);
+	}
+
+	paginateForOrganization(
+		organizationId: string,
+		query: TSiteAttendanceAdminListQuery,
+	): Promise<TPaginationResult<TSiteAttendanceSelect>> {
+		const where = and(
+			isNull(siteAttendances.deletedAt),
+			eq(siteAttendances.organizationId, organizationId),
+			query.from ? gte(siteAttendances.businessDate, query.from) : undefined,
+			query.to ? lte(siteAttendances.businessDate, query.to) : undefined,
+			query.projectId ? eq(siteAttendances.projectId, query.projectId) : undefined,
+			query.employeeId ? eq(siteAttendances.employeeId, query.employeeId) : undefined,
+			query.status ? eq(siteAttendances.status, query.status) : undefined,
+		);
+		return this.paginate(where, { page: query.page, limit: query.limit });
 	}
 
 	paginateForProject(projectId: string, query: TSiteAttendanceListQuery): Promise<TPaginationResult<TSiteAttendanceSelect>> {

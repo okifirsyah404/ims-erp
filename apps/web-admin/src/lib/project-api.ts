@@ -179,6 +179,58 @@ async function request<T>(path: string, init?: RequestInit): Promise<TApiRespons
 const send = async <T>(path: string, method: string, body?: unknown): Promise<T> =>
 	(await request<T>(path, { method, body: body instanceof FormData ? body : body === undefined ? undefined : JSON.stringify(body) })).data as T;
 
+/** PK-9 (KL 6.4): one site visit as the owner/HR list shows it. */
+export type TSiteVisit = {
+	id: string;
+	projectId: string;
+	employeeId: string;
+	businessDate: string;
+	checkInAt: string;
+	checkOutAt: string | null;
+	latitude: string;
+	longitude: string;
+	checkOutLatitude: string | null;
+	checkOutLongitude: string | null;
+	distance: number;
+	radius: number;
+	status: 'verified' | 'out_of_range';
+	selfieUrl: string;
+	note: string | null;
+	employeeName: string | null;
+	employeeCode: string | null;
+	projectCode: string | null;
+	projectTitle: string | null;
+};
+
+export type TSiteVisitListParams = {
+	page: number;
+	limit: number;
+	from?: string;
+	to?: string;
+	projectId?: string;
+	employeeId?: string;
+};
+
+/** Every site visit of the organization (`attendance:read`: owner and HR). */
+export function siteVisitsQueryOptions(params: TSiteVisitListParams) {
+	return queryOptions({
+		queryKey: ['projects', 'site-visits', params] as const,
+		queryFn: async () => {
+			const search = new URLSearchParams();
+			for (const [key, value] of Object.entries(params)) {
+				if (value !== undefined && value !== '') search.set(key, String(value));
+			}
+			const envelope = (await request<TSiteVisit[]>(`/projects/site-attendance?${search}`)) as TApiPaginatedResponse<TSiteVisit>;
+			return { rows: envelope.data, pagination: envelope.pagination };
+		},
+	});
+}
+
+/** The check-in point in Google Maps (a Leaflet map on the page is planned later). */
+export function googleMapsUrl(latitude: string | number, longitude: string | number): string {
+	return `https://www.google.com/maps/search/?api=1&query=${latitude},${longitude}`;
+}
+
 export function projectsQueryOptions(params: { page?: number; limit?: number; search?: string; status?: TProjectStatus; customerId?: string }) {
 	return queryOptions({
 		queryKey: ['projects', 'list', params] as const,

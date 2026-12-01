@@ -14,6 +14,9 @@ import type {
 	TSiteCheckInBody,
 	TSiteCheckOutBody,
 } from '../contracts/site-attendance.contract';
+import type { TSiteAttendanceAdminListQuery } from '../contracts/site-attendance.contract';
+import { EXPORTED_HUMAN_RESOURCE_SERVICE_TOKEN } from '@app/human-resource/constants/di';
+import type { ExportedEmployeeService } from '@app/human-resource/services/exported-employee.service';
 import {
 	ProjectForbiddenError,
 	ProjectNotFoundError,
@@ -58,6 +61,14 @@ export type TSiteAttendanceView = TSiteAttendanceSelect & {
 	radius: number;
 };
 
+/** PK-9: a visit as the web-admin list shows it. */
+export type TSiteAttendanceAdminView = TSiteAttendanceView & {
+	employeeName: string | null;
+	employeeCode: string | null;
+	projectCode: string | null;
+	projectTitle: string | null;
+};
+
 /**
  * Field attendance at a project site (employee portal Phase B).
  *
@@ -88,6 +99,9 @@ export class SiteAttendanceService {
 		@inject(OBJECT_STORAGE_TOKEN) private readonly storage: Pick<IObjectStorage, 'put' | 'presignGet'>,
 		@inject(EXPORTED_NOTIFICATION_SERVICE_TOKEN)
 		private readonly notifications?: Pick<ExportedNotificationService, 'notify'>,
+		/** PK-9: who checked in, through the HR module's exported contract. */
+		@inject(EXPORTED_HUMAN_RESOURCE_SERVICE_TOKEN)
+		private readonly employees?: Pick<ExportedEmployeeService, 'names'>,
 	) {}
 
 	private view(row: TSiteAttendanceSelect): TSiteAttendanceView {
@@ -222,6 +236,41 @@ export class SiteAttendanceService {
 	async listMine(actor: TPortalActor, query: TSiteAttendanceListQuery): Promise<TPaginationResult<TSiteAttendanceView>> {
 		const result = await this.repository.paginateForEmployee(actor.employeeId, query);
 		return { meta: result.meta, data: result.data.map((row) => this.view(row)) };
+	}
+
+	/**
+	 * Every site visit of the organization for the web-admin screen (PK-9,
+	 * KL 6.4): office and field staff alike, filtered by business-date range,
+	 * person, project and status, each with a signed selfie URL, the person's
+	 * name and code (HR contract) and the project's code and title. The
+	 * `attendance:read` guard on the route is the access rule (owner and HR).
+	 */
+	async listForOrganization(
+		organizationId: string,
+		query: TSiteAttendanceAdminListQuery,
+	): Promise<TPaginationResult<TSiteAttendanceAdminView>> {
+		const result = await this.repository.paginateForOrganization(organizationId, query);
+		const names = (await this.employees?.names([...new Set(result.data.map((row) => row.employeeId))])) ?? new Map();
+		const projectIds = [...new Set(result.data.map((row) => row.projectId))];
+		const projects = new Map(
+			(await Promise.all(projectIds.map((projectId) => this.projects.findById(projectId)))).flatMap((project) =>
+				project ? [[project.id, project] as const] : [],
+			),
+		);
+		return {
+			meta: result.meta,
+			data: result.data.map((row) => {
+				const person = names.get(row.employeeId);
+				const project = projects.get(row.projectId);
+				return {
+					...this.view(row),
+					employeeName: person?.name ?? null,
+					employeeCode: person?.code ?? null,
+					projectCode: project?.code ?? null,
+					projectTitle: project?.title ?? null,
+				};
+			}),
+		};
 	}
 
 	/** Everyone's visits on one project; PIC only. */

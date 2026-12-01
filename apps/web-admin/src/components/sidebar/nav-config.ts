@@ -1,4 +1,5 @@
 import {
+	MapPin,
 	Boxes,
 	Building2,
 	Calculator,
@@ -537,6 +538,13 @@ export const navSections: {
 				titleKey: 'item.attendance',
 				url: '/hr/attendance',
 				icon: CalendarCheck,
+				permission: 'attendance.read',
+			},
+			{
+				// PK-9 (KL 6.4): every site check-in, for the owner and HR.
+				titleKey: 'item.siteVisits',
+				url: '/hr/site-visits',
+				icon: MapPin,
 				permission: 'attendance.read',
 			},
 			{

@@ -38,6 +38,7 @@ const LABELS: Record<string, NavKey> = {
 	'/hr': 'section.hr',
 	'/hr/employees': 'item.employees',
 	'/hr/attendance': 'item.attendance',
+	'/hr/site-visits': 'item.siteVisits',
 	'/hr/leave': 'item.leave',
 	'/hr/overtime': 'item.overtime',
 	'/hr/payroll': 'item.payroll',

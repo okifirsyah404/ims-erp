@@ -361,6 +361,9 @@ const DYNAMIC_PREFIXES = [
 	// PH-PORTAL: the portal labels an advance by its server status.
 	'advances.status.',
 	'advances.statusHint.',
+	// PK-9: a site visit is labelled by its stored status.
+	'hr:siteVisits.status.',
+	'hr:siteVisits.statusHint.',
 ];
 
 function isReferenced(namespace: string, key: string): boolean {
