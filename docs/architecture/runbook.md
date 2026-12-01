@@ -289,6 +289,11 @@ Verification (2026-11-30, local):
 - a resent invitation arrives in Mailpit with the claim link;
 - with `SCHEDULER_ENABLED=true` the daily-report reminder fires on its own
   and writes `hr.work_report_missing` notifications;
+- (2026-12-01, B-35) with `SCHEDULER_ENABLED=true` and
+  `SCHEDULER_PROJECT_TASK_DUE_CRON="* * * * *"` the project task reminder
+  (`project-task-due` queue, default 07:00 WIB) writes `project.task_due` for a
+  task due tomorrow. Run `bun run --watch src/index.ts` directly: `turbo run dev`
+  does not pass these variables through;
 - the eleventh sign-in attempt within the window gets 429 and the form shows
   the message.
 

@@ -3788,3 +3788,12 @@ lolos.
 - UAT `uat/M09-19.md`: skenario 1-3 dijalankan lewat service nyata di
   database sekali pakai dan S3 lokal; tampilan layar belum diuji di browser
   (dicatat atas arahan). Setelah merge status 🧪.
+
+## 2026-12-01 - B-35 notifikasi tugas proyek
+
+- ERP-0243. Teknisi (atau siapa pun yang ditugaskan) mendapat notifikasi
+  "Tugas baru" saat tugas proyek diberikan kepadanya, dan "Tenggat besok"
+  pagi hari (bawaan 07:00 WIB) sebelum tenggat. Mengubah judul atau tanggal
+  tanpa mengganti petugas tidak mengirim notifikasi. Tampil di lonceng dan
+  halaman Notifikasi admin serta portal karyawan. Halaman Perlu Tindakan
+  belum ada; WA lewat n8n mengikuti X-14.
