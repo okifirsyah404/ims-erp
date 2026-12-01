@@ -96,7 +96,7 @@ Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 | 11 | [M09-15](#m09-15-pindah-dana-antar-kasbank-tinggi-kf-k1) | Pindah dana antar kas/bank | Tinggi | M09-2 | 🔄 #236 `feat/erp-0229-m09-15-cash-transfer` (ERP-0229), kode, test dan seeder selesai, **belum UAT browser** · [UAT](uat/M09-15.md) |
 | 12 | [M09-3](#m09-3-layar-pembayaran-pemasok-tinggi-ob3) | Layar pembayaran pemasok (baru) | Tinggi | M09-2, P7-1 | 🔄 #214 `feat/erp-0213-supplier-payment` (ERP-0213) · [UAT](uat/M09-3.md) Valid semua |
 | 13 | [M09-4](#m09-4-siapkan-dan-buka-kembali-periode-tinggi-ob4-ob6-ro1-ro4) | Siapkan dan buka kembali periode | Tinggi | P7-1, P7-4 | 🔄 #215 `feat/erp-0214-period-reopen` (ERP-0214) · [UAT](uat/M09-4.md) Valid semua |
-| 14 | [M09-16](#m09-16-batalkan-transaksi-kasbank-tinggi-kf-k2) | Batalkan transaksi kas/bank | Tinggi | P7-1 | 🔄 `feat/erp-0230-m09-16-cash-bank-reverse` (ERP-0230), kode dan test selesai, **belum UAT browser** · [UAT](uat/M09-16.md) |
+| 14 | [M09-16](#m09-16-batalkan-transaksi-kasbank-tinggi-kf-k2) | Batalkan transaksi kas/bank | Tinggi | P7-1 | 🔄 #237 `feat/erp-0230-m09-16-cash-bank-reverse` (ERP-0230), kode dan test selesai, **belum UAT browser** · [UAT](uat/M09-16.md) |
 | 15 | [M09-8](#m09-8-write-off-langsung-ke-beban-tinggi-ob10) | Write-off langsung ke beban | Tinggi | — | 🔄 #216 `feat/erp-0215-write-off-expense` (ERP-0215) · [UAT](uat/M09-8.md) Valid semua |
 | 16 | [M10-1](#m10-1-jenis-pajak-memakai-kosakata-server-tinggi-oc1) | Jenis pajak kosakata server | Tinggi | — | 🔄 #225 (draf) `feat/erp-0219-tax-type-vocabulary` (ERP-0219), kode dan test selesai, **belum UAT browser** · [UAT](uat/M10-1.md) |
 | 17 | [M10-2](#m10-2-hitung-ulang-catatan-pajak-draf-tinggi-oc2) | Hitung ulang catatan pajak draf | Tinggi | M10-1 | ⬜ |
@@ -1097,7 +1097,7 @@ Laporkan hanya: file yang diubah dan hasil test.
 - [x] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` OK)
 - [ ] UAT [`uat/M09-16.md`](uat/M09-16.md) Valid semua, perbaikan tertutup: **langkah 1–8 belum UAT browser** (atas arahan Oki)
 - [x] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
-- [ ] PR di-merge ke `main`: #…
+- [ ] PR di-merge ke `main`: #237 (terbuka)
 
 **Prompt AI (salin):**
 

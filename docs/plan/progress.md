@@ -162,6 +162,8 @@ Re-run after the sync:
   audit row, and a second attempt refused with
   `CashBankTransactionAlreadyReversedError`.
 
+**PR.** #237 (open).
+
 **Next.** Browser UAT of M09-16 steps 1-8.
 
 ## 2026-12-01 - M09-15 fund transfer between cash/bank accounts (ERP-0229) - browser UAT not run

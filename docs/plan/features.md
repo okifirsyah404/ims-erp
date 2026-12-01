@@ -1165,7 +1165,7 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   journal on its own. Cash/bank API routes moved to `/finance/cash-banks/*`.
   Verified: backend 1970, web-admin 269, locales 110, lint 0 errors, tsc,
   `validate-dbml` OK, migrate + seed twice on a throwaway database.
-  **Browser UAT not done** (on request).
+  **Browser UAT not done** (on request). PR #237.
 
 - ERP-0229 M09-15 fund transfer between cash/bank accounts (2026-12-01,
   **in progress**, branch `feat/erp-0229-m09-15-cash-transfer`): Finance →
