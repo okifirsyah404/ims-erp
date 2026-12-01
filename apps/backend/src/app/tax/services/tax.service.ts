@@ -540,6 +540,13 @@ export class TaxService {
 	 * Records withholding collected on a payment. Counterparty is free text
 	 * with no cross-module validation (D11).
 	 *
+	 * @remarks
+	 * M10-3 (OC3): the bupot period defaults to the month of `transactionDate`,
+	 * or to the current Asia/Jakarta month when no date is given. An explicit
+	 * period (both parts; the contract rejects half a period) always wins, so
+	 * finance can correct it by hand. Without a period the row would never
+	 * reach a Coretax export, which filters on it.
+	 *
 	 * @throws TaxTypeNotFoundError 404
 	 */
 	async createWithholding(
@@ -557,12 +564,25 @@ export class TaxService {
 		ctx: TTaxActionContext,
 	): Promise<TWithholdingTaxRecordSelect> {
 		await this.getTaxType(ctx.organizationId, input.taxTypeId);
-		return this.repo.insertWithholding({ ...input, organizationId: ctx.organizationId });
+		const period =
+			input.periodYear != null && input.periodMonth != null
+				? { periodYear: input.periodYear, periodMonth: input.periodMonth }
+				: withholdingPeriodOf(input.transactionDate);
+		return this.repo.insertWithholding({
+			...input,
+			...period,
+			organizationId: ctx.organizationId,
+		});
 	}
 
 	/**
 	 * Edits a withholding row. Only `recorded` rows are editable; later states
 	 * are money already moved and change only through a transition.
+	 *
+	 * @remarks
+	 * M10-3 (OC3): a new `transactionDate` sent without a period re-derives the
+	 * period from that date; an explicit period always wins. A legacy row with
+	 * no period gets one on its next edit.
 	 *
 	 * @throws WithholdingNotFoundError 404
 	 * @throws WithholdingLockedError 409
@@ -575,12 +595,25 @@ export class TaxService {
 			baseAmount: number;
 			taxAmount: number;
 			transactionDate: string | null;
+			periodYear: number;
+			periodMonth: number;
 		}>,
 		ctx: TTaxActionContext,
 	): Promise<TWithholdingTaxRecordSelect> {
 		const current = await this.getWithholding(ctx.organizationId, id);
 		if (current.status !== 'recorded') throw new WithholdingLockedError();
-		const row = await this.repo.updateRecordedWithholding(ctx.organizationId, id, patch);
+		const explicitPeriod = patch.periodYear != null && patch.periodMonth != null;
+		const effective = { ...patch };
+		if (!explicitPeriod) {
+			delete effective.periodYear;
+			delete effective.periodMonth;
+			if (patch.transactionDate !== undefined) {
+				Object.assign(effective, withholdingPeriodOf(patch.transactionDate));
+			} else if (current.periodYear == null || current.periodMonth == null) {
+				Object.assign(effective, withholdingPeriodOf(current.transactionDate));
+			}
+		}
+		const row = await this.repo.updateRecordedWithholding(ctx.organizationId, id, effective);
 		if (!row) throw new WithholdingLockedError();
 		return row;
 	}
@@ -607,6 +640,20 @@ export class TaxService {
 		return row;
 	}
 
+}
+
+/**
+ * Bupot period of a withholding row (M10-3, OC3): the year and month of the
+ * transaction date, which is already an Asia/Jakarta calendar date. Without a
+ * date, the current Asia/Jakarta month, so 31 Jan 23:00 WIB (16:00 UTC) is
+ * still January and 1 Feb 00:30 WIB (31 Jan 17:30 UTC) is already February.
+ */
+export function withholdingPeriodOf(
+	transactionDate: string | null,
+	now: Date | number = Date.now(),
+): { periodYear: number; periodMonth: number } {
+	const [year, month] = (transactionDate ?? businessDateOf(now)).split('-').map(Number);
+	return { periodYear: year, periodMonth: month };
 }
 
 /**

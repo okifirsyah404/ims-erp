@@ -12,6 +12,69 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-01 - M10-3 withholding (bupot) period filled from the transaction date (ERP-0244)
+
+**Scope.** Oki task M10-3 (decision OC3 a + b). Branch
+`feat/erp-0244-masa-bupot-otomatis` from `main` `e21d0295`, rebased onto`n`main` `24b2a477` (M10-2, #253; conflicts only in the plan docs and the tax
+seeder imports, both kept); ERP-0242 and
+ERP-0243 were already taken by open PRs #251/#252, so ERP-0244. No schema
+change: `docs/database/` reviewed and unchanged (`period_year`,
+`period_month`, `transaction_date` exist). No route, guard or role change.
+K12 (single organization) has no effect here. Gate 2: grill session
+2026-12-01, answers in `docs/adjustment/5-pengerjaan/uat/M10-3.md`.
+
+**Cause.** The withholding form sent no date and no period, and the Coretax
+XML export filters on the period, so a row entered on screen never reached
+any export.
+
+**Changes.**
+- `TaxService.createWithholding`: period omitted → month of
+  `transactionDate`; date omitted too → current Asia/Jakarta month
+  (`withholdingPeriodOf`, `businessDateOf`), `transactionDate` stays null. An
+  explicit period wins (manual correction).
+- `TaxService.updateWithholding`: a new `transactionDate` without a period
+  re-derives the period; an explicit period wins; a legacy row without a
+  period gets one on its next edit. Patch contract, repository interface and
+  `updateRecordedWithholding` accept `periodYear/periodMonth`.
+- Contracts: half a period (only year or only month) is rejected on create
+  and patch.
+- Web-admin: create form gains a required transaction date (default today,
+  Asia/Jakarta) and month/year period fields that follow the date until
+  edited; edit dialog gains the same plus help text; list gains Transaction
+  date and Bupot period columns, the latter with an (i) hint. Helpers in the
+  new `components/tax/withholding-period.ts`.
+- Locales `en`/`id` `tax.ts`: date/period labels and help text (RF-30/31).
+- Seeder `tax.seeder.ts`: `SEED-WHT-001..003` on the PPH23 placeholder rate
+  (15/12/2026 → 12/2026; 31/01/2026 → 01/2026; 02/01/2027 corrected to
+  12/2026), anchored on the code.
+- No backfill of legacy rows (nothing deployed).
+
+**Checks.**
+- `cd apps/backend && bun test test/tax/tax.service.test.ts`: 36 pass
+  (13 new); after the rebase onto M10-2: 42 pass, `bun test test/tax` 52.
+- `cd apps/backend && bun test` with `apps/backend/.env` present: 2051 pass,
+  0 fail; after the rebase 2058 pass, 0 fail (web-admin 274, locales 110,
+  both typechecks clean). Root `bun run test` without that file: backend 85 fail on env
+  validation (`app.name` undefined), unrelated; web-admin 274, web-customer-
+  portal 70, web-landing 25, web-employee 13, react-email 6 pass.
+  `cd packages/locales && bun test`: 110 pass.
+- `cd apps/backend && bun run typecheck`: clean. `cd apps/web-admin && bunx
+  tsc -p tsconfig.app.json --noEmit`: clean. `bun run lint`: 7/7 tasks,
+  0 errors (no warning in the touched files).
+- `bun docs/database/validate-dbml.ts`: OK.
+- Throwaway database `ims_erp_m10_3_scratch` (created in the local Postgres
+  container, dropped afterwards): `bun run drizzle:migrate` applied;
+  `bun run drizzle:seed` first run "Withholding samples seeded" inserted 3,
+  second run inserted 0; the export filter for 2026/12 returns
+  `SEED-WHT-001`, `SEED-WHT-003`.
+
+**UAT** `docs/adjustment/5-pengerjaan/uat/M10-3.md`: steps 2 and 5 Valid
+(DB + contract tests); steps 1, 3, 4, 6 are not yet run in a browser (by
+instruction, noted only). Peta kode status 🔄, becomes 🧪 after merge.
+
+**Next.** Browser UAT of M10-3 steps 1, 3, 4, 6; then M10-11 (needs M09-17)
+or M10-9 (needs Bella's decision).
+
 ## 2026-12-01 - M10-2 draft tax record recomputed from base × rate (ERP-0245)
 
 **Scope.** `docs/adjustment` M10-2 (OC2 a). Branch

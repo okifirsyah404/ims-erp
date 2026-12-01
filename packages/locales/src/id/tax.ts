@@ -119,6 +119,16 @@ const tax = {
 	'withholding.pay': 'Tandai terbayar',
 	'withholding.reverse': 'Batalkan',
 	'withholding.empty': 'Belum ada catatan pemotongan.',
+	'withholding.transactionDate': 'Tanggal transaksi',
+	'withholding.transactionDateHint':
+		'Wajib. Tanggal pajak dipotong; bawaan hari ini (Asia/Jakarta).',
+	'withholding.period': 'Masa Bupot',
+	'withholding.periodMonth': 'Bulan masa',
+	'withholding.periodYear': 'Tahun masa',
+	'withholding.periodHint':
+		'Terisi dari tanggal transaksi. Ubah hanya untuk mengoreksi bulan lapor: ekspor Coretax satu bulan hanya memuat baris dengan masa itu.',
+	'withholding.periodColumnHint':
+		'Bulan pemotongan ini dilaporkan di Coretax. Bawaan dari bulan tanggal transaksi.',
 
 	'status.draft': 'Draf',
 	'status.verified': 'Terverifikasi',

@@ -55,6 +55,8 @@ belum Valid semua) · ✅ Selesai (sudah di `main` dan UAT Valid semua) ·
 Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 2026-11-29 dari riwayat merge dan file `uat/`.
 
+**Ringkasan 2026-12-01 (M10-3 dikerjakan):** ✅ 25 dari 50 · 🧪 1 · 🔄 5 · ⬜ 18 · ❌ 1. M10-3 di `feat/erp-0244-masa-bupot-otomatis` (ERP-0244): masa Bupot dari tanggal transaksi, koreksi manual; disinkronkan dengan `main` setelah M10-2 (#253); UAT browser belum dijalankan, jadi setelah merge menjadi 🧪.
+
 **Ringkasan 2026-12-01 (M10-2):** ✅ 25 dari 50 · 🧪 1 · 🔄 4 · ⬜ 19 · ❌ 1. M10-2 (ERP-0245; ERP-0242–0244 sudah dipakai PH-PINJAM, B-35, M10-3) kode, test, seeder dan dokumen selesai: DPP draf diubah → pajak dihitung ulang DPP × tarif tanggal 1 masa di service, `taxAmount` kiriman diabaikan (juga saat buat catatan), dialog menampilkan pajak hasil hitung; UAT Valid lewat test + database sekali pakai, langkah 2 dan 6 (tampilan dialog, teks bantuan) menunggu browser (tidak dijalankan atas permintaan).
 
 **Ringkasan 2026-12-01 (UAT browser 10 tugas digabung dengan PH-IMPOR selesai):** ✅ 25 dari 50 · 🧪 1 · 🔄 3 · ⬜ 20 · ❌ 1. Hitungan ulang setelah sinkron #249 dengan `main` (PH-IMPOR #247/#248).
@@ -147,7 +149,7 @@ Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 | 15 | [M09-8](#m09-8-write-off-langsung-ke-beban-tinggi-ob10) | Write-off langsung ke beban | Tinggi | — | 🔄 #216 `feat/erp-0215-write-off-expense` (ERP-0215) · [UAT](uat/M09-8.md) Valid semua |
 | 16 | [M10-1](#m10-1-jenis-pajak-memakai-kosakata-server-tinggi-oc1) | Jenis pajak kosakata server | Tinggi | — | ✅ #225 (ERP-0219); F1 `docs/uat-browser-oki-2026-12-01` · [UAT](uat/M10-1.md) |
 | 17 | [M10-2](#m10-2-hitung-ulang-catatan-pajak-draf-tinggi-oc2) | Hitung ulang catatan pajak draf | Tinggi | M10-1 | 🔄 `feat/erp-0245-tax-draft-recompute` (ERP-0245) · [UAT](uat/M10-2.md) langkah 2, 6 menunggu browser |
-| 18 | [M10-3](#m10-3-masa-bupot-otomatis-tinggi-oc3) | Masa Bupot otomatis | Tinggi | — | ⬜ |
+| 18 | [M10-3](#m10-3-masa-bupot-otomatis-tinggi-oc3) | Masa Bupot otomatis | Tinggi | — | 🔄 `feat/erp-0244-masa-bupot-otomatis` |
 | 19 | [M06-3](#m06-3-sen-di-penyimpanan-rupiah-di-layar-tinggi-od3) | Sen di penyimpanan, rupiah di layar (diperluas ke seluruh aplikasi, T-8) | Tinggi | — | ✅ #234 (ERP-0225) · [UAT](uat/M06-3.md) |
 | 20 | [M06-14](#m06-14-satu-jalur-penyusutan-tinggi-kf-a1) | Satu jalur penyusutan | Tinggi | M06-3 | ✅ #235 (ERP-0228) · [UAT](uat/M06-14.md) |
 | 20a | [M06-15](#m06-15-semua-hitungan-uang-lewat-dinero-tinggi-t-8-adr-0032) | Semua hitungan uang lewat dinero (half-even) | Tinggi | M06-3; Dafrin meninjau (sale, procurement) | ⬜ |
@@ -1497,28 +1499,32 @@ Laporkan hanya: file yang diubah dan hasil test.
 
 - **Seharusnya:** masa (tahun/bulan) pemotongan diisi otomatis dari tanggal transaksi (Asia/Jakarta), bisa dikoreksi manual (OC3 a + b).
 - **Sekarang:** form tidak mengirim periode (`components/tax/withholding-list.tsx:90-96`); kolom `period_year/period_month` ada (`drizzle/schemas/tax.schema.ts:207-230`) dan ekspor XML menyaring per periode (`src/app/tax/repositories/tax.repository.ts:475-488`).
-- **File yang diubah:**
+- **Keputusan grill 01/12:** form punya isian Tanggal transaksi wajib (bawaan hari ini, Asia/Jakarta); masa ikut tanggal sampai pengguna mengubahnya. Server: masa kosong → dari `transactionDate`; tanggal juga kosong → bulan sekarang Asia/Jakarta (`transactionDate` tetap null); masa setengah ditolak 400; ubah tanggal tanpa masa → masa diturunkan ulang; masa eksplisit selalu menang, batas tetap 2000–2100 / 1–12. Tanpa backfill; baris lama tanpa masa terisi saat diubah.
+- **File yang diubah** (diperluas di PR yang sama sesuai keputusan di atas):
 
 | Lapisan | Path | Perubahan |
 |---|---|---|
-| backend | `src/app/tax/services/tax.service.ts` (`createWithholding` `:424`, `updateWithholding` `:449`) | Isi periode dari `transactionDate` bila kosong |
-| web-admin | `components/tax/withholding-list.tsx`, `withholding-edit-dialog.tsx` | Masa terisi otomatis, bisa diubah |
-| test | `test/tax/tax.service.test.ts` | 31 Jan 23.00 WIB → masa Januari |
+| backend | `src/app/tax/services/tax.service.ts` (`createWithholding`, `updateWithholding`, `withholdingPeriodOf` **(baru)**) | Isi periode dari `transactionDate` (atau bulan sekarang WIB) bila kosong; turunkan ulang saat tanggal diubah |
+| backend | `src/app/tax/contracts/tax.contract.ts`, `contracts/tax.repository.interface.ts`, `repositories/tax.repository.ts` | Patch menerima `periodYear/periodMonth`; masa harus berpasangan (create + patch) |
+| web-admin | `components/tax/withholding-list.tsx`, `withholding-edit-dialog.tsx`, `withholding-period.ts` **(baru)** | Isian tanggal + masa (ikut tanggal, bisa diubah), kolom Tanggal transaksi dan Masa Bupot dengan (i), teks bantuan |
+| locale | `packages/locales/src/{en,id}/tax.ts` | Label tanggal/masa, teks bantuan RF-30/RF-31 |
+| seeder | `database/seeders/seed/tax.seeder.ts` | `SEED-WHT-001` (15/12/2026 → 12/2026), `SEED-WHT-002` (31/01/2026 → 01/2026), `SEED-WHT-003` (02/01/2027, dikoreksi ke 12/2026) |
+| test | `test/tax/tax.service.test.ts` | 31 Jan 23.00 WIB → masa Januari; 1 Feb 00.30 WIB → Februari; masa eksplisit menang; update; kontrak masa berpasangan |
 
-- **Skema/migrasi:** tidak.
+- **Skema/migrasi:** tidak (`docs.dbml` tetap; `validate-dbml` OK).
 - **Test:** di atas.
 - **UAT:** catat pemotongan bertanggal 15/12 tanpa mengisi masa → masa Desember; muncul di ekspor Coretax Desember.
 - **Bergantung pada:** — .
 
-**Progres:** ⬜ Belum
+**Progres:** 🔄 Dikerjakan · `feat/erp-0244-masa-bupot-otomatis` (ERP-0244); UAT browser belum dijalankan (langkah 1, 3, 4, 6 di [`uat/M10-3.md`](uat/M10-3.md)), jadi setelah merge menjadi 🧪
 
-- [ ] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
-- [ ] Kode + test sesuai "File yang diubah"
-- [ ] Locale `en`/`id` + teks bantuan RF-28–RF-34
-- [ ] Seeder diperbarui dan dijalankan dua kali (A-10)
-- [ ] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
-- [ ] UAT [`uat/M10-3.md`](uat/M10-3.md) Valid semua, perbaikan tertutup
-- [ ] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [x] Gate 1/2 dijalankan (grill 01/12; skema tidak berubah, `validate-dbml` OK)
+- [x] Kode + test sesuai "File yang diubah"
+- [x] Locale `en`/`id` + teks bantuan RF-30/RF-31 (kolom Masa Bupot, isian tanggal dan masa)
+- [x] Seeder diperbarui dan dijalankan dua kali (A-10) — `ims_erp_m10_3_scratch`, seed kedua 0 baris
+- [x] Cek otomatis hijau (typecheck backend + web-admin, lint 0 error, test; `validate-dbml` OK)
+- [ ] UAT [`uat/M10-3.md`](uat/M10-3.md) Valid semua, perbaikan tertutup (langkah 2 dan 5 ✅; 1, 3, 4, 6 menunggu browser)
+- [x] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
 - [ ] PR di-merge ke `main`: #…
 
 **Prompt AI (salin):**

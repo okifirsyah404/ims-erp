@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@ims-erp/ui/components/button';
+import { DatePicker } from '@ims-erp/ui/components/date-picker';
 import {
 	Dialog,
 	DialogContent,
@@ -12,19 +13,87 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from '@ims-erp/ui/components/dialog';
-import { Field, FieldLabel } from '@ims-erp/ui/components/field';
+import { Field, FieldDescription } from '@ims-erp/ui/components/field';
+import { Input } from '@ims-erp/ui/components/input';
+import {
+	Select,
+	SelectContent,
+	SelectItem,
+	SelectTrigger,
+	SelectValue,
+} from '@ims-erp/ui/components/select';
+import { FieldLabel } from '@/components/form/field-label';
 import { toast } from '@/components/toast';
-import { minorToRupiah, rupiahToMinor } from '@/lib/format';
+import { minorToRupiah, rupiahToMinor, todayBusinessDate } from '@/lib/format';
 import { updateWithholding, type TWithholdingRecord } from '@/lib/tax-api';
+import { isValidPeriod, periodOfDate, type TPeriodValue } from './withholding-period';
+
+const MONTHS = Array.from({ length: 12 }, (_, index) => index + 1);
 
 /**
- * Edit dialog for a recorded withholding row's tax amount.
+ * Month and year inputs of a bupot period (M10-3). The caller fills them from
+ * the transaction date and stops following the date once the user edits them.
+ */
+export function WithholdingPeriodFields({
+	value,
+	onChange,
+	idPrefix,
+}: {
+	value: TPeriodValue;
+	onChange: (value: TPeriodValue) => void;
+	idPrefix: string;
+}) {
+	const { t, i18n } = useTranslation(['tax']);
+	const monthName = new Intl.DateTimeFormat(
+		i18n.language === 'en' ? 'en-GB' : 'id-ID',
+		{ month: 'long', timeZone: 'UTC' },
+	);
+	return (
+		<div className='flex gap-2'>
+			<Select
+				value={value.month}
+				onValueChange={(month: string | null) => onChange({ ...value, month: month ?? '' })}
+			>
+				<SelectTrigger id={`${idPrefix}-month`} aria-label={t('tax:withholding.periodMonth')} className='w-36'>
+					<SelectValue>
+						{value.month === ''
+							? t('tax:withholding.periodMonth')
+							: monthName.format(Date.UTC(2000, Number(value.month) - 1, 1))}
+					</SelectValue>
+				</SelectTrigger>
+				<SelectContent>
+					{MONTHS.map((month) => (
+						<SelectItem key={month} value={String(month)}>
+							{monthName.format(Date.UTC(2000, month - 1, 1))}
+						</SelectItem>
+					))}
+				</SelectContent>
+			</Select>
+			<Input
+				id={`${idPrefix}-year`}
+				aria-label={t('tax:withholding.periodYear')}
+				className='w-24'
+				inputMode='numeric'
+				maxLength={4}
+				placeholder={t('tax:withholding.periodYear')}
+				value={value.year}
+				onChange={(event) =>
+					onChange({ ...value, year: event.target.value.replace(/\D/g, '') })
+				}
+			/>
+		</div>
+	);
+}
+
+/**
+ * Edit dialog for a recorded withholding row: transaction date, bupot period
+ * and tax amount.
  *
  * @remarks
- * Only the tax amount is editable here, matching the prompt it replaces.
- * The backend only accepts edits while the row is `recorded`; the parent only
- * offers the button on recorded rows, and a late rejection surfaces as a toast
- * (`accounting.withholdingLocked`).
+ * M10-3 (OC3): the period follows the transaction date until the user edits
+ * it; it is always sent, so a manual correction is kept. The backend only
+ * accepts edits while the row is `recorded`; the parent only offers the
+ * button on recorded rows, and a late rejection surfaces as a toast.
  */
 export function WithholdingEditDialog({
 	withholding,
@@ -41,11 +110,27 @@ export function WithholdingEditDialog({
 	const [taxAmount, setTaxAmount] = useState(() =>
 		minorToRupiah(withholding?.taxAmount ?? 0),
 	);
+	const [transactionDate, setTransactionDate] = useState(
+		() => withholding?.transactionDate ?? todayBusinessDate(),
+	);
+	const [period, setPeriod] = useState<TPeriodValue>(() =>
+		withholding?.periodYear != null && withholding.periodMonth != null
+			? { year: String(withholding.periodYear), month: String(withholding.periodMonth) }
+			: periodOfDate(withholding?.transactionDate ?? todayBusinessDate()),
+	);
+	/** The period follows the date only while it still matches it. */
+	const [periodFollowsDate, setPeriodFollowsDate] = useState(() => {
+		const derived = periodOfDate(withholding?.transactionDate ?? todayBusinessDate());
+		return derived.year === period.year && derived.month === period.month;
+	});
 
 	const submit = useMutation({
 		mutationFn: () =>
 			updateWithholding(withholding!.id, {
 				taxAmount: rupiahToMinor(taxAmount),
+				transactionDate,
+				periodYear: Number(period.year),
+				periodMonth: Number(period.month),
 			}),
 		onSuccess: async () => {
 			toast.success(t('tax:withholding.updated'));
@@ -60,6 +145,8 @@ export function WithholdingEditDialog({
 		taxAmount === '' ||
 		!Number.isFinite(value) ||
 		value < 0 ||
+		transactionDate === '' ||
+		!isValidPeriod(period) ||
 		submit.isPending;
 
 	return (
@@ -82,8 +169,40 @@ export function WithholdingEditDialog({
 					}}
 				>
 					<Field>
-						<FieldLabel>{t('tax:withholding.taxAmount')}</FieldLabel>
+						<FieldLabel htmlFor='withholding-edit-date' required>
+							{t('tax:withholding.transactionDate')}
+						</FieldLabel>
+						<DatePicker
+							id='withholding-edit-date'
+							value={transactionDate}
+							required
+							onChange={(next) => {
+								setTransactionDate(next);
+								if (periodFollowsDate && next !== '') setPeriod(periodOfDate(next));
+							}}
+						/>
+						<FieldDescription>{t('tax:withholding.transactionDateHint')}</FieldDescription>
+					</Field>
+					<Field>
+						<FieldLabel htmlFor='withholding-edit-period-month' required>
+							{t('tax:withholding.period')}
+						</FieldLabel>
+						<WithholdingPeriodFields
+							idPrefix='withholding-edit-period'
+							value={period}
+							onChange={(next) => {
+								setPeriod(next);
+								setPeriodFollowsDate(false);
+							}}
+						/>
+						<FieldDescription>{t('tax:withholding.periodHint')}</FieldDescription>
+					</Field>
+					<Field>
+						<FieldLabel htmlFor='withholding-edit-tax' required>
+							{t('tax:withholding.taxAmount')}
+						</FieldLabel>
 						<MoneyInput
+							id='withholding-edit-tax'
 							value={taxAmount}
 							required
 							onValueChange={setTaxAmount}
