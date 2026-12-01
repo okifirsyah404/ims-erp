@@ -80,6 +80,14 @@ export class DepreciationRepository implements IDepreciationRepository {
 		return paginationResult(request, Number(total?.value ?? 0), rows);
 	}
 
+	/** @inheritdoc */
+	async setJournalEntry(id: string, journalEntryId: string, tx?: TTx): Promise<void> {
+		await (tx ?? this.database)
+			.update(assetDepreciations)
+			.set({ journalEntryId, updatedAt: new Date() })
+			.where(and(eq(assetDepreciations.id, id), isNull(assetDepreciations.journalEntryId), isNull(assetDepreciations.deletedAt)));
+	}
+
 	listForItem(itemId: string, tx?: TTx) {
 		return (tx ?? this.database)
 			.select()

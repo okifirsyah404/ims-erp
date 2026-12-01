@@ -518,7 +518,7 @@ App roles live on `user.role` and grant **no** organization permission; they onl
 
 ## Endpoints
 
-852 routes across 22 modules, read from `apps/backend/src/app/*/controllers` and the shared code-numbering controller. 0 route(s) could not be resolved statically.
+851 routes across 22 modules, read from `apps/backend/src/app/*/controllers` and the shared code-numbering controller. 0 route(s) could not be resolved statically.
 
 Columns: **Guard** is the check the route opts into; **Requirement** is every `resource:action` it needs (ALL must pass);
 **Who** lists the organization roles whose grants satisfy it (`owner` holds every ERP statement except `warehouse:*`, which is app-admin-only).
@@ -714,7 +714,6 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | GET | `/finance/deferred-revenue` | org member + permission | `journal:read` | `owner`, `finance` |
 | POST | `/finance/deferred-revenue/run` | org member + permission | `journal:post` | `owner`, `finance` |
 | GET | `/finance/depreciations` | org member + permission | `asset:read` | `owner`, `operations_manager`, `project_manager`, `finance` |
-| POST | `/finance/depreciations` | org member + permission | `asset:update` | `owner`, `operations_manager` |
 | GET | `/finance/employee-bank-accounts` | org member + permission | `payroll:read` | `owner`, `finance`, `hr` |
 | POST | `/finance/employee-bank-accounts` | org member + permission | `payroll:update` | `owner`, `finance`, `hr` |
 | DELETE | `/finance/employee-bank-accounts/:id` | org member + permission | `payroll:update` | `owner`, `finance`, `hr` |

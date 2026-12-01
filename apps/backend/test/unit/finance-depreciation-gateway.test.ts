@@ -1,15 +1,14 @@
 /**
- * Finance (ADR-0024 P5): depreciation entries (idempotent per item and period,
- * the valuation change goes through inventory's `applyDepreciation`) and the
+ * Finance (ADR-0024 P5): depreciation entries (read only since M06-14: the
+ * monthly run in `FixedAssetService` is the one writer, see
+ * test/finance/fixed-assets.test.ts) and the
  * payment gateway configuration (secrets sealed with AES-256-GCM, never
  * returned; only the last four characters are visible).
  */
 import { beforeEach, describe, expect, test } from 'bun:test';
 import type { TAssetDepreciationSelect } from '@drizzle/schemas/finance.schema';
 import type { TGatewaySelect as TPaymentGatewaySelect } from '@drizzle/schemas/payment.schema';
-import { DepreciationPeriodTakenError } from '../../src/app/finance/errors/depreciation.errors';
 import { DepreciationService } from '../../src/app/finance/services/depreciation.service';
-import { ItemNotFoundError, ItemRuleViolationError } from '../../src/app/inventory/errors/item.errors';
 import { GatewayNotFoundError, GatewaySecretKeyMissingError } from '../../src/app/payment/errors/payment-gateway.errors';
 import { GatewayConfigService } from '../../src/app/payment/services/gateway-config.service';
 import { openSecret, paymentSecretKey, sealSecret } from '../../src/app/payment/utils/secret-cipher';
@@ -20,92 +19,29 @@ const KEY = 'a'.repeat(64);
 
 /* ------------------------------- depreciation ------------------------------ */
 
-let entries: TAssetDepreciationSelect[];
-let item: { id: string; organizationId: string; bookValue: number; accumulatedDepreciation: number; currencyCode: string; depreciationMethod: string | null };
-let applied: number[];
-let service: DepreciationService;
+describe('DepreciationService (M06-14: read only, one path)', () => {
+	test('there is no manual entry: the service only lists', () => {
+		expect(Object.getOwnPropertyNames(DepreciationService.prototype).sort()).toEqual(['constructor', 'list']);
+	});
 
-beforeEach(() => {
-	entries = [];
-	item = {
-		id: ITEM,
-		organizationId: ORG,
-		bookValue: 10_000_000,
-		accumulatedDepreciation: 1_000_000,
-		currencyCode: 'IDR',
-		depreciationMethod: 'straight_line',
-	};
-	applied = [];
-	service = new DepreciationService(
-		{
-			findPeriod: async (itemId: string, year: number, month: number) =>
-				entries.find((row) => row.itemId === itemId && row.periodYear === year && row.periodMonth === month) ?? null,
-			create: async (data: Record<string, unknown>) => {
-				const row = { id: `dep-${entries.length + 1}`, ...data } as unknown as TAssetDepreciationSelect;
-				entries.push(row);
-				return row;
-			},
-			list: async () => ({ meta: { page: 1, limit: 20, total: entries.length, totalPages: 1 }, data: entries }),
-		} as never,
-		{
-			getItem: async (id: string) => {
-				if (id !== item.id) throw new ItemNotFoundError();
-				return item as never;
-			},
-			applyDepreciation: async (_id: string, organizationId: string, amount: number) => {
-				if (organizationId !== item.organizationId) throw new ItemNotFoundError();
-				if (amount > item.bookValue) throw new ItemRuleViolationError('depreciation_exceeds_book_value');
-				item.bookValue -= amount;
-				item.accumulatedDepreciation += amount;
-				applied.push(amount);
-				return { ...item } as never;
-			},
-		} as never,
-		{ next: async () => 'DEP-00001' } as never,
-		{ run: async (work: (tx: never) => Promise<unknown>) => work({} as never) } as never,
-	);
-});
+	test('the controller mounts no POST on /finance/depreciations', async () => {
+		const source = await Bun.file(new URL('../../src/app/finance/controllers/depreciation.controller.ts', import.meta.url)).text();
+		expect(source).not.toMatch(/\.post\(/);
+		expect(source).toMatch(/\.get\(/);
+	});
 
-describe('DepreciationService', () => {
-	test('snapshots the opening and closing book value and moves the item valuation', async () => {
-		const entry = await service.record(ORG, { itemId: ITEM, periodYear: 2026, periodMonth: 11, depreciationAmount: 2_500_000 });
-		expect(entry).toMatchObject({
-			itemId: ITEM,
-			periodYear: 2026,
-			periodMonth: 11,
-			depreciationAmount: 2_500_000,
-			openingBookValue: 10_000_000,
-			closingBookValue: 7_500_000,
-			depreciationMethod: 'straight_line',
+	test('list passes the tenant, the item filter and the page through', async () => {
+		const entries = [{ id: 'dep-1', itemId: ITEM, journalEntryId: 'je-1' }] as unknown as TAssetDepreciationSelect[];
+		let seen: unknown;
+		const service = new DepreciationService({
+			paginate: async (request: unknown) => {
+				seen = request;
+				return { meta: { page: 1, limit: 20, total: 1, totalPages: 1 }, data: entries } as never;
+			},
 		});
-		expect(applied).toEqual([2_500_000]);
-		expect(item.bookValue).toBe(7_500_000);
-		expect(item.accumulatedDepreciation).toBe(3_500_000);
-	});
-
-	test('the same period cannot be depreciated twice', async () => {
-		await service.record(ORG, { itemId: ITEM, periodYear: 2026, periodMonth: 11, depreciationAmount: 1_000 });
-		await expect(
-			service.record(ORG, { itemId: ITEM, periodYear: 2026, periodMonth: 11, depreciationAmount: 1_000 }),
-		).rejects.toBeInstanceOf(DepreciationPeriodTakenError);
-		expect(applied).toHaveLength(1);
-	});
-
-	test('an unknown item and another organization are refused before anything is written', async () => {
-		await expect(
-			service.record(ORG, { itemId: 'missing', periodYear: 2026, periodMonth: 11, depreciationAmount: 1 }),
-		).rejects.toBeInstanceOf(ItemNotFoundError);
-		await expect(
-			service.record('other-org', { itemId: ITEM, periodYear: 2026, periodMonth: 11, depreciationAmount: 1 }),
-		).rejects.toBeInstanceOf(ItemNotFoundError);
-		expect(entries).toHaveLength(0);
-	});
-
-	test('an amount above the book value surfaces the inventory rule', async () => {
-		await expect(
-			service.record(ORG, { itemId: ITEM, periodYear: 2026, periodMonth: 11, depreciationAmount: 10_000_001 }),
-		).rejects.toBeInstanceOf(ItemRuleViolationError);
-		expect(entries).toHaveLength(0);
+		const page = await service.list({ organizationId: ORG, itemId: ITEM, page: 1, limit: 20 });
+		expect(seen).toEqual({ organizationId: ORG, itemId: ITEM, page: 1, limit: 20 });
+		expect(page.data).toBe(entries);
 	});
 });
 

@@ -3363,3 +3363,36 @@ layar belum dilihat. Peta kode no. 23 🔄.
   PPh 21/BPJS/gateway) dipindah ke tugas baru M06-15. T-5 diubah: pajak sampai
   sen. Pemilik dan Aqim perlu diberi tahu sebelum M06-15 di-merge.
 - UAT browser belum dijalankan (atas keputusan programmer B); status 🔄/🧪.
+
+## 2026-12-01 - M06-14 satu jalur penyusutan
+
+- Dikerjakan Dafrin untuk Oki (ERP-0228, branch
+  `feat/erp-0228-m06-14-one-depreciation-path`). Penyusutan kini hanya lewat
+  Keuangan → Aset tetap → Jalankan penyusutan, yang memposting jurnal (KF-A1).
+- **Keputusan baru grill 01/12 (programmer B), mengubah rancangan:**
+  - Q1: entri manual (`POST /finance/depreciations`) dihapus total.
+  - Q2: halaman dan menu Aset & Peralatan → Penyusutan dihapus (bukan
+    dijadikan baca saja). `menu-dan-form-per-role.md` baris menu, MN2, dan form
+    "Catat penyusutan manual" dicoret.
+  - Q4/Q10/Q11: run mencakup **semua aset register** yang punya harga
+    perolehan dan tidak dilepas/hilang. Aset yang belum punya buku aset tetap
+    dikapitalisasi otomatis dalam run yang sama.
+  - Q13: jurnal kapitalisasi otomatis bertanggal akhir bulan run; penyusutan
+    mulai bulan itu, bulan lampau tidak dikejar. Akun lawan: aturan posting
+    baru "Lawan kapitalisasi" (bawaan 3-1000 Modal Disetor, bisa diubah).
+  - Q12: umur manfaat kosong memakai bawaan kategori; aset yang tetap tidak
+    bisa disusutkan disebut di layar dengan alasannya (tidak dilewati diam-diam).
+  - Q3/Q15: entri bulan itu yang belum berjurnal (sisa entri manual lama)
+    dimasukkan ke jurnal run tanpa menurunkan nilai buku lagi.
+  - Q5/Q16: seeder mengkapitalisasi AST-SEED-006 per 2026-11-01 dengan jurnal;
+    kategori TOOLS/EQUIP diberi umur bawaan 48/60 bulan.
+  - **Perlu diberitahukan ke Pemilik** (menu hilang; akun Modal Disetor
+    dipakai sebagai lawan kapitalisasi otomatis).
+- Detail aset tetap menampilkan riwayat penyusutan (baca saja) dengan tautan ke
+  Keuangan → Aset tetap. Tanpa migrasi; `docs.dbml` hanya catatan tabel.
+- Diuji di database buangan: seed dua kali, run November (5 aset disusutkan, 4
+  dikapitalisasi otomatis, 0 entri tanpa jurnal), seed ketiga tidak mengubah
+  nilai buku (perbaikan: koreksi biaya seeder M06-3 dulu mereset nilai buku).
+- Organisasi tunggal (K12) tidak mengubah apa pun.
+- UAT browser belum dijalankan (atas keputusan programmer B); status 🔄, lalu
+  🧪 setelah merge.

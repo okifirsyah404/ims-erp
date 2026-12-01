@@ -12,7 +12,7 @@ import { EXPORTED_WAREHOUSE_SERVICE_TOKEN } from '@app/warehouse/constants/di';
 import type { ExportedWarehouseService } from '@app/warehouse/services/exported-warehouse.service';
 import type { InventoryNumberingService } from './inventory-numbering.service';
 import type { IItemRepository } from '../contracts/item.repository.interface';
-import type { TItemCreateData } from '../contracts/item.repository.interface';
+import type { TDepreciableItem, TItemCreateData } from '../contracts/item.repository.interface';
 import {
 	INVENTORY_NUMBERING_SERVICE_TOKEN,
 	ITEM_CATEGORY_REPOSITORY_TOKEN,
@@ -367,6 +367,15 @@ export class ItemService {
 		);
 		if (!updated) throw new ItemNotFoundError();
 		return updated;
+	}
+
+	/**
+	 * Register items the monthly depreciation run covers (called by finance,
+	 * M06-14): alive, cost above zero, status not `disposed` or `lost`, each
+	 * with its category's default useful life and method.
+	 */
+	listDepreciable(organizationId: string, tx?: TTx): Promise<TDepreciableItem[]> {
+		return this.itemRepository.listDepreciable(organizationId, tx);
 	}
 
 	/** Loads an alive item or throws. */

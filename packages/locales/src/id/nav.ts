@@ -59,7 +59,6 @@ const nav_: Record<keyof typeof nav, string> = {
 	'item.assetCategories': 'Kategori Aset',
 	'item.toolSets': 'Set Peralatan',
 	'item.disposals': 'Penghapusan Aset',
-	'item.depreciation': 'Penyusutan',
 	'item.projects': 'Proyek',
 	'item.tickets': 'Tiket',
 	'item.warranty': 'Garansi',
@@ -166,6 +165,7 @@ const nav_: Record<keyof typeof nav, string> = {
 	'hint.taxWithholding': 'Pajak yang dipotong saat pembayaran, dengan data Coretax',
 	'hint.taxPph21': 'Tabel PTKP, TER, dan Pasal 17 untuk penggajian',
 	'hint.taxCorrections': 'Koreksi bertanda dan bukti untuk catatan pajak terverifikasi',
+	'hint.fixedAssets': 'Kapitalisasi aset dan jalankan penyusutan bulanan yang memposting jurnal',
 };
 
 export default nav_;

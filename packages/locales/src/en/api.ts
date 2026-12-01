@@ -304,8 +304,6 @@ const api = {
 		'This asset cannot be placed in its current status',
 	'assets.transferBlocked':
 		'This asset cannot be transferred in its current status',
-	'assets.periodAlreadyDepreciated':
-		'This asset already has a depreciation entry for {{period}}',
 	'assets.depreciationExceedsBookValue':
 		'Depreciation cannot exceed the remaining book value',
 	'assets.toolSetNotEmpty':

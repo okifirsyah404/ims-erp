@@ -55,6 +55,8 @@ belum Valid semua) · ✅ Selesai (sudah di `main` dan UAT Valid semua) ·
 Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 2026-11-29 dari riwayat merge dan file `uat/`.
 
+**Ringkasan 2026-12-01 (M06-14):** ✅ 6 dari 47 · 🧪 3 · 🔄 10 · ⬜ 27 · ❌ 1. M06-14 (ERP-0228) kode, test, seeder dan dokumen selesai: satu jalur penyusutan (POST manual, halaman dan menu Aset → Penyusutan dihapus; run bulanan mencakup semua aset register, mengkapitalisasi yang belum punya buku, mengadopsi entri tanpa jurnal, dan menyebut aset yang dilewati); belum UAT browser (atas permintaan).
+
 **Ringkasan 2026-12-01 (M06-6, setelah sinkron dengan M06-3):** ✅ 6 dari 47 · 🧪 3 · 🔄 9 · ⬜ 28 · ❌ 1. M06-6 (ERP-0227; ERP-0225 sudah dipakai M06-3, ERP-0226 dipesan M06-15) kode, test dan dokumen selesai (aset dipinjam ditolak saat Nonaktifkan dan Ajukan penghapusan; Setujui/Eksekusi membatalkan penghapusan otomatis); UAT Valid lewat test, browser tidak dijalankan atas permintaan.
 
 **Ringkasan 2026-12-01 (M06-3):** ✅ 6 dari 47 · 🧪 3 · 🔄 8 · ⬜ 29 · ❌ 1. M06-3 dikerjakan dan diperluas ke seluruh aplikasi (T-8, ADR-0032): modul uang `@ims-erp/common/money` (dinero.js), semua tampilan/isian uang web lewat modul itu, seeder aset/produk/PO demo dalam sen; belum UAT browser. Tugas baru M06-15 (No 20a): semua hitungan uang lewat dinero, half-even.
@@ -96,7 +98,7 @@ Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 | 17 | [M10-2](#m10-2-hitung-ulang-catatan-pajak-draf-tinggi-oc2) | Hitung ulang catatan pajak draf | Tinggi | M10-1 | ⬜ |
 | 18 | [M10-3](#m10-3-masa-bupot-otomatis-tinggi-oc3) | Masa Bupot otomatis | Tinggi | — | ⬜ |
 | 19 | [M06-3](#m06-3-sen-di-penyimpanan-rupiah-di-layar-tinggi-od3) | Sen di penyimpanan, rupiah di layar (diperluas ke seluruh aplikasi, T-8) | Tinggi | — | 🔄 #234 `feat/erp-0225-m06-3-money-rupiah` (ERP-0225), kode, test dan seeder selesai, **belum UAT browser** · [UAT](uat/M06-3.md) |
-| 20 | [M06-14](#m06-14-satu-jalur-penyusutan-tinggi-kf-a1) | Satu jalur penyusutan | Tinggi | M06-3 | ⬜ |
+| 20 | [M06-14](#m06-14-satu-jalur-penyusutan-tinggi-kf-a1) | Satu jalur penyusutan | Tinggi | M06-3 | 🔄 `feat/erp-0228-m06-14-one-depreciation-path` (ERP-0228), kode, test dan seeder selesai, **belum UAT browser** · [UAT](uat/M06-14.md) |
 | 20a | [M06-15](#m06-15-semua-hitungan-uang-lewat-dinero-tinggi-t-8-adr-0032) | Semua hitungan uang lewat dinero (half-even) | Tinggi | M06-3; Dafrin meninjau (sale, procurement) | ⬜ |
 | 21 | [M06-6](#m06-6-tolak-hapusnonaktif-aset-yang-dipinjam-tinggi-od6) | Tolak hapus/nonaktif aset dipinjam | Tinggi | — | 🔄 #233 `fix/erp-0225-m06-6-borrowed-asset-guard` (ERP-0227; nama branch dari sebelum ERP-0225 dipakai M06-3) · [UAT](uat/M06-6.md) Valid (test), browser tidak dijalankan |
 | 22 | [M06-1](#m06-1-daftar-unit-yang-bisa-dipinjam-tinggi-od1) | Daftar unit yang bisa dipinjam | Tinggi | P7-4 | 🔄 #222 (draf) `feat/erp-0217-borrowable-units` (ERP-0217) · [UAT](uat/M06-1.md) belum UAT browser |
@@ -1789,23 +1791,30 @@ Laporkan hanya: file yang diubah dan hasil test.
 | locale | `packages/locales/src/{en,id}/assets.ts` | Hapus kunci mati |
 | test | `test/finance/fixed-assets.test.ts`, `test/unit/finance-depreciation-gateway.test.ts` | Tidak ada entri tanpa jurnal |
 | docs | `docs/architecture/role-permission.md` (generator) | Rute dihapus |
+| backend (ditambah 01/12, grill) | `src/app/finance/contracts/depreciation.contract.ts`, `contracts/depreciation.repository.interface.ts`, `repositories/depreciation.repository.ts` (`setJournalEntry`), `errors/depreciation.errors.ts` (dihapus), `constants/posting-roles.ts` (`capitalization_counterpart`, bawaan 3-1000) | Skema create dan galat periode dihapus; entri tanpa jurnal diadopsi run |
+| backend inventory (ditambah) | `src/app/inventory/contracts/item.repository.interface.ts`, `repositories/item.repository.ts`, `services/item.service.ts` | Kontrak `listDepreciable` (biaya > 0, bukan disposed/lost, + default kategori) |
+| seeder (ditambah) | `database/seeders/seed/fixed-asset-demo.seeder.ts` (baru), `seed/inventory.seeder.ts`, `seeders/index.ts` | AST-SEED-006 dikapitalisasi 2026-11-01 + jurnal; umur bawaan kategori TOOLS 48 / EQUIP 60; koreksi biaya M06-3 tidak lagi mereset nilai buku |
+| web-admin (ditambah) | `routes/_authed/assets/depreciation/index.tsx` (dihapus), `routeTree.gen.ts`, `components/sidebar/nav-config.ts`, `components/finance/fixed-assets-page.tsx`, `components/finance/posting-rules-page.tsx`, `lib/finance-api.ts` | Halaman dan menu Penyusutan dihapus; hasil run + daftar dilewati; peran posting baru |
+| locale (ditambah) | `packages/locales/src/{en,id}/{nav,finance,api}.ts`, `locale-dead-keys.test.ts` | Teks bantuan RF-28/RF-31, alasan dilewati, kunci mati dihapus |
+| docs (ditambah) | `docs/database/docs.dbml` (catatan tabel saja), `3-rancangan/menu-dan-form-per-role.md` | Satu jalur; menu Penyusutan dihapus |
 
-- **Skema/migrasi:** tidak.
+- **Keputusan grill 01/12 (programmer B):** POST manual dihapus total (Q1); halaman + menu Aset → Penyusutan dihapus (Q2); run mencakup semua aset register, aset tanpa buku dikapitalisasi otomatis dalam run, jurnal bertanggal akhir bulan run, tanpa mengejar bulan lampau, akun lawan peran `capitalization_counterpart` (Q4, Q10, Q13); ikut bila biaya > 0 dan bukan disposed/lost (Q11); umur kosong pakai default kategori, sisanya disebut di daftar "dilewati" (Q12); entri bulan itu tanpa jurnal diadopsi ke jurnal run (Q3, Q15); seeder buku + jurnal lewat PostingService (Q5, Q16). Rinciannya di `catatan-progres.md` 2026-12-01.
+- **Skema/migrasi:** tidak (hanya catatan tabel di `docs.dbml`; peran posting tidak dicek database).
 - **Test:** di atas.
 - **UAT:**
   1. Detail aset tidak lagi punya form penyusutan manual.
   2. Keuangan → Jalankan penyusutan November → semua aset aktif tersusutkan dan jurnal terbentuk.
 - **Bergantung pada:** M06-3.
 
-**Progres:** ⬜ Belum
+**Progres:** 🔄 Dikerjakan · `feat/erp-0228-m06-14-one-depreciation-path` (ERP-0228)
 
-- [ ] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
-- [ ] Kode + test sesuai "File yang diubah"
-- [ ] Locale `en`/`id` + teks bantuan RF-28–RF-34
-- [ ] Seeder diperbarui dan dijalankan dua kali (A-10)
-- [ ] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
-- [ ] UAT [`uat/M06-14.md`](uat/M06-14.md) Valid semua, perbaikan tertutup
-- [ ] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [x] Gate 1/2 dijalankan: `docs.dbml` dibaca (finance `asset_depreciations`, `fixed_asset_books`, inventory `items`, `item_categories`), grill 18 pertanyaan 01/12
+- [x] Kode + test sesuai "File yang diubah" (termasuk file tambahan)
+- [x] Locale `en`/`id` + teks bantuan RF-28–RF-34
+- [x] Seeder diperbarui dan dijalankan dua kali (A-10), database buangan
+- [x] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` OK)
+- [ ] UAT [`uat/M06-14.md`](uat/M06-14.md) Valid semua, perbaikan tertutup (langkah 1, 2, 4, 5 belum diuji di browser)
+- [x] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
 - [ ] PR di-merge ke `main`: #…
 
 **Prompt AI (salin):**

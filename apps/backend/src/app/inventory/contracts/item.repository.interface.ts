@@ -117,4 +117,17 @@ export interface IItemRepository {
 		warehouseIds: string[],
 		itemKind?: string,
 	): Promise<Array<{ warehouseId: string | null; value: number }>>;
+
+	/**
+	 * Alive register items of one organization that carry a cost and are
+	 * still held (status not `disposed` or `lost`), oldest code first, each
+	 * with its category's default depreciation rule (M06-14 monthly run).
+	 */
+	listDepreciable(organizationId: string, tx?: TTx): Promise<TDepreciableItem[]>;
 }
+
+/** A register item the monthly depreciation run covers, with its category defaults. */
+export type TDepreciableItem = TItemSelect & {
+	categoryDefaultUsefulLifeMonths: number | null;
+	categoryDefaultDepreciationMethod: string | null;
+};

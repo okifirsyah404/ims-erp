@@ -1,10 +1,11 @@
 /**
  * Fixed assets in the GL (ERP-0145): depreciation arithmetic, fiscal groups,
- * capitalization, the monthly run and the disposal journal.
+ * capitalization, the monthly run and the disposal journal. M06-14: the run is
+ * the only depreciation path, so every entry it writes carries a journal.
  */
 import 'reflect-metadata';
 import { describe, expect, test } from 'bun:test';
-import { FixedAssetService } from '../../src/app/finance/services/fixed-asset.service';
+import { FixedAssetService, type TDepreciationRunSkip } from '../../src/app/finance/services/fixed-asset.service';
 import { FixedAssetBookExistsError, FixedAssetItemError } from '../../src/app/finance/errors/fixed-asset.errors';
 import { fiscalDepreciation, monthlyDepreciation } from '../../src/app/finance/utils/depreciation';
 
@@ -56,17 +57,32 @@ describe('fiscal depreciation (UU PPh Pasal 11)', () => {
 });
 
 describe('FixedAssetService', () => {
-	function harness() {
-		const items = new Map<string, Record<string, any>>([
+	const asset = (patch: Record<string, any>): Record<string, any> => ({
+		organizationId: 'org-1',
+		itemKind: 'equipment',
+		status: 'ready',
+		salvageValue: 0,
+		accumulatedDepreciation: 0,
+		usefulLifeMonths: null,
+		depreciationMethod: 'straight_line',
+		depreciationStartedOn: null,
+		acquisitionDate: null,
+		categoryDefaultUsefulLifeMonths: null,
+		categoryDefaultDepreciationMethod: null,
+		...patch,
+	});
+	function harness(extra: Array<Record<string, any>> = []) {
+		const items = new Map<string, Record<string, any>>(
 			[
-				'item-1',
-				{ id: 'item-1', organizationId: 'org-1', code: 'AST-1', name: 'Mobil operasional', itemKind: 'vehicle', status: 'ready', acquisitionCost: rp(120_000_000), salvageValue: 0, bookValue: rp(120_000_000), accumulatedDepreciation: 0, usefulLifeMonths: 96, depreciationMethod: 'straight_line', depreciationStartedOn: null },
-			],
-			['item-2', { id: 'item-2', organizationId: 'org-1', code: 'AST-2', acquisitionCost: 0, status: 'ready' }],
-		]);
+				asset({ id: 'item-1', code: 'AST-1', name: 'Mobil operasional', itemKind: 'vehicle', acquisitionCost: rp(120_000_000), bookValue: rp(120_000_000), usefulLifeMonths: 96 }),
+				asset({ id: 'item-2', code: 'AST-2', name: 'Tanpa harga', acquisitionCost: 0, bookValue: 0 }),
+				...extra,
+			].map((item) => [item.id, item]),
+		);
 		const books: Array<Record<string, any>> = [];
 		const entries: Array<Record<string, any>> = [];
-		const posted: Array<{ lines: Array<Record<string, any>>; idempotencyKey: string; sourceModule: string }> = [];
+		const applied: string[] = [];
+		const posted: Array<{ lines: Array<Record<string, any>>; idempotencyKey: string; sourceModule: string; sourceType: string; entryDate: string }> = [];
 		const service = new FixedAssetService(
 			{
 				list: async () => books as never,
@@ -81,17 +97,27 @@ describe('FixedAssetService', () => {
 			{
 				findPeriod: async (itemId: string, y: number, m: number) => (entries.find((e) => e.itemId === itemId && e.periodYear === y && e.periodMonth === m) ?? null) as never,
 				create: async (row: Record<string, unknown>) => {
-					entries.push(row);
+					entries.push({ ...row, id: `dep-${entries.length + 1}` });
 					return row as never;
 				},
 				listForItem: async (itemId: string) => entries.filter((e) => e.itemId === itemId) as never,
+				setJournalEntry: async (id: string, journalEntryId: string) => {
+					const entry = entries.find((e) => e.id === id)!;
+					entry.journalEntryId ??= journalEntryId;
+				},
 			},
 			{
 				getItem: async (id: string) => items.get(id) as never,
+				// The repository filter: cost above zero, not disposed or lost, by code.
+				listDepreciable: async () =>
+					[...items.values()]
+						.filter((item) => item.acquisitionCost > 0 && !['disposed', 'lost'].includes(item.status))
+						.sort((a, b) => a.code.localeCompare(b.code)) as never,
 				applyDepreciation: async (id: string, _o: string, amount: number) => {
 					const item = items.get(id)!;
 					item.bookValue -= amount;
 					item.accumulatedDepreciation += amount;
+					applied.push(id);
 					return item as never;
 				},
 			},
@@ -108,7 +134,7 @@ describe('FixedAssetService', () => {
 			} as never,
 			{ run: <T>(work: (tx: never) => Promise<T>) => work({} as never) } as never,
 		);
-		return { service, items, books, entries, posted };
+		return { service, items, books, entries, posted, applied };
 	}
 	const ctx = { organizationId: 'org-1', actorUserId: 'acc' };
 
@@ -127,9 +153,16 @@ describe('FixedAssetService', () => {
 	test('monthly run: one journal, entries stamped, rerun posts nothing', async () => {
 		const h = harness();
 		await h.service.capitalize(ctx, 'item-1', { capitalizedOn: '2026-10-01', counterpartAccountId: 'acc-grir', fiscalGroup: 'kelompok_2' });
-		expect(await h.service.runMonth(ctx, 2026, 9)).toEqual({ depreciated: 0, total: 0, journalEntryId: null });
+		expect(await h.service.runMonth(ctx, 2026, 9)).toEqual({
+			depreciated: 0,
+			capitalized: 0,
+			adopted: 0,
+			skipped: [{ itemId: 'item-1', itemCode: 'AST-1', itemName: 'Mobil operasional', reason: 'acquired_after_period' }],
+			total: 0,
+			journalEntryId: null,
+		});
 		const run = await h.service.runMonth(ctx, 2026, 10);
-		expect(run).toEqual({ depreciated: 1, total: rp(1_250_000), journalEntryId: 'je-2' });
+		expect(run).toEqual({ depreciated: 1, capitalized: 0, adopted: 0, skipped: [], total: rp(1_250_000), journalEntryId: 'je-2' });
 		expect(h.posted[1]!.lines).toEqual([
 			{ accountId: 'acc-depreciation_expense', debit: rp(1_250_000), credit: 0 },
 			{ accountId: 'acc-accumulated_depreciation-vehicle', debit: 0, credit: rp(1_250_000) },
@@ -138,6 +171,66 @@ describe('FixedAssetService', () => {
 		expect((await h.service.runMonth(ctx, 2026, 10)).depreciated).toBe(0);
 		const report = await h.service.fiscalReport('org-1', 2026);
 		expect(report.rows[0]).toMatchObject({ fiscalDepreciation: rp(3_750_000), commercialDepreciation: rp(1_250_000), difference: rp(2_500_000) });
+	});
+
+	test('one path (M06-14): the run capitalizes register items without a book, depreciates them, and names what it skips', async () => {
+		const h = harness([
+			asset({ id: 'item-3', code: 'AST-3', name: 'Site projector', acquisitionCost: rp(12_000_000), bookValue: rp(12_000_000), acquisitionDate: '2026-03-15', categoryDefaultUsefulLifeMonths: 60 }),
+			asset({ id: 'item-4', code: 'AST-4', name: 'Tanpa umur', acquisitionCost: rp(1_000_000), bookValue: rp(1_000_000) }),
+			asset({ id: 'item-5', code: 'AST-5', name: 'Tidak disusutkan', acquisitionCost: rp(1_000_000), bookValue: rp(1_000_000), usefulLifeMonths: 12, depreciationMethod: 'none' }),
+			asset({ id: 'item-6', code: 'AST-6', name: 'Hilang', status: 'lost', acquisitionCost: rp(1_000_000), bookValue: rp(1_000_000), usefulLifeMonths: 12 }),
+		]);
+		const skipped: TDepreciationRunSkip[] = [
+			{ itemId: 'item-4', itemCode: 'AST-4', itemName: 'Tanpa umur', reason: 'no_useful_life' },
+			{ itemId: 'item-5', itemCode: 'AST-5', itemName: 'Tidak disusutkan', reason: 'method_none' },
+		];
+		const run = await h.service.runMonth(ctx, 2026, 11);
+		expect(run).toEqual({ depreciated: 2, capitalized: 2, adopted: 0, skipped, total: rp(1_450_000), journalEntryId: 'je-3' });
+		// Capitalization first, one journal per item, dated the end of the run month.
+		expect(h.posted.map((p) => [p.sourceType, p.entryDate, p.idempotencyKey])).toEqual([
+			['fixed_asset_capitalization', '2026-11-30', 'fixed_asset_capitalization:item-1'],
+			['fixed_asset_capitalization', '2026-11-30', 'fixed_asset_capitalization:item-3'],
+			['depreciation_run', '2026-11-30', 'depreciation:2026-11:item-1'],
+		]);
+		expect(h.posted[1]!.lines).toEqual([
+			{ accountId: 'acc-fixed_asset-equipment', debit: rp(12_000_000), credit: 0 },
+			{ accountId: 'acc-capitalization_counterpart-equipment', debit: 0, credit: rp(12_000_000) },
+		]);
+		expect(h.posted[2]!.lines).toEqual([
+			{ accountId: 'acc-depreciation_expense', debit: rp(1_450_000), credit: 0 },
+			{ accountId: 'acc-accumulated_depreciation-vehicle', debit: 0, credit: rp(1_250_000) },
+			{ accountId: 'acc-accumulated_depreciation-equipment', debit: 0, credit: rp(200_000) },
+		]);
+		// The book keeps the acquisition date; without one, the end of the run month.
+		expect(h.books.map((b) => [b.itemId, b.capitalizedOn, b.capitalizationEntryId, b.counterpartAccountId])).toEqual([
+			['item-1', '2026-11-30', 'je-1', 'acc-capitalization_counterpart-vehicle'],
+			['item-3', '2026-03-15', 'je-2', 'acc-capitalization_counterpart-equipment'],
+		]);
+		// Every entry the run writes carries its journal: no entry without one.
+		expect(h.entries.every((e) => e.journalEntryId === 'je-3')).toBe(true);
+		expect(h.items.get('item-6')!.bookValue).toBe(rp(1_000_000));
+		// A rerun of the same month posts nothing and capitalizes nothing.
+		expect(await h.service.runMonth(ctx, 2026, 11)).toEqual({ depreciated: 0, capitalized: 0, adopted: 0, skipped, total: 0, journalEntryId: null });
+		expect(h.posted).toHaveLength(3);
+	});
+
+	test('an entry of the month without a journal is adopted into the run journal, not depreciated twice', async () => {
+		const h = harness();
+		await h.service.capitalize(ctx, 'item-1', { capitalizedOn: '2026-10-01', counterpartAccountId: 'acc-grir', fiscalGroup: null });
+		// A legacy manual entry: the book value moved, no journal was posted.
+		h.items.get('item-1')!.bookValue -= rp(500_000);
+		h.entries.push({ id: 'dep-legacy', itemId: 'item-1', periodYear: 2026, periodMonth: 11, depreciationAmount: rp(500_000), journalEntryId: null });
+		const run = await h.service.runMonth(ctx, 2026, 11);
+		expect(run).toEqual({ depreciated: 0, capitalized: 0, adopted: 1, skipped: [], total: rp(500_000), journalEntryId: 'je-2' });
+		expect(h.applied).toEqual([]);
+		expect(h.posted[1]!.lines).toEqual([
+			{ accountId: 'acc-depreciation_expense', debit: rp(500_000), credit: 0 },
+			{ accountId: 'acc-accumulated_depreciation-vehicle', debit: 0, credit: rp(500_000) },
+		]);
+		expect(h.entries[0]).toMatchObject({ id: 'dep-legacy', journalEntryId: 'je-2' });
+		expect(h.items.get('item-1')!.bookValue).toBe(rp(119_500_000));
+		expect(await h.service.runMonth(ctx, 2026, 11)).toMatchObject({ adopted: 0, journalEntryId: null });
+		expect(h.posted).toHaveLength(2);
 	});
 
 	test('disposal: accumulated and cost out, loss or gain balances, book closed', async () => {

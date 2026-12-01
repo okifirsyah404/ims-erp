@@ -158,7 +158,7 @@ Keterangan:
 | Aset & Peralatan → Kategori Aset | ✓ |  |  |  |  |  | ✓ |  |  |  |
 | ~~Aset & Peralatan → Set Peralatan~~ (disembunyikan, OD5) |  |  |  |  |  |  |  |  |  |  |
 | Aset & Peralatan → Penghapusan Aset | ✓ |  |  |  |  |  | ✓ |  |  |  |
-| Aset & Peralatan → Penyusutan | ✓ |  |  |  |  |  | ✓ |  |  |  |
+| ~~Aset & Peralatan → Penyusutan~~ (dihapus 01/12, M06-14: penyusutan hanya lewat Keuangan → Aset tetap) |  |  |  |  |  |  |  |  |  |  |
 | Pengadaan → Pemasok | ✓ |  |  |  |  |  |  |  | ✓ |  |
 | Pengadaan → Permintaan Pembelian | ✓ |  |  |  |  |  | ✓ | ✓ |  |  |
 | Pengadaan → Pesanan Pembelian | ✓ |  |  | ✓ |  |  |  |  |  |  |
@@ -285,7 +285,7 @@ server, kecuali yang disebut lain.
 | No | Temuan | Usulan | Wilayah |
 |---|---|---|---|
 | MN1 | **Anggaran proyek** (di bawah Keuangan) tampil untuk Teknisi dan Layanan Pelanggan, karena menu ini hanya meminta hak baca proyek. Isinya anggaran per akun, jadi data keuangan | Menu meminta hak lihat biaya proyek (`project.read_cost`): tinggal Pemilik, Manajer Proyek, Keuangan | Oki (M09) |
-| MN2 | *Sebagian sudah tercakup keputusan (OB5).* **Aset tetap** (di bawah Keuangan) tampil untuk Manajer Proyek. Di kode sekarang **tidak tampil untuk Keuangan**; itu sudah diputuskan diperbaiki lewat OB5 (Bella membuka Aset tetap dan Anggaran proyek; sudah tercermin di tabel). Sisa pertanyaannya: apakah Manajer Proyek tetap melihatnya. Catatan: form di halaman itu (kapitalisasi, jalankan penyusutan) butuh hak posting jurnal, yang hanya dimiliki Keuangan dan Pemilik. Hal yang sama berlaku untuk Aset & Peralatan → Penyusutan dan Penghapusan Aset | Aset tetap, Penyusutan, Penghapusan: Pemilik dan Keuangan saja. Manajer Proyek tetap melihat Register Aset, Peminjaman, Catatan Servis, Set Peralatan | Oki (M06, M09) |
+| MN2 | *Sebagian sudah tercakup keputusan (OB5).* **Aset tetap** (di bawah Keuangan) tampil untuk Manajer Proyek. Di kode sekarang **tidak tampil untuk Keuangan**; itu sudah diputuskan diperbaiki lewat OB5 (Bella membuka Aset tetap dan Anggaran proyek; sudah tercermin di tabel). Sisa pertanyaannya: apakah Manajer Proyek tetap melihatnya. Catatan: form di halaman itu (kapitalisasi, jalankan penyusutan) butuh hak posting jurnal, yang hanya dimiliki Keuangan dan Pemilik. Hal yang sama berlaku untuk Aset & Peralatan → Penyusutan dan Penghapusan Aset (menu Penyusutan dihapus 01/12, M06-14: penyusutan hanya lewat Aset tetap) | Aset tetap, Penyusutan, Penghapusan: Pemilik dan Keuangan saja. Manajer Proyek tetap melihat Register Aset, Peminjaman, Catatan Servis, Set Peralatan | Oki (M06, M09) |
 | MN3 | **Pengaturan → Dokumen** tampil untuk semua orang, termasuk Pekerja Lepas. Isinya pengaturan perusahaan (kop dokumen, dsb.) dan hanya bisa diubah Pemilik | Hanya Pemilik dan admin aplikasi | Bersama (K11) |
 | MN4 | **Dokumen → Templat** tampil untuk semua orang, padahal halamannya masih "segera hadir" (ERP-0050) | Sembunyikan sampai halamannya dibuat | Bersama (K11) |
 | MN5 | *Sebagian tercakup K10 (hanya Pemilik).* **Bonus & Investor** hanya tampil untuk Pemilik (K10), tetapi ketiga halamannya masih "segera hadir" | Sembunyikan seluruh grup sampai M11 dibangun | Oki (M11) **[Diubah 28/11, IV-1: M11 dibangun lengkap sekarang, `rancangan-investor-m11.md`]** |
@@ -494,7 +494,7 @@ Semua diisi **Keuangan**.
 | **Catat servis / kondisi [baru] (OD5)** | Detail aset → Catatan Servis | Tanggal, jenis (servis / cek kondisi), kondisi, keterangan, biaya. Rincian isian dibahas saat desain | Pemilik, Manajer Proyek |
 | **Kembalikan peminjaman [ubah] (OD7)** | Detail peminjaman | **Kondisi per unit:** Baik / Rusak / Tidak lengkap; catatan. Unit hilang bisa menutup peminjaman | Gudang |
 | Ajukan penghapusan aset | Penghapusan Aset | Aset, cara penghapusan, hasil penjualan. **[ubah] (OD6):** ditolak bila aset sedang dipinjam | Pemilik |
-| Catat penyusutan manual | Penyusutan | Tahun, bulan, jumlah | Pemilik |
+| ~~Catat penyusutan manual~~ **Dihapus 01/12 (M06-14):** satu jalur, Keuangan → Aset tetap → Jalankan penyusutan | ~~Penyusutan~~ | ~~Tahun, bulan, jumlah~~ | — |
 
 Setujui, serahkan, dan tandai hilang pada peminjaman berupa tombol.
 Persetujuan peminjaman: Manajer Proyek, bukan miliknya sendiri (OD2, K7a).

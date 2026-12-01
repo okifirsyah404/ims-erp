@@ -19,7 +19,6 @@ const assets = {
 	'register.includeArchived': 'Include archived',
 	'register.filterAllStatuses': 'All statuses',
 	'register.filterAllTypes': 'All types',
-	'register.code': 'Code',
 	'register.name': 'Name',
 	'register.status': 'Status',
 	'register.condition': 'Condition',
@@ -39,6 +38,9 @@ const assets = {
 	'detail.conditionChecks': 'Condition checks',
 	'detail.maintenances': 'Service records',
 	'detail.depreciations': 'Depreciation',
+	'detail.depreciationsHint':
+		'Read only. Depreciation has one path: Finance runs it every month for all assets and the journal is posted with it.',
+	'detail.openFixedAssets': 'Open Finance → Fixed assets',
 	'detail.documents': 'Documents',
 	'detail.noHistory': 'Nothing recorded yet.',
 	'detail.borrow': 'Borrow',
@@ -111,18 +113,6 @@ const assets = {
 	'service.date': 'Date',
 	'service.cost': 'Cost',
 	'service.status': 'Status',
-
-	// Depreciation page.
-	'depreciation.title': 'Depreciation',
-	'depreciation.description':
-		'Manual monthly depreciation entries (finance-style log).',
-	'depreciation.empty': 'No depreciation entries yet.',
-	'depreciation.emptyTitle': 'Nothing here yet',
-	'depreciation.period': 'Period',
-	'depreciation.record': 'Record entry',
-	'depreciation.periodYear': 'Year',
-	'depreciation.periodMonth': 'Month',
-	'depreciation.depreciationAmount': 'Depreciation amount',
 
 	// Tool sets page.
 	'toolSets.title': 'Tool Sets',
@@ -214,7 +204,6 @@ const assets = {
 	'deactivated': 'Asset deactivated.',
 	'reactivated': 'Asset reactivated.',
 	'archived': 'Asset archived.',
-	'depreciated': 'Depreciation recorded.',
 	'serviced': 'Service record saved.',
 	'disposalRequested': 'Disposal requested.',
 // Borrowing (S4)

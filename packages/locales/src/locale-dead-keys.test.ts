@@ -85,6 +85,8 @@ const DYNAMIC_PREFIXES = [
 	'finance:settlements.status.',
 	'finance:fixedAssets.group.',
 	'finance:fixedAssets.status.',
+	// M06-14: reasons the monthly depreciation run left an asset out.
+	'finance:fixedAssets.skip.',
 	'finance:budgets.status.',
 	'finance:budgets.total.',
 	'finance:statements.compare.',
