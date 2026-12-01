@@ -80,6 +80,16 @@ erp0230, erp0231). `docs/database/` reviewed and unchanged.
   "Aset tidak ditemukan" because `FixedAssetService.view()` loads the
   soft-deleted item through `ItemService.getItem()`; needs its own task.
 
+- M06-14 (ERP-0228): browser UAT steps 1, 2, 4, 5 Valid (step 3 already Valid
+  on a throwaway DB). No Depreciation menu, `/assets/depreciation` 404,
+  `POST /finance/depreciations` 404; asset detail read-only with the Finance
+  link. Bella ran 2026-11: "5 disusutkan, 4 dikapitalisasi otomatis, 0 entri
+  tanpa jurnal", journals `0013`-`0016/JE` capitalization + `0017/JE`
+  depreciation 35,937,300 sen (debit = credit); rerun posts nothing; month 10
+  409 closed period. Skipped table seen for `AST-000002` (no useful life;
+  linked to a no-life category by SQL on the dev DB because the asset form
+  has no category field). "Lawan kapitalisasi" role hint seen.
+
 ## 2026-12-01 - M09-18 freelance wage payment (ERP-0231) - browser UAT not run
 
 **Scope.** Oki's task M09-18 (KL-4). Branch

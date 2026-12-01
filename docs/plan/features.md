@@ -1194,8 +1194,8 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   `validate-dbml` OK, seed twice on a throwaway database; browser UAT 4/4
   Valid on 2026-12-01. PR #236.
 
-- ERP-0228 M06-14 one depreciation path (2026-12-01, **in progress**,
-  branch `feat/erp-0228-m06-14-one-depreciation-path`): depreciation is
+- ERP-0228 M06-14 one depreciation path (2026-12-01, implemented, merged in
+  PR #235; browser UAT all Valid 2026-12-01): depreciation is
   recorded only by Finance → Fixed assets → Run depreciation, which posts the
   journal. The manual entry and the Assets → Depreciation page and menu are
   gone. The run covers every asset in the register, capitalizes assets that
@@ -1203,8 +1203,8 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   journal, and lists every asset it could not depreciate with the reason. The
   asset detail shows the history read only, with a link to Finance. Verified:
   backend 1960, web-admin 269, locales 110, lint 0 errors, tsc,
-  `validate-dbml` OK, seed twice and a November run on a throwaway database.
-  **Browser UAT not done** (on request).
+  `validate-dbml` OK, seed twice and a November run on a throwaway database;
+  browser UAT 5/5 Valid on 2026-12-01.
 
 - ERP-0227 M06-6 borrowed assets cannot be deactivated or disposed of
   (2026-12-01, **in progress**, branch

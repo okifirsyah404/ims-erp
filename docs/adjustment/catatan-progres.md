@@ -3539,3 +3539,11 @@ lolos.
   aset berbuku setelah run November dan Siapkan periode Desember. Di luar
   tugas: setelah aset berbuku dihapus, Keuangan → Aset tetap gagal 404 (bug
   sejak ERP-0145, perlu tugas baru).
+- **M06-14 ✅** Menu dan halaman Aset → Penyusutan hilang (`/assets/depreciation`
+  404, `POST /finance/depreciations` 404); detail aset hanya-baca dengan
+  tautan ke Keuangan; Bella menjalankan November: 5 disusutkan, 4
+  dikapitalisasi otomatis, jurnal `0017/JE` Rp 359.373 seimbang, run ulang
+  tidak memposting, Oktober ditolak periode tertutup; aset tanpa umur muncul
+  di tabel "Tidak disusutkan" dengan alasan; peran "Lawan kapitalisasi"
+  dengan petunjuk 3-1000. Aset uji `AST-000002` ditautkan ke kategori tanpa
+  umur lewat SQL (form aset tidak punya pilihan kategori).
