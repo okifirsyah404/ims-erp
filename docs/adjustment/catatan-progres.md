@@ -3506,3 +3506,16 @@ layar belum dilihat. Peta kode no. 23 🔄.
   faktur yang belum lunas (Excel).
 - Setiap ekspor dan unduhan laporan tercatat di Log Audit ("Data diekspor").
 - M12 prioritas Tinggi tinggal M12-14 (menunggu keputusan Oki soal langkah 9).
+
+## 2026-12-01 - M12-SISA sisa perbaikan M12
+
+- Dikerjakan Dafrin untuk Oki (ERP-0232). M12-6..M12-13 dicek di kode:
+  M12-6, M12-7, M12-13 gugur (halamannya sudah dihapus); M12-8, M12-9 sudah.
+- Halaman klaim undangan: pesan nama pengguna tidak lagi menyebut tanda
+  hubung (memang ditolak).
+- Salah nama pengguna saat masuk kini dijawab dalam Bahasa Indonesia.
+- Log Audit: semua 115 tindakan dari semua modul punya label dan bisa dicari;
+  jenis sasaran dan rincian terbaca; tanggal dan jam memakai WIB.
+- Catatan: setelah banyak muat ulang, cek izin kena batas 429 (P7-7) dan Log
+  Audit menampilkan "tidak memiliki izin" ke Pemilik. Perlu dicek terpisah.
+- Sisa M12: M12-14 (keputusan Oki langkah 9), M12-17 (daftar tunggu).

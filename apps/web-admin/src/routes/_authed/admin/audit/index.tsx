@@ -2,12 +2,20 @@ import { ExportListButton } from '@/components/export-list-button';
 import { useQuery } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
 import { Info, ScrollText } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useDeferredValue, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Alert, AlertDescription, AlertTitle } from '@ims-erp/ui/components/alert';
 import { Badge } from '@ims-erp/ui/components/badge';
 import { Button } from '@ims-erp/ui/components/button';
+import {
+	Combobox,
+	ComboboxContent,
+	ComboboxEmpty,
+	ComboboxInput,
+	ComboboxItem,
+	ComboboxList,
+} from '@ims-erp/ui/components/combobox';
 import {
 	Card,
 	CardContent,
@@ -31,6 +39,17 @@ import {
 	type TAuditListParams,
 	type TAdminAudit,
 } from '@/lib/admin-api';
+import {
+	AUDIT_ACTION_CODES,
+	AUDIT_TARGET_TYPES,
+	hasActionLabel,
+	hasMetaKeyLabel,
+	hasTargetTypeLabel,
+	jakartaDayEndUtc,
+	jakartaDayStartUtc,
+	readableMeta,
+} from '@/lib/audit-labels';
+import { formatDateTime, humanizeIdentifier } from '@/lib/format';
 import { useActiveOrganizationId } from '@/lib/use-active-organization';
 import { usePermission } from '@/lib/use-permission';
 import { DataTable } from '@/components/data-table/data-table';
@@ -38,100 +57,8 @@ import type { DataTableFeatures } from '@/components/data-table/data-table-featu
 import { EmptyState, ErrorState } from '@/components/empty-state';
 import { PaginationControls } from '@/components/pagination/pagination-controls';
 
-/**
- * Audit actions shown in the filter, each with its readable label key
- * (mirrors the backend vocabulary; P7-1 added approvals and exports).
- */
-const AUDIT_ACTION_LABELS = {
-	'invitation.sent': 'audit.actions.invitation.sent',
-	'invitation.resent': 'audit.actions.invitation.resent',
-	'invitation.cancelled': 'audit.actions.invitation.cancelled',
-	'invitation.deleted': 'audit.actions.invitation.deleted',
-	'invitation.claimed': 'audit.actions.invitation.claimed',
-	'user.precreated': 'audit.actions.user.precreated',
-	'user.deactivated': 'audit.actions.user.deactivated',
-	'user.restored': 'audit.actions.user.restored',
-	'user.deleted': 'audit.actions.user.deleted',
-	'role.created': 'audit.actions.role.created',
-	'role.updated': 'audit.actions.role.updated',
-	'role.deleted': 'audit.actions.role.deleted',
-	'member.added': 'audit.actions.member.added',
-	'member.removed': 'audit.actions.member.removed',
-	'member.roleChanged': 'audit.actions.member.roleChanged',
-	'org.created': 'audit.actions.org.created',
-	'quotation.approved': 'audit.actions.quotation.approved',
-	'sales_order.approved': 'audit.actions.sales_order.approved',
-	'purchase_order.approved': 'audit.actions.purchase_order.approved',
-	'payment.approved': 'audit.actions.payment.approved',
-	'expense_claim.approved': 'audit.actions.expense_claim.approved',
-	'cash_advance.approved': 'audit.actions.cash_advance.approved',
-	'payroll.approved': 'audit.actions.payroll.approved',
-	'export.performed': 'audit.actions.export.performed',
-	// P7-3 (K1): written for an owner self-approval (badge "self-approved").
-	'purchase_request.approved': 'audit.actions.purchase_request.approved',
-	'purchase_return.approved': 'audit.actions.purchase_return.approved',
-	'sales_return.approved': 'audit.actions.sales_return.approved',
-	'stock_adjustment.approved': 'audit.actions.stock_adjustment.approved',
-	// M06-2: every borrowing approval (and the implicit one at issue) is audited.
-	'borrowing.approved': 'audit.actions.borrowing.approved',
-	'borrowing.cancelled': 'audit.actions.borrowing.cancelled',
-	'leave.approved': 'audit.actions.leave.approved',
-	'overtime.approved': 'audit.actions.overtime.approved',
-	// M09-3 (OB7): the other payment transitions.
-	'payment.created': 'audit.actions.payment.created',
-	'payment.submitted': 'audit.actions.payment.submitted',
-	'payment.executed': 'audit.actions.payment.executed',
-	'payment.voided': 'audit.actions.payment.voided',
-	// M09-4 (RO4): period transitions; the reopen carries its reason in meta.
-	'accounting_period.closed': 'audit.actions.accounting_period.closed',
-	'accounting_period.locked': 'audit.actions.accounting_period.locked',
-	'accounting_period.reopened': 'audit.actions.accounting_period.reopened',
-	// M09-7 (K1): an owner approving the settlement of their own advance.
-	'expense_settlement.approved': 'audit.actions.expense_settlement.approved',
-	// M06-6 (OD6): approve/execute found the asset borrowed and cancelled the disposal.
-	'asset.disposal_auto_cancelled': 'audit.actions.asset.disposal_auto_cancelled',
-	// M09-16 (KF-K2): a manual cash/bank movement cancelled with a reason.
-	'cash_bank_transaction.reversed': 'audit.actions.cash_bank_transaction.reversed',
-} as const;
-
-type TAuditActionKey = keyof typeof AUDIT_ACTION_LABELS;
-
-const AUDIT_ACTIONS = Object.keys(AUDIT_ACTION_LABELS) as TAuditActionKey[];
-
-/** Target types the backend vocabulary uses. */
-const TARGET_TYPES = [
-	'invitation',
-	'user',
-	'role',
-	'member',
-	'organization',
-	'quotation',
-	'sales_order',
-	'purchase_order',
-	'payment',
-	'expense_claim',
-	'cash_advance',
-	'payroll_run',
-	'export',
-	'purchase_request',
-	'purchase_return',
-	'sales_return',
-	'stock_adjustment',
-	'borrowing',
-	'leave_request',
-	'overtime_request',
-	'accounting_period',
-	'expense_settlement',
-	'asset_disposal',
-	'cash_bank_transaction',
-] as const;
-
 /** Remembers that the how-to panel was hidden (RF-29), per browser. */
 const HELP_DISMISSED_KEY = 'ims.audit.help.dismissed';
-
-function isAuditActionKey(action: string): action is TAuditActionKey {
-	return Object.hasOwn(AUDIT_ACTION_LABELS, action);
-}
 
 function roleList(value: unknown): string | null {
 	return Array.isArray(value) && value.every((role) => typeof role === 'string')
@@ -165,7 +92,14 @@ function AuditPage() {
 	const navigate = Route.useNavigate();
 	const canRead = usePermission(ADMIN_PERMISSIONS.readAudit);
 	const canExport = usePermission(ADMIN_PERMISSIONS.exportAudit);
-	const { t } = useTranslation(['admin', 'common']);
+	const { t, i18n } = useTranslation(['admin', 'common']);
+	// Composed keys (M12-12): `audit-labels.ts` reports which ones exist.
+	const actionLabel = (action: string) =>
+		hasActionLabel(action) ? t(`admin:audit.actions.${action}` as 'admin:audit.title') : action;
+	const targetLabel = (type: string) =>
+		hasTargetTypeLabel(type) ? t(`admin:audit.targetType.${type}` as 'admin:audit.title') : type;
+	const metaKeyLabel = (key: string) =>
+		hasMetaKeyLabel(key) ? t(`admin:audit.metaKey.${key}` as 'admin:audit.title') : humanizeIdentifier(key);
 
 	const [fromDraft, setFromDraft] = useState(search.from ?? '');
 	const [toDraft, setToDraft] = useState(search.to ?? '');
@@ -179,9 +113,9 @@ function AuditPage() {
 		action: search.action,
 		targetType: search.targetType,
 		organizationId: organizationId ?? undefined,
-		// `from` at 00:00:00Z, `to` at the end of the chosen day.
-		from: search.from ? `${search.from}T00:00:00.000Z` : undefined,
-		to: search.to ? `${search.to}T23:59:59.000Z` : undefined,
+		// M12-12: the chosen days are Asia/Jakarta days, sent as UTC instants.
+		from: search.from ? jakartaDayStartUtc(search.from) : undefined,
+		to: search.to ? jakartaDayEndUtc(search.to) : undefined,
 	};
 
 	const { data, isPending, isError, error } = useQuery({
@@ -195,7 +129,7 @@ function AuditPage() {
 				accessorKey: 'createdAt',
 				header: t('audit.when'),
 				meta: { cellClassName: 'whitespace-nowrap text-xs text-muted-foreground', skeletonClassName: 'h-4 w-36' },
-				cell: ({ row }) => new Date(row.original.createdAt).toLocaleString(),
+				cell: ({ row }) => formatDateTime(row.original.createdAt, i18n.language),
 			},
 			{
 				accessorKey: 'action',
@@ -204,7 +138,7 @@ function AuditPage() {
 					const { action } = row.original;
 					return (
 						<Badge variant='secondary' title={action}>
-							{isAuditActionKey(action) ? t(AUDIT_ACTION_LABELS[action]) : action}
+							{actionLabel(action)}
 						</Badge>
 					);
 				},
@@ -221,7 +155,9 @@ function AuditPage() {
 				meta: { cellClassName: 'text-xs' },
 				cell: ({ row }) => (
 					<>
-						<span className='text-muted-foreground'>{row.original.targetType}</span>{' '}
+						<span className='text-muted-foreground' title={row.original.targetType}>
+							{targetLabel(row.original.targetType)}
+						</span>{' '}
 						<span className='font-mono'>{shortId(row.original.targetId)}</span>
 					</>
 				),
@@ -242,19 +178,25 @@ function AuditPage() {
 					const newRoles = roleList(meta.newRoles);
 					const heldRoles = roleList(meta.roles);
 					const raw = JSON.stringify(meta);
+					const removedRolesShown = row.original.action === 'member.removed' && heldRoles !== null;
+					const entries = readableMeta(meta).filter((entry) => !(removedRolesShown && entry.key === 'roles'));
 					return (
 						<div className='flex flex-wrap items-center gap-1' title={raw}>
 							{oldRoles !== null && newRoles !== null ? (
 								<span className='text-foreground'>
 									{t('audit.meta.roleChange', { oldRoles, newRoles })}
 								</span>
-							) : row.original.action === 'member.removed' && heldRoles !== null ? (
+							) : removedRolesShown ? (
 								<span className='text-foreground'>
 									{t('audit.meta.removedRoles', { roles: heldRoles })}
 								</span>
-							) : (
-								<span className='truncate'>{raw}</span>
-							)}
+							) : null}
+							{/* M12-12: readable pairs; the raw JSON stays in the tooltip. */}
+							{entries.map((entry) => (
+								<span key={entry.key} className='break-all'>
+									<span className='text-foreground'>{metaKeyLabel(entry.key)}:</span> {entry.value}
+								</span>
+							))}
 							{meta.source === 'user_admin' && (
 								<Badge variant='outline'>{t('audit.meta.fromUsersPage')}</Badge>
 							)}
@@ -269,7 +211,9 @@ function AuditPage() {
 				},
 			},
 		],
-		[t],
+		// The label helpers close over `t` only.
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+		[t, i18n.language],
 	);
 
 	if (!organizationId) {
@@ -350,30 +294,15 @@ function AuditPage() {
 					<span className='text-xs text-muted-foreground'>
 						{t('audit.filterAction')}
 					</span>
-					<Select
-						value={search.action ?? 'all'}
-						onValueChange={(value) =>
+					<ActionFilter
+						value={search.action ?? null}
+						label={actionLabel}
+						onChange={(action) =>
 							void navigate({
-								search: (prev) => ({
-									...prev,
-									page: 1,
-									action: value === 'all' ? undefined : (value ?? undefined),
-								}),
+								search: (prev) => ({ ...prev, page: 1, action: action ?? undefined }),
 							})
 						}
-					>
-						<SelectTrigger className='w-52'>
-							<SelectValue />
-						</SelectTrigger>
-						<SelectContent>
-							<SelectItem value='all'>{t('audit.allActions')}</SelectItem>
-							{AUDIT_ACTIONS.map((action) => (
-								<SelectItem key={action} value={action}>
-									{t(AUDIT_ACTION_LABELS[action])}
-								</SelectItem>
-							))}
-						</SelectContent>
-					</Select>
+					/>
 				</div>
 				<div className='flex flex-col gap-1'>
 					<span className='text-xs text-muted-foreground'>
@@ -391,16 +320,20 @@ function AuditPage() {
 							})
 						}
 					>
-						<SelectTrigger className='w-44'>
-							<SelectValue />
+						<SelectTrigger className='w-52'>
+							<SelectValue>
+								{(value: string) => (value === 'all' ? t('audit.allTargets') : targetLabel(value))}
+							</SelectValue>
 						</SelectTrigger>
 						<SelectContent>
 							<SelectItem value='all'>{t('audit.allTargets')}</SelectItem>
-							{TARGET_TYPES.map((target) => (
-								<SelectItem key={target} value={target}>
-									{target}
-								</SelectItem>
-							))}
+							{[...AUDIT_TARGET_TYPES]
+								.sort((a, b) => targetLabel(a).localeCompare(targetLabel(b)))
+								.map((target) => (
+									<SelectItem key={target} value={target}>
+										{targetLabel(target)}
+									</SelectItem>
+								))}
 						</SelectContent>
 					</Select>
 				</div>
@@ -488,6 +421,62 @@ function AuditPage() {
 				</CardContent>
 			</Card>
 		</div>
+	);
+}
+
+/**
+ * Searchable action filter (M12-12): every audited action, labelled and
+ * sorted by its label; empty means all actions.
+ */
+function ActionFilter({
+	value,
+	label,
+	onChange,
+}: {
+	value: string | null;
+	label: (action: string) => string;
+	onChange: (action: string | null) => void;
+}) {
+	const { t } = useTranslation(['admin']);
+	const [query, setQuery] = useState('');
+	const search = useDeferredValue(value && query === label(value) ? '' : query.trim().toLowerCase());
+	const sorted = useMemo(
+		() => [...AUDIT_ACTION_CODES].sort((a, b) => label(a).localeCompare(label(b))),
+		[label],
+	);
+	const items = useMemo(
+		() =>
+			search === ''
+				? sorted
+				: sorted.filter((action) => label(action).toLowerCase().includes(search) || action.includes(search)),
+		[sorted, search, label],
+	);
+	return (
+		<Combobox
+			items={items}
+			value={value}
+			onValueChange={(next: string | null) => onChange(next)}
+			itemToStringLabel={label}
+			onInputValueChange={(next: string) => setQuery(next)}
+			filter={null}
+		>
+			<ComboboxInput
+				className='w-64'
+				placeholder={t('audit.allActions')}
+				aria-label={t('audit.filterAction')}
+				showClear={value !== null}
+			/>
+			<ComboboxContent>
+				<ComboboxList>
+					<ComboboxEmpty>{t('audit.noActionMatch')}</ComboboxEmpty>
+					{items.map((action) => (
+						<ComboboxItem key={action} value={action}>
+							{label(action)}
+						</ComboboxItem>
+					))}
+				</ComboboxList>
+			</ComboboxContent>
+		</Combobox>
 	);
 }
 

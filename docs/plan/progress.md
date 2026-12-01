@@ -12,6 +12,54 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-01 - M12-SISA remaining M12 fixes: claim message, sign-in errors, Audit Log (ERP-0232)
+
+**Scope.** Oki's M12 tasks below High priority, done by Dafrin. Branch
+`feat/erp-0232-m12-sisa` from `main` (`0d74138d`). M12-6..M12-13 checked in
+code first: M12-6, M12-7, M12-13 dropped (member card, member edit page and
+organization detail were removed by M12-2/M12-14, `eace6228`); M12-8 done
+(multi-role invitations, P7-4); M12-9 done (OA13 in PH-UNDANG, OA14 in
+PH-MASUK). The rest became the peta entry M12-SISA with its AI prompt. No
+schema change: `docs/database/` reviewed and unchanged. Gate 2 by default
+(no schema, no API change), recorded in the peta entry.
+
+**Changes.**
+- M12-10: the claim page username message lists letters, numbers and
+  underscores only (Better Auth's username plugin refuses hyphens), en/id.
+- M12-11: `i18n.auth.ts` adds the username plugin's error codes to the
+  built-in `@better-auth/i18n` bundles from new `api` keys
+  `auth.username.*` (the built-in `id` bundle has none of them); `id/claim.ts`
+  typed `Record<keyof typeof en, string>`.
+- M12-12 Audit Log (`routes/_authed/admin/audit/index.tsx`, new
+  `lib/audit-labels.ts`): the date filter is the Asia/Jakarta day sent as UTC
+  (`z.string().datetime()` takes UTC only), the time column is Jakarta time,
+  the action filter is a searchable combobox over every `AUDIT_ACTIONS` value
+  (73 new `admin` labels; the list is read from the locale keys and a
+  backend test keeps it equal to `AUDIT_ACTIONS`), target types and common
+  metadata keys are labelled, details read as "key: value" pairs with long
+  ids shortened and the raw JSON in the tooltip; help panel and description
+  updated (RF-29). The M12-16 audit export reuses the same action labels.
+- Locale guards: three dynamic prefixes in `locale-dead-keys.test.ts`, five
+  identical metadata labels (Email, Status, Format, SKU, Total) in
+  `locale-parity.test.ts`.
+
+**Checks.**
+- `bun test test/unit/audit-action-labels.test.ts test/unit/i18n-auth.test.ts`
+  (backend) 4 pass; `bun test test/audit-labels.test.ts
+  test/claim-username-message.test.tsx` (web-admin) 4 pass.
+- `bun run test` (root): backend 2013, web-admin 273, locales 110, portal 70,
+  landing 25, web-employee 7, react-email 6, all pass.
+- `bun run lint`: 0 errors. tsc backend and web-admin clean.
+
+**UAT** `docs/adjustment/5-pengerjaan/uat/M12-SISA.md`, all Valid (local,
+Playwright with the dev Chromium plus HTTP; step 1 through a component test,
+since a real invitation would send mail over the dev SMTP). Noted, not
+changed: after many reloads in a row `organization/has-permission` answers
+429 (P7-7 limit) and the Audit Log shows "no permission" to the owner.
+
+**Next.** M12-14 waits on Oki (step 9); M12-17 needs a decision per item.
+Other options in Oki's scope: PH-LAPHARIAN, PH-IMPOR, PH-DASBOR.
+
 ## 2026-12-01 - M12-16 exports and financial statement PDFs (ERP-0224)
 
 **Scope.** Oki's task M12-16 (KF-R5, KF-R6, OA6), Oki's part, done by

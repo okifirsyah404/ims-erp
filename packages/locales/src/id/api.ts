@@ -451,6 +451,14 @@ const api: Record<keyof typeof en, string> = {
 		'Akun ini belum siap dipakai. Selesaikan undangan dari tautan yang dikirim ke email Anda.',
 	'auth.webAdminAccessDenied':
 		'Akun ini tidak memiliki akses ke ERP. Hubungi administrator.',
+	'auth.username.invalidCredentials': 'Nama pengguna atau kata sandi salah',
+	'auth.username.taken': 'Nama pengguna sudah digunakan. Silakan pilih yang lain.',
+	'auth.username.tooShort': 'Nama pengguna terlalu pendek',
+	'auth.username.tooLong': 'Nama pengguna terlalu panjang',
+	'auth.username.invalid': 'Nama pengguna tidak valid',
+	'auth.username.invalidDisplay': 'Nama tampilan tidak valid',
+	'auth.username.immutable': 'Nama pengguna tidak bisa diubah',
+	'auth.username.unexpected': 'Terjadi kesalahan tak terduga',
 
 	// Penolakan guard permintaan (ERP-0212).
 	'guard.authenticationRequired': 'Silakan masuk terlebih dahulu',

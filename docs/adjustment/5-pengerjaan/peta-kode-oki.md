@@ -55,6 +55,8 @@ belum Valid semua) · ✅ Selesai (sudah di `main` dan UAT Valid semua) ·
 Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 2026-11-29 dari riwayat merge dan file `uat/`.
 
+**Ringkasan 2026-12-01 (M12-SISA):** ✅ 8 dari 48 · 🧪 3 · 🔄 13 · ⬜ 23 · ❌ 1. M12-6..M12-13 dicek di kode: M12-6, M12-7, M12-13 gugur; M12-8, M12-9 sudah; M12-10..M12-12 selesai sebagai M12-SISA (pesan nama pengguna klaim, galat masuk Bahasa Indonesia, Log Audit: hari Jakarta, semua 115 tindakan bisa dicari, jenis sasaran dan rincian terbaca). Sisa M12: M12-14 (keputusan Oki langkah 9), M12-17 (daftar tunggu).
+
 **Ringkasan 2026-12-01 (M12-16, setelah sinkron dengan M06/M09 di `main`):** ✅ 7 dari 47 · 🧪 3 · 🔄 13 · ⬜ 23 · ❌ 1. M12-16 selesai (alamat CSV laporan diperbaiki; ekspor Log Audit dan piutang `.xlsx`; PDF laba rugi/neraca/arus kas berkop; setiap unduhan diaudit). M12 prioritas Tinggi tinggal M12-14 (keputusan Oki langkah 9).
 
 **Ringkasan 2026-12-01 (M09-18, setelah sinkron dengan M09-15/M09-16 di `main`):** ✅ 6 dari 47 · 🧪 3 · 🔄 13 · ⬜ 24 · ❌ 1. M09-18 (ERP-0231; ERP-0229/0230 dipakai M09-15/M09-16) kode, test, migrasi, seeder dan dokumen selesai: Bella membayar upah freelance dari rekap B-45 dalam satu klik (tabel HR `freelance_wages`/`freelance_wage_days`, jurnal akrual 5-1500/2-1610, biaya proyek kategori `labor`, pembayaran `freelance_wage` dieksekusi), Batalkan membalik semuanya, portal "Rekap upah"; UAT Valid lewat test + database sekali pakai, browser tidak dijalankan atas permintaan.
@@ -133,6 +135,7 @@ Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 | 44 | [M10-9](#m10-9-gerbang-sebelum-lapor-tinggi-sebelum-lapor-oc8) | Gerbang sebelum lapor | Tinggi sebelum lapor | M09-3, M10-3; Bella: keputusan (sebelum lapor pajak) | ⬜ |
 | 45 | [M10-12](#m10-12-pengaturan-rezim-pajak-sedang-tinggi-bila-umkm-kf-t2) | Pengaturan rezim pajak | Sedang (Tinggi bila UMKM) | Bella: rezim pajak | ⬜ |
 | 46 | [PH-DASBOR](#ph-dasbor-dasbor-sedang-rd1rd3-of1of3) | Dasbor (M01-1..M01-4) | Sedang | P7-4; kartu modul Dafrin (langkah 9) | ⬜ |
+| 47 | [M12-SISA](#m12-sisa-undangan-pesan-masuk-dan-log-audit-sedang-m12-10-m12-11-m12-12) | Undangan, pesan masuk, Log Audit (M12-10..M12-12) | Sedang | M12-2, M12-14, PH-MASUK | ✅ PR (ERP-0232) · [UAT](uat/M12-SISA.md) |
 
 **Tanpa nomor sendiri** (dikerjakan di tugas lain; entrinya tetap ada di bawah sebagai rincian): M12-1 = P7-1, M12-5 = P7-4, M09-1 = P7-4, X-1 = M12-2 + P7-4 (satu organisasi), X-2 = P7-3 (Dafrin), X-3 = P7-5 (Dafrin), X-4 = P7-1, X-5 = P7-7.
 
@@ -700,6 +703,68 @@ Bila skema berubah: edit docs/database/docs.dbml dulu, lalu validate-dbml harus 
 Tambahkan data seeder untuk fitur ini (A-10) dan teks bantuan menu/tabel/form (RF-28–RF-34, A-11).
 Test: test/finance/reports-reconciliation.test.ts, test/unit/report-csv.test.ts (jalankan hanya ini saat iterasi).
 Selesai bila semua butir UAT di entri M12-16 terpenuhi; buat docs/adjustment/5-pengerjaan/uat/M12-16.md dari templat uat-pengerjaan.md.
+Laporkan hanya: file yang diubah dan hasil test.
+```
+
+### M12-SISA Undangan, pesan masuk dan Log Audit (Sedang, M12-10, M12-11, M12-12)
+
+Cek kode 2026-12-01 atas M12-6..M12-13 (bukan Tinggi, belum dirinci): M12-6, M12-7 dan M12-13 **gugur** (kartu anggota, halaman Ubah anggota dan detail organisasi dengan jumlah proyek dihapus di M12-2/M12-14, `eace6228`); M12-8 **sudah** (undangan beberapa role, P7-4); M12-9 **sudah** (dialog konfirmasi OA13 di PH-UNDANG, pesan OA14 di PH-MASUK). Sisanya digabung di entri ini. M12-17 (daftar tunggu KF bagian kedua) tidak termasuk: butuh keputusan per butir.
+
+- **Seharusnya:**
+  - **M12-10:** pesan nama pengguna di halaman klaim undangan sama dengan aturannya (huruf, angka, garis bawah; tanpa tanda hubung, karena plugin username Better Auth menolaknya). Label Nama di dialog undangan sudah tidak bertanda opsional (dicek, tidak diubah).
+  - **M12-11:** galat plugin username Better Auth (`INVALID_USERNAME_OR_PASSWORD`, `USERNAME_IS_ALREADY_TAKEN`, `USERNAME_TOO_SHORT`, `USERNAME_TOO_LONG`, `INVALID_USERNAME`, `USERNAME_IS_IMMUTABLE`, `INVALID_DISPLAY_USERNAME`) tampil dalam Bahasa Indonesia (bundel `id` bawaan `@better-auth/i18n` tidak memuatnya); teksnya di bundel `api` en/id. Bundel `id/claim.ts` diberi tipe `Record<keyof typeof en, string>`.
+  - **M12-12 Log Audit:** filter tanggal memakai hari Asia/Jakarta (diubah ke UTC sebelum dikirim, kontrak API tetap); kolom Waktu Asia/Jakarta; pilihan Tindakan mencakup **semua** `AUDIT_ACTIONS` (115, kini 42 berlabel) dan bisa dicari; Jenis sasaran diterjemahkan (pilihan dan kolom); Rincian tampil sebagai pasangan "Label: nilai" (kunci umum diterjemahkan, sisanya dirapikan), JSON mentah tetap di tooltip.
+- **Sekarang:** `id/claim.ts:15` menyebut "tanda hubung" padahal `invitation.contract.ts:103` dan Better Auth menolaknya; `i18n.auth.ts` hanya memakai `locales.id` bawaan; `admin/audit/index.tsx:183-184` mengirim `T00:00:00Z`, `:198` `toLocaleString()`, `:45-99` 41 label tindakan, `:101-126` dan `:399-403` jenis sasaran mentah, `:244` JSON mentah.
+- **File yang diubah:**
+
+| Lapisan | Path | Perubahan |
+|---|---|---|
+| backend | `src/providers/better-auth/plugins/i18n.auth.ts` | Terjemahan galat username dari bundel `api` en/id |
+| web-admin | `routes/_authed/admin/audit/index.tsx` | Filter tanggal Jakarta, waktu Jakarta, combobox Tindakan dari semua label, jenis sasaran diterjemahkan, rincian terbaca |
+| web-admin | `lib/audit-labels.ts` **(baru)** | Daftar tindakan/jenis sasaran dari kunci locale, hari Jakarta → UTC, rincian terbaca (fungsi murni) |
+| locale | `packages/locales/src/{en,id}/admin.ts` | `audit.actions.*` (73 baru), `audit.targetType.*`, `audit.metaKey.*` |
+| locale | `packages/locales/src/{en,id}/api.ts` | `auth.username.*` |
+| locale | `packages/locales/src/id/claim.ts` | Pesan nama pengguna; tipe `Record<keyof typeof en, string>` |
+| test | `test/unit/audit-action-labels.test.ts` **(baru, backend)** | Setiap `AUDIT_ACTIONS` punya label en/id, tidak ada label yatim |
+| test | `apps/web-admin/test/audit-labels.test.ts`, `apps/web-admin/test/claim-username-message.test.tsx` **(baru)** | Hari Jakarta → UTC, rincian terbaca; pesan nama pengguna klaim |
+| test | `test/unit/i18n-auth.test.ts` **(baru)** | Galat username dalam `id` |
+
+- **Skema/migrasi:** tidak.
+- **Test:** di atas.
+- **UAT:**
+  1. Halaman klaim undangan: ketik nama pengguna `budi-santoso` → pesan menyebut huruf, angka, garis bawah (tanpa tanda hubung).
+  2. Masuk dengan nama pengguna yang salah (bahasa Indonesia) → pesan galat Bahasa Indonesia.
+  3. Log Audit → Tindakan: cari "aset" → tindakan aset muncul dengan label; pilih → tabel tersaring.
+  4. Log Audit → filter Dari = Sampai = hari ini → baris pukul 00.00–07.00 WIB hari ini ikut tampil; kolom Waktu WIB.
+  5. Log Audit → Jenis sasaran dan kolom Sasaran berlabel Indonesia; Rincian terbaca ("Alasan: …", "Kode: …").
+- **Bergantung pada:** M12-2, M12-14, PH-MASUK, PH-UNDANG (sudah di `main`).
+
+**Progres:** ✅ Kode selesai (ERP-0232, branch `feat/erp-0232-m12-sisa`, dikerjakan Dafrin untuk Oki); [`uat/M12-SISA.md`](uat/M12-SISA.md) Valid semua, tanpa temuan.
+
+Keputusan Gate 2 (bawaan, tanpa skema; dicatat 2026-12-01): pilihan Tindakan berupa combobox yang bisa dicari (115 pilihan terlalu panjang untuk select); daftar tindakan web diambil dari kunci locale `audit.actions.*`, dijaga test backend terhadap `AUDIT_ACTIONS`; jenis sasaran tidak punya kosakata di backend, jadi kolom memakai label bila ada dan kode bila tidak; kontrak `GET /admin/audit` tidak berubah.
+
+- [x] Gate 1/2: skema tidak berubah (`docs/database/` tidak disentuh); keputusan bawaan di atas
+- [x] Kode + test sesuai "File yang diubah"
+- [x] Locale `en`/`id` + teks bantuan RF-28–RF-34
+- [x] Seeder: tidak perlu (log audit dev yang ada)
+- [x] Cek otomatis hijau (typecheck, lint, test)
+- [x] UAT [`uat/M12-SISA.md`](uat/M12-SISA.md) Valid semua, perbaikan tertutup
+- [x] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [ ] PR di-merge ke `main`: #…
+
+---
+
+**Prompt AI (salin):**
+
+```text
+Kerjakan M12-SISA Undangan, pesan masuk dan Log Audit (M12-10, M12-11, M12-12).
+Acuan: docs/adjustment/5-pengerjaan/peta-kode-oki.md bagian M12-SISA (Seharusnya, File yang diubah, Test, UAT).
+Buka hanya file ini: src/providers/better-auth/plugins/i18n.auth.ts, routes/_authed/admin/audit/index.tsx, lib/audit-labels.ts, packages/locales/src/{en,id}/admin.ts, packages/locales/src/{en,id}/api.ts, packages/locales/src/{en,id}/claim.ts, drizzle/schemas/audit.schema.ts (baca AUDIT_ACTIONS saja).
+Jangan menjelajah folder lain, jangan refactor di luar tugas. Ikuti AGENTS.md dan 5-pengerjaan/README.md.
+Bila skema berubah: edit docs/database/docs.dbml dulu, lalu validate-dbml harus OK.
+Tambahkan data seeder untuk fitur ini (A-10) dan teks bantuan menu/tabel/form (RF-28–RF-34, A-11).
+Test: test/unit/audit-action-labels.test.ts, test/unit/i18n-auth.test.ts, apps/web-admin/test/audit-labels.test.ts, apps/web-admin/test/claim-username-message.test.tsx (jalankan hanya ini saat iterasi).
+Selesai bila semua butir UAT di entri M12-SISA terpenuhi; buat docs/adjustment/5-pengerjaan/uat/M12-SISA.md dari templat uat-pengerjaan.md.
 Laporkan hanya: file yang diubah dan hasil test.
 ```
 
@@ -2633,7 +2698,7 @@ Laporkan hanya: file yang diubah dan hasil test.
 
 | ID | Alasan |
 |---|---|
-| M12-4, M12-6..M12-13, M12-17 | Bukan Tinggi (M12-4/M12-9 Tinggi lewat PH-MASUK). M12-3 (role ke tingkat pengguna) gugur: K12 diubah 28/11, role tetap per organisasi |
+| M12-4, M12-6..M12-9, M12-13, M12-17 | Bukan Tinggi (M12-4/M12-9 Tinggi lewat PH-MASUK). Cek 2026-12-01: M12-6, M12-7, M12-13 gugur; M12-8, M12-9 sudah; M12-10..M12-12 dirinci di [M12-SISA](#m12-sisa-undangan-pesan-masuk-dan-log-audit-sedang-m12-10-m12-11-m12-12). M12-3 (role ke tingkat pengguna) gugur: K12 diubah 28/11, role tetap per organisasi |
 | M09-5, M09-6, M09-9..M09-14 | Sedang/Rendah (M09-5 tercakup P7-4/M09-4; M09-10 tercakup M12-16) |
 | M10-4..M10-8, M10-10 | Sedang/Rendah (M10-4 bersama Dafrin, OC4) |
 | M06-4, M06-5, M06-7..M06-13, M06-15 | Sedang/Rendah (M06-4, M06-7 tercakup PH-PINJAM) |

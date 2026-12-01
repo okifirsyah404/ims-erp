@@ -455,6 +455,15 @@ const api = {
 		'This account is not set up yet. Open the invitation link sent to your email to finish it.',
 	'auth.webAdminAccessDenied':
 		'This account has no access to the ERP. Contact an administrator.',
+	// Better Auth username plugin errors (M12-11): its built-in `id` bundle has none.
+	'auth.username.invalidCredentials': 'Invalid username or password',
+	'auth.username.taken': 'Username is already taken. Please try another.',
+	'auth.username.tooShort': 'Username is too short',
+	'auth.username.tooLong': 'Username is too long',
+	'auth.username.invalid': 'Username is invalid',
+	'auth.username.invalidDisplay': 'Display username is invalid',
+	'auth.username.immutable': 'Username cannot be updated',
+	'auth.username.unexpected': 'Unexpected error',
 
 	// Request guard refusals (ERP-0212): previously always English.
 	'guard.authenticationRequired': 'Authentication required',

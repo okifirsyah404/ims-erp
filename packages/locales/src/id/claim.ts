@@ -1,5 +1,7 @@
+import type en from '../en/claim';
+
 /** Halaman klaim undangan publik (`/invite/:token`) — tanpa sesi. */
-const claim = {
+const claim: Record<keyof typeof en, string> = {
 	// Status halaman.
 	'invalidTitle': 'Undangan tidak tersedia',
 	'invalid':
@@ -12,7 +14,7 @@ const claim = {
 		'Hai {{name}} — undangan ini untuk {{email}}. Pilih nama pengguna dan kata sandi untuk menyelesaikan penyiapan akun Anda.',
 	'form.username': 'Nama pengguna',
 	'form.usernameInvalid':
-		'Gunakan 3-30 huruf, angka, tanda hubung, atau garis bawah.',
+		'Gunakan 3-30 huruf, angka, atau garis bawah (tanpa spasi atau tanda hubung).',
 	'form.usernameAvailable': 'Nama pengguna tersedia.',
 	'form.usernameTaken': 'Nama pengguna sudah digunakan.',
 	'form.password': 'Kata sandi',

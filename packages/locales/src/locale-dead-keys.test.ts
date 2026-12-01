@@ -354,6 +354,10 @@ const DYNAMIC_PREFIXES = [
 	'template.document.',
 	'template.hr.',
 	'template.project.',
+	// M12-12: the Audit Log labels server values (action, target type, metadata key).
+	'admin:audit.actions.',
+	'admin:audit.targetType.',
+	'admin:audit.metaKey.',
 ];
 
 function isReferenced(namespace: string, key: string): boolean {
