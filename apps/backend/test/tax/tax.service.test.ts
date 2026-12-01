@@ -12,7 +12,11 @@ import {
 	taxTypeCreateSchema,
 	taxTypeUpdateSchema,
 } from '../../src/app/tax/contracts/tax.contract';
-import { TaxTypeInUseError, TaxTypeLockedError } from '../../src/app/tax/errors/tax.errors';
+import {
+	TaxRateNotFoundError,
+	TaxTypeInUseError,
+	TaxTypeLockedError,
+} from '../../src/app/tax/errors/tax.errors';
 import type {
 	TTaxCorrectionSelect,
 	TTaxRecordSelect,
@@ -236,21 +240,90 @@ describe('TaxService — record state machine', () => {
 describe('TaxService — draft-only edits', () => {
 	let service: TaxService;
 	let records: Map<string, TTaxRecordSelect>;
+	let harness: ReturnType<typeof makeHarness>;
 
 	beforeEach(() => {
-		const harness = makeHarness();
+		harness = makeHarness();
 		service = harness.service();
 		records = harness.records;
 	});
 
-	test('a draft record accepts base and amount edits', async () => {
+	test('a new base recomputes the tax at the rate (M10-2, OC2)', async () => {
+		records.set(
+			'tr-1',
+			taxRecordRow({ taxableBase: 1_000_000_000, taxAmount: 110_000_000 }),
+		);
 		const row = await service.updateDraftTaxRecord(
 			'tr-1',
-			{ taxableBase: 200_000_000, taxAmount: 22_000_000 },
+			{ taxableBase: 1_200_000_000 },
 			ctx,
 		);
-		expect(row.taxableBase).toBe(200_000_000);
+		// Rp 12,000,000 × PPN 11% = Rp 1,320,000
+		expect(row.taxableBase).toBe(1_200_000_000);
+		expect(row.taxAmount).toBe(132_000_000);
+	});
+
+	test('a tax amount sent with the base is ignored', async () => {
+		const row = await service.updateDraftTaxRecord(
+			'tr-1',
+			{ taxableBase: 200_000_000, taxAmount: 1 },
+			ctx,
+		);
 		expect(row.taxAmount).toBe(22_000_000);
+	});
+
+	test('the rate is the one effective on the first day of the period', async () => {
+		harness.types.set(
+			'tt-1',
+			taxTypeRow({ effectiveFrom: '2025-01-01', effectiveTo: '2026-01-31' }),
+		);
+		harness.types.set(
+			'tt-2',
+			taxTypeRow({ id: 'tt-2', rate: '12', effectiveFrom: '2026-02-01' }),
+		);
+		records.set('tr-1', taxRecordRow({ periodMonth: 2 }));
+		const row = await service.updateDraftTaxRecord(
+			'tr-1',
+			{ taxableBase: 100_000_000 },
+			ctx,
+		);
+		expect(row.taxAmount).toBe(12_000_000);
+	});
+
+	test('a notes-only edit keeps the stored tax amount', async () => {
+		records.set('tr-1', taxRecordRow({ taxAmount: 10_999_900 }));
+		const row = await service.updateDraftTaxRecord('tr-1', { notes: 'cek' }, ctx);
+		expect(row.notes).toBe('cek');
+		expect(row.taxAmount).toBe(10_999_900);
+	});
+
+	test('a patch with only a tax amount writes nothing', async () => {
+		const before = records.get('tr-1');
+		const row = await service.updateDraftTaxRecord('tr-1', { taxAmount: 1 }, ctx);
+		expect(row).toBe(before!);
+		expect(records.get('tr-1')?.taxAmount).toBe(11_000_000);
+	});
+
+	test('no covering rate refuses the edit and stores nothing', async () => {
+		harness.types.set('tt-1', taxTypeRow({ isActive: false }));
+		await expect(
+			service.updateDraftTaxRecord('tr-1', { taxableBase: 200_000_000 }, ctx),
+		).rejects.toBeInstanceOf(TaxRateNotFoundError);
+		expect(records.get('tr-1')?.taxableBase).toBe(100_000_000);
+	});
+
+	test('creating a record ignores a sent tax amount (OC2)', async () => {
+		const row = await service.createTaxRecord(
+			{
+				taxTypeId: 'tt-1',
+				periodYear: 2026,
+				periodMonth: 3,
+				taxableBase: 1_000_000_000,
+				taxAmount: 1,
+			},
+			ctx,
+		);
+		expect(row.taxAmount).toBe(110_000_000);
 	});
 
 	test('a verified record is locked; changes go through corrections', async () => {

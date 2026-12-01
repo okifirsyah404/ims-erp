@@ -1155,6 +1155,14 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   browser UAT 6/6 Valid on 2026-12-01, where borrowing errors were made to
   follow the UI language (M06-1-F1). PR #222.
 
+- ERP-0245 M10-2 draft tax record recomputed (2026-12-01, **in progress**,
+  branch `feat/erp-0245-tax-draft-recompute`): changing the taxable base of a
+  draft tax record recalculates the tax as base × the rate in force on the
+  first day of the period (Rp 12.000.000 at PPN 11% → Rp 1.320.000); a typed
+  tax amount is no longer accepted, also when creating a record. The edit
+  dialog shows the calculated tax. Verified by tests and a throwaway
+  database; the dialog has not been checked in a browser yet.
+
 - ERP-0241 fixed assets after disposal (2026-12-01, **done**, branch
   `fix/erp-0241-fixed-asset-disposed-history`): a disposed book stays in
   Finance → Fixed assets as history (Disposed badge) instead of making the

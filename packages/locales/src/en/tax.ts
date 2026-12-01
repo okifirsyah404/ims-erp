@@ -79,6 +79,11 @@ const tax = {
 	'records.taxType': 'Tax type',
 	'records.taxableBase': 'Taxable base',
 	'records.taxAmount': 'Tax amount',
+	'records.taxableBaseHint':
+		'Taxable base (DPP) in rupiah, 0 or more. Saving recalculates the tax; only draft records can be changed.',
+	'records.computedTax': 'Tax (calculated automatically)',
+	'records.computedTaxHint':
+		'Taxable base × the rate in force on the first day of the period, rounded to the nearest rupiah. It cannot be typed; the saved figure is calculated by the server.',
 	'records.status': 'Status',
 	'records.verify': 'Verify',
 	'records.file': 'File',

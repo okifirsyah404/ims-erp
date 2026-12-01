@@ -12,6 +12,59 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-01 - M10-2 draft tax record recomputed from base × rate (ERP-0245)
+
+**Scope.** `docs/adjustment` M10-2 (OC2 a). Branch
+`feat/erp-0245-tax-draft-recompute` from `main` `e21d0295`. ERP-0242,
+ERP-0243 and ERP-0244 are taken by PH-PINJAM (#251), B-35 (#252) and the
+local M10-3 branch, so this task uses ERP-0245. No schema, route, guard or
+permission change: `docs/database/` reviewed and unchanged (Gate 1/2: does not
+touch schema or module boundaries). K12 (single organization) changes nothing
+here. Grill 2026-12-01 Q1-Q10 recorded in `uat/M10-2.md`.
+
+**Changes.**
+- `TaxService.updateDraftTaxRecord`: a new `taxableBase` recomputes the tax as
+  base × the rate of the record's tax code effective on the first day of its
+  period (`resolveRate`, `computeTaxAmountMinor`, half-up to the rupiah); a
+  client `taxAmount` is ignored; a notes-only edit keeps the stored amount; a
+  patch left empty writes nothing and returns the record; no covering rate →
+  `TaxRateNotFoundError` 422, nothing stored.
+- `TaxService.createTaxRecord`: always computes (a sent `taxAmount` is
+  ignored, `rateDate` still chooses the rate date). Both through a new private
+  `computeTaxAmount`. Contracts unchanged (they still accept `taxAmount`).
+- web-admin `tax-record-edit-dialog.tsx`: read-only "Tax (calculated
+  automatically)" line fed by `POST /taxes/records/preview` at the period
+  start; a failed preview shows the server message and does not block saving.
+  RF-31 help under both fields; locales `tax` en/id (3 keys).
+- Seeder `tax.seeder.ts`: draft PPN record `TR-202611-DEMOM102`, 2026-11,
+  DPP Rp 10.000.000, tax computed by `computeTaxAmountMinor` (Rp 1.100.000),
+  idempotent on (organization, tax type, period).
+- Tests: `tax.service.test.ts` (old "accepts base and amount edits" replaced
+  by 7 cases), `tax-math.test.ts` (10 → 12 million at 11%).
+
+**Checks.**
+- `bun install` (fresh worktree, no `node_modules`).
+- `cd apps/backend && bun test test/tax/tax.service.test.ts test/tax/tax-math.test.ts`: 36 pass.
+- `cd apps/backend && bun --env-file=<main checkout>/apps/backend/.env test test/authorization/tax-authorization.test.ts test/tax`: 151 pass.
+- `cd apps/backend && bun --env-file=<main checkout>/apps/backend/.env test`: 2045 pass, 0 fail.
+- `cd apps/web-admin && bun run test`: 274 pass. `cd packages/locales && bun test`: 110 pass.
+- `cd apps/backend && bun run typecheck`: clean. `cd apps/web-admin && bunx tsc -p tsconfig.app.json --noEmit`: clean.
+- `bun run lint`: 7/7 tasks, 0 errors (no warning in the touched files).
+- Throwaway database `ims_erp_m10_2` (env file copy with only `POSTGRES_DB`
+  changed): `bun run database/migrate-reset.ts` → "Draft tax record demo
+  seeded" `inserted: 1`; second `bun run database/seeders/index.ts` →
+  `inserted: 0`. Real `TaxService` + `TaxRepository` against it: base 10 →
+  12 million with `taxAmount: 1` stored 132,000,000 sen; notes-only kept it;
+  PPN deactivated → `TaxRateNotFoundError`, row unchanged; after `verified` →
+  `TaxRecordLockedError`. Database dropped afterwards.
+
+**UAT** `docs/adjustment/5-pengerjaan/uat/M10-2.md`: steps 1, 3, 4, 5, 7 Valid
+on test + database; steps 2 and 6 (dialog line and help text on screen) wait
+for a browser run, not done on request.
+
+**Next.** Browser UAT of M10-2 steps 2 and 6; then M10-3 (branch
+`feat/erp-0244-masa-bupot-otomatis`).
+
 ## 2026-12-01 - Fixed assets after disposal: disposed book shown as history (ERP-0241)
 
 **Scope.** Bug since ERP-0145, logged out of scope in the 2026-12-01 browser

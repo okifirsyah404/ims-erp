@@ -3722,3 +3722,17 @@ lolos.
   (`ItemService.getItemIncludingArchived`), hanya untuk tampilan riwayat.
   UAT `uat/ERP-0241.md` 3/3 Valid. Belum: perlakuan fiskal pelepasan (sisa
   nilai buku fiskal sebagai rugi/laba).
+
+## 2026-12-01 - M10-2 hitung ulang catatan pajak draf
+
+- ERP-0245 (ERP-0242–0244 sudah dipakai PH-PINJAM, B-35, M10-3), branch
+  `feat/erp-0245-tax-draft-recompute`. OC2 (a): saat DPP catatan draf
+  diubah, service menghitung ulang pajak = DPP × tarif yang berlaku tanggal 1
+  masa, dibulatkan ke rupiah. Jumlah pajak kiriman diabaikan, juga saat buat
+  catatan baru; tanpa tarif aktif simpan ditolak.
+- Dialog Ubah menampilkan "Pajak (dihitung otomatis)" dengan teks bantuan
+  id/en. Seeder: catatan draf PPN 2026-11 DPP Rp 10.000.000.
+- Tidak ada perubahan skema. Organisasi tunggal (K12) tidak mengubah apa pun.
+- UAT `uat/M10-2.md`: langkah data Valid lewat test + database sekali pakai;
+  tampilan dialog dan teks bantuan menunggu UAT browser (tidak dijalankan atas
+  permintaan).
