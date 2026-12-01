@@ -160,6 +160,9 @@ export const AUDIT_ACTIONS = [
 	// advance they submitted (K1, meta.self_approved); the advance itself
 	// keeps the P7-1 `cash_advance.approved` above. ---
 	'expense_settlement.approved',
+	// --- M09-16 (KF-K2, ERP-0230): a wrong manual cash/bank movement
+	// cancelled with a reason (mirrored journal, balance restored). ---
+	'cash_bank_transaction.reversed',
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 

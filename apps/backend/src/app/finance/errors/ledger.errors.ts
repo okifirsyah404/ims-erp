@@ -226,6 +226,104 @@ export class CashBankInsufficientFundsError extends AppError {
 	}
 }
 
+/** Reversing a movement without a reason of at least 10 characters (M09-16). */
+export class CashBankReversalReasonRequiredError extends AppError {
+	constructor() {
+		super(
+			422,
+			'accounting.cashBankReversalReasonRequired',
+			'Cancelling a movement needs a reason of 10 to 500 characters',
+		);
+	}
+}
+
+/** The movement was already cancelled; a reversal happens once (M09-16). */
+export class CashBankTransactionAlreadyReversedError extends AppError {
+	constructor() {
+		super(
+			409,
+			'accounting.cashBankTransactionAlreadyReversed',
+			'This movement has already been cancelled',
+		);
+	}
+}
+
+/** Only a posted movement can be cancelled (a draft has no journal yet). */
+export class CashBankTransactionNotPostedError extends AppError {
+	constructor() {
+		super(
+			409,
+			'accounting.cashBankTransactionNotPosted',
+			'Only a posted movement can be cancelled',
+		);
+	}
+}
+
+/**
+ * The movement was produced by another document (payment, receipt, gateway
+ * settlement, bank reconciliation, tax or payroll payment): that document
+ * owns its cancellation (M09-16, UAT 2).
+ */
+export class CashBankReverseFromSourceError extends AppError {
+	constructor() {
+		super(
+			409,
+			'accounting.cashBankReverseFromSource',
+			'This movement was created by another document; cancel it from that document',
+		);
+	}
+}
+
+/** The movement is matched in a bank reconciliation; unmatch it first. */
+export class CashBankTransactionReconciledError extends AppError {
+	constructor() {
+		super(
+			409,
+			'accounting.cashBankTransactionReconciled',
+			'This movement is matched in a bank reconciliation; remove the match first',
+		);
+	}
+}
+
+/**
+ * Reversing a cash/bank journal from the journal screen is refused: the
+ * movement would stay posted while its journal is gone (M09-16).
+ */
+export class JournalReverseViaCashBankError extends AppError {
+	constructor() {
+		super(
+			409,
+			'accounting.journalReverseViaCashBank',
+			'This journal belongs to a cash/bank movement; cancel it from Cash & Bank or from its source document',
+		);
+	}
+}
+
+/** A fund transfer whose source and destination are the same cash/bank account (M09-15). */
+export class CashBankTransferSameAccountError extends AppError {
+	constructor() {
+		super(
+			422,
+			'accounting.cashBankTransferSameAccount',
+			'Source and destination of a fund transfer must be different accounts',
+		);
+	}
+}
+
+/**
+ * A fund transfer between two cash/bank accounts linked to the same GL
+ * account (M09-15): the journal would debit and credit one account.
+ */
+export class CashBankTransferSameLedgerError extends AppError {
+	constructor() {
+		super(
+			422,
+			'accounting.cashBankTransferSameLedger',
+			'Both accounts post to the same general-ledger account; a transfer between them has no journal',
+		);
+	}
+}
+
 /* ----------------------------- AR posting (F4) ----------------------------- */
 
 /**

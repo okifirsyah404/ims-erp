@@ -664,12 +664,27 @@ export type TCashBankTransaction = {
 	balanceAfter: number;
 	description: string | null;
 	referenceNumber: string | null;
+	/** `posted` counts in the balance; `reversed` was cancelled (M09-16). */
+	status: 'draft' | 'posted' | 'reversed';
+	/**
+	 * Producing document: `cash_bank_transaction` for a manual movement,
+	 * `cash_transfer` on both legs of a fund transfer (M09-15), another value
+	 * for a movement of a payment, settlement, reconciliation or tax payment;
+	 * `null` on rows written before M09-16.
+	 */
+	sourceType: string | null;
+	/** Shared by the rows of one producer (the transfer id of both legs). */
+	sourceId: string | null;
+	reversalReason: string | null;
+	reversedBy: string | null;
+	/** ISO timestamp (the API serialises the unix-ms column as a Date). */
+	reversedAt: string | null;
 };
 
 export function cashBankAccountsQueryOptions() {
 	return queryOptions({
 		queryKey: ['cash-bank-accounts'],
-		queryFn: () => getData<TCashBankAccount[]>('/finance/cash-bank-accounts'),
+		queryFn: () => getData<TCashBankAccount[]>('/finance/cash-banks/accounts'),
 	});
 }
 
@@ -685,7 +700,7 @@ export function createCashBankAccount(input: {
 	openingBalance?: number;
 	glAccountId?: string | null;
 }) {
-	return sendData<TCashBankAccount>('/finance/cash-bank-accounts', 'POST', input);
+	return sendData<TCashBankAccount>('/finance/cash-banks/accounts', 'POST', input);
 }
 
 export function updateCashBankAccount(
@@ -701,7 +716,7 @@ export function updateCashBankAccount(
 		glAccountId: string | null;
 	}>,
 ) {
-	return sendData<TCashBankAccount>(`/finance/cash-bank-accounts/${id}`, 'PATCH', input);
+	return sendData<TCashBankAccount>(`/finance/cash-banks/accounts/${id}`, 'PATCH', input);
 }
 
 export function cashBankTransactionsQueryOptions(params: {
@@ -718,7 +733,7 @@ export function cashBankTransactionsQueryOptions(params: {
 	return queryOptions({
 		queryKey: ['cash-bank-transactions', params],
 		queryFn: () =>
-			getDataPaginated<TCashBankTransaction>(`/finance/cash-bank-transactions?${search}`),
+			getDataPaginated<TCashBankTransaction>(`/finance/cash-banks/transactions?${search}`),
 	});
 }
 
@@ -731,7 +746,40 @@ export function postCashBankMovement(input: {
 	referenceNumber?: string | null;
 	counterpartAccountId: string;
 }) {
-	return sendData<TCashBankTransaction>('/finance/cash-bank-transactions', 'POST', input);
+	return sendData<TCashBankTransaction>('/finance/cash-banks/transactions', 'POST', input);
+}
+
+/** Cancels a wrong manual movement with a reason (M09-16, `cash_bank:reverse`). */
+export function reverseCashBankTransaction(id: string, reason: string) {
+	return sendData<TCashBankTransaction>(
+		`/finance/cash-banks/transactions/${id}/reverse`,
+		'POST',
+		{ reason },
+	);
+}
+
+/** `sourceType` of both movements of a fund transfer (M09-15). */
+export const CASH_TRANSFER_SOURCE = 'cash_transfer';
+
+export type TCashBankTransferResult = {
+	transferId: string;
+	out: TCashBankTransaction;
+	in: TCashBankTransaction;
+};
+
+/**
+ * Moves funds between two cash/bank accounts (M09-15): one journal, an out
+ * movement on the source and an in movement on the destination.
+ */
+export function postCashBankTransfer(input: {
+	fromAccountId: string;
+	toAccountId: string;
+	transactionDate: string;
+	amount: number;
+	description?: string | null;
+	referenceNumber?: string | null;
+}) {
+	return sendData<TCashBankTransferResult>('/finance/cash-banks/transfers', 'POST', input);
 }
 
 /* --------------------------- payments (F4/F5) ----------------------------- */
@@ -1624,7 +1672,7 @@ async function putData<T>(path: string, body: unknown): Promise<T> {
 }
 
 export function saveStatementMapping(cashBankAccountId: string, mapping: TStatementMapping) {
-	return putData<TStatementMapping>(`/finance/cash-bank-accounts/${cashBankAccountId}/statement-mapping`, mapping);
+	return putData<TStatementMapping>(`/finance/cash-banks/accounts/${cashBankAccountId}/statement-mapping`, mapping);
 }
 
 export async function importBankStatement(

@@ -344,6 +344,70 @@ const finance: Record<keyof typeof en, string> = {
 	'cashBank.movementDate': 'Tanggal transaksi',
 	'cashBank.accountsEmpty': 'Belum ada akun kas/bank.',
 	'cashBank.movementsEmpty': 'Belum ada transaksi.',
+	'cashBank.account': 'Akun',
+	'cashBank.accountColumnHint':
+		'Akun kas/bank pemilik mutasi. Pindah dana tampil satu baris di masing-masing dari kedua akunnya.',
+	'cashBank.transferBadge': 'Pindah dana',
+	'cashBank.transferBadgeHint':
+		'Pindah dana antar dua akun. Baris pasangannya di akun lain memiliki keterangan yang sama.',
+	/* pindah dana antar akun kas/bank (M09-15) */
+	'cashTransfer.title': 'Pindah dana',
+	'cashTransfer.description':
+		'Pindahkan uang antar dua akun kas/bank Anda, misalnya setor tunai ke bank, tarik tunai, atau isi kas kecil. Tercatat satu jurnal, mutasi keluar di akun asal, dan mutasi masuk di akun tujuan.',
+	'cashTransfer.from': 'Dari akun',
+	'cashTransfer.fromHint':
+		'Wajib. Akun aktif yang sudah tertaut ke akun buku besar; jumlah tidak boleh melebihi saldonya.',
+	'cashTransfer.fromBalance': 'Saldo tersedia: {{balance}}',
+	'cashTransfer.to': 'Ke akun',
+	'cashTransfer.toHint':
+		'Wajib. Harus berbeda dari akun asal dan tertaut ke akun buku besar yang berbeda.',
+	'cashTransfer.selectAccount': 'Pilih akun',
+	'cashTransfer.dateHint':
+		'Wajib. Tanggal bisnis pindah dana; periode akuntansinya harus terbuka.',
+	'cashTransfer.amountHint': 'Wajib. Lebih dari Rp 0 dan tidak melebihi saldo akun asal.',
+	'cashTransfer.descriptionHint':
+		'Opsional. Bila kosong, terisi "Transfer <kode asal> → <kode tujuan>". Tampil di kedua mutasi dan di jurnal.',
+	'cashTransfer.reference': 'Nomor referensi',
+	'cashTransfer.referenceHint':
+		'Opsional, misalnya nomor slip setoran. Tampil di kedua mutasi.',
+	'cashTransfer.sameAccount': 'Pilih akun tujuan yang berbeda dari akun asal.',
+	'cashTransfer.insufficient': 'Jumlah melebihi saldo akun asal.',
+	'cashTransfer.created': 'Dana berhasil dipindahkan',
+	/* M09-16: membatalkan mutasi manual yang salah (KF-K2) */
+	'cashBank.movementsHelp':
+		'Mutasi yang diposting ikut saldo. Mutasi manual atau pindah dana yang salah bisa dibatalkan dengan alasan (pindah dana sebagai satu pasangan); mutasi dari pembayaran, kuitansi, settlement, rekonsiliasi, atau pembayaran pajak dan gaji dibatalkan dari dokumennya.',
+	'cashBank.balanceAfterHint':
+		'Saldo akun tepat setelah mutasi ini diposting. Pembatalan kemudian mengembalikan saldo saat ini, tetapi tidak menulis ulang angka ini.',
+	'cashBank.status': 'Status',
+	'cashBank.status.draft': 'Draf',
+	'cashBank.status.posted': 'Diposting',
+	'cashBank.status.reversed': 'Dibatalkan',
+	'cashBank.statusHint.draft': 'Draf · belum masuk saldo.',
+	'cashBank.statusHint.posted':
+		'Diposting · ikut saldo akun. Langkah berikutnya: tidak ada; mutasi manual yang salah bisa dibatalkan dengan alasan.',
+	'cashBank.statusHint.reversed':
+		'Dibatalkan · tidak lagi ikut saldo; jurnalnya sudah dibalik. Langkah berikutnya: catat mutasi baru yang benar bila perlu.',
+	'cashBank.reversedDetail': 'Dibatalkan {{when}}. Alasan: {{reason}}',
+	'cashBank.reverse': 'Batalkan mutasi',
+	'cashBank.reverse.title': 'Batalkan mutasi {{code}}',
+	'cashBank.reverse.description':
+		'Jurnal pembalik diposting dan saldo akun dikembalikan. Pembatalan tidak bisa diurungkan; catat mutasi baru bila perlu.',
+	'cashBank.reverse.transferDescription':
+		'Ini salah satu kaki pindah dana: kedua kaki dibatalkan bersama, satu jurnal pembalik diposting, dan saldo kedua akun dikembalikan. Pembatalan tidak bisa diurungkan.',
+	'cashBank.reverse.confirm': 'Batalkan mutasi',
+	'cashBank.reverse.reasonHint':
+		'Wajib, {{min}} sampai {{max}} karakter. Jelaskan apa yang salah, misalnya nominal atau akun keliru.',
+	'cashBank.reverse.done': 'Mutasi dibatalkan',
+	'cashBank.source.payment': 'Pembayaran',
+	'cashBank.source.receipt': 'Kuitansi',
+	'cashBank.source.gatewaySettlement': 'Settlement gateway',
+	'cashBank.source.reconciliation': 'Rekonsiliasi bank',
+	'cashBank.source.taxPayment': 'Pembayaran pajak',
+	'cashBank.source.payrollPayment': 'Pembayaran gaji',
+	'cashBank.source.other': 'dokumen sumbernya',
+	'cashBank.source.cancelAt': 'Batalkan dari: {{source}}',
+	'cashBank.source.cancelAtHint':
+		'Mutasi ini dibuat oleh {{source}}. Batalkan dari dokumen tersebut supaya keduanya tetap sesuai.',
 	'accountType.bank': 'Bank',
 	'accountType.cash': 'Kas',
 	'accountType.ewallet': 'Dompet digital',

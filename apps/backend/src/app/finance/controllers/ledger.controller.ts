@@ -18,6 +18,8 @@ import {
 	cashBankMovementListQuerySchema,
 	cashBankSummaryQuerySchema,
 	cashBankMovementSchema,
+	cashBankTransferSchema,
+	cashBankReversalSchema,
 	journalEntryCreateSchema,
 	journalEntryListQuerySchema,
 	journalReversalCreateSchema,
@@ -461,7 +463,7 @@ export class LedgerController {
 				{ erp: { permission: ['journal:update'] }, detail: { description: 'Discards the unposted opening detail of a ledger' } },
 			)			/* ---------------- cash/bank (F3) ---------------- */
 			.get(
-				'/cash-bank-accounts',
+				'/cash-banks/accounts',
 				async ({ erp }) =>
 					ok(await cashBank.listAccounts(erp.organizationId)),
 				{
@@ -470,7 +472,7 @@ export class LedgerController {
 				},
 			)
 			.get(
-				'/cash-bank-accounts/:id',
+				'/cash-banks/accounts/:id',
 				async ({ params, erp }) =>
 					ok(
 						await cashBank.getAccount(
@@ -484,7 +486,7 @@ export class LedgerController {
 				},
 			)
 			.post(
-				'/cash-bank-accounts',
+				'/cash-banks/accounts',
 				async ({ body, erp, status }) =>
 					status(
 						201,
@@ -501,7 +503,7 @@ export class LedgerController {
 				},
 			)
 			.patch(
-				'/cash-bank-accounts/:id',
+				'/cash-banks/accounts/:id',
 				async ({ params, body, erp }) =>
 					ok(
 						await cashBank.updateAccount(
@@ -516,7 +518,7 @@ export class LedgerController {
 				},
 			)
 			.post(
-				'/cash-bank-transactions',
+				'/cash-banks/transactions',
 				async ({ body, erp, status }) =>
 					status(
 						201,
@@ -535,8 +537,28 @@ export class LedgerController {
 					},
 				},
 			)
+			.post(
+				'/cash-banks/transfers',
+				async ({ body, erp, status }) =>
+					status(
+						201,
+						created(
+							await cashBank.transfer(
+								ctxOf(erp),
+								cashBankTransferSchema.parse(body),
+							),
+						),
+					),
+				{
+					erp: { permission: ['cash_bank:create'] },
+					detail: {
+						description:
+							'Moves funds between two cash/bank accounts: one journal, an out movement on the source and an in movement on the destination (M09-15)',
+					},
+				},
+			)
 			.get(
-				'/cash-bank-transactions/summary',
+				'/cash-banks/transactions/summary',
 				async ({ query, erp }) =>
 					ok(
 						await cashBank.summary(
@@ -553,7 +575,7 @@ export class LedgerController {
 				},
 			)
 			.get(
-				'/cash-bank-transactions',
+				'/cash-banks/transactions',
 				async ({ query, erp }) =>
 					okPaginated(
 						await cashBank.listMovements({
@@ -564,6 +586,24 @@ export class LedgerController {
 				{
 					erp: { permission: ['cash_bank:read'] },
 					detail: { description: 'Paginated cash/bank movement ledger' },
+				},
+			)
+			.post(
+				'/cash-banks/transactions/:id/reverse',
+				async ({ params, body, erp }) =>
+					ok(
+						await cashBank.reverse(
+							ctxOf(erp),
+							ledgerIdParamSchema.parse(params).id,
+							cashBankReversalSchema.parse(body),
+						),
+					),
+				{
+					erp: { permission: ['cash_bank:reverse'] },
+					detail: {
+						description:
+							'Cancels a wrong manual movement with a reason (10-500 characters): mirrored journal, balance restored, audited. Movements of other documents are cancelled there (M09-16)',
+					},
 				},
 			);
 	}

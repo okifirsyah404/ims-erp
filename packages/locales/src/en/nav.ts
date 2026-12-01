@@ -171,6 +171,7 @@ const nav = {
 	'hint.taxPph21': 'PTKP, TER and Pasal 17 tables used by payroll',
 	'hint.taxCorrections': 'Signed corrections and evidence for verified tax records',
 	'hint.fixedAssets': 'Capitalize assets and run the monthly depreciation that posts the journal',
+	'hint.cashBank': 'Cash and bank accounts, their movements and balances; cancel a wrong manual movement with a reason',
 } as const;
 
 export default nav;

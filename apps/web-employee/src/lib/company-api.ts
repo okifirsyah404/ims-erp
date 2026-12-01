@@ -10,7 +10,7 @@ import { currentLanguage } from '@/i18n';
  * active. Any member may read the profile; saving needs `company:update`,
  * settings need `company:read` / `company:update`. Invoice bank accounts are no
  * longer part of the profile: they live in `finance.cash_bank_accounts`
- * (`/finance/cash-bank-accounts`, ADR-0024 Q19). Numbering is per module and has
+ * (`/finance/cash-banks/accounts`, ADR-0024 Q19). Numbering is per module and has
  * no endpoint here.
  */
 

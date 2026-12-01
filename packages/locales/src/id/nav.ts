@@ -167,6 +167,7 @@ const nav_: Record<keyof typeof nav, string> = {
 	'hint.taxPph21': 'Tabel PTKP, TER, dan Pasal 17 untuk penggajian',
 	'hint.taxCorrections': 'Koreksi bertanda dan bukti untuk catatan pajak terverifikasi',
 	'hint.fixedAssets': 'Kapitalisasi aset dan jalankan penyusutan bulanan yang memposting jurnal',
+	'hint.cashBank': 'Akun kas dan bank, mutasi, dan saldonya; batalkan mutasi manual yang salah dengan alasan',
 };
 
 export default nav_;

@@ -191,7 +191,7 @@ Each role is a closed grant set from `erpRoleGrants`; a member holding several r
 | `payment` | read, create, submit, approve, execute, reverse, export |
 | `bill` | read, create, record |
 | `expense_claim` | read, create, update, submit, approve, reject, cancel |
-| `cash_bank` | read, create, update, reconcile, export |
+| `cash_bank` | read, create, update, reverse, reconcile, export |
 | `chart_of_account` | read, create, update, archive |
 | `journal` | read, create, update, submit, approve, post, reverse, export |
 | `accounting_period` | read, create, close, reopen |
@@ -412,7 +412,7 @@ Each role is a closed grant set from `erpRoleGrants`; a member holding several r
 | `asset` | read |
 | `bill` | read, create, record |
 | `expense_claim` | read, create, update, submit, approve, reject, cancel |
-| `cash_bank` | read, create, update, reconcile, export |
+| `cash_bank` | read, create, update, reverse, reconcile, export |
 | `payroll_payment` | read, execute |
 | `employee` | read, read_private |
 | `payroll` | read, create, update, export |
@@ -518,7 +518,7 @@ App roles live on `user.role` and grant **no** organization permission; they onl
 
 ## Endpoints
 
-855 routes across 22 modules, read from `apps/backend/src/app/*/controllers` and the shared code-numbering controller. 0 route(s) could not be resolved statically.
+857 routes across 22 modules, read from `apps/backend/src/app/*/controllers` and the shared code-numbering controller. 0 route(s) could not be resolved statically.
 
 Columns: **Guard** is the check the route opts into; **Requirement** is every `resource:action` it needs (ALL must pass);
 **Who** lists the organization roles whose grants satisfy it (`owner` holds every ERP statement except `warehouse:*`, which is app-admin-only).
@@ -690,14 +690,16 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | GET | `/finance/ar/aging` | org member + permission | `payment:read` | `owner`, `finance` |
 | GET | `/finance/ar/write-offs` | org member + permission | `ar_write_off:read` | `owner`, `finance` |
 | POST | `/finance/bank-reconciliations/:id/items/:productId/match` | org member + permission | `cash_bank:reconcile` | `owner`, `finance` |
-| GET | `/finance/cash-bank-accounts` | org member + permission | `cash_bank:read` | `owner`, `finance` |
-| POST | `/finance/cash-bank-accounts` | org member + permission | `cash_bank:create` | `owner`, `finance` |
-| GET | `/finance/cash-bank-accounts/:id` | org member + permission | `cash_bank:read` | `owner`, `finance` |
-| PATCH | `/finance/cash-bank-accounts/:id` | org member + permission | `cash_bank:update` | `owner`, `finance` |
-| PUT | `/finance/cash-bank-accounts/:id/statement-mapping` | org member + permission | `cash_bank:reconcile` | `owner`, `finance` |
-| GET | `/finance/cash-bank-transactions` | org member + permission | `cash_bank:read` | `owner`, `finance` |
-| POST | `/finance/cash-bank-transactions` | org member + permission | `cash_bank:create` | `owner`, `finance` |
-| GET | `/finance/cash-bank-transactions/summary` | org member + permission | `cash_bank:read` | `owner`, `finance` |
+| GET | `/finance/cash-banks/accounts` | org member + permission | `cash_bank:read` | `owner`, `finance` |
+| POST | `/finance/cash-banks/accounts` | org member + permission | `cash_bank:create` | `owner`, `finance` |
+| GET | `/finance/cash-banks/accounts/:id` | org member + permission | `cash_bank:read` | `owner`, `finance` |
+| PATCH | `/finance/cash-banks/accounts/:id` | org member + permission | `cash_bank:update` | `owner`, `finance` |
+| PUT | `/finance/cash-banks/accounts/:id/statement-mapping` | org member + permission | `cash_bank:reconcile` | `owner`, `finance` |
+| GET | `/finance/cash-banks/transactions` | org member + permission | `cash_bank:read` | `owner`, `finance` |
+| POST | `/finance/cash-banks/transactions` | org member + permission | `cash_bank:create` | `owner`, `finance` |
+| POST | `/finance/cash-banks/transactions/:id/reverse` | org member + permission | `cash_bank:reverse` | `owner`, `finance` |
+| GET | `/finance/cash-banks/transactions/summary` | org member + permission | `cash_bank:read` | `owner`, `finance` |
+| POST | `/finance/cash-banks/transfers` | org member + permission | `cash_bank:create` | `owner`, `finance` |
 | GET | `/finance/close/checklist` | org member + permission | `accounting_period:close` | `owner`, `finance` |
 | GET | `/finance/code-numberings` | app admin, or org member + permission | `code_number:read` | app admin; `owner` |
 | PUT | `/finance/code-numberings/:codeType` | app admin, or org member + permission | `code_number:update` | app admin; `owner` |

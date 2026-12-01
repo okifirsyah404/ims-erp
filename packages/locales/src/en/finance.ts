@@ -343,6 +343,70 @@ const finance = {
 	'cashBank.movementDate': 'Transaction date',
 	'cashBank.accountsEmpty': 'No cash/bank accounts yet.',
 	'cashBank.movementsEmpty': 'No movements yet.',
+	'cashBank.account': 'Account',
+	'cashBank.accountColumnHint':
+		'Cash/bank account the movement belongs to. A fund transfer shows one row on each of its two accounts.',
+	'cashBank.transferBadge': 'Transfer',
+	'cashBank.transferBadgeHint':
+		'Fund transfer between two accounts. The paired row on the other account carries the same description.',
+	/* fund transfer between cash/bank accounts (M09-15) */
+	'cashTransfer.title': 'Transfer funds',
+	'cashTransfer.description':
+		'Move money between two of your cash/bank accounts, for example a cash deposit to the bank, a cash withdrawal or a petty cash top-up. It posts one journal entry, an out movement on the source and an in movement on the destination.',
+	'cashTransfer.from': 'From account',
+	'cashTransfer.fromHint':
+		'Required. An active account with a GL link; the amount cannot exceed its balance.',
+	'cashTransfer.fromBalance': 'Available balance: {{balance}}',
+	'cashTransfer.to': 'To account',
+	'cashTransfer.toHint':
+		'Required. Must differ from the source account and post to a different GL account.',
+	'cashTransfer.selectAccount': 'Choose an account',
+	'cashTransfer.dateHint':
+		'Required. Business date of the transfer; its accounting period must be open.',
+	'cashTransfer.amountHint': 'Required. More than Rp 0 and no more than the source balance.',
+	'cashTransfer.descriptionHint':
+		'Optional. Left empty, it becomes "Transfer <source code> → <destination code>". Shown on both movements and on the journal entry.',
+	'cashTransfer.reference': 'Reference number',
+	'cashTransfer.referenceHint':
+		'Optional, for example the deposit slip number. Shown on both movements.',
+	'cashTransfer.sameAccount': 'Choose a destination different from the source account.',
+	'cashTransfer.insufficient': 'The amount exceeds the source balance.',
+	'cashTransfer.created': 'Funds transferred',
+	/* M09-16: cancelling a wrong manual movement (KF-K2) */
+	'cashBank.movementsHelp':
+		'Posted movements count in the balance. A wrong manual movement or fund transfer can be cancelled with a reason (a transfer as one pair); movements of payments, receipts, settlements, reconciliation or tax and payroll payments are cancelled from their document.',
+	'cashBank.balanceAfterHint':
+		'Account balance right after this movement was posted. A later cancellation restores the current balance but does not rewrite this figure.',
+	'cashBank.status': 'Status',
+	'cashBank.status.draft': 'Draft',
+	'cashBank.status.posted': 'Posted',
+	'cashBank.status.reversed': 'Cancelled',
+	'cashBank.statusHint.draft': 'Draft · not in the balance yet.',
+	'cashBank.statusHint.posted':
+		'Posted · counts in the account balance. Next step: none; a wrong manual movement can be cancelled with a reason.',
+	'cashBank.statusHint.reversed':
+		'Cancelled · no longer counts in the balance; its journal was reversed. Next step: post a new, correct movement if needed.',
+	'cashBank.reversedDetail': 'Cancelled {{when}}. Reason: {{reason}}',
+	'cashBank.reverse': 'Cancel movement',
+	'cashBank.reverse.title': 'Cancel movement {{code}}',
+	'cashBank.reverse.description':
+		'A mirrored journal entry is posted and the account balance is restored. A cancellation cannot be undone; post a new movement if needed.',
+	'cashBank.reverse.transferDescription':
+		'This is one leg of a fund transfer: both legs are cancelled together, one mirrored journal entry is posted and both account balances are restored. A cancellation cannot be undone.',
+	'cashBank.reverse.confirm': 'Cancel movement',
+	'cashBank.reverse.reasonHint':
+		'Required, {{min}} to {{max}} characters. Explain what was wrong, e.g. wrong amount or wrong account.',
+	'cashBank.reverse.done': 'Movement cancelled',
+	'cashBank.source.payment': 'Payment',
+	'cashBank.source.receipt': 'Receipt',
+	'cashBank.source.gatewaySettlement': 'Gateway settlement',
+	'cashBank.source.reconciliation': 'Bank reconciliation',
+	'cashBank.source.taxPayment': 'Tax payment',
+	'cashBank.source.payrollPayment': 'Payroll payment',
+	'cashBank.source.other': 'its source document',
+	'cashBank.source.cancelAt': 'Cancel from: {{source}}',
+	'cashBank.source.cancelAtHint':
+		'This movement was created by {{source}}. Cancel it from that document so both stay consistent.',
 	'accountType.bank': 'Bank',
 	'accountType.cash': 'Cash',
 	'accountType.ewallet': 'E-wallet',

@@ -653,6 +653,22 @@ const api: Record<keyof typeof en, string> = {
 		'Transaksi kas/bank tidak ditemukan',
 	'accounting.cashBankInsufficientFunds':
 		'Saldo akun kas/bank tidak mencukupi',
+	'accounting.cashBankTransferSameAccount':
+		'Akun asal dan akun tujuan pindah dana harus berbeda',
+	'accounting.cashBankTransferSameLedger':
+		'Kedua akun tertaut ke akun buku besar yang sama; pindah dana di antara keduanya tidak menghasilkan jurnal',
+	'accounting.cashBankReversalReasonRequired':
+		'Membatalkan mutasi wajib disertai alasan 10 sampai 500 karakter',
+	'accounting.cashBankTransactionAlreadyReversed':
+		'Mutasi ini sudah dibatalkan',
+	'accounting.cashBankTransactionNotPosted':
+		'Hanya mutasi yang sudah diposting yang bisa dibatalkan',
+	'accounting.cashBankReverseFromSource':
+		'Mutasi ini dibuat oleh dokumen lain; batalkan dari dokumen tersebut',
+	'accounting.cashBankTransactionReconciled':
+		'Mutasi ini sudah dicocokkan di rekonsiliasi bank; hapus cocokannya dulu',
+	'accounting.journalReverseViaCashBank':
+		'Jurnal ini milik mutasi kas/bank; batalkan dari Kas & Bank atau dari dokumen sumbernya',
 
 	// Faktur & Piutang (F4)
 	'accounting.arAccountNotConfigured':
