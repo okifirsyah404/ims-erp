@@ -131,6 +131,8 @@ const common = {
 	'import.hint.products': 'Import products from the template; codes are generated. Opening stock is imported on the stock adjustment page.',
 	'import.hint.openingStock': 'Import opening stock of one warehouse: it becomes a draft adjustment that still needs approval.',
 	'import.hint.employees': 'Import employees from the template without a login; invite each one later from their page.',
+	'import.hint.accounts': 'Import accounts from the template. Codes already in the chart are refused, so the core accounts stay as they are.',
+	'import.hint.openingBalances': 'Import the opening balance per account as of the chosen date. The file replaces the draft rows; post the batch afterwards.',
 	'import.openingStockDraft': 'Draft adjustment {{code}} created; submit it for approval.',
 	'import.title': 'Import from a spreadsheet',
 	'import.hint': 'Use the template (.xlsx or .csv, at most 2 MB). If any row is wrong, nothing is imported.',
@@ -177,6 +179,10 @@ const common = {
 	'import.error.amountInvalid': 'invalid amount',
 	'import.error.salaryLocked': 'the summary is already approved',
 	'import.error.netNegative': 'deductions are larger than the pay',
+	'import.error.parentUnknown': 'unknown parent account code (use an existing account or a row above)',
+	'import.error.cashFlowInvalid': 'unknown cash flow category (operating, investing, financing)',
+	'import.error.accountUnknown': 'unknown account code',
+	'import.error.accountNotPostable': 'this account cannot hold a balance (header or inactive account)',
 } as const;
 
 export default common;

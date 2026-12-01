@@ -12,6 +12,57 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-01 - PH-IMPOR PR 1: finance opening imports (ERP-0239)
+
+**Scope.** Oki's PH-IMPOR, finance part, done by Dafrin; the entry points to
+L-12-D, whose shared import (`@shared/import`, web `ImportDialog`,
+`OpeningImportButton`) is reused. Branch `feat/erp-0239-ph-impor-finance`
+from `main` (`3b645492`). No schema change: `docs/database/` reviewed and
+unchanged. Gate 2 answered by Dafrin: two PRs (finance, then assets); an
+existing account code is a row error; the opening-balance import replaces the
+unposted drafts; assets are capitalized by the monthly depreciation run.
+
+**Changes.**
+- `FinanceOpeningImportService` (new): chart of accounts (code format, code
+  in the chart or repeated, name, type in English or Indonesian words, parent
+  from the chart or an earlier row, yes/no, cash-flow category; normal balance
+  from the type; one transaction; `chart_of_account.created` audited per
+  account) and opening balances (postable active account, one side, no
+  repeats; replaces the unposted drafts dated otherwise or not in the file;
+  refused once a batch is posted; totals returned).
+- `IOpeningBalanceRepository.upsertOpeningBalanceDraft`: the unique
+  `(account_id, as_of_date)` index counts soft-deleted rows, so the import
+  writes over the pair instead of insert-after-delete.
+- AR/AP opening: `.xlsx` template at `/subledger/template`; the import reads
+  `.xlsx` or `.csv` through `readRows` (header row dropped), an unreadable
+  file is the existing file error; row rules unchanged.
+- Routes `GET/POST /finance/ledger/accounts/import[/template]`
+  (`chart_of_account:create`), `GET /finance/ledger/opening-balances/import/template`
+  (`journal:read`), `POST /finance/ledger/opening-balances/import?asOfDate`
+  (`journal:create`); `role-permission.md` regenerated (872 routes).
+- Web: Import on Chart of accounts and Opening balances (date + Import),
+  `OPENING_IMPORTS.accounts/openingBalances`, upload query support; AR/AP
+  card downloads the Excel template and accepts `.xlsx`/`.csv`; locales en/id.
+- Tests: `test/finance/opening-import.test.ts` (new, 6); the AR/AP test
+  helper now writes the header row; two authorization tests register the new
+  token.
+
+**Checks.**
+- `bun test test/finance/opening-import.test.ts test/finance/opening-subledger.test.ts`: 11 pass.
+- `bun run test` (root): backend 2035, web-admin 274, web-employee 13,
+  locales 110, portal 70, landing 25, react-email 6, all pass.
+- `bun run lint`: 0 errors. tsc backend and web-admin clean.
+
+**UAT** `docs/adjustment/5-pengerjaan/uat/PH-IMPOR.md`, steps 1-4 Valid
+(Playwright with real .xlsx files): an account file with an existing code is
+refused naming row 4 and saves nothing; the fixed file adds three accounts
+with their levels; a wrong opening file is refused per row, the right one
+writes two balanced drafts; the AR/AP template downloads as Excel. Noted:
+the manual "remove a row, add the same account and date again" path can hit
+the same unique index (pre-existing, not changed).
+
+**Next.** PH-IMPOR PR 2: asset import.
+
 ## 2026-12-01 - PH-LAPHARIAN daily report card on the portal home (ERP-0238)
 
 **Scope.** Oki's PH-LAPHARIAN, done by Dafrin. The entry points to B-44's

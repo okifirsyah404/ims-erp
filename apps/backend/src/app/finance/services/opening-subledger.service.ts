@@ -5,6 +5,7 @@ import type { ExportedSupplierService } from '@app/supplier/services/exported-su
 import type { TOpeningBalanceSelect, TOpeningSubledgerItemSelect } from '@drizzle/schemas/finance.schema';
 import type { TTx } from '@drizzle/types';
 import { type ITransactionRunner, TRANSACTION_RUNNER_TOKEN } from '@providers/database/transaction-runner';
+import { readRows, templateWorkbook } from '@shared/import';
 import { inject, injectable } from 'tsyringe';
 import {
 	AP_OPEN_ITEM_REPOSITORY_TOKEN,
@@ -33,7 +34,6 @@ import {
 	OpeningSubledgerMismatchError,
 	OpeningSubledgerPostedError,
 } from '../errors/ledger.errors';
-import { csvCells } from '../utils/csv';
 import type { FinanceNumberingService } from './finance-numbering.service';
 import type { PostingRuleService } from './posting-rule.service';
 
@@ -122,9 +122,14 @@ export class OpeningSubledgerService {
 		return { ledgers, items };
 	}
 
-	template(ledger: TSubledger): string {
+	/** PH-IMPOR (NM-1): an Excel template with one example row. */
+	template(ledger: TSubledger): Promise<Uint8Array> {
 		const party = ledger === 'ar' ? 'kode_pelanggan' : 'kode_pemasok';
-		return `${party},nomor_dokumen,tanggal_dokumen,jatuh_tempo,sisa_rupiah\n`;
+		return templateWorkbook(
+			ledger === 'ar' ? 'Piutang awal' : 'Utang awal',
+			[party, 'nomor_dokumen', 'tanggal_dokumen', 'jatuh_tempo', 'sisa_rupiah'],
+			[[ledger === 'ar' ? 'CUS-0001' : 'SUP-0001', 'INV-2026-0099', '2026-11-20', '2026-12-20', '1.500.000']],
+		);
 	}
 
 	async import(
@@ -133,17 +138,15 @@ export class OpeningSubledgerService {
 		asOfDate: string,
 		file: unknown,
 	): Promise<TOpeningSubledgerImportResult> {
-		if (!(file instanceof File) || !file.name.toLowerCase().endsWith('.csv')) throw new OpeningSubledgerFileError('type');
+		// PH-IMPOR: the Excel template, or a CSV with the same columns.
+		if (!(file instanceof File) || !/\.(csv|xlsx)$/.test(file.name.toLowerCase())) throw new OpeningSubledgerFileError('type');
 		if (file.size === 0) throw new OpeningSubledgerFileError('empty');
 		if (file.size > MAX_BYTES) throw new OpeningSubledgerFileError('size');
 		if ((await this.items.list(ctx.organizationId, ledger)).some((item) => item.postedAt)) throw new OpeningSubledgerPostedError();
-		const lines = (await file.text())
-			.replace(/^﻿/, '')
-			.split(/\r?\n/)
-			.map((line, index) => ({ row: index + 1, line: line.trim() }))
-			.filter(({ line }) => line !== '');
-		// A header is a first line whose document date column is not a date.
-		if (lines[0] && !isDate(csvCells(lines[0].line)[2] ?? '')) lines.shift();
+		// The header row is dropped; rows keep their spreadsheet number.
+		const lines = await readRows(file).catch(() => {
+			throw new OpeningSubledgerFileError('type');
+		});
 		if (lines.length === 0) throw new OpeningSubledgerFileError('empty');
 		if (lines.length > MAX_ROWS) throw new OpeningSubledgerFileError('tooMany');
 
@@ -151,8 +154,8 @@ export class OpeningSubledgerService {
 		const rows: TOpeningSubledgerRow[] = [];
 		const seen = new Set<string>();
 		const parties = new Map<string, { id: string; name: string } | null>();
-		for (const { row, line } of lines) {
-			const [code = '', documentNumber = '', documentDate = '', dueDate = '', amountText = ''] = csvCells(line);
+		for (const { row, cells } of lines) {
+			const [code = '', documentNumber = '', documentDate = '', dueDate = '', amountText = ''] = cells.map((cell) => cell.trim());
 			const key = code.toUpperCase();
 			if (!parties.has(key)) {
 				const found =

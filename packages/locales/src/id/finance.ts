@@ -291,6 +291,8 @@ const finance: Record<keyof typeof en, string> = {
 	'opening.title': 'Saldo Awal',
 	'opening.description':
 		'Isi baris draf bebas, lalu posting seluruh batch sebagai SATU entri jurnal. Batch yang sudah diposting tidak dapat diubah.',
+	'opening.importHint': 'Impor saldo awal dari templat per tanggal ini; file mengganti baris draf.',
+	'opening.importDate': 'Tanggal saldo awal',
 	'opening.account': 'Akun',
 	'opening.asOf': 'Tanggal per',
 	'opening.debit': 'Saldo debit',
@@ -901,7 +903,7 @@ const finance: Record<keyof typeof en, string> = {
 	'openingSubledger.notTied': 'Tidak cocok',
 	'openingSubledger.posted': 'Sudah diposting',
 	'openingSubledger.template': 'Template',
-	'openingSubledger.import': 'Impor CSV',
+	'openingSubledger.import': 'Impor Excel/CSV',
 	'openingSubledger.discard': 'Buang',
 	'openingSubledger.imported': '{{count}} item diimpor',
 	'openingSubledger.rejected': 'Tidak ada yang diimpor. Perbaiki baris berikut lalu unggah ulang:',

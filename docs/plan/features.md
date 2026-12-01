@@ -1151,6 +1151,12 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   Verified: backend 1896, locales 110, lint 0 errors, tsc, seed twice.
   **Browser UAT not done.** Draft PR #222.
 
+- ERP-0239 PH-IMPOR finance opening imports (2026-12-01, **done**, branch
+  `feat/erp-0239-ph-impor-finance`): the chart of accounts and the opening
+  balance per account are imported from an Excel template, all rows or none,
+  with each wrong row named; the AR/AP opening template is Excel too. Asset
+  import follows in a second PR.
+
 - ERP-0238 PH-LAPHARIAN daily report card (2026-12-01, **done**, branch
   `feat/erp-0238-ph-lapharian`): the portal home shows whether today's
   daily report is filed (and when), with a button to fill it, and the missed
