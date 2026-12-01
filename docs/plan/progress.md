@@ -12,6 +12,122 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-01 - M09-18 freelance wage payment (ERP-0231) - browser UAT not run
+
+**Scope.** Oki's task M09-18 (KL-4). Branch
+`feat/erp-0231-m09-18-freelance-wage` from `origin/main` (`5e8ae7cd`).
+ERP-0231 was the next free number (ERP-0229 and ERP-0230 are used by the
+local M09-15 and M09-16 branches). Gate 2: a 14-question grill on 2026-12-01
+through opencode question; answers in
+`docs/adjustment/5-pengerjaan/uat/M09-18.md`. K12 checked in
+`docs/adjustment/2-keputusan` (one organization, `organization_id` kept and
+filled): the new HR table carries `organization_id` like its siblings.
+The task's file list was too narrow for the agreed design and was widened
+(recorded in the peta kode entry, "tambahan" rows).
+
+**Gate 1 / docs/database.** Read `docs.dbml` (payment allocations, project
+costs, human_resource salary records and work reports, module headers),
+`module-ownership.md` (HR, project, payment), `integrity-and-consistency.md`
+(unique keys), `data-dictionary.md` (payment allocation). Skipped
+`implementation-phases.md` (history only). `docs.dbml` edited first:
+`human_resource.freelance_wages` + `freelance_wage_days` (new, with the three
+intra-module refs), `payment_allocations.payable_type` + `freelance_wage`,
+`project.costs.category` + `labor`. Then the Drizzle schemas and the
+migration `20261201034753_erp0231_freelance_wage` (2 tables, 4 indexes,
+3 FKs, 2 CHECK replacements; inspected). `module-ownership.md`,
+`data-dictionary.md`, `integrity-and-consistency.md` updated;
+`logical-references.md` regenerated.
+
+**Changes.**
+- HR: `FreelanceWageService` (pay: wage + days + accrual + labor costs +
+  executed payment in one transaction; void: payment reversal, accrual
+  reversal, labor costs voided, days released), `FreelanceWageRepository`,
+  `ExportedFreelanceWageService` (repository-only `payable`/`markPaid`, so
+  payment and HR form no DI cycle), contract + zod schemas, errors
+  `hr.freelanceWage.*`. `FreelancePayService` marks paid days and returns
+  `paidDays`, `unpaidDays`, `unpaidAmount`, `wages`, `totalUnpaid`. Routes
+  `GET/POST /human-resources/freelance-pay/wages`,
+  `POST /human-resources/freelance-pay/wages/:id/void` (`payment:execute`
+  to pay and void, `payroll:read` to list) and the portal
+  `GET /human-resources/me/freelance-wages`.
+- finance: `FreelanceWageLedgerService` (Dr `freelance_wage_expense` per
+  project / Cr `freelance_wage_payable`, event
+  `payroll.freelance_wage_recorded`, and its reversal); new posting roles
+  with default accounts 5-1500 "Upah Tenaga Lepas Proyek" and 2-1610 "Utang
+  Upah Tenaga Lepas" (to be confirmed by Bella); cash movement counterpart
+  `freelance_wage_payable`; the month-end void of an executed payment refuses
+  a freelance wage payment. `posting.service.ts` unchanged.
+- payment: `PaymentService.payNow` (draft, allocation, self-approval audited,
+  execution inside the caller's transaction) and
+  `reverseFreelanceWagePayment` (mirrored cash movement on the payment date,
+  status `reversed`); `freelance_wage` validated (disbursement, exact amount,
+  wage `recorded`) and settled through HR's facade.
+- project: `ProjectLookupService.recordLaborCosts` / `voidLaborCosts`;
+  `ProjectService.voidCost` refuses a `labor` row (`projects.costLabor`); the
+  cost form cannot pick `labor` (`MANUAL_COST_CATEGORIES`).
+- shared money module: `times` and `splitEvenly` (dinero `multiply` /
+  `allocate`) for the daily amount and the even project split (ADR-0032).
+- web-admin: `components/finance/freelance-wage-payment-dialog.tsx` (new;
+  daily and lump-sum forms, RF-31 rules), the recap page gets Pay/Void, Paid
+  days and Still to pay columns with (i) hints, status tooltips, a How to use
+  panel; posting role/event lists; project cost card hides Void on labor rows.
+  web-employee: `/wages` page "Rekap upah", nav entry and crumb (PK-10 will
+  filter the entry by employment type), `routeTree.gen.ts` regenerated
+  (`vite build`).
+- Locales en/id: `api`, `finance`, `hr`, `projects`, `employee`, `nav`;
+  `locale-dead-keys.test.ts` declares the dynamic prefixes
+  `hr.freelanceWage.`, `hr:freelanceWage.status.`,
+  `hr:freelanceWage.statusHint.`, `finance:freelanceWage.methods.`.
+- Seeders (A-10): accounts 5-1500 and 2-1610 (with their default rules);
+  `freelance-wage-demo.seeder.ts` (new, dev only): Ade (`DEMO-M0918-ADE`,
+  daily Rp 200.000) with 5 accepted check-ins and daily reports on
+  23-27 November 2026 left unpaid for the UAT, a lump-sum freelancer whose
+  job (Rp 1.500.000, PRJ-DEMO-001) is paid through the real chain, and an
+  owner capital deposit of Rp 25.000.000 into BANK-BCA so payments have funds.
+- Tests: `test/finance/freelance-wage.test.ts` (new, 11), a labor-cost test
+  in `test/unit/project.service.test.ts`, `times`/`splitEvenly` in
+  `packages/common/test/money.test.ts`.
+- Docs: `role-permission.md` regenerated (855 routes); peta kode, UAT file,
+  `catatan-progres.md`, this file, `backlog.md`, `features.md`.
+
+**Checks.**
+- `bun test test/unit/project.service.test.ts test/unit/freelance-pay.service.test.ts test/unit/payment-gateway.test.ts test/finance/expense-flows.test.ts test/finance/freelance-wage.test.ts test/finance/ap-flows.test.ts test/finance/ar-flows.test.ts`: 85 pass.
+- `bun docs/database/gen-logical-references.ts`, then
+  `bun docs/database/validate-dbml.ts`: OK (215 tables, 0 cross-module refs,
+  0 drizzle parity drift, 0 column parity drift).
+- `bunx --bun drizzle-kit generate --name erp0231_freelance_wage`: one
+  migration, SQL inspected.
+- `bun run typecheck` (root, 6/6) and
+  `bunx tsc -p tsconfig.app.json --noEmit` (web-admin), `bunx tsc -b`
+  (web-employee): clean.
+- `bun run lint`: 0 errors (7/7); the warnings in touched files are older
+  lines (same code in `HEAD`).
+- `bun run test` (root): backend 1972, web-admin 269, locales 110, portal 70,
+  landing 25, employee 7, react-email 6; all pass after the dead-key
+  prefixes were declared (the first run failed 3 locale dead-key tests).
+  Backend tests need a local `apps/backend/.env` (config validation); one was
+  made from `.env.example` with dummy values, not committed, then deleted.
+- Throwaway database `ims_erp_m0918_tmp` on the dev Postgres (:15432), Redis
+  db 9/10: `drizzle-kit migrate` OK; seed 1 logged `Freelance wage demo
+  seeded deposits: 1, freelancers: 2, paidJobs: 1`, seed 2 `0, 0, 0`. A
+  temporary script (deleted) ran the UAT through the real services: Ade
+  5 valid days unpaid -> Pay -> wage paid Rp 1.000.000, project cost +Rp
+  1.000.000, portal list shows paid, second pay refused
+  (`hr.freelanceWage.nothingToPay`), void -> cost back to 0 and 5 days unpaid,
+  pay again OK. SQL: wage payable 2-1610 balance 0, BANK-BCA 22.500.000. The
+  database was dropped and Redis db 9/10 flushed afterwards.
+
+**UAT** `docs/adjustment/5-pengerjaan/uat/M09-18.md`: 7/7 Valid through
+tests and the throwaway database; **browser not run** on request. Peta kode
+stays 🔄, and becomes 🧪 after merge until the browser steps are seen.
+
+**Open.** Bella to confirm accounts 5-1500/2-1610; Dafrin to review the
+`labor` cost category (project module); M09-16 (cash/bank reversal) may later
+absorb `reverseFreelanceWagePayment`; PK-10 filters the portal menu.
+
+**Next.** Browser UAT of M09-18; then PK-10 (No 32), which now has the
+`/wages` page to show to freelancers only.
+
 ## 2026-12-01 - M06-14 one depreciation path (ERP-0228) - browser UAT not run
 
 **Scope.** Oki's task M06-14 (KF-A1), done by Dafrin with AI. Branch

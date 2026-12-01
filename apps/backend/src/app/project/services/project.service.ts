@@ -50,6 +50,7 @@ import {
 	ProjectChildNotFoundError,
 	ProjectCostEmployeeError,
 	ProjectCostVoidedError,
+	ProjectCostLaborError,
 	ProjectDatesError,
 	ProjectDealError,
 	ProjectEvidenceMissingError,
@@ -636,6 +637,11 @@ export class ProjectService {
 
 	async voidCost(ctx: TProjectContext, id: string, costId: string, reason: string): Promise<TCostSelect> {
 		await this.requireActive(ctx, id);
+		// M09-18: a labor cost belongs to a freelance wage; voiding it here would
+		// reverse HR's accrual and leave the wage paid.
+		if ((await this.repository.listCosts(id)).some((cost) => cost.id === costId && cost.category === 'labor')) {
+			throw new ProjectCostLaborError();
+		}
 		const posting = this.posting;
 		const voided =
 			this.transactions && posting

@@ -4262,7 +4262,7 @@ Table payment.payment_allocations {
   id uuid [pk, default: `uuidv7()`]
   organization_id text [note: "Logical reference to auth.organizations.id. Cross-module FK intentionally omitted. Validated through the Identity module contract."]
   payment_id uuid [not null]
-  payable_type text [not null, note: "sale_invoice, supplier_bill, employee_advance, expense_claim, expense_settlement, employee_salary_record (ADR-0024 Q18 polymorph rule)."]
+  payable_type text [not null, note: "sale_invoice, supplier_bill, employee_advance, expense_claim, expense_settlement, employee_salary_record, freelance_wage (ADR-0024 Q18 polymorph rule). M09-18: freelance_wage settles a human_resource.freelance_wages row in full (Dr Utang Upah Tenaga Lepas / Cr cash), checked through the Human Resource module contract."]
   payable_id text [not null]
   amount bigint [not null]
   allocated_at bigint [not null]
@@ -4275,7 +4275,7 @@ Table payment.payment_allocations {
     (payable_type, payable_id) [name: 'payment_allocations_payable_idx']
   }
   Checks {
-    `payable_type IN ('sale_invoice', 'supplier_bill', 'employee_advance', 'expense_claim', 'expense_settlement', 'employee_salary_record')`
+    `payable_type IN ('sale_invoice', 'supplier_bill', 'employee_advance', 'expense_claim', 'expense_settlement', 'employee_salary_record', 'freelance_wage')`
     `amount > 0`
   }
 }
@@ -4460,7 +4460,7 @@ Table project.evidence {
 Table project.costs {
   id uuid [pk, default: `uuidv7()`]
   project_id uuid [not null]
-  category text [not null, note: "B-48 (BP-5) adds meal and travel_ticket."]
+  category text [not null, note: "B-48 (BP-5) adds meal and travel_ticket. M09-18 adds labor: a freelance wage (human_resource.freelance_wages) charged to the project; written only through the Project module contract, never from the cost form, and not voidable from the project (the wage is voided instead)."]
   transport_kind text [note: "B-48 (BP-5): fuel, toll, parking or other; only on a transport cost."]
   employee_id uuid [note: "Logical reference to human_resource.employees.id. Cross-module FK intentionally omitted. Validated through the Human Resource module contract. B-48: the person the cost belongs to (per-person view); NULL for a project-wide cost."]
   cost_date date [not null]
@@ -4475,7 +4475,7 @@ Table project.costs {
   void_reason text
   payment_source text [not null, default: 'employee_claim', note: "Who paid (ERP-0141): employee_claim (owed to the employee, Cr claims payable), petty_cash or bank (Cr cash by method)."]
   reference varchar(100) [note: "Receipt or claim number; the UI warns on a duplicate within the project."]
-  journal_entry_id uuid [note: "Logical reference to finance.journal_entries.id. Cross-module FK intentionally omitted. Validated through the Finance module contract. Dr project COGS / Cr the payment source, posted with the cost (ERP-0141)."]
+  journal_entry_id uuid [note: "Logical reference to finance.journal_entries.id. Cross-module FK intentionally omitted. Validated through the Finance module contract. Dr project COGS / Cr the payment source, posted with the cost (ERP-0141). A labor row (M09-18) carries the wage's accrual journal posted by Human Resource and posts nothing itself."]
   created_at bigint [not null]
   updated_at bigint [not null]
   deleted_at bigint
@@ -4485,7 +4485,7 @@ Table project.costs {
     employee_id [name: 'costs_employee_id_idx']
   }
   Checks {
-    `category IN ('material', 'transport', 'accommodation', 'subcontract', 'meal', 'travel_ticket', 'other')`
+    `category IN ('material', 'transport', 'accommodation', 'subcontract', 'meal', 'travel_ticket', 'labor', 'other')`
     `transport_kind IS NULL OR (category = 'transport' AND transport_kind IN ('fuel', 'toll', 'parking', 'other'))`
     `amount > 0`
     `payment_source IN ('employee_claim', 'petty_cash', 'bank')`
@@ -5700,6 +5700,65 @@ Table human_resource.employee_salary_records {
   }
 }
 
+Table human_resource.freelance_wages {
+  id uuid [pk, default: `uuidv7()`]
+  organization_id text [note: "Logical reference to auth.organizations.id. Cross-module FK intentionally omitted. Validated through the Identity module contract."]
+  employee_id uuid [not null]
+  employee_name text [not null, note: "Snapshot."]
+  rate_type text [not null, note: "Snapshot of employees.freelance_rate_type: daily (rate x valid days of a period) or lump_sum (one job of one project)."]
+  period_from date [note: "Daily only: first business date of the recap period."]
+  period_to date [note: "Daily only: last business date of the recap period."]
+  valid_days integer [not null, default: 0, note: "Daily only: valid days paid (accepted site check-in + daily report, B-45), one freelance_wage_days row each."]
+  daily_rate bigint [note: "Daily only: snapshot of employees.freelance_daily_rate (IDR minor units)."]
+  project_id uuid [note: "Logical reference to project.projects.id. Cross-module FK intentionally omitted. Validated through the Project module contract. Lump sum only: the project of the job; a daily wage is split over the projects of its days."]
+  description varchar(300) [note: "Lump sum: the job paid (required). Daily: optional note."]
+  amount bigint [not null, note: "IDR minor units. Daily: valid_days x daily_rate."]
+  status text [not null, default: 'recorded', note: "recorded (accrued, payment pending) -> paid, or void. The pay action records and pays in one transaction."]
+  journal_entry_id uuid [note: "Logical reference to finance.journal_entries.id. Cross-module FK intentionally omitted. Validated through the Finance module contract. Accrual: Dr Upah Tenaga Lepas Proyek (per project) / Cr Utang Upah Tenaga Lepas."]
+  payment_id uuid [note: "Logical reference to payment.payments.id. Cross-module FK intentionally omitted. Validated through the Payment module contract. The disbursement (allocation payable_type freelance_wage) that paid it."]
+  paid_at bigint
+  voided_by text [note: "Logical reference to auth.users.id."]
+  voided_at bigint
+  void_reason text
+  created_by text [note: "Logical reference to auth.users.id."]
+  created_at bigint [not null]
+  updated_at bigint [not null]
+  deleted_at bigint
+  Note: "M09-18 (KL-4): a freelance wage finance pays from the B-45 recap, booked as a project cost and not as a payslip. Paying records the wage, posts the accrual, writes one project.costs labor row per project (through the Project module contract) and executes the payment, all in one transaction. Voiding a paid wage (with a reason) reverses the accrual and the cash movement (payment status reversed), voids its labor costs and frees its days. Corrected by voiding, never deleted."
+  Indexes {
+    employee_id [name: 'freelance_wages_employee_id_idx']
+    (organization_id, status) [name: 'freelance_wages_org_status_idx']
+  }
+  Checks {
+    `rate_type IN ('daily', 'lump_sum')`
+    `status IN ('recorded', 'paid', 'void')`
+    `amount > 0`
+    `valid_days >= 0`
+    `(rate_type = 'daily' AND period_from IS NOT NULL AND period_to IS NOT NULL AND period_to >= period_from AND daily_rate IS NOT NULL AND daily_rate > 0 AND valid_days > 0) OR (rate_type = 'lump_sum' AND project_id IS NOT NULL AND description IS NOT NULL)`
+    `status <> 'void' OR voided_at IS NOT NULL`
+  }
+}
+
+Table human_resource.freelance_wage_days {
+  id uuid [pk, default: `uuidv7()`]
+  freelance_wage_id uuid [not null]
+  employee_id uuid [not null]
+  work_date date [not null, note: "Valid working day paid (Jakarta business date)."]
+  amount bigint [not null, note: "The daily rate of that day (IDR minor units), split evenly over project_codes for the project costs."]
+  project_codes text [not null, note: "Comma-separated codes of the projects checked in at that day (snapshot shown on the recap)."]
+  created_at bigint [not null]
+  updated_at bigint [not null]
+  deleted_at bigint
+  Note: "M09-18: one valid day a daily freelance wage paid. One live row per employee and date, so a day is never paid twice; voiding the wage soft-deletes its days so they can be paid again."
+  Indexes {
+    (employee_id, work_date) [unique, name: 'freelance_wage_days_employee_date_uq', note: 'WHERE deleted_at IS NULL']
+    freelance_wage_id [name: 'freelance_wage_days_wage_id_idx']
+  }
+  Checks {
+    `amount > 0`
+  }
+}
+
 Table human_resource.schedules {
   id uuid [pk, default: `uuidv7()`]
   employee_id uuid [not null]
@@ -5771,6 +5830,9 @@ Ref: human_resource.employee_tasks.employee_id > human_resource.employees.id [de
 Ref: human_resource.employee_salaries.employee_id > human_resource.employees.id [delete: cascade]
 Ref: human_resource.employee_salary_records.employee_id > human_resource.employees.id [delete: restrict]
 Ref: human_resource.schedules.employee_id > human_resource.employees.id [delete: restrict]
+Ref: human_resource.freelance_wages.employee_id > human_resource.employees.id [delete: restrict]
+Ref: human_resource.freelance_wage_days.freelance_wage_id > human_resource.freelance_wages.id [delete: restrict]
+Ref: human_resource.freelance_wage_days.employee_id > human_resource.employees.id [delete: restrict]
 Ref: human_resource.work_reports.employee_id > human_resource.employees.id [delete: restrict]
 Ref: human_resource.work_report_photos.work_report_id > human_resource.work_reports.id [delete: restrict]
 Ref: human_resource.work_report_reviews.employee_id > human_resource.employees.id [delete: restrict]

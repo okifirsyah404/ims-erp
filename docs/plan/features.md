@@ -1151,6 +1151,20 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   Verified: backend 1896, locales 110, lint 0 errors, tsc, seed twice.
   **Browser UAT not done.** Draft PR #222.
 
+- ERP-0231 M09-18 freelance wage payment (2026-12-01, **in progress**,
+  branch `feat/erp-0231-m09-18-freelance-wage`): Finance pays a freelancer
+  from the freelance pay recap in one click. A daily freelancer is paid for
+  every valid day not paid yet (a day with two projects is split evenly), a
+  lump-sum freelancer per job of one project. The wage is booked as a
+  project cost (category "Freelance wages"), the payment is executed from the
+  chosen cash/bank account, and the recap marks the days paid so none is
+  paid twice. A wrong wage is voided with a reason: the money, the journal
+  and the project cost are reversed. The freelancer sees the wage and its
+  status in the employee portal (Rekap upah). Verified: backend 1972,
+  web-admin 269, locales 110, lint 0 errors, tsc, `validate-dbml` OK, seed
+  twice and the UAT scenario on a throwaway database. **Browser UAT not
+  done** (on request); accounts 5-1500/2-1610 to be confirmed by Bella.
+
 - ERP-0228 M06-14 one depreciation path (2026-12-01, **in progress**,
   branch `feat/erp-0228-m06-14-one-depreciation-path`): depreciation is
   recorded only by Finance → Fixed assets → Run depreciation, which posts the

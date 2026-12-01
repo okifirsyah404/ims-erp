@@ -23,6 +23,7 @@ import { Route as AuthedReportsRouteImport } from './routes/_authed.reports'
 import { Route as AuthedScheduleRouteImport } from './routes/_authed.schedule'
 import { Route as AuthedSignatureRouteImport } from './routes/_authed.signature'
 import { Route as AuthedTasksRouteImport } from './routes/_authed.tasks'
+import { Route as AuthedWagesRouteImport } from './routes/_authed.wages'
 import { Route as LoginIndexRouteImport } from './routes/login/index'
 import { Route as AuthedProjectsIndexRouteImport } from './routes/_authed.projects.index'
 import { Route as AuthedProjectsProjectIdRouteImport } from './routes/_authed.projects.$projectId'
@@ -96,6 +97,11 @@ const AuthedTasksRoute = AuthedTasksRouteImport.update({
   path: '/tasks',
   getParentRoute: () => AuthedRoute,
 } as any)
+const AuthedWagesRoute = AuthedWagesRouteImport.update({
+  id: '/wages',
+  path: '/wages',
+  getParentRoute: () => AuthedRoute,
+} as any)
 const LoginIndexRoute = LoginIndexRouteImport.update({
   id: '/login/',
   path: '/login/',
@@ -126,6 +132,7 @@ export interface FileRoutesByFullPath {
   '/schedule': typeof AuthedScheduleRoute
   '/signature': typeof AuthedSignatureRoute
   '/tasks': typeof AuthedTasksRoute
+  '/wages': typeof AuthedWagesRoute
   '/login/': typeof LoginIndexRoute
   '/projects/$projectId': typeof AuthedProjectsProjectIdRoute
   '/projects/': typeof AuthedProjectsIndexRoute
@@ -142,6 +149,7 @@ export interface FileRoutesByTo {
   '/schedule': typeof AuthedScheduleRoute
   '/signature': typeof AuthedSignatureRoute
   '/tasks': typeof AuthedTasksRoute
+  '/wages': typeof AuthedWagesRoute
   '/': typeof AuthedIndexRoute
   '/login': typeof LoginIndexRoute
   '/projects/$projectId': typeof AuthedProjectsProjectIdRoute
@@ -162,6 +170,7 @@ export interface FileRoutesById {
   '/_authed/schedule': typeof AuthedScheduleRoute
   '/_authed/signature': typeof AuthedSignatureRoute
   '/_authed/tasks': typeof AuthedTasksRoute
+  '/_authed/wages': typeof AuthedWagesRoute
   '/_authed/': typeof AuthedIndexRoute
   '/login/': typeof LoginIndexRoute
   '/_authed/projects/$projectId': typeof AuthedProjectsProjectIdRoute
@@ -183,6 +192,7 @@ export interface FileRouteTypes {
     | '/schedule'
     | '/signature'
     | '/tasks'
+    | '/wages'
     | '/login/'
     | '/projects/$projectId'
     | '/projects/'
@@ -199,6 +209,7 @@ export interface FileRouteTypes {
     | '/schedule'
     | '/signature'
     | '/tasks'
+    | '/wages'
     | '/'
     | '/login'
     | '/projects/$projectId'
@@ -218,6 +229,7 @@ export interface FileRouteTypes {
     | '/_authed/schedule'
     | '/_authed/signature'
     | '/_authed/tasks'
+    | '/_authed/wages'
     | '/_authed/'
     | '/login/'
     | '/_authed/projects/$projectId'
@@ -329,6 +341,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedTasksRouteImport
       parentRoute: typeof AuthedRoute
     }
+    '/_authed/wages': {
+      id: '/_authed/wages'
+      path: '/wages'
+      fullPath: '/wages'
+      preLoaderRoute: typeof AuthedWagesRouteImport
+      parentRoute: typeof AuthedRoute
+    }
     '/login/': {
       id: '/login/'
       path: '/login'
@@ -380,6 +399,7 @@ interface AuthedRouteChildren {
   AuthedScheduleRoute: typeof AuthedScheduleRoute
   AuthedSignatureRoute: typeof AuthedSignatureRoute
   AuthedTasksRoute: typeof AuthedTasksRoute
+  AuthedWagesRoute: typeof AuthedWagesRoute
   AuthedIndexRoute: typeof AuthedIndexRoute
 }
 
@@ -396,6 +416,7 @@ const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedScheduleRoute: AuthedScheduleRoute,
   AuthedSignatureRoute: AuthedSignatureRoute,
   AuthedTasksRoute: AuthedTasksRoute,
+  AuthedWagesRoute: AuthedWagesRoute,
   AuthedIndexRoute: AuthedIndexRoute,
 }
 

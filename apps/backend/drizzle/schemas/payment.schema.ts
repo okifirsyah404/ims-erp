@@ -99,6 +99,8 @@ export const PAYABLE_TYPES = [
 	'expense_claim',
 	'expense_settlement',
 	'employee_salary_record',
+	/** M09-18 (KL-4): a freelance wage (human_resource.freelance_wages), paid in full. */
+	'freelance_wage',
 ] as const;
 export type PayableType = (typeof PAYABLE_TYPES)[number];
 
@@ -315,7 +317,7 @@ export const paymentAllocations = paymentSchema.table(
 		),
 		check(
 			'payment_allocations_payable_type_check',
-			sql`payable_type IN ('sale_invoice', 'supplier_bill', 'employee_advance', 'expense_claim', 'expense_settlement', 'employee_salary_record')`,
+			sql`payable_type IN ('sale_invoice', 'supplier_bill', 'employee_advance', 'expense_claim', 'expense_settlement', 'employee_salary_record', 'freelance_wage')`,
 		),
 		check('payment_allocations_amount_check', sql`amount > 0`),
 	],

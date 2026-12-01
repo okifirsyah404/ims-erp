@@ -19,13 +19,14 @@ export const TASK_STATUSES = ['todo', 'in_progress', 'done'] as const;
 export type TTaskStatus = (typeof TASK_STATUSES)[number];
 export const EVIDENCE_KINDS = ['testing', 'training', 'bast', 'photo', 'other'] as const;
 export type TEvidenceKind = (typeof EVIDENCE_KINDS)[number];
+/** Categories the cost form offers; `labor` (M09-18) comes only from a freelance wage. */
 export const COST_CATEGORIES = ['material', 'transport', 'accommodation', 'subcontract', 'meal', 'travel_ticket', 'other'] as const;
 /** B-48 (BP-5): what a transport cost was for. */
 export const TRANSPORT_KINDS = ['fuel', 'toll', 'parking', 'other'] as const;
 export type TTransportKind = (typeof TRANSPORT_KINDS)[number];
 /** B-48: the person of a cost (`null` = project-wide). */
 export type TCostPerson = { id: string; code: string; name: string };
-export type TCostCategory = (typeof COST_CATEGORIES)[number];
+export type TCostCategory = (typeof COST_CATEGORIES)[number] | 'labor';
 
 export const PROJECT_STATUS_VARIANT: Record<TProjectStatus, 'default' | 'secondary' | 'outline'> = {
 	active: 'default',

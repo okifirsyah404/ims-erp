@@ -1,22 +1,39 @@
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
+import { Info } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Badge } from '@ims-erp/ui/components/badge';
+import { Button } from '@ims-erp/ui/components/button';
 import { DatePicker } from '@ims-erp/ui/components/date-picker';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@ims-erp/ui/components/table';
 import { DataTableCard } from '@/components/data-table/data-table-card';
 import { EmptyState, ErrorState } from '@/components/empty-state';
+import { FreelanceWagePaymentDialog } from '@/components/finance/freelance-wage-payment-dialog';
+import { ReasonDialog } from '@/components/finance/reason-dialog';
 import { SectionSkeleton } from '@/components/page-skeleton';
+import { toast } from '@/components/toast';
 import { formatBusinessDate, formatIdr, todayBusinessDate } from '@/lib/format';
-import { freelancePayQueryOptions } from '@/lib/hr-records-api';
+import {
+	FREELANCE_WAGE_STATUS_VARIANT,
+	freelancePayQueryOptions,
+	type TFreelancePayRow,
+	type TFreelanceWageBrief,
+	voidFreelanceWage,
+} from '@/lib/hr-records-api';
+import { usePermission } from '@/lib/use-permission';
 
 /**
  * `/hr/freelance-pay` — freelance pay recap (B-45, KL-4): per freelance
- * employee, the valid working days of a period (accepted site check-ins;
- * the daily report joins the rule with B-44) and, for a daily freelancer,
- * the amount due. Paying is finance's (M09-18).
+ * employee, the valid working days of a period (accepted site check-in and
+ * that day's daily report) and, for a daily freelancer, the amount due.
+ *
+ * @remarks
+ * M09-18: finance (`payment.execute`) pays from here — Bayar records the
+ * wage, books it as a project cost and executes the payment — and voids a
+ * paid wage with a reason. Days already paid are marked and never paid
+ * twice; HR and the owner only read.
  */
 export const Route = createFileRoute('/_authed/hr/freelance-pay/')({
 	component: FreelancePayPage,
@@ -25,19 +42,60 @@ export const Route = createFileRoute('/_authed/hr/freelance-pay/')({
 /** First day of the month of a business date. */
 const monthStart = (date: string) => `${date.slice(0, 8)}01`;
 
+/** A column header with an (i) hint read on hover (RF-30). */
+function HintedHead({ label, hint, className }: { label: string; hint: string; className?: string }) {
+	return (
+		<TableHead className={className}>
+			<span className='inline-flex items-center gap-1' title={hint}>
+				{label}
+				<Info className='size-3 text-muted-foreground' aria-hidden />
+				<span className='sr-only'>{hint}</span>
+			</span>
+		</TableHead>
+	);
+}
+
 function FreelancePayPage() {
 	const { t, i18n } = useTranslation(['hr', 'common']);
+	const queryClient = useQueryClient();
+	const canPay = usePermission('payment.execute');
 	const today = todayBusinessDate();
 	const [from, setFrom] = useState(monthStart(today));
 	const [to, setTo] = useState(today);
+	const [paying, setPaying] = useState<TFreelancePayRow | null>(null);
+	const [voiding, setVoiding] = useState<TFreelanceWageBrief | null>(null);
 	const valid = from !== '' && to !== '' && from <= to;
 	const recap = useQuery({ ...freelancePayQueryOptions(from, to), enabled: valid });
+
+	const voidWage = useMutation({
+		mutationFn: ({ id, reason }: { id: string; reason: string }) => voidFreelanceWage(id, reason),
+		onSuccess: () => {
+			toast.success(t('hr:freelancePay.voided'));
+			void queryClient.invalidateQueries({ queryKey: ['hr', 'freelance-pay'] });
+			void queryClient.invalidateQueries({ queryKey: ['payments'] });
+			void queryClient.invalidateQueries({ queryKey: ['projects'] });
+			setVoiding(null);
+		},
+		onError: (error: Error) => toast.error(error.message),
+	});
+
+	/** Daily: something valid left to pay; lump sum: always payable per job. */
+	const payable = (row: TFreelancePayRow) => (row.rateType === 'daily' ? row.unpaidDays > 0 && row.dailyRate !== null : row.rateType === 'lump_sum');
 
 	return (
 		<div className='flex flex-col gap-6'>
 			<div>
 				<h1 className='font-semibold text-2xl tracking-tight'>{t('hr:freelancePay.title')}</h1>
 				<p className='text-muted-foreground text-sm'>{t('hr:freelancePay.description')}</p>
+			</div>
+			<div className='rounded-md border bg-muted/40 p-3 text-sm'>
+				<p className='font-medium'>{t('hr:freelancePay.howTo.title')}</p>
+				<ol className='mt-1 list-decimal space-y-0.5 pl-5 text-muted-foreground'>
+					<li>{t('hr:freelancePay.howTo.step1')}</li>
+					<li>{t('hr:freelancePay.howTo.step2')}</li>
+					<li>{t('hr:freelancePay.howTo.step3')}</li>
+					<li>{t('hr:freelancePay.howTo.step4')}</li>
+				</ol>
 			</div>
 			<div className='flex flex-wrap items-end gap-3'>
 				<DatePicker className='w-44' aria-label={t('hr:freelancePay.from')} value={from} onChange={setFrom} />
@@ -57,19 +115,20 @@ function FreelancePayPage() {
 							<TableRow>
 								<TableHead>{t('hr:freelancePay.employee')}</TableHead>
 								<TableHead>{t('hr:freelancePay.rate')}</TableHead>
-								<TableHead className='text-right' title={t('hr:freelancePay.checkInDaysHint')}>
-									{t('hr:freelancePay.checkInDays')}
-								</TableHead>
-								<TableHead className='text-right' title={t('hr:freelancePay.validDaysHint')}>
-									{t('hr:freelancePay.validDays')}
-								</TableHead>
+								<HintedHead className='text-right' label={t('hr:freelancePay.checkInDays')} hint={t('hr:freelancePay.checkInDaysHint')} />
+								<HintedHead className='text-right' label={t('hr:freelancePay.validDays')} hint={t('hr:freelancePay.validDaysHint')} />
+								<HintedHead className='text-right' label={t('hr:freelancePay.paidDays')} hint={t('hr:freelancePay.paidDaysHint')} />
 								<TableHead className='text-right'>{t('hr:freelancePay.amount')}</TableHead>
+								<HintedHead className='text-right' label={t('hr:freelancePay.unpaid')} hint={t('hr:freelancePay.unpaidHint')} />
+								<TableHead className='text-right'>
+									<span className='sr-only'>{t('common:action.actions')}</span>
+								</TableHead>
 							</TableRow>
 						</TableHeader>
 						<TableBody>
 							{recap.data.rows.map((row) => (
 								<TableRow key={row.employeeId}>
-									<TableCell className='min-w-56 max-w-md whitespace-normal'>
+									<TableCell className='min-w-56 max-w-md whitespace-normal align-top'>
 										<div className='font-medium'>{row.name}</div>
 										<div className='text-muted-foreground text-xs'>
 											{row.employeeCode}
@@ -82,35 +141,88 @@ function FreelancePayPage() {
 										{row.days.length > 0 && (
 											<div className='mt-1 text-muted-foreground text-xs'>
 												{row.days
-													.map((day) => `${formatBusinessDate(day.date, i18n.language)} (${day.projects.join(', ')})`)
+													.map(
+														(day) =>
+															`${formatBusinessDate(day.date, i18n.language)} (${day.projects.join(', ')})${day.paid ? ` ✓ ${t('hr:freelancePay.dayPaid')}` : ''}`,
+													)
 													.join(' · ')}
 											</div>
 										)}
+										{row.wages.length > 0 && (
+											<ul className='mt-2 space-y-1 text-xs'>
+												{row.wages.map((wage) => (
+													<li key={wage.id} className='flex flex-wrap items-center gap-2'>
+														<Badge variant={FREELANCE_WAGE_STATUS_VARIANT[wage.status]} title={t(`hr:freelanceWage.statusHint.${wage.status}`)}>
+															{t(`hr:freelanceWage.status.${wage.status}`)}
+														</Badge>
+														<span>
+															{formatIdr(wage.amount)} ·{' '}
+															{wage.rateType === 'daily'
+																? t('hr:freelanceWage.dailyLine', { days: wage.validDays })
+																: (wage.description ?? '')}
+														</span>
+														{wage.status === 'void' && wage.voidReason && (
+															<span className='text-muted-foreground'>({wage.voidReason})</span>
+														)}
+														{canPay && wage.status === 'paid' && (
+															<Button type='button' size='sm' variant='ghost' className='h-6 px-2' onClick={() => setVoiding(wage)}>
+																{t('hr:freelanceWage.void')}
+															</Button>
+														)}
+													</li>
+												))}
+											</ul>
+										)}
 									</TableCell>
-									<TableCell>
+									<TableCell className='align-top'>
 										{row.rateType === 'daily' && row.dailyRate !== null
 											? t('hr:freelanceRate.dailyAmount', { amount: formatIdr(row.dailyRate) })
 											: row.rateType
 												? t(`hr:freelanceRate.${row.rateType}`)
 												: '—'}
 									</TableCell>
-									<TableCell className='text-right'>{row.checkInDays}</TableCell>
-									<TableCell className='text-right'>{row.validDays}</TableCell>
-									<TableCell className='text-right'>
+									<TableCell className='text-right align-top'>{row.checkInDays}</TableCell>
+									<TableCell className='text-right align-top'>{row.validDays}</TableCell>
+									<TableCell className='text-right align-top'>{row.paidDays}</TableCell>
+									<TableCell className='text-right align-top'>
 										{row.amount !== null ? formatIdr(row.amount) : <span className='text-muted-foreground text-xs'>{t('hr:freelancePay.perJob')}</span>}
+									</TableCell>
+									<TableCell className='text-right align-top'>
+										{row.unpaidAmount !== null ? formatIdr(row.unpaidAmount) : <span className='text-muted-foreground text-xs'>{t('hr:freelancePay.perJob')}</span>}
+									</TableCell>
+									<TableCell className='text-right align-top'>
+										{canPay && payable(row) && (
+											<Button type='button' size='sm' onClick={() => setPaying(row)}>
+												{t('hr:freelanceWage.pay')}
+											</Button>
+										)}
 									</TableCell>
 								</TableRow>
 							))}
 						</TableBody>
 						<TableFooter>
 							<TableRow>
-								<TableCell colSpan={4}>{t('hr:freelancePay.total')}</TableCell>
+								<TableCell colSpan={5}>{t('hr:freelancePay.total')}</TableCell>
 								<TableCell className='text-right'>{formatIdr(recap.data.totalAmount)}</TableCell>
+								<TableCell className='text-right'>{formatIdr(recap.data.totalUnpaid)}</TableCell>
+								<TableCell />
 							</TableRow>
 						</TableFooter>
 					</Table>
 				)}
 			</DataTableCard>
+			{!canPay && <p className='text-muted-foreground text-xs'>{t('hr:freelancePay.payByFinance')}</p>}
+			{paying && <FreelanceWagePaymentDialog row={paying} from={from} to={to} onClose={() => setPaying(null)} />}
+			{voiding && (
+				<ReasonDialog
+					title={t('hr:freelanceWage.voidTitle')}
+					description={t('hr:freelanceWage.voidHint')}
+					confirmLabel={t('hr:freelanceWage.void')}
+					submitting={voidWage.isPending}
+					onConfirm={(reason) => voidWage.mutate({ id: voiding.id, reason })}
+					onClose={() => setVoiding(null)}
+				/>
+			)}
 		</div>
 	);
 }

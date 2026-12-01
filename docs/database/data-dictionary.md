@@ -583,7 +583,7 @@ The supplier master is in `supplier`, not here.
 | Term | Meaning |
 |---|---|
 | payment | **the** money movement of the ERP. One ledger, both directions (`direction in|out`), channel `manual` or `gateway` (the former gateway payments merged in, ADR-0024 Q18). |
-| payment allocation | the polymorphic allocation of one payment to a payable (`sale_invoice`, `supplier_bill`, `employee_advance`, `expense_claim`, `expense_settlement`, `employee_salary_record`). |
+| payment allocation | the polymorphic allocation of one payment to a payable (`sale_invoice`, `supplier_bill`, `employee_advance`, `expense_claim`, `expense_settlement`, `employee_salary_record`, `freelance_wage` - M09-18). |
 | gateway | a provider configuration (`xendit`, `singapay`, `fake`); secrets are write-only and sealed. |
 
 ### Project (`project`, absorbs leads, licensing and warranty)

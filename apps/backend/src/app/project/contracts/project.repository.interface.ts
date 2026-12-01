@@ -113,4 +113,6 @@ export interface IProjectRepository {
 	voidCost(projectId: string, costId: string, actorUserId: string, reason: string, tx?: unknown): Promise<TCostSelect | null>;
 	/** Stamps the journal a cost posted (ERP-0141). */
 	setCostJournal(costId: string, journalEntryId: string, tx?: unknown): Promise<void>;
+	/** M09-18: voids the live labor costs of a freelance wage (found by its accrual journal). */
+	voidLaborCostsByJournal(journalEntryId: string, actorUserId: string, reason: string, tx?: unknown): Promise<number>;
 }

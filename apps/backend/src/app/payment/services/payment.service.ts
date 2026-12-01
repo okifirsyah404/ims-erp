@@ -1,4 +1,6 @@
-import type { TEmployeePayableType } from '@app/finance/contracts/ledger-settlement.port';
+import type { TEmployeePayableType, TSettlementCounterpartRole } from '@app/finance/contracts/ledger-settlement.port';
+import { EXPORTED_FREELANCE_WAGE_SERVICE_TOKEN } from '@app/human-resource/constants/di';
+import type { ExportedFreelanceWageService } from '@app/human-resource/services/exported-freelance-wage.service';
 import { inject, injectable } from 'tsyringe';
 import { EXPORTED_TAX_SERVICE_TOKEN } from '@app/tax/constants/di';
 import type { ExportedTaxService } from '@app/tax/services/exported-tax.service';
@@ -36,16 +38,25 @@ import {
 const EMPLOYEE_PAYABLES: readonly TEmployeePayableType[] = ['expense_claim', 'employee_advance', 'expense_settlement'];
 
 /** The cash counterpart of a payment's allocations; mixing kinds is refused (ERP-0144). */
-function counterpartFor(types: string[]): 'claim_payable' | 'employee_advance' | undefined {
+function counterpartFor(types: string[]): TSettlementCounterpartRole | undefined {
 	const kinds = new Set(
 		types.map((type) =>
-			type === 'employee_advance' ? 'employee_advance' : type === 'expense_claim' || type === 'expense_settlement' ? 'claim_payable' : 'ledger',
+			type === 'employee_advance'
+				? 'employee_advance'
+				: type === 'expense_claim' || type === 'expense_settlement'
+					? 'claim_payable'
+					: type === 'freelance_wage'
+						? 'freelance_wage_payable'
+						: 'ledger',
 		),
 	);
 	if (kinds.size > 1) throw new PaymentAllocationMixedError();
 	const [kind] = [...kinds];
-	return kind === 'ledger' ? undefined : (kind as 'claim_payable' | 'employee_advance');
+	return kind === 'ledger' ? undefined : (kind as TSettlementCounterpartRole);
 }
+
+/** Jakarta business date of now (`YYYY-MM-DD`). */
+const jakartaToday = () => new Date(Date.now() + 7 * 3_600_000).toISOString().slice(0, 10);
 
 const PAYMENT_SIDE: Record<TCreatePaymentInput['paymentType'], 'receivable' | 'payable'> = {
 	receipt: 'receivable',
@@ -65,6 +76,9 @@ export class PaymentService implements IPaymentService {
 		private readonly taxes?: Pick<ExportedTaxService, 'findTax' | 'recordWithholding'>,
 		/** M09-3 (OB7, P7-1): every transition is audited; no second checker is required. */
 		@inject(PAYMENT_AUDIT_WRITER_TOKEN) private readonly audit?: Pick<AuditWriter, 'record'>,
+		/** M09-18: freelance wages are validated and settled through HR's contract. */
+		@inject(EXPORTED_FREELANCE_WAGE_SERVICE_TOKEN)
+		private readonly wages?: Pick<ExportedFreelanceWageService, 'payable' | 'markPaid'>,
 	) {}
 
 	async get(organizationId: string, id: string): Promise<TPaymentSelect> {
@@ -89,7 +103,81 @@ export class PaymentService implements IPaymentService {
 		return created;
 	}
 
-	private async insertDraft(ctx: TPaymentActionContext, input: TCreatePaymentInput): Promise<TPaymentSelect> {
+	/**
+	 * M09-18: the one-click payment of a freelance wage. Draft, allocations,
+	 * approval and execution run inside the caller's transaction, so the wage,
+	 * its accrual and the cash movement commit together.
+	 */
+	async payNow(
+		ctx: TPaymentActionContext,
+		input: TCreatePaymentInput,
+		allocations: TAllocationInput[],
+		tx: unknown,
+	): Promise<TPaymentSelect> {
+		const outer = tx as TTx;
+		const draft = await this.insertDraft(ctx, input, outer);
+		await this.validateAllocations(ctx.organizationId, input.paymentType, input.amount, allocations, outer);
+		await this.repo.syncAllocations(ctx.organizationId, draft.id, allocations, outer);
+		const now = new Date();
+		await this.repo.update(
+			ctx.organizationId,
+			draft.id,
+			{ status: 'approved', submittedAt: now, approvedBy: ctx.actorUserId, approvedAt: now },
+			outer,
+		);
+		const executed = await this.executeInTx(ctx, draft.id, outer);
+		await this.record(ctx, 'payment.created', draft, {
+			allocations: allocations.map((a) => ({ payableType: a.payableType, payableId: a.payableId, amount: a.amount })),
+		});
+		await this.record(ctx, 'payment.approved', executed, { self_approved: true });
+		await this.record(ctx, 'payment.executed', executed);
+		return executed;
+	}
+
+	/**
+	 * M09-18: reverses an executed freelance wage payment inside the caller's
+	 * transaction (the wage void). The mirrored cash movement puts the money
+	 * back into the account against the wage payable; the payment becomes
+	 * `reversed`. Any other payment is refused here.
+	 */
+	async reverseFreelanceWagePayment(ctx: TPaymentActionContext, id: string, reason: string, tx: unknown): Promise<TPaymentSelect> {
+		const outer = tx as TTx;
+		const payment = await this.mustFind(ctx.organizationId, id, outer);
+		if (payment.status !== 'executed' || !payment.cashBankAccountId) throw new PaymentInvalidTransitionError();
+		const allocations = await this.repo.listAllocations(ctx.organizationId, payment.id, outer);
+		if (allocations.length === 0 || allocations.some((allocation) => allocation.payableType !== 'freelance_wage')) {
+			throw new PaymentInvalidTransitionError();
+		}
+		await this.settlement.postCashMovement(
+			{
+				organizationId: ctx.organizationId,
+				actorUserId: ctx.actorUserId,
+				cashBankAccountId: payment.cashBankAccountId,
+				side: 'payable',
+				counterpartRole: 'freelance_wage_payable',
+				direction: 'in',
+				amount: payment.amount,
+				// Same date as the payment, like the accrual's reversal while its
+				// period is open: the wage and its payment leave that month together.
+				businessDate: payment.paymentDate ?? jakartaToday(),
+				description: `Void of payment ${payment.code}: ${reason}`.slice(0, 500),
+				referenceNumber: payment.code,
+				sourceType: 'payment_void',
+				sourceId: payment.id,
+			},
+			outer,
+		);
+		const reversed = await this.repo.update(
+			ctx.organizationId,
+			payment.id,
+			{ status: 'reversed', voidedAt: new Date(), voidReason: reason },
+			outer,
+		);
+		await this.record(ctx, 'payment.voided', reversed ?? payment, { reason, previousStatus: 'executed', reversed: true });
+		return reversed ?? payment;
+	}
+
+	private async insertDraft(ctx: TPaymentActionContext, input: TCreatePaymentInput, outerTx?: TTx): Promise<TPaymentSelect> {
 		const withholding = input.withholding ?? null;
 		if (withholding) {
 			// ERP-0140: only a supplier disbursement withholds, never all of it.
@@ -97,7 +185,7 @@ export class PaymentService implements IPaymentService {
 			const tax = this.taxes ? await this.taxes.findTax(ctx.organizationId, withholding.taxId) : null;
 			if (!tax || tax.taxType !== 'pph') throw new PaymentWithholdingError();
 		}
-		return this.database.transaction(async (tx) => {
+		return this.inTx(outerTx, async (tx) => {
 			const code = await this.numbering.next('payment', {
 				date: new Date(`${input.paymentDate}T12:00:00+07:00`),
 				tx,
@@ -198,8 +286,13 @@ export class PaymentService implements IPaymentService {
 		return executed;
 	}
 
-	private executeInTx(ctx: TPaymentActionContext, id: string): Promise<TPaymentSelect> {
-		return this.database.transaction(async (tx) => {
+	/** Joins the caller's transaction when given, or opens one. */
+	private inTx<T>(outerTx: TTx | undefined, work: (tx: TTx) => Promise<T>): Promise<T> {
+		return outerTx ? work(outerTx) : this.database.transaction(work);
+	}
+
+	private executeInTx(ctx: TPaymentActionContext, id: string, outerTx?: TTx): Promise<TPaymentSelect> {
+		return this.inTx(outerTx, async (tx) => {
 			const payment = await this.mustFind(ctx.organizationId, id, tx);
 			if (payment.status !== 'approved') throw new PaymentInvalidTransitionError();
 			if (!payment.cashBankAccountId) throw new PaymentCashAccountRequiredError();
@@ -224,6 +317,8 @@ export class PaymentService implements IPaymentService {
 					await this.applyBillAllocation(ctx.organizationId, allocation.payableId, allocation.amount, tx);
 				} else if (allocation.payableType === 'sale_invoice') {
 					await this.applyInvoiceAllocation(ctx.organizationId, allocation.payableId, allocation.amount, tx);
+				} else if (allocation.payableType === 'freelance_wage' && this.wages) {
+					await this.wages.markPaid(ctx.organizationId, allocation.payableId, payment.id, tx);
 				} else if (EMPLOYEE_PAYABLES.includes(allocation.payableType as TEmployeePayableType)) {
 					await this.settlement.applyEmployeePayable(
 						ctx.organizationId,
@@ -367,6 +462,13 @@ export class PaymentService implements IPaymentService {
 		// payable or advances), because it posts one cash movement.
 		counterpartFor(allocations.map((a) => a.payableType));
 		for (const allocation of allocations) {
+			// M09-18: a freelance wage is disbursed in full, once, while recorded.
+			if (allocation.payableType === 'freelance_wage') {
+				const target = expectsPayable && this.wages ? await this.wages.payable(organizationId, allocation.payableId, tx) : null;
+				if (!target) throw new PaymentTargetNotIssuedError();
+				if (allocation.amount !== target.outstanding) throw new PaymentOverAllocationError();
+				continue;
+			}
 			if (EMPLOYEE_PAYABLES.includes(allocation.payableType as TEmployeePayableType)) {
 				const target = await this.settlement.findEmployeePayable(
 					organizationId,

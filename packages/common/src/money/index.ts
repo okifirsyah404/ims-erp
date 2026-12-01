@@ -8,7 +8,7 @@
  * through this module so the rule "sen in storage, rupiah on screen" lives in
  * one place. Arithmetic is done by dinero.js on integers, never on floats.
  */
-import { dinero, halfUp, toDecimal, toSnapshot, transformScale, type Dinero } from 'dinero.js';
+import { allocate, dinero, halfUp, multiply, toDecimal, toSnapshot, transformScale, type Dinero } from 'dinero.js';
 import { IDR } from 'dinero.js/currencies';
 
 /** The only currency of the ERP. */
@@ -49,6 +49,33 @@ export function rupiah(whole: number): number {
 		throw new RangeError(`rupiah() takes whole rupiah, got ${whole}`);
 	}
 	return minorOf(dinero({ amount: whole, currency: IDR, scale: 0 }));
+}
+
+/**
+ * Minor units × a whole count (days, units): `times(20_000_000, 5)` is
+ * `100_000_000` sen.
+ *
+ * @throws RangeError when `count` is not a safe integer.
+ */
+export function times(minor: number, count: number): number {
+	if (!Number.isSafeInteger(count)) {
+		throw new RangeError(`times() takes a whole count, got ${count}`);
+	}
+	return minorOf(multiply(idr(minor), count));
+}
+
+/**
+ * Splits minor units into `parts` near-equal shares that add up exactly to
+ * the total; the leftover sen go to the first shares (M09-18: a freelance
+ * day's rate over the projects of that day).
+ *
+ * @throws RangeError when `parts` is not a positive integer.
+ */
+export function splitEvenly(minor: number, parts: number): number[] {
+	if (!Number.isSafeInteger(parts) || parts < 1) {
+		throw new RangeError(`splitEvenly() takes a positive count, got ${parts}`);
+	}
+	return allocate(idr(minor), Array.from({ length: parts }, () => 1)).map(minorOf);
 }
 
 const CANONICAL = /^(-)?(\d*)(?:\.(\d*))?$/;

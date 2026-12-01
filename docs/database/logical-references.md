@@ -64,10 +64,10 @@ Table customer.customers {
 
 | Metric | Value |
 |---|---|
-| Logical reference columns | 224 |
+| Logical reference columns | 228 |
 | Distinct targets | 31 |
 | Cross-module `Ref:` declarations | 0 |
-| Intra-module `Ref:` declarations | 173 |
+| Intra-module `Ref:` declarations | 176 |
 
 Counts are re-derived on every run of `validate-dbml.ts`, which parses
 `docs.dbml` with `@dbml/core` and fails the run if a `Ref:` crosses a module
@@ -77,20 +77,20 @@ boundary. This document is regenerated with `gen-logical-references.ts`.
 
 | Target | Owner | Referring columns |
 |---|---|---|
-| `auth.organizations.id` | Identity | 64 |
+| `auth.organizations.id` | Identity | 65 |
 | `auth.users.id` | Identity | 33 |
 | `product.products.id` | Product | 16 |
 | `customer.customers.id` | Customer | 13 |
+| `project.projects.id` | Project | 12 |
 | `human_resource.employees.id` | Human Resource | 11 |
-| `project.projects.id` | Project | 11 |
 | `location.villages.id` | Location | 8 |
 | `warehouse.warehouse_storages.id` | Warehouse | 8 |
 | `warehouse.warehouses.id` | Warehouse | 8 |
 | `customer.companies.id` | Customer | 7 |
 | `document.documents.id` | Document | 6 |
 | `supplier.companies.id` | Supplier | 6 |
-| `payment.payments.id` | Payment | 4 |
-| `finance.journal_entries.id` | Finance | 3 |
+| `payment.payments.id` | Payment | 5 |
+| `finance.journal_entries.id` | Finance | 4 |
 | `sale.invoices.id` | Sale | 3 |
 | `inventory.items.id` | Inventory | 2 |
 | `inventory.movements.id` | Inventory | 2 |
@@ -111,7 +111,7 @@ boundary. This document is regenerated with `gen-logical-references.ts`.
 
 ## The 31 targets in full
 
-### `auth.organizations.id` - owner Identity, 64 referring columns
+### `auth.organizations.id` - owner Identity, 65 referring columns
 
 - `finance.account_balances`  ->  `organization_id`
 - `finance.accounting_periods`  ->  `organization_id`
@@ -147,6 +147,7 @@ boundary. This document is regenerated with `gen-logical-references.ts`.
 - `finance.supplier_bill_items`  ->  `organization_id`
 - `finance.supplier_bills`  ->  `organization_id`
 - `human_resource.employees`  ->  `organization_id`
+- `human_resource.freelance_wages`  ->  `organization_id`
 - `human_resource.work_report_reviews`  ->  `organization_id`
 - `human_resource.work_reports`  ->  `organization_id`
 - `inventory.stock_adjustment_items`  ->  `organization_id`
@@ -249,6 +250,21 @@ boundary. This document is regenerated with `gen-logical-references.ts`.
 - `sale.returns`  ->  `customer_id`
 - `ticket.tickets`  ->  `customer_id`
 
+### `project.projects.id` - owner Project, 12 referring columns
+
+- `finance.employee_advances`  ->  `project_id`
+- `finance.expense_claims`  ->  `project_id`
+- `finance.expense_settlement_items`  ->  `project_id`
+- `finance.expense_settlements`  ->  `project_id`
+- `finance.journal_lines`  ->  `project_id`
+- `finance.project_budgets`  ->  `project_id`
+- `human_resource.freelance_wages`  ->  `project_id`
+- `human_resource.work_reports`  ->  `project_id`
+- `inventory.borrowing_items`  ->  `project_id`
+- `procurement.purchase_orders`  ->  `project_id`
+- `sale.invoices`  ->  `project_id`
+- `ticket.tickets`  ->  `project_id`
+
 ### `human_resource.employees.id` - owner Human Resource, 11 referring columns
 
 - `finance.cash_bank_accounts`  ->  `employee_id`
@@ -262,20 +278,6 @@ boundary. This document is regenerated with `gen-logical-references.ts`.
 - `project.kpi_evaluations`  ->  `employee_id`
 - `project.site_assignments`  ->  `employee_id`
 - `project.site_attendances`  ->  `employee_id`
-
-### `project.projects.id` - owner Project, 11 referring columns
-
-- `finance.employee_advances`  ->  `project_id`
-- `finance.expense_claims`  ->  `project_id`
-- `finance.expense_settlement_items`  ->  `project_id`
-- `finance.expense_settlements`  ->  `project_id`
-- `finance.journal_lines`  ->  `project_id`
-- `finance.project_budgets`  ->  `project_id`
-- `human_resource.work_reports`  ->  `project_id`
-- `inventory.borrowing_items`  ->  `project_id`
-- `procurement.purchase_orders`  ->  `project_id`
-- `sale.invoices`  ->  `project_id`
-- `ticket.tickets`  ->  `project_id`
 
 ### `location.villages.id` - owner Location, 8 referring columns
 
@@ -338,16 +340,18 @@ boundary. This document is regenerated with `gen-logical-references.ts`.
 - `procurement.purchase_orders`  ->  `supplier_company_id`
 - `procurement.purchase_returns`  ->  `supplier_company_id`
 
-### `payment.payments.id` - owner Payment, 4 referring columns
+### `payment.payments.id` - owner Payment, 5 referring columns
 
 - `finance.employee_advances`  ->  `payment_id`
 - `finance.expense_claims`  ->  `payment_id`
 - `finance.expense_settlements`  ->  `payment_id`
+- `human_resource.freelance_wages`  ->  `payment_id`
 - `sale.receipts`  ->  `payment_id`
 
-### `finance.journal_entries.id` - owner Finance, 3 referring columns
+### `finance.journal_entries.id` - owner Finance, 4 referring columns
 
 - `human_resource.employee_salary_records`  ->  `journal_entry_id`
+- `human_resource.freelance_wages`  ->  `journal_entry_id`
 - `procurement.purchase_returns`  ->  `journal_entry_id`
 - `project.costs`  ->  `journal_entry_id`
 

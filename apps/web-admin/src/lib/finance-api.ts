@@ -427,6 +427,8 @@ export const POSTING_ROLES = [
 	'bad_debt_expense',
 	'retained_earnings',
 	'income_tax_expense',
+	'freelance_wage_expense',
+	'freelance_wage_payable',
 ] as const;
 export type TPostingRole = (typeof POSTING_ROLES)[number];
 
@@ -452,6 +454,7 @@ export const POSTING_EVENT_TYPES = [
 	'finance.tax_paid',
 	'payroll.approved',
 	'payroll.paid',
+	'payroll.freelance_wage_recorded',
 	'finance.advance_settled',
 	'finance.asset_capitalized',
 	'finance.asset_depreciated',

@@ -16,6 +16,7 @@ import type { EmployeeAdvanceService } from '../services/employee-advance.servic
 import type { IOpeningSubledgerRepository } from '../contracts/opening-subledger.contract';
 import type { OpeningSubledgerService } from '../services/opening-subledger.service';
 import type { PayrollLedgerService } from '../services/payroll-ledger.service';
+import type { FreelanceWageLedgerService } from '../services/freelance-wage-ledger.service';
 /**
  * DI tokens for the accounting module (tax + ledger slices).
  *
@@ -190,6 +191,9 @@ export const TAX_LEDGER_SERVICE_TOKEN: InjectionToken<TaxLedgerService> = Symbol
 
 /** The payroll journal posted by Human Resource (ERP-0138). */
 export const PAYROLL_LEDGER_SERVICE_TOKEN: InjectionToken<PayrollLedgerService> = Symbol('PAYROLL_LEDGER_SERVICE');
+
+/** The freelance wage accrual posted by Human Resource (M09-18). */
+export const FREELANCE_WAGE_LEDGER_SERVICE_TOKEN: InjectionToken<FreelanceWageLedgerService> = Symbol('FREELANCE_WAGE_LEDGER_SERVICE');
 
 /** Sub-ledger opening balances (ERP-0142). */
 export const OPENING_SUBLEDGER_REPOSITORY_TOKEN: InjectionToken<IOpeningSubledgerRepository> = Symbol('OPENING_SUBLEDGER_REPOSITORY');

@@ -44,6 +44,7 @@ const projects = {
 	'costCategory.subcontract': 'Subcontractor',
 	'costCategory.meal': 'Meals',
 	'costCategory.travel_ticket': 'Travel ticket',
+	'costCategory.labor': 'Freelance wages',
 	'transportKind.fuel': 'Fuel',
 	'transportKind.toll': 'Toll',
 	'transportKind.parking': 'Parking',

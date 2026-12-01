@@ -381,6 +381,23 @@ export class ProjectRepository implements IProjectRepository {
 		return row ?? null;
 	}
 
+	async voidLaborCostsByJournal(journalEntryId: string, actorUserId: string, reason: string, tx?: unknown): Promise<number> {
+		const now = new Date();
+		const rows = await ((tx as TTx | undefined) ?? this.database)
+			.update(costs)
+			.set({ voidedBy: actorUserId, voidedAt: now, voidReason: reason, updatedAt: now })
+			.where(
+				and(
+					eq(costs.journalEntryId, journalEntryId),
+					eq(costs.category, 'labor'),
+					isNull(costs.deletedAt),
+					isNull(costs.voidedAt),
+				),
+			)
+			.returning({ id: costs.id });
+		return rows.length;
+	}
+
 	async setCostJournal(costId: string, journalEntryId: string, tx?: unknown): Promise<void> {
 		await ((tx as TTx | undefined) ?? this.database)
 			.update(costs)

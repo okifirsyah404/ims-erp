@@ -57,6 +57,10 @@ export const POSTING_ROLES = [
 	'retained_earnings',
 	// ERP-0153: income tax expense, split out by the closed-period profit contract.
 	'income_tax_expense',
+	// M09-18 (KL-4): a freelance wage is a project labour cost, not payroll;
+	// accrued when finance pays it from the recap, settled by the payment.
+	'freelance_wage_expense',
+	'freelance_wage_payable',
 ] as const;
 export type TPostingRole = (typeof POSTING_ROLES)[number];
 
@@ -83,6 +87,8 @@ export const POSTING_EVENT_TYPES = [
 	'finance.tax_paid',
 	'payroll.approved',
 	'payroll.paid',
+	// M09-18: the accrual of a freelance wage (per project).
+	'payroll.freelance_wage_recorded',
 	'finance.advance_settled',
 	'finance.asset_capitalized',
 	'finance.asset_depreciated',
@@ -105,6 +111,8 @@ export const LEGACY_ROLE_MAP = {
 	inventory: 'inventory',
 	claimPayable: 'claim_payable',
 	employeeAdvance: 'employee_advance',
+	// M09-18: the counterpart of a freelance wage payment's cash movement.
+	freelanceWagePayable: 'freelance_wage_payable',
 } as const satisfies Record<string, TPostingRole>;
 export type TLegacyPostingRole = keyof typeof LEGACY_ROLE_MAP;
 
@@ -153,4 +161,7 @@ export const DEFAULT_POSTING_RULE_CODES: Partial<Record<TPostingRole, string>> =
 	bad_debt_expense: '6-2600',
 	retained_earnings: '3-2000',
 	income_tax_expense: '8-3000',
+	// M09-18: proposed accounts, to be confirmed by Bella (posting rules can remap them).
+	freelance_wage_expense: '5-1500',
+	freelance_wage_payable: '2-1610',
 };

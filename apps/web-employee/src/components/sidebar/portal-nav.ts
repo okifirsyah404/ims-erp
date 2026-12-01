@@ -5,6 +5,7 @@ import {
 	ClipboardList,
 	FileText,
 	FolderKanban,
+	HandCoins,
 	House,
 	NotebookPen,
 	Timer,
@@ -82,6 +83,9 @@ export const portalNavSections: TPortalNavSection[] = [
 			// Payroll only: the employee's own profile is reached from the
 			// account menu in the header (`NavUser`), not from the rail.
 			{ titleKey: 'item.payroll', url: '/payslips', icon: Wallet, phase: 'c' },
+			// M09-18 (KL-4): a freelancer's wages and whether they are paid.
+			// PK-10 shows it to freelancers only (placement / employment type).
+			{ titleKey: 'item.freelanceWages', url: '/wages', icon: HandCoins, phase: 'c' },
 		],
 	},
 ];

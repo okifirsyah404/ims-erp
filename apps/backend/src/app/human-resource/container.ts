@@ -1,6 +1,9 @@
 import { WorkReportRepository } from './repositories/work-report.repository';
 import { WorkReportService } from './services/work-report.service';
 import { FreelancePayService } from './services/freelance-pay.service';
+import { FreelanceWageRepository } from './repositories/freelance-wage.repository';
+import { FreelanceWageService } from './services/freelance-wage.service';
+import { ExportedFreelanceWageService } from './services/exported-freelance-wage.service';
 import type { DependencyContainer } from 'tsyringe';
 import { HumanResourceCodeNumberingRepository } from './repositories/code-numbering.repository';
 import { HumanResourceNumberingService } from './services/human-resource-numbering.service';
@@ -55,6 +58,9 @@ import {
 	SALARY_REPOSITORY_TOKEN,
 	SALARY_SERVICE_TOKEN,
 	FREELANCE_PAY_SERVICE_TOKEN,
+	FREELANCE_WAGE_REPOSITORY_TOKEN,
+	FREELANCE_WAGE_SERVICE_TOKEN,
+	EXPORTED_FREELANCE_WAGE_SERVICE_TOKEN,
 	WORK_REPORT_REPOSITORY_TOKEN,
 	WORK_REPORT_SERVICE_TOKEN,
 	SCHEDULE_REPOSITORY_TOKEN,
@@ -136,6 +142,10 @@ export function registerHumanResource(container: DependencyContainer): void {
 	container.register(WORK_REPORT_SERVICE_TOKEN, { useClass: WorkReportService });
 	// B-45 (KL-4): freelance pay recap.
 	container.register(FREELANCE_PAY_SERVICE_TOKEN, { useClass: FreelancePayService });
+	// M09-18 (KL-4): freelance wages paid from the recap, and the facade payment settles them through.
+	container.register(FREELANCE_WAGE_REPOSITORY_TOKEN, { useClass: FreelanceWageRepository });
+	container.register(FREELANCE_WAGE_SERVICE_TOKEN, { useClass: FreelanceWageService });
+	container.register(EXPORTED_FREELANCE_WAGE_SERVICE_TOKEN, { useClass: ExportedFreelanceWageService });
 
 	// Employee work schedule (ERP-0118).
 	container.register(SCHEDULE_REPOSITORY_TOKEN, { useClass: ScheduleRepository });

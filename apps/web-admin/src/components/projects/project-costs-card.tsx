@@ -167,7 +167,8 @@ export function ProjectCostsCard({ project }: { project: TProjectDetail & { cost
 								label: t('projects:costs.void'),
 								icon: Ban,
 								destructive: true,
-								hidden: !(active && canRecord && !row.original.voidedAt),
+								// M09-18: a labor cost is voided with its freelance wage, not here.
+								hidden: !(active && canRecord && !row.original.voidedAt && row.original.category !== 'labor'),
 								onSelect: () => {
 									const reason = window.prompt(t('projects:costs.voidReason'));
 									if (reason?.trim()) {
