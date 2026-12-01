@@ -1587,14 +1587,32 @@ Validation, toast and cache invalidation unchanged. Implemented; browser: dialog
 
 ## M11 Bonuses and Investors
 
+### in-progress
+- ERP-0248 M11-4 investor schema (2026-12-02, **in progress**, branch
+  `feat/erp-0248-m11-4-investor-schema`): ADR-0033 brings back an `investor`
+  schema (10 tables, company-wide): investors, capital / loan / project-fund
+  agreements, deposits and withdrawals that investors request from the portal
+  and the owner approves, flat loan schedules, the global profit-sharing
+  settings (monthly to yearly, one pool split by average daily capital, reserve
+  and a minimum cash balance with the excess deferred), sharing periods and
+  lines, project-fund settlements and published reports. Four proposed
+  accounts (2-2200, 2-2300, 5-1600, 8-4000) and seven posting roles; demo
+  investors Budi and Sari with real journals. Schema, seed and tests only:
+  no screen or route yet (M11-5 to M11-7). Verified on a throwaway database
+  (migrate, seed twice, CHECKs refuse bad rows).
+
 ### planned
-- Recipients + capital register — T13. Evidence: dbml `investor` only.
-- Approval + payment history, manual bonus summary — T13. Evidence: dbml only.
-- Investor portal dashboard — T29, ERP-0023. Evidence: none.
+- Investor register, funds, withdrawals and loan installments — M11-5
+  (ERP-0248 schema ready). Evidence: schema + seed only.
+- Profit sharing per period (global frequency, pool, reserve, cash minimum)
+  — M11-6, T13. Evidence: schema + settings seed only.
+- Investor portal dashboard, invitation type `investor` — M11-7, T29,
+  ERP-0023. Evidence: none.
 - Data permissions + investor exports — T30, ERP-0023. Evidence: none.
 
 ### blocked
-- Profit/reserve/share scheme — T13. Needs scheme from the owner.
+- Project-fund margin rule detail (which contract value and costs) — needs
+  the owner (IV-16) and a project margin contract from Dafrin (M11-6).
 
 ## M12 Reports and Access Rights
 

@@ -61,6 +61,15 @@ export const POSTING_ROLES = [
 	// accrued when finance pays it from the recap, settled by the payment.
 	'freelance_wage_expense',
 	'freelance_wage_payable',
+	// M11-4 (ADR-0033): investor funds and profit sharing. Accounts proposed,
+	// to be confirmed by Bella; posting rules can remap them.
+	'investor_capital',
+	'investor_loan_payable',
+	'investor_project_fund',
+	'investor_loan_return_expense',
+	'project_fund_share_expense',
+	'profit_distribution',
+	'profit_share_payable',
 ] as const;
 export type TPostingRole = (typeof POSTING_ROLES)[number];
 
@@ -93,6 +102,10 @@ export const POSTING_EVENT_TYPES = [
 	'finance.asset_capitalized',
 	'finance.asset_depreciated',
 	'finance.asset_disposed',
+	// M11-4: money received from an investor (the counterpart of the cash movement).
+	'investor.capital_received',
+	'investor.loan_received',
+	'investor.project_fund_received',
 ] as const;
 export type TPostingEventType = (typeof POSTING_EVENT_TYPES)[number];
 
@@ -164,4 +177,12 @@ export const DEFAULT_POSTING_RULE_CODES: Partial<Record<TPostingRole, string>> =
 	// M09-18: proposed accounts, to be confirmed by Bella (posting rules can remap them).
 	freelance_wage_expense: '5-1500',
 	freelance_wage_payable: '2-1610',
+	// M11-4: proposed accounts, to be confirmed by Bella.
+	investor_capital: '3-1000',
+	investor_loan_payable: '2-2200',
+	investor_project_fund: '2-2300',
+	investor_loan_return_expense: '8-4000',
+	project_fund_share_expense: '5-1600',
+	profit_distribution: '3-4000',
+	profit_share_payable: '2-1900',
 };

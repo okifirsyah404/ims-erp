@@ -78,11 +78,11 @@ else is _proposed_: verify before claiming it works. Full list with outcomes:
   needs data it does not have, add a repository method, not a query.
   Cross-module access goes through the owning module's exported contract or
   service via DI token, never another module's repository.
-- **Schema segregation (ADR-0024, ADR-0026).** 20 Postgres schemas (`auth`,
+- **Schema segregation (ADR-0024, ADR-0026, ADR-0033).** 21 Postgres schemas (`auth`,
   `location`, `company`, `customer`, `supplier`, `product`, `warehouse`,
   `inventory`, `sale`, `procurement`, `finance`, `tax`, `payment`, `project`,
   `ticket`, `human_resource`, `document`, `notification`, `audit`,
-  `automation`) and 199 tables; each
+  `automation`, `investor`) and 227 tables (`validate-dbml.ts`, 2026-12-02); each
   business module owns exactly one of them. Two exceptions are by design: the
   `user` and `organization` backend modules both live in the `auth` schema
   because Better Auth owns those tables (the standalone `organization` *schema*
@@ -94,7 +94,9 @@ else is _proposed_: verify before claiming it works. Full list with outcomes:
   contract methods are in `docs/database/module-ownership.md`. Removed modules
   (`accounting`, `aftersales`, `assets`, `catalog`, `code-number`, `crm`,
   `licensing`, `portal`) and the schemas `organization`, `payroll`, `approval`,
-  `budgeting`, `investor`, `commerce` must not be reintroduced; **pending exceptions:** decision IV-1 (M11 investor module, ADR in task M11-4) reintroduces an investor schema and decision PP-8 (B-38) adds a `website` schema, each only through its ADR; pre-refactor docs that mention them are
+  `budgeting`, `commerce` must not be reintroduced. The `investor` schema came
+  back through ADR-0033 (decision IV-1, task M11-4: company-wide, no
+  `organization_id`); **pending exception:** decision PP-8 (B-38) adds a `website` schema, only through its ADR; pre-refactor docs that mention them are
   historical and say so.
 - **Cross-module references are nullable.** A column that points at another
   module's table (including `auth`) is a plain nullable id column - no
@@ -224,7 +226,7 @@ the same change); a backend-only move is an incomplete change.
 Creating, updating, or deleting a feature module — and any backend feature
 work that adds or changes endpoints, services, repositories, Drizzle schemas,
 or migrations — passes through two gates **before** code and one **after** it.
-The schema contract is 199 tables across 20 schemas; nobody holds it in their
+The schema contract is 227 tables across 21 schemas; nobody holds it in their
 head, and inventing a column or a cross-module link is the most expensive
 mistake available here.
 

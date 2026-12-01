@@ -1,6 +1,6 @@
 Project "ENTRAGATE ERP" {
   database_type: 'PostgreSQL'
-  Note: "Canonical persistence contract for ENTRAGATE ERP (ADR-0024 baseline v2). 20 Postgres schemas for 22 modules: 20 modules own one schema each (product and warehouse were split out of inventory by ADR-0026), `auth` is shared by the `user` and `organization` modules because Better Auth owns it, and the `webhook` module owns no schema at all. Module isolation is a hard rule: a Ref may only connect tables owned by the same schema, and every module owns exactly one schema. Cross-module links are nullable logical id columns plus a column note (ADR-0014), never a foreign key. Datetimes are unix milliseconds in bigint. Money is exact integer IDR minor units in bigint plus a currency_code column. Tenant scope is organization_id (text, references auth.organizations.id logically). Soft delete is deleted_at (bigint, nullable) on every business table except append-only ledgers and projections, which document their exemption in their table note. Status vocabularies are text guarded by Checks blocks, never native enums. Document numbering is one `<schema>.code_numberings` table per schema that allocates codes (ADR-0024 Q6) - there is no shared code_number schema. Partial unique indexes for soft-deleted codes are implemented directly in the Drizzle schema files, which DBML cannot express. Composite tenant foreign keys are not used: the tenant match of a row and the rows it references is enforced by the owning module's resolve/assert contract methods. Better Auth owned tables (auth.users, auth.sessions, auth.accounts, auth.verifications, auth.organizations, auth.members, auth.invitations, auth.passkeys, auth.apikeys) are the exception to the soft-delete rule: only auth.users and auth.organizations carry deleted_at, the rest are hard deleted by Better Auth itself, so their tables must never gain a deleted_at column nor be queried with one. Tables marked `status: target` in their Note are listed by the owner but not built yet (ADR-0024 Q22)."
+  Note: "Canonical persistence contract for ENTRAGATE ERP (ADR-0024 baseline v2). 21 Postgres schemas for 23 modules: 21 modules own one schema each (product and warehouse were split out of inventory by ADR-0026; investor was added by ADR-0033), `auth` is shared by the `user` and `organization` modules because Better Auth owns it, and the `webhook` module owns no schema at all. Module isolation is a hard rule: a Ref may only connect tables owned by the same schema, and every module owns exactly one schema. Cross-module links are nullable logical id columns plus a column note (ADR-0014), never a foreign key. Datetimes are unix milliseconds in bigint. Money is exact integer IDR minor units in bigint plus a currency_code column. Tenant scope is organization_id (text, references auth.organizations.id logically). Soft delete is deleted_at (bigint, nullable) on every business table except append-only ledgers and projections, which document their exemption in their table note. Status vocabularies are text guarded by Checks blocks, never native enums. Document numbering is one `<schema>.code_numberings` table per schema that allocates codes (ADR-0024 Q6) - there is no shared code_number schema. Partial unique indexes for soft-deleted codes are implemented directly in the Drizzle schema files, which DBML cannot express. Composite tenant foreign keys are not used: the tenant match of a row and the rows it references is enforced by the owning module's resolve/assert contract methods. Better Auth owned tables (auth.users, auth.sessions, auth.accounts, auth.verifications, auth.organizations, auth.members, auth.invitations, auth.passkeys, auth.apikeys) are the exception to the soft-delete rule: only auth.users and auth.organizations carry deleted_at, the rest are hard deleted by Better Auth itself, so their tables must never gain a deleted_at column nor be queried with one. Tables marked `status: target` in their Note are listed by the owner but not built yet (ADR-0024 Q22)."
 }
 
 TableGroup "Identity" {
@@ -231,6 +231,19 @@ TableGroup "Human Resource" {
   human_resource.code_numberings
 }
 
+TableGroup "Investor" {
+  investor.investors
+  investor.agreements
+  investor.fund_transactions
+  investor.loan_installments
+  investor.profit_sharing_settings
+  investor.profit_sharing_periods
+  investor.profit_sharing_lines
+  investor.project_fund_settlements
+  investor.reports
+  investor.code_numberings
+}
+
 TableGroup "Document" {
   document.templates
   document.documents
@@ -450,7 +463,7 @@ Table auth.apikeys {
 Table auth.user_invitations {
   deleted_at bigint
   id text [pk]
-  type text [not null, default: 'app', note: "'app' = application-admin invite (no organization); 'org' = organization admin/HR invite (role + organization attached)."]
+  type text [not null, default: 'app', note: "'app' = application-admin invite (no organization); 'org' = organization admin/HR invite (role + organization attached); 'investor' = investor portal invite (ADR-0033, M11-7: no organization role, the claim grants the app role investor and fills investor.investors.user_id)."]
   email text [not null]
   name text [note: "App-admin path input; pre-creates the user and prefills the profile form on claim."]
   organization_id text
@@ -5911,6 +5924,375 @@ Ref: human_resource.freelance_wage_days.employee_id > human_resource.employees.i
 Ref: human_resource.work_reports.employee_id > human_resource.employees.id [delete: restrict]
 Ref: human_resource.work_report_photos.work_report_id > human_resource.work_reports.id [delete: restrict]
 Ref: human_resource.work_report_reviews.employee_id > human_resource.employees.id [delete: restrict]
+
+// ---------------------------------------------------------------------------
+// MODULE: Investor  (schema: investor, new; ADR-0033, decision IV-1). Investors,
+// their agreements (capital, loan, project fund), the money they put in or take
+// out, loan installments, the profit-sharing settings, periods and per-investor
+// lines, project-fund settlements and the summary reports published to the
+// investor portal. Company-wide: no organization_id (single organization,
+// ADR-0031; grill M11-4 G16). Finance keeps no investor data: every journal and
+// cash movement is written through the finance contract and referenced here by
+// a logical id; the profit base is ExportedProfitService (locked months only).
+// ---------------------------------------------------------------------------
+
+Table investor.investors {
+  id uuid [pk, default: `uuidv7()`]
+  code varchar(32) [not null, note: "Investor code from the investor code series (code_type investor)."]
+  name text [not null]
+  email text [not null, note: "Lower-cased by the service. The portal invitation (auth.user_invitations type investor) is sent here."]
+  phone varchar(32)
+  tax_id varchar(32) [note: "NPWP."]
+  address text
+  bank_name text [note: "Payee account for profit shares, withdrawals and loan installments."]
+  bank_account_number varchar(64)
+  bank_account_holder text
+  user_id text [note: "Logical reference to auth.users.id. Cross-module FK intentionally omitted. Validated through the Identity module contract. The portal login, set when the investor claims the invitation (app role investor, ADR-0018); NULL until then."]
+  status text [not null, default: 'active', note: "active | inactive. An inactive investor keeps its history and cannot submit requests."]
+  notes text
+  created_by text [note: "Logical reference to auth.users.id."]
+  created_at bigint [not null]
+  updated_at bigint [not null]
+  deleted_at bigint
+  Note: "M11-4 (IV-7): one investor (person or company) registered by the owner (IV-3). Many investors may exist. The owner adds the investor with the initial capital (an investor.fund_transactions row of source initial) and invites the portal login."
+  Indexes {
+    code [unique, name: 'investors_code_uq', note: 'WHERE deleted_at IS NULL']
+    email [unique, name: 'investors_email_uq', note: 'WHERE deleted_at IS NULL']
+    user_id [unique, name: 'investors_user_id_uq', note: 'WHERE deleted_at IS NULL AND user_id IS NOT NULL']
+  }
+  Checks {
+    `status IN ('active', 'inactive')`
+  }
+}
+
+Table investor.agreements {
+  id uuid [pk, default: `uuidv7()`]
+  code varchar(32) [not null, note: "Agreement code (code_type agreement)."]
+  investor_id uuid [not null]
+  kind text [not null, note: "capital (paid-in capital, shares in the capital pool), loan (liability, flat installments + fixed return), project_fund (liability, principal returned + a share of one project's margin). IV-2."]
+  status text [not null, default: 'draft', note: "draft -> active -> completed, or cancelled. A capital agreement is active from its first received deposit."]
+  signed_on date [note: "Business date the agreement was signed (Asia/Jakarta)."]
+  starts_on date [not null, note: "Business date the agreement takes effect."]
+  ends_on date [note: "Loan: last installment due date; project fund: settlement date."]
+  principal_amount bigint [note: "Loan only: principal (IDR minor units)."]
+  return_type text [note: "Loan only: percent_per_year (return_rate_bps of the principal per year) or fixed_amount (return_amount for the whole loan)."]
+  return_rate_bps integer [note: "Loan, percent_per_year: yearly return in basis points (1000 = 10%). Flat: the yearly return is split evenly over 12 months."]
+  return_amount bigint [note: "Loan, fixed_amount: total return of the loan (IDR minor units), split evenly over the installments."]
+  installment_count integer [note: "Loan only: monthly installments; the principal is split evenly (flat, G14)."]
+  first_due_date date [note: "Loan only: due date of installment 1; the next ones fall monthly on the same day (clamped to the month end)."]
+  project_id uuid [note: "Logical reference to project.projects.id. Cross-module FK intentionally omitted. Validated through the Project module contract. Project fund only."]
+  committed_amount bigint [note: "Project fund only: the amount the investor finances (IDR minor units)."]
+  margin_share_bps integer [note: "Project fund only: the investor's share of the project margin (contract value - cost) in basis points, paid at settlement and deducted before the capital pool (G13)."]
+  notes text
+  approved_by text [note: "Logical reference to auth.users.id. The owner who activated the agreement."]
+  approved_at bigint
+  cancelled_at bigint
+  cancel_reason text
+  created_by text [note: "Logical reference to auth.users.id."]
+  created_at bigint [not null]
+  updated_at bigint [not null]
+  deleted_at bigint
+  Note: "M11-4: the terms between the company and one investor. Loans and project funds are negotiated, so only the owner creates them (web-admin); the portal only requests capital (G2). One live, non-cancelled capital agreement per investor."
+  Indexes {
+    code [unique, name: 'agreements_code_uq', note: 'WHERE deleted_at IS NULL']
+    investor_id [name: 'agreements_investor_id_idx']
+    investor_id [unique, name: 'agreements_one_capital_uq', note: 'WHERE deleted_at IS NULL AND kind = capital AND status <> cancelled']
+    project_id [name: 'agreements_project_id_idx']
+  }
+  Checks {
+    `kind IN ('capital', 'loan', 'project_fund')`
+    `status IN ('draft', 'active', 'completed', 'cancelled')`
+    `return_type IS NULL OR return_type IN ('percent_per_year', 'fixed_amount')`
+    `(kind = 'capital' AND principal_amount IS NULL AND return_type IS NULL AND installment_count IS NULL AND project_id IS NULL AND committed_amount IS NULL AND margin_share_bps IS NULL) OR (kind = 'loan' AND principal_amount > 0 AND installment_count > 0 AND first_due_date IS NOT NULL AND project_id IS NULL AND ((return_type = 'percent_per_year' AND return_rate_bps >= 0 AND return_amount IS NULL) OR (return_type = 'fixed_amount' AND return_amount >= 0 AND return_rate_bps IS NULL))) OR (kind = 'project_fund' AND project_id IS NOT NULL AND committed_amount > 0 AND margin_share_bps BETWEEN 1 AND 10000 AND principal_amount IS NULL AND return_type IS NULL)`
+    `ends_on IS NULL OR ends_on >= starts_on`
+    `status <> 'cancelled' OR (cancelled_at IS NOT NULL AND cancel_reason IS NOT NULL)`
+  }
+}
+
+Table investor.fund_transactions {
+  id uuid [pk, default: `uuidv7()`]
+  code varchar(32) [not null, note: "Fund transaction code (code_type fund_transaction)."]
+  investor_id uuid [not null]
+  agreement_id uuid [not null]
+  direction text [not null, note: "in = money from the investor (capital deposit, loan disbursement, project fund); out = capital withdrawal (G17). Loan installments and project-fund principal returns are not here: they live on loan_installments and project_fund_settlements."]
+  source text [not null, note: "initial (the owner's initial capital when adding the investor, received at once), portal_request (the investor asked from the portal), owner_entry (recorded by the owner in web-admin)."]
+  amount bigint [not null, note: "IDR minor units, > 0."]
+  status text [not null, default: 'submitted', note: "in: submitted -> received (owner approves = money confirmed, journal posted) | rejected | cancelled. out: submitted -> approved (owner) -> paid (finance) | rejected | cancelled."]
+  transfer_date date [note: "Business date the investor says the money was sent (deposit request)."]
+  effective_date date [note: "Business date the money actually moved (received or paid). Starts or ends the capital's daily weight (G7)."]
+  proof_document_id uuid [note: "Logical reference to document.documents.id. Cross-module FK intentionally omitted. Validated through the Document module contract. Transfer proof."]
+  cash_bank_account_id uuid [note: "Logical reference to finance.cash_bank_accounts.id. Cross-module FK intentionally omitted. Validated through the Finance module contract. The account the money came into or left from."]
+  journal_entry_id uuid [note: "Logical reference to finance.journal_entries.id. Cross-module FK intentionally omitted. Validated through the Finance module contract. in capital: Dr cash/bank / Cr investor_capital (3-1000); in loan: Cr investor_loan_payable (2-2200); in project fund: Cr investor_project_fund (2-2300); out: Dr investor_capital / Cr cash/bank."]
+  payment_id uuid [note: "Logical reference to payment.payments.id. Cross-module FK intentionally omitted. Validated through the Payment module contract. Withdrawal payout executed by finance."]
+  note text
+  requested_by text [note: "Logical reference to auth.users.id. The investor's portal login or the owner."]
+  decided_by text [note: "Logical reference to auth.users.id. The owner who received, approved or rejected."]
+  decided_at bigint
+  rejection_reason text
+  paid_by text [note: "Logical reference to auth.users.id. Finance user who paid a withdrawal."]
+  cancelled_at bigint
+  created_at bigint [not null]
+  updated_at bigint [not null]
+  deleted_at bigint
+  Note: "M11-4 (IV-3, IV-8 revised by G3/G17): every money movement between an investor and the company except installments and project settlements. The investor requests a capital deposit (with transfer proof) or a withdrawal from the portal; the owner approves or rejects with a reason; a received deposit posts its journal in the same transaction; a withdrawal is paid by finance. The capital balance of an investor is the sum of received in minus paid out of its capital agreement and never goes below zero (service rule)."
+  Indexes {
+    code [unique, name: 'fund_transactions_code_uq', note: 'WHERE deleted_at IS NULL']
+    investor_id [name: 'fund_transactions_investor_id_idx']
+    (agreement_id, effective_date) [name: 'fund_transactions_agreement_date_idx']
+    status [name: 'fund_transactions_status_idx']
+  }
+  Checks {
+    `direction IN ('in', 'out')`
+    `source IN ('initial', 'portal_request', 'owner_entry')`
+    `status IN ('submitted', 'approved', 'received', 'paid', 'rejected', 'cancelled')`
+    `amount > 0`
+    `(direction = 'in' AND status IN ('submitted', 'received', 'rejected', 'cancelled')) OR (direction = 'out' AND status IN ('submitted', 'approved', 'paid', 'rejected', 'cancelled'))`
+    `source <> 'initial' OR (direction = 'in' AND status = 'received')`
+    `status NOT IN ('received', 'paid') OR effective_date IS NOT NULL`
+    `status <> 'rejected' OR rejection_reason IS NOT NULL`
+    `status <> 'cancelled' OR cancelled_at IS NOT NULL`
+  }
+}
+
+Table investor.loan_installments {
+  id uuid [pk, default: `uuidv7()`]
+  agreement_id uuid [not null]
+  sequence integer [not null, note: "1..installment_count."]
+  due_date date [not null, note: "Business date (Asia/Jakarta)."]
+  principal_amount bigint [not null, note: "Principal part (IDR minor units); the principal split evenly, leftover sen on the first installments."]
+  return_amount bigint [not null, note: "Return (interest) part (IDR minor units)."]
+  total_amount bigint [not null, note: "principal_amount + return_amount."]
+  status text [not null, default: 'scheduled', note: "scheduled -> paid, or cancelled (agreement cancelled). Overdue is derived (due_date < today and scheduled), never stored."]
+  paid_on date
+  payment_id uuid [note: "Logical reference to payment.payments.id. Cross-module FK intentionally omitted. Validated through the Payment module contract."]
+  journal_entry_id uuid [note: "Logical reference to finance.journal_entries.id. Cross-module FK intentionally omitted. Validated through the Finance module contract. Dr investor_loan_payable + investor_loan_return_expense (8-4000) / Cr cash/bank."]
+  reminder_sent_at bigint [note: "Last due-date reminder sent to the owner and finance (IV-4)."]
+  created_at bigint [not null]
+  updated_at bigint [not null]
+  deleted_at bigint
+  Note: "M11-4 (IV-4, G14): the flat schedule of a loan agreement, generated when the loan is activated. Paid by finance."
+  Indexes {
+    (agreement_id, sequence) [unique, name: 'loan_installments_agreement_sequence_uq', note: 'WHERE deleted_at IS NULL']
+    (status, due_date) [name: 'loan_installments_status_due_idx']
+  }
+  Checks {
+    `sequence > 0`
+    `principal_amount >= 0 AND return_amount >= 0 AND total_amount > 0`
+    `total_amount = principal_amount + return_amount`
+    `status IN ('scheduled', 'paid', 'cancelled')`
+    `status <> 'paid' OR paid_on IS NOT NULL`
+  }
+}
+
+Table investor.profit_sharing_settings {
+  id uuid [pk, default: `uuidv7()`]
+  effective_from date [not null, note: "First day of the first period the version applies to; aligned to the calendar period of its frequency (G11). A change takes effect from the next period boundary."]
+  frequency text [not null, note: "monthly | quarterly | semiannual | annual, global for all capital investors."]
+  investor_share_bps integer [not null, note: "Share of the distributable profit that goes to the capital investors as one pool (G6), split by each investor's average daily capital (G7). Basis points."]
+  reserve_bps integer [not null, default: 0, note: "Reserve kept in the company before sharing (G8, the company's cash), in basis points of the profit after tax net of carried losses and project-fund shares."]
+  min_cash_balance bigint [not null, default: 0, note: "Minimum cash/bank ledger balance at period end (IDR minor units, G8, G10). The payable pool is cut so this balance is kept; the cut is deferred to the next period (G9)."]
+  note text
+  created_by text [note: "Logical reference to auth.users.id."]
+  created_at bigint [not null]
+  updated_at bigint [not null]
+  deleted_at bigint
+  Note: "M11-4 (IV-5 revised): versioned global profit-sharing settings. The version in force for a period is the latest effective_from <= period start; each period copies the values it used."
+  Indexes {
+    effective_from [unique, name: 'profit_sharing_settings_effective_uq', note: 'WHERE deleted_at IS NULL']
+  }
+  Checks {
+    `frequency IN ('monthly', 'quarterly', 'semiannual', 'annual')`
+    `investor_share_bps BETWEEN 0 AND 10000`
+    `reserve_bps BETWEEN 0 AND 10000`
+    `min_cash_balance >= 0`
+    `EXTRACT(DAY FROM effective_from) = 1`
+    `frequency = 'monthly' OR (frequency = 'quarterly' AND EXTRACT(MONTH FROM effective_from) IN (1, 4, 7, 10)) OR (frequency = 'semiannual' AND EXTRACT(MONTH FROM effective_from) IN (1, 7)) OR (frequency = 'annual' AND EXTRACT(MONTH FROM effective_from) = 1)`
+  }
+}
+
+Table investor.profit_sharing_periods {
+  id uuid [pk, default: `uuidv7()`]
+  code varchar(32) [not null, note: "Period code (code_type profit_sharing_period)."]
+  settings_id uuid [not null, note: "The settings version used."]
+  frequency text [not null, note: "Snapshot of the settings frequency."]
+  period_start date [not null, note: "First day of the calendar period."]
+  period_end date [not null, note: "Last day of the calendar period. Computable only when every month in it is locked."]
+  investor_share_bps integer [not null, note: "Snapshot."]
+  reserve_bps integer [not null, note: "Snapshot."]
+  min_cash_balance bigint [not null, note: "Snapshot (IDR minor units)."]
+  profit_before_tax bigint [not null, default: 0, note: "Sum of the locked months (ExportedProfitService). May be negative."]
+  income_tax bigint [not null, default: 0]
+  profit_after_tax bigint [not null, default: 0, note: "Net profit: revenue minus cost, operating expenses, salaries and income tax. May be negative."]
+  loss_carried_in bigint [not null, default: 0, note: "Unabsorbed loss of earlier periods offset first (G12)."]
+  project_fund_share bigint [not null, default: 0, note: "Project-fund margin shares settled in the period, deducted before the pool (G13)."]
+  reserve_amount bigint [not null, default: 0]
+  distributable_amount bigint [not null, default: 0, note: "max(0, profit_after_tax - loss_carried_in - project_fund_share) - reserve_amount."]
+  investor_pool_amount bigint [not null, default: 0, note: "distributable_amount x investor_share_bps."]
+  total_average_capital bigint [not null, default: 0, note: "Sum of the investors' average daily capital; the pool is split in proportion to it."]
+  cash_balance bigint [not null, default: 0, note: "Cash/bank ledger balance at period_end (G10)."]
+  deferred_carried_in bigint [not null, default: 0, note: "Deferred shares of the previous period added to this one (G9)."]
+  cash_cap_amount bigint [not null, default: 0, note: "Part of the pool plus deferred cut to keep min_cash_balance; deferred to the next period."]
+  payable_amount bigint [not null, default: 0, note: "investor_pool_amount + deferred_carried_in - cash_cap_amount."]
+  loss_carried_out bigint [not null, default: 0, note: "Loss left to offset next period."]
+  status text [not null, default: 'draft', note: "draft (calculated, editable by recalculation) -> approved (owner; accrual Dr profit_distribution 3-4000 / Cr profit_share_payable 2-1900) -> paid (finance, every line paid), or cancelled."]
+  calculated_at bigint
+  approved_by text [note: "Logical reference to auth.users.id."]
+  approved_at bigint
+  journal_entry_id uuid [note: "Logical reference to finance.journal_entries.id. Cross-module FK intentionally omitted. Validated through the Finance module contract. The approval accrual."]
+  published_at bigint [note: "When the breakdown became visible in the investor portal."]
+  paid_at bigint
+  cancelled_at bigint
+  cancel_reason text
+  created_by text [note: "Logical reference to auth.users.id."]
+  created_at bigint [not null]
+  updated_at bigint [not null]
+  deleted_at bigint
+  Note: "M11-4 (IV-5 revised by G6-G12): one profit-sharing run over one calendar period, with every step of the breakdown kept for the portal (IV-10). One live, non-cancelled period per start date."
+  Indexes {
+    code [unique, name: 'profit_sharing_periods_code_uq', note: 'WHERE deleted_at IS NULL']
+    period_start [unique, name: 'profit_sharing_periods_start_uq', note: 'WHERE deleted_at IS NULL AND status <> cancelled']
+    settings_id [name: 'profit_sharing_periods_settings_id_idx']
+  }
+  Checks {
+    `frequency IN ('monthly', 'quarterly', 'semiannual', 'annual')`
+    `status IN ('draft', 'approved', 'paid', 'cancelled')`
+    `period_end >= period_start`
+    `EXTRACT(DAY FROM period_start) = 1`
+    `investor_share_bps BETWEEN 0 AND 10000 AND reserve_bps BETWEEN 0 AND 10000 AND min_cash_balance >= 0`
+    `loss_carried_in >= 0 AND project_fund_share >= 0 AND reserve_amount >= 0 AND distributable_amount >= 0 AND investor_pool_amount >= 0 AND total_average_capital >= 0 AND deferred_carried_in >= 0 AND cash_cap_amount >= 0 AND loss_carried_out >= 0`
+    `payable_amount >= 0 AND payable_amount = investor_pool_amount + deferred_carried_in - cash_cap_amount`
+    `status <> 'cancelled' OR (cancelled_at IS NOT NULL AND cancel_reason IS NOT NULL)`
+  }
+}
+
+Table investor.profit_sharing_lines {
+  id uuid [pk, default: `uuidv7()`]
+  period_id uuid [not null]
+  investor_id uuid [not null]
+  agreement_id uuid [not null, note: "The investor's capital agreement."]
+  average_capital bigint [not null, default: 0, note: "Average daily capital balance in the period (IDR minor units, G7)."]
+  share_amount bigint [not null, default: 0, note: "Pool x average_capital / total_average_capital; leftover sen allocated so the lines add up to the pool."]
+  deferred_in bigint [not null, default: 0, note: "This investor's deferred share from the previous period."]
+  deferred_out bigint [not null, default: 0, note: "Cut by the cash minimum, deferred to the next period."]
+  payable_amount bigint [not null, default: 0, note: "share_amount + deferred_in - deferred_out."]
+  status text [not null, default: 'pending', note: "pending (approved, waiting for finance) -> paid; skipped when nothing is payable."]
+  paid_on date
+  payment_id uuid [note: "Logical reference to payment.payments.id. Cross-module FK intentionally omitted. Validated through the Payment module contract."]
+  journal_entry_id uuid [note: "Logical reference to finance.journal_entries.id. Cross-module FK intentionally omitted. Validated through the Finance module contract. Dr profit_share_payable / Cr cash/bank."]
+  created_at bigint [not null]
+  updated_at bigint [not null]
+  deleted_at bigint
+  Note: "M11-4: one capital investor's part of a profit-sharing period."
+  Indexes {
+    (period_id, investor_id) [unique, name: 'profit_sharing_lines_period_investor_uq', note: 'WHERE deleted_at IS NULL']
+    investor_id [name: 'profit_sharing_lines_investor_id_idx']
+  }
+  Checks {
+    `average_capital >= 0 AND share_amount >= 0 AND deferred_in >= 0 AND deferred_out >= 0`
+    `payable_amount >= 0 AND payable_amount = share_amount + deferred_in - deferred_out`
+    `status IN ('pending', 'paid', 'skipped')`
+    `status <> 'paid' OR paid_on IS NOT NULL`
+  }
+}
+
+Table investor.project_fund_settlements {
+  id uuid [pk, default: `uuidv7()`]
+  code varchar(32) [not null, note: "Settlement code (code_type project_fund_settlement)."]
+  agreement_id uuid [not null]
+  investor_id uuid [not null]
+  project_id uuid [note: "Logical reference to project.projects.id. Cross-module FK intentionally omitted. Validated through the Project module contract. Snapshot of the agreement's project."]
+  contract_value bigint [not null, default: 0, note: "From the project margin contract (Project module) when the project is done."]
+  project_cost bigint [not null, default: 0]
+  margin bigint [not null, default: 0, note: "contract_value - project_cost; may be negative (no share then)."]
+  margin_share_bps integer [not null, note: "Snapshot of the agreement."]
+  share_amount bigint [not null, default: 0, note: "max(0, margin) x margin_share_bps."]
+  principal_amount bigint [not null, default: 0, note: "Principal returned (the received project fund)."]
+  total_amount bigint [not null, default: 0, note: "principal_amount + share_amount."]
+  status text [not null, default: 'draft', note: "draft -> approved (owner) -> paid (finance), or cancelled."]
+  period_id uuid [note: "The profit-sharing period whose pool this share was deducted from (G13)."]
+  approved_by text [note: "Logical reference to auth.users.id."]
+  approved_at bigint
+  journal_entry_id uuid [note: "Logical reference to finance.journal_entries.id. Cross-module FK intentionally omitted. Validated through the Finance module contract. Dr investor_project_fund (principal) + project_fund_share_expense (5-1600) / Cr cash/bank."]
+  payment_id uuid [note: "Logical reference to payment.payments.id. Cross-module FK intentionally omitted. Validated through the Payment module contract."]
+  paid_on date
+  cancelled_at bigint
+  cancel_reason text
+  created_by text [note: "Logical reference to auth.users.id."]
+  created_at bigint [not null]
+  updated_at bigint [not null]
+  deleted_at bigint
+  Note: "M11-4 (IV-2c, G13): the close of a project-fund agreement when its project is done: principal back plus the investor's share of the project margin. The detailed margin rule is still confirmed by the owner in M11-6."
+  Indexes {
+    code [unique, name: 'project_fund_settlements_code_uq', note: 'WHERE deleted_at IS NULL']
+    agreement_id [unique, name: 'project_fund_settlements_agreement_uq', note: 'WHERE deleted_at IS NULL AND status <> cancelled']
+    investor_id [name: 'project_fund_settlements_investor_id_idx']
+  }
+  Checks {
+    `status IN ('draft', 'approved', 'paid', 'cancelled')`
+    `margin_share_bps BETWEEN 1 AND 10000`
+    `contract_value >= 0 AND project_cost >= 0 AND share_amount >= 0 AND principal_amount >= 0`
+    `total_amount = principal_amount + share_amount`
+    `status <> 'paid' OR paid_on IS NOT NULL`
+    `status <> 'cancelled' OR (cancelled_at IS NOT NULL AND cancel_reason IS NOT NULL)`
+  }
+}
+
+Table investor.reports {
+  id uuid [pk, default: `uuidv7()`]
+  code varchar(32) [not null, note: "Report code (code_type report)."]
+  title text [not null]
+  period_year integer [not null, note: "Calendar year the summary covers."]
+  revenue bigint [not null, default: 0, note: "Copied from the profit and loss when the owner prepares it (IDR minor units)."]
+  profit_after_tax bigint [not null, default: 0]
+  summary text [note: "The owner's narrative."]
+  status text [not null, default: 'draft', note: "draft -> published (visible in the portal) -> withdrawn."]
+  published_by text [note: "Logical reference to auth.users.id."]
+  published_at bigint
+  created_by text [note: "Logical reference to auth.users.id."]
+  created_at bigint [not null]
+  updated_at bigint [not null]
+  deleted_at bigint
+  Note: "M11-4 (IV-6): the company summary the owner publishes to investors (not the ledger)."
+  Indexes {
+    code [unique, name: 'reports_code_uq', note: 'WHERE deleted_at IS NULL']
+    period_year [name: 'reports_period_year_idx']
+  }
+  Checks {
+    `status IN ('draft', 'published', 'withdrawn')`
+    `period_year BETWEEN 2000 AND 2999`
+    `status <> 'published' OR published_at IS NOT NULL`
+  }
+}
+
+Table investor.code_numberings {
+  deleted_at bigint
+  id uuid [pk, default: `uuidv7()`]
+  code_type varchar(32) [not null, note: "investor, agreement, fund_transaction, profit_sharing_period, project_fund_settlement, report."]
+  pattern varchar(100)
+  reset_policy text
+  period_key varchar(7) [not null]
+  next_number bigint [not null, default: 1]
+  updated_by text [note: "Logical reference to auth.users.id."]
+  created_at bigint [not null]
+  updated_at bigint [not null]
+  Note: "Code series of the investor module (ADR-0024 Q6)."
+  Checks {
+    `reset_policy IS NULL OR reset_policy IN ('never', 'yearly', 'monthly')`
+    `next_number > 0`
+  }
+}
+
+Ref: investor.agreements.investor_id > investor.investors.id [delete: restrict]
+Ref: investor.fund_transactions.investor_id > investor.investors.id [delete: restrict]
+Ref: investor.fund_transactions.agreement_id > investor.agreements.id [delete: restrict]
+Ref: investor.loan_installments.agreement_id > investor.agreements.id [delete: restrict]
+Ref: investor.profit_sharing_periods.settings_id > investor.profit_sharing_settings.id [delete: restrict]
+Ref: investor.profit_sharing_lines.period_id > investor.profit_sharing_periods.id [delete: restrict]
+Ref: investor.profit_sharing_lines.investor_id > investor.investors.id [delete: restrict]
+Ref: investor.profit_sharing_lines.agreement_id > investor.agreements.id [delete: restrict]
+Ref: investor.project_fund_settlements.agreement_id > investor.agreements.id [delete: restrict]
+Ref: investor.project_fund_settlements.investor_id > investor.investors.id [delete: restrict]
+Ref: investor.project_fund_settlements.period_id > investor.profit_sharing_periods.id [delete: restrict]
 
 // ---------------------------------------------------------------------------
 // MODULE: Document  (schema: document). Registry + issuance: business documents

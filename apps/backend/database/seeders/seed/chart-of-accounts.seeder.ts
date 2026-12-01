@@ -135,6 +135,9 @@ const ACCOUNTS: TAccountSeed[] = [
 	p('2-1900', 'Utang Bagi Hasil', 'liability', '2-1000', 'financing'),
 	h('2-2000', 'Liabilitas Jangka Panjang', 'liability', '2-0000'),
 	p('2-2100', 'Utang Bank Jangka Panjang', 'liability', '2-2000', 'financing'),
+	// M11-4 (ADR-0033): investor loans and project funds are liabilities.
+	p('2-2200', 'Utang Pinjaman Investor', 'liability', '2-2000', 'financing'),
+	p('2-2300', 'Dana Investor Proyek', 'liability', '2-2000', 'financing'),
 	// 3 Ekuitas
 	h('3-0000', 'Ekuitas', 'equity'),
 	p('3-1000', 'Modal Disetor', 'equity', '3-0000', 'financing'),
@@ -158,6 +161,8 @@ const ACCOUNTS: TAccountSeed[] = [
 	p('5-1400', 'Selisih Persediaan', 'expense', '5-0000', 'operating'),
 	// M09-18 (KL-4): freelance wages are a project cost, not payroll.
 	p('5-1500', 'Upah Tenaga Lepas Proyek', 'expense', '5-0000', 'operating'),
+	// M11-4: the investor's share of a project's margin (project fund, G13).
+	p('5-1600', 'Bagi Hasil Dana Proyek', 'expense', '5-0000', 'operating'),
 	// 6 Beban Operasional
 	h('6-0000', 'Beban Operasional', 'expense'),
 	h('6-1000', 'Beban Karyawan', 'expense', '6-0000'),
@@ -184,6 +189,8 @@ const ACCOUNTS: TAccountSeed[] = [
 	p('8-1000', 'Beban Administrasi Bank', 'expense', '8-0000', 'operating'),
 	p('8-2000', 'Rugi Pelepasan Aset', 'expense', '8-0000', 'investing'),
 	p('8-3000', 'Beban Pajak Penghasilan', 'expense', '8-0000', 'operating'),
+	// M11-4: the fixed return of an investor loan (G14).
+	p('8-4000', 'Beban Imbal Pinjaman Investor', 'expense', '8-0000', 'operating'),
 	p('8-9000', 'Beban Lain-lain', 'expense', '8-0000', 'operating'),
 ];
 

@@ -84,6 +84,11 @@ writes the caller's active organization.
 `location.*` tables are global reference data and carry no
 `organization_id`.
 
+`investor.*` (ADR-0033, M11-4) carries no `organization_id` either: the ERP
+serves one company (ADR-0031) and an investor's portal is a person's view, not
+an organization member's (grill G16). Calls into finance still pass the single
+organization.
+
 **App-scope tables carry no tenant column at all.** `notification.*` is
 deliberately app-scope: a notification belongs to one user, is readable from
 every organization that user belongs to, and the organization context travels
@@ -147,6 +152,14 @@ Column naming for money:
 | `_cost` | a cost, not a price |
 | `_price` | a unit price |
 | `_value` | a book value or an allocated value |
+
+**Percentages as basis points (M11-4).** A stored business percentage that
+feeds a money calculation is an `integer` column suffixed `_bps` (1 bps =
+0.01%, `10000` = 100%), guarded by `BETWEEN 0 AND 10000` (or `1 AND 10000`
+where zero is meaningless). It is applied with `percentOf(minor, bps)` from
+`@ims-erp/common/money`, half-even to the sen. First used by the `investor`
+schema (`return_rate_bps`, `margin_share_bps`, `investor_share_bps`,
+`reserve_bps`). Older tables keep their `numeric` rate columns.
 
 ### 1.5 Quantity
 
@@ -674,6 +687,21 @@ separation records no longer exist as tables.
 | outbox message | a transactional outbox event delivered to n8n after the commit; `pending → published | failed`, de-duplicated by `dedupe_key`. |
 | FAQ entry | a curated answer for the WhatsApp assistant. |
 | WhatsApp conversation / message | the conversation (`assistant → handoff → closed`) and its inbound/outbound messages. |
+
+### Investor (`investor`, ADR-0033)
+
+| Term | Meaning |
+|---|---|
+| investor | a person or company that put money into the company (IV-7); `user_id` is its portal login once the invitation is claimed. |
+| agreement | the terms with one investor: `capital` (paid-in capital, shares in the profit pool), `loan` (liability, flat installments + fixed return), `project_fund` (liability, principal back + a share of one project's margin). |
+| fund transaction | money in (`in`: deposit, loan disbursement, project fund) or out (`out`: capital withdrawal); `in` `submitted → received | rejected | cancelled`, `out` `submitted → approved → paid | rejected | cancelled`. Source `initial` (added with the investor), `portal_request`, `owner_entry`. |
+| loan installment | one row of a flat loan schedule; overdue is derived (`due_date` past and still `scheduled`). |
+| profit-sharing settings | the versioned global frequency (`monthly | quarterly | semiannual | annual`), pool share, reserve and minimum cash, effective from a calendar period start. |
+| profit-sharing period / line | one sharing run over a calendar period with its full breakdown (`draft → approved → paid | cancelled`) and each capital investor's part (`pending → paid`, or `skipped`). |
+| average capital | the investor's average daily capital balance in a period; the pool is split in proportion to it. |
+| deferred share | the part of a period's pool cut to keep the minimum cash balance, carried into the next period. |
+| project fund settlement | the close of a project fund: principal returned + `margin_share_bps` of the project margin. |
+| report | the company summary the owner publishes to investors (`draft → published → withdrawn`). |
 
 ### Webhook (no schema)
 

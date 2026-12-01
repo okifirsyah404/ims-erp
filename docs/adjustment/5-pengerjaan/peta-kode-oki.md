@@ -61,6 +61,8 @@ Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 
 **Ringkasan 2026-12-01 (M10-2):** ✅ 25 dari 50 · 🧪 1 · 🔄 4 · ⬜ 19 · ❌ 1. M10-2 (ERP-0245; ERP-0242–0244 sudah dipakai PH-PINJAM, B-35, M10-3) kode, test, seeder dan dokumen selesai: DPP draf diubah → pajak dihitung ulang DPP × tarif tanggal 1 masa di service, `taxAmount` kiriman diabaikan (juga saat buat catatan), dialog menampilkan pajak hasil hitung; UAT Valid lewat test + database sekali pakai, langkah 2 dan 6 (tampilan dialog, teks bantuan) menunggu browser (tidak dijalankan atas permintaan).
 
+**Ringkasan 2026-12-02 (M11-4):** M11-4 ⬜ → 🔄 (`feat/erp-0248-m11-4-investor-schema`, ERP-0248): ADR-0033, schema `investor` 10 tabel, seeder Budi + Sari dengan jurnal; alur Pemilik 2/12 mengubah IV-5 (frekuensi global) dan IV-8 (request dari portal), entri M11-5..M11-7 disesuaikan. UAT langkah 2–8 Valid (database sekali pakai + test), langkah 1 (tinjauan ADR) di PR; tanpa UAT browser (tugas skema). Hitungan lain tidak dihitung ulang di ringkasan ini.
+
 **Ringkasan 2026-12-01 (UAT browser 10 tugas digabung dengan PH-IMPOR selesai):** ✅ 25 dari 50 · 🧪 1 · 🔄 3 · ⬜ 20 · ❌ 1. Hitungan ulang setelah sinkron #249 dengan `main` (PH-IMPOR #247/#248).
 
 **Ringkasan 2026-12-01 (UAT browser 10 tugas, setelah sinkron dengan `main` sampai PH-IMPOR PR 1):** ✅ 24 dari 50 · 🧪 1 · 🔄 4 · ⬜ 20 · ❌ 1. Sepuluh tugas yang menunggu UAT browser kini ✅ (M09-15, M09-16, M10-1, M06-3, M06-14, M06-6, M06-1, M06-2, M09-7, M09-18); ringkasan per tugas di bawah dihitung sebelum sinkron (dari 47).
@@ -172,9 +174,9 @@ Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 | 35 | [PH-IMPOR](#ph-impor-impor-data-awal-modul-oki-tinggi-l-12-nm-1-nm-2) | Impor data awal (bagian Oki) | Tinggi | Dafrin: P7-6, P7-3 | ✅ #247 (ERP-0239), #248 (ERP-0240) · [UAT](uat/PH-IMPOR.md) |
 | 34 | [PH-LAPHARIAN](#ph-lapharian-portal-laporan-harian-tinggi-b-44-dafrin--oki) | Portal: laporan harian (layar) | Tinggi | Dafrin: B-44 | ✅ #246 (ERP-0238) · [UAT](uat/PH-LAPHARIAN.md) |
 | 35 | [PH-IMPOR](#ph-impor-impor-data-awal-modul-oki-tinggi-l-12-nm-1-nm-2) | Impor data awal (bagian Oki) | Tinggi | Dafrin: P7-6, P7-3 | ⬜ |
-| 36 | [M11-4](#m11-4-adr-dan-schema-investor-tinggi-iv-1) | ADR + schema investor | Tinggi | Aqim: rincian dana per proyek (IV-5); boleh diselipkan lebih awal begitu jawabannya ada | ⬜ |
-| 37 | [M11-5](#m11-5-daftar-investor-dan-dana-tinggi-iv-2iv-4-iv-7-iv-8) | Daftar investor dan dana | Tinggi | M11-4, P7-1 | ⬜ |
-| 38 | [M11-6](#m11-6-bagi-hasil-tahunan-tinggi-iv-5) | Bagi hasil tahunan | Tinggi | M11-5; Aqim: aturan rinci | ⬜ |
+| 36 | [M11-4](#m11-4-adr-dan-schema-investor-tinggi-iv-1) | ADR + schema investor | Tinggi | — (alur Pemilik 2/12; aturan margin dana proyek rinci pindah ke M11-6) | 🔄 `feat/erp-0248-m11-4-investor-schema` (ERP-0248) · [UAT](uat/M11-4.md) |
+| 37 | [M11-5](#m11-5-daftar-investor-dan-dana-tinggi-iv-2iv-4-iv-7-iv-8) | Daftar investor, dana, request dan penarikan | Tinggi | M11-4, P7-1 | ⬜ |
+| 38 | [M11-6](#m11-6-bagi-hasil-tahunan-tinggi-iv-5) | Bagi hasil per periode (frekuensi global) | Tinggi | M11-5; Aqim: margin dana proyek (IV-16); Dafrin: kontrak margin proyek | ⬜ |
 | 39 | [M11-7](#m11-7-portal-investor-tinggi-iv-6-iv-9-iv-10) | Portal investor | Tinggi | M11-5, M11-6, P7-7 | ⬜ |
 | 40 | [X-13](#x-13-backup-harian-dan-panduan-deploy-tinggi-nm-3-nm-10-l-13) | Backup harian + panduan deploy | Tinggi | P7-7; Aqim: akses server, lokasi backup | ⬜ |
 | 41 | [X-7](#x-7-deploy-s3-smtp-scheduler-web-investor-backup-tinggi-untuk-produksi) | Deploy S3/SMTP/scheduler/backup | Tinggi produksi | P7-7, X-13 | ⬜ |
@@ -2055,7 +2057,8 @@ Laporkan hanya: file yang diubah dan hasil test.
   - ADR baru: letak tabel investor (schema `investor` baru atau di `finance`), mengganti status ditunda K10/OE1 (IV-1).
   - Tabel minimal (dicek saat desain): investor, perjanjian (bentuk modal/pinjaman/dana proyek), setoran + bukti, jadwal angsuran, pengaturan porsi + cadangan, periode bagi hasil + baris per investor, laporan yang dipublikasikan, tautan akun portal.
   - Uang integer sen; tanggal bisnis `date` Asia/Jakarta; soft delete; referensi ke `project`/`auth` sebagai id nullable tanpa FK.
-- **Sekarang:** schema `investor` dihapus (riwayat ADR-0024/ADR-0030, tidak perlu dibuka); hanya halaman "Segera hadir" `routes/_authed/finance/investors/{index,registry/index,profit-sharing/index}.tsx`; izin `investor`, `investor_report`, `investor_portal` masih ada (`packages/common/src/authorization/erp-permissions.ts:164-169, 232, 461`).
+  - **Alur Pemilik 2/12 (grill G1–G18, ADR-0033):** Aqim menambah investor + modal awal lalu mengundang (seperti karyawan); investor me-request tambah modal dan penarikan dari portal, Aqim setuju/tolak; bagi hasil dengan frekuensi global (bulan/kuartal/6 bulan/tahun), satu % global dibagi menurut rata-rata modal harian, dari laba bersih dikurangi cadangan % dan dibatasi saldo kas minimum (sisa tertunda). IV-5 dan IV-8 diubah (lihat `rancangan-investor-m11.md`).
+- **Sekarang (sebelum M11-4):** schema `investor` dihapus (riwayat ADR-0024/ADR-0030, tidak perlu dibuka); hanya halaman "Segera hadir" `routes/_authed/finance/investors/{index,registry/index,profit-sharing/index}.tsx`; izin `investor`, `investor_report`, `investor_portal` masih ada (`packages/common/src/authorization/erp-permissions.ts:164-169, 232, 461`).
 - **File yang diubah:**
 
 | Lapisan | Path | Perubahan |
@@ -2065,21 +2068,27 @@ Laporkan hanya: file yang diubah dan hasil test.
 | skema | `drizzle/schemas/investor.schema.ts` **(baru)** atau tambahan di `finance.schema.ts` | Tabel |
 | backend | `database/migrations/` (generate) | Migrasi baru |
 | backend | `database/seeders/seed/investor.seeder.ts` **(baru)** | "Bapak Budi Santoso" deterministik (IV-7) |
+| tambahan (2/12, grill) | `docs/architecture/decisions/ADR-0033-investor-module.md`; `drizzle/schemas/investor.schema.ts` (10 tabel, tanpa `organization_id`); migrasi `20261201222939_erp0248_investor_schema` | Schema `investor` |
+| tambahan | `database/seeders/seed/investor-demo.data.ts` **(baru)**, `seeders/index.ts`, `seed/chart-of-accounts.seeder.ts` (2-2200, 2-2300, 5-1600, 8-4000) | Budi (modal, request tambah modal, request penarikan, pinjaman, dana proyek) + Sari; jurnal lewat `CashBankService.postMovement` |
+| tambahan | `src/app/investor/utils/loan-schedule.ts` **(baru)**; `packages/common/src/money/index.ts` (`percentOf`, half-even) + `test/money.test.ts` | Jadwal flat (G14) |
+| tambahan | `src/app/finance/constants/posting-roles.ts`, web `lib/finance-api.ts`, `components/finance/posting-rules-page.tsx`, locale `finance` en/id | 7 peran posting + 3 event + teks bantuan RF-31 |
+| tambahan | `docs/database/` (`module-ownership.md`, `data-dictionary.md`, `integrity-and-consistency.md`, `logical-references.md`); `rancangan-investor-m11.md`, `lembar-keputusan-rapat.md` | Kontrak dan keputusan |
+| test | `test/unit/investor-schema.test.ts`, `investor-loan-schedule.test.ts`, `investor-seeder.data.test.ts` **(baru)** | Kosakata = CHECK, batas schema, jadwal, data seed (menggantikan `module-seams.test.ts`: belum ada service investor) |
 
 - **Skema/migrasi:** ya; `docs.dbml` → `gen-logical-references.ts` → `validate-dbml.ts` OK → `drizzle:generate` → migrasi diuji di DB lokal; seed dua kali.
 - **Test:** `test/unit/module-seams.test.ts` (batas modul), seeder test **(baru)**.
 - **UAT:** Dafrin/Oki meninjau ADR; `validate-dbml.ts` OK.
-- **Bergantung pada:** Gate 1–2; jawaban Aqim untuk rincian dana per proyek (IV-5).
+- **Bergantung pada:** Gate 1–2; ~~jawaban Aqim untuk rincian dana per proyek (IV-5)~~ alur Pemilik 2/12 (aturan margin dana proyek rinci pindah ke M11-6).
 
-**Progres:** ⬜ Belum
+**Progres:** 🔄 Dikerjakan (`feat/erp-0248-m11-4-investor-schema`, ERP-0248); [`uat/M11-4.md`](uat/M11-4.md) langkah 2–8 Valid (database sekali pakai + test), langkah 1 (tinjauan ADR-0033) menunggu PR. Tanpa UAT browser (tugas skema, permintaan pengguna).
 
-- [ ] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
-- [ ] Kode + test sesuai "File yang diubah"
-- [ ] Locale `en`/`id` + teks bantuan RF-28–RF-34
-- [ ] Seeder diperbarui dan dijalankan dua kali (A-10)
-- [ ] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
-- [ ] UAT [`uat/M11-4.md`](uat/M11-4.md) Valid semua, perbaikan tertutup
-- [ ] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [x] Gate 1/2 dijalankan: `docs.dbml` (header, Identity, Finance, HR sebagai pola), `module-ownership.md`, ADR-0018, ADR-0031; grill G1–G18 lewat opencode question (ADR-0033, `uat/M11-4.md`)
+- [x] Kode + test sesuai "File yang diubah" (termasuk baris tambahan)
+- [x] Locale `en`/`id` + teks bantuan RF-28–RF-34 (label dan teks bantuan peran posting baru; belum ada layar investor)
+- [x] Seeder diperbarui dan dijalankan dua kali (A-10): run 1 2/4/6/12/1, run 2 semua 0
+- [x] Cek otomatis hijau (typecheck 6/6 + web-admin tsc, lint 0 error, test backend 2100; `validate-dbml` OK)
+- [ ] UAT [`uat/M11-4.md`](uat/M11-4.md) Valid semua, perbaikan tertutup (langkah 1 tinjauan PR)
+- [x] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
 - [ ] PR di-merge ke `main`: #…
 
 **Prompt AI (salin):**
@@ -2102,7 +2111,8 @@ Laporkan hanya: file yang diubah dan hasil test.
   - Aqim mencatat investor dan perjanjian: **modal**, **pinjaman** (pokok, imbal tetap %/nominal, jadwal angsuran, pengingat), **dana per proyek** (IV-2, IV-4).
   - Setoran dicatat Aqim dengan tanggal, rekening, bukti transfer; diaudit (IV-3, IV-8).
   - Jurnal otomatis: Kas/Bank vs Modal Disetor 3-1000 / Utang investor / dana proyek; angsuran dibayar Bella lewat Keuangan.
-- **Sekarang:** belum ada modul; rute "Segera hadir" di atas; guard rute induk `/finance/investors` lolos karena bukan daun menu (`lib/route-guard.ts:31`, OE2).
+  - **Alur Pemilik 2/12 (ADR-0033, IV-8 diubah, IV-11–IV-13):** Aqim menambah investor **beserta modal awal** (setoran `initial`, langsung diterima + jurnal) dan mengirim undangan (tipe `investor`, kodenya di M11-7); request tambah modal dan penarikan dari portal masuk ke daftar Aqim: **setujui** (pilih akun kas/bank → `received` + jurnal dalam satu transaksi) atau **tolak** (alasan wajib); penarikan yang disetujui dibayar Bella (Modal Disetor (D) / Kas (K), saldo modal tidak boleh negatif). Pinjaman (jadwal flat dari `src/app/investor/utils/loan-schedule.ts`) dan dana per proyek dibuat Aqim saja. Skema, akun, peran posting, dan seed sudah ada (M11-4); `payment_allocations.payable_type` untuk pembayaran investor ditambahkan di sini.
+- **Sekarang:** schema `investor` + seed Budi/Sari ada sejak M11-4 (ERP-0248); belum ada service/rute; rute "Segera hadir" di atas; guard rute induk `/finance/investors` lolos karena bukan daun menu (`lib/route-guard.ts:31`, OE2).
 - **File yang diubah:**
 
 | Lapisan | Path | Perubahan |
@@ -2154,9 +2164,10 @@ Laporkan hanya: file yang diubah dan hasil test.
 ### M11-6 Bagi hasil tahunan (Tinggi, IV-5)
 
 - **Seharusnya:**
-  - Periode **tahunan**, dasar **laba sesudah pajak** dengan rincian; **cadangan %** dan **porsi % per investor** di pengaturan (IV-5).
-  - Dana per proyek mendapat bagian dari **margin proyek** (rincian saat desain, kontrak dari `project`).
-  - Alur draf → disetujui Aqim → dibayar Bella; publikasi ke portal.
+  - ~~Periode **tahunan**; porsi % per investor~~ **Diubah 2/12 (IV-5 revisi, ADR-0033):** frekuensi **global** (bulanan/kuartalan/6 bulan/tahunan) dari `investor.profit_sharing_settings`, berlaku mulai batas periode berikut; periode kalender, dihitung bila semua bulannya terkunci.
+  - Dasar **laba sesudah pajak** (laba rugi sudah memuat beban operasional dan gaji) dengan rincian: rugi dibawa (G12) → bagian dana proyek (G13) → **cadangan %** → laba dibagi → **pool investor %** (satu % global) → dibagi menurut **rata-rata modal harian** (G7) → dibatasi **saldo kas minimum** di akhir periode, sisa **tertunda** ke periode berikut (G8–G10).
+  - Dana per proyek mendapat **% margin proyek** per perjanjian (rincian margin dikonfirmasi Aqim, kontrak margin dari `project`, Dafrin).
+  - Alur draf → disetujui Aqim (jurnal 3-4000 / 2-1900) → dibayar Bella per investor; publikasi ke portal.
 - **Sekarang:** kontrak laba periode tertutup ada: `ExportedProfitService.closedPeriodProfit` (`src/app/finance/services/exported-profit.service.ts:46, 59`); belum ada perhitungan bagi hasil.
 - **File yang diubah:**
 
@@ -2172,8 +2183,9 @@ Laporkan hanya: file yang diubah dan hasil test.
 - **Skema/migrasi:** lihat M11-4.
 - **Test:** di atas.
 - **UAT:**
-  1. Laba sesudah pajak 2026 Rp 500.000.000, cadangan 20%, porsi Budi 10% → bagian Rp 40.000.000 dengan rincian langkah.
-  2. Aqim menyetujui, Bella membayar → status Dibayar, jurnal Prive/Dividen 3-4000.
+  1. ~~Laba sesudah pajak 2026 Rp 500.000.000, cadangan 20%, porsi Budi 10% → bagian Rp 40.000.000~~ **(diubah 2/12)** Pengaturan seed kuartalan, pool 30%, cadangan 20%: laba sesudah pajak kuartal Rp 500.000.000 → laba dibagi Rp 400.000.000 → pool Rp 120.000.000 → dibagi Budi : Sari menurut rata-rata modal harian, dengan rincian langkah.
+  2. Saldo kas akhir periode di bawah batas minimum → bagian dipotong dan tercatat tertunda; periode berikut menambahkannya.
+  3. Aqim menyetujui, Bella membayar → status Dibayar, jurnal Prive/Dividen 3-4000 lewat Utang Bagi Hasil 2-1900.
 - **Bergantung pada:** M11-5; kontrak margin proyek dari Dafrin; aturan rinci dari Aqim.
 
 **Progres:** ⬜ Belum
@@ -2204,7 +2216,8 @@ Laporkan hanya: file yang diubah dan hasil test.
 ### M11-7 Portal investor (Tinggi, IV-6, IV-9, IV-10)
 
 - **Seharusnya:**
-  - `apps/web-investor`: masuk lewat **undangan email** → buat kata sandi → **kode verifikasi email** di perangkat baru (IV-9).
+  - `apps/web-investor`: masuk lewat **undangan email** → buat kata sandi → **kode verifikasi email** di perangkat baru (IV-9). Undangan memakai `auth.user_invitations` tipe `investor` (ADR-0033, G15): klaim memberi app role `investor` dan mengisi `investor.investors.user_id`; gerbang login (ADR-0018) dibuka untuk investor di portal investor saja.
+  - **Request dari portal (IV-8 diubah 2/12):** form tambah modal (jumlah, tanggal transfer, bukti) dan penarikan modal; investor melihat statusnya (diajukan / diterima / ditolak + alasan / dibayar).
   - **Satu halaman dasbor analitik**: kartu ringkas, grafik, rincian bagi hasil, pinjaman, proyek didanai, kinerja ringkas yang dipublikasikan, riwayat setoran; saringan tahun; ekspor PDF (berkop) dan Excel (IV-10, bagian 3a).
   - Investor hanya melihat datanya sendiri (cek di server).
 - **Sekarang:** `apps/web-investor/src/App.tsx` templat Vite kosong; tidak ada di compose/CI (`docker-compose.yml`, `.github/workflows/` tanpa `web-investor`); app role `investor` sudah ada (`packages/common/src/authorization/erp-permissions.ts:344, 461`; riwayat ADR-0018, tidak perlu dibuka).

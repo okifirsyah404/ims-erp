@@ -409,6 +409,11 @@ anchor:
   - `finance.journal_lines`: exactly one positive side
   - `finance.employee_advances`: `settled_amount >= 0` and
     `settled_amount <= amount`
+  - `investor.loan_installments`: `total_amount = principal_amount + return_amount`
+  - `investor.project_fund_settlements`: `total_amount = principal_amount + share_amount`
+  - `investor.profit_sharing_periods`: `payable_amount = investor_pool_amount +
+    deferred_carried_in - cash_cap_amount`; `investor.profit_sharing_lines`:
+    `payable_amount = share_amount + deferred_in - deferred_out` (M11-4)
 - Header totals are recomputed from the lines by the service on every write.
   The stored total is a cache, the lines are the truth.
 
@@ -430,7 +435,9 @@ quantity of zero is never a line. `inventory.movements` carries a signed
 | A hire date is before a termination date | `termination_date IS NULL OR hire_date IS NULL OR termination_date >= hire_date` |
 | A month number | `BETWEEN 1 AND 12` |
 | A percentage | `BETWEEN 0 AND 100` |
+| A percentage in basis points (`_bps`, M11-4) | `BETWEEN 0 AND 10000` |
 | A progress | `BETWEEN 0 AND 100` |
+| A profit-sharing settings version starts a calendar period of its frequency (M11-4) | `EXTRACT(DAY FROM effective_from) = 1` and the month in `1,4,7,10` (quarterly), `1,7` (semiannual) or `1` (annual) |
 
 ### 8.4 Status vocabularies
 
@@ -448,6 +455,13 @@ The vocabulary is duplicated in three places, deliberately:
 The `CHECK` is the enforcement. The other two are documentation and the
 source for the API contract. When they disagree, the `CHECK` wins and the
 other two are a bug.
+
+The investor schema (M11-4) also binds a status to its direction:
+`investor.fund_transactions` allows `submitted | received | rejected |
+cancelled` for `in` and `submitted | approved | paid | rejected | cancelled`
+for `out`; a `source = 'initial'` row is always `in` and `received`.
+`test/unit/investor-schema.test.ts` asserts that every exported vocabulary
+equals its CHECK.
 
 ## 9. Single source of truth
 

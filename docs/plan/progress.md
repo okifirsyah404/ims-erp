@@ -12,6 +12,103 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-02 - M11-4 ADR-0033 and the investor schema (ERP-0248)
+
+**Scope.** Oki task M11-4 (IV-1). Branch `feat/erp-0248-m11-4-investor-schema`
+from `main` `7e53aea1` (ERP-0242/0243 and 0247 taken by open PRs #251, #252,
+#256; ERP-0244..0246 merged). The owner's flow (2026-12-02) changed IV-5 and
+IV-8: investors request capital deposits and withdrawals from the portal and
+the owner approves; profit sharing has a global frequency (monthly to
+yearly), one global pool percentage, net profit minus a reserve and a
+minimum cash balance. Gate 1: `docs.dbml` header, Identity
+(`user_invitations`), Finance chart/posting roles, Human Resource
+(`freelance_wages` as pattern), `module-ownership.md`, ADR-0018, ADR-0031,
+`rancangan-investor-m11.md`. Gate 2: grill 2026-12-02 through opencode
+question, 18 answers G1-G18 recorded in ADR-0033 and `uat/M11-4.md`.
+
+**Changes.**
+- ADR-0033 `investor` module: own schema, company-wide (no
+  `organization_id`, G16), three kinds of funds, deposit/withdrawal flow,
+  profit-sharing rules, invitation type `investor`.
+- `docs.dbml` (first): module Investor, 10 tables (`investors`, `agreements`,
+  `fund_transactions`, `loan_installments`, `profit_sharing_settings`,
+  `profit_sharing_periods`, `profit_sharing_lines`,
+  `project_fund_settlements`, `reports`, `code_numberings`), 11 intra-schema
+  refs; header 21 schemas; `auth.user_invitations.type` note gains
+  `investor` (no DDL). `drizzle/schemas/investor.schema.ts`; migration
+  `20261201222939_erp0248_investor_schema` (creates the schema only).
+- `@ims-erp/common/money`: `percentOf(minor, bps)`, half-even (ADR-0032).
+- `src/app/investor/utils/loan-schedule.ts`: flat schedule (principal split
+  evenly, yearly return split over 12 months, month-end clamp). No module
+  services or routes yet (M11-5).
+- Finance: posting roles `investor_capital`, `investor_loan_payable`,
+  `investor_project_fund`, `investor_loan_return_expense`,
+  `project_fund_share_expense`, `profit_distribution`,
+  `profit_share_payable` and events `investor.capital_received`,
+  `investor.loan_received`, `investor.project_fund_received` (backend and
+  web-admin lists, labels and RF-31 hints en/id); chart rows 2-2200 Utang
+  Pinjaman Investor, 2-2300 Dana Investor Proyek, 5-1600 Bagi Hasil Dana
+  Proyek, 8-4000 Beban Imbal Pinjaman Investor (proposed, Bella confirms).
+  `journal_entries.source_module` is not widened: deposits post through
+  `CashBankService.postMovement` (`source_type =
+  investor_fund_transaction`).
+- Seeder `investor.seeder.ts` + pure `investor-demo.data.ts`: Bapak Budi
+  Santoso (initial capital Rp 500 jt, a Rp 100 jt deposit request and a
+  Rp 25 jt withdrawal request waiting, loan Rp 100 jt 10%/year x 12, project
+  fund Rp 50 jt on PRJ-DEMO-001 at 15% of margin) and Ibu Sari Wulandari
+  (capital Rp 250 jt), all received into BANK-BCA in November 2026; settings
+  quarterly from 2026-10-01, 30% pool, 20% reserve, Rp 50 jt cash minimum.
+- `docs/database/`: `module-ownership.md` (21 modules, counts re-derived:
+  227 tables, 187 refs, 244 logical refs / 31 targets; the table was stale at
+  204), `data-dictionary.md` (no tenant column, `_bps` convention, glossary),
+  `integrity-and-consistency.md` (total identities, bps and period
+  alignment checks), `logical-references.md` regenerated. `AGENTS.md`: 21
+  schemas, 227 tables, IV-1 no longer pending.
+- `docs/adjustment/`: `rancangan-investor-m11.md` (IV-5, IV-8 revised,
+  IV-11..IV-18), `lembar-keputusan-rapat.md`, `peta-kode-oki.md` (M11-4..M11-7
+  entries, index), `uat/M11-4.md`, `catatan-progres.md`.
+
+**Checks.**
+- `bun docs/database/gen-logical-references.ts`: 244 refs across 31 targets;
+  `bun docs/database/validate-dbml.ts`: OK (227 tables, 187 refs, 0
+  cross-module refs, 0 timestamp gaps, 0 drift).
+- `cd apps/backend && bunx --bun drizzle-kit generate --name
+  erp0248_investor_schema`: one folder, `CREATE SCHEMA "investor"` + 10
+  tables, indexes and intra-schema FKs only; `bunx --bun drizzle-kit check`:
+  "Everything's fine".
+- Throwaway database `ims_erp_scratch_m114` (local Postgres container) and a
+  temporary Redis container on 16380 (the seeder runs `flushall`):
+  `drizzle-kit migrate` applied (10 tables in `investor`); `bun run
+  database/seeders/index.ts` first run "Investor demo seeded" investors 2 /
+  agreements 4 / funds 6 / installments 12 / settings 1, second run all 0.
+  Journals: IVF-SEED-001/006 credit 3-1000, 004 credit 2-2200, 005 credit
+  2-2300; 4 cash movements Rp 900 jt; schedule principal Rp 100 jt + return
+  Rp 10 jt, 2026-12-15..2027-11-15. Nine bad rows refused by the intended
+  constraint (settings alignment and day, fund flow, initial, rejection
+  reason, second capital agreement, loan shape, installment total, period
+  payable), one valid period accepted. Database dropped, Redis container
+  removed.
+- `cd apps/backend && bun test test/unit/investor-schema.test.ts
+  test/unit/investor-loan-schedule.test.ts
+  test/unit/investor-seeder.data.test.ts`: 28 pass; `cd packages/common &&
+  bun test`: 52 pass (3 new `percentOf`).
+- `cd apps/backend && bun test` with `apps/backend/.env`: 2100 pass, 0 fail
+  (without `.env` 86 files fail on the env ZodError, as before).
+  `bun run test`: web-admin 274, web-employee 22, portal 70, landing 25,
+  react-email 6; `cd packages/locales && bun test`: 110 pass.
+- `bun run typecheck`: 6/6; `cd apps/web-admin && bunx tsc -p
+  tsconfig.app.json --noEmit`: clean. `bun run lint`: 7/7 tasks, 0 errors
+  (no warning in the touched files).
+
+**UAT** `docs/adjustment/5-pengerjaan/uat/M11-4.md`: steps 2-8 Valid (DB,
+tests); step 1 (Dafrin/Oki review ADR-0033) waits for the PR. No browser UAT
+by instruction (schema task, no screen). Peta kode status 🔄.
+
+**Next.** M11-5 (investor register, funds, approve/reject requests,
+withdrawals, loan installments) on this schema; Bella confirms the four
+accounts; Aqim confirms the starting settings and the project-fund margin
+rule (M11-6).
+
 ## 2026-12-02 - M09-19 travel costs: advance settlement, receipts, claims, limits (ERP-0246)
 
 **Scope.** Oki task M09-19 (BP-1..BP-6). Branch

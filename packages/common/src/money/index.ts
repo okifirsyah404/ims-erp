@@ -8,7 +8,7 @@
  * through this module so the rule "sen in storage, rupiah on screen" lives in
  * one place. Arithmetic is done by dinero.js on integers, never on floats.
  */
-import { allocate, dinero, halfUp, multiply, toDecimal, toSnapshot, transformScale, type Dinero } from 'dinero.js';
+import { allocate, dinero, halfEven, halfUp, multiply, toDecimal, toSnapshot, transformScale, type Dinero } from 'dinero.js';
 import { IDR } from 'dinero.js/currencies';
 
 /** The only currency of the ERP. */
@@ -76,6 +76,28 @@ export function splitEvenly(minor: number, parts: number): number[] {
 		throw new RangeError(`splitEvenly() takes a positive count, got ${parts}`);
 	}
 	return allocate(idr(minor), Array.from({ length: parts }, () => 1)).map(minorOf);
+}
+
+/** Basis points in one whole: `10_000` bps = 100%. */
+export const BPS_PER_WHOLE = 10_000;
+
+/**
+ * A percentage, in basis points, of minor units, rounded half-even to the sen
+ * (ADR-0032 default): `percentOf(rupiah(100_000_000), 1_000)` is 10% =
+ * `rupiah(10_000_000)`.
+ *
+ * @remarks
+ * M11-4: the yearly return of an investor loan (`return_rate_bps`). The
+ * product is exact (dinero scale 4) before the single rounding step.
+ *
+ * @throws RangeError when `bps` is not a non-negative safe integer.
+ */
+export function percentOf(minor: number, bps: number): number {
+	if (!Number.isSafeInteger(bps) || bps < 0) {
+		throw new RangeError(`percentOf() takes non-negative whole basis points, got ${bps}`);
+	}
+	const exact = multiply(idr(minor), { amount: bps, scale: 4 });
+	return toSnapshot(transformScale(exact, IDR.exponent, halfEven)).amount;
 }
 
 const CANONICAL = /^(-)?(\d*)(?:\.(\d*))?$/;

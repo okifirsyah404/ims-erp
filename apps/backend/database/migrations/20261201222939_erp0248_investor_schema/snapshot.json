@@ -1,0 +1,5626 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "bb242740-514d-400a-8b72-bdc55a3ea79d",
+  "prevIds": [
+    "28b478f0-9f3e-448d-a69a-64b78ff1aae0"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_schema",
+      "statementTarget": [
+        "schema",
+        "investor"
+      ],
+      "writes": [
+        "s|sch|investor",
+        "n|sch|investor",
+        "e|sch|investor"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "investor",
+        "agreements"
+      ],
+      "writes": [
+        "s|tbl|investor.agreements",
+        "n|tbl|investor.agreements",
+        "e|tbl|investor.agreements",
+        "n|rel|investor.agreements",
+        "n|type|investor.agreements",
+        "n|rel|investor.agreements_pkey"
+      ],
+      "reads": [
+        "n|sch|investor"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "investor",
+        "fund_transactions"
+      ],
+      "writes": [
+        "s|tbl|investor.fund_transactions",
+        "n|tbl|investor.fund_transactions",
+        "e|tbl|investor.fund_transactions",
+        "n|rel|investor.fund_transactions",
+        "n|type|investor.fund_transactions",
+        "n|rel|investor.fund_transactions_pkey"
+      ],
+      "reads": [
+        "n|sch|investor"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "investor",
+        "code_numberings"
+      ],
+      "writes": [
+        "s|tbl|investor.code_numberings",
+        "n|tbl|investor.code_numberings",
+        "e|tbl|investor.code_numberings",
+        "n|rel|investor.code_numberings",
+        "n|type|investor.code_numberings",
+        "n|rel|investor.code_numberings_pkey"
+      ],
+      "reads": [
+        "n|sch|investor"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "investor",
+        "reports"
+      ],
+      "writes": [
+        "s|tbl|investor.reports",
+        "n|tbl|investor.reports",
+        "e|tbl|investor.reports",
+        "n|rel|investor.reports",
+        "n|type|investor.reports",
+        "n|rel|investor.reports_pkey"
+      ],
+      "reads": [
+        "n|sch|investor"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "investor",
+        "investors"
+      ],
+      "writes": [
+        "s|tbl|investor.investors",
+        "n|tbl|investor.investors",
+        "e|tbl|investor.investors",
+        "n|rel|investor.investors",
+        "n|type|investor.investors",
+        "n|rel|investor.investors_pkey"
+      ],
+      "reads": [
+        "n|sch|investor"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "investor",
+        "loan_installments"
+      ],
+      "writes": [
+        "s|tbl|investor.loan_installments",
+        "n|tbl|investor.loan_installments",
+        "e|tbl|investor.loan_installments",
+        "n|rel|investor.loan_installments",
+        "n|type|investor.loan_installments",
+        "n|rel|investor.loan_installments_pkey"
+      ],
+      "reads": [
+        "n|sch|investor"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "investor",
+        "profit_sharing_lines"
+      ],
+      "writes": [
+        "s|tbl|investor.profit_sharing_lines",
+        "n|tbl|investor.profit_sharing_lines",
+        "e|tbl|investor.profit_sharing_lines",
+        "n|rel|investor.profit_sharing_lines",
+        "n|type|investor.profit_sharing_lines",
+        "n|rel|investor.profit_sharing_lines_pkey"
+      ],
+      "reads": [
+        "n|sch|investor"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "investor",
+        "profit_sharing_periods"
+      ],
+      "writes": [
+        "s|tbl|investor.profit_sharing_periods",
+        "n|tbl|investor.profit_sharing_periods",
+        "e|tbl|investor.profit_sharing_periods",
+        "n|rel|investor.profit_sharing_periods",
+        "n|type|investor.profit_sharing_periods",
+        "n|rel|investor.profit_sharing_periods_pkey"
+      ],
+      "reads": [
+        "n|sch|investor"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "investor",
+        "profit_sharing_settings"
+      ],
+      "writes": [
+        "s|tbl|investor.profit_sharing_settings",
+        "n|tbl|investor.profit_sharing_settings",
+        "e|tbl|investor.profit_sharing_settings",
+        "n|rel|investor.profit_sharing_settings",
+        "n|type|investor.profit_sharing_settings",
+        "n|rel|investor.profit_sharing_settings_pkey"
+      ],
+      "reads": [
+        "n|sch|investor"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "investor",
+        "project_fund_settlements"
+      ],
+      "writes": [
+        "s|tbl|investor.project_fund_settlements",
+        "n|tbl|investor.project_fund_settlements",
+        "e|tbl|investor.project_fund_settlements",
+        "n|rel|investor.project_fund_settlements",
+        "n|type|investor.project_fund_settlements",
+        "n|rel|investor.project_fund_settlements_pkey"
+      ],
+      "reads": [
+        "n|sch|investor"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "investor",
+        "agreements",
+        "agreements_code_uq"
+      ],
+      "writes": [
+        "s|idx|investor.agreements_code_uq",
+        "n|idx|investor.agreements_code_uq",
+        "e|idx|investor.agreements_code_uq",
+        "n|rel|investor.agreements_code_uq"
+      ],
+      "reads": [
+        "n|tbl|investor.agreements",
+        "n|sch|investor",
+        "n|col|investor.agreements.code"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "investor",
+        "agreements",
+        "agreements_investor_id_idx"
+      ],
+      "writes": [
+        "s|idx|investor.agreements_investor_id_idx",
+        "n|idx|investor.agreements_investor_id_idx",
+        "e|idx|investor.agreements_investor_id_idx",
+        "n|rel|investor.agreements_investor_id_idx"
+      ],
+      "reads": [
+        "n|tbl|investor.agreements",
+        "n|sch|investor",
+        "n|col|investor.agreements.investor_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "investor",
+        "agreements",
+        "agreements_one_capital_uq"
+      ],
+      "writes": [
+        "s|idx|investor.agreements_one_capital_uq",
+        "n|idx|investor.agreements_one_capital_uq",
+        "e|idx|investor.agreements_one_capital_uq",
+        "n|rel|investor.agreements_one_capital_uq"
+      ],
+      "reads": [
+        "n|tbl|investor.agreements",
+        "n|sch|investor",
+        "n|col|investor.agreements.investor_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "investor",
+        "agreements",
+        "agreements_project_id_idx"
+      ],
+      "writes": [
+        "s|idx|investor.agreements_project_id_idx",
+        "n|idx|investor.agreements_project_id_idx",
+        "e|idx|investor.agreements_project_id_idx",
+        "n|rel|investor.agreements_project_id_idx"
+      ],
+      "reads": [
+        "n|tbl|investor.agreements",
+        "n|sch|investor",
+        "n|col|investor.agreements.project_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "investor",
+        "fund_transactions",
+        "fund_transactions_code_uq"
+      ],
+      "writes": [
+        "s|idx|investor.fund_transactions_code_uq",
+        "n|idx|investor.fund_transactions_code_uq",
+        "e|idx|investor.fund_transactions_code_uq",
+        "n|rel|investor.fund_transactions_code_uq"
+      ],
+      "reads": [
+        "n|tbl|investor.fund_transactions",
+        "n|sch|investor",
+        "n|col|investor.fund_transactions.code"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "investor",
+        "fund_transactions",
+        "fund_transactions_investor_id_idx"
+      ],
+      "writes": [
+        "s|idx|investor.fund_transactions_investor_id_idx",
+        "n|idx|investor.fund_transactions_investor_id_idx",
+        "e|idx|investor.fund_transactions_investor_id_idx",
+        "n|rel|investor.fund_transactions_investor_id_idx"
+      ],
+      "reads": [
+        "n|tbl|investor.fund_transactions",
+        "n|sch|investor",
+        "n|col|investor.fund_transactions.investor_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "investor",
+        "fund_transactions",
+        "fund_transactions_agreement_date_idx"
+      ],
+      "writes": [
+        "s|idx|investor.fund_transactions_agreement_date_idx",
+        "n|idx|investor.fund_transactions_agreement_date_idx",
+        "e|idx|investor.fund_transactions_agreement_date_idx",
+        "n|rel|investor.fund_transactions_agreement_date_idx"
+      ],
+      "reads": [
+        "n|tbl|investor.fund_transactions",
+        "n|sch|investor",
+        "n|col|investor.fund_transactions.agreement_id",
+        "n|col|investor.fund_transactions.effective_date"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "investor",
+        "fund_transactions",
+        "fund_transactions_status_idx"
+      ],
+      "writes": [
+        "s|idx|investor.fund_transactions_status_idx",
+        "n|idx|investor.fund_transactions_status_idx",
+        "e|idx|investor.fund_transactions_status_idx",
+        "n|rel|investor.fund_transactions_status_idx"
+      ],
+      "reads": [
+        "n|tbl|investor.fund_transactions",
+        "n|sch|investor",
+        "n|col|investor.fund_transactions.status"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "investor",
+        "code_numberings",
+        "investor_code_numberings_type_uq"
+      ],
+      "writes": [
+        "s|idx|investor.investor_code_numberings_type_uq",
+        "n|idx|investor.investor_code_numberings_type_uq",
+        "e|idx|investor.investor_code_numberings_type_uq",
+        "n|rel|investor.investor_code_numberings_type_uq"
+      ],
+      "reads": [
+        "n|tbl|investor.code_numberings",
+        "n|sch|investor",
+        "n|col|investor.code_numberings.code_type"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "investor",
+        "reports",
+        "reports_code_uq"
+      ],
+      "writes": [
+        "s|idx|investor.reports_code_uq",
+        "n|idx|investor.reports_code_uq",
+        "e|idx|investor.reports_code_uq",
+        "n|rel|investor.reports_code_uq"
+      ],
+      "reads": [
+        "n|tbl|investor.reports",
+        "n|sch|investor",
+        "n|col|investor.reports.code"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "investor",
+        "reports",
+        "reports_period_year_idx"
+      ],
+      "writes": [
+        "s|idx|investor.reports_period_year_idx",
+        "n|idx|investor.reports_period_year_idx",
+        "e|idx|investor.reports_period_year_idx",
+        "n|rel|investor.reports_period_year_idx"
+      ],
+      "reads": [
+        "n|tbl|investor.reports",
+        "n|sch|investor",
+        "n|col|investor.reports.period_year"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "investor",
+        "investors",
+        "investors_code_uq"
+      ],
+      "writes": [
+        "s|idx|investor.investors_code_uq",
+        "n|idx|investor.investors_code_uq",
+        "e|idx|investor.investors_code_uq",
+        "n|rel|investor.investors_code_uq"
+      ],
+      "reads": [
+        "n|tbl|investor.investors",
+        "n|sch|investor",
+        "n|col|investor.investors.code"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "investor",
+        "investors",
+        "investors_email_uq"
+      ],
+      "writes": [
+        "s|idx|investor.investors_email_uq",
+        "n|idx|investor.investors_email_uq",
+        "e|idx|investor.investors_email_uq",
+        "n|rel|investor.investors_email_uq"
+      ],
+      "reads": [
+        "n|tbl|investor.investors",
+        "n|sch|investor",
+        "n|col|investor.investors.email"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "investor",
+        "investors",
+        "investors_user_id_uq"
+      ],
+      "writes": [
+        "s|idx|investor.investors_user_id_uq",
+        "n|idx|investor.investors_user_id_uq",
+        "e|idx|investor.investors_user_id_uq",
+        "n|rel|investor.investors_user_id_uq"
+      ],
+      "reads": [
+        "n|tbl|investor.investors",
+        "n|sch|investor",
+        "n|col|investor.investors.user_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "investor",
+        "loan_installments",
+        "loan_installments_agreement_sequence_uq"
+      ],
+      "writes": [
+        "s|idx|investor.loan_installments_agreement_sequence_uq",
+        "n|idx|investor.loan_installments_agreement_sequence_uq",
+        "e|idx|investor.loan_installments_agreement_sequence_uq",
+        "n|rel|investor.loan_installments_agreement_sequence_uq"
+      ],
+      "reads": [
+        "n|tbl|investor.loan_installments",
+        "n|sch|investor",
+        "n|col|investor.loan_installments.agreement_id",
+        "n|col|investor.loan_installments.sequence"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "investor",
+        "loan_installments",
+        "loan_installments_status_due_idx"
+      ],
+      "writes": [
+        "s|idx|investor.loan_installments_status_due_idx",
+        "n|idx|investor.loan_installments_status_due_idx",
+        "e|idx|investor.loan_installments_status_due_idx",
+        "n|rel|investor.loan_installments_status_due_idx"
+      ],
+      "reads": [
+        "n|tbl|investor.loan_installments",
+        "n|sch|investor",
+        "n|col|investor.loan_installments.status",
+        "n|col|investor.loan_installments.due_date"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "investor",
+        "profit_sharing_lines",
+        "profit_sharing_lines_period_investor_uq"
+      ],
+      "writes": [
+        "s|idx|investor.profit_sharing_lines_period_investor_uq",
+        "n|idx|investor.profit_sharing_lines_period_investor_uq",
+        "e|idx|investor.profit_sharing_lines_period_investor_uq",
+        "n|rel|investor.profit_sharing_lines_period_investor_uq"
+      ],
+      "reads": [
+        "n|tbl|investor.profit_sharing_lines",
+        "n|sch|investor",
+        "n|col|investor.profit_sharing_lines.period_id",
+        "n|col|investor.profit_sharing_lines.investor_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "investor",
+        "profit_sharing_lines",
+        "profit_sharing_lines_investor_id_idx"
+      ],
+      "writes": [
+        "s|idx|investor.profit_sharing_lines_investor_id_idx",
+        "n|idx|investor.profit_sharing_lines_investor_id_idx",
+        "e|idx|investor.profit_sharing_lines_investor_id_idx",
+        "n|rel|investor.profit_sharing_lines_investor_id_idx"
+      ],
+      "reads": [
+        "n|tbl|investor.profit_sharing_lines",
+        "n|sch|investor",
+        "n|col|investor.profit_sharing_lines.investor_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "investor",
+        "profit_sharing_periods",
+        "profit_sharing_periods_code_uq"
+      ],
+      "writes": [
+        "s|idx|investor.profit_sharing_periods_code_uq",
+        "n|idx|investor.profit_sharing_periods_code_uq",
+        "e|idx|investor.profit_sharing_periods_code_uq",
+        "n|rel|investor.profit_sharing_periods_code_uq"
+      ],
+      "reads": [
+        "n|tbl|investor.profit_sharing_periods",
+        "n|sch|investor",
+        "n|col|investor.profit_sharing_periods.code"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "investor",
+        "profit_sharing_periods",
+        "profit_sharing_periods_start_uq"
+      ],
+      "writes": [
+        "s|idx|investor.profit_sharing_periods_start_uq",
+        "n|idx|investor.profit_sharing_periods_start_uq",
+        "e|idx|investor.profit_sharing_periods_start_uq",
+        "n|rel|investor.profit_sharing_periods_start_uq"
+      ],
+      "reads": [
+        "n|tbl|investor.profit_sharing_periods",
+        "n|sch|investor",
+        "n|col|investor.profit_sharing_periods.period_start"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "investor",
+        "profit_sharing_periods",
+        "profit_sharing_periods_settings_id_idx"
+      ],
+      "writes": [
+        "s|idx|investor.profit_sharing_periods_settings_id_idx",
+        "n|idx|investor.profit_sharing_periods_settings_id_idx",
+        "e|idx|investor.profit_sharing_periods_settings_id_idx",
+        "n|rel|investor.profit_sharing_periods_settings_id_idx"
+      ],
+      "reads": [
+        "n|tbl|investor.profit_sharing_periods",
+        "n|sch|investor",
+        "n|col|investor.profit_sharing_periods.settings_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "investor",
+        "profit_sharing_settings",
+        "profit_sharing_settings_effective_uq"
+      ],
+      "writes": [
+        "s|idx|investor.profit_sharing_settings_effective_uq",
+        "n|idx|investor.profit_sharing_settings_effective_uq",
+        "e|idx|investor.profit_sharing_settings_effective_uq",
+        "n|rel|investor.profit_sharing_settings_effective_uq"
+      ],
+      "reads": [
+        "n|tbl|investor.profit_sharing_settings",
+        "n|sch|investor",
+        "n|col|investor.profit_sharing_settings.effective_from"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "investor",
+        "project_fund_settlements",
+        "project_fund_settlements_code_uq"
+      ],
+      "writes": [
+        "s|idx|investor.project_fund_settlements_code_uq",
+        "n|idx|investor.project_fund_settlements_code_uq",
+        "e|idx|investor.project_fund_settlements_code_uq",
+        "n|rel|investor.project_fund_settlements_code_uq"
+      ],
+      "reads": [
+        "n|tbl|investor.project_fund_settlements",
+        "n|sch|investor",
+        "n|col|investor.project_fund_settlements.code"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "investor",
+        "project_fund_settlements",
+        "project_fund_settlements_agreement_uq"
+      ],
+      "writes": [
+        "s|idx|investor.project_fund_settlements_agreement_uq",
+        "n|idx|investor.project_fund_settlements_agreement_uq",
+        "e|idx|investor.project_fund_settlements_agreement_uq",
+        "n|rel|investor.project_fund_settlements_agreement_uq"
+      ],
+      "reads": [
+        "n|tbl|investor.project_fund_settlements",
+        "n|sch|investor",
+        "n|col|investor.project_fund_settlements.agreement_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "investor",
+        "project_fund_settlements",
+        "project_fund_settlements_investor_id_idx"
+      ],
+      "writes": [
+        "s|idx|investor.project_fund_settlements_investor_id_idx",
+        "n|idx|investor.project_fund_settlements_investor_id_idx",
+        "e|idx|investor.project_fund_settlements_investor_id_idx",
+        "n|rel|investor.project_fund_settlements_investor_id_idx"
+      ],
+      "reads": [
+        "n|tbl|investor.project_fund_settlements",
+        "n|sch|investor",
+        "n|col|investor.project_fund_settlements.investor_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "investor",
+        "agreements"
+      ],
+      "writes": [
+        "s|fk|investor.agreements.agreements_investor_id_investors_id_fkey",
+        "n|fk|investor.agreements.agreements_investor_id_investors_id_fkey",
+        "e|fk|investor.agreements.agreements_investor_id_investors_id_fkey",
+        "n|con|investor.agreements.agreements_investor_id_investors_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|investor.agreements",
+        "n|sch|investor",
+        "n|tbl|investor.investors",
+        "n|sch|investor",
+        "n|col|investor.agreements.investor_id",
+        "n|col|investor.investors.id",
+        "e|uniqueness|investor.investors.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "investor",
+        "fund_transactions"
+      ],
+      "writes": [
+        "s|fk|investor.fund_transactions.fund_transactions_investor_id_investors_id_fkey",
+        "n|fk|investor.fund_transactions.fund_transactions_investor_id_investors_id_fkey",
+        "e|fk|investor.fund_transactions.fund_transactions_investor_id_investors_id_fkey",
+        "n|con|investor.fund_transactions.fund_transactions_investor_id_investors_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|investor.fund_transactions",
+        "n|sch|investor",
+        "n|tbl|investor.investors",
+        "n|sch|investor",
+        "n|col|investor.fund_transactions.investor_id",
+        "n|col|investor.investors.id",
+        "e|uniqueness|investor.investors.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "investor",
+        "fund_transactions"
+      ],
+      "writes": [
+        "s|fk|investor.fund_transactions.fund_transactions_agreement_id_agreements_id_fkey",
+        "n|fk|investor.fund_transactions.fund_transactions_agreement_id_agreements_id_fkey",
+        "e|fk|investor.fund_transactions.fund_transactions_agreement_id_agreements_id_fkey",
+        "n|con|investor.fund_transactions.fund_transactions_agreement_id_agreements_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|investor.fund_transactions",
+        "n|sch|investor",
+        "n|tbl|investor.agreements",
+        "n|sch|investor",
+        "n|col|investor.fund_transactions.agreement_id",
+        "n|col|investor.agreements.id",
+        "e|uniqueness|investor.agreements.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "investor",
+        "loan_installments"
+      ],
+      "writes": [
+        "s|fk|investor.loan_installments.loan_installments_agreement_id_agreements_id_fkey",
+        "n|fk|investor.loan_installments.loan_installments_agreement_id_agreements_id_fkey",
+        "e|fk|investor.loan_installments.loan_installments_agreement_id_agreements_id_fkey",
+        "n|con|investor.loan_installments.loan_installments_agreement_id_agreements_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|investor.loan_installments",
+        "n|sch|investor",
+        "n|tbl|investor.agreements",
+        "n|sch|investor",
+        "n|col|investor.loan_installments.agreement_id",
+        "n|col|investor.agreements.id",
+        "e|uniqueness|investor.agreements.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "investor",
+        "profit_sharing_lines"
+      ],
+      "writes": [
+        "s|fk|investor.profit_sharing_lines.profit_sharing_lines_period_id_profit_sharing_periods_id_fkey",
+        "n|fk|investor.profit_sharing_lines.profit_sharing_lines_period_id_profit_sharing_periods_id_fkey",
+        "e|fk|investor.profit_sharing_lines.profit_sharing_lines_period_id_profit_sharing_periods_id_fkey",
+        "n|con|investor.profit_sharing_lines.profit_sharing_lines_period_id_profit_sharing_periods_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|investor.profit_sharing_lines",
+        "n|sch|investor",
+        "n|tbl|investor.profit_sharing_periods",
+        "n|sch|investor",
+        "n|col|investor.profit_sharing_lines.period_id",
+        "n|col|investor.profit_sharing_periods.id",
+        "e|uniqueness|investor.profit_sharing_periods.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "investor",
+        "profit_sharing_lines"
+      ],
+      "writes": [
+        "s|fk|investor.profit_sharing_lines.profit_sharing_lines_investor_id_investors_id_fkey",
+        "n|fk|investor.profit_sharing_lines.profit_sharing_lines_investor_id_investors_id_fkey",
+        "e|fk|investor.profit_sharing_lines.profit_sharing_lines_investor_id_investors_id_fkey",
+        "n|con|investor.profit_sharing_lines.profit_sharing_lines_investor_id_investors_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|investor.profit_sharing_lines",
+        "n|sch|investor",
+        "n|tbl|investor.investors",
+        "n|sch|investor",
+        "n|col|investor.profit_sharing_lines.investor_id",
+        "n|col|investor.investors.id",
+        "e|uniqueness|investor.investors.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "investor",
+        "profit_sharing_lines"
+      ],
+      "writes": [
+        "s|fk|investor.profit_sharing_lines.profit_sharing_lines_agreement_id_agreements_id_fkey",
+        "n|fk|investor.profit_sharing_lines.profit_sharing_lines_agreement_id_agreements_id_fkey",
+        "e|fk|investor.profit_sharing_lines.profit_sharing_lines_agreement_id_agreements_id_fkey",
+        "n|con|investor.profit_sharing_lines.profit_sharing_lines_agreement_id_agreements_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|investor.profit_sharing_lines",
+        "n|sch|investor",
+        "n|tbl|investor.agreements",
+        "n|sch|investor",
+        "n|col|investor.profit_sharing_lines.agreement_id",
+        "n|col|investor.agreements.id",
+        "e|uniqueness|investor.agreements.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "investor",
+        "profit_sharing_periods"
+      ],
+      "writes": [
+        "s|fk|investor.profit_sharing_periods.profit_sharing_periods_brdI4GssB9Li_fkey",
+        "n|fk|investor.profit_sharing_periods.profit_sharing_periods_brdI4GssB9Li_fkey",
+        "e|fk|investor.profit_sharing_periods.profit_sharing_periods_brdI4GssB9Li_fkey",
+        "n|con|investor.profit_sharing_periods.profit_sharing_periods_brdI4GssB9Li_fkey"
+      ],
+      "reads": [
+        "n|tbl|investor.profit_sharing_periods",
+        "n|sch|investor",
+        "n|tbl|investor.profit_sharing_settings",
+        "n|sch|investor",
+        "n|col|investor.profit_sharing_periods.settings_id",
+        "n|col|investor.profit_sharing_settings.id",
+        "e|uniqueness|investor.profit_sharing_settings.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "investor",
+        "project_fund_settlements"
+      ],
+      "writes": [
+        "s|fk|investor.project_fund_settlements.project_fund_settlements_agreement_id_agreements_id_fkey",
+        "n|fk|investor.project_fund_settlements.project_fund_settlements_agreement_id_agreements_id_fkey",
+        "e|fk|investor.project_fund_settlements.project_fund_settlements_agreement_id_agreements_id_fkey",
+        "n|con|investor.project_fund_settlements.project_fund_settlements_agreement_id_agreements_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|investor.project_fund_settlements",
+        "n|sch|investor",
+        "n|tbl|investor.agreements",
+        "n|sch|investor",
+        "n|col|investor.project_fund_settlements.agreement_id",
+        "n|col|investor.agreements.id",
+        "e|uniqueness|investor.agreements.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "investor",
+        "project_fund_settlements"
+      ],
+      "writes": [
+        "s|fk|investor.project_fund_settlements.project_fund_settlements_investor_id_investors_id_fkey",
+        "n|fk|investor.project_fund_settlements.project_fund_settlements_investor_id_investors_id_fkey",
+        "e|fk|investor.project_fund_settlements.project_fund_settlements_investor_id_investors_id_fkey",
+        "n|con|investor.project_fund_settlements.project_fund_settlements_investor_id_investors_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|investor.project_fund_settlements",
+        "n|sch|investor",
+        "n|tbl|investor.investors",
+        "n|sch|investor",
+        "n|col|investor.project_fund_settlements.investor_id",
+        "n|col|investor.investors.id",
+        "e|uniqueness|investor.investors.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "investor",
+        "project_fund_settlements"
+      ],
+      "writes": [
+        "s|fk|investor.project_fund_settlements.project_fund_settlements_H8W3dwdGeUOV_fkey",
+        "n|fk|investor.project_fund_settlements.project_fund_settlements_H8W3dwdGeUOV_fkey",
+        "e|fk|investor.project_fund_settlements.project_fund_settlements_H8W3dwdGeUOV_fkey",
+        "n|con|investor.project_fund_settlements.project_fund_settlements_H8W3dwdGeUOV_fkey"
+      ],
+      "reads": [
+        "n|tbl|investor.project_fund_settlements",
+        "n|sch|investor",
+        "n|tbl|investor.profit_sharing_periods",
+        "n|sch|investor",
+        "n|col|investor.project_fund_settlements.period_id",
+        "n|col|investor.profit_sharing_periods.id",
+        "e|uniqueness|investor.profit_sharing_periods.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "name": "investor",
+        "entityType": "schemas"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "name": "agreements",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "name": "fund_transactions",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "name": "code_numberings",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "name": "reports",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "name": "investors",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "name": "loan_installments",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "name": "profit_sharing_lines",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "name": "profit_sharing_periods",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "name": "profit_sharing_settings",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "name": "project_fund_settlements",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "agreements",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "agreements",
+        "name": "code",
+        "type": "varchar(32)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "agreements",
+        "name": "investor_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "agreements",
+        "name": "kind",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "agreements",
+        "name": "status",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'draft'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "agreements",
+        "name": "signed_on",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "agreements",
+        "name": "starts_on",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "agreements",
+        "name": "ends_on",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "agreements",
+        "name": "principal_amount",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "agreements",
+        "name": "return_type",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "agreements",
+        "name": "return_rate_bps",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "agreements",
+        "name": "return_amount",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "agreements",
+        "name": "installment_count",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "agreements",
+        "name": "first_due_date",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "agreements",
+        "name": "project_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "agreements",
+        "name": "committed_amount",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "agreements",
+        "name": "margin_share_bps",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "agreements",
+        "name": "notes",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "agreements",
+        "name": "approved_by",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "agreements",
+        "name": "approved_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "agreements",
+        "name": "cancelled_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "agreements",
+        "name": "cancel_reason",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "agreements",
+        "name": "created_by",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "agreements",
+        "name": "created_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "agreements",
+        "name": "updated_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "agreements",
+        "name": "deleted_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "fund_transactions",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "fund_transactions",
+        "name": "code",
+        "type": "varchar(32)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "fund_transactions",
+        "name": "investor_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "fund_transactions",
+        "name": "agreement_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "fund_transactions",
+        "name": "direction",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "fund_transactions",
+        "name": "source",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "fund_transactions",
+        "name": "amount",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "fund_transactions",
+        "name": "status",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'submitted'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "fund_transactions",
+        "name": "transfer_date",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "fund_transactions",
+        "name": "effective_date",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "fund_transactions",
+        "name": "proof_document_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "fund_transactions",
+        "name": "cash_bank_account_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "fund_transactions",
+        "name": "journal_entry_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "fund_transactions",
+        "name": "payment_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "fund_transactions",
+        "name": "note",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "fund_transactions",
+        "name": "requested_by",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "fund_transactions",
+        "name": "decided_by",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "fund_transactions",
+        "name": "decided_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "fund_transactions",
+        "name": "rejection_reason",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "fund_transactions",
+        "name": "paid_by",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "fund_transactions",
+        "name": "cancelled_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "fund_transactions",
+        "name": "created_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "fund_transactions",
+        "name": "updated_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "fund_transactions",
+        "name": "deleted_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "code_numberings",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "code_numberings",
+        "name": "code_type",
+        "type": "varchar(32)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "code_numberings",
+        "name": "pattern",
+        "type": "varchar(100)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "code_numberings",
+        "name": "reset_policy",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "code_numberings",
+        "name": "period_key",
+        "type": "varchar(7)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "code_numberings",
+        "name": "next_number",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "1",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "code_numberings",
+        "name": "updated_by",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "code_numberings",
+        "name": "created_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "code_numberings",
+        "name": "updated_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "code_numberings",
+        "name": "deleted_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "reports",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "reports",
+        "name": "code",
+        "type": "varchar(32)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "reports",
+        "name": "title",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "reports",
+        "name": "period_year",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "reports",
+        "name": "revenue",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "reports",
+        "name": "profit_after_tax",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "reports",
+        "name": "summary",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "reports",
+        "name": "status",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'draft'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "reports",
+        "name": "published_by",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "reports",
+        "name": "published_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "reports",
+        "name": "created_by",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "reports",
+        "name": "created_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "reports",
+        "name": "updated_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "reports",
+        "name": "deleted_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "investors",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "investors",
+        "name": "code",
+        "type": "varchar(32)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "investors",
+        "name": "name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "investors",
+        "name": "email",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "investors",
+        "name": "phone",
+        "type": "varchar(32)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "investors",
+        "name": "tax_id",
+        "type": "varchar(32)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "investors",
+        "name": "address",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "investors",
+        "name": "bank_name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "investors",
+        "name": "bank_account_number",
+        "type": "varchar(64)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "investors",
+        "name": "bank_account_holder",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "investors",
+        "name": "user_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "investors",
+        "name": "status",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'active'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "investors",
+        "name": "notes",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "investors",
+        "name": "created_by",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "investors",
+        "name": "created_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "investors",
+        "name": "updated_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "investors",
+        "name": "deleted_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "loan_installments",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "loan_installments",
+        "name": "agreement_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "loan_installments",
+        "name": "sequence",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "loan_installments",
+        "name": "due_date",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "loan_installments",
+        "name": "principal_amount",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "loan_installments",
+        "name": "return_amount",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "loan_installments",
+        "name": "total_amount",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "loan_installments",
+        "name": "status",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'scheduled'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "loan_installments",
+        "name": "paid_on",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "loan_installments",
+        "name": "payment_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "loan_installments",
+        "name": "journal_entry_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "loan_installments",
+        "name": "reminder_sent_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "loan_installments",
+        "name": "created_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "loan_installments",
+        "name": "updated_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "loan_installments",
+        "name": "deleted_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_lines",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_lines",
+        "name": "period_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_lines",
+        "name": "investor_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_lines",
+        "name": "agreement_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_lines",
+        "name": "average_capital",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_lines",
+        "name": "share_amount",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_lines",
+        "name": "deferred_in",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_lines",
+        "name": "deferred_out",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_lines",
+        "name": "payable_amount",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_lines",
+        "name": "status",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'pending'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_lines",
+        "name": "paid_on",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_lines",
+        "name": "payment_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_lines",
+        "name": "journal_entry_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_lines",
+        "name": "created_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_lines",
+        "name": "updated_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_lines",
+        "name": "deleted_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_periods",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_periods",
+        "name": "code",
+        "type": "varchar(32)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_periods",
+        "name": "settings_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_periods",
+        "name": "frequency",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_periods",
+        "name": "period_start",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_periods",
+        "name": "period_end",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_periods",
+        "name": "investor_share_bps",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_periods",
+        "name": "reserve_bps",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_periods",
+        "name": "min_cash_balance",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_periods",
+        "name": "profit_before_tax",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_periods",
+        "name": "income_tax",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_periods",
+        "name": "profit_after_tax",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_periods",
+        "name": "loss_carried_in",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_periods",
+        "name": "project_fund_share",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_periods",
+        "name": "reserve_amount",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_periods",
+        "name": "distributable_amount",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_periods",
+        "name": "investor_pool_amount",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_periods",
+        "name": "total_average_capital",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_periods",
+        "name": "cash_balance",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_periods",
+        "name": "deferred_carried_in",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_periods",
+        "name": "cash_cap_amount",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_periods",
+        "name": "payable_amount",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_periods",
+        "name": "loss_carried_out",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_periods",
+        "name": "status",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'draft'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_periods",
+        "name": "calculated_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_periods",
+        "name": "approved_by",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_periods",
+        "name": "approved_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_periods",
+        "name": "journal_entry_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_periods",
+        "name": "published_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_periods",
+        "name": "paid_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_periods",
+        "name": "cancelled_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_periods",
+        "name": "cancel_reason",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_periods",
+        "name": "created_by",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_periods",
+        "name": "created_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_periods",
+        "name": "updated_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_periods",
+        "name": "deleted_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_settings",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_settings",
+        "name": "effective_from",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_settings",
+        "name": "frequency",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_settings",
+        "name": "investor_share_bps",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_settings",
+        "name": "reserve_bps",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_settings",
+        "name": "min_cash_balance",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_settings",
+        "name": "note",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_settings",
+        "name": "created_by",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_settings",
+        "name": "created_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_settings",
+        "name": "updated_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_settings",
+        "name": "deleted_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "project_fund_settlements",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "project_fund_settlements",
+        "name": "code",
+        "type": "varchar(32)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "project_fund_settlements",
+        "name": "agreement_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "project_fund_settlements",
+        "name": "investor_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "project_fund_settlements",
+        "name": "project_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "project_fund_settlements",
+        "name": "contract_value",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "project_fund_settlements",
+        "name": "project_cost",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "project_fund_settlements",
+        "name": "margin",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "project_fund_settlements",
+        "name": "margin_share_bps",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "project_fund_settlements",
+        "name": "share_amount",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "project_fund_settlements",
+        "name": "principal_amount",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "project_fund_settlements",
+        "name": "total_amount",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "project_fund_settlements",
+        "name": "status",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'draft'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "project_fund_settlements",
+        "name": "period_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "project_fund_settlements",
+        "name": "approved_by",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "project_fund_settlements",
+        "name": "approved_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "project_fund_settlements",
+        "name": "journal_entry_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "project_fund_settlements",
+        "name": "payment_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "project_fund_settlements",
+        "name": "paid_on",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "project_fund_settlements",
+        "name": "cancelled_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "project_fund_settlements",
+        "name": "cancel_reason",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "project_fund_settlements",
+        "name": "created_by",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "project_fund_settlements",
+        "name": "created_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "project_fund_settlements",
+        "name": "updated_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "project_fund_settlements",
+        "name": "deleted_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "agreements",
+        "name": "agreements_code_uq",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "code",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "deleted_at IS NULL",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "agreements",
+        "name": "agreements_investor_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "investor_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "agreements",
+        "name": "agreements_one_capital_uq",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "investor_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "deleted_at IS NULL AND kind = 'capital' AND status <> 'cancelled'",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "agreements",
+        "name": "agreements_project_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "project_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "fund_transactions",
+        "name": "fund_transactions_code_uq",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "code",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "deleted_at IS NULL",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "fund_transactions",
+        "name": "fund_transactions_investor_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "investor_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "fund_transactions",
+        "name": "fund_transactions_agreement_date_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "agreement_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "effective_date",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "fund_transactions",
+        "name": "fund_transactions_status_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "status",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "code_numberings",
+        "name": "investor_code_numberings_type_uq",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "code_type",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "deleted_at IS NULL",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "reports",
+        "name": "reports_code_uq",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "code",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "deleted_at IS NULL",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "reports",
+        "name": "reports_period_year_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "period_year",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "investors",
+        "name": "investors_code_uq",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "code",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "deleted_at IS NULL",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "investors",
+        "name": "investors_email_uq",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "email",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "deleted_at IS NULL",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "investors",
+        "name": "investors_user_id_uq",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "user_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "deleted_at IS NULL AND user_id IS NOT NULL",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "loan_installments",
+        "name": "loan_installments_agreement_sequence_uq",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "agreement_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "sequence",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "deleted_at IS NULL",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "loan_installments",
+        "name": "loan_installments_status_due_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "status",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "due_date",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_lines",
+        "name": "profit_sharing_lines_period_investor_uq",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "period_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "investor_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "deleted_at IS NULL",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_lines",
+        "name": "profit_sharing_lines_investor_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "investor_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_periods",
+        "name": "profit_sharing_periods_code_uq",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "code",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "deleted_at IS NULL",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_periods",
+        "name": "profit_sharing_periods_start_uq",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "period_start",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "deleted_at IS NULL AND status <> 'cancelled'",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_periods",
+        "name": "profit_sharing_periods_settings_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "settings_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_settings",
+        "name": "profit_sharing_settings_effective_uq",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "effective_from",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "deleted_at IS NULL",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "project_fund_settlements",
+        "name": "project_fund_settlements_code_uq",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "code",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "deleted_at IS NULL",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "project_fund_settlements",
+        "name": "project_fund_settlements_agreement_uq",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "agreement_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "deleted_at IS NULL AND status <> 'cancelled'",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "project_fund_settlements",
+        "name": "project_fund_settlements_investor_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "investor_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "agreements",
+        "name": "agreements_investor_id_investors_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "investor_id"
+        ],
+        "schemaTo": "investor",
+        "tableTo": "investors",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "fund_transactions",
+        "name": "fund_transactions_investor_id_investors_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "investor_id"
+        ],
+        "schemaTo": "investor",
+        "tableTo": "investors",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "fund_transactions",
+        "name": "fund_transactions_agreement_id_agreements_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "agreement_id"
+        ],
+        "schemaTo": "investor",
+        "tableTo": "agreements",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "loan_installments",
+        "name": "loan_installments_agreement_id_agreements_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "agreement_id"
+        ],
+        "schemaTo": "investor",
+        "tableTo": "agreements",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_lines",
+        "name": "profit_sharing_lines_period_id_profit_sharing_periods_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "period_id"
+        ],
+        "schemaTo": "investor",
+        "tableTo": "profit_sharing_periods",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_lines",
+        "name": "profit_sharing_lines_investor_id_investors_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "investor_id"
+        ],
+        "schemaTo": "investor",
+        "tableTo": "investors",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_lines",
+        "name": "profit_sharing_lines_agreement_id_agreements_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "agreement_id"
+        ],
+        "schemaTo": "investor",
+        "tableTo": "agreements",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_periods",
+        "name": "profit_sharing_periods_brdI4GssB9Li_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "settings_id"
+        ],
+        "schemaTo": "investor",
+        "tableTo": "profit_sharing_settings",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "project_fund_settlements",
+        "name": "project_fund_settlements_agreement_id_agreements_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "agreement_id"
+        ],
+        "schemaTo": "investor",
+        "tableTo": "agreements",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "project_fund_settlements",
+        "name": "project_fund_settlements_investor_id_investors_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "investor_id"
+        ],
+        "schemaTo": "investor",
+        "tableTo": "investors",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "project_fund_settlements",
+        "name": "project_fund_settlements_H8W3dwdGeUOV_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "period_id"
+        ],
+        "schemaTo": "investor",
+        "tableTo": "profit_sharing_periods",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "agreements",
+        "name": "agreements_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "fund_transactions",
+        "name": "fund_transactions_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "code_numberings",
+        "name": "code_numberings_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "reports",
+        "name": "reports_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "investors",
+        "name": "investors_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "loan_installments",
+        "name": "loan_installments_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_lines",
+        "name": "profit_sharing_lines_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_periods",
+        "name": "profit_sharing_periods_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_settings",
+        "name": "profit_sharing_settings_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "project_fund_settlements",
+        "name": "project_fund_settlements_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "agreements",
+        "name": "agreements_kind_check",
+        "value": "kind IN ('capital', 'loan', 'project_fund')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "agreements",
+        "name": "agreements_status_check",
+        "value": "status IN ('draft', 'active', 'completed', 'cancelled')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "agreements",
+        "name": "agreements_return_type_check",
+        "value": "return_type IS NULL OR return_type IN ('percent_per_year', 'fixed_amount')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "agreements",
+        "name": "agreements_shape_check",
+        "value": "(kind = 'capital' AND principal_amount IS NULL AND return_type IS NULL AND installment_count IS NULL AND project_id IS NULL AND committed_amount IS NULL AND margin_share_bps IS NULL) OR (kind = 'loan' AND principal_amount > 0 AND installment_count > 0 AND first_due_date IS NOT NULL AND project_id IS NULL AND ((return_type = 'percent_per_year' AND return_rate_bps >= 0 AND return_amount IS NULL) OR (return_type = 'fixed_amount' AND return_amount >= 0 AND return_rate_bps IS NULL))) OR (kind = 'project_fund' AND project_id IS NOT NULL AND committed_amount > 0 AND margin_share_bps BETWEEN 1 AND 10000 AND principal_amount IS NULL AND return_type IS NULL)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "agreements",
+        "name": "agreements_dates_check",
+        "value": "ends_on IS NULL OR ends_on >= starts_on",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "agreements",
+        "name": "agreements_cancel_check",
+        "value": "status <> 'cancelled' OR (cancelled_at IS NOT NULL AND cancel_reason IS NOT NULL)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "fund_transactions",
+        "name": "fund_transactions_direction_check",
+        "value": "direction IN ('in', 'out')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "fund_transactions",
+        "name": "fund_transactions_source_check",
+        "value": "source IN ('initial', 'portal_request', 'owner_entry')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "fund_transactions",
+        "name": "fund_transactions_status_check",
+        "value": "status IN ('submitted', 'approved', 'received', 'paid', 'rejected', 'cancelled')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "fund_transactions",
+        "name": "fund_transactions_amount_check",
+        "value": "amount > 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "fund_transactions",
+        "name": "fund_transactions_flow_check",
+        "value": "(direction = 'in' AND status IN ('submitted', 'received', 'rejected', 'cancelled')) OR (direction = 'out' AND status IN ('submitted', 'approved', 'paid', 'rejected', 'cancelled'))",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "fund_transactions",
+        "name": "fund_transactions_initial_check",
+        "value": "source <> 'initial' OR (direction = 'in' AND status = 'received')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "fund_transactions",
+        "name": "fund_transactions_effective_check",
+        "value": "status NOT IN ('received', 'paid') OR effective_date IS NOT NULL",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "fund_transactions",
+        "name": "fund_transactions_rejected_check",
+        "value": "status <> 'rejected' OR rejection_reason IS NOT NULL",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "fund_transactions",
+        "name": "fund_transactions_cancelled_check",
+        "value": "status <> 'cancelled' OR cancelled_at IS NOT NULL",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "code_numberings",
+        "name": "investor_code_numberings_reset_check",
+        "value": "reset_policy IS NULL OR reset_policy IN ('never', 'yearly', 'monthly')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "code_numberings",
+        "name": "investor_code_numberings_next_check",
+        "value": "next_number > 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "reports",
+        "name": "reports_status_check",
+        "value": "status IN ('draft', 'published', 'withdrawn')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "reports",
+        "name": "reports_period_year_check",
+        "value": "period_year BETWEEN 2000 AND 2999",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "reports",
+        "name": "reports_published_check",
+        "value": "status <> 'published' OR published_at IS NOT NULL",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "investors",
+        "name": "investors_status_check",
+        "value": "status IN ('active', 'inactive')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "loan_installments",
+        "name": "loan_installments_sequence_check",
+        "value": "sequence > 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "loan_installments",
+        "name": "loan_installments_amounts_check",
+        "value": "principal_amount >= 0 AND return_amount >= 0 AND total_amount > 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "loan_installments",
+        "name": "loan_installments_total_check",
+        "value": "total_amount = principal_amount + return_amount",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "loan_installments",
+        "name": "loan_installments_status_check",
+        "value": "status IN ('scheduled', 'paid', 'cancelled')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "loan_installments",
+        "name": "loan_installments_paid_check",
+        "value": "status <> 'paid' OR paid_on IS NOT NULL",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_lines",
+        "name": "profit_sharing_lines_amounts_check",
+        "value": "average_capital >= 0 AND share_amount >= 0 AND deferred_in >= 0 AND deferred_out >= 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_lines",
+        "name": "profit_sharing_lines_payable_check",
+        "value": "payable_amount >= 0 AND payable_amount = share_amount + deferred_in - deferred_out",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_lines",
+        "name": "profit_sharing_lines_status_check",
+        "value": "status IN ('pending', 'paid', 'skipped')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_lines",
+        "name": "profit_sharing_lines_paid_check",
+        "value": "status <> 'paid' OR paid_on IS NOT NULL",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_periods",
+        "name": "profit_sharing_periods_frequency_check",
+        "value": "frequency IN ('monthly', 'quarterly', 'semiannual', 'annual')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_periods",
+        "name": "profit_sharing_periods_status_check",
+        "value": "status IN ('draft', 'approved', 'paid', 'cancelled')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_periods",
+        "name": "profit_sharing_periods_range_check",
+        "value": "period_end >= period_start",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_periods",
+        "name": "profit_sharing_periods_day_check",
+        "value": "EXTRACT(DAY FROM period_start) = 1",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_periods",
+        "name": "profit_sharing_periods_settings_check",
+        "value": "investor_share_bps BETWEEN 0 AND 10000 AND reserve_bps BETWEEN 0 AND 10000 AND min_cash_balance >= 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_periods",
+        "name": "profit_sharing_periods_amounts_check",
+        "value": "loss_carried_in >= 0 AND project_fund_share >= 0 AND reserve_amount >= 0 AND distributable_amount >= 0 AND investor_pool_amount >= 0 AND total_average_capital >= 0 AND deferred_carried_in >= 0 AND cash_cap_amount >= 0 AND loss_carried_out >= 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_periods",
+        "name": "profit_sharing_periods_payable_check",
+        "value": "payable_amount >= 0 AND payable_amount = investor_pool_amount + deferred_carried_in - cash_cap_amount",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_periods",
+        "name": "profit_sharing_periods_cancel_check",
+        "value": "status <> 'cancelled' OR (cancelled_at IS NOT NULL AND cancel_reason IS NOT NULL)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_settings",
+        "name": "profit_sharing_settings_frequency_check",
+        "value": "frequency IN ('monthly', 'quarterly', 'semiannual', 'annual')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_settings",
+        "name": "profit_sharing_settings_share_check",
+        "value": "investor_share_bps BETWEEN 0 AND 10000",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_settings",
+        "name": "profit_sharing_settings_reserve_check",
+        "value": "reserve_bps BETWEEN 0 AND 10000",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_settings",
+        "name": "profit_sharing_settings_min_cash_check",
+        "value": "min_cash_balance >= 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_settings",
+        "name": "profit_sharing_settings_day_check",
+        "value": "EXTRACT(DAY FROM effective_from) = 1",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "profit_sharing_settings",
+        "name": "profit_sharing_settings_alignment_check",
+        "value": "frequency = 'monthly' OR (frequency = 'quarterly' AND EXTRACT(MONTH FROM effective_from) IN (1, 4, 7, 10)) OR (frequency = 'semiannual' AND EXTRACT(MONTH FROM effective_from) IN (1, 7)) OR (frequency = 'annual' AND EXTRACT(MONTH FROM effective_from) = 1)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "project_fund_settlements",
+        "name": "project_fund_settlements_status_check",
+        "value": "status IN ('draft', 'approved', 'paid', 'cancelled')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "project_fund_settlements",
+        "name": "project_fund_settlements_share_bps_check",
+        "value": "margin_share_bps BETWEEN 1 AND 10000",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "project_fund_settlements",
+        "name": "project_fund_settlements_amounts_check",
+        "value": "contract_value >= 0 AND project_cost >= 0 AND share_amount >= 0 AND principal_amount >= 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "project_fund_settlements",
+        "name": "project_fund_settlements_total_check",
+        "value": "total_amount = principal_amount + share_amount",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "project_fund_settlements",
+        "name": "project_fund_settlements_paid_check",
+        "value": "status <> 'paid' OR paid_on IS NOT NULL",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "investor",
+        "table": "project_fund_settlements",
+        "name": "project_fund_settlements_cancel_check",
+        "value": "status <> 'cancelled' OR (cancelled_at IS NOT NULL AND cancel_reason IS NOT NULL)",
+        "entityType": "checks"
+      }
+    }
+  ]
+}
