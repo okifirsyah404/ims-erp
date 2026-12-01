@@ -115,7 +115,7 @@ Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 | 28 | [M12-16](#m12-16-ekspor-daftar-utama--pdf-laporan-berkop-tinggi-kf-r5-kf-r6) | Ekspor daftar utama + PDF laporan berkop | Tinggi | P7-1, P7-7; endpoint ekspor Dafrin | ⬜ |
 | 29 | [M09-17 + M10-13](#m09-17--m10-13-pph-23-dipotong-pelanggan-tinggi-kf-k3-kf-t3) | PPh 23 dipotong pelanggan | Tinggi | dikerjakan bersama Dafrin B-33 | ⬜ |
 | 30 | [M10-11](#m10-11-terutang--dibayar--sisa-per-masa-tinggi-kf-t1) | Terutang / dibayar / sisa per masa | Tinggi | M09-17, M10-3 | ⬜ |
-| 31 | [M09-18](#m09-18-pembayaran-upah-freelance-tinggi-kl-4) | Pembayaran upah freelance | Tinggi | M09-3; Dafrin: B-45 | 🔄 `feat/erp-0231-m09-18-freelance-wage` (ERP-0231) · [UAT](uat/M09-18.md) Valid (test + DB), browser tidak dijalankan |
+| 31 | [M09-18](#m09-18-pembayaran-upah-freelance-tinggi-kl-4) | Pembayaran upah freelance | Tinggi | M09-3; Dafrin: B-45 | 🔄 #238 `feat/erp-0231-m09-18-freelance-wage` (ERP-0231) · [UAT](uat/M09-18.md) Valid (test + DB), browser tidak dijalankan |
 | 32 | [PK-10](#pk-10-menu-portal-per-penempatan-dan-freelance-tinggi-kl-2-kl-5-kl-10) | Menu portal per penempatan/freelance | Tinggi | P7-4, M09-18; Dafrin: B-45 | ⬜ |
 | 33 | [M09-19](#m09-19-biaya-perjalanan-kasbon-nota-klaim-batas-tinggi-bp-1bp-6) | Biaya perjalanan | Tinggi | M09-7, PH-PORTAL; dikerjakan bersama Dafrin B-48 | ⬜ |
 | 34 | [PH-LAPHARIAN](#ph-lapharian-portal-laporan-harian-tinggi-b-44-dafrin--oki) | Portal: laporan harian (layar) | Tinggi | Dafrin: B-44 | ⬜ |
@@ -1201,7 +1201,7 @@ Laporkan hanya: file yang diubah dan hasil test.
   3. Ade melihat status Dibayar di portal Rekap upah.
 - **Bergantung pada:** B-45 (Dafrin: data tarif + rekap), M09-3 (pola pembayaran).
 
-**Progres:** 🔄 Dikerjakan (`feat/erp-0231-m09-18-freelance-wage`, ERP-0231)
+**Progres:** 🔄 Dikerjakan (`feat/erp-0231-m09-18-freelance-wage`, ERP-0231, PR #238)
 
 - [x] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul" (grill lewat opencode question, jawaban di `uat/M09-18.md`)
 - [x] Kode + test sesuai "File yang diubah" (daftar diperluas di baris "tambahan")
