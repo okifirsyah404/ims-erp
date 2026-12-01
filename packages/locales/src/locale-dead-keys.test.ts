@@ -131,6 +131,11 @@ const DYNAMIC_PREFIXES = [
 	'hr.freelance.',
 	'hr:placement.',
 	'hr:freelanceRate.',
+	// M09-18: FreelanceWageError composes its key; wage statuses and pay methods are server values.
+	'hr.freelanceWage.',
+	'hr:freelanceWage.status.',
+	'hr:freelanceWage.statusHint.',
+	'finance:freelanceWage.methods.',
 	'projects:worker.',
 	// P7-3: the K1 confirmation names the document through a composed key.
 	'common:approval.document.',

@@ -68,6 +68,26 @@ export function taskStatusLabel(t: TFunction<'employee'>, status: string): strin
 	}
 }
 
+/** M09-18: badge variant per freelance wage status. */
+export const FREELANCE_WAGE_STATUS_VARIANT: Record<'recorded' | 'paid' | 'void', 'default' | 'secondary' | 'destructive' | 'outline'> = {
+	recorded: 'secondary',
+	paid: 'default',
+	void: 'outline',
+};
+
+export function freelanceWageStatusLabel(t: TFunction<'employee'>, status: string): string {
+	switch (status) {
+		case 'recorded':
+			return t('wages.status.recorded');
+		case 'paid':
+			return t('wages.status.paid');
+		case 'void':
+			return t('wages.status.void');
+		default:
+			return status;
+	}
+}
+
 export function requestStatusLabel(t: TFunction<'employee'>, status: string): string {
 	switch (status) {
 		case 'submitted':

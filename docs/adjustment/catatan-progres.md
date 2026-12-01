@@ -3465,3 +3465,34 @@ layar belum dilihat. Peta kode no. 23 🔄.
 - Organisasi tunggal (K12) tidak mengubah apa pun.
 - UAT browser belum dijalankan (atas arahan Oki); status 🔄, lalu 🧪 setelah
   merge.
+
+## 2026-12-01 - M09-18 pembayaran upah freelance
+
+- M09-18 (Oki, ERP-0231, branch `feat/erp-0231-m09-18-freelance-wage`): Bella
+  membayar upah freelance dari Rekap upah freelance (B-45) dan upah dicatat
+  sebagai biaya proyek, bukan slip gaji (KL-4).
+- **Keputusan grill 01/12 (programmer B, lewat opencode question), rinci di
+  `5-pengerjaan/uat/M09-18.md`:**
+  - Upah disimpan di HR: tabel baru `freelance_wages` + `freelance_wage_days`
+    (satu hari tidak pernah dibayar dua kali). Status Tercatat / Dibayar /
+    Dibatalkan.
+  - Bayar satu klik: upah, jurnal akrual (Dr Upah Tenaga Lepas Proyek / Cr
+    Utang Upah Tenaga Lepas), biaya proyek, dan pembayaran yang langsung
+    dieksekusi, dalam satu transaksi. Hak: izin pembayaran Keuangan.
+  - Harian: semua hari sah yang belum dibayar × tarif; hari dengan dua proyek
+    dibagi rata. Borongan: satu proyek + nilai + uraian per pembayaran.
+  - Kategori biaya proyek baru "Upah tenaga lepas" (`labor`), hanya dari upah;
+    tidak bisa dipilih di form biaya dan tidak bisa dibatalkan dari proyek.
+    **Perlu ditinjau Dafrin** (modul project).
+  - Akun 5-1500 dan 2-1610 adalah usulan; **perlu dikonfirmasi Bella** (bisa
+    diubah di Aturan posting).
+  - Batalkan upah yang sudah dibayar (dengan alasan) membalik kas, jurnal, dan
+    biaya proyek; hari-harinya bisa dibayar lagi.
+  - Portal karyawan: halaman "Rekap upah"; menu per jenis karyawan tetap PK-10.
+- Organisasi tunggal (K12): tabel baru tetap memakai `organization_id` yang
+  diisi organisasi tunggal, seperti tabel HR lain.
+- Diuji di database buangan: migrasi, seed dua kali (kedua 0 baris), lalu
+  skenario UAT lewat service nyata (bayar Ade 5 hari → biaya proyek +Rp
+  1.000.000 → portal Dibayar → bayar ulang ditolak → batalkan → bayar lagi).
+- UAT browser belum dijalankan (atas permintaan); status 🔄, lalu 🧪 setelah
+  merge.

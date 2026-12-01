@@ -92,6 +92,13 @@ export class ProjectCostVoidedError extends AppError {
 	}
 }
 
+/** M09-18: a labor cost comes from a freelance wage and is voided with the wage. */
+export class ProjectCostLaborError extends AppError {
+	constructor() {
+		super(422, 'projects.costLabor', 'A freelance wage cost is voided from the freelance pay recap, not from the project');
+	}
+}
+
 /** The BAST is not part of this project, or it is cancelled. */
 export class BastNotFoundError extends AppError {
 	constructor() {

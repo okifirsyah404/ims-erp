@@ -28,6 +28,7 @@ import { seedHrSalaries } from './seed/hr-salaries.seeder';
 import { seedHrDocuments } from './seed/hr-documents.seeder';
 import { seedDemoProject } from './seed/project-demo.seeder';
 import { seedFreelanceDemo } from './seed/freelance-demo.seeder';
+import { seedFreelanceWageDemo } from './seed/freelance-wage-demo.seeder';
 import { seedPayrollAttendanceDemo } from './seed/payroll-attendance-demo.seeder';
 import { seedWorkReportDemo } from './seed/work-report-demo.seeder';
 import { seedDemoLeads } from './seed/lead-demo.seeder';
@@ -134,6 +135,8 @@ export async function runSeeders(): Promise<void> {
 	// M09-15: Rp 20.000.000 deposited into CASH, then Rp 5.000.000 moved CASH -> BANK-BCA in November 2026 (dev only).
 	await seedCashTransferDemo();
 	await seedCashBankReversalDemo();
+	// M09-18: Ade with 5 unpaid valid days, one paid lump-sum job and a bank deposit (dev only, open November 2026).
+	await seedFreelanceWageDemo();
 	// M09-7: Fahri as an employee with an open task on PRJ-DEMO-001 + two submitted advances (one created by Aqim) (dev only).
 	await seedEmployeeAdvanceDemo();
 	// B-42: one draft invoice without a sales order (dev only, needs an active customer).

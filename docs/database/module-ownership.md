@@ -283,7 +283,11 @@ no central code-number module.
   `hasLiveProject`, `activeProjectOptions` - the inventory stock screens'
   project picker, B-29; `verifiedSiteDays` - accepted site check-ins for
   HR's freelance pay recap, B-45; `tasksDoneBy` - project tasks done per
-  assignee for HR's weekly/monthly work report, B-44).
+  assignee for HR's weekly/monthly work report, B-44; M09-18:
+  `recordLaborCosts` / `voidLaborCosts` - the `costs` rows of category
+  `labor` a freelance wage writes and voids inside HR's transaction, carrying
+  HR's accrual journal; `ProjectService.voidCost` refuses a `labor` row and the
+  cost form cannot pick that category).
   B-45: a task assignee holds `task:update` or is an active employee with a
   login (`ExportedEmployeeService.activeWorkers`, labelled with placement and
   employment type); `project.tasks.field_start_time` (KL-9).
@@ -317,6 +321,17 @@ no central code-number module.
   have no leave, overtime or monthly salary; `FreelancePayService` reads
   accepted check-ins through `ProjectLookupService.verifiedSiteDays`. Finance calls `findEmployeeById` before writing an
   employee payee account (`finance.cash_bank_accounts.employee_id`, ERP-0119).
+  M09-18 (KL-4): `freelance_wages` / `freelance_wage_days` - a freelance wage
+  paid from the recap. `FreelanceWageService` records the wage, posts the
+  accrual through `FreelanceWageLedgerService.postAccrual` (finance), writes
+  the labor costs through `ProjectLookupService.recordLaborCosts` and executes
+  the disbursement through `PaymentService.payNow`, all in one transaction;
+  the void goes back through `reverseFreelanceWagePayment`, `reverseAccrual`
+  and `voidLaborCosts`. `ExportedFreelanceWageService` (repository-only:
+  `payable`, `markPaid`) is what `payment` validates and settles the
+  `freelance_wage` allocation through, so the two services do not form a DI
+  cycle. `freelance_wages.project_id` / `journal_entry_id` / `payment_id` are
+  logical references checked through those contracts.
 
 ### 17. Document - `document`
 

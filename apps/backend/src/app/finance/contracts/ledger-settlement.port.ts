@@ -31,6 +31,9 @@ export type TEmployeePayableType = 'expense_claim' | 'employee_advance' | 'expen
 /** Which side of the ledger the cash movement settles. */
 export type TSettlementSide = 'receivable' | 'payable';
 
+/** The non-AR/AP counterpart of a cash movement (ERP-0144; M09-18 freelance wages). */
+export type TSettlementCounterpartRole = 'claim_payable' | 'employee_advance' | 'freelance_wage_payable';
+
 export interface ILedgerSettlementPort {
 	/** The sales invoice being settled, or null when absent in this organization. */
 	findSalesInvoice(organizationId: string, invoiceId: string, tx?: unknown): Promise<TSettlementDocument | null>;
@@ -111,8 +114,8 @@ export interface ILedgerSettlementPort {
 			actorUserId: string;
 			cashBankAccountId: string;
 			side: TSettlementSide;
-			/** ERP-0144: counterpart for employee payments instead of AR/AP. */
-			counterpartRole?: 'claim_payable' | 'employee_advance';
+			/** ERP-0144: counterpart for employee payments instead of AR/AP; M09-18 adds freelance wages. */
+			counterpartRole?: TSettlementCounterpartRole;
 			direction: 'in' | 'out';
 			amount: number;
 			businessDate: string;

@@ -1,0 +1,1044 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "9222234b-33f9-48a4-9f12-3cdc8a0b7996",
+  "prevIds": [
+    "34aee8b3-62af-4d67-a9ed-b740ade7aff5"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "human_resource",
+        "freelance_wage_days"
+      ],
+      "writes": [
+        "s|tbl|human_resource.freelance_wage_days",
+        "n|tbl|human_resource.freelance_wage_days",
+        "e|tbl|human_resource.freelance_wage_days",
+        "n|rel|human_resource.freelance_wage_days",
+        "n|type|human_resource.freelance_wage_days",
+        "n|rel|human_resource.freelance_wage_days_pkey"
+      ],
+      "reads": [
+        "n|sch|human_resource"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "human_resource",
+        "freelance_wages"
+      ],
+      "writes": [
+        "s|tbl|human_resource.freelance_wages",
+        "n|tbl|human_resource.freelance_wages",
+        "e|tbl|human_resource.freelance_wages",
+        "n|rel|human_resource.freelance_wages",
+        "n|type|human_resource.freelance_wages",
+        "n|rel|human_resource.freelance_wages_pkey"
+      ],
+      "reads": [
+        "n|sch|human_resource"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "human_resource",
+        "freelance_wage_days",
+        "freelance_wage_days_employee_date_uq"
+      ],
+      "writes": [
+        "s|idx|human_resource.freelance_wage_days_employee_date_uq",
+        "n|idx|human_resource.freelance_wage_days_employee_date_uq",
+        "e|idx|human_resource.freelance_wage_days_employee_date_uq",
+        "n|rel|human_resource.freelance_wage_days_employee_date_uq"
+      ],
+      "reads": [
+        "n|tbl|human_resource.freelance_wage_days",
+        "n|sch|human_resource",
+        "n|col|human_resource.freelance_wage_days.employee_id",
+        "n|col|human_resource.freelance_wage_days.work_date"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "human_resource",
+        "freelance_wage_days",
+        "freelance_wage_days_wage_id_idx"
+      ],
+      "writes": [
+        "s|idx|human_resource.freelance_wage_days_wage_id_idx",
+        "n|idx|human_resource.freelance_wage_days_wage_id_idx",
+        "e|idx|human_resource.freelance_wage_days_wage_id_idx",
+        "n|rel|human_resource.freelance_wage_days_wage_id_idx"
+      ],
+      "reads": [
+        "n|tbl|human_resource.freelance_wage_days",
+        "n|sch|human_resource",
+        "n|col|human_resource.freelance_wage_days.freelance_wage_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "human_resource",
+        "freelance_wages",
+        "freelance_wages_employee_id_idx"
+      ],
+      "writes": [
+        "s|idx|human_resource.freelance_wages_employee_id_idx",
+        "n|idx|human_resource.freelance_wages_employee_id_idx",
+        "e|idx|human_resource.freelance_wages_employee_id_idx",
+        "n|rel|human_resource.freelance_wages_employee_id_idx"
+      ],
+      "reads": [
+        "n|tbl|human_resource.freelance_wages",
+        "n|sch|human_resource",
+        "n|col|human_resource.freelance_wages.employee_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "human_resource",
+        "freelance_wages",
+        "freelance_wages_org_status_idx"
+      ],
+      "writes": [
+        "s|idx|human_resource.freelance_wages_org_status_idx",
+        "n|idx|human_resource.freelance_wages_org_status_idx",
+        "e|idx|human_resource.freelance_wages_org_status_idx",
+        "n|rel|human_resource.freelance_wages_org_status_idx"
+      ],
+      "reads": [
+        "n|tbl|human_resource.freelance_wages",
+        "n|sch|human_resource",
+        "n|col|human_resource.freelance_wages.organization_id",
+        "n|col|human_resource.freelance_wages.status"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "human_resource",
+        "freelance_wage_days"
+      ],
+      "writes": [
+        "s|fk|human_resource.freelance_wage_days.freelance_wage_days_freelance_wage_id_freelance_wages_id_fkey",
+        "n|fk|human_resource.freelance_wage_days.freelance_wage_days_freelance_wage_id_freelance_wages_id_fkey",
+        "e|fk|human_resource.freelance_wage_days.freelance_wage_days_freelance_wage_id_freelance_wages_id_fkey",
+        "n|con|human_resource.freelance_wage_days.freelance_wage_days_freelance_wage_id_freelance_wages_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|human_resource.freelance_wage_days",
+        "n|sch|human_resource",
+        "n|tbl|human_resource.freelance_wages",
+        "n|sch|human_resource",
+        "n|col|human_resource.freelance_wage_days.freelance_wage_id",
+        "n|col|human_resource.freelance_wages.id",
+        "e|uniqueness|human_resource.freelance_wages.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "human_resource",
+        "freelance_wage_days"
+      ],
+      "writes": [
+        "s|fk|human_resource.freelance_wage_days.freelance_wage_days_employee_id_employees_id_fkey",
+        "n|fk|human_resource.freelance_wage_days.freelance_wage_days_employee_id_employees_id_fkey",
+        "e|fk|human_resource.freelance_wage_days.freelance_wage_days_employee_id_employees_id_fkey",
+        "n|con|human_resource.freelance_wage_days.freelance_wage_days_employee_id_employees_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|human_resource.freelance_wage_days",
+        "n|sch|human_resource",
+        "n|tbl|human_resource.employees",
+        "n|sch|human_resource",
+        "n|col|human_resource.freelance_wage_days.employee_id",
+        "n|col|human_resource.employees.id",
+        "e|uniqueness|human_resource.employees.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "human_resource",
+        "freelance_wages"
+      ],
+      "writes": [
+        "s|fk|human_resource.freelance_wages.freelance_wages_employee_id_employees_id_fkey",
+        "n|fk|human_resource.freelance_wages.freelance_wages_employee_id_employees_id_fkey",
+        "e|fk|human_resource.freelance_wages.freelance_wages_employee_id_employees_id_fkey",
+        "n|con|human_resource.freelance_wages.freelance_wages_employee_id_employees_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|human_resource.freelance_wages",
+        "n|sch|human_resource",
+        "n|tbl|human_resource.employees",
+        "n|sch|human_resource",
+        "n|col|human_resource.freelance_wages.employee_id",
+        "n|col|human_resource.employees.id",
+        "e|uniqueness|human_resource.employees.id"
+      ]
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "payment",
+        "payment_allocations"
+      ],
+      "writes": [
+        "s|ck|payment.payment_allocations.payment_allocations_payable_type_check"
+      ],
+      "reads": [
+        "n|tbl|payment.payment_allocations",
+        "n|sch|payment",
+        "n|col|payment.payment_allocations.payable_type",
+        "e|col|payment.payment_allocations.payable_type"
+      ],
+      "sqlHash": "f16b9dffeba87554"
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "project",
+        "costs"
+      ],
+      "writes": [
+        "s|ck|project.costs.costs_category_check"
+      ],
+      "reads": [
+        "n|tbl|project.costs",
+        "n|sch|project",
+        "n|col|project.costs.category",
+        "e|col|project.costs.category"
+      ],
+      "sqlHash": "b8a68c7fd63e332a"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "name": "freelance_wage_days",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "name": "freelance_wages",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "freelance_wage_days",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "freelance_wage_days",
+        "name": "freelance_wage_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "freelance_wage_days",
+        "name": "employee_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "freelance_wage_days",
+        "name": "work_date",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "freelance_wage_days",
+        "name": "amount",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "freelance_wage_days",
+        "name": "project_codes",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "freelance_wage_days",
+        "name": "created_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "freelance_wage_days",
+        "name": "updated_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "freelance_wage_days",
+        "name": "deleted_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "freelance_wages",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "freelance_wages",
+        "name": "organization_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "freelance_wages",
+        "name": "employee_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "freelance_wages",
+        "name": "employee_name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "freelance_wages",
+        "name": "rate_type",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "freelance_wages",
+        "name": "period_from",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "freelance_wages",
+        "name": "period_to",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "freelance_wages",
+        "name": "valid_days",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "freelance_wages",
+        "name": "daily_rate",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "freelance_wages",
+        "name": "project_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "freelance_wages",
+        "name": "description",
+        "type": "varchar(300)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "freelance_wages",
+        "name": "amount",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "freelance_wages",
+        "name": "status",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'recorded'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "freelance_wages",
+        "name": "journal_entry_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "freelance_wages",
+        "name": "payment_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "freelance_wages",
+        "name": "paid_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "freelance_wages",
+        "name": "voided_by",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "freelance_wages",
+        "name": "voided_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "freelance_wages",
+        "name": "void_reason",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "freelance_wages",
+        "name": "created_by",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "freelance_wages",
+        "name": "created_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "freelance_wages",
+        "name": "updated_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "freelance_wages",
+        "name": "deleted_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "freelance_wage_days",
+        "name": "freelance_wage_days_employee_date_uq",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "employee_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "work_date",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "deleted_at IS NULL",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "freelance_wage_days",
+        "name": "freelance_wage_days_wage_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "freelance_wage_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "freelance_wages",
+        "name": "freelance_wages_employee_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "employee_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "freelance_wages",
+        "name": "freelance_wages_org_status_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "organization_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "status",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "freelance_wage_days",
+        "name": "freelance_wage_days_freelance_wage_id_freelance_wages_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "freelance_wage_id"
+        ],
+        "schemaTo": "human_resource",
+        "tableTo": "freelance_wages",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "freelance_wage_days",
+        "name": "freelance_wage_days_employee_id_employees_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "employee_id"
+        ],
+        "schemaTo": "human_resource",
+        "tableTo": "employees",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "freelance_wages",
+        "name": "freelance_wages_employee_id_employees_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "employee_id"
+        ],
+        "schemaTo": "human_resource",
+        "tableTo": "employees",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "freelance_wage_days",
+        "name": "freelance_wage_days_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "freelance_wages",
+        "name": "freelance_wages_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "freelance_wage_days",
+        "name": "freelance_wage_days_amount_check",
+        "value": "amount > 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "freelance_wages",
+        "name": "freelance_wages_rate_type_check",
+        "value": "rate_type IN ('daily', 'lump_sum')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "freelance_wages",
+        "name": "freelance_wages_status_check",
+        "value": "status IN ('recorded', 'paid', 'void')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "freelance_wages",
+        "name": "freelance_wages_amount_check",
+        "value": "amount > 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "freelance_wages",
+        "name": "freelance_wages_valid_days_check",
+        "value": "valid_days >= 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "freelance_wages",
+        "name": "freelance_wages_shape_check",
+        "value": "(rate_type = 'daily' AND period_from IS NOT NULL AND period_to IS NOT NULL AND period_to >= period_from AND daily_rate IS NOT NULL AND daily_rate > 0 AND valid_days > 0) OR (rate_type = 'lump_sum' AND project_id IS NOT NULL AND description IS NOT NULL)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "freelance_wages",
+        "name": "freelance_wages_void_check",
+        "value": "status <> 'void' OR voided_at IS NOT NULL",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"payment\",\"payment_allocations\",\"payment_allocations_payable_type_check\"]",
+      "set": {
+        "value": "payable_type IN ('sale_invoice', 'supplier_bill', 'employee_advance', 'expense_claim', 'expense_settlement', 'employee_salary_record', 'freelance_wage')"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"project\",\"costs\",\"costs_category_check\"]",
+      "set": {
+        "value": "\"category\" IN ('material', 'transport', 'accommodation', 'subcontract', 'meal', 'travel_ticket', 'labor', 'other')"
+      }
+    }
+  ]
+}

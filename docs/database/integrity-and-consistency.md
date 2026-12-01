@@ -258,6 +258,7 @@ Several tables have a natural key that is not a code:
 | `human_resource.attendances` | `(employee_id, attendance_date)` |
 | `human_resource.employee_salaries` | `(employee_id, effective_from)` |
 | `human_resource.employee_salary_records` | `(period, employee_id)` |
+| `human_resource.freelance_wage_days` | `(employee_id, work_date)` among live rows: a freelance day is paid once (M09-18) |
 | `project.license_activations` | `(license_key_id, instance_id)` among live active rows |
 | `project.kpi_evaluations` | `(kpi_definition_id, project_id, period_year, period_month)` |
 | `document.templates` | `(organization_id, code, version)` |

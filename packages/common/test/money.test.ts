@@ -1,9 +1,24 @@
 import { describe, expect, test } from 'bun:test';
 
-import { formatIdr, fromMinor, idr, minorOf, rupiah, toMinor, toRupiahNumber } from '../src/money';
+import { formatIdr, fromMinor, idr, minorOf, rupiah, splitEvenly, times, toMinor, toRupiahNumber } from '../src/money';
 
 /** `Intl` separates the currency symbol with a no-break space. */
 const nbsp = (text: string) => text.replace(/ /g, ' ');
+
+describe('times / splitEvenly (M09-18)', () => {
+	test('times() multiplies sen by a whole count', () => {
+		expect(times(rupiah(200_000), 5)).toBe(rupiah(1_000_000));
+		expect(times(7, 0)).toBe(0);
+		expect(() => times(100, 1.5)).toThrow(RangeError);
+	});
+
+	test('splitEvenly() shares add up exactly, leftover sen first', () => {
+		expect(splitEvenly(10, 3)).toEqual([4, 3, 3]);
+		expect(splitEvenly(rupiah(200_000), 2)).toEqual([rupiah(100_000), rupiah(100_000)]);
+		expect(splitEvenly(5, 1)).toEqual([5]);
+		expect(() => splitEvenly(10, 0)).toThrow(RangeError);
+	});
+});
 
 describe('rupiah ↔ minor units (sen in storage)', () => {
 	test('rupiah() turns whole rupiah into sen', () => {

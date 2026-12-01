@@ -488,11 +488,62 @@ export type TFreelancePayRow = {
 	checkInDays: number;
 	validDays: number;
 	amount: number | null;
-	days: { date: string; projects: string[] }[];
+	/** M09-18: valid days a live wage already paid, and what is left. */
+	paidDays: number;
+	unpaidDays: number;
+	unpaidAmount: number | null;
+	days: { date: string; projects: string[]; projectIds: string[]; reported: boolean; paid: boolean }[];
+	wages: TFreelanceWageBrief[];
 };
-export type TFreelancePaySummary = { from: string; to: string; reportsRequired: boolean; rows: TFreelancePayRow[]; totalAmount: number };
+export type TFreelancePaySummary = {
+	from: string;
+	to: string;
+	reportsRequired: boolean;
+	rows: TFreelancePayRow[];
+	totalAmount: number;
+	totalUnpaid: number;
+};
 export const freelancePayQueryOptions = (from: string, to: string) =>
 	single<TFreelancePaySummary>(['hr', 'freelance-pay', from, to], `/human-resources/freelance-pay?from=${from}&to=${to}`);
+
+/* ----------------------------- M09-18 freelance wages ----------------------------- */
+
+export const FREELANCE_WAGE_STATUSES = ['recorded', 'paid', 'void'] as const;
+export type TFreelanceWageStatus = (typeof FREELANCE_WAGE_STATUSES)[number];
+export const FREELANCE_WAGE_STATUS_VARIANT: Record<TFreelanceWageStatus, 'default' | 'secondary' | 'outline' | 'destructive'> = {
+	recorded: 'secondary',
+	paid: 'default',
+	void: 'outline',
+};
+/** A wage of the recap period (M09-18). */
+export type TFreelanceWageBrief = {
+	id: string;
+	rateType: 'daily' | 'lump_sum';
+	status: TFreelanceWageStatus;
+	amount: number;
+	validDays: number;
+	periodFrom: string | null;
+	periodTo: string | null;
+	projectId: string | null;
+	description: string | null;
+	paymentId: string | null;
+	paidAt: string | null;
+	voidReason: string | null;
+};
+export type TFreelanceWagePaymentFields = {
+	cashBankAccountId: string;
+	paymentDate: string;
+	paymentMethod: 'bank_transfer' | 'cash' | 'e_wallet';
+	notes: string | null;
+};
+export type TFreelanceWagePayInput =
+	| ({ rateType: 'daily'; employeeId: string; from: string; to: string } & TFreelanceWagePaymentFields)
+	| ({ rateType: 'lump_sum'; employeeId: string; projectId: string; amount: number; description: string } & TFreelanceWagePaymentFields);
+/** Records the wage, posts the project cost and executes the payment in one step. */
+export const payFreelanceWage = (input: TFreelanceWagePayInput) => send<TFreelanceWageBrief>('/human-resources/freelance-pay/wages', 'POST', input);
+/** Voids a paid wage: cash, accrual and project costs are reversed. */
+export const voidFreelanceWage = (id: string, reason: string) =>
+	send<TFreelanceWageBrief>(`/human-resources/freelance-pay/wages/${id}/void`, 'POST', { reason });
 
 export const salaryQueryOptions = (period: string) => single<TSalaryPeriod>(['hr', 'salary', period], `/human-resources/salary-records?period=${period}`);
 export const saveSalary = (input: TSalaryInput) => send<TSalaryRow>('/human-resources/salary-records', 'PUT', input);

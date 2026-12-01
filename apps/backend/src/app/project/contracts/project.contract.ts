@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import {
-	COST_CATEGORIES, COST_PAYMENT_SOURCES, TRANSPORT_KINDS,
+	MANUAL_COST_CATEGORIES, COST_PAYMENT_SOURCES, TRANSPORT_KINDS,
 	EVIDENCE_KINDS,
 	PROJECT_STAGES,
 	PROJECT_STATUSES,
@@ -76,7 +76,8 @@ export const evidenceUploadSchema = z.object({
 /** Multipart: the cost fields and an optional receipt (`nota`). */
 export const costBodySchema = z
 	.object({
-		category: z.enum(COST_CATEGORIES),
+		// M09-18: `labor` comes only from a freelance wage, never from this form.
+		category: z.enum(MANUAL_COST_CATEGORIES),
 		/** B-48 (BP-5): fuel, toll, parking or other; transport costs only. */
 		transportKind: z.enum(TRANSPORT_KINDS).optional().or(z.literal('').transform(() => undefined)),
 		/** B-48: the employee the cost belongs to (per-person view); empty = project-wide. */

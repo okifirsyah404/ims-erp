@@ -16,7 +16,7 @@ export class ProjectLookupService {
 	constructor(
 		@inject(PROJECT_REPOSITORY_TOKEN)
 		private readonly projects: Pick<IProjectRepository, 'findLiveBySalesOrder' | 'findById' | 'paginate'> &
-			Partial<Pick<IProjectRepository, 'tasksDoneBy' | 'hasActiveTask'>>,
+			Partial<Pick<IProjectRepository, 'tasksDoneBy' | 'hasActiveTask' | 'addCost' | 'voidLaborCostsByJournal'>>,
 		/** ERP-0149: licence renewals for finance's cash forecast; optional for older tests. */
 		@inject(LICENSING_REPOSITORY_TOKEN)
 		private readonly licensing?: Pick<ILicensingRepository, 'paginateContracts'>,
@@ -49,6 +49,47 @@ export class ProjectLookupService {
 		to: string,
 	): Promise<{ employeeId: string; businessDate: string; projectId: string; projectCode: string }[]> {
 		return this.siteAttendances ? this.siteAttendances.verifiedDays(employeeIds, from, to) : Promise.resolve([]);
+	}
+
+	/**
+	 * M09-18 (KL-4): records a freelance wage as labor costs, one row per
+	 * project, inside HR's pay transaction. The rows carry HR's accrual
+	 * journal and post nothing themselves; they are voided with the wage.
+	 * No caller visibility (finance pays; the project cost view needs
+	 * `project:read_cost`).
+	 */
+	async recordLaborCosts(
+		rows: { projectId: string; employeeId: string; costDate: string; amount: number; description: string; journalEntryId: string; actorUserId: string }[],
+		tx: unknown,
+	): Promise<void> {
+		if (!this.projects.addCost) throw new Error('Project repository cannot record costs');
+		for (const row of rows) {
+			await this.projects.addCost(
+				{
+					projectId: row.projectId,
+					category: 'labor',
+					transportKind: null,
+					employeeId: row.employeeId,
+					costDate: row.costDate,
+					amount: row.amount,
+					description: row.description.slice(0, 300),
+					receiptStorageKey: null,
+					receiptFileName: null,
+					receiptContentType: null,
+					createdBy: row.actorUserId,
+					// Paid out of a cash/bank account through the payment ledger.
+					paymentSource: 'bank',
+					reference: null,
+					journalEntryId: row.journalEntryId,
+				},
+				tx,
+			);
+		}
+	}
+
+	/** M09-18: voids the labor costs of a voided freelance wage (by its accrual journal). */
+	async voidLaborCosts(journalEntryId: string, actorUserId: string, reason: string, tx: unknown): Promise<number> {
+		return this.projects.voidLaborCostsByJournal ? this.projects.voidLaborCostsByJournal(journalEntryId, actorUserId, reason, tx) : 0;
 	}
 
 	/** Active licence contracts ending on or before `until` (finance cash forecast, ERP-0149). */

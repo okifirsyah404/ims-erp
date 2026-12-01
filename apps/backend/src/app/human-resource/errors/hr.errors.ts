@@ -41,9 +41,22 @@ export class EmployeeInviteError extends AppError {
 /** The record does not exist. */
 export class HrNotFoundError extends AppError {
 	constructor(
-		kind: 'employee' | 'leaveType' | 'leave' | 'overtime' | 'task' | 'salary' | 'attendance' | 'schedule' | 'salaryPeriod' | 'document' | 'workReport',
+		kind:
+			| 'employee'
+			| 'leaveType'
+			| 'leave'
+			| 'overtime'
+			| 'task'
+			| 'salary'
+			| 'attendance'
+			| 'schedule'
+			| 'salaryPeriod'
+			| 'document'
+			| 'workReport'
+			| 'freelanceWage',
 	) {
 		const messages = {
+			freelanceWage: 'Freelance wage not found',
 			workReport: 'Work report not found',
 			document: 'Employee document not found',
 			salaryPeriod: 'Salary period not found',
@@ -97,6 +110,22 @@ export class FreelanceNotEligibleError extends AppError {
 export class FreelanceRateError extends AppError {
 	constructor() {
 		super(422, 'hr.freelance.rateRequired', 'Enter the daily rate of a freelance employee paid per day');
+	}
+}
+
+/** M09-18 (KL-4): a freelance wage cannot be paid or voided as asked. */
+export class FreelanceWageError extends AppError {
+	constructor(kind: 'notFreelance' | 'rateType' | 'nothingToPay' | 'alreadyPaid' | 'project' | 'notPaid') {
+		const messages = {
+			notFreelance: 'This employee is not a freelance employee of this organization',
+			rateType: 'This freelance employee is paid another way (daily or per job); refresh the recap',
+			nothingToPay: 'The period has no valid working day left to pay',
+			alreadyPaid: 'Some of these days were paid meanwhile; refresh the recap',
+			project: 'The project of the job was not found',
+			notPaid: 'Only a paid wage can be voided',
+		};
+		const status = kind === 'notFreelance' ? 404 : kind === 'alreadyPaid' || kind === 'notPaid' ? 409 : 422;
+		super(status, `hr.freelanceWage.${kind}` as const, messages[kind]);
 	}
 }
 

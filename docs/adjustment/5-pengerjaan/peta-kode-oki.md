@@ -55,6 +55,7 @@ belum Valid semua) · ✅ Selesai (sudah di `main` dan UAT Valid semua) ·
 Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 2026-11-29 dari riwayat merge dan file `uat/`.
 
+**Ringkasan 2026-12-01 (M09-18, setelah sinkron dengan M09-15/M09-16 di `main`):** ✅ 6 dari 47 · 🧪 3 · 🔄 13 · ⬜ 24 · ❌ 1. M09-18 (ERP-0231; ERP-0229/0230 dipakai M09-15/M09-16) kode, test, migrasi, seeder dan dokumen selesai: Bella membayar upah freelance dari rekap B-45 dalam satu klik (tabel HR `freelance_wages`/`freelance_wage_days`, jurnal akrual 5-1500/2-1610, biaya proyek kategori `labor`, pembayaran `freelance_wage` dieksekusi), Batalkan membalik semuanya, portal "Rekap upah"; UAT Valid lewat test + database sekali pakai, browser tidak dijalankan atas permintaan.
 **Ringkasan 2026-12-01 (M09-16):** ✅ 6 dari 47 · 🧪 3 · 🔄 12 · ⬜ 25 · ❌ 1. M09-16 (ERP-0230; ERP-0229 dipakai M09-15) kode, test, seeder dan dokumen selesai, sudah disinkronkan dengan M09-15 di `main`: mutasi kas/bank manual dibatalkan dengan alasan (Dibatalkan, jurnal pembalik, saldo kembali, audit); pindah dana dibatalkan sebagai satu pasangan (Q19); mutasi dokumen lain diarahkan ke sumbernya; hak baru `cash_bank:reverse`; semua rute kas/bank pindah ke `/finance/cash-banks/*`; belum UAT browser (atas arahan Oki).
 
 **Ringkasan 2026-12-01 (M09-15):** ✅ 6 dari 47 · 🧪 3 · 🔄 11 · ⬜ 26 · ❌ 1. M09-15 (ERP-0229) kode, test, seeder dan dokumen selesai: Pindah dana antar akun kas/bank (satu jurnal, dua mutasi berpasangan `source_type 'cash_transfer'` + `source_id`, tanpa migrasi), kolom Akun dan lencana Pindah dana di tabel mutasi; UAT Valid lewat test + DB, browser tidak dijalankan atas permintaan.
@@ -114,7 +115,7 @@ Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 | 28 | [M12-16](#m12-16-ekspor-daftar-utama--pdf-laporan-berkop-tinggi-kf-r5-kf-r6) | Ekspor daftar utama + PDF laporan berkop | Tinggi | P7-1, P7-7; endpoint ekspor Dafrin | ⬜ |
 | 29 | [M09-17 + M10-13](#m09-17--m10-13-pph-23-dipotong-pelanggan-tinggi-kf-k3-kf-t3) | PPh 23 dipotong pelanggan | Tinggi | dikerjakan bersama Dafrin B-33 | ⬜ |
 | 30 | [M10-11](#m10-11-terutang--dibayar--sisa-per-masa-tinggi-kf-t1) | Terutang / dibayar / sisa per masa | Tinggi | M09-17, M10-3 | ⬜ |
-| 31 | [M09-18](#m09-18-pembayaran-upah-freelance-tinggi-kl-4) | Pembayaran upah freelance | Tinggi | M09-3; Dafrin: B-45 | ⬜ |
+| 31 | [M09-18](#m09-18-pembayaran-upah-freelance-tinggi-kl-4) | Pembayaran upah freelance | Tinggi | M09-3; Dafrin: B-45 | 🔄 #238 `feat/erp-0231-m09-18-freelance-wage` (ERP-0231) · [UAT](uat/M09-18.md) Valid (test + DB), browser tidak dijalankan |
 | 32 | [PK-10](#pk-10-menu-portal-per-penempatan-dan-freelance-tinggi-kl-2-kl-5-kl-10) | Menu portal per penempatan/freelance | Tinggi | P7-4, M09-18; Dafrin: B-45 | ⬜ |
 | 33 | [M09-19](#m09-19-biaya-perjalanan-kasbon-nota-klaim-batas-tinggi-bp-1bp-6) | Biaya perjalanan | Tinggi | M09-7, PH-PORTAL; dikerjakan bersama Dafrin B-48 | ⬜ |
 | 34 | [PH-LAPHARIAN](#ph-lapharian-portal-laporan-harian-tinggi-b-44-dafrin--oki) | Portal: laporan harian (layar) | Tinggi | Dafrin: B-44 | ⬜ |
@@ -1182,8 +1183,17 @@ Laporkan hanya: file yang diubah dan hasil test.
 | web-admin | `components/finance/freelance-wage-payment-dialog.tsx` **(baru)**; layar rekap milik B-45 | Tombol Bayar dari rekap |
 | locale | `packages/locales/src/{en,id}/finance.ts` | Teks |
 | test | `test/unit/payment-gateway.test.ts` atau `test/finance/expense-flows.test.ts` | Bayar rekap → biaya proyek bertambah |
+| tambahan (dikerjakan 01/12, grill Q1–Q14 di `uat/M09-18.md`) | skema: `docs.dbml` + `human-resource.schema.ts` (`freelance_wages`, `freelance_wage_days`), `project.schema.ts` (`costs.category` + `labor`, `MANUAL_COST_CATEGORIES`), migrasi `20261201045644_erp0231_freelance_wage`; `docs/database/module-ownership.md`, `data-dictionary.md`, `integrity-and-consistency.md`, `logical-references.md` (generator) | Upah freelance tersimpan di HR; kategori biaya `labor` |
+| tambahan | HR: `contracts/freelance-wage.contract.ts`, `repositories/freelance-wage.repository.ts`, `services/freelance-wage.service.ts`, `services/exported-freelance-wage.service.ts`, `services/freelance-pay.service.ts` (hari dibayar, sisa, daftar upah), `controllers/freelance-pay.controller.ts` (`POST/GET /wages`, `POST /wages/:id/void`, `payment:execute`), `controllers/employee-portal.controller.ts` (`GET /me/freelance-wages`), `errors/hr.errors.ts`, `constants/di.ts`, `container.ts` | Alur bayar/batalkan diorkestrasi HR |
+| tambahan | finance: `services/freelance-wage-ledger.service.ts` (akrual + pembalikan), `constants/di.ts`, `container.ts`, `contracts/ledger-settlement.port.ts` + `services/ledger-settlement.port.service.ts` (lawan kas `freelance_wage_payable`), `services/month-end-close.service.ts` (void pembayaran upah ditolak); `posting.service.ts` tidak diubah (`postBusinessEvent` + `reverse` sudah cukup) | Akun 5-1500 / 2-1610 usulan, dicek Bella |
+| tambahan | payment: `contracts/payment.service.interface.ts` (`payNow`, `reverseFreelanceWagePayment`) | Bayar satu klik dan pembalikan di transaksi HR |
+| tambahan | project (modul Dafrin, ditinjau di PR): `services/project-lookup.service.ts` (`recordLaborCosts`, `voidLaborCosts`), `repositories/project.repository.ts` + interface (`voidLaborCostsByJournal`), `services/project.service.ts` (void `labor` ditolak), `contracts/project.contract.ts`, `errors/project.errors.ts` | Biaya proyek dari upah |
+| tambahan | shared: `packages/common/src/money/index.ts` (`times`, `splitEvenly` lewat dinero) + `test/money.test.ts` | ADR-0032: hitungan uang lewat modul uang |
+| tambahan | web-admin: `routes/_authed/hr/freelance-pay/index.tsx` (tombol Bayar/Batalkan, kolom Hari dibayar/Belum dibayar, Cara pakai), `lib/hr-records-api.ts`, `lib/finance-api.ts` (peran/event posting), `lib/project-api.ts`, `components/projects/project-costs-card.tsx`; portal `apps/web-employee`: `routes/_authed.wages.tsx`, `lib/portal-api.ts`, `lib/labels.ts`, `components/sidebar/portal-nav.ts`, `components/layout/build-crumbs.ts`, `routeTree.gen.ts` | Layar |
+| tambahan | locale `api`, `hr`, `projects`, `employee`, `nav` (en/id); `locale-dead-keys.test.ts` (prefix dinamis) | Teks + teks bantuan RF-28–RF-34 |
+| tambahan | seeder `chart-of-accounts.seeder.ts` (5-1500, 2-1610), `freelance-wage-demo.seeder.ts` (baru), `seeders/index.ts`; test `test/finance/freelance-wage.test.ts` (baru), `test/unit/project.service.test.ts`; `docs/architecture/role-permission.md` (generator) | A-10, A-6 |
 
-- **Skema/migrasi:** ya (`payment` CHECK); `docs.dbml` dulu.
+- **Skema/migrasi:** ya (`payment` CHECK, dua tabel HR, `project.costs` CHECK); `docs.dbml` dulu.
 - **Test:** di atas.
 - **UAT:**
   1. Rekap upah Ade (harian, 5 hari sah) → Bella Bayar → status Dibayar.
@@ -1191,15 +1201,15 @@ Laporkan hanya: file yang diubah dan hasil test.
   3. Ade melihat status Dibayar di portal Rekap upah.
 - **Bergantung pada:** B-45 (Dafrin: data tarif + rekap), M09-3 (pola pembayaran).
 
-**Progres:** ⬜ Belum
+**Progres:** 🔄 Dikerjakan (`feat/erp-0231-m09-18-freelance-wage`, ERP-0231, PR #238)
 
-- [ ] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
-- [ ] Kode + test sesuai "File yang diubah"
-- [ ] Locale `en`/`id` + teks bantuan RF-28–RF-34
-- [ ] Seeder diperbarui dan dijalankan dua kali (A-10)
-- [ ] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
-- [ ] UAT [`uat/M09-18.md`](uat/M09-18.md) Valid semua, perbaikan tertutup
-- [ ] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [x] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul" (grill lewat opencode question, jawaban di `uat/M09-18.md`)
+- [x] Kode + test sesuai "File yang diubah" (daftar diperluas di baris "tambahan")
+- [x] Locale `en`/`id` + teks bantuan RF-28–RF-34
+- [x] Seeder diperbarui dan dijalankan dua kali (A-10) di database sekali pakai (run 2: 0 baris)
+- [x] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
+- [x] UAT [`uat/M09-18.md`](uat/M09-18.md) Valid semua (test + DB), perbaikan tertutup; browser tidak dijalankan atas permintaan
+- [x] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
 - [ ] PR di-merge ke `main`: #…
 
 **Prompt AI (salin):**
