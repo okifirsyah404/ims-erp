@@ -1,4 +1,5 @@
-import { and, eq, isNull } from 'drizzle-orm';
+import { rupiah } from '@ims-erp/common/money';
+import { and, eq, isNull, ne, or } from 'drizzle-orm';
 import pino from 'pino';
 import { drizzleDB } from '../../../drizzle/db';
 import { products } from '../../../drizzle/schemas/product.schema';
@@ -25,7 +26,7 @@ const DEMO = {
 	supplierCode: 'HIT',
 	sku: 'CMP-PSU-12V',
 	quantity: '10.000',
-	unitPrice: 200_000,
+	unitPrice: rupiah(200_000),
 } as const;
 
 /** Jakarta business date `days` from today. */
@@ -45,6 +46,7 @@ export async function seedPurchaseOrderDemo(): Promise<void> {
 		.where(and(eq(purchaseOrders.code, DEMO.code), isNull(purchaseOrders.deletedAt)))
 		.limit(1);
 	if (existing) {
+		await correctDemoAmounts(existing.id);
 		logger.info({ inserted: 0 }, 'Purchase order demo seeded');
 		return;
 	}
@@ -109,4 +111,31 @@ export async function seedPurchaseOrderDemo(): Promise<void> {
 		updatedAt: now,
 	});
 	logger.info({ inserted: 1 }, 'Purchase order demo seeded');
+}
+
+/**
+ * M06-3: a demo order seeded before the fix holds the rupiah figure as sen.
+ * The seed amounts always win on this dev row; once correct, nothing changes.
+ */
+async function correctDemoAmounts(orderId: string): Promise<void> {
+	const lineTotal = Math.round(Number(DEMO.quantity) * DEMO.unitPrice);
+	await drizzleDB
+		.update(purchaseOrders)
+		.set({ subtotal: lineTotal, grandTotal: lineTotal, updatedAt: new Date() })
+		.where(
+			and(
+				eq(purchaseOrders.id, orderId),
+				or(ne(purchaseOrders.subtotal, lineTotal), ne(purchaseOrders.grandTotal, lineTotal)),
+			),
+		);
+	await drizzleDB
+		.update(purchaseOrderItems)
+		.set({ unitPrice: DEMO.unitPrice, lineTotal, updatedAt: new Date() })
+		.where(
+			and(
+				eq(purchaseOrderItems.purchaseOrderId, orderId),
+				eq(purchaseOrderItems.sku, DEMO.sku),
+				or(ne(purchaseOrderItems.unitPrice, DEMO.unitPrice), ne(purchaseOrderItems.lineTotal, lineTotal)),
+			),
+		);
 }

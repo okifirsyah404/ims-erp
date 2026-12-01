@@ -17,6 +17,7 @@ import { Check, FileText, Pencil, Plus, Send } from 'lucide-react';
 import { PaginationControls } from '@/components/pagination/pagination-controls';
 import { EmptyState, ErrorState } from '@/components/empty-state';
 import { toast } from '@/components/toast';
+import { formatAmount } from '@/lib/format';
 import {
 	taxRecordsQueryOptions,
 	taxTypesQueryOptions,
@@ -99,13 +100,13 @@ export function TaxRecordList() {
 				id: 'taxableBase',
 				header: t('tax:records.taxableBase'),
 				meta: { align: 'right', cellClassName: 'font-mono text-xs' },
-				cell: ({ row }) => (row.original.taxableBase / 100).toLocaleString(),
+				cell: ({ row }) => formatAmount(row.original.taxableBase),
 			},
 			{
 				id: 'taxAmount',
 				header: t('tax:records.taxAmount'),
 				meta: { align: 'right', cellClassName: 'font-mono text-xs' },
-				cell: ({ row }) => (row.original.taxAmount / 100).toLocaleString(),
+				cell: ({ row }) => formatAmount(row.original.taxAmount),
 			},
 			{
 				id: 'status',

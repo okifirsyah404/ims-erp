@@ -5,6 +5,7 @@ import type {
 } from '@ims-erp/common';
 import { queryOptions } from '@tanstack/react-query';
 import { currentLanguage } from '@/i18n';
+import { minorToRupiah, rupiahToMinor } from './format';
 import { organizationHeaders as organizationOnlyHeaders } from './organization-store';
 
 /**
@@ -85,13 +86,13 @@ async function getDataPaginated<T>(path: string): Promise<TPaginated<T>> {
 
 /** Formats integer minor units as a plain number string for form inputs. */
 export const toMajorInput = (minor: number | null | undefined) =>
-	minor == null ? '' : String(minor / 100);
+	minor == null ? '' : minorToRupiah(minor);
 
 /** Parses a user-entered major-unit string into exact integer minor units. */
 export const toMinor = (value: string): number =>
 	value.trim() === ''
 		? 0
-		: Math.round(Number.parseFloat(value.replace(',', '.')) * 100);
+		: rupiahToMinor(value.replace(',', '.'));
 
 /* ------------------------- chart of accounts (F2) ------------------------- */
 

@@ -10,13 +10,14 @@ import { ErrorState } from '@/components/empty-state';
 import { PageSkeleton } from '@/components/page-skeleton';
 import { toast } from '@/components/toast';
 import { downloadFile } from '@/lib/download';
+import { formatAmount } from '@/lib/format';
 import { importTerRates, pph21TablesQueryOptions, type TTerImportResult } from '@/lib/tax-api';
 import { usePermission } from '@/lib/use-permission';
 
 /** Import error codes the backend returns (`Pph21TableService.importTer`). */
 type TTerImportErrorCode = 'terCategoryInvalid' | 'amountInvalid' | 'rateInvalid' | 'dateInvalid' | 'duplicate' | 'terStartMissing';
 
-const rupiah = (minor: number) => (minor / 100).toLocaleString('id-ID');
+const rupiah = (minor: number) => formatAmount(minor);
 const percent = (rate: string) => `${Number(rate).toLocaleString('id-ID', { maximumFractionDigits: 4 })}%`;
 
 /**

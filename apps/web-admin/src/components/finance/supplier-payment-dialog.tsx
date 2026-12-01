@@ -21,12 +21,13 @@ import {
 	toMajorInput,
 	toMinor,
 } from '@/lib/finance-api';
+import { formatAmount } from '@/lib/format';
 import { supplierCompaniesQueryOptions } from '@/lib/supplier-api';
 import { taxTypesQueryOptions } from '@/lib/tax-api';
 
 const NONE = 'none';
 
-const formatMoney = (minor: number) => (minor / 100).toLocaleString();
+const formatMoney = (minor: number) => formatAmount(minor);
 
 /** Bill statuses a payment may settle (the backend refuses the others). */
 const PAYABLE_BILL_STATUSES = ['approved', 'partially_paid'] as const;

@@ -27,6 +27,7 @@ import {
 	transitionPeriod,
 	type TPeriod,
 } from '@/lib/finance-api';
+import { formatAmount } from '@/lib/format';
 import { usePermission } from '@/lib/use-permission';
 import { PeriodDialog } from './period-dialog';
 import { PeriodReopenDialog } from './period-reopen-dialog';
@@ -95,7 +96,7 @@ export function ClosingPage() {
 			toast.success(
 				t('finance:closing.deferredRevenueDone', {
 					entries: result.entries,
-					amount: (result.amount / 100).toLocaleString(),
+					amount: formatAmount(result.amount),
 				}),
 			);
 			invalidate();
@@ -108,9 +109,9 @@ export function ClosingPage() {
 		onSuccess: (result) => {
 			toast.success(
 				t('finance:closing.ppnSettled', {
-					output: (result.output / 100).toLocaleString(),
-					input: (result.input / 100).toLocaleString(),
-					net: (result.net / 100).toLocaleString(),
+					output: formatAmount(result.output),
+					input: formatAmount(result.input),
+					net: formatAmount(result.net),
 				}),
 			);
 			invalidate();

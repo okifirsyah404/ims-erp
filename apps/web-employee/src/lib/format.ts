@@ -45,15 +45,10 @@ export function fromDateTimeInput(value: string): number | null {
 }
 
 /**
- * Formats integer IDR minor units for display: 123456789 → "Rp 1.234.567,89".
- *
- * @remarks
- * Pinned to `id-ID` on purpose: the ERP operates in rupiah regardless of UI
- * language, so switching the interface to English must not re-format money.
+ * Money helpers come from the shared money module (ADR-0032): sen in
+ * storage, rupiah on screen. `formatIdr(123456789)` → "Rp 1.234.567,89".
  */
-export function formatIdr(minor: number): string {
-	return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR' }).format(minor / 100);
-}
+export { formatIdr } from '@ims-erp/common/money';
 
 /** A business date (`YYYY-MM-DD`, Asia/Jakarta) as a long date in the given language. */
 export function formatBusinessDate(value: string | null | undefined, language?: string): string {
@@ -69,11 +64,5 @@ export function todayBusinessDate(): string {
 	return new Date(Date.now() + 7 * 3_600_000).toISOString().slice(0, 10);
 }
 
-/** Whole rupiah typed by a person ↔ integer minor units (ADR-0002). */
-export function rupiahToMinor(value: string): number {
-	return Math.round(Number(value || '0') * 100);
-}
-
-export function minorToRupiah(minor: number): string {
-	return String(minor / 100);
-}
+/** Rupiah typed by a person ↔ integer minor units (ADR-0002, ADR-0032). */
+export { fromMinor as minorToRupiah, toMinor as rupiahToMinor } from '@ims-erp/common/money';

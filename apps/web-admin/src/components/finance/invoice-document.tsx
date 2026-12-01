@@ -3,13 +3,13 @@ import { useTranslation } from 'react-i18next';
 
 import type { TCompanyProfile } from '@/lib/company-api';
 import { cashBankAccountsQueryOptions, type TCashBankAccount } from '@/lib/finance-api';
-import { formatBusinessDate } from '@/lib/format';
+import { formatBusinessDate, formatIdr } from '@/lib/format';
 import type { TInvoiceBank, TInvoiceDetail, TScheduleRow } from '@/lib/invoice-api';
 import { terbilangRupiah } from '@/lib/terbilang';
 
 /** Amounts as on the company's invoice: "Rp 36.100.000" (cents only when present). */
 function rp(minor: number): string {
-	return `Rp ${new Intl.NumberFormat('id-ID', { minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(minor / 100)}`;
+	return formatIdr(minor, { fraction: 'auto', prefix: 'space' });
 }
 
 /** Percent text without trailing zeros: 3000 → "30". */

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@ims-erp/ui/components/card';
 import { writeOffRequestsQueryOptions } from '@/lib/finance-api';
+import { formatAmount } from '@/lib/format';
 import { usePermission } from '@/lib/use-permission';
 
 /** Pending write-off requests, for the approver to open each invoice (ERP-0135). */
@@ -21,7 +22,7 @@ export function WriteOffRequests() {
 				{data?.map((item) => (
 					<div key={item.id} className='flex flex-wrap items-center justify-between gap-2 border-b pb-2 last:border-0'>
 						<span>
-							{(item.outstandingAmount / 100).toLocaleString()} · {item.writeOffReason}
+							{formatAmount(item.outstandingAmount)} · {item.writeOffReason}
 						</span>
 						{item.invoiceId ? (
 							<Link to='/sales/invoices/$invoiceId' params={{ invoiceId: item.invoiceId }} className='hover:underline'>

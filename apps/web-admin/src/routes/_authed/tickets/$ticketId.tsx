@@ -24,7 +24,7 @@ import { ErrorState } from '@/components/empty-state';
 import { PageSkeleton } from '@/components/page-skeleton';
 import { toast } from '@/components/toast';
 import { authClient } from '@/lib/auth-client';
-import { formatBusinessDate, formatDateTime, formatIdr } from '@/lib/format';
+import { formatBusinessDate, formatDateTime, formatIdr, rupiahToMinor } from '@/lib/format';
 import {
 	assignTicket,
 	closeTicket,
@@ -239,7 +239,7 @@ function TicketDetailPage() {
 							event.preventDefault();
 							if (dialog === 'resolve') {
 								void run(
-									() => resolveTicket(ticketId, { resolution: resolution.trim(), serviceCost: Math.round(Number(cost || 0) * 100) }),
+									() => resolveTicket(ticketId, { resolution: resolution.trim(), serviceCost: rupiahToMinor(cost) }),
 									t('projects:tickets.resolved'),
 								);
 							} else {

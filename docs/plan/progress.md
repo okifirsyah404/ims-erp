@@ -12,9 +12,9 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
-## 2026-12-01 - M06-6 borrowed assets cannot be deactivated or disposed of (ERP-0225)
+## 2026-12-01 - M06-6 borrowed assets cannot be deactivated or disposed of (ERP-0227)
 
-**Scope.** Oki's task M06-6 (OD6). Branch
+**Scope.** Oki's task M06-6 (OD6), PR #233. Numbered ERP-0227: ERP-0225 was taken by M06-3 (#234) and ERP-0226 is reserved for M06-15; the branch name keeps the old number. Branch
 `fix/erp-0225-m06-6-borrowed-asset-guard` from `origin/main` (`0e29e644`).
 Grill (Gate 2) answers are recorded in
 `docs/adjustment/5-pengerjaan/uat/M06-6.md`. K12 (one organization) checked:
@@ -78,6 +78,114 @@ scope.
 
 **UAT** `docs/adjustment/5-pengerjaan/uat/M06-6.md`: 4 steps Valid through
 unit tests; **browser not run** on request.
+
+**Sync with `origin/main` (M06-3, #234).** `git merge origin/main`:
+conflicts only in `peta-kode-oki.md`, `catatan-progres.md`, `backlog.md`,
+`progress.md` (both entries kept); M06-6 renumbered ERP-0225 → ERP-0227.
+Code auto-merged (`asset-disposal-list.tsx`, `asset-register-list.tsx`,
+`assets.ts` en/id). Re-run after the merge: `validate-dbml.ts` OK;
+`item-operations.test.ts` + `serial-status-matrix.test.ts` 48 pass; tsc
+backend and web-admin clean; lint/test/build in the pre-commit hook of the
+merge commit.
+
+## 2026-12-01 - M06-3 sen in storage, rupiah on screen, widened to the whole app (ERP-0225) - browser UAT not run
+
+**Scope.** Oki's task M06-3 (OD3), done by Dafrin with AI. Branch
+`feat/erp-0225-m06-3-money-rupiah` from `main` (`0e29e644`). A grill session
+with programmer B widened it (decision T-8, ADR-0032): storage stays `bigint`
+sen, IDR only, and every money conversion and format goes through one module
+built on dinero.js. Rounding rules do **not** change here; all calculations
+move in the new task M06-15. No schema change: `docs/database/docs.dbml`
+reviewed and unchanged (no `validate-dbml` run needed); `data-dictionary.md`
+§1.4 gained the module and rounding rows. No route or guard change.
+
+**Changes.**
+- `packages/common`: new `src/money/index.ts` exported as
+  `@ims-erp/common/money` (`idr`, `minorOf`, `rupiah`, `toMinor`, `fromMinor`,
+  `toRupiahNumber`, `formatIdr` with `fraction`/`prefix`/`locale` options);
+  dependency `dinero.js` 2.0.2 (exact); `formatPoRupiah` uses it.
+- web-admin: `lib/format.ts` re-exports `formatIdr`, `rupiahToMinor`,
+  `minorToRupiah`, `toRupiahNumber` from the module and adds `formatAmount`;
+  `lib/asset-api.ts` `formatMoney` (did not divide by 100) deleted; asset
+  register, detail, service, depreciation and disposal screens use
+  `formatIdr`; disposal proceeds and the manual depreciation amount
+  (`asset-depreciation-list.tsx`, not `asset-detail.tsx` as the map said) are
+  sent through `rupiahToMinor`; RF-31 help under the money inputs
+  (`assets:form.moneyHint`, `assets:form.proceedsHint`, en/id). About 45 other
+  files (finance 29, tax 8, crm/dashboard/projects/procurement/sales,
+  `lib/finance-api.ts`, monthly archives, payroll settings, ticket resolve)
+  lost their local `/ 100`, `* 100` and `toLocaleString()` helpers. Printed
+  documents keep their layout; tables that followed the browser locale now
+  always use `id-ID`; rupiah text such as `1e3` or `12abc` now parses to NaN.
+- web-employee `lib/format.ts`, web-landing and web-customer-portal
+  `src/lib/format.ts` delegate to the module (public pages keep
+  `Rp 38.500.000`, the public API still sends rupiah).
+- Seeders: `inventory.seeder.ts`, `product.seeder.ts`,
+  `purchase-order-demo.seeder.ts` write amounts as `rupiah(...)` (the
+  multimeter was Rp 25.000, the door controller Rp 25.000, the CAT6 cable
+  Rp 120) and overwrite existing seed rows with the seed amounts (decision in
+  the grill session), so an old dev database is corrected by the next seed.
+- Docs: ADR-0032 (new), ADR-0002 status amended, `AGENTS.md` money rule,
+  `stack-compatibility.md` dinero row, `5-pengerjaan/README.md` A-4,
+  `lembar-keputusan-rapat.md` T-5 changed and T-8 added (owner and Aqim to be
+  told before M06-15), peta kode M06-3 entry and new M06-15 entry.
+
+**Checks.**
+- `cd packages/common; bun test test/money.test.ts`: 16 pass.
+- `cd apps/backend; bun test test/unit/inventory-seeder.data.test.ts`: 20 pass.
+- `cd apps/web-admin; bun test test/unit/money-format.test.ts test/unit/money-input.test.ts`: 15 pass.
+- `cd apps/web-admin; bunx tsc -p tsconfig.app.json --noEmit`: exit 0.
+  `bun run typecheck`: 6/6 tasks (Astro `astro check` 0 errors).
+- `bun run lint`: 7/7 tasks, 0 errors (warnings pre-existing, none on changed
+  lines).
+- `bun run test` (root): web-admin 269, web-employee 7, landing 25, portal 70,
+  react-email 6 pass. Backend: this worktree had no `apps/backend/.env`, so 83
+  suites failed config validation; with a temporary `.env` copied from
+  `.env.example` plus placeholder values (deleted afterwards, never
+  committed): 1953 pass, 1 fail. The failure is pre-existing and not money
+  related: `test/finance/month-end-close.test.ts` "voidExecutedPayment"
+  creates the open period from the local month (`new Date().getMonth()`)
+  while posting uses the Asia/Jakarta business date, so it fails around a
+  month boundary (it failed at 06:58 WIB = 23:58 UTC on 2026-11-30 and
+  passes from 07:00 WIB). Locales: 1 dead-key test hit the 5 s timeout under
+  the parallel run (5376 ms); `cd packages/locales; bun test` alone: 110 pass.
+- After 07:00 WIB, with the same temporary `.env`, the husky pre-commit hook
+  (`bun run lint`, `bun run test`, `bun run build`, `graphify update .`) ran
+  green for each commit of this branch: test 8/8 tasks (backend all pass),
+  build 7/7 tasks.
+- Known, pre-existing: `packages/common/package.json` has `"test"` outside
+  `scripts`, so its tests never run in `bun run test`;
+  `test/invite-sheet.test.ts` fails there (45 pass, 1 fail with the money
+  tests). Left as is (A-8).
+- Seed (A-10) on a throwaway database `ims_erp_m063_throwaway` in the dev
+  Postgres container (Redis DB 9/10): `bun run drizzle:migrate` OK;
+  `drizzle:seed` 1 exit 0 (multimeter 250000000 sen, door controller
+  250000000/180000000, PO demo unit 20000000); seed values divided by 100 to
+  mimic an old dev database; seed 2 exit 0 corrected 6 items, 3 products and
+  the demo PO with the same row counts; seed 3 exit 0, 0 corrections, item
+  rows (including `updated_at`) unchanged. Database dropped, Redis DB 9/10
+  flushed.
+
+- CI on PR #234 failed "Docker Build Web Landing" and "Docker Build Web
+  Customer Portal": the build stage copied only `packages/common/package.json`
+  (the apps used to import types only), so Rolldown could not resolve
+  `@ims-erp/common/money`, then could not find the root `tsconfig.json` that
+  `packages/common/tsconfig.json` extends. Both Dockerfiles now copy
+  `tsconfig.json` and `packages/common/` into the build stage. Verified
+  locally: `docker build -f apps/web-landing/Dockerfile .` and
+  `-f apps/web-customer-portal/Dockerfile .` exit 0; in both images the money
+  module is bundled and `dinero.js` (external) is in the runtime
+  `node_modules`; loading the bundled `format` chunk in the image returns
+  `Rp 38.500.000`; the landing server answers `GET /` 200 and the portal
+  server starts (port 4322) without errors. Test images removed.
+
+**UAT** `docs/adjustment/5-pengerjaan/uat/M06-3.md`: step 4 (seed) Valid;
+steps 1, 2, 3, 5 not run in the browser (programmer B's decision), with
+automated evidence noted. Peta kode M06-3 🔄 until merged, then 🧪.
+
+**Next.** Browser UAT of M06-3 (asset Rp 2.500.000, disposal Rp 500.000 and
+its journal, other modules unchanged, help text), then M06-15 (all money
+calculations through the module, half-even) or M06-14.
 
 ## 2026-12-01 - PH-MASUK sign-in without Google, deactivated vs pending messages (ERP-0223)
 

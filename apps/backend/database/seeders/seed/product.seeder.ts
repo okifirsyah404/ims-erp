@@ -8,6 +8,7 @@
  * nothing.
  */
 import { and, eq, inArray, isNull } from 'drizzle-orm';
+import { rupiah } from '@ims-erp/common/money';
 import pino from 'pino';
 import { isProductionEnv } from '../../../config/providers/env';
 import { drizzleDB } from '../../../drizzle/db';
@@ -75,8 +76,8 @@ const SEED_PRODUCTS: readonly TSeedProduct[] = [
 		isSerialized: true,
 		isStockTracked: true,
 		minStockQty: '2.000',
-		sellingPrice: 2_500_000,
-		purchasePrice: 1_800_000,
+		sellingPrice: rupiah(2_500_000),
+		purchasePrice: rupiah(1_800_000),
 		warrantyMonths: 12,
 		serials: ['DC-2026-0001', 'DC-2026-0002'],
 	},
@@ -89,8 +90,8 @@ const SEED_PRODUCTS: readonly TSeedProduct[] = [
 		isSerialized: false,
 		isStockTracked: true,
 		minStockQty: '10.000',
-		sellingPrice: 250_000,
-		purchasePrice: 150_000,
+		sellingPrice: rupiah(250_000),
+		purchasePrice: rupiah(150_000),
 	},
 	{
 		sku: 'MAT-CABLE-CAT6',
@@ -101,8 +102,8 @@ const SEED_PRODUCTS: readonly TSeedProduct[] = [
 		isSerialized: false,
 		isStockTracked: true,
 		minStockQty: '100.000',
-		sellingPrice: 12_000,
-		purchasePrice: 7_500,
+		sellingPrice: rupiah(12_000),
+		purchasePrice: rupiah(7_500),
 	},
 ] as const;
 
@@ -222,7 +223,12 @@ async function ensureProduct(
 	index: number,
 ): Promise<string> {
 	const [existing] = await drizzleDB
-		.select({ id: products.id, warrantyMonths: products.warrantyMonths })
+		.select({
+			id: products.id,
+			warrantyMonths: products.warrantyMonths,
+			sellingPrice: products.sellingPrice,
+			purchasePrice: products.purchasePrice,
+		})
 		.from(products)
 		.where(
 			and(
@@ -237,6 +243,16 @@ async function ensureProduct(
 		// a value already set (also by a user) is left alone.
 		if (seed.warrantyMonths != null && existing.warrantyMonths === null) {
 			await drizzleDB.update(products).set({ warrantyMonths: seed.warrantyMonths }).where(eq(products.id, existing.id));
+		}
+		// M06-3: rows seeded before the fix hold the rupiah figure as sen (a
+		// Rp 2.500.000 controller priced Rp 25.000). The seed price always wins
+		// on these dev rows; once correct, nothing is written.
+		if (existing.sellingPrice !== seed.sellingPrice || existing.purchasePrice !== seed.purchasePrice) {
+			await drizzleDB
+				.update(products)
+				.set({ sellingPrice: seed.sellingPrice, purchasePrice: seed.purchasePrice, updatedAt: new Date() })
+				.where(eq(products.id, existing.id));
+			logger.info({ sku: seed.sku }, 'Product seed price corrected');
 		}
 		return existing.id;
 	}

@@ -122,7 +122,14 @@ else is _proposed_: verify before claiming it works. Full list with outcomes:
 - **Datetimes.** All timestamps are unix milliseconds (`unix-timestamp.ts`
   custom types). Business dates are Asia/Jakarta; operational timestamps are UTC.
 - **Money.** Ledger-grade amounts are exact integer IDR minor units
-  (rupiah cents) — never floats (ADR-0002).
+  (rupiah cents) — never floats (ADR-0002). IDR is the only currency. Every
+  conversion, format and calculation goes through `@ims-erp/common/money`
+  (dinero.js, ADR-0032): `rupiah()` for fixed amounts in code (seeders),
+  `toMinor`/`fromMinor` (web: `rupiahToMinor`/`minorToRupiah`) for typed
+  rupiah, `formatIdr`/`formatAmount` on screen. No app writes its own
+  `/ 100`, `* 100` or money formatter. Rounding is half-even to the sen with
+  the named exceptions in ADR-0032 (phase 2, M06-15, moves the remaining
+  backend calculations).
 - **Timestamps in Better Auth options are seconds; Redis cache TTLs are
   milliseconds.** Do not mix units.
 - **Secrets never committed or printed.** Inspect variable _names_ only;

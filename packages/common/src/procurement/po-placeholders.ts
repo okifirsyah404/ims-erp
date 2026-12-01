@@ -12,6 +12,7 @@
  * `N` is a percentage above 0 and at most 100 with up to two decimals
  * (`{{grand_total_pct:50}}`, `{{grand_total_rest:30}}`).
  */
+import { formatIdr } from '../money/index.js';
 
 /** Placeholders without an argument. */
 export const PO_PLACEHOLDERS = [
@@ -108,8 +109,7 @@ export function findInvalidPoPlaceholders(text: string | null | undefined): stri
 
 /** `Rp1.900.000` (Indonesian grouping, decimals only when there are cents). */
 export function formatPoRupiah(minor: number): string {
-	const digits = minor % 100 === 0 ? 0 : 2;
-	return `Rp${new Intl.NumberFormat('id-ID', { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(minor / 100)}`;
+	return formatIdr(minor, { fraction: minor % 100 === 0 ? 'none' : 'always', prefix: 'tight' });
 }
 
 /** `2026-10-28` → `28 Oktober 2026`; `null` and malformed dates print as `-`. */

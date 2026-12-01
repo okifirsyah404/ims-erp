@@ -35,13 +35,14 @@ import {
 	type TBankReconciliationItem,
 	toMinor,
 } from '@/lib/finance-api';
+import { formatAmount } from '@/lib/format';
 import { usePermission } from '@/lib/use-permission';
 import { AccountCombobox } from './account-combobox';
 import { POSTABLE_ACCOUNT_FILTER } from './account-picker';
 import { ReconciliationDialog } from './reconciliation-dialog';
 import { StatementImportPanel } from './statement-import-panel';
 
-const formatMoney = (minor: number) => (minor / 100).toLocaleString();
+const formatMoney = (minor: number) => formatAmount(minor);
 
 const statusKey = (status: string) =>
 	`finance:reconciliation.status.${status}` as const;

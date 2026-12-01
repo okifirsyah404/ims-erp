@@ -20,12 +20,13 @@ import {
 	recordBill,
 	type TSupplierBill,
 } from '@/lib/finance-api';
+import { formatAmount } from '@/lib/format';
 import { usePermission } from '@/lib/use-permission';
 import { accountLabel, useAccountLabels } from './account-picker';
 import { BillFormDialog } from './bill-form-dialog';
 import { BillFromOrderForm } from './bill-from-order-form';
 
-const formatMoney = (minor: number) => (minor / 100).toLocaleString();
+const formatMoney = (minor: number) => formatAmount(minor);
 
 /** Supplier bills: create draft, record (post AP), cancel draft (F5). */
 export function BillsTable() {

@@ -21,6 +21,7 @@ import {
 	cashFlowQueryOptions,
 	profitAndLossQueryOptions,
 } from '@/lib/finance-api';
+import { formatAmount } from '@/lib/format';
 import { downloadFile } from '@/lib/download';
 import { usePermission } from '@/lib/use-permission';
 import { CashForecastReport } from './cash-forecast-report';
@@ -31,7 +32,7 @@ import { ProfitabilityReport } from './profitability-report';
 import { RatiosReport } from './ratios-report';
 import { StatementsReport } from './statements-report';
 
-const formatMoney = (minor: number) => (minor / 100).toLocaleString();
+const formatMoney = (minor: number) => formatAmount(minor);
 
 const today = () => new Date().toISOString().slice(0, 10);
 const startOfMonth = () => `${today().slice(0, 7)}-01`;

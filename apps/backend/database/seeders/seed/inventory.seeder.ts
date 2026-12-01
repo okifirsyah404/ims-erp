@@ -8,6 +8,7 @@
  * nothing.
  */
 import { and, eq, inArray, isNull, isNotNull, sql } from 'drizzle-orm';
+import { rupiah } from '@ims-erp/common/money';
 import pino from 'pino';
 import { drizzleDB } from '../../../drizzle/db';
 import { products } from '../../../drizzle/schemas/product.schema';
@@ -45,7 +46,7 @@ const SEED_ITEMS: readonly {
 		status: 'borrowed',
 		condition: 'good',
 		placed: false,
-		acquisitionCost: 2_500_000,
+		acquisitionCost: rupiah(2_500_000),
 	},
 	{
 		code: 'AST-SEED-002',
@@ -55,7 +56,7 @@ const SEED_ITEMS: readonly {
 		status: 'ready',
 		condition: 'good',
 		placed: true,
-		acquisitionCost: 3_200_000,
+		acquisitionCost: rupiah(3_200_000),
 	},
 	{
 		code: 'AST-SEED-003',
@@ -65,7 +66,7 @@ const SEED_ITEMS: readonly {
 		status: 'lost',
 		condition: 'damaged',
 		placed: false,
-		acquisitionCost: 1_750_000,
+		acquisitionCost: rupiah(1_750_000),
 	},
 	{
 		code: 'AST-SEED-004',
@@ -75,7 +76,7 @@ const SEED_ITEMS: readonly {
 		status: 'ready',
 		condition: 'good',
 		placed: true,
-		acquisitionCost: 850_000,
+		acquisitionCost: rupiah(850_000),
 	},
 	{
 		code: 'AST-SEED-005',
@@ -85,7 +86,7 @@ const SEED_ITEMS: readonly {
 		status: 'ready',
 		condition: 'fair',
 		placed: true,
-		acquisitionCost: 1_100_000,
+		acquisitionCost: rupiah(1_100_000),
 	},
 	{
 		code: 'AST-SEED-006',
@@ -95,7 +96,7 @@ const SEED_ITEMS: readonly {
 		status: 'ready',
 		condition: 'good',
 		placed: true,
-		acquisitionCost: 12_000_000,
+		acquisitionCost: rupiah(12_000_000),
 	},
 ] as const;
 
@@ -203,7 +204,23 @@ async function ensureItems(organizationId: string | null, warehouseId: string): 
 				),
 			)
 			.limit(1);
-		if (existing) continue;
+		if (existing) {
+			// M06-3: rows seeded before the fix hold the rupiah figure as sen
+			// (Rp 25.000 for a Rp 2.500.000 multimeter). The seed value always
+			// wins on these dev rows; once correct, the update changes nothing.
+			const updated = await drizzleDB
+				.update(items)
+				.set({ acquisitionCost: seed.acquisitionCost, bookValue: seed.acquisitionCost, updatedAt: new Date() })
+				.where(
+					and(
+						eq(items.id, existing.id),
+						sql`(${items.acquisitionCost} is distinct from ${seed.acquisitionCost} or ${items.bookValue} is distinct from ${seed.acquisitionCost})`,
+					),
+				)
+				.returning({ id: items.id });
+			if (updated.length > 0) logger.info({ code: seed.code }, 'Item seed cost corrected');
+			continue;
+		}
 
 		const now = new Date();
 		await drizzleDB.insert(items).values({

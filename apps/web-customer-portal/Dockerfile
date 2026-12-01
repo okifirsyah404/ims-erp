@@ -27,6 +27,11 @@ RUN --mount=type=cache,target=/root/.bun/install/cache \
 # ---- build: astro build (server + client bundles) ----
 FROM deps AS build
 COPY packages/design-tokens/ packages/design-tokens/
+# @ims-erp/common/money (ADR-0032) is imported at runtime by src/lib/format.ts,
+# so its source is bundled; the other @ims-erp/common imports are types only.
+# Its tsconfig extends the root one, which the bundler reads.
+COPY tsconfig.json ./
+COPY packages/common/ packages/common/
 COPY apps/web-customer-portal/ apps/web-customer-portal/
 # `astro:env` client-context values are inlined into the bundle at build time,
 # so they must be build args, not runtime env. Empty = the app falls back to its

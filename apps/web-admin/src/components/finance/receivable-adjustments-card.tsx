@@ -25,6 +25,7 @@ import {
 	voidCreditMemo,
 	writeOffRequestsQueryOptions,
 } from '@/lib/finance-api';
+import { formatAmount } from '@/lib/format';
 import { usePermission } from '@/lib/use-permission';
 import { useSession } from '@/lib/auth-client';
 import { ReasonDialog } from './reason-dialog';
@@ -42,7 +43,7 @@ export const ADJUSTMENT_REFRESH_KEYS = [
 	['finance', 'invoices'],
 	['ar-aging'],
 ] as const;
-const money = (minor: number) => (minor / 100).toLocaleString();
+const money = (minor: number) => formatAmount(minor);
 
 /**
  * Credit memos and the write-off request of one issued invoice (ERP-0135).

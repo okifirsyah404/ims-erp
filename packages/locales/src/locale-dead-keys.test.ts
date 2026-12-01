@@ -368,7 +368,7 @@ function isReferenced(namespace: string, key: string): boolean {
 /**
  * Each key is a linear scan of the concatenated sources, so the large `api`
  * namespace takes about 5 s on a slower machine, over bun's 5 s default
- * (ERP-0225: it failed the pre-commit hook). 30 s leaves room under load.
+ * (ERP-0227: it failed the pre-commit hook). 30 s leaves room under load.
  */
 const DEAD_KEY_TIMEOUT_MS = 30_000;
 
