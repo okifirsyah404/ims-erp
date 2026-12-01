@@ -9,12 +9,14 @@ import {
 	CHART_OF_ACCOUNT_REPOSITORY_TOKEN,
 	DEPRECIATION_REPOSITORY_TOKEN,
 	FIXED_ASSET_BOOK_REPOSITORY_TOKEN,
+	JOURNAL_REPOSITORY_TOKEN,
 	POSTING_RULE_SERVICE_TOKEN,
 	POSTING_SERVICE_TOKEN,
 } from '../constants/di';
 import type { IChartOfAccountRepository } from '../contracts/chart-of-account.repository.interface';
 import type { IDepreciationRepository } from '../contracts/depreciation.repository.interface';
 import type { IFixedAssetBookRepository } from '../contracts/fixed-asset.contract';
+import type { IJournalRepository } from '../contracts/journal.repository.interface';
 import { AccountNotFoundError } from '../errors/ledger.errors';
 import { FixedAssetBookExistsError, FixedAssetItemError, FixedAssetNotFoundError } from '../errors/fixed-asset.errors';
 import { fiscalDepreciation, monthlyDepreciation } from '../utils/depreciation';
@@ -82,11 +84,12 @@ export class FixedAssetService {
 		@inject(DEPRECIATION_REPOSITORY_TOKEN)
 		private readonly depreciations: Pick<IDepreciationRepository, 'findPeriod' | 'create' | 'listForItem' | 'setJournalEntry'>,
 		@inject(ITEM_SERVICE_TOKEN)
-		private readonly items: Pick<ItemService, 'getItem' | 'applyDepreciation' | 'listDepreciable'>,
+		private readonly items: Pick<ItemService, 'getItem' | 'getItemIncludingArchived' | 'applyDepreciation' | 'listDepreciable'>,
 		@inject(CHART_OF_ACCOUNT_REPOSITORY_TOKEN) private readonly accounts: Pick<IChartOfAccountRepository, 'findAccountById'>,
 		@inject(POSTING_RULE_SERVICE_TOKEN) private readonly rules: Pick<PostingRuleService, 'resolveAccountId'>,
 		@inject(POSTING_SERVICE_TOKEN) private readonly posting: Pick<PostingService, 'post'>,
 		@inject(TRANSACTION_RUNNER_TOKEN) private readonly transactions: ITransactionRunner,
+		@inject(JOURNAL_REPOSITORY_TOKEN) private readonly journals: Pick<IJournalRepository, 'findEntryById'>,
 	) {}
 
 	private role(organizationId: string, eventType: string, role: string, itemKind: string | null, tx?: TTx) {
@@ -97,8 +100,13 @@ export class FixedAssetService {
 		);
 	}
 
+	/**
+	 * Book plus valuation. A disposed book is history (ERP-0241): inventory
+	 * archives the item on disposal, so the item is read including archived
+	 * rows and the view keeps its last valuation.
+	 */
 	private async view(book: TFixedAssetBookSelect): Promise<TFixedAssetView> {
-		const item = await this.items.getItem(book.itemId as string);
+		const item = await this.items.getItemIncludingArchived(book.itemId as string);
 		return {
 			...book,
 			itemCode: item.code,
@@ -340,6 +348,8 @@ export class FixedAssetService {
 	async fiscalReport(organizationId: string, year: number) {
 		const rows = [];
 		for (const book of await this.books.list(organizationId)) {
+			// A disposed asset counts up to its disposal year, not after (ERP-0241).
+			if (book.status === 'disposed' && (await this.disposalYear(organizationId, book)) < year) continue;
 			const view = await this.view(book);
 			const commercial = (await this.depreciations.listForItem(book.itemId as string))
 				.filter((entry) => entry.periodYear === year)
@@ -369,6 +379,12 @@ export class FixedAssetService {
 			});
 		}
 		return { year, rows };
+	}
+
+	/** Year of the disposal journal; a book without one counts as never disposed. */
+	private async disposalYear(organizationId: string, book: TFixedAssetBookSelect): Promise<number> {
+		const entry = book.disposalEntryId ? await this.journals.findEntryById(organizationId, book.disposalEntryId) : null;
+		return entry ? Number(entry.entryDate.slice(0, 4)) : Number.POSITIVE_INFINITY;
 	}
 
 	/**
