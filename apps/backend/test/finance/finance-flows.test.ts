@@ -23,8 +23,12 @@ import { PostingService } from '../../src/app/finance/services/posting.service';
 import { OpeningBalanceService } from '../../src/app/finance/services/opening-balance.service';
 import { CashBankService } from '../../src/app/finance/services/cash-bank.service';
 import {
+	CashBankAccountInactiveError,
+	CashBankAccountNotFoundError,
 	CashBankInsufficientFundsError,
 	CashBankLinkRequiredError,
+	CashBankTransferSameAccountError,
+	CashBankTransferSameLedgerError,
 	JournalUnbalancedError,
 	OpeningBalanceAlreadyPostedError,
 } from '../../src/app/finance/errors/ledger.errors';
@@ -63,6 +67,7 @@ function account(
 function makeHarness() {
 	const accounts = new Map<string, TChartOfAccountSelect>([
 		['acc-cash-gl', account('acc-cash-gl', '1-1100', { name: 'Cash GL' })],
+		['acc-bank-gl', account('acc-bank-gl', '1-1120', { name: 'Bank GL' })],
 		['acc-capital', account('acc-capital', '3-1000', { name: 'Owner capital', accountType: 'equity', normalBalance: 'credit' })],
 		['acc-sales', account('acc-sales', '4-1000', { name: 'Sales', accountType: 'revenue', normalBalance: 'credit' })],
 	]);
@@ -94,6 +99,7 @@ function makeHarness() {
 	const cashAccounts = new Map<string, TCashBankAccountSelect>();
 	const cashTxRows: TCashBankTransactionSelect[] = [];
 	const links = new Map<string, TBankAccountLinkSelect>();
+	const lockCalls: string[][] = [];
 	let entrySeq = 0;
 	let lineSeq = 0;
 	let obSeq = 0;
@@ -214,6 +220,13 @@ function makeHarness() {
 			[...cashAccounts.values()].find((a) => a.code === code) ?? null,
 		findCashBankAccountById: async (_o: string, id: string) =>
 			cashAccounts.get(id) ?? null,
+		lockCashBankAccounts: async (_o: string, ids: string[]) => {
+			lockCalls.push([...ids]);
+			return ids
+				.map((id) => cashAccounts.get(id))
+				.filter((row): row is TCashBankAccountSelect => Boolean(row))
+				.sort((a, b) => a.id.localeCompare(b.id));
+		},
 		listCashBankAccounts: async () => [...cashAccounts.values()],
 		insertCashBankAccount: async (row: Record<string, unknown>) => {
 			const created = {
@@ -301,6 +314,7 @@ function makeHarness() {
 		cashAccounts,
 		cashTxRows,
 		links,
+		lockCalls,
 	};
 }
 
@@ -458,5 +472,152 @@ describe('CashBankService', () => {
 				counterpartAccountId: 'acc-sales',
 			}),
 		).rejects.toThrow(CashBankInsufficientFundsError);
+	});
+});
+
+describe('CashBankService.transfer (M09-15)', () => {
+	/** Rp 10.000.000 and Rp 5.000.000 in sen. */
+	const DEPOSIT = 1_000_000_000;
+	const AMOUNT = 500_000_000;
+	let h: ReturnType<typeof makeHarness>;
+	let cashId: string;
+	let bankId: string;
+
+	const link = (cashBankAccountId: string, chartOfAccountId: string) =>
+		h.links.set(cashBankAccountId, {
+			id: `bal-${cashBankAccountId}`,
+			organizationId: ORG,
+			cashBankAccountId,
+			chartOfAccountId,
+			isActive: true,
+			createdAt: new Date(),
+			updatedAt: new Date(),
+			deletedAt: null,
+		} as TBankAccountLinkSelect);
+
+	const transfer = (overrides: Partial<Parameters<typeof h.cashBank.transfer>[1]> = {}) =>
+		h.cashBank.transfer(ctx, {
+			fromAccountId: cashId,
+			toAccountId: bankId,
+			transactionDate: '2026-01-15',
+			amount: AMOUNT,
+			description: null,
+			referenceNumber: null,
+			...overrides,
+		});
+
+	beforeEach(async () => {
+		h = makeHarness();
+		cashId = (
+			await h.cashBank.createAccount(ctx, { code: 'CASH', name: 'Kas', accountType: 'cash' })
+		).id;
+		bankId = (
+			await h.cashBank.createAccount(ctx, { code: 'BANK-BCA', name: 'BCA', accountType: 'bank' })
+		).id;
+		link(cashId, 'acc-cash-gl');
+		link(bankId, 'acc-bank-gl');
+		await h.cashBank.postMovement(ctx, {
+			cashBankAccountId: cashId,
+			transactionDate: '2026-01-10',
+			direction: 'in',
+			amount: DEPOSIT,
+			description: 'Owner deposit',
+			referenceNumber: null,
+			counterpartAccountId: 'acc-capital',
+		});
+	});
+
+	test('lowers the source balance and raises the destination balance', async () => {
+		await transfer();
+		expect(h.cashAccounts.get(cashId)!.currentBalance).toBe(DEPOSIT - AMOUNT);
+		expect(h.cashAccounts.get(bankId)!.currentBalance).toBe(AMOUNT);
+	});
+
+	test('writes an out leg and an in leg sharing the transfer id, description and reference', async () => {
+		const result = await transfer({ referenceNumber: 'SLIP-001' });
+		const legs = h.cashTxRows.filter((row) => row.sourceType === 'cash_transfer');
+		expect(legs).toHaveLength(2);
+		expect(result.out.cashBankAccountId).toBe(cashId);
+		expect(result.out.direction).toBe('out');
+		expect(result.out.balanceAfter).toBe(DEPOSIT - AMOUNT);
+		expect(result.in.cashBankAccountId).toBe(bankId);
+		expect(result.in.direction).toBe('in');
+		expect(result.in.balanceAfter).toBe(AMOUNT);
+		for (const leg of legs) {
+			expect(leg.sourceId).toBe(result.transferId);
+			expect(leg.amount).toBe(AMOUNT);
+			expect(leg.description).toBe('Transfer CASH → BANK-BCA');
+			expect(leg.referenceNumber).toBe('SLIP-001');
+			expect(leg.status).toBe('posted');
+		}
+		expect(result.out.code).not.toBe(result.in.code);
+	});
+
+	test('keeps a typed description on both legs and the journal', async () => {
+		const result = await transfer({ description: '  Setor tunai ke BCA  ' });
+		expect(result.out.description).toBe('Setor tunai ke BCA');
+		expect(result.in.description).toBe('Setor tunai ke BCA');
+		const entry = [...h.entries.values()].find((e) => e.sourceType === 'cash_transfer')!;
+		expect(entry.description).toBe('Setor tunai ke BCA');
+	});
+
+	test('posts exactly one journal: DR destination GL / CR source GL', async () => {
+		const result = await transfer();
+		const journals = [...h.entries.values()].filter((e) => e.sourceType === 'cash_transfer');
+		expect(journals).toHaveLength(1);
+		const entry = journals[0]!;
+		expect(entry.status).toBe('posted');
+		expect(entry.sourceId).toBe(result.transferId);
+		const lines = h.journalLinesRows.filter((l) => l.journalEntryId === entry.id);
+		expect(lines).toHaveLength(2);
+		const bankLine = lines.find((l) => l.accountId === 'acc-bank-gl')!;
+		expect(bankLine.debit).toBe(AMOUNT);
+		expect(bankLine.credit).toBe(0);
+		const cashLine = lines.find((l) => l.accountId === 'acc-cash-gl')!;
+		expect(cashLine.credit).toBe(AMOUNT);
+		expect(cashLine.debit).toBe(0);
+	});
+
+	test('locks both accounts before reading their balances', async () => {
+		await transfer();
+		expect(h.lockCalls).toEqual([[cashId, bankId]]);
+	});
+
+	test('refuses the same account on both sides, with nothing written', async () => {
+		const before = h.cashTxRows.length;
+		await expect(transfer({ toAccountId: cashId })).rejects.toThrow(
+			CashBankTransferSameAccountError,
+		);
+		expect(h.cashTxRows).toHaveLength(before);
+	});
+
+	test('refuses two accounts linked to the same GL account', async () => {
+		link(bankId, 'acc-cash-gl');
+		await expect(transfer()).rejects.toThrow(CashBankTransferSameLedgerError);
+	});
+
+	test('refuses an account without a GL link', async () => {
+		h.links.delete(bankId);
+		await expect(transfer()).rejects.toThrow(CashBankLinkRequiredError);
+	});
+
+	test('refuses an inactive account', async () => {
+		h.cashAccounts.get(bankId)!.isActive = false;
+		await expect(transfer()).rejects.toThrow(CashBankAccountInactiveError);
+	});
+
+	test('refuses an unknown account', async () => {
+		await expect(transfer({ toAccountId: 'cba-missing' })).rejects.toThrow(
+			CashBankAccountNotFoundError,
+		);
+	});
+
+	test('refuses an amount above the source balance, balances untouched', async () => {
+		await expect(transfer({ amount: DEPOSIT + 1 })).rejects.toThrow(
+			CashBankInsufficientFundsError,
+		);
+		expect(h.cashAccounts.get(cashId)!.currentBalance).toBe(DEPOSIT);
+		expect(h.cashAccounts.get(bankId)!.currentBalance).toBe(0);
+		expect([...h.entries.values()].some((e) => e.sourceType === 'cash_transfer')).toBe(false);
 	});
 });

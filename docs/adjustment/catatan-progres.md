@@ -3396,3 +3396,32 @@ layar belum dilihat. Peta kode no. 23 🔄.
 - Organisasi tunggal (K12) tidak mengubah apa pun.
 - UAT browser belum dijalankan (atas keputusan programmer B); status 🔄, lalu
   🧪 setelah merge.
+
+## 2026-12-01 - M09-15 pindah dana antar kas/bank
+
+- Tugas Oki M09-15 (KF-K1), ERP-0229, branch
+  `feat/erp-0229-m09-15-cash-transfer`. Keuangan → Kas & Bank → **Pindah
+  dana** (header kartu Mutasi) memindahkan uang antar dua akun kas/bank:
+  satu jurnal (DR GL tujuan / CR GL asal) dan dua mutasi (keluar di asal,
+  masuk di tujuan) dalam satu transaksi.
+- **Jawaban grill 01/12 (opencode question):**
+  - Pasangan mutasi memakai kolom yang sudah ada: `source_type =
+    'cash_transfer'` + `source_id` (id transfer) yang sama. Tanpa migrasi;
+    `docs.dbml` hanya catatan.
+  - Ditolak: akun asal = tujuan, kedua akun tertaut ke GL yang sama, akun
+    tanpa tautan GL atau nonaktif, jumlah melebihi saldo asal. Kedua akun
+    dikunci `FOR UPDATE` sebelum saldo dibaca.
+  - Keterangan opsional; bila kosong menjadi `Transfer {kode asal} → {kode
+    tujuan}`, sama di kedua mutasi dan jurnal. Ada isian No. referensi.
+  - Ringkasan kas masuk/keluar dasbor **tetap** menghitung pindah dana.
+  - Tabel mutasi diberi kolom Akun dan lencana Pindah dana.
+  - Endpoint `POST /finance/cash-banks/transfers` (`cash_bank:create`) di
+    `ledger.controller.ts` (rute kas/bank ada di sana, bukan di
+    `finance-operations.controller.ts` seperti tertulis di peta kode).
+- Seeder `cash-transfer-demo.seeder.ts`: setoran modal Rp 20.000.000 ke CASH
+  (2026-11-02), lalu pindah dana Rp 5.000.000 CASH → BANK-BCA (2026-11-03);
+  diuji dua kali di database buangan (2 lalu 0 baris).
+- Organisasi tunggal (K12) tidak mengubah apa pun.
+- UAT browser belum dijalankan (atas permintaan); status 🔄, lalu 🧪 setelah
+  merge. M09-16 nanti perlu membatalkan kedua sisi pindah dana lewat
+  `source_id` yang sama.

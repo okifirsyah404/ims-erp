@@ -226,6 +226,31 @@ export class CashBankInsufficientFundsError extends AppError {
 	}
 }
 
+/** A fund transfer whose source and destination are the same cash/bank account (M09-15). */
+export class CashBankTransferSameAccountError extends AppError {
+	constructor() {
+		super(
+			422,
+			'accounting.cashBankTransferSameAccount',
+			'Source and destination of a fund transfer must be different accounts',
+		);
+	}
+}
+
+/**
+ * A fund transfer between two cash/bank accounts linked to the same GL
+ * account (M09-15): the journal would debit and credit one account.
+ */
+export class CashBankTransferSameLedgerError extends AppError {
+	constructor() {
+		super(
+			422,
+			'accounting.cashBankTransferSameLedger',
+			'Both accounts post to the same general-ledger account; a transfer between them has no journal',
+		);
+	}
+}
+
 /* ----------------------------- AR posting (F4) ----------------------------- */
 
 /**

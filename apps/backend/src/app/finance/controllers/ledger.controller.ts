@@ -18,6 +18,7 @@ import {
 	cashBankMovementListQuerySchema,
 	cashBankSummaryQuerySchema,
 	cashBankMovementSchema,
+	cashBankTransferSchema,
 	journalEntryCreateSchema,
 	journalEntryListQuerySchema,
 	journalReversalCreateSchema,
@@ -532,6 +533,26 @@ export class LedgerController {
 					detail: {
 						description:
 							'Posts a manual cash movement with its auto-journal (GL link required)',
+					},
+				},
+			)
+			.post(
+				'/cash-banks/transfers',
+				async ({ body, erp, status }) =>
+					status(
+						201,
+						created(
+							await cashBank.transfer(
+								ctxOf(erp),
+								cashBankTransferSchema.parse(body),
+							),
+						),
+					),
+				{
+					erp: { permission: ['cash_bank:create'] },
+					detail: {
+						description:
+							'Moves funds between two cash/bank accounts: one journal, an out movement on the source and an in movement on the destination (M09-15)',
 					},
 				},
 			)

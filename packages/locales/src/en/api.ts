@@ -646,6 +646,10 @@ const api = {
 		'Cash/bank transaction not found',
 	'accounting.cashBankInsufficientFunds':
 		'Insufficient balance on the cash/bank account',
+	'accounting.cashBankTransferSameAccount':
+		'Source and destination of a fund transfer must be different accounts',
+	'accounting.cashBankTransferSameLedger':
+		'Both accounts post to the same general-ledger account; a transfer between them has no journal',
 
 	// Invoices & AR (F4)
 	'accounting.arAccountNotConfigured':

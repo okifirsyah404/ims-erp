@@ -9,7 +9,7 @@ import {
 } from '@drizzle/schemas/finance.schema';
 import type { TPaginationResult } from '@ims-erp/common';
 import type { BunSQLDatabase } from 'drizzle-orm/bun-sql/postgres';
-import { and, asc, count, desc, eq, gte, isNull, lte, ne, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gte, inArray, isNull, lte, ne, sql } from 'drizzle-orm';
 import { inject, injectable } from 'tsyringe';
 import { paginationResult } from '@utils/pagination.util';
 import type {
@@ -74,6 +74,35 @@ export class CashBankRepository implements ICashBankRepository {
 			)
 			.limit(1);
 		return row ?? null;
+	}
+
+	/**
+	 * Row-locks the given treasury accounts for the rest of `tx`.
+	 *
+	 * @remarks
+	 * Ordered by id so concurrent transfers over the same two accounts always
+	 * take the locks in the same order and cannot deadlock each other (M09-15).
+	 */
+	async lockCashBankAccounts(
+		organizationId: string,
+		ids: string[],
+		tx: TTx,
+	): Promise<TCashBankAccountSelect[]> {
+		if (ids.length === 0) return [];
+		return tx
+			.select()
+			.from(cashBankAccounts)
+			.where(
+				and(
+					inArray(cashBankAccounts.id, ids),
+					eq(cashBankAccounts.organizationId, organizationId),
+					isNull(cashBankAccounts.deletedAt),
+					// Employee payee accounts are not treasury accounts (ERP-0119).
+					isNull(cashBankAccounts.employeeId),
+				),
+			)
+			.orderBy(asc(cashBankAccounts.id))
+			.for('update');
 	}
 
 	async listCashBankAccounts(organizationId: string): Promise<TCashBankAccountSelect[]> {
@@ -218,6 +247,8 @@ export class CashBankRepository implements ICashBankRepository {
 			balanceAfter: number;
 			postedBy: string | null;
 			postedAt: Date | null;
+			sourceType?: string | null;
+			sourceId?: string | null;
 		},
 		tx?: TTx,
 	): Promise<TCashBankTransactionSelect> {

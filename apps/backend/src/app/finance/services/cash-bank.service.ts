@@ -22,6 +22,8 @@ import {
 	CashBankAccountNotFoundError,
 	CashBankInsufficientFundsError,
 	CashBankLinkRequiredError,
+	CashBankTransferSameAccountError,
+	CashBankTransferSameLedgerError,
 } from '../errors/ledger.errors';
 import type {
 	ICashBankRepository,
@@ -83,6 +85,29 @@ export type TCashBankMovementInput = {
 	 */
 	sourceType?: string;
 	sourceId?: string | null;
+};
+
+/** `source_type` of both movements and the journal of a fund transfer (M09-15). */
+export const CASH_TRANSFER_SOURCE = 'cash_transfer';
+
+export type TCashBankTransferInput = {
+	fromAccountId: string;
+	toAccountId: string;
+	/** Business date (Asia/Jakarta), `YYYY-MM-DD`. */
+	transactionDate: string;
+	/** IDR minor units (sen), positive. */
+	amount: number;
+	/** Shared by both movements and the journal; defaults to `Transfer {from} → {to}`. */
+	description?: string | null;
+	/** E.g. the deposit slip number; shared by both movements. */
+	referenceNumber?: string | null;
+};
+
+export type TCashBankTransferResult = {
+	/** `source_id` of both movements and of the journal. */
+	transferId: string;
+	out: TCashBankTransactionSelect;
+	in: TCashBankTransactionSelect;
 };
 
 /**
@@ -304,6 +329,122 @@ export class CashBankService {
 			return movement;
 		};
 		return outerTx ? run(outerTx) : this.database.transaction(run);
+	}
+
+	/**
+	 * Moves funds from one treasury account to another (M09-15, KF-K1):
+	 * cash deposit to the bank, cash withdrawal, petty-cash top-up.
+	 *
+	 * @remarks
+	 * One transaction writes one journal (DR destination GL / CR source GL)
+	 * and two movements, an `out` on the source and an `in` on the
+	 * destination, both carrying `source_type = 'cash_transfer'` and the same
+	 * `source_id` (the transfer id) so reconciliation of either account sees
+	 * its leg and the pair can be found again. Both account rows are locked
+	 * before the balances are read. Refused when the accounts are the same,
+	 * share one GL account, lack a GL link, are inactive, or the source
+	 * balance does not cover the amount.
+	 */
+	async transfer(
+		ctx: TCashBankActionContext,
+		input: TCashBankTransferInput,
+	): Promise<TCashBankTransferResult> {
+		if (input.fromAccountId === input.toAccountId) {
+			throw new CashBankTransferSameAccountError();
+		}
+		return this.database.transaction(async (tx) => {
+			const locked = await this.cashAccounts.lockCashBankAccounts(
+				ctx.organizationId,
+				[input.fromAccountId, input.toAccountId],
+				tx,
+			);
+			const from = locked.find((row) => row.id === input.fromAccountId);
+			const to = locked.find((row) => row.id === input.toAccountId);
+			if (!from || !to) throw new CashBankAccountNotFoundError();
+			if (!from.isActive || !to.isActive) throw new CashBankAccountInactiveError();
+
+			const fromLink = await this.links.findBankAccountLinkByCashAccount(
+				ctx.organizationId,
+				from.id,
+			);
+			const toLink = await this.links.findBankAccountLinkByCashAccount(
+				ctx.organizationId,
+				to.id,
+			);
+			if (!fromLink || !toLink) throw new CashBankLinkRequiredError();
+			if (fromLink.chartOfAccountId === toLink.chartOfAccountId) {
+				throw new CashBankTransferSameLedgerError();
+			}
+
+			const fromBalance = from.currentBalance - input.amount;
+			if (fromBalance < 0) throw new CashBankInsufficientFundsError();
+			const toBalance = to.currentBalance + input.amount;
+
+			const transferId = crypto.randomUUID();
+			const description =
+				input.description?.trim() || `Transfer ${from.code} → ${to.code}`;
+			const referenceNumber = input.referenceNumber?.trim() || null;
+			const date = new Date(`${input.transactionDate}T12:00:00+07:00`);
+			const outCode = await this.numbering.next('cash_bank_transaction', { date, tx });
+			const inCode = await this.numbering.next('cash_bank_transaction', { date, tx });
+
+			await this.posting.post(tx, {
+				organizationId: ctx.organizationId,
+				entryDate: input.transactionDate,
+				sourceModule: 'finance',
+				sourceType: CASH_TRANSFER_SOURCE,
+				sourceId: transferId,
+				idempotencyKey: `cbt:${transferId}`,
+				description,
+				lines: [
+					{ accountId: toLink.chartOfAccountId, debit: input.amount, credit: 0 },
+					{ accountId: fromLink.chartOfAccountId, debit: 0, credit: input.amount },
+				],
+			});
+
+			const postedAt = new Date();
+			const leg = (
+				account: TCashBankAccountSelect,
+				code: string,
+				direction: 'in' | 'out',
+				balanceAfter: number,
+			) =>
+				this.cashAccounts.insertCashBankTransaction(
+					{
+						organizationId: ctx.organizationId,
+						code,
+						cashBankAccountId: account.id,
+						transactionDate: input.transactionDate,
+						direction,
+						amount: input.amount,
+						description,
+						referenceNumber,
+						status: 'posted',
+						balanceAfter,
+						postedBy: ctx.actorUserId,
+						postedAt,
+						sourceType: CASH_TRANSFER_SOURCE,
+						sourceId: transferId,
+					},
+					tx,
+				);
+			const outMovement = await leg(from, outCode, 'out', fromBalance);
+			const inMovement = await leg(to, inCode, 'in', toBalance);
+
+			await this.cashAccounts.updateCashBankAccount(
+				ctx.organizationId,
+				from.id,
+				{ currentBalance: fromBalance },
+				tx,
+			);
+			await this.cashAccounts.updateCashBankAccount(
+				ctx.organizationId,
+				to.id,
+				{ currentBalance: toBalance },
+				tx,
+			);
+			return { transferId, out: outMovement, in: inMovement };
+		});
 	}
 
 	/**

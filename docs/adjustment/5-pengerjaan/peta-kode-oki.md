@@ -55,6 +55,8 @@ belum Valid semua) · ✅ Selesai (sudah di `main` dan UAT Valid semua) ·
 Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 2026-11-29 dari riwayat merge dan file `uat/`.
 
+**Ringkasan 2026-12-01 (M09-15):** ✅ 6 dari 47 · 🧪 3 · 🔄 11 · ⬜ 26 · ❌ 1. M09-15 (ERP-0229) kode, test, seeder dan dokumen selesai: Pindah dana antar akun kas/bank (satu jurnal, dua mutasi berpasangan `source_type 'cash_transfer'` + `source_id`, tanpa migrasi), kolom Akun dan lencana Pindah dana di tabel mutasi; UAT Valid lewat test + DB, browser tidak dijalankan atas permintaan.
+
 **Ringkasan 2026-12-01 (M06-14):** ✅ 6 dari 47 · 🧪 3 · 🔄 10 · ⬜ 27 · ❌ 1. M06-14 (ERP-0228) kode, test, seeder dan dokumen selesai: satu jalur penyusutan (POST manual, halaman dan menu Aset → Penyusutan dihapus; run bulanan mencakup semua aset register, mengkapitalisasi yang belum punya buku, mengadopsi entri tanpa jurnal, dan menyebut aset yang dilewati); belum UAT browser (atas permintaan).
 
 **Ringkasan 2026-12-01 (M06-6, setelah sinkron dengan M06-3):** ✅ 6 dari 47 · 🧪 3 · 🔄 9 · ⬜ 28 · ❌ 1. M06-6 (ERP-0227; ERP-0225 sudah dipakai M06-3, ERP-0226 dipesan M06-15) kode, test dan dokumen selesai (aset dipinjam ditolak saat Nonaktifkan dan Ajukan penghapusan; Setujui/Eksekusi membatalkan penghapusan otomatis); UAT Valid lewat test, browser tidak dijalankan atas permintaan.
@@ -89,7 +91,7 @@ Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 | 8 | [M12-15](#m12-15-atur-ulang-kata-sandi-oleh-admin-tinggi-kf-r3) | ~~Atur ulang kata sandi oleh admin~~ **Dibatalkan 29/11 (Oki)** | — | — (tidak dikerjakan) | ❌ Dibatalkan |
 | 9 | [PH-MASUK](#ph-masuk-halaman-masuk-tanpa-google-pesan-nonaktif-tinggi-k13-oa3-oa14) | Masuk tanpa Google, pesan nonaktif | Tinggi | — | ✅ #231 (ERP-0223) · [UAT](uat/PH-MASUK.md) |
 | 10 | [M09-2](#m09-2-pemilih-akun-berpencarian-tinggi-ob2) | Pemilih akun berpencarian | Tinggi | P7-4 | 🧪 #212 · [UAT](uat/M09-2.md) |
-| 11 | [M09-15](#m09-15-pindah-dana-antar-kasbank-tinggi-kf-k1) | Pindah dana antar kas/bank | Tinggi | M09-2 | ⬜ |
+| 11 | [M09-15](#m09-15-pindah-dana-antar-kasbank-tinggi-kf-k1) | Pindah dana antar kas/bank | Tinggi | M09-2 | 🔄 `feat/erp-0229-m09-15-cash-transfer` (ERP-0229), kode, test dan seeder selesai, **belum UAT browser** · [UAT](uat/M09-15.md) |
 | 12 | [M09-3](#m09-3-layar-pembayaran-pemasok-tinggi-ob3) | Layar pembayaran pemasok (baru) | Tinggi | M09-2, P7-1 | 🔄 #214 `feat/erp-0213-supplier-payment` (ERP-0213) · [UAT](uat/M09-3.md) Valid semua |
 | 13 | [M09-4](#m09-4-siapkan-dan-buka-kembali-periode-tinggi-ob4-ob6-ro1-ro4) | Siapkan dan buka kembali periode | Tinggi | P7-1, P7-4 | 🔄 #215 `feat/erp-0214-period-reopen` (ERP-0214) · [UAT](uat/M09-4.md) Valid semua |
 | 14 | [M09-16](#m09-16-batalkan-transaksi-kasbank-tinggi-kf-k2) | Batalkan transaksi kas/bank | Tinggi | P7-1 | ⬜ |
@@ -1005,30 +1007,32 @@ Laporkan hanya: file yang diubah dan hasil test.
 
 | Lapisan | Path | Perubahan |
 |---|---|---|
-| skema | `docs/database/docs.dbml` lalu `drizzle/schemas/finance.schema.ts` | Kolom `transfer_id` (uuid, nullable) atau `source_type = 'transfer'` (dicek saat desain) |
-| backend | `src/app/finance/contracts/cash-bank.repository.interface.ts`, `src/app/finance/repositories/cash-bank.repository.ts` | Simpan pasangan dalam tx |
+| skema | `docs/database/docs.dbml` (`drizzle/schemas/finance.schema.ts` tidak berubah) | Dicek saat desain (grill 01/12): `source_type = 'cash_transfer'` + `source_id` (id transfer) bersama di kedua mutasi; hanya catatan kolom/tabel, tanpa migrasi |
+| backend | `src/app/finance/contracts/cash-bank.repository.interface.ts`, `src/app/finance/repositories/cash-bank.repository.ts` | Simpan pasangan dalam tx (`sourceType`/`sourceId` di `insertCashBankTransaction`), `lockCashBankAccounts` (`FOR UPDATE`, urut id) |
 | backend | `src/app/finance/services/cash-bank.service.ts` | `transfer(input)` |
-| backend | `src/app/finance/controllers/finance-operations.controller.ts` (dicek saat desain: controller kas/bank) | `POST /finance/cash-bank/transfers` (`cash_bank:create`) |
-| web-admin | `components/finance/cash-transfer-dialog.tsx` **(baru)**, `components/finance/cash-bank-page.tsx` | Tombol + form |
-| locale | `packages/locales/src/{en,id}/finance.ts` | Teks |
+| backend | `src/app/finance/controllers/ledger.controller.ts` (controller kas/bank yang sebenarnya; bukan `finance-operations.controller.ts`), `src/app/finance/contracts/ledger.contract.ts`, `src/app/finance/errors/ledger.errors.ts` | `POST /finance/cash-banks/transfers` (`cash_bank:create`), `cashBankTransferSchema`, `CashBankTransferSameAccountError`, `CashBankTransferSameLedgerError` |
+| web-admin | `components/finance/cash-transfer-dialog.tsx` **(baru)**, `components/finance/cash-bank-page.tsx`, `lib/finance-api.ts` | Tombol + form; kolom Akun + lencana Pindah dana; `postCashBankTransfer` |
+| locale | `packages/locales/src/{en,id}/finance.ts`, `packages/locales/src/{en,id}/api.ts` | Teks + teks bantuan; pesan galat |
+| seeder | `database/seeders/seed/cash-transfer-demo.seeder.ts` **(baru)**, `database/seeders/index.ts` | Setoran modal ke CASH lalu pindah dana Rp 5.000.000 CASH → BANK-BCA (A-10) |
+| dokumen | `docs/architecture/role-permission.md` (generator) | Rute baru |
 | test | `test/finance/finance-flows.test.ts` | Saldo kedua akun, satu jurnal |
 
-- **Skema/migrasi:** mungkin; `docs.dbml` dulu, migrasi append-only.
+- **Skema/migrasi:** tidak ada migrasi; `docs.dbml` hanya catatan (grill 01/12).
 - **Test:** di atas.
 - **UAT:**
   1. Kas & Bank → Pindah dana Rp 5.000.000 dari Kas ke BCA → saldo Kas turun, BCA naik.
   2. Mutasi tampil di kedua akun dengan keterangan yang sama.
 - **Bergantung pada:** M09-2.
 
-**Progres:** ⬜ Belum
+**Progres:** 🔄 Dikerjakan · `feat/erp-0229-m09-15-cash-transfer` (ERP-0229)
 
-- [ ] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
-- [ ] Kode + test sesuai "File yang diubah"
-- [ ] Locale `en`/`id` + teks bantuan RF-28–RF-34
-- [ ] Seeder diperbarui dan dijalankan dua kali (A-10)
-- [ ] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
-- [ ] UAT [`uat/M09-15.md`](uat/M09-15.md) Valid semua, perbaikan tertutup
-- [ ] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [x] Gate 1/2 dijalankan (grill 01/12, jawaban di [`uat/M09-15.md`](uat/M09-15.md))
+- [x] Kode + test sesuai "File yang diubah"
+- [x] Locale `en`/`id` + teks bantuan RF-28–RF-34
+- [x] Seeder diperbarui dan dijalankan dua kali (A-10)
+- [x] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
+- [ ] UAT [`uat/M09-15.md`](uat/M09-15.md) Valid semua, perbaikan tertutup (Valid lewat test + DB; browser belum dijalankan atas permintaan)
+- [x] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
 - [ ] PR di-merge ke `main`: #…
 
 **Prompt AI (salin):**
@@ -1036,7 +1040,7 @@ Laporkan hanya: file yang diubah dan hasil test.
 ```text
 Kerjakan M09-15 Pindah dana antar kas/bank.
 Acuan: docs/adjustment/5-pengerjaan/peta-kode-oki.md bagian M09-15 (Seharusnya, File yang diubah, Test, UAT).
-Buka hanya file ini: docs/database/docs.dbml, drizzle/schemas/finance.schema.ts, src/app/finance/contracts/cash-bank.repository.interface.ts, src/app/finance/repositories/cash-bank.repository.ts, src/app/finance/services/cash-bank.service.ts, src/app/finance/controllers/finance-operations.controller.ts, components/finance/cash-transfer-dialog.tsx, components/finance/cash-bank-page.tsx, packages/locales/src/{en,id}/finance.ts.
+Buka hanya file ini: docs/database/docs.dbml, drizzle/schemas/finance.schema.ts, src/app/finance/contracts/cash-bank.repository.interface.ts, src/app/finance/repositories/cash-bank.repository.ts, src/app/finance/services/cash-bank.service.ts, src/app/finance/controllers/ledger.controller.ts, src/app/finance/contracts/ledger.contract.ts, src/app/finance/errors/ledger.errors.ts, database/seeders/seed/cash-transfer-demo.seeder.ts, components/finance/cash-transfer-dialog.tsx, components/finance/cash-bank-page.tsx, lib/finance-api.ts, packages/locales/src/{en,id}/{finance,api}.ts.
 Jangan menjelajah folder lain, jangan refactor di luar tugas. Ikuti AGENTS.md dan 5-pengerjaan/README.md.
 Bila skema berubah: edit docs/database/docs.dbml dulu, lalu validate-dbml harus OK.
 Tambahkan data seeder untuk fitur ini (A-10) dan teks bantuan menu/tabel/form (RF-28–RF-34, A-11).
