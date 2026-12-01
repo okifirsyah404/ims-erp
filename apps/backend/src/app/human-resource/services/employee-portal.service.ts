@@ -43,6 +43,8 @@ import type { LeaveService, TLeaveBalance, TLeaveView, TOvertimeView } from './l
 import type { TAttendanceMonthRow, TAttendanceView } from './attendance.service';
 import type { TScheduleWeek } from './schedule.service';
 import type { TTaskView } from './task.service';
+import { PROJECT_LOOKUP_SERVICE_TOKEN } from '@app/project/constants/di';
+import type { ProjectLookupService } from '@app/project/services/project-lookup.service';
 
 /** Today's attendance as the portal's home card needs it. */
 export type TMyToday = {
@@ -57,6 +59,15 @@ export type TMyPortalContext = {
 	fullName: string;
 	organizationId: string;
 	organizations: TPortalOrganization[];
+	/** PK-10 (KL-2, KL 6.2): office or field; decides the "Hari ini" card. */
+	placement: 'office' | 'field';
+	/** PK-10 (KL-5): `freelance` hides leave, overtime, schedule and payslips. */
+	employmentType: string;
+	/**
+	 * PK-10 (KL 6.1, KL-10): active projects where the caller holds an open
+	 * task: today's field work, and the advance menu when not empty.
+	 */
+	activeTaskProjects: Array<{ id: string; code: string; title: string }>;
 };
 
 /** Own-profile projection: editable fields plus the read-only HR facts. */
@@ -106,6 +117,9 @@ export class EmployeePortalService {
 		@inject(SCHEDULE_REPOSITORY_TOKEN) private readonly schedules: IScheduleRepository,
 		@inject(EMPLOYEE_ADDRESS_REPOSITORY_TOKEN) private readonly addresses: IEmployeeAddressRepository,
 		@inject(EMPLOYEE_PORTAL_RESOLVER_TOKEN) private readonly portal: IEmployeePortalResolver,
+		/** PK-10: open project tasks, through the project module's lookup. */
+		@inject(PROJECT_LOOKUP_SERVICE_TOKEN)
+		private readonly projects?: Pick<ProjectLookupService, 'activeTaskProjects'>,
 	) {}
 
 	private scope(organizationId: string): THrScope {
@@ -126,6 +140,9 @@ export class EmployeePortalService {
 			fullName: employee.fullName,
 			organizationId,
 			organizations: await this.portal.listOrganizationsForUser(userId),
+			placement: employee.placement === 'field' ? 'field' : 'office',
+			employmentType: employee.employmentType,
+			activeTaskProjects: (await this.projects?.activeTaskProjects(userId)) ?? [],
 		};
 	}
 

@@ -1,7 +1,6 @@
 /** Employee portal (`apps/web-employee`): home, attendance, my work. */
 const employee = {
 	'appName': 'Entragate Employee',
-	'nav.attendance': 'Attendance',
 	'nav.tasks': 'Tasks',
 	'account.title': 'Account security',
 	'account.subtitle': 'Change your password or end your session',
@@ -318,6 +317,29 @@ const employee = {
 	'advances.statusHint.disbursed': 'The money is paid out. Account for it with receipts when the work is done.',
 	'advances.statusHint.settled': 'Accounted for and closed.',
 	'advances.statusHint.cancelled': 'Withdrawn or cancelled; nothing is paid.',
+	// PK-10 (KL 6.1, KL 6.2): the "Hari ini" card and the menu gate.
+	'today.title': 'Today',
+	'today.leave': 'On leave today',
+	'today.leaveHint': 'Attendance is not needed on a leave day.',
+	'today.fieldOne': 'Field work: {{project}}',
+	'today.fieldMany': 'Field work today',
+	'today.fieldHint': 'Check in at the site with a selfie; it is accepted only within the site radius.',
+	'today.siteCheckIn': 'Check in at the site',
+	'today.siteCheckOut': 'Check out at the site',
+	'today.siteOpen': 'Open project',
+	'today.presentSite': 'Present at {{time}} · at the {{project}} site ({{distance}} m)',
+	'today.presentOffice': 'Present at {{time}} · at the office',
+	'today.officeLink': 'Check in at the office',
+	'today.office': 'Office attendance',
+	'today.shift': 'Shift {{start}}–{{end}}',
+	'today.in': 'Check in',
+	'today.out': 'Check out',
+	'today.left': 'left at {{time}}',
+	'today.checkedIn': 'Check-in recorded',
+	'today.checkedOut': 'Check-out recorded',
+	'menu.notAvailable': 'This menu is not available to you',
+	'menu.notAvailableHint': 'Freelancers have no leave, overtime, schedule or payslips, and cash advances are only for people with an active project task.',
+	'menu.backHome': 'Back to home',
 } as const;
 
 export default employee;

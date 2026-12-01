@@ -55,6 +55,8 @@ belum Valid semua) · ✅ Selesai (sudah di `main` dan UAT Valid semua) ·
 Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 2026-11-29 dari riwayat merge dan file `uat/`.
 
+**Ringkasan 2026-12-01 (PK-10):** ✅ 13 dari 48 · 🧪 1 · 🔄 13 · ⬜ 20 · ❌ 1. PK-10 selesai (menu portal per freelance/tugas proyek/kasbon terbuka, halaman tersembunyi ditolak, kartu "Hari ini" mengikuti cuti, tugas lapangan, atau absen kantor). Berikutnya PH-LAPHARIAN, lalu PH-IMPOR.
+
 **Ringkasan 2026-12-01 (PK-9):** ✅ 12 dari 48 · 🧪 1 · 🔄 13 · ⬜ 21 · ❌ 1. PK-9 selesai (SDM → Kunjungan lokasi untuk Pemilik dan SDM: hari ini, saring rentang/proyek/karyawan, swafoto, jarak, tautan Google Maps; peta Leaflet tertanam dicatat sebagai pengembangan berikutnya). Berikutnya PK-10, lalu PH-LAPHARIAN, PH-IMPOR.
 
 **Ringkasan 2026-12-01 (PH-PORTAL, setelah sinkron dengan PH-UNDANG):** ✅ 11 dari 48 · 🧪 1 · 🔄 13 · ⬜ 22 · ❌ 1. PH-PORTAL selesai (kasbon di portal, riwayat kunjungan sendiri, lupa sandi, absen di luar radius ditolak saat check-in dan check-out). Berikutnya PK-9, lalu PK-10, PH-LAPHARIAN, PH-IMPOR.
@@ -128,7 +130,7 @@ Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 | 29 | [M09-17 + M10-13](#m09-17--m10-13-pph-23-dipotong-pelanggan-tinggi-kf-k3-kf-t3) | PPh 23 dipotong pelanggan | Tinggi | dikerjakan bersama Dafrin B-33 | ⬜ |
 | 30 | [M10-11](#m10-11-terutang--dibayar--sisa-per-masa-tinggi-kf-t1) | Terutang / dibayar / sisa per masa | Tinggi | M09-17, M10-3 | ⬜ |
 | 31 | [M09-18](#m09-18-pembayaran-upah-freelance-tinggi-kl-4) | Pembayaran upah freelance | Tinggi | M09-3; Dafrin: B-45 | 🔄 #238 `feat/erp-0231-m09-18-freelance-wage` (ERP-0231) · [UAT](uat/M09-18.md) Valid (test + DB), browser tidak dijalankan |
-| 32 | [PK-10](#pk-10-menu-portal-per-penempatan-dan-freelance-tinggi-kl-2-kl-5-kl-10) | Menu portal per penempatan/freelance | Tinggi | P7-4, M09-18; Dafrin: B-45 | ⬜ |
+| 32 | [PK-10](#pk-10-menu-portal-per-penempatan-dan-freelance-tinggi-kl-2-kl-5-kl-10) | Menu portal per penempatan/freelance | Tinggi | P7-4, M09-18; Dafrin: B-45 | ✅ PR (ERP-0237) · [UAT](uat/PK-10.md) |
 | 33 | [M09-19](#m09-19-biaya-perjalanan-kasbon-nota-klaim-batas-tinggi-bp-1bp-6) | Biaya perjalanan | Tinggi | M09-7, PH-PORTAL; dikerjakan bersama Dafrin B-48 | ⬜ |
 | 34 | [PH-LAPHARIAN](#ph-lapharian-portal-laporan-harian-tinggi-b-44-dafrin--oki) | Portal: laporan harian (layar) | Tinggi | Dafrin: B-44 | ⬜ |
 | 35 | [PH-IMPOR](#ph-impor-impor-data-awal-modul-oki-tinggi-l-12-nm-1-nm-2) | Impor data awal (bagian Oki) | Tinggi | Dafrin: P7-6, P7-3 | ⬜ |
@@ -2283,15 +2285,17 @@ Laporkan hanya: file yang diubah dan hasil test.
   3. Karyawan kantor tanpa tugas → kartu Absen kantor Masuk/Pulang; menu Kasbon tidak tampil.
 - **Bergantung pada:** B-45 (Dafrin), P7-4, M09-18.
 
-**Progres:** ⬜ Belum
+**Progres:** ✅ Kode selesai (ERP-0237, branch `feat/erp-0237-pk-10-portal-menu`, dikerjakan Dafrin untuk Oki); [`uat/PK-10.md`](uat/PK-10.md) Valid semua, tanpa temuan.
 
-- [ ] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
-- [ ] Kode + test sesuai "File yang diubah"
-- [ ] Locale `en`/`id` + teks bantuan RF-28–RF-34
-- [ ] Seeder diperbarui dan dijalankan dua kali (A-10)
-- [ ] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
-- [ ] UAT [`uat/PK-10.md`](uat/PK-10.md) Valid semua, perbaikan tertutup
-- [ ] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+Catatan "Sekarang" di atas sudah lama: B-45 (penempatan, freelance) dan M09-18 (`/wages`) sudah di `main` sebelum tugas ini. Yang dibuat: konteks portal memuat `placement`, `employmentType`, `activeTaskProjects` (lewat `ProjectLookupService.activeTaskProjects`); menu per karyawan (`portal-nav.ts` `show`, `usePortalMenuFacts`), gerbang rute `PortalRouteGate`, kartu "Hari ini" `components/home/today-card.tsx`; seeder `portal-menu-demo.seeder.ts` (Ade, Bilal, Bella) + orang uji `ade`. Keputusan bawaan (Gate 2): tugas lapangan = tugas terbuka di proyek aktif tanpa tanggal; kasbon terbuka = Draf/Menunggu/Disetujui/Dicairkan; check-in lokasi tetap di halaman proyek. Belum: alamat lokasi, tombol peta, jam mulai lapangan di kartu (bisa bersama peta Leaflet PK-9).
+
+- [x] Gate 1/2: skema tidak berubah (`docs/database/` dibaca, tidak diubah); keputusan bawaan di atas
+- [x] Kode + test sesuai "File yang diubah"
+- [x] Locale `en`/`id` + teks bantuan RF-28–RF-34
+- [x] Seeder `portal-menu-demo.seeder.ts` dijalankan dua kali (3 karyawan + 2 tugas, lalu 0)
+- [x] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
+- [x] UAT [`uat/PK-10.md`](uat/PK-10.md) Valid semua, perbaikan tertutup
+- [x] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
 - [ ] PR di-merge ke `main`: #…
 
 **Prompt AI (salin):**

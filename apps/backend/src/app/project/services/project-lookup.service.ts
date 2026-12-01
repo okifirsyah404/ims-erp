@@ -16,7 +16,7 @@ export class ProjectLookupService {
 	constructor(
 		@inject(PROJECT_REPOSITORY_TOKEN)
 		private readonly projects: Pick<IProjectRepository, 'findLiveBySalesOrder' | 'findById' | 'paginate'> &
-			Partial<Pick<IProjectRepository, 'tasksDoneBy' | 'hasActiveTask' | 'addCost' | 'voidLaborCostsByJournal'>>,
+			Partial<Pick<IProjectRepository, 'tasksDoneBy' | 'hasActiveTask' | 'activeTaskProjects' | 'addCost' | 'voidLaborCostsByJournal'>>,
 		/** ERP-0149: licence renewals for finance's cash forecast; optional for older tests. */
 		@inject(LICENSING_REPOSITORY_TOKEN)
 		private readonly licensing?: Pick<ILicensingRepository, 'paginateContracts'>,
@@ -37,6 +37,15 @@ export class ProjectLookupService {
 	 */
 	hasActiveTask(userId: string, projectId?: string | null): Promise<boolean> {
 		return this.projects.hasActiveTask ? this.projects.hasActiveTask(userId, projectId) : Promise.resolve(false);
+	}
+
+	/**
+	 * PK-10 (KL 6.1, KL-10): the active projects where the user holds an open
+	 * task. The employee portal shows them as today's field work and opens the
+	 * advance menu when there is at least one. No caller visibility.
+	 */
+	activeTaskProjects(userId: string): Promise<Array<{ id: string; code: string; title: string }>> {
+		return this.projects.activeTaskProjects ? this.projects.activeTaskProjects(userId) : Promise.resolve([]);
 	}
 
 	/**

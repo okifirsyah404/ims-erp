@@ -1,5 +1,6 @@
 import { createFileRoute, isRedirect, Outlet, redirect } from '@tanstack/react-router';
 import MainLayout from '@/components/layout/main-layout';
+import { PortalRouteGate } from '@/components/layout/portal-route-gate';
 import { canEnterPortal } from '@/lib/portal-guard';
 import { getSession } from '@/lib/auth-client';
 import { queryClient } from '@/lib/query-client';
@@ -33,7 +34,10 @@ export const Route = createFileRoute('/_authed')({
 	},
 	component: () => (
 		<MainLayout>
-			<Outlet />
+			{/* PK-10: a page whose menu entry is hidden for this employee stays closed. */}
+			<PortalRouteGate>
+				<Outlet />
+			</PortalRouteGate>
 		</MainLayout>
 	),
 });

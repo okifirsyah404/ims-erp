@@ -3573,3 +3573,17 @@ layar belum dilihat. Peta kode no. 23 🔄.
   swafoto, dan tautan Google Maps. Teknisi tidak bisa membukanya.
 - **Pengembangan berikutnya (permintaan Dafrin):** peta tertanam di halaman
   memakai Leaflet, menggantikan tautan Google Maps.
+
+## 2026-12-01 - PK-10 menu portal per karyawan
+
+- Dikerjakan Dafrin untuk Oki (ERP-0237).
+- Pekerja lepas tidak melihat Jadwal, Cuti, Lembur, dan Penggajian, tetapi
+  melihat Rekap upah. Menu Kasbon hanya tampil untuk yang punya tugas proyek
+  aktif atau kasbon yang belum selesai. Menu Proyek hanya untuk yang terlibat
+  di proyek.
+- Kartu "Hari ini" di Beranda mengikuti keadaan hari: cuti, tugas lapangan
+  (dengan tombol check-in di lokasi), atau absen kantor (Masuk/Pulang).
+- Halaman yang menunya tersembunyi, bila dibuka lewat alamat, menampilkan
+  "Menu ini tidak tersedia untuk Anda".
+- Belum: alamat lokasi, tombol peta, dan jam mulai lapangan di kartu; bisa
+  menyusul bersama peta Leaflet.

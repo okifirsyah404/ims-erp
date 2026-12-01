@@ -1,7 +1,6 @@
 /** Portal karyawan (`apps/web-employee`): beranda, absensi, pekerjaan saya. */
 const employee = {
 	'appName': 'Entragate Employee',
-	'nav.attendance': 'Absensi',
 	'nav.tasks': 'Tugas',
 	'account.title': 'Keamanan akun',
 	'account.subtitle': 'Ganti kata sandi atau akhiri sesi Anda',
@@ -318,6 +317,29 @@ const employee = {
 	'advances.statusHint.disbursed': 'Uang sudah dicairkan. Pertanggungjawabkan dengan nota setelah pekerjaan selesai.',
 	'advances.statusHint.settled': 'Sudah dipertanggungjawabkan dan ditutup.',
 	'advances.statusHint.cancelled': 'Ditarik atau dibatalkan; tidak ada yang dibayar.',
+	// PK-10 (KL 6.1, KL 6.2): the "Hari ini" card and the menu gate.
+	'today.title': 'Hari ini',
+	'today.leave': 'Cuti hari ini',
+	'today.leaveHint': 'Tidak perlu absen pada hari cuti.',
+	'today.fieldOne': 'Tugas lapangan: {{project}}',
+	'today.fieldMany': 'Tugas lapangan hari ini',
+	'today.fieldHint': 'Check-in di lokasi dengan swafoto; hanya diterima di dalam radius lokasi.',
+	'today.siteCheckIn': 'Check-in di lokasi',
+	'today.siteCheckOut': 'Check-out di lokasi',
+	'today.siteOpen': 'Buka proyek',
+	'today.presentSite': 'Hadir pukul {{time}} · di lokasi {{project}} ({{distance}} m)',
+	'today.presentOffice': 'Hadir pukul {{time}} · di kantor',
+	'today.officeLink': 'Absen di kantor',
+	'today.office': 'Absen kantor',
+	'today.shift': 'Jadwal {{start}}–{{end}}',
+	'today.in': 'Masuk',
+	'today.out': 'Pulang',
+	'today.left': 'pulang pukul {{time}}',
+	'today.checkedIn': 'Absen masuk tercatat',
+	'today.checkedOut': 'Absen pulang tercatat',
+	'menu.notAvailable': 'Menu ini tidak tersedia untuk Anda',
+	'menu.notAvailableHint': 'Pekerja lepas tidak memakai cuti, lembur, jadwal, dan slip gaji; kasbon hanya untuk yang punya tugas proyek aktif.',
+	'menu.backHome': 'Kembali ke Beranda',
 } as const;
 
 export default employee;

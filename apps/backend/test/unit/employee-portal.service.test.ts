@@ -151,3 +151,45 @@ describe('EmployeePortalService profile', () => {
 		expect(profileUpdates[0]).toEqual({ nickname: 'Bud', phone: '0812' });
 	});
 });
+
+/**
+ * PK-10 (KL 6.1, KL 6.2, KL-10): the portal context carries what the menu
+ * and the "Hari ini" card decide on: placement, employment type and the
+ * active projects where the caller holds an open task.
+ */
+describe('portal context for the menu (PK-10)', () => {
+	function contextService(row: Partial<TEmployeeSelect>, projects: Array<{ id: string; code: string; title: string }>) {
+		const asked: string[] = [];
+		const instance = new EmployeePortalService(
+			{ findById: async () => ({ ...employee, ...row }) } as never,
+			{} as never,
+			{} as never,
+			{} as never,
+			{} as never,
+			{} as never,
+			{} as never,
+			{ listOrganizationsForUser: async () => [] } as never,
+			{
+				activeTaskProjects: async (userId: string) => {
+					asked.push(userId);
+					return projects;
+				},
+			} as never,
+		);
+		return { instance, asked };
+	}
+
+	test('a freelancer in the field with an open task', async () => {
+		const project = { id: 'p-1', code: 'PRJ-DEMO-001', title: 'Instalasi Demo' };
+		const { instance, asked } = contextService({ employmentType: 'freelance', placement: 'field' } as never, [project]);
+		const context = await instance.context('user-ade', employee.id, 'org-1');
+		expect(context).toMatchObject({ placement: 'field', employmentType: 'freelance', activeTaskProjects: [project] });
+		expect(asked).toEqual(['user-ade']);
+	});
+
+	test('an office employee without a task', async () => {
+		const { instance } = contextService({ employmentType: 'permanent', placement: 'office' } as never, []);
+		const context = await instance.context('user-bella', employee.id, 'org-1');
+		expect(context).toMatchObject({ placement: 'office', employmentType: 'permanent', activeTaskProjects: [] });
+	});
+});

@@ -36,6 +36,12 @@ export type TMyContext = {
 	fullName: string;
 	organizationId: string;
 	organizations: TPortalOrganization[];
+	/** PK-10 (KL-2): office or field. */
+	placement: 'office' | 'field';
+	/** PK-10 (KL-5): `freelance` changes the menu. */
+	employmentType: string;
+	/** PK-10 (KL 6.1, KL-10): active projects with an open task for the caller. */
+	activeTaskProjects: Array<{ id: string; code: string; title: string }>;
 };
 
 export type TPortalAccess = { organizations: TPortalOrganization[] };

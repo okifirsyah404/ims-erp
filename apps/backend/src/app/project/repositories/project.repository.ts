@@ -265,6 +265,23 @@ export class ProjectRepository implements IProjectRepository {
 		return !!row;
 	}
 
+	async activeTaskProjects(userId: string) {
+		return this.database
+			.selectDistinct({ id: projects.id, code: projects.code, title: projects.title })
+			.from(tasks)
+			.innerJoin(projects, eq(projects.id, tasks.projectId))
+			.where(
+				and(
+					eq(tasks.assigneeUserId, userId),
+					inArray(tasks.status, ['todo', 'in_progress']),
+					isNull(tasks.deletedAt),
+					eq(projects.status, 'active'),
+					isNull(projects.deletedAt),
+				),
+			)
+			.orderBy(projects.code);
+	}
+
 	async addTask(projectId: string, actorUserId: string, data: TTaskData) {
 		const [{ next }] = await this.database
 			.select({ next: sql<number>`coalesce(max(${tasks.position}) + 1, 0)` })
