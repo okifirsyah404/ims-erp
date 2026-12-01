@@ -269,6 +269,31 @@ export const myFreelanceWagesQueryOptions = (page = 1) =>
 		queryFn: () => getPaginated<TMyFreelanceWage>(`/human-resources/me/freelance-wages${query({ page, limit: 20 })}`),
 	});
 
+/** PH-PORTAL (RO6, KL-10): one of the caller's advances (amounts in sen). */
+export type TMyAdvance = {
+	id: string;
+	code: string;
+	projectId: string | null;
+	amount: number;
+	settledAmount: number;
+	requestDate: string;
+	purpose: string;
+	status: 'draft' | 'submitted' | 'approved' | 'disbursed' | 'settled' | 'cancelled';
+};
+
+export const myAdvancesQueryOptions = (page = 1) =>
+	queryOptions({
+		queryKey: ['employee-portal', 'advances', page] as const,
+		queryFn: () => getPaginated<TMyAdvance>(`/finance/me/advances${query({ page, limit: 20 })}`),
+	});
+
+/** Created and submitted to the owner in one step; `amount` in sen. */
+export const requestAdvance = (body: { projectId: string | null; amount: number; purpose: string }) =>
+	sendData<TMyAdvance>('POST', '/finance/me/advances', body);
+
+/** Allowed while the owner has not approved it yet. */
+export const cancelAdvance = (id: string) => sendData<TMyAdvance>('POST', `/finance/me/advances/${id}/cancel`);
+
 export const myLeaveListQueryOptions = (period?: string) =>
 	queryOptions({
 		queryKey: ['employee-portal', 'leave', 'list', period ?? 'all'] as const,

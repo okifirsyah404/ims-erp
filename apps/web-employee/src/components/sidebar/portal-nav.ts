@@ -1,4 +1,5 @@
 import {
+	Banknote,
 	CalendarCheck,
 	CalendarClock,
 	CalendarOff,
@@ -68,6 +69,9 @@ export const portalNavSections: TPortalNavSection[] = [
 		labelKey: 'section.projects',
 		items: [
 			{ titleKey: 'item.projects', url: '/projects', icon: FolderKanban, phase: 'b' },
+			// PH-PORTAL (RO6, KL-10): own cash advances. PK-10 limits the entry to
+			// employees with an active project task or an open advance.
+			{ titleKey: 'item.advances', url: '/advances', icon: Banknote, phase: 'b' },
 		],
 	},
 	{

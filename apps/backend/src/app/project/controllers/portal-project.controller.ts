@@ -111,6 +111,10 @@ export class PortalProjectController {
 				employeePortal: {},
 				detail: { description: "The caller's own site check-ins, newest first" },
 			})
+			.get('/site-attendance/radius', async () => ok({ radiusMeters: await attendance.radius() }), {
+				employeePortal: {},
+				detail: { description: 'The site radius in force, for the check-in hint (OG1, PK-1)' },
+			})
 			.get(
 				'/projects/:id/site-attendance',
 				async ({ params, query, erp }) =>

@@ -163,6 +163,7 @@ const nav = {
 	'item.termTemplates': 'Term Templates',
 	'item.workReports': 'Work reports',
 	'item.freelanceWages': 'Wage recap',
+	'item.advances': 'Cash advances',
 	// Menu hints (RF-28, M10-1): what each entry is for.
 	'hint.taxTypes': 'Tax rate master per code and effective date',
 	'hint.taxRecords': 'Monthly tax working papers per tax type',

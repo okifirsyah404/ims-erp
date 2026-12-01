@@ -358,6 +358,9 @@ const DYNAMIC_PREFIXES = [
 	'admin:audit.actions.',
 	'admin:audit.targetType.',
 	'admin:audit.metaKey.',
+	// PH-PORTAL: the portal labels an advance by its server status.
+	'advances.status.',
+	'advances.statusHint.',
 ];
 
 function isReferenced(namespace: string, key: string): boolean {

@@ -156,6 +156,9 @@ const api = {
 	'projects.siteAttendance.alreadyCheckedIn': 'You already checked in on this project today',
 	'projects.siteAttendance.notCheckedIn': 'Check in before checking out',
 	'projects.siteAttendance.alreadyCheckedOut': 'This site visit is already checked out',
+	// OG1, PK-1 (KL 6.3): outside the site radius the visit is refused.
+	'projects.siteAttendance.outOfRange.checkIn': 'You are {{distance}} m from the {{project}} site (limit {{radius}} m). The check-in cannot be recorded.',
+	'projects.siteAttendance.outOfRange.checkOut': 'You are {{distance}} m from the {{project}} site (limit {{radius}} m). The check-out cannot be recorded.',
 	'projects.file.empty': 'The file is empty',
 	'projects.costEmployee': 'The employee of this cost was not found',
 	'projects.costVoided': 'This cost is already voided',

@@ -3535,3 +3535,18 @@ layar belum dilihat. Peta kode no. 23 🔄.
 - Log Audit menampilkan perubahan peran dengan nama peran ("Gudang,
   Penjualan → Gudang").
 - Sisa M12: M12-17.
+
+## 2026-12-01 - PH-PORTAL portal karyawan
+
+- Dikerjakan Dafrin untuk Oki (ERP-0235); perubahan absensi lokasi disetujui
+  Dafrin.
+- Kasbon di portal: karyawan mengajukan langsung ke Pemilik dan bisa
+  menariknya selama belum disetujui (keputusan Dafrin 1/12). Hanya untuk yang
+  punya tugas proyek aktif (KL-10).
+- Absen lokasi di luar radius ditolak saat check-in dan check-out, dengan
+  jarak dan batasnya ("Anda berada 298 m dari lokasi … (batas 100 m)").
+  Percobaan yang ditolak tidak dicatat.
+- Pekerja yang bukan PIC melihat riwayat kunjungan lokasinya sendiri.
+- Portal punya halaman lupa kata sandi (email reset).
+- Catatan: email reset sandi masih berbahasa Inggris, sama dengan email
+  undangan; perlu keputusan bila ingin Bahasa Indonesia.

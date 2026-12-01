@@ -5,8 +5,8 @@
  *
  * 1. The radius verdict comes from the repository's PostGIS measurement (the
  *    fake returns one), and both the verdict and the distance are snapshotted.
- * 2. An out-of-range check-in is recorded (`out_of_range`), not rejected: the
- *    row is evidence a supervisor can review.
+ * 2. Outside the radius the visit is refused, at check-in (OG1) and at
+ *    check-out (PK-1), and nothing is stored (PH-PORTAL).
  * 3. One visit per employee per project per day.
  * 4. A selfie is mandatory; without it the coordinates are just a claim.
  * 5. A project without site coordinates cannot be measured -> 422.
@@ -17,6 +17,7 @@ import { beforeEach, describe, expect, test } from 'bun:test';
 import type { TSiteAttendanceSelect } from '@drizzle/schemas/project.schema';
 import { SiteAttendanceService, type TPortalActor } from '../../src/app/project/services/site-attendance.service';
 import {
+	SiteOutOfRangeError,
 	ProjectNotFoundError,
 	ProjectSiteCoordinatesError,
 	SiteAttendanceStateError,
@@ -131,18 +132,23 @@ describe('SiteAttendanceService check-in', () => {
 		expect(String(created()?.distanceMeters)).toBe('12.00');
 	});
 
-	test('outside the radius is recorded as out_of_range, not rejected', async () => {
-		const { instance, created } = service({ measured: { distanceMeters: 250.4, within: false } });
-		const view = await instance.checkIn(actor, {
-			projectId: 'proj-1',
-			latitude: -6.3,
-			longitude: 106.9,
-			accuracyMeters: null,
-			note: null,
-			selfie: selfie(),
-		});
-		expect(view.status).toBe('out_of_range');
-		expect(String(created()?.distanceMeters)).toBe('250.40');
+	test('outside the radius the check-in is refused with distance and limit, and nothing is stored (OG1)', async () => {
+		const { instance, created } = service({ measured: { distanceMeters: 300.4, within: false } });
+		const error = await instance
+			.checkIn(actor, {
+				projectId: 'proj-1',
+				latitude: -6.3,
+				longitude: 106.9,
+				accuracyMeters: null,
+				note: null,
+				selfie: selfie(),
+			})
+			.catch((e: unknown) => e);
+		expect(error).toBeInstanceOf(SiteOutOfRangeError);
+		expect((error as SiteOutOfRangeError).status).toBe(422);
+		expect((error as SiteOutOfRangeError).key).toBe('projects.siteAttendance.outOfRange.checkIn');
+		expect((error as SiteOutOfRangeError).params).toMatchObject({ distance: 300, radius: 100 });
+		expect(created()).toBeNull();
 	});
 
 	test('the PIC is notified, but never a check-in by the PIC themself', async () => {
@@ -221,6 +227,16 @@ describe('SiteAttendanceService check-out', () => {
 		await expect(
 			instance.checkOut(actor, 'att-1', { latitude: -6.2, longitude: 106.8, accuracyMeters: null, note: null }),
 		).rejects.toBeInstanceOf(SiteAttendanceStateError);
+	});
+
+	test('outside the radius the check-out is refused too (PK-1)', async () => {
+		const { instance } = service({ openRow: row(), measured: { distanceMeters: 520, within: false } });
+		const error = await instance
+			.checkOut(actor, 'att-1', { latitude: -6.3, longitude: 106.9, accuracyMeters: null, note: null })
+			.catch((e: unknown) => e);
+		expect(error).toBeInstanceOf(SiteOutOfRangeError);
+		expect((error as SiteOutOfRangeError).key).toBe('projects.siteAttendance.outOfRange.checkOut');
+		expect((error as SiteOutOfRangeError).params).toMatchObject({ distance: 520, radius: 100 });
 	});
 
 	test('the open visit is stamped', async () => {

@@ -151,6 +151,8 @@ const api: Record<keyof typeof en, string> = {
 	'projects.siteAttendance.alreadyCheckedIn': 'Anda sudah check-in di proyek ini hari ini',
 	'projects.siteAttendance.notCheckedIn': 'Check-in dulu sebelum check-out',
 	'projects.siteAttendance.alreadyCheckedOut': 'Kunjungan lokasi ini sudah check-out',
+	'projects.siteAttendance.outOfRange.checkIn': 'Anda berada {{distance}} m dari lokasi {{project}} (batas {{radius}} m). Check-in tidak bisa dicatat.',
+	'projects.siteAttendance.outOfRange.checkOut': 'Anda berada {{distance}} m dari lokasi {{project}} (batas {{radius}} m). Check-out tidak bisa dicatat.',
 	'projects.costEmployee': 'Karyawan untuk biaya ini tidak ditemukan',
 	'projects.costVoided': 'Biaya ini sudah dibatalkan',
 	'projects.costLabor': 'Biaya upah tenaga lepas dibatalkan dari Rekap upah freelance, bukan dari proyek',

@@ -9,6 +9,7 @@
  * entry point.
  */
 import { EmployeeAdvanceController } from './controllers/employee-advance.controller';
+import { EmployeePortalFinanceController } from './controllers/employee-portal-finance.controller';
 import { FixedAssetController } from './controllers/fixed-asset.controller';
 import { ProjectBudgetController } from './controllers/project-budget.controller';
 import { CostReportController } from './controllers/cost-report.controller';
@@ -47,6 +48,7 @@ export function financeModule() {
 		.use(FinanceSetupController.plugin())
 		.use(ReceivablesController.plugin())
 		.use(EmployeeAdvanceController.plugin())
+		.use(EmployeePortalFinanceController.plugin())
 		.use(FixedAssetController.plugin())
 		.use(ProjectBudgetController.plugin())
 		.use(CostReportController.plugin())
