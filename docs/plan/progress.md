@@ -90,6 +90,19 @@ reviewed and unchanged (no `validate-dbml` run needed); `data-dictionary.md`
   rows (including `updated_at`) unchanged. Database dropped, Redis DB 9/10
   flushed.
 
+- CI on PR #234 failed "Docker Build Web Landing" and "Docker Build Web
+  Customer Portal": the build stage copied only `packages/common/package.json`
+  (the apps used to import types only), so Rolldown could not resolve
+  `@ims-erp/common/money`, then could not find the root `tsconfig.json` that
+  `packages/common/tsconfig.json` extends. Both Dockerfiles now copy
+  `tsconfig.json` and `packages/common/` into the build stage. Verified
+  locally: `docker build -f apps/web-landing/Dockerfile .` and
+  `-f apps/web-customer-portal/Dockerfile .` exit 0; in both images the money
+  module is bundled and `dinero.js` (external) is in the runtime
+  `node_modules`; loading the bundled `format` chunk in the image returns
+  `Rp 38.500.000`; the landing server answers `GET /` 200 and the portal
+  server starts (port 4322) without errors. Test images removed.
+
 **UAT** `docs/adjustment/5-pengerjaan/uat/M06-3.md`: step 4 (seed) Valid;
 steps 1, 2, 3, 5 not run in the browser (programmer B's decision), with
 automated evidence noted. Peta kode M06-3 🔄 until merged, then 🧪.
