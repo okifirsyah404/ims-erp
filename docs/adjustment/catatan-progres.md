@@ -3830,3 +3830,14 @@ lolos.
 - Temuan UAT PH-PINJAM-F1 ditutup: pengajuan yang jatuh temponya sudah lewat
   kini ditolak dengan pesan "Perpanjang jatuh tempo dulu" (sebelumnya galat),
   dan Perpanjang pengajuan ikut memindahkan jatuh tempo unitnya.
+
+## 2026-12-02 - NM-8c buku panduan Pengadaan & Gudang
+
+- ERP-0249. Buku Pengadaan & Gudang: alur PR → PO → BPB → retur, siapa
+  mengerjakan apa, aturan persetujuan, lalu bab pemasok, PR, PO (cetak dan
+  template syarat), BPB, retur, stok, penyesuaian stok, gudang, dan
+  peminjaman aset, dengan 20 tangkapan layar.
+- Temuan di layar: tombol Pinjamkan di daftar peminjaman tampil untuk semua
+  pengajuan Diminta (server menolak selain Pemilik); formulir peminjaman
+  masih memakai Id pengguna/pelanggan; pesan retur memakai teks PO. Dicatat
+  untuk perbaikan susulan.

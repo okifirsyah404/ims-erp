@@ -56,6 +56,8 @@ belum Valid semua) · ✅ Selesai (sudah di `main` dan UAT Valid semua).
 Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 2026-11-29 dari riwayat merge dan file `uat/`.
 
+**Ringkasan 2026-12-02 (NM-8c):** ✅ 29 dari 33 · 🧪 1 · 🔄 0 · ⬜ 3. Buku Pengadaan & Gudang selesai (NM-8c); berikutnya buku SDM atau Penjualan. Terbuka: B-48 langkah 3 (M09-19 sudah merge di #255, tinggal dicek). Terblokir: B-37 (contoh surat Aqim, NM-11), B-38 dan B-46 (rancang dulu; X-14 Oki).
+
 **Ringkasan 2026-12-02 (NM-8b):** ✅ 28 dari 32 · 🧪 1 · 🔄 0 · ⬜ 3. Buku Portal karyawan selesai (NM-8b); berikutnya buku Pengadaan & Gudang. Terbuka: B-48 langkah 3 (M09-19 sudah merge di #255, tinggal dicek). Terblokir: B-37 (contoh surat Aqim, NM-11), B-38 dan B-46 (rancang dulu; X-14 Oki).
 
 **Ringkasan 2026-12-02 (NM-8a):** ✅ 27 dari 31 · 🧪 1 · 🔄 0 · ⬜ 3. NM-8a (situs panduan, kerangka + Buku 0) selesai; buku per peran menyusul satu PR per buku. Terbuka: B-48 langkah 3 (M09-19 sudah merge di #255, tinggal dicek). Terblokir: B-37 (contoh surat Aqim, NM-11), B-38 dan B-46 (rancang dulu; X-14 Oki).
@@ -98,6 +100,7 @@ Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 | 30 | [B-14](#b-14-masa-perpanjangan-lisensi-dan-kode-aplikasi-sedang-t-2-t-3) | Perpanjangan lisensi + kode aplikasi | **Sedang** (diminta masuk peta) | — (Sedang, langkah 9) | ✅ #195 · [UAT](uat/B-14.md) |
 | 31 | [NM-8a](#nm-8a-panduan-pengguna-kerangka-situs-dan-buku-0-mulai-di-sini-langkah-12-nm-8) | Panduan pengguna: kerangka + Buku 0 | Langkah 12 (dimulai lebih awal) | — | ✅ PR (ERP-0247) · [UAT](uat/NM-8a.md) |
 | 32 | [NM-8b](#nm-8b-buku-panduan-portal-karyawan-langkah-12-nm-8) | Buku panduan Portal karyawan | Langkah 12 (dimulai lebih awal) | NM-8a | ✅ PR (ERP-0248) · [UAT](uat/NM-8b.md) |
+| 33 | [NM-8c](#nm-8c-buku-panduan-pengadaan--gudang-langkah-12-nm-8) | Buku panduan Pengadaan & Gudang | Langkah 12 (dimulai lebih awal) | NM-8a, PH-PINJAM | ✅ PR (ERP-0249) · [UAT](uat/NM-8c.md) |
 
 
 
@@ -2123,3 +2126,36 @@ Laporkan hanya: halaman yang ditulis dan hasil cek.
 - [ ] PR di-merge ke `main`: #…
 
 Prompt AI: pakai prompt di entri NM-8a dengan `<folder>` = `portal-karyawan`.
+
+### NM-8c Buku panduan Pengadaan & Gudang (Langkah 12, NM-8)
+
+- **Seharusnya:** buku Pengadaan & Gudang di `apps/user-guide` menjelaskan alur pembelian (PR → PO → BPB → retur), stok, penyesuaian, gudang, dan peminjaman aset untuk pengadaan, gudang, manajer operasional, dan Pemilik, dengan label persis locale `id`, aturan persetujuan per peran, dan tangkapan layar asli (bentuk dan prompt: NM-8a).
+- **Sekarang:** halaman buku hanya berisi rencana bab (NM-8a).
+- **File yang diubah:**
+
+| Lapisan | Path | Perubahan |
+|---|---|---|
+| konten | `apps/user-guide/src/content/docs/pengadaan-gudang/*.mdx` | Gambaran umum + 9 bab: Pemasok, Permintaan pembelian, Purchase order (cetak, template syarat), Penerimaan barang, Retur pembelian, Stok (masuk/keluar, pergerakan, nilai), Penyesuaian stok, Gudang, Peminjaman aset |
+| konten | `apps/user-guide/src/assets/pengadaan-gudang/*.png` | 20 tangkapan layar (akun `aqim_seed`) |
+
+- **Skema/migrasi:** tidak.
+- **Test:** `bun run build` dan `bun run check` di `apps/user-guide`; pemeriksaan tautan di `dist/`.
+- **UAT:**
+  1. Menu samping buku menampilkan gambaran umum + 9 bab.
+  2. Isi cocok dengan layar, hak per peran, dan aturan persetujuan.
+  3. Semua gambar tampil, tautan terbuka, placeholder template tampil sebagai teks.
+  4. Pencarian "retur" menemukan buku ini.
+- **Bergantung pada:** NM-8a; PH-PINJAM (#251) untuk bab peminjaman.
+
+**Progres:** ✅ Selesai (ERP-0249, branch `feat/user-guide-pengadaan-gudang`); [`uat/NM-8c.md`](uat/NM-8c.md) Valid semua. Temuan pada layar aplikasi dicatat di UAT: tombol **Pinjamkan** di daftar peminjaman tampil untuk semua baris "Diminta" (server menolak selain Pemilik), formulir peminjaman masih memakai Id pengguna/pelanggan mentah dan kode dokumen identitas, catatan perpanjangan berbahasa Inggris; toast retur memakai teks PO; penamaan menu vs judul halaman berbeda; remah roti ID mentah.
+
+- [x] Gate 1/2: tidak menyentuh skema/modul (konten panduan saja)
+- [x] Konten sesuai "File yang diubah"
+- [x] Locale aplikasi tidak berubah
+- [x] Seeder: tidak perlu (data demo seeder; PR dan retur memakai formulir baru)
+- [x] Cek otomatis hijau (`astro build`, `astro check`)
+- [x] UAT [`uat/NM-8c.md`](uat/NM-8c.md) Valid semua
+- [x] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [ ] PR di-merge ke `main`: #…
+
+Prompt AI: pakai prompt di entri NM-8a dengan `<folder>` = `pengadaan-gudang`.

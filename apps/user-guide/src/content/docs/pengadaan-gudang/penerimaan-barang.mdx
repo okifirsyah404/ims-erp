@@ -1,0 +1,46 @@
+---
+title: Penerimaan barang (BPB)
+description: Menerima barang dari PO ke gudang.
+sidebar:
+  order: 4
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+Menu: **Inventaris › Pengadaan › Penerimaan Barang**. Barang yang datang dari pemasok dicatat sebagai **BPB**. BPB **langsung diposting**: stok dan harga pokok diperbarui saat disimpan, tanpa persetujuan.
+
+![Daftar penerimaan barang](../../../assets/pengadaan-gudang/bpb-daftar.png)
+
+## Menerima barang
+
+![Formulir terima barang](../../../assets/pengadaan-gudang/bpb-baru.png)
+
+<Steps>
+
+1. Klik **Terima barang** (atau tombol **Terima barang** di halaman PO).
+2. Pilih **Nomor PO**. Hanya PO yang sudah disetujui dan masih menunggu barang yang tampil.
+3. Pilih **Gudang** dan, bila ada, **Lokasi penyimpanan**.
+4. Isi **Tanggal terima** dan **Surat jalan pemasok**.
+5. Di **Barang yang datang**, isi **Jumlah diterima** tiap baris (paling banyak sebesar sisa yang tertulis). Boleh diterima sebagian.
+6. Barang bernomor seri: isi **Nomor seri**, tepat satu per unit, dipisah koma atau baris baru.
+7. Klik **Posting penerimaan**.
+
+</Steps>
+
+:::caution[Periksa sebelum posting]
+BPB tidak bisa diubah setelah diposting. Bila ada kesalahan jumlah, koreksinya lewat [Penyesuaian stok](/pengadaan-gudang/penyesuaian-stok/); bila barangnya rusak atau salah, lewat [Retur pembelian](/pengadaan-gudang/retur-pembelian/).
+:::
+
+Pesan yang mungkin muncul:
+- **"Baris …: melebihi sisa yang belum diterima"**: jumlah lebih besar dari sisa di PO.
+- **"Baris …: isi satu nomor seri unik per unit"**: jumlah nomor seri tidak sama dengan jumlah unit, atau ada yang dobel.
+- **"Lokasi penyimpanan bukan milik gudang yang dipilih"**.
+
+## Setelah diposting
+
+![Detail BPB](../../../assets/pengadaan-gudang/bpb-detail.png)
+
+- Stok gudang bertambah, dinilai dengan harga PO tanpa PPN (harga rata-rata bergerak).
+- PO berubah menjadi **Diterima sebagian** atau **Diterima**.
+- Barang non-stok (lisensi, jasa) diterima tanpa menambah stok.
+- Dari halaman BPB, tombol **Retur barang** membuat retur untuk barang dari BPB itu.

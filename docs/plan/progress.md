@@ -12,6 +12,43 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-02 - User guide book "Pengadaan & Gudang" (NM-8c, ERP-0249)
+
+**Scope.** Third user-guide step: the purchasing and warehouse book,
+written after PH-PINJAM (#251) so the borrowing chapter matches the merged
+screens. Branch `feat/user-guide-pengadaan-gudang` from `main` (`400ea48d`).
+Content only: no app code, schema, locale or seeder change;
+`docs/database/` untouched.
+
+**Changes.** `apps/user-guide/src/content/docs/pengadaan-gudang/`: overview
+(purchase flow, a who-does-what table checked against
+`packages/common/src/authorization/erp-permissions.ts`, the maker-checker rule
+with the owner exception) and 9 chapters: suppliers; purchase requests (free
+text lines, split to POs); purchase orders (VAT, last-price warning, project
+budget check, owner-only cancel/close, print to PDF, term templates and
+placeholders); goods receipts (posted at once, partial, serials); purchase
+returns (replacement only, approval, ship); stock (balance columns, manual
+issue/receive with project material cost, movements and reversal, inventory
+value); stock adjustments (counted quantity, approve with unit cost, post);
+warehouses (admin and PIC); asset borrowing (approval before hand-over,
+owner exception, return condition and note, lost, extend, statuses). 20
+screenshots taken as `aqim_seed`.
+
+**Checks.** `apps/user-guide`: `bun run build` 36 pages and a Pagefind
+index; `bun run check` 0 errors, 0 warnings; link check over `dist/` clean;
+all 20 images referenced.
+
+**UAT** `docs/adjustment/5-pengerjaan/uat/NM-8c.md`, 4/4 Valid. App-screen
+findings, not changed here: the borrowing list shows **Pinjamkan** on every
+requested row although the server refuses non-owners (PH-PINJAM follow-up);
+the new-borrowing form still takes raw user/customer ids and shows ID
+document codes; the extend note in the history is English; purchase-return
+toasts reuse the PO texts; menu labels differ from page titles; raw ids in
+breadcrumbs.
+
+**Next.** Book "SDM" or "Penjualan & Admin kantor"; a small PH-PINJAM
+follow-up for the borrowing list button and form ids.
+
 ## 2026-12-02 - User guide book "Portal karyawan" (NM-8b, ERP-0248)
 
 **Scope.** Second user-guide step after NM-8a (#256): the employee portal
