@@ -91,7 +91,7 @@ Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 | 8 | [M12-15](#m12-15-atur-ulang-kata-sandi-oleh-admin-tinggi-kf-r3) | ~~Atur ulang kata sandi oleh admin~~ **Dibatalkan 29/11 (Oki)** | — | — (tidak dikerjakan) | ❌ Dibatalkan |
 | 9 | [PH-MASUK](#ph-masuk-halaman-masuk-tanpa-google-pesan-nonaktif-tinggi-k13-oa3-oa14) | Masuk tanpa Google, pesan nonaktif | Tinggi | — | ✅ #231 (ERP-0223) · [UAT](uat/PH-MASUK.md) |
 | 10 | [M09-2](#m09-2-pemilih-akun-berpencarian-tinggi-ob2) | Pemilih akun berpencarian | Tinggi | P7-4 | 🧪 #212 · [UAT](uat/M09-2.md) |
-| 11 | [M09-15](#m09-15-pindah-dana-antar-kasbank-tinggi-kf-k1) | Pindah dana antar kas/bank | Tinggi | M09-2 | 🔄 `feat/erp-0229-m09-15-cash-transfer` (ERP-0229), kode, test dan seeder selesai, **belum UAT browser** · [UAT](uat/M09-15.md) |
+| 11 | [M09-15](#m09-15-pindah-dana-antar-kasbank-tinggi-kf-k1) | Pindah dana antar kas/bank | Tinggi | M09-2 | 🔄 #236 `feat/erp-0229-m09-15-cash-transfer` (ERP-0229), kode, test dan seeder selesai, **belum UAT browser** · [UAT](uat/M09-15.md) |
 | 12 | [M09-3](#m09-3-layar-pembayaran-pemasok-tinggi-ob3) | Layar pembayaran pemasok (baru) | Tinggi | M09-2, P7-1 | 🔄 #214 `feat/erp-0213-supplier-payment` (ERP-0213) · [UAT](uat/M09-3.md) Valid semua |
 | 13 | [M09-4](#m09-4-siapkan-dan-buka-kembali-periode-tinggi-ob4-ob6-ro1-ro4) | Siapkan dan buka kembali periode | Tinggi | P7-1, P7-4 | 🔄 #215 `feat/erp-0214-period-reopen` (ERP-0214) · [UAT](uat/M09-4.md) Valid semua |
 | 14 | [M09-16](#m09-16-batalkan-transaksi-kasbank-tinggi-kf-k2) | Batalkan transaksi kas/bank | Tinggi | P7-1 | ⬜ |
@@ -1024,7 +1024,7 @@ Laporkan hanya: file yang diubah dan hasil test.
   2. Mutasi tampil di kedua akun dengan keterangan yang sama.
 - **Bergantung pada:** M09-2.
 
-**Progres:** 🔄 Dikerjakan · `feat/erp-0229-m09-15-cash-transfer` (ERP-0229)
+**Progres:** 🔄 Dikerjakan · PR #236 `feat/erp-0229-m09-15-cash-transfer` (ERP-0229)
 
 - [x] Gate 1/2 dijalankan (grill 01/12, jawaban di [`uat/M09-15.md`](uat/M09-15.md))
 - [x] Kode + test sesuai "File yang diubah"

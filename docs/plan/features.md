@@ -1161,7 +1161,7 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   the source balance are refused. Verified: `finance-flows.test.ts` 17,
   backend 1971, web-admin 269, locales 110, lint 0 errors, tsc,
   `validate-dbml` OK, seed twice on a throwaway database. **Browser UAT not
-  done** (on request).
+  done** (on request). PR #236.
 
 - ERP-0228 M06-14 one depreciation path (2026-12-01, **in progress**,
   branch `feat/erp-0228-m06-14-one-depreciation-path`): depreciation is
