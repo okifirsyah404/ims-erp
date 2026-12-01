@@ -518,7 +518,7 @@ App roles live on `user.role` and grant **no** organization permission; they onl
 
 ## Endpoints
 
-872 routes across 22 modules, read from `apps/backend/src/app/*/controllers` and the shared code-numbering controller. 0 route(s) could not be resolved statically.
+874 routes across 22 modules, read from `apps/backend/src/app/*/controllers` and the shared code-numbering controller. 0 route(s) could not be resolved statically.
 
 Columns: **Guard** is the check the route opts into; **Requirement** is every `resource:action` it needs (ALL must pass);
 **Who** lists the organization roles whose grants satisfy it (`owner` holds every ERP statement except `warehouse:*`, which is app-admin-only).
@@ -1011,6 +1011,8 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | POST | `/inventory/items/:id/place` | org member + permission | `asset:update` | `owner`, `operations_manager` |
 | POST | `/inventory/items/:id/reactivate` | org member + permission | `asset:update` | `owner`, `operations_manager` |
 | POST | `/inventory/items/:id/transfer` | org member + permission | `asset:update` | `owner`, `operations_manager` |
+| POST | `/inventory/items/import` | org member + permission | `asset:create` | `owner`, `operations_manager` |
+| GET | `/inventory/items/import/template` | org member + permission | `asset:create` | `owner`, `operations_manager` |
 | GET | `/inventory/items/kinds` | org member + permission | `asset:read` | `owner`, `operations_manager`, `project_manager`, `finance` |
 | GET | `/inventory/tool-sets` | org member + permission | `asset:read` | `owner`, `operations_manager`, `project_manager`, `finance` |
 | POST | `/inventory/tool-sets` | org member + permission | `asset:create` | `owner`, `operations_manager` |

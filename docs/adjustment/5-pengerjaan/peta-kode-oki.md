@@ -55,6 +55,8 @@ belum Valid semua) · ✅ Selesai (sudah di `main` dan UAT Valid semua) ·
 Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 2026-11-29 dari riwayat merge dan file `uat/`.
 
+**Ringkasan 2026-12-01 (PH-IMPOR selesai):** ✅ 15 dari 50 · 🧪 1 · 🔄 13 · ⬜ 20 · ❌ 1. PH-IMPOR selesai (PR 2 impor register aset). Tugas M12/PH/PK yang bisa dikerjakan sudah habis; tersisa yang tertahan: PH-PINJAM (M06-1/M06-2 draf), PH-WA (X-14), PH-DASBOR (kartu modul langkah 9).
+
 **Ringkasan 2026-12-01 (PH-IMPOR PR 1, setelah sinkron dengan PH-LAPHARIAN):** ✅ 14 dari 50 · 🧪 1 · 🔄 14 · ⬜ 20 · ❌ 1. PH-IMPOR PR 1 Keuangan (impor daftar akun dan saldo awal, templat piutang/utang awal Excel); PR 2 impor aset berikutnya.
 
 **Ringkasan 2026-12-01 (PH-LAPHARIAN):** ✅ 14 dari 48 · 🧪 1 · 🔄 13 · ⬜ 19 · ❌ 1. PH-LAPHARIAN selesai (layar dari B-44; ditambah kartu Beranda "Laporan harian"). Berikutnya PH-IMPOR.
@@ -137,7 +139,7 @@ Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 | 32 | [PK-10](#pk-10-menu-portal-per-penempatan-dan-freelance-tinggi-kl-2-kl-5-kl-10) | Menu portal per penempatan/freelance | Tinggi | P7-4, M09-18; Dafrin: B-45 | ✅ #245 (ERP-0237) · [UAT](uat/PK-10.md) |
 | 33 | [M09-19](#m09-19-biaya-perjalanan-kasbon-nota-klaim-batas-tinggi-bp-1bp-6) | Biaya perjalanan | Tinggi | M09-7, PH-PORTAL; dikerjakan bersama Dafrin B-48 | ⬜ |
 | 34 | [PH-LAPHARIAN](#ph-lapharian-portal-laporan-harian-tinggi-b-44-dafrin--oki) | Portal: laporan harian (layar) | Tinggi | Dafrin: B-44 | ⬜ |
-| 35 | [PH-IMPOR](#ph-impor-impor-data-awal-modul-oki-tinggi-l-12-nm-1-nm-2) | Impor data awal (bagian Oki) | Tinggi | Dafrin: P7-6, P7-3 | 🔄 PR 1 Keuangan #247 (ERP-0239); PR 2 aset menyusul · [UAT](uat/PH-IMPOR.md) |
+| 35 | [PH-IMPOR](#ph-impor-impor-data-awal-modul-oki-tinggi-l-12-nm-1-nm-2) | Impor data awal (bagian Oki) | Tinggi | Dafrin: P7-6, P7-3 | ✅ #247 (ERP-0239), PR (ERP-0240) · [UAT](uat/PH-IMPOR.md) |
 | 34 | [PH-LAPHARIAN](#ph-lapharian-portal-laporan-harian-tinggi-b-44-dafrin--oki) | Portal: laporan harian (layar) | Tinggi | Dafrin: B-44 | ✅ #246 (ERP-0238) · [UAT](uat/PH-LAPHARIAN.md) |
 | 35 | [PH-IMPOR](#ph-impor-impor-data-awal-modul-oki-tinggi-l-12-nm-1-nm-2) | Impor data awal (bagian Oki) | Tinggi | Dafrin: P7-6, P7-3 | ⬜ |
 | 36 | [M11-4](#m11-4-adr-dan-schema-investor-tinggi-iv-1) | ADR + schema investor | Tinggi | Aqim: rincian dana per proyek (IV-5); boleh diselipkan lebih awal begitu jawabannya ada | ⬜ |
@@ -2477,17 +2479,17 @@ Laporkan hanya: file yang diubah dan hasil test.
 - **UAT:** unggah templat akun dengan satu baris salah → tidak ada yang masuk, kesalahan menyebut baris; perbaiki → semua masuk.
 - **Bergantung pada:** P7-6 (komponen form/kesalahan bersama), P7-3 untuk stok awal (Dafrin).
 
-**Progres:** 🔄 PR 1 Keuangan selesai (ERP-0239, branch `feat/erp-0239-ph-impor-finance`, dikerjakan Dafrin untuk Oki); PR 2 impor aset menyusul. [`uat/PH-IMPOR.md`](uat/PH-IMPOR.md) langkah 1–4 Valid.
+**Progres:** ✅ Selesai: PR 1 Keuangan #247 (ERP-0239) dan PR 2 Aset (ERP-0240, branch `feat/erp-0240-ph-impor-assets`), dikerjakan Dafrin untuk Oki; [`uat/PH-IMPOR.md`](uat/PH-IMPOR.md) Valid semua. PR 2: `inventory/services/asset-import.service.ts` **(baru)**, `IItemRepository.serialsTaken`, rute `GET/POST /inventory/items/import[/template]` (`asset:create`), tombol Impor di Register aset (`OPENING_IMPORTS.assets`); hanya register, tanpa jurnal (kapitalisasi lewat run penyusutan M06-14).
 
 Hasil Gate 2 (dijawab Dafrin 2026-12-01): dipecah 2 PR (Keuangan, lalu aset); kode akun yang sudah ada ditolak sebagai kesalahan baris; impor saldo awal mengganti draf yang belum diposting (ditolak bila batch sudah diposting); aset dikapitalisasi lewat run penyusutan bulanan (M06-14), tanpa jurnal saat impor. PR 1: `finance/services/opening-import.service.ts` **(baru)** (akun + saldo awal, memakai `@shared/import` dari L-12-D), rute `GET/POST /finance/ledger/accounts/import[/template]`, `GET/POST /finance/ledger/opening-balances/import[/template]` (`?asOfDate`), templat piutang/utang awal `.xlsx` (`/subledger/template`, impor menerima `.xlsx`/`.csv`), `upsertOpeningBalanceDraft` (indeks unik akun+tanggal menghitung baris terhapus), web: tombol Impor di Daftar akun dan Saldo awal (`components/finance/opening-balance-import.tsx`, `OPENING_IMPORTS.accounts/openingBalances`). Seeder: tidak perlu (templat). Komponen impor bersama dari L-12-D dipakai ulang, bukan dibuat baru.
 
 - [x] Gate 1/2: skema tidak berubah (`docs/database/` dibaca, tidak diubah); grill 4 pertanyaan dijawab Dafrin
-- [ ] Kode + test sesuai "File yang diubah"
-- [ ] Locale `en`/`id` + teks bantuan RF-28–RF-34
+- [x] Kode + test sesuai "File yang diubah"
+- [x] Locale `en`/`id` + teks bantuan RF-28–RF-34
 - [x] Seeder: tidak perlu (data datang dari templat)
-- [ ] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
-- [ ] UAT [`uat/PH-IMPOR.md`](uat/PH-IMPOR.md) Valid semua, perbaikan tertutup
-- [ ] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [x] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
+- [x] UAT [`uat/PH-IMPOR.md`](uat/PH-IMPOR.md) Valid semua, perbaikan tertutup
+- [x] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
 - [ ] PR di-merge ke `main`: #…
 
 **Prompt AI (salin):** tugas ini penunjuk; pakai prompt di entri yang dirujuk.
