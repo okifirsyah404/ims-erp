@@ -601,13 +601,4 @@ export function removeToolSetItem(toolSetId: string, rowId: string) {
 	return sendData<void>(`/inventory/tool-sets/${toolSetId}/items/${rowId}`, 'DELETE');
 }
 
-/** Formats an integer minor-unit amount for display. */
-export function formatMoney(amount: number, currencyCode = 'IDR'): string {
-	return new Intl.NumberFormat('id-ID', {
-		style: 'currency',
-		currency: currencyCode,
-		maximumFractionDigits: 0,
-	}).format(amount);
-}
-
 export type { ListMeta };

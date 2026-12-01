@@ -712,6 +712,21 @@ Decision: ADR-0019 (`accepted` 2026-11-14).
 - Asset register: value, PIC, condition, service notes — T07, ERP-0015.
   Evidence: dbml `assets` only.
 - Depreciation as manual journal — T07, ERP-0015. Evidence: none.
+- ERP-0226 M06-15 every money calculation through `@ims-erp/common/money`,
+  half-even to the sen with named exceptions (ADR-0032). Cross-cutting
+  (sale, procurement, inventory, finance, payment, tax, HR, product,
+  project); depends on ERP-0225.
+
+### in progress
+
+- ERP-0225 M06-3 sen in storage, rupiah on screen, widened to the whole app
+  (2026-12-01, **implemented**, branch `feat/erp-0225-m06-3-money-rupiah`):
+  one money module `@ims-erp/common/money` on dinero.js 2.0.2; asset values,
+  disposal proceeds and manual depreciation now stored as sen and shown as
+  `Rp 2.500.000,00`; every web money formatter/parser uses the module;
+  seeders write `rupiah(...)` and correct old seed rows. Evidence: unit tests
+  (money 16, seeder 20, web-admin 15), typecheck, lint, throwaway DB seed 3×.
+  Pending: browser UAT (`uat/M06-3.md` steps 1, 2, 3, 5).
 
 ### implemented
 - Asset categories create/edit dialog (ERP-0155, 2026-11-25): `/assets/categories`

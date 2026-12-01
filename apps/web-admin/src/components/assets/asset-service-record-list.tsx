@@ -16,9 +16,9 @@ import { SectionSkeleton } from '@/components/page-skeleton';
 import {
 	assetsQueryOptions,
 	assetDetailQueryOptions,
-	formatMoney,
 	type TAssetMaintenance,
 } from '@/lib/asset-api';
+import { formatIdr } from '@/lib/format';
 
 /** The route API for `/assets/service-records` (validated search params). */
 const routeApi = getRouteApi('/_authed/assets/service-records/');
@@ -128,8 +128,7 @@ function ServiceTrail({
 				accessorFn: (row) => row.cost,
 				header: t('assets:service.cost'),
 				meta: { align: 'right' },
-				cell: ({ row }) =>
-					formatMoney(row.original.cost, row.original.currencyCode),
+				cell: ({ row }) => formatIdr(row.original.cost),
 			},
 			{
 				id: 'status',

@@ -13,7 +13,7 @@ import { EmptyState, ErrorState } from '@/components/empty-state';
 import { FieldLabel } from '@/components/form/field-label';
 import { PageSkeleton } from '@/components/page-skeleton';
 import { toast } from '@/components/toast';
-import { formatBusinessDate } from '@/lib/format';
+import { formatBusinessDate, minorToRupiah, rupiahToMinor } from '@/lib/format';
 import {
 	leaveTypesQueryOptions,
 	payrollDeductionsQueryOptions,
@@ -166,10 +166,11 @@ function PayDayForm({ current }: { current: TPayrollSettings }) {
 	);
 }
 
-const toRupiahText = (minor: number | null) => (minor === null ? '' : String(minor / 100));
+const toRupiahText = (minor: number | null) => (minor === null ? '' : minorToRupiah(minor));
 const toMinorOrNull = (text: string) => {
-	const value = Number(text.replace(/[^\d.]/g, ''));
-	return text.trim() === '' || !Number.isFinite(value) ? null : Math.round(value * 100);
+	const digits = text.replace(/[^\d.]/g, '');
+	const value = Number(digits);
+	return text.trim() === '' || !Number.isFinite(value) ? null : rupiahToMinor(digits);
 };
 
 /** PPh 21 and BPJS toggles and parameters (ERP-0138). */

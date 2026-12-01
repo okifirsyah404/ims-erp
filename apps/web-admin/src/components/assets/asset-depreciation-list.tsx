@@ -29,10 +29,11 @@ import { EmptyState, ErrorState } from '@/components/empty-state';
 import { toast } from '@/components/toast';
 import {
 	assetsQueryOptions,
-	formatMoney,
 	recordDepreciation,
 	type TAsset,
 } from '@/lib/asset-api';
+import { formatIdr, rupiahToMinor } from '@/lib/format';
+import { Field, FieldDescription } from '@ims-erp/ui/components/field';
 import { usePermission } from '@/lib/use-permission';
 
 /** The route API for `/assets/depreciation` (validated search params). */
@@ -69,8 +70,7 @@ export function AssetDepreciationList() {
 			{
 				id: 'bookValue',
 				header: t('assets:register.bookValue'),
-				cell: ({ row }) =>
-					formatMoney(row.original.bookValue, row.original.currencyCode),
+				cell: ({ row }) => formatIdr(row.original.bookValue),
 			},
 			{
 				id: 'actions',
@@ -202,23 +202,26 @@ function RecordDepreciationDialog({
 							setPeriod((prev) => ({ ...prev, month: event.target.value }))
 						}
 					/>
-					<MoneyInput
-						placeholder={t('depreciation.depreciationAmount')}
-						value={amount}
-						onValueChange={setAmount}
-					/>
+					<Field>
+						<MoneyInput
+							placeholder={t('depreciation.depreciationAmount')}
+							value={amount}
+							onValueChange={setAmount}
+						/>
+						<FieldDescription>{t('form.moneyHint')}</FieldDescription>
+					</Field>
 				</div>
 				<DialogFooter>
 					<Button variant='outline' onClick={onClose}>
 						{t('form.cancel')}
 					</Button>
 					<Button
-						disabled={record.isPending || Number(amount) <= 0}
+						disabled={record.isPending || !(rupiahToMinor(amount) > 0)}
 						onClick={() =>
 							void record.mutateAsync({
 								periodYear: Number(year),
 								periodMonth: Number(month),
-								depreciationAmount: Number(amount),
+								depreciationAmount: rupiahToMinor(amount),
 							})
 						}
 					>

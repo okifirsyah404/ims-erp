@@ -126,7 +126,8 @@ risiko OA2 (diganti 27/11: kolom dihapus di tahap 3), OD8 diputuskan.
 |---|---|---|---|---|
 | M06-1 | Endpoint unit yang bisa dipinjam untuk Teknisi/PM/Gudang (tanpa `asset:read`) (daftar unit khusus, OD1/X7, 27/11) | OD1 | Tinggi | Diputuskan programmer B 27/11 |
 | M06-2 | Persetujuan sendiri peminjaman ikut K1 (hanya Pemilik, audit); perbaiki pesan pembatalan | OD2 | Tinggi | Diputuskan programmer B 27/11 (OD2) |
-| M06-3 | Satu aturan: sen di penyimpanan, rupiah di layar (form, tampilan, disposal, penyusutan, seeder aset) | OD3 | Tinggi | Diputuskan programmer B 27/11 (ADR-0002) |
+| M06-3 | Satu aturan: sen di penyimpanan, rupiah di layar (form, tampilan, disposal, penyusutan, seeder aset); **diperluas 01/12 ke seluruh aplikasi** lewat modul `@ims-erp/common/money` (dinero.js) | OD3, T-8 | Tinggi | Diputuskan programmer B 27/11 (ADR-0002); diperluas 01/12 (ADR-0032) |
+| M06-15 | Semua hitungan uang lewat dinero, pembulatan half-even sampai sen dengan pengecualian pajak/gateway/alokasi; pajak sampai sen | T-8 | Tinggi | Diputuskan programmer B 01/12 (ADR-0032); Pemilik dan Aqim diberi tahu |
 | M06-4 | Nama dan pilihan, bukan id, untuk peminjam, nomor seri, gudang, penanggung jawab | OD4 | Sedang | Diputuskan programmer B 27/11 |
 | M06-5 | Catatan servis dan cek kondisi **dilengkapi** (layar memakai `logMaintenance`/`recordConditionCheck`); menu Set Peralatan **disembunyikan** | OD5 | Sedang | Diputuskan programmer B 27/11 |
 | M06-6 | Tolak penghapusan/nonaktif aset yang sedang dipinjam | OD6 | Tinggi | Diputuskan programmer B 27/11 |

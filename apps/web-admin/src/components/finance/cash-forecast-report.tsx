@@ -12,9 +12,10 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { MoneyInput } from '@/components/money-input';
 import { toast } from '@/components/toast';
 import { addForecastLine, cashForecastQueryOptions, forecastLinesQueryOptions, removeForecastLine, toMinor } from '@/lib/finance-api';
+import { formatAmount } from '@/lib/format';
 import { usePermission } from '@/lib/use-permission';
 
-const money = (minor: number) => (minor / 100).toLocaleString('id-ID');
+const money = (minor: number) => formatAmount(minor);
 
 /** 13-week cash forecast with manual lines and the licence renewals due (ERP-0149). */
 export function CashForecastReport() {

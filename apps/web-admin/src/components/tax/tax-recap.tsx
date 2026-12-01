@@ -26,6 +26,7 @@ import {
 import { EmptyState, ErrorState } from '@/components/empty-state';
 import { DataTableCard } from '@/components/data-table/data-table-card';
 import { SectionSkeleton } from '@/components/page-skeleton';
+import { formatAmount } from '@/lib/format';
 import {
 	recapCsvUrl,
 	recapQueryOptions,
@@ -168,16 +169,16 @@ export function TaxRecap() {
 									<TableRow key={line.taxRecordId}>
 										<TableCell className='font-mono text-xs'>{line.code}</TableCell>
 										<TableCell className='text-right font-mono text-xs'>
-											{(line.taxableBase / 100).toLocaleString()}
+											{formatAmount(line.taxableBase)}
 										</TableCell>
 										<TableCell className='text-right font-mono text-xs'>
-											{(line.taxAmount / 100).toLocaleString()}
+											{formatAmount(line.taxAmount)}
 										</TableCell>
 										<TableCell className='text-right font-mono text-xs'>
-											{(line.correctionTotal / 100).toLocaleString()}
+											{formatAmount(line.correctionTotal)}
 										</TableCell>
 										<TableCell className='text-right font-mono text-xs'>
-											{(line.netPayable / 100).toLocaleString()}
+											{formatAmount(line.netPayable)}
 										</TableCell>
 										<TableCell>
 											<Badge variant={statusTone(asFilingStatus(line.filingStatus))}>
@@ -192,7 +193,7 @@ export function TaxRecap() {
 									<TableCell>{t('tax:recap.totalNetPayable')}</TableCell>
 									<TableCell colSpan={3} />
 									<TableCell className='text-right font-mono text-xs'>
-										{(data.totalNetPayable / 100).toLocaleString()}
+										{formatAmount(data.totalNetPayable)}
 									</TableCell>
 									<TableCell />
 								</TableRow>

@@ -2,11 +2,11 @@ import { useTranslation } from 'react-i18next';
 
 import type { TCompanyProfile } from '@/lib/company-api';
 import type { TDeliveryNoteDetail } from '@/lib/delivery-note-api';
-import { formatBusinessDate } from '@/lib/format';
+import { formatBusinessDate, formatIdr } from '@/lib/format';
 
 /** Prices as on the company's documents: "Rp1.900.000". */
 function rp(minor: number): string {
-	return `Rp${new Intl.NumberFormat('id-ID', { minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(minor / 100)}`;
+	return formatIdr(minor, { fraction: 'auto', prefix: 'tight' });
 }
 
 /** The sample's item table always shows at least seven rows. */

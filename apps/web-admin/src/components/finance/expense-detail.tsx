@@ -23,6 +23,7 @@ import {
 	submitExpenseClaim,
 	type TExpenseClaimItem,
 } from '@/lib/finance-api';
+import { formatAmount } from '@/lib/format';
 import { employeePickerQueryOptions } from '@/lib/hr-api';
 import { getActiveOrganizationId } from '@/lib/organization-store';
 import { usePermission } from '@/lib/use-permission';
@@ -30,7 +31,7 @@ import { ExpenseFormDialog } from './expense-form-dialog';
 
 const routeApi = getRouteApi('/_authed/finance/expenses/$claimId/');
 
-const money = (minor: number) => (minor / 100).toLocaleString();
+const money = (minor: number) => formatAmount(minor);
 
 /** One expense claim: header, lines, workflow actions and the posted entry (ERP-0013). */
 export function ExpenseDetail() {

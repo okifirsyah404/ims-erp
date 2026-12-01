@@ -21,8 +21,9 @@ import {
 	AGING_BUCKETS,
 	type TAgingResponse,
 } from '@/lib/finance-api';
+import { formatAmount } from '@/lib/format';
 
-const formatMoney = (minor: number) => (minor / 100).toLocaleString();
+const formatMoney = (minor: number) => formatAmount(minor);
 
 const today = () => new Date().toISOString().slice(0, 10);
 

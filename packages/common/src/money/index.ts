@@ -1,0 +1,159 @@
+/**
+ * The one money module of the ERP (ADR-0032).
+ *
+ * @remarks
+ * Money is stored and moved as exact integer IDR minor units (sen, ADR-0002);
+ * the ERP has exactly one currency, IDR. Every conversion between a person's
+ * rupiah and minor units, and every money format shown on a screen, goes
+ * through this module so the rule "sen in storage, rupiah on screen" lives in
+ * one place. Arithmetic is done by dinero.js on integers, never on floats.
+ */
+import { dinero, halfUp, toDecimal, toSnapshot, transformScale, type Dinero } from 'dinero.js';
+import { IDR } from 'dinero.js/currencies';
+
+/** The only currency of the ERP. */
+export const MONEY_CURRENCY = IDR;
+
+/** Minor units per rupiah (IDR exponent 2). */
+export const MINOR_PER_RUPIAH = 100;
+
+export type Money = Dinero<number, 'IDR'>;
+
+/**
+ * Wraps integer minor units (sen) as a dinero object.
+ *
+ * @throws RangeError when `minor` is not a safe integer: a float here is a bug
+ * upstream, not something to round away silently.
+ */
+export function idr(minor: number): Money {
+	if (!Number.isSafeInteger(minor)) {
+		throw new RangeError(`Money must be integer minor units, got ${minor}`);
+	}
+	return dinero({ amount: minor, currency: IDR });
+}
+
+/** Integer minor units of a dinero object, at the IDR scale. */
+export function minorOf(money: Money): number {
+	return toSnapshot(transformScale(money, IDR.exponent, halfUp)).amount;
+}
+
+/**
+ * Whole rupiah → minor units: `rupiah(2_500_000)` is `250_000_000` sen.
+ *
+ * @remarks
+ * For fixed amounts written in code (seeders, fixtures), so a price reads as
+ * the rupiah a person means instead of a number with two extra zeros.
+ */
+export function rupiah(whole: number): number {
+	if (!Number.isSafeInteger(whole)) {
+		throw new RangeError(`rupiah() takes whole rupiah, got ${whole}`);
+	}
+	return minorOf(dinero({ amount: whole, currency: IDR, scale: 0 }));
+}
+
+const CANONICAL = /^(-)?(\d*)(?:\.(\d*))?$/;
+
+/**
+ * Canonical rupiah text typed by a person (`"1500000.5"`, the shape
+ * `MoneyInput` emits) → integer minor units.
+ *
+ * @remarks
+ * Parsed as an exact decimal, not through a float. Empty input and a lone
+ * `"-"` are `0`; text that is not a number is `NaN`, so callers keep their
+ * validation. More than two decimals round half up, as the previous
+ * `Math.round(value * 100)` did.
+ */
+export function toMinor(value: string): number {
+	const text = value.trim();
+	if (text === '' || text === '-') return 0;
+	const match = CANONICAL.exec(text);
+	if (!match) return Number.NaN;
+	const [, sign, whole = '', fraction = ''] = match;
+	if (whole === '' && fraction === '') return Number.NaN;
+	const digits = Number(`${whole || '0'}${fraction}`);
+	if (!Number.isSafeInteger(digits)) return Number.NaN;
+	const amount = sign ? -digits : digits;
+	return minorOf(dinero({ amount, currency: IDR, scale: fraction.length }));
+}
+
+/** A minor-unit value as it may arrive from an API: number, or text from a SQL aggregate. */
+export type MinorInput = number | string | bigint;
+
+/**
+ * Brings a value that should be integer minor units to an integer for
+ * display, or `null` when it is not a number at all.
+ *
+ * @remarks
+ * Display only: a screen must not crash on an amount that an older preview
+ * computed as a float, so the stray fraction of a sen is rounded half up the
+ * way the previous `Intl` formatting did. Calculations use {@link idr}, which
+ * refuses floats.
+ */
+function displayMinor(minor: MinorInput): number | null {
+	const value = typeof minor === 'number' ? minor : Number(minor);
+	if (!Number.isFinite(value)) return null;
+	return Number.isInteger(value) ? value : Math.round(value);
+}
+
+/**
+ * Integer minor units → canonical rupiah text for an input field:
+ * `250_000_000` → `"2500000"`, `150_000_050` → `"1500000.5"`.
+ */
+export function fromMinor(minor: MinorInput): string {
+	const value = displayMinor(minor);
+	if (value === null) return '';
+	const decimal = toDecimal(idr(value));
+	return decimal.includes('.') ? decimal.replace(/\.?0+$/, '') : decimal;
+}
+
+/** Minor units → rupiah as a JS number, for charts and numeric exports only. */
+export function toRupiahNumber(minor: MinorInput): number {
+	const value = displayMinor(minor);
+	return value === null ? Number.NaN : Number(toDecimal(idr(value)));
+}
+
+export type FormatIdrOptions = {
+	/**
+	 * `always` (default) two sen digits, `Rp 2.500.000,00`; `auto` sen only
+	 * when present, `Rp 2.500.000,5`; `none` whole rupiah, `Rp 2.500.000`.
+	 */
+	fraction?: 'always' | 'auto' | 'none';
+	/**
+	 * `currency` (default) the `Intl` IDR symbol; `space` `"Rp 1.000"`;
+	 * `tight` `"Rp1.000"` (printed documents); `none` the number only.
+	 */
+	prefix?: 'currency' | 'space' | 'tight' | 'none';
+	/** Digit grouping. `id-ID` by default; `en-US` only for the English quotation document. */
+	locale?: 'id-ID' | 'en-US';
+};
+
+const FRACTION_DIGITS = {
+	always: { minimumFractionDigits: 2, maximumFractionDigits: 2 },
+	auto: { minimumFractionDigits: 0, maximumFractionDigits: 2 },
+	none: { minimumFractionDigits: 0, maximumFractionDigits: 0 },
+} as const;
+
+const PREFIX = { space: 'Rp ', tight: 'Rp', none: '' } as const;
+
+/**
+ * Formats integer minor units for display: `250_000_000` → `"Rp 2.500.000,00"`.
+ *
+ * @remarks
+ * Pinned to `id-ID` by default on purpose: the ERP operates in rupiah
+ * regardless of the UI language, so switching the interface to English must
+ * not re-format money.
+ */
+export function formatIdr(minor: MinorInput, options: FormatIdrOptions = {}): string {
+	const { fraction = 'always', prefix = 'currency', locale = 'id-ID' } = options;
+	const integer = displayMinor(minor);
+	if (integer === null) return '—';
+	const value = Number(toDecimal(idr(integer)));
+	if (prefix === 'currency') {
+		return new Intl.NumberFormat(locale, {
+			style: 'currency',
+			currency: IDR.code,
+			...FRACTION_DIGITS[fraction],
+		}).format(value);
+	}
+	return `${PREFIX[prefix]}${new Intl.NumberFormat(locale, FRACTION_DIGITS[fraction]).format(value)}`;
+}

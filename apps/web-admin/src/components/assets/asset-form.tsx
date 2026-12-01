@@ -2,6 +2,7 @@ import { MoneyInput } from '@/components/money-input';
 import { ImageGalleryField } from '@/components/image-gallery-field';
 import { uploadGalleryImages } from '@/lib/image-gallery-api';
 import { minorToRupiah, rupiahToMinor } from '@/lib/format';
+import { Field, FieldDescription } from '@ims-erp/ui/components/field';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -140,11 +141,14 @@ export function AssetForm({
 				value={serialNumber}
 				onChange={(event) => setSerialNumber(event.target.value)}
 			/>
-			<MoneyInput
-				placeholder={t('register.acquisitionCost')}
-				value={acquisitionCost}
-				onValueChange={setAcquisitionCost}
-			/>
+			<Field>
+				<MoneyInput
+					placeholder={t('register.acquisitionCost')}
+					value={acquisitionCost}
+					onValueChange={setAcquisitionCost}
+				/>
+				<FieldDescription>{t('form.moneyHint')}</FieldDescription>
+			</Field>
 			<DatePicker value={acquisitionDate} onChange={setAcquisitionDate} />
 			<Input
 				placeholder={t('register.location')}

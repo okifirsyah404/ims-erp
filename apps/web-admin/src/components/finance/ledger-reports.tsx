@@ -10,9 +10,10 @@ import {
 	generalLedgerQueryOptions,
 	trialBalanceQueryOptions,
 } from '@/lib/finance-api';
+import { formatAmount } from '@/lib/format';
 import { AccountCombobox } from './account-combobox';
 
-const formatMoney = (minor: number) => (minor === 0 ? '—' : (minor / 100).toLocaleString());
+const formatMoney = (minor: number) => (minor === 0 ? '—' : formatAmount(minor));
 
 /** Trial balance for the applied range (ERP-0133): opening, movement, closing. */
 export function TrialBalanceReport({ startDate, endDate }: { startDate: string; endDate: string }) {
@@ -141,7 +142,7 @@ export function GeneralLedgerReport({ startDate, endDate }: { startDate: string;
 									<td className='px-2 py-1' colSpan={5}>
 										{t('finance:reports.gl.opening')}
 									</td>
-									<td className={cell}>{(data.openingBalance / 100).toLocaleString()}</td>
+									<td className={cell}>{formatAmount(data.openingBalance)}</td>
 								</tr>
 								{data.lines.map((line, index) => (
 									<tr key={`${line.entryId}-${index}`} className='border-b last:border-0'>
@@ -150,7 +151,7 @@ export function GeneralLedgerReport({ startDate, endDate }: { startDate: string;
 										<td className='max-w-72 truncate px-2 py-1'>{line.description ?? '—'}</td>
 										<td className={cell}>{formatMoney(line.debit)}</td>
 										<td className={cell}>{formatMoney(line.credit)}</td>
-										<td className={cell}>{(line.balance / 100).toLocaleString()}</td>
+										<td className={cell}>{formatAmount(line.balance)}</td>
 									</tr>
 								))}
 							</tbody>
@@ -161,7 +162,7 @@ export function GeneralLedgerReport({ startDate, endDate }: { startDate: string;
 									</td>
 									<td className={cell}>{formatMoney(data.totalDebit)}</td>
 									<td className={cell}>{formatMoney(data.totalCredit)}</td>
-									<td className={cell}>{(data.closingBalance / 100).toLocaleString()}</td>
+									<td className={cell}>{formatAmount(data.closingBalance)}</td>
 								</tr>
 							</tfoot>
 						</table>

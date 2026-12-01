@@ -19,7 +19,7 @@ import { useIssueText } from '@/components/form/use-issue-text';
 import { MoneyInput } from '@/components/money-input';
 import { ScrollDialogContent } from '@/components/scroll-dialog-content';
 import { ApiError } from '@/lib/api-error';
-import { fromDateTimeInput, toDateTimeInput } from '@/lib/format';
+import { fromDateTimeInput, minorToRupiah, rupiahToMinor, toDateTimeInput } from '@/lib/format';
 import { focusControl, schemaIssues, serverIssues, type TFieldIssues, visibleIssues } from '@/lib/form-validation';
 import { LEAD_SOURCES, type TLead, type TLeadInput, type TLeadSource } from '@/lib/lead-api';
 
@@ -65,7 +65,7 @@ function toInput(values: TLeadFormValues): TLeadInput {
 		email: text(values.email),
 		source: values.source,
 		needs: text(values.needs),
-		estimatedValue: values.estimatedValue === '' ? null : Number(values.estimatedValue) * 100,
+		estimatedValue: values.estimatedValue === '' ? null : rupiahToMinor(values.estimatedValue),
 		nextFollowUpAt: fromDateTimeInput(values.nextFollowUpAt),
 	};
 }
@@ -127,7 +127,7 @@ export function LeadFormDialog({
 			email: lead?.email ?? '',
 			source: lead?.source ?? 'whatsapp',
 			needs: lead?.needs ?? '',
-			estimatedValue: lead?.estimatedValue != null ? String(Math.round(lead.estimatedValue / 100)) : '',
+			estimatedValue: lead?.estimatedValue != null ? minorToRupiah(lead.estimatedValue) : '',
 			nextFollowUpAt: initialFollowUp,
 		} satisfies TLeadFormValues as TLeadFormValues,
 		onSubmit: async ({ value }) => {

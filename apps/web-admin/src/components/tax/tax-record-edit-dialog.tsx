@@ -14,6 +14,7 @@ import {
 } from '@ims-erp/ui/components/dialog';
 import { Field, FieldLabel } from '@ims-erp/ui/components/field';
 import { toast } from '@/components/toast';
+import { minorToRupiah, rupiahToMinor } from '@/lib/format';
 import { updateTaxRecord, type TTaxRecord } from '@/lib/tax-api';
 
 /**
@@ -38,13 +39,13 @@ export function TaxRecordEditDialog({
 	const queryClient = useQueryClient();
 
 	const [taxableBase, setTaxableBase] = useState(() =>
-		String((record?.taxableBase ?? 0) / 100),
+		minorToRupiah(record?.taxableBase ?? 0),
 	);
 
 	const submit = useMutation({
 		mutationFn: () =>
 			updateTaxRecord(record!.id, {
-				taxableBase: Math.round(Number(taxableBase) * 100),
+				taxableBase: rupiahToMinor(taxableBase),
 			}),
 		onSuccess: async () => {
 			toast.success(t('tax:records.updated'));

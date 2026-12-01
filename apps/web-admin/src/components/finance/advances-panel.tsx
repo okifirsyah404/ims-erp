@@ -37,6 +37,7 @@ import {
 	type TExpenseSettlement,
 	toMinor,
 } from '@/lib/finance-api';
+import { formatAmount } from '@/lib/format';
 import { employeePickerQueryOptions } from '@/lib/hr-api';
 import { AccountCombobox } from './account-combobox';
 import { EXPENSE_ACCOUNT_FILTER } from './account-picker';
@@ -47,7 +48,7 @@ import { usePermission } from '@/lib/use-permission';
 import { useSelfApproval } from '@/lib/use-self-approval';
 import { EmployeePaymentDialog } from './employee-payment-dialog';
 
-const money = (minor: number) => (minor / 100).toLocaleString('id-ID');
+const money = (minor: number) => formatAmount(minor);
 const today = () => new Date().toISOString().slice(0, 10);
 
 /** RF-32: status badge tooltips naming the next step. */

@@ -23,6 +23,7 @@ import {
 import { PenLine } from 'lucide-react';
 import { EmptyState, ErrorState } from '@/components/empty-state';
 import { toast } from '@/components/toast';
+import { formatAmount, rupiahToMinor } from '@/lib/format';
 import {
 	addCorrection,
 	correctionsQueryOptions,
@@ -60,7 +61,7 @@ export function TaxCorrections() {
 	const add = useMutation({
 		mutationFn: () =>
 			addCorrection(recordId, {
-				amount: Math.round(Number(amount) * 100),
+				amount: rupiahToMinor(amount),
 				reason,
 				evidenceDocumentId: evidence || null,
 			}),
@@ -89,7 +90,7 @@ export function TaxCorrections() {
 					<span
 						className={row.original.amount < 0 ? 'text-red-600' : 'text-green-700'}
 					>
-						{(row.original.amount / 100).toLocaleString()}
+						{formatAmount(row.original.amount)}
 					</span>
 				),
 			},

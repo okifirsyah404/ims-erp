@@ -13,6 +13,7 @@ import { MoneyInput } from '@/components/money-input';
 import { ScrollDialogContent } from '@/components/scroll-dialog-content';
 import { toast } from '@/components/toast';
 import { cashBankAccountsQueryOptions, createPayment, type TEmployeePayableType, toMinor } from '@/lib/finance-api';
+import { minorToRupiah } from '@/lib/format';
 
 /**
  * Drafts a payment to or from an employee (ERP-0144): an advance
@@ -45,7 +46,7 @@ export function EmployeePaymentDialog({
 	const accounts = useQuery(cashBankAccountsQueryOptions());
 	const [accountId, setAccountId] = useState('none');
 	const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
-	const [value, setValue] = useState(String(amount / 100));
+	const [value, setValue] = useState(minorToRupiah(amount));
 	const [reference, setReference] = useState('');
 	const minor = exact ? amount : toMinor(value);
 	const valid = accountId !== 'none' && minor > 0 && minor <= amount;
@@ -108,7 +109,7 @@ export function EmployeePaymentDialog({
 						</Field>
 						<Field>
 							<FieldLabel htmlFor='emp-pay-amount'>{t('finance:common.amount')}</FieldLabel>
-							<MoneyInput value={exact ? String(amount / 100) : value} onValueChange={setValue} disabled={exact} />
+							<MoneyInput value={exact ? minorToRupiah(amount) : value} onValueChange={setValue} disabled={exact} />
 						</Field>
 					</div>
 					<Field>

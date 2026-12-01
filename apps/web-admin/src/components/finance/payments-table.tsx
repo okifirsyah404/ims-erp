@@ -21,10 +21,11 @@ import {
 	voidExecutedPayment,
 	voidPayment,
 } from '@/lib/finance-api';
+import { formatAmount } from '@/lib/format';
 import { supplierCompaniesQueryOptions } from '@/lib/supplier-api';
 import { usePermission } from '@/lib/use-permission';
 
-const formatMoney = (minor: number) => (minor / 100).toLocaleString();
+const formatMoney = (minor: number) => formatAmount(minor);
 
 /** Workflow actions for one payment row (F4/F5/F7). */
 function PaymentRowActions({ payment }: { payment: TPayment }) {
