@@ -133,6 +133,7 @@ const common = {
 	'import.hint.employees': 'Import employees from the template without a login; invite each one later from their page.',
 	'import.hint.accounts': 'Import accounts from the template. Codes already in the chart are refused, so the core accounts stay as they are.',
 	'import.hint.openingBalances': 'Import the opening balance per account as of the chosen date. The file replaces the draft rows; post the batch afterwards.',
+	'import.hint.assets': 'Import assets from the template; codes are generated. An asset with a cost is capitalized by the monthly depreciation run.',
 	'import.openingStockDraft': 'Draft adjustment {{code}} created; submit it for approval.',
 	'import.title': 'Import from a spreadsheet',
 	'import.hint': 'Use the template (.xlsx or .csv, at most 2 MB). If any row is wrong, nothing is imported.',
@@ -183,6 +184,10 @@ const common = {
 	'import.error.cashFlowInvalid': 'unknown cash flow category (operating, investing, financing)',
 	'import.error.accountUnknown': 'unknown account code',
 	'import.error.accountNotPostable': 'this account cannot hold a balance (header or inactive account)',
+	'import.error.categoryUnknown': 'unknown asset category code',
+	'import.error.serialTaken': 'this serial number is already used',
+	'import.error.usefulLifeInvalid': 'useful life must be whole months (1 to 600)',
+	'import.error.conditionInvalid': 'unknown condition (new, good, fair, poor, damaged)',
 } as const;
 
 export default common;

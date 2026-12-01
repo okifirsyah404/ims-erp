@@ -3,7 +3,7 @@
 - Tugas: PH-IMPOR (peta kode: [peta-kode-oki.md#ph-impor](../peta-kode-oki.md#ph-impor-impor-data-awal-modul-oki-tinggi-l-12-nm-1-nm-2)) · bagian Dafrin: L-12-D (ERP-0216, #219)
 - Keputusan: L-12, NM-1, NM-2
 - Penulis kode: Dafrin (dibantu AI), mengerjakan tugas Oki
-- Dipecah 2 PR (keputusan Dafrin 2026-12-01): **PR 1 Keuangan** (ERP-0239, branch `feat/erp-0239-ph-impor-finance`): daftar akun, saldo awal per akun, piutang/utang awal ke Excel; **PR 2 Aset** (menyusul).
+- Dipecah 2 PR (keputusan Dafrin 2026-12-01): **PR 1 Keuangan** (ERP-0239, branch `feat/erp-0239-ph-impor-finance`): daftar akun, saldo awal per akun, piutang/utang awal ke Excel; **PR 2 Aset** (ERP-0240, branch `feat/erp-0240-ph-impor-assets`).
 - Lingkungan: lokal (backend :3001, web-admin :5173), database dev PostGIS (:15432)
 - Tanggal uji: 2026-12-01
 
@@ -14,10 +14,9 @@
 | 2 | ✅ Valid (PR 1) |
 | 3 | ✅ Valid (PR 1, tambahan: saldo awal) |
 | 4 | ✅ Valid (PR 1, tambahan: templat piutang/utang awal Excel) |
-| 5 | ⏳ PR 2 (impor aset) |
+| 5 | ✅ Valid (PR 2) |
 
-**Hasil akhir:** PR 1 Valid semua, tanpa temuan perbaikan. Langkah aset
-menyusul di PR 2.
+**Hasil akhir:** Valid semua (PR 1 dan PR 2), tanpa temuan perbaikan.
 
 **Keputusan Gate 2 (dijawab Dafrin 2026-12-01):**
 1. Dipecah 2 PR (Keuangan, lalu aset).
@@ -79,7 +78,16 @@ asli), UI `id`. Akun Pemilik `aqim_seed`.
 | `GET …/subledger/template?ledger=ar` → 200 `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`; tombol "Impor Excel/CSV" | Sama | Aturan baris piutang/utang tidak berubah (test ERP-0142 tetap lulus) |
 
 ### 5. Impor aset (PR 2)
-⏳ Menyusul.
+**Akun:** Pemilik - `aqim_seed`
+**Menu:** Aset & Peralatan → Register → Impor
+**Isi dengan:** salah dulu: baris 3 kategori `MESIN` (tidak ada) dan nomor seri sama dengan baris 2; lalu benar: Bor Listrik (TOOLS, 2.500.000, 36 bulan, baik) dan Genset (EQUIP, 12.000.000, nilai sisa 1.000.000, 60 bulan, baru)
+**Harus terlihat:** salah → tidak ada yang masuk, kesalahan menyebut baris; benar → aset terdaftar dengan kode `AST-`, status siap, nilai buku = harga.
+
+- [x] ✅ Valid  - [ ] ❌ Tidak valid
+
+| Yang terlihat | Seharusnya | Catatan |
+|---|---|---|
+| Salah: "Baris 3: kode kategori aset tidak dikenal (MESIN) · Baris 3: nomor seri ini sudah dipakai (UAT-SN-…-1)", 0 aset baru; benar: AST-000001 UAT Impor Bor Listrik (siap, nilai buku Rp 2.500.000) dan AST-000002 UAT Impor Genset (siap, Rp 12.000.000) | Sama | Tanpa jurnal saat impor; aset ber-harga dikapitalisasi run penyusutan bulanan (M06-14, sudah diuji di tugasnya). Log Audit: `asset.created` per aset, `source: import` |
 
 ## Daftar perbaikan
 | ID | Langkah | Temuan | Sebab (file:baris) | Status | Ditutup (tanggal, commit) |
@@ -94,4 +102,5 @@ asli), UI `id`. Akun Pemilik `aqim_seed`.
   yang sama pada tanggal yang sama" masih bisa bentrok (temuan lama, di luar
   tugas ini).
 - Data uji tertinggal di database dev: akun 6-9900, 6-9901, 6-9902; draf saldo
-  awal 2026-12-01 (Kas Kecil dan Modal Disetor).
+  awal 2026-12-01 (Kas Kecil dan Modal Disetor); aset AST-000001 dan
+  AST-000002 ("UAT Impor …").

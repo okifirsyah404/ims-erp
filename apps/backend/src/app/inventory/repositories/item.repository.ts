@@ -90,6 +90,21 @@ export class ItemRepository implements IItemRepository {
 		return row ?? null;
 	}
 
+	async serialsTaken(organizationId: string, serials: string[]): Promise<string[]> {
+		if (serials.length === 0) return [];
+		const rows = await this.database
+			.select({ serialNumber: items.serialNumber })
+			.from(items)
+			.where(
+				and(
+					eq(items.organizationId, organizationId),
+					inArray(items.serialNumber, serials),
+					isNull(items.deletedAt),
+				),
+			);
+		return rows.flatMap((row) => (row.serialNumber ? [row.serialNumber] : []));
+	}
+
 	async findByCode(
 		organizationId: string,
 		code: string,

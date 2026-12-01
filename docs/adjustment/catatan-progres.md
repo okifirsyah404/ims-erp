@@ -3700,3 +3700,13 @@ lolos.
   ditolak (akun inti tidak tertimpa). Impor saldo awal mengganti baris draf;
   posting tetap lewat tombol di halaman Saldo awal.
 - Templat piutang/utang awal kini Excel (CSV tetap diterima).
+
+## 2026-12-01 - PH-IMPOR PR 2 impor aset
+
+- Dikerjakan Dafrin untuk Oki (ERP-0240). Register aset bisa diimpor dari
+  templat Excel, semua-atau-tidak, setiap baris salah disebut (kategori tidak
+  dikenal, nomor seri dipakai, dll.). Kode aset dibuat otomatis.
+- Tanpa jurnal saat impor; aset yang punya harga dibukukan oleh run
+  penyusutan bulanan. PH-IMPOR selesai.
+- Tugas M12/PH/PK bagian Oki yang bisa dikerjakan sudah habis; tersisa yang
+  tertahan: PH-PINJAM, PH-WA, PH-DASBOR.
