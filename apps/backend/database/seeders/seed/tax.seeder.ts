@@ -7,6 +7,7 @@ import {
 	pph21Ptkp,
 	taxes,
 	taxRecords,
+	withholdingTaxRecords,
 } from '../../../drizzle/schemas/tax.schema';
 import { organizations } from '../../../drizzle/schemas/auth.schema';
 import { computeTaxAmountMinor } from '../../../src/app/tax/utils/tax-math';
@@ -116,6 +117,7 @@ export async function seedTax(): Promise<void> {
 	logger.info({ inserted }, 'Tax seeding complete');
 	await seedDraftTaxRecordDemo(org.id, now);
 	await seedPph21Statutory();
+	await seedWithholdingSamples(org.id);
 }
 
 /** Demo draft working paper for M10-2 (OC2): PPN, November 2026. */
@@ -187,6 +189,94 @@ async function seedDraftTaxRecordDemo(organizationId: string, now: Date): Promis
 
 /** Rupiah to minor units. */
 const rp = (rupiah: number) => rupiah * 100;
+
+/**
+ * Withholding rows as entered from the screen (M10-3, OC3), with the bupot
+ * period the service would derive: one in December 2026 (the UAT case, so the
+ * December Coretax export is not empty), one on the last day of a month, and
+ * one dated in January 2027 whose period was corrected by hand to December.
+ */
+const SEED_WITHHOLDINGS = [
+	{
+		code: 'SEED-WHT-001',
+		counterpartyType: 'PT Contoh Vendor Instalasi',
+		baseAmount: rupiah(10_000_000),
+		taxAmount: rupiah(200_000),
+		transactionDate: '2026-12-15',
+		periodYear: 2026,
+		periodMonth: 12,
+	},
+	{
+		code: 'SEED-WHT-002',
+		counterpartyType: 'CV Contoh Jasa Teknik',
+		baseAmount: rupiah(5_000_000),
+		taxAmount: rupiah(100_000),
+		transactionDate: '2026-01-31',
+		periodYear: 2026,
+		periodMonth: 1,
+	},
+	{
+		code: 'SEED-WHT-003',
+		counterpartyType: 'PT Contoh Konsultan',
+		baseAmount: rupiah(2_500_000),
+		taxAmount: rupiah(50_000),
+		transactionDate: '2027-01-02',
+		periodYear: 2026,
+		periodMonth: 12,
+	},
+] as const;
+
+/**
+ * Seeds sample withholding rows on the PPh 23 placeholder rate.
+ *
+ * @remarks
+ * Anchored on the row code: a live row with the same code is left untouched,
+ * so a second `drizzle:seed` inserts nothing.
+ */
+export async function seedWithholdingSamples(organizationId: string): Promise<void> {
+	const [pph23] = await drizzleDB
+		.select({ id: taxes.id })
+		.from(taxes)
+		.where(
+			and(
+				eq(taxes.organizationId, organizationId),
+				eq(taxes.code, 'PPH23'),
+				eq(taxes.effectiveFrom, SEED_EFFECTIVE_FROM),
+				isNull(taxes.deletedAt),
+			),
+		)
+		.limit(1);
+	if (!pph23) {
+		logger.warn('PPH23 seed rate missing; withholding samples skipped');
+		return;
+	}
+
+	const now = new Date();
+	let inserted = 0;
+	for (const row of SEED_WITHHOLDINGS) {
+		const [existing] = await drizzleDB
+			.select({ id: withholdingTaxRecords.id })
+			.from(withholdingTaxRecords)
+			.where(
+				and(
+					eq(withholdingTaxRecords.organizationId, organizationId),
+					eq(withholdingTaxRecords.code, row.code),
+					isNull(withholdingTaxRecords.deletedAt),
+				),
+			)
+			.limit(1);
+		if (existing) continue;
+		await drizzleDB.insert(withholdingTaxRecords).values({
+			...row,
+			organizationId,
+			taxTypeId: pph23.id,
+			createdAt: now,
+			updatedAt: now,
+		});
+		inserted += 1;
+	}
+	logger.info({ inserted }, 'Withholding samples seeded');
+}
 
 /**
  * PTKP per status (PMK 101/PMK.010/2016, unchanged since) with the TER

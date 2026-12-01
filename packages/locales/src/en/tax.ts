@@ -119,6 +119,16 @@ const tax = {
 	'withholding.pay': 'Mark paid',
 	'withholding.reverse': 'Reverse',
 	'withholding.empty': 'No withholding records yet.',
+	'withholding.transactionDate': 'Transaction date',
+	'withholding.transactionDateHint':
+		'Required. The date the tax was withheld; defaults to today (Asia/Jakarta).',
+	'withholding.period': 'Bupot period',
+	'withholding.periodMonth': 'Period month',
+	'withholding.periodYear': 'Period year',
+	'withholding.periodHint':
+		'Filled from the transaction date. Change it only to correct the reporting month: the Coretax export for a month contains only rows with that period.',
+	'withholding.periodColumnHint':
+		'The month this withholding is reported in Coretax. Defaults to the month of the transaction date.',
 
 	'status.draft': 'Draft',
 	'status.verified': 'Verified',

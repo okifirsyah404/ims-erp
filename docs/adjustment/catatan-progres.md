@@ -3736,3 +3736,20 @@ lolos.
 - UAT `uat/M10-2.md`: langkah data Valid lewat test + database sekali pakai;
   tampilan dialog dan teks bantuan menunggu UAT browser (tidak dijalankan atas
   permintaan).
+
+## 2026-12-01 - M10-3 Masa Bupot otomatis (ERP-0244)
+
+- Dikerjakan AI untuk Oki di `feat/erp-0244-masa-bupot-otomatis`. Keputusan
+  OC3: masa Bupot diisi dari tanggal transaksi (Asia/Jakarta) dan bisa
+  dikoreksi manual. Sebelumnya pemotongan dari layar tanpa masa, jadi tidak
+  pernah masuk ekspor XML Coretax.
+- Form Pemotongan punya Tanggal transaksi wajib (bawaan hari ini) dan isian
+  bulan/tahun masa yang ikut tanggal; dialog Ubah sama. Tabel menampilkan
+  Tanggal transaksi dan Masa Bupot dengan (i).
+- Server: masa kosong diisi dari tanggal; tanpa tanggal dari bulan sekarang
+  WIB; masa setengah ditolak; ubah tanggal tanpa masa menurunkan ulang masa.
+  Tanpa perubahan skema; tanpa backfill.
+- Seeder tiga pemotongan contoh (`SEED-WHT-001..003`), diuji dua kali di
+  database sekali pakai.
+- UAT `uat/M10-3.md`: langkah 2 dan 5 Valid; langkah layar 1, 3, 4, 6 belum
+  diuji di browser (dicatat atas arahan). Setelah merge status 🧪.

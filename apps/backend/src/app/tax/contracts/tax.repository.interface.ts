@@ -228,6 +228,8 @@ export type TTaxRepository = {
 			baseAmount: number;
 			taxAmount: number;
 			transactionDate: string | null;
+			periodYear: number;
+			periodMonth: number;
 		}>,
 	): Promise<TWithholdingTaxRecordSelect | null>;
 
