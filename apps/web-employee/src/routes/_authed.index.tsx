@@ -6,6 +6,7 @@ import { createFileRoute } from '@tanstack/react-router';
 import { Badge } from '@ims-erp/ui/components/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@ims-erp/ui/components/card';
 import { TodayCard } from '@/components/home/today-card';
+import { WorkReportCard } from '@/components/home/work-report-card';
 import { PageSkeleton } from '@/components/page-skeleton';
 import { businessDate } from '@/lib/date';
 import {
@@ -39,6 +40,8 @@ export function HomePage() {
 
 			<div className='grid gap-4 md:grid-cols-3'>
 				<TodayCard />
+				{/* PH-LAPHARIAN (KL 6.1): today's report, and the days still open for catch-up. */}
+				<WorkReportCard />
 
 				<Card>
 					<CardHeader className='flex-row items-center justify-between'>

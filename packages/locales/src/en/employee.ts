@@ -26,6 +26,10 @@ const employee = {
 	'home.noSchedule': 'No shift scheduled today',
 	'home.noTasks': 'No open tasks',
 	'home.dayOff': 'Day off',
+	'home.reportCard': 'Daily report',
+	'home.reportFill': 'Fill in the report',
+	'home.reportCatchUp': 'Can still be caught up:',
+	'home.reportCatchUpHint': 'A missed day can be filed up to two days later; after that it stays missing.',
 
 	'attendance.title': 'Attendance',
 	'attendance.subtitle': 'Check in and out, and review your month',

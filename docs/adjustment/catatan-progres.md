@@ -3587,3 +3587,10 @@ layar belum dilihat. Peta kode no. 23 🔄.
   "Menu ini tidak tersedia untuk Anda".
 - Belum: alamat lokasi, tombol peta, dan jam mulai lapangan di kartu; bisa
   menyusul bersama peta Leaflet.
+
+## 2026-12-01 - PH-LAPHARIAN kartu laporan harian
+
+- Dikerjakan Dafrin untuk Oki (ERP-0238). Layar laporan harian portal sudah
+  ada dari B-44; ditambah kartu "Laporan harian" di Beranda: sudah/belum
+  diisi hari ini (tombol Isi laporan) dan hari yang masih bisa disusul
+  bertanda kuning. Laporan lebih dari 2 hari ke belakang tetap ditolak.

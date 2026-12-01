@@ -55,6 +55,8 @@ belum Valid semua) · ✅ Selesai (sudah di `main` dan UAT Valid semua) ·
 Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 2026-11-29 dari riwayat merge dan file `uat/`.
 
+**Ringkasan 2026-12-01 (PH-LAPHARIAN):** ✅ 14 dari 48 · 🧪 1 · 🔄 13 · ⬜ 19 · ❌ 1. PH-LAPHARIAN selesai (layar dari B-44; ditambah kartu Beranda "Laporan harian"). Berikutnya PH-IMPOR.
+
 **Ringkasan 2026-12-01 (PK-10):** ✅ 13 dari 48 · 🧪 1 · 🔄 13 · ⬜ 20 · ❌ 1. PK-10 selesai (menu portal per freelance/tugas proyek/kasbon terbuka, halaman tersembunyi ditolak, kartu "Hari ini" mengikuti cuti, tugas lapangan, atau absen kantor). Berikutnya PH-LAPHARIAN, lalu PH-IMPOR.
 
 **Ringkasan 2026-12-01 (PK-9):** ✅ 12 dari 48 · 🧪 1 · 🔄 13 · ⬜ 21 · ❌ 1. PK-9 selesai (SDM → Kunjungan lokasi untuk Pemilik dan SDM: hari ini, saring rentang/proyek/karyawan, swafoto, jarak, tautan Google Maps; peta Leaflet tertanam dicatat sebagai pengembangan berikutnya). Berikutnya PK-10, lalu PH-LAPHARIAN, PH-IMPOR.
@@ -132,7 +134,7 @@ Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 | 31 | [M09-18](#m09-18-pembayaran-upah-freelance-tinggi-kl-4) | Pembayaran upah freelance | Tinggi | M09-3; Dafrin: B-45 | 🔄 #238 `feat/erp-0231-m09-18-freelance-wage` (ERP-0231) · [UAT](uat/M09-18.md) Valid (test + DB), browser tidak dijalankan |
 | 32 | [PK-10](#pk-10-menu-portal-per-penempatan-dan-freelance-tinggi-kl-2-kl-5-kl-10) | Menu portal per penempatan/freelance | Tinggi | P7-4, M09-18; Dafrin: B-45 | ✅ #245 (ERP-0237) · [UAT](uat/PK-10.md) |
 | 33 | [M09-19](#m09-19-biaya-perjalanan-kasbon-nota-klaim-batas-tinggi-bp-1bp-6) | Biaya perjalanan | Tinggi | M09-7, PH-PORTAL; dikerjakan bersama Dafrin B-48 | ⬜ |
-| 34 | [PH-LAPHARIAN](#ph-lapharian-portal-laporan-harian-tinggi-b-44-dafrin--oki) | Portal: laporan harian (layar) | Tinggi | Dafrin: B-44 | ⬜ |
+| 34 | [PH-LAPHARIAN](#ph-lapharian-portal-laporan-harian-tinggi-b-44-dafrin--oki) | Portal: laporan harian (layar) | Tinggi | Dafrin: B-44 | ✅ #246 (ERP-0238) · [UAT](uat/PH-LAPHARIAN.md) |
 | 35 | [PH-IMPOR](#ph-impor-impor-data-awal-modul-oki-tinggi-l-12-nm-1-nm-2) | Impor data awal (bagian Oki) | Tinggi | Dafrin: P7-6, P7-3 | ⬜ |
 | 36 | [M11-4](#m11-4-adr-dan-schema-investor-tinggi-iv-1) | ADR + schema investor | Tinggi | Aqim: rincian dana per proyek (IV-5); boleh diselipkan lebih awal begitu jawabannya ada | ⬜ |
 | 37 | [M11-5](#m11-5-daftar-investor-dan-dana-tinggi-iv-2iv-4-iv-7-iv-8) | Daftar investor dan dana | Tinggi | M11-4, P7-1 | ⬜ |
@@ -2493,15 +2495,17 @@ Laporkan hanya: file yang diubah dan hasil test.
 - **UAT:** isi laporan hari ini → kartu Beranda "Sudah diisi pukul …"; laporan 3 hari lalu tidak bisa disusul.
 - **Bergantung pada:** B-44 (Dafrin).
 
-**Progres:** ⬜ Belum
+**Progres:** ✅ Selesai (ERP-0238, branch `feat/erp-0238-ph-lapharian`, dikerjakan Dafrin untuk Oki); [`uat/PH-LAPHARIAN.md`](uat/PH-LAPHARIAN.md) Valid semua, tanpa temuan.
 
-- [ ] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
-- [ ] Kode + test sesuai "File yang diubah"
-- [ ] Locale `en`/`id` + teks bantuan RF-28–RF-34
-- [ ] Seeder diperbarui dan dijalankan dua kali (A-10)
-- [ ] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
-- [ ] UAT [`uat/PH-LAPHARIAN.md`](uat/PH-LAPHARIAN.md) Valid semua, perbaikan tertutup
-- [ ] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+Catatan "Sekarang" di atas sudah lama: layar portal `/reports` (isi, belum diisi, susulan 2 hari, ringkasan) sudah dibangun di B-44 (#199, ERP-0201; tabel di schema `human_resource`). Yang ditambahkan: kartu Beranda "Laporan harian" (`components/home/work-report-card.tsx`: hari ini sudah/belum diisi + tombol Isi laporan, hari susulan bertanda kuning, KL 6.1). Tanpa skema, tanpa rute baru, seeder tidak berubah.
+
+- [x] Gate 1/2: tidak menyentuh skema/modul (hanya layar portal)
+- [x] Kode + test sesuai "File yang diubah"
+- [x] Locale `en`/`id` + teks bantuan RF-28–RF-34
+- [x] Seeder: tidak perlu (demo laporan kerja B-44, karyawan PK-10)
+- [x] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
+- [x] UAT [`uat/PH-LAPHARIAN.md`](uat/PH-LAPHARIAN.md) Valid semua, perbaikan tertutup
+- [x] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
 - [ ] PR di-merge ke `main`: #…
 
 **Prompt AI (salin):** tugas ini penunjuk; pakai prompt di entri yang dirujuk.

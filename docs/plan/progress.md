@@ -12,6 +12,31 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-01 - PH-LAPHARIAN daily report card on the portal home (ERP-0238)
+
+**Scope.** Oki's PH-LAPHARIAN, done by Dafrin. The entry points to B-44's
+prompt; the portal `/reports` screen (file, missing, two-day catch-up,
+weekly/monthly summary) already came with B-44 (#199, ERP-0201), so what was
+left is the home card of KL 6.1. Branch `feat/erp-0238-ph-lapharian` from
+`main` (`3b645492`). No schema, route or seeder change; `docs/database/`
+untouched.
+
+**Changes.** `components/home/work-report-card.tsx` on Beranda after "Hari
+ini": today's report filed (time) or not (button to `/reports`), leave day,
+and the earlier days with status `catchUp` as yellow badges; locales en/id
+(`home.report*`).
+
+**Checks.** `bun run test` (root): backend 2029, web-employee 13, web-admin
+274, locales 110, portal 70, landing 25, react-email 6, all pass. `bun run
+lint`: 0 errors. tsc web-employee clean.
+
+**UAT** `docs/adjustment/5-pengerjaan/uat/PH-LAPHARIAN.md`, 3/3 Valid
+(Playwright + HTTP): card "belum diisi" → filled through the form → "sudah
+diisi pukul 19:34"; the date field stops at two days back and a report three
+days back is refused (422); 30 Nov shown as catch-up.
+
+**Next.** PH-IMPOR.
+
 ## 2026-12-01 - PK-10 employee portal menu per placement and freelance (ERP-0237)
 
 **Scope.** Oki's PK-10, done by Dafrin following the peta-kode-oki prompt.
