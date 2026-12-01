@@ -45,6 +45,8 @@ let stored: string[];
 let journals: Array<Array<Record<string, unknown>>> = [];
 let reversals: string[] = [];
 let service: ProjectService;
+/** B-35: what the service handed to the notification contract. */
+let notified: Array<{ userIds: string[]; templateCode: string; variables?: Record<string, string>; sourceId?: string }>;
 
 const order = {
 	id: SO,
@@ -118,6 +120,15 @@ function fakeRepository(): IProjectRepository {
 		tasksDoneBy: async () => [],
 		hasActiveTask: async () => false,
 		activeTaskProjects: async () => [],
+		openTasksDueOn: async (dueDate) =>
+			tasks
+				.filter((task) => task.dueDate === dueDate && task.assigneeUserId && !task.deletedAt && task.status !== 'done')
+				.flatMap((task) => {
+					const project = live(task.projectId);
+					return project && project.status === 'active'
+						? [{ id: task.id, title: task.title, dueDate, assigneeUserId: task.assigneeUserId!, projectId: project.id, projectCode: project.code }]
+						: [];
+				}),
 		async addTask(projectId, actor, data) {
 			const task = { ...data, id: crypto.randomUUID(), projectId, position: tasks.length, status: 'todo', createdBy: actor } as TTaskSelect;
 			tasks.push(task);
@@ -174,6 +185,7 @@ beforeEach(() => {
 	reversals = [];
 	roles = { pm: 'project_manager', tech: 'technician', sales: 'sales' };
 	employeeWorkers = [];
+	notified = [];
 	const grants: Record<string, string[]> = { project_manager: ['project:update', 'task:update'], technician: ['task:update'], sales: [] };
 	service = new ProjectService(
 		fakeRepository(),
@@ -222,6 +234,11 @@ beforeEach(() => {
 			findEmployeeById: async (id) => (id === EMP_BUDI ? ({ id, organizationId: 'org-1', employmentStatus: 'active' } as never) : null),
 			names: async (ids) => new Map(ids.filter((id) => id === EMP_BUDI).map((id) => [id, { code: 'EMP-00007', name: 'Budi Teknisi' }])),
 		},
+		{
+			notify: async (input) => {
+				notified.push(input);
+			},
+		},
 	);
 });
 
@@ -231,6 +248,55 @@ const EMP_BUDI = '0196f5a0-0000-7000-8000-0000000000b4';
 const createProject = () => service.create(pm, { orderId: SO, picUserId: 'pm', siteName: 'Lobi', targetStartDate: '2026-11-10', targetEndDate: '2099-12-31', notes: null });
 const upload = (kind: 'testing' | 'training' | 'bast', bytes: Uint8Array<ArrayBuffer> = PNG) =>
 	service.addEvidence(pm, rows[0]!.id, { file: new File([bytes], `${kind}.png`, { type: 'image/png' }), kind });
+
+describe('B-35 project task notifications', () => {
+	test('assigning a task notifies the assignee; an edit without a new assignee or a self-assignment does not', async () => {
+		const project = await createProject();
+		const task = await service.addTask(pm, project.id, { title: 'Pasang reader', stage: 'installation', assigneeUserId: 'tech', dueDate: '2026-12-05' });
+		expect(notified).toEqual([
+			expect.objectContaining({
+				userIds: ['tech'],
+				templateCode: 'project.task_assigned',
+				variables: { title: 'Pasang reader', projectCode: project.code, dueDate: '2026-12-05' },
+				sourceId: task.id,
+			}),
+		]);
+
+		// Same assignee, new title and date: silent.
+		await service.updateTask(pm, project.id, task.id, { title: 'Pasang reader lobi', stage: 'installation', assigneeUserId: 'tech', dueDate: '2026-12-06' });
+		expect(notified).toHaveLength(1);
+		// Unassigned, then the PM assigns it to themselves: still silent.
+		await service.updateTask(pm, project.id, task.id, { title: 'Pasang reader lobi', stage: 'installation', assigneeUserId: null, dueDate: null });
+		await service.updateTask(pm, project.id, task.id, { title: 'Pasang reader lobi', stage: 'installation', assigneeUserId: 'pm', dueDate: null });
+		expect(notified).toHaveLength(1);
+		// Handed to the technician again: notified, with "-" for no due date.
+		await service.updateTask(pm, project.id, task.id, { title: 'Pasang reader lobi', stage: 'installation', assigneeUserId: 'tech', dueDate: null });
+		expect(notified).toHaveLength(2);
+		expect(notified[1]).toMatchObject({ userIds: ['tech'], variables: { dueDate: '-' } });
+	});
+
+	test('the morning reminder covers open, assigned tasks due tomorrow in active projects only', async () => {
+		const project = await createProject();
+		const due = await service.addTask(pm, project.id, { title: 'Testing pintu', stage: 'testing', assigneeUserId: 'tech', dueDate: '2026-12-02' });
+		const done = await service.addTask(pm, project.id, { title: 'Sudah', stage: 'testing', assigneeUserId: 'tech', dueDate: '2026-12-02' });
+		await service.setTaskStatus(pm, project.id, done.id, 'done');
+		await service.addTask(pm, project.id, { title: 'Lusa', stage: 'testing', assigneeUserId: 'tech', dueDate: '2026-12-03' });
+		await service.addTask(pm, project.id, { title: 'Tanpa petugas', stage: 'testing', assigneeUserId: null, dueDate: '2026-12-02' });
+		notified = [];
+
+		expect(await service.remindDueTasks('2026-12-01')).toEqual({ reminded: 1 });
+		expect(notified).toEqual([
+			expect.objectContaining({
+				userIds: ['tech'],
+				templateCode: 'project.task_due',
+				variables: { title: 'Testing pintu', projectCode: project.code, dueDate: '2026-12-02' },
+				sourceId: `${due.id}:2026-12-02`,
+			}),
+		]);
+		// Month end rolls over.
+		expect(await service.remindDueTasks('2026-11-30')).toEqual({ reminded: 0 });
+	});
+});
 
 describe('projects', () => {
 	test('B-40: the list filters by customer, and the involvement rule still applies', async () => {

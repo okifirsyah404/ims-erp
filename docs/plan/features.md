@@ -1155,6 +1155,11 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   browser UAT 6/6 Valid on 2026-12-01, where borrowing errors were made to
   follow the UI language (M06-1-F1). PR #222.
 
+- ERP-0243 B-35 project task notifications (2026-12-01, **done**, branch
+  `feat/erp-0243-b35-notifikasi-tugas`): the assignee of a project task gets
+  "Tugas baru" in the bell and the employee portal, and a "Tenggat besok"
+  reminder the morning before the due date.
+
 - ERP-0240 PH-IMPOR asset import (2026-12-01, **done**, branch
   `feat/erp-0240-ph-impor-assets`): the asset register is imported from an
   Excel template, all rows or none, with each wrong row named; assets with a

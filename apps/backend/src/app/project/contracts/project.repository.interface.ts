@@ -18,6 +18,16 @@ export type TProjectCreateData = Omit<
 	'id' | 'stage' | 'status' | 'closedBy' | 'closedAt' | 'cancelledBy' | 'cancelledAt' | 'cancelReason' | 'createdAt' | 'updatedAt' | 'deletedAt'
 >;
 
+/** B-35: one task row for the due reminder. */
+export type TTaskDueRow = {
+	id: string;
+	title: string;
+	dueDate: string;
+	assigneeUserId: string;
+	projectId: string;
+	projectCode: string;
+};
+
 export type TTaskData = {
 	title: string;
 	stage: ProjectStage;
@@ -89,6 +99,11 @@ export interface IProjectRepository {
 	 * a live `active` project (that project only, when `projectId` is given).
 	 */
 	hasActiveTask(userId: string, projectId?: string | null): Promise<boolean>;
+	/**
+	 * B-35: open (`todo`/`in_progress`) assigned tasks due on `dueDate` in a
+	 * live `active` project, with the project code for the reminder text.
+	 */
+	openTasksDueOn(dueDate: string): Promise<TTaskDueRow[]>;
 	/** PK-10: active projects where the user holds an open task, by code. */
 	activeTaskProjects(userId: string): Promise<Array<{ id: string; code: string; title: string }>>;
 	update(id: string, data: TProjectHeaderData): Promise<TProjectSelect | null>;

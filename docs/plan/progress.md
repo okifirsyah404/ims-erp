@@ -12,6 +12,47 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-01 - B-35 project task notifications (ERP-0243)
+
+**Scope.** Dafrin's B-35 (alur lengkap 7, N8-3 bell part); its dependency
+P7-7 (scheduler) is done, so the peta row's "Oki: P7-7" column now reads done.
+Branch `feat/erp-0243-b35-notifikasi-tugas` from `main` (`529d4ac3`).
+Gate 1/2: no table, column or index change; the template codes are constants
+(`notification.push_notification_templates.code` has no CHECK), so no
+migration; `docs/database/` reviewed and unchanged. The project module talks
+to notifications only through `ExportedNotificationService.notify`. No route
+or guard change.
+
+**Changes.** `NOTIFICATION_TEMPLATE_CODES` + aliases gain
+`project.task_assigned` and `project.task_due`; the template seeder adds
+both. `ProjectService`: `addTask` notifies the assignee, `updateTask` only
+when the assignee changes, never for a self-assignment; `remindDueTasks(today)`
+reminds the assignee of every open task due tomorrow (Asia/Jakarta business
+date) in an active project, read through the new
+`IProjectRepository.openTasksDueOn`. New `project/queues/task-due.queue.ts`
+and `task-due.worker.ts` (`project-task-due`, cron
+`SCHEDULER_PROJECT_TASK_DUE_CRON`, default `0 7 * * *`, config schema +
+loader + `.env.example`), wired in `src/index.ts` behind
+`SCHEDULER_ENABLED`. Locales en/id `template.project.taskAssigned/taskDue`;
+`notification-text.ts` in web-admin and web-employee renders them. Runbook
+notes the scheduler check (and that `turbo run dev` drops the variables).
+
+**Checks.** `bun test test/unit/project.service.test.ts test/unit/notification*`
+51 pass. `bun test`: backend 2039, web-admin 274, web-employee 13, locales 110,
+all pass. `bunx tsc --noEmit` (backend) and `tsc -p tsconfig.app.json`
+(web-admin, web-employee) clean. `bun run lint`: 0 errors. `bun run
+drizzle:seed` twice: templates inserted 2, then 0.
+
+**UAT** `docs/adjustment/5-pengerjaan/uat/B-35.md`, 2/2 Valid (Playwright +
+HTTP, backend run directly with `SCHEDULER_ENABLED=true` and an every-minute
+task-due cron): Agus assigns a task to Fahri, whose portal shows "Tugas baru: …";
+an edit that keeps the assignee sends nothing; "Tenggat besok: …" arrives from
+the real worker within a minute. The UAT schedule was removed from Redis
+afterwards.
+
+**Next.** Waiting on review/merge of #251 (PH-PINJAM) and this PR; remaining
+Dafrin items blocked (B-37, B-38, B-46) or waiting on Oki (B-48 step 3).
+
 ## 2026-12-01 - Browser UAT of Oki's tasks not yet seen in a browser (docs + one UI fix)
 
 **Scope.** Branch `docs/uat-browser-oki-2026-12-01` from `main` `05aaef52`;

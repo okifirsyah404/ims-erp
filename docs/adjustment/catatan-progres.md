@@ -3710,3 +3710,12 @@ lolos.
   penyusutan bulanan. PH-IMPOR selesai.
 - Tugas M12/PH/PK bagian Oki yang bisa dikerjakan sudah habis; tersisa yang
   tertahan: PH-PINJAM, PH-WA, PH-DASBOR.
+
+## 2026-12-01 - B-35 notifikasi tugas proyek
+
+- ERP-0243. Teknisi (atau siapa pun yang ditugaskan) mendapat notifikasi
+  "Tugas baru" saat tugas proyek diberikan kepadanya, dan "Tenggat besok"
+  pagi hari (bawaan 07:00 WIB) sebelum tenggat. Mengubah judul atau tanggal
+  tanpa mengganti petugas tidak mengirim notifikasi. Tampil di lonceng dan
+  halaman Notifikasi admin serta portal karyawan. Halaman Perlu Tindakan
+  belum ada; WA lewat n8n mengikuti X-14.
