@@ -14,12 +14,12 @@ import {
 	CardHeader,
 	CardTitle,
 } from '@ims-erp/ui/components/card';
-import { Dialog, DialogFooter, DialogHeader, DialogTitle } from '@ims-erp/ui/components/dialog';
+import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@ims-erp/ui/components/dialog';
 import { Field, FieldDescription } from '@ims-erp/ui/components/field';
 import { Input } from '@ims-erp/ui/components/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ims-erp/ui/components/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@ims-erp/ui/components/table';
-import { EmptyState } from '@/components/empty-state';
+import { EmptyState, ErrorState } from '@/components/empty-state';
 import { FieldLabel } from '@/components/form/field-label';
 import { MoneyInput } from '@/components/money-input';
 import { PaymentsTable } from '@/components/finance/payments-table';
@@ -31,6 +31,7 @@ import {
 	createAdvance,
 	createSettlement,
 	settlementAction,
+	settlementQueryOptions,
 	settlementsQueryOptions,
 	type TEmployeeAdvance,
 	type TEmployeePayableType,
@@ -47,6 +48,8 @@ import { getActiveOrganizationId } from '@/lib/organization-store';
 import { usePermission } from '@/lib/use-permission';
 import { useSelfApproval } from '@/lib/use-self-approval';
 import { EmployeePaymentDialog } from './employee-payment-dialog';
+import { OverLimitBanner, TravelLineInfo } from './travel-line-info';
+import { useConfirmOverLimit } from './travel-over-limit';
 
 const money = (minor: number) => formatAmount(minor);
 const today = () => new Date().toISOString().slice(0, 10);
@@ -95,6 +98,7 @@ export function AdvancesPanel() {
 	const { data: session } = authClient.useSession();
 	const me = session?.user.id ?? null;
 	const selfApproval = useSelfApproval();
+	const confirmOverLimit = useConfirmOverLimit();
 	const can = {
 		readAdvance: usePermission('advance.read'),
 		createAdvance: usePermission('advance.create'),
@@ -116,6 +120,7 @@ export function AdvancesPanel() {
 	const [creating, setCreating] = useState(false);
 	const [settling, setSettling] = useState<TEmployeeAdvance | null>(null);
 	const [pay, setPay] = useState<TPay | null>(null);
+	const [viewing, setViewing] = useState<TExpenseSettlement | null>(null);
 
 	const refresh = () => queryClient.invalidateQueries({ queryKey: ['finance', 'advances'] });
 	const act = useMutation({
@@ -133,11 +138,23 @@ export function AdvancesPanel() {
 				{label}
 			</Button>
 		) : null;
-	/** K1: approve one's own document only as the owner, after the confirmation. */
+	/**
+	 * K1: approve one's own document only as the owner, after the confirmation.
+	 * M09-19 (BP-4): a settlement with lines over the travel limit is confirmed first.
+	 */
 	const approve = (kind: 'advance' | 'settlement', id: string, own: boolean) =>
-		void selfApproval.confirmOwn(own, kind).then((go) => {
-			if (go) act.mutate({ kind, id, action: 'approve' });
-		});
+		void (async () => {
+			if (kind === 'settlement') {
+				try {
+					const detail = await queryClient.fetchQuery(settlementQueryOptions(id));
+					if (!(await confirmOverLimit(detail.items, t('finance:advances.approve')))) return;
+				} catch (error) {
+					toast.error(error instanceof Error ? error.message : t('common:error.failed'));
+					return;
+				}
+			}
+			if (await selfApproval.confirmOwn(own, kind)) act.mutate({ kind, id, action: 'approve' });
+		})();
 	const ownNote = (show: boolean, key: 'finance:advances.recordedByYou' | 'finance:settlements.recordedByYou') =>
 		show ? <span className='text-muted-foreground text-xs'>{t(key)}</span> : null;
 	const advanceRows = advances.data?.rows ?? [];
@@ -312,6 +329,7 @@ export function AdvancesPanel() {
 								</TableCell>
 								<TableCell>
 									<div className='flex flex-wrap items-center justify-end gap-1'>
+										{button(true, t('finance:settlements.detail'), () => setViewing(row), 'ghost')}
 										{button(can.submitSettlement && row.status === 'draft', t('finance:advances.submit'), () =>
 											act.mutate({ kind: 'settlement', id: row.id, action: 'submit' }),
 										)}
@@ -352,7 +370,69 @@ export function AdvancesPanel() {
 			{creating ? <AdvanceDialog employees={employees.data ?? []} onClose={() => setCreating(false)} onSaved={refresh} /> : null}
 			{settling ? <SettlementDialog advance={settling} onClose={() => setSettling(null)} onSaved={refresh} /> : null}
 			{pay ? <EmployeePaymentDialog {...pay} onClose={() => setPay(null)} /> : null}
+			{viewing ? <SettlementDetailDialog settlement={viewing} onClose={() => setViewing(null)} /> : null}
 		</div>
+	);
+}
+
+/**
+ * The lines of one settlement (M09-19, BP-4/BP-6): a portal line shows its
+ * travel category, the over-limit warning with the limit and the employee's
+ * reason, and its receipt; plain ERP lines render as before.
+ */
+function SettlementDetailDialog({ settlement, onClose }: { settlement: TExpenseSettlement; onClose: () => void }) {
+	const { t } = useTranslation(['finance', 'common']);
+	const detail = useQuery(settlementQueryOptions(settlement.id));
+	const items = detail.data?.items ?? [];
+	return (
+		<Dialog open onOpenChange={(isOpen) => !isOpen && onClose()}>
+			<ScrollDialogContent className='sm:max-w-4xl'>
+				<DialogHeader>
+					<DialogTitle>{t('finance:settlements.detailTitle', { code: settlement.code })}</DialogTitle>
+					<DialogDescription>{t('finance:settlements.detailDescription')}</DialogDescription>
+				</DialogHeader>
+				{detail.isError ? (
+					<ErrorState error={detail.error} />
+				) : detail.isPending ? null : items.length === 0 ? (
+					<EmptyState size='sm' title={t('finance:settlements.detailEmpty')} />
+				) : (
+					<div className='flex flex-col gap-3'>
+						<OverLimitBanner items={items} />
+						<Table>
+							<TableHeader>
+								<TableRow>
+									<TableHead>{t('finance:common.date')}</TableHead>
+									<TableHead>{t('finance:settlements.account')}</TableHead>
+									<TableHead>{t('finance:settlements.lineDescription')}</TableHead>
+									<TableHead>{t('finance:travel.category')}</TableHead>
+									<TableHead className='text-right'>{t('finance:common.amount')}</TableHead>
+									<TableHead className='text-right'>{t('finance:settlements.tax')}</TableHead>
+								</TableRow>
+							</TableHeader>
+							<TableBody>
+								{items.map((item) => (
+									<TableRow key={item.id} className={item.isOverLimit ? 'bg-destructive/5' : undefined}>
+										<TableCell className='whitespace-nowrap'>{item.expenseDate ?? '—'}</TableCell>
+										<TableCell className='font-mono text-xs'>{item.categoryCode ?? '—'}</TableCell>
+										<TableCell className='max-w-64 whitespace-normal'>{item.description ?? '—'}</TableCell>
+										<TableCell className='max-w-64 whitespace-normal'>
+											<TravelLineInfo item={item} />
+										</TableCell>
+										<TableCell className='text-right tabular-nums'>{money(item.amount)}</TableCell>
+										<TableCell className='text-right tabular-nums'>{money(item.taxAmount)}</TableCell>
+									</TableRow>
+								))}
+							</TableBody>
+						</Table>
+					</div>
+				)}
+				<DialogFooter>
+					<Button type='button' variant='outline' onClick={onClose}>
+						{t('finance:settlements.detailClose')}
+					</Button>
+				</DialogFooter>
+			</ScrollDialogContent>
+		</Dialog>
 	);
 }
 

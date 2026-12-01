@@ -104,6 +104,8 @@ export interface IProjectRepository {
 	 * live `active` project, with the project code for the reminder text.
 	 */
 	openTasksDueOn(dueDate: string): Promise<TTaskDueRow[]>;
+	/** M09-19: whether the user holds a live task (any status) in the live project. */
+	hasTaskInProject(userId: string, projectId: string): Promise<boolean>;
 	/** PK-10: active projects where the user holds an open task, by code. */
 	activeTaskProjects(userId: string): Promise<Array<{ id: string; code: string; title: string }>>;
 	update(id: string, data: TProjectHeaderData): Promise<TProjectSelect | null>;

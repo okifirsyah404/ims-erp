@@ -88,8 +88,9 @@ export type TCreateTaxRecordInput = {
 	periodYear: number;
 	periodMonth: number;
 	taxableBase: number;
-	/** When omitted, computed from the rate effective on `rateDate` (default: period start). */
+	/** Ignored (OC2): always computed from the rate effective on `rateDate`. */
 	taxAmount?: number;
+	/** Date whose effective rate applies (default: period start). */
 	rateDate?: string;
 	notes?: string | null;
 };
@@ -323,13 +324,30 @@ export class TaxService {
 	}
 
 	/**
-	 * Creates a draft recap for one tax type and period. When the caller gives
-	 * no tax amount, it is computed from the rate effective on `rateDate`
-	 * (default: the first day of the period).
+	 * Tax on a base at the rate of the record's tax code effective on `date`
+	 * (OC2). Deny by default: no covering rate is an error, never a zero.
+	 *
+	 * @throws TaxRateNotFoundError 422
+	 */
+	private async computeTaxAmount(
+		organizationId: string,
+		code: string,
+		taxableBase: number,
+		date: string,
+	): Promise<number> {
+		const rate = await this.resolveRate(organizationId, code, date);
+		return computeTaxAmountMinor(taxableBase, rate.rate);
+	}
+
+	/**
+	 * Creates a draft recap for one tax type and period. The tax amount is
+	 * always computed as base × the rate effective on `rateDate` (default: the
+	 * first day of the period), half-up to the rupiah (OC2). A tax amount sent
+	 * by the caller is ignored.
 	 *
 	 * @throws TaxTypeNotFoundError 404
 	 * @throws TaxRecordPeriodTakenError 409
-	 * @throws TaxRateNotFoundError 422 when computing with no covering rate
+	 * @throws TaxRateNotFoundError 422 when no rate covers the date
 	 */
 	async createTaxRecord(
 		input: TCreateTaxRecordInput,
@@ -344,12 +362,12 @@ export class TaxService {
 		);
 		if (taken) throw new TaxRecordPeriodTakenError();
 
-		let taxAmount = input.taxAmount;
-		if (taxAmount === undefined) {
-			const date = input.rateDate ?? periodStartDate(input.periodYear, input.periodMonth);
-			const rate = await this.resolveRate(ctx.organizationId, type.code, date);
-			taxAmount = computeTaxAmountMinor(input.taxableBase, rate.rate);
-		}
+		const taxAmount = await this.computeTaxAmount(
+			ctx.organizationId,
+			type.code,
+			input.taxableBase,
+			input.rateDate ?? periodStartDate(input.periodYear, input.periodMonth),
+		);
 
 		return this.repo.insertTaxRecord({
 			organizationId: ctx.organizationId,
@@ -364,11 +382,19 @@ export class TaxService {
 	}
 
 	/**
-	 * Edits amounts and notes. Only draft records are editable; anything past
-	 * draft changes through a correction instead.
+	 * Edits the base and notes of a draft record. Only draft records are
+	 * editable; anything past draft changes through a correction instead.
+	 *
+	 * @remarks
+	 * OC2 (M10-2): a new base recomputes the tax as base × the rate of the
+	 * record's tax code effective on the first day of its period, half-up to the
+	 * rupiah. A tax amount sent by the caller is ignored; a notes-only edit
+	 * keeps the stored amount. A patch left empty writes nothing and returns
+	 * the record as it is.
 	 *
 	 * @throws TaxRecordNotFoundError 404
 	 * @throws TaxRecordLockedError 409
+	 * @throws TaxRateNotFoundError 422 when no rate covers the period start
 	 */
 	async updateDraftTaxRecord(
 		id: string,
@@ -377,7 +403,22 @@ export class TaxService {
 	): Promise<TTaxRecordSelect> {
 		const current = await this.getTaxRecord(ctx.organizationId, id);
 		if (current.filingStatus !== 'draft') throw new TaxRecordLockedError();
-		const row = await this.repo.updateDraftTaxRecord(ctx.organizationId, id, patch);
+
+		const next: Partial<{ taxableBase: number; taxAmount: number; notes: string | null }> = {};
+		if (patch.notes !== undefined) next.notes = patch.notes;
+		if (patch.taxableBase !== undefined) {
+			const type = await this.getTaxType(ctx.organizationId, current.taxTypeId);
+			next.taxableBase = patch.taxableBase;
+			next.taxAmount = await this.computeTaxAmount(
+				ctx.organizationId,
+				type.code,
+				patch.taxableBase,
+				periodStartDate(current.periodYear, current.periodMonth),
+			);
+		}
+		if (Object.keys(next).length === 0) return current;
+
+		const row = await this.repo.updateDraftTaxRecord(ctx.organizationId, id, next);
 		if (!row) throw new TaxRecordLockedError();
 		return row;
 	}
@@ -499,6 +540,13 @@ export class TaxService {
 	 * Records withholding collected on a payment. Counterparty is free text
 	 * with no cross-module validation (D11).
 	 *
+	 * @remarks
+	 * M10-3 (OC3): the bupot period defaults to the month of `transactionDate`,
+	 * or to the current Asia/Jakarta month when no date is given. An explicit
+	 * period (both parts; the contract rejects half a period) always wins, so
+	 * finance can correct it by hand. Without a period the row would never
+	 * reach a Coretax export, which filters on it.
+	 *
 	 * @throws TaxTypeNotFoundError 404
 	 */
 	async createWithholding(
@@ -516,12 +564,25 @@ export class TaxService {
 		ctx: TTaxActionContext,
 	): Promise<TWithholdingTaxRecordSelect> {
 		await this.getTaxType(ctx.organizationId, input.taxTypeId);
-		return this.repo.insertWithholding({ ...input, organizationId: ctx.organizationId });
+		const period =
+			input.periodYear != null && input.periodMonth != null
+				? { periodYear: input.periodYear, periodMonth: input.periodMonth }
+				: withholdingPeriodOf(input.transactionDate);
+		return this.repo.insertWithholding({
+			...input,
+			...period,
+			organizationId: ctx.organizationId,
+		});
 	}
 
 	/**
 	 * Edits a withholding row. Only `recorded` rows are editable; later states
 	 * are money already moved and change only through a transition.
+	 *
+	 * @remarks
+	 * M10-3 (OC3): a new `transactionDate` sent without a period re-derives the
+	 * period from that date; an explicit period always wins. A legacy row with
+	 * no period gets one on its next edit.
 	 *
 	 * @throws WithholdingNotFoundError 404
 	 * @throws WithholdingLockedError 409
@@ -534,12 +595,25 @@ export class TaxService {
 			baseAmount: number;
 			taxAmount: number;
 			transactionDate: string | null;
+			periodYear: number;
+			periodMonth: number;
 		}>,
 		ctx: TTaxActionContext,
 	): Promise<TWithholdingTaxRecordSelect> {
 		const current = await this.getWithholding(ctx.organizationId, id);
 		if (current.status !== 'recorded') throw new WithholdingLockedError();
-		const row = await this.repo.updateRecordedWithholding(ctx.organizationId, id, patch);
+		const explicitPeriod = patch.periodYear != null && patch.periodMonth != null;
+		const effective = { ...patch };
+		if (!explicitPeriod) {
+			delete effective.periodYear;
+			delete effective.periodMonth;
+			if (patch.transactionDate !== undefined) {
+				Object.assign(effective, withholdingPeriodOf(patch.transactionDate));
+			} else if (current.periodYear == null || current.periodMonth == null) {
+				Object.assign(effective, withholdingPeriodOf(current.transactionDate));
+			}
+		}
+		const row = await this.repo.updateRecordedWithholding(ctx.organizationId, id, effective);
 		if (!row) throw new WithholdingLockedError();
 		return row;
 	}
@@ -566,6 +640,20 @@ export class TaxService {
 		return row;
 	}
 
+}
+
+/**
+ * Bupot period of a withholding row (M10-3, OC3): the year and month of the
+ * transaction date, which is already an Asia/Jakarta calendar date. Without a
+ * date, the current Asia/Jakarta month, so 31 Jan 23:00 WIB (16:00 UTC) is
+ * still January and 1 Feb 00:30 WIB (31 Jan 17:30 UTC) is already February.
+ */
+export function withholdingPeriodOf(
+	transactionDate: string | null,
+	now: Date | number = Date.now(),
+): { periodYear: number; periodMonth: number } {
+	const [year, month] = (transactionDate ?? businessDateOf(now)).split('-').map(Number);
+	return { periodYear: year, periodMonth: month };
 }
 
 /**

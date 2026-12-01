@@ -130,6 +130,14 @@ export function ProjectCostsCard({ project }: { project: TProjectDetail & { cost
 				cell: ({ row }) => (
 					<>
 						{row.original.description}
+						{/* M09-19: a cost written by an approved travel settlement or claim names its document. */}
+						{row.original.sourceType && (
+							<div className='text-xs text-muted-foreground' title={t('projects:costs.sourceLocked')}>
+								{t(`projects:costs.source.${row.original.sourceType}`, { reference: row.original.reference ?? '' })}
+								{' · '}
+								{t(`projects:costs.paymentSource.${row.original.paymentSource}`)}
+							</div>
+						)}
 						{row.original.voidReason && (
 							<div className='text-xs no-underline'>{row.original.voidReason}</div>
 						)}
@@ -167,8 +175,15 @@ export function ProjectCostsCard({ project }: { project: TProjectDetail & { cost
 								label: t('projects:costs.void'),
 								icon: Ban,
 								destructive: true,
-								// M09-18: a labor cost is voided with its freelance wage, not here.
-								hidden: !(active && canRecord && !row.original.voidedAt && row.original.category !== 'labor'),
+								// M09-18: a labor cost is voided with its freelance wage, not here;
+								// M09-19: a cost written by a travel settlement/claim approval is refused by the server.
+								hidden: !(
+									active &&
+									canRecord &&
+									!row.original.voidedAt &&
+									row.original.category !== 'labor' &&
+									!row.original.sourceType
+								),
 								onSelect: () => {
 									const reason = window.prompt(t('projects:costs.voidReason'));
 									if (reason?.trim()) {

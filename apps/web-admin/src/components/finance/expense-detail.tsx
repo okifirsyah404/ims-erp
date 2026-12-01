@@ -28,6 +28,8 @@ import { employeePickerQueryOptions } from '@/lib/hr-api';
 import { getActiveOrganizationId } from '@/lib/organization-store';
 import { usePermission } from '@/lib/use-permission';
 import { ExpenseFormDialog } from './expense-form-dialog';
+import { OverLimitBanner, TravelLineInfo } from './travel-line-info';
+import { useConfirmOverLimit } from './travel-over-limit';
 
 const routeApi = getRouteApi('/_authed/finance/expenses/$claimId/');
 
@@ -37,6 +39,7 @@ const money = (minor: number) => formatAmount(minor);
 export function ExpenseDetail() {
 	const { t } = useTranslation(['finance', 'common']);
 	const confirm = useConfirm();
+	const confirmOverLimit = useConfirmOverLimit();
 	const queryClient = useQueryClient();
 	const { claimId } = routeApi.useParams();
 	const canEdit = usePermission('expense_claim.update');
@@ -109,6 +112,12 @@ export function ExpenseDetail() {
 				header: t('finance:expenses.lineDescription'),
 				cell: ({ row }) => row.original.description ?? t('finance:common.none'),
 			},
+			// M09-19 (BP-4, BP-6): travel category, over-limit warning and receipt of a portal line.
+			{
+				id: 'travel',
+				header: t('finance:travel.category'),
+				cell: ({ row }) => <TravelLineInfo item={row.original} />,
+			},
 			{
 				id: 'amount',
 				header: t('finance:expenses.amount'),
@@ -167,7 +176,14 @@ export function ExpenseDetail() {
 						</Button>
 					) : null}
 					{canApprove && status === 'submitted' ? (
-						<Button size='sm' disabled={approve.isPending} onClick={() => void approve.mutateAsync()}>
+						<Button
+							size='sm'
+							disabled={approve.isPending}
+							onClick={async () => {
+								// BP-4: lines over the travel limit are approved only after a confirmation.
+								if (await confirmOverLimit(claim.items, t('finance:expenses.approve'))) void approve.mutateAsync();
+							}}
+						>
 							<Check className='size-4' data-icon='inline-start' />
 							{t('finance:expenses.approve')}
 						</Button>
@@ -253,6 +269,7 @@ export function ExpenseDetail() {
 				</CardContent>
 			</Card>
 
+			<OverLimitBanner items={claim.items} />
 			<DataTableCard title={t('finance:expenses.lines')}>
 				{claim.items.length === 0 ? (
 					<EmptyState title={t('finance:common.empty')} />

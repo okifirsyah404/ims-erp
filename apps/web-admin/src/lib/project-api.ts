@@ -101,10 +101,18 @@ export type TProjectCost = {
 	receiptUrl: string | null;
 	voidedAt: string | null;
 	voidReason: string | null;
-	paymentSource: TCostPaymentSource;
+	/** M09-19: `employee_advance` only on rows written by an approved advance settlement. */
+	paymentSource: TCostRowPaymentSource;
 	reference: string | null;
 	journalEntryId: string | null;
+	/**
+	 * M09-19: set when the row was written by an approved travel settlement or
+	 * claim (`reference` is that document's code); the server refuses to void it.
+	 */
+	sourceType: TCostSourceType | null;
 };
+
+export type TCostSourceType = 'expense_settlement' | 'expense_claim';
 
 export type TProjectCosts = {
 	entries: TProjectCost[];
@@ -308,6 +316,8 @@ export const removeEvidence = (id: string, evidenceId: string) => send<TProjectE
 
 export const COST_PAYMENT_SOURCES = ['employee_claim', 'petty_cash', 'bank'] as const;
 export type TCostPaymentSource = (typeof COST_PAYMENT_SOURCES)[number];
+/** Every payment source a cost row can carry; the form offers only {@link COST_PAYMENT_SOURCES}. */
+export type TCostRowPaymentSource = TCostPaymentSource | 'employee_advance';
 
 export function addCost(
 	id: string,

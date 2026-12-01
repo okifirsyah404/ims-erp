@@ -90,6 +90,11 @@ export class ItemRepository implements IItemRepository {
 		return row ?? null;
 	}
 
+	async findByIdIncludingArchived(id: string): Promise<TItemSelect | null> {
+		const [row] = await this.database.select().from(items).where(eq(items.id, id)).limit(1);
+		return row ?? null;
+	}
+
 	async serialsTaken(organizationId: string, serials: string[]): Promise<string[]> {
 		if (serials.length === 0) return [];
 		const rows = await this.database

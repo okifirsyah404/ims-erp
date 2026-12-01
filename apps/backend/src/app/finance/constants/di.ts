@@ -14,6 +14,8 @@ import type { IFixedAssetBookRepository } from '../contracts/fixed-asset.contrac
 import type { FixedAssetService } from '../services/fixed-asset.service';
 import type { IEmployeeAdvanceRepository } from '../contracts/employee-advance.contract';
 import type { EmployeeAdvanceService } from '../services/employee-advance.service';
+import type { ITravelSettingRepository } from '../contracts/travel-setting.contract';
+import type { TravelSettingService } from '../services/travel-setting.service';
 import type { IOpeningSubledgerRepository } from '../contracts/opening-subledger.contract';
 import type { OpeningSubledgerService } from '../services/opening-subledger.service';
 import type { PayrollLedgerService } from '../services/payroll-ledger.service';
@@ -216,6 +218,10 @@ export const FINANCE_OPENING_IMPORT_SERVICE_TOKEN: InjectionToken<FinanceOpening
 /** Employee advances and settlements (ERP-0144). */
 export const EMPLOYEE_ADVANCE_REPOSITORY_TOKEN: InjectionToken<IEmployeeAdvanceRepository> = Symbol('EMPLOYEE_ADVANCE_REPOSITORY');
 export const EMPLOYEE_ADVANCE_SERVICE_TOKEN: InjectionToken<EmployeeAdvanceService> = Symbol('EMPLOYEE_ADVANCE_SERVICE');
+
+/** Travel settings, limits and portal travel lines (M09-19). */
+export const TRAVEL_SETTING_REPOSITORY_TOKEN: InjectionToken<ITravelSettingRepository> = Symbol('TRAVEL_SETTING_REPOSITORY');
+export const TRAVEL_SETTING_SERVICE_TOKEN: InjectionToken<TravelSettingService> = Symbol('TRAVEL_SETTING_SERVICE');
 
 /** Fixed-asset books (ERP-0145). */
 export const FIXED_ASSET_BOOK_REPOSITORY_TOKEN: InjectionToken<IFixedAssetBookRepository> = Symbol('FIXED_ASSET_BOOK_REPOSITORY');

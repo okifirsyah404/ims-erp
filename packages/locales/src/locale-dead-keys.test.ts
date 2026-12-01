@@ -72,6 +72,13 @@ const DYNAMIC_PREFIXES = [
 	'finance:postingRules.discriminator.',
 	'finance:adjustments.memoStatus.',
 	'projects:costs.paymentSource.',
+	// M09-19: a project cost written by a travel settlement/claim names its source type;
+	// travel categories and limit units are server vocabularies.
+	'projects:costs.source.',
+	'finance:travelCategory.',
+	'settings:travel.unit.',
+	// M09-19: TravelReceiptError composes `accounting.travelReceipt.${reason}`.
+	'accounting.travelReceipt.',
 	'tax:coretax.statusValue.',
 	'tax:pph21.importError.',
 	// Tax kinds and bases are server vocabularies (M10-1).
@@ -361,6 +368,13 @@ const DYNAMIC_PREFIXES = [
 	// PH-PORTAL: the portal labels an advance by its server status.
 	'advances.status.',
 	'advances.statusHint.',
+	// M09-19: the portal labels settlements, claims and travel lines by server values.
+	'settlements.status.',
+	'settlements.statusHint.',
+	'claims.status.',
+	'claims.statusHint.',
+	'travelCategory.',
+	'transportKind.',
 	// PK-9: a site visit is labelled by its stored status.
 	'hr:siteVisits.status.',
 	'hr:siteVisits.statusHint.',

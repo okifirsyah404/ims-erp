@@ -1,5 +1,10 @@
 import { MoneyInput } from '@/components/money-input';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import {
+	keepPreviousData,
+	useMutation,
+	useQuery,
+	useQueryClient,
+} from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -12,19 +17,27 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from '@ims-erp/ui/components/dialog';
-import { Field, FieldLabel } from '@ims-erp/ui/components/field';
+import {
+	Field,
+	FieldDescription,
+	FieldLabel,
+} from '@ims-erp/ui/components/field';
 import { toast } from '@/components/toast';
-import { minorToRupiah, rupiahToMinor } from '@/lib/format';
-import { updateTaxRecord, type TTaxRecord } from '@/lib/tax-api';
+import { formatAmount, minorToRupiah, rupiahToMinor } from '@/lib/format';
+import { previewTax, updateTaxRecord, type TTaxRecord } from '@/lib/tax-api';
 
 /**
  * Edit dialog for a draft tax record's taxable base.
  *
  * @remarks
- * Only the taxable base is editable here, matching the prompt it replaces.
- * The backend rejects edits once the record leaves `draft`; the parent only
- * offers the button on draft rows, and a late rejection surfaces as a toast.
- * The recap is a derived read, so it is invalidated alongside the list.
+ * Only the taxable base is editable here. The server recomputes the tax as
+ * base × the rate effective on the first day of the period (OC2, M10-2); the
+ * dialog shows that result read-only through the preview endpoint while the
+ * user types, and never sends a tax amount. A failed preview does not block
+ * saving: the server decides. The backend rejects edits once the record
+ * leaves `draft`; the parent only offers the button on draft rows, and a late
+ * rejection surfaces as a toast. The recap is a derived read, so it is
+ * invalidated alongside the list.
  */
 export function TaxRecordEditDialog({
 	record,
@@ -57,11 +70,25 @@ export function TaxRecordEditDialog({
 	});
 
 	const value = Number(taxableBase);
-	const invalid =
-		taxableBase === '' ||
-		!Number.isFinite(value) ||
-		value < 0 ||
-		submit.isPending;
+	const baseValid = taxableBase !== '' && Number.isFinite(value) && value >= 0;
+	const invalid = !baseValid || submit.isPending;
+
+	const baseMinor = baseValid ? rupiahToMinor(taxableBase) : 0;
+	const periodStart = record
+		? `${record.periodYear}-${String(record.periodMonth).padStart(2, '0')}-01`
+		: '';
+	const preview = useQuery({
+		queryKey: ['tax-record-preview', record?.taxTypeId, baseMinor, periodStart],
+		queryFn: () =>
+			previewTax({
+				taxTypeId: record!.taxTypeId,
+				taxableBase: baseMinor,
+				date: periodStart,
+			}),
+		enabled: open && record !== null && baseValid,
+		placeholderData: keepPreviousData,
+		retry: false,
+	});
 
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
@@ -89,6 +116,24 @@ export function TaxRecordEditDialog({
 							required
 							onValueChange={setTaxableBase}
 						/>
+						<FieldDescription>{t('tax:records.taxableBaseHint')}</FieldDescription>
+					</Field>
+					<Field>
+						<FieldLabel>{t('tax:records.computedTax')}</FieldLabel>
+						<p className='text-sm font-medium tabular-nums' aria-live='polite'>
+							{!baseValid
+								? '—'
+								: preview.isError
+									? preview.error.message
+									: preview.data
+										? t('tax:records.previewResult', {
+												amount: formatAmount(preview.data.taxAmount),
+												rate: preview.data.rate,
+												date: preview.data.effectiveFrom,
+											})
+										: '…'}
+						</p>
+						<FieldDescription>{t('tax:records.computedTaxHint')}</FieldDescription>
 					</Field>
 					<DialogFooter>
 						<Button

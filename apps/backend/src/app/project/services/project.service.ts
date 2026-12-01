@@ -52,6 +52,7 @@ import {
 	ProjectChildNotFoundError,
 	ProjectCostEmployeeError,
 	ProjectCostVoidedError,
+	ProjectCostFinanceSourceError,
 	ProjectCostLaborError,
 	ProjectDatesError,
 	ProjectDealError,
@@ -689,9 +690,10 @@ export class ProjectService {
 		await this.requireActive(ctx, id);
 		// M09-18: a labor cost belongs to a freelance wage; voiding it here would
 		// reverse HR's accrual and leave the wage paid.
-		if ((await this.repository.listCosts(id)).some((cost) => cost.id === costId && cost.category === 'labor')) {
-			throw new ProjectCostLaborError();
-		}
+		const existing = (await this.repository.listCosts(id)).find((cost) => cost.id === costId);
+		if (existing?.category === 'labor') throw new ProjectCostLaborError();
+		// M09-19: a travel cost from Finance carries the settlement/claim journal.
+		if (existing?.sourceType) throw new ProjectCostFinanceSourceError();
 		const posting = this.posting;
 		const voided =
 			this.transactions && posting

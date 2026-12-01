@@ -124,6 +124,11 @@ export const erpStatements = {
 	posting_rule: ['read', 'update'],
 	/** Cost-centre master data (ERP-0127). */
 	cost_center: ['read', 'create', 'update', 'archive'],
+	/**
+	 * Settings -> Travel (M09-19, BP-2/BP-4): meal allowances and travel
+	 * limits. `update` is the owner's (blanket grant); finance reads.
+	 */
+	travel_setting: ['read', 'update'],
 	/** Credit notes against issued invoices (ERP-0135). */
 	credit_memo: ['read', 'create', 'apply', 'void'],
 	/** Receivable write-off, maker-checker (ERP-0135). */
@@ -756,6 +761,8 @@ export const erpRoleGrants: Record<ErpRoleName, ErpPermissionRequest> = {
 		accounting_period: ['read', 'create', 'close'],
 		posting_rule: ['read', 'update'],
 		cost_center: ['read', 'create', 'update', 'archive'],
+		// M09-19: sees the travel settings; only the owner changes them (BP-4).
+		travel_setting: ['read'],
 		credit_memo: ['read', 'create', 'apply', 'void'],
 		ar_write_off: ['read', 'request', 'approve'],
 		tax: ['read', 'create', 'update', 'verify', 'export'],

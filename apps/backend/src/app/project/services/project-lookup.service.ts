@@ -16,7 +16,9 @@ export class ProjectLookupService {
 	constructor(
 		@inject(PROJECT_REPOSITORY_TOKEN)
 		private readonly projects: Pick<IProjectRepository, 'findLiveBySalesOrder' | 'findById' | 'paginate'> &
-			Partial<Pick<IProjectRepository, 'tasksDoneBy' | 'hasActiveTask' | 'activeTaskProjects' | 'addCost' | 'voidLaborCostsByJournal'>>,
+			Partial<
+				Pick<IProjectRepository, 'tasksDoneBy' | 'hasActiveTask' | 'hasTaskInProject' | 'activeTaskProjects' | 'addCost' | 'voidLaborCostsByJournal'>
+			>,
 		/** ERP-0149: licence renewals for finance's cash forecast; optional for older tests. */
 		@inject(LICENSING_REPOSITORY_TOKEN)
 		private readonly licensing?: Pick<ILicensingRepository, 'paginateContracts'>,
@@ -37,6 +39,16 @@ export class ProjectLookupService {
 	 */
 	hasActiveTask(userId: string, projectId?: string | null): Promise<boolean> {
 		return this.projects.hasActiveTask ? this.projects.hasActiveTask(userId, projectId) : Promise.resolve(false);
+	}
+
+	/**
+	 * M09-19 (BP-1): whether the user holds a task (any status) in the
+	 * project. Finance asks before an employee files a travel claim, or
+	 * settles an advance that named no project; the trip may be over and the
+	 * task done by then. No caller visibility.
+	 */
+	hasTaskInProject(userId: string, projectId: string): Promise<boolean> {
+		return this.projects.hasTaskInProject ? this.projects.hasTaskInProject(userId, projectId) : Promise.resolve(false);
 	}
 
 	/**
@@ -89,6 +101,56 @@ export class ProjectLookupService {
 					// Paid out of a cash/bank account through the payment ledger.
 					paymentSource: 'bank',
 					reference: null,
+					journalEntryId: row.journalEntryId,
+				},
+				tx,
+			);
+		}
+	}
+
+	/**
+	 * M09-19 (BP-1, BP-5): records the travel lines of an approved settlement
+	 * or claim as project costs, one row per line, inside Finance's approval
+	 * transaction. The rows carry Finance's journal and post nothing
+	 * themselves; `sourceType` keeps them from being voided in the project.
+	 * No caller visibility.
+	 */
+	async recordTravelCosts(
+		rows: {
+			projectId: string;
+			category: 'accommodation' | 'meal' | 'transport' | 'travel_ticket' | 'other';
+			transportKind: 'fuel' | 'toll' | 'parking' | 'other' | null;
+			employeeId: string | null;
+			costDate: string;
+			amount: number;
+			description: string;
+			receipt: { storageKey: string; fileName: string | null; contentType: string | null } | null;
+			paymentSource: 'employee_advance' | 'employee_claim';
+			sourceType: 'expense_settlement' | 'expense_claim';
+			reference: string;
+			journalEntryId: string;
+			actorUserId: string;
+		}[],
+		tx: unknown,
+	): Promise<void> {
+		if (!this.projects.addCost) throw new Error('Project repository cannot record costs');
+		for (const row of rows) {
+			await this.projects.addCost(
+				{
+					projectId: row.projectId,
+					category: row.category,
+					transportKind: row.category === 'transport' ? row.transportKind : null,
+					employeeId: row.employeeId,
+					costDate: row.costDate,
+					amount: row.amount,
+					description: row.description.slice(0, 300),
+					receiptStorageKey: row.receipt?.storageKey ?? null,
+					receiptFileName: row.receipt?.fileName?.slice(0, 200) ?? null,
+					receiptContentType: row.receipt?.contentType?.slice(0, 100) ?? null,
+					createdBy: row.actorUserId,
+					paymentSource: row.paymentSource,
+					sourceType: row.sourceType,
+					reference: row.reference.slice(0, 100),
 					journalEntryId: row.journalEntryId,
 				},
 				tx,

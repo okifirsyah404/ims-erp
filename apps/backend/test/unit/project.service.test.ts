@@ -15,6 +15,7 @@ import { PROJECT_STAGES } from '@drizzle/schemas/project.schema';
 import type { TOrderSelect } from '@drizzle/schemas/sale.schema';
 import type { IProjectRepository } from '../../src/app/project/contracts/project.repository.interface';
 import {
+	ProjectCostFinanceSourceError,
 	ProjectCostLaborError,
 	ProjectDealError,
 	ProjectEvidenceMissingError,
@@ -119,6 +120,7 @@ function fakeRepository(): IProjectRepository {
 		findTask: async (projectId, taskId) => tasks.find((task) => task.id === taskId && task.projectId === projectId && !task.deletedAt) ?? null,
 		tasksDoneBy: async () => [],
 		hasActiveTask: async () => false,
+		hasTaskInProject: async () => false,
 		activeTaskProjects: async () => [],
 		openTasksDueOn: async (dueDate) =>
 			tasks
@@ -480,6 +482,47 @@ describe('projects', () => {
 		expect((await service.get(pm, project.id)).costs).toMatchObject({ directTotal: 0 });
 		// The cost form cannot pick the labor category.
 		expect(costBodySchema.safeParse({ costDate: '2026-11-12', amount: '1000', description: 'Upah', category: 'labor' }).success).toBe(false);
+	});
+
+	test('M09-19: travel costs from an approved settlement or claim are per person, carry the finance journal and are not voidable here', async () => {
+		const project = await createProject();
+		const lookup = new ProjectLookupService(fakeRepository());
+		await lookup.recordTravelCosts(
+			[
+				{
+					projectId: project.id,
+					category: 'accommodation',
+					transportKind: 'toll',
+					employeeId: EMP_BUDI,
+					costDate: '2026-11-30',
+					amount: 500_000_00,
+					description: 'Hotel Bandung',
+					receipt: { storageKey: 'finance/settlements/a/n.jpg', fileName: 'n.jpg', contentType: 'image/jpeg' },
+					paymentSource: 'employee_advance',
+					sourceType: 'expense_settlement',
+					reference: 'PJK/2026/0001',
+					journalEntryId: 'je-set',
+					actorUserId: 'aqim',
+				},
+			],
+			{},
+		);
+		expect(journals).toEqual([]);
+		const detail = await service.get(pm, project.id);
+		expect(detail.costs!.byCategory).toEqual([{ category: 'accommodation', total: 500_000_00 }]);
+		const travel = costs.find((cost) => cost.category === 'accommodation')!;
+		// A transport detail is only kept on a transport cost.
+		expect(travel).toMatchObject({
+			transportKind: null,
+			employeeId: EMP_BUDI,
+			paymentSource: 'employee_advance',
+			sourceType: 'expense_settlement',
+			journalEntryId: 'je-set',
+			receiptStorageKey: 'finance/settlements/a/n.jpg',
+			reference: 'PJK/2026/0001',
+		});
+		await expect(service.voidCost(pm, project.id, travel.id, 'x')).rejects.toBeInstanceOf(ProjectCostFinanceSourceError);
+		expect(reversals).toEqual([]);
 	});
 
 	test('cancelling frees the deal for a new project', async () => {

@@ -291,6 +291,23 @@ export class ProjectRepository implements IProjectRepository {
 		return rows.map((row) => ({ ...row, dueDate: row.dueDate ?? dueDate, assigneeUserId: row.assigneeUserId ?? '' }));
 	}
 
+	async hasTaskInProject(userId: string, projectId: string) {
+		const [row] = await this.database
+			.select({ id: tasks.id })
+			.from(tasks)
+			.innerJoin(projects, eq(projects.id, tasks.projectId))
+			.where(
+				and(
+					eq(tasks.assigneeUserId, userId),
+					eq(tasks.projectId, projectId),
+					isNull(tasks.deletedAt),
+					isNull(projects.deletedAt),
+				),
+			)
+			.limit(1);
+		return !!row;
+	}
+
 	async activeTaskProjects(userId: string) {
 		return this.database
 			.selectDistinct({ id: projects.id, code: projects.code, title: projects.title })

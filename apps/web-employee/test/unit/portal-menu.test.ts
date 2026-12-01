@@ -33,6 +33,13 @@ describe('portal menu per employee (PK-10)', () => {
 		expect(urls({ ...officeNoTask, hasOpenAdvance: true })).toContain('/advances');
 	});
 
+	test('travel claims follow the projects, a finished task included (M09-19)', () => {
+		expect(urls(officeWithTask)).toContain('/claims');
+		expect(urls({ ...officeNoTask, hasProjects: true })).toContain('/claims');
+		expect(urls(officeNoTask)).not.toContain('/claims');
+		expect(isHiddenPath(officeNoTask, '/claims')).toBe(true);
+	});
+
 	test('before the facts load, only the entries everyone has are shown', () => {
 		const menu = urls(null);
 		expect(menu).toContain('/attendance');

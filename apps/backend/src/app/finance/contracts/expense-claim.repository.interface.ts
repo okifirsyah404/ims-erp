@@ -49,7 +49,20 @@ export type TExpenseClaimItemRow = {
 	taxAmount: number;
 	currencyCode: string;
 	receiptDocumentId: string | null;
-};
+} & Partial<
+	Pick<
+		TExpenseClaimItemSelect,
+		| 'travelCategory'
+		| 'transportKind'
+		| 'nights'
+		| 'isOverLimit'
+		| 'limitAmount'
+		| 'overLimitReason'
+		| 'receiptStorageKey'
+		| 'receiptFileName'
+		| 'receiptContentType'
+	>
+>;
 
 export interface IExpenseClaimRepository {
 	insertExpenseClaim(row: TExpenseClaimRow, tx?: TTx): Promise<TExpenseClaimSelect>;

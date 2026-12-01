@@ -79,6 +79,11 @@ const tax = {
 	'records.taxType': 'Tax type',
 	'records.taxableBase': 'Taxable base',
 	'records.taxAmount': 'Tax amount',
+	'records.taxableBaseHint':
+		'Taxable base (DPP) in rupiah, 0 or more. Saving recalculates the tax; only draft records can be changed.',
+	'records.computedTax': 'Tax (calculated automatically)',
+	'records.computedTaxHint':
+		'Taxable base × the rate in force on the first day of the period, rounded to the nearest rupiah. It cannot be typed; the saved figure is calculated by the server.',
 	'records.status': 'Status',
 	'records.verify': 'Verify',
 	'records.file': 'File',
@@ -114,6 +119,16 @@ const tax = {
 	'withholding.pay': 'Mark paid',
 	'withholding.reverse': 'Reverse',
 	'withholding.empty': 'No withholding records yet.',
+	'withholding.transactionDate': 'Transaction date',
+	'withholding.transactionDateHint':
+		'Required. The date the tax was withheld; defaults to today (Asia/Jakarta).',
+	'withholding.period': 'Bupot period',
+	'withholding.periodMonth': 'Period month',
+	'withholding.periodYear': 'Period year',
+	'withholding.periodHint':
+		'Filled from the transaction date. Change it only to correct the reporting month: the Coretax export for a month contains only rows with that period.',
+	'withholding.periodColumnHint':
+		'The month this withholding is reported in Coretax. Defaults to the month of the transaction date.',
 
 	'status.draft': 'Draft',
 	'status.verified': 'Verified',

@@ -17,7 +17,11 @@ import {
 	FINANCE_NUMBERING_SERVICE_TOKEN,
 	POSTING_RULE_SERVICE_TOKEN,
 	POSTING_SERVICE_TOKEN,
+	TRAVEL_SETTING_SERVICE_TOKEN,
 } from '../constants/di';
+import type { TOwnDocumentListQuery, TOwnSettlementInput } from '../contracts/travel-setting.contract';
+import { TravelNoProjectTaskError, TravelProjectRequiredError } from '../errors/travel.errors';
+import type { TravelSettingService } from './travel-setting.service';
 import type { IChartOfAccountRepository } from '../contracts/chart-of-account.repository.interface';
 import type {
 	IEmployeeAdvanceRepository,
@@ -74,6 +78,11 @@ const OPEN_SETTLEMENT = ['draft', 'submitted'];
  * Karyawan up to the advance's open balance / Cr claims payable for the
  * rest, which a payment allocation `expense_settlement` pays out. Cash the
  * employee hands back is a receipt allocated to the advance.
+ *
+ * M09-19 (BP-1, BP-3, BP-4): the employee settles from the portal with
+ * travel lines (category, receipt photo, limit check with a reason); the
+ * approval also records each travel line as a project cost of the employee
+ * (payment source `employee_advance`) through the Project contract.
  */
 @injectable()
 export class EmployeeAdvanceService {
@@ -85,10 +94,17 @@ export class EmployeeAdvanceService {
 		@inject(POSTING_RULE_SERVICE_TOKEN) private readonly rules: Pick<PostingRuleService, 'resolveAccountId'>,
 		@inject(POSTING_SERVICE_TOKEN) private readonly posting: Pick<PostingService, 'post'>,
 		@inject(EXPORTED_HUMAN_RESOURCE_SERVICE_TOKEN) private readonly employees: Pick<ExportedEmployeeService, 'findEmployeeById'>,
-		/** KL-10: whether the employee's login has an open project task. */
-		@inject(PROJECT_LOOKUP_SERVICE_TOKEN) private readonly projects: Pick<ProjectLookupService, 'hasActiveTask'>,
+		/**
+		 * KL-10: whether the employee's login has an open project task; M09-19:
+		 * a task in the chosen project and the project costs of travel lines.
+		 */
+		@inject(PROJECT_LOOKUP_SERVICE_TOKEN)
+		private readonly projects: Pick<ProjectLookupService, 'hasActiveTask'> &
+			Partial<Pick<ProjectLookupService, 'hasTaskInProject' | 'recordTravelCosts'>>,
 		/** K1 (OB9): an owner self-approval is audited in the approval's transaction. */
 		@inject(FINANCE_AUDIT_WRITER_TOKEN) private readonly audit?: Pick<AuditWriter, 'recordInTx'>,
+		/** M09-19: travel lines from the portal (limits, receipts, accounts). */
+		@inject(TRAVEL_SETTING_SERVICE_TOKEN) private readonly travel?: Pick<TravelSettingService, 'prepareLines' | 'receiptUrl'>,
 	) {}
 
 	/**
@@ -264,7 +280,11 @@ export class EmployeeAdvanceService {
 	async getSettlement(organizationId: string, id: string, tx?: TTx): Promise<TSettlementDetail> {
 		const settlement = await this.repo.findSettlement(organizationId, id, tx);
 		if (!settlement) throw new ExpenseSettlementNotFoundError();
-		return { ...settlement, items: await this.repo.listSettlementItems(organizationId, id, tx) };
+		const items = await this.repo.listSettlementItems(organizationId, id, tx);
+		return {
+			...settlement,
+			items: items.map((item) => ({ ...item, receiptUrl: this.travel?.receiptUrl(item.receiptStorageKey, item.receiptFileName) ?? null })),
+		};
 	}
 
 	private async expenseAccountId(organizationId: string, code: string): Promise<string> {
@@ -359,6 +379,8 @@ export class EmployeeAdvanceService {
 			const open = advance.amount - advance.settledAmount;
 			const offset = Math.min(settlement.totalAmount, open);
 			const payable = settlement.totalAmount - offset;
+			// M09-19: a portal settlement of an advance without a project names one.
+			const projectId = settlement.projectId ?? advance.projectId;
 			const role = (name: string) =>
 				this.rules.resolveAccountId(ctx.organizationId, { eventType: 'finance.advance_settled', role: name }, tx);
 			const party = { partyType: 'employee', partyId: advance.employeeId };
@@ -370,7 +392,7 @@ export class EmployeeAdvanceService {
 				tax += item.taxAmount;
 			}
 			const lines = [
-				...[...byAccount].map(([accountId, amount]) => ({ accountId, debit: amount, credit: 0, projectId: advance.projectId })),
+				...[...byAccount].map(([accountId, amount]) => ({ accountId, debit: amount, credit: 0, projectId })),
 				...(tax > 0 ? [{ accountId: await role('vat_input'), debit: tax, credit: 0 }] : []),
 				...(offset > 0 ? [{ accountId: await role('employee_advance'), debit: 0, credit: offset, ...party }] : []),
 				...(payable > 0 ? [{ accountId: await role('claim_payable'), debit: 0, credit: payable, ...party }] : []),
@@ -394,6 +416,8 @@ export class EmployeeAdvanceService {
 				{ settledAmount, ...(settledAmount === advance.amount ? { status: 'settled' } : {}) },
 				tx,
 			);
+			// M09-19 (BP-1): every travel line becomes a project cost of the person.
+			await this.recordTravelCosts(ctx, settlement, projectId, advance.employeeId, entry.id, tx);
 			if (verdict === 'self') {
 				await this.audit?.recordInTx(
 					{
@@ -423,6 +447,136 @@ export class EmployeeAdvanceService {
 				)) ?? settlement
 			);
 		});
+	}
+
+	/** M09-19: the travel lines of an approved settlement as project costs (kasbon). */
+	private async recordTravelCosts(
+		ctx: TAdvanceContext,
+		settlement: TSettlementDetail,
+		projectId: string | null,
+		employeeId: string | null,
+		journalEntryId: string,
+		tx: TTx,
+	): Promise<void> {
+		const travel = settlement.items.filter((item) => item.travelCategory);
+		if (travel.length === 0 || !projectId) return;
+		if (!this.projects.recordTravelCosts) throw new Error('Project contract cannot record travel costs');
+		await this.projects.recordTravelCosts(
+			travel.map((item) => ({
+				projectId,
+				category: item.travelCategory!,
+				transportKind: item.transportKind,
+				employeeId,
+				costDate: item.expenseDate ?? settlement.settlementDate ?? new Date().toISOString().slice(0, 10),
+				amount: item.amount,
+				description: item.description ?? settlement.code,
+				receipt: item.receiptStorageKey
+					? { storageKey: item.receiptStorageKey, fileName: item.receiptFileName, contentType: item.receiptContentType }
+					: null,
+				paymentSource: 'employee_advance',
+				sourceType: 'expense_settlement',
+				reference: settlement.code,
+				journalEntryId,
+				actorUserId: ctx.actorUserId,
+			})),
+			tx,
+		);
+	}
+
+	/* ---------------------- employee portal (M09-19) ---------------------- */
+
+	/** The caller's own settlements, newest first. */
+	listOwnSettlements(organizationId: string, employeeId: string, query: TOwnDocumentListQuery): Promise<TPaginationResult<TExpenseSettlementSelect>> {
+		return this.repo.paginateSettlements(organizationId, { ...query, employeeId });
+	}
+
+	/** One of the caller's settlements with its lines; someone else's is not found. */
+	async getOwnSettlement(organizationId: string, employeeId: string, id: string): Promise<TSettlementDetail> {
+		const settlement = await this.getSettlement(organizationId, id);
+		if (settlement.employeeId !== employeeId) throw new ExpenseSettlementNotFoundError();
+		return settlement;
+	}
+
+	/**
+	 * BP-1 (a), BP-3, BP-4: the employee settles their own disbursed advance
+	 * from the portal with one line per expense and a receipt photo per line;
+	 * created and submitted to the owner in one step, dated today in Jakarta.
+	 * The costs go to the advance's project, or to the project the employee
+	 * names (one where they hold a task) when the advance named none. A line
+	 * over its travel limit needs a reason and is flagged for the owner.
+	 */
+	async settleOwnAdvance(
+		ctx: TAdvanceContext,
+		employee: { id: string; userId: string },
+		advanceId: string,
+		input: TOwnSettlementInput,
+		receipts: ReadonlyMap<number, File>,
+	): Promise<TSettlementDetail> {
+		if (!this.travel) throw new Error('Travel lines are not available');
+		const advance = await this.getAdvance(ctx.organizationId, advanceId);
+		if (advance.employeeId !== employee.id) throw new EmployeeAdvanceNotFoundError();
+		const pending = (await this.repo.listSettlementsForAdvance(ctx.organizationId, advance.id)).some((row) =>
+			OPEN_SETTLEMENT.includes(row.status),
+		);
+		if (advance.status !== 'disbursed' || pending) throw new SettlementAdvanceError();
+		const projectId = advance.projectId ?? input.projectId;
+		if (!projectId) throw new TravelProjectRequiredError();
+		if (!advance.projectId && !(await this.projects.hasTaskInProject?.(employee.userId, projectId))) {
+			throw new TravelNoProjectTaskError();
+		}
+		const lines = await this.travel.prepareLines(
+			ctx.organizationId,
+			'finance.advance_settled',
+			input.items,
+			receipts,
+			`finance/settlements/${advance.id}`,
+		);
+		const today = businessDateOf();
+		return this.transactions.run(async (tx) => {
+			// Checked again under the transaction: a second tab may have settled it.
+			const open = (await this.repo.listSettlementsForAdvance(ctx.organizationId, advance.id, tx)).some((row) =>
+				OPEN_SETTLEMENT.includes(row.status),
+			);
+			if (open) throw new SettlementAdvanceError();
+			const code = await this.numbering.next('expense_settlement', { date: new Date(`${today}T12:00:00+07:00`), tx });
+			const settlement = await this.repo.insertSettlement(
+				{
+					organizationId: ctx.organizationId,
+					code,
+					employeeId: advance.employeeId,
+					projectId,
+					settlementType: 'advance',
+					employeeAdvanceId: advance.id,
+					totalAmount: lines.reduce((sum, line) => sum + line.amount + line.taxAmount, 0),
+					currencyCode: 'IDR',
+					settlementDate: today,
+					status: 'submitted',
+					submittedBy: ctx.actorUserId,
+					submittedAt: new Date(),
+					notes: input.notes,
+				},
+				tx,
+			);
+			await this.repo.insertSettlementItems(
+				lines.map((line) => ({
+					...line,
+					organizationId: ctx.organizationId,
+					expenseSettlementId: settlement.id,
+					currencyCode: 'IDR',
+					isAdvanceOffset: true,
+					projectId,
+				})),
+				tx,
+			);
+			return this.getSettlement(ctx.organizationId, settlement.id, tx);
+		});
+	}
+
+	/** The employee withdraws their own settlement while the owner has not decided it. */
+	async cancelOwnSettlement(ctx: TAdvanceContext, employeeId: string, id: string): Promise<TExpenseSettlementSelect> {
+		const settlement = await this.repo.findSettlement(ctx.organizationId, id);
+		if (!settlement || settlement.employeeId !== employeeId) throw new ExpenseSettlementNotFoundError();
+		return this.moveSettlement(ctx, id, ['draft', 'submitted'], 'cancelled', () => ({}));
 	}
 
 	/* --------------------------- payment contract --------------------------- */

@@ -2,11 +2,14 @@
  * Fixed assets in the GL (ERP-0145): depreciation arithmetic, fiscal groups,
  * capitalization, the monthly run and the disposal journal. M06-14: the run is
  * the only depreciation path, so every entry it writes carries a journal.
+ * ERP-0241: a disposed book stays in the list as history and in the fiscal
+ * report up to its disposal year, although inventory archived the item.
  */
 import 'reflect-metadata';
 import { describe, expect, test } from 'bun:test';
 import { FixedAssetService, type TDepreciationRunSkip } from '../../src/app/finance/services/fixed-asset.service';
 import { FixedAssetBookExistsError, FixedAssetItemError } from '../../src/app/finance/errors/fixed-asset.errors';
+import { ItemNotFoundError } from '../../src/app/inventory/errors/item.errors';
 import { fiscalDepreciation, monthlyDepreciation } from '../../src/app/finance/utils/depreciation';
 
 const rp = (rupiah: number) => rupiah * 100;
@@ -107,7 +110,13 @@ describe('FixedAssetService', () => {
 				},
 			},
 			{
-				getItem: async (id: string) => items.get(id) as never,
+				// ItemService.getItem refuses an archived item; the history read does not.
+				getItem: async (id: string) => {
+					const item = items.get(id);
+					if (!item || item.deletedAt) throw new ItemNotFoundError();
+					return item as never;
+				},
+				getItemIncludingArchived: async (id: string) => items.get(id) as never,
 				// The repository filter: cost above zero, not disposed or lost, by code.
 				listDepreciable: async () =>
 					[...items.values()]
@@ -133,6 +142,12 @@ describe('FixedAssetService', () => {
 				},
 			} as never,
 			{ run: <T>(work: (tx: never) => Promise<T>) => work({} as never) } as never,
+			{
+				findEntryById: async (_o: string, id: string) => {
+					const index = Number(id.replace('je-', '')) - 1;
+					return (posted[index] ? { id, entryDate: posted[index]!.entryDate } : null) as never;
+				},
+			},
 		);
 		return { service, items, books, entries, posted, applied };
 	}
@@ -247,5 +262,25 @@ describe('FixedAssetService', () => {
 		expect(h.posted[1]!.sourceModule).toBe('inventory');
 		expect(h.books[0]).toMatchObject({ status: 'disposed', disposalEntryId: 'je-2' });
 		expect(await h.service.postDisposal({} as never, { ...disposal, disposalId: 'dsp-2', acquisitionCost: 1, accumulatedDepreciation: 0, proceeds: 0 })).toBeNull();
+	});
+
+	test('ERP-0241: a disposed book is history - the list and fiscal report load after inventory archives the item', async () => {
+		const h = harness();
+		await h.service.capitalize(ctx, 'item-1', { capitalizedOn: '2026-10-01', counterpartAccountId: 'acc-grir', fiscalGroup: 'kelompok_2' });
+		await h.service.runMonth(ctx, 2026, 10);
+		const item = h.items.get('item-1')!;
+		const disposal = { organizationId: 'org-1', actorUserId: 'acc', itemId: 'item-1', itemCode: 'AST-1', itemKind: 'vehicle', disposalId: 'dsp-1', disposalDate: '2026-12-01' };
+		await h.service.postDisposal({} as never, { ...disposal, acquisitionCost: item.acquisitionCost, accumulatedDepreciation: item.accumulatedDepreciation, proceeds: 0 });
+		// Inventory's execute: status disposed, then the item is archived (soft delete).
+		Object.assign(item, { status: 'disposed', deletedAt: new Date('2026-12-01T03:00:00Z') });
+
+		const list = await h.service.list('org-1');
+		expect(list).toHaveLength(1);
+		expect(list[0]).toMatchObject({ itemCode: 'AST-1', status: 'disposed', disposalEntryId: 'je-3', bookValue: rp(118_750_000), accumulatedDepreciation: rp(1_250_000) });
+
+		const year2026 = await h.service.fiscalReport('org-1', 2026);
+		expect(year2026.rows).toHaveLength(1);
+		expect(year2026.rows[0]).toMatchObject({ itemCode: 'AST-1', commercialDepreciation: rp(1_250_000), fiscalDepreciation: rp(3_750_000) });
+		expect((await h.service.fiscalReport('org-1', 2027)).rows).toEqual([]);
 	});
 });

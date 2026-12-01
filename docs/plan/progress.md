@@ -12,6 +12,96 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-02 - M09-19 travel costs: advance settlement, receipts, claims, limits (ERP-0246)
+
+**Scope.** Oki task M09-19 (BP-1..BP-6). Branch
+`feat/erp-0246-m09-19-biaya-perjalanan` from `main` `a78a7b5c` (ERP-0242/0243
+taken by open PRs #251/#252, ERP-0244/0245 merged). Gate 1: `docs.dbml`
+finance (settings, expense claims/items, advances, settlements/items) and
+project `costs`, `module-ownership.md`. Gate 2: grill 2026-12-02 through
+opencode question, answers in `docs/adjustment/5-pengerjaan/uat/M09-19.md`.
+K12: the new tables carry `organization_id` filled with the single
+organization.
+
+**Changes.**
+- Schema (`docs.dbml` first): `finance.travel_settings` (meal allowance in /
+  out of town), `finance.travel_limits` (one live limit per travel category,
+  `per_line` / `per_day` / `per_night`); travel columns on
+  `expense_claim_items` and `expense_settlement_items` (`travel_category`,
+  `transport_kind`, `nights`, `is_over_limit`, `limit_amount`,
+  `over_limit_reason`, receipt storage key / file name / content type);
+  `project.costs.source_type` and payment source `employee_advance`.
+  Migration `20261201180555_erp0246_travel_expenses`.
+- Finance: `TravelSettingService` (settings get/update, `prepareLines`: limit
+  check, reason >= 10 characters when over, receipt required except meal and
+  sniffed JPG/PNG/WebP/PDF <= 10 MB, stored in object storage, expense
+  account from the `project_cogs` rule per `cost_category`, default 5-1200);
+  `EmployeeAdvanceService.settleOwnAdvance` / `listOwnSettlements` /
+  `getOwnSettlement` / `cancelOwnSettlement`; `ExpenseClaimService.requestOwn`
+  / `listOwn` / `getOwn` / `cancelOwn` (project required, a task in it, budget
+  check); both approvals record each travel line as a project cost
+  (`ProjectLookupService.recordTravelCosts`, carrying finance's journal); the
+  settlement journal follows the settlement's project.
+  `ExportedFinanceService.travelMealAllowance` for B-48. Routes
+  `/finance/me/{advances/:id/settlement, settlements, settlements/:id,
+  settlements/:id/cancel, claims, claims/:id, claims/:id/cancel,
+  travel-limits}` (multipart `payload` + `receipt_<n>`, `parseTravelForm`) and
+  `GET/PUT /finance/travel-settings`.
+- Project: `hasTaskInProject`, `recordTravelCosts`; `voidCost` refuses a row
+  with `source_type` (422 `projects.costFinanceSource`). Needs Dafrin's review.
+- Permissions: `travel_setting: ['read', 'update']` (owner all, finance read);
+  `docs/architecture/role-permission.md` regenerated (885 routes).
+- Web-admin: Settings → Travel page, sidebar item with hint, over-limit banner
+  / badges / limit / reason / receipt link in the settlement detail (new
+  "Rincian" dialog) and the claim detail, approval confirmation naming the
+  over-limit lines; project costs hide the void action for finance-sourced
+  rows and show their source.
+- Employee portal: settlement form on a disbursed advance, "Pertanggungjawaban
+  saya" list, new `/claims` page, shared travel line form with live limit
+  warning, menu entry "Klaim perjalanan".
+- Locales en/id: `nav`, `api`, `settings`, `finance`, `projects`, `employee`;
+  dead-key prefixes added.
+- Seeder `travel-expense-demo.seeder.ts`: travel settings, three limits and
+  Fahri's submitted claim `DEMO/EC/M0919/0001` with one hotel line over the
+  limit (no receipt file; the seeder does not upload).
+- `docs/database/`: `docs.dbml`, `logical-references.md` (regenerated),
+  `module-ownership.md` (new contract methods).
+
+**Checks.**
+- `bun docs/database/gen-logical-references.ts`; `bun
+  docs/database/validate-dbml.ts`: OK (217 tables, 0 cross-module refs, 0
+  drift).
+- `cd apps/backend && bun test test/finance/employee-advances.test.ts
+  test/finance/expense-flows.test.ts`: 40 pass (16 new);
+  `test/unit/project.service.test.ts` 14 pass (1 new). `cd apps/backend &&
+  bun test` (with `apps/backend/.env`): 2072 pass, 0 fail. `bun run
+  typecheck`: clean.
+- `cd apps/web-admin && bunx tsc -p tsconfig.app.json --noEmit`: clean;
+  `bun test` 274 pass. `cd apps/web-employee && bunx tsc -p
+  tsconfig.app.json --noEmit`: clean; `bun test` 22 pass.
+  `cd packages/locales && bun test`: 110 pass.
+- `bun run lint`: 7/7 tasks, 0 errors (no warning in the touched files).
+- Throwaway database `ims_erp_m0919_scratch` (local Postgres container) with
+  a temporary Redis on port 16390 (the seeder runs `flushall`): `bun run
+  drizzle:migrate` applied; `bun run drizzle:seed` first run "Travel expense
+  demo seeded" settings 1 / limits 3 / claims 1, second run 0 / 0 / 0. UAT
+  scenario through the real services (DB, local S3): settings saved and read
+  by `travelMealAllowance`; claim without reason 422, with reason submitted
+  and flagged (limit Rp 400.000, receipt stored); settlement of the seeded
+  advance flagged; both approved; `project.costs` has two Fahri accommodation
+  rows with journal and receipt; project per-person view Fahri Rp 1.000.000;
+  void from the project 422. Database dropped, temporary Redis stopped.
+
+**UAT** `docs/adjustment/5-pengerjaan/uat/M09-19.md`: steps 4, 7, 8 Valid;
+steps 1, 2, 3 Valid on the server side (real services), their screens and
+steps 5-6 are not run in a browser (by instruction, noted only). Peta kode
+status 🔄, becomes 🧪 after merge.
+
+**Next.** Browser UAT of M09-19 (Settings → Travel, portal forms, over-limit
+banner, project cost card); Dafrin reviews the project-module changes and
+continues B-48 step 3 (meal allowance from check-ins) on
+`travelMealAllowance`.
+
 ## 2026-12-01 - B-35 project task notifications (ERP-0243)
 
 **Scope.** Dafrin's B-35 (alur lengkap 7, N8-3 bell part); its dependency
@@ -52,6 +142,169 @@ afterwards.
 
 **Next.** Waiting on review/merge of #251 (PH-PINJAM) and this PR; remaining
 Dafrin items blocked (B-37, B-38, B-46) or waiting on Oki (B-48 step 3).
+
+## 2026-12-01 - M10-3 withholding (bupot) period filled from the transaction date (ERP-0244)
+
+**Scope.** Oki task M10-3 (decision OC3 a + b). Branch
+`feat/erp-0244-masa-bupot-otomatis` from `main` `e21d0295`, rebased onto`n`main` `24b2a477` (M10-2, #253; conflicts only in the plan docs and the tax
+seeder imports, both kept); ERP-0242 and
+ERP-0243 were already taken by open PRs #251/#252, so ERP-0244. No schema
+change: `docs/database/` reviewed and unchanged (`period_year`,
+`period_month`, `transaction_date` exist). No route, guard or role change.
+K12 (single organization) has no effect here. Gate 2: grill session
+2026-12-01, answers in `docs/adjustment/5-pengerjaan/uat/M10-3.md`.
+
+**Cause.** The withholding form sent no date and no period, and the Coretax
+XML export filters on the period, so a row entered on screen never reached
+any export.
+
+**Changes.**
+- `TaxService.createWithholding`: period omitted → month of
+  `transactionDate`; date omitted too → current Asia/Jakarta month
+  (`withholdingPeriodOf`, `businessDateOf`), `transactionDate` stays null. An
+  explicit period wins (manual correction).
+- `TaxService.updateWithholding`: a new `transactionDate` without a period
+  re-derives the period; an explicit period wins; a legacy row without a
+  period gets one on its next edit. Patch contract, repository interface and
+  `updateRecordedWithholding` accept `periodYear/periodMonth`.
+- Contracts: half a period (only year or only month) is rejected on create
+  and patch.
+- Web-admin: create form gains a required transaction date (default today,
+  Asia/Jakarta) and month/year period fields that follow the date until
+  edited; edit dialog gains the same plus help text; list gains Transaction
+  date and Bupot period columns, the latter with an (i) hint. Helpers in the
+  new `components/tax/withholding-period.ts`.
+- Locales `en`/`id` `tax.ts`: date/period labels and help text (RF-30/31).
+- Seeder `tax.seeder.ts`: `SEED-WHT-001..003` on the PPH23 placeholder rate
+  (15/12/2026 → 12/2026; 31/01/2026 → 01/2026; 02/01/2027 corrected to
+  12/2026), anchored on the code.
+- No backfill of legacy rows (nothing deployed).
+
+**Checks.**
+- `cd apps/backend && bun test test/tax/tax.service.test.ts`: 36 pass
+  (13 new); after the rebase onto M10-2: 42 pass, `bun test test/tax` 52.
+- `cd apps/backend && bun test` with `apps/backend/.env` present: 2051 pass,
+  0 fail; after the rebase 2058 pass, 0 fail (web-admin 274, locales 110,
+  both typechecks clean). Root `bun run test` without that file: backend 85 fail on env
+  validation (`app.name` undefined), unrelated; web-admin 274, web-customer-
+  portal 70, web-landing 25, web-employee 13, react-email 6 pass.
+  `cd packages/locales && bun test`: 110 pass.
+- `cd apps/backend && bun run typecheck`: clean. `cd apps/web-admin && bunx
+  tsc -p tsconfig.app.json --noEmit`: clean. `bun run lint`: 7/7 tasks,
+  0 errors (no warning in the touched files).
+- `bun docs/database/validate-dbml.ts`: OK.
+- Throwaway database `ims_erp_m10_3_scratch` (created in the local Postgres
+  container, dropped afterwards): `bun run drizzle:migrate` applied;
+  `bun run drizzle:seed` first run "Withholding samples seeded" inserted 3,
+  second run inserted 0; the export filter for 2026/12 returns
+  `SEED-WHT-001`, `SEED-WHT-003`.
+
+**UAT** `docs/adjustment/5-pengerjaan/uat/M10-3.md`: steps 2 and 5 Valid
+(DB + contract tests); steps 1, 3, 4, 6 are not yet run in a browser (by
+instruction, noted only). Peta kode status 🔄, becomes 🧪 after merge.
+
+**Next.** Browser UAT of M10-3 steps 1, 3, 4, 6; then M10-11 (needs M09-17)
+or M10-9 (needs Bella's decision).
+
+## 2026-12-01 - M10-2 draft tax record recomputed from base × rate (ERP-0245)
+
+**Scope.** `docs/adjustment` M10-2 (OC2 a). Branch
+`feat/erp-0245-tax-draft-recompute` from `main` `e21d0295`. ERP-0242,
+ERP-0243 and ERP-0244 are taken by PH-PINJAM (#251), B-35 (#252) and the
+local M10-3 branch, so this task uses ERP-0245. No schema, route, guard or
+permission change: `docs/database/` reviewed and unchanged (Gate 1/2: does not
+touch schema or module boundaries). K12 (single organization) changes nothing
+here. Grill 2026-12-01 Q1-Q10 recorded in `uat/M10-2.md`.
+
+**Changes.**
+- `TaxService.updateDraftTaxRecord`: a new `taxableBase` recomputes the tax as
+  base × the rate of the record's tax code effective on the first day of its
+  period (`resolveRate`, `computeTaxAmountMinor`, half-up to the rupiah); a
+  client `taxAmount` is ignored; a notes-only edit keeps the stored amount; a
+  patch left empty writes nothing and returns the record; no covering rate →
+  `TaxRateNotFoundError` 422, nothing stored.
+- `TaxService.createTaxRecord`: always computes (a sent `taxAmount` is
+  ignored, `rateDate` still chooses the rate date). Both through a new private
+  `computeTaxAmount`. Contracts unchanged (they still accept `taxAmount`).
+- web-admin `tax-record-edit-dialog.tsx`: read-only "Tax (calculated
+  automatically)" line fed by `POST /taxes/records/preview` at the period
+  start; a failed preview shows the server message and does not block saving.
+  RF-31 help under both fields; locales `tax` en/id (3 keys).
+- Seeder `tax.seeder.ts`: draft PPN record `TR-202611-DEMOM102`, 2026-11,
+  DPP Rp 10.000.000, tax computed by `computeTaxAmountMinor` (Rp 1.100.000),
+  idempotent on (organization, tax type, period).
+- Tests: `tax.service.test.ts` (old "accepts base and amount edits" replaced
+  by 7 cases), `tax-math.test.ts` (10 → 12 million at 11%).
+
+**Checks.**
+- `bun install` (fresh worktree, no `node_modules`).
+- `cd apps/backend && bun test test/tax/tax.service.test.ts test/tax/tax-math.test.ts`: 36 pass.
+- `cd apps/backend && bun --env-file=<main checkout>/apps/backend/.env test test/authorization/tax-authorization.test.ts test/tax`: 151 pass.
+- `cd apps/backend && bun --env-file=<main checkout>/apps/backend/.env test`: 2045 pass, 0 fail.
+- `cd apps/web-admin && bun run test`: 274 pass. `cd packages/locales && bun test`: 110 pass.
+- `cd apps/backend && bun run typecheck`: clean. `cd apps/web-admin && bunx tsc -p tsconfig.app.json --noEmit`: clean.
+- `bun run lint`: 7/7 tasks, 0 errors (no warning in the touched files).
+- Throwaway database `ims_erp_m10_2` (env file copy with only `POSTGRES_DB`
+  changed): `bun run database/migrate-reset.ts` → "Draft tax record demo
+  seeded" `inserted: 1`; second `bun run database/seeders/index.ts` →
+  `inserted: 0`. Real `TaxService` + `TaxRepository` against it: base 10 →
+  12 million with `taxAmount: 1` stored 132,000,000 sen; notes-only kept it;
+  PPN deactivated → `TaxRateNotFoundError`, row unchanged; after `verified` →
+  `TaxRecordLockedError`. Database dropped afterwards.
+
+**UAT** `docs/adjustment/5-pengerjaan/uat/M10-2.md`: steps 1, 3, 4, 5, 7 Valid
+on test + database; steps 2 and 6 (dialog line and help text on screen) wait
+for a browser run, not done on request.
+
+**Next.** Browser UAT of M10-2 steps 2 and 6; then M10-3 (branch
+`feat/erp-0244-masa-bupot-otomatis`).
+
+## 2026-12-01 - Fixed assets after disposal: disposed book shown as history (ERP-0241)
+
+**Scope.** Bug since ERP-0145, logged out of scope in the 2026-12-01 browser
+UAT (`uat/M06-3.md`, `uat/M06-14.md`). Branch
+`fix/erp-0241-fixed-asset-disposed-history` from `main` `529d4ac3`.
+Decision OD10 (Oki, 2026-12-01): a disposed book is shown as history, not
+hidden. No schema change: `docs/database/` reviewed and unchanged. No route,
+guard or locale change.
+
+**Cause.** `DisposalService.execute` calls `FixedAssetService.postDisposal`
+(book `status: 'disposed'`) and then soft-deletes the item.
+`FixedAssetService.view()` read the item with `ItemService.getItem`, which
+refuses archived items, so `list()` and `fiscalReport()` threw
+`ItemNotFoundError` (404 "Aset tidak ditemukan") for the whole list.
+
+**Changes.**
+- Inventory: `IItemRepository.findByIdIncludingArchived` and
+  `ItemService.getItemIncludingArchived` (history views only; actions keep
+  `getItem`). Finance reads it through the service token, not the
+  repository.
+- `FixedAssetService.view()` uses it; `fiscalReport()` skips a disposed
+  book for years after the year of its disposal journal
+  (`IJournalRepository.findEntryById`, finance-owned).
+- `fixed-asset-demo.seeder.ts` builds the service by hand: the item fake
+  gains the new read, and the journal repository is passed.
+- Test `fixed-assets.test.ts`: the item fake now refuses archived items
+  like the real `getItem`; new case "ERP-0241" (list and 2026 report after
+  disposal, 2027 report without the disposed asset).
+
+**Checks.**
+- `cd apps/backend && bun test test/finance/fixed-assets.test.ts`: 10 pass.
+- `cd apps/backend && bun test`: 2038 pass, 0 fail (needs `apps/backend/.env`;
+  without it the suite fails on env validation).
+- `cd apps/backend && bunx tsc --noEmit`: clean. `bun run lint` (backend):
+  0 errors.
+
+**UAT** `docs/adjustment/5-pengerjaan/uat/ERP-0241.md` 3/3 Valid: on the
+local DB where `AST-SEED-004` was disposed, this branch (backend :3011,
+web-admin :5174) shows the list with AST-SEED-004 "Disposed" and the fiscal
+report (2026 with it, 2027 without); `main` on :3001 still answers 404.
+
+**Not done.** Fiscal treatment of the disposal itself (remaining fiscal book
+value as loss/gain in the disposal year) is not modelled.
+
+**Next.** As before: PH-PINJAM, PH-WA, PH-DASBOR are waiting on their
+dependencies.
 
 ## 2026-12-01 - Browser UAT of Oki's tasks not yet seen in a browser (docs + one UI fix)
 

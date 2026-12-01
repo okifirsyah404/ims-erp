@@ -11,12 +11,15 @@ import {
 	postingRuleListQuerySchema,
 	postingRuleUpdateSchema,
 } from '../contracts/ledger.contract';
-import { COST_CENTER_SERVICE_TOKEN, POSTING_RULE_SERVICE_TOKEN } from '../constants/di';
+import { COST_CENTER_SERVICE_TOKEN, POSTING_RULE_SERVICE_TOKEN, TRAVEL_SETTING_SERVICE_TOKEN } from '../constants/di';
+import { travelSettingsUpdateSchema } from '../contracts/travel-setting.contract';
 import type { CostCenterService } from '../services/cost-center.service';
 import type { PostingRuleService } from '../services/posting-rule.service';
 
 /**
- * `/finance/cost-centers` and `/finance/posting-rules` (ERP-0127, ERP-0128).
+ * `/finance/cost-centers`, `/finance/posting-rules` (ERP-0127, ERP-0128) and
+ * `/finance/travel-settings` (M09-19: `travel_setting:read` for finance,
+ * `travel_setting:update` for the owner).
  *
  * @remarks
  * Accounting set-up surfaces: the cost-centre master and the account
@@ -28,6 +31,7 @@ export class FinanceSetupController {
 	static plugin() {
 		const costCenters = container.resolve<CostCenterService>(COST_CENTER_SERVICE_TOKEN);
 		const rules = container.resolve<PostingRuleService>(POSTING_RULE_SERVICE_TOKEN);
+		const travel = container.resolve(TRAVEL_SETTING_SERVICE_TOKEN);
 		const ctxOf = (erp: ErpContext) => ({
 			organizationId: erp.organizationId,
 			actorUserId: erp.session.user.id,
@@ -137,6 +141,23 @@ export class FinanceSetupController {
 				{
 					erp: { permission: ['posting_rule:update'] },
 					detail: { description: 'Archives a posting rule' },
+				},
+			)
+			/* ---------------- travel settings (M09-19) ---------------- */
+			.get(
+				'/travel-settings',
+				async ({ erp }) => ok(await travel.get(erp.organizationId)),
+				{
+					erp: { permission: ['travel_setting:read'] },
+					detail: { description: 'M09-19: meal allowances in/out of town and the travel limit per category' },
+				},
+			)
+			.put(
+				'/travel-settings',
+				async ({ body, erp }) => ok(await travel.update(ctxOf(erp), travelSettingsUpdateSchema.parse(body))),
+				{
+					erp: { permission: ['travel_setting:update'] },
+					detail: { description: 'M09-19: saves the meal allowances and replaces the set of travel limits (owner)' },
 				},
 			);
 	}
