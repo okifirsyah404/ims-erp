@@ -7,6 +7,7 @@ import {
 	jakartaDayEndUtc,
 	jakartaDayStartUtc,
 	readableMeta,
+	roleLabels,
 } from '../src/lib/audit-labels';
 
 describe('Audit Log labels and filters (M12-12)', () => {
@@ -41,5 +42,11 @@ describe('Audit Log labels and filters (M12-12)', () => {
 			{ key: 'roles', value: 'finance, sales' },
 		]);
 		expect(readableMeta(null)).toEqual([]);
+	});
+
+	test('role lists read like the Users page: labels, without the base member role (M12-14-F14)', () => {
+		expect(roleLabels(['member', 'warehouse', 'sales'], 'id')).toBe('Gudang, Penjualan');
+		expect(roleLabels(['member'], 'id')).toBe('—');
+		expect(roleLabels('sales', 'id')).toBeNull();
 	});
 });

@@ -20,6 +20,8 @@ import type {
 import { memberQuerySchema } from '../../src/app/organization/contracts/organization.contract';
 import { MemberRoleNotAssignableError } from '../../src/app/organization/errors/organization.errors';
 import { OrganizationService } from '../../src/app/organization/services/organization.service';
+import { OrganizationMemberRoleAdapter } from '../../src/app/organization/adapters/organization-member-role';
+import { OrganizationMemberRoleError } from '../../src/app/user/errors/invitation.errors';
 import { AuditService, type TAuditEntry } from '../../src/app/audit/services/audit.service';
 import type { IAuditRepository } from '../../src/app/audit/contracts/audit.repository.interface';
 import type { TActor } from '../../src/app/user/services/invitation.service';
@@ -32,7 +34,7 @@ const ACTOR: TActor = {
 	userAgent: 'bun-test',
 };
 
-function makeService(memberRole = 'member,sales', options: { auditFails?: boolean } = {}) {
+function makeService(memberRole = 'member,sales', options: { auditFails?: boolean; owners?: number } = {}) {
 	const added: Array<{ roles: string[] }> = [];
 	const updated: Array<{ role: string }> = [];
 	const removed: string[] = [];
@@ -66,7 +68,11 @@ function makeService(memberRole = 'member,sales', options: { auditFails?: boolea
 			role: memberRole,
 			user: { name: 'Sari', email: 'sari@example.com', image: null },
 		}),
-		countOwners: async () => 2,
+		findMemberByUser: async (_organizationId: string, userId: string) =>
+			userId === 'u-1'
+				? { id: 'm-1', organizationId: 'org-1', userId: 'u-1', role: memberRole }
+				: null,
+		countOwners: async () => options.owners ?? 2,
 		paginateMembers: async (_organizationId: string, request: TMemberPaginationRequest) => {
 			memberQueries.push(request);
 			return { data: [], total: 0, page: request.page, limit: request.limit, totalPages: 0 };
@@ -257,5 +263,53 @@ describe('member audit (P7-1)', () => {
 			service.removeMember(new Headers(), 'org-1', 'm-1', ACTOR),
 		).resolves.toBeUndefined();
 		expect(removed).toHaveLength(1);
+	});
+});
+
+/**
+ * M12-14 UAT step 3: the Users page route (`PATCH /admin/users/:userId/roles`)
+ * goes through the organization adapter, so the last-owner guard must reach
+ * it as the user module's 409. The dev database has two owners, so this path
+ * is proven here instead of by demoting a real account.
+ */
+describe('last owner on the Users page role route (M12-14)', () => {
+	const input = (roles: string[]) => ({
+		headers: new Headers(),
+		organizationId: 'org-1',
+		userId: 'u-1',
+		roles,
+		callerRoles: OWNER.callerRoles,
+		isPlatformAdmin: false,
+		actor: ACTOR,
+	});
+
+	test('dropping owner from the only owner is refused as 409 before Better Auth is called', async () => {
+		const { service, updated, audited } = makeService('member,owner', { owners: 1 });
+		const adapter = new OrganizationMemberRoleAdapter(service);
+		const error = await adapter.updateRolesByUser(input(['sales'])).catch((e: unknown) => e);
+		expect(error).toBeInstanceOf(OrganizationMemberRoleError);
+		expect((error as OrganizationMemberRoleError).status).toBe(409);
+		expect((error as OrganizationMemberRoleError).key).toBe('organization.lastOwner');
+		expect(updated).toHaveLength(0);
+		expect(audited).toHaveLength(0);
+	});
+
+	test('the only owner keeping owner, or one of two owners stepping down, goes through', async () => {
+		const sole = makeService('member,owner', { owners: 1 });
+		await new OrganizationMemberRoleAdapter(sole.service).updateRolesByUser(input(['owner', 'sales']));
+		expect(sole.updated[0]?.role).toBe('member,owner,sales');
+
+		const two = makeService('member,owner', { owners: 2 });
+		await new OrganizationMemberRoleAdapter(two.service).updateRolesByUser(input(['sales']));
+		expect(two.updated[0]?.role).toBe('member,sales');
+	});
+
+	test('a user who is not a member is a 404, not a server error', async () => {
+		const { service } = makeService('member,sales');
+		const adapter = new OrganizationMemberRoleAdapter(service);
+		const error = await adapter
+			.updateRolesByUser({ ...input(['sales']), userId: 'u-unknown' })
+			.catch((e: unknown) => e);
+		expect((error as OrganizationMemberRoleError).status).toBe(404);
 	});
 });
