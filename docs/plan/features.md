@@ -1161,6 +1161,12 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   name, returns record condition and note, all-lost closes the borrowing,
   and late borrowings carry a badge.
 
+- ERP-0241 fixed assets after disposal (2026-12-01, **done**, branch
+  `fix/erp-0241-fixed-asset-disposed-history`): a disposed book stays in
+  Finance → Fixed assets as history (Disposed badge) instead of making the
+  whole list and fiscal report 404; the fiscal report counts it up to its
+  disposal year (decision OD10).
+
 - ERP-0240 PH-IMPOR asset import (2026-12-01, **done**, branch
   `feat/erp-0240-ph-impor-assets`): the asset register is imported from an
   Excel template, all rows or none, with each wrong row named; assets with a

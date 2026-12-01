@@ -92,10 +92,11 @@ export async function seedFixedAssetDemo(): Promise<void> {
 	const accounts = new ChartOfAccountRepository(drizzleDB);
 	const rules = new PostingRuleService(new PostingRuleRepository(drizzleDB), accounts);
 	const numbering = new FinanceNumberingService(new FinanceCodeNumberingRepository(drizzleDB), { requireDocumentCode: async () => 'DEV' } as never);
+	const journals = new JournalRepository(drizzleDB);
 	const posting = new PostingService(
 		drizzleDB,
 		accounts,
-		new JournalRepository(drizzleDB),
+		journals,
 		new AccountingPeriodRepository(drizzleDB),
 		numbering,
 		new CostCenterRepository(drizzleDB),
@@ -106,9 +107,14 @@ export async function seedFixedAssetDemo(): Promise<void> {
 		new FixedAssetBookRepository(drizzleDB),
 		new DepreciationRepository(drizzleDB),
 		{
-			// Only `capitalize` runs here; it reads the item, nothing else.
+			// Only `capitalize` runs here; it reads the item (and its view reads it again).
 			getItem: async (id: string) => {
 				const row = await itemRepository.findById(id);
+				if (!row) throw new Error(`Seed item ${id} not found`);
+				return { ...row, warehouseName: null };
+			},
+			getItemIncludingArchived: async (id: string) => {
+				const row = await itemRepository.findByIdIncludingArchived(id);
 				if (!row) throw new Error(`Seed item ${id} not found`);
 				return { ...row, warehouseName: null };
 			},
@@ -117,6 +123,7 @@ export async function seedFixedAssetDemo(): Promise<void> {
 		rules,
 		posting,
 		drizzleTransactionRunner(drizzleDB),
+		journals,
 	);
 	const counterpartAccountId = await rules.resolveAccountId(organization.id, {
 		eventType: 'finance.asset_capitalized',

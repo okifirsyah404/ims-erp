@@ -99,6 +99,17 @@ export class ItemService {
 		return withLocation;
 	}
 
+	/**
+	 * Reads an item even after it was archived, for history views such as a
+	 * disposed fixed-asset book (ERP-0241). Never use it to act on the item.
+	 */
+	async getItemIncludingArchived(id: string): Promise<TItemWithLocation> {
+		const asset = await this.itemRepository.findByIdIncludingArchived(id);
+		if (!asset) throw new ItemNotFoundError();
+		const [withLocation] = await this.withWarehouseNames([asset]);
+		return withLocation;
+	}
+
 	/** Item kinds (the former sset_types lookup, now a closed vocabulary). */
 	listKinds(): readonly ItemKind[] {
 		return ITEM_KINDS;

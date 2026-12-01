@@ -56,6 +56,53 @@ Terlambat on an overdue borrowing.
 
 **Next.** B-35 (task notifications, Dafrin).
 
+## 2026-12-01 - Fixed assets after disposal: disposed book shown as history (ERP-0241)
+
+**Scope.** Bug since ERP-0145, logged out of scope in the 2026-12-01 browser
+UAT (`uat/M06-3.md`, `uat/M06-14.md`). Branch
+`fix/erp-0241-fixed-asset-disposed-history` from `main` `529d4ac3`.
+Decision OD10 (Oki, 2026-12-01): a disposed book is shown as history, not
+hidden. No schema change: `docs/database/` reviewed and unchanged. No route,
+guard or locale change.
+
+**Cause.** `DisposalService.execute` calls `FixedAssetService.postDisposal`
+(book `status: 'disposed'`) and then soft-deletes the item.
+`FixedAssetService.view()` read the item with `ItemService.getItem`, which
+refuses archived items, so `list()` and `fiscalReport()` threw
+`ItemNotFoundError` (404 "Aset tidak ditemukan") for the whole list.
+
+**Changes.**
+- Inventory: `IItemRepository.findByIdIncludingArchived` and
+  `ItemService.getItemIncludingArchived` (history views only; actions keep
+  `getItem`). Finance reads it through the service token, not the
+  repository.
+- `FixedAssetService.view()` uses it; `fiscalReport()` skips a disposed
+  book for years after the year of its disposal journal
+  (`IJournalRepository.findEntryById`, finance-owned).
+- `fixed-asset-demo.seeder.ts` builds the service by hand: the item fake
+  gains the new read, and the journal repository is passed.
+- Test `fixed-assets.test.ts`: the item fake now refuses archived items
+  like the real `getItem`; new case "ERP-0241" (list and 2026 report after
+  disposal, 2027 report without the disposed asset).
+
+**Checks.**
+- `cd apps/backend && bun test test/finance/fixed-assets.test.ts`: 10 pass.
+- `cd apps/backend && bun test`: 2038 pass, 0 fail (needs `apps/backend/.env`;
+  without it the suite fails on env validation).
+- `cd apps/backend && bunx tsc --noEmit`: clean. `bun run lint` (backend):
+  0 errors.
+
+**UAT** `docs/adjustment/5-pengerjaan/uat/ERP-0241.md` 3/3 Valid: on the
+local DB where `AST-SEED-004` was disposed, this branch (backend :3011,
+web-admin :5174) shows the list with AST-SEED-004 "Disposed" and the fiscal
+report (2026 with it, 2027 without); `main` on :3001 still answers 404.
+
+**Not done.** Fiscal treatment of the disposal itself (remaining fiscal book
+value as loss/gain in the disposal year) is not modelled.
+
+**Next.** As before: PH-PINJAM, PH-WA, PH-DASBOR are waiting on their
+dependencies.
+
 ## 2026-12-01 - Browser UAT of Oki's tasks not yet seen in a browser (docs + one UI fix)
 
 **Scope.** Branch `docs/uat-browser-oki-2026-12-01` from `main` `05aaef52`;
