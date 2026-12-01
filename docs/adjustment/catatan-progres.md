@@ -3827,3 +3827,8 @@ lolos.
 - **Berikutnya:** M11-5 (layar dan service investor, request, penarikan,
   angsuran). Pertanyaan terbuka: Bella (akun), Aqim (angka awal pengaturan,
   aturan margin dana proyek).
+- **Yang masih terbuka** dicatat sebagai M11-4-O1..O8 di `uat/M11-4.md`:
+  tinjauan ADR-0033 dan `percentOf` di PR (Dafrin/Oki), UAT browser tidak
+  dijalankan (dicatat), akun usulan (Bella), angka awal pengaturan, aturan
+  margin dana proyek, data investor sungguhan dan laporan yang dipublikasikan
+  (Aqim), kontrak margin proyek dari modul `project` (Dafrin).

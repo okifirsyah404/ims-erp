@@ -109,6 +109,13 @@ withdrawals, loan installments) on this schema; Bella confirms the four
 accounts; Aqim confirms the starting settings and the project-fund margin
 rule (M11-6).
 
+**Open items** (recorded 2026-12-02 as M11-4-O1..O8 in `uat/M11-4.md`):
+ADR-0033 review and the shared `percentOf` review in the PR (Dafrin/Oki); no
+browser UAT (noted by instruction); proposed accounts (Bella); starting
+profit-sharing settings, project-fund margin rule, real investor data and
+the published report content (Aqim); project margin contract from the
+`project` module (Dafrin).
+
 ## 2026-12-02 - M09-19 travel costs: advance settlement, receipts, claims, limits (ERP-0246)
 
 **Scope.** Oki task M09-19 (BP-1..BP-6). Branch

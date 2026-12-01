@@ -2087,7 +2087,7 @@ Laporkan hanya: file yang diubah dan hasil test.
 - [x] Locale `en`/`id` + teks bantuan RF-28–RF-34 (label dan teks bantuan peran posting baru; belum ada layar investor)
 - [x] Seeder diperbarui dan dijalankan dua kali (A-10): run 1 2/4/6/12/1, run 2 semua 0
 - [x] Cek otomatis hijau (typecheck 6/6 + web-admin tsc, lint 0 error, test backend 2100; `validate-dbml` OK)
-- [ ] UAT [`uat/M11-4.md`](uat/M11-4.md) Valid semua, perbaikan tertutup (langkah 1 tinjauan PR)
+- [ ] UAT [`uat/M11-4.md`](uat/M11-4.md) Valid semua, perbaikan tertutup (langkah 1 tinjauan PR; butir terbuka M11-4-O1..O8 di file UAT: tinjauan ADR-0033 dan `percentOf` (Dafrin), akun usulan (Bella), angka awal pengaturan, aturan margin dana proyek, data investor sungguhan (Aqim), kontrak margin proyek (Dafrin))
 - [x] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
 - [ ] PR di-merge ke `main`: #…
 
