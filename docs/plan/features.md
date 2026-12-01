@@ -1157,6 +1157,11 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   with each wrong row named; the AR/AP opening template is Excel too. Asset
   import follows in a second PR.
 
+- ERP-0238 PH-LAPHARIAN daily report card (2026-12-01, **done**, branch
+  `feat/erp-0238-ph-lapharian`): the portal home shows whether today's
+  daily report is filed (and when), with a button to fill it, and the missed
+  days that can still be caught up.
+
 - ERP-0237 PK-10 portal menu per employee (2026-12-01, **done**, branch
   `feat/erp-0237-pk-10-portal-menu`): freelancers see no leave, overtime,
   schedule or payslips but their wage recap; the advance menu appears only
