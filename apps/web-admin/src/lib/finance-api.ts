@@ -422,6 +422,7 @@ export const POSTING_ROLES = [
 	'fixed_asset',
 	'accumulated_depreciation',
 	'depreciation_expense',
+	'capitalization_counterpart',
 	'bad_debt_allowance',
 	'bad_debt_expense',
 	'retained_earnings',
@@ -1772,8 +1773,26 @@ export function setFiscalGroup(itemId: string, fiscalGroup: TFiscalGroup | null)
 	return sendData<TFixedAsset>(`/finance/fixed-assets/${itemId}/fiscal-group`, 'PATCH', { fiscalGroup });
 }
 
+/** Why the monthly run left a register item out (backend `TDepreciationRunSkip`). */
+export type TDepreciationRunSkip = {
+	itemId: string;
+	itemCode: string;
+	itemName: string;
+	reason: 'no_useful_life' | 'method_none' | 'fully_depreciated' | 'acquired_after_period';
+};
+
+/** Outcome of one monthly run, the one depreciation path (M06-14). */
+export type TDepreciationRunResult = {
+	depreciated: number;
+	capitalized: number;
+	adopted: number;
+	skipped: TDepreciationRunSkip[];
+	total: number;
+	journalEntryId: string | null;
+};
+
 export function runDepreciation(year: number, month: number) {
-	return sendData<{ depreciated: number; total: number; journalEntryId: string | null }>('/finance/fixed-assets/depreciation-runs', 'POST', { year, month });
+	return sendData<TDepreciationRunResult>('/finance/fixed-assets/depreciation-runs', 'POST', { year, month });
 }
 
 /* ----------------------------- project budgets (ERP-0146) ----------------------------- */

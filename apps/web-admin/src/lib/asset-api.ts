@@ -9,7 +9,8 @@ import { queryOptions } from '@tanstack/react-query';
  * API client for the asset register: physical tool/asset units owned by the
  * inventory module (`/inventory/items*`, `/inventory/item-categories*`,
  * `/inventory/tool-sets*`, `/inventory/disposals*`) plus the finance-owned
- * depreciation log (`/finance/depreciations`).
+ * depreciation log (`/finance/depreciations`, read only: the monthly run in
+ * Finance -> Fixed assets is the one writer, M06-14).
  *
  * @remarks
  * Tenant scope comes from the caller's active organization server-side.
@@ -512,17 +513,6 @@ export function assetDepreciationsQueryOptions(itemId: string) {
 			getDataPaginated<TAssetDepreciation>(
 				`/finance/depreciations?${search.toString()}`,
 			),
-	});
-}
-
-/** Records one period's entry; idempotent per item and period (D14). */
-export function recordDepreciation(
-	itemId: string,
-	input: { periodYear: number; periodMonth: number; depreciationAmount: number },
-) {
-	return sendData<TAssetDepreciation>('/finance/depreciations', 'POST', {
-		itemId,
-		...input,
 	});
 }
 

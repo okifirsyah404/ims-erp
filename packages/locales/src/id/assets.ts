@@ -16,7 +16,6 @@ const assets = {
 	'register.includeArchived': 'Sertakan yang diarsipkan',
 	'register.filterAllStatuses': 'Semua status',
 	'register.filterAllTypes': 'Semua tipe',
-	'register.code': 'Kode',
 	'register.name': 'Nama',
 	'register.status': 'Status',
 	'register.condition': 'Kondisi',
@@ -36,6 +35,9 @@ const assets = {
 	'detail.conditionChecks': 'Pemeriksaan kondisi',
 	'detail.maintenances': 'Catatan servis',
 	'detail.depreciations': 'Penyusutan',
+	'detail.depreciationsHint':
+		'Hanya dibaca. Penyusutan punya satu jalur: Keuangan menjalankannya setiap bulan untuk semua aset dan jurnalnya ikut terposting.',
+	'detail.openFixedAssets': 'Buka Keuangan → Aset tetap',
 	'detail.documents': 'Dokumen',
 	'detail.noHistory': 'Belum ada catatan.',
 	'detail.borrow': 'Pinjamkan',
@@ -108,18 +110,6 @@ const assets = {
 	'service.date': 'Tanggal',
 	'service.cost': 'Biaya',
 	'service.status': 'Status',
-
-	// Depreciation page.
-	'depreciation.title': 'Penyusutan',
-	'depreciation.description':
-		'Entri penyusutan bulanan manual (log gaya keuangan).',
-	'depreciation.empty': 'Belum ada entri penyusutan.',
-	'depreciation.emptyTitle': 'Belum ada apa pun di sini',
-	'depreciation.period': 'Periode',
-	'depreciation.record': 'Catat entri',
-	'depreciation.periodYear': 'Tahun',
-	'depreciation.periodMonth': 'Bulan',
-	'depreciation.depreciationAmount': 'Jumlah penyusutan',
 
 	// Tool sets page.
 	'toolSets.title': 'Set Perkakas',
@@ -212,7 +202,6 @@ const assets = {
 	'deactivated': 'Aset dinonaktifkan.',
 	'reactivated': 'Aset diaktifkan kembali.',
 	'archived': 'Aset diarsipkan.',
-	'depreciated': 'Penyusutan dicatat.',
 	'serviced': 'Catatan servis disimpan.',
 	'disposalRequested': 'Penghapusan diajukan.',
 // Borrowing (S4)

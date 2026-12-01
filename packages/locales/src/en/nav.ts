@@ -61,7 +61,6 @@ const nav = {
 	'item.assetCategories': 'Asset Categories',
 	'item.toolSets': 'Tool Sets',
 	'item.disposals': 'Disposals',
-	'item.depreciation': 'Depreciation',
 	'item.projects': 'Projects',
 	'item.tickets': 'Tickets',
 	'item.warranty': 'Warranty',
@@ -170,6 +169,7 @@ const nav = {
 	'hint.taxWithholding': 'Tax withheld on payments, with Coretax data',
 	'hint.taxPph21': 'PTKP, TER and Pasal 17 tables used by payroll',
 	'hint.taxCorrections': 'Signed corrections and evidence for verified tax records',
+	'hint.fixedAssets': 'Capitalize assets and run the monthly depreciation that posts the journal',
 } as const;
 
 export default nav;

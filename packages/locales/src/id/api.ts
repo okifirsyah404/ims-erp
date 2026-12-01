@@ -297,8 +297,6 @@ const api: Record<keyof typeof en, string> = {
 		'Aset tidak dapat ditempatkan pada status saat ini',
 	'assets.transferBlocked':
 		'Aset tidak dapat dipindahkan pada status saat ini',
-	'assets.periodAlreadyDepreciated':
-		'Aset ini sudah memiliki entri penyusutan untuk {{period}}',
 	'assets.depreciationExceedsBookValue':
 		'Penyusutan tidak boleh melebihi nilai buku tersisa',
 	'assets.toolSetNotEmpty':

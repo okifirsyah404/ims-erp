@@ -48,6 +48,9 @@ export const POSTING_ROLES = [
 	'fixed_asset',
 	'accumulated_depreciation',
 	'depreciation_expense',
+	// M06-14: credit side of the capitalization the monthly run posts for a
+	// register item that has no fixed-asset book yet.
+	'capitalization_counterpart',
 	'bad_debt_allowance',
 	// M09-8 (OB10): approved receivable write-offs post straight to expense.
 	'bad_debt_expense',
@@ -145,6 +148,7 @@ export const DEFAULT_POSTING_RULE_CODES: Partial<Record<TPostingRole, string>> =
 	depreciation_expense: '6-2500',
 	fixed_asset: '1-2110',
 	accumulated_depreciation: '1-2210',
+	capitalization_counterpart: '3-1000',
 	bad_debt_allowance: '1-1390',
 	bad_debt_expense: '6-2600',
 	retained_earnings: '3-2000',

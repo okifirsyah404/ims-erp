@@ -12,6 +12,103 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-01 - M06-14 one depreciation path (ERP-0228) - browser UAT not run
+
+**Scope.** Oki's task M06-14 (KF-A1), done by Dafrin with AI. Branch
+`feat/erp-0228-m06-14-one-depreciation-path` from `origin/main`
+(`ae707cf4`). ERP-0228 was the next free number (ERP-0224 is held by the
+open M12-16 PR, ERP-0226 is reserved for M06-15). Gate 2: an 18-question
+grill on 2026-12-01 with programmer B. Its answers are in `catatan-progres.md`
+and the peta kode entry. Several answers differ from the entry's first
+design: the Assets -> Depreciation page and menu are removed, and the run
+covers every register item, capitalizing the ones without a book. K12 (one
+organization) was checked and needs no change.
+
+**Gate 1 / docs/database.** Read `docs.dbml` for finance
+`asset_depreciations` and `fixed_asset_books`, and inventory `items` and
+`item_categories`; the rest of `docs/database/` was skipped (no column,
+index, constraint or cross-module link changes). Only the table Notes of
+those two finance tables changed (one path; adoption of entries without a
+journal; the run capitalizes items without a book). No migration. The new
+posting role `capitalization_counterpart` is application-guarded (no DB
+check).
+
+**Changes.**
+- finance: `POST /finance/depreciations` removed. Also removed:
+  `DepreciationService.record`, `depreciationCreateSchema`, and
+  `errors/depreciation.errors.ts` with the `api` key
+  `assets.periodAlreadyDepreciated`. `DepreciationService` now only lists.
+  `FixedAssetService.runMonth` reads `ItemService.listDepreciable`. An item
+  without a book is capitalized in the run: the journal is dated the end of
+  the run month (Dr fixed asset by kind / Cr `capitalization_counterpart`,
+  default 3-1000), and the book's `capitalizedOn` is the acquisition date or,
+  without one, the end of the month. Useful life falls back to the category
+  default; items left out are returned in `skipped` with a reason
+  (`no_useful_life`, `method_none`, `fully_depreciated`,
+  `acquired_after_period`). An entry of the month without a journal is
+  adopted into the run journal and stamped (`setJournalEntry`) without moving
+  the book value again. The result is now `{ depreciated, capitalized,
+  adopted, skipped, total, journalEntryId }`.
+- inventory: `IItemRepository.listDepreciable` / `ItemService.listDepreciable`
+  return live items with cost > 0, not disposed or lost, joined with their
+  category defaults.
+- web-admin: `asset-depreciation-list.tsx` and route
+  `_authed/assets/depreciation/` deleted, `routeTree.gen.ts` regenerated
+  (`vite build`), menu entry removed. The depreciation history on the asset
+  detail page is read-only and has a help line and a link to Finance -> Fixed
+  assets. The Fixed assets page shows the run rules (RF-31) and a result card
+  listing skipped assets; the menu has a hint (RF-28); the posting rules page
+  gets the new role and its hint. `recordDepreciation` removed;
+  `TDepreciationRunResult` added.
+- Locales en/id: dead keys removed (`assets` `depreciation.*`,
+  `depreciated`, `register.code`; `nav` `item.depreciation`; `api`
+  `assets.periodAlreadyDepreciated`). New keys: `assets:detail.depreciationsHint`
+  and `openFixedAssets`, `nav:hint.fixedAssets`, `finance:fixedAssets.run*`
+  and `skip*`, `postingRules.role(Hint).capitalization_counterpart`.
+  `locale-dead-keys.test.ts` declares the dynamic prefix
+  `finance:fixedAssets.skip.`.
+- Seeders (A-10): the new `fixed-asset-demo.seeder.ts` builds the posting
+  chain by hand and capitalizes `AST-SEED-006` on 2026-11-01 (fiscal group
+  1), anchored on the live book. Categories TOOLS/EQUIP get default useful
+  lives of 48/60 months, and AST-SEED-006 its own 60. Fixed a defect found in
+  the M06-3 cost correction: on every seed it reset `book_value` to the cost.
+  It now runs only when the cost differs, and the book value becomes cost
+  minus accumulated depreciation.
+- Docs: `role-permission.md` regenerated (852 -> 851 routes). In
+  `menu-dan-form-per-role.md`, the Depreciation menu row and the manual form
+  row are struck through. Peta kode entry updated with the extra files.
+
+**Checks.**
+- `bun test test/finance/fixed-assets.test.ts test/unit/finance-depreciation-gateway.test.ts`: 16 pass.
+- `bun docs/database/gen-logical-references.ts`, then
+  `bun docs/database/validate-dbml.ts`: OK (0 drizzle parity drift, 0 column
+  parity drift).
+- `bun docs/architecture/gen-role-permission.ts`: 851 routes.
+- `bun run typecheck` (root, 6/6) and
+  `bunx tsc -p tsconfig.app.json --noEmit` (web-admin): clean.
+- `bun run lint`: 0 errors (7/7). Remaining warnings are older ones.
+- `bun run test` (root, 8/8): backend 1960, web-admin 269, locales 110,
+  portal 70, landing 25, employee 7, react-email 6; all pass.
+- Throwaway database `ims_erp_m0614_tmp` on the dev Postgres (:15432),
+  created, then dropped with `DROP DATABASE ... WITH (FORCE)`.
+  `bun run drizzle:migrate` OK. Seed 1 logged
+  `Fixed asset demo seeded inserted: 1`; seed 2 `inserted: 0`. A scratch probe
+  outside the repo ran `runMonth(2026, 11)` through the real repositories:
+  5 depreciated, 4 capitalized, total 35,937,300 sen. A rerun posted nothing.
+  SQL: 0 entries without a journal; both journals balance; the lost
+  AST-SEED-003 was left out. Seed 3 after the run left every book value
+  unchanged.
+- The fresh worktree needed `bun install` and a local `apps/backend/.env`
+  (copied, gitignored, not committed, values not printed).
+
+**UAT** `docs/adjustment/5-pengerjaan/uat/M06-14.md`: step 3 (seeder) is
+Valid on the throwaway database. Steps 1, 2, 4 and 5 have automated
+evidence only; **browser not run** on request. Peta kode stays 🔄, and
+becomes 🧪 after merge until the browser steps are Valid.
+
+**Next.** Browser UAT of M06-14 steps 1, 2, 4 and 5; then M06-15
+(ERP-0226).
+
 ## 2026-12-01 - M06-6 borrowed assets cannot be deactivated or disposed of (ERP-0227)
 
 **Scope.** Oki's task M06-6 (OD6), PR #233. Numbered ERP-0227: ERP-0225 was taken by M06-3 (#234) and ERP-0226 is reserved for M06-15; the branch name keeps the old number. Branch

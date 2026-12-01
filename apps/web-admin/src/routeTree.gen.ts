@@ -50,7 +50,6 @@ import { Route as AuthedAssetsBorrowingsIndexRouteImport } from './routes/_authe
 import { Route as AuthedAssetsBorrowingsBorrowingIdRouteImport } from './routes/_authed/assets/borrowings/$borrowingId'
 import { Route as AuthedAssetsBorrowingsNewRouteImport } from './routes/_authed/assets/borrowings/new'
 import { Route as AuthedAssetsCategoriesIndexRouteImport } from './routes/_authed/assets/categories/index'
-import { Route as AuthedAssetsDepreciationIndexRouteImport } from './routes/_authed/assets/depreciation/index'
 import { Route as AuthedAssetsDisposalsIndexRouteImport } from './routes/_authed/assets/disposals/index'
 import { Route as AuthedAssetsRegisterIndexRouteImport } from './routes/_authed/assets/register/index'
 import { Route as AuthedAssetsRegisterAssetIdRouteImport } from './routes/_authed/assets/register/$assetId'
@@ -395,12 +394,6 @@ const AuthedAssetsCategoriesIndexRoute =
   AuthedAssetsCategoriesIndexRouteImport.update({
     id: '/assets/categories/',
     path: '/assets/categories/',
-    getParentRoute: () => AuthedRoute,
-  } as any)
-const AuthedAssetsDepreciationIndexRoute =
-  AuthedAssetsDepreciationIndexRouteImport.update({
-    id: '/assets/depreciation/',
-    path: '/assets/depreciation/',
     getParentRoute: () => AuthedRoute,
   } as any)
 const AuthedAssetsDisposalsIndexRoute =
@@ -1248,7 +1241,6 @@ export interface FileRoutesByFullPath {
   '/admin/users/': typeof AuthedAdminUsersIndexRoute
   '/assets/borrowings/': typeof AuthedAssetsBorrowingsIndexRoute
   '/assets/categories/': typeof AuthedAssetsCategoriesIndexRoute
-  '/assets/depreciation/': typeof AuthedAssetsDepreciationIndexRoute
   '/assets/disposals/': typeof AuthedAssetsDisposalsIndexRoute
   '/assets/register/': typeof AuthedAssetsRegisterIndexRoute
   '/assets/service-records/': typeof AuthedAssetsServiceRecordsIndexRoute
@@ -1423,7 +1415,6 @@ export interface FileRoutesByTo {
   '/admin/users': typeof AuthedAdminUsersIndexRoute
   '/assets/borrowings': typeof AuthedAssetsBorrowingsIndexRoute
   '/assets/categories': typeof AuthedAssetsCategoriesIndexRoute
-  '/assets/depreciation': typeof AuthedAssetsDepreciationIndexRoute
   '/assets/disposals': typeof AuthedAssetsDisposalsIndexRoute
   '/assets/register': typeof AuthedAssetsRegisterIndexRoute
   '/assets/service-records': typeof AuthedAssetsServiceRecordsIndexRoute
@@ -1600,7 +1591,6 @@ export interface FileRoutesById {
   '/_authed/admin/users/': typeof AuthedAdminUsersIndexRoute
   '/_authed/assets/borrowings/': typeof AuthedAssetsBorrowingsIndexRoute
   '/_authed/assets/categories/': typeof AuthedAssetsCategoriesIndexRoute
-  '/_authed/assets/depreciation/': typeof AuthedAssetsDepreciationIndexRoute
   '/_authed/assets/disposals/': typeof AuthedAssetsDisposalsIndexRoute
   '/_authed/assets/register/': typeof AuthedAssetsRegisterIndexRoute
   '/_authed/assets/service-records/': typeof AuthedAssetsServiceRecordsIndexRoute
@@ -1777,7 +1767,6 @@ export interface FileRouteTypes {
     | '/admin/users/'
     | '/assets/borrowings/'
     | '/assets/categories/'
-    | '/assets/depreciation/'
     | '/assets/disposals/'
     | '/assets/register/'
     | '/assets/service-records/'
@@ -1952,7 +1941,6 @@ export interface FileRouteTypes {
     | '/admin/users'
     | '/assets/borrowings'
     | '/assets/categories'
-    | '/assets/depreciation'
     | '/assets/disposals'
     | '/assets/register'
     | '/assets/service-records'
@@ -2128,7 +2116,6 @@ export interface FileRouteTypes {
     | '/_authed/admin/users/'
     | '/_authed/assets/borrowings/'
     | '/_authed/assets/categories/'
-    | '/_authed/assets/depreciation/'
     | '/_authed/assets/disposals/'
     | '/_authed/assets/register/'
     | '/_authed/assets/service-records/'
@@ -2534,13 +2521,6 @@ declare module '@tanstack/react-router' {
       path: '/assets/categories'
       fullPath: '/assets/categories/'
       preLoaderRoute: typeof AuthedAssetsCategoriesIndexRouteImport
-      parentRoute: typeof AuthedRoute
-    }
-    '/_authed/assets/depreciation/': {
-      id: '/_authed/assets/depreciation/'
-      path: '/assets/depreciation'
-      fullPath: '/assets/depreciation/'
-      preLoaderRoute: typeof AuthedAssetsDepreciationIndexRouteImport
       parentRoute: typeof AuthedRoute
     }
     '/_authed/assets/disposals/': {
@@ -3557,7 +3537,6 @@ interface AuthedRouteChildren {
   AuthedSubscriptionContractIdEditRoute: typeof AuthedSubscriptionContractIdEditRoute
   AuthedAssetsBorrowingsIndexRoute: typeof AuthedAssetsBorrowingsIndexRoute
   AuthedAssetsCategoriesIndexRoute: typeof AuthedAssetsCategoriesIndexRoute
-  AuthedAssetsDepreciationIndexRoute: typeof AuthedAssetsDepreciationIndexRoute
   AuthedAssetsDisposalsIndexRoute: typeof AuthedAssetsDisposalsIndexRoute
   AuthedAssetsRegisterIndexRoute: typeof AuthedAssetsRegisterIndexRoute
   AuthedAssetsServiceRecordsIndexRoute: typeof AuthedAssetsServiceRecordsIndexRoute
@@ -3730,7 +3709,6 @@ const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedSubscriptionContractIdEditRoute: AuthedSubscriptionContractIdEditRoute,
   AuthedAssetsBorrowingsIndexRoute: AuthedAssetsBorrowingsIndexRoute,
   AuthedAssetsCategoriesIndexRoute: AuthedAssetsCategoriesIndexRoute,
-  AuthedAssetsDepreciationIndexRoute: AuthedAssetsDepreciationIndexRoute,
   AuthedAssetsDisposalsIndexRoute: AuthedAssetsDisposalsIndexRoute,
   AuthedAssetsRegisterIndexRoute: AuthedAssetsRegisterIndexRoute,
   AuthedAssetsServiceRecordsIndexRoute: AuthedAssetsServiceRecordsIndexRoute,

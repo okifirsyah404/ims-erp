@@ -3583,11 +3583,11 @@ Table finance.asset_depreciations {
   closing_book_value bigint [not null, default: 0]
   currency_code varchar(3) [not null, default: 'IDR']
   calculated_at bigint
-  journal_entry_id uuid [note: "Same-schema reference to finance.journal_entries.id."]
+  journal_entry_id uuid [note: "Same-schema reference to finance.journal_entries.id. Set by the monthly run; a row without it (legacy manual entry, removed in M06-14) is adopted into the next run of its month and stamped."]
   created_at bigint [not null]
   updated_at bigint [not null]
   deleted_at bigint
-  Note: "Monthly depreciation run of an item - the audit trail of the book value. Moved here from the assets schema; items.book_value and accumulated_depreciation are written only through InventoryItemService.applyDepreciation() called by finance."
+  Note: "Monthly depreciation run of an item - the audit trail of the book value. Moved here from the assets schema; items.book_value and accumulated_depreciation are written only through InventoryItemService.applyDepreciation() called by finance. One path only (M06-14): rows are written by the monthly run (FixedAssetService.runMonth), which posts the journal; there is no manual entry."
   Indexes {
     (item_id, period_year, period_month) [unique, name: 'asset_depreciations_period_uq']
     period_year [name: 'asset_depreciations_period_year_idx']
@@ -3616,7 +3616,7 @@ Table finance.fixed_asset_books {
   created_at bigint [not null]
   updated_at bigint [not null]
   deleted_at bigint
-  Note: "Finance's book of a capitalized fixed asset (ERP-0145): links an inventory item to its capitalization and disposal journals and its fiscal group. Only capitalized items enter the monthly depreciation run (Dr Beban Penyusutan / Cr Akumulasi Penyusutan by item kind)."
+  Note: "Finance's book of a capitalized fixed asset (ERP-0145): links an inventory item to its capitalization and disposal journals and its fiscal group. The monthly depreciation run covers every register item (acquisition cost > 0, not disposed or lost): an item without a book is capitalized by the run first (counterpart: posting role capitalization_counterpart, M06-14), then depreciated (Dr Beban Penyusutan / Cr Akumulasi Penyusutan by item kind)."
   Indexes {
     (organization_id, item_id) [unique, name: 'fixed_asset_books_item_uq', note: 'WHERE deleted_at IS NULL']
     status [name: 'fixed_asset_books_status_idx']

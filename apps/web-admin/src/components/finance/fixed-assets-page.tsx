@@ -31,6 +31,7 @@ import {
 	fixedAssetsQueryOptions,
 	runDepreciation,
 	setFiscalGroup,
+	type TDepreciationRunResult,
 	type TFiscalGroup,
 } from '@/lib/finance-api';
 import { formatAmount } from '@/lib/format';
@@ -44,7 +45,9 @@ const NONE = 'none';
 /**
  * `/finance/fixed-assets` (ERP-0145): capitalized inventory items with their
  * book, the monthly depreciation run, and the fiscal (UU PPh Pasal 11)
- * report. The physical asset register stays in inventory.
+ * report. The physical asset register stays in inventory. The run is the
+ * one depreciation path (M06-14): it capitalizes register items without a
+ * book, posts the journal, and lists every asset it left out.
  */
 export function FixedAssetsPage() {
 	const { t } = useTranslation(['finance', 'common']);
@@ -57,13 +60,18 @@ export function FixedAssetsPage() {
 	const [reportYear, setReportYear] = useState(String(now.getFullYear()));
 	const report = useQuery(fiscalReportQueryOptions(Number(reportYear) || now.getFullYear()));
 	const [capitalizing, setCapitalizing] = useState(false);
+	const [lastRun, setLastRun] = useState<{ period: string; result: TDepreciationRunResult } | null>(null);
 	const refresh = () => queryClient.invalidateQueries({ queryKey: ['finance', 'fixed-assets'] });
 
 	const run = useMutation({
 		mutationFn: () => runDepreciation(Number(year), Number(month)),
 		onSuccess: (result) => {
 			toast.success(t('finance:fixedAssets.runDone', { count: result.depreciated, total: money(result.total) }));
+			setLastRun({ period: `${year}-${month.padStart(2, '0')}`, result });
 			void refresh();
+			// The run may capitalize register items and moves their book value.
+			void queryClient.invalidateQueries({ queryKey: ['assets'] });
+			void queryClient.invalidateQueries({ queryKey: ['asset-depreciations'] });
 		},
 		onError: (error: Error) => toast.error(error.message),
 	});
@@ -83,16 +91,22 @@ export function FixedAssetsPage() {
 					<p className='text-sm text-muted-foreground'>{t('finance:fixedAssets.description')}</p>
 				</div>
 				{canPost ? (
-					<div className='flex flex-wrap items-center gap-2'>
-						<Input className='w-20' aria-label={t('finance:fixedAssets.year')} value={year} onChange={(event) => setYear(event.target.value)} />
-						<Input className='w-14' aria-label={t('finance:fixedAssets.month')} value={month} onChange={(event) => setMonth(event.target.value)} />
-						<Button variant='outline' disabled={run.isPending} onClick={() => run.mutate()}>
-							{t('finance:fixedAssets.run')}
-						</Button>
-						<Button onClick={() => setCapitalizing(true)}>{t('finance:fixedAssets.capitalize')}</Button>
+					<div className='flex max-w-xl flex-col items-end gap-1'>
+						<div className='flex flex-wrap items-center gap-2'>
+							<Input className='w-20' aria-label={t('finance:fixedAssets.year')} value={year} onChange={(event) => setYear(event.target.value)} />
+							<Input className='w-14' aria-label={t('finance:fixedAssets.month')} value={month} onChange={(event) => setMonth(event.target.value)} />
+							<Button variant='outline' disabled={run.isPending} onClick={() => run.mutate()}>
+								{t('finance:fixedAssets.run')}
+							</Button>
+							<Button onClick={() => setCapitalizing(true)}>{t('finance:fixedAssets.capitalize')}</Button>
+						</div>
+						{/* RF-31: the run's rules, shown before it is used. */}
+						<p className='text-right text-xs text-muted-foreground'>{t('finance:fixedAssets.runHint')}</p>
 					</div>
 				) : null}
 			</div>
+
+			{lastRun ? <RunResultCard period={lastRun.period} result={lastRun.result} /> : null}
 
 			<Card>
 				<CardHeader>
@@ -197,6 +211,57 @@ export function FixedAssetsPage() {
 
 			{capitalizing ? <CapitalizeDialog onClose={() => setCapitalizing(false)} onSaved={refresh} /> : null}
 		</div>
+	);
+}
+
+/**
+ * Outcome of the last run (M06-14): what was depreciated, capitalized and
+ * adopted, and every asset left out with its reason, so none is skipped
+ * silently.
+ */
+function RunResultCard({ period, result }: { period: string; result: TDepreciationRunResult }) {
+	const { t } = useTranslation(['finance', 'common']);
+	const posted = result.journalEntryId !== null;
+	return (
+		<Card>
+			<CardHeader>
+				<CardTitle>{t('finance:fixedAssets.runResultTitle', { period })}</CardTitle>
+				<CardDescription>
+					{posted
+						? t('finance:fixedAssets.runSummary', {
+								depreciated: result.depreciated,
+								capitalized: result.capitalized,
+								adopted: result.adopted,
+								total: money(result.total),
+							})
+						: t('finance:fixedAssets.runNothing')}
+				</CardDescription>
+			</CardHeader>
+			{result.skipped.length > 0 ? (
+				<CardContent className='flex flex-col gap-2'>
+					<p className='text-sm font-medium'>{t('finance:fixedAssets.skippedTitle', { count: result.skipped.length })}</p>
+					<p className='text-xs text-muted-foreground'>{t('finance:fixedAssets.skippedHint')}</p>
+					<Table>
+						<TableHeader>
+							<TableRow>
+								<TableHead>{t('finance:common.code')}</TableHead>
+								<TableHead>{t('finance:fixedAssets.item')}</TableHead>
+								<TableHead>{t('finance:fixedAssets.reason')}</TableHead>
+							</TableRow>
+						</TableHeader>
+						<TableBody>
+							{result.skipped.map((row) => (
+								<TableRow key={row.itemId}>
+									<TableCell className='font-mono text-xs'>{row.itemCode}</TableCell>
+									<TableCell>{row.itemName}</TableCell>
+									<TableCell>{t(`finance:fixedAssets.skip.${row.reason}`)}</TableCell>
+								</TableRow>
+							))}
+						</TableBody>
+					</Table>
+				</CardContent>
+			) : null}
+		</Card>
 	);
 }
 
