@@ -55,6 +55,8 @@ belum Valid semua) · ✅ Selesai (sudah di `main` dan UAT Valid semua) ·
 Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 2026-11-29 dari riwayat merge dan file `uat/`.
 
+**Ringkasan 2026-12-01 (UAT browser M09-15):** ✅ 7 dari 47 · 🧪 3 · 🔄 12 · ⬜ 24 · ❌ 1. M09-15 ✅: pindah dana CASH → BCA, keterangan bawaan, kolom Akun, lencana, penolakan saldo dan hak akses dilihat di browser.
+
 **Ringkasan 2026-12-01 (M09-18, setelah sinkron dengan M09-15/M09-16 di `main`):** ✅ 6 dari 47 · 🧪 3 · 🔄 13 · ⬜ 24 · ❌ 1. M09-18 (ERP-0231; ERP-0229/0230 dipakai M09-15/M09-16) kode, test, migrasi, seeder dan dokumen selesai: Bella membayar upah freelance dari rekap B-45 dalam satu klik (tabel HR `freelance_wages`/`freelance_wage_days`, jurnal akrual 5-1500/2-1610, biaya proyek kategori `labor`, pembayaran `freelance_wage` dieksekusi), Batalkan membalik semuanya, portal "Rekap upah"; UAT Valid lewat test + database sekali pakai, browser tidak dijalankan atas permintaan.
 **Ringkasan 2026-12-01 (M09-16):** ✅ 6 dari 47 · 🧪 3 · 🔄 12 · ⬜ 25 · ❌ 1. M09-16 (ERP-0230; ERP-0229 dipakai M09-15) kode, test, seeder dan dokumen selesai, sudah disinkronkan dengan M09-15 di `main`: mutasi kas/bank manual dibatalkan dengan alasan (Dibatalkan, jurnal pembalik, saldo kembali, audit); pindah dana dibatalkan sebagai satu pasangan (Q19); mutasi dokumen lain diarahkan ke sumbernya; hak baru `cash_bank:reverse`; semua rute kas/bank pindah ke `/finance/cash-banks/*`; belum UAT browser (atas arahan Oki).
 
@@ -94,7 +96,7 @@ Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 | 8 | [M12-15](#m12-15-atur-ulang-kata-sandi-oleh-admin-tinggi-kf-r3) | ~~Atur ulang kata sandi oleh admin~~ **Dibatalkan 29/11 (Oki)** | — | — (tidak dikerjakan) | ❌ Dibatalkan |
 | 9 | [PH-MASUK](#ph-masuk-halaman-masuk-tanpa-google-pesan-nonaktif-tinggi-k13-oa3-oa14) | Masuk tanpa Google, pesan nonaktif | Tinggi | — | ✅ #231 (ERP-0223) · [UAT](uat/PH-MASUK.md) |
 | 10 | [M09-2](#m09-2-pemilih-akun-berpencarian-tinggi-ob2) | Pemilih akun berpencarian | Tinggi | P7-4 | 🧪 #212 · [UAT](uat/M09-2.md) |
-| 11 | [M09-15](#m09-15-pindah-dana-antar-kasbank-tinggi-kf-k1) | Pindah dana antar kas/bank | Tinggi | M09-2 | 🔄 #236 `feat/erp-0229-m09-15-cash-transfer` (ERP-0229), kode, test dan seeder selesai, **belum UAT browser** · [UAT](uat/M09-15.md) |
+| 11 | [M09-15](#m09-15-pindah-dana-antar-kasbank-tinggi-kf-k1) | Pindah dana antar kas/bank | Tinggi | M09-2 | ✅ #236 (ERP-0229) · [UAT](uat/M09-15.md) |
 | 12 | [M09-3](#m09-3-layar-pembayaran-pemasok-tinggi-ob3) | Layar pembayaran pemasok (baru) | Tinggi | M09-2, P7-1 | 🔄 #214 `feat/erp-0213-supplier-payment` (ERP-0213) · [UAT](uat/M09-3.md) Valid semua |
 | 13 | [M09-4](#m09-4-siapkan-dan-buka-kembali-periode-tinggi-ob4-ob6-ro1-ro4) | Siapkan dan buka kembali periode | Tinggi | P7-1, P7-4 | 🔄 #215 `feat/erp-0214-period-reopen` (ERP-0214) · [UAT](uat/M09-4.md) Valid semua |
 | 14 | [M09-16](#m09-16-batalkan-transaksi-kasbank-tinggi-kf-k2) | Batalkan transaksi kas/bank | Tinggi | P7-1 | 🔄 #237 `feat/erp-0230-m09-16-cash-bank-reverse` (ERP-0230), kode dan test selesai, **belum UAT browser** · [UAT](uat/M09-16.md) |
@@ -1027,16 +1029,16 @@ Laporkan hanya: file yang diubah dan hasil test.
   2. Mutasi tampil di kedua akun dengan keterangan yang sama.
 - **Bergantung pada:** M09-2.
 
-**Progres:** 🔄 Dikerjakan · PR #236 `feat/erp-0229-m09-15-cash-transfer` (ERP-0229)
+**Progres:** ✅ Selesai · PR #236 (ERP-0229) di `main`; [`uat/M09-15.md`](uat/M09-15.md) Valid semua (UAT browser 2026-12-01)
 
 - [x] Gate 1/2 dijalankan (grill 01/12, jawaban di [`uat/M09-15.md`](uat/M09-15.md))
 - [x] Kode + test sesuai "File yang diubah"
 - [x] Locale `en`/`id` + teks bantuan RF-28–RF-34
 - [x] Seeder diperbarui dan dijalankan dua kali (A-10)
 - [x] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
-- [ ] UAT [`uat/M09-15.md`](uat/M09-15.md) Valid semua, perbaikan tertutup (Valid lewat test + DB; browser belum dijalankan atas permintaan)
+- [x] UAT [`uat/M09-15.md`](uat/M09-15.md) Valid semua, perbaikan tertutup (test + DB, lalu browser 2026-12-01)
 - [x] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
-- [ ] PR di-merge ke `main`: #…
+- [x] PR di-merge ke `main`: #236
 
 **Prompt AI (salin):**
 

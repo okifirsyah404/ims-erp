@@ -3496,3 +3496,19 @@ layar belum dilihat. Peta kode no. 23 🔄.
   1.000.000 → portal Dibayar → bayar ulang ditolak → batalkan → bayar lagi).
 - UAT browser belum dijalankan (atas permintaan); status 🔄, lalu 🧪 setelah
   merge.
+
+## 2026-12-01 - UAT browser tugas Oki yang belum diuji di browser
+
+Branch `docs/uat-browser-oki-2026-12-01` dari `main` `05aaef52`. Web-admin
+:5173 dan backend :3001 lokal. Database dev `ims_erp_local` di-reset dulu
+(`bun run drizzle:migrate-reset`, exit 0) karena tertinggal tiga migrasi
+(erp0216, erp0230, erp0231); `bun install` dijalankan karena `dinero.js`
+(M06-3) belum terpasang dan backend gagal start. Satu commit per tugas yang
+lolos.
+
+- **M09-15 ✅** Pindah dana CASH → BCA Rp 5.000.000 (25 Nov): aturan isian dan
+  "Saldo tersedia" sebelum diisi, saldo kedua akun berubah, satu jurnal
+  DR 1-1120 / CR 1-1110, dua baris berlencana Pindah dana dengan keterangan
+  bawaan `Transfer CASH → BANK-BCA`; jumlah melebihi saldo ditolak di form dan
+  server; Bilal (Penjualan) 403. Catatan: asal = tujuan lewat API ditolak
+  validasi zod dengan pesan umum (form tidak menawarkannya).

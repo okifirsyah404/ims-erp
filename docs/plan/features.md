@@ -1181,7 +1181,7 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   **Browser UAT not done** (on request). PR #237.
 
 - ERP-0229 M09-15 fund transfer between cash/bank accounts (2026-12-01,
-  **in progress**, branch `feat/erp-0229-m09-15-cash-transfer`): Finance →
+  implemented, merged in PR #236; browser UAT all Valid 2026-12-01): Finance →
   Cash & Bank → Transfer funds moves money between two cash/bank accounts
   (cash deposit, cash withdrawal, petty-cash top-up). One journal entry and a
   movement on each account are posted together. Both movements carry the same
@@ -1189,8 +1189,8 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   account. Same account, accounts on the same GL account, or an amount above
   the source balance are refused. Verified: `finance-flows.test.ts` 17,
   backend 1971, web-admin 269, locales 110, lint 0 errors, tsc,
-  `validate-dbml` OK, seed twice on a throwaway database. **Browser UAT not
-  done** (on request). PR #236.
+  `validate-dbml` OK, seed twice on a throwaway database; browser UAT 4/4
+  Valid on 2026-12-01. PR #236.
 
 - ERP-0228 M06-14 one depreciation path (2026-12-01, **in progress**,
   branch `feat/erp-0228-m06-14-one-depreciation-path`): depreciation is

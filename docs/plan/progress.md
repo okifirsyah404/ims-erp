@@ -12,6 +12,25 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-01 - Browser UAT of Oki's tasks not yet seen in a browser (docs + one UI fix)
+
+**Scope.** Branch `docs/uat-browser-oki-2026-12-01` from `main` `05aaef52`;
+one commit per task that passes. Environment: web-admin :5173, backend :3001
+(local). `bun install` (52 packages; `dinero.js` from M06-3 was missing and
+the backend failed to start); local dev database `ims_erp_local` reset with
+`bun run drizzle:migrate-reset` (exit 0; it lacked migrations erp0216,
+erp0230, erp0231). `docs/database/` reviewed and unchanged.
+
+**Results.**
+- M09-15 (ERP-0229): browser UAT 4/4 Valid. Transfer CASH → BANK-BCA
+  Rp 5,000,000 on 2026-11-25 as Aqim: field rules and "Saldo tersedia" shown
+  before input; balances 20,000,000 → 15,000,000 and 28,500,000 →
+  33,500,000; journal `0010/JE/DEV/XI/26` DR 1-1120 / CR 1-1110 500,000,000
+  sen (SQL); both legs badged, default description `Transfer CASH → BANK-BCA`;
+  amount above balance refused in the form and by the API (422); same account
+  via API refused 400 by the zod refine (generic message); Bilal (sales) 403
+  on `POST /finance/cash-banks/transfers`.
+
 ## 2026-12-01 - M09-18 freelance wage payment (ERP-0231) - browser UAT not run
 
 **Scope.** Oki's task M09-18 (KL-4). Branch
