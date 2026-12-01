@@ -1215,6 +1215,13 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   locales 110, lint 0 errors, tsc, `validate-dbml` OK. **Browser UAT not
   done** (on request).
 
+- ERP-0224 M12-16 exports and letterhead PDFs (2026-12-01, **done**, branch
+  `feat/erp-0224-m12-16-exports`): the CSV buttons on Financial Reports
+  work again (they called a path that did not exist); each statement can be
+  downloaded as a PDF with the company letterhead; the owner exports the
+  audit log and finance exports open receivables per invoice as Excel; every
+  export and report download is written to the audit log.
+
 - ERP-0223 PH-MASUK sign-in without Google (2026-12-01, **done**, branch
   `feat/erp-0223-ph-masuk`): the sign-in pages of the ERP and the employee
   portal offer email/username and password only. A deactivated account is

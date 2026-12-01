@@ -12,7 +12,7 @@ import {
 } from '@ims-erp/ui/components/card';
 import { DatePicker } from '@ims-erp/ui/components/date-picker';
 import { Field } from '@ims-erp/ui/components/field';
-import { FileSpreadsheet, Download } from 'lucide-react';
+import { FileSpreadsheet, FileText, Download } from 'lucide-react';
 import { useState } from 'react';
 import { FieldLabel } from '@/components/form/field-label';
 import { EmptyState } from '@/components/empty-state';
@@ -21,6 +21,7 @@ import {
 	cashFlowQueryOptions,
 	profitAndLossQueryOptions,
 } from '@/lib/finance-api';
+import { toast } from '@/components/toast';
 import { formatAmount } from '@/lib/format';
 import { downloadFile } from '@/lib/download';
 import { usePermission } from '@/lib/use-permission';
@@ -43,8 +44,9 @@ const startOfMonth = () => `${today().slice(0, 7)}-01`;
  * @remarks
  * One filter card drives every report: a period (from/to) for the statements
  * that measure a range, and a single "as of" date for the balance sheet. Each
- * statement card carries its own CSV export, so a button never downloads a
- * different statement than the card it sits on.
+ * statement card carries its own CSV and PDF export (M12-16: the PDF has the
+ * company letterhead), so a button never downloads a different statement than
+ * the card it sits on.
  */
 export function ReportsPage() {
 	const { t } = useTranslation(['finance', 'common']);
@@ -124,15 +126,13 @@ export function ReportsPage() {
 				<ReportCard
 					title={t('finance:reports.tab.pl')}
 					action={
-						<ExportButton
-							label={t('finance:reports.export.pl')}
+						<ExportButtons
+							csvLabel={t('finance:reports.export.pl')}
+							pdfLabel={t('finance:reports.export.plPdf')}
 							disabled={!rangeReady}
-							onClick={() =>
-								downloadFile(
-									`/reports/profit-and-loss.csv?startDate=${applied.startDate}&endDate=${applied.endDate}`,
-									`profit-and-loss-${applied.startDate}_${applied.endDate}.csv`,
-								)
-							}
+							path='/finance/reports/profit-and-loss'
+							query={`startDate=${applied.startDate}&endDate=${applied.endDate}`}
+							filename={`profit-and-loss-${applied.startDate}_${applied.endDate}`}
 						/>
 					}
 				>
@@ -161,15 +161,13 @@ export function ReportsPage() {
 				<ReportCard
 					title={t('finance:reports.tab.balanceSheet')}
 					action={
-						<ExportButton
-							label={t('finance:reports.export.bs')}
+						<ExportButtons
+							csvLabel={t('finance:reports.export.bs')}
+							pdfLabel={t('finance:reports.export.bsPdf')}
 							disabled={applied.asOfDate === ''}
-							onClick={() =>
-								downloadFile(
-									`/reports/balance-sheet.csv?asOfDate=${applied.asOfDate}`,
-									`balance-sheet-${applied.asOfDate}.csv`,
-								)
-							}
+							path='/finance/reports/balance-sheet'
+							query={`asOfDate=${applied.asOfDate}`}
+							filename={`balance-sheet-${applied.asOfDate}`}
 						/>
 					}
 				>
@@ -205,15 +203,13 @@ export function ReportsPage() {
 				<ReportCard
 					title={t('finance:reports.tab.cashFlow')}
 					action={
-						<ExportButton
-							label={t('finance:reports.export.cf')}
+						<ExportButtons
+							csvLabel={t('finance:reports.export.cf')}
+							pdfLabel={t('finance:reports.export.cfPdf')}
 							disabled={!rangeReady}
-							onClick={() =>
-								downloadFile(
-									`/reports/cash-flow.csv?startDate=${applied.startDate}&endDate=${applied.endDate}`,
-									`cash-flow-${applied.startDate}_${applied.endDate}.csv`,
-								)
-							}
+							path='/finance/reports/cash-flow'
+							query={`startDate=${applied.startDate}&endDate=${applied.endDate}`}
+							filename={`cash-flow-${applied.startDate}_${applied.endDate}`}
 						/>
 					}
 				>
@@ -342,27 +338,57 @@ function ReportLines({
 	);
 }
 
-/** CSV export for one statement; hidden without the export permission. */
-function ExportButton({
-	label,
+/**
+ * CSV and PDF export of one statement; hidden without the export permission.
+ *
+ * @remarks
+ * Both files come from `/finance/reports/<statement>.<csv|pdf>` (M12-16: the
+ * old `/reports/*.csv` path without `/finance` never existed). A failed
+ * download shows the server's message (e.g. PDF printing not set up) instead
+ * of failing silently.
+ */
+function ExportButtons({
+	csvLabel,
+	pdfLabel,
 	disabled,
-	onClick,
+	path,
+	query,
+	filename,
 }: {
-	label: string;
+	csvLabel: string;
+	pdfLabel: string;
 	disabled: boolean;
-	onClick: () => Promise<void>;
+	path: string;
+	query: string;
+	filename: string;
 }) {
+	const { t } = useTranslation('common');
 	const canExport = usePermission('financial_report.export');
+	const [busy, setBusy] = useState<'csv' | 'pdf' | null>(null);
 	if (!canExport) return null;
+
+	async function download(format: 'csv' | 'pdf') {
+		setBusy(format);
+		try {
+			await downloadFile(`${path}.${format}?${query}`, `${filename}.${format}`);
+			toast.success(t('export.done'));
+		} catch (error) {
+			toast.error((error as Error).message || t('export.failed'));
+		} finally {
+			setBusy(null);
+		}
+	}
+
 	return (
-		<Button
-			size='sm'
-			variant='outline'
-			disabled={disabled}
-			onClick={() => void onClick()}
-		>
-			<Download className='size-4' data-icon='inline-start' />
-			{label}
-		</Button>
+		<div className='flex flex-wrap gap-2'>
+			<Button size='sm' variant='outline' disabled={disabled || busy !== null} onClick={() => void download('csv')}>
+				<Download className='size-4' data-icon='inline-start' />
+				{busy === 'csv' ? t('export.running') : csvLabel}
+			</Button>
+			<Button size='sm' variant='outline' disabled={disabled || busy !== null} onClick={() => void download('pdf')}>
+				<FileText className='size-4' data-icon='inline-start' />
+				{busy === 'pdf' ? t('export.running') : pdfLabel}
+			</Button>
+		</div>
 	);
 }

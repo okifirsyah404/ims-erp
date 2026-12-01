@@ -836,6 +836,17 @@ const api = {
 	'export.column.employmentType': 'Employment type',
 	'export.column.workType': 'Work type',
 	'export.column.hireDate': 'Hire date',
+	'export.column.time': 'Time',
+	'export.column.actor': 'User',
+	'export.column.action': 'Action',
+	'export.column.target': 'Target',
+	'export.column.targetId': 'Target ID',
+	'export.column.ipAddress': 'IP address',
+	'export.column.details': 'Details',
+	'export.column.invoice': 'Invoice',
+	'export.column.daysOverdue': 'Days overdue',
+	'export.column.agingBucket': 'Aging',
+	'finance.reportPdfUnavailable': 'PDF printing is not set up on this server (Chromium). Download the CSV instead.',
 } as const;
 
 export default api;

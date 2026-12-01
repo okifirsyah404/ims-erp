@@ -55,6 +55,8 @@ belum Valid semua) · ✅ Selesai (sudah di `main` dan UAT Valid semua) ·
 Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 2026-11-29 dari riwayat merge dan file `uat/`.
 
+**Ringkasan 2026-12-01 (M12-16, setelah sinkron dengan M06/M09 di `main`):** ✅ 7 dari 47 · 🧪 3 · 🔄 13 · ⬜ 23 · ❌ 1. M12-16 selesai (alamat CSV laporan diperbaiki; ekspor Log Audit dan piutang `.xlsx`; PDF laba rugi/neraca/arus kas berkop; setiap unduhan diaudit). M12 prioritas Tinggi tinggal M12-14 (keputusan Oki langkah 9).
+
 **Ringkasan 2026-12-01 (M09-18, setelah sinkron dengan M09-15/M09-16 di `main`):** ✅ 6 dari 47 · 🧪 3 · 🔄 13 · ⬜ 24 · ❌ 1. M09-18 (ERP-0231; ERP-0229/0230 dipakai M09-15/M09-16) kode, test, migrasi, seeder dan dokumen selesai: Bella membayar upah freelance dari rekap B-45 dalam satu klik (tabel HR `freelance_wages`/`freelance_wage_days`, jurnal akrual 5-1500/2-1610, biaya proyek kategori `labor`, pembayaran `freelance_wage` dieksekusi), Batalkan membalik semuanya, portal "Rekap upah"; UAT Valid lewat test + database sekali pakai, browser tidak dijalankan atas permintaan.
 **Ringkasan 2026-12-01 (M09-16):** ✅ 6 dari 47 · 🧪 3 · 🔄 12 · ⬜ 25 · ❌ 1. M09-16 (ERP-0230; ERP-0229 dipakai M09-15) kode, test, seeder dan dokumen selesai, sudah disinkronkan dengan M09-15 di `main`: mutasi kas/bank manual dibatalkan dengan alasan (Dibatalkan, jurnal pembalik, saldo kembali, audit); pindah dana dibatalkan sebagai satu pasangan (Q19); mutasi dokumen lain diarahkan ke sumbernya; hak baru `cash_bank:reverse`; semua rute kas/bank pindah ke `/finance/cash-banks/*`; belum UAT browser (atas arahan Oki).
 
@@ -112,7 +114,7 @@ Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 | 25 | [PH-PINJAM](#ph-pinjam-halaman-peminjaman-aset-tinggi-od4-c13-od7-fu13) | Halaman Peminjaman Aset | Tinggi | M06-1, M06-2 | ⬜ |
 | 26 | [PH-PORTAL](#ph-portal-portal-karyawan-kasbon-riwayat-lokasi-lupa-sandi-radius-tinggi-ob13-og1og3-pk-1) | Portal: kasbon, riwayat lokasi, lupa sandi, radius | Tinggi | P7-7, M09-7; persetujuan Dafrin (absensi lokasi) | ⬜ |
 | 27 | [PK-9](#pk-9-layar-admin-kunjungan-lokasi-tinggi-kf-e1) | Layar admin kunjungan lokasi | Tinggi | persetujuan Dafrin (modul `project`) | ⬜ |
-| 28 | [M12-16](#m12-16-ekspor-daftar-utama--pdf-laporan-berkop-tinggi-kf-r5-kf-r6) | Ekspor daftar utama + PDF laporan berkop | Tinggi | P7-1, P7-7; endpoint ekspor Dafrin | ⬜ |
+| 28 | [M12-16](#m12-16-ekspor-daftar-utama--pdf-laporan-berkop-tinggi-kf-r5-kf-r6) | Ekspor daftar utama + PDF laporan berkop | Tinggi | P7-1, P7-7; endpoint ekspor Dafrin | ✅ #232 (ERP-0224) · [UAT](uat/M12-16.md) |
 | 29 | [M09-17 + M10-13](#m09-17--m10-13-pph-23-dipotong-pelanggan-tinggi-kf-k3-kf-t3) | PPh 23 dipotong pelanggan | Tinggi | dikerjakan bersama Dafrin B-33 | ⬜ |
 | 30 | [M10-11](#m10-11-terutang--dibayar--sisa-per-masa-tinggi-kf-t1) | Terutang / dibayar / sisa per masa | Tinggi | M09-17, M10-3 | ⬜ |
 | 31 | [M09-18](#m09-18-pembayaran-upah-freelance-tinggi-kl-4) | Pembayaran upah freelance | Tinggi | M09-3; Dafrin: B-45 | 🔄 #238 `feat/erp-0231-m09-18-freelance-wage` (ERP-0231) · [UAT](uat/M09-18.md) Valid (test + DB), browser tidak dijalankan |
@@ -672,15 +674,17 @@ Laporkan hanya: file yang diubah dan hasil test.
   3. Log Audit → Ekspor CSV → lalu Log Audit memuat baris "ekspor log audit".
 - **Bergantung pada:** P7-1, P7-7 (Chromium untuk PDF); endpoint ekspor modul Dafrin (koordinasi).
 
-**Progres:** ⬜ Belum
+**Progres:** ✅ Kode selesai (ERP-0224, branch `feat/erp-0224-m12-16-exports`, dikerjakan Dafrin untuk Oki); [`uat/M12-16.md`](uat/M12-16.md) Valid semua, tanpa temuan.
 
-- [ ] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
-- [ ] Kode + test sesuai "File yang diubah"
-- [ ] Locale `en`/`id` + teks bantuan RF-28–RF-34
-- [ ] Seeder diperbarui dan dijalankan dua kali (A-10)
-- [ ] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
-- [ ] UAT [`uat/M12-16.md`](uat/M12-16.md) Valid semua, perbaikan tertutup
-- [ ] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+Hasil Gate 2 (dijawab Dafrin 2026-12-01): ekspor baru berformat `.xlsx` lewat pembantu bersama M12-16-D (bukan CSV); ekspor piutang satu baris per faktur terbuka; PDF lewat Chromium server. Rute akhir: `GET /admin/audit/export` (`audit_log:export`), `GET /finance/ar/aging/export` (`payment:export`), `GET /finance/reports/{profit-and-loss,balance-sheet,cash-flow}.pdf` (`financial_report:export`), data cetak publik `GET /finance/public/v1/render/reports/:kind` (token render). File tambahan di luar daftar: `finance/services/receivable-export.service.ts`, `finance/services/financial-report-export.service.ts`, `finance/controllers/financial-report-render.controller.ts`, `finance/utils/aging.ts`, `audit/utils/audit-export-columns.ts`, web `components/finance/financial-report-document.tsx`, `routes/print/financial-reports.$kind.tsx`, `components/export-list-button.tsx` (dipakai ulang).
+
+- [x] Gate 1/2: skema tidak berubah (`docs/database/` dibaca, tidak diubah); grill 3 pertanyaan dijawab Dafrin (lihat di atas)
+- [x] Kode + test sesuai "File yang diubah"
+- [x] Locale `en`/`id` + teks bantuan RF-28–RF-34
+- [x] Seeder: tidak perlu (memakai jurnal, faktur dan log audit dev yang ada)
+- [x] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
+- [x] UAT [`uat/M12-16.md`](uat/M12-16.md) Valid semua, perbaikan tertutup
+- [x] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
 - [ ] PR di-merge ke `main`: #…
 
 ---
