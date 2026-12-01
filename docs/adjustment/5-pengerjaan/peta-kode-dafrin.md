@@ -56,6 +56,10 @@ belum Valid semua) · ✅ Selesai (sudah di `main` dan UAT Valid semua).
 Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 2026-11-29 dari riwayat merge dan file `uat/`.
 
+**Ringkasan 2026-12-02 (NM-8a):** ✅ 27 dari 31 · 🧪 1 · 🔄 0 · ⬜ 3. NM-8a (situs panduan, kerangka + Buku 0) selesai; buku per peran menyusul satu PR per buku. Terbuka: B-48 langkah 3 (M09-19 sudah merge di #255, tinggal dicek). Terblokir: B-37 (contoh surat Aqim, NM-11), B-38 dan B-46 (rancang dulu; X-14 Oki).
+
+**Ringkasan 2026-12-01 (B-35):** ✅ 26 dari 30 · 🧪 1 · 🔄 0 · ⬜ 3. B-35 selesai (notifikasi tugas proyek + pengingat tenggat; P7-7 sudah selesai). Terbuka: B-48 langkah 3 (M09-19 Oki). Terblokir: B-37 (contoh surat Aqim, NM-11), B-38 dan B-46 (rancang dulu; X-14 Oki).
+
 **Ringkasan 2026-11-30:** ✅ 25 dari 30 · 🧪 1 · 🔄 0 · ⬜ 4. Terbuka: B-48 langkah 3 (M09-19 Oki). Terblokir: B-35 (P7-7 Oki), B-37 (contoh surat Aqim, NM-11), B-38 dan B-46 (rancang dulu; X-14 Oki).
 
 | No | Tugas | Judul | Prioritas | Mulai setelah | Progres |
@@ -84,7 +88,7 @@ Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 | 22 | [M12-14-D](#m12-14-d-form-ubah-karyawan-tidak-menimpa-role-tinggi-kf-r2-bagian-dafrin) | Form ubah karyawan tidak menimpa role (bagian Dafrin) | Tinggi | Oki: M12-14 | ✅ #198 (dicatat di #206) · [UAT](uat/M12-14.md) |
 | 23 | [M12-16-D](#m12-16-d-ekspor-daftar-utama-modul-dafrin-tinggi-kf-r5-bagian-pemilik-modul) | Ekspor daftar utama modul Dafrin | Tinggi | Oki: pola ekspor M12-16 | ✅ #207 · [UAT](uat/M12-16-D.md) |
 | 24 | [B-41](#b-41-kirim-sphfaktur-tanpa-n8n-tinggi-kf-s2) | Kirim SPH/faktur tanpa n8n | Tinggi | Oki: P7-7 (Chromium) | ✅ #193 · [UAT](uat/B-41.md) |
-| 25 | [B-35](#b-35-notifikasi-tugas-proyek-ke-teknisi-tinggi-alur-lengkap-7) | Notifikasi tugas proyek | Tinggi | Oki: P7-7 (scheduler) | ⬜ |
+| 25 | [B-35](#b-35-notifikasi-tugas-proyek-ke-teknisi-tinggi-alur-lengkap-7) | Notifikasi tugas proyek | Tinggi | P7-7 (scheduler) ✅ | ✅ PR (ERP-0243) · [UAT](uat/B-35.md) |
 | 26 | [B-37](#b-37-halaman-cetak-so-kuitansi-bpb-retur-tinggi-alur-lengkap-6-nm-11) | Cetak SO, kuitansi, BPB, retur | Tinggi (kuitansi dulu) | Aqim: contoh surat (NM-11) | ⬜ |
 | 27 | [L-12-D](#l-12-d-templat-impor-data-awal-modul-dafrin-tinggi-nm-1-nm-2) | Templat impor data awal modul Dafrin | Tinggi | P7-6, PH-ADJ | ✅ #219 · [UAT](uat/L-12-D.md) |
 | 28 | [B-38](#b-38-portal-pelanggan-dan-website-pesanan-online-tinggi-pp-1pp-8-t21-t25) | Portal pelanggan + website: pesanan online | Tinggi (rancang dulu) | B-37, B-24, B-22; dirancang bersama B-46; Oki: payment | ⬜ |
@@ -1240,17 +1244,19 @@ Laporkan hanya: file yang diubah dan hasil test.
   1. Tugaskan tugas proyek ke Teknisi → lonceng/portal karyawan menampilkan
      "Tugas baru: {judul}".
   2. Tugas dengan tenggat besok → pengingat muncul.
-- **Bergantung pada:** P7-7 (scheduler aktif).
+- **Bergantung pada:** P7-7 (scheduler aktif) — sudah selesai.
 
-**Progres:** ⬜ Belum
+**Progres:** ✅ Selesai (ERP-0243, branch `feat/erp-0243-b35-notifikasi-tugas`); [`uat/B-35.md`](uat/B-35.md) Valid semua, tanpa temuan.
 
-- [ ] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
-- [ ] Kode + test sesuai "File yang diubah"
-- [ ] Locale `en`/`id` + teks bantuan RF-28–RF-34
-- [ ] Seeder diperbarui dan dijalankan dua kali (A-10)
-- [ ] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
-- [ ] UAT [`uat/B-35.md`](uat/B-35.md) Valid semua, perbaikan tertutup
-- [ ] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+Yang dibangun: kode `project.task_assigned` dan `project.task_due` (konstanta + alias, tanpa migrasi) dan templatnya di seeder; `ProjectService` memberi tahu petugas saat tugas ditambah atau petugasnya berganti (tidak saat mengubah judul/tanggal, tidak saat menugaskan diri sendiri); `remindDueTasks` + antrean `project-task-due` (`queues/task-due.queue.ts`, `task-due.worker.ts`, bawaan 07:00 WIB, `SCHEDULER_PROJECT_TASK_DUE_CRON`) untuk tugas terbuka bertenggat besok di proyek aktif; teks en/id dan `notification-text.ts` di admin dan portal karyawan. Perlu Tindakan (N8-3) belum ada sebagai halaman; notifikasi tampil di lonceng dan halaman Notifikasi.
+
+- [x] Gate 1/2: tanpa tabel/kolom; kode template hanya konstanta (kolom `code` tanpa CHECK), tanpa migrasi
+- [x] Kode + test sesuai "File yang diubah"
+- [x] Locale `en`/`id` + teks bantuan RF-28–RF-34
+- [x] Seeder template diperbarui dan dijalankan dua kali (inserted 2, lalu 0)
+- [x] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
+- [x] UAT [`uat/B-35.md`](uat/B-35.md) Valid semua, perbaikan tertutup
+- [x] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
 - [ ] PR di-merge ke `main`: #…
 
 **Prompt AI (salin):**

@@ -1184,6 +1184,11 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   that month's Coretax export; finance can correct the month by hand. Tests,
   seed twice and the export filter verified; the browser UAT is still open.
 
+- ERP-0243 B-35 project task notifications (2026-12-01, **done**, branch
+  `feat/erp-0243-b35-notifikasi-tugas`): the assignee of a project task gets
+  "Tugas baru" in the bell and the employee portal, and a "Tenggat besok"
+  reminder the morning before the due date.
+
 - ERP-0241 fixed assets after disposal (2026-12-01, **done**, branch
   `fix/erp-0241-fixed-asset-disposed-history`): a disposed book stays in
   Finance → Fixed assets as history (Disposed badge) instead of making the

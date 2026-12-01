@@ -283,6 +283,8 @@ export function loadEnvConfig(
 			payrollCron: process.env.SCHEDULER_PAYROLL_CRON ?? '0 1 * * *',
 			// B-44 (LK-3): the evening daily-report reminder, 16:00 Jakarta.
 			workReportReminderCron: process.env.SCHEDULER_WORK_REPORT_REMINDER_CRON ?? '0 16 * * *',
+			// B-35: the morning reminder for project tasks due tomorrow, 07:00 Jakarta.
+			projectTaskDueCron: process.env.SCHEDULER_PROJECT_TASK_DUE_CRON ?? '0 7 * * *',
 			guestPiiRetentionMonths:
 				process.env.GUEST_PII_RETENTION_MONTHS == null
 					? 24

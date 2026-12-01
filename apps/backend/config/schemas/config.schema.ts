@@ -138,6 +138,8 @@ export const SchedulerConfigSchema = z.object({
 	/** ERP-0120: daily payroll draft tick (Asia/Jakarta); the tick checks the configured payday. */
 	payrollCron: z.string().min(1),
 	workReportReminderCron: z.string().min(1),
+	/** B-35: daily reminder for project tasks due tomorrow (Asia/Jakarta). */
+	projectTaskDueCron: z.string().min(1),
 	/** Guest PII is nulled this many months after `closed_at`. */
 	guestPiiRetentionMonths: z.number().int().min(1),
 	/** Cron for the read-notification prune; daily by default. */

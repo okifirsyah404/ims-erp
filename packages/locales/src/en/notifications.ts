@@ -46,6 +46,10 @@ const notifications = {
 	'template.hr.payslipReady.title': 'Your payslip for {{period}} is ready',
 	'template.hr.payslipReady.body': 'Your payslip for {{period}} can be downloaded from your account page.',
 	'template.hr.workReportMissing.title': 'Daily report {{date}} not filled in yet',
+	'template.project.taskAssigned.title': 'New task: {{title}}',
+	'template.project.taskAssigned.body': 'You were given the task {{title}} on project {{projectCode}}, due {{dueDate}}. Open it from Projects.',
+	'template.project.taskDue.title': 'Task due tomorrow: {{title}}',
+	'template.project.taskDue.body': 'The task {{title}} on project {{projectCode}} is due on {{dueDate}}.',
 	'template.hr.workReportMissing.body': 'Your daily work report for {{date}} has not been filled in yet. Fill it in from the Daily report page.',
 } as const;
 
