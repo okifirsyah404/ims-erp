@@ -31,6 +31,22 @@ erp0230, erp0231). `docs/database/` reviewed and unchanged.
   via API refused 400 by the zod refine (generic message); Bilal (sales) 403
   on `POST /finance/cash-banks/transfers`.
 
+- M09-16 (ERP-0230): browser UAT 8/8 Valid. Bella cancelled `0004/CB/DEV/XI/26`
+  (CASH 15,000,000 → 10,000,000; journal `0004/JE` reversed + `0011/JE`;
+  audit `cash_bank_transaction.reversed`) and the 2026-11-25 transfer as one
+  pair (both legs Cancelled, balances restored, one reversal `0012/JE`, one
+  audit row). Refusals seen: second cancel 409, payment-made row 409, matched
+  in a reconciliation 409, journal screen on `0007/JE` and `0010/JE` 409,
+  negative balance 422; Bilal 403; dashboard, reconciliation and account edit
+  call `/finance/cash-banks/*` with 200. **M09-16-F1 fixed:** the movement
+  table's Code column showed `row.original.id.slice(0, 8)` (the same uuidv7
+  prefix on every row); it now shows `row.original.code`
+  (`apps/web-admin/src/components/finance/cash-bank-page.tsx`).
+  `cd apps/web-admin && bunx tsc -p tsconfig.app.json --noEmit` exit 0;
+  `bun test` (web-admin) 269 pass / 0 fail; `bunx oxlint` on the file clean.
+  Outside the task (noted): reconciliation offers reversed movements for
+  matching; reconciliation status shows a raw key.
+
 ## 2026-12-01 - M09-18 freelance wage payment (ERP-0231) - browser UAT not run
 
 **Scope.** Oki's task M09-18 (KL-4). Branch

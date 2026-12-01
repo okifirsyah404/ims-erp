@@ -1164,8 +1164,8 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   web-admin 269, locales 110, lint 0 errors, tsc, `validate-dbml` OK, seed
   twice and the UAT scenario on a throwaway database. **Browser UAT not
   done** (on request); accounts 5-1500/2-1610 to be confirmed by Bella.
-- ERP-0230 M09-16 cancel a cash/bank movement (2026-12-01, **in progress**,
-  branch `feat/erp-0230-m09-16-cash-bank-reverse`): Finance and the owner
+- ERP-0230 M09-16 cancel a cash/bank movement (2026-12-01, implemented,
+  merged in PR #237; browser UAT all Valid 2026-12-01): Finance and the owner
   cancel a wrong manual cash/bank movement with a reason of 10-500
   characters. The movement shows Cancelled, its journal is mirrored, the
   account balance returns, and the audit log records it. A wrong fund
@@ -1177,8 +1177,9 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   are refused too; the journal screen can no longer reverse a cash/bank
   journal on its own. Cash/bank API routes moved to `/finance/cash-banks/*`.
   Verified: backend 1970, web-admin 269, locales 110, lint 0 errors, tsc,
-  `validate-dbml` OK, migrate + seed twice on a throwaway database.
-  **Browser UAT not done** (on request). PR #237.
+  `validate-dbml` OK, migrate + seed twice on a throwaway database; browser
+  UAT 8/8 Valid on 2026-12-01, where the movement table's Code column was
+  fixed to show the movement code (M09-16-F1). PR #237.
 
 - ERP-0229 M09-15 fund transfer between cash/bank accounts (2026-12-01,
   implemented, merged in PR #236; browser UAT all Valid 2026-12-01): Finance →

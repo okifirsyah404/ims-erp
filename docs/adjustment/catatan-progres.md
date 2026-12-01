@@ -3512,3 +3512,13 @@ lolos.
   bawaan `Transfer CASH → BANK-BCA`; jumlah melebihi saldo ditolak di form dan
   server; Bilal (Penjualan) 403. Catatan: asal = tujuan lewat API ditolak
   validasi zod dengan pesan umum (form tidak menawarkannya).
+- **M09-16 ✅** Bella membatalkan mutasi manual (aturan dan penghitung alasan
+  sebelum diisi, lencana Dibatalkan dengan alasan, saldo kembali, jurnal
+  Dibalik + pembalik, audit) dan pindah dana 25 Nov sebagai satu pasangan;
+  penolakan dua kali, dokumen lain ("Batalkan dari: Pembayaran"), mutasi yang
+  sudah direkonsiliasi, layar Jurnal, dan saldo negatif terlihat; Bilal 403;
+  dasbor/rekonsiliasi memakai `/finance/cash-banks/*` tanpa 404.
+  **M09-16-F1** diperbaiki: kolom Kode tabel Mutasi menampilkan potongan id
+  (`01a2301b` di semua baris), kini kode mutasi. Di luar tugas (dicatat):
+  rekonsiliasi menawarkan mutasi Dibatalkan untuk dicocokkan; status
+  rekonsiliasi tampil sebagai kunci mentah.
