@@ -3797,3 +3797,12 @@ lolos.
   tanpa mengganti petugas tidak mengirim notifikasi. Tampil di lonceng dan
   halaman Notifikasi admin serta portal karyawan. Halaman Perlu Tindakan
   belum ada; WA lewat n8n mengikuti X-14.
+
+## 2026-12-02 - NM-8a situs panduan pengguna
+
+- ERP-0247. Panduan pengguna dibuat sebagai situs `apps/user-guide`
+  (Starlight, Bahasa Indonesia, ada pencarian), satu buku per peran. Tahap
+  pertama: kerangka 10 buku dan Buku 0 "Mulai di sini" (masuk, tampilan
+  utama, akun, notifikasi, portal karyawan, peran, istilah) dengan
+  tangkapan layar asli. Tanpa ekspor PDF. Buku lain menyusul bertahap,
+  modul Dafrin dulu. Jalankan dengan `bun run dev:guide` (port 4323).

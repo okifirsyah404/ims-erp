@@ -56,6 +56,8 @@ belum Valid semua) · ✅ Selesai (sudah di `main` dan UAT Valid semua).
 Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 2026-11-29 dari riwayat merge dan file `uat/`.
 
+**Ringkasan 2026-12-02 (NM-8a):** ✅ 27 dari 31 · 🧪 1 · 🔄 0 · ⬜ 3. NM-8a (situs panduan, kerangka + Buku 0) selesai; buku per peran menyusul satu PR per buku. Terbuka: B-48 langkah 3 (M09-19 sudah merge di #255, tinggal dicek). Terblokir: B-37 (contoh surat Aqim, NM-11), B-38 dan B-46 (rancang dulu; X-14 Oki).
+
 **Ringkasan 2026-12-01 (B-35):** ✅ 26 dari 30 · 🧪 1 · 🔄 0 · ⬜ 3. B-35 selesai (notifikasi tugas proyek + pengingat tenggat; P7-7 sudah selesai). Terbuka: B-48 langkah 3 (M09-19 Oki). Terblokir: B-37 (contoh surat Aqim, NM-11), B-38 dan B-46 (rancang dulu; X-14 Oki).
 
 **Ringkasan 2026-11-30:** ✅ 25 dari 30 · 🧪 1 · 🔄 0 · ⬜ 4. Terbuka: B-48 langkah 3 (M09-19 Oki). Terblokir: B-35 (P7-7 Oki), B-37 (contoh surat Aqim, NM-11), B-38 dan B-46 (rancang dulu; X-14 Oki).
@@ -92,6 +94,7 @@ Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 | 28 | [B-38](#b-38-portal-pelanggan-dan-website-pesanan-online-tinggi-pp-1pp-8-t21-t25) | Portal pelanggan + website: pesanan online | Tinggi (rancang dulu) | B-37, B-24, B-22; dirancang bersama B-46; Oki: payment | ⬜ |
 | 29 | [B-46](#b-46-n8n-dan-whatsapp-dijalankan-sungguhan-tinggi-n8-1n8-10) | n8n dan WhatsApp sungguhan | Tinggi | P7-3, B-38, B-44; Oki: X-14; Aqim: nomor WA, penyedia AI | ⬜ |
 | 30 | [B-14](#b-14-masa-perpanjangan-lisensi-dan-kode-aplikasi-sedang-t-2-t-3) | Perpanjangan lisensi + kode aplikasi | **Sedang** (diminta masuk peta) | — (Sedang, langkah 9) | ✅ #195 · [UAT](uat/B-14.md) |
+| 31 | [NM-8a](#nm-8a-panduan-pengguna-kerangka-situs-dan-buku-0-mulai-di-sini-langkah-12-nm-8) | Panduan pengguna: kerangka + Buku 0 | Langkah 12 (dimulai lebih awal) | — | ✅ PR (ERP-0247) · [UAT](uat/NM-8a.md) |
 
 
 
@@ -2028,4 +2031,59 @@ Ikuti AGENTS.md dan 5-pengerjaan/README.md.
 Test: apps/backend/test/unit/openapi-docs.test.ts (baru; jalankan hanya ini saat iterasi).
 Selesai bila semua butir UAT di entri L-18 terpenuhi; buat docs/adjustment/5-pengerjaan/uat/L-18.md dari templat uat-pengerjaan.md.
 Laporkan hanya: file yang diubah dan hasil test.
+```
+
+---
+
+## Langkah 12: Serah terima
+
+### NM-8a Panduan pengguna: kerangka situs dan Buku 0 "Mulai di sini" (Langkah 12, NM-8)
+
+> **Dokumen yang ikut diperbarui (A-14):** `docs/adjustment/3-rancangan/rancangan-serah-terima.md` (NM-8: alat dan bentuk panduan), `docs/user-guide/README.md`, `docs/architecture/runbook.md`.
+
+- **Seharusnya:**
+  - Panduan pengguna disusun **per peran (POV)**, satu buku per peran, ditambah buku "Alur lengkap" untuk pelatihan (NM-7, NM-8).
+  - Bentuknya **situs dokumentasi** `apps/user-guide` (Astro + Starlight), tampilan Bahasa Indonesia, pencarian bawaan, langkah memakai format UAT (menu, isian, klik, harus terlihat). **Tanpa ekspor PDF** (diputuskan 2026-12-02).
+  - Tahap ini: kerangka 10 buku dan **Buku 0 "Mulai di sini"** lengkap dengan tangkapan layar asli. Buku per peran menyusul sebagai NM-8b dan seterusnya, mulai dari modul yang layarnya sudah stabil (modul Dafrin dulu, lalu modul Oki dengan tinjauan Oki).
+- **Sekarang:** panduan hanya satu file Markdown `docs/user-guide/finance-accounting-guide.md` (Keuangan & Pajak, 27/11); belum ada panduan per peran.
+- **File yang diubah:**
+
+| Lapisan | Path | Perubahan |
+|---|---|---|
+| app baru | `apps/user-guide/package.json`, `astro.config.mjs`, `tsconfig.json`, `.gitignore`, `src/content.config.ts` | Situs Starlight, bahasa `id`, menu samping per buku (port 4323) |
+| konten | `apps/user-guide/src/content/docs/index.mdx`, `mulai/*.mdx` (7 halaman), `<buku>/index.mdx` (9 buku) | Beranda, Buku 0, rencana bab buku lain |
+| konten | `apps/user-guide/src/assets/mulai/*.png` | Tangkapan layar dari web-admin dan portal karyawan (akun seeder) |
+| terjemahan | `apps/user-guide/src/content/i18n/id.json` | Teks pencarian (Pagefind) berbahasa Indonesia |
+| root | `package.json` (`dev:guide`), `bun.lock` | Skrip dan dependensi |
+
+- **Skema/migrasi:** tidak.
+- **Test:** `bun run build` dan `bun run check` di `apps/user-guide`.
+- **UAT:**
+  1. Situs terbuka dengan teks tampilan Bahasa Indonesia dan kartu 10 buku.
+  2. Buku 0 berisi 7 halaman dengan langkah bernomor dan tangkapan layar.
+  3. Pencarian "kata sandi" menampilkan hasil dengan teks Indonesia.
+  4. Buku lain menampilkan "Sedang disusun" dan rencana bab.
+- **Bergantung pada:** —
+
+**Progres:** ✅ Selesai (ERP-0247, branch `feat/user-guide-starlight`); [`uat/NM-8a.md`](uat/NM-8a.md) Valid semua, dua temuan (NM-8a-F1 teks pencarian, NM-8a-F2 format menu) ditutup.
+
+- [x] Gate 1/2: tidak menyentuh skema/modul (situs dokumentasi terpisah)
+- [x] Kode + test sesuai "File yang diubah"
+- [x] Locale: situs panduan sendiri berbahasa Indonesia; locale aplikasi tidak berubah
+- [x] Seeder: tidak perlu (akun uji seeder untuk tangkapan layar)
+- [x] Cek otomatis hijau (`astro build`, `astro check`)
+- [x] UAT [`uat/NM-8a.md`](uat/NM-8a.md) Valid semua, perbaikan tertutup
+- [x] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [ ] PR di-merge ke `main`: #…
+
+**Prompt AI (salin) untuk buku berikutnya (NM-8b dan seterusnya):**
+
+```text
+Kerjakan NM-8<huruf> buku panduan <nama buku> di apps/user-guide.
+Acuan: docs/adjustment/5-pengerjaan/peta-kode-dafrin.md bagian NM-8a (bentuk panduan) dan rencana bab di apps/user-guide/src/content/docs/<folder>/index.mdx.
+Buka hanya: apps/user-guide/src/content/docs/<folder>/, apps/user-guide/src/assets/<folder>/, locale id aplikasi (packages/locales/src/id/<ns>.ts) untuk nama layar yang tepat, dan file UAT modulnya di docs/adjustment/5-pengerjaan/uat/.
+Tulis dalam Bahasa Indonesia; satu halaman per bab; langkah memakai <Steps>; nama menu, isian, dan tombol persis seperti di locale id; tangkapan layar diambil dengan Playwright memakai akun seeder (tanpa tombol pengembang).
+Jangan mengubah kode aplikasi. Cek: bun run build dan bun run check di apps/user-guide.
+Buat docs/adjustment/5-pengerjaan/uat/NM-8<huruf>.md dari templat uat-pengerjaan.md.
+Laporkan hanya: halaman yang ditulis dan hasil cek.
 ```
