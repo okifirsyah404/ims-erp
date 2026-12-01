@@ -61,6 +61,39 @@ invitation emails are English (every email defaults to `en`).
 
 **Next.** PK-9, then PK-10, PH-LAPHARIAN, PH-IMPOR.
 
+## 2026-12-01 - PH-UNDANG UAT closed; sheet row errors translated (ERP-0234)
+
+**Scope.** Close the last open PH-UNDANG UAT step (4, clicking Upload file in
+the browser), following the peta-kode-oki prompt. Branch
+`fix/erp-0234-ph-undang-sheet-errors` from `main` (`5fe83841`). No schema or
+route change: `docs/database/` and `role-permission.md` unchanged.
+
+**Found and fixed.** PH-UNDANG-F8: an uploaded sheet row with an unknown role
+showed "Baris 4: unknown role: bukan_peran". `parseInviteSheet`
+(`packages/common`, shared K11 code) only returned English text, which the
+dialog printed as is, while the paste tab already used `invite.rowError.*`.
+Parser errors now carry `code` and `value` (the English `message` stays for
+logs and tests); the dialog words them through `invite.rowError.*` (5 new
+keys en/id). The stale parser test that used `freelance` as an unknown
+employment type (valid since B-45) now uses a made-up value; code assertions
+added.
+
+**Checks.**
+- `packages/common`: `bun test` 49 pass (on `main` 1 fail, the stale case).
+- `bun run test` (root): backend 2019, web-admin 274, locales 110, portal 70,
+  landing 25, web-employee 7, react-email 6. Note: the root run builds
+  `packages/common` but does not run its tests.
+- `bun run lint`: 0 errors. tsc web-admin clean.
+
+**UAT** `docs/adjustment/5-pengerjaan/uat/PH-UNDANG.md` Valid: Playwright set
+the file on the real input, "2 baris siap dikirim", row 4 refused,
+`POST /admin/invitations` 201, Mailpit received two invitations. Not
+changed: invitation emails are English with a UTC expiry (every email
+defaults to `en`).
+
+**Next.** PH-PORTAL and PK-9 (approved by Dafrin 2026-12-01), then PK-10,
+PH-LAPHARIAN, PH-IMPOR.
+
 ## 2026-12-01 - M12-14 UAT closed; permission checks out of the rate limit (ERP-0233)
 
 **Scope.** Close the open M12-14 UAT (ERP-0180, PRs #178, #198) following the

@@ -1157,6 +1157,10 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   their own site visits; the portal has a forgot-password page; checking in
   or out away from the site is refused with the distance and the limit.
 
+- ERP-0234 PH-UNDANG closed (2026-12-01, **done**, branch
+  `fix/erp-0234-ph-undang-sheet-errors`): uploading an invitation sheet
+  works in the browser and each refused row is explained in Indonesian.
+
 - ERP-0233 M12-14 closed (2026-12-01, **done**, branch
   `fix/erp-0233-m12-14-uat-close`): pages no longer tell an owner "no
   permission" after a few quick page loads (the permission checks were
