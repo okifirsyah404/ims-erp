@@ -83,6 +83,12 @@ export interface IItemRepository {
 
 	findById(id: string): Promise<TItemSelect | null>;
 
+	/**
+	 * Like {@link IItemRepository.findById} but also returns an archived
+	 * (soft-deleted) row: a disposed asset stays readable as history (ERP-0241).
+	 */
+	findByIdIncludingArchived(id: string): Promise<TItemSelect | null>;
+
 	/** Uniqueness probe for `(organizationId, code)` among alive rows. */
 	findByCode(
 		organizationId: string,

@@ -3710,3 +3710,15 @@ lolos.
   penyusutan bulanan. PH-IMPOR selesai.
 - Tugas M12/PH/PK bagian Oki yang bisa dikerjakan sudah habis; tersisa yang
   tertahan: PH-PINJAM, PH-WA, PH-DASBOR.
+
+## 2026-12-01 - ERP-0241 Aset tetap setelah aset berbuku dilepas
+
+- Bug sejak ERP-0145, ditemukan di UAT browser M06-3/M06-14: setelah
+  penghapusan aset berbuku dieksekusi, Keuangan → Aset tetap dan laporan
+  fiskal 404 "Aset tidak ditemukan" untuk seluruh daftar.
+- Keputusan OD10 (Oki): buku yang dilepas tampil sebagai riwayat dengan
+  lencana Dilepas; laporan fiskal menghitungnya sampai tahun pelepasan.
+- Inventory menambah bacaan unit termasuk yang diarsipkan
+  (`ItemService.getItemIncludingArchived`), hanya untuk tampilan riwayat.
+  UAT `uat/ERP-0241.md` 3/3 Valid. Belum: perlakuan fiskal pelepasan (sisa
+  nilai buku fiskal sebagai rugi/laba).
