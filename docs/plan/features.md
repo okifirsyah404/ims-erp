@@ -720,13 +720,13 @@ Decision: ADR-0019 (`accepted` 2026-11-14).
 ### in progress
 
 - ERP-0225 M06-3 sen in storage, rupiah on screen, widened to the whole app
-  (2026-12-01, **implemented**, branch `feat/erp-0225-m06-3-money-rupiah`):
+  (2026-12-01, **implemented**, merged in PR #234; browser UAT all Valid 2026-12-01):
   one money module `@ims-erp/common/money` on dinero.js 2.0.2; asset values,
   disposal proceeds and manual depreciation now stored as sen and shown as
   `Rp 2.500.000,00`; every web money formatter/parser uses the module;
   seeders write `rupiah(...)` and correct old seed rows. Evidence: unit tests
-  (money 16, seeder 20, web-admin 15), typecheck, lint, throwaway DB seed 3×.
-  Pending: browser UAT (`uat/M06-3.md` steps 1, 2, 3, 5).
+  (money 16, seeder 20, web-admin 15), typecheck, lint, throwaway DB seed 3×;
+  browser UAT 5/5 Valid on 2026-12-01 (`uat/M06-3.md`).
 
 ### implemented
 - Asset categories create/edit dialog (ERP-0155, 2026-11-25): `/assets/categories`
@@ -1104,8 +1104,8 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   finance and admin errors, bulk row errors and guard refusals follow the UI
   language. Open: invitation claim, file upload, `en` view.
 
-- ERP-0220 M09-7 advances and one-step settlements (2026-11-30, **in progress**,
-  branch `feat/erp-0220-m09-7-advance-one-step`): the owner approves an
+- ERP-0220 M09-7 advances and one-step settlements (2026-11-30, implemented,
+  merged in PR #226; browser UAT all Valid 2026-12-01): the owner approves an
   advance settlement in one step (no separate verification, RO5); the owner
   may approve an advance or settlement they created, after a confirmation, and
   the audit log records it as approved by its creator (K1, OB9); an advance is
@@ -1113,10 +1113,12 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   while an earlier advance of theirs is disbursed and unsettled (FU12). The
   advances panel explains statuses, next steps and the rules. Verified:
   backend 1907, web-admin 256, locales 110, lint 0 errors, tsc, seed twice on
-  a throwaway database. **Browser UAT not run** (owner's instruction).
+  a throwaway database; browser UAT 4/4 Valid on 2026-12-01, where the
+  advances card was mounted again on Finance → Expenses (M09-7-F1; it had
+  been dropped by the 2026-11-28 finance UI rework).
 
-- ERP-0219 M10-1 tax types use the server vocabulary (2026-11-30, **in
-  progress**, branch `feat/erp-0219-tax-type-vocabulary`): the tax type form
+- ERP-0219 M10-1 tax types use the server vocabulary (2026-11-30,
+  implemented, merged in PR #225; browser UAT all Valid 2026-12-01): the tax type form
   offers VAT, income tax, input VAT, output VAT and other (no more `vat`, which
   the server rejected) with every contract field, and rows can be edited. A
   rate, base or inclusive flag changes only while the row is not yet in force
@@ -1124,16 +1126,17 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   new rate is a new row. Code, kind and start date are fixed. Removal is
   refused while any module references the row. Help text on the menu, columns
   and fields. Verified: backend 1917, web-admin 267, locales 110, lint 0
-  errors, tsc, seed twice. **Browser UAT not done.** Draft PR #225.
+  errors, tsc, seed twice; browser UAT 6/6 Valid on 2026-12-01, where tax
+  errors were made to follow the UI language (M10-1-F1). PR #225.
 
-- ERP-0218 M06-2 borrowing self-approval follows K1 (2026-11-30, **in
-  progress**, branch `feat/erp-0218-borrowing-self-approval`): a requester can
+- ERP-0218 M06-2 borrowing self-approval follows K1 (2026-11-30,
+  implemented, merged in PR #224; browser UAT all Valid 2026-12-01): a requester can
   no longer approve, or issue before approval, their own borrowing request
   unless they are the owner; every approval is written to the Audit Log, the
   owner's own one marked "approved by its creator". Cancelling someone else's
   request now says only the requester or the owner may cancel, and the owner
   can. Verified: backend 1901, web-admin 256, locales 110, lint 0 errors, tsc,
-  seed twice. **Browser UAT not done.**
+  seed twice; browser UAT 5/5 Valid on 2026-12-01. PR #224.
 - ERP-0222 PH-UNDANG round 3 (2026-11-30, **in progress**, branch
   `fix/ph-undang-claim-accepted`): a claimed invitation now leaves the
   pending list (it stayed "pending" with Resend/Cancel since ERP-0041), and an
@@ -1141,15 +1144,16 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   from the emailed link and the English view verified; the Upload file click
   in the browser is still to be tried by hand.
 
-- ERP-0217 M06-1 borrowable unit list (2026-11-30, **in progress**, branch
-  `feat/erp-0217-borrowable-units`): the borrowing form picks units from a
+- ERP-0217 M06-1 borrowable unit list (2026-11-30, implemented, merged in PR
+  #222; browser UAT all Valid 2026-12-01): the borrowing form picks units from a
   searchable list of units ready to borrow (ready, in a warehouse, not on an
   approved request), with warehouse and shelf but no asset value, so
   technicians, project managers, freelancers and now the warehouse role can
   raise requests without access to the asset register. The warehouse cannot
   issue a request it raised itself before someone else approves it.
-  Verified: backend 1896, locales 110, lint 0 errors, tsc, seed twice.
-  **Browser UAT not done.** Draft PR #222.
+  Verified: backend 1896, locales 110, lint 0 errors, tsc, seed twice;
+  browser UAT 6/6 Valid on 2026-12-01, where borrowing errors were made to
+  follow the UI language (M06-1-F1). PR #222.
 
 - ERP-0240 PH-IMPOR asset import (2026-12-01, **done**, branch
   `feat/erp-0240-ph-impor-assets`): the asset register is imported from an
@@ -1202,8 +1206,8 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   Indonesian; the invitation claim page no longer suggests hyphens in a
   username.
 
-- ERP-0231 M09-18 freelance wage payment (2026-12-01, **in progress**,
-  branch `feat/erp-0231-m09-18-freelance-wage`): Finance pays a freelancer
+- ERP-0231 M09-18 freelance wage payment (2026-12-01, implemented, merged
+  in PR #238; browser UAT 2026-12-01): Finance pays a freelancer
   from the freelance pay recap in one click. A daily freelancer is paid for
   every valid day not paid yet (a day with two projects is split evenly), a
   lump-sum freelancer per job of one project. The wage is booked as a
@@ -1213,10 +1217,10 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   and the project cost are reversed. The freelancer sees the wage and its
   status in the employee portal (Rekap upah). Verified: backend 1972,
   web-admin 269, locales 110, lint 0 errors, tsc, `validate-dbml` OK, seed
-  twice and the UAT scenario on a throwaway database. **Browser UAT not
-  done** (on request); accounts 5-1500/2-1610 to be confirmed by Bella.
-- ERP-0230 M09-16 cancel a cash/bank movement (2026-12-01, **in progress**,
-  branch `feat/erp-0230-m09-16-cash-bank-reverse`): Finance and the owner
+  twice and the UAT scenario on a throwaway database; browser UAT on
+  2026-12-01 for every step except the employee portal view; accounts 5-1500/2-1610 to be confirmed by Bella.
+- ERP-0230 M09-16 cancel a cash/bank movement (2026-12-01, implemented,
+  merged in PR #237; browser UAT all Valid 2026-12-01): Finance and the owner
   cancel a wrong manual cash/bank movement with a reason of 10-500
   characters. The movement shows Cancelled, its journal is mirrored, the
   account balance returns, and the audit log records it. A wrong fund
@@ -1228,11 +1232,12 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   are refused too; the journal screen can no longer reverse a cash/bank
   journal on its own. Cash/bank API routes moved to `/finance/cash-banks/*`.
   Verified: backend 1970, web-admin 269, locales 110, lint 0 errors, tsc,
-  `validate-dbml` OK, migrate + seed twice on a throwaway database.
-  **Browser UAT not done** (on request). PR #237.
+  `validate-dbml` OK, migrate + seed twice on a throwaway database; browser
+  UAT 8/8 Valid on 2026-12-01, where the movement table's Code column was
+  fixed to show the movement code (M09-16-F1). PR #237.
 
 - ERP-0229 M09-15 fund transfer between cash/bank accounts (2026-12-01,
-  **in progress**, branch `feat/erp-0229-m09-15-cash-transfer`): Finance →
+  implemented, merged in PR #236; browser UAT all Valid 2026-12-01): Finance →
   Cash & Bank → Transfer funds moves money between two cash/bank accounts
   (cash deposit, cash withdrawal, petty-cash top-up). One journal entry and a
   movement on each account are posted together. Both movements carry the same
@@ -1240,11 +1245,11 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   account. Same account, accounts on the same GL account, or an amount above
   the source balance are refused. Verified: `finance-flows.test.ts` 17,
   backend 1971, web-admin 269, locales 110, lint 0 errors, tsc,
-  `validate-dbml` OK, seed twice on a throwaway database. **Browser UAT not
-  done** (on request). PR #236.
+  `validate-dbml` OK, seed twice on a throwaway database; browser UAT 4/4
+  Valid on 2026-12-01. PR #236.
 
-- ERP-0228 M06-14 one depreciation path (2026-12-01, **in progress**,
-  branch `feat/erp-0228-m06-14-one-depreciation-path`): depreciation is
+- ERP-0228 M06-14 one depreciation path (2026-12-01, implemented, merged in
+  PR #235; browser UAT all Valid 2026-12-01): depreciation is
   recorded only by Finance → Fixed assets → Run depreciation, which posts the
   journal. The manual entry and the Assets → Depreciation page and menu are
   gone. The run covers every asset in the register, capitalizes assets that
@@ -1252,19 +1257,20 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   journal, and lists every asset it could not depreciate with the reason. The
   asset detail shows the history read only, with a link to Finance. Verified:
   backend 1960, web-admin 269, locales 110, lint 0 errors, tsc,
-  `validate-dbml` OK, seed twice and a November run on a throwaway database.
-  **Browser UAT not done** (on request).
+  `validate-dbml` OK, seed twice and a November run on a throwaway database;
+  browser UAT 5/5 Valid on 2026-12-01.
 
 - ERP-0227 M06-6 borrowed assets cannot be deactivated or disposed of
-  (2026-12-01, **in progress**, branch
-  `fix/erp-0225-m06-6-borrowed-asset-guard`): deactivating or requesting the
+  (2026-12-01, implemented, merged in PR #233; browser UAT all Valid
+  2026-12-01): deactivating or requesting the
   disposal of an asset that is out on a borrowing is refused with "the asset
   is currently borrowed"; if the asset is borrowed after a disposal was
   requested, approving or executing it cancels the disposal automatically,
   says so, and records it in the audit log. The deactivate and disposal
   dialogs state the rule up front. Verified: backend 1955, web-admin 264,
-  locales 110, lint 0 errors, tsc, `validate-dbml` OK. **Browser UAT not
-  done** (on request).
+  locales 110, lint 0 errors, tsc, `validate-dbml` OK; browser UAT 4/4
+  Valid on 2026-12-01, where asset errors were made to follow the UI language
+  (M06-6-F1).
 
 - ERP-0224 M12-16 exports and letterhead PDFs (2026-12-01, **done**, branch
   `feat/erp-0224-m12-16-exports`): the CSV buttons on Financial Reports

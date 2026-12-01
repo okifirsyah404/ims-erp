@@ -4,6 +4,7 @@ import type {
 	TPaginationMeta,
 } from '@ims-erp/common';
 import { queryOptions } from '@tanstack/react-query';
+import { currentLanguage } from '@/i18n';
 
 /**
  * API client for the asset register: physical tool/asset units owned by the
@@ -258,8 +259,12 @@ async function request<T>(
 ): Promise<TApiResponse<T>> {
 	const response = await fetch(`${API_URL}${path}`, {
 		credentials: 'include',
-		headers:
-			init?.body != null ? { 'Content-Type': 'application/json' } : undefined,
+		// `Accept-Language` so asset errors (for example "asset is borrowed")
+		// come back in the UI language (M06-6-F1).
+		headers: {
+			'Accept-Language': currentLanguage(),
+			...(init?.body != null ? { 'Content-Type': 'application/json' } : {}),
+		},
 		...init,
 	});
 	const envelope = (await response.json()) as TApiResponse<T>;

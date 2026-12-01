@@ -12,6 +12,153 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-01 - Browser UAT of Oki's tasks not yet seen in a browser (docs + one UI fix)
+
+**Scope.** Branch `docs/uat-browser-oki-2026-12-01` from `main` `05aaef52`;
+one commit per task that passes. Environment: web-admin :5173, backend :3001
+(local). `bun install` (52 packages; `dinero.js` from M06-3 was missing and
+the backend failed to start); local dev database `ims_erp_local` reset with
+`bun run drizzle:migrate-reset` (exit 0; it lacked migrations erp0216,
+erp0230, erp0231). `docs/database/` reviewed and unchanged.
+
+**Results.**
+- M09-15 (ERP-0229): browser UAT 4/4 Valid. Transfer CASH → BANK-BCA
+  Rp 5,000,000 on 2026-11-25 as Aqim: field rules and "Saldo tersedia" shown
+  before input; balances 20,000,000 → 15,000,000 and 28,500,000 →
+  33,500,000; journal `0010/JE/DEV/XI/26` DR 1-1120 / CR 1-1110 500,000,000
+  sen (SQL); both legs badged, default description `Transfer CASH → BANK-BCA`;
+  amount above balance refused in the form and by the API (422); same account
+  via API refused 400 by the zod refine (generic message); Bilal (sales) 403
+  on `POST /finance/cash-banks/transfers`.
+
+- M09-16 (ERP-0230): browser UAT 8/8 Valid. Bella cancelled `0004/CB/DEV/XI/26`
+  (CASH 15,000,000 → 10,000,000; journal `0004/JE` reversed + `0011/JE`;
+  audit `cash_bank_transaction.reversed`) and the 2026-11-25 transfer as one
+  pair (both legs Cancelled, balances restored, one reversal `0012/JE`, one
+  audit row). Refusals seen: second cancel 409, payment-made row 409, matched
+  in a reconciliation 409, journal screen on `0007/JE` and `0010/JE` 409,
+  negative balance 422; Bilal 403; dashboard, reconciliation and account edit
+  call `/finance/cash-banks/*` with 200. **M09-16-F1 fixed:** the movement
+  table's Code column showed `row.original.id.slice(0, 8)` (the same uuidv7
+  prefix on every row); it now shows `row.original.code`
+  (`apps/web-admin/src/components/finance/cash-bank-page.tsx`).
+  `cd apps/web-admin && bunx tsc -p tsconfig.app.json --noEmit` exit 0;
+  `bun test` (web-admin) 269 pass / 0 fail; `bunx oxlint` on the file clean.
+  Outside the task (noted): reconciliation offers reversed movements for
+  matching; reconciliation status shows a raw key.
+
+- M10-1 (ERP-0219): browser UAT 6/6 Valid as Bella/Bilal. `PPH23-UAT` added
+  (PPh, 2, from 2026-12-02) and re-rated to 2.5; PPN edit shows the lock box
+  with rate/base disabled; Simpan disabled without kind and with a 5-decimal
+  rate; overlap 409; PPH23 referenced by tax record `TR-202612-B6175233`:
+  delete 409 "Jenis pajak masih digunakan", `PATCH {rate}` 409; Bilal 403 on
+  `GET/POST/PATCH /taxes`; help text in id and en. **M10-1-F1 fixed:** server
+  errors on the tax screens came back in English because
+  `apps/web-admin/src/lib/tax-api.ts` sent no `Accept-Language`; it now sends
+  `currentLanguage()` like `finance-api.ts` (the overlap message now reads
+  "Periode berlaku bertabrakan dengan tarif yang ada untuk kode pajak ini").
+  Note: the seed has no PPH23 reference, so the first delete of the in-force
+  but unreferenced PPH23 succeeded as designed; the row was restored on the
+  dev database (`update tax.taxes set deleted_at = null`).
+  `cd apps/web-admin && bunx tsc -p tsconfig.app.json --noEmit` exit 0;
+  `bun test` (web-admin) 269 pass / 0 fail; `bunx oxlint` on the file clean.
+
+- M06-3 (ERP-0225): browser UAT steps 1, 2, 3, 5 Valid (step 4 already Valid
+  on a throwaway DB). Aqim registered "Multimeter UAT" Rp 2.500.000 → SQL
+  `acquisition_cost = 250000000`; card/detail `Rp 2.500.000,00`; edit form
+  `2.500.000`. Disposal of the uncapitalized asset (Dijual, 500.000) shows
+  `Rp 500.000,00` but posts no journal by design (`postDisposal` returns
+  without a book); repeated on capitalized `AST-SEED-004` after the November
+  run (M06-14) and preparing period 2026-12: journal `0018/JE/DEV/XII/26`
+  Dr 1-1330 50,000,000 sen (Rp 500.000), Dr 1-2210 1,770,800, Dr 8-2000
+  33,229,200, Cr 1-2110 85,000,000. Money format checked on payables,
+  reports, tax recap, cash & bank, PO print (`Rp200.000`), and in English.
+  Not seen: quotation/delivery/invoice print (no seed documents), public
+  catalog and customer portal (Astro apps not running). **Found outside the
+  task (pre-existing since ERP-0145):** after a capitalized asset's disposal
+  executes, `GET /finance/fixed-assets` and `/fiscal-report` return 404
+  "Aset tidak ditemukan" because `FixedAssetService.view()` loads the
+  soft-deleted item through `ItemService.getItem()`; needs its own task.
+
+- M06-14 (ERP-0228): browser UAT steps 1, 2, 4, 5 Valid (step 3 already Valid
+  on a throwaway DB). No Depreciation menu, `/assets/depreciation` 404,
+  `POST /finance/depreciations` 404; asset detail read-only with the Finance
+  link. Bella ran 2026-11: "5 disusutkan, 4 dikapitalisasi otomatis, 0 entri
+  tanpa jurnal", journals `0013`-`0016/JE` capitalization + `0017/JE`
+  depreciation 35,937,300 sen (debit = credit); rerun posts nothing; month 10
+  409 closed period. Skipped table seen for `AST-000002` (no useful life;
+  linked to a no-life category by SQL on the dev DB because the asset form
+  has no category field). "Lawan kapitalisasi" role hint seen.
+
+- M06-6 (ERP-0227): browser UAT 4/4 Valid. Archive and disposal request of
+  borrowed AST-SEED-001 refused 422; approving `DSP-2026-00005` (AST-SEED-005,
+  borrowed after the draft) and executing `DSP-2026-00004` (AST-SEED-006,
+  issued after approval) both auto-cancel with the toast, rows turn Cancelled
+  without refresh, audit `asset.disposal_auto_cancelled` with `step`
+  approve/execute; AST-SEED-006 stays borrowed with its book value and no
+  disposal journal. **M06-6-F1 fixed:** the refusal showed in English
+  because `apps/web-admin/src/lib/asset-api.ts` sent no `Accept-Language`; it
+  now sends `currentLanguage()`. `bunx tsc -p tsconfig.app.json --noEmit`
+  exit 0; web-admin `bun test` 269 pass / 0 fail; `bunx oxlint` clean.
+
+- M06-1 (ERP-0217): browser UAT 6/6 Valid as Fahri, `warehouse_seed`, Agus.
+  `GET /inventory/borrowings/available-units` lists AST-SEED-005/006 with
+  location and no value; 001/002/003 absent; search by serial and empty state
+  in id and en; register and `GET /inventory/items` refused for Fahri and the
+  warehouse; warehouse self-issue 403 and self-approve 403; Agus approves
+  BRW-202612-0004, the warehouse issues it (BRW-202612-0006) and 006 leaves
+  the list. AST-SEED-004 had been disposed in the M06-3 run, so the
+  shelf-name variant was not seen. **M06-1-F1 fixed:** the self-issue refusal
+  showed in English because `apps/web-admin/src/lib/borrowing-api.ts` sent no
+  `Accept-Language`; it now sends `currentLanguage()`. tsc exit 0, web-admin
+  `bun test` 269/0, `bunx oxlint` clean.
+
+- M06-2 (ERP-0218): browser UAT 5/5 Valid. Agus: approve and issue of his
+  own `PJM-SEED-002` refused 403 with the K1 messages; Aqim approves his own
+  `PJM-SEED-003` → audit "Peminjaman disetujui" `self_approved: true` badge
+  "Disetujui oleh pembuat"; Agus's approval of BRW-202612-0004 and direct
+  issue of Fahri's BRW-202612-0001 (`via: issue`) audited without the badge;
+  Agus cancelling Fahri's BRW-202612-0002 refused 403, Aqim cancels
+  BRW-202612-0003 (badge "Dibatalkan oleh Pemilik"), Fahri cancels his own
+  BRW-202612-0002 (no badge); detail help text in id and en only on a
+  Requested request. No code change for this task (its refusals read in
+  Indonesian after M06-1-F1).
+
+- M09-7 (ERP-0220): browser UAT 4/4 Valid as Aqim after **M09-7-F1 fixed:**
+  `apps/web-admin/src/routes/_authed/finance/expenses/index.tsx` had mounted
+  only `ExpenseList` since `894d8519` (2026-11-28 finance UI rework), so the
+  advances and settlements cards (and the employee payments table inside
+  `AdvancesPanel`) were unreachable; the route renders `ExpenseList` +
+  `AdvancesPanel` again. Then: `DEMO/ADV/M097/0001` approved, disbursed by
+  payment `0002/PAY/DEV/XII/26`, settled with Rp 1,800,000 on 6-2400 and
+  approved once (no Verify; "Dari uang muka" 1,500,000, "Kurang bayar"
+  300,000; journal `0020/JE` Dr 6-2400 / Cr 1-1340 / Cr 2-1200);
+  `DEMO/ADV/M097/0002` (created by Aqim) approved through the K1 dialog with
+  the "Disetujui oleh pembuat" badge; `DEMO-B45-FL` refused 422 (no active
+  task); after 0002 was disbursed, submitting Fahri's new draft returns 422
+  "Kasbon DEMO/ADV/M097/0002 belum dipertanggungjawabkan…". The advances
+  table only refreshes on reload after a payment executes (noted).
+  `bunx tsc -p tsconfig.app.json --noEmit` exit 0; web-admin `bun test`
+  269/0; `bunx oxlint` clean.
+
+- M09-18 (ERP-0231): browser UAT for steps 1, 2, 4-7 as Bella/Aqim (step 3,
+  the employee portal, not viewable: Ade has no login). Paid Ade for
+  2026-11-01..30 (5 valid days, Rp 1,000,000; re-pay via API 422 "Tidak ada
+  hari kerja sah yang belum dibayar…"); project PRJ-DEMO-001 costs show
+  "Upah tenaga lepas" rows without a void button and the cost form offers no
+  labor category; voided Ade's wage with "Salah periode" → payment
+  `0004/PAY/DEV/XII/26` reversed, BANK-BCA back to 26,250,000, project cost
+  voided; lump-sum Rp 1,500,000 paid with field validation. Reversing the
+  wage payment from the employee payments table: the button calls
+  `/payments/:id/void-executed` (404, real route
+  `/finance/payments/:id/void-executed`, outside the task) and the real
+  route refuses 409. No code change for this task.
+- **Next:** M09-3, M09-4, M09-8 are Valid and on `main` but still 🔄 in the
+  peta (not part of this session). Suggested new tasks: `Accept-Language` in
+  the 12 remaining web-admin API clients; Finance → Fixed assets 404 after a
+  booked asset is disposed (since ERP-0145); the employee-payment reversal
+  route; reconciliation offering reversed movements.
+
 ## 2026-12-01 - PH-IMPOR PR 2: asset register import (ERP-0240)
 
 **Scope.** Second PR of Oki's PH-IMPOR (Dafrin's split), done by Dafrin.

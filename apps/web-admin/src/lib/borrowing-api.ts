@@ -3,6 +3,7 @@ import type {
 	TApiResponse,
 } from '@ims-erp/common';
 import { queryOptions } from '@tanstack/react-query';
+import { currentLanguage } from '@/i18n';
 
 /**
  * API client for the borrowing workflow (`/inventory/borrowing-requests` and
@@ -241,8 +242,12 @@ async function request<T>(
 ): Promise<TApiResponse<T>> {
 	const response = await fetch(`${API_URL}${path}`, {
 		credentials: 'include',
-		headers:
-			init?.body != null ? { 'Content-Type': 'application/json' } : undefined,
+		// `Accept-Language` so borrowing errors (for example the self-issue
+		// refusal) come back in the UI language (M06-1-F1).
+		headers: {
+			'Accept-Language': currentLanguage(),
+			...(init?.body != null ? { 'Content-Type': 'application/json' } : {}),
+		},
 		...init,
 	});
 	const envelope = (await response.json()) as TApiResponse<T>;
