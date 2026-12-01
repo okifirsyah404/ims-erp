@@ -3577,3 +3577,17 @@ lolos.
   2-1200); kasbon 0002 buatan Aqim disetujui dengan dialog K1 dan lencana
   "Disetujui oleh pembuat"; karyawan tanpa tugas ditolak; FU12 memblokir
   kasbon baru Fahri setelah 0002 dicairkan.
+- **M09-18 ✅** Bella membayar upah Ade (5 hari sah, Rp 1.000.000) dari rekap
+  November, lalu membatalkannya dengan alasan "Salah periode" (pembayaran
+  dibalik, saldo BCA kembali, biaya proyek di-void, hari bisa dibayar lagi);
+  biaya proyek PRJ-DEMO-001 menampilkan kategori "Upah tenaga lepas" tanpa
+  tombol Batalkan; borongan Rp 1.500.000 dibayar dengan validasi isian; teks
+  bantuan dan tooltip status terlihat. Portal "Rekap upah" Ade tidak bisa
+  dilihat di browser (Ade tanpa login). Di luar tugas: tombol reversal di
+  tabel Pembayaran karyawan memanggil `/payments/:id/void-executed` (404,
+  rute sebenarnya `/finance/payments/...`).
+- **Sisa sesi:** M09-3, M09-4, M09-8 sudah Valid semua dan di `main` tetapi
+  masih 🔄 di peta (di luar permintaan sesi ini). Tugas baru yang disarankan:
+  `Accept-Language` di 12 klien web-admin lain; daftar Aset tetap 404
+  setelah aset berbuku dihapus (sejak ERP-0145); rute reversal pembayaran
+  karyawan; rekonsiliasi menawarkan mutasi Dibatalkan.

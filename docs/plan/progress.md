@@ -141,6 +141,24 @@ erp0230, erp0231). `docs/database/` reviewed and unchanged.
   `bunx tsc -p tsconfig.app.json --noEmit` exit 0; web-admin `bun test`
   269/0; `bunx oxlint` clean.
 
+- M09-18 (ERP-0231): browser UAT for steps 1, 2, 4-7 as Bella/Aqim (step 3,
+  the employee portal, not viewable: Ade has no login). Paid Ade for
+  2026-11-01..30 (5 valid days, Rp 1,000,000; re-pay via API 422 "Tidak ada
+  hari kerja sah yang belum dibayar…"); project PRJ-DEMO-001 costs show
+  "Upah tenaga lepas" rows without a void button and the cost form offers no
+  labor category; voided Ade's wage with "Salah periode" → payment
+  `0004/PAY/DEV/XII/26` reversed, BANK-BCA back to 26,250,000, project cost
+  voided; lump-sum Rp 1,500,000 paid with field validation. Reversing the
+  wage payment from the employee payments table: the button calls
+  `/payments/:id/void-executed` (404, real route
+  `/finance/payments/:id/void-executed`, outside the task) and the real
+  route refuses 409. No code change for this task.
+- **Next:** M09-3, M09-4, M09-8 are Valid and on `main` but still 🔄 in the
+  peta (not part of this session). Suggested new tasks: `Accept-Language` in
+  the 12 remaining web-admin API clients; Finance → Fixed assets 404 after a
+  booked asset is disposed (since ERP-0145); the employee-payment reversal
+  route; reconciliation offering reversed movements.
+
 ## 2026-12-01 - M09-18 freelance wage payment (ERP-0231) - browser UAT not run
 
 **Scope.** Oki's task M09-18 (KL-4). Branch

@@ -1155,8 +1155,8 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   browser UAT 6/6 Valid on 2026-12-01, where borrowing errors were made to
   follow the UI language (M06-1-F1). PR #222.
 
-- ERP-0231 M09-18 freelance wage payment (2026-12-01, **in progress**,
-  branch `feat/erp-0231-m09-18-freelance-wage`): Finance pays a freelancer
+- ERP-0231 M09-18 freelance wage payment (2026-12-01, implemented, merged
+  in PR #238; browser UAT 2026-12-01): Finance pays a freelancer
   from the freelance pay recap in one click. A daily freelancer is paid for
   every valid day not paid yet (a day with two projects is split evenly), a
   lump-sum freelancer per job of one project. The wage is booked as a
@@ -1166,8 +1166,8 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   and the project cost are reversed. The freelancer sees the wage and its
   status in the employee portal (Rekap upah). Verified: backend 1972,
   web-admin 269, locales 110, lint 0 errors, tsc, `validate-dbml` OK, seed
-  twice and the UAT scenario on a throwaway database. **Browser UAT not
-  done** (on request); accounts 5-1500/2-1610 to be confirmed by Bella.
+  twice and the UAT scenario on a throwaway database; browser UAT on
+  2026-12-01 for every step except the employee portal view; accounts 5-1500/2-1610 to be confirmed by Bella.
 - ERP-0230 M09-16 cancel a cash/bank movement (2026-12-01, implemented,
   merged in PR #237; browser UAT all Valid 2026-12-01): Finance and the owner
   cancel a wrong manual cash/bank movement with a reason of 10-500

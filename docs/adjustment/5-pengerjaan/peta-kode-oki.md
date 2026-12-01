@@ -55,6 +55,8 @@ belum Valid semua) · ✅ Selesai (sudah di `main` dan UAT Valid semua) ·
 Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 2026-11-29 dari riwayat merge dan file `uat/`.
 
+**Ringkasan 2026-12-01 (UAT browser M09-18):** ✅ 16 dari 47 · 🧪 3 · 🔄 3 · ⬜ 24 · ❌ 1. M09-18 ✅: bayar upah harian Ade dan borongan, biaya proyek kategori upah, batalkan upah dengan alasan, teks bantuan dilihat di browser; portal Rekap upah Ade tetap bukti DB + test (Ade tanpa login). Berikutnya: tugas lintas modul `Accept-Language` di klien web-admin lain, daftar Aset tetap gagal setelah aset berbuku dihapus (sejak ERP-0145), rute reversal pembayaran karyawan.
+
 **Ringkasan 2026-12-01 (UAT browser M09-7):** ✅ 15 dari 47 · 🧪 3 · 🔄 4 · ⬜ 24 · ❌ 1. M09-7 ✅: kasbon disetujui, dicairkan, dipertanggungjawabkan dan disetujui sekali dengan jurnal, persetujuan sendiri Pemilik, tolak tanpa tugas aktif dan FU12 dilihat di browser; M09-7-F1 (kartu kasbon hilang dari halaman Beban sejak 28/11) diperbaiki.
 
 **Ringkasan 2026-12-01 (UAT browser M06-2):** ✅ 14 dari 47 · 🧪 3 · 🔄 5 · ⬜ 24 · ❌ 1. M06-2 ✅: PM ditolak menyetujui/menyerahkan pengajuannya sendiri, Pemilik menyetujui sendiri dengan lencana audit, persetujuan orang lain dan serah langsung diaudit, pembatalan oleh Pemilik, teks bantuan id/en dilihat di browser.
@@ -133,7 +135,7 @@ Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 | 28 | [M12-16](#m12-16-ekspor-daftar-utama--pdf-laporan-berkop-tinggi-kf-r5-kf-r6) | Ekspor daftar utama + PDF laporan berkop | Tinggi | P7-1, P7-7; endpoint ekspor Dafrin | ⬜ |
 | 29 | [M09-17 + M10-13](#m09-17--m10-13-pph-23-dipotong-pelanggan-tinggi-kf-k3-kf-t3) | PPh 23 dipotong pelanggan | Tinggi | dikerjakan bersama Dafrin B-33 | ⬜ |
 | 30 | [M10-11](#m10-11-terutang--dibayar--sisa-per-masa-tinggi-kf-t1) | Terutang / dibayar / sisa per masa | Tinggi | M09-17, M10-3 | ⬜ |
-| 31 | [M09-18](#m09-18-pembayaran-upah-freelance-tinggi-kl-4) | Pembayaran upah freelance | Tinggi | M09-3; Dafrin: B-45 | 🔄 #238 `feat/erp-0231-m09-18-freelance-wage` (ERP-0231) · [UAT](uat/M09-18.md) Valid (test + DB), browser tidak dijalankan |
+| 31 | [M09-18](#m09-18-pembayaran-upah-freelance-tinggi-kl-4) | Pembayaran upah freelance | Tinggi | M09-3; Dafrin: B-45 | ✅ #238 (ERP-0231) · [UAT](uat/M09-18.md) |
 | 32 | [PK-10](#pk-10-menu-portal-per-penempatan-dan-freelance-tinggi-kl-2-kl-5-kl-10) | Menu portal per penempatan/freelance | Tinggi | P7-4, M09-18; Dafrin: B-45 | ⬜ |
 | 33 | [M09-19](#m09-19-biaya-perjalanan-kasbon-nota-klaim-batas-tinggi-bp-1bp-6) | Biaya perjalanan | Tinggi | M09-7, PH-PORTAL; dikerjakan bersama Dafrin B-48 | ⬜ |
 | 34 | [PH-LAPHARIAN](#ph-lapharian-portal-laporan-harian-tinggi-b-44-dafrin--oki) | Portal: laporan harian (layar) | Tinggi | Dafrin: B-44 | ⬜ |
@@ -1219,16 +1221,16 @@ Laporkan hanya: file yang diubah dan hasil test.
   3. Ade melihat status Dibayar di portal Rekap upah.
 - **Bergantung pada:** B-45 (Dafrin: data tarif + rekap), M09-3 (pola pembayaran).
 
-**Progres:** 🔄 Dikerjakan (`feat/erp-0231-m09-18-freelance-wage`, ERP-0231, PR #238)
+**Progres:** ✅ Selesai · PR #238 (ERP-0231) di `main`; [`uat/M09-18.md`](uat/M09-18.md) Valid semua (test + DB; browser 2026-12-01 langkah 1, 2, 4–7; portal Ade langkah 3 belum dilihat di browser karena Ade tanpa login)
 
 - [x] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul" (grill lewat opencode question, jawaban di `uat/M09-18.md`)
 - [x] Kode + test sesuai "File yang diubah" (daftar diperluas di baris "tambahan")
 - [x] Locale `en`/`id` + teks bantuan RF-28–RF-34
 - [x] Seeder diperbarui dan dijalankan dua kali (A-10) di database sekali pakai (run 2: 0 baris)
 - [x] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
-- [x] UAT [`uat/M09-18.md`](uat/M09-18.md) Valid semua (test + DB), perbaikan tertutup; browser tidak dijalankan atas permintaan
+- [x] UAT [`uat/M09-18.md`](uat/M09-18.md) Valid semua, perbaikan tertutup (test + DB, browser 2026-12-01 kecuali portal langkah 3)
 - [x] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
-- [ ] PR di-merge ke `main`: #…
+- [x] PR di-merge ke `main`: #238
 
 **Prompt AI (salin):**
 
