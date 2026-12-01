@@ -1194,6 +1194,13 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   "Tugas baru" in the bell and the employee portal, and a "Tenggat besok"
   reminder the morning before the due date.
 
+- ERP-0242 PH-PINJAM asset borrowing page (2026-12-01, **done**, branch
+  `feat/erp-0242-ph-pinjam`): units are handed over only after approval
+  (the owner may hand over directly), people, units and warehouses show by
+  name, returns record condition and note, all-lost closes the borrowing,
+  and late borrowings carry a badge.
+
+
 - ERP-0241 fixed assets after disposal (2026-12-01, **done**, branch
   `fix/erp-0241-fixed-asset-disposed-history`): a disposed book stays in
   Finance → Fixed assets as history (Disposed badge) instead of making the

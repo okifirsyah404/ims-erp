@@ -126,6 +126,28 @@ export class BorrowingSelfApprovalForbiddenError extends AppError {
 }
 
 /**
+ * C13 (PH-PINJAM): a still-`requested` request is handed over only after it
+ * is approved; only the owner may hand it over directly (the implicit
+ * approval then follows K1 and is audited).
+ */
+export class BorrowingNotApprovedError extends AppError {
+	constructor() {
+		super(409, 'assets.borrowingNotApproved', 'The request must be approved before the units are handed over');
+	}
+}
+
+/**
+ * A line's due date has already passed at hand-over (PH-PINJAM-F1): the
+ * `borrowing_items_due_after_issue_check` constraint would reject the write,
+ * so the request's due date is extended first.
+ */
+export class BorrowingDuePassedError extends AppError {
+	constructor() {
+		super(409, 'assets.borrowingDuePassed', 'The due date has passed; extend it before handing the units over');
+	}
+}
+
+/**
  * The caller tried to issue a still-`requested` request they raised and is not
  * the owner (M06-1, narrowed by M06-2/K1): issuing from `requested` approves
  * implicitly, so it follows the same rule as approving.

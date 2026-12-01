@@ -281,9 +281,7 @@ function RequestTable({
 				cell: ({ row }) =>
 					row.original.borrowerType === 'guest'
 						? (row.original.guestName ?? t('assets:borrowings.guest'))
-						: row.original.borrowerType === 'user'
-							? (row.original.borrowerUserId ?? '—')
-							: (row.original.borrowerCustomerId ?? '—'),
+						: (row.original.borrowerName ?? '—'),
 			},
 			{
 				id: 'purpose',
@@ -417,11 +415,20 @@ function IssuedTable({
 				id: 'status',
 				header: t('assets:borrowings.status'),
 				cell: ({ row }) => (
-					<Badge variant={STATUS_VARIANT[row.original.status]}>
-						{t(
-							`assets:borrowingStatus.${row.original.status}` as 'assets:borrowingStatus.issued',
-						)}
-					</Badge>
+					<div className='flex flex-wrap gap-1'>
+						<Badge variant={STATUS_VARIANT[row.original.status]}>
+							{t(
+								`assets:borrowingStatus.${row.original.status}` as 'assets:borrowingStatus.issued',
+							)}
+						</Badge>
+						{/* FU13: still out after the due date. */}
+						{(row.original.status === 'issued' || row.original.status === 'partially_returned') &&
+						new Date(row.original.dueAt).getTime() < Date.now() ? (
+							<Badge variant='destructive' title={t('assets:borrowings.overdueHint')}>
+								{t('assets:borrowings.late')}
+							</Badge>
+						) : null}
+					</div>
 				),
 			},
 			{
