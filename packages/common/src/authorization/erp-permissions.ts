@@ -115,7 +115,8 @@ export const erpStatements = {
 	 * approving a claim stay separate grants.
 	 */
 	expense_claim: ['read', 'create', 'update', 'submit', 'approve', 'reject', 'cancel'],
-	cash_bank: ['read', 'create', 'update', 'reconcile', 'export'],
+	/** `reverse` cancels a wrong manual movement with a reason (M09-16). */
+	cash_bank: ['read', 'create', 'update', 'reverse', 'reconcile', 'export'],
 	chart_of_account: ['read', 'create', 'update', 'archive'],
 	journal: ['read', 'create', 'update', 'submit', 'approve', 'post', 'reverse', 'export'],
 	accounting_period: ['read', 'create', 'close', 'reopen'],
@@ -741,7 +742,8 @@ export const erpRoleGrants: Record<ErpRoleName, ErpPermissionRequest> = {
 		asset: ['read'],
 		bill: ['read', 'create', 'record'],
 		expense_claim: ['read', 'create', 'update', 'submit', 'approve', 'reject', 'cancel'],
-		cash_bank: ['read', 'create', 'update', 'reconcile', 'export'],
+		// M09-16 (KF-K2): cancels wrong manual movements, like `journal:reverse`.
+		cash_bank: ['read', 'create', 'update', 'reverse', 'reconcile', 'export'],
 		payroll_payment: ['read', 'execute'],
 		// Enters the monthly salary summaries with HR; the owner approves
 		// (M08, decision 2026-11-07).

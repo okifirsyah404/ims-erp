@@ -3425,3 +3425,43 @@ layar belum dilihat. Peta kode no. 23 🔄.
 - UAT browser belum dijalankan (atas permintaan); status 🔄, lalu 🧪 setelah
   merge. M09-16 nanti perlu membatalkan kedua sisi pindah dana lewat
   `source_id` yang sama.
+
+## 2026-12-01 - M09-16 batalkan transaksi kas/bank
+
+- Dikerjakan dengan AI untuk Oki (ERP-0230, branch
+  `feat/erp-0230-m09-16-cash-bank-reverse`). Mutasi kas/bank manual yang salah
+  bisa dibatalkan dengan alasan (KF-K2): status Dibatalkan, jurnal pembalik
+  otomatis, saldo kembali, tercatat di log audit.
+- **Keputusan grill 01/12 (Oki):**
+  - Q1: baris asli menjadi `reversed`; tidak ada baris mutasi lawan.
+  - Q2/Q16: hanya mutasi **manual**. Mutasi dari pembayaran, kuitansi,
+    settlement gateway, rekonsiliasi, pajak, dan gaji ditolak dan diarahkan ke
+    dokumennya (UAT 2). Baris lama tanpa sumber dinilai dari jurnalnya.
+  - Q4: kolom `reversal_reason`, `reversed_by`, `reversed_at` + CHECK alasan
+    wajib (migrasi `20261201034210_erp0230_cash_bank_reversal`).
+  - Q5/Q13: hak baru `cash_bank:reverse` untuk Pemilik dan Keuangan
+    (`packages/common`, bagian bersama K11: perlu ditinjau Dafrin).
+  - Q14/Q17: **semua** rute kas/bank pindah ke
+    `/finance/cash-banks/{accounts,transactions}` tanpa alias. Rute pembatalan
+    adalah `POST /finance/cash-banks/transactions/:id/reverse`.
+  - Q7: pembatalan juga ditolak bila mutasi sudah direkonsiliasi, akunnya
+    nonaktif, atau saldo akan menjadi negatif.
+  - Q8/Q9: tanggal jurnal pembalik otomatis; alasan 10–500 karakter.
+  - Q11/Q15: layar Jurnal tidak lagi bisa membalik jurnal milik mutasi
+    kas/bank (dulu mutasinya tetap "Diposting").
+  - Q10: seeder `SEED-M0916-01` (Diposting) dan `SEED-M0916-02` (Dibatalkan).
+- Teks bantuan: keterangan menu Kas & Bank, tooltip status (arti + langkah
+  berikutnya), ikon (i) kolom Saldo setelah, aturan alasan sebelum diisi.
+- Diuji di database buangan: migrasi dari nol, seed dua kali (2/1 lalu 0/0),
+  saldo dan jurnal dicek dengan SQL.
+- **Sinkron dengan `main` setelah M09-15 (ERP-0229) masuk:** M09-15 sudah
+  memakai `/finance/cash-banks/transfers`, jadi cocok dengan pindah rute.
+  Keputusan baru **Q19 (Oki):** pindah dana yang salah dibatalkan di Kas &
+  Bank **sebagai satu pasangan**. Batalkan salah satu baris maka kedua baris
+  (keluar dan masuk) menjadi Dibatalkan dengan alasan yang sama, jurnal
+  `cbt:` dibalik, saldo kedua akun kembali, dan tercatat satu log audit.
+  Ditolak bila salah satu baris sudah direkonsiliasi atau saldo akun tujuan
+  akan negatif. Layar Jurnal juga menolak membalik jurnal pindah dana.
+- Organisasi tunggal (K12) tidak mengubah apa pun.
+- UAT browser belum dijalankan (atas arahan Oki); status 🔄, lalu 🧪 setelah
+  merge.

@@ -1151,6 +1151,22 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   Verified: backend 1896, locales 110, lint 0 errors, tsc, seed twice.
   **Browser UAT not done.** Draft PR #222.
 
+- ERP-0230 M09-16 cancel a cash/bank movement (2026-12-01, **in progress**,
+  branch `feat/erp-0230-m09-16-cash-bank-reverse`): Finance and the owner
+  cancel a wrong manual cash/bank movement with a reason of 10-500
+  characters. The movement shows Cancelled, its journal is mirrored, the
+  account balance returns, and the audit log records it. A wrong fund
+  transfer is cancelled as one pair (both legs, both balances, one journal
+  reversal). Movements created by
+  a payment, receipt, gateway settlement, bank reconciliation or tax/payroll
+  payment are refused and pointed to that document; reconciled movements,
+  inactive accounts and cancellations that would make the balance negative
+  are refused too; the journal screen can no longer reverse a cash/bank
+  journal on its own. Cash/bank API routes moved to `/finance/cash-banks/*`.
+  Verified: backend 1970, web-admin 269, locales 110, lint 0 errors, tsc,
+  `validate-dbml` OK, migrate + seed twice on a throwaway database.
+  **Browser UAT not done** (on request). PR #237.
+
 - ERP-0229 M09-15 fund transfer between cash/bank accounts (2026-12-01,
   **in progress**, branch `feat/erp-0229-m09-15-cash-transfer`): Finance →
   Cash & Bank → Transfer funds moves money between two cash/bank accounts

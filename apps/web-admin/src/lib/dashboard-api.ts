@@ -219,7 +219,7 @@ export type TInvoiceSummary = {
 
 /**
  * Cash in/out per period,
- * `GET /finance/cash-bank-transactions/summary` (zero-filled, ERP-0113).
+ * `GET /finance/cash-banks/transactions/summary` (zero-filled, ERP-0113).
  *
  * @remarks
  * Cash basis: posted movements of every cash/bank account, opening balances
@@ -321,7 +321,7 @@ export function salesSummaryQueryOptions(organizationId: string | null, window: 
 }
 
 /**
- * Cash in/out for a window (`GET /finance/cash-bank-transactions/summary`).
+ * Cash in/out for a window (`GET /finance/cash-banks/transactions/summary`).
  *
  * @remarks
  * Feeds both the KPI cards (month-to-date windows, monthly buckets) and the
@@ -342,7 +342,7 @@ export function cashFlowSummaryQueryOptions(
 			window.groupBy,
 		] as const,
 		queryFn: () =>
-			getJson<TCashFlowSummary>('/finance/cash-bank-transactions/summary', {
+			getJson<TCashFlowSummary>('/finance/cash-banks/transactions/summary', {
 				from: window.from,
 				to: window.to,
 				groupBy: window.groupBy,
@@ -354,11 +354,11 @@ export function cashFlowSummaryQueryOptions(
 	});
 }
 
-/** Cash and bank balances, every account (`GET /finance/cash-bank-accounts`). */
+/** Cash and bank balances, every account (`GET /finance/cash-banks/accounts`). */
 export function dashboardCashQueryOptions(organizationId: string | null, enabled: boolean) {
 	return queryOptions({
 		queryKey: ['dashboard', 'cash', organizationId] as const,
-		queryFn: () => getJson<TCashBankAccount[]>('/finance/cash-bank-accounts'),
+		queryFn: () => getJson<TCashBankAccount[]>('/finance/cash-banks/accounts'),
 		enabled: enabled && organizationId !== null,
 		staleTime: DASHBOARD_REFRESH_MS,
 		refetchInterval: DASHBOARD_REFRESH_MS,

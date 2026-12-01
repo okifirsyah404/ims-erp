@@ -81,7 +81,7 @@ function toSettingView(row: {
  * letterhead. The profile, its primary address and its contacts commit in one
  * transaction. Other modules read the letterhead through
  * `ExportedCompanyService`, never this class. Invoice bank accounts are served
- * by `finance` (`/finance/cash-bank-accounts`), not by company.
+ * by `finance` (`/finance/cash-banks/accounts`), not by company.
  */
 @injectable()
 export class CompanyService {

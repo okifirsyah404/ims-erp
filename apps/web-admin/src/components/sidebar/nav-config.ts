@@ -160,6 +160,7 @@ export const navSections: {
 						titleKey: 'item.cashBank',
 						url: '/finance/cash-bank',
 						permission: 'cash_bank.read',
+						hintKey: 'hint.cashBank',
 					},
 					// The page posts through `/finance/ledger/opening-balances`
 					// (`journal:read` / `create` / `post`).

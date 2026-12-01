@@ -124,6 +124,35 @@ export interface ICashBankRepository {
 		},
 		tx?: TTx,
 	): Promise<TCashBankTransactionSelect>;
+	/** One live movement of the tenant, or `null`. */
+	findCashBankTransactionById(
+		organizationId: string,
+		id: string,
+		tx?: TTx,
+	): Promise<TCashBankTransactionSelect | null>;
+	/** Live movements of one producer, e.g. both legs of a fund transfer. */
+	listCashBankTransactionsBySource(
+		organizationId: string,
+		sourceType: string,
+		sourceId: string,
+		tx?: TTx,
+	): Promise<TCashBankTransactionSelect[]>;
+	/**
+	 * Flips a `posted` movement to `reversed` with its reason and actor.
+	 * Returns `null` when the row is no longer `posted` (a concurrent reversal).
+	 */
+	markCashBankTransactionReversed(
+		organizationId: string,
+		id: string,
+		reversal: { reason: string; reversedBy: string; reversedAt: Date },
+		tx?: TTx,
+	): Promise<TCashBankTransactionSelect | null>;
+	/** Whether the movement is matched in a live bank-reconciliation item. */
+	isCashBankTransactionMatched(
+		organizationId: string,
+		id: string,
+		tx?: TTx,
+	): Promise<boolean>;
 	/** Fetches one page of cash/bank movements, newest first. */
 	paginateTransactions(
 		request: TCashBankTransactionPaginationRequest,
