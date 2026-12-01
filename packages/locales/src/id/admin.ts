@@ -207,6 +207,7 @@ const admin_: Record<keyof typeof admin, string> = {
 	'audit.actions.accounting_period.locked': 'Periode dikunci',
 	'audit.actions.accounting_period.reopened': 'Periode dibuka kembali',
 	'audit.actions.expense_settlement.approved': 'Pertanggungjawaban kasbon disetujui',
+	'audit.actions.asset.disposal_auto_cancelled': 'Penghapusan aset dibatalkan otomatis (aset dipinjam)',
 
 	// Ubah peran dari tabel pengguna (M12-14): pengganti kunci `memberEdit.*`.
 	'users.editRoles': 'Ubah peran',

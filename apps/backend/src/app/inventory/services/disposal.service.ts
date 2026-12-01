@@ -16,6 +16,8 @@ import type {
 } from '../contracts/item-operations.repository.interface';
 import type { IItemRepository } from '../contracts/item.repository.interface';
 import {
+	DisposalCancelledAssetBorrowedError,
+	ItemBorrowedError,
 	ItemNotFoundError,
 	ItemRuleViolationError,
 	ItemTransitionError,
@@ -60,6 +62,8 @@ export class DisposalService {
 	): Promise<TDisposalSelect> {
 		const item = await this.requireItemInScope(itemId, organizationId);
 		if (item.status === 'disposed') throw new ItemTransitionError(item.status, 'disposal_requested');
+		// OD6: a borrowed asset cannot be put up for disposal until it is returned.
+		if (item.status === 'borrowed') throw new ItemBorrowedError();
 
 		const disposal = await this.transactions.run(async (tx) =>
 			this.disposals.create(
@@ -90,7 +94,12 @@ export class DisposalService {
 		return disposal;
 	}
 
-	/** `draft | submitted -> approved`. */
+	/**
+	 * `draft | submitted -> approved`.
+	 *
+	 * @throws {DisposalCancelledAssetBorrowedError} When the asset was borrowed
+	 * after the request; the disposal is cancelled first (OD6, M06-6)
+	 */
 	async approveDisposal(
 		disposalId: string,
 		organizationId: string,
@@ -99,6 +108,10 @@ export class DisposalService {
 		const disposal = await this.requireDisposal(disposalId, organizationId);
 		if (!['draft', 'submitted'].includes(disposal.status)) {
 			throw new ItemTransitionError(disposal.status, 'approved');
+		}
+		const item = await this.itemRepository.findById(disposal.itemId);
+		if (item?.status === 'borrowed') {
+			await this.cancelBecauseBorrowed(disposal, organizationId, actor, 'approve');
 		}
 		const updated = await this.disposals.update(disposalId, {
 			status: 'approved',
@@ -117,7 +130,12 @@ export class DisposalService {
 		return updated;
 	}
 
-	/** Executes an approved disposal; of two concurrent executions exactly one wins. */
+	/**
+	 * Executes an approved disposal; of two concurrent executions exactly one wins.
+	 *
+	 * @throws {DisposalCancelledAssetBorrowedError} When the asset was borrowed
+	 * after the approval; the disposal is cancelled first (OD6, M06-6)
+	 */
 	async executeDisposal(
 		disposalId: string,
 		organizationId: string,
@@ -127,6 +145,9 @@ export class DisposalService {
 		if (disposal.status !== 'approved') throw new ItemTransitionError(disposal.status, 'executed');
 		const item = await this.itemRepository.findById(disposal.itemId);
 		if (!item) throw new ItemNotFoundError();
+		if (item.status === 'borrowed') {
+			await this.cancelBecauseBorrowed(disposal, organizationId, actor, 'execute');
+		}
 
 		const executed = await this.transactions.run(async (tx) => {
 			const claimed = await this.disposals.claimForExecution(
@@ -201,6 +222,30 @@ export class DisposalService {
 
 	getDisposal(id: string, organizationId: string): Promise<TDisposalSelect> {
 		return this.requireDisposal(id, organizationId);
+	}
+
+	/**
+	 * OD6 (M06-6): the asset went out on a borrowing after the disposal was
+	 * raised. The disposal is cancelled and audited, then the caller is told
+	 * why - the cancellation stays committed even though the request fails.
+	 */
+	private async cancelBecauseBorrowed(
+		disposal: TDisposalSelect,
+		organizationId: string,
+		actor: TAuditActor,
+		step: 'approve' | 'execute',
+	): Promise<never> {
+		const from = disposal.status;
+		await this.disposals.update(disposal.id, { status: 'cancelled' });
+		await this.audit.record({
+			actor,
+			action: 'asset.disposal_auto_cancelled',
+			targetType: 'asset_disposal',
+			targetId: disposal.id,
+			organizationId,
+			meta: { code: disposal.code, from, reason: 'asset_borrowed', step },
+		});
+		throw new DisposalCancelledAssetBorrowedError();
 	}
 
 	private async requireItemInScope(itemId: string, organizationId: string): Promise<TItemSelect> {

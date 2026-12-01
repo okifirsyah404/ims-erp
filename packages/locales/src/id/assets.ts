@@ -66,14 +66,14 @@ const assets = {
 	'form.saving': 'Menyimpan.',
 	'form.deactivateTitle': 'Nonaktifkan aset',
 	'form.deactivateDescription':
-		'Aset diparkir; alasan wajib diisi (audit).',
+		'Aset diparkir; alasan wajib diisi (audit). Aset yang sedang dipinjam tidak bisa dinonaktifkan; kembalikan dulu.',
 	'form.reason': 'Alasan',
 	'form.reasonPlaceholder': 'Mengapa aset ini dinonaktifkan?',
 	'form.deactivate': 'Nonaktifkan',
 	'form.deactivating': 'Menonaktifkan.',
 	'form.disposeTitle': 'Ajukan penghapusan',
 	'form.disposeDescription':
-		'Penghapusan dibuat sebagai draf; persetujuan dan eksekusi menyusul.',
+		'Penghapusan dibuat sebagai draf; persetujuan dan eksekusi menyusul. Aset yang sedang dipinjam tidak bisa diajukan; bila aset dipinjam sebelum disetujui atau dieksekusi, penghapusan dibatalkan otomatis.',
 	'form.proceedsAmount': 'Hasil penjualan',
 	'form.proceedsHint':
 		'Hasil penjualan dalam rupiah, misalnya 500.000. Isi 0 bila aset dibuang atau disumbangkan. Keuangan memposting jumlah yang sama ke jurnal.',

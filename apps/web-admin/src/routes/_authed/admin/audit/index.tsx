@@ -87,6 +87,8 @@ const AUDIT_ACTION_LABELS = {
 	'accounting_period.reopened': 'audit.actions.accounting_period.reopened',
 	// M09-7 (K1): an owner approving the settlement of their own advance.
 	'expense_settlement.approved': 'audit.actions.expense_settlement.approved',
+	// M06-6 (OD6): approve/execute found the asset borrowed and cancelled the disposal.
+	'asset.disposal_auto_cancelled': 'audit.actions.asset.disposal_auto_cancelled',
 } as const;
 
 type TAuditActionKey = keyof typeof AUDIT_ACTION_LABELS;
@@ -117,6 +119,7 @@ const TARGET_TYPES = [
 	'overtime_request',
 	'accounting_period',
 	'expense_settlement',
+	'asset_disposal',
 ] as const;
 
 /** Remembers that the how-to panel was hidden (RF-29), per browser. */

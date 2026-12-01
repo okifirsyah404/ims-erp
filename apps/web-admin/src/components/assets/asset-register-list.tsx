@@ -128,7 +128,8 @@ export function AssetRegisterList() {
 						onSelect: (reason) => park.mutateAsync({ id: asset.id, reason: reason ?? '' }),
 						confirm: {
 							title: t('common:cardMenu.archiveTitle', { name: asset.name }),
-							description: t('common:cardMenu.archiveBody'),
+							// M06-6 (OD6): states the reason rule and the borrowed refusal up front.
+							description: t('assets:form.deactivateDescription'),
 							confirmLabel: t('common:cardMenu.archive'),
 							reasonPlaceholder: t('common:cardMenu.reasonPlaceholder'),
 						},
