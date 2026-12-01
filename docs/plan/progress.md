@@ -12,6 +12,39 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-02 - User guide book "Portal karyawan" (NM-8b, ERP-0248)
+
+**Scope.** Second user-guide step after NM-8a (#256): the employee portal
+book, chosen first because every employee and freelancer uses the portal
+daily and its screens are stable (PK-9, PK-10, PH-LAPHARIAN, M09-19 merged).
+Branch `feat/user-guide-portal-karyawan` from `main` (`f97201b6`). Content
+only: no app code, schema, locale or seeder change; `docs/database/`
+untouched.
+
+**Changes.** `apps/user-guide/src/content/docs/portal-karyawan/`: overview
+(who sees which menu, phone bottom bar) and 9 chapters: home cards, office
+attendance, project site check-in (GPS + selfie, radius), daily report
+(2-day catch-up, photos, 14-day view, weekly summary), schedule/leave/
+overtime, HR and project tasks with evidence, cash advance and settlement
+plus travel claims (travel-line rules, daily meal allowance paid from
+check-ins, over-limit reason), payslips and freelancer wage recap (valid
+days), documents/signature/profile. 18 screenshots taken with Playwright as
+`fahri_seed`, `bilal_seed` and `ade_seed`, the dev-only router badge
+hidden. Labels were extracted from `packages/locales/src/id/employee.ts` and
+`nav.ts` and spot-checked.
+
+**Checks.** `apps/user-guide`: `bun run build` 27 pages and a Pagefind
+index; `bun run check` 0 errors, 0 warnings; a link check over `dist/`
+found no broken internal link; all 18 images referenced.
+
+**UAT** `docs/adjustment/5-pengerjaan/uat/NM-8b.md`, 4/4 Valid. Findings on
+the portal screens (Oki's), not changed here: the evidence file field is
+labelled "Selfie"; the site-visit result column is titled "Tahap"; the
+notifications page has a per-row badge reading "Tandai semua dibaca" and no
+link to the page; some actions show no success toast.
+
+**Next.** Book "Pengadaan & Gudang" (NM-8c); the borrowing chapter after #251.
+
 ## 2026-12-02 - User guide site: skeleton and book 0 (NM-8a, ERP-0247)
 
 **Scope.** NM-8 (step 12) started early at Dafrin's request: a user guide per

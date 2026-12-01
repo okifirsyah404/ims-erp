@@ -3806,3 +3806,15 @@ lolos.
   utama, akun, notifikasi, portal karyawan, peran, istilah) dengan
   tangkapan layar asli. Tanpa ekspor PDF. Buku lain menyusul bertahap,
   modul Dafrin dulu. Jalankan dengan `bun run dev:guide` (port 4323).
+
+## 2026-12-02 - NM-8b buku panduan Portal karyawan
+
+- ERP-0248. Buku Portal karyawan di situs panduan: gambaran umum (menu
+  per karyawan/freelancer, bilah bawah ponsel) dan 9 bab (Beranda, absensi
+  kantor, check-in lokasi, laporan harian, jadwal-cuti-lembur, tugas dan
+  proyek, kasbon dan klaim perjalanan, slip gaji dan rekap upah, berkas-
+  tanda tangan-profil) dengan 18 tangkapan layar asli.
+- Temuan di layar portal (bagian Oki), belum diubah: isian berkas bukti
+  berlabel "Selfie", kolom hasil radius berjudul "Tahap", lencana per baris
+  di halaman Notifikasi berbunyi "Tandai semua dibaca", beberapa tindakan
+  tanpa pesan berhasil.

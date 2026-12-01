@@ -56,6 +56,8 @@ belum Valid semua) · ✅ Selesai (sudah di `main` dan UAT Valid semua).
 Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 2026-11-29 dari riwayat merge dan file `uat/`.
 
+**Ringkasan 2026-12-02 (NM-8b):** ✅ 28 dari 32 · 🧪 1 · 🔄 0 · ⬜ 3. Buku Portal karyawan selesai (NM-8b); berikutnya buku Pengadaan & Gudang. Terbuka: B-48 langkah 3 (M09-19 sudah merge di #255, tinggal dicek). Terblokir: B-37 (contoh surat Aqim, NM-11), B-38 dan B-46 (rancang dulu; X-14 Oki).
+
 **Ringkasan 2026-12-02 (NM-8a):** ✅ 27 dari 31 · 🧪 1 · 🔄 0 · ⬜ 3. NM-8a (situs panduan, kerangka + Buku 0) selesai; buku per peran menyusul satu PR per buku. Terbuka: B-48 langkah 3 (M09-19 sudah merge di #255, tinggal dicek). Terblokir: B-37 (contoh surat Aqim, NM-11), B-38 dan B-46 (rancang dulu; X-14 Oki).
 
 **Ringkasan 2026-12-01 (B-35):** ✅ 26 dari 30 · 🧪 1 · 🔄 0 · ⬜ 3. B-35 selesai (notifikasi tugas proyek + pengingat tenggat; P7-7 sudah selesai). Terbuka: B-48 langkah 3 (M09-19 Oki). Terblokir: B-37 (contoh surat Aqim, NM-11), B-38 dan B-46 (rancang dulu; X-14 Oki).
@@ -95,6 +97,7 @@ Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 | 29 | [B-46](#b-46-n8n-dan-whatsapp-dijalankan-sungguhan-tinggi-n8-1n8-10) | n8n dan WhatsApp sungguhan | Tinggi | P7-3, B-38, B-44; Oki: X-14; Aqim: nomor WA, penyedia AI | ⬜ |
 | 30 | [B-14](#b-14-masa-perpanjangan-lisensi-dan-kode-aplikasi-sedang-t-2-t-3) | Perpanjangan lisensi + kode aplikasi | **Sedang** (diminta masuk peta) | — (Sedang, langkah 9) | ✅ #195 · [UAT](uat/B-14.md) |
 | 31 | [NM-8a](#nm-8a-panduan-pengguna-kerangka-situs-dan-buku-0-mulai-di-sini-langkah-12-nm-8) | Panduan pengguna: kerangka + Buku 0 | Langkah 12 (dimulai lebih awal) | — | ✅ PR (ERP-0247) · [UAT](uat/NM-8a.md) |
+| 32 | [NM-8b](#nm-8b-buku-panduan-portal-karyawan-langkah-12-nm-8) | Buku panduan Portal karyawan | Langkah 12 (dimulai lebih awal) | NM-8a | ✅ PR (ERP-0248) · [UAT](uat/NM-8b.md) |
 
 
 
@@ -2087,3 +2090,36 @@ Jangan mengubah kode aplikasi. Cek: bun run build dan bun run check di apps/user
 Buat docs/adjustment/5-pengerjaan/uat/NM-8<huruf>.md dari templat uat-pengerjaan.md.
 Laporkan hanya: halaman yang ditulis dan hasil cek.
 ```
+
+### NM-8b Buku panduan Portal karyawan (Langkah 12, NM-8)
+
+- **Seharusnya:** buku Portal karyawan di `apps/user-guide` menjelaskan setiap menu portal untuk karyawan kantor, teknisi lapangan, dan freelancer, dengan nama layar persis seperti locale `id` dan tangkapan layar asli (bentuk dan prompt: NM-8a).
+- **Sekarang:** halaman buku hanya berisi rencana bab (NM-8a).
+- **File yang diubah:**
+
+| Lapisan | Path | Perubahan |
+|---|---|---|
+| konten | `apps/user-guide/src/content/docs/portal-karyawan/*.mdx` | Gambaran umum + 9 bab: Beranda, Absensi kantor, Check-in di lokasi proyek, Laporan harian, Jadwal cuti dan lembur, Tugas dan proyek, Kasbon dan klaim perjalanan, Slip gaji dan rekap upah, Berkas tanda tangan dan profil |
+| konten | `apps/user-guide/src/assets/portal-karyawan/*.png` | 18 tangkapan layar (akun `fahri_seed`, `bilal_seed`, `ade_seed`, termasuk tampilan ponsel) |
+
+- **Skema/migrasi:** tidak.
+- **Test:** `bun run build` dan `bun run check` di `apps/user-guide`; pemeriksaan tautan di `dist/`.
+- **UAT:**
+  1. Menu samping buku menampilkan gambaran umum + 9 bab.
+  2. Isi cocok dengan layar portal (label, aturan menu, batas).
+  3. Semua gambar tampil dan tautan antarhalaman terbuka.
+  4. Pencarian "kasbon" menemukan buku ini.
+- **Bergantung pada:** NM-8a.
+
+**Progres:** ✅ Selesai (ERP-0248, branch `feat/user-guide-portal-karyawan`); [`uat/NM-8b.md`](uat/NM-8b.md) Valid semua. Empat temuan pada layar portal (label "Selfie" di tab Bukti, kolom "Tahap" di tabel kunjungan, lencana "Tandai semua dibaca" per baris dan halaman Notifikasi tanpa tautan, tindakan tanpa pesan berhasil) dicatat di UAT untuk Oki; kode portal tidak diubah di sini.
+
+- [x] Gate 1/2: tidak menyentuh skema/modul (konten panduan saja)
+- [x] Konten sesuai "File yang diubah"
+- [x] Locale aplikasi tidak berubah
+- [x] Seeder: tidak perlu (akun dan data demo seeder)
+- [x] Cek otomatis hijau (`astro build`, `astro check`)
+- [x] UAT [`uat/NM-8b.md`](uat/NM-8b.md) Valid semua
+- [x] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [ ] PR di-merge ke `main`: #…
+
+Prompt AI: pakai prompt di entri NM-8a dengan `<folder>` = `portal-karyawan`.
