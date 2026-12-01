@@ -3519,3 +3519,19 @@ layar belum dilihat. Peta kode no. 23 🔄.
 - Catatan: setelah banyak muat ulang, cek izin kena batas 429 (P7-7) dan Log
   Audit menampilkan "tidak memiliki izin" ke Pemilik. Perlu dicek terpisah.
 - Sisa M12: M12-14 (keputusan Oki langkah 9), M12-17 (daftar tunggu).
+
+## 2026-12-01 - M12-14 ditutup
+
+- M12 kini sepenuhnya bagian Dafrin (tidak menunggu keputusan Oki).
+  Langkah 9 UAT M12-14 gugur: role SDM tidak punya hak ubah anggota sejak
+  P7-4.
+- Diuji: unggah dan hapus logo organisasi; ubah peran dari halaman Pengguna;
+  penolakan "pemilik terakhir" (lewat test, karena data dev punya dua
+  pemilik).
+- Ditemukan dan diperbaiki (ERP-0233): setelah masuk, membuka halaman
+  berikutnya dengan cepat membuat sebagian cek izin ditolak oleh batas
+  percobaan masuk (P7-7), sehingga Pemilik melihat "tidak memiliki izin".
+  Cek izin kini tidak dibatasi; batas percobaan masuk tetap.
+- Log Audit menampilkan perubahan peran dengan nama peran ("Gudang,
+  Penjualan → Gudang").
+- Sisa M12: M12-17.

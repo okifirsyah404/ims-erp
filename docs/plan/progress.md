@@ -12,6 +12,50 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-01 - M12-14 UAT closed; permission checks out of the rate limit (ERP-0233)
+
+**Scope.** Close the open M12-14 UAT (ERP-0180, PRs #178, #198) following the
+peta-kode-oki prompt. Dafrin now owns every M12 decision, so step 9 (HR
+changing roles from the employee form) is dropped: `hr` has had no
+`member.update` since P7-4, and its refusal path was already Valid. Branch
+`fix/erp-0233-m12-14-uat-close` from `main` (`36ba1bfb`). No schema or route
+change: `docs/database/` and `role-permission.md` unchanged.
+
+**Found and fixed in the UAT.**
+- M12-14-F13 (P7-7 follow-up): one web-admin page load sends about 56
+  `POST /api/auth/organization/has-permission` (measured: 56 on
+  `/admin/audit`); since P7-7 enabled Better Auth rate limiting everywhere,
+  that path fell under the library global rule (100 per 10 s per IP), so the
+  page after sign-in, or a quick reload, got 429 on part of its checks and
+  the UI treated them as "no access" (the owner saw "Anda tidak memiliki
+  izin" on the Audit Log). `rate-limit.auth.ts` now sets
+  `'/organization/has-permission': false`; the sign-in rule and every other
+  path keep their limits. Retest: four reloads right after sign-in, 224
+  checks, 0 refused.
+- M12-14-F14: Audit Log role change lines showed raw codes
+  (`member, warehouse, sales`); `roleLabels` (`lib/audit-labels.ts`) shows
+  labels without the base `member` role, as on the Users page.
+- Step 3 (last owner): the dev database has two owners, so a real request
+  would succeed and demote Aqim; the 409 is proven through the real
+  `OrganizationService` and `OrganizationMemberRoleAdapter` instead.
+
+**Checks.**
+- `bun test test/unit/login-rate-limit.auth.test.ts` 8 pass (+3: a burst of
+  3 × 56 permission checks is never refused, `/get-session` still hits 429
+  after 100; the burst test fails when the exemption is removed);
+  `test/unit/organization-member-roles.test.ts` 15 pass (+3);
+  web-admin `test/audit-labels.test.ts` 4 pass (+1).
+- `bun run test` (root): backend 2019, web-admin 274, locales 110, portal 70,
+  landing 25, web-employee 7, react-email 6, all pass.
+- `bun run lint`: 0 errors. tsc backend and web-admin clean.
+
+**UAT** `docs/adjustment/5-pengerjaan/uat/M12-14.md`, Valid (step 9 dropped):
+logo upload and removal, Users page role change on Rina (reverted), Audit
+Log "Peran anggota diubah" rows with role names (Playwright with the dev
+Chromium, local).
+
+**Next.** M12-17 (second-part KF wait list), item by item.
+
 ## 2026-12-01 - M12-SISA remaining M12 fixes: claim message, sign-in errors, Audit Log (ERP-0232)
 
 **Scope.** Oki's M12 tasks below High priority, done by Dafrin. Branch

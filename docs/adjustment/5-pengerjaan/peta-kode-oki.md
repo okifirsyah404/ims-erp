@@ -55,6 +55,8 @@ belum Valid semua) · ✅ Selesai (sudah di `main` dan UAT Valid semua) ·
 Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 2026-11-29 dari riwayat merge dan file `uat/`.
 
+**Ringkasan 2026-12-01 (M12-14 ditutup):** ✅ 9 dari 48 · 🧪 2 · 🔄 13 · ⬜ 23 · ❌ 1. M12-14 UAT Valid semua (langkah 9 gugur, keputusan Dafrin; logo dan 409 pemilik terakhir diuji); temuan F13 (cek izin 429 karena batas P7-7) dan F14 (label peran di Log Audit) ditutup di ERP-0233. M12 kini sepenuhnya bagian Dafrin; sisa M12: M12-17.
+
 **Ringkasan 2026-12-01 (M12-SISA):** ✅ 8 dari 48 · 🧪 3 · 🔄 13 · ⬜ 23 · ❌ 1. M12-6..M12-13 dicek di kode: M12-6, M12-7, M12-13 gugur; M12-8, M12-9 sudah; M12-10..M12-12 selesai sebagai M12-SISA (pesan nama pengguna klaim, galat masuk Bahasa Indonesia, Log Audit: hari Jakarta, semua 115 tindakan bisa dicari, jenis sasaran dan rincian terbaca). Sisa M12: M12-14 (keputusan Oki langkah 9), M12-17 (daftar tunggu).
 
 **Ringkasan 2026-12-01 (M12-16, setelah sinkron dengan M06/M09 di `main`):** ✅ 7 dari 47 · 🧪 3 · 🔄 13 · ⬜ 23 · ❌ 1. M12-16 selesai (alamat CSV laporan diperbaiki; ekspor Log Audit dan piutang `.xlsx`; PDF laba rugi/neraca/arus kas berkop; setiap unduhan diaudit). M12 prioritas Tinggi tinggal M12-14 (keputusan Oki langkah 9).
@@ -92,7 +94,7 @@ Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 | 2 | [P7-2](#p7-2-ubah-adr-0006-tinggi-k1-k1a-e5) | Ubah ADR-0006 | Tinggi | P7-1 | ✅ #196 · [UAT](uat/P7-2.md) |
 | 3 | [P7-4](#p7-4-hak-role-baru-tinggi-k2-k2b-k2d-ro1-ro4-oa8-oa12-kl-6-kl-10-b4) | Hak role baru | Tinggi | — | ✅ #185 · [UAT](uat/P7-4.md) |
 | 4 | [P7-7](#p7-7-server-siap-pakai-dan-batas-login-tinggi-nm-5-nm-6-l-10-l-11) | Server siap pakai + batas login | Tinggi | — (bagian dev); Aqim: server dan SMTP untuk produksi | ✅ PR (ERP-0221) · [UAT](uat/P7-7.md) |
-| 5 | [M12-14](#m12-14-ubah-role-dari-halaman-pengguna--bug-form-karyawan-tinggi-kf-r1-kf-r2) | Ubah role dari halaman Pengguna + bug form karyawan | Tinggi | P7-1, P7-4 | 🧪 #178, #198 · [UAT](uat/M12-14.md) |
+| 5 | [M12-14](#m12-14-ubah-role-dari-halaman-pengguna--bug-form-karyawan-tinggi-kf-r1-kf-r2) | Ubah role dari halaman Pengguna + bug form karyawan | Tinggi | P7-1, P7-4 | ✅ #178, #198, PR (ERP-0233) · [UAT](uat/M12-14.md) |
 | 6 | [M12-2](#m12-2-k12-satu-organisasi-tambah-organisasi-dimatikan-tinggi-oa1-oa2) | K12: satu organisasi, tambah organisasi dimatikan | Tinggi | P7-4 | ✅ #178 · [UAT](uat/M12-2.md) |
 | 7 | [PH-UNDANG](#ph-undang-pengguna--undang-tinggi-oa12-oa13-k12) | Pengguna / Undang | Tinggi | M12-2, P7-4 | 🧪 #210, #213; F6–F7 `fix/ph-undang-claim-accepted` (ERP-0222) · [UAT](uat/PH-UNDANG.md) |
 | 8 | [M12-15](#m12-15-atur-ulang-kata-sandi-oleh-admin-tinggi-kf-r3) | ~~Atur ulang kata sandi oleh admin~~ **Dibatalkan 29/11 (Oki)** | — | — (tidak dikerjakan) | ❌ Dibatalkan |
@@ -594,14 +596,14 @@ Sama dengan [P7-4](#p7-4-hak-role-baru-tinggi-k2-k2b-k2d-ro1-ro4-oa8-oa12-kl-6-k
 > - Seeder tidak berubah (Bilal sudah 4 role + baris karyawan).
 > - UAT langkah 7–11 ditambahkan.
 
-**Progres:** 🧪 UAT terbuka: PR #178 (KF-R1) dan #198 (KF-R2), ERP-0180, sudah di `main`; [`uat/M12-14.md`](uat/M12-14.md) langkah 1–8, 10, 11 Valid (browser 30/11 dan 1/12); terbuka: langkah 9 (keputusan Oki, F9), unggah logo (langkah 2), 409 pemilik terakhir (langkah 3).
+**Progres:** ✅ Selesai: PR #178 (KF-R1) dan #198 (KF-R2), ERP-0180, di `main`; penutupan UAT ERP-0233 (branch `fix/erp-0233-m12-14-uat-close`): [`uat/M12-14.md`](uat/M12-14.md) Valid semua. Langkah 9 gugur (keputusan Dafrin 1/12: M12 kini sepenuhnya bagian Dafrin; `hr` tidak punya `member.update` sejak P7-4). Unggah logo dan 409 pemilik terakhir diuji 1/12. Ditemukan dan ditutup: F13 (cek izin kena batas 429 P7-7, `has-permission` tidak lagi dibatasi) dan F14 (peran di Log Audit tampil sebagai label).
 
 - [x] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
 - [x] Kode + test sesuai "File yang diubah"
 - [x] Locale `en`/`id` + teks bantuan RF-28–RF-34
 - [x] Seeder diperbarui dan dijalankan dua kali (A-10) (tidak ada seeder baru di PR)
 - [x] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
-- [ ] UAT [`uat/M12-14.md`](uat/M12-14.md) Valid semua, perbaikan tertutup
+- [x] UAT [`uat/M12-14.md`](uat/M12-14.md) Valid semua, perbaikan tertutup
 - [x] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
 - [x] PR di-merge ke `main`: #178, #198
 

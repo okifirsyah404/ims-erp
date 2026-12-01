@@ -1151,6 +1151,12 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   Verified: backend 1896, locales 110, lint 0 errors, tsc, seed twice.
   **Browser UAT not done.** Draft PR #222.
 
+- ERP-0233 M12-14 closed (2026-12-01, **done**, branch
+  `fix/erp-0233-m12-14-uat-close`): pages no longer tell an owner "no
+  permission" after a few quick page loads (the permission checks were
+  caught by the sign-in protection limit); the audit log shows role changes
+  with role names; changing roles from the Users page is fully tested.
+
 - ERP-0232 M12-SISA remaining M12 fixes (2026-12-01, **done**, branch
   `feat/erp-0232-m12-sisa`): the Audit Log covers every module (all 115
   actions labelled and searchable, target types and details readable) and
