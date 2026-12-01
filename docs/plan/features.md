@@ -720,13 +720,13 @@ Decision: ADR-0019 (`accepted` 2026-11-14).
 ### in progress
 
 - ERP-0225 M06-3 sen in storage, rupiah on screen, widened to the whole app
-  (2026-12-01, **implemented**, branch `feat/erp-0225-m06-3-money-rupiah`):
+  (2026-12-01, **implemented**, merged in PR #234; browser UAT all Valid 2026-12-01):
   one money module `@ims-erp/common/money` on dinero.js 2.0.2; asset values,
   disposal proceeds and manual depreciation now stored as sen and shown as
   `Rp 2.500.000,00`; every web money formatter/parser uses the module;
   seeders write `rupiah(...)` and correct old seed rows. Evidence: unit tests
-  (money 16, seeder 20, web-admin 15), typecheck, lint, throwaway DB seed 3×.
-  Pending: browser UAT (`uat/M06-3.md` steps 1, 2, 3, 5).
+  (money 16, seeder 20, web-admin 15), typecheck, lint, throwaway DB seed 3×;
+  browser UAT 5/5 Valid on 2026-12-01 (`uat/M06-3.md`).
 
 ### implemented
 - Asset categories create/edit dialog (ERP-0155, 2026-11-25): `/assets/categories`

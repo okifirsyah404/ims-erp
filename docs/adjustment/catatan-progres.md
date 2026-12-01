@@ -3531,3 +3531,11 @@ lolos.
   PPH23, jadi Hapus pertama berhasil (sesuai aturan) dan baris dipulihkan
   lewat SQL di DB dev; klien web-admin lain dengan pola yang sama dicatat
   untuk tugas lintas modul.
+- **M06-3 ✅** Aset baru Rp 2.500.000 tersimpan 250.000.000 sen, tampil
+  Rp 2.500.000,00 di kartu/detail dan `2.500.000` di form Ubah; penghapusan
+  Rp 500.000 tampil Rp 500.000,00 dan jurnal penghapusan aset berbuku
+  (`0018/JE`) mencatat Piutang Lain-lain Rp 500.000. Catatan: aset yang belum
+  dikapitalisasi tidak menghasilkan jurnal (sesuai desain), jadi diulang pada
+  aset berbuku setelah run November dan Siapkan periode Desember. Di luar
+  tugas: setelah aset berbuku dihapus, Keuangan → Aset tetap gagal 404 (bug
+  sejak ERP-0145, perlu tugas baru).

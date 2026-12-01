@@ -63,6 +63,23 @@ erp0230, erp0231). `docs/database/` reviewed and unchanged.
   `cd apps/web-admin && bunx tsc -p tsconfig.app.json --noEmit` exit 0;
   `bun test` (web-admin) 269 pass / 0 fail; `bunx oxlint` on the file clean.
 
+- M06-3 (ERP-0225): browser UAT steps 1, 2, 3, 5 Valid (step 4 already Valid
+  on a throwaway DB). Aqim registered "Multimeter UAT" Rp 2.500.000 → SQL
+  `acquisition_cost = 250000000`; card/detail `Rp 2.500.000,00`; edit form
+  `2.500.000`. Disposal of the uncapitalized asset (Dijual, 500.000) shows
+  `Rp 500.000,00` but posts no journal by design (`postDisposal` returns
+  without a book); repeated on capitalized `AST-SEED-004` after the November
+  run (M06-14) and preparing period 2026-12: journal `0018/JE/DEV/XII/26`
+  Dr 1-1330 50,000,000 sen (Rp 500.000), Dr 1-2210 1,770,800, Dr 8-2000
+  33,229,200, Cr 1-2110 85,000,000. Money format checked on payables,
+  reports, tax recap, cash & bank, PO print (`Rp200.000`), and in English.
+  Not seen: quotation/delivery/invoice print (no seed documents), public
+  catalog and customer portal (Astro apps not running). **Found outside the
+  task (pre-existing since ERP-0145):** after a capitalized asset's disposal
+  executes, `GET /finance/fixed-assets` and `/fiscal-report` return 404
+  "Aset tidak ditemukan" because `FixedAssetService.view()` loads the
+  soft-deleted item through `ItemService.getItem()`; needs its own task.
+
 ## 2026-12-01 - M09-18 freelance wage payment (ERP-0231) - browser UAT not run
 
 **Scope.** Oki's task M09-18 (KL-4). Branch
