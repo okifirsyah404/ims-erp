@@ -26,6 +26,10 @@ const employee = {
 	'home.noSchedule': 'Tidak ada shift hari ini',
 	'home.noTasks': 'Tidak ada tugas terbuka',
 	'home.dayOff': 'Hari libur',
+	'home.reportCard': 'Laporan harian',
+	'home.reportFill': 'Isi laporan',
+	'home.reportCatchUp': 'Masih bisa disusul:',
+	'home.reportCatchUpHint': 'Hari yang terlewat bisa disusul paling lambat dua hari kemudian; setelah itu tetap tidak diisi.',
 
 	'attendance.title': 'Absensi',
 	'attendance.subtitle': 'Check-in, check-out, dan rekap bulan ini',
