@@ -265,6 +265,49 @@ export class ProjectRepository implements IProjectRepository {
 		return !!row;
 	}
 
+	async openTasksDueOn(dueDate: string) {
+		const rows = await this.database
+			.select({
+				id: tasks.id,
+				title: tasks.title,
+				dueDate: tasks.dueDate,
+				assigneeUserId: tasks.assigneeUserId,
+				projectId: projects.id,
+				projectCode: projects.code,
+			})
+			.from(tasks)
+			.innerJoin(projects, eq(projects.id, tasks.projectId))
+			.where(
+				and(
+					eq(tasks.dueDate, dueDate),
+					inArray(tasks.status, ['todo', 'in_progress']),
+					isNull(tasks.deletedAt),
+					sql`${tasks.assigneeUserId} IS NOT NULL`,
+					eq(projects.status, 'active'),
+					isNull(projects.deletedAt),
+				),
+			)
+			.orderBy(projects.code, tasks.position);
+		return rows.map((row) => ({ ...row, dueDate: row.dueDate ?? dueDate, assigneeUserId: row.assigneeUserId ?? '' }));
+	}
+
+	async hasTaskInProject(userId: string, projectId: string) {
+		const [row] = await this.database
+			.select({ id: tasks.id })
+			.from(tasks)
+			.innerJoin(projects, eq(projects.id, tasks.projectId))
+			.where(
+				and(
+					eq(tasks.assigneeUserId, userId),
+					eq(tasks.projectId, projectId),
+					isNull(tasks.deletedAt),
+					isNull(projects.deletedAt),
+				),
+			)
+			.limit(1);
+		return !!row;
+	}
+
 	async activeTaskProjects(userId: string) {
 		return this.database
 			.selectDistinct({ id: projects.id, code: projects.code, title: projects.title })

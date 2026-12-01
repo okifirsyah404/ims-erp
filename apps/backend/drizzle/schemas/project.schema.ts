@@ -110,9 +110,17 @@ export const MANUAL_COST_CATEGORIES = COST_CATEGORIES.filter(
 export const TRANSPORT_KINDS = ['fuel', 'toll', 'parking', 'other'] as const;
 export type TransportKind = (typeof TRANSPORT_KINDS)[number];
 
-/** Who paid a project cost; decides the credit side of its journal (ERP-0141). */
+/** Who paid a project cost; decides the credit side of its journal (ERP-0141). The cost form offers these. */
 export const COST_PAYMENT_SOURCES = ['employee_claim', 'petty_cash', 'bank'] as const;
-export type CostPaymentSource = (typeof COST_PAYMENT_SOURCES)[number];
+/**
+ * M09-19: `employee_advance` is a travel line Finance settled against an
+ * employee advance (recordTravelCosts); never chosen on the cost form.
+ */
+export type CostPaymentSource = (typeof COST_PAYMENT_SOURCES)[number] | 'employee_advance';
+
+/** M09-19: the Finance document a cost row was recorded from (`null` = the cost form). */
+export const COST_SOURCE_TYPES = ['expense_settlement', 'expense_claim'] as const;
+export type CostSourceType = (typeof COST_SOURCE_TYPES)[number];
 
 export const BAST_STATUSES = ['issued', 'cancelled'] as const;
 export type BastStatus = (typeof BAST_STATUSES)[number];
@@ -389,6 +397,8 @@ export const costs = projectSchema.table(
 		voidReason: text('void_reason'),
 		/** Who paid (ERP-0141). */
 		paymentSource: text('payment_source').$type<CostPaymentSource>().notNull().default('employee_claim'),
+		/** M09-19: set when Finance recorded the row (recordTravelCosts); such a row is not voidable here. */
+		sourceType: text('source_type').$type<CostSourceType>(),
 		reference: varchar('reference', { length: 100 }),
 		/** Logical reference to finance.journal_entries.id (ERP-0141). */
 		journalEntryId: uuid('journal_entry_id'),
@@ -408,7 +418,11 @@ export const costs = projectSchema.table(
 		check('costs_amount_check', sql`${table.amount} > 0`),
 		check(
 			'costs_payment_source_check',
-			sql`${table.paymentSource} IN ('employee_claim', 'petty_cash', 'bank')`,
+			sql`${table.paymentSource} IN ('employee_claim', 'petty_cash', 'bank', 'employee_advance')`,
+		),
+		check(
+			'costs_source_type_check',
+			sql`${table.sourceType} IS NULL OR ${table.sourceType} IN ('expense_settlement', 'expense_claim')`,
 		),
 	],
 );

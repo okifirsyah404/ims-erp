@@ -23,11 +23,17 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from '@ims-erp/ui/components/select';
-import { Ban, Check, CircleCheck, Pencil, ReceiptText, Plus, FileCode } from 'lucide-react';
+import { Ban, Check, CircleCheck, Info, Pencil, ReceiptText, Plus, FileCode } from 'lucide-react';
+import { DatePicker } from '@ims-erp/ui/components/date-picker';
 import { PaginationControls } from '@/components/pagination/pagination-controls';
 import { EmptyState, ErrorState } from '@/components/empty-state';
 import { toast } from '@/components/toast';
-import { formatAmount, rupiahToMinor } from '@/lib/format';
+import {
+	formatAmount,
+	formatBusinessDate,
+	rupiahToMinor,
+	todayBusinessDate,
+} from '@/lib/format';
 import {
 	createWithholding,
 	taxTypesQueryOptions,
@@ -36,7 +42,16 @@ import {
 	type TWithholdingRecord,
 } from '@/lib/tax-api';
 import { usePermission } from '@/lib/use-permission';
-import { WithholdingEditDialog } from '@/components/tax/withholding-edit-dialog';
+import {
+	WithholdingEditDialog,
+	WithholdingPeriodFields,
+} from '@/components/tax/withholding-edit-dialog';
+import {
+	formatWithholdingPeriod,
+	isValidPeriod,
+	periodOfDate,
+	type TPeriodValue,
+} from '@/components/tax/withholding-period';
 
 /** The route API for `/finance/tax/withholding` (validated search params). */
 
@@ -54,12 +69,28 @@ const asWithholdingStatus = (status: string): TWithholdingStatus =>
 const statusTone = (status: TWithholdingStatus) =>
 	status === 'paid' ? 'default' : status === 'reversed' ? 'outline' : 'secondary';
 
+/** A column header with an (i) hint read on hover (RF-30). */
+function HintedHeader({ label, hint }: { label: string; hint: string }) {
+	return (
+		<span className='inline-flex items-center gap-1' title={hint}>
+			{label}
+			<Info className='size-3 text-muted-foreground' aria-hidden />
+			<span className='sr-only'>{hint}</span>
+		</span>
+	);
+}
+
 /**
  * Withholding records (ERP-0016, D11): counterparty is plain text — no
  * cross-module validation. Rows are editable only while `recorded`.
+ *
+ * @remarks
+ * M10-3 (OC3): the form sends a transaction date (default today, Asia/Jakarta)
+ * and a bupot period that follows the date until the user corrects it, so a
+ * row entered here reaches the Coretax export of its month.
  */
 export function WithholdingList() {
-	const { t } = useTranslation(['tax', 'common']);
+	const { t, i18n } = useTranslation(['tax', 'common']);
 	const queryClient = useQueryClient();
 	const canUpdate = usePermission('tax.update');
 	const canVerify = usePermission('tax.verify');
@@ -69,6 +100,9 @@ export function WithholdingList() {
 	const [counterparty, setCounterparty] = useState('');
 	const [baseAmount, setBaseAmount] = useState('');
 	const [taxAmount, setTaxAmount] = useState('');
+	const [transactionDate, setTransactionDate] = useState(todayBusinessDate);
+	const [period, setPeriod] = useState<TPeriodValue>(() => periodOfDate(todayBusinessDate()));
+	const [periodFollowsDate, setPeriodFollowsDate] = useState(true);
 	const [editing, setEditing] = useState<TWithholdingRecord | null>(null);
 	const [coretaxRecord, setCoretaxRecord] = useState<TWithholdingRecord | null>(null);
 
@@ -90,6 +124,9 @@ export function WithholdingList() {
 				counterpartyType: counterparty || null,
 				baseAmount: rupiahToMinor(baseAmount),
 				taxAmount: rupiahToMinor(taxAmount),
+				transactionDate,
+				periodYear: Number(period.year),
+				periodMonth: Number(period.month),
 			}),
 		onSuccess: async () => {
 			toast.success(t('tax:withholding.created'));
@@ -97,6 +134,9 @@ export function WithholdingList() {
 			setCounterparty('');
 			setBaseAmount('');
 			setTaxAmount('');
+			// The date is kept for the next entry; the period follows it again.
+			setPeriod(periodOfDate(transactionDate));
+			setPeriodFollowsDate(true);
 			await invalidate();
 		},
 		onError: (mutationError: Error) => toast.error(mutationError.message),
@@ -132,6 +172,23 @@ export function WithholdingList() {
 				id: 'counterparty',
 				header: t('tax:withholding.counterparty'),
 				cell: ({ row }) => row.original.counterpartyType ?? '—',
+			},
+			{
+				id: 'transactionDate',
+				header: t('tax:withholding.transactionDate'),
+				cell: ({ row }) => formatBusinessDate(row.original.transactionDate, i18n.language),
+			},
+			{
+				id: 'period',
+				header: () => (
+					<HintedHeader
+						label={t('tax:withholding.period')}
+						hint={t('tax:withholding.periodColumnHint')}
+					/>
+				),
+				meta: { cellClassName: 'font-mono text-xs' },
+				cell: ({ row }) =>
+					formatWithholdingPeriod(row.original.periodYear, row.original.periodMonth),
 			},
 			{
 				id: 'baseAmount',
@@ -214,7 +271,7 @@ export function WithholdingList() {
 				},
 			},
 		];
-	}, [canUpdate, canVerify, t, transition, typeRows]);
+	}, [canUpdate, canVerify, i18n.language, t, transition, typeRows]);
 
 	if (isError) {
 		return <ErrorState error={error} bordered />;
@@ -275,12 +332,32 @@ export function WithholdingList() {
 						value={taxAmount}
 						onValueChange={setTaxAmount}
 					/>
+					<DatePicker
+						className='w-40'
+						aria-label={t('tax:withholding.transactionDate')}
+						value={transactionDate}
+						required
+						onChange={(next) => {
+							setTransactionDate(next);
+							if (periodFollowsDate && next !== '') setPeriod(periodOfDate(next));
+						}}
+					/>
+					<WithholdingPeriodFields
+						idPrefix='withholding-new-period'
+						value={period}
+						onChange={(next) => {
+							setPeriod(next);
+							setPeriodFollowsDate(false);
+						}}
+					/>
 					<Button
 						disabled={
 							!code ||
 							!taxTypeId ||
 							!baseAmount ||
 							!taxAmount ||
+							!transactionDate ||
+							!isValidPeriod(period) ||
 							create.isPending
 						}
 						onClick={() => void create.mutateAsync()}
@@ -290,6 +367,9 @@ export function WithholdingList() {
 							? t('tax:withholding.creating')
 							: t('tax:withholding.create')}
 					</Button>
+					<p className='basis-full text-xs text-muted-foreground'>
+						{t('tax:withholding.transactionDateHint')} {t('tax:withholding.periodHint')}
+					</p>
 				</div>
 			) : null}
 

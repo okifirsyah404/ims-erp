@@ -546,6 +546,8 @@ export class TaxRepository implements TTaxRepository {
 			baseAmount: number;
 			taxAmount: number;
 			transactionDate: string | null;
+			periodYear: number;
+			periodMonth: number;
 		}>,
 	): Promise<TWithholdingTaxRecordSelect | null> {
 		const [row] = await this.database

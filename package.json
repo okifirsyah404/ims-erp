@@ -15,6 +15,7 @@
     "dev:website": "bun run --filter '@ims-erp/web-landing' dev",
     "dev:portal": "bun run --filter '@ims-erp/web-customer-portal' dev",
     "dev:employee": "bun run --filter '@ims-erp/web-employee' dev",
+    "dev:guide": "bun run --filter '@ims-erp/user-guide' dev",
     "test": "turbo run test",
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
@@ -28,7 +29,7 @@
     "backend:drizzle:migrate-reset": "bun run --filter '@ims-erp/backend' drizzle:migrate-reset"
   },
   "devDependencies": {
-    "@dbml/core": "^13.0.0",
+    "@dbml/core": "^13.1.0",
     "@types/bun": "^1.4.4",
     "drizzle-kit": "^1.0.0-rc.6",
     "husky": "^9.1.7",

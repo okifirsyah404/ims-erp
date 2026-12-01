@@ -1,0 +1,47 @@
+---
+title: Jadwal, cuti, dan lembur
+description: Melihat shift, mengajukan cuti, dan mencatat lembur.
+sidebar:
+  order: 5
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+Ketiga menu ini hanya untuk **karyawan**; freelancer tidak memakainya. Keputusan cuti dan lembur tetap di **SDM**.
+
+## Jadwal Kerja
+
+Menu **Jadwal Kerja** menampilkan shift Anda per minggu. Pindah minggu dengan **Minggu lalu**, **Minggu ini**, dan **Minggu depan**. Setiap hari menampilkan jam shift, **Hari libur**, atau "—" bila belum dijadwalkan.
+
+![Jadwal Kerja](../../../assets/portal-karyawan/jadwal.png)
+
+## Cuti
+
+![Halaman Cuti](../../../assets/portal-karyawan/cuti.png)
+
+Kartu di atas menunjukkan jatah per jenis cuti, misalnya "3 dari 12 hari terpakai". Hitungannya termasuk cuti yang sudah disetujui **dan** yang masih menunggu.
+
+<Steps>
+
+1. Buka **Cuti**.
+2. Di **Ajukan cuti**, pilih **Jenis cuti** (wajib).
+3. Isi **Tanggal mulai** dan **Tanggal selesai**, dan **Alasan** bila perlu.
+4. Klik **Ajukan cuti**. Muncul "Pengajuan terkirim".
+
+</Steps>
+
+Status pengajuan: **Menunggu persetujuan**, **Disetujui**, **Ditolak**, atau **Dibatalkan**. Selama masih menunggu atau sudah disetujui, Anda bisa membatalkannya dengan **Batalkan pengajuan**. Bila pengajuan ditolak sistem (misalnya jatah habis), pesannya muncul saat Anda mengajukan.
+
+## Lembur
+
+![Halaman Lembur](../../../assets/portal-karyawan/lembur.png)
+
+<Steps>
+
+1. Buka **Lembur**.
+2. Isi **Tanggal kerja**, **Jam** (kelipatan seperempat jam, paling banyak 24), dan **Alasan** bila perlu.
+3. Klik **Catat lembur**. Muncul "Pengajuan terkirim".
+
+</Steps>
+
+Statusnya sama dengan cuti. Catatan lembur tidak bisa dibatalkan sendiri; hubungi SDM bila keliru.

@@ -48,6 +48,10 @@ const notifications = {
 	'template.hr.payslipReady.title': 'Slip gaji {{period}} tersedia',
 	'template.hr.payslipReady.body': 'Slip gaji {{period}} dapat diunduh dari halaman akun Anda.',
 	'template.hr.workReportMissing.title': 'Laporan harian {{date}} belum diisi',
+	'template.project.taskAssigned.title': 'Tugas baru: {{title}}',
+	'template.project.taskAssigned.body': 'Anda diberi tugas {{title}} di proyek {{projectCode}} dengan tenggat {{dueDate}}. Buka dari menu Proyek.',
+	'template.project.taskDue.title': 'Tenggat besok: {{title}}',
+	'template.project.taskDue.body': 'Tugas {{title}} di proyek {{projectCode}} jatuh tempo {{dueDate}}.',
 	'template.hr.workReportMissing.body': 'Laporan kerja harian {{date}} belum diisi. Isi dari halaman Laporan harian.',
 } as const;
 

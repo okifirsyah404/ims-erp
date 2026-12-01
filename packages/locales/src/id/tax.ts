@@ -79,6 +79,11 @@ const tax = {
 	'records.taxType': 'Jenis pajak',
 	'records.taxableBase': 'Dasar pengenaan',
 	'records.taxAmount': 'Jumlah pajak',
+	'records.taxableBaseHint':
+		'Dasar pengenaan pajak (DPP) dalam rupiah, 0 atau lebih. Saat disimpan, pajak dihitung ulang; hanya catatan draf yang bisa diubah.',
+	'records.computedTax': 'Pajak (dihitung otomatis)',
+	'records.computedTaxHint':
+		'DPP × tarif yang berlaku pada tanggal 1 masa pajak, dibulatkan ke rupiah terdekat. Tidak bisa diketik; angka yang disimpan dihitung oleh server.',
 	'records.status': 'Status',
 	'records.verify': 'Verifikasi',
 	'records.file': 'Lapor',
@@ -114,6 +119,16 @@ const tax = {
 	'withholding.pay': 'Tandai terbayar',
 	'withholding.reverse': 'Batalkan',
 	'withholding.empty': 'Belum ada catatan pemotongan.',
+	'withholding.transactionDate': 'Tanggal transaksi',
+	'withholding.transactionDateHint':
+		'Wajib. Tanggal pajak dipotong; bawaan hari ini (Asia/Jakarta).',
+	'withholding.period': 'Masa Bupot',
+	'withholding.periodMonth': 'Bulan masa',
+	'withholding.periodYear': 'Tahun masa',
+	'withholding.periodHint':
+		'Terisi dari tanggal transaksi. Ubah hanya untuk mengoreksi bulan lapor: ekspor Coretax satu bulan hanya memuat baris dengan masa itu.',
+	'withholding.periodColumnHint':
+		'Bulan pemotongan ini dilaporkan di Coretax. Bawaan dari bulan tanggal transaksi.',
 
 	'status.draft': 'Draf',
 	'status.verified': 'Terverifikasi',

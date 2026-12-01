@@ -1155,11 +1155,51 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   browser UAT 6/6 Valid on 2026-12-01, where borrowing errors were made to
   follow the UI language (M06-1-F1). PR #222.
 
+- ERP-0248 NM-8b user guide book "Portal karyawan" (2026-12-02, **done**,
+  branch `feat/user-guide-portal-karyawan`): how to use every employee
+  portal menu, for office staff, field technicians and freelancers, with
+  screenshots.
+
+- ERP-0247 NM-8a user guide site (2026-12-02, **done**, branch
+  `feat/user-guide-starlight`): a searchable Indonesian guide site
+  (`apps/user-guide`) with one book per role; book 0 "Mulai di sini"
+  is written, the other books list their planned chapters.
+
+- ERP-0246 M09-19 travel costs (2026-12-02, **in progress**, branch
+  `feat/erp-0246-m09-19-biaya-perjalanan`): the owner sets the daily meal
+  allowance in and out of town and a cost limit per travel category in
+  Settings → Travel. In the employee portal a technician settles a paid-out
+  advance, or claims travel costs paid out of pocket, line by line with a
+  receipt photo; a line over its limit needs a reason and is flagged for the
+  owner. Approval turns every line into a project cost of that person.
+  Verified by tests and real services on a throwaway database; the screens
+  have not been checked in a browser yet.
+
+- ERP-0245 M10-2 draft tax record recomputed (2026-12-01, **in progress**,
+  branch `feat/erp-0245-tax-draft-recompute`): changing the taxable base of a
+  draft tax record recalculates the tax as base × the rate in force on the
+  first day of the period (Rp 12.000.000 at PPN 11% → Rp 1.320.000); a typed
+  tax amount is no longer accepted, also when creating a record. The edit
+  dialog shows the calculated tax. Verified by tests and a throwaway
+  database; the dialog has not been checked in a browser yet.
+
+- ERP-0244 M10-3 automatic bupot period (2026-12-01, **in progress**, branch
+  `feat/erp-0244-masa-bupot-otomatis`): a withholding entered on screen gets
+  its reporting month from the transaction date (Asia/Jakarta), so it lands in
+  that month's Coretax export; finance can correct the month by hand. Tests,
+  seed twice and the export filter verified; the browser UAT is still open.
+
+- ERP-0243 B-35 project task notifications (2026-12-01, **done**, branch
+  `feat/erp-0243-b35-notifikasi-tugas`): the assignee of a project task gets
+  "Tugas baru" in the bell and the employee portal, and a "Tenggat besok"
+  reminder the morning before the due date.
+
 - ERP-0242 PH-PINJAM asset borrowing page (2026-12-01, **done**, branch
   `feat/erp-0242-ph-pinjam`): units are handed over only after approval
   (the owner may hand over directly), people, units and warehouses show by
   name, returns record condition and note, all-lost closes the borrowing,
   and late borrowings carry a badge.
+
 
 - ERP-0241 fixed assets after disposal (2026-12-01, **done**, branch
   `fix/erp-0241-fixed-asset-disposed-history`): a disposed book stays in

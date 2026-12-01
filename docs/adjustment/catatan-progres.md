@@ -3723,6 +3723,102 @@ lolos.
   UAT `uat/ERP-0241.md` 3/3 Valid. Belum: perlakuan fiskal pelepasan (sisa
   nilai buku fiskal sebagai rugi/laba).
 
+## 2026-12-01 - M10-2 hitung ulang catatan pajak draf
+
+- ERP-0245 (ERP-0242–0244 sudah dipakai PH-PINJAM, B-35, M10-3), branch
+  `feat/erp-0245-tax-draft-recompute`. OC2 (a): saat DPP catatan draf
+  diubah, service menghitung ulang pajak = DPP × tarif yang berlaku tanggal 1
+  masa, dibulatkan ke rupiah. Jumlah pajak kiriman diabaikan, juga saat buat
+  catatan baru; tanpa tarif aktif simpan ditolak.
+- Dialog Ubah menampilkan "Pajak (dihitung otomatis)" dengan teks bantuan
+  id/en. Seeder: catatan draf PPN 2026-11 DPP Rp 10.000.000.
+- Tidak ada perubahan skema. Organisasi tunggal (K12) tidak mengubah apa pun.
+- UAT `uat/M10-2.md`: langkah data Valid lewat test + database sekali pakai;
+  tampilan dialog dan teks bantuan menunggu UAT browser (tidak dijalankan atas
+  permintaan).
+
+## 2026-12-01 - M10-3 Masa Bupot otomatis (ERP-0244)
+
+- Dikerjakan AI untuk Oki di `feat/erp-0244-masa-bupot-otomatis`. Keputusan
+  OC3: masa Bupot diisi dari tanggal transaksi (Asia/Jakarta) dan bisa
+  dikoreksi manual. Sebelumnya pemotongan dari layar tanpa masa, jadi tidak
+  pernah masuk ekspor XML Coretax.
+- Form Pemotongan punya Tanggal transaksi wajib (bawaan hari ini) dan isian
+  bulan/tahun masa yang ikut tanggal; dialog Ubah sama. Tabel menampilkan
+  Tanggal transaksi dan Masa Bupot dengan (i).
+- Server: masa kosong diisi dari tanggal; tanpa tanggal dari bulan sekarang
+  WIB; masa setengah ditolak; ubah tanggal tanpa masa menurunkan ulang masa.
+  Tanpa perubahan skema; tanpa backfill.
+- Seeder tiga pemotongan contoh (`SEED-WHT-001..003`), diuji dua kali di
+  database sekali pakai.
+- UAT `uat/M10-3.md`: langkah 2 dan 5 Valid; langkah layar 1, 3, 4, 6 belum
+  diuji di browser (dicatat atas arahan). Setelah merge status 🧪.
+
+## 2026-12-02 - M09-19 Biaya perjalanan: kasbon, nota, klaim, batas (ERP-0246)
+
+- Dikerjakan AI untuk Oki di `feat/erp-0246-m09-19-biaya-perjalanan`.
+  Keputusan BP-1 sampai BP-6; jawaban grill 02/12 (lewat opencode question)
+  dicatat di `5-pengerjaan/uat/M09-19.md`.
+- **Pengaturan → Perjalanan** (Pemilik mengubah, Keuangan membaca, izin baru
+  `travel_setting:read/update`): uang makan dalam kota / luar kota dan satu
+  batas per kategori (hotel per malam, per hari, atau per baris). Skema baru
+  `finance.travel_settings` dan `finance.travel_limits`.
+- **Portal karyawan:** pertanggungjawaban kasbon yang sudah cair dan klaim
+  perjalanan (uang sendiri) dengan baris per biaya: kategori (hotel, makan,
+  transport + rincian bensin/tol/parkir, tiket, lain-lain), jumlah malam,
+  foto nota (wajib kecuali makan). Melebihi batas tetap boleh dengan alasan
+  minimal 10 karakter; baris ditandai untuk Aqim. Diajukan dalam satu langkah
+  dan bisa ditarik sebelum diputuskan. Klaim wajib proyek tempat karyawan
+  punya tugas; kasbon tanpa proyek memilih proyek saat pertanggungjawaban.
+- **Akun dan biaya proyek:** akun beban diambil dari aturan posting
+  `project_cogs` per kategori biaya (bawaan HPP Proyek 5-1200, bisa diubah
+  Bella). Saat Aqim menyetujui, tiap baris perjalanan menjadi biaya proyek
+  per orang (sumber dana "Kasbon karyawan" / "Klaim karyawan") yang membawa
+  jurnal Keuangan dan tidak bisa dibatalkan dari proyek. Kolom
+  `project.costs.source_type` dan nilai `employee_advance` ditambahkan di
+  modul project: **perlu ditinjau Dafrin**.
+- **Untuk B-48 (Dafrin):** uang makan dalam/luar kota bisa dibaca lewat
+  `ExportedFinanceService.travelMealAllowance`; aturan dalam/luar kota dan
+  hitungan dari check-in tetap B-48.
+- Organisasi tunggal (K12): tabel baru tetap memakai `organization_id` yang
+  diisi organisasi tunggal.
+- Seeder: pengaturan perjalanan contoh + klaim Fahri yang menunggu
+  persetujuan dengan satu baris hotel melebihi batas; dijalankan dua kali di
+  database sekali pakai (kedua 0 baris).
+- UAT `uat/M09-19.md`: skenario 1-3 dijalankan lewat service nyata di
+  database sekali pakai dan S3 lokal; tampilan layar belum diuji di browser
+  (dicatat atas arahan). Setelah merge status 🧪.
+
+## 2026-12-01 - B-35 notifikasi tugas proyek
+
+- ERP-0243. Teknisi (atau siapa pun yang ditugaskan) mendapat notifikasi
+  "Tugas baru" saat tugas proyek diberikan kepadanya, dan "Tenggat besok"
+  pagi hari (bawaan 07:00 WIB) sebelum tenggat. Mengubah judul atau tanggal
+  tanpa mengganti petugas tidak mengirim notifikasi. Tampil di lonceng dan
+  halaman Notifikasi admin serta portal karyawan. Halaman Perlu Tindakan
+  belum ada; WA lewat n8n mengikuti X-14.
+
+## 2026-12-02 - NM-8a situs panduan pengguna
+
+- ERP-0247. Panduan pengguna dibuat sebagai situs `apps/user-guide`
+  (Starlight, Bahasa Indonesia, ada pencarian), satu buku per peran. Tahap
+  pertama: kerangka 10 buku dan Buku 0 "Mulai di sini" (masuk, tampilan
+  utama, akun, notifikasi, portal karyawan, peran, istilah) dengan
+  tangkapan layar asli. Tanpa ekspor PDF. Buku lain menyusul bertahap,
+  modul Dafrin dulu. Jalankan dengan `bun run dev:guide` (port 4323).
+
+## 2026-12-02 - NM-8b buku panduan Portal karyawan
+
+- ERP-0248. Buku Portal karyawan di situs panduan: gambaran umum (menu
+  per karyawan/freelancer, bilah bawah ponsel) dan 9 bab (Beranda, absensi
+  kantor, check-in lokasi, laporan harian, jadwal-cuti-lembur, tugas dan
+  proyek, kasbon dan klaim perjalanan, slip gaji dan rekap upah, berkas-
+  tanda tangan-profil) dengan 18 tangkapan layar asli.
+- Temuan di layar portal (bagian Oki), belum diubah: isian berkas bukti
+  berlabel "Selfie", kolom hasil radius berjudul "Tahap", lencana per baris
+  di halaman Notifikasi berbunyi "Tandai semua dibaca", beberapa tindakan
+  tanpa pesan berhasil.
+
 ## 2026-12-01 - PH-PINJAM halaman peminjaman aset
 
 - Dikerjakan Dafrin untuk Oki (ERP-0242). Unit hanya bisa dipinjamkan setelah

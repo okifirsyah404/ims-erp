@@ -2,6 +2,8 @@ import { EXPORTED_HUMAN_RESOURCE_SERVICE_TOKEN } from '@app/human-resource/const
 import type { ExportedEmployeeService } from '@app/human-resource/services/exported-employee.service';
 import { PROJECT_BUDGET_SERVICE_TOKEN } from '@app/finance/constants/di';
 import type { ProjectBudgetService } from '@app/finance/services/project-budget.service';
+import { EXPORTED_NOTIFICATION_SERVICE_TOKEN } from '@app/notification/constants/di';
+import type { ExportedNotificationService } from '@app/notification/services/exported-notification.service';
 import { ORGANIZATION_SERVICE_TOKEN } from '@app/organization/constants/di';
 import { PROJECT_NUMBERING_SERVICE_TOKEN } from '../constants/di';
 import type { ProjectNumberingService } from './project-numbering.service';
@@ -50,6 +52,7 @@ import {
 	ProjectChildNotFoundError,
 	ProjectCostEmployeeError,
 	ProjectCostVoidedError,
+	ProjectCostFinanceSourceError,
 	ProjectCostLaborError,
 	ProjectDatesError,
 	ProjectDealError,
@@ -178,6 +181,9 @@ export class ProjectService {
 		/** B-45 (KL-9): every active employee with a login can be a task assignee. */
 		@inject(EXPORTED_HUMAN_RESOURCE_SERVICE_TOKEN)
 		private readonly employees?: Pick<ExportedEmployeeService, 'activeWorkers'> & Partial<Pick<ExportedEmployeeService, 'findEmployeeById' | 'names'>>,
+		/** B-35: the assignee hears about a new task and its due date. */
+		@inject(EXPORTED_NOTIFICATION_SERVICE_TOKEN)
+		private readonly notifications?: Pick<ExportedNotificationService, 'notify'>,
 	) {}
 
 	// Visibility -------------------------------------------------------------
@@ -486,18 +492,63 @@ export class ProjectService {
 	}
 
 	async addTask(ctx: TProjectContext, id: string, body: TTaskBodyRequest): Promise<TTaskSelect> {
-		await this.requireActive(ctx, id);
+		const project = await this.requireActive(ctx, id);
 		await this.assertAssignee(ctx, body.assigneeUserId);
-		return this.repository.addTask(id, ctx.actorUserId, this.taskData(body));
+		const task = await this.repository.addTask(id, ctx.actorUserId, this.taskData(body));
+		await this.notifyAssigned(ctx, project, task);
+		return task;
 	}
 
 	async updateTask(ctx: TProjectContext, id: string, taskId: string, body: TTaskBodyRequest): Promise<TTaskSelect> {
-		await this.requireActive(ctx, id);
-		if (!(await this.repository.findTask(id, taskId))) throw new ProjectChildNotFoundError('task');
+		const project = await this.requireActive(ctx, id);
+		const current = await this.repository.findTask(id, taskId);
+		if (!current) throw new ProjectChildNotFoundError('task');
 		await this.assertAssignee(ctx, body.assigneeUserId);
+		const previousAssignee = current.assigneeUserId;
 		const updated = await this.repository.updateTask(taskId, this.taskData(body));
 		if (!updated) throw new ProjectChildNotFoundError('task');
+		// B-35: only a change of assignee notifies; editing the title or date does not.
+		if (updated.assigneeUserId !== previousAssignee) await this.notifyAssigned(ctx, project, updated);
 		return updated;
+	}
+
+	/**
+	 * B-35 (alur lengkap 7): tells the assignee about a task given to them. Not
+	 * sent when the caller assigns the task to themselves. Enqueue-only, so a
+	 * queue outage never fails the task write.
+	 */
+	private async notifyAssigned(ctx: TProjectContext, project: TProjectSelect, task: TTaskSelect): Promise<void> {
+		if (!task.assigneeUserId || task.assigneeUserId === ctx.actorUserId) return;
+		await this.notifications?.notify({
+			userIds: [task.assigneeUserId],
+			templateCode: 'project.task_assigned',
+			variables: { title: task.title, projectCode: project.code, dueDate: task.dueDate ?? '-' },
+			sourceType: 'project_task',
+			sourceId: task.id,
+			metadata: { projectId: project.id },
+		});
+	}
+
+	/**
+	 * B-35: the morning reminder. Every open, assigned task due tomorrow (the
+	 * Asia/Jakarta business date) in an active project notifies its assignee.
+	 * Runs once a day from the scheduler; a missed run is not made up.
+	 */
+	async remindDueTasks(today = businessDateOf()): Promise<{ reminded: number }> {
+		if (!this.notifications) return { reminded: 0 };
+		const tomorrow = new Date(Date.parse(`${today}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+		const due = await this.repository.openTasksDueOn(tomorrow);
+		for (const task of due) {
+			await this.notifications.notify({
+				userIds: [task.assigneeUserId],
+				templateCode: 'project.task_due',
+				variables: { title: task.title, projectCode: task.projectCode, dueDate: task.dueDate },
+				sourceType: 'project_task_due',
+				sourceId: `${task.id}:${task.dueDate}`,
+				metadata: { projectId: task.projectId },
+			});
+		}
+		return { reminded: due.length };
 	}
 
 	/** Assignees move their own tasks; `task:assign` holders move any task. */
@@ -639,9 +690,10 @@ export class ProjectService {
 		await this.requireActive(ctx, id);
 		// M09-18: a labor cost belongs to a freelance wage; voiding it here would
 		// reverse HR's accrual and leave the wage paid.
-		if ((await this.repository.listCosts(id)).some((cost) => cost.id === costId && cost.category === 'labor')) {
-			throw new ProjectCostLaborError();
-		}
+		const existing = (await this.repository.listCosts(id)).find((cost) => cost.id === costId);
+		if (existing?.category === 'labor') throw new ProjectCostLaborError();
+		// M09-19: a travel cost from Finance carries the settlement/claim journal.
+		if (existing?.sourceType) throw new ProjectCostFinanceSourceError();
 		const posting = this.posting;
 		const voided =
 			this.transactions && posting

@@ -1,5 +1,6 @@
 import { inject, injectable } from 'tsyringe';
-import { CASH_BANK_REPOSITORY_TOKEN, EMPLOYEE_BANK_ACCOUNT_REPOSITORY_TOKEN } from '../constants/di';
+import { CASH_BANK_REPOSITORY_TOKEN, EMPLOYEE_BANK_ACCOUNT_REPOSITORY_TOKEN, TRAVEL_SETTING_REPOSITORY_TOKEN } from '../constants/di';
+import type { ITravelSettingRepository } from '../contracts/travel-setting.contract';
 import type { ICashBankRepository } from '../contracts/cash-bank.repository.interface';
 import type { IEmployeeBankAccountRepository } from '../contracts/employee-bank-account.contract';
 
@@ -32,7 +33,21 @@ export class ExportedFinanceService {
 		private readonly employeeAccounts: Pick<IEmployeeBankAccountRepository, 'listForEmployee'>,
 		@inject(CASH_BANK_REPOSITORY_TOKEN)
 		private readonly cashAccounts?: Pick<ICashBankRepository, 'listCashBankAccounts'>,
+		/** M09-19: the travel settings (meal allowances) for B-48. */
+		@inject(TRAVEL_SETTING_REPOSITORY_TOKEN)
+		private readonly travelSettings?: Pick<ITravelSettingRepository, 'findSettings'>,
 	) {}
+
+	/**
+	 * M09-19 (BP-2): the fixed daily meal allowance in town and out of town
+	 * (IDR minor units) the owner set in Settings -> Travel; `null` when not
+	 * set. B-48 multiplies it by the valid field days (which days count as out
+	 * of town is B-48's rule).
+	 */
+	async travelMealAllowance(organizationId: string): Promise<{ inTown: number | null; outOfTown: number | null }> {
+		const settings = this.travelSettings ? await this.travelSettings.findSettings(organizationId) : null;
+		return { inTown: settings?.mealAllowanceInTown ?? null, outOfTown: settings?.mealAllowanceOutOfTown ?? null };
+	}
 
 	/**
 	 * The accounts an invoice prints (B-41: the public invoice print view has no

@@ -110,23 +110,44 @@ export const taxPreviewSchema = z.object({
 	date: isoDate,
 });
 
-export const withholdingCreateSchema = z.object({
-	code: z.string().min(1).max(32),
-	taxTypeId: z.string().uuid(),
-	counterpartyType: z.string().min(1).nullish().transform((value) => value ?? null),
-	counterpartyId: z.string().min(1).nullish().transform((value) => value ?? null),
-	baseAmount: minorAmount,
-	taxAmount: minorAmount,
-	transactionDate: isoDate.nullish().transform((value) => value ?? null),
-	periodYear: z.coerce.number().int().min(2000).max(2100).nullish().transform((value) => value ?? null),
-	periodMonth: z.coerce.number().int().min(1).max(12).nullish().transform((value) => value ?? null),
-});
+/**
+ * M10-3 (OC3): a bupot period is both parts or neither. Half a period is
+ * rejected instead of being completed silently from the date.
+ */
+const periodPairRefine: [
+	(data: { periodYear?: number | null; periodMonth?: number | null }) => boolean,
+	{ message: string; path: string[] },
+] = [
+	(data) => (data.periodYear == null) === (data.periodMonth == null),
+	{ message: 'periodYear and periodMonth must be sent together', path: ['periodMonth'] },
+];
+
+/**
+ * Period omitted: the service fills it from `transactionDate`, or from the
+ * current Asia/Jakarta month when the date is omitted too (M10-3).
+ */
+export const withholdingCreateSchema = z
+	.object({
+		code: z.string().min(1).max(32),
+		taxTypeId: z.string().uuid(),
+		counterpartyType: z.string().min(1).nullish().transform((value) => value ?? null),
+		counterpartyId: z.string().min(1).nullish().transform((value) => value ?? null),
+		baseAmount: minorAmount,
+		taxAmount: minorAmount,
+		transactionDate: isoDate.nullish().transform((value) => value ?? null),
+		periodYear: z.coerce.number().int().min(2000).max(2100).nullish().transform((value) => value ?? null),
+		periodMonth: z.coerce.number().int().min(1).max(12).nullish().transform((value) => value ?? null),
+	})
+	.refine(...periodPairRefine);
 
 export const withholdingTransitionSchema = z.object({
 	to: z.enum(['verified', 'paid', 'reversed']),
 });
 
-/** Edits are allowed only while the row is `recorded`; checked in the service. */
+/**
+ * Edits are allowed only while the row is `recorded`; checked in the service.
+ * A new `transactionDate` without a period re-derives the period (M10-3).
+ */
 export const withholdingPatchSchema = z
 	.object({
 		counterpartyType: z.string().min(1).nullable().optional(),
@@ -134,9 +155,12 @@ export const withholdingPatchSchema = z
 		baseAmount: minorAmount.optional(),
 		taxAmount: minorAmount.optional(),
 		transactionDate: isoDate.nullable().optional(),
+		periodYear: z.coerce.number().int().min(2000).max(2100).optional(),
+		periodMonth: z.coerce.number().int().min(1).max(12).optional(),
 	})
 	.refine((data) => Object.keys(data).length > 0, {
 		message: 'At least one field is required',
-	});
+	})
+	.refine(...periodPairRefine);
 
 export const withholdingListQuerySchema = taxTypeListQuerySchema;

@@ -70,7 +70,7 @@ async function getData<T>(path: string): Promise<T> {
 
 async function sendData<T>(
 	path: string,
-	method: 'POST' | 'PATCH' | 'DELETE',
+	method: 'POST' | 'PATCH' | 'PUT' | 'DELETE',
 	body?: unknown,
 ): Promise<T> {
 	const envelope = await request<T>(path, {
@@ -1368,6 +1368,54 @@ export const reconcileReconciliation = (id: string) =>
 export const closeReconciliation = (id: string) =>
 	sendData<TBankReconciliation>(`/finance/reconciliations/${id}/close`, 'POST');
 
+/* ------------------------- travel costs (M09-19) ------------------------- */
+
+export const TRAVEL_CATEGORIES = ['accommodation', 'meal', 'transport', 'travel_ticket', 'other'] as const;
+export type TTravelCategory = (typeof TRAVEL_CATEGORIES)[number];
+export const TRAVEL_LIMIT_UNITS = ['per_line', 'per_day', 'per_night'] as const;
+export type TTravelLimitUnit = (typeof TRAVEL_LIMIT_UNITS)[number];
+export type TTravelTransportKind = 'fuel' | 'toll' | 'parking' | 'other';
+
+/**
+ * Travel detail on a claim or settlement line (M09-19). `travelCategory` is
+ * null for a plain ERP line; `limitAmount` is the limit that applied when the
+ * line was submitted; `receiptUrl` is a short-lived link to the receipt.
+ */
+export type TTravelLineFields = {
+	travelCategory?: TTravelCategory | null;
+	transportKind?: TTravelTransportKind | null;
+	nights?: number | null;
+	isOverLimit?: boolean;
+	limitAmount?: number | null;
+	overLimitReason?: string | null;
+	receiptFileName?: string | null;
+	receiptContentType?: string | null;
+	receiptUrl?: string | null;
+};
+
+export type TTravelLimit = { travelCategory: TTravelCategory; unit: TTravelLimitUnit; limitAmount: number };
+
+export type TTravelSettings = {
+	mealAllowanceInTown: number | null;
+	mealAllowanceOutOfTown: number | null;
+	limits: TTravelLimit[];
+	updatedAt: string | null;
+};
+
+export type TTravelSettingsInput = Omit<TTravelSettings, 'updatedAt'>;
+
+export function travelSettingsQueryOptions() {
+	return queryOptions({
+		queryKey: ['finance', 'travel-settings'],
+		queryFn: () => getData<TTravelSettings>('/finance/travel-settings'),
+	});
+}
+
+/** Saves both meal allowances and replaces the whole set of limits (owner only). */
+export function saveTravelSettings(input: TTravelSettingsInput) {
+	return sendData<TTravelSettings>('/finance/travel-settings', 'PUT', input);
+}
+
 /* ------------------------- expense claims (ERP-0013) ------------------------- */
 
 export const EXPENSE_CLAIM_STATUSES = [
@@ -1391,7 +1439,7 @@ export type TExpenseClaimItem = {
 	taxAmount: number;
 	currencyCode: string;
 	receiptDocumentId: string | null;
-};
+} & TTravelLineFields;
 
 export type TExpenseClaim = {
 	/** ERP-0146: the project the claim is charged to. */
@@ -1765,6 +1813,24 @@ export type TExpenseSettlement = {
 	submittedBy: string | null;
 	approvedBy: string | null;
 };
+
+export type TExpenseSettlementItem = {
+	id: string;
+	expenseDate: string | null;
+	categoryCode: string | null;
+	description: string | null;
+	amount: number;
+	taxAmount: number;
+} & TTravelLineFields;
+
+export type TExpenseSettlementDetail = TExpenseSettlement & { items: TExpenseSettlementItem[] };
+
+export function settlementQueryOptions(id: string) {
+	return queryOptions({
+		queryKey: ['finance', 'advances', 'settlements', 'detail', id],
+		queryFn: () => getData<TExpenseSettlementDetail>(`/finance/settlements/${id}`),
+	});
+}
 
 export function advancesQueryOptions() {
 	return queryOptions({
