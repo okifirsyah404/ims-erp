@@ -55,6 +55,8 @@ belum Valid semua) · ✅ Selesai (sudah di `main` dan UAT Valid semua) ·
 Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 2026-11-29 dari riwayat merge dan file `uat/`.
 
+**Ringkasan 2026-12-01 (UAT browser M06-1):** ✅ 13 dari 47 · 🧪 3 · 🔄 6 · ⬜ 24 · ❌ 1. M06-1 ✅: daftar unit siap pinjam tanpa nilai aset untuk Teknisi dan Gudang, pencarian, serah sendiri ditolak, teks bantuan id/en dilihat di browser; M06-1-F1 (pesan peminjaman dalam bahasa Inggris) diperbaiki.
+
 **Ringkasan 2026-12-01 (UAT browser M06-6):** ✅ 12 dari 47 · 🧪 3 · 🔄 7 · ⬜ 24 · ❌ 1. M06-6 ✅: aset dipinjam ditolak saat Arsipkan dan Ajukan penghapusan, Setujui/Eksekusi membatalkan penghapusan otomatis dengan audit, dilihat di browser; M06-6-F1 (pesan aset dalam bahasa Inggris) diperbaiki.
 
 **Ringkasan 2026-12-01 (UAT browser M06-14):** ✅ 11 dari 47 · 🧪 3 · 🔄 8 · ⬜ 24 · ❌ 1. M06-14 ✅: tanpa menu/halaman/POST penyusutan manual, run November 5 disusutkan + 4 dikapitalisasi otomatis dalam jurnal seimbang, tabel "Tidak disusutkan", teks bantuan dilihat di browser.
@@ -118,7 +120,7 @@ Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 | 20 | [M06-14](#m06-14-satu-jalur-penyusutan-tinggi-kf-a1) | Satu jalur penyusutan | Tinggi | M06-3 | ✅ #235 (ERP-0228) · [UAT](uat/M06-14.md) |
 | 20a | [M06-15](#m06-15-semua-hitungan-uang-lewat-dinero-tinggi-t-8-adr-0032) | Semua hitungan uang lewat dinero (half-even) | Tinggi | M06-3; Dafrin meninjau (sale, procurement) | ⬜ |
 | 21 | [M06-6](#m06-6-tolak-hapusnonaktif-aset-yang-dipinjam-tinggi-od6) | Tolak hapus/nonaktif aset dipinjam | Tinggi | — | ✅ #233 (ERP-0227); F1 `docs/uat-browser-oki-2026-12-01` · [UAT](uat/M06-6.md) |
-| 22 | [M06-1](#m06-1-daftar-unit-yang-bisa-dipinjam-tinggi-od1) | Daftar unit yang bisa dipinjam | Tinggi | P7-4 | 🔄 #222 (draf) `feat/erp-0217-borrowable-units` (ERP-0217) · [UAT](uat/M06-1.md) belum UAT browser |
+| 22 | [M06-1](#m06-1-daftar-unit-yang-bisa-dipinjam-tinggi-od1) | Daftar unit yang bisa dipinjam | Tinggi | P7-4 | ✅ #222 (ERP-0217); F1 `docs/uat-browser-oki-2026-12-01` · [UAT](uat/M06-1.md) |
 | 23 | [M09-7](#m09-7-kasbon-dan-pertanggungjawaban-satu-langkah-tinggi-ob9-ob13-ro5-ro6-kl-10) | Kasbon + pertanggungjawaban satu langkah | Tinggi | P7-1, P7-2, P7-4; Dafrin: P7-3 | 🔄 `feat/erp-0220-m09-7-advance-one-step` (ERP-0220) · [UAT](uat/M09-7.md) Valid (test + DB), browser tidak dijalankan |
 | 24 | [M06-2](#m06-2-persetujuan-sendiri-peminjaman-ikut-k1-tinggi-od2) | Persetujuan sendiri peminjaman ikut K1 | Tinggi | P7-1, P7-2; Dafrin: P7-3 | 🔄 #224 `feat/erp-0218-borrowing-self-approval` (ERP-0218) · [UAT](uat/M06-2.md) belum UAT browser |
 | 25 | [PH-PINJAM](#ph-pinjam-halaman-peminjaman-aset-tinggi-od4-c13-od7-fu13) | Halaman Peminjaman Aset | Tinggi | M06-1, M06-2 | ⬜ |
@@ -1603,16 +1605,16 @@ Laporkan hanya: file yang diubah dan hasil test.
 > - Temuan di luar tugas (dicatat, tidak dikerjakan): sidebar akun Teknisi
 >   menampilkan "Tidak ada organisasi" walau sesi punya organisasi aktif.
 
-**Progres:** 🔄 Dikerjakan #222 (draf) `feat/erp-0217-borrowable-units` (ERP-0217), belum UAT browser
+**Progres:** ✅ Selesai · PR #222 (ERP-0217) di `main`; [`uat/M06-1.md`](uat/M06-1.md) Valid semua (UAT browser 2026-12-01); M06-1-F1 (pesan peminjaman mengikuti bahasa antarmuka) diperbaiki di `docs/uat-browser-oki-2026-12-01`
 
 - [x] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul" (tanpa perubahan skema; grill dicatat di catatan pengerjaan)
 - [x] Kode + test sesuai "File yang diubah"
 - [x] Locale `en`/`id` + teks bantuan RF-28–RF-34
 - [x] Seeder diperbarui dan dijalankan dua kali (A-10)
 - [x] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
-- [ ] UAT [`uat/M06-1.md`](uat/M06-1.md) Valid semua, perbaikan tertutup — **belum UAT browser**
+- [x] UAT [`uat/M06-1.md`](uat/M06-1.md) Valid semua, perbaikan tertutup (browser 2026-12-01; M06-1-F1 ditutup)
 - [x] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
-- [ ] PR di-merge ke `main`: #222 (draf, belum merge)
+- [x] PR di-merge ke `main`: #222
 
 **Prompt AI (salin):**
 

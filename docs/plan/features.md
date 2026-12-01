@@ -1142,15 +1142,16 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   from the emailed link and the English view verified; the Upload file click
   in the browser is still to be tried by hand.
 
-- ERP-0217 M06-1 borrowable unit list (2026-11-30, **in progress**, branch
-  `feat/erp-0217-borrowable-units`): the borrowing form picks units from a
+- ERP-0217 M06-1 borrowable unit list (2026-11-30, implemented, merged in PR
+  #222; browser UAT all Valid 2026-12-01): the borrowing form picks units from a
   searchable list of units ready to borrow (ready, in a warehouse, not on an
   approved request), with warehouse and shelf but no asset value, so
   technicians, project managers, freelancers and now the warehouse role can
   raise requests without access to the asset register. The warehouse cannot
   issue a request it raised itself before someone else approves it.
-  Verified: backend 1896, locales 110, lint 0 errors, tsc, seed twice.
-  **Browser UAT not done.** Draft PR #222.
+  Verified: backend 1896, locales 110, lint 0 errors, tsc, seed twice;
+  browser UAT 6/6 Valid on 2026-12-01, where borrowing errors were made to
+  follow the UI language (M06-1-F1). PR #222.
 
 - ERP-0231 M09-18 freelance wage payment (2026-12-01, **in progress**,
   branch `feat/erp-0231-m09-18-freelance-wage`): Finance pays a freelancer

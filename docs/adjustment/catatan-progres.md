@@ -3553,3 +3553,11 @@ lolos.
   dan Eksekusi (AST-SEED-006, nilai buku tetap, tanpa jurnal), Log Audit
   "Penghapusan aset dibatalkan otomatis (aset dipinjam)". **M06-6-F1**
   diperbaiki: `lib/asset-api.ts` tidak mengirim `Accept-Language`.
+- **M06-1 ✅** Fahri dan Gudang melihat daftar unit siap pinjam (AST-SEED-005,
+  006; tanpa harga), unit dipinjam/disetujui/hilang tidak tampil, pencarian
+  dan keadaan kosong id/en; Fahri dan Gudang tidak bisa membuka Register Aset;
+  Gudang tidak bisa menyerahkan atau menyetujui pengajuannya sendiri, Agus
+  menyetujui lalu Gudang menyerahkan dan 006 hilang dari daftar.
+  **M06-1-F1** diperbaiki: `lib/borrowing-api.ts` tidak mengirim
+  `Accept-Language`. Di luar tugas: form dan daftar peminjaman memakai id
+  mentah untuk peminjam, unit, dan gudang.

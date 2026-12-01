@@ -101,6 +101,18 @@ erp0230, erp0231). `docs/database/` reviewed and unchanged.
   now sends `currentLanguage()`. `bunx tsc -p tsconfig.app.json --noEmit`
   exit 0; web-admin `bun test` 269 pass / 0 fail; `bunx oxlint` clean.
 
+- M06-1 (ERP-0217): browser UAT 6/6 Valid as Fahri, `warehouse_seed`, Agus.
+  `GET /inventory/borrowings/available-units` lists AST-SEED-005/006 with
+  location and no value; 001/002/003 absent; search by serial and empty state
+  in id and en; register and `GET /inventory/items` refused for Fahri and the
+  warehouse; warehouse self-issue 403 and self-approve 403; Agus approves
+  BRW-202612-0004, the warehouse issues it (BRW-202612-0006) and 006 leaves
+  the list. AST-SEED-004 had been disposed in the M06-3 run, so the
+  shelf-name variant was not seen. **M06-1-F1 fixed:** the self-issue refusal
+  showed in English because `apps/web-admin/src/lib/borrowing-api.ts` sent no
+  `Accept-Language`; it now sends `currentLanguage()`. tsc exit 0, web-admin
+  `bun test` 269/0, `bunx oxlint` clean.
+
 ## 2026-12-01 - M09-18 freelance wage payment (ERP-0231) - browser UAT not run
 
 **Scope.** Oki's task M09-18 (KL-4). Branch
