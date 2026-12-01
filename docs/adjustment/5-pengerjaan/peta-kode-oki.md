@@ -55,6 +55,8 @@ belum Valid semua) · ✅ Selesai (sudah di `main` dan UAT Valid semua) ·
 Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 2026-11-29 dari riwayat merge dan file `uat/`.
 
+**Ringkasan 2026-12-01 (UAT browser M06-6):** ✅ 12 dari 47 · 🧪 3 · 🔄 7 · ⬜ 24 · ❌ 1. M06-6 ✅: aset dipinjam ditolak saat Arsipkan dan Ajukan penghapusan, Setujui/Eksekusi membatalkan penghapusan otomatis dengan audit, dilihat di browser; M06-6-F1 (pesan aset dalam bahasa Inggris) diperbaiki.
+
 **Ringkasan 2026-12-01 (UAT browser M06-14):** ✅ 11 dari 47 · 🧪 3 · 🔄 8 · ⬜ 24 · ❌ 1. M06-14 ✅: tanpa menu/halaman/POST penyusutan manual, run November 5 disusutkan + 4 dikapitalisasi otomatis dalam jurnal seimbang, tabel "Tidak disusutkan", teks bantuan dilihat di browser.
 
 **Ringkasan 2026-12-01 (UAT browser M06-3):** ✅ 10 dari 47 · 🧪 3 · 🔄 9 · ⬜ 24 · ❌ 1. M06-3 ✅: aset Rp 2.500.000 tersimpan 250.000.000 sen dan tampil Rp 2.500.000,00, jurnal penghapusan Rp 500.000, format uang lintas modul dan teks bantuan id/en dilihat di browser.
@@ -115,7 +117,7 @@ Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 | 19 | [M06-3](#m06-3-sen-di-penyimpanan-rupiah-di-layar-tinggi-od3) | Sen di penyimpanan, rupiah di layar (diperluas ke seluruh aplikasi, T-8) | Tinggi | — | ✅ #234 (ERP-0225) · [UAT](uat/M06-3.md) |
 | 20 | [M06-14](#m06-14-satu-jalur-penyusutan-tinggi-kf-a1) | Satu jalur penyusutan | Tinggi | M06-3 | ✅ #235 (ERP-0228) · [UAT](uat/M06-14.md) |
 | 20a | [M06-15](#m06-15-semua-hitungan-uang-lewat-dinero-tinggi-t-8-adr-0032) | Semua hitungan uang lewat dinero (half-even) | Tinggi | M06-3; Dafrin meninjau (sale, procurement) | ⬜ |
-| 21 | [M06-6](#m06-6-tolak-hapusnonaktif-aset-yang-dipinjam-tinggi-od6) | Tolak hapus/nonaktif aset dipinjam | Tinggi | — | 🔄 #233 `fix/erp-0225-m06-6-borrowed-asset-guard` (ERP-0227; nama branch dari sebelum ERP-0225 dipakai M06-3) · [UAT](uat/M06-6.md) Valid (test), browser tidak dijalankan |
+| 21 | [M06-6](#m06-6-tolak-hapusnonaktif-aset-yang-dipinjam-tinggi-od6) | Tolak hapus/nonaktif aset dipinjam | Tinggi | — | ✅ #233 (ERP-0227); F1 `docs/uat-browser-oki-2026-12-01` · [UAT](uat/M06-6.md) |
 | 22 | [M06-1](#m06-1-daftar-unit-yang-bisa-dipinjam-tinggi-od1) | Daftar unit yang bisa dipinjam | Tinggi | P7-4 | 🔄 #222 (draf) `feat/erp-0217-borrowable-units` (ERP-0217) · [UAT](uat/M06-1.md) belum UAT browser |
 | 23 | [M09-7](#m09-7-kasbon-dan-pertanggungjawaban-satu-langkah-tinggi-ob9-ob13-ro5-ro6-kl-10) | Kasbon + pertanggungjawaban satu langkah | Tinggi | P7-1, P7-2, P7-4; Dafrin: P7-3 | 🔄 `feat/erp-0220-m09-7-advance-one-step` (ERP-0220) · [UAT](uat/M09-7.md) Valid (test + DB), browser tidak dijalankan |
 | 24 | [M06-2](#m06-2-persetujuan-sendiri-peminjaman-ikut-k1-tinggi-od2) | Persetujuan sendiri peminjaman ikut K1 | Tinggi | P7-1, P7-2; Dafrin: P7-3 | 🔄 #224 `feat/erp-0218-borrowing-self-approval` (ERP-0218) · [UAT](uat/M06-2.md) belum UAT browser |
@@ -1794,16 +1796,16 @@ Laporkan hanya: file yang diubah dan hasil test.
 - **Bergantung pada:** — .
 - **Catatan pengerjaan (2026-12-01, keputusan di sesi kerja):** "Seharusnya" hanya menolak. Diputuskan juga: bila aset dipinjam **setelah** penghapusan diajukan, Setujui dan Eksekusi **membatalkan penghapusan otomatis** (tersimpan, diaudit `asset.disposal_auto_cancelled`) lalu menjawab 422 "Aset sedang dipinjam, jadi penghapusan ini dibatalkan otomatis." Sisi peminjaman (aset dengan penghapusan terbuka masih bisa dipinjam) tidak diubah; perlu tugas baru bila diinginkan.
 
-**Progres:** 🔄 Dikerjakan, #233 `fix/erp-0225-m06-6-borrowed-asset-guard` (ERP-0227)
+**Progres:** ✅ Selesai · PR #233 (ERP-0227) di `main`; [`uat/M06-6.md`](uat/M06-6.md) Valid semua (UAT browser 2026-12-01); M06-6-F1 (pesan aset mengikuti bahasa antarmuka) diperbaiki di `docs/uat-browser-oki-2026-12-01`
 
 - [x] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul" (Gate 1: `docs.dbml` Note `audit_logs.action`; Gate 2: grill lewat opencode question, jawaban di `uat/M06-6.md`)
 - [x] Kode + test sesuai "File yang diubah"
 - [x] Locale `en`/`id` + teks bantuan RF-28–RF-34 (RF-31 di dialog; menu, tabel, status tidak berubah)
 - [x] Seeder diperbarui dan dijalankan dua kali (A-10): tidak perlu, `AST-SEED-001` sudah `borrowed`; seeder tidak berubah
 - [x] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
-- [x] UAT [`uat/M06-6.md`](uat/M06-6.md) Valid semua lewat test, perbaikan tertutup; **browser tidak dijalankan** atas permintaan
+- [x] UAT [`uat/M06-6.md`](uat/M06-6.md) Valid semua, perbaikan tertutup (test, lalu browser 2026-12-01; M06-6-F1 ditutup)
 - [x] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
-- [ ] PR di-merge ke `main`: #233 (terbuka)
+- [x] PR di-merge ke `main`: #233
 
 **Prompt AI (salin):**
 

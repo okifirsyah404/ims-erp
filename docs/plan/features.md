@@ -1207,15 +1207,16 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   browser UAT 5/5 Valid on 2026-12-01.
 
 - ERP-0227 M06-6 borrowed assets cannot be deactivated or disposed of
-  (2026-12-01, **in progress**, branch
-  `fix/erp-0225-m06-6-borrowed-asset-guard`): deactivating or requesting the
+  (2026-12-01, implemented, merged in PR #233; browser UAT all Valid
+  2026-12-01): deactivating or requesting the
   disposal of an asset that is out on a borrowing is refused with "the asset
   is currently borrowed"; if the asset is borrowed after a disposal was
   requested, approving or executing it cancels the disposal automatically,
   says so, and records it in the audit log. The deactivate and disposal
   dialogs state the rule up front. Verified: backend 1955, web-admin 264,
-  locales 110, lint 0 errors, tsc, `validate-dbml` OK. **Browser UAT not
-  done** (on request).
+  locales 110, lint 0 errors, tsc, `validate-dbml` OK; browser UAT 4/4
+  Valid on 2026-12-01, where asset errors were made to follow the UI language
+  (M06-6-F1).
 
 - ERP-0223 PH-MASUK sign-in without Google (2026-12-01, **done**, branch
   `feat/erp-0223-ph-masuk`): the sign-in pages of the ERP and the employee

@@ -3547,3 +3547,9 @@ lolos.
   di tabel "Tidak disusutkan" dengan alasan; peran "Lawan kapitalisasi"
   dengan petunjuk 3-1000. Aset uji `AST-000002` ditautkan ke kategori tanpa
   umur lewat SQL (form aset tidak punya pilihan kategori).
+- **M06-6 ✅** Arsipkan AST-SEED-001 (dipinjam) dan Ajukan penghapusannya
+  ditolak dengan "Aset sedang dipinjam. Kembalikan dulu…"; penghapusan yang
+  asetnya kemudian dipinjam dibatalkan otomatis saat Setujui (AST-SEED-005)
+  dan Eksekusi (AST-SEED-006, nilai buku tetap, tanpa jurnal), Log Audit
+  "Penghapusan aset dibatalkan otomatis (aset dipinjam)". **M06-6-F1**
+  diperbaiki: `lib/asset-api.ts` tidak mengirim `Accept-Language`.

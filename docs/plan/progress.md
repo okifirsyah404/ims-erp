@@ -90,6 +90,17 @@ erp0230, erp0231). `docs/database/` reviewed and unchanged.
   linked to a no-life category by SQL on the dev DB because the asset form
   has no category field). "Lawan kapitalisasi" role hint seen.
 
+- M06-6 (ERP-0227): browser UAT 4/4 Valid. Archive and disposal request of
+  borrowed AST-SEED-001 refused 422; approving `DSP-2026-00005` (AST-SEED-005,
+  borrowed after the draft) and executing `DSP-2026-00004` (AST-SEED-006,
+  issued after approval) both auto-cancel with the toast, rows turn Cancelled
+  without refresh, audit `asset.disposal_auto_cancelled` with `step`
+  approve/execute; AST-SEED-006 stays borrowed with its book value and no
+  disposal journal. **M06-6-F1 fixed:** the refusal showed in English
+  because `apps/web-admin/src/lib/asset-api.ts` sent no `Accept-Language`; it
+  now sends `currentLanguage()`. `bunx tsc -p tsconfig.app.json --noEmit`
+  exit 0; web-admin `bun test` 269 pass / 0 fail; `bunx oxlint` clean.
+
 ## 2026-12-01 - M09-18 freelance wage payment (ERP-0231) - browser UAT not run
 
 **Scope.** Oki's task M09-18 (KL-4). Branch
