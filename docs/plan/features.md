@@ -1155,6 +1155,11 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   browser UAT 6/6 Valid on 2026-12-01, where borrowing errors were made to
   follow the UI language (M06-1-F1). PR #222.
 
+- ERP-0251 NM-8d user guide book "SDM" (2026-12-02, **done**, branch
+  `feat/user-guide-sdm`): how HR runs employees, schedules, attendance,
+  leave and overtime, work reports, payroll with owner approval, and
+  freelance wages.
+
 - ERP-0250 PH-PINJAM follow-up (2026-12-02, **done**, branch
   `fix/erp-0250-pinjam-tindak-lanjut`): the borrowing list shows the
   hand-over button only to the owner, the new-borrowing form picks the

@@ -3849,3 +3849,11 @@ lolos.
   dipilih dengan nama (karyawan aktif ber-akun atau pelanggan aktif), bukan
   Id; jenis dokumen identitas tamu diterjemahkan (KTP, SIM, Paspor, Lainnya);
   catatan perpanjangan tampil "Jatuh tempo baru: …".
+
+## 2026-12-02 - NM-8d buku panduan SDM
+
+- ERP-0251. Buku SDM: siapa melihat menu apa, aturan persetujuan, alur
+  bulanan, lalu bab karyawan dan undangan, jadwal dan absensi (termasuk
+  impor), cuti dan lembur, tugas dan laporan kerja, kunjungan lokasi,
+  penggajian (disetujui Pemilik, slip gaji, draf otomatis, pengaturan), dan
+  upah freelance, dengan 14 tangkapan layar. Tanpa temuan.
