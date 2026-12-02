@@ -6,10 +6,11 @@ import { procurement } from './procurement';
 import { inventoryStock } from './inventory-stock';
 import { inventoryItems } from './inventory-items';
 import { warehouse } from './warehouse';
+import { product } from './product';
 import type { TOpenApiModule } from './types';
 
 /**
  * Documented modules, in phase order. A module is added here when its phase
  * starts; the coverage test then holds every one of its routes to the rules.
  */
-export const MODULES: readonly TOpenApiModule[] = [numbering, payment, tax, sale, procurement, inventoryStock, inventoryItems, warehouse];
+export const MODULES: readonly TOpenApiModule[] = [numbering, payment, tax, sale, procurement, inventoryStock, inventoryItems, warehouse, product];

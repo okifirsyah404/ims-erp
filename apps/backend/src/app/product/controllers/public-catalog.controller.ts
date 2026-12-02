@@ -38,7 +38,8 @@ export type TPublicCatalogDocs = [
 ];
 
 /** Every website route: the website key, and 401/429 from the key check. */
-const keyed = (description: string, data: z.ZodType, extra: Record<string, unknown> = {}, errors: number[] = []) => ({
+const keyed = (summary: string, description: string, data: z.ZodType, extra: Record<string, unknown> = {}, errors: number[] = []) => ({
+	summary,
 	description,
 	...securityDoc('websiteApiKey'),
 	...extra,
@@ -75,7 +76,9 @@ export class PublicCatalogController {
 			.get('/products', async ({ request }) => okPaginated(await service.listProducts(productQuerySchema.parse(query(request)))), {
 				publicApi: true,
 				detail: {
-					description: 'listProducts: filter, sort and page published products',
+					summary: 'List published products',
+					description:
+						'listProducts: filter, sort and page the published products (listed, published, active and live) by text, category, availability, application tag and price (whole rupiah).',
 					...securityDoc('websiteApiKey'),
 					...queryDoc(productQuerySchema),
 					...responseDoc(webProductSchema, { paginated: true, errors: [401, 429] }),
@@ -83,45 +86,88 @@ export class PublicCatalogController {
 			})
 			.get('/products/:slug', async ({ params }) => ok(await service.getProduct(slug(params))), {
 				publicApi: true,
-				detail: keyed('getProduct: one published product (404 when hidden)', webProductSchema, {}, [404]),
+				detail: keyed(
+					'Get a published product',
+					'getProduct: one published product by slug; 404 when the slug is unknown or the product is hidden, inactive or archived.',
+					webProductSchema,
+					{},
+					[404],
+				),
 			})
 			.get(
 				'/products/:slug/image',
 				async ({ params, redirect }) => redirect(await service.imageUrl(slug(params)), 302),
 				{
 					detail: {
-						description: 'Product photo: redirects to a short-lived URL (no key; browsers load it)',
+						summary: 'Redirect to the product photo',
+						description:
+							'Product photo: redirects (302) to a short-lived URL of a published product’s photo. Needs no key, because the visitor’s browser loads it; 404 when the product is not published or has no photo.',
 						...rawResponseDoc({ status: 302, description: 'Redirect to the photo' }, [404]),
 					},
 				},
 			)
 			.get('/categories', async () => ok(await service.listCategories()), {
 				publicApi: true,
-				detail: keyed('listCategories: categories with published products', z.array(webCategorySchema)),
+				detail: keyed(
+					'List categories with published products',
+					'listCategories: the active categories that have at least one published product, with their product counts.',
+					z.array(webCategorySchema),
+				),
 			})
 			.get('/facets', async () => ok(await service.getFacets()), {
 				publicApi: true,
-				detail: keyed('getFacets: product counts per category and stock status', webFacetsSchema),
+				detail: keyed(
+					'Get the catalog facets',
+					'getFacets: the number of published products in total, per category slug and per stock status, for the filter sidebar.',
+					webFacetsSchema,
+				),
 			})
 			.get('/stock', async ({ request }) => ok(await service.getStock(slugsQuerySchema.parse(query(request)).slug)), {
 				publicApi: true,
-				detail: keyed('getStock: status per slug', webStockSchema, queryDoc(slugsQuerySchema)),
+				detail: keyed(
+					'Get the stock status of products',
+					'getStock: the stock status (and lead time label when set) of each requested published slug (repeat `slug`, at most 100); unknown or hidden slugs are left out.',
+					webStockSchema,
+					queryDoc(slugsQuerySchema),
+				),
 			})
 			.get('/pricing', async ({ request }) => ok(await service.getPricing(slugsQuerySchema.parse(query(request)).slug)), {
 				publicApi: true,
-				detail: keyed('getPricing: whole-rupiah price per slug (null = quotation)', webPricingSchema, queryDoc(slugsQuerySchema)),
+				detail: keyed(
+					'Get the prices of products',
+					'getPricing: the whole-rupiah price of each requested published slug (repeat `slug`, at most 100); `null` means price on quotation. Unknown or hidden slugs are left out.',
+					webPricingSchema,
+					queryDoc(slugsQuerySchema),
+				),
 			})
 			.get('/solutions', async () => ok(await service.listSolutions()), {
 				publicApi: true,
-				detail: keyed('listSolutions: the company’s own software (M03)', z.array(webSolutionSchema)),
+				detail: keyed(
+					'List software solutions',
+					'listSolutions: the company’s own active licensable applications (M03), shown next to the products on the website.',
+					z.array(webSolutionSchema),
+				),
 			})
 			.get('/search', async ({ query }) => {
 				const { q, limit } = searchQuerySchema.parse(query);
 				return ok(await service.search(q, limit));
-			}, { publicApi: true, detail: keyed('search: products, categories and solutions', webSearchSchema, queryDoc(searchQuerySchema)) })
+			}, {
+				publicApi: true,
+				detail: keyed(
+					'Search the catalog',
+					'search: published products (most popular first), categories and solutions whose text contains `q`; `limit` caps each of the three lists. An empty `q` matches everything.',
+					webSearchSchema,
+					queryDoc(searchQuerySchema),
+				),
+			})
 			.post('/cart/price', async ({ body }) => ok(await service.priceCart(cartSchema.parse(body).lines)), {
 				publicApi: true,
-				detail: keyed('priceCart: server-side cart pricing', webCartPriceSchema, requestBodyDoc(cartSchema)),
+				detail: keyed(
+					'Price a shopping cart',
+					'priceCart: prices a cart on the server in whole rupiah. Unknown, unpublished or quotation-only lines cost nothing and are flagged `available: false`, as are products that are out of stock.',
+					webCartPriceSchema,
+					requestBodyDoc(cartSchema),
+				),
 			});
 	}
 }

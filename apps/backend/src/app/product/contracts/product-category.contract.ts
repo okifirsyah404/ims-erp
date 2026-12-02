@@ -21,7 +21,8 @@ export const productCategoryListQuerySchema = z.object({
 	includeInactive: z
 		.union([z.boolean(), z.enum(['true', 'false'])])
 		.transform((value) => value === true || value === 'true')
-		.optional(),
+		.optional()
+		.describe('`true` also lists inactive categories'),
 });
 
 export const createProductCategorySchema = z
@@ -31,12 +32,13 @@ export const createProductCategorySchema = z
 			.trim()
 			.toLowerCase()
 			.regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
-			.max(64),
-		name: z.string().trim().min(1).max(120),
-		shortName: optionalText(60),
-		sortOrder: z.coerce.number().int().min(0).max(9999).default(0),
-		description: optionalText(2000),
-		isActive: z.boolean().default(true),
+			.max(64)
+			.describe('Lower-case kebab slug, unique among live categories; the public website links to it, so it is fixed after creation'),
+		name: z.string().trim().min(1).max(120).describe('Category name'),
+		shortName: optionalText(60).describe('Short name for narrow screens; empty becomes `null`'),
+		sortOrder: z.coerce.number().int().min(0).max(9999).default(0).describe('Position in pickers (ascending)'),
+		description: optionalText(2000).describe('Free-text description; empty becomes `null`'),
+		isActive: z.boolean().default(true).describe('Offered for new products'),
 	})
 	.strict();
 
