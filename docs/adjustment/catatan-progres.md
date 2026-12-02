@@ -3998,3 +3998,10 @@ pakai, atas arahan Oki). Satu commit per tugas yang lolos.
   DPP 12.000.000 → Pajak 1.320.000 (tarif 11%, berlaku 2026-01-01), DPP
   kosong → "—"; disimpan, lalu dikembalikan ke 10.000.000. Teks bantuan id
   dan en tampil. Tidak ada perbaikan.
+- **M10-3 ✅** Bella mencatat pemotongan `WHT-UAT-1` bertanggal 15/12/2026:
+  Bulan masa mengikuti tanggal (15/11 → 11, 15/12 → 12) dan baris tampil
+  `12/2026`; XML bukti potong Desember memuat baris itu, Januari tidak.
+  Koreksi masa manual (`WHT-UAT-2`, 2/1/2027 → masa 12/2026) tidak tertimpa
+  saat tanggal diganti; mengubah tanggal `SEED-WHT-001` ke 3/2/2027 membuat
+  masa 02/2027 (lalu dikembalikan). Tanpa tanggal lewat API → masa bulan ini.
+  Teks bantuan id/en lengkap. Tidak ada perbaikan.

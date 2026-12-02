@@ -48,6 +48,17 @@ Seed dev accounts (`<role>123456`). `docs/database/` reviewed and unchanged
   change. The no-active-rate negative case was left to the step-3 tests (it
   would need the PPN rate deactivated on the shared dev database).
 
+- M10-3 (ERP-0244): browser UAT steps 1, 3, 4, 6 Valid as Bella, so the UAT
+  is all Valid. `WHT-UAT-1` dated 2026-12-15 → period 12/2026 (picking
+  2026-11-15 first set the month to 11); bupot XML read in-page: December
+  holds SEED-WHT-001/003 + WHT-UAT-1, January only SEED-WHT-002. API create
+  without date/period → period 2026/12, date null; `periodYear` alone → 400.
+  Manual period (`WHT-UAT-2`, 2027-01-02 → 12/2026) survives a later date
+  change; year 1999/empty disables submit; editing SEED-WHT-001's date to
+  2027-02-03 re-derives 02/2027 (restored by PATCH to 2026-12-15 → 12/2026).
+  Help texts seen in `id` and `en`. No code change. Test rows left on the dev
+  database: WHT-UAT-1, WHT-UAT-2, WHT-UAT-API.
+
 ## 2026-12-02 - dependabot PR #266: re-patch `@unplugin-pwa/core` 0.0.10 for Bun (ERP-0107)
 
 `Docker Build Web Customer Portal` failed on PR #266 (workspace minor/patch

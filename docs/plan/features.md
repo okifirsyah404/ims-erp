@@ -1216,11 +1216,12 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   database; the dialog and its help texts (id/en) checked in the browser on
   2026-12-03.
 
-- ERP-0244 M10-3 automatic bupot period (2026-12-01, **in progress**, branch
-  `feat/erp-0244-masa-bupot-otomatis`): a withholding entered on screen gets
+- ERP-0244 M10-3 automatic bupot period (2026-12-01, implemented, merged in PR
+  #254; browser UAT all Valid 2026-12-03): a withholding entered on screen gets
   its reporting month from the transaction date (Asia/Jakarta), so it lands in
   that month's Coretax export; finance can correct the month by hand. Tests,
-  seed twice and the export filter verified; the browser UAT is still open.
+  seed twice and the export filter verified; the form, edit dialog, bupot XML
+  per month and help texts (id/en) checked in the browser on 2026-12-03.
 
 - ERP-0243 B-35 project task notifications (2026-12-01, **done**, branch
   `feat/erp-0243-b35-notifikasi-tugas`): the assignee of a project task gets

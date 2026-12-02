@@ -55,6 +55,8 @@ belum Valid semua) · ✅ Selesai (sudah di `main` dan UAT Valid semua) ·
 Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 2026-11-29 dari riwayat merge dan file `uat/`.
 
+**Ringkasan 2026-12-03 (UAT browser M10-3):** ✅ 29 dari 48 · 🧪 0 · 🔄 8 · ⬜ 10 · ❌ 1. M10-3 ✅: masa Bupot mengikuti tanggal transaksi, koreksi masa manual tidak tertimpa, ubah tanggal menurunkan masa ulang, XML bukti potong per masa, teks bantuan id/en dilihat di browser.
+
 **Ringkasan 2026-12-03 (UAT browser M10-2):** ✅ 28 dari 48 · 🧪 0 · 🔄 9 · ⬜ 10 · ❌ 1. M10-2 ✅: dialog Ubah catatan pajak menghitung pajak dari DPP (12.000.000 → 1.320.000), Simpan, dan teks bantuan id/en dilihat di browser.
 
 **Ringkasan 2026-12-03 (UAT browser M09-2):** ✅ 27 dari 48 · 🧪 0 · 🔄 10 · ⬜ 10 · ❌ 1. M09-2 ✅: akun ke-150 (`6-9060`) disimpan di Anggaran Proyek, pemilih akun di Bagan Akun, Aturan Posting, Buku Besar, Saldo Awal, Klaim baru dan Kas & Bank dilihat di browser; M09-2-F5 (baris klaim/pertanggungjawaban hanya menampilkan kode) diperbaiki. Hitungan ulang dari Indeks: dua baris ganda lama No 34/35 (⬜) dihapus, jadi totalnya 48 tugas, bukan 50.
@@ -159,7 +161,7 @@ Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 | 15 | [M09-8](#m09-8-write-off-langsung-ke-beban-tinggi-ob10) | Write-off langsung ke beban | Tinggi | — | 🔄 #216 `feat/erp-0215-write-off-expense` (ERP-0215) · [UAT](uat/M09-8.md) Valid semua |
 | 16 | [M10-1](#m10-1-jenis-pajak-memakai-kosakata-server-tinggi-oc1) | Jenis pajak kosakata server | Tinggi | — | ✅ #225 (ERP-0219); F1 `docs/uat-browser-oki-2026-12-01` · [UAT](uat/M10-1.md) |
 | 17 | [M10-2](#m10-2-hitung-ulang-catatan-pajak-draf-tinggi-oc2) | Hitung ulang catatan pajak draf | Tinggi | M10-1 | ✅ #253 (ERP-0245) · [UAT](uat/M10-2.md) |
-| 18 | [M10-3](#m10-3-masa-bupot-otomatis-tinggi-oc3) | Masa Bupot otomatis | Tinggi | — | 🔄 `feat/erp-0244-masa-bupot-otomatis` |
+| 18 | [M10-3](#m10-3-masa-bupot-otomatis-tinggi-oc3) | Masa Bupot otomatis | Tinggi | — | ✅ #254 (ERP-0244) · [UAT](uat/M10-3.md) |
 | 19 | [M06-3](#m06-3-sen-di-penyimpanan-rupiah-di-layar-tinggi-od3) | Sen di penyimpanan, rupiah di layar (diperluas ke seluruh aplikasi, T-8) | Tinggi | — | ✅ #234 (ERP-0225) · [UAT](uat/M06-3.md) |
 | 20 | [M06-14](#m06-14-satu-jalur-penyusutan-tinggi-kf-a1) | Satu jalur penyusutan | Tinggi | M06-3 | ✅ #235 (ERP-0228) · [UAT](uat/M06-14.md) |
 | 20a | [M06-15](#m06-15-semua-hitungan-uang-lewat-dinero-tinggi-t-8-adr-0032) | Semua hitungan uang lewat dinero (half-even) | Tinggi | M06-3; Dafrin meninjau (sale, procurement) | ⬜ |
@@ -1533,16 +1535,16 @@ Laporkan hanya: file yang diubah dan hasil test.
 - **UAT:** catat pemotongan bertanggal 15/12 tanpa mengisi masa → masa Desember; muncul di ekspor Coretax Desember.
 - **Bergantung pada:** — .
 
-**Progres:** 🔄 Dikerjakan · `feat/erp-0244-masa-bupot-otomatis` (ERP-0244); UAT browser belum dijalankan (langkah 1, 3, 4, 6 di [`uat/M10-3.md`](uat/M10-3.md)), jadi setelah merge menjadi 🧪
+**Progres:** ✅ Selesai · PR #254 (ERP-0244) di `main`; [`uat/M10-3.md`](uat/M10-3.md) Valid semua (test + DB, lalu UAT browser 2026-12-03 langkah 1, 3, 4, 6)
 
 - [x] Gate 1/2 dijalankan (grill 01/12; skema tidak berubah, `validate-dbml` OK)
 - [x] Kode + test sesuai "File yang diubah"
 - [x] Locale `en`/`id` + teks bantuan RF-30/RF-31 (kolom Masa Bupot, isian tanggal dan masa)
 - [x] Seeder diperbarui dan dijalankan dua kali (A-10) — `ims_erp_m10_3_scratch`, seed kedua 0 baris
 - [x] Cek otomatis hijau (typecheck backend + web-admin, lint 0 error, test; `validate-dbml` OK)
-- [ ] UAT [`uat/M10-3.md`](uat/M10-3.md) Valid semua, perbaikan tertutup (langkah 2 dan 5 ✅; 1, 3, 4, 6 menunggu browser)
+- [x] UAT [`uat/M10-3.md`](uat/M10-3.md) Valid semua, perbaikan tertutup (langkah 1, 3, 4, 6 di browser 2026-12-03)
 - [x] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
-- [ ] PR di-merge ke `main`: #…
+- [x] PR di-merge ke `main`: #254
 
 **Prompt AI (salin):**
 
