@@ -55,6 +55,8 @@ belum Valid semua) · ✅ Selesai (sudah di `main` dan UAT Valid semua) ·
 Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 2026-11-29 dari riwayat merge dan file `uat/`.
 
+**Ringkasan 2026-12-03 (akhir sesi UAT browser):** ✅ 35 dari 48 · 🧪 0 · 🔄 2 · ⬜ 10 · ❌ 1. M09-3, M09-4, M09-8 dipindah ke ✅ (UAT Valid semua sejak 30/11 dan sudah di `main` lewat #214, #215, #216; tidak diuji ulang). Tersisa 🔄: M11-4 (langkah 1 tinjauan ADR-0033 oleh Dafrin/Oki; O2 halaman Aturan Posting kini dilihat di browser) dan M11-6 (layar potongan kas minimum dan penyelesaian dana proyek, butir O4).
+
 **Ringkasan 2026-12-03 (UAT browser M11-6, M11-7):** ✅ 32 dari 48 · 🧪 0 · 🔄 5 · ⬜ 10 · ❌ 1. M11-7 ✅: dasbor investor, rincian bagi hasil, Excel dan PDF berkop, batas data antar-investor dilihat di browser. M11-6 tetap 🔄: hitung, rincian, setujui (jurnal), publikasikan dan bayar satu baris Valid di browser, M11-6-F3 diperbaiki; layar potongan kas minimum dan penyelesaian dana proyek belum bisa dilihat dengan data dev (butir O4).
 
 **Ringkasan 2026-12-03 (UAT browser M11-5):** ✅ 31 dari 48 · 🧪 0 · 🔄 6 · ⬜ 10 · ❌ 1. M11-5 ✅: tambah investor dengan modal awal, pinjaman dengan pratinjau 12 angsuran, setujui/tolak request, Bella membayar angsuran dengan jurnal, dan hak akses Keuangan/SDM dilihat di browser; M11-5-F4 (tautan request di kartu dasbor Keuangan) diperbaiki.
@@ -161,10 +163,10 @@ Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 | 9 | [PH-MASUK](#ph-masuk-halaman-masuk-tanpa-google-pesan-nonaktif-tinggi-k13-oa3-oa14) | Masuk tanpa Google, pesan nonaktif | Tinggi | — | ✅ #231 (ERP-0223) · [UAT](uat/PH-MASUK.md) |
 | 10 | [M09-2](#m09-2-pemilih-akun-berpencarian-tinggi-ob2) | Pemilih akun berpencarian | Tinggi | P7-4 | ✅ #212 (ERP-0211); F5 `docs/uat-browser-oki-2026-12-03-b` · [UAT](uat/M09-2.md) |
 | 11 | [M09-15](#m09-15-pindah-dana-antar-kasbank-tinggi-kf-k1) | Pindah dana antar kas/bank | Tinggi | M09-2 | ✅ #236 (ERP-0229) · [UAT](uat/M09-15.md) |
-| 12 | [M09-3](#m09-3-layar-pembayaran-pemasok-tinggi-ob3) | Layar pembayaran pemasok (baru) | Tinggi | M09-2, P7-1 | 🔄 #214 `feat/erp-0213-supplier-payment` (ERP-0213) · [UAT](uat/M09-3.md) Valid semua |
-| 13 | [M09-4](#m09-4-siapkan-dan-buka-kembali-periode-tinggi-ob4-ob6-ro1-ro4) | Siapkan dan buka kembali periode | Tinggi | P7-1, P7-4 | 🔄 #215 `feat/erp-0214-period-reopen` (ERP-0214) · [UAT](uat/M09-4.md) Valid semua |
+| 12 | [M09-3](#m09-3-layar-pembayaran-pemasok-tinggi-ob3) | Layar pembayaran pemasok (baru) | Tinggi | M09-2, P7-1 | ✅ #214 (ERP-0213) · [UAT](uat/M09-3.md) |
+| 13 | [M09-4](#m09-4-siapkan-dan-buka-kembali-periode-tinggi-ob4-ob6-ro1-ro4) | Siapkan dan buka kembali periode | Tinggi | P7-1, P7-4 | ✅ #215 (ERP-0214) · [UAT](uat/M09-4.md) |
 | 14 | [M09-16](#m09-16-batalkan-transaksi-kasbank-tinggi-kf-k2) | Batalkan transaksi kas/bank | Tinggi | P7-1 | ✅ #237 (ERP-0230); F1 `docs/uat-browser-oki-2026-12-01` · [UAT](uat/M09-16.md) |
-| 15 | [M09-8](#m09-8-write-off-langsung-ke-beban-tinggi-ob10) | Write-off langsung ke beban | Tinggi | — | 🔄 #216 `feat/erp-0215-write-off-expense` (ERP-0215) · [UAT](uat/M09-8.md) Valid semua |
+| 15 | [M09-8](#m09-8-write-off-langsung-ke-beban-tinggi-ob10) | Write-off langsung ke beban | Tinggi | — | ✅ #216 (ERP-0215) · [UAT](uat/M09-8.md) |
 | 16 | [M10-1](#m10-1-jenis-pajak-memakai-kosakata-server-tinggi-oc1) | Jenis pajak kosakata server | Tinggi | — | ✅ #225 (ERP-0219); F1 `docs/uat-browser-oki-2026-12-01` · [UAT](uat/M10-1.md) |
 | 17 | [M10-2](#m10-2-hitung-ulang-catatan-pajak-draf-tinggi-oc2) | Hitung ulang catatan pajak draf | Tinggi | M10-1 | ✅ #253 (ERP-0245) · [UAT](uat/M10-2.md) |
 | 18 | [M10-3](#m10-3-masa-bupot-otomatis-tinggi-oc3) | Masa Bupot otomatis | Tinggi | — | ✅ #254 (ERP-0244) · [UAT](uat/M10-3.md) |
@@ -947,7 +949,7 @@ migrasi); seeder menambah dua tagihan draf. File yang ikut diubah:
 | web-admin | `components/finance/aging-table.tsx` | M09-3-F2: prop `renderParty`; Utang menampilkan `kode — nama` pemasok, bukan uuid |
 | seeder | `database/seeders/seed/chart-of-accounts-demo.seeder.ts` | Tagihan draf `DEMO/BILL/M093/0001` dan `/0002` pemasok HIT |
 
-**Progres:** 🔄 Dikerjakan (`feat/erp-0213-supplier-payment`, ERP-0213)
+**Progres:** ✅ Selesai · PR #214 (ERP-0213) di `main` (`d6db7e43`); [`uat/M09-3.md`](uat/M09-3.md) Valid semua sejak 30/11 (UAT browser)
 
 - [x] Gate 1/2 dijalankan: `docs.dbml` (audit, payment, finance) dibaca; grill 3 ronde 2026-11-30 (jawaban di `progress.md` dan `uat/M09-3.md`)
 - [x] Kode + test sesuai "File yang diubah" (termasuk tambahan grill)
@@ -956,7 +958,7 @@ migrasi); seeder menambah dua tagihan draf. File yang ikut diubah:
 - [x] Cek otomatis hijau (typecheck, lint 0 error, test 8/8 workspace; `validate-dbml` OK)
 - [x] UAT [`uat/M09-3.md`](uat/M09-3.md) Valid semua, perbaikan tertutup (M09-3-F1)
 - [x] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
-- [ ] PR di-merge ke `main`: #214
+- [x] PR di-merge ke `main`: #214
 
 **Prompt AI (salin):**
 
@@ -1009,7 +1011,7 @@ transaksi. File yang ikut diubah:
 | seeder | `database/seeders/seed/accounting-period-demo.seeder.ts` **(baru)**, `database/seeders/index.ts` | Okt 2026 terkunci + Nov 2026 terbuka (dev) |
 | skema (dokumen) | `docs/database/docs.dbml` | Catatan kolom `audit.audit_logs.action` (tanpa DDL) |
 
-**Progres:** 🔄 Dikerjakan (`feat/erp-0214-period-reopen`, ERP-0214)
+**Progres:** ✅ Selesai · PR #215 (ERP-0214) di `main` (`a4312694`); [`uat/M09-4.md`](uat/M09-4.md) Valid semua sejak 30/11 (UAT browser)
 
 - [x] Gate 1/2 dijalankan: tidak menyentuh skema (hanya catatan `docs.dbml`); grill 3 ronde 2026-11-30 (jawaban di `progress.md` dan `uat/M09-4.md`)
 - [x] Kode + test sesuai "File yang diubah" (termasuk tambahan grill)
@@ -1018,7 +1020,7 @@ transaksi. File yang ikut diubah:
 - [x] Cek otomatis hijau (typecheck, lint 0 error, test backend/web-admin/locales; `validate-dbml` OK)
 - [x] UAT [`uat/M09-4.md`](uat/M09-4.md) Valid semua, perbaikan tertutup (M09-4-F1, M09-4-F2)
 - [x] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
-- [ ] PR di-merge ke `main`: #215
+- [x] PR di-merge ke `main`: #215
 
 **Prompt AI (salin):**
 
@@ -1108,7 +1110,7 @@ Laporkan hanya: file yang diubah dan hasil test.
   2. Laba rugi periode itu memuat beban Rp 1.000.000.
 - **Bergantung pada:** — .
 
-**Progres:** 🔄 Dikerjakan · `feat/erp-0215-write-off-expense` (ERP-0215)
+**Progres:** ✅ Selesai · PR #216 (ERP-0215) di `main` (`09765317`); [`uat/M09-8.md`](uat/M09-8.md) Valid semua sejak 30/11 (UAT browser)
 
 - [x] Gate 1/2 dijalankan: `docs.dbml` `finance.posting_rules.role` = `text` tanpa CHECK, skema tidak berubah; grill 30/11 (peran lama tetap, seeder saja, hint per peran)
 - [x] Kode + test sesuai "File yang diubah"
@@ -1117,7 +1119,7 @@ Laporkan hanya: file yang diubah dan hasil test.
 - [x] Cek otomatis hijau (typecheck, lint, test; skema tidak berubah)
 - [x] UAT [`uat/M09-8.md`](uat/M09-8.md) Valid semua, perbaikan tertutup
 - [x] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
-- [ ] PR di-merge ke `main`: #216
+- [x] PR di-merge ke `main`: #216
 
 **Prompt AI (salin):**
 

@@ -117,6 +117,24 @@ Seed dev accounts (`<role>123456`). `docs/database/` reviewed and unchanged
   restored from a backup and the backend restarted). Cancelling Sari's fund
   as Budi → 404; Budi's session in web-admin → "no dashboard access", admin
   APIs 403. No code change.
+- Status housekeeping: M09-3 (ERP-0213, #214), M09-4 (ERP-0214, #215) and
+  M09-8 (ERP-0215, #216) had UATs all Valid (browser included) since
+  2026-11-30 and were merged; peta/backlog/features moved to done without a
+  re-run. M11-4-O2 closed (posting rules with the seven investor roles seen
+  in the browser during M09-2); M11-4 step 1 (ADR-0033 review) stays open.
+- Session totals: `docs/database/` reviewed and unchanged (no schema change).
+  Code changes: `account-combobox.tsx` (`AccountCodeLabel`),
+  `expense-detail.tsx`, `advances-panel.tsx`, `investor-dashboard-card.tsx`,
+  `profit-sharing-detail-page.tsx`, locales `finance` en/id (+1 key);
+  `.claude/launch.json` web-employee entry. Pre-commit hook (turbo lint +
+  test) green on every commit. Data left on the local dev database is listed
+  in each UAT file.
+
+**Next task:** M11-6 screens for the cash-minimum deferral and project-fund
+settlement (needs a seeded example period, M11-6-O4); M11-4 step 1 review;
+then the lowest open number in `peta-kode-oki.md` (No 20a M06-15 or No 29
+M09-17 + M10-13 with Dafrin). Side note seen today: the breadcrumb's last
+segment is English in the `id` UI ("Accounts", "Withholding", …).
 
 ## 2026-12-02 - dependabot PR #266: re-patch `@unplugin-pwa/core` 0.0.10 for Bun (ERP-0107)
 

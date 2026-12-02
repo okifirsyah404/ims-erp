@@ -4037,3 +4037,8 @@ pakai, atas arahan Oki). Satu commit per tugas yang lolos.
   dicetak dengan Chromium lokal (sementara di `.env`, sudah dikembalikan).
   Budi tidak bisa membatalkan dana Sari (404) dan sesi investor ditolak di
   web-admin.
+- **M09-3, M09-4, M09-8 ✅** UAT-nya sudah Valid semua (termasuk browser)
+  sejak 30/11 dan PR #214, #215, #216 sudah di `main`; status peta kode
+  dipindah tanpa uji ulang. **M11-4** tetap 🔄: langkah 1 (tinjauan
+  ADR-0033) milik Dafrin/Oki; butir O2 (halaman Aturan Posting dengan peran
+  investor) ditutup karena sudah dilihat di browser saat UAT M09-2.

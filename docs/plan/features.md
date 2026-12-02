@@ -1387,8 +1387,8 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   approval) and employees (without a login, invited later) are imported from
   Excel templates, all rows or none with errors per row; NPWP is unique per
   customer and supplier company. UAT `uat/L-12-D.md` 7/7 Valid.
-- ERP-0215 M09-8 write-off straight to expense (2026-11-30, **in progress**,
-  branch `feat/erp-0215-write-off-expense`): an approved receivable write-off
+- ERP-0215 M09-8 write-off straight to expense (2026-11-30, implemented,
+  merged in PR #216; UAT all Valid): an approved receivable write-off
   now debits Bad-debt expense (6-2600) through the new posting role
   `bad_debt_expense` instead of the allowance (1-1390), so the loss shows in
   the profit and loss of the write-off period (OB10). The seeder adds the
@@ -1396,8 +1396,8 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   1871, web-admin 250, locales 110, lint 0 errors, tsc; seed twice; browser
   UAT `uat/M09-8.md` all Valid. Not merged.
 
-- ERP-0214 M09-4 prepare and reopen a period (2026-11-30, **in progress**,
-  branch `feat/erp-0214-period-reopen`): Owner and Finance prepare a month on
+- ERP-0214 M09-4 prepare and reopen a period (2026-11-30, implemented,
+  merged in PR #215; UAT all Valid): Owner and Finance prepare a month on
   Period Closing; only the owner reopens a closed or locked period, through a
   dialog that requires a reason (5–500 characters). The reopen and its
   `accounting_period.reopened` audit row (with the reason) are written in one
@@ -1408,8 +1408,8 @@ checklist labels follow the UI language (M09-4-F2). Help texts on
   locales 110, lint 0 errors, tsc, `validate-dbml` OK; browser UAT
   `uat/M09-4.md` all Valid. Not merged.
 
-- ERP-0213 M09-3 supplier payment screen (2026-11-30, **in progress**, branch
-  `feat/erp-0213-supplier-payment`): from Payables, "Pay supplier" drafts one
+- ERP-0213 M09-3 supplier payment screen (2026-11-30, implemented, merged in
+  PR #214; UAT all Valid): from Payables, "Pay supplier" drafts one
   payment that settles several recorded bills of one supplier (amount per bill,
   at most the open balance), from a cash/bank account, with optional PPh
   withheld (suggested rate x DPP allocated, editable); the supplier payments
