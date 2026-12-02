@@ -1,0 +1,56 @@
+---
+title: Karyawan dan undangan
+description: Menambah karyawan, mengundang ke portal, impor, dan mengelola data karyawan.
+sidebar:
+  order: 1
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+Menu: **Sumber Daya Manusia › Karyawan**.
+
+![Daftar karyawan](../../../assets/sdm/karyawan.png)
+
+Cari dengan nama, kode, atau email; **Filter** menyaring status, jenis kepegawaian, dan **Akun pengguna** (punya akun atau belum). Karyawan tanpa login berlencana **Tanpa akun**.
+
+## Menambah karyawan (dengan undangan)
+
+<Steps>
+
+1. Klik **Karyawan baru**.
+2. Isi **Nama lengkap** dan **Email login** (wajib). Tautan undangan dikirim ke email ini, dan email ini menjadi login karyawan.
+3. Isi **Tipe kepegawaian** (Tetap, Kontrak, Percobaan, Magang, Alih daya, Freelance), **Penempatan**, **Tipe kerja**, **Tanggal masuk**, dan **Peran organisasi**.
+4. **Penempatan**: **Kantor** berarti absen kantor; **Lapangan** berarti check-in di lokasi proyek. Karyawan kantor yang punya tugas proyek bekerja cara lapangan pada hari itu.
+5. Untuk **Freelance**, pilih **Bayaran freelance**: **Harian** (isi **Tarif harian (Rp)**) atau **Borongan (per pekerjaan)**. Freelance tidak punya cuti, lembur, atau gaji bulanan.
+6. Klik **Invitasi & buat**. Karyawan menerima email untuk membuat kata sandi.
+
+</Steps>
+
+## Impor banyak karyawan
+
+**Impor** memasukkan karyawan dari templat Excel **tanpa login**. Kolom templat: kode, nama, panggilan, email, telepon, nik, npwp, ptkp, bpjs_kesehatan, bpjs_ketenagakerjaan, jenis, tipe_kerja, penempatan, tanggal_masuk. Karyawan freelance tidak bisa diimpor (perlu tarif); tambahkan lewat formulir. Setelah diimpor, undang satu per satu dari halaman karyawannya.
+
+## Halaman karyawan
+
+![Halaman karyawan](../../../assets/sdm/karyawan-detail.png)
+
+| Kartu | Isi dan tindakan |
+|---|---|
+| **Detail** | Kode, email login, telepon, NIK, kepegawaian, penempatan, tanggal masuk |
+| **Akun pengguna** | Status login. Bila belum punya akun: isi **Email undangan** dan **Peran**, lalu **Kirim undangan** |
+| **Sisa cuti** | "Sisa … dari 12 hari (… terpakai, … menunggu)" |
+| **Gaji** | Periode gaji: **Gaji pokok** dan **Tunjangan tetap**. **Periode baru** untuk kenaikan gaji (isi **Berlaku mulai**); periode lama otomatis berakhir sehari sebelumnya |
+| **Rekening penerima gaji** | Rekening bank atau dompet digital; **Jadikan utama** untuk rekening yang dipakai |
+| **Dokumen** | **Buat Perjanjian Kerja** (PDF dibuat otomatis setelah undangan diterima), atau **Tambah dokumen** (KTP, NPWP, CV, sertifikat) lalu **Unggah file** |
+
+## Mengubah data karyawan
+
+Klik **Ubah**. Selain identitas dan kepegawaian, ada kartu **Pajak & BPJS**: **NPWP**, **Status PTKP**, nomor BPJS Kesehatan dan Ketenagakerjaan. Semuanya opsional dan baru dipakai bila PPh 21 atau BPJS diaktifkan di pengaturan penggajian.
+
+:::note[Mengubah peran]
+Peran diubah lewat tombol **Ubah peran**. Perubahannya langsung tersimpan dan tercatat di Log Audit, tidak ikut tombol Simpan karyawan.
+:::
+
+**Arsipkan** menyembunyikan karyawan dari daftar dan pilihan; datanya tetap tersimpan.
+
+Pesan yang mungkin muncul: **"Email atau kode login sudah dipakai karyawan lain"** dan **"Isi tarif harian karyawan freelance yang dibayar per hari"**.

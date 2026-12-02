@@ -113,6 +113,24 @@ export function notificationText(
 					dueDate: variables.dueDate ?? '',
 				}),
 			};
+		case 'project.task_assigned':
+			return {
+				title: t('template.project.taskAssigned.title', { title: variables.title ?? '' }),
+				body: t('template.project.taskAssigned.body', {
+					title: variables.title ?? '',
+					projectCode: variables.projectCode ?? '',
+					dueDate: variables.dueDate ?? '',
+				}),
+			};
+		case 'project.task_due':
+			return {
+				title: t('template.project.taskDue.title', { title: variables.title ?? '' }),
+				body: t('template.project.taskDue.body', {
+					title: variables.title ?? '',
+					projectCode: variables.projectCode ?? '',
+					dueDate: variables.dueDate ?? '',
+				}),
+			};
 		case 'hr.leave_decided':
 			return {
 				title: t('template.hr.leaveDecided.title', {

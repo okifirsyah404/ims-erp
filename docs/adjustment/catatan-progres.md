@@ -3882,3 +3882,101 @@ lolos.
   (Dafrin), definisi imbal hasil % di dasbor portal, nomor ERP-0248 bentrok
   dengan PR #257 yang sudah merge.
 - Daftar lengkap butir terbuka ERP-0254 (T-1..T-16: keputusan Bella/Aqim/Dafrin, nomor ERP M11-4, urutan PR, seed bagi hasil, unggah bukti dari web-admin, pembersihan, UAT browser, PDF Chromium) ditulis di `4-rencana-kerja/rencana-m11-investor.md` bagian 10.
+## 2026-12-01 - B-35 notifikasi tugas proyek
+
+- ERP-0243. Teknisi (atau siapa pun yang ditugaskan) mendapat notifikasi
+  "Tugas baru" saat tugas proyek diberikan kepadanya, dan "Tenggat besok"
+  pagi hari (bawaan 07:00 WIB) sebelum tenggat. Mengubah judul atau tanggal
+  tanpa mengganti petugas tidak mengirim notifikasi. Tampil di lonceng dan
+  halaman Notifikasi admin serta portal karyawan. Halaman Perlu Tindakan
+  belum ada; WA lewat n8n mengikuti X-14.
+
+## 2026-12-02 - NM-8a situs panduan pengguna
+
+- ERP-0247. Panduan pengguna dibuat sebagai situs `apps/user-guide`
+  (Starlight, Bahasa Indonesia, ada pencarian), satu buku per peran. Tahap
+  pertama: kerangka 10 buku dan Buku 0 "Mulai di sini" (masuk, tampilan
+  utama, akun, notifikasi, portal karyawan, peran, istilah) dengan
+  tangkapan layar asli. Tanpa ekspor PDF. Buku lain menyusul bertahap,
+  modul Dafrin dulu. Jalankan dengan `bun run dev:guide` (port 4323).
+
+## 2026-12-02 - NM-8b buku panduan Portal karyawan
+
+- ERP-0248. Buku Portal karyawan di situs panduan: gambaran umum (menu
+  per karyawan/freelancer, bilah bawah ponsel) dan 9 bab (Beranda, absensi
+  kantor, check-in lokasi, laporan harian, jadwal-cuti-lembur, tugas dan
+  proyek, kasbon dan klaim perjalanan, slip gaji dan rekap upah, berkas-
+  tanda tangan-profil) dengan 18 tangkapan layar asli.
+- Temuan di layar portal (bagian Oki), belum diubah: isian berkas bukti
+  berlabel "Selfie", kolom hasil radius berjudul "Tahap", lencana per baris
+  di halaman Notifikasi berbunyi "Tandai semua dibaca", beberapa tindakan
+  tanpa pesan berhasil.
+
+## 2026-12-01 - PH-PINJAM halaman peminjaman aset
+
+- Dikerjakan Dafrin untuk Oki (ERP-0242). Unit hanya bisa dipinjamkan setelah
+  pengajuan disetujui; Pemilik boleh langsung. Daftar dan detail menampilkan
+  nama orang, unit dan gudang, bukan ID. Pengembalian memakai kondisi
+  (Baik/Rusak/Tidak lengkap) dengan catatan wajib bila tidak baik; Tandai
+  hilang minta konfirmasi; semua unit hilang menutup peminjaman. Peminjaman
+  lewat jatuh tempo berlencana Terlambat.
+- Temuan UAT PH-PINJAM-F1 ditutup: pengajuan yang jatuh temponya sudah lewat
+  kini ditolak dengan pesan "Perpanjang jatuh tempo dulu" (sebelumnya galat),
+  dan Perpanjang pengajuan ikut memindahkan jatuh tempo unitnya.
+
+## 2026-12-02 - NM-8c buku panduan Pengadaan & Gudang
+
+- ERP-0249. Buku Pengadaan & Gudang: alur PR → PO → BPB → retur, siapa
+  mengerjakan apa, aturan persetujuan, lalu bab pemasok, PR, PO (cetak dan
+  template syarat), BPB, retur, stok, penyesuaian stok, gudang, dan
+  peminjaman aset, dengan 20 tangkapan layar.
+- Temuan di layar: tombol Pinjamkan di daftar peminjaman tampil untuk semua
+  pengajuan Diminta (server menolak selain Pemilik); formulir peminjaman
+  masih memakai Id pengguna/pelanggan; pesan retur memakai teks PO. Dicatat
+  untuk perbaikan susulan.
+
+## 2026-12-02 - Tindak lanjut peminjaman (ERP-0250)
+
+- Temuan dari penulisan panduan Pengadaan & Gudang ditutup (PH-PINJAM-F2–F5):
+  tombol Pinjamkan di daftar peminjaman hanya untuk Pemilik; peminjam
+  dipilih dengan nama (karyawan aktif ber-akun atau pelanggan aktif), bukan
+  Id; jenis dokumen identitas tamu diterjemahkan (KTP, SIM, Paspor, Lainnya);
+  catatan perpanjangan tampil "Jatuh tempo baru: …".
+
+## 2026-12-02 - NM-8d buku panduan SDM
+
+- ERP-0251. Buku SDM: siapa melihat menu apa, aturan persetujuan, alur
+  bulanan, lalu bab karyawan dan undangan, jadwal dan absensi (termasuk
+  impor), cuti dan lembur, tugas dan laporan kerja, kunjungan lokasi,
+  penggajian (disetujui Pemilik, slip gaji, draf otomatis, pengaturan), dan
+  upah freelance, dengan 14 tangkapan layar. Tanpa temuan.
+
+## 2026-12-02 - NM-8e buku panduan Penjualan & Admin kantor
+
+- ERP-0252. Buku Penjualan & Admin kantor: alur dari prospek sampai tiket,
+  siapa melihat menu apa, aturan persetujuan, lalu bab prospek, pelanggan,
+  SPH, sales order, surat jalan, faktur dan pembayaran (termasuk potongan
+  PPh 23, untuk Keuangan), retur penjualan, dan tiket servis, dengan 19
+  tangkapan layar. Dicek di kode: tidak ada persetujuan diskon, SO tanpa
+  persetujuan, proyek dibuat dari modul Proyek.
+
+## 2026-12-02 - NM-8f buku panduan Proyek & Teknisi; buku Portal pelanggan ditunda
+
+- ERP-0253. Buku Proyek & Teknisi: membuat proyek dari deal, tahapan dan
+  tugas, bukti dan menutup proyek, biaya proyek, BAST dan surat garansi,
+  check-in teknisi, dengan 8 tangkapan layar.
+- Buku Portal pelanggan ditunda (keputusan Dafrin): tampilan portal masih
+  berbahasa Inggris dan beberapa menu masih Coming soon (menunggu B-38).
+- Temuan: koordinat lokasi proyek dan radius check-in belum bisa diatur dari
+  layar (proyek baru menolak check-in teknisi); tugas proyek belum punya
+  isian tenggat. Perlu tugas tersendiri.
+
+## 2026-12-02 - B-50 tenggat tugas proyek; keputusan B-49 lokasi proyek
+
+- ERP-0254. Checklist pekerjaan proyek sekarang punya isian Tenggat (saat
+  menambah tugas dan di setiap baris). Petugas mendapat pengingat
+  "Tenggat besok" pagi hari sebelum tenggat.
+- Keputusan B-49 (Dafrin): koordinat lokasi proyek diisi dengan menempel
+  tautan Google Maps (tautan pendek dari HP juga didukung); radius check-in
+  diisi per proyek; hanya Pemilik yang boleh mengisinya. Dikerjakan
+  berikutnya.

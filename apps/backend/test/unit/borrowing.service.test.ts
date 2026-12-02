@@ -23,6 +23,8 @@ import type { TBorrowingActor, TBorrowingCreateInput } from '../../src/app/inven
 import {
 	BorrowingCancelForbiddenError,
 	BorrowingSelfApprovalForbiddenError,
+	BorrowingDuePassedError,
+	BorrowingNotApprovedError,
 	BorrowingSelfIssueForbiddenError,
 	BorrowingTransitionError,
 	UnitNotAvailableError,
@@ -284,10 +286,14 @@ function world() {
 	return { unit, requests, borrowings, items, requestEvents, events, movements, toolSetStatus, requestService, service, units, borrowableRequests, auditRows };
 }
 
+const DAY = 86_400_000;
+/** Due dates relative to the clock: issue refuses a passed due date (PH-PINJAM-F1). */
+const inDays = (days: number) => new Date(Date.now() + days * DAY);
+
 const input = (itemIds: string[], extra: Partial<TBorrowingCreateInput> = {}): TBorrowingCreateInput => ({
 	branch: 'user',
 	purpose: 'internal_use',
-	dueAt: new Date('2026-12-01T00:00:00Z'),
+	dueAt: inDays(30),
 	borrowerUserId: 'user-9',
 	items: itemIds.map((itemId) => ({ itemId })),
 	...extra,
@@ -383,7 +389,7 @@ describe('borrowing request', () => {
 		const view = await w.requestService.create(input([w.unit().id]), ORG, staff);
 		await expect(w.requestService.cancel(view.id, ORG, manager)).rejects.toBeInstanceOf(BorrowingCancelForbiddenError);
 		const second = await w.requestService.create(input([w.unit().id]), ORG, staff);
-		await w.service.issue(second.id, ORG, manager);
+		await w.service.issue(second.id, ORG, owner);
 		await expect(w.requestService.cancel(second.id, ORG, staff)).rejects.toBeInstanceOf(BorrowingTransitionError);
 		expect((await w.requestService.cancel(view.id, ORG, staff)).status).toBe('cancelled');
 
@@ -518,27 +524,26 @@ describe('borrowing (issue and return)', () => {
 		w = world();
 	});
 
-	test('M06-1: a requester holding issue cannot issue their own requested request', async () => {
+	test('C13 (PH-PINJAM): the warehouse hands over only an approved request, its own or anyone else\'s', async () => {
 		const warehouse: TBorrowingActor = { actorUserId: 'wh', roles: ['warehouse'], canIssue: true, canSeeGuestPii: true };
 		const own = await w.requestService.create(input([w.unit().id]), ORG, warehouse);
-		await expect(w.service.issue(own.id, ORG, warehouse)).rejects.toBeInstanceOf(BorrowingSelfIssueForbiddenError);
+		await expect(w.service.issue(own.id, ORG, warehouse)).rejects.toBeInstanceOf(BorrowingNotApprovedError);
+		const other = await w.requestService.create(input([w.unit().id]), ORG, staff);
+		await expect(w.service.issue(other.id, ORG, warehouse)).rejects.toBeInstanceOf(BorrowingNotApprovedError);
 		expect(w.borrowings).toHaveLength(0);
 		expect(w.movements).toHaveLength(0);
 
-		// Once someone else approves, the same person issues it.
+		// Once someone else approves, the warehouse hands it over.
 		await w.requestService.approve(own.id, ORG, manager);
 		expect((await w.service.issue(own.id, ORG, warehouse)).borrowing).toMatchObject({ status: 'issued', issuedBy: 'wh' });
-
-		// Someone else's requested request: the issue privilege still skips approval.
-		const other = await w.requestService.create(input([w.unit().id]), ORG, staff);
+		await w.requestService.approve(other.id, ORG, manager);
 		expect((await w.service.issue(other.id, ORG, warehouse)).borrowing).toMatchObject({ status: 'issued' });
-
 	});
 
 	test('M06-2 (K1): only the owner issues their own requested request; the implicit approval is audited', async () => {
-		// A project manager holding approve and issue no longer bypasses.
+		// A project manager holding approve and issue no longer bypasses (C13).
 		const managers = await w.requestService.create(input([w.unit().id]), ORG, manager);
-		await expect(w.service.issue(managers.id, ORG, manager)).rejects.toBeInstanceOf(BorrowingSelfIssueForbiddenError);
+		await expect(w.service.issue(managers.id, ORG, manager)).rejects.toBeInstanceOf(BorrowingNotApprovedError);
 		expect(w.borrowings).toHaveLength(0);
 		expect(w.auditRows).toHaveLength(0);
 
@@ -554,15 +559,15 @@ describe('borrowing (issue and return)', () => {
 			},
 		]);
 
-		// Someone else's request: audited as an ordinary approval.
+		// Someone else's request handed over by the owner: an ordinary approval.
 		const others = await w.requestService.create(input([w.unit().id]), ORG, staff);
-		await w.service.issue(others.id, ORG, manager);
+		await w.service.issue(others.id, ORG, owner);
 		const approvals = w.auditRows.filter((row) => row.action === 'borrowing.approved');
 		expect(approvals).toHaveLength(2);
 		expect(approvals[1]).toMatchObject({
 			action: 'borrowing.approved',
 			targetId: others.id,
-			actorUserId: 'manager',
+			actorUserId: 'owner',
 			meta: { code: others.code, from: 'requested', to: 'approved', via: 'issue' },
 		});
 		expect(approvals[1]?.meta).not.toHaveProperty('self_approved');
@@ -575,15 +580,16 @@ describe('borrowing (issue and return)', () => {
 		expect(w.auditRows.filter((row) => row.action === 'borrowing.approved')).toHaveLength(1);
 	});
 
-	test('issue needs approval unless the caller may skip it; it creates the borrowing and the movements', async () => {
+	test('issue needs approval unless the owner hands it over (C13); it creates the borrowing and the movements', async () => {
 		const a = w.unit();
 		const b = w.unit();
 		const view = await w.requestService.create(input([a.id, b.id]), ORG, staff);
 		await expect(w.service.issue(view.id, ORG, staff)).rejects.toBeInstanceOf(BorrowingTransitionError);
+		await expect(w.service.issue(view.id, ORG, manager)).rejects.toBeInstanceOf(BorrowingNotApprovedError);
 
-		const issued = await w.service.issue(view.id, ORG, manager);
+		const issued = await w.service.issue(view.id, ORG, owner);
 		expect(issued.status).toBe('approved');
-		expect(issued.borrowing).toMatchObject({ status: 'issued', issuedBy: 'manager' });
+		expect(issued.borrowing).toMatchObject({ status: 'issued', issuedBy: 'owner' });
 		expect(w.movements.map((m) => m.movementType)).toEqual(['borrow_out', 'borrow_out']);
 		expect(w.movements.every((m) => m.referenceId === issued.borrowing?.id)).toBe(true);
 		expect(w.units.get(a.id)).toMatchObject({ status: 'borrowed', warehouseId: null });
@@ -593,7 +599,7 @@ describe('borrowing (issue and return)', () => {
 			['issued', true],
 			['issued', true],
 		]);
-		await expect(w.service.issue(view.id, ORG, manager)).rejects.toBeInstanceOf(BorrowingTransitionError);
+		await expect(w.service.issue(view.id, ORG, owner)).rejects.toBeInstanceOf(BorrowingTransitionError);
 	});
 
 	test('a unit that left between request and issue stops the whole issue', async () => {
@@ -601,14 +607,14 @@ describe('borrowing (issue and return)', () => {
 		const b = w.unit();
 		const view = await w.requestService.create(input([a.id, b.id]), ORG, staff);
 		w.units.get(b.id)!.status = 'maintenance';
-		await expect(w.service.issue(view.id, ORG, manager)).rejects.toBeInstanceOf(UnitNotAvailableError);
+		await expect(w.service.issue(view.id, ORG, owner)).rejects.toBeInstanceOf(UnitNotAvailableError);
 	});
 
 	test('partial return then final return restore the origin warehouse and move the status along', async () => {
 		const a = w.unit();
 		const b = w.unit();
 		const view = await w.requestService.create(input([a.id, b.id]), ORG, staff);
-		const issued = await w.service.issue(view.id, ORG, manager);
+		const issued = await w.service.issue(view.id, ORG, owner);
 		const borrowingId = issued.borrowing!.id;
 
 		const first = await w.service.returnItems(borrowingId, ORG, staff, {
@@ -626,8 +632,9 @@ describe('borrowing (issue and return)', () => {
 
 	test('a lost item parks the unit as lost and is not returnable', async () => {
 		const a = w.unit();
-		const view = await w.requestService.create(input([a.id]), ORG, staff);
-		const issued = await w.service.issue(view.id, ORG, manager);
+		const b = w.unit();
+		const view = await w.requestService.create(input([a.id, b.id]), ORG, staff);
+		const issued = await w.service.issue(view.id, ORG, owner);
 		const lost = await w.service.markLost(issued.borrowing!.id, ORG, manager, {
 			borrowingItemId: issued.items[0]!.id,
 			note: 'site fire',
@@ -635,19 +642,54 @@ describe('borrowing (issue and return)', () => {
 		expect(w.units.get(a.id)?.status).toBe('lost');
 		expect(lost.items[0]?.markedLostAt).not.toBeNull();
 		expect(lost.events[lost.events.length - 1]).toMatchObject({ eventType: 'marked_lost', scope: 'borrowing' });
+		// One unit is still out, so the borrowing stays open.
+		expect(lost.borrowing?.status).toBe('issued');
 		await expect(
 			w.service.returnItems(issued.borrowing!.id, ORG, staff, { borrowingItemId: issued.items[0]!.id, condition: 'good' }),
 		).rejects.toBeInstanceOf(UnitNotOnBorrowingError);
 	});
 
+	test('OD7 (PH-PINJAM): when every unit is lost the borrowing closes; with some back it becomes returned', async () => {
+		const a = w.unit();
+		const view = await w.requestService.create(input([a.id]), ORG, staff);
+		const issued = await w.service.issue(view.id, ORG, owner);
+		const allLost = await w.service.markLost(issued.borrowing!.id, ORG, manager, { borrowingItemId: issued.items[0]!.id });
+		expect(allLost.borrowing).toMatchObject({ status: 'closed', closedBy: 'manager' });
+		expect(allLost.borrowing?.closedAt).not.toBeNull();
+
+		const c = w.unit();
+		const d = w.unit();
+		const second = await w.requestService.create(input([c.id, d.id]), ORG, staff);
+		const out = await w.service.issue(second.id, ORG, owner);
+		await w.service.returnItems(out.borrowing!.id, ORG, staff, { borrowingItemId: out.items[0]!.id, condition: 'damaged', note: 'retak' });
+		const mixed = await w.service.markLost(out.borrowing!.id, ORG, manager, { borrowingItemId: out.items[1]!.id });
+		expect(mixed.borrowing?.status).toBe('returned');
+		expect((await w.service.close(out.borrowing!.id, ORG, staff)).borrowing?.status).toBe('closed');
+	});
+
+	test('PH-PINJAM-F1: a passed due date is refused at hand-over instead of failing the database check', async () => {
+		const view = await w.requestService.create(input([w.unit().id], { dueAt: inDays(-2) }), ORG, staff);
+		await expect(w.service.issue(view.id, ORG, owner)).rejects.toBeInstanceOf(BorrowingDuePassedError);
+		expect(w.borrowings).toHaveLength(0);
+		expect(w.movements).toHaveLength(0);
+
+		// Extending the request moves its lines too, so the hand-over goes through.
+		const later = inDays(3);
+		await w.requestService.extend(view.id, ORG, owner, later);
+		const issued = await w.service.issue(view.id, ORG, owner);
+		expect(issued.items[0]?.dueAt).toEqual(later);
+	});
+
 	test('extend moves the borrowing and its open items; close needs `returned`', async () => {
 		const a = w.unit();
 		const view = await w.requestService.create(input([a.id]), ORG, staff);
-		const issued = await w.service.issue(view.id, ORG, manager);
-		const later = new Date('2027-01-01T00:00:00Z');
+		const issued = await w.service.issue(view.id, ORG, owner);
+		const later = inDays(60);
 		const extended = await w.service.extend(issued.borrowing!.id, ORG, staff, later);
 		expect(extended.borrowing?.dueAt).toEqual(later);
 		expect(extended.items[0]?.dueAt).toEqual(later);
+		// ERP-0250: the note keeps the date only; the screen words it per language.
+		expect(w.events.find((e) => e.eventType === 'due_date_extended')?.note).toBe(later.toISOString());
 		await expect(w.service.close(issued.borrowing!.id, ORG, staff)).rejects.toBeInstanceOf(BorrowingTransitionError);
 		await w.service.returnItems(issued.borrowing!.id, ORG, staff, { condition: 'good' });
 		const closed = await w.service.close(issued.borrowing!.id, ORG, staff);
@@ -657,9 +699,9 @@ describe('borrowing (issue and return)', () => {
 
 	test('the late sweep marks an overdue item once, however often it runs', async () => {
 		const a = w.unit();
-		const view = await w.requestService.create(input([a.id], { dueAt: new Date('2026-11-01T00:00:00Z') }), ORG, staff);
-		await w.service.issue(view.id, ORG, manager);
-		const now = new Date('2026-11-20T00:00:00Z');
+		const view = await w.requestService.create(input([a.id], { dueAt: inDays(1) }), ORG, staff);
+		await w.service.issue(view.id, ORG, owner);
+		const now = inDays(20);
 		expect(await w.service.sweepLate(now)).toEqual({ processed: 1, skipped: 0 });
 		expect(await w.service.sweepLate(now)).toEqual({ processed: 0, skipped: 0 });
 		expect(w.events.filter((e) => e.eventType === 'marked_late')).toHaveLength(1);
@@ -702,7 +744,7 @@ describe('guest borrower PII', () => {
 
 	test('retention sweep nulls PII on old closed borrowings only, and is idempotent', async () => {
 		const view = await w.requestService.create(input([w.unit().id], guest()), ORG, staff);
-		const issued = await w.service.issue(view.id, ORG, manager);
+		const issued = await w.service.issue(view.id, ORG, owner);
 		await w.service.returnItems(issued.borrowing!.id, ORG, staff, { condition: 'good' });
 		await w.service.close(issued.borrowing!.id, ORG, staff);
 		const closedAt = issued.borrowing ? w.borrowings[0]!.closedAt! : new Date();
@@ -719,5 +761,62 @@ describe('guest borrower PII', () => {
 describe('monthsBefore', () => {
 	test('clamps the day of month', () => {
 		expect(monthsBefore(new Date('2026-03-31T00:00:00Z'), 1).toISOString().slice(0, 10)).toBe('2026-02-28');
+	});
+});
+
+describe('names instead of ids (PH-PINJAM, OD4)', () => {
+	test('the request view names its units and their warehouse', async () => {
+		const w = world();
+		const a = w.unit({ name: 'Bor listrik', serialNumber: 'SN-BOR-1' } as never);
+		const view = await w.requestService.create(input([a.id]), ORG, staff);
+		expect(view.names.units[a.id]).toEqual({ code: a.code, name: 'Bor listrik', serialNumber: 'SN-BOR-1' });
+		expect(Object.values(view.names.warehouses)).toEqual(['Main warehouse']);
+		// No user module in this harness: people stay unnamed rather than failing.
+		expect(view.names.people).toEqual({});
+	});
+
+	test('ERP-0250: the borrower picker lists employees with a login and active customers by name', async () => {
+		const w = world();
+		// Same dependencies as the harness, plus the customer and HR contracts.
+		const base = w.requestService as unknown as Record<string, unknown>;
+		const picker = new BorrowingRequestService(
+			base.requests as never,
+			base.borrowings as never,
+			base.borrowingItems as never,
+			base.requestEvents as never,
+			base.borrowingEvents as never,
+			base.itemRepository as never,
+			base.toolSetItems as never,
+			base.numbering as never,
+			base.audit as never,
+			base.transactions as never,
+			base.warehouses as never,
+			undefined,
+			{
+				getActiveCustomer: async () => null,
+				activeCustomerOptions: async (search?: string) =>
+					[
+						{ id: 'c-1', code: 'CUS-001', name: 'PT Contoh Satu' },
+						{ id: 'c-2', code: 'CUS-002', name: 'CV Dua' },
+					].filter((row) => !search || row.name.includes(search)),
+			},
+			{
+				activeWorkers: async (organizationId: string) =>
+					organizationId === ORG
+						? [
+								{ userId: 'u-2', employeeId: 'e-2', name: 'Fahri', placement: 'field', employmentType: 'permanent' },
+								{ userId: 'u-1', employeeId: 'e-1', name: 'Bilal', placement: 'office', employmentType: 'permanent' },
+							]
+						: [],
+			},
+		);
+		expect(await picker.borrowerOptions(ORG, 'user')).toEqual([
+			{ id: 'u-1', name: 'Bilal', detail: 'office' },
+			{ id: 'u-2', name: 'Fahri', detail: 'field' },
+		]);
+		expect(await picker.borrowerOptions(ORG, 'user', 'fah')).toEqual([{ id: 'u-2', name: 'Fahri', detail: 'field' }]);
+		expect(await picker.borrowerOptions(ORG, 'customer', 'Dua')).toEqual([{ id: 'c-2', name: 'CV Dua', detail: 'CUS-002' }]);
+		// Without the contracts (tests, scripts) the picker is empty, not an error.
+		expect(await w.requestService.borrowerOptions(ORG, 'user')).toEqual([]);
 	});
 });

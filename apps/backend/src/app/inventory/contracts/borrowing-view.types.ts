@@ -43,6 +43,31 @@ export type TBorrowingCreateInput = {
 export type TBorrowingRequestListItem = TBorrowingRequestSelect & {
 	/** First requested item's photo object key; the controller turns it into `imageUrl`. */
 	imageObjectKey: string | null;
+	/** PH-PINJAM (OD4): the borrowing user's or customer's name; `null` for a guest or when unknown. */
+	borrowerName: string | null;
+};
+
+/** ERP-0250: one choice in the borrower picker. */
+export type TBorrowerOption = {
+	id: string;
+	name: string;
+	/** Second line: customer code, or the employee's placement. */
+	detail: string | null;
+};
+
+/**
+ * PH-PINJAM (OD4): names for the ids a request carries, so the screens never
+ * show a raw id. Resolved through the owning modules' contracts.
+ */
+export type TBorrowingNames = {
+	/** User id → name (borrower, requester, approver, actors). */
+	people: Record<string, string>;
+	/** The borrowing customer's name, when the borrower is a customer. */
+	customer: string | null;
+	/** Asset id → code, name and serial number. */
+	units: Record<string, { code: string; name: string; serialNumber: string | null }>;
+	/** Warehouse id → name. */
+	warehouses: Record<string, string>;
 };
 
 /** One timeline entry, from either half of the lifecycle. */
@@ -66,6 +91,8 @@ export type TBorrowingView = TBorrowingRequestSelect & {
 	events: TBorrowingTimelineEvent[];
 	/** `true` when guest identity fields were withheld from this caller. */
 	guestIdentityRedacted: boolean;
+	/** PH-PINJAM (OD4): display names for the ids above. */
+	names: TBorrowingNames;
 };
 
 /**

@@ -287,6 +287,8 @@ export function loadEnvConfig(
 			workReportReminderCron: process.env.SCHEDULER_WORK_REPORT_REMINDER_CRON ?? '0 16 * * *',
 			// ERP-0254: investor installment reminders (H-7, H-0), 08:00 Jakarta.
 			investorInstallmentDueCron: process.env.SCHEDULER_INVESTOR_INSTALLMENT_DUE_CRON ?? '0 8 * * *',
+			// B-35: the morning reminder for project tasks due tomorrow, 07:00 Jakarta.
+			projectTaskDueCron: process.env.SCHEDULER_PROJECT_TASK_DUE_CRON ?? '0 7 * * *',
 			guestPiiRetentionMonths:
 				process.env.GUEST_PII_RETENTION_MONTHS == null
 					? 24

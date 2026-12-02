@@ -138,6 +138,22 @@ export const NOTIFICATION_TEMPLATE_SEEDS: ReadonlyArray<{
 		bodyTemplate: 'Installment {{sequence}} of loan {{agreementCode}} ({{investorName}}) of {{amount}} is due on {{dueDate}}.',
 		variables: ['investorName', 'agreementCode', 'sequence', 'amount', 'dueDate'],
 	},
+	{
+		// B-35: a project task given to someone (alur lengkap 7).
+		code: 'project.task_assigned',
+		name: 'Project task assigned',
+		subjectTemplate: 'New task: {{title}}',
+		bodyTemplate: 'You were given the task {{title}} on project {{projectCode}}, due {{dueDate}}.',
+		variables: ['title', 'projectCode', 'dueDate'],
+	},
+	{
+		// B-35: the morning reminder for project tasks due tomorrow.
+		code: 'project.task_due',
+		name: 'Project task due',
+		subjectTemplate: 'Task due tomorrow: {{title}}',
+		bodyTemplate: 'The task {{title}} on project {{projectCode}} is due on {{dueDate}}.',
+		variables: ['title', 'projectCode', 'dueDate'],
+	},
 ];
 
 /**

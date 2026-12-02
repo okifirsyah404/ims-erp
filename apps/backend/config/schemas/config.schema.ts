@@ -145,6 +145,8 @@ export const SchedulerConfigSchema = z.object({
 	workReportReminderCron: z.string().min(1),
 	/** ERP-0254: daily investor installment reminders, H-7 and H-0 (Asia/Jakarta). */
 	investorInstallmentDueCron: z.string().min(1),
+	/** B-35: daily reminder for project tasks due tomorrow (Asia/Jakarta). */
+	projectTaskDueCron: z.string().min(1),
 	/** Guest PII is nulled this many months after `closed_at`. */
 	guestPiiRetentionMonths: z.number().int().min(1),
 	/** Cron for the read-notification prune; daily by default. */

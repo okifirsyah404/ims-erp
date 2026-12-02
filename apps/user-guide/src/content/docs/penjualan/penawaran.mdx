@@ -1,0 +1,56 @@
+---
+title: Penawaran (SPH)
+description: Membuat, menyetujui, mengirim, dan merevisi surat penawaran harga.
+sidebar:
+  order: 3
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+Menu: **CRM & Penjualan › Penjualan › SPH**. Penyetuju melihat semua penawaran; sales melihat penawaran buatannya.
+
+![Daftar SPH](../../../assets/penjualan/sph-daftar.png)
+
+## Membuat SPH
+
+![Formulir penawaran baru](../../../assets/penjualan/sph-baru.png)
+
+<Steps>
+
+1. Klik **Penawaran baru** (atau **Buat penawaran** dari halaman prospek).
+2. **Pelanggan**: cari dan pilih pelanggan (wajib), isi **Up (ditujukan kepada)**.
+3. **Dokumen**: **Perihal** (wajib), **Judul dokumen** (dicetak di bar berwarna; kosong tercetak QUOTATION), **Tanggal penawaran**, **Berlaku sampai** (bawaan 14 hari), **Garansi**, **Cara pembayaran**.
+4. **Barang dan jasa**: **Tambah barang dari inventaris** atau **Tambah baris bebas**. Isi **Jumlah**, **Harga satuan (Rp)**, dan **Diskon** per baris (Rp atau %).
+5. **PPN dan penagihan**: centang **Kenakan PPN** (tarif diambil dari master pajak; bila diubah, isi alasannya). Atur **Rencana penagihan**, misalnya DP 30% dan Terpasang 70%; totalnya harus tepat 100%.
+6. Isi **Syarat dan ketentuan** dan **Catatan**, lalu **Simpan**. SPH tersimpan sebagai **Draf**.
+
+</Steps>
+
+## Persetujuan dan pengiriman
+
+![Detail SPH yang sudah terkirim](../../../assets/penjualan/sph-detail.png)
+
+| Status | Tindakan |
+|---|---|
+| **Draf** | **Ubah**, **Ajukan persetujuan** |
+| **Menunggu persetujuan** | Rekan penjualan atau Pemilik: **Setujui** atau **Tolak** (dengan alasan). Pembuat tidak bisa menyetujui SPH-nya sendiri, kecuali Pemilik |
+| **Disetujui** | **Tandai terkirim** setelah dikirim ke pelanggan; **Buat sales order** |
+| **Terkirim** | **Buat sales order** bila pelanggan setuju |
+| **Deal** | Sudah menjadi sales order |
+| **Ditolak** / **Batal** / **Direvisi** | Selesai; **Buat revisi** untuk versi baru |
+
+Setelah **Tandai terkirim**, kartu **Kirim ke pelanggan** menyiapkan PDF dan tautan: **Unduh PDF**, **Salin tautan**, **WhatsApp**, atau **Email**. Tautan bisa dibuka pelanggan tanpa login sampai masa berlakunya habis.
+
+:::tip[Pengingat tindak lanjut]
+Untuk SPH yang masih **Terkirim**, pembuatnya diingatkan 3 hari dan 7 hari setelah dikirim, dan 2 hari sebelum **Berlaku sampai**. Pengingat berhenti saat SPH menjadi Deal, Batal, atau Direvisi.
+:::
+
+- **Kedaluwarsa** hanya tanda: SPH yang lewat **Berlaku sampai** tetap bisa dijadikan sales order.
+- **Buat revisi** membuat nomor baru dengan akhiran `-R1`, `-R2`, dan seterusnya; versi lama menjadi **Direvisi**. Draf cukup diubah langsung tanpa revisi.
+- **Tandai batal** meminta alasan: harga, memilih kompetitor, proyek dibatalkan, tidak ada respons, atau lainnya.
+
+## Mencetak
+
+**Cetak** membuka tampilan cetak SPH; pilih **Simpan sebagai PDF** di jendela cetak bila perlu.
+
+![Cetak SPH](../../../assets/penjualan/sph-cetak.png)

@@ -125,6 +125,16 @@ export const borrowableUnitListQuerySchema = inventoryPaginationSchema.extend({
 	search: z.string().trim().min(1).max(100).optional(),
 });
 
+/**
+ * Borrower picker (ERP-0250, OD4): active employees with a login, or active
+ * customers, by name. Guarded like the unit picker, so a requester needs no
+ * `customer:read` or member list.
+ */
+export const borrowerOptionsQuerySchema = z.object({
+	type: z.enum(['user', 'customer']),
+	search: z.string().trim().min(1).max(100).optional(),
+});
+
 /** Body for a return: one line or all, always with a condition. */
 export const returnBorrowingSchema = z.object({
 	/** Omit to return every open line. */

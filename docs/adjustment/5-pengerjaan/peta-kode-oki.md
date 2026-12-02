@@ -55,6 +55,8 @@ belum Valid semua) · ✅ Selesai (sudah di `main` dan UAT Valid semua) ·
 Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 2026-11-29 dari riwayat merge dan file `uat/`.
 
+**Ringkasan 2026-12-02 (PH-PINJAM):** ✅ 26 dari 50 · 🧪 1 · 🔄 6 · ⬜ 16 · ❌ 1. PH-PINJAM selesai (ERP-0242: serah setelah disetujui, nama bukan ID, kondisi kembali, Terlambat). Tersisa yang tertahan: PH-WA (X-14), PH-DASBOR (kartu modul langkah 9).
+
 **Ringkasan 2026-12-02 (M09-19 dikerjakan):** ✅ 25 dari 50 · 🧪 1 · 🔄 6 · ⬜ 17 · ❌ 1. M09-19 di `feat/erp-0246-m09-19-biaya-perjalanan` (ERP-0246): Pengaturan → Perjalanan (uang makan dalam/luar kota, batas per kategori), pertanggungjawaban kasbon dan klaim perjalanan dari portal dengan foto nota per baris, peringatan melebihi batas + alasan, biaya proyek per orang saat disetujui; UAT lewat service nyata + database sekali pakai, layar belum diuji di browser (atas arahan), jadi setelah merge menjadi 🧪.
 
 **Ringkasan 2026-12-01 (M10-3 dikerjakan):** ✅ 25 dari 50 · 🧪 1 · 🔄 5 · ⬜ 18 · ❌ 1. M10-3 di `feat/erp-0244-masa-bupot-otomatis` (ERP-0244): masa Bupot dari tanggal transaksi, koreksi manual; disinkronkan dengan `main` setelah M10-2 (#253); UAT browser belum dijalankan, jadi setelah merge menjadi 🧪.
@@ -161,7 +163,7 @@ Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 | 22 | [M06-1](#m06-1-daftar-unit-yang-bisa-dipinjam-tinggi-od1) | Daftar unit yang bisa dipinjam | Tinggi | P7-4 | ✅ #222 (ERP-0217); F1 `docs/uat-browser-oki-2026-12-01` · [UAT](uat/M06-1.md) |
 | 23 | [M09-7](#m09-7-kasbon-dan-pertanggungjawaban-satu-langkah-tinggi-ob9-ob13-ro5-ro6-kl-10) | Kasbon + pertanggungjawaban satu langkah | Tinggi | P7-1, P7-2, P7-4; Dafrin: P7-3 | ✅ #226 (ERP-0220); F1 `docs/uat-browser-oki-2026-12-01` · [UAT](uat/M09-7.md) |
 | 24 | [M06-2](#m06-2-persetujuan-sendiri-peminjaman-ikut-k1-tinggi-od2) | Persetujuan sendiri peminjaman ikut K1 | Tinggi | P7-1, P7-2; Dafrin: P7-3 | ✅ #224 (ERP-0218) · [UAT](uat/M06-2.md) |
-| 25 | [PH-PINJAM](#ph-pinjam-halaman-peminjaman-aset-tinggi-od4-c13-od7-fu13) | Halaman Peminjaman Aset | Tinggi | M06-1, M06-2 | ⬜ |
+| 25 | [PH-PINJAM](#ph-pinjam-halaman-peminjaman-aset-tinggi-od4-c13-od7-fu13) | Halaman Peminjaman Aset | Tinggi | M06-1, M06-2 | ✅ PR (ERP-0242) · [UAT](uat/PH-PINJAM.md) |
 | 26 | [PH-PORTAL](#ph-portal-portal-karyawan-kasbon-riwayat-lokasi-lupa-sandi-radius-tinggi-ob13-og1og3-pk-1) | Portal: kasbon, riwayat lokasi, lupa sandi, radius | Tinggi | P7-7, M09-7; persetujuan Dafrin (absensi lokasi) | ✅ #243 (ERP-0235) · [UAT](uat/PH-PORTAL.md) |
 | 27 | [PK-9](#pk-9-layar-admin-kunjungan-lokasi-tinggi-kf-e1) | Layar admin kunjungan lokasi | Tinggi | persetujuan Dafrin (modul `project`) | ✅ #244 (ERP-0236) · [UAT](uat/PK-9.md) |
 | 28 | [M12-16](#m12-16-ekspor-daftar-utama--pdf-laporan-berkop-tinggi-kf-r5-kf-r6) | Ekspor daftar utama + PDF laporan berkop | Tinggi | P7-1, P7-7; endpoint ekspor Dafrin | ✅ #232 (ERP-0224) · [UAT](uat/M12-16.md) |
@@ -2022,15 +2024,19 @@ Laporkan hanya: file yang diubah dan hasil test.
   3. Daftar peminjaman menampilkan nama peminjam dan lencana Terlambat.
 - **Bergantung pada:** M06-1, M06-2.
 
-**Progres:** ⬜ Belum
+**Progres:** ✅ Selesai (ERP-0242, branch `feat/erp-0242-ph-pinjam`, dikerjakan Dafrin untuk Oki); [`uat/PH-PINJAM.md`](uat/PH-PINJAM.md) Valid semua, satu temuan (PH-PINJAM-F1) ditutup.
 
-- [ ] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
-- [ ] Kode + test sesuai "File yang diubah"
-- [ ] Locale `en`/`id` + teks bantuan RF-28–RF-34
-- [ ] Seeder diperbarui dan dijalankan dua kali (A-10)
-- [ ] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
-- [ ] UAT [`uat/PH-PINJAM.md`](uat/PH-PINJAM.md) Valid semua, perbaikan tertutup
-- [ ] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+Tindak lanjut 2026-12-02 (ERP-0250, Dafrin): temuan PH-PINJAM-F2–F5 dari penulisan panduan NM-8c ditutup: **Pinjamkan** di daftar hanya untuk Pemilik, pemilih nama peminjam (pengguna/pelanggan) menggantikan isian Id, jenis dokumen identitas diterjemahkan, catatan perpanjangan "Jatuh tempo baru: …".
+
+Yang dibangun: serah hanya setelah disetujui, kecuali Pemilik (C13, `BorrowingNotApprovedError` 409); nama orang, pelanggan, unit (kode · nama · nomor seri) dan gudang di daftar dan detail (OD4, lewat kontrak `user`/`customer`/`warehouse`); dialog Kembalikan dengan kondisi + catatan wajib bila Rusak/Tidak lengkap, konfirmasi Tandai hilang, semua unit hilang → Ditutup, sebagian kembali + sisanya hilang → Dikembalikan (OD7); lencana Terlambat di daftar dan detail (FU13). F1: serah dengan jatuh tempo lewat kini 409 `assets.borrowingDuePassed` (bukan 500), dan Perpanjang pengajuan ikut memindahkan jatuh tempo unitnya.
+
+- [x] Gate 1/2: tanpa skema (kolom kondisi/catatan sudah ada); lintas modul hanya lewat kontrak yang sudah diekspor
+- [x] Kode + test sesuai "File yang diubah"
+- [x] Locale `en`/`id` + teks bantuan RF-28–RF-34
+- [x] Seeder: tidak perlu (demo `PJM-SEED-001..003` dan unit `AST-SEED-*` sudah ada)
+- [x] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
+- [x] UAT [`uat/PH-PINJAM.md`](uat/PH-PINJAM.md) Valid semua, perbaikan tertutup
+- [x] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
 - [ ] PR di-merge ke `main`: #…
 
 ---

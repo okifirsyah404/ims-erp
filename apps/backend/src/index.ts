@@ -6,7 +6,7 @@ import { registerProduct } from '@app/product';
 import { registerWarehouse } from '@app/warehouse';
 import { registerCustomer } from '@app/customer';
 import { registerProcurement } from '@app/procurement';
-import { registerLicenseDueSchedule, startLicenseDueWorker } from '@app/project';
+import { registerLicenseDueSchedule, registerTaskDueSchedule, startLicenseDueWorker, startTaskDueWorker } from '@app/project';
 import { registerLeadFollowUpSchedule, registerProject, startLeadFollowUpWorker } from '@app/project';
 import { registerTicket } from '@app/ticket';
 import { registerHumanResource } from '@app/human-resource';
@@ -213,6 +213,8 @@ const payrollPayDayWorker = startPayrollPayDayWorker();
 const workReportReminderWorker = startWorkReportReminderWorker();
 // ERP-0254: daily investor installment reminders (H-7, H-0), same switch.
 const installmentDueWorker = startInstallmentDueWorker();
+// B-35: the morning reminder for project tasks due tomorrow, same switch.
+const taskDueWorker = startTaskDueWorker();
 startWorkers(
 	[
 		startAvatarWorker(),
@@ -234,6 +236,7 @@ startWorkers(
 		...(payrollPayDayWorker ? [payrollPayDayWorker] : []),
 		...(workReportReminderWorker ? [workReportReminderWorker] : []),
 		...(installmentDueWorker ? [installmentDueWorker] : []),
+		...(taskDueWorker ? [taskDueWorker] : []),
 	],
 	(error) => pinoLogger.error({ err: error }, 'background worker error'),
 );
@@ -271,6 +274,12 @@ if (installmentDueWorker) {
 	await registerInstallmentDueSchedule().then(
 		() => pinoLogger.info('investor installment reminder schedule registered'),
 		(error: unknown) => pinoLogger.error({ err: error }, 'investor installment reminder schedule not registered'),
+	);
+}
+if (taskDueWorker) {
+	await registerTaskDueSchedule().then(
+		() => pinoLogger.info('project task due reminder schedule registered'),
+		(error: unknown) => pinoLogger.error({ err: error }, 'project task due reminder schedule not registered'),
 	);
 }
 if (mailWorker) {

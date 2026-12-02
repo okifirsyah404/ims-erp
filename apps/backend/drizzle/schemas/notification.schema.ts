@@ -58,6 +58,8 @@ export const NOTIFICATION_TEMPLATE_CODES = [
 	// installment is due in 7 days or today.
 	'investor.request_submitted',
 	'investor.installment_due',
+	'project.task_assigned',
+	'project.task_due',
 ] as const;
 
 /** CamelCase aliases the notification producer uses (i18next-safe keys). */
@@ -76,6 +78,8 @@ export const NOTIFICATION_TEMPLATE_KEYS = {
 	'hr.work_report_missing': 'hr.workReportMissing',
 	'investor.request_submitted': 'investor.requestSubmitted',
 	'investor.installment_due': 'investor.installmentDue',
+	'project.task_assigned': 'project.taskAssigned',
+	'project.task_due': 'project.taskDue',
 } as const;
 export type PushNotificationTemplateCode = (typeof NOTIFICATION_TEMPLATE_CODES)[number];
 

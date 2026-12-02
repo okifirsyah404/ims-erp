@@ -118,6 +118,8 @@ export type TBorrowingRequest = {
 	deletedAt: string | null;
 	/** List projection only: first requested item's photo; `null` when none. */
 	imageUrl?: string | null;
+	/** List projection only (PH-PINJAM, OD4): the user's or customer's name. */
+	borrowerName?: string | null;
 };
 
 /** The issue/return document of an issued request. */
@@ -186,8 +188,18 @@ export type TBorrowingEvent = {
 	note: string | null;
 };
 
+/** PH-PINJAM (OD4): names for the ids a request carries. */
+export type TBorrowingNames = {
+	people: Record<string, string>;
+	customer: string | null;
+	units: Record<string, { code: string; name: string; serialNumber: string | null }>;
+	warehouses: Record<string, string>;
+};
+
 /** One request with its borrowing (once issued), items and full timeline. */
 export type TBorrowingView = TBorrowingRequest & {
+	/** PH-PINJAM (OD4): display names; the screens never show a raw id. */
+	names: TBorrowingNames;
 	/** The issue document; `null` until the request is issued. */
 	borrowing: TBorrowingDocument | null;
 	items: TBorrowingItem[];
@@ -457,6 +469,28 @@ export const borrowableUnitsQueryOptions = (
 	queryOptions({
 		queryKey: ['assets', 'borrowings', 'available-units', params] as const,
 		queryFn: () => listBorrowableUnits(params),
+	});
+
+/** ERP-0250: one choice in the borrower picker. */
+export type TBorrowerOption = {
+	id: string;
+	name: string;
+	/** Customer code, or the employee's placement (`office` / `field`). */
+	detail: string | null;
+};
+
+/** ERP-0250: active employees with a login, or active customers, by name. */
+export async function listBorrowerOptions(type: 'user' | 'customer', search?: string) {
+	const query = new URLSearchParams({ type });
+	if (search) query.set('search', search);
+	const envelope = await request<TBorrowerOption[]>(`/inventory/borrowing-requests/borrower-options?${query.toString()}`);
+	return envelope.data;
+}
+
+export const borrowerOptionsQueryOptions = (type: 'user' | 'customer', search?: string) =>
+	queryOptions({
+		queryKey: ['assets', 'borrowings', 'borrower-options', type, search ?? ''] as const,
+		queryFn: () => listBorrowerOptions(type, search),
 	});
 
 /** Query options for the request list. */
