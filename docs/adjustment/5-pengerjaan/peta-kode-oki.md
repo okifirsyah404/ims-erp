@@ -55,6 +55,8 @@ belum Valid semua) · ✅ Selesai (sudah di `main` dan UAT Valid semua) ·
 Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 2026-11-29 dari riwayat merge dan file `uat/`.
 
+**Ringkasan 2026-12-03 (UAT browser M09-2):** ✅ 27 dari 48 · 🧪 0 · 🔄 10 · ⬜ 10 · ❌ 1. M09-2 ✅: akun ke-150 (`6-9060`) disimpan di Anggaran Proyek, pemilih akun di Bagan Akun, Aturan Posting, Buku Besar, Saldo Awal, Klaim baru dan Kas & Bank dilihat di browser; M09-2-F5 (baris klaim/pertanggungjawaban hanya menampilkan kode) diperbaiki. Hitungan ulang dari Indeks: dua baris ganda lama No 34/35 (⬜) dihapus, jadi totalnya 48 tugas, bukan 50.
+
 **Ringkasan 2026-12-02 (PH-PINJAM):** ✅ 26 dari 50 · 🧪 1 · 🔄 6 · ⬜ 16 · ❌ 1. PH-PINJAM selesai (ERP-0242: serah setelah disetujui, nama bukan ID, kondisi kembali, Terlambat). Tersisa yang tertahan: PH-WA (X-14), PH-DASBOR (kartu modul langkah 9).
 
 **Ringkasan 2026-12-02 (M09-19 dikerjakan):** ✅ 25 dari 50 · 🧪 1 · 🔄 6 · ⬜ 17 · ❌ 1. M09-19 di `feat/erp-0246-m09-19-biaya-perjalanan` (ERP-0246): Pengaturan → Perjalanan (uang makan dalam/luar kota, batas per kategori), pertanggungjawaban kasbon dan klaim perjalanan dari portal dengan foto nota per baris, peringatan melebihi batas + alasan, biaya proyek per orang saat disetujui; UAT lewat service nyata + database sekali pakai, layar belum diuji di browser (atas arahan), jadi setelah merge menjadi 🧪.
@@ -147,7 +149,7 @@ Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 | 7 | [PH-UNDANG](#ph-undang-pengguna--undang-tinggi-oa12-oa13-k12) | Pengguna / Undang | Tinggi | M12-2, P7-4 | ✅ #210, #213, #227 (ERP-0212, ERP-0222), #242 (ERP-0234) · [UAT](uat/PH-UNDANG.md) |
 | 8 | [M12-15](#m12-15-atur-ulang-kata-sandi-oleh-admin-tinggi-kf-r3) | ~~Atur ulang kata sandi oleh admin~~ **Dibatalkan 29/11 (Oki)** | — | — (tidak dikerjakan) | ❌ Dibatalkan |
 | 9 | [PH-MASUK](#ph-masuk-halaman-masuk-tanpa-google-pesan-nonaktif-tinggi-k13-oa3-oa14) | Masuk tanpa Google, pesan nonaktif | Tinggi | — | ✅ #231 (ERP-0223) · [UAT](uat/PH-MASUK.md) |
-| 10 | [M09-2](#m09-2-pemilih-akun-berpencarian-tinggi-ob2) | Pemilih akun berpencarian | Tinggi | P7-4 | 🧪 #212 · [UAT](uat/M09-2.md) |
+| 10 | [M09-2](#m09-2-pemilih-akun-berpencarian-tinggi-ob2) | Pemilih akun berpencarian | Tinggi | P7-4 | ✅ #212 (ERP-0211); F5 `docs/uat-browser-oki-2026-12-03-b` · [UAT](uat/M09-2.md) |
 | 11 | [M09-15](#m09-15-pindah-dana-antar-kasbank-tinggi-kf-k1) | Pindah dana antar kas/bank | Tinggi | M09-2 | ✅ #236 (ERP-0229) · [UAT](uat/M09-15.md) |
 | 12 | [M09-3](#m09-3-layar-pembayaran-pemasok-tinggi-ob3) | Layar pembayaran pemasok (baru) | Tinggi | M09-2, P7-1 | 🔄 #214 `feat/erp-0213-supplier-payment` (ERP-0213) · [UAT](uat/M09-3.md) Valid semua |
 | 13 | [M09-4](#m09-4-siapkan-dan-buka-kembali-periode-tinggi-ob4-ob6-ro1-ro4) | Siapkan dan buka kembali periode | Tinggi | P7-1, P7-4 | 🔄 #215 `feat/erp-0214-period-reopen` (ERP-0214) · [UAT](uat/M09-4.md) Valid semua |
@@ -172,10 +174,8 @@ Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 | 31 | [M09-18](#m09-18-pembayaran-upah-freelance-tinggi-kl-4) | Pembayaran upah freelance | Tinggi | M09-3; Dafrin: B-45 | ✅ #238 (ERP-0231) · [UAT](uat/M09-18.md) |
 | 32 | [PK-10](#pk-10-menu-portal-per-penempatan-dan-freelance-tinggi-kl-2-kl-5-kl-10) | Menu portal per penempatan/freelance | Tinggi | P7-4, M09-18; Dafrin: B-45 | ✅ #245 (ERP-0237) · [UAT](uat/PK-10.md) |
 | 33 | [M09-19](#m09-19-biaya-perjalanan-kasbon-nota-klaim-batas-tinggi-bp-1bp-6) | Biaya perjalanan | Tinggi | M09-7, PH-PORTAL; dikerjakan bersama Dafrin B-48 | 🔄 `feat/erp-0246-m09-19-biaya-perjalanan` (ERP-0246) · [UAT](uat/M09-19.md) layar menunggu browser |
-| 34 | [PH-LAPHARIAN](#ph-lapharian-portal-laporan-harian-tinggi-b-44-dafrin--oki) | Portal: laporan harian (layar) | Tinggi | Dafrin: B-44 | ⬜ |
 | 35 | [PH-IMPOR](#ph-impor-impor-data-awal-modul-oki-tinggi-l-12-nm-1-nm-2) | Impor data awal (bagian Oki) | Tinggi | Dafrin: P7-6, P7-3 | ✅ #247 (ERP-0239), #248 (ERP-0240) · [UAT](uat/PH-IMPOR.md) |
 | 34 | [PH-LAPHARIAN](#ph-lapharian-portal-laporan-harian-tinggi-b-44-dafrin--oki) | Portal: laporan harian (layar) | Tinggi | Dafrin: B-44 | ✅ #246 (ERP-0238) · [UAT](uat/PH-LAPHARIAN.md) |
-| 35 | [PH-IMPOR](#ph-impor-impor-data-awal-modul-oki-tinggi-l-12-nm-1-nm-2) | Impor data awal (bagian Oki) | Tinggi | Dafrin: P7-6, P7-3 | ⬜ |
 | 36 | [M11-4](#m11-4-adr-dan-schema-investor-tinggi-iv-1) | ADR + schema investor | Tinggi | — (alur Pemilik 2/12; aturan margin dana proyek rinci pindah ke M11-6) | 🔄 `feat/erp-0248-m11-4-investor-schema` (ERP-0248) · [UAT](uat/M11-4.md) |
 | 37 | [M11-5](#m11-5-daftar-investor-dan-dana-tinggi-iv-2iv-4-iv-7-iv-8) | Daftar investor, dana, request dan penarikan | Tinggi | M11-4, P7-1 | 🔄 `feat/erp-0254-m11-investor-portal` (ERP-0254) · [UAT](uat/M11-5.md) |
 | 38 | [M11-6](#m11-6-bagi-hasil-tahunan-tinggi-iv-5) | Bagi hasil per periode (frekuensi global) | Tinggi | M11-5; Aqim: margin dana proyek (IV-16); Dafrin: kontrak margin proyek | 🔄 `feat/erp-0254-m11-investor-portal` (ERP-0254, aturan margin sementara) · [UAT](uat/M11-6.md) |
@@ -872,16 +872,16 @@ Keuangan. File yang ikut diubah:
   3. Akun ke-150 (di luar 100 pertama) bisa ditemukan lewat pencarian.
 - **Bergantung pada:** P7-4 (hak bagan akun untuk Keuangan).
 
-**Progres:** 🧪 UAT terbuka (#212 di `main`, ERP-0211)
+**Progres:** ✅ Selesai · PR #212 (ERP-0211) di `main`; [`uat/M09-2.md`](uat/M09-2.md) Valid semua (langkah 3–5 di browser 2026-12-03); M09-2-F5 (baris klaim/pertanggungjawaban berlabel `kode — nama`) diperbaiki di `docs/uat-browser-oki-2026-12-03-b`
 
 - [x] Gate 1/2 dijalankan: `docs.dbml` (modul Finance) dibaca; grill 4 ronde 2026-11-30 (jawaban di `progress.md` dan deskripsi PR)
 - [x] Kode + test sesuai "File yang diubah" (termasuk tambahan grill)
 - [x] Locale `en`/`id` + teks bantuan RF-28–RF-34 (teks aturan di bawah setiap pemilih, tooltip kolom "Akun beban")
 - [x] Seeder diperbarui dan dijalankan dua kali (A-10) — 30/11 di database sekali pakai: seed kedua 0 baris
 - [x] Cek otomatis hijau (typecheck, lint 0 error, test 8/8 workspace; `validate-dbml` OK; `drizzle-kit check` OK)
-- [ ] UAT [`uat/M09-2.md`](uat/M09-2.md) Valid semua, perbaikan tertutup — 30/11: langkah 1, 2, 6, 7, 8 Valid; 3–5 sebagian
+- [x] UAT [`uat/M09-2.md`](uat/M09-2.md) Valid semua, perbaikan tertutup (30/11 langkah 1, 2, 6–8; 3/12 langkah 3–5 di browser, M09-2-F5 ditutup)
 - [x] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
-- [ ] PR di-merge ke `main`: #…
+- [x] PR di-merge ke `main`: #212
 
 **Prompt AI (salin):**
 

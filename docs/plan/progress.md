@@ -12,6 +12,34 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-03 - browser UAT of Oki's tasks still open in the browser
+
+**Scope.** `docs/adjustment/5-pengerjaan/peta-kode-oki.md` tasks whose UAT was
+Valid on tests/DB but not yet seen in the browser. Branch
+`docs/uat-browser-oki-2026-12-03-b` from `main` (`ba4658fa`); one commit per
+task that passes. Environment: `bun run drizzle:migrate` on the local dev
+database (already up to date), backend :3001, web-admin :5173, web-investor
+:5175 via `.claude/launch.json`; no throwaway database (Oki's instruction).
+Seed dev accounts (`<role>123456`). `docs/database/` reviewed and unchanged
+(no schema change in this session).
+
+- M09-2 (ERP-0211): browser UAT steps 3-5 Valid as Bella, so the UAT is all
+  Valid. Step 3: project budget `PRJ-DEMO-001` v1 line on `6-9060` (account
+  150) saved and activated, report row `6-9060 — Beban Pelatihan - Kantor`;
+  `kas` finds nothing in the expense picker. Step 4: pickers on chart parent,
+  posting rule edit, general ledger, opening balance row, new claim; save
+  disabled while the account is empty; the parent field is locked when
+  editing (by design). Step 5: stored values labelled on cash/bank edit,
+  account edit, posting rules. **M09-2-F5 fixed:** the claim detail
+  (`expense-detail.tsx`) and the settlement table (`advances-panel.tsx`)
+  printed the bare account code; new `AccountCodeLabel`
+  (`account-combobox.tsx`) resolves `code — name` by code search and falls
+  back to the code. Seen again: `5-1200 — HPP Proyek`.
+  `bunx tsc -p tsconfig.app.json --noEmit` exit 0; web-admin `bun test`
+  306 pass / 0 fail; `bunx oxlint` on the three files exit 0. Side note (not
+  fixed, outside M09-2): breadcrumb last segment is English in the `id` UI
+  ("Project budgets", "Accounts", "Cash bank", "Reports").
+
 ## 2026-12-02 - dependabot PR #266: re-patch `@unplugin-pwa/core` 0.0.10 for Bun (ERP-0107)
 
 `Docker Build Web Customer Portal` failed on PR #266 (workspace minor/patch

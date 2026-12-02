@@ -3980,3 +3980,16 @@ lolos.
   tautan Google Maps (tautan pendek dari HP juga didukung); radius check-in
   diisi per proyek; hanya Pemilik yang boleh mengisinya. Dikerjakan
   berikutnya.
+
+## 2026-12-03 - UAT browser tugas Oki yang belum dilihat di browser
+
+Branch `docs/uat-browser-oki-2026-12-03-b` dari `main`. Backend 3001,
+web-admin 5173, web-investor 5175, database dev lokal (bukan database sekali
+pakai, atas arahan Oki). Satu commit per tugas yang lolos.
+
+- **M09-2 ✅** Bella menyimpan akun ke-150 (`6-9060 — Beban Pelatihan -
+  Kantor`) di Anggaran Proyek; pemilih akun berpencarian dilihat di Bagan
+  Akun (induk), Aturan Posting, Buku Besar, Saldo Awal, Klaim baru dan Kas &
+  Bank, dan nilai tersimpan tampil `kode — nama`. **M09-2-F5** diperbaiki:
+  detail klaim biaya dan tabel pertanggungjawaban kasbon dulu hanya
+  menampilkan kode akun (`5-1200`), kini `5-1200 — HPP Proyek`.

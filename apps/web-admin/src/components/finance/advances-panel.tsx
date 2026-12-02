@@ -40,7 +40,7 @@ import {
 } from '@/lib/finance-api';
 import { formatAmount } from '@/lib/format';
 import { employeePickerQueryOptions } from '@/lib/hr-api';
-import { AccountCombobox } from './account-combobox';
+import { AccountCodeLabel, AccountCombobox } from './account-combobox';
 import { EXPENSE_ACCOUNT_FILTER } from './account-picker';
 
 import { authClient } from '@/lib/auth-client';
@@ -413,7 +413,7 @@ function SettlementDetailDialog({ settlement, onClose }: { settlement: TExpenseS
 								{items.map((item) => (
 									<TableRow key={item.id} className={item.isOverLimit ? 'bg-destructive/5' : undefined}>
 										<TableCell className='whitespace-nowrap'>{item.expenseDate ?? '—'}</TableCell>
-										<TableCell className='font-mono text-xs'>{item.categoryCode ?? '—'}</TableCell>
+										<TableCell>{item.categoryCode ? <AccountCodeLabel code={item.categoryCode} /> : '—'}</TableCell>
 										<TableCell className='max-w-64 whitespace-normal'>{item.description ?? '—'}</TableCell>
 										<TableCell className='max-w-64 whitespace-normal'>
 											<TravelLineInfo item={item} />

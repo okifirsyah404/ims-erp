@@ -1081,7 +1081,9 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   project material cost. Verified: backend 1677, web-admin 230, locales 110,
   migration applied, UAT `uat/B-29.md` all Valid. GL posting still open (Oki).
 
-- ERP-0211 M09-2 searchable account picker (2026-11-30, **in progress**): every
+- ERP-0211 M09-2 searchable account picker (2026-11-30, implemented, merged in
+  PR #212; browser UAT all Valid 2026-12-03, M09-2-F5 labels claim and
+  settlement lines `code — name`): every
   chart-of-accounts picker in Finance searches the server (code or name, 20
   rows, type/active/postable filters kept) instead of loading 100-300 accounts;
   tables label accounts through the new `ids` filter; supplier bills take an
@@ -1089,7 +1091,8 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   record journal debits instead of the posting rule. Verified: backend 1846,
   web-admin 248 (DOM test for the picker), locales 110, lint 0 errors, tsc,
   `validate-dbml` OK. Browser UAT 2026-11-30: migration + seed twice OK on a
-  throwaway database, steps 1, 2, 6, 7 Valid; open: steps 3-5 partly.
+  throwaway database, steps 1, 2, 6, 7 Valid; steps 3-5 Valid in the browser
+  on 2026-12-03.
 
 - ERP-0212 owner invites (2026-11-30, **in progress**, PH-UNDANG-F2..F5): the
   organization owner opens Users and invites, resends, cancels and deletes

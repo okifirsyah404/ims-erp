@@ -21,6 +21,20 @@ import {
 } from './account-picker';
 
 /**
+ * Read-only `code — name` label for an account stored by code (expense and
+ * settlement lines, M09-2-F5). Falls back to the bare code while loading or
+ * when the account is not found (e.g. archived), never an error.
+ */
+export function AccountCodeLabel({ code }: { code: string }) {
+	const byCode = useQuery({
+		...accountsQueryOptions({ page: 1, limit: ACCOUNT_SEARCH_LIMIT, search: code }),
+		staleTime: 60_000,
+	});
+	const match = byCode.data?.rows.find((row) => row.code === code);
+	return <>{match ? accountLabel(match) : code}</>;
+}
+
+/**
  * Searchable chart-of-accounts picker (M09-2, OB2).
  *
  * @remarks
