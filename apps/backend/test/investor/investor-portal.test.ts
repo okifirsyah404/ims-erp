@@ -1,17 +1,16 @@
 /**
  * ERP-0254 part B3: the investor portal.
  *
- * Covers the `investor-portal` guard (401 / 403 / device check / permission),
- * device verification (code, attempts, expiry, resend limit, trusted device,
- * revocation), revocation on a password change, portal requests over the B1
- * harness (withdrawal limit, proof, cancelling another investor's request),
- * dashboard visibility (unpublished periods never shown) and the audited
- * exports. No database, Redis, queue or Better Auth request is touched.
+ * Covers the `investor-portal` guard (401 / 403 / permission; no trusted-device
+ * step since ERP-0256), the caller's own account and profile photo, portal
+ * requests over the B1 harness (withdrawal limit, proof, cancelling another
+ * investor's request), dashboard visibility (unpublished periods never shown)
+ * and the audited exports. No database, Redis, queue or Better Auth request is
+ * touched.
  */
 import 'reflect-metadata';
 import { beforeEach, describe, expect, mock, test } from 'bun:test';
 import { Elysia } from 'elysia';
-import { container } from 'tsyringe';
 import { rupiah } from '@ims-erp/common/money';
 import type {
 	TAgreementSelect,
@@ -19,130 +18,60 @@ import type {
 	TProfitSharingLineSelect,
 	TProfitSharingPeriodSelect,
 	TProjectFundSettlementSelect,
-	TTrustedDeviceSelect,
 } from '@drizzle/schemas/investor.schema';
-import {
-	INVESTOR_DEVICE_COOKIE,
-	hashDeviceToken,
-	signDeviceToken,
-	verifyDeviceCookie,
-} from '../../src/authorization/investor-device-cookie';
 import {
 	appRolesAllow,
 	type InvestorPortalContext,
 	investorPortalGuard,
-	resolveInvestorPortal,
 } from '../../src/authorization/investor-portal-guard';
 import { isInvestorPortalSignIn, requestOrigin } from '../../src/providers/better-auth/ac/login-gate';
-import { notifyPasswordChanged, PASSWORD_CHANGE_LISTENER_TOKEN } from '../../src/providers/better-auth/password-change';
-import { changedPasswordUserId } from '../../src/providers/better-auth/plugins/password-changed.auth';
 import { investorCreateSchema } from '../../src/app/investor/contracts/investor.contract';
 import { portalFundRequestSchema } from '../../src/app/investor/contracts/portal.contract';
-import type { IInvestorPortalRepository, ITrustedDeviceRepository } from '../../src/app/investor/contracts/portal.repository.interface';
+import type { IInvestorPortalRepository } from '../../src/app/investor/contracts/portal.repository.interface';
 import { InvestorWithdrawalLimitError } from '../../src/app/investor/errors/investor.errors';
-import { InvestorDeviceService } from '../../src/app/investor/services/investor-device.service';
+import { InvestorPortalAccountService } from '../../src/app/investor/services/investor-portal-account.service';
 import { InvestorPortalExportService } from '../../src/app/investor/services/investor-portal-export.service';
 import { InvestorPortalService } from '../../src/app/investor/services/investor-portal.service';
 import { cumulativeReturns, loanEntries, portalCards, yearlyPoints } from '../../src/app/investor/utils/portal-figures';
 import { BANK, makeInvestorHarness, owner } from './investor.harness';
 
-const SECRET = 'test-secret-of-the-device-cookie';
-
 /* -------------------------------------------------------------- doubles */
-
-function memoryCache() {
-	const store = new Map<string, unknown>();
-	return {
-		store,
-		get: async <T>(key: string) => store.get(key) as T | undefined,
-		set: async <T>(key: string, value: T) => {
-			store.set(key, structuredClone(value));
-		},
-		del: async (...keys: string[]) => {
-			for (const key of keys) store.delete(key);
-		},
-	};
-}
-
-function memoryDevices() {
-	const rows: TTrustedDeviceSelect[] = [];
-	let seq = 0;
-	const live = (row: TTrustedDeviceSelect, investorId: string, now: Date) =>
-		row.investorId === investorId && !row.revokedAt && !row.deletedAt && row.expiresAt > now;
-	const repo: ITrustedDeviceRepository = {
-		insert: async (row) => {
-			const created = {
-				id: `0190a1b2-0000-7000-9000-${String(++seq).padStart(12, '0')}`,
-				label: null,
-				lastUsedAt: null,
-				revokedAt: null,
-				revokeReason: null,
-				createdAt: new Date(),
-				updatedAt: new Date(),
-				deletedAt: null,
-				...row,
-			} as TTrustedDeviceSelect;
-			rows.push(created);
-			return created;
-		},
-		findLiveByHash: async (investorId, tokenHash, now) => rows.find((row) => live(row, investorId, now) && row.tokenHash === tokenHash) ?? null,
-		touch: async (id, at) => {
-			const row = rows.find((r) => r.id === id);
-			if (row) row.lastUsedAt = at;
-		},
-		listLive: async (investorId, now) => rows.filter((row) => live(row, investorId, now)),
-		revoke: async (investorId, id, reason) => {
-			const row = rows.find((r) => r.id === id && live(r, investorId, new Date()));
-			if (!row) return false;
-			Object.assign(row, { revokedAt: new Date(), revokeReason: reason });
-			return true;
-		},
-	};
-	return { rows, repo };
-}
 
 const INVESTOR_A = { id: '0190a1b2-0000-7000-8000-00000000aaaa', code: 'INV-A', name: 'Budi', email: 'budi@example.com', status: 'active' as const };
 const INVESTOR_B = { id: '0190a1b2-0000-7000-8000-00000000bbbb', code: 'INV-B', name: 'Sari', email: 'sari@example.com', status: 'active' as const };
 
-function makeDeviceService(rows: Array<typeof INVESTOR_A & { userId: string }> = []) {
-	const cache = memoryCache();
-	const devices = memoryDevices();
-	const mails: Array<{ to: string; code: string }> = [];
-	const revoked: Array<{ investorId: string; reason: string }> = [];
-	const investors = {
-		findByUserId: async (userId: string) => (rows.find((row) => row.userId === userId) as never) ?? null,
-		revokeTrustedDevices: async (investorId: string, reason: 'investor' | 'password_changed' | 'deactivated') => {
-			revoked.push({ investorId, reason });
-			return 1;
+/** The account service over in-memory investors and logins. */
+function makeAccountService(rows: Array<typeof INVESTOR_A & { userId: string }> = []) {
+	const logins = new Map<string, { name: string; email: string; image: string | null }>([
+		['user-budi', { name: 'Bapak Budi Santoso', email: 'budi@example.com', image: null }],
+	]);
+	const avatars: Array<{ userId: string; bytes: number }> = [];
+	const users = {
+		accountDetail: async (userId: string) => {
+			const login = logins.get(userId);
+			return login
+				? ({
+						id: userId,
+						name: login.name,
+						email: login.email,
+						emailVerified: true,
+						username: 'budi_investor',
+						displayUsername: null,
+						image: login.image,
+					} as never)
+				: null;
+		},
+		setAvatar: async (userId: string, bytes: Uint8Array) => {
+			avatars.push({ userId, bytes: bytes.length });
+			logins.get(userId)!.image = `https://s3.example.com/avatars/${userId}.webp`;
+			return logins.get(userId)!.image!;
+		},
+		clearAvatar: async (userId: string) => {
+			logins.get(userId)!.image = null;
 		},
 	};
-	const audits: Array<{ action: string; targetId: string | null; meta?: Record<string, unknown> }> = [];
-	const service = new InvestorDeviceService(
-		devices.repo,
-		investors,
-		cache,
-		async (input) => {
-			mails.push({ to: input.to, code: input.code });
-		},
-		{
-			record: async (input) => {
-				audits.push({ action: input.action, targetId: input.targetId ?? null, meta: input.meta as Record<string, unknown> });
-			},
-		},
-	);
-	let clock = new Date('2026-12-01T03:00:00Z').getTime();
-	service.now = () => new Date(clock);
-	return {
-		service,
-		cache,
-		devices,
-		mails,
-		revoked,
-		audits,
-		advance: (ms: number) => {
-			clock += ms;
-		},
-	};
+	const investors = { findByUserId: async (userId: string) => (rows.find((row) => row.userId === userId) as never) ?? null };
+	return { service: new InvestorPortalAccountService(investors, users), avatars };
 }
 
 /* ---------------------------------------------------------------- guard */
@@ -154,85 +83,47 @@ describe('investor-portal guard', () => {
 		sari: { id: 'user-sari', email: 'sari@example.com', role: 'investor' },
 		ghost: { id: 'user-ghost', email: 'ghost@example.com', role: 'investor' },
 	};
-	let d: ReturnType<typeof makeDeviceService>;
-	let cookieOfBudi: string;
-
-	beforeEach(async () => {
-		d = makeDeviceService([
-			{ ...INVESTOR_A, userId: users.budi.id },
-			{ ...INVESTOR_B, status: 'inactive' as never, userId: users.sari.id },
-		]);
-		d.service.now = () => new Date();
-		const token = 'device-token-of-budi';
-		await d.devices.repo.insert({
-			investorId: INVESTOR_A.id,
-			tokenHash: hashDeviceToken(token),
-			label: 'Laptop',
-			verifiedAt: new Date(),
-			lastUsedAt: null,
-			expiresAt: new Date(Date.now() + 86_400_000),
-		});
-		cookieOfBudi = `${INVESTOR_DEVICE_COOKIE}=${encodeURIComponent(signDeviceToken(token, SECRET))}`;
-	});
+	const accounts = makeAccountService([
+		{ ...INVESTOR_A, userId: users.budi.id },
+		{ ...INVESTOR_B, status: 'inactive' as never, userId: users.sari.id },
+	]);
 
 	const session = (user: { id: string; email: string; role: string } | null) => async () => (user ? { user } : null);
 	const app = (user: { id: string; email: string; role: string } | null) =>
 		new Elysia()
-			.use(investorPortalGuard({ getSession: session(user), resolver: d.service, secret: SECRET }))
-			.get('/me/status', ({ investor }) => ({ deviceVerified: investor.deviceId !== null }), { investorPortal: { device: false } })
-			.get('/me', ({ investor }) => ({ id: investor.id }), { investorPortal: { device: true } })
+			.use(investorPortalGuard({ getSession: session(user), resolver: accounts.service }))
+			.get('/me', ({ investor }) => ({ id: investor.id, userId: investor.userId }), {
+				investorPortal: { permission: { investor_portal: ['read_commitment'] } },
+			})
 			.get('/needs-grant', () => ({ ok: true }), { investorPortal: { permission: { investor_portal: ['read_report'] } } });
-	const call = async (user: Parameters<typeof app>[0], path: string, cookie?: string) => {
-		const response = await app(user).handle(new Request(`http://localhost${path}`, { headers: cookie ? { cookie } : {} }));
+	const call = async (user: Parameters<typeof app>[0], path: string) => {
+		const response = await app(user).handle(new Request(`http://localhost${path}`));
 		return { status: response.status, body: (await response.json()) as Record<string, unknown> };
 	};
 
 	test('no session → 401', async () => {
-		expect((await call(null, '/me/status')).status).toBe(401);
+		expect((await call(null, '/me')).status).toBe(401);
 	});
 
 	test('a login without the app role investor → 403', async () => {
-		const { status, body } = await call(users.staff, '/me/status');
+		const { status, body } = await call(users.staff, '/me');
 		expect(status).toBe(403);
 		expect((body.errors as Array<{ key: string }>)[0]?.key).toBe('investor.portal.notInvestor');
 	});
 
 	test('an investor login linked to no investor row → 403', async () => {
-		expect((await call(users.ghost, '/me/status')).status).toBe(403);
+		expect((await call(users.ghost, '/me')).status).toBe(403);
 	});
 
 	test('an inactive investor → 403', async () => {
-		const { status, body } = await call(users.sari, '/me/status', cookieOfBudi);
+		const { status, body } = await call(users.sari, '/me');
 		expect(status).toBe(403);
 		expect((body.errors as Array<{ key: string }>)[0]?.key).toBe('investor.portal.inactive');
 	});
 
-	test('without a trusted device only the device-exempt routes answer', async () => {
-		const status = await call(users.budi, '/me/status');
-		expect(status).toEqual({ status: 200, body: { deviceVerified: false } });
-		const me = await call(users.budi, '/me');
-		expect(me.status).toBe(403);
-		expect((me.body.errors as Array<{ key: string }>)[0]?.key).toBe('investor.portal.deviceUnverified');
-	});
-
-	test('a trusted device opens every route and is marked used', async () => {
-		expect(await call(users.budi, '/me/status', cookieOfBudi)).toEqual({ status: 200, body: { deviceVerified: true } });
-		expect(await call(users.budi, '/me', cookieOfBudi)).toEqual({ status: 200, body: { id: INVESTOR_A.id } });
-		expect(d.devices.rows[0]!.lastUsedAt).not.toBeNull();
-		expect((await call(users.budi, '/needs-grant', cookieOfBudi)).status).toBe(200);
-	});
-
-	test('a forged or foreign cookie is no trusted device', async () => {
-		const forged = `${INVESTOR_DEVICE_COOKIE}=${encodeURIComponent(signDeviceToken('device-token-of-budi', 'another-secret'))}`;
-		expect((await call(users.budi, '/me', forged)).status).toBe(403);
-		// Budi's valid cookie does not open the portal for another investor.
-		const other = makeDeviceService([{ ...INVESTOR_B, userId: users.sari.id }]);
-		const context = await resolveInvestorPortal(new Headers({ cookie: cookieOfBudi }), { device: false }, {
-			getSession: session(users.sari),
-			resolver: other.service,
-			secret: SECRET,
-		});
-		expect(context.deviceId).toBeNull();
+	test('an active investor opens every route without any device step (ERP-0256)', async () => {
+		expect(await call(users.budi, '/me')).toEqual({ status: 200, body: { id: INVESTOR_A.id, userId: users.budi.id } });
+		expect((await call(users.budi, '/needs-grant')).status).toBe(200);
 	});
 
 	test('app role grants decide the portal permissions', () => {
@@ -242,114 +133,32 @@ describe('investor-portal guard', () => {
 	});
 });
 
-/* ------------------------------------------------------ device service */
+/* ------------------------------------------------------ account service */
 
-describe('device verification', () => {
-	test('a code is emailed, hashed in the cache, and a second one waits a minute', async () => {
-		const d = makeDeviceService();
-		const { expiresAt } = await d.service.challenge(INVESTOR_A);
-		expect(expiresAt.getTime() - d.service.now().getTime()).toBe(300_000);
-		expect(d.mails).toHaveLength(1);
-		expect(d.mails[0]!.code).toMatch(/^\d{8}$/);
-		expect(JSON.stringify([...d.cache.store.values()])).not.toContain(d.mails[0]!.code);
-		await expect(d.service.challenge(INVESTOR_A)).rejects.toMatchObject({ status: 429, key: 'investor.device.rateLimited' });
-		d.advance(61_000);
-		await d.service.challenge(INVESTOR_A);
-		expect(d.mails).toHaveLength(2);
-	});
-
-	test('the right code trusts the device for 30 days with a signed cookie; only the hash is stored', async () => {
-		const d = makeDeviceService();
-		await d.service.challenge(INVESTOR_A);
-		const { device, cookieValue } = await d.service.verify(INVESTOR_A.id, { code: d.mails[0]!.code, label: 'Office laptop' });
-		const token = verifyDeviceCookie(cookieValue);
-		expect(token).not.toBeNull();
-		expect(device.tokenHash).toBe(hashDeviceToken(token!));
-		expect(device.tokenHash).not.toContain(token!);
-		expect(device.expiresAt.getTime() - device.verifiedAt.getTime()).toBe(30 * 86_400_000);
-		expect(device.label).toBe('Office laptop');
-		// The code is spent.
-		await expect(d.service.verify(INVESTOR_A.id, { code: d.mails[0]!.code, label: null })).rejects.toMatchObject({
-			key: 'investor.device.codeExpired',
+describe('portal account and profile photo', () => {
+	test('the account is the caller login: name, username, email and photo', async () => {
+		const { service } = makeAccountService();
+		expect(await service.account('user-budi')).toEqual({
+			name: 'Bapak Budi Santoso',
+			username: 'budi_investor',
+			email: 'budi@example.com',
+			emailVerified: true,
+			image: null,
 		});
 	});
 
-	test('five wrong codes use the challenge up', async () => {
-		const d = makeDeviceService();
-		await d.service.challenge(INVESTOR_A);
-		const wrong = d.mails[0]!.code === '00000000' ? '11111111' : '00000000';
-		for (const left of [4, 3, 2, 1, 0]) {
-			await expect(d.service.verify(INVESTOR_A.id, { code: wrong, label: null })).rejects.toMatchObject({
-				status: 400,
-				key: 'investor.device.codeInvalid',
-				params: { attemptsLeft: left },
-			});
-		}
-		await expect(d.service.verify(INVESTOR_A.id, { code: d.mails[0]!.code, label: null })).rejects.toMatchObject({
-			key: 'investor.device.codeExpired',
-		});
+	test('a photo is stored on the caller login only, and can be removed', async () => {
+		const { service, avatars } = makeAccountService();
+		const updated = await service.setPhoto('user-budi', new Uint8Array([137, 80, 78, 71]));
+		expect(avatars).toEqual([{ userId: 'user-budi', bytes: 4 }]);
+		expect(updated.image).toBe('https://s3.example.com/avatars/user-budi.webp');
+		expect((await service.clearPhoto('user-budi')).image).toBeNull();
 	});
 
-	test('a code older than five minutes has expired; a code of another investor never matches', async () => {
-		const d = makeDeviceService();
-		await d.service.challenge(INVESTOR_A);
-		await expect(d.service.verify(INVESTOR_B.id, { code: d.mails[0]!.code, label: null })).rejects.toMatchObject({
-			key: 'investor.device.codeExpired',
-		});
-		d.advance(301_000);
-		await expect(d.service.verify(INVESTOR_A.id, { code: d.mails[0]!.code, label: null })).rejects.toMatchObject({
-			key: 'investor.device.codeExpired',
-		});
-	});
-
-	test('devices list marks the current one; an investor revokes only its own devices', async () => {
-		const d = makeDeviceService();
-		await d.service.challenge(INVESTOR_A);
-		const { device } = await d.service.verify(INVESTOR_A.id, { code: d.mails[0]!.code, label: null });
-		const list = await d.service.list(INVESTOR_A.id, device.id);
-		expect(list).toEqual([expect.objectContaining({ id: device.id, current: true })]);
-		await expect(d.service.revoke(INVESTOR_B.id, device.id, null)).rejects.toMatchObject({ status: 404 });
-		expect(await d.service.revoke(INVESTOR_A.id, device.id, device.id)).toEqual({ revoked: true, current: true });
-		expect(d.devices.rows[0]).toMatchObject({ revokeReason: 'investor' });
-		expect(await d.service.list(INVESTOR_A.id, null)).toEqual([]);
-	});
-
-	test('verifying and revoking a device are audited when the request names the actor', async () => {
-		const d = makeDeviceService();
-		const actor = { userId: 'user-a', email: 'budi@example.com' };
-		await d.service.challenge(INVESTOR_A);
-		const { device } = await d.service.verify(INVESTOR_A.id, { code: d.mails[0]!.code, label: 'Phone' }, actor);
-		await d.service.revoke(INVESTOR_A.id, device.id, null, actor);
-		expect(d.audits).toEqual([
-			{ action: 'investor_device.verified', targetId: INVESTOR_A.id, meta: { deviceId: device.id, label: 'Phone' } },
-			{ action: 'investor_device.revoked', targetId: INVESTOR_A.id, meta: { deviceId: device.id, reason: 'investor' } },
-		]);
-	});
-});
-
-/* ------------------------------------------------------- password change */
-
-describe('password change revokes the trusted devices', () => {
-	test('the investor listener revokes every device of the user with reason password_changed', async () => {
-		const d = makeDeviceService([{ ...INVESTOR_A, userId: 'user-budi' }]);
-		const scope = container.createChildContainer();
-		scope.register(PASSWORD_CHANGE_LISTENER_TOKEN, { useValue: d.service });
-		await notifyPasswordChanged('user-budi', scope);
-		await notifyPasswordChanged('user-staff', scope);
-		expect(d.revoked).toEqual([{ investorId: INVESTOR_A.id, reason: 'password_changed' }]);
-	});
-
-	test('a failing listener never breaks the password flow', async () => {
-		const scope = container.createChildContainer();
-		scope.register(PASSWORD_CHANGE_LISTENER_TOKEN, { useValue: { passwordChanged: async () => Promise.reject(new Error('down')) } });
-		await expect(notifyPasswordChanged('user-budi', scope)).resolves.toBeUndefined();
-	});
-
-	test('only a successful change-password or admin set-password names a user', () => {
-		expect(changedPasswordUserId('/change-password', {}, { token: null, user: { id: 'user-budi' } })).toBe('user-budi');
-		expect(changedPasswordUserId('/admin/set-user-password', { userId: 'user-sari' }, { status: true })).toBe('user-sari');
-		expect(changedPasswordUserId('/change-password', {}, new Error('INVALID_PASSWORD'))).toBeNull();
-		expect(changedPasswordUserId('/sign-in/email', {}, { user: { id: 'user-budi' } })).toBeNull();
+	test('the resolver maps the investor row of a login', async () => {
+		const { service } = makeAccountService([{ ...INVESTOR_A, userId: 'user-budi' }]);
+		expect(await service.findByUserId('user-budi')).toEqual(INVESTOR_A);
+		expect(await service.findByUserId('user-ghost')).toBeNull();
 	});
 });
 
@@ -425,7 +234,6 @@ const ctxOf = (investorId: string, userId = 'user-budi'): InvestorPortalContext 
 	userId,
 	userEmail: 'budi@example.com',
 	userRole: 'investor',
-	deviceId: 'device-1',
 });
 
 const registerInvestor = (h: THarness, email: string) =>

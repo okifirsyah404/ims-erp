@@ -183,9 +183,6 @@ export const AUDIT_ACTIONS = [
 	'investor_fund.paid',
 	'loan_installment.paid',
 	'investor_export.performed',
-	// IV-9: a device trusted with an emailed code, or revoked by the investor.
-	'investor_device.verified',
-	'investor_device.revoked',
 	// --- ERP-0254 part B2: profit sharing, project-fund settlements and the
 	// yearly investor reports (vocabulary only, no DDL: `action` is text). ---
 	'profit_sharing_settings.updated',

@@ -14,7 +14,7 @@ import { queryClient } from '@/lib/query-client';
  * Resolves the token with the same public endpoint web-admin uses, refuses a
  * token whose type is not `investor`, then collects username, password and
  * phone. The claim response sets the session cookie; `/` then runs the
- * `_authed` guard, which sends a new device to `/verify-device` first.
+ * `_authed` guard and opens the dashboard.
  */
 export const Route = createFileRoute('/invite/$token')({
 	component: InviteClaimPage,

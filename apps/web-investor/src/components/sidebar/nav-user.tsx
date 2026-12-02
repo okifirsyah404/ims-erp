@@ -1,4 +1,4 @@
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
 import { LogOut, UserRound } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -15,6 +15,7 @@ import {
 import { useSidebar } from '@ims-erp/ui/components/sidebar';
 import { Skeleton } from '@ims-erp/ui/components/skeleton';
 import { authClient } from '@/lib/auth-client';
+import { portalAccountQueryOptions } from '@/lib/portal-api';
 import { revokeSession } from '@/lib/portal-guard';
 import LanguageSwitcher from '../language-switcher';
 import ThemeSwitcher from './theme-switcher';
@@ -29,11 +30,15 @@ function initials(name: string): string {
 /**
  * Account menu in the header: identity, theme, language (id/en) and sign-out,
  * the same layout as web-employee's. Identity comes from the Better Auth
- * session; the investor's own data lives on the profile page.
+ * session; the photo comes from `GET /me/account` (a presigned URL, shared
+ * with the profile page so a new photo shows at once). The profile page is
+ * opened from here; it is not in the sidebar.
  */
 export function NavUser() {
 	const { data: session, isPending } = authClient.useSession();
+	const account = useQuery(portalAccountQueryOptions);
 	const user = session?.user;
+	const image = account.data?.image ?? null;
 	const { isMobile } = useSidebar();
 	const router = useRouter();
 	const queryClient = useQueryClient();
@@ -60,7 +65,7 @@ export function NavUser() {
 					<Skeleton className='h-8 w-8 rounded-lg motion-reduce:animate-none' />
 				) : (
 					<Avatar className='h-8 w-8 rounded-lg'>
-						{user?.image && <AvatarImage src={user.image} alt={user.name} />}
+						{image && <AvatarImage src={image} alt={user?.name ?? ''} />}
 						<AvatarFallback className='rounded-lg'>{initials(user?.name ?? '')}</AvatarFallback>
 					</Avatar>
 				)}

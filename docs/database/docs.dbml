@@ -6266,31 +6266,6 @@ Table investor.reports {
   }
 }
 
-Table investor.trusted_devices {
-  id uuid [pk, default: `uuidv7()`]
-  investor_id uuid [not null]
-  token_hash text [not null, note: "SHA-256 of the random device token kept in the signed, httpOnly device cookie of apps/web-investor; the raw token is never stored."]
-  label varchar(200) [note: "Readable device description from the user agent, shown in the portal profile."]
-  verified_at bigint [not null, note: "When the investor entered the emailed code on this device."]
-  last_used_at bigint
-  expires_at bigint [not null, note: "verified_at + 30 days (ERP-0254 grill Q17)."]
-  revoked_at bigint
-  revoke_reason text [note: "investor (revoked in the profile), password_changed (password changed or reset: every device revoked) or deactivated (the owner deactivated the investor)."]
-  created_at bigint [not null]
-  updated_at bigint [not null]
-  deleted_at bigint
-  Note: "ERP-0254 (IV-9, grill Q16 option b): devices an investor verified with an emailed one-time code. The investor-portal guard serves no portal data until the device cookie matches a live, unexpired, unrevoked row of the session's investor. The code itself lives in Redis (5 minutes, hashed), not here. Owned by the investor module, so the auth schema is untouched."
-  Indexes {
-    token_hash [unique, name: 'trusted_devices_token_hash_uq', note: 'WHERE deleted_at IS NULL']
-    investor_id [name: 'trusted_devices_investor_id_idx']
-  }
-  Checks {
-    `expires_at > verified_at`
-    `revoke_reason IS NULL OR revoke_reason IN ('investor', 'password_changed', 'deactivated')`
-    `revoked_at IS NULL OR revoke_reason IS NOT NULL`
-  }
-}
-
 Table investor.code_numberings {
   deleted_at bigint
   id uuid [pk, default: `uuidv7()`]
@@ -6320,7 +6295,6 @@ Ref: investor.profit_sharing_lines.agreement_id > investor.agreements.id [delete
 Ref: investor.project_fund_settlements.agreement_id > investor.agreements.id [delete: restrict]
 Ref: investor.project_fund_settlements.investor_id > investor.investors.id [delete: restrict]
 Ref: investor.project_fund_settlements.period_id > investor.profit_sharing_periods.id [delete: restrict]
-Ref: investor.trusted_devices.investor_id > investor.investors.id [delete: restrict]
 
 // ---------------------------------------------------------------------------
 // MODULE: Document  (schema: document). Registry + issuance: business documents

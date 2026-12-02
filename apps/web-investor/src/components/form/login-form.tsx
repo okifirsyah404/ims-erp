@@ -7,6 +7,7 @@ import { Button } from '@ims-erp/ui/components/button';
 import { Card, CardContent } from '@ims-erp/ui/components/card';
 import { Field, FieldGroup, FieldLabel } from '@ims-erp/ui/components/field';
 import { Input } from '@ims-erp/ui/components/input';
+import heroImage from '@/assets/hero.png';
 import LanguageSwitcher from '@/components/language-switcher';
 import { PasswordInput } from '@/components/password-input';
 import { authClient } from '@/lib/auth-client';
@@ -115,14 +116,14 @@ export function LoginForm({
 							</Field>
 						</FieldGroup>
 					</form>
+					{/* The company's onboarding image, else the bundled hero (the panel
+					    was left empty when no onboarding image was set, ERP-0256). */}
 					<div className='relative hidden bg-muted md:block'>
-						{branding?.onboardingUrl ? (
-							<img
-								src={branding.onboardingUrl}
-								alt={appName}
-								className='absolute inset-0 h-full w-full object-cover dark:brightness-[0.2] dark:grayscale'
-							/>
-						) : null}
+						<img
+							src={branding?.onboardingUrl ?? heroImage}
+							alt={appName}
+							className='absolute inset-0 h-full w-full object-cover dark:brightness-[0.2] dark:grayscale'
+						/>
 					</div>
 				</CardContent>
 			</Card>

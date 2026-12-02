@@ -37,21 +37,34 @@ function LoginPage() {
 	const navigate = useNavigate({ from: Route.fullPath });
 	const search = Route.useSearch();
 	const { t } = useTranslation('auth');
-	// Read the refusal once, then clear it from the URL so a reload does not repeat it.
-	const [initialErrorKey] = useState(() => loginErrorKey(search.error));
-	const [portalDenial] = useState(() =>
-		search.error === 'portal-denied'
-			? {
-					title: i18nInstance.t('access.deniedTitle', { ns: 'investor' }),
-					message: i18nInstance.t('access.denied', { ns: 'investor' }),
-				}
-			: null,
-	);
+	// The refusal on `?error=` is kept in state, then cleared from the URL so a
+	// reload does not repeat it. It is captured on every change of the param,
+	// not only on mount: a sign-in refused by the `_authed` guard redirects to
+	// `/login?error=portal-denied` while this page is still mounted, and a
+	// mount-only read left that refusal without any message (ERP-0256).
+	const [refusal, setRefusal] = useState(() => ({ code: search.error, seq: 0 }));
+	// Adjust state while rendering when the param changes (React's "previous
+	// render" pattern), so the effect below only syncs the URL.
+	const [seenError, setSeenError] = useState(search.error);
+	if (search.error !== seenError) {
+		const code = search.error;
+		setSeenError(code);
+		if (code) setRefusal((current) => ({ code, seq: current.seq + 1 }));
+	}
 
 	useEffect(() => {
 		if (!search.error) return;
 		void navigate({ search: { redirect: search.redirect }, replace: true });
 	}, [search.error, search.redirect, navigate]);
+
+	const initialErrorKey = loginErrorKey(refusal.code);
+	const portalDenial =
+		refusal.code === 'portal-denied'
+			? {
+					title: i18nInstance.t('access.deniedTitle', { ns: 'investor' }),
+					message: i18nInstance.t('access.denied', { ns: 'investor' }),
+				}
+			: null;
 
 	return (
 		<div className='flex min-h-svh flex-col items-center justify-center bg-muted p-6 md:p-10'>
@@ -63,6 +76,8 @@ function LoginPage() {
 					</div>
 				) : null}
 				<LoginForm
+					// A new refusal remounts the form so its own message state starts from it.
+					key={refusal.seq}
 					initialError={initialErrorKey ? t(initialErrorKey) : null}
 					onSuccess={() => router.history.push(search.redirect ?? '/')}
 				/>

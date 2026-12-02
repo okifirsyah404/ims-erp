@@ -73,8 +73,7 @@ const EMPTY_POSITION = (investorId: string): TInvestorPosition => ({
  * the investor).
  *
  * Deactivation is refused while capital is left or a loan / project fund is
- * active; it revokes the portal sessions and the trusted devices
- * (`deactivated`). Reactivation is allowed.
+ * active; it revokes the portal sessions. Reactivation is allowed.
  */
 @injectable()
 export class InvestorService {
@@ -253,8 +252,7 @@ export class InvestorService {
 
 	/**
 	 * Decision 4: refused while capital is left or a loan / project fund is
-	 * active. Revokes the trusted devices in the same transaction and the
-	 * portal sessions after it.
+	 * active. Revokes the portal sessions after the commit.
 	 */
 	async deactivate(actor: TInvestorActor, id: string, reason: string): Promise<TInvestorDetail> {
 		const investor = await this.transactions.run(async (tx) => {
@@ -265,7 +263,6 @@ export class InvestorService {
 			if ((position?.capitalBalance ?? 0) > 0) throw new InvestorStateError('capitalBalance');
 			if ((await this.agreements.countActiveNonCapital(id, tx)) > 0) throw new InvestorStateError('activeAgreements');
 			await this.investors.update(id, { status: 'inactive' }, tx);
-			const devices = await this.investors.revokeTrustedDevices(id, 'deactivated', tx);
 			await this.audit.recordInTx(
 				{
 					actor: actorOf(actor),
@@ -273,7 +270,7 @@ export class InvestorService {
 					targetType: 'investor',
 					targetId: id,
 					organizationId: actor.organizationId,
-					meta: { code: current.code, reason, devicesRevoked: devices },
+					meta: { code: current.code, reason },
 				},
 				tx,
 			);

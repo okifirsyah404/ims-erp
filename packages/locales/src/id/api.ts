@@ -626,15 +626,11 @@ const api: Record<keyof typeof en, string> = {
 	'investor.report.notDraft': 'Hanya laporan draf yang bisa diubah atau diperbarui',
 	'investor.report.notPublished': 'Hanya laporan yang dipublikasikan yang bisa ditarik',
 	'investor.report.published': 'Laporan sudah dipublikasikan',
-	// ERP-0254 B3: guard portal investor, verifikasi perangkat dan ekspor.
+	// ERP-0254 B3: guard portal investor, foto profil dan ekspor.
 	'investor.portal.notInvestor': 'Portal investor hanya untuk akun investor',
 	'investor.portal.inactive': 'Akun investor Anda tidak aktif. Hubungi perusahaan.',
-	'investor.portal.deviceUnverified': 'Verifikasi dulu perangkat ini dengan kode yang dikirim ke email Anda',
 	'investor.portal.forbidden': 'Akun Anda tidak boleh melakukan ini di portal investor',
-	'investor.device.codeInvalid': 'Kode tidak benar (sisa {{attemptsLeft}} percobaan)',
-	'investor.device.codeExpired': 'Kode sudah kedaluwarsa atau habis dipakai. Minta kode baru.',
-	'investor.device.rateLimited': 'Kode baru saja dikirim. Tunggu {{seconds}} detik sebelum meminta kode lagi.',
-	'investor.device.notFound': 'Perangkat tepercaya tidak ditemukan',
+	'investor.portal.photoInvalid': 'Foto harus berupa gambar maksimal 2 MB',
 	'investor.export.unavailable': 'Cetak PDF belum disiapkan di server ini. Unduh file Excel saja.',
 	'investor.export.title': 'Laporan investor {{year}}',
 	'investor.export.printedAt': 'Dicetak {{date}}',

@@ -11,8 +11,6 @@ import { queryClient } from '@/lib/query-client';
  * 1. No session → `/login` (the original URL travels in `redirect`).
  * 2. Session, but `GET /me/status` refuses it (not an active investor) → the
  *    session is revoked and `/login?error=portal-denied` explains why.
- * 3. Active investor on an untrusted device (IV-9) → `/verify-device`, which
- *    returns to the original URL after the code is accepted.
  */
 export const Route = createFileRoute('/_authed')({
 	beforeLoad: async ({ location }) => {
@@ -24,9 +22,6 @@ export const Route = createFileRoute('/_authed')({
 			const entry = await canEnterPortal(queryClient);
 			if (entry.kind === 'denied') {
 				throw redirect({ to: '/login', search: { error: 'portal-denied', redirect: undefined } });
-			}
-			if (entry.kind === 'verify-device') {
-				throw redirect({ to: '/verify-device', search: { redirect: location.href } });
 			}
 			return { session: data, investor: entry.status.investor };
 		} catch (error) {

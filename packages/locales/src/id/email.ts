@@ -90,13 +90,6 @@ const email = {
 	'investorFund.action': 'Buka portal investor',
 	'investorFund.fallback': 'Jika tombol tidak berfungsi, salin dan tempel tautan ini ke peramban Anda:',
 
-	// ERP-0254 (IV-9): kode yang mempercayai perangkat baru di portal investor.
-	'investorDeviceCode.subject': '{{code}} adalah kode perangkat portal investor {{app}} Anda',
-	'investorDeviceCode.greeting': 'Hai {{name}},',
-	'investorDeviceCode.body': 'Gunakan kode ini untuk memverifikasi perangkat baru di portal investor {{app}}.',
-	'investorDeviceCode.expiry':
-		'Kode berlaku 5 menit. Jika Anda tidak baru saja masuk, segera ganti kata sandi Anda.',
-
 	'footer.noReply':
 		'Ini pesan otomatis dari {{app}}; balasan ke alamat ini tidak dipantau.',
 } as const;

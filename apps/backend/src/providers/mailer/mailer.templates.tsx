@@ -243,27 +243,6 @@ export async function renderInvestorInvitationEmail({
 	return { subject: t(language, 'email:investorInvitation.subject', { app }), html, text };
 }
 
-/** Investor-portal device code (ERP-0254, IV-9): 8 digits, 5 minutes. */
-export async function renderInvestorDeviceCodeEmail({
-	name,
-	code,
-	language = DEFAULT_LANGUAGE,
-}: {
-	name: string;
-	code: string;
-	language?: LanguageCode;
-}): Promise<Omit<MailPayload, 'to'>> {
-	const app = await appName();
-	const texts = {
-		greeting: t(language, 'email:investorDeviceCode.greeting', { name }),
-		body: t(language, 'email:investorDeviceCode.body', { app }),
-		expiry: t(language, 'email:investorDeviceCode.expiry'),
-		footer: t(language, 'email:footer.noReply', { app }),
-	};
-	const { html, text } = await renderEmail(<CodeEmail code={code} texts={texts} />);
-	return { subject: t(language, 'email:investorDeviceCode.subject', { app, code }), html, text };
-}
-
 /** The investor fund decisions an email is sent for (ERP-0254, decision 16). */
 export type TInvestorFundDecision = 'received' | 'rejected' | 'approved' | 'paid';
 

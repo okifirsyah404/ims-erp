@@ -10,7 +10,6 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AuthedRouteImport } from './routes/_authed'
-import { Route as VerifyDeviceRouteImport } from './routes/verify-device'
 import { Route as AuthedIndexRouteImport } from './routes/_authed.index'
 import { Route as AuthedProfileRouteImport } from './routes/_authed.profile'
 import { Route as AuthedReportsRouteImport } from './routes/_authed.reports'
@@ -22,11 +21,6 @@ import { Route as ResetPasswordIndexRouteImport } from './routes/reset-password/
 
 const AuthedRoute = AuthedRouteImport.update({
   id: '/_authed',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const VerifyDeviceRoute = VerifyDeviceRouteImport.update({
-  id: '/verify-device',
-  path: '/verify-device',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthedIndexRoute = AuthedIndexRouteImport.update({
@@ -72,7 +66,6 @@ const ResetPasswordIndexRoute = ResetPasswordIndexRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof AuthedIndexRoute
-  '/verify-device': typeof VerifyDeviceRoute
   '/profile': typeof AuthedProfileRoute
   '/reports': typeof AuthedReportsRoute
   '/requests': typeof AuthedRequestsRoute
@@ -82,7 +75,6 @@ export interface FileRoutesByFullPath {
   '/reset-password/': typeof ResetPasswordIndexRoute
 }
 export interface FileRoutesByTo {
-  '/verify-device': typeof VerifyDeviceRoute
   '/profile': typeof AuthedProfileRoute
   '/reports': typeof AuthedReportsRoute
   '/requests': typeof AuthedRequestsRoute
@@ -95,7 +87,6 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_authed': typeof AuthedRouteWithChildren
-  '/verify-device': typeof VerifyDeviceRoute
   '/_authed/profile': typeof AuthedProfileRoute
   '/_authed/reports': typeof AuthedReportsRoute
   '/_authed/requests': typeof AuthedRequestsRoute
@@ -109,7 +100,6 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
-    | '/verify-device'
     | '/profile'
     | '/reports'
     | '/requests'
@@ -119,7 +109,6 @@ export interface FileRouteTypes {
     | '/reset-password/'
   fileRoutesByTo: FileRoutesByTo
   to:
-    | '/verify-device'
     | '/profile'
     | '/reports'
     | '/requests'
@@ -131,7 +120,6 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/_authed'
-    | '/verify-device'
     | '/_authed/profile'
     | '/_authed/reports'
     | '/_authed/requests'
@@ -144,7 +132,6 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   AuthedRoute: typeof AuthedRouteWithChildren
-  VerifyDeviceRoute: typeof VerifyDeviceRoute
   InviteTokenRoute: typeof InviteTokenRoute
   ForgotPasswordIndexRoute: typeof ForgotPasswordIndexRoute
   LoginIndexRoute: typeof LoginIndexRoute
@@ -158,13 +145,6 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof AuthedRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/verify-device': {
-      id: '/verify-device'
-      path: '/verify-device'
-      fullPath: '/verify-device'
-      preLoaderRoute: typeof VerifyDeviceRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authed/': {
@@ -245,7 +225,6 @@ const AuthedRouteWithChildren =
 
 const rootRouteChildren: RootRouteChildren = {
   AuthedRoute: AuthedRouteWithChildren,
-  VerifyDeviceRoute: VerifyDeviceRoute,
   InviteTokenRoute: InviteTokenRoute,
   ForgotPasswordIndexRoute: ForgotPasswordIndexRoute,
   LoginIndexRoute: LoginIndexRoute,

@@ -38,7 +38,7 @@ Dividen (3-4000)**.
 | IV-16 | **Dana per proyek** = **% margin proyek per perjanjian** (`margin_share_bps`), dihitung saat proyek selesai; aturan margin rinci tetap dikonfirmasi Aqim di M11-6 (G13) |
 | IV-17 | **Letak data:** schema baru `investor` (ADR-0033), **tanpa `organization_id`** (satu perusahaan, G5, G16) |
 | IV-18 | **Akun** (usulan, dicek Bella): 3-1000 Modal Disetor, 2-2200 Utang Pinjaman Investor, 2-2300 Dana Investor Proyek, 8-4000 Beban Imbal Pinjaman Investor, 5-1600 Bagi Hasil Dana Proyek, 3-4000 Prive dan Dividen lewat 2-1900 Utang Bagi Hasil (G18) |
-| IV-9 | **Login portal investor:** didaftarkan Aqim → **undangan email** → investor membuat **kata sandi**; **kode verifikasi email** setiap masuk dari perangkat baru (2 langkah) |
+| IV-9 | **Login portal investor:** didaftarkan Aqim → **undangan email** → investor membuat **kata sandi**; **kode verifikasi email** setiap masuk dari perangkat baru (2 langkah). **Diubah 2/12 (ERP-0256): verifikasi perangkat dibatalkan, investor masuk dengan nama pengguna/email + kata sandi saja.** |
 | IV-10 | **Dasbor investor satu halaman, gaya analitik, terinci, bisa diekspor Excel dan PDF** (bagian 3a) |
 | IV-6 | **Portal investor** (`apps/web-investor`): investor melihat **setoran dan saldo modal/pinjaman miliknya** (riwayat, sisa pinjaman, jadwal angsuran), **bagi hasil dan pembayarannya**, **laporan ringkas perusahaan** yang dipublikasikan Aqim (bukan buku besar), dan **hasil proyek yang ia danai** (nilai kontrak, biaya, margin, bagiannya) |
 

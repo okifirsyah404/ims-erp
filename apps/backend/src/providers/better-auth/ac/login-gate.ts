@@ -117,7 +117,7 @@ export function requestOrigin(headers: Headers | undefined): string | null {
  * account holding the app role `investor`. The session gets no organization;
  * web-admin keeps refusing it on every request (`sessionGuard` re-runs the
  * gate) and web-employee refuses the `investor` app role. The portal guard
- * then requires a live, active investor row and a trusted device.
+ * then requires a live, active investor row.
  *
  * @param input.origin - {@link requestOrigin} of the sign-in request
  * @param input.investorOrigins - Origins of web-investor (configured URL, dev server)

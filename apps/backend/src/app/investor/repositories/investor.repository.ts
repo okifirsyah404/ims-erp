@@ -7,8 +7,6 @@ import {
 	type InvestorStatus,
 	type TInvestorInsert,
 	type TInvestorSelect,
-	type TrustedDeviceRevokeReason,
-	trustedDevices,
 } from '@drizzle/schemas/investor.schema';
 import type { TTx } from '@drizzle/types';
 import type { TPaginationRequest, TPaginationResult } from '@ims-erp/common';
@@ -184,21 +182,5 @@ export class InvestorRepository implements IInvestorRepository {
 		for (const row of projectFunds) of(row.investorId).projectFundActive = toNumber(row.total);
 		for (const row of loans) of(row.investorId).loanOutstanding = toNumber(row.total);
 		return [...positions.values()];
-	}
-
-	async revokeTrustedDevices(investorId: string, reason: TrustedDeviceRevokeReason, tx?: TTx): Promise<number> {
-		const now = new Date();
-		const rows = await this.db(tx)
-			.update(trustedDevices)
-			.set({ revokedAt: now, revokeReason: reason, updatedAt: now })
-			.where(
-				and(
-					eq(trustedDevices.investorId, investorId),
-					isNull(trustedDevices.revokedAt),
-					isNull(trustedDevices.deletedAt),
-				),
-			)
-			.returning({ id: trustedDevices.id });
-		return rows.length;
 	}
 }
