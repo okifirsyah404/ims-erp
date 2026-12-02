@@ -54,6 +54,8 @@ import { useActiveOrganizationId } from '@/lib/use-active-organization';
 import { organizationQueryOptions } from '@/lib/organization-api';
 import { usePermission, usePermissionState } from '@/lib/use-permission';
 
+import { InvestorDashboardCard } from '@/components/investor/investor-dashboard-card';
+
 import { CashFlowChartCard, CashFlowKpis } from './cash-flow-summary';
 import {
 	DashboardSection,
@@ -93,6 +95,8 @@ function useDashboardAccess() {
 		license: usePermissionState('license.read'),
 		quotation: usePermissionState('quotation.read'),
 		organization: usePermissionState('organization.read'),
+		// ERP-0254: owner card of the investor module (decision 17).
+		investor: usePermissionState('investor.read'),
 	};
 	const isPending = Object.values(checks).some((check) => check.isPending);
 	const can = Object.fromEntries(
@@ -144,7 +148,7 @@ export function DashboardPage() {
 		);
 	}
 
-	const showFinance = can.cash || can.profit;
+	const showFinance = can.cash || can.profit || can.investor;
 	const showOperations = can.invoice || can.product || can.project || can.license || can.quotation;
 	const quickLinks = QUICK_LINKS.filter((link) => can[link.access]);
 	const showActivity = can.invoice || quickLinks.length > 0;
@@ -189,6 +193,7 @@ export function DashboardPage() {
 										range={{ from: window.currentFrom, to: today }}
 									/>
 								)}
+								{can.investor && <InvestorDashboardCard organizationId={organizationId} />}
 							</div>
 						</DashboardSection>
 					)}

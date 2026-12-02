@@ -159,6 +159,8 @@ export function loadEnvConfig(
 			url: process.env.APP_URL || null,
 			webUrl: process.env.APP_WEB_URL || null,
 			portalUrl: process.env.PORTAL_URL || null,
+			// ERP-0254: investor invitation links open the investor portal.
+			investorWebUrl: process.env.INVESTOR_WEB_URL || null,
 			logLevel: process.env.APP_LOG_LEVEL || null,
 			// Allowlist of credentialed CORS origins, loaded from the
 			// gitignored `cors.json` (template: `cors.example.json`). Null =
@@ -283,6 +285,8 @@ export function loadEnvConfig(
 			payrollCron: process.env.SCHEDULER_PAYROLL_CRON ?? '0 1 * * *',
 			// B-44 (LK-3): the evening daily-report reminder, 16:00 Jakarta.
 			workReportReminderCron: process.env.SCHEDULER_WORK_REPORT_REMINDER_CRON ?? '0 16 * * *',
+			// ERP-0254: investor installment reminders (H-7, H-0), 08:00 Jakarta.
+			investorInstallmentDueCron: process.env.SCHEDULER_INVESTOR_INSTALLMENT_DUE_CRON ?? '0 8 * * *',
 			// B-35: the morning reminder for project tasks due tomorrow, 07:00 Jakarta.
 			projectTaskDueCron: process.env.SCHEDULER_PROJECT_TASK_DUE_CRON ?? '0 7 * * *',
 			guestPiiRetentionMonths:

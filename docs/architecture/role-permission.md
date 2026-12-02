@@ -134,7 +134,7 @@ elsewhere and are not in the table:
 | `freelancer` | Freelancer | Pekerja Lepas | 8 |
 | `purchasing` | Purchasing | Pembelian | 12 |
 | `warehouse` | Warehouse | Gudang | 11 |
-| `finance` | Finance | Keuangan | 36 |
+| `finance` | Finance | Keuangan | 40 |
 | `hr` | Human Resource | Sumber Daya Manusia | 16 |
 | `customer_service` | Customer Service | Layanan Pelanggan | 12 |
 | `marketing` | Marketing | Pemasaran | 12 |
@@ -432,7 +432,11 @@ Each role is a closed grant set from `erpRoleGrants`; a member holding several r
 | `stock` | read |
 | `license` | read |
 | `investor` | read |
-| `investor_report` | read, create, publish, export |
+| `capital_deposit` | read, post |
+| `capital_commitment` | read |
+| `profit_distribution` | read, pay |
+| `fund_allocation` | read |
+| `investor_report` | read |
 | `document` | read, download, signature_read, signature_sign, signature_request |
 | `self_service` | read_profile, update_profile, read_attendance, read_payslip, request_leave |
 
@@ -510,7 +514,7 @@ App roles live on `user.role` and grant **no** organization permission; they onl
 
 | Resource | Actions |
 | --- | --- |
-| `investor_portal` | read_commitment, read_deposit, read_allocation, read_distribution, read_report |
+| `investor_portal` | read_commitment, read_deposit, read_allocation, read_distribution, read_report, request_deposit, request_withdrawal |
 
 ### `customer`
 
@@ -520,7 +524,7 @@ App roles live on `user.role` and grant **no** organization permission; they onl
 
 ## Endpoints
 
-886 routes across 22 modules, read from `apps/backend/src/app/*/controllers` and the shared code-numbering controller. 0 route(s) could not be resolved statically.
+944 routes across 23 modules, read from `apps/backend/src/app/*/controllers` and the shared code-numbering controller. 0 route(s) could not be resolved statically.
 
 Columns: **Guard** is the check the route opts into; **Requirement** is every `resource:action` it needs (ALL must pass);
 **Who** lists the organization roles whose grants satisfy it (`owner` holds every ERP statement except `warehouse:*`, which is app-admin-only).
@@ -1057,6 +1061,69 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | GET | `/stock/project-options` | org member + permission | `stock:issue` | `owner`, `warehouse` |
 | POST | `/stock/receipts` | org member + permission | `stock:receive` | `owner`, `warehouse` |
 | GET | `/stock/valuation` | org member + permission | `stock:read` `product:read_cost` | `owner`, `purchasing`, `finance` |
+
+### investor
+
+| Method | Path | Guard | Requirement | Who |
+| --- | --- | --- | --- | --- |
+| GET | `/investors` | org member + permission | `investor:read` | `owner`, `finance` |
+| POST | `/investors` | org member + permission | `investor:create` | `owner` |
+| GET | `/investors/:id` | org member + permission | `investor:read` | `owner`, `finance` |
+| PATCH | `/investors/:id` | org member + permission | `investor:update` | `owner` |
+| POST | `/investors/:id/activate` | org member + permission | `investor:archive` | `owner` |
+| POST | `/investors/:id/deactivate` | org member + permission | `investor:archive` | `owner` |
+| DELETE | `/investors/:id/invitation` | org member + permission | `investor:update` | `owner` |
+| POST | `/investors/:id/invitation` | org member + permission | `investor:update` | `owner` |
+| GET | `/investors/agreements` | org member + permission | `capital_commitment:read` | `owner`, `finance` |
+| POST | `/investors/agreements` | org member + permission | `capital_commitment:create` | `owner` |
+| POST | `/investors/agreements/:id/activate` | org member + permission | `capital_commitment:approve` | `owner` |
+| POST | `/investors/agreements/:id/cancel` | org member + permission | `capital_commitment:approve` | `owner` |
+| GET | `/investors/agreements/:id/installments` | org member + permission | `capital_commitment:read` | `owner`, `finance` |
+| POST | `/investors/agreements/preview-schedule` | org member + permission | `capital_commitment:create` | `owner` |
+| GET | `/investors/funds` | org member + permission | `capital_deposit:read` | `owner`, `finance` |
+| POST | `/investors/funds` | org member + permission | `capital_deposit:create` | `owner` |
+| POST | `/investors/funds/:id/approve` | org member + permission | `capital_deposit:verify` | `owner` |
+| POST | `/investors/funds/:id/pay` | org member + permission | `capital_deposit:post` | `owner`, `finance` |
+| POST | `/investors/funds/:id/reject` | org member + permission | `capital_deposit:verify` | `owner` |
+| POST | `/investors/installments/:id/pay` | org member + permission | `capital_deposit:post` | `owner`, `finance` |
+| GET | `/investors/payables` | org member + permission | `capital_deposit:read` | `owner`, `finance` |
+| POST | `/investors/portal/v1/device/challenge` | investor portal session (no trusted device needed) | - | `investor` app role |
+| POST | `/investors/portal/v1/device/verify` | investor portal session (no trusted device needed) | - | `investor` app role |
+| GET | `/investors/portal/v1/me` | investor portal session + trusted device | - | `investor` app role |
+| GET | `/investors/portal/v1/me/dashboard` | investor portal session + trusted device | `investor_portal:read_commitment` `investor_portal:read_distribution` | `investor` app role (investor_portal:read_commitment, investor_portal:read_distribution) |
+| GET | `/investors/portal/v1/me/devices` | investor portal session + trusted device | - | `investor` app role |
+| DELETE | `/investors/portal/v1/me/devices/:id` | investor portal session + trusted device | - | `investor` app role |
+| GET | `/investors/portal/v1/me/export.pdf` | investor portal session + trusted device | `investor_portal:read_commitment` `investor_portal:read_distribution` | `investor` app role (investor_portal:read_commitment, investor_portal:read_distribution) |
+| GET | `/investors/portal/v1/me/export.xlsx` | investor portal session + trusted device | `investor_portal:read_commitment` `investor_portal:read_distribution` | `investor` app role (investor_portal:read_commitment, investor_portal:read_distribution) |
+| GET | `/investors/portal/v1/me/funds` | investor portal session + trusted device | `investor_portal:read_deposit` | `investor` app role (investor_portal:read_deposit) |
+| POST | `/investors/portal/v1/me/funds` | investor portal session + trusted device | - | `investor` app role |
+| POST | `/investors/portal/v1/me/funds/:id/cancel` | investor portal session + trusted device | `investor_portal:read_deposit` | `investor` app role (investor_portal:read_deposit) |
+| GET | `/investors/portal/v1/me/reports` | investor portal session + trusted device | `investor_portal:read_report` | `investor` app role (investor_portal:read_report) |
+| GET | `/investors/portal/v1/me/status` | investor portal session (no trusted device needed) | - | `investor` app role |
+| GET | `/investors/profit-sharing/lines` | org member + permission | `profit_distribution:read` | `owner`, `finance` |
+| POST | `/investors/profit-sharing/lines/:id/pay` | org member + permission | `profit_distribution:pay` | `owner`, `finance` |
+| GET | `/investors/profit-sharing/periods` | org member + permission | `profit_distribution:read` | `owner`, `finance` |
+| POST | `/investors/profit-sharing/periods` | org member + permission | `profit_distribution:calculate` | `owner` |
+| GET | `/investors/profit-sharing/periods/:id` | org member + permission | `profit_distribution:read` | `owner`, `finance` |
+| POST | `/investors/profit-sharing/periods/:id/approve` | org member + permission | `profit_distribution:approve` | `owner` |
+| POST | `/investors/profit-sharing/periods/:id/cancel` | org member + permission | `profit_distribution:approve` | `owner` |
+| POST | `/investors/profit-sharing/periods/:id/publish` | org member + permission | `profit_distribution:approve` | `owner` |
+| POST | `/investors/profit-sharing/periods/:id/recalculate` | org member + permission | `profit_distribution:calculate` | `owner` |
+| GET | `/investors/profit-sharing/periods/available` | org member + permission | `profit_distribution:read` | `owner`, `finance` |
+| GET | `/investors/profit-sharing/settings` | org member + permission | `profit_distribution:read` | `owner`, `finance` |
+| POST | `/investors/profit-sharing/settings` | org member + permission | `profit_distribution:calculate` | `owner` |
+| GET | `/investors/project-settlements` | org member + permission | `fund_allocation:read` | `owner`, `finance` |
+| POST | `/investors/project-settlements` | org member + permission | `fund_allocation:create` | `owner` |
+| POST | `/investors/project-settlements/:id/approve` | org member + permission | `fund_allocation:approve` | `owner` |
+| POST | `/investors/project-settlements/:id/cancel` | org member + permission | `fund_allocation:approve` | `owner` |
+| POST | `/investors/project-settlements/:id/pay` | org member + permission | `profit_distribution:pay` | `owner`, `finance` |
+| GET | `/investors/project-settlements/ready` | org member + permission | `fund_allocation:read` | `owner`, `finance` |
+| GET | `/investors/reports` | org member + permission | `investor_report:read` | `owner`, `finance` |
+| POST | `/investors/reports` | org member + permission | `investor_report:create` | `owner` |
+| PATCH | `/investors/reports/:id` | org member + permission | `investor_report:create` | `owner` |
+| POST | `/investors/reports/:id/publish` | org member + permission | `investor_report:publish` | `owner` |
+| POST | `/investors/reports/:id/withdraw` | org member + permission | `investor_report:publish` | `owner` |
+| GET | `/investors/summary` | org member + permission | `investor:read` | `owner`, `finance` |
 
 ### location
 

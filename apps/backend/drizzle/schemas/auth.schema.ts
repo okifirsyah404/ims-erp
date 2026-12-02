@@ -272,9 +272,12 @@ export const apikeys = authSchema.table(
 
 /**
  * Invitation kind. `app` = application-admin invite (no organization),
- * `org` = organization admin/HR invite (role + organization attached).
+ * `org` = organization admin/HR invite (role + organization attached),
+ * `investor` = investor portal invite (ADR-0033 G19, ERP-0254: no organization
+ * role; the link opens apps/web-investor and the claim grants the app role
+ * `investor`).
  */
-export const USER_INVITATION_TYPES = ['app', 'org'] as const;
+export const USER_INVITATION_TYPES = ['app', 'org', 'investor'] as const;
 export type UserInvitationType = (typeof USER_INVITATION_TYPES)[number];
 
 /**

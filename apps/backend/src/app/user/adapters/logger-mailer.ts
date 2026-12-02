@@ -3,6 +3,7 @@ import type {
 	IInvitationMailer,
 	TInviteEmailPayload,
 } from '../contracts/invitation-mailer.gateway.interface';
+import { invitationClaimUrl } from './invitation-link';
 
 /**
  * Logger-backed mailer port implementation. Development stand-in for the
@@ -13,17 +14,17 @@ import type {
  */
 export class LoggerInvitationMailer implements IInvitationMailer {
 	async sendInvite(payload: TInviteEmailPayload): Promise<void> {
-		const { url: appUrl } = (
-			await import('@config/providers/config')
-		).appConfig.app;
+		const app = (await import('@config/providers/config')).appConfig.app;
 		pinoLogger.info(
 			{
 				to: payload.to,
 				name: payload.name,
+				type: payload.type,
 				organization: payload.organizationName,
 				role: payload.roleName,
 				expiresAt: payload.expiresAt.toISOString(),
-				claimUrl: `${appUrl ?? ''}/invite/${payload.token}`,
+				// ERP-0254: investor invites open the investor portal.
+				claimUrl: invitationClaimUrl(payload.type, payload.token, app),
 				// Dev convenience: the raw token is only recoverable from logs
 				// while SMTP is not configured (locked decision D11).
 				token: payload.token,

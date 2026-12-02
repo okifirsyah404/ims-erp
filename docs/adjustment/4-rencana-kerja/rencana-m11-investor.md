@@ -2,7 +2,15 @@
 
 Disusun 2026-12-02. Kembali ke [catatan penyesuaian](../README.md).
 
-**Status: rencana, belum dikerjakan.** Dasar sudah ada di `main` setelah PR
+**Status (2/12, ERP-0254):** dikerjakan dalam **satu PR** (grill Q3), bukan 6 PR,
+di branch `feat/erp-0254-m11-investor-portal` di atas branch M11-4. Keputusan
+grill Q1–Q29 ada di ADR-0033 bagian "Implementation decisions"; R-4 dijawab
+(opsi b, tabel `investor.trusted_devices`), R-7 dijawab (`finance` untuk
+web-admin, `investor` untuk portal); R-1, R-2, R-3, R-5, R-6, R-8 dikerjakan
+dengan usulan dan tetap terbuka. Bagian dana proyek tidak dikurangkan lagi dari
+dasar bagi hasil (Q29). Teks rencana di bawah dibiarkan sebagai acuan desain.
+
+**Status awal: rencana, belum dikerjakan.** Dasar sudah ada di `main` setelah PR
 M11-4 (ERP-0248): ADR-0033, schema `investor` (10 tabel), akun dan peran
 posting, seeder Budi + Sari, helper jadwal pinjaman. Rencana ini memecah
 M11-5, M11-6, dan M11-7 di [`peta-kode-oki.md`](../5-pengerjaan/peta-kode-oki.md)
@@ -304,3 +312,53 @@ locale parity, `validate-dbml` bila skema, `role-permission.md` bila rute.
 | R-6 | Apakah investor boleh membatalkan request sendiri (usulan: ya, selama Diajukan) dan batas penarikan per periode | Aqim | PR 1 |
 | R-7 | Namespace locale: `finance` atau `investor` untuk web-admin | grill PR 2 | PR 2 |
 | R-8 | Isi laporan ringkas yang dipublikasikan (M11-4-O8) | Aqim | PR 4 |
+
+## 10. Catatan terbuka setelah ERP-0254 (2/12)
+
+Kode M11-5–M11-7 sudah dibangun dan di-push
+(`feat/erp-0254-m11-investor-portal`, 4 commit, di atas branch M11-4). Butir
+di bawah belum selesai. Status: **terbuka** kecuali disebut lain. Rincian per
+tugas juga ada di bagian "Butir terbuka" file UAT
+[`M11-5`](../5-pengerjaan/uat/M11-5.md), [`M11-6`](../5-pengerjaan/uat/M11-6.md),
+[`M11-7`](../5-pengerjaan/uat/M11-7.md).
+
+### 10.1 Keputusan orang (kode sudah memakai usulan)
+
+| No | Butir | Kepada | Yang dibangun sekarang | Letak kode bila berubah |
+|---|---|---|---|---|
+| T-1 (R-1) | Akun investor: 2-2200 Utang Pinjaman Investor, 2-2300 Dana Proyek Investor, 5-1600 Bagi Hasil Dana Proyek, 8-4000 Beban Imbal Pinjaman Investor; dipakai bersama 3-1000, 3-4000, 2-1900 | Bella | Akun dan aturan posting di-seed; bisa dipetakan ulang dari halaman aturan posting tanpa ubah kode | `apps/backend/src/app/finance/constants/posting-roles.ts` (`DEFAULT_POSTING_RULE_CODES`), seeder bagan akun |
+| T-2 (R-3) | Aturan margin dana proyek | Aqim | Sementara: nilai kontrak − biaya proyek yang tidak di-void, hanya proyek `closed`; margin ≤ 0 → bagian 0, pokok tetap kembali | `ProjectLookupService.projectMargin`, `IProjectRepository.costTotal` |
+| T-3 | Tinjauan kode `projectMargin` (modul project milik Dafrin) | Dafrin | Ditambahkan oleh PR ini dengan test di `project.service.test.ts` | `apps/backend/src/app/project/services/project-lookup.service.ts`, `repositories/project.repository.ts` |
+| T-4 (R-6) | Batal request dan batas penarikan | Aqim | Investor boleh batal selama Diajukan; tanpa batas selain saldo modal − penarikan yang masih Diajukan/Disetujui | `InvestorFundService` (`requestFromPortal`, `cancelByInvestor`) |
+| T-5 | Definisi kartu imbal hasil % di dasbor portal | Aqim | (bagi hasil periode terbit + imbal pinjaman dibayar + bagian dana proyek dibayar) ÷ total uang yang pernah diterima × 100; perubahan vs tahun lalu = imbal tahun ini dibanding tahun lalu, `null` bila tak ada dasar | `apps/backend/src/app/investor/utils/portal-figures.ts` |
+| T-6 (R-2) | Angka asli pengaturan bagi hasil | Aqim | Seed demo: kuartalan, pool 30%, cadangan 10%, kas minimum Rp 50.000.000 (diisi ulang Aqim lewat halaman Pengaturan bagi hasil) | data, bukan kode |
+| T-7 (R-8) | Isi laporan ringkas tahunan | Aqim | Minimal: pendapatan, laba setelah pajak, bagi hasil tahun itu (`reports.profit_shared`), catatan Pemilik | `InvestorReportService` |
+| T-8 (R-5) | Domain portal investor di server uji/produksi | Aqim (X-7) | Env `INVESTOR_WEB_URL` (dev `http://localhost:5175`), masuk CORS dan `trustedOrigins`; compose memakai port 8082 | `.env` server, `cors.json` |
+| T-9 | Hak role Keuangan untuk laporan investor turun ke baca saja (sebelumnya buat/terbitkan/ekspor, P7-4) | Aqim | Mengikuti IV-6: terbitkan hanya Pemilik | `packages/common/src/authorization/erp-permissions.ts` (grant `finance`) |
+
+### 10.2 Pekerjaan teknis yang belum dikerjakan
+
+| No | Butir | Usulan | Catatan |
+|---|---|---|---|
+| T-10 | Nomor ERP-0248 milik M11-4 bentrok dengan PR #257 (sudah merge) | Beri M11-4 nomor baru (berikutnya yang bebas, sekarang ERP-0255) lewat commit dokumen di branch M11-4 (backlog, progress, features, peta kode, UAT, ADR), tanpa menulis ulang riwayat; nama folder migrasi `20261201222939_erp0248_investor_schema` tetap (nama historis, mengganti nama merusak database yang sudah migrasi); lalu rebase branch ERP-0254 | Perlu persetujuan pengguna |
+| T-11 | Urutan PR | Buka PR M11-4 dulu (tinjauan menutup M11-4-O1 ADR-0033 dan O3 `percentOf`); setelah merge, rebase `feat/erp-0254-m11-investor-portal` ke `main` dan buka PR-nya | Tautan: `https://github.com/okifirsyah404/ims-erp/pull/new/feat/erp-0254-m11-investor-portal` |
+| T-12 | Data contoh bagi hasil di seeder | Kuartal Jul–Sep 2026: jurnal pendapatan/beban contoh, bulan dikunci, satu periode dihitung lewat service asli (draf), satu laporan ringkas 2026 draf | Tanpa ini halaman bagi hasil dan bagian bagi hasil di portal kosong pada data seed |
+| T-13 | Unggah bukti transfer dari web-admin | Endpoint admin yang menyimpan dokumen seperti portal (`investor_transfer_proof`), dipakai di form modal awal, aktifkan perjanjian, setoran Pemilik, setujui request | Opsional; bukti dari portal sudah tersimpan dan tampil |
+| T-14 | Pembersihan lingkungan uji | Hapus database `ims_erp_scratch_m11p` di container Postgres lokal dan container `ims-erp-scratch-redis` | Docker berhenti merespons saat akhir sesi 2/12 |
+
+### 10.3 Uji yang belum dijalankan
+
+| No | Butir | Catatan |
+|---|---|---|
+| T-15 | UAT browser M11-5 (layar investor, request, pembayaran), M11-6 (hitung → setujui → publikasi → bayar), M11-7 (email Mailpit → klaim di web-investor → masuk → kode perangkat → dasbor → ekspor) | Tidak dijalankan atas permintaan pengguna; semua langkah otomatis Valid |
+| T-16 | PDF ekspor portal dengan Chromium sungguhan | Tanpa Chromium endpoint PDF menjawab 503 (`investor.export.unavailable`); Excel selalu jalan |
+
+### 10.4 Dicatat, tidak perlu tindakan
+
+- Jurnal investor tetap `source_module = finance` (`source_type` investor), karena
+  `JOURNAL_SOURCE_MODULES` tidak diperlebar (ADR-0033).
+- Rute `POST /investors/portal/v1/me/funds` memeriksa hak (`request_deposit` /
+  `request_withdrawal`) di handler menurut arah, sehingga `role-permission.md`
+  tidak menampilkan hak pada baris itu.
+- Bagian dana proyek pada periode bagi hasil hanya keterangan (Q29): sudah
+  termasuk di laba lewat beban 5-1600.

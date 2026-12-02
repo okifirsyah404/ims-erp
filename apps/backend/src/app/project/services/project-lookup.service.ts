@@ -17,7 +17,10 @@ export class ProjectLookupService {
 		@inject(PROJECT_REPOSITORY_TOKEN)
 		private readonly projects: Pick<IProjectRepository, 'findLiveBySalesOrder' | 'findById' | 'paginate'> &
 			Partial<
-				Pick<IProjectRepository, 'tasksDoneBy' | 'hasActiveTask' | 'hasTaskInProject' | 'activeTaskProjects' | 'addCost' | 'voidLaborCostsByJournal'>
+				Pick<
+					IProjectRepository,
+					'tasksDoneBy' | 'hasActiveTask' | 'hasTaskInProject' | 'activeTaskProjects' | 'addCost' | 'voidLaborCostsByJournal' | 'costTotal'
+				>
 			>,
 		/** ERP-0149: licence renewals for finance's cash forecast; optional for older tests. */
 		@inject(LICENSING_REPOSITORY_TOKEN)
@@ -182,6 +185,38 @@ export class ProjectLookupService {
 	/** One project without caller visibility (After-Sales validates ticket links). */
 	getProject(id: string): Promise<TProjectSelect | null> {
 		return this.projects.findById(id);
+	}
+
+	/**
+	 * ERP-0254 (G13, R-3 provisional): the margin of a project for an investor
+	 * project-fund settlement: contract value minus the sum of its non-voided
+	 * costs. Investor only settles a `closed` project, so the status comes
+	 * along; a margin ≤ 0 means no share. `null` when the project is unknown.
+	 * No caller visibility.
+	 */
+	async projectMargin(projectId: string): Promise<{
+		projectId: string;
+		code: string;
+		title: string;
+		status: TProjectSelect['status'];
+		contractValue: number;
+		projectCost: number;
+		margin: number;
+	} | null> {
+		const project = await this.projects.findById(projectId);
+		if (!project) return null;
+		if (!this.projects.costTotal) throw new Error('Project repository cannot total costs');
+		const projectCost = await this.projects.costTotal(project.id);
+		const contractValue = project.contractValue ?? 0;
+		return {
+			projectId: project.id,
+			code: project.code,
+			title: project.title,
+			status: project.status,
+			contractValue,
+			projectCost,
+			margin: contractValue - projectCost,
+		};
 	}
 
 	/**

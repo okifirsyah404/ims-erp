@@ -62,7 +62,18 @@ export type TAuditTargetType =
 	// M09-7 (K1): owner self-approval of an advance settlement.
 	| 'expense_settlement'
 	// M09-16 (KF-K2): a cancelled manual cash/bank movement.
-	| 'cash_bank_transaction';
+	| 'cash_bank_transaction'
+	// ERP-0254 (M11): investor records.
+	| 'investor'
+	| 'investor_agreement'
+	| 'investor_fund_transaction'
+	| 'loan_installment'
+	// ERP-0254 part B2: profit sharing, settlements and yearly reports.
+	| 'profit_sharing_settings'
+	| 'profit_sharing_period'
+	| 'profit_sharing_line'
+	| 'project_fund_settlement'
+	| 'investor_report';
 
 /** One audited action (mirrors the `audit.audit_logs.action` enum). */
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];

@@ -1,8 +1,26 @@
 import { and, eq, isNull } from 'drizzle-orm';
 import pino from 'pino';
+import { appConfig } from '../../../config/providers/config';
 import { drizzleDB } from '../../../drizzle/db';
 import type { TTx } from '../../../drizzle/types';
-import { organizations, users } from '../../../drizzle/schemas/auth.schema';
+import { organizations, userInvitations, users } from '../../../drizzle/schemas/auth.schema';
+import { auth } from '../../../src/providers/better-auth/auth';
+import { drizzleTransactionRunner } from '../../../src/providers/database/transaction-runner';
+import { ArAccountResolverService } from '../../../src/app/finance/services/ar-account-resolver.service';
+import { InvestorLedgerService } from '../../../src/app/finance/services/investor-ledger.service';
+import { LedgerSettlementPortService } from '../../../src/app/finance/services/ledger-settlement.port.service';
+import { AgreementRepository } from '../../../src/app/investor/repositories/agreement.repository';
+import { FundTransactionRepository } from '../../../src/app/investor/repositories/fund-transaction.repository';
+import { InvestorRepository } from '../../../src/app/investor/repositories/investor.repository';
+import { LoanInstallmentRepository } from '../../../src/app/investor/repositories/loan-installment.repository';
+import { ExportedInvestorPayableService } from '../../../src/app/investor/services/exported-investor-payable.service';
+import { InvestorPaymentService } from '../../../src/app/investor/services/investor-payment.service';
+import { PaymentCodeNumberingRepository } from '../../../src/app/payment/repositories/code-numbering.repository';
+import { PaymentRepository } from '../../../src/app/payment/repositories/payment.repository';
+import { PaymentNumberingService } from '../../../src/app/payment/services/payment-numbering.service';
+import { PaymentService } from '../../../src/app/payment/services/payment.service';
+import { invitationClaimUrl } from '../../../src/app/user/adapters/invitation-link';
+import { generateInvitationToken, INVITATION_TTL_MS } from '../../../src/app/user/utils/token';
 import { cashBankAccounts } from '../../../drizzle/schemas/finance.schema';
 import {
 	agreements,
@@ -26,7 +44,7 @@ import { FinanceNumberingService } from '../../../src/app/finance/services/finan
 import { PostingRuleService } from '../../../src/app/finance/services/posting-rule.service';
 import { PostingService } from '../../../src/app/finance/services/posting.service';
 import { buildFlatLoanSchedule } from '../../../src/app/investor/utils/loan-schedule';
-import { INVESTOR_DEMO, type TDemoFund } from './investor-demo.data';
+import { INVESTOR_DEMO, type TDemoFund, type TDemoInvestor } from './investor-demo.data';
 import { SEED_ORGANIZATION_SLUG } from './organization.seeder';
 import { DEMO_PROJECT_CODE } from './project-demo.seeder';
 
@@ -68,6 +86,13 @@ const RECEIVED_POSTING = {
  *   `effective_from` for the settings and `(agreement, sequence)` for the
  *   installments) and skipped when it exists; a deposit and its movement are
  *   written in one transaction.
+ * - ERP-0254: Budi has a claimed portal login (app role `investor`, linked
+ *   `investors.user_id`, dev-only password printed in the log); Sari has a
+ *   pending `investor` invitation (pending user + invitation, the dev claim
+ *   link printed on creation). Installment 1 of Budi's loan is paid through
+ *   the real payout chain (`InvestorPaymentService.payInstallment`: return
+ *   accrual + executed payment) on 30 November 2026. Anchors: the user email,
+ *   the pending invitation, the installment status.
  */
 export async function seedInvestorDemo(): Promise<void> {
 	if (isProductionEnv()) {
@@ -133,7 +158,173 @@ export async function seedInvestorDemo(): Promise<void> {
 		numbering,
 	);
 	const ctx = { organizationId: organization.id, actorUserId: actor.id };
-	const counts = { investors: 0, agreements: 0, funds: 0, installments: 0, settings: 0 };
+	const counts = {
+		investors: 0,
+		agreements: 0,
+		funds: 0,
+		installments: 0,
+		installmentsPaid: 0,
+		portalLogins: 0,
+		invitations: 0,
+		settings: 0,
+	};
+
+	// ERP-0254: the investor payout chain, wired by hand over drizzleDB (the
+	// seeder runs outside DI, as `freelance-wage-demo`). Only the cash movement
+	// and the counterpart resolution of the settlement port run here.
+	const settlement = new LedgerSettlementPortService(
+		{} as never,
+		{} as never,
+		{} as never,
+		{} as never,
+		cashBank,
+		new ArAccountResolverService(rules),
+		posting,
+	);
+	const fundRepository = new FundTransactionRepository(drizzleDB);
+	const installmentRepository = new LoanInstallmentRepository(drizzleDB);
+	const agreementRepository = new AgreementRepository(drizzleDB);
+	const devCode = { requireDocumentCode: async () => 'DEV', requireOrganizationCode: async () => 'DEV' } as never;
+	const payments = new PaymentService(
+		drizzleDB,
+		new PaymentRepository(drizzleDB),
+		settlement,
+		new PaymentNumberingService(new PaymentCodeNumberingRepository(drizzleDB), devCode, devCode),
+		undefined,
+		undefined,
+		undefined,
+		new ExportedInvestorPayableService(fundRepository, installmentRepository, agreementRepository),
+	);
+	const investorPayments = new InvestorPaymentService(
+		fundRepository,
+		installmentRepository,
+		agreementRepository,
+		new InvestorRepository(drizzleDB),
+		new InvestorLedgerService(posting, rules, cashBank, journals),
+		payments,
+		{ recordInTx: async () => {} },
+		{ fundDecision: async () => {} },
+		drizzleTransactionRunner(drizzleDB),
+	);
+
+	/**
+	 * ERP-0254: pays installment 1 of a loan through the real chain (return
+	 * accrual + executed payment, allocation `investor_installment`). Anchored
+	 * on the installment status: a paid one is skipped.
+	 */
+	const payFirstInstallment = async (loanId: string): Promise<void> => {
+		const [first] = await drizzleDB
+			.select({ id: loanInstallments.id, status: loanInstallments.status })
+			.from(loanInstallments)
+			.where(and(eq(loanInstallments.agreementId, loanId), eq(loanInstallments.sequence, 1), isNull(loanInstallments.deletedAt)))
+			.limit(1);
+		if (!first || first.status !== 'scheduled') return;
+		await investorPayments.payInstallment(
+			{ userId: actor.id, email: INVESTOR_DEMO.actorEmail, organizationId: organization.id },
+			first.id,
+			{
+				paymentDate: INVESTOR_DEMO.firstInstallmentPaymentDate,
+				cashBankAccountId: bank.id,
+				paymentMethod: 'bank_transfer',
+				referenceNumber: null,
+			},
+		);
+		counts.installmentsPaid += 1;
+	};
+
+	/** ERP-0254: Budi's claimed portal login, or Sari's pending invitation. */
+	const seedPortal = async (investorId: string, demo: TDemoInvestor): Promise<void> => {
+		const [investor] = await drizzleDB
+			.select({ userId: investors.userId })
+			.from(investors)
+			.where(eq(investors.id, investorId))
+			.limit(1);
+		const [existingUser] = await drizzleDB
+			.select({ id: users.id, role: users.role })
+			.from(users)
+			.where(eq(users.email, demo.email))
+			.limit(1);
+		const now = new Date();
+		if (demo.portal.kind === 'claimed') {
+			const { username, password } = demo.portal;
+			let userId = existingUser?.id;
+			if (!userId) {
+				userId = (
+					await auth.api.createUser({
+						body: {
+							email: demo.email,
+							name: demo.name,
+							password,
+							data: { username, displayUsername: username } as Record<string, unknown>,
+						},
+					})
+				).user.id;
+				// `role`, `phone`, `status` and `claimedAt` are written directly, the
+				// same ownership rule as the organization member seeder.
+				await drizzleDB
+					.update(users)
+					.set({ role: 'investor', phone: demo.phone, status: 'active', claimedAt: now, emailVerified: true })
+					.where(eq(users.id, userId));
+				counts.portalLogins += 1;
+			}
+			if (!investor?.userId) {
+				await drizzleDB
+					.update(investors)
+					.set({ userId, updatedAt: now })
+					.where(and(eq(investors.id, investorId), isNull(investors.userId)));
+			}
+			logger.info(
+				{ investor: demo.code, email: demo.email, username, password },
+				'Investor portal account ready: sign in on web-investor with this account (dev-only password)',
+			);
+			return;
+		}
+		if (investor?.userId) return;
+		const [pending] = await drizzleDB
+			.select({ id: userInvitations.id })
+			.from(userInvitations)
+			.where(
+				and(
+					eq(userInvitations.email, demo.email),
+					eq(userInvitations.type, 'investor'),
+					eq(userInvitations.status, 'pending'),
+					isNull(userInvitations.deletedAt),
+				),
+			)
+			.limit(1);
+		if (pending) return;
+		if (!existingUser) {
+			await drizzleDB.insert(users).values({
+				id: crypto.randomUUID(),
+				name: demo.name,
+				email: demo.email,
+				emailVerified: false,
+				status: 'pending',
+				createdAt: now,
+				updatedAt: now,
+			});
+		}
+		const { token, tokenHash } = generateInvitationToken();
+		await drizzleDB.insert(userInvitations).values({
+			id: crypto.randomUUID(),
+			type: 'investor',
+			email: demo.email,
+			name: demo.name,
+			organizationId: null,
+			orgRole: null,
+			tokenHash,
+			invitedBy: actor.id,
+			expiresAt: new Date(now.getTime() + INVITATION_TTL_MS),
+			createdAt: now,
+			updatedAt: now,
+		});
+		counts.invitations += 1;
+		// Dev convenience, like the logger mailer: the raw link is only recoverable here.
+		logger.info(
+			{ investor: demo.code, email: demo.email, claimUrl: invitationClaimUrl('investor', token, appConfig.app) },
+			'Investor portal invitation pending (dev link)',
+		);
+	};
 
 	/** Inserts a fund row; a received one posts its movement + journal in the same transaction. */
 	const seedFund = async (
@@ -318,6 +509,7 @@ export async function seedInvestorDemo(): Promise<void> {
 				});
 				counts.installments += 1;
 			}
+			await payFirstInstallment(loanId);
 		}
 
 		if (demo.projectFund) {
@@ -344,6 +536,7 @@ export async function seedInvestorDemo(): Promise<void> {
 				await seedFund(fund.deposit, investorId, projectFundId, 'project_fund');
 			}
 		}
+		await seedPortal(investorId, demo);
 	}
 
 	const settings = INVESTOR_DEMO.settings;

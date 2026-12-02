@@ -1,15 +1,12 @@
-import { createFileRoute } from '@tanstack/react-router';
-import { HandCoins } from 'lucide-react';
-import { useTranslation } from 'react-i18next';
+import { createFileRoute, redirect } from '@tanstack/react-router';
 
-import { ComingSoonPage } from '@/components/coming-soon-page';
-
+/**
+ * `/finance/investors` has no page of its own: it opens the investor
+ * directory, whose nav leaf (`investor.read`) the route guard checks, so the
+ * parent stays closed to roles without investor permissions.
+ */
 export const Route = createFileRoute('/_authed/finance/investors/')({
-	component: ComingSoonStubPage,
+	beforeLoad: () => {
+		throw redirect({ to: '/finance/investors/registry' });
+	},
 });
-
-/** Placeholder: implemented in a later phase (docs module map). */
-function ComingSoonStubPage() {
-	const { t } = useTranslation('nav');
-	return <ComingSoonPage title={t('item.investors')} icon={HandCoins} />;
-}

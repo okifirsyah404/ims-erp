@@ -1,4 +1,5 @@
 import { ClaimInvitationForm } from '@/components/form/claim-invitation-form';
+import { claimableInWebAdmin, InvestorClaimRefusal } from '@/components/invite/investor-claim-refusal';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { useEffect, useState } from 'react';
@@ -72,6 +73,11 @@ function InviteClaimPage() {
 				</Link>
 			</div>
 		);
+	}
+
+	// G19: an investor invitation belongs to the investor portal.
+	if (!claimableInWebAdmin(target)) {
+		return <InvestorClaimRefusal email={target.email} />;
 	}
 
 	return (

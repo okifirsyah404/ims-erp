@@ -7,7 +7,8 @@ export type TPaymentActionContext = { organizationId: string; actorUserId: strin
 
 export type TCreatePaymentInput = {
 	paymentType: 'receipt' | 'disbursement';
-	counterpartyType: 'customer' | 'supplier' | 'employee' | null;
+	/** ERP-0254: `investor` for investor payouts (counterparty id = `investor.investors.id`). */
+	counterpartyType: 'customer' | 'supplier' | 'employee' | 'investor' | null;
 	counterpartyId: string | null;
 	amount: number;
 	paymentMethod: 'bank_transfer' | 'cash' | 'card' | 'e_wallet' | 'cheque' | 'offset';
@@ -28,7 +29,12 @@ export type TAllocationInput = {
 		| 'expense_claim'
 		| 'expense_settlement'
 		| 'employee_salary_record'
-		| 'freelance_wage';
+		| 'freelance_wage'
+		// ERP-0254: investor payouts, each paid in full once (Investor contract).
+		| 'investor_withdrawal'
+		| 'investor_installment'
+		| 'investor_profit_share'
+		| 'project_fund_settlement';
 	payableId: string;
 	amount: number;
 };

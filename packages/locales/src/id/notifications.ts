@@ -53,6 +53,12 @@ const notifications = {
 	'template.project.taskDue.title': 'Tenggat besok: {{title}}',
 	'template.project.taskDue.body': 'Tugas {{title}} di proyek {{projectCode}} jatuh tempo {{dueDate}}.',
 	'template.hr.workReportMissing.body': 'Laporan kerja harian {{date}} belum diisi. Isi dari halaman Laporan harian.',
+	'template.investor.requestSubmitted.title': 'Request investor baru {{code}}',
+	'template.investor.requestSubmitted.bodyIn': '{{investorName}} mengajukan tambah modal {{code}} sebesar {{amount}}. Cek transfernya lalu putuskan.',
+	'template.investor.requestSubmitted.bodyOut': '{{investorName}} mengajukan penarikan modal {{code}} sebesar {{amount}}. Setujui atau tolak.',
+	'template.investor.installmentDue.title': 'Cicilan pinjaman jatuh tempo {{dueDate}}',
+	'template.investor.installmentDue.body':
+		'Cicilan ke-{{sequence}} pinjaman {{agreementCode}} ({{investorName}}) sebesar {{amount}} jatuh tempo pada {{dueDate}}.',
 } as const;
 
 export default notifications;

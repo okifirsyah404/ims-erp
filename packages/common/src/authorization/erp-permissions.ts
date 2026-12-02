@@ -242,6 +242,9 @@ export const builtInOrgStatements = {
 		'read_allocation',
 		'read_distribution',
 		'read_report',
+		// ERP-0254 (decision 3): the investor asks for a deposit or a withdrawal.
+		'request_deposit',
+		'request_withdrawal',
 	],
 } as const satisfies Record<string, readonly string[]>;
 
@@ -494,7 +497,8 @@ export function findUnassignableRoles(
 }
 
 export const appRoleGrants: Record<AppRoleName, ErpPermissionRequest> = {
-	// Read-only investor portal; "published/shared" record-level checks apply.
+	// Investor portal; "published/shared" record-level checks apply. ERP-0254:
+	// the investor may also ask for a capital deposit or withdrawal (the owner decides).
 	investor: {
 		investor_portal: [
 			'read_commitment',
@@ -502,6 +506,8 @@ export const appRoleGrants: Record<AppRoleName, ErpPermissionRequest> = {
 			'read_allocation',
 			'read_distribution',
 			'read_report',
+			'request_deposit',
+			'request_withdrawal',
 		],
 	},
 
@@ -771,8 +777,15 @@ export const erpRoleGrants: Record<ErpRoleName, ErpPermissionRequest> = {
 		supplier: ['read', 'read_bank'],
 		stock: ['read'],
 		license: ['read'],
+		// ERP-0254 (M11): Finance reads the investor records and pays the
+		// payouts (withdrawals, installments, profit-share lines); deciding,
+		// approving and publishing stay with the owner.
 		investor: ['read'],
-		investor_report: ['read', 'create', 'publish', 'export'],
+		capital_deposit: ['read', 'post'],
+		capital_commitment: ['read'],
+		profit_distribution: ['read', 'pay'],
+		fund_allocation: ['read'],
+		investor_report: ['read'],
 		document: ['read', 'download', 'signature_read', 'signature_sign', 'signature_request'],
 		self_service: ['read_profile', 'update_profile', 'read_attendance', 'read_payslip', 'request_leave'],
 	},

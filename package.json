@@ -15,6 +15,7 @@
     "dev:website": "bun run --filter '@ims-erp/web-landing' dev",
     "dev:portal": "bun run --filter '@ims-erp/web-customer-portal' dev",
     "dev:employee": "bun run --filter '@ims-erp/web-employee' dev",
+    "dev:investor": "bun run --filter '@ims-erp/web-investor' dev",
     "dev:guide": "bun run --filter '@ims-erp/user-guide' dev",
     "test": "turbo run test",
     "lint": "turbo run lint",

@@ -49,6 +49,7 @@ import {
 	TAX_LEDGER_SERVICE_TOKEN,
 	PAYROLL_LEDGER_SERVICE_TOKEN,
 	FREELANCE_WAGE_LEDGER_SERVICE_TOKEN,
+	INVESTOR_LEDGER_SERVICE_TOKEN,
 	OPENING_SUBLEDGER_REPOSITORY_TOKEN,
 	OPENING_SUBLEDGER_SERVICE_TOKEN,
 	FINANCE_OPENING_IMPORT_SERVICE_TOKEN,
@@ -69,6 +70,7 @@ import {
 	RATIO_SERVICE_TOKEN,
 	MANAGEMENT_PACK_SERVICE_TOKEN,
 	EXPORTED_PROFIT_SERVICE_TOKEN,
+	EXPORTED_CASH_POSITION_SERVICE_TOKEN,
 } from './constants/di';
 import { ChartOfAccountRepository } from './repositories/chart-of-account.repository';
 import { AccountingPeriodRepository } from './repositories/accounting-period.repository';
@@ -115,6 +117,7 @@ import { FinancialReportExportService } from './services/financial-report-export
 import { GatewaySettlementService } from './services/gateway-settlement.service';
 import { PayrollLedgerService } from './services/payroll-ledger.service';
 import { FreelanceWageLedgerService } from './services/freelance-wage-ledger.service';
+import { InvestorLedgerService } from './services/investor-ledger.service';
 import { OpeningSubledgerRepository } from './repositories/opening-subledger.repository';
 import { OpeningSubledgerService } from './services/opening-subledger.service';
 import { FinanceOpeningImportService } from './services/opening-import.service';
@@ -135,6 +138,7 @@ import { CashForecastService } from './services/cash-forecast.service';
 import { RatioService } from './services/ratio.service';
 import { ManagementPackService } from './services/management-pack.service';
 import { ExportedProfitService } from './services/exported-profit.service';
+import { ExportedCashPositionService } from './services/exported-cash-position.service';
 import { TaxLedgerService } from './services/tax-ledger.service';
 import { AUDIT_SERVICE_TOKEN } from '@app/audit/constants/di';
 import type { AuditService } from '@app/audit/services/audit.service';
@@ -251,6 +255,8 @@ export function registerFinance(container: DependencyContainer): void {
 	container.register(PAYROLL_LEDGER_SERVICE_TOKEN, { useClass: PayrollLedgerService });
 	// M09-18: the freelance wage accrual (project labour cost).
 	container.register(FREELANCE_WAGE_LEDGER_SERVICE_TOKEN, { useClass: FreelanceWageLedgerService });
+	// ERP-0254: investor receipts and payout accruals (Investor module contract).
+	container.register(INVESTOR_LEDGER_SERVICE_TOKEN, { useClass: InvestorLedgerService });
 	container.register(OPENING_SUBLEDGER_REPOSITORY_TOKEN, { useClass: OpeningSubledgerRepository });
 	container.register(OPENING_SUBLEDGER_SERVICE_TOKEN, { useClass: OpeningSubledgerService });
 	container.register(FINANCE_OPENING_IMPORT_SERVICE_TOKEN, { useClass: FinanceOpeningImportService });
@@ -272,6 +278,7 @@ export function registerFinance(container: DependencyContainer): void {
 	container.register(RATIO_SERVICE_TOKEN, { useClass: RatioService });
 	container.register(MANAGEMENT_PACK_SERVICE_TOKEN, { useClass: ManagementPackService });
 	container.register(EXPORTED_PROFIT_SERVICE_TOKEN, { useClass: ExportedProfitService });
+	container.register(EXPORTED_CASH_POSITION_SERVICE_TOKEN, { useClass: ExportedCashPositionService });
 }
 
 export * from './constants/di';

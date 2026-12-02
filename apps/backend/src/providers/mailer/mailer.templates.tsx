@@ -216,6 +216,103 @@ export async function renderCustomerCredentialsEmail({
 	return { subject: t(language, 'email:customerCredentials.subject', { app }), html, text };
 }
 
+/**
+ * Investor-portal invitation (ERP-0254, `type: 'investor'`): the link opens
+ * the investor portal's claim page. Reuses the organization-invitation layout
+ * (intro + expiry + button).
+ */
+export async function renderInvestorInvitationEmail({
+	name,
+	url,
+	expiresAt,
+	language = DEFAULT_LANGUAGE,
+}: TemplateInput & { expiresAt: string }): Promise<Omit<MailPayload, 'to'>> {
+	const app = await appName();
+	const intro = t(language, 'email:investorInvitation.body', { app });
+	const expires = t(language, 'email:investorInvitation.expires', { expiresAt });
+	const texts = {
+		greeting: t(language, 'email:investorInvitation.greeting', { name: name ?? '' }),
+		body: intro,
+		action: t(language, 'email:investorInvitation.action'),
+		fallback: t(language, 'email:investorInvitation.fallback'),
+		footer: t(language, 'email:footer.noReply', { app }),
+	};
+	const { html, text } = await renderEmail(
+		<OrganizationInvitationEmail intro={intro} expires={expires} url={url} texts={texts} />,
+	);
+	return { subject: t(language, 'email:investorInvitation.subject', { app }), html, text };
+}
+
+/** Investor-portal device code (ERP-0254, IV-9): 8 digits, 5 minutes. */
+export async function renderInvestorDeviceCodeEmail({
+	name,
+	code,
+	language = DEFAULT_LANGUAGE,
+}: {
+	name: string;
+	code: string;
+	language?: LanguageCode;
+}): Promise<Omit<MailPayload, 'to'>> {
+	const app = await appName();
+	const texts = {
+		greeting: t(language, 'email:investorDeviceCode.greeting', { name }),
+		body: t(language, 'email:investorDeviceCode.body', { app }),
+		expiry: t(language, 'email:investorDeviceCode.expiry'),
+		footer: t(language, 'email:footer.noReply', { app }),
+	};
+	const { html, text } = await renderEmail(<CodeEmail code={code} texts={texts} />);
+	return { subject: t(language, 'email:investorDeviceCode.subject', { app, code }), html, text };
+}
+
+/** The investor fund decisions an email is sent for (ERP-0254, decision 16). */
+export type TInvestorFundDecision = 'received' | 'rejected' | 'approved' | 'paid';
+
+/**
+ * One email to the investor per decision on a deposit or withdrawal; the
+ * button opens the investor portal.
+ */
+export async function renderInvestorFundDecisionEmail({
+	name,
+	url,
+	decision,
+	code,
+	amount,
+	date,
+	reason,
+	language = DEFAULT_LANGUAGE,
+}: TemplateInput & {
+	decision: TInvestorFundDecision;
+	code: string;
+	/** Already formatted, e.g. `Rp 100.000.000`. */
+	amount: string;
+	date: string;
+	reason?: string | null;
+}): Promise<Omit<MailPayload, 'to'>> {
+	const app = await appName();
+	const values = { code, amount, date, reason: reason ?? '-' };
+	const subjects = {
+		received: t(language, 'email:investorFund.subject.received', values),
+		rejected: t(language, 'email:investorFund.subject.rejected', values),
+		approved: t(language, 'email:investorFund.subject.approved', values),
+		paid: t(language, 'email:investorFund.subject.paid', values),
+	} satisfies Record<TInvestorFundDecision, string>;
+	const bodies = {
+		received: t(language, 'email:investorFund.body.received', values),
+		rejected: t(language, 'email:investorFund.body.rejected', values),
+		approved: t(language, 'email:investorFund.body.approved', values),
+		paid: t(language, 'email:investorFund.body.paid', values),
+	} satisfies Record<TInvestorFundDecision, string>;
+	const texts = {
+		greeting: t(language, 'email:investorFund.greeting', { name: name ?? '' }),
+		body: bodies[decision],
+		action: t(language, 'email:investorFund.action'),
+		fallback: t(language, 'email:investorFund.fallback'),
+		footer: t(language, 'email:footer.noReply', { app }),
+	};
+	const { html, text } = await renderEmail(<AppInvitationEmail url={url} texts={texts} />);
+	return { subject: subjects[decision], html, text };
+}
+
 /** Organization-invitation input; superset of the base template input. */
 export type OrganizationInvitationTemplateInput = TemplateInput & {
 	organizationName: string;

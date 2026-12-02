@@ -106,6 +106,10 @@ export const POSTING_EVENT_TYPES = [
 	'investor.capital_received',
 	'investor.loan_received',
 	'investor.project_fund_received',
+	// ERP-0254: accruals of investor payouts (InvestorLedgerService).
+	'investor.loan_return_accrued',
+	'investor.profit_share_approved',
+	'investor.project_share_approved',
 ] as const;
 export type TPostingEventType = (typeof POSTING_EVENT_TYPES)[number];
 
@@ -126,6 +130,11 @@ export const LEGACY_ROLE_MAP = {
 	employeeAdvance: 'employee_advance',
 	// M09-18: the counterpart of a freelance wage payment's cash movement.
 	freelanceWagePayable: 'freelance_wage_payable',
+	// ERP-0254: the counterparts of investor payouts' cash movements.
+	investorCapital: 'investor_capital',
+	investorLoanPayable: 'investor_loan_payable',
+	profitSharePayable: 'profit_share_payable',
+	investorProjectFund: 'investor_project_fund',
 } as const satisfies Record<string, TPostingRole>;
 export type TLegacyPostingRole = keyof typeof LEGACY_ROLE_MAP;
 

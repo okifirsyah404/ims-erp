@@ -26,6 +26,19 @@ import type {
 import type { IArOpenItemRepository } from '../contracts/ar-open-item.repository.interface';
 import type { IApOpenItemRepository } from '../contracts/ap-open-item.repository.interface';
 import type { ISupplierBillRepository } from '../contracts/supplier-bill.repository.interface';
+import type { TLegacyPostingRole } from '../constants/posting-roles';
+
+/** Resolver key of each non-AR/AP counterpart (`LEGACY_ROLE_MAP`). */
+const COUNTERPART_ROLE_KEYS: Record<TSettlementCounterpartRole, TLegacyPostingRole> = {
+	claim_payable: 'claimPayable',
+	employee_advance: 'employeeAdvance',
+	freelance_wage_payable: 'freelanceWagePayable',
+	// ERP-0254: investor payouts.
+	investor_capital: 'investorCapital',
+	investor_loan_payable: 'investorLoanPayable',
+	profit_share_payable: 'profitSharePayable',
+	investor_project_fund: 'investorProjectFund',
+};
 
 /**
  * Accounting/Finance side of the payment module's settlement (ADR-0024).
@@ -229,16 +242,11 @@ export class LedgerSettlementPortService implements ILedgerSettlementPort {
 		},
 		tx: TTx,
 	): Promise<void> {
-		const key =
-			input.counterpartRole === 'claim_payable'
-				? 'claimPayable'
-				: input.counterpartRole === 'employee_advance'
-					? 'employeeAdvance'
-					: input.counterpartRole === 'freelance_wage_payable'
-						? 'freelanceWagePayable'
-						: input.side === 'payable'
-							? 'ap'
-							: 'ar';
+		const key: TLegacyPostingRole = input.counterpartRole
+			? COUNTERPART_ROLE_KEYS[input.counterpartRole]
+			: input.side === 'payable'
+				? 'ap'
+				: 'ar';
 		const counterpartAccountId = await this.arResolver.resolve(input.organizationId, key);
 		await this.cashBank.postMovement(
 			{ organizationId: input.organizationId, actorUserId: input.actorUserId },

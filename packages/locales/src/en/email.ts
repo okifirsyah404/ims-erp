@@ -64,6 +64,39 @@ const email = {
 	'organizationInvitation.fallback':
 		'If the button does not work, copy and paste this link into your browser:',
 
+	// Investor portal invitation (invitation.type = 'investor', ERP-0254): the
+	// link opens the investor portal, where the investor sets a username,
+	// password and phone.
+	'investorInvitation.subject': 'Your {{app}} investor portal invitation',
+	'investorInvitation.greeting': 'Hi {{name}},',
+	'investorInvitation.body':
+		'You have been invited to the {{app}} investor portal, where you can follow your capital, loans, project funds and profit sharing. Accept the invitation to choose your username and password.',
+	'investorInvitation.expires': 'This invitation expires on {{expiresAt}}.',
+	'investorInvitation.action': 'Accept invitation',
+	'investorInvitation.fallback':
+		'If the button does not work, copy and paste this link into your browser:',
+
+	// Investor fund decisions (ERP-0254, decision 16): one email per decision.
+	'investorFund.subject.received': 'Your deposit {{code}} was received',
+	'investorFund.subject.rejected': 'Your request {{code}} was rejected',
+	'investorFund.subject.approved': 'Your withdrawal {{code}} was approved',
+	'investorFund.subject.paid': 'Your withdrawal {{code}} was paid',
+	'investorFund.greeting': 'Hi {{name}},',
+	'investorFund.body.received': 'We received your deposit {{code}} of {{amount}}. It counts in your capital from {{date}}.',
+	'investorFund.body.rejected': 'Your request {{code}} of {{amount}} was rejected. Reason: {{reason}}',
+	'investorFund.body.approved':
+		'Your withdrawal {{code}} of {{amount}} was approved. Finance will transfer it to your bank account.',
+	'investorFund.body.paid': 'Your withdrawal {{code}} of {{amount}} was transferred on {{date}}.',
+	'investorFund.action': 'Open investor portal',
+	'investorFund.fallback': 'If the button does not work, copy and paste this link into your browser:',
+
+	// ERP-0254 (IV-9): the code that trusts a new device on the investor portal.
+	'investorDeviceCode.subject': '{{code}} is your {{app}} investor portal device code',
+	'investorDeviceCode.greeting': 'Hi {{name}},',
+	'investorDeviceCode.body': 'Use this code to verify a new device on the {{app}} investor portal.',
+	'investorDeviceCode.expiry':
+		'The code expires in 5 minutes. If you did not just sign in, change your password right away.',
+
 	'footer.noReply':
 		'This is an automated message from {{app}}; replies to this address are not monitored.',
 } as const;

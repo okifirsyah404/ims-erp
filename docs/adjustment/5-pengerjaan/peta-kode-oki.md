@@ -177,9 +177,9 @@ Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 | 34 | [PH-LAPHARIAN](#ph-lapharian-portal-laporan-harian-tinggi-b-44-dafrin--oki) | Portal: laporan harian (layar) | Tinggi | Dafrin: B-44 | ✅ #246 (ERP-0238) · [UAT](uat/PH-LAPHARIAN.md) |
 | 35 | [PH-IMPOR](#ph-impor-impor-data-awal-modul-oki-tinggi-l-12-nm-1-nm-2) | Impor data awal (bagian Oki) | Tinggi | Dafrin: P7-6, P7-3 | ⬜ |
 | 36 | [M11-4](#m11-4-adr-dan-schema-investor-tinggi-iv-1) | ADR + schema investor | Tinggi | — (alur Pemilik 2/12; aturan margin dana proyek rinci pindah ke M11-6) | 🔄 `feat/erp-0248-m11-4-investor-schema` (ERP-0248) · [UAT](uat/M11-4.md) |
-| 37 | [M11-5](#m11-5-daftar-investor-dan-dana-tinggi-iv-2iv-4-iv-7-iv-8) | Daftar investor, dana, request dan penarikan | Tinggi | M11-4, P7-1 | ⬜ |
-| 38 | [M11-6](#m11-6-bagi-hasil-tahunan-tinggi-iv-5) | Bagi hasil per periode (frekuensi global) | Tinggi | M11-5; Aqim: margin dana proyek (IV-16); Dafrin: kontrak margin proyek | ⬜ |
-| 39 | [M11-7](#m11-7-portal-investor-tinggi-iv-6-iv-9-iv-10) | Portal investor | Tinggi | M11-5, M11-6, P7-7 | ⬜ |
+| 37 | [M11-5](#m11-5-daftar-investor-dan-dana-tinggi-iv-2iv-4-iv-7-iv-8) | Daftar investor, dana, request dan penarikan | Tinggi | M11-4, P7-1 | 🔄 `feat/erp-0254-m11-investor-portal` (ERP-0254) · [UAT](uat/M11-5.md) |
+| 38 | [M11-6](#m11-6-bagi-hasil-tahunan-tinggi-iv-5) | Bagi hasil per periode (frekuensi global) | Tinggi | M11-5; Aqim: margin dana proyek (IV-16); Dafrin: kontrak margin proyek | 🔄 `feat/erp-0254-m11-investor-portal` (ERP-0254, aturan margin sementara) · [UAT](uat/M11-6.md) |
+| 39 | [M11-7](#m11-7-portal-investor-tinggi-iv-6-iv-9-iv-10) | Portal investor | Tinggi | M11-5, M11-6, P7-7 | 🔄 `feat/erp-0254-m11-investor-portal` (ERP-0254) · [UAT](uat/M11-7.md) |
 | 40 | [X-13](#x-13-backup-harian-dan-panduan-deploy-tinggi-nm-3-nm-10-l-13) | Backup harian + panduan deploy | Tinggi | P7-7; Aqim: akses server, lokasi backup | ⬜ |
 | 41 | [X-7](#x-7-deploy-s3-smtp-scheduler-web-investor-backup-tinggi-untuk-produksi) | Deploy S3/SMTP/scheduler/backup | Tinggi produksi | P7-7, X-13 | ⬜ |
 | 42 | [X-14](#x-14-n8n-dan-waha-self-host-tinggi-n8-1-n8-2) | n8n + WAHA self-host | Tinggi | P7-7, X-13; Dafrin: B-46 | ⬜ |
@@ -2148,15 +2148,15 @@ Laporkan hanya: file yang diubah dan hasil test.
   4. Role selain Pemilik/Keuangan tidak bisa membuka `/finance/investors`.
 - **Bergantung pada:** M11-4, P7-1.
 
-**Progres:** ⬜ Belum
+**Progres:** 🔄 Dikerjakan (`feat/erp-0254-m11-investor-portal`, ERP-0254, satu PR dengan M11-6 dan M11-7 sesuai grill Q3); [`uat/M11-5.md`](uat/M11-5.md) langkah otomatis Valid, layar belum dijalankan (tanpa UAT browser atas permintaan pengguna).
 
-- [ ] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
-- [ ] Kode + test sesuai "File yang diubah"
-- [ ] Locale `en`/`id` + teks bantuan RF-28–RF-34
-- [ ] Seeder diperbarui dan dijalankan dua kali (A-10)
-- [ ] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
-- [ ] UAT [`uat/M11-5.md`](uat/M11-5.md) Valid semua, perbaikan tertutup
-- [ ] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [x] Gate 1/2 dijalankan (grill Q1–Q29, ADR-0033 bagian "Implementation decisions")
+- [x] Kode + test sesuai "File yang diubah" (nama file mengikuti rencana `rencana-m11-investor.md`)
+- [x] Locale `en`/`id` + teks bantuan RF-28–RF-34
+- [x] Seeder diperbarui dan dijalankan dua kali (A-10)
+- [x] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` OK)
+- [ ] UAT [`uat/M11-5.md`](uat/M11-5.md) Valid semua, perbaikan tertutup (layar menunggu UAT browser; butir O1–O4)
+- [x] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
 - [ ] PR di-merge ke `main`: #…
 
 **Prompt AI (salin):**
@@ -2200,15 +2200,15 @@ Laporkan hanya: file yang diubah dan hasil test.
   3. Aqim menyetujui, Bella membayar → status Dibayar, jurnal Prive/Dividen 3-4000 lewat Utang Bagi Hasil 2-1900.
 - **Bergantung pada:** M11-5; kontrak margin proyek dari Dafrin; aturan rinci dari Aqim.
 
-**Progres:** ⬜ Belum
+**Progres:** 🔄 Dikerjakan (`feat/erp-0254-m11-investor-portal`, ERP-0254); aturan margin dana proyek sementara (Q12, R-3) dan pengurangan kedua bagian dana proyek dihapus (Q29); [`uat/M11-6.md`](uat/M11-6.md) langkah otomatis Valid, layar belum dijalankan.
 
-- [ ] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
-- [ ] Kode + test sesuai "File yang diubah"
-- [ ] Locale `en`/`id` + teks bantuan RF-28–RF-34
-- [ ] Seeder diperbarui dan dijalankan dua kali (A-10)
-- [ ] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
-- [ ] UAT [`uat/M11-6.md`](uat/M11-6.md) Valid semua, perbaikan tertutup
-- [ ] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [x] Gate 1/2 dijalankan (grill Q12–Q15, Q26, Q27, Q29)
+- [x] Kode + test sesuai "File yang diubah" (`profit-sharing.service.ts`, `projectMargin` di `ProjectLookupService`, saldo kas akhir periode di finance)
+- [x] Locale `en`/`id` + teks bantuan RF-28–RF-34
+- [ ] Seeder diperbarui dan dijalankan dua kali (A-10) — pengaturan demo ada sejak M11-4; periode contoh belum (butuh bulan terkunci, butir O4)
+- [x] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` OK)
+- [ ] UAT [`uat/M11-6.md`](uat/M11-6.md) Valid semua, perbaikan tertutup (butir O1–O4)
+- [x] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
 - [ ] PR di-merge ke `main`: #…
 
 **Prompt AI (salin):**
@@ -2259,15 +2259,15 @@ Laporkan hanya: file yang diubah dan hasil test.
   4. Budi tidak bisa membuka data investor lain (ganti id di URL → ditolak).
 - **Bergantung pada:** M11-5, M11-6, P7-7 (SMTP, Chromium).
 
-**Progres:** ⬜ Belum
+**Progres:** 🔄 Dikerjakan (`feat/erp-0254-m11-investor-portal`, ERP-0254); verifikasi perangkat baru milik modul investor (`investor.trusted_devices`, Q16), bukan `email-otp.auth.ts`; [`uat/M11-7.md`](uat/M11-7.md) langkah otomatis Valid, rantai browser dan PDF Chromium belum dijalankan.
 
-- [ ] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
-- [ ] Kode + test sesuai "File yang diubah"
-- [ ] Locale `en`/`id` + teks bantuan RF-28–RF-34
-- [ ] Seeder diperbarui dan dijalankan dua kali (A-10)
-- [ ] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
-- [ ] UAT [`uat/M11-7.md`](uat/M11-7.md) Valid semua, perbaikan tertutup
-- [ ] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [x] Gate 1/2 dijalankan (grill Q5–Q7, Q16–Q18, Q22, Q23, Q28)
+- [x] Kode + test sesuai "File yang diubah"
+- [x] Locale `en`/`id` (namespace baru `investor`) + teks bantuan
+- [x] Seeder diperbarui dan dijalankan dua kali (A-10): Budi sudah klaim, Sari undangan pending
+- [x] Cek otomatis hijau (typecheck, lint, test, build web-investor; `validate-dbml` OK)
+- [ ] UAT [`uat/M11-7.md`](uat/M11-7.md) Valid semua, perbaikan tertutup (butir O1–O3)
+- [x] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
 - [ ] PR di-merge ke `main`: #…
 
 ---

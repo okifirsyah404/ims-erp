@@ -56,8 +56,8 @@ export const paymentListQuerySchema = z.object({
 	limit: z.coerce.number().int().positive().max(100).default(20),
 	status: z.enum(PAYMENT_STATUSES).optional(),
 	paymentType: z.enum(PAYMENT_TYPES).optional(),
-	/** ERP-0144: customer, supplier or employee payments. */
-	counterpartyType: z.enum(['customer', 'supplier', 'employee']).optional(),
+	/** ERP-0144: customer, supplier or employee payments; ERP-0254: investor payouts. */
+	counterpartyType: z.enum(['customer', 'supplier', 'employee', 'investor']).optional(),
 });
 
 export const paymentVoidSchema = z.object({

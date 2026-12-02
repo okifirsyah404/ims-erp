@@ -66,6 +66,37 @@ const email = {
 	'organizationInvitation.fallback':
 		'Jika tombol tidak berfungsi, salin dan tempel tautan ini ke peramban Anda:',
 
+	// Undangan portal investor (invitation.type = 'investor', ERP-0254).
+	'investorInvitation.subject': 'Undangan portal investor {{app}} untuk Anda',
+	'investorInvitation.greeting': 'Hai {{name}},',
+	'investorInvitation.body':
+		'Anda diundang ke portal investor {{app}}. Di sana Anda dapat memantau modal, pinjaman, dana proyek, dan bagi hasil Anda. Terima undangan ini untuk memilih nama pengguna dan kata sandi.',
+	'investorInvitation.expires': 'Undangan ini kedaluwarsa pada {{expiresAt}}.',
+	'investorInvitation.action': 'Terima undangan',
+	'investorInvitation.fallback':
+		'Jika tombol tidak berfungsi, salin dan tempel tautan ini ke peramban Anda:',
+
+	// Keputusan dana investor (ERP-0254, keputusan 16): satu email per keputusan.
+	'investorFund.subject.received': 'Setoran {{code}} Anda sudah diterima',
+	'investorFund.subject.rejected': 'Request {{code}} Anda ditolak',
+	'investorFund.subject.approved': 'Penarikan {{code}} Anda disetujui',
+	'investorFund.subject.paid': 'Penarikan {{code}} Anda sudah dibayar',
+	'investorFund.greeting': 'Hai {{name}},',
+	'investorFund.body.received': 'Setoran {{code}} sebesar {{amount}} sudah kami terima dan dihitung sebagai modal sejak {{date}}.',
+	'investorFund.body.rejected': 'Request {{code}} sebesar {{amount}} ditolak. Alasan: {{reason}}',
+	'investorFund.body.approved':
+		'Penarikan {{code}} sebesar {{amount}} disetujui. Tim keuangan akan mentransfernya ke rekening bank Anda.',
+	'investorFund.body.paid': 'Penarikan {{code}} sebesar {{amount}} sudah ditransfer pada {{date}}.',
+	'investorFund.action': 'Buka portal investor',
+	'investorFund.fallback': 'Jika tombol tidak berfungsi, salin dan tempel tautan ini ke peramban Anda:',
+
+	// ERP-0254 (IV-9): kode yang mempercayai perangkat baru di portal investor.
+	'investorDeviceCode.subject': '{{code}} adalah kode perangkat portal investor {{app}} Anda',
+	'investorDeviceCode.greeting': 'Hai {{name}},',
+	'investorDeviceCode.body': 'Gunakan kode ini untuk memverifikasi perangkat baru di portal investor {{app}}.',
+	'investorDeviceCode.expiry':
+		'Kode berlaku 5 menit. Jika Anda tidak baru saja masuk, segera ganti kata sandi Anda.',
+
 	'footer.noReply':
 		'Ini pesan otomatis dari {{app}}; balasan ke alamat ini tidak dipantau.',
 } as const;

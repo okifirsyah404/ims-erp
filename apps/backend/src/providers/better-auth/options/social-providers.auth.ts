@@ -36,6 +36,16 @@ export const betterAuthSocialProviders: SocialProviders = buildSocialProviders(
 );
 
 /**
+ * Origins of the investor portal (apps/web-investor, ERP-0254): its dev server
+ * (5175) and `INVESTOR_WEB_URL`. Trusted by Better Auth, allowed by CORS, and
+ * the only origins whose sign-in may open an investor-only session.
+ */
+export const investorPortalOrigins: string[] = [
+	'http://localhost:5175',
+	...(appConfig.app.investorWebUrl ? [new URL(appConfig.app.investorWebUrl).origin] : []),
+].filter((origin, index, all) => all.indexOf(origin) === index);
+
+/**
  * Trusted origins for Better Auth's origin/CSRF checks on state-changing
  * requests. The app's own URL is always trusted; the web-admin dev server is
  * included so browser logins from the Vite dev server pass validation.
@@ -50,4 +60,7 @@ export const betterAuthTrustedOrigins: string[] = [
 	// The customer portal's reset-password page (ERP-0022): password links
 	// redirect there, so Better Auth must accept it as a callback origin.
 	...(appConfig.app.portalUrl ? [new URL(appConfig.app.portalUrl).origin] : []),
+	// The investor portal (ERP-0254): sign-in, change-password and the
+	// reset-password redirect come from there.
+	...investorPortalOrigins,
 ];

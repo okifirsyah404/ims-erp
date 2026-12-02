@@ -189,7 +189,22 @@ export class MonthEndCloseService {
 			// rollback yet; voiding would reverse the cash but leave them paid.
 			// M09-18: a freelance wage payment is corrected by voiding the wage
 			// (it also reverses the accrual and the project costs).
-			if (allocations.some((allocation) => ['expense_claim', 'employee_advance', 'expense_settlement', 'freelance_wage'].includes(allocation.payableType))) {
+			// ERP-0254: investor payouts are not voided here either (the investor
+			// row is already paid and its accrual posted).
+			if (
+				allocations.some((allocation) =>
+					[
+						'expense_claim',
+						'employee_advance',
+						'expense_settlement',
+						'freelance_wage',
+						'investor_withdrawal',
+						'investor_installment',
+						'investor_profit_share',
+						'project_fund_settlement',
+					].includes(allocation.payableType),
+				)
+			) {
 				throw new EmployeePaymentVoidError();
 			}
 			// ADR-0024 Q18: the direction is the ledger fact, not a type name.

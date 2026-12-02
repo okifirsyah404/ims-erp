@@ -175,6 +175,15 @@ services:
     ports:
       - "${WEB_EMPLOYEE_PORT:-8081}:80"
 
+  # Investor portal (apps/web-investor, ERP-0254). Same static bundle as
+  # web-employee; 8082 keeps the three SPAs running side by side. The backend's
+  # INVESTOR_WEB_URL must point at this app (invitation links, CORS).
+  web-investor:
+    image: ghcr.io/okifirsyah404/ims-erp-web-investor:${IMAGE_TAG:-dev}
+    restart: unless-stopped
+    ports:
+      - "${WEB_INVESTOR_PORT:-8082}:80"
+
   # Public website (apps/web-landing). Node standalone server on 4321 inside
   # the container. Reaches the ERP server-to-server over the internal network.
   web-landing:

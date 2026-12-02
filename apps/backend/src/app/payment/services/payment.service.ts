@@ -1,6 +1,8 @@
 import type { TEmployeePayableType, TSettlementCounterpartRole } from '@app/finance/contracts/ledger-settlement.port';
 import { EXPORTED_FREELANCE_WAGE_SERVICE_TOKEN } from '@app/human-resource/constants/di';
 import type { ExportedFreelanceWageService } from '@app/human-resource/services/exported-freelance-wage.service';
+import { EXPORTED_INVESTOR_PAYABLE_SERVICE_TOKEN } from '@app/investor/constants/di';
+import type { IExportedInvestorPayableService, TInvestorPayableType } from '@app/investor/contracts/investor-payable.contract';
 import { inject, injectable } from 'tsyringe';
 import { EXPORTED_TAX_SERVICE_TOKEN } from '@app/tax/constants/di';
 import type { ExportedTaxService } from '@app/tax/services/exported-tax.service';
@@ -37,6 +39,16 @@ import {
 /** Which side of the ledger a payment type settles. */
 const EMPLOYEE_PAYABLES: readonly TEmployeePayableType[] = ['expense_claim', 'employee_advance', 'expense_settlement'];
 
+/** ERP-0254: investor payouts and the liability (or equity) their cash movement clears. */
+const INVESTOR_COUNTERPARTS: Record<TInvestorPayableType, TSettlementCounterpartRole> = {
+	investor_withdrawal: 'investor_capital',
+	investor_installment: 'investor_loan_payable',
+	investor_profit_share: 'profit_share_payable',
+	project_fund_settlement: 'investor_project_fund',
+};
+
+const isInvestorPayable = (type: string): type is TInvestorPayableType => type in INVESTOR_COUNTERPARTS;
+
 /** The cash counterpart of a payment's allocations; mixing kinds is refused (ERP-0144). */
 function counterpartFor(types: string[]): TSettlementCounterpartRole | undefined {
 	const kinds = new Set(
@@ -47,7 +59,9 @@ function counterpartFor(types: string[]): TSettlementCounterpartRole | undefined
 					? 'claim_payable'
 					: type === 'freelance_wage'
 						? 'freelance_wage_payable'
-						: 'ledger',
+						: isInvestorPayable(type)
+							? INVESTOR_COUNTERPARTS[type]
+							: 'ledger',
 		),
 	);
 	if (kinds.size > 1) throw new PaymentAllocationMixedError();
@@ -79,6 +93,9 @@ export class PaymentService implements IPaymentService {
 		/** M09-18: freelance wages are validated and settled through HR's contract. */
 		@inject(EXPORTED_FREELANCE_WAGE_SERVICE_TOKEN)
 		private readonly wages?: Pick<ExportedFreelanceWageService, 'payable' | 'markPaid'>,
+		/** ERP-0254: investor payouts are validated and settled through the Investor contract. */
+		@inject(EXPORTED_INVESTOR_PAYABLE_SERVICE_TOKEN)
+		private readonly investorPayables?: IExportedInvestorPayableService,
 	) {}
 
 	async get(organizationId: string, id: string): Promise<TPaymentSelect> {
@@ -319,6 +336,14 @@ export class PaymentService implements IPaymentService {
 					await this.applyInvoiceAllocation(ctx.organizationId, allocation.payableId, allocation.amount, tx);
 				} else if (allocation.payableType === 'freelance_wage' && this.wages) {
 					await this.wages.markPaid(ctx.organizationId, allocation.payableId, payment.id, tx);
+				} else if (isInvestorPayable(allocation.payableType) && this.investorPayables) {
+					await this.investorPayables.markPaid(
+						allocation.payableType,
+						allocation.payableId,
+						payment.id,
+						payment.paymentDate ?? jakartaToday(),
+						tx,
+					);
 				} else if (EMPLOYEE_PAYABLES.includes(allocation.payableType as TEmployeePayableType)) {
 					await this.settlement.applyEmployeePayable(
 						ctx.organizationId,
@@ -465,6 +490,16 @@ export class PaymentService implements IPaymentService {
 			// M09-18: a freelance wage is disbursed in full, once, while recorded.
 			if (allocation.payableType === 'freelance_wage') {
 				const target = expectsPayable && this.wages ? await this.wages.payable(organizationId, allocation.payableId, tx) : null;
+				if (!target) throw new PaymentTargetNotIssuedError();
+				if (allocation.amount !== target.outstanding) throw new PaymentOverAllocationError();
+				continue;
+			}
+			// ERP-0254: an investor payout is disbursed in full, once, while open.
+			if (isInvestorPayable(allocation.payableType)) {
+				const target =
+					expectsPayable && this.investorPayables
+						? await this.investorPayables.payable(allocation.payableType, allocation.payableId, tx)
+						: null;
 				if (!target) throw new PaymentTargetNotIssuedError();
 				if (allocation.amount !== target.outstanding) throw new PaymentOverAllocationError();
 				continue;

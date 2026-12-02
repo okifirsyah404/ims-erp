@@ -30,6 +30,8 @@ import { en } from './index';
 const APP_SRC = join(import.meta.dir, '../../../apps/web-admin/src');
 /** The employee portal renders the same bundles (its own `employee` namespace too). */
 const PORTAL_SRC = join(import.meta.dir, '../../../apps/web-employee/src');
+/** The investor portal (ERP-0254) renders its own `investor` namespace plus `auth`/`claim`/`common`. */
+const INVESTOR_SRC = join(import.meta.dir, '../../../apps/web-investor/src');
 /** The backend resolves `api.*` keys from its own controllers and errors. */
 const API_SRC = join(import.meta.dir, '../../../apps/backend/src');
 /** The package's own entry point: `LANGUAGES` references keys by name. */
@@ -53,6 +55,7 @@ function sourceFiles(dir: string): string[] {
 const SOURCES = [
 	...sourceFiles(APP_SRC),
 	...sourceFiles(PORTAL_SRC),
+	...sourceFiles(INVESTOR_SRC),
 	...sourceFiles(API_SRC),
 	PACKAGE_ENTRY,
 ];
@@ -380,6 +383,42 @@ const DYNAMIC_PREFIXES = [
 	// PK-9: a site visit is labelled by its stored status.
 	'hr:siteVisits.status.',
 	'hr:siteVisits.statusHint.',
+	// ERP-0254: the web-admin investor pages label server vocabularies (statuses,
+	// agreement kind, fund direction/source, frequency, return type) and their
+	// "meaning + next step" hints (RF-32) from the stored value.
+	'finance:investor.status.',
+	'finance:investor.portal.',
+	'finance:investor.portalHint.',
+	'finance:investor.kind.',
+	'finance:investor.agreementStatus.',
+	'finance:investor.agreementStatusHint.',
+	'finance:investor.returnType.',
+	'finance:investor.direction.',
+	'finance:investor.source.',
+	'finance:investor.fundStatus.',
+	'finance:investor.fundStatusHint.',
+	'finance:investor.installmentStatus.',
+	'finance:investor.frequency.',
+	'finance:investor.periodStatus.',
+	'finance:investor.periodStatusHint.',
+	'finance:investor.lineStatus.',
+	'finance:investor.settlementStatus.',
+	'finance:investor.settlementStatusHint.',
+	'finance:investor.reportStatus.',
+	'finance:investor.reportStatusHint.',
+	'finance:investor.invitationStatus.',
+	// ERP-0254: the investor portal labels server vocabularies (fund direction,
+	// source, status, agreement kind/status, period, line, installment and
+	// settlement statuses) by composing the key from the stored value.
+	'investor:direction.',
+	'investor:source.',
+	'investor:kind.',
+	'investor:fundStatus.',
+	'investor:agreementStatus.',
+	'investor:periodStatus.',
+	'investor:lineStatus.',
+	'investor:installment.',
+	'investor:settlementStatus.',
 ];
 
 function isReferenced(namespace: string, key: string): boolean {

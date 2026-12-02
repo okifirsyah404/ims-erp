@@ -2,6 +2,7 @@ import type { ErpContext } from '@authorization/elysia-auth';
 import { roleAssignmentContext, unassignableInviteRoles } from '@authorization/role-assignment';
 import { container } from 'tsyringe';
 import {
+	claimInvestorInvitationSchema,
 	claimInvitationSchema,
 	createInvitationSchema,
 	invitationIdParamsSchema,
@@ -229,7 +230,12 @@ export class InvitationClaimController {
 			.post(
 				'/claim/:token',
 				async ({ params, body, request, set }) => {
-					const input = claimInvitationSchema.parse(body);
+					// ERP-0254: an investor claim has no personal data section.
+					const target = await invitationService.resolveClaimToken(params.token);
+					const input =
+						target.invitation.type === 'investor'
+							? claimInvestorInvitationSchema.parse(body)
+							: claimInvitationSchema.parse(body);
 					const result = await invitationService.claim(
 						params.token,
 						input,
@@ -244,7 +250,8 @@ export class InvitationClaimController {
 					return ok({
 						userId: result.userId,
 						organizationName: result.organizationName,
-						next: '/profile/complete',
+						// ERP-0254: an investor lands on the investor portal home.
+						next: result.investor ? '/' : '/profile/complete',
 					});
 				},
 			)
@@ -255,11 +262,16 @@ export class InvitationClaimController {
 						params.token,
 					);
 					// Public surface: only what the claim forms need. Email is
-					// read-only display context on the claim page.
+					// read-only display context on the claim page. `type` lets
+					// each web app refuse the other's tokens (ERP-0254: web-admin
+					// refuses `investor`, web-investor refuses the rest); an
+					// investor claim prefills the phone of the investor row.
+					const prefill = await invitationService.claimPrefill(target);
 					return ok({
 						email: target.user.email,
 						name: target.user.name,
 						type: target.invitation.type,
+						...(prefill ? { phone: prefill.phone } : {}),
 					});
 				},
 			);

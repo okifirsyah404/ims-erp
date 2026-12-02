@@ -65,12 +65,24 @@ export type TDemoInvestor = {
 		marginShareBps: number;
 		deposit: TDemoFund;
 	};
+	/**
+	 * ERP-0254: the portal login. `claimed` = an active login with the app
+	 * role `investor` linked to the investor (dev-only password, printed by
+	 * the seeder); `invited` = a pending `investor` invitation.
+	 */
+	portal: { kind: 'claimed'; username: string; password: string } | { kind: 'invited' };
 };
 
 export const INVESTOR_DEMO = {
 	actorEmail: 'aqim.seed@example.com',
 	/** Cash/bank account every received deposit lands in. */
 	bankCode: 'BANK-BCA',
+	/**
+	 * ERP-0254: installment 1 of Budi's loan is paid through the real payment
+	 * chain on this date (November 2026 is the open demo month; the
+	 * installment is due 15 December, paid early).
+	 */
+	firstInstallmentPaymentDate: '2026-11-30',
 	settings: {
 		effectiveFrom: '2026-10-01',
 		frequency: 'quarterly' as ProfitSharingFrequency,
@@ -158,6 +170,8 @@ export const INVESTOR_DEMO = {
 					note: 'Dana proyek PRJ-DEMO-001 dari Budi diterima (seed).',
 				},
 			},
+			// ERP-0254: Budi already claimed his portal login (dev-only password).
+			portal: { kind: 'claimed', username: 'budi_investor', password: 'investor123456' },
 		},
 		{
 			code: 'IVS-SEED-002',
@@ -184,6 +198,8 @@ export const INVESTOR_DEMO = {
 					},
 				],
 			},
+			// ERP-0254: Sari's portal invitation is still pending.
+			portal: { kind: 'invited' },
 		},
 	] satisfies TDemoInvestor[] as TDemoInvestor[],
 };

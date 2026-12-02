@@ -54,6 +54,10 @@ export const NOTIFICATION_TEMPLATE_CODES = [
 	'hr.payroll_draft_ready',
 	'hr.payslip_ready',
 	'hr.work_report_missing',
+	// ERP-0254 (decision 16): a portal request waits for the owner; an
+	// installment is due in 7 days or today.
+	'investor.request_submitted',
+	'investor.installment_due',
 	'project.task_assigned',
 	'project.task_due',
 ] as const;
@@ -72,6 +76,8 @@ export const NOTIFICATION_TEMPLATE_KEYS = {
 	'hr.payroll_draft_ready': 'hr.payrollDraftReady',
 	'hr.payslip_ready': 'hr.payslipReady',
 	'hr.work_report_missing': 'hr.workReportMissing',
+	'investor.request_submitted': 'investor.requestSubmitted',
+	'investor.installment_due': 'investor.installmentDue',
 	'project.task_assigned': 'project.taskAssigned',
 	'project.task_due': 'project.taskDue',
 } as const;

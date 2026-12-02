@@ -1,4 +1,5 @@
 import type { IInvitationClaimPort, TClaimPersonalData } from '../contracts/invitation-claim.port';
+import type { IInvestorClaimPort } from '../contracts/investor-claim.port';
 import { inject, injectable } from 'tsyringe';
 import { runWithEndpointContext } from '@better-auth/core/context';
 import type { TUserInvitationSelect } from '@drizzle/schemas/auth.schema';
@@ -8,6 +9,7 @@ import {
 	withBaseMemberRole,
 } from '@ims-erp/common';
 import {
+	INVESTOR_CLAIM_PORT_TOKEN,
 	INVITATION_CLAIM_PORT_TOKEN,
 	INVITATION_MAILER_TOKEN,
 	INVITATION_REPOSITORY_TOKEN,
@@ -93,6 +95,8 @@ export type TClaimResult = {
 	setCookie: string | null;
 	/** Organization name when the invite was the org path. */
 	organizationName: string | null;
+	/** ERP-0254: true when the claim was an investor portal invitation. */
+	investor?: boolean;
 };
 
 const MAX_BULK = 100;
@@ -130,7 +134,132 @@ export class InvitationService {
 		 */
 		@inject(INVITATION_CLAIM_PORT_TOKEN)
 		private readonly claimPort?: IInvitationClaimPort,
+		/**
+		 * ERP-0254: the investor side of an `investor` claim (links
+		 * `investor.investors.user_id`). Optional so older tests can omit it.
+		 */
+		@inject(INVESTOR_CLAIM_PORT_TOKEN)
+		private readonly investorClaim?: IInvestorClaimPort,
 	) {}
+
+	/**
+	 * Invites an investor to the investor portal (ERP-0254, G19).
+	 *
+	 * @remarks
+	 * Type `investor`: no organization and no organization role. Like the
+	 * staff path, the user is pre-created as `pending` and a pending
+	 * invitation of the same email is reused (new token, old one dead). An
+	 * email that already belongs to an active account, or that has a pending
+	 * staff invitation, is refused: one login is never both.
+	 */
+	async inviteInvestor(input: { email: string; name: string }, actor: TActor): Promise<TInviteResult> {
+		const email = input.email.toLowerCase();
+		const existingPending = await this.invitations.findPendingByEmail(email);
+		if (existingPending) {
+			if (existingPending.type !== 'investor') throw new InvitationPendingExistsError(email);
+			const { token, tokenHash } = generateInvitationToken();
+			await this.invitations.updateToken(existingPending.id, {
+				tokenHash,
+				expiresAt: new Date(Date.now() + INVITATION_TTL_MS),
+				type: 'investor',
+				name: input.name,
+				organizationId: null,
+				orgRole: null,
+			});
+			const updated = await this.invitations.findById(existingPending.id);
+			const existingUser = await this.users.findByEmail(email);
+			if (!existingUser) throw ClaimStateError.invitedUserMissing();
+			if (existingUser.name !== input.name) await this.users.renamePendingUser(existingUser.id, input.name);
+			await this.audit.record({
+				actorUserId: actor.userId,
+				actorEmail: actor.email,
+				action: 'invitation.resent',
+				targetType: 'invitation',
+				targetId: existingPending.id,
+				organizationId: null,
+				meta: { email, type: 'investor' },
+				request: { ip: actor.ip, userAgent: actor.userAgent },
+			});
+			await this.deliver(updated!, token);
+			return { invitation: updated!, userId: existingUser.id, overwritten: true };
+		}
+
+		const existingAny = await this.users.findAnyByEmail(email);
+		if (existingAny && existingAny.deletedAt === null && existingAny.status !== 'pending') {
+			throw new InvitationPendingExistsError(email);
+		}
+		let userId: string;
+		if (existingAny) {
+			if (existingAny.deletedAt !== null) await this.users.restore(existingAny.id);
+			userId = existingAny.id;
+			await this.ensureAvatar(userId, input.name, existingAny.image);
+		} else {
+			userId = (await this.users.createPendingUser({ name: input.name, email })).id;
+			await this.ensureAvatar(userId, input.name, null);
+		}
+		await this.audit.record({
+			actorUserId: actor.userId,
+			actorEmail: actor.email,
+			action: 'user.precreated',
+			targetType: 'user',
+			targetId: userId,
+			organizationId: null,
+			meta: { email, type: 'investor' },
+			request: { ip: actor.ip, userAgent: actor.userAgent },
+		});
+		const { token, tokenHash } = generateInvitationToken();
+		const invitation = await this.invitations.create({
+			id: crypto.randomUUID(),
+			type: 'investor',
+			email,
+			name: input.name,
+			organizationId: null,
+			orgRole: null,
+			tokenHash,
+			invitedBy: actor.userId,
+			expiresAt: new Date(Date.now() + INVITATION_TTL_MS),
+		});
+		await this.audit.record({
+			actorUserId: actor.userId,
+			actorEmail: actor.email,
+			action: 'invitation.sent',
+			targetType: 'invitation',
+			targetId: invitation.id,
+			organizationId: null,
+			meta: { email, type: 'investor' },
+			request: { ip: actor.ip, userAgent: actor.userAgent },
+		});
+		await this.deliver(invitation, token);
+		return { invitation, userId, overwritten: false };
+	}
+
+	/**
+	 * The investor invitation of an email (ERP-0254): the pending one, else the
+	 * newest of any status, else `null`. Read by the investor screens.
+	 */
+	async investorInvitationOf(email: string): Promise<TUserInvitationSelect | null> {
+		const normalized = email.toLowerCase();
+		const pending = await this.invitations.findPendingByEmail(normalized);
+		if (pending?.type === 'investor') return pending;
+		const page = await this.invitations.paginate({ page: 1, limit: 50, email: normalized });
+		return (
+			page.data
+				.filter((row) => row.type === 'investor' && row.email.toLowerCase() === normalized)
+				.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())[0] ?? null
+		);
+	}
+
+	/** Whether the email has a pending investor invitation (list portal status). */
+	async hasPendingInvestorInvitation(email: string): Promise<boolean> {
+		const pending = await this.invitations.findPendingByEmail(email.toLowerCase());
+		return pending?.type === 'investor';
+	}
+
+	/** Phone prefill of an investor claim form (ERP-0254); null for other invitation types. */
+	async claimPrefill(target: TClaimTarget): Promise<{ phone: string | null } | null> {
+		if (target.invitation.type !== 'investor' || !this.investorClaim) return null;
+		return this.investorClaim.prefill(target.user.email);
+	}
 
 	/**
 	 * Creates one invitation. `name` is required (it prefills the
@@ -181,8 +310,11 @@ export class InvitationService {
 		);
 		if (existingPending) {
 			if (
-				existingPending.type === 'org' &&
-				existingPending.organizationId !== organizationId
+				// ERP-0254: a pending investor invitation is never turned into a
+				// staff invitation (one login is never both).
+				existingPending.type === 'investor' ||
+				(existingPending.type === 'org' &&
+					existingPending.organizationId !== organizationId)
 			) {
 				// Cross-org duplicate: another org's pending invite must not be
 				// hijacked — reject instead of overwrite.
@@ -506,6 +638,13 @@ export class InvitationService {
 			throw ClaimConflictError.phoneInUse();
 		}
 
+		// ERP-0254 (G19): the investor portal claim. No organization, no
+		// personal data; the login gets the app role `investor` and is linked
+		// to the investor row before the invitation is used up.
+		if (invitation.type === 'investor') {
+			return this.claimInvestor(target, input, headers);
+		}
+
 		// ERP-0121: personal data first, so invalid data (an unknown village)
 		// fails the claim before any credential exists.
 		if (input.personal && this.claimPort) {
@@ -565,6 +704,42 @@ export class InvitationService {
 		await this.claimPort?.afterClaim(user.id);
 
 		return { userId: user.id, setCookie, organizationName };
+	}
+
+	/**
+	 * The investor branch of {@link claim}: credentials, phone, app role
+	 * `investor` (existing roles kept), the investor link, then the invitation
+	 * is accepted. The auto sign-in is best effort: the web-admin login gate
+	 * may refuse a portal-only user, and the investor then signs in on the
+	 * investor portal.
+	 */
+	private async claimInvestor(
+		target: TClaimTarget,
+		input: { username: string; password: string; phone: string },
+		headers: Headers,
+	): Promise<TClaimResult> {
+		const { invitation, user } = target;
+		await this.authGateway.claimCredentials({ userId: user.id, username: input.username, password: input.password });
+		await this.users.setClaimed(user.id, { phone: input.phone });
+		await this.authGateway.grantAppRole(user.id, 'investor');
+		await this.investorClaim?.linkUser(user.email, user.id);
+		await this.invitations.markStatus(invitation.id, 'accepted', new Date());
+		await this.audit.record({
+			actorUserId: user.id,
+			actorEmail: user.email,
+			action: 'invitation.claimed',
+			targetType: 'invitation',
+			targetId: invitation.id,
+			organizationId: null,
+			meta: { type: 'investor' },
+		});
+		let setCookie: string | null = null;
+		try {
+			({ setCookie } = await this.authGateway.createSession(user.id, { password: input.password }, headers));
+		} catch (error) {
+			pinoLogger.info({ err: error, userId: user.id }, '[invitation] investor claimed; sign-in left to the investor portal');
+		}
+		return { userId: user.id, setCookie, organizationName: null, investor: true };
 	}
 
 	/** Marks delivery failure surfaced in the admin pending list. */
@@ -695,7 +870,8 @@ export class InvitationService {
 				to: invitation.email,
 				name: invitation.name,
 				token: rawToken,
-				type: isOrgInvite ? 'org' : 'app',
+				// ERP-0254: an investor invitation links to the investor portal.
+				type: invitation.type === 'investor' ? 'investor' : isOrgInvite ? 'org' : 'app',
 				organizationName,
 				roleName,
 				expiresAt: invitation.expiresAt,

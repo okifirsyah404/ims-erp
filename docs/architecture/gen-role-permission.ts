@@ -35,7 +35,7 @@ const BEGIN = '<!-- BEGIN GENERATED: bun docs/architecture/gen-role-permission.t
 const END = '<!-- END GENERATED -->';
 
 const HTTP_METHODS = new Set(['get', 'post', 'put', 'patch', 'delete', 'all']);
-const GUARD_KEYS = ['erp', 'erpSession', 'adminOrErp', 'warehouse', 'portal', 'publicApi'] as const;
+const GUARD_KEYS = ['erp', 'erpSession', 'adminOrErp', 'warehouse', 'portal', 'publicApi', 'investorPortal'] as const;
 type TGuardKey = (typeof GUARD_KEYS)[number];
 
 /** What one route requires, as read from its options object. */
@@ -156,6 +156,17 @@ function requirementOf(options: ts.Node | undefined, decls: Map<string, ts.Node>
 	const inner = objectOf(value, decls);
 	if (!inner) return { ...empty, guard: key };
 	const innerProps = propertiesOf(inner, decls);
+	if (key === 'investorPortal') {
+		// ERP-0254: `{ device?: false, permission?: { investor_portal: [...] } }`.
+		const permission = objectOf(innerProps.get('permission'), decls);
+		const permissions = permission
+			? [...propertiesOf(permission, decls)].flatMap(([resource, actions]) =>
+					stringsOf(actions, decls).map((action) => `${resource}:${action}`),
+				)
+			: [];
+		const deviceExempt = innerProps.get('device')?.kind === ts.SyntaxKind.FalseKeyword;
+		return { ...empty, guard: key, permissions, policy: deviceExempt ? 'device-exempt' : null };
+	}
 	const policy = innerProps.get('policy');
 	const action = innerProps.get('action');
 	const appAdminOnly = innerProps.get('appAdminOnly');
@@ -274,6 +285,8 @@ function guardLabel(route: TRoute): string {
 			return 'customer portal session';
 		case 'publicApi':
 			return 'public API key';
+		case 'investorPortal':
+			return r.policy === 'device-exempt' ? 'investor portal session (no trusted device needed)' : 'investor portal session + trusted device';
 	}
 }
 
@@ -285,6 +298,9 @@ function whoLabel(route: TRoute): string {
 		if (r.guard === 'erpSession') return r.policy?.includes('GlobalAdmin') ? 'app admin' : 'any signed-in user';
 		if (r.guard === 'adminOrErp') return 'app admin';
 		if (r.guard === 'portal') return '`customer` app role';
+		if (r.guard === 'investorPortal') {
+			return r.permissions.length > 0 ? `\`investor\` app role (${r.permissions.join(', ')})` : '`investor` app role';
+		}
 		if (r.guard === 'warehouse') return 'PIC of the warehouse';
 		return '-';
 	}

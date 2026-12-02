@@ -25,6 +25,7 @@ import documents from './documents';
 import notifications from './notifications';
 import signatures from './signatures';
 import employee from './employee';
+import investor from './investor';
 
 /**
  * English resources, grouped by namespace. This bundle is the source of
@@ -58,6 +59,7 @@ export const en = {
 	notifications,
 	signatures,
 	employee,
+	investor,
 } as const;
 
 export type Namespace = keyof typeof en;

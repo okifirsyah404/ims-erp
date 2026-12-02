@@ -126,6 +126,26 @@ export class BetterAuthUserManagementGateway
 		}
 	}
 
+	/**
+	 * Adds an application role through the internal adapter (ERP-0254). The
+	 * claim has no admin session, so `auth.api.setRole` (admin plugin) cannot
+	 * be used; `user.role` stays comma-joined and the default `user` role is
+	 * dropped, the same rule as the customer-role grant.
+	 */
+	async grantAppRole(userId: string, role: string): Promise<void> {
+		await runWithEndpointContext(claimContext(new Headers()), async () => {
+			const ctx = await auth.$context;
+			const user = (await ctx.internalAdapter.findUserById(userId)) as { role?: string | null } | null;
+			if (!user) throw new ClaimStateError();
+			const roles = (user.role ?? '')
+				.split(',')
+				.map((value) => value.trim())
+				.filter((value) => value && value !== 'user');
+			if (roles.includes(role)) return;
+			await ctx.internalAdapter.updateUser(userId, { role: [...roles, role].join(',') } as never);
+		});
+	}
+
 	async attachMembership(input: {
 		userId: string;
 		organizationId: string;

@@ -24,6 +24,7 @@ import {
 import { registerAutomation, startOutboxWorker, startWhatsappWorker } from '@app/automation';
 import { registerFinance } from '@app/finance';
 import { registerTax } from '@app/tax';
+import { registerInstallmentDueSchedule, registerInvestor, startInstallmentDueWorker } from '@app/investor';
 import { appConfig } from '@config/providers/config';
 import { registerProvider } from '@di/provider';
 import { cors } from '@elysiajs/cors';
@@ -32,6 +33,7 @@ import { ensurePostgisExtension } from '@drizzle/datatypes/geo';
 import { drizzleDB } from '@drizzle/db';
 import { pinoLogger } from '@providers/logger/logger';
 import { requestLogger } from '@providers/logger/request-logger';
+import { investorPortalOrigins } from '@providers/better-auth/options/social-providers.auth';
 import {
 	createSchedulerQueue,
 	registerSweepSchedules,
@@ -99,6 +101,10 @@ registerWebhook(container);
 registerProcurement(container);
 registerFinance(container);
 registerTax(container);
+// ERP-0254 (ADR-0033): investors. Publishes the payment module's investor
+// payable facade and the user module's investor claim port (both resolved
+// lazily, so the order only has to precede `createApp()`).
+registerInvestor(container);
 registerUser(container);
 registerAuthorization(container);
 
@@ -167,14 +173,17 @@ const bootstrap = new Elysia()
 			// `cors.example.json`) with `allow`/`blacklist` lists. Without a
 			// file, only the web app's own origin is allowed; an empty
 			// effective allowlist (blacklist-only file) blocks every origin.
+			// ERP-0254: the investor portal (`INVESTOR_WEB_URL`, dev 5175) is
+			// added to any non-empty allowlist.
 			origin: appConfig.app.corsOrigins?.length
-				? appConfig.app.corsOrigins
+				? [...new Set([...appConfig.app.corsOrigins, ...investorPortalOrigins])]
 				: appConfig.app.corsOrigins != null
 					? [] // blacklist-only file: allow nothing
 					: [
 							appConfig.app.webUrl ??
 								appConfig.app.url ??
 								'http://localhost:5173',
+							...investorPortalOrigins,
 						],
 			credentials: true,
 			allowedHeaders: ['Content-Type', 'x-organization-id', 'Accept-Language'],
@@ -202,6 +211,8 @@ const billDueWorker = startSupplierBillDueWorker();
 const payrollPayDayWorker = startPayrollPayDayWorker();
 // B-44 (LK-3): the evening daily-report reminder, same switch.
 const workReportReminderWorker = startWorkReportReminderWorker();
+// ERP-0254: daily investor installment reminders (H-7, H-0), same switch.
+const installmentDueWorker = startInstallmentDueWorker();
 // B-35: the morning reminder for project tasks due tomorrow, same switch.
 const taskDueWorker = startTaskDueWorker();
 startWorkers(
@@ -224,6 +235,7 @@ startWorkers(
 		...(billDueWorker ? [billDueWorker] : []),
 		...(payrollPayDayWorker ? [payrollPayDayWorker] : []),
 		...(workReportReminderWorker ? [workReportReminderWorker] : []),
+		...(installmentDueWorker ? [installmentDueWorker] : []),
 		...(taskDueWorker ? [taskDueWorker] : []),
 	],
 	(error) => pinoLogger.error({ err: error }, 'background worker error'),
@@ -256,6 +268,12 @@ if (workReportReminderWorker) {
 	await registerWorkReportReminderSchedule().then(
 		() => pinoLogger.info('daily report reminder schedule registered'),
 		(error: unknown) => pinoLogger.error({ err: error }, 'daily report reminder schedule not registered'),
+	);
+}
+if (installmentDueWorker) {
+	await registerInstallmentDueSchedule().then(
+		() => pinoLogger.info('investor installment reminder schedule registered'),
+		(error: unknown) => pinoLogger.error({ err: error }, 'investor installment reminder schedule not registered'),
 	);
 }
 if (taskDueWorker) {

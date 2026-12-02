@@ -6,8 +6,12 @@ export type TInviteEmailPayload = {
 	name: string | null;
 	/** Raw single-use token; only ever lives in the email body/link. */
 	token: string;
-	/** Invitation kind — selects the template (app vs organization). */
-	type: 'app' | 'org';
+	/**
+	 * Invitation kind — selects the template (app vs organization) and the
+	 * claim app: `investor` links to `${INVESTOR_WEB_URL}/invite/<token>`
+	 * (ERP-0254, G19), the others to the admin web app.
+	 */
+	type: 'app' | 'org' | 'investor';
 	organizationName: string | null;
 	roleName: string | null;
 	expiresAt: Date;

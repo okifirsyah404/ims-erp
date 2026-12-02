@@ -51,6 +51,12 @@ const notifications = {
 	'template.project.taskDue.title': 'Task due tomorrow: {{title}}',
 	'template.project.taskDue.body': 'The task {{title}} on project {{projectCode}} is due on {{dueDate}}.',
 	'template.hr.workReportMissing.body': 'Your daily work report for {{date}} has not been filled in yet. Fill it in from the Daily report page.',
+	'template.investor.requestSubmitted.title': 'New investor request {{code}}',
+	'template.investor.requestSubmitted.bodyIn': '{{investorName}} asks to add capital {{code}} of {{amount}}. Check the transfer and decide.',
+	'template.investor.requestSubmitted.bodyOut': '{{investorName}} asks to withdraw capital {{code}} of {{amount}}. Approve or reject it.',
+	'template.investor.installmentDue.title': 'Loan installment due {{dueDate}}',
+	'template.investor.installmentDue.body':
+		'Installment {{sequence}} of loan {{agreementCode}} ({{investorName}}) of {{amount}} is due on {{dueDate}}.',
 } as const;
 
 export default notifications;

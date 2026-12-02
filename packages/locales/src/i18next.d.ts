@@ -40,6 +40,7 @@ declare module 'i18next' {
 		notifications: typeof en.notifications;
 		signatures: typeof en.signatures;
 		employee: typeof en.employee;
+		investor: typeof en.investor;
 	}
 
 	interface CustomTypeOptions {

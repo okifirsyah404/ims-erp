@@ -1,5 +1,6 @@
 import { InjectionToken } from 'tsyringe';
 import type { IInvitationClaimPort } from '../contracts/invitation-claim.port';
+import type { IInvestorClaimPort } from '../contracts/investor-claim.port';
 import type { IInvitationRepository } from '../contracts/invitation.repository.interface';
 import type { IInvitationMailer } from '../contracts/invitation-mailer.gateway.interface';
 import type {
@@ -33,6 +34,9 @@ export const ORGANIZATION_MEMBER_ROLE_TOKEN: InjectionToken<IOrganizationMemberR
 
 /** Cross-module port: the claim's personal data and post-claim work, implemented by HR (ERP-0121). */
 export const INVITATION_CLAIM_PORT_TOKEN: InjectionToken<IInvitationClaimPort> = Symbol('INVITATION_CLAIM_PORT');
+
+/** Cross-module port: an investor invitation claim links the login to the investor (ERP-0254, implemented by Investor). */
+export const INVESTOR_CLAIM_PORT_TOKEN: InjectionToken<IInvestorClaimPort> = Symbol('INVESTOR_CLAIM_PORT');
 
 /** Cross-module port: invite plus employee creation, implemented by HR (ERP-0034). */
 export const INVITATION_EMPLOYEE_PORT_TOKEN: InjectionToken<
