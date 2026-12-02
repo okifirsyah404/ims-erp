@@ -111,7 +111,10 @@ deducted twice, found by the profit-sharing work), recorded in ADR-0033
 **Open.** R-1 accounts (Bella), R-3 margin rule (Aqim) and `projectMargin`
 review (Dafrin), R-6 cancel/limit rule (Aqim), the dashboard return %
 definition (Aqim), domain for `INVESTOR_WEB_URL` on the servers, the ERP-0248
-number clash, browser UAT. `docs/database/` updated (above).
+number clash, browser UAT. `docs/database/` updated (above). The
+consolidated list (T-1..T-16: owner, behaviour built meanwhile, code
+location) is `docs/adjustment/4-rencana-kerja/rencana-m11-investor.md`
+section 10.
 
 **Next task.** Open the PRs (M11-4 first, then this one rebased), run the
 browser UAT of `uat/M11-5.md`, `uat/M11-6.md`, `uat/M11-7.md`, and get the
