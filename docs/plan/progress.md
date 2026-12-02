@@ -12,6 +12,35 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-02 - User guide book "Penjualan & Admin kantor" (NM-8e, ERP-0252)
+
+**Scope.** Fifth user-guide book, sales and office admin (Dafrin's M02
+screens). Branch `feat/user-guide-penjualan` from `main` (`129fa8b5`).
+Content only: no app code, schema, locale or seeder change;
+`docs/database/` untouched.
+
+**Changes.** `apps/user-guide/src/content/docs/penjualan/`: overview (flow
+from lead to ticket, who sees which menu, approval rules) and 8 chapters:
+leads, customers and portal access, quotations, sales orders, delivery
+notes, invoices and payments (finance; PPh 23 withholding on the receipt),
+sales returns, service tickets. 19 screenshots as `aqim_seed`; the payment
+dialog was only opened and closed. Checked in code and corrected against the
+first plan: no discount approval flow exists (`sales_discount` is unused),
+sales orders need no approval, projects are created from the Projects
+module, invoices/down payments/receipts are finance and owner only.
+
+**Checks.** `apps/user-guide`: `bun run build` 51 pages and a Pagefind
+index; `bun run check` 0 errors, 0 warnings; link check over `dist/` clean;
+all 19 images referenced.
+
+**UAT** `docs/adjustment/5-pengerjaan/uat/NM-8e.md`, 4/4 Valid. Small screen
+findings, not changed here: the SO status history note is English ("delivery
+note … shipped"); menu labels differ from page titles (Faktur/Invoice,
+Kuitansi/Kwitansi); raw id in the SO breadcrumb.
+
+**Next.** Oki-module books (Keuangan & Pajak, Pemilik, Proyek & Teknisi) with
+Oki's review, Portal pelanggan, then Alur lengkap.
+
 ## 2026-12-02 - User guide book "SDM" (NM-8d, ERP-0251)
 
 **Scope.** Fourth user-guide book, the HR book (Dafrin's M08 screens, stable).

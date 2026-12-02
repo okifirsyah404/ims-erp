@@ -1,0 +1,58 @@
+---
+title: Faktur dan pembayaran
+description: Menerbitkan faktur, mencatat pembayaran (termasuk potongan PPh 23), dan kuitansi.
+sidebar:
+  order: 6
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+Bagian ini untuk **Keuangan** dan Pemilik. Menu: **CRM & Penjualan › Penjualan › Faktur** (halaman "Invoice"), **Uang Muka**, dan **Kuitansi**.
+
+![Daftar invoice](../../../assets/penjualan/faktur-daftar.png)
+
+## Membuat faktur
+
+| Dari | Caranya |
+|---|---|
+| **Sales order** | Di halaman SO, kartu **Penagihan** → **Buat invoice**: termin rencana berikutnya, persentase dari order, nominal tetap (termasuk PPN), atau seluruh sisa → **Buat draf** |
+| **Tanpa sales order** (jasa, biaya tambahan, perpanjangan lisensi) | **Faktur baru**: pilih **Pelanggan**, isi **Judul faktur**, **Jatuh tempo** (bawaan 30 hari), baris **Barang dan jasa**, dan **Kenakan PPN** → **Simpan draf** |
+| **Tiket servis berbayar** | Di halaman tiket, **Buat faktur** (baris jasa servis terisi otomatis) |
+
+Menu **Uang Muka** menampilkan faktur DP (termin pertama dari setiap deal).
+
+## Menerbitkan faktur
+
+Draf belum masuk pembukuan. Buka draf, klik **Terbitkan invoice**, isi **Tanggal terbit** dan **Jatuh tempo**. Saat terbit, jurnal dan piutang tercatat. Status: **Draf** → **Terbit** → **Dibayar sebagian** → **Lunas** (atau **Void**).
+
+![Detail invoice](../../../assets/penjualan/faktur-detail.png)
+
+Setelah terbit, kartu **Kirim ke pelanggan** menyiapkan PDF dan tautan (Unduh PDF, Salin tautan, WhatsApp, Email). Bila pembayaran online diaktifkan, **Buat link pembayaran** membuat tautan bayar; pembayaran yang berhasil tercatat sebagai kuitansi otomatis.
+
+## Mencatat pembayaran
+
+![Dialog catat pembayaran](../../../assets/penjualan/faktur-bayar.png)
+
+<Steps>
+
+1. Di faktur yang **Terbit** atau **Dibayar sebagian**, klik **Catat pembayaran**.
+2. **Nominal (Rp)**: uang yang diterima (bawaan: sisa tagihan). Isi **Tanggal terima**, **Metode** (Transfer, Tunai, Kartu, Dompet digital, Cek/Giro), dan **Referensi**.
+3. Bila pelanggan **memotong PPh 23**: isi **Potongan PPh 23 (Rp)** (biasanya 2% dari nilai jasa sebelum PPN) dan **No. bukti potong**.
+4. Periksa baris "Bayar + potongan PPh 23: … dari sisa …". Jumlahnya tidak boleh melebihi sisa tagihan.
+5. Klik **Simpan**. Kuitansi terbit dengan nomor sendiri.
+
+</Steps>
+
+:::note[Potongan PPh 23]
+Uang yang diterima ditambah potongan PPh 23 menutup tagihan, jadi faktur bisa **Lunas** walaupun transfernya kurang 2%. Potongan dicatat sebagai **PPh 23 dibayar dimuka**. Simpan bukti potong dari pelanggan.
+:::
+
+## Kuitansi dan koreksi
+
+Menu **Kuitansi** menampilkan semua penerimaan uang beserta potongan PPh 23-nya. Kuitansi **tidak pernah dihapus**: bila salah, klik **Batalkan** di kartu **Pembayaran diterima** pada faktur dan isi alasannya.
+
+![Daftar kuitansi](../../../assets/penjualan/kuitansi.png)
+
+**Void invoice** hanya untuk faktur draf atau terbit yang belum dibayar; bila sudah ada pembayaran, batalkan kuitansinya dulu.
+
+Pesan yang mungkin muncul: **"Pembayaran ditambah potongan PPh 23 melebihi sisa tagihan"** dan **"Termin melebihi sisa yang belum ditagih"**.

@@ -1,0 +1,35 @@
+---
+title: Retur penjualan
+description: Barang yang dikembalikan pelanggan untuk diganti.
+sidebar:
+  order: 7
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+Menu: **CRM & Penjualan › Penjualan › Retur Penjualan**. Barang yang dikembalikan pelanggan dari surat jalan, **untuk diganti** (bukan pengembalian uang). Saat diterima, barang masuk lagi ke stok (layak jual atau rusak) dan SO dibuka lagi, sehingga barang pengganti dikirim dengan surat jalan biasa.
+
+## Membuat retur
+
+![Formulir retur penjualan](../../../assets/penjualan/retur-baru.png)
+
+<Steps>
+
+1. Klik **Retur barang** (atau **Retur barang** di halaman surat jalan).
+2. Pilih **No. surat jalan** (yang sudah Dikirim atau Diterima) dan **Tanggal retur**.
+3. Isi **Alasan** (wajib), misalnya "rusak" atau "salah tipe".
+4. Isi **Jumlah diretur** per baris; untuk barang bernomor seri, centang unit yang kembali.
+5. Klik **Simpan draf**, lalu buka dan klik **Ajukan persetujuan**.
+
+</Steps>
+
+## Persetujuan dan penerimaan
+
+| Status | Siapa | Tindakan |
+|---|---|---|
+| **Draf** | Penjualan | **Ubah**, **Ajukan persetujuan** |
+| **Menunggu persetujuan** | Rekan penjualan atau Pemilik (bukan pembuat) | **Setujui** (nomor retur dibuat) atau **Tolak** (kembali ke Draf) |
+| **Disetujui** | Gudang | **Terima barang**: pilih **Kondisi** tiap baris (**Layak jual** atau **Rusak**) dan lokasi penyimpanan |
+| **Diterima** | — | Barang kembali ke stok; SO menunggu barang pengganti |
+
+Barang **Rusak** dicatat sebagai stok rusak (kolom Rusak di Saldo stok), tidak pernah dijual, dan hanya bisa diretur ke pemasok.
