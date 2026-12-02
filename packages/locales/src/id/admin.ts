@@ -232,8 +232,6 @@ const admin_: Record<keyof typeof admin, string> = {
 	'audit.actions.investor_fund.paid': 'Penarikan investor dibayar',
 	'audit.actions.loan_installment.paid': 'Cicilan pinjaman dibayar',
 	'audit.actions.investor_export.performed': 'Ekspor portal investor diunduh',
-	'audit.actions.investor_device.verified': 'Perangkat portal investor diverifikasi',
-	'audit.actions.investor_device.revoked': 'Perangkat portal investor dicabut',
 	'audit.targetType.investor': 'Investor',
 	'audit.targetType.investor_agreement': 'Perjanjian investor',
 	'audit.targetType.investor_fund_transaction': 'Transaksi dana investor',

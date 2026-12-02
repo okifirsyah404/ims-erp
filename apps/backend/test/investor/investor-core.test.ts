@@ -164,7 +164,6 @@ describe('deactivation (decision 4)', () => {
 		h.investors.get(investor.id)!.userId = 'user-budi';
 		const deactivated = await h.investorService.deactivate(owner, investor.id, 'Selesai');
 		expect(deactivated.status).toBe('inactive');
-		expect(h.revokedDevices).toEqual([investor.id]);
 		expect(h.users.revokeSessions).toHaveBeenCalledWith('user-budi');
 		await expect(h.fundService.requestFromPortal(investor.id, 'user-budi', { direction: 'out', amount: 1 })).rejects.toMatchObject({
 			key: 'investor.state.inactive',

@@ -402,8 +402,8 @@ no central code-number module.
   (flat schedule), `profit_sharing_settings` (versioned global frequency, pool
   share, reserve, minimum cash), `profit_sharing_periods` and
   `profit_sharing_lines`, `project_fund_settlements`, `reports` (summary
-  published to the investor portal), `trusted_devices` (portal devices
-  verified with an emailed code, ERP-0254, IV-9) and `code_numberings`.
+  published to the investor portal) and `code_numberings` (`trusted_devices`,
+  the IV-9 device check, was dropped by ERP-0256).
 - **Company-wide**: no `organization_id` (single organization, ADR-0031,
   grill G16). Finance keeps no investor data.
 - **Cross-module ids** (all nullable, ADR-0014): `investors.user_id` (portal
@@ -418,15 +418,16 @@ no central code-number module.
   `profit_share_payable`), `ExportedProfitService.closedPeriodProfit` for the
   profit base (locked months only), a project margin contract from `project`
   (M11-6, to be built by its owner), the payment contract for payouts, and the
-  invitation pipeline (`auth.user_invitations.type = 'investor'`, M11-7).
+  invitation pipeline (`auth.user_invitations.type = 'investor'`, M11-7), and
+  `ExportedUserService` (`revokeSessions`, `accountDetail`, `setAvatar`,
+  `clearAvatar`) for the portal login and its profile photo (ERP-0256).
 - **Contract** (ERP-0254): `ExportedInvestorPayableService` (repository-only,
   for payment: payable amount and mark-paid of the four investor allocation
   types) and `ExportedInvestorAccountService` (repository-only, for the user
-  module: link the portal login on an investor-invitation claim); the
-  investor device service is registered as the Better Auth password-change
-  listener and revokes the trusted devices on a password change or reset. HTTP: `/investors` (admin, `erp+session`) and
+  module: link the portal login on an investor-invitation claim). HTTP:
+  `/investors` (admin, `erp+session`) and
   `/investors/portal/v1` (guard `investor-portal`: app role `investor`, active
-  investor row, trusted device).
+  investor row).
 
 ### Not a schema: `webhook`
 

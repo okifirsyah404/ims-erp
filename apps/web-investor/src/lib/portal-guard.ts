@@ -9,26 +9,22 @@ export type TPortalDenial =
 	/** Network failure or a server error: fail closed. */
 	| { kind: 'probe-failed'; message: string };
 
-export type TPortalEntry =
-	| { kind: 'ok'; status: TPortalStatus }
-	/** An investor on an untrusted device (IV-9): the email code comes first. */
-	| { kind: 'verify-device'; status: TPortalStatus }
-	| { kind: 'denied'; reason: TPortalDenial };
+export type TPortalEntry = { kind: 'ok'; status: TPortalStatus } | { kind: 'denied'; reason: TPortalDenial };
 
 /**
  * Decides whether a signed-in session may use the portal, revoking it when not.
  *
  * @remarks
- * Mirrors the backend `investor-portal` guard through its one device-exempt
- * route, `GET /me/status`: the backend owns the "active investor" rule, the app
- * only reads the verdict. A session the portal can never serve is signed out
- * instead of leaving a cookie behind (same rule as web-employee); a failed
- * probe fails closed the same way.
+ * Mirrors the backend `investor-portal` guard through `GET /me/status`: the
+ * backend owns the "active investor" rule, the app only reads the verdict. A
+ * session the portal can never serve is signed out instead of leaving a cookie
+ * behind (same rule as web-employee); a failed probe fails closed the same
+ * way. There is no device step (ERP-0256).
  */
 export async function canEnterPortal(queryClient: QueryClient): Promise<TPortalEntry> {
-	let status: TPortalStatus;
 	try {
-		status = await queryClient.ensureQueryData(portalStatusQueryOptions);
+		const status = await queryClient.ensureQueryData(portalStatusQueryOptions);
+		return { kind: 'ok', status };
 	} catch (error) {
 		await revokeSession(queryClient);
 		if (error instanceof ApiError && (error.status === 401 || error.status === 403)) {
@@ -42,8 +38,6 @@ export async function canEnterPortal(queryClient: QueryClient): Promise<TPortalE
 			},
 		};
 	}
-	if (!status.deviceVerified) return { kind: 'verify-device', status };
-	return { kind: 'ok', status };
 }
 
 /** Drops the session and every cached portal answer; a failed call is already a revoked session. */

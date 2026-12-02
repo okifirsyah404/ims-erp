@@ -87,7 +87,6 @@ export class InvestorPortalService {
 	status(investor: InvestorPortalContext): TPortalStatus {
 		return {
 			investor: { id: investor.id, code: investor.code, name: investor.name },
-			deviceVerified: investor.deviceId !== null,
 		};
 	}
 

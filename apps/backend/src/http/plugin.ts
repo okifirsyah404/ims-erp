@@ -47,7 +47,7 @@ export type TGuardSet =
 	| 'admin-or-erp'
 	/** Employee portal: session + an employee record in the active organization. */
 	| 'employee-portal'
-	/** Investor portal (ERP-0254): session + app role `investor` + active investor + trusted device. */
+	/** Investor portal (ERP-0254): session + app role `investor` + active investor. */
 	| 'investor-portal';
 
 /** Options describing one module's plugin. */

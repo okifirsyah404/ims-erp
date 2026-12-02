@@ -1638,6 +1638,16 @@ Validation, toast and cache invalidation unchanged. Implemented; browser: dialog
 
 ## M11 Bonuses and Investors
 
+### done
+- ERP-0256 investor portal without device verification (2026-12-02,
+  **verified**): investors sign in with a password only (IV-9's device code,
+  the `trusted_devices` table and the device list are gone); Profil is opened
+  from the header menu, not the side nav, on a page laid out like web-admin's
+  profile (photo, account, contact data, password); fixes from the M11
+  browser UAT (refused sign-in message, next-step hint, invitation status,
+  login image, document settings entry). Evidence: progress 2026-12-02
+  (ERP-0256), `uat/ERP-0256.md` 7/7 Valid.
+
 ### in-progress
 - ERP-0248 M11-4 investor schema (2026-12-02, **in progress**, branch
   `feat/erp-0248-m11-4-investor-schema`): ADR-0033 brings back an `investor`

@@ -28,6 +28,7 @@ import {
 import { usePermission } from '@/lib/use-permission';
 
 import { InvestorAgreementsTab, InvestorInstallmentsTab } from './investor-agreements';
+import { investorNextStepKey } from './investor-form';
 import { InvestorFormDialog } from './investor-form-dialog';
 import { InvestorFundsTab } from './investor-funds';
 import { Fact, StatusBadge, useActionError, useInvestorLabels } from './investor-shared';
@@ -77,6 +78,7 @@ export function InvestorDetailPage({ investorId }: { investorId: string }) {
 	if (query.isError) return <ErrorState error={query.error} bordered />;
 	const investor = query.data;
 	const active = investor.status === 'active';
+	const nextStepKey = investorNextStepKey(investor);
 	const tabLabel: Record<TTab, string> = {
 		profile: t('finance:investor.detail.tabProfile'),
 		agreements: t('finance:investor.detail.tabAgreements'),
@@ -99,9 +101,7 @@ export function InvestorDetailPage({ investorId }: { investorId: string }) {
 					</h1>
 					<p className='flex flex-wrap items-center gap-2 text-sm'>
 						<StatusBadge value={investor.status} label={labels.investorStatus(investor.status)} />
-						<span className='text-muted-foreground'>
-							{active ? t('finance:investor.detail.nextActive') : t('finance:investor.detail.nextInactive')}
-						</span>
+						{nextStepKey ? <span className='text-muted-foreground'>{t(`finance:${nextStepKey}`)}</span> : null}
 					</p>
 				</div>
 				<div className='flex flex-wrap gap-2'>
@@ -327,7 +327,15 @@ function PortalTab({ investor }: { investor: TInvestorDetail }) {
 					/>
 					<Fact
 						label={t('finance:investor.portalTab.invitation')}
-						value={invitation ? labels.invitationStatus(invitation.status) : t('finance:investor.portalTab.noInvitation')}
+						value={
+							invitation
+								? labels.invitationStatus(invitation.status)
+								: // A login linked without an open invitation row (seeded, or claimed
+									// long ago) is not "not sent" (ERP-0256).
+									investor.portalStatus === 'active'
+									? t('finance:investor.portalTab.noInvitationNeeded')
+									: t('finance:investor.portalTab.noInvitation')
+						}
 					/>
 					<Fact
 						label={t('finance:investor.portalTab.expiresAt')}

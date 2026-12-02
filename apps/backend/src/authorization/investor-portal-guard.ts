@@ -4,19 +4,17 @@
  *
  * @remarks
  * Modelled on `employee-portal-guard.ts`, with its own narrow answer: "is
- * this caller an active investor on a device it verified?" In order:
+ * this caller an active investor?" In order:
  *
  * 1. Resolve the Better Auth session. → 401
  * 2. Require the app role `investor` (ADR-0018: an investor-only identity;
  *    `user.role` is comma-joined, read with `hasAppRole`). → 403
  * 3. Require a live `investor.investors` row with `user_id = session user`
  *    and `status = active`. → 403
- * 4. Device check (IV-9): the signed `ims_investor_device` cookie must name a
- *    live, unexpired, unrevoked trusted device of that same investor; the
- *    device is marked used. → 403 `investor.portal.deviceUnverified`
- *    Routes declared with `device: false` (`/device/*`, `GET /me/status`)
- *    skip only this step.
- * 5. Optional permission of the investor app role (`appRoleGrants`). → 403
+ * 4. Optional permission of the investor app role (`appRoleGrants`). → 403
+ *
+ * There is no per-device step: the trusted-device check of IV-9 was dropped
+ * by owner decision on 2026-12-02 (ERP-0256); the password is the only factor.
  *
  * The result is exposed as `ctx.investor`; every portal handler scopes its
  * queries to `ctx.investor.id`, so no URL ever carries an investor id.
@@ -27,7 +25,6 @@ import { appRoleGrants, type AppRoleName, type ErpPermissionRequest, parseRoleLi
 import { auth } from '@providers/better-auth/auth';
 import { hasAppRole } from '@providers/better-auth/ac/admin-ac';
 import { type ApiKey, translateForRequest } from '@providers/i18n/translator';
-import { deviceTokenHashOf } from './investor-device-cookie';
 import {
 	INVESTOR_PORTAL_RESOLVER_TOKEN,
 	type IInvestorPortalResolver,
@@ -42,8 +39,6 @@ export type InvestorPortalContext = TPortalInvestor & {
 	userEmail: string;
 	/** Raw `user.role` (comma-joined app roles), for per-request permission checks. */
 	userRole: string | null;
-	/** The trusted device of this request; null on the device-exempt routes without one. */
-	deviceId: string | null;
 };
 
 /** Sentinel error mapped to an envelope response by the guard. */
@@ -71,8 +66,6 @@ function envelope(status: number, key: string, message: string) {
 
 /** Options a route passes to the guard. */
 export type TInvestorPortalMacroOptions = {
-	/** `false` skips only the trusted-device check (`/device/*`, `GET /me/status`). Default true. */
-	device?: boolean;
 	/** A permission of the investor app role (`appRoleGrants.investor`) the route needs. */
 	permission?: ErpPermissionRequest;
 };
@@ -99,8 +92,6 @@ export type TInvestorSessionLookup = (headers: Headers) => Promise<{
 export type TInvestorPortalGuardDeps = {
 	getSession?: TInvestorSessionLookup;
 	resolver?: IInvestorPortalResolver;
-	/** Secret of the device cookie signature (the app secret by default). */
-	secret?: string;
 };
 
 /**
@@ -110,7 +101,7 @@ export type TInvestorPortalGuardDeps = {
 export async function resolveInvestorPortal(
 	headers: Headers,
 	options: TInvestorPortalMacroOptions,
-	deps: Required<Pick<TInvestorPortalGuardDeps, 'getSession' | 'resolver'>> & Pick<TInvestorPortalGuardDeps, 'secret'>,
+	deps: Required<Pick<TInvestorPortalGuardDeps, 'getSession' | 'resolver'>>,
 ): Promise<InvestorPortalContext> {
 	const refuse = (status: 401 | 403, key: ApiKey) =>
 		new InvestorPortalError(status, key, translateForRequest(key, headers));
@@ -120,10 +111,6 @@ export async function resolveInvestorPortal(
 	const investor = await deps.resolver.findByUserId(session.user.id);
 	if (!investor) throw refuse(403, 'investor.portal.notInvestor');
 	if (investor.status !== 'active') throw refuse(403, 'investor.portal.inactive');
-
-	const tokenHash = deviceTokenHashOf(headers, deps.secret);
-	const device = tokenHash ? await deps.resolver.touchTrustedDevice(investor.id, tokenHash) : null;
-	if (options.device !== false && !device) throw refuse(403, 'investor.portal.deviceUnverified');
 	if (options.permission && !appRolesAllow(session.user.role, options.permission)) {
 		throw refuse(403, 'investor.portal.forbidden');
 	}
@@ -132,7 +119,6 @@ export async function resolveInvestorPortal(
 		userId: session.user.id,
 		userEmail: session.user.email,
 		userRole: session.user.role ?? null,
-		deviceId: device?.id ?? null,
 	};
 }
 
@@ -160,7 +146,6 @@ export function investorPortalGuard(deps: TInvestorPortalGuardDeps = {}) {
 					investor: await resolveInvestorPortal(context.request.headers, options, {
 						getSession,
 						resolver,
-						secret: deps.secret,
 					}),
 				}),
 			}),

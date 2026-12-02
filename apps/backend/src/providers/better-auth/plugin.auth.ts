@@ -13,7 +13,6 @@ import { betterAuthUsernamePlugin } from './plugins/username.auth.js';
 import { betterAuthEmailIdentifierPlugin } from './plugins/identifier.auth.js';
 import { betterAuthLastLoginMethodPlugin } from './plugins/last-login-method.auth.js';
 import { betterAuthPendingInvitationPlugin } from './plugins/pending-invitation.auth.js';
-import { betterAuthPasswordChangedPlugin } from './plugins/password-changed.auth.js';
 
 export const betterAuthPlugins = [
   betterAuthOpenAPIPlugin,
@@ -22,8 +21,6 @@ export const betterAuthPlugins = [
   betterAuthUsernamePlugin,
   betterAuthEmailIdentifierPlugin,
   betterAuthPendingInvitationPlugin,
-  // ERP-0254 (IV-9): a changed password revokes the investor's trusted devices.
-  betterAuthPasswordChangedPlugin,
   betterAuthMultiSessionPlugin,
   betterAuthEmailOTPPlugin,
   betterAuthPasskeyPlugin,

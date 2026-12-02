@@ -182,7 +182,6 @@ export function makeInvestorHarness(options: TInvestorHarnessOptions = {}) {
 	const agreements = new Map<string, TAgreementSelect>();
 	const funds = new Map<string, TFundTransactionSelect>();
 	const installments = new Map<string, TLoanInstallmentSelect>();
-	const revokedDevices: string[] = [];
 
 	const agreementOf = (agreementId: string) => agreements.get(agreementId)!;
 	const positionOf = (investorId: string): TInvestorPosition => {
@@ -232,10 +231,6 @@ export function makeInvestorHarness(options: TInvestorHarnessOptions = {}) {
 		},
 		paginate: async (request: { page: number; limit: number }) => page([...investors.values()], request),
 		positions: async (ids?: string[]) => (ids ?? [...investors.keys()]).map(positionOf),
-		revokeTrustedDevices: async (investorId: string) => {
-			revokedDevices.push(investorId);
-			return 2;
-		},
 	} satisfies IInvestorRepository;
 
 	const agreementRepo = {
@@ -522,7 +517,6 @@ export function makeInvestorHarness(options: TInvestorHarnessOptions = {}) {
 		payments,
 		cashMovements,
 		settlementMovements,
-		revokedDevices,
 		audits,
 		notifications,
 		invitations,

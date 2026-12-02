@@ -2,6 +2,7 @@ import type { TApiPaginatedResponse, TApiResponse } from '@ims-erp/common';
 import { queryOptions } from '@tanstack/react-query';
 import { currentLanguage } from '@/i18n';
 import { API_URL } from '@/lib/api-url';
+import { encodeImage } from '@/lib/image-file';
 
 /**
  * Every backend call web-investor makes, with the request and response types
@@ -53,16 +54,20 @@ export type TSettlementStatus = (typeof SETTLEMENT_STATUSES)[number];
  * Response types
  * ------------------------------------------------------------------ */
 
-/** `GET /me/status`: the only portal route answering without a trusted device. */
+/** `GET /me/status`: the portal access probe of the route guard. */
 export type TPortalStatus = {
 	investor: { id: string; code: string; name: string };
-	deviceVerified: boolean;
 };
 
-/** `POST /device/challenge` → when the emailed code stops working. */
-export type TDeviceChallenge = { expiresAt: TTimestamp };
-/** `POST /device/verify` body. */
-export type TDeviceVerifyInput = { code: string; label?: string };
+/** `GET /me/account`: the caller's own login (name, username, email, photo). */
+export type TPortalAccount = {
+	name: string;
+	username: string | null;
+	email: string;
+	emailVerified: boolean;
+	/** Presigned URL of the profile photo, or null. */
+	image: string | null;
+};
 
 /** Headline figures; `*Pct` are percentages (12.5 = 12.5 %), `null` without a base. */
 export type TPortalCards = {
@@ -250,17 +255,6 @@ export type TPortalDashboard = {
 	history: TFundTransaction[];
 };
 
-/** `GET /me/devices` row (`investor.trusted_devices`, live and not revoked). */
-export type TTrustedDevice = {
-	id: string;
-	label: string | null;
-	verifiedAt: TTimestamp;
-	lastUsedAt: TTimestamp | null;
-	expiresAt: TTimestamp;
-	/** True for the device whose cookie made this request. */
-	current: boolean;
-};
-
 /** `POST /me/funds` (multipart). `amount` is minor units; `proof` is required for `in`. */
 export type TFundRequestInput =
 	| { direction: 'in'; amount: TMinor; transferDate: string; note: string | null; proof: File }
@@ -289,9 +283,6 @@ export type TClaimResult = { userId: string; organizationName: string | null; ne
  * Transport
  * ------------------------------------------------------------------ */
 
-/** Error key of the `investor-portal` guard when the device has no valid trust cookie (IV-9). */
-export const DEVICE_UNVERIFIED_KEY = 'investor.portal.deviceUnverified';
-
 /** A failed call, carrying the HTTP status (0 for a network failure) and the backend error key, if any. */
 export class ApiError extends Error {
 	readonly status: number;
@@ -303,11 +294,6 @@ export class ApiError extends Error {
 		this.status = status;
 		this.key = key;
 	}
-}
-
-/** The device lost its trust (expired, revoked, password changed): the portal asks for a new code. */
-export function isDeviceUnverified(error: unknown): boolean {
-	return error instanceof ApiError && error.status === 403 && error.key === DEVICE_UNVERIFIED_KEY;
 }
 
 function baseHeaders(): Record<string, string> {
@@ -386,11 +372,27 @@ export const portalStatusQueryOptions = queryOptions({
 	retry: false,
 });
 
-export const requestDeviceChallenge = () =>
-	sendData<TDeviceChallenge>('POST', `${PORTAL_PREFIX}/device/challenge`);
+export const portalAccountQueryOptions = queryOptions({
+	queryKey: [KEY, 'account'] as const,
+	queryFn: () => getData<TPortalAccount>(`${PORTAL_PREFIX}/me/account`),
+});
 
-export const verifyDevice = (input: TDeviceVerifyInput) =>
-	sendData<{ verified: true }>('POST', `${PORTAL_PREFIX}/device/verify`, input);
+/**
+ * Uploads the profile photo: downscaled to 512px in the browser (so it stays
+ * under the 2 MB cap), stored as WebP by the backend. Returns the account.
+ */
+export async function uploadAccountPhoto(file: File): Promise<TPortalAccount> {
+	const encoded = await encodeImage(file, { maxSize: 512 });
+	const form = new FormData();
+	form.set('file', encoded.blob, `photo.${encoded.extension}`);
+	const envelope = await send<TApiResponse<TPortalAccount>>(`${PORTAL_PREFIX}/me/photo`, {
+		method: 'POST',
+		body: form,
+	});
+	return envelope.data as TPortalAccount;
+}
+
+export const removeAccountPhoto = () => sendData<TPortalAccount>('DELETE', `${PORTAL_PREFIX}/me/photo`);
 
 export const portalMeQueryOptions = queryOptions({
 	queryKey: [KEY, 'me'] as const,
@@ -433,13 +435,6 @@ export const portalReportsQueryOptions = queryOptions({
 	queryKey: [KEY, 'reports'] as const,
 	queryFn: () => getData<TPortalReport[]>(`${PORTAL_PREFIX}/me/reports`),
 });
-
-export const portalDevicesQueryOptions = queryOptions({
-	queryKey: [KEY, 'devices'] as const,
-	queryFn: () => getData<TTrustedDevice[]>(`${PORTAL_PREFIX}/me/devices`),
-});
-
-export const revokeDevice = (id: string) => sendData<unknown>('DELETE', `${PORTAL_PREFIX}/me/devices/${id}`);
 
 /** Path (relative to the API) of the yearly export; fetched with the cookie by `downloadFile`. */
 export const portalExportPath = (format: 'pdf' | 'xlsx', year: number) =>

@@ -3,7 +3,7 @@ import { ForgotPasswordForm } from '@/components/form/forgot-password-form';
 
 /**
  * `/forgot-password` (decision 13): the emailed link comes back to this app's
- * `/reset-password`. A reset revokes every trusted device (decision 14).
+ * `/reset-password`.
  */
 export const Route = createFileRoute('/forgot-password/')({
 	component: ForgotPasswordPage,

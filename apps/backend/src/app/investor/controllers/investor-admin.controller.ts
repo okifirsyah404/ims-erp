@@ -304,7 +304,7 @@ export class InvestorAdminController {
 						erp: CAN_ARCHIVE_INVESTOR,
 						detail: {
 							description:
-								'Deactivates an investor without capital or active loans/project funds; revokes portal sessions and trusted devices',
+								'Deactivates an investor without capital or active loans/project funds; revokes portal sessions',
 						},
 					},
 				)

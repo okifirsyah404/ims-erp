@@ -630,15 +630,11 @@ const api = {
 	'investor.report.notDraft': 'Only a draft report can be edited or refreshed',
 	'investor.report.notPublished': 'Only a published report can be withdrawn',
 	'investor.report.published': 'The report is already published',
-	// ERP-0254 B3: investor portal guard, device verification and exports.
+	// ERP-0254 B3: investor portal guard, profile photo and exports.
 	'investor.portal.notInvestor': 'The investor portal is only for investor accounts',
 	'investor.portal.inactive': 'Your investor account is not active. Contact the company.',
-	'investor.portal.deviceUnverified': 'Verify this device with the code sent to your email first',
 	'investor.portal.forbidden': 'Your account may not do this in the investor portal',
-	'investor.device.codeInvalid': 'The code is not correct ({{attemptsLeft}} attempts left)',
-	'investor.device.codeExpired': 'The code has expired or was used up. Ask for a new code.',
-	'investor.device.rateLimited': 'A code was just sent. Wait {{seconds}} seconds before asking for another one.',
-	'investor.device.notFound': 'Trusted device not found',
+	'investor.portal.photoInvalid': 'The photo must be an image up to 2 MB',
 	'investor.export.unavailable': 'PDF printing is not set up on this server. Download the Excel file instead.',
 	'investor.export.title': 'Investor statement {{year}}',
 	'investor.export.printedAt': 'Printed {{date}}',
