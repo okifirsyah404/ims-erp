@@ -3877,3 +3877,13 @@ lolos.
 - Temuan: koordinat lokasi proyek dan radius check-in belum bisa diatur dari
   layar (proyek baru menolak check-in teknisi); tugas proyek belum punya
   isian tenggat. Perlu tugas tersendiri.
+
+## 2026-12-02 - B-50 tenggat tugas proyek; keputusan B-49 lokasi proyek
+
+- ERP-0254. Checklist pekerjaan proyek sekarang punya isian Tenggat (saat
+  menambah tugas dan di setiap baris). Petugas mendapat pengingat
+  "Tenggat besok" pagi hari sebelum tenggat.
+- Keputusan B-49 (Dafrin): koordinat lokasi proyek diisi dengan menempel
+  tautan Google Maps (tautan pendek dari HP juga didukung); radius check-in
+  diisi per proyek; hanya Pemilik yang boleh mengisinya. Dikerjakan
+  berikutnya.

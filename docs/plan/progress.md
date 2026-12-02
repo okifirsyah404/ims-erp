@@ -12,6 +12,34 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-02 - B-50 project task due date in web-admin (ERP-0254)
+
+**Scope.** Follow-up of a finding while writing the NM-8f guide: project
+tasks had no due-date input in web-admin (the card sent `dueDate: null`), so
+the B-35 "due tomorrow" reminder rarely fired. Branch
+`feat/erp-0254-b50-tenggat-tugas` from `main` (`d8cf3649`). Backend
+unchanged; no schema, route or seeder change; `docs/database/` reviewed and
+unchanged. The same PR records the B-49 decisions (project location from a
+Google Maps link, short links resolved by the server; check-in radius per
+project only; owner only) and its AI prompt in `peta-kode-dafrin.md`.
+
+**Changes.** `apps/web-admin/src/components/projects/project-tasks-card.tsx`:
+**Tenggat** date input on the add form and on each task row (blur saves via
+`updateTask`). Locales en/id `projects.tasks.dueDate/dueOf/dueHint`. Guide:
+`apps/user-guide` proyek/tahapan-dan-tugas text and checklist screenshot.
+
+**Checks.** `bunx tsc -p tsconfig.app.json --noEmit` (web-admin) clean;
+web-admin and locales tests pass; `bun run lint` 0 errors; guide build 57
+pages.
+
+**UAT** `docs/adjustment/5-pengerjaan/uat/B-50.md`, 3/3 Valid: a task added
+with a due date shows "tenggat 3 Desember 2026"; changing it on the row
+updates the label; Fahri received "Tugas baru" with the date and "Tenggat
+besok" from the real scheduler (every-minute cron for the test, removed from
+Redis afterwards; backend back to normal).
+
+**Next.** B-49 (project location and radius).
+
 ## 2026-12-02 - User guide book "Proyek & Teknisi" (NM-8f, ERP-0253)
 
 **Scope.** Sixth user-guide book, projects and technicians (project screens

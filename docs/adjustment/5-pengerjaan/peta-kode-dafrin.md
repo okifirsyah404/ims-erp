@@ -56,6 +56,8 @@ belum Valid semua) · ✅ Selesai (sudah di `main` dan UAT Valid semua).
 Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 2026-11-29 dari riwayat merge dan file `uat/`.
 
+**Ringkasan 2026-12-02 (B-50):** ✅ 33 dari 38 · 🧪 1 · 🔄 0 · ⬜ 4. B-50 selesai (tenggat tugas proyek). B-49 (lokasi proyek dari tautan Google Maps, radius per proyek, hanya Pemilik) dicatat keputusannya dan dikerjakan berikutnya. Terbuka: B-48 langkah 3 (M09-19 sudah merge di #255, tinggal dicek). Terblokir: B-37 (contoh surat Aqim, NM-11), B-38 dan B-46 (rancang dulu; X-14 Oki).
+
 **Ringkasan 2026-12-02 (NM-8f):** ✅ 32 dari 36 · 🧪 1 · 🔄 0 · ⬜ 3. Buku Proyek & Teknisi selesai (NM-8f); buku Portal pelanggan ditunda sampai B-38 dan terjemahan portal; berikutnya Keuangan & Pajak, Pemilik, lalu Alur lengkap. Terbuka: B-48 langkah 3 (M09-19 sudah merge di #255, tinggal dicek). Terblokir: B-37 (contoh surat Aqim, NM-11), B-38 dan B-46 (rancang dulu; X-14 Oki).
 
 **Ringkasan 2026-12-02 (NM-8e):** ✅ 31 dari 35 · 🧪 1 · 🔄 0 · ⬜ 3. Buku Penjualan & Admin kantor selesai (NM-8e); buku modul Oki (Keuangan & Pajak, Pemilik, Proyek & Teknisi) dan Portal pelanggan menyusul. Terbuka: B-48 langkah 3 (M09-19 sudah merge di #255, tinggal dicek). Terblokir: B-37 (contoh surat Aqim, NM-11), B-38 dan B-46 (rancang dulu; X-14 Oki).
@@ -110,6 +112,8 @@ Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 | 34 | [NM-8d](#nm-8d-buku-panduan-sdm-langkah-12-nm-8) | Buku panduan SDM | Langkah 12 (dimulai lebih awal) | NM-8a | ✅ PR (ERP-0251) · [UAT](uat/NM-8d.md) |
 | 35 | [NM-8e](#nm-8e-buku-panduan-penjualan--admin-kantor-langkah-12-nm-8) | Buku panduan Penjualan & Admin kantor | Langkah 12 (dimulai lebih awal) | NM-8a | ✅ PR (ERP-0252) · [UAT](uat/NM-8e.md) |
 | 36 | [NM-8f](#nm-8f-buku-panduan-proyek--teknisi-langkah-12-nm-8) | Buku panduan Proyek & Teknisi | Langkah 12 (dimulai lebih awal) | NM-8a | ✅ PR (ERP-0253) · [UAT](uat/NM-8f.md) |
+| 37 | [B-49](#b-49-lokasi-proyek-dari-tautan-google-maps-dan-radius-per-proyek-tinggi-tindak-lanjut-nm-8f) | Lokasi proyek dari tautan Google Maps + radius per proyek | Tinggi | — | ⬜ |
+| 38 | [B-50](#b-50-tenggat-tugas-proyek-di-web-admin-tinggi-tindak-lanjut-nm-8f-b-35) | Tenggat tugas proyek di web-admin | Tinggi | B-35 | ✅ PR (ERP-0254) · [UAT](uat/B-50.md) |
 
 
 
@@ -2268,3 +2272,69 @@ Prompt AI: pakai prompt di entri NM-8a dengan `<folder>` = `penjualan`.
 - [ ] PR di-merge ke `main`: #…
 
 Prompt AI: pakai prompt di entri NM-8a dengan `<folder>` = `proyek`.
+
+---
+
+## Tindak lanjut dari penulisan panduan (2026-12-02)
+
+### B-49 Lokasi proyek dari tautan Google Maps dan radius per proyek (Tinggi, tindak lanjut NM-8f)
+
+- **Keputusan (Dafrin, 2026-12-02):**
+  - Koordinat lokasi proyek diisi dengan **menempel tautan Google Maps**; tautan panjang (`google.com/maps/…@lat,lng`, `?q=lat,lng`) dibaca langsung, **tautan pendek** (`maps.app.goo.gl/…`) didukung: server membuka tautan itu ke Google (hanya tautan itu yang dikirim) lalu membaca koordinatnya.
+  - **Radius check-in per proyek saja**, tanpa pengaturan bawaan perusahaan (nilai global `project.settings` `attendance.site_radius_meters` hanya cadangan untuk data lama).
+  - **Hanya Pemilik** yang boleh mengisi tautan lokasi dan radius.
+- **Seharusnya:** di halaman proyek, Pemilik menempel tautan Google Maps dan mengisi radius (meter); sistem menyimpan koordinat ke alamat utama proyek (`project.addresses`, `latitude`/`longitude`/`site_point`) dan radius per proyek; check-in portal memakai radius proyek itu. Tautan yang tidak bisa dibaca ditolak dengan pesan yang menjelaskan cara menyalin tautan.
+- **Sekarang:** koordinat hanya diisi seeder; radius satu nilai global; proyek baru menolak check-in ("Proyek ini belum punya koordinat lokasi") (`apps/backend/src/app/project/repositories/site-attendance.repository.ts`).
+- **File yang diubah (rencana):** `docs/database/docs.dbml` + `drizzle/schemas/project.schema.ts` (kolom radius per proyek dan tautan asli, nama final saat desain) + migrasi; `project` service/repository/controller (rute ubah lokasi, hanya Pemilik); pembaca tautan Google Maps (`project/utils` atau `adapters` untuk tautan pendek); `site-attendance` memakai radius proyek; web-admin halaman proyek (kartu/dialog lokasi); locale; test; buku panduan Proyek bab check-in.
+- **Skema/migrasi:** ya; `docs.dbml` dulu, `validate-dbml` harus OK.
+- **UAT:**
+  1. Pemilik menempel tautan panjang → koordinat dan peta/tautan tersimpan; radius diisi.
+  2. Tautan pendek dari HP → koordinat terbaca.
+  3. Tautan rusak → ditolak dengan pesan jelas; selain Pemilik tidak melihat/tidak bisa mengubah.
+  4. Teknisi check-in di dalam radius proyek itu diterima, di luar ditolak dengan radius proyek.
+- **Bergantung pada:** —
+
+**Progres:** ⬜ Belum (keputusan dicatat; dikerjakan setelah B-50)
+
+**Prompt AI (salin):**
+
+```text
+Kerjakan B-49 Lokasi proyek dari tautan Google Maps dan radius per proyek.
+Acuan: docs/adjustment/5-pengerjaan/peta-kode-dafrin.md bagian B-49 (Keputusan, Seharusnya, File yang diubah, UAT).
+Gate 1: baca docs/database/docs.dbml modul Project (project.addresses, project.settings) dan module-ownership; Gate 2: jalankan grill manual (kolom, tipe, nullability, siapa menulis, tautan pendek lewat adapter dengan batas waktu dan host yang diizinkan).
+Edit docs.dbml dulu, lalu Drizzle schema, migrasi (drizzle:generate, periksa SQL, terapkan ke DB dev), validate-dbml harus OK.
+Hanya Pemilik yang boleh mengubah lokasi/radius (cek di server). Check-in memakai radius proyek; nilai global hanya cadangan data lama.
+Test: unit test pembaca tautan (panjang, pendek, rusak), service (hanya Pemilik), site-attendance (radius proyek).
+Perbarui buku panduan apps/user-guide bab proyek/check-in-lokasi. Buat docs/adjustment/5-pengerjaan/uat/B-49.md dari templat uat-pengerjaan.md.
+Laporkan hanya: file yang diubah dan hasil test.
+```
+
+### B-50 Tenggat tugas proyek di web-admin (Tinggi, tindak lanjut NM-8f, B-35)
+
+- **Seharusnya:** manajer proyek mengisi **Tenggat** saat menambah tugas dan mengubahnya di baris tugas, supaya pengingat "Tenggat besok" (B-35) terkirim.
+- **Sekarang:** backend sudah menerima `dueDate`, tetapi `components/projects/project-tasks-card.tsx` mengirim `dueDate: null` dan tidak punya isiannya.
+- **File yang diubah:**
+
+| Lapisan | Path | Perubahan |
+|---|---|---|
+| web-admin | `apps/web-admin/src/components/projects/project-tasks-card.tsx` | Isian tanggal **Tenggat** di formulir tambah tugas dan di setiap baris (disimpan saat keluar dari isian) |
+| locale | `packages/locales/src/{en,id}/projects.ts` | `tasks.dueDate`, `tasks.dueOf`, `tasks.dueHint` |
+| panduan | `apps/user-guide/src/content/docs/proyek/tahapan-dan-tugas.mdx`, `src/assets/proyek/checklist.png` | Isian Tenggat dan pengingatnya |
+
+- **Skema/migrasi:** tidak.
+- **UAT:**
+  1. Tambah tugas dengan tenggat → baris menampilkan "tenggat <tanggal>".
+  2. Ubah tenggat di baris → label ikut berubah.
+  3. Petugas menerima "Tugas baru" dengan tenggat dan "Tenggat besok" dari penjadwal.
+- **Bergantung pada:** B-35.
+
+**Progres:** ✅ Selesai (ERP-0254, branch `feat/erp-0254-b50-tenggat-tugas`); [`uat/B-50.md`](uat/B-50.md) Valid semua.
+
+- [x] Gate 1/2: tidak menyentuh skema/modul (hanya layar)
+- [x] Kode sesuai "File yang diubah"
+- [x] Locale `en`/`id` + teks bantuan
+- [x] Seeder: tidak perlu
+- [x] Cek otomatis hijau (typecheck, lint, test)
+- [x] UAT [`uat/B-50.md`](uat/B-50.md) Valid semua
+- [x] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [ ] PR di-merge ke `main`: #…
