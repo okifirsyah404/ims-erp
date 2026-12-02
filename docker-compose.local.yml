@@ -88,6 +88,12 @@ services:
       dockerfile: apps/web-employee/Dockerfile
     image: ims-erp-employee-portal:local
 
+  web-investor:
+    build:
+      context: .
+      dockerfile: apps/web-investor/Dockerfile
+    image: ims-erp-web-investor:local
+
   # PUBLIC_* values are inlined into the client bundle at build time, so they are
   # build args here. Empty = the app's built-in production defaults.
   web-landing:

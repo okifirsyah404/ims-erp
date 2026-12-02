@@ -65,6 +65,8 @@ describe('locale values', () => {
 			// A phone number example has no language (P7-6, lead form help).
 			'crm:lead.phoneExample',
 			// Acronyms and loanwords that are the same in Indonesian.
+			// ERP-0254: "Investor" is the same word in Indonesian.
+			'admin:audit.targetType.investor',
 			'employee:projects.picBadge',
 			'employee:projects.evidenceKind.bast',
 			'employee:projects.radius',
@@ -96,6 +98,16 @@ describe('locale values', () => {
 			'finance:costReports.marginPct',
 			'finance:costReports.total',
 			'finance:forecast.statutory',
+			// ERP-0254: "Investor", "Email", "NPWP" read the same in Indonesian;
+			// the phone and account-number examples have no language.
+			'finance:investor.common.investor',
+			'finance:investor.form.email',
+			'finance:investor.form.taxId',
+			'finance:investor.form.phoneExample',
+			'finance:investor.form.bankAccountExample',
+			// ERP-0254 B3: the portal export labels "Investor" and "Status".
+			'api:investor.export.investor',
+			'api:investor.export.status',
 			// M09-16: "Status" column of the cash/bank movements, same word in Indonesian.
 			'finance:cashBank.status',
 			// "Owner" of a customer company is the same loanword in Indonesian (ERP-0114).

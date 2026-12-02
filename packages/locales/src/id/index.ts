@@ -25,6 +25,7 @@ import documents_ from './documents';
 import notifications_ from './notifications';
 import signatures_ from './signatures';
 import employee_ from './employee';
+import investor_ from './investor';
 
 /** Indonesian resources — same namespace/key shape as `en`. */
 export const id = {
@@ -55,4 +56,5 @@ export const id = {
 	notifications: notifications_,
 	signatures: signatures_,
 	employee: employee_,
+	investor: investor_,
 } as const;
