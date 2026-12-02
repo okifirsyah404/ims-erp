@@ -33,6 +33,8 @@ import { ItemThumb } from '@/components/item-thumb';
 import { PaginationControls } from '@/components/pagination/pagination-controls';
 import { toast } from '@/components/toast';
 import { useClampPage } from '@/lib/use-clamp-page';
+import { useActiveOrganizationId } from '@/lib/use-active-organization';
+import { useCallerOrgRoles } from '@/lib/use-caller-org-roles';
 
 /** Rows per page: 24 keeps a full-height page without endless scrolling. */
 const PAGE_SIZE = 24;
@@ -252,6 +254,9 @@ function RequestTable({
 	onAction: (id: string, action: TListAction) => void;
 }) {
 	const { t } = useTranslation(['assets', 'common']);
+	const organizationId = useActiveOrganizationId();
+	const { callerRoles } = useCallerOrgRoles(organizationId);
+	const isOwner = callerRoles.includes('owner');
 
 	const columns = useMemo<
 		ColumnDef<DataTableFeatures, TBorrowingRequest, CellData>[]
@@ -281,9 +286,7 @@ function RequestTable({
 				cell: ({ row }) =>
 					row.original.borrowerType === 'guest'
 						? (row.original.guestName ?? t('assets:borrowings.guest'))
-						: row.original.borrowerType === 'user'
-							? (row.original.borrowerUserId ?? '—')
-							: (row.original.borrowerCustomerId ?? '—'),
+						: (row.original.borrowerName ?? '—'),
 			},
 			{
 				id: 'purpose',
@@ -334,7 +337,9 @@ function RequestTable({
 									key: 'issue',
 									label: t('assets:borrowingActions.issue'),
 									icon: PackageCheck,
-									hidden,
+									// ERP-0250 (C13): only the owner hands over a requested
+									// request; everyone else approves first (detail page).
+									hidden: hidden || !isOwner,
 									onSelect: () => onAction(id, 'issue'),
 								},
 								{
@@ -359,7 +364,7 @@ function RequestTable({
 				},
 			},
 		],
-		[onAction, pendingId, t],
+		[onAction, pendingId, t, isOwner],
 	);
 
 	if (rows.length === 0) {
@@ -417,11 +422,20 @@ function IssuedTable({
 				id: 'status',
 				header: t('assets:borrowings.status'),
 				cell: ({ row }) => (
-					<Badge variant={STATUS_VARIANT[row.original.status]}>
-						{t(
-							`assets:borrowingStatus.${row.original.status}` as 'assets:borrowingStatus.issued',
-						)}
-					</Badge>
+					<div className='flex flex-wrap gap-1'>
+						<Badge variant={STATUS_VARIANT[row.original.status]}>
+							{t(
+								`assets:borrowingStatus.${row.original.status}` as 'assets:borrowingStatus.issued',
+							)}
+						</Badge>
+						{/* FU13: still out after the due date. */}
+						{(row.original.status === 'issued' || row.original.status === 'partially_returned') &&
+						new Date(row.original.dueAt).getTime() < Date.now() ? (
+							<Badge variant='destructive' title={t('assets:borrowings.overdueHint')}>
+								{t('assets:borrowings.late')}
+							</Badge>
+						) : null}
+					</div>
 				),
 			},
 			{

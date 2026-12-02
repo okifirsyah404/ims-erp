@@ -1,0 +1,44 @@
+---
+title: Tiket servis
+description: Mencatat keluhan pelanggan, mengerjakan perbaikan, dan menagih servis berbayar.
+sidebar:
+  order: 8
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+Menu: **Proyek › Tiket**. Keluhan pelanggan setelah serah terima. Garansi dicek lewat nomor seri saat tiket dibuat. Pelanggan juga bisa membuat tiket sendiri dari portal pelanggan.
+
+![Daftar tiket servis](../../../assets/penjualan/tiket-daftar.png)
+
+## Membuat tiket
+
+<Steps>
+
+1. Klik **Buat Tiket**.
+2. Isi **Nomor seri** dulu: perangkat, pelanggan, proyek, dan garansinya dicari dari surat jalan. Pesan garansi langsung tampil (bergaransi sampai tanggal tertentu, atau dihitung berbayar).
+3. Lengkapi **Pelanggan**, **Proyek**, **Perangkat**, **Pelapor**, **Kontak pelapor**, dan **Saluran** (Telepon, WhatsApp, Email, dan lainnya).
+4. Isi **Keluhan**, lalu **Buat Tiket**.
+
+</Steps>
+
+Tanpa nomor seri, tiket tetap bisa dibuat dan dihitung berbayar (di luar garansi).
+
+## Mengerjakan tiket
+
+![Detail tiket servis](../../../assets/penjualan/tiket-detail.png)
+
+| Status | Tindakan |
+|---|---|
+| **Baru** | Tugaskan teknisi, **Mulai kerjakan** |
+| **Dikerjakan** | **Selesaikan**: isi **Tindakan perbaikan** dan **Biaya servis (Rp)** |
+| **Selesai diperbaiki** | **Tutup Tiket** setelah pelanggan mengonfirmasi (isi **Dikonfirmasi pelanggan**), atau **Buka lagi** |
+| **Ditutup** | Selesai; tidak menerima pesan baru |
+
+Teknisi hanya melihat dan mengerjakan tiket yang ditugaskan kepadanya. Pelanggan juga bisa mengonfirmasi perbaikan dari portal, dan tiket tertutup otomatis.
+
+**Pesan**: tulis pesan di tiket. Centang **Terlihat oleh pelanggan di portal** agar pelanggan membacanya; tanpa centang, pesan menjadi catatan internal.
+
+## Menagih servis berbayar
+
+Untuk tiket di luar garansi yang sudah selesai dan punya biaya, kartu **Penagihan** menawarkan **Buat faktur** atau **Buat SPH** dengan baris jasa servis terisi. Tiket dalam garansi tidak ditagih.

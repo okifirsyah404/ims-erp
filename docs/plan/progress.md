@@ -134,6 +134,272 @@ template styles go, missing components (charts) are added to `packages/ui`.
 Today web-investor has none of these dependencies. Built in M11-7; recorded
 in `peta-kode-oki.md` (M11-7), `rancangan-investor-m11.md` (3a) and
 `uat/M11-4.md`.
+## 2026-12-02 - B-50 project task due date in web-admin (ERP-0254)
+
+**Scope.** Follow-up of a finding while writing the NM-8f guide: project
+tasks had no due-date input in web-admin (the card sent `dueDate: null`), so
+the B-35 "due tomorrow" reminder rarely fired. Branch
+`feat/erp-0254-b50-tenggat-tugas` from `main` (`d8cf3649`). Backend
+unchanged; no schema, route or seeder change; `docs/database/` reviewed and
+unchanged. The same PR records the B-49 decisions (project location from a
+Google Maps link, short links resolved by the server; check-in radius per
+project only; owner only) and its AI prompt in `peta-kode-dafrin.md`.
+
+**Changes.** `apps/web-admin/src/components/projects/project-tasks-card.tsx`:
+**Tenggat** date input on the add form and on each task row (blur saves via
+`updateTask`). Locales en/id `projects.tasks.dueDate/dueOf/dueHint`. Guide:
+`apps/user-guide` proyek/tahapan-dan-tugas text and checklist screenshot.
+
+**Checks.** `bunx tsc -p tsconfig.app.json --noEmit` (web-admin) clean;
+web-admin and locales tests pass; `bun run lint` 0 errors; guide build 57
+pages.
+
+**UAT** `docs/adjustment/5-pengerjaan/uat/B-50.md`, 3/3 Valid: a task added
+with a due date shows "tenggat 3 Desember 2026"; changing it on the row
+updates the label; Fahri received "Tugas baru" with the date and "Tenggat
+besok" from the real scheduler (every-minute cron for the test, removed from
+Redis afterwards; backend back to normal).
+
+**Next.** B-49 (project location and radius).
+
+## 2026-12-02 - User guide book "Proyek & Teknisi" (NM-8f, ERP-0253)
+
+**Scope.** Sixth user-guide book, projects and technicians (project screens
+are Oki's module; content only, Oki to glance at the PR). The customer-portal
+book was tried first and deferred by Dafrin: the portal UI is English-only
+(hard-coded; the language setting only changes ERP messages) and Orders,
+Quotations, Payments, Documents and Notifications are "Coming soon" until
+B-38. Branch `feat/user-guide-proyek` from `main` (`79503b45`). No app code,
+schema, locale or seeder change; `docs/database/` untouched.
+
+**Changes.** `apps/user-guide/src/content/docs/proyek/`: overview and 6
+chapters (create from a deal with the default checklist; stages and tasks;
+evidence and closing; project costs; BAST and warranty; technician site
+check-in). 8 screenshots as `aqim_seed`. The customer-portal plan page now
+says the book is deferred.
+
+**Dev database.** The project detail returned a server error because the dev
+database lacked the M09-19 migration (`project.costs.source_type`);
+`bun run drizzle:migrate` applied it (local dev database only).
+
+**Checks.** `apps/user-guide`: `bun run build` 57 pages and a Pagefind
+index; `bun run check` 0 errors, 0 warnings; link check over `dist/` clean;
+all 8 images referenced.
+
+**UAT** `docs/adjustment/5-pengerjaan/uat/NM-8f.md`, 4/4 Valid. App findings,
+not changed here: no screen sets project coordinates or the check-in radius
+(seed only), so a new project refuses technician check-ins; project tasks have
+no due-date input, so the B-35 "due tomorrow" reminder rarely fires; the empty
+warranty list shows a detail-page text. Customer portal: dev backend lacks
+`PORTAL_URL` (password reset refused with 503; tested with a temporary process
+variable), 12-character password minimum, and the reset page loses its token
+after a rejected submit.
+
+**Next.** Keuangan & Pajak and Pemilik books (Oki's modules, with his
+review), then Alur lengkap; follow-ups for project coordinates/radius and
+the task due date.
+
+## 2026-12-02 - User guide book "Penjualan & Admin kantor" (NM-8e, ERP-0252)
+
+**Scope.** Fifth user-guide book, sales and office admin (Dafrin's M02
+screens). Branch `feat/user-guide-penjualan` from `main` (`129fa8b5`).
+Content only: no app code, schema, locale or seeder change;
+`docs/database/` untouched.
+
+**Changes.** `apps/user-guide/src/content/docs/penjualan/`: overview (flow
+from lead to ticket, who sees which menu, approval rules) and 8 chapters:
+leads, customers and portal access, quotations, sales orders, delivery
+notes, invoices and payments (finance; PPh 23 withholding on the receipt),
+sales returns, service tickets. 19 screenshots as `aqim_seed`; the payment
+dialog was only opened and closed. Checked in code and corrected against the
+first plan: no discount approval flow exists (`sales_discount` is unused),
+sales orders need no approval, projects are created from the Projects
+module, invoices/down payments/receipts are finance and owner only.
+
+**Checks.** `apps/user-guide`: `bun run build` 51 pages and a Pagefind
+index; `bun run check` 0 errors, 0 warnings; link check over `dist/` clean;
+all 19 images referenced.
+
+**UAT** `docs/adjustment/5-pengerjaan/uat/NM-8e.md`, 4/4 Valid. Small screen
+findings, not changed here: the SO status history note is English ("delivery
+note … shipped"); menu labels differ from page titles (Faktur/Invoice,
+Kuitansi/Kwitansi); raw id in the SO breadcrumb.
+
+**Next.** Oki-module books (Keuangan & Pajak, Pemilik, Proyek & Teknisi) with
+Oki's review, Portal pelanggan, then Alur lengkap.
+
+## 2026-12-02 - User guide book "SDM" (NM-8d, ERP-0251)
+
+**Scope.** Fourth user-guide book, the HR book (Dafrin's M08 screens, stable).
+Branch `feat/user-guide-sdm` from `main` (`d1165cdf`). Content only: no app
+code, schema, locale or seeder change; `docs/database/` untouched.
+
+**Changes.** `apps/user-guide/src/content/docs/sdm/`: overview (who sees
+which HR menu per `nav-config.ts` and `erp-permissions.ts`, approval rules,
+monthly cycle) and 7 chapters: employees and invitations; schedule and
+attendance (pattern fill, daily sheet, all-or-nothing import with the
+template columns); leave and overtime (decided by someone else, 12-day
+annual quota counting pending days); HR tasks and work reports (owner score,
+print); site visits; payroll (fill from last month, import, recalc from
+attendance, PPh 21/BPJS, owner approval locks the month, posts the journal
+and issues payslips, payday drafts, settings by role); freelance wages (valid
+days, paid by finance). 14 screenshots as `aqim_seed`; the payroll page was
+captured with the browser clock on 28/11/2026 to show the approved November
+month (no data changed).
+
+**Checks.** `apps/user-guide`: `bun run build` 43 pages and a Pagefind
+index; `bun run check` 0 errors, 0 warnings; link check over `dist/` clean;
+all 14 images referenced.
+
+**UAT** `docs/adjustment/5-pengerjaan/uat/NM-8d.md`, 4/4 Valid, no findings.
+
+**Next.** Book "Penjualan & Admin kantor".
+
+## 2026-12-02 - PH-PINJAM follow-up: hand-over button, borrower picker, labels (ERP-0250)
+
+**Scope.** Four borrowing findings logged while writing the NM-8c guide
+(`uat/NM-8c.md`), closed as PH-PINJAM-F2..F5 in `uat/PH-PINJAM.md`. Branch
+`fix/erp-0250-pinjam-tindak-lanjut` from `main` (`a4e36ec8`). No schema,
+migration or seeder change; `docs/database/` reviewed and unchanged (the new
+route reads through existing exported contracts: HR `activeWorkers`,
+customer `activeCustomerOptions`).
+
+**Changes.**
+- F2 (C13): `borrowing-list.tsx` offers **Pinjamkan** on requested rows to
+  the owner only (`useCallerOrgRoles`), matching the server and the detail
+  page.
+- F3 (OD4): new `GET /inventory/borrowing-requests/borrower-options`
+  (`borrowerOptionsQuerySchema`, `asset_borrowing:create`, registered before
+  `/:id`), `BorrowingRequestService.borrowerOptions` (employees with a login
+  sorted by name, or active customers; at most 20); web
+  `components/assets/borrower-combobox.tsx` replaces the raw id inputs.
+- F4: guest ID document kinds use `assets:guestIdType.*` (dead-key prefix
+  added).
+- F5: extend events store the ISO date only; the timeline shows
+  "Jatuh tempo baru: <date>" and parses older "New due date: <ISO>" notes.
+- Guide: `apps/user-guide` borrowing chapter step 2 and its form screenshot
+  updated. `docs/architecture/role-permission.md` regenerated (886 routes).
+
+**Checks.** `bun test` backend 2082 pass (borrowing unit tests: picker and
+extend note; `test/authorization/inventory-authorization.test.ts` 23 pass with
+four new cases), web-admin 274, locales 110; `bunx tsc --noEmit` (backend) and
+`tsc -p tsconfig.app.json` (web-admin) clean; `bun run lint` 0 errors.
+
+**UAT** (Playwright, dev DB): Bilal (warehouse) sees Setujui/Tolak/Batalkan on
+a requested row, Aqim (owner) also Pinjamkan; the user picker "fah" shows
+"Fahri · Lapangan", the customer picker lists customers with codes; guest ID
+kinds read KTP, SIM, Paspor, Lainnya; a new request picked by name shows
+"Fahri (uji)"; new and old extend notes read "Jatuh tempo baru: …". A test
+click on Batalkan as Bilal was refused by the server (not the maker); the
+request stayed "Diminta".
+
+**Next.** Book "SDM" or "Penjualan & Admin kantor".
+
+## 2026-12-02 - User guide book "Pengadaan & Gudang" (NM-8c, ERP-0249)
+
+**Scope.** Third user-guide step: the purchasing and warehouse book,
+written after PH-PINJAM (#251) so the borrowing chapter matches the merged
+screens. Branch `feat/user-guide-pengadaan-gudang` from `main` (`400ea48d`).
+Content only: no app code, schema, locale or seeder change;
+`docs/database/` untouched.
+
+**Changes.** `apps/user-guide/src/content/docs/pengadaan-gudang/`: overview
+(purchase flow, a who-does-what table checked against
+`packages/common/src/authorization/erp-permissions.ts`, the maker-checker rule
+with the owner exception) and 9 chapters: suppliers; purchase requests (free
+text lines, split to POs); purchase orders (VAT, last-price warning, project
+budget check, owner-only cancel/close, print to PDF, term templates and
+placeholders); goods receipts (posted at once, partial, serials); purchase
+returns (replacement only, approval, ship); stock (balance columns, manual
+issue/receive with project material cost, movements and reversal, inventory
+value); stock adjustments (counted quantity, approve with unit cost, post);
+warehouses (admin and PIC); asset borrowing (approval before hand-over,
+owner exception, return condition and note, lost, extend, statuses). 20
+screenshots taken as `aqim_seed`.
+
+**Checks.** `apps/user-guide`: `bun run build` 36 pages and a Pagefind
+index; `bun run check` 0 errors, 0 warnings; link check over `dist/` clean;
+all 20 images referenced.
+
+**UAT** `docs/adjustment/5-pengerjaan/uat/NM-8c.md`, 4/4 Valid. App-screen
+findings, not changed here: the borrowing list shows **Pinjamkan** on every
+requested row although the server refuses non-owners (PH-PINJAM follow-up);
+the new-borrowing form still takes raw user/customer ids and shows ID
+document codes; the extend note in the history is English; purchase-return
+toasts reuse the PO texts; menu labels differ from page titles; raw ids in
+breadcrumbs.
+
+**Next.** Book "SDM" or "Penjualan & Admin kantor"; a small PH-PINJAM
+follow-up for the borrowing list button and form ids.
+
+## 2026-12-02 - User guide book "Portal karyawan" (NM-8b, ERP-0248)
+
+**Scope.** Second user-guide step after NM-8a (#256): the employee portal
+book, chosen first because every employee and freelancer uses the portal
+daily and its screens are stable (PK-9, PK-10, PH-LAPHARIAN, M09-19 merged).
+Branch `feat/user-guide-portal-karyawan` from `main` (`f97201b6`). Content
+only: no app code, schema, locale or seeder change; `docs/database/`
+untouched.
+
+**Changes.** `apps/user-guide/src/content/docs/portal-karyawan/`: overview
+(who sees which menu, phone bottom bar) and 9 chapters: home cards, office
+attendance, project site check-in (GPS + selfie, radius), daily report
+(2-day catch-up, photos, 14-day view, weekly summary), schedule/leave/
+overtime, HR and project tasks with evidence, cash advance and settlement
+plus travel claims (travel-line rules, daily meal allowance paid from
+check-ins, over-limit reason), payslips and freelancer wage recap (valid
+days), documents/signature/profile. 18 screenshots taken with Playwright as
+`fahri_seed`, `bilal_seed` and `ade_seed`, the dev-only router badge
+hidden. Labels were extracted from `packages/locales/src/id/employee.ts` and
+`nav.ts` and spot-checked.
+
+**Checks.** `apps/user-guide`: `bun run build` 27 pages and a Pagefind
+index; `bun run check` 0 errors, 0 warnings; a link check over `dist/`
+found no broken internal link; all 18 images referenced.
+
+**UAT** `docs/adjustment/5-pengerjaan/uat/NM-8b.md`, 4/4 Valid. Findings on
+the portal screens (Oki's), not changed here: the evidence file field is
+labelled "Selfie"; the site-visit result column is titled "Tahap"; the
+notifications page has a per-row badge reading "Tandai semua dibaca" and no
+link to the page; some actions show no success toast.
+
+**Next.** Book "Pengadaan & Gudang" (NM-8c); the borrowing chapter after #251.
+
+## 2026-12-02 - User guide site: skeleton and book 0 (NM-8a, ERP-0247)
+
+**Scope.** NM-8 (step 12) started early at Dafrin's request: a user guide per
+role (POV). Tool chosen after comparing Zudoku, VitePress and Starlight:
+**Starlight**, because the repo already runs Astro 7 under Bun
+(`web-landing`, `web-customer-portal`), Indonesian UI strings ship built in,
+and Pagefind search needs no external service. No PDF export (Dafrin,
+2026-12-02). Branch `feat/user-guide-starlight` from `main` (`7e53aea1`).
+No backend, schema, locale or seeder change; `docs/database/` untouched.
+
+**Changes.** New workspace app `apps/user-guide` (`@astrojs/starlight`
+0.43.2, peer `astro ^7.2.10`; single-language root locale `id`; sidebar
+groups per book via `items: [{ autogenerate }]`; port 4323; root script
+`dev:guide`). Content: home page with 10 book cards; book 0 "Mulai di sini"
+(sign-in and errors, main layout, account/language/theme, notifications,
+employee portal, roles, glossary) with screenshots taken by Playwright from
+web-admin and the employee portal with seeded accounts; a planned-chapter
+page for each other book. `src/content/i18n/id.json` adds the Pagefind
+strings Starlight lacks for Indonesian. Docs: peta NM-8a entry + AI prompt for
+the next books, `rancangan-serah-terima.md` NM-8 form, `docs/adjustment`
+README step 12, `docs/user-guide/README.md`, runbook row.
+
+**Checks.** `apps/user-guide`: `bun run build` 18 pages and a Pagefind
+index; `bun run check` (`astro check`) 0 errors, 0 warnings, 0 hints.
+
+**UAT** `docs/adjustment/5-pengerjaan/uat/NM-8a.md`, 4/4 Valid
+(Playwright): Indonesian UI, book 0 pages with steps and screenshots, search
+"kata sandi" returns "2 hasil untuk kata sandi", other books show their
+planned chapters. Fixed during the test: NM-8a-F1 (search texts in English),
+NM-8a-F2 (sidebar autogenerate format changed in Starlight 0.39).
+
+**Noted, out of scope.** The web-admin login page shows an empty image frame
+on the dev database (`/hero.png` missing, no onboarding image uploaded).
+
+**Next.** Book by book (NM-8b onward), Dafrin's modules first.
 
 ## 2026-12-02 - M09-19 travel costs: advance settlement, receipts, claims, limits (ERP-0246)
 
@@ -224,6 +490,47 @@ status 🔄, becomes 🧪 after merge.
 banner, project cost card); Dafrin reviews the project-module changes and
 continues B-48 step 3 (meal allowance from check-ins) on
 `travelMealAllowance`.
+
+## 2026-12-01 - B-35 project task notifications (ERP-0243)
+
+**Scope.** Dafrin's B-35 (alur lengkap 7, N8-3 bell part); its dependency
+P7-7 (scheduler) is done, so the peta row's "Oki: P7-7" column now reads done.
+Branch `feat/erp-0243-b35-notifikasi-tugas` from `main` (`529d4ac3`).
+Gate 1/2: no table, column or index change; the template codes are constants
+(`notification.push_notification_templates.code` has no CHECK), so no
+migration; `docs/database/` reviewed and unchanged. The project module talks
+to notifications only through `ExportedNotificationService.notify`. No route
+or guard change.
+
+**Changes.** `NOTIFICATION_TEMPLATE_CODES` + aliases gain
+`project.task_assigned` and `project.task_due`; the template seeder adds
+both. `ProjectService`: `addTask` notifies the assignee, `updateTask` only
+when the assignee changes, never for a self-assignment; `remindDueTasks(today)`
+reminds the assignee of every open task due tomorrow (Asia/Jakarta business
+date) in an active project, read through the new
+`IProjectRepository.openTasksDueOn`. New `project/queues/task-due.queue.ts`
+and `task-due.worker.ts` (`project-task-due`, cron
+`SCHEDULER_PROJECT_TASK_DUE_CRON`, default `0 7 * * *`, config schema +
+loader + `.env.example`), wired in `src/index.ts` behind
+`SCHEDULER_ENABLED`. Locales en/id `template.project.taskAssigned/taskDue`;
+`notification-text.ts` in web-admin and web-employee renders them. Runbook
+notes the scheduler check (and that `turbo run dev` drops the variables).
+
+**Checks.** `bun test test/unit/project.service.test.ts test/unit/notification*`
+51 pass. `bun test`: backend 2039, web-admin 274, web-employee 13, locales 110,
+all pass. `bunx tsc --noEmit` (backend) and `tsc -p tsconfig.app.json`
+(web-admin, web-employee) clean. `bun run lint`: 0 errors. `bun run
+drizzle:seed` twice: templates inserted 2, then 0.
+
+**UAT** `docs/adjustment/5-pengerjaan/uat/B-35.md`, 2/2 Valid (Playwright +
+HTTP, backend run directly with `SCHEDULER_ENABLED=true` and an every-minute
+task-due cron): Agus assigns a task to Fahri, whose portal shows "Tugas baru: …";
+an edit that keeps the assignee sends nothing; "Tenggat besok: …" arrives from
+the real worker within a minute. The UAT schedule was removed from Redis
+afterwards.
+
+**Next.** Waiting on review/merge of #251 (PH-PINJAM) and this PR; remaining
+Dafrin items blocked (B-37, B-38, B-46) or waiting on Oki (B-48 step 3).
 
 ## 2026-12-01 - M10-3 withholding (bupot) period filled from the transaction date (ERP-0244)
 
@@ -340,6 +647,51 @@ for a browser run, not done on request.
 
 **Next.** Browser UAT of M10-2 steps 2 and 6; then M10-3 (branch
 `feat/erp-0244-masa-bupot-otomatis`).
+
+## 2026-12-01 - PH-PINJAM asset borrowing page (ERP-0242)
+
+**Scope.** Oki's PH-PINJAM (OD4, C13, OD7, FU13), done by Dafrin, unblocked
+by M06-1 (#222) and M06-2 (#224). Branch `feat/erp-0242-ph-pinjam` from
+`main` (`529d4ac3`); ERP-0241 is taken by Oki's open #250. Gate 1/2: no
+table or column change (return condition and note already exist), names come
+through already-exported contracts (`EXPORTED_USER_SERVICE_TOKEN.summaries`,
+`EXPORTED_CUSTOMER_SERVICE_TOKEN.getActiveCustomer`,
+`EXPORTED_WAREHOUSE_SERVICE_TOKEN.getNameMap`). `docs/database/` reviewed and
+unchanged. No route or guard change. Seeder unchanged.
+
+**Changes.** Backend: `borrowing.service.ts` refuses `issue` on a
+`requested` request unless the caller holds `owner` (C13,
+`BorrowingNotApprovedError` 409; the owner's implicit approval keeps the K1
+audit); `markLost` closes the borrowing when every unit is lost, or moves it
+to `returned` when the rest came back (OD7; transitions issued/partially
+returned → closed), `close` still needs `returned`.
+`borrowing-request.service.ts` adds `borrowerName` to the list and a `names`
+map to the view. Web: return dialog with condition and note (required when not
+good), mark-lost confirmation, names for borrower, actors, units (code · name ·
+serial) and origin warehouse, Terlambat badge on list and detail, help text on
+the approval card. Locales en/id (`assets`, `api`); dead key
+`borrowings.movement` removed.
+
+**UAT fix PH-PINJAM-F1.** Handing over a request whose due date had passed
+returned 500 (`borrowing_items_due_after_issue_check`), and extending the
+request did not move its lines' due dates. Now `issue` throws
+`BorrowingDuePassedError` (409 `assets.borrowingDuePassed`) and the request
+`extend` moves its lines. The unit tests used a fixed due date (2026-12-01)
+that had just passed; they now use dates relative to the clock.
+
+**Checks.** `bun test test/unit/borrowing` 30 pass. Backend `bun test` 2040
+pass, web-admin 274, locales 110; `bunx tsc --noEmit` (backend) and
+`bunx tsc -p tsconfig.app.json --noEmit` (web-admin) clean; `bun run lint`
+0 errors.
+
+**UAT** `docs/adjustment/5-pengerjaan/uat/PH-PINJAM.md`, 3/3 Valid
+(Playwright + HTTP): no Pinjamkan before approval and the API refuses with 409,
+the owner hands over a requested one; return as Rusak with a required note
+shows in the history with names, no raw ids; the list shows borrower names and
+Terlambat on an overdue borrowing.
+
+**Next.** B-35 (task notifications, Dafrin).
+
 
 ## 2026-12-01 - Fixed assets after disposal: disposed book shown as history (ERP-0241)
 

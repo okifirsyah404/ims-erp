@@ -1155,6 +1155,45 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   browser UAT 6/6 Valid on 2026-12-01, where borrowing errors were made to
   follow the UI language (M06-1-F1). PR #222.
 
+- ERP-0254 B-50 project task due date (2026-12-02, **done**, branch
+  `feat/erp-0254-b50-tenggat-tugas`): project managers set a due date on
+  project tasks, and the assignee gets the "due tomorrow" reminder.
+
+- ERP-0253 NM-8f user guide book "Proyek & Teknisi" (2026-12-02, **done**,
+  branch `feat/user-guide-proyek`): how a project runs from deal to
+  tasks, evidence, costs, BAST, warranty and technician check-in.
+
+- ERP-0252 NM-8e user guide book "Penjualan & Admin kantor" (2026-12-02,
+  **done**, branch `feat/user-guide-penjualan`): from lead and quotation to
+  sales order, delivery, invoice and payment (with PPh 23 withholding),
+  returns and service tickets.
+
+- ERP-0251 NM-8d user guide book "SDM" (2026-12-02, **done**, branch
+  `feat/user-guide-sdm`): how HR runs employees, schedules, attendance,
+  leave and overtime, work reports, payroll with owner approval, and
+  freelance wages.
+
+- ERP-0250 PH-PINJAM follow-up (2026-12-02, **done**, branch
+  `fix/erp-0250-pinjam-tindak-lanjut`): the borrowing list shows the
+  hand-over button only to the owner, the new-borrowing form picks the
+  employee or customer by name, guest ID documents and the extend note are
+  in the user's language.
+
+- ERP-0249 NM-8c user guide book "Pengadaan & Gudang" (2026-12-02,
+  **done**, branch `feat/user-guide-pengadaan-gudang`): how to buy from
+  suppliers (PR, PO, receipt, return), keep stock right (movements,
+  adjustments) and lend equipment, with who approves what.
+
+- ERP-0248 NM-8b user guide book "Portal karyawan" (2026-12-02, **done**,
+  branch `feat/user-guide-portal-karyawan`): how to use every employee
+  portal menu, for office staff, field technicians and freelancers, with
+  screenshots.
+
+- ERP-0247 NM-8a user guide site (2026-12-02, **done**, branch
+  `feat/user-guide-starlight`): a searchable Indonesian guide site
+  (`apps/user-guide`) with one book per role; book 0 "Mulai di sini"
+  is written, the other books list their planned chapters.
+
 - ERP-0246 M09-19 travel costs (2026-12-02, **in progress**, branch
   `feat/erp-0246-m09-19-biaya-perjalanan`): the owner sets the daily meal
   allowance in and out of town and a cost limit per travel category in
@@ -1178,6 +1217,18 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   its reporting month from the transaction date (Asia/Jakarta), so it lands in
   that month's Coretax export; finance can correct the month by hand. Tests,
   seed twice and the export filter verified; the browser UAT is still open.
+
+- ERP-0243 B-35 project task notifications (2026-12-01, **done**, branch
+  `feat/erp-0243-b35-notifikasi-tugas`): the assignee of a project task gets
+  "Tugas baru" in the bell and the employee portal, and a "Tenggat besok"
+  reminder the morning before the due date.
+
+- ERP-0242 PH-PINJAM asset borrowing page (2026-12-01, **done**, branch
+  `feat/erp-0242-ph-pinjam`): units are handed over only after approval
+  (the owner may hand over directly), people, units and warehouses show by
+  name, returns record condition and note, all-lost closes the borrowing,
+  and late borrowings carry a badge.
+
 
 - ERP-0241 fixed assets after disposal (2026-12-01, **done**, branch
   `fix/erp-0241-fixed-asset-disposed-history`): a disposed book stays in

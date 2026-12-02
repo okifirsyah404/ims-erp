@@ -36,6 +36,9 @@ const availableUnitRequests: Array<{
 	search?: string;
 }> = [];
 
+/** ERP-0250: what the borrower picker was asked for. */
+const borrowerOptionRequests: Array<{ organizationId: string; type: string; search?: string }> = [];
+
 const baseHeaders = (session?: string, org?: string): Headers => {
 	const headers = new Headers({ 'content-type': 'application/json' });
 	if (session) headers.set('x-test-session', session);
@@ -61,7 +64,7 @@ beforeAll(async () => {
 	installPermissionResolverMock();
 
 	// Import after mocks are installed (bun mock.module is hoist-sensitive).
-	const { BorrowingController } = await import(
+	const { BorrowingController, BorrowingRequestController } = await import(
 		'../../src/app/inventory/controllers/borrowing.controller'
 	);
 	const { ItemController } = await import(
@@ -115,6 +118,10 @@ beforeAll(async () => {
 	// a technician/warehouse through to, so it answers one unit and records the
 	// scope it was asked for.
 	container.registerInstance(BORROWING_REQUEST_SERVICE_TOKEN, {
+		async borrowerOptions(organizationId: string, type: string, search?: string) {
+			borrowerOptionRequests.push({ organizationId, type, ...(search ? { search } : {}) });
+			return [{ id: 'u-1', name: 'Bilal', detail: 'office' }];
+		},
 		async listAvailableUnits(request: (typeof availableUnitRequests)[number]) {
 			availableUnitRequests.push(request);
 			return {
@@ -145,7 +152,8 @@ beforeAll(async () => {
 		.use(erpGuard())
 		.use(ItemController.plugin())
 		.use(ItemOperationsController.plugin())
-		.use(BorrowingController.plugin());
+		.use(BorrowingController.plugin())
+		.use(BorrowingRequestController.plugin());
 });
 
 beforeEach(() => {
@@ -262,6 +270,42 @@ describe('GET /inventory/borrowings/available-units (M06-1)', () => {
 			jsonRequest('GET', `${path}?limit=500`, 'technician', undefined, fixture.orgA),
 		);
 		expect(response.status).not.toBe(200);
+	});
+});
+
+describe('GET /inventory/borrowing-requests/borrower-options (ERP-0250)', () => {
+	const path = '/inventory/borrowing-requests/borrower-options';
+
+	test('without a session returns 401', async () => {
+		const response = await app.handle(jsonRequest('GET', `${path}?type=user`));
+		expect(response.status).toBe(401);
+	});
+
+	test('a technician (asset_borrowing:create, no customer:read) gets names, scoped to the session organization', async () => {
+		borrowerOptionRequests.length = 0;
+		const response = await app.handle(
+			jsonRequest('GET', `${path}?type=user&search=bil`, 'technician', undefined, fixture.orgA),
+		);
+		expect(response.status).toBe(200);
+		const body = (await response.json()) as { data: Array<Record<string, unknown>> };
+		expect(body.data).toEqual([{ id: 'u-1', name: 'Bilal', detail: 'office' }]);
+		expect(borrowerOptionRequests).toEqual([{ organizationId: fixture.orgA, type: 'user', search: 'bil' }]);
+	});
+
+	test('the route is not swallowed by /:id, and an unknown type is refused', async () => {
+		const ok = await app.handle(jsonRequest('GET', `${path}?type=customer`, 'owner', undefined, fixture.orgA));
+		expect(ok.status).toBe(200);
+		const bad = await app.handle(jsonRequest('GET', `${path}?type=guest`, 'owner', undefined, fixture.orgA));
+		expect(bad.status).not.toBe(200);
+	});
+
+	test('roles without asset_borrowing:create are refused (403)', async () => {
+		for (const session of ['finance', 'member']) {
+			const response = await app.handle(
+				jsonRequest('GET', `${path}?type=user`, session, undefined, fixture.orgA),
+			);
+			expect({ session, status: response.status }).toEqual({ session, status: 403 });
+		}
 	});
 });
 

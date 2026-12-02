@@ -54,6 +54,8 @@ export const NOTIFICATION_TEMPLATE_CODES = [
 	'hr.payroll_draft_ready',
 	'hr.payslip_ready',
 	'hr.work_report_missing',
+	'project.task_assigned',
+	'project.task_due',
 ] as const;
 
 /** CamelCase aliases the notification producer uses (i18next-safe keys). */
@@ -70,6 +72,8 @@ export const NOTIFICATION_TEMPLATE_KEYS = {
 	'hr.payroll_draft_ready': 'hr.payrollDraftReady',
 	'hr.payslip_ready': 'hr.payslipReady',
 	'hr.work_report_missing': 'hr.workReportMissing',
+	'project.task_assigned': 'project.taskAssigned',
+	'project.task_due': 'project.taskDue',
 } as const;
 export type PushNotificationTemplateCode = (typeof NOTIFICATION_TEMPLATE_CODES)[number];
 

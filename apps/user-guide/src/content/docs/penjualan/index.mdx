@@ -1,0 +1,47 @@
+---
+title: Penjualan & Admin kantor
+description: Dari prospek sampai pembayaran, retur, dan tiket servis.
+sidebar:
+  label: Gambaran umum
+  order: 0
+---
+
+**Untuk:** penjualan, layanan pelanggan, admin kantor, Keuangan (bagian faktur dan pembayaran), dan Pemilik.
+
+## Alur penjualan
+
+1. **Prospek** dicatat dan ditindaklanjuti, lalu dijadikan **pelanggan**.
+2. **Penawaran (SPH)** dibuat, disetujui rekan atau Pemilik, lalu dikirim ke pelanggan.
+3. Pelanggan setuju: SPH dijadikan **sales order (SO)**; SPH menjadi **Deal**.
+4. Gudang mengirim barang dengan **surat jalan**; stok berkurang.
+5. Keuangan menerbitkan **faktur** dari SO dan mencatat **pembayaran** (kuitansi), termasuk potongan PPh 23 bila ada.
+6. Bila barang bermasalah: **retur penjualan**, lalu barang pengganti dikirim dengan surat jalan biasa.
+7. Keluhan setelah serah terima: **tiket servis**.
+
+Proyek pemasangan dibuat dari SO di modul **Proyek** oleh manajer proyek (lihat buku Proyek & Teknisi).
+
+## Siapa melihat apa
+
+| Menu | Siapa |
+|---|---|
+| **CRM › Prospek**, **SPH**, **Sales order** | Penjualan, Pemilik (Keuangan melihat SPH yang Deal dan SO) |
+| **CRM › Pelanggan** | Penjualan, layanan pelanggan, marketing, manajer proyek, Pemilik |
+| **Surat Jalan** | Penjualan, gudang, pengadaan, Keuangan, manajer operasional, Pemilik; yang membuat dan mengirim: gudang dan Pemilik |
+| **Retur Penjualan** | Penjualan, gudang, Keuangan, Pemilik |
+| **Faktur**, **Uang Muka**, **Kuitansi** | Keuangan dan Pemilik |
+| **Proyek › Tiket** | Layanan pelanggan, manajer proyek, teknisi, Pemilik |
+
+:::note[Aturan persetujuan]
+SPH dan retur penjualan tidak bisa disetujui pembuatnya sendiri ("Anda yang membuat …, jadi harus disetujui rekan … atau Pemilik"). Pemilik boleh menyetujui dokumennya sendiri setelah konfirmasi, dan tercatat di log audit. Sales order tidak perlu persetujuan: langsung **Aktif** saat dibuat dari SPH.
+:::
+
+## Bab
+
+1. [Prospek](/penjualan/prospek/)
+2. [Pelanggan](/penjualan/pelanggan/)
+3. [Penawaran (SPH)](/penjualan/penawaran/)
+4. [Sales order](/penjualan/sales-order/)
+5. [Surat jalan](/penjualan/surat-jalan/)
+6. [Faktur dan pembayaran](/penjualan/faktur-dan-pembayaran/)
+7. [Retur penjualan](/penjualan/retur-penjualan/)
+8. [Tiket servis](/penjualan/tiket-servis/)

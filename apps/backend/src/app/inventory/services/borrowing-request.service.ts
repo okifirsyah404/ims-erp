@@ -19,11 +19,19 @@ import {
 	TOOL_SET_ITEM_REPOSITORY_TOKEN,
 } from '../constants/di';
 import { EXPORTED_WAREHOUSE_SERVICE_TOKEN } from '@app/warehouse/constants/di';
+import { EXPORTED_USER_SERVICE_TOKEN } from '@app/user/constants/di';
+import type { ExportedUserService } from '@app/user/services/exported-user.service';
+import { EXPORTED_CUSTOMER_SERVICE_TOKEN } from '@app/customer/constants/di';
+import { EXPORTED_HUMAN_RESOURCE_SERVICE_TOKEN } from '@app/human-resource/constants/di';
+import type { ExportedEmployeeService } from '@app/human-resource/services/exported-employee.service';
+import type { ExportedCustomerService } from '@app/customer/services/exported-customer.service';
 import type { ExportedWarehouseService } from '@app/warehouse/services/exported-warehouse.service';
 import type {
 	TBorrowableUnit,
+	TBorrowerOption,
 	TBorrowingActor,
 	TBorrowingCreateInput,
+	TBorrowingNames,
 	TBorrowingRequestListItem,
 	TBorrowingTimelineEvent,
 	TBorrowingView,
@@ -126,7 +134,56 @@ export class BorrowingRequestService {
 		private readonly transactions: ITransactionRunner,
 		@inject(EXPORTED_WAREHOUSE_SERVICE_TOKEN)
 		private readonly warehouses: Pick<ExportedWarehouseService, 'getNameMap' | 'getStorageNameMap'>,
+		/** PH-PINJAM (OD4): people's names through the user module. */
+		@inject(EXPORTED_USER_SERVICE_TOKEN)
+		private readonly users?: Pick<ExportedUserService, 'summaries'>,
+		/** PH-PINJAM (OD4): a customer borrower's name through the customer module. */
+		@inject(EXPORTED_CUSTOMER_SERVICE_TOKEN)
+		private readonly customers?: Pick<ExportedCustomerService, 'getActiveCustomer'> &
+			Partial<Pick<ExportedCustomerService, 'activeCustomerOptions'>>,
+		/** ERP-0250: registered-user borrowers are active employees with a login. */
+		@inject(EXPORTED_HUMAN_RESOURCE_SERVICE_TOKEN)
+		private readonly employees?: Pick<ExportedEmployeeService, 'activeWorkers'>,
 	) {}
+
+	/**
+	 * Borrower picker (ERP-0250, OD4): names instead of raw ids. Users are the
+	 * organization's active employees with a login; customers are active
+	 * customers. At most 20, filtered by name (and customer code).
+	 */
+	async borrowerOptions(
+		organizationId: string,
+		type: 'user' | 'customer',
+		search?: string,
+	): Promise<TBorrowerOption[]> {
+		if (type === 'customer') {
+			const rows = (await this.customers?.activeCustomerOptions?.(search)) ?? [];
+			return rows.slice(0, 20).map((row) => ({ id: row.id, name: row.name, detail: row.code }));
+		}
+		const needle = search?.toLocaleLowerCase('id-ID');
+		const rows = (await this.employees?.activeWorkers(organizationId)) ?? [];
+		return rows
+			.filter((row) => !needle || row.name.toLocaleLowerCase('id-ID').includes(needle))
+			.sort((a, b) => a.name.localeCompare(b.name, 'id-ID'))
+			.slice(0, 20)
+			.map((row) => ({ id: row.userId, name: row.name, detail: row.placement }));
+	}
+
+	/** User id → name for the given ids (unknown ids are left out). */
+	private async peopleNames(ids: Array<string | null | undefined>): Promise<Record<string, string>> {
+		const unique = [...new Set(ids.filter((id): id is string => Boolean(id)))];
+		if (unique.length === 0 || !this.users) return {};
+		const summaries = await this.users.summaries(unique);
+		return Object.fromEntries([...summaries.values()].map((user) => [user.id, user.name || user.email]));
+	}
+
+	/** Customer id → name for the given ids. */
+	private async customerNames(ids: Array<string | null | undefined>): Promise<Record<string, string>> {
+		const unique = [...new Set(ids.filter((id): id is string => Boolean(id)))];
+		if (unique.length === 0 || !this.customers) return {};
+		const rows = await Promise.all(unique.map((id) => this.customers!.getActiveCustomer(id)));
+		return Object.fromEntries(rows.flatMap((row) => (row ? [[row.id, row.name]] : [])));
+	}
 
 	/**
 	 * One page of units the caller may request (M06-1, OD1/X7).
@@ -173,9 +230,21 @@ export class BorrowingRequestService {
 		const result = await this.requests.paginate(request);
 		const images = await this.requests.listFirstItemImages(result.data.map((row) => row.id));
 		const byRequest = new Map(images.map((row) => [row.requestId, row.imageObjectKey]));
+		// PH-PINJAM (OD4): the borrower by name, not by id.
+		const [people, customers] = await Promise.all([
+			this.peopleNames(result.data.map((row) => row.borrowerUserId)),
+			this.customerNames(result.data.map((row) => row.borrowerCustomerId)),
+		]);
 		return {
 			...result,
-			data: result.data.map((row) => ({ ...row, imageObjectKey: byRequest.get(row.id) ?? null })),
+			data: result.data.map((row) => ({
+				...row,
+				imageObjectKey: byRequest.get(row.id) ?? null,
+				borrowerName:
+					(row.borrowerUserId ? people[row.borrowerUserId] : undefined) ??
+					(row.borrowerCustomerId ? customers[row.borrowerCustomerId] : undefined) ??
+					null,
+			})),
 		};
 	}
 
@@ -218,7 +287,37 @@ export class BorrowingRequestService {
 				note: event.note,
 			})),
 		].sort((a, b) => a.occurredAt.getTime() - b.occurredAt.getTime());
-		return this.project(request, borrowing, items, events, actor);
+		const view = await this.project(request, borrowing, items, events, actor);
+		return { ...view, names: await this.namesFor(request, items, events) };
+	}
+
+	/** PH-PINJAM (OD4): every name the request screen shows instead of an id. */
+	private async namesFor(
+		request: TBorrowingRequestSelect,
+		items: TBorrowingItemSelect[],
+		events: TBorrowingTimelineEvent[],
+	): Promise<TBorrowingNames> {
+		const [people, customers, units, warehouses] = await Promise.all([
+			this.peopleNames([
+				request.borrowerUserId,
+				request.requestedBy,
+				request.approvedBy,
+				...events.map((event) => event.actorUserId),
+			]),
+			this.customerNames([request.borrowerCustomerId]),
+			Promise.all([...new Set(items.map((item) => item.itemId))].map((itemId) => this.itemRepository.findById(itemId))),
+			this.warehouses?.getNameMap
+				? this.warehouses.getNameMap([...new Set(items.flatMap((item) => (item.originWarehouseId ? [item.originWarehouseId] : [])))])
+				: Promise.resolve(new Map<string, string>()),
+		]);
+		return {
+			people,
+			customer: request.borrowerCustomerId ? (customers[request.borrowerCustomerId] ?? null) : null,
+			units: Object.fromEntries(
+				units.flatMap((unit) => (unit ? [[unit.id, { code: unit.code, name: unit.name, serialNumber: unit.serialNumber }]] : [])),
+			),
+			warehouses: Object.fromEntries(warehouses),
+		};
 	}
 
 	/**
@@ -385,7 +484,10 @@ export class BorrowingRequestService {
 		return this.getById(id, organizationId, actor);
 	}
 
-	/** Moves the due date of a request that is not issued yet (no status change). */
+	/**
+	 * Moves the due date of a request that is not issued yet (no status change),
+	 * and of its lines, which copied the old date at create (PH-PINJAM-F1).
+	 */
 	async extend(
 		id: string,
 		organizationId: string,
@@ -404,13 +506,16 @@ export class BorrowingRequestService {
 				tx,
 			);
 			if (!updated) throw new BorrowingTransitionError(request.status, 'due_date_extended');
+			for (const item of await this.borrowingItems.listByRequest(id)) {
+				await this.borrowingItems.update(item.id, { dueAt }, tx);
+			}
 			await this.requestEvents.append(
 				{
 					borrowingRequestId: id,
 					eventType: 'due_date_extended',
 					actorUserId: actor.actorUserId,
 					occurredAt: new Date(),
-					note: `New due date: ${dueAt.toISOString()}`,
+					note: dueAt.toISOString(),
 				},
 				tx,
 			);
@@ -539,7 +644,7 @@ export class BorrowingRequestService {
 		items: TBorrowingItemSelect[],
 		events: TBorrowingTimelineEvent[],
 		actor: TBorrowingActor,
-	): TBorrowingView {
+	): Omit<TBorrowingView, 'names'> {
 		if (request.borrowerType === 'guest' && !actor.canSeeGuestPii) {
 			return {
 				...request,

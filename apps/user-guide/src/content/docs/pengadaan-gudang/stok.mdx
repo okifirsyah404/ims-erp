@@ -1,0 +1,59 @@
+---
+title: Stok, barang masuk dan keluar
+description: Saldo stok, mencatat barang masuk/keluar di luar PO, pergerakan, dan nilai persediaan.
+sidebar:
+  order: 6
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+## Saldo stok
+
+Menu: **Inventaris › Barang › Stok** (halaman "Saldo stok"). Jumlah tersedia per barang dan gudang.
+
+![Saldo stok](../../../assets/pengadaan-gudang/stok.png)
+
+| Kolom | Arti |
+|---|---|
+| **Tersedia fisik** | Jumlah yang ada di gudang |
+| **Direservasi** | Sudah dipesan untuk dokumen lain |
+| **Rusak** | Unit rusak |
+| **Bisa dipakai** | Yang masih bebas dipakai |
+
+Centang **Hanya yang ada stok** untuk menyembunyikan barang kosong. Stok **tidak pernah bisa minus**; setiap pengeluaran yang melebihi stok ditolak dengan pesan **"Tidak dapat memindahkan …: hanya tersedia …"**.
+
+## Barang keluar dan masuk di luar PO
+
+Barang dari pemasok diterima lewat [Penerimaan barang](/pengadaan-gudang/penerimaan-barang/). Dua menu ini untuk keperluan lain:
+
+| Menu | Untuk |
+|---|---|
+| **Keluarkan Stok** | Bahan untuk proyek, atau pemakaian sendiri |
+| **Terima Stok** | Sisa bahan yang kembali dari proyek, stok sendiri, atau barang yang ditemukan saat hitung stok |
+
+![Keluarkan stok](../../../assets/pengadaan-gudang/stok-keluar.png)
+
+<Steps>
+
+1. Buka **Keluarkan Stok** atau **Terima Stok**.
+2. Pilih **Gudang** dan, bila ada, **Lokasi penyimpanan**.
+3. Pilih **Barang** (cari kode atau nama) dan isi **Jumlah**.
+4. Barang bernomor seri: saat keluar, centang **Nomor seri** yang dikeluarkan; saat masuk, tulis satu nomor seri per baris (nomor yang pernah dikeluarkan bisa diklik).
+5. **Proyek**: pilih proyek aktif yang memakai barangnya. Barang yang dikeluarkan ke proyek dihitung sebagai **biaya bahan proyek** itu; barang yang kembali dari proyek mengurangi biayanya. Kosongkan untuk pemakaian sendiri.
+6. Klik **Keluarkan** atau **Terima**. Muncul "Stok dikeluarkan: mutasi …" atau "Stok diterima: mutasi …".
+
+</Steps>
+
+## Pergerakan stok
+
+Menu **Mutasi Barang** (halaman "Pergerakan stok") adalah buku besar stok: setiap barang masuk, keluar, penyesuaian, peminjaman, dan pengiriman tercatat di sini dan **tidak bisa diubah**.
+
+![Pergerakan stok](../../../assets/pengadaan-gudang/pergerakan.png)
+
+Bila ada pergerakan yang salah, pemegang hak posting penyesuaian bisa memakai **Balik**: sistem menambah pergerakan berlawanan. Hanya bisa sekali, tidak bisa dibatalkan, dan ditolak bila membuat stok minus.
+
+## Nilai persediaan
+
+Menu **Inventaris › Nilai Persediaan** (untuk yang boleh melihat harga pokok) menampilkan nilai stok per barang dan gudang dengan **HPP rata-rata bergerak**. Barang masuk dinilai dengan harga pokoknya; barang keluar dengan harga rata-rata.
+
+![Nilai persediaan](../../../assets/pengadaan-gudang/nilai-persediaan.png)

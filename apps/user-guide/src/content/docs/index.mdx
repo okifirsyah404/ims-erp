@@ -1,0 +1,28 @@
+---
+title: Panduan Entragate ERP
+description: Cara memakai Entragate ERP sesuai peran Anda di kantor.
+template: splash
+hero:
+  tagline: Cara memakai aplikasi sesuai pekerjaan Anda. Mulai dari "Mulai di sini", lalu buka buku sesuai peran Anda.
+  actions:
+    - text: Mulai di sini
+      link: /mulai/masuk-dan-keluar/
+      icon: right-arrow
+---
+
+import { CardGrid, LinkCard } from '@astrojs/starlight/components';
+
+## Pilih buku sesuai peran
+
+<CardGrid>
+	<LinkCard title="Mulai di sini" description="Untuk semua orang: masuk, tampilan utama, akun, bahasa, notifikasi, istilah." href="/mulai/masuk-dan-keluar/" />
+	<LinkCard title="Pemilik" description="Dasbor, persetujuan, pengguna dan peran, laporan." href="/pemilik/" />
+	<LinkCard title="Penjualan & Admin kantor" description="Prospek, penawaran (SPH), pesanan (SO), faktur, retur, layanan pelanggan." href="/penjualan/" />
+	<LinkCard title="Pengadaan & Gudang" description="Permintaan dan pesanan pembelian, penerimaan barang, stok, peminjaman aset." href="/pengadaan-gudang/" />
+	<LinkCard title="Proyek & Teknisi" description="Proyek, tugas, absensi di lokasi, serah terima." href="/proyek/" />
+	<LinkCard title="Keuangan & Pajak" description="Kas dan bank, utang dan piutang, jurnal, tutup bulan, pajak." href="/keuangan/" />
+	<LinkCard title="SDM" description="Karyawan, absensi, cuti, lembur, penggajian." href="/sdm/" />
+	<LinkCard title="Portal karyawan" description="Hari ini, laporan harian, cuti, tugas, slip gaji." href="/portal-karyawan/" />
+	<LinkCard title="Portal pelanggan" description="Pesanan, faktur, pembayaran, tiket layanan." href="/portal-pelanggan/" />
+	<LinkCard title="Alur lengkap" description="Satu cerita dari data awal sampai tutup bulan, untuk pelatihan." href="/alur-lengkap/" />
+</CardGrid>

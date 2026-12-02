@@ -1,0 +1,41 @@
+---
+title: Check-in di lokasi proyek
+description: Absen di lokasi proyek dengan lokasi GPS dan swafoto.
+sidebar:
+  order: 3
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+Teknisi dan freelancer yang bekerja di lokasi pelanggan absen di **halaman proyek**, bukan di menu Absensi. Check-in hanya diterima bila Anda berada **di dalam radius lokasi** proyek.
+
+![Tab Kunjungan lokasi saya](../../../assets/portal-karyawan/kunjungan-lokasi.png)
+
+## Check-in
+
+<Steps>
+
+1. Di Beranda, klik **Check-in di lokasi** pada proyeknya. Atau buka **Proyek**, pilih proyeknya, lalu tab **Kunjungan lokasi saya**.
+2. Klik **Baca lokasi saya** dan izinkan browser membaca lokasi. Tunggu sampai muncul "Lokasi siap (akurasi … m)".
+3. Ambil swafoto: klik **Nyalakan kamera**, lalu **Ambil foto**. Bila kamera tidak bisa dipakai, pilih foto lewat **Atau pilih foto**.
+4. Isi **Catatan** bila perlu (boleh kosong).
+5. Klik **Check-in**. Muncul "Check-in lokasi tercatat".
+
+</Steps>
+
+:::caution[Bila tidak bisa check-in]
+- Tombol **Check-in** baru aktif setelah lokasi dibaca **dan** swafoto diambil.
+- **"Baca lokasi Anda dulu"**: lokasi belum terbaca. Nyalakan GPS ponsel, izinkan akses lokasi untuk browser, lalu coba lagi di tempat terbuka.
+- **"Kamera tidak tersedia. Pakai pilih file di bawah."**: izinkan akses kamera, atau pilih foto dari galeri.
+- Check-in dan check-out hanya diterima dalam jarak yang tertulis di bawah tombol kamera (misalnya 100 m) dari lokasi proyek.
+:::
+
+## Check-out
+
+Di tabel kunjungan, baris yang masih **terbuka** punya tombol **Check-out**. Klik saat selesai; lokasi dibaca ulang otomatis dan tidak perlu swafoto. Muncul "Check-out lokasi tercatat".
+
+## Tabel kunjungan
+
+Setiap kunjungan menampilkan tanggal, **jarak dari lokasi**, radius yang berlaku, dan hasilnya: **Dalam radius** atau **Di luar radius**. Kolom hasil ini saat ini berjudul "Tahap". PIC proyek melihat kunjungan semua orang; yang lain hanya melihat kunjungannya sendiri.
+
+Untuk freelancer harian, kunjungan yang **Dalam radius** ditambah laporan harian hari itu dihitung sebagai **hari sah** untuk upah (lihat [Slip gaji dan rekap upah](/portal-karyawan/gaji-dan-upah/)).

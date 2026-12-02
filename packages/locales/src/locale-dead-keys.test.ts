@@ -290,6 +290,8 @@ const DYNAMIC_PREFIXES = [
 	'assets:borrowingPurpose.',
 	'assets:borrowingCondition.',
 	'assets:borrowingEvent.',
+	// ERP-0250: guest identity document kinds come from the server vocabulary.
+	'assets:guestIdType.',
 	// Asset module (M06): statuses, conditions and workflow enums are
 	// server values, so the label keys are composed at runtime.
 	'assets:status.',

@@ -494,6 +494,8 @@ const api: Record<keyof typeof en, string> = {
 		'Peminjam tamu belum melengkapi data identitas wajib',
 	'assets.borrowingSelfApprovalForbidden':
 		'Pengajuan peminjaman buatan Anda harus disetujui rekan atau Pemilik',
+	'assets.borrowingDuePassed': 'Jatuh tempo sudah lewat. Perpanjang jatuh tempo dulu sebelum unit diserahkan.',
+	'assets.borrowingNotApproved': 'Pengajuan harus disetujui dulu sebelum unit diserahkan. Hanya Pemilik yang bisa menyerahkan tanpa persetujuan.',
 	'assets.borrowingSelfIssueForbidden':
 		'Anda tidak dapat menyerahkan pengajuan yang Anda buat sebelum disetujui rekan atau Pemilik',
 	'assets.borrowingCancelForbidden':

@@ -56,6 +56,22 @@ belum Valid semua) · ✅ Selesai (sudah di `main` dan UAT Valid semua).
 Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 2026-11-29 dari riwayat merge dan file `uat/`.
 
+**Ringkasan 2026-12-02 (B-50):** ✅ 33 dari 38 · 🧪 1 · 🔄 0 · ⬜ 4. B-50 selesai (tenggat tugas proyek). B-49 (lokasi proyek dari tautan Google Maps, radius per proyek, hanya Pemilik) dicatat keputusannya dan dikerjakan berikutnya. Terbuka: B-48 langkah 3 (M09-19 sudah merge di #255, tinggal dicek). Terblokir: B-37 (contoh surat Aqim, NM-11), B-38 dan B-46 (rancang dulu; X-14 Oki).
+
+**Ringkasan 2026-12-02 (NM-8f):** ✅ 32 dari 36 · 🧪 1 · 🔄 0 · ⬜ 3. Buku Proyek & Teknisi selesai (NM-8f); buku Portal pelanggan ditunda sampai B-38 dan terjemahan portal; berikutnya Keuangan & Pajak, Pemilik, lalu Alur lengkap. Terbuka: B-48 langkah 3 (M09-19 sudah merge di #255, tinggal dicek). Terblokir: B-37 (contoh surat Aqim, NM-11), B-38 dan B-46 (rancang dulu; X-14 Oki).
+
+**Ringkasan 2026-12-02 (NM-8e):** ✅ 31 dari 35 · 🧪 1 · 🔄 0 · ⬜ 3. Buku Penjualan & Admin kantor selesai (NM-8e); buku modul Oki (Keuangan & Pajak, Pemilik, Proyek & Teknisi) dan Portal pelanggan menyusul. Terbuka: B-48 langkah 3 (M09-19 sudah merge di #255, tinggal dicek). Terblokir: B-37 (contoh surat Aqim, NM-11), B-38 dan B-46 (rancang dulu; X-14 Oki).
+
+**Ringkasan 2026-12-02 (NM-8d):** ✅ 30 dari 34 · 🧪 1 · 🔄 0 · ⬜ 3. Buku SDM selesai (NM-8d); berikutnya buku Penjualan. Terbuka: B-48 langkah 3 (M09-19 sudah merge di #255, tinggal dicek). Terblokir: B-37 (contoh surat Aqim, NM-11), B-38 dan B-46 (rancang dulu; X-14 Oki).
+
+**Ringkasan 2026-12-02 (NM-8c):** ✅ 29 dari 33 · 🧪 1 · 🔄 0 · ⬜ 3. Buku Pengadaan & Gudang selesai (NM-8c); berikutnya buku SDM atau Penjualan. Terbuka: B-48 langkah 3 (M09-19 sudah merge di #255, tinggal dicek). Terblokir: B-37 (contoh surat Aqim, NM-11), B-38 dan B-46 (rancang dulu; X-14 Oki).
+
+**Ringkasan 2026-12-02 (NM-8b):** ✅ 28 dari 32 · 🧪 1 · 🔄 0 · ⬜ 3. Buku Portal karyawan selesai (NM-8b); berikutnya buku Pengadaan & Gudang. Terbuka: B-48 langkah 3 (M09-19 sudah merge di #255, tinggal dicek). Terblokir: B-37 (contoh surat Aqim, NM-11), B-38 dan B-46 (rancang dulu; X-14 Oki).
+
+**Ringkasan 2026-12-02 (NM-8a):** ✅ 27 dari 31 · 🧪 1 · 🔄 0 · ⬜ 3. NM-8a (situs panduan, kerangka + Buku 0) selesai; buku per peran menyusul satu PR per buku. Terbuka: B-48 langkah 3 (M09-19 sudah merge di #255, tinggal dicek). Terblokir: B-37 (contoh surat Aqim, NM-11), B-38 dan B-46 (rancang dulu; X-14 Oki).
+
+**Ringkasan 2026-12-01 (B-35):** ✅ 26 dari 30 · 🧪 1 · 🔄 0 · ⬜ 3. B-35 selesai (notifikasi tugas proyek + pengingat tenggat; P7-7 sudah selesai). Terbuka: B-48 langkah 3 (M09-19 Oki). Terblokir: B-37 (contoh surat Aqim, NM-11), B-38 dan B-46 (rancang dulu; X-14 Oki).
+
 **Ringkasan 2026-11-30:** ✅ 25 dari 30 · 🧪 1 · 🔄 0 · ⬜ 4. Terbuka: B-48 langkah 3 (M09-19 Oki). Terblokir: B-35 (P7-7 Oki), B-37 (contoh surat Aqim, NM-11), B-38 dan B-46 (rancang dulu; X-14 Oki).
 
 | No | Tugas | Judul | Prioritas | Mulai setelah | Progres |
@@ -84,12 +100,20 @@ Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 | 22 | [M12-14-D](#m12-14-d-form-ubah-karyawan-tidak-menimpa-role-tinggi-kf-r2-bagian-dafrin) | Form ubah karyawan tidak menimpa role (bagian Dafrin) | Tinggi | Oki: M12-14 | ✅ #198 (dicatat di #206) · [UAT](uat/M12-14.md) |
 | 23 | [M12-16-D](#m12-16-d-ekspor-daftar-utama-modul-dafrin-tinggi-kf-r5-bagian-pemilik-modul) | Ekspor daftar utama modul Dafrin | Tinggi | Oki: pola ekspor M12-16 | ✅ #207 · [UAT](uat/M12-16-D.md) |
 | 24 | [B-41](#b-41-kirim-sphfaktur-tanpa-n8n-tinggi-kf-s2) | Kirim SPH/faktur tanpa n8n | Tinggi | Oki: P7-7 (Chromium) | ✅ #193 · [UAT](uat/B-41.md) |
-| 25 | [B-35](#b-35-notifikasi-tugas-proyek-ke-teknisi-tinggi-alur-lengkap-7) | Notifikasi tugas proyek | Tinggi | Oki: P7-7 (scheduler) | ⬜ |
+| 25 | [B-35](#b-35-notifikasi-tugas-proyek-ke-teknisi-tinggi-alur-lengkap-7) | Notifikasi tugas proyek | Tinggi | P7-7 (scheduler) ✅ | ✅ PR (ERP-0243) · [UAT](uat/B-35.md) |
 | 26 | [B-37](#b-37-halaman-cetak-so-kuitansi-bpb-retur-tinggi-alur-lengkap-6-nm-11) | Cetak SO, kuitansi, BPB, retur | Tinggi (kuitansi dulu) | Aqim: contoh surat (NM-11) | ⬜ |
 | 27 | [L-12-D](#l-12-d-templat-impor-data-awal-modul-dafrin-tinggi-nm-1-nm-2) | Templat impor data awal modul Dafrin | Tinggi | P7-6, PH-ADJ | ✅ #219 · [UAT](uat/L-12-D.md) |
 | 28 | [B-38](#b-38-portal-pelanggan-dan-website-pesanan-online-tinggi-pp-1pp-8-t21-t25) | Portal pelanggan + website: pesanan online | Tinggi (rancang dulu) | B-37, B-24, B-22; dirancang bersama B-46; Oki: payment | ⬜ |
 | 29 | [B-46](#b-46-n8n-dan-whatsapp-dijalankan-sungguhan-tinggi-n8-1n8-10) | n8n dan WhatsApp sungguhan | Tinggi | P7-3, B-38, B-44; Oki: X-14; Aqim: nomor WA, penyedia AI | ⬜ |
 | 30 | [B-14](#b-14-masa-perpanjangan-lisensi-dan-kode-aplikasi-sedang-t-2-t-3) | Perpanjangan lisensi + kode aplikasi | **Sedang** (diminta masuk peta) | — (Sedang, langkah 9) | ✅ #195 · [UAT](uat/B-14.md) |
+| 31 | [NM-8a](#nm-8a-panduan-pengguna-kerangka-situs-dan-buku-0-mulai-di-sini-langkah-12-nm-8) | Panduan pengguna: kerangka + Buku 0 | Langkah 12 (dimulai lebih awal) | — | ✅ PR (ERP-0247) · [UAT](uat/NM-8a.md) |
+| 32 | [NM-8b](#nm-8b-buku-panduan-portal-karyawan-langkah-12-nm-8) | Buku panduan Portal karyawan | Langkah 12 (dimulai lebih awal) | NM-8a | ✅ PR (ERP-0248) · [UAT](uat/NM-8b.md) |
+| 33 | [NM-8c](#nm-8c-buku-panduan-pengadaan--gudang-langkah-12-nm-8) | Buku panduan Pengadaan & Gudang | Langkah 12 (dimulai lebih awal) | NM-8a, PH-PINJAM | ✅ PR (ERP-0249) · [UAT](uat/NM-8c.md) |
+| 34 | [NM-8d](#nm-8d-buku-panduan-sdm-langkah-12-nm-8) | Buku panduan SDM | Langkah 12 (dimulai lebih awal) | NM-8a | ✅ PR (ERP-0251) · [UAT](uat/NM-8d.md) |
+| 35 | [NM-8e](#nm-8e-buku-panduan-penjualan--admin-kantor-langkah-12-nm-8) | Buku panduan Penjualan & Admin kantor | Langkah 12 (dimulai lebih awal) | NM-8a | ✅ PR (ERP-0252) · [UAT](uat/NM-8e.md) |
+| 36 | [NM-8f](#nm-8f-buku-panduan-proyek--teknisi-langkah-12-nm-8) | Buku panduan Proyek & Teknisi | Langkah 12 (dimulai lebih awal) | NM-8a | ✅ PR (ERP-0253) · [UAT](uat/NM-8f.md) |
+| 37 | [B-49](#b-49-lokasi-proyek-dari-tautan-google-maps-dan-radius-per-proyek-tinggi-tindak-lanjut-nm-8f) | Lokasi proyek dari tautan Google Maps + radius per proyek | Tinggi | — | ⬜ |
+| 38 | [B-50](#b-50-tenggat-tugas-proyek-di-web-admin-tinggi-tindak-lanjut-nm-8f-b-35) | Tenggat tugas proyek di web-admin | Tinggi | B-35 | ✅ PR (ERP-0254) · [UAT](uat/B-50.md) |
 
 
 
@@ -1239,17 +1263,19 @@ Laporkan hanya: file yang diubah dan hasil test.
   1. Tugaskan tugas proyek ke Teknisi → lonceng/portal karyawan menampilkan
      "Tugas baru: {judul}".
   2. Tugas dengan tenggat besok → pengingat muncul.
-- **Bergantung pada:** P7-7 (scheduler aktif).
+- **Bergantung pada:** P7-7 (scheduler aktif) — sudah selesai.
 
-**Progres:** ⬜ Belum
+**Progres:** ✅ Selesai (ERP-0243, branch `feat/erp-0243-b35-notifikasi-tugas`); [`uat/B-35.md`](uat/B-35.md) Valid semua, tanpa temuan.
 
-- [ ] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
-- [ ] Kode + test sesuai "File yang diubah"
-- [ ] Locale `en`/`id` + teks bantuan RF-28–RF-34
-- [ ] Seeder diperbarui dan dijalankan dua kali (A-10)
-- [ ] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
-- [ ] UAT [`uat/B-35.md`](uat/B-35.md) Valid semua, perbaikan tertutup
-- [ ] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+Yang dibangun: kode `project.task_assigned` dan `project.task_due` (konstanta + alias, tanpa migrasi) dan templatnya di seeder; `ProjectService` memberi tahu petugas saat tugas ditambah atau petugasnya berganti (tidak saat mengubah judul/tanggal, tidak saat menugaskan diri sendiri); `remindDueTasks` + antrean `project-task-due` (`queues/task-due.queue.ts`, `task-due.worker.ts`, bawaan 07:00 WIB, `SCHEDULER_PROJECT_TASK_DUE_CRON`) untuk tugas terbuka bertenggat besok di proyek aktif; teks en/id dan `notification-text.ts` di admin dan portal karyawan. Perlu Tindakan (N8-3) belum ada sebagai halaman; notifikasi tampil di lonceng dan halaman Notifikasi.
+
+- [x] Gate 1/2: tanpa tabel/kolom; kode template hanya konstanta (kolom `code` tanpa CHECK), tanpa migrasi
+- [x] Kode + test sesuai "File yang diubah"
+- [x] Locale `en`/`id` + teks bantuan RF-28–RF-34
+- [x] Seeder template diperbarui dan dijalankan dua kali (inserted 2, lalu 0)
+- [x] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
+- [x] UAT [`uat/B-35.md`](uat/B-35.md) Valid semua, perbaikan tertutup
+- [x] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
 - [ ] PR di-merge ke `main`: #…
 
 **Prompt AI (salin):**
@@ -2025,3 +2051,290 @@ Test: apps/backend/test/unit/openapi-docs.test.ts (baru; jalankan hanya ini saat
 Selesai bila semua butir UAT di entri L-18 terpenuhi; buat docs/adjustment/5-pengerjaan/uat/L-18.md dari templat uat-pengerjaan.md.
 Laporkan hanya: file yang diubah dan hasil test.
 ```
+
+---
+
+## Langkah 12: Serah terima
+
+### NM-8a Panduan pengguna: kerangka situs dan Buku 0 "Mulai di sini" (Langkah 12, NM-8)
+
+> **Dokumen yang ikut diperbarui (A-14):** `docs/adjustment/3-rancangan/rancangan-serah-terima.md` (NM-8: alat dan bentuk panduan), `docs/user-guide/README.md`, `docs/architecture/runbook.md`.
+
+- **Seharusnya:**
+  - Panduan pengguna disusun **per peran (POV)**, satu buku per peran, ditambah buku "Alur lengkap" untuk pelatihan (NM-7, NM-8).
+  - Bentuknya **situs dokumentasi** `apps/user-guide` (Astro + Starlight), tampilan Bahasa Indonesia, pencarian bawaan, langkah memakai format UAT (menu, isian, klik, harus terlihat). **Tanpa ekspor PDF** (diputuskan 2026-12-02).
+  - Tahap ini: kerangka 10 buku dan **Buku 0 "Mulai di sini"** lengkap dengan tangkapan layar asli. Buku per peran menyusul sebagai NM-8b dan seterusnya, mulai dari modul yang layarnya sudah stabil (modul Dafrin dulu, lalu modul Oki dengan tinjauan Oki).
+- **Sekarang:** panduan hanya satu file Markdown `docs/user-guide/finance-accounting-guide.md` (Keuangan & Pajak, 27/11); belum ada panduan per peran.
+- **File yang diubah:**
+
+| Lapisan | Path | Perubahan |
+|---|---|---|
+| app baru | `apps/user-guide/package.json`, `astro.config.mjs`, `tsconfig.json`, `.gitignore`, `src/content.config.ts` | Situs Starlight, bahasa `id`, menu samping per buku (port 4323) |
+| konten | `apps/user-guide/src/content/docs/index.mdx`, `mulai/*.mdx` (7 halaman), `<buku>/index.mdx` (9 buku) | Beranda, Buku 0, rencana bab buku lain |
+| konten | `apps/user-guide/src/assets/mulai/*.png` | Tangkapan layar dari web-admin dan portal karyawan (akun seeder) |
+| terjemahan | `apps/user-guide/src/content/i18n/id.json` | Teks pencarian (Pagefind) berbahasa Indonesia |
+| root | `package.json` (`dev:guide`), `bun.lock` | Skrip dan dependensi |
+
+- **Skema/migrasi:** tidak.
+- **Test:** `bun run build` dan `bun run check` di `apps/user-guide`.
+- **UAT:**
+  1. Situs terbuka dengan teks tampilan Bahasa Indonesia dan kartu 10 buku.
+  2. Buku 0 berisi 7 halaman dengan langkah bernomor dan tangkapan layar.
+  3. Pencarian "kata sandi" menampilkan hasil dengan teks Indonesia.
+  4. Buku lain menampilkan "Sedang disusun" dan rencana bab.
+- **Bergantung pada:** —
+
+**Progres:** ✅ Selesai (ERP-0247, branch `feat/user-guide-starlight`); [`uat/NM-8a.md`](uat/NM-8a.md) Valid semua, dua temuan (NM-8a-F1 teks pencarian, NM-8a-F2 format menu) ditutup.
+
+- [x] Gate 1/2: tidak menyentuh skema/modul (situs dokumentasi terpisah)
+- [x] Kode + test sesuai "File yang diubah"
+- [x] Locale: situs panduan sendiri berbahasa Indonesia; locale aplikasi tidak berubah
+- [x] Seeder: tidak perlu (akun uji seeder untuk tangkapan layar)
+- [x] Cek otomatis hijau (`astro build`, `astro check`)
+- [x] UAT [`uat/NM-8a.md`](uat/NM-8a.md) Valid semua, perbaikan tertutup
+- [x] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [ ] PR di-merge ke `main`: #…
+
+**Prompt AI (salin) untuk buku berikutnya (NM-8b dan seterusnya):**
+
+```text
+Kerjakan NM-8<huruf> buku panduan <nama buku> di apps/user-guide.
+Acuan: docs/adjustment/5-pengerjaan/peta-kode-dafrin.md bagian NM-8a (bentuk panduan) dan rencana bab di apps/user-guide/src/content/docs/<folder>/index.mdx.
+Buka hanya: apps/user-guide/src/content/docs/<folder>/, apps/user-guide/src/assets/<folder>/, locale id aplikasi (packages/locales/src/id/<ns>.ts) untuk nama layar yang tepat, dan file UAT modulnya di docs/adjustment/5-pengerjaan/uat/.
+Tulis dalam Bahasa Indonesia; satu halaman per bab; langkah memakai <Steps>; nama menu, isian, dan tombol persis seperti di locale id; tangkapan layar diambil dengan Playwright memakai akun seeder (tanpa tombol pengembang).
+Jangan mengubah kode aplikasi. Cek: bun run build dan bun run check di apps/user-guide.
+Buat docs/adjustment/5-pengerjaan/uat/NM-8<huruf>.md dari templat uat-pengerjaan.md.
+Laporkan hanya: halaman yang ditulis dan hasil cek.
+```
+
+### NM-8b Buku panduan Portal karyawan (Langkah 12, NM-8)
+
+- **Seharusnya:** buku Portal karyawan di `apps/user-guide` menjelaskan setiap menu portal untuk karyawan kantor, teknisi lapangan, dan freelancer, dengan nama layar persis seperti locale `id` dan tangkapan layar asli (bentuk dan prompt: NM-8a).
+- **Sekarang:** halaman buku hanya berisi rencana bab (NM-8a).
+- **File yang diubah:**
+
+| Lapisan | Path | Perubahan |
+|---|---|---|
+| konten | `apps/user-guide/src/content/docs/portal-karyawan/*.mdx` | Gambaran umum + 9 bab: Beranda, Absensi kantor, Check-in di lokasi proyek, Laporan harian, Jadwal cuti dan lembur, Tugas dan proyek, Kasbon dan klaim perjalanan, Slip gaji dan rekap upah, Berkas tanda tangan dan profil |
+| konten | `apps/user-guide/src/assets/portal-karyawan/*.png` | 18 tangkapan layar (akun `fahri_seed`, `bilal_seed`, `ade_seed`, termasuk tampilan ponsel) |
+
+- **Skema/migrasi:** tidak.
+- **Test:** `bun run build` dan `bun run check` di `apps/user-guide`; pemeriksaan tautan di `dist/`.
+- **UAT:**
+  1. Menu samping buku menampilkan gambaran umum + 9 bab.
+  2. Isi cocok dengan layar portal (label, aturan menu, batas).
+  3. Semua gambar tampil dan tautan antarhalaman terbuka.
+  4. Pencarian "kasbon" menemukan buku ini.
+- **Bergantung pada:** NM-8a.
+
+**Progres:** ✅ Selesai (ERP-0248, branch `feat/user-guide-portal-karyawan`); [`uat/NM-8b.md`](uat/NM-8b.md) Valid semua. Empat temuan pada layar portal (label "Selfie" di tab Bukti, kolom "Tahap" di tabel kunjungan, lencana "Tandai semua dibaca" per baris dan halaman Notifikasi tanpa tautan, tindakan tanpa pesan berhasil) dicatat di UAT untuk Oki; kode portal tidak diubah di sini.
+
+- [x] Gate 1/2: tidak menyentuh skema/modul (konten panduan saja)
+- [x] Konten sesuai "File yang diubah"
+- [x] Locale aplikasi tidak berubah
+- [x] Seeder: tidak perlu (akun dan data demo seeder)
+- [x] Cek otomatis hijau (`astro build`, `astro check`)
+- [x] UAT [`uat/NM-8b.md`](uat/NM-8b.md) Valid semua
+- [x] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [ ] PR di-merge ke `main`: #…
+
+Prompt AI: pakai prompt di entri NM-8a dengan `<folder>` = `portal-karyawan`.
+
+### NM-8c Buku panduan Pengadaan & Gudang (Langkah 12, NM-8)
+
+- **Seharusnya:** buku Pengadaan & Gudang di `apps/user-guide` menjelaskan alur pembelian (PR → PO → BPB → retur), stok, penyesuaian, gudang, dan peminjaman aset untuk pengadaan, gudang, manajer operasional, dan Pemilik, dengan label persis locale `id`, aturan persetujuan per peran, dan tangkapan layar asli (bentuk dan prompt: NM-8a).
+- **Sekarang:** halaman buku hanya berisi rencana bab (NM-8a).
+- **File yang diubah:**
+
+| Lapisan | Path | Perubahan |
+|---|---|---|
+| konten | `apps/user-guide/src/content/docs/pengadaan-gudang/*.mdx` | Gambaran umum + 9 bab: Pemasok, Permintaan pembelian, Purchase order (cetak, template syarat), Penerimaan barang, Retur pembelian, Stok (masuk/keluar, pergerakan, nilai), Penyesuaian stok, Gudang, Peminjaman aset |
+| konten | `apps/user-guide/src/assets/pengadaan-gudang/*.png` | 20 tangkapan layar (akun `aqim_seed`) |
+
+- **Skema/migrasi:** tidak.
+- **Test:** `bun run build` dan `bun run check` di `apps/user-guide`; pemeriksaan tautan di `dist/`.
+- **UAT:**
+  1. Menu samping buku menampilkan gambaran umum + 9 bab.
+  2. Isi cocok dengan layar, hak per peran, dan aturan persetujuan.
+  3. Semua gambar tampil, tautan terbuka, placeholder template tampil sebagai teks.
+  4. Pencarian "retur" menemukan buku ini.
+- **Bergantung pada:** NM-8a; PH-PINJAM (#251) untuk bab peminjaman.
+
+**Progres:** ✅ Selesai (ERP-0249, branch `feat/user-guide-pengadaan-gudang`); [`uat/NM-8c.md`](uat/NM-8c.md) Valid semua. Temuan pada layar aplikasi dicatat di UAT: tombol **Pinjamkan** di daftar peminjaman tampil untuk semua baris "Diminta" (server menolak selain Pemilik), formulir peminjaman masih memakai Id pengguna/pelanggan mentah dan kode dokumen identitas, catatan perpanjangan berbahasa Inggris; toast retur memakai teks PO; penamaan menu vs judul halaman berbeda; remah roti ID mentah.
+
+- [x] Gate 1/2: tidak menyentuh skema/modul (konten panduan saja)
+- [x] Konten sesuai "File yang diubah"
+- [x] Locale aplikasi tidak berubah
+- [x] Seeder: tidak perlu (data demo seeder; PR dan retur memakai formulir baru)
+- [x] Cek otomatis hijau (`astro build`, `astro check`)
+- [x] UAT [`uat/NM-8c.md`](uat/NM-8c.md) Valid semua
+- [x] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [ ] PR di-merge ke `main`: #…
+
+Prompt AI: pakai prompt di entri NM-8a dengan `<folder>` = `pengadaan-gudang`.
+
+### NM-8d Buku panduan SDM (Langkah 12, NM-8)
+
+- **Seharusnya:** buku SDM di `apps/user-guide` menjelaskan data karyawan dan undangan, jadwal, absensi (termasuk impor), cuti dan lembur, tugas dan laporan kerja (nilai Pemilik), kunjungan lokasi, penggajian (persetujuan Pemilik, slip gaji, draf otomatis, pengaturan), dan upah freelance, untuk SDM, Pemilik, dan Keuangan, dengan label persis locale `id` dan tangkapan layar asli (bentuk dan prompt: NM-8a).
+- **Sekarang:** halaman buku hanya berisi rencana bab (NM-8a).
+- **File yang diubah:**
+
+| Lapisan | Path | Perubahan |
+|---|---|---|
+| konten | `apps/user-guide/src/content/docs/sdm/*.mdx` | Gambaran umum + 7 bab: Karyawan dan undangan, Jadwal dan absensi, Cuti dan lembur, Tugas dan laporan kerja, Kunjungan lokasi, Penggajian dan slip gaji, Rekap upah freelance |
+| konten | `apps/user-guide/src/assets/sdm/*.png` | 14 tangkapan layar (akun `aqim_seed`) |
+
+- **Skema/migrasi:** tidak.
+- **Test:** `bun run build` dan `bun run check` di `apps/user-guide`; pemeriksaan tautan di `dist/`.
+- **UAT:**
+  1. Menu samping buku menampilkan gambaran umum + 7 bab.
+  2. Isi cocok dengan layar, hak per peran, dan aturan persetujuan.
+  3. Semua gambar tampil dan tautan terbuka.
+  4. Pencarian "slip gaji" menemukan buku ini.
+- **Bergantung pada:** NM-8a.
+
+**Progres:** ✅ Selesai (ERP-0251, branch `feat/user-guide-sdm`); [`uat/NM-8d.md`](uat/NM-8d.md) Valid semua, tanpa temuan.
+
+- [x] Gate 1/2: tidak menyentuh skema/modul (konten panduan saja)
+- [x] Konten sesuai "File yang diubah"
+- [x] Locale aplikasi tidak berubah
+- [x] Seeder: tidak perlu (data demo seeder)
+- [x] Cek otomatis hijau (`astro build`, `astro check`)
+- [x] UAT [`uat/NM-8d.md`](uat/NM-8d.md) Valid semua
+- [x] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [ ] PR di-merge ke `main`: #…
+
+Prompt AI: pakai prompt di entri NM-8a dengan `<folder>` = `sdm`.
+
+### NM-8e Buku panduan Penjualan & Admin kantor (Langkah 12, NM-8)
+
+- **Seharusnya:** buku Penjualan & Admin kantor di `apps/user-guide` menjelaskan prospek, pelanggan (termasuk akses portal), penawaran (SPH), sales order, surat jalan, faktur dan pembayaran (termasuk potongan PPh 23, untuk Keuangan), retur penjualan, dan tiket servis, dengan label persis locale `id`, aturan persetujuan, dan tangkapan layar asli (bentuk dan prompt: NM-8a).
+- **Sekarang:** halaman buku hanya berisi rencana bab (NM-8a).
+- **File yang diubah:**
+
+| Lapisan | Path | Perubahan |
+|---|---|---|
+| konten | `apps/user-guide/src/content/docs/penjualan/*.mdx` | Gambaran umum + 8 bab: Prospek, Pelanggan, Penawaran (SPH), Sales order, Surat jalan, Faktur dan pembayaran, Retur penjualan, Tiket servis |
+| konten | `apps/user-guide/src/assets/penjualan/*.png` | 19 tangkapan layar (akun `aqim_seed`) |
+
+- **Skema/migrasi:** tidak.
+- **Test:** `bun run build` dan `bun run check` di `apps/user-guide`; pemeriksaan tautan di `dist/`.
+- **UAT:**
+  1. Menu samping buku menampilkan gambaran umum + 8 bab.
+  2. Isi cocok dengan layar, hak per peran, dan aturan persetujuan.
+  3. Semua gambar tampil dan tautan terbuka.
+  4. Pencarian "PPh 23" menemukan bab Faktur dan pembayaran.
+- **Bergantung pada:** NM-8a. Bab cetak SO/kuitansi (B-37) dan pesanan online (B-38) diperbarui saat tugas itu selesai.
+
+**Progres:** ✅ Selesai (ERP-0252, branch `feat/user-guide-penjualan`); [`uat/NM-8e.md`](uat/NM-8e.md) Valid semua. Temuan kecil di layar dicatat di UAT: catatan riwayat status SO berbahasa Inggris, penamaan menu vs judul halaman (Faktur/Invoice, Kuitansi/Kwitansi), izin `sales_discount` belum dipakai.
+
+- [x] Gate 1/2: tidak menyentuh skema/modul (konten panduan saja)
+- [x] Konten sesuai "File yang diubah"
+- [x] Locale aplikasi tidak berubah
+- [x] Seeder: tidak perlu (data demo seeder)
+- [x] Cek otomatis hijau (`astro build`, `astro check`)
+- [x] UAT [`uat/NM-8e.md`](uat/NM-8e.md) Valid semua
+- [x] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [ ] PR di-merge ke `main`: #…
+
+Prompt AI: pakai prompt di entri NM-8a dengan `<folder>` = `penjualan`.
+
+### NM-8f Buku panduan Proyek & Teknisi (Langkah 12, NM-8)
+
+- **Seharusnya:** buku Proyek & Teknisi di `apps/user-guide` menjelaskan membuat proyek dari deal, tahapan dan tugas, bukti dan penutupan proyek, biaya proyek, BAST dan surat garansi, serta check-in teknisi di lokasi, untuk manajer proyek, teknisi, dan Pemilik, dengan label persis locale `id` dan tangkapan layar asli (bentuk dan prompt: NM-8a). Layar proyek milik modul Oki: minta Oki melirik di PR.
+- **Sekarang:** halaman buku hanya berisi rencana bab (NM-8a).
+- **File yang diubah:**
+
+| Lapisan | Path | Perubahan |
+|---|---|---|
+| konten | `apps/user-guide/src/content/docs/proyek/*.mdx` | Gambaran umum + 6 bab |
+| konten | `apps/user-guide/src/assets/proyek/*.png` | 8 tangkapan layar (akun `aqim_seed`) |
+| konten | `apps/user-guide/src/content/docs/portal-pelanggan/index.mdx` | Catatan buku Portal pelanggan ditunda |
+
+- **Skema/migrasi:** tidak.
+- **Test:** `bun run build` dan `bun run check` di `apps/user-guide`; pemeriksaan tautan di `dist/`.
+- **UAT:**
+  1. Menu samping buku menampilkan gambaran umum + 6 bab.
+  2. Isi cocok dengan layar, hak per peran, dan aturan.
+  3. Semua gambar tampil dan tautan terbuka.
+  4. Pencarian "BAST" menemukan buku ini.
+- **Bergantung pada:** NM-8a.
+
+**Progres:** ✅ Selesai (ERP-0253, branch `feat/user-guide-proyek`); [`uat/NM-8f.md`](uat/NM-8f.md) Valid semua. Temuan aplikasi dicatat di UAT: koordinat lokasi proyek dan radius check-in tidak bisa diatur dari layar (hanya seeder), tugas proyek tanpa isian tenggat (pengingat B-35 praktis tidak terkirim), teks kosong daftar Garansi; serta temuan portal pelanggan (tampilan Inggris, menu Coming soon, `PORTAL_URL` dev kosong, token reset hilang setelah isian ditolak). Buku Portal pelanggan ditunda sampai B-38 dan terjemahan portal (keputusan 2026-12-02).
+
+- [x] Gate 1/2: tidak menyentuh skema/modul (konten panduan saja)
+- [x] Konten sesuai "File yang diubah"
+- [x] Locale aplikasi tidak berubah
+- [x] Seeder: tidak perlu (data demo seeder)
+- [x] Cek otomatis hijau (`astro build`, `astro check`)
+- [x] UAT [`uat/NM-8f.md`](uat/NM-8f.md) Valid semua
+- [x] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [ ] PR di-merge ke `main`: #…
+
+Prompt AI: pakai prompt di entri NM-8a dengan `<folder>` = `proyek`.
+
+---
+
+## Tindak lanjut dari penulisan panduan (2026-12-02)
+
+### B-49 Lokasi proyek dari tautan Google Maps dan radius per proyek (Tinggi, tindak lanjut NM-8f)
+
+- **Keputusan (Dafrin, 2026-12-02):**
+  - Koordinat lokasi proyek diisi dengan **menempel tautan Google Maps**; tautan panjang (`google.com/maps/…@lat,lng`, `?q=lat,lng`) dibaca langsung, **tautan pendek** (`maps.app.goo.gl/…`) didukung: server membuka tautan itu ke Google (hanya tautan itu yang dikirim) lalu membaca koordinatnya.
+  - **Radius check-in per proyek saja**, tanpa pengaturan bawaan perusahaan (nilai global `project.settings` `attendance.site_radius_meters` hanya cadangan untuk data lama).
+  - **Hanya Pemilik** yang boleh mengisi tautan lokasi dan radius.
+- **Seharusnya:** di halaman proyek, Pemilik menempel tautan Google Maps dan mengisi radius (meter); sistem menyimpan koordinat ke alamat utama proyek (`project.addresses`, `latitude`/`longitude`/`site_point`) dan radius per proyek; check-in portal memakai radius proyek itu. Tautan yang tidak bisa dibaca ditolak dengan pesan yang menjelaskan cara menyalin tautan.
+- **Sekarang:** koordinat hanya diisi seeder; radius satu nilai global; proyek baru menolak check-in ("Proyek ini belum punya koordinat lokasi") (`apps/backend/src/app/project/repositories/site-attendance.repository.ts`).
+- **File yang diubah (rencana):** `docs/database/docs.dbml` + `drizzle/schemas/project.schema.ts` (kolom radius per proyek dan tautan asli, nama final saat desain) + migrasi; `project` service/repository/controller (rute ubah lokasi, hanya Pemilik); pembaca tautan Google Maps (`project/utils` atau `adapters` untuk tautan pendek); `site-attendance` memakai radius proyek; web-admin halaman proyek (kartu/dialog lokasi); locale; test; buku panduan Proyek bab check-in.
+- **Skema/migrasi:** ya; `docs.dbml` dulu, `validate-dbml` harus OK.
+- **UAT:**
+  1. Pemilik menempel tautan panjang → koordinat dan peta/tautan tersimpan; radius diisi.
+  2. Tautan pendek dari HP → koordinat terbaca.
+  3. Tautan rusak → ditolak dengan pesan jelas; selain Pemilik tidak melihat/tidak bisa mengubah.
+  4. Teknisi check-in di dalam radius proyek itu diterima, di luar ditolak dengan radius proyek.
+- **Bergantung pada:** —
+
+**Progres:** ⬜ Belum (keputusan dicatat; dikerjakan setelah B-50)
+
+**Prompt AI (salin):**
+
+```text
+Kerjakan B-49 Lokasi proyek dari tautan Google Maps dan radius per proyek.
+Acuan: docs/adjustment/5-pengerjaan/peta-kode-dafrin.md bagian B-49 (Keputusan, Seharusnya, File yang diubah, UAT).
+Gate 1: baca docs/database/docs.dbml modul Project (project.addresses, project.settings) dan module-ownership; Gate 2: jalankan grill manual (kolom, tipe, nullability, siapa menulis, tautan pendek lewat adapter dengan batas waktu dan host yang diizinkan).
+Edit docs.dbml dulu, lalu Drizzle schema, migrasi (drizzle:generate, periksa SQL, terapkan ke DB dev), validate-dbml harus OK.
+Hanya Pemilik yang boleh mengubah lokasi/radius (cek di server). Check-in memakai radius proyek; nilai global hanya cadangan data lama.
+Test: unit test pembaca tautan (panjang, pendek, rusak), service (hanya Pemilik), site-attendance (radius proyek).
+Perbarui buku panduan apps/user-guide bab proyek/check-in-lokasi. Buat docs/adjustment/5-pengerjaan/uat/B-49.md dari templat uat-pengerjaan.md.
+Laporkan hanya: file yang diubah dan hasil test.
+```
+
+### B-50 Tenggat tugas proyek di web-admin (Tinggi, tindak lanjut NM-8f, B-35)
+
+- **Seharusnya:** manajer proyek mengisi **Tenggat** saat menambah tugas dan mengubahnya di baris tugas, supaya pengingat "Tenggat besok" (B-35) terkirim.
+- **Sekarang:** backend sudah menerima `dueDate`, tetapi `components/projects/project-tasks-card.tsx` mengirim `dueDate: null` dan tidak punya isiannya.
+- **File yang diubah:**
+
+| Lapisan | Path | Perubahan |
+|---|---|---|
+| web-admin | `apps/web-admin/src/components/projects/project-tasks-card.tsx` | Isian tanggal **Tenggat** di formulir tambah tugas dan di setiap baris (disimpan saat keluar dari isian) |
+| locale | `packages/locales/src/{en,id}/projects.ts` | `tasks.dueDate`, `tasks.dueOf`, `tasks.dueHint` |
+| panduan | `apps/user-guide/src/content/docs/proyek/tahapan-dan-tugas.mdx`, `src/assets/proyek/checklist.png` | Isian Tenggat dan pengingatnya |
+
+- **Skema/migrasi:** tidak.
+- **UAT:**
+  1. Tambah tugas dengan tenggat → baris menampilkan "tenggat <tanggal>".
+  2. Ubah tenggat di baris → label ikut berubah.
+  3. Petugas menerima "Tugas baru" dengan tenggat dan "Tenggat besok" dari penjadwal.
+- **Bergantung pada:** B-35.
+
+**Progres:** ✅ Selesai (ERP-0254, branch `feat/erp-0254-b50-tenggat-tugas`); [`uat/B-50.md`](uat/B-50.md) Valid semua.
+
+- [x] Gate 1/2: tidak menyentuh skema/modul (hanya layar)
+- [x] Kode sesuai "File yang diubah"
+- [x] Locale `en`/`id` + teks bantuan
+- [x] Seeder: tidak perlu
+- [x] Cek otomatis hijau (typecheck, lint, test)
+- [x] UAT [`uat/B-50.md`](uat/B-50.md) Valid semua
+- [x] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [ ] PR di-merge ke `main`: #…

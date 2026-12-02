@@ -47,6 +47,8 @@ export function ProjectTasksCard({ project, actorUserId }: { project: TProjectDe
 	const [stage, setStage] = useState<TProjectStage>('installation');
 	const [assigneeUserId, setAssigneeUserId] = useState('');
 	const [fieldStartTime, setFieldStartTime] = useState('');
+	// B-50: the due date drives the "due tomorrow" reminder (B-35).
+	const [dueDate, setDueDate] = useState('');
 	/** B-45 (KL-9): "Name · Office" / "Name · Field" / "Name · Freelance". */
 	const workerLabel = (person: TWorker) => {
 		const label =
@@ -99,6 +101,20 @@ export function ProjectTasksCard({ project, actorUserId }: { project: TProjectDe
 										{task.fieldStartTime ? ` · ${t('projects:tasks.fieldStartAt', { time: task.fieldStartTime })}` : ''}
 									</div>
 								</div>
+								{active && canAssign && (
+									<Input
+										type='date'
+										className='w-40'
+										aria-label={t('projects:tasks.dueOf', { task: task.title })}
+										title={t('projects:tasks.dueHint')}
+										disabled={busy}
+										defaultValue={task.dueDate ?? ''}
+										onBlur={(event) => {
+											const value = event.target.value || null;
+											if (value !== (task.dueDate ?? null)) void run(() => updateTask(project.id, task.id, input(task, { dueDate: value })));
+										}}
+									/>
+								)}
 								{active && canAssign && (
 									<Input
 										type='time'
@@ -177,7 +193,7 @@ export function ProjectTasksCard({ project, actorUserId }: { project: TProjectDe
 				</ul>
 				{active && canCreate && (
 					<form
-						className='grid gap-3 rounded-md border p-3 sm:grid-cols-2 sm:items-end xl:grid-cols-[2fr_1fr_1fr_8rem_auto]'
+						className='grid gap-3 rounded-md border p-3 sm:grid-cols-2 sm:items-end xl:grid-cols-[2fr_1fr_1fr_10rem_8rem_auto]'
 						onSubmit={(event) => {
 							event.preventDefault();
 							void run(async () => {
@@ -185,11 +201,12 @@ export function ProjectTasksCard({ project, actorUserId }: { project: TProjectDe
 									title: title.trim(),
 									stage,
 									assigneeUserId: assigneeUserId || null,
-									dueDate: null,
+									dueDate: dueDate || null,
 									fieldStartTime: fieldStartTime || null,
 								});
 								setTitle('');
 								setAssigneeUserId('');
+								setDueDate('');
 								setFieldStartTime('');
 							}, t('projects:tasks.added'));
 						}}
@@ -231,6 +248,10 @@ export function ProjectTasksCard({ project, actorUserId }: { project: TProjectDe
 									))}
 								</SelectContent>
 							</Select>
+						</Field>
+						<Field>
+							<FieldLabel htmlFor='task-due'>{t('projects:tasks.dueDate')}</FieldLabel>
+							<Input id='task-due' type='date' title={t('projects:tasks.dueHint')} value={dueDate} onChange={(event) => setDueDate(event.target.value)} />
 						</Field>
 						<Field>
 							<FieldLabel htmlFor='task-field-start'>{t('projects:tasks.fieldStart')}</FieldLabel>

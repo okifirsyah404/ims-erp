@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 
 import { Badge } from '@ims-erp/ui/components/badge';
@@ -10,7 +11,21 @@ import {
 	CardTitle,
 } from '@ims-erp/ui/components/card';
 import type { CellData, ColumnDef } from '@tanstack/react-table';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
+import {
+	Dialog,
+	DialogContent,
+	DialogDescription,
+	DialogFooter,
+	DialogHeader,
+	DialogTitle,
+} from '@ims-erp/ui/components/dialog';
+import { Field, FieldDescription, FieldGroup, FieldLabel } from '@ims-erp/ui/components/field';
+import { NativeSelect, NativeSelectOption } from '@ims-erp/ui/components/native-select';
+import { Textarea } from '@ims-erp/ui/components/textarea';
+import { useConfirm } from '@/components/confirm-dialog';
+import { useActiveOrganizationId } from '@/lib/use-active-organization';
+import { useCallerOrgRoles } from '@/lib/use-caller-org-roles';
 import {
 	borrowingQueryOptions,
 	borrowingStatusOf,
@@ -22,7 +37,10 @@ import {
 	transitionBorrowing,
 	type TBorrowingAction,
 	type TBorrowingItem,
+	type TBorrowingNames,
 	type TBorrowingStatus,
+	type TReturnCondition,
+	RETURN_CONDITIONS,
 } from '@/lib/borrowing-api';
 import { DataTable } from '@/components/data-table/data-table';
 import type { DataTableFeatures } from '@/components/data-table/data-table-features';
@@ -124,20 +142,34 @@ export function BorrowingDetail({ borrowingId }: { borrowingId: string }) {
 		mutationFn: ({
 			issuedBorrowingId,
 			borrowingItemId,
+			condition,
+			note,
 		}: {
 			issuedBorrowingId: string;
 			borrowingItemId?: string;
+			/** OD7 (PH-PINJAM): as checked on return, no longer always "good". */
+			condition: TReturnCondition;
+			note: string | null;
 		}) =>
 			returnBorrowing(issuedBorrowingId, {
 				...(borrowingItemId ? { borrowingItemId } : {}),
-				condition: 'good',
+				condition,
+				note,
 			}),
 		onSuccess: () => {
 			toast.success(t('assets:borrowingActions.returned'));
+			setReturning(null);
 			invalidate();
 		},
 		onError: (mutationError) => toast.error(mutationError.message),
 	});
+	/** The return being filled in: one unit, or every open unit when `borrowingItemId` is absent. */
+	const [returning, setReturning] = useState<{ borrowingItemId?: string } | null>(null);
+	const confirm = useConfirm();
+	// C13 (PH-PINJAM): only the owner hands over a request that is not approved yet.
+	const organizationId = useActiveOrganizationId();
+	const { callerRoles } = useCallerOrgRoles(organizationId);
+	const isOwner = callerRoles.includes('owner');
 
 	const markLost = useMutation({
 		mutationFn: ({
@@ -215,6 +247,12 @@ export function BorrowingDetail({ borrowingId }: { borrowingId: string }) {
 								`assets:borrowingStatus.${status}` as 'assets:borrowingStatus.requested',
 							)}
 						</Badge>
+						{/* FU13: still out after the due date. */}
+						{(status === 'issued' || status === 'partially_returned') && new Date(dueAt).getTime() < Date.now() ? (
+							<Badge variant='destructive' title={t('assets:borrowings.overdueHint')}>
+								{t('assets:borrowings.late')}
+							</Badge>
+						) : null}
 					</div>
 					<p className='text-sm text-muted-foreground'>
 						{t('assets:borrowings.dueAt')}:{' '}
@@ -250,7 +288,8 @@ export function BorrowingDetail({ borrowingId }: { borrowingId: string }) {
 							</Button>
 						</>
 					) : null}
-					{status === 'requested' || status === 'approved' ? (
+					{/* C13: hand over an approved request; only the owner skips approval. */}
+					{status === 'approved' || (status === 'requested' && isOwner) ? (
 						<Button
 							size='sm'
 							disabled={busy}
@@ -263,9 +302,7 @@ export function BorrowingDetail({ borrowingId }: { borrowingId: string }) {
 						<Button
 							size='sm'
 							disabled={busy}
-							onClick={() =>
-								returnItems.mutate({ issuedBorrowingId: borrowing.id })
-							}
+							onClick={() => setReturning({})}
 						>
 							{t('assets:borrowingActions.returnAll')}
 						</Button>
@@ -307,11 +344,11 @@ export function BorrowingDetail({ borrowingId }: { borrowingId: string }) {
 			{status === 'requested' ? (
 				// RF-28–RF-34 (M06-2, K1): who may approve, before the click is refused.
 				<p className='text-sm text-muted-foreground'>
-					{t('assets:borrowings.approvalHint')}
+					{t('assets:borrowings.approvalHint')} {t('assets:borrowings.issueAfterApproval')}
 				</p>
 			) : null}
 
-			<BorrowerCard borrowing={data} />
+			<BorrowerCard borrowing={data} names={data.names} />
 
 			<Card>
 				<CardHeader>
@@ -325,22 +362,22 @@ export function BorrowingDetail({ borrowingId }: { borrowingId: string }) {
 				<CardContent>
 					<ItemsTable
 						items={items}
+						names={data.names}
 						busy={busy}
 						canAct={borrowing !== null}
-						onReturn={(item) =>
-							borrowing &&
-							returnItems.mutate({
-								issuedBorrowingId: borrowing.id,
-								borrowingItemId: item.id,
-							})
-						}
-						onMarkLost={(item) =>
-							borrowing &&
-							markLost.mutate({
-								issuedBorrowingId: borrowing.id,
-								borrowingItemId: item.id,
-							})
-						}
+						onReturn={(item) => setReturning({ borrowingItemId: item.id })}
+						onMarkLost={async (item) => {
+							if (!borrowing) return;
+							// OD7: a lost unit cannot be undone here, so ask first.
+							const unit = data.names.units[item.itemId];
+							const ok = await confirm({
+								title: t('assets:borrowings.markLostConfirmTitle'),
+								description: t('assets:borrowings.markLostConfirm', { unit: unit ? `${unit.code} · ${unit.name}` : '' }),
+								confirmLabel: t('assets:borrowingActions.markLost'),
+								destructive: true,
+							});
+							if (ok) markLost.mutate({ issuedBorrowingId: borrowing.id, borrowingItemId: item.id });
+						}}
 					/>
 				</CardContent>
 			</Card>
@@ -371,19 +408,21 @@ export function BorrowingDetail({ borrowingId }: { borrowingId: string }) {
 											`assets:borrowingEvent.${event.eventType}` as 'assets:borrowingEvent.issued',
 										)}
 									</Badge>
-									{event.movementId ? (
-										<span className='font-mono text-xs text-muted-foreground'>
-											{t('assets:borrowings.movement')}: {event.movementId}
-										</span>
-									) : null}
+									{/* OD4: who did it, by name (the movement id is internal). */}
 									{event.actorUserId === null ? (
 										<Badge variant='secondary'>
 											{t('assets:borrowings.auto')}
 										</Badge>
-									) : null}
+									) : (
+										<span className='text-xs text-muted-foreground'>
+											{data.names.people[event.actorUserId] ?? t('assets:borrowings.unknownPerson')}
+										</span>
+									)}
 									{event.note ? (
 										<span className='text-xs text-muted-foreground'>
-											{event.note}
+											{event.eventType === 'due_date_extended'
+												? extendNote(event.note, t)
+												: event.note}
 										</span>
 									) : null}
 								</li>
@@ -392,14 +431,126 @@ export function BorrowingDetail({ borrowingId }: { borrowingId: string }) {
 					)}
 				</CardContent>
 			</Card>
+
+			{borrowing ? (
+				<ReturnDialog
+					open={returning !== null}
+					busy={returnItems.isPending}
+					unitLabel={(() => {
+						const item = returning?.borrowingItemId ? items.find((row) => row.id === returning.borrowingItemId) : undefined;
+						const unit = item ? data.names.units[item.itemId] : undefined;
+						return unit ? `${unit.code} · ${unit.name}` : null;
+					})()}
+					onOpenChange={(open) => {
+						if (!open) setReturning(null);
+					}}
+					onSubmit={(condition, note) =>
+						returnItems.mutate({
+							issuedBorrowingId: borrowing.id,
+							...(returning?.borrowingItemId ? { borrowingItemId: returning.borrowingItemId } : {}),
+							condition,
+							note,
+						})
+					}
+				/>
+			) : null}
 		</div>
+	);
+}
+
+/**
+ * ERP-0250: an extend event's note is the new due date (ISO). Older rows
+ * carry "New due date: <ISO>"; both read as "Jatuh tempo baru: <date>".
+ */
+function extendNote(note: string, t: TFunction<['assets', 'common']>): string {
+	const iso = /\d{4}-\d{2}-\d{2}T[\d:.]+Z/.exec(note)?.[0];
+	if (!iso) return note;
+	return t('assets:borrowings.newDueDate', { date: new Date(iso).toLocaleDateString() });
+}
+
+/**
+ * Return of one unit or of every open unit (OD7): the condition as checked
+ * (Baik / Rusak / Tidak lengkap) and an optional note, both kept on the
+ * unit's history.
+ */
+function ReturnDialog({
+	open,
+	busy,
+	unitLabel,
+	onOpenChange,
+	onSubmit,
+}: {
+	open: boolean;
+	busy: boolean;
+	/** The unit being returned; `null` returns every open unit. */
+	unitLabel: string | null;
+	onOpenChange: (open: boolean) => void;
+	onSubmit: (condition: TReturnCondition, note: string | null) => void;
+}) {
+	const { t } = useTranslation(['assets', 'common']);
+	const [condition, setCondition] = useState<TReturnCondition>('good');
+	const [note, setNote] = useState('');
+	const needsNote = condition !== 'good' && note.trim() === '';
+	return (
+		<Dialog
+			open={open}
+			onOpenChange={(next) => {
+				if (!next) {
+					setCondition('good');
+					setNote('');
+				}
+				onOpenChange(next);
+			}}
+		>
+			<DialogContent>
+				<DialogHeader>
+					<DialogTitle>{t('assets:borrowingReturn.title')}</DialogTitle>
+					<DialogDescription>
+						{unitLabel ? t('assets:borrowingReturn.oneUnit', { unit: unitLabel }) : t('assets:borrowingReturn.allUnits')}
+					</DialogDescription>
+				</DialogHeader>
+				<FieldGroup>
+					<Field>
+						<FieldLabel htmlFor='return-condition'>{t('assets:borrowings.condition')}</FieldLabel>
+						<NativeSelect
+							id='return-condition'
+							value={condition}
+							onChange={(event) => setCondition(event.target.value as TReturnCondition)}
+						>
+							{RETURN_CONDITIONS.map((value) => (
+								<NativeSelectOption key={value} value={value}>
+									{t(`assets:borrowingCondition.${value}` as 'assets:borrowingCondition.good')}
+								</NativeSelectOption>
+							))}
+						</NativeSelect>
+						<FieldDescription>{t('assets:borrowingReturn.conditionHint')}</FieldDescription>
+					</Field>
+					<Field>
+						<FieldLabel htmlFor='return-note'>{t('assets:borrowingReturn.note')}</FieldLabel>
+						<Textarea id='return-note' rows={3} maxLength={500} value={note} onChange={(event) => setNote(event.target.value)} />
+						<FieldDescription>{t('assets:borrowingReturn.noteHint')}</FieldDescription>
+					</Field>
+				</FieldGroup>
+				<DialogFooter>
+					<Button variant='outline' onClick={() => onOpenChange(false)}>
+						{t('common:action.cancel')}
+					</Button>
+					<Button disabled={busy || needsNote} onClick={() => onSubmit(condition, note.trim() === '' ? null : note.trim())}>
+						{t('assets:borrowingActions.return')}
+					</Button>
+				</DialogFooter>
+			</DialogContent>
+		</Dialog>
 	);
 }
 
 /** The borrower block, including the guest redaction marker when present. */
 function BorrowerCard({
 	borrowing,
+	names,
 }: {
+	/** OD4: the user's or customer's name instead of the id. */
+	names: TBorrowingNames;
 	borrowing: {
 		borrowerType: string;
 		borrowerUserId: string | null;
@@ -460,10 +611,10 @@ function BorrowerCard({
 						)}
 					</>
 				) : (
-					<p className='font-mono text-xs'>
+					<p className='font-medium'>
 						{borrowing.borrowerType === 'user'
-							? borrowing.borrowerUserId
-							: borrowing.borrowerCustomerId}
+							? ((borrowing.borrowerUserId ? names.people[borrowing.borrowerUserId] : null) ?? t('assets:borrowings.unknownPerson'))
+							: (names.customer ?? t('assets:borrowings.unknownPerson'))}
 					</p>
 				)}
 			</CardContent>
@@ -474,12 +625,15 @@ function BorrowerCard({
 /** The borrowed units plus the per-item actions each one allows. */
 function ItemsTable({
 	items,
+	names,
 	busy,
 	canAct,
 	onReturn,
 	onMarkLost,
 }: {
 	items: TBorrowingItem[];
+	/** OD4: unit and warehouse names instead of ids. */
+	names: TBorrowingNames;
 	busy: boolean;
 	/** `false` before issue: there is no borrowing to return against. */
 	canAct: boolean;
@@ -495,10 +649,19 @@ function ItemsTable({
 			{
 				id: 'serial',
 				header: t('assets:borrowings.serial'),
-				meta: { cellClassName: 'font-mono text-xs' },
-				cell: ({ row }) => (
+				meta: { cellClassName: 'text-xs' },
+				cell: ({ row }) => {
+					const unit = names.units[row.original.itemId];
+					return (
 					<>
-						{row.original.itemId}
+						{unit ? (
+							<span>
+								<span className='font-mono'>{unit.code}</span> · {unit.name}
+								{unit.serialNumber ? <span className='text-muted-foreground'> · {unit.serialNumber}</span> : null}
+							</span>
+						) : (
+							t('assets:borrowings.unknownUnit')
+						)}
 						{row.original.markedLateAt ? (
 							<Badge variant='destructive' className='ml-2'>
 								{t('assets:borrowings.late')}
@@ -510,13 +673,15 @@ function ItemsTable({
 							</Badge>
 						) : null}
 					</>
-				),
+					);
+				},
 			},
 			{
 				id: 'origin',
 				header: t('assets:borrowings.origin'),
-				meta: { cellClassName: 'font-mono text-xs text-muted-foreground' },
-				cell: ({ row }) => row.original.originWarehouseId ?? '—',
+				meta: { cellClassName: 'text-xs text-muted-foreground' },
+				cell: ({ row }) =>
+					row.original.originWarehouseId ? (names.warehouses[row.original.originWarehouseId] ?? '—') : '—',
 			},
 			{
 				id: 'issuedAt',
@@ -584,7 +749,7 @@ function ItemsTable({
 				},
 			},
 		],
-		[busy, canAct, onMarkLost, onReturn, t],
+		[busy, canAct, names, onMarkLost, onReturn, t],
 	);
 
 	return <DataTable columns={columns} data={items} getRowId={(row) => row.id} />;
