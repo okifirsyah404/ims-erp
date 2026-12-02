@@ -56,6 +56,8 @@ belum Valid semua) · ✅ Selesai (sudah di `main` dan UAT Valid semua).
 Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 2026-11-29 dari riwayat merge dan file `uat/`.
 
+**Ringkasan 2026-12-02 (NM-8f):** ✅ 32 dari 36 · 🧪 1 · 🔄 0 · ⬜ 3. Buku Proyek & Teknisi selesai (NM-8f); buku Portal pelanggan ditunda sampai B-38 dan terjemahan portal; berikutnya Keuangan & Pajak, Pemilik, lalu Alur lengkap. Terbuka: B-48 langkah 3 (M09-19 sudah merge di #255, tinggal dicek). Terblokir: B-37 (contoh surat Aqim, NM-11), B-38 dan B-46 (rancang dulu; X-14 Oki).
+
 **Ringkasan 2026-12-02 (NM-8e):** ✅ 31 dari 35 · 🧪 1 · 🔄 0 · ⬜ 3. Buku Penjualan & Admin kantor selesai (NM-8e); buku modul Oki (Keuangan & Pajak, Pemilik, Proyek & Teknisi) dan Portal pelanggan menyusul. Terbuka: B-48 langkah 3 (M09-19 sudah merge di #255, tinggal dicek). Terblokir: B-37 (contoh surat Aqim, NM-11), B-38 dan B-46 (rancang dulu; X-14 Oki).
 
 **Ringkasan 2026-12-02 (NM-8d):** ✅ 30 dari 34 · 🧪 1 · 🔄 0 · ⬜ 3. Buku SDM selesai (NM-8d); berikutnya buku Penjualan. Terbuka: B-48 langkah 3 (M09-19 sudah merge di #255, tinggal dicek). Terblokir: B-37 (contoh surat Aqim, NM-11), B-38 dan B-46 (rancang dulu; X-14 Oki).
@@ -107,6 +109,7 @@ Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 | 33 | [NM-8c](#nm-8c-buku-panduan-pengadaan--gudang-langkah-12-nm-8) | Buku panduan Pengadaan & Gudang | Langkah 12 (dimulai lebih awal) | NM-8a, PH-PINJAM | ✅ PR (ERP-0249) · [UAT](uat/NM-8c.md) |
 | 34 | [NM-8d](#nm-8d-buku-panduan-sdm-langkah-12-nm-8) | Buku panduan SDM | Langkah 12 (dimulai lebih awal) | NM-8a | ✅ PR (ERP-0251) · [UAT](uat/NM-8d.md) |
 | 35 | [NM-8e](#nm-8e-buku-panduan-penjualan--admin-kantor-langkah-12-nm-8) | Buku panduan Penjualan & Admin kantor | Langkah 12 (dimulai lebih awal) | NM-8a | ✅ PR (ERP-0252) · [UAT](uat/NM-8e.md) |
+| 36 | [NM-8f](#nm-8f-buku-panduan-proyek--teknisi-langkah-12-nm-8) | Buku panduan Proyek & Teknisi | Langkah 12 (dimulai lebih awal) | NM-8a | ✅ PR (ERP-0253) · [UAT](uat/NM-8f.md) |
 
 
 
@@ -2231,3 +2234,37 @@ Prompt AI: pakai prompt di entri NM-8a dengan `<folder>` = `sdm`.
 - [ ] PR di-merge ke `main`: #…
 
 Prompt AI: pakai prompt di entri NM-8a dengan `<folder>` = `penjualan`.
+
+### NM-8f Buku panduan Proyek & Teknisi (Langkah 12, NM-8)
+
+- **Seharusnya:** buku Proyek & Teknisi di `apps/user-guide` menjelaskan membuat proyek dari deal, tahapan dan tugas, bukti dan penutupan proyek, biaya proyek, BAST dan surat garansi, serta check-in teknisi di lokasi, untuk manajer proyek, teknisi, dan Pemilik, dengan label persis locale `id` dan tangkapan layar asli (bentuk dan prompt: NM-8a). Layar proyek milik modul Oki: minta Oki melirik di PR.
+- **Sekarang:** halaman buku hanya berisi rencana bab (NM-8a).
+- **File yang diubah:**
+
+| Lapisan | Path | Perubahan |
+|---|---|---|
+| konten | `apps/user-guide/src/content/docs/proyek/*.mdx` | Gambaran umum + 6 bab |
+| konten | `apps/user-guide/src/assets/proyek/*.png` | 8 tangkapan layar (akun `aqim_seed`) |
+| konten | `apps/user-guide/src/content/docs/portal-pelanggan/index.mdx` | Catatan buku Portal pelanggan ditunda |
+
+- **Skema/migrasi:** tidak.
+- **Test:** `bun run build` dan `bun run check` di `apps/user-guide`; pemeriksaan tautan di `dist/`.
+- **UAT:**
+  1. Menu samping buku menampilkan gambaran umum + 6 bab.
+  2. Isi cocok dengan layar, hak per peran, dan aturan.
+  3. Semua gambar tampil dan tautan terbuka.
+  4. Pencarian "BAST" menemukan buku ini.
+- **Bergantung pada:** NM-8a.
+
+**Progres:** ✅ Selesai (ERP-0253, branch `feat/user-guide-proyek`); [`uat/NM-8f.md`](uat/NM-8f.md) Valid semua. Temuan aplikasi dicatat di UAT: koordinat lokasi proyek dan radius check-in tidak bisa diatur dari layar (hanya seeder), tugas proyek tanpa isian tenggat (pengingat B-35 praktis tidak terkirim), teks kosong daftar Garansi; serta temuan portal pelanggan (tampilan Inggris, menu Coming soon, `PORTAL_URL` dev kosong, token reset hilang setelah isian ditolak). Buku Portal pelanggan ditunda sampai B-38 dan terjemahan portal (keputusan 2026-12-02).
+
+- [x] Gate 1/2: tidak menyentuh skema/modul (konten panduan saja)
+- [x] Konten sesuai "File yang diubah"
+- [x] Locale aplikasi tidak berubah
+- [x] Seeder: tidak perlu (data demo seeder)
+- [x] Cek otomatis hijau (`astro build`, `astro check`)
+- [x] UAT [`uat/NM-8f.md`](uat/NM-8f.md) Valid semua
+- [x] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [ ] PR di-merge ke `main`: #…
+
+Prompt AI: pakai prompt di entri NM-8a dengan `<folder>` = `proyek`.
