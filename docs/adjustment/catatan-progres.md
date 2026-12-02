@@ -3881,3 +3881,4 @@ lolos.
 - Terbuka: R-1 (Bella), R-3 dan R-6 (Aqim), tinjauan `projectMargin`
   (Dafrin), definisi imbal hasil % di dasbor portal, nomor ERP-0248 bentrok
   dengan PR #257 yang sudah merge.
+- Daftar lengkap butir terbuka ERP-0254 (T-1..T-16: keputusan Bella/Aqim/Dafrin, nomor ERP M11-4, urutan PR, seed bagi hasil, unggah bukti dari web-admin, pembersihan, UAT browser, PDF Chromium) ditulis di `4-rencana-kerja/rencana-m11-investor.md` bagian 10.
