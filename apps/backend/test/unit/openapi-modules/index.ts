@@ -1,8 +1,9 @@
 import { numbering } from './numbering';
+import { payment } from './payment';
 import type { TOpenApiModule } from './types';
 
 /**
  * Documented modules, in phase order. A module is added here when its phase
  * starts; the coverage test then holds every one of its routes to the rules.
  */
-export const MODULES: readonly TOpenApiModule[] = [numbering];
+export const MODULES: readonly TOpenApiModule[] = [numbering, payment];

@@ -1,5 +1,7 @@
 import { container } from 'tsyringe';
 import type { ErpContext } from '@authorization/elysia-auth';
+import type { TPaymentSelect } from '@drizzle/schemas/payment.schema';
+import { type AssertDoc, type DocFits, routeDoc } from '@http/openapi';
 import { domainPlugin } from '@http/plugin';
 import { created, ok, okPaginated } from '@http/response';
 import {
@@ -9,8 +11,18 @@ import {
 	paymentListQuerySchema,
 	paymentVoidSchema,
 } from '../contracts/payment.contract';
+import { paymentViewSchema } from '../contracts/payment-response.contract';
 import { PAYMENT_SERVICE_TOKEN } from '../constants/di';
 import type { IPaymentService } from '../contracts/payment.service.interface';
+
+/** `/docs` must match the payment row the service returns. */
+export type TPaymentLedgerDocs = [AssertDoc<DocFits<TPaymentSelect, typeof paymentViewSchema>>];
+
+/** Errors every workflow transition can answer. */
+const TRANSITION_ERRORS = {
+	404: 'Payment not found',
+	409: 'The payment is not in the status this step needs (`accounting.paymentInvalidTransition`)',
+} as const;
 
 /**
  * REST controller for the payment ledger (M09 F4, ADR-0024).
@@ -49,7 +61,15 @@ export class PaymentLedgerController {
 					),
 				{
 					erp: { permission: ['payment:read'] },
-					detail: { description: 'Paginated payment ledger' },
+					detail: routeDoc({
+						summary: 'List payments',
+						description:
+							'One page of the organization’s payment ledger, newest first: customer receipts, supplier disbursements, online checkouts and investor payouts. Filter by status, type or counterparty kind.',
+						permission: ['payment:read'],
+						query: paymentListQuerySchema,
+						response: paymentViewSchema,
+						paginated: true,
+					}),
 				},
 			)
 			.get(
@@ -57,7 +77,14 @@ export class PaymentLedgerController {
 				async ({ params, erp }) => ok(await payments.get(erp.organizationId, paymentIdParamSchema.parse(params).id)),
 				{
 					erp: { permission: ['payment:read'] },
-					detail: { description: 'One payment document' },
+					detail: routeDoc({
+						summary: 'Get a payment',
+						description: 'One payment document with its status, workflow actors and withholding.',
+						permission: ['payment:read'],
+						params: paymentIdParamSchema,
+						response: paymentViewSchema,
+						errors: { 404: 'Payment not found' },
+					}),
 				},
 			)
 			.post(
@@ -72,7 +99,19 @@ export class PaymentLedgerController {
 				},
 				{
 					erp: { permission: ['payment:create'] },
-					detail: { description: 'Creates a draft customer payment' },
+					detail: routeDoc({
+						summary: 'Create a draft payment',
+						description:
+							'Creates a payment in status `draft` and numbers it from the payment series. Optional `allocations` are validated against the payables they settle and stored while the payment is a draft. Nothing moves until the payment is submitted, approved and executed. `withholding` (PPh) is allowed only on a supplier disbursement and must stay below the amount.',
+						permission: ['payment:create'],
+						body: paymentCreateSchema,
+						status: 201,
+						response: paymentViewSchema,
+						successDescription: 'The draft payment',
+						errors: {
+							422: 'The allocations do not add up to the amount, exceed what is outstanding, target a payable that is not issued, or mix payable kinds; or the withholding is invalid',
+						},
+					}),
 				},
 			)
 			.put(
@@ -89,7 +128,20 @@ export class PaymentLedgerController {
 				},
 				{
 					erp: { permission: ['payment:create'] },
-					detail: { description: 'Replaces the allocation set of a draft payment' },
+					detail: routeDoc({
+						summary: 'Replace the allocations of a draft payment',
+						description:
+							'Makes the allocation set of a draft payment equal to the one sent: pairs no longer listed are removed, new ones added. Only a `draft` payment can change; the amounts must add up exactly to the payment amount and each must not exceed what the payable still owes.',
+						permission: ['payment:create'],
+						params: paymentIdParamSchema,
+						body: paymentAllocationsSchema,
+						response: paymentViewSchema,
+						errors: {
+							404: 'Payment not found',
+							409: 'The payment is no longer a draft (`accounting.paymentInvalidTransition`)',
+							422: 'The allocations do not add up to the amount, exceed what is outstanding, target a payable that is not issued, or mix payable kinds',
+						},
+					}),
 				},
 			)
 			.post(
@@ -98,7 +150,14 @@ export class PaymentLedgerController {
 					ok(await payments.submit(ctxOf(erp), paymentIdParamSchema.parse(params).id)),
 				{
 					erp: { permission: ['payment:submit'] },
-					detail: { description: 'draft → submitted' },
+					detail: routeDoc({
+						summary: 'Submit a payment for approval',
+						description: 'Moves a payment `draft → submitted`. Its allocations can no longer be replaced.',
+						permission: ['payment:submit'],
+						params: paymentIdParamSchema,
+						response: paymentViewSchema,
+						errors: TRANSITION_ERRORS,
+					}),
 				},
 			)
 			.post(
@@ -107,7 +166,14 @@ export class PaymentLedgerController {
 					ok(await payments.approve(ctxOf(erp), paymentIdParamSchema.parse(params).id)),
 				{
 					erp: { permission: ['payment:approve'] },
-					detail: { description: 'submitted → approved (single approver role, D5)' },
+					detail: routeDoc({
+						summary: 'Approve a payment',
+						description: 'Moves a payment `submitted → approved` (single approver role, D5). Execution still needs a separate `payment:execute` call.',
+						permission: ['payment:approve'],
+						params: paymentIdParamSchema,
+						response: paymentViewSchema,
+						errors: TRANSITION_ERRORS,
+					}),
 				},
 			)
 			.post(
@@ -116,10 +182,19 @@ export class PaymentLedgerController {
 					ok(await payments.execute(ctxOf(erp), paymentIdParamSchema.parse(params).id)),
 				{
 					erp: { permission: ['payment:execute'] },
-					detail: {
+					detail: routeDoc({
+						summary: 'Execute an approved payment',
 						description:
-							'approved → executed: allocates to invoices, updates the AR mirrors and posts the cash movement with its journal',
-					},
+							'Moves a payment `approved → executed`. In one transaction it checks that the allocations add up to the amount, applies them to the invoices or bills (updating their outstanding totals and the AR/AP mirrors) and posts the cash movement with its journal. Needs a cash/bank account on the payment.',
+						permission: ['payment:execute'],
+						params: paymentIdParamSchema,
+						response: paymentViewSchema,
+						errors: {
+							404: 'Payment not found',
+							409: 'The payment is not `approved` (`accounting.paymentInvalidTransition`)',
+							422: 'No cash/bank account, the allocations do not add up to the amount, a target is no longer issued, or an allocation exceeds what is outstanding',
+						},
+					}),
 				},
 			)
 			.post(
@@ -134,10 +209,19 @@ export class PaymentLedgerController {
 					),
 				{
 					erp: { permission: ['payment:approve'] },
-					detail: {
+					detail: routeDoc({
+						summary: 'Void a payment that was not executed',
 						description:
-							'Voids a not-yet-executed payment; executed payments go through /payments/:id/void-executed (F7 reversal, Accounting)',
-					},
+							'Voids a payment that has not been executed and records the reason. An executed payment cannot be voided here: it is corrected through a period-end adjustment (F7 reversal, Accounting).',
+						permission: ['payment:approve'],
+						params: paymentIdParamSchema,
+						body: paymentVoidSchema,
+						response: paymentViewSchema,
+						errors: {
+							404: 'Payment not found',
+							409: 'The payment is already executed (`accounting.paymentVoidNotAllowed`) or already void (`accounting.paymentInvalidTransition`)',
+						},
+					}),
 				},
 			);
 	}
