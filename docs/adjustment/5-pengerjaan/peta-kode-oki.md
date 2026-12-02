@@ -2051,6 +2051,12 @@ Laporkan hanya: file yang diubah dan hasil test.
 
 ## M11 Bonus & Investor
 
+> **Rencana implementasi 2/12:** M11-5, M11-6, dan M11-7 dipecah menjadi 6 PR
+> (backend dan web-admin per tugas, fondasi lalu fitur web-investor) di
+> [`rencana-m11-investor.md`](../4-rencana-kerja/rencana-m11-investor.md),
+> termasuk rute, service, kontrak lintas modul, halaman web-admin dan
+> web-investor, seeder, test, dan keputusan terbuka R-1–R-8.
+
 ### M11-4 ADR dan schema investor (Tinggi, IV-1)
 
 - **Seharusnya:**

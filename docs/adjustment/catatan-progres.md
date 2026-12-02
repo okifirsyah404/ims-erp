@@ -3844,3 +3844,17 @@ lolos.
   ke `packages/ui`. Sekarang web-investor belum punya dependensi itu.
   Dibangun di M11-7; dicatat di peta kode M11-7, rancangan, dan
   `uat/M11-4.md`.
+
+## 2026-12-02 - Rencana implementasi M11 investor
+
+- Ditulis `4-rencana-kerja/rencana-m11-investor.md` (rencana, belum
+  dikerjakan): M11-5..M11-7 dipecah menjadi 6 PR (backend investor, web-admin
+  investor, backend bagi hasil, web-admin bagi hasil, fondasi web-investor,
+  fitur web-investor). Isinya struktur modul dan service, kontrak lintas modul
+  (finance `InvestorLedgerService`, saldo kas akhir periode, payment jenis
+  pembayaran investor, `projectMargin` dari Dafrin, undangan tipe
+  `investor`), rute admin dan portal dengan hak, halaman web-admin dan
+  web-investor (G19, G20), seeder, test, UAT, dan keputusan terbuka R-1–R-8
+  (akun, angka pengaturan, margin dana proyek, mekanisme perangkat
+  dipercaya, domain portal, pembatalan request, namespace locale, isi
+  laporan).
