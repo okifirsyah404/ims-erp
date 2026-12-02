@@ -3832,3 +3832,9 @@ lolos.
   dijalankan (dicatat), akun usulan (Bella), angka awal pengaturan, aturan
   margin dana proyek, data investor sungguhan dan laporan yang dipublikasikan
   (Aqim), kontrak margin proyek dari modul `project` (Dafrin).
+- **Keputusan G19 (ditambahkan pengguna, 2/12):** tautan undangan investor
+  membuka `apps/web-investor`, bukan `apps/web-admin` (sekarang semua tautan
+  ke `APP_WEB_URL/invite/<token>`). Dibangun di M11-7 dengan alamat dasar
+  portal investor sendiri (usulan `INVESTOR_WEB_URL`); web-admin menolak token
+  undangan investor. Dicatat di ADR-0033, `docs.dbml`, rancangan, peta kode
+  M11-7, dan `uat/M11-4.md`.

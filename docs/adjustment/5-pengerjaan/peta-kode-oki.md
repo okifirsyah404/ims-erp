@@ -2217,6 +2217,7 @@ Laporkan hanya: file yang diubah dan hasil test.
 
 - **Seharusnya:**
   - `apps/web-investor`: masuk lewat **undangan email** → buat kata sandi → **kode verifikasi email** di perangkat baru (IV-9). Undangan memakai `auth.user_invitations` tipe `investor` (ADR-0033, G15): klaim memberi app role `investor` dan mengisi `investor.investors.user_id`; gerbang login (ADR-0018) dibuka untuk investor di portal investor saja.
+  - **Tautan undangan investor membuka `apps/web-investor`, bukan `apps/web-admin`** (G19, 2/12). Sekarang semua tautan dibangun `${APP_WEB_URL}/invite/<token>` (`apps/backend/src/app/user/adapters/queue-mailer.ts:30`, juga `logger-mailer.ts:26`); undangan tipe `investor` memakai alamat dasar portal investor (usulan env `INVESTOR_WEB_URL` di `config/loaders/config.loader.ts` dan `.env.example`), halaman klaim `apps/web-investor` (rute `/invite/$token`), lalu masuk ke dasbor investor. Halaman klaim web-admin menolak token tipe `investor`.
   - **Request dari portal (IV-8 diubah 2/12):** form tambah modal (jumlah, tanggal transfer, bukti) dan penarikan modal; investor melihat statusnya (diajukan / diterima / ditolak + alasan / dibayar).
   - **Satu halaman dasbor analitik**: kartu ringkas, grafik, rincian bagi hasil, pinjaman, proyek didanai, kinerja ringkas yang dipublikasikan, riwayat setoran; saringan tahun; ekspor PDF (berkop) dan Excel (IV-10, bagian 3a).
   - Investor hanya melihat datanya sendiri (cek di server).
@@ -2227,6 +2228,8 @@ Laporkan hanya: file yang diubah dan hasil test.
 |---|---|---|
 | backend | `src/app/investor/controllers/investor-portal.controller.ts` **(baru)** | Prefix `/investors/portal/v1`, guard app role `investor` (pola `src/authorization/portal-auth.ts`, dicek saat desain) |
 | backend | `src/providers/better-auth/plugins/email-otp.auth.ts`, `src/app/user/services/invitation.service.ts` | Undangan investor + verifikasi perangkat baru (dicek saat desain) |
+| backend (G19) | `src/app/user/adapters/queue-mailer.ts`, `logger-mailer.ts`, `config/loaders/config.loader.ts`, `apps/backend/.env.example` | Tautan undangan tipe `investor` ke `INVESTOR_WEB_URL`, bukan `APP_WEB_URL` |
+| portal (G19) | `apps/web-investor/src/` rute klaim `/invite/$token`; web-admin halaman klaim menolak token `investor` | Klaim di portal investor |
 | backend | `src/app/investor/services/investor-dashboard.service.ts` **(baru)** | Agregat dasbor + ekspor XLSX/PDF |
 | portal | `apps/web-investor/src/` (router, auth-client, i18n, `routes/login`, `routes/index` dasbor) | Bangun aplikasi (pola `apps/web-employee`) |
 | deploy | `apps/web-investor/Dockerfile` **(baru)**, `docker-compose.yml`, `.github/workflows/main-{test-and-build,deploy}-web-investor.yml` **(baru)** | Deploy |
@@ -2236,7 +2239,7 @@ Laporkan hanya: file yang diubah dan hasil test.
 - **Skema/migrasi:** lihat M11-4.
 - **Test:** di atas.
 - **UAT:**
-  1. Aqim mengundang Budi → email masuk → Budi membuat kata sandi → kode verifikasi di perangkat baru.
+  1. Aqim mengundang Budi → email masuk → tautan membuka **portal investor** (bukan web-admin) → Budi membuat kata sandi → kode verifikasi di perangkat baru. Token investor yang dibuka di web-admin ditolak.
   2. Dasbor menampilkan dana, sisa pinjaman, bagi hasil 2026 dengan rincian.
   3. Ekspor PDF berkop dan Excel per bagian terunduh.
   4. Budi tidak bisa membuka data investor lain (ganti id di URL → ditolak).

@@ -116,6 +116,16 @@ profit-sharing settings, project-fund margin rule, real investor data and
 the published report content (Aqim); project margin contract from the
 `project` module (Dafrin).
 
+**Decision G19 (added 2026-12-02 by the user, docs only).** The investor
+invitation link opens `apps/web-investor`, not `apps/web-admin`: today every
+claim link is `${APP_WEB_URL}/invite/<token>`
+(`src/app/user/adapters/queue-mailer.ts:30`); M11-7 gives `investor`
+invitations their own base URL (proposed env `INVESTOR_WEB_URL`) and claim
+page, and web-admin refuses an investor token. Recorded in ADR-0033,
+`docs.dbml` (`auth.user_invitations.type` note, no DDL),
+`rancangan-investor-m11.md` (IV-11), `peta-kode-oki.md` (M11-7) and
+`uat/M11-4.md`. `bun docs/database/validate-dbml.ts`: OK.
+
 ## 2026-12-02 - M09-19 travel costs: advance settlement, receipts, claims, limits (ERP-0246)
 
 **Scope.** Oki task M09-19 (BP-1..BP-6). Branch

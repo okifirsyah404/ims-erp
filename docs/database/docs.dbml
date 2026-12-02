@@ -463,7 +463,7 @@ Table auth.apikeys {
 Table auth.user_invitations {
   deleted_at bigint
   id text [pk]
-  type text [not null, default: 'app', note: "'app' = application-admin invite (no organization); 'org' = organization admin/HR invite (role + organization attached); 'investor' = investor portal invite (ADR-0033, M11-7: no organization role, the claim grants the app role investor and fills investor.investors.user_id)."]
+  type text [not null, default: 'app', note: "'app' = application-admin invite (no organization); 'org' = organization admin/HR invite (role + organization attached); 'investor' = investor portal invite (ADR-0033, M11-7: no organization role, the emailed link opens apps/web-investor, not web-admin; the claim grants the app role investor and fills investor.investors.user_id)."]
   email text [not null]
   name text [note: "App-admin path input; pre-creates the user and prefills the profile form on claim."]
   organization_id text

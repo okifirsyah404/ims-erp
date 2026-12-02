@@ -87,6 +87,13 @@ The owner's flow (2026-12-02) changed three earlier decisions:
    grants the application role `investor` (ADR-0018) and fills
    `investor.investors.user_id`. Built in M11-7, together with the investor
    login gate.
+   - **The emailed link opens `apps/web-investor`, not `apps/web-admin`**
+     (G19). Today every claim link is `${APP_WEB_URL}/invite/<token>`
+     (`src/app/user/adapters/queue-mailer.ts`); an investor invitation uses a
+     new investor portal base URL (proposed env `INVESTOR_WEB_URL`) and the
+     claim page lives in `apps/web-investor`. The web-admin claim page refuses
+     an `investor` token, and after claiming the investor lands in the
+     investor portal, never in web-admin.
 7. **Numbering**: `investor.code_numberings` (investor, agreement,
    fund_transaction, profit_sharing_period, project_fund_settlement, report).
 8. **Posting roles** (application vocabulary, defaults seeded as `'*'` rules,
@@ -127,6 +134,7 @@ Investor.
 | G16 | No `organization_id` on investor tables |
 | G17 | Withdrawal is built now: investor requests, owner approves, finance pays |
 | G18 | The seeder posts real journals; four new accounts (2-2200, 2-2300, 5-1600, 8-4000) |
+| G19 | (added after the grill, 2026-12-02) The investor invitation link opens `apps/web-investor` (own claim page, own base URL), not `apps/web-admin` |
 
 ## Consequences
 
