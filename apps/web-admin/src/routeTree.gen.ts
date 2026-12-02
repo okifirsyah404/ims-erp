@@ -147,8 +147,12 @@ import { Route as AuthedSubscriptionApplicationsIndexRouteImport } from './route
 import { Route as AuthedWarehousesWarehouseIdEditRouteImport } from './routes/_authed/warehouses/$warehouseId.edit'
 import { Route as AuthedDocumentsSignaturesMineIndexRouteImport } from './routes/_authed/documents/signatures/mine/index'
 import { Route as AuthedFinanceExpensesClaimIdIndexRouteImport } from './routes/_authed/finance/expenses/$claimId/index'
+import { Route as AuthedFinanceInvestorsPayablesIndexRouteImport } from './routes/_authed/finance/investors/payables/index'
 import { Route as AuthedFinanceInvestorsProfitSharingIndexRouteImport } from './routes/_authed/finance/investors/profit-sharing/index'
+import { Route as AuthedFinanceInvestorsProjectFundsIndexRouteImport } from './routes/_authed/finance/investors/project-funds/index'
 import { Route as AuthedFinanceInvestorsRegistryIndexRouteImport } from './routes/_authed/finance/investors/registry/index'
+import { Route as AuthedFinanceInvestorsReportsIndexRouteImport } from './routes/_authed/finance/investors/reports/index'
+import { Route as AuthedFinanceInvestorsRequestsIndexRouteImport } from './routes/_authed/finance/investors/requests/index'
 import { Route as AuthedFinanceTaxCorrectionsIndexRouteImport } from './routes/_authed/finance/tax/corrections/index'
 import { Route as AuthedFinanceTaxPph21IndexRouteImport } from './routes/_authed/finance/tax/pph21/index'
 import { Route as AuthedFinanceTaxRecapIndexRouteImport } from './routes/_authed/finance/tax/recap/index'
@@ -183,6 +187,9 @@ import { Route as AuthedSalesQuotesQuotationIdPrintRouteImport } from './routes/
 import { Route as AuthedSalesReturnsSalesReturnIdIndexRouteImport } from './routes/_authed/sales/returns/$salesReturnId/index'
 import { Route as AuthedSalesReturnsSalesReturnIdEditRouteImport } from './routes/_authed/sales/returns/$salesReturnId/edit'
 import { Route as AuthedDocumentsSignaturesMineRequestIdPlaceRouteImport } from './routes/_authed/documents/signatures/mine/$requestId/place'
+import { Route as AuthedFinanceInvestorsProfitSharingPeriodIdIndexRouteImport } from './routes/_authed/finance/investors/profit-sharing/$periodId/index'
+import { Route as AuthedFinanceInvestorsProfitSharingSettingsIndexRouteImport } from './routes/_authed/finance/investors/profit-sharing/settings/index'
+import { Route as AuthedFinanceInvestorsRegistryInvestorIdIndexRouteImport } from './routes/_authed/finance/investors/registry/$investorId/index'
 import { Route as AuthedProjectsProjectIdBastBastIdIndexRouteImport } from './routes/_authed/projects/$projectId/bast/$bastId/index'
 import { Route as AuthedProjectsProjectIdBastBastIdPrintRouteImport } from './routes/_authed/projects/$projectId/bast/$bastId/print'
 
@@ -963,16 +970,40 @@ const AuthedFinanceExpensesClaimIdIndexRoute =
     path: '/finance/expenses/$claimId/',
     getParentRoute: () => AuthedRoute,
   } as any)
+const AuthedFinanceInvestorsPayablesIndexRoute =
+  AuthedFinanceInvestorsPayablesIndexRouteImport.update({
+    id: '/finance/investors/payables/',
+    path: '/finance/investors/payables/',
+    getParentRoute: () => AuthedRoute,
+  } as any)
 const AuthedFinanceInvestorsProfitSharingIndexRoute =
   AuthedFinanceInvestorsProfitSharingIndexRouteImport.update({
     id: '/finance/investors/profit-sharing/',
     path: '/finance/investors/profit-sharing/',
     getParentRoute: () => AuthedRoute,
   } as any)
+const AuthedFinanceInvestorsProjectFundsIndexRoute =
+  AuthedFinanceInvestorsProjectFundsIndexRouteImport.update({
+    id: '/finance/investors/project-funds/',
+    path: '/finance/investors/project-funds/',
+    getParentRoute: () => AuthedRoute,
+  } as any)
 const AuthedFinanceInvestorsRegistryIndexRoute =
   AuthedFinanceInvestorsRegistryIndexRouteImport.update({
     id: '/finance/investors/registry/',
     path: '/finance/investors/registry/',
+    getParentRoute: () => AuthedRoute,
+  } as any)
+const AuthedFinanceInvestorsReportsIndexRoute =
+  AuthedFinanceInvestorsReportsIndexRouteImport.update({
+    id: '/finance/investors/reports/',
+    path: '/finance/investors/reports/',
+    getParentRoute: () => AuthedRoute,
+  } as any)
+const AuthedFinanceInvestorsRequestsIndexRoute =
+  AuthedFinanceInvestorsRequestsIndexRouteImport.update({
+    id: '/finance/investors/requests/',
+    path: '/finance/investors/requests/',
     getParentRoute: () => AuthedRoute,
   } as any)
 const AuthedFinanceTaxCorrectionsIndexRoute =
@@ -1179,6 +1210,24 @@ const AuthedDocumentsSignaturesMineRequestIdPlaceRoute =
     path: '/documents/signatures/mine/$requestId/place',
     getParentRoute: () => AuthedRoute,
   } as any)
+const AuthedFinanceInvestorsProfitSharingPeriodIdIndexRoute =
+  AuthedFinanceInvestorsProfitSharingPeriodIdIndexRouteImport.update({
+    id: '/finance/investors/profit-sharing/$periodId/',
+    path: '/finance/investors/profit-sharing/$periodId/',
+    getParentRoute: () => AuthedRoute,
+  } as any)
+const AuthedFinanceInvestorsProfitSharingSettingsIndexRoute =
+  AuthedFinanceInvestorsProfitSharingSettingsIndexRouteImport.update({
+    id: '/finance/investors/profit-sharing/settings/',
+    path: '/finance/investors/profit-sharing/settings/',
+    getParentRoute: () => AuthedRoute,
+  } as any)
+const AuthedFinanceInvestorsRegistryInvestorIdIndexRoute =
+  AuthedFinanceInvestorsRegistryInvestorIdIndexRouteImport.update({
+    id: '/finance/investors/registry/$investorId/',
+    path: '/finance/investors/registry/$investorId/',
+    getParentRoute: () => AuthedRoute,
+  } as any)
 const AuthedProjectsProjectIdBastBastIdIndexRoute =
   AuthedProjectsProjectIdBastBastIdIndexRouteImport.update({
     id: '/projects/$projectId/bast/$bastId/',
@@ -1346,8 +1395,12 @@ export interface FileRoutesByFullPath {
   '/sales/returns/$salesReturnId/edit': typeof AuthedSalesReturnsSalesReturnIdEditRoute
   '/documents/signatures/mine/': typeof AuthedDocumentsSignaturesMineIndexRoute
   '/finance/expenses/$claimId/': typeof AuthedFinanceExpensesClaimIdIndexRoute
+  '/finance/investors/payables/': typeof AuthedFinanceInvestorsPayablesIndexRoute
   '/finance/investors/profit-sharing/': typeof AuthedFinanceInvestorsProfitSharingIndexRoute
+  '/finance/investors/project-funds/': typeof AuthedFinanceInvestorsProjectFundsIndexRoute
   '/finance/investors/registry/': typeof AuthedFinanceInvestorsRegistryIndexRoute
+  '/finance/investors/reports/': typeof AuthedFinanceInvestorsReportsIndexRoute
+  '/finance/investors/requests/': typeof AuthedFinanceInvestorsRequestsIndexRoute
   '/finance/tax/corrections/': typeof AuthedFinanceTaxCorrectionsIndexRoute
   '/finance/tax/pph21/': typeof AuthedFinanceTaxPph21IndexRoute
   '/finance/tax/recap/': typeof AuthedFinanceTaxRecapIndexRoute
@@ -1367,6 +1420,9 @@ export interface FileRoutesByFullPath {
   '/sales/returns/$salesReturnId/': typeof AuthedSalesReturnsSalesReturnIdIndexRoute
   '/documents/signatures/mine/$requestId/place': typeof AuthedDocumentsSignaturesMineRequestIdPlaceRoute
   '/projects/$projectId/bast/$bastId/print': typeof AuthedProjectsProjectIdBastBastIdPrintRoute
+  '/finance/investors/profit-sharing/$periodId/': typeof AuthedFinanceInvestorsProfitSharingPeriodIdIndexRoute
+  '/finance/investors/profit-sharing/settings/': typeof AuthedFinanceInvestorsProfitSharingSettingsIndexRoute
+  '/finance/investors/registry/$investorId/': typeof AuthedFinanceInvestorsRegistryInvestorIdIndexRoute
   '/projects/$projectId/bast/$bastId/': typeof AuthedProjectsProjectIdBastBastIdIndexRoute
 }
 export interface FileRoutesByTo {
@@ -1523,8 +1579,12 @@ export interface FileRoutesByTo {
   '/sales/returns/$salesReturnId/edit': typeof AuthedSalesReturnsSalesReturnIdEditRoute
   '/documents/signatures/mine': typeof AuthedDocumentsSignaturesMineIndexRoute
   '/finance/expenses/$claimId': typeof AuthedFinanceExpensesClaimIdIndexRoute
+  '/finance/investors/payables': typeof AuthedFinanceInvestorsPayablesIndexRoute
   '/finance/investors/profit-sharing': typeof AuthedFinanceInvestorsProfitSharingIndexRoute
+  '/finance/investors/project-funds': typeof AuthedFinanceInvestorsProjectFundsIndexRoute
   '/finance/investors/registry': typeof AuthedFinanceInvestorsRegistryIndexRoute
+  '/finance/investors/reports': typeof AuthedFinanceInvestorsReportsIndexRoute
+  '/finance/investors/requests': typeof AuthedFinanceInvestorsRequestsIndexRoute
   '/finance/tax/corrections': typeof AuthedFinanceTaxCorrectionsIndexRoute
   '/finance/tax/pph21': typeof AuthedFinanceTaxPph21IndexRoute
   '/finance/tax/recap': typeof AuthedFinanceTaxRecapIndexRoute
@@ -1544,6 +1604,9 @@ export interface FileRoutesByTo {
   '/sales/returns/$salesReturnId': typeof AuthedSalesReturnsSalesReturnIdIndexRoute
   '/documents/signatures/mine/$requestId/place': typeof AuthedDocumentsSignaturesMineRequestIdPlaceRoute
   '/projects/$projectId/bast/$bastId/print': typeof AuthedProjectsProjectIdBastBastIdPrintRoute
+  '/finance/investors/profit-sharing/$periodId': typeof AuthedFinanceInvestorsProfitSharingPeriodIdIndexRoute
+  '/finance/investors/profit-sharing/settings': typeof AuthedFinanceInvestorsProfitSharingSettingsIndexRoute
+  '/finance/investors/registry/$investorId': typeof AuthedFinanceInvestorsRegistryInvestorIdIndexRoute
   '/projects/$projectId/bast/$bastId': typeof AuthedProjectsProjectIdBastBastIdIndexRoute
 }
 export interface FileRoutesById {
@@ -1702,8 +1765,12 @@ export interface FileRoutesById {
   '/_authed/sales/returns/$salesReturnId/edit': typeof AuthedSalesReturnsSalesReturnIdEditRoute
   '/_authed/documents/signatures/mine/': typeof AuthedDocumentsSignaturesMineIndexRoute
   '/_authed/finance/expenses/$claimId/': typeof AuthedFinanceExpensesClaimIdIndexRoute
+  '/_authed/finance/investors/payables/': typeof AuthedFinanceInvestorsPayablesIndexRoute
   '/_authed/finance/investors/profit-sharing/': typeof AuthedFinanceInvestorsProfitSharingIndexRoute
+  '/_authed/finance/investors/project-funds/': typeof AuthedFinanceInvestorsProjectFundsIndexRoute
   '/_authed/finance/investors/registry/': typeof AuthedFinanceInvestorsRegistryIndexRoute
+  '/_authed/finance/investors/reports/': typeof AuthedFinanceInvestorsReportsIndexRoute
+  '/_authed/finance/investors/requests/': typeof AuthedFinanceInvestorsRequestsIndexRoute
   '/_authed/finance/tax/corrections/': typeof AuthedFinanceTaxCorrectionsIndexRoute
   '/_authed/finance/tax/pph21/': typeof AuthedFinanceTaxPph21IndexRoute
   '/_authed/finance/tax/recap/': typeof AuthedFinanceTaxRecapIndexRoute
@@ -1723,6 +1790,9 @@ export interface FileRoutesById {
   '/_authed/sales/returns/$salesReturnId/': typeof AuthedSalesReturnsSalesReturnIdIndexRoute
   '/_authed/documents/signatures/mine/$requestId/place': typeof AuthedDocumentsSignaturesMineRequestIdPlaceRoute
   '/_authed/projects/$projectId/bast/$bastId/print': typeof AuthedProjectsProjectIdBastBastIdPrintRoute
+  '/_authed/finance/investors/profit-sharing/$periodId/': typeof AuthedFinanceInvestorsProfitSharingPeriodIdIndexRoute
+  '/_authed/finance/investors/profit-sharing/settings/': typeof AuthedFinanceInvestorsProfitSharingSettingsIndexRoute
+  '/_authed/finance/investors/registry/$investorId/': typeof AuthedFinanceInvestorsRegistryInvestorIdIndexRoute
   '/_authed/projects/$projectId/bast/$bastId/': typeof AuthedProjectsProjectIdBastBastIdIndexRoute
 }
 export interface FileRouteTypes {
@@ -1881,8 +1951,12 @@ export interface FileRouteTypes {
     | '/sales/returns/$salesReturnId/edit'
     | '/documents/signatures/mine/'
     | '/finance/expenses/$claimId/'
+    | '/finance/investors/payables/'
     | '/finance/investors/profit-sharing/'
+    | '/finance/investors/project-funds/'
     | '/finance/investors/registry/'
+    | '/finance/investors/reports/'
+    | '/finance/investors/requests/'
     | '/finance/tax/corrections/'
     | '/finance/tax/pph21/'
     | '/finance/tax/recap/'
@@ -1902,6 +1976,9 @@ export interface FileRouteTypes {
     | '/sales/returns/$salesReturnId/'
     | '/documents/signatures/mine/$requestId/place'
     | '/projects/$projectId/bast/$bastId/print'
+    | '/finance/investors/profit-sharing/$periodId/'
+    | '/finance/investors/profit-sharing/settings/'
+    | '/finance/investors/registry/$investorId/'
     | '/projects/$projectId/bast/$bastId/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -2058,8 +2135,12 @@ export interface FileRouteTypes {
     | '/sales/returns/$salesReturnId/edit'
     | '/documents/signatures/mine'
     | '/finance/expenses/$claimId'
+    | '/finance/investors/payables'
     | '/finance/investors/profit-sharing'
+    | '/finance/investors/project-funds'
     | '/finance/investors/registry'
+    | '/finance/investors/reports'
+    | '/finance/investors/requests'
     | '/finance/tax/corrections'
     | '/finance/tax/pph21'
     | '/finance/tax/recap'
@@ -2079,6 +2160,9 @@ export interface FileRouteTypes {
     | '/sales/returns/$salesReturnId'
     | '/documents/signatures/mine/$requestId/place'
     | '/projects/$projectId/bast/$bastId/print'
+    | '/finance/investors/profit-sharing/$periodId'
+    | '/finance/investors/profit-sharing/settings'
+    | '/finance/investors/registry/$investorId'
     | '/projects/$projectId/bast/$bastId'
   id:
     | '__root__'
@@ -2236,8 +2320,12 @@ export interface FileRouteTypes {
     | '/_authed/sales/returns/$salesReturnId/edit'
     | '/_authed/documents/signatures/mine/'
     | '/_authed/finance/expenses/$claimId/'
+    | '/_authed/finance/investors/payables/'
     | '/_authed/finance/investors/profit-sharing/'
+    | '/_authed/finance/investors/project-funds/'
     | '/_authed/finance/investors/registry/'
+    | '/_authed/finance/investors/reports/'
+    | '/_authed/finance/investors/requests/'
     | '/_authed/finance/tax/corrections/'
     | '/_authed/finance/tax/pph21/'
     | '/_authed/finance/tax/recap/'
@@ -2257,6 +2345,9 @@ export interface FileRouteTypes {
     | '/_authed/sales/returns/$salesReturnId/'
     | '/_authed/documents/signatures/mine/$requestId/place'
     | '/_authed/projects/$projectId/bast/$bastId/print'
+    | '/_authed/finance/investors/profit-sharing/$periodId/'
+    | '/_authed/finance/investors/profit-sharing/settings/'
+    | '/_authed/finance/investors/registry/$investorId/'
     | '/_authed/projects/$projectId/bast/$bastId/'
   fileRoutesById: FileRoutesById
 }
@@ -3241,6 +3332,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedFinanceExpensesClaimIdIndexRouteImport
       parentRoute: typeof AuthedRoute
     }
+    '/_authed/finance/investors/payables/': {
+      id: '/_authed/finance/investors/payables/'
+      path: '/finance/investors/payables'
+      fullPath: '/finance/investors/payables/'
+      preLoaderRoute: typeof AuthedFinanceInvestorsPayablesIndexRouteImport
+      parentRoute: typeof AuthedRoute
+    }
     '/_authed/finance/investors/profit-sharing/': {
       id: '/_authed/finance/investors/profit-sharing/'
       path: '/finance/investors/profit-sharing'
@@ -3248,11 +3346,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedFinanceInvestorsProfitSharingIndexRouteImport
       parentRoute: typeof AuthedRoute
     }
+    '/_authed/finance/investors/project-funds/': {
+      id: '/_authed/finance/investors/project-funds/'
+      path: '/finance/investors/project-funds'
+      fullPath: '/finance/investors/project-funds/'
+      preLoaderRoute: typeof AuthedFinanceInvestorsProjectFundsIndexRouteImport
+      parentRoute: typeof AuthedRoute
+    }
     '/_authed/finance/investors/registry/': {
       id: '/_authed/finance/investors/registry/'
       path: '/finance/investors/registry'
       fullPath: '/finance/investors/registry/'
       preLoaderRoute: typeof AuthedFinanceInvestorsRegistryIndexRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/finance/investors/reports/': {
+      id: '/_authed/finance/investors/reports/'
+      path: '/finance/investors/reports'
+      fullPath: '/finance/investors/reports/'
+      preLoaderRoute: typeof AuthedFinanceInvestorsReportsIndexRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/finance/investors/requests/': {
+      id: '/_authed/finance/investors/requests/'
+      path: '/finance/investors/requests'
+      fullPath: '/finance/investors/requests/'
+      preLoaderRoute: typeof AuthedFinanceInvestorsRequestsIndexRouteImport
       parentRoute: typeof AuthedRoute
     }
     '/_authed/finance/tax/corrections/': {
@@ -3493,6 +3612,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedDocumentsSignaturesMineRequestIdPlaceRouteImport
       parentRoute: typeof AuthedRoute
     }
+    '/_authed/finance/investors/profit-sharing/$periodId/': {
+      id: '/_authed/finance/investors/profit-sharing/$periodId/'
+      path: '/finance/investors/profit-sharing/$periodId'
+      fullPath: '/finance/investors/profit-sharing/$periodId/'
+      preLoaderRoute: typeof AuthedFinanceInvestorsProfitSharingPeriodIdIndexRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/finance/investors/profit-sharing/settings/': {
+      id: '/_authed/finance/investors/profit-sharing/settings/'
+      path: '/finance/investors/profit-sharing/settings'
+      fullPath: '/finance/investors/profit-sharing/settings/'
+      preLoaderRoute: typeof AuthedFinanceInvestorsProfitSharingSettingsIndexRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/finance/investors/registry/$investorId/': {
+      id: '/_authed/finance/investors/registry/$investorId/'
+      path: '/finance/investors/registry/$investorId'
+      fullPath: '/finance/investors/registry/$investorId/'
+      preLoaderRoute: typeof AuthedFinanceInvestorsRegistryInvestorIdIndexRouteImport
+      parentRoute: typeof AuthedRoute
+    }
     '/_authed/projects/$projectId/bast/$bastId/': {
       id: '/_authed/projects/$projectId/bast/$bastId/'
       path: '/projects/$projectId/bast/$bastId'
@@ -3681,8 +3821,12 @@ interface AuthedRouteChildren {
   AuthedSalesReturnsSalesReturnIdEditRoute: typeof AuthedSalesReturnsSalesReturnIdEditRoute
   AuthedDocumentsSignaturesMineIndexRoute: typeof AuthedDocumentsSignaturesMineIndexRoute
   AuthedFinanceExpensesClaimIdIndexRoute: typeof AuthedFinanceExpensesClaimIdIndexRoute
+  AuthedFinanceInvestorsPayablesIndexRoute: typeof AuthedFinanceInvestorsPayablesIndexRoute
   AuthedFinanceInvestorsProfitSharingIndexRoute: typeof AuthedFinanceInvestorsProfitSharingIndexRoute
+  AuthedFinanceInvestorsProjectFundsIndexRoute: typeof AuthedFinanceInvestorsProjectFundsIndexRoute
   AuthedFinanceInvestorsRegistryIndexRoute: typeof AuthedFinanceInvestorsRegistryIndexRoute
+  AuthedFinanceInvestorsReportsIndexRoute: typeof AuthedFinanceInvestorsReportsIndexRoute
+  AuthedFinanceInvestorsRequestsIndexRoute: typeof AuthedFinanceInvestorsRequestsIndexRoute
   AuthedFinanceTaxCorrectionsIndexRoute: typeof AuthedFinanceTaxCorrectionsIndexRoute
   AuthedFinanceTaxPph21IndexRoute: typeof AuthedFinanceTaxPph21IndexRoute
   AuthedFinanceTaxRecapIndexRoute: typeof AuthedFinanceTaxRecapIndexRoute
@@ -3702,6 +3846,9 @@ interface AuthedRouteChildren {
   AuthedSalesReturnsSalesReturnIdIndexRoute: typeof AuthedSalesReturnsSalesReturnIdIndexRoute
   AuthedDocumentsSignaturesMineRequestIdPlaceRoute: typeof AuthedDocumentsSignaturesMineRequestIdPlaceRoute
   AuthedProjectsProjectIdBastBastIdPrintRoute: typeof AuthedProjectsProjectIdBastBastIdPrintRoute
+  AuthedFinanceInvestorsProfitSharingPeriodIdIndexRoute: typeof AuthedFinanceInvestorsProfitSharingPeriodIdIndexRoute
+  AuthedFinanceInvestorsProfitSharingSettingsIndexRoute: typeof AuthedFinanceInvestorsProfitSharingSettingsIndexRoute
+  AuthedFinanceInvestorsRegistryInvestorIdIndexRoute: typeof AuthedFinanceInvestorsRegistryInvestorIdIndexRoute
   AuthedProjectsProjectIdBastBastIdIndexRoute: typeof AuthedProjectsProjectIdBastBastIdIndexRoute
 }
 
@@ -3882,10 +4029,18 @@ const AuthedRouteChildren: AuthedRouteChildren = {
     AuthedDocumentsSignaturesMineIndexRoute,
   AuthedFinanceExpensesClaimIdIndexRoute:
     AuthedFinanceExpensesClaimIdIndexRoute,
+  AuthedFinanceInvestorsPayablesIndexRoute:
+    AuthedFinanceInvestorsPayablesIndexRoute,
   AuthedFinanceInvestorsProfitSharingIndexRoute:
     AuthedFinanceInvestorsProfitSharingIndexRoute,
+  AuthedFinanceInvestorsProjectFundsIndexRoute:
+    AuthedFinanceInvestorsProjectFundsIndexRoute,
   AuthedFinanceInvestorsRegistryIndexRoute:
     AuthedFinanceInvestorsRegistryIndexRoute,
+  AuthedFinanceInvestorsReportsIndexRoute:
+    AuthedFinanceInvestorsReportsIndexRoute,
+  AuthedFinanceInvestorsRequestsIndexRoute:
+    AuthedFinanceInvestorsRequestsIndexRoute,
   AuthedFinanceTaxCorrectionsIndexRoute: AuthedFinanceTaxCorrectionsIndexRoute,
   AuthedFinanceTaxPph21IndexRoute: AuthedFinanceTaxPph21IndexRoute,
   AuthedFinanceTaxRecapIndexRoute: AuthedFinanceTaxRecapIndexRoute,
@@ -3918,6 +4073,12 @@ const AuthedRouteChildren: AuthedRouteChildren = {
     AuthedDocumentsSignaturesMineRequestIdPlaceRoute,
   AuthedProjectsProjectIdBastBastIdPrintRoute:
     AuthedProjectsProjectIdBastBastIdPrintRoute,
+  AuthedFinanceInvestorsProfitSharingPeriodIdIndexRoute:
+    AuthedFinanceInvestorsProfitSharingPeriodIdIndexRoute,
+  AuthedFinanceInvestorsProfitSharingSettingsIndexRoute:
+    AuthedFinanceInvestorsProfitSharingSettingsIndexRoute,
+  AuthedFinanceInvestorsRegistryInvestorIdIndexRoute:
+    AuthedFinanceInvestorsRegistryInvestorIdIndexRoute,
   AuthedProjectsProjectIdBastBastIdIndexRoute:
     AuthedProjectsProjectIdBastBastIdIndexRoute,
 }

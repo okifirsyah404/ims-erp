@@ -282,16 +282,50 @@ export const navSections: {
 				titleKey: 'item.investors',
 				url: '/finance/investors',
 				icon: HandCoins,
+				// ERP-0254: owner-only entries are gated by the permission only the
+				// owner holds (finance reads and pays, IV-6, plan section 4.5).
 				items: [
 					{
 						titleKey: 'item.investorList',
+						hintKey: 'hint.investorList',
 						url: '/finance/investors/registry',
 						permission: 'investor.read',
 					},
 					{
+						titleKey: 'item.investorRequests',
+						hintKey: 'hint.investorRequests',
+						url: '/finance/investors/requests',
+						permission: 'capital_deposit.verify',
+					},
+					{
+						titleKey: 'item.investorPayables',
+						hintKey: 'hint.investorPayables',
+						url: '/finance/investors/payables',
+						permission: 'capital_deposit.read',
+					},
+					{
+						titleKey: 'item.investorProjectFunds',
+						hintKey: 'hint.investorProjectFunds',
+						url: '/finance/investors/project-funds',
+						anyPermission: ['capital_commitment.read', 'fund_allocation.read'],
+					},
+					{
 						titleKey: 'item.profitSharing',
+						hintKey: 'hint.profitSharing',
 						url: '/finance/investors/profit-sharing',
 						permission: 'profit_distribution.read',
+					},
+					{
+						titleKey: 'item.profitSharingSettings',
+						hintKey: 'hint.profitSharingSettings',
+						url: '/finance/investors/profit-sharing/settings',
+						permission: 'profit_distribution.calculate',
+					},
+					{
+						titleKey: 'item.investorReports',
+						hintKey: 'hint.investorReports',
+						url: '/finance/investors/reports',
+						permission: 'investor_report.read',
 					},
 				],
 			},

@@ -4,6 +4,8 @@ import type en from '../en/claim';
 const claim: Record<keyof typeof en, string> = {
 	// Status halaman.
 	'invalidTitle': 'Undangan tidak tersedia',
+	'investorTitle': 'Buka tautan portal investor',
+	'investorRefused': 'Ini undangan portal investor untuk {{email}}. Buka tautan di email undangan: tautan itu membuka portal investor, tempat Anda membuat kata sandi. Halaman ini tidak bisa menerimanya.',
 	'invalid':
 		'Tautan undangan ini tidak valid, kedaluwarsa, atau sudah pernah digunakan. Minta administrator Anda mengirim undangan baru.',
 	'backToLogin': 'Kembali ke halaman masuk',

@@ -136,6 +136,31 @@ export function notificationText(
 					checkedAt: variables.checkedAt ?? '',
 				}),
 			};
+		case 'investor.request_submitted': {
+			const values = {
+				investorName: variables.investorName ?? '',
+				code: variables.code ?? '',
+				amount: variables.amount ?? '',
+			};
+			return {
+				title: t('template.investor.requestSubmitted.title', { code: values.code }),
+				body:
+					variables.direction === 'out'
+						? t('template.investor.requestSubmitted.bodyOut', values)
+						: t('template.investor.requestSubmitted.bodyIn', values),
+			};
+		}
+		case 'investor.installment_due':
+			return {
+				title: t('template.investor.installmentDue.title', { dueDate: variables.dueDate ?? '' }),
+				body: t('template.investor.installmentDue.body', {
+					sequence: variables.sequence ?? '',
+					agreementCode: variables.agreementCode ?? '',
+					investorName: variables.investorName ?? '',
+					amount: variables.amount ?? '',
+					dueDate: variables.dueDate ?? '',
+				}),
+			};
 		default:
 			return fallback;
 	}

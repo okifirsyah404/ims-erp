@@ -2,6 +2,8 @@
 const claim = {
 	// Page-level states.
 	'invalidTitle': 'Invitation not available',
+	'investorTitle': 'Open the investor portal link',
+	'investorRefused': 'This is an investor portal invitation for {{email}}. Open the link in the invitation email: it opens the investor portal, where you create your password. This page cannot accept it.',
 	'invalid':
 		'This invitation link is invalid, expired, or has already been used. Ask your administrator to send a new invitation.',
 	'backToLogin': 'Back to sign in',

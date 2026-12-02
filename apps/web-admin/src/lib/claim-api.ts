@@ -8,11 +8,14 @@ import type { TApiResponse } from '@ims-erp/common';
 
 const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3001';
 
-/** Public claim-target info returned by `GET /invitations/claim/:token`. */
+/**
+ * Public claim-target info returned by `GET /invitations/claim/:token`.
+ * `investor` invitations (ERP-0254) are claimed in the investor portal only.
+ */
 export type TClaimTarget = {
 	email: string;
 	name: string | null;
-	type: 'app' | 'org';
+	type: 'app' | 'org' | 'investor';
 };
 
 export const CLAIM_GENDERS = ['male', 'female'] as const;

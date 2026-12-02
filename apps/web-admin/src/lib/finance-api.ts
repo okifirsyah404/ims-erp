@@ -470,6 +470,9 @@ export const POSTING_EVENT_TYPES = [
 	'investor.capital_received',
 	'investor.loan_received',
 	'investor.project_fund_received',
+	'investor.loan_return_accrued',
+	'investor.profit_share_approved',
+	'investor.project_share_approved',
 ] as const;
 export type TPostingEventType = (typeof POSTING_EVENT_TYPES)[number];
 
