@@ -16,8 +16,8 @@ parsing it (`@dbml/core` 11.0.0, transient, outside the repo).
   Identity module owns the single `auth` schema, shared by Better Auth's 9 core
   tables and the 6 ERP extension tables.
 - A **foreign key may only connect two tables of the same module**.
-  `docs.dbml` contains 153 `Ref:` declarations and **0 cross-module refs**
-  (`validate-dbml.ts` checks all 160; before 2026-11-05 it read
+  `docs.dbml` contains 187 `Ref:` declarations and **0 cross-module refs**
+  (`validate-dbml.ts` checks all of them, counted 2026-12-02; before 2026-11-05 it read
   `db.refs`, which `@dbml/core` v11 leaves empty, so the check passed vacuously).
 - A **cross-module link** is a plain id column plus a column note that **starts
   with** the sentence below — `gen-logical-references.ts` anchors its regex at
@@ -25,7 +25,7 @@ parsing it (`@dbml/core` 11.0.0, transient, outside the repo).
   silently not counted:
   `Logical reference to <target>.id. Cross-module FK intentionally omitted.
   Validated through the <Module> module contract.`
-- 212 such logical reference columns exist across 28 targets (re-derived on each run of `gen-logical-references.ts` and checked by `validate-dbml.ts`).
+- 244 such logical reference columns exist across 31 targets (re-derived on each run of `gen-logical-references.ts` and checked by `validate-dbml.ts`; counted 2026-12-02).
 - Every one of them is a **nullable** plain id column (ADR-0014); presence is
   a service-layer fact, enforced by the owning module's contract method, not
   by the database.
@@ -33,7 +33,10 @@ parsing it (`@dbml/core` 11.0.0, transient, outside the repo).
 - Cross-module reads and writes go through the owning module's exported
   service contract. Another module's repository is never imported.
 
-## The 20 modules
+## The 21 modules
+
+Counts re-derived from `docs.dbml` on 2026-12-02 (M11-4); `validate-dbml.ts`
+printed `parsed: 227 tables, 187 refs`.
 
 | # | Module | Schema | Tables | Refs |
 |---|---|---|---|---|
@@ -47,17 +50,18 @@ parsing it (`@dbml/core` 11.0.0, transient, outside the repo).
 | 8 | Inventory | `inventory` | 21 | 17 |
 | 9 | Sale | `sale` | 18 | 20 |
 | 10 | Procurement | `procurement` | 10 | 11 |
-| 11 | Finance | `finance` | 30 | 27 |
-| 12 | Tax | `tax` | 5 | 3 |
+| 11 | Finance | `finance` | 37 | 34 |
+| 12 | Tax | `tax` | 8 | 3 |
 | 13 | Payment | `payment` | 5 | 2 |
-| 14 | Project | `project` | 28 | 23 |
+| 14 | Project | `project` | 29 | 23 |
 | 15 | Ticket | `ticket` | 6 | 4 |
-| 16 | Human Resource | `human_resource` | 15 | 14 |
+| 16 | Human Resource | `human_resource` | 17 | 17 |
 | 17 | Document | `document` | 12 | 10 |
 | 18 | Notification | `notification` | 2 | 1 |
 | 19 | Audit | `audit` | 1 | 0 |
 | 20 | Automation | `automation` | 4 | 2 |
-| | **Total** | **20 schemas** | **204** | **163** |
+| 21 | Investor | `investor` | 10 | 11 |
+| | **Total** | **21 schemas** | **227** | **187** |
 
 The `webhook` module (ADR-0024 Q38) has **no schema and no tables**: it owns
 the inbound provider HTTP edge and hands every call to `payment` or
@@ -65,8 +69,8 @@ the inbound provider HTTP edge and hands every call to `payment` or
 
 Table and `Ref:` counts are re-derived from `docs.dbml` on every validation run
 (`validate-dbml.ts`), and the cross-module references are in
-`logical-references.md` (189 logical reference columns, 25 targets, 0
-cross-module `Ref:`).
+`logical-references.md` (244 logical reference columns, 31 targets, 0
+cross-module `Ref:`, 2026-12-02).
 ## Module profiles
 
 Source of truth for every table is `docs.dbml`; this section states who owns
@@ -378,6 +382,32 @@ no central code-number module.
 - **Owns** the n8n outbox (`outbox_messages`), `faq_entries`,
   `whatsapp_conversations`, `whatsapp_messages`. Company-wide (ADR-0012).
 - **Contract**: `ExportedWhatsappWebhookService` for the `webhook` module.
+
+### 21. Investor - `investor` (new, ADR-0033, M11-4)
+
+- **Owns** `investors`, `agreements` (kind `capital|loan|project_fund`),
+  `fund_transactions` (deposits and capital withdrawals), `loan_installments`
+  (flat schedule), `profit_sharing_settings` (versioned global frequency, pool
+  share, reserve, minimum cash), `profit_sharing_periods` and
+  `profit_sharing_lines`, `project_fund_settlements`, `reports` (summary
+  published to the investor portal) and `code_numberings`.
+- **Company-wide**: no `organization_id` (single organization, ADR-0031,
+  grill G16). Finance keeps no investor data.
+- **Cross-module ids** (all nullable, ADR-0014): `investors.user_id` (portal
+  login, `auth.users`), `agreements.project_id` / `project_fund_settlements.project_id`
+  (`project.projects`), `fund_transactions.proof_document_id`
+  (`document.documents`), `cash_bank_account_id` and every `journal_entry_id`
+  (`finance`), every `payment_id` (`payment.payments`).
+- **Consumes** (M11-5 to M11-7): the finance cash/bank and posting services
+  for every journal (roles `investor_capital`, `investor_loan_payable`,
+  `investor_project_fund`, `investor_loan_return_expense`,
+  `project_fund_share_expense`, `profit_distribution`,
+  `profit_share_payable`), `ExportedProfitService.closedPeriodProfit` for the
+  profit base (locked months only), a project margin contract from `project`
+  (M11-6, to be built by its owner), the payment contract for payouts, and the
+  invitation pipeline (`auth.user_invitations.type = 'investor'`, M11-7).
+- **Contract**: none yet; M11-5 adds the investor services. M11-4 ships the
+  schema, the seed data and the pure `utils/loan-schedule.ts`.
 
 ### Not a schema: `webhook`
 

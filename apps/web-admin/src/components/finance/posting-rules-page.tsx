@@ -57,11 +57,26 @@ const ROLE_HINTS: Partial<
 		| 'finance:postingRules.roleHint.bad_debt_expense'
 		| 'finance:postingRules.roleHint.bad_debt_allowance'
 		| 'finance:postingRules.roleHint.capitalization_counterpart'
+		| 'finance:postingRules.roleHint.investor_capital'
+		| 'finance:postingRules.roleHint.investor_loan_payable'
+		| 'finance:postingRules.roleHint.investor_project_fund'
+		| 'finance:postingRules.roleHint.investor_loan_return_expense'
+		| 'finance:postingRules.roleHint.project_fund_share_expense'
+		| 'finance:postingRules.roleHint.profit_distribution'
+		| 'finance:postingRules.roleHint.profit_share_payable'
 	>
 > = {
 	bad_debt_expense: 'finance:postingRules.roleHint.bad_debt_expense',
 	bad_debt_allowance: 'finance:postingRules.roleHint.bad_debt_allowance',
 	capitalization_counterpart: 'finance:postingRules.roleHint.capitalization_counterpart',
+	// M11-4: the investor roles and their proposed default accounts.
+	investor_capital: 'finance:postingRules.roleHint.investor_capital',
+	investor_loan_payable: 'finance:postingRules.roleHint.investor_loan_payable',
+	investor_project_fund: 'finance:postingRules.roleHint.investor_project_fund',
+	investor_loan_return_expense: 'finance:postingRules.roleHint.investor_loan_return_expense',
+	project_fund_share_expense: 'finance:postingRules.roleHint.project_fund_share_expense',
+	profit_distribution: 'finance:postingRules.roleHint.profit_distribution',
+	profit_share_payable: 'finance:postingRules.roleHint.profit_share_payable',
 };
 
 /**

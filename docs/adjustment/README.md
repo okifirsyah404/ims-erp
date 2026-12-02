@@ -91,6 +91,7 @@ tulis entri di [`catatan-progres.md`](catatan-progres.md).
 | [`rencana-perubahan-modul-oki.md`](4-rencana-kerja/rencana-perubahan-modul-oki.md) | Tugas Oki per modul (M01, M06, M09, M10, M11, M12, portal karyawan) |
 | [`rencana-langkah-7.md`](4-rencana-kerja/rencana-langkah-7.md) | Rencana rinci langkah 7: paket P7-1 sampai P7-7, pemegang, ketergantungan, aturan PR, kriteria selesai |
 | [`peta-halaman.md`](4-rencana-kerja/peta-halaman.md) | Halaman yang diperbaiki, prioritas, dan pemegangnya |
+| [`rencana-m11-investor.md`](4-rencana-kerja/rencana-m11-investor.md) | Rencana implementasi M11 investor (M11-5–M11-7): backend, web-admin, web-investor, urutan 6 PR, kontrak lintas modul, keputusan terbuka R-1–R-8 |
 
 ### 5-pengerjaan
 

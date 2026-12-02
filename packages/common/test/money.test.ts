@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
-import { formatIdr, fromMinor, idr, minorOf, rupiah, splitEvenly, times, toMinor, toRupiahNumber } from '../src/money';
+import { formatIdr, fromMinor, idr, minorOf, percentOf, rupiah, splitEvenly, times, toMinor, toRupiahNumber } from '../src/money';
 
 /** `Intl` separates the currency symbol with a no-break space. */
 const nbsp = (text: string) => text.replace(/ /g, ' ');
@@ -17,6 +17,27 @@ describe('times / splitEvenly (M09-18)', () => {
 		expect(splitEvenly(rupiah(200_000), 2)).toEqual([rupiah(100_000), rupiah(100_000)]);
 		expect(splitEvenly(5, 1)).toEqual([5]);
 		expect(() => splitEvenly(10, 0)).toThrow(RangeError);
+	});
+});
+
+describe('percentOf (M11-4)', () => {
+	test('basis points of sen, exact when it divides', () => {
+		expect(percentOf(rupiah(100_000_000), 1_000)).toBe(rupiah(10_000_000));
+		expect(percentOf(rupiah(500_000_000), 0)).toBe(0);
+		expect(percentOf(12_345, 10_000)).toBe(12_345);
+	});
+
+	test('rounds half-even to the sen', () => {
+		// 5 sen x 10% = 0.5 sen -> 0 (even); 15 sen x 10% = 1.5 sen -> 2 (even).
+		expect(percentOf(5, 1_000)).toBe(0);
+		expect(percentOf(15, 1_000)).toBe(2);
+		// 7 sen x 15% = 1.05 sen -> 1.
+		expect(percentOf(7, 1_500)).toBe(1);
+	});
+
+	test('refuses fractional or negative basis points', () => {
+		expect(() => percentOf(100, 12.5)).toThrow(RangeError);
+		expect(() => percentOf(100, -1)).toThrow(RangeError);
 	});
 });
 

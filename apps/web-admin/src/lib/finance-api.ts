@@ -430,6 +430,13 @@ export const POSTING_ROLES = [
 	'income_tax_expense',
 	'freelance_wage_expense',
 	'freelance_wage_payable',
+	'investor_capital',
+	'investor_loan_payable',
+	'investor_project_fund',
+	'investor_loan_return_expense',
+	'project_fund_share_expense',
+	'profit_distribution',
+	'profit_share_payable',
 ] as const;
 export type TPostingRole = (typeof POSTING_ROLES)[number];
 
@@ -460,6 +467,9 @@ export const POSTING_EVENT_TYPES = [
 	'finance.asset_capitalized',
 	'finance.asset_depreciated',
 	'finance.asset_disposed',
+	'investor.capital_received',
+	'investor.loan_received',
+	'investor.project_fund_received',
 ] as const;
 export type TPostingEventType = (typeof POSTING_EVENT_TYPES)[number];
 

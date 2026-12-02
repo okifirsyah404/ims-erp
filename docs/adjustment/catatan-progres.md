@@ -3789,6 +3789,75 @@ lolos.
   database sekali pakai dan S3 lokal; tampilan layar belum diuji di browser
   (dicatat atas arahan). Setelah merge status 🧪.
 
+## 2026-12-02 - M11-4 ADR dan schema investor (ERP-0248)
+
+- Dikerjakan AI untuk Oki di `feat/erp-0248-m11-4-investor-schema`.
+  Keputusan IV-1; alur Pemilik 2/12 **mengubah IV-5 dan IV-8**. Grill 18
+  pertanyaan (G1–G18) lewat opencode question, dicatat di ADR-0033 dan
+  `5-pengerjaan/uat/M11-4.md`; keputusan baru IV-11–IV-18 di
+  `3-rancangan/rancangan-investor-m11.md` dan `lembar-keputusan-rapat.md`.
+- **Alur yang dijalankan skema:** Aqim menambah investor beserta modal awal
+  (langsung diterima, jurnal) lalu mengundang lewat email (tipe undangan
+  `investor`, kodenya di M11-7); investor me-request tambah modal (dengan
+  bukti) dan penarikan dari portal; Aqim menyetujui (uang diterima + jurnal
+  dalam satu transaksi) atau menolak dengan alasan; penarikan dibayar Bella.
+  Pinjaman (angsuran flat bulanan) dan dana per proyek (% margin proyek,
+  pokok dikembalikan) dibuat Aqim.
+- **Bagi hasil:** frekuensi global (bulan, kuartal, 6 bulan, tahun; ganti
+  berlaku periode berikut), satu % untuk pool investor modal dibagi menurut
+  rata-rata modal harian, dari laba bersih (rugi dibawa, bagian dana proyek
+  dikurangkan dulu), dikurangi cadangan %, lalu dibatasi saldo kas minimum di
+  akhir periode; yang terpotong tertunda ke periode berikut. Hitungannya di
+  M11-6.
+- **Skema:** ADR-0033, schema baru `investor` (10 tabel) **tanpa
+  `organization_id`** (satu perusahaan, ADR-0031); data Keuangan tetap di
+  Keuangan, tabel investor hanya menyimpan id jurnal/kas/pembayaran. Akun
+  usulan baru (dicek Bella): 2-2200 Utang Pinjaman Investor, 2-2300 Dana
+  Investor Proyek, 5-1600 Bagi Hasil Dana Proyek, 8-4000 Beban Imbal Pinjaman
+  Investor; 7 peran posting di Aturan posting dengan teks bantuan.
+- **Seeder:** Bapak Budi Santoso (modal Rp 500 jt, request tambah modal
+  Rp 100 jt, request penarikan Rp 25 jt, pinjaman Rp 100 jt 10%/tahun 12
+  angsuran, dana proyek Rp 50 jt di PRJ-DEMO-001 15%) dan Ibu Sari Wulandari
+  (modal Rp 250 jt), semua masuk BANK-BCA November 2026 dengan jurnal;
+  pengaturan kuartalan, pool 30%, cadangan 20%, kas minimum Rp 50 jt.
+  Dijalankan dua kali di database sekali pakai (kedua 0 baris).
+- UAT `uat/M11-4.md`: langkah 2–8 Valid (database sekali pakai + test, 9
+  baris salah ditolak CHECK); langkah 1 (tinjauan ADR-0033 oleh Dafrin/Oki) di
+  PR. Tanpa UAT browser (tugas skema, atas arahan). Status 🔄.
+- **Berikutnya:** M11-5 (layar dan service investor, request, penarikan,
+  angsuran). Pertanyaan terbuka: Bella (akun), Aqim (angka awal pengaturan,
+  aturan margin dana proyek).
+- **Yang masih terbuka** dicatat sebagai M11-4-O1..O8 di `uat/M11-4.md`:
+  tinjauan ADR-0033 dan `percentOf` di PR (Dafrin/Oki), UAT browser tidak
+  dijalankan (dicatat), akun usulan (Bella), angka awal pengaturan, aturan
+  margin dana proyek, data investor sungguhan dan laporan yang dipublikasikan
+  (Aqim), kontrak margin proyek dari modul `project` (Dafrin).
+- **Keputusan G19 (ditambahkan pengguna, 2/12):** tautan undangan investor
+  membuka `apps/web-investor`, bukan `apps/web-admin` (sekarang semua tautan
+  ke `APP_WEB_URL/invite/<token>`). Dibangun di M11-7 dengan alamat dasar
+  portal investor sendiri (usulan `INVESTOR_WEB_URL`); web-admin menolak token
+  undangan investor. Dicatat di ADR-0033, `docs.dbml`, rancangan, peta kode
+  M11-7, dan `uat/M11-4.md`.
+- **Keputusan G20 (ditambahkan pengguna, 2/12):** `apps/web-investor` memakai
+  `packages/ui` (`@ims-erp/ui`, Tailwind v4) dan `@ims-erp/locales` seperti
+  `apps/web-admin`; templat Vite dibuang, komponen yang belum ada ditambahkan
+  ke `packages/ui`. Sekarang web-investor belum punya dependensi itu.
+  Dibangun di M11-7; dicatat di peta kode M11-7, rancangan, dan
+  `uat/M11-4.md`.
+
+## 2026-12-02 - Rencana implementasi M11 investor
+
+- Ditulis `4-rencana-kerja/rencana-m11-investor.md` (rencana, belum
+  dikerjakan): M11-5..M11-7 dipecah menjadi 6 PR (backend investor, web-admin
+  investor, backend bagi hasil, web-admin bagi hasil, fondasi web-investor,
+  fitur web-investor). Isinya struktur modul dan service, kontrak lintas modul
+  (finance `InvestorLedgerService`, saldo kas akhir periode, payment jenis
+  pembayaran investor, `projectMargin` dari Dafrin, undangan tipe
+  `investor`), rute admin dan portal dengan hak, halaman web-admin dan
+  web-investor (G19, G20), seeder, test, UAT, dan keputusan terbuka R-1–R-8
+  (akun, angka pengaturan, margin dana proyek, mekanisme perangkat
+  dipercaya, domain portal, pembatalan request, namespace locale, isi
+  laporan).
 ## 2026-12-01 - B-35 notifikasi tugas proyek
 
 - ERP-0243. Teknisi (atau siapa pun yang ditugaskan) mendapat notifikasi

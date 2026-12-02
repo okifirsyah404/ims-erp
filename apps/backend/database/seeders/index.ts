@@ -42,6 +42,7 @@ import { seedCashTransferDemo } from './seed/cash-transfer-demo.seeder';
 import { seedCashBankReversalDemo } from './seed/cash-bank-reversal-demo.seeder';
 import { seedEmployeeAdvanceDemo } from './seed/employee-advance-demo.seeder';
 import { seedTravelExpenseDemo } from './seed/travel-expense-demo.seeder';
+import { seedInvestorDemo } from './seed/investor.seeder';
 import { seedPortalMenuDemo } from './seed/portal-menu-demo.seeder';
 import { seedQuotationValidityDemo } from './seed/quotation-validity-demo.seeder';
 import { seedLicenseDemo } from './seed/license-demo.seeder';
@@ -143,6 +144,8 @@ export async function runSeeders(): Promise<void> {
 	await seedEmployeeAdvanceDemo();
 	// M09-19: Settings -> Travel (meal allowances, hotel/transport/ticket limits) + Fahri's submitted travel claim over the hotel limit (dev only).
 	await seedTravelExpenseDemo();
+	// M11-4: Budi (capital Rp 500 jt, loan Rp 100 jt x 12, project fund Rp 50 jt) and Sari (capital Rp 250 jt) into BANK-BCA in November 2026, two portal requests waiting, quarterly settings (dev only).
+	await seedInvestorDemo();
 	// PK-10: one employee per portal menu shape (freelance, office with and without a project task).
 	await seedPortalMenuDemo();
 	// B-42: one draft invoice without a sales order (dev only, needs an active customer).

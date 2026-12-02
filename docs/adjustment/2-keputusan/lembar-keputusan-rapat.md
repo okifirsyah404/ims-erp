@@ -385,8 +385,9 @@ Rincian di `3-rancangan/rancangan-biaya-perjalanan.md` dan `3-rancangan/rancanga
 | BP (konfirmasi) | Dikonfirmasi programmer B 28/11 ("baiklah") |
 | **IV-1** | **M11 dibangun lengkap sekarang (mengubah K10, OE1–OE4)**, prioritas Tinggi |
 | IV-2–IV-4 | Dana investor: modal, pinjaman (angsuran + imbal tetap), dana per proyek; dicatat Aqim sendiri |
-| IV-5 | Bagi hasil tahunan, dasar laba sesudah pajak dengan rincian, porsi persen per investor di pengaturan, ada cadangan, dana per proyek dari margin proyek (rinci saat desain) |
-| IV-7–IV-10 | Banyak investor (contoh "Bapak Budi Santoso", samaran); dana dicatat Aqim saja; login undangan email + kata sandi + kode verifikasi email; dasbor satu halaman analitik, ekspor Excel/PDF |
+| IV-5 | ~~Bagi hasil tahunan, porsi persen per investor~~ **Diubah 2/12 (M11-4):** frekuensi global (bulan/kuartal/6 bulan/tahun), satu persen global dibagi menurut rata-rata modal harian, dasar laba bersih (rugi dibawa), cadangan % + batas saldo kas minimum (sisa tertunda), dana per proyek dari % margin proyek |
+| IV-7–IV-10 | Banyak investor (contoh "Bapak Budi Santoso", samaran); ~~dana dicatat Aqim saja~~ **IV-8 diubah 2/12:** investor me-request tambah modal dan penarikan dari portal, Aqim setuju/tolak; login undangan email + kata sandi + kode verifikasi email; dasbor satu halaman analitik, ekspor Excel/PDF |
+| IV-11–IV-18 | **2/12 (M11-4, ADR-0033):** Aqim menambah investor + modal awal lalu mengundang; setuju request = uang diterima + jurnal; penarikan dibayar Bella; schema `investor` tanpa `organization_id`; akun usulan 2-2200, 2-2300, 5-1600, 8-4000 (dicek Bella). Rincian: [`rancangan-investor-m11.md`](../3-rancangan/rancangan-investor-m11.md) |
 | IV-6 | Portal investor: setoran/saldo, angsuran, bagi hasil, laporan ringkas, hasil proyek yang didanai |
 
 ## 9. Kesimpulan
