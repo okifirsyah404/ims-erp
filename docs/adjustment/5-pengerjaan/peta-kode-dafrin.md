@@ -56,6 +56,8 @@ belum Valid semua) · ✅ Selesai (sudah di `main` dan UAT Valid semua).
 Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 2026-11-29 dari riwayat merge dan file `uat/`.
 
+**Ringkasan 2026-12-02 (NM-8e):** ✅ 31 dari 35 · 🧪 1 · 🔄 0 · ⬜ 3. Buku Penjualan & Admin kantor selesai (NM-8e); buku modul Oki (Keuangan & Pajak, Pemilik, Proyek & Teknisi) dan Portal pelanggan menyusul. Terbuka: B-48 langkah 3 (M09-19 sudah merge di #255, tinggal dicek). Terblokir: B-37 (contoh surat Aqim, NM-11), B-38 dan B-46 (rancang dulu; X-14 Oki).
+
 **Ringkasan 2026-12-02 (NM-8d):** ✅ 30 dari 34 · 🧪 1 · 🔄 0 · ⬜ 3. Buku SDM selesai (NM-8d); berikutnya buku Penjualan. Terbuka: B-48 langkah 3 (M09-19 sudah merge di #255, tinggal dicek). Terblokir: B-37 (contoh surat Aqim, NM-11), B-38 dan B-46 (rancang dulu; X-14 Oki).
 
 **Ringkasan 2026-12-02 (NM-8c):** ✅ 29 dari 33 · 🧪 1 · 🔄 0 · ⬜ 3. Buku Pengadaan & Gudang selesai (NM-8c); berikutnya buku SDM atau Penjualan. Terbuka: B-48 langkah 3 (M09-19 sudah merge di #255, tinggal dicek). Terblokir: B-37 (contoh surat Aqim, NM-11), B-38 dan B-46 (rancang dulu; X-14 Oki).
@@ -104,6 +106,7 @@ Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 | 32 | [NM-8b](#nm-8b-buku-panduan-portal-karyawan-langkah-12-nm-8) | Buku panduan Portal karyawan | Langkah 12 (dimulai lebih awal) | NM-8a | ✅ PR (ERP-0248) · [UAT](uat/NM-8b.md) |
 | 33 | [NM-8c](#nm-8c-buku-panduan-pengadaan--gudang-langkah-12-nm-8) | Buku panduan Pengadaan & Gudang | Langkah 12 (dimulai lebih awal) | NM-8a, PH-PINJAM | ✅ PR (ERP-0249) · [UAT](uat/NM-8c.md) |
 | 34 | [NM-8d](#nm-8d-buku-panduan-sdm-langkah-12-nm-8) | Buku panduan SDM | Langkah 12 (dimulai lebih awal) | NM-8a | ✅ PR (ERP-0251) · [UAT](uat/NM-8d.md) |
+| 35 | [NM-8e](#nm-8e-buku-panduan-penjualan--admin-kantor-langkah-12-nm-8) | Buku panduan Penjualan & Admin kantor | Langkah 12 (dimulai lebih awal) | NM-8a | ✅ PR (ERP-0252) · [UAT](uat/NM-8e.md) |
 
 
 
@@ -2195,3 +2198,36 @@ Prompt AI: pakai prompt di entri NM-8a dengan `<folder>` = `pengadaan-gudang`.
 - [ ] PR di-merge ke `main`: #…
 
 Prompt AI: pakai prompt di entri NM-8a dengan `<folder>` = `sdm`.
+
+### NM-8e Buku panduan Penjualan & Admin kantor (Langkah 12, NM-8)
+
+- **Seharusnya:** buku Penjualan & Admin kantor di `apps/user-guide` menjelaskan prospek, pelanggan (termasuk akses portal), penawaran (SPH), sales order, surat jalan, faktur dan pembayaran (termasuk potongan PPh 23, untuk Keuangan), retur penjualan, dan tiket servis, dengan label persis locale `id`, aturan persetujuan, dan tangkapan layar asli (bentuk dan prompt: NM-8a).
+- **Sekarang:** halaman buku hanya berisi rencana bab (NM-8a).
+- **File yang diubah:**
+
+| Lapisan | Path | Perubahan |
+|---|---|---|
+| konten | `apps/user-guide/src/content/docs/penjualan/*.mdx` | Gambaran umum + 8 bab: Prospek, Pelanggan, Penawaran (SPH), Sales order, Surat jalan, Faktur dan pembayaran, Retur penjualan, Tiket servis |
+| konten | `apps/user-guide/src/assets/penjualan/*.png` | 19 tangkapan layar (akun `aqim_seed`) |
+
+- **Skema/migrasi:** tidak.
+- **Test:** `bun run build` dan `bun run check` di `apps/user-guide`; pemeriksaan tautan di `dist/`.
+- **UAT:**
+  1. Menu samping buku menampilkan gambaran umum + 8 bab.
+  2. Isi cocok dengan layar, hak per peran, dan aturan persetujuan.
+  3. Semua gambar tampil dan tautan terbuka.
+  4. Pencarian "PPh 23" menemukan bab Faktur dan pembayaran.
+- **Bergantung pada:** NM-8a. Bab cetak SO/kuitansi (B-37) dan pesanan online (B-38) diperbarui saat tugas itu selesai.
+
+**Progres:** ✅ Selesai (ERP-0252, branch `feat/user-guide-penjualan`); [`uat/NM-8e.md`](uat/NM-8e.md) Valid semua. Temuan kecil di layar dicatat di UAT: catatan riwayat status SO berbahasa Inggris, penamaan menu vs judul halaman (Faktur/Invoice, Kuitansi/Kwitansi), izin `sales_discount` belum dipakai.
+
+- [x] Gate 1/2: tidak menyentuh skema/modul (konten panduan saja)
+- [x] Konten sesuai "File yang diubah"
+- [x] Locale aplikasi tidak berubah
+- [x] Seeder: tidak perlu (data demo seeder)
+- [x] Cek otomatis hijau (`astro build`, `astro check`)
+- [x] UAT [`uat/NM-8e.md`](uat/NM-8e.md) Valid semua
+- [x] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [ ] PR di-merge ke `main`: #…
+
+Prompt AI: pakai prompt di entri NM-8a dengan `<folder>` = `penjualan`.

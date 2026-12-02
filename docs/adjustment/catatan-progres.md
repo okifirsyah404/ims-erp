@@ -3857,3 +3857,12 @@ lolos.
   impor), cuti dan lembur, tugas dan laporan kerja, kunjungan lokasi,
   penggajian (disetujui Pemilik, slip gaji, draf otomatis, pengaturan), dan
   upah freelance, dengan 14 tangkapan layar. Tanpa temuan.
+
+## 2026-12-02 - NM-8e buku panduan Penjualan & Admin kantor
+
+- ERP-0252. Buku Penjualan & Admin kantor: alur dari prospek sampai tiket,
+  siapa melihat menu apa, aturan persetujuan, lalu bab prospek, pelanggan,
+  SPH, sales order, surat jalan, faktur dan pembayaran (termasuk potongan
+  PPh 23, untuk Keuangan), retur penjualan, dan tiket servis, dengan 19
+  tangkapan layar. Dicek di kode: tidak ada persetujuan diskon, SO tanpa
+  persetujuan, proyek dibuat dari modul Proyek.
