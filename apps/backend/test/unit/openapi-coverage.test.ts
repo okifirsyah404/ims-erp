@@ -157,9 +157,9 @@ describe('documented modules in /docs', () => {
 			expect({ key, leaked: Object.keys(operation).filter((name) => name === 'x-parameters' || name === 'x-guard-responses') }).toEqual({ key, leaked: [] });
 		}
 		// Only routes that name their own 403 (a self-approval or ownership rule) are checked.
-		const specific = operations.filter(({ operation }) => (operation.responses?.['403']?.description ?? '').includes('Also refused'));
+		const specific = operations.filter(({ operation }) => (operation.responses?.['403']?.description ?? '').includes('. Otherwise: '));
 		for (const { key, operation } of specific) {
-			expect({ key, keeps: operation.responses?.['403']?.description?.endsWith('lacks the required permission or membership.') }).toEqual({ key, keeps: true });
+			expect({ key, keeps: operation.responses?.['403']?.description?.endsWith('.') }).toEqual({ key, keeps: true });
 		}
 	});
 

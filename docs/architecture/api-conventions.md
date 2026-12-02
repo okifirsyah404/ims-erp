@@ -78,11 +78,23 @@ built from the route declarations; there is no hand-written spec (the old
 - **Guard-derived parts are not repeated.** The `erp`, `erpSession` and
   `adminOrErp` macros (`src/authorization/elysia-auth.ts`) add the
   `sessionCookie` credential, the `Accept-Language` and `x-organization-id`
-  headers, the 401/403 responses and `x-required-permissions`. `routeDoc`
-  prints the same permissions in the description (pass `permission`, mirror
-  `erp.permission`); the coverage test fails when they differ. The `portal`,
-  `employee-portal`, `investor-portal` and `session+warehouse` guards do not
+  headers, the 401/403 responses and `x-required-permissions`, and so do the
+  `warehouse` and `employeePortal` macros (`staffAccessDoc({ forbidden })`
+  carries a guard's own 403 meaning). `routeDoc` prints the same permissions in
+  the description (pass `permission`, mirror `erp.permission`); the coverage
+  test fails when they differ. A route's own 403 wins over the guard's and gets
+  "Otherwise: ..." appended. The `portal` and `investor-portal` guards do not
   contribute yet: their modules do it in their own phase.
+- **Shared schemas.** Give every entity schema several routes return a unique
+  `.meta({ id: 'ModulePrefixEntity' })`: it is published once in
+  `components.schemas` and referenced by `$ref` (nested ones too). One id may
+  name one shape only (a second shape throws at startup), so each module keeps
+  its own prefix. Do not give an id to one-off wrappers.
+- **Form bodies.** `multipart: { filesField, filesDescription, only }`: the JSON
+  as text in `payload` (with `contentSchema`) plus the files; `only: true` when
+  the route accepts the form and not plain JSON; a field name with `<n>`
+  (`receipt_<n>`) is one file field per row. `upload` is for a file with no
+  JSON payload.
 - **Parameters live in `x-parameters`.** `@elysia/openapi` REPLACES
   `detail.parameters` with the ones it derives from Elysia schemas whenever a
   route has a `:param`, so hand-written parameters (`paramsDoc`, `queryDoc`,

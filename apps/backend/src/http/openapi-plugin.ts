@@ -13,7 +13,7 @@
  */
 import openapi from '@elysia/openapi';
 import { Elysia } from 'elysia';
-import { EXTRA_PARAMETERS_KEY, GUARD_RESPONSES_KEY, type TParameterDoc } from './openapi';
+import { componentSchemas, EXTRA_PARAMETERS_KEY, GUARD_RESPONSES_KEY, type TParameterDoc } from './openapi';
 
 type TResponse = { description?: string } & Record<string, unknown>;
 type TOperation = {
@@ -28,11 +28,11 @@ function mergeGuardResponses(responses: Record<string, TResponse> = {}, guard: R
 	const merged = { ...guard, ...responses };
 	const own = responses['403'];
 	if (own?.description && guard['403']?.description && own.description !== guard['403'].description) {
-		merged['403'] = { ...own, description: `${own.description}. Also refused when the caller lacks the required permission or membership.` };
+		merged['403'] = { ...own, description: `${own.description}. Otherwise: ${guard['403'].description}.` };
 	}
 	return merged;
 }
-type TDocument = { paths?: Record<string, Record<string, TOperation>> } & Record<string, unknown>;
+type TDocument = { paths?: Record<string, Record<string, TOperation>>; components?: unknown } & Record<string, unknown>;
 
 /** Memo: the plugin returns the same object until a route is added. */
 const finalized = new WeakMap<object, TDocument>();
@@ -74,7 +74,8 @@ export function finalizeOpenApi(document: TDocument): TDocument {
 			),
 		]),
 	);
-	const result = { ...document, paths };
+	const components = (document.components ?? {}) as { schemas?: Record<string, unknown> } & Record<string, unknown>;
+	const result = { ...document, components: { ...components, schemas: { ...components.schemas, ...componentSchemas() } }, paths };
 	finalized.set(document, result);
 	return result;
 }

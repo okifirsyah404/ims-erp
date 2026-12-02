@@ -14,10 +14,54 @@ import { envelopeSchema, errorEnvelopeSchema, paginatedEnvelopeSchema } from './
 
 type TJsonSchema = Record<string, unknown>;
 
+/**
+ * Named schemas (`.meta({ id: 'Invoice' })`) shared by many operations,
+ * published once in `components.schemas` and referenced with `$ref`.
+ */
+const COMPONENT_SCHEMAS = new Map<string, TJsonSchema>();
+
+/** `components.schemas` entries registered by the route documentation so far (merged in by `finalizeOpenApi`). */
+export function componentSchemas(): Record<string, TJsonSchema> {
+	return Object.fromEntries(COMPONENT_SCHEMAS);
+}
+
+/** Points every `#/$defs/X` reference at `#/components/schemas/X`. */
+function rewriteRefs<T>(node: T): T {
+	if (Array.isArray(node)) return node.map(rewriteRefs) as T;
+	if (node && typeof node === 'object') {
+		return Object.fromEntries(
+			Object.entries(node).map(([key, value]) => [
+				key,
+				key === '$ref' && typeof value === 'string' ? value.replace('#/$defs/', '#/components/schemas/') : rewriteRefs(value),
+			]),
+		) as T;
+	}
+	return node;
+}
+
+/**
+ * Moves the `$defs` zod emits for schemas with an `id` into the shared
+ * components, so a row schema used by eight routes is written once.
+ *
+ * @throws Error when one id names two different shapes (an `id` must be unique)
+ */
+function hoistDefs(json: TJsonSchema): TJsonSchema {
+	const { $defs, ...rest } = json as TJsonSchema & { $defs?: Record<string, TJsonSchema> };
+	for (const [name, definition] of Object.entries($defs ?? {})) {
+		const rewritten = rewriteRefs(definition);
+		const known = COMPONENT_SCHEMAS.get(name);
+		if (known && JSON.stringify(known) !== JSON.stringify(rewritten)) {
+			throw new Error(`OpenAPI schema id "${name}" is used for two different shapes; ids must be unique`);
+		}
+		COMPONENT_SCHEMAS.set(name, rewritten);
+	}
+	return rewriteRefs(rest);
+}
+
 /** The input-side JSON Schema of a zod schema (what a caller sends, before transforms). */
 function inputJsonSchema(schema: z.ZodType): TJsonSchema {
 	const { $schema: _ignored, ...json } = z.toJSONSchema(schema, { io: 'input', unrepresentable: 'any' }) as TJsonSchema;
-	return json;
+	return hoistDefs(json);
 }
 
 /**
@@ -28,18 +72,36 @@ function inputJsonSchema(schema: z.ZodType): TJsonSchema {
  *   body then arrives as a JSON string in a `payload` field); `filesField`
  *   names the multipart field carrying the uploaded files
  */
-export function requestBodyDoc(schema: z.ZodType, options: { multipart?: boolean; filesField?: string } = {}) {
+export function requestBodyDoc(
+	schema: z.ZodType,
+	options: {
+		multipart?: boolean;
+		filesField?: string;
+		/** Help text of the file field(s). */
+		filesDescription?: string;
+		/** The body is accepted as `multipart/form-data` ONLY (the JSON content type is not listed). */
+		multipartOnly?: boolean;
+	} = {},
+) {
 	const json = inputJsonSchema(schema);
-	const content: Record<string, { schema: TJsonSchema }> = { 'application/json': { schema: json } };
-	if (options.multipart) {
+	const content: Record<string, { schema: TJsonSchema }> = options.multipartOnly ? {} : { 'application/json': { schema: json } };
+	if (options.multipart || options.multipartOnly) {
+		// A field name with `<n>` (`receipt_<n>`) stands for one file field per row; otherwise the field carries a list of files.
+		const file: TJsonSchema = { type: 'string', format: 'binary', ...(options.filesDescription ? { description: options.filesDescription } : {}) };
+		const filesSchema: TJsonSchema = options.filesField?.includes('<n>')
+			? file
+			: { type: 'array', items: { type: 'string', format: 'binary' }, description: options.filesDescription ?? 'Uploaded files' };
 		content['multipart/form-data'] = {
 			schema: {
 				type: 'object',
 				properties: {
-					payload: { type: 'string', description: 'The JSON body as a string' },
-					...(options.filesField
-						? { [options.filesField]: { type: 'array', items: { type: 'string', format: 'binary' }, description: 'Uploaded files' } }
-						: {}),
+					payload: {
+						type: 'string',
+						description: 'The JSON body as text; its shape is `contentSchema`',
+						contentMediaType: 'application/json',
+						contentSchema: json,
+					},
+					...(options.filesField ? { [options.filesField]: filesSchema } : {}),
 				},
 				required: ['payload'],
 			},
@@ -55,7 +117,7 @@ export function requestBodyDoc(schema: z.ZodType, options: { multipart?: boolean
 /** The output-side JSON Schema of a zod schema (what the API sends). */
 function outputJsonSchema(schema: z.ZodType): TJsonSchema {
 	const { $schema: _ignored, ...json } = z.toJSONSchema(schema, { io: 'output', unrepresentable: 'any' }) as TJsonSchema;
-	return json;
+	return hoistDefs(json);
 }
 
 /** An OpenAPI response object, as the helpers below build it. */
@@ -298,7 +360,15 @@ const ORGANIZATION_PARAMETER = {
  * route's own. `responses` merge with the route's; the headers go through
  * {@link EXTRA_PARAMETERS_KEY} like every other hand-written parameter.
  */
-export function staffAccessDoc(options: { permissions?: readonly string[]; organization?: boolean; appAdminOnly?: boolean } = {}) {
+export function staffAccessDoc(
+	options: {
+		permissions?: readonly string[];
+		organization?: boolean;
+		appAdminOnly?: boolean;
+		/** What 403 means for this guard when it is not the permission check. */
+		forbidden?: string;
+	} = {},
+) {
 	const { permissions = [], organization = true, appAdminOnly = false } = options;
 	return {
 		security: [{ sessionCookie: [] as string[] }],
@@ -307,7 +377,7 @@ export function staffAccessDoc(options: { permissions?: readonly string[]; organ
 		// (a route's specific 403 would be lost). `finalizeOpenApi` merges these.
 		[GUARD_RESPONSES_KEY]: {
 			401: errorResponse(401),
-			403: errorResponse(403, appAdminOnly ? GUARD_403_APP_ADMIN : GUARD_403),
+			403: errorResponse(403, options.forbidden ?? (appAdminOnly ? GUARD_403_APP_ADMIN : GUARD_403)),
 		},
 		...(permissions.length > 0 ? { 'x-required-permissions': [...permissions] } : {}),
 	};
@@ -391,8 +461,12 @@ export type TRouteDocOptions = {
 	query?: z.ZodObject;
 	/** JSON body, the schema the handler `parse`s `body` with. */
 	body?: z.ZodType;
-	/** `multipart: true` also lists `multipart/form-data` for `body`; `filesField` names the file field. */
-	multipart?: { filesField?: string };
+	/**
+	 * Also lists `multipart/form-data` for `body` (the JSON as text in `payload`);
+	 * `filesField` names the file field (`receipt_<n>` = one field per row);
+	 * `only: true` when the route accepts the form and NOT plain JSON.
+	 */
+	multipart?: { filesField?: string; filesDescription?: string; only?: boolean };
 	/** The handler accepts a missing body (`body ?? {}`): the request body is documented as not required. */
 	bodyOptional?: boolean;
 	/**
@@ -449,7 +523,17 @@ export function routeDoc(options: TRouteDocOptions) {
 		...(body
 			? {
 					requestBody: {
-						...requestBodyDoc(body, options.multipart ? { multipart: true, filesField: options.multipart.filesField } : {}).requestBody,
+						...requestBodyDoc(
+							body,
+							options.multipart
+								? {
+										multipart: true,
+										filesField: options.multipart.filesField,
+										filesDescription: options.multipart.filesDescription,
+										multipartOnly: options.multipart.only,
+									}
+								: {},
+						).requestBody,
 						required: !options.bodyOptional,
 					},
 				}

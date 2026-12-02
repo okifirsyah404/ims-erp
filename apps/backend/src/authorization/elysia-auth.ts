@@ -409,6 +409,11 @@ export function warehouseGuard() {
 				/** The action the route performs. All five are PIC rights. */
 				action: TWarehouseAction;
 			}) => ({
+				// OpenAPI: session only; a person in charge needs no organization (ADR-0017).
+				detail: staffAccessDoc({
+					organization: false,
+					forbidden: 'Not an application admin and not a person in charge of any warehouse; a person in charge of ANOTHER warehouse gets 404, so existence is not leaked',
+				}),
 				resolve: async (
 					context: Context,
 				): Promise<{

@@ -26,6 +26,7 @@ import Elysia, { type Context } from 'elysia';
 import { container } from 'tsyringe';
 import { auth } from '@providers/better-auth/auth';
 import { hasAppRole } from '@providers/better-auth/ac/admin-ac';
+import { staffAccessDoc } from '@http/openapi';
 import { ORGANIZATION_HEADER, type SessionPayload } from './elysia-auth';
 import {
 	EMPLOYEE_PORTAL_RESOLVER_TOKEN,
@@ -100,6 +101,10 @@ export function employeePortalGuard() {
 		})
 		.macro({
 			employeePortal: (options: TEmployeePortalMacroOptions = {}) => ({
+				// OpenAPI: the staff session plus an employee record in the organization.
+				detail: staffAccessDoc({
+					forbidden: 'The account has no employee record in the organization, or the employee portal is not available to it (admin, investor and customer accounts)',
+				}),
 				resolve: async (
 					context: Context,
 				): Promise<{ erp: EmployeePortalContext }> => {
