@@ -43,13 +43,13 @@ const quantity = z
  */
 export const quotationLineSchema = z
 	.object({
-		productId: z.uuid().nullish(),
-		name: optionalText(300),
-		specification: optionalText(4000),
-		unit: z.enum(ITEM_UNITS).nullish(),
-		quantity,
-		unitPrice: money.nullish(),
-		discountAmount: money.default(0),
+		productId: z.uuid().nullish().describe('Inventory item; name, unit and price default to the item’s. Omit for a custom line'),
+		name: optionalText(300).describe('Line name; required for a custom line'),
+		specification: optionalText(4000).describe('Free-text specification printed under the name'),
+		unit: z.enum(ITEM_UNITS).nullish().describe('Unit of measure; required for a custom line'),
+		quantity: quantity.describe('Above 0, at most three decimals (number or decimal string)'),
+		unitPrice: money.nullish().describe('Price per unit in IDR minor units; required for a custom line, defaults to the item’s selling price'),
+		discountAmount: money.default(0).describe('Discount on the whole line, in IDR minor units; cannot exceed the line amount'),
 	})
 	.refine((line) => !!line.productId || (!!line.name && !!line.unit && line.unitPrice != null), {
 		message: 'A custom line needs a name, a unit and a unit price',
@@ -62,8 +62,8 @@ export const quotationLineSchema = z
 export const paymentScheduleSchema = z
 	.array(
 		z.object({
-			label: z.string().trim().min(1).max(60),
-			percentBps: z.number().int().min(1).max(10_000),
+			label: z.string().trim().min(1).max(60).describe('Term name, e.g. "DP"'),
+			percentBps: z.number().int().min(1).max(10_000).describe('Share in basis points (3000 = 30%)'),
 		}),
 	)
 	.min(1)
@@ -74,35 +74,35 @@ export const paymentScheduleSchema = z
 
 export const quotationBodySchema = z
 	.object({
-		customerId: z.uuid(),
-		companyId: z.uuid().nullish(),
-		leadId: z.uuid().nullish(),
-		title: z.string().trim().min(1).max(200),
+		customerId: z.uuid().describe('Active customer (person) the SPH is for'),
+		companyId: z.uuid().nullish().describe('Active company billed, when the customer acts for one'),
+		leadId: z.uuid().nullish().describe('Lead the SPH comes from'),
+		title: z.string().trim().min(1).max(200).describe('SPH title'),
 		/** Title in the coloured bar of the print; null prints "QUOTATION". */
-		heading: optionalText(120),
+		heading: optionalText(120).describe('Title in the coloured bar of the print; empty prints "QUOTATION"'),
 		/** Attention person ("Up"); defaults to the chosen contact's name. */
-		attention: optionalText(200),
+		attention: optionalText(200).describe('Attention person ("Up"); defaults to the customer’s name'),
 		/** e.g. "DP 50% - 50% BAST"; defaults to the schedule's description. */
-		paymentTerms: optionalText(300),
-		paymentSchedule: paymentScheduleSchema.nullish(),
-		guarantee: optionalText(300),
+		paymentTerms: optionalText(300).describe('Printed payment line, e.g. "DP 50% - 50% BAST"; defaults to the schedule’s description'),
+		paymentSchedule: paymentScheduleSchema.nullish().describe('Planned billing terms (1–6) whose shares add up to exactly 10000 basis points'),
+		guarantee: optionalText(300).describe('Guarantee text printed on the SPH'),
 		/** Defaults to today (Jakarta). */
-		quotationDate: businessDate.nullish(),
+		quotationDate: businessDate.nullish().describe('Date printed on the SPH (`YYYY-MM-DD`); defaults to today (Asia/Jakarta)'),
 		/** FU3: required; the form fills the quotation date + 14 days. */
-		validUntil: businessDate,
-		vatEnabled: z.boolean().default(true),
+		validUntil: businessDate.describe('Last day the offer is valid (`YYYY-MM-DD`); not before the quotation date'),
+		vatEnabled: z.boolean().default(true).describe('Whether VAT is added'),
 		/**
 		 * Basis points (1100 = 11%). Empty = the tax master's dated PPN rate on the
 		 * quotation date (OC4); a different rate needs `vatRateReason`.
 		 */
-		vatRateBps: z.number().int().min(0).max(10_000).nullish(),
+		vatRateBps: z.number().int().min(0).max(10_000).nullish().describe('VAT rate in basis points (1100 = 11%). Empty = the tax master’s PPN rate on the quotation date; a different rate needs `vatRateReason`'),
 		/** OC4: why this document uses a VAT rate other than the master's. */
-		vatRateReason: optionalText(500),
-		notes: optionalText(4000),
-		terms: optionalText(8000),
+		vatRateReason: optionalText(500).describe('Why the VAT rate differs from the tax master’s'),
+		notes: optionalText(4000).describe('Internal notes'),
+		terms: optionalText(8000).describe('Terms and conditions printed on the SPH'),
 		/** B-31: the paid service ticket this SPH bills (set on create only). */
-		ticketId: z.uuid().nullish(),
-		lines: z.array(quotationLineSchema).min(1).max(200),
+		ticketId: z.uuid().nullish().describe('Paid service ticket this SPH bills; used on create only'),
+		lines: z.array(quotationLineSchema).min(1).max(200).describe('1–200 lines'),
 	})
 	.superRefine((body, ctx) => {
 		// TF-1: the shared `dateOrder` key, so the message names the quotation date.
@@ -118,8 +118,8 @@ export const quotationBodySchema = z
 
 export const quotationDecisionSchema = z
 	.object({
-		decision: z.enum(['approve', 'reject']),
-		reason: z.string().trim().max(1000).optional(),
+		decision: z.enum(['approve', 'reject']).describe('`approve` or `reject`'),
+		reason: z.string().trim().max(1000).optional().describe('Required when rejecting'),
 	})
 	.refine((value) => value.decision === 'approve' || (value.reason?.length ?? 0) > 0, {
 		message: 'A reason is required when rejecting',
@@ -129,8 +129,8 @@ export const quotationDecisionSchema = z
 /** "Batal": the customer did not proceed; `other` needs a note. */
 export const quotationLostSchema = z
 	.object({
-		reason: z.enum(QUOTATION_LOST_REASONS),
-		note: z.string().trim().max(1000).optional(),
+		reason: z.enum(QUOTATION_LOST_REASONS).describe('Why the customer did not proceed'),
+		note: z.string().trim().max(1000).optional().describe('Required when `reason` is `other`'),
 	})
 	.refine((value) => value.reason !== 'other' || (value.note?.length ?? 0) > 0, {
 		message: 'A note is required for reason "other"',
@@ -138,22 +138,25 @@ export const quotationLostSchema = z
 	});
 
 export const quotationListQuerySchema = z.object({
-	page: z.coerce.number().int().min(1).default(1),
-	limit: z.coerce.number().int().min(1).max(100).default(20),
-	search: z.string().trim().max(100).optional(),
-	status: z.enum(QUOTATION_STATUSES).optional(),
-	customerId: z.uuid().optional(),
+	page: z.coerce.number().int().min(1).default(1).describe('Page number, from 1'),
+	limit: z.coerce.number().int().min(1).max(100).default(20).describe('Rows per page, 1–100'),
+	search: z.string().trim().max(100).optional().describe('Matches code, title or customer name'),
+	status: z.enum(QUOTATION_STATUSES).optional().describe('Only quotations in this status'),
+	customerId: z.uuid().optional().describe('Only quotations of this customer'),
 	/** FU3: only quotations past their valid-until date that are still open. */
 	expired: z
 		.enum(['true', 'false'])
 		.transform((value) => value === 'true')
-		.optional(),
+		.optional()
+		.describe('`true` = only quotations past their valid-until date that are still open'),
 });
 
 /** The master VAT rate on a date (OC4), for the quotation form. */
-export const quotationVatRateQuerySchema = z.object({ date: businessDate.optional() });
+export const quotationVatRateQuerySchema = z.object({
+	date: businessDate.optional().describe('Business date to look the rate up for (`YYYY-MM-DD`); defaults to today (Asia/Jakarta)'),
+});
 
-export const quotationIdParamSchema = z.object({ id: z.uuid() });
+export const quotationIdParamSchema = z.object({ id: z.uuid().describe('Quotation id') });
 
 export type TQuotationLineRequest = z.output<typeof quotationLineSchema>;
 export type TQuotationBodyRequest = z.output<typeof quotationBodySchema>;

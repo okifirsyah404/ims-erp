@@ -5,6 +5,8 @@ import {
 } from '@authorization/permission-resolver';
 import type { ErpPermissionRequest } from '@ims-erp/common';
 import { container } from 'tsyringe';
+import type { TOrderSelect } from '@drizzle/schemas/sale.schema';
+import { type AssertDoc, type DocFits, routeDoc } from '@http/openapi';
 import { domainPlugin } from '@http/plugin';
 import { created, ok, okPaginated } from '@http/response';
 import { SALES_ORDER_SERVICE_TOKEN } from '../constants/di';
@@ -14,7 +16,17 @@ import {
 	salesOrderIdParamSchema,
 	salesOrderListQuerySchema,
 } from '../contracts/sales-order.contract';
-import type { TSalesOrderContext } from '../services/sales-order.service';
+import { salesOrderDetailSchema, salesOrderSchema } from '../contracts/sales-order-response.contract';
+import type { TSalesOrderContext, TSalesOrderDetail } from '../services/sales-order.service';
+
+/** `/docs` must match what the sales order service returns. */
+export type TSalesOrderDocs = [
+	AssertDoc<DocFits<TOrderSelect, typeof salesOrderSchema>>,
+	AssertDoc<DocFits<TSalesOrderDetail, typeof salesOrderDetailSchema>>,
+];
+
+/** An order the caller cannot see answers 404, like one that does not exist. */
+const NOT_FOUND = 'Sales order not found, or not visible to the caller (`sales.orderNotFound`)';
 
 /**
  * REST controller for sales orders (`/sales/orders`, ADR-0011 step 3d).
@@ -51,11 +63,30 @@ export class SalesOrderController {
 				'',
 				async ({ query, erp }) =>
 					okPaginated(await service.list(await context(erp), salesOrderListQuerySchema.parse(query))),
-				{ erp: { permission: ['sales_order:read'] }, detail: { description: 'Paginated sales orders visible to the caller' } },
+				{
+					erp: { permission: ['sales_order:read'] },
+					detail: routeDoc({
+						summary: 'List sales orders',
+						description:
+							'One page of sales orders, newest first. Holders of `sales_order:approve`, `sales_order:export` or `invoice:read` (sales manager, owner, auditor, billing staff) see every order; everyone else sees only the orders of their own quotations.',
+						permission: ['sales_order:read'],
+						query: salesOrderListQuerySchema,
+						response: salesOrderSchema,
+						paginated: true,
+					}),
+				},
 			)
 			.get('/:id', async ({ params, erp }) => ok(await service.get(await context(erp), id(params))), {
 				erp: { permission: ['sales_order:read'] },
-				detail: { description: 'One sales order with items and status history' },
+				detail: routeDoc({
+					summary: 'Get a sales order',
+					description:
+						'One sales order with its lines (including the quantity already allocated to delivery notes and each line’s fulfilment status), its status history and the salesperson. Visibility follows the list rules; an order the caller may not see answers 404.',
+					permission: ['sales_order:read'],
+					params: salesOrderIdParamSchema,
+					response: salesOrderDetailSchema,
+					errors: { 404: NOT_FOUND },
+				}),
 			})
 			.post(
 				'',
@@ -63,7 +94,21 @@ export class SalesOrderController {
 					status(201, created(await service.create(await context(erp), createSalesOrderSchema.parse(body)))),
 				{
 					erp: { permission: ['sales_order:create'] },
-					detail: { description: 'Creates a sales order from an approved or sent quotation (the quotation becomes Deal)' },
+					detail: routeDoc({
+						summary: 'Create a sales order from a quotation',
+						description:
+							'Turns an `approved` or `sent` quotation into a `confirmed` sales order: it copies the customer snapshot, lines and amounts, and the quotation becomes "Deal" (`won`) in the same transaction. The order number and its registry entry commit together. The caller must own the quotation unless they hold `quotation:approve` or `quotation:export`. No journals are posted here.',
+						permission: ['sales_order:create'],
+						body: createSalesOrderSchema,
+						status: 201,
+						response: salesOrderSchema,
+						successDescription: 'The confirmed sales order',
+						errors: {
+							404: 'The quotation does not exist or is not the caller’s (`sales.quotationNotFound`)',
+							409: 'The quotation already has a live sales order (`sales.orderExists`), also when two requests race',
+							422: 'The quotation is not `approved` or `sent` (`sales.orderQuotationNotReady`)',
+						},
+					}),
 				},
 			)
 			.post(
@@ -72,7 +117,19 @@ export class SalesOrderController {
 					ok(await service.cancel(await context(erp), id(params), cancelSalesOrderSchema.parse(body).reason)),
 				{
 					erp: { permission: ['sales_order:cancel'] },
-					detail: { description: 'Cancels a confirmed order and reopens its quotation' },
+					detail: routeDoc({
+						summary: 'Cancel a sales order',
+						description:
+							'Cancels a `confirmed` order with a reason, reopens its quotation and voids the order’s entry in the document registry. An order that was billed, has delivery notes or has a project stays: void the invoices, cancel the delivery notes or cancel the project first.',
+						permission: ['sales_order:cancel'],
+						params: salesOrderIdParamSchema,
+						body: cancelSalesOrderSchema,
+						response: salesOrderSchema,
+						errors: {
+							404: NOT_FOUND,
+							422: 'The order has live invoices (`sales.orderBilled`), delivery notes (`sales.orderDelivered`) or a project (`sales.orderHasProject`), or is not `confirmed` (`sales.orderNotCancellable`)',
+						},
+					}),
 				},
 			);
 	}

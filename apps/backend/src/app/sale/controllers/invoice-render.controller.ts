@@ -45,6 +45,7 @@ export class InvoiceRenderController {
 						banks: 'Bank accounts printed on the invoice: `vat` and `nonVat` (each null when not set)',
 					},
 					z.object({ org: z.string().describe('Organization of the invoice') }),
+					'Get the data of the invoice print view',
 				),
 			},
 		);

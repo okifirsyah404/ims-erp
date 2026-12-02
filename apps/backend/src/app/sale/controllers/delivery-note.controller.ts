@@ -6,17 +6,41 @@ import {
 import type { ErpPermissionRequest } from '@ims-erp/common';
 import { container } from 'tsyringe';
 import { z } from 'zod';
+import { type AssertDoc, type DocFits, routeDoc } from '@http/openapi';
 import { domainPlugin } from '@http/plugin';
 import { created, ok, okPaginated } from '@http/response';
 import { DELIVERY_NOTE_SERVICE_TOKEN } from '../constants/di';
 import {
 	cancelDeliveryNoteSchema,
 	createDeliveryNoteSchema,
+	deliverableOrdersQuerySchema,
 	deliverDeliveryNoteSchema,
+	deliveryNoteIdParamSchema,
 	deliveryNoteListQuerySchema,
+	inStockSerialsQuerySchema,
 } from '../contracts/delivery-note.contract';
+import type { TDeliveryNoteRow } from '../contracts/delivery-note.repository.interface';
+import {
+	deliverableOrderSchema,
+	deliveryNoteDetailSchema,
+	deliveryNoteRowSchema,
+	shippingWarehouseSchema,
+} from '../contracts/delivery-note-response.contract';
 import { DeliveryNoteReadForbiddenError } from '../errors/delivery-note.errors';
-import type { TDeliveryNoteDetail } from '../services/delivery-note.service';
+import type { TDeliverableOrder, TDeliveryNoteDetail, TShippingWarehouse } from '../services/delivery-note.service';
+
+/** `/docs` must match what the delivery note service returns. */
+export type TDeliveryNoteDocs = [
+	AssertDoc<DocFits<TDeliveryNoteRow, typeof deliveryNoteRowSchema>>,
+	AssertDoc<DocFits<TDeliveryNoteDetail, typeof deliveryNoteDetailSchema>>,
+	AssertDoc<DocFits<TShippingWarehouse, typeof shippingWarehouseSchema>>,
+	AssertDoc<DocFits<TDeliverableOrder, typeof deliverableOrderSchema>>,
+];
+
+/** The either-or read check made by the controller (the `erp` guard can only require all permissions). */
+const READ_ACCESS = 'Needs `stock:read` or `sales_order:read`: the caller must hold at least one of them.';
+const READ_FORBIDDEN = 'The caller holds neither `stock:read` nor `sales_order:read` (`sales.deliveryReadForbidden`)';
+const NOT_FOUND = 'Delivery note not found (`sales.deliveryNoteNotFound`)';
 
 /** Line cost (COGS) is restricted to `product:read_cost`. */
 function withoutCost(detail: TDeliveryNoteDetail, canSeeCost: boolean): TDeliveryNoteDetail {
@@ -46,7 +70,7 @@ export class DeliveryNoteController {
 		};
 		const present = async (erp: ErpContext, detail: TDeliveryNoteDetail) =>
 			withoutCost(detail, await can(erp, { product: ['read_cost'] }));
-		const id = (params: unknown) => z.object({ id: z.uuid() }).parse(params).id;
+		const id = (params: unknown) => deliveryNoteIdParamSchema.parse(params).id;
 		const actor = (erp: ErpContext) => ({ userId: erp.session.user.id, organizationId: erp.organizationId });
 
 		return domainPlugin({ name: 'sales-delivery-notes', prefix: '/sales/delivery-notes', tags: ['Sales'], guards: 'erp' })
@@ -56,25 +80,60 @@ export class DeliveryNoteController {
 					await assertReadable(erp);
 					return okPaginated(await service.list(deliveryNoteListQuerySchema.parse(query)));
 				},
-				{ erp: {}, detail: { description: 'Paginated delivery notes' } },
+				{
+					erp: {},
+					detail: routeDoc({
+						summary: 'List delivery notes',
+						description: `One page of delivery notes (surat jalan), newest first, each with its order number and customer. Delivery notes are company-wide. ${READ_ACCESS}`,
+						query: deliveryNoteListQuerySchema,
+						response: deliveryNoteRowSchema,
+						paginated: true,
+						errors: { 403: READ_FORBIDDEN },
+					}),
+				},
 			)
 			.get('/warehouses', async () => ok(await service.shippingWarehouses()), {
 				erp: { permission: ['stock:issue'] },
-				detail: { description: 'Warehouses and storages goods can be shipped from' },
+				detail: routeDoc({
+					summary: 'List warehouses to ship from',
+					description:
+						'Active warehouses (up to 100) with their active storages, for the delivery form’s warehouse and storage pickers.',
+					permission: ['stock:issue'],
+					response: shippingWarehouseSchema.array(),
+				}),
 			})
 			.get(
 				'/deliverable-orders',
-				async ({ query }) =>
-					ok(await service.deliverableOrders(z.object({ search: z.string().trim().max(100).optional() }).parse(query).search)),
-				{ erp: { permission: ['stock:issue'] }, detail: { description: 'Sales orders with something left to deliver' } },
+				async ({ query }) => ok(await service.deliverableOrders(deliverableOrdersQuerySchema.parse(query).search)),
+				{
+					erp: { permission: ['stock:issue'] },
+					detail: routeDoc({
+						summary: 'List sales orders with something left to deliver',
+						description:
+							'`confirmed` and `in_progress` sales orders (up to 50 of each status) that still have an open quantity on at least one line, with the open quantity per line and whether the item is serialized or stock-tracked. Feeds the delivery form.',
+						permission: ['stock:issue'],
+						query: deliverableOrdersQuerySchema,
+						response: deliverableOrderSchema.array(),
+					}),
+				},
 			)
 			.get(
 				'/serials',
 				async ({ query }) => {
-					const { productId, warehouseId } = z.object({ productId: z.uuid(), warehouseId: z.uuid() }).parse(query);
+					const { productId, warehouseId } = inStockSerialsQuerySchema.parse(query);
 					return ok(await service.inStockSerials(productId, warehouseId));
 				},
-				{ erp: { permission: ['stock:issue'] }, detail: { description: 'Serial numbers of an item in stock in a warehouse' } },
+				{
+					erp: { permission: ['stock:issue'] },
+					detail: routeDoc({
+						summary: 'List the in-stock serial numbers of an item',
+						description:
+							'The serial numbers of a serialized item that are in stock in a warehouse, to pick from when filling the serial numbers of a delivery line.',
+						permission: ['stock:issue'],
+						query: inStockSerialsQuerySchema,
+						response: z.array(z.string().describe('Serial number in stock')),
+					}),
+				},
 			)
 			.get(
 				'/:id',
@@ -82,7 +141,16 @@ export class DeliveryNoteController {
 					await assertReadable(erp);
 					return ok(await present(erp, await service.get(id(params))));
 				},
-				{ erp: {}, detail: { description: 'One delivery note with its lines' } },
+				{
+					erp: {},
+					detail: routeDoc({
+						summary: 'Get a delivery note',
+						description: `One delivery note with its lines (quantities, serial numbers, and the unit cost booked at shipment), the warehouse and the storage. The unit cost is returned as null unless the caller holds \`product:read_cost\`. ${READ_ACCESS}`,
+						params: deliveryNoteIdParamSchema,
+						response: deliveryNoteDetailSchema,
+						errors: { 403: READ_FORBIDDEN, 404: NOT_FOUND },
+					}),
+				},
 			)
 			.post(
 				'',
@@ -91,17 +159,58 @@ export class DeliveryNoteController {
 						201,
 						created(await present(erp, await service.create(erp.session.user.id, createDeliveryNoteSchema.parse(body)))),
 					),
-				{ erp: { permission: ['stock:issue'] }, detail: { description: 'Prepares (and numbers) a delivery note' } },
+				{
+					erp: { permission: ['stock:issue'] },
+					detail: routeDoc({
+						summary: 'Prepare a delivery note',
+						description:
+							'Prepares a delivery note (status `prepared`) against a `confirmed` or `in_progress` sales order and numbers it (`SJ`) so it can be printed for the driver. In one transaction the delivered quantities are allocated against the order lines, so two notes never deliver the same quantity. Recipient fields default from the order’s customer snapshot. Stock does not move until the note is shipped.',
+						permission: ['stock:issue'],
+						body: createDeliveryNoteSchema,
+						status: 201,
+						response: deliveryNoteDetailSchema,
+						successDescription: 'The prepared delivery note',
+						errors: {
+							422: 'The order is not `confirmed` or `in_progress` (`sales.deliveryOrderNotDeliverable`); a line is not on the order, is over the open quantity or lacks its serial numbers or they are not in stock there (`sales.deliveryLine.*`); or the storage is not one of the warehouse’s (`sales.deliveryBin`)',
+						},
+					}),
+				},
 			)
 			.post('/:id/ship', async ({ params, erp }) => ok(await present(erp, await service.ship(actor(erp), id(params)))), {
 				erp: { permission: ['stock:issue'] },
-				detail: { description: 'Ships a prepared note: stock issue at average cost, serial units sold' },
+				detail: routeDoc({
+					summary: 'Ship a delivery note',
+					description:
+						'Moves a note `prepared → shipped` in one unit of work: one `issue` stock movement per stock-tracked line at the moving-average cost (kept on the line), the listed serial units sold to the order’s customer with their warranty dates, the cost of goods sold posted to the ledger (project COGS when the order has a live project), the order moved to `in_progress` and the note registered as a document. If anything fails nothing is applied.',
+					permission: ['stock:issue'],
+					params: deliveryNoteIdParamSchema,
+					response: deliveryNoteDetailSchema,
+					errors: {
+						404: NOT_FOUND,
+						422: 'The note is not `prepared` (`sales.deliveryState.ship`), has no warehouse (`sales.deliveryWarehouseRequired`), a serial is no longer in stock (`sales.deliveryLine.notInStock`), or there is not enough stock (`inventory.insufficientStock`)',
+					},
+				}),
 			})
 			.post(
 				'/:id/deliver',
 				async ({ params, body, erp }) =>
 					ok(await present(erp, await service.deliver(id(params), deliverDeliveryNoteSchema.parse(body)))),
-				{ erp: { permission: ['stock:issue'] }, detail: { description: 'Records who received a shipped note' } },
+				{
+					erp: { permission: ['stock:issue'] },
+					detail: routeDoc({
+						summary: 'Record who received a delivery note',
+						description:
+							'Moves a note `shipped → delivered`, recording the receiver’s name and the time of receipt (now by default). No stock or ledger effect: the goods already left on shipment.',
+						permission: ['stock:issue'],
+						params: deliveryNoteIdParamSchema,
+						body: deliverDeliveryNoteSchema,
+						response: deliveryNoteDetailSchema,
+						errors: {
+							404: NOT_FOUND,
+							422: 'The note is not `shipped` (`sales.deliveryState.deliver`)',
+						},
+					}),
+				},
 			)
 			.post(
 				'/:id/cancel',
@@ -112,7 +221,22 @@ export class DeliveryNoteController {
 							await service.cancel(erp.session.user.id, id(params), cancelDeliveryNoteSchema.parse(body).reason),
 						),
 					),
-				{ erp: { permission: ['stock:issue'] }, detail: { description: 'Cancels a prepared note' } },
+				{
+					erp: { permission: ['stock:issue'] },
+					detail: routeDoc({
+						summary: 'Cancel a delivery note',
+						description:
+							'Cancels a `prepared` note with a reason, gives its quantities back to the order lines and voids its registry document, all in one transaction. A shipped note cannot be cancelled: record a sales return instead.',
+						permission: ['stock:issue'],
+						params: deliveryNoteIdParamSchema,
+						body: cancelDeliveryNoteSchema,
+						response: deliveryNoteDetailSchema,
+						errors: {
+							404: NOT_FOUND,
+							422: 'The note is not `prepared` (`sales.deliveryState.cancel`)',
+						},
+					}),
+				},
 			);
 	}
 }
