@@ -3993,3 +3993,8 @@ pakai, atas arahan Oki). Satu commit per tugas yang lolos.
   Bank, dan nilai tersimpan tampil `kode — nama`. **M09-2-F5** diperbaiki:
   detail klaim biaya dan tabel pertanggungjawaban kasbon dulu hanya
   menampilkan kode akun (`5-1200`), kini `5-1200 — HPP Proyek`.
+- **M10-2 ✅** Bella membuka Ubah pada catatan pajak draf
+  `TR-202611-DEMOM102`: pajak tampil sebagai hasil hitung (tanpa isian),
+  DPP 12.000.000 → Pajak 1.320.000 (tarif 11%, berlaku 2026-01-01), DPP
+  kosong → "—"; disimpan, lalu dikembalikan ke 10.000.000. Teks bantuan id
+  dan en tampil. Tidak ada perbaikan.

@@ -40,6 +40,14 @@ Seed dev accounts (`<role>123456`). `docs/database/` reviewed and unchanged
   fixed, outside M09-2): breadcrumb last segment is English in the `id` UI
   ("Project budgets", "Accounts", "Cash bank", "Reports").
 
+- M10-2 (ERP-0245): browser UAT steps 2 and 6 Valid as Bella, so the UAT is
+  all Valid. `TR-202611-DEMOM102` edit dialog has no tax input; base
+  12,000,000 → "Pajak: 1.320.000 (tarif 11.0000%, berlaku 2026-01-01)",
+  empty base → "—"; saved (list 12,000,000 / 1,320,000) and restored to the
+  seeded 10,000,000 / 1,100,000. Help texts seen in `id` and `en`. No code
+  change. The no-active-rate negative case was left to the step-3 tests (it
+  would need the PPN rate deactivated on the shared dev database).
+
 ## 2026-12-02 - dependabot PR #266: re-patch `@unplugin-pwa/core` 0.0.10 for Bun (ERP-0107)
 
 `Docker Build Web Customer Portal` failed on PR #266 (workspace minor/patch

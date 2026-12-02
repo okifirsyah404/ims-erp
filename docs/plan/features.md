@@ -1207,13 +1207,14 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   Verified by tests and real services on a throwaway database; the screens
   have not been checked in a browser yet.
 
-- ERP-0245 M10-2 draft tax record recomputed (2026-12-01, **in progress**,
-  branch `feat/erp-0245-tax-draft-recompute`): changing the taxable base of a
+- ERP-0245 M10-2 draft tax record recomputed (2026-12-01, implemented, merged
+  in PR #253; browser UAT all Valid 2026-12-03): changing the taxable base of a
   draft tax record recalculates the tax as base × the rate in force on the
   first day of the period (Rp 12.000.000 at PPN 11% → Rp 1.320.000); a typed
   tax amount is no longer accepted, also when creating a record. The edit
   dialog shows the calculated tax. Verified by tests and a throwaway
-  database; the dialog has not been checked in a browser yet.
+  database; the dialog and its help texts (id/en) checked in the browser on
+  2026-12-03.
 
 - ERP-0244 M10-3 automatic bupot period (2026-12-01, **in progress**, branch
   `feat/erp-0244-masa-bupot-otomatis`): a withholding entered on screen gets
