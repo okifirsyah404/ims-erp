@@ -1155,6 +1155,10 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   browser UAT 6/6 Valid on 2026-12-01, where borrowing errors were made to
   follow the UI language (M06-1-F1). PR #222.
 
+- ERP-0254 B-50 project task due date (2026-12-02, **done**, branch
+  `feat/erp-0254-b50-tenggat-tugas`): project managers set a due date on
+  project tasks, and the assignee gets the "due tomorrow" reminder.
+
 - ERP-0253 NM-8f user guide book "Proyek & Teknisi" (2026-12-02, **done**,
   branch `feat/user-guide-proyek`): how a project runs from deal to
   tasks, evidence, costs, BAST, warranty and technician check-in.
