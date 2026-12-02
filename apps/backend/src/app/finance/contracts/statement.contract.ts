@@ -4,9 +4,9 @@ const isoDate = z.iso.date();
 
 export const statementQuerySchema = z
 	.object({
-		from: isoDate,
-		to: isoDate,
-		compare: z.enum(['none', 'previous_period', 'previous_year']).default('none'),
+		from: isoDate.describe('First day of the range, `YYYY-MM-DD` (inclusive)'),
+		to: isoDate.describe('Last day of the range, `YYYY-MM-DD` (inclusive); not before `from`'),
+		compare: z.enum(['none', 'previous_period', 'previous_year']).default('none').describe('Add a comparative range: the same number of months or days before, or the same dates a year earlier'),
 	})
 	.refine((value) => value.from <= value.to, { message: 'from must not be after to' });
 

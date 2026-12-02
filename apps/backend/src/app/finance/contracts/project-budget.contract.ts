@@ -3,25 +3,38 @@ import type { TTx } from '@drizzle/types';
 import { z } from 'zod';
 
 export const budgetCreateSchema = z.object({
-	controlMode: z.enum(['warn', 'block']).default('warn'),
-	notes: z.string().trim().max(1000).nullish().transform((v) => v ?? null),
+	controlMode: z.enum(['warn', 'block']).default('warn').describe('warn lets an over-budget action through (the report shows the overrun); lock refuses it'),
+	notes: z.string().trim().max(1000).nullish().transform((v) => v ?? null).describe('Free note on the version'),
 	/** Starts from the lines of the active version. */
-	copyFromActive: z.boolean().default(true),
+	copyFromActive: z.boolean().default(true).describe('Copy the lines of the active version into the new draft'),
 });
 
 export const budgetLinesSchema = z.object({
 	lines: z
 		.array(
 			z.object({
-				accountId: z.uuid(),
-				period: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/),
-				amount: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER),
+				accountId: z.uuid().describe('Expense account budgeted'),
+				period: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/).describe('Month, `YYYY-MM`'),
+				amount: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER).describe('Budgeted amount in IDR minor units (rupiah x 100)'),
 			}),
 		)
-		.max(2000),
+		.max(2000)
+		.describe('The complete set of lines of the draft (replaces the existing lines); one line per account and month, at most 2000'),
 });
 
-export const budgetModeSchema = z.object({ controlMode: z.enum(['warn', 'block']) });
+export const budgetModeSchema = z.object({ controlMode: z.enum(['warn', 'block']).describe('`warn` lets an over-budget action through; `block` refuses it') });
+
+/** Path parameter of the per-project routes. */
+export const budgetProjectParamSchema = z.object({ projectId: z.uuid().describe('Project id') });
+
+/** Path parameter of the per-version routes. */
+export const budgetIdParamSchema = z.object({ id: z.uuid().describe('Budget version id') });
+
+/** Query of `GET /finance/project-budgets/check`. */
+export const budgetCheckQuerySchema = z.object({
+	projectId: z.uuid().describe('Project whose active budget the amount is checked against'),
+	amount: z.coerce.number().int().min(0).describe('Amount to check in IDR minor units (rupiah x 100)'),
+});
 
 export type TBudgetLineInput = z.output<typeof budgetLinesSchema>['lines'][number];
 

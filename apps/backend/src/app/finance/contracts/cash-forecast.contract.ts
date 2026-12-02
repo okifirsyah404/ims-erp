@@ -2,10 +2,10 @@ import type { TCashForecastLineSelect, cashForecastLines } from '@drizzle/schema
 import { z } from 'zod';
 
 export const forecastLineSchema = z.object({
-	expectedDate: z.iso.date(),
-	direction: z.enum(['in', 'out']),
-	amount: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
-	description: z.string().trim().min(1).max(300),
+	expectedDate: z.iso.date().describe('Date the cash is expected, `YYYY-MM-DD`'),
+	direction: z.enum(['in', 'out']).describe('`in` is an expected receipt, `out` an expected payment'),
+	amount: z.number().int().positive().max(Number.MAX_SAFE_INTEGER).describe('Amount in IDR minor units (rupiah x 100), always positive'),
+	description: z.string().trim().min(1).max(300).describe('What the cash is for'),
 });
 
 /** Persistence port of the cash forecast (ERP-0149). */

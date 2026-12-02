@@ -47,7 +47,7 @@ export class FinancialReportRenderController {
 					report: 'The statement, as GET /finance/reports/<kind> returns it',
 					profile: 'Company profile: name, address, contacts, logo, tax id',
 					printedAt: 'ISO time the data was read',
-				}),
+				}, renderQuerySchema.omit({ token: true }), 'Read the data of a financial report print view'),
 			},
 		);
 	}

@@ -19,18 +19,18 @@ const optionalText = (max: number) =>
 export const EMPLOYEE_ACCOUNT_TYPES = ['bank', 'ewallet'] as const;
 
 export const employeeBankAccountBodySchema = z.object({
-	accountType: z.enum(EMPLOYEE_ACCOUNT_TYPES).default('bank'),
-	bankName: z.string().trim().min(1).max(100),
-	bankCode: optionalText(20),
-	accountNumber: z.string().trim().min(3).max(50).regex(/^[0-9 -]+$/, 'Digits only'),
-	accountHolder: z.string().trim().min(1).max(200),
-	isPrimary: z.boolean().default(false),
-	isActive: z.boolean().default(true),
+	accountType: z.enum(EMPLOYEE_ACCOUNT_TYPES).default('bank').describe('ank or wallet'),
+	bankName: z.string().trim().min(1).max(100).describe('Bank or e-wallet name'),
+	bankCode: optionalText(20).describe('Bank code, when known'),
+	accountNumber: z.string().trim().min(3).max(50).regex(/^[0-9 -]+$/, 'Digits only').describe('Digits, spaces and dashes only'),
+	accountHolder: z.string().trim().min(1).max(200).describe('Name on the account'),
+	isPrimary: z.boolean().default(false).describe('Make it the salary account; the previous primary is cleared. The first account is always primary'),
+	isActive: z.boolean().default(true).describe('false keeps the account on file but unused'),
 });
 
-export const employeeBankAccountCreateSchema = employeeBankAccountBodySchema.extend({ employeeId: z.uuid() });
-export const employeeBankAccountListQuerySchema = z.object({ employeeId: z.uuid() });
-export const employeeBankAccountIdParamSchema = z.object({ id: z.uuid() });
+export const employeeBankAccountCreateSchema = employeeBankAccountBodySchema.extend({ employeeId: z.uuid().describe('Employee the account belongs to') });
+export const employeeBankAccountListQuerySchema = z.object({ employeeId: z.uuid().describe('Employee whose accounts to list') });
+export const employeeBankAccountIdParamSchema = z.object({ id: z.uuid().describe('Payee account id') });
 
 export type TEmployeeBankAccountBody = z.output<typeof employeeBankAccountBodySchema>;
 export type TEmployeeBankAccountCreate = z.output<typeof employeeBankAccountCreateSchema>;

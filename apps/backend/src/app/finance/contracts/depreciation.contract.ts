@@ -6,9 +6,9 @@ import { z } from 'zod';
  * manual entry.
  */
 export const depreciationListQuerySchema = z.object({
-	itemId: z.uuid().optional(),
-	page: z.coerce.number().int().min(1).default(1),
-	limit: z.coerce.number().int().min(1).max(100).default(20),
+	itemId: z.uuid().optional().describe('Only the entries of this inventory item'),
+	page: z.coerce.number().int().min(1).default(1).describe('Page number, from 1'),
+	limit: z.coerce.number().int().min(1).max(100).default(20).describe('Rows per page, 1 to 100'),
 });
 
 export type TDepreciationListQuery = z.output<typeof depreciationListQuerySchema>;
