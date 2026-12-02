@@ -186,7 +186,7 @@ Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 | 41 | [X-7](#x-7-deploy-s3-smtp-scheduler-web-investor-backup-tinggi-untuk-produksi) | Deploy S3/SMTP/scheduler/backup | Tinggi produksi | P7-7, X-13 | ⬜ |
 | 42 | [X-14](#x-14-n8n-dan-waha-self-host-tinggi-n8-1-n8-2) | n8n + WAHA self-host | Tinggi | P7-7, X-13; Dafrin: B-46 | ⬜ |
 | 43 | [PH-WA](#ph-wa-profil-pengguna-nomor-wa-staf-tinggi-b-46) | Profil pengguna: nomor WA staf | Tinggi | X-14; Dafrin: B-46 | ⬜ |
-| 44 | [M10-9](#m10-9-gerbang-sebelum-lapor-tinggi-sebelum-lapor-oc8) | Gerbang sebelum lapor | Tinggi sebelum lapor | M09-3, M10-3; Bella: keputusan (sebelum lapor pajak) | 🔄 `feat/erp-0257-m10-9-coretax-bupot` (ERP-0257) · [UAT](uat/M10-9.md) impor Coretax dan D12 menunggu Bella |
+| 44 | [M10-9](#m10-9-gerbang-sebelum-lapor-tinggi-sebelum-lapor-oc8) | Gerbang sebelum lapor | Tinggi sebelum lapor | M09-3, M10-3; Bella: keputusan (sebelum lapor pajak) | 🔄 #268 `feat/erp-0257-m10-9-coretax-bupot` (ERP-0257) · [UAT](uat/M10-9.md) impor Coretax dan D12 menunggu Bella |
 | 45 | [M10-12](#m10-12-pengaturan-rezim-pajak-sedang-tinggi-bila-umkm-kf-t2) | Pengaturan rezim pajak | Sedang (Tinggi bila UMKM) | Bella: rezim pajak | ⬜ |
 | 46 | [PH-DASBOR](#ph-dasbor-dasbor-sedang-rd1rd3-of1of3) | Dasbor (M01-1..M01-4) | Sedang | P7-4; kartu modul Dafrin (langkah 9) | ⬜ |
 | 47 | [M12-SISA](#m12-sisa-undangan-pesan-masuk-dan-log-audit-sedang-m12-10-m12-11-m12-12) | Undangan, pesan masuk, Log Audit (M12-10..M12-12) | Sedang | M12-2, M12-14, PH-MASUK | ✅ #239 (ERP-0232) · [UAT](uat/M12-SISA.md) |
@@ -1589,7 +1589,7 @@ Laporkan hanya: file yang diubah dan hasil test.
 - **UAT:** Bella mengunggah XML Bupot satu masa ke Coretax (lingkungan uji DJP) tanpa galat.
 - **Bergantung pada:** M09-3, M10-3, keputusan Bella.
 
-**Progres:** 🔄 Dikerjakan (`feat/erp-0257-m10-9-coretax-bupot`, ERP-0257)
+**Progres:** 🔄 Dikerjakan (#268 `feat/erp-0257-m10-9-coretax-bupot`, ERP-0257; dibuka untuk tinjauan atas keputusan Oki meski UAT belum Valid semua)
 
 - [x] Gate 1/2 dijalankan (grill 02/12, 4 ronde; jawaban di `uat/M10-9.md`)
 - [x] Kode + test sesuai "File yang diubah" (dan file tambahan)
