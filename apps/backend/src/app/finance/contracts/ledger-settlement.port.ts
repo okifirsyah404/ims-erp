@@ -31,8 +31,19 @@ export type TEmployeePayableType = 'expense_claim' | 'employee_advance' | 'expen
 /** Which side of the ledger the cash movement settles. */
 export type TSettlementSide = 'receivable' | 'payable';
 
-/** The non-AR/AP counterpart of a cash movement (ERP-0144; M09-18 freelance wages). */
-export type TSettlementCounterpartRole = 'claim_payable' | 'employee_advance' | 'freelance_wage_payable';
+/**
+ * The non-AR/AP counterpart of a cash movement (ERP-0144; M09-18 freelance
+ * wages; ERP-0254 investor payouts: capital withdrawals, loan installments,
+ * profit-share lines and project-fund settlements).
+ */
+export type TSettlementCounterpartRole =
+	| 'claim_payable'
+	| 'employee_advance'
+	| 'freelance_wage_payable'
+	| 'investor_capital'
+	| 'investor_loan_payable'
+	| 'profit_share_payable'
+	| 'investor_project_fund';
 
 export interface ILedgerSettlementPort {
 	/** The sales invoice being settled, or null when absent in this organization. */

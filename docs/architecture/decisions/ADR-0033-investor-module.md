@@ -153,6 +153,39 @@ Investor.
   in code (M11-7), the `payment_allocations.payable_type` values for investor
   payouts (M11-5/M11-6).
 
+## Implementation decisions (ERP-0254, 2026-12-02)
+
+M11-5, M11-6 and M11-7 were built together in one PR (ERP-0254) after a second
+grill with the owner's representative (questions Q1–Q28, opencode question
+tool). The decisions that add to or narrow the ones above:
+
+| # | Decision |
+|---|---|
+| Q1, Q3 | One PR for backend, web-admin and web-investor, profit sharing included |
+| Q4 | Accounts as proposed (R-1, Bella to confirm); an investor may cancel its own request while `submitted`; no withdrawal limit except the capital balance, pending withdrawals reserve it (R-6, Aqim to confirm) |
+| Q5, Q6 | Portal login like web-employee: email or username + password, forgot/reset, no Google; device verification (IV-9) built now |
+| Q7 | Invitation type `investor`, env `INVESTOR_WEB_URL`, claim grants app role `investor` and fills `investors.user_id`; web-admin refuses investor tokens |
+| Q8 | Every investor payout goes through the payment module: allocation types `investor_withdrawal`, `investor_installment`, `investor_profit_share`, `project_fund_settlement` |
+| Q9 | Locale: web-admin pages in the `finance` namespace, the portal in a new `investor` namespace |
+| Q12, Q13 | Provisional project margin (R-3, Aqim to confirm): contract value − non-voided project costs, only for a `closed` project; margin ≤ 0 gives no share but the principal is returned. `ProjectLookupService.projectMargin` is added by this PR (Dafrin reviews) |
+| Q14 | Demo settings (quarterly, pool 30%, reserve 10%, minimum cash Rp 50.000.000) |
+| Q15 | Minimal yearly report: revenue, profit after tax, profit shared (new column `reports.profit_shared`), owner summary; publish/withdraw |
+| Q16, Q17 | IV-9 is owned by the investor module: table `investor.trusted_devices` (hashed device token in a signed httpOnly cookie), 8-digit code in Redis for 5 minutes; trust 30 days; revocable; every device revoked on password change/reset and on deactivation. The auth schema is untouched |
+| Q18–Q20 | Portal PDF/Excel export (audited), installment reminders H-7/H-0, notification of new requests to the owner, emails to the investor on decisions, owner dashboard card |
+| Q22 | Investor claim asks username, password and phone only |
+| Q23, Q28 | Portal layout with a sidebar like web-employee; menu Dasbor (one full page), Request, Laporan, Profil |
+| Q24 | An investor with capital or a running loan/project fund cannot be deactivated; deactivation closes portal access |
+| Q25 | Daily capital weight: a deposit counts from its received date, a withdrawal from its paid date |
+| Q26 | Project-fund settlement is created by the owner from a "ready" list, never automatically |
+| Q27 | A period is computable only when all its months are locked, recalculable while draft, frozen once approved (cancel only while no line is paid) |
+| Q29 | G13 narrowed: the margin share is "deducted before the pool" by its approval accrual (expense 5-1600 inside profit after tax), not a second time in the formula; `project_fund_share` on the period is information only |
+
+Ledger consequences: an installment payment first accrues its return (Dr
+8-4000 / Cr 2-2200), then the payment clears the whole installment from
+2-2200; an approved settlement accrues the margin share (Dr 5-1600 / Cr
+2-2300), then the payment clears principal + share from 2-2300. Journals still
+post with `source_module = finance`.
+
 ## Alternatives considered
 
 - **Tables in `finance`.** Rejected: finance would own investor identities,

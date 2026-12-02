@@ -8,6 +8,7 @@ import Elysia from 'elysia';
 
 import { financeModule } from './finance';
 import { taxModule } from './tax';
+import { investorModule } from './investor';
 import { auditModule } from './audit';
 import { automationModule } from './automation';
 import { companyModule } from './company';
@@ -152,5 +153,8 @@ export function createApp() {
 	.use(inventoryModule())
 			.use(financeModule())
 			.use(taxModule())
+			// ERP-0254 (ADR-0033): `/investors` (admin; B2 profit sharing and
+			// the B3 portal mount inside the module).
+			.use(investorModule())
 				);
 }

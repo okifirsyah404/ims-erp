@@ -110,6 +110,12 @@ export const claimInvitationSchema = z.object({
 });
 export type TClaimInvitation = z.infer<typeof claimInvitationSchema>;
 
+/**
+ * ERP-0254 (G19): the investor portal claim asks username, password and phone
+ * only; the personal data of the staff claim does not apply.
+ */
+export const claimInvestorInvitationSchema = claimInvitationSchema.omit({ personal: true });
+
 /** Username availability query. */
 export const usernameAvailableQuerySchema = z.object({
 	username: claimInvitationSchema.shape.username,

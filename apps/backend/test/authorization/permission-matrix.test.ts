@@ -8,7 +8,7 @@ import {
 	erpRoles,
 	organizationStatements,
 } from '../../src/providers/better-auth/ac/organization-ac';
-import { erpRoleGrants, erpRoleNames } from '@ims-erp/common';
+import { type ErpPermissionRequest, erpRoleGrants, erpRoleNames } from '@ims-erp/common';
 
 describe('organization access control', () => {
 	test('defines every organization role (ADR-0018: no investor/customer)', () => {
@@ -83,10 +83,34 @@ describe('organization access control', () => {
 				asset: ['read'],
 				project: ['read'],
 				budget: ['read'],
-				investor_report: ['read', 'create', 'publish'],
+				investor_report: ['read'],
 				tax: ['verify'],
 			}),
 		).toBe(true);
+	});
+
+	test('ERP-0254: finance reads investors and pays payouts; deciding and publishing stay with the owner', () => {
+		expect(
+			authorizeErpPermissions(['finance'], {
+				investor: ['read'],
+				capital_deposit: ['read', 'post'],
+				capital_commitment: ['read'],
+				profit_distribution: ['read', 'pay'],
+				fund_allocation: ['read'],
+				investor_report: ['read'],
+			}),
+		).toBe(true);
+		const ownerOnly: ErpPermissionRequest[] = [
+			{ investor: ['create'] },
+			{ capital_deposit: ['verify'] },
+			{ capital_commitment: ['approve'] },
+			{ profit_distribution: ['approve'] },
+			{ investor_report: ['publish'] },
+		];
+		for (const request of ownerOnly) {
+			expect(authorizeErpPermissions(['finance'], request)).toBe(false);
+			expect(authorizeErpPermissions(['owner'], request)).toBe(true);
+		}
 	});
 
 	test('preparing a period is for the owner and finance only (M09-4, RO1)', () => {

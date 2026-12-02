@@ -109,6 +109,8 @@ export interface IProjectRepository {
 	removeEvidence(evidenceId: string, actorUserId: string): Promise<TEvidenceSelect | null>;
 
 	listCosts(projectId: string): Promise<TCostSelect[]>;
+	/** ERP-0254: Σ amount of the project's live, non-voided costs (IDR minor units). */
+	costTotal(projectId: string): Promise<number>;
 	addCost(
 		data: Omit<TCostInsert, 'id' | 'createdAt' | 'updatedAt' | 'deletedAt' | 'voidedBy' | 'voidedAt' | 'voidReason'>,
 		tx?: unknown,

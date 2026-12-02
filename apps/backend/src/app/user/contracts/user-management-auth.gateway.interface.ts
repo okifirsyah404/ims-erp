@@ -1,4 +1,4 @@
-import type { TUserSelect } from '@drizzle/schemas/auth.schema';
+import type { TUserSelect, UserInvitationType } from '@drizzle/schemas/auth.schema';
 
 /**
  * Better Auth surface needed by the user-management module. Wraps `auth.api`
@@ -41,13 +41,19 @@ export interface IUserManagementAuthGateway {
 		organizationId: string;
 		roleName: string;
 	}): Promise<string>;
+	/**
+	 * Adds an application role to `user.role` (comma-joined, ADR-0018),
+	 * keeping the roles the user already holds; the default `user` role is
+	 * replaced. ERP-0254: the investor claim grants `investor`.
+	 */
+	grantAppRole(userId: string, role: string): Promise<void>;
 }
 
 /** Claims a pending user shape (invitation + user rows joined). */
 export type TClaimTarget = {
 	invitation: {
 		id: string;
-		type: 'app' | 'org';
+		type: UserInvitationType;
 		organizationId: string | null;
 		/** Closed ERP organization role (org path); null on the app path. */
 		organizationRole: string | null;

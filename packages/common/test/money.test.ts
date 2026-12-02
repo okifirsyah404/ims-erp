@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
-import { formatIdr, fromMinor, idr, minorOf, percentOf, rupiah, splitEvenly, times, toMinor, toRupiahNumber } from '../src/money';
+import { allocate, formatIdr, fromMinor, idr, minorOf, percentOf, rupiah, splitEvenly, times, toMinor, toRupiahNumber } from '../src/money';
 
 /** `Intl` separates the currency symbol with a no-break space. */
 const nbsp = (text: string) => text.replace(/ /g, ' ');
@@ -38,6 +38,36 @@ describe('percentOf (M11-4)', () => {
 	test('refuses fractional or negative basis points', () => {
 		expect(() => percentOf(100, 12.5)).toThrow(RangeError);
 		expect(() => percentOf(100, -1)).toThrow(RangeError);
+	});
+});
+
+describe('allocate (ERP-0254)', () => {
+	test('parts follow the weights and add up exactly', () => {
+		expect(allocate(100, [1, 1, 1])).toEqual([34, 33, 33]);
+		expect(allocate(rupiah(30_000_000), [rupiah(500_000_000), rupiah(250_000_000)])).toEqual([rupiah(20_000_000), rupiah(10_000_000)]);
+		expect(allocate(10, [0, 3, 1])).toEqual([0, 8, 2]);
+	});
+
+	test('leftover sen go to the largest remainders, ties to the earlier weight', () => {
+		// 10 x 1/6 = 1.67, 10 x 2/6 = 3.33, 10 x 3/6 = 5 -> remainders favour the first.
+		expect(allocate(10, [1, 2, 3])).toEqual([2, 3, 5]);
+		expect(allocate(2, [1, 1, 1])).toEqual([1, 1, 0]);
+	});
+
+	test('stays exact with large amounts times large weights (BigInt)', () => {
+		const weights = [4_000_000_000_000_01, 3_000_000_000_000_03, 2_999_999_999_999_96];
+		const parts = allocate(9_007_199_254_740, weights);
+		expect(parts.reduce((sum, part) => sum + part, 0)).toBe(9_007_199_254_740);
+		for (const part of parts) expect(Number.isSafeInteger(part)).toBe(true);
+	});
+
+	test('zero weights: zero amount is fine, a positive amount is refused', () => {
+		expect(allocate(0, [0, 0])).toEqual([0, 0]);
+		expect(allocate(0, [])).toEqual([]);
+		expect(() => allocate(5, [0, 0])).toThrow(RangeError);
+		expect(() => allocate(-1, [1])).toThrow(RangeError);
+		expect(() => allocate(1.5, [1])).toThrow(RangeError);
+		expect(() => allocate(1, [1.5])).toThrow(RangeError);
 	});
 });
 

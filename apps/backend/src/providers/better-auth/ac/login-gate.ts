@@ -95,6 +95,46 @@ export function isAccountActive(input: {
 }
 
 /**
+ * The origin a browser request came from: `Origin`, else the origin of
+ * `Referer`; null when neither is a URL.
+ */
+export function requestOrigin(headers: Headers | undefined): string | null {
+	const raw = headers?.get('origin') ?? headers?.get('referer') ?? null;
+	if (!raw || raw === 'null') return null;
+	try {
+		return new URL(raw).origin;
+	} catch {
+		return null;
+	}
+}
+
+/**
+ * Whether a session refused by the web-admin gate may still be opened for the
+ * investor portal (ERP-0254, decision 13).
+ *
+ * @remarks
+ * Only a sign-in coming from the investor portal's origin, by an active
+ * account holding the app role `investor`. The session gets no organization;
+ * web-admin keeps refusing it on every request (`sessionGuard` re-runs the
+ * gate) and web-employee refuses the `investor` app role. The portal guard
+ * then requires a live, active investor row and a trusted device.
+ *
+ * @param input.origin - {@link requestOrigin} of the sign-in request
+ * @param input.investorOrigins - Origins of web-investor (configured URL, dev server)
+ */
+export function isInvestorPortalSignIn(input: {
+	origin: string | null;
+	investorOrigins: readonly string[];
+	userRole: string | null | undefined;
+	status: string | null | undefined;
+	deletedAt: Date | string | null | undefined;
+}): boolean {
+	if (!input.origin || !input.investorOrigins.includes(input.origin)) return false;
+	if (!hasAppRole(input.userRole, 'investor')) return false;
+	return accountDenial(input) === null;
+}
+
+/**
  * Full web-admin session decision: account state first, then the role gate.
  *
  * @returns `null` when allowed, otherwise the denial code

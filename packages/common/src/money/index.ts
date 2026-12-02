@@ -8,7 +8,7 @@
  * through this module so the rule "sen in storage, rupiah on screen" lives in
  * one place. Arithmetic is done by dinero.js on integers, never on floats.
  */
-import { allocate, dinero, halfEven, halfUp, multiply, toDecimal, toSnapshot, transformScale, type Dinero } from 'dinero.js';
+import { allocate as allocateDinero, dinero, halfEven, halfUp, multiply, toDecimal, toSnapshot, transformScale, type Dinero } from 'dinero.js';
 import { IDR } from 'dinero.js/currencies';
 
 /** The only currency of the ERP. */
@@ -75,7 +75,50 @@ export function splitEvenly(minor: number, parts: number): number[] {
 	if (!Number.isSafeInteger(parts) || parts < 1) {
 		throw new RangeError(`splitEvenly() takes a positive count, got ${parts}`);
 	}
-	return allocate(idr(minor), Array.from({ length: parts }, () => 1)).map(minorOf);
+	return allocateDinero(idr(minor), Array.from({ length: parts }, () => 1)).map(minorOf);
+}
+
+/**
+ * Splits minor units over integer weights so the parts add up exactly to the
+ * total (ERP-0254: an investor pool over average daily capital, a cash cap
+ * over the amounts owed).
+ *
+ * @remarks
+ * Each part is first `floor(minor × weight / Σ weights)`, computed in BigInt
+ * so large amounts times large weights stay exact (no float, no overflow).
+ * The sen left over go one by one to the largest fractional remainders; a tie
+ * goes to the earlier weight, so the result is deterministic. A zero weight
+ * always gets 0. No part exceeds `minor × weight / Σ weights` rounded up.
+ *
+ * @throws RangeError when `minor` is not a non-negative safe integer, a weight
+ * is not a non-negative safe integer, or `minor > 0` while every weight is 0.
+ */
+export function allocate(minor: number, weights: readonly number[]): number[] {
+	if (!Number.isSafeInteger(minor) || minor < 0) {
+		throw new RangeError(`allocate() takes non-negative integer minor units, got ${minor}`);
+	}
+	for (const weight of weights) {
+		if (!Number.isSafeInteger(weight) || weight < 0) {
+			throw new RangeError(`allocate() takes non-negative whole weights, got ${weight}`);
+		}
+	}
+	const total = weights.reduce((sum, weight) => sum + BigInt(weight), 0n);
+	if (total === 0n) {
+		if (minor > 0) throw new RangeError('allocate() cannot split a positive amount over zero weights');
+		return weights.map(() => 0);
+	}
+	const amount = BigInt(minor);
+	const parts = weights.map((weight) => (amount * BigInt(weight)) / total);
+	const remainders = weights.map((weight, index) => ({ index, remainder: (amount * BigInt(weight)) % total }));
+	let leftover = amount - parts.reduce((sum, part) => sum + part, 0n);
+	remainders.sort((a, b) => (a.remainder === b.remainder ? a.index - b.index : a.remainder > b.remainder ? -1 : 1));
+	for (const { index, remainder } of remainders) {
+		if (leftover === 0n) break;
+		if (remainder === 0n) continue;
+		parts[index]! += 1n;
+		leftover -= 1n;
+	}
+	return parts.map(Number);
 }
 
 /** Basis points in one whole: `10_000` bps = 100%. */

@@ -9,10 +9,13 @@ import {
 	INVITATION_PENDING,
 	WEB_ADMIN_ACCESS_DENIED,
 	hasInternalOrgRole,
+	isInvestorPortalSignIn,
+	requestOrigin,
 	webAdminDenial,
 } from '../ac/login-gate';
 import { translateForRequest } from '@providers/i18n/translator';
 import { PORTAL_SIGNIN_HEADER, PORTAL_SIGNIN_NONCE } from '../portal-signin';
+import { investorPortalOrigins } from './social-providers.auth';
 
 type SessionCreateBefore = NonNullable<
 	NonNullable<
@@ -138,6 +141,29 @@ async function isPortalSignIn(userId: string, context: unknown): Promise<boolean
 }
 
 /**
+ * Whether a session the web-admin gate refused is an investor signing in on
+ * the investor portal (ERP-0254, decision 13; see {@link isInvestorPortalSignIn}).
+ */
+async function isInvestorSignIn(userId: string, context: unknown): Promise<boolean> {
+	const headers = requestHeaders(context);
+	const origin = requestOrigin(headers);
+	if (!origin || !investorPortalOrigins.includes(origin)) return false;
+	const [user] = await drizzleDB
+		.select({ role: users.role, status: users.status, deletedAt: users.deletedAt })
+		.from(users)
+		.where(eq(users.id, userId))
+		.limit(1);
+	if (!user) return false;
+	return isInvestorPortalSignIn({
+		origin,
+		investorOrigins: investorPortalOrigins,
+		userRole: user.role,
+		status: user.status,
+		deletedAt: user.deletedAt,
+	});
+}
+
+/**
  * Login gate and default organization on session creation.
  *
  * @remarks
@@ -156,7 +182,17 @@ export const sessionAutoActivateOrganizationHook: SessionCreateBefore = async (
 ) => {
 	// The customer portal's sign-in passes the gate, without an organization.
 	if (await isPortalSignIn(session.userId, context)) return;
-	await assertWebAdminAllowed(session.userId, requestHeaders(context));
+	try {
+		await assertWebAdminAllowed(session.userId, requestHeaders(context));
+	} catch (error) {
+		// ERP-0254: an investor-only login signing in on the investor portal
+		// gets a session without an organization. Account denials (pending,
+		// deactivated) still refuse it; web-admin keeps refusing the session
+		// per request, and the portal guard checks the investor row.
+		const denial = error instanceof APIError ? (error.body as { code?: string } | undefined)?.code : undefined;
+		if (denial === WEB_ADMIN_ACCESS_DENIED && (await isInvestorSignIn(session.userId, context))) return;
+		throw error;
+	}
 	if (session.activeOrganizationId) return;
 	const memberships = await loadMembershipsForGate(session.userId);
 	const internal = memberships.find((m) => hasInternalOrgRole(m.role));

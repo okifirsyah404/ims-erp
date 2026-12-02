@@ -122,6 +122,22 @@ export const NOTIFICATION_TEMPLATE_SEEDS: ReadonlyArray<{
 		bodyTemplate: 'Your daily work report for {{date}} has not been filled in yet. Fill it in from the employee portal.',
 		variables: ['date'],
 	},
+	{
+		// ERP-0254: a deposit or withdrawal request from the investor portal.
+		code: 'investor.request_submitted',
+		name: 'Investor request submitted',
+		subjectTemplate: 'New investor request {{code}}',
+		bodyTemplate: '{{investorName}} submitted a {{kind}} request {{code}} of {{amount}}. Review it on the investor fund page.',
+		variables: ['investorName', 'kind', 'code', 'amount'],
+	},
+	{
+		// ERP-0254: the daily H-7 / H-0 installment reminder to the owner and finance.
+		code: 'investor.installment_due',
+		name: 'Investor loan installment due',
+		subjectTemplate: 'Loan installment due {{dueDate}}',
+		bodyTemplate: 'Installment {{sequence}} of loan {{agreementCode}} ({{investorName}}) of {{amount}} is due on {{dueDate}}.',
+		variables: ['investorName', 'agreementCode', 'sequence', 'amount', 'dueDate'],
+	},
 ];
 
 /**

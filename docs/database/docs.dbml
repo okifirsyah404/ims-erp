@@ -4348,7 +4348,7 @@ Table payment.payment_allocations {
   id uuid [pk, default: `uuidv7()`]
   organization_id text [note: "Logical reference to auth.organizations.id. Cross-module FK intentionally omitted. Validated through the Identity module contract."]
   payment_id uuid [not null]
-  payable_type text [not null, note: "sale_invoice, supplier_bill, employee_advance, expense_claim, expense_settlement, employee_salary_record, freelance_wage (ADR-0024 Q18 polymorph rule). M09-18: freelance_wage settles a human_resource.freelance_wages row in full (Dr Utang Upah Tenaga Lepas / Cr cash), checked through the Human Resource module contract."]
+  payable_type text [not null, note: "sale_invoice, supplier_bill, employee_advance, expense_claim, expense_settlement, employee_salary_record, freelance_wage, investor_withdrawal, investor_installment, investor_profit_share, project_fund_settlement (ADR-0024 Q18 polymorph rule). M09-18: freelance_wage settles a human_resource.freelance_wages row in full (Dr Utang Upah Tenaga Lepas / Cr cash), checked through the Human Resource module contract. M11-5/M11-6 (ERP-0254): the four investor types settle, in full and once, an approved withdrawal (investor.fund_transactions, Dr investor_capital), a loan installment (investor.loan_installments, Dr investor_loan_payable), a profit-sharing line (investor.profit_sharing_lines, Dr profit_share_payable) or a project-fund settlement (investor.project_fund_settlements, Dr investor_project_fund) / Cr cash, checked through the Investor module contract."]
   payable_id text [not null]
   amount bigint [not null]
   allocated_at bigint [not null]
@@ -4361,7 +4361,7 @@ Table payment.payment_allocations {
     (payable_type, payable_id) [name: 'payment_allocations_payable_idx']
   }
   Checks {
-    `payable_type IN ('sale_invoice', 'supplier_bill', 'employee_advance', 'expense_claim', 'expense_settlement', 'employee_salary_record', 'freelance_wage')`
+    `payable_type IN ('sale_invoice', 'supplier_bill', 'employee_advance', 'expense_claim', 'expense_settlement', 'employee_salary_record', 'freelance_wage', 'investor_withdrawal', 'investor_installment', 'investor_profit_share', 'project_fund_settlement')`
     `amount > 0`
   }
 }
@@ -6065,7 +6065,7 @@ Table investor.loan_installments {
   status text [not null, default: 'scheduled', note: "scheduled -> paid, or cancelled (agreement cancelled). Overdue is derived (due_date < today and scheduled), never stored."]
   paid_on date
   payment_id uuid [note: "Logical reference to payment.payments.id. Cross-module FK intentionally omitted. Validated through the Payment module contract."]
-  journal_entry_id uuid [note: "Logical reference to finance.journal_entries.id. Cross-module FK intentionally omitted. Validated through the Finance module contract. Dr investor_loan_payable + investor_loan_return_expense (8-4000) / Cr cash/bank."]
+  journal_entry_id uuid [note: "Logical reference to finance.journal_entries.id. Cross-module FK intentionally omitted. Validated through the Finance module contract. ERP-0254: the return accrual posted when finance pays the installment, Dr investor_loan_return_expense (8-4000) / Cr investor_loan_payable (2-2200); the payment (allocation investor_installment) then clears total_amount, Dr investor_loan_payable / Cr cash/bank."]
   reminder_sent_at bigint [note: "Last due-date reminder sent to the owner and finance (IV-4)."]
   created_at bigint [not null]
   updated_at bigint [not null]
@@ -6124,9 +6124,9 @@ Table investor.profit_sharing_periods {
   income_tax bigint [not null, default: 0]
   profit_after_tax bigint [not null, default: 0, note: "Net profit: revenue minus cost, operating expenses, salaries and income tax. May be negative."]
   loss_carried_in bigint [not null, default: 0, note: "Unabsorbed loss of earlier periods offset first (G12)."]
-  project_fund_share bigint [not null, default: 0, note: "Project-fund margin shares settled in the period, deducted before the pool (G13)."]
+  project_fund_share bigint [not null, default: 0, note: "Project-fund margin shares approved in the period (G13). ERP-0254 (Q29): information only — the approval accrual already expensed them (5-1600), so profit_after_tax already carries them and they are not deducted a second time."]
   reserve_amount bigint [not null, default: 0]
-  distributable_amount bigint [not null, default: 0, note: "max(0, profit_after_tax - loss_carried_in - project_fund_share) - reserve_amount."]
+  distributable_amount bigint [not null, default: 0, note: "max(0, profit_after_tax - loss_carried_in) - reserve_amount (ERP-0254 Q29: project_fund_share is already inside profit_after_tax)."]
   investor_pool_amount bigint [not null, default: 0, note: "distributable_amount x investor_share_bps."]
   total_average_capital bigint [not null, default: 0, note: "Sum of the investors' average daily capital; the pool is split in proportion to it."]
   cash_balance bigint [not null, default: 0, note: "Cash/bank ledger balance at period_end (G10)."]
@@ -6212,7 +6212,7 @@ Table investor.project_fund_settlements {
   period_id uuid [note: "The profit-sharing period whose pool this share was deducted from (G13)."]
   approved_by text [note: "Logical reference to auth.users.id."]
   approved_at bigint
-  journal_entry_id uuid [note: "Logical reference to finance.journal_entries.id. Cross-module FK intentionally omitted. Validated through the Finance module contract. Dr investor_project_fund (principal) + project_fund_share_expense (5-1600) / Cr cash/bank."]
+  journal_entry_id uuid [note: "Logical reference to finance.journal_entries.id. Cross-module FK intentionally omitted. Validated through the Finance module contract. ERP-0254: the share accrual posted on approval, Dr project_fund_share_expense (5-1600) / Cr investor_project_fund (2-2300), NULL when share_amount is 0; the payment (allocation project_fund_settlement) then clears total_amount, Dr investor_project_fund / Cr cash/bank."]
   payment_id uuid [note: "Logical reference to payment.payments.id. Cross-module FK intentionally omitted. Validated through the Payment module contract."]
   paid_on date
   cancelled_at bigint
@@ -6244,6 +6244,7 @@ Table investor.reports {
   period_year integer [not null, note: "Calendar year the summary covers."]
   revenue bigint [not null, default: 0, note: "Copied from the profit and loss when the owner prepares it (IDR minor units)."]
   profit_after_tax bigint [not null, default: 0]
+  profit_shared bigint [not null, default: 0, note: "ERP-0254 (R-8 minimal): profit shared with the capital investors in the year, the payable_amount of the approved or paid profit-sharing periods that start in period_year (IDR minor units)."]
   summary text [note: "The owner's narrative."]
   status text [not null, default: 'draft', note: "draft -> published (visible in the portal) -> withdrawn."]
   published_by text [note: "Logical reference to auth.users.id."]
@@ -6261,6 +6262,32 @@ Table investor.reports {
     `status IN ('draft', 'published', 'withdrawn')`
     `period_year BETWEEN 2000 AND 2999`
     `status <> 'published' OR published_at IS NOT NULL`
+    `profit_shared >= 0`
+  }
+}
+
+Table investor.trusted_devices {
+  id uuid [pk, default: `uuidv7()`]
+  investor_id uuid [not null]
+  token_hash text [not null, note: "SHA-256 of the random device token kept in the signed, httpOnly device cookie of apps/web-investor; the raw token is never stored."]
+  label varchar(200) [note: "Readable device description from the user agent, shown in the portal profile."]
+  verified_at bigint [not null, note: "When the investor entered the emailed code on this device."]
+  last_used_at bigint
+  expires_at bigint [not null, note: "verified_at + 30 days (ERP-0254 grill Q17)."]
+  revoked_at bigint
+  revoke_reason text [note: "investor (revoked in the profile), password_changed (password changed or reset: every device revoked) or deactivated (the owner deactivated the investor)."]
+  created_at bigint [not null]
+  updated_at bigint [not null]
+  deleted_at bigint
+  Note: "ERP-0254 (IV-9, grill Q16 option b): devices an investor verified with an emailed one-time code. The investor-portal guard serves no portal data until the device cookie matches a live, unexpired, unrevoked row of the session's investor. The code itself lives in Redis (5 minutes, hashed), not here. Owned by the investor module, so the auth schema is untouched."
+  Indexes {
+    token_hash [unique, name: 'trusted_devices_token_hash_uq', note: 'WHERE deleted_at IS NULL']
+    investor_id [name: 'trusted_devices_investor_id_idx']
+  }
+  Checks {
+    `expires_at > verified_at`
+    `revoke_reason IS NULL OR revoke_reason IN ('investor', 'password_changed', 'deactivated')`
+    `revoked_at IS NULL OR revoke_reason IS NOT NULL`
   }
 }
 
@@ -6293,6 +6320,7 @@ Ref: investor.profit_sharing_lines.agreement_id > investor.agreements.id [delete
 Ref: investor.project_fund_settlements.agreement_id > investor.agreements.id [delete: restrict]
 Ref: investor.project_fund_settlements.investor_id > investor.investors.id [delete: restrict]
 Ref: investor.project_fund_settlements.period_id > investor.profit_sharing_periods.id [delete: restrict]
+Ref: investor.trusted_devices.investor_id > investor.investors.id [delete: restrict]
 
 // ---------------------------------------------------------------------------
 // MODULE: Document  (schema: document). Registry + issuance: business documents

@@ -389,6 +389,14 @@ export class ProjectRepository implements IProjectRepository {
 			.orderBy(desc(costs.costDate), desc(costs.id));
 	}
 
+	async costTotal(projectId: string): Promise<number> {
+		const [row] = await this.database
+			.select({ total: sql<string>`coalesce(sum(${costs.amount}), 0)` })
+			.from(costs)
+			.where(and(eq(costs.projectId, projectId), isNull(costs.deletedAt), isNull(costs.voidedAt)));
+		return Number(row?.total ?? 0);
+	}
+
 	async addCost(data: Parameters<IProjectRepository['addCost']>[0], tx?: unknown) {
 		const now = new Date();
 		const [row] = await ((tx as TTx | undefined) ?? this.database)

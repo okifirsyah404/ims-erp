@@ -26,6 +26,7 @@ import {
 	warehouseGuard,
 } from '@authorization/elysia-auth';
 import { employeePortalGuard } from '@authorization/employee-portal-guard';
+import { investorPortalGuard } from '@authorization/investor-portal-guard';
 import { portalGuard } from '@authorization/portal-auth';
 import { type ApiKey, resolveLanguage, translator } from '@providers/i18n/translator';
 import { toErrorResponse } from './errors';
@@ -45,7 +46,9 @@ export type TGuardSet =
 	/** Application admin, or an organization member holding the permission (code numbering). */
 	| 'admin-or-erp'
 	/** Employee portal: session + an employee record in the active organization. */
-	| 'employee-portal';
+	| 'employee-portal'
+	/** Investor portal (ERP-0254): session + app role `investor` + active investor + trusted device. */
+	| 'investor-portal';
 
 /** Options describing one module's plugin. */
 export type TDomainPluginOptions = {
@@ -277,6 +280,7 @@ export function domainPlugin(
 	if (guards === 'portal') app = app.use(portalGuard());
 	if (guards === 'admin-or-erp') app = app.use(adminOrErpGuard());
 	if (guards === 'employee-portal') app = app.use(employeePortalGuard());
+	if (guards === 'investor-portal') app = app.use(investorPortalGuard());
 
 	return app.onError({ as: 'local' }, async (ctx) => {
 		const { code, error, set } = ctx;

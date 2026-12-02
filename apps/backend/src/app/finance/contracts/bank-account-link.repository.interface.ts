@@ -16,4 +16,6 @@ export interface IBankAccountLinkRepository {
 		tx?: TTx,
 	): Promise<TBankAccountLinkSelect>;
 	deactivateBankAccountLink(organizationId: string, cashBankAccountId: string): Promise<void>;
+	/** ERP-0254: GL account ids linked to the organization's cash/bank accounts (live links). */
+	linkedChartOfAccountIds(organizationId: string): Promise<string[]>;
 }

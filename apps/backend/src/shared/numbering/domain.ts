@@ -88,6 +88,9 @@ export const CODE_TYPES_BY_SCHEMA = {
 	ticket: ['ticket'],
 	human_resource: ['employee'],
 	document: ['document'],
+	// ADR-0033 (M11, ERP-0254): investors, their agreements, money movements,
+	// profit-sharing periods, project-fund settlements and the yearly reports.
+	investor: ['investor', 'agreement', 'fund_transaction', 'profit_sharing_period', 'project_fund_settlement', 'report'],
 } as const;
 
 /** Every code type, flattened (for enums such as the document registry's documentType). */
@@ -148,6 +151,12 @@ export const CODE_TYPE_CODES: Record<CodeType, string> = {
 	ticket: 'TKT',
 	employee: 'EMP',
 	document: 'DOC',
+	investor: 'IVS',
+	agreement: 'IVA',
+	fund_transaction: 'IVF',
+	profit_sharing_period: 'IVP',
+	project_fund_settlement: 'IVT',
+	report: 'IVR',
 };
 
 export const DEFAULT_PATTERN = '{SEQ:4}/{TYPE}/{COMPANY}/{MM_ROMAN}/{YY}';
@@ -189,6 +198,13 @@ const FIXED_PATTERNS: Partial<
 	supplier_company: { pattern: '{TYPE}-{SEQ:5}', reset: 'never' },
 	lead_reference: { pattern: '{TYPE}-{YYYY}-{SEQ:5}', reset: 'yearly' },
 	employee: { pattern: '{TYPE}-{SEQ:5}', reset: 'never' },
+	// ADR-0033: investor codes fit varchar(32) (`IVS-00001`, `IVF-2026-00001`).
+	investor: { pattern: '{TYPE}-{SEQ:5}', reset: 'never' },
+	agreement: { pattern: '{TYPE}-{YYYY}-{SEQ:5}', reset: 'yearly' },
+	fund_transaction: { pattern: '{TYPE}-{YYYY}-{SEQ:5}', reset: 'yearly' },
+	profit_sharing_period: { pattern: '{TYPE}-{YYYY}-{SEQ:3}', reset: 'yearly' },
+	project_fund_settlement: { pattern: '{TYPE}-{YYYY}-{SEQ:5}', reset: 'yearly' },
+	report: { pattern: '{TYPE}-{YYYY}-{SEQ:3}', reset: 'yearly' },
 };
 
 /**
@@ -209,6 +225,13 @@ export const CODE_MAX_LENGTH: Partial<Record<CodeType, number>> = {
 	// (varchar(32)) as well; `001/SG-GARANSI/IMS-CUS00001/2026` is exactly 32,
 	// so a longer company code or a sequence above 999 must be refused here.
 	warranty: 32,
+	// ADR-0033: every investor code column is varchar(32).
+	investor: 32,
+	agreement: 32,
+	fund_transaction: 32,
+	profit_sharing_period: 32,
+	project_fund_settlement: 32,
+	report: 32,
 };
 
 /** Default pattern per code type (used until the owner overrides it). */

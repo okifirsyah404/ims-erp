@@ -61,6 +61,14 @@ export class BankAccountLinkRepository implements IBankAccountLinkRepository {
 		return created;
 	}
 
+	async linkedChartOfAccountIds(organizationId: string): Promise<string[]> {
+		const rows = await this.database
+			.selectDistinct({ id: bankAccountLinks.chartOfAccountId })
+			.from(bankAccountLinks)
+			.where(and(eq(bankAccountLinks.organizationId, organizationId), isNull(bankAccountLinks.deletedAt)));
+		return rows.map((row) => row.id as string);
+	}
+
 	async deactivateBankAccountLink(organizationId: string, cashBankAccountId: string): Promise<void> {
 		await this.database
 			.update(bankAccountLinks)

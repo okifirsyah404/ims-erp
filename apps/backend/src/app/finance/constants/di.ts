@@ -1,5 +1,6 @@
 import type { FinanceOpeningImportService } from '../services/opening-import.service';
 import type { ExportedProfitService } from '../services/exported-profit.service';
+import type { ExportedCashPositionService } from '../services/exported-cash-position.service';
 import type { ManagementPackService } from '../services/management-pack.service';
 import type { RatioService } from '../services/ratio.service';
 import type { ICashForecastRepository } from '../contracts/cash-forecast.contract';
@@ -22,6 +23,7 @@ import type { PayrollLedgerService } from '../services/payroll-ledger.service';
 import type { ReceivableExportService } from '../services/receivable-export.service';
 import type { FinancialReportExportService } from '../services/financial-report-export.service';
 import type { FreelanceWageLedgerService } from '../services/freelance-wage-ledger.service';
+import type { InvestorLedgerService } from '../services/investor-ledger.service';
 /**
  * DI tokens for the accounting module (tax + ledger slices).
  *
@@ -208,6 +210,9 @@ export const PAYROLL_LEDGER_SERVICE_TOKEN: InjectionToken<PayrollLedgerService> 
 /** The freelance wage accrual posted by Human Resource (M09-18). */
 export const FREELANCE_WAGE_LEDGER_SERVICE_TOKEN: InjectionToken<FreelanceWageLedgerService> = Symbol('FREELANCE_WAGE_LEDGER_SERVICE');
 
+/** The investor receipts and accruals posted by the Investor module (ERP-0254). */
+export const INVESTOR_LEDGER_SERVICE_TOKEN: InjectionToken<InvestorLedgerService> = Symbol('INVESTOR_LEDGER_SERVICE');
+
 /** Sub-ledger opening balances (ERP-0142). */
 export const OPENING_SUBLEDGER_REPOSITORY_TOKEN: InjectionToken<IOpeningSubledgerRepository> = Symbol('OPENING_SUBLEDGER_REPOSITORY');
 export const OPENING_SUBLEDGER_SERVICE_TOKEN: InjectionToken<OpeningSubledgerService> = Symbol('OPENING_SUBLEDGER_SERVICE');
@@ -251,3 +256,8 @@ export const MANAGEMENT_PACK_SERVICE_TOKEN: InjectionToken<ManagementPackService
 
 /** Closed-period profit contract for other modules (ERP-0153, M11). */
 export const EXPORTED_PROFIT_SERVICE_TOKEN: InjectionToken<ExportedProfitService> = Symbol('EXPORTED_PROFIT_SERVICE');
+
+/** Cash/bank ledger balance on a date for other modules (ERP-0254, investor profit sharing). */
+export const EXPORTED_CASH_POSITION_SERVICE_TOKEN: InjectionToken<ExportedCashPositionService> = Symbol(
+	'EXPORTED_CASH_POSITION_SERVICE',
+);

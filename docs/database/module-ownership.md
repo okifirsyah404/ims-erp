@@ -60,8 +60,8 @@ printed `parsed: 227 tables, 187 refs`.
 | 18 | Notification | `notification` | 2 | 1 |
 | 19 | Audit | `audit` | 1 | 0 |
 | 20 | Automation | `automation` | 4 | 2 |
-| 21 | Investor | `investor` | 10 | 11 |
-| | **Total** | **21 schemas** | **227** | **187** |
+| 21 | Investor | `investor` | 11 | 12 |
+| | **Total** | **21 schemas** | **228** | **188** |
 
 The `webhook` module (ADR-0024 Q38) has **no schema and no tables**: it owns
 the inbound provider HTTP edge and hands every call to `payment` or
@@ -250,8 +250,14 @@ no central code-number module.
   `travelMealAllowance(organizationId)`, the in-town / out-of-town daily meal
   allowance from `travel_settings` for B-48); `ExportedProfitService.closedPeriodProfit(organizationId, year,
   month)` (ERP-0153, `EXPORTED_PROFIT_SERVICE_TOKEN`): profit before and
-  after income tax of a `locked` period only, for a future M11 profit-sharing
-  module (finance keeps no investor data); `ExportedJournalService` (tax
+  after income tax of a `locked` period only, for the M11 profit-sharing
+  module (finance keeps no investor data), plus `monthLockState` (ERP-0254)
+  for the period picker; `ExportedCashPositionService.cashBankLedgerBalanceAt(organizationId, date)`
+  (ERP-0254): GL balance of the accounts linked to cash/bank accounts at a
+  date, for the profit-sharing cash minimum (G10); `InvestorLedgerService`
+  (ERP-0254, `INVESTOR_LEDGER_SERVICE_TOKEN`): investor receipts through the
+  cash/bank service and the investor accruals (loan return, profit share,
+  project-fund share) plus their reversals; `ExportedJournalService` (tax
   recap) is not built yet.
 
 ### 12. Tax - `tax` (new, split from accounting)
@@ -278,6 +284,10 @@ no central code-number module.
   `requireExecuted`; M10-1: `countByWithholdingTaxIds(organizationId, taxIds)`,
   live payments per `withholding_tax_id` for the tax rate lock),
   `ExportedPaymentWebhookService` for the `webhook` module.
+- ERP-0254: allocation types `investor_withdrawal`, `investor_installment`,
+  `investor_profit_share` and `project_fund_settlement` are validated and
+  marked paid through the investor module's repository-only
+  `ExportedInvestorPayableService` (no payment → investor service cycle).
 
 ### 14. Project - `project` (was `projects`; absorbs leads, licensing, warranty)
 
@@ -288,7 +298,9 @@ no central code-number module.
   (applications, contracts, keys, activations, events, API keys).
 - **Contract**: project/lead/warranty reads through its services;
   `ProjectLookupService` (repository-only: `getProject`, `liveProjectOfOrder`,
-  `hasLiveProject`, `activeProjectOptions` - the inventory stock screens'
+  `hasLiveProject`, `projectMargin` - contract value, non-voided cost total
+  and margin of a project for the investor project-fund settlement, ERP-0254
+  (provisional rule R-3, reviewed by Dafrin), `activeProjectOptions` - the inventory stock screens'
   project picker, B-29; `verifiedSiteDays` - accepted site check-ins for
   HR's freelance pay recap, B-45; `tasksDoneBy` - project tasks done per
   assignee for HR's weekly/monthly work report, B-44; M09-18:
@@ -390,7 +402,8 @@ no central code-number module.
   (flat schedule), `profit_sharing_settings` (versioned global frequency, pool
   share, reserve, minimum cash), `profit_sharing_periods` and
   `profit_sharing_lines`, `project_fund_settlements`, `reports` (summary
-  published to the investor portal) and `code_numberings`.
+  published to the investor portal), `trusted_devices` (portal devices
+  verified with an emailed code, ERP-0254, IV-9) and `code_numberings`.
 - **Company-wide**: no `organization_id` (single organization, ADR-0031,
   grill G16). Finance keeps no investor data.
 - **Cross-module ids** (all nullable, ADR-0014): `investors.user_id` (portal
@@ -406,8 +419,14 @@ no central code-number module.
   profit base (locked months only), a project margin contract from `project`
   (M11-6, to be built by its owner), the payment contract for payouts, and the
   invitation pipeline (`auth.user_invitations.type = 'investor'`, M11-7).
-- **Contract**: none yet; M11-5 adds the investor services. M11-4 ships the
-  schema, the seed data and the pure `utils/loan-schedule.ts`.
+- **Contract** (ERP-0254): `ExportedInvestorPayableService` (repository-only,
+  for payment: payable amount and mark-paid of the four investor allocation
+  types) and `ExportedInvestorAccountService` (repository-only, for the user
+  module: link the portal login on an investor-invitation claim); the
+  investor device service is registered as the Better Auth password-change
+  listener and revokes the trusted devices on a password change or reset. HTTP: `/investors` (admin, `erp+session`) and
+  `/investors/portal/v1` (guard `investor-portal`: app role `investor`, active
+  investor row, trusted device).
 
 ### Not a schema: `webhook`
 

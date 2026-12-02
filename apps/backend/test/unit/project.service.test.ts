@@ -145,6 +145,8 @@ function fakeRepository(): IProjectRepository {
 			return Object.assign(evidence.find((file) => file.id === id)!, { deletedAt: new Date(), deletedBy: actor });
 		},
 		listCosts: async (projectId) => costs.filter((cost) => cost.projectId === projectId),
+		costTotal: async (projectId) =>
+			costs.filter((cost) => cost.projectId === projectId && !cost.voidedAt).reduce((sum, cost) => sum + cost.amount, 0),
 		async addCost(data) {
 			const cost = { ...data, id: crypto.randomUUID(), voidedAt: null } as TCostSelect;
 			costs.push(cost);
@@ -416,6 +418,36 @@ describe('projects', () => {
 		expect((await service.get(pm, project.id)).costs).toMatchObject({ directTotal: 0 });
 		// The cost form cannot pick the labor category.
 		expect(costBodySchema.safeParse({ costDate: '2026-11-12', amount: '1000', description: 'Upah', category: 'labor' }).success).toBe(false);
+	});
+
+	test('ERP-0254: projectMargin is the contract value minus the non-voided costs, with the status', async () => {
+		const project = await createProject();
+		Object.assign(project, { contractValue: 10_000_000_00 });
+		const lookup = new ProjectLookupService(fakeRepository());
+		await lookup.recordLaborCosts(
+			[
+				{ projectId: project.id, employeeId: EMP_BUDI, costDate: '2026-11-30', amount: 3_000_000_00, description: 'Upah', journalEntryId: 'je-a', actorUserId: 'bella' },
+				{ projectId: project.id, employeeId: EMP_BUDI, costDate: '2026-11-30', amount: 1_000_000_00, description: 'Upah', journalEntryId: 'je-b', actorUserId: 'bella' },
+			],
+			{},
+		);
+		await lookup.voidLaborCosts('je-b', 'bella', 'Salah', {});
+		expect(await lookup.projectMargin(project.id)).toEqual({
+			projectId: project.id,
+			code: project.code,
+			title: project.title,
+			status: 'active',
+			contractValue: 10_000_000_00,
+			projectCost: 3_000_000_00,
+			margin: 7_000_000_00,
+		});
+		// Costs above the contract value: a negative margin (the investor share is then 0).
+		await lookup.recordLaborCosts(
+			[{ projectId: project.id, employeeId: EMP_BUDI, costDate: '2026-11-30', amount: 8_000_000_00, description: 'Upah', journalEntryId: 'je-c', actorUserId: 'bella' }],
+			{},
+		);
+		expect(await lookup.projectMargin(project.id)).toMatchObject({ projectCost: 11_000_000_00, margin: -1_000_000_00 });
+		expect(await lookup.projectMargin('0190a1b2-0000-7000-8000-00000000ffff')).toBeNull();
 	});
 
 	test('M09-19: travel costs from an approved settlement or claim are per person, carry the finance journal and are not voidable here', async () => {

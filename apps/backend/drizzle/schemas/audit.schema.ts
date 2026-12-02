@@ -163,6 +163,45 @@ export const AUDIT_ACTIONS = [
 	// --- M09-16 (KF-K2, ERP-0230): a wrong manual cash/bank movement
 	// cancelled with a reason (mirrored journal, balance restored). ---
 	'cash_bank_transaction.reversed',
+	// --- ERP-0254 (M11, ADR-0033): investors, agreements, money movements and
+	// payouts. Owner decisions on portal requests carry meta.self_approved
+	// when the owner decides a request they entered. ---
+	'investor.created',
+	'investor.updated',
+	'investor.deactivated',
+	'investor.activated',
+	'investor.invited',
+	'investor.invitation_cancelled',
+	'investor_agreement.created',
+	'investor_agreement.activated',
+	'investor_agreement.cancelled',
+	'investor_fund.created',
+	'investor_fund.received',
+	'investor_fund.approved',
+	'investor_fund.rejected',
+	'investor_fund.cancelled',
+	'investor_fund.paid',
+	'loan_installment.paid',
+	'investor_export.performed',
+	// IV-9: a device trusted with an emailed code, or revoked by the investor.
+	'investor_device.verified',
+	'investor_device.revoked',
+	// --- ERP-0254 part B2: profit sharing, project-fund settlements and the
+	// yearly investor reports (vocabulary only, no DDL: `action` is text). ---
+	'profit_sharing_settings.updated',
+	'profit_sharing_period.calculated',
+	'profit_sharing_period.approved',
+	'profit_sharing_period.published',
+	'profit_sharing_period.cancelled',
+	'profit_sharing_line.paid',
+	'project_fund_settlement.created',
+	'project_fund_settlement.approved',
+	'project_fund_settlement.cancelled',
+	'project_fund_settlement.paid',
+	'investor_report.created',
+	'investor_report.updated',
+	'investor_report.published',
+	'investor_report.withdrawn',
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 

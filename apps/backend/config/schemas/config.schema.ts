@@ -30,6 +30,11 @@ export const AppConfigSchema = z.object({
 	 * portal's "set your password" links point; trusted by Better Auth.
 	 */
 	portalUrl: z.url().nullish(),
+	/**
+	 * Base URL of the investor portal (apps/web-investor, ERP-0254) — where
+	 * investor invitation links point (`<url>/invite/<token>`).
+	 */
+	investorWebUrl: z.url().nullish(),
 	logLevel: z.enum(['debug', 'info', 'warn', 'error']).nullish(),
 	/** CORS allowlist loaded from the gitignored `cors.json` file. */
 	corsOrigins: z.array(z.string()).nullish(),
@@ -138,6 +143,8 @@ export const SchedulerConfigSchema = z.object({
 	/** ERP-0120: daily payroll draft tick (Asia/Jakarta); the tick checks the configured payday. */
 	payrollCron: z.string().min(1),
 	workReportReminderCron: z.string().min(1),
+	/** ERP-0254: daily investor installment reminders, H-7 and H-0 (Asia/Jakarta). */
+	investorInstallmentDueCron: z.string().min(1),
 	/** Guest PII is nulled this many months after `closed_at`. */
 	guestPiiRetentionMonths: z.number().int().min(1),
 	/** Cron for the read-notification prune; daily by default. */

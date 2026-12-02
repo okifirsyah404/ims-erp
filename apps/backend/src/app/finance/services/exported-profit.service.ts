@@ -51,6 +51,17 @@ export class ExportedProfitService {
 	) {}
 
 	/**
+	 * Closing state of a month without computing its profit (ERP-0254: the
+	 * profit-sharing periods show which months are locked yet): `missing`
+	 * when the month has no accounting period.
+	 */
+	async monthLockState(organizationId: string, periodYear: number, periodMonth: number): Promise<'open' | 'closed' | 'locked' | 'missing'> {
+		const period = await this.periods.findPeriodByMonth(organizationId, periodYear, periodMonth);
+		if (!period) return 'missing';
+		return period.status === 'locked' ? 'locked' : period.status === 'closed' ? 'closed' : 'open';
+	}
+
+	/**
 	 * Profit before and after tax of a locked month.
 	 *
 	 * @throws PeriodNotFoundError when the month has no accounting period.
