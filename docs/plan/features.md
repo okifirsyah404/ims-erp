@@ -1679,7 +1679,10 @@ Validation, toast and cache invalidation unchanged. Implemented; browser: dialog
   `@ims-erp/ui` with login like web-employee, emailed device code (IV-9),
   one-page dashboard, requests, reports, profile, PDF/Excel export, deploy
   files. Evidence: progress 2026-12-02 (ERP-0254) — tests 9/9 green, throwaway
-  DB migrate + seed twice; browser UAT not run.
+  DB migrate + seed twice; browser UAT not run. Merged in PR #265; M11-5
+  browser UAT all Valid 2026-12-03 (register, loan schedule, requests,
+  installment payment, roles; the finance dashboard card no longer links the
+  owner's request queue).
 
 ### planned
 - Data permissions beyond the investor portal — T30, ERP-0023. Evidence: none.

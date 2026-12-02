@@ -55,6 +55,8 @@ belum Valid semua) · ✅ Selesai (sudah di `main` dan UAT Valid semua) ·
 Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 2026-11-29 dari riwayat merge dan file `uat/`.
 
+**Ringkasan 2026-12-03 (UAT browser M11-5):** ✅ 31 dari 48 · 🧪 0 · 🔄 6 · ⬜ 10 · ❌ 1. M11-5 ✅: tambah investor dengan modal awal, pinjaman dengan pratinjau 12 angsuran, setujui/tolak request, Bella membayar angsuran dengan jurnal, dan hak akses Keuangan/SDM dilihat di browser; M11-5-F4 (tautan request di kartu dasbor Keuangan) diperbaiki.
+
 **Ringkasan 2026-12-03 (UAT browser M09-19):** ✅ 30 dari 48 · 🧪 0 · 🔄 7 · ⬜ 10 · ❌ 1. M09-19 ✅: Pengaturan → Perjalanan (simpan, hak akses), klaim perjalanan Fahri dari portal dengan nota dan alasan melebihi batas, persetujuan Aqim dengan peringatan, dan biaya proyek per orang dilihat di browser.
 
 **Ringkasan 2026-12-03 (UAT browser M10-3):** ✅ 29 dari 48 · 🧪 0 · 🔄 8 · ⬜ 10 · ❌ 1. M10-3 ✅: masa Bupot mengikuti tanggal transaksi, koreksi masa manual tidak tertimpa, ubah tanggal menurunkan masa ulang, XML bukti potong per masa, teks bantuan id/en dilihat di browser.
@@ -183,7 +185,7 @@ Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 | 35 | [PH-IMPOR](#ph-impor-impor-data-awal-modul-oki-tinggi-l-12-nm-1-nm-2) | Impor data awal (bagian Oki) | Tinggi | Dafrin: P7-6, P7-3 | ✅ #247 (ERP-0239), #248 (ERP-0240) · [UAT](uat/PH-IMPOR.md) |
 | 34 | [PH-LAPHARIAN](#ph-lapharian-portal-laporan-harian-tinggi-b-44-dafrin--oki) | Portal: laporan harian (layar) | Tinggi | Dafrin: B-44 | ✅ #246 (ERP-0238) · [UAT](uat/PH-LAPHARIAN.md) |
 | 36 | [M11-4](#m11-4-adr-dan-schema-investor-tinggi-iv-1) | ADR + schema investor | Tinggi | — (alur Pemilik 2/12; aturan margin dana proyek rinci pindah ke M11-6) | 🔄 `feat/erp-0248-m11-4-investor-schema` (ERP-0248) · [UAT](uat/M11-4.md) |
-| 37 | [M11-5](#m11-5-daftar-investor-dan-dana-tinggi-iv-2iv-4-iv-7-iv-8) | Daftar investor, dana, request dan penarikan | Tinggi | M11-4, P7-1 | 🔄 `feat/erp-0254-m11-investor-portal` (ERP-0254) · [UAT](uat/M11-5.md) |
+| 37 | [M11-5](#m11-5-daftar-investor-dan-dana-tinggi-iv-2iv-4-iv-7-iv-8) | Daftar investor, dana, request dan penarikan | Tinggi | M11-4, P7-1 | ✅ #265, #267 (ERP-0254, ERP-0256); F4 `docs/uat-browser-oki-2026-12-03-b` · [UAT](uat/M11-5.md) |
 | 38 | [M11-6](#m11-6-bagi-hasil-tahunan-tinggi-iv-5) | Bagi hasil per periode (frekuensi global) | Tinggi | M11-5; Aqim: margin dana proyek (IV-16); Dafrin: kontrak margin proyek | 🔄 `feat/erp-0254-m11-investor-portal` (ERP-0254, aturan margin sementara) · [UAT](uat/M11-6.md) |
 | 39 | [M11-7](#m11-7-portal-investor-tinggi-iv-6-iv-9-iv-10) | Portal investor | Tinggi | M11-5, M11-6, P7-7 | 🔄 `feat/erp-0254-m11-investor-portal` (ERP-0254) · [UAT](uat/M11-7.md) |
 | 40 | [X-13](#x-13-backup-harian-dan-panduan-deploy-tinggi-nm-3-nm-10-l-13) | Backup harian + panduan deploy | Tinggi | P7-7; Aqim: akses server, lokasi backup | ⬜ |
@@ -2154,16 +2156,16 @@ Laporkan hanya: file yang diubah dan hasil test.
   4. Role selain Pemilik/Keuangan tidak bisa membuka `/finance/investors`.
 - **Bergantung pada:** M11-4, P7-1.
 
-**Progres:** 🔄 Dikerjakan (`feat/erp-0254-m11-investor-portal`, ERP-0254, satu PR dengan M11-6 dan M11-7 sesuai grill Q3); [`uat/M11-5.md`](uat/M11-5.md) langkah otomatis Valid, layar belum dijalankan (tanpa UAT browser atas permintaan pengguna).
+**Progres:** ✅ Selesai · PR #265 (ERP-0254) dan #267 (ERP-0256) di `main`; [`uat/M11-5.md`](uat/M11-5.md) Valid semua (test + database, lalu UAT browser 2026-12-03); M11-5-F4 (tautan request di kartu dasbor hanya untuk Pemilik) diperbaiki di `docs/uat-browser-oki-2026-12-03-b`. Butir O1, O2, O4 tetap terbuka (konfirmasi Bella/Aqim, opsional).
 
 - [x] Gate 1/2 dijalankan (grill Q1–Q29, ADR-0033 bagian "Implementation decisions")
 - [x] Kode + test sesuai "File yang diubah" (nama file mengikuti rencana `rencana-m11-investor.md`)
 - [x] Locale `en`/`id` + teks bantuan RF-28–RF-34
 - [x] Seeder diperbarui dan dijalankan dua kali (A-10)
 - [x] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` OK)
-- [ ] UAT [`uat/M11-5.md`](uat/M11-5.md) Valid semua, perbaikan tertutup (layar menunggu UAT browser; butir O1–O4)
+- [x] UAT [`uat/M11-5.md`](uat/M11-5.md) Valid semua, perbaikan tertutup (browser 2026-12-03, M11-5-F4 ditutup; butir O1, O2, O4 bukan langkah UAT)
 - [x] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
-- [ ] PR di-merge ke `main`: #…
+- [x] PR di-merge ke `main`: #265, #267
 
 **Prompt AI (salin):**
 

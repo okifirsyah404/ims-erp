@@ -4014,3 +4014,12 @@ pakai, atas arahan Oki). Satu commit per tugas yang lolos.
   proyek memuat Akomodasi Fahri tanpa tombol Batalkan. Bella hanya bisa
   melihat pengaturan, Bilal tidak punya menu. Pertanggungjawaban kasbon tidak
   dikirim dari portal (kasbon seed belum cair); form-nya sama dengan klaim.
+- **M11-5 ✅** Aqim menambah investor uji dengan modal awal Rp 100 jt
+  (jurnal langsung), membuat pinjaman Rp 100 jt 10% dengan pratinjau 12
+  angsuran lalu mencatat dananya, menyetujui request tambah modal Budi (modal
+  jadi Rp 600 jt); tolak request wajib alasan. Karena angsuran Budi berikutnya
+  baru jatuh tempo 15/1/2027, dibuat pinjaman uji jatuh tempo 20/12 dan Bella
+  membayar angsuran 1 dari Pembayaran Investor (jurnal 8-4000 / 2-2200).
+  **M11-5-F4** diperbaiki: kartu Investor di dasbor Bella menautkan "Request
+  menunggu" ke halaman yang tidak boleh dibukanya; kini hanya Pemilik yang
+  mendapat tautan. SDM tidak melihat menu/kartu Investor.

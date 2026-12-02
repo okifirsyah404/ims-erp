@@ -76,6 +76,25 @@ Seed dev accounts (`<role>123456`). `docs/database/` reviewed and unchanged
   seeded advances are not disbursed on the dev database); it shares
   `TravelLinesForm` with the claim. No code change.
 
+- M11-5 (ERP-0254): browser UAT steps 1-4 Valid, so the UAT is all Valid.
+  Aqim: new investor `IVS-00001` with Rp 100,000,000 initial capital
+  (invitation unticked), loan `IVA-2026-00002` Rp 100,000,000 at 10% with a
+  12-row preview (total Rp 110,000,000), saved as draft, funds received →
+  active with 12 scheduled installments; request reject needs a reason;
+  `IVF-SEED-002` top-up approved (Budi capital 600,000,000). Budi's next
+  installment is due 2027-01-15 (outside the 30-day payables window), so a
+  test loan `IVA-2026-00003` (Rp 12,000,000, first due 2026-12-20) was
+  created and activated through the same API, and `IVF-SEED-003` withdrawal
+  approved; Bella paid installment #1 from Investor payments → `paid`,
+  journal `0021/JE/DEV/XII/26` D 8-4000 / K 2-2200 10,000,000 sen. Roles:
+  Bella has no Add investor, `/finance/investors/requests` redirects, POST
+  `/investors` 403; HR no menu/card, GET `/investors` 403. **M11-5-F4
+  fixed:** `investor-dashboard-card.tsx` linked "Request menunggu" for
+  finance to a page they cannot open; the link now needs
+  `capital_deposit.verify` (seen: Bella no link, Aqim link).
+  `bunx tsc -p tsconfig.app.json --noEmit` exit 0; web-admin `bun test`
+  306/0; `bunx oxlint` on the file exit 0.
+
 ## 2026-12-02 - dependabot PR #266: re-patch `@unplugin-pwa/core` 0.0.10 for Bun (ERP-0107)
 
 `Docker Build Web Customer Portal` failed on PR #266 (workspace minor/patch

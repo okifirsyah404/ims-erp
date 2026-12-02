@@ -7,6 +7,7 @@ import { Badge } from '@ims-erp/ui/components/badge';
 import { QueryBody, Widget } from '@/components/dashboard/dashboard-shared';
 import { formatIdr } from '@/lib/format';
 import { investorSummaryQueryOptions } from '@/lib/investor-api';
+import { usePermission } from '@/lib/use-permission';
 
 /** One figure with its definition (i) and, when it has one, a link to the list behind it (RF-33). */
 function Line({ label, hint, value, to, alert }: { label: string; hint: string; value: string; to?: string; alert?: boolean }) {
@@ -35,6 +36,8 @@ function Line({ label, hint, value, to, alert }: { label: string; hint: string; 
 export function InvestorDashboardCard({ organizationId }: { organizationId: string }) {
 	const { t } = useTranslation(['finance']);
 	const query = useQuery({ ...investorSummaryQueryOptions(), enabled: organizationId !== '' });
+	// M11-5-F4: finance sees the count but cannot open the owner's request queue.
+	const canDecideRequests = usePermission('capital_deposit.verify');
 	const data = query.data;
 	return (
 		<Widget
@@ -56,7 +59,7 @@ export function InvestorDashboardCard({ organizationId }: { organizationId: stri
 					label={t('finance:investor.card.pendingRequests')}
 					hint={t('finance:investor.card.pendingRequestsHint')}
 					value={String(data?.pendingRequests ?? 0)}
-					to='/finance/investors/requests'
+					to={canDecideRequests ? '/finance/investors/requests' : undefined}
 					alert={(data?.pendingRequests ?? 0) > 0}
 				/>
 				<Line
