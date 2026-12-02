@@ -248,7 +248,7 @@ token tipe `investor`** (G19).
 2. **Masuk:** email/username + kata sandi; web-investor menolak akun tanpa
    app role `investor` atau tanpa baris investor aktif ("Akun ini bukan akun
    investor").
-3. **Perangkat baru (IV-9):** kode email 8 digit (`emailOTP` sudah ada,
+3. **Perangkat baru (IV-9), dibatalkan 2/12 (ERP-0256):** kode email 8 digit (`emailOTP` sudah ada,
    5 menit). Mekanisme "perangkat dipercaya" **diputuskan di grill PR 5**:
    (a) plugin `twoFactor` Better Auth dengan OTP email + `trustDevice`
    (butuh kolom/tabel `auth` baru, ditulis tangan, tanpa `auth:generate`), atau
@@ -331,7 +331,7 @@ tugas juga ada di bagian "Butir terbuka" file UAT
 | T-3 | Tinjauan kode `projectMargin` (modul project milik Dafrin) | Dafrin | Ditambahkan oleh PR ini dengan test di `project.service.test.ts` | `apps/backend/src/app/project/services/project-lookup.service.ts`, `repositories/project.repository.ts` |
 | T-4 (R-6) | Batal request dan batas penarikan | Aqim | Investor boleh batal selama Diajukan; tanpa batas selain saldo modal − penarikan yang masih Diajukan/Disetujui | `InvestorFundService` (`requestFromPortal`, `cancelByInvestor`) |
 | T-5 | Definisi kartu imbal hasil % di dasbor portal | Aqim | (bagi hasil periode terbit + imbal pinjaman dibayar + bagian dana proyek dibayar) ÷ total uang yang pernah diterima × 100; perubahan vs tahun lalu = imbal tahun ini dibanding tahun lalu, `null` bila tak ada dasar | `apps/backend/src/app/investor/utils/portal-figures.ts` |
-| T-6 (R-2) | Angka asli pengaturan bagi hasil | Aqim | Seed demo: kuartalan, pool 30%, cadangan 10%, kas minimum Rp 50.000.000 (diisi ulang Aqim lewat halaman Pengaturan bagi hasil) | data, bukan kode |
+| T-6 (R-2) | Angka asli pengaturan bagi hasil | Aqim | Seed demo: kuartalan, pool 30%, cadangan 20% (diubah 2/12, sama dengan seed), kas minimum Rp 50.000.000 (diisi ulang Aqim lewat halaman Pengaturan bagi hasil) | data, bukan kode |
 | T-7 (R-8) | Isi laporan ringkas tahunan | Aqim | Minimal: pendapatan, laba setelah pajak, bagi hasil tahun itu (`reports.profit_shared`), catatan Pemilik | `InvestorReportService` |
 | T-8 (R-5) | Domain portal investor di server uji/produksi | Aqim (X-7) | Env `INVESTOR_WEB_URL` (dev `http://localhost:5175`), masuk CORS dan `trustedOrigins`; compose memakai port 8082 | `.env` server, `cors.json` |
 | T-9 | Hak role Keuangan untuk laporan investor turun ke baca saja (sebelumnya buat/terbitkan/ekspor, P7-4) | Aqim | Mengikuti IV-6: terbitkan hanya Pemilik | `packages/common/src/authorization/erp-permissions.ts` (grant `finance`) |

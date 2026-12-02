@@ -231,8 +231,6 @@ const admin = {
 	'audit.actions.investor_fund.paid': 'Investor withdrawal paid',
 	'audit.actions.loan_installment.paid': 'Loan installment paid',
 	'audit.actions.investor_export.performed': 'Investor portal export downloaded',
-	'audit.actions.investor_device.verified': 'Investor portal device verified',
-	'audit.actions.investor_device.revoked': 'Investor portal device revoked',
 	'audit.targetType.investor': 'Investor',
 	'audit.targetType.investor_agreement': 'Investor agreement',
 	'audit.targetType.investor_fund_transaction': 'Investor fund transaction',

@@ -11,9 +11,8 @@ password, no Google) the `_authed` guard calls `GET /investors/portal/v1/me/stat
 
 - 401/403 (no app role `investor`, or no live active `investor.investors` row)
   → the session is signed out and `/login?error=portal-denied` explains why;
-- `deviceVerified: false` → `/verify-device` (IV-9): "Kirim kode" emails an
-  8-digit code, the code sets a signed device cookie trusted for 30 days, then
-  the investor returns to the page they asked for.
+- otherwise the dashboard opens. There is no device verification: the owner
+  dropped IV-9's device code on 2026-12-02 (ERP-0256).
 
 The backend `investor-portal` guard enforces the same rules on every route.
 
@@ -24,9 +23,8 @@ The backend `investor-portal` guard enforces the same rules on every route.
 | `/` | Dasbor: cards, charts, profit sharing with the calculation steps, loans and installments, funded projects and settlements, published reports, deposit/withdrawal history, PDF/Excel export per year (`?year=`) |
 | `/requests` | Tambah modal (amount, transfer date, proof) and Penarikan (amount ≤ available); own requests with status, cancel while `submitted` |
 | `/reports` | Published yearly reports |
-| `/profile` | Contact data (read only), change password, trusted devices with revoke |
+| `/profile` | Opened from the header account menu (not in the sidebar). Laid out like web-admin's `/profiles`: profile card (photo, editable; name, username, email read only), contact data (read only), change password |
 | `/login`, `/forgot-password`, `/reset-password` | Better Auth sign-in and password reset |
-| `/verify-device` | Device verification code |
 | `/invite/$token` | Investor invitation claim (username + password + phone); refuses non-investor tokens |
 
 ## Backend endpoints
@@ -35,17 +33,16 @@ Every call and its assumed request/response type lives in one file,
 `src/lib/portal-api.ts`, so it can be reconciled with the backend contract.
 
 ```
-GET    /investors/portal/v1/me/status          # device-exempt access probe
-POST   /investors/portal/v1/device/challenge   # email the 8-digit code
-POST   /investors/portal/v1/device/verify      # { code, label? } → device cookie
+GET    /investors/portal/v1/me/status          # access probe of the route guard
+GET    /investors/portal/v1/me/account         # own login: name, username, email, photo
+POST   /investors/portal/v1/me/photo           # multipart `file` (resized to 512px first)
+DELETE /investors/portal/v1/me/photo
 GET    /investors/portal/v1/me
 GET    /investors/portal/v1/me/dashboard?year=YYYY
 GET    /investors/portal/v1/me/funds?page=&limit=
 POST   /investors/portal/v1/me/funds           # multipart: direction, amount, transferDate?, note?, proof?
 POST   /investors/portal/v1/me/funds/:id/cancel
 GET    /investors/portal/v1/me/reports
-GET    /investors/portal/v1/me/devices
-DELETE /investors/portal/v1/me/devices/:id
 GET    /investors/portal/v1/me/export.pdf?year=
 GET    /investors/portal/v1/me/export.xlsx?year=
 GET    /invitations/claim/:token               # public, shared with web-admin

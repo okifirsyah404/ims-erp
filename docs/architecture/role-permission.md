@@ -524,7 +524,7 @@ App roles live on `user.role` and grant **no** organization permission; they onl
 
 ## Endpoints
 
-944 routes across 23 modules, read from `apps/backend/src/app/*/controllers` and the shared code-numbering controller. 0 route(s) could not be resolved statically.
+943 routes across 23 modules, read from `apps/backend/src/app/*/controllers` and the shared code-numbering controller. 0 route(s) could not be resolved statically.
 
 Columns: **Guard** is the check the route opts into; **Requirement** is every `resource:action` it needs (ALL must pass);
 **Who** lists the organization roles whose grants satisfy it (`owner` holds every ERP statement except `warehouse:*`, which is app-admin-only).
@@ -1087,19 +1087,18 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | POST | `/investors/funds/:id/reject` | org member + permission | `capital_deposit:verify` | `owner` |
 | POST | `/investors/installments/:id/pay` | org member + permission | `capital_deposit:post` | `owner`, `finance` |
 | GET | `/investors/payables` | org member + permission | `capital_deposit:read` | `owner`, `finance` |
-| POST | `/investors/portal/v1/device/challenge` | investor portal session (no trusted device needed) | - | `investor` app role |
-| POST | `/investors/portal/v1/device/verify` | investor portal session (no trusted device needed) | - | `investor` app role |
-| GET | `/investors/portal/v1/me` | investor portal session + trusted device | - | `investor` app role |
-| GET | `/investors/portal/v1/me/dashboard` | investor portal session + trusted device | `investor_portal:read_commitment` `investor_portal:read_distribution` | `investor` app role (investor_portal:read_commitment, investor_portal:read_distribution) |
-| GET | `/investors/portal/v1/me/devices` | investor portal session + trusted device | - | `investor` app role |
-| DELETE | `/investors/portal/v1/me/devices/:id` | investor portal session + trusted device | - | `investor` app role |
-| GET | `/investors/portal/v1/me/export.pdf` | investor portal session + trusted device | `investor_portal:read_commitment` `investor_portal:read_distribution` | `investor` app role (investor_portal:read_commitment, investor_portal:read_distribution) |
-| GET | `/investors/portal/v1/me/export.xlsx` | investor portal session + trusted device | `investor_portal:read_commitment` `investor_portal:read_distribution` | `investor` app role (investor_portal:read_commitment, investor_portal:read_distribution) |
-| GET | `/investors/portal/v1/me/funds` | investor portal session + trusted device | `investor_portal:read_deposit` | `investor` app role (investor_portal:read_deposit) |
-| POST | `/investors/portal/v1/me/funds` | investor portal session + trusted device | - | `investor` app role |
-| POST | `/investors/portal/v1/me/funds/:id/cancel` | investor portal session + trusted device | `investor_portal:read_deposit` | `investor` app role (investor_portal:read_deposit) |
-| GET | `/investors/portal/v1/me/reports` | investor portal session + trusted device | `investor_portal:read_report` | `investor` app role (investor_portal:read_report) |
-| GET | `/investors/portal/v1/me/status` | investor portal session (no trusted device needed) | - | `investor` app role |
+| GET | `/investors/portal/v1/me` | investor portal session | - | `investor` app role |
+| GET | `/investors/portal/v1/me/account` | investor portal session | - | `investor` app role |
+| GET | `/investors/portal/v1/me/dashboard` | investor portal session | `investor_portal:read_commitment` `investor_portal:read_distribution` | `investor` app role (investor_portal:read_commitment, investor_portal:read_distribution) |
+| GET | `/investors/portal/v1/me/export.pdf` | investor portal session | `investor_portal:read_commitment` `investor_portal:read_distribution` | `investor` app role (investor_portal:read_commitment, investor_portal:read_distribution) |
+| GET | `/investors/portal/v1/me/export.xlsx` | investor portal session | `investor_portal:read_commitment` `investor_portal:read_distribution` | `investor` app role (investor_portal:read_commitment, investor_portal:read_distribution) |
+| GET | `/investors/portal/v1/me/funds` | investor portal session | `investor_portal:read_deposit` | `investor` app role (investor_portal:read_deposit) |
+| POST | `/investors/portal/v1/me/funds` | investor portal session | - | `investor` app role |
+| POST | `/investors/portal/v1/me/funds/:id/cancel` | investor portal session | `investor_portal:read_deposit` | `investor` app role (investor_portal:read_deposit) |
+| DELETE | `/investors/portal/v1/me/photo` | investor portal session | - | `investor` app role |
+| POST | `/investors/portal/v1/me/photo` | investor portal session | - | `investor` app role |
+| GET | `/investors/portal/v1/me/reports` | investor portal session | `investor_portal:read_report` | `investor` app role (investor_portal:read_report) |
+| GET | `/investors/portal/v1/me/status` | investor portal session | - | `investor` app role |
 | GET | `/investors/profit-sharing/lines` | org member + permission | `profit_distribution:read` | `owner`, `finance` |
 | POST | `/investors/profit-sharing/lines/:id/pay` | org member + permission | `profit_distribution:pay` | `owner`, `finance` |
 | GET | `/investors/profit-sharing/periods` | org member + permission | `profit_distribution:read` | `owner`, `finance` |

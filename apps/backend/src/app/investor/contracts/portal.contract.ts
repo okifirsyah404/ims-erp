@@ -29,21 +29,6 @@ const page = {
 	limit: z.coerce.number().int().min(1).max(100).default(20),
 };
 
-/** `POST /device/verify`. */
-export const deviceVerifySchema = z.object({
-	code: z
-		.string()
-		.trim()
-		.regex(/^\d{8}$/, 'Enter the 8-digit code'),
-	label: z
-		.string()
-		.trim()
-		.max(200)
-		.nullish()
-		.transform((value) => value || null),
-});
-export type TDeviceVerifyBody = z.output<typeof deviceVerifySchema>;
-
 /** `?year=` of the dashboard and the exports; defaults to the current Jakarta year. */
 export const portalYearQuerySchema = z.object({
 	year: z.coerce.number().int().min(2000).max(2999).optional(),
@@ -78,10 +63,19 @@ export const portalIdParamSchema = z.object({ id: z.uuid() });
 
 /* ------------------------------------------------------------------ views */
 
-/** `GET /me/status`: answered without a trusted device. */
+/** `GET /me/status`: the portal access probe of the route guard. */
 export type TPortalStatus = {
 	investor: { id: string; code: string; name: string };
-	deviceVerified: boolean;
+};
+
+/** `GET /me/account`: the caller's own login (the profile page header block). */
+export type TPortalAccount = {
+	name: string;
+	username: string | null;
+	email: string;
+	emailVerified: boolean;
+	/** Presigned URL of the profile photo, or null. */
+	image: string | null;
 };
 
 /** Headline figures of `/me` and `/me/dashboard`. */
@@ -261,14 +255,4 @@ export type TPortalDashboard = {
 	projects: TPortalProjectEntry[];
 	reports: TPortalReport[];
 	history: TPortalFund[];
-};
-
-/** `GET /me/devices` row: a live trusted device of the caller. */
-export type TTrustedDeviceView = {
-	id: string;
-	label: string | null;
-	verifiedAt: Date;
-	lastUsedAt: Date | null;
-	expiresAt: Date;
-	current: boolean;
 };

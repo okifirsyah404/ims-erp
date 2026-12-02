@@ -776,13 +776,14 @@ export const navSections: {
 				permission: 'payment_gateway.read',
 			},
 			// The document settings page carries no permission of its own (its
-			// values are edited per group), so it stays open like the settings
-			// section itself.
+			// values are edited per group), so it is open to every internal role.
+			// Not `open`: a login with no internal role (an investor or a portal
+			// account reaching web-admin) saw the entry and was refused (ERP-0256).
 			{
 				titleKey: 'item.documentSettings',
 				url: '/settings/documents',
 				icon: FileText,
-				open: true,
+				internalRole: true,
 			},
 			// ERP-0120: the payday and statutory settings are application-admin
 			// only; B-39: the owner (`payroll.approve`) sets the attendance

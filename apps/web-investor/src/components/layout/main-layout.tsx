@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Separator } from '@ims-erp/ui/components/separator';
 import { SidebarInset, SidebarProvider, SidebarTrigger } from '@ims-erp/ui/components/sidebar';
 import { InvestorBottomBar } from '@/components/sidebar/investor-bottom-bar';
-import { navItemFor } from '@/components/sidebar/investor-nav';
+import { pageTitleKeyFor } from '@/components/sidebar/investor-nav';
 import { InvestorSidebar } from '@/components/sidebar/investor-sidebar';
 import { NavUser } from '@/components/sidebar/nav-user';
 
@@ -15,7 +15,7 @@ import { NavUser } from '@/components/sidebar/nav-user';
 export default function MainLayout({ children }: React.ComponentProps<'div'>) {
 	const { t } = useTranslation('investor');
 	const pathname = useLocation({ select: (location) => location.pathname });
-	const current = navItemFor(pathname);
+	const titleKey = pageTitleKeyFor(pathname);
 
 	return (
 		<SidebarProvider>
@@ -27,7 +27,7 @@ export default function MainLayout({ children }: React.ComponentProps<'div'>) {
 					<div className='flex items-center gap-2 px-4'>
 						<SidebarTrigger className='-ml-1 hidden md:inline-flex' />
 						<Separator orientation='vertical' className='mr-2 hidden data-[orientation=vertical]:h-4 md:block' />
-						<h1 className='text-sm font-medium'>{t(current.titleKey)}</h1>
+						<h1 className='text-sm font-medium'>{t(titleKey)}</h1>
 					</div>
 					<div className='flex items-center gap-1 px-4'>
 						<NavUser />

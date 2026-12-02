@@ -6,34 +6,10 @@ import { AppError } from '@http/errors';
  * (401/403) are raised by `src/authorization/investor-portal-guard.ts`.
  */
 
-/** The emailed device code does not verify the device (IV-9, decision 14). */
-export class InvestorDeviceCodeError extends AppError {
-	private constructor(status: number, key: 'investor.device.codeInvalid' | 'investor.device.codeExpired', message: string, params?: Record<string, number>) {
-		super(status, key, message, params);
-	}
-
-	/** Wrong code; the challenge stays open with `attemptsLeft` tries. */
-	static invalid(attemptsLeft: number): InvestorDeviceCodeError {
-		return new InvestorDeviceCodeError(400, 'investor.device.codeInvalid', 'The code is not correct', { attemptsLeft });
-	}
-
-	/** No open challenge: never asked, expired after 5 minutes, verified, or 5 wrong attempts. */
-	static expired(): InvestorDeviceCodeError {
-		return new InvestorDeviceCodeError(400, 'investor.device.codeExpired', 'The code has expired or was used up');
-	}
-}
-
-/** A new code was asked for less than a minute after the previous one. */
-export class InvestorDeviceRateLimitError extends AppError {
-	constructor(seconds: number) {
-		super(429, 'investor.device.rateLimited', 'A code was just sent; wait before asking for another one', { seconds });
-	}
-}
-
-/** The trusted device is not one of the caller's live devices. */
-export class InvestorDeviceNotFoundError extends AppError {
-	constructor() {
-		super(404, 'investor.device.notFound', 'Trusted device not found');
+/** The profile photo is missing, not an image, or larger than 2 MB (`POST /me/photo`). */
+export class InvestorPhotoInvalidError extends AppError {
+	constructor(status: 400 | 413 | 415 = 415) {
+		super(status, 'investor.portal.photoInvalid', 'The photo must be an image up to 2 MB');
 	}
 }
 

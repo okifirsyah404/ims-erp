@@ -206,3 +206,29 @@ export function toUpdateInput(values: TInvestorFormValues, investor: TInvestorDe
 	}
 	return patch;
 }
+
+/** The `finance` key of the "next step" hint under the investor's name. */
+export type TInvestorNextStepKey =
+	| 'investor.detail.nextInactive'
+	| 'investor.detail.nextActive'
+	| 'investor.detail.nextFunds'
+	| 'investor.detail.nextInvite'
+	| 'investor.detail.nextClaim';
+
+/**
+ * Which next step the detail page suggests, from what the investor already
+ * has (ERP-0256: the hint used to ask for agreements and an invitation even
+ * when both were done).
+ *
+ * @returns null when nothing is left to set up
+ */
+export function investorNextStepKey(
+	investor: Pick<TInvestorDetail, 'status' | 'portalStatus' | 'capitalBalance' | 'loanOutstanding' | 'projectFundActive'>,
+): TInvestorNextStepKey | null {
+	if (investor.status !== 'active') return 'investor.detail.nextInactive';
+	const hasFunds = investor.capitalBalance > 0 || investor.loanOutstanding > 0 || investor.projectFundActive > 0;
+	if (!hasFunds) return investor.portalStatus === 'none' ? 'investor.detail.nextActive' : 'investor.detail.nextFunds';
+	if (investor.portalStatus === 'none') return 'investor.detail.nextInvite';
+	if (investor.portalStatus === 'invited') return 'investor.detail.nextClaim';
+	return null;
+}

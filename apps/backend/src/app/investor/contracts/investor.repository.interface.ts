@@ -13,7 +13,6 @@ import type {
 	TInvestorSelect,
 	TLoanInstallmentInsert,
 	TLoanInstallmentSelect,
-	TrustedDeviceRevokeReason,
 } from '@drizzle/schemas/investor.schema';
 import type { TTx } from '@drizzle/types';
 import type { TPaginationRequest, TPaginationResult } from '@ims-erp/common';
@@ -52,8 +51,6 @@ export interface IInvestorRepository {
 	paginate(request: TPaginationRequest & { search?: string; status?: InvestorStatus }): Promise<TPaginationResult<TInvestorSelect>>;
 	/** Money positions of the given investors, or of every live investor when `ids` is omitted. */
 	positions(ids?: string[], tx?: TTx): Promise<TInvestorPosition[]>;
-	/** Revokes every live trusted device of the investor (decision 4, IV-9); returns how many. */
-	revokeTrustedDevices(investorId: string, reason: TrustedDeviceRevokeReason, tx?: TTx): Promise<number>;
 }
 
 export type TAgreementRow = TAgreementSelect & { investorName: string; investorCode: string };

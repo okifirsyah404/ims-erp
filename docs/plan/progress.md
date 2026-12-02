@@ -45,6 +45,100 @@ Verified locally (Bun 1.4.4, Windows):
 - Docker image not built locally; CI re-runs `Docker Build Web Customer Portal` on push.
 - `docs/database/` reviewed, unchanged (dependency-only change). `features.md` unchanged (no status move).
 
+## 2026-12-02 - Investor portal without device verification, profile like web-admin, M11 browser UAT fixes (ERP-0256)
+
+**Scope.** Browser UAT of M11-5..M11-7 on the local dev stack (backend 3001,
+web-admin 5173, web-investor 5175, database `ims_erp_local`), then the owner's
+notes: (1) web-investor needs no device verification (IV-9's device step
+dropped), (2) Profil leaves the side nav, (3) the profile page is laid out like
+web-admin's `/profiles`, (4) fix the bugs found. ERP-0256, not ERP-0255:
+`rencana-m11-investor.md` T-10 proposes ERP-0255 for the M11-4 renumbering.
+Gate 1: `docs.dbml` module Investor, `module-ownership.md` (investor section),
+ADR-0033. Gate 2: manual grill (skill `grilling` not installed), G1-G7 in
+`docs/adjustment/5-pengerjaan/uat/ERP-0256.md`.
+
+**Local stack setup.** `ims_erp_local` was 3 migrations behind (no `investor`
+schema): `bun run drizzle:migrate` + `bun run drizzle:seed` (Budi ready, Sari
+invited). `apps/web-investor/.env` created from `.env.example` (git-ignored;
+without it the portal called `localhost:3000`). `.claude/launch.json` gained
+`web-investor`.
+
+**Changes.**
+- Device verification removed end to end: `docs.dbml` then Drizzle drop
+  `investor.trusted_devices`; migration
+  `20261202133446_erp0256_drop_investor_trusted_devices` (one statement,
+  `DROP TABLE "investor"."trusted_devices";`); guard `investor-portal` has no
+  device step (`device` option, `deviceId`, cookie helpers gone);
+  `InvestorDeviceService`, `TrustedDeviceRepository`,
+  `investor-device-cookie.ts`, routes `/device/challenge`, `/device/verify`,
+  `/me/devices`, `DELETE /me/devices/:id`, the device-code email template and
+  keys, audit actions `investor_device.verified|revoked`, the Better Auth
+  password-change listener port and plugin (their only listener revoked
+  devices); deactivating an investor still revokes the portal sessions.
+- New portal account surface: `InvestorPortalAccountService` (guard resolver
+  + own login through `ExportedUserService.accountDetail/setAvatar/clearAvatar`),
+  `GET /me/account`, `POST /me/photo` (2 MiB, sniffed image, WebP),
+  `DELETE /me/photo`; error `investor.portal.photoInvalid`.
+- web-investor: `/verify-device`, the trusted-devices card and the device
+  error redirect removed; Profil out of the sidebar and bottom bar (header
+  account menu only, header title still "Profil"); profile page = one column
+  like web-admin (profile card with click/drop photo and Save/Discard footer,
+  account identity read only; contact data card; password card); header
+  avatar from `GET /me/account` (presigned URL, not the raw session key).
+- Bugs from the browser UAT: (F1) a refused non-investor sign-in showed no
+  message (login page read `?error=` once on mount) — captured on every
+  param change; (F3) web-admin investor detail kept "Next step: record
+  agreements… invite…" for a fully set-up investor — `investorNextStepKey`;
+  (F4) portal tab showed invitation "Not sent" for an active portal account —
+  "Not needed (account already active)"; (F5) empty right panel on the portal
+  login — bundled hero image fallback; (F6) web-admin showed the document
+  settings entry to logins without an internal role — `internalRole: true`;
+  (F7) reserve 10% vs 20% in `uat/M11-6.md` Q14 and rencana T-6 — aligned to
+  the seeded 20%. F2 (bounce back to `/verify-device` after a correct code)
+  is gone with the feature.
+- Docs: ADR-0033 amendment, `module-ownership.md`, decision notes in
+  `rancangan-investor-m11.md` (IV-9), `rencana-m11-investor.md`,
+  `peta-kode-oki.md`, `uat/M11-7.md`; `role-permission.md` regenerated
+  (generator drops the device policy); AGENTS.md table count 228 → 227;
+  web-investor README.
+
+**Commands.**
+- `cd apps/backend && bunx --bun drizzle-kit generate --name erp0255_drop_investor_trusted_devices`
+  → one `DROP TABLE` (folder renamed to `erp0256` before any commit; the local
+  `drizzle.__drizzle_migrations` row renamed to match), `bun run drizzle:migrate`
+  on `ims_erp_local` → applied; `drizzle-kit check` → "Everything's fine";
+  `generate --explain` → no changes.
+- `bun docs/database/gen-logical-references.ts` → 244 refs;
+  `bun docs/database/validate-dbml.ts` → OK (227 tables, 187 refs, 0
+  cross-module refs, 0 timestamp gaps, 0 drizzle/column parity drift).
+- `bun docs/architecture/gen-role-permission.ts` → 943 routes.
+- `cd apps/backend && bunx tsc --noEmit` clean; `bun test` 2189 pass 0 fail.
+- `cd apps/web-admin && bunx tsc -p tsconfig.app.json --noEmit` clean;
+  `bun test` 306 pass.
+- `cd apps/web-investor && bunx tsc -p tsconfig.app.json --noEmit` clean;
+  `bun test` 18 pass.
+- `cd packages/locales && bun test` 114 pass (parity, dead keys).
+- `bun run lint` (root) → 7/7 tasks, 0 errors (warnings pre-existing; none in
+  touched files).
+- Browser (built-in browser, seed accounts `budi_investor`, `aqim_seed`):
+  investor signs in straight to the dashboard; non-investor sees "Tidak ada
+  akses investor"; sidebar Dasbor/Request/Laporan; profile from the avatar
+  menu; photo upload `POST /me/photo` 200 and header avatar updated; web-admin
+  Budi detail without the stale hint, invitation "Tidak diperlukan (akun
+  sudah aktif)". UAT `docs/adjustment/5-pengerjaan/uat/ERP-0256.md` 7/7 Valid.
+
+**`docs/database/`.** Updated: `docs.dbml` (table removed), logical
+references regenerated, `module-ownership.md` (investor section).
+
+**Open.** ERP-0256-O1 (dates and the native file button follow the browser
+language, accepted gap), O2 (shared session cookie across local apps on
+localhost), O3 (`uat-modul/modul-oki/m11-bonus-investor.md` still describes
+M11 before it was built). PDF export still needs Chromium (M11-7-O1).
+
+**Next task.** Commit ERP-0256 on a branch and open its PR (ERP-0254 is merged,
+#265), then R-1, R-3, R-6 answers and the profit-sharing browser run
+once a quarter is locked (M11-6-O4).
+
 ## 2026-12-02 - M11-5/M11-6/M11-7 investor module, web-admin pages and web-investor portal (ERP-0254)
 
 **Scope.** Oki tasks M11-5 (investors and funds), M11-6 (profit sharing) and

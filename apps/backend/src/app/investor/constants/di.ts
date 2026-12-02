@@ -117,17 +117,10 @@ export const INVESTOR_PROFIT_SHARING_PAYABLES_TOKEN: InjectionToken<
 export const INVESTOR_PORTAL_REPOSITORY_TOKEN: InjectionToken<
 	import('../contracts/portal.repository.interface').IInvestorPortalRepository
 > = Symbol('INVESTOR_PORTAL_REPOSITORY');
-/** `investor.trusted_devices` (IV-9). */
-export const INVESTOR_TRUSTED_DEVICE_REPOSITORY_TOKEN: InjectionToken<
-	import('../contracts/portal.repository.interface').ITrustedDeviceRepository
-> = Symbol('INVESTOR_TRUSTED_DEVICE_REPOSITORY');
-/** Sends the 8-digit device code (the queue mailer; tests pass a double). */
-export const INVESTOR_DEVICE_CODE_MAILER_TOKEN: InjectionToken<
-	import('../services/investor-device.service').TInvestorDeviceCodeMailer
-> = Symbol('INVESTOR_DEVICE_CODE_MAILER');
-/** Device challenge/verify, the guard resolver and the password-change listener. */
-export const INVESTOR_DEVICE_SERVICE_TOKEN: InjectionToken<import('../services/investor-device.service').InvestorDeviceService> =
-	Symbol('INVESTOR_DEVICE_SERVICE');
+/** The guard's investor resolver plus the caller's own login (profile photo). */
+export const INVESTOR_PORTAL_ACCOUNT_SERVICE_TOKEN: InjectionToken<
+	import('../services/investor-portal-account.service').InvestorPortalAccountService
+> = Symbol('INVESTOR_PORTAL_ACCOUNT_SERVICE');
 export const INVESTOR_PORTAL_SERVICE_TOKEN: InjectionToken<import('../services/investor-portal.service').InvestorPortalService> =
 	Symbol('INVESTOR_PORTAL_SERVICE');
 export const INVESTOR_PORTAL_EXPORT_SERVICE_TOKEN: InjectionToken<

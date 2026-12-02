@@ -157,15 +157,14 @@ function requirementOf(options: ts.Node | undefined, decls: Map<string, ts.Node>
 	if (!inner) return { ...empty, guard: key };
 	const innerProps = propertiesOf(inner, decls);
 	if (key === 'investorPortal') {
-		// ERP-0254: `{ device?: false, permission?: { investor_portal: [...] } }`.
+		// ERP-0254: `{ permission?: { investor_portal: [...] } }` (no device step since ERP-0256).
 		const permission = objectOf(innerProps.get('permission'), decls);
 		const permissions = permission
 			? [...propertiesOf(permission, decls)].flatMap(([resource, actions]) =>
 					stringsOf(actions, decls).map((action) => `${resource}:${action}`),
 				)
 			: [];
-		const deviceExempt = innerProps.get('device')?.kind === ts.SyntaxKind.FalseKeyword;
-		return { ...empty, guard: key, permissions, policy: deviceExempt ? 'device-exempt' : null };
+		return { ...empty, guard: key, permissions };
 	}
 	const policy = innerProps.get('policy');
 	const action = innerProps.get('action');
@@ -286,7 +285,7 @@ function guardLabel(route: TRoute): string {
 		case 'publicApi':
 			return 'public API key';
 		case 'investorPortal':
-			return r.policy === 'device-exempt' ? 'investor portal session (no trusted device needed)' : 'investor portal session + trusted device';
+			return 'investor portal session';
 	}
 }
 

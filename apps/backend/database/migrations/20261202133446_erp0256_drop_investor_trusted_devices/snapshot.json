@@ -1,0 +1,111 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "dc43ef2a-8a7d-4e1a-8778-c49d2fb42672",
+  "prevIds": [
+    "7d21f59a-2af0-4b3f-9442-8713ba88826e"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "investor",
+        "trusted_devices"
+      ],
+      "writes": [
+        "s|tbl|investor.trusted_devices",
+        "n|tbl|investor.trusted_devices",
+        "e|tbl|investor.trusted_devices",
+        "n|rel|investor.trusted_devices",
+        "n|type|investor.trusted_devices"
+      ],
+      "reads": [
+        "n|sch|investor"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"investor\",\"trusted_devices\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"investor\",\"trusted_devices\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"investor\",\"trusted_devices\",\"investor_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"investor\",\"trusted_devices\",\"token_hash\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"investor\",\"trusted_devices\",\"label\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"investor\",\"trusted_devices\",\"verified_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"investor\",\"trusted_devices\",\"last_used_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"investor\",\"trusted_devices\",\"expires_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"investor\",\"trusted_devices\",\"revoked_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"investor\",\"trusted_devices\",\"revoke_reason\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"investor\",\"trusted_devices\",\"created_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"investor\",\"trusted_devices\",\"updated_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"investor\",\"trusted_devices\",\"deleted_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"investor\",\"trusted_devices_token_hash_uq\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"investor\",\"trusted_devices_investor_id_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"investor\",\"trusted_devices\",\"trusted_devices_investor_id_investors_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"investor\",\"trusted_devices\",\"trusted_devices_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"investor\",\"trusted_devices\",\"trusted_devices_expiry_check\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"investor\",\"trusted_devices\",\"trusted_devices_revoke_reason_check\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"investor\",\"trusted_devices\",\"trusted_devices_revoked_check\"]"
+    }
+  ]
+}

@@ -645,47 +645,6 @@ export const investorReports = investorSchema.table(
 );
 
 /* ------------------------------------------------------------------------ *
- * investor.trusted_devices
- * ------------------------------------------------------------------------ */
-
-/** Why a trusted device stopped being trusted. */
-export const TRUSTED_DEVICE_REVOKE_REASONS = ['investor', 'password_changed', 'deactivated'] as const;
-export type TrustedDeviceRevokeReason = (typeof TRUSTED_DEVICE_REVOKE_REASONS)[number];
-
-/**
- * ERP-0254 (IV-9): a device the investor verified with an emailed code. The
- * portal guard serves no data until the device cookie matches a live row.
- */
-export const trustedDevices = investorSchema.table(
-	'trusted_devices',
-	{
-		id: id(),
-		investorId: uuid('investor_id')
-			.notNull()
-			.references(() => investors.id, { onDelete: 'restrict' }),
-		/** SHA-256 of the raw device token (the cookie holds the raw token). */
-		tokenHash: text('token_hash').notNull(),
-		label: varchar('label', { length: 200 }),
-		verifiedAt: unixTimestamp('verified_at').notNull(),
-		lastUsedAt: unixTimestampNullable('last_used_at'),
-		expiresAt: unixTimestamp('expires_at').notNull(),
-		revokedAt: unixTimestampNullable('revoked_at'),
-		revokeReason: text('revoke_reason').$type<TrustedDeviceRevokeReason>(),
-		...timestamps,
-	},
-	(table) => [
-		uniqueIndex('trusted_devices_token_hash_uq').on(table.tokenHash).where(sql`deleted_at IS NULL`),
-		index('trusted_devices_investor_id_idx').on(table.investorId),
-		check('trusted_devices_expiry_check', sql`expires_at > verified_at`),
-		check(
-			'trusted_devices_revoke_reason_check',
-			sql`revoke_reason IS NULL OR revoke_reason IN ('investor', 'password_changed', 'deactivated')`,
-		),
-		check('trusted_devices_revoked_check', sql`revoked_at IS NULL OR revoke_reason IS NOT NULL`),
-	],
-);
-
-/* ------------------------------------------------------------------------ *
  * investor.code_numberings
  * ------------------------------------------------------------------------ */
 
@@ -709,5 +668,3 @@ export type TProjectFundSettlementSelect = typeof projectFundSettlements.$inferS
 export type TProjectFundSettlementInsert = typeof projectFundSettlements.$inferInsert;
 export type TInvestorReportSelect = typeof investorReports.$inferSelect;
 export type TInvestorReportInsert = typeof investorReports.$inferInsert;
-export type TTrustedDeviceSelect = typeof trustedDevices.$inferSelect;
-export type TTrustedDeviceInsert = typeof trustedDevices.$inferInsert;

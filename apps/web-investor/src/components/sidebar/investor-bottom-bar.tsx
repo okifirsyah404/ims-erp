@@ -4,8 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { INVESTOR_NAV } from './investor-nav';
 
 /**
- * Mobile navigation: all four destinations pinned within thumb reach (the
- * desktop rail is hidden below `md`). Four items fit, so there is no "More".
+ * Mobile navigation: the three destinations pinned within thumb reach (the
+ * desktop rail is hidden below `md`); the profile is in the header account menu.
  */
 export function InvestorBottomBar() {
 	const { t } = useTranslation('investor');

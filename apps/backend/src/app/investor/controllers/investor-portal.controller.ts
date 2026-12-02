@@ -1,24 +1,31 @@
-import { clearDeviceCookieHeader, deviceCookieHeader } from '@authorization/investor-device-cookie';
 import { appRolesAllow, type InvestorPortalContext } from '@authorization/investor-portal-guard';
 import { domainPlugin } from '@http/plugin';
 import { ok, okPaginated } from '@http/response';
 import type { ErpPermissionRequest } from '@ims-erp/common';
-import { resolveLanguage } from '@providers/i18n/translator';
+import { sniffImageType, UnsupportedImageError } from '@utils/image.util';
 import { container } from 'tsyringe';
 import {
-	INVESTOR_DEVICE_SERVICE_TOKEN,
+	INVESTOR_PORTAL_ACCOUNT_SERVICE_TOKEN,
 	INVESTOR_PORTAL_EXPORT_SERVICE_TOKEN,
 	INVESTOR_PORTAL_SERVICE_TOKEN,
 } from '../constants/di';
 import {
-	deviceVerifySchema,
 	portalFundRequestSchema,
 	portalFundsQuerySchema,
 	portalIdParamSchema,
 	portalYearQuerySchema,
 } from '../contracts/portal.contract';
-import { InvestorPortalPermissionError } from '../errors/portal.errors';
+import { InvestorPhotoInvalidError, InvestorPortalPermissionError } from '../errors/portal.errors';
 import type { TPortalExportFormat } from '../services/investor-portal-export.service';
+
+/** Same cap as the web-admin self avatar (`AVATAR_MAX_BYTES`). */
+const PHOTO_MAX_BYTES = 2 * 1024 * 1024;
+
+/** The multipart `file` field; the parsed body is the only safe source. */
+function photoFileFrom(body: unknown): File | null {
+	const file = body && typeof body === 'object' ? (body as { file?: unknown }).file : undefined;
+	return file instanceof File ? file : null;
+}
 
 /** Portal permissions of the investor app role (`appRoleGrants.investor.investor_portal`). */
 const READ_DASHBOARD: ErpPermissionRequest = { investor_portal: ['read_commitment', 'read_distribution'] };
@@ -31,9 +38,8 @@ const READ_REPORTS: ErpPermissionRequest = { investor_portal: ['read_report'] };
  *
  * @remarks
  * Guard `investor-portal`: session → app role `investor` → active investor of
- * the login → trusted device (IV-9). `GET /me/status` and `/device/*` skip
- * only the device check, so a new device can ask for and enter its code. Every
- * route is scoped to `ctx.investor.id`; no route takes an investor id.
+ * the login (no trusted-device step since ERP-0256). Every route is scoped to
+ * `ctx.investor.id`; no route takes an investor id.
  *
  * Mounted in `investorModule()` before the B1 admin controller, whose
  * `/investors/:id` would otherwise answer `/investors/portal/...`.
@@ -41,7 +47,7 @@ const READ_REPORTS: ErpPermissionRequest = { investor_portal: ['read_report'] };
 export class InvestorPortalController {
 	static plugin() {
 		const portal = container.resolve(INVESTOR_PORTAL_SERVICE_TOKEN);
-		const devices = container.resolve(INVESTOR_DEVICE_SERVICE_TOKEN);
+		const accounts = container.resolve(INVESTOR_PORTAL_ACCOUNT_SERVICE_TOKEN);
 		const exports = container.resolve(INVESTOR_PORTAL_EXPORT_SERVICE_TOKEN);
 
 		const actorOf = (investor: InvestorPortalContext, request: Request) => ({
@@ -68,33 +74,40 @@ export class InvestorPortalController {
 				tags: ['Investor portal'],
 				guards: 'investor-portal',
 			})
-				/* ------------------------------------------- without a trusted device */
 				.get('/me/status', ({ investor }) => ok(portal.status(investor)), {
-					investorPortal: { device: false },
-					detail: { description: 'The caller investor and whether this device is trusted (the portal access probe)' },
+					investorPortal: {},
+					detail: { description: 'The caller investor (the portal access probe)' },
+				})
+				.get('/me/account', async ({ investor }) => ok(await accounts.account(investor.userId)), {
+					investorPortal: {},
+					detail: { description: "The caller's own login: name, username, email and profile photo" },
 				})
 				.post(
-					'/device/challenge',
-					async ({ investor, request }) =>
-						ok(await devices.challenge(investor, resolveLanguage(request.headers.get('accept-language')))),
+					'/me/photo',
+					async ({ investor, body }) => {
+						const file = photoFileFrom(body);
+						if (!file) throw new InvestorPhotoInvalidError(400);
+						if (file.size > PHOTO_MAX_BYTES) throw new InvestorPhotoInvalidError(413);
+						const bytes = new Uint8Array(await file.arrayBuffer());
+						if (!sniffImageType(bytes.subarray(0, 16))) throw new InvestorPhotoInvalidError();
+						try {
+							return ok(await accounts.setPhoto(investor.userId, bytes));
+						} catch (error) {
+							if (error instanceof UnsupportedImageError) throw new InvestorPhotoInvalidError();
+							throw error;
+						}
+					},
 					{
-						investorPortal: { device: false },
-						detail: { description: 'Emails an 8-digit device code (valid 5 minutes; one per minute)' },
+						investorPortal: {},
+						detail: {
+							description: 'Uploads the profile photo (multipart, field `file`, 2 MiB, any decodable image, stored as WebP)',
+						},
 					},
 				)
-				.post(
-					'/device/verify',
-					async ({ investor, body, set, request }) => {
-						const { cookieValue } = await devices.verify(investor.id, deviceVerifySchema.parse(body), actorOf(investor, request));
-						set.headers['set-cookie'] = deviceCookieHeader(cookieValue);
-						return ok({ verified: true as const });
-					},
-					{
-						investorPortal: { device: false },
-						detail: { description: 'Checks the code (5 attempts) and trusts this device for 30 days (httpOnly cookie)' },
-					},
-				)
-				/* ----------------------------------------------- trusted device only */
+				.delete('/me/photo', async ({ investor }) => ok(await accounts.clearPhoto(investor.userId)), {
+					investorPortal: {},
+					detail: { description: 'Removes the profile photo' },
+				})
 				.get('/me', async ({ investor }) => ok(await portal.me(investor.id)), {
 					investorPortal: {},
 					detail: { description: 'The caller investor profile, headline figures and the capital free to withdraw' },
@@ -133,27 +146,6 @@ export class InvestorPortalController {
 					investorPortal: { permission: READ_REPORTS },
 					detail: { description: 'Yearly reports the owner published' },
 				})
-				.get('/me/devices', async ({ investor }) => ok(await devices.list(investor.id, investor.deviceId)), {
-					investorPortal: {},
-					detail: { description: "The caller's trusted devices (`current` marks this one)" },
-				})
-				.delete(
-					'/me/devices/:id',
-					async ({ investor, params, set, request }) => {
-						const result = await devices.revoke(
-							investor.id,
-							portalIdParamSchema.parse(params).id,
-							investor.deviceId,
-							actorOf(investor, request),
-						);
-						if (result.current) set.headers['set-cookie'] = clearDeviceCookieHeader();
-						return ok(result);
-					},
-					{
-						investorPortal: {},
-						detail: { description: 'Revokes one trusted device; it needs a new email code next time' },
-					},
-				)
 				.get('/me/export.pdf', ({ investor, query, request }) => download('pdf', investor, query, request), {
 					investorPortal: { permission: READ_DASHBOARD },
 					detail: { description: 'The dashboard of a year as a PDF with the company letterhead (audited)' },

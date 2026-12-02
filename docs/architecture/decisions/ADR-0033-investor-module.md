@@ -196,3 +196,17 @@ post with `source_module = finance`.
   investor joins or adds money.
 - **Organization-scoped tables.** Rejected (G16): one company, and the investor
   portal is a person's view, not an organization member's.
+
+## Amendment 2026-12-02 (ERP-0256): no device verification
+
+The owner dropped IV-9's device step: the investor portal signs in with
+username or email and password only, like web-employee. Removed with it:
+table `investor.trusted_devices` (migration
+`20261202133446_erp0256_drop_investor_trusted_devices`), the signed device
+cookie, the 8-digit email code (Redis), `/device/*` and `/me/devices*` routes,
+the `investor_device.*` audit actions and the Better Auth password-change
+listener port that only revoked devices. A password change still signs out the
+investor's other sessions. Rows Q5 and Q16-Q17 above are historical. The
+portal gained `GET /me/account` and `POST/DELETE /me/photo` (the profile page
+photo, through `ExportedUserService`), because `/users/me*` stays a web-admin
+surface.

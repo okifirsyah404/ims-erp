@@ -8,6 +8,7 @@ import {
 	emptyInvestorForm,
 	investorCreateSchema,
 	investorFormFrom,
+	investorNextStepKey,
 	toCreateInput,
 	toUpdateInput,
 	type TInvestorFormValues,
@@ -108,5 +109,28 @@ describe('investor request bodies', () => {
 		const noUser = { ...investor, userId: null };
 		const values = { ...investorFormFrom(noUser, TODAY), email: 'Other@Example.com' };
 		expect(toUpdateInput(values, noUser)).toEqual({ email: 'other@example.com' });
+	});
+});
+
+describe('investorNextStepKey', () => {
+	const base = { status: 'active' as const, portalStatus: 'none' as const, capitalBalance: 0, loanOutstanding: 0, projectFundActive: 0 };
+
+	test('inactive investors are told to activate first', () => {
+		expect(investorNextStepKey({ ...base, status: 'inactive', capitalBalance: 100 })).toBe('investor.detail.nextInactive');
+	});
+
+	test('a new investor needs funds and an invitation', () => {
+		expect(investorNextStepKey(base)).toBe('investor.detail.nextActive');
+		expect(investorNextStepKey({ ...base, portalStatus: 'active' })).toBe('investor.detail.nextFunds');
+	});
+
+	test('with funds, only the portal steps remain', () => {
+		const funded = { ...base, capitalBalance: 50_000_000_00 };
+		expect(investorNextStepKey(funded)).toBe('investor.detail.nextInvite');
+		expect(investorNextStepKey({ ...funded, portalStatus: 'invited' })).toBe('investor.detail.nextClaim');
+	});
+
+	test('a funded investor with an active portal account has nothing left (no stale hint)', () => {
+		expect(investorNextStepKey({ ...base, loanOutstanding: 1, portalStatus: 'active' })).toBeNull();
 	});
 });

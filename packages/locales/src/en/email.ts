@@ -90,13 +90,6 @@ const email = {
 	'investorFund.action': 'Open investor portal',
 	'investorFund.fallback': 'If the button does not work, copy and paste this link into your browser:',
 
-	// ERP-0254 (IV-9): the code that trusts a new device on the investor portal.
-	'investorDeviceCode.subject': '{{code}} is your {{app}} investor portal device code',
-	'investorDeviceCode.greeting': 'Hi {{name}},',
-	'investorDeviceCode.body': 'Use this code to verify a new device on the {{app}} investor portal.',
-	'investorDeviceCode.expiry':
-		'The code expires in 5 minutes. If you did not just sign in, change your password right away.',
-
 	'footer.noReply':
 		'This is an automated message from {{app}}; replies to this address are not monitored.',
 } as const;
