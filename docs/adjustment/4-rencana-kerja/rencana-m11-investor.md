@@ -2,7 +2,15 @@
 
 Disusun 2026-12-02. Kembali ke [catatan penyesuaian](../README.md).
 
-**Status: rencana, belum dikerjakan.** Dasar sudah ada di `main` setelah PR
+**Status (2/12, ERP-0254):** dikerjakan dalam **satu PR** (grill Q3), bukan 6 PR,
+di branch `feat/erp-0254-m11-investor-portal` di atas branch M11-4. Keputusan
+grill Q1–Q29 ada di ADR-0033 bagian "Implementation decisions"; R-4 dijawab
+(opsi b, tabel `investor.trusted_devices`), R-7 dijawab (`finance` untuk
+web-admin, `investor` untuk portal); R-1, R-2, R-3, R-5, R-6, R-8 dikerjakan
+dengan usulan dan tetap terbuka. Bagian dana proyek tidak dikurangkan lagi dari
+dasar bagi hasil (Q29). Teks rencana di bawah dibiarkan sebagai acuan desain.
+
+**Status awal: rencana, belum dikerjakan.** Dasar sudah ada di `main` setelah PR
 M11-4 (ERP-0248): ADR-0033, schema `investor` (10 tabel), akun dan peran
 posting, seeder Budi + Sari, helper jadwal pinjaman. Rencana ini memecah
 M11-5, M11-6, dan M11-7 di [`peta-kode-oki.md`](../5-pengerjaan/peta-kode-oki.md)

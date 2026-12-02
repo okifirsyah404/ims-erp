@@ -1600,19 +1600,27 @@ Validation, toast and cache invalidation unchanged. Implemented; browser: dialog
   investors Budi and Sari with real journals. Schema, seed and tests only:
   no screen or route yet (M11-5 to M11-7). Verified on a throwaway database
   (migrate, seed twice, CHECKs refuse bad rows).
+- ERP-0254 M11-5/M11-6/M11-7 (2026-12-02, **in progress**, branch
+  `feat/erp-0254-m11-investor-portal`, stacked on M11-4): investor register
+  with initial capital and portal invitation, loans and project funds,
+  deposit/withdrawal requests approved by the owner and paid by finance
+  through the payment module, installment reminders; profit sharing per
+  calendar period (settings, loss carried, reserve, pool by average daily
+  capital, cash minimum with deferral, approve/publish/pay), project-fund
+  settlements (provisional margin rule), minimal yearly reports; web-admin
+  Keuangan → Investor pages and owner card; `apps/web-investor` portal on
+  `@ims-erp/ui` with login like web-employee, emailed device code (IV-9),
+  one-page dashboard, requests, reports, profile, PDF/Excel export, deploy
+  files. Evidence: progress 2026-12-02 (ERP-0254) — tests 9/9 green, throwaway
+  DB migrate + seed twice; browser UAT not run.
 
 ### planned
-- Investor register, funds, withdrawals and loan installments — M11-5
-  (ERP-0248 schema ready). Evidence: schema + seed only.
-- Profit sharing per period (global frequency, pool, reserve, cash minimum)
-  — M11-6, T13. Evidence: schema + settings seed only.
-- Investor portal dashboard, invitation type `investor` — M11-7, T29,
-  ERP-0023. Evidence: none.
-- Data permissions + investor exports — T30, ERP-0023. Evidence: none.
+- Data permissions beyond the investor portal — T30, ERP-0023. Evidence: none.
 
 ### blocked
-- Project-fund margin rule detail (which contract value and costs) — needs
-  the owner (IV-16) and a project margin contract from Dafrin (M11-6).
+- Project-fund margin rule confirmation (R-3) — the provisional rule
+  (contract value − non-voided costs of a closed project) is built; needs the
+  owner (IV-16) and Dafrin's review of `projectMargin`.
 
 ## M12 Reports and Access Rights
 

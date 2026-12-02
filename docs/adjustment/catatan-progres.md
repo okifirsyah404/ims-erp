@@ -3858,3 +3858,26 @@ lolos.
   (akun, angka pengaturan, margin dana proyek, mekanisme perangkat
   dipercaya, domain portal, pembatalan request, namespace locale, isi
   laporan).
+
+## 2026-12-02 - M11-5/M11-6/M11-7 investor (ERP-0254)
+
+- Dikerjakan dalam satu PR (grill Q1-Q29), branch
+  `feat/erp-0254-m11-investor-portal` di atas branch M11-4: modul backend
+  investor (investor + modal awal + undangan, pinjaman dan dana proyek, request
+  tambah modal/penarikan, pembayaran lewat modul payment, pengingat angsuran),
+  bagi hasil per periode, penyelesaian dana proyek (aturan margin sementara),
+  laporan ringkas tahunan, halaman Keuangan -> Investor di web-admin, dan
+  `apps/web-investor` (`@ims-erp/ui`, login seperti web-employee, kode
+  perangkat baru lewat email, dasbor satu halaman, request, laporan, profil,
+  ekspor PDF/Excel, file deploy).
+- Skema: tabel baru `investor.trusted_devices`, kolom
+  `investor.reports.profit_shared`, 4 jenis alokasi pembayaran investor;
+  migrasi `20261202010110_erp0254_investor_portal`.
+- Q29 (ditemukan saat pengerjaan): bagian dana proyek tidak dikurangkan dua
+  kali; dasar bagi hasil = laba setelah pajak - rugi dibawa.
+- Cek: test 9/9 hijau (backend 2187), lint 0 error, typecheck bersih,
+  `validate-dbml` OK (228 tabel), database sekali pakai migrasi + seed dua
+  kali. UAT browser tidak dijalankan (permintaan pengguna).
+- Terbuka: R-1 (Bella), R-3 dan R-6 (Aqim), tinjauan `projectMargin`
+  (Dafrin), definisi imbal hasil % di dasbor portal, nomor ERP-0248 bentrok
+  dengan PR #257 yang sudah merge.

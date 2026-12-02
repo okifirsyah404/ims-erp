@@ -12,6 +12,111 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-02 - M11-5/M11-6/M11-7 investor module, web-admin pages and web-investor portal (ERP-0254)
+
+**Scope.** Oki tasks M11-5 (investors and funds), M11-6 (profit sharing) and
+M11-7 (investor portal) in one PR, as the owner's representative chose in the
+grill (Q3). Branch `feat/erp-0254-m11-investor-portal`, stacked on the M11-4
+branch `feat/erp-0248-m11-4-investor-schema` (not merged yet; ERP-0253 is
+taken by open PR #262). **Number clash found:** ERP-0248 is also used by the
+merged PR #257 (user guide); the M11-4 branch needs a new number when it is
+rebased. Gate 1: `docs.dbml` modules Investor, Identity (`user_invitations`),
+Payment (`payment_allocations`), Project (`projects`, `costs`),
+`module-ownership.md`, ADR-0033, `rencana-m11-investor.md`. Gate 2: grill
+2026-12-02 through opencode question, Q1-Q28 plus Q29 (project-fund share
+deducted twice, found by the profit-sharing work), recorded in ADR-0033
+("Implementation decisions") and the UAT files.
+
+**Changes.**
+- `docs.dbml` first, then Drizzle: new table `investor.trusted_devices` (IV-9
+  option b, hashed device token, 30-day trust, revoke reasons), column
+  `investor.reports.profit_shared`, payment allocation types
+  `investor_withdrawal`, `investor_installment`, `investor_profit_share`,
+  `project_fund_settlement`; invitation type `investor` in
+  `USER_INVITATION_TYPES` (no DDL, text column); notes on the installment and
+  settlement journals and on `project_fund_share` (Q29: information only).
+  Migration `20261202010110_erp0254_investor_portal`. Audit and notification
+  vocabularies gain the investor actions and 2 template codes (TypeScript
+  lists, no DDL; `drizzle-kit generate` reports no schema changes).
+- Backend `src/app/investor/`: investors with initial capital in one
+  transaction, agreements (flat loan with schedule preview, project fund),
+  deposit/withdrawal requests (approve = received + journal; reject with a
+  reason; pending withdrawals reserve the balance), payouts through
+  `PaymentService.payNow` (repository-only `ExportedInvestorPayableService`),
+  installment return accrual (Dr 8-4000 / Cr 2-2200), invitations (type
+  `investor`, `INVESTOR_WEB_URL` link, claim grants app role `investor` and
+  links `investors.user_id`), owner notification on portal requests, investor
+  emails on decisions, daily installment reminder queue (H-7/H-0); profit
+  sharing (versioned settings, calendar periods computable when every month
+  is locked, loss carried forward, reserve, pool, average daily capital,
+  `allocate`, cash minimum with deferral, approve accrual 3-4000 / 2-1900,
+  publish, cancel, pay per line), project-fund settlements (provisional margin
+  = contract value − non-voided costs of a closed project, R-3), minimal
+  yearly reports; portal `/investors/portal/v1` with guard `investor-portal`
+  (app role, active investor, trusted device), device code by email (Redis, 5
+  minutes, 5 attempts, 1/minute), devices list/revoke (audited), password
+  change/reset revokes every device, multipart requests with the transfer
+  proof stored through the document module, dashboard and PDF/Excel export
+  (audited; PDF needs Chromium, else 503).
+- Cross-module: finance `InvestorLedgerService`,
+  `ExportedCashPositionService.cashBankLedgerBalanceAt`,
+  `ExportedProfitService.monthLockState`; payment counterpart roles; project
+  `ProjectLookupService.projectMargin` (Dafrin to review); user module
+  `inviteInvestor` + investor claim port; Better Auth: investor sign-in allowed
+  only from the web-investor origin, `INVESTOR_WEB_URL` in CORS and
+  `trustedOrigins`; `@ims-erp/common/money` `allocate(minor, weights)`.
+- Grants: finance `investor:read`, `capital_commitment:read`,
+  `capital_deposit:read,post`, `profit_distribution:read,pay`,
+  `fund_allocation:read`, `investor_report:read` (create/publish/export
+  removed, IV-6: publication stays with the owner); app role `investor` gains
+  `request_deposit`, `request_withdrawal`. `role-permission.md` regenerated.
+- web-admin: Keuangan → Investor pages (list, add with initial capital +
+  invitation, detail tabs, requests, payables, project funds, profit-sharing
+  settings/periods/detail, reports), owner dashboard card, claim page refuses
+  investor tokens; texts in `finance`, `nav`, `claim` (en/id).
+- web-investor: rebuilt on `@ims-erp/ui` (Tailwind v4), login like
+  web-employee, claim, device verification, sidebar layout, dashboard (one
+  page), requests, reports, profile; namespace `investor` (en/id); Dockerfile,
+  nginx, compose service (port 8082), CI test/build and deploy workflows; dev
+  port 5175.
+- Seeder: Budi has a claimed portal login (`budi_investor`, dev password in
+  the log), Sari a pending investor invitation, Budi's first installment paid
+  through the real payout chain.
+- Docs: ADR-0033 implementation decisions, `module-ownership.md`, AGENTS.md
+  (228 tables).
+
+**Commands.**
+- `bun docs/database/gen-logical-references.ts` → 244 refs; `bun docs/database/validate-dbml.ts`
+  → `parsed: 228 tables, 188 refs`, 0 cross-module refs, 0 drift, `OK`.
+- `bunx --bun drizzle-kit generate --name erp0254_investor_portal` → the
+  migration above (inspected: 1 table, 1 column, the allocation CHECK); a
+  second `generate` → "No schema changes".
+- Throwaway database `ims_erp_scratch_m11p` (local Postgres container) + a
+  temporary Redis on port 16380: `drizzle-kit migrate` OK (11 investor
+  tables); `bun run drizzle:seed` twice → investors 2, agreements 4, funds 6,
+  installments 12, paid 1, portal logins 1, invitations 1, then all 0. Checked
+  in SQL: allocation `investor_installment` 916,666,668 sen, installment 1
+  paid with its accrual (8-4000 Dr / 2-2200 Cr 83,333,334) and payment, Budi
+  `role = investor` linked, Sari invitation `pending`.
+- `bun run test` → 9/9 tasks: backend 2187, web-admin 302, locales 114,
+  web-investor 20, web-employee 22, customer portal 70, landing 25,
+  react-email 6 (common 56 inside its own run), 0 fail.
+- `bun run lint` → 0 errors (warnings only); `bun run typecheck` 7/7;
+  `cd apps/web-admin; bunx tsc -p tsconfig.app.json --noEmit` clean;
+  `cd apps/web-investor; bun run typecheck` clean, `bun run build` OK.
+- `bun docs/architecture/gen-role-permission.ts` → 943 routes.
+- No browser UAT (user's instruction): the screens and the live chain claim
+  → login → device code → dashboard, and a real Chromium PDF, are not run.
+
+**Open.** R-1 accounts (Bella), R-3 margin rule (Aqim) and `projectMargin`
+review (Dafrin), R-6 cancel/limit rule (Aqim), the dashboard return %
+definition (Aqim), domain for `INVESTOR_WEB_URL` on the servers, the ERP-0248
+number clash, browser UAT. `docs/database/` updated (above).
+
+**Next task.** Open the PRs (M11-4 first, then this one rebased), run the
+browser UAT of `uat/M11-5.md`, `uat/M11-6.md`, `uat/M11-7.md`, and get the
+answers to R-1, R-3, R-6.
+
 ## 2026-12-02 - M11-4 ADR-0033 and the investor schema (ERP-0248)
 
 **Scope.** Oki task M11-4 (IV-1). Branch `feat/erp-0248-m11-4-investor-schema`
