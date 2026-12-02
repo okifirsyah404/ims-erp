@@ -95,6 +95,29 @@ Seed dev accounts (`<role>123456`). `docs/database/` reviewed and unchanged
   `bunx tsc -p tsconfig.app.json --noEmit` exit 0; web-admin `bun test`
   306/0; `bunx oxlint` on the file exit 0.
 
+- M11-6 (ERP-0254): browser steps 1 and 3 Valid; steps 2 and 4 not visible
+  with dev data, so M11-6 stays in progress. Setup on the dev database:
+  2026-11 and 2026-12 closed + locked; first Q4 run showed a loss
+  (-2,933,333.34, pool 0); 2026-11 reopened (audited reason), manual test
+  journal D 1-1120 / K 4-1100 100,000,000 dated 2026-11-15 (Bella maker, Aqim
+  approver), relocked; recalculated `IVP-2026-001`: profit 97,066,666.66,
+  reserve 20%, pool 30% 23,296,000.00 split exactly by average daily capital.
+  2026-12 reopened before approving (the accrual is dated today); approved →
+  `0024/JE` D 3-4000 / K 2-1900; published; Bella paid Budi's line →
+  `0004/PAY`, `0025/JE` D 2-1900 / K 1-1120. Afterwards 2026-11 reopened, so
+  Oct locked, Nov/Dec open as before. **M11-6-F3 fixed:** the detail page
+  kept "next: publish" after publishing; new key
+  `investor.period.approvedPublishedHint` (en/id). web-admin tsc exit 0;
+  `packages/locales` `bun test` 114/0.
+- M11-7 (ERP-0254/0256): browser UAT all Valid. Budi's dashboard (750 /
+  600 / 91.67 / 50 million, profit share 15,752,081.46, yield 2.21%) and the
+  breakdown; xlsx 200; PDF 503 with an Indonesian toast without Chromium, and
+  200 (1-page letterhead statement, figures match) with `PDF_CHROMIUM_PATH`
+  temporarily set to the local Edge in `apps/backend/.env` (not committed;
+  restored from a backup and the backend restarted). Cancelling Sari's fund
+  as Budi → 404; Budi's session in web-admin → "no dashboard access", admin
+  APIs 403. No code change.
+
 ## 2026-12-02 - dependabot PR #266: re-patch `@unplugin-pwa/core` 0.0.10 for Bun (ERP-0107)
 
 `Docker Build Web Customer Portal` failed on PR #266 (workspace minor/patch

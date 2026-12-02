@@ -4023,3 +4023,17 @@ pakai, atas arahan Oki). Satu commit per tugas yang lolos.
   **M11-5-F4** diperbaiki: kartu Investor di dasbor Bella menautkan "Request
   menunggu" ke halaman yang tidak boleh dibukanya; kini hanya Pemilik yang
   mendapat tautan. SDM tidak melihat menu/kartu Investor.
+- **M11-6 🔄 (sebagian)** Okt–Des 2026 dikunci; hitungan pertama Q4 rugi
+  (pool 0, rugi dibawa ke depan). Untuk menguji alur berlaba, November dibuka
+  lagi dan diberi jurnal pendapatan uji Rp 100 jt (data dev), dikunci lagi:
+  pool Rp 23.296.000 terbagi tepat ke tiga investor menurut rata-rata modal
+  harian. Desember dibuka lagi agar jurnal persetujuan (bertanggal hari ini)
+  bisa diposting; setujui → jurnal 3-4000/2-1900, publikasikan, Bella membayar
+  baris Budi (2-1900/kas). **M11-6-F3** diperbaiki: teks langkah berikutnya
+  setelah dipublikasikan. Potongan kas minimum dan penyelesaian dana proyek
+  belum bisa dilihat (data dev). Periode dikembalikan: Nov dan Des terbuka.
+- **M11-7 ✅** Budi di web-investor: dasbor dengan bagi hasil yang baru
+  dipublikasikan dan rinciannya, jadwal pinjaman, Excel; PDF berkop berhasil
+  dicetak dengan Chromium lokal (sementara di `.env`, sudah dikembalikan).
+  Budi tidak bisa membatalkan dana Sari (404) dan sesi investor ditolak di
+  web-admin.

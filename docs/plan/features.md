@@ -1682,7 +1682,10 @@ Validation, toast and cache invalidation unchanged. Implemented; browser: dialog
   DB migrate + seed twice; browser UAT not run. Merged in PR #265; M11-5
   browser UAT all Valid 2026-12-03 (register, loan schedule, requests,
   installment payment, roles; the finance dashboard card no longer links the
-  owner's request queue).
+  owner's request queue); M11-7 browser UAT all Valid 2026-12-03 (portal
+  dashboard, profit-share breakdown, Excel and letterhead PDF); M11-6 browser
+  steps 1 and 3 Valid (calculate, approve with journal, publish, pay), cash
+  deferral and project-fund settlement screens still open.
 
 ### planned
 - Data permissions beyond the investor portal — T30, ERP-0023. Evidence: none.
