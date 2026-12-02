@@ -59,6 +59,23 @@ Seed dev accounts (`<role>123456`). `docs/database/` reviewed and unchanged
   Help texts seen in `id` and `en`. No code change. Test rows left on the dev
   database: WHT-UAT-1, WHT-UAT-2, WHT-UAT-API.
 
+- M09-19 (ERP-0246): browser UAT steps 1, 2, 3, 5, 6 Valid, so the UAT is
+  all Valid. Added a `web-employee` entry (port 5174) to `.claude/launch.json`
+  to open the employee portal. Aqim: travel settings saved and kept after
+  reload (restored afterwards); transport has no per-night unit; duplicate
+  category and per-night transport → 400. Fahri (portal): hotel line
+  Rp 500,000 over the Rp 400,000/night limit shows the warning and reason
+  field, cannot be sent without receipt and reason; with a generated PNG
+  receipt → `0001/EC/DEV/XII/26` submitted. Aqim: banner, reason and receipt
+  link, over-limit confirm dialog; first approve 404 "accounting period not
+  found" (dev database had no 2026-12 period; prepared via Closing), then
+  approved with `0016/JE/DEV/XII/26`; project PRJ-DEMO-001 costs show
+  Akomodasi Fahri Rp 500,000 without a cancel action, API void → 422
+  `projects.costFinanceSource`. Bella read-only (PUT 403), Bilal no menu
+  (GET 403). The advance settlement submit was not re-run in the portal (the
+  seeded advances are not disbursed on the dev database); it shares
+  `TravelLinesForm` with the claim. No code change.
+
 ## 2026-12-02 - dependabot PR #266: re-patch `@unplugin-pwa/core` 0.0.10 for Bun (ERP-0107)
 
 `Docker Build Web Customer Portal` failed on PR #266 (workspace minor/patch

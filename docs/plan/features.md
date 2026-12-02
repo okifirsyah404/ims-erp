@@ -1197,15 +1197,16 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   (`apps/user-guide`) with one book per role; book 0 "Mulai di sini"
   is written, the other books list their planned chapters.
 
-- ERP-0246 M09-19 travel costs (2026-12-02, **in progress**, branch
-  `feat/erp-0246-m09-19-biaya-perjalanan`): the owner sets the daily meal
+- ERP-0246 M09-19 travel costs (2026-12-02, implemented, merged in PR #255;
+  browser UAT all Valid 2026-12-03): the owner sets the daily meal
   allowance in and out of town and a cost limit per travel category in
   Settings → Travel. In the employee portal a technician settles a paid-out
   advance, or claims travel costs paid out of pocket, line by line with a
   receipt photo; a line over its limit needs a reason and is flagged for the
   owner. Approval turns every line into a project cost of that person.
-  Verified by tests and real services on a throwaway database; the screens
-  have not been checked in a browser yet.
+  Verified by tests and real services on a throwaway database; settings,
+  portal travel claim with receipt and reason, owner approval and the
+  project cost per person checked in the browser on 2026-12-03.
 
 - ERP-0245 M10-2 draft tax record recomputed (2026-12-01, implemented, merged
   in PR #253; browser UAT all Valid 2026-12-03): changing the taxable base of a

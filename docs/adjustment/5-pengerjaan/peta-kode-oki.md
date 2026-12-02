@@ -55,6 +55,8 @@ belum Valid semua) · ✅ Selesai (sudah di `main` dan UAT Valid semua) ·
 Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 2026-11-29 dari riwayat merge dan file `uat/`.
 
+**Ringkasan 2026-12-03 (UAT browser M09-19):** ✅ 30 dari 48 · 🧪 0 · 🔄 7 · ⬜ 10 · ❌ 1. M09-19 ✅: Pengaturan → Perjalanan (simpan, hak akses), klaim perjalanan Fahri dari portal dengan nota dan alasan melebihi batas, persetujuan Aqim dengan peringatan, dan biaya proyek per orang dilihat di browser.
+
 **Ringkasan 2026-12-03 (UAT browser M10-3):** ✅ 29 dari 48 · 🧪 0 · 🔄 8 · ⬜ 10 · ❌ 1. M10-3 ✅: masa Bupot mengikuti tanggal transaksi, koreksi masa manual tidak tertimpa, ubah tanggal menurunkan masa ulang, XML bukti potong per masa, teks bantuan id/en dilihat di browser.
 
 **Ringkasan 2026-12-03 (UAT browser M10-2):** ✅ 28 dari 48 · 🧪 0 · 🔄 9 · ⬜ 10 · ❌ 1. M10-2 ✅: dialog Ubah catatan pajak menghitung pajak dari DPP (12.000.000 → 1.320.000), Simpan, dan teks bantuan id/en dilihat di browser.
@@ -177,7 +179,7 @@ Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 | 30 | [M10-11](#m10-11-terutang--dibayar--sisa-per-masa-tinggi-kf-t1) | Terutang / dibayar / sisa per masa | Tinggi | M09-17, M10-3 | ⬜ |
 | 31 | [M09-18](#m09-18-pembayaran-upah-freelance-tinggi-kl-4) | Pembayaran upah freelance | Tinggi | M09-3; Dafrin: B-45 | ✅ #238 (ERP-0231) · [UAT](uat/M09-18.md) |
 | 32 | [PK-10](#pk-10-menu-portal-per-penempatan-dan-freelance-tinggi-kl-2-kl-5-kl-10) | Menu portal per penempatan/freelance | Tinggi | P7-4, M09-18; Dafrin: B-45 | ✅ #245 (ERP-0237) · [UAT](uat/PK-10.md) |
-| 33 | [M09-19](#m09-19-biaya-perjalanan-kasbon-nota-klaim-batas-tinggi-bp-1bp-6) | Biaya perjalanan | Tinggi | M09-7, PH-PORTAL; dikerjakan bersama Dafrin B-48 | 🔄 `feat/erp-0246-m09-19-biaya-perjalanan` (ERP-0246) · [UAT](uat/M09-19.md) layar menunggu browser |
+| 33 | [M09-19](#m09-19-biaya-perjalanan-kasbon-nota-klaim-batas-tinggi-bp-1bp-6) | Biaya perjalanan | Tinggi | M09-7, PH-PORTAL; dikerjakan bersama Dafrin B-48 | ✅ #255 (ERP-0246) · [UAT](uat/M09-19.md) |
 | 35 | [PH-IMPOR](#ph-impor-impor-data-awal-modul-oki-tinggi-l-12-nm-1-nm-2) | Impor data awal (bagian Oki) | Tinggi | Dafrin: P7-6, P7-3 | ✅ #247 (ERP-0239), #248 (ERP-0240) · [UAT](uat/PH-IMPOR.md) |
 | 34 | [PH-LAPHARIAN](#ph-lapharian-portal-laporan-harian-tinggi-b-44-dafrin--oki) | Portal: laporan harian (layar) | Tinggi | Dafrin: B-44 | ✅ #246 (ERP-0238) · [UAT](uat/PH-LAPHARIAN.md) |
 | 36 | [M11-4](#m11-4-adr-dan-schema-investor-tinggi-iv-1) | ADR + schema investor | Tinggi | — (alur Pemilik 2/12; aturan margin dana proyek rinci pindah ke M11-6) | 🔄 `feat/erp-0248-m11-4-investor-schema` (ERP-0248) · [UAT](uat/M11-4.md) |
@@ -1389,16 +1391,16 @@ Laporkan hanya: file yang diubah dan hasil test.
   3. Aqim menyetujui; detail proyek → Biaya memuat hotel per orang.
 - **Bergantung pada:** M09-7, PH-PORTAL (kasbon portal), B-48 (Dafrin: kategori + uang makan dari check-in).
 
-**Progres:** 🔄 Dikerjakan (`feat/erp-0246-m09-19-biaya-perjalanan`, ERP-0246)
+**Progres:** ✅ Selesai · PR #255 (ERP-0246) di `main`; [`uat/M09-19.md`](uat/M09-19.md) Valid semua (service nyata + test, lalu UAT browser 2026-12-03 di web-admin dan portal karyawan)
 
 - [x] Gate 1/2 dijalankan (grill 02/12 lewat opencode question)
 - [x] Kode + test sesuai "File yang diubah"
 - [x] Locale `en`/`id` + teks bantuan RF-28–RF-34
 - [x] Seeder diperbarui dan dijalankan dua kali (A-10)
 - [x] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` OK)
-- [ ] UAT [`uat/M09-19.md`](uat/M09-19.md) Valid semua, perbaikan tertutup (server Valid lewat service nyata; layar langkah 1, 2, 3, 5, 6 belum diuji di browser)
+- [x] UAT [`uat/M09-19.md`](uat/M09-19.md) Valid semua, perbaikan tertutup (layar langkah 1, 2, 3, 5, 6 di browser 2026-12-03)
 - [x] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
-- [ ] PR di-merge ke `main`: #…
+- [x] PR di-merge ke `main`: #255
 
 ---
 

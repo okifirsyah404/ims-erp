@@ -4005,3 +4005,12 @@ pakai, atas arahan Oki). Satu commit per tugas yang lolos.
   saat tanggal diganti; mengubah tanggal `SEED-WHT-001` ke 3/2/2027 membuat
   masa 02/2027 (lalu dikembalikan). Tanpa tanggal lewat API → masa bulan ini.
   Teks bantuan id/en lengkap. Tidak ada perbaikan.
+- **M09-19 ✅** Aqim menyimpan Pengaturan → Perjalanan (nilai tetap setelah
+  muat ulang; Transportasi tanpa pilihan per malam). Fahri di portal
+  mengajukan klaim perjalanan hotel Rp 500.000 dengan foto nota: muncul
+  peringatan melebihi batas Rp 400.000 dan isian alasan, tanpa alasan tidak
+  bisa dikirim. Aqim melihat spanduk, alasan dan tautan nota, menyetujui
+  (setelah menyiapkan periode Desember 2026 di database dev), dan kartu Biaya
+  proyek memuat Akomodasi Fahri tanpa tombol Batalkan. Bella hanya bisa
+  melihat pengaturan, Bilal tidak punya menu. Pertanggungjawaban kasbon tidak
+  dikirim dari portal (kasbon seed belum cair); form-nya sama dengan klaim.
