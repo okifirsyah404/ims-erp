@@ -6,7 +6,6 @@
  * document is built from the route declarations, no handler runs.
  */
 import { beforeAll, describe, expect, mock, test } from 'bun:test';
-import openapi from '@elysia/openapi';
 import { Elysia } from 'elysia';
 import { container, type InjectionToken } from 'tsyringe';
 
@@ -18,7 +17,10 @@ type TOperation = {
 	security?: unknown[];
 	parameters?: { name: string; in: string }[];
 };
-type TDocument = { paths: Record<string, Record<string, TOperation>>; components?: { securitySchemes?: Record<string, unknown> } };
+type TDocument = {
+	paths: Record<string, Record<string, TOperation>>;
+	components?: { securitySchemes?: Record<string, unknown>; schemas?: Record<string, unknown> };
+};
 
 /** External prefixes (AGENTS.md "URL layout" and the L-18 list). */
 const EXTERNAL = [
@@ -72,7 +74,8 @@ beforeAll(async () => {
 	const { WebhookService } = await import('../../src/app/webhook/services/webhook.service');
 	container.register(WebhookService, { useValue: {} as never });
 
-	const { EXTERNAL_SECURITY_SCHEMES } = await import('../../src/http/openapi');
+	const { SHARED_COMPONENTS } = await import('../../src/http/openapi');
+	const { openApiPlugin } = await import('../../src/http/openapi-plugin');
 	const { LicenseApiController } = await import('../../src/app/project/controllers/license-api.controller');
 	const { PublicWebsiteController } = await import('../../src/app/project/controllers/public-website.controller');
 	const { PublicCatalogController } = await import('../../src/app/product/controllers/public-catalog.controller');
@@ -85,7 +88,7 @@ beforeAll(async () => {
 	const { WebhookController } = await import('../../src/app/webhook/controllers/webhook.controller');
 
 	const app = new Elysia()
-		.use(openapi({ path: '/docs', documentation: { components: { securitySchemes: EXTERNAL_SECURITY_SCHEMES } } }))
+		.use(openApiPlugin({ components: SHARED_COMPONENTS as never }))
 		.use(LicenseApiController.plugin())
 		.use(PublicWebsiteController.plugin())
 		.use(PublicCatalogController.plugin())
@@ -116,7 +119,10 @@ describe('external entry points in /docs (L-18)', () => {
 		for (const { key, operation } of operations) {
 			const statuses = Object.keys(operation.responses ?? {});
 			expect({ key, success: statuses.some((status) => /^(2|3)\d\d$/.test(status)) }).toEqual({ key, success: true });
-			const error = operation.responses?.['500']?.content?.['application/json']?.schema?.properties ?? {};
+			// Error bodies are a `$ref` to the shared envelope (not a copy per route).
+			const ref = (operation.responses?.['500']?.content?.['application/json']?.schema as { $ref?: string } | undefined)?.$ref;
+			expect({ key, ref }).toEqual({ key, ref: '#/components/schemas/ErrorEnvelope' });
+			const error = (document.components?.schemas?.ErrorEnvelope as { properties?: Record<string, unknown> } | undefined)?.properties ?? {};
 			expect({ key, errors: 'errors' in error, requestId: 'requestId' in error }).toEqual({ key, errors: true, requestId: true });
 		}
 	});

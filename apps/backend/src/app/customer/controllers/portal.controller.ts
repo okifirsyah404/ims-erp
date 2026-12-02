@@ -79,7 +79,7 @@ export type TPortalDocs = [
 /** A route of the signed-in portal: the session cookie, 401 without it. */
 const signedIn = (data: z.ZodType, options: Parameters<typeof responseDoc>[1] = {}) => ({
 	...securityDoc('portalSession'),
-	...responseDoc(data, { ...options, errors: [401, ...(options.errors ?? [])] }),
+	...responseDoc(data, { ...options, errors: [401, ...(Array.isArray(options.errors) ? options.errors : Object.keys(options.errors ?? {}).map(Number))] }),
 });
 const nothing = z.null().describe('No payload');
 

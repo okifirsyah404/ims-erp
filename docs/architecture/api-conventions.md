@@ -61,27 +61,60 @@ The backend serves one OpenAPI document at `/docs` (UI) and `/docs/json`,
 built from the route declarations; there is no hand-written spec (the old
 `docs/architecture/api/licensing.yaml` was removed).
 
-- **Request body.** A route that parses its body with zod in the handler
-  declares the same schema with `requestBodyDoc(schema)` from
-  `src/http/openapi.ts` (`{ multipart: true, filesField }` for form uploads).
-  Query parameters parsed in the handler: `queryDoc(schema)`.
-- **Response body.** `responseDoc(dataSchema, options)` wraps the schema of
-  `data` in the envelope of `src/http/response.ts` (`paginated: true` for
-  `okPaginated`; `status: 201`; `alsoStatus` for a 200 replay) and adds the
-  error envelope for 400, 500 and the listed `errors`. Files and redirects:
+- **One call per route.** `detail: routeDoc({ summary, description, permission,
+  params, query, body, response, paginated, status, errors })` from
+  `src/http/openapi.ts`. `params`, `query` and `body` are the SAME zod schemas
+  the handler `parse`s (hoist an inline `z.object` into a named const), so the
+  document cannot drift from the validation; `.describe()` on a field is
+  published and changes nothing else. `upload: { field, fields }` documents a
+  multipart file upload; `response: { raw: {...} }` a file or redirect.
+  `summary` is one imperative line; `description` says what the route does
+  beyond that: status transitions, side effects, the rules that make it fail.
+- **Errors.** 400 and 500 are automatic. `errors` is a map of status to what it
+  means for THIS route (`{ 409: 'Not a draft (`accounting.paymentInvalidTransition`)' }`),
+  taken from the service and its `AppError` subclasses, never guessed. A route
+  with path params also answers 404 unless `errors` says otherwise. Every error
+  body is a `$ref` to `components.schemas.ErrorEnvelope`.
+- **Guard-derived parts are not repeated.** The `erp`, `erpSession` and
+  `adminOrErp` macros (`src/authorization/elysia-auth.ts`) add the
+  `sessionCookie` credential, the `Accept-Language` and `x-organization-id`
+  headers, the 401/403 responses and `x-required-permissions`. `routeDoc`
+  prints the same permissions in the description (pass `permission`, mirror
+  `erp.permission`); the coverage test fails when they differ. The `portal`,
+  `employee-portal`, `investor-portal` and `session+warehouse` guards do not
+  contribute yet: their modules do it in their own phase.
+- **Parameters live in `x-parameters`.** `@elysia/openapi` REPLACES
+  `detail.parameters` with the ones it derives from Elysia schemas whenever a
+  route has a `:param`, so hand-written parameters (`paramsDoc`, `queryDoc`,
+  the guard headers) are written to `x-parameters` and merged when the document
+  is served (`src/http/openapi-plugin.ts`). Never write `detail.parameters`.
+- **Response body.** `responseDoc(dataSchema, options)` still wraps the schema
+  of `data` in the envelope of `src/http/response.ts` for the external routes
+  (`alsoStatus` for a 200 replay, `sameBody`). Files and redirects:
   `rawResponseDoc`. Print-view data for the PDF renderer: `renderDoc`.
-- **Credentials.** `securityDoc('websiteApiKey' | 'licenseApiKey' |
-  'portalSession' | 'renderToken')`; the schemes are registered once in
-  `app.ts`.
+  Field builders for response schemas: `src/http/openapi-fields.ts`
+  (`docTimestamp`, `docDate`, `docMoney`, `docEnum`, `docId`). A `text` column
+  with a vocabulary is `docEnum([...])`, which stays typed `string` so the
+  drift guard below still holds.
+- **Credentials.** Staff: `sessionCookie` (from the macro). External:
+  `securityDoc('websiteApiKey' | 'licenseApiKey' | 'portalSession' |
+  'renderToken')`; every scheme is registered once in `app.ts` through
+  `SHARED_COMPONENTS`.
 - **No drift.** The response schema lives in the module's `contracts/` and
   the controller asserts it against what the service or presenter returns:
   `export type TXDocs = AssertDoc<DocFits<TServiceResult, typeof xSchema>>`.
   `DocFits` compares both directions on the JSON form (dates as ISO
   strings), so a missing, extra or retyped field fails the type check.
 - **Scope.** Every external entry point (URL layout below) documents its
-  request and response, enforced by `test/unit/openapi-docs.test.ts`.
-  Internal web-admin routes are completed when a task touches their
-  controller.
+  request and response, enforced by `test/unit/openapi-docs.test.ts`. Internal
+  web-admin routes are documented module by module (ERP-0257, phases in
+  `docs/plan/progress.md`): a finished module is listed in
+  `test/unit/openapi-modules/index.ts`, and `test/unit/openapi-coverage.test.ts`
+  then holds every one of its routes to the rules (summary, description,
+  credential and headers, documented path params, request body on
+  POST/PUT/PATCH, success and error responses). A new route in a listed module
+  without its `routeDoc` fails that test. `OPENAPI_MODULES=tax,sale bun test
+  test/unit/openapi-coverage.test.ts` limits a run to the named modules.
 
 ## URL layout (ADR-0024)
 

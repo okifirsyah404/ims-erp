@@ -38,6 +38,7 @@ import { auth } from '@providers/better-auth/auth';
 import { GLOBAL_ADMIN_ROLE, hasAppRole } from '@providers/better-auth/ac/admin-ac';
 import type { ErpResource } from '@ims-erp/common';
 import { translateForRequest, type ApiKey } from '@providers/i18n/translator';
+import { staffAccessDoc } from '@http/openapi';
 import {
 	PERMISSION_RESOLVER_TOKEN,
 	type IPermissionResolver,
@@ -287,6 +288,8 @@ export function erpGuard() {
 					policy?: (ctx: Context & { erp: ErpContext }) => Promise<void> | void;
 				} = {},
 			) => ({
+				// OpenAPI: credential, shared headers, 401/403 and the permission list.
+				detail: staffAccessDoc({ permissions: options.permission }),
 				resolve: (context: Context) =>
 					guardResolve(context, options, permissionResolver),
 			}),
@@ -330,6 +333,8 @@ export function sessionGuard() {
 				/** Record-level hook, run after the session is resolved. */
 				policy?: (ctx: { erp: { session: SessionPayload } }) => Promise<void> | void;
 			}) => ({
+				// OpenAPI: session only, no organization header.
+				detail: staffAccessDoc({ organization: false }),
 				resolve: async (
 					context: Context,
 				): Promise<{ erp: { session: SessionPayload } }> => {
@@ -503,6 +508,8 @@ export function adminOrErpGuard() {
 				/** Refuse everyone who is not an application admin. */
 				appAdminOnly?: boolean;
 			}) => ({
+				// OpenAPI: an application admin always passes; a member needs the permissions.
+				detail: staffAccessDoc({ permissions: options.permission, appAdminOnly: options.appAdminOnly }),
 				resolve: async (context: Context): Promise<{ erp: AdminOrErpContext }> => {
 					const headers = context.request.headers;
 					const session = await resolveSession(headers);

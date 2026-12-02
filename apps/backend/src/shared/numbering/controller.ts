@@ -18,19 +18,51 @@
  * but application admins (warehouse, ADR-0008).
  */
 import type { AdminOrErpContext } from '@authorization/elysia-auth';
+import { type AssertDoc, type DocFits, routeDoc } from '@http/openapi';
 import { domainPlugin } from '@http/plugin';
 import { ok } from '@http/response';
 import { z } from 'zod';
 
-import { PATTERN_MAX_LENGTH, RESET_POLICIES } from './domain';
-import type { CodeNumberingServiceBase } from './service-base';
+import { CODE_TYPE_CODES, type CodeType, PATTERN_MAX_LENGTH, RESET_POLICIES } from './domain';
+import type { CodeNumberingServiceBase, TCodeNumberSetting } from './service-base';
 
-const codeTypeParamSchema = z.object({ codeType: z.string().min(1).max(32) });
+const codeTypeParamSchema = z.object({
+	codeType: z.string().min(1).max(32).describe('Code type of the series, e.g. `quotation`; one of the types the module owns (`GET` lists them)'),
+});
+
+/** `data` of the list and save routes: one numbering series as the settings page shows it. */
+const codeNumberSettingViewSchema = z.object({
+	codeType: z.enum(Object.keys(CODE_TYPE_CODES) as [CodeType, ...CodeType[]]).describe('Series identifier'),
+	typeCode: z.string().describe('The `{TYPE}` value of the series, e.g. `QT`'),
+	pattern: z.string().describe('Effective pattern (the default when none is saved)'),
+	resetPolicy: z.enum(RESET_POLICIES).describe('When the counter restarts at 1'),
+	isDefault: z.boolean().describe('True when no override is saved and the built-in defaults apply'),
+	nextNumber: z.string().describe('The number the next document would get; not reserved'),
+	maxLength: z.number().int().nullable().describe('Length the rendered code must fit, when the column limits it'),
+	sampleContext: z
+		.object({
+			supplier: z.string().optional(),
+			category: z.string().optional(),
+			customer: z.string().optional(),
+		})
+		.describe('Values the example was rendered with for `{SUPPLIER}`, `{CATEGORY}` and `{CUSTOMER}`'),
+});
+
+/** `data` of the preview route. */
+const codeNumberPreviewViewSchema = codeNumberSettingViewSchema.pick({ nextNumber: true, maxLength: true, sampleContext: true });
+
+/** `/docs` must match what the numbering service returns. */
+export type TCodeNumberingDocs = [AssertDoc<DocFits<TCodeNumberSetting, typeof codeNumberSettingViewSchema>>];
 
 /** Body of the preview and save routes. */
 export const codeNumberSettingSchema = z.object({
-	pattern: z.string().trim().min(1).max(PATTERN_MAX_LENGTH),
-	resetPolicy: z.enum(RESET_POLICIES),
+	pattern: z
+		.string()
+		.trim()
+		.min(1)
+		.max(PATTERN_MAX_LENGTH)
+		.describe('Pattern of tokens and literal text, e.g. `{TYPE}/{COMPANY}/{YYYY}/{SEQ:4}`. Tokens: `{SEQ}`/`{SEQ:n}`, `{TYPE}`, `{COMPANY}`, `{ORG}`, `{MM}`, `{MM_ROMAN}`, `{YY}`, `{YYYY}`, plus `{SUPPLIER}`/`{CATEGORY}` (purchase orders) and `{CUSTOMER}` (warranties)'),
+	resetPolicy: z.enum(RESET_POLICIES).describe('When the counter restarts at 1'),
 });
 
 /**
@@ -41,7 +73,7 @@ export const codeNumberSettingSchema = z.object({
  * instead of the longest live one (K6). Series without `{SUPPLIER}` ignore it.
  */
 export const codeNumberPreviewSchema = codeNumberSettingSchema.extend({
-	supplierCompanyId: z.uuid().nullish(),
+	supplierCompanyId: z.uuid().nullish().describe('Supplier whose code renders `{SUPPLIER}` in the example (purchase orders only); ignored by other series'),
 });
 
 /** Options of {@link codeNumberingController}. */
@@ -77,7 +109,14 @@ export function codeNumberingController(options: TCodeNumberingControllerOptions
 	})
 		.get('', async (context) => ok(await service.listSettings(ctxOf(context).erp.organizationId)), {
 			adminOrErp: read,
-			detail: { description: 'Every numbering series of this module with its next number' },
+			detail: routeDoc({
+				summary: `List numbering series (${options.tag})`,
+				description:
+					'Every document-number series this module issues, each with its effective pattern, reset policy and the number the next document would get. The next number is a preview and is not reserved. A series with no saved override reports `isDefault: true` and the built-in pattern.',
+				permission: read.permission,
+				response: z.array(codeNumberSettingViewSchema),
+				errors: { 422: 'The company profile has not been saved yet, so `{COMPANY}` cannot be rendered' },
+			}),
 		})
 		.post(
 			'/:codeType/preview',
@@ -95,7 +134,19 @@ export function codeNumberingController(options: TCodeNumberingControllerOptions
 			},
 			{
 				adminOrErp: read,
-				detail: { description: 'Renders a numbering pattern without saving it' },
+				detail: routeDoc({
+					summary: 'Preview a numbering pattern',
+					description:
+						'Validates a pattern and renders the number it would produce, using the series’ current counter. Nothing is saved or reserved, so the settings page can call it on every keystroke. For purchase orders, `supplierCompanyId` picks the supplier code used for `{SUPPLIER}`; otherwise the longest live supplier code is used so a number that is too long shows up before approval fails.',
+					permission: read.permission,
+					params: codeTypeParamSchema,
+					body: codeNumberPreviewSchema,
+					response: codeNumberPreviewViewSchema,
+					errors: {
+						404: 'The code type is not one of this module’s series',
+						422: 'The pattern is invalid (`errors[0].key` is `numbering.pattern.<problem>`), or the company profile has not been saved yet',
+					},
+				}),
 			},
 		)
 		.put(
@@ -113,7 +164,19 @@ export function codeNumberingController(options: TCodeNumberingControllerOptions
 			},
 			{
 				adminOrErp: update,
-				detail: { description: 'Saves the pattern and reset policy of a series' },
+				detail: routeDoc({
+					summary: 'Save a numbering series',
+					description:
+						'Saves the pattern and reset policy of one series. Numbers already issued are never recomputed: the change applies to documents numbered afterwards. Returns the series as the list shows it.',
+					permission: update.permission,
+					params: codeTypeParamSchema,
+					body: codeNumberSettingSchema,
+					response: codeNumberSettingViewSchema,
+					errors: {
+						404: 'The code type is not one of this module’s series',
+						422: 'The pattern is invalid (`errors[0].key` is `numbering.pattern.<problem>`), or the company profile has not been saved yet',
+					},
+				}),
 			},
 		);
 }
