@@ -20,6 +20,7 @@ import type {
 	TTaxRecordPaginationRequest,
 	TTaxRepository,
 	TTaxTypePatch,
+	TWithholdingReferenceFields,
 } from '../contracts/tax.repository.interface';
 
 /**
@@ -466,7 +467,7 @@ export class TaxRepository implements TTaxRepository {
 			counterpartyTaxId?: string | null;
 			sourceModule?: string | null;
 			sourceId?: string | null;
-		},
+		} & Partial<TWithholdingReferenceFields>,
 		tx?: unknown,
 	): Promise<TWithholdingTaxRecordSelect> {
 		const now = new Date();
@@ -548,7 +549,8 @@ export class TaxRepository implements TTaxRepository {
 			transactionDate: string | null;
 			periodYear: number;
 			periodMonth: number;
-		}>,
+		}> &
+			Partial<TWithholdingReferenceFields>,
 	): Promise<TWithholdingTaxRecordSelect | null> {
 		const [row] = await this.database
 			.update(withholdingTaxRecords)

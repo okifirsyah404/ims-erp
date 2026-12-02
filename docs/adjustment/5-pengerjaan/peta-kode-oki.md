@@ -55,6 +55,8 @@ belum Valid semua) · ✅ Selesai (sudah di `main` dan UAT Valid semua) ·
 Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 2026-11-29 dari riwayat merge dan file `uat/`.
 
+**Ringkasan 2026-12-02 (M10-9 dikerjakan):** M10-9 ⬜ → 🔄 (`feat/erp-0257-m10-9-coretax-bupot`, ERP-0257): XML Bupot mengikuti templat BPPU DJP, satu Bupot per tagihan dengan DPP tanpa PPN dan NPWP pemasok, dokumen referensi (3 kolom baru), nominal XML rupiah bulat (D14). Uji impor Coretax dan kolom D12 menunggu Bella; migrasi/seed menunggu database lokal; tanpa UAT browser (atas arahan). Hitungan lain tidak dihitung ulang di ringkasan ini.
+
 **Ringkasan 2026-12-02 (PH-PINJAM):** ✅ 26 dari 50 · 🧪 1 · 🔄 6 · ⬜ 16 · ❌ 1. PH-PINJAM selesai (ERP-0242: serah setelah disetujui, nama bukan ID, kondisi kembali, Terlambat). Tersisa yang tertahan: PH-WA (X-14), PH-DASBOR (kartu modul langkah 9).
 
 **Ringkasan 2026-12-02 (M09-19 dikerjakan):** ✅ 25 dari 50 · 🧪 1 · 🔄 6 · ⬜ 17 · ❌ 1. M09-19 di `feat/erp-0246-m09-19-biaya-perjalanan` (ERP-0246): Pengaturan → Perjalanan (uang makan dalam/luar kota, batas per kategori), pertanggungjawaban kasbon dan klaim perjalanan dari portal dengan foto nota per baris, peringatan melebihi batas + alasan, biaya proyek per orang saat disetujui; UAT lewat service nyata + database sekali pakai, layar belum diuji di browser (atas arahan), jadi setelah merge menjadi 🧪.
@@ -184,7 +186,7 @@ Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 | 41 | [X-7](#x-7-deploy-s3-smtp-scheduler-web-investor-backup-tinggi-untuk-produksi) | Deploy S3/SMTP/scheduler/backup | Tinggi produksi | P7-7, X-13 | ⬜ |
 | 42 | [X-14](#x-14-n8n-dan-waha-self-host-tinggi-n8-1-n8-2) | n8n + WAHA self-host | Tinggi | P7-7, X-13; Dafrin: B-46 | ⬜ |
 | 43 | [PH-WA](#ph-wa-profil-pengguna-nomor-wa-staf-tinggi-b-46) | Profil pengguna: nomor WA staf | Tinggi | X-14; Dafrin: B-46 | ⬜ |
-| 44 | [M10-9](#m10-9-gerbang-sebelum-lapor-tinggi-sebelum-lapor-oc8) | Gerbang sebelum lapor | Tinggi sebelum lapor | M09-3, M10-3; Bella: keputusan (sebelum lapor pajak) | ⬜ |
+| 44 | [M10-9](#m10-9-gerbang-sebelum-lapor-tinggi-sebelum-lapor-oc8) | Gerbang sebelum lapor | Tinggi sebelum lapor | M09-3, M10-3; Bella: keputusan (sebelum lapor pajak) | 🔄 `feat/erp-0257-m10-9-coretax-bupot` (ERP-0257) · [UAT](uat/M10-9.md) impor Coretax dan D12 menunggu Bella |
 | 45 | [M10-12](#m10-12-pengaturan-rezim-pajak-sedang-tinggi-bila-umkm-kf-t2) | Pengaturan rezim pajak | Sedang (Tinggi bila UMKM) | Bella: rezim pajak | ⬜ |
 | 46 | [PH-DASBOR](#ph-dasbor-dasbor-sedang-rd1rd3-of1of3) | Dasbor (M01-1..M01-4) | Sedang | P7-4; kartu modul Dafrin (langkah 9) | ⬜ |
 | 47 | [M12-SISA](#m12-sisa-undangan-pesan-masuk-dan-log-audit-sedang-m12-10-m12-11-m12-12) | Undangan, pesan masuk, Log Audit (M12-10..M12-12) | Sedang | M12-2, M12-14, PH-MASUK | ✅ #239 (ERP-0232) · [UAT](uat/M12-SISA.md) |
@@ -1564,24 +1566,38 @@ Laporkan hanya: file yang diubah dan hasil test.
 
 | Lapisan | Path | Perubahan |
 |---|---|---|
-| backend | `src/app/tax/utils/coretax-xml.ts`, `tax-csv.ts` | Perbaikan kolom sesuai hasil uji impor (dicek saat uji) |
-| test | `test/tax/tax-xlsx.test.ts` + test XML **(baru bila perlu)** | Contoh berkas lolos skema |
+| backend | `src/app/tax/utils/coretax-xml.ts`, `tax-csv.ts` | Perbaikan kolom sesuai hasil uji impor (dicek saat uji). **Dikerjakan 02/12:** BPPU ikut kolom templat DJP (`GovTreasurerOpt`, `SP2DNumber`, `Document` per baris), DPP/PPN rupiah bulat (D14); `tax-csv.ts` tidak diubah (D12 menunggu Bella) |
+| test | `test/tax/tax-xlsx.test.ts` + test XML **(baru bila perlu)** | Contoh berkas lolos skema. **Baru:** `test/tax/coretax-xml.test.ts` |
 | docs | `docs/plan/backlog.md`, `docs/adjustment/catatan-progres.md` | Hasil uji impor |
 
-- **Skema/migrasi:** tidak.
+**File tambahan (grill 02/12, keputusan 4–15):**
+
+| Lapisan | Path | Perubahan |
+|---|---|---|
+| skema | `docs/database/docs.dbml`, `drizzle/schemas/tax.schema.ts`, migrasi `20261202153425_erp0257_withholding_reference_document` | `tax.withholding_tax_records` + `reference_document_type/number/date` (nullable, CHECK 5 kode DJP) |
+| backend | `src/app/tax/contracts/tax.contract.ts`, `tax.repository.interface.ts`, `repositories/tax.repository.ts`, `services/tax.service.ts`, `exported-tax.service.ts`, `coretax-export.service.ts` | Isian dokumen referensi; ekspor jatuh ke PaymentProof + kode + tanggal transaksi |
+| backend | `src/app/payment/services/payment.service.ts`, `src/app/payment/utils/withholding-split.ts` (baru) | Satu Bupot per tagihan, DPP tanpa PPN, PPh dibagi rupiah bulat, NPWP pemasok |
+| backend | `src/app/finance/contracts/ledger-settlement.port.ts`, `services/ledger-settlement.port.service.ts`, `src/app/supplier/services/exported-supplier.service.ts` | Data tagihan (`TSettlementBill`) dan `findCompanyTaxId` |
+| bersama | `packages/common/src/money/index.ts` | `toWholeRupiah` (rupiah bulat half-up) |
+| web-admin | `components/tax/withholding-reference-fields.tsx` (baru), `withholding-list.tsx`, `withholding-edit-dialog.tsx`, `coretax-panel.tsx`, `lib/tax-api.ts` | Isian dan kolom dokumen referensi, teks bantuan |
+| locale | `packages/locales/src/{en,id}/tax.ts`, `locale-dead-keys.test.ts` | Teks |
+| seeder | `database/seeders/seed/supplier-demo.seeder.ts`, `tax.seeder.ts` | NPWP `HIT`/`ZKT`; data Coretax `SEED-WHT-001..003` |
+| test | `test/payment/withholding-split.test.ts` (baru), `test/finance/ap-flows.test.ts`, `tax-postings.test.ts`, `test/tax/tax.service.test.ts`, `packages/common/test/money.test.ts` | |
+
+- **Skema/migrasi:** ~~tidak~~ **ya** (grill 02/12 keputusan 8).
 - **Test:** di atas.
 - **UAT:** Bella mengunggah XML Bupot satu masa ke Coretax (lingkungan uji DJP) tanpa galat.
 - **Bergantung pada:** M09-3, M10-3, keputusan Bella.
 
-**Progres:** ⬜ Belum
+**Progres:** 🔄 Dikerjakan (`feat/erp-0257-m10-9-coretax-bupot`, ERP-0257)
 
-- [ ] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
-- [ ] Kode + test sesuai "File yang diubah"
-- [ ] Locale `en`/`id` + teks bantuan RF-28–RF-34
-- [ ] Seeder diperbarui dan dijalankan dua kali (A-10)
-- [ ] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
-- [ ] UAT [`uat/M10-9.md`](uat/M10-9.md) Valid semua, perbaikan tertutup
-- [ ] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [x] Gate 1/2 dijalankan (grill 02/12, 4 ronde; jawaban di `uat/M10-9.md`)
+- [x] Kode + test sesuai "File yang diubah" (dan file tambahan)
+- [x] Locale `en`/`id` + teks bantuan RF-28–RF-34
+- [ ] Seeder diperbarui dan dijalankan dua kali (A-10): diperbarui; **belum dijalankan** (database lokal mati 02/12)
+- [x] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` OK)
+- [ ] UAT [`uat/M10-9.md`](uat/M10-9.md) Valid semua, perbaikan tertutup (langkah 2, 3, 5 ✅; 1 dan 6 menunggu Bella; 4, 7 browser; 8 database)
+- [x] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
 - [ ] PR di-merge ke `main`: #…
 
 **Prompt AI (salin):**

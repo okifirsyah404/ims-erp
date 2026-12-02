@@ -7,6 +7,16 @@ import type {
 import type { TPaginationRequest, TPaginationResult } from '@ims-erp/common';
 
 /**
+ * Coretax reference document of a withholding row (ERP-0257, M10-9). Null
+ * fields fall back in the export (PaymentProof, record code, transaction date).
+ */
+export type TWithholdingReferenceFields = {
+	referenceDocumentType: string | null;
+	referenceDocumentNumber: string | null;
+	referenceDocumentDate: string | null;
+};
+
+/**
  * Page settings plus the tenant of a tax listing.
  *
  * @remarks
@@ -194,7 +204,7 @@ export type TTaxRepository = {
 			counterpartyTaxId?: string | null;
 			sourceModule?: string | null;
 			sourceId?: string | null;
-		},
+		} & Partial<TWithholdingReferenceFields>,
 		tx?: unknown,
 	): Promise<TWithholdingTaxRecordSelect>;
 	/** Live, non-reversed withholding rows of a tax period (Coretax export). */
@@ -230,7 +240,8 @@ export type TTaxRepository = {
 			transactionDate: string | null;
 			periodYear: number;
 			periodMonth: number;
-		}>,
+		}> &
+			Partial<TWithholdingReferenceFields>,
 	): Promise<TWithholdingTaxRecordSelect | null>;
 
 	transitionWithholding(

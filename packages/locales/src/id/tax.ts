@@ -129,6 +129,20 @@ const tax = {
 		'Terisi dari tanggal transaksi. Ubah hanya untuk mengoreksi bulan lapor: ekspor Coretax satu bulan hanya memuat baris dengan masa itu.',
 	'withholding.periodColumnHint':
 		'Bulan pemotongan ini dilaporkan di Coretax. Bawaan dari bulan tanggal transaksi.',
+	'withholding.reference': 'Dokumen referensi',
+	'withholding.referenceType': 'Jenis dokumen',
+	'withholding.referenceTypeNone': 'Tanpa jenis (bukti pembayaran)',
+	'withholding.referenceTypeValue.CommercialInvoice': 'Faktur/tagihan komersial (CommercialInvoice)',
+	'withholding.referenceTypeValue.PaymentProof': 'Bukti pembayaran (PaymentProof)',
+	'withholding.referenceTypeValue.Contract': 'Kontrak (Contract)',
+	'withholding.referenceTypeValue.TaxInvoice': 'Faktur pajak (TaxInvoice)',
+	'withholding.referenceTypeValue.Other': 'Dokumen lain (Other)',
+	'withholding.referenceNumber': 'Nomor dokumen',
+	'withholding.referenceDate': 'Tanggal dokumen',
+	'withholding.referenceHint':
+		'Dokumen referensi bukti potong, opsional (maks. 100 karakter). Bila kosong, ekspor Coretax memakai bukti pembayaran, kode catatan, dan tanggal transaksi. Pembayaran pemasok mengisinya dari tagihan.',
+	'withholding.referenceColumnHint':
+		'Dokumen yang tampil di bukti potong Coretax. Pembayaran pemasok membuat satu baris per tagihan: nomor faktur pemasok (atau kode tagihan) dan tanggal tagihan.',
 
 	'status.draft': 'Draf',
 	'status.verified': 'Terverifikasi',
@@ -141,7 +155,8 @@ const tax = {
 	'coretax.month': 'Bulan',
 	'coretax.faktur': 'XML e-Faktur Coretax',
 	'coretax.bupot': 'XML bukti potong Coretax',
-	'coretax.hint': 'Berkas untuk diunggah manual di Coretax. Formatnya mengikuti template impor DJP sejauh yang kami pahami dan belum terverifikasi sampai uji impor berhasil.',
+	'coretax.hint': 'Berkas untuk diunggah manual di Coretax. Bukti potong mengikuti templat BPPU DJP (satu baris per tagihan, DPP tanpa PPN, nominal rupiah bulat); formatnya belum terverifikasi sampai keuangan berhasil mengimpor di lingkungan uji DJP. Coretax menolak seluruh berkas bila satu baris tidak punya NPWP 16 digit: isi dulu di Data Coretax.',
+	'coretax.counterpartyTaxIdHint': 'NPWP 16 digit (NPWP 15 digit diberi awalan 0) atau NIK. Pembayaran pemasok mengisinya dari data pemasok; tanpa ini Coretax menolak berkas.',
 	'coretax.dialogTitle': 'Data Coretax',
 	'coretax.taxObjectCode': 'Kode objek pajak',
 	'coretax.counterpartyTaxId': 'NPWP/NIK lawan transaksi',

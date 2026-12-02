@@ -83,6 +83,8 @@ const DYNAMIC_PREFIXES = [
 	// M09-19: TravelReceiptError composes `accounting.travelReceipt.${reason}`.
 	'accounting.travelReceipt.',
 	'tax:coretax.statusValue.',
+	// M10-9: reference document kinds of a bukti potong (DJP BPPU codes).
+	'tax:withholding.referenceTypeValue.',
 	'tax:pph21.importError.',
 	// Tax kinds and bases are server vocabularies (M10-1).
 	'tax:types.kindValue.',

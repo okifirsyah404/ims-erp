@@ -296,7 +296,15 @@ export type TWithholdingRecord = {
 	counterpartyTaxId: string | null;
 	sourceModule: string | null;
 	coretaxStatus: TCoretaxStatus;
+	/** Coretax reference document (M10-9); null exports as PaymentProof with the code. */
+	referenceDocumentType: TReferenceDocumentType | null;
+	referenceDocumentNumber: string | null;
+	referenceDocumentDate: string | null;
 };
+
+/** Reference document kinds of a bukti potong, the DJP BPPU codes (M10-9). */
+export const REFERENCE_DOCUMENT_TYPES = ['CommercialInvoice', 'PaymentProof', 'Contract', 'TaxInvoice', 'Other'] as const;
+export type TReferenceDocumentType = (typeof REFERENCE_DOCUMENT_TYPES)[number];
 
 export const CORETAX_STATUSES = ['not_exported', 'exported', 'uploaded'] as const;
 export type TCoretaxStatus = (typeof CORETAX_STATUSES)[number];

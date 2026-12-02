@@ -143,6 +143,18 @@ export function percentOf(minor: number, bps: number): number {
 	return toSnapshot(transformScale(exact, IDR.exponent, halfEven)).amount;
 }
 
+/**
+ * Minor units → whole rupiah, rounded half up: `toWholeRupiah(150)` is `2`,
+ * `toWholeRupiah(149)` is `1`.
+ *
+ * @remarks
+ * Finance gate D14 (decided 2026-11-27, T-5): tax is rounded to whole rupiah
+ * per document. ERP-0257 (M10-9) writes the Coretax XML amounts with it.
+ */
+export function toWholeRupiah(minor: number): number {
+	return toSnapshot(transformScale(idr(minor), 0, halfUp)).amount;
+}
+
 const CANONICAL = /^(-)?(\d*)(?:\.(\d*))?$/;
 
 /**

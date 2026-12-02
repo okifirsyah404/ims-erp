@@ -79,6 +79,14 @@ export class ExportedSupplierService {
 		return this.companies.findLongestCode();
 	}
 
+	/**
+	 * NPWP of a live company, or `null` when the company is gone or has none
+	 * (ERP-0257, M10-9: the withholding slip of a supplier payment).
+	 */
+	async findCompanyTaxId(id: string): Promise<string | null> {
+		return (await this.companies.findById(id))?.taxId ?? null;
+	}
+
 	/** The live person, or `null`. */
 	findPerson(id: string): Promise<TSupplierSelect | null> {
 		return this.people.findById(id);

@@ -8,7 +8,14 @@ import { inject, injectable } from 'tsyringe';
 import { TAX_REPOSITORY_TOKEN } from '../constants/di';
 import type { TTaxRepository } from '../contracts/tax.repository.interface';
 import { WithholdingNotFoundError } from '../errors/tax.errors';
-import { buildBp21Xml, buildBupotXml, buildFakturXml, type TCoretaxBp21, type TCoretaxInvoice } from '../utils/coretax-xml';
+import {
+	buildBp21Xml,
+	buildBupotXml,
+	buildFakturXml,
+	type TCoretaxBp21,
+	type TCoretaxDocumentType,
+	type TCoretaxInvoice,
+} from '../utils/coretax-xml';
 
 const monthRange = (year: number, month: number) => ({
 	start: `${year}-${String(month).padStart(2, '0')}-01`,
@@ -69,6 +76,8 @@ export class CoretaxExportService {
 			rows.map(async (row) => {
 				const tax = await this.repo.findTaxTypeById(organizationId, row.taxTypeId);
 				const date = row.transactionDate ?? `${year}-${String(month).padStart(2, '0')}-01`;
+				// M10-9: the reference document of the row; a manual row without
+				// one falls back to PaymentProof with its own code and date.
 				return {
 					periodYear: year,
 					periodMonth: month,
@@ -76,8 +85,9 @@ export class CoretaxExportService {
 					taxObjectCode: row.taxObjectCode,
 					taxBase: row.baseAmount,
 					ratePercent: tax ? String(Number(tax.rate)) : '0',
-					documentNumber: row.code,
-					documentDate: date,
+					documentType: (row.referenceDocumentType as TCoretaxDocumentType | null) ?? 'PaymentProof',
+					documentNumber: row.referenceDocumentNumber ?? row.code,
+					documentDate: row.referenceDocumentDate ?? date,
 					withholdingDate: date,
 				};
 			}),

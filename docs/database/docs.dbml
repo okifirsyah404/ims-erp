@@ -4173,10 +4173,13 @@ Table tax.withholding_tax_records {
   source_module text [note: "Module whose document produced the record (payment for a supplier payment withholding)."]
   source_id text
   coretax_status text [not null, default: 'not_exported']
+  reference_document_type varchar(32) [note: "Coretax reference document kind of the bukti potong (ERP-0257, M10-9): CommercialInvoice, PaymentProof, Contract, TaxInvoice or Other. Null exports as PaymentProof."]
+  reference_document_number varchar(100) [note: "Reference document number (ERP-0257): the supplier invoice number of the bill, or the bill code when the supplier number is empty. Null exports the record code."]
+  reference_document_date date [note: "Reference document date (ERP-0257): the bill date for a supplier payment. Null exports the transaction date."]
   created_at bigint [not null]
   updated_at bigint [not null]
   deleted_at bigint
-  Note: "Withholding tax collected on a payment (was accounting.withholding_tax_records). Since ERP-0140 a supplier payment with PPh creates its row (source_module = payment)."
+  Note: "Withholding tax collected on a payment (was accounting.withholding_tax_records). Since ERP-0140 a supplier payment with PPh creates its rows (source_module = payment); since ERP-0257 (M10-9) one row per allocated bill, base_amount = the allocated DPP without VAT, counterparty_tax_id from the supplier."
   Indexes {
     (organization_id, code) [unique, name: 'withholding_tax_records_org_code_uq']
     tax_type_id [name: 'withholding_tax_records_tax_type_id_idx']
@@ -4187,6 +4190,7 @@ Table tax.withholding_tax_records {
     `tax_amount >= 0`
     `status IN ('recorded', 'verified', 'paid', 'reversed')`
     `coretax_status IN ('not_exported', 'exported', 'uploaded')`
+    `reference_document_type IS NULL OR reference_document_type IN ('CommercialInvoice', 'PaymentProof', 'Contract', 'TaxInvoice', 'Other')`
   }
 }
 

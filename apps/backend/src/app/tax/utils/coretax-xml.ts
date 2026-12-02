@@ -3,16 +3,20 @@
  *
  * @remarks
  * Built after the DJP Coretax import templates for e-Faktur output invoices
- * (`TaxInvoiceBulk`) and unified withholding slips (`BpuBulk`) as the team
- * understood them on 2026-11-25. **The format is unverified until a test file
- * is accepted by a real Coretax import**; adjust the element names here, in
+ * (`TaxInvoiceBulk`) and unified withholding slips (`BpuBulk`). M10-9
+ * (ERP-0257) aligned the BPPU element set and order with the DJP template
+ * columns (payment option and SP2D number added, reference document kind per
+ * row). **The format stays unverified until finance imports a file in the DJP
+ * Coretax test environment** (M10-9 UAT); adjust the element names here, in
  * one place, if DJP rejects them. No DJP API is called: finance downloads the
  * file and uploads it in Coretax by hand.
  *
- * Amounts are whole rupiah with two decimals (the ERP stores minor units).
- * PPN 12% uses DPP nilai lain 11/12 (PMK 131/2024, transaction code 04), so
- * the VAT equals 11% of the selling price.
+ * Tax bases and tax amounts are whole rupiah, rounded half up (finance gate
+ * D14, decided 2026-11-27 as T-5); unit prices and discounts keep two
+ * decimals. PPN 12% uses DPP nilai lain 11/12 (PMK 131/2024, transaction
+ * code 04), so the VAT equals 11% of the selling price.
  */
+import { percentOf, rupiah as rupiahToMinor, toWholeRupiah } from '@ims-erp/common/money';
 
 export type TCoretaxInvoiceLine = {
 	name: string;
@@ -35,17 +39,26 @@ export type TCoretaxInvoice = {
 	lines: TCoretaxInvoiceLine[];
 };
 
+/** Reference document kinds the BPPU template accepts (ERP-0257). */
+export type TCoretaxDocumentType = 'CommercialInvoice' | 'PaymentProof' | 'Contract' | 'TaxInvoice' | 'Other';
+
 export type TCoretaxWithholding = {
 	periodYear: number;
 	periodMonth: number;
 	counterpartyTin: string | null;
 	taxObjectCode: string | null;
+	/** DPP, IDR minor units; written as whole rupiah. */
 	taxBase: number;
 	ratePercent: string;
+	/** Reference document kind; PaymentProof when the record has none. */
+	documentType: TCoretaxDocumentType;
 	documentNumber: string;
 	documentDate: string;
 	withholdingDate: string;
 };
+
+/** Whole-rupiah text of a minor-unit amount, half up (D14). */
+const wholeRupiah = (minor: number) => String(toWholeRupiah(minor));
 
 /** Minor units to a rupiah amount string (`123456` -> `1234.56`). */
 export function rupiah(minor: number): string {
@@ -106,8 +119,10 @@ export function buildFakturXml(sellerTin: string, invoices: readonly TCoretaxInv
 			'      <ListOfGoodService>',
 		);
 		for (const line of invoice.lines) {
-			const otherBase = Math.round((line.taxBase * 11) / 12);
-			const vat = Math.round((otherBase * 12) / 100);
+			// D14: DPP, DPP nilai lain and PPN are whole rupiah per line.
+			const taxBase = toWholeRupiah(line.taxBase);
+			const otherBase = Math.round((taxBase * 11) / 12);
+			const vat = toWholeRupiah(percentOf(rupiahToMinor(otherBase), 1_200));
 			out.push(
 				'        <GoodService>',
 				el('Opt', line.isService ? 'B' : 'A', '          '),
@@ -117,12 +132,12 @@ export function buildFakturXml(sellerTin: string, invoices: readonly TCoretaxInv
 				el('Price', rupiah(line.unitPrice), '          '),
 				el('Qty', line.quantity, '          '),
 				el('TotalDiscount', rupiah(line.discount), '          '),
-				el('TaxBase', rupiah(line.taxBase), '          '),
-				el('OtherTaxBase', rupiah(otherBase), '          '),
+				el('TaxBase', taxBase, '          '),
+				el('OtherTaxBase', otherBase, '          '),
 				el('VATRate', 12, '          '),
-				el('VAT', rupiah(vat), '          '),
+				el('VAT', vat, '          '),
 				el('STLGRate', 0, '          '),
-				el('STLG', '0.00', '          '),
+				el('STLG', 0, '          '),
 				'        </GoodService>',
 			);
 		}
@@ -132,7 +147,16 @@ export function buildFakturXml(sellerTin: string, invoices: readonly TCoretaxInv
 	return `${out.join('\n')}\n`;
 }
 
-/** `BpuBulk` (bukti potong unifikasi, PPh 23 / 4(2)) for a period. */
+/**
+ * `BpuBulk` (bukti potong unifikasi, PPh 23 / 4(2)) for a period.
+ *
+ * @remarks
+ * Element order follows the DJP BPPU template columns (M10-9): the payment
+ * option `GovTreasurerOpt` is `N/A` and `SP2DNumber` empty because the
+ * company is not a government treasurer. A row without an NPWP keeps an
+ * empty `CounterpartTin`; Coretax rejects the whole file then, so finance
+ * fills the NPWP on the withholding row first (grill M10-9 Q3).
+ */
 export function buildBupotXml(sellerTin: string, rows: readonly TCoretaxWithholding[]): string {
 	const seller = normalizeTin(sellerTin) ?? sellerTin;
 	const out: string[] = [
@@ -151,12 +175,14 @@ export function buildBupotXml(sellerTin: string, rows: readonly TCoretaxWithhold
 			el('IDPlaceOfBusinessActivityOfIncomeRecipient', tin ? `${tin}000000` : null, '      '),
 			el('TaxCertificate', 'N/A', '      '),
 			el('TaxObjectCode', row.taxObjectCode, '      '),
-			el('TaxBase', rupiah(row.taxBase), '      '),
+			el('TaxBase', wholeRupiah(row.taxBase), '      '),
 			el('Rate', row.ratePercent, '      '),
-			el('Document', 'PaymentProof', '      '),
+			el('Document', row.documentType, '      '),
 			el('DocumentNumber', row.documentNumber, '      '),
 			el('DocumentDate', row.documentDate, '      '),
 			el('IDPlaceOfBusinessActivity', `${seller}000000`, '      '),
+			el('GovTreasurerOpt', 'N/A', '      '),
+			el('SP2DNumber', null, '      '),
 			el('WithholdingDate', row.withholdingDate, '      '),
 			'    </Bpu>',
 		);

@@ -30,6 +30,10 @@ const logger = pino({
  * never collides with the `SUP-00001` codes the app generates. Names and
  * contacts are fictitious. Idempotent on the live `code`; a second run
  * inserts nothing.
+ *
+ * M10-9 (ERP-0257): `HIT` and `ZKT` carry a fictitious 16-digit NPWP, so a
+ * supplier payment with PPh 23 produces a bukti potong Coretax accepts. An
+ * existing row without an NPWP gets it once; a second run changes nothing.
  */
 export async function seedDemoSuppliers(now: Date = new Date()): Promise<number> {
 	if (isProductionEnv()) {
@@ -44,6 +48,7 @@ export async function seedDemoSuppliers(now: Date = new Date()): Promise<number>
 			supplierType: 'company',
 			email: 'sales@kunci-digital.example.com',
 			phone: '+622150000001',
+			taxId: '0100000000000011',
 			notes: 'Pemasok contoh (P7-5): kode pendek.',
 		},
 		{
@@ -52,6 +57,7 @@ export async function seedDemoSuppliers(now: Date = new Date()): Promise<number>
 			supplierType: 'company',
 			email: 'order@mesin-absensi.example.com',
 			phone: '+622150000002',
+			taxId: '0200000000000022',
 			notes: 'Pemasok contoh (P7-5): kode pendek.',
 		},
 		{
@@ -66,16 +72,24 @@ export async function seedDemoSuppliers(now: Date = new Date()): Promise<number>
 	];
 
 	let inserted = 0;
+	let taxIdsFilled = 0;
 	for (const row of rows) {
 		const [existing] = await drizzleDB
-			.select({ id: supplierCompanies.id })
+			.select({ id: supplierCompanies.id, taxId: supplierCompanies.taxId })
 			.from(supplierCompanies)
 			.where(and(eq(supplierCompanies.code, row.code), isNull(supplierCompanies.deletedAt)))
 			.limit(1);
-		if (existing) continue;
+		if (existing) {
+			// M10-9: fill the NPWP of a row seeded before it existed, once.
+			if (row.taxId && existing.taxId == null) {
+				await drizzleDB.update(supplierCompanies).set({ taxId: row.taxId, updatedAt: now }).where(eq(supplierCompanies.id, existing.id));
+				taxIdsFilled += 1;
+			}
+			continue;
+		}
 		await drizzleDB.insert(supplierCompanies).values({ ...row, status: 'active', createdAt: now, updatedAt: now });
 		inserted += 1;
 	}
-	logger.info({ inserted }, 'Demo suppliers seeded');
+	logger.info({ inserted, taxIdsFilled }, 'Demo suppliers seeded');
 	return inserted;
 }

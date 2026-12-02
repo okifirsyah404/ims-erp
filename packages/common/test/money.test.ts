@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
-import { allocate, formatIdr, fromMinor, idr, minorOf, percentOf, rupiah, splitEvenly, times, toMinor, toRupiahNumber } from '../src/money';
+import { allocate, formatIdr, fromMinor, idr, minorOf, percentOf, rupiah, splitEvenly, times, toMinor, toRupiahNumber, toWholeRupiah } from '../src/money';
 
 /** `Intl` separates the currency symbol with a no-break space. */
 const nbsp = (text: string) => text.replace(/ /g, ' ');
@@ -17,6 +17,16 @@ describe('times / splitEvenly (M09-18)', () => {
 		expect(splitEvenly(rupiah(200_000), 2)).toEqual([rupiah(100_000), rupiah(100_000)]);
 		expect(splitEvenly(5, 1)).toEqual([5]);
 		expect(() => splitEvenly(10, 0)).toThrow(RangeError);
+	});
+});
+
+describe('toWholeRupiah (M10-9, D14)', () => {
+	test('rounds sen half up to whole rupiah', () => {
+		expect(toWholeRupiah(rupiah(3_052_500))).toBe(3_052_500);
+		expect(toWholeRupiah(150)).toBe(2);
+		expect(toWholeRupiah(149)).toBe(1);
+		expect(toWholeRupiah(0)).toBe(0);
+		expect(() => toWholeRupiah(1.5)).toThrow(RangeError);
 	});
 });
 

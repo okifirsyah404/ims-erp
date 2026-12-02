@@ -3980,3 +3980,32 @@ lolos.
   tautan Google Maps (tautan pendek dari HP juga didukung); radius check-in
   diisi per proyek; hanya Pemilik yang boleh mengisinya. Dikerjakan
   berikutnya.
+
+## 2026-12-02 - M10-9 gerbang sebelum lapor dikerjakan (ERP-0257)
+
+Grill bersama Oki (02/12, lewat opencode question, 4 ronde, 16 jawaban di
+`uat/M10-9.md`): XML Bupot mengikuti kolom templat BPPU DJP (tambah Opsi
+Pembayaran `N/A` dan Nomor SP2D kosong, jenis dokumen per baris), DPP PPh dari
+bayar pemasok diperbaiki di sini (catatan M09-3: DPP tanpa PPN), satu Bupot
+per tagihan dengan nomor faktur pemasok (atau kode tagihan) sebagai
+CommercialInvoice, NPWP pemasok diisi saat Eksekusi, PPh dibagi rupiah bulat
+dengan selisih ke tagihan terakhir, nominal XML rupiah bulat (D14, T-5).
+NPWP kosong tidak diblokir; kolom rekap CSV (D12) tidak diubah, menunggu
+Bella.
+
+Skema berubah: `tax.withholding_tax_records` + `reference_document_type`,
+`reference_document_number`, `reference_document_date` (nullable, CHECK lima
+kode DJP); `docs.dbml` dulu, `validate-dbml` OK, migrasi
+`20261202153425_erp0257_withholding_reference_document`. Form pemotongan dan
+dialog Ubah mendapat isian dokumen referensi; kolom Dokumen referensi dengan
+(i); teks bantuan panel Coretax dan NPWP. Seeder: NPWP pemasok `HIT`/`ZKT`,
+data Coretax `SEED-WHT-001..003`.
+
+Cek otomatis hijau (backend 2210, web-admin 306, locale 114, common 57, lint
+0 error, typecheck 8/8 + tsc web-admin). **Belum:** migrasi + seed dua kali
+(PostgreSQL lokal mati, dicatat tertunda atas arahan Oki), uji impor Coretax
+oleh Bella (UAT langkah 1), persetujuan kolom D12 (langkah 6), tampilan layar
+(tanpa UAT browser, atas arahan). Docs diperbarui: `peta-kode-oki.md` (no. 44
+🔄, file tambahan, skema: ya), `skema-database/tax.md`, `docs/plan/`
+(progress, backlog ERP-0257 + catatan ERP-0016/ERP-0140, features). Belum
+di-push.

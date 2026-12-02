@@ -96,7 +96,8 @@ erDiagram
 |---|---|---|---|
 | Tarif pajak final dan aturan pembulatan | ERP-0016, gerbang D14/D18 (`features.md` M10 blocked) | none (data `taxes`) | diputuskan 27/11 (T-5): Bella mengisi tarif di master pajak (tanggal berlaku) saat UAT; pembulatan ke rupiah penuh per dokumen; Aqim mengonfirmasi |
 | Bukti potong PPh 21 tahunan (1721-A1) | `docs/architecture/modules/finance.md` (dihapus 2026-11-28, ada di riwayat git) (not built) | mungkin kolom/tabel | usulan |
-| Verifikasi format XML Coretax dengan impor uji | ERP-0140 | none | direncanakan |
+| Verifikasi format XML Coretax dengan impor uji | ERP-0140, M10-9 | none | XML Bupot disesuaikan ke kolom templat BPPU DJP (ERP-0257, 02/12); impor uji menunggu Bella |
+| Dokumen referensi bukti potong: `withholding_tax_records.reference_document_type/number/date` (nullable, CHECK `CommercialInvoice/PaymentProof/Contract/TaxInvoice/Other`); bayar pemasok membuat satu baris per tagihan, `base_amount` = DPP tanpa PPN, `counterparty_tax_id` dari pemasok | M10-9, grill 02/12 (ERP-0257) | 3 kolom + CHECK, migrasi `20261202153425_erp0257_withholding_reference_document` | dikerjakan 02/12 (`docs.dbml` + `validate-dbml` OK) |
 | `ExportedJournalService` (rekap pajak dari GL) | `module-ownership.md` (Finance) | none | usulan |
 | Perbarui angka tabel di `module-ownership.md` | temuan | none (dokumen) | usulan |
 | Keputusan A1/R2 tidak menyentuh schema pajak | `bahan-keputusan.md` | none | — |

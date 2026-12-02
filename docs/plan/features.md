@@ -1204,6 +1204,15 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   Verified by tests and real services on a throwaway database; the screens
   have not been checked in a browser yet.
 
+- ERP-0257 M10-9 Coretax bukti potong per bill (2026-12-02, **in progress**,
+  branch `feat/erp-0257-m10-9-coretax-bupot`): the bukti potong XML follows
+  the DJP BPPU template; a supplier payment with PPh 23 creates one bukti
+  potong per bill with the DPP without VAT, the supplier NPWP and the bill as
+  reference document; withholdings entered by hand can carry a reference
+  document; Coretax amounts are whole rupiah. Verified by tests; still open:
+  Bella's test import in Coretax, the recap columns (D12), migrate + seed
+  twice (local database was down), a browser look at the screens.
+
 - ERP-0245 M10-2 draft tax record recomputed (2026-12-01, **in progress**,
   branch `feat/erp-0245-tax-draft-recompute`): changing the taxable base of a
   draft tax record recalculates the tax as base × the rate in force on the
@@ -1631,10 +1640,16 @@ Validation, toast and cache invalidation unchanged. Implemented; browser: dialog
   632/632 (incl. 11 service + 80 authorization + 3 xlsx); web-admin build
   green; locales en + id parity/dead-key green. Not yet: real rates
   (placeholders only, D18).
+- ERP-0257 M10-9 gate before filing (2026-12-02): Coretax Bupot XML after
+  the DJP BPPU template, one bukti potong per supplier bill (DPP without VAT,
+  supplier NPWP, reference document), whole-rupiah XML amounts (D14). Open:
+  test import in Coretax by Bella, D12 recap columns, migrate + seed twice.
 
 ### blocked
 - Final tax rates and rounding rule — finance gate (D14, D18). Placeholders
-  seeded until confirmed.
+  seeded until confirmed. Decided 2026-11-27 (T-5): finance enters the rates
+  in the tax master, tax rounds to whole rupiah per document (applied to the
+  Coretax XML by ERP-0257). Still blocked: D12 recap columns (Bella).
 
 ## M11 Bonuses and Investors
 

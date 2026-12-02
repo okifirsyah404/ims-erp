@@ -29,9 +29,10 @@ describe('Coretax XML', () => {
 			},
 		]);
 		expect(xml).toContain('<TrxCode>04</TrxCode>');
-		expect(xml).toContain('<TaxBase>1200000.00</TaxBase>');
-		expect(xml).toContain('<OtherTaxBase>1100000.00</OtherTaxBase>');
-		expect(xml).toContain('<VAT>132000.00</VAT>');
+		// M10-9 (D14): DPP, DPP nilai lain and PPN are whole rupiah.
+		expect(xml).toContain('<TaxBase>1200000</TaxBase>');
+		expect(xml).toContain('<OtherTaxBase>1100000</OtherTaxBase>');
+		expect(xml).toContain('<VAT>132000</VAT>');
 		expect(xml).toContain('<BuyerName>PT A &amp; B</BuyerName>');
 		expect(xml).toContain('<SellerIDTKU>0012345678901000000000</SellerIDTKU>');
 	});
@@ -45,13 +46,14 @@ describe('Coretax XML', () => {
 				taxObjectCode: '24-104-14',
 				taxBase: 1_000_000_00,
 				ratePercent: '2',
+				documentType: 'PaymentProof',
 				documentNumber: 'WHT-1',
 				documentDate: '2026-11-20',
 				withholdingDate: '2026-11-20',
 			},
 		]);
 		expect(xml).toContain('<TaxObjectCode>24-104-14</TaxObjectCode>');
-		expect(xml).toContain('<TaxBase>1000000.00</TaxBase>');
+		expect(xml).toContain('<TaxBase>1000000</TaxBase>');
 		expect(xml).toContain('<Rate>2</Rate>');
 	});
 });

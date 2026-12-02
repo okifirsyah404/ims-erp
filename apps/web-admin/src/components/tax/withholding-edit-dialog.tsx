@@ -27,6 +27,7 @@ import { toast } from '@/components/toast';
 import { minorToRupiah, rupiahToMinor, todayBusinessDate } from '@/lib/format';
 import { updateWithholding, type TWithholdingRecord } from '@/lib/tax-api';
 import { isValidPeriod, periodOfDate, type TPeriodValue } from './withholding-period';
+import { WithholdingReferenceFields, referenceOf, referencePayload, type TReferenceValue } from './withholding-reference-fields';
 
 const MONTHS = Array.from({ length: 12 }, (_, index) => index + 1);
 
@@ -86,12 +87,13 @@ export function WithholdingPeriodFields({
 }
 
 /**
- * Edit dialog for a recorded withholding row: transaction date, bupot period
- * and tax amount.
+ * Edit dialog for a recorded withholding row: transaction date, bupot period,
+ * tax amount and the reference document of the bukti potong.
  *
  * @remarks
  * M10-3 (OC3): the period follows the transaction date until the user edits
- * it; it is always sent, so a manual correction is kept. The backend only
+ * it; it is always sent, so a manual correction is kept. M10-9: the reference
+ * document is optional and sent as null when left empty. The backend only
  * accepts edits while the row is `recorded`; the parent only offers the
  * button on recorded rows, and a late rejection surfaces as a toast.
  */
@@ -123,6 +125,7 @@ export function WithholdingEditDialog({
 		const derived = periodOfDate(withholding?.transactionDate ?? todayBusinessDate());
 		return derived.year === period.year && derived.month === period.month;
 	});
+	const [reference, setReference] = useState<TReferenceValue>(() => referenceOf(withholding));
 
 	const submit = useMutation({
 		mutationFn: () =>
@@ -131,6 +134,7 @@ export function WithholdingEditDialog({
 				transactionDate,
 				periodYear: Number(period.year),
 				periodMonth: Number(period.month),
+				...referencePayload(reference),
 			}),
 		onSuccess: async () => {
 			toast.success(t('tax:withholding.updated'));
@@ -207,6 +211,17 @@ export function WithholdingEditDialog({
 							required
 							onValueChange={setTaxAmount}
 						/>
+					</Field>
+					<Field>
+						<FieldLabel htmlFor='withholding-edit-reference-type'>
+							{t('tax:withholding.reference')}
+						</FieldLabel>
+						<WithholdingReferenceFields
+							idPrefix='withholding-edit-reference'
+							value={reference}
+							onChange={setReference}
+						/>
+						<FieldDescription>{t('tax:withholding.referenceHint')}</FieldDescription>
 					</Field>
 					<DialogFooter>
 						<Button

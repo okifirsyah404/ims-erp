@@ -129,6 +129,20 @@ const tax = {
 		'Filled from the transaction date. Change it only to correct the reporting month: the Coretax export for a month contains only rows with that period.',
 	'withholding.periodColumnHint':
 		'The month this withholding is reported in Coretax. Defaults to the month of the transaction date.',
+	'withholding.reference': 'Reference document',
+	'withholding.referenceType': 'Document kind',
+	'withholding.referenceTypeNone': 'No kind (payment proof)',
+	'withholding.referenceTypeValue.CommercialInvoice': 'Commercial invoice (CommercialInvoice)',
+	'withholding.referenceTypeValue.PaymentProof': 'Payment proof (PaymentProof)',
+	'withholding.referenceTypeValue.Contract': 'Contract (Contract)',
+	'withholding.referenceTypeValue.TaxInvoice': 'Tax invoice (TaxInvoice)',
+	'withholding.referenceTypeValue.Other': 'Other document (Other)',
+	'withholding.referenceNumber': 'Document number',
+	'withholding.referenceDate': 'Document date',
+	'withholding.referenceHint':
+		'Reference document of the bukti potong, optional (max. 100 characters). Left empty, the Coretax export uses payment proof, the record code and the transaction date. A supplier payment fills it from the bill.',
+	'withholding.referenceColumnHint':
+		'The document Coretax shows on the bukti potong. A supplier payment creates one row per bill: the supplier invoice number (or the bill code) and the bill date.',
 
 	'status.draft': 'Draft',
 	'status.verified': 'Verified',
@@ -141,7 +155,8 @@ const tax = {
 	'coretax.month': 'Month',
 	'coretax.faktur': 'Coretax e-Faktur XML',
 	'coretax.bupot': 'Coretax bukti potong XML',
-	'coretax.hint': 'Files for manual upload in Coretax. The format follows the DJP import template as we understood it and is unverified until a test import succeeds.',
+	'coretax.hint': 'Files for manual upload in Coretax. Bukti potong follow the DJP BPPU template (one row per bill, DPP without VAT, amounts in whole rupiah); the format stays unverified until finance has imported a file in the DJP test environment. Coretax rejects the whole file when one row has no 16-digit NPWP: fill it under Coretax data first.',
+	'coretax.counterpartyTaxIdHint': 'NPWP 16 digits (a 15-digit NPWP gets a leading 0) or NIK. A supplier payment fills it from the supplier; without it Coretax rejects the file.',
 	'coretax.dialogTitle': 'Coretax data',
 	'coretax.taxObjectCode': 'Tax object code',
 	'coretax.counterpartyTaxId': 'Counterparty NPWP/NIK',

@@ -195,6 +195,12 @@ const rp = (rupiah: number) => rupiah * 100;
  * period the service would derive: one in December 2026 (the UAT case, so the
  * December Coretax export is not empty), one on the last day of a month, and
  * one dated in January 2027 whose period was corrected by hand to December.
+ *
+ * M10-9 (ERP-0257): each row carries a fictitious 16-digit NPWP, the PPh 23
+ * object code and a reference document, so the December Bupot XML is a file
+ * finance can try in the DJP Coretax test environment: 001 references a
+ * supplier invoice (CommercialInvoice), 002 a contract, 003 has no kind and
+ * exports as PaymentProof with its own code.
  */
 const SEED_WITHHOLDINGS = [
 	{
@@ -205,6 +211,11 @@ const SEED_WITHHOLDINGS = [
 		transactionDate: '2026-12-15',
 		periodYear: 2026,
 		periodMonth: 12,
+		counterpartyTaxId: '0300000000000033',
+		taxObjectCode: '24-104-14',
+		referenceDocumentType: 'CommercialInvoice',
+		referenceDocumentNumber: 'INV/VI/2026/1201',
+		referenceDocumentDate: '2026-12-10',
 	},
 	{
 		code: 'SEED-WHT-002',
@@ -214,6 +225,11 @@ const SEED_WITHHOLDINGS = [
 		transactionDate: '2026-01-31',
 		periodYear: 2026,
 		periodMonth: 1,
+		counterpartyTaxId: '0400000000000044',
+		taxObjectCode: '24-104-14',
+		referenceDocumentType: 'Contract',
+		referenceDocumentNumber: 'SPK/JT/2026/007',
+		referenceDocumentDate: '2026-01-05',
 	},
 	{
 		code: 'SEED-WHT-003',
@@ -223,6 +239,11 @@ const SEED_WITHHOLDINGS = [
 		transactionDate: '2027-01-02',
 		periodYear: 2026,
 		periodMonth: 12,
+		counterpartyTaxId: '0500000000000055',
+		taxObjectCode: '24-104-14',
+		referenceDocumentType: null,
+		referenceDocumentNumber: null,
+		referenceDocumentDate: null,
 	},
 ] as const;
 
@@ -253,9 +274,10 @@ export async function seedWithholdingSamples(organizationId: string): Promise<vo
 
 	const now = new Date();
 	let inserted = 0;
+	let completed = 0;
 	for (const row of SEED_WITHHOLDINGS) {
 		const [existing] = await drizzleDB
-			.select({ id: withholdingTaxRecords.id })
+			.select({ id: withholdingTaxRecords.id, counterpartyTaxId: withholdingTaxRecords.counterpartyTaxId })
 			.from(withholdingTaxRecords)
 			.where(
 				and(
@@ -265,7 +287,24 @@ export async function seedWithholdingSamples(organizationId: string): Promise<vo
 				),
 			)
 			.limit(1);
-		if (existing) continue;
+		if (existing) {
+			// M10-9: a row seeded by M10-3 has no Coretax data yet; complete it once.
+			if (existing.counterpartyTaxId == null) {
+				await drizzleDB
+					.update(withholdingTaxRecords)
+					.set({
+						counterpartyTaxId: row.counterpartyTaxId,
+						taxObjectCode: row.taxObjectCode,
+						referenceDocumentType: row.referenceDocumentType,
+						referenceDocumentNumber: row.referenceDocumentNumber,
+						referenceDocumentDate: row.referenceDocumentDate,
+						updatedAt: now,
+					})
+					.where(eq(withholdingTaxRecords.id, existing.id));
+				completed += 1;
+			}
+			continue;
+		}
 		await drizzleDB.insert(withholdingTaxRecords).values({
 			...row,
 			organizationId,
@@ -275,7 +314,7 @@ export async function seedWithholdingSamples(organizationId: string): Promise<vo
 		});
 		inserted += 1;
 	}
-	logger.info({ inserted }, 'Withholding samples seeded');
+	logger.info({ inserted, completed }, 'Withholding samples seeded');
 }
 
 /**

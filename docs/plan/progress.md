@@ -12,6 +12,84 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-02 - M10-9 Coretax bukti potong per bill, reference document, whole-rupiah XML (ERP-0257)
+
+**Scope.** `docs/adjustment` M10-9 (gate before filing, OC8). Grill with Oki
+through opencode question (4 rounds, 16 answers, recorded in
+`docs/adjustment/5-pengerjaan/uat/M10-9.md`). The answers widened the task
+beyond `coretax-xml.ts`: the M09-3 note (PPh base gross incl. VAT) is fixed
+here, one bukti potong per bill, and a schema change. Gate 1: `docs.dbml`
+(`tax.withholding_tax_records`, `finance.supplier_bills`); the three new
+columns are intra-module, no cross-module reference. K12 (single
+organization): no effect. ERP-0257 (ERP-0256 is the investor fix branch).
+
+**Changes.**
+- Schema: `docs.dbml` first, then Drizzle: `tax.withholding_tax_records` +
+  `reference_document_type` varchar(32), `reference_document_number`
+  varchar(100), `reference_document_date` date, all nullable, CHECK
+  `withholding_reference_document_type_check` (CommercialInvoice,
+  PaymentProof, Contract, TaxInvoice, Other). Migration
+  `20261202153425_erp0257_withholding_reference_document` (3 `ADD COLUMN` + 1
+  `ADD CONSTRAINT`, inspected).
+- `coretax-xml.ts`: BPPU follows the DJP template columns (adds
+  `GovTreasurerOpt` = `N/A` and empty `SP2DNumber` before `WithholdingDate`,
+  `Document` per row); Bupot `TaxBase` and Faktur `TaxBase`, `OtherTaxBase`,
+  `VAT`, `STLG` are whole rupiah half up (D14 / T-5); unit price and discount
+  keep two decimals. `tax-csv.ts` unchanged (D12 waits for Bella).
+- `CoretaxExportService.bupotXml`: the row's reference document, else
+  PaymentProof with the record code and transaction date.
+- Supplier payment execution (`PaymentService.recordWithholdings`, pure
+  `payment/utils/withholding-split.ts`): one withholding row per allocated
+  bill; DPP = allocation × subtotal / grand total (exact split in sen); PPh
+  split over the DPPs, each share whole rupiah, rounding difference on the
+  last bill (sum = the single journal's PPh); reference = CommercialInvoice,
+  supplier invoice number or bill code, bill date; `counterparty_tax_id` from
+  the supplier (`ExportedSupplierService.findCompanyTaxId`, new). A payment
+  without bill allocations keeps one row (PaymentProof, payment code). Finance
+  port `findSupplierBill` now returns `TSettlementBill` (code, supplier invoice
+  number, bill date, subtotal, grand total).
+- Tax contract/service/repository: create and patch accept the three
+  reference fields (zod enum, trimmed number 1-100, ISO date).
+- `@ims-erp/common/money`: `toWholeRupiah` (half up), with tests.
+- web-admin: `withholding-reference-fields.tsx` (kind, number, date) on the
+  new-withholding form and the edit dialog, "Reference document" column with
+  (i) hint, NPWP hint in the Coretax dialog, Coretax panel hint rewritten;
+  locales `tax` en/id (+ dead-keys prefix `tax:withholding.referenceTypeValue.`).
+- Seeders: suppliers `HIT`/`ZKT` get a fictitious 16-digit NPWP (filled once on
+  an existing row); `SEED-WHT-001..003` get NPWP, object code 24-104-14 and a
+  reference document (001 CommercialInvoice, 002 Contract, 003 none), filled
+  once on rows seeded by M10-3.
+
+**Commands.**
+- `bun docs/database/gen-logical-references.ts` → 244 refs (no content change);
+  `bun docs/database/validate-dbml.ts` → OK (227 tables, 187 refs, 0
+  cross-module refs, 0 timestamp gaps, 0 drizzle/column parity drift).
+- `cd apps/backend && bunx --bun drizzle-kit generate --name erp0257_withholding_reference_document`
+  → the migration above; second `generate` → "No schema changes";
+  `drizzle-kit check` → "Everything's fine".
+- **Not run:** `drizzle:migrate` and `drizzle:seed` twice. The local
+  PostgreSQL (`127.0.0.1:15432`) was down and the Docker daemon not running;
+  Oki chose to record it as pending. Run on a throwaway database before push.
+- `cd apps/backend && bunx tsc --noEmit` clean; `bun test` 2210 pass 0 fail
+  (iteration: `tax-xlsx` 3, `coretax-xml` 9 new, `withholding-split` 7 new,
+  `ap-flows` +1, `tax.service` 46 (+4), `tax-postings` updated).
+- `cd packages/common && bun test` 57 pass; `cd packages/locales && bun test`
+  114 pass (first run had one timeout while tsc ran in parallel; rerun green).
+- `cd apps/web-admin && bunx tsc -p tsconfig.app.json --noEmit` clean;
+  `bun test` 306 pass.
+- `bun run typecheck` 8/8; `bun run lint` 7/7, 0 errors.
+
+**UAT.** `docs/adjustment/5-pengerjaan/uat/M10-9.md`: steps 2, 3, 5 Valid
+(tests), 4 Valid on the server rules; open: 1 (Bella imports the Bupot XML in
+the DJP Coretax test environment), 6 (Bella approves the D12 recap columns),
+4/7 screens (no browser UAT, by instruction), 8 (migrate + seed twice).
+
+**`docs/database/`.** Updated: `docs.dbml` (3 columns, CHECK, table note).
+
+**Next task.** Start the local database, run migrate + seed twice on a
+throwaway database (UAT step 8), then Bella's Coretax test import (step 1) and
+D12 sign-off (step 6); then the PR.
+
 ## 2026-12-02 - Investor portal without device verification, profile like web-admin, M11 browser UAT fixes (ERP-0256)
 
 **Scope.** Browser UAT of M11-5..M11-7 on the local dev stack (backend 3001,

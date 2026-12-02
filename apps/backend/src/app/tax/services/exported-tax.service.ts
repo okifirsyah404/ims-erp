@@ -5,7 +5,7 @@ import type { TCoretaxBp21 } from '../utils/coretax-xml';
 import type { CoretaxExportService } from './coretax-export.service';
 
 export type { TCoretaxBp21 } from '../utils/coretax-xml';
-import type { TTaxRepository } from '../contracts/tax.repository.interface';
+import type { TTaxRepository, TWithholdingReferenceFields } from '../contracts/tax.repository.interface';
 import type { TPph21Tables } from '../utils/pph21';
 import type { Pph21TableService } from './pph21-table.service';
 import type { TaxNumberingService } from './tax-numbering.service';
@@ -78,7 +78,7 @@ export class ExportedTaxService {
 			taxObjectCode: string | null;
 			sourceModule: string;
 			sourceId: string;
-		},
+		} & Partial<TWithholdingReferenceFields>,
 	): Promise<void> {
 		const [year, month] = input.transactionDate.split('-').map(Number);
 		const code = await this.numbering.next('withholding_tax_record', {

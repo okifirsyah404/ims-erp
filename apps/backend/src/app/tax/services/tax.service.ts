@@ -17,6 +17,7 @@ import type {
 	TTaxPaginationRequest,
 	TTaxRecordPaginationRequest,
 	TTaxTypePatch,
+	TWithholdingReferenceFields,
 } from '../contracts/tax.repository.interface';
 import {
 	TaxRateNotFoundError,
@@ -560,7 +561,7 @@ export class TaxService {
 			transactionDate: string | null;
 			periodYear: number | null;
 			periodMonth: number | null;
-		},
+		} & Partial<TWithholdingReferenceFields>,
 		ctx: TTaxActionContext,
 	): Promise<TWithholdingTaxRecordSelect> {
 		await this.getTaxType(ctx.organizationId, input.taxTypeId);
@@ -597,7 +598,8 @@ export class TaxService {
 			transactionDate: string | null;
 			periodYear: number;
 			periodMonth: number;
-		}>,
+		}> &
+			Partial<TWithholdingReferenceFields>,
 		ctx: TTaxActionContext,
 	): Promise<TWithholdingTaxRecordSelect> {
 		const current = await this.getWithholding(ctx.organizationId, id);

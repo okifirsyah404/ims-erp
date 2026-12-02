@@ -588,6 +588,9 @@ function withholdingRow(
 		sourceModule: null,
 		sourceId: null,
 		coretaxStatus: 'not_exported',
+		referenceDocumentType: null,
+		referenceDocumentNumber: null,
+		referenceDocumentDate: null,
 		createdAt: new Date(),
 		updatedAt: new Date(),
 		deletedAt: null,
@@ -749,5 +752,51 @@ describe('withholding contracts — period pair (M10-3)', () => {
 		expect(withholdingPatchSchema.safeParse({ periodYear: 2026, periodMonth: 12 }).success).toBe(true);
 		expect(withholdingPatchSchema.safeParse({ periodMonth: 12 }).success).toBe(false);
 		expect(withholdingPatchSchema.safeParse({ periodYear: 2026, periodMonth: 13 }).success).toBe(false);
+	});
+});
+describe('withholding reference document (M10-9)', () => {
+	const body = {
+		code: 'WHT-2',
+		taxTypeId: '00000000-0000-4000-8000-000000000001',
+		baseAmount: 100,
+		taxAmount: 2,
+	};
+
+	test('create defaults the reference to null and accepts the five Coretax kinds', () => {
+		const parsed = withholdingCreateSchema.parse(body);
+		expect([parsed.referenceDocumentType, parsed.referenceDocumentNumber, parsed.referenceDocumentDate]).toEqual([null, null, null]);
+		for (const kind of ['CommercialInvoice', 'PaymentProof', 'Contract', 'TaxInvoice', 'Other']) {
+			expect(withholdingCreateSchema.safeParse({ ...body, referenceDocumentType: kind }).success).toBe(true);
+		}
+	});
+
+	test('create rejects an unknown kind, an empty number and a bad date', () => {
+		expect(withholdingCreateSchema.safeParse({ ...body, referenceDocumentType: 'Invoice' }).success).toBe(false);
+		expect(withholdingCreateSchema.safeParse({ ...body, referenceDocumentNumber: '   ' }).success).toBe(false);
+		expect(withholdingCreateSchema.safeParse({ ...body, referenceDocumentNumber: 'x'.repeat(101) }).success).toBe(false);
+		expect(withholdingCreateSchema.safeParse({ ...body, referenceDocumentDate: '05/11/2026' }).success).toBe(false);
+	});
+
+	test('patch may set or clear the reference on its own', () => {
+		expect(withholdingPatchSchema.safeParse({ referenceDocumentType: 'Contract' }).success).toBe(true);
+		expect(withholdingPatchSchema.safeParse({ referenceDocumentNumber: null }).success).toBe(true);
+		expect(withholdingPatchSchema.safeParse({ referenceDocumentDate: '2026-11-05' }).success).toBe(true);
+	});
+
+	test('the service stores the reference on create and on edit', async () => {
+		const { service } = makeWithholdingHarness();
+		const created = await service.createWithholding(
+			{
+				...newWithholding,
+				transactionDate: '2026-12-15',
+				referenceDocumentType: 'CommercialInvoice',
+				referenceDocumentNumber: 'INV/HIT/0042',
+				referenceDocumentDate: '2026-12-01',
+			},
+			ctx,
+		);
+		expect(created).toMatchObject({ referenceDocumentType: 'CommercialInvoice', referenceDocumentNumber: 'INV/HIT/0042', referenceDocumentDate: '2026-12-01' });
+		const edited = await service.updateWithholding('wht-1', { referenceDocumentType: 'Contract', referenceDocumentNumber: 'SPK/7' }, ctx);
+		expect(edited).toMatchObject({ referenceDocumentType: 'Contract', referenceDocumentNumber: 'SPK/7', periodMonth: 12 });
 	});
 });

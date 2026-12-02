@@ -229,6 +229,10 @@ export const withholdingTaxRecords = taxSchema.table(
 		sourceModule: text('source_module'),
 		sourceId: text('source_id'),
 		coretaxStatus: text('coretax_status').notNull().default('not_exported'),
+		/** Coretax reference document of the bukti potong (ERP-0257, M10-9). */
+		referenceDocumentType: varchar('reference_document_type', { length: 32 }),
+		referenceDocumentNumber: varchar('reference_document_number', { length: 100 }),
+		referenceDocumentDate: date('reference_document_date', { mode: 'string' }),
 		...timestamps,
 	},
 	(table) => [
@@ -249,6 +253,10 @@ export const withholdingTaxRecords = taxSchema.table(
 		check(
 			'withholding_coretax_status_check',
 			sql`coretax_status IN ('not_exported', 'exported', 'uploaded')`,
+		),
+		check(
+			'withholding_reference_document_type_check',
+			sql`reference_document_type IS NULL OR reference_document_type IN ('CommercialInvoice', 'PaymentProof', 'Contract', 'TaxInvoice', 'Other')`,
 		),
 	],
 );
