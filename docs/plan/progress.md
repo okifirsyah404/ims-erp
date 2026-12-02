@@ -12,6 +12,39 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-02 - dependabot PR #266: re-patch `@unplugin-pwa/core` 0.0.10 for Bun (ERP-0107)
+
+`Docker Build Web Customer Portal` failed on PR #266 (workspace minor/patch
+group; `@vite-pwa/astro` `2.0.4` -> `2.0.5` pulls `@unplugin-pwa/core`,
+`vite` and `inspector` `0.0.8` -> `0.0.10`). Symptom, job `143385677147`:
+
+```text
+[ERROR] [@vite-pwa/astro-integration] An unhandled error occurred while
+running the "astro:config:setup" hook
+Export named 'findPackageJSON' not found in module 'node:module'.
+error: script "build" exited with code 1
+```
+
+Cause: identical to the 2026-11-24 entry (PR #157). The `bun patch` is keyed
+by exact version (`"@unplugin-pwa/core@0.0.8"`), so the bump silently dropped
+it from `bun.lock` and the unpatched `0.0.10` still statically imports
+`findPackageJSON`, which Bun 1.4.x cannot link.
+
+Fix (on the dependabot branch): `patches/@unplugin-pwa%2Fcore@0.0.10.patch`
+(renamed from `0.0.8`, same hunk; its context lines match the `0.0.10`
+file) and the root `patchedDependencies` key moved to `0.0.10`. Registry
+tarballs scanned: in `core` `0.0.10` only `dist/resolve-inspector-dist.mjs`
+carries the import (20 `dist/*.mjs`); `vite` `0.0.10` has no hit (45 js
+files).
+
+Verified locally (Bun 1.4.4, Windows):
+
+- `bun install` -> `bun.lock` `patchedDependencies` keyed `0.0.10`; patched file present in `node_modules/@unplugin-pwa/core/dist/resolve-inspector-dist.mjs`.
+- `bun install --frozen-lockfile` -> `Checked 1541 installs across 1560 packages (no changes)`.
+- `bun --bun run --cwd apps/web-customer-portal build` -> `[build] Complete!` (was the CI failure point).
+- Docker image not built locally; CI re-runs `Docker Build Web Customer Portal` on push.
+- `docs/database/` reviewed, unchanged (dependency-only change). `features.md` unchanged (no status move).
+
 ## 2026-12-02 - Investor portal without device verification, profile like web-admin, M11 browser UAT fixes (ERP-0256)
 
 **Scope.** Browser UAT of M11-5..M11-7 on the local dev stack (backend 3001,
