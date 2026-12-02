@@ -12,6 +12,92 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-03 - OpenAPI documentation phases 6a-10c: inventory, warehouse, product, supplier, finance (ERP-0257)
+
+**Scope.** Continuation of the 2026-12-02 entry below (same task, ERP-0257).
+Phases 6a/6b inventory (stock, items), 7 warehouse, 8 product, 9 supplier,
+10a/10b/10c finance (ledger, receivables, assets/setup/reports). Gate 1:
+`docs/database/` unchanged (documentation only; `docs.dbml` not edited). Gate 2:
+the grill answers of the 2026-12-02 entry stand (all routes, per module,
+zod + `DocFits`, English).
+
+**What changed.**
+- Size fix before the large modules: a schema with `.meta({ id })` is published
+  once in `components.schemas` and referenced by `$ref` (`componentSchemas()`,
+  merged in `finalizeOpenApi`); one id for two shapes throws at startup.
+  Every new module registers entity ids under its own prefix. Result: 476
+  operations = 2,451,204 bytes (~5.1 KB each, was ~7 KB), 86 shared schemas
+  (163,809 bytes); built in ~5 s. The five phase 1-5 modules still inline their
+  rows (not retrofitted).
+- Guards: the `warehouse` and `employeePortal` macros now publish the session
+  credential, headers and 401/403 (`staffAccessDoc({ forbidden })` carries each
+  guard's own 403 meaning). `mergeGuardResponses` now appends the guard's text
+  ("Otherwise: ...") to a route's own 403.
+- `routeDoc({ multipart: { filesField, filesDescription, only } })`: a form-only
+  body (JSON as text in `payload` with `contentSchema`, one `receipt_<n>` file
+  per row); replaces the local helper the receivables agent first wrote.
+- Modules (routes): inventory stock 15, inventory items 49, warehouse 27,
+  product 40, supplier 18, finance ledger ~76, finance receivables 46, finance
+  assets/setup/reports 52. Each has `contracts/*-response.contract.ts`, drift
+  guards, `.describe()` on request fields (only where the contract file is not
+  shared) and per-route errors read from the services. Written by eight parallel
+  subagents under one brief (`scratchpad/openapi-brief.md`), then re-verified
+  here: handler-path diffs reviewed (tool-set row delete parses `id` + `rowId`
+  with one schema; fiscal-report parses `query` with a `year` schema; same
+  validation as before).
+- Tests: `test/unit/openapi-modules/` now lists 13 modules;
+  `openapi-components.test.ts` (3) covers `$ref`, duplicate ids and form-only
+  bodies.
+
+**Commands and outcomes** (`apps/backend`):
+- `bunx tsc --noEmit`: clean (all drift guards included).
+- `bun test --timeout 180000`: **2203 pass, 0 fail**, 172 files.
+- `bun test test/unit/openapi-coverage.test.ts test/unit/openapi-docs.test.ts
+  test/unit/openapi-components.test.ts`: 19 pass (13 modules).
+- `bunx oxlint`: exit 0 (warnings only, in files this change did not touch).
+- Pre-commit hook (lint, test, build of the monorepo) flaked twice on other
+  workspaces under load (a `beforeAll` timeout in
+  `test/authorization/dashboard-aggregates.test.ts`; a leftover Vite build lock)
+  and passed on retry.
+
+**Handler findings, NOT fixed (documentation task; each needs its own task):**
+- **Security.** `POST /stock/movements/{id}/reverse` does not check that the
+  movement belongs to the caller's organization (possible cross-tenant
+  reversal) and returns cost columns without `product:read_cost`.
+  `PATCH /products/{id}/units/{unitId}` looks up the unit by `unitId` only
+  (the product is never checked; `unitId` is not validated as a uuid).
+  `POST/DELETE /warehouses/:id/organizations*` pass `erp` instead of
+  `erp.session` to `auditActor` under `erpSession` (audit actor may be wrong;
+  unverified). Expense claim items expose `receiptStorageKey` (raw S3 key).
+- **Correctness.** `GET /finance/project-budgets/check` swallows every error
+  into `{ blocked: true, message }` with the English `error.message`;
+  `ProjectBudgetExceededError` passes `available / 100` (rupiah) in a minor-unit
+  module. `GET /stock/valuation` wraps a paginated result in `ok(...)` (no
+  top-level `pagination`). `POST /finance/periods` and
+  `POST /finance/ledger/opening-balances` answer 201 on merge/existing.
+  `GET /finance/ledger/journal/:id` answers an unknown id with 409.
+  `GET /inventory/items/:id/history` answers 200 `data: null` for a missing
+  asset; several asset sub-lists return an empty page for an unknown asset.
+- **Permissions to confirm with the owner.** `advances/{id}/cancel` needs
+  `advance:reject`; any `ar_write_off:request` holder can withdraw a write-off.
+- **Keys and statuses.** Supplier: `setCompanyActive` throws an inline
+  `AppError` (`procurement.supplierAlreadyActive|Inactive`), one 404 key for
+  company/person/address. Product: unknown/archived category on create/update
+  answers 404 `product.notFound` (the 422 error class is never thrown);
+  `DELETE /product-categories/{id}` returns the row, other deletes `null`.
+  Stock: unlinked warehouse answers 422 (comment says 404).
+- **Documentation gaps.** `warehouse.contract.ts`, `ledger.contract.ts`,
+  `payment.contract.ts` (finance part) and `pagination.contract.ts` have no
+  `.describe()` on request fields (shared files); management pack
+  `profitAndLoss`/`balanceSheet` are open objects; `activate`/`setControlMode`
+  of project budgets sit outside the drift guard (`| null` in the type).
+  Not browser-reviewed; not accepted by a reviewer.
+- Next: phases 11 customer, 12a/12b project, 13 ticket, 14a/14b human-resource,
+  15 user, 16 organization, 17 company, 18 location, 19 document,
+  20 notification + audit, 21 automation, 22 investor, 23 close-out (the
+  `portal`/`investor-portal` guards, tag clean-up, retrofit ids to phases 1-5,
+  the open `.describe()` gaps).
+
 ## 2026-12-02 - OpenAPI documentation of the staff API, phases 1-5: shared numbering, payment, tax, sale, procurement (ERP-0257)
 
 **Scope.** Owner request: robust OpenAPI docs for `apps/backend` (description,

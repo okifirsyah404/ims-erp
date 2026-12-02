@@ -46,17 +46,24 @@ Evidence: `apps/backend/test/unit/openapi-coverage.test.ts`,
   description in `app.ts`.
 - Phase 1 shared numbering (3 routes mounted by 14 modules), phase 2 payment
   (15), phase 3 tax (28), phase 4 sale (52 incl. 2 render routes), phase 5
-  procurement (~39). Automated tests only; no browser or reviewer pass.
+  procurement (~39), phases 6a/6b inventory (15 + 49), phase 7 warehouse (27),
+  phase 8 product (40), phase 9 supplier (18), phases 10a/10b/10c finance
+  (~76 + 46 + 52). Automated tests only; no browser or reviewer pass.
+- Shared schemas published once in `components.schemas` (`.meta({ id })`);
+  guards `erp`, `erpSession`, `adminOrErp`, `warehouse`, `employeePortal`
+  contribute credential, headers and 401/403. 476 operations = ~2.45 MB.
 
 ### planned
 
-- Phases 6-23: inventory, warehouse, product, supplier, finance, customer,
-  project, ticket, human-resource, user, organization, company, location,
-  document, notification + audit, automation, investor, webhook, close-out.
-- Guards `portal`, `employee-portal`, `investor-portal`, `session+warehouse`
-  contribute no `detail` yet.
-- Document size: move shared row schemas to `components.schemas` before the
-  large modules (finance, human-resource).
+- Phases 11-23: customer, project, ticket, human-resource, user, organization,
+  company, location, document, notification + audit, automation, investor,
+  webhook, close-out.
+- Guards `portal` and `investor-portal` contribute no `detail` yet.
+- Close-out: tag clean-up, retrofit ids to phases 1-5, `.describe()` on the
+  shared contracts (warehouse, ledger, payment, pagination).
+- Handler findings from the documentation work (cross-tenant stock reversal,
+  product-unit patch, raw S3 key on expense items, budget check) are listed in
+  `progress.md` 2026-12-03 and need their own tasks.
 
 ## Cross-cutting: database schema and table normalization (ERP-0070..ERP-0089)
 
