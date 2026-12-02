@@ -33,6 +33,31 @@ assets operations surface). §7 item 3 (statement exports + monthly archive +
 
 ---
 
+## Cross-cutting: OpenAPI documentation of the staff API (ERP-0257)
+
+Source: owner request 2026-12-02; `docs/architecture/api-conventions.md`.
+Evidence: `apps/backend/test/unit/openapi-coverage.test.ts`,
+`progress.md` 2026-12-02 "OpenAPI documentation phases 1-5".
+
+### implemented
+
+- Foundation: `routeDoc`, field builders, the `/docs` plugin, guard-derived
+  credential/headers/401/403/permissions, shared `ErrorEnvelope`, API
+  description in `app.ts`.
+- Phase 1 shared numbering (3 routes mounted by 14 modules), phase 2 payment
+  (15), phase 3 tax (28), phase 4 sale (52 incl. 2 render routes), phase 5
+  procurement (~39). Automated tests only; no browser or reviewer pass.
+
+### planned
+
+- Phases 6-23: inventory, warehouse, product, supplier, finance, customer,
+  project, ticket, human-resource, user, organization, company, location,
+  document, notification + audit, automation, investor, webhook, close-out.
+- Guards `portal`, `employee-portal`, `investor-portal`, `session+warehouse`
+  contribute no `detail` yet.
+- Document size: move shared row schemas to `components.schemas` before the
+  large modules (finance, human-resource).
+
 ## Cross-cutting: database schema and table normalization (ERP-0070..ERP-0089)
 
 Plan: `docs/plan/database-refactor/`. Decision: ADR-0024 (`proposed`).

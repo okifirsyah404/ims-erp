@@ -12,6 +12,83 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-02 - OpenAPI documentation of the staff API, phases 1-5: shared numbering, payment, tax, sale, procurement (ERP-0257)
+
+**Scope.** Owner request: robust OpenAPI docs for `apps/backend` (description,
+request headers, request body, responses), phased per module. This entry covers
+the foundation and phases 1-5 of 23. Gate 1: `docs/database/` unchanged
+(documentation only, no table, column or vocabulary change; `docs.dbml` not
+edited). Gate 2: manual grill with the owner (scope: all routes, phased per
+module; response schemas as zod + `DocFits` drift guard; English descriptions).
+
+**What changed.**
+- Foundation (`src/http/`): `routeDoc({ summary, description, permission,
+  params, query, body, bodyOptional, upload, response, paginated, status,
+  errors })`; `errors` as a map of status to its meaning for that route; error
+  bodies `$ref` `components.schemas.ErrorEnvelope` (`SHARED_COMPONENTS`);
+  `openapi-fields.ts` (`docTimestamp`, `docDate`, `docMoney`, `docEnum`,
+  `docId`, `docUserId`); `openapi-plugin.ts` (`openApiPlugin`,
+  `finalizeOpenApi`); `app.ts` mounts it and `info.description` states auth,
+  envelope, language, money/date and error conventions.
+- Guards: the `erp`, `erpSession`, `adminOrErp` macros (`elysia-auth.ts`) add
+  the `sessionCookie` credential, `Accept-Language` / `x-organization-id`,
+  401/403 and `x-required-permissions`. `portal`, `employee-portal`,
+  `investor-portal`, `session+warehouse` add nothing yet.
+- Two `@elysia/openapi` 1.4.17 behaviours found by experiment and worked around:
+  (1) it REPLACES `detail.parameters` with the parameters derived from Elysia
+  schemas whenever the route has a `:param`, so hand-written parameters go to
+  `x-parameters`; (2) a macro's response or description for a key OVERWRITES the
+  route's own, so the guard's 401/403 go to `x-guard-responses` and the route's
+  403 wins with a note appended. Both are merged when `/docs/json` is served;
+  a test fails if either key leaks. Found in review: all 41 procurement
+  operations first showed the generic 403.
+- Existing code touched: `renderDoc` derives a `summary`; `rawResponseDoc` now
+  also answers 400; `portal.controller.ts` `signedIn` copes with the map form
+  of `errors`; `openapi-docs.test.ts` mounts the plugin and reads the shared
+  error `$ref`.
+- Phase 1 `src/shared/numbering/controller.ts` (3 routes x 14 modules);
+  phase 2 payment (15); phase 3 tax (28); phase 4 sale (52, incl. the 2 render
+  routes); phase 5 procurement (~39). Per module: `contracts/*-response.contract.ts`
+  with `AssertDoc<DocFits<…>>` against the service/row types, `.describe()` on
+  request fields, inline handler schemas hoisted into named consts (same
+  schema, same behaviour), no handler, route, permission or response change.
+  Phases 3-5 were written by parallel subagents under a fixed brief and then
+  re-verified here.
+- Tests: `test/unit/openapi-coverage.test.ts` (11) over `test/unit/openapi-modules/*`
+  (one file per module; `OPENAPI_MODULES=tax,sale` limits a run).
+- Docs: `docs/architecture/api-conventions.md` "OpenAPI documentation".
+
+**Commands and outcomes** (`apps/backend`, local `.env` with the dummy CI
+values, `bun install --frozen-lockfile` first: the worktree had no
+`node_modules`):
+- `bunx tsc --noEmit`: clean (the drift guards included).
+- `bun test --timeout 120000`: **2200 pass, 0 fail**, 171 files.
+- `bun test test/unit/openapi-coverage.test.ts test/unit/openapi-docs.test.ts`:
+  16 pass (all five modules).
+- `bunx oxlint`: warnings only, in files this change did not touch.
+- `bun docs/architecture/gen-role-permission.ts`: 943 routes, content identical
+  (no route or grant changed).
+- Size check over the five modules: 142 operations = 991,613 bytes
+  (~7 KB each), built in ~1.3 s.
+
+**Open / known.**
+- Size: ~890 routes would be ~6 MB at this rate. Before the large modules
+  (finance, human-resource, inventory) register shared row schemas in
+  `components.schemas` so they are `$ref`ed.
+- `POST /procurement/purchase-term-templates` answers HTTP 200 with envelope
+  `status` 201 (the handler calls `created()` without `status(201)`); documented
+  as 200, handler not changed.
+- Tags are inconsistent (`Sale` / `Sales`, `Accounting` / `Finance`); left for
+  the close-out phase.
+- Error statuses raised by OTHER modules' services (warehouse scope on delivery
+  note, supplier lookup, letterhead) are not listed: not verified from the
+  owning module.
+- Not browser-reviewed: `/docs` was not opened in a browser; only the JSON is
+  asserted. Not accepted by a reviewer.
+- Next: phase 6 (inventory 6a/6b), then warehouse, product, supplier, finance
+  (10a-c) per the phase plan; close-out (phase 23) removes the module list gate
+  by covering every module.
+
 ## 2026-12-02 - Investor portal without device verification, profile like web-admin, M11 browser UAT fixes (ERP-0256)
 
 **Scope.** Browser UAT of M11-5..M11-7 on the local dev stack (backend 3001,
