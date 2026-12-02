@@ -3838,3 +3838,9 @@ lolos.
   portal investor sendiri (usulan `INVESTOR_WEB_URL`); web-admin menolak token
   undangan investor. Dicatat di ADR-0033, `docs.dbml`, rancangan, peta kode
   M11-7, dan `uat/M11-4.md`.
+- **Keputusan G20 (ditambahkan pengguna, 2/12):** `apps/web-investor` memakai
+  `packages/ui` (`@ims-erp/ui`, Tailwind v4) dan `@ims-erp/locales` seperti
+  `apps/web-admin`; templat Vite dibuang, komponen yang belum ada ditambahkan
+  ke `packages/ui`. Sekarang web-investor belum punya dependensi itu.
+  Dibangun di M11-7; dicatat di peta kode M11-7, rancangan, dan
+  `uat/M11-4.md`.

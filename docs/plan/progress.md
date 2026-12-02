@@ -126,6 +126,15 @@ page, and web-admin refuses an investor token. Recorded in ADR-0033,
 `rancangan-investor-m11.md` (IV-11), `peta-kode-oki.md` (M11-7) and
 `uat/M11-4.md`. `bun docs/database/validate-dbml.ts`: OK.
 
+**Decision G20 (added 2026-12-02 by the user, docs only).** `apps/web-investor`
+uses `packages/ui` like `apps/web-admin`: `@ims-erp/ui` (shared shadcn
+components, `@import '@ims-erp/ui/globals.css'`, Tailwind v4 through
+`@tailwindcss/vite`), `@ims-erp/locales` and `@ims-erp/common`; the Vite
+template styles go, missing components (charts) are added to `packages/ui`.
+Today web-investor has none of these dependencies. Built in M11-7; recorded
+in `peta-kode-oki.md` (M11-7), `rancangan-investor-m11.md` (3a) and
+`uat/M11-4.md`.
+
 ## 2026-12-02 - M09-19 travel costs: advance settlement, receipts, claims, limits (ERP-0246)
 
 **Scope.** Oki task M09-19 (BP-1..BP-6). Branch

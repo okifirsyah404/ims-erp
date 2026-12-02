@@ -101,6 +101,11 @@ grafik dengan keterangan, warna konsisten (masuk / keluar), tabel bisa
 diurutkan, nyaman di ponsel, mode terang/gelap. PDF ekspor memakai kop
 perusahaan dan tanggal cetak; Excel berisi sheet per bagian.
 
+**Komponen (G20, 2/12):** `apps/web-investor` memakai `packages/ui`
+(`@ims-erp/ui`, Tailwind v4) dan `@ims-erp/locales` seperti `apps/web-admin`,
+jadi tampilannya sama dengan aplikasi lain; komponen yang belum ada (mis.
+grafik) ditambahkan ke `packages/ui`, bukan dibuat di portal.
+
 ## 4. Yang perlu diperhatikan saat desain
 
 | Hal | Catatan |
