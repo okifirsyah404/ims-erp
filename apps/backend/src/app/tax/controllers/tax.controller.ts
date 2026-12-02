@@ -1,9 +1,12 @@
 import { container } from 'tsyringe';
 import type { ErpContext } from '@authorization/elysia-auth';
 import { EXPORTED_COMPANY_SERVICE_TOKEN } from '@app/company/constants/di';
+import { type AssertDoc, type DocFits, routeDoc } from '@http/openapi';
 import { domainPlugin } from '@http/plugin';
 import { created, ok, okPaginated } from '@http/response';
 import {
+	coretaxPatchSchema,
+	pph21TablesQuerySchema,
 	recapQuerySchema,
 	taxCorrectionCreateSchema,
 	taxIdParamSchema,
@@ -20,13 +23,51 @@ import {
 	withholdingPatchSchema,
 	withholdingTransitionSchema,
 } from '../contracts/tax.contract';
+import {
+	pph21TablesSchema,
+	taxCorrectionSchema,
+	taxPreviewResultSchema,
+	taxRecapSchema,
+	taxRecordSchema,
+	taxRemovedSchema,
+	taxTypeRowSchema,
+	taxTypeViewSchema,
+	terImportResultSchema,
+	withholdingSchema,
+} from '../contracts/tax-response.contract';
 import { CORETAX_EXPORT_SERVICE_TOKEN, PPH21_TABLE_SERVICE_TOKEN, TAX_SERVICE_TOKEN } from '../constants/di';
 import type { Pph21TableService } from '../services/pph21-table.service';
 import type { CoretaxExportService } from '../services/coretax-export.service';
-import { z } from 'zod';
-import type { TaxService } from '../services/tax.service';
+import type { TaxService, TTaxTypeView } from '../services/tax.service';
+import type { TTerImportResult, TTerVersion } from '../contracts/pph21.contract';
+import type { TPph21Tables } from '../utils/pph21';
+import type {
+	TTaxCorrectionSelect,
+	TTaxRecordSelect,
+	TTaxSelect,
+	TWithholdingTaxRecordSelect,
+} from '@drizzle/schemas/tax.schema';
 import { recapToCsv } from '../utils/tax-csv';
 import { recapToXlsx } from '../utils/tax-xlsx';
+
+/** `/docs` must match what the services return. */
+export type TTaxDocs = [
+	AssertDoc<DocFits<TTaxSelect, typeof taxTypeRowSchema>>,
+	AssertDoc<DocFits<TTaxTypeView, typeof taxTypeViewSchema>>,
+	AssertDoc<DocFits<TTaxRecordSelect, typeof taxRecordSchema>>,
+	AssertDoc<DocFits<TTaxCorrectionSelect, typeof taxCorrectionSchema>>,
+	AssertDoc<DocFits<TWithholdingTaxRecordSelect, typeof withholdingSchema>>,
+	AssertDoc<DocFits<Awaited<ReturnType<TaxService['previewTax']>>, typeof taxPreviewResultSchema>>,
+	AssertDoc<DocFits<Awaited<ReturnType<TaxService['recap']>>, typeof taxRecapSchema>>,
+	AssertDoc<DocFits<TPph21Tables & { terVersions: TTerVersion[] }, typeof pph21TablesSchema>>,
+	AssertDoc<DocFits<TTerImportResult, typeof terImportResultSchema>>,
+];
+
+/** Errors of a transition that the state machine can refuse. */
+const RECORD_NOT_FOUND = 'Tax record not found (`accounting.taxRecordNotFound`)';
+const WITHHOLDING_NOT_FOUND = 'Withholding record not found (`accounting.withholdingNotFound`)';
+const TAX_TYPE_NOT_FOUND = 'Tax rate row not found (`accounting.taxTypeNotFound`)';
+const NO_RATE = 'No active rate of the tax code covers the date (`accounting.taxRateNotFound`)';
 
 /**
  * REST controller for the tax slice (ERP-0016).
@@ -44,15 +85,6 @@ export class TaxController {
 		const tax = container.resolve<TaxService>(TAX_SERVICE_TOKEN);
 		const coretax = container.resolve<CoretaxExportService>(CORETAX_EXPORT_SERVICE_TOKEN);
 		const pph21 = container.resolve<Pph21TableService>(PPH21_TABLE_SERVICE_TOKEN);
-		const tableDateSchema = z.object({ date: z.iso.date().optional() });
-		const coretaxPatchSchema = z
-			.object({
-				coretaxStatus: z.enum(['not_exported', 'exported', 'uploaded']).optional(),
-				withholdingSlipNumber: z.string().trim().max(40).nullable().optional(),
-				counterpartyTaxId: z.string().trim().max(32).nullable().optional(),
-				taxObjectCode: z.string().trim().max(20).nullable().optional(),
-			})
-			.refine((data) => Object.keys(data).length > 0, { message: 'At least one field is required' });
 
 		const ctxOf = (erp: ErpContext) => ({
 			organizationId: erp.organizationId,
@@ -69,12 +101,19 @@ export class TaxController {
 			.get(
 				'/pph21/tables',
 				async ({ query }) => {
-					const { date } = tableDateSchema.parse(query);
+					const { date } = pph21TablesQuerySchema.parse(query);
 					return ok({ ...(await pph21.tables(date ?? new Date().toISOString().slice(0, 10))), terVersions: await pph21.terVersions() });
 				},
 				{
 					erp: { permission: ['tax:read'] },
-					detail: { description: 'PTKP, TER and Pasal 17 tables in force on a date, plus the stored TER versions' },
+					detail: routeDoc({
+						summary: 'Get the PPh 21 tables in force',
+						description:
+							'PTKP, TER and Pasal 17 (progressive bracket) tables in force on a date (default today), each with the effective date of its set, plus every stored TER version. The tables are global reference data, not per organization. A set with no rows in force comes back empty with a null effective date.',
+						permission: ['tax:read'],
+						query: pph21TablesQuerySchema,
+						response: pph21TablesSchema,
+					}),
 				},
 			)
 			.get(
@@ -86,7 +125,16 @@ export class TaxController {
 							'content-disposition': 'attachment; filename="ter-template.csv"',
 						},
 					}),
-				{ erp: { permission: ['tax:read'] }, detail: { description: 'CSV template of the TER import' } },
+				{
+					erp: { permission: ['tax:read'] },
+					detail: routeDoc({
+						summary: 'Download the TER import template',
+						description:
+							'CSV with the header and one illustrative row of the TER import (`kategori, penghasilan_bruto_dari, tarif_persen, berlaku_mulai`). Fill it with the official PP 58/2023 table and send it to the import route.',
+						permission: ['tax:read'],
+						response: { raw: { status: 200, description: 'The CSV template', contentType: 'text/csv' } },
+					}),
+				},
 			)
 			.post(
 				'/pph21/ter-rates/import',
@@ -96,7 +144,18 @@ export class TaxController {
 				},
 				{
 					erp: { permission: ['tax:update'] },
-					detail: { description: 'Imports the official TER table (CSV); all rows or none, replacing each effective date it carries' },
+					detail: routeDoc({
+						summary: 'Import the TER table from CSV',
+						description:
+							'Imports the official TER table. The import is all or nothing: every row is validated first, and when any row is wrong nothing is stored and the response is 200 with `imported: 0` and the list of `errors` (row, code, value). When the file is clean, the live rows of each effective date it carries are replaced by the imported ones. Every category in the file must start at a lower bound of 0. The file must be a `.csv` of at most 1 MB and 2,000 data rows; semicolon-separated files and Indonesian decimals are accepted.',
+						permission: ['tax:update'],
+						upload: { field: 'file', description: 'The TER table as a `.csv` file (at most 1 MB, 2,000 rows)' },
+						response: terImportResultSchema,
+						successDescription: 'The outcome; check `errors`: when not empty nothing was imported',
+						errors: {
+							422: 'The file was rejected before its rows were read: not a `.csv` (`accounting.terImport.type`), empty (`accounting.terImport.empty`), larger than 1 MB (`accounting.terImport.size`) or more than 2,000 rows (`accounting.terImport.tooMany`)',
+						},
+					}),
 				},
 			)
 			/* ---------------- tax types ---------------- */
@@ -111,7 +170,15 @@ export class TaxController {
 					),
 				{
 					erp: { permission: ['tax:read'] },
-					detail: { description: 'Paginated tax rate rows, each with its inUse (locked) flag' },
+					detail: routeDoc({
+						summary: 'List tax rates',
+						description:
+							'One page of the organization’s effective-dated tax rate rows. Each row carries `inUse`: true when the rate is locked, that is already in force or referenced by a tax record, a withholding row, a sale receipt or a payment.',
+						permission: ['tax:read'],
+						query: taxTypeListQuerySchema,
+						response: taxTypeViewSchema,
+						paginated: true,
+					}),
 				},
 			)
 			.get(
@@ -125,7 +192,14 @@ export class TaxController {
 					),
 				{
 					erp: { permission: ['tax:read'] },
-					detail: { description: 'One tax rate row' },
+					detail: routeDoc({
+						summary: 'Get a tax rate',
+						description: 'One effective-dated tax rate row of the organization.',
+						permission: ['tax:read'],
+						params: taxIdParamSchema,
+						response: taxTypeRowSchema,
+						errors: { 404: TAX_TYPE_NOT_FOUND },
+					}),
 				},
 			)
 			.post(
@@ -142,7 +216,17 @@ export class TaxController {
 					),
 				{
 					erp: { permission: ['tax:update'] },
-					detail: { description: 'Creates an effective-dated tax rate' },
+					detail: routeDoc({
+						summary: 'Create a tax rate',
+						description:
+							'Creates one effective-dated rate row. A rate change is a new row with a new start date, never an edit of the old one. The row is refused when its effective window overlaps another live row of the same tax code.',
+						permission: ['tax:update'],
+						body: taxTypeCreateSchema,
+						status: 201,
+						response: taxTypeRowSchema,
+						successDescription: 'The created rate row',
+						errors: { 409: 'The effective window overlaps another rate of the same code (`accounting.taxTypeOverlap`)' },
+					}),
 				},
 			)
 			.patch(
@@ -157,10 +241,19 @@ export class TaxController {
 					),
 				{
 					erp: { permission: ['tax:update'] },
-					detail: {
+					detail: routeDoc({
+						summary: 'Update a tax rate',
 						description:
-							'Updates name, active flag or end date; rate, base and inclusive flag only while the row is not in force and not referenced',
-					},
+							'Updates name, active flag or end date at any time. Rate, base and inclusive flag can change only while the row is not yet in force and not referenced by any tax record, withholding, receipt or payment; sending a locked field with its current value is accepted. Code, kind and start date are the identity of the row and are rejected. A new end date is re-checked against the other rows of the same code.',
+						permission: ['tax:update'],
+						params: taxIdParamSchema,
+						body: taxTypeUpdateSchema,
+						response: taxTypeRowSchema,
+						errors: {
+							404: TAX_TYPE_NOT_FOUND,
+							409: 'The rate, base or inclusive flag changed on a row already in force or in use (`accounting.taxTypeLocked`), or the new end date overlaps another rate of the same code (`accounting.taxTypeOverlap`)',
+						},
+					}),
 				},
 			)
 			.delete(
@@ -174,7 +267,18 @@ export class TaxController {
 				},
 				{
 					erp: { permission: ['tax:update'] },
-					detail: { description: 'Soft-deletes an unused tax rate row' },
+					detail: routeDoc({
+						summary: 'Delete a tax rate',
+						description:
+							'Soft-deletes a rate row. Refused while any tax record, withholding row, sale receipt or payment still references it, so history stays readable. A row already in force but never referenced can still be removed.',
+						permission: ['tax:update'],
+						params: taxIdParamSchema,
+						response: taxRemovedSchema,
+						errors: {
+							404: TAX_TYPE_NOT_FOUND,
+							409: 'The rate is still referenced by a record, withholding, receipt or payment (`accounting.taxTypeInUse`)',
+						},
+					}),
 				},
 			)
 			/* ---------------- period records ---------------- */
@@ -186,7 +290,14 @@ export class TaxController {
 				},
 				{
 					erp: { permission: ['tax:read'] },
-					detail: { description: 'Period recap with corrections and net payable' },
+					detail: routeDoc({
+						summary: 'Recap a tax period',
+						description:
+							'Every working paper of the period with its corrections summed: `netPayable` is the paper’s tax amount plus its corrections, and `totalNetPayable` adds all lines. The original tax amount is never rewritten by a correction.',
+						permission: ['tax:read'],
+						query: recapQuerySchema,
+						response: taxRecapSchema,
+					}),
 				},
 			)
 			/* ---------------- Coretax XML (ERP-0140) ---------------- */
@@ -201,7 +312,14 @@ export class TaxController {
 				},
 				{
 					erp: { permission: ['tax:export'] },
-					detail: { description: 'Output invoices of a period as Coretax TaxInvoiceBulk XML (manual upload; format unverified until a test import passes)' },
+					detail: routeDoc({
+						summary: 'Export output invoices as Coretax XML',
+						description:
+							'Downloads the output invoices of a period as a Coretax `TaxInvoiceBulk` XML file for manual upload. The seller NPWP comes from the company profile and the buyer data from each invoice’s customer snapshot. The format stays unverified until a test import in Coretax passes.',
+						permission: ['tax:export'],
+						query: recapQuerySchema,
+						response: { raw: { status: 200, description: 'The Coretax XML file', contentType: 'application/xml' } },
+					}),
 				},
 			)
 			.get(
@@ -215,16 +333,32 @@ export class TaxController {
 				},
 				{
 					erp: { permission: ['tax:export'] },
-					detail: { description: 'Withholdings of a period as Coretax BpuBulk XML (manual upload; format unverified until a test import passes)' },
+					detail: routeDoc({
+						summary: 'Export withholdings as Coretax XML',
+						description:
+							'Downloads the live, non-reversed withholding rows whose bupot period is the requested month as a Coretax `BpuBulk` XML file for manual upload. Rows without a period never appear. The format stays unverified until a test import in Coretax passes.',
+						permission: ['tax:export'],
+						query: recapQuerySchema,
+						response: { raw: { status: 200, description: 'The Coretax XML file', contentType: 'application/xml' } },
+					}),
 				},
 			)
 			.patch(
 				'/withholdings/:id/coretax',
 				async ({ params, body, erp }) =>
-					ok(await coretax.updateCoretax(erp.organizationId, z.object({ id: z.string().uuid() }).parse(params).id, coretaxPatchSchema.parse(body))),
+					ok(await coretax.updateCoretax(erp.organizationId, taxIdParamSchema.parse(params).id, coretaxPatchSchema.parse(body))),
 				{
 					erp: { permission: ['tax:update'] },
-					detail: { description: 'Records bukti-potong data and the Coretax status of a withholding' },
+					detail: routeDoc({
+						summary: 'Record Coretax data of a withholding',
+						description:
+							'Stores the bukti-potong data (slip number, counterparty NPWP, tax object code) and the Coretax upload status of a withholding. Allowed in any withholding status except `reversed`; it does not move the withholding status.',
+						permission: ['tax:update'],
+						params: taxIdParamSchema,
+						body: coretaxPatchSchema,
+						response: withholdingSchema,
+						errors: { 404: 'Withholding not found, soft-deleted or already reversed (`accounting.withholdingNotFound`)' },
+					}),
 				},
 			)
 			.get(
@@ -249,7 +383,13 @@ export class TaxController {
 				},
 				{
 					erp: { permission: ['tax:export'] },
-					detail: { description: 'Period recap as CSV (placeholder columns, D12)' },
+					detail: routeDoc({
+						summary: 'Export a period recap as CSV',
+						description: 'Downloads the period recap (one line per working paper: base, tax, corrections, net payable, filing status) as CSV. Placeholder columns until the final layout is agreed (D12).',
+						permission: ['tax:export'],
+						query: recapQuerySchema,
+						response: { raw: { status: 200, description: 'The recap CSV file', contentType: 'text/csv' } },
+					}),
 				},
 			)
 			.get(
@@ -281,7 +421,19 @@ export class TaxController {
 				},
 				{
 					erp: { permission: ['tax:export'] },
-					detail: { description: 'Period recap as XLSX (placeholder columns, D12)' },
+					detail: routeDoc({
+						summary: 'Export a period recap as XLSX',
+						description: 'Downloads the period recap as an Excel workbook with the company letterhead. Same lines as the CSV export; placeholder columns until the final layout is agreed (D12).',
+						permission: ['tax:export'],
+						query: recapQuerySchema,
+						response: {
+							raw: {
+								status: 200,
+								description: 'The recap workbook',
+								contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+							},
+						},
+					}),
 				},
 			)
 			.get(
@@ -295,7 +447,14 @@ export class TaxController {
 					),
 				{
 					erp: { permission: ['tax:read'] },
-					detail: { description: 'Paginated period working papers' },
+					detail: routeDoc({
+						summary: 'List tax working papers',
+						description: 'One page of the organization’s period working papers, optionally filtered by period year and month.',
+						permission: ['tax:read'],
+						query: taxRecordListQuerySchema,
+						response: taxRecordSchema,
+						paginated: true,
+					}),
 				},
 			)
 			// Static `/records/preview` must mount before `/records/:id`; it is a
@@ -311,7 +470,15 @@ export class TaxController {
 					),
 				{
 					erp: { permission: ['tax:read'] },
-					detail: { description: 'Previews tax for a base on a date (no persistence)' },
+					detail: routeDoc({
+						summary: 'Preview tax on a base',
+						description:
+							'Computes the tax on a base for the code of a tax row, using the active rate that covers the given date. Read-only: nothing is stored. The record form calls it before the user saves.',
+						permission: ['tax:read'],
+						body: taxPreviewSchema,
+						response: taxPreviewResultSchema,
+						errors: { 404: TAX_TYPE_NOT_FOUND, 422: NO_RATE },
+					}),
 				},
 			)
 			.get(
@@ -325,7 +492,14 @@ export class TaxController {
 					),
 				{
 					erp: { permission: ['tax:read'] },
-					detail: { description: 'One period working paper' },
+					detail: routeDoc({
+						summary: 'Get a tax working paper',
+						description: 'One period working paper with its status, amounts and verifier.',
+						permission: ['tax:read'],
+						params: taxIdParamSchema,
+						response: taxRecordSchema,
+						errors: { 404: RECORD_NOT_FOUND },
+					}),
 				},
 			)
 			.get(
@@ -339,7 +513,14 @@ export class TaxController {
 					),
 				{
 					erp: { permission: ['tax:read'] },
-					detail: { description: 'Corrections against one working paper' },
+					detail: routeDoc({
+						summary: 'List corrections of a working paper',
+						description: 'Every signed correction added to one working paper.',
+						permission: ['tax:read'],
+						params: taxIdParamSchema,
+						response: taxCorrectionSchema.array(),
+						errors: { 404: RECORD_NOT_FOUND },
+					}),
 				},
 			)
 			.post(
@@ -356,7 +537,21 @@ export class TaxController {
 					),
 				{
 					erp: { permission: ['tax:update'] },
-					detail: { description: 'Creates a draft period working paper' },
+					detail: routeDoc({
+						summary: 'Create a draft working paper',
+						description:
+							'Creates a `draft` working paper for one tax row and period and generates its code. The tax amount is always computed as the base × the rate effective on `rateDate` (default the first day of the period), rounded half-up to the rupiah; a `taxAmount` sent by the caller is ignored. Only one paper may exist per tax row and period.',
+						permission: ['tax:update'],
+						body: taxRecordCreateSchema,
+						status: 201,
+						response: taxRecordSchema,
+						successDescription: 'The draft working paper',
+						errors: {
+							404: TAX_TYPE_NOT_FOUND,
+							409: 'A paper already exists for this tax row and period (`accounting.taxRecordPeriodTaken`)',
+							422: NO_RATE,
+						},
+					}),
 				},
 			)
 			.patch(
@@ -371,7 +566,20 @@ export class TaxController {
 					),
 				{
 					erp: { permission: ['tax:update'] },
-					detail: { description: 'Edits a draft working paper' },
+					detail: routeDoc({
+						summary: 'Edit a draft working paper',
+						description:
+							'Edits the base and notes of a `draft` paper. A new base recomputes the tax as base × the rate effective on the first day of the period; a `taxAmount` sent by the caller is ignored. A notes-only edit keeps the stored amount. Once the paper is past `draft` it changes only through a correction.',
+						permission: ['tax:update'],
+						params: taxIdParamSchema,
+						body: taxRecordUpdateSchema,
+						response: taxRecordSchema,
+						errors: {
+							404: RECORD_NOT_FOUND,
+							409: 'The paper is no longer a draft (`accounting.taxRecordLocked`)',
+							422: NO_RATE,
+						},
+					}),
 				},
 			)
 			.post(
@@ -389,7 +597,19 @@ export class TaxController {
 				},
 				{
 					erp: { permission: ['tax:verify'] },
-					detail: { description: 'Moves a record draft → verified → filed' },
+					detail: routeDoc({
+						summary: 'Verify or file a working paper',
+						description:
+							'Moves a paper `draft → verified` (stamps the verifier) or `verified → filed` (stamps `filedOn`, default today). No other edge is allowed; a `corrected` paper cannot move. Filing itself happens outside the ERP.',
+						permission: ['tax:verify'],
+						params: taxIdParamSchema,
+						body: taxRecordTransitionSchema,
+						response: taxRecordSchema,
+						errors: {
+							404: RECORD_NOT_FOUND,
+							409: 'The status change is not allowed from the current status, or another request changed it first (`accounting.taxTransition`)',
+						},
+					}),
 				},
 			)
 			.post(
@@ -407,7 +627,21 @@ export class TaxController {
 					),
 				{
 					erp: { permission: ['tax:update'] },
-					detail: { description: 'Adds a signed correction to a filed or verified record' },
+					detail: routeDoc({
+						summary: 'Add a correction to a working paper',
+						description:
+							'Adds a signed correction (never zero) to a `verified`, `filed` or already `corrected` paper and moves the paper to `corrected`. The paper’s own `taxAmount` is untouched; the recap adds the corrections on top.',
+						permission: ['tax:update'],
+						params: taxIdParamSchema,
+						body: taxCorrectionCreateSchema,
+						status: 201,
+						response: taxCorrectionSchema,
+						successDescription: 'The created correction',
+						errors: {
+							404: RECORD_NOT_FOUND,
+							409: 'The paper is still a draft: edit its amounts instead (`accounting.taxTransition`)',
+						},
+					}),
 				},
 			)
 			/* ---------------- withholding ---------------- */
@@ -422,7 +656,14 @@ export class TaxController {
 					),
 				{
 					erp: { permission: ['tax:read'] },
-					detail: { description: 'Paginated withholding records' },
+					detail: routeDoc({
+						summary: 'List withholdings',
+						description: 'One page of the organization’s withholding (PPh) records.',
+						permission: ['tax:read'],
+						query: withholdingListQuerySchema,
+						response: withholdingSchema,
+						paginated: true,
+					}),
 				},
 			)
 			.get(
@@ -436,7 +677,14 @@ export class TaxController {
 					),
 				{
 					erp: { permission: ['tax:read'] },
-					detail: { description: 'One withholding record' },
+					detail: routeDoc({
+						summary: 'Get a withholding',
+						description: 'One withholding record with its status, bupot period and Coretax data.',
+						permission: ['tax:read'],
+						params: taxIdParamSchema,
+						response: withholdingSchema,
+						errors: { 404: WITHHOLDING_NOT_FOUND },
+					}),
 				},
 			)
 			.patch(
@@ -451,7 +699,19 @@ export class TaxController {
 					),
 				{
 					erp: { permission: ['tax:update'] },
-					detail: { description: 'Edits a recorded withholding row' },
+					detail: routeDoc({
+						summary: 'Edit a recorded withholding',
+						description:
+							'Edits a withholding row while it is `recorded`; later statuses are money already moved and change only through a transition. A new `transactionDate` sent without a period re-derives the period from that date; an explicit period (both parts) always wins. A legacy row with no period gets one on its next edit.',
+						permission: ['tax:update'],
+						params: taxIdParamSchema,
+						body: withholdingPatchSchema,
+						response: withholdingSchema,
+						errors: {
+							404: WITHHOLDING_NOT_FOUND,
+							409: 'The row is no longer `recorded` (`accounting.withholdingLocked`)',
+						},
+					}),
 				},
 			)
 			.post(
@@ -468,7 +728,17 @@ export class TaxController {
 					),
 				{
 					erp: { permission: ['tax:update'] },
-					detail: { description: 'Records withholding on a payment' },
+					detail: routeDoc({
+						summary: 'Record a withholding',
+						description:
+							'Records a withholding (PPh) collected on a payment, in status `recorded`. The counterparty is free text with no cross-module validation. The bupot period defaults to the month of `transactionDate`, or to the current Asia/Jakarta month when no date is given; an explicit period (both parts) wins. Without a period a row would never reach a Coretax export.',
+						permission: ['tax:update'],
+						body: withholdingCreateSchema,
+						status: 201,
+						response: withholdingSchema,
+						successDescription: 'The recorded withholding',
+						errors: { 404: TAX_TYPE_NOT_FOUND },
+					}),
 				},
 			)
 			.post(
@@ -483,7 +753,19 @@ export class TaxController {
 					),
 				{
 					erp: { permission: ['tax:verify'] },
-					detail: { description: 'Moves a withholding row through its status' },
+					detail: routeDoc({
+						summary: 'Move a withholding through its status',
+						description:
+							'Allowed edges: `recorded → verified`, `verified → paid`, `verified → reversed`, `paid → reversed`. `reversed` is final. Reversed rows drop out of the Coretax export and can no longer receive Coretax data.',
+						permission: ['tax:verify'],
+						params: taxIdParamSchema,
+						body: withholdingTransitionSchema,
+						response: withholdingSchema,
+						errors: {
+							404: WITHHOLDING_NOT_FOUND,
+							409: 'The status change is not allowed from the current status, or another request changed it first (`accounting.withholdingTransition`)',
+						},
+					}),
 				},
 			);
 	}
