@@ -19,6 +19,12 @@
       "runtimeExecutable": "bun",
       "runtimeArgs": ["run", "--cwd", "apps/web-investor", "dev"],
       "port": 5175
+    },
+    {
+      "name": "web-employee",
+      "runtimeExecutable": "bun",
+      "runtimeArgs": ["run", "--cwd", "apps/web-employee", "dev"],
+      "port": 5174
     }
   ]
 }

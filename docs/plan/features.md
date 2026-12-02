@@ -1081,7 +1081,9 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   project material cost. Verified: backend 1677, web-admin 230, locales 110,
   migration applied, UAT `uat/B-29.md` all Valid. GL posting still open (Oki).
 
-- ERP-0211 M09-2 searchable account picker (2026-11-30, **in progress**): every
+- ERP-0211 M09-2 searchable account picker (2026-11-30, implemented, merged in
+  PR #212; browser UAT all Valid 2026-12-03, M09-2-F5 labels claim and
+  settlement lines `code — name`): every
   chart-of-accounts picker in Finance searches the server (code or name, 20
   rows, type/active/postable filters kept) instead of loading 100-300 accounts;
   tables label accounts through the new `ids` filter; supplier bills take an
@@ -1089,7 +1091,8 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   record journal debits instead of the posting rule. Verified: backend 1846,
   web-admin 248 (DOM test for the picker), locales 110, lint 0 errors, tsc,
   `validate-dbml` OK. Browser UAT 2026-11-30: migration + seed twice OK on a
-  throwaway database, steps 1, 2, 6, 7 Valid; open: steps 3-5 partly.
+  throwaway database, steps 1, 2, 6, 7 Valid; steps 3-5 Valid in the browser
+  on 2026-12-03.
 
 - ERP-0212 owner invites (2026-11-30, **in progress**, PH-UNDANG-F2..F5): the
   organization owner opens Users and invites, resends, cancels and deletes
@@ -1194,29 +1197,32 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   (`apps/user-guide`) with one book per role; book 0 "Mulai di sini"
   is written, the other books list their planned chapters.
 
-- ERP-0246 M09-19 travel costs (2026-12-02, **in progress**, branch
-  `feat/erp-0246-m09-19-biaya-perjalanan`): the owner sets the daily meal
+- ERP-0246 M09-19 travel costs (2026-12-02, implemented, merged in PR #255;
+  browser UAT all Valid 2026-12-03): the owner sets the daily meal
   allowance in and out of town and a cost limit per travel category in
   Settings → Travel. In the employee portal a technician settles a paid-out
   advance, or claims travel costs paid out of pocket, line by line with a
   receipt photo; a line over its limit needs a reason and is flagged for the
   owner. Approval turns every line into a project cost of that person.
-  Verified by tests and real services on a throwaway database; the screens
-  have not been checked in a browser yet.
+  Verified by tests and real services on a throwaway database; settings,
+  portal travel claim with receipt and reason, owner approval and the
+  project cost per person checked in the browser on 2026-12-03.
 
-- ERP-0245 M10-2 draft tax record recomputed (2026-12-01, **in progress**,
-  branch `feat/erp-0245-tax-draft-recompute`): changing the taxable base of a
+- ERP-0245 M10-2 draft tax record recomputed (2026-12-01, implemented, merged
+  in PR #253; browser UAT all Valid 2026-12-03): changing the taxable base of a
   draft tax record recalculates the tax as base × the rate in force on the
   first day of the period (Rp 12.000.000 at PPN 11% → Rp 1.320.000); a typed
   tax amount is no longer accepted, also when creating a record. The edit
   dialog shows the calculated tax. Verified by tests and a throwaway
-  database; the dialog has not been checked in a browser yet.
+  database; the dialog and its help texts (id/en) checked in the browser on
+  2026-12-03.
 
-- ERP-0244 M10-3 automatic bupot period (2026-12-01, **in progress**, branch
-  `feat/erp-0244-masa-bupot-otomatis`): a withholding entered on screen gets
+- ERP-0244 M10-3 automatic bupot period (2026-12-01, implemented, merged in PR
+  #254; browser UAT all Valid 2026-12-03): a withholding entered on screen gets
   its reporting month from the transaction date (Asia/Jakarta), so it lands in
   that month's Coretax export; finance can correct the month by hand. Tests,
-  seed twice and the export filter verified; the browser UAT is still open.
+  seed twice and the export filter verified; the form, edit dialog, bupot XML
+  per month and help texts (id/en) checked in the browser on 2026-12-03.
 
 - ERP-0243 B-35 project task notifications (2026-12-01, **done**, branch
   `feat/erp-0243-b35-notifikasi-tugas`): the assignee of a project task gets
@@ -1381,8 +1387,8 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   approval) and employees (without a login, invited later) are imported from
   Excel templates, all rows or none with errors per row; NPWP is unique per
   customer and supplier company. UAT `uat/L-12-D.md` 7/7 Valid.
-- ERP-0215 M09-8 write-off straight to expense (2026-11-30, **in progress**,
-  branch `feat/erp-0215-write-off-expense`): an approved receivable write-off
+- ERP-0215 M09-8 write-off straight to expense (2026-11-30, implemented,
+  merged in PR #216; UAT all Valid): an approved receivable write-off
   now debits Bad-debt expense (6-2600) through the new posting role
   `bad_debt_expense` instead of the allowance (1-1390), so the loss shows in
   the profit and loss of the write-off period (OB10). The seeder adds the
@@ -1390,8 +1396,8 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   1871, web-admin 250, locales 110, lint 0 errors, tsc; seed twice; browser
   UAT `uat/M09-8.md` all Valid. Not merged.
 
-- ERP-0214 M09-4 prepare and reopen a period (2026-11-30, **in progress**,
-  branch `feat/erp-0214-period-reopen`): Owner and Finance prepare a month on
+- ERP-0214 M09-4 prepare and reopen a period (2026-11-30, implemented,
+  merged in PR #215; UAT all Valid): Owner and Finance prepare a month on
   Period Closing; only the owner reopens a closed or locked period, through a
   dialog that requires a reason (5–500 characters). The reopen and its
   `accounting_period.reopened` audit row (with the reason) are written in one
@@ -1402,8 +1408,8 @@ checklist labels follow the UI language (M09-4-F2). Help texts on
   locales 110, lint 0 errors, tsc, `validate-dbml` OK; browser UAT
   `uat/M09-4.md` all Valid. Not merged.
 
-- ERP-0213 M09-3 supplier payment screen (2026-11-30, **in progress**, branch
-  `feat/erp-0213-supplier-payment`): from Payables, "Pay supplier" drafts one
+- ERP-0213 M09-3 supplier payment screen (2026-11-30, implemented, merged in
+  PR #214; UAT all Valid): from Payables, "Pay supplier" drafts one
   payment that settles several recorded bills of one supplier (amount per bill,
   at most the open balance), from a cash/bank account, with optional PPh
   withheld (suggested rate x DPP allocated, editable); the supplier payments
@@ -1673,7 +1679,13 @@ Validation, toast and cache invalidation unchanged. Implemented; browser: dialog
   `@ims-erp/ui` with login like web-employee, emailed device code (IV-9),
   one-page dashboard, requests, reports, profile, PDF/Excel export, deploy
   files. Evidence: progress 2026-12-02 (ERP-0254) — tests 9/9 green, throwaway
-  DB migrate + seed twice; browser UAT not run.
+  DB migrate + seed twice; browser UAT not run. Merged in PR #265; M11-5
+  browser UAT all Valid 2026-12-03 (register, loan schedule, requests,
+  installment payment, roles; the finance dashboard card no longer links the
+  owner's request queue); M11-7 browser UAT all Valid 2026-12-03 (portal
+  dashboard, profit-share breakdown, Excel and letterhead PDF); M11-6 browser
+  steps 1 and 3 Valid (calculate, approve with journal, publish, pay), cash
+  deferral and project-fund settlement screens still open.
 
 ### planned
 - Data permissions beyond the investor portal — T30, ERP-0023. Evidence: none.
