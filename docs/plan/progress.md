@@ -12,6 +12,43 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-02 - User guide book "Proyek & Teknisi" (NM-8f, ERP-0253)
+
+**Scope.** Sixth user-guide book, projects and technicians (project screens
+are Oki's module; content only, Oki to glance at the PR). The customer-portal
+book was tried first and deferred by Dafrin: the portal UI is English-only
+(hard-coded; the language setting only changes ERP messages) and Orders,
+Quotations, Payments, Documents and Notifications are "Coming soon" until
+B-38. Branch `feat/user-guide-proyek` from `main` (`79503b45`). No app code,
+schema, locale or seeder change; `docs/database/` untouched.
+
+**Changes.** `apps/user-guide/src/content/docs/proyek/`: overview and 6
+chapters (create from a deal with the default checklist; stages and tasks;
+evidence and closing; project costs; BAST and warranty; technician site
+check-in). 8 screenshots as `aqim_seed`. The customer-portal plan page now
+says the book is deferred.
+
+**Dev database.** The project detail returned a server error because the dev
+database lacked the M09-19 migration (`project.costs.source_type`);
+`bun run drizzle:migrate` applied it (local dev database only).
+
+**Checks.** `apps/user-guide`: `bun run build` 57 pages and a Pagefind
+index; `bun run check` 0 errors, 0 warnings; link check over `dist/` clean;
+all 8 images referenced.
+
+**UAT** `docs/adjustment/5-pengerjaan/uat/NM-8f.md`, 4/4 Valid. App findings,
+not changed here: no screen sets project coordinates or the check-in radius
+(seed only), so a new project refuses technician check-ins; project tasks have
+no due-date input, so the B-35 "due tomorrow" reminder rarely fires; the empty
+warranty list shows a detail-page text. Customer portal: dev backend lacks
+`PORTAL_URL` (password reset refused with 503; tested with a temporary process
+variable), 12-character password minimum, and the reset page loses its token
+after a rejected submit.
+
+**Next.** Keuangan & Pajak and Pemilik books (Oki's modules, with his
+review), then Alur lengkap; follow-ups for project coordinates/radius and
+the task due date.
+
 ## 2026-12-02 - User guide book "Penjualan & Admin kantor" (NM-8e, ERP-0252)
 
 **Scope.** Fifth user-guide book, sales and office admin (Dafrin's M02

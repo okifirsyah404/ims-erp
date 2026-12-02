@@ -3866,3 +3866,14 @@ lolos.
   PPh 23, untuk Keuangan), retur penjualan, dan tiket servis, dengan 19
   tangkapan layar. Dicek di kode: tidak ada persetujuan diskon, SO tanpa
   persetujuan, proyek dibuat dari modul Proyek.
+
+## 2026-12-02 - NM-8f buku panduan Proyek & Teknisi; buku Portal pelanggan ditunda
+
+- ERP-0253. Buku Proyek & Teknisi: membuat proyek dari deal, tahapan dan
+  tugas, bukti dan menutup proyek, biaya proyek, BAST dan surat garansi,
+  check-in teknisi, dengan 8 tangkapan layar.
+- Buku Portal pelanggan ditunda (keputusan Dafrin): tampilan portal masih
+  berbahasa Inggris dan beberapa menu masih Coming soon (menunggu B-38).
+- Temuan: koordinat lokasi proyek dan radius check-in belum bisa diatur dari
+  layar (proyek baru menolak check-in teknisi); tugas proyek belum punya
+  isian tenggat. Perlu tugas tersendiri.
