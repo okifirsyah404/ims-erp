@@ -1631,6 +1631,8 @@ const finance: Record<keyof typeof en, string> = {
 	'investor.period.back': 'Kembali ke bagi hasil',
 	'investor.period.title': 'Bagi hasil {{from}} – {{to}}',
 	'investor.period.published': 'Dipublikasikan',
+	// M11-6-F3: approved and already published.
+	'investor.period.approvedPublishedHint': 'Sudah dipublikasikan ke portal. Langkah berikutnya: Keuangan membayar tiap investor.',
 	'investor.period.cancelReason': 'Dibatalkan: {{reason}}',
 	'investor.period.recalculate': 'Hitung ulang',
 	'investor.period.recalculated': 'Periode {{code}} dihitung ulang',
