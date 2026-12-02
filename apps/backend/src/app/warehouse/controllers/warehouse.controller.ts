@@ -1,7 +1,9 @@
 import { container } from 'tsyringe';
+import { z } from 'zod';
 import { isGlobalAdmin, requireGlobalAdmin } from '@authorization/require-global-admin';
 import type { TWarehouseAction } from '@authorization/elysia-auth';
 import { domainPlugin } from '@http/plugin';
+import { type AssertDoc, type DocFits, routeDoc, type TErrorStatuses, type TRouteDocOptions } from '@http/openapi';
 import { created, noContent, ok, okPaginated } from '@http/response';
 import {
 	assignManagerSchema,
@@ -20,6 +22,23 @@ import {
 	warehouseListQuerySchema,
 } from '../contracts/warehouse.contract';
 import {
+	archivedWarehouseSchema,
+	removedSchema,
+	warehouseAddressDataSchema,
+	warehouseDetailSchema,
+	warehouseDetailWithImagesSchema,
+	warehouseImageSchema,
+	warehouseLinkResultSchema,
+	warehouseManagerCandidateSchema,
+	warehouseManagerSchema,
+	warehouseManagerViewSchema,
+	warehouseOrganizationLinkSchema,
+	warehouseStorageSchema,
+	warehouseWithCountsSchema,
+	warehouseWithImagesSchema,
+	warehouseWithStoragesSchema,
+} from '../contracts/warehouse-response.contract';
+import {
 	WAREHOUSE_IMAGE_SERVICE_TOKEN,
 	WAREHOUSE_MANAGER_SERVICE_TOKEN,
 	WAREHOUSE_SERVICE_TOKEN,
@@ -30,9 +49,27 @@ import {
 	galleryCaptionSchema,
 	galleryImageParamSchema,
 	galleryOrderSchema,
+	type TGalleryImage,
 } from '@shared/media';
-import type { WarehouseService } from '../services/warehouse.service';
-import type { WarehouseManagerService } from '../services/warehouse-manager.service';
+import type {
+	TWarehouseDetail,
+	TWarehouseLinked,
+	TWarehouseWithCounts,
+	WarehouseService,
+} from '../services/warehouse.service';
+import type {
+	TWarehouseManagerCandidate,
+	TWarehouseManagerView,
+	TWarehouseManaged,
+	WarehouseManagerService,
+} from '../services/warehouse-manager.service';
+import type { TWithWarehouseImage } from '../services/warehouse-image.service';
+import type {
+	TWarehouseAddressSelect,
+	TWarehouseManagerSelect,
+	TWarehouseSelect,
+	TWarehouseStorageSelect,
+} from '@drizzle/schemas/warehouse.schema';
 import type { TAuditActor } from '@shared/audit';
 
 /**
@@ -46,6 +83,44 @@ function auditActor(session: { user: { id: string; email?: string | null } }, re
 		userAgent: request.headers.get('user-agent'),
 	};
 }
+
+/** The multipart `caption` field next to the uploaded gallery image. */
+const galleryUploadFieldsSchema = z.object({
+	caption: z.string().max(200).optional().describe('Caption of the image (up to 200 characters)'),
+});
+
+/** What the `warehouse` macro answers 404 for (a person in charge of ANOTHER warehouse). */
+const PIC_404 =
+	'Warehouse not found (`warehouse.notFound`); also answered when the caller is only a person in charge of a DIFFERENT warehouse, so existence is not leaked';
+
+/**
+ * Drift guards: each documented response schema must equal what the service
+ * returns (both directions); a service change that breaks `/docs` fails the
+ * type check.
+ */
+export type TWarehouseDocs = [
+	AssertDoc<DocFits<TWithWarehouseImage<TWarehouseWithCounts>, typeof warehouseWithCountsSchema>>,
+	AssertDoc<DocFits<TWarehouseManaged, typeof warehouseWithStoragesSchema>>,
+	AssertDoc<DocFits<TWarehouseManaged[], z.ZodArray<typeof warehouseWithStoragesSchema>>>,
+	AssertDoc<DocFits<TWarehouseLinked[], z.ZodArray<typeof warehouseWithStoragesSchema>>>,
+	AssertDoc<DocFits<TWarehouseManagerCandidate[], z.ZodArray<typeof warehouseManagerCandidateSchema>>>,
+	AssertDoc<
+		DocFits<TWithWarehouseImage<TWarehouseDetail> & { images: TGalleryImage[] }, typeof warehouseDetailWithImagesSchema>
+	>,
+	AssertDoc<DocFits<TWithWarehouseImage<TWarehouseDetail>, typeof warehouseDetailSchema>>,
+	AssertDoc<DocFits<TWithWarehouseImage<TWarehouseSelect> & { images: TGalleryImage[] }, typeof warehouseWithImagesSchema>>,
+	AssertDoc<DocFits<TWarehouseSelect, typeof archivedWarehouseSchema>>,
+	AssertDoc<DocFits<TGalleryImage, typeof warehouseImageSchema>>,
+	AssertDoc<DocFits<TWarehouseAddressSelect | null, z.ZodNullable<typeof warehouseAddressDataSchema>>>,
+	AssertDoc<DocFits<TWarehouseAddressSelect, typeof warehouseAddressDataSchema>>,
+	AssertDoc<DocFits<TWarehouseStorageSelect[], z.ZodArray<typeof warehouseStorageSchema>>>,
+	AssertDoc<DocFits<TWarehouseStorageSelect, typeof warehouseStorageSchema>>,
+	AssertDoc<DocFits<TWarehouseManagerView[], z.ZodArray<typeof warehouseManagerViewSchema>>>,
+	AssertDoc<DocFits<TWarehouseManagerSelect, typeof warehouseManagerSchema>>,
+	AssertDoc<DocFits<Array<{ organizationId: string; createdAt: Date }>, z.ZodArray<typeof warehouseOrganizationLinkSchema>>>,
+	AssertDoc<DocFits<{ created: boolean }, typeof warehouseLinkResultSchema>>,
+	AssertDoc<DocFits<{ removed: boolean }, typeof removedSchema>>,
+];
 
 /**
  * REST controller for warehouses, their 1:1 addresses, and their storages.
@@ -89,9 +164,12 @@ export class WarehouseController {
 		const warehouseImages = container.resolve(WAREHOUSE_IMAGE_SERVICE_TOKEN);
 
 		/** Shared route options: session only, admin policy, no org context. */
-		const adminRoute = (description: string) => ({
+		const adminRoute = (doc: TRouteDocOptions) => ({
 			erpSession: { policy: requireGlobalAdmin },
-			detail: { description },
+			detail: routeDoc({
+				...doc,
+				description: `${doc.description}\n\nOnly an application admin may call this (others get 403 \`user.globalAdminRequired\`).`,
+			}),
 		});
 
 		/**
@@ -102,9 +180,17 @@ export class WarehouseController {
 		 * the resolved `erp.session` is what `auditActor` needs, so the handlers
 		 * below are identical to their admin counterparts.
 		 */
-		const picRoute = (action: TWarehouseAction, description: string) => ({
+		const picRoute = (
+			action: TWarehouseAction,
+			doc: TRouteDocOptions,
+			errors: Record<number, string> = {},
+		) => ({
 			warehouse: { action },
-			detail: { description },
+			detail: routeDoc({
+				...doc,
+				description: `${doc.description}\n\nAn application admin, or a person in charge of THIS warehouse, may call this (guard action \`${action}\`). A person in charge of a different warehouse gets 404; a user who is in charge of no warehouse gets 403.`,
+				errors: { 404: PIC_404, ...errors } satisfies TErrorStatuses,
+			}),
 		});
 
 		return domainPlugin({
@@ -124,7 +210,14 @@ export class WarehouseController {
 						data: page.data.map((row) => warehouseImages.withImageUrl(row)),
 					});
 				},
-				adminRoute('Paginated warehouse list across every scope'),
+				adminRoute({
+					summary: 'List warehouses',
+					description:
+						'Paginated list of every warehouse across all scopes, each with the counts of what it holds (product, component, material and equipment units, storages). Archived warehouses are excluded unless `includeArchived` or `status=archived` is given; `status` takes precedence over `includeArchived` and `isActive`. `scope=global` selects the global warehouses.',
+					query: warehouseListQuerySchema,
+					response: warehouseWithCountsSchema,
+					paginated: true,
+				}),
 			)
 			// Static before `/:id`: the sidebar and pickers call this.
 			.get(
@@ -138,10 +231,12 @@ export class WarehouseController {
 					),
 				{
 					erpSession: { session: true },
-					detail: {
+					detail: routeDoc({
+						summary: 'List the warehouses I may see',
 						description:
-							'Warehouses the caller is a person in charge of, each with its bins (ADR-0017). Application admins get every live warehouse',
-					},
+							'Live warehouses the caller is a person in charge of (ADR-0017), ordered by name, each with its storages (bins). Application admins get every live warehouse. A caller in charge of nothing gets an empty list. Any authenticated user may call this; it grants no warehouse permission.',
+						response: z.array(warehouseWithStoragesSchema),
+					}),
 				},
 			)
 			.get(
@@ -150,9 +245,13 @@ export class WarehouseController {
 					const { search, limit } = managerCandidateQuerySchema.parse(query);
 					return ok(await managerService.searchCandidates(search, limit));
 				},
-				adminRoute(
-					'Accounts an application admin may assign as a warehouse person in charge (ADR-0017)',
-				),
+				adminRoute({
+					summary: 'Search accounts to assign as person in charge',
+					description:
+						'Accounts an application admin may pick as a warehouse person in charge (ADR-0017), ordered by name. `search` matches name, email or username; without it the first page of accounts is returned. No organization membership is required for a person in charge.',
+					query: managerCandidateQuerySchema,
+					response: z.array(warehouseManagerCandidateSchema),
+				}),
 			)
 			.get(
 				'/:id',
@@ -162,7 +261,13 @@ export class WarehouseController {
 							await warehouseService.getWarehouse(idParamSchema.parse(params).id),
 						),
 					),
-				picRoute('read', 'One warehouse with its address, storages and image gallery'),
+				picRoute('read', {
+					summary: 'Get a warehouse',
+					description:
+						'One live warehouse with its address (or null), its storages, the counts of what it holds and its image gallery (cover first). Archived warehouses answer 404.',
+					params: idParamSchema,
+					response: warehouseDetailWithImagesSchema,
+				}),
 			)
 			.post(
 				'',
@@ -175,9 +280,18 @@ export class WarehouseController {
 					return status(201, created(warehouseImages.withImageUrl(row)));
 				},
 				{
-					...adminRoute(
-						'Creates a warehouse (global unless organizationId is given) with an optional address',
-					),
+					...adminRoute({
+						summary: 'Create a warehouse',
+						description:
+							'Creates a warehouse with an optional nested address. Every warehouse is global: a client-supplied `organizationId` is ignored and the scope is frozen at null; organizations get access through organization links. An omitted `code` is allocated by the numbering authority (`WH-0001`, taken in the same transaction as the insert, so a refused insert does not use the number up); a typed code stays immutable. Creating the default warehouse demotes the previous default. The responsible employee must be a live, non-terminated employee. Audited as `warehouse.created`.',
+						body: createWarehouseSchema,
+						response: warehouseDetailSchema,
+						status: 201,
+						errors: {
+							409: 'The code is already used by another warehouse (`warehouse.codeTaken`)',
+							422: 'The responsible employee is unknown or terminated (`warehouse.picInvalid`)',
+						},
+					}),
 				},
 			)
 			.patch(
@@ -192,27 +306,53 @@ export class WarehouseController {
 							),
 						),
 					),
-				picRoute(
-					'update',
-					'Updates a warehouse. Code and scope are immutable after creation',
+				picRoute('update', {
+						summary: 'Update a warehouse',
+						description:
+							'Partial update of `name`, `responsibleEmployeeId`, `isDefault` and `isActive`. `code` and the scope are immutable: sending them is a 400. Promoting a warehouse to default demotes the previous default; demoting promotes nobody. The responsible employee must be a live, non-terminated employee and, when from an organization, of one linked to this warehouse. Audited as `warehouse.updated`.',
+						params: idParamSchema,
+						body: updateWarehouseSchema,
+						response: warehouseDetailSchema,
+					},
+					{ 422: 'The responsible employee is unknown, terminated or from an organization not linked to the warehouse (`warehouse.picInvalid`)' },
 				),
 			)
 			.put(
 				'/:id/image',
 				async ({ params, body }) =>
 					ok(await warehouseImages.setImage(idParamSchema.parse(params).id, documentImageFrom(body))),
-				picRoute('update', 'Uploads the warehouse photo (multipart `file`)'),
+				picRoute('update', {
+						summary: 'Replace the warehouse cover photo',
+						description:
+							'Uploads the cover photo (multipart `file`, any decodable image up to 2 MB, stored as WebP). The previous cover is removed; the other gallery images stay and the new photo becomes the first. Returns the warehouse with its gallery.',
+						params: idParamSchema,
+						upload: { field: 'file', description: 'The image (PNG, JPG, WebP, HEIC…), up to 2 MB' },
+						response: warehouseWithImagesSchema,
+					},
+					{ 422: 'The file is missing, empty, larger than 2 MB or not a decodable image (`common.imageInvalid`)' },
+				),
 			)
 			.delete(
 				'/:id/image',
 				async ({ params }) =>
 					ok(await warehouseImages.setImage(idParamSchema.parse(params).id, null)),
-				picRoute('update', 'Removes the warehouse cover photo'),
+				picRoute('update', {
+					summary: 'Remove the warehouse cover photo',
+					description:
+						'Removes the cover photo (the first gallery image); the next image, if any, becomes the cover. Nothing happens when there is no photo. Returns the warehouse with its remaining gallery.',
+					params: idParamSchema,
+					response: warehouseWithImagesSchema,
+				}),
 			)
 			.get(
 				'/:id/images',
 				async ({ params }) => ok(await warehouseImages.list(idParamSchema.parse(params).id)),
-				picRoute('read', 'Image gallery, cover first'),
+				picRoute('read', {
+					summary: 'List the warehouse images',
+					description: 'The image gallery of a live warehouse, cover first (at most 10 images).',
+					params: idParamSchema,
+					response: z.array(warehouseImageSchema),
+				}),
 			)
 			.post(
 				'/:id/images',
@@ -227,7 +367,19 @@ export class WarehouseController {
 							),
 						),
 					),
-				picRoute('update', 'Adds a gallery image (multipart `file`, optional `caption`; max 10)'),
+				picRoute('update', {
+						summary: 'Add a warehouse image',
+						description:
+							'Appends an image to the gallery (multipart `file` up to 2 MB, optional `caption` up to 200 characters). It becomes the cover when the gallery was empty. A warehouse holds at most 10 images.',
+						params: idParamSchema,
+						upload: { field: 'file', description: 'The image (PNG, JPG, WebP, HEIC…), up to 2 MB', fields: galleryUploadFieldsSchema },
+						response: warehouseImageSchema,
+						status: 201,
+					},
+					{
+						422: 'The file is missing, empty, larger than 2 MB or not a decodable image (`common.imageInvalid`), or the gallery already holds 10 images (`common.imageLimit`)',
+					},
+				),
 			)
 			// Static before `/:imageId`.
 			.put(
@@ -239,7 +391,16 @@ export class WarehouseController {
 							galleryOrderSchema.parse(body).imageIds,
 						),
 					),
-				picRoute('update', 'Reorders the gallery; the first id becomes the cover'),
+				picRoute('update', {
+						summary: 'Reorder the warehouse images',
+						description:
+							'Applies a new order to the gallery; the first id becomes the cover. The body must list every current image id exactly once. Returns the gallery in the new order.',
+						params: idParamSchema,
+						body: galleryOrderSchema,
+						response: z.array(warehouseImageSchema),
+					},
+					{ 422: 'The ids are not exactly the current images, each once (`common.imageOrderInvalid`)' },
+				),
 			)
 			.patch(
 				'/:id/images/:imageId',
@@ -247,7 +408,15 @@ export class WarehouseController {
 					const { id, imageId } = galleryImageParamSchema.parse(params);
 					return ok(await warehouseImages.updateCaption(id, imageId, galleryCaptionSchema.parse(body).caption));
 				},
-				picRoute('update', 'Edits the caption of a gallery image'),
+				picRoute('update', {
+						summary: 'Edit a warehouse image caption',
+						description: 'Sets the caption of one gallery image (up to 200 characters); `null` or an empty string clears it.',
+						params: galleryImageParamSchema,
+						body: galleryCaptionSchema,
+						response: warehouseImageSchema,
+					},
+					{ 404: `${PIC_404}; or the image does not exist on this warehouse (\`common.imageNotFound\`)` },
+				),
 			)
 			.delete(
 				'/:id/images/:imageId',
@@ -256,7 +425,15 @@ export class WarehouseController {
 					await warehouseImages.removeImage(id, imageId);
 					return noContent();
 				},
-				picRoute('update', 'Removes a gallery image'),
+				picRoute('update', {
+						summary: 'Remove a warehouse image',
+						description:
+							'Removes one gallery image (soft delete). When the cover goes, the next image becomes the cover. `data` is null.',
+						params: galleryImageParamSchema,
+						response: z.null(),
+					},
+					{ 404: `${PIC_404}; or the image does not exist on this warehouse (\`common.imageNotFound\`)` },
+				),
 			)
 			.delete(
 				'/:id',
@@ -265,7 +442,15 @@ export class WarehouseController {
 						idParamSchema.parse(params).id,
 						auditActor(erp.session, request),
 					)),
-				picRoute('archive', 'Archives a warehouse that holds no live units'),
+				picRoute('archive', {
+						summary: 'Archive a warehouse',
+						description:
+							'Soft-deletes a warehouse. Refused while live serialized units are still in it. Archiving the default warehouse leaves the scope without a default; nothing is promoted. Audited as `warehouse.archived`. Returns the archived row.',
+						params: idParamSchema,
+						response: archivedWarehouseSchema,
+					},
+					{ 422: 'The warehouse still holds live units (`warehouse.hasUnits`; the count is in the error values)' },
+				),
 			)
 			// 1:1 address: PUT upserts, GET reads, DELETE removes. No POST —
 			// there is never a second address to create.
@@ -277,7 +462,12 @@ export class WarehouseController {
 					);
 					return ok(warehouse.address);
 				},
-				picRoute('read', 'The warehouse address, or null when unset'),
+				picRoute('read', {
+					summary: 'Get the warehouse address',
+					description: 'The 1:1 address of a live warehouse, or null when none is set.',
+					params: idParamSchema,
+					response: warehouseAddressDataSchema.nullable(),
+				}),
 			)
 			.put(
 				'/:id/address',
@@ -288,7 +478,14 @@ export class WarehouseController {
 							warehouseAddressSchema.parse(body),
 						),
 					),
-				picRoute('update', 'Creates or replaces the warehouse address (strict 1:1)'),
+				picRoute('update', {
+					summary: 'Set the warehouse address',
+					description:
+						'Creates or replaces the single address of a live warehouse (strict 1:1; there is never a second address). Latitude and longitude are stored with seven decimals. Unknown fields are rejected with 400.',
+					params: idParamSchema,
+					body: warehouseAddressSchema,
+					response: warehouseAddressDataSchema,
+				}),
 			)
 			.delete(
 				'/:id/address',
@@ -298,7 +495,13 @@ export class WarehouseController {
 							idParamSchema.parse(params).id,
 						),
 					}),
-				picRoute('update', 'Removes the warehouse address (idempotent)'),
+				picRoute('update', {
+					summary: 'Remove the warehouse address',
+					description:
+						'Removes the address of a live warehouse. Idempotent: `removed` is false when there was no address, not a 404.',
+					params: idParamSchema,
+					response: removedSchema,
+				}),
 			)
 			.get(
 				'/:id/storages',
@@ -309,7 +512,14 @@ export class WarehouseController {
 							storageListQuerySchema.parse(query),
 						),
 					),
-				picRoute('read', 'Storages (bins) of a warehouse'),
+				picRoute('read', {
+					summary: 'List the warehouse storages',
+					description:
+						'Storages (bins) of a live warehouse. Archived storages are excluded unless `includeArchived` is true.',
+					params: idParamSchema,
+					query: storageListQuerySchema,
+					response: z.array(warehouseStorageSchema),
+				}),
 			)
 			.post(
 				'/:id/storages',
@@ -327,7 +537,20 @@ export class WarehouseController {
 				// Creating a *storage* is `update` on the warehouse: the PIC
 				// grant has no `create` action, and that action belongs to the
 				// warehouse itself, not to its bins (ADR-0017 §2).
-				picRoute('update', 'Adds a storage (bin) to a warehouse'),
+				picRoute('update', {
+						summary: 'Add a storage to a warehouse',
+						description:
+							'Adds a storage (bin) to a live, active warehouse. The code is unique among the warehouse’s live storages and immutable afterwards. Creating a storage needs the `update` action on the warehouse (a person in charge has no separate create action). Audited as `storage.created`.',
+						params: idParamSchema,
+						body: createStorageSchema,
+						response: warehouseStorageSchema,
+						status: 201,
+					},
+					{
+						409: 'The code is already used by another storage of this warehouse (`warehouse.storageCodeTaken`)',
+						422: 'The warehouse is inactive, so its storages cannot be changed (`warehouse.inactive`)',
+					},
+				),
 			)
 			.patch(
 				'/:id/storages/:storageId',
@@ -342,7 +565,19 @@ export class WarehouseController {
 						),
 					);
 				},
-				picRoute('update', 'Updates a storage. Code is immutable'),
+				picRoute('update', {
+						summary: 'Update a storage',
+						description:
+							'Partial update of `name`, `binType`, `capacity` and `isActive` of a storage of an active warehouse. The code is immutable: sending it is a 400. Audited as `storage.updated`.',
+						params: nestedIdParamSchema,
+						body: updateStorageSchema,
+						response: warehouseStorageSchema,
+					},
+					{
+						404: `${PIC_404}; or the storage does not exist in this warehouse (\`warehouse.storageNotFound\`)`,
+						422: 'The warehouse is inactive, so its storages cannot be changed (`warehouse.inactive`)',
+					},
+				),
 			)
 			.delete(
 				'/:id/storages/:storageId',
@@ -356,7 +591,15 @@ export class WarehouseController {
 						),
 					);
 				},
-				picRoute('archive', 'Archives a storage'),
+				picRoute('archive', {
+						summary: 'Archive a storage',
+						description:
+							'Soft-deletes a storage of a live warehouse. Allowed even when the warehouse is inactive (removing capacity is the safe direction). Audited as `storage.archived`. Returns the archived row.',
+						params: nestedIdParamSchema,
+						response: warehouseStorageSchema,
+					},
+					{ 404: `${PIC_404}; or the storage does not exist in this warehouse (\`warehouse.storageNotFound\`)` },
+				),
 			)
 			/* ------------- persons in charge (ADR-0017) ------------- */
 			.get(
@@ -367,7 +610,14 @@ export class WarehouseController {
 							idParamSchema.parse(params).id,
 						),
 					),
-				adminRoute('Live persons in charge of a warehouse (ADR-0017)'),
+				adminRoute({
+					summary: 'List the persons in charge of a warehouse',
+					description:
+						'Live person-in-charge grants of a warehouse (ADR-0017), oldest first, decorated with the account name and email. A grant whose account no longer exists still appears, with null name and email, so an admin can revoke it.',
+					params: idParamSchema,
+					response: z.array(warehouseManagerViewSchema),
+					errors: { 404: 'Warehouse not found or archived (`warehouse.notFound`)' },
+				}),
 			)
 			.post(
 				'/:id/managers',
@@ -383,10 +633,19 @@ export class WarehouseController {
 				{
 					erpSession: { policy: requireGlobalAdmin },
 					body: assignManagerSchema,
-					detail: {
+					detail: routeDoc({
+						summary: 'Assign a person in charge',
 						description:
-							'Grants a user person-in-charge access to a warehouse (ADR-0017). 409 when the grant already exists',
-					},
+							'Grants a user person-in-charge access to a warehouse (ADR-0017): read, update and archive on that warehouse, no membership of a linked organization needed. The user must exist. Assigning the same user twice is a conflict, not a no-op. Audited as `warehouse.manager_assigned`. Only an application admin may call this (others get 403 `user.globalAdminRequired`).',
+						params: idParamSchema,
+						body: assignManagerSchema,
+						response: warehouseManagerSchema,
+						status: 201,
+						errors: {
+							404: 'Warehouse not found or archived (`warehouse.notFound`), or the user does not exist (`warehouse.managerUserNotFound`)',
+							409: 'The user is already a person in charge of this warehouse (`warehouse.managerExists`)',
+						},
+					}),
 				},
 			)
 			.delete(
@@ -403,10 +662,14 @@ export class WarehouseController {
 				},
 				{
 					erpSession: { policy: requireGlobalAdmin },
-					detail: {
+					detail: routeDoc({
+						summary: 'Revoke a person in charge',
 						description:
-							'Revokes a person-in-charge grant (ADR-0017). Idempotent: `removed: false` when no live grant exists',
-					},
+							'Revokes a person-in-charge grant (ADR-0017). Idempotent: `removed` is false when the user held no live grant (nothing is audited then). Audited as `warehouse.manager_removed` otherwise. Only an application admin may call this (others get 403 `user.globalAdminRequired`).',
+						params: managerParamSchema,
+						response: removedSchema,
+						errors: { 404: 'Warehouse not found or archived (`warehouse.notFound`)' },
+					}),
 				},
 			)
 			/* ------------------- organization links (ERP-0031) ------------------- */
@@ -418,7 +681,14 @@ export class WarehouseController {
 							idParamSchema.parse(params).id,
 						),
 					),
-				adminRoute('Organizations linked to a warehouse (ERP-0031)'),
+				adminRoute({
+					summary: 'List the organizations linked to a warehouse',
+					description:
+						'Organizations that have been granted access to a live warehouse (ERP-0031), oldest link first.',
+					params: idParamSchema,
+					response: z.array(warehouseOrganizationLinkSchema),
+					errors: { 404: 'Warehouse not found or archived (`warehouse.notFound`)' },
+				}),
 			)
 			.post(
 				'/:id/organizations',
@@ -434,10 +704,17 @@ export class WarehouseController {
 				{
 					erpSession: { policy: requireGlobalAdmin },
 					body: warehouseLinkSchema,
-					detail: {
+					detail: routeDoc({
+						summary: 'Link an organization to a warehouse',
 						description:
-							'Grants an organization access to a warehouse (ERP-0031). Idempotent: 201 when created, 200 when already linked',
-					},
+							'Grants an organization access to a live warehouse (ERP-0031); its members can then use the warehouse in stock operations. Idempotent: 201 with `created: true` when the link is new, 200 with `created: false` when it already existed. Audited as `warehouse.linked`. Only an application admin may call this (others get 403 `user.globalAdminRequired`).',
+						params: idParamSchema,
+						body: warehouseLinkSchema,
+						response: warehouseLinkResultSchema,
+						status: 201,
+						successDescription: 'The link was created (`created: true`); an already-existing link answers 200 with `created: false`',
+						errors: { 404: 'Warehouse not found or archived (`warehouse.notFound`)' },
+					}),
 				},
 			)
 			.delete(
@@ -453,10 +730,17 @@ export class WarehouseController {
 				},
 				{
 					erpSession: { policy: requireGlobalAdmin },
-					detail: {
+					detail: routeDoc({
+						summary: 'Unlink an organization from a warehouse',
 						description:
-							'Revokes an organization\u2019s access to a warehouse (ERP-0031). Refused with 409 while the organization holds open borrowings originating in the warehouse',
-					},
+							'Revokes an organization’s access to a warehouse (ERP-0031). `removed` is false when no live link existed. Refused while the organization holds open borrowings originating in the warehouse, because cutting the link would strand custody that can no longer be returned. Audited as `warehouse.unlinked` when a link was removed. Only an application admin may call this (others get 403 `user.globalAdminRequired`).',
+						params: warehouseLinkParamSchema,
+						response: removedSchema,
+						errors: {
+							404: 'Warehouse not found or archived (`warehouse.notFound`)',
+							409: 'The organization holds open borrowings originating in this warehouse (`warehouse.linkConflict`; the count is in the error values); retry once they are returned',
+						},
+					}),
 				},
 			);
 	}
@@ -497,10 +781,12 @@ export class WarehouseController {
 				// ever contains warehouses already linked to the caller's own
 				// validated organization, so any authenticated member may read it;
 				// there is nothing here a non-admin could escalate to.
-				detail: {
+				detail: routeDoc({
+					summary: 'List the warehouses linked to my organization',
 					description:
-						'Warehouses the active organization is linked to (ERP-0031). Any authenticated organization member; the list is scoped to the caller\u2019s own links',
-				},
+						'Live warehouses the active organization is linked to (ERP-0031), ordered by name, each with its storages (bins) so member-facing pickers (asset placement and transfer, stock operations) can choose a bin. Any authenticated member of the organization may call this; the list only ever contains the caller’s own organization links, and no permission is required.',
+					response: z.array(warehouseWithStoragesSchema),
+				}),
 			},
 		);
 	}
