@@ -87,6 +87,14 @@ export class ExportedSupplierService {
 		return (await this.companies.findById(id))?.taxId ?? null;
 	}
 
+	/**
+	 * Name of a live company, or `null` when it is gone (M10-9-F3: the
+	 * counterparty of a supplier payment's bukti potong in the tax list).
+	 */
+	async findCompanyName(id: string): Promise<string | null> {
+		return (await this.companies.findById(id))?.name ?? null;
+	}
+
 	/** The live person, or `null`. */
 	findPerson(id: string): Promise<TSupplierSelect | null> {
 		return this.people.findById(id);

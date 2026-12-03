@@ -163,6 +163,7 @@ const tax = {
 	'withholding.referenceTypeValue.Other': 'Dokumen lain (Other)',
 	'withholding.referenceNumber': 'Nomor dokumen',
 	'withholding.referenceDate': 'Tanggal dokumen',
+	'withholding.referenceClear': 'Kosongkan referensi',
 	'withholding.referenceHint':
 		'Dokumen referensi bukti potong, opsional (maks. 100 karakter). Bila kosong, ekspor Coretax memakai bukti pembayaran, kode catatan, dan tanggal transaksi. Pembayaran pemasok mengisinya dari tagihan.',
 	'withholding.referenceColumnHint':

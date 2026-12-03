@@ -941,7 +941,7 @@ describe('TaxService — customer bukti potong (M10-13)', () => {
 			},
 		};
 		const service = new TaxService(h.repo, h.invoices, h.payments, customers);
-		return { service, rows, requests, lookups };
+		return { service, rows, requests, lookups, repo: h.repo };
 	}
 
 	test('the "from customers" filter lists only their bukti potong, named through the customer contract', async () => {
@@ -958,6 +958,19 @@ describe('TaxService — customer bukti potong (M10-13)', () => {
 		expect(page.data.map((row) => [row.direction, row.counterpartyName])).toEqual([
 			['withheld_by_us', 'PT Contoh'],
 			['withheld_from_us', 'PT Pelanggan Jasa'],
+		]);
+	});
+
+	test('M10-9-F3: a supplier payment row is named through the supplier contract', async () => {
+		const h = harness();
+		h.rows.set('wht-sup', { ...creditRow(), id: 'wht-sup', code: 'WHT-SUP', direction: 'withheld_by_us', counterpartyType: 'supplier', counterpartyId: 'sup-1' } as never);
+		h.rows.set('wht-gone', { ...creditRow(), id: 'wht-gone', code: 'WHT-GONE', direction: 'withheld_by_us', counterpartyType: 'supplier', counterpartyId: 'sup-x' } as never);
+		const suppliers = { findCompanyName: async (id: string) => (id === 'sup-1' ? 'PT Contoh Kunci Digital' : null) };
+		const service = new TaxService(h.repo, makeHarness().invoices, makeHarness().payments, undefined, suppliers);
+		const page = await service.listWithholding({ organizationId: ORG, page: 1, limit: 20, direction: 'withheld_by_us' });
+		expect(page.data.filter((row) => row.counterpartyType === 'supplier').map((row) => [row.code, row.counterpartyName])).toEqual([
+			['WHT-SUP', 'PT Contoh Kunci Digital'],
+			['WHT-GONE', null],
 		]);
 	});
 

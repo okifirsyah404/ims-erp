@@ -55,6 +55,12 @@ belum Valid semua) · ✅ Selesai (sudah di `main` dan UAT Valid semua) ·
 Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 2026-11-29 dari riwayat merge dan file `uat/`.
 
+**Ringkasan 2026-12-03 (UAT browser M10-11, akhir sesi):** ✅ 37 dari 48 · 🧪 0 · 🔄 3 · ⬜ 7 · ❌ 1. No. 30 ✅: rekap terutang/dibayar/sisa, setor sebagian lalu lunas (pemotongan Dibayar), batalkan setoran dengan alasan, teks bantuan id/en, migrasi + seed dua kali di database dev lokal Valid; tanpa temuan. Tersisa 🔄: M10-9 (uji impor Coretax dan kolom D12, Bella), M11-4 (tinjauan ADR-0033), M11-6 (layar potongan kas minimum dan penyelesaian dana proyek).
+
+**Ringkasan 2026-12-03 (UAT browser M09-17 + M10-13):** ✅ 36 dari 48 · 🧪 0 · 🔄 4 · ⬜ 7 · ❌ 1. No. 29 ✅: kwitansi dengan potongan PPh 23 melunasi faktur dan mencatat bupot pelanggan, saringan "Dipotong pelanggan", teks bantuan id/en, migrasi + seed dua kali di database dev lokal Valid; tanpa temuan. Tersisa 🔄: M10-11, M10-9 (gerbang Bella), M11-4, M11-6.
+
+**Ringkasan 2026-12-03 (UAT browser M10-9):** no. 44 tetap 🔄: langkah 3 (Bayar pemasok dua tagihan → dua Bupot, DPP tanpa PPN, NPWP), 4 (dokumen referensi manual), 7 (teks bantuan id/en) dan 8 (migrasi + seed dua kali di database dev lokal) Valid; M10-9-F3 (kolom Pihak menampilkan `supplier`) dan M10-9-F4 (tanggal referensi tidak bisa dikosongkan) diperbaiki. Tersisa langkah 1 dan 6 menunggu Bella. Hitungan tidak berubah.
+
 **Ringkasan 2026-12-03 (M10-11 dikerjakan):** no. 30 ⬜ → 🔄 (`feat/erp-0259-m10-11-tax-paid-balance`, ERP-0259, bertumpuk di atas #268 yang sudah berisi #270, disinkronkan dengan `main` #269): rekap pajak menampilkan terutang / dibayar / sisa per masa, setor pajak di Keuangan dipilih per masa dan catatan pajak (tabel baru `tax.tax_payments`), lunas → pemotongan kita masa itu Dibayar, Batalkan setoran membalik mutasi kas. Migrasi di-generate tanpa database; tanpa UAT browser (atas arahan). Hitungan lain tidak dihitung ulang di ringkasan ini.
 
 **Ringkasan 2026-12-03 (akhir sesi UAT browser):** ✅ 35 dari 48 · 🧪 0 · 🔄 2 · ⬜ 10 · ❌ 1. M09-3, M09-4, M09-8 dipindah ke ✅ (UAT Valid semua sejak 30/11 dan sudah di `main` lewat #214, #215, #216; tidak diuji ulang). Tersisa 🔄: M11-4 (langkah 1 tinjauan ADR-0033 oleh Dafrin/Oki; O2 halaman Aturan Posting kini dilihat di browser) dan M11-6 (layar potongan kas minimum dan penyelesaian dana proyek, butir O4).
@@ -187,8 +193,8 @@ Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 | 26 | [PH-PORTAL](#ph-portal-portal-karyawan-kasbon-riwayat-lokasi-lupa-sandi-radius-tinggi-ob13-og1og3-pk-1) | Portal: kasbon, riwayat lokasi, lupa sandi, radius | Tinggi | P7-7, M09-7; persetujuan Dafrin (absensi lokasi) | ✅ #243 (ERP-0235) · [UAT](uat/PH-PORTAL.md) |
 | 27 | [PK-9](#pk-9-layar-admin-kunjungan-lokasi-tinggi-kf-e1) | Layar admin kunjungan lokasi | Tinggi | persetujuan Dafrin (modul `project`) | ✅ #244 (ERP-0236) · [UAT](uat/PK-9.md) |
 | 28 | [M12-16](#m12-16-ekspor-daftar-utama--pdf-laporan-berkop-tinggi-kf-r5-kf-r6) | Ekspor daftar utama + PDF laporan berkop | Tinggi | P7-1, P7-7; endpoint ekspor Dafrin | ✅ #232 (ERP-0224) · [UAT](uat/M12-16.md) |
-| 29 | [M09-17 + M10-13](#m09-17--m10-13-pph-23-dipotong-pelanggan-tinggi-kf-k3-kf-t3) | PPh 23 dipotong pelanggan | Tinggi | dikerjakan bersama Dafrin B-33 | 🔄 #270 `feat/erp-0258-m09-17-pph23-kredit-pajak` (ERP-0258, bertumpuk di atas #268) · [UAT](uat/M09-17.md) langkah 3, 6 browser; 7 database |
-| 30 | [M10-11](#m10-11-terutang--dibayar--sisa-per-masa-tinggi-kf-t1) | Terutang / dibayar / sisa per masa | Tinggi | M09-17, M10-3 | 🔄 #271 `feat/erp-0259-m10-11-tax-paid-balance` (ERP-0259) · [UAT](uat/M10-11.md) layar dan migrasi/seed menunggu |
+| 29 | [M09-17 + M10-13](#m09-17--m10-13-pph-23-dipotong-pelanggan-tinggi-kf-k3-kf-t3) | PPh 23 dipotong pelanggan | Tinggi | dikerjakan bersama Dafrin B-33 | ✅ #270 (ERP-0258, lewat #268) · [UAT](uat/M09-17.md) |
+| 30 | [M10-11](#m10-11-terutang--dibayar--sisa-per-masa-tinggi-kf-t1) | Terutang / dibayar / sisa per masa | Tinggi | M09-17, M10-3 | ✅ #271 (ERP-0259, lewat #268) · [UAT](uat/M10-11.md) |
 | 31 | [M09-18](#m09-18-pembayaran-upah-freelance-tinggi-kl-4) | Pembayaran upah freelance | Tinggi | M09-3; Dafrin: B-45 | ✅ #238 (ERP-0231) · [UAT](uat/M09-18.md) |
 | 32 | [PK-10](#pk-10-menu-portal-per-penempatan-dan-freelance-tinggi-kl-2-kl-5-kl-10) | Menu portal per penempatan/freelance | Tinggi | P7-4, M09-18; Dafrin: B-45 | ✅ #245 (ERP-0237) · [UAT](uat/PK-10.md) |
 | 33 | [M09-19](#m09-19-biaya-perjalanan-kasbon-nota-klaim-batas-tinggi-bp-1bp-6) | Biaya perjalanan | Tinggi | M09-7, PH-PORTAL; dikerjakan bersama Dafrin B-48 | ✅ #255 (ERP-0246) · [UAT](uat/M09-19.md) |
@@ -202,7 +208,7 @@ Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 | 41 | [X-7](#x-7-deploy-s3-smtp-scheduler-web-investor-backup-tinggi-untuk-produksi) | Deploy S3/SMTP/scheduler/backup | Tinggi produksi | P7-7, X-13 | ⬜ |
 | 42 | [X-14](#x-14-n8n-dan-waha-self-host-tinggi-n8-1-n8-2) | n8n + WAHA self-host | Tinggi | P7-7, X-13; Dafrin: B-46 | ⬜ |
 | 43 | [PH-WA](#ph-wa-profil-pengguna-nomor-wa-staf-tinggi-b-46) | Profil pengguna: nomor WA staf | Tinggi | X-14; Dafrin: B-46 | ⬜ |
-| 44 | [M10-9](#m10-9-gerbang-sebelum-lapor-tinggi-sebelum-lapor-oc8) | Gerbang sebelum lapor | Tinggi sebelum lapor | M09-3, M10-3; Bella: keputusan (sebelum lapor pajak) | 🔄 #268 `feat/erp-0257-m10-9-coretax-bupot` (ERP-0257) · [UAT](uat/M10-9.md) impor Coretax dan D12 menunggu Bella |
+| 44 | [M10-9](#m10-9-gerbang-sebelum-lapor-tinggi-sebelum-lapor-oc8) | Gerbang sebelum lapor | Tinggi sebelum lapor | M09-3, M10-3; Bella: keputusan (sebelum lapor pajak) | 🔄 #268 (ERP-0257); F3, F4 `docs/uat-browser-oki-2026-12-03-c` · [UAT](uat/M10-9.md) browser + seed Valid; impor Coretax dan D12 menunggu Bella |
 | 45 | [M10-12](#m10-12-pengaturan-rezim-pajak-sedang-tinggi-bila-umkm-kf-t2) | Pengaturan rezim pajak | Sedang (Tinggi bila UMKM) | Bella: rezim pajak | ⬜ |
 | 46 | [PH-DASBOR](#ph-dasbor-dasbor-sedang-rd1rd3-of1of3) | Dasbor (M01-1..M01-4) | Sedang | P7-4; kartu modul Dafrin (langkah 9) | ⬜ |
 | 47 | [M12-SISA](#m12-sisa-undangan-pesan-masuk-dan-log-audit-sedang-m12-10-m12-11-m12-12) | Undangan, pesan masuk, Log Audit (M12-10..M12-12) | Sedang | M12-2, M12-14, PH-MASUK | ✅ #239 (ERP-0232) · [UAT](uat/M12-SISA.md) |
@@ -1294,16 +1300,16 @@ Laporkan hanya: file yang diubah dan hasil test.
   3. Pemotongan PPh → saringan "dari pelanggan" menampilkan bupotnya.
 - **Bergantung pada:** B-33 (Dafrin, kuitansi). Terkait M10-11.
 
-**Progres:** 🔄 Dikerjakan (#270 `feat/erp-0258-m09-17-pph23-kredit-pajak`, ERP-0258, bertumpuk di atas #268; PR dibuka atas pilihan Oki meski UAT belum Valid semua)
+**Progres:** ✅ Selesai · #270 (ERP-0258) masuk ke `main` lewat #268; [`uat/M09-17.md`](uat/M09-17.md) Valid semua 3/12 (UAT browser + seed di database dev lokal)
 
 - [x] Gate 1/2 dijalankan (grill 03/12; jawaban di `uat/M09-17.md`)
 - [x] Kode + test sesuai "File yang diubah" (dan file tambahan)
 - [x] Locale `en`/`id` + teks bantuan RF-28–RF-34
-- [ ] Seeder diperbarui dan dijalankan dua kali (A-10): diperbarui; **belum dijalankan** (tanpa database, atas arahan)
+- [x] Seeder diperbarui dan dijalankan dua kali (A-10): database dev lokal 3/12 (demo 1, lalu 0)
 - [x] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` OK)
-- [ ] UAT [`uat/M09-17.md`](uat/M09-17.md) Valid semua, perbaikan tertutup (langkah 1, 2, 4, 5 ✅ lewat test; 3, 6 browser; 7 database)
+- [x] UAT [`uat/M09-17.md`](uat/M09-17.md) Valid semua, perbaikan tertutup (browser 3/12, tanpa temuan)
 - [x] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
-- [ ] PR di-merge ke `main`: #…
+- [x] PR di-merge ke `main`: #270 (ke branch #268), #268
 
 **Prompt AI (salin):**
 
@@ -1618,16 +1624,16 @@ Laporkan hanya: file yang diubah dan hasil test.
 - **UAT:** Bella mengunggah XML Bupot satu masa ke Coretax (lingkungan uji DJP) tanpa galat.
 - **Bergantung pada:** M09-3, M10-3, keputusan Bella.
 
-**Progres:** 🔄 Dikerjakan (#268 `feat/erp-0257-m10-9-coretax-bupot`, ERP-0257; dibuka untuk tinjauan atas keputusan Oki meski UAT belum Valid semua)
+**Progres:** 🔄 Di `main` lewat #268 (ERP-0257); UAT browser dan seed Valid 3/12 (F3, F4 diperbaiki di `docs/uat-browser-oki-2026-12-03-c`); tersisa langkah 1 (uji impor Coretax) dan 6 (kolom D12) menunggu Bella
 
 - [x] Gate 1/2 dijalankan (grill 02/12, 4 ronde; jawaban di `uat/M10-9.md`)
 - [x] Kode + test sesuai "File yang diubah" (dan file tambahan)
 - [x] Locale `en`/`id` + teks bantuan RF-28–RF-34
-- [ ] Seeder diperbarui dan dijalankan dua kali (A-10): diperbarui; **belum dijalankan** (database lokal mati 02/12)
+- [x] Seeder diperbarui dan dijalankan dua kali (A-10): database dev lokal 3/12, run kedua 0 baris
 - [x] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` OK)
-- [ ] UAT [`uat/M10-9.md`](uat/M10-9.md) Valid semua, perbaikan tertutup (langkah 2, 3, 5 ✅; 1 dan 6 menunggu Bella; 4, 7 browser; 8 database)
+- [ ] UAT [`uat/M10-9.md`](uat/M10-9.md) Valid semua, perbaikan tertutup (langkah 2, 3, 4, 5, 7, 8 ✅, F3 dan F4 ditutup 3/12; 1 dan 6 menunggu Bella)
 - [x] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
-- [ ] PR di-merge ke `main`: #…
+- [x] PR di-merge ke `main`: #268
 
 **Prompt AI (salin):**
 
@@ -1679,16 +1685,16 @@ Laporkan hanya: file yang diubah dan hasil test.
   2. Keuangan → Setor pajak Rp 600.000 → rekap: dibayar 600.000, sisa 0; pemotongan terkait berstatus Dibayar.
 - **Bergantung pada:** M09-17 (kredit PPh 23), M10-3.
 
-**Progres:** 🔄 Dikerjakan (#271 `feat/erp-0259-m10-11-tax-paid-balance`, ERP-0259; PR bertumpuk ke branch #268; dibuka untuk tinjauan atas keputusan Oki meski UAT belum Valid semua)
+**Progres:** ✅ Selesai · #271 (ERP-0259) masuk ke `main` lewat #268; [`uat/M10-11.md`](uat/M10-11.md) Valid semua 3/12 (UAT browser + seed di database dev lokal)
 
 - [x] Gate 1/2 dijalankan (grill 03/12, 4 ronde; jawaban di `uat/M10-11.md`)
 - [x] Kode + test sesuai "File yang diubah" (dan file tambahan)
 - [x] Locale `en`/`id` + teks bantuan RF-28–RF-34
-- [ ] Seeder diperbarui dan dijalankan dua kali (A-10): diperbarui; **belum dijalankan** (database lokal mati 03/12)
+- [x] Seeder diperbarui dan dijalankan dua kali (A-10): database dev lokal 3/12 (5 baris, lalu 0)
 - [x] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` OK)
-- [ ] UAT [`uat/M10-11.md`](uat/M10-11.md) Valid semua, perbaikan tertutup (langkah 3–5 ✅; 1, 2 aturan server ✅ layar belum; 6 browser; 7 database)
+- [x] UAT [`uat/M10-11.md`](uat/M10-11.md) Valid semua, perbaikan tertutup (browser 3/12, tanpa temuan)
 - [x] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
-- [ ] PR di-merge ke `main`: #…
+- [x] PR di-merge ke `main`: #271 (ke branch #268), #268
 
 **Prompt AI (salin):**
 

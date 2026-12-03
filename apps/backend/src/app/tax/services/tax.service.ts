@@ -12,6 +12,8 @@ import { PAYMENT_LEDGER_GATEWAY_TOKEN } from '@app/payment/constants/di';
 import type { IPaymentLedgerGateway } from '@app/payment/contracts/payment-ledger.gateway.interface';
 import { EXPORTED_INVOICE_SERVICE_TOKEN } from '@app/sale/constants/ar-di';
 import type { IExportedInvoiceService } from '@app/sale/contracts/exported-invoice.contract';
+import { EXPORTED_SUPPLIER_SERVICE_TOKEN } from '@app/supplier/constants/di';
+import type { ExportedSupplierService } from '@app/supplier/services/exported-supplier.service';
 import { businessDateOf } from '@utils/business-date.util';
 import { inject, injectable } from 'tsyringe';
 import { TAX_REPOSITORY_TOKEN } from '../constants/di';
@@ -68,8 +70,12 @@ const WITHHOLDING_TRANSITIONS: Record<string, readonly string[]> = {
 /**
  * A withholding row as the list returns it (ERP-0258): `counterpartyName` is
  * the customer name for a customer's bukti potong (null when the customer is
- * gone), otherwise the free-text counterparty.
+ * gone), the supplier name for a supplier payment's bukti potong (M10-9-F3;
+ * null when the supplier is gone), otherwise the free-text counterparty.
  */
+/** `counterparty_type` of a supplier payment's bukti potong (payment module, M09-3). */
+const SUPPLIER_COUNTERPARTY = 'supplier';
+
 export type TWithholdingView = TWithholdingTaxRecordSelect & { counterpartyName: string | null };
 
 export type TTaxActionContext = {
@@ -167,6 +173,9 @@ export class TaxService {
 		/** ERP-0258: the customer name of a customer's bukti potong (customer contract). */
 		@inject(EXPORTED_CUSTOMER_SERVICE_TOKEN)
 		private readonly customers?: Pick<ExportedCustomerService, 'getSnapshot'>,
+		/** M10-9-F3: the supplier name of a supplier payment's bukti potong (supplier contract). */
+		@inject(EXPORTED_SUPPLIER_SERVICE_TOKEN)
+		private readonly suppliers?: Pick<ExportedSupplierService, 'findCompanyName'>,
 	) {}
 
 	/* -------------------------------------------------------------- *
@@ -615,7 +624,9 @@ export class TaxService {
 	 * @remarks
 	 * A customer's bukti potong (`counterparty_type = customer`) carries the
 	 * customer id; its name is read through the customer contract, once per
-	 * distinct id on the page. Other rows keep their free-text counterparty.
+	 * distinct id on the page. A supplier payment's row (`counterparty_type =
+	 * supplier`) is named through the supplier contract the same way
+	 * (M10-9-F3). Other rows keep their free-text counterparty.
 	 */
 	async listWithholding(
 		request: TWithholdingPaginationRequest,
@@ -636,15 +647,29 @@ export class TaxService {
 				if (name) names.set(id, name);
 			});
 		}
+		const supplierIds = [
+			...new Set(
+				page.data
+					.filter((row) => row.counterpartyType === SUPPLIER_COUNTERPARTY && row.counterpartyId)
+					.map((row) => row.counterpartyId as string),
+			),
+		];
+		const supplierNames = new Map<string, string>();
+		if (this.suppliers && supplierIds.length) {
+			const found = await Promise.all(supplierIds.map((id) => this.suppliers!.findCompanyName(id)));
+			supplierIds.forEach((id, index) => {
+				const name = found[index];
+				if (name) supplierNames.set(id, name);
+			});
+		}
+		const nameOf = (row: TWithholdingTaxRecordSelect): string | null => {
+			if (row.counterpartyType === CUSTOMER_COUNTERPARTY) return names.get(row.counterpartyId ?? '') ?? null;
+			if (row.counterpartyType === SUPPLIER_COUNTERPARTY && row.counterpartyId) return supplierNames.get(row.counterpartyId) ?? null;
+			return row.counterpartyType;
+		};
 		return {
 			...page,
-			data: page.data.map((row) => ({
-				...row,
-				counterpartyName:
-					row.counterpartyType === CUSTOMER_COUNTERPARTY
-						? (names.get(row.counterpartyId ?? '') ?? null)
-						: row.counterpartyType,
-			})),
+			data: page.data.map((row) => ({ ...row, counterpartyName: nameOf(row) })),
 		};
 	}
 
