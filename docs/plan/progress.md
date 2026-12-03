@@ -48,6 +48,18 @@ task.
   "Withheld by customers" filter, locked tax amount, help texts id/en and
   Coretax exclusion (bupot XML without the customer row, PATCH coretax 409)
   seen in the browser.
+- M10-11 (ERP-0259): all UAT steps Valid, no finding, no code change.
+  Recap 2026-11: PPH23 owed 600.000 with Pay, draft PPN without; deposits
+  250.000 (Partly paid) then 350.000 (Paid, November withholdings Paid);
+  cancelling the second with a reason reversed its cash movement and put the
+  withholdings back to Verified, re-deposit settled again; 600.001 keeps
+  Save disabled and the API answers 422, a second cancel 409; Cash & Bank
+  offers no reverse for a tax deposit; empty-list, help texts id/en; seed
+  October PPN deposit shown as Paid. Seed: tax payment demo 5, then 0.
+
+**Next task:** M10-9 steps 1 and 6 wait for Bella (Coretax test import, D12
+columns); M11-6-O4 and M11-4 step 1 as before; then the lowest open number in
+`peta-kode-oki.md` (No 20a M06-15).
 
 ## 2026-12-03 - Sync with main: ERP-0260 renumbered, tax payments and tax credit routes documented (ERP-0260)
 

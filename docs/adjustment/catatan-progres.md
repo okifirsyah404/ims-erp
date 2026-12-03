@@ -4153,3 +4153,10 @@ pakai): `bun run drizzle:migrate` memasang erp0257, erp0258, erp0259;
   "Dipotong pelanggan" hanya menampilkan bupot pelanggan (nama, lencana, no.
   bukti potong, tanpa Data Coretax/Tandai terbayar); dialog Ubah mengunci
   jumlah pajak; teks id/en. Tanpa temuan.
+- **M10-11 ✅**: Rekap November menampilkan PPh 23 terutang 600.000 dengan
+  tombol Setor (PPN draf tanpa Setor). Bella menyetor 250.000 ("Sebagian"),
+  lalu 350.000 (Lunas, pemotongan November Dibayar); membatalkan setoran
+  kedua dengan alasan (mutasi kas dibalik, pemotongan kembali Terverifikasi)
+  dan menyetor ulang. Batas: 600.001 tidak bisa disimpan, API 422; batal dua
+  kali 409; Kas & Bank tidak bisa membatalkan setoran pajak. Teks id/en.
+  Tanpa temuan.
