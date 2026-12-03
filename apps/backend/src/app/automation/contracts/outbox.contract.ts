@@ -31,13 +31,13 @@ export const OUTBOX_TOPICS = [
 export type OutboxTopic = (typeof OUTBOX_TOPICS)[number];
 
 export const outboxListQuerySchema = z.object({
-	page: z.coerce.number().int().min(1).default(1),
-	limit: z.coerce.number().int().min(1).max(100).default(20),
-	status: z.enum(OUTBOX_STATUSES).optional(),
-	topic: z.enum(OUTBOX_TOPICS).optional(),
+	page: z.coerce.number().int().min(1).default(1).describe('Page number, from 1'),
+	limit: z.coerce.number().int().min(1).max(100).default(20).describe('Rows per page, 1 to 100'),
+	status: z.enum(OUTBOX_STATUSES).optional().describe('Only events in this state: `pending`, `published` or `failed`'),
+	topic: z.enum(OUTBOX_TOPICS).optional().describe('Only events of this topic'),
 });
 export type TOutboxListQuery = z.output<typeof outboxListQuerySchema>;
-export const idParamSchema = z.object({ id: z.uuid() });
+export const idParamSchema = z.object({ id: z.uuid().describe('Outbox event id (uuid); also the event id n8n dedupes on') });
 
 /** One event as POSTed to n8n. */
 export type TOutboxEnvelope = {
