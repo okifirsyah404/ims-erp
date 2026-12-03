@@ -12,6 +12,105 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-03 - OpenAPI documentation phases 16-23: organization, company, location, document, notification, audit, automation, investor, webhook and close-out (ERP-0257)
+
+**Scope.** Last phases of ERP-0257 (entries below). Phases 16 organization, 17
+company, 18 location, 19 document, 20 notification + audit, 21 automation, 22a
+investor admin + profit sharing, 22b investor portal; phase 23 close-out:
+webhook, tags, shared schemas for phases 1-5, completeness gate, browser
+check. Gate 1: `docs/database/` unchanged (documentation only). Gate 2: the
+answers of the 2026-12-02 entry stand.
+
+**What changed.**
+- Modules (routes): organization 20, company 14 (company 7, letterhead 7),
+  location 10 (public), document 34, notification 4, audit 2, automation 15,
+  investor admin 45 (22 + 23), investor portal 12. Same shape as before:
+  `contracts/*-response.contract.ts`, drift guards, entity ids under their own
+  prefix, per-route errors read from the services. Six subagents under the
+  shared brief, re-verified here (handler-path diff: one schema renamed, same
+  enum).
+- Guard `investorPortal` now publishes credential, headers, 401/403 and
+  `x-required-permissions` (`investor_portal:read_deposit`, ...); a guard that
+  acts without an organization marks `x-organization-scoped: false`, and the
+  coverage test only demands the organization header where it applies. Every
+  guard macro now contributes (`erp`, `erpSession`, `adminOrErp`, `warehouse`,
+  `employeePortal`, `investorPortal`); `portal` (customer) stays external.
+- Tags: seven duplicates unified (`Accounting` -> `Finance`, `Sale` -> `Sales`,
+  `Project` -> `Projects`, `User Management` and `Invitations` -> `Users`,
+  `Catalog` -> `Product`, `WhatsApp` -> `Automation`; 18 controllers). New
+  `src/http/openapi-tags.ts` lists 29 described tags in 6 sidebar groups
+  (`x-tagGroups`); a test fails on a tag that is not listed.
+- Shared schemas for phases 1-5: payment 3 ids, tax 6, sale 26, procurement 15
+  (only `.meta({ id })` added, drift guards unchanged).
+- zod's `-2^53+1 ... 2^53-1` bounds on every `.int()` are no longer published
+  (the API reference showed `"status": -9007199254740991` as the example).
+- `webhook` joined the coverage test (summary added); completeness gate
+  `test/unit/openapi-completeness.test.ts`: every controller file under
+  `src/app` must be mounted by a module of `test/unit/openapi-modules/`, and
+  every module file must be in the index (30 modules). A new controller cannot
+  ship undocumented.
+- Browser check of the generated reference: all 30 modules mounted with empty
+  service doubles behind the real `/docs` plugin, opened in the in-app browser
+  (Scalar): 6 groups in the sidebar, "Auth Required", description with the
+  permission, path parameters, `Accept-Language` / `x-organization-id` headers,
+  request body with field descriptions, response tabs and example, no console
+  error; two operations read in full (`POST /payments/{id}/execute`,
+  `POST /payments`). Not the real app (it needs Postgres and Better Auth).
+
+**Commands and outcomes** (`apps/backend`):
+- `bunx tsc --noEmit`: clean.
+- `bun test --timeout 180000`: **2208 pass, 0 fail**, 173 files.
+- `bunx oxlint`: exit 0.
+- Size over all 30 modules: 927 operations, 735 paths = 4,070,690 bytes
+  (354,537 gzip), 280 shared schemas, 29 tags, 6 groups, every operation has a
+  summary, no plumbing key leaks.
+
+**Handler findings, NOT fixed (each needs its own task):**
+- **Tenant isolation (most serious).** `OrganizationController` (members,
+  update, delete, restore, images) does not compare the path `organizationId`
+  with the guard's organization (only the invitation controller does) and
+  `addMember` calls Better Auth without the caller's headers: a holder of
+  `member:create` in organization A may be able to add members to B (not
+  verified whether `erpGuard` already rules it out). The document registry
+  routes filter by organization only when the optional `organizationId` query
+  is sent and resolve `GET /documents/{id}` and the file routes by id alone.
+  The audit list/export is not scoped (without `organizationId` it returns
+  every organization's entries plus system entries, with actor email, IP and
+  user agent; owner only, `audit_log:read`).
+- **Ownership.** `GET /documents/me/documents/{id}/files/{fileId}/download`
+  checks only that the document and file exist: any employee who knows the ids
+  gets a download URL.
+- **Real bug.** `SignatureService.documentSection` maps requests with an async
+  `requestView` and no `Promise.all`, so `GET /documents/{id}/signatures`
+  serialises every request as `{}`. This is the one route whose `/docs` shows
+  the intended shape (`TDocumentSignatureSection`), not what is sent today.
+- **Leaks.** Organization detail/update return the raw `logo` key (list returns
+  a URL); automation outbox rows return `payload` (customer contact data).
+- **Behaviour.** A Better Auth 403 that does not mention "owner" is reported
+  as `MemberNotFoundError` (404); `OrganizationAlreadyDeletedError` is never
+  thrown; `warehousesCount` / `projectCount` of the list are always 0;
+  `PUT /automation/faq/{id}` is a full replace (omitted fields reset, a partial
+  update reactivates an entry); failed WhatsApp sends and outbox retries answer
+  200; `PATCH /notifications/{id}/read` restamps `readAt` and republishes the
+  realtime event on an already-read row; a reply on a closed chat moves it to
+  `handoff`; location `:id` routes never parse the id; `storeDocumentImage`
+  always raises the 2 MB message (letterheads allow 5 MB); investor portal:
+  `POST /me/funds` checks `request_deposit|request_withdrawal` inside the
+  handler (after the form is parsed), `cancel` needs `read_deposit`;
+  `POST /agreements/:id/activate` always audits as self-approval; `reject` of a
+  fund does not check the investor is active; `DELETE /investors/:id/invitation`
+  answers 404 for two reasons.
+- **Documentation gaps.** Two-sided drift is unguarded only where noted: the
+  `employee` object of an invitation and the management pack
+  `profitAndLoss`/`balanceSheet` are open records; shared contracts without
+  `.describe()` (`createCustomerSchema`, `hr-records`, `lead`, `warehouse`,
+  `ledger`, `pagination`); `InvestorInvitation.status` is typed `string`.
+  Not accepted by a reviewer.
+- Follow-ups worth their own tasks: serve every stored file as a presigned URL
+  (raw keys leak in expense items, project evidence/costs, site visits, work
+  reports, employee rows, organization logo); tenant checks listed above;
+  project the invitation `tokenHash` out; fix `documentSection`.
+
 ## 2026-12-03 - OpenAPI documentation phases 11-15: customer, project, ticket, human-resource, user (ERP-0257)
 
 **Scope.** Continuation of ERP-0257 (entries below). Phases 11 customer,

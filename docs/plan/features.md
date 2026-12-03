@@ -37,37 +37,34 @@ assets operations surface). §7 item 3 (statement exports + monthly archive +
 
 Source: owner request 2026-12-02; `docs/architecture/api-conventions.md`.
 Evidence: `apps/backend/test/unit/openapi-coverage.test.ts`,
-`progress.md` 2026-12-02 "OpenAPI documentation phases 1-5".
+`openapi-completeness.test.ts`, `progress.md` 2026-12-03 "OpenAPI documentation
+phases 16-23".
 
-### implemented
+### verified
 
-- Foundation: `routeDoc`, field builders, the `/docs` plugin, guard-derived
-  credential/headers/401/403/permissions, shared `ErrorEnvelope`, API
-  description in `app.ts`.
-- Phase 1 shared numbering (3 routes mounted by 14 modules), phase 2 payment
-  (15), phase 3 tax (28), phase 4 sale (52 incl. 2 render routes), phase 5
-  procurement (~39), phases 6a/6b inventory (15 + 49), phase 7 warehouse (27),
-  phase 8 product (40), phase 9 supplier (18), phases 10a/10b/10c finance
-  (~76 + 46 + 52), phase 11 customer (27), phases 12a/12b project (43 + 38),
-  phase 13 ticket (12), phases 14a/14b human-resource (51 + 36), phase 15
-  user (22). 768 operations = ~3.7 MB (309 KB gzip). Automated tests only; no
-  browser or reviewer pass.
-- Shared schemas published once in `components.schemas` (`.meta({ id })`);
-  guards `erp`, `erpSession`, `adminOrErp`, `warehouse`, `employeePortal`
-  contribute credential, headers and 401/403. 476 operations = ~2.45 MB.
+- Every controller of the backend (30 modules, 927 operations) publishes
+  summary, description, credential and headers, path/query/body, success and
+  error responses in `/docs`; response schemas are drift-guarded against the
+  services (`AssertDoc<DocFits<...>>`) and published once in
+  `components.schemas` (280 shared schemas). 4.07 MB, 355 KB gzip.
+- Guards `erp`, `erpSession`, `adminOrErp`, `warehouse`, `employeePortal`,
+  `investorPortal` contribute credential, headers, 401/403 and
+  `x-required-permissions`; 29 described tags in 6 sidebar groups.
+- A controller that is not mounted by a coverage module fails the completeness
+  test, so new routes cannot ship undocumented.
+- The reference was opened in the in-app browser (Scalar). Automated tests plus
+  that check; no reviewer acceptance.
 
 ### planned
 
-- Phases 16-23: organization, company, location, document, notification +
-  audit, automation, investor, webhook, close-out.
-- Guards `portal` and `investor-portal` contribute no `detail` yet.
-- Close-out: tag clean-up, retrofit ids to phases 1-5, `.describe()` on the
-  shared contracts (warehouse, ledger, payment, pagination).
-- Handler findings from the documentation work (invitation `tokenHash`,
-  employee picker without tenant check, raw storage keys in four modules,
-  cross-tenant stock reversal, product-unit patch, budget check) are listed in
-  `progress.md` 2026-12-03 and need their own tasks.
-
+- Handler findings from the documentation work, each its own task (see
+  `progress.md` 2026-12-03): tenant isolation of organization members, the
+  document registry and the audit list; ownership check on the employee
+  document download; `SignatureService.documentSection` returning `{}` for
+  requests; invitation `tokenHash`; presigned URLs instead of raw storage keys
+  in six modules; cross-tenant stock reversal; product-unit patch.
+- `.describe()` on the shared contracts (`createCustomerSchema`, `hr-records`,
+  `lead`, `warehouse`, `ledger`, `pagination`).
 ## Cross-cutting: database schema and table normalization (ERP-0070..ERP-0089)
 
 Plan: `docs/plan/database-refactor/`. Decision: ADR-0024 (`proposed`).
