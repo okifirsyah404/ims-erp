@@ -48,21 +48,24 @@ Evidence: `apps/backend/test/unit/openapi-coverage.test.ts`,
   (15), phase 3 tax (28), phase 4 sale (52 incl. 2 render routes), phase 5
   procurement (~39), phases 6a/6b inventory (15 + 49), phase 7 warehouse (27),
   phase 8 product (40), phase 9 supplier (18), phases 10a/10b/10c finance
-  (~76 + 46 + 52). Automated tests only; no browser or reviewer pass.
+  (~76 + 46 + 52), phase 11 customer (27), phases 12a/12b project (43 + 38),
+  phase 13 ticket (12), phases 14a/14b human-resource (51 + 36), phase 15
+  user (22). 768 operations = ~3.7 MB (309 KB gzip). Automated tests only; no
+  browser or reviewer pass.
 - Shared schemas published once in `components.schemas` (`.meta({ id })`);
   guards `erp`, `erpSession`, `adminOrErp`, `warehouse`, `employeePortal`
   contribute credential, headers and 401/403. 476 operations = ~2.45 MB.
 
 ### planned
 
-- Phases 11-23: customer, project, ticket, human-resource, user, organization,
-  company, location, document, notification + audit, automation, investor,
-  webhook, close-out.
+- Phases 16-23: organization, company, location, document, notification +
+  audit, automation, investor, webhook, close-out.
 - Guards `portal` and `investor-portal` contribute no `detail` yet.
 - Close-out: tag clean-up, retrofit ids to phases 1-5, `.describe()` on the
   shared contracts (warehouse, ledger, payment, pagination).
-- Handler findings from the documentation work (cross-tenant stock reversal,
-  product-unit patch, raw S3 key on expense items, budget check) are listed in
+- Handler findings from the documentation work (invitation `tokenHash`,
+  employee picker without tenant check, raw storage keys in four modules,
+  cross-tenant stock reversal, product-unit patch, budget check) are listed in
   `progress.md` 2026-12-03 and need their own tasks.
 
 ## Cross-cutting: database schema and table normalization (ERP-0070..ERP-0089)

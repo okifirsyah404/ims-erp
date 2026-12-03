@@ -12,6 +12,83 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-03 - OpenAPI documentation phases 11-15: customer, project, ticket, human-resource, user (ERP-0257)
+
+**Scope.** Continuation of ERP-0257 (entries below). Phases 11 customer,
+12a project core, 12b project licensing/leads/external APIs, 13 ticket, 14a HR
+personnel, 14b HR payroll, 15 user. Gate 1: `docs/database/` unchanged
+(documentation only). Gate 2: the answers of the 2026-12-02 entry stand.
+
+**What changed.**
+- Modules (routes): customer 27 (+ the two external portal controllers, only
+  summaries added), project core 43, project licensing 38 (6 external routes
+  only got summaries), ticket 12, HR personnel 51, HR payroll 36, user 22 (3
+  public routes without credential). Each has `contracts/*-response.contract.ts`,
+  drift guards, entity ids under its own prefix, `.describe()` on request
+  fields where the contract file is not shared, and per-route errors read from
+  the services. Seven parallel subagents under the shared brief, re-verified
+  here.
+- `routeDoc({ upload: { optional: true } })`: the file field is not required
+  (project cost receipt). Test added.
+- Handler-path diffs reviewed: the schemas hoisted out of handlers (`openDeals`
+  and `bastList` queries, the payslip id param, the username-availability
+  query, local `{ id }` params in HR) are the same validation as the inline
+  ones they replace.
+- Size: 768 operations from 20 modules = 3,685,453 bytes (309,118 gzip), 183
+  shared schemas, all with a summary, built in ~1.6 s.
+- Modules in the coverage test: 20 (`test/unit/openapi-modules/`).
+
+**Commands and outcomes** (`apps/backend`):
+- `bunx tsc --noEmit`: clean (drift guards included).
+- `bun test --timeout 180000`: **2204 pass, 0 fail**, 172 files.
+- OpenAPI tests (coverage over 20 modules, docs, components): 20 pass.
+- `bunx oxlint`: exit 0.
+
+**Handler findings, NOT fixed (each needs its own task):**
+- **Security.** `POST/GET /admin/invitations` return the whole
+  `auth.user_invitations` row including `tokenHash` (`select()` without
+  columns). `GET /human-resources/employees/picker` takes `organizationIds`
+  from the query and never checks them against the caller's memberships (any
+  `employee:read` holder can list id, code and name of employees of any
+  organization). `PATCH /users/{userId}` writes `image` as a raw storage key.
+  `GET /users/me` returns `banReason`, `banExpires`, `claimedAt`.
+  `paginateForProject` (site attendance) does not filter by organization (it
+  relies on the PIC check before it); site-attendance check-out does not check
+  the caller is still on the project.
+- **Raw storage keys returned to clients** (now seen in four modules): project
+  evidence and costs (`storageKey`, `receiptStorageKey`), every site-visit view
+  (`selfieKey`), work-report photos (`storageKey`, also on the employee
+  portal), employee rows (`photoObjectKey`), expense claim items (previous
+  entry). One cross-module task should serve all files as presigned URLs.
+- **Correctness.** `GET /tickets/technicians` reads only the first 100
+  organization members. `GET /admin/invitations` hard-codes page 1, limit 50
+  (no way to reach more). A username clash is answered as 409
+  `user.emailInUse` on `email`. A taken employee code is answered with
+  `EmployeeEmailTakenError` ("login email"). `placement` filter of the employee
+  list is accepted and ignored. `GET /me/attendance` uses `okPaginated` but
+  returns every row. `reopen` of a ticket keeps `resolution` and `serviceCost`.
+  Unknown licence application id lists keys as an empty 200. Customer photo
+  errors: 415 and 413 share one i18n key; `VillageNotFoundError` is never
+  thrown; an unknown `companyId` on a person patch answers `customerNotFound`.
+- **Permission shapes to confirm.** Work-report review needs only
+  `employee:read` and the service refuses non-owners with 403; `rejectLeave`
+  checks self-decision before status (403 instead of 422); ticket `assign` and
+  `close` do not require the assignee; update/archive of a foreign employee is
+  404 or 403 depending on company-level vs other organization.
+- **Dead code.** `TicketNotBillableError` (never thrown), unreachable
+  `LeadAssignForbiddenError` 403 and `ReportPeriodInvalidError`.
+- **Documentation gaps.** `createCustomerSchema` (shared with leads),
+  `hr-records.contract.ts` (leave, task and portal share it), `lead.contract`
+  and the portal sign-up schemas have no `.describe()`; the HR portal repeats
+  leave/overtime/task/work-report/freelance shapes under `HrPortal*` ids;
+  `GET /projects/me/staff` is documented with the admin shape although the
+  service type is narrower; the `employee` object of an invitation is an open
+  record. Status columns typed with `$type<...>` are unions in TS: use
+  `z.enum(...)`, not `docEnum` (it fails the drift guard both ways).
+  Not browser-reviewed; not accepted by a reviewer.
+- Next: phases 16 organization, 17 company, 18 location, 19 document, 20
+  notification + audit, 21 automation, 22 investor, 23 close-out.
+
 ## 2026-12-03 - OpenAPI documentation phases 6a-10c: inventory, warehouse, product, supplier, finance (ERP-0257)
 
 **Scope.** Continuation of the 2026-12-02 entry below (same task, ERP-0257).
