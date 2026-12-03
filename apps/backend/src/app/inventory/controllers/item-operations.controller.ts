@@ -1,8 +1,17 @@
 import type { ErpContext } from '@authorization/elysia-auth';
 import { domainPlugin } from '@http/plugin';
+import { type AssertDoc, type DocFits, routeDoc } from '@http/openapi';
 import { created, noContent, ok, okPaginated } from '@http/response';
 import { container } from 'tsyringe';
 import { z } from 'zod';
+import type {
+	TConditionCheckSelect,
+	TDisposalSelect,
+	TItemSelect,
+	TMaintenanceSelect,
+	TToolSetItemSelect,
+	TToolSetSelect,
+} from '@drizzle/schemas/inventory.schema';
 import type { TAuditActor } from '@shared/audit';
 import {
 	DISPOSAL_SERVICE_TOKEN,
@@ -24,10 +33,59 @@ import {
 	maintenanceCreateSchema,
 	toolSetCreateSchema,
 	toolSetItemAddSchema,
+	toolSetRowParamSchema,
 	toolSetUpdateSchema,
 } from '../contracts/item-operations.contract';
+import type { TItemMovementSelect } from '../contracts/item-movement.repository.interface';
+import {
+	itemConditionCheckSchema,
+	itemDisposalSchema,
+	itemDocumentSchema,
+	itemHistorySchema,
+	itemMaintenanceSchema,
+	itemMovementSchema,
+	itemToolSetDetailSchema,
+	itemToolSetLineSchema,
+	itemToolSetSchema,
+} from '../contracts/item-operations-response.contract';
 import { idParamSchema } from '../contracts/pagination.contract';
 import { ItemRuleViolationError } from '../errors/item.errors';
+import type { TItemDocumentView } from '../services/item-document.service';
+import type { TWithItemImage } from '../services/item-image.service';
+
+/** `/docs` must match what the item operation services return. */
+export type TItemOperationsDocs = [
+	AssertDoc<DocFits<TItemMovementSelect, typeof itemMovementSchema>>,
+	AssertDoc<DocFits<TConditionCheckSelect, typeof itemConditionCheckSchema>>,
+	AssertDoc<DocFits<TMaintenanceSelect, typeof itemMaintenanceSchema>>,
+	AssertDoc<DocFits<TItemDocumentView, typeof itemDocumentSchema>>,
+	AssertDoc<
+		DocFits<
+			{
+				item: TWithItemImage<TItemSelect>;
+				history: {
+					movements: TItemMovementSelect[];
+					conditionChecks: TConditionCheckSelect[];
+					maintenances: TMaintenanceSelect[];
+					documents: TItemDocumentView[];
+				};
+			} | null,
+			typeof itemHistorySchema
+		>
+	>,
+	AssertDoc<DocFits<TDisposalSelect, typeof itemDisposalSchema>>,
+	AssertDoc<DocFits<TToolSetSelect, typeof itemToolSetSchema>>,
+	AssertDoc<DocFits<TToolSetSelect & { items: TToolSetItemSelect[] }, typeof itemToolSetDetailSchema>>,
+	AssertDoc<DocFits<TToolSetItemSelect, typeof itemToolSetLineSchema>>,
+];
+
+const NOT_FOUND = 'Asset not found, archived or in another organization (`assets.assetNotFound`)';
+/** The disposal and tool set lookups answer with the asset's not-found key. */
+const DISPOSAL_NOT_FOUND = 'Disposal not found or in another organization (answered with `assets.assetNotFound`)';
+const TOOL_SET_NOT_FOUND = 'Tool set not found or in another organization (answered with `assets.assetNotFound`)';
+const LOCATION_REFUSED =
+	'The warehouse is unknown or not linked to the organization (`warehouse.notFound`), or the storage is not in that warehouse (`warehouse.storageNotFound`)';
+const noData = z.null().describe('No payload');
 
 /**
  * Audit actor derived from the guard-resolved session and request headers,
@@ -89,7 +147,21 @@ export class ItemOperationsController {
 						),
 					{
 						erp: { permission: ['asset:update'] },
-						detail: { description: 'Places a ready unit into a warehouse storage (receipt movement)' },
+						detail: routeDoc({
+							summary: 'Place an asset in a warehouse',
+							description:
+								'Places a `ready` asset into a warehouse (optionally a storage inside it): writes a `receipt` movement and sets the warehouse, storage and location of the asset in one transaction. Audited.',
+							permission: ['asset:update'],
+							params: idParamSchema,
+							body: itemPlaceSchema,
+							status: 201,
+							response: itemMovementSchema,
+							successDescription: 'The `receipt` movement that was written',
+							errors: {
+								404: NOT_FOUND,
+								422: `The asset is not \`ready\` (\`assets.placeBlocked\`); or ${LOCATION_REFUSED.charAt(0).toLowerCase()}${LOCATION_REFUSED.slice(1)}`,
+							},
+						}),
 					},
 				)
 				.post(
@@ -108,7 +180,21 @@ export class ItemOperationsController {
 						),
 					{
 						erp: { permission: ['asset:update'] },
-						detail: { description: 'Transfers a ready unit to another storage' },
+						detail: routeDoc({
+							summary: 'Transfer an asset to another storage',
+							description:
+								'Moves a `ready` asset to another warehouse and storage: writes a `transfer_out` movement carrying the origin and the target and updates the location of the asset in one transaction. Audited.',
+							permission: ['asset:update'],
+							params: idParamSchema,
+							body: itemTransferSchema,
+							status: 201,
+							response: itemMovementSchema,
+							successDescription: 'The `transfer_out` movement that was written',
+							errors: {
+								404: NOT_FOUND,
+								422: `The asset is not \`ready\` (\`assets.transferBlocked\`); or ${LOCATION_REFUSED.charAt(0).toLowerCase()}${LOCATION_REFUSED.slice(1)}`,
+							},
+						}),
 					},
 				)
 				/* ----------------------------- movements ----------------------------- */
@@ -128,7 +214,18 @@ export class ItemOperationsController {
 						),
 					{
 						erp: { permission: ['asset:update'] },
-						detail: { description: 'Records an off-site (project site) move' },
+						detail: routeDoc({
+							summary: 'Record an off-site move',
+							description:
+								'Records a manual `project_site` move of an asset. The status does not change; when the destination differs from the location kept on the asset it becomes the new location. Audited.',
+							permission: ['asset:update'],
+							params: idParamSchema,
+							body: itemMoveSchema,
+							status: 201,
+							response: itemMovementSchema,
+							successDescription: 'The movement that was written',
+							errors: { 404: NOT_FOUND },
+						}),
 					},
 				)
 				.get(
@@ -143,7 +240,17 @@ export class ItemOperationsController {
 						),
 					{
 						erp: { permission: ['asset:read'] },
-						detail: { description: 'Movement trail of a unit' },
+						detail: routeDoc({
+							summary: 'List the movements of an asset',
+							description:
+								'The location trail of an asset, newest first: placements, transfers, off-site moves and the movements of its borrowings. An unknown asset gives an empty page.',
+							permission: ['asset:read'],
+							params: idParamSchema,
+							query: listQuery,
+							response: itemMovementSchema,
+							paginated: true,
+							errors: {},
+						}),
 					},
 				)
 				/* -------------------------- condition checks ------------------------- */
@@ -163,7 +270,18 @@ export class ItemOperationsController {
 						),
 					{
 						erp: { permission: ['asset:update'] },
-						detail: { description: 'Records a condition check; the unit condition follows it' },
+						detail: routeDoc({
+							summary: 'Record a condition check',
+							description:
+								'Records a condition check of an asset (the caller is stored as the checker) and, in the same transaction, sets the current condition of the asset to the condition found. Audited.',
+							permission: ['asset:update'],
+							params: idParamSchema,
+							body: conditionCheckSchema,
+							status: 201,
+							response: itemConditionCheckSchema,
+							successDescription: 'The recorded check',
+							errors: { 404: NOT_FOUND },
+						}),
 					},
 				)
 				.get(
@@ -178,7 +296,16 @@ export class ItemOperationsController {
 						),
 					{
 						erp: { permission: ['asset:read'] },
-						detail: { description: 'Condition check history' },
+						detail: routeDoc({
+							summary: 'List the condition checks of an asset',
+							description: 'The condition check history of an asset, newest first. An unknown asset gives an empty page.',
+							permission: ['asset:read'],
+							params: idParamSchema,
+							query: listQuery,
+							response: itemConditionCheckSchema,
+							paginated: true,
+							errors: {},
+						}),
 					},
 				)
 				/* ---------------------------- maintenances --------------------------- */
@@ -198,7 +325,18 @@ export class ItemOperationsController {
 						),
 					{
 						erp: { permission: ['asset:maintain'] },
-						detail: { description: 'Logs a service record; the code is sequence-allocated' },
+						detail: routeDoc({
+							summary: 'Log a service record',
+							description:
+								'Logs a service record of an asset with a number from the maintenance numbering. In the same transaction the status of the asset is reconciled: a `scheduled` or `in_progress` record puts it in `maintenance`. Audited.',
+							permission: ['asset:maintain'],
+							params: idParamSchema,
+							body: maintenanceCreateSchema,
+							status: 201,
+							response: itemMaintenanceSchema,
+							successDescription: 'The service record',
+							errors: { 404: NOT_FOUND },
+						}),
 					},
 				)
 				.get(
@@ -213,7 +351,16 @@ export class ItemOperationsController {
 						),
 					{
 						erp: { permission: ['asset:read'] },
-						detail: { description: 'Service history of a unit' },
+						detail: routeDoc({
+							summary: 'List the service records of an asset',
+							description: 'The service history of an asset, newest first. An unknown asset gives an empty page.',
+							permission: ['asset:read'],
+							params: idParamSchema,
+							query: listQuery,
+							response: itemMaintenanceSchema,
+							paginated: true,
+							errors: {},
+						}),
 					},
 				)
 				/* ------------------------------ documents ---------------------------- */
@@ -242,7 +389,21 @@ export class ItemOperationsController {
 					},
 					{
 						erp: { permission: ['asset:update'] },
-						detail: { description: 'Uploads a document of a unit (multipart `file` + `documentType`)' },
+						detail: routeDoc({
+							summary: 'Upload an asset document',
+							description:
+								'Stores a file (photo, manual, datasheet, certificate, invoice or contract) against an asset, at most 25 MB. The answer carries a short-lived download link; the storage key never leaves the server. Audited.',
+							permission: ['asset:update'],
+							params: idParamSchema,
+							upload: { field: 'file', description: 'The file, at most 25 MB', fields: itemDocumentUploadSchema },
+							status: 201,
+							response: itemDocumentSchema,
+							successDescription: 'The stored document',
+							errors: {
+								404: NOT_FOUND,
+								422: 'The `file` field is missing (`assets.ruleViolation`, rule `document_file_required`), empty (`document_empty`) or larger than 25 MB (`document_too_large`)',
+							},
+						}),
 					},
 				)
 				.get(
@@ -250,7 +411,14 @@ export class ItemOperationsController {
 					async ({ params, erp }) => ok(await documents.list(id(params), erp.organizationId)),
 					{
 						erp: { permission: ['asset:read'] },
-						detail: { description: 'Documents of a unit, with short-lived download links' },
+						detail: routeDoc({
+							summary: 'List the documents of an asset',
+							description: 'The documents of an asset, newest first, each with a short-lived (5 minutes) download link. An unknown asset gives an empty list.',
+							permission: ['asset:read'],
+							params: idParamSchema,
+							response: z.array(itemDocumentSchema),
+							errors: {},
+						}),
 					},
 				)
 				/* ------------------------------ disposals ---------------------------- */
@@ -270,7 +438,21 @@ export class ItemOperationsController {
 						),
 					{
 						erp: { permission: ['asset:dispose'] },
-						detail: { description: 'Raises a disposal in draft (D21)' },
+						detail: routeDoc({
+							summary: 'Request the disposal of an asset',
+							description:
+								'Raises a disposal of the asset in status `draft` with a number from the disposal numbering. Nothing happens to the asset until the disposal is approved and executed. Audited.',
+							permission: ['asset:dispose'],
+							params: idParamSchema,
+							body: disposalCreateSchema,
+							status: 201,
+							response: itemDisposalSchema,
+							successDescription: 'The draft disposal',
+							errors: {
+								404: NOT_FOUND,
+								422: 'The asset is out on a borrowing (`assets.assetBorrowed`) or is already disposed (`assets.illegalTransition`)',
+							},
+						}),
 					},
 				)
 				.get(
@@ -303,7 +485,15 @@ export class ItemOperationsController {
 					},
 					{
 						erp: { permission: ['asset:read'] },
-						detail: { description: 'A unit with its movement, condition, service and document history' },
+						detail: routeDoc({
+							summary: 'Get an asset with its history',
+							description:
+								'The asset with the newest 20 movements, condition checks and service records and all its documents, in one call. When the asset does not exist or belongs to another organization the answer is 200 with `data: null`, not 404.',
+							permission: ['asset:read'],
+							params: idParamSchema,
+							response: itemHistorySchema,
+							errors: {},
+						}),
 					},
 				)
 				.get(
@@ -317,7 +507,14 @@ export class ItemOperationsController {
 						),
 					{
 						erp: { permission: ['asset:read'] },
-						detail: { description: 'Paginated disposal records' },
+						detail: routeDoc({
+							summary: 'List disposals',
+							description: 'One page of the disposal records of the active organization.',
+							permission: ['asset:read'],
+							query: listQuery,
+							response: itemDisposalSchema,
+							paginated: true,
+						}),
 					},
 				)
 				.get(
@@ -325,7 +522,14 @@ export class ItemOperationsController {
 					async ({ params, erp }) => ok(await disposals.getDisposal(id(params), erp.organizationId)),
 					{
 						erp: { permission: ['asset:read'] },
-						detail: { description: 'One disposal record' },
+						detail: routeDoc({
+							summary: 'Get a disposal',
+							description: 'One disposal record with its status, proceeds and, once executed, the book value and gain or loss.',
+							permission: ['asset:read'],
+							params: idParamSchema,
+							response: itemDisposalSchema,
+							errors: { 404: DISPOSAL_NOT_FOUND },
+						}),
 					},
 				)
 				.post(
@@ -334,7 +538,18 @@ export class ItemOperationsController {
 						ok(await disposals.approveDisposal(id(params), erp.organizationId, auditActor(erp, request))),
 					{
 						erp: { permission: ['asset:dispose'] },
-						detail: { description: 'Approves a draft or submitted disposal' },
+						detail: routeDoc({
+							summary: 'Approve a disposal',
+							description:
+								'Moves a `draft` or `submitted` disposal to `approved` and stamps the approver. When the asset was lent out after the disposal was raised, the disposal is cancelled instead and the call fails. Audited.',
+							permission: ['asset:dispose'],
+							params: idParamSchema,
+							response: itemDisposalSchema,
+							errors: {
+								404: DISPOSAL_NOT_FOUND,
+								422: 'The disposal is not `draft` or `submitted` (`assets.illegalTransition`); or the asset is out on a borrowing, so the disposal was cancelled automatically (`assets.disposalCancelledAssetBorrowed`)',
+							},
+						}),
 					},
 				)
 				.post(
@@ -343,10 +558,18 @@ export class ItemOperationsController {
 						ok(await disposals.executeDisposal(id(params), erp.organizationId, auditActor(erp, request))),
 					{
 						erp: { permission: ['asset:dispose'] },
-						detail: {
+						detail: routeDoc({
+							summary: 'Execute a disposal',
 							description:
-								'Executes an approved disposal; the unit is flipped to disposed and soft-deleted in the same transaction (D21)',
-						},
+								'Executes an `approved` disposal in one transaction: snapshots the book value and the gain or loss, posts the disposal journal for a capitalized asset, sets the asset to `disposed` with a zero book value and archives it. The disposal record stays as the financial proof. Of two concurrent executions exactly one wins. Audited.',
+							permission: ['asset:dispose'],
+							params: idParamSchema,
+							response: itemDisposalSchema,
+							errors: {
+								404: `${DISPOSAL_NOT_FOUND}; or its asset no longer exists (\`assets.assetNotFound\`)`,
+								422: 'The disposal is not `approved` (`assets.illegalTransition`); the asset is out on a borrowing, so the disposal was cancelled automatically (`assets.disposalCancelledAssetBorrowed`); or another call executed it first (`assets.ruleViolation`, rule `disposal_already_executed`)',
+							},
+						}),
 					},
 				)
 				.post(
@@ -355,7 +578,14 @@ export class ItemOperationsController {
 						ok(await disposals.cancelDisposal(id(params), erp.organizationId, auditActor(erp, request))),
 					{
 						erp: { permission: ['asset:dispose'] },
-						detail: { description: 'Cancels a non-executed disposal' },
+						detail: routeDoc({
+							summary: 'Cancel a disposal',
+							description: 'Cancels a disposal that is not executed yet (`draft`, `submitted` or `approved`). The asset is untouched. Audited.',
+							permission: ['asset:dispose'],
+							params: idParamSchema,
+							response: itemDisposalSchema,
+							errors: { 404: DISPOSAL_NOT_FOUND, 422: 'The disposal was already executed (`assets.illegalTransition`)' },
+						}),
 					},
 				)
 				/* ------------------------------ tool sets ---------------------------- */
@@ -370,7 +600,14 @@ export class ItemOperationsController {
 						),
 					{
 						erp: { permission: ['asset:read'] },
-						detail: { description: 'Paginated tool sets' },
+						detail: routeDoc({
+							summary: 'List tool sets',
+							description: 'One page of the tool sets of the active organization (without their items; read one set for those).',
+							permission: ['asset:read'],
+							query: listQuery,
+							response: itemToolSetSchema,
+							paginated: true,
+						}),
 					},
 				)
 				.post(
@@ -388,7 +625,15 @@ export class ItemOperationsController {
 						),
 					{
 						erp: { permission: ['asset:create'] },
-						detail: { description: 'Creates a tool set (TST code)' },
+						detail: routeDoc({
+							summary: 'Create a tool set',
+							description: 'Creates an empty tool set, `available`, with a code from the tool-set numbering (`TST-`). Add assets with `POST /inventory/tool-sets/{id}/items`. Audited.',
+							permission: ['asset:create'],
+							body: toolSetCreateSchema,
+							status: 201,
+							response: itemToolSetSchema,
+							successDescription: 'The created tool set',
+						}),
 					},
 				)
 				.get(
@@ -396,7 +641,14 @@ export class ItemOperationsController {
 					async ({ params, erp }) => ok(await toolSets.get(id(params), erp.organizationId)),
 					{
 						erp: { permission: ['asset:read'] },
-						detail: { description: 'One tool set with its items' },
+						detail: routeDoc({
+							summary: 'Get a tool set',
+							description: 'One tool set with its live items (the asset ids and quantities).',
+							permission: ['asset:read'],
+							params: idParamSchema,
+							response: itemToolSetDetailSchema,
+							errors: { 404: TOOL_SET_NOT_FOUND },
+						}),
 					},
 				)
 				.patch(
@@ -412,7 +664,15 @@ export class ItemOperationsController {
 						),
 					{
 						erp: { permission: ['asset:update'] },
-						detail: { description: 'Updates a tool set' },
+						detail: routeDoc({
+							summary: 'Update a tool set',
+							description: 'Changes the name, description, custodian or status of a tool set. At least one field is required. Audited with a before/after snapshot.',
+							permission: ['asset:update'],
+							params: idParamSchema,
+							body: toolSetUpdateSchema,
+							response: itemToolSetSchema,
+							errors: { 404: TOOL_SET_NOT_FOUND },
+						}),
 					},
 				)
 				.delete(
@@ -423,7 +683,14 @@ export class ItemOperationsController {
 					},
 					{
 						erp: { permission: ['asset:update'] },
-						detail: { description: 'Soft-deletes an empty tool set' },
+						detail: routeDoc({
+							summary: 'Archive a tool set',
+							description: 'Soft-deletes a tool set; it must be empty (remove its items first). Audited.',
+							permission: ['asset:update'],
+							params: idParamSchema,
+							response: noData,
+							errors: { 404: TOOL_SET_NOT_FOUND, 422: 'The tool set still holds items (`assets.toolSetNotEmpty`)' },
+						}),
 					},
 				)
 				.post(
@@ -440,23 +707,36 @@ export class ItemOperationsController {
 					},
 					{
 						erp: { permission: ['asset:update'] },
-						detail: { description: 'Adds a unit to a tool set' },
+						detail: routeDoc({
+							summary: 'Add an asset to a tool set',
+							description: 'Adds an asset of the organization to the kit. Audited.',
+							permission: ['asset:update'],
+							params: idParamSchema,
+							body: toolSetItemAddSchema,
+							status: 201,
+							response: itemToolSetLineSchema,
+							successDescription: 'The added row',
+							errors: { 404: `${TOOL_SET_NOT_FOUND}; or the asset does not exist or is in another organization (\`assets.assetNotFound\`)` },
+						}),
 					},
 				)
 				.delete(
 					'/tool-sets/:id/items/:rowId',
 					async ({ params, erp, request }) => {
-						await toolSets.removeItem(
-							id(params),
-							z.string().uuid().parse((params as { rowId: string }).rowId),
-							erp.organizationId,
-							auditActor(erp, request),
-						);
+						const { id: setId, rowId } = toolSetRowParamSchema.parse(params);
+						await toolSets.removeItem(setId, rowId, erp.organizationId, auditActor(erp, request));
 						return noContent();
 					},
 					{
 						erp: { permission: ['asset:update'] },
-						detail: { description: 'Removes a unit from a tool set' },
+						detail: routeDoc({
+							summary: 'Remove an asset from a tool set',
+							description: 'Removes one row from the kit (soft delete). `rowId` is the id of the tool set row, not of the asset. Audited.',
+							permission: ['asset:update'],
+							params: toolSetRowParamSchema,
+							response: noData,
+							errors: { 404: `${TOOL_SET_NOT_FOUND}; or the row is not in this set (answered with \`assets.assetNotFound\`)` },
+						}),
 					},
 				)
 		);

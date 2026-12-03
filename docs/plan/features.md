@@ -33,6 +33,38 @@ assets operations surface). §7 item 3 (statement exports + monthly archive +
 
 ---
 
+## Cross-cutting: OpenAPI documentation of the staff API (ERP-0260)
+
+Source: owner request 2026-12-02; `docs/architecture/api-conventions.md`.
+Evidence: `apps/backend/test/unit/openapi-coverage.test.ts`,
+`openapi-completeness.test.ts`, `progress.md` 2026-12-03 "OpenAPI documentation
+phases 16-23".
+
+### verified
+
+- Every controller of the backend (30 modules, 927 operations) publishes
+  summary, description, credential and headers, path/query/body, success and
+  error responses in `/docs`; response schemas are drift-guarded against the
+  services (`AssertDoc<DocFits<...>>`) and published once in
+  `components.schemas` (280 shared schemas). 4.07 MB, 355 KB gzip.
+- Guards `erp`, `erpSession`, `adminOrErp`, `warehouse`, `employeePortal`,
+  `investorPortal` contribute credential, headers, 401/403 and
+  `x-required-permissions`; 29 described tags in 6 sidebar groups.
+- A controller that is not mounted by a coverage module fails the completeness
+  test, so new routes cannot ship undocumented.
+- The reference was opened in the in-app browser (Scalar). Automated tests plus
+  that check; no reviewer acceptance.
+
+### planned
+
+- Handler findings from the documentation work, each its own task (see
+  `progress.md` 2026-12-03): tenant isolation of organization members, the
+  document registry and the audit list; ownership check on the employee
+  document download; `SignatureService.documentSection` returning `{}` for
+  requests; invitation `tokenHash`; presigned URLs instead of raw storage keys
+  in six modules; cross-tenant stock reversal; product-unit patch.
+- `.describe()` on the shared contracts (`createCustomerSchema`, `hr-records`,
+  `lead`, `warehouse`, `ledger`, `pagination`).
 ## Cross-cutting: database schema and table normalization (ERP-0070..ERP-0089)
 
 Plan: `docs/plan/database-refactor/`. Decision: ADR-0024 (`proposed`).

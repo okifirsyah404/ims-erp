@@ -35,56 +35,76 @@ const quantity = z
 	}, 'Quantity must be above 0 with at most three decimals');
 
 export const purchaseOrderLineSchema = z.object({
-	productId: z.uuid(),
-	quantity,
+	productId: z.uuid().describe('Active item of the product master'),
+	quantity: quantity.describe('Quantity above 0 with at most three decimals (number or string)'),
 	/** Defaults to the item's purchase price. */
-	unitPrice: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER).nullish(),
+	unitPrice: z
+		.number()
+		.int()
+		.min(0)
+		.max(Number.MAX_SAFE_INTEGER)
+		.nullish()
+		.describe('Unit price in IDR minor units; defaults to the item purchase price'),
 	/** Overrides the item specification printed on the PO. */
-	specification: optionalText(4000),
+	specification: optionalText(4000).describe('Overrides the item specification printed on the order'),
 	/** The approved purchase request line this line orders (PR → PO). */
-	purchaseRequestItemId: z.uuid().nullish().transform((value) => value ?? null),
+	purchaseRequestItemId: z
+		.uuid()
+		.nullish()
+		.transform((value) => value ?? null)
+		.describe('Approved purchase request line this line orders; each request line can be on one live order only'),
 });
 
 export const purchaseOrderBodySchema = z.object({
-	supplierCompanyId: z.uuid(),
-	supplierPicId: z.uuid().nullish(),
-	category: z.enum(PURCHASE_CATEGORIES),
-	subject: z.string().trim().min(1).max(200),
+	supplierCompanyId: z.uuid().describe('Active supplier company'),
+	supplierPicId: z.uuid().nullish().describe('Contact person; must belong to the supplier company'),
+	category: z.enum(PURCHASE_CATEGORIES).describe('Purchase category, printed in the PO number'),
+	subject: z.string().trim().min(1).max(200).describe('What is being ordered'),
 	/** Defaults to today (Jakarta). */
-	orderDate: businessDate.nullish(),
-	expectedDeliveryDate: businessDate.nullish(),
-	supplierQuoteRef: optionalText(100),
-	supplierQuoteDate: businessDate.nullish(),
-	projectName: optionalText(200),
+	orderDate: businessDate.nullish().describe('Order date, `YYYY-MM-DD`; defaults to today (Asia/Jakarta). The PO number is built from it'),
+	expectedDeliveryDate: businessDate.nullish().describe('Expected delivery date, `YYYY-MM-DD`'),
+	supplierQuoteRef: optionalText(100).describe('Supplier quotation reference'),
+	supplierQuoteDate: businessDate.nullish().describe('Date of the supplier quotation, `YYYY-MM-DD`'),
+	projectName: optionalText(200).describe('Free-text project name'),
 	/** ERP-0146: the project the order is bought for (budget commitment). */
-	projectId: z.uuid().nullish().transform((v) => v ?? null),
-	buyerPicName: optionalText(120),
-	vatMode: z.enum(PO_VAT_MODES),
+	projectId: z
+		.uuid()
+		.nullish()
+		.transform((v) => v ?? null)
+		.describe('Project the order is bought for; approval checks its budget'),
+	buyerPicName: optionalText(120).describe('Buyer contact printed on the order'),
+	vatMode: z.enum(PO_VAT_MODES).describe('`none`, `included` (prices contain VAT) or `added` (VAT on top)'),
 	/** Basis points; defaults to 11% when VAT applies. */
-	vatRateBps: z.number().int().min(0).max(10_000).nullish(),
-	paymentTerms: optionalText(500),
+	vatRateBps: z.number().int().min(0).max(10_000).nullish().describe('VAT rate in basis points; defaults to 1100 (11%) when VAT applies'),
+	paymentTerms: optionalText(500).describe('Payment terms line'),
 	/** One term per line; `{{placeholders}}` are resolved when printed (ERP-0165). */
-	terms: optionalText(8000),
-	notes: optionalText(4000),
+	terms: optionalText(8000).describe('One term per line; known `{{placeholders}}` are resolved when printed, unknown ones are refused'),
+	notes: optionalText(4000).describe('Notes; known `{{placeholders}}` only'),
 	/** ERP-0165: the letterhead (kop surat) it prints with; null uses the default. */
-	letterheadId: z.uuid().nullish().transform((v) => v ?? null),
-	lines: z.array(purchaseOrderLineSchema).min(1).max(200),
+	letterheadId: z
+		.uuid()
+		.nullish()
+		.transform((v) => v ?? null)
+		.describe('Letterhead the order prints with; omit to use the default'),
+	lines: z.array(purchaseOrderLineSchema).min(1).max(200).describe('1 to 200 lines'),
 });
 
 export const purchaseOrderDecisionSchema = z
 	.object({
-		decision: z.enum(['approve', 'reject']),
-		reason: z.string().trim().max(1000).optional(),
+		decision: z.enum(['approve', 'reject']).describe('`approve` numbers the order; `reject` sends it back to draft'),
+		reason: z.string().trim().max(1000).optional().describe('Required when rejecting'),
 	})
 	.refine((value) => value.decision === 'approve' || (value.reason?.length ?? 0) > 0, {
 		message: 'A reason is required when rejecting',
 		path: ['reason'],
 	});
 
-export const purchaseOrderCancelSchema = z.object({ reason: z.string().trim().min(1).max(1000) });
+export const purchaseOrderCancelSchema = z.object({ reason: z.string().trim().min(1).max(1000).describe('Why the order is cancelled') });
 
 /** B-32: closing a short-delivered order needs a reason, like a cancellation. */
-export const purchaseOrderCloseSchema = z.object({ reason: z.string().trim().min(1).max(1000) });
+export const purchaseOrderCloseSchema = z.object({
+	reason: z.string().trim().min(1).max(1000).describe('Why the rest of the order is no longer expected'),
+});
 
 /** FU6: `?productIds=a,b` - the items whose last purchase price the form needs (max 100). */
 export const lastPurchasePricesQuerySchema = z.object({
@@ -93,15 +113,16 @@ export const lastPurchasePricesQuerySchema = z.object({
 		.trim()
 		.min(1)
 		.transform((value) => [...new Set(value.split(',').map((id) => id.trim()).filter(Boolean))])
-		.pipe(z.array(z.uuid()).min(1).max(100)),
+		.pipe(z.array(z.uuid()).min(1).max(100))
+		.describe('Comma-separated item ids, 1 to 100 (duplicates are ignored)'),
 });
 
 export const purchaseOrderListQuerySchema = z.object({
-	page: z.coerce.number().int().min(1).default(1),
-	limit: z.coerce.number().int().min(1).max(100).default(20),
-	search: z.string().trim().max(100).optional(),
-	status: z.enum(PURCHASE_ORDER_STATUSES).optional(),
-	supplierCompanyId: z.uuid().optional(),
+	page: z.coerce.number().int().min(1).default(1).describe('Page number, from 1'),
+	limit: z.coerce.number().int().min(1).max(100).default(20).describe('Rows per page, 1 to 100'),
+	search: z.string().trim().max(100).optional().describe('Matches PO number, subject, supplier quote reference or supplier name'),
+	status: z.enum(PURCHASE_ORDER_STATUSES).optional().describe('Only orders in this status'),
+	supplierCompanyId: z.uuid().optional().describe('Only orders of this supplier company'),
 });
 
 export type TPurchaseOrderBody = z.output<typeof purchaseOrderBodySchema>;

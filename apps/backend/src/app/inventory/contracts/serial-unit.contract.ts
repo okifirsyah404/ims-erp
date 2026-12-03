@@ -12,27 +12,27 @@ import { inventoryPaginationSchema } from './pagination.contract';
 
 /** List filter for units. */
 export const unitListQuerySchema = inventoryPaginationSchema.extend({
-	productId: z.uuid().optional(),
-	status: z.enum(SERIAL_STATUSES).optional(),
-	warehouseId: z.uuid().optional(),
+	productId: z.uuid().optional().describe('Ignored: the product is the one in the path'),
+	status: z.enum(SERIAL_STATUSES).optional().describe('Only units in this status'),
+	warehouseId: z.uuid().optional().describe('Only units held in this warehouse'),
 });
 
 /** Body for registering a unit. */
 export const createUnitSchema = z
 	.object({
-		serialNumber: z.string().min(1),
-		organizationId: z.string().min(1).nullable().optional(),
-		status: z.enum(SERIAL_STATUSES).default('in_stock'),
-		warehouseId: z.uuid().nullable().optional(),
-		binId: z.uuid().nullable().optional(),
-		assetTag: z.string().nullable().optional(),
-		acquiredOn: z.iso.date().nullable().optional(),
-		warrantyExpiresOn: z.iso.date().nullable().optional(),
+		serialNumber: z.string().min(1).describe('Serial number, unique per organization'),
+		organizationId: z.string().min(1).nullable().optional().describe('Owning organization. Only an application admin may choose it (null = global unit); everyone else is pinned to their own organization'),
+		status: z.enum(SERIAL_STATUSES).default('in_stock').describe('Initial status; the product kind limits the allowed ones. `pre_order` creates a unit with a provisional serial'),
+		warehouseId: z.uuid().nullable().optional().describe('Warehouse holding the unit'),
+		binId: z.uuid().nullable().optional().describe('Storage inside the warehouse'),
+		assetTag: z.string().nullable().optional().describe('Asset tag of the unit'),
+		acquiredOn: z.iso.date().nullable().optional().describe('Date acquired, `YYYY-MM-DD`'),
+		warrantyExpiresOn: z.iso.date().nullable().optional().describe('Warranty end date, `YYYY-MM-DD`; not before `acquiredOn`'),
 		notes: z.string().nullable().optional(),
 	})
 	.strict();
 
 /** Body for replacing a provisional serial. */
 export const replaceSerialSchema = z
-	.object({ serialNumber: z.string().min(1) })
+	.object({ serialNumber: z.string().min(1).describe('The real serial number that replaces the provisional one') })
 	.strict();

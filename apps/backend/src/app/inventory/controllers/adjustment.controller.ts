@@ -5,7 +5,9 @@ import { PERMISSION_RESOLVER_TOKEN } from '@authorization/permission-resolver';
 import type { IPermissionResolver } from '@authorization/permission-resolver';
 import { domainPlugin } from '@http/plugin';
 import { fileOf, xlsxResponse } from '@shared/import';
+import { type AssertDoc, type DocFits, routeDoc } from '@http/openapi';
 import { created, ok, okPaginated } from '@http/response';
+import type { TStockAdjustmentSelect } from '@drizzle/schemas/inventory.schema';
 import {
 	adjustmentListQuerySchema,
 	approveAdjustmentSchema,
@@ -13,6 +15,11 @@ import {
 	rejectAdjustmentSchema,
 	setAdjustmentLinesSchema,
 } from '../contracts/adjustment.contract';
+import {
+	openingStockImportResultSchema,
+	stockAdjustmentDetailSchema,
+	stockAdjustmentSchema,
+} from '../contracts/adjustment-response.contract';
 import { idParamSchema } from '../contracts/pagination.contract';
 import { ADJUSTMENT_SERVICE_TOKEN, STOCK_SERVICE_TOKEN } from '../constants/di';
 import type {
@@ -21,6 +28,17 @@ import type {
 	TAdjustmentDetail,
 } from '../services/adjustment.service';
 import type { StockService } from '../services/stock.service';
+
+/** `/docs` must match what the adjustment service returns. */
+export type TAdjustmentDocs = [
+	AssertDoc<DocFits<TStockAdjustmentSelect, typeof stockAdjustmentSchema>>,
+	AssertDoc<DocFits<TAdjustmentDetail, typeof stockAdjustmentDetailSchema>>,
+	AssertDoc<DocFits<Awaited<ReturnType<AdjustmentService['importOpeningStock']>>, typeof openingStockImportResultSchema>>,
+];
+
+/** Why raising or changing the lines of an adjustment is refused (422), shared by the routes that write lines. */
+const LINE_REFUSALS =
+	"a product that is unknown or archived, or a storage that is not in the warehouse (`inventory.referenceUnavailable`); the same product twice for one storage (`inventory.adjustmentDuplicateLine`)";
 
 /**
  * REST controller for the stock adjustment document workflow.
@@ -113,13 +131,27 @@ export class AdjustmentController {
 					),
 				{
 					erp: { permission: ['stock_adjustment:read'] },
-					detail: { description: 'Paginated stock adjustments' },
+					detail: routeDoc({
+						summary: 'List stock adjustments',
+						description:
+							'One page of the stock adjustment documents of the caller\'s organization. Filter by warehouse, status, type or text.',
+						permission: ['stock_adjustment:read'],
+						query: adjustmentListQuerySchema,
+						response: stockAdjustmentSchema,
+						paginated: true,
+					}),
 				},
 			)
 			// L-12-D: before `/:id`, so `import` is never read as an id.
 			.get('/import/template', async () => xlsxResponse(await adjustmentService.openingStockTemplate(), 'template-stok-awal.xlsx'), {
 				erp: { permission: ['stock_adjustment:create'] },
-				detail: { description: 'L-12-D: the opening stock import template (.xlsx), one warehouse per file' },
+				detail: routeDoc({
+					summary: 'Download the opening stock template',
+					description:
+						'The spreadsheet template (`template-stok-awal.xlsx`) for the opening stock import: columns warehouse code, SKU, quantity, purchase price and note, with one example row. One warehouse per file.',
+					permission: ['stock_adjustment:create'],
+					response: { raw: { status: 200, description: 'The template workbook', contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' } },
+				}),
 			})
 			.post(
 				'/import',
@@ -137,7 +169,17 @@ export class AdjustmentController {
 					),
 				{
 					erp: { permission: ['stock_adjustment:create'] },
-					detail: { description: 'L-12-D: imports opening stock as one draft adjustment (recount, reason opening_stock); all rows or none, errors per row' },
+					detail: routeDoc({
+						summary: 'Import opening stock',
+						description:
+							'Reads an `.xlsx` or `.csv` file (max 2 MB, 2000 rows, one warehouse per file) and creates ONE draft `recount` adjustment with reason `opening_stock`, one line per SKU. All rows or none: when any row is wrong the answer is 200 with `imported: 0` and `errors` listing every row, and nothing is created. Serialized and non-stock products are refused per row. The cost column is only read for callers holding `product:read_cost`. The draft still goes through submit and approval like any adjustment.',
+						permission: ['stock_adjustment:create'],
+						upload: { field: 'file', description: 'The opening stock spreadsheet (.xlsx or .csv)' },
+						response: openingStockImportResultSchema,
+						errors: {
+							422: `The upload is not an .xlsx/.csv, is over 2 MB, empty or over 2000 rows (\`import.type\`, \`import.size\`, \`import.empty\`, \`import.tooMany\`); the warehouse is not linked to the caller's organization (\`warehouse.notFound\`); or ${LINE_REFUSALS}`,
+						},
+					}),
 				},
 			)
 			.get(
@@ -154,7 +196,15 @@ export class AdjustmentController {
 					),
 				{
 					erp: { permission: ['stock_adjustment:read'] },
-					detail: { description: 'One stock adjustment with its lines' },
+					detail: routeDoc({
+						summary: 'Get a stock adjustment',
+						description:
+							'One adjustment of the caller\'s organization with its lines, the display names of its products and people, and the average cost of each line\'s balance. Line costs and `averageCosts` are only returned to callers who also hold `product:read_cost`.',
+						permission: ['stock_adjustment:read'],
+						params: idParamSchema,
+						response: stockAdjustmentDetailSchema,
+						errors: { 404: 'Adjustment not found or not of the caller\'s organization (`inventory.adjustmentNotFound`)' },
+					}),
 				},
 			)
 			.post(
@@ -179,7 +229,18 @@ export class AdjustmentController {
 				},
 				{
 					erp: { permission: ['stock_adjustment:create'] },
-					detail: { description: 'Raises a stock adjustment in draft' },
+					detail: routeDoc({
+						summary: 'Raise a stock adjustment',
+						description:
+							'Creates an adjustment in `draft` for a warehouse, with its lines. Each line states the counted TOTAL (`quantityAfter`); the current on-hand quantity is snapshotted as `quantityBefore` and the movement direction is derived on posting. The document belongs to the caller\'s organization even when the warehouse is global. Line costs are dropped unless the caller holds `product:read_cost`. No stock moves until the document is approved and posted.',
+						permission: ['stock_adjustment:create'],
+						body: createAdjustmentSchema,
+						response: stockAdjustmentDetailSchema,
+						status: 201,
+						errors: {
+							422: `Refused by a rule: the warehouse is unknown or not linked to the caller's organization (\`warehouse.notFound\`; application admins skip the link check); ${LINE_REFUSALS}`,
+						},
+					}),
 				},
 			)
 			.put(
@@ -197,9 +258,19 @@ export class AdjustmentController {
 					),
 				{
 					erp: { permission: ['stock_adjustment:create'] },
-					detail: {
-						description: 'Replaces the lines of a draft adjustment',
-					},
+					detail: routeDoc({
+						summary: 'Replace the lines of a draft adjustment',
+						description:
+							'Replaces ALL lines of a `draft` adjustment with the given set and re-snapshots the on-hand quantities. Line costs are dropped unless the caller holds `product:read_cost`. The answer holds the header and lines only (no names).',
+						permission: ['stock_adjustment:create'],
+						params: idParamSchema,
+						body: setAdjustmentLinesSchema,
+						response: stockAdjustmentDetailSchema,
+						errors: {
+							404: 'Adjustment not found or not of the caller\'s organization (`inventory.adjustmentNotFound`)',
+							422: `The adjustment is not a draft (\`inventory.adjustmentTransition\`), or ${LINE_REFUSALS}`,
+						},
+					}),
 				},
 			)
 			.post(
@@ -214,7 +285,18 @@ export class AdjustmentController {
 					),
 				{
 					erp: { permission: ['stock_adjustment:create'] },
-					detail: { description: 'Submits a draft for approval' },
+					detail: routeDoc({
+						summary: 'Submit an adjustment for approval',
+						description:
+							'Moves a `draft` adjustment to `submitted`, waiting for an approver. Writes an audit entry. No stock moves.',
+						permission: ['stock_adjustment:create'],
+						params: idParamSchema,
+						response: stockAdjustmentSchema,
+						errors: {
+							404: 'Adjustment not found or not of the caller\'s organization (`inventory.adjustmentNotFound`)',
+							422: 'The adjustment is not a draft (`inventory.adjustmentTransition`)',
+						},
+					}),
 				},
 			)
 			.post(
@@ -234,10 +316,21 @@ export class AdjustmentController {
 				},
 				{
 					erp: { permission: ['stock_adjustment:approve'] },
-					detail: {
+					detail: routeDoc({
+						summary: 'Approve an adjustment',
 						description:
-							'Approves a submitted adjustment (only the owner may approve their own). A line that adds stock takes the entered cost (product:read_cost holders), else the average cost; without either it is refused (422 inventory.adjustmentCostMissing)',
-					},
+							'Moves a `submitted` adjustment to `approved` and records the approver. A line that adds stock is stamped with the cost entered in `costs` (only honoured for approvers holding `product:read_cost`), else the balance\'s average cost; a line with neither refuses the approval. The person who raised the document cannot approve it unless they are an owner of the organization (the approval is then audited as a self-approval). No stock moves until the adjustment is posted.',
+						permission: ['stock_adjustment:approve'],
+						params: idParamSchema,
+						body: approveAdjustmentSchema,
+						bodyOptional: true,
+						response: stockAdjustmentSchema,
+						errors: {
+							403: 'The approver raised this adjustment and is not an owner (`inventory.selfApprovalForbidden`)',
+							404: 'Adjustment not found or not of the caller\'s organization (`inventory.adjustmentNotFound`)',
+							422: 'The adjustment is not submitted (`inventory.adjustmentTransition`), or a line that adds stock has no cost entered and no average cost yet (`inventory.adjustmentCostMissing`)',
+						},
+					}),
 				},
 			)
 			.post(
@@ -253,7 +346,19 @@ export class AdjustmentController {
 					),
 				{
 					erp: { permission: ['stock_adjustment:approve'] },
-					detail: { description: 'Rejects a submitted adjustment; `reason` is required and shown on the document' },
+					detail: routeDoc({
+						summary: 'Reject an adjustment',
+						description:
+							'Moves a `submitted` adjustment to `rejected` (final) and stores the reason, which is shown on the document. Writes an audit entry. No stock moves.',
+						permission: ['stock_adjustment:approve'],
+						params: idParamSchema,
+						body: rejectAdjustmentSchema,
+						response: stockAdjustmentSchema,
+						errors: {
+							404: 'Adjustment not found or not of the caller\'s organization (`inventory.adjustmentNotFound`)',
+							422: 'The adjustment is not submitted (`inventory.adjustmentTransition`)',
+						},
+					}),
 				},
 			)
 			.post(
@@ -268,9 +373,18 @@ export class AdjustmentController {
 					),
 				{
 					erp: { permission: ['stock_adjustment:create'] },
-					detail: {
-						description: 'Cancels a draft or submitted adjustment',
-					},
+					detail: routeDoc({
+						summary: 'Cancel an adjustment',
+						description:
+							'Moves a `draft` or `submitted` adjustment to `cancelled` (final). Writes an audit entry. No stock moves.',
+						permission: ['stock_adjustment:create'],
+						params: idParamSchema,
+						response: stockAdjustmentSchema,
+						errors: {
+							404: 'Adjustment not found or not of the caller\'s organization (`inventory.adjustmentNotFound`)',
+							422: 'The adjustment is already approved, rejected, posted or cancelled (`inventory.adjustmentTransition`)',
+						},
+					}),
 				},
 			)
 			.post(
@@ -288,10 +402,18 @@ export class AdjustmentController {
 					),
 				{
 					erp: { permission: ['stock_adjustment:post'] },
-					detail: {
+					detail: routeDoc({
+						summary: 'Post an approved adjustment',
 						description:
-							'Posts an approved adjustment, writing one movement per changed line',
-					},
+							'Moves an `approved` adjustment to `posted` and writes one `adjustment_in` or `adjustment_out` movement per line whose counted total differs from the live on-hand quantity (the difference is the quantity; a line that agrees writes nothing). Increases enter at the line cost, else the average cost; the inventory variance journal is booked. All lines and the status change commit together: any failing line rolls everything back. Idempotent: an already posted adjustment is returned unchanged. Line costs are returned as null unless the caller holds `product:read_cost`.',
+						permission: ['stock_adjustment:post'],
+						params: idParamSchema,
+						response: stockAdjustmentDetailSchema,
+						errors: {
+							404: 'Adjustment not found or not of the caller\'s organization (`inventory.adjustmentNotFound`)',
+							422: 'The adjustment is not approved (`inventory.adjustmentTransition`), has no lines (`inventory.adjustmentHasNoLines`), a line that adds stock has no cost (`inventory.adjustmentCostMissing`), or a decrease would take the balance below zero (`inventory.insufficientStock`)',
+						},
+					}),
 				},
 			);
 	}

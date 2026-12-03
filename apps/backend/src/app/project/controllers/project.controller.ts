@@ -3,15 +3,20 @@ import { type IPermissionResolver, PERMISSION_RESOLVER_TOKEN } from '@authorizat
 import { container } from 'tsyringe';
 import { z } from 'zod';
 import { domainPlugin } from '@http/plugin';
+import { type AssertDoc, type DocFits, routeDoc } from '@http/openapi';
 import { created, ok, okPaginated } from '@http/response';
 import { HANDOVER_SERVICE_TOKEN, PROJECT_SERVICE_TOKEN, SITE_ATTENDANCE_SERVICE_TOKEN } from '../constants/di';
 import { siteAttendanceAdminListQuerySchema } from '../contracts/site-attendance.contract';
 import { bastBodySchema, bastParamSchema } from '../contracts/handover.contract';
 import { projectContextFor } from '../utils/project-context';
 import {
+	bastListQuerySchema,
 	costBodySchema,
+	costFormFieldsSchema,
 	createProjectSchema,
+	evidenceUploadFieldsSchema,
 	evidenceUploadSchema,
+	openDealsQuerySchema,
 	projectChildParamSchema,
 	projectIdParamSchema,
 	projectListQuerySchema,
@@ -20,7 +25,48 @@ import {
 	taskStatusSchema,
 	updateProjectSchema,
 } from '../contracts/project.contract';
-import type { TProjectContext } from '../services/project.service';
+import {
+	projectBastDraftSchema,
+	projectBastRowSchema,
+	projectBastSchema,
+	projectCostSchema,
+	projectDetailSchema,
+	projectEvidenceSchema,
+	projectOpenDealSchema,
+	projectRecordSchema,
+	projectSiteVisitAdminSchema,
+	projectStaffSchema,
+	projectStatsSchema,
+	projectTaskSchema,
+	projectViewSchema,
+} from '../contracts/project-response.contract';
+import type { TProjectStats } from '../contracts/project.repository.interface';
+import type { TBastDraft } from '../services/handover.service';
+import type { ProjectService, TOpenDeal, TProjectContext, TProjectDetail, TProjectView } from '../services/project.service';
+import type { TSiteAttendanceAdminView } from '../services/site-attendance.service';
+import type { TBastRow } from '../contracts/handover.repository.interface';
+import type { THandoverSelect, TCostSelect, TEvidenceSelect, TProjectSelect, TTaskSelect } from '@drizzle/schemas/project.schema';
+
+/** Drift guard: a column or field added to what a service returns fails the type check until it is documented. */
+export type TProjectDocs = [
+	AssertDoc<DocFits<TProjectView, typeof projectViewSchema>>,
+	AssertDoc<DocFits<TProjectSelect, typeof projectRecordSchema>>,
+	AssertDoc<DocFits<TProjectDetail, typeof projectDetailSchema>>,
+	AssertDoc<DocFits<TOpenDeal, typeof projectOpenDealSchema>>,
+	AssertDoc<DocFits<Awaited<ReturnType<ProjectService['staff']>>, typeof projectStaffSchema>>,
+	AssertDoc<DocFits<TProjectStats, typeof projectStatsSchema>>,
+	AssertDoc<DocFits<TTaskSelect, typeof projectTaskSchema>>,
+	AssertDoc<DocFits<TEvidenceSelect, typeof projectEvidenceSchema>>,
+	AssertDoc<DocFits<TCostSelect, typeof projectCostSchema>>,
+	AssertDoc<DocFits<THandoverSelect, typeof projectBastSchema>>,
+	AssertDoc<DocFits<TBastRow, typeof projectBastRowSchema>>,
+	AssertDoc<DocFits<TBastDraft, typeof projectBastDraftSchema>>,
+	AssertDoc<DocFits<TSiteAttendanceAdminView, typeof projectSiteVisitAdminSchema>>,
+];
+
+/** Who sees which project (`projectContextFor`), repeated by every route that reads one. */
+const VISIBILITY =
+	'A caller holding none of `project:assign`, `project:read_cost`, `project:export` or `service_ticket:assign` only sees the projects they lead or hold a live task in: any other project answers 404.';
 
 /**
  * REST controller for projects (`/projects`, M07, ADR-0011 step 6a).
@@ -46,20 +92,48 @@ export class ProjectController {
 		return domainPlugin({ name: 'projects', prefix: '/projects', tags: ['Projects'], guards: 'erp' })
 			.get('', async ({ query, erp }) => okPaginated(await service.list(await context(erp), projectListQuerySchema.parse(query))), {
 				erp: { permission: ['project:read'] },
-				detail: { description: 'Paginated projects visible to the caller' },
+				detail: routeDoc({
+					summary: 'List projects',
+					description: `Paginated projects visible to the caller, newest first, each with its person in charge. Filter by status, stage, customer or free text. ${VISIBILITY}`,
+					permission: ['project:read'],
+					query: projectListQuerySchema,
+					response: projectViewSchema,
+					paginated: true,
+				}),
 			})
 			.get(
 				'/open-deals',
-				async ({ query }) => ok(await service.openDeals(z.object({ search: z.string().trim().max(100).optional() }).parse(query).search)),
-				{ erp: { permission: ['project:create'] }, detail: { description: 'Live deals (sales orders) for a new project' } },
+				async ({ query }) => ok(await service.openDeals(openDealsQuerySchema.parse(query).search)),
+				{
+					erp: { permission: ['project:create'] },
+					detail: routeDoc({
+						summary: 'List the deals that can start a project',
+						description:
+							'Live deals (sales orders that are not cancelled) for the "new project" picker. A deal that already has a live project is returned with `hasProject: true`: it cannot start another one.',
+						permission: ['project:create'],
+						query: openDealsQuerySchema,
+						response: z.array(projectOpenDealSchema),
+					}),
+				},
 			)
 			.get('/staff', async ({ erp }) => ok(await service.staff(await context(erp))), {
 				erp: { permission: ['project:read'] },
-				detail: { description: 'Members who can lead projects and members who can work tasks' },
+				detail: routeDoc({
+					summary: 'List who can lead projects and who can work tasks',
+					description:
+						'Members of the organization who may be a person in charge (`project:update`) and those who may be assigned tasks (`task:update`), plus every active employee with a login (office, field, freelance) with placement and employment type. Feeds the PIC and assignee pickers.',
+					permission: ['project:read'],
+					response: projectStaffSchema,
+				}),
 			})
 			.get('/stats', async ({ erp }) => ok(await service.stats(await context(erp))), {
 				erp: { permission: ['project:read'] },
-				detail: { description: 'Dashboard counts over the projects this caller may see (M01)' },
+				detail: routeDoc({
+					summary: 'Project counts for the dashboard',
+					description: `Counts of active, closed and cancelled projects, the overdue ones (active with a target end date before today, Asia/Jakarta) and active projects per stage. ${VISIBILITY} The aggregate never counts a project the list would hide.`,
+					permission: ['project:read'],
+					response: projectStatsSchema,
+				}),
 			})
 			// PK-9 (KL 6.4): every site visit for the owner and HR, before `/:id`.
 			.get(
@@ -70,55 +144,137 @@ export class ProjectController {
 					),
 				{
 					erp: { permission: ['attendance:read'] },
-					detail: { description: 'Every site visit of the organization: date range, person, project, status; signed selfie URLs' },
+					detail: routeDoc({
+						summary: 'List the site visits of the organization',
+						description:
+							'Every field check-in of the active organization, newest first, filtered by business-date range, person, project and status (the owner and HR screen). Each row carries a presigned selfie link (10 minutes), the employee name and code and the project code and title.',
+						permission: ['attendance:read'],
+						query: siteAttendanceAdminListQuerySchema,
+						response: projectSiteVisitAdminSchema,
+						paginated: true,
+					}),
 				},
 			)
 			.get('/:id', async ({ params, erp }) => ok(await service.get(await context(erp), id(params))), {
 				erp: { permission: ['project:read'] },
-				detail: { description: 'One project with tasks, evidence and (with project:read_cost) costs' },
+				detail: routeDoc({
+					summary: 'Get a project',
+					description: `One project with its tasks, evidence files (presigned links, 10 minutes), which closing evidence exists and whether it can be closed. The cost summary (direct costs, shipped materials, totals per category and person) is included only for callers holding \`project:read_cost\`; otherwise \`costs\` is null. ${VISIBILITY}`,
+					permission: ['project:read'],
+					params: projectIdParamSchema,
+					response: projectDetailSchema,
+					errors: { 404: 'The project does not exist or is not visible to the caller (`projects.notFound`)' },
+				}),
 			})
 			.post(
 				'',
 				async ({ body, erp, status }) => status(201, created(await service.create(await context(erp), createProjectSchema.parse(body)))),
-				{ erp: { permission: ['project:create'] }, detail: { description: 'Creates a project from a deal with the default checklist' } },
+				{
+					erp: { permission: ['project:create'] },
+					detail: routeDoc({
+						summary: 'Create a project from a deal',
+						description:
+							'Creates an active project at the `preparation` stage from a live deal, numbered in the same transaction. Customer, title and contract value are snapshotted from the deal, and the default checklist is added (one task per stage: survey, delivery, installation, function test, training, signed BAST). The person in charge must be a member who can manage projects.',
+						permission: ['project:create'],
+						body: createProjectSchema,
+						response: projectRecordSchema,
+						status: 201,
+						errors: {
+							404: 'The deal does not exist or is cancelled (`projects.deal.notFound`)',
+							409: 'The deal already has a live project (`projects.deal.taken`)',
+							422: 'The person in charge cannot lead projects (`projects.staff.pic`) or the target end date is before the start date (`projects.dates`)',
+						},
+					}),
+				},
 			)
 			.put('/:id', async ({ params, body, erp }) => ok(await service.update(await context(erp), id(params), updateProjectSchema.parse(body))), {
 				erp: { permission: ['project:update'] },
-				detail: { description: 'Updates PIC, site, target dates, stage and notes' },
+				detail: routeDoc({
+					summary: 'Update a project',
+					description:
+						'Replaces the person in charge, site name, target dates, stage and notes of an active project. The `warranty` stage is reached only by closing, so asking for it stores `handover`. A closed or cancelled project does not change.',
+					permission: ['project:update'],
+					params: projectIdParamSchema,
+					body: updateProjectSchema,
+					response: projectRecordSchema,
+					errors: {
+						404: 'The project does not exist or is not visible to the caller (`projects.notFound`)',
+						422: 'The project is closed or cancelled (`projects.notActive`), the person in charge cannot lead projects (`projects.staff.pic`) or the target end date is before the start date (`projects.dates`)',
+					},
+				}),
 			})
 			.post('/:id/close', async ({ params, erp }) => ok(await service.close(await context(erp), id(params))), {
 				erp: { permission: ['project:close'] },
-				detail: { description: 'Closes the project once the closing evidence exists' },
+				detail: routeDoc({
+					summary: 'Close a project',
+					description:
+						'Moves an active project to `closed` at the `warranty` stage, stamping who closed it and when. Closing needs evidence of the three kinds `testing`, `training` and `bast` (see `evidenceComplete` of the project).',
+					permission: ['project:close'],
+					params: projectIdParamSchema,
+					response: projectRecordSchema,
+					errors: {
+						404: 'The project does not exist or is not visible to the caller (`projects.notFound`)',
+						422: 'The project is not active (`projects.notActive`) or closing evidence is missing (`projects.evidenceMissing`; the message lists the missing kinds)',
+					},
+				}),
 			})
 			.post(
 				'/:id/cancel',
 				async ({ params, body, erp }) => ok(await service.cancel(await context(erp), id(params), reasonSchema.parse(body).reason)),
-				{ erp: { permission: ['project:close'] }, detail: { description: 'Cancels the project; the deal is freed' } },
+				{
+					erp: { permission: ['project:close'] },
+					detail: routeDoc({
+						summary: 'Cancel a project',
+						description:
+							'Moves an active project to `cancelled` with a reason. The deal is freed: it can start a new project, and the sales order is no longer blocked from cancellation by this project.',
+						permission: ['project:close'],
+						params: projectIdParamSchema,
+						body: reasonSchema,
+						response: projectRecordSchema,
+						errors: {
+							404: 'The project does not exist or is not visible to the caller (`projects.notFound`)',
+							422: 'The project is already closed or cancelled (`projects.notActive`)',
+						},
+					}),
+				},
 			)
 			.get(
 				'/basts',
-				async ({ query, erp }) =>
-					okPaginated(
-						await handover.listAll(
-							await context(erp),
-							z
-								.object({
-									page: z.coerce.number().int().min(1).default(1),
-									limit: z.coerce.number().int().min(1).max(100).default(20),
-									search: z.string().trim().max(100).optional(),
-								})
-								.parse(query),
-						),
-					),
-				{ erp: { permission: ['project:read'] }, detail: { description: 'BASTs of the projects visible to the caller' } },
+				async ({ query, erp }) => okPaginated(await handover.listAll(await context(erp), bastListQuerySchema.parse(query))),
+				{
+					erp: { permission: ['project:read'] },
+					detail: routeDoc({
+						summary: 'List the BASTs of all projects',
+						description: `Paginated BASTs (handover documents) across the projects visible to the caller, with the project code and customer. ${VISIBILITY}`,
+						permission: ['project:read'],
+						query: bastListQuerySchema,
+						response: projectBastRowSchema,
+						paginated: true,
+					}),
+				},
 			)
 			.get('/:id/basts', async ({ params, erp }) => ok(await handover.list(await context(erp), id(params))), {
 				erp: { permission: ['project:read'] },
-				detail: { description: 'BAST documents of a project (cancelled included)' },
+				detail: routeDoc({
+					summary: 'List the BASTs of a project',
+					description: `Every BAST of one project, cancelled ones included, newest first. ${VISIBILITY}`,
+					permission: ['project:read'],
+					params: projectIdParamSchema,
+					response: z.array(projectBastSchema),
+					errors: { 404: 'The project does not exist or is not visible to the caller (`projects.notFound`)' },
+				}),
 			})
 			.get('/:id/basts/draft', async ({ params, erp }) => ok(await handover.draft(await context(erp), id(params))), {
 				erp: { permission: ['project:update'] },
-				detail: { description: 'Prefilled fields of a new BAST' },
+				detail: routeDoc({
+					summary: 'Prefill a new BAST',
+					description:
+						'Returns the fields of a new BAST without saving anything: the customer as first party (attention from the order), the company legal name and the person in charge as second party, one item per order line and the default scope. Nothing is written.',
+					permission: ['project:update'],
+					params: projectIdParamSchema,
+					response: projectBastDraftSchema,
+					errors: { 404: 'The project does not exist or is not visible to the caller (`projects.notFound`)' },
+				}),
 			})
 			.get(
 				'/:id/basts/:handoverId',
@@ -126,13 +282,41 @@ export class ProjectController {
 					const { id: projectId, handoverId } = bastParamSchema.parse(params);
 					return ok(await handover.get(await context(erp), projectId, handoverId));
 				},
-				{ erp: { permission: ['project:read'] }, detail: { description: 'One BAST document' } },
+				{
+					erp: { permission: ['project:read'] },
+					detail: routeDoc({
+						summary: 'Get a BAST',
+						description: `One BAST of a project (a cancelled one is still returned). ${VISIBILITY}`,
+						permission: ['project:read'],
+						params: bastParamSchema,
+						response: projectBastSchema,
+						errors: {
+							404: 'The project is not visible to the caller (`projects.notFound`) or the BAST is not part of it (`projects.bastNotFound`)',
+						},
+					}),
+				},
 			)
 			.post(
 				'/:id/basts',
 				async ({ params, body, erp, status }) =>
 					status(201, created(await handover.create(await context(erp), id(params), bastBodySchema.parse(body)))),
-				{ erp: { permission: ['project:update'] }, detail: { description: 'Issues (and numbers) a BAST' } },
+				{
+					erp: { permission: ['project:update'] },
+					detail: routeDoc({
+						summary: 'Issue a BAST',
+						description:
+							'Issues a BAST (Berita Acara Serah Terima) for an active project with status `issued`. The BAST number is taken from the BAST date, and the document is entered into the document registry, all in one transaction. A project may have several BASTs.',
+						permission: ['project:update'],
+						params: projectIdParamSchema,
+						body: bastBodySchema,
+						response: projectBastSchema,
+						status: 201,
+						errors: {
+							404: 'The project does not exist or is not visible to the caller (`projects.notFound`)',
+							422: 'The project is closed or cancelled (`projects.notActive`)',
+						},
+					}),
+				},
 			)
 			.put(
 				'/:id/basts/:handoverId',
@@ -140,7 +324,22 @@ export class ProjectController {
 					const { id: projectId, handoverId } = bastParamSchema.parse(params);
 					return ok(await handover.update(await context(erp), projectId, handoverId, bastBodySchema.parse(body)));
 				},
-				{ erp: { permission: ['project:update'] }, detail: { description: 'Edits a BAST while the project is active' } },
+				{
+					erp: { permission: ['project:update'] },
+					detail: routeDoc({
+						summary: 'Edit a BAST',
+						description:
+							'Replaces the content of an issued BAST while the project is active. The number and status do not change; a cancelled BAST cannot be edited.',
+						permission: ['project:update'],
+						params: bastParamSchema,
+						body: bastBodySchema,
+						response: projectBastSchema,
+						errors: {
+							404: 'The project is not visible to the caller (`projects.notFound`) or the BAST is missing, not part of it or cancelled (`projects.bastNotFound`)',
+							422: 'The project is closed or cancelled (`projects.notActive`)',
+						},
+					}),
+				},
 			)
 			.post(
 				'/:id/basts/:handoverId/cancel',
@@ -148,13 +347,43 @@ export class ProjectController {
 					const { id: projectId, handoverId } = bastParamSchema.parse(params);
 					return ok(await handover.cancel(await context(erp), projectId, handoverId));
 				},
-				{ erp: { permission: ['project:update'] }, detail: { description: 'Cancels a BAST while the project is active' } },
+				{
+					erp: { permission: ['project:update'] },
+					detail: routeDoc({
+						summary: 'Cancel a BAST',
+						description:
+							'Moves an issued BAST to `cancelled` (a wrong BAST is cancelled, never deleted) while the project is active, and marks its entry in the document registry as void.',
+						permission: ['project:update'],
+						params: bastParamSchema,
+						response: projectBastSchema,
+						errors: {
+							404: 'The project is not visible to the caller (`projects.notFound`) or the BAST is missing, not part of it or already cancelled (`projects.bastNotFound`)',
+							422: 'The project is closed or cancelled (`projects.notActive`)',
+						},
+					}),
+				},
 			)
 			.post(
 				'/:id/tasks',
 				async ({ params, body, erp, status }) =>
 					status(201, created(await service.addTask(await context(erp), id(params), taskBodySchema.parse(body)))),
-				{ erp: { permission: ['task:create'] }, detail: { description: 'Adds a task' } },
+				{
+					erp: { permission: ['task:create'] },
+					detail: routeDoc({
+						summary: 'Add a task',
+						description:
+							'Adds a task to an active project. The assignee, when given, must be a member who can work tasks or an active employee with a login; they are notified (`project.task_assigned`) unless they are the caller.',
+						permission: ['task:create'],
+						params: projectIdParamSchema,
+						body: taskBodySchema,
+						response: projectTaskSchema,
+						status: 201,
+						errors: {
+							404: 'The project does not exist or is not visible to the caller (`projects.notFound`)',
+							422: 'The project is closed or cancelled (`projects.notActive`) or the assignee cannot work tasks (`projects.staff.assignee`)',
+						},
+					}),
+				},
 			)
 			.put(
 				'/:id/tasks/:childId',
@@ -162,7 +391,22 @@ export class ProjectController {
 					const { id: projectId, childId } = child(params);
 					return ok(await service.updateTask(await context(erp), projectId, childId, taskBodySchema.parse(body)));
 				},
-				{ erp: { permission: ['task:assign'] }, detail: { description: 'Updates a task' } },
+				{
+					erp: { permission: ['task:assign'] },
+					detail: routeDoc({
+						summary: 'Update a task',
+						description:
+							'Replaces the title, stage, assignee, due date and field start time of a task of an active project. Only a change of assignee notifies the new assignee.',
+						permission: ['task:assign'],
+						params: projectChildParamSchema,
+						body: taskBodySchema,
+						response: projectTaskSchema,
+						errors: {
+							404: 'The project is not visible to the caller (`projects.notFound`) or the task is not part of it (`projects.childNotFound.task`)',
+							422: 'The project is closed or cancelled (`projects.notActive`) or the assignee cannot work tasks (`projects.staff.assignee`)',
+						},
+					}),
+				},
 			)
 			.post(
 				'/:id/tasks/:childId/status',
@@ -170,7 +414,23 @@ export class ProjectController {
 					const { id: projectId, childId } = child(params);
 					return ok(await service.setTaskStatus(await context(erp), projectId, childId, taskStatusSchema.parse(body).status));
 				},
-				{ erp: { permission: ['task:update'] }, detail: { description: 'Moves a task (own tasks unless task:assign)' } },
+				{
+					erp: { permission: ['task:update'] },
+					detail: routeDoc({
+						summary: 'Move a task to another status',
+						description:
+							'Sets a task to `todo`, `in_progress` or `done` (`done` stamps who and when). An assignee moves their own tasks; a caller who also holds `task:assign` moves any task of the project.',
+						permission: ['task:update'],
+						params: projectChildParamSchema,
+						body: taskStatusSchema,
+						response: projectTaskSchema,
+						errors: {
+							403: 'The task is not assigned to the caller and the caller lacks `task:assign` (`projects.forbidden.task`)',
+							404: 'The project is not visible to the caller (`projects.notFound`) or the task is not part of it (`projects.childNotFound.task`)',
+							422: 'The project is closed or cancelled (`projects.notActive`)',
+						},
+					}),
+				},
 			)
 			.delete(
 				'/:id/tasks/:childId',
@@ -178,13 +438,43 @@ export class ProjectController {
 					const { id: projectId, childId } = child(params);
 					return ok(await service.removeTask(await context(erp), projectId, childId));
 				},
-				{ erp: { permission: ['task:assign'] }, detail: { description: 'Removes a task (soft)' } },
+				{
+					erp: { permission: ['task:assign'] },
+					detail: routeDoc({
+						summary: 'Remove a task',
+						description: 'Removes a task of an active project (soft: the row is kept with `deletedAt`) and returns it.',
+						permission: ['task:assign'],
+						params: projectChildParamSchema,
+						response: projectTaskSchema,
+						errors: {
+							404: 'The project is not visible to the caller (`projects.notFound`) or the task is not part of it (`projects.childNotFound.task`)',
+							422: 'The project is closed or cancelled (`projects.notActive`)',
+						},
+					}),
+				},
 			)
 			.post(
 				'/:id/evidence',
 				async ({ params, body, erp, status }) =>
 					status(201, created(await service.addEvidence(await context(erp), id(params), evidenceUploadSchema.parse(body)))),
-				{ erp: { permission: ['task:update'] }, detail: { description: 'Uploads an evidence file (JPG, PNG, WebP, PDF; 15 MB)' } },
+				{
+					erp: { permission: ['task:update'] },
+					detail: routeDoc({
+						summary: 'Upload an evidence file',
+						description:
+							'Stores a photo or document as evidence of an active project (`multipart/form-data`). The type is detected from the file content (JPG, PNG, WebP or PDF), not from its name. Closing the project needs evidence of kinds `testing`, `training` and `bast`.',
+						permission: ['task:update'],
+						params: projectIdParamSchema,
+						upload: { field: 'file', description: 'JPG, PNG, WebP or PDF, at most 15 MB', fields: evidenceUploadFieldsSchema },
+						response: projectEvidenceSchema,
+						status: 201,
+						errors: {
+							404: 'The project is not visible to the caller (`projects.notFound`) or the given task is not part of it (`projects.childNotFound.task`)',
+							413: 'The file is larger than 15 MB (`projects.file.size`)',
+							422: 'The project is closed or cancelled (`projects.notActive`), the file is empty (`projects.file.empty`) or not a JPG, PNG, WebP or PDF (`projects.file.type`)',
+						},
+					}),
+				},
 			)
 			.delete(
 				'/:id/evidence/:childId',
@@ -192,13 +482,45 @@ export class ProjectController {
 					const { id: projectId, childId } = child(params);
 					return ok(await service.removeEvidence(await context(erp), projectId, childId));
 				},
-				{ erp: { permission: ['task:update'] }, detail: { description: 'Removes an evidence file (uploader or manager)' } },
+				{
+					erp: { permission: ['task:update'] },
+					detail: routeDoc({
+						summary: 'Remove an evidence file',
+						description:
+							'Removes (soft) an evidence file of an active project and returns it. The uploader may remove their own file; anyone else needs `project:update`.',
+						permission: ['task:update'],
+						params: projectChildParamSchema,
+						response: projectEvidenceSchema,
+						errors: {
+							403: 'The caller did not upload the file and lacks `project:update` (`projects.forbidden.evidence`)',
+							404: 'The project is not visible to the caller (`projects.notFound`) or the file is not part of it (`projects.childNotFound.evidence`)',
+							422: 'The project is closed or cancelled (`projects.notActive`)',
+						},
+					}),
+				},
 			)
 			.post(
 				'/:id/costs',
 				async ({ params, body, erp, status }) =>
 					status(201, created(await service.addCost(await context(erp), id(params), costBodySchema.parse(body)))),
-				{ erp: { permission: ['project:read_cost', 'project:update'] }, detail: { description: 'Records a direct cost' } },
+				{
+					erp: { permission: ['project:read_cost', 'project:update'] },
+					detail: routeDoc({
+						summary: 'Record a direct cost',
+						description:
+							'Records a direct cost of an active project (`multipart/form-data`; the receipt `nota` is optional, JPG, PNG, WebP or PDF up to 15 MB). The cost counts against the project budget (a blocking budget refuses it) and posts a journal in the same transaction: debit project COGS by cost category, credit claims payable (`employee_claim`) or cash/bank (`petty_cash`, `bank`). `labor` is not accepted here; it comes only from a freelance wage. `transportKind` only goes with category `transport`.',
+						permission: ['project:read_cost', 'project:update'],
+						params: projectIdParamSchema,
+						upload: { field: 'receipt', description: 'Optional receipt: JPG, PNG, WebP or PDF, at most 15 MB (may be left out)', fields: costFormFieldsSchema, optional: true },
+						response: projectCostSchema,
+						status: 201,
+						errors: {
+							404: 'The project does not exist or is not visible to the caller (`projects.notFound`)',
+							413: 'The receipt is larger than 15 MB (`projects.file.size`)',
+							422: 'The project is closed or cancelled (`projects.notActive`), the employee was not found (`projects.costEmployee`), the receipt is empty or of another type (`projects.file.*`) or a blocking budget would be exceeded (`accounting.budgetExceeded`)',
+						},
+					}),
+				},
 			)
 			.post(
 				'/:id/costs/:childId/void',
@@ -206,7 +528,22 @@ export class ProjectController {
 					const { id: projectId, childId } = child(params);
 					return ok(await service.voidCost(await context(erp), projectId, childId, reasonSchema.parse(body).reason));
 				},
-				{ erp: { permission: ['project:read_cost', 'project:update'] }, detail: { description: 'Voids a direct cost' } },
+				{
+					erp: { permission: ['project:read_cost', 'project:update'] },
+					detail: routeDoc({
+						summary: 'Void a direct cost',
+						description:
+							'Voids a valid cost of an active project with a reason and reverses its journal in the same transaction (costs recorded before journal posting have none). The row is kept, marked voided. A freelance-wage cost and a travel cost Finance recorded from a settlement or claim cannot be voided here.',
+						permission: ['project:read_cost', 'project:update'],
+						params: projectChildParamSchema,
+						body: reasonSchema,
+						response: projectCostSchema,
+						errors: {
+							404: 'The project is not visible to the caller (`projects.notFound`) or the cost is not part of it (`projects.childNotFound.cost`)',
+							422: 'The project is not active (`projects.notActive`), the cost is already voided (`projects.costVoided`), it is a freelance wage cost (`projects.costLabor`) or a Finance travel cost (`projects.costFinanceSource`)',
+						},
+					}),
+				},
 			);
 	}
 }

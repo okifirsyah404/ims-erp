@@ -45,6 +45,7 @@ export class LicenseApiController {
 					ok(await service.validate(await client(request), validateBodySchema.parse(body), clientIp(request.headers))),
 				{
 					detail: {
+						summary: 'Validate a license key',
 						description: 'Whether a license key may run (ok / grace = valid); with instanceId, also its seat. A refused key still answers 200 with valid=false',
 						...securityDoc('licenseApiKey'),
 						...requestBodyDoc(validateBodySchema),
@@ -58,6 +59,7 @@ export class LicenseApiController {
 					ok(await service.activate(await client(request), activateBodySchema.parse(body), clientIp(request.headers))),
 				{
 					detail: {
+						summary: 'Activate a license key for an installation',
 						description:
 							'Takes a seat of the key for an installation (idempotent per instanceId). 403 refused license (errors[0].params.result), 404 unknown key, 409 no seat left',
 						...securityDoc('licenseApiKey'),
@@ -72,6 +74,7 @@ export class LicenseApiController {
 					ok(await service.deactivate(await client(request), deactivateBodySchema.parse(body), clientIp(request.headers))),
 				{
 					detail: {
+						summary: 'Release the installation seat of a license key',
 						description: "Releases the installation's seat. 404 unknown key or installation not activated",
 						...securityDoc('licenseApiKey'),
 						...requestBodyDoc(deactivateBodySchema),

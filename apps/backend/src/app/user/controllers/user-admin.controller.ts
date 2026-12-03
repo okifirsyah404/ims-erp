@@ -3,6 +3,9 @@ import { container } from 'tsyringe';
 import { translator, type ApiKey } from '@providers/i18n/translator';
 import { domainPlugin } from '@http/plugin';
 import { errorEnvelope, ok, okPaginated } from '@http/response';
+import { type AssertDoc, type DocFits, routeDoc } from '@http/openapi';
+import { emptyDataSchema } from '../contracts/user-response.contract';
+import { adminUserSchema, memberRoleChangeSchema } from '../contracts/user-admin-response.contract';
 import {
 	updateUserRolesSchema,
 	userIdParamsSchema,
@@ -17,6 +20,22 @@ import type {
 import { GLOBAL_ADMIN_ROLE, hasAppRole } from '@providers/better-auth/ac/admin-ac';
 import { UserManagementError } from '../errors/invitation.errors';
 import type { TActor } from '../../user/services/invitation.service';
+
+/** Drift guards: the documented `data` schemas must equal what the service returns. */
+export type TUserAdminDocs = [
+	AssertDoc<DocFits<Awaited<ReturnType<UserAdminService['list']>>['data'][number], typeof adminUserSchema>>,
+	AssertDoc<DocFits<Awaited<ReturnType<UserAdminService['updateRoles']>>, typeof memberRoleChangeSchema>>,
+];
+
+/** What the organization scope means for a caller who is not an application admin (shared by every route here). */
+const SCOPE_NOTE =
+	'An application admin reaches every account. Any other caller (an organization owner or admin) acts on the members of the selected organization only: an account outside it answers 404, and an application admin account answers 403.';
+
+/** Errors shared by the account actions. */
+const SCOPED_ERRORS = {
+	403: 'The target is an application administrator account and the caller is not an application admin (`userAdmin.appAdminProtected`)',
+	404: 'The user does not exist, is soft-deleted, or (for a caller who is not an application admin) is not a member of the selected organization (`user.notFound`)',
+} as const;
 
 /** Audit actor derived from the guard-resolved session, never client input. */
 function actorFrom(erp: ErpContext, request: Request): TActor {
@@ -77,7 +96,7 @@ export class UserAdminController {
 		return domainPlugin({
 			name: 'user-management-admin',
 			prefix: '/admin',
-			tags: ['User Management'],
+			tags: ['Users'],
 			guards: 'erp',
 		})
 			.onError({ as: 'local' }, (ctx) => {
@@ -100,7 +119,17 @@ export class UserAdminController {
 				'/users',
 				async ({ query, erp }) =>
 					okPaginated(await userAdmin.list(userQuerySchema.parse(query), scopeOf(erp))),
-				{ erp: { permission: ['member:read'] } },
+				{
+					erp: { permission: ['member:read'] },
+					detail: routeDoc({
+						summary: 'List users',
+						description: `Lists accounts with their active organization memberships, newest first by default. Filter by status, role, free text and organization; \`includeDeleted=true\` also lists soft-deleted accounts. The \`image\` field is a presigned URL, not the storage key. The listing never exposes credentials. An application admin sees every account; any other caller sees the members of the selected organization only, and the \`organizationId\` filter is then ignored.`,
+						permission: ['member:read'],
+						query: userQuerySchema,
+						response: adminUserSchema,
+						paginated: true,
+					}),
+				},
 			)
 			.post(
 				'/users/:userId/deactivate',
@@ -113,7 +142,17 @@ export class UserAdminController {
 					);
 					return ok(null);
 				},
-				{ erp: { permission: ['member:update'] } },
+				{
+					erp: { permission: ['member:update'] },
+					detail: routeDoc({
+						summary: 'Deactivate a user',
+						description: `Sets an active account to \`deactivated\` and revokes every session of the user. Memberships are kept, so \`restore\` brings the full context back. Audited as \`user.deactivated\`. ${SCOPE_NOTE} Answers 200 with \`data: null\`.`,
+						permission: ['member:update'],
+						params: userIdParamsSchema,
+						response: emptyDataSchema,
+						errors: { ...SCOPED_ERRORS, 409: 'The account is not active, so it cannot be deactivated (`userAdmin.cannotDeactivate`)' },
+					}),
+				},
 			)
 			.post(
 				'/users/:userId/restore',
@@ -122,7 +161,17 @@ export class UserAdminController {
 					await userAdmin.restore(userId, actorFrom(erp, request), scopeOf(erp));
 					return ok(null);
 				},
-				{ erp: { permission: ['member:update'] } },
+				{
+					erp: { permission: ['member:update'] },
+					detail: routeDoc({
+						summary: 'Restore a user',
+						description: `Brings a deactivated or soft-deleted account back to \`active\` (a soft-deleted one also gets \`deletedAt\` cleared). Audited as \`user.restored\`. ${SCOPE_NOTE} Answers 200 with \`data: null\`.`,
+						permission: ['member:update'],
+						params: userIdParamsSchema,
+						response: emptyDataSchema,
+						errors: { ...SCOPED_ERRORS, 409: 'The account is already active (`userAdmin.accountAlreadyActive`)' },
+					}),
+				},
 			)
 			.delete(
 				'/users/:userId',
@@ -135,7 +184,17 @@ export class UserAdminController {
 					);
 					return ok(null);
 				},
-				{ erp: { permission: ['member:delete'] } },
+				{
+					erp: { permission: ['member:delete'] },
+					detail: routeDoc({
+						summary: 'Soft-delete a user',
+						description: `Soft-deletes the account (\`deletedAt\` is set, nothing is removed) and revokes every session of the user. \`POST /admin/users/{userId}/restore\` reverses it. Audited as \`user.deleted\`. ${SCOPE_NOTE} Answers 200 with \`data: null\`.`,
+						permission: ['member:delete'],
+						params: userIdParamsSchema,
+						response: emptyDataSchema,
+						errors: SCOPED_ERRORS,
+					}),
+				},
 			)
 			.patch(
 				'/users/:userId/roles',
@@ -159,10 +218,20 @@ export class UserAdminController {
 				},
 				{
 					erp: { permission: ['member:update'] },
-					detail: {
-						description:
-							'Replaces a user\'s organization roles (M12-14). The role-tier ladder and the last-owner guard are enforced by the organization module; the change is audited as `member.roleChanged`.',
-					},
+					detail: routeDoc({
+						summary: 'Replace the organization roles of a user',
+						description: `Replaces the complete list of organization roles of a member. The role-tier ladder (a caller may only hand out roles at or below their own tier) and the last-owner guard are enforced by the organization module; the change is audited as \`member.roleChanged\`. A caller who is not an application admin always acts in the selected organization (\`organizationId\` in the body is ignored); an application admin names the organization in the body. ${SCOPE_NOTE}`,
+						permission: ['member:update'],
+						params: userIdParamsSchema,
+						body: updateUserRolesSchema,
+						response: memberRoleChangeSchema,
+						successDescription: 'The membership with its new roles',
+						errors: {
+							403: 'A requested role is above the caller tier (`organization.roleNotAssignable`), or the target is an application administrator account and the caller is not an application admin (`userAdmin.appAdminProtected`)',
+							404: 'The user does not exist or is soft-deleted (`user.notFound`), is not a member of the selected organization, or holds no membership in the target organization (`organization.memberNotFound`)',
+							409: 'The change would leave the organization without an owner (`organization.lastOwner`)',
+						},
+					}),
 				},
 			);
 		// `GET /admin/audit` moved to `AuditController` (@app/audit) in W6 —

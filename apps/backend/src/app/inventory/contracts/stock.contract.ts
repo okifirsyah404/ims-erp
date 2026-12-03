@@ -37,7 +37,8 @@ export const quantitySchema = z.coerce
  */
 const scopeQuerySchema = z
 	.union([z.literal('global'), z.string().min(1)])
-	.optional();
+	.optional()
+	.describe('Balance scope: `global` for the shared (global warehouse) rows, or an organization id. Only an application admin may widen or change it; a tenant caller is pinned to its own organization');
 
 /**
  * Optional ISO-8601 timestamp bound.
@@ -46,20 +47,22 @@ const scopeQuerySchema = z
  * `bigint` timestamps are compared as `Date`s, so the string is converted here
  * rather than in the repository.
  */
-const dateQuerySchema = z.iso.datetime({ offset: true }).optional();
+const dateQuerySchema = z.iso.datetime({ offset: true }).optional().describe('ISO 8601 timestamp with offset');
+
+/** Query parameters of the movement list as a caller sends them (before the transform below; what `/docs` publishes). */
+export const movementListQueryObject = inventoryPaginationSchema.extend({
+	scope: scopeQuerySchema,
+	warehouseId: z.uuid().optional().describe('Only movements of this warehouse'),
+	productId: z.uuid().optional().describe('Only movements of this product'),
+	movementType: z.enum(MOVEMENT_TYPES).optional().describe('Only this movement type'),
+	status: z.enum(['draft', 'posted', 'reversed']).optional().describe('Only this posting state'),
+	occurredFrom: dateQuerySchema.describe('Only movements that occurred at or after this time'),
+	occurredTo: dateQuerySchema.describe('Only movements that occurred at or before this time'),
+	referenceType: z.string().min(1).optional().describe('Only movements referring to this kind of record, e.g. `project`, `borrowing`'),
+});
 
 /** List filter for the movement ledger. */
-export const movementListQuerySchema = inventoryPaginationSchema
-	.extend({
-		scope: scopeQuerySchema,
-		warehouseId: z.uuid().optional(),
-		productId: z.uuid().optional(),
-		movementType: z.enum(MOVEMENT_TYPES).optional(),
-		status: z.enum(['draft', 'posted', 'reversed']).optional(),
-		occurredFrom: dateQuerySchema,
-		occurredTo: dateQuerySchema,
-		referenceType: z.string().min(1).optional(),
-	})
+export const movementListQuerySchema = movementListQueryObject
 	.transform((query) => ({
 		...query,
 		/**
@@ -82,15 +85,17 @@ export const movementListQuerySchema = inventoryPaginationSchema
 		occurredTo: query.occurredTo ? new Date(query.occurredTo) : undefined,
 	}));
 
+/** Query parameters of the balance list as a caller sends them (before the transform below; what `/docs` publishes). */
+export const balanceListQueryObject = inventoryPaginationSchema.extend({
+	scope: scopeQuerySchema,
+	warehouseId: z.uuid().optional().describe('Only balances of this warehouse'),
+	productId: z.uuid().optional().describe('Only balances of this product'),
+	binId: z.uuid().optional().describe('Only balances of this storage'),
+	inStockOnly: booleanQuerySchema.optional().describe('`true` hides balances with nothing on hand'),
+});
+
 /** List filter for balances. */
-export const balanceListQuerySchema = inventoryPaginationSchema
-	.extend({
-		scope: scopeQuerySchema,
-		warehouseId: z.uuid().optional(),
-		productId: z.uuid().optional(),
-		binId: z.uuid().optional(),
-		inStockOnly: booleanQuerySchema.optional(),
-	})
+export const balanceListQuerySchema = balanceListQueryObject
 	.transform((query) => ({
 		...query,
 		scopeOrganizationId:
@@ -111,13 +116,13 @@ export const balanceListQuerySchema = inventoryPaginationSchema
  * one shared balance.
  */
 export const receiptSchema = z.object({
-	warehouseId: z.uuid(),
-	binId: z.uuid().nullable().optional(),
-	productId: z.uuid(),
-	quantity: quantitySchema,
-	occurredAt: z.iso.datetime({ offset: true }).optional(),
-	referenceType: z.string().max(64).nullable().optional(),
-	referenceId: z.string().max(64).nullable().optional(),
+	warehouseId: z.uuid().describe("Warehouse the stock goes into or out of; it must be linked to the caller's organization (application admins are exempt)"),
+	binId: z.uuid().nullable().optional().describe('Storage inside the warehouse'),
+	productId: z.uuid().describe('Product moved'),
+	quantity: quantitySchema.describe('Quantity moved, greater than 0 (a whole number for a serialized product)'),
+	occurredAt: z.iso.datetime({ offset: true }).optional().describe('When it happened; defaults to now'),
+	referenceType: z.string().max(64).nullable().optional().describe('Kind of record the movement refers to (replaced by `project` when `projectId` is set)'),
+	referenceId: z.string().max(64).nullable().optional().describe('Id of the record the movement refers to (replaced by the project id when `projectId` is set)'),
 	notes: z.string().max(2000).nullable().optional(),
 	/**
 	 * B-29: the project the stock is for (logical reference to

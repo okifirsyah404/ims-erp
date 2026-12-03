@@ -17,8 +17,8 @@ import type {
 
 /** Inbox listing query. `page`/`limit` are strings on the wire, coerced here. */
 export const notificationQuerySchema = z.object({
-	page: z.coerce.number().int().min(1).default(1),
-	limit: z.coerce.number().int().min(1).max(100).default(20),
+	page: z.coerce.number().int().min(1).default(1).describe('Page number, from 1'),
+	limit: z.coerce.number().int().min(1).max(100).default(20).describe('Rows per page, 1 to 100'),
 	/**
 	 * `?unreadOnly=true`. An enum, not `z.coerce.boolean()`: coercion treats
 	 * the string `"false"` as `true`.
@@ -26,7 +26,8 @@ export const notificationQuerySchema = z.object({
 	unreadOnly: z
 		.enum(['true', 'false'])
 		.optional()
-		.transform((value) => value === 'true'),
+		.transform((value) => value === 'true')
+		.describe('`true` leaves out notifications already read; anything else lists all'),
 });
 export type TPushNotificationQuery = z.infer<typeof notificationQuerySchema>;
 
@@ -34,7 +35,7 @@ export type TPushNotificationQuery = z.infer<typeof notificationQuerySchema>;
 export const notificationIdParamsSchema = z.object({
 	// `z.uuid()`, not `z.string().min(1)`: a malformed id would otherwise reach
 	// Postgres and surface as a 500 instead of a validation error.
-	id: z.uuid(),
+	id: z.uuid().describe('Notification id'),
 });
 export type TPushNotificationIdParams = z.infer<typeof notificationIdParamsSchema>;
 

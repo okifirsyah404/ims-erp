@@ -22,21 +22,24 @@ const flag = z
 
 /** Text fields of the multipart create body; the images are read separately. */
 export const letterheadCreateSchema = z.object({
-	name: z.string().trim().min(1).max(100),
-	isDefault: flag.optional().default(false),
+	name: z.string().trim().min(1).max(100).describe('Template name (1-100 characters)'),
+	isDefault: flag
+		.optional()
+		.default(false)
+		.describe('`true` or `false` (text in a multipart form). The first letterhead becomes the default whatever is sent'),
 });
 
 export const letterheadPatchSchema = z
 	.object({
-		name: z.string().trim().min(1).max(100).optional(),
-		isDefault: z.boolean().optional(),
+		name: z.string().trim().min(1).max(100).optional().describe('New template name'),
+		isDefault: z.boolean().optional().describe('`true` makes it the default (the previous default loses the flag); `false` on the default leaves no default'),
 	})
 	.refine((value) => value.name !== undefined || value.isDefault !== undefined, 'Nothing to change');
 
-export const letterheadIdParamsSchema = z.object({ id: z.uuid() });
+export const letterheadIdParamsSchema = z.object({ id: z.uuid().describe('Letterhead id') });
 export const letterheadImageParamsSchema = z.object({
-	id: z.uuid(),
-	kind: z.enum(LETTERHEAD_IMAGE_KINDS),
+	id: z.uuid().describe('Letterhead id'),
+	kind: z.enum(LETTERHEAD_IMAGE_KINDS).describe('Which image to replace: `header` or `footer`'),
 });
 
 export type TLetterheadCreate = z.output<typeof letterheadCreateSchema>;

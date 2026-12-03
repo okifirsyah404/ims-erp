@@ -21,17 +21,18 @@ export const listingBodySchema = z.object({
 		.toLowerCase()
 		.min(2)
 		.max(120)
-		.regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, 'Lowercase letters, digits and single dashes'),
-	specs: optionalText(400),
-	priceMode: z.enum(PRICE_MODES).default('list'),
-	priceCaption: optionalText(120),
-	outOfStockMode: z.enum(OUT_OF_STOCK_MODES).default('request'),
-	leadTimeLabel: optionalText(60),
-	applications: z.array(z.string().trim().min(1).max(80)).max(20).default([]),
-	popularity: z.number().int().min(0).max(1_000_000).default(0),
+		.regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, 'Lowercase letters, digits and single dashes')
+		.describe('Website slug (lower-case letters, digits, single dashes), unique among live products'),
+	specs: optionalText(400).describe('One-line specification shown on the website; empty becomes `null`'),
+	priceMode: z.enum(PRICE_MODES).default('list').describe('`list` shows the selling price (needs a selling price above zero); `rfq` shows the caption and asks for a quotation'),
+	priceCaption: optionalText(120).describe('Text shown next to or instead of the price; empty becomes `null`'),
+	outOfStockMode: z.enum(OUT_OF_STOCK_MODES).default('request').describe('What the website shows when nothing is in stock: `out`, `preorder` or `request`'),
+	leadTimeLabel: optionalText(60).describe('Lead time text shown for preorder or request; empty becomes `null`'),
+	applications: z.array(z.string().trim().min(1).max(80)).max(20).default([]).describe('Use-case tags (at most 20)'),
+	popularity: z.number().int().min(0).max(1_000_000).default(0).describe('Sort weight for the popular order (higher first)'),
 });
 
-export const publishSchema = z.object({ published: z.boolean() });
+export const publishSchema = z.object({ published: z.boolean().describe('`true` shows the listing on the website, `false` hides it') });
 export const idParamSchema = z.object({ id: z.uuid() });
 export const slugParamSchema = z.object({ slug: z.string().trim().min(1).max(120) });
 

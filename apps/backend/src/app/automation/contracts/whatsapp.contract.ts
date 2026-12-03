@@ -26,24 +26,24 @@ const optionalText = (max: number) =>
 		.transform((value) => value || null);
 
 export const faqBodySchema = z.object({
-	question: z.string().trim().min(1).max(300),
-	answer: z.string().trim().min(1).max(4000),
-	keywords: optionalText(500),
-	isActive: z.boolean().default(true),
-	sortOrder: z.number().int().min(0).max(10_000).default(0),
+	question: z.string().trim().min(1).max(300).describe('The question as customers ask it, up to 300 characters'),
+	answer: z.string().trim().min(1).max(4000).describe('The approved answer the assistant may send, up to 4000 characters'),
+	keywords: optionalText(500).describe('Comma separated words that also match this entry, up to 500 characters; empty or omitted clears them'),
+	isActive: z.boolean().default(true).describe('Only active entries reach the assistant; defaults to true when omitted'),
+	sortOrder: z.number().int().min(0).max(10_000).default(0).describe('Lower numbers come first; defaults to 0 when omitted'),
 });
 export type TFaqBody = z.output<typeof faqBodySchema>;
 
 export const conversationListQuerySchema = z.object({
-	page: z.coerce.number().int().min(1).default(1),
-	limit: z.coerce.number().int().min(1).max(100).default(20),
-	status: z.enum(CONVERSATION_STATUSES).optional(),
-	search: z.string().trim().max(100).optional(),
+	page: z.coerce.number().int().min(1).default(1).describe('Page number, from 1'),
+	limit: z.coerce.number().int().min(1).max(100).default(20).describe('Rows per page, 1 to 100'),
+	status: z.enum(CONVERSATION_STATUSES).optional().describe('Only chats in this state: `assistant` (the assistant answers), `handoff` (with an admin), `closed`'),
+	search: z.string().trim().max(100).optional().describe('Part of the phone number or contact name (case-insensitive), up to 100 characters'),
 });
 export type TConversationListQuery = z.output<typeof conversationListQuerySchema>;
 
-export const replyBodySchema = z.object({ text: z.string().trim().min(1).max(4000) });
-export const idParamSchema = z.object({ id: z.uuid() });
+export const replyBodySchema = z.object({ text: z.string().trim().min(1).max(4000).describe('The text sent to the customer, up to 4000 characters') });
+export const idParamSchema = z.object({ id: z.uuid().describe('Record id (uuid)') });
 
 /** One inbound chat message as read from a WAHA `message` webhook. */
 export type TInboundMessage = {

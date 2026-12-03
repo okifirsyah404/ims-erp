@@ -9,11 +9,8 @@ import {
 } from '@drizzle/schemas/document.schema';
 import { z } from 'zod';
 
-const optionalText = (max: number) =>
-	z
-		.string()
-		.trim()
-		.max(max)
+const optionalText = (max: number, description?: string) =>
+	(description ? z.string().trim().max(max).describe(description) : z.string().trim().max(max))
 		.nullish()
 		.transform((value) => (value ? value : null));
 
@@ -21,10 +18,10 @@ const optionalText = (max: number) =>
 export const documentListQuerySchema = z.object({
 	page: z.coerce.number().int().min(1).default(1),
 	limit: z.coerce.number().int().min(1).max(100).default(20),
-	search: optionalText(200),
-	status: z.enum(DOCUMENT_STATUSES).nullish(),
-	documentType: optionalText(64),
-	organizationId: optionalText(64),
+	search: optionalText(200, 'Matches the code or the title'),
+	status: z.enum(DOCUMENT_STATUSES).nullish().describe('Only documents in this status'),
+	documentType: optionalText(64, 'Only documents of this code type, e.g. `QT`, `INV`'),
+	organizationId: optionalText(64, 'Only documents of this organization'),
 });
 
 /** Page settings plus the filters of the document registry listing. */
@@ -33,32 +30,32 @@ export type TDocumentPaginationRequest = z.output<typeof documentListQuerySchema
 /** Issue a document: the code is allocated by the numbering authority. */
 export const issueDocumentSchema = z.object({
 	/** The code the owning module allocated from its own series (ADR-0024 Q6). */
-	code: z.string().trim().min(1).max(40),
+	code: z.string().trim().min(1).max(40).describe('Code the owning module already allocated from its own series; the document module allocates nothing'),
 	/** Code type of that code (`QT`, `INV`, …), for grouping and search. */
-	documentType: z.enum(CODE_TYPES),
-	title: z.string().trim().min(1).max(500),
-	module: optionalText(64),
-	sourceType: optionalText(64),
-	sourceId: optionalText(128),
-	templateId: z.uuid().nullish(),
+	documentType: z.enum(CODE_TYPES).describe('Code type of the code, for grouping and search'),
+	title: z.string().trim().min(1).max(500).describe('Printed name of the document'),
+	module: optionalText(64, 'Owning module of the source row, e.g. `sales`'),
+	sourceType: optionalText(64, 'Source table discriminator, e.g. `quotation`'),
+	sourceId: optionalText(128, 'Id of the source row'),
+	templateId: z.uuid().nullish().describe('Template the document was made from'),
 	/** Omit for a company-wide document (ADR-0011 scope carve-out). */
-	organizationId: optionalText(64),
+	organizationId: optionalText(64, 'Owning organization; omit for a company-wide document'),
 	/** Business date (Asia/Jakarta); defaults to today. */
-	issuedOn: z.iso.date().nullish(),
+	issuedOn: z.iso.date().nullish().describe('Business date `YYYY-MM-DD` (Asia/Jakarta); defaults to today'),
 });
 
 export type TIssueDocumentInput = z.output<typeof issueDocumentSchema>;
 
 /** Create a reusable document template (a new version is a new row). */
 export const createDocumentTemplateSchema = z.object({
-	code: z.string().trim().min(1).max(32),
-	name: z.string().trim().min(1).max(200),
-	documentType: z.string().trim().min(1).max(64),
-	module: optionalText(64),
-	version: z.coerce.number().int().min(1).default(1),
-	contentTemplate: optionalText(20000),
-	numberingPattern: optionalText(100),
-	organizationId: optionalText(64),
+	code: z.string().trim().min(1).max(32).describe('Template code; unique per organization and version'),
+	name: z.string().trim().min(1).max(200).describe('Template name'),
+	documentType: z.string().trim().min(1).max(64).describe('Document type the template produces'),
+	module: optionalText(64, 'Module that uses the template'),
+	version: z.coerce.number().int().min(1).default(1).describe('Version number; a new version is a new row'),
+	contentTemplate: optionalText(20000, 'Template body'),
+	numberingPattern: optionalText(100, 'Display-only numbering pattern; the numbering authority is the code series'),
+	organizationId: optionalText(64, 'Owning organization; omit for a company-wide template'),
 });
 
 export type TCreateDocumentTemplateInput = z.output<typeof createDocumentTemplateSchema>;
@@ -115,7 +112,7 @@ export type TDocumentCodeType = CodeType;
 /** Create a public share link: the token is generated server-side. */
 export const createDocumentShareSchema = z.object({
 	/** Days until the link stops working; the cap is one year. */
-	expiresInDays: z.coerce.number().int().min(1).max(365).default(30),
+	expiresInDays: z.coerce.number().int().min(1).max(365).default(30).describe('Days until the link stops working (1-365)'),
 });
 
 export type TCreateDocumentShareInput = z.output<typeof createDocumentShareSchema>;

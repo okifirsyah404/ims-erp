@@ -88,16 +88,16 @@ const createCodeSchema = z.preprocess(
 
 export const createCompanySchema = z
 	.object({
-		code: createCodeSchema,
-		companyType: z.enum(['company', 'government', 'partner']).default('company'),
-		name: z.string().trim().min(1).max(200),
-		legalName: optionalText(200),
-		taxId: taxIdSchema,
-		email: emailSchema,
-		phone: phoneSchema,
-		website: optionalText(200),
-		status: z.enum(['active', 'inactive']).default('active'),
-		notes: optionalText(2000),
+		code: createCodeSchema.describe('Company code; empty or omitted, it is generated from the numbering series. Upper-cased, unique among live companies and people.'),
+		companyType: z.enum(['company', 'government', 'partner']).default('company').describe('Kind of company'),
+		name: z.string().trim().min(1).max(200).describe('Trade name'),
+		legalName: optionalText(200).describe('Registered legal name'),
+		taxId: taxIdSchema.describe('NPWP: formatting is stripped, 15 or 16 digits; one live company per NPWP'),
+		email: emailSchema.describe('Company email'),
+		phone: phoneSchema.describe('Phone, normalised to E.164 (`0812…` parses as Indonesian)'),
+		website: optionalText(200).describe('Website'),
+		status: z.enum(['active', 'inactive']).default('active').describe('`inactive` companies take no new documents'),
+		notes: optionalText(2000).describe('Internal notes'),
 	})
 	.strict();
 
@@ -110,8 +110,8 @@ export type TCreateCompanyInput = z.output<typeof createCompanySchema>;
 export const updateCompanySchema = createCompanySchema
 	.partial()
 	.extend({
-		code: codeSchema.optional(),
-		ownerCustomerId: z.uuid().nullish(),
+		code: codeSchema.optional().describe('New code; must be free among live companies and people'),
+		ownerCustomerId: z.uuid().nullish().describe('Moves ownership to this contact of the company, or `null` to clear it'),
 	})
 	.strict();
 
@@ -119,13 +119,13 @@ export const updateCompanySchema = createCompanySchema
 export type TUpdateCompanyInput = z.output<typeof updateCompanySchema>;
 
 export const companyListQuerySchema = z.object({
-	page: z.coerce.number().int().min(1).default(1),
-	limit: z.coerce.number().int().min(1).max(100).default(20),
-	search: z.string().trim().max(100).optional(),
-	status: z.enum(['active', 'inactive']).optional(),
-	companyType: z.enum(['company', 'government', 'partner']).optional(),
-	sort: sortSchema,
-	order: orderSchema,
+	page: z.coerce.number().int().min(1).default(1).describe('Page number, from 1'),
+	limit: z.coerce.number().int().min(1).max(100).default(20).describe('Rows per page, 1 to 100'),
+	search: z.string().trim().max(100).optional().describe('Matches code, name or legal name'),
+	status: z.enum(['active', 'inactive']).optional().describe('Only companies in this status'),
+	companyType: z.enum(['company', 'government', 'partner']).optional().describe('Only this kind of company'),
+	sort: sortSchema.describe('Sort column'),
+	order: orderSchema.describe('Sort direction'),
 });
 
 /** Parsed list query for customer companies. */
@@ -176,16 +176,16 @@ export type TCreateCustomerInput = z.output<typeof createCustomerSchema>;
 
 export const updateCustomerSchema = z
 	.object({
-		code: codeSchema.optional(),
-		companyId: z.uuid().nullish(),
-		isOwner: z.boolean().optional(),
-		name: z.string().trim().min(1).max(200).optional(),
-		position: optionalText(100).optional(),
+		code: codeSchema.optional().describe('New code; must be free among live companies and people'),
+		companyId: z.uuid().nullish().describe('Moves the person to this company (a contact); `null` makes them an individual'),
+		isOwner: z.boolean().optional().describe('Make this contact the owner of its company, or give ownership up'),
+		name: z.string().trim().min(1).max(200).optional().describe('Name; also written to the account'),
+		position: optionalText(100).optional().describe('Job title'),
 		/** Refused once the account email is verified (ERP-0114). */
-		email: accountEmailSchema.optional(),
-		phone: phoneSchema.optional(),
-		status: z.enum(['active', 'inactive']).optional(),
-		notes: optionalText(2000).optional(),
+		email: accountEmailSchema.optional().describe('Account email; refused once verified'),
+		phone: phoneSchema.optional().describe('Phone, normalised to E.164'),
+		status: z.enum(['active', 'inactive']).optional().describe('Prefer the activate and deactivate routes'),
+		notes: optionalText(2000).optional().describe('Internal notes'),
 	})
 	.strict();
 
@@ -193,14 +193,14 @@ export const updateCustomerSchema = z
 export type TUpdateCustomerInput = z.output<typeof updateCustomerSchema>;
 
 export const customerListQuerySchema = z.object({
-	page: z.coerce.number().int().min(1).default(1),
-	limit: z.coerce.number().int().min(1).max(100).default(20),
-	search: z.string().trim().max(100).optional(),
-	status: z.enum(['active', 'inactive']).optional(),
-	customerType: z.enum(['individual', 'contact']).optional(),
-	companyId: z.uuid().optional(),
-	sort: sortSchema,
-	order: orderSchema,
+	page: z.coerce.number().int().min(1).default(1).describe('Page number, from 1'),
+	limit: z.coerce.number().int().min(1).max(100).default(20).describe('Rows per page, 1 to 100'),
+	search: z.string().trim().max(100).optional().describe('Matches code, name or account email'),
+	status: z.enum(['active', 'inactive']).optional().describe('Only people in this status'),
+	customerType: z.enum(['individual', 'contact']).optional().describe('`individual` or `contact` of a company'),
+	companyId: z.uuid().optional().describe('Only contacts of this company'),
+	sort: sortSchema.describe('Sort column'),
+	order: orderSchema.describe('Sort direction'),
 });
 
 /** Parsed list query for customer people. */
@@ -213,19 +213,20 @@ export type TCustomerListQuery = z.output<typeof customerListQuerySchema>;
 /** Q10 address shape: only `village_id` is stored. */
 export const companyAddressSchema = z
 	.object({
-		kind: z.enum(['billing', 'shipping', 'service', 'site', 'other']).default('billing'),
-		label: optionalText(100),
-		contactName: optionalText(200),
-		contactPhone: phoneSchema,
-		addressLine: z.string().trim().min(1).max(500),
-		villageId: z.uuid().nullish().transform((value) => value ?? null),
+		kind: z.enum(['billing', 'shipping', 'service', 'site', 'other']).default('billing').describe('What the address is for'),
+		label: optionalText(100).describe('Short label, e.g. "Head office"'),
+		contactName: optionalText(200).describe('Contact at this address'),
+		contactPhone: phoneSchema.describe('Phone of that contact, normalised to E.164'),
+		addressLine: z.string().trim().min(1).max(500).describe('Street address'),
+		villageId: z.uuid().nullish().transform((value) => value ?? null).describe('Village (`location.villages`); the district, city and province follow from it'),
 		postalCode: z
 			.string()
 			.trim()
 			.regex(/^[0-9]{0,10}$/)
 			.nullish()
-			.transform((value) => (value ? value : null)),
-		isPrimary: z.boolean().default(false),
+			.transform((value) => (value ? value : null))
+			.describe('Postal code, digits only'),
+		isPrimary: z.boolean().default(false).describe('Marks the primary address'),
 	})
 	.strict();
 
@@ -243,17 +244,18 @@ export type TUpdateCompanyAddressInput = z.output<
 /** Address of a person. */
 export const customerAddressSchema = z
 	.object({
-		kind: z.enum(['residence', 'office', 'billing', 'other']).default('residence'),
-		label: optionalText(100),
-		addressLine: z.string().trim().min(1).max(500),
-		villageId: z.uuid().nullish().transform((value) => value ?? null),
+		kind: z.enum(['residence', 'office', 'billing', 'other']).default('residence').describe('What the address is for'),
+		label: optionalText(100).describe('Short label, e.g. "Home"'),
+		addressLine: z.string().trim().min(1).max(500).describe('Street address'),
+		villageId: z.uuid().nullish().transform((value) => value ?? null).describe('Village (`location.villages`); the district, city and province follow from it'),
 		postalCode: z
 			.string()
 			.trim()
 			.regex(/^[0-9]{0,10}$/)
 			.nullish()
-			.transform((value) => (value ? value : null)),
-		isPrimary: z.boolean().default(false),
+			.transform((value) => (value ? value : null))
+			.describe('Postal code, digits only'),
+		isPrimary: z.boolean().default(false).describe('Marks the primary address'),
 	})
 	.strict();
 
@@ -304,8 +306,8 @@ export type TPortalMemberInviteInput = z.output<
  * Params
  * ------------------------------------------------------------------------ */
 
-export const idParamSchema = z.object({ id: z.uuid() });
+export const idParamSchema = z.object({ id: z.uuid().describe('Company or person id') });
 export const addressParamSchema = z.object({
-	id: z.uuid(),
-	addressId: z.uuid(),
+	id: z.uuid().describe('Company or person id'),
+	addressId: z.uuid().describe('Address id'),
 });

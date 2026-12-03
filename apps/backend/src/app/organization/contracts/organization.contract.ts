@@ -45,13 +45,14 @@ export type TCreateOrganizationUser = z.infer<typeof createOrganizationUserSchem
 /** Body for creating an organization. `slug` must be kebab-case. */
 export const createOrganizationSchema = z
 	.object({
-		name: z.string().min(1).max(200),
+		name: z.string().min(1).max(200).describe('Display name'),
 		slug: z
 			.string()
 			.min(1)
 			.max(100)
-			.regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Lowercase alphanumeric and dashes'),
-		logo: z.string().url().max(2048).nullish(),
+			.regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Lowercase alphanumeric and dashes')
+			.describe('Unique kebab-case slug; cannot change later'),
+		logo: z.string().url().max(2048).nullish().describe('Logo URL'),
 		/**
 		 * Optional free-text description. Trimmed here so a whitespace-only
 		 * value becomes `null`; the DB column has no length limit, so the 2000
@@ -110,8 +111,8 @@ export type TCreateOrganizationResult = {
  */
 export const updateOrganizationSchema = z
 	.object({
-		name: z.string().min(1).max(200).optional(),
-		logo: z.string().url().max(2048).nullish(),
+		name: z.string().min(1).max(200).optional().describe('New display name'),
+		logo: z.string().url().max(2048).nullish().describe('Logo URL'),
 		/** Trimmed; an empty string clears the description (`null`). */
 		description: z
 			.string()
@@ -119,7 +120,7 @@ export const updateOrganizationSchema = z
 			.max(2000)
 			.transform((value) => (value.length > 0 ? value : null))
 			.nullish(),
-		metadata: z.record(z.string(), z.unknown()).nullish(),
+		metadata: z.record(z.string(), z.unknown()).nullish().describe('Free-form metadata object'),
 	})
 	.refine(
 		(v) =>
@@ -137,19 +138,20 @@ export type TUpdateOrganization = z.infer<typeof updateOrganizationSchema>;
  * arrives as a query parameter; it is transformed to a real boolean.
  */
 export const organizationQuerySchema = z.object({
-	page: z.coerce.number().int().min(1).default(1),
-	limit: z.coerce.number().int().min(1).max(100).default(20),
+	page: z.coerce.number().int().min(1).default(1).describe('Page number, from 1'),
+	limit: z.coerce.number().int().min(1).max(100).default(20).describe('Rows per page, at most 100'),
 	includeDeleted: z
 		.enum(['true', 'false'])
 		.transform((value) => value === 'true')
-		.optional(),
+		.optional()
+		.describe('`true` also lists soft-deleted organizations; default `false`'),
 });
 /** Parsed {@link organizationQuerySchema}. */
 export type TOrganizationQuery = z.infer<typeof organizationQuerySchema>;
 
 /** Path parameters identifying an organization by id. */
 export const organizationIdParamsSchema = z.object({
-	organizationId: z.string().min(1),
+	organizationId: z.string().min(1).describe('Organization id'),
 });
 
 /**
@@ -158,33 +160,33 @@ export const organizationIdParamsSchema = z.object({
  * `userId` filter that returns only that user's membership (M12-14).
  */
 export const memberQuerySchema = z.object({
-	page: z.coerce.number().int().min(1).default(1),
-	limit: z.coerce.number().int().min(1).max(100).default(20),
-	role: memberRoleSchema.optional(),
-	userId: z.string().min(1).max(64).optional(),
+	page: z.coerce.number().int().min(1).default(1).describe('Page number, from 1'),
+	limit: z.coerce.number().int().min(1).max(100).default(20).describe('Rows per page, at most 100'),
+	role: memberRoleSchema.optional().describe('Only members whose role list contains this role'),
+	userId: z.string().min(1).max(64).optional().describe('Only the membership of this user (at most one row)'),
 });
 /** Parsed {@link memberQuerySchema}. */
 export type TMemberQuery = z.infer<typeof memberQuerySchema>;
 
 /** Body for adding a member to an organization. */
 export const addMemberSchema = z.object({
-	userId: z.string().min(1),
-	roles: memberRolesSchema,
+	userId: z.string().min(1).describe('Id of the existing user to add'),
+	roles: memberRolesSchema.describe('Roles to grant. `member` is always added; the caller may grant only the roles of their own tier (`owner` only when the caller is an owner, `hr` only when the caller is an owner or application admin)'),
 });
 /** Parsed {@link addMemberSchema}. */
 export type TAddMember = z.infer<typeof addMemberSchema>;
 
 /** Body for changing a member's roles (full comma-joined overwrite). */
 export const updateMemberRoleSchema = z.object({
-	roles: memberRolesSchema,
+	roles: memberRolesSchema.describe('The complete new role list (replaces the old one). `member` is always kept. A role the member already holds may be left in place; a new role must be within the caller\'s tier'),
 });
 /** Parsed {@link updateMemberRoleSchema}. */
 export type TUpdateMemberRole = z.infer<typeof updateMemberRoleSchema>;
 
 /** Path parameters identifying one member within an organization. */
 export const memberIdParamsSchema = z.object({
-	organizationId: z.string().min(1),
-	memberId: z.string().min(1),
+	organizationId: z.string().min(1).describe('Organization id'),
+	memberId: z.string().min(1).describe('Member id (the `id` of a member row, not the user id)'),
 });
 
 /** Member row joined with the user's identity fields for display. */

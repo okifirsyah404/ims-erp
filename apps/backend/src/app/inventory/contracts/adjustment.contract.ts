@@ -37,15 +37,15 @@ export const countedQuantitySchema = z.coerce
  * difference, so a client never states which way stock moves.
  */
 export const adjustmentLineSchema = z.object({
-	productId: z.uuid(),
-	binId: z.uuid().nullable().optional(),
-	quantityAfter: countedQuantitySchema,
+	productId: z.uuid().describe('Product counted; it may appear once per storage'),
+	binId: z.uuid().nullable().optional().describe('Storage inside the warehouse'),
+	quantityAfter: countedQuantitySchema.describe('Counted total the stock should become (0 or more); not a delta'),
 	/**
 	 * Cost an increase enters stock at, IDR minor units (opening stock,
 	 * ADR-0011 §6). Absent = the current moving average.
 	 */
-	unitCost: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER).nullable().optional(),
-	note: z.string().max(1000).nullable().optional(),
+	unitCost: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER).nullable().optional().describe('Cost an increase enters stock at, IDR minor units; null = the current average. Dropped unless the caller holds `product:read_cost`'),
+	note: z.string().max(1000).nullable().optional().describe('Note on the line'),
 });
 
 /**
@@ -56,16 +56,16 @@ export const adjustmentLineSchema = z.object({
  * and posted while doing nothing, which would be an audit dead end.
  */
 export const createAdjustmentSchema = z.object({
-	warehouseId: z.uuid(),
-	adjustmentType: z.enum(ADJUSTMENT_TYPES),
-	reasonCode: z.string().max(64).nullable().optional(),
+	warehouseId: z.uuid().describe("Warehouse whose stock is adjusted; it must be linked to the caller's organization (application admins are exempt)"),
+	adjustmentType: z.enum(ADJUSTMENT_TYPES).describe('`increase`, `decrease` or `recount`'),
+	reasonCode: z.string().max(64).nullable().optional().describe('Why the adjustment is made'),
 	notes: z.string().max(2000).nullable().optional(),
-	lines: z.array(adjustmentLineSchema).min(1),
+	lines: z.array(adjustmentLineSchema).min(1).describe('At least one line'),
 });
 
 /** Body for replacing a draft's lines. */
 export const setAdjustmentLinesSchema = z.object({
-	lines: z.array(adjustmentLineSchema).min(1),
+	lines: z.array(adjustmentLineSchema).min(1).describe('The new, complete set of lines (at least one)'),
 });
 
 /**
@@ -74,20 +74,20 @@ export const setAdjustmentLinesSchema = z.object({
  * are kept; blanks take the balance's average cost.
  */
 export const approveAdjustmentSchema = z.object({
-	costs: z.record(z.uuid(), z.number().int().positive()).optional(),
+	costs: z.record(z.uuid(), z.number().int().positive()).optional().describe("Unit cost in IDR minor units by line id, for lines that add stock. Only used when the approver holds `product:read_cost`; blanks take the balance's average cost"),
 });
 
 /** Body of reject: the reason is required (FU8). */
 export const rejectAdjustmentSchema = z.object({
-	reason: z.string().trim().min(1).max(1000),
+	reason: z.string().trim().min(1).max(1000).describe('Why it is rejected; shown on the document'),
 });
 
 /** List filter for adjustment documents. */
 export const adjustmentListQuerySchema = inventoryPaginationSchema.extend({
-	warehouseId: z.uuid().optional(),
-	status: z.enum(ADJUSTMENT_STATUSES).optional(),
-	adjustmentType: z.enum(ADJUSTMENT_TYPES).optional(),
-	search: z.string().min(1).optional(),
+	warehouseId: z.uuid().optional().describe('Only adjustments of this warehouse'),
+	status: z.enum(ADJUSTMENT_STATUSES).optional().describe('Only this status'),
+	adjustmentType: z.enum(ADJUSTMENT_TYPES).optional().describe('Only this type'),
+	search: z.string().min(1).optional().describe('Text search over the document'),
 });
 
 /** Request types inferred from the schemas above. */

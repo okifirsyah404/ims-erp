@@ -66,6 +66,7 @@ export class WebhookController {
 			{
 				parse: 'text',
 				detail: {
+					summary: 'Receive a provider notification',
 					description:
 						'Verified provider notification (`provider` = xendit, singapay or whatsapp); a replay is acknowledged without a second effect',
 					...requestBodyDoc(providerPayloadSchema),

@@ -24,6 +24,7 @@ import { container } from 'tsyringe';
 import { appRoleGrants, type AppRoleName, type ErpPermissionRequest, parseRoleList } from '@ims-erp/common';
 import { auth } from '@providers/better-auth/auth';
 import { hasAppRole } from '@providers/better-auth/ac/admin-ac';
+import { staffAccessDoc } from '@http/openapi';
 import { type ApiKey, translateForRequest } from '@providers/i18n/translator';
 import {
 	INVESTOR_PORTAL_RESOLVER_TOKEN,
@@ -142,6 +143,16 @@ export function investorPortalGuard(deps: TInvestorPortalGuardDeps = {}) {
 		})
 		.macro({
 			investorPortal: (options: TInvestorPortalMacroOptions = {}) => ({
+				// OpenAPI: the session of an investor account; the investor is found by user, no organization header.
+				detail: staffAccessDoc({
+					// `{ investor_portal: ['read_deposit'] }` is published as `investor_portal:read_deposit`.
+					permissions: Object.entries(options.permission ?? {}).flatMap(([resource, actions]) =>
+						(actions ?? []).map((action) => `${resource}:${action}`),
+					),
+					organization: false,
+					forbidden:
+						'The account is not an investor, its investor record is not active (`investor.portal.inactive`), or its app role lacks the permission this route needs (`investor.portal.forbidden`)',
+				}),
 				resolve: async (context: Context): Promise<{ investor: InvestorPortalContext }> => ({
 					investor: await resolveInvestorPortal(context.request.headers, options, {
 						getSession,

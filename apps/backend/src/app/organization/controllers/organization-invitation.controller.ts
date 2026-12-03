@@ -19,12 +19,47 @@ import {
 } from '../../user/constants/di';
 import type { IInvitationEmployeePort } from '../../user/contracts/invitation-employee.port';
 import { RoleNotAssignableError } from '../../user/errors/invitation.errors';
+import { type AssertDoc, type DocFits, routeDoc } from '@http/openapi';
+import {
+	invitationRecordSchema,
+	inviteResponseSchema,
+} from '../../user/contracts/invitation-response.contract';
+import type { TInvitationEmployeeResult } from '../../user/contracts/invitation-employee.port';
 import {
 	createOrgInvitationSchema,
 	orgInvitationListParamsSchema,
 	orgInvitationParamsSchema,
 	orgInvitationQuerySchema,
+	orgInvitationTemplateQuerySchema,
 } from '../contracts/organization-invitation.contract';
+import { organizationEmptySchema } from '../contracts/organization-response.contract';
+
+/** What the HR adapter returns for one invited person (the employee shape is HR's, open here). */
+type TInvitedPerson = TInvitationEmployeeResult<Record<string, unknown>> & { ok: true };
+
+/** Drift guards: the documented `data` schemas must equal what the services return. */
+export type TOrganizationInvitationDocs = [
+	AssertDoc<DocFits<Awaited<ReturnType<InvitationService['list']>>['data'][number], typeof invitationRecordSchema>>,
+	AssertDoc<
+		DocFits<
+			| TInvitedPerson
+			| {
+					results: TInvitationEmployeeResult<Record<string, unknown>>[];
+					succeeded: number;
+					failed: number;
+			  },
+			typeof inviteResponseSchema
+		>
+	>,
+];
+
+/** The path organization is not the caller's selected one. */
+const INVITATION_PATH_403 =
+	'The path organization differs from the selected organization (the caller is not an application admin)';
+
+/** A foreign organization's invitation answers 404 like a missing one. */
+const INVITATION_NOT_FOUND =
+	'The invitation does not exist, is deleted, or belongs to another organization (`invitation.notFound`)';
 
 /** Audit actor from the guard-resolved session (never client input). */
 function actorFrom(erp: ErpContext, request: Request): TActor {
@@ -111,7 +146,22 @@ export class OrganizationInvitationController {
 					});
 					return okPaginated(result);
 				},
-				{ erp: { permission: ['member:read'] } },
+				{
+					erp: { permission: ['member:read'] },
+					detail: routeDoc({
+						summary: 'List the invitations of an organization',
+						description:
+							'Lists the invitations of the organization in the path (not deleted), pending ones first, then the others newest first. Filter by `status` and a partial `email`. The path organization must be the caller\'s selected organization (`x-organization-id`); an application admin may list any organization.',
+						permission: ['member:read'],
+						params: orgInvitationListParamsSchema,
+						query: orgInvitationQuerySchema,
+						response: invitationRecordSchema,
+						paginated: true,
+						errors: {
+							403: 'The path organization differs from the selected organization (the caller is not an application admin)',
+						},
+					}),
+				},
 			)
 			.post(
 				'/:organizationId/invitations',
@@ -150,7 +200,24 @@ export class OrganizationInvitationController {
 					);
 					return created(result);
 				},
-				{ erp: { permission: ['invitation:create'] } },
+				{
+					erp: { permission: ['invitation:create'] },
+					detail: routeDoc({
+						summary: 'Invite one or more people into an organization',
+						description:
+							'Invites a person (object body) or up to 100 (array body) into the organization in the path and creates their employee record in the same step (through the HR module). The organization always comes from the path, never the body. For each invitee a pending account is created (or reused) and an email with a single-use link valid 3 days is queued; the invitee finishes on `POST /invitations/claim/{token}`. A pending invitation of the same organization and email is reused with a new token (`overwritten: true`). Roles come from the closed ERP role enum and `member` is always added. The whole request is rejected when any row asks for a role the caller may not hand out: `owner` is never invitable, and `hr` only by an owner or an application admin. The path organization must be the caller\'s selected organization unless the caller is an application admin. For an array body the answer is 201 even when some rows failed: read `results[]` (`ok: false` rows carry the reason).',
+						permission: ['invitation:create'],
+						params: orgInvitationListParamsSchema,
+						body: createOrgInvitationSchema,
+						response: inviteResponseSchema,
+						status: 201,
+						errors: {
+							403: 'The path organization differs from the selected organization, or a requested role is not assignable by the caller (`invitation.roleNotAssignable`)',
+							409: 'A live account already holds the email, or another organization or an investor invitation already has a pending invitation for it (`invitation.pendingExists`). Single body only: in a bulk body the row is reported in `results`',
+							422: 'The payload is invalid for the invitation pipeline (`invitation.invalidPayload`, `invitation.bulkLimited`). Single body only for per-row causes',
+						},
+					}),
+				},
 			)
 			.get(
 				'/template',
@@ -161,7 +228,24 @@ export class OrganizationInvitationController {
 					set.headers['content-disposition'] = `attachment; filename="${file.fileName}"`;
 					return file.body;
 				},
-				{ erp: { permission: ['member:read'] } },
+				{
+					erp: { permission: ['member:read'] },
+					detail: routeDoc({
+						summary: 'Download the bulk-invite template',
+						description:
+							'Returns a sample file with the header row and example rows for bulk invitations. The file is an attachment named `invitation-template.xlsx` or `invitation-template.csv`. Not bound to an organization: the path is `/organizations/template`.',
+						permission: ['member:read'],
+						query: orgInvitationTemplateQuerySchema,
+						response: {
+							raw: {
+								status: 200,
+								description: 'The template file',
+								contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+							},
+						},
+						errors: [],
+					}),
+				},
 			)
 			.post(
 				'/:organizationId/invitations/:invitationId/resend',
@@ -176,7 +260,22 @@ export class OrganizationInvitationController {
 					);
 					return ok(null);
 				},
-				{ erp: { permission: ['invitation:create'] } },
+				{
+					erp: { permission: ['invitation:create'] },
+					detail: routeDoc({
+						summary: 'Resend an invitation',
+						description:
+							'Sends the invitation again: a new token replaces the old one on the same row (the old link stops working) and the 3-day window restarts. Only a pending invitation of this organization can be resent. Audited as `invitation.resent`. Answers 200 with `data: null`.',
+						permission: ['invitation:create'],
+						params: orgInvitationParamsSchema,
+						response: organizationEmptySchema,
+						errors: {
+							403: INVITATION_PATH_403,
+							404: INVITATION_NOT_FOUND,
+							409: 'The invitation is not pending (`invitation.notPending`)',
+						},
+					}),
+				},
 			)
 			.post(
 				'/:organizationId/invitations/:invitationId/cancel',
@@ -191,7 +290,22 @@ export class OrganizationInvitationController {
 					);
 					return ok(null);
 				},
-				{ erp: { permission: ['invitation:cancel'] } },
+				{
+					erp: { permission: ['invitation:cancel'] },
+					detail: routeDoc({
+						summary: 'Cancel an invitation',
+						description:
+							'Moves a pending invitation of this organization to `cancelled`; its link stops working. Terminal states are final. Audited as `invitation.cancelled`. Answers 200 with `data: null`.',
+						permission: ['invitation:cancel'],
+						params: orgInvitationParamsSchema,
+						response: organizationEmptySchema,
+						errors: {
+							403: INVITATION_PATH_403,
+							404: INVITATION_NOT_FOUND,
+							409: 'The invitation is not pending (`invitation.notPending`)',
+						},
+					}),
+				},
 			)
 			.delete(
 				'/:organizationId/invitations/:invitationId',
@@ -206,7 +320,22 @@ export class OrganizationInvitationController {
 					);
 					return ok(null);
 				},
-				{ erp: { permission: ['invitation:cancel'] } },
+				{
+					erp: { permission: ['invitation:cancel'] },
+					detail: routeDoc({
+						summary: 'Delete a pending invitation',
+						description:
+							'Fixes a wrong-email invitation: soft-deletes the invitation and its pre-created pending account. Only while the invitation is pending; after it was claimed, deactivate the user instead. Audited as `invitation.deleted`. Answers 200 with `data: null`.',
+						permission: ['invitation:cancel'],
+						params: orgInvitationParamsSchema,
+						response: organizationEmptySchema,
+						errors: {
+							403: INVITATION_PATH_403,
+							404: INVITATION_NOT_FOUND,
+							409: 'The invitation is not pending: a claimed invitation cannot be deleted (`invitation.claimed`)',
+						},
+					}),
+				},
 			);
 	}
 }

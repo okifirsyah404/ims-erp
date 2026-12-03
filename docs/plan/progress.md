@@ -12,6 +12,402 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-03 - Sync with main: ERP-0260 renumbered, tax payments and tax credit routes documented (ERP-0260)
+
+**Scope.** `origin/main` moved by three commits while the OpenAPI branch was open
+(#268 M10-9 Coretax bukti potong per bill, #269 browser UAT fixes, #266
+dependency bumps). Merged into `feat/openapi-docs` (merge commit, the 28 branch
+commits are kept). Gate 1: `docs/database/` is main's (ERP-0257..0259 changed
+`tax`); this change adds none.
+
+**ID clash.** Main used ERP-0257 (M10-9), ERP-0258 (M09-17 + M10-13) and
+ERP-0259 (M10-11) while this task was ERP-0257: renumbered to **ERP-0260**
+(backlog row, `features.md` section, `uat/ERP-0260.md` with findings
+ERP-0260-F1..F9, the progress entries, `api-conventions.md`). The commit
+messages of the branch still say ERP-0257 (history is not rewritten); in code,
+"ERP-0257" means main's M10-9.
+
+**Conflicts.**
+- `tax.contract.ts`: kept the documented fields and added main's
+  `referenceDocumentType|Number|Date`, `withholdingSlipNumber` and the
+  `direction` filter with descriptions.
+- `receivables.controller.ts`: `POST /finance/tax/payments` no longer takes
+  `role` + `taxCode` but `taxRecordId` (a deposit against a period recap),
+  `TAX_PAYMENT_ROLES` is gone, and its response is now the cash movement plus
+  `taxPayment`: rewritten from the service (`TaxLedgerService.payTax`,
+  `ExportedTaxService.recordPayment`). New route
+  `POST /finance/tax/payments/{id}/reverse` (`cash_bank:reverse`) documented
+  with its errors (`taxPaymentNotFound`, `taxPaymentAlreadyReversed`, the
+  cash movement's reversal errors, reason 10-500 characters).
+- `backlog.md`, `progress.md`: both sides kept; the stale copies of ERP-0244
+  and ERP-0246 (merge-base versions) dropped in favour of main's.
+
+**Routes already documented whose behaviour main changed (descriptions, errors and
+schemas updated, each checked in the service):**
+- Tax recap: `paid`, `remaining`, `paymentStatus`, `payments[]`, `taxCode`,
+  `taxKind`, `totalPaid`, `totalRemaining` (new `TaxRecapPayment` schema).
+- Withholdings: `referenceDocument*`, `direction` (`withheld_by_us` or
+  `withheld_from_us`, the customer's PPh 23 credit); create/patch/transition/
+  list/Coretax routes mention it. New 409s:
+  `accounting.withholdingCreditNotExportable` (Coretax data of a credit row),
+  `accounting.withholdingCreditAmountLocked` (tax amount of a credit row), and a
+  credit row cannot move to `paid`. The bupot export only carries
+  `withheld_by_us` rows and prints the reference document.
+- Receipt create and reverse: the customer's bukti potong is recorded in Tax as
+  our credit in the same transaction and reversed with the receipt.
+- Payment execute: one bukti potong per allocated bill (DPP without VAT,
+  supplier NPWP, the bill as `CommercialInvoice`); one record over the whole
+  amount with the payment as `PaymentProof` when no bill is allocated.
+
+**Commands and outcomes** (`apps/backend`, after `bun install --frozen-lockfile`):
+- `bunx tsc --noEmit`: clean (two drift guards of the tax controller failed
+  first: the withholding row and the recap; fixed in the response contract).
+- `bun test --timeout 180000`: **2258 pass, 0 fail**, 175 files (main added
+  50 tests); OpenAPI tests (coverage, completeness, docs, components): 24 pass.
+- `bunx oxlint`: exit 0. `bun docs/architecture/gen-role-permission.ts`: 944
+  routes (main's new reverse route), same content as the merged file.
+
+**Open.** Not browser-viewed again after the merge. The handler findings of the
+2026-12-03 entries below still stand; none of them is touched by main.
+
+## 2026-12-03 - OpenAPI documentation phases 16-23: organization, company, location, document, notification, audit, automation, investor, webhook and close-out (ERP-0260)
+
+**Scope.** Last phases of ERP-0260 (entries below). Phases 16 organization, 17
+company, 18 location, 19 document, 20 notification + audit, 21 automation, 22a
+investor admin + profit sharing, 22b investor portal; phase 23 close-out:
+webhook, tags, shared schemas for phases 1-5, completeness gate, browser
+check. Gate 1: `docs/database/` unchanged (documentation only). Gate 2: the
+answers of the 2026-12-02 entry stand.
+
+**What changed.**
+- Modules (routes): organization 20, company 14 (company 7, letterhead 7),
+  location 10 (public), document 34, notification 4, audit 2, automation 15,
+  investor admin 45 (22 + 23), investor portal 12. Same shape as before:
+  `contracts/*-response.contract.ts`, drift guards, entity ids under their own
+  prefix, per-route errors read from the services. Six subagents under the
+  shared brief, re-verified here (handler-path diff: one schema renamed, same
+  enum).
+- Guard `investorPortal` now publishes credential, headers, 401/403 and
+  `x-required-permissions` (`investor_portal:read_deposit`, ...); a guard that
+  acts without an organization marks `x-organization-scoped: false`, and the
+  coverage test only demands the organization header where it applies. Every
+  guard macro now contributes (`erp`, `erpSession`, `adminOrErp`, `warehouse`,
+  `employeePortal`, `investorPortal`); `portal` (customer) stays external.
+- Tags: seven duplicates unified (`Accounting` -> `Finance`, `Sale` -> `Sales`,
+  `Project` -> `Projects`, `User Management` and `Invitations` -> `Users`,
+  `Catalog` -> `Product`, `WhatsApp` -> `Automation`; 18 controllers). New
+  `src/http/openapi-tags.ts` lists 29 described tags in 6 sidebar groups
+  (`x-tagGroups`); a test fails on a tag that is not listed.
+- Shared schemas for phases 1-5: payment 3 ids, tax 6, sale 26, procurement 15
+  (only `.meta({ id })` added, drift guards unchanged).
+- zod's `-2^53+1 ... 2^53-1` bounds on every `.int()` are no longer published
+  (the API reference showed `"status": -9007199254740991` as the example).
+- `webhook` joined the coverage test (summary added); completeness gate
+  `test/unit/openapi-completeness.test.ts`: every controller file under
+  `src/app` must be mounted by a module of `test/unit/openapi-modules/`, and
+  every module file must be in the index (30 modules). A new controller cannot
+  ship undocumented.
+- Browser check of the generated reference: all 30 modules mounted with empty
+  service doubles behind the real `/docs` plugin, opened in the in-app browser
+  (Scalar): 6 groups in the sidebar, "Auth Required", description with the
+  permission, path parameters, `Accept-Language` / `x-organization-id` headers,
+  request body with field descriptions, response tabs and example, no console
+  error; two operations read in full (`POST /payments/{id}/execute`,
+  `POST /payments`). Not the real app (it needs Postgres and Better Auth).
+
+**Commands and outcomes** (`apps/backend`):
+- `bunx tsc --noEmit`: clean.
+- `bun test --timeout 180000`: **2208 pass, 0 fail**, 173 files.
+- `bunx oxlint`: exit 0.
+- Size over all 30 modules: 927 operations, 735 paths = 4,070,690 bytes
+  (354,537 gzip), 280 shared schemas, 29 tags, 6 groups, every operation has a
+  summary, no plumbing key leaks.
+
+**Handler findings, NOT fixed (each needs its own task):**
+- **Tenant isolation (most serious).** `OrganizationController` (members,
+  update, delete, restore, images) does not compare the path `organizationId`
+  with the guard's organization (only the invitation controller does) and
+  `addMember` calls Better Auth without the caller's headers: a holder of
+  `member:create` in organization A may be able to add members to B (not
+  verified whether `erpGuard` already rules it out). The document registry
+  routes filter by organization only when the optional `organizationId` query
+  is sent and resolve `GET /documents/{id}` and the file routes by id alone.
+  The audit list/export is not scoped (without `organizationId` it returns
+  every organization's entries plus system entries, with actor email, IP and
+  user agent; owner only, `audit_log:read`).
+- **Ownership.** `GET /documents/me/documents/{id}/files/{fileId}/download`
+  checks only that the document and file exist: any employee who knows the ids
+  gets a download URL.
+- **Real bug.** `SignatureService.documentSection` maps requests with an async
+  `requestView` and no `Promise.all`, so `GET /documents/{id}/signatures`
+  serialises every request as `{}`. This is the one route whose `/docs` shows
+  the intended shape (`TDocumentSignatureSection`), not what is sent today.
+- **Leaks.** Organization detail/update return the raw `logo` key (list returns
+  a URL); automation outbox rows return `payload` (customer contact data).
+- **Behaviour.** A Better Auth 403 that does not mention "owner" is reported
+  as `MemberNotFoundError` (404); `OrganizationAlreadyDeletedError` is never
+  thrown; `warehousesCount` / `projectCount` of the list are always 0;
+  `PUT /automation/faq/{id}` is a full replace (omitted fields reset, a partial
+  update reactivates an entry); failed WhatsApp sends and outbox retries answer
+  200; `PATCH /notifications/{id}/read` restamps `readAt` and republishes the
+  realtime event on an already-read row; a reply on a closed chat moves it to
+  `handoff`; location `:id` routes never parse the id; `storeDocumentImage`
+  always raises the 2 MB message (letterheads allow 5 MB); investor portal:
+  `POST /me/funds` checks `request_deposit|request_withdrawal` inside the
+  handler (after the form is parsed), `cancel` needs `read_deposit`;
+  `POST /agreements/:id/activate` always audits as self-approval; `reject` of a
+  fund does not check the investor is active; `DELETE /investors/:id/invitation`
+  answers 404 for two reasons.
+- **Documentation gaps.** Two-sided drift is unguarded only where noted: the
+  `employee` object of an invitation and the management pack
+  `profitAndLoss`/`balanceSheet` are open records; shared contracts without
+  `.describe()` (`createCustomerSchema`, `hr-records`, `lead`, `warehouse`,
+  `ledger`, `pagination`); `InvestorInvitation.status` is typed `string`.
+  Not accepted by a reviewer.
+- Follow-ups worth their own tasks: serve every stored file as a presigned URL
+  (raw keys leak in expense items, project evidence/costs, site visits, work
+  reports, employee rows, organization logo); tenant checks listed above;
+  project the invitation `tokenHash` out; fix `documentSection`.
+
+## 2026-12-03 - OpenAPI documentation phases 11-15: customer, project, ticket, human-resource, user (ERP-0260)
+
+**Scope.** Continuation of ERP-0260 (entries below). Phases 11 customer,
+12a project core, 12b project licensing/leads/external APIs, 13 ticket, 14a HR
+personnel, 14b HR payroll, 15 user. Gate 1: `docs/database/` unchanged
+(documentation only). Gate 2: the answers of the 2026-12-02 entry stand.
+
+**What changed.**
+- Modules (routes): customer 27 (+ the two external portal controllers, only
+  summaries added), project core 43, project licensing 38 (6 external routes
+  only got summaries), ticket 12, HR personnel 51, HR payroll 36, user 22 (3
+  public routes without credential). Each has `contracts/*-response.contract.ts`,
+  drift guards, entity ids under its own prefix, `.describe()` on request
+  fields where the contract file is not shared, and per-route errors read from
+  the services. Seven parallel subagents under the shared brief, re-verified
+  here.
+- `routeDoc({ upload: { optional: true } })`: the file field is not required
+  (project cost receipt). Test added.
+- Handler-path diffs reviewed: the schemas hoisted out of handlers (`openDeals`
+  and `bastList` queries, the payslip id param, the username-availability
+  query, local `{ id }` params in HR) are the same validation as the inline
+  ones they replace.
+- Size: 768 operations from 20 modules = 3,685,453 bytes (309,118 gzip), 183
+  shared schemas, all with a summary, built in ~1.6 s.
+- Modules in the coverage test: 20 (`test/unit/openapi-modules/`).
+
+**Commands and outcomes** (`apps/backend`):
+- `bunx tsc --noEmit`: clean (drift guards included).
+- `bun test --timeout 180000`: **2204 pass, 0 fail**, 172 files.
+- OpenAPI tests (coverage over 20 modules, docs, components): 20 pass.
+- `bunx oxlint`: exit 0.
+
+**Handler findings, NOT fixed (each needs its own task):**
+- **Security.** `POST/GET /admin/invitations` return the whole
+  `auth.user_invitations` row including `tokenHash` (`select()` without
+  columns). `GET /human-resources/employees/picker` takes `organizationIds`
+  from the query and never checks them against the caller's memberships (any
+  `employee:read` holder can list id, code and name of employees of any
+  organization). `PATCH /users/{userId}` writes `image` as a raw storage key.
+  `GET /users/me` returns `banReason`, `banExpires`, `claimedAt`.
+  `paginateForProject` (site attendance) does not filter by organization (it
+  relies on the PIC check before it); site-attendance check-out does not check
+  the caller is still on the project.
+- **Raw storage keys returned to clients** (now seen in four modules): project
+  evidence and costs (`storageKey`, `receiptStorageKey`), every site-visit view
+  (`selfieKey`), work-report photos (`storageKey`, also on the employee
+  portal), employee rows (`photoObjectKey`), expense claim items (previous
+  entry). One cross-module task should serve all files as presigned URLs.
+- **Correctness.** `GET /tickets/technicians` reads only the first 100
+  organization members. `GET /admin/invitations` hard-codes page 1, limit 50
+  (no way to reach more). A username clash is answered as 409
+  `user.emailInUse` on `email`. A taken employee code is answered with
+  `EmployeeEmailTakenError` ("login email"). `placement` filter of the employee
+  list is accepted and ignored. `GET /me/attendance` uses `okPaginated` but
+  returns every row. `reopen` of a ticket keeps `resolution` and `serviceCost`.
+  Unknown licence application id lists keys as an empty 200. Customer photo
+  errors: 415 and 413 share one i18n key; `VillageNotFoundError` is never
+  thrown; an unknown `companyId` on a person patch answers `customerNotFound`.
+- **Permission shapes to confirm.** Work-report review needs only
+  `employee:read` and the service refuses non-owners with 403; `rejectLeave`
+  checks self-decision before status (403 instead of 422); ticket `assign` and
+  `close` do not require the assignee; update/archive of a foreign employee is
+  404 or 403 depending on company-level vs other organization.
+- **Dead code.** `TicketNotBillableError` (never thrown), unreachable
+  `LeadAssignForbiddenError` 403 and `ReportPeriodInvalidError`.
+- **Documentation gaps.** `createCustomerSchema` (shared with leads),
+  `hr-records.contract.ts` (leave, task and portal share it), `lead.contract`
+  and the portal sign-up schemas have no `.describe()`; the HR portal repeats
+  leave/overtime/task/work-report/freelance shapes under `HrPortal*` ids;
+  `GET /projects/me/staff` is documented with the admin shape although the
+  service type is narrower; the `employee` object of an invitation is an open
+  record. Status columns typed with `$type<...>` are unions in TS: use
+  `z.enum(...)`, not `docEnum` (it fails the drift guard both ways).
+  Not browser-reviewed; not accepted by a reviewer.
+- Next: phases 16 organization, 17 company, 18 location, 19 document, 20
+  notification + audit, 21 automation, 22 investor, 23 close-out.
+
+## 2026-12-03 - OpenAPI documentation phases 6a-10c: inventory, warehouse, product, supplier, finance (ERP-0260)
+
+**Scope.** Continuation of the 2026-12-02 entry below (same task, ERP-0260).
+Phases 6a/6b inventory (stock, items), 7 warehouse, 8 product, 9 supplier,
+10a/10b/10c finance (ledger, receivables, assets/setup/reports). Gate 1:
+`docs/database/` unchanged (documentation only; `docs.dbml` not edited). Gate 2:
+the grill answers of the 2026-12-02 entry stand (all routes, per module,
+zod + `DocFits`, English).
+
+**What changed.**
+- Size fix before the large modules: a schema with `.meta({ id })` is published
+  once in `components.schemas` and referenced by `$ref` (`componentSchemas()`,
+  merged in `finalizeOpenApi`); one id for two shapes throws at startup.
+  Every new module registers entity ids under its own prefix. Result: 476
+  operations = 2,451,204 bytes (~5.1 KB each, was ~7 KB), 86 shared schemas
+  (163,809 bytes); built in ~5 s. The five phase 1-5 modules still inline their
+  rows (not retrofitted).
+- Guards: the `warehouse` and `employeePortal` macros now publish the session
+  credential, headers and 401/403 (`staffAccessDoc({ forbidden })` carries each
+  guard's own 403 meaning). `mergeGuardResponses` now appends the guard's text
+  ("Otherwise: ...") to a route's own 403.
+- `routeDoc({ multipart: { filesField, filesDescription, only } })`: a form-only
+  body (JSON as text in `payload` with `contentSchema`, one `receipt_<n>` file
+  per row); replaces the local helper the receivables agent first wrote.
+- Modules (routes): inventory stock 15, inventory items 49, warehouse 27,
+  product 40, supplier 18, finance ledger ~76, finance receivables 46, finance
+  assets/setup/reports 52. Each has `contracts/*-response.contract.ts`, drift
+  guards, `.describe()` on request fields (only where the contract file is not
+  shared) and per-route errors read from the services. Written by eight parallel
+  subagents under one brief (`scratchpad/openapi-brief.md`), then re-verified
+  here: handler-path diffs reviewed (tool-set row delete parses `id` + `rowId`
+  with one schema; fiscal-report parses `query` with a `year` schema; same
+  validation as before).
+- Tests: `test/unit/openapi-modules/` now lists 13 modules;
+  `openapi-components.test.ts` (3) covers `$ref`, duplicate ids and form-only
+  bodies.
+
+**Commands and outcomes** (`apps/backend`):
+- `bunx tsc --noEmit`: clean (all drift guards included).
+- `bun test --timeout 180000`: **2203 pass, 0 fail**, 172 files.
+- `bun test test/unit/openapi-coverage.test.ts test/unit/openapi-docs.test.ts
+  test/unit/openapi-components.test.ts`: 19 pass (13 modules).
+- `bunx oxlint`: exit 0 (warnings only, in files this change did not touch).
+- Pre-commit hook (lint, test, build of the monorepo) flaked twice on other
+  workspaces under load (a `beforeAll` timeout in
+  `test/authorization/dashboard-aggregates.test.ts`; a leftover Vite build lock)
+  and passed on retry.
+
+**Handler findings, NOT fixed (documentation task; each needs its own task):**
+- **Security.** `POST /stock/movements/{id}/reverse` does not check that the
+  movement belongs to the caller's organization (possible cross-tenant
+  reversal) and returns cost columns without `product:read_cost`.
+  `PATCH /products/{id}/units/{unitId}` looks up the unit by `unitId` only
+  (the product is never checked; `unitId` is not validated as a uuid).
+  `POST/DELETE /warehouses/:id/organizations*` pass `erp` instead of
+  `erp.session` to `auditActor` under `erpSession` (audit actor may be wrong;
+  unverified). Expense claim items expose `receiptStorageKey` (raw S3 key).
+- **Correctness.** `GET /finance/project-budgets/check` swallows every error
+  into `{ blocked: true, message }` with the English `error.message`;
+  `ProjectBudgetExceededError` passes `available / 100` (rupiah) in a minor-unit
+  module. `GET /stock/valuation` wraps a paginated result in `ok(...)` (no
+  top-level `pagination`). `POST /finance/periods` and
+  `POST /finance/ledger/opening-balances` answer 201 on merge/existing.
+  `GET /finance/ledger/journal/:id` answers an unknown id with 409.
+  `GET /inventory/items/:id/history` answers 200 `data: null` for a missing
+  asset; several asset sub-lists return an empty page for an unknown asset.
+- **Permissions to confirm with the owner.** `advances/{id}/cancel` needs
+  `advance:reject`; any `ar_write_off:request` holder can withdraw a write-off.
+- **Keys and statuses.** Supplier: `setCompanyActive` throws an inline
+  `AppError` (`procurement.supplierAlreadyActive|Inactive`), one 404 key for
+  company/person/address. Product: unknown/archived category on create/update
+  answers 404 `product.notFound` (the 422 error class is never thrown);
+  `DELETE /product-categories/{id}` returns the row, other deletes `null`.
+  Stock: unlinked warehouse answers 422 (comment says 404).
+- **Documentation gaps.** `warehouse.contract.ts`, `ledger.contract.ts`,
+  `payment.contract.ts` (finance part) and `pagination.contract.ts` have no
+  `.describe()` on request fields (shared files); management pack
+  `profitAndLoss`/`balanceSheet` are open objects; `activate`/`setControlMode`
+  of project budgets sit outside the drift guard (`| null` in the type).
+  Not browser-reviewed; not accepted by a reviewer.
+- Next: phases 11 customer, 12a/12b project, 13 ticket, 14a/14b human-resource,
+  15 user, 16 organization, 17 company, 18 location, 19 document,
+  20 notification + audit, 21 automation, 22 investor, 23 close-out (the
+  `portal`/`investor-portal` guards, tag clean-up, retrofit ids to phases 1-5,
+  the open `.describe()` gaps).
+
+## 2026-12-02 - OpenAPI documentation of the staff API, phases 1-5: shared numbering, payment, tax, sale, procurement (ERP-0260)
+
+**Scope.** Owner request: robust OpenAPI docs for `apps/backend` (description,
+request headers, request body, responses), phased per module. This entry covers
+the foundation and phases 1-5 of 23. Gate 1: `docs/database/` unchanged
+(documentation only, no table, column or vocabulary change; `docs.dbml` not
+edited). Gate 2: manual grill with the owner (scope: all routes, phased per
+module; response schemas as zod + `DocFits` drift guard; English descriptions).
+
+**What changed.**
+- Foundation (`src/http/`): `routeDoc({ summary, description, permission,
+  params, query, body, bodyOptional, upload, response, paginated, status,
+  errors })`; `errors` as a map of status to its meaning for that route; error
+  bodies `$ref` `components.schemas.ErrorEnvelope` (`SHARED_COMPONENTS`);
+  `openapi-fields.ts` (`docTimestamp`, `docDate`, `docMoney`, `docEnum`,
+  `docId`, `docUserId`); `openapi-plugin.ts` (`openApiPlugin`,
+  `finalizeOpenApi`); `app.ts` mounts it and `info.description` states auth,
+  envelope, language, money/date and error conventions.
+- Guards: the `erp`, `erpSession`, `adminOrErp` macros (`elysia-auth.ts`) add
+  the `sessionCookie` credential, `Accept-Language` / `x-organization-id`,
+  401/403 and `x-required-permissions`. `portal`, `employee-portal`,
+  `investor-portal`, `session+warehouse` add nothing yet.
+- Two `@elysia/openapi` 1.4.17 behaviours found by experiment and worked around:
+  (1) it REPLACES `detail.parameters` with the parameters derived from Elysia
+  schemas whenever the route has a `:param`, so hand-written parameters go to
+  `x-parameters`; (2) a macro's response or description for a key OVERWRITES the
+  route's own, so the guard's 401/403 go to `x-guard-responses` and the route's
+  403 wins with a note appended. Both are merged when `/docs/json` is served;
+  a test fails if either key leaks. Found in review: all 41 procurement
+  operations first showed the generic 403.
+- Existing code touched: `renderDoc` derives a `summary`; `rawResponseDoc` now
+  also answers 400; `portal.controller.ts` `signedIn` copes with the map form
+  of `errors`; `openapi-docs.test.ts` mounts the plugin and reads the shared
+  error `$ref`.
+- Phase 1 `src/shared/numbering/controller.ts` (3 routes x 14 modules);
+  phase 2 payment (15); phase 3 tax (28); phase 4 sale (52, incl. the 2 render
+  routes); phase 5 procurement (~39). Per module: `contracts/*-response.contract.ts`
+  with `AssertDoc<DocFits<…>>` against the service/row types, `.describe()` on
+  request fields, inline handler schemas hoisted into named consts (same
+  schema, same behaviour), no handler, route, permission or response change.
+  Phases 3-5 were written by parallel subagents under a fixed brief and then
+  re-verified here.
+- Tests: `test/unit/openapi-coverage.test.ts` (11) over `test/unit/openapi-modules/*`
+  (one file per module; `OPENAPI_MODULES=tax,sale` limits a run).
+- Docs: `docs/architecture/api-conventions.md` "OpenAPI documentation".
+
+**Commands and outcomes** (`apps/backend`, local `.env` with the dummy CI
+values, `bun install --frozen-lockfile` first: the worktree had no
+`node_modules`):
+- `bunx tsc --noEmit`: clean (the drift guards included).
+- `bun test --timeout 120000`: **2200 pass, 0 fail**, 171 files.
+- `bun test test/unit/openapi-coverage.test.ts test/unit/openapi-docs.test.ts`:
+  16 pass (all five modules).
+- `bunx oxlint`: warnings only, in files this change did not touch.
+- `bun docs/architecture/gen-role-permission.ts`: 943 routes, content identical
+  (no route or grant changed).
+- Size check over the five modules: 142 operations = 991,613 bytes
+  (~7 KB each), built in ~1.3 s.
+
+**Open / known.**
+- Size: ~890 routes would be ~6 MB at this rate. Before the large modules
+  (finance, human-resource, inventory) register shared row schemas in
+  `components.schemas` so they are `$ref`ed.
+- `POST /procurement/purchase-term-templates` answers HTTP 200 with envelope
+  `status` 201 (the handler calls `created()` without `status(201)`); documented
+  as 200, handler not changed.
+- Tags are inconsistent (`Sale` / `Sales`, `Accounting` / `Finance`); left for
+  the close-out phase.
+- Error statuses raised by OTHER modules' services (warehouse scope on delivery
+  note, supplier lookup, letterhead) are not listed: not verified from the
+  owning module.
+- Not browser-reviewed: `/docs` was not opened in a browser; only the JSON is
+  asserted. Not accepted by a reviewer.
+- Next: phase 6 (inventory 6a/6b), then warehouse, product, supplier, finance
+  (10a-c) per the phase plan; close-out (phase 23) removes the module list gate
+  by covering every module.
 ## 2026-12-03 - M10-11 owed / paid / remaining per tax period (ERP-0259)
 
 **Scope.** `docs/adjustment` M10-11 (KF-T1). Branch

@@ -1,0 +1,116 @@
+import { z } from 'zod';
+import { QUOTATION_LOST_REASONS, QUOTATION_STATUSES } from '@drizzle/schemas/sale.schema';
+import { docDate, docId, docMoney, docTimestamp, docUserId } from '@http/openapi-fields';
+import { customerSnapshotSchema, paymentScheduleSchema, personSchema, rowTimestampsShape, statusHistoryShape } from './sale-response.contract';
+
+/** `data` of the quotation write routes: one quotation (SPH) row of `sale.quotations`. */
+export const quotationSchema = z
+	.object({
+		id: docId('Quotation id'),
+		code: z.string().describe('Document number, e.g. `SPH/IMS/2026/0001`; a revision carries `-R<n>`'),
+		baseCode: z.string().describe('Number shared by every revision of the same SPH'),
+		revision: z.number().int().describe('0 for the original, 1.. for revisions'),
+		previousRevisionId: z.string().nullable().describe('The revision this one superseded'),
+		title: z.string(),
+		heading: z.string().nullable().describe('Title in the coloured bar of the print; null prints "QUOTATION"'),
+		customerId: z.string().nullable().describe('Customer (person) the SPH is for'),
+		companyId: z.string().nullable().describe('Company billed, when the customer acts for one'),
+		customerSnapshot: customerSnapshotSchema,
+		leadId: z.string().nullable().describe('Lead (project module) this SPH came from'),
+		ticketId: z.string().nullable().describe('Paid service ticket this SPH bills'),
+		attention: z.string().nullable().describe('Attention person ("Up")'),
+		status: z.enum(QUOTATION_STATUSES).describe('`draft → submitted → approved → sent`; `rejected`, `lost` ("Batal"), `superseded` by a revision, or `won` ("Deal") once a sales order exists'),
+		quotationDate: docDate('Date printed on the SPH'),
+		validUntil: docDate('Last day the offer is valid').nullable(),
+		paymentTerms: z.string().nullable().describe('Printed payment line, e.g. "DP 50% - 50% BAST"'),
+		paymentSchedule: paymentScheduleSchema.nullable(),
+		guarantee: z.string().nullable(),
+		vatEnabled: z.boolean(),
+		vatRateBps: z.number().int().describe('VAT rate in basis points (1100 = 11%)'),
+		vatRateReason: z.string().nullable().describe('Why the rate differs from the tax master’s; null when it does not'),
+		subtotal: docMoney('Sum of the line totals before VAT'),
+		discountTotal: docMoney(),
+		taxTotal: docMoney('VAT amount'),
+		grandTotal: docMoney('Total including VAT'),
+		currencyCode: z.string().describe('Always `IDR`'),
+		notes: z.string().nullable(),
+		terms: z.string().nullable().describe('Terms and conditions printed on the SPH'),
+		createdBy: docUserId('Salesperson who created it').nullable(),
+		submittedAt: docTimestamp().nullable(),
+		approvedBy: docUserId().nullable(),
+		approvedAt: docTimestamp().nullable(),
+		rejectedReason: z.string().nullable(),
+		sentBy: docUserId().nullable(),
+		sentAt: docTimestamp('When it was marked sent to the customer').nullable(),
+		closedBy: docUserId('User who marked it lost').nullable(),
+		closedAt: docTimestamp().nullable(),
+		lostReason: z.enum(QUOTATION_LOST_REASONS).nullable().describe('Why the customer did not proceed ("Batal")'),
+		lostNote: z.string().nullable(),
+		...rowTimestampsShape,
+	})
+	.describe('A quotation (SPH)')
+	.meta({ id: 'SalesQuotation' });
+
+/** `data` rows of `GET /sales/quotations`: the quotation with its validity. */
+export const quotationViewSchema = quotationSchema
+	.extend({
+		expiresAt: z.number().nullable().describe('Unix milliseconds of 23:59:59.999 WIB on `validUntil`; null = open-ended'),
+		expired: z.boolean().describe('Past `expiresAt` while still open (informational, not a status)'),
+	})
+	.describe('A quotation as listed, with its validity')
+	.meta({ id: 'SalesQuotationView' });
+
+/** One priced line of a quotation. */
+export const quotationItemSchema = z
+	.object({
+		id: docId('Line id'),
+		quotationId: docId(),
+		productId: z.string().nullable().describe('Inventory item; null for a custom line'),
+		sku: z.string().nullable(),
+		name: z.string(),
+		specification: z.string().nullable(),
+		imageObjectKey: z.string().nullable().describe('Storage key of the snapshotted photo'),
+		unit: z.string(),
+		quantity: z.string().describe('Decimal string with up to three decimals'),
+		unitPrice: docMoney('Price per unit, in minor units'),
+		discountAmount: docMoney('Discount on the whole line'),
+		lineTotal: docMoney('`quantity × unitPrice − discountAmount`'),
+		sortOrder: z.number().int(),
+		...rowTimestampsShape,
+		imageUrl: z.string().nullable().describe('Short-lived URL of the line photo'),
+	})
+	.describe('A quotation line')
+	.meta({ id: 'SalesQuotationLine' });
+
+/** `data` of `GET /sales/quotations/:id`. */
+export const quotationDetailSchema = quotationViewSchema
+	.extend({
+		items: z.array(quotationItemSchema),
+		revisions: z
+			.array(
+				z.object({
+					id: docId(),
+					code: z.string(),
+					revision: z.number().int(),
+					status: z.enum(QUOTATION_STATUSES),
+					grandTotal: docMoney(),
+					createdAt: docTimestamp(),
+				}),
+			)
+			.describe('Every revision of this SPH, oldest first'),
+		history: z.array(z.object({ quotationId: docId(), ...statusHistoryShape })).describe('Status changes, oldest first'),
+		creator: personSchema.nullable(),
+		approver: personSchema.nullable(),
+		salesOrder: z
+			.object({ id: docId(), code: z.string(), status: z.string() })
+			.nullable()
+			.describe('The live sales order of a Deal (`won`) SPH'),
+	})
+	.describe('A quotation with its lines, revisions and status history')
+	.meta({ id: 'SalesQuotationDetail' });
+
+/** `data` of `GET /sales/quotations/vat-rate`. */
+export const quotationVatRateSchema = z.object({
+	rateBps: z.number().int().describe('PPN rate in basis points (1100 = 11%)'),
+	fromMaster: z.boolean().describe('False = the tax master has no rate for the date, so the standard rate is returned'),
+});

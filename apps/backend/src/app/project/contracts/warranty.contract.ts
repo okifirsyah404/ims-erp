@@ -9,37 +9,37 @@ import type { TWarrantyInsert, TWarrantySelect } from '@drizzle/schemas/project.
  * (`/warranty-certificates/projects/:projectId`, ADR-0011 step 6b).
  */
 
-const name = (max: number) => z.string().trim().min(1).max(max);
-const optionalText = (max: number) =>
-	z
-		.string()
-		.trim()
-		.max(max)
-		.nullish()
-		.transform((value) => (value ? value : null));
+const name = (max: number, description?: string) => {
+	const text = z.string().trim().min(1).max(max);
+	return description ? text.describe(description) : text;
+};
+const optionalText = (max: number, description?: string) => {
+	const text = z.string().trim().max(max);
+	return (description ? text.describe(description) : text).nullish().transform((value) => (value ? value : null));
+};
 
 export const warrantyBodySchema = z.object({
 	/** The BAST the warranty starts at. */
-	handoverId: z.uuid(),
-	issueDate: z.iso.date(),
-	months: z.number().int().min(1).max(120),
-	productSummary: name(300),
-	projectName: name(300),
-	projectLocation: optionalText(200),
-	projectOwner: name(200),
-	items: z.array(documentItemSchema).min(1).max(100),
-	coverage: name(6000),
-	exclusions: name(6000),
-	serviceTerms: name(6000),
+	handoverId: z.uuid().describe('The issued (not cancelled) BAST of this project the warranty starts at'),
+	issueDate: z.iso.date().describe('Date the certificate is issued, `YYYY-MM-DD`; the certificate number is issued from this date'),
+	months: z.number().int().min(1).max(120).describe('Warranty length in months (1 to 120); it ends the day before the same date that many months after the BAST date'),
+	productSummary: name(300, 'Short description of the covered product'),
+	projectName: name(300, 'Project name as printed'),
+	projectLocation: optionalText(200, 'Site location as printed'),
+	projectOwner: name(200, 'Owner of the project (the customer) as printed'),
+	items: z.array(documentItemSchema).min(1).max(100).describe('Covered rows (1 to 100)'),
+	coverage: name(6000, 'What the warranty covers; one item per line, `o ` / `- ` lines are sub-items'),
+	exclusions: name(6000, 'What the warranty does not cover'),
+	serviceTerms: name(6000, 'How warranty service is requested and delivered'),
 });
 
-export const warrantyProjectParamSchema = z.object({ projectId: z.uuid() });
+export const warrantyProjectParamSchema = z.object({ projectId: z.uuid().describe('Project id') });
 
 /** Paginated certificate list (`GET /warranties`). */
 export const warrantyListQuerySchema = z.object({
-	page: z.coerce.number().int().min(1).default(1),
-	limit: z.coerce.number().int().min(1).max(100).default(20),
-	search: z.string().trim().max(100).optional(),
+	page: z.coerce.number().int().min(1).default(1).describe('Page number, from 1'),
+	limit: z.coerce.number().int().min(1).max(100).default(20).describe('Rows per page, 1 to 100'),
+	search: z.string().trim().max(100).optional().describe('Text matched against the certificate code, project name, owner and project code'),
 });
 
 export type TWarrantyBodyRequest = z.output<typeof warrantyBodySchema>;

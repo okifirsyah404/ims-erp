@@ -4,11 +4,8 @@ import {
 } from '@drizzle/schemas/document.schema';
 import { z } from 'zod';
 
-const optionalText = (max: number) =>
-	z
-		.string()
-		.trim()
-		.max(max)
+const optionalText = (max: number, description?: string) =>
+	(description ? z.string().trim().max(max).describe(description) : z.string().trim().max(max))
 		.nullish()
 		.transform((value) => (value ? value : null));
 
@@ -16,8 +13,8 @@ const optionalText = (max: number) =>
 export const signatureListQuerySchema = z.object({
 	page: z.coerce.number().int().min(1).default(1),
 	limit: z.coerce.number().int().min(1).max(100).default(20),
-	documentId: z.uuid().nullish(),
-	method: z.enum(DOCUMENT_SIGNATURE_METHODS).nullish(),
+	documentId: z.uuid().nullish().describe('Only evidence of this document'),
+	method: z.enum(DOCUMENT_SIGNATURE_METHODS).nullish().describe('Only signatures made with this method'),
 });
 
 /** Page settings plus the filters of the signature evidence register. */
@@ -25,26 +22,26 @@ export type TSignaturePaginationRequest = z.output<typeof signatureListQuerySche
 
 /** Create signature requests: one row per signer, inserted as a batch. */
 export const createSignatureRequestsSchema = z.object({
-	documentId: z.uuid(),
-	signerUserIds: z.array(z.string().min(1).max(64)).min(1).max(20),
+	documentId: z.uuid().describe('Document to be signed'),
+	signerUserIds: z.array(z.string().min(1).max(64)).min(1).max(20).describe('Internal users asked to sign; one request per user, ids that match no user are skipped'),
 	/** Message to every signer. */
-	note: optionalText(1000).default(null),
+	note: optionalText(1000, 'Message to every signer').default(null),
 	/** Overrides the `document.signature_request_expiry_days` setting; omit for none. */
-	expiresAt: z.coerce.date().nullish(),
+	expiresAt: z.coerce.date().nullish().describe('When the requests stop being signable; omit for no expiry'),
 });
 
 export type TCreateSignatureRequestsInput = z.output<typeof createSignatureRequestsSchema>;
 
 /** Sign a request addressed to the caller. */
 export const signRequestSchema = z.object({
-	method: z.enum(DOCUMENT_SIGNATURE_METHODS).default('electronic'),
+	method: z.enum(DOCUMENT_SIGNATURE_METHODS).default('electronic').describe('How the signature was made'),
 });
 
 export type TSignSignatureRequestInput = z.output<typeof signRequestSchema>;
 
 /** Decline a request addressed to the caller. */
 export const declineSignatureRequestSchema = z.object({
-	reason: z.string().trim().min(1).max(1000),
+	reason: z.string().trim().min(1).max(1000).describe('Why the signer declines; shown to the requester'),
 });
 
 export type TDeclineSignatureRequestInput = z.output<typeof declineSignatureRequestSchema>;
@@ -54,7 +51,7 @@ export const signatureRequestListQuerySchema = z.object({
 	page: z.coerce.number().int().min(1).default(1),
 	limit: z.coerce.number().int().min(1).max(100).default(20),
 	/** `true` only returns live pending rows (expiry applied). */
-	pendingOnly: z.coerce.boolean().nullish(),
+	pendingOnly: z.coerce.boolean().nullish().describe('`true` only returns live pending requests (expiry applied)'),
 });
 
 /** Page settings plus the filters of the caller's request listing. */
@@ -62,7 +59,7 @@ export type TSignatureRequestPaginationRequest = z.output<typeof signatureReques
 
 /** Batch lookup of signers' images for the print layouts (D12). */
 export const userImagesSchema = z.object({
-	userIds: z.array(z.string().min(1).max(64)).min(1).max(50),
+	userIds: z.array(z.string().min(1).max(64)).min(1).max(50).describe('Users whose signature images are wanted'),
 });
 
 export type TUserImagesInput = z.output<typeof userImagesSchema>;
@@ -117,7 +114,7 @@ export type TSignatureView = {
 
 /** Attach the signed PDF: the multipart `file` plus the source PDF id. */
 export const attachSignedPdfSchema = z.object({
-	sourceFileId: z.uuid(),
+	sourceFileId: z.uuid().describe('The PDF of this document the signature was placed on'),
 });
 
 export type TAttachSignedPdfInput = z.output<typeof attachSignedPdfSchema>;

@@ -10,11 +10,11 @@ import { z } from 'zod';
 const money = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER);
 
 export const advanceCreateSchema = z.object({
-	employeeId: z.uuid(),
-	projectId: z.uuid().nullish().transform((v) => v ?? null),
-	amount: money.positive(),
-	requestDate: z.iso.date(),
-	purpose: z.string().trim().min(1).max(500),
+	employeeId: z.uuid().describe('Employee the advance is for; must be active, with an open task in an active project (in `projectId` when given) and no other disbursed, unsettled advance'),
+	projectId: z.uuid().nullish().describe('Project the advance is for; the employee needs an open task in it').transform((v) => v ?? null),
+	amount: money.positive().describe('Advance amount in IDR minor units (rupiah x 100), above 0'),
+	requestDate: z.iso.date().describe('Request date, `YYYY-MM-DD`'),
+	purpose: z.string().trim().min(1).max(500).describe('What the advance is for'),
 });
 
 /**
@@ -23,39 +23,38 @@ export const advanceCreateSchema = z.object({
  * by the server.
  */
 export const ownAdvanceRequestSchema = z.object({
-	projectId: z.uuid().nullish().transform((v) => v ?? null),
-	amount: money.positive(),
-	purpose: z.string().trim().min(1).max(500),
+	projectId: z.uuid().nullish().describe('Project the advance is for; the caller needs an open task in it').transform((v) => v ?? null),
+	amount: money.positive().describe('Advance amount in IDR minor units (rupiah x 100), above 0'),
+	purpose: z.string().trim().min(1).max(500).describe('What the advance is for'),
 });
 
 export const ownAdvanceListQuerySchema = z.object({
-	page: z.coerce.number().int().min(1).default(1),
-	limit: z.coerce.number().int().min(1).max(100).default(20),
+	page: z.coerce.number().int().min(1).default(1).describe('Page number, from 1'),
+	limit: z.coerce.number().int().min(1).max(100).default(20).describe('Rows per page, 1 to 100'),
 });
 
 export const settlementItemSchema = z.object({
-	expenseDate: z.iso.date(),
+	expenseDate: z.iso.date().describe('Day the expense was incurred, `YYYY-MM-DD`'),
 	/** Expense account code, as on expense claim items. */
-	categoryCode: z.string().trim().min(1).max(32),
-	description: z.string().trim().max(500).nullish().transform((v) => v ?? null),
-	amount: money,
-	taxAmount: money.default(0),
+	categoryCode: z.string().trim().min(1).max(32).describe('Code of an active, postable expense account of the chart of accounts'),
+	description: z.string().trim().max(500).nullish().describe('What the expense was for').transform((v) => v ?? null),
+	amount: money.describe('Amount before tax in IDR minor units'),
+	taxAmount: money.default(0).describe('Input tax of the line in IDR minor units; defaults to 0'),
 });
 
 export const settlementCreateSchema = z.object({
-	employeeAdvanceId: z.uuid(),
-	settlementDate: z.iso.date(),
-	notes: z.string().trim().max(1000).nullish().transform((v) => v ?? null),
-	items: z.array(settlementItemSchema).min(1).max(200),
+	employeeAdvanceId: z.uuid().describe('The disbursed advance being settled; it must have no other draft or submitted settlement'),
+	settlementDate: z.iso.date().describe('Settlement date, `YYYY-MM-DD`; also the date of the approval journal'),
+	notes: z.string().trim().max(1000).nullish().describe('Free-text notes').transform((v) => v ?? null),
+	items: z.array(settlementItemSchema).min(1).max(200).describe('Expense lines (1 to 200); `totalAmount` is derived from them'),
 });
 
 export const advanceListQuerySchema = z.object({
-	page: z.coerce.number().int().min(1).default(1),
-	limit: z.coerce.number().int().min(1).max(100).default(20),
-	status: z.string().max(20).optional(),
-	employeeId: z.uuid().optional(),
+	page: z.coerce.number().int().min(1).default(1).describe('Page number, from 1'),
+	limit: z.coerce.number().int().min(1).max(100).default(20).describe('Rows per page, 1 to 100'),
+	status: z.string().max(20).optional().describe('Only rows in this status'),
+	employeeId: z.uuid().optional().describe('Only rows of this employee'),
 });
-
 export type TAdvanceCreate = z.output<typeof advanceCreateSchema>;
 export type TOwnAdvanceRequest = z.output<typeof ownAdvanceRequestSchema>;
 export type TOwnAdvanceListQuery = z.output<typeof ownAdvanceListQuerySchema>;

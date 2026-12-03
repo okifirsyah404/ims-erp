@@ -5,10 +5,10 @@ import { z } from 'zod';
  * their moving-average cost. Money is IDR minor units.
  */
 export const stockValuationQuerySchema = z.object({
-	page: z.coerce.number().int().min(1).default(1),
-	limit: z.coerce.number().int().min(1).max(200).default(50),
-	warehouseId: z.uuid().optional(),
-	search: z.string().trim().max(100).optional(),
+	page: z.coerce.number().int().min(1).default(1).describe('1-based page'),
+	limit: z.coerce.number().int().min(1).max(200).default(50).describe('Rows per page (max 200)'),
+	warehouseId: z.uuid().optional().describe('Only this warehouse (also narrows the warehouse totals)'),
+	search: z.string().trim().max(100).optional().describe('Text search over the balances (the warehouse totals ignore it)'),
 });
 
 export type TStockValuationQuery = z.output<typeof stockValuationQuerySchema>;

@@ -2,22 +2,53 @@ import { container } from 'tsyringe';
 import type { ErpContext } from '@authorization/elysia-auth';
 import { GLOBAL_ADMIN_ROLE, hasAppRole } from '@providers/better-auth/ac/admin-ac';
 import { domainPlugin } from '@http/plugin';
+import { type AssertDoc, type DocFits, routeDoc } from '@http/openapi';
 import { created, ok, okPaginated } from '@http/response';
 import { z } from 'zod';
 import {
+	balanceListQueryObject,
 	balanceListQuerySchema,
 	issueSchema,
+	movementListQueryObject,
 	movementListQuerySchema,
 	receiptSchema,
 	recomputeSchema,
 } from '../contracts/stock.contract';
+import {
+	postedMovementSchema,
+	projectOptionSchema,
+	recomputeResultSchema,
+	stockBalanceRowSchema,
+	stockMovementRowSchema,
+} from '../contracts/stock-response.contract';
 import { idParamSchema } from '../contracts/pagination.contract';
 import { STOCK_SERVICE_TOKEN } from '../constants/di';
-import type { StockService } from '../services/stock.service';
+import type {
+	StockService,
+	TPostedMovement,
+	TStockBalanceWithNames,
+	TStockMovementWithNames,
+} from '../services/stock.service';
 import {
 	type IPermissionResolver,
 	PERMISSION_RESOLVER_TOKEN,
 } from '@authorization/permission-resolver';
+
+/** Query of `GET /stock/project-options`. */
+const projectOptionsQuerySchema = z.object({ search: z.string().trim().max(100).optional().describe('Text search over project number and title') });
+
+/** `/docs` must match what the stock service returns. */
+export type TStockDocs = [
+	AssertDoc<DocFits<TStockBalanceWithNames, typeof stockBalanceRowSchema>>,
+	AssertDoc<DocFits<TStockMovementWithNames, typeof stockMovementRowSchema>>,
+	AssertDoc<DocFits<TPostedMovement, typeof postedMovementSchema>>,
+	AssertDoc<DocFits<Awaited<ReturnType<StockService['recomputeFromLedger']>>, typeof recomputeResultSchema>>,
+	AssertDoc<DocFits<Awaited<ReturnType<StockService['projectOptions']>>[number], typeof projectOptionSchema>>,
+];
+
+/** Why a manual receipt or issue is refused (422), shared by both routes. */
+const MANUAL_STOCK_REFUSALS =
+	"the warehouse is unknown, archived or not linked to the caller's organization (`warehouse.notFound`; application admins skip the link check); the product is unknown or archived (`inventory.referenceUnavailable`); a serialized product without one serial per unit and a whole quantity (`inventory.manualStock.serialsRequired`), or serials sent for a product that has none (`inventory.manualStock.serialsNotAllowed`); the project is not active (`inventory.manualStock.projectNotFound`)";
 
 /** Cost columns (ADR-0011 §5) are restricted to `product:read_cost`. */
 const COST_FIELDS = ['unitCost', 'averageCost', 'totalValue'] as const;
@@ -91,7 +122,15 @@ export class StockController {
 				},
 				{
 					erp: { permission: ['stock:read'] },
-					detail: { description: 'Paginated stock balances' },
+					detail: routeDoc({
+						summary: 'List stock balances',
+						description:
+							'One page of stock balances (per product, warehouse and storage) with the product and warehouse names. A tenant caller sees its own organization\'s balances plus the shared balances of global warehouses; `scope` can only narrow that, except for an application admin, who can ask for any scope. Cost columns (`averageCost`, `totalValue`) are removed from the rows unless the caller also holds `product:read_cost`.',
+						permission: ['stock:read'],
+						query: balanceListQueryObject,
+						response: stockBalanceRowSchema,
+						paginated: true,
+					}),
 				},
 			)
 			.get(
@@ -113,21 +152,34 @@ export class StockController {
 				},
 				{
 					erp: { permission: ['stock:read'] },
-					detail: { description: 'Paginated stock movement ledger' },
+					detail: routeDoc({
+						summary: 'List stock movements',
+						description:
+							'One page of the append-only stock ledger, newest first, with the product and warehouse names. Filter by warehouse, product, type, state, period or the record a movement refers to. The scope rules of the balance list apply. `unitCost` is removed from the rows unless the caller also holds `product:read_cost`.',
+						permission: ['stock:read'],
+						query: movementListQueryObject,
+						response: stockMovementRowSchema,
+						paginated: true,
+					}),
 				},
 			)
 			.get(
 				'/project-options',
 				async ({ query }) =>
 					ok(
-						await stockService.projectOptions(
-							z.object({ search: z.string().trim().max(100).optional() }).parse(query).search,
-						),
+						await stockService.projectOptions(projectOptionsQuerySchema.parse(query).search),
 					),
 				{
 					// B-29: the warehouse picks the project without project:read.
 					erp: { permission: ['stock:issue'] },
-					detail: { description: 'Active projects a manual stock movement can name' },
+					detail: routeDoc({
+						summary: 'List projects a stock movement can name',
+						description:
+							'Up to 20 active projects (number, title, customer) for the project picker of a manual receipt or issue. The warehouse team reads this list instead of the project list, so it needs no project permission.',
+						permission: ['stock:issue'],
+						query: projectOptionsQuerySchema,
+						response: projectOptionSchema.array(),
+					}),
 				},
 			)
 			.post(
@@ -156,7 +208,19 @@ export class StockController {
 				},
 				{
 					erp: { permission: ['stock:receive'] },
-					detail: { description: 'Receives stock into a warehouse' },
+					detail: routeDoc({
+						summary: 'Receive stock into a warehouse',
+						description:
+							'Posts a manual receipt: appends a `receipt` movement to the ledger and increases the balance of the warehouse\'s scope (a global warehouse updates the shared balance), valued at the average cost. A serialized product needs one serial number per unit; an `issued` unit comes back in stock and an unknown serial is registered as a new unit. With `projectId` the movement is recorded against that active project. The movement, the balance and the serial changes commit together. No journal is posted. Cost columns are removed from the answer unless the caller also holds `product:read_cost`.',
+						permission: ['stock:receive'],
+						body: receiptSchema,
+						response: postedMovementSchema,
+						status: 201,
+						errors: {
+							409: 'A serial number already exists in another status (`inventory.serialTaken`)',
+							422: `Refused by a rule: ${MANUAL_STOCK_REFUSALS}`,
+						},
+					}),
 				},
 			)
 			.post(
@@ -185,10 +249,18 @@ export class StockController {
 				},
 				{
 					erp: { permission: ['stock:issue'] },
-					detail: {
+					detail: routeDoc({
+						summary: 'Issue stock out of a warehouse',
 						description:
-							'Issues stock out of a warehouse. Refused if it would go negative',
-					},
+							'Posts a manual issue: appends an `issue` movement to the ledger and decreases the balance of the warehouse\'s scope, valued at the average cost. Refused if the balance would go negative. A serialized product needs one serial number per unit, each in stock in that warehouse; they become `issued`. With `projectId` the movement is recorded against that active project and counts as its material cost. The movement, the balance and the serial changes commit together. No journal is posted. Cost columns are removed from the answer unless the caller also holds `product:read_cost`.',
+						permission: ['stock:issue'],
+						body: issueSchema,
+						response: postedMovementSchema,
+						status: 201,
+						errors: {
+							422: `Refused by a rule: not enough stock on hand (\`inventory.insufficientStock\`); serials that are not in stock in the warehouse (\`inventory.manualStock.serialsUnavailable\`); ${MANUAL_STOCK_REFUSALS}`,
+						},
+					}),
 				},
 			)
 			.post(
@@ -203,10 +275,19 @@ export class StockController {
 				},
 				{
 					erp: { permission: ['stock_adjustment:post'] },
-					detail: {
+					detail: routeDoc({
+						summary: 'Reverse a posted movement',
 						description:
-							'Reverses a posted movement by appending an opposing row. One-shot',
-					},
+							'Reverses a `posted` movement by appending an opposing movement (`adjustment_in` for an issue, `adjustment_out` for a receipt) that carries the original\'s quantity, cost and damaged part, and marks the original `reversed`. One-shot: a movement can be reversed once. The reversal may not take the balance below zero, so reversing a receipt of stock that has since been issued is refused. Unlike the receipt and issue routes the answer is not stripped of cost columns.',
+						permission: ['stock_adjustment:post'],
+						params: idParamSchema,
+						response: postedMovementSchema,
+						errors: {
+							404: 'Movement not found (`inventory.movementNotFound`)',
+							409: 'The movement is not `posted` any more or already has a reversal (`inventory.movementAlreadyReversed`)',
+							422: 'Reversing would take the balance below zero (`inventory.insufficientStock`), or the warehouse is no longer usable (`warehouse.notFound`)',
+						},
+					}),
 				},
 			)
 			.post(
@@ -221,10 +302,14 @@ export class StockController {
 				},
 				{
 					erp: { permission: ['stock_adjustment:post'] },
-					detail: {
+					detail: routeDoc({
+						summary: 'Recompute balances from the ledger',
 						description:
-							'Rebuilds balances from the ledger for one scope (repair operation)',
-					},
+							'Repair operation: rebuilds the quantities, damaged quantities and moving-average costs of one scope from the movement ledger, and removes balances that have no ledger entry. Idempotent. A tenant caller always rebuilds its own organization\'s scope (or the shared one with `scope: "global"`); only an application admin may name another organization\'s scope. Without `scope` the caller\'s organization is rebuilt.',
+						permission: ['stock_adjustment:post'],
+						body: recomputeSchema,
+						response: recomputeResultSchema,
+					}),
 				},
 			);
 	}

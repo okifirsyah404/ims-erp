@@ -45,7 +45,8 @@ const receiptSchema = z.object({ reference: z.string().describe('Lead code the v
 const rfqReceiptSchema = receiptSchema.extend({
 	linkedToAccount: z.literal(false).describe('Customer-portal linking is not done yet'),
 });
-const formDoc = (description: string, body: z.ZodType, data: z.ZodType, multipart = false) => ({
+const formDoc = (summary: string, description: string, body: z.ZodType, data: z.ZodType, multipart = false) => ({
+	summary,
 	description,
 	...securityDoc('websiteApiKey'),
 	parameters: [
@@ -98,6 +99,7 @@ export class PublicWebsiteController {
 				{
 					publicApi: true,
 					detail: formDoc(
+						'Submit a website request for quotation',
 						'Website request for quotation: JSON, or multipart with `payload` (JSON string) and up to 10 `attachments` (PDF, DWG, JPG, PNG; 25 MB each)',
 						rfqSubmissionSchema,
 						rfqReceiptSchema,
@@ -111,7 +113,7 @@ export class PublicWebsiteController {
 					const result = await inquiries.sendContactMessage(parse(contactMessageSchema, body), idempotencyKey(headers));
 					return receipt(result.replayed, { reference: result.reference }, status);
 				},
-				{ publicApi: true, detail: formDoc('Website contact message', contactMessageSchema, receiptSchema) },
+				{ publicApi: true, detail: formDoc('Send a website contact message', 'Website contact form message: becomes a lead (channel `contact`) and answers its reference', contactMessageSchema, receiptSchema) },
 			)
 			.post(
 				'/demo',
@@ -119,7 +121,7 @@ export class PublicWebsiteController {
 					const result = await inquiries.requestDemo(parse(demoRequestSchema, body), idempotencyKey(headers));
 					return receipt(result.replayed, { reference: result.reference }, status);
 				},
-				{ publicApi: true, detail: formDoc('Website demo request', demoRequestSchema, receiptSchema) },
+				{ publicApi: true, detail: formDoc('Request a demo from the website', 'Website demo request form: becomes a lead (channel `demo`) and answers its reference', demoRequestSchema, receiptSchema) },
 			);
 	}
 }

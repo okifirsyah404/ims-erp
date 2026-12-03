@@ -61,28 +61,83 @@ The backend serves one OpenAPI document at `/docs` (UI) and `/docs/json`,
 built from the route declarations; there is no hand-written spec (the old
 `docs/architecture/api/licensing.yaml` was removed).
 
-- **Request body.** A route that parses its body with zod in the handler
-  declares the same schema with `requestBodyDoc(schema)` from
-  `src/http/openapi.ts` (`{ multipart: true, filesField }` for form uploads).
-  Query parameters parsed in the handler: `queryDoc(schema)`.
-- **Response body.** `responseDoc(dataSchema, options)` wraps the schema of
-  `data` in the envelope of `src/http/response.ts` (`paginated: true` for
-  `okPaginated`; `status: 201`; `alsoStatus` for a 200 replay) and adds the
-  error envelope for 400, 500 and the listed `errors`. Files and redirects:
+- **One call per route.** `detail: routeDoc({ summary, description, permission,
+  params, query, body, response, paginated, status, errors })` from
+  `src/http/openapi.ts`. `params`, `query` and `body` are the SAME zod schemas
+  the handler `parse`s (hoist an inline `z.object` into a named const), so the
+  document cannot drift from the validation; `.describe()` on a field is
+  published and changes nothing else. `upload: { field, fields }` documents a
+  multipart file upload; `response: { raw: {...} }` a file or redirect.
+  `summary` is one imperative line; `description` says what the route does
+  beyond that: status transitions, side effects, the rules that make it fail.
+- **Errors.** 400 and 500 are automatic. `errors` is a map of status to what it
+  means for THIS route (`{ 409: 'Not a draft (`accounting.paymentInvalidTransition`)' }`),
+  taken from the service and its `AppError` subclasses, never guessed. A route
+  with path params also answers 404 unless `errors` says otherwise. Every error
+  body is a `$ref` to `components.schemas.ErrorEnvelope`.
+- **Guard-derived parts are not repeated.** The `erp`, `erpSession` and
+  `adminOrErp` macros (`src/authorization/elysia-auth.ts`) add the
+  `sessionCookie` credential, the `Accept-Language` and `x-organization-id`
+  headers, the 401/403 responses and `x-required-permissions`, and so do the
+  `warehouse` and `employeePortal` macros (`staffAccessDoc({ forbidden })`
+  carries a guard's own 403 meaning). `routeDoc` prints the same permissions in
+  the description (pass `permission`, mirror `erp.permission`); the coverage
+  test fails when they differ. A route's own 403 wins over the guard's and gets
+  "Otherwise: ..." appended. The `portal` and `investor-portal` guards do not
+  contribute yet: their modules do it in their own phase.
+- **Shared schemas.** Give every entity schema several routes return a unique
+  `.meta({ id: 'ModulePrefixEntity' })`: it is published once in
+  `components.schemas` and referenced by `$ref` (nested ones too). One id may
+  name one shape only (a second shape throws at startup), so each module keeps
+  its own prefix. Do not give an id to one-off wrappers.
+- **Status columns typed with `$type<...>`** are unions in TypeScript, so the
+  drift guard needs `z.enum([...])`; `docEnum` (typed `string`) is only for a
+  plain `text` column and fails the guard in both directions on a union.
+- **Form bodies.** `upload: { field, optional: true }` when the file may be
+  left out. `multipart: { filesField, filesDescription, only }`: the JSON
+  as text in `payload` (with `contentSchema`) plus the files; `only: true` when
+  the route accepts the form and not plain JSON; a field name with `<n>`
+  (`receipt_<n>`) is one file field per row. `upload` is for a file with no
+  JSON payload.
+- **Parameters live in `x-parameters`.** `@elysia/openapi` REPLACES
+  `detail.parameters` with the ones it derives from Elysia schemas whenever a
+  route has a `:param`, so hand-written parameters (`paramsDoc`, `queryDoc`,
+  the guard headers) are written to `x-parameters` and merged when the document
+  is served (`src/http/openapi-plugin.ts`). Never write `detail.parameters`.
+- **Response body.** `responseDoc(dataSchema, options)` still wraps the schema
+  of `data` in the envelope of `src/http/response.ts` for the external routes
+  (`alsoStatus` for a 200 replay, `sameBody`). Files and redirects:
   `rawResponseDoc`. Print-view data for the PDF renderer: `renderDoc`.
-- **Credentials.** `securityDoc('websiteApiKey' | 'licenseApiKey' |
-  'portalSession' | 'renderToken')`; the schemes are registered once in
-  `app.ts`.
+  Field builders for response schemas: `src/http/openapi-fields.ts`
+  (`docTimestamp`, `docDate`, `docMoney`, `docEnum`, `docId`). A `text` column
+  with a vocabulary is `docEnum([...])`, which stays typed `string` so the
+  drift guard below still holds.
+- **Credentials.** Staff: `sessionCookie` (from the macro). External:
+  `securityDoc('websiteApiKey' | 'licenseApiKey' | 'portalSession' |
+  'renderToken')`; every scheme is registered once in `app.ts` through
+  `SHARED_COMPONENTS`.
 - **No drift.** The response schema lives in the module's `contracts/` and
   the controller asserts it against what the service or presenter returns:
   `export type TXDocs = AssertDoc<DocFits<TServiceResult, typeof xSchema>>`.
   `DocFits` compares both directions on the JSON form (dates as ISO
   strings), so a missing, extra or retyped field fails the type check.
-- **Scope.** Every external entry point (URL layout below) documents its
-  request and response, enforced by `test/unit/openapi-docs.test.ts`.
-  Internal web-admin routes are completed when a task touches their
-  controller.
-
+- **Scope.** Every controller of the backend is documented (ERP-0260). A
+  controller is mounted by a module of `test/unit/openapi-modules/`, and
+  `test/unit/openapi-coverage.test.ts` holds every one of its routes to the
+  rules (summary, description, credential and headers, documented path params,
+  request body on POST/PUT/PATCH, success and error responses, a described tag).
+  A new route without its `routeDoc` fails that test; a new controller that no
+  module mounts fails `test/unit/openapi-completeness.test.ts`. The external
+  entry points are also checked by `test/unit/openapi-docs.test.ts`.
+  `OPENAPI_MODULES=tax,sale bun test test/unit/openapi-coverage.test.ts`
+  limits a run to the named modules. A new module: add `<module>.ts` to
+  `test/unit/openapi-modules/` and to its `index.ts`, and a tag with its text
+  to `src/http/openapi-tags.ts`.
+- **Tags.** One tag per module (`Sales`, `Finance`, `Projects`, `Users`, ...) plus
+  the external entry points, all described in `src/http/openapi-tags.ts` with
+  their sidebar group; do not invent a second spelling.
+- **Numbers.** `.int()` bounds of `+-2^53` are not published (they showed up as
+  example values); use `docMoney` for money.
 ## URL layout (ADR-0024)
 
 Each module mounts under its own prefix; there are **no URL aliases** (removed

@@ -13,15 +13,16 @@ const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'HH:MM');
 export const MAX_FILL_DAYS = 62;
 
 const shiftFields = {
-	isDayOff: z.boolean().default(false),
-	shiftStart: time.nullish().transform((value) => value ?? null),
-	shiftEnd: time.nullish().transform((value) => value ?? null),
+	isDayOff: z.boolean().default(false).describe('A day off carries no times; a working day needs both'),
+	shiftStart: time.nullish().transform((value) => value ?? null).describe('Shift start, `HH:MM` (Asia/Jakarta)'),
+	shiftEnd: time.nullish().transform((value) => value ?? null).describe('Shift end, `HH:MM`; earlier than the start means an overnight shift'),
 	shiftLabel: z
 		.string()
 		.trim()
 		.max(100)
 		.nullish()
-		.transform((value) => (value ? value : null)),
+		.transform((value) => (value ? value : null))
+		.describe('Free label of the shift'),
 };
 
 type TShiftShape = { isDayOff: boolean; shiftStart: string | null; shiftEnd: string | null };
@@ -36,10 +37,10 @@ export const shiftSchema = z.object(shiftFields).refine(shiftIsConsistent, shift
 
 /** One cell of the grid: an employee on a date. */
 export const scheduleBodySchema = z
-	.object({ employeeId: z.uuid(), workDate: z.iso.date(), ...shiftFields })
+	.object({ employeeId: z.uuid().describe('Employee the shift is for'), workDate: z.iso.date().describe('Date of the shift, `YYYY-MM-DD`'), ...shiftFields })
 	.refine(shiftIsConsistent, shiftMessage);
 
-export const scheduleWeekQuerySchema = z.object({ start: z.iso.date() });
+export const scheduleWeekQuerySchema = z.object({ start: z.iso.date().describe('First of the seven days, `YYYY-MM-DD` (the screen sends a Monday)') });
 
 /**
  * Fills a date range from a weekly pattern (Monday first). Cells that already
@@ -48,10 +49,10 @@ export const scheduleWeekQuerySchema = z.object({ start: z.iso.date() });
  */
 export const scheduleFillSchema = z
 	.object({
-		from: z.iso.date(),
-		to: z.iso.date(),
-		employeeIds: z.array(z.uuid()).min(1).max(500).optional(),
-		pattern: z.array(shiftSchema).length(7),
+		from: z.iso.date().describe('First date to fill, `YYYY-MM-DD`'),
+		to: z.iso.date().describe('Last date to fill, not before `from`; the range covers at most 62 days'),
+		employeeIds: z.array(z.uuid()).min(1).max(500).optional().describe('Employees to fill; omit for every visible active employee'),
+		pattern: z.array(shiftSchema).length(7).describe('The weekly pattern: seven shifts, Monday first'),
 	})
 	.refine((value) => value.to >= value.from, { message: 'The end date is before the start date', path: ['to'] });
 

@@ -10,22 +10,26 @@ const column = z.number().int().min(1).max(50);
 /** How one bank lays out its CSV export; stored on the cash/bank account. */
 export const statementMappingSchema = z
 	.object({
-		delimiter: z.enum([',', ';', '\t']).default(','),
+		delimiter: z.enum([',', ';', '\t']).default(',').describe('Column separator of the CSV (default `,`)'),
 		/** Header and preamble rows before the first line. */
-		skipRows: z.number().int().min(0).max(30).default(1),
-		dateColumn: column,
+		skipRows: z.number().int().min(0).max(30).default(1).describe('Header and preamble rows to skip before the first statement line (default 1)'),
+		dateColumn: column.describe('Column number (from 1) holding the date'),
 		/** `DD/MM` takes the year of the reconciliation date (BCA-style exports). */
-		dateFormat: z.enum(['YYYY-MM-DD', 'DD/MM/YYYY', 'DD-MM-YYYY', 'DD/MM/YY', 'DD/MM']),
-		descriptionColumn: column,
-		referenceColumn: column.nullable().default(null),
+		dateFormat: z
+			.enum(['YYYY-MM-DD', 'DD/MM/YYYY', 'DD-MM-YYYY', 'DD/MM/YY', 'DD/MM'])
+			.describe('Date layout; `DD/MM` takes the year of the reconciliation date'),
+		descriptionColumn: column.describe('Column number (from 1) holding the description'),
+		referenceColumn: column.nullable().default(null).describe('Column number (from 1) holding the reference; null when there is none'),
 		/** signed: one column, negative = out; split: debit (out) and credit (in) columns; indicator: amount + DB/CR column. */
-		amountMode: z.enum(['signed', 'split', 'indicator']),
-		amountColumn: column.nullable().default(null),
-		debitColumn: column.nullable().default(null),
-		creditColumn: column.nullable().default(null),
-		indicatorColumn: column.nullable().default(null),
-		creditIndicator: z.string().trim().min(1).max(10).default('CR'),
-		decimalSeparator: z.enum([',', '.']).default(','),
+		amountMode: z
+			.enum(['signed', 'split', 'indicator'])
+			.describe('`signed`: one amount column, negative = out; `split`: a debit (out) and a credit (in) column; `indicator`: amount plus a DB/CR column'),
+		amountColumn: column.nullable().default(null).describe('Amount column; required for `signed` and `indicator`'),
+		debitColumn: column.nullable().default(null).describe('Debit (money out) column; required for `split`'),
+		creditColumn: column.nullable().default(null).describe('Credit (money in) column; required for `split`'),
+		indicatorColumn: column.nullable().default(null).describe('DB/CR column; required for `indicator`'),
+		creditIndicator: z.string().trim().min(1).max(10).default('CR').describe('Text marking a credit (money in) in the indicator column (default `CR`)'),
+		decimalSeparator: z.enum([',', '.']).default(',').describe('Decimal separator of the amounts (default `,`)'),
 	})
 	.superRefine((mapping, ctx) => {
 		const need = (key: keyof typeof mapping) => {

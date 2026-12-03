@@ -17,18 +17,19 @@ export const EMPLOYEE_DOCUMENT_TYPES = [EMPLOYMENT_AGREEMENT, 'id_card', 'tax_id
 export type EmployeeDocumentType = (typeof EMPLOYEE_DOCUMENT_TYPES)[number];
 
 export const employeeDocumentCreateSchema = z.object({
-	documentType: z.enum(EMPLOYEE_DOCUMENT_TYPES),
+	documentType: z.enum(EMPLOYEE_DOCUMENT_TYPES).describe('employment_agreement, id_card, tax_id, cv, certificate or other'),
 	/** Defaults to the type's name plus the employee's name. */
 	title: z
 		.string()
 		.trim()
 		.max(200)
 		.nullish()
-		.transform((value) => (value ? value : null)),
+		.transform((value) => (value ? value : null))
+		.describe("Title; defaults to the type's name plus the employee's name"),
 });
 
-export const employeeDocumentParamSchema = z.object({ id: z.uuid(), documentId: z.uuid() });
-export const employeeDocumentFileParamSchema = employeeDocumentParamSchema.extend({ fileId: z.uuid() });
+export const employeeDocumentParamSchema = z.object({ id: z.uuid().describe('Employee id'), documentId: z.uuid().describe('Document id') });
+export const employeeDocumentFileParamSchema = employeeDocumentParamSchema.extend({ fileId: z.uuid().describe('File id') });
 
 export type TEmployeeDocumentCreate = z.output<typeof employeeDocumentCreateSchema>;
 
