@@ -1,4 +1,5 @@
 import { domainPlugin } from '@http/plugin';
+import { type AssertDoc, type DocFits, routeDoc } from '@http/openapi';
 import { created, noContent, ok } from '@http/response';
 import { documentImageFrom } from '@providers/s3/document-image';
 import { container } from 'tsyringe';
@@ -9,7 +10,9 @@ import {
 	letterheadImageParamsSchema,
 	letterheadPatchSchema,
 	MAX_LETTERHEAD_IMAGE_MB,
+	type TLetterheadView,
 } from '../contracts/letterhead.contract';
+import { letterheadEmptySchema, letterheadViewSchema } from '../contracts/letterhead-response.contract';
 
 const image = (body: unknown, field: string) => documentImageFrom(body, { field, maxMb: MAX_LETTERHEAD_IMAGE_MB });
 
@@ -19,6 +22,15 @@ function optionalImage(body: unknown, field: string): File | null {
 	if (value === undefined || value === null || value === '' || (value instanceof File && value.size === 0)) return null;
 	return image(body, field);
 }
+
+/** Drift guard: every documented response must be the shape the service returns. */
+export type TLetterheadDocs = [
+	AssertDoc<DocFits<TLetterheadView, typeof letterheadViewSchema>>,
+	AssertDoc<DocFits<null, typeof letterheadEmptySchema>>,
+];
+
+const NOT_FOUND = 'No live letterhead with this id: unknown or already deleted (`company.letterheadNotFound`)';
+const BAD_IMAGE = `The image is missing, empty, over ${MAX_LETTERHEAD_IMAGE_MB} MB or not a decodable image (\`common.imageInvalid\`)`;
 
 /**
  * REST controller for letterhead (kop surat) templates
@@ -41,11 +53,25 @@ export class LetterheadController {
 		})
 			.get('', async () => ok(await service.list()), {
 				erp: { permission: [] },
-				detail: { description: 'Letterhead templates, the default first' },
+				detail: routeDoc({
+					summary: 'List the letterhead templates',
+					description:
+						'Returns every live (not deleted) letterhead template with short-lived inline image URLs, the default one first and the rest by name. Not paginated. Any organization member may read them, because prints need them; no specific permission is required.',
+					permission: [],
+					response: letterheadViewSchema.array(),
+				}),
 			})
 			.get('/:id', async ({ params }) => ok(await service.get(letterheadIdParamsSchema.parse(params).id)), {
 				erp: { permission: [] },
-				detail: { description: 'One letterhead template with its image URLs' },
+				detail: routeDoc({
+					summary: 'Get a letterhead template',
+					description:
+						'Returns one live letterhead template with its header and footer image URLs. Any organization member may read it; no specific permission is required.',
+					permission: [],
+					params: letterheadIdParamsSchema,
+					response: letterheadViewSchema,
+					errors: { 404: NOT_FOUND },
+				}),
 			})
 			.post(
 				'',
@@ -59,10 +85,22 @@ export class LetterheadController {
 					),
 				{
 					erp: { permission: ['company:update'] },
-					detail: {
+					detail: routeDoc({
+						summary: 'Upload a letterhead template',
 						description:
-							'Uploads a letterhead template (multipart: `name`, `isDefault`, `header` image, optional `footer` image)',
-					},
+							'Creates a letterhead from a `multipart/form-data` body: the text fields `name` and `isDefault`, the required image part `header` and the optional image part `footer` (an absent or empty `footer` means none). ' +
+							`Each image is any decodable image up to ${MAX_LETTERHEAD_IMAGE_MB} MB, converted to WebP (longest side 2480 px) and stored under a fresh key. ` +
+							'The first letterhead becomes the default whatever `isDefault` says; making a later one the default takes the flag from the previous default.',
+						permission: ['company:update'],
+						upload: {
+							field: 'header',
+							description: `Header image printed across the top of documents, at most ${MAX_LETTERHEAD_IMAGE_MB} MB. An optional image part named \`footer\` (same rules) is accepted next to it`,
+							fields: letterheadCreateSchema,
+						},
+						status: 201,
+						response: letterheadViewSchema,
+						errors: { 422: BAD_IMAGE },
+					}),
 				},
 			)
 			.patch(
@@ -77,7 +115,16 @@ export class LetterheadController {
 					),
 				{
 					erp: { permission: ['company:update'] },
-					detail: { description: 'Renames a letterhead template or makes it the default' },
+					detail: routeDoc({
+						summary: 'Rename a letterhead or make it the default',
+						description:
+							'Changes `name` and/or `isDefault` of a live letterhead; a body with neither is rejected (400). `isDefault: true` takes the flag from the previous default. `isDefault: false` on the default is allowed and leaves no default, so prints then use the generated header. Images are replaced with `PUT /companies/letterheads/{id}/{kind}`.',
+						permission: ['company:update'],
+						params: letterheadIdParamsSchema,
+						body: letterheadPatchSchema,
+						response: letterheadViewSchema,
+						errors: { 404: NOT_FOUND },
+					}),
 				},
 			)
 			.put(
@@ -88,7 +135,16 @@ export class LetterheadController {
 				},
 				{
 					erp: { permission: ['company:update'] },
-					detail: { description: 'Replaces the header or footer image of a letterhead (multipart `file`)' },
+					detail: routeDoc({
+						summary: 'Replace the header or footer image of a letterhead',
+						description:
+							`Replaces the \`header\` or \`footer\` image (\`kind\`) of a live letterhead with the multipart field \`file\` (any decodable image up to ${MAX_LETTERHEAD_IMAGE_MB} MB, converted to WebP). The new image gets a fresh key; the old object is kept so documents already printed still render. Returns the updated letterhead.`,
+						permission: ['company:update'],
+						params: letterheadImageParamsSchema,
+						upload: { field: 'file', description: `Image file, at most ${MAX_LETTERHEAD_IMAGE_MB} MB` },
+						response: letterheadViewSchema,
+						errors: { 404: NOT_FOUND, 422: BAD_IMAGE },
+					}),
 				},
 			)
 			.delete(
@@ -97,7 +153,15 @@ export class LetterheadController {
 					ok(await service.setImage(letterheadIdParamsSchema.parse(params).id, 'footer', null, erp.session.user.id)),
 				{
 					erp: { permission: ['company:update'] },
-					detail: { description: 'Removes the footer image of a letterhead' },
+					detail: routeDoc({
+						summary: 'Remove the footer image of a letterhead',
+						description:
+							'Clears the footer image of a live letterhead; the stored object is kept. The header cannot be removed (replace it instead). Returns the updated letterhead.',
+						permission: ['company:update'],
+						params: letterheadIdParamsSchema,
+						response: letterheadViewSchema,
+						errors: { 404: NOT_FOUND },
+					}),
 				},
 			)
 			.delete(
@@ -108,7 +172,15 @@ export class LetterheadController {
 				},
 				{
 					erp: { permission: ['company:update'] },
-					detail: { description: 'Deletes a letterhead template; documents that used it still print with it' },
+					detail: routeDoc({
+						summary: 'Delete a letterhead template',
+						description:
+							'Soft-deletes a live letterhead and takes its default flag away (so deleting the default leaves no default). Documents that already picked it still print with its images. Answers 200 with `data: null`.',
+						permission: ['company:update'],
+						params: letterheadIdParamsSchema,
+						response: letterheadEmptySchema,
+						errors: { 404: NOT_FOUND },
+					}),
 				},
 			);
 	}
