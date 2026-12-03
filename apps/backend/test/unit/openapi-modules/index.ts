@@ -17,10 +17,11 @@ import { projectLicensing } from './project-licensing';
 import { ticket } from './ticket';
 import { hrPersonnel } from './hr-personnel';
 import { hrPayroll } from './hr-payroll';
+import { user } from './user';
 import type { TOpenApiModule } from './types';
 
 /**
  * Documented modules, in phase order. A module is added here when its phase
  * starts; the coverage test then holds every one of its routes to the rules.
  */
-export const MODULES: readonly TOpenApiModule[] = [numbering, payment, tax, sale, procurement, inventoryStock, inventoryItems, warehouse, product, supplier, financeLedger, financeReceivables, financeAssets, customer, projectCore, projectLicensing, ticket, hrPersonnel, hrPayroll];
+export const MODULES: readonly TOpenApiModule[] = [numbering, payment, tax, sale, procurement, inventoryStock, inventoryItems, warehouse, product, supplier, financeLedger, financeReceivables, financeAssets, customer, projectCore, projectLicensing, ticket, hrPersonnel, hrPayroll, user];

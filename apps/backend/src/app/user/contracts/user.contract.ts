@@ -28,22 +28,22 @@ const globalRoleSchema = z.enum(globalRoles);
 
 /** Body for creating a user through the Better Auth admin API. */
 export const createUserSchema = z.object({
-	email: z.email(),
-	password: z.string().min(8).max(72),
-	name: z.string().min(1).max(120),
-	username: z.string().min(3).max(30).optional(),
-	role: globalRoleSchema.optional(),
-	bio: z.string().max(1000).optional(),
+	email: z.email().describe('Sign-in email; must not belong to another account'),
+	password: z.string().min(8).max(72).describe('Initial password, 8 to 72 characters'),
+	name: z.string().min(1).max(120).describe('Display name'),
+	username: z.string().min(3).max(30).optional().describe('Unique username, 3 to 30 characters'),
+	role: globalRoleSchema.optional().describe('Application role of the account'),
+	bio: z.string().max(1000).optional().describe('Short profile text'),
 });
 
 export type TCreateUser = z.infer<typeof createUserSchema>;
 
 /** Body for updating profile fields (never `role` — use the role endpoint). */
 export const updateUserSchema = z.object({
-	name: z.string().min(1).max(120).optional(),
-	username: z.string().min(3).max(30).optional(),
-	bio: z.string().max(1000).optional(),
-	image: z.string().min(1).optional(),
+	name: z.string().min(1).max(120).optional().describe('Display name'),
+	username: z.string().min(3).max(30).optional().describe('Unique username, 3 to 30 characters'),
+	bio: z.string().max(1000).optional().describe('Short profile text'),
+	image: z.string().min(1).optional().describe('Storage object key of the avatar, written as sent (not a URL)'),
 });
 
 export type TUpdateUser = z.infer<typeof updateUserSchema>;
@@ -57,31 +57,31 @@ export type TUpdateUser = z.infer<typeof updateUserSchema>;
  * carries `role`, email, or ban state (Better Auth–owned, admin domain).
  */
 export const updateSelfUserSchema = z.object({
-	name: z.string().min(1).max(120).optional(),
-	username: z.string().min(3).max(30).optional(),
-	bio: z.string().max(1000).optional(),
+	name: z.string().min(1).max(120).optional().describe('Display name'),
+	username: z.string().min(3).max(30).optional().describe('Unique username, 3 to 30 characters'),
+	bio: z.string().max(1000).optional().describe('Short profile text'),
 });
 
 export type TUpdateSelfUser = z.infer<typeof updateSelfUserSchema>;
 
 /** Body for banning a user; Better Auth owns all ban columns. */
 export const banUserSchema = z.object({
-	banReason: z.string().min(1).max(500).optional(),
-	banExpiresIn: z.number().int().min(0).optional(),
+	banReason: z.string().min(1).max(500).optional().describe('Why the account is banned'),
+	banExpiresIn: z.number().int().min(0).optional().describe('Ban length in seconds (Better Auth convention); the ban does not expire when omitted'),
 });
 
 export type TBanUser = z.infer<typeof banUserSchema>;
 
 /** Path parameter shared by all id-targeted user routes. */
 export const userIdParamsSchema = z.object({
-	userId: z.string().min(1),
+	userId: z.string().min(1).describe('User id'),
 });
 
 export type TUserIdParams = z.infer<typeof userIdParamsSchema>;
 
 /** Body for the role change endpoint; Better Auth owns the `role` column. */
 export const setUserRoleSchema = z.object({
-	role: globalRoleSchema,
+	role: globalRoleSchema.describe('The new application role; replaces the current one'),
 });
 
 export type TSetUserRole = z.infer<typeof setUserRoleSchema>;

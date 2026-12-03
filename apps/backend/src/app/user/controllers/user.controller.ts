@@ -20,7 +20,19 @@ import { translator } from '@providers/i18n/translator';
 import { GLOBAL_ADMIN_ROLE, hasAppRole } from '@providers/better-auth/ac/admin-ac';
 import { NotGlobalAdminError } from '@http/errors';
 import { domainPlugin } from '@http/plugin';
+import { type AssertDoc, type DocFits, routeDoc } from '@http/openapi';
 import { created, errorEnvelope, noContent, ok } from '@http/response';
+import { emptyDataSchema, userAccountSchema, userCreatedSchema } from '../contracts/user-response.contract';
+
+/** Drift guards: the documented `data` schemas must equal what the service returns. */
+export type TUserDocs = [
+	AssertDoc<DocFits<Awaited<ReturnType<UserService['getUser']>> & object, typeof userAccountSchema>>,
+	AssertDoc<DocFits<Awaited<ReturnType<UserService['setSelfAvatar']>>, typeof userAccountSchema>>,
+	AssertDoc<DocFits<Awaited<ReturnType<UserService['createUser']>>, typeof userCreatedSchema>>,
+];
+
+/** Shared 403 of the routes behind the application-admin policy. */
+const GLOBAL_ADMIN_403 = 'The caller is not an application (global) admin';
 
 /**
  * Server-side global-admin check for user administration routes.
@@ -152,7 +164,16 @@ export class UserController {
 				// Enabled with `true` (object-form macro) — an empty option
 				// object would drop the macro's resolved `erp` context from
 				// handler types.
-				{ erpSession: { session: true } },
+				{
+					erpSession: { session: true },
+					detail: routeDoc({
+						summary: 'Read my profile',
+						description:
+							'Returns the profile of the signed-in user (identity comes from the session, never from the request). Any authenticated user may call it, with or without an active organization. The `image` field is a short-lived presigned URL, not the storage key.',
+						response: userAccountSchema,
+						errors: { 404: 'The account no longer exists or is soft-deleted (`user.notFound`)' },
+					}),
+				},
 			)
 			.patch(
 				/**
@@ -170,7 +191,20 @@ export class UserController {
 					);
 					return noContent();
 				},
-				{ erpSession: { session: true } },
+				{
+					erpSession: { session: true },
+					detail: routeDoc({
+						summary: 'Update my profile',
+						description:
+							'Changes the name, username and/or bio of the signed-in user, through Better Auth\'s own self-service update. Only the fields sent change. The avatar has its own upload route; role, email and ban state cannot be changed here. Answers 200 with `data: null`.',
+						body: updateSelfUserSchema,
+						response: emptyDataSchema,
+						errors: {
+							404: 'The account no longer exists (`user.notFound`)',
+							409: 'The username is already taken (reported as `user.emailInUse` on field `email`: the Better Auth conflict does not say which field collided)',
+						},
+					}),
+				},
 			)
 			.post(
 				/**
@@ -220,7 +254,23 @@ export class UserController {
 						throw error;
 					}
 				},
-				{ erpSession: { session: true } },
+				{
+					erpSession: { session: true },
+					detail: routeDoc({
+						summary: 'Upload my avatar',
+						description:
+							'Replaces the avatar of the signed-in user. Send multipart form data with one image in the `file` field (PNG, JPG, WebP, GIF, BMP, TIFF, HEIC or AVIF; the type is detected from the bytes, not from the declared Content-Type; at most 2 MiB). The server converts it to a 144 px WebP, stores it and points the profile at it. Returns the refreshed profile with a fresh presigned `image` URL.',
+						upload: { field: 'file', description: 'The image file, at most 2 MiB' },
+						response: userAccountSchema,
+						errors: {
+							400: 'The `file` field is missing (`user.fileFieldExpected`)',
+							404: 'The account no longer exists (`user.notFound`)',
+							413: 'The file is larger than 2 MiB (`user.avatarTooLarge`)',
+							415: 'The file is not an image the server can decode (`user.avatarUnsupportedType`)',
+						},
+						successDescription: 'The refreshed profile',
+					}),
+				},
 			)
 			.get(
 				/**
@@ -252,7 +302,17 @@ export class UserController {
 					}
 					return ok(profile);
 				},
-				{ erp: { policy: requireGlobalAdmin } },
+				{
+					erp: { policy: requireGlobalAdmin },
+					detail: routeDoc({
+						summary: 'Read a user profile',
+						description:
+							'Returns the full profile of any user by id. Reserved to application (global) admins: the profile row is not tenant-scoped, so it is not open to organization members. The `image` field is a short-lived presigned URL, not the storage key. The organization-scoped listing is `GET /admin/users`.',
+						params: userIdParamsSchema,
+						response: userAccountSchema,
+						errors: { 403: GLOBAL_ADMIN_403, 404: 'The user does not exist or is soft-deleted (`user.notFound`)' },
+					}),
+				},
 			)
 			.post(
 				'/',
@@ -263,7 +323,18 @@ export class UserController {
 					);
 					return status(201, created(row));
 				},
-				{ erp: { policy: requireGlobalAdmin } },
+				{
+					erp: { policy: requireGlobalAdmin },
+					detail: routeDoc({
+						summary: 'Create a user',
+						description:
+							'Creates an account with a password through the Better Auth admin API, bypassing the invitation flow. Reserved to application (global) admins. Returns only the new id.',
+						body: createUserSchema,
+						response: userCreatedSchema,
+						status: 201,
+						errors: { 403: GLOBAL_ADMIN_403, 409: 'The email or username is already in use (always reported as `user.emailInUse` on field `email`)' },
+					}),
+				},
 			)
 			.patch(
 				'/:userId',
@@ -275,7 +346,22 @@ export class UserController {
 					);
 					return noContent();
 				},
-				{ erp: { policy: requireGlobalAdmin } },
+				{
+					erp: { policy: requireGlobalAdmin },
+					detail: routeDoc({
+						summary: 'Update a user profile',
+						description:
+							'Changes name, username, bio and/or the avatar object key of any user through the Better Auth admin API. Only the fields sent change; the role has its own route. Reserved to application (global) admins. Answers 200 with `data: null`.',
+						params: userIdParamsSchema,
+						body: updateUserSchema,
+						response: emptyDataSchema,
+						errors: {
+							403: GLOBAL_ADMIN_403,
+							404: 'The user does not exist or is soft-deleted (`user.notFound`)',
+							409: 'The username is already in use (reported as `user.emailInUse`)',
+						},
+					}),
+				},
 			)
 			.patch(
 				'/:userId/role',
@@ -287,7 +373,18 @@ export class UserController {
 					);
 					return noContent();
 				},
-				{ erp: { policy: requireGlobalAdmin } },
+				{
+					erp: { policy: requireGlobalAdmin },
+					detail: routeDoc({
+						summary: 'Set a user application role',
+						description:
+							'Replaces the application (global) role of a user through the Better Auth admin API. A write through this route sets exactly one role. Organization roles are managed on the organization or on `PATCH /admin/users/{userId}/roles`. Reserved to application (global) admins. Answers 200 with `data: null`.',
+						params: userIdParamsSchema,
+						body: setUserRoleSchema,
+						response: emptyDataSchema,
+						errors: { 403: GLOBAL_ADMIN_403, 404: 'The user does not exist or is soft-deleted (`user.notFound`)' },
+					}),
+				},
 			)
 			.post(
 				'/:userId/ban',
@@ -299,7 +396,18 @@ export class UserController {
 					);
 					return noContent();
 				},
-				{ erp: { policy: requireGlobalAdmin } },
+				{
+					erp: { policy: requireGlobalAdmin },
+					detail: routeDoc({
+						summary: 'Ban a user',
+						description:
+							'Bans an account through the Better Auth admin API: the user can no longer sign in and Better Auth revokes the sessions. The reason and a duration in seconds are optional; without a duration the ban does not expire. Reserved to application (global) admins. Answers 200 with `data: null`.',
+						params: userIdParamsSchema,
+						body: banUserSchema,
+						response: emptyDataSchema,
+						errors: { 403: GLOBAL_ADMIN_403, 404: 'The user does not exist or is soft-deleted (`user.notFound`)' },
+					}),
+				},
 			)
 			.post(
 				'/:userId/unban',
@@ -310,7 +418,17 @@ export class UserController {
 					);
 					return noContent();
 				},
-				{ erp: { policy: requireGlobalAdmin } },
+				{
+					erp: { policy: requireGlobalAdmin },
+					detail: routeDoc({
+						summary: 'Lift the ban of a user',
+						description:
+							'Removes the ban of an account through the Better Auth admin API so the user can sign in again. Reserved to application (global) admins. Answers 200 with `data: null`.',
+						params: userIdParamsSchema,
+						response: emptyDataSchema,
+						errors: { 403: GLOBAL_ADMIN_403, 404: 'The user does not exist or is soft-deleted (`user.notFound`)' },
+					}),
+				},
 			)
 			.delete(
 				'/:userId',
@@ -321,7 +439,17 @@ export class UserController {
 					);
 					return noContent();
 				},
-				{ erp: { policy: requireGlobalAdmin } },
+				{
+					erp: { policy: requireGlobalAdmin },
+					detail: routeDoc({
+						summary: 'Soft-delete a user',
+						description:
+							'Soft-deletes an account: bans it with the reason `deleted` (so it cannot sign in) and stamps `deletedAt`. Nothing is removed; `POST /users/{userId}/restore` reverses it. Reserved to application (global) admins. Answers 200 with `data: null`.',
+						params: userIdParamsSchema,
+						response: emptyDataSchema,
+						errors: { 403: GLOBAL_ADMIN_403, 404: 'The user does not exist or is soft-deleted (`user.notFound`)' },
+					}),
+				},
 			)
 			.post(
 				'/:userId/restore',
@@ -332,7 +460,17 @@ export class UserController {
 					);
 					return noContent();
 				},
-				{ erp: { policy: requireGlobalAdmin } },
+				{
+					erp: { policy: requireGlobalAdmin },
+					detail: routeDoc({
+						summary: 'Restore a soft-deleted user',
+						description:
+							'Clears `deletedAt` and lifts the ban (including an explicit ban set before the deletion), so the account can sign in again. Reserved to application (global) admins. Answers 200 with `data: null`.',
+						params: userIdParamsSchema,
+						response: emptyDataSchema,
+						errors: { 403: GLOBAL_ADMIN_403, 404: 'The user is not soft-deleted or does not exist (`user.notFound`)' },
+					}),
+				},
 			);
 	}
 }

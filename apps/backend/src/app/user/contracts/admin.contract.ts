@@ -39,19 +39,20 @@ export const USER_SORT_DIRECTIONS = ['asc', 'desc'] as const;
  * Defaults mirror the historical ordering: newest accounts first.
  */
 export const userQuerySchema = z.object({
-	page: z.coerce.number().int().min(1).default(1),
-	limit: z.coerce.number().int().min(1).max(100).default(20),
-	status: z.enum(USER_STATUSES).optional(),
+	page: z.coerce.number().int().min(1).default(1).describe('Page number, from 1'),
+	limit: z.coerce.number().int().min(1).max(100).default(20).describe('Rows per page, 1 to 100'),
+	status: z.enum(USER_STATUSES).optional().describe('Exact account status'),
 	/** Platform role filter (`admin` / `user`). */
-	role: z.string().min(1).max(50).optional(),
-	search: z.string().min(1).max(200).optional(),
+	role: z.string().min(1).max(50).optional().describe('Application role filter (e.g. `admin`, `user`)'),
+	search: z.string().min(1).max(200).optional().describe('Case-insensitive partial match on name, email or username'),
 	includeDeleted: z
 		.enum(['true', 'false'])
 		.transform((value) => value === 'true')
-		.optional(),
-	organizationId: z.string().min(1).max(64).optional(),
-	sortBy: z.enum(USER_SORT_FIELDS).default('createdAt'),
-	sortDir: z.enum(USER_SORT_DIRECTIONS).default('desc'),
+		.optional()
+		.describe('`true` also lists soft-deleted accounts'),
+	organizationId: z.string().min(1).max(64).optional().describe('Only users with an active membership in this organization (ignored for callers who are not application admins)'),
+	sortBy: z.enum(USER_SORT_FIELDS).default('createdAt').describe('Sort column; `joinedAt` is the date the invitation was claimed'),
+	sortDir: z.enum(USER_SORT_DIRECTIONS).default('desc').describe('Sort direction'),
 });
 export type TUserQuery = z.infer<typeof userQuerySchema>;
 
@@ -67,8 +68,8 @@ export type TUserQuery = z.infer<typeof userQuerySchema>;
  * `IOrganizationMemberRolePort`.
  */
 export const updateUserRolesSchema = z.object({
-	organizationId: z.string().min(1).max(64),
-	roles: z.array(z.string().min(1).max(50)).min(1).max(20),
+	organizationId: z.string().min(1).max(64).describe('Organization of the membership to change (a caller who is not an application admin is pinned to the selected organization and this value is ignored)'),
+	roles: z.array(z.string().min(1).max(50)).min(1).max(20).describe('The complete new list of organization roles (closed ERP role enum)'),
 });
 export type TUpdateUserRoles = z.infer<typeof updateUserRolesSchema>;
 
