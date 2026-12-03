@@ -1,4 +1,5 @@
 import type {
+	MealZone,
 	TSiteAttendanceInsert,
 	TSiteAttendanceSelect,
 } from '@drizzle/schemas/project.schema';
@@ -53,6 +54,13 @@ export interface ISiteAttendanceRepository {
 		from: string,
 		to: string,
 	): Promise<{ employeeId: string; businessDate: string; projectId: string; projectCode: string }[]>;
+	/**
+	 * B-48 (BP-2): the verified, live visits of one project with their meal
+	 * zone, newest first (the meal-allowance basis).
+	 */
+	mealDays(projectId: string): Promise<{ id: string; employeeId: string; businessDate: string; mealZone: MealZone | null }[]>;
+	/** B-48: sets the meal zone of one live row; `null` when it does not exist. */
+	setMealZone(id: string, mealZone: MealZone): Promise<TSiteAttendanceSelect | null>;
 	/** The live row of one employee on one project on a date. */
 	findDay(projectId: string, employeeId: string, date: string): Promise<TSiteAttendanceSelect | null>;
 	create(data: TSiteAttendanceData): Promise<TSiteAttendanceSelect>;

@@ -80,6 +80,13 @@ export type EvidenceKind = (typeof EVIDENCE_KINDS)[number];
 export const SITE_ATTENDANCE_STATUSES = ['verified', 'out_of_range'] as const;
 export type SiteAttendanceStatus = (typeof SITE_ATTENDANCE_STATUSES)[number];
 
+/**
+ * B-48 (BP-2): where a field day counts for the fixed daily meal allowance
+ * (Settings -> Travel, M09-19). Picked per day by the employee at check-in.
+ */
+export const MEAL_ZONES = ['in_town', 'out_of_town'] as const;
+export type MealZone = (typeof MEAL_ZONES)[number];
+
 /** Closing needs a function test, a training and a signed BAST (2026-11-04). */
 export const REQUIRED_EVIDENCE: readonly EvidenceKind[] = [
 	'testing',
@@ -1016,6 +1023,12 @@ export const siteAttendances = projectSchema.table(
 		selfieKey: text('selfie_key').notNull(),
 		selfieContentType: varchar('selfie_content_type', { length: 100 }).notNull(),
 		note: varchar('note', { length: 500 }),
+		/**
+		 * B-48 (BP-2): in town or out of town, chosen by the employee at check-in
+		 * and correctable by the project PIC or the owner; `null` = not marked
+		 * (rows from before B-48 stage 2), not counted for the meal allowance.
+		 */
+		mealZone: text('meal_zone').$type<MealZone>(),
 		...timestamps,
 	},
 	(table) => [
@@ -1037,6 +1050,10 @@ export const siteAttendances = projectSchema.table(
 		check(
 			'site_attendances_coordinates_check',
 			sql`latitude BETWEEN -90 AND 90 AND longitude BETWEEN -180 AND 180`,
+		),
+		check(
+			'site_attendances_meal_zone_check',
+			sql`meal_zone IS NULL OR meal_zone IN ('in_town', 'out_of_town')`,
 		),
 		uniqueIndex('site_attendances_day_uq')
 			.on(table.projectId, table.employeeId, table.businessDate)

@@ -5,8 +5,13 @@ import { z } from 'zod';
 import { domainPlugin } from '@http/plugin';
 import { type AssertDoc, type DocFits, routeDoc } from '@http/openapi';
 import { created, ok, okPaginated } from '@http/response';
-import { HANDOVER_SERVICE_TOKEN, PROJECT_SERVICE_TOKEN, SITE_ATTENDANCE_SERVICE_TOKEN } from '../constants/di';
-import { siteAttendanceAdminListQuerySchema } from '../contracts/site-attendance.contract';
+import {
+	HANDOVER_SERVICE_TOKEN,
+	MEAL_ALLOWANCE_SERVICE_TOKEN,
+	PROJECT_SERVICE_TOKEN,
+	SITE_ATTENDANCE_SERVICE_TOKEN,
+} from '../constants/di';
+import { siteAttendanceAdminListQuerySchema, siteVisitMealZoneSchema } from '../contracts/site-attendance.contract';
 import { bastBodySchema, bastParamSchema } from '../contracts/handover.contract';
 import { projectContextFor } from '../utils/project-context';
 import {
@@ -35,6 +40,7 @@ import {
 	projectOpenDealSchema,
 	projectRecordSchema,
 	projectSiteVisitAdminSchema,
+	projectSiteVisitSchema,
 	projectStaffSchema,
 	projectStatsSchema,
 	projectTaskSchema,
@@ -45,7 +51,14 @@ import type { TBastDraft } from '../services/handover.service';
 import type { ProjectService, TOpenDeal, TProjectContext, TProjectDetail, TProjectView } from '../services/project.service';
 import type { TSiteAttendanceAdminView } from '../services/site-attendance.service';
 import type { TBastRow } from '../contracts/handover.repository.interface';
-import type { THandoverSelect, TCostSelect, TEvidenceSelect, TProjectSelect, TTaskSelect } from '@drizzle/schemas/project.schema';
+import type {
+	THandoverSelect,
+	TCostSelect,
+	TEvidenceSelect,
+	TProjectSelect,
+	TSiteAttendanceSelect,
+	TTaskSelect,
+} from '@drizzle/schemas/project.schema';
 
 /** Drift guard: a column or field added to what a service returns fails the type check until it is documented. */
 export type TProjectDocs = [
@@ -62,6 +75,7 @@ export type TProjectDocs = [
 	AssertDoc<DocFits<TBastRow, typeof projectBastRowSchema>>,
 	AssertDoc<DocFits<TBastDraft, typeof projectBastDraftSchema>>,
 	AssertDoc<DocFits<TSiteAttendanceAdminView, typeof projectSiteVisitAdminSchema>>,
+	AssertDoc<DocFits<TSiteAttendanceSelect, typeof projectSiteVisitSchema>>,
 ];
 
 /** Who sees which project (`projectContextFor`), repeated by every route that reads one. */
@@ -85,6 +99,7 @@ export class ProjectController {
 
 		const handover = container.resolve(HANDOVER_SERVICE_TOKEN);
 		const siteAttendance = container.resolve(SITE_ATTENDANCE_SERVICE_TOKEN);
+		const mealAllowance = container.resolve(MEAL_ALLOWANCE_SERVICE_TOKEN);
 		const context = (erp: ErpContext): Promise<TProjectContext> => projectContextFor(permissions, erp);
 		const id = (params: unknown) => projectIdParamSchema.parse(params).id;
 		const child = (params: unknown) => projectChildParamSchema.parse(params);
@@ -541,6 +556,30 @@ export class ProjectController {
 						errors: {
 							404: 'The project is not visible to the caller (`projects.notFound`) or the cost is not part of it (`projects.childNotFound.cost`)',
 							422: 'The project is not active (`projects.notActive`), the cost is already voided (`projects.costVoided`), it is a freelance wage cost (`projects.costLabor`) or a Finance travel cost (`projects.costFinanceSource`)',
+						},
+					}),
+				},
+			)
+			// B-48 (BP-2): the owner or a project manager corrects the meal zone of a field day.
+			.patch(
+				'/:id/site-attendance/:childId/meal-zone',
+				async ({ params, body, erp }) => {
+					const { id: projectId, childId } = child(params);
+					await service.require(await context(erp), projectId);
+					return ok(await mealAllowance.setZone(projectId, childId, siteVisitMealZoneSchema.parse(body).mealZone));
+				},
+				{
+					erp: { permission: ['project:read_cost', 'project:assign'] },
+					detail: routeDoc({
+						summary: 'Correct the meal zone of a site visit',
+						description:
+							'Sets a verified site visit of the project to in town or out of town for the daily meal allowance (B-48, BP-2). The employee picks the zone at check-in; this is the correction by the owner or a project manager. Visits stored before the zone existed are unmarked and count only once marked. Allowed on closed projects too (the allowance is a read-time figure).',
+						permission: ['project:read_cost', 'project:assign'],
+						params: projectChildParamSchema,
+						body: siteVisitMealZoneSchema,
+						response: projectSiteVisitSchema,
+						errors: {
+							404: 'The project is not visible to the caller, or the visit is not a verified visit of this project (`projects.notFound`)',
 						},
 					}),
 				},

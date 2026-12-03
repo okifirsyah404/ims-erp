@@ -1,0 +1,76 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "a2624370-1ce7-47b0-a0df-77ca52b2c9e7",
+  "prevIds": [
+    "61c9d334-1af0-4dde-85c3-96fcf72837eb"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "project",
+        "site_attendances",
+        "meal_zone"
+      ],
+      "writes": [
+        "s|col|project.site_attendances.meal_zone",
+        "n|col|project.site_attendances.meal_zone",
+        "e|col|project.site_attendances.meal_zone"
+      ],
+      "reads": [
+        "n|tbl|project.site_attendances",
+        "n|sch|project"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "project",
+        "site_attendances"
+      ],
+      "writes": [
+        "s|ck|project.site_attendances.site_attendances_meal_zone_check",
+        "n|ck|project.site_attendances.site_attendances_meal_zone_check",
+        "e|ck|project.site_attendances.site_attendances_meal_zone_check",
+        "n|con|project.site_attendances.site_attendances_meal_zone_check"
+      ],
+      "reads": [
+        "n|tbl|project.site_attendances",
+        "n|sch|project",
+        "n|col|project.site_attendances.meal_zone"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "project",
+        "table": "site_attendances",
+        "name": "meal_zone",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "project",
+        "table": "site_attendances",
+        "name": "site_attendances_meal_zone_check",
+        "value": "meal_zone IS NULL OR meal_zone IN ('in_town', 'out_of_town')",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

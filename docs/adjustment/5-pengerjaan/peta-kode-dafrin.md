@@ -56,6 +56,8 @@ belum Valid semua) · ✅ Selesai (sudah di `main` dan UAT Valid semua).
 Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 2026-11-29 dari riwayat merge dan file `uat/`.
 
+**Ringkasan 2026-12-03 (B-48 tahap 2):** ✅ 33 dari 38 · 🧪 1 · 🔄 0 · ⬜ 4. B-48 langkah 3 dikerjakan (ERP-0261, branch `feat/erp-0261-b48-uang-makan`): teknisi memilih dalam/luar kota saat check-in, uang makan harian tampil di detail proyek, Pemilik/PM bisa mengoreksi zona; UAT browser Valid semua, PR dibuka. Berikutnya B-49. Terblokir: B-37 (contoh surat Aqim, NM-11), B-38 dan B-46 (rancang dulu; X-14 Oki).
+
 **Ringkasan 2026-12-02 (B-50):** ✅ 33 dari 38 · 🧪 1 · 🔄 0 · ⬜ 4. B-50 selesai (tenggat tugas proyek). B-49 (lokasi proyek dari tautan Google Maps, radius per proyek, hanya Pemilik) dicatat keputusannya dan dikerjakan berikutnya. Terbuka: B-48 langkah 3 (M09-19 sudah merge di #255, tinggal dicek). Terblokir: B-37 (contoh surat Aqim, NM-11), B-38 dan B-46 (rancang dulu; X-14 Oki).
 
 **Ringkasan 2026-12-02 (NM-8f):** ✅ 32 dari 36 · 🧪 1 · 🔄 0 · ⬜ 3. Buku Proyek & Teknisi selesai (NM-8f); buku Portal pelanggan ditunda sampai B-38 dan terjemahan portal; berikutnya Keuangan & Pajak, Pemilik, lalu Alur lengkap. Terbuka: B-48 langkah 3 (M09-19 sudah merge di #255, tinggal dicek). Terblokir: B-37 (contoh surat Aqim, NM-11), B-38 dan B-46 (rancang dulu; X-14 Oki).
@@ -96,7 +98,7 @@ Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 | 18 | [B-45](#b-45-penempatan-kantorlapangan-freelance-dan-tarif-tinggi-kl-1kl-12) | Penempatan, Freelance, tarif freelance | Tinggi | Oki: P7-4. Bagian data dulu; layar Oki (M09-18, PK-10) menyusul | ✅ #199 · [UAT](uat/B-45.md) |
 | 19 | [B-44](#b-44-laporan-kerja-karyawan-tinggi-lk-1lk-7) | Laporan kerja karyawan | Tinggi | B-45; Oki: layar `web-employee`, P7-7 | ✅ #199 · [UAT](uat/B-44.md) |
 | 20 | [B-39](#b-39-gaji-memakai-absensi-dan-pengaturan-potongan-tinggi-kf-h1-kf-h2-pg-1pg-6) | Gaji memakai absensi + pengaturan potongan | Tinggi | B-45 | ✅ #211 · [UAT](uat/B-39.md) |
-| 21 | [B-48](#b-48-biaya-perjalanan-di-proyek-tinggi-bp-1bp-6) | Biaya perjalanan di proyek | Tinggi | B-45; dikerjakan bersama Oki M09-19 | 🧪 #211 (tahap 1; uang makan menunggu M09-19) · [UAT](uat/B-48.md) |
+| 21 | [B-48](#b-48-biaya-perjalanan-di-proyek-tinggi-bp-1bp-6) | Biaya perjalanan di proyek | Tinggi | B-45; dikerjakan bersama Oki M09-19 | 🧪 #211 (tahap 1) · tahap 2 uang makan ERP-0261 PR (UAT Valid semua) · [UAT](uat/B-48.md) |
 | 22 | [M12-14-D](#m12-14-d-form-ubah-karyawan-tidak-menimpa-role-tinggi-kf-r2-bagian-dafrin) | Form ubah karyawan tidak menimpa role (bagian Dafrin) | Tinggi | Oki: M12-14 | ✅ #198 (dicatat di #206) · [UAT](uat/M12-14.md) |
 | 23 | [M12-16-D](#m12-16-d-ekspor-daftar-utama-modul-dafrin-tinggi-kf-r5-bagian-pemilik-modul) | Ekspor daftar utama modul Dafrin | Tinggi | Oki: pola ekspor M12-16 | ✅ #207 · [UAT](uat/M12-16-D.md) |
 | 24 | [B-41](#b-41-kirim-sphfaktur-tanpa-n8n-tinggi-kf-s2) | Kirim SPH/faktur tanpa n8n | Tinggi | Oki: P7-7 (Chromium) | ✅ #193 · [UAT](uat/B-41.md) |
@@ -1713,6 +1715,7 @@ Laporkan hanya: file yang diubah dan hasil test.
 | web-admin | `apps/web-admin/src/components/projects/project-costs-card.tsx`, `apps/web-admin/src/lib/project-api.ts` | Kategori baru, rincian transport, tabel per orang, uang makan |
 | locale | `packages/locales/src/{en,id}/projects.ts` | Teks kategori |
 | test | `apps/backend/test/unit/project.service.test.ts`, `meal-allowance.service.test.ts` (baru) | Hari lapangan sah → uang makan; out_of_range tidak dihitung |
+| dikerjakan 03/12 (tahap 2, ERP-0261) | `docs/database/docs.dbml` + `drizzle/schemas/project.schema.ts` (`site_attendances.meal_zone`, `MEAL_ZONES`), migrasi `20261203153209_erp0261_site_attendance_meal_zone`, `project/services/meal-allowance.service.ts` (baru), `site-attendance.contract.ts` (zona wajib saat check-in, body koreksi), `site-attendance.repository.ts` + interface (`mealDays`, `setMealZone`), `project.service.ts` (`costs.mealAllowance`), `project.controller.ts` (`PATCH /projects/:id/site-attendance/:childId/meal-zone`, hak `project:read_cost` + `project:assign`), `project-response.contract.ts`, `constants/di.ts`, `container.ts`, web-employee `_authed.projects.$projectId.tsx` + `lib/project-api.ts`, web-admin `components/projects/project-meal-allowance-card.tsx` (baru), `lib/project-api.ts`, `routes/_authed/projects/$projectId/index.tsx`, `components/hr/site-visit-list.tsx`, locale `employee.ts` + `projects.ts` en/id, seeder `freelance-demo.seeder.ts` + `meal-zone-demo.seeder.ts` (baru), test `meal-allowance.service.test.ts` (baru), `site-attendance.service.test.ts`, `dashboard-aggregates.test.ts` | Keputusan grill 03/12: zona dipilih per hari saat check-in (wajib), koreksi Pemilik/PM; check-in lama belum ditandai = tidak dihitung; hanya hitungan tampilan (tanpa jurnal, di luar total biaya); freelance ikut; dua proyek sehari = dua uang makan |
 | dikerjakan 30/11 (tahap 1) | `human-resource/services/exported-employee.service.ts` (`names`), `repositories/employee.repository.ts` (`listByIds`), `project/errors/project.errors.ts`, `packages/locales/src/{en,id}/api.ts`, `locale-dead-keys.test.ts` | Kategori makan/tiket, rincian transport, orang per biaya, ringkasan per kategori/orang. **Belum:** `meal-allowance.service.ts` dan uang makan harian (menunggu M09-19 Oki: nominal dalam/luar kota) |
 
 - **Skema/migrasi:** Ya: `project.costs` (kategori, rincian, orang);
@@ -1725,14 +1728,14 @@ Laporkan hanya: file yang diubah dan hasil test.
      tampil di biaya per orang.
 - **Bergantung pada:** B-45, M09-19 (Oki, pengaturan dan kasbon).
 
-**Progres:** 🧪 UAT terbuka (#211: tahap 1 dari #209; langkah 3 uang makan menunggu M09-19 Oki)
+**Progres:** 🧪 UAT terbuka (#211: tahap 1 dari #209; tahap 2 uang makan ERP-0261 03/12: UAT Valid semua, menunggu merge)
 
 - [x] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
 - [x] Kode + test sesuai "File yang diubah"
 - [x] Locale `en`/`id` + teks bantuan RF-28–RF-34
 - [x] Seeder diperbarui dan dijalankan dua kali (A-10)
 - [x] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
-- [ ] UAT [`uat/B-48.md`](uat/B-48.md) Valid semua, perbaikan tertutup
+- [x] UAT [`uat/B-48.md`](uat/B-48.md) Valid semua, perbaikan tertutup (03/12)
 - [x] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
 - [x] PR di-merge ke `main`: #211
 

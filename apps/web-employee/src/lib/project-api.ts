@@ -30,6 +30,9 @@ export const EVIDENCE_KINDS = ['testing', 'training', 'bast', 'photo', 'other'] 
 export type TEvidenceKind = (typeof EVIDENCE_KINDS)[number];
 export const SITE_ATTENDANCE_STATUSES = ['verified', 'out_of_range'] as const;
 export type TSiteAttendanceStatus = (typeof SITE_ATTENDANCE_STATUSES)[number];
+/** B-48 (BP-2): picked at check-in for the daily meal allowance. */
+export const MEAL_ZONES = ['in_town', 'out_of_town'] as const;
+export type TMealZone = (typeof MEAL_ZONES)[number];
 
 export type TPerson = { userId: string; name: string };
 export type TProject = {
@@ -92,6 +95,8 @@ export type TMySiteAttendance = {
 	distance: number;
 	radius: number;
 	note: string | null;
+	/** `null` = check-in from before the zone existed (not counted). */
+	mealZone: TMealZone | null;
 };
 export type TProjectStaff = { pics: TPerson[]; workers: TPerson[] };
 /** A GPS fix from the browser. */
@@ -226,6 +231,7 @@ export const checkInToSite = (body: {
 	longitude: number;
 	accuracyMeters: number | null;
 	note?: string | null;
+	mealZone: TMealZone;
 	selfie: File;
 }) => {
 	const form = new FormData();
@@ -234,6 +240,7 @@ export const checkInToSite = (body: {
 	form.append('longitude', String(body.longitude));
 	if (body.accuracyMeters !== null) form.append('accuracyMeters', String(body.accuracyMeters));
 	if (body.note) form.append('note', body.note);
+	form.append('mealZone', body.mealZone);
 	form.append('selfie', body.selfie, body.selfie.name || 'selfie.jpg');
 	return send<TMySiteAttendance>('POST', '/projects/me/site-attendance/check-in', form);
 };

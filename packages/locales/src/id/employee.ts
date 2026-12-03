@@ -185,6 +185,13 @@ const employee = {
 	'projects.cameraHint': 'Atau pilih foto',
 	'projects.selfieRequired': 'Ambil atau pilih selfie dulu',
 	'projects.locationRequired': 'Baca lokasi Anda dulu',
+	'projects.mealZone': 'Lokasi kerja hari ini',
+	'projects.mealZonePlaceholder': 'Dalam kota atau luar kota?',
+	'projects.mealZoneHelp': 'Menentukan uang makan harian Anda di lokasi ini. Manajer proyek bisa mengoreksinya nanti.',
+	'projects.mealZoneRequired': 'Pilih dalam kota atau luar kota dulu',
+	'projects.mealZoneInTown': 'Dalam kota',
+	'projects.mealZoneOutOfTown': 'Luar kota',
+	'projects.mealZoneNone': 'Belum ditandai',
 	'projects.save': 'Simpan',
 	'projects.cancel': 'Batal',
 	// Fase C - dokumen, permintaan tanda tangan dan slip gaji.

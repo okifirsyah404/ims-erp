@@ -107,6 +107,8 @@ export async function seedFreelanceDemo(): Promise<void> {
 				selfieKey: 'demo/b45/selfie-placeholder.jpg',
 				selfieContentType: 'image/jpeg',
 				note: 'Demo B-45',
+				// B-48 (BP-2): picked at check-in; three out-of-town days for the meal allowance.
+				mealZone: 'out_of_town' as const,
 				createdAt: now,
 				updatedAt: now,
 			};

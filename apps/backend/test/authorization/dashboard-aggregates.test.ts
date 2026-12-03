@@ -30,7 +30,7 @@ beforeAll(async () => {
 		'../../src/app/sale/constants/ar-di'
 	);
 	const { InvoiceController } = await import('../../src/app/sale/controllers/invoice.controller');
-	const { PROJECT_SERVICE_TOKEN, HANDOVER_SERVICE_TOKEN, SITE_ATTENDANCE_SERVICE_TOKEN } = await import(
+	const { PROJECT_SERVICE_TOKEN, HANDOVER_SERVICE_TOKEN, SITE_ATTENDANCE_SERVICE_TOKEN, MEAL_ALLOWANCE_SERVICE_TOKEN } = await import(
 		'../../src/app/project/constants/di'
 	);
 	const { ProjectController } = await import('../../src/app/project/controllers/project.controller');
@@ -98,6 +98,7 @@ beforeAll(async () => {
 	container.register(HANDOVER_SERVICE_TOKEN, { useValue: {} as never });
 	// PK-9: the project controller also serves the admin site-visit list.
 	container.register(SITE_ATTENDANCE_SERVICE_TOKEN, { useValue: {} as never });
+	container.register(MEAL_ALLOWANCE_SERVICE_TOKEN, { useValue: {} as never });
 
 	app = new Elysia()
 		.use(erpGuard())
