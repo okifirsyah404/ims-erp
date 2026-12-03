@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
+import { Button } from '@ims-erp/ui/components/button';
 import { DatePicker } from '@ims-erp/ui/components/date-picker';
 import { Input } from '@ims-erp/ui/components/input';
 import {
@@ -39,7 +40,8 @@ export const referencePayload = (value: TReferenceValue) => ({
  * @remarks
  * All three are optional: the Coretax export uses PaymentProof, the record
  * code and the transaction date for what is left empty. A supplier payment
- * fills them from the bill (CommercialInvoice).
+ * fills them from the bill (CommercialInvoice). The date picker cannot be
+ * emptied on its own, so a clear button resets all three (M10-9-F4).
  */
 export function WithholdingReferenceFields({
 	value,
@@ -89,6 +91,11 @@ export function WithholdingReferenceFields({
 				value={value.date}
 				onChange={(next) => onChange({ ...value, date: next })}
 			/>
+			{value.type !== '' || value.number !== '' || value.date !== '' ? (
+				<Button type='button' size='sm' variant='ghost' onClick={() => onChange(EMPTY_REFERENCE)}>
+					{t('tax:withholding.referenceClear')}
+				</Button>
+			) : null}
 		</div>
 	);
 }

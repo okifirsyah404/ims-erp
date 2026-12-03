@@ -163,6 +163,7 @@ const tax = {
 	'withholding.referenceTypeValue.Other': 'Other document (Other)',
 	'withholding.referenceNumber': 'Document number',
 	'withholding.referenceDate': 'Document date',
+	'withholding.referenceClear': 'Clear reference',
 	'withholding.referenceHint':
 		'Reference document of the bukti potong, optional (max. 100 characters). Left empty, the Coretax export uses payment proof, the record code and the transaction date. A supplier payment fills it from the bill.',
 	'withholding.referenceColumnHint':

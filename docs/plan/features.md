@@ -1241,13 +1241,13 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   project cost per person checked in the browser on 2026-12-03.
 
 - ERP-0257 M10-9 Coretax bukti potong per bill (2026-12-02, **in progress**,
-  branch `feat/erp-0257-m10-9-coretax-bupot`): the bukti potong XML follows
+  merged in PR #268; browser UAT 2026-12-03 Valid except Bella's gates): the bukti potong XML follows
   the DJP BPPU template; a supplier payment with PPh 23 creates one bukti
   potong per bill with the DPP without VAT, the supplier NPWP and the bill as
   reference document; withholdings entered by hand can carry a reference
   document; Coretax amounts are whole rupiah. Verified by tests; still open:
-  Bella's test import in Coretax, the recap columns (D12), migrate + seed
-  twice (local database was down), a browser look at the screens.
+  Bella's test import in Coretax and the recap columns (D12). Migrate + seed
+  twice and the browser look were done 2026-12-03 (fixes M10-9-F3, F4).
 
 - ERP-0258 M09-17 + M10-13 PPh 23 withheld by customers (2026-12-03,
   **in progress**, branch `feat/erp-0258-m09-17-pph23-kredit-pajak`, stacked
@@ -1701,7 +1701,7 @@ Validation, toast and cache invalidation unchanged. Implemented; browser: dialog
 - ERP-0257 M10-9 gate before filing (2026-12-02): Coretax Bupot XML after
   the DJP BPPU template, one bukti potong per supplier bill (DPP without VAT,
   supplier NPWP, reference document), whole-rupiah XML amounts (D14). Open:
-  test import in Coretax by Bella, D12 recap columns, migrate + seed twice.
+  test import in Coretax by Bella, D12 recap columns.
 - ERP-0258 M09-17 + M10-13 PPh 23 withheld by customers (2026-12-03): the
   customer's bukti potong from a receipt is a `withheld_from_us` withholding
   row (our tax credit, 1-1820), filterable by direction, out of the Coretax

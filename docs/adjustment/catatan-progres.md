@@ -4127,3 +4127,21 @@ error, typecheck 8/8 + tsc web-admin). **Belum:** migrasi + seed dua kali
 Docs diperbarui: `peta-kode-oki.md` (no. 30 🔄, file tambahan, skema: ya),
 `skema-database/tax.md`, `docs/plan/` (progress, backlog ERP-0259 + catatan
 ERP-0016, features).
+
+## 2026-12-03 - UAT browser tugas pajak Oki (M10-9, M09-17, M10-11)
+
+Branch `docs/uat-browser-oki-2026-12-03-c` dari `main` (#268, #270, #271,
+#272 sudah masuk). Database dev lokal (atas arahan, tanpa database sekali
+pakai): `bun run drizzle:migrate` memasang erp0257, erp0258, erp0259;
+`bun run drizzle:seed` dua kali, run kedua 0 baris. Hanya web-admin.
+
+- **M10-9** tetap 🔄: Bella membuat dua tagihan HIT (27.500 + PPN 3.025;
+  10.000), Bayar pemasok dengan PPh 23 (saran 750 dari DPP tanpa PPN),
+  Eksekusi → dua Bupot (DPP 27.500/PPh 550 dan 10.000/200, NPWP pemasok,
+  referensi tagihan), satu jurnal PPh 750. Pemotongan manual dengan dokumen
+  referensi Kontrak `SPK/7`, batas 100 karakter, XML Desember jatuh ke
+  PaymentProof bila referensi kosong; teks bantuan id/en. Diperbaiki:
+  **M10-9-F3** kolom Pihak menampilkan `supplier` (kini nama pemasok lewat
+  kontrak supplier) dan **M10-9-F4** tanggal referensi tidak bisa dikosongkan
+  (tombol "Kosongkan referensi"). Tersisa uji impor Coretax dan kolom D12
+  (Bella).

@@ -12,6 +12,34 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-03 - browser UAT of Oki's tax tasks (M10-9, M09-17 + M10-13, M10-11)
+
+Branch `docs/uat-browser-oki-2026-12-03-c` from `main` (#268, #270, #271,
+#272 merged). Local dev database by instruction (no throwaway database):
+`cd apps/backend && bun run drizzle:migrate` → "migrations applied
+successfully" (erp0257, erp0258, erp0259); `bun run drizzle:seed` twice →
+run 1 `Withholding samples` completed 3, `Demo suppliers` taxIdsFilled 2,
+`Tax payment demo` inserted 5; run 2 all 0. Web-admin only. One commit per
+task.
+
+- M10-9 (ERP-0257): UAT steps 3, 4, 7, 8 Valid in the browser; steps 1
+  (Coretax test import) and 6 (D12 columns) still wait for Bella. Two
+  bills for HIT paid in one supplier payment with PPh 23 (suggested 750 from
+  DPP without VAT) → two bukti potong (27.500/550, 10.000/200, supplier
+  NPWP, bill reference), one PPh journal 750; manual reference document,
+  100-character limit (PATCH 101 → 400), XML falls back to PaymentProof.
+  Fixed M10-9-F3 (the list showed the raw `supplier` counterparty type:
+  `ExportedSupplierService.findCompanyName`, `TaxService.listWithholding`
+  names supplier rows through the supplier contract, new unit test) and
+  M10-9-F4 (the optional reference date could not be emptied:
+  "Clear reference" button in `withholding-reference-fields.tsx`, locale
+  key `tax:withholding.referenceClear` en/id). Checks: backend
+  `bunx tsc --noEmit` exit 0, `bun test` 2259/0; web-admin
+  `bunx tsc -p tsconfig.app.json --noEmit` exit 0; `packages/locales`
+  `bun test` 114/0; `bunx oxlint` on the changed files 0 errors (two
+  pre-existing fast-refresh warnings). `docs/database/` reviewed and
+  unchanged (no schema change).
+
 ## 2026-12-03 - Sync with main: ERP-0260 renumbered, tax payments and tax credit routes documented (ERP-0260)
 
 **Scope.** `origin/main` moved by three commits while the OpenAPI branch was open
