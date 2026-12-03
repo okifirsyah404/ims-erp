@@ -29,6 +29,7 @@ type TOperation = {
 	requestBody?: { content?: Record<string, unknown> };
 	responses?: Record<string, { description?: string; content?: Record<string, { schema?: { $ref?: string } }> }>;
 	'x-required-permissions'?: string[];
+	'x-organization-scoped'?: boolean;
 };
 type TDocument = {
 	paths: Record<string, Record<string, TOperation>>;
@@ -84,6 +85,18 @@ describe('documented modules in /docs', () => {
 			expect({ key, description: (operation.description ?? '').length >= 40 }).toEqual({ key, description: true });
 			expect({ key, tags: (operation.tags ?? []).length > 0 }).toEqual({ key, tags: true });
 		}
+	});
+
+	test('every tag a route uses is described in the API reference', async () => {
+		const { API_TAGS, API_TAG_GROUPS } = await import('../../src/http/openapi-tags');
+		const known = new Set(API_TAGS.map((tag) => tag.name));
+		const used = new Set(operations.flatMap(({ operation }) => operation.tags ?? []));
+		expect({ undescribed: [...used].filter((name) => !known.has(name)) }).toEqual({ undescribed: [] });
+		// Every described tag sits in exactly one sidebar group.
+		const grouped = API_TAG_GROUPS.flatMap((group) => group.tags);
+		expect({ ungrouped: [...known].filter((name) => !grouped.includes(name)) }).toEqual({ ungrouped: [] });
+		expect(new Set(grouped).size).toBe(grouped.length);
+		expect(known.size).toBe(API_TAGS.length);
 	});
 
 	test('operationIds are unique', () => {
@@ -146,7 +159,8 @@ describe('documented modules in /docs', () => {
 
 	test('organization-scoped routes document the organization header', () => {
 		for (const { key, operation } of operations) {
-			if (!operation['x-required-permissions']) continue;
+			// A guard that acts without an organization (investor portal, session only) marks itself `x-organization-scoped: false`.
+			if (!operation['x-required-permissions'] || operation['x-organization-scoped'] === false) continue;
 			const headers = (operation.parameters ?? []).filter((parameter) => parameter.in === 'header').map((parameter) => parameter.name);
 			expect({ key, organization: headers.includes('x-organization-id') }).toEqual({ key, organization: true });
 		}

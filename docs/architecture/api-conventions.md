@@ -121,17 +121,23 @@ built from the route declarations; there is no hand-written spec (the old
   `export type TXDocs = AssertDoc<DocFits<TServiceResult, typeof xSchema>>`.
   `DocFits` compares both directions on the JSON form (dates as ISO
   strings), so a missing, extra or retyped field fails the type check.
-- **Scope.** Every external entry point (URL layout below) documents its
-  request and response, enforced by `test/unit/openapi-docs.test.ts`. Internal
-  web-admin routes are documented module by module (ERP-0257, phases in
-  `docs/plan/progress.md`): a finished module is listed in
-  `test/unit/openapi-modules/index.ts`, and `test/unit/openapi-coverage.test.ts`
-  then holds every one of its routes to the rules (summary, description,
-  credential and headers, documented path params, request body on
-  POST/PUT/PATCH, success and error responses). A new route in a listed module
-  without its `routeDoc` fails that test. `OPENAPI_MODULES=tax,sale bun test
-  test/unit/openapi-coverage.test.ts` limits a run to the named modules.
-
+- **Scope.** Every controller of the backend is documented (ERP-0257). A
+  controller is mounted by a module of `test/unit/openapi-modules/`, and
+  `test/unit/openapi-coverage.test.ts` holds every one of its routes to the
+  rules (summary, description, credential and headers, documented path params,
+  request body on POST/PUT/PATCH, success and error responses, a described tag).
+  A new route without its `routeDoc` fails that test; a new controller that no
+  module mounts fails `test/unit/openapi-completeness.test.ts`. The external
+  entry points are also checked by `test/unit/openapi-docs.test.ts`.
+  `OPENAPI_MODULES=tax,sale bun test test/unit/openapi-coverage.test.ts`
+  limits a run to the named modules. A new module: add `<module>.ts` to
+  `test/unit/openapi-modules/` and to its `index.ts`, and a tag with its text
+  to `src/http/openapi-tags.ts`.
+- **Tags.** One tag per module (`Sales`, `Finance`, `Projects`, `Users`, ...) plus
+  the external entry points, all described in `src/http/openapi-tags.ts` with
+  their sidebar group; do not invent a second spelling.
+- **Numbers.** `.int()` bounds of `+-2^53` are not published (they showed up as
+  example values); use `docMoney` for money.
 ## URL layout (ADR-0024)
 
 Each module mounts under its own prefix; there are **no URL aliases** (removed

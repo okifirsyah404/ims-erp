@@ -25,16 +25,25 @@ export function componentSchemas(): Record<string, TJsonSchema> {
 	return Object.fromEntries(COMPONENT_SCHEMAS);
 }
 
-/** Points every `#/$defs/X` reference at `#/components/schemas/X`. */
+/**
+ * Points every `#/$defs/X` reference at `#/components/schemas/X`, and drops the
+ * `-2^53+1 … 2^53-1` bounds zod puts on every `.int()`: they carry no
+ * information, and the API reference showed them as the example value
+ * (`"status": -9007199254740991`).
+ */
 function rewriteRefs<T>(node: T): T {
 	if (Array.isArray(node)) return node.map(rewriteRefs) as T;
 	if (node && typeof node === 'object') {
-		return Object.fromEntries(
+		const rewritten = Object.fromEntries(
 			Object.entries(node).map(([key, value]) => [
 				key,
 				key === '$ref' && typeof value === 'string' ? value.replace('#/$defs/', '#/components/schemas/') : rewriteRefs(value),
 			]),
-		) as T;
+		) as Record<string, unknown>;
+		// Each side on its own: `.int().max(100)` still carries the lower safe bound.
+		if (rewritten.minimum === -Number.MAX_SAFE_INTEGER) delete rewritten.minimum;
+		if (rewritten.maximum === Number.MAX_SAFE_INTEGER) delete rewritten.maximum;
+		return rewritten as T;
 	}
 	return node;
 }
@@ -380,6 +389,8 @@ export function staffAccessDoc(
 			403: errorResponse(403, options.forbidden ?? (appAdminOnly ? GUARD_403_APP_ADMIN : GUARD_403)),
 		},
 		...(permissions.length > 0 ? { 'x-required-permissions': [...permissions] } : {}),
+		// A guard that acts without an organization (investor portal, person in charge, session only) says so.
+		...(organization ? {} : { 'x-organization-scoped': false }),
 	};
 }
 

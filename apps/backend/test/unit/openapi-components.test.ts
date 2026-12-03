@@ -46,6 +46,19 @@ describe('OpenAPI component schemas', () => {
 		expect(Object.keys(both.requestBody?.content ?? {}).sort()).toEqual(['application/json', 'multipart/form-data']);
 	});
 
+	test('the safe-integer bounds zod adds to .int() are not published', () => {
+		const doc = routeDoc({ summary: 's', description: 'd'.repeat(40), response: z.object({ amount: z.number().int(), small: z.number().int().max(100) }) });
+		const json = JSON.stringify(doc.responses['200']);
+		expect(json).not.toContain('9007199254740991');
+		expect(json).toContain('"maximum":100');
+		// A bound that says something stays: positive, and capped below the safe maximum.
+		const request = routeDoc({ summary: 's', description: 'd'.repeat(40), body: z.object({ amount: z.number().int().positive().max(5000) }), response: z.null() });
+		const body = JSON.stringify(request.requestBody);
+		expect(body).toContain('"exclusiveMinimum":0');
+		expect(body).toContain('"maximum":5000');
+		expect(body).not.toContain('9007199254740991');
+	});
+
 	test('an upload whose file may be left out does not require the file field', () => {
 		const required = (optional: boolean) => {
 			const doc = routeDoc({
