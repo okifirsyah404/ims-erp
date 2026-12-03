@@ -25,13 +25,13 @@ import { z } from 'zod';
  */
 
 const page = {
-	page: z.coerce.number().int().min(1).default(1),
-	limit: z.coerce.number().int().min(1).max(100).default(20),
+	page: z.coerce.number().int().min(1).default(1).describe('Page number, from 1'),
+	limit: z.coerce.number().int().min(1).max(100).default(20).describe('Rows per page, 1 to 100'),
 };
 
 /** `?year=` of the dashboard and the exports; defaults to the current Jakarta year. */
 export const portalYearQuerySchema = z.object({
-	year: z.coerce.number().int().min(2000).max(2999).optional(),
+	year: z.coerce.number().int().min(2000).max(2999).optional().describe('Calendar year (2000-2999); defaults to the current Jakarta year'),
 });
 
 export const portalFundsQuerySchema = z.object(page);
@@ -43,23 +43,25 @@ export type TPortalFundsQuery = z.output<typeof portalFundsQuerySchema>;
  * investor fund key).
  */
 export const portalFundRequestSchema = z.object({
-	direction: z.enum(['in', 'out']),
-	amount: z.coerce.number().int().min(1).max(Number.MAX_SAFE_INTEGER),
+	direction: z.enum(['in', 'out']).describe('`in` = deposit, `out` = withdrawal'),
+	amount: z.coerce.number().int().min(1).max(Number.MAX_SAFE_INTEGER).describe('Amount in IDR minor units (rupiah × 100)'),
 	transferDate: z.iso
 		.date()
 		.nullish()
-		.transform((value) => value || null),
+		.transform((value) => value || null)
+		.describe('Deposits: date the transfer was made (`YYYY-MM-DD`); defaults to today (Jakarta). Ignored for withdrawals'),
 	note: z
 		.string()
 		.trim()
 		.max(500)
 		.nullish()
-		.transform((value) => value || null),
+		.transform((value) => value || null)
+		.describe('Free note, up to 500 characters'),
 	proof: z.instanceof(File).nullish(),
 });
 export type TPortalFundRequestBody = z.output<typeof portalFundRequestSchema>;
 
-export const portalIdParamSchema = z.object({ id: z.uuid() });
+export const portalIdParamSchema = z.object({ id: z.uuid().describe('Fund transaction id (your own request)') });
 
 /* ------------------------------------------------------------------ views */
 

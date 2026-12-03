@@ -24,57 +24,61 @@ import { z } from 'zod';
 /** Positive IDR minor units. */
 const money = z.number().int().min(1).max(Number.MAX_SAFE_INTEGER);
 const nonNegativeMoney = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER);
-const optionalText = (max: number) =>
-	z
+const optionalText = (max: number, description?: string) => {
+	const schema = z
 		.string()
 		.trim()
 		.max(max)
 		.nullish()
 		.transform((value) => value || null);
+	return description ? schema.describe(description) : schema;
+};
 const page = {
-	page: z.coerce.number().int().min(1).default(1),
-	limit: z.coerce.number().int().min(1).max(100).default(20),
+	page: z.coerce.number().int().min(1).default(1).describe('Page number, from 1'),
+	limit: z.coerce.number().int().min(1).max(100).default(20).describe('Rows per page, 1 to 100'),
 };
 
 /** `:id` path parameter. */
-export const investorIdParamSchema = z.object({ id: z.uuid() });
+export const investorIdParamSchema = z.object({ id: z.uuid().describe('Record id (uuid)') });
 
 /** A reason for a refusal, cancellation or deactivation (≥ 3 characters). */
-export const investorReasonSchema = z.object({ reason: z.string().trim().min(3).max(500) });
+export const investorReasonSchema = z.object({ reason: z.string().trim().min(3).max(500).describe('Why (3 to 500 characters)') });
 
 /* ---------------------------------------------------------------- investors */
 
 export const investorListQuerySchema = z.object({
-	search: z.string().trim().max(100).optional(),
-	status: z.enum(INVESTOR_STATUSES).optional(),
+	search: z.string().trim().max(100).optional().describe('Case-insensitive part of the name, code or email'),
+	status: z.enum(INVESTOR_STATUSES).optional().describe('Only investors in this status'),
 	...page,
 });
 export type TInvestorListQuery = z.output<typeof investorListQuerySchema>;
 
 /** Profile fields the owner edits. */
 const profile = {
-	name: z.string().trim().min(1).max(200),
-	email: z.email().trim().max(254).transform((value) => value.toLowerCase()),
-	phone: optionalText(32),
-	taxId: optionalText(32),
-	address: optionalText(1000),
-	bankName: optionalText(100),
-	bankAccountNumber: optionalText(64),
-	bankAccountHolder: optionalText(200),
-	notes: optionalText(2000),
+	name: z.string().trim().min(1).max(200).describe('Investor name'),
+	email: z.email().trim().max(254).transform((value) => value.toLowerCase()).describe('Email, stored lower-cased; must not belong to another investor. The portal invitation is sent here'),
+	phone: optionalText(32, 'Phone number'),
+	taxId: optionalText(32, 'Tax id (NPWP)'),
+	address: optionalText(1000, 'Address'),
+	bankName: optionalText(100, 'Bank of the investor'),
+	bankAccountNumber: optionalText(64, 'Bank account number'),
+	bankAccountHolder: optionalText(200, 'Bank account holder'),
+	notes: optionalText(2000, 'Internal notes'),
 };
 
 /** How received money is recorded: date, the cash/bank account it landed in, an optional proof. */
 const receipt = {
-	effectiveDate: z.iso.date(),
-	cashBankAccountId: z.uuid(),
-	proofDocumentId: z.uuid().nullish().transform((value) => value ?? null),
+	effectiveDate: z.iso.date().describe('Business date `YYYY-MM-DD` the money arrived'),
+	cashBankAccountId: z.uuid().describe('Cash/bank account the money landed in'),
+	proofDocumentId: z.uuid().nullish().transform((value) => value ?? null).describe('Transfer proof in the document module, optional'),
 };
 
 export const investorCreateSchema = z.object({
 	...profile,
-	initialCapital: z.object({ amount: money, ...receipt, note: optionalText(500) }),
-	sendInvitation: z.boolean().default(false),
+	initialCapital: z
+		.object({ amount: money.describe('Initial capital in IDR minor units'), ...receipt, note: optionalText(500, 'Note of the capital deposit') })
+		.describe('The capital the investor starts with: recorded as a received deposit'),
+	sendInvitation: z.boolean().default(false).describe('Send the portal invitation right after registering'),
 });
 export type TInvestorCreateBody = z.output<typeof investorCreateSchema>;
 
@@ -135,21 +139,21 @@ export type TInvestorSummary = {
 /* --------------------------------------------------------------- agreements */
 
 export const agreementListQuerySchema = z.object({
-	investorId: z.uuid().optional(),
-	kind: z.enum(AGREEMENT_KINDS).optional(),
-	status: z.enum(AGREEMENT_STATUSES).optional(),
+	investorId: z.uuid().optional().describe('Only agreements of this investor'),
+	kind: z.enum(AGREEMENT_KINDS).optional().describe('Only this kind of agreement'),
+	status: z.enum(AGREEMENT_STATUSES).optional().describe('Only agreements in this status'),
 	...page,
 });
 export type TAgreementListQuery = z.output<typeof agreementListQuerySchema>;
 
 /** Flat loan terms (G14); one of rate or amount, by return type. */
 const loanTerms = z.object({
-	principalAmount: money,
-	returnType: z.enum(LOAN_RETURN_TYPES),
-	returnRateBps: z.number().int().min(0).max(100_000).nullish(),
-	returnAmount: nonNegativeMoney.nullish(),
-	installmentCount: z.number().int().min(1).max(360),
-	firstDueDate: z.iso.date(),
+	principalAmount: money.describe('Loan principal in IDR minor units'),
+	returnType: z.enum(LOAN_RETURN_TYPES).describe('`percent_per_year` needs `returnRateBps`; `fixed_amount` needs `returnAmount`'),
+	returnRateBps: z.number().int().min(0).max(100_000).nullish().describe('Yearly return in basis points (for `percent_per_year`)'),
+	returnAmount: nonNegativeMoney.nullish().describe('Whole return over the loan in IDR minor units (for `fixed_amount`)'),
+	installmentCount: z.number().int().min(1).max(360).describe('Number of monthly installments, 1 to 360'),
+	firstDueDate: z.iso.date().describe('Business date `YYYY-MM-DD` of installment 1; the next ones fall monthly on the same day'),
 });
 export const loanSchedulePreviewSchema = loanTerms.refine(
 	(value) => (value.returnType === 'percent_per_year' ? value.returnRateBps != null : value.returnAmount != null),
@@ -159,19 +163,19 @@ export type TLoanTermsBody = z.output<typeof loanSchedulePreviewSchema>;
 
 const loanAgreementSchema = loanTerms.extend({
 	kind: z.literal('loan'),
-	investorId: z.uuid(),
-	signedOn: z.iso.date(),
-	notes: optionalText(2000),
+	investorId: z.uuid().describe('Investor lending the money; must be active'),
+	signedOn: z.iso.date().describe('Business date `YYYY-MM-DD` the agreement was signed'),
+	notes: optionalText(2000, 'Notes'),
 });
 
 const projectFundAgreementSchema = z.object({
 	kind: z.literal('project_fund'),
-	investorId: z.uuid(),
-	signedOn: z.iso.date(),
-	projectId: z.uuid(),
-	committedAmount: money,
-	marginShareBps: z.number().int().min(1).max(10_000),
-	notes: optionalText(2000),
+	investorId: z.uuid().describe('Investor funding the project; must be active'),
+	signedOn: z.iso.date().describe('Business date `YYYY-MM-DD` the agreement was signed'),
+	projectId: z.uuid().describe('Project that is funded; it must exist'),
+	committedAmount: money.describe('Amount the investor commits in IDR minor units'),
+	marginShareBps: z.number().int().min(1).max(10_000).describe("Investor's share of the project margin in basis points, 1 to 10000"),
+	notes: optionalText(2000, 'Notes'),
 });
 
 export const agreementCreateSchema = z
@@ -203,25 +207,36 @@ export type TInstallmentView = TLoanInstallmentSelect & { overdue: boolean };
 /* -------------------------------------------------------------------- funds */
 
 export const fundListQuerySchema = z.object({
-	investorId: z.uuid().optional(),
-	status: z.enum(FUND_TRANSACTION_STATUSES).optional(),
-	direction: z.enum(FUND_DIRECTIONS).optional(),
-	source: z.enum(FUND_SOURCES).optional(),
+	investorId: z.uuid().optional().describe('Only transactions of this investor'),
+	status: z.enum(FUND_TRANSACTION_STATUSES).optional().describe('Only transactions in this status'),
+	direction: z.enum(FUND_DIRECTIONS).optional().describe('`in` (deposit) or `out` (withdrawal)'),
+	source: z.enum(FUND_SOURCES).optional().describe('Only transactions from this source'),
 	...page,
 });
 export type TFundListQuery = z.output<typeof fundListQuerySchema>;
 
 /** Owner entry: a capital deposit (received at once) or a withdrawal (approved at once). */
 export const fundCreateSchema = z.discriminatedUnion('direction', [
-	z.object({ direction: z.literal('in'), investorId: z.uuid(), amount: money, ...receipt, note: optionalText(500) }),
-	z.object({ direction: z.literal('out'), investorId: z.uuid(), amount: money, note: optionalText(500) }),
+	z.object({
+		direction: z.literal('in').describe('A capital deposit received at once'),
+		investorId: z.uuid().describe('Active investor with an active capital agreement'),
+		amount: money.describe('Amount in IDR minor units'),
+		...receipt,
+		note: optionalText(500, 'Note'),
+	}),
+	z.object({
+		direction: z.literal('out').describe('A capital withdrawal approved at once; it waits for Finance to pay it'),
+		investorId: z.uuid().describe('Active investor with an active capital agreement'),
+		amount: money.describe('Amount in IDR minor units; at most the capital still available'),
+		note: optionalText(500, 'Note'),
+	}),
 ]);
 export type TFundCreateBody = z.output<typeof fundCreateSchema>;
 
 /** Deposit approval needs where/when the money arrived; a withdrawal approval sends `{}`. */
 export const fundApproveSchema = z.object({
-	effectiveDate: z.iso.date().optional(),
-	cashBankAccountId: z.uuid().optional(),
+	effectiveDate: z.iso.date().optional().describe('Deposits only (required): business date the money arrived'),
+	cashBankAccountId: z.uuid().optional().describe('Deposits only (required): cash/bank account the money landed in'),
 });
 export type TFundApproveBody = z.output<typeof fundApproveSchema>;
 
@@ -250,10 +265,10 @@ export type TFundTransactionView = TFundTransactionSelect & {
 
 /** How Finance pays a withdrawal or an installment. */
 export const investorPayoutSchema = z.object({
-	paymentDate: z.iso.date(),
-	cashBankAccountId: z.uuid(),
-	paymentMethod: z.enum(['bank_transfer', 'cash', 'e_wallet', 'cheque']).default('bank_transfer'),
-	referenceNumber: optionalText(100),
+	paymentDate: z.iso.date().describe('Business date `YYYY-MM-DD` of the payment'),
+	cashBankAccountId: z.uuid().describe('Cash/bank account the money is paid from'),
+	paymentMethod: z.enum(['bank_transfer', 'cash', 'e_wallet', 'cheque']).default('bank_transfer').describe('How it is paid; `bank_transfer` when omitted'),
+	referenceNumber: optionalText(100, 'Bank or cheque reference'),
 });
 export type TInvestorPayoutBody = z.output<typeof investorPayoutSchema>;
 

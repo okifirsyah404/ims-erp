@@ -25,26 +25,27 @@ import { z } from 'zod';
  */
 
 const page = {
-	page: z.coerce.number().int().min(1).default(1),
-	limit: z.coerce.number().int().min(1).max(100).default(20),
+	page: z.coerce.number().int().min(1).default(1).describe('Page number, from 1'),
+	limit: z.coerce.number().int().min(1).max(100).default(20).describe('Rows per page, 1 to 100'),
 };
-const optionalText = (max: number) =>
+const optionalText = (max: number, description: string) =>
 	z
 		.string()
 		.trim()
 		.max(max)
 		.nullish()
-		.transform((value) => value || null);
+		.transform((value) => value || null)
+		.describe(description);
 const bps = z.number().int().min(0).max(10_000);
 
 /* ----------------------------------------------------------------- settings */
 
 export const profitSharingSettingsCreateSchema = z.object({
-	frequency: z.enum(PROFIT_SHARING_FREQUENCIES),
-	investorShareBps: bps,
-	reserveBps: bps,
-	minCashBalance: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER),
-	note: optionalText(1000),
+	frequency: z.enum(PROFIT_SHARING_FREQUENCIES).describe('How often a period is calculated (calendar periods)'),
+	investorShareBps: bps.describe('Share of the distributable profit that goes to investors, in basis points (10000 = 100%)'),
+	reserveBps: bps.describe('Share of the profit to share kept as reserve, in basis points'),
+	minCashBalance: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER).describe('Cash the company keeps, in IDR minor units; the part of a payout that would take the cash below it is deferred to the next period'),
+	note: optionalText(1000, 'Why the settings change'),
 });
 export type TProfitSharingSettingsCreateBody = z.output<typeof profitSharingSettingsCreateSchema>;
 
@@ -60,10 +61,15 @@ export type TProfitSharingSettingsState = {
 
 /* ------------------------------------------------------------------ periods */
 
-export const periodListQuerySchema = z.object({ status: z.enum(PROFIT_SHARING_PERIOD_STATUSES).optional(), ...page });
+export const periodListQuerySchema = z.object({
+	status: z.enum(PROFIT_SHARING_PERIOD_STATUSES).optional().describe('Only periods in this status'),
+	...page,
+});
 export type TPeriodListQuery = z.output<typeof periodListQuerySchema>;
 
-export const periodCreateSchema = z.object({ periodStart: z.iso.date() });
+export const periodCreateSchema = z.object({
+	periodStart: z.iso.date().describe('First day `YYYY-MM-DD` of the next period to calculate (see the available periods)'),
+});
 
 /** `GET /investors/profit-sharing/periods/available` entry. */
 export type TAvailablePeriod = {
@@ -86,8 +92,8 @@ export type TProfitSharingPeriodDetail = TProfitSharingPeriodSelect & {
 };
 
 export const lineListQuerySchema = z.object({
-	investorId: z.uuid().optional(),
-	status: z.enum(PROFIT_SHARING_LINE_STATUSES).optional(),
+	investorId: z.uuid().optional().describe('Only lines of this investor'),
+	status: z.enum(PROFIT_SHARING_LINE_STATUSES).optional().describe('Only lines in this status'),
 	...page,
 });
 export type TLineListQuery = z.output<typeof lineListQuerySchema>;
@@ -106,13 +112,13 @@ export type TLineStatus = ProfitSharingLineStatus;
 /* -------------------------------------------------------------- settlements */
 
 export const settlementListQuerySchema = z.object({
-	status: z.enum(PROJECT_FUND_SETTLEMENT_STATUSES).optional(),
-	investorId: z.uuid().optional(),
+	status: z.enum(PROJECT_FUND_SETTLEMENT_STATUSES).optional().describe('Only settlements in this status'),
+	investorId: z.uuid().optional().describe('Only settlements of this investor'),
 	...page,
 });
 export type TSettlementListQuery = z.output<typeof settlementListQuerySchema>;
 
-export const settlementCreateSchema = z.object({ agreementId: z.uuid() });
+export const settlementCreateSchema = z.object({ agreementId: z.uuid().describe('The active project-fund agreement to settle') });
 
 export type TProjectSettlementView = TProjectFundSettlementSelect & {
 	agreementCode: string;
@@ -144,22 +150,25 @@ export type TReadySettlement = {
 
 /* ------------------------------------------------------------------ reports */
 
-export const reportListQuerySchema = z.object({ status: z.enum(INVESTOR_REPORT_STATUSES).optional(), ...page });
+export const reportListQuerySchema = z.object({
+	status: z.enum(INVESTOR_REPORT_STATUSES).optional().describe('Only reports in this status'),
+	...page,
+});
 export type TReportListQuery = z.output<typeof reportListQuerySchema>;
 
 export const reportCreateSchema = z.object({
-	periodYear: z.number().int().min(2000).max(2999),
-	title: z.string().trim().min(1).max(200),
-	summary: optionalText(10_000),
+	periodYear: z.number().int().min(2000).max(2999).describe('Calendar year the report covers, 2000 to 2999'),
+	title: z.string().trim().min(1).max(200).describe('Report title'),
+	summary: optionalText(10_000, 'Free-text summary for the investors'),
 });
 export type TReportCreateBody = z.output<typeof reportCreateSchema>;
 
 export const reportPatchSchema = z
 	.object({
-		title: z.string().trim().min(1).max(200).optional(),
+		title: z.string().trim().min(1).max(200).optional().describe('New title'),
 		/** `null` or blank clears it; omitted leaves it. */
-		summary: z.string().trim().max(10_000).nullable().optional(),
-		refresh: z.boolean().optional(),
+		summary: z.string().trim().max(10_000).nullable().optional().describe('New summary; `null` or blank clears it, omitted leaves it'),
+		refresh: z.boolean().optional().describe('`true` recomputes the figures from the locked months'),
 	})
 	.refine((value) => value.title !== undefined || value.summary !== undefined || value.refresh === true, {
 		message: 'Nothing to update',
