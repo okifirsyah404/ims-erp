@@ -2,6 +2,7 @@ import type {
 	TTaxCorrectionSelect,
 	TTaxRecordSelect,
 	TTaxSelect,
+	TWithholdingDirection,
 	TWithholdingTaxRecordSelect,
 } from '@drizzle/schemas/tax.schema';
 import type { TPaginationRequest, TPaginationResult } from '@ims-erp/common';
@@ -40,6 +41,14 @@ export type TTaxTypePatch = Partial<{
 	baseType: string;
 	isInclusive: boolean;
 }>;
+
+/**
+ * Page settings, tenant and the direction filter of the withholding listing
+ * (ERP-0258): omitted lists both directions.
+ */
+export type TWithholdingPaginationRequest = TTaxPaginationRequest & {
+	direction?: TWithholdingDirection;
+};
 
 /** Page settings, tenant and the period filters of the tax-record listing. */
 export type TTaxRecordPaginationRequest = TTaxPaginationRequest & {
@@ -180,7 +189,7 @@ export type TTaxRepository = {
 	>;
 
 	paginateWithholding(
-		request: TTaxPaginationRequest,
+		request: TWithholdingPaginationRequest,
 	): Promise<TPaginationResult<TWithholdingTaxRecordSelect>>;
 
 	findWithholdingById(
@@ -204,10 +213,16 @@ export type TTaxRepository = {
 			counterpartyTaxId?: string | null;
 			sourceModule?: string | null;
 			sourceId?: string | null;
+			/** ERP-0258: omitted is `withheld_by_us` (column default). */
+			direction?: TWithholdingDirection;
+			withholdingSlipNumber?: string | null;
 		} & Partial<TWithholdingReferenceFields>,
 		tx?: unknown,
 	): Promise<TWithholdingTaxRecordSelect>;
-	/** Live, non-reversed withholding rows of a tax period (Coretax export). */
+	/**
+	 * Live, non-reversed rows we withheld in a tax period (Coretax export). A
+	 * customer's bukti potong (`withheld_from_us`) is never exported (ERP-0258).
+	 */
 	listWithholdingsForPeriod(organizationId: string, year: number, month: number): Promise<TWithholdingTaxRecordSelect[]>;
 	/** Bukti-potong data and Coretax status; any status but reversed (ERP-0140). */
 	updateWithholdingCoretax(
@@ -240,6 +255,7 @@ export type TTaxRepository = {
 			transactionDate: string | null;
 			periodYear: number;
 			periodMonth: number;
+			withholdingSlipNumber: string | null;
 		}> &
 			Partial<TWithholdingReferenceFields>,
 	): Promise<TWithholdingTaxRecordSelect | null>;

@@ -300,7 +300,15 @@ export type TWithholdingRecord = {
 	referenceDocumentType: TReferenceDocumentType | null;
 	referenceDocumentNumber: string | null;
 	referenceDocumentDate: string | null;
+	/** ERP-0258: who withheld; `withheld_from_us` is a customer's bukti potong (our PPh 23 credit). */
+	direction: TWithholdingDirection;
+	/** ERP-0258: the customer name of a customer's bukti potong, else the free-text counterparty. */
+	counterpartyName: string | null;
 };
+
+/** Who withheld (ERP-0258, M09-17/M10-13). */
+export const WITHHOLDING_DIRECTIONS = ['withheld_by_us', 'withheld_from_us'] as const;
+export type TWithholdingDirection = (typeof WITHHOLDING_DIRECTIONS)[number];
 
 /** Reference document kinds of a bukti potong, the DJP BPPU codes (M10-9). */
 export const REFERENCE_DOCUMENT_TYPES = ['CommercialInvoice', 'PaymentProof', 'Contract', 'TaxInvoice', 'Other'] as const;
@@ -317,11 +325,12 @@ export function updateWithholdingCoretax(
 	return sendData<TWithholdingRecord>(`/taxes/withholdings/${id}/coretax`, 'PATCH', input);
 }
 
-export function withholdingQueryOptions(params: { page: number; limit: number }) {
+export function withholdingQueryOptions(params: { page: number; limit: number; direction?: TWithholdingDirection }) {
 	const search = new URLSearchParams({
 		page: String(params.page),
 		limit: String(params.limit),
 	});
+	if (params.direction) search.set('direction', params.direction);
 	return queryOptions({
 		queryKey: ['tax-withholding', params],
 		queryFn: () =>

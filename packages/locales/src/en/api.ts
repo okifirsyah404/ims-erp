@@ -695,6 +695,10 @@ const api = {
 	'accounting.withholdingLocked': 'Withholding record is no longer editable',
 	'accounting.withholdingTransition':
 		'That status change is not allowed for this withholding record',
+	'accounting.withholdingCreditAmountLocked':
+		'The PPh 23 a customer withheld comes from the receipt and its journal; void the receipt to change the amount',
+	'accounting.withholdingCreditNotExportable':
+		'A customer\'s bukti potong is our tax credit: it is not exported to Coretax',
 
 	// Ledger (M09 F2)
 	'accounting.accountNotFound': 'Chart of account not found',

@@ -8,6 +8,7 @@ import {
 	type TTaxCorrectionSelect,
 	type TTaxRecordSelect,
 	type TTaxSelect,
+	type TWithholdingDirection,
 	type TWithholdingTaxRecordSelect,
 } from '@drizzle/schemas/tax.schema';
 import type { TPaginationResult } from '@ims-erp/common';
@@ -20,6 +21,7 @@ import type {
 	TTaxRecordPaginationRequest,
 	TTaxRepository,
 	TTaxTypePatch,
+	TWithholdingPaginationRequest,
 	TWithholdingReferenceFields,
 } from '../contracts/tax.repository.interface';
 
@@ -412,12 +414,13 @@ export class TaxRepository implements TTaxRepository {
 	}
 
 	async paginateWithholding(
-		request: TTaxPaginationRequest,
+		request: TWithholdingPaginationRequest,
 	): Promise<TPaginationResult<TWithholdingTaxRecordSelect>> {
-		const { organizationId, page, limit } = request;
+		const { organizationId, page, limit, direction } = request;
 		const where = and(
 			eq(withholdingTaxRecords.organizationId, organizationId),
 			isNull(withholdingTaxRecords.deletedAt),
+			direction ? eq(withholdingTaxRecords.direction, direction) : undefined,
 		);
 		const [{ value: total }] = await this.database
 			.select({ value: count() })
@@ -467,6 +470,8 @@ export class TaxRepository implements TTaxRepository {
 			counterpartyTaxId?: string | null;
 			sourceModule?: string | null;
 			sourceId?: string | null;
+			direction?: TWithholdingDirection;
+			withholdingSlipNumber?: string | null;
 		} & Partial<TWithholdingReferenceFields>,
 		tx?: unknown,
 	): Promise<TWithholdingTaxRecordSelect> {
@@ -487,6 +492,8 @@ export class TaxRepository implements TTaxRepository {
 					eq(withholdingTaxRecords.organizationId, organizationId),
 					eq(withholdingTaxRecords.periodYear, year),
 					eq(withholdingTaxRecords.periodMonth, month),
+					// ERP-0258: a customer's bukti potong is our credit, not our upload.
+					eq(withholdingTaxRecords.direction, 'withheld_by_us'),
 					sql`${withholdingTaxRecords.status} <> 'reversed'`,
 					isNull(withholdingTaxRecords.deletedAt),
 				),
@@ -549,6 +556,7 @@ export class TaxRepository implements TTaxRepository {
 			transactionDate: string | null;
 			periodYear: number;
 			periodMonth: number;
+			withholdingSlipNumber: string | null;
 		}> &
 			Partial<TWithholdingReferenceFields>,
 	): Promise<TWithholdingTaxRecordSelect | null> {

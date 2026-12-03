@@ -85,6 +85,7 @@ const DYNAMIC_PREFIXES = [
 	'tax:coretax.statusValue.',
 	// M10-9: reference document kinds of a bukti potong (DJP BPPU codes).
 	'tax:withholding.referenceTypeValue.',
+	'tax:withholding.directionValue.',
 	'tax:pph21.importError.',
 	// Tax kinds and bases are server vocabularies (M10-1).
 	'tax:types.kindValue.',

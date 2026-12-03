@@ -143,6 +143,25 @@ const tax = {
 		'Dokumen referensi bukti potong, opsional (maks. 100 karakter). Bila kosong, ekspor Coretax memakai bukti pembayaran, kode catatan, dan tanggal transaksi. Pembayaran pemasok mengisinya dari tagihan.',
 	'withholding.referenceColumnHint':
 		'Dokumen yang tampil di bukti potong Coretax. Pembayaran pemasok membuat satu baris per tagihan: nomor faktur pemasok (atau kode tagihan) dan tanggal tagihan.',
+	'withholding.direction': 'Arah',
+	'withholding.directionAll': 'Semua',
+	'withholding.directionValue.withheld_by_us': 'Kita potong (bupot kita terbitkan)',
+	'withholding.directionValue.withheld_from_us': 'Dipotong pelanggan (kredit pajak kita)',
+	'withholding.directionHelp':
+		'PPh 23 dipotong pelanggan adalah pajak atas penghasilan jasa kita yang dipotong oleh pelanggan saat membayar faktur; bukti potongnya menjadi kredit pajak (PPh 23 Dibayar Dimuka 1-1820). Pajak penghasilan karyawan adalah PPh 21 di Penggajian.',
+	'withholding.directionFilterHint':
+		'Baris "Dipotong pelanggan" berasal dari kwitansi dengan potongan PPh 23. Tidak diekspor ke Coretax dan tidak pernah ditandai terbayar: tandai terverifikasi setelah bukti potong asli diterima.',
+	'withholding.customerColumn': 'Pihak / pelanggan',
+	'withholding.customerColumnHint':
+		'Untuk bukti potong dari pelanggan: pelanggan yang memotong, dari kwitansi. Untuk pemotongan kita: pihak yang diketik.',
+	'withholding.fromCustomerBadge': 'Dari pelanggan',
+	'withholding.slipNumber': 'No. bukti potong',
+	'withholding.slipNumberHint':
+		'Nomor pada bukti potong asli dari pelanggan (maks. 40 karakter). Isi setelah diterima, lalu tandai terverifikasi.',
+	'withholding.creditAmountHint':
+		'Jumlah PPh 23 berasal dari kwitansi dan jurnalnya (1-1820). Untuk mengubahnya, batalkan kwitansi lalu catat ulang.',
+	'withholding.creditBaseHint':
+		'DPP = PPh 23 ÷ tarif (terisi dari kwitansi). Koreksi bila berbeda dengan bukti potong asli.',
 
 	'status.draft': 'Draf',
 	'status.verified': 'Terverifikasi',

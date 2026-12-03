@@ -4009,3 +4009,30 @@ oleh Bella (UAT langkah 1), persetujuan kolom D12 (langkah 6), tampilan layar
 🔄, file tambahan, skema: ya), `skema-database/tax.md`, `docs/plan/`
 (progress, backlog ERP-0257 + catatan ERP-0016/ERP-0140, features). Belum
 di-push.
+
+## 2026-12-03 - M09-17 + M10-13 PPh 23 dipotong pelanggan dikerjakan (ERP-0258)
+
+Catatan pengguna "PPh harusnya dikenakan ke karyawan" dijawab di grill: PPh 23
+di tugas ini adalah pajak atas penghasilan jasa **kita** yang dipotong oleh
+pelanggan saat membayar faktur; bukti potongnya kredit pajak kita. PPh 21
+karyawan tetap di Penggajian. Lingkup tetap, teks layar diperjelas.
+
+Grill bersama Oki (03/12, lewat opencode question, jawaban di
+`uat/M09-17.md`): kolom arah `direction` di `tax.withholding_tax_records`
+(`withheld_by_us` bawaan / `withheld_from_us`), dicatat oleh kwitansi dalam
+transaksi yang sama lewat kontrak `recordCustomerWithholding`, DPP = potongan
+÷ tarif, tidak ikut ekspor Coretax dan tidak pernah terbayar, jumlah terkunci
+ke jurnal (1-1820), nama pelanggan lewat kontrak customer, form manual tetap
+`withheld_by_us`, seeder demo + backfill kwitansi lama, satu organisasi (K12)
+tidak berubah. Branch bertumpuk di atas #268 (ERP-0257).
+
+Skema berubah: `direction` + index + unique parsial + 2 CHECK; `docs.dbml`
+dulu, `validate-dbml` OK, migrasi
+`20261202174150_erp0258_withholding_direction`. Pemotongan mendapat saringan
+arah, kolom pelanggan, dan teks bantuan; dialog Ubah baris pelanggan
+(DPP, no. bukti potong).
+
+Cek otomatis hijau (backend 2227, web-admin 306, locale 114, lint 0 error,
+tsc backend dan web-admin). **Belum:** migrasi + seed dua kali (tanpa
+database, atas arahan), tampilan layar (tanpa UAT browser, atas arahan).
+PR dibuka meski UAT belum Valid semua (atas pilihan Oki).

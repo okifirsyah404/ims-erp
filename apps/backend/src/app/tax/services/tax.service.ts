@@ -1,10 +1,13 @@
-import type {
-	TTaxCorrectionSelect,
-	TTaxRecordSelect,
-	TTaxSelect,
-	TWithholdingTaxRecordSelect,
+import {
+	WITHHOLDING_CUSTOMER_COUNTERPARTY as CUSTOMER_COUNTERPARTY,
+	type TTaxCorrectionSelect,
+	type TTaxRecordSelect,
+	type TTaxSelect,
+	type TWithholdingTaxRecordSelect,
 } from '@drizzle/schemas/tax.schema';
 import type { TPaginationResult } from '@ims-erp/common';
+import { EXPORTED_CUSTOMER_SERVICE_TOKEN } from '@app/customer/constants/di';
+import type { ExportedCustomerService } from '@app/customer/services/exported-customer.service';
 import { PAYMENT_LEDGER_GATEWAY_TOKEN } from '@app/payment/constants/di';
 import type { IPaymentLedgerGateway } from '@app/payment/contracts/payment-ledger.gateway.interface';
 import { EXPORTED_INVOICE_SERVICE_TOKEN } from '@app/sale/constants/ar-di';
@@ -17,6 +20,7 @@ import type {
 	TTaxPaginationRequest,
 	TTaxRecordPaginationRequest,
 	TTaxTypePatch,
+	TWithholdingPaginationRequest,
 	TWithholdingReferenceFields,
 } from '../contracts/tax.repository.interface';
 import {
@@ -29,6 +33,7 @@ import {
 	TaxTypeLockedError,
 	TaxTypeNotFoundError,
 	TaxTypeOverlapError,
+	WithholdingCreditAmountLockedError,
 	WithholdingLockedError,
 	WithholdingNotFoundError,
 	WithholdingTransitionError,
@@ -59,6 +64,13 @@ const WITHHOLDING_TRANSITIONS: Record<string, readonly string[]> = {
 	paid: ['reversed'],
 	reversed: [],
 };
+
+/**
+ * A withholding row as the list returns it (ERP-0258): `counterpartyName` is
+ * the customer name for a customer's bukti potong (null when the customer is
+ * gone), otherwise the free-text counterparty.
+ */
+export type TWithholdingView = TWithholdingTaxRecordSelect & { counterpartyName: string | null };
 
 export type TTaxActionContext = {
 	organizationId: string;
@@ -126,6 +138,9 @@ export class TaxService {
 		/** M10-1: payments that withheld at a rate (payment contract). */
 		@inject(PAYMENT_LEDGER_GATEWAY_TOKEN)
 		private readonly payments: Pick<IPaymentLedgerGateway, 'countByWithholdingTaxIds'>,
+		/** ERP-0258: the customer name of a customer's bukti potong (customer contract). */
+		@inject(EXPORTED_CUSTOMER_SERVICE_TOKEN)
+		private readonly customers?: Pick<ExportedCustomerService, 'getSnapshot'>,
 	) {}
 
 	/* -------------------------------------------------------------- *
@@ -522,10 +537,43 @@ export class TaxService {
 	 * Withholding
 	 * -------------------------------------------------------------- */
 
+	/**
+	 * One page of withholding rows, optionally of one direction (ERP-0258).
+	 *
+	 * @remarks
+	 * A customer's bukti potong (`counterparty_type = customer`) carries the
+	 * customer id; its name is read through the customer contract, once per
+	 * distinct id on the page. Other rows keep their free-text counterparty.
+	 */
 	async listWithholding(
-		request: TTaxPaginationRequest,
-	): Promise<TPaginationResult<TWithholdingTaxRecordSelect>> {
-		return this.repo.paginateWithholding(request);
+		request: TWithholdingPaginationRequest,
+	): Promise<TPaginationResult<TWithholdingView>> {
+		const page = await this.repo.paginateWithholding(request);
+		const customerIds = [
+			...new Set(
+				page.data
+					.filter((row) => row.counterpartyType === CUSTOMER_COUNTERPARTY && row.counterpartyId)
+					.map((row) => row.counterpartyId as string),
+			),
+		];
+		const names = new Map<string, string>();
+		if (this.customers && customerIds.length) {
+			const snapshots = await Promise.all(customerIds.map((id) => this.customers!.getSnapshot({ customerId: id })));
+			customerIds.forEach((id, index) => {
+				const name = snapshots[index]?.name;
+				if (name) names.set(id, name);
+			});
+		}
+		return {
+			...page,
+			data: page.data.map((row) => ({
+				...row,
+				counterpartyName:
+					row.counterpartyType === CUSTOMER_COUNTERPARTY
+						? (names.get(row.counterpartyId ?? '') ?? null)
+						: row.counterpartyType,
+			})),
+		};
 	}
 
 	async getWithholding(
@@ -598,12 +646,21 @@ export class TaxService {
 			transactionDate: string | null;
 			periodYear: number;
 			periodMonth: number;
+			withholdingSlipNumber: string | null;
 		}> &
 			Partial<TWithholdingReferenceFields>,
 		ctx: TTaxActionContext,
 	): Promise<TWithholdingTaxRecordSelect> {
 		const current = await this.getWithholding(ctx.organizationId, id);
 		if (current.status !== 'recorded') throw new WithholdingLockedError();
+		// ERP-0258: a customer's PPh 23 is the 1-1820 line of the receipt journal.
+		if (
+			current.direction === 'withheld_from_us' &&
+			patch.taxAmount !== undefined &&
+			patch.taxAmount !== current.taxAmount
+		) {
+			throw new WithholdingCreditAmountLockedError();
+		}
 		const explicitPeriod = patch.periodYear != null && patch.periodMonth != null;
 		const effective = { ...patch };
 		if (!explicitPeriod) {
@@ -630,6 +687,10 @@ export class TaxService {
 	): Promise<TWithholdingTaxRecordSelect> {
 		const current = await this.getWithholding(ctx.organizationId, id);
 		if (!WITHHOLDING_TRANSITIONS[current.status]?.includes(to)) {
+			throw new WithholdingTransitionError();
+		}
+		// ERP-0258: we never pay the PPh 23 a customer withheld; it is our credit.
+		if (current.direction === 'withheld_from_us' && to === 'paid') {
 			throw new WithholdingTransitionError();
 		}
 		const row = await this.repo.transitionWithholding(

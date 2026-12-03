@@ -2,6 +2,7 @@ import { z } from 'zod';
 import {
 	TAX_BASE_TYPES,
 	TAX_TYPE_KINDS,
+	WITHHOLDING_DIRECTIONS,
 } from '@drizzle/schemas/tax.schema';
 
 /** Shared `:id` param. */
@@ -176,10 +177,18 @@ export const withholdingPatchSchema = z
 		referenceDocumentType: referenceDocumentType.nullable().optional(),
 		referenceDocumentNumber: referenceDocumentNumber.nullable().optional(),
 		referenceDocumentDate: isoDate.nullable().optional(),
+		/** ERP-0258: the customer's bukti potong number, once it arrives. */
+		withholdingSlipNumber: z.string().trim().min(1).max(40).nullable().optional(),
 	})
 	.refine((data) => Object.keys(data).length > 0, {
 		message: 'At least one field is required',
 	})
 	.refine(...periodPairRefine);
 
-export const withholdingListQuerySchema = taxTypeListQuerySchema;
+/**
+ * ERP-0258: `direction` filters by who withheld; omitted lists both
+ * (`withheld_from_us` = the customer's bukti potong, our PPh 23 credit).
+ */
+export const withholdingListQuerySchema = taxTypeListQuerySchema.extend({
+	direction: z.enum(WITHHOLDING_DIRECTIONS).optional(),
+});

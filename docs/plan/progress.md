@@ -12,6 +12,90 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-03 - M09-17 + M10-13 PPh 23 withheld by customers as our tax credit (ERP-0258)
+
+**Scope.** `docs/adjustment` M09-17 + M10-13 (KF-K3, KF-T3). The receipt side
+(withholding columns on `sale.receipts`, the `wht_prepaid` role -> 1-1820 and
+the Dr PPh 23 Dibayar Dimuka journal line) already came with B-33 (ERP-0199);
+this task records the customer's bukti potong in `tax` as our credit. PPh 23
+here is tax on our service income withheld by the customer (not employee
+PPh 21, which stays in payroll); the user's note on this was answered in the
+grill and the screen texts now say it. Grill with Oki through opencode
+question (3 rounds + the branch base; answers in
+`docs/adjustment/5-pengerjaan/uat/M09-17.md`). Gate 1: `docs.dbml`
+(`tax.withholding_tax_records`, `sale.receipts`), `module-ownership.md`;
+`counterparty_id` already exists as a polymorphic plain id, no new
+cross-module column. K12 (single organization): rows take the receipt's
+`organization_id`. Branch stacked on #268 (ERP-0257, same table and drizzle
+snapshot chain); ERP-0258 (ERP-0255 is reserved for the M11-4 renumbering).
+
+**Changes.**
+- Schema: `docs.dbml` first, then Drizzle: `direction text NOT NULL DEFAULT
+  'withheld_by_us'`, index `withholding_tax_records_direction_idx`
+  `(organization_id, direction)`, partial unique
+  `withholding_tax_records_credit_source_uq` `(organization_id,
+  source_module, source_id) WHERE direction = 'withheld_from_us' AND
+  deleted_at IS NULL`, CHECK `withholding_direction_check`, CHECK
+  `withholding_credit_state_check` (a customer row is never `paid`, stays
+  `not_exported`). Migration `20261202174150_erp0258_withholding_direction`
+  (1 `ADD COLUMN`, 2 `CREATE INDEX`, 2 `ADD CONSTRAINT`, inspected).
+- `ExportedTaxService.recordCustomerWithholding` (new contract method): a
+  `withheld_from_us` row, counterparty `customer` + customer id, source
+  `sale`/receipt id, slip number from the receipt, DPP = withheld / rate
+  (`tax-math.ts` `baseFromTaxMinor`, bigint, half-even to the sen; the money
+  package has no inverse-percent helper for 4-decimal rates); no rate on the
+  receipt -> `TaxRateNotFoundError` (rolls the receipt back).
+- `ReceiptLedgerService.post` calls it inside the receipt transaction when the
+  receipt carries a withholding; `reverse` calls
+  `reverseWithholdingBySource(tx, org, 'sale', receiptId)`.
+- `TaxService.listWithholding` takes `direction` and returns
+  `counterpartyName` (customer name through
+  `ExportedCustomerService.getSnapshot`, once per distinct id on the page);
+  `transitionWithholding` refuses `paid` on a customer row;
+  `updateWithholding` refuses a changed `taxAmount` on a customer row
+  (`WithholdingCreditAmountLockedError`), patch accepts
+  `withholdingSlipNumber`. `listWithholdingsForPeriod` (Coretax XML) reads
+  `withheld_by_us` only; `CoretaxExportService.updateCoretax` refuses a
+  customer row (`WithholdingCreditNotExportableError`).
+- web-admin Withholding: direction filter, customer column with badge and
+  slip number, no Coretax / Mark paid on customer rows, edit dialog with DPP
+  and slip number (amount locked), help texts (RF-28-RF-34). Locales `tax`,
+  `api` en/id; `tax:withholding.directionValue.` in `DYNAMIC_PREFIXES`.
+- Seeder `seedCustomerWithholdingCredits` (after the invoice demo): demo row
+  `SEED-WHT-CRED-001` for the B-33 demo invoice's customer and a backfill of
+  older live receipts with a withholding through the contract.
+- Reviewed, unchanged: `finance/constants/posting-roles.ts`,
+  `finance/services/posting.service.ts`, locale `finance.ts`.
+  `docs/database/`: `docs.dbml`, `module-ownership.md` updated;
+  `logical-references.md` regenerated with no change.
+
+**Commands (2026-12-03).**
+- `bun docs/database/gen-logical-references.ts` -> 244 refs, no content
+  change; `bun docs/database/validate-dbml.ts` -> `OK` (227 tables, 0
+  cross-module refs, 0 timestamp gaps, 0 drizzle/column drift).
+- `cd apps/backend && bunx --bun drizzle-kit generate --name
+  erp0258_withholding_direction` (env from `.env.example` placeholders,
+  no database) -> migration above.
+- `cd apps/backend && bun run typecheck` -> clean.
+- `bun test test/finance/ar-postings.test.ts test/tax/tax.service.test.ts` ->
+  74 pass (19 new).
+- `cd apps/backend && bun test` (placeholder env; the worktree has no `.env`,
+  without it `invoice-billing.service.test.ts` fails on config validation) ->
+  2227 pass, 0 fail.
+- `cd apps/web-admin && bunx tsc -p tsconfig.app.json --noEmit` -> clean;
+  `bun run test` -> 306 pass.
+- `cd packages/locales && bun test` -> 114 pass.
+- `bun run lint` -> 0 errors (warnings pre-existing).
+
+**Not done.** Migrate + seed twice (no database, by instruction); browser
+UAT steps 3 and 6 (by instruction). UAT `uat/M09-17.md`: steps 1, 2, 4, 5
+Valid through tests; peta kode no. 29 🔄.
+
+**Next task.** On a local database: migrate (ERP-0257 then ERP-0258) + seed
+twice, then the browser look at Pajak → Pemotongan (UAT steps 3, 6, 7);
+retarget the ERP-0258 PR to `main` once #268 merges. Then M10-11 (owed /
+paid / remaining per period), which builds on this credit.
+
 ## 2026-12-02 - M10-9 Coretax bukti potong per bill, reference document, whole-rupiah XML (ERP-0257)
 
 **Scope.** `docs/adjustment` M10-9 (gate before filing, OC8). Grill with Oki

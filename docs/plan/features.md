@@ -1213,6 +1213,16 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   Bella's test import in Coretax, the recap columns (D12), migrate + seed
   twice (local database was down), a browser look at the screens.
 
+- ERP-0258 M09-17 + M10-13 PPh 23 withheld by customers (2026-12-03,
+  **in progress**, branch `feat/erp-0258-m09-17-pph23-kredit-pajak`, stacked
+  on ERP-0257): when a customer withholds PPh 23 from our service invoice
+  (tax on our income, not employee PPh 21), the receipt now also records the
+  customer's bukti potong in Tax as our tax credit (PPh 23 Dibayar Dimuka
+  1-1820). Withholding gets a direction filter ("We withheld" / "Withheld by
+  customers") and a customer column; customer rows never go to Coretax, are
+  never marked paid and keep the receipt's amount. Verified by tests; still
+  open: migrate + seed twice (no database), a browser look at the screens.
+
 - ERP-0245 M10-2 draft tax record recomputed (2026-12-01, **in progress**,
   branch `feat/erp-0245-tax-draft-recompute`): changing the taxable base of a
   draft tax record recalculates the tax as base × the rate in force on the
@@ -1644,6 +1654,10 @@ Validation, toast and cache invalidation unchanged. Implemented; browser: dialog
   the DJP BPPU template, one bukti potong per supplier bill (DPP without VAT,
   supplier NPWP, reference document), whole-rupiah XML amounts (D14). Open:
   test import in Coretax by Bella, D12 recap columns, migrate + seed twice.
+- ERP-0258 M09-17 + M10-13 PPh 23 withheld by customers (2026-12-03): the
+  customer's bukti potong from a receipt is a `withheld_from_us` withholding
+  row (our tax credit, 1-1820), filterable by direction, out of the Coretax
+  export. Open: migrate + seed twice, browser look (UAT steps 3, 6, 7).
 
 ### blocked
 - Final tax rates and rounding rule — finance gate (D14, D18). Placeholders
