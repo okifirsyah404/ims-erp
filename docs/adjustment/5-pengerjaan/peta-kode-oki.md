@@ -188,7 +188,7 @@ Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 | 27 | [PK-9](#pk-9-layar-admin-kunjungan-lokasi-tinggi-kf-e1) | Layar admin kunjungan lokasi | Tinggi | persetujuan Dafrin (modul `project`) | ✅ #244 (ERP-0236) · [UAT](uat/PK-9.md) |
 | 28 | [M12-16](#m12-16-ekspor-daftar-utama--pdf-laporan-berkop-tinggi-kf-r5-kf-r6) | Ekspor daftar utama + PDF laporan berkop | Tinggi | P7-1, P7-7; endpoint ekspor Dafrin | ✅ #232 (ERP-0224) · [UAT](uat/M12-16.md) |
 | 29 | [M09-17 + M10-13](#m09-17--m10-13-pph-23-dipotong-pelanggan-tinggi-kf-k3-kf-t3) | PPh 23 dipotong pelanggan | Tinggi | dikerjakan bersama Dafrin B-33 | 🔄 #270 `feat/erp-0258-m09-17-pph23-kredit-pajak` (ERP-0258, bertumpuk di atas #268) · [UAT](uat/M09-17.md) langkah 3, 6 browser; 7 database |
-| 30 | [M10-11](#m10-11-terutang--dibayar--sisa-per-masa-tinggi-kf-t1) | Terutang / dibayar / sisa per masa | Tinggi | M09-17, M10-3 | 🔄 `feat/erp-0259-m10-11-tax-paid-balance` (ERP-0259) · [UAT](uat/M10-11.md) layar dan migrasi/seed menunggu |
+| 30 | [M10-11](#m10-11-terutang--dibayar--sisa-per-masa-tinggi-kf-t1) | Terutang / dibayar / sisa per masa | Tinggi | M09-17, M10-3 | 🔄 #271 `feat/erp-0259-m10-11-tax-paid-balance` (ERP-0259) · [UAT](uat/M10-11.md) layar dan migrasi/seed menunggu |
 | 31 | [M09-18](#m09-18-pembayaran-upah-freelance-tinggi-kl-4) | Pembayaran upah freelance | Tinggi | M09-3; Dafrin: B-45 | ✅ #238 (ERP-0231) · [UAT](uat/M09-18.md) |
 | 32 | [PK-10](#pk-10-menu-portal-per-penempatan-dan-freelance-tinggi-kl-2-kl-5-kl-10) | Menu portal per penempatan/freelance | Tinggi | P7-4, M09-18; Dafrin: B-45 | ✅ #245 (ERP-0237) · [UAT](uat/PK-10.md) |
 | 33 | [M09-19](#m09-19-biaya-perjalanan-kasbon-nota-klaim-batas-tinggi-bp-1bp-6) | Biaya perjalanan | Tinggi | M09-7, PH-PORTAL; dikerjakan bersama Dafrin B-48 | ✅ #255 (ERP-0246) · [UAT](uat/M09-19.md) |
@@ -1679,7 +1679,7 @@ Laporkan hanya: file yang diubah dan hasil test.
   2. Keuangan → Setor pajak Rp 600.000 → rekap: dibayar 600.000, sisa 0; pemotongan terkait berstatus Dibayar.
 - **Bergantung pada:** M09-17 (kredit PPh 23), M10-3.
 
-**Progres:** 🔄 Dikerjakan (`feat/erp-0259-m10-11-tax-paid-balance`, ERP-0259; PR bertumpuk ke branch #268)
+**Progres:** 🔄 Dikerjakan (#271 `feat/erp-0259-m10-11-tax-paid-balance`, ERP-0259; PR bertumpuk ke branch #268; dibuka untuk tinjauan atas keputusan Oki meski UAT belum Valid semua)
 
 - [x] Gate 1/2 dijalankan (grill 03/12, 4 ronde; jawaban di `uat/M10-11.md`)
 - [x] Kode + test sesuai "File yang diubah" (dan file tambahan)
