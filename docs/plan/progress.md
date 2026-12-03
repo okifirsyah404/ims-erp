@@ -39,6 +39,15 @@ task.
   `bun test` 114/0; `bunx oxlint` on the changed files 0 errors (two
   pre-existing fast-refresh warnings). `docs/database/` reviewed and
   unchanged (no schema change).
+- M09-17 + M10-13 (ERP-0258): all UAT steps Valid, no finding, no code
+  change. The dev database had no customer, so the owner created a person
+  customer in CRM and the seed ran again (invoice demo inserted 2, customer
+  withholding credit demo 1; next run 0). Finance issued
+  `DEMO/INV/B33/0001` and recorded 9.800.000 + PPh 23 200.000 → Paid,
+  journal Dr cash 9.8M + Dr 1-1820 0.2M / Cr receivable 10M; the
+  "Withheld by customers" filter, locked tax amount, help texts id/en and
+  Coretax exclusion (bupot XML without the customer row, PATCH coretax 409)
+  seen in the browser.
 
 ## 2026-12-03 - Sync with main: ERP-0260 renumbered, tax payments and tax credit routes documented (ERP-0260)
 

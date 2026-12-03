@@ -4145,3 +4145,11 @@ pakai): `bun run drizzle:migrate` memasang erp0257, erp0258, erp0259;
   kontrak supplier) dan **M10-9-F4** tanggal referensi tidak bisa dikosongkan
   (tombol "Kosongkan referensi"). Tersisa uji impor Coretax dan kolom D12
   (Bella).
+- **M09-17 + M10-13 ✅**: database dev belum punya pelanggan, jadi Aqim
+  membuat pelanggan orang di CRM lalu seed diulang (demo faktur B-33 dan
+  `SEED-WHT-CRED-001` dibuat, run berikutnya 0). Bella menerbitkan
+  `DEMO/INV/B33/0001`, mencatat pembayaran 9.800.000 + PPh 23 200.000
+  (`BP23-UAT-0001`) → Lunas, jurnal D kas + D 1-1820 / K piutang. Saringan
+  "Dipotong pelanggan" hanya menampilkan bupot pelanggan (nama, lencana, no.
+  bukti potong, tanpa Data Coretax/Tandai terbayar); dialog Ubah mengunci
+  jumlah pajak; teks id/en. Tanpa temuan.

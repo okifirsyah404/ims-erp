@@ -1250,14 +1250,14 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   twice and the browser look were done 2026-12-03 (fixes M10-9-F3, F4).
 
 - ERP-0258 M09-17 + M10-13 PPh 23 withheld by customers (2026-12-03,
-  **in progress**, branch `feat/erp-0258-m09-17-pph23-kredit-pajak`, stacked
-  on ERP-0257): when a customer withholds PPh 23 from our service invoice
+  implemented, merged via PR #270 into #268; browser UAT all Valid
+  2026-12-03): when a customer withholds PPh 23 from our service invoice
   (tax on our income, not employee PPh 21), the receipt now also records the
   customer's bukti potong in Tax as our tax credit (PPh 23 Dibayar Dimuka
   1-1820). Withholding gets a direction filter ("We withheld" / "Withheld by
   customers") and a customer column; customer rows never go to Coretax, are
-  never marked paid and keep the receipt's amount. Verified by tests; still
-  open: migrate + seed twice (no database), a browser look at the screens.
+  never marked paid and keep the receipt's amount. Verified by tests, migrate
+  + seed twice on the local dev database and a browser look on 2026-12-03.
 
 - ERP-0259 M10-11 owed / paid / remaining per tax period (2026-12-03,
   **in progress**, branch `feat/erp-0259-m10-11-tax-paid-balance`, stacked on
@@ -1702,16 +1702,18 @@ Validation, toast and cache invalidation unchanged. Implemented; browser: dialog
   the DJP BPPU template, one bukti potong per supplier bill (DPP without VAT,
   supplier NPWP, reference document), whole-rupiah XML amounts (D14). Open:
   test import in Coretax by Bella, D12 recap columns.
-- ERP-0258 M09-17 + M10-13 PPh 23 withheld by customers (2026-12-03): the
-  customer's bukti potong from a receipt is a `withheld_from_us` withholding
-  row (our tax credit, 1-1820), filterable by direction, out of the Coretax
-  export. Open: migrate + seed twice, browser look (UAT steps 3, 6, 7).
 - ERP-0259 M10-11 owed / paid / remaining (2026-12-03): the tax recap shows
   per period and tax what is owed, paid and remaining; finance pays one
   verified period recap from Cash & Bank or the recap (deposits in
   `tax.tax_payments`, liability from the tax kind), a settled period marks our
   withholdings Paid, and a deposit can be cancelled with its cash movement.
   Open: migrate + seed twice, browser look (UAT steps 1, 2, 6, 7).
+
+### done
+- ERP-0258 M09-17 + M10-13 PPh 23 withheld by customers (2026-12-03): the
+  customer's bukti potong from a receipt is a `withheld_from_us` withholding
+  row (our tax credit, 1-1820), filterable by direction, out of the Coretax
+  export. Merged (#270 via #268); browser UAT and seed twice Valid 2026-12-03.
 
 ### blocked
 - Final tax rates and rounding rule — finance gate (D14, D18). Placeholders
