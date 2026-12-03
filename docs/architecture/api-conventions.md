@@ -90,7 +90,11 @@ built from the route declarations; there is no hand-written spec (the old
   `components.schemas` and referenced by `$ref` (nested ones too). One id may
   name one shape only (a second shape throws at startup), so each module keeps
   its own prefix. Do not give an id to one-off wrappers.
-- **Form bodies.** `multipart: { filesField, filesDescription, only }`: the JSON
+- **Status columns typed with `$type<...>`** are unions in TypeScript, so the
+  drift guard needs `z.enum([...])`; `docEnum` (typed `string`) is only for a
+  plain `text` column and fails the guard in both directions on a union.
+- **Form bodies.** `upload: { field, optional: true }` when the file may be
+  left out. `multipart: { filesField, filesDescription, only }`: the JSON
   as text in `payload` (with `contentSchema`) plus the files; `only: true` when
   the route accepts the form and not plain JSON; a field name with `<n>`
   (`receipt_<n>`) is one file field per row. `upload` is for a file with no

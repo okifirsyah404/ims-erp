@@ -46,6 +46,20 @@ describe('OpenAPI component schemas', () => {
 		expect(Object.keys(both.requestBody?.content ?? {}).sort()).toEqual(['application/json', 'multipart/form-data']);
 	});
 
+	test('an upload whose file may be left out does not require the file field', () => {
+		const required = (optional: boolean) => {
+			const doc = routeDoc({
+				summary: 's',
+				description: 'd'.repeat(40),
+				upload: { field: 'receipt', fields: z.object({ amount: z.number() }), optional },
+				response: z.null(),
+			});
+			return (doc.requestBody?.content['multipart/form-data']?.schema as { required: string[] }).required;
+		};
+		expect(required(false)).toEqual(['receipt', 'amount']);
+		expect(required(true)).toEqual(['amount']);
+	});
+
 	test('one id for two different shapes is refused', () => {
 		const other = z.object({ different: z.boolean() }).meta({ id: 'CompTestLine' });
 		expect(() => routeDoc({ summary: 's', description: 'd'.repeat(40), response: other })).toThrow(/CompTestLine/);

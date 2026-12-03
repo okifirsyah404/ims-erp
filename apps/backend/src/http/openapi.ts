@@ -473,7 +473,7 @@ export type TRouteDocOptions = {
 	 * A file upload (`multipart/form-data`, no JSON body): the file field, and
 	 * optionally the other form fields (a zod object the handler parses).
 	 */
-	upload?: { field: string; multiple?: boolean; description?: string; fields?: z.ZodObject };
+	upload?: { field: string; multiple?: boolean; description?: string; fields?: z.ZodObject; /** The file may be left out (the other form fields are enough). */ optional?: boolean };
 	/** Schema of `data` (of one row when `paginated`), or a file/redirect success. */
 	response: z.ZodType | TRawSuccess;
 	/** `data` is a list wrapped with `pagination` (`okPaginated`). */
@@ -557,7 +557,7 @@ function uploadBodyDoc(upload: NonNullable<TRouteDocOptions['upload']>): {
 					schema: {
 						type: 'object',
 						properties: { [upload.field]: upload.multiple ? { type: 'array', items: file } : file, ...(fields.properties ?? {}) },
-						required: [upload.field, ...(fields.required ?? [])],
+						required: [...(upload.optional ? [] : [upload.field]), ...(fields.required ?? [])],
 					},
 				},
 			},
