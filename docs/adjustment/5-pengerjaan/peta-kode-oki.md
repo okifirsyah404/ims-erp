@@ -171,7 +171,7 @@ Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 | 26 | [PH-PORTAL](#ph-portal-portal-karyawan-kasbon-riwayat-lokasi-lupa-sandi-radius-tinggi-ob13-og1og3-pk-1) | Portal: kasbon, riwayat lokasi, lupa sandi, radius | Tinggi | P7-7, M09-7; persetujuan Dafrin (absensi lokasi) | ✅ #243 (ERP-0235) · [UAT](uat/PH-PORTAL.md) |
 | 27 | [PK-9](#pk-9-layar-admin-kunjungan-lokasi-tinggi-kf-e1) | Layar admin kunjungan lokasi | Tinggi | persetujuan Dafrin (modul `project`) | ✅ #244 (ERP-0236) · [UAT](uat/PK-9.md) |
 | 28 | [M12-16](#m12-16-ekspor-daftar-utama--pdf-laporan-berkop-tinggi-kf-r5-kf-r6) | Ekspor daftar utama + PDF laporan berkop | Tinggi | P7-1, P7-7; endpoint ekspor Dafrin | ✅ #232 (ERP-0224) · [UAT](uat/M12-16.md) |
-| 29 | [M09-17 + M10-13](#m09-17--m10-13-pph-23-dipotong-pelanggan-tinggi-kf-k3-kf-t3) | PPh 23 dipotong pelanggan | Tinggi | dikerjakan bersama Dafrin B-33 | 🔄 `feat/erp-0258-m09-17-pph23-kredit-pajak` (ERP-0258, bertumpuk di atas #268) · [UAT](uat/M09-17.md) langkah 3, 6 browser; 7 database |
+| 29 | [M09-17 + M10-13](#m09-17--m10-13-pph-23-dipotong-pelanggan-tinggi-kf-k3-kf-t3) | PPh 23 dipotong pelanggan | Tinggi | dikerjakan bersama Dafrin B-33 | 🔄 #270 `feat/erp-0258-m09-17-pph23-kredit-pajak` (ERP-0258, bertumpuk di atas #268) · [UAT](uat/M09-17.md) langkah 3, 6 browser; 7 database |
 | 30 | [M10-11](#m10-11-terutang--dibayar--sisa-per-masa-tinggi-kf-t1) | Terutang / dibayar / sisa per masa | Tinggi | M09-17, M10-3 | ⬜ |
 | 31 | [M09-18](#m09-18-pembayaran-upah-freelance-tinggi-kl-4) | Pembayaran upah freelance | Tinggi | M09-3; Dafrin: B-45 | ✅ #238 (ERP-0231) · [UAT](uat/M09-18.md) |
 | 32 | [PK-10](#pk-10-menu-portal-per-penempatan-dan-freelance-tinggi-kl-2-kl-5-kl-10) | Menu portal per penempatan/freelance | Tinggi | P7-4, M09-18; Dafrin: B-45 | ✅ #245 (ERP-0237) · [UAT](uat/PK-10.md) |
@@ -1280,7 +1280,7 @@ Laporkan hanya: file yang diubah dan hasil test.
   3. Pemotongan PPh → saringan "dari pelanggan" menampilkan bupotnya.
 - **Bergantung pada:** B-33 (Dafrin, kuitansi). Terkait M10-11.
 
-**Progres:** 🔄 Dikerjakan (`feat/erp-0258-m09-17-pph23-kredit-pajak`, ERP-0258, bertumpuk di atas #268; PR dibuka atas pilihan Oki meski UAT belum Valid semua)
+**Progres:** 🔄 Dikerjakan (#270 `feat/erp-0258-m09-17-pph23-kredit-pajak`, ERP-0258, bertumpuk di atas #268; PR dibuka atas pilihan Oki meski UAT belum Valid semua)
 
 - [x] Gate 1/2 dijalankan (grill 03/12; jawaban di `uat/M09-17.md`)
 - [x] Kode + test sesuai "File yang diubah" (dan file tambahan)
