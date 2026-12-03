@@ -1,0 +1,105 @@
+---
+title: Uji coba lokal (internal)
+description: Cara menyalakan semua aplikasi di komputer pengembang, alamatnya, akun demo per peran, dan trik lokasi untuk check-in.
+draft: true
+sidebar:
+  order: 99
+  badge:
+    text: Internal
+    variant: caution
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+:::caution[Hanya untuk tim]
+Halaman ini bertanda **draft**: tampil saat situs panduan dijalankan lokal (`bun run dev:guide`), tetapi **tidak ikut** build rilis. Isinya akun demo dengan kata sandi yang mudah ditebak; jangan disalin ke halaman lain.
+:::
+
+Untuk programmer dan penguji yang mencoba aplikasi di komputer sendiri dengan data demo (seeder). Perintah lengkap dan statusnya ada di `docs/architecture/runbook.md`.
+
+## Menyalakan aplikasi
+
+<Steps>
+
+1. Nyalakan layanan pendukung di Docker: Postgres (`:15432`), Redis (`:16379`), S3 RustFS (`:9000`), dan Mailpit (`:1025`, kotak surat di `:8025`).
+
+   ```sh
+   docker start ims-erp-postgres-1 ims-erp-redis-1 ims-erp-s3-1 ims-erp-mailpit
+   ```
+
+2. Pasang dependensi bila baru menarik perubahan dari `main`:
+
+   ```sh
+   bun install
+   ```
+
+3. Terapkan migrasi database:
+
+   ```sh
+   cd apps/backend && bun run drizzle:migrate
+   ```
+
+4. Isi data demo bila database masih kosong atau ada seeder baru:
+
+   ```sh
+   cd apps/backend && bun run drizzle:seed
+   ```
+
+   Seeder **menghapus isi Redis**, jadi semua sesi login di komputer itu ikut keluar. Menjalankannya dua kali aman (run kedua tidak menambah data).
+
+5. Dari folder utama repo, nyalakan semua aplikasi kecuali portal investor:
+
+   ```sh
+   bunx turbo run dev --filter='!@ims-erp/web-investor'
+   ```
+
+   Portal investor dikecualikan karena ikut memakai port 5173. Bila ikut menyala duluan, web admin pindah ke 5175 dan login gagal (CORS backend hanya 5173 dan 5174). Bila portal investor perlu dicoba, jalankan terpisah di port lain: `cd apps/web-investor && bunx vite --port 5176`.
+
+</Steps>
+
+## Alamat
+
+| Aplikasi | Alamat |
+|---|---|
+| Backend (API) | http://localhost:3001 (dokumentasi API di `/docs`) |
+| Web admin | http://localhost:5173 |
+| Portal karyawan | http://localhost:5174 |
+| Situs perusahaan | http://localhost:4321 |
+| Portal pelanggan | http://localhost:4322 |
+| Panduan ini | http://localhost:4323 |
+| Pratinjau email (React Email) | http://localhost:3000 |
+| Kotak surat uji (Mailpit) | http://localhost:8025 |
+
+## Akun demo
+
+Semua akun ada di organisasi **entragate**. Masuk dengan **username**; kata sandinya `<nama>123456`.
+
+**Akun per orang** (peran gabungan seperti tim sebenarnya):
+
+| Username | Kata sandi | Peran |
+|---|---|---|
+| `aqim_seed` | `aqim123456` | Pemilik, SDM |
+| `bella_seed` | `bella123456` | Keuangan |
+| `agus_md_seed` | `agus_md123456` | Penjualan |
+| `bilal_seed` | `bilal123456` | Penjualan, gudang, layanan pelanggan, marketing |
+| `agus_seed` | `agus123456` | Manajer proyek, teknisi, gudang |
+| `fahri_seed` | `fahri123456` | Teknisi |
+| `ade_seed` | `ade123456` | Freelancer |
+| `dafrin_seed`, `oki_seed` | `dafrin123456`, `oki123456` | Freelancer |
+
+**Akun per peran** (satu peran saja, untuk menguji hak akses): username `<peran>_seed`, kata sandi `<peran>123456`, misalnya `project_manager_seed` / `project_manager123456`. Peran yang tersedia: `operations_manager`, `sales`, `project_manager`, `technician`, `freelancer`, `purchasing`, `warehouse`, `finance`, `hr`, `customer_service`, `marketing`.
+
+## Check-in lokasi tanpa ke lokasi
+
+Check-in proyek hanya diterima dalam radius lokasi (bawaan 100 m). Proyek demo **PRJ-DEMO-001** berlokasi di titik `-6.1753920, 106.8271530`. Untuk mencobanya dari meja kerja, palsukan lokasi browser:
+
+<Steps>
+
+1. Di Chrome, buka portal karyawan, tekan **F12**.
+2. Klik menu **⋮** → **More tools** → **Sensors**.
+3. Di **Location**, pilih **Other…**, isi **Latitude** `-6.1753920` dan **Longitude** `106.8271530`.
+4. Biarkan DevTools terbuka, lalu klik **Baca lokasi saya** di halaman check-in.
+
+</Steps>
+
+Akun `fahri_seed` punya tugas di PRJ-DEMO-001, jadi proyek itu tampil di portalnya. Swafoto boleh dari file gambar apa saja (**Atau pilih foto**).

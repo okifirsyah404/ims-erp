@@ -1,0 +1,53 @@
+---
+title: Penjualan sampai sales order
+description: Dari prospek baru sampai sales order aktif, dengan persetujuan penawaran.
+sidebar:
+  order: 2
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+**Peran:** penjualan (Agus MD), rekan penjualan atau Pemilik (persetujuan). **Menu:** **CRM › Prospek**, **SPH**, **Sales order**.
+
+![Detail SPH yang sudah terkirim](../../../assets/penjualan/sph-detail.png)
+
+## Langkah
+
+<Steps>
+
+1. **Penjualan mencatat prospek.** **CRM › Prospek** → **Lead baru**: Nama, Perusahaan "PT Contoh Sejahtera", minimal satu kontak, **Sumber**, dan **Kebutuhan** ("akses pintu kantor, 2 pintu"). Simpan. Detail: [Prospek](/penjualan/prospek/).
+
+2. **Penjualan menindaklanjuti.** Catat setiap kontak di **Riwayat follow-up** dan geser **Status pipeline**: Baru → Dihubungi → Survei → Penawaran. Isi **Follow-up berikutnya** agar diingatkan.
+
+3. **Prospek dijadikan pelanggan.** Klik **Jadikan Pelanggan** → **Buat pelanggan baru**. Prospek menjadi **Menang**. Detail: [Pelanggan](/penjualan/pelanggan/).
+
+4. **Penjualan membuat SPH.** Dari prospek klik **Buat penawaran**. Isi **Perihal**, tambahkan barang (reader, controller) dan baris jasa pemasangan, centang **Kenakan PPN**, atur **Rencana penagihan** (misalnya DP 30%, Terpasang 70%). Simpan sebagai **Draf**, lalu **Ajukan persetujuan**. Detail: [Penawaran (SPH)](/penjualan/penawaran/).
+
+5. **Rekan penjualan atau Pemilik menyetujui.** Orang lain membuka SPH yang **Menunggu persetujuan** → **Setujui** (atau **Tolak** dengan alasan). Pembuat SPH tidak melihat tombol Setujui untuk SPH-nya sendiri.
+
+6. **Penjualan mengirim SPH ke pelanggan.** **Cetak** → **Simpan sebagai PDF**, kirim ke pelanggan, lalu **Tandai terkirim**. Bila pelanggan minta perubahan: **Buat revisi** (nomor baru `-R1`).
+
+7. **Pelanggan setuju: penjualan membuat sales order.** Di SPH klik **Buat sales order**, isi **Nomor PO pelanggan** dan **Rencana pengiriman**, lalu **Buat order**. SPH menjadi **Deal**, SO langsung **Aktif**. Detail: [Sales order](/penjualan/sales-order/).
+
+</Steps>
+
+## Serah ke orang berikutnya
+
+Sales order yang **Aktif** dipakai tiga tim sekaligus:
+
+| Tim | Yang dikerjakan dari SO | Bab |
+|---|---|---|
+| Gudang | **Buat surat jalan** untuk barang yang sudah ada di stok | [Pembelian dan gudang](/alur-lengkap/pembelian-dan-gudang/) |
+| Manajer proyek | **Buat Proyek** dengan memilih SO ini sebagai deal | [Proyek dan serah terima](/alur-lengkap/proyek-dan-serah-terima/) |
+| Keuangan | **Buat invoice** per termin (DP dulu) | [Faktur dan pembayaran](/penjualan/faktur-dan-pembayaran/) |
+
+## Cek hasil
+
+- [ ] Prospek berstatus **Menang** dan pelanggannya ada di **CRM › Pelanggan**.
+- [ ] SPH berstatus **Deal**, disetujui oleh orang lain selain pembuatnya.
+- [ ] Sales order **Aktif** dengan baris dan nilai yang sama dengan SPH.
+
+:::caution[Kesalahan umum]
+- Membuat SO tanpa SPH yang disetujui: tidak bisa, **Buat sales order** hanya muncul pada SPH **Disetujui** atau **Terkirim**.
+- Mengubah harga di SPH yang sudah terkirim: pakai **Buat revisi**, bukan SPH baru, agar riwayatnya tetap tersambung.
+:::

@@ -1,0 +1,69 @@
+---
+title: Proyek dan serah terima
+description: Dari sales order menjadi proyek pemasangan, dikerjakan teknisi, sampai BAST, garansi, dan proyek ditutup.
+sidebar:
+  order: 4
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+**Peran:** manajer proyek (Agus), teknisi (Fahri) lewat portal karyawan, Pemilik. **Menu:** **Proyek › Proyek** di web admin; **Proyek** di portal karyawan.
+
+![Halaman proyek](../../../assets/proyek/proyek-detail.png)
+
+## Langkah
+
+<Steps>
+
+1. **Manajer proyek membuat proyek dari sales order.** **Proyek › Proyek** → **Buat Proyek**: pilih **Deal (Sales Order)** PT Contoh Sejahtera dan **PIC proyek**, isi **Lokasi proyek** dan target tanggal. Checklist bawaan langsung terisi. Detail: [Membuat proyek](/proyek/membuat-proyek/).
+
+2. **Manajer proyek membagi tugas.** Di **Checklist pekerjaan**, isi **Petugas** (Fahri), **Tenggat**, dan bila perlu **Jam mulai lapangan** untuk tiap tugas. Petugas mendapat notifikasi, dan diingatkan sehari sebelum tenggat. Detail: [Tahapan dan tugas](/proyek/tahapan-dan-tugas/).
+
+3. **Teknisi check-in di lokasi.** Di portal karyawan: **Proyek** → pilih proyek → tab **Kunjungan lokasi saya** → **Baca lokasi saya**, ambil swafoto, **Check-in**. Hanya diterima dalam radius lokasi proyek. Detail: [Kunjungan lokasi](/portal-karyawan/kunjungan-lokasi/).
+
+4. **Teknisi mengerjakan dan melaporkan.** Ubah status tugas menjadi **Dikerjakan** lalu **Selesai**, isi laporan harian, dan **Check-out** saat pulang. Detail: [Tugas dan proyek](/portal-karyawan/tugas-dan-proyek/).
+
+5. **Manajer proyek memajukan tahapan.** Persiapan → Pengiriman → Instalasi → Uji fungsi → Training → Serah terima (BAST), lewat **Ubah** → **Tahapan**.
+
+6. **Tim mengunggah bukti.** Di **Bukti pekerjaan**, unggah **Uji fungsi** dan **Training** (foto atau PDF). Detail: [Bukti pekerjaan dan menutup proyek](/proyek/bukti-dan-menutup/).
+
+7. **Manajer proyek menerbitkan BAST.** **Buat BAST** → periksa pihak, barang, dan lingkup → **Terbitkan BAST** → **Cetak**. Setelah pelanggan menandatangani, unggah pindaiannya sebagai bukti **BAST bertanda tangan**. Detail: [BAST dan surat garansi](/proyek/bast-dan-garansi/).
+
+8. **Manajer proyek membuat surat garansi.** Mulai dari BAST, isi **Masa garansi (bulan)**; perangkat dan nomor seri terisi dari surat jalan. **Simpan dan cetak**.
+
+9. **Manajer proyek atau Pemilik menutup proyek.** **Tutup Proyek** aktif setelah ketiga bukti ada (uji fungsi, training, BAST bertanda tangan). Proyek menjadi **Selesai**, tahap **Garansi**.
+
+</Steps>
+
+## Biaya selama proyek berjalan
+
+Kartu **Biaya Langsung** (hanya Pemilik, manajer proyek, dan Keuangan) terisi dari beberapa sumber:
+
+| Sumber | Masuk dari | Detail |
+|---|---|---|
+| Material | Surat jalan sales order ini, otomatis | [Biaya proyek](/proyek/biaya-proyek/) |
+| Upah freelance | Rekap upah freelance (hari sah check-in + laporan harian) | [Upah freelance](/sdm/upah-freelance/) |
+| Biaya perjalanan | Kasbon atau klaim perjalanan yang disetujui Pemilik | [Kasbon dan klaim](/portal-karyawan/kasbon-dan-klaim/) |
+| Biaya lain | Dicatat manual di kartu biaya | [Biaya proyek](/proyek/biaya-proyek/) |
+
+**Margin** proyek = nilai kontrak dikurangi total biaya, tampil di kartu yang sama.
+
+## Serah ke orang berikutnya
+
+| Tim | Yang terjadi |
+|---|---|
+| Keuangan | Termin "Terpasang" ditagih dari sales order setelah BAST (bab Penagihan dan pembayaran, menyusul) |
+| Layanan pelanggan | Keluhan setelah serah terima dicatat sebagai [Tiket servis](/penjualan/tiket-servis/) |
+
+## Cek hasil
+
+- [ ] Semua tugas **Selesai**; kunjungan lokasi teknisi tercatat dengan swafoto.
+- [ ] Ada bukti uji fungsi, training, dan BAST bertanda tangan.
+- [ ] Surat garansi tercetak dengan nomor seri perangkat.
+- [ ] Proyek **Selesai** di tahap **Garansi**; biaya dan margin terlihat di kartu Biaya Langsung.
+
+:::caution[Kesalahan umum]
+- Proyek tanpa titik lokasi: teknisi tidak bisa check-in ("Proyek ini belum punya koordinat lokasi"). Layar untuk mengisi titik lokasi belum tersedia; sebelum tim berangkat, minta admin sistem mengisinya.
+- BAST yang baru diterbitkan di aplikasi belum dihitung sebagai bukti: unggah dulu versi yang sudah ditandatangani pelanggan.
+- Setelah proyek ditutup, tugas, bukti, dan biaya tidak bisa diubah lagi. Catat semua biaya sebelum menutup.
+:::

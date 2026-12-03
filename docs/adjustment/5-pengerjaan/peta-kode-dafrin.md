@@ -56,6 +56,8 @@ belum Valid semua) · ✅ Selesai (sudah di `main` dan UAT Valid semua).
 Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 2026-11-29 dari riwayat merge dan file `uat/`.
 
+**Ringkasan 2026-12-03 (NM-8g):** buku Alur lengkap dimulai (bab 2–4: penjualan sampai SO, pembelian dan gudang, proyek dan serah terima; bab 1, 5, 6, 7 menyusul) dan halaman internal "Uji coba lokal" (`draft: true`, tidak ikut build rilis), ERP-0262. B-48 tahap 2 (uang makan, ERP-0261) di PR #275. Berikutnya B-49.
+
 **Ringkasan 2026-12-02 (B-50):** ✅ 33 dari 38 · 🧪 1 · 🔄 0 · ⬜ 4. B-50 selesai (tenggat tugas proyek). B-49 (lokasi proyek dari tautan Google Maps, radius per proyek, hanya Pemilik) dicatat keputusannya dan dikerjakan berikutnya. Terbuka: B-48 langkah 3 (M09-19 sudah merge di #255, tinggal dicek). Terblokir: B-37 (contoh surat Aqim, NM-11), B-38 dan B-46 (rancang dulu; X-14 Oki).
 
 **Ringkasan 2026-12-02 (NM-8f):** ✅ 32 dari 36 · 🧪 1 · 🔄 0 · ⬜ 3. Buku Proyek & Teknisi selesai (NM-8f); buku Portal pelanggan ditunda sampai B-38 dan terjemahan portal; berikutnya Keuangan & Pajak, Pemilik, lalu Alur lengkap. Terbuka: B-48 langkah 3 (M09-19 sudah merge di #255, tinggal dicek). Terblokir: B-37 (contoh surat Aqim, NM-11), B-38 dan B-46 (rancang dulu; X-14 Oki).
@@ -114,6 +116,7 @@ Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 | 36 | [NM-8f](#nm-8f-buku-panduan-proyek--teknisi-langkah-12-nm-8) | Buku panduan Proyek & Teknisi | Langkah 12 (dimulai lebih awal) | NM-8a | ✅ PR (ERP-0253) · [UAT](uat/NM-8f.md) |
 | 37 | [B-49](#b-49-lokasi-proyek-dari-tautan-google-maps-dan-radius-per-proyek-tinggi-tindak-lanjut-nm-8f) | Lokasi proyek dari tautan Google Maps + radius per proyek | Tinggi | — | ⬜ |
 | 38 | [B-50](#b-50-tenggat-tugas-proyek-di-web-admin-tinggi-tindak-lanjut-nm-8f-b-35) | Tenggat tugas proyek di web-admin | Tinggi | B-35 | ✅ PR (ERP-0254) · [UAT](uat/B-50.md) |
+| 39 | [NM-8g](#nm-8g-buku-alur-lengkap-sebagian-dan-halaman-uji-coba-lokal-langkah-12-nm-8) | Buku Alur lengkap (bab 2–4) + halaman uji coba lokal (internal) | Langkah 12 (dimulai lebih awal) | NM-8c, NM-8e, NM-8f | 🧪 PR (ERP-0262) · [UAT](uat/NM-8g.md) |
 
 
 
@@ -2272,6 +2275,39 @@ Prompt AI: pakai prompt di entri NM-8a dengan `<folder>` = `penjualan`.
 - [ ] PR di-merge ke `main`: #…
 
 Prompt AI: pakai prompt di entri NM-8a dengan `<folder>` = `proyek`.
+
+### NM-8g Buku Alur lengkap (sebagian) dan halaman uji coba lokal (Langkah 12, NM-8)
+
+- **Keputusan (Dafrin, 2026-12-03):**
+  - Cara menyalakan app dan akun demo **tidak** masuk panduan rilis (panduan diserahkan ke klien; kata sandi demo tidak boleh terbuka). Dibuat satu halaman internal **"Uji coba lokal"** dengan `draft: true` Starlight: tampil saat `bun run dev:guide`, tidak ikut `astro build`.
+  - Buku **Alur lengkap** dimulai sekarang **sebagian**: bab yang layarnya stabil (2 Penjualan sampai SO, 3 Pembelian dan gudang, 4 Proyek dan serah terima). Bab 1 Data awal menunggu templat impor; bab 5 Penagihan, 6 Laporan, 7 Tutup bulan menunggu buku Keuangan & Pajak dan Pemilik (modul Oki).
+- **Seharusnya:** pelatihan semua peran punya satu urutan kerja lintas peran dengan satu contoh pesanan (PT Contoh Sejahtera); tiap bab menautkan ke bab buku peran untuk detail, dengan "Serah ke orang berikutnya" dan "Cek hasil".
+- **Sekarang:** `alur-lengkap/index.mdx` hanya rencana bab; cara menjalankan app hanya di `runbook.md`.
+- **File yang diubah:**
+
+| Lapisan | Path | Perubahan |
+|---|---|---|
+| konten | `apps/user-guide/src/content/docs/alur-lengkap/index.mdx` | Gambaran umum: contoh pesanan, tabel alur 7 langkah, status bab, aturan bersama |
+| konten | `apps/user-guide/src/content/docs/alur-lengkap/{penjualan-sampai-so,pembelian-dan-gudang,proyek-dan-serah-terima}.mdx` | Bab 2–4 (tangkapan layar memakai yang ada di buku peran) |
+| konten | `apps/user-guide/src/content/docs/mulai/uji-coba-lokal.mdx` | Halaman internal `draft: true`: menyalakan app, alamat, akun demo, trik lokasi check-in |
+
+- **Skema/migrasi:** tidak.
+- **Test:** `bun run check` dan `bun run build` di `apps/user-guide`; halaman draft tidak ada di `dist/` dan kata sandi demo tidak muncul.
+- **UAT:** [`uat/NM-8g.md`](uat/NM-8g.md) (4 langkah).
+- **Bergantung pada:** NM-8c, NM-8e, NM-8f (bab yang ditautkan).
+
+**Progres:** 🧪 PR dibuka (ERP-0262, branch `feat/erp-0262-user-guide-alur-lengkap`); [`uat/NM-8g.md`](uat/NM-8g.md) Valid semua. Setelah #275 di-merge: tambahkan pilihan dalam/luar kota dan kartu uang makan ke bab Proyek dan Alur lengkap 4.
+
+- [x] Gate 1/2: tidak menyentuh skema/modul (konten panduan saja)
+- [x] Konten sesuai "File yang diubah"
+- [x] Locale aplikasi tidak berubah
+- [x] Seeder: tidak perlu
+- [x] Cek otomatis hijau (`astro build`, `astro check`)
+- [x] UAT [`uat/NM-8g.md`](uat/NM-8g.md) Valid semua
+- [x] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [ ] PR di-merge ke `main`: #…
+
+Prompt AI: pakai prompt di entri NM-8a dengan `<folder>` = `alur-lengkap`; bab berikutnya (1, 5, 6, 7) setelah buku Keuangan & Pajak dan Pemilik.
 
 ---
 

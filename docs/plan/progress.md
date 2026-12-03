@@ -12,6 +12,33 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-03 - NM-8g user guide: "Alur lengkap" chapters 2-4 and internal local-testing page (ERP-0262)
+
+Branch `feat/erp-0262-user-guide-alur-lengkap` from `main` (`d2e8590d`),
+after B-48 stage 2 went to PR #275 (ERP-0261, its own progress entry is in
+that PR). Decisions (Dafrin, 2026-12-03): how to run the apps and the demo
+accounts stay out of the release guide (handed to the client), so they live
+on one Starlight `draft: true` page; "Alur lengkap" starts now with the
+chapters whose screens are stable (2-4), chapters 1, 5, 6, 7 follow.
+Content only: no app, schema, locale or seeder change; `docs/database/`
+reviewed and unchanged.
+
+- Pages: `alur-lengkap/index.mdx` (rewritten), `penjualan-sampai-so.mdx`,
+  `pembelian-dan-gudang.mdx`, `proyek-dan-serah-terima.mdx`,
+  `mulai/uji-coba-lokal.mdx` (draft). Labels checked against the role-book
+  chapters and `packages/locales/src/id/api.ts`; demo accounts from
+  `organization-members.seeder.ts`. Nothing from the unmerged PR #275 is
+  described yet.
+- Checks: `cd apps/user-guide && bun run check` → 0 errors, 0 warnings,
+  0 hints; `bun run build` → complete, 60 HTML pages + Pagefind;
+  `dist/mulai/uji-coba-lokal` absent and `grep -rl aqim123456 dist` → 0
+  files; Playwright on the dev guide (:4323): the 5 pages answer 200, the
+  draft page shows the Starlight draft notice and the "Internal" badge, 37
+  internal links all 200. UAT `uat/NM-8g.md` 4/4 Valid.
+
+**Next task:** merge #275 (ERP-0261) and this PR; then add the meal-zone
+pick and the meal allowance card to the Proyek book and chapter 4; then B-49.
+
 ## 2026-12-03 - browser UAT of Oki's tax tasks (M10-9, M09-17 + M10-13, M10-11)
 
 Branch `docs/uat-browser-oki-2026-12-03-c` from `main` (#268, #270, #271,

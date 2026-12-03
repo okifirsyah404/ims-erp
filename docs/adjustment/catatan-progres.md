@@ -4160,3 +4160,20 @@ pakai): `bun run drizzle:migrate` memasang erp0257, erp0258, erp0259;
   dan menyetor ulang. Batas: 600.001 tidak bisa disimpan, API 422; batal dua
   kali 409; Kas & Bank tidak bisa membatalkan setoran pajak. Teks id/en.
   Tanpa temuan.
+
+## 2026-12-03 - NM-8g buku Alur lengkap (bab 2–4) dan halaman uji coba lokal (ERP-0262)
+
+Branch `feat/erp-0262-user-guide-alur-lengkap` dari `main`, setelah B-48
+tahap 2 masuk PR #275.
+
+- **Keputusan (Dafrin 03/12):** cara menyalakan app dan akun demo tidak
+  masuk panduan rilis; dibuat halaman internal **Uji coba lokal** dengan
+  `draft: true` (tampil saat `bun run dev:guide`, tidak ikut build). Buku
+  **Alur lengkap** dimulai dengan bab yang layarnya stabil: 2 Penjualan
+  sampai SO, 3 Pembelian dan gudang, 4 Proyek dan serah terima. Bab 1, 5, 6,
+  7 menyusul (templat impor; buku Keuangan & Pajak dan Pemilik).
+- **Cek:** `astro check` 0 galat, build 60 halaman, halaman draft tidak ada
+  di hasil build dan kata sandi demo tidak muncul, 37 tautan internal
+  terbuka. UAT [`uat/NM-8g.md`](5-pengerjaan/uat/NM-8g.md) Valid semua.
+- **Berikutnya:** setelah #275 di-merge, tambahkan pilihan dalam/luar kota
+  dan kartu uang makan ke buku Proyek dan bab Alur lengkap 4; lalu B-49.

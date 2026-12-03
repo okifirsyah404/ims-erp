@@ -1,23 +1,49 @@
 ---
 title: Alur lengkap
-description: Buku panduan untuk Pelatihan semua peran.
+description: Satu pesanan dari prospek sampai serah terima, lintas peran, untuk pelatihan semua tim.
 sidebar:
-  label: Daftar isi
+  label: Gambaran umum
   order: 0
 ---
 
-**Untuk:** Pelatihan semua peran.
+**Untuk:** pelatihan semua peran. Buku per peran menjelaskan **cara** memakai tiap menu; buku ini menunjukkan **urutannya**: siapa mengerjakan apa, dan kapan pekerjaan berpindah ke orang berikutnya.
 
-:::caution[Sedang disusun]
-Buku ini belum ditulis. Daftar bab di bawah adalah rencananya; isinya menyusul setelah layar modulnya selesai diperbaiki.
+## Contoh yang dipakai
+
+Seluruh buku memakai satu contoh pesanan:
+
+> **PT Contoh Sejahtera** ingin memasang akses pintu di kantornya: 2 reader kartu, 1 controller, dan pemasangan. Barang controller belum ada di gudang, jadi harus dibeli dulu dari pemasok.
+
+Ikuti bab secara berurutan. Di akhir setiap bab ada **Cek hasil**: hal yang harus terlihat sebelum lanjut ke bab berikutnya.
+
+## Gambaran alur
+
+| Urutan | Pekerjaan | Siapa | Hasil |
+|---|---|---|---|
+| 1 | Data awal: pelanggan, pemasok, barang, saldo | Admin kantor, Keuangan | Data dasar siap |
+| 2 | Prospek → penawaran (SPH) → sales order | Penjualan, Pemilik | SO **Aktif** |
+| 3 | Permintaan pembelian → PO → penerimaan barang → surat jalan | Teknisi/manajer proyek, pengadaan, manajer operasional, gudang | Barang sampai di pelanggan |
+| 4 | Proyek → tugas → check-in → bukti → BAST → tutup | Manajer proyek, teknisi, Pemilik | Proyek **Selesai**, tahap Garansi |
+| 5 | Faktur → pembayaran pelanggan; tagihan pemasok → pembayaran | Keuangan | Piutang dan utang lunas |
+| 6 | Laporan | Pemilik, Keuangan | Laba, kas, stok, biaya proyek |
+| 7 | Tutup bulan | Keuangan, Pemilik | Periode terkunci |
+
+## Bab
+
+1. Data awal (impor) — *menyusul*
+2. [Penjualan sampai sales order](/alur-lengkap/penjualan-sampai-so/)
+3. [Pembelian dan gudang](/alur-lengkap/pembelian-dan-gudang/)
+4. [Proyek dan serah terima](/alur-lengkap/proyek-dan-serah-terima/)
+5. Penagihan dan pembayaran — *menyusul*
+6. Laporan — *menyusul*
+7. Tutup bulan — *menyusul*
+
+:::note[Bab yang menyusul]
+Bab 1 menunggu templat impor data awal. Bab 5–7 ditulis setelah buku **Keuangan & Pajak** dan **Pemilik** selesai, karena isinya bergantung pada layar keuangan yang masih disempurnakan. Sementara itu, penagihan dari sales order dijelaskan singkat di [Faktur dan pembayaran](/penjualan/faktur-dan-pembayaran/).
 :::
 
-## Rencana bab
+## Aturan yang berlaku di semua bab
 
-1. Data awal (impor)
-2. Penjualan sampai SO
-3. Pembelian dan gudang
-4. Proyek dan serah terima
-5. Penagihan dan pembayaran
-6. Laporan
-7. Tutup bulan
+- **Satu orang tidak menyetujui dokumennya sendiri.** SPH, PR, PO, retur, dan penyesuaian stok harus disetujui rekan atau Pemilik. Pemilik boleh menyetujui dokumennya sendiri setelah konfirmasi, dan itu tercatat di log audit.
+- **Nomor dokumen** dibuat saat dokumen diajukan atau disetujui, bukan saat draf disimpan.
+- **Notifikasi** (ikon lonceng) memberi tahu orang berikutnya saat ada dokumen yang menunggu, tugas baru, atau tenggat.

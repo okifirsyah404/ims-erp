@@ -1190,6 +1190,13 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   browser UAT 6/6 Valid on 2026-12-01, where borrowing errors were made to
   follow the UI language (M06-1-F1). PR #222.
 
+- ERP-0262 NM-8g user guide "Alur lengkap" chapters 2-4 (2026-12-03,
+  verified, branch `feat/erp-0262-user-guide-alur-lengkap`): one sample
+  order walked across roles from lead to sales order, purchase to delivery,
+  and project to handover; plus an internal local-testing page that only
+  shows in the local guide. Chapters on opening data, billing, reports and
+  month-end follow.
+
 - ERP-0254 B-50 project task due date (2026-12-02, **done**, branch
   `feat/erp-0254-b50-tenggat-tugas`): project managers set a due date on
   project tasks, and the assignee gets the "due tomorrow" reminder.

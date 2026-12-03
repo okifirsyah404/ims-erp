@@ -1,0 +1,55 @@
+---
+title: Pembelian dan gudang
+description: Membeli barang yang belum ada di stok sampai barang dikirim ke pelanggan dengan surat jalan.
+sidebar:
+  order: 3
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+**Peran:** peminta (teknisi atau manajer proyek), pengadaan, manajer operasional atau Pemilik (persetujuan), gudang. **Menu:** **Inventaris** (grup Pengadaan dan Barang) dan **Surat Jalan**.
+
+Contoh: reader kartu sudah ada di stok, tetapi controller belum. Controller dibeli dulu, lalu semua barang dikirim ke PT Contoh Sejahtera.
+
+![Detail penerimaan barang](../../../assets/pengadaan-gudang/bpb-detail.png)
+
+## Langkah
+
+<Steps>
+
+1. **Peminta membuat permintaan pembelian (PR).** **Inventaris › Permintaan Pembelian** → **Permintaan pembelian baru**: isi **Yang dibutuhkan**, pilih **Proyek** bila sudah ada, tambahkan controller dan **Jumlah**, lalu simpan dan **Ajukan persetujuan**. Detail: [Permintaan pembelian](/pengadaan-gudang/permintaan-pembelian/).
+
+2. **Manajer operasional atau Pemilik menyetujui PR.** PR menjadi **Disetujui**. Peminta tidak bisa menyetujui PR-nya sendiri.
+
+3. **Pengadaan membuat purchase order (PO).** Di PR klik **Buat purchase order** (atau **Dari permintaan pembelian** di formulir PO). Pilih **Pemasok**, isi **Harga satuan (Rp)** dan PPN, lalu **Ajukan persetujuan**. Perhatikan peringatan bila harga berbeda lebih dari 20% dari harga beli terakhir. Detail: [Purchase order](/pengadaan-gudang/purchase-order/).
+
+4. **Manajer operasional atau Pemilik menyetujui PO.** Nomor PO dibuat dan PO langsung muncul di **Penerimaan Barang**.
+
+5. **Pengadaan mengirim PO ke pemasok.** **Cetak** → **Simpan sebagai PDF**, kirim lewat email atau WhatsApp.
+
+6. **Gudang menerima barang (BPB).** Saat controller datang: **Penerimaan Barang** → **Terima barang**, pilih **Nomor PO**, **Gudang**, isi **Surat jalan pemasok**, **Jumlah diterima**, dan **Nomor seri** per unit, lalu **Posting penerimaan**. Stok bertambah; PO menjadi **Diterima**. Detail: [Penerimaan barang](/pengadaan-gudang/penerimaan-barang/).
+
+7. **Gudang membuat surat jalan ke pelanggan.** Dari sales order klik **Buat surat jalan**: pilih **Gudang**, isi **Jumlah** per baris dan centang **Nomor seri** yang dikirim, **Supir**, dan **Nomor kendaraan**, lalu **Siapkan surat jalan**. Detail: [Surat jalan](/penjualan/surat-jalan/).
+
+8. **Gudang mengirim.** **Cetak** surat jalan, lalu **Kirim**: barang keluar dari stok dan nilainya tercatat sebagai biaya material proyek. Setelah barang sampai, **Tandai diterima** dan isi **Diterima oleh**.
+
+</Steps>
+
+## Serah ke orang berikutnya
+
+| Tim | Yang terjadi | Bab |
+|---|---|---|
+| Manajer proyek | Material dari surat jalan otomatis masuk ke **Biaya Langsung** proyek | [Proyek dan serah terima](/alur-lengkap/proyek-dan-serah-terima/) |
+| Keuangan | Tagihan pemasok dibuat dari PO yang barangnya sudah diterima | Bab Penagihan dan pembayaran (menyusul) |
+
+## Cek hasil
+
+- [ ] PR berstatus **Sudah dipesan**; PO berstatus **Diterima**.
+- [ ] **Stok** controller bertambah saat BPB diposting, lalu berkurang saat surat jalan **Dikirim**.
+- [ ] Surat jalan berstatus **Diterima**, nomor seri yang dikirim tercatat.
+
+:::caution[Kesalahan umum]
+- Barang di PR yang belum ada di daftar barang: PO belum bisa disimpan sebelum baris itu dihubungkan ke master barang (**Hubungkan baris ini ke barang di master**).
+- **Kirim** pada surat jalan tidak bisa dibatalkan. Periksa jumlah dan nomor seri sebelum menekannya; selama masih **Disiapkan**, surat jalan masih bisa dibatalkan.
+- Barang rusak dari pemasok: buat [Retur pembelian](/pengadaan-gudang/retur-pembelian/), jangan dikurangi lewat penyesuaian stok.
+:::
