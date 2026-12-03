@@ -37,43 +37,45 @@ export const employeeBaseSchema = z.object({
 		.trim()
 		.max(32)
 		.nullish()
-		.transform((value) => (value ? value : null)),
-	fullName: z.string().trim().min(1).max(200),
-	nickname: optionalText(100),
-	gender: z.enum(['male', 'female']).nullish(),
-	birthDate: z.iso.date().nullish(),
-	birthPlace: optionalText(200),
-	nationalId: optionalText(32),
+		.transform((value) => (value ? value : null))
+		.describe('Employee code; the next `EMP-…` number is reserved when omitted'),
+	fullName: z.string().trim().min(1).max(200).describe('Full name'),
+	nickname: optionalText(100).describe('Nickname'),
+	gender: z.enum(['male', 'female']).nullish().describe('Kept on the login, so it is only stored once the employee has one'),
+	birthDate: z.iso.date().nullish().describe('Birth date, `YYYY-MM-DD`; kept on the login'),
+	birthPlace: optionalText(200).describe('Birth place; kept on the login'),
+	nationalId: optionalText(32).describe('NIK. Ignored on update unless the caller holds `employee:read_private`'),
 	/** NPWP; private like the NIK (ERP-0138). */
-	taxId: optionalText(32),
-	ptkpStatus: z.enum(EMPLOYEE_PTKP_STATUSES).nullish(),
-	bpjsHealthNumber: optionalText(32),
-	bpjsEmploymentNumber: optionalText(32),
+	taxId: optionalText(32).describe('NPWP. Ignored on update unless the caller holds `employee:read_private`'),
+	ptkpStatus: z.enum(EMPLOYEE_PTKP_STATUSES).nullish().describe('PTKP status for PPh 21; empty counts as TK/0'),
+	bpjsHealthNumber: optionalText(32).describe('BPJS Kesehatan number'),
+	bpjsEmploymentNumber: optionalText(32).describe('BPJS Ketenagakerjaan number'),
 	maritalStatus: z
 		.enum(['single', 'married', 'divorced', 'widowed'])
-		.nullish(),
-	email: z.email().max(320).nullish(),
-	phone: optionalText(100),
-	employmentStatus: z.enum(EMPLOYMENT_STATUSES).default('active'),
-	employmentType: z.enum(EMPLOYMENT_TYPES).default('permanent'),
-	workType: z.enum(WORK_TYPES).default('onsite'),
+		.nullish()
+		.describe('Marital status; kept on the login'),
+	email: z.email().max(320).nullish().describe('Email; on create it is also the address the invitation is sent to and must not belong to another employee'),
+	phone: optionalText(100).describe('Phone number'),
+	employmentStatus: z.enum(EMPLOYMENT_STATUSES).default('active').describe('active, inactive or terminated'),
+	employmentType: z.enum(EMPLOYMENT_TYPES).default('permanent').describe('Employment type; `freelance` has no leave quota, overtime or monthly salary'),
+	workType: z.enum(WORK_TYPES).default('onsite').describe('onsite, remote or hybrid'),
 	/** B-45 (KL-1): office or field (default office). */
-	placement: z.enum(PLACEMENTS).default('office'),
+	placement: z.enum(PLACEMENTS).default('office').describe('Where the employee works by default: office or field'),
 	/** B-45 (KL-4): freelance only; dropped for any other employment type. */
-	freelanceRateType: z.enum(FREELANCE_RATE_TYPES).nullish(),
+	freelanceRateType: z.enum(FREELANCE_RATE_TYPES).nullish().describe('Freelance only: paid `daily` (default) or `lump_sum`; dropped for any other employment type'),
 	/** B-45 (KL-4): IDR minor units per valid day; required when paid daily. */
-	freelanceDailyRate: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER).nullish(),
-	hireDate: z.iso.date().nullish(),
-	terminationDate: z.iso.date().nullish(),
-	managerEmployeeId: z.uuid().nullish(),
+	freelanceDailyRate: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER).nullish().describe('Freelance paid daily: rate per valid day in IDR minor units (required then)'),
+	hireDate: z.iso.date().nullish().describe('Hire date, `YYYY-MM-DD`'),
+	terminationDate: z.iso.date().nullish().describe('Termination date, `YYYY-MM-DD`'),
+	managerEmployeeId: z.uuid().nullish().describe('Manager: an employee of the same organization or company level'),
 });
 
 /** Invite-first creation: employee fields plus the invitation payload. */
 export const createEmployeeSchema = employeeBaseSchema.extend({
 	/** Target organization; omit for a company-level employee (admins only). */
-	organizationId: z.string().min(1).nullish(),
+	organizationId: z.string().min(1).nullish().describe('Target organization; omit for a company-level employee (application admins only)'),
 	/** Organization roles granted on claim (org path only; default `member`). */
-	organizationRoles: z.array(organizationRoleSchema).min(1).optional(),
+	organizationRoles: z.array(organizationRoleSchema).min(1).optional().describe('Organization roles granted when the invitation is claimed (default `member`); the caller may only grant roles their own role may assign'),
 });
 
 /**
@@ -102,26 +104,26 @@ export const updateEmployeeSchema = employeeBaseSchema.partial().extend({
 export const EMPLOYEE_SORT_FIELDS = ['fullName', 'employeeCode', 'hireDate', 'createdAt'] as const;
 
 export const employeeListQuerySchema = z.object({
-	page: z.coerce.number().int().min(1).default(1),
-	limit: z.coerce.number().int().min(1).max(100).default(20),
-	search: z.string().trim().max(100).optional(),
-	status: z.enum(EMPLOYMENT_STATUSES).optional(),
-	organizationId: z.string().min(1).optional(),
+	page: z.coerce.number().int().min(1).default(1).describe('Page number, from 1'),
+	limit: z.coerce.number().int().min(1).max(100).default(20).describe('Rows per page, at most 100'),
+	search: z.string().trim().max(100).optional().describe('Matches name, code or email (case-insensitive, partial)'),
+	status: z.enum(EMPLOYMENT_STATUSES).optional().describe('Only this employment status'),
+	organizationId: z.string().min(1).optional().describe('Only employees of this organization'),
 	/** `company` selects only company-level (`organization_id IS NULL`). */
-	scope: z.enum(['all', 'organization', 'company']).default('all'),
-	employmentType: z.enum(EMPLOYMENT_TYPES).optional(),
-	workType: z.enum(WORK_TYPES).optional(),
-	placement: z.enum(PLACEMENTS).optional(),
+	scope: z.enum(['all', 'organization', 'company']).default('all').describe('`all`, `organization` (the caller\'s own) or `company` (company-level employees only)'),
+	employmentType: z.enum(EMPLOYMENT_TYPES).optional().describe('Only this employment type'),
+	workType: z.enum(WORK_TYPES).optional().describe('Only this work type'),
+	placement: z.enum(PLACEMENTS).optional().describe('Accepted, but the list does not filter by placement yet'),
 	/** On `auth.users` (ERP-0034): resolved to user ids through the user module. */
-	gender: z.enum(['male', 'female']).optional(),
-	maritalStatus: z.enum(['single', 'married', 'divorced', 'widowed']).optional(),
+	gender: z.enum(['male', 'female']).optional().describe('Only this gender (kept on the login)'),
+	maritalStatus: z.enum(['single', 'married', 'divorced', 'widowed']).optional().describe('Only this marital status (kept on the login)'),
 	/** `yes`: has a login; `no`: no login (`user_id IS NULL`). */
-	login: z.enum(['yes', 'no']).optional(),
-	sortBy: z.enum(EMPLOYEE_SORT_FIELDS).default('fullName'),
-	sortDir: z.enum(['asc', 'desc']).default('asc'),
+	login: z.enum(['yes', 'no']).optional().describe('`yes`: has a login; `no`: no login yet (imported, not invited)'),
+	sortBy: z.enum(EMPLOYEE_SORT_FIELDS).default('fullName').describe('Sort field'),
+	sortDir: z.enum(['asc', 'desc']).default('asc').describe('Sort direction'),
 });
 
-export const idParamSchema = z.object({ id: z.uuid() });
+export const idParamSchema = z.object({ id: z.uuid().describe('Employee id') });
 
 /** Picker query: warehouse form asks for candidates of the linked orgs. */
 export const employeePickerQuerySchema = z.object({
@@ -133,9 +135,10 @@ export const employeePickerQuerySchema = z.object({
 				.split(',')
 				.map((id) => id.trim())
 				.filter(Boolean),
-		),
-	search: z.string().trim().max(100).optional(),
-	limit: z.coerce.number().int().min(1).max(100).default(20),
+		)
+		.describe('Comma-separated organization ids whose employees are offered (company-level employees are always included)'),
+	search: z.string().trim().max(100).optional().describe('Matches the name (case-insensitive, partial)'),
+	limit: z.coerce.number().int().min(1).max(100).default(20).describe('At most this many candidates'),
 });
 
 export type TCreateEmployee = z.output<typeof createEmployeeSchema>;
@@ -188,6 +191,6 @@ export type TEmployeePage = TPaginationResult<TEmployeeDto>;
 
 /** L-12-D: invites an employee without a login (e.g. imported); email defaults to the record. */
 export const inviteExistingEmployeeSchema = z.object({
-	email: z.email().max(320).nullish(),
-	organizationRoles: z.array(organizationRoleSchema).min(1).optional(),
+	email: z.email().max(320).nullish().describe('Login email; defaults to the email of the employee record'),
+	organizationRoles: z.array(organizationRoleSchema).min(1).optional().describe('Organization roles granted when the invitation is claimed; the caller may only grant roles their own role may assign'),
 });
