@@ -80,7 +80,7 @@ export class ReceiptController {
 					detail: routeDoc({
 						summary: 'Reverse a receipt',
 						description:
-							'Reverses a posted receipt with a reason: the receipt becomes `reversed`, the invoice’s paid, outstanding and status are restored and the receipt’s journal and receivable item are reversed, all in one transaction. The receipt’s registry document is voided afterwards.',
+							'Reverses a posted receipt with a reason: the receipt becomes `reversed`, the invoice’s paid, outstanding and status are restored and the receipt’s journal and receivable item are reversed, all in one transaction; when the receipt carried withheld PPh 23, the customer\u2019s bukti potong recorded in Tax as our credit is reversed with it. The receipt’s registry document is voided afterwards.',
 						permission: ['receipt:reverse'],
 						params: receiptIdParamSchema,
 						body: reasonSchema,

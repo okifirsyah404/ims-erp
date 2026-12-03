@@ -159,9 +159,45 @@ export type TRecapLine = {
 	correctionTotal: number;
 	netPayable: number;
 	filingStatus: string;
+	/** Tax type code and kind (M10-11). */
+	taxCode: string | null;
+	taxKind: string | null;
+	/** Sum of posted deposits; deposits before M10-11 are not counted. */
+	paid: number;
+	/** Owed (net payable) minus paid; 0 for kinds never deposited. */
+	remaining: number;
+	paymentStatus: TRecapPaymentStatus;
+	payments: TRecapPayment[];
 };
 
-export type TRecap = { lines: TRecapLine[]; totalNetPayable: number };
+/** Payment state of a recap line (M10-11). */
+export const RECAP_PAYMENT_STATUSES = ['unpaid', 'partial', 'paid', 'not_payable'] as const;
+export type TRecapPaymentStatus = (typeof RECAP_PAYMENT_STATUSES)[number];
+
+/** One tax deposit under a recap line (M10-11). */
+export type TRecapPayment = {
+	id: string;
+	amount: number;
+	paymentDate: string;
+	reference: string;
+	status: 'posted' | 'reversed';
+	reversalReason: string | null;
+	cashBankTransactionId: string | null;
+};
+
+/** Filing statuses whose recap may be paid (M10-11): a draft is not final. */
+export const PAYABLE_FILING_STATUSES = ['verified', 'filed', 'corrected'] as const;
+
+/** True when finance may deposit this line now. */
+export const isRecapLinePayable = (line: TRecapLine) =>
+	line.remaining > 0 && (PAYABLE_FILING_STATUSES as readonly string[]).includes(line.filingStatus);
+
+export type TRecap = {
+	lines: TRecapLine[];
+	totalNetPayable: number;
+	totalPaid: number;
+	totalRemaining: number;
+};
 
 export function recapQueryOptions(year: number, month: number) {
 	return queryOptions({
@@ -296,7 +332,23 @@ export type TWithholdingRecord = {
 	counterpartyTaxId: string | null;
 	sourceModule: string | null;
 	coretaxStatus: TCoretaxStatus;
+	/** Coretax reference document (M10-9); null exports as PaymentProof with the code. */
+	referenceDocumentType: TReferenceDocumentType | null;
+	referenceDocumentNumber: string | null;
+	referenceDocumentDate: string | null;
+	/** ERP-0258: who withheld; `withheld_from_us` is a customer's bukti potong (our PPh 23 credit). */
+	direction: TWithholdingDirection;
+	/** ERP-0258: the customer name of a customer's bukti potong, else the free-text counterparty. */
+	counterpartyName: string | null;
 };
+
+/** Who withheld (ERP-0258, M09-17/M10-13). */
+export const WITHHOLDING_DIRECTIONS = ['withheld_by_us', 'withheld_from_us'] as const;
+export type TWithholdingDirection = (typeof WITHHOLDING_DIRECTIONS)[number];
+
+/** Reference document kinds of a bukti potong, the DJP BPPU codes (M10-9). */
+export const REFERENCE_DOCUMENT_TYPES = ['CommercialInvoice', 'PaymentProof', 'Contract', 'TaxInvoice', 'Other'] as const;
+export type TReferenceDocumentType = (typeof REFERENCE_DOCUMENT_TYPES)[number];
 
 export const CORETAX_STATUSES = ['not_exported', 'exported', 'uploaded'] as const;
 export type TCoretaxStatus = (typeof CORETAX_STATUSES)[number];
@@ -309,11 +361,12 @@ export function updateWithholdingCoretax(
 	return sendData<TWithholdingRecord>(`/taxes/withholdings/${id}/coretax`, 'PATCH', input);
 }
 
-export function withholdingQueryOptions(params: { page: number; limit: number }) {
+export function withholdingQueryOptions(params: { page: number; limit: number; direction?: TWithholdingDirection }) {
 	const search = new URLSearchParams({
 		page: String(params.page),
 		limit: String(params.limit),
 	});
+	if (params.direction) search.set('direction', params.direction);
 	return queryOptions({
 		queryKey: ['tax-withholding', params],
 		queryFn: () =>

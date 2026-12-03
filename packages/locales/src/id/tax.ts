@@ -63,7 +63,31 @@ const tax = {
 	'recap.column.taxableBase': 'Dasar pengenaan',
 	'recap.column.taxAmount': 'Jumlah pajak',
 	'recap.column.correctionTotal': 'Koreksi',
-	'recap.column.netPayable': 'Neto terutang',
+	'recap.column.owed': 'Terutang',
+	'recap.column.owedHint': 'Neto terutang masa ini: jumlah pajak catatan ditambah koreksinya.',
+	'recap.column.paid': 'Dibayar',
+	'recap.column.paidHint': 'Jumlah setoran pajak yang dicatat untuk masa ini (yang dibatalkan tidak dihitung). Setoran sebelum kolom ini ada tidak ikut dihitung.',
+	'recap.column.remaining': 'Sisa',
+	'recap.column.remainingHint': 'Terutang dikurangi dibayar. PPN masukan dan pajak lainnya tidak disetor, jadi tidak ada sisa.',
+	'recap.column.paymentStatus': 'Pembayaran',
+	'recap.column.paymentStatusHint': 'Lunas: tidak ada sisa. Sebagian: sudah ada setoran, masih ada sisa. Belum dibayar: belum ada setoran. Tidak disetor: PPN masukan atau lainnya.',
+	'recap.paymentStatus.unpaid': 'Belum dibayar',
+	'recap.paymentStatus.partial': 'Sebagian',
+	'recap.paymentStatus.paid': 'Lunas',
+	'recap.paymentStatus.not_payable': 'Tidak disetor',
+	'recap.paymentHint':
+		'Setor membuka setoran pajak untuk masa dan catatan itu (hanya catatan terverifikasi atau dilaporkan). Menyetor seluruh sisa membuat pemotongan kita untuk pajak dan masa itu berstatus Dibayar; buka baris untuk melihat atau membatalkan setorannya.',
+	'recap.payment.pay': 'Setor',
+	'recap.payment.toggle': 'Tampilkan setoran',
+	'recap.payment.none': 'Belum ada setoran untuk masa ini.',
+	'recap.payment.status.posted': 'Tercatat',
+	'recap.payment.status.reversed': 'Dibatalkan',
+	'recap.payment.cancel': 'Batalkan setoran',
+	'recap.payment.cancelTitle': 'Batalkan setoran {{reference}}',
+	'recap.payment.cancelDescription':
+		'Masa ini kembali terutang, mutasi kas/bank dibalik dengan jurnal cerminan, dan pemotongan kita yang berstatus Dibayar kembali ke Terverifikasi.',
+	'recap.payment.reasonHint': 'Wajib, {{min}}–{{max}} karakter; disimpan di log audit.',
+	'recap.payment.cancelled': 'Setoran pajak dibatalkan',
 	'recap.column.filingStatus': 'Status',
 
 	'records.title': 'Catatan Pajak',
@@ -129,6 +153,39 @@ const tax = {
 		'Terisi dari tanggal transaksi. Ubah hanya untuk mengoreksi bulan lapor: ekspor Coretax satu bulan hanya memuat baris dengan masa itu.',
 	'withholding.periodColumnHint':
 		'Bulan pemotongan ini dilaporkan di Coretax. Bawaan dari bulan tanggal transaksi.',
+	'withholding.reference': 'Dokumen referensi',
+	'withholding.referenceType': 'Jenis dokumen',
+	'withholding.referenceTypeNone': 'Tanpa jenis (bukti pembayaran)',
+	'withholding.referenceTypeValue.CommercialInvoice': 'Faktur/tagihan komersial (CommercialInvoice)',
+	'withholding.referenceTypeValue.PaymentProof': 'Bukti pembayaran (PaymentProof)',
+	'withholding.referenceTypeValue.Contract': 'Kontrak (Contract)',
+	'withholding.referenceTypeValue.TaxInvoice': 'Faktur pajak (TaxInvoice)',
+	'withholding.referenceTypeValue.Other': 'Dokumen lain (Other)',
+	'withholding.referenceNumber': 'Nomor dokumen',
+	'withholding.referenceDate': 'Tanggal dokumen',
+	'withholding.referenceHint':
+		'Dokumen referensi bukti potong, opsional (maks. 100 karakter). Bila kosong, ekspor Coretax memakai bukti pembayaran, kode catatan, dan tanggal transaksi. Pembayaran pemasok mengisinya dari tagihan.',
+	'withholding.referenceColumnHint':
+		'Dokumen yang tampil di bukti potong Coretax. Pembayaran pemasok membuat satu baris per tagihan: nomor faktur pemasok (atau kode tagihan) dan tanggal tagihan.',
+	'withholding.direction': 'Arah',
+	'withholding.directionAll': 'Semua',
+	'withholding.directionValue.withheld_by_us': 'Kita potong (bupot kita terbitkan)',
+	'withholding.directionValue.withheld_from_us': 'Dipotong pelanggan (kredit pajak kita)',
+	'withholding.directionHelp':
+		'PPh 23 dipotong pelanggan adalah pajak atas penghasilan jasa kita yang dipotong oleh pelanggan saat membayar faktur; bukti potongnya menjadi kredit pajak (PPh 23 Dibayar Dimuka 1-1820). Pajak penghasilan karyawan adalah PPh 21 di Penggajian.',
+	'withholding.directionFilterHint':
+		'Baris "Dipotong pelanggan" berasal dari kwitansi dengan potongan PPh 23. Tidak diekspor ke Coretax dan tidak pernah ditandai terbayar: tandai terverifikasi setelah bukti potong asli diterima.',
+	'withholding.customerColumn': 'Pihak / pelanggan',
+	'withholding.customerColumnHint':
+		'Untuk bukti potong dari pelanggan: pelanggan yang memotong, dari kwitansi. Untuk pemotongan kita: pihak yang diketik.',
+	'withholding.fromCustomerBadge': 'Dari pelanggan',
+	'withholding.slipNumber': 'No. bukti potong',
+	'withholding.slipNumberHint':
+		'Nomor pada bukti potong asli dari pelanggan (maks. 40 karakter). Isi setelah diterima, lalu tandai terverifikasi.',
+	'withholding.creditAmountHint':
+		'Jumlah PPh 23 berasal dari kwitansi dan jurnalnya (1-1820). Untuk mengubahnya, batalkan kwitansi lalu catat ulang.',
+	'withholding.creditBaseHint':
+		'DPP = PPh 23 ÷ tarif (terisi dari kwitansi). Koreksi bila berbeda dengan bukti potong asli.',
 
 	'status.draft': 'Draf',
 	'status.verified': 'Terverifikasi',
@@ -141,7 +198,8 @@ const tax = {
 	'coretax.month': 'Bulan',
 	'coretax.faktur': 'XML e-Faktur Coretax',
 	'coretax.bupot': 'XML bukti potong Coretax',
-	'coretax.hint': 'Berkas untuk diunggah manual di Coretax. Formatnya mengikuti template impor DJP sejauh yang kami pahami dan belum terverifikasi sampai uji impor berhasil.',
+	'coretax.hint': 'Berkas untuk diunggah manual di Coretax. Bukti potong mengikuti templat BPPU DJP (satu baris per tagihan, DPP tanpa PPN, nominal rupiah bulat); formatnya belum terverifikasi sampai keuangan berhasil mengimpor di lingkungan uji DJP. Coretax menolak seluruh berkas bila satu baris tidak punya NPWP 16 digit: isi dulu di Data Coretax.',
+	'coretax.counterpartyTaxIdHint': 'NPWP 16 digit (NPWP 15 digit diberi awalan 0) atau NIK. Pembayaran pemasok mengisinya dari data pemasok; tanpa ini Coretax menolak berkas.',
 	'coretax.dialogTitle': 'Data Coretax',
 	'coretax.taxObjectCode': 'Kode objek pajak',
 	'coretax.counterpartyTaxId': 'NPWP/NIK lawan transaksi',

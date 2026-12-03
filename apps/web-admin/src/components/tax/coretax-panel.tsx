@@ -5,7 +5,7 @@ import { Download } from 'lucide-react';
 
 import { Button } from '@ims-erp/ui/components/button';
 import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@ims-erp/ui/components/dialog';
-import { Field } from '@ims-erp/ui/components/field';
+import { Field, FieldDescription } from '@ims-erp/ui/components/field';
 import { Input } from '@ims-erp/ui/components/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ims-erp/ui/components/select';
 import { FieldLabel } from '@/components/form/field-label';
@@ -92,6 +92,7 @@ export function CoretaxDialog({ record, onClose }: { record: TWithholdingRecord;
 					<Field>
 						<FieldLabel htmlFor='coretax-tin'>{t('tax:coretax.counterpartyTaxId')}</FieldLabel>
 						<Input id='coretax-tin' maxLength={32} value={tin} onChange={(event) => setTin(event.target.value)} />
+						<FieldDescription>{t('tax:coretax.counterpartyTaxIdHint')}</FieldDescription>
 					</Field>
 					<Field>
 						<FieldLabel htmlFor='coretax-slip'>{t('tax:coretax.slipNumber')}</FieldLabel>

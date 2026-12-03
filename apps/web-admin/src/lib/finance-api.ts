@@ -1648,15 +1648,27 @@ export function settlePpn(year: number, month: number) {
 	return sendData<TPpnSettlement>('/finance/tax/ppn-settlements', 'POST', { year, month });
 }
 
+/**
+ * Pays the tax of one verified period recap (M10-11): the liability follows
+ * the tax kind on the server; settling the period marks our withholdings paid.
+ */
 export function payTax(input: {
-	role: TTaxPaymentRole;
-	taxCode: string | null;
+	taxRecordId: string;
 	cashBankAccountId: string;
 	paymentDate: string;
 	amount: number;
 	reference: string;
 }) {
-	return sendData<{ id: string }>('/finance/tax/payments', 'POST', input);
+	return sendData<{ id: string; taxPayment: { paymentId: string; remaining: number; withholdingsPaid: number } }>(
+		'/finance/tax/payments',
+		'POST',
+		input,
+	);
+}
+
+/** Cancels a tax deposit with a reason (M10-11): the period is owed again. */
+export function reverseTaxPayment(id: string, reason: string) {
+	return sendData<{ paymentId: string; withholdingsReopened: number }>(`/finance/tax/payments/${id}/reverse`, 'POST', { reason });
 }
 
 /* ----------------------------- payroll payments (ERP-0138) ----------------------------- */

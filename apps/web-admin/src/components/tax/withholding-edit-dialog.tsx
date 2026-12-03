@@ -27,6 +27,7 @@ import { toast } from '@/components/toast';
 import { minorToRupiah, rupiahToMinor, todayBusinessDate } from '@/lib/format';
 import { updateWithholding, type TWithholdingRecord } from '@/lib/tax-api';
 import { isValidPeriod, periodOfDate, type TPeriodValue } from './withholding-period';
+import { WithholdingReferenceFields, referenceOf, referencePayload, type TReferenceValue } from './withholding-reference-fields';
 
 const MONTHS = Array.from({ length: 12 }, (_, index) => index + 1);
 
@@ -86,12 +87,13 @@ export function WithholdingPeriodFields({
 }
 
 /**
- * Edit dialog for a recorded withholding row: transaction date, bupot period
- * and tax amount.
+ * Edit dialog for a recorded withholding row: transaction date, bupot period,
+ * tax amount and the reference document of the bukti potong.
  *
  * @remarks
  * M10-3 (OC3): the period follows the transaction date until the user edits
- * it; it is always sent, so a manual correction is kept. The backend only
+ * it; it is always sent, so a manual correction is kept. M10-9: the reference
+ * document is optional and sent as null when left empty. The backend only
  * accepts edits while the row is `recorded`; the parent only offers the
  * button on recorded rows, and a late rejection surfaces as a toast.
  */
@@ -123,14 +125,22 @@ export function WithholdingEditDialog({
 		const derived = periodOfDate(withholding?.transactionDate ?? todayBusinessDate());
 		return derived.year === period.year && derived.month === period.month;
 	});
+	const [reference, setReference] = useState<TReferenceValue>(() => referenceOf(withholding));
+	/** ERP-0258: a customer's bukti potong; its amount is the receipt journal line. */
+	const isCredit = withholding?.direction === 'withheld_from_us';
+	const [baseAmount, setBaseAmount] = useState(() => minorToRupiah(withholding?.baseAmount ?? 0));
+	const [slipNumber, setSlipNumber] = useState(() => withholding?.withholdingSlipNumber ?? '');
 
 	const submit = useMutation({
 		mutationFn: () =>
 			updateWithholding(withholding!.id, {
-				taxAmount: rupiahToMinor(taxAmount),
+				...(isCredit
+					? { baseAmount: rupiahToMinor(baseAmount), withholdingSlipNumber: slipNumber.trim() || null }
+					: { taxAmount: rupiahToMinor(taxAmount) }),
 				transactionDate,
 				periodYear: Number(period.year),
 				periodMonth: Number(period.month),
+				...referencePayload(reference),
 			}),
 		onSuccess: async () => {
 			toast.success(t('tax:withholding.updated'));
@@ -140,11 +150,12 @@ export function WithholdingEditDialog({
 		onError: (mutationError: Error) => toast.error(mutationError.message),
 	});
 
-	const value = Number(taxAmount);
+	const value = Number(isCredit ? baseAmount : taxAmount);
 	const invalid =
-		taxAmount === '' ||
+		(isCredit ? baseAmount : taxAmount) === '' ||
 		!Number.isFinite(value) ||
 		value < 0 ||
+		slipNumber.trim().length > 40 ||
 		transactionDate === '' ||
 		!isValidPeriod(period) ||
 		submit.isPending;
@@ -156,8 +167,8 @@ export function WithholdingEditDialog({
 					<DialogTitle>{t('tax:withholding.editTitle')}</DialogTitle>
 					<DialogDescription>
 						<span className='font-mono'>{withholding?.code}</span>
-						{withholding?.counterpartyType
-							? ` — ${withholding.counterpartyType}`
+						{withholding?.counterpartyName ?? withholding?.counterpartyType
+							? ` — ${withholding?.counterpartyName ?? withholding?.counterpartyType}`
 							: null}
 					</DialogDescription>
 				</DialogHeader>
@@ -198,15 +209,56 @@ export function WithholdingEditDialog({
 						<FieldDescription>{t('tax:withholding.periodHint')}</FieldDescription>
 					</Field>
 					<Field>
-						<FieldLabel htmlFor='withholding-edit-tax' required>
+						<FieldLabel htmlFor='withholding-edit-tax' required={!isCredit}>
 							{t('tax:withholding.taxAmount')}
 						</FieldLabel>
 						<MoneyInput
 							id='withholding-edit-tax'
 							value={taxAmount}
-							required
+							required={!isCredit}
+							disabled={isCredit}
 							onValueChange={setTaxAmount}
 						/>
+						{isCredit ? <FieldDescription>{t('tax:withholding.creditAmountHint')}</FieldDescription> : null}
+					</Field>
+					{isCredit ? (
+						<>
+							<Field>
+								<FieldLabel htmlFor='withholding-edit-base' required>
+									{t('tax:withholding.baseAmount')}
+								</FieldLabel>
+								<MoneyInput
+									id='withholding-edit-base'
+									value={baseAmount}
+									required
+									onValueChange={setBaseAmount}
+								/>
+								<FieldDescription>{t('tax:withholding.creditBaseHint')}</FieldDescription>
+							</Field>
+							<Field>
+								<FieldLabel htmlFor='withholding-edit-slip'>
+									{t('tax:withholding.slipNumber')}
+								</FieldLabel>
+								<Input
+									id='withholding-edit-slip'
+									maxLength={40}
+									value={slipNumber}
+									onChange={(event) => setSlipNumber(event.target.value)}
+								/>
+								<FieldDescription>{t('tax:withholding.slipNumberHint')}</FieldDescription>
+							</Field>
+						</>
+					) : null}
+					<Field>
+						<FieldLabel htmlFor='withholding-edit-reference-type'>
+							{t('tax:withholding.reference')}
+						</FieldLabel>
+						<WithholdingReferenceFields
+							idPrefix='withholding-edit-reference'
+							value={reference}
+							onChange={setReference}
+						/>
+						<FieldDescription>{t('tax:withholding.referenceHint')}</FieldDescription>
 					</Field>
 					<DialogFooter>
 						<Button

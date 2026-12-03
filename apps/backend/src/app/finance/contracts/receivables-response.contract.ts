@@ -116,6 +116,34 @@ export const receivableCashMovementSchema = z
 	.meta({ id: 'ReceivableCashMovement' })
 	.describe('A cash/bank movement');
 
+/** The deposit `POST /finance/tax/payments` records for a period recap (`TRecordedTaxPayment`). */
+const taxPaymentRecordedSchema = z
+	.object({
+		paymentId: docId('The deposit id; use it to cancel the payment'),
+		taxRecordCode: z.string().describe('Code of the period recap that was paid'),
+		taxCode: z.string().describe('Code of the tax type, e.g. `PPN`, `PPH23`, `PPH4_2`, `PPH21`'),
+		taxKind: docEnum(['ppn', 'ppn_output', 'pph'], 'Kind of the tax; only these are paid to the state'),
+		periodYear: z.number().int().describe('Year of the period'),
+		periodMonth: z.number().int().describe('Month of the period, 1 to 12'),
+		remaining: docMoney('What is still owed for the period after this deposit, in minor units'),
+		withholdingsPaid: z.number().int().describe('Our withholdings of the period marked paid because this deposit settled it'),
+	})
+	.describe('The deposit recorded for the period recap');
+
+/** `data` of `POST /finance/tax/payments`: the cash/bank movement plus the recorded deposit. */
+export const taxPaymentResultSchema = z
+	.object({ ...receivableCashMovementSchema.shape, taxPayment: taxPaymentRecordedSchema })
+	.meta({ id: 'ReceivableTaxPaymentResult' })
+	.describe('The cash/bank movement of a tax payment, with the deposit recorded for the recap');
+
+/** `data` of `POST /finance/tax/payments/{id}/reverse`. */
+export const taxPaymentReversalSchema = z
+	.object({
+		paymentId: docId('The cancelled deposit'),
+		cashBankTransactionId: z.string().nullable().describe('The cash/bank movement reversed with it; null when the deposit never got one'),
+		withholdingsReopened: z.number().int().describe('Our withholdings of the period that went back from paid to verified'),
+	})
+	.describe('Outcome of cancelling a tax payment');
 /** `data` of `POST /finance/gateway-settlements`. */
 export const gatewaySettlementResultSchema = z
 	.object({

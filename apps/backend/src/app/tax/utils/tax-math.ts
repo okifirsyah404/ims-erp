@@ -63,6 +63,31 @@ export function computeTaxAmountMinor(baseMinor: number, rate: string): number {
 	return Number(unitsOfRounding * ROUNDING_UNIT_MINOR);
 }
 
+/**
+ * The taxable base (DPP) behind a withheld amount at a rate: the inverse of
+ * {@link computeTaxAmountMinor} (ERP-0258, M10-13). A customer's receipt
+ * records only the PPh 23 it withheld; the bupot row needs the DPP.
+ *
+ * @remarks
+ * Exact `bigint` division, rounded half-even to the sen (ADR-0032 default).
+ * `baseFromTaxMinor(20_000_000, '2.0000')` (Rp 200.000 at 2%) is
+ * `1_000_000_000` (Rp 10.000.000). A zero rate has no base: returns 0.
+ *
+ * @throws RangeError when `taxMinor` is not a non-negative safe integer
+ */
+export function baseFromTaxMinor(taxMinor: number, rate: string): number {
+	if (!Number.isSafeInteger(taxMinor) || taxMinor < 0) {
+		throw new RangeError('Tax amount must be a non-negative safe integer');
+	}
+	const rateScaled = parseRateScaled(rate);
+	if (rateScaled === 0n) return 0;
+	const numerator = BigInt(taxMinor) * PERCENT_DENOMINATOR;
+	const quotient = numerator / rateScaled;
+	const twiceRemainder = (numerator % rateScaled) * 2n;
+	const roundUp = twiceRemainder > rateScaled || (twiceRemainder === rateScaled && quotient % 2n === 1n);
+	return Number(roundUp ? quotient + 1n : quotient);
+}
+
 /** First day of a period as a `YYYY-MM-DD` string. */
 export function periodStartDate(year: number, month: number): string {
 	return `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}-01`;

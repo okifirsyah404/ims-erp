@@ -1,0 +1,144 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "d1d5cfc8-2329-489d-8f3c-31f18f513882",
+  "prevIds": [
+    "dc43ef2a-8a7d-4e1a-8778-c49d2fb42672"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "tax",
+        "withholding_tax_records",
+        "reference_document_type"
+      ],
+      "writes": [
+        "s|col|tax.withholding_tax_records.reference_document_type",
+        "n|col|tax.withholding_tax_records.reference_document_type",
+        "e|col|tax.withholding_tax_records.reference_document_type"
+      ],
+      "reads": [
+        "n|tbl|tax.withholding_tax_records",
+        "n|sch|tax"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "tax",
+        "withholding_tax_records",
+        "reference_document_number"
+      ],
+      "writes": [
+        "s|col|tax.withholding_tax_records.reference_document_number",
+        "n|col|tax.withholding_tax_records.reference_document_number",
+        "e|col|tax.withholding_tax_records.reference_document_number"
+      ],
+      "reads": [
+        "n|tbl|tax.withholding_tax_records",
+        "n|sch|tax"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "tax",
+        "withholding_tax_records",
+        "reference_document_date"
+      ],
+      "writes": [
+        "s|col|tax.withholding_tax_records.reference_document_date",
+        "n|col|tax.withholding_tax_records.reference_document_date",
+        "e|col|tax.withholding_tax_records.reference_document_date"
+      ],
+      "reads": [
+        "n|tbl|tax.withholding_tax_records",
+        "n|sch|tax"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "tax",
+        "withholding_tax_records"
+      ],
+      "writes": [
+        "s|ck|tax.withholding_tax_records.withholding_reference_document_type_check",
+        "n|ck|tax.withholding_tax_records.withholding_reference_document_type_check",
+        "e|ck|tax.withholding_tax_records.withholding_reference_document_type_check",
+        "n|con|tax.withholding_tax_records.withholding_reference_document_type_check"
+      ],
+      "reads": [
+        "n|tbl|tax.withholding_tax_records",
+        "n|sch|tax",
+        "n|col|tax.withholding_tax_records.reference_document_type"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "tax",
+        "table": "withholding_tax_records",
+        "name": "reference_document_type",
+        "type": "varchar(32)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "tax",
+        "table": "withholding_tax_records",
+        "name": "reference_document_number",
+        "type": "varchar(100)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "tax",
+        "table": "withholding_tax_records",
+        "name": "reference_document_date",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "tax",
+        "table": "withholding_tax_records",
+        "name": "withholding_reference_document_type_check",
+        "value": "reference_document_type IS NULL OR reference_document_type IN ('CommercialInvoice', 'PaymentProof', 'Contract', 'TaxInvoice', 'Other')",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

@@ -409,7 +409,10 @@ function makeHarness() {
 		record: async (input: { action: string; targetId: string; meta?: Record<string, unknown> }) => {
 			auditRows.push(input);
 		},
-	} as never);
+	} as never, undefined, undefined, {
+		// ERP-0257: the supplier NPWP on the withholding slip.
+		findCompanyTaxId: async (id: string) => (id === 'sup-1' ? '0098765432109000' : null),
+	});
 	const billService = new SupplierBillService(
 		dbLike,
 		repo as never,
@@ -642,14 +645,72 @@ describe('Supplier payments + AP aging (F5)', () => {
 		expect(h.apItems[0].status).toBe('paid');
 		expect(h.cashAccounts.get(cashId(h))!.currentBalance).toBe(4_020_000);
 		expect(h.withholdings[0]).toMatchObject({ amount: 20_000, taxCode: 'PPH23', supplierId: 'sup-1' });
+		expect(h.withholdingRecords).toHaveLength(1);
 		expect(h.withholdingRecords[0]).toMatchObject({
 			taxTypeId: 'tax-pph23',
 			baseAmount: 1_000_000,
 			taxAmount: 20_000,
 			taxObjectCode: '24-104-14',
+			counterpartyTaxId: '0098765432109000',
 			sourceModule: 'payment',
 			sourceId: payment.id,
+			// ERP-0257: the bill is the reference document; no supplier number -> bill code.
+			referenceDocumentType: 'CommercialInvoice',
+			referenceDocumentNumber: bill.code,
+			referenceDocumentDate: '2026-01-05',
 		});
+	});
+
+	test('M10-9: one bukti potong per bill, DPP without VAT, PPh split in whole rupiah (ERP-0257)', async () => {
+		// Bill 1: DPP 27.500 + PPN 3.025 = 30.525 rupiah (the M09-3 UAT shape, scaled to the
+		// harness cash balance); bill 2 without VAT.
+		const first = await seedRecordedBill(h, 3_052_500, 302_500);
+		const second = await seedRecordedBill(h, 1_000_000);
+		h.bills.get(first.id)!.supplierInvoiceNumber = 'INV/HIT/0042';
+		const withheld = 75_000; // 2% x (27.500 + 10.000) = 750 rupiah
+		const payment = await h.paymentService.create(
+			ctx,
+			{
+				paymentType: 'disbursement',
+				counterpartyType: 'supplier',
+				counterpartyId: 'sup-1',
+				amount: 4_052_500,
+				paymentMethod: 'bank_transfer',
+				paymentDate: '2026-01-25',
+				cashBankAccountId: cashId(h),
+				referenceNumber: null,
+				notes: null,
+				withholding: { taxId: 'tax-pph23', amount: withheld, taxObjectCode: '24-104-14' },
+			},
+			[],
+		);
+		await h.paymentService.setAllocations(ctx, payment.id, [
+			{ payableType: 'supplier_bill', payableId: first.id, amount: 3_052_500 },
+			{ payableType: 'supplier_bill', payableId: second.id, amount: 1_000_000 },
+		]);
+		await h.paymentService.submit(ctx, payment.id);
+		await h.paymentService.approve(ctx, payment.id);
+		await h.paymentService.execute(ctx, payment.id);
+
+		expect(h.withholdingRecords).toHaveLength(2);
+		expect(h.withholdingRecords[0]).toMatchObject({
+			baseAmount: 2_750_000,
+			taxAmount: 55_000,
+			counterpartyTaxId: '0098765432109000',
+			referenceDocumentType: 'CommercialInvoice',
+			referenceDocumentNumber: 'INV/HIT/0042',
+			referenceDocumentDate: '2026-01-05',
+		});
+		expect(h.withholdingRecords[1]).toMatchObject({
+			baseAmount: 1_000_000,
+			taxAmount: 20_000,
+			referenceDocumentNumber: second.code,
+		});
+		// One journal per payment still carries the whole PPh.
+		expect(h.withholdings).toHaveLength(1);
+		expect(h.withholdings[0]).toMatchObject({ amount: withheld });
+		const recorded = h.withholdingRecords.reduce((sum, row) => sum + (row.taxAmount as number), 0);
+		expect(recorded).toBe(withheld);
 	});
 
 	test('M09-3: one supplier payment settles two bills with PPh 23 withheld, journaled and audited', async () => {

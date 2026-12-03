@@ -1,10 +1,13 @@
 import { z } from 'zod';
 import {
 	TAX_BASE_TYPES,
+	TAX_PAYMENT_STATUSES,
 	TAX_RECORD_STATUSES,
 	TAX_TYPE_KINDS,
+	WITHHOLDING_DIRECTIONS,
 	WITHHOLDING_STATUSES,
 } from '@drizzle/schemas/tax.schema';
+import { WITHHOLDING_REFERENCE_DOCUMENT_TYPES } from './tax.contract';
 import { docDate, docEnum, docId, docMoney, docTimestamp, docUserId } from '@http/openapi-fields';
 
 /**
@@ -98,6 +101,10 @@ export const withholdingSchema = z.object({
 	sourceModule: z.string().nullable().describe('Module that produced the row, when it was not typed by hand'),
 	sourceId: z.string().nullable().describe('Id of the source document in that module'),
 	coretaxStatus: docEnum(['not_exported', 'exported', 'uploaded'], 'Progress of the manual Coretax upload'),
+	referenceDocumentType: docEnum(WITHHOLDING_REFERENCE_DOCUMENT_TYPES, 'Kind of the document the bukti potong refers to in the Coretax export').nullable(),
+	referenceDocumentNumber: z.string().nullable().describe('Number of that reference document'),
+	referenceDocumentDate: docDate('Date of that reference document').nullable(),
+	direction: docEnum(WITHHOLDING_DIRECTIONS, '`withheld_by_us`: our bukti potong to a supplier (exported to Coretax); `withheld_from_us`: a customer\u2019s bukti potong on a receipt, our PPh 23 credit (never paid by us, never exported)'),
 	createdAt: docTimestamp(),
 	updatedAt: docTimestamp(),
 	deletedAt: docTimestamp('Set when the row is soft-deleted').nullable(),
@@ -110,6 +117,17 @@ export const taxPreviewResultSchema = z.object({
 	effectiveFrom: docDate('Start date of the rate row that applied'),
 });
 
+/** One deposit shown under a recap line. */
+export const taxRecapPaymentSchema = z.object({
+	id: docId('Deposit id'),
+	amount: docMoney('Amount paid to the state, in minor units'),
+	paymentDate: docDate('Date of the deposit'),
+	reference: z.string().describe('NTPN or bank reference'),
+	status: docEnum(TAX_PAYMENT_STATUSES, '`posted` counts toward `paid`; `reversed` was cancelled'),
+	reversalReason: z.string().nullable().describe('Why the deposit was cancelled'),
+	cashBankTransactionId: z.string().nullable().describe('The cash/bank movement posted for the deposit'),
+});
+
 /** One line of the period recap. */
 export const taxRecapLineSchema = z.object({
 	taxRecordId: docId('Working paper'),
@@ -120,12 +138,20 @@ export const taxRecapLineSchema = z.object({
 	correctionTotal: docMoney('Sum of the corrections of the paper'),
 	netPayable: docMoney('`taxAmount` + `correctionTotal`'),
 	filingStatus: docEnum(TAX_RECORD_STATUSES, 'Status of the working paper'),
+	taxCode: z.string().nullable().describe('Code of the tax type of the paper, e.g. `PPN`, `PPH23`'),
+	taxKind: z.string().nullable().describe('Kind of the tax type: `ppn`, `ppn_output`, `pph`, ...'),
+	paid: docMoney('Sum of the posted deposits (`POST /finance/tax/payments`) for this paper'),
+	remaining: docMoney('`netPayable` minus `paid`; 0 for kinds that are never deposited'),
+	paymentStatus: z.enum(['unpaid', 'partial', 'paid', 'not_payable']).describe('`paid` when nothing remains of a positive amount, `partial` when part is paid, `unpaid` otherwise, `not_payable` for kinds never deposited (PPN input, other)'),
+	payments: z.array(taxRecapPaymentSchema).describe('The deposits behind `paid`, including cancelled ones'),
 }).meta({ id: 'TaxRecapLine' });
 
 /** `data` of the period recap. */
 export const taxRecapSchema = z.object({
 	lines: z.array(taxRecapLineSchema).describe('One line per working paper of the period'),
 	totalNetPayable: docMoney('Sum of `netPayable` over all lines'),
+	totalPaid: docMoney('Sum of `paid` over all lines'),
+	totalRemaining: docMoney('Sum of `remaining` over all lines'),
 });
 
 /** `data` of the PPh 21 tables. */

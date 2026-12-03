@@ -293,7 +293,7 @@ export class TaxController {
 					detail: routeDoc({
 						summary: 'Recap a tax period',
 						description:
-							'Every working paper of the period with its corrections summed: `netPayable` is the paper’s tax amount plus its corrections, and `totalNetPayable` adds all lines. The original tax amount is never rewritten by a correction.',
+							'Every working paper of the period with its corrections summed: `netPayable` is the paper’s tax amount plus its corrections, and `totalNetPayable` adds all lines. The original tax amount is never rewritten by a correction. Since the tax deposits (ERP-0259, M10-11) every line also shows what was paid to the state (`paid`, the sum of the posted deposits), what remains (`remaining` = `netPayable` minus `paid`) and the deposits behind it (`payments`); `paymentStatus` is `paid` when nothing remains of a positive amount, `partial` when part is paid, `unpaid` otherwise and `not_payable` for kinds that are never deposited (PPN input, other). `totalPaid` and `totalRemaining` add the lines. Deposits made before ERP-0259 have no row and are not counted.',
 						permission: ['tax:read'],
 						query: recapQuerySchema,
 						response: taxRecapSchema,
@@ -336,7 +336,7 @@ export class TaxController {
 					detail: routeDoc({
 						summary: 'Export withholdings as Coretax XML',
 						description:
-							'Downloads the live, non-reversed withholding rows whose bupot period is the requested month as a Coretax `BpuBulk` XML file for manual upload. Rows without a period never appear. The format stays unverified until a test import in Coretax passes.',
+							'Downloads the live, non-reversed withholding rows we withheld (`direction` = `withheld_by_us`) whose bupot period is the requested month as a Coretax `BpuBulk` XML file for manual upload. A customer\u2019s bukti potong (`withheld_from_us`, our PPh 23 credit) is never exported. Each row carries its reference document (`referenceDocumentType`, `referenceDocumentNumber`, `referenceDocumentDate`); a manual row without one falls back to `PaymentProof` with its own code and date (M10-9). Rows without a period never appear. The format stays unverified until a test import in Coretax passes.',
 						permission: ['tax:export'],
 						query: recapQuerySchema,
 						response: { raw: { status: 200, description: 'The Coretax XML file', contentType: 'application/xml' } },
@@ -352,12 +352,15 @@ export class TaxController {
 					detail: routeDoc({
 						summary: 'Record Coretax data of a withholding',
 						description:
-							'Stores the bukti-potong data (slip number, counterparty NPWP, tax object code) and the Coretax upload status of a withholding. Allowed in any withholding status except `reversed`; it does not move the withholding status.',
+							'Stores the bukti-potong data (slip number, counterparty NPWP, tax object code) and the Coretax upload status of a withholding. Allowed in any withholding status except `reversed`; it does not move the withholding status. Refused for a customer\u2019s bukti potong (`withheld_from_us`): it is our tax credit, not a Coretax upload of ours.',
 						permission: ['tax:update'],
 						params: taxIdParamSchema,
 						body: coretaxPatchSchema,
 						response: withholdingSchema,
-						errors: { 404: 'Withholding not found, soft-deleted or already reversed (`accounting.withholdingNotFound`)' },
+						errors: {
+							404: 'Withholding not found, soft-deleted or already reversed (`accounting.withholdingNotFound`)',
+							409: 'The row is a customer\u2019s bukti potong, our tax credit, which is not exported to Coretax (`accounting.withholdingCreditNotExportable`)',
+						},
 					}),
 				},
 			)
@@ -658,7 +661,7 @@ export class TaxController {
 					erp: { permission: ['tax:read'] },
 					detail: routeDoc({
 						summary: 'List withholdings',
-						description: 'One page of the organization’s withholding (PPh) records.',
+						description: 'One page of the organization’s withholding (PPh) records. `direction` filters by who withheld: `withheld_by_us` (our bukti potong to a supplier) or `withheld_from_us` (a customer\u2019s bukti potong on a receipt, our PPh 23 credit); omitted lists both.',
 						permission: ['tax:read'],
 						query: withholdingListQuerySchema,
 						response: withholdingSchema,
@@ -702,14 +705,14 @@ export class TaxController {
 					detail: routeDoc({
 						summary: 'Edit a recorded withholding',
 						description:
-							'Edits a withholding row while it is `recorded`; later statuses are money already moved and change only through a transition. A new `transactionDate` sent without a period re-derives the period from that date; an explicit period (both parts) always wins. A legacy row with no period gets one on its next edit.',
+							'Edits a withholding row while it is `recorded`; later statuses are money already moved and change only through a transition. A new `transactionDate` sent without a period re-derives the period from that date; an explicit period (both parts) always wins. A legacy row with no period gets one on its next edit. The reference document of the bukti potong (`referenceDocument*`) and the customer\u2019s slip number (`withholdingSlipNumber`) can be set or cleared here. For a customer\u2019s bukti potong (`withheld_from_us`) the tax amount is the PPh 23 line of the receipt journal and cannot be changed: void the receipt instead.',
 						permission: ['tax:update'],
 						params: taxIdParamSchema,
 						body: withholdingPatchSchema,
 						response: withholdingSchema,
 						errors: {
 							404: WITHHOLDING_NOT_FOUND,
-							409: 'The row is no longer `recorded` (`accounting.withholdingLocked`)',
+							409: 'The row is no longer `recorded` (`accounting.withholdingLocked`), or it is a customer\u2019s bukti potong and the tax amount was changed (`accounting.withholdingCreditAmountLocked`)',
 						},
 					}),
 				},
@@ -731,7 +734,7 @@ export class TaxController {
 					detail: routeDoc({
 						summary: 'Record a withholding',
 						description:
-							'Records a withholding (PPh) collected on a payment, in status `recorded`. The counterparty is free text with no cross-module validation. The bupot period defaults to the month of `transactionDate`, or to the current Asia/Jakarta month when no date is given; an explicit period (both parts) wins. Without a period a row would never reach a Coretax export.',
+							'Records a withholding (PPh) collected on a payment, in status `recorded`. The counterparty is free text with no cross-module validation. The bupot period defaults to the month of `transactionDate`, or to the current Asia/Jakarta month when no date is given; an explicit period (both parts) wins. Without a period a row would never reach a Coretax export. The optional reference document (`referenceDocumentType`, `referenceDocumentNumber`, `referenceDocumentDate`) is what the Coretax export prints; without one the export falls back to `PaymentProof`, the record code and the transaction date (M10-9). Rows created here are always ours (`withheld_by_us`); a customer\u2019s bukti potong is created from the receipt.',
 						permission: ['tax:update'],
 						body: withholdingCreateSchema,
 						status: 201,
@@ -756,14 +759,14 @@ export class TaxController {
 					detail: routeDoc({
 						summary: 'Move a withholding through its status',
 						description:
-							'Allowed edges: `recorded → verified`, `verified → paid`, `verified → reversed`, `paid → reversed`. `reversed` is final. Reversed rows drop out of the Coretax export and can no longer receive Coretax data.',
+							'Allowed edges: `recorded → verified`, `verified → paid`, `verified → reversed`, `paid → reversed`. `reversed` is final. Reversed rows drop out of the Coretax export and can no longer receive Coretax data. A customer\u2019s bukti potong (`withheld_from_us`) never becomes `paid`: we never pay the PPh 23 a customer withheld, it is our credit.',
 						permission: ['tax:verify'],
 						params: taxIdParamSchema,
 						body: withholdingTransitionSchema,
 						response: withholdingSchema,
 						errors: {
 							404: WITHHOLDING_NOT_FOUND,
-							409: 'The status change is not allowed from the current status, or another request changed it first (`accounting.withholdingTransition`)',
+							409: 'The status change is not allowed from the current status, the row is a customer\u2019s bukti potong and the target is `paid`, or another request changed it first (`accounting.withholdingTransition`)',
 						},
 					}),
 				},

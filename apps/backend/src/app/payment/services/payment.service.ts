@@ -4,6 +4,8 @@ import type { ExportedFreelanceWageService } from '@app/human-resource/services/
 import { EXPORTED_INVESTOR_PAYABLE_SERVICE_TOKEN } from '@app/investor/constants/di';
 import type { IExportedInvestorPayableService, TInvestorPayableType } from '@app/investor/contracts/investor-payable.contract';
 import { inject, injectable } from 'tsyringe';
+import { EXPORTED_SUPPLIER_SERVICE_TOKEN } from '@app/supplier/constants/di';
+import type { ExportedSupplierService } from '@app/supplier/services/exported-supplier.service';
 import { EXPORTED_TAX_SERVICE_TOKEN } from '@app/tax/constants/di';
 import type { ExportedTaxService } from '@app/tax/services/exported-tax.service';
 import type { TTx } from '@drizzle/types';
@@ -35,6 +37,7 @@ import {
 	PaymentVoidNotAllowedError,
 	PaymentAllocationMixedError,
 } from '../errors/payment.errors';
+import { splitWithholdingByBill } from '../utils/withholding-split';
 
 /** Which side of the ledger a payment type settles. */
 const EMPLOYEE_PAYABLES: readonly TEmployeePayableType[] = ['expense_claim', 'employee_advance', 'expense_settlement'];
@@ -96,6 +99,9 @@ export class PaymentService implements IPaymentService {
 		/** ERP-0254: investor payouts are validated and settled through the Investor contract. */
 		@inject(EXPORTED_INVESTOR_PAYABLE_SERVICE_TOKEN)
 		private readonly investorPayables?: IExportedInvestorPayableService,
+		/** ERP-0257 (M10-9): the supplier NPWP on the withholding slip. */
+		@inject(EXPORTED_SUPPLIER_SERVICE_TOKEN)
+		private readonly suppliers?: Pick<ExportedSupplierService, 'findCompanyTaxId'>,
 	) {}
 
 	async get(organizationId: string, id: string): Promise<TPaymentSelect> {
@@ -380,19 +386,7 @@ export class PaymentService implements IPaymentService {
 					},
 					tx,
 				);
-				await this.taxes?.recordWithholding(tx, {
-					organizationId: ctx.organizationId,
-					taxTypeId: tax.id,
-					counterpartyType: payment.counterpartyType,
-					counterpartyId: payment.counterpartyId,
-					counterpartyTaxId: null,
-					baseAmount: payment.amount,
-					taxAmount: withheld,
-					transactionDate: businessDate,
-					taxObjectCode: payment.taxObjectCode,
-					sourceModule: 'payment',
-					sourceId: payment.id,
-				});
+				await this.recordWithholdings(ctx.organizationId, payment, tax.id, withheld, allocations, businessDate, tx);
 			}
 			await this.settlement.postCashMovement(
 				{
@@ -427,6 +421,61 @@ export class PaymentService implements IPaymentService {
 	}
 
 	/* ----------------------------- internals ----------------------------- */
+
+	/**
+	 * The withholding records of an executed supplier payment (ERP-0140,
+	 * reworked by ERP-0257 / M10-9): one bukti potong per allocated bill, its
+	 * DPP without VAT, the supplier NPWP, and the bill as CommercialInvoice
+	 * reference. A payment without bill allocations keeps one record over the
+	 * whole amount with the payment as PaymentProof. The journal stays one per
+	 * payment; voiding reverses every record of the payment (same source).
+	 */
+	private async recordWithholdings(
+		organizationId: string,
+		payment: TPaymentSelect,
+		taxTypeId: string,
+		withheld: number,
+		allocations: Array<{ payableType: string; payableId: string; amount: number }>,
+		businessDate: string,
+		tx: TTx,
+	): Promise<void> {
+		if (!this.taxes) return;
+		const counterpartyTaxId =
+			payment.counterpartyType === 'supplier' && payment.counterpartyId && this.suppliers
+				? await this.suppliers.findCompanyTaxId(payment.counterpartyId)
+				: null;
+		const common = {
+			organizationId,
+			taxTypeId,
+			counterpartyType: payment.counterpartyType,
+			counterpartyId: payment.counterpartyId,
+			counterpartyTaxId,
+			transactionDate: businessDate,
+			taxObjectCode: payment.taxObjectCode,
+			sourceModule: 'payment',
+			sourceId: payment.id,
+		};
+		const bills = [];
+		for (const allocation of allocations) {
+			if (allocation.payableType !== 'supplier_bill') continue;
+			const bill = await this.settlement.findSupplierBill(organizationId, allocation.payableId, tx);
+			if (bill) bills.push({ ...bill, allocated: allocation.amount });
+		}
+		if (bills.length === 0) {
+			await this.taxes.recordWithholding(tx, {
+				...common,
+				baseAmount: payment.amount,
+				taxAmount: withheld,
+				referenceDocumentType: 'PaymentProof',
+				referenceDocumentNumber: payment.code ?? null,
+				referenceDocumentDate: businessDate,
+			});
+			return;
+		}
+		for (const row of splitWithholdingByBill(withheld, bills, businessDate)) {
+			await this.taxes.recordWithholding(tx, { ...common, ...row });
+		}
+	}
 
 	/** Writes one optional audit row for a payment transition (never throws). */
 	private async record(

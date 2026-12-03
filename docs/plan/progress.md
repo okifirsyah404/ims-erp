@@ -12,9 +12,67 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
-## 2026-12-03 - OpenAPI documentation phases 16-23: organization, company, location, document, notification, audit, automation, investor, webhook and close-out (ERP-0257)
+## 2026-12-03 - Sync with main: ERP-0260 renumbered, tax payments and tax credit routes documented (ERP-0260)
 
-**Scope.** Last phases of ERP-0257 (entries below). Phases 16 organization, 17
+**Scope.** `origin/main` moved by three commits while the OpenAPI branch was open
+(#268 M10-9 Coretax bukti potong per bill, #269 browser UAT fixes, #266
+dependency bumps). Merged into `feat/openapi-docs` (merge commit, the 28 branch
+commits are kept). Gate 1: `docs/database/` is main's (ERP-0257..0259 changed
+`tax`); this change adds none.
+
+**ID clash.** Main used ERP-0257 (M10-9), ERP-0258 (M09-17 + M10-13) and
+ERP-0259 (M10-11) while this task was ERP-0257: renumbered to **ERP-0260**
+(backlog row, `features.md` section, `uat/ERP-0260.md` with findings
+ERP-0260-F1..F9, the progress entries, `api-conventions.md`). The commit
+messages of the branch still say ERP-0257 (history is not rewritten); in code,
+"ERP-0257" means main's M10-9.
+
+**Conflicts.**
+- `tax.contract.ts`: kept the documented fields and added main's
+  `referenceDocumentType|Number|Date`, `withholdingSlipNumber` and the
+  `direction` filter with descriptions.
+- `receivables.controller.ts`: `POST /finance/tax/payments` no longer takes
+  `role` + `taxCode` but `taxRecordId` (a deposit against a period recap),
+  `TAX_PAYMENT_ROLES` is gone, and its response is now the cash movement plus
+  `taxPayment`: rewritten from the service (`TaxLedgerService.payTax`,
+  `ExportedTaxService.recordPayment`). New route
+  `POST /finance/tax/payments/{id}/reverse` (`cash_bank:reverse`) documented
+  with its errors (`taxPaymentNotFound`, `taxPaymentAlreadyReversed`, the
+  cash movement's reversal errors, reason 10-500 characters).
+- `backlog.md`, `progress.md`: both sides kept; the stale copies of ERP-0244
+  and ERP-0246 (merge-base versions) dropped in favour of main's.
+
+**Routes already documented whose behaviour main changed (descriptions, errors and
+schemas updated, each checked in the service):**
+- Tax recap: `paid`, `remaining`, `paymentStatus`, `payments[]`, `taxCode`,
+  `taxKind`, `totalPaid`, `totalRemaining` (new `TaxRecapPayment` schema).
+- Withholdings: `referenceDocument*`, `direction` (`withheld_by_us` or
+  `withheld_from_us`, the customer's PPh 23 credit); create/patch/transition/
+  list/Coretax routes mention it. New 409s:
+  `accounting.withholdingCreditNotExportable` (Coretax data of a credit row),
+  `accounting.withholdingCreditAmountLocked` (tax amount of a credit row), and a
+  credit row cannot move to `paid`. The bupot export only carries
+  `withheld_by_us` rows and prints the reference document.
+- Receipt create and reverse: the customer's bukti potong is recorded in Tax as
+  our credit in the same transaction and reversed with the receipt.
+- Payment execute: one bukti potong per allocated bill (DPP without VAT,
+  supplier NPWP, the bill as `CommercialInvoice`); one record over the whole
+  amount with the payment as `PaymentProof` when no bill is allocated.
+
+**Commands and outcomes** (`apps/backend`, after `bun install --frozen-lockfile`):
+- `bunx tsc --noEmit`: clean (two drift guards of the tax controller failed
+  first: the withholding row and the recap; fixed in the response contract).
+- `bun test --timeout 180000`: **2258 pass, 0 fail**, 175 files (main added
+  50 tests); OpenAPI tests (coverage, completeness, docs, components): 24 pass.
+- `bunx oxlint`: exit 0. `bun docs/architecture/gen-role-permission.ts`: 944
+  routes (main's new reverse route), same content as the merged file.
+
+**Open.** Not browser-viewed again after the merge. The handler findings of the
+2026-12-03 entries below still stand; none of them is touched by main.
+
+## 2026-12-03 - OpenAPI documentation phases 16-23: organization, company, location, document, notification, audit, automation, investor, webhook and close-out (ERP-0260)
+
+**Scope.** Last phases of ERP-0260 (entries below). Phases 16 organization, 17
 company, 18 location, 19 document, 20 notification + audit, 21 automation, 22a
 investor admin + profit sharing, 22b investor portal; phase 23 close-out:
 webhook, tags, shared schemas for phases 1-5, completeness gate, browser
@@ -111,9 +169,9 @@ answers of the 2026-12-02 entry stand.
   reports, employee rows, organization logo); tenant checks listed above;
   project the invitation `tokenHash` out; fix `documentSection`.
 
-## 2026-12-03 - OpenAPI documentation phases 11-15: customer, project, ticket, human-resource, user (ERP-0257)
+## 2026-12-03 - OpenAPI documentation phases 11-15: customer, project, ticket, human-resource, user (ERP-0260)
 
-**Scope.** Continuation of ERP-0257 (entries below). Phases 11 customer,
+**Scope.** Continuation of ERP-0260 (entries below). Phases 11 customer,
 12a project core, 12b project licensing/leads/external APIs, 13 ticket, 14a HR
 personnel, 14b HR payroll, 15 user. Gate 1: `docs/database/` unchanged
 (documentation only). Gate 2: the answers of the 2026-12-02 entry stand.
@@ -188,9 +246,9 @@ personnel, 14b HR payroll, 15 user. Gate 1: `docs/database/` unchanged
 - Next: phases 16 organization, 17 company, 18 location, 19 document, 20
   notification + audit, 21 automation, 22 investor, 23 close-out.
 
-## 2026-12-03 - OpenAPI documentation phases 6a-10c: inventory, warehouse, product, supplier, finance (ERP-0257)
+## 2026-12-03 - OpenAPI documentation phases 6a-10c: inventory, warehouse, product, supplier, finance (ERP-0260)
 
-**Scope.** Continuation of the 2026-12-02 entry below (same task, ERP-0257).
+**Scope.** Continuation of the 2026-12-02 entry below (same task, ERP-0260).
 Phases 6a/6b inventory (stock, items), 7 warehouse, 8 product, 9 supplier,
 10a/10b/10c finance (ledger, receivables, assets/setup/reports). Gate 1:
 `docs/database/` unchanged (documentation only; `docs.dbml` not edited). Gate 2:
@@ -274,7 +332,7 @@ zod + `DocFits`, English).
   `portal`/`investor-portal` guards, tag clean-up, retrofit ids to phases 1-5,
   the open `.describe()` gaps).
 
-## 2026-12-02 - OpenAPI documentation of the staff API, phases 1-5: shared numbering, payment, tax, sale, procurement (ERP-0257)
+## 2026-12-02 - OpenAPI documentation of the staff API, phases 1-5: shared numbering, payment, tax, sale, procurement (ERP-0260)
 
 **Scope.** Owner request: robust OpenAPI docs for `apps/backend` (description,
 request headers, request body, responses), phased per module. This entry covers
@@ -350,6 +408,402 @@ values, `bun install --frozen-lockfile` first: the worktree had no
 - Next: phase 6 (inventory 6a/6b), then warehouse, product, supplier, finance
   (10a-c) per the phase plan; close-out (phase 23) removes the module list gate
   by covering every module.
+## 2026-12-03 - M10-11 owed / paid / remaining per tax period (ERP-0259)
+
+**Scope.** `docs/adjustment` M10-11 (KF-T1). Branch
+`feat/erp-0259-m10-11-tax-paid-balance` from `origin/feat/erp-0257-m10-9-coretax-bupot`
+(#268, which already holds #270 / ERP-0258), merged with `origin/main` (#269;
+doc conflicts in `peta-kode-oki.md`, `catatan-progres.md`, `progress.md`,
+`backlog.md`, `features.md` resolved by keeping both sides). Grill with Oki
+through opencode question (4 rounds, 14 answers in
+`docs/adjustment/5-pengerjaan/uat/M10-11.md`). Gate 1: `docs.dbml` module Tax
+and `finance.cash_bank_transactions`. K12 (single organization): no effect.
+
+**Changes.**
+- Schema: `docs.dbml` first, then Drizzle: new `tax.tax_payments` (recap,
+  amount, payment date, reference/NTPN, `cash_bank_transaction_id` logical
+  reference to finance, status `posted|reversed` + reason/by/at, created by;
+  CHECKs amount > 0, status, reason when reversed; FK to `tax.records`).
+  Named `tax_payments` because `validate-dbml` refuses a second `payments`
+  table name (`payment.payments`). Migration
+  `20261203063929_erp0259_tax_payments` (1 table, 3 indexes, 1 FK, inspected).
+- Tax: `ExportedTaxService.recordPayment` (locks the recap; PPN/PPN output/PPh
+  only; verified/filed/corrected only; amount 1..remaining; when settled, our
+  `withheld_by_us` withholdings of that code and period recorded/verified →
+  paid), `attachPaymentMovement`, `reversePayment` (reversed + reason; paid
+  withholdings of the period → verified). Repository methods for it;
+  `recapForPeriod` returns the tax type code and kind; `TaxService.recap`
+  returns `paid`, `remaining`, `paymentStatus` (`unpaid|partial|paid|not_payable`),
+  the deposits per line and `totalPaid`/`totalRemaining`. Errors
+  `accounting.taxPayment{RecordNotPayable,KindNotPayable,ExceedsRemaining,NotFound,AlreadyReversed}`.
+- Finance: `TaxLedgerService.payTax` takes `taxRecordId` (the role/taxCode
+  input is gone), derives the liability (`taxPaymentLiabilityOf`: PPN →
+  `vat_payable`, PPH21 → `pph21_payable`, PPH25 → `pph25_payable`, other PPh →
+  `wht_payable` + code), posts the movement with `source_type = 'tax_payment'`
+  and the deposit id, links it; `reverseTaxPayment` reverses deposit and
+  movement in one transaction. `CashBankService.reverseInTx` (the M09-16
+  cancellation inside the caller's transaction; a `fromSource` lets the owning
+  document cancel its movement; `reverse()` unchanged and still refuses).
+  Route `POST /finance/tax/payments/:id/reverse` (`cash_bank:reverse`).
+- web-admin: Pay tax dialog picks the period and a recap with tax remaining
+  (amount prefilled, at most the remaining); tax recap with Owed / Paid /
+  Remaining / Payment columns with (i), Pay button per line
+  (`cash_bank.create`), expandable deposits with Cancel deposit
+  (`cash_bank.reverse`, reason 10–500 like M09-16); locales `tax`, `finance`,
+  `api` en/id; dead-keys prefixes.
+- Seeder `tax-payment-demo` (dev only): PPh 23 November 2026 verified recap
+  Rp 600.000 with two verified withholdings of ours (Rp 400.000 + 200.000),
+  unpaid; PPN October 2026 verified recap Rp 1.100.000 paid in full from CASH
+  on 2026-11-10 through `TaxLedgerService.payTax` (real journal and movement).
+
+**Commands.**
+- `bun docs/database/gen-logical-references.ts` → 246 refs;
+  `bun docs/database/validate-dbml.ts` → OK (228 tables, 188 refs, 0
+  cross-module refs, 0 timestamp gaps, 0 drizzle/column parity drift).
+- `cd apps/backend && bunx --bun drizzle-kit generate --name erp0259_tax_payments`
+  → the migration above; second `generate` → "No schema changes";
+  `drizzle-kit check` → "Everything's fine".
+- **Not run:** `drizzle:migrate` and `drizzle:seed` twice: the local
+  PostgreSQL (`127.0.0.1:15432`) was down again; recorded as pending like
+  M10-9. Run on a throwaway database before merge.
+- `bun docs/architecture/gen-role-permission.ts` → 944 routes.
+- `cd apps/backend && bunx tsc --noEmit` clean; `bun test` 2239 pass, 0 fail
+  (iteration: `tax-postings` 14 (8 new), `tax.service` 62 (4 new),
+  `finance-flows` 32 (1 new)).
+- `cd apps/web-admin && bunx tsc -p tsconfig.app.json --noEmit` clean;
+  `bun test` 306 pass. `cd packages/locales && bun test` 114 pass;
+  `cd packages/common && bun test` 57 pass.
+- `bun run typecheck` 8/8; `bun run lint` 7/7, 0 errors.
+
+**UAT.** `docs/adjustment/5-pengerjaan/uat/M10-11.md`: steps 3, 4, 5 Valid,
+steps 1 and 2 Valid on the server rules (tests); open: the screens of 1, 2
+and 6 (no browser UAT, by instruction) and 7 (migrate + seed twice).
+
+**`docs/database/`.** Updated: `docs.dbml` (`tax.tax_payments` + Ref),
+logical references regenerated, `module-ownership.md` (Tax). AGENTS.md table
+count 227 → 228.
+
+**Next task.** Start the local database, run migrate + seed twice on a
+throwaway database (UAT step 7), look at the recap and the Pay tax dialog in
+the browser (steps 1, 2, 6); merge #268 (with #270) and this stacked PR.
+
+## 2026-12-03 - browser UAT of Oki's tasks still open in the browser
+
+**Scope.** `docs/adjustment/5-pengerjaan/peta-kode-oki.md` tasks whose UAT was
+Valid on tests/DB but not yet seen in the browser. Branch
+`docs/uat-browser-oki-2026-12-03-b` from `main` (`ba4658fa`); one commit per
+task that passes. Environment: `bun run drizzle:migrate` on the local dev
+database (already up to date), backend :3001, web-admin :5173, web-investor
+:5175 via `.claude/launch.json`; no throwaway database (Oki's instruction).
+Seed dev accounts (`<role>123456`). `docs/database/` reviewed and unchanged
+(no schema change in this session).
+
+- M09-2 (ERP-0211): browser UAT steps 3-5 Valid as Bella, so the UAT is all
+  Valid. Step 3: project budget `PRJ-DEMO-001` v1 line on `6-9060` (account
+  150) saved and activated, report row `6-9060 — Beban Pelatihan - Kantor`;
+  `kas` finds nothing in the expense picker. Step 4: pickers on chart parent,
+  posting rule edit, general ledger, opening balance row, new claim; save
+  disabled while the account is empty; the parent field is locked when
+  editing (by design). Step 5: stored values labelled on cash/bank edit,
+  account edit, posting rules. **M09-2-F5 fixed:** the claim detail
+  (`expense-detail.tsx`) and the settlement table (`advances-panel.tsx`)
+  printed the bare account code; new `AccountCodeLabel`
+  (`account-combobox.tsx`) resolves `code — name` by code search and falls
+  back to the code. Seen again: `5-1200 — HPP Proyek`.
+  `bunx tsc -p tsconfig.app.json --noEmit` exit 0; web-admin `bun test`
+  306 pass / 0 fail; `bunx oxlint` on the three files exit 0. Side note (not
+  fixed, outside M09-2): breadcrumb last segment is English in the `id` UI
+  ("Project budgets", "Accounts", "Cash bank", "Reports").
+
+- M10-2 (ERP-0245): browser UAT steps 2 and 6 Valid as Bella, so the UAT is
+  all Valid. `TR-202611-DEMOM102` edit dialog has no tax input; base
+  12,000,000 → "Pajak: 1.320.000 (tarif 11.0000%, berlaku 2026-01-01)",
+  empty base → "—"; saved (list 12,000,000 / 1,320,000) and restored to the
+  seeded 10,000,000 / 1,100,000. Help texts seen in `id` and `en`. No code
+  change. The no-active-rate negative case was left to the step-3 tests (it
+  would need the PPN rate deactivated on the shared dev database).
+
+- M10-3 (ERP-0244): browser UAT steps 1, 3, 4, 6 Valid as Bella, so the UAT
+  is all Valid. `WHT-UAT-1` dated 2026-12-15 → period 12/2026 (picking
+  2026-11-15 first set the month to 11); bupot XML read in-page: December
+  holds SEED-WHT-001/003 + WHT-UAT-1, January only SEED-WHT-002. API create
+  without date/period → period 2026/12, date null; `periodYear` alone → 400.
+  Manual period (`WHT-UAT-2`, 2027-01-02 → 12/2026) survives a later date
+  change; year 1999/empty disables submit; editing SEED-WHT-001's date to
+  2027-02-03 re-derives 02/2027 (restored by PATCH to 2026-12-15 → 12/2026).
+  Help texts seen in `id` and `en`. No code change. Test rows left on the dev
+  database: WHT-UAT-1, WHT-UAT-2, WHT-UAT-API.
+
+- M09-19 (ERP-0246): browser UAT steps 1, 2, 3, 5, 6 Valid, so the UAT is
+  all Valid. Added a `web-employee` entry (port 5174) to `.claude/launch.json`
+  to open the employee portal. Aqim: travel settings saved and kept after
+  reload (restored afterwards); transport has no per-night unit; duplicate
+  category and per-night transport → 400. Fahri (portal): hotel line
+  Rp 500,000 over the Rp 400,000/night limit shows the warning and reason
+  field, cannot be sent without receipt and reason; with a generated PNG
+  receipt → `0001/EC/DEV/XII/26` submitted. Aqim: banner, reason and receipt
+  link, over-limit confirm dialog; first approve 404 "accounting period not
+  found" (dev database had no 2026-12 period; prepared via Closing), then
+  approved with `0016/JE/DEV/XII/26`; project PRJ-DEMO-001 costs show
+  Akomodasi Fahri Rp 500,000 without a cancel action, API void → 422
+  `projects.costFinanceSource`. Bella read-only (PUT 403), Bilal no menu
+  (GET 403). The advance settlement submit was not re-run in the portal (the
+  seeded advances are not disbursed on the dev database); it shares
+  `TravelLinesForm` with the claim. No code change.
+
+- M11-5 (ERP-0254): browser UAT steps 1-4 Valid, so the UAT is all Valid.
+  Aqim: new investor `IVS-00001` with Rp 100,000,000 initial capital
+  (invitation unticked), loan `IVA-2026-00002` Rp 100,000,000 at 10% with a
+  12-row preview (total Rp 110,000,000), saved as draft, funds received →
+  active with 12 scheduled installments; request reject needs a reason;
+  `IVF-SEED-002` top-up approved (Budi capital 600,000,000). Budi's next
+  installment is due 2027-01-15 (outside the 30-day payables window), so a
+  test loan `IVA-2026-00003` (Rp 12,000,000, first due 2026-12-20) was
+  created and activated through the same API, and `IVF-SEED-003` withdrawal
+  approved; Bella paid installment #1 from Investor payments → `paid`,
+  journal `0021/JE/DEV/XII/26` D 8-4000 / K 2-2200 10,000,000 sen. Roles:
+  Bella has no Add investor, `/finance/investors/requests` redirects, POST
+  `/investors` 403; HR no menu/card, GET `/investors` 403. **M11-5-F4
+  fixed:** `investor-dashboard-card.tsx` linked "Request menunggu" for
+  finance to a page they cannot open; the link now needs
+  `capital_deposit.verify` (seen: Bella no link, Aqim link).
+  `bunx tsc -p tsconfig.app.json --noEmit` exit 0; web-admin `bun test`
+  306/0; `bunx oxlint` on the file exit 0.
+
+- M11-6 (ERP-0254): browser steps 1 and 3 Valid; steps 2 and 4 not visible
+  with dev data, so M11-6 stays in progress. Setup on the dev database:
+  2026-11 and 2026-12 closed + locked; first Q4 run showed a loss
+  (-2,933,333.34, pool 0); 2026-11 reopened (audited reason), manual test
+  journal D 1-1120 / K 4-1100 100,000,000 dated 2026-11-15 (Bella maker, Aqim
+  approver), relocked; recalculated `IVP-2026-001`: profit 97,066,666.66,
+  reserve 20%, pool 30% 23,296,000.00 split exactly by average daily capital.
+  2026-12 reopened before approving (the accrual is dated today); approved →
+  `0024/JE` D 3-4000 / K 2-1900; published; Bella paid Budi's line →
+  `0004/PAY`, `0025/JE` D 2-1900 / K 1-1120. Afterwards 2026-11 reopened, so
+  Oct locked, Nov/Dec open as before. **M11-6-F3 fixed:** the detail page
+  kept "next: publish" after publishing; new key
+  `investor.period.approvedPublishedHint` (en/id). web-admin tsc exit 0;
+  `packages/locales` `bun test` 114/0.
+- M11-7 (ERP-0254/0256): browser UAT all Valid. Budi's dashboard (750 /
+  600 / 91.67 / 50 million, profit share 15,752,081.46, yield 2.21%) and the
+  breakdown; xlsx 200; PDF 503 with an Indonesian toast without Chromium, and
+  200 (1-page letterhead statement, figures match) with `PDF_CHROMIUM_PATH`
+  temporarily set to the local Edge in `apps/backend/.env` (not committed;
+  restored from a backup and the backend restarted). Cancelling Sari's fund
+  as Budi → 404; Budi's session in web-admin → "no dashboard access", admin
+  APIs 403. No code change.
+- Status housekeeping: M09-3 (ERP-0213, #214), M09-4 (ERP-0214, #215) and
+  M09-8 (ERP-0215, #216) had UATs all Valid (browser included) since
+  2026-11-30 and were merged; peta/backlog/features moved to done without a
+  re-run. M11-4-O2 closed (posting rules with the seven investor roles seen
+  in the browser during M09-2); M11-4 step 1 (ADR-0033 review) stays open.
+- Session totals: `docs/database/` reviewed and unchanged (no schema change).
+  Code changes: `account-combobox.tsx` (`AccountCodeLabel`),
+  `expense-detail.tsx`, `advances-panel.tsx`, `investor-dashboard-card.tsx`,
+  `profit-sharing-detail-page.tsx`, locales `finance` en/id (+1 key);
+  `.claude/launch.json` web-employee entry. Pre-commit hook (turbo lint +
+  test) green on every commit. Data left on the local dev database is listed
+  in each UAT file.
+
+**Next task:** M11-6 screens for the cash-minimum deferral and project-fund
+settlement (needs a seeded example period, M11-6-O4); M11-4 step 1 review;
+then the lowest open number in `peta-kode-oki.md` (No 20a M06-15 or No 29
+M09-17 + M10-13 with Dafrin). Side note seen today: the breadcrumb's last
+segment is English in the `id` UI ("Accounts", "Withholding", …).
+
+## 2026-12-02 - dependabot PR #266: re-patch `@unplugin-pwa/core` 0.0.10 for Bun (ERP-0107)
+
+`Docker Build Web Customer Portal` failed on PR #266 (workspace minor/patch
+group; `@vite-pwa/astro` `2.0.4` -> `2.0.5` pulls `@unplugin-pwa/core`,
+`vite` and `inspector` `0.0.8` -> `0.0.10`). Symptom, job `143385677147`:
+
+```text
+[ERROR] [@vite-pwa/astro-integration] An unhandled error occurred while
+running the "astro:config:setup" hook
+Export named 'findPackageJSON' not found in module 'node:module'.
+error: script "build" exited with code 1
+```
+
+Cause: identical to the 2026-11-24 entry (PR #157). The `bun patch` is keyed
+by exact version (`"@unplugin-pwa/core@0.0.8"`), so the bump silently dropped
+it from `bun.lock` and the unpatched `0.0.10` still statically imports
+`findPackageJSON`, which Bun 1.4.x cannot link.
+
+Fix (on the dependabot branch): `patches/@unplugin-pwa%2Fcore@0.0.10.patch`
+(renamed from `0.0.8`, same hunk; its context lines match the `0.0.10`
+file) and the root `patchedDependencies` key moved to `0.0.10`. Registry
+tarballs scanned: in `core` `0.0.10` only `dist/resolve-inspector-dist.mjs`
+carries the import (20 `dist/*.mjs`); `vite` `0.0.10` has no hit (45 js
+files).
+
+Verified locally (Bun 1.4.4, Windows):
+
+- `bun install` -> `bun.lock` `patchedDependencies` keyed `0.0.10`; patched file present in `node_modules/@unplugin-pwa/core/dist/resolve-inspector-dist.mjs`.
+- `bun install --frozen-lockfile` -> `Checked 1541 installs across 1560 packages (no changes)`.
+- `bun --bun run --cwd apps/web-customer-portal build` -> `[build] Complete!` (was the CI failure point).
+- Docker image not built locally; CI re-runs `Docker Build Web Customer Portal` on push.
+- `docs/database/` reviewed, unchanged (dependency-only change). `features.md` unchanged (no status move).
+## 2026-12-03 - M09-17 + M10-13 PPh 23 withheld by customers as our tax credit (ERP-0258)
+
+**Scope.** `docs/adjustment` M09-17 + M10-13 (KF-K3, KF-T3). The receipt side
+(withholding columns on `sale.receipts`, the `wht_prepaid` role -> 1-1820 and
+the Dr PPh 23 Dibayar Dimuka journal line) already came with B-33 (ERP-0199);
+this task records the customer's bukti potong in `tax` as our credit. PPh 23
+here is tax on our service income withheld by the customer (not employee
+PPh 21, which stays in payroll); the user's note on this was answered in the
+grill and the screen texts now say it. Grill with Oki through opencode
+question (3 rounds + the branch base; answers in
+`docs/adjustment/5-pengerjaan/uat/M09-17.md`). Gate 1: `docs.dbml`
+(`tax.withholding_tax_records`, `sale.receipts`), `module-ownership.md`;
+`counterparty_id` already exists as a polymorphic plain id, no new
+cross-module column. K12 (single organization): rows take the receipt's
+`organization_id`. Branch stacked on #268 (ERP-0257, same table and drizzle
+snapshot chain); ERP-0258 (ERP-0255 is reserved for the M11-4 renumbering).
+
+**Changes.**
+- Schema: `docs.dbml` first, then Drizzle: `direction text NOT NULL DEFAULT
+  'withheld_by_us'`, index `withholding_tax_records_direction_idx`
+  `(organization_id, direction)`, partial unique
+  `withholding_tax_records_credit_source_uq` `(organization_id,
+  source_module, source_id) WHERE direction = 'withheld_from_us' AND
+  deleted_at IS NULL`, CHECK `withholding_direction_check`, CHECK
+  `withholding_credit_state_check` (a customer row is never `paid`, stays
+  `not_exported`). Migration `20261202174150_erp0258_withholding_direction`
+  (1 `ADD COLUMN`, 2 `CREATE INDEX`, 2 `ADD CONSTRAINT`, inspected).
+- `ExportedTaxService.recordCustomerWithholding` (new contract method): a
+  `withheld_from_us` row, counterparty `customer` + customer id, source
+  `sale`/receipt id, slip number from the receipt, DPP = withheld / rate
+  (`tax-math.ts` `baseFromTaxMinor`, bigint, half-even to the sen; the money
+  package has no inverse-percent helper for 4-decimal rates); no rate on the
+  receipt -> `TaxRateNotFoundError` (rolls the receipt back).
+- `ReceiptLedgerService.post` calls it inside the receipt transaction when the
+  receipt carries a withholding; `reverse` calls
+  `reverseWithholdingBySource(tx, org, 'sale', receiptId)`.
+- `TaxService.listWithholding` takes `direction` and returns
+  `counterpartyName` (customer name through
+  `ExportedCustomerService.getSnapshot`, once per distinct id on the page);
+  `transitionWithholding` refuses `paid` on a customer row;
+  `updateWithholding` refuses a changed `taxAmount` on a customer row
+  (`WithholdingCreditAmountLockedError`), patch accepts
+  `withholdingSlipNumber`. `listWithholdingsForPeriod` (Coretax XML) reads
+  `withheld_by_us` only; `CoretaxExportService.updateCoretax` refuses a
+  customer row (`WithholdingCreditNotExportableError`).
+- web-admin Withholding: direction filter, customer column with badge and
+  slip number, no Coretax / Mark paid on customer rows, edit dialog with DPP
+  and slip number (amount locked), help texts (RF-28-RF-34). Locales `tax`,
+  `api` en/id; `tax:withholding.directionValue.` in `DYNAMIC_PREFIXES`.
+- Seeder `seedCustomerWithholdingCredits` (after the invoice demo): demo row
+  `SEED-WHT-CRED-001` for the B-33 demo invoice's customer and a backfill of
+  older live receipts with a withholding through the contract.
+- Reviewed, unchanged: `finance/constants/posting-roles.ts`,
+  `finance/services/posting.service.ts`, locale `finance.ts`.
+  `docs/database/`: `docs.dbml`, `module-ownership.md` updated;
+  `logical-references.md` regenerated with no change.
+
+**Commands (2026-12-03).**
+- `bun docs/database/gen-logical-references.ts` -> 244 refs, no content
+  change; `bun docs/database/validate-dbml.ts` -> `OK` (227 tables, 0
+  cross-module refs, 0 timestamp gaps, 0 drizzle/column drift).
+- `cd apps/backend && bunx --bun drizzle-kit generate --name
+  erp0258_withholding_direction` (env from `.env.example` placeholders,
+  no database) -> migration above.
+- `cd apps/backend && bun run typecheck` -> clean.
+- `bun test test/finance/ar-postings.test.ts test/tax/tax.service.test.ts` ->
+  74 pass (19 new).
+- `cd apps/backend && bun test` (placeholder env; the worktree has no `.env`,
+  without it `invoice-billing.service.test.ts` fails on config validation) ->
+  2227 pass, 0 fail.
+- `cd apps/web-admin && bunx tsc -p tsconfig.app.json --noEmit` -> clean;
+  `bun run test` -> 306 pass.
+- `cd packages/locales && bun test` -> 114 pass.
+- `bun run lint` -> 0 errors (warnings pre-existing).
+
+**Not done.** Migrate + seed twice (no database, by instruction); browser
+UAT steps 3 and 6 (by instruction). UAT `uat/M09-17.md`: steps 1, 2, 4, 5
+Valid through tests; peta kode no. 29 🔄.
+
+**Next task.** On a local database: migrate (ERP-0257 then ERP-0258) + seed
+twice, then the browser look at Pajak → Pemotongan (UAT steps 3, 6, 7);
+retarget the ERP-0258 PR to `main` once #268 merges. Then M10-11 (owed /
+paid / remaining per period), which builds on this credit.
+
+## 2026-12-02 - M10-9 Coretax bukti potong per bill, reference document, whole-rupiah XML (ERP-0257)
+
+**Scope.** `docs/adjustment` M10-9 (gate before filing, OC8). Grill with Oki
+through opencode question (4 rounds, 16 answers, recorded in
+`docs/adjustment/5-pengerjaan/uat/M10-9.md`). The answers widened the task
+beyond `coretax-xml.ts`: the M09-3 note (PPh base gross incl. VAT) is fixed
+here, one bukti potong per bill, and a schema change. Gate 1: `docs.dbml`
+(`tax.withholding_tax_records`, `finance.supplier_bills`); the three new
+columns are intra-module, no cross-module reference. K12 (single
+organization): no effect. ERP-0257 (ERP-0256 is the investor fix branch).
+
+**Changes.**
+- Schema: `docs.dbml` first, then Drizzle: `tax.withholding_tax_records` +
+  `reference_document_type` varchar(32), `reference_document_number`
+  varchar(100), `reference_document_date` date, all nullable, CHECK
+  `withholding_reference_document_type_check` (CommercialInvoice,
+  PaymentProof, Contract, TaxInvoice, Other). Migration
+  `20261202153425_erp0257_withholding_reference_document` (3 `ADD COLUMN` + 1
+  `ADD CONSTRAINT`, inspected).
+- `coretax-xml.ts`: BPPU follows the DJP template columns (adds
+  `GovTreasurerOpt` = `N/A` and empty `SP2DNumber` before `WithholdingDate`,
+  `Document` per row); Bupot `TaxBase` and Faktur `TaxBase`, `OtherTaxBase`,
+  `VAT`, `STLG` are whole rupiah half up (D14 / T-5); unit price and discount
+  keep two decimals. `tax-csv.ts` unchanged (D12 waits for Bella).
+- `CoretaxExportService.bupotXml`: the row's reference document, else
+  PaymentProof with the record code and transaction date.
+- Supplier payment execution (`PaymentService.recordWithholdings`, pure
+  `payment/utils/withholding-split.ts`): one withholding row per allocated
+  bill; DPP = allocation × subtotal / grand total (exact split in sen); PPh
+  split over the DPPs, each share whole rupiah, rounding difference on the
+  last bill (sum = the single journal's PPh); reference = CommercialInvoice,
+  supplier invoice number or bill code, bill date; `counterparty_tax_id` from
+  the supplier (`ExportedSupplierService.findCompanyTaxId`, new). A payment
+  without bill allocations keeps one row (PaymentProof, payment code). Finance
+  port `findSupplierBill` now returns `TSettlementBill` (code, supplier invoice
+  number, bill date, subtotal, grand total).
+- Tax contract/service/repository: create and patch accept the three
+  reference fields (zod enum, trimmed number 1-100, ISO date).
+- `@ims-erp/common/money`: `toWholeRupiah` (half up), with tests.
+- web-admin: `withholding-reference-fields.tsx` (kind, number, date) on the
+  new-withholding form and the edit dialog, "Reference document" column with
+  (i) hint, NPWP hint in the Coretax dialog, Coretax panel hint rewritten;
+  locales `tax` en/id (+ dead-keys prefix `tax:withholding.referenceTypeValue.`).
+- Seeders: suppliers `HIT`/`ZKT` get a fictitious 16-digit NPWP (filled once on
+  an existing row); `SEED-WHT-001..003` get NPWP, object code 24-104-14 and a
+  reference document (001 CommercialInvoice, 002 Contract, 003 none), filled
+  once on rows seeded by M10-3.
+
+**Commands.**
+- `bun docs/database/gen-logical-references.ts` → 244 refs (no content change);
+  `bun docs/database/validate-dbml.ts` → OK (227 tables, 187 refs, 0
+  cross-module refs, 0 timestamp gaps, 0 drizzle/column parity drift).
+- `cd apps/backend && bunx --bun drizzle-kit generate --name erp0257_withholding_reference_document`
+  → the migration above; second `generate` → "No schema changes";
+  `drizzle-kit check` → "Everything's fine".
+- **Not run:** `drizzle:migrate` and `drizzle:seed` twice. The local
+  PostgreSQL (`127.0.0.1:15432`) was down and the Docker daemon not running;
+  Oki chose to record it as pending. Run on a throwaway database before push.
+- `cd apps/backend && bunx tsc --noEmit` clean; `bun test` 2210 pass 0 fail
+  (iteration: `tax-xlsx` 3, `coretax-xml` 9 new, `withholding-split` 7 new,
+  `ap-flows` +1, `tax.service` 46 (+4), `tax-postings` updated).
+- `cd packages/common && bun test` 57 pass; `cd packages/locales && bun test`
+  114 pass (first run had one timeout while tsc ran in parallel; rerun green).
+- `cd apps/web-admin && bunx tsc -p tsconfig.app.json --noEmit` clean;
+  `bun test` 306 pass.
+- `bun run typecheck` 8/8; `bun run lint` 7/7, 0 errors.
+
+**UAT.** `docs/adjustment/5-pengerjaan/uat/M10-9.md`: steps 2, 3, 5 Valid
+(tests), 4 Valid on the server rules; open: 1 (Bella imports the Bupot XML in
+the DJP Coretax test environment), 6 (Bella approves the D12 recap columns),
+4/7 screens (no browser UAT, by instruction), 8 (migrate + seed twice).
+
+**`docs/database/`.** Updated: `docs.dbml` (3 columns, CHECK, table note).
+
+**Next task.** Start the local database, run migrate + seed twice on a
+throwaway database (UAT step 8), then Bella's Coretax test import (step 1) and
+D12 sign-off (step 6); then the PR.
 
 ## 2026-12-02 - Investor portal without device verification, profile like web-admin, M11 browser UAT fixes (ERP-0256)
 

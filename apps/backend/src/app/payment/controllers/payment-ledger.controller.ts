@@ -185,7 +185,7 @@ export class PaymentLedgerController {
 					detail: routeDoc({
 						summary: 'Execute an approved payment',
 						description:
-							'Moves a payment `approved → executed`. In one transaction it checks that the allocations add up to the amount, applies them to the invoices or bills (updating their outstanding totals and the AR/AP mirrors) and posts the cash movement with its journal. Needs a cash/bank account on the payment.',
+							'Moves a payment `approved → executed`. In one transaction it checks that the allocations add up to the amount, applies them to the invoices or bills (updating their outstanding totals and the AR/AP mirrors) and posts the cash movement with its journal. Needs a cash/bank account on the payment. For a supplier disbursement with `withholding`, it also records the withholding in Tax (ERP-0140, reworked by ERP-0257): one bukti potong per allocated bill, over the bill\u2019s DPP without VAT, with the supplier NPWP and the bill as the `CommercialInvoice` reference; a payment without bill allocations keeps one record over the whole amount with the payment as `PaymentProof`. The journal stays one per payment.',
 						permission: ['payment:execute'],
 						params: paymentIdParamSchema,
 						response: paymentViewSchema,

@@ -19,6 +19,8 @@ import {
 	receivableCreditMemoSchema,
 	receivableDeferredScheduleSchema,
 	receivableOpenItemSchema,
+	taxPaymentResultSchema,
+	taxPaymentReversalSchema,
 } from '../contracts/receivables-response.contract';
 import {
 	DEFERRED_REVENUE_SERVICE_TOKEN,
@@ -29,10 +31,10 @@ import type { GatewaySettlementService } from '../services/gateway-settlement.se
 import { TAX_LEDGER_SERVICE_TOKEN } from '../constants/di';
 import {
 	PAYROLL_PAYMENT_ROLES,
-	TAX_PAYMENT_ROLES,
 	type TPpnSettlementResult,
 	type TaxLedgerService,
 } from '../services/tax-ledger.service';
+import { CASH_BANK_REVERSAL_REASON_MAX_LENGTH, CASH_BANK_REVERSAL_REASON_MIN_LENGTH } from '../services/cash-bank.service';
 import type { DeferredRevenueService, TAmortisationRunResult } from '../services/deferred-revenue.service';
 import type { ReceivableAdjustmentService } from '../services/receivable-adjustment.service';
 
@@ -45,6 +47,8 @@ export type TReceivableDocs = [
 	AssertDoc<DocFits<Awaited<ReturnType<GatewaySettlementService['record']>>, typeof gatewaySettlementResultSchema>>,
 	AssertDoc<DocFits<TPpnSettlementResult, typeof ppnSettlementResultSchema>>,
 	AssertDoc<DocFits<TAmortisationRunResult, typeof deferredRevenueRunResultSchema>>,
+	AssertDoc<DocFits<Awaited<ReturnType<TaxLedgerService['payTax']>>, typeof taxPaymentResultSchema>>,
+	AssertDoc<DocFits<Awaited<ReturnType<TaxLedgerService['reverseTaxPayment']>>, typeof taxPaymentReversalSchema>>,
 ];
 
 const pageQuery = {
@@ -89,13 +93,17 @@ const ppnSettlementSchema = z.object({
 	year: z.number().int().min(2000).max(2100).describe('Year of the month to settle'),
 	month: z.number().int().min(1).max(12).describe('Month to settle, 1 to 12'),
 });
+/** ERP-0259 (M10-11): a deposit pays one period recap; the liability follows its tax kind. */
 const taxPaymentSchema = z.object({
-	role: z.enum(TAX_PAYMENT_ROLES).describe('Liability being paid: VAT payable, withholding tax payable, PPh 21 payable or PPh 25 payable'),
-	taxCode: z.string().trim().max(32).nullish().describe('Tax code that selects the liability account of the posting rule (for PPh); optional').transform((v) => v ?? null),
+	taxRecordId: z.string().uuid().describe('The period recap (`tax.tax_records`) being paid; it must be verified, filed or corrected and of a kind paid to the state (PPN, PPN output, PPh)'),
 	cashBankAccountId: z.string().uuid().describe('Cash/bank account the money leaves; must be active, linked to a ledger account and hold enough balance'),
 	paymentDate: isoDate.describe('Payment date, `YYYY-MM-DD`'),
-	amount: z.number().int().positive().max(Number.MAX_SAFE_INTEGER).describe('Amount paid, in IDR minor units'),
+	amount: z.number().int().positive().max(Number.MAX_SAFE_INTEGER).describe('Amount paid, in IDR minor units; not above what is still owed for the period'),
 	reference: z.string().trim().min(1).max(100).describe('Payment reference, e.g. the billing code'),
+});
+const taxPaymentParamSchema = z.object({ id: z.string().uuid().describe('Id of the tax payment (the deposit), as returned in `taxPayment.paymentId`') });
+const taxPaymentReverseSchema = z.object({
+	reason: z.string().trim().min(CASH_BANK_REVERSAL_REASON_MIN_LENGTH).max(CASH_BANK_REVERSAL_REASON_MAX_LENGTH).describe('Why the deposit is cancelled, 10 to 500 characters; kept on the movement and the audit row'),
 });
 const payrollPaymentSchema = z.object({
 	role: z.enum(PAYROLL_PAYMENT_ROLES).describe('Liability being paid: salary payable or BPJS payable'),
@@ -370,18 +378,46 @@ export class ReceivablesController {
 				{
 					erp: { permission: ['cash_bank:create'] },
 					detail: routeDoc({
-						summary: 'Pay a tax liability',
+						summary: 'Pay the tax of a period',
 						description:
-							'Pays a tax liability to the state from a cash/bank account: a cash/bank movement out against the liability account that the posting rules give for the role (PPh by `taxCode`). The account must hold enough balance.',
+							'Pays the tax of one period recap to the state from a cash/bank account (ERP-0140, linked to the recap by ERP-0259). In one transaction the Tax module checks the recap and records the deposit, the liability account follows the tax kind through the posting rules, and a cash/bank movement out is posted and linked to the deposit. A deposit may be partial (the amount is 1 up to what is still owed: tax amount plus live corrections minus posted deposits); when it settles the period, our withholdings (`withheld_by_us`) of that tax code and period that are recorded or verified become paid (`taxPayment.withholdingsPaid`). Cancel it with `POST /finance/tax/payments/{id}/reverse`.',
 						permission: ['cash_bank:create'],
 						body: taxPaymentSchema,
-						response: receivableCashMovementSchema,
+						response: taxPaymentResultSchema,
 						status: 201,
-						successDescription: 'The cash/bank movement of the payment',
+						successDescription: 'The cash/bank movement of the payment, with the deposit recorded for the recap',
 						errors: {
-							404: CASH_ACCOUNT_ERRORS[404],
-							409: CASH_ACCOUNT_ERRORS[409],
-							422: 'The account is inactive (`accounting.cashBankAccountInactive`), has no ledger link (`accounting.cashBankLinkRequired`) or too little balance (`accounting.cashBankInsufficientFunds`), or a posting rule is missing (`accounting.postingRuleNotFound`)',
+							404: 'The tax record does not exist (`accounting.taxRecordNotFound`), the cash/bank account does not exist (`accounting.cashBankAccountNotFound`), or no accounting period exists for the date (`accounting.periodNotFound`)',
+							409: 'The recap is still a draft (`accounting.taxPaymentRecordNotPayable`), its tax kind is not paid to the state (`accounting.taxPaymentKindNotPayable`), or the accounting period of the date is closed (`accounting.periodLocked`)',
+							422: 'The amount is not positive (`accounting.taxPaymentAmount`) or more than the remaining tax of the period (`accounting.taxPaymentExceedsRemaining`), the account is inactive (`accounting.cashBankAccountInactive`), has no ledger link (`accounting.cashBankLinkRequired`) or too little balance (`accounting.cashBankInsufficientFunds`), or a posting rule is missing (`accounting.postingRuleNotFound`)',
+						},
+					}),
+				},
+			)
+			.post(
+				'/tax/payments/:id/reverse',
+				async ({ params, body, erp }) =>
+					ok(
+						await taxLedger.reverseTaxPayment(
+							ctxOf(erp),
+							taxPaymentParamSchema.parse(params).id,
+							taxPaymentReverseSchema.parse(body).reason,
+						),
+					),
+				{
+					erp: { permission: ['cash_bank:reverse'] },
+					detail: routeDoc({
+						summary: 'Cancel a tax payment',
+						description:
+							'Cancels a tax deposit with a reason (ERP-0259). In one transaction the Tax module flips the deposit to reversed, so the period is owed again, our withholdings of that tax code and period that were paid go back to verified (`withholdingsReopened`), and the cash/bank movement is reversed with its journal mirror and audit row (M09-16). `cashBankTransactionId` is null when the deposit never got a movement.',
+						permission: ['cash_bank:reverse'],
+						params: taxPaymentParamSchema,
+						body: taxPaymentReverseSchema,
+						response: taxPaymentReversalSchema,
+						errors: {
+							404: 'The tax payment does not exist (`accounting.taxPaymentNotFound`) or its cash/bank movement does not (`accounting.cashBankTransactionNotFound`)',
+							409: 'The payment is already cancelled (`accounting.taxPaymentAlreadyReversed`), or its movement is already cancelled (`accounting.cashBankTransactionAlreadyReversed`) or not posted (`accounting.cashBankTransactionNotPosted`), or the accounting period is closed (`accounting.periodLocked`)',
+							422: 'The reason is shorter than 10 or longer than 500 characters (`accounting.cashBankReversalReasonRequired`)',
 						},
 					}),
 				},

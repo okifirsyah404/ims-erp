@@ -25,6 +25,20 @@ export type TSettlementDocument = {
 	status: string;
 };
 
+/**
+ * A supplier bill being settled, with what the withholding slip of a supplier
+ * payment needs (ERP-0257, M10-9): the DPP share (`subtotal` over
+ * `grandTotal`) and the reference document (supplier invoice number, bill
+ * code, bill date).
+ */
+export type TSettlementBill = TSettlementDocument & {
+	code: string;
+	supplierInvoiceNumber: string | null;
+	billDate: string | null;
+	subtotal: number;
+	grandTotal: number;
+};
+
 /** Employee payables a payment may settle (ERP-0144). */
 export type TEmployeePayableType = 'expense_claim' | 'employee_advance' | 'expense_settlement';
 
@@ -59,7 +73,7 @@ export interface ILedgerSettlementPort {
 	): Promise<void>;
 
 	/** The supplier bill being settled, or null. */
-	findSupplierBill(organizationId: string, billId: string, tx?: unknown): Promise<TSettlementDocument | null>;
+	findSupplierBill(organizationId: string, billId: string, tx?: unknown): Promise<TSettlementBill | null>;
 	/** The AP open item mirror of that bill, or null when the bill was never recorded. */
 	findApOpenItem(organizationId: string, billId: string, tx?: unknown): Promise<TSettlementOpenItem | null>;
 	/** Applies the settled amount to the AP mirror and the supplier bill totals. */

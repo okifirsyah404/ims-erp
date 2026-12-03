@@ -691,6 +691,10 @@ const api: Record<keyof typeof en, string> = {
 	'accounting.withholdingLocked': 'Catatan pemotongan pajak tidak lagi dapat diubah',
 	'accounting.withholdingTransition':
 		'Perubahan status tersebut tidak diizinkan untuk catatan pemotongan ini',
+	'accounting.withholdingCreditAmountLocked':
+		'PPh 23 yang dipotong pelanggan berasal dari kwitansi dan jurnalnya; batalkan kwitansi untuk mengubah jumlahnya',
+	'accounting.withholdingCreditNotExportable':
+		'Bukti potong dari pelanggan adalah kredit pajak kita: tidak diekspor ke Coretax',
 
 	// Buku besar (M09 F2)
 	'accounting.accountNotFound': 'Akun bagan akun tidak ditemukan',
@@ -779,6 +783,11 @@ const api: Record<keyof typeof en, string> = {
 	'accounting.gatewaySettlementAmount': 'Settlement butuh nilai bruto positif yang lebih besar dari biayanya',
 	'payment.withholdingInvalid': 'Potongan PPh hanya untuk pembayaran ke pemasok, dengan jenis pajak PPh, dan nilainya di bawah jumlah pembayaran',
 	'accounting.taxPaymentAmount': 'Setoran pajak butuh jumlah yang lebih dari nol',
+	'accounting.taxPaymentRecordNotPayable': 'Verifikasi catatan pajak dulu sebelum disetor; draf belum final',
+	'accounting.taxPaymentKindNotPayable': 'Jenis pajak ini tidak disetor ke negara (PPN masukan atau lainnya)',
+	'accounting.taxPaymentExceedsRemaining': 'Jumlah setoran melebihi sisa pajak masa ini',
+	'accounting.taxPaymentNotFound': 'Setoran pajak tidak ditemukan',
+	'accounting.taxPaymentAlreadyReversed': 'Setoran pajak ini sudah dibatalkan',
 	'accounting.openItemNotFound': 'Baris sub-buku besar untuk dokumen ini tidak ditemukan',
 	'accounting.paymentNotFound': 'Pembayaran tidak ditemukan',
 	'accounting.paymentInvalidTransition':

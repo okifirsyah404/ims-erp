@@ -2,6 +2,7 @@ import { z } from 'zod';
 import {
 	TAX_BASE_TYPES,
 	TAX_TYPE_KINDS,
+	WITHHOLDING_DIRECTIONS,
 } from '@drizzle/schemas/tax.schema';
 
 /** Shared `:id` param. */
@@ -150,8 +151,21 @@ const periodPairRefine: [
 ];
 
 /**
+ * Coretax reference document kinds of a bukti potong (ERP-0257, M10-9), the
+ * exact codes of the DJP BPPU template. Mirrors the
+ * `withholding_reference_document_type_check` constraint.
+ */
+export const WITHHOLDING_REFERENCE_DOCUMENT_TYPES = ['CommercialInvoice', 'PaymentProof', 'Contract', 'TaxInvoice', 'Other'] as const;
+export type TWithholdingReferenceDocumentType = (typeof WITHHOLDING_REFERENCE_DOCUMENT_TYPES)[number];
+
+const referenceDocumentType = z.enum(WITHHOLDING_REFERENCE_DOCUMENT_TYPES);
+const referenceDocumentNumber = z.string().trim().min(1).max(100);
+
+/**
  * Period omitted: the service fills it from `transactionDate`, or from the
- * current Asia/Jakarta month when the date is omitted too (M10-3).
+ * current Asia/Jakarta month when the date is omitted too (M10-3). The
+ * reference document is optional: the Coretax export falls back to
+ * PaymentProof, the record code and the transaction date (M10-9).
  */
 export const withholdingCreateSchema = z
 	.object({
@@ -191,6 +205,18 @@ export const withholdingCreateSchema = z
 			.nullish()
 			.transform((value) => value ?? null)
 			.describe('Bupot period month; send together with `periodYear`'),
+		referenceDocumentType: referenceDocumentType
+			.nullish()
+			.transform((value) => value ?? null)
+			.describe('Kind of the document the withholding refers to (Coretax reference document)'),
+		referenceDocumentNumber: referenceDocumentNumber
+			.nullish()
+			.transform((value) => value ?? null)
+			.describe('Number of that reference document'),
+		referenceDocumentDate: isoDate
+			.nullish()
+			.transform((value) => value ?? null)
+			.describe('Date of that reference document'),
 	})
 	.refine(...periodPairRefine);
 
@@ -211,10 +237,21 @@ export const withholdingPatchSchema = z
 		transactionDate: isoDate.nullable().optional().describe('Transaction date; without a period it re-derives the period'),
 		periodYear: z.coerce.number().int().min(2000).max(2100).optional().describe('Bupot period year; send together with `periodMonth`'),
 		periodMonth: z.coerce.number().int().min(1).max(12).optional().describe('Bupot period month; send together with `periodYear`'),
+		referenceDocumentType: referenceDocumentType.nullable().optional().describe('Kind of the reference document; null clears it'),
+		referenceDocumentNumber: referenceDocumentNumber.nullable().optional().describe('Number of the reference document; null clears it'),
+		referenceDocumentDate: isoDate.nullable().optional().describe('Date of the reference document; null clears it'),
+		/** ERP-0258: the customer's bukti potong number, once it arrives. */
+		withholdingSlipNumber: z.string().trim().min(1).max(40).nullable().optional().describe('The customer’s bukti potong number, once it arrives; null clears it'),
 	})
 	.refine((data) => Object.keys(data).length > 0, {
 		message: 'At least one field is required',
 	})
 	.refine(...periodPairRefine);
 
-export const withholdingListQuerySchema = taxTypeListQuerySchema;
+/**
+ * ERP-0258: `direction` filters by who withheld; omitted lists both
+ * (`withheld_from_us` = the customer's bukti potong, our PPh 23 credit).
+ */
+export const withholdingListQuerySchema = taxTypeListQuerySchema.extend({
+	direction: z.enum(WITHHOLDING_DIRECTIONS).optional().describe('Who withheld: withheld_by_us or withheld_from_us (the customer’s bukti potong, our PPh 23 credit); omitted lists both'),
+});

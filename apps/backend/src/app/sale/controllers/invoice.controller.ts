@@ -424,7 +424,7 @@ export class InvoiceController {
 					detail: routeDoc({
 						summary: 'Record a receipt on an invoice',
 						description:
-							'Records money received (kwitansi) against an `issued` or `partially_paid` invoice and recomputes its paid and outstanding totals and its status (`partially_paid`, or `paid` when nothing is outstanding). `amount` plus the PPh 23 the customer withheld (`withholdingAmount`) may not exceed what is outstanding. The receipt number (`KW-…`), the receipt, its journal, the receivable update and its registry document commit together; `receipt.recorded` is published afterwards.',
+							'Records money received (kwitansi) against an `issued` or `partially_paid` invoice and recomputes its paid and outstanding totals and its status (`partially_paid`, or `paid` when nothing is outstanding). `amount` plus the PPh 23 the customer withheld (`withholdingAmount`) may not exceed what is outstanding. When PPh 23 was withheld, the same transaction also records the customer\u2019s bukti potong in Tax as our PPh 23 credit (`withheld_from_us`, carrying `withholdingSlipNumber`; ERP-0258). The receipt number (`KW-…`), the receipt, its journal, the receivable update, the tax credit and its registry document commit together; `receipt.recorded` is published afterwards.',
 						permission: ['receipt:create'],
 						params: invoiceIdParamSchema,
 						body: createReceiptSchema,

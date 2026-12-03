@@ -121,7 +121,7 @@ built from the route declarations; there is no hand-written spec (the old
   `export type TXDocs = AssertDoc<DocFits<TServiceResult, typeof xSchema>>`.
   `DocFits` compares both directions on the JSON form (dates as ISO
   strings), so a missing, extra or retyped field fails the type check.
-- **Scope.** Every controller of the backend is documented (ERP-0257). A
+- **Scope.** Every controller of the backend is documented (ERP-0260). A
   controller is mounted by a module of `test/unit/openapi-modules/`, and
   `test/unit/openapi-coverage.test.ts` holds every one of its routes to the
   rules (summary, description, credential and headers, documented path params,

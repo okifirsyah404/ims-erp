@@ -1,10 +1,13 @@
-import type {
-	TTaxCorrectionSelect,
-	TTaxRecordSelect,
-	TTaxSelect,
-	TWithholdingTaxRecordSelect,
+import {
+	WITHHOLDING_CUSTOMER_COUNTERPARTY as CUSTOMER_COUNTERPARTY,
+	type TTaxCorrectionSelect,
+	type TTaxRecordSelect,
+	type TTaxSelect,
+	type TWithholdingTaxRecordSelect,
 } from '@drizzle/schemas/tax.schema';
 import type { TPaginationResult } from '@ims-erp/common';
+import { EXPORTED_CUSTOMER_SERVICE_TOKEN } from '@app/customer/constants/di';
+import type { ExportedCustomerService } from '@app/customer/services/exported-customer.service';
 import { PAYMENT_LEDGER_GATEWAY_TOKEN } from '@app/payment/constants/di';
 import type { IPaymentLedgerGateway } from '@app/payment/contracts/payment-ledger.gateway.interface';
 import { EXPORTED_INVOICE_SERVICE_TOKEN } from '@app/sale/constants/ar-di';
@@ -17,6 +20,8 @@ import type {
 	TTaxPaginationRequest,
 	TTaxRecordPaginationRequest,
 	TTaxTypePatch,
+	TWithholdingPaginationRequest,
+	TWithholdingReferenceFields,
 } from '../contracts/tax.repository.interface';
 import {
 	TaxRateNotFoundError,
@@ -28,6 +33,7 @@ import {
 	TaxTypeLockedError,
 	TaxTypeNotFoundError,
 	TaxTypeOverlapError,
+	WithholdingCreditAmountLockedError,
 	WithholdingLockedError,
 	WithholdingNotFoundError,
 	WithholdingTransitionError,
@@ -58,6 +64,13 @@ const WITHHOLDING_TRANSITIONS: Record<string, readonly string[]> = {
 	paid: ['reversed'],
 	reversed: [],
 };
+
+/**
+ * A withholding row as the list returns it (ERP-0258): `counterpartyName` is
+ * the customer name for a customer's bukti potong (null when the customer is
+ * gone), otherwise the free-text counterparty.
+ */
+export type TWithholdingView = TWithholdingTaxRecordSelect & { counterpartyName: string | null };
 
 export type TTaxActionContext = {
 	organizationId: string;
@@ -104,7 +117,33 @@ export type TRecapLine = {
 	correctionTotal: number;
 	netPayable: number;
 	filingStatus: string;
+	/** Tax type code and kind (ERP-0259). */
+	taxCode: string | null;
+	taxKind: string | null;
+	/** Sum of posted deposits (ERP-0259, M10-11). */
+	paid: number;
+	/** Owed (net payable) minus paid; 0 for kinds never deposited. */
+	remaining: number;
+	paymentStatus: TRecapPaymentStatus;
+	payments: TRecapPayment[];
 };
+
+/** Payment state of a recap line (ERP-0259). */
+export type TRecapPaymentStatus = 'unpaid' | 'partial' | 'paid' | 'not_payable';
+
+/** One deposit shown under a recap line (ERP-0259). */
+export type TRecapPayment = {
+	id: string;
+	amount: number;
+	paymentDate: string;
+	reference: string;
+	status: string;
+	reversalReason: string | null;
+	cashBankTransactionId: string | null;
+};
+
+/** Kinds deposited to the state (ERP-0259); PPN input and `other` are not. */
+const PAYABLE_KINDS = new Set(['ppn', 'ppn_output', 'pph']);
 
 /**
  * Application service for the tax slice of the accounting module.
@@ -125,6 +164,9 @@ export class TaxService {
 		/** M10-1: payments that withheld at a rate (payment contract). */
 		@inject(PAYMENT_LEDGER_GATEWAY_TOKEN)
 		private readonly payments: Pick<IPaymentLedgerGateway, 'countByWithholdingTaxIds'>,
+		/** ERP-0258: the customer name of a customer's bukti potong (customer contract). */
+		@inject(EXPORTED_CUSTOMER_SERVICE_TOKEN)
+		private readonly customers?: Pick<ExportedCustomerService, 'getSnapshot'>,
 	) {}
 
 	/* -------------------------------------------------------------- *
@@ -498,22 +540,68 @@ export class TaxService {
 	}
 
 	/**
-	 * Recap for a period: each record with its corrections summed, plus the
-	 * net payable (`tax_amount` + corrections) and the overall total.
+	 * Recap for a period: each record with its corrections summed, the net
+	 * payable (`tax_amount` + corrections), and since ERP-0259 (M10-11, KF-T1)
+	 * what was paid, what remains and the deposits behind it.
+	 *
+	 * @remarks
+	 * Owed = net payable; paid = sum of posted deposits; remaining = owed -
+	 * paid. `paymentStatus` is `paid` when nothing remains of a positive owed
+	 * amount, `partial` when part is paid, `unpaid` otherwise, and
+	 * `not_payable` for kinds that are never deposited (PPN input, other).
+	 * Deposits made before ERP-0259 have no row and are not counted.
 	 */
 	async recap(
 		organizationId: string,
 		year: number,
 		month: number,
-	): Promise<{ lines: TRecapLine[]; totalNetPayable: number }> {
+	): Promise<{
+		lines: TRecapLine[];
+		totalNetPayable: number;
+		totalPaid: number;
+		totalRemaining: number;
+	}> {
 		const rows = await this.repo.recapForPeriod(organizationId, year, month);
-		const lines = rows.map((row) => ({
-			...row,
-			netPayable: row.taxAmount + row.correctionTotal,
-		}));
+		const ids = rows.map((row) => row.taxRecordId);
+		const [paidByRecord, payments] = await Promise.all([
+			this.repo.sumPostedTaxPayments(organizationId, ids),
+			this.repo.listTaxPayments(organizationId, ids),
+		]);
+		const lines = rows.map((row): TRecapLine => {
+			const netPayable = row.taxAmount + row.correctionTotal;
+			const paid = paidByRecord.get(row.taxRecordId) ?? 0;
+			const payable = row.taxKind !== null && PAYABLE_KINDS.has(row.taxKind);
+			const remaining = payable ? netPayable - paid : 0;
+			return {
+				...row,
+				netPayable,
+				paid,
+				remaining,
+				paymentStatus: !payable
+					? 'not_payable'
+					: netPayable > 0 && remaining <= 0
+						? 'paid'
+						: paid > 0
+							? 'partial'
+							: 'unpaid',
+				payments: payments
+					.filter((payment) => payment.taxRecordId === row.taxRecordId)
+					.map((payment) => ({
+						id: payment.id,
+						amount: payment.amount,
+						paymentDate: payment.paymentDate,
+						reference: payment.reference,
+						status: payment.status,
+						reversalReason: payment.reversalReason,
+						cashBankTransactionId: payment.cashBankTransactionId,
+					})),
+			};
+		});
 		return {
 			lines,
 			totalNetPayable: lines.reduce((sum, line) => sum + line.netPayable, 0),
+			totalPaid: lines.reduce((sum, line) => sum + line.paid, 0),
+			totalRemaining: lines.reduce((sum, line) => sum + line.remaining, 0),
 		};
 	}
 
@@ -521,10 +609,43 @@ export class TaxService {
 	 * Withholding
 	 * -------------------------------------------------------------- */
 
+	/**
+	 * One page of withholding rows, optionally of one direction (ERP-0258).
+	 *
+	 * @remarks
+	 * A customer's bukti potong (`counterparty_type = customer`) carries the
+	 * customer id; its name is read through the customer contract, once per
+	 * distinct id on the page. Other rows keep their free-text counterparty.
+	 */
 	async listWithholding(
-		request: TTaxPaginationRequest,
-	): Promise<TPaginationResult<TWithholdingTaxRecordSelect>> {
-		return this.repo.paginateWithholding(request);
+		request: TWithholdingPaginationRequest,
+	): Promise<TPaginationResult<TWithholdingView>> {
+		const page = await this.repo.paginateWithholding(request);
+		const customerIds = [
+			...new Set(
+				page.data
+					.filter((row) => row.counterpartyType === CUSTOMER_COUNTERPARTY && row.counterpartyId)
+					.map((row) => row.counterpartyId as string),
+			),
+		];
+		const names = new Map<string, string>();
+		if (this.customers && customerIds.length) {
+			const snapshots = await Promise.all(customerIds.map((id) => this.customers!.getSnapshot({ customerId: id })));
+			customerIds.forEach((id, index) => {
+				const name = snapshots[index]?.name;
+				if (name) names.set(id, name);
+			});
+		}
+		return {
+			...page,
+			data: page.data.map((row) => ({
+				...row,
+				counterpartyName:
+					row.counterpartyType === CUSTOMER_COUNTERPARTY
+						? (names.get(row.counterpartyId ?? '') ?? null)
+						: row.counterpartyType,
+			})),
+		};
 	}
 
 	async getWithholding(
@@ -560,7 +681,7 @@ export class TaxService {
 			transactionDate: string | null;
 			periodYear: number | null;
 			periodMonth: number | null;
-		},
+		} & Partial<TWithholdingReferenceFields>,
 		ctx: TTaxActionContext,
 	): Promise<TWithholdingTaxRecordSelect> {
 		await this.getTaxType(ctx.organizationId, input.taxTypeId);
@@ -597,11 +718,21 @@ export class TaxService {
 			transactionDate: string | null;
 			periodYear: number;
 			periodMonth: number;
-		}>,
+			withholdingSlipNumber: string | null;
+		}> &
+			Partial<TWithholdingReferenceFields>,
 		ctx: TTaxActionContext,
 	): Promise<TWithholdingTaxRecordSelect> {
 		const current = await this.getWithholding(ctx.organizationId, id);
 		if (current.status !== 'recorded') throw new WithholdingLockedError();
+		// ERP-0258: a customer's PPh 23 is the 1-1820 line of the receipt journal.
+		if (
+			current.direction === 'withheld_from_us' &&
+			patch.taxAmount !== undefined &&
+			patch.taxAmount !== current.taxAmount
+		) {
+			throw new WithholdingCreditAmountLockedError();
+		}
 		const explicitPeriod = patch.periodYear != null && patch.periodMonth != null;
 		const effective = { ...patch };
 		if (!explicitPeriod) {
@@ -628,6 +759,10 @@ export class TaxService {
 	): Promise<TWithholdingTaxRecordSelect> {
 		const current = await this.getWithholding(ctx.organizationId, id);
 		if (!WITHHOLDING_TRANSITIONS[current.status]?.includes(to)) {
+			throw new WithholdingTransitionError();
+		}
+		// ERP-0258: we never pay the PPh 23 a customer withheld; it is our credit.
+		if (current.direction === 'withheld_from_us' && to === 'paid') {
 			throw new WithholdingTransitionError();
 		}
 		const row = await this.repo.transitionWithholding(

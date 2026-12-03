@@ -1,0 +1,5 @@
+ALTER TABLE "tax"."withholding_tax_records" ADD COLUMN "direction" text DEFAULT 'withheld_by_us' NOT NULL;--> statement-breakpoint
+CREATE INDEX "withholding_tax_records_direction_idx" ON "tax"."withholding_tax_records" ("organization_id","direction");--> statement-breakpoint
+CREATE UNIQUE INDEX "withholding_tax_records_credit_source_uq" ON "tax"."withholding_tax_records" ("organization_id","source_module","source_id") WHERE direction = 'withheld_from_us' AND deleted_at IS NULL;--> statement-breakpoint
+ALTER TABLE "tax"."withholding_tax_records" ADD CONSTRAINT "withholding_direction_check" CHECK (direction IN ('withheld_by_us', 'withheld_from_us'));--> statement-breakpoint
+ALTER TABLE "tax"."withholding_tax_records" ADD CONSTRAINT "withholding_credit_state_check" CHECK (direction = 'withheld_by_us' OR (status <> 'paid' AND coretax_status = 'not_exported'));

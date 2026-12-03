@@ -63,7 +63,31 @@ const tax = {
 	'recap.column.taxableBase': 'Taxable base',
 	'recap.column.taxAmount': 'Tax amount',
 	'recap.column.correctionTotal': 'Corrections',
-	'recap.column.netPayable': 'Net payable',
+	'recap.column.owed': 'Owed',
+	'recap.column.owedHint': 'Net payable of the period: the tax amount of the record plus its corrections.',
+	'recap.column.paid': 'Paid',
+	'recap.column.paidHint': 'Sum of the tax deposits recorded for this period (cancelled ones excluded). Deposits made before this column existed are not counted.',
+	'recap.column.remaining': 'Remaining',
+	'recap.column.remainingHint': 'Owed minus paid. PPN input and other taxes are never deposited, so nothing remains.',
+	'recap.column.paymentStatus': 'Payment',
+	'recap.column.paymentStatusHint': 'Paid: nothing remains. Partly paid: some deposits, tax still remains. Not paid: no deposit yet. Not deposited: PPN input or other.',
+	'recap.paymentStatus.unpaid': 'Not paid',
+	'recap.paymentStatus.partial': 'Partly paid',
+	'recap.paymentStatus.paid': 'Paid',
+	'recap.paymentStatus.not_payable': 'Not deposited',
+	'recap.paymentHint':
+		'Pay opens the tax payment for that period and record (verified or filed records only). Paying the whole remaining tax marks our withholdings of that tax and period Paid; open a row to see or cancel its deposits.',
+	'recap.payment.pay': 'Pay',
+	'recap.payment.toggle': 'Show deposits',
+	'recap.payment.none': 'No deposit for this period yet.',
+	'recap.payment.status.posted': 'Recorded',
+	'recap.payment.status.reversed': 'Cancelled',
+	'recap.payment.cancel': 'Cancel deposit',
+	'recap.payment.cancelTitle': 'Cancel deposit {{reference}}',
+	'recap.payment.cancelDescription':
+		'The period is owed again, the cash/bank movement is reversed with a mirrored journal, and our withholdings marked Paid go back to Verified.',
+	'recap.payment.reasonHint': 'Required, {{min}}–{{max}} characters; kept in the audit log.',
+	'recap.payment.cancelled': 'Tax deposit cancelled',
 	'recap.column.filingStatus': 'Status',
 
 	'records.title': 'Tax Records',
@@ -129,6 +153,39 @@ const tax = {
 		'Filled from the transaction date. Change it only to correct the reporting month: the Coretax export for a month contains only rows with that period.',
 	'withholding.periodColumnHint':
 		'The month this withholding is reported in Coretax. Defaults to the month of the transaction date.',
+	'withholding.reference': 'Reference document',
+	'withholding.referenceType': 'Document kind',
+	'withholding.referenceTypeNone': 'No kind (payment proof)',
+	'withholding.referenceTypeValue.CommercialInvoice': 'Commercial invoice (CommercialInvoice)',
+	'withholding.referenceTypeValue.PaymentProof': 'Payment proof (PaymentProof)',
+	'withholding.referenceTypeValue.Contract': 'Contract (Contract)',
+	'withholding.referenceTypeValue.TaxInvoice': 'Tax invoice (TaxInvoice)',
+	'withholding.referenceTypeValue.Other': 'Other document (Other)',
+	'withholding.referenceNumber': 'Document number',
+	'withholding.referenceDate': 'Document date',
+	'withholding.referenceHint':
+		'Reference document of the bukti potong, optional (max. 100 characters). Left empty, the Coretax export uses payment proof, the record code and the transaction date. A supplier payment fills it from the bill.',
+	'withholding.referenceColumnHint':
+		'The document Coretax shows on the bukti potong. A supplier payment creates one row per bill: the supplier invoice number (or the bill code) and the bill date.',
+	'withholding.direction': 'Direction',
+	'withholding.directionAll': 'All',
+	'withholding.directionValue.withheld_by_us': 'We withheld (bupot we issue)',
+	'withholding.directionValue.withheld_from_us': 'Withheld by customers (our tax credit)',
+	'withholding.directionHelp':
+		'PPh 23 withheld by customers is tax on our service income that the customer withholds when paying an invoice; its bukti potong is our tax credit (PPh 23 Prepaid 1-1820). Employee income tax is PPh 21 in Payroll.',
+	'withholding.directionFilterHint':
+		'"Withheld by customers" rows come from receipts with a PPh 23 deduction. They are not exported to Coretax and are never marked paid: verify them once the original bukti potong arrives.',
+	'withholding.customerColumn': 'Counterparty / customer',
+	'withholding.customerColumnHint':
+		'For a customer bukti potong: the customer who withheld, from the receipt. For our own withholding: the counterparty typed in.',
+	'withholding.fromCustomerBadge': 'From customer',
+	'withholding.slipNumber': 'Bukti potong no.',
+	'withholding.slipNumberHint':
+		'Number on the original bukti potong from the customer (max. 40 characters). Fill it once it arrives, then mark the row verified.',
+	'withholding.creditAmountHint':
+		'The PPh 23 amount comes from the receipt and its journal (1-1820). To change it, void the receipt and record it again.',
+	'withholding.creditBaseHint':
+		'DPP = PPh 23 ÷ rate (filled from the receipt). Correct it to match the original bukti potong if it differs.',
 
 	'status.draft': 'Draft',
 	'status.verified': 'Verified',
@@ -141,7 +198,8 @@ const tax = {
 	'coretax.month': 'Month',
 	'coretax.faktur': 'Coretax e-Faktur XML',
 	'coretax.bupot': 'Coretax bukti potong XML',
-	'coretax.hint': 'Files for manual upload in Coretax. The format follows the DJP import template as we understood it and is unverified until a test import succeeds.',
+	'coretax.hint': 'Files for manual upload in Coretax. Bukti potong follow the DJP BPPU template (one row per bill, DPP without VAT, amounts in whole rupiah); the format stays unverified until finance has imported a file in the DJP test environment. Coretax rejects the whole file when one row has no 16-digit NPWP: fill it under Coretax data first.',
+	'coretax.counterpartyTaxIdHint': 'NPWP 16 digits (a 15-digit NPWP gets a leading 0) or NIK. A supplier payment fills it from the supplier; without it Coretax rejects the file.',
 	'coretax.dialogTitle': 'Coretax data',
 	'coretax.taxObjectCode': 'Tax object code',
 	'coretax.counterpartyTaxId': 'Counterparty NPWP/NIK',
