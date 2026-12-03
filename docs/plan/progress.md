@@ -12,6 +12,162 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-03 - browser UAT of Oki's tasks still open in the browser
+
+**Scope.** `docs/adjustment/5-pengerjaan/peta-kode-oki.md` tasks whose UAT was
+Valid on tests/DB but not yet seen in the browser. Branch
+`docs/uat-browser-oki-2026-12-03-b` from `main` (`ba4658fa`); one commit per
+task that passes. Environment: `bun run drizzle:migrate` on the local dev
+database (already up to date), backend :3001, web-admin :5173, web-investor
+:5175 via `.claude/launch.json`; no throwaway database (Oki's instruction).
+Seed dev accounts (`<role>123456`). `docs/database/` reviewed and unchanged
+(no schema change in this session).
+
+- M09-2 (ERP-0211): browser UAT steps 3-5 Valid as Bella, so the UAT is all
+  Valid. Step 3: project budget `PRJ-DEMO-001` v1 line on `6-9060` (account
+  150) saved and activated, report row `6-9060 — Beban Pelatihan - Kantor`;
+  `kas` finds nothing in the expense picker. Step 4: pickers on chart parent,
+  posting rule edit, general ledger, opening balance row, new claim; save
+  disabled while the account is empty; the parent field is locked when
+  editing (by design). Step 5: stored values labelled on cash/bank edit,
+  account edit, posting rules. **M09-2-F5 fixed:** the claim detail
+  (`expense-detail.tsx`) and the settlement table (`advances-panel.tsx`)
+  printed the bare account code; new `AccountCodeLabel`
+  (`account-combobox.tsx`) resolves `code — name` by code search and falls
+  back to the code. Seen again: `5-1200 — HPP Proyek`.
+  `bunx tsc -p tsconfig.app.json --noEmit` exit 0; web-admin `bun test`
+  306 pass / 0 fail; `bunx oxlint` on the three files exit 0. Side note (not
+  fixed, outside M09-2): breadcrumb last segment is English in the `id` UI
+  ("Project budgets", "Accounts", "Cash bank", "Reports").
+
+- M10-2 (ERP-0245): browser UAT steps 2 and 6 Valid as Bella, so the UAT is
+  all Valid. `TR-202611-DEMOM102` edit dialog has no tax input; base
+  12,000,000 → "Pajak: 1.320.000 (tarif 11.0000%, berlaku 2026-01-01)",
+  empty base → "—"; saved (list 12,000,000 / 1,320,000) and restored to the
+  seeded 10,000,000 / 1,100,000. Help texts seen in `id` and `en`. No code
+  change. The no-active-rate negative case was left to the step-3 tests (it
+  would need the PPN rate deactivated on the shared dev database).
+
+- M10-3 (ERP-0244): browser UAT steps 1, 3, 4, 6 Valid as Bella, so the UAT
+  is all Valid. `WHT-UAT-1` dated 2026-12-15 → period 12/2026 (picking
+  2026-11-15 first set the month to 11); bupot XML read in-page: December
+  holds SEED-WHT-001/003 + WHT-UAT-1, January only SEED-WHT-002. API create
+  without date/period → period 2026/12, date null; `periodYear` alone → 400.
+  Manual period (`WHT-UAT-2`, 2027-01-02 → 12/2026) survives a later date
+  change; year 1999/empty disables submit; editing SEED-WHT-001's date to
+  2027-02-03 re-derives 02/2027 (restored by PATCH to 2026-12-15 → 12/2026).
+  Help texts seen in `id` and `en`. No code change. Test rows left on the dev
+  database: WHT-UAT-1, WHT-UAT-2, WHT-UAT-API.
+
+- M09-19 (ERP-0246): browser UAT steps 1, 2, 3, 5, 6 Valid, so the UAT is
+  all Valid. Added a `web-employee` entry (port 5174) to `.claude/launch.json`
+  to open the employee portal. Aqim: travel settings saved and kept after
+  reload (restored afterwards); transport has no per-night unit; duplicate
+  category and per-night transport → 400. Fahri (portal): hotel line
+  Rp 500,000 over the Rp 400,000/night limit shows the warning and reason
+  field, cannot be sent without receipt and reason; with a generated PNG
+  receipt → `0001/EC/DEV/XII/26` submitted. Aqim: banner, reason and receipt
+  link, over-limit confirm dialog; first approve 404 "accounting period not
+  found" (dev database had no 2026-12 period; prepared via Closing), then
+  approved with `0016/JE/DEV/XII/26`; project PRJ-DEMO-001 costs show
+  Akomodasi Fahri Rp 500,000 without a cancel action, API void → 422
+  `projects.costFinanceSource`. Bella read-only (PUT 403), Bilal no menu
+  (GET 403). The advance settlement submit was not re-run in the portal (the
+  seeded advances are not disbursed on the dev database); it shares
+  `TravelLinesForm` with the claim. No code change.
+
+- M11-5 (ERP-0254): browser UAT steps 1-4 Valid, so the UAT is all Valid.
+  Aqim: new investor `IVS-00001` with Rp 100,000,000 initial capital
+  (invitation unticked), loan `IVA-2026-00002` Rp 100,000,000 at 10% with a
+  12-row preview (total Rp 110,000,000), saved as draft, funds received →
+  active with 12 scheduled installments; request reject needs a reason;
+  `IVF-SEED-002` top-up approved (Budi capital 600,000,000). Budi's next
+  installment is due 2027-01-15 (outside the 30-day payables window), so a
+  test loan `IVA-2026-00003` (Rp 12,000,000, first due 2026-12-20) was
+  created and activated through the same API, and `IVF-SEED-003` withdrawal
+  approved; Bella paid installment #1 from Investor payments → `paid`,
+  journal `0021/JE/DEV/XII/26` D 8-4000 / K 2-2200 10,000,000 sen. Roles:
+  Bella has no Add investor, `/finance/investors/requests` redirects, POST
+  `/investors` 403; HR no menu/card, GET `/investors` 403. **M11-5-F4
+  fixed:** `investor-dashboard-card.tsx` linked "Request menunggu" for
+  finance to a page they cannot open; the link now needs
+  `capital_deposit.verify` (seen: Bella no link, Aqim link).
+  `bunx tsc -p tsconfig.app.json --noEmit` exit 0; web-admin `bun test`
+  306/0; `bunx oxlint` on the file exit 0.
+
+- M11-6 (ERP-0254): browser steps 1 and 3 Valid; steps 2 and 4 not visible
+  with dev data, so M11-6 stays in progress. Setup on the dev database:
+  2026-11 and 2026-12 closed + locked; first Q4 run showed a loss
+  (-2,933,333.34, pool 0); 2026-11 reopened (audited reason), manual test
+  journal D 1-1120 / K 4-1100 100,000,000 dated 2026-11-15 (Bella maker, Aqim
+  approver), relocked; recalculated `IVP-2026-001`: profit 97,066,666.66,
+  reserve 20%, pool 30% 23,296,000.00 split exactly by average daily capital.
+  2026-12 reopened before approving (the accrual is dated today); approved →
+  `0024/JE` D 3-4000 / K 2-1900; published; Bella paid Budi's line →
+  `0004/PAY`, `0025/JE` D 2-1900 / K 1-1120. Afterwards 2026-11 reopened, so
+  Oct locked, Nov/Dec open as before. **M11-6-F3 fixed:** the detail page
+  kept "next: publish" after publishing; new key
+  `investor.period.approvedPublishedHint` (en/id). web-admin tsc exit 0;
+  `packages/locales` `bun test` 114/0.
+- M11-7 (ERP-0254/0256): browser UAT all Valid. Budi's dashboard (750 /
+  600 / 91.67 / 50 million, profit share 15,752,081.46, yield 2.21%) and the
+  breakdown; xlsx 200; PDF 503 with an Indonesian toast without Chromium, and
+  200 (1-page letterhead statement, figures match) with `PDF_CHROMIUM_PATH`
+  temporarily set to the local Edge in `apps/backend/.env` (not committed;
+  restored from a backup and the backend restarted). Cancelling Sari's fund
+  as Budi → 404; Budi's session in web-admin → "no dashboard access", admin
+  APIs 403. No code change.
+- Status housekeeping: M09-3 (ERP-0213, #214), M09-4 (ERP-0214, #215) and
+  M09-8 (ERP-0215, #216) had UATs all Valid (browser included) since
+  2026-11-30 and were merged; peta/backlog/features moved to done without a
+  re-run. M11-4-O2 closed (posting rules with the seven investor roles seen
+  in the browser during M09-2); M11-4 step 1 (ADR-0033 review) stays open.
+- Session totals: `docs/database/` reviewed and unchanged (no schema change).
+  Code changes: `account-combobox.tsx` (`AccountCodeLabel`),
+  `expense-detail.tsx`, `advances-panel.tsx`, `investor-dashboard-card.tsx`,
+  `profit-sharing-detail-page.tsx`, locales `finance` en/id (+1 key);
+  `.claude/launch.json` web-employee entry. Pre-commit hook (turbo lint +
+  test) green on every commit. Data left on the local dev database is listed
+  in each UAT file.
+
+**Next task:** M11-6 screens for the cash-minimum deferral and project-fund
+settlement (needs a seeded example period, M11-6-O4); M11-4 step 1 review;
+then the lowest open number in `peta-kode-oki.md` (No 20a M06-15 or No 29
+M09-17 + M10-13 with Dafrin). Side note seen today: the breadcrumb's last
+segment is English in the `id` UI ("Accounts", "Withholding", …).
+
+## 2026-12-02 - dependabot PR #266: re-patch `@unplugin-pwa/core` 0.0.10 for Bun (ERP-0107)
+
+`Docker Build Web Customer Portal` failed on PR #266 (workspace minor/patch
+group; `@vite-pwa/astro` `2.0.4` -> `2.0.5` pulls `@unplugin-pwa/core`,
+`vite` and `inspector` `0.0.8` -> `0.0.10`). Symptom, job `143385677147`:
+
+```text
+[ERROR] [@vite-pwa/astro-integration] An unhandled error occurred while
+running the "astro:config:setup" hook
+Export named 'findPackageJSON' not found in module 'node:module'.
+error: script "build" exited with code 1
+```
+
+Cause: identical to the 2026-11-24 entry (PR #157). The `bun patch` is keyed
+by exact version (`"@unplugin-pwa/core@0.0.8"`), so the bump silently dropped
+it from `bun.lock` and the unpatched `0.0.10` still statically imports
+`findPackageJSON`, which Bun 1.4.x cannot link.
+
+Fix (on the dependabot branch): `patches/@unplugin-pwa%2Fcore@0.0.10.patch`
+(renamed from `0.0.8`, same hunk; its context lines match the `0.0.10`
+file) and the root `patchedDependencies` key moved to `0.0.10`. Registry
+tarballs scanned: in `core` `0.0.10` only `dist/resolve-inspector-dist.mjs`
+carries the import (20 `dist/*.mjs`); `vite` `0.0.10` has no hit (45 js
+files).
+
+Verified locally (Bun 1.4.4, Windows):
+
+- `bun install` -> `bun.lock` `patchedDependencies` keyed `0.0.10`; patched file present in `node_modules/@unplugin-pwa/core/dist/resolve-inspector-dist.mjs`.
+- `bun install --frozen-lockfile` -> `Checked 1541 installs across 1560 packages (no changes)`.
+- `bun --bun run --cwd apps/web-customer-portal build` -> `[build] Complete!` (was the CI failure point).
+- Docker image not built locally; CI re-runs `Docker Build Web Customer Portal` on push.
+- `docs/database/` reviewed, unchanged (dependency-only change). `features.md` unchanged (no status move).
 ## 2026-12-03 - M09-17 + M10-13 PPh 23 withheld by customers as our tax credit (ERP-0258)
 
 **Scope.** `docs/adjustment` M09-17 + M10-13 (KF-K3, KF-T3). The receipt side

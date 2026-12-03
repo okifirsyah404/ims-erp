@@ -4036,3 +4036,64 @@ Cek otomatis hijau (backend 2227, web-admin 306, locale 114, lint 0 error,
 tsc backend dan web-admin). **Belum:** migrasi + seed dua kali (tanpa
 database, atas arahan), tampilan layar (tanpa UAT browser, atas arahan).
 PR dibuka meski UAT belum Valid semua (atas pilihan Oki).
+## 2026-12-03 - UAT browser tugas Oki yang belum dilihat di browser
+
+Branch `docs/uat-browser-oki-2026-12-03-b` dari `main`. Backend 3001,
+web-admin 5173, web-investor 5175, database dev lokal (bukan database sekali
+pakai, atas arahan Oki). Satu commit per tugas yang lolos.
+
+- **M09-2 ✅** Bella menyimpan akun ke-150 (`6-9060 — Beban Pelatihan -
+  Kantor`) di Anggaran Proyek; pemilih akun berpencarian dilihat di Bagan
+  Akun (induk), Aturan Posting, Buku Besar, Saldo Awal, Klaim baru dan Kas &
+  Bank, dan nilai tersimpan tampil `kode — nama`. **M09-2-F5** diperbaiki:
+  detail klaim biaya dan tabel pertanggungjawaban kasbon dulu hanya
+  menampilkan kode akun (`5-1200`), kini `5-1200 — HPP Proyek`.
+- **M10-2 ✅** Bella membuka Ubah pada catatan pajak draf
+  `TR-202611-DEMOM102`: pajak tampil sebagai hasil hitung (tanpa isian),
+  DPP 12.000.000 → Pajak 1.320.000 (tarif 11%, berlaku 2026-01-01), DPP
+  kosong → "—"; disimpan, lalu dikembalikan ke 10.000.000. Teks bantuan id
+  dan en tampil. Tidak ada perbaikan.
+- **M10-3 ✅** Bella mencatat pemotongan `WHT-UAT-1` bertanggal 15/12/2026:
+  Bulan masa mengikuti tanggal (15/11 → 11, 15/12 → 12) dan baris tampil
+  `12/2026`; XML bukti potong Desember memuat baris itu, Januari tidak.
+  Koreksi masa manual (`WHT-UAT-2`, 2/1/2027 → masa 12/2026) tidak tertimpa
+  saat tanggal diganti; mengubah tanggal `SEED-WHT-001` ke 3/2/2027 membuat
+  masa 02/2027 (lalu dikembalikan). Tanpa tanggal lewat API → masa bulan ini.
+  Teks bantuan id/en lengkap. Tidak ada perbaikan.
+- **M09-19 ✅** Aqim menyimpan Pengaturan → Perjalanan (nilai tetap setelah
+  muat ulang; Transportasi tanpa pilihan per malam). Fahri di portal
+  mengajukan klaim perjalanan hotel Rp 500.000 dengan foto nota: muncul
+  peringatan melebihi batas Rp 400.000 dan isian alasan, tanpa alasan tidak
+  bisa dikirim. Aqim melihat spanduk, alasan dan tautan nota, menyetujui
+  (setelah menyiapkan periode Desember 2026 di database dev), dan kartu Biaya
+  proyek memuat Akomodasi Fahri tanpa tombol Batalkan. Bella hanya bisa
+  melihat pengaturan, Bilal tidak punya menu. Pertanggungjawaban kasbon tidak
+  dikirim dari portal (kasbon seed belum cair); form-nya sama dengan klaim.
+- **M11-5 ✅** Aqim menambah investor uji dengan modal awal Rp 100 jt
+  (jurnal langsung), membuat pinjaman Rp 100 jt 10% dengan pratinjau 12
+  angsuran lalu mencatat dananya, menyetujui request tambah modal Budi (modal
+  jadi Rp 600 jt); tolak request wajib alasan. Karena angsuran Budi berikutnya
+  baru jatuh tempo 15/1/2027, dibuat pinjaman uji jatuh tempo 20/12 dan Bella
+  membayar angsuran 1 dari Pembayaran Investor (jurnal 8-4000 / 2-2200).
+  **M11-5-F4** diperbaiki: kartu Investor di dasbor Bella menautkan "Request
+  menunggu" ke halaman yang tidak boleh dibukanya; kini hanya Pemilik yang
+  mendapat tautan. SDM tidak melihat menu/kartu Investor.
+- **M11-6 🔄 (sebagian)** Okt–Des 2026 dikunci; hitungan pertama Q4 rugi
+  (pool 0, rugi dibawa ke depan). Untuk menguji alur berlaba, November dibuka
+  lagi dan diberi jurnal pendapatan uji Rp 100 jt (data dev), dikunci lagi:
+  pool Rp 23.296.000 terbagi tepat ke tiga investor menurut rata-rata modal
+  harian. Desember dibuka lagi agar jurnal persetujuan (bertanggal hari ini)
+  bisa diposting; setujui → jurnal 3-4000/2-1900, publikasikan, Bella membayar
+  baris Budi (2-1900/kas). **M11-6-F3** diperbaiki: teks langkah berikutnya
+  setelah dipublikasikan. Potongan kas minimum dan penyelesaian dana proyek
+  belum bisa dilihat (data dev). Periode dikembalikan: Nov dan Des terbuka.
+- **M11-7 ✅** Budi di web-investor: dasbor dengan bagi hasil yang baru
+  dipublikasikan dan rinciannya, jadwal pinjaman, Excel; PDF berkop berhasil
+  dicetak dengan Chromium lokal (sementara di `.env`, sudah dikembalikan).
+  Budi tidak bisa membatalkan dana Sari (404) dan sesi investor ditolak di
+  web-admin.
+- **M09-3, M09-4, M09-8 ✅** UAT-nya sudah Valid semua (termasuk browser)
+  sejak 30/11 dan PR #214, #215, #216 sudah di `main`; status peta kode
+  dipindah tanpa uji ulang. **M11-4** tetap 🔄: langkah 1 (tinjauan
+  ADR-0033) milik Dafrin/Oki; butir O2 (halaman Aturan Posting dengan peran
+  investor) ditutup karena sudah dilihat di browser saat UAT M09-2.

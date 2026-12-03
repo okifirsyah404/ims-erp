@@ -1629,6 +1629,8 @@ const finance = {
 	'investor.period.back': 'Back to profit sharing',
 	'investor.period.title': 'Profit sharing {{from}} – {{to}}',
 	'investor.period.published': 'Published',
+	// M11-6-F3: approved and already published.
+	'investor.period.approvedPublishedHint': 'Published to the portal. Next step: finance pays each investor.',
 	'investor.period.cancelReason': 'Cancelled: {{reason}}',
 	'investor.period.recalculate': 'Recalculate',
 	'investor.period.recalculated': 'Period {{code}} recalculated',

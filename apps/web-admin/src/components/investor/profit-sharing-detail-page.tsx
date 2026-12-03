@@ -141,7 +141,7 @@ export function ProfitSharingDetailPage({ periodId }: { periodId: string }) {
 					<p className='flex flex-wrap items-center gap-2 text-sm'>
 						<StatusBadge value={period.status} label={labels.periodStatus(period.status)} hint={labels.periodStatusHint(period.status)} />
 						{period.publishedAt ? <StatusBadge value='published' label={t('finance:investor.period.published')} /> : null}
-						<span className='text-muted-foreground'>{labels.periodStatusHint(period.status)}</span>
+						<span className='text-muted-foreground'>{period.status === 'approved' && period.publishedAt ? t('finance:investor.period.approvedPublishedHint') : labels.periodStatusHint(period.status)}</span>
 					</p>
 					{period.cancelReason ? <p className='text-destructive text-sm'>{t('finance:investor.period.cancelReason', { reason: period.cancelReason })}</p> : null}
 				</div>
