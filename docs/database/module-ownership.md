@@ -216,6 +216,11 @@ no central code-number module.
   `withholding_tax_id` with the `PPH23` rate in force through
   `ExportedTaxService.taxInForce`; the receipt journal debits the
   `wht_prepaid` posting role (1-1820 PPh 23 Dibayar Dimuka).
+- M09-17/M10-13 (ERP-0258): inside the same receipt transaction,
+  `ReceiptLedgerService` records the customer's bukti potong through
+  `ExportedTaxService.recordCustomerWithholding` (a `withheld_from_us` row,
+  `source_module = sale`, `source_id = receipts.id`); voiding the receipt
+  reverses it through `reverseWithholdingBySource(..., 'sale', receiptId)`.
 - M10-1: `ExportedInvoiceService.countReceiptsByWithholdingTaxIds(organizationId,
   taxIds)` counts live (not soft-deleted) receipts per `withholding_tax_id`,
   any status, so `tax` can lock or refuse to remove a rate row a receipt
@@ -263,9 +268,27 @@ no central code-number module.
 ### 12. Tax - `tax` (new, split from accounting)
 
 - **Owns** `taxes`, period `records`, signed `corrections`,
-  `withholding_tax_records`. HTTP lives under `/taxes`.
+  `withholding_tax_records`, `tax_payments` (ERP-0259). HTTP lives under
+  `/taxes`.
 - **Contract**: `ExportedTaxService` (`findTax`, `taxInForce`,
-  `recordWithholding`, `reverseWithholdingBySource`, PPh 21 tables).
+  `recordWithholding`, `recordCustomerWithholding`,
+  `reverseWithholdingBySource`, `recordPayment`, `attachPaymentMovement`,
+  `reversePayment`, PPh 21 tables).
+- ERP-0259 (M10-11, KF-T1): a tax deposit is a `tax_payments` row against one
+  period recap. Finance's `TaxLedgerService.payTax` calls `recordPayment`
+  (locks the recap, verified/filed only, amount 1..remaining) inside its cash
+  transaction, posts the cash/bank movement (`source_type = 'tax_payment'`,
+  `source_id` = the deposit) and links it (`cash_bank_transaction_id`, a
+  logical reference to `finance.cash_bank_transactions`). Settling the period
+  moves our withholdings of that code and period to `paid`; `reversePayment`
+  (with `CashBankService.reverseInTx`) owes the period again and moves them
+  back to `verified`. The recap reads paid / remaining from these rows.
+- ERP-0258 (M09-17/M10-13): `withholding_tax_records.direction` separates
+  our bupot (`withheld_by_us`, Coretax export, may be `paid`) from the PPh 23
+  a customer withheld on a receipt (`withheld_from_us`: our tax credit,
+  counterparty `customer` + customer id, never exported, never `paid`, amount
+  locked to the receipt journal). The list reads customer names through
+  `ExportedCustomerService.getSnapshot`.
 - M10-1: a rate row's `tax_type` (`ppn|pph|ppn_input|ppn_output|other`),
   `code` and `effective_from` are its identity and never change. Its `rate`,
   `base_type` and `is_inclusive` are locked once the row is in force

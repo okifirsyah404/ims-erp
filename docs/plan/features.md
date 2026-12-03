@@ -1208,6 +1208,35 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   portal travel claim with receipt and reason, owner approval and the
   project cost per person checked in the browser on 2026-12-03.
 
+- ERP-0257 M10-9 Coretax bukti potong per bill (2026-12-02, **in progress**,
+  branch `feat/erp-0257-m10-9-coretax-bupot`): the bukti potong XML follows
+  the DJP BPPU template; a supplier payment with PPh 23 creates one bukti
+  potong per bill with the DPP without VAT, the supplier NPWP and the bill as
+  reference document; withholdings entered by hand can carry a reference
+  document; Coretax amounts are whole rupiah. Verified by tests; still open:
+  Bella's test import in Coretax, the recap columns (D12), migrate + seed
+  twice (local database was down), a browser look at the screens.
+
+- ERP-0258 M09-17 + M10-13 PPh 23 withheld by customers (2026-12-03,
+  **in progress**, branch `feat/erp-0258-m09-17-pph23-kredit-pajak`, stacked
+  on ERP-0257): when a customer withholds PPh 23 from our service invoice
+  (tax on our income, not employee PPh 21), the receipt now also records the
+  customer's bukti potong in Tax as our tax credit (PPh 23 Dibayar Dimuka
+  1-1820). Withholding gets a direction filter ("We withheld" / "Withheld by
+  customers") and a customer column; customer rows never go to Coretax, are
+  never marked paid and keep the receipt's amount. Verified by tests; still
+  open: migrate + seed twice (no database), a browser look at the screens.
+
+- ERP-0259 M10-11 owed / paid / remaining per tax period (2026-12-03,
+  **in progress**, branch `feat/erp-0259-m10-11-tax-paid-balance`, stacked on
+  ERP-0257): the tax recap shows owed, paid and remaining for every tax of a
+  month with a payment badge. Paying tax now means choosing the month and the
+  verified tax record; the right liability account follows from the tax. When
+  a month is fully paid, our withholdings of that tax and month become Paid.
+  A deposit can be cancelled with a reason, which reverses its cash movement.
+  Verified by tests; still open: migrate + seed twice (no database), a browser
+  look at the screens.
+
 - ERP-0245 M10-2 draft tax record recomputed (2026-12-01, implemented, merged
   in PR #253; browser UAT all Valid 2026-12-03): changing the taxable base of a
   draft tax record recalculates the tax as base × the rate in force on the
@@ -1637,10 +1666,26 @@ Validation, toast and cache invalidation unchanged. Implemented; browser: dialog
   632/632 (incl. 11 service + 80 authorization + 3 xlsx); web-admin build
   green; locales en + id parity/dead-key green. Not yet: real rates
   (placeholders only, D18).
+- ERP-0257 M10-9 gate before filing (2026-12-02): Coretax Bupot XML after
+  the DJP BPPU template, one bukti potong per supplier bill (DPP without VAT,
+  supplier NPWP, reference document), whole-rupiah XML amounts (D14). Open:
+  test import in Coretax by Bella, D12 recap columns, migrate + seed twice.
+- ERP-0258 M09-17 + M10-13 PPh 23 withheld by customers (2026-12-03): the
+  customer's bukti potong from a receipt is a `withheld_from_us` withholding
+  row (our tax credit, 1-1820), filterable by direction, out of the Coretax
+  export. Open: migrate + seed twice, browser look (UAT steps 3, 6, 7).
+- ERP-0259 M10-11 owed / paid / remaining (2026-12-03): the tax recap shows
+  per period and tax what is owed, paid and remaining; finance pays one
+  verified period recap from Cash & Bank or the recap (deposits in
+  `tax.tax_payments`, liability from the tax kind), a settled period marks our
+  withholdings Paid, and a deposit can be cancelled with its cash movement.
+  Open: migrate + seed twice, browser look (UAT steps 1, 2, 6, 7).
 
 ### blocked
 - Final tax rates and rounding rule — finance gate (D14, D18). Placeholders
-  seeded until confirmed.
+  seeded until confirmed. Decided 2026-11-27 (T-5): finance enters the rates
+  in the tax master, tax rounds to whole rupiah per document (applied to the
+  Coretax XML by ERP-0257). Still blocked: D12 recap columns (Bella).
 
 ## M11 Bonuses and Investors
 

@@ -3981,6 +3981,61 @@ lolos.
   diisi per proyek; hanya Pemilik yang boleh mengisinya. Dikerjakan
   berikutnya.
 
+## 2026-12-02 - M10-9 gerbang sebelum lapor dikerjakan (ERP-0257)
+
+Grill bersama Oki (02/12, lewat opencode question, 4 ronde, 16 jawaban di
+`uat/M10-9.md`): XML Bupot mengikuti kolom templat BPPU DJP (tambah Opsi
+Pembayaran `N/A` dan Nomor SP2D kosong, jenis dokumen per baris), DPP PPh dari
+bayar pemasok diperbaiki di sini (catatan M09-3: DPP tanpa PPN), satu Bupot
+per tagihan dengan nomor faktur pemasok (atau kode tagihan) sebagai
+CommercialInvoice, NPWP pemasok diisi saat Eksekusi, PPh dibagi rupiah bulat
+dengan selisih ke tagihan terakhir, nominal XML rupiah bulat (D14, T-5).
+NPWP kosong tidak diblokir; kolom rekap CSV (D12) tidak diubah, menunggu
+Bella.
+
+Skema berubah: `tax.withholding_tax_records` + `reference_document_type`,
+`reference_document_number`, `reference_document_date` (nullable, CHECK lima
+kode DJP); `docs.dbml` dulu, `validate-dbml` OK, migrasi
+`20261202153425_erp0257_withholding_reference_document`. Form pemotongan dan
+dialog Ubah mendapat isian dokumen referensi; kolom Dokumen referensi dengan
+(i); teks bantuan panel Coretax dan NPWP. Seeder: NPWP pemasok `HIT`/`ZKT`,
+data Coretax `SEED-WHT-001..003`.
+
+Cek otomatis hijau (backend 2210, web-admin 306, locale 114, common 57, lint
+0 error, typecheck 8/8 + tsc web-admin). **Belum:** migrasi + seed dua kali
+(PostgreSQL lokal mati, dicatat tertunda atas arahan Oki), uji impor Coretax
+oleh Bella (UAT langkah 1), persetujuan kolom D12 (langkah 6), tampilan layar
+(tanpa UAT browser, atas arahan). Docs diperbarui: `peta-kode-oki.md` (no. 44
+🔄, file tambahan, skema: ya), `skema-database/tax.md`, `docs/plan/`
+(progress, backlog ERP-0257 + catatan ERP-0016/ERP-0140, features). Belum
+di-push.
+
+## 2026-12-03 - M09-17 + M10-13 PPh 23 dipotong pelanggan dikerjakan (ERP-0258)
+
+Catatan pengguna "PPh harusnya dikenakan ke karyawan" dijawab di grill: PPh 23
+di tugas ini adalah pajak atas penghasilan jasa **kita** yang dipotong oleh
+pelanggan saat membayar faktur; bukti potongnya kredit pajak kita. PPh 21
+karyawan tetap di Penggajian. Lingkup tetap, teks layar diperjelas.
+
+Grill bersama Oki (03/12, lewat opencode question, jawaban di
+`uat/M09-17.md`): kolom arah `direction` di `tax.withholding_tax_records`
+(`withheld_by_us` bawaan / `withheld_from_us`), dicatat oleh kwitansi dalam
+transaksi yang sama lewat kontrak `recordCustomerWithholding`, DPP = potongan
+÷ tarif, tidak ikut ekspor Coretax dan tidak pernah terbayar, jumlah terkunci
+ke jurnal (1-1820), nama pelanggan lewat kontrak customer, form manual tetap
+`withheld_by_us`, seeder demo + backfill kwitansi lama, satu organisasi (K12)
+tidak berubah. Branch bertumpuk di atas #268 (ERP-0257).
+
+Skema berubah: `direction` + index + unique parsial + 2 CHECK; `docs.dbml`
+dulu, `validate-dbml` OK, migrasi
+`20261202174150_erp0258_withholding_direction`. Pemotongan mendapat saringan
+arah, kolom pelanggan, dan teks bantuan; dialog Ubah baris pelanggan
+(DPP, no. bukti potong).
+
+Cek otomatis hijau (backend 2227, web-admin 306, locale 114, lint 0 error,
+tsc backend dan web-admin). **Belum:** migrasi + seed dua kali (tanpa
+database, atas arahan), tampilan layar (tanpa UAT browser, atas arahan).
+PR dibuka meski UAT belum Valid semua (atas pilihan Oki).
 ## 2026-12-03 - UAT browser tugas Oki yang belum dilihat di browser
 
 Branch `docs/uat-browser-oki-2026-12-03-b` dari `main`. Backend 3001,
@@ -4042,3 +4097,33 @@ pakai, atas arahan Oki). Satu commit per tugas yang lolos.
   dipindah tanpa uji ulang. **M11-4** tetap 🔄: langkah 1 (tinjauan
   ADR-0033) milik Dafrin/Oki; butir O2 (halaman Aturan Posting dengan peran
   investor) ditutup karena sudah dilihat di browser saat UAT M09-2.
+
+## 2026-12-03 - M10-11 terutang / dibayar / sisa per masa dikerjakan (ERP-0259)
+
+Branch `feat/erp-0259-m10-11-tax-paid-balance` dari branch #268 (sudah berisi
+#270, M09-17) dan disinkronkan dengan `main` (#269); PR bertumpuk ke branch
+#268. Grill bersama Oki (03/12, lewat opencode question, 4 ronde, 14 jawaban
+di `uat/M10-11.md`): terutang = neto catatan pajak masa itu; setoran disimpan
+di tabel baru `tax.tax_payments` (bisa dicicil dan dibatalkan); dialog Setor
+pajak memilih masa dan catatan yang masih bersisa, akun utang mengikuti jenis
+pajak (PPN, PPh 21, PPh 25, PPh lain per kode); melebihi sisa ditolak, draf
+ditolak; lunas → pemotongan kita masa itu Dibayar; Batalkan setoran dengan
+alasan membalik mutasi kas dan mengembalikan pemotongan ke Terverifikasi;
+setoran lama tidak di-backfill. Hak memakai yang sudah ada (`cash_bank:create`
+untuk setor, `cash_bank:reverse` untuk batal). Organisasi tunggal (K12) tidak
+mengubah apa pun.
+
+Skema berubah: `tax.tax_payments` (`docs.dbml` dulu, `validate-dbml` OK, 228
+tabel), migrasi `20261203063929_erp0259_tax_payments`; AGENTS.md dan
+`module-ownership.md` diperbarui; `role-permission.md` dibuat ulang (rute baru
+batalkan setoran). Rekap pajak: kolom Terutang, Dibayar, Sisa, Pembayaran
+dengan (i), tombol Setor per baris, daftar setoran dan Batalkan. Seeder: PPh 23
+November 2026 Rp 600.000 belum disetor, PPN Oktober 2026 lunas lewat setoran
+seed dari CASH.
+
+Cek otomatis hijau (backend 2239, web-admin 306, locale 114, common 57, lint 0
+error, typecheck 8/8 + tsc web-admin). **Belum:** migrasi + seed dua kali
+(PostgreSQL lokal mati), tampilan layar (tanpa UAT browser, atas arahan).
+Docs diperbarui: `peta-kode-oki.md` (no. 30 🔄, file tambahan, skema: ya),
+`skema-database/tax.md`, `docs/plan/` (progress, backlog ERP-0259 + catatan
+ERP-0016, features).

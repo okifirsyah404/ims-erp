@@ -1,0 +1,520 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "61c9d334-1af0-4dde-85c3-96fcf72837eb",
+  "prevIds": [
+    "dfb3e6d2-ae13-43ef-ab6f-0a1ced540c01"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "tax",
+        "tax_payments"
+      ],
+      "writes": [
+        "s|tbl|tax.tax_payments",
+        "n|tbl|tax.tax_payments",
+        "e|tbl|tax.tax_payments",
+        "n|rel|tax.tax_payments",
+        "n|type|tax.tax_payments",
+        "n|rel|tax.tax_payments_pkey"
+      ],
+      "reads": [
+        "n|sch|tax"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "tax",
+        "tax_payments",
+        "tax_payments_tax_record_id_idx"
+      ],
+      "writes": [
+        "s|idx|tax.tax_payments_tax_record_id_idx",
+        "n|idx|tax.tax_payments_tax_record_id_idx",
+        "e|idx|tax.tax_payments_tax_record_id_idx",
+        "n|rel|tax.tax_payments_tax_record_id_idx"
+      ],
+      "reads": [
+        "n|tbl|tax.tax_payments",
+        "n|sch|tax",
+        "n|col|tax.tax_payments.tax_record_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "tax",
+        "tax_payments",
+        "tax_payments_cash_bank_transaction_id_idx"
+      ],
+      "writes": [
+        "s|idx|tax.tax_payments_cash_bank_transaction_id_idx",
+        "n|idx|tax.tax_payments_cash_bank_transaction_id_idx",
+        "e|idx|tax.tax_payments_cash_bank_transaction_id_idx",
+        "n|rel|tax.tax_payments_cash_bank_transaction_id_idx"
+      ],
+      "reads": [
+        "n|tbl|tax.tax_payments",
+        "n|sch|tax",
+        "n|col|tax.tax_payments.cash_bank_transaction_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "tax",
+        "tax_payments",
+        "tax_payments_org_status_idx"
+      ],
+      "writes": [
+        "s|idx|tax.tax_payments_org_status_idx",
+        "n|idx|tax.tax_payments_org_status_idx",
+        "e|idx|tax.tax_payments_org_status_idx",
+        "n|rel|tax.tax_payments_org_status_idx"
+      ],
+      "reads": [
+        "n|tbl|tax.tax_payments",
+        "n|sch|tax",
+        "n|col|tax.tax_payments.organization_id",
+        "n|col|tax.tax_payments.status"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "tax",
+        "tax_payments"
+      ],
+      "writes": [
+        "s|fk|tax.tax_payments.tax_payments_tax_record_id_records_id_fkey",
+        "n|fk|tax.tax_payments.tax_payments_tax_record_id_records_id_fkey",
+        "e|fk|tax.tax_payments.tax_payments_tax_record_id_records_id_fkey",
+        "n|con|tax.tax_payments.tax_payments_tax_record_id_records_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|tax.tax_payments",
+        "n|sch|tax",
+        "n|tbl|tax.records",
+        "n|sch|tax",
+        "n|col|tax.tax_payments.tax_record_id",
+        "n|col|tax.records.id",
+        "e|uniqueness|tax.records.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "tax",
+        "name": "tax_payments",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "tax",
+        "table": "tax_payments",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "tax",
+        "table": "tax_payments",
+        "name": "organization_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "tax",
+        "table": "tax_payments",
+        "name": "tax_record_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "tax",
+        "table": "tax_payments",
+        "name": "amount",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "tax",
+        "table": "tax_payments",
+        "name": "currency_code",
+        "type": "varchar(3)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'IDR'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "tax",
+        "table": "tax_payments",
+        "name": "payment_date",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "tax",
+        "table": "tax_payments",
+        "name": "reference",
+        "type": "varchar(100)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "tax",
+        "table": "tax_payments",
+        "name": "cash_bank_transaction_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "tax",
+        "table": "tax_payments",
+        "name": "status",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'posted'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "tax",
+        "table": "tax_payments",
+        "name": "reversal_reason",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "tax",
+        "table": "tax_payments",
+        "name": "reversed_by",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "tax",
+        "table": "tax_payments",
+        "name": "reversed_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "tax",
+        "table": "tax_payments",
+        "name": "created_by",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "tax",
+        "table": "tax_payments",
+        "name": "created_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "tax",
+        "table": "tax_payments",
+        "name": "updated_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "tax",
+        "table": "tax_payments",
+        "name": "deleted_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "tax",
+        "table": "tax_payments",
+        "name": "tax_payments_tax_record_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "tax_record_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "tax",
+        "table": "tax_payments",
+        "name": "tax_payments_cash_bank_transaction_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "cash_bank_transaction_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "tax",
+        "table": "tax_payments",
+        "name": "tax_payments_org_status_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "organization_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "status",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "tax",
+        "table": "tax_payments",
+        "name": "tax_payments_tax_record_id_records_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "tax_record_id"
+        ],
+        "schemaTo": "tax",
+        "tableTo": "records",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "tax",
+        "table": "tax_payments",
+        "name": "tax_payments_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "tax",
+        "table": "tax_payments",
+        "name": "tax_payments_amount_check",
+        "value": "amount > 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "tax",
+        "table": "tax_payments",
+        "name": "tax_payments_status_check",
+        "value": "status IN ('posted', 'reversed')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "tax",
+        "table": "tax_payments",
+        "name": "tax_payments_reversal_reason_check",
+        "value": "status = 'posted' OR char_length(trim(reversal_reason)) > 0",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

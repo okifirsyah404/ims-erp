@@ -11,7 +11,8 @@ import {
 } from '../constants/di';
 import type { GatewaySettlementService } from '../services/gateway-settlement.service';
 import { TAX_LEDGER_SERVICE_TOKEN } from '../constants/di';
-import { PAYROLL_PAYMENT_ROLES, TAX_PAYMENT_ROLES, type TaxLedgerService } from '../services/tax-ledger.service';
+import { PAYROLL_PAYMENT_ROLES, type TaxLedgerService } from '../services/tax-ledger.service';
+import { CASH_BANK_REVERSAL_REASON_MAX_LENGTH, CASH_BANK_REVERSAL_REASON_MIN_LENGTH } from '../services/cash-bank.service';
 import type { DeferredRevenueService } from '../services/deferred-revenue.service';
 import type { ReceivableAdjustmentService } from '../services/receivable-adjustment.service';
 
@@ -47,13 +48,17 @@ const ppnSettlementSchema = z.object({
 	year: z.number().int().min(2000).max(2100),
 	month: z.number().int().min(1).max(12),
 });
+/** ERP-0259 (M10-11): a deposit pays one period recap; the liability follows its tax kind. */
 const taxPaymentSchema = z.object({
-	role: z.enum(TAX_PAYMENT_ROLES),
-	taxCode: z.string().trim().max(32).nullish().transform((v) => v ?? null),
+	taxRecordId: z.string().uuid(),
 	cashBankAccountId: z.string().uuid(),
 	paymentDate: isoDate,
 	amount: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
 	reference: z.string().trim().min(1).max(100),
+});
+const taxPaymentParamSchema = z.object({ id: z.string().uuid() });
+const taxPaymentReverseSchema = z.object({
+	reason: z.string().trim().min(CASH_BANK_REVERSAL_REASON_MIN_LENGTH).max(CASH_BANK_REVERSAL_REASON_MAX_LENGTH),
 });
 const payrollPaymentSchema = z.object({
 	role: z.enum(PAYROLL_PAYMENT_ROLES),
@@ -203,7 +208,25 @@ export class ReceivablesController {
 				async ({ body, erp, status }) => status(201, created(await taxLedger.payTax(ctxOf(erp), taxPaymentSchema.parse(body)))),
 				{
 					erp: { permission: ['cash_bank:create'] },
-					detail: { description: 'Pays a tax liability to the state from a cash/bank account' },
+					detail: {
+						description:
+							'Pays the tax of one verified period recap to the state from a cash/bank account; settling the period marks our withholdings of it paid (ERP-0259)',
+					},
+				},
+			)
+			.post(
+				'/tax/payments/:id/reverse',
+				async ({ params, body, erp }) =>
+					ok(
+						await taxLedger.reverseTaxPayment(
+							ctxOf(erp),
+							taxPaymentParamSchema.parse(params).id,
+							taxPaymentReverseSchema.parse(body).reason,
+						),
+					),
+				{
+					erp: { permission: ['cash_bank:reverse'] },
+					detail: { description: 'Cancels a tax deposit with a reason: the period is owed again and the cash movement is reversed (ERP-0259)' },
 				},
 			)
 			.post(

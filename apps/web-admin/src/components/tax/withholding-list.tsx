@@ -38,7 +38,9 @@ import {
 	createWithholding,
 	taxTypesQueryOptions,
 	transitionWithholding,
+	WITHHOLDING_DIRECTIONS,
 	withholdingQueryOptions,
+	type TWithholdingDirection,
 	type TWithholdingRecord,
 } from '@/lib/tax-api';
 import { usePermission } from '@/lib/use-permission';
@@ -52,6 +54,12 @@ import {
 	periodOfDate,
 	type TPeriodValue,
 } from '@/components/tax/withholding-period';
+import {
+	EMPTY_REFERENCE,
+	WithholdingReferenceFields,
+	referencePayload,
+	type TReferenceValue,
+} from '@/components/tax/withholding-reference-fields';
 
 /** The route API for `/finance/tax/withholding` (validated search params). */
 
@@ -84,6 +92,10 @@ function HintedHeader({ label, hint }: { label: string; hint: string }) {
  * Withholding records (ERP-0016, D11): counterparty is plain text — no
  * cross-module validation. Rows are editable only while `recorded`.
  *
+ * ERP-0258 (M09-17/M10-13): a direction filter separates our own bupot from
+ * the PPh 23 customers withheld on receipts (our tax credit). Those rows show
+ * the customer and slip number, and offer neither Coretax nor "paid".
+ *
  * @remarks
  * M10-3 (OC3): the form sends a transaction date (default today, Asia/Jakarta)
  * and a bupot period that follows the date until the user corrects it, so a
@@ -103,12 +115,14 @@ export function WithholdingList() {
 	const [transactionDate, setTransactionDate] = useState(todayBusinessDate);
 	const [period, setPeriod] = useState<TPeriodValue>(() => periodOfDate(todayBusinessDate()));
 	const [periodFollowsDate, setPeriodFollowsDate] = useState(true);
+	const [reference, setReference] = useState<TReferenceValue>(EMPTY_REFERENCE);
 	const [editing, setEditing] = useState<TWithholdingRecord | null>(null);
 	const [coretaxRecord, setCoretaxRecord] = useState<TWithholdingRecord | null>(null);
 
 	const [page, setPage] = useState(1);
+	const [direction, setDirection] = useState<TWithholdingDirection | 'all'>('all');
 	const { data, isPending, isError, error } = useQuery({
-		...withholdingQueryOptions({ page, limit: PAGE_SIZE }),
+		...withholdingQueryOptions({ page, limit: PAGE_SIZE, direction: direction === 'all' ? undefined : direction }),
 		placeholderData: (previous) => previous,
 	});
 	const types = useQuery(taxTypesQueryOptions({ page: 1, limit: 100 }));
@@ -127,6 +141,7 @@ export function WithholdingList() {
 				transactionDate,
 				periodYear: Number(period.year),
 				periodMonth: Number(period.month),
+				...referencePayload(reference),
 			}),
 		onSuccess: async () => {
 			toast.success(t('tax:withholding.created'));
@@ -134,6 +149,7 @@ export function WithholdingList() {
 			setCounterparty('');
 			setBaseAmount('');
 			setTaxAmount('');
+			setReference(EMPTY_REFERENCE);
 			// The date is kept for the next entry; the period follows it again.
 			setPeriod(periodOfDate(transactionDate));
 			setPeriodFollowsDate(true);
@@ -170,8 +186,30 @@ export function WithholdingList() {
 			},
 			{
 				id: 'counterparty',
-				header: t('tax:withholding.counterparty'),
-				cell: ({ row }) => row.original.counterpartyType ?? '—',
+				header: () => (
+					<HintedHeader
+						label={t('tax:withholding.customerColumn')}
+						hint={t('tax:withholding.customerColumnHint')}
+					/>
+				),
+				cell: ({ row }) => {
+					const { direction: rowDirection, counterpartyName, counterpartyType, withholdingSlipNumber } = row.original;
+					if (rowDirection !== 'withheld_from_us') return counterpartyName ?? counterpartyType ?? '—';
+					// ERP-0258: a customer's bukti potong, our PPh 23 credit.
+					return (
+						<div className='flex flex-col gap-0.5'>
+							<span>{counterpartyName ?? '—'}</span>
+							<Badge variant='outline' className='w-fit'>
+								{t('tax:withholding.fromCustomerBadge')}
+							</Badge>
+							{withholdingSlipNumber ? (
+								<span className='font-mono text-xs text-muted-foreground'>
+									{t('tax:withholding.slipNumber')} {withholdingSlipNumber}
+								</span>
+							) : null}
+						</div>
+					);
+				},
 			},
 			{
 				id: 'transactionDate',
@@ -203,6 +241,28 @@ export function WithholdingList() {
 				cell: ({ row }) => formatAmount(row.original.taxAmount),
 			},
 			{
+				id: 'reference',
+				header: () => (
+					<HintedHeader
+						label={t('tax:withholding.reference')}
+						hint={t('tax:withholding.referenceColumnHint')}
+					/>
+				),
+				cell: ({ row }) => {
+					const { referenceDocumentType: type, referenceDocumentNumber: number, referenceDocumentDate: date } = row.original;
+					if (!type && !number) return <span className='text-muted-foreground'>—</span>;
+					return (
+						<div className='flex flex-col'>
+							<span className='text-xs text-muted-foreground'>
+								{type ? t(`tax:withholding.referenceTypeValue.${type}`) : t('tax:withholding.referenceTypeNone')}
+							</span>
+							<span className='font-mono text-xs'>{number ?? '—'}</span>
+							{date ? <span className='text-xs text-muted-foreground'>{formatBusinessDate(date, i18n.language)}</span> : null}
+						</div>
+					);
+				},
+			},
+			{
 				id: 'status',
 				header: t('tax:withholding.status'),
 				cell: ({ row }) => (
@@ -221,6 +281,8 @@ export function WithholdingList() {
 				meta: { align: 'right' },
 				cell: ({ row }) => {
 					const { id, status } = row.original;
+					// ERP-0258: a customer's bukti potong is never exported nor paid by us.
+					const isCredit = row.original.direction === 'withheld_from_us';
 					const move = (to: string) => void transition.mutateAsync({ id, to });
 					return (
 						<RowActions
@@ -237,7 +299,7 @@ export function WithholdingList() {
 									key: 'coretax',
 									label: t('tax:coretax.dialogTitle'),
 									icon: FileCode,
-									hidden: !canUpdate || status === 'reversed',
+									hidden: !canUpdate || status === 'reversed' || isCredit,
 									onSelect: () => setCoretaxRecord(row.original),
 								},
 								{
@@ -253,7 +315,7 @@ export function WithholdingList() {
 									label: t('tax:withholding.pay'),
 									icon: CircleCheck,
 									disabled: transition.isPending,
-									hidden: !(canVerify && status === 'verified'),
+									hidden: !(canVerify && status === 'verified') || isCredit,
 									onSelect: () => move('paid'),
 								},
 								{
@@ -283,6 +345,9 @@ export function WithholdingList() {
 				<h1 className='text-xl font-semibold'>{t('tax:withholding.title')}</h1>
 				<p className='text-sm text-muted-foreground'>
 					{t('tax:withholding.description')}
+				</p>
+				<p className='text-sm text-muted-foreground'>
+					{t('tax:withholding.directionHelp')}
 				</p>
 			</div>
 			<CoretaxDownloads />
@@ -350,6 +415,11 @@ export function WithholdingList() {
 							setPeriodFollowsDate(false);
 						}}
 					/>
+					<WithholdingReferenceFields
+						idPrefix='withholding-new-reference'
+						value={reference}
+						onChange={setReference}
+					/>
 					<Button
 						disabled={
 							!code ||
@@ -368,10 +438,40 @@ export function WithholdingList() {
 							: t('tax:withholding.create')}
 					</Button>
 					<p className='basis-full text-xs text-muted-foreground'>
-						{t('tax:withholding.transactionDateHint')} {t('tax:withholding.periodHint')}
+						{t('tax:withholding.transactionDateHint')} {t('tax:withholding.periodHint')}{' '}
+						{t('tax:withholding.referenceHint')}
 					</p>
 				</div>
 			) : null}
+
+			<div className='flex flex-wrap items-center gap-2'>
+				<Select
+					value={direction}
+					onValueChange={(value: string | null) => {
+						setDirection((value ?? 'all') as TWithholdingDirection | 'all');
+						setPage(1);
+					}}
+				>
+					<SelectTrigger aria-label={t('tax:withholding.direction')} className='w-72'>
+						<SelectValue>
+							{direction === 'all'
+								? `${t('tax:withholding.direction')}: ${t('tax:withholding.directionAll')}`
+								: t(`tax:withholding.directionValue.${direction}`)}
+						</SelectValue>
+					</SelectTrigger>
+					<SelectContent>
+						<SelectItem value='all'>{t('tax:withholding.directionAll')}</SelectItem>
+						{WITHHOLDING_DIRECTIONS.map((value) => (
+							<SelectItem key={value} value={value}>
+								{t(`tax:withholding.directionValue.${value}`)}
+							</SelectItem>
+						))}
+					</SelectContent>
+				</Select>
+				<p className='basis-full text-xs text-muted-foreground'>
+					{t('tax:withholding.directionFilterHint')}
+				</p>
+			</div>
 
 			<DataTableCard>
 				{!isPending && (!data || data.rows.length === 0) ? (

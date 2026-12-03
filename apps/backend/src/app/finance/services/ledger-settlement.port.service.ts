@@ -19,6 +19,7 @@ import type { CashBankService } from '../services/cash-bank.service';
 import type { ArAccountResolverService } from '../services/ar-account-resolver.service';
 import type {
 	ILedgerSettlementPort,
+	TSettlementBill,
 	TSettlementCounterpartRole,
 	TSettlementDocument,
 	TSettlementOpenItem,
@@ -152,7 +153,7 @@ export class LedgerSettlementPortService implements ILedgerSettlementPort {
 		organizationId: string,
 		billId: string,
 		tx?: unknown,
-	): Promise<TSettlementDocument | null> {
+	): Promise<TSettlementBill | null> {
 		const bill = await this.bills.findSupplierBillById(organizationId, billId, tx as TTx | undefined);
 		if (!bill) return null;
 		return {
@@ -162,6 +163,12 @@ export class LedgerSettlementPortService implements ILedgerSettlementPort {
 			paidTotal: bill.paidTotal,
 			outstandingTotal: bill.outstandingTotal,
 			status: bill.status,
+			// ERP-0257: DPP share and reference document of the withholding slip.
+			code: bill.code,
+			supplierInvoiceNumber: bill.supplierInvoiceNumber,
+			billDate: bill.billDate,
+			subtotal: bill.subtotal,
+			grandTotal: bill.grandTotal,
 		};
 	}
 

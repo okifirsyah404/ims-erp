@@ -518,7 +518,23 @@ export class CashBankService {
 		id: string,
 		input: { reason: string },
 	): Promise<TCashBankTransactionSelect> {
-		const reason = input.reason.trim();
+		return this.database.transaction((tx) => this.reverseInTx(ctx, id, input.reason, tx));
+	}
+
+	/**
+	 * {@link reverse} inside the caller's transaction. `fromSource` lets the
+	 * document that produced the movement cancel it (M10-11: a tax payment
+	 * cancelled from the tax recap, `source_type = 'tax_payment'`); without it
+	 * only manual movements and fund transfers are accepted.
+	 */
+	async reverseInTx(
+		ctx: TCashBankActionContext,
+		id: string,
+		rawReason: string,
+		tx: TTx,
+		fromSource?: string,
+	): Promise<TCashBankTransactionSelect> {
+		const reason = rawReason.trim();
 		if (
 			reason.length < CASH_BANK_REVERSAL_REASON_MIN_LENGTH ||
 			reason.length > CASH_BANK_REVERSAL_REASON_MAX_LENGTH
@@ -531,140 +547,142 @@ export class CashBankService {
 			throw new Error('Cash/bank reversal dependencies are not registered');
 		}
 
-		return this.database.transaction(async (tx) => {
-			const movement = await this.cashAccounts.findCashBankTransactionById(
+		const movement = await this.cashAccounts.findCashBankTransactionById(
+			ctx.organizationId,
+			id,
+			tx,
+		);
+		if (!movement) throw new CashBankTransactionNotFoundError();
+		if (movement.status === 'reversed') throw new CashBankTransactionAlreadyReversedError();
+		if (movement.status !== 'posted') throw new CashBankTransactionNotPostedError();
+
+		const isTransfer = movement.sourceType === CASH_TRANSFER_SOURCE;
+		const isOwnSource = fromSource !== undefined && movement.sourceType === fromSource;
+		// Rows written before M09-16 carry no source; their journal decides below.
+		if (
+			movement.sourceType &&
+			movement.sourceType !== CASH_BANK_MANUAL_SOURCE &&
+			!isTransfer &&
+			!isOwnSource
+		) {
+			throw new CashBankReverseFromSourceError();
+		}
+
+		// The movements cancelled together: the row itself, or both legs.
+		const legs = isTransfer
+			? await this.transferLegs(ctx.organizationId, movement, tx)
+			: [movement];
+		const journalKey = isTransfer
+			? cashTransferJournalKey(movement.sourceId!)
+			: cashBankJournalKey(movement.cashBankAccountId, movement.code);
+
+		const accounts = await this.cashAccounts.lockCashBankAccounts(
+			ctx.organizationId,
+			[...new Set(legs.map((leg) => leg.cashBankAccountId))],
+			tx,
+		);
+		const balances = new Map(accounts.map((account) => [account.id, account]));
+		for (const leg of legs) {
+			const account = balances.get(leg.cashBankAccountId);
+			if (!account) throw new CashBankAccountNotFoundError();
+			if (!account.isActive) throw new CashBankAccountInactiveError();
+		}
+
+		const entry = await journal.findPostedEntryByIdempotencyKey(
+			ctx.organizationId,
+			journalKey,
+			tx,
+		);
+		if (!entry) throw new JournalEntryNotFoundError();
+		const expectedSource = isTransfer ? CASH_TRANSFER_SOURCE : isOwnSource ? fromSource : CASH_BANK_MANUAL_SOURCE;
+		if (entry.sourceType !== expectedSource) {
+			throw new CashBankReverseFromSourceError();
+		}
+
+		for (const leg of legs) {
+			if (await this.cashAccounts.isCashBankTransactionMatched(ctx.organizationId, leg.id, tx)) {
+				throw new CashBankTransactionReconciledError();
+			}
+		}
+
+		// Undo each leg: an `in` leaves its account, an `out` comes back.
+		const balanceAfter = new Map<string, number>();
+		for (const leg of legs) {
+			const current =
+				balanceAfter.get(leg.cashBankAccountId) ??
+				balances.get(leg.cashBankAccountId)!.currentBalance;
+			balanceAfter.set(
+				leg.cashBankAccountId,
+				current + (leg.direction === 'in' ? -leg.amount : leg.amount),
+			);
+		}
+		if ([...balanceAfter.values()].some((balance) => balance < 0)) {
+			throw new CashBankInsufficientFundsError();
+		}
+
+		const reversal = await this.posting.reverse(
+			tx,
+			ctx.organizationId,
+			entry.id,
+			ctx.actorUserId,
+			{ description: `Cancel ${legs.map((leg) => leg.code).join(' + ')}: ${reason}`.slice(0, 500) },
+		);
+
+		const reversedAt = new Date();
+		let reversedRow: TCashBankTransactionSelect | null = null;
+		for (const leg of legs) {
+			const reversed = await this.cashAccounts.markCashBankTransactionReversed(
 				ctx.organizationId,
-				id,
+				leg.id,
+				{ reason, reversedBy: ctx.actorUserId, reversedAt },
 				tx,
 			);
-			if (!movement) throw new CashBankTransactionNotFoundError();
-			if (movement.status === 'reversed') throw new CashBankTransactionAlreadyReversedError();
-			if (movement.status !== 'posted') throw new CashBankTransactionNotPostedError();
+			if (!reversed) throw new CashBankTransactionAlreadyReversedError();
+			if (leg.id === id) reversedRow = reversed;
+		}
 
-			const isTransfer = movement.sourceType === CASH_TRANSFER_SOURCE;
-			// Rows written before M09-16 carry no source; their journal decides below.
-			if (
-				movement.sourceType &&
-				movement.sourceType !== CASH_BANK_MANUAL_SOURCE &&
-				!isTransfer
-			) {
-				throw new CashBankReverseFromSourceError();
-			}
-
-			// The movements cancelled together: the row itself, or both legs.
-			const legs = isTransfer
-				? await this.transferLegs(ctx.organizationId, movement, tx)
-				: [movement];
-			const journalKey = isTransfer
-				? cashTransferJournalKey(movement.sourceId!)
-				: cashBankJournalKey(movement.cashBankAccountId, movement.code);
-
-			const accounts = await this.cashAccounts.lockCashBankAccounts(
+		for (const [accountId, currentBalance] of balanceAfter) {
+			await this.cashAccounts.updateCashBankAccount(
 				ctx.organizationId,
-				[...new Set(legs.map((leg) => leg.cashBankAccountId))],
+				accountId,
+				{ currentBalance },
 				tx,
 			);
-			const balances = new Map(accounts.map((account) => [account.id, account]));
-			for (const leg of legs) {
-				const account = balances.get(leg.cashBankAccountId);
-				if (!account) throw new CashBankAccountNotFoundError();
-				if (!account.isActive) throw new CashBankAccountInactiveError();
-			}
+		}
 
-			const entry = await journal.findPostedEntryByIdempotencyKey(
-				ctx.organizationId,
-				journalKey,
-				tx,
-			);
-			if (!entry) throw new JournalEntryNotFoundError();
-			if (entry.sourceType !== (isTransfer ? CASH_TRANSFER_SOURCE : CASH_BANK_MANUAL_SOURCE)) {
-				throw new CashBankReverseFromSourceError();
-			}
-
-			for (const leg of legs) {
-				if (await this.cashAccounts.isCashBankTransactionMatched(ctx.organizationId, leg.id, tx)) {
-					throw new CashBankTransactionReconciledError();
-				}
-			}
-
-			// Undo each leg: an `in` leaves its account, an `out` comes back.
-			const balanceAfter = new Map<string, number>();
-			for (const leg of legs) {
-				const current =
-					balanceAfter.get(leg.cashBankAccountId) ??
-					balances.get(leg.cashBankAccountId)!.currentBalance;
-				balanceAfter.set(
-					leg.cashBankAccountId,
-					current + (leg.direction === 'in' ? -leg.amount : leg.amount),
-				);
-			}
-			if ([...balanceAfter.values()].some((balance) => balance < 0)) {
-				throw new CashBankInsufficientFundsError();
-			}
-
-			const reversal = await this.posting.reverse(
-				tx,
-				ctx.organizationId,
-				entry.id,
-				ctx.actorUserId,
-				{ description: `Cancel ${legs.map((leg) => leg.code).join(' + ')}: ${reason}`.slice(0, 500) },
-			);
-
-			const reversedAt = new Date();
-			let reversedRow: TCashBankTransactionSelect | null = null;
-			for (const leg of legs) {
-				const reversed = await this.cashAccounts.markCashBankTransactionReversed(
-					ctx.organizationId,
-					leg.id,
-					{ reason, reversedBy: ctx.actorUserId, reversedAt },
-					tx,
-				);
-				if (!reversed) throw new CashBankTransactionAlreadyReversedError();
-				if (leg.id === id) reversedRow = reversed;
-			}
-
-			for (const [accountId, currentBalance] of balanceAfter) {
-				await this.cashAccounts.updateCashBankAccount(
-					ctx.organizationId,
-					accountId,
-					{ currentBalance },
-					tx,
-				);
-			}
-
-			await audit.recordInTx(
-				{
-					actor: { userId: ctx.actorUserId },
-					action: 'cash_bank_transaction.reversed',
-					targetType: 'cash_bank_transaction',
-					targetId: id,
-					organizationId: ctx.organizationId,
-					meta: {
-						code: movement.code,
-						cashBankAccountId: movement.cashBankAccountId,
-						direction: movement.direction,
-						amount: movement.amount,
-						reason,
-						...(isTransfer
-							? {
-									transferId: movement.sourceId,
-									legs: legs.map((leg) => ({
-										id: leg.id,
-										code: leg.code,
-										cashBankAccountId: leg.cashBankAccountId,
-										direction: leg.direction,
-									})),
-								}
-							: {}),
-						reversalEntryId: reversal.entry.id,
-						reversalDate: reversal.entry.entryDate,
-						balanceAfter: Object.fromEntries(balanceAfter),
-					},
+		await audit.recordInTx(
+			{
+				actor: { userId: ctx.actorUserId },
+				action: 'cash_bank_transaction.reversed',
+				targetType: 'cash_bank_transaction',
+				targetId: id,
+				organizationId: ctx.organizationId,
+				meta: {
+					code: movement.code,
+					cashBankAccountId: movement.cashBankAccountId,
+					direction: movement.direction,
+					amount: movement.amount,
+					reason,
+					...(isOwnSource ? { sourceType: movement.sourceType, sourceId: movement.sourceId } : {}),
+					...(isTransfer
+						? {
+								transferId: movement.sourceId,
+								legs: legs.map((leg) => ({
+									id: leg.id,
+									code: leg.code,
+									cashBankAccountId: leg.cashBankAccountId,
+									direction: leg.direction,
+								})),
+							}
+						: {}),
+					reversalEntryId: reversal.entry.id,
+					reversalDate: reversal.entry.entryDate,
+					balanceAfter: Object.fromEntries(balanceAfter),
 				},
-				tx,
-			);
-			return reversedRow!;
-		});
+			},
+			tx,
+		);
+		return reversedRow!;
 	}
 
 	/**

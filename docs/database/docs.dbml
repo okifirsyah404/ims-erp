@@ -4173,20 +4173,59 @@ Table tax.withholding_tax_records {
   source_module text [note: "Module whose document produced the record (payment for a supplier payment withholding)."]
   source_id text
   coretax_status text [not null, default: 'not_exported']
+  reference_document_type varchar(32) [note: "Coretax reference document kind of the bukti potong (ERP-0257, M10-9): CommercialInvoice, PaymentProof, Contract, TaxInvoice or Other. Null exports as PaymentProof."]
+  reference_document_number varchar(100) [note: "Reference document number (ERP-0257): the supplier invoice number of the bill, or the bill code when the supplier number is empty. Null exports the record code."]
+  reference_document_date date [note: "Reference document date (ERP-0257): the bill date for a supplier payment. Null exports the transaction date."]
+  direction text [not null, default: 'withheld_by_us', note: "Who withheld (ERP-0258, M09-17/M10-13): withheld_by_us = we withheld from a supplier and issue the bukti potong (Coretax export, we pay it to the state); withheld_from_us = a customer withheld PPh 23 from our service income on a receipt (source_module = sale, source_id = sale.receipts.id), its bukti potong is our tax credit (PPh 23 Dibayar Dimuka 1-1820) and never goes to the Coretax export."]
   created_at bigint [not null]
   updated_at bigint [not null]
   deleted_at bigint
-  Note: "Withholding tax collected on a payment (was accounting.withholding_tax_records). Since ERP-0140 a supplier payment with PPh creates its row (source_module = payment)."
+  Note: "Withholding tax collected on a payment (was accounting.withholding_tax_records). Since ERP-0140 a supplier payment with PPh creates its rows (source_module = payment); since ERP-0257 (M10-9) one row per allocated bill, base_amount = the allocated DPP without VAT, counterparty_tax_id from the supplier. Since ERP-0258 (M09-17/M10-13) a sale receipt with customer-withheld PPh 23 creates one withheld_from_us row (counterparty_type = customer, counterparty_id = the customer id, base_amount = withheld amount / rate in force); status recorded -> verified -> reversed, never paid."
   Indexes {
     (organization_id, code) [unique, name: 'withholding_tax_records_org_code_uq']
     tax_type_id [name: 'withholding_tax_records_tax_type_id_idx']
     (counterparty_type, counterparty_id) [name: 'withholding_tax_records_counterparty_idx']
+    (organization_id, direction) [name: 'withholding_tax_records_direction_idx']
+    (organization_id, source_module, source_id) [unique, name: 'withholding_tax_records_credit_source_uq', note: "WHERE direction = 'withheld_from_us' AND deleted_at IS NULL. One customer bukti potong per receipt (ERP-0258)."]
   }
   Checks {
     `base_amount >= 0`
     `tax_amount >= 0`
     `status IN ('recorded', 'verified', 'paid', 'reversed')`
     `coretax_status IN ('not_exported', 'exported', 'uploaded')`
+    `reference_document_type IS NULL OR reference_document_type IN ('CommercialInvoice', 'PaymentProof', 'Contract', 'TaxInvoice', 'Other')`
+    `direction IN ('withheld_by_us', 'withheld_from_us')`
+    `direction = 'withheld_by_us' OR (status <> 'paid' AND coretax_status = 'not_exported')`
+  }
+}
+
+Table tax.tax_payments {
+  id uuid [pk, default: `uuidv7()`]
+  organization_id text [note: "Logical reference to auth.organizations.id. Cross-module FK intentionally omitted. Validated through the Identity module contract."]
+  tax_record_id uuid [not null, note: "The period recap (tax type + period) this payment settles."]
+  amount bigint [not null, note: "IDR minor units paid to the state."]
+  currency_code varchar(3) [not null, default: 'IDR']
+  payment_date date [not null, note: "Business date of the cash/bank movement (Asia/Jakarta)."]
+  reference varchar(100) [not null, note: "NTPN or bank reference of the deposit."]
+  cash_bank_transaction_id uuid [note: "Logical reference to finance.cash_bank_transactions.id. Cross-module FK intentionally omitted. Validated through the Finance module contract."]
+  status text [not null, default: 'posted']
+  reversal_reason text
+  reversed_by text [note: "Logical reference to auth.users.id."]
+  reversed_at bigint
+  created_by text [note: "Logical reference to auth.users.id."]
+  created_at bigint [not null]
+  updated_at bigint [not null]
+  deleted_at bigint
+  Note: "A tax deposit to the state against one period recap (ERP-0259, M10-11, KF-T1). Finance posts the cash/bank movement (source_type tax_payment, source_id = this id) and records the row through the Tax contract in the same transaction. Paid = sum of posted rows of the recap; remaining = net payable (tax_amount + corrections) - paid. Cancelling flips status to reversed with a reason; the cash movement is reversed in the same transaction. Deposits made before ERP-0259 have no row (no backfill)."
+  Indexes {
+    tax_record_id [name: 'tax_payments_tax_record_id_idx']
+    cash_bank_transaction_id [name: 'tax_payments_cash_bank_transaction_id_idx']
+    (organization_id, status) [name: 'tax_payments_org_status_idx']
+  }
+  Checks {
+    `amount > 0`
+    `status IN ('posted', 'reversed')`
+    `status = 'posted' OR char_length(trim(reversal_reason)) > 0`
   }
 }
 
@@ -4269,6 +4308,7 @@ Table tax.code_numberings {
 Ref: tax.records.tax_type_id > tax.taxes.id [delete: restrict]
 Ref: tax.corrections.tax_record_id > tax.records.id [delete: restrict]
 Ref: tax.withholding_tax_records.tax_type_id > tax.taxes.id [delete: restrict]
+Ref: tax.tax_payments.tax_record_id > tax.records.id [delete: restrict]
 
 // ---------------------------------------------------------------------------
 // MODULE: Payment  (schema: payment). All money movement of the ERP: the single

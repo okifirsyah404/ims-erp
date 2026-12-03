@@ -2,12 +2,15 @@ import type { TTx } from '@drizzle/types';
 import { DRIZZLE_TOKEN } from '@di/provider';
 import {
 	taxCorrections,
+	taxPayments,
 	taxRecords,
 	taxes,
 	withholdingTaxRecords,
 	type TTaxCorrectionSelect,
+	type TTaxPaymentSelect,
 	type TTaxRecordSelect,
 	type TTaxSelect,
+	type TWithholdingDirection,
 	type TWithholdingTaxRecordSelect,
 } from '@drizzle/schemas/tax.schema';
 import type { TPaginationResult } from '@ims-erp/common';
@@ -16,10 +19,13 @@ import { and, asc, count, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { inject, injectable } from 'tsyringe';
 import { paginationResult } from '@utils/pagination.util';
 import type {
+	TPayableTaxRecord,
 	TTaxPaginationRequest,
 	TTaxRecordPaginationRequest,
 	TTaxRepository,
 	TTaxTypePatch,
+	TWithholdingPaginationRequest,
+	TWithholdingReferenceFields,
 } from '../contracts/tax.repository.interface';
 
 /**
@@ -363,6 +369,8 @@ export class TaxRepository implements TTaxRepository {
 			taxAmount: number;
 			correctionTotal: number;
 			filingStatus: string;
+			taxCode: string | null;
+			taxKind: string | null;
 		}>
 	> {
 		// Corrections are summed in SQL as bigint, so the totals never pass
@@ -375,9 +383,13 @@ export class TaxRepository implements TTaxRepository {
 				taxableBase: taxRecords.taxableBase,
 				taxAmount: taxRecords.taxAmount,
 				filingStatus: taxRecords.filingStatus,
+				// ERP-0259: the tax type's code and kind decide what a deposit pays.
+				taxCode: taxes.code,
+				taxKind: taxes.taxType,
 				correctionTotal: sql<string>`COALESCE(SUM(${taxCorrections.amount}) FILTER (WHERE ${taxCorrections.deletedAt} IS NULL), 0)`,
 			})
 			.from(taxRecords)
+			.leftJoin(taxes, eq(taxes.id, taxRecords.taxTypeId))
 			.leftJoin(
 				taxCorrections,
 				and(
@@ -400,6 +412,8 @@ export class TaxRepository implements TTaxRepository {
 				taxRecords.taxableBase,
 				taxRecords.taxAmount,
 				taxRecords.filingStatus,
+				taxes.code,
+				taxes.taxType,
 			)
 			.orderBy(asc(taxRecords.code));
 		return rows.map((row) => ({
@@ -411,12 +425,13 @@ export class TaxRepository implements TTaxRepository {
 	}
 
 	async paginateWithholding(
-		request: TTaxPaginationRequest,
+		request: TWithholdingPaginationRequest,
 	): Promise<TPaginationResult<TWithholdingTaxRecordSelect>> {
-		const { organizationId, page, limit } = request;
+		const { organizationId, page, limit, direction } = request;
 		const where = and(
 			eq(withholdingTaxRecords.organizationId, organizationId),
 			isNull(withholdingTaxRecords.deletedAt),
+			direction ? eq(withholdingTaxRecords.direction, direction) : undefined,
 		);
 		const [{ value: total }] = await this.database
 			.select({ value: count() })
@@ -466,7 +481,9 @@ export class TaxRepository implements TTaxRepository {
 			counterpartyTaxId?: string | null;
 			sourceModule?: string | null;
 			sourceId?: string | null;
-		},
+			direction?: TWithholdingDirection;
+			withholdingSlipNumber?: string | null;
+		} & Partial<TWithholdingReferenceFields>,
 		tx?: unknown,
 	): Promise<TWithholdingTaxRecordSelect> {
 		const now = new Date();
@@ -486,6 +503,8 @@ export class TaxRepository implements TTaxRepository {
 					eq(withholdingTaxRecords.organizationId, organizationId),
 					eq(withholdingTaxRecords.periodYear, year),
 					eq(withholdingTaxRecords.periodMonth, month),
+					// ERP-0258: a customer's bukti potong is our credit, not our upload.
+					eq(withholdingTaxRecords.direction, 'withheld_by_us'),
 					sql`${withholdingTaxRecords.status} <> 'reversed'`,
 					isNull(withholdingTaxRecords.deletedAt),
 				),
@@ -548,7 +567,9 @@ export class TaxRepository implements TTaxRepository {
 			transactionDate: string | null;
 			periodYear: number;
 			periodMonth: number;
-		}>,
+			withholdingSlipNumber: string | null;
+		}> &
+			Partial<TWithholdingReferenceFields>,
 	): Promise<TWithholdingTaxRecordSelect | null> {
 		const [row] = await this.database
 			.update(withholdingTaxRecords)
@@ -584,5 +605,174 @@ export class TaxRepository implements TTaxRepository {
 			)
 			.returning();
 		return row ?? null;
+	}
+
+	/* ---------------- tax payments (ERP-0259, M10-11) ---------------- */
+
+	async lockTaxRecordForPayment(organizationId: string, id: string, tx: unknown): Promise<TPayableTaxRecord | null> {
+		const db = tx as TTx;
+		const [record] = await db
+			.select()
+			.from(taxRecords)
+			.where(and(eq(taxRecords.id, id), eq(taxRecords.organizationId, organizationId), isNull(taxRecords.deletedAt)))
+			.limit(1)
+			.for('update');
+		if (!record) return null;
+		const [type] = await db
+			.select({ code: taxes.code, taxType: taxes.taxType })
+			.from(taxes)
+			.where(eq(taxes.id, record.taxTypeId))
+			.limit(1);
+		if (!type) return null;
+		return {
+			id: record.id,
+			code: record.code,
+			periodYear: record.periodYear,
+			periodMonth: record.periodMonth,
+			taxAmount: record.taxAmount,
+			filingStatus: record.filingStatus,
+			taxCode: type.code,
+			taxKind: type.taxType,
+		};
+	}
+
+	async correctionTotal(organizationId: string, taxRecordId: string, tx?: unknown): Promise<number> {
+		const [row] = await ((tx as TTx | undefined) ?? this.database)
+			.select({ total: sql<string>`COALESCE(SUM(${taxCorrections.amount}), 0)` })
+			.from(taxCorrections)
+			.where(
+				and(
+					eq(taxCorrections.organizationId, organizationId),
+					eq(taxCorrections.taxRecordId, taxRecordId),
+					isNull(taxCorrections.deletedAt),
+				),
+			);
+		return Number(row?.total ?? 0);
+	}
+
+	async sumPostedTaxPayments(organizationId: string, taxRecordIds: string[], tx?: unknown): Promise<Map<string, number>> {
+		if (taxRecordIds.length === 0) return new Map();
+		// Summed in SQL as bigint so the totals never pass through floats.
+		const rows = await ((tx as TTx | undefined) ?? this.database)
+			.select({ taxRecordId: taxPayments.taxRecordId, total: sql<string>`SUM(${taxPayments.amount})` })
+			.from(taxPayments)
+			.where(
+				and(
+					eq(taxPayments.organizationId, organizationId),
+					inArray(taxPayments.taxRecordId, taxRecordIds),
+					eq(taxPayments.status, 'posted'),
+					isNull(taxPayments.deletedAt),
+				),
+			)
+			.groupBy(taxPayments.taxRecordId);
+		return new Map(rows.map((row) => [row.taxRecordId, Number(row.total)]));
+	}
+
+	async listTaxPayments(organizationId: string, taxRecordIds: string[]): Promise<TTaxPaymentSelect[]> {
+		if (taxRecordIds.length === 0) return [];
+		return this.database
+			.select()
+			.from(taxPayments)
+			.where(
+				and(
+					eq(taxPayments.organizationId, organizationId),
+					inArray(taxPayments.taxRecordId, taxRecordIds),
+					isNull(taxPayments.deletedAt),
+				),
+			)
+			.orderBy(asc(taxPayments.paymentDate), asc(taxPayments.createdAt));
+	}
+
+	async insertTaxPayment(
+		row: {
+			organizationId: string;
+			taxRecordId: string;
+			amount: number;
+			paymentDate: string;
+			reference: string;
+			createdBy: string;
+		},
+		tx: unknown,
+	): Promise<TTaxPaymentSelect> {
+		const now = new Date();
+		const [created] = await (tx as TTx)
+			.insert(taxPayments)
+			.values({ ...row, status: 'posted', createdAt: now, updatedAt: now })
+			.returning();
+		return created;
+	}
+
+	async setTaxPaymentMovement(organizationId: string, id: string, cashBankTransactionId: string, tx: unknown): Promise<void> {
+		await (tx as TTx)
+			.update(taxPayments)
+			.set({ cashBankTransactionId, updatedAt: new Date() })
+			.where(and(eq(taxPayments.id, id), eq(taxPayments.organizationId, organizationId)));
+	}
+
+	async lockTaxPayment(organizationId: string, id: string, tx: unknown): Promise<TTaxPaymentSelect | null> {
+		const [row] = await (tx as TTx)
+			.select()
+			.from(taxPayments)
+			.where(and(eq(taxPayments.id, id), eq(taxPayments.organizationId, organizationId), isNull(taxPayments.deletedAt)))
+			.limit(1)
+			.for('update');
+		return row ?? null;
+	}
+
+	async markTaxPaymentReversed(
+		organizationId: string,
+		id: string,
+		patch: { reason: string; reversedBy: string; reversedAt: Date },
+		tx: unknown,
+	): Promise<TTaxPaymentSelect | null> {
+		const [row] = await (tx as TTx)
+			.update(taxPayments)
+			.set({
+				status: 'reversed',
+				reversalReason: patch.reason,
+				reversedBy: patch.reversedBy,
+				reversedAt: patch.reversedAt,
+				updatedAt: patch.reversedAt,
+			})
+			.where(
+				and(
+					eq(taxPayments.id, id),
+					eq(taxPayments.organizationId, organizationId),
+					eq(taxPayments.status, 'posted'),
+					isNull(taxPayments.deletedAt),
+				),
+			)
+			.returning();
+		return row ?? null;
+	}
+
+	async moveWithholdingsOfPeriod(
+		organizationId: string,
+		filter: { taxCode: string; periodYear: number; periodMonth: number; fromStatuses: readonly string[]; to: string },
+		tx: unknown,
+	): Promise<number> {
+		const db = tx as TTx;
+		// A rate change is a new `taxes` row with the same code, so rows of one
+		// period may point at different rate rows of that code.
+		const typeIds = db
+			.select({ id: taxes.id })
+			.from(taxes)
+			.where(and(eq(taxes.organizationId, organizationId), eq(taxes.code, filter.taxCode)));
+		const moved = await db
+			.update(withholdingTaxRecords)
+			.set({ status: filter.to, updatedAt: new Date() })
+			.where(
+				and(
+					eq(withholdingTaxRecords.organizationId, organizationId),
+					eq(withholdingTaxRecords.direction, 'withheld_by_us'),
+					eq(withholdingTaxRecords.periodYear, filter.periodYear),
+					eq(withholdingTaxRecords.periodMonth, filter.periodMonth),
+					inArray(withholdingTaxRecords.status, [...filter.fromStatuses]),
+					inArray(withholdingTaxRecords.taxTypeId, typeIds),
+					isNull(withholdingTaxRecords.deletedAt),
+				),
+			)
+			.returning({ id: withholdingTaxRecords.id });
+		return moved.length;
 	}
 }
