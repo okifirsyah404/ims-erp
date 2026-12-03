@@ -4127,3 +4127,36 @@ error, typecheck 8/8 + tsc web-admin). **Belum:** migrasi + seed dua kali
 Docs diperbarui: `peta-kode-oki.md` (no. 30 🔄, file tambahan, skema: ya),
 `skema-database/tax.md`, `docs/plan/` (progress, backlog ERP-0259 + catatan
 ERP-0016, features).
+
+## 2026-12-03 - UAT browser tugas pajak Oki (M10-9, M09-17, M10-11)
+
+Branch `docs/uat-browser-oki-2026-12-03-c` dari `main` (#268, #270, #271,
+#272 sudah masuk). Database dev lokal (atas arahan, tanpa database sekali
+pakai): `bun run drizzle:migrate` memasang erp0257, erp0258, erp0259;
+`bun run drizzle:seed` dua kali, run kedua 0 baris. Hanya web-admin.
+
+- **M10-9** tetap 🔄: Bella membuat dua tagihan HIT (27.500 + PPN 3.025;
+  10.000), Bayar pemasok dengan PPh 23 (saran 750 dari DPP tanpa PPN),
+  Eksekusi → dua Bupot (DPP 27.500/PPh 550 dan 10.000/200, NPWP pemasok,
+  referensi tagihan), satu jurnal PPh 750. Pemotongan manual dengan dokumen
+  referensi Kontrak `SPK/7`, batas 100 karakter, XML Desember jatuh ke
+  PaymentProof bila referensi kosong; teks bantuan id/en. Diperbaiki:
+  **M10-9-F3** kolom Pihak menampilkan `supplier` (kini nama pemasok lewat
+  kontrak supplier) dan **M10-9-F4** tanggal referensi tidak bisa dikosongkan
+  (tombol "Kosongkan referensi"). Tersisa uji impor Coretax dan kolom D12
+  (Bella).
+- **M09-17 + M10-13 ✅**: database dev belum punya pelanggan, jadi Aqim
+  membuat pelanggan orang di CRM lalu seed diulang (demo faktur B-33 dan
+  `SEED-WHT-CRED-001` dibuat, run berikutnya 0). Bella menerbitkan
+  `DEMO/INV/B33/0001`, mencatat pembayaran 9.800.000 + PPh 23 200.000
+  (`BP23-UAT-0001`) → Lunas, jurnal D kas + D 1-1820 / K piutang. Saringan
+  "Dipotong pelanggan" hanya menampilkan bupot pelanggan (nama, lencana, no.
+  bukti potong, tanpa Data Coretax/Tandai terbayar); dialog Ubah mengunci
+  jumlah pajak; teks id/en. Tanpa temuan.
+- **M10-11 ✅**: Rekap November menampilkan PPh 23 terutang 600.000 dengan
+  tombol Setor (PPN draf tanpa Setor). Bella menyetor 250.000 ("Sebagian"),
+  lalu 350.000 (Lunas, pemotongan November Dibayar); membatalkan setoran
+  kedua dengan alasan (mutasi kas dibalik, pemotongan kembali Terverifikasi)
+  dan menyetor ulang. Batas: 600.001 tidak bisa disimpan, API 422; batal dua
+  kali 409; Kas & Bank tidak bisa membatalkan setoran pajak. Teks id/en.
+  Tanpa temuan.

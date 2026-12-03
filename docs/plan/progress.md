@@ -12,6 +12,55 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-03 - browser UAT of Oki's tax tasks (M10-9, M09-17 + M10-13, M10-11)
+
+Branch `docs/uat-browser-oki-2026-12-03-c` from `main` (#268, #270, #271,
+#272 merged). Local dev database by instruction (no throwaway database):
+`cd apps/backend && bun run drizzle:migrate` → "migrations applied
+successfully" (erp0257, erp0258, erp0259); `bun run drizzle:seed` twice →
+run 1 `Withholding samples` completed 3, `Demo suppliers` taxIdsFilled 2,
+`Tax payment demo` inserted 5; run 2 all 0. Web-admin only. One commit per
+task.
+
+- M10-9 (ERP-0257): UAT steps 3, 4, 7, 8 Valid in the browser; steps 1
+  (Coretax test import) and 6 (D12 columns) still wait for Bella. Two
+  bills for HIT paid in one supplier payment with PPh 23 (suggested 750 from
+  DPP without VAT) → two bukti potong (27.500/550, 10.000/200, supplier
+  NPWP, bill reference), one PPh journal 750; manual reference document,
+  100-character limit (PATCH 101 → 400), XML falls back to PaymentProof.
+  Fixed M10-9-F3 (the list showed the raw `supplier` counterparty type:
+  `ExportedSupplierService.findCompanyName`, `TaxService.listWithholding`
+  names supplier rows through the supplier contract, new unit test) and
+  M10-9-F4 (the optional reference date could not be emptied:
+  "Clear reference" button in `withholding-reference-fields.tsx`, locale
+  key `tax:withholding.referenceClear` en/id). Checks: backend
+  `bunx tsc --noEmit` exit 0, `bun test` 2259/0; web-admin
+  `bunx tsc -p tsconfig.app.json --noEmit` exit 0; `packages/locales`
+  `bun test` 114/0; `bunx oxlint` on the changed files 0 errors (two
+  pre-existing fast-refresh warnings). `docs/database/` reviewed and
+  unchanged (no schema change).
+- M09-17 + M10-13 (ERP-0258): all UAT steps Valid, no finding, no code
+  change. The dev database had no customer, so the owner created a person
+  customer in CRM and the seed ran again (invoice demo inserted 2, customer
+  withholding credit demo 1; next run 0). Finance issued
+  `DEMO/INV/B33/0001` and recorded 9.800.000 + PPh 23 200.000 → Paid,
+  journal Dr cash 9.8M + Dr 1-1820 0.2M / Cr receivable 10M; the
+  "Withheld by customers" filter, locked tax amount, help texts id/en and
+  Coretax exclusion (bupot XML without the customer row, PATCH coretax 409)
+  seen in the browser.
+- M10-11 (ERP-0259): all UAT steps Valid, no finding, no code change.
+  Recap 2026-11: PPH23 owed 600.000 with Pay, draft PPN without; deposits
+  250.000 (Partly paid) then 350.000 (Paid, November withholdings Paid);
+  cancelling the second with a reason reversed its cash movement and put the
+  withholdings back to Verified, re-deposit settled again; 600.001 keeps
+  Save disabled and the API answers 422, a second cancel 409; Cash & Bank
+  offers no reverse for a tax deposit; empty-list, help texts id/en; seed
+  October PPN deposit shown as Paid. Seed: tax payment demo 5, then 0.
+
+**Next task:** M10-9 steps 1 and 6 wait for Bella (Coretax test import, D12
+columns); M11-6-O4 and M11-4 step 1 as before; then the lowest open number in
+`peta-kode-oki.md` (No 20a M06-15).
+
 ## 2026-12-03 - Sync with main: ERP-0260 renumbered, tax payments and tax credit routes documented (ERP-0260)
 
 **Scope.** `origin/main` moved by three commits while the OpenAPI branch was open
