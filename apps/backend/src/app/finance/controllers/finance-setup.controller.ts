@@ -56,7 +56,7 @@ export class FinanceSetupController {
 		return domainPlugin({
 			name: 'finance-setup',
 			prefix: '/finance',
-			tags: ['Accounting'],
+			tags: ['Finance'],
 			guards: 'erp',
 		})
 			/* ---------------- cost centres ---------------- */

@@ -31,7 +31,8 @@ export const salesReturnSchema = z
 		cancelledReason: z.string().nullable(),
 		...rowTimestampsShape,
 	})
-	.describe('A sales return');
+	.describe('A sales return')
+	.meta({ id: 'SalesReturn' });
 
 /** `data` rows of `GET /sales/returns` and the base of the detail: the return with its delivery note, order and customer. */
 export const salesReturnRowSchema = salesReturnSchema
@@ -40,7 +41,8 @@ export const salesReturnRowSchema = salesReturnSchema
 		orderCode: z.string(),
 		customerName: z.string(),
 	})
-	.describe('A sales return as listed');
+	.describe('A sales return as listed')
+	.meta({ id: 'SalesReturnRow' });
 
 /** One line of a sales return. */
 export const salesReturnItemSchema = z
@@ -64,7 +66,8 @@ export const salesReturnItemSchema = z
 		sortOrder: z.number().int(),
 		...rowTimestampsShape,
 	})
-	.describe('A sales return line');
+	.describe('A sales return line')
+	.meta({ id: 'SalesReturnLine' });
 
 /** `data` of `GET /sales/returns/:id`. */
 export const salesReturnDetailSchema = salesReturnRowSchema
@@ -78,7 +81,8 @@ export const salesReturnDetailSchema = salesReturnRowSchema
 			})
 			.nullable(),
 	})
-	.describe('A sales return with its lines');
+	.describe('A sales return with its lines')
+	.meta({ id: 'SalesReturnDetail' });
 
 /** `data` rows of `GET /sales/returns/returnable-deliveries`. */
 export const returnableDeliverySchema = z

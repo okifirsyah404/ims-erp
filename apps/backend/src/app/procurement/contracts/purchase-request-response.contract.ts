@@ -44,7 +44,8 @@ export const purchaseRequestViewSchema = z
 		updatedAt: docTimestamp(),
 		deletedAt: docTimestamp('Set when the request is soft-deleted').nullable(),
 	})
-	.describe('A purchase request');
+	.describe('A purchase request')
+	.meta({ id: 'ProcurementPurchaseRequest' });
 
 /** One line of a purchase request (a row of `procurement.purchase_request_items`). */
 const purchaseRequestItemShape = {
@@ -70,16 +71,19 @@ export const purchaseRequestDetailSchema = purchaseRequestViewSchema
 	.extend({
 		lines: z
 			.array(
-				z.object({
-					...purchaseRequestItemShape,
-					purchaseOrderId: docId('The live purchase order ordering this line').nullable(),
-					purchaseOrderCode: z.string().nullable().describe('Number of that purchase order'),
-					purchaseOrderStatus: z.enum(PURCHASE_ORDER_STATUSES).nullable().describe('Status of that purchase order'),
-				}),
+				z
+					.object({
+						...purchaseRequestItemShape,
+						purchaseOrderId: docId('The live purchase order ordering this line').nullable(),
+						purchaseOrderCode: z.string().nullable().describe('Number of that purchase order'),
+						purchaseOrderStatus: z.enum(PURCHASE_ORDER_STATUSES).nullable().describe('Status of that purchase order'),
+					})
+					.meta({ id: 'ProcurementPurchaseRequestDetailLine' }),
 			)
 			.describe('Lines in order, each with the purchase order that orders it, if any'),
 	})
-	.describe('A purchase request with its lines');
+	.describe('A purchase request with its lines')
+	.meta({ id: 'ProcurementPurchaseRequestDetail' });
 
 /** `data` of `GET /procurement/purchase-requests/items`: an item a requester may ask for. */
 export const requestableItemSchema = z
@@ -103,4 +107,5 @@ export const openRequestLineSchema = z
 		neededBy: docDate('Date the goods are needed by').nullable(),
 		requestedByName: z.string().nullable(),
 	})
-	.describe('An approved purchase request line that no live purchase order orders yet, with its request');
+	.describe('An approved purchase request line that no live purchase order orders yet, with its request')
+	.meta({ id: 'ProcurementOpenRequestLine' });

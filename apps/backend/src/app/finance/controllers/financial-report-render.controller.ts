@@ -28,7 +28,7 @@ const renderQuerySchema = z.object({
 export class FinancialReportRenderController {
 	static plugin(prefix = '/finance/public/v1/render/reports') {
 		const service = container.resolve(FINANCIAL_REPORT_EXPORT_SERVICE_TOKEN);
-		return domainPlugin({ name: `financial-report-render:${prefix}`, prefix, tags: ['Accounting'] }).get(
+		return domainPlugin({ name: `financial-report-render:${prefix}`, prefix, tags: ['Finance'] }).get(
 			'/:kind',
 			async ({ params, query }) => {
 				const { kind } = z.object({ kind: z.enum(FINANCIAL_REPORT_KINDS) }).parse(params);

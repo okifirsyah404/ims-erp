@@ -31,7 +31,7 @@ export class WarrantyController {
 		const permissions = container.resolve<IPermissionResolver>(PERMISSION_RESOLVER_TOKEN);
 		const projectId = (params: unknown) => warrantyProjectParamSchema.parse(params).projectId;
 
-		return domainPlugin({ name: 'project-warranties', prefix: '/warranties', tags: ['Project'], guards: 'erp' })
+		return domainPlugin({ name: 'project-warranties', prefix: '/warranties', tags: ['Projects'], guards: 'erp' })
 			.get('', async ({ query, erp }) => okPaginated(await service.list(await projectContextFor(permissions, erp), warrantyListQuerySchema.parse(query))), {
 				erp: { permission: ['project:read'] },
 				detail: routeDoc({

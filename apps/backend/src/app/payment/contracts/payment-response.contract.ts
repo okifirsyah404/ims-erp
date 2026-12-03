@@ -67,12 +67,14 @@ export const paymentViewSchema = z
 		updatedAt: docTimestamp(),
 		deletedAt: docTimestamp('Set when the payment is soft-deleted').nullable(),
 	})
-	.describe('A payment document of the single payment ledger');
+	.describe('A payment document of the single payment ledger')
+	.meta({ id: 'PaymentView' });
 
 /** `data` of the checkout routes: a gateway payment without the raw provider event. */
 export const checkoutViewSchema = paymentViewSchema
 	.omit({ lastEvent: true, deletedAt: true })
-	.describe('An online payment checkout of an invoice');
+	.describe('An online payment checkout of an invoice')
+	.meta({ id: 'PaymentCheckoutView' });
 
 /** `data` of `GET /payments/checkouts/status`. */
 export const checkoutStatusSchema = z.object({
@@ -101,4 +103,5 @@ export const gatewayViewSchema = z
 		hasSecret: z.boolean().describe('Whether an API secret is loaded; the secret itself is never returned'),
 		hasWebhookToken: z.boolean().describe('Whether a webhook verification token is loaded; never returned'),
 	})
-	.describe('A payment gateway configuration; secrets are write-only');
+	.describe('A payment gateway configuration; secrets are write-only')
+	.meta({ id: 'GatewayView' });

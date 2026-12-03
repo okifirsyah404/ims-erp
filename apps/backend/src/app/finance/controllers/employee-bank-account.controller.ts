@@ -47,7 +47,7 @@ export class EmployeeBankAccountController {
 		});
 		const id = (params: unknown) => employeeBankAccountIdParamSchema.parse(params).id;
 
-		return domainPlugin({ name: 'finance-employee-bank-accounts', prefix: '/finance/employee-bank-accounts', tags: ['Accounting'], guards: 'erp' })
+		return domainPlugin({ name: 'finance-employee-bank-accounts', prefix: '/finance/employee-bank-accounts', tags: ['Finance'], guards: 'erp' })
 			.get('', async ({ query, erp }) => ok(await service.list(await context(erp), employeeBankAccountListQuerySchema.parse(query).employeeId)), {
 				erp: { permission: ['payroll:read'] },
 				detail: routeDoc({

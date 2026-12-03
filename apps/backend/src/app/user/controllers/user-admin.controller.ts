@@ -96,7 +96,7 @@ export class UserAdminController {
 		return domainPlugin({
 			name: 'user-management-admin',
 			prefix: '/admin',
-			tags: ['User Management'],
+			tags: ['Users'],
 			guards: 'erp',
 		})
 			.onError({ as: 'local' }, (ctx) => {

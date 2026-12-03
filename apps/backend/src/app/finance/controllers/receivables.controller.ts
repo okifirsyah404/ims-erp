@@ -139,7 +139,7 @@ export class ReceivablesController {
 		const taxLedger = container.resolve<TaxLedgerService>(TAX_LEDGER_SERVICE_TOKEN);
 		const ctxOf = (erp: ErpContext) => ({ organizationId: erp.organizationId, actorUserId: erp.session.user.id });
 
-		return domainPlugin({ name: 'finance-receivables', prefix: '/finance', tags: ['Accounting'], guards: 'erp' })
+		return domainPlugin({ name: 'finance-receivables', prefix: '/finance', tags: ['Finance'], guards: 'erp' })
 			/* ---------------- credit memos ---------------- */
 			.get(
 				'/credit-memos',

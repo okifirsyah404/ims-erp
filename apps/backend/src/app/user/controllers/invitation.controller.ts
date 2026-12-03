@@ -134,7 +134,7 @@ export class InvitationController {
 		return domainPlugin({
 			name: 'user-management-invitations',
 			prefix: '/admin/invitations',
-			tags: ['User Management'],
+			tags: ['Users'],
 			guards: 'erp',
 		}).onError({ as: 'local' }, (ctx) => {
 			const { error, set } = ctx;
@@ -352,7 +352,7 @@ export class InvitationClaimController {
 		return domainPlugin({
 			name: 'invitation-claim',
 			prefix: '/invitations',
-			tags: ['Invitations'],
+			tags: ['Users'],
 		})
 			.post(
 				'/claim/:token',

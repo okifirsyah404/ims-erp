@@ -35,7 +35,8 @@ export const deliveryNoteRowSchema = z
 		customerId: z.string().nullable(),
 		customerName: z.string().describe('Customer name from the order snapshot'),
 	})
-	.describe('A delivery note');
+	.describe('A delivery note')
+	.meta({ id: 'SalesDeliveryNote' });
 
 /** One line of a delivery note. */
 export const deliveryNoteItemSchema = z
@@ -56,7 +57,8 @@ export const deliveryNoteItemSchema = z
 		sortOrder: z.number().int(),
 		...rowTimestampsShape,
 	})
-	.describe('A delivery note line');
+	.describe('A delivery note line')
+	.meta({ id: 'SalesDeliveryNoteLine' });
 
 /** `data` of the delivery note detail and action routes. */
 export const deliveryNoteDetailSchema = deliveryNoteRowSchema
@@ -65,7 +67,8 @@ export const deliveryNoteDetailSchema = deliveryNoteRowSchema
 		warehouse: z.object({ code: z.string(), name: z.string() }).nullable().describe('The warehouse goods ship from'),
 		bin: z.object({ code: z.string(), name: z.string().nullable() }).nullable().describe('The storage inside it'),
 	})
-	.describe('A delivery note with its lines');
+	.describe('A delivery note with its lines')
+	.meta({ id: 'SalesDeliveryNoteDetail' });
 
 /** `data` rows of `GET /sales/delivery-notes/warehouses`. */
 export const shippingWarehouseSchema = z

@@ -8,7 +8,7 @@ export class ProjectCodeNumberingController {
 		return codeNumberingController({
 			name: 'project-code-numbering',
 			prefix: '/projects',
-			tag: 'Project',
+			tag: 'Projects',
 			service: container.resolve(PROJECT_NUMBERING_SERVICE_TOKEN),
 		});
 	}

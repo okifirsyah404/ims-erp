@@ -50,7 +50,7 @@ export class ExpenseController {
 		return domainPlugin({
 			name: 'expense-claims',
 			prefix: '/finance',
-			tags: ['Accounting'],
+			tags: ['Finance'],
 			guards: 'erp',
 		})
 			.get(

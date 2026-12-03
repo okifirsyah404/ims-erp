@@ -44,7 +44,8 @@ export const purchaseReturnViewSchema = z
 		updatedAt: docTimestamp(),
 		deletedAt: docTimestamp().nullable(),
 	})
-	.describe('A purchase return');
+	.describe('A purchase return')
+	.meta({ id: 'ProcurementPurchaseReturnHeader' });
 
 /** `data` of the list and of `GET /procurement/purchase-returns/:id`: a return with its receipt, PO and supplier. */
 export const purchaseReturnRowSchema = purchaseReturnViewSchema
@@ -54,7 +55,8 @@ export const purchaseReturnRowSchema = purchaseReturnViewSchema
 		purchaseOrderCode: z.string().nullable().describe('Number of the purchase order'),
 		supplierName: z.string(),
 	})
-	.describe('A purchase return with its goods receipt, purchase order and supplier');
+	.describe('A purchase return with its goods receipt, purchase order and supplier')
+	.meta({ id: 'ProcurementPurchaseReturn' });
 
 /** One returned line (a row of `procurement.purchase_return_items`). */
 export const purchaseReturnItemSchema = z
@@ -77,7 +79,8 @@ export const purchaseReturnItemSchema = z
 		updatedAt: docTimestamp(),
 		deletedAt: docTimestamp().nullable(),
 	})
-	.describe('A purchase return line');
+	.describe('A purchase return line')
+	.meta({ id: 'ProcurementPurchaseReturnItem' });
 
 /** `data` of `GET /procurement/purchase-returns/:id`. */
 export const purchaseReturnDetailSchema = purchaseReturnRowSchema
@@ -86,7 +89,8 @@ export const purchaseReturnDetailSchema = purchaseReturnRowSchema
 		warehouse: z.object({ code: z.string(), name: z.string() }).nullable().describe('Warehouse the goods leave from'),
 		bin: z.object({ code: z.string(), name: z.string().nullable() }).nullable().describe('Storage the goods leave from'),
 	})
-	.describe('A purchase return with its lines, warehouse and storage');
+	.describe('A purchase return with its lines, warehouse and storage')
+	.meta({ id: 'ProcurementPurchaseReturnDetail' });
 
 /** `data` of `GET /procurement/purchase-returns/returnable-receipts`. */
 export const returnableReceiptSchema = z

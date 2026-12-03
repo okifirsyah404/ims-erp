@@ -33,14 +33,14 @@ export const taxTypeRowSchema = z.object({
 	createdAt: docTimestamp(),
 	updatedAt: docTimestamp(),
 	deletedAt: docTimestamp('Set when the row is soft-deleted').nullable(),
-});
+}).meta({ id: 'TaxRate' });
 
 /** A rate row as the list returns it: the row plus its lock flag. */
 export const taxTypeViewSchema = taxTypeRowSchema.extend({
 	inUse: z
 		.boolean()
 		.describe('True when the rate is locked: already in force (start date reached) or referenced by a record, withholding, receipt or payment'),
-});
+}).meta({ id: 'TaxRateView' });
 
 /** A period working paper (`tax.records`). */
 export const taxRecordSchema = z.object({
@@ -60,7 +60,7 @@ export const taxRecordSchema = z.object({
 	createdAt: docTimestamp(),
 	updatedAt: docTimestamp(),
 	deletedAt: docTimestamp('Set when the paper is soft-deleted').nullable(),
-});
+}).meta({ id: 'TaxRecord' });
 
 /** A signed correction against a working paper (`tax.corrections`). */
 export const taxCorrectionSchema = z.object({
@@ -75,7 +75,7 @@ export const taxCorrectionSchema = z.object({
 	createdAt: docTimestamp(),
 	updatedAt: docTimestamp(),
 	deletedAt: docTimestamp('Set when the correction is soft-deleted').nullable(),
-});
+}).meta({ id: 'TaxCorrection' });
 
 /** A withholding (PPh) row (`tax.withholding_tax_records`). */
 export const withholdingSchema = z.object({
@@ -101,7 +101,7 @@ export const withholdingSchema = z.object({
 	createdAt: docTimestamp(),
 	updatedAt: docTimestamp(),
 	deletedAt: docTimestamp('Set when the row is soft-deleted').nullable(),
-});
+}).meta({ id: 'TaxWithholding' });
 
 /** `data` of the rate preview. */
 export const taxPreviewResultSchema = z.object({
@@ -120,7 +120,7 @@ export const taxRecapLineSchema = z.object({
 	correctionTotal: docMoney('Sum of the corrections of the paper'),
 	netPayable: docMoney('`taxAmount` + `correctionTotal`'),
 	filingStatus: docEnum(TAX_RECORD_STATUSES, 'Status of the working paper'),
-});
+}).meta({ id: 'TaxRecapLine' });
 
 /** `data` of the period recap. */
 export const taxRecapSchema = z.object({

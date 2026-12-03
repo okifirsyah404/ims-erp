@@ -25,4 +25,5 @@ export const purchaseTermTemplateViewSchema = z
 		updatedAt: docTimestamp(),
 		deletedAt: docTimestamp().nullable(),
 	})
-	.describe('A purchase term template');
+	.describe('A purchase term template')
+	.meta({ id: 'ProcurementPurchaseTermTemplate' });

@@ -31,7 +31,8 @@ export const goodsReceiptRowSchema = z
 		purchaseOrderCode: z.string().nullable().describe('Number of the purchase order'),
 		supplierName: z.string().describe('Supplier name on the purchase order'),
 	})
-	.describe('A goods receipt');
+	.describe('A goods receipt')
+	.meta({ id: 'ProcurementGoodsReceipt' });
 
 /** One received line (a row of `procurement.goods_receipt_items`). */
 export const goodsReceiptItemSchema = z
@@ -51,7 +52,8 @@ export const goodsReceiptItemSchema = z
 		updatedAt: docTimestamp(),
 		deletedAt: docTimestamp().nullable(),
 	})
-	.describe('A goods receipt line');
+	.describe('A goods receipt line')
+	.meta({ id: 'ProcurementGoodsReceiptItem' });
 
 /** `data` of `GET /procurement/goods-receipts/:id` and `POST /procurement/goods-receipts`. */
 export const goodsReceiptDetailSchema = goodsReceiptRowSchema
@@ -66,7 +68,8 @@ export const goodsReceiptDetailSchema = goodsReceiptRowSchema
 			.nullable()
 			.describe('Storage received into, when one was chosen'),
 	})
-	.describe('A goods receipt with its lines, warehouse and storage');
+	.describe('A goods receipt with its lines, warehouse and storage')
+	.meta({ id: 'ProcurementGoodsReceiptDetail' });
 
 /** `data` of `GET /procurement/goods-receipts/warehouses`. */
 export const receivingWarehouseSchema = z

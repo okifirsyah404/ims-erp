@@ -161,7 +161,7 @@ export class LedgerController {
 		return domainPlugin({
 			name: 'ledger',
 			prefix: '/finance',
-			tags: ['Accounting'],
+			tags: ['Finance'],
 			guards: 'erp',
 		})
 			/* ---------------- chart of accounts ---------------- */

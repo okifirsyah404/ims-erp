@@ -48,7 +48,8 @@ export const quotationSchema = z
 		lostNote: z.string().nullable(),
 		...rowTimestampsShape,
 	})
-	.describe('A quotation (SPH)');
+	.describe('A quotation (SPH)')
+	.meta({ id: 'SalesQuotation' });
 
 /** `data` rows of `GET /sales/quotations`: the quotation with its validity. */
 export const quotationViewSchema = quotationSchema
@@ -56,7 +57,8 @@ export const quotationViewSchema = quotationSchema
 		expiresAt: z.number().nullable().describe('Unix milliseconds of 23:59:59.999 WIB on `validUntil`; null = open-ended'),
 		expired: z.boolean().describe('Past `expiresAt` while still open (informational, not a status)'),
 	})
-	.describe('A quotation as listed, with its validity');
+	.describe('A quotation as listed, with its validity')
+	.meta({ id: 'SalesQuotationView' });
 
 /** One priced line of a quotation. */
 export const quotationItemSchema = z
@@ -77,7 +79,8 @@ export const quotationItemSchema = z
 		...rowTimestampsShape,
 		imageUrl: z.string().nullable().describe('Short-lived URL of the line photo'),
 	})
-	.describe('A quotation line');
+	.describe('A quotation line')
+	.meta({ id: 'SalesQuotationLine' });
 
 /** `data` of `GET /sales/quotations/:id`. */
 export const quotationDetailSchema = quotationViewSchema
@@ -103,7 +106,8 @@ export const quotationDetailSchema = quotationViewSchema
 			.nullable()
 			.describe('The live sales order of a Deal (`won`) SPH'),
 	})
-	.describe('A quotation with its lines, revisions and status history');
+	.describe('A quotation with its lines, revisions and status history')
+	.meta({ id: 'SalesQuotationDetail' });
 
 /** `data` of `GET /sales/quotations/vat-rate`. */
 export const quotationVatRateSchema = z.object({

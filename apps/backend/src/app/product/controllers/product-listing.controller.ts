@@ -30,7 +30,7 @@ export class ProductListingController {
 		return domainPlugin({
 			name: 'product-listings',
 			prefix: '/product-listings',
-			tags: ['Catalog'],
+			tags: ['Product'],
 			guards: 'erp',
 		})
 			.get('', async () => ok(await service.listListings()), {

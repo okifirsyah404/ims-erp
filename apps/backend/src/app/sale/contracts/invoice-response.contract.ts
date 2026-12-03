@@ -48,7 +48,8 @@ export const invoiceSchema = z
 		voidReason: z.string().nullable(),
 		...rowTimestampsShape,
 	})
-	.describe('A sales invoice');
+	.describe('A sales invoice')
+	.meta({ id: 'SalesInvoice' });
 
 /** One line of an invoice. */
 export const invoiceItemSchema = z
@@ -69,7 +70,8 @@ export const invoiceItemSchema = z
 		servicePeriodEnd: docDate().nullable(),
 		...rowTimestampsShape,
 	})
-	.describe('An invoice line');
+	.describe('An invoice line')
+	.meta({ id: 'SalesInvoiceLine' });
 
 /** `data` of the receipt write routes: one row of `sale.receipts` (kwitansi). */
 export const receiptSchema = z
@@ -96,7 +98,8 @@ export const receiptSchema = z
 		reversalReason: z.string().nullable(),
 		...rowTimestampsShape,
 	})
-	.describe('A receipt (kwitansi)');
+	.describe('A receipt (kwitansi)')
+	.meta({ id: 'SalesReceipt' });
 
 /** `data` rows of `GET /sales/receipts`: the receipt with its invoice and customer. */
 export const receiptRowSchema = receiptSchema
@@ -104,7 +107,8 @@ export const receiptRowSchema = receiptSchema
 		invoiceCode: z.string().nullable(),
 		customerName: z.string(),
 	})
-	.describe('A receipt as listed');
+	.describe('A receipt as listed')
+	.meta({ id: 'SalesReceiptRow' });
 
 /** A receipt as the invoice page shows it. */
 export const receiptViewSchema = receiptSchema
@@ -122,7 +126,8 @@ export const receiptViewSchema = receiptSchema
 		reversalReason: true,
 		invoiceId: true,
 	})
-	.describe('A receipt of the invoice');
+	.describe('A receipt of the invoice')
+	.meta({ id: 'SalesReceiptView' });
 
 /** One printed term of the order's payment schedule. */
 export const scheduleRowSchema = z
@@ -141,7 +146,8 @@ export const scheduleRowSchema = z
 			}),
 		),
 	})
-	.describe('One billing term of the order and its posted payments');
+	.describe('One billing term of the order and its posted payments')
+	.meta({ id: 'SalesInvoiceScheduleRow' });
 
 /** `data` of `GET /sales/invoices/:id`: the invoice page and print. */
 export const invoiceDetailSchema = invoiceSchema
@@ -165,7 +171,8 @@ export const invoiceDetailSchema = invoiceSchema
 			.describe('The billed sales order; null for a free invoice'),
 		items: z.array(invoiceItemSchema),
 	})
-	.describe('An invoice with its lines, receipts, order and billing schedule');
+	.describe('An invoice with its lines, receipts, order and billing schedule')
+	.meta({ id: 'SalesInvoiceDetail' });
 
 /** `data` of `GET /sales/invoices/orders/:orderId/summary`. */
 export const billingSummarySchema = z

@@ -27,7 +27,7 @@ export class InvoiceRenderController {
 	 */
 	static plugin(prefix = '/sales/public/v1/render/invoices') {
 		const service = container.resolve(INVOICE_DELIVERY_SERVICE_TOKEN);
-		return domainPlugin({ name: `invoice-render:${prefix}`, prefix, tags: ['Sale'] }).get(
+		return domainPlugin({ name: `invoice-render:${prefix}`, prefix, tags: ['Sales'] }).get(
 			'/:id',
 			async ({ params, query }) => {
 				const { id } = z.object({ id: z.uuid() }).parse(params);

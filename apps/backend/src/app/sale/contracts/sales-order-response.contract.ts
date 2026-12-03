@@ -38,7 +38,8 @@ export const salesOrderSchema = z
 		cancellationReason: z.string().nullable(),
 		...rowTimestampsShape,
 	})
-	.describe('A sales order');
+	.describe('A sales order')
+	.meta({ id: 'SalesOrder' });
 
 /** One line of a sales order. */
 export const salesOrderItemSchema = z
@@ -60,7 +61,8 @@ export const salesOrderItemSchema = z
 		sortOrder: z.number().int(),
 		...rowTimestampsShape,
 	})
-	.describe('A sales order line');
+	.describe('A sales order line')
+	.meta({ id: 'SalesOrderLine' });
 
 /** `data` of `GET /sales/orders/:id`. */
 export const salesOrderDetailSchema = salesOrderSchema
@@ -69,4 +71,5 @@ export const salesOrderDetailSchema = salesOrderSchema
 		history: z.array(z.object({ orderId: docId(), ...statusHistoryShape })).describe('Status changes, oldest first'),
 		salesPerson: personSchema.nullable(),
 	})
-	.describe('A sales order with its lines and status history');
+	.describe('A sales order with its lines and status history')
+	.meta({ id: 'SalesOrderDetail' });

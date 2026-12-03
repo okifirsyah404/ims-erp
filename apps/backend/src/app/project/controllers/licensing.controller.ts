@@ -78,7 +78,7 @@ export class LicensingController {
 		};
 		const id = (params: unknown) => idParamSchema.parse(params).id;
 
-		return domainPlugin({ name: 'project-licenses', prefix: '/projects/licenses', tags: ['Project'], guards: 'erp' })
+		return domainPlugin({ name: 'project-licenses', prefix: '/projects/licenses', tags: ['Projects'], guards: 'erp' })
 			.get(
 				'/applications',
 				async ({ query }) => ok(await service.listApplications(applicationListQuerySchema.parse(query).includeRetired)),

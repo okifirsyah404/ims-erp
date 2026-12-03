@@ -65,7 +65,7 @@ export class LeadController {
 		};
 		const id = (params: unknown) => leadIdParamSchema.parse(params).id;
 
-		return domainPlugin({ name: 'project-leads', prefix: '/projects/leads', tags: ['Project'], guards: 'erp' })
+		return domainPlugin({ name: 'project-leads', prefix: '/projects/leads', tags: ['Projects'], guards: 'erp' })
 			.get(
 				'',
 				async ({ query, erp }) => okPaginated(await service.list(await context(erp), leadListQuerySchema.parse(query))),

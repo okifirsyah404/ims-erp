@@ -218,7 +218,7 @@ export class FinanceOperationsController {
 		return domainPlugin({
 			name: 'finance-operations',
 			prefix: '/finance',
-			tags: ['Accounting'],
+			tags: ['Finance'],
 			guards: 'erp',
 		})
 			.post(

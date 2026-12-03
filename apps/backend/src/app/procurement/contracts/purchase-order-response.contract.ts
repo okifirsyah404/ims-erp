@@ -78,7 +78,8 @@ export const purchaseOrderViewSchema = z
 		updatedAt: docTimestamp(),
 		deletedAt: docTimestamp('Set when the order is soft-deleted').nullable(),
 	})
-	.describe('A purchase order');
+	.describe('A purchase order')
+	.meta({ id: 'ProcurementPurchaseOrder' });
 
 /** One line of a purchase order (a row of `procurement.purchase_order_items`) with its request. */
 export const purchaseOrderItemSchema = z
@@ -102,7 +103,8 @@ export const purchaseOrderItemSchema = z
 		purchaseRequestId: docId('Purchase request that line belongs to').nullable(),
 		purchaseRequestCode: z.string().nullable().describe('Number of that purchase request'),
 	})
-	.describe('A purchase order line');
+	.describe('A purchase order line')
+	.meta({ id: 'ProcurementPurchaseOrderItem' });
 
 /** `data` of `GET /procurement/purchase-orders/:id`. */
 export const purchaseOrderDetailSchema = purchaseOrderViewSchema
@@ -119,7 +121,8 @@ export const purchaseOrderDetailSchema = purchaseOrderViewSchema
 			.nullable()
 			.describe('Letterhead the order prints with (its own, else the default); null prints the generated header'),
 	})
-	.describe('A purchase order with its lines');
+	.describe('A purchase order with its lines')
+	.meta({ id: 'ProcurementPurchaseOrderDetail' });
 
 /** `data` of `GET /procurement/purchase-orders/last-prices`. */
 export const lastPurchasePriceSchema = z

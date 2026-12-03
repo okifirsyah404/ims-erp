@@ -33,7 +33,8 @@ export const customerSnapshotSchema = z
 		addressLine: z.string().nullable(),
 		postalCode: z.string().nullable(),
 	})
-	.describe('Customer data frozen onto the document');
+	.describe('Customer data frozen onto the document')
+	.meta({ id: 'SalesCustomerSnapshot' });
 
 /** The planned billing schedule of a quotation or order. */
 export const paymentScheduleSchema = z
@@ -43,13 +44,16 @@ export const paymentScheduleSchema = z
 			percentBps: z.number().int().describe('Share of the tax base in basis points (3000 = 30%); the terms add up to 10000'),
 		}),
 	)
-	.describe('Planned billing terms');
+	.describe('Planned billing terms')
+	.meta({ id: 'SalesPaymentSchedule' });
 
 /** A user shown by name on a document. */
-export const personSchema = z.object({
-	userId: docUserId(),
-	name: z.string(),
-});
+export const personSchema = z
+	.object({
+		userId: docUserId(),
+		name: z.string(),
+	})
+	.meta({ id: 'SalesPerson' });
 
 /** A public PDF link of a sales document (`POST …/share-link`). */
 export const pdfLinkSchema = z
