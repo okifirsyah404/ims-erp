@@ -4176,14 +4176,17 @@ Table tax.withholding_tax_records {
   reference_document_type varchar(32) [note: "Coretax reference document kind of the bukti potong (ERP-0257, M10-9): CommercialInvoice, PaymentProof, Contract, TaxInvoice or Other. Null exports as PaymentProof."]
   reference_document_number varchar(100) [note: "Reference document number (ERP-0257): the supplier invoice number of the bill, or the bill code when the supplier number is empty. Null exports the record code."]
   reference_document_date date [note: "Reference document date (ERP-0257): the bill date for a supplier payment. Null exports the transaction date."]
+  direction text [not null, default: 'withheld_by_us', note: "Who withheld (ERP-0258, M09-17/M10-13): withheld_by_us = we withheld from a supplier and issue the bukti potong (Coretax export, we pay it to the state); withheld_from_us = a customer withheld PPh 23 from our service income on a receipt (source_module = sale, source_id = sale.receipts.id), its bukti potong is our tax credit (PPh 23 Dibayar Dimuka 1-1820) and never goes to the Coretax export."]
   created_at bigint [not null]
   updated_at bigint [not null]
   deleted_at bigint
-  Note: "Withholding tax collected on a payment (was accounting.withholding_tax_records). Since ERP-0140 a supplier payment with PPh creates its rows (source_module = payment); since ERP-0257 (M10-9) one row per allocated bill, base_amount = the allocated DPP without VAT, counterparty_tax_id from the supplier."
+  Note: "Withholding tax collected on a payment (was accounting.withholding_tax_records). Since ERP-0140 a supplier payment with PPh creates its rows (source_module = payment); since ERP-0257 (M10-9) one row per allocated bill, base_amount = the allocated DPP without VAT, counterparty_tax_id from the supplier. Since ERP-0258 (M09-17/M10-13) a sale receipt with customer-withheld PPh 23 creates one withheld_from_us row (counterparty_type = customer, counterparty_id = the customer id, base_amount = withheld amount / rate in force); status recorded -> verified -> reversed, never paid."
   Indexes {
     (organization_id, code) [unique, name: 'withholding_tax_records_org_code_uq']
     tax_type_id [name: 'withholding_tax_records_tax_type_id_idx']
     (counterparty_type, counterparty_id) [name: 'withholding_tax_records_counterparty_idx']
+    (organization_id, direction) [name: 'withholding_tax_records_direction_idx']
+    (organization_id, source_module, source_id) [unique, name: 'withholding_tax_records_credit_source_uq', note: "WHERE direction = 'withheld_from_us' AND deleted_at IS NULL. One customer bukti potong per receipt (ERP-0258)."]
   }
   Checks {
     `base_amount >= 0`
@@ -4191,6 +4194,8 @@ Table tax.withholding_tax_records {
     `status IN ('recorded', 'verified', 'paid', 'reversed')`
     `coretax_status IN ('not_exported', 'exported', 'uploaded')`
     `reference_document_type IS NULL OR reference_document_type IN ('CommercialInvoice', 'PaymentProof', 'Contract', 'TaxInvoice', 'Other')`
+    `direction IN ('withheld_by_us', 'withheld_from_us')`
+    `direction = 'withheld_by_us' OR (status <> 'paid' AND coretax_status = 'not_exported')`
   }
 }
 

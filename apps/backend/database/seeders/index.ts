@@ -15,7 +15,7 @@ import { seedWarehouseManagers } from './seed/warehouse-managers.seeder';
 import { seedBorrowingDemo } from './seed/borrowing-demo.seeder';
 import { seedFinance } from './seed/finance.seeder';
 import { seedChartOfAccounts } from './seed/chart-of-accounts.seeder';
-import { seedTax } from './seed/tax.seeder';
+import { seedCustomerWithholdingCredits, seedTax } from './seed/tax.seeder';
 import { SEED_ORGANIZATION_SLUG, seedOrganization } from './seed/organization.seeder';
 import { seedOrganizationMembers } from './seed/organization-members.seeder';
 import { seedOrganizationRoles } from './seed/organization-roles.seeder';
@@ -150,6 +150,8 @@ export async function runSeeders(): Promise<void> {
 	await seedPortalMenuDemo();
 	// B-42: one draft invoice without a sales order (dev only, needs an active customer).
 	await seedInvoiceDemo();
+	// ERP-0258: after the invoice demo, the customer bukti potong demo + backfill.
+	await seedCustomerWithholdingCredits();
 	// PH-SPH: a sent quotation past its valid-until date (dev only).
 	await seedQuotationValidityDemo();
 	// B-14: one active license contract over a leap day (dev only, needs an active customer).

@@ -55,6 +55,8 @@ belum Valid semua) · ✅ Selesai (sudah di `main` dan UAT Valid semua) ·
 Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 2026-11-29 dari riwayat merge dan file `uat/`.
 
+**Ringkasan 2026-12-03 (M09-17 + M10-13 dikerjakan):** no. 29 ⬜ → 🔄 (`feat/erp-0258-m09-17-pph23-kredit-pajak`, ERP-0258, bertumpuk di atas #268): bupot PPh 23 yang dipotong pelanggan di kwitansi tercatat di `tax` sebagai kredit pajak (`direction = withheld_from_us`), saringan arah + kolom pelanggan di Pemotongan, tidak ikut Coretax dan tidak pernah terbayar. Migrasi di-generate tanpa database; tanpa UAT browser (atas arahan). Hitungan lain tidak dihitung ulang di ringkasan ini.
+
 **Ringkasan 2026-12-02 (M10-9 dikerjakan):** M10-9 ⬜ → 🔄 (`feat/erp-0257-m10-9-coretax-bupot`, ERP-0257): XML Bupot mengikuti templat BPPU DJP, satu Bupot per tagihan dengan DPP tanpa PPN dan NPWP pemasok, dokumen referensi (3 kolom baru), nominal XML rupiah bulat (D14). Uji impor Coretax dan kolom D12 menunggu Bella; migrasi/seed menunggu database lokal; tanpa UAT browser (atas arahan). Hitungan lain tidak dihitung ulang di ringkasan ini.
 
 **Ringkasan 2026-12-02 (PH-PINJAM):** ✅ 26 dari 50 · 🧪 1 · 🔄 6 · ⬜ 16 · ❌ 1. PH-PINJAM selesai (ERP-0242: serah setelah disetujui, nama bukan ID, kondisi kembali, Terlambat). Tersisa yang tertahan: PH-WA (X-14), PH-DASBOR (kartu modul langkah 9).
@@ -169,7 +171,7 @@ Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 | 26 | [PH-PORTAL](#ph-portal-portal-karyawan-kasbon-riwayat-lokasi-lupa-sandi-radius-tinggi-ob13-og1og3-pk-1) | Portal: kasbon, riwayat lokasi, lupa sandi, radius | Tinggi | P7-7, M09-7; persetujuan Dafrin (absensi lokasi) | ✅ #243 (ERP-0235) · [UAT](uat/PH-PORTAL.md) |
 | 27 | [PK-9](#pk-9-layar-admin-kunjungan-lokasi-tinggi-kf-e1) | Layar admin kunjungan lokasi | Tinggi | persetujuan Dafrin (modul `project`) | ✅ #244 (ERP-0236) · [UAT](uat/PK-9.md) |
 | 28 | [M12-16](#m12-16-ekspor-daftar-utama--pdf-laporan-berkop-tinggi-kf-r5-kf-r6) | Ekspor daftar utama + PDF laporan berkop | Tinggi | P7-1, P7-7; endpoint ekspor Dafrin | ✅ #232 (ERP-0224) · [UAT](uat/M12-16.md) |
-| 29 | [M09-17 + M10-13](#m09-17--m10-13-pph-23-dipotong-pelanggan-tinggi-kf-k3-kf-t3) | PPh 23 dipotong pelanggan | Tinggi | dikerjakan bersama Dafrin B-33 | ⬜ |
+| 29 | [M09-17 + M10-13](#m09-17--m10-13-pph-23-dipotong-pelanggan-tinggi-kf-k3-kf-t3) | PPh 23 dipotong pelanggan | Tinggi | dikerjakan bersama Dafrin B-33 | 🔄 `feat/erp-0258-m09-17-pph23-kredit-pajak` (ERP-0258, bertumpuk di atas #268) · [UAT](uat/M09-17.md) langkah 3, 6 browser; 7 database |
 | 30 | [M10-11](#m10-11-terutang--dibayar--sisa-per-masa-tinggi-kf-t1) | Terutang / dibayar / sisa per masa | Tinggi | M09-17, M10-3 | ⬜ |
 | 31 | [M09-18](#m09-18-pembayaran-upah-freelance-tinggi-kl-4) | Pembayaran upah freelance | Tinggi | M09-3; Dafrin: B-45 | ✅ #238 (ERP-0231) · [UAT](uat/M09-18.md) |
 | 32 | [PK-10](#pk-10-menu-portal-per-penempatan-dan-freelance-tinggi-kl-2-kl-5-kl-10) | Menu portal per penempatan/freelance | Tinggi | P7-4, M09-18; Dafrin: B-45 | ✅ #245 (ERP-0237) · [UAT](uat/PK-10.md) |
@@ -1257,6 +1259,19 @@ Laporkan hanya: file yang diubah dan hasil test.
 | test | `test/finance/ar-postings.test.ts`, `test/tax/tax.service.test.ts` | Jurnal + bupot tercatat |
 | docs | `docs/database/logical-references.md` (generator) | Bila ada referensi baru |
 
+**File tambahan (grill 03/12, jawaban di `uat/M09-17.md`):**
+
+| Lapisan | Path | Perubahan |
+|---|---|---|
+| skema | migrasi `20261202174150_erp0258_withholding_direction` | `direction` + index arah + unique parsial satu bupot pelanggan per kwitansi + CHECK arah dan CHECK baris pelanggan (tidak `paid`, `not_exported`) |
+| backend | `src/app/tax/contracts/tax.contract.ts`, `tax.repository.interface.ts`, `repositories/tax.repository.ts`, `errors/tax.errors.ts`, `utils/tax-math.ts` (`baseFromTaxMinor`), `services/coretax-export.service.ts` | Saringan arah, no. bukti potong di patch, ekspor hanya `withheld_by_us`, galat jumlah terkunci / tidak diekspor |
+| web-admin | `components/tax/withholding-edit-dialog.tsx`, `lib/tax-api.ts` | Dialog Ubah baris pelanggan (DPP, no. bukti potong; jumlah terkunci) |
+| locale | `packages/locales/src/{en,id}/api.ts`, `locale-dead-keys.test.ts` | Pesan galat, prefiks dinamis |
+| seeder | `database/seeders/seed/tax.seeder.ts`, `database/seeders/index.ts` | `seedCustomerWithholdingCredits`: demo `SEED-WHT-CRED-001` + backfill |
+| docs | `docs/database/module-ownership.md`, `3-rancangan/skema-database/tax.md` | Kontrak `recordCustomerWithholding`, arah |
+
+`finance/constants/posting-roles.ts` dan `finance/services/posting.service.ts` ditinjau tanpa perubahan (peran `wht_prepaid` → 1-1820 dan baris jurnal sudah dari B-33). `finance.ts` (locale) tidak perlu diubah. `logical-references.md`: generator dijalankan, tanpa referensi baru.
+
 - **Skema/migrasi:** ya (`tax`, dan `sale` oleh Dafrin); `docs.dbml` dulu.
 - **Test:** di atas.
 - **UAT:**
@@ -1265,15 +1280,15 @@ Laporkan hanya: file yang diubah dan hasil test.
   3. Pemotongan PPh → saringan "dari pelanggan" menampilkan bupotnya.
 - **Bergantung pada:** B-33 (Dafrin, kuitansi). Terkait M10-11.
 
-**Progres:** ⬜ Belum
+**Progres:** 🔄 Dikerjakan (`feat/erp-0258-m09-17-pph23-kredit-pajak`, ERP-0258, bertumpuk di atas #268; PR dibuka atas pilihan Oki meski UAT belum Valid semua)
 
-- [ ] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
-- [ ] Kode + test sesuai "File yang diubah"
-- [ ] Locale `en`/`id` + teks bantuan RF-28–RF-34
-- [ ] Seeder diperbarui dan dijalankan dua kali (A-10)
-- [ ] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
-- [ ] UAT [`uat/M09-17.md`](uat/M09-17.md) Valid semua, perbaikan tertutup
-- [ ] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [x] Gate 1/2 dijalankan (grill 03/12; jawaban di `uat/M09-17.md`)
+- [x] Kode + test sesuai "File yang diubah" (dan file tambahan)
+- [x] Locale `en`/`id` + teks bantuan RF-28–RF-34
+- [ ] Seeder diperbarui dan dijalankan dua kali (A-10): diperbarui; **belum dijalankan** (tanpa database, atas arahan)
+- [x] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` OK)
+- [ ] UAT [`uat/M09-17.md`](uat/M09-17.md) Valid semua, perbaikan tertutup (langkah 1, 2, 4, 5 ✅ lewat test; 3, 6 browser; 7 database)
+- [x] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
 - [ ] PR di-merge ke `main`: #…
 
 **Prompt AI (salin):**

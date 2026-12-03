@@ -143,6 +143,25 @@ const tax = {
 		'Reference document of the bukti potong, optional (max. 100 characters). Left empty, the Coretax export uses payment proof, the record code and the transaction date. A supplier payment fills it from the bill.',
 	'withholding.referenceColumnHint':
 		'The document Coretax shows on the bukti potong. A supplier payment creates one row per bill: the supplier invoice number (or the bill code) and the bill date.',
+	'withholding.direction': 'Direction',
+	'withholding.directionAll': 'All',
+	'withholding.directionValue.withheld_by_us': 'We withheld (bupot we issue)',
+	'withholding.directionValue.withheld_from_us': 'Withheld by customers (our tax credit)',
+	'withholding.directionHelp':
+		'PPh 23 withheld by customers is tax on our service income that the customer withholds when paying an invoice; its bukti potong is our tax credit (PPh 23 Prepaid 1-1820). Employee income tax is PPh 21 in Payroll.',
+	'withholding.directionFilterHint':
+		'"Withheld by customers" rows come from receipts with a PPh 23 deduction. They are not exported to Coretax and are never marked paid: verify them once the original bukti potong arrives.',
+	'withholding.customerColumn': 'Counterparty / customer',
+	'withholding.customerColumnHint':
+		'For a customer bukti potong: the customer who withheld, from the receipt. For our own withholding: the counterparty typed in.',
+	'withholding.fromCustomerBadge': 'From customer',
+	'withholding.slipNumber': 'Bukti potong no.',
+	'withholding.slipNumberHint':
+		'Number on the original bukti potong from the customer (max. 40 characters). Fill it once it arrives, then mark the row verified.',
+	'withholding.creditAmountHint':
+		'The PPh 23 amount comes from the receipt and its journal (1-1820). To change it, void the receipt and record it again.',
+	'withholding.creditBaseHint':
+		'DPP = PPh 23 ÷ rate (filled from the receipt). Correct it to match the original bukti potong if it differs.',
 
 	'status.draft': 'Draft',
 	'status.verified': 'Verified',

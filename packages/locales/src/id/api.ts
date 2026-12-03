@@ -691,6 +691,10 @@ const api: Record<keyof typeof en, string> = {
 	'accounting.withholdingLocked': 'Catatan pemotongan pajak tidak lagi dapat diubah',
 	'accounting.withholdingTransition':
 		'Perubahan status tersebut tidak diizinkan untuk catatan pemotongan ini',
+	'accounting.withholdingCreditAmountLocked':
+		'PPh 23 yang dipotong pelanggan berasal dari kwitansi dan jurnalnya; batalkan kwitansi untuk mengubah jumlahnya',
+	'accounting.withholdingCreditNotExportable':
+		'Bukti potong dari pelanggan adalah kredit pajak kita: tidak diekspor ke Coretax',
 
 	// Buku besar (M09 F2)
 	'accounting.accountNotFound': 'Akun bagan akun tidak ditemukan',

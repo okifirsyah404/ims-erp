@@ -1,16 +1,23 @@
 import { rupiah } from '@ims-erp/common/money';
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, eq, gt, isNotNull, isNull, notInArray, sql } from 'drizzle-orm';
 import pino from 'pino';
+import { isProductionEnv } from '../../../config/providers/env';
 import { drizzleDB } from '../../../drizzle/db';
 import {
 	pph21Brackets,
 	pph21Ptkp,
 	taxes,
 	taxRecords,
+	WITHHOLDING_CUSTOMER_COUNTERPARTY,
 	withholdingTaxRecords,
 } from '../../../drizzle/schemas/tax.schema';
 import { organizations } from '../../../drizzle/schemas/auth.schema';
-import { computeTaxAmountMinor } from '../../../src/app/tax/utils/tax-math';
+import { invoices, receipts } from '../../../drizzle/schemas/sale.schema';
+import { TaxCodeNumberingRepository } from '../../../src/app/tax/repositories/code-numbering.repository';
+import { TaxRepository } from '../../../src/app/tax/repositories/tax.repository';
+import { ExportedTaxService } from '../../../src/app/tax/services/exported-tax.service';
+import { TaxNumberingService } from '../../../src/app/tax/services/tax-numbering.service';
+import { baseFromTaxMinor, computeTaxAmountMinor } from '../../../src/app/tax/utils/tax-math';
 import { SEED_ORGANIZATION_SLUG } from './organization.seeder';
 
 const logger = pino({
@@ -315,6 +322,151 @@ export async function seedWithholdingSamples(organizationId: string): Promise<vo
 		inserted += 1;
 	}
 	logger.info({ inserted, completed }, 'Withholding samples seeded');
+}
+
+/** Demo customer bukti potong (ERP-0258, M10-13): the "from customers" filter is not empty on a fresh seed. */
+const SEED_CUSTOMER_CREDIT = {
+	code: 'SEED-WHT-CRED-001',
+	invoiceCode: 'DEMO/INV/B33/0001',
+	taxAmount: rupiah(200_000),
+	transactionDate: '2026-12-03',
+	withholdingSlipNumber: 'BP23-DEMO-0001',
+} as const;
+
+/**
+ * Customer-withheld PPh 23 as our tax credit (ERP-0258, M09-17/M10-13).
+ *
+ * @remarks
+ * Runs after the invoice demo. Two parts, both idempotent:
+ * 1. One demo `withheld_from_us` row (code {@link SEED_CUSTOMER_CREDIT}) for
+ *    the customer of the B-33 demo invoice: PPh 23 Rp 200.000 at the seeded
+ *    2% rate, DPP Rp 10.000.000 from the same rule as the service. Anchored on
+ *    the code. It has no receipt behind it (`source_module` null): paying the
+ *    demo invoice in the UAT creates the real one.
+ * 2. Backfill: every live, non-reversed receipt with a PPh 23 deduction
+ *    recorded before ERP-0258 gets its bukti potong through
+ *    `ExportedTaxService.recordCustomerWithholding` (tax numbering, same rule
+ *    as a new receipt). Receipts that already have one are skipped, and the
+ *    partial unique index `withholding_tax_records_credit_source_uq` rejects a
+ *    second row, so a re-run inserts nothing.
+ */
+export async function seedCustomerWithholdingCredits(): Promise<void> {
+	if (isProductionEnv()) {
+		logger.info('Customer withholding credits skipped in production');
+		return;
+	}
+	const [org] = await drizzleDB
+		.select({ id: organizations.id })
+		.from(organizations)
+		.where(eq(organizations.slug, SEED_ORGANIZATION_SLUG))
+		.limit(1);
+	if (!org) throw new Error('Seed organization missing; run organization seeder first');
+
+	const [pph23] = await drizzleDB
+		.select({ id: taxes.id, rate: taxes.rate })
+		.from(taxes)
+		.where(
+			and(
+				eq(taxes.organizationId, org.id),
+				eq(taxes.code, 'PPH23'),
+				eq(taxes.effectiveFrom, SEED_EFFECTIVE_FROM),
+				isNull(taxes.deletedAt),
+			),
+		)
+		.limit(1);
+	if (!pph23) {
+		logger.warn('PPH23 seed rate missing; customer withholding credits skipped');
+		return;
+	}
+
+	// 1. Demo row.
+	let demo = 0;
+	const [existingDemo] = await drizzleDB
+		.select({ id: withholdingTaxRecords.id })
+		.from(withholdingTaxRecords)
+		.where(
+			and(
+				eq(withholdingTaxRecords.organizationId, org.id),
+				eq(withholdingTaxRecords.code, SEED_CUSTOMER_CREDIT.code),
+				isNull(withholdingTaxRecords.deletedAt),
+			),
+		)
+		.limit(1);
+	const [demoInvoice] = await drizzleDB
+		.select({ customerId: invoices.customerId })
+		.from(invoices)
+		.where(and(eq(invoices.code, SEED_CUSTOMER_CREDIT.invoiceCode), isNull(invoices.deletedAt)))
+		.limit(1);
+	if (!existingDemo && demoInvoice?.customerId) {
+		const now = new Date();
+		await drizzleDB.insert(withholdingTaxRecords).values({
+			organizationId: org.id,
+			code: SEED_CUSTOMER_CREDIT.code,
+			taxTypeId: pph23.id,
+			direction: 'withheld_from_us',
+			counterpartyType: WITHHOLDING_CUSTOMER_COUNTERPARTY,
+			counterpartyId: demoInvoice.customerId,
+			baseAmount: baseFromTaxMinor(SEED_CUSTOMER_CREDIT.taxAmount, pph23.rate),
+			taxAmount: SEED_CUSTOMER_CREDIT.taxAmount,
+			transactionDate: SEED_CUSTOMER_CREDIT.transactionDate,
+			periodYear: 2026,
+			periodMonth: 12,
+			withholdingSlipNumber: SEED_CUSTOMER_CREDIT.withholdingSlipNumber,
+			createdAt: now,
+			updatedAt: now,
+		});
+		demo = 1;
+	}
+
+	// 2. Backfill receipts recorded before ERP-0258.
+	const pending = await drizzleDB
+		.select({
+			id: receipts.id,
+			organizationId: receipts.organizationId,
+			receivedDate: receipts.receivedDate,
+			withholdingAmount: receipts.withholdingAmount,
+			withholdingTaxId: receipts.withholdingTaxId,
+			withholdingSlipNumber: receipts.withholdingSlipNumber,
+			customerId: invoices.customerId,
+		})
+		.from(receipts)
+		.innerJoin(invoices, eq(invoices.id, receipts.invoiceId))
+		.leftJoin(
+			withholdingTaxRecords,
+			and(
+				eq(withholdingTaxRecords.sourceModule, 'sale'),
+				eq(withholdingTaxRecords.sourceId, sql`${receipts.id}::text`),
+				eq(withholdingTaxRecords.direction, 'withheld_from_us'),
+				isNull(withholdingTaxRecords.deletedAt),
+			),
+		)
+		.where(
+			and(
+				gt(receipts.withholdingAmount, 0),
+				isNotNull(receipts.withholdingTaxId),
+				notInArray(receipts.status, ['reversed', 'void']),
+				isNull(receipts.deletedAt),
+				isNull(withholdingTaxRecords.id),
+			),
+		);
+	const taxContract = new ExportedTaxService(
+		new TaxRepository(drizzleDB),
+		new TaxNumberingService(new TaxCodeNumberingRepository(drizzleDB), { requireDocumentCode: async () => 'DEV' } as never),
+	);
+	for (const row of pending) {
+		await drizzleDB.transaction((tx) =>
+			taxContract.recordCustomerWithholding(tx as never, {
+				organizationId: row.organizationId ?? org.id,
+				taxTypeId: row.withholdingTaxId,
+				customerId: row.customerId,
+				receiptId: row.id,
+				receivedDate: row.receivedDate ?? SEED_CUSTOMER_CREDIT.transactionDate,
+				taxAmount: row.withholdingAmount,
+				withholdingSlipNumber: row.withholdingSlipNumber,
+			}),
+		);
+	}
+	logger.info({ demo, backfilled: pending.length }, 'Customer withholding credits seeded');
 }
 
 /**

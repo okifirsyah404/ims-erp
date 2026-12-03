@@ -1,0 +1,217 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "dfb3e6d2-ae13-43ef-ab6f-0a1ced540c01",
+  "prevIds": [
+    "d1d5cfc8-2329-489d-8f3c-31f18f513882"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "tax",
+        "withholding_tax_records",
+        "direction"
+      ],
+      "writes": [
+        "s|col|tax.withholding_tax_records.direction",
+        "n|col|tax.withholding_tax_records.direction",
+        "e|col|tax.withholding_tax_records.direction"
+      ],
+      "reads": [
+        "n|tbl|tax.withholding_tax_records",
+        "n|sch|tax"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "tax",
+        "withholding_tax_records",
+        "withholding_tax_records_direction_idx"
+      ],
+      "writes": [
+        "s|idx|tax.withholding_tax_records_direction_idx",
+        "n|idx|tax.withholding_tax_records_direction_idx",
+        "e|idx|tax.withholding_tax_records_direction_idx",
+        "n|rel|tax.withholding_tax_records_direction_idx"
+      ],
+      "reads": [
+        "n|tbl|tax.withholding_tax_records",
+        "n|sch|tax",
+        "n|col|tax.withholding_tax_records.organization_id",
+        "n|col|tax.withholding_tax_records.direction"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "tax",
+        "withholding_tax_records",
+        "withholding_tax_records_credit_source_uq"
+      ],
+      "writes": [
+        "s|idx|tax.withholding_tax_records_credit_source_uq",
+        "n|idx|tax.withholding_tax_records_credit_source_uq",
+        "e|idx|tax.withholding_tax_records_credit_source_uq",
+        "n|rel|tax.withholding_tax_records_credit_source_uq"
+      ],
+      "reads": [
+        "n|tbl|tax.withholding_tax_records",
+        "n|sch|tax",
+        "n|col|tax.withholding_tax_records.organization_id",
+        "n|col|tax.withholding_tax_records.source_module",
+        "n|col|tax.withholding_tax_records.source_id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "tax",
+        "withholding_tax_records"
+      ],
+      "writes": [
+        "s|ck|tax.withholding_tax_records.withholding_direction_check",
+        "n|ck|tax.withholding_tax_records.withholding_direction_check",
+        "e|ck|tax.withholding_tax_records.withholding_direction_check",
+        "n|con|tax.withholding_tax_records.withholding_direction_check"
+      ],
+      "reads": [
+        "n|tbl|tax.withholding_tax_records",
+        "n|sch|tax",
+        "n|col|tax.withholding_tax_records.direction"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "tax",
+        "withholding_tax_records"
+      ],
+      "writes": [
+        "s|ck|tax.withholding_tax_records.withholding_credit_state_check",
+        "n|ck|tax.withholding_tax_records.withholding_credit_state_check",
+        "e|ck|tax.withholding_tax_records.withholding_credit_state_check",
+        "n|con|tax.withholding_tax_records.withholding_credit_state_check"
+      ],
+      "reads": [
+        "n|tbl|tax.withholding_tax_records",
+        "n|sch|tax",
+        "n|col|tax.withholding_tax_records.direction",
+        "n|col|tax.withholding_tax_records.status",
+        "n|col|tax.withholding_tax_records.coretax_status"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "tax",
+        "table": "withholding_tax_records",
+        "name": "direction",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'withheld_by_us'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "tax",
+        "table": "withholding_tax_records",
+        "name": "withholding_tax_records_direction_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "organization_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "direction",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "tax",
+        "table": "withholding_tax_records",
+        "name": "withholding_tax_records_credit_source_uq",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "organization_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "source_module",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "source_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "direction = 'withheld_from_us' AND deleted_at IS NULL",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "tax",
+        "table": "withholding_tax_records",
+        "name": "withholding_direction_check",
+        "value": "direction IN ('withheld_by_us', 'withheld_from_us')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "tax",
+        "table": "withholding_tax_records",
+        "name": "withholding_credit_state_check",
+        "value": "direction = 'withheld_by_us' OR (status <> 'paid' AND coretax_status = 'not_exported')",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

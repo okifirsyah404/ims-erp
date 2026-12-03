@@ -7,7 +7,10 @@ import type { CoretaxExportService } from './coretax-export.service';
 export type { TCoretaxBp21 } from '../utils/coretax-xml';
 import type { TTaxRepository, TWithholdingReferenceFields } from '../contracts/tax.repository.interface';
 import type { TPph21Tables } from '../utils/pph21';
+import { TaxRateNotFoundError } from '../errors/tax.errors';
+import { baseFromTaxMinor } from '../utils/tax-math';
 import type { Pph21TableService } from './pph21-table.service';
+import { WITHHOLDING_CUSTOMER_COUNTERPARTY } from '@drizzle/schemas/tax.schema';
 import type { TaxNumberingService } from './tax-numbering.service';
 
 export type { TPph21Tables } from '../utils/pph21';
@@ -22,7 +25,9 @@ export type TTaxSnapshot = { id: string; code: string; taxType: string; rate: st
  * @remarks
  * Payment validates a withholding's tax and records it here inside its own
  * execute transaction; finance reverses it when an executed payment is
- * voided. Nothing else may write `tax.withholding_tax_records`.
+ * voided. Sale records a customer's PPh 23 bukti potong here when a receipt
+ * posts and reverses it when the receipt is voided (ERP-0258). Nothing else
+ * may write `tax.withholding_tax_records`.
  */
 @injectable()
 export class ExportedTaxService {
@@ -86,6 +91,62 @@ export class ExportedTaxService {
 			tx,
 		});
 		await this.repo.insertWithholding({ ...input, code, periodYear: year, periodMonth: month }, tx);
+	}
+
+	/**
+	 * Records the bukti potong of PPh 23 a customer withheld on a receipt as
+	 * our tax credit (ERP-0258, M09-17/M10-13), inside the receipt transaction.
+	 *
+	 * @remarks
+	 * PPh 23 here is tax on OUR service income: the customer withholds it when
+	 * paying our invoice and hands us the bukti potong, which we credit
+	 * (PPh 23 Dibayar Dimuka 1-1820, the receipt journal line). It is not the
+	 * PPh 21 of employees (payroll). The row is `withheld_from_us`, never
+	 * exported to Coretax and never `paid`; the DPP is the withheld amount at
+	 * the receipt's rate. Voiding the receipt reverses it
+	 * ({@link reverseWithholdingBySource} with `sale`).
+	 *
+	 * @throws TaxRateNotFoundError when the receipt carries no PPh 23 rate
+	 */
+	async recordCustomerWithholding(
+		tx: TTx,
+		input: {
+			organizationId: string;
+			/** The PPh 23 rate row the receipt copied (`sale.receipts.withholding_tax_id`). */
+			taxTypeId: string | null;
+			customerId: string | null;
+			receiptId: string;
+			receivedDate: string;
+			taxAmount: number;
+			withholdingSlipNumber: string | null;
+		},
+	): Promise<void> {
+		const tax = input.taxTypeId ? await this.repo.findTaxTypeById(input.organizationId, input.taxTypeId) : null;
+		if (!tax) throw new TaxRateNotFoundError();
+		const [year, month] = input.receivedDate.split('-').map(Number);
+		const code = await this.numbering.next('withholding_tax_record', {
+			date: new Date(`${input.receivedDate}T12:00:00+07:00`),
+			tx,
+		});
+		await this.repo.insertWithholding(
+			{
+				organizationId: input.organizationId,
+				code,
+				taxTypeId: tax.id,
+				direction: 'withheld_from_us',
+				counterpartyType: WITHHOLDING_CUSTOMER_COUNTERPARTY,
+				counterpartyId: input.customerId,
+				baseAmount: baseFromTaxMinor(input.taxAmount, tax.rate),
+				taxAmount: input.taxAmount,
+				transactionDate: input.receivedDate,
+				periodYear: year,
+				periodMonth: month,
+				withholdingSlipNumber: input.withholdingSlipNumber,
+				sourceModule: 'sale',
+				sourceId: input.receiptId,
+			},
+			tx,
+		);
 	}
 
 	reverseWithholdingBySource(tx: TTx, organizationId: string, sourceModule: string, sourceId: string): Promise<void> {

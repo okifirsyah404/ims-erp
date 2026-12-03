@@ -7,7 +7,7 @@ import type { IExportedInvoiceService } from '@app/sale/contracts/exported-invoi
 import { inject, injectable } from 'tsyringe';
 import { TAX_REPOSITORY_TOKEN } from '../constants/di';
 import type { TTaxRepository } from '../contracts/tax.repository.interface';
-import { WithholdingNotFoundError } from '../errors/tax.errors';
+import { WithholdingCreditNotExportableError, WithholdingNotFoundError } from '../errors/tax.errors';
 import {
 	buildBp21Xml,
 	buildBupotXml,
@@ -32,7 +32,10 @@ const monthRange = (year: number, month: number) => ({
 export class CoretaxExportService {
 	constructor(
 		@inject(TAX_REPOSITORY_TOKEN)
-		private readonly repo: Pick<TTaxRepository, 'listWithholdingsForPeriod' | 'updateWithholdingCoretax' | 'findTaxTypeById'>,
+		private readonly repo: Pick<
+			TTaxRepository,
+			'listWithholdingsForPeriod' | 'updateWithholdingCoretax' | 'findTaxTypeById' | 'findWithholdingById'
+		>,
 		@inject(EXPORTED_INVOICE_SERVICE_TOKEN) private readonly invoices: Pick<IExportedInvoiceService, 'listTaxInvoices'>,
 		@inject(EXPORTED_COMPANY_SERVICE_TOKEN) private readonly company: Pick<ExportedCompanyService, 'getLetterhead'>,
 		@inject(EXPORTED_PRODUCT_SERVICE_TOKEN) private readonly products: Pick<ExportedProductService, 'productsById'>,
@@ -105,6 +108,10 @@ export class CoretaxExportService {
 		id: string,
 		patch: { coretaxStatus?: string; withholdingSlipNumber?: string | null; counterpartyTaxId?: string | null; taxObjectCode?: string | null },
 	) {
+		// ERP-0258: a customer's bukti potong is our credit, never our Coretax upload.
+		const current = await this.repo.findWithholdingById(organizationId, id);
+		if (!current) throw new WithholdingNotFoundError();
+		if (current.direction === 'withheld_from_us') throw new WithholdingCreditNotExportableError();
 		const row = await this.repo.updateWithholdingCoretax(organizationId, id, patch);
 		if (!row) throw new WithholdingNotFoundError();
 		return row;

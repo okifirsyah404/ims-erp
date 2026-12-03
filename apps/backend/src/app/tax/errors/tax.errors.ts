@@ -128,6 +128,31 @@ export class WithholdingTransitionError extends AppError {
 	}
 }
 
+/**
+ * ERP-0258 (M10-13): the amount of a customer's bukti potong is the PPh 23
+ * line of the receipt journal (1-1820); it changes only by voiding the receipt.
+ */
+export class WithholdingCreditAmountLockedError extends AppError {
+	constructor() {
+		super(
+			409,
+			'accounting.withholdingCreditAmountLocked',
+			'The PPh 23 a customer withheld comes from the receipt and its journal; void the receipt to change the amount',
+		);
+	}
+}
+
+/** ERP-0258: a customer's bukti potong is our credit, not a Coretax upload of ours. */
+export class WithholdingCreditNotExportableError extends AppError {
+	constructor() {
+		super(
+			409,
+			'accounting.withholdingCreditNotExportable',
+			"A customer's bukti potong is our tax credit: it is not exported to Coretax",
+		);
+	}
+}
+
 /** A TER import file was rejected before its rows were read (ERP-0138). */
 export class TerImportFileError extends AppError {
 	constructor(kind: 'type' | 'size' | 'empty' | 'tooMany') {

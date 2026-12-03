@@ -61,6 +61,17 @@ export const WITHHOLDING_STATUSES = [
 ] as const;
 export type WithholdingStatus = (typeof WITHHOLDING_STATUSES)[number];
 
+/**
+ * Who withheld (ERP-0258, M09-17/M10-13). `withheld_by_us`: our bukti potong
+ * to a supplier. `withheld_from_us`: a customer's bukti potong on a receipt,
+ * our PPh 23 tax credit.
+ */
+export const WITHHOLDING_DIRECTIONS = ['withheld_by_us', 'withheld_from_us'] as const;
+export type TWithholdingDirection = (typeof WITHHOLDING_DIRECTIONS)[number];
+
+/** `counterparty_type` of a customer's bukti potong; `counterparty_id` is the customer id (ERP-0258). */
+export const WITHHOLDING_CUSTOMER_COUNTERPARTY = 'customer';
+
 const organizationId = () => text('organization_id');
 const currencyCode = () =>
 	varchar('currency_code', { length: 3 }).notNull().default('IDR');
@@ -233,6 +244,12 @@ export const withholdingTaxRecords = taxSchema.table(
 		referenceDocumentType: varchar('reference_document_type', { length: 32 }),
 		referenceDocumentNumber: varchar('reference_document_number', { length: 100 }),
 		referenceDocumentDate: date('reference_document_date', { mode: 'string' }),
+		/**
+		 * Who withheld (ERP-0258, M09-17/M10-13): we withheld from a supplier
+		 * (our bukti potong, Coretax export) or a customer withheld PPh 23 from
+		 * our income on a receipt (their bukti potong, our tax credit).
+		 */
+		direction: text('direction').notNull().default('withheld_by_us'),
 		...timestamps,
 	},
 	(table) => [
@@ -244,6 +261,11 @@ export const withholdingTaxRecords = taxSchema.table(
 			table.counterpartyType,
 			table.counterpartyId,
 		),
+		index('withholding_tax_records_direction_idx').on(table.organizationId, table.direction),
+		// ERP-0258: one customer bukti potong per receipt.
+		uniqueIndex('withholding_tax_records_credit_source_uq')
+			.on(table.organizationId, table.sourceModule, table.sourceId)
+			.where(sql`direction = 'withheld_from_us' AND deleted_at IS NULL`),
 		check('withholding_base_amount_check', sql`base_amount >= 0`),
 		check('withholding_tax_amount_check', sql`tax_amount >= 0`),
 		check(
@@ -257,6 +279,15 @@ export const withholdingTaxRecords = taxSchema.table(
 		check(
 			'withholding_reference_document_type_check',
 			sql`reference_document_type IS NULL OR reference_document_type IN ('CommercialInvoice', 'PaymentProof', 'Contract', 'TaxInvoice', 'Other')`,
+		),
+		check(
+			'withholding_direction_check',
+			sql`direction IN ('withheld_by_us', 'withheld_from_us')`,
+		),
+		// A customer's bukti potong is our credit: never paid by us, never exported.
+		check(
+			'withholding_credit_state_check',
+			sql`direction = 'withheld_by_us' OR (status <> 'paid' AND coretax_status = 'not_exported')`,
 		),
 	],
 );

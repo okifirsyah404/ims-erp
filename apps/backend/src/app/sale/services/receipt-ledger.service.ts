@@ -4,6 +4,8 @@ import { AR_LEDGER_PORT_TOKEN } from '@app/finance/constants/ar-di';
 import { POSTING_SERVICE_TOKEN } from '@app/finance/constants/di';
 import type { IArLedgerPort } from '@app/finance/contracts/ar-ledger.port';
 import type { PostingService } from '@app/finance/services/posting.service';
+import { EXPORTED_TAX_SERVICE_TOKEN } from '@app/tax/constants/di';
+import type { ExportedTaxService } from '@app/tax/services/exported-tax.service';
 import { inject, injectable } from 'tsyringe';
 import { businessDateOf } from '@utils/business-date.util';
 
@@ -19,6 +21,9 @@ import { businessDateOf } from '@utils/business-date.util';
  * journal and gives the amount back to the open item. B-33 (KF-K3): PPh 23
  * the customer withheld is a Dr `wht_prepaid` line (PPh 23 Dibayar Dimuka)
  * and settles the receivable and the open item together with the cash.
+ * ERP-0258 (M09-17/M10-13): the same transaction records the customer's
+ * bukti potong in `tax` as our PPh 23 credit (`withheld_from_us`); voiding
+ * the receipt reverses it.
  */
 @injectable()
 export class ReceiptLedgerService {
@@ -26,6 +31,9 @@ export class ReceiptLedgerService {
 		@inject(POSTING_SERVICE_TOKEN) private readonly posting: Pick<PostingService, 'postBusinessEvent' | 'reverse'>,
 		@inject(AR_LEDGER_PORT_TOKEN)
 		private readonly arLedger: Pick<IArLedgerPort, 'applyReceipt' | 'findPostedEntryForSource'>,
+		/** ERP-0258 (M10-13): the customer's bukti potong becomes our PPh 23 credit in `tax`. */
+		@inject(EXPORTED_TAX_SERVICE_TOKEN)
+		private readonly taxes?: Pick<ExportedTaxService, 'recordCustomerWithholding' | 'reverseWithholdingBySource'>,
 	) {}
 
 	async post(
@@ -64,6 +72,18 @@ export class ReceiptLedgerService {
 			],
 		});
 		await this.arLedger.applyReceipt(organizationId, invoice.id, settled, tx);
+		// M10-13: the bukti potong is recorded in tax as our credit, in the same transaction.
+		if (withheld > 0) {
+			await this.taxes?.recordCustomerWithholding(tx, {
+				organizationId,
+				taxTypeId: receipt.withholdingTaxId,
+				customerId: invoice.customerId,
+				receiptId: receipt.id,
+				receivedDate: receipt.receivedDate ?? businessDateOf(),
+				taxAmount: withheld,
+				withholdingSlipNumber: receipt.withholdingSlipNumber,
+			});
+		}
 	}
 
 	async reverse(tx: TTx, receipt: TReceiptSelect, actorUserId: string, reason: string): Promise<void> {
@@ -75,6 +95,10 @@ export class ReceiptLedgerService {
 				description: `Receipt ${receipt.code ?? ''} reversed: ${reason}`.slice(0, 500),
 			});
 			await this.arLedger.applyReceipt(organizationId, receipt.invoiceId, -(receipt.amount + receipt.withholdingAmount), tx);
+		}
+		// M10-13: a voided receipt takes its customer bukti potong with it.
+		if (receipt.withholdingAmount > 0) {
+			await this.taxes?.reverseWithholdingBySource(tx, organizationId, 'sale', receipt.id);
 		}
 	}
 }

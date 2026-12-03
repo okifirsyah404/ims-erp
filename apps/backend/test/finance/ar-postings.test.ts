@@ -18,6 +18,8 @@ import {
 	WriteOffSelfApprovalError,
 } from '../../src/app/finance/errors/ledger.errors';
 import { DEFAULT_POSTING_RULE_CODES, POSTING_ROLES } from '../../src/app/finance/constants/posting-roles';
+import type { TReceiptSelect } from '@drizzle/schemas/sale.schema';
+import { ReceiptLedgerService } from '../../src/app/sale/services/receipt-ledger.service';
 
 const ORG = 'org-1';
 const runner = { run: <T>(work: (tx: never) => Promise<T>) => work({} as never) };
@@ -269,5 +271,99 @@ describe('credit memos and write-offs', () => {
 		const debit = h.posted[0].lines.find((l) => l.debit > 0);
 		expect(debit).toMatchObject({ role: 'bad_debt_expense', debit: 1_000_000 });
 		expect(sum(h.posted[0].lines, 'debit')).toBe(sum(h.posted[0].lines, 'credit'));
+	});
+});
+
+/* ------------------------------------------------------------------ *
+ * ERP-0258 (M09-17/M10-13): PPh 23 the customer withheld on a receipt
+ * ------------------------------------------------------------------ */
+
+describe('receipt with PPh 23 withheld by the customer (M09-17/M10-13)', () => {
+	// UAT 1-2: invoice Rp 10.000.000 jasa, receipt Rp 9.800.000 + PPh 23 Rp 200.000.
+	const receipt = {
+		id: 'rcp-1',
+		code: '0001/KW',
+		organizationId: ORG,
+		invoiceId: 'inv-1',
+		receivedDate: '2026-12-03',
+		amount: 980_000_000,
+		withholdingAmount: 20_000_000,
+		withholdingTaxId: 'tt-pph23',
+		withholdingSlipNumber: 'BP23-0001',
+		method: 'bank_transfer',
+		receivedBy: 'finance',
+	} as TReceiptSelect;
+	const invoice = { id: 'inv-1', code: '0001/INV', customerId: 'cus-1' };
+
+	function harness() {
+		const posted: Array<{ lines: Array<{ role: string; debit: number; credit: number }> }> = [];
+		const applied: number[] = [];
+		const credits: Array<Record<string, unknown>> = [];
+		const reversals: string[][] = [];
+		const service = new ReceiptLedgerService(
+			{
+				postBusinessEvent: async (_tx: unknown, event: never) => void posted.push(event),
+				reverse: async () => undefined,
+			} as never,
+			{
+				applyReceipt: async (_org: string, _invoice: string, delta: number) => void applied.push(delta),
+				findPostedEntryForSource: async () => ({ id: 'je-1', status: 'posted', reversedByEntryId: null }) as never,
+			},
+			{
+				recordCustomerWithholding: async (tx: unknown, input: Record<string, unknown>) => void credits.push({ tx, ...input }),
+				reverseWithholdingBySource: async (_tx: unknown, org: string, module: string, id: string) => void reversals.push([org, module, id]),
+			} as never,
+		);
+		return { service, posted, applied, credits, reversals };
+	}
+
+	test('wht_prepaid posts to 1-1820 PPh 23 Dibayar Dimuka', () => {
+		expect(POSTING_ROLES).toContain('wht_prepaid');
+		expect(DEFAULT_POSTING_RULE_CODES.wht_prepaid).toBe('1-1820');
+	});
+
+	test('journal: Dr cash 9.8M + Dr PPh 23 prepaid 0.2M / Cr receivable 10M, balanced; the invoice is settled in full', async () => {
+		const h = harness();
+		await h.service.post('tx-1' as never, receipt, invoice, false);
+		const lines = h.posted[0].lines.map(({ role, debit, credit }) => ({ role, debit, credit }));
+		expect(lines).toEqual([
+			{ role: 'cash_receipt', debit: 980_000_000, credit: 0 },
+			{ role: 'wht_prepaid', debit: 20_000_000, credit: 0 },
+			{ role: 'receivable', debit: 0, credit: 1_000_000_000 },
+		]);
+		expect(sum(lines, 'debit')).toBe(sum(lines, 'credit'));
+		expect(h.applied).toEqual([1_000_000_000]);
+	});
+
+	test("the customer's bukti potong is recorded in tax in the same transaction", async () => {
+		const h = harness();
+		await h.service.post('tx-1' as never, receipt, invoice, false);
+		expect(h.credits).toEqual([
+			{
+				tx: 'tx-1',
+				organizationId: ORG,
+				taxTypeId: 'tt-pph23',
+				customerId: 'cus-1',
+				receiptId: 'rcp-1',
+				receivedDate: '2026-12-03',
+				taxAmount: 20_000_000,
+				withholdingSlipNumber: 'BP23-0001',
+			},
+		]);
+	});
+
+	test('a receipt without withholding records no bukti potong', async () => {
+		const h = harness();
+		await h.service.post('tx' as never, { ...receipt, withholdingAmount: 0, withholdingTaxId: null }, invoice, false);
+		expect(h.posted[0].lines.map((line) => line.role)).toEqual(['cash_receipt', 'receivable']);
+		expect(h.credits).toEqual([]);
+	});
+
+	test('voiding the receipt reverses the journal, the open item and the bukti potong', async () => {
+		const h = harness();
+		await h.service.post('tx' as never, receipt, invoice, false);
+		await h.service.reverse('tx' as never, receipt, 'finance', 'salah input');
+		expect(h.applied).toEqual([1_000_000_000, -1_000_000_000]);
+		expect(h.reversals).toEqual([[ORG, 'sale', 'rcp-1']]);
 	});
 });

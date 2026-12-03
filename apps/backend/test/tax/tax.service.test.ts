@@ -12,13 +12,20 @@ import {
 	taxTypeCreateSchema,
 	taxTypeUpdateSchema,
 	withholdingCreateSchema,
+	withholdingListQuerySchema,
 	withholdingPatchSchema,
 } from '../../src/app/tax/contracts/tax.contract';
 import {
 	TaxRateNotFoundError,
 	TaxTypeInUseError,
 	TaxTypeLockedError,
+	WithholdingCreditAmountLockedError,
+	WithholdingCreditNotExportableError,
+	WithholdingTransitionError,
 } from '../../src/app/tax/errors/tax.errors';
+import { CoretaxExportService } from '../../src/app/tax/services/coretax-export.service';
+import { ExportedTaxService } from '../../src/app/tax/services/exported-tax.service';
+import { baseFromTaxMinor, computeTaxAmountMinor } from '../../src/app/tax/utils/tax-math';
 import type {
 	TTaxCorrectionSelect,
 	TTaxRecordSelect,
@@ -591,6 +598,7 @@ function withholdingRow(
 		referenceDocumentType: null,
 		referenceDocumentNumber: null,
 		referenceDocumentDate: null,
+		direction: 'withheld_by_us',
 		createdAt: new Date(),
 		updatedAt: new Date(),
 		deletedAt: null,
@@ -798,5 +806,215 @@ describe('withholding reference document (M10-9)', () => {
 		expect(created).toMatchObject({ referenceDocumentType: 'CommercialInvoice', referenceDocumentNumber: 'INV/HIT/0042', referenceDocumentDate: '2026-12-01' });
 		const edited = await service.updateWithholding('wht-1', { referenceDocumentType: 'Contract', referenceDocumentNumber: 'SPK/7' }, ctx);
 		expect(edited).toMatchObject({ referenceDocumentType: 'Contract', referenceDocumentNumber: 'SPK/7', periodMonth: 12 });
+	});
+});
+
+/* ------------------------------------------------------------------ *
+ * ERP-0258 (M09-17/M10-13): PPh 23 a customer withheld = our tax credit
+ * ------------------------------------------------------------------ */
+
+const PPH23 = taxTypeRow({ id: 'tt-pph23', code: 'PPH23', name: 'PPh 23', taxType: 'pph', rate: '2.0000' });
+
+/** A customer's bukti potong on receipt rcp-1: Rp 200.000 of a Rp 10.000.000 service. */
+function creditRow(overrides: Partial<TWithholdingTaxRecordSelect> = {}) {
+	return withholdingRow({
+		id: 'wht-credit',
+		code: 'WHT-CREDIT',
+		taxTypeId: PPH23.id,
+		direction: 'withheld_from_us',
+		counterpartyType: 'customer',
+		counterpartyId: 'cus-1',
+		baseAmount: 1_000_000_000,
+		taxAmount: 20_000_000,
+		withholdingSlipNumber: 'BP23-0001',
+		sourceModule: 'sale',
+		sourceId: 'rcp-1',
+		...overrides,
+	});
+}
+
+describe('baseFromTaxMinor (ERP-0258)', () => {
+	test('Rp 200.000 withheld at 2% is a Rp 10.000.000 DPP', () => {
+		expect(baseFromTaxMinor(20_000_000, '2.0000')).toBe(1_000_000_000);
+	});
+
+	test('is the inverse of computeTaxAmountMinor for whole-rupiah tax', () => {
+		expect(computeTaxAmountMinor(baseFromTaxMinor(5_000_00, '2.5'), '2.5')).toBe(5_000_00);
+	});
+
+	test('rounds half-even to the sen and returns 0 at a zero rate', () => {
+		// 1 sen at 3% = 33.33… sen; 1 sen at 8% = 12.5 sen -> 12 (even)
+		expect(baseFromTaxMinor(1, '3')).toBe(33);
+		expect(baseFromTaxMinor(1, '8')).toBe(12);
+		expect(baseFromTaxMinor(3, '8')).toBe(38);
+		expect(baseFromTaxMinor(100, '0')).toBe(0);
+		expect(() => baseFromTaxMinor(-1, '2')).toThrow(RangeError);
+	});
+});
+
+describe('ExportedTaxService.recordCustomerWithholding (M10-13)', () => {
+	function harness(tax: TTaxSelect | null = PPH23) {
+		const inserted: Array<Record<string, unknown>> = [];
+		const service = new ExportedTaxService(
+			{
+				findTaxTypeById: async () => tax,
+				insertWithholding: async (row: Record<string, unknown>, tx: unknown) => {
+					inserted.push({ ...row, tx });
+					return row as never;
+				},
+			} as never,
+			{ next: async () => 'WHT/2026/12/0001' } as never,
+		);
+		return { service, inserted };
+	}
+	const input = {
+		organizationId: ORG,
+		taxTypeId: PPH23.id,
+		customerId: 'cus-1',
+		receiptId: 'rcp-1',
+		receivedDate: '2026-12-03',
+		taxAmount: 20_000_000,
+		withholdingSlipNumber: 'BP23-0001',
+	};
+
+	test("records a withheld_from_us row in the receipt's transaction: customer, DPP, slip, source", async () => {
+		const h = harness();
+		await h.service.recordCustomerWithholding('tx-1' as never, input);
+		expect(h.inserted).toEqual([
+			{
+				organizationId: ORG,
+				code: 'WHT/2026/12/0001',
+				taxTypeId: PPH23.id,
+				direction: 'withheld_from_us',
+				counterpartyType: 'customer',
+				counterpartyId: 'cus-1',
+				baseAmount: 1_000_000_000,
+				taxAmount: 20_000_000,
+				transactionDate: '2026-12-03',
+				periodYear: 2026,
+				periodMonth: 12,
+				withholdingSlipNumber: 'BP23-0001',
+				sourceModule: 'sale',
+				sourceId: 'rcp-1',
+				tx: 'tx-1',
+			},
+		]);
+	});
+
+	test('a receipt without a PPh 23 rate cannot record a credit', async () => {
+		await expect(harness(null).service.recordCustomerWithholding('tx' as never, input)).rejects.toBeInstanceOf(TaxRateNotFoundError);
+		await expect(harness().service.recordCustomerWithholding('tx' as never, { ...input, taxTypeId: null })).rejects.toBeInstanceOf(
+			TaxRateNotFoundError,
+		);
+	});
+});
+
+describe('TaxService — customer bukti potong (M10-13)', () => {
+	function harness() {
+		const base = makeWithholdingHarness();
+		const rows = base.rows;
+		rows.set('wht-credit', creditRow());
+		const h = makeHarness();
+		const repo = h.repo as unknown as Record<string, unknown>;
+		const requests: Array<Record<string, unknown>> = [];
+		repo.paginateWithholding = async (request: Record<string, unknown>) => {
+			requests.push(request);
+			const data = [...rows.values()].filter((row) => !request.direction || row.direction === request.direction);
+			return { data, meta: { page: 1, limit: 20, total: data.length, totalPages: 1 } };
+		};
+		repo.findWithholdingById = async (_org: string, id: string) => rows.get(id) ?? null;
+		repo.updateRecordedWithholding = async (_org: string, id: string, patch: Record<string, unknown>) => {
+			const updated = { ...rows.get(id), ...patch } as TWithholdingTaxRecordSelect;
+			rows.set(id, updated);
+			return updated;
+		};
+		repo.transitionWithholding = async (_org: string, id: string, _from: string, to: string) => {
+			const updated = { ...rows.get(id), status: to } as TWithholdingTaxRecordSelect;
+			rows.set(id, updated);
+			return updated;
+		};
+		const lookups: string[] = [];
+		const customers = {
+			getSnapshot: async ({ customerId }: { customerId?: string | null }) => {
+				lookups.push(customerId ?? '');
+				return customerId === 'cus-1' ? ({ name: 'PT Pelanggan Jasa' } as never) : null;
+			},
+		};
+		const service = new TaxService(h.repo, h.invoices, h.payments, customers);
+		return { service, rows, requests, lookups };
+	}
+
+	test('the "from customers" filter lists only their bukti potong, named through the customer contract', async () => {
+		const h = harness();
+		const page = await h.service.listWithholding({ organizationId: ORG, page: 1, limit: 20, direction: 'withheld_from_us' });
+		expect(h.requests[0]).toMatchObject({ direction: 'withheld_from_us' });
+		expect(page.data.map((row) => [row.code, row.counterpartyName])).toEqual([['WHT-CREDIT', 'PT Pelanggan Jasa']]);
+		expect(h.lookups).toEqual(['cus-1']);
+	});
+
+	test('without a filter both directions list; our rows keep their free-text counterparty', async () => {
+		const h = harness();
+		const page = await h.service.listWithholding({ organizationId: ORG, page: 1, limit: 20 });
+		expect(page.data.map((row) => [row.direction, row.counterpartyName])).toEqual([
+			['withheld_by_us', 'PT Contoh'],
+			['withheld_from_us', 'PT Pelanggan Jasa'],
+		]);
+	});
+
+	test('a customer bukti potong is verified, never paid', async () => {
+		const h = harness();
+		await h.service.transitionWithholding('wht-credit', 'verified', ctx);
+		expect(h.rows.get('wht-credit')?.status).toBe('verified');
+		await expect(h.service.transitionWithholding('wht-credit', 'paid', ctx)).rejects.toBeInstanceOf(WithholdingTransitionError);
+		await h.service.transitionWithholding('wht-credit', 'reversed', ctx);
+		expect(h.rows.get('wht-credit')?.status).toBe('reversed');
+	});
+
+	test('its amount is the receipt journal line: locked; DPP and slip number stay editable', async () => {
+		const h = harness();
+		await expect(h.service.updateWithholding('wht-credit', { taxAmount: 30_000_000 }, ctx)).rejects.toBeInstanceOf(
+			WithholdingCreditAmountLockedError,
+		);
+		const edited = await h.service.updateWithholding(
+			'wht-credit',
+			{ taxAmount: 20_000_000, baseAmount: 990_000_000, withholdingSlipNumber: 'BP23-ASLI-7' },
+			ctx,
+		);
+		expect(edited).toMatchObject({ taxAmount: 20_000_000, baseAmount: 990_000_000, withholdingSlipNumber: 'BP23-ASLI-7' });
+	});
+
+	test('our own withholding row may still change its amount', async () => {
+		const h = harness();
+		const edited = await h.service.updateWithholding('wht-1', { taxAmount: 30_000_00 }, ctx);
+		expect(edited.taxAmount).toBe(30_000_00);
+	});
+
+	test('the Coretax dialog rejects a customer bukti potong', async () => {
+		const h = harness();
+		const updates: string[] = [];
+		const coretax = new CoretaxExportService(
+			{
+				findWithholdingById: async (_org: string, id: string) => h.rows.get(id) ?? null,
+				updateWithholdingCoretax: async (_org: string, id: string) => {
+					updates.push(id);
+					return h.rows.get(id) ?? null;
+				},
+			} as never,
+			{} as never,
+			{} as never,
+			{} as never,
+		);
+		await expect(coretax.updateCoretax(ORG, 'wht-credit', { coretaxStatus: 'exported' })).rejects.toBeInstanceOf(
+			WithholdingCreditNotExportableError,
+		);
+		await coretax.updateCoretax(ORG, 'wht-1', { coretaxStatus: 'exported' });
+		expect(updates).toEqual(['wht-1']);
+	});
+
+	test('contracts: the list takes a direction, the patch a slip number', () => {
+		expect(withholdingListQuerySchema.parse({ direction: 'withheld_from_us' })).toMatchObject({ direction: 'withheld_from_us', page: 1 });
+		expect(withholdingListQuerySchema.safeParse({ direction: 'customer' }).success).toBe(false);
+		expect(withholdingPatchSchema.safeParse({ withholdingSlipNumber: 'BP23-1' }).success).toBe(true);
+		expect(withholdingPatchSchema.safeParse({ withholdingSlipNumber: 'x'.repeat(41) }).success).toBe(false);
 	});
 });
