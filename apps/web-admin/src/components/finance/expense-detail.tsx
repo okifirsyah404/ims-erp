@@ -27,6 +27,7 @@ import { formatAmount } from '@/lib/format';
 import { employeePickerQueryOptions } from '@/lib/hr-api';
 import { getActiveOrganizationId } from '@/lib/organization-store';
 import { usePermission } from '@/lib/use-permission';
+import { AccountCodeLabel } from './account-combobox';
 import { ExpenseFormDialog } from './expense-form-dialog';
 import { OverLimitBanner, TravelLineInfo } from './travel-line-info';
 import { useConfirmOverLimit } from './travel-over-limit';
@@ -104,8 +105,12 @@ export function ExpenseDetail() {
 			{
 				id: 'categoryCode',
 				header: t('finance:expenses.category'),
-				meta: { cellClassName: 'font-mono text-xs' },
-				cell: ({ row }) => row.original.categoryCode ?? t('finance:common.none'),
+				cell: ({ row }) =>
+					row.original.categoryCode ? (
+						<AccountCodeLabel code={row.original.categoryCode} />
+					) : (
+						t('finance:common.none')
+					),
 			},
 			{
 				id: 'description',

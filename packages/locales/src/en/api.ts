@@ -787,6 +787,11 @@ const api = {
 	'accounting.gatewaySettlementAmount': 'A settlement needs a positive gross amount larger than the fee',
 	'payment.withholdingInvalid': 'Withholding needs a supplier disbursement, a PPh tax and an amount below the payment',
 	'accounting.taxPaymentAmount': 'A tax payment needs a positive amount',
+	'accounting.taxPaymentRecordNotPayable': 'Verify the tax record before paying it; a draft is not final',
+	'accounting.taxPaymentKindNotPayable': 'This tax kind is not paid to the state (PPN input or other)',
+	'accounting.taxPaymentExceedsRemaining': 'The amount is more than the remaining tax of this period',
+	'accounting.taxPaymentNotFound': 'Tax payment not found',
+	'accounting.taxPaymentAlreadyReversed': 'This tax payment is already cancelled',
 	'accounting.openItemNotFound': 'The open-item sub-ledger row for this document is missing',
 	'accounting.paymentNotFound': 'Payment not found',
 	'accounting.paymentInvalidTransition':

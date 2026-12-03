@@ -858,6 +858,22 @@ describe('CashBankService.reverse', () => {
 		expect(balance()).toBe(1_000_000);
 	});
 
+	test('M10-11: a tax deposit is cancelled only by its own document (reverseInTx with tax_payment)', async () => {
+		await post('in', 5_000_000);
+		const deposit = await post('out', 600_000, { sourceType: 'tax_payment', sourceId: 'tp-1' });
+		await expect(h.cashBank.reverse(ctx, deposit.id, { reason: REASON })).rejects.toThrow(CashBankReverseFromSourceError);
+		await expect(h.cashBank.reverseInTx(ctx, deposit.id, REASON, h.tx as never, 'payment')).rejects.toThrow(
+			CashBankReverseFromSourceError,
+		);
+		const reversed = await h.cashBank.reverseInTx(ctx, deposit.id, REASON, h.tx as never, 'tax_payment');
+		expect(reversed.status).toBe('reversed');
+		expect(balance()).toBe(5_000_000);
+		expect(h.auditRows[h.auditRows.length - 1]!.input).toMatchObject({
+			action: 'cash_bank_transaction.reversed',
+			meta: { sourceType: 'tax_payment', sourceId: 'tp-1', reason: REASON },
+		});
+	});
+
 	test('a pre-M09-16 row without a source is judged by its journal', async () => {
 		const legacy = await post('in', 1_000_000, { sourceType: 'receipt', sourceId: 'rcp-1' });
 		// Rows written before M09-16 carry no source on the movement itself.

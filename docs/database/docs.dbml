@@ -4199,6 +4199,36 @@ Table tax.withholding_tax_records {
   }
 }
 
+Table tax.tax_payments {
+  id uuid [pk, default: `uuidv7()`]
+  organization_id text [note: "Logical reference to auth.organizations.id. Cross-module FK intentionally omitted. Validated through the Identity module contract."]
+  tax_record_id uuid [not null, note: "The period recap (tax type + period) this payment settles."]
+  amount bigint [not null, note: "IDR minor units paid to the state."]
+  currency_code varchar(3) [not null, default: 'IDR']
+  payment_date date [not null, note: "Business date of the cash/bank movement (Asia/Jakarta)."]
+  reference varchar(100) [not null, note: "NTPN or bank reference of the deposit."]
+  cash_bank_transaction_id uuid [note: "Logical reference to finance.cash_bank_transactions.id. Cross-module FK intentionally omitted. Validated through the Finance module contract."]
+  status text [not null, default: 'posted']
+  reversal_reason text
+  reversed_by text [note: "Logical reference to auth.users.id."]
+  reversed_at bigint
+  created_by text [note: "Logical reference to auth.users.id."]
+  created_at bigint [not null]
+  updated_at bigint [not null]
+  deleted_at bigint
+  Note: "A tax deposit to the state against one period recap (ERP-0259, M10-11, KF-T1). Finance posts the cash/bank movement (source_type tax_payment, source_id = this id) and records the row through the Tax contract in the same transaction. Paid = sum of posted rows of the recap; remaining = net payable (tax_amount + corrections) - paid. Cancelling flips status to reversed with a reason; the cash movement is reversed in the same transaction. Deposits made before ERP-0259 have no row (no backfill)."
+  Indexes {
+    tax_record_id [name: 'tax_payments_tax_record_id_idx']
+    cash_bank_transaction_id [name: 'tax_payments_cash_bank_transaction_id_idx']
+    (organization_id, status) [name: 'tax_payments_org_status_idx']
+  }
+  Checks {
+    `amount > 0`
+    `status IN ('posted', 'reversed')`
+    `status = 'posted' OR char_length(trim(reversal_reason)) > 0`
+  }
+}
+
 Table tax.pph21_ptkp {
   id uuid [pk, default: `uuidv7()`]
   status_code varchar(5) [not null, note: "PTKP status: TK/0..TK/3, K/0..K/3."]
@@ -4278,6 +4308,7 @@ Table tax.code_numberings {
 Ref: tax.records.tax_type_id > tax.taxes.id [delete: restrict]
 Ref: tax.corrections.tax_record_id > tax.records.id [delete: restrict]
 Ref: tax.withholding_tax_records.tax_type_id > tax.taxes.id [delete: restrict]
+Ref: tax.tax_payments.tax_record_id > tax.records.id [delete: restrict]
 
 // ---------------------------------------------------------------------------
 // MODULE: Payment  (schema: payment). All money movement of the ERP: the single

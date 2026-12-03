@@ -153,6 +153,42 @@ export class WithholdingCreditNotExportableError extends AppError {
 	}
 }
 
+/** ERP-0259 (M10-11): only a verified or filed recap is paid to the state. */
+export class TaxPaymentRecordNotPayableError extends AppError {
+	constructor() {
+		super(409, 'accounting.taxPaymentRecordNotPayable', 'Verify the tax record before paying it; a draft is not final');
+	}
+}
+
+/** ERP-0259: PPN input and "other" taxes are not deposited to the state. */
+export class TaxPaymentKindNotPayableError extends AppError {
+	constructor() {
+		super(409, 'accounting.taxPaymentKindNotPayable', 'This tax kind is not paid to the state (PPN input or other)');
+	}
+}
+
+/** ERP-0259: a deposit never exceeds what is still owed for the period. */
+export class TaxPaymentExceedsRemainingError extends AppError {
+	constructor(remaining: number) {
+		super(422, 'accounting.taxPaymentExceedsRemaining', 'The amount is more than the remaining tax of this period', {
+			remaining,
+		});
+	}
+}
+
+export class TaxPaymentNotFoundError extends AppError {
+	constructor() {
+		super(404, 'accounting.taxPaymentNotFound', 'Tax payment not found');
+	}
+}
+
+/** ERP-0259: a cancelled deposit stays cancelled. */
+export class TaxPaymentAlreadyReversedError extends AppError {
+	constructor() {
+		super(409, 'accounting.taxPaymentAlreadyReversed', 'This tax payment is already cancelled');
+	}
+}
+
 /** A TER import file was rejected before its rows were read (ERP-0138). */
 export class TerImportFileError extends AppError {
 	constructor(kind: 'type' | 'size' | 'empty' | 'tooMany') {
