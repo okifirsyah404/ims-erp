@@ -21,10 +21,11 @@ import { user } from './user';
 import { organization } from './organization';
 import { company } from './company';
 import { location } from './location';
+import { document } from './document';
 import type { TOpenApiModule } from './types';
 
 /**
  * Documented modules, in phase order. A module is added here when its phase
  * starts; the coverage test then holds every one of its routes to the rules.
  */
-export const MODULES: readonly TOpenApiModule[] = [numbering, payment, tax, sale, procurement, inventoryStock, inventoryItems, warehouse, product, supplier, financeLedger, financeReceivables, financeAssets, customer, projectCore, projectLicensing, ticket, hrPersonnel, hrPayroll, user, organization, company, location];
+export const MODULES: readonly TOpenApiModule[] = [numbering, payment, tax, sale, procurement, inventoryStock, inventoryItems, warehouse, product, supplier, financeLedger, financeReceivables, financeAssets, customer, projectCore, projectLicensing, ticket, hrPersonnel, hrPayroll, user, organization, company, location, document];

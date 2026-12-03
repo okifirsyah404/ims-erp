@@ -19,13 +19,14 @@ export const myDocumentListQuerySchema = z.object({
 		.string()
 		.trim()
 		.max(200)
+		.describe('Matches the code or the title')
 		.optional()
 		.transform((value) => (value ? value : undefined)),
 });
 
 export const mySignatureRequestsQuerySchema = z.object({
 	...page,
-	status: z.enum(['pending', 'signed', 'declined', 'cancelled']).optional(),
+	status: z.enum(['pending', 'signed', 'declined', 'cancelled']).optional().describe('Only `pending` narrows the list (live pending requests); any other value returns the whole inbox'),
 });
 
 export const signMyRequestSchema = z.object({
@@ -45,6 +46,7 @@ export const declineMyRequestSchema = z.object({
 		.string()
 		.trim()
 		.max(500)
+		.describe('Why the caller declines; `-` is stored when omitted')
 		.nullish()
 		.transform((value) => (value ? value : null)),
 });
