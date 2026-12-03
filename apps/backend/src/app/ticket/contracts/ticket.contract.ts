@@ -25,50 +25,52 @@ const optionalText = (max: number) =>
 		.transform((value) => (value ? value : null));
 
 export const createTicketSchema = z.object({
-	customerId: z.uuid(),
-	projectId: z.uuid().nullish(),
-	serialNumber: optionalText(100),
-	deviceDescription: optionalText(300),
-	channel: z.enum(TICKET_CHANNELS),
-	reporterName: z.string().trim().min(1).max(200),
-	reporterContact: optionalText(200),
-	complaint: z.string().trim().min(1).max(4000),
+	customerId: z.uuid().describe('Active customer the ticket is opened for'),
+	projectId: z.uuid().nullish().describe("Project of the device; must belong to the customer. Defaults to the project the warranty check finds"),
+	serialNumber: optionalText(100).describe('Serial number of the device; its warranty is checked'),
+	deviceDescription: optionalText(300).describe('Device description; defaults to the one the warranty check finds'),
+	channel: z.enum(TICKET_CHANNELS).describe('How the problem was reported'),
+	reporterName: z.string().trim().min(1).max(200).describe('Who reported the problem'),
+	reporterContact: optionalText(200).describe('Contact of the reporter'),
+	complaint: z.string().trim().min(1).max(4000).describe('The reported problem'),
 	/** Defaults to now. */
-	reportedAt: z.coerce.date().nullish(),
+	reportedAt: z.coerce.date().nullish().describe('When it was reported (ISO 8601); defaults to now. The warranty is checked at this date'),
 });
 
-export const assignTicketSchema = z.object({ assigneeUserId: z.string().min(1) });
+export const assignTicketSchema = z.object({
+	assigneeUserId: z.string().min(1).describe('User to assign; must be a member who holds `service_ticket:update`'),
+});
 
 export const resolveTicketSchema = z.object({
-	resolution: z.string().trim().min(1).max(4000),
-	serviceCost: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER).default(0),
+	resolution: z.string().trim().min(1).max(4000).describe('What was done'),
+	serviceCost: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER).default(0).describe('Service cost, IDR minor units (rupiah × 100); defaults to 0'),
 });
 
 export const closeTicketSchema = z.object({
-	confirmedByName: z.string().trim().min(1).max(200),
-	confirmationChannel: z.enum(TICKET_CHANNELS),
+	confirmedByName: z.string().trim().min(1).max(200).describe('Customer representative who confirmed the fix'),
+	confirmationChannel: z.enum(TICKET_CHANNELS).describe('How the customer confirmed'),
 });
 
 export const ticketListQuerySchema = z.object({
-	page: z.coerce.number().int().min(1).default(1),
-	limit: z.coerce.number().int().min(1).max(100).default(20),
-	search: z.string().trim().max(100).optional(),
-	status: z.enum(TICKET_STATUSES).optional(),
+	page: z.coerce.number().int().min(1).default(1).describe('Page number, from 1'),
+	limit: z.coerce.number().int().min(1).max(100).default(20).describe('Rows per page, 1-100'),
+	search: z.string().trim().max(100).optional().describe('Free-text search'),
+	status: z.enum(TICKET_STATUSES).optional().describe('Only tickets in this state'),
 	/** B-40: one customer's tickets (the customer page history). */
-	customerId: z.uuid().optional(),
+	customerId: z.uuid().optional().describe("Only this customer's tickets (the customer page history)"),
 });
 
 export const warrantyCheckQuerySchema = z.object({
-	serialNumber: z.string().trim().max(100).optional(),
-	projectId: z.uuid().optional(),
+	serialNumber: z.string().trim().max(100).optional().describe('Serial number to look up'),
+	projectId: z.uuid().optional().describe('Project to look up'),
 });
 
-export const ticketIdParamSchema = z.object({ id: z.uuid() });
+export const ticketIdParamSchema = z.object({ id: z.uuid().describe('Ticket id') });
 
 /** Staff comment on a ticket: an internal note or a reply the customer sees in the portal (ERP-0022). */
 export const ticketCommentSchema = z.object({
-	body: z.string().trim().min(1).max(4000),
-	visibility: z.enum(COMMENT_VISIBILITIES).default('internal'),
+	body: z.string().trim().min(1).max(4000).describe('Message text'),
+	visibility: z.enum(COMMENT_VISIBILITIES).default('internal').describe('`internal` (default) = staff only; `customer` = also shown in the customer portal'),
 });
 export type TTicketCommentRequest = z.output<typeof ticketCommentSchema>;
 
