@@ -18,9 +18,9 @@ import {
 
 /** Body row for an organization invitation. `name` is required. */
 export const orgInvitationRowSchema = z.object({
-	email: z.email().max(320),
+	email: z.email().max(320).describe('Address the invitation link is sent to'),
 	/** Prefills the pre-created user and the claim profile form. */
-	name: z.string().min(1).max(120),
+	name: z.string().min(1).max(120).describe('Invitee name; prefills the account and the claim form'),
 	/**
 	 * Closed ERP role enum list; the service defaults to `['member']`.
 	 * Stored comma-joined (ERP-0041 multi-role).
@@ -29,13 +29,14 @@ export const orgInvitationRowSchema = z.object({
 		.array(organizationRoleSchema)
 		.min(1)
 		.max(erpRoleNames.length)
-		.optional(),
+		.optional()
+		.describe('Roles granted on claim; `member` is always added. `owner` is never invitable; `hr` only by an owner or application admin'),
 	/**
 	 * Employee profile created alongside the invitation (ERP-0034). The org
 	 * surface has no `organizationId` (it comes from the path) but the same
 	 * permanent/temporary choice applies. Absent = `permanent`.
 	 */
-	employmentType: employmentTypeSchema.optional(),
+	employmentType: employmentTypeSchema.optional().describe('Kind of employee record created with the invitation; default `permanent`'),
 });
 /** Parsed {@link orgInvitationRowSchema}. */
 export type TOrgInvitationRow = z.infer<typeof orgInvitationRowSchema>;
@@ -48,19 +49,24 @@ export const createOrgInvitationSchema = z.union([
 
 /** Path params for the collection routes. */
 export const orgInvitationListParamsSchema = z.object({
-	organizationId: z.string().min(1),
+	organizationId: z.string().min(1).describe('Organization id; must be the caller\'s selected organization unless the caller is an application admin'),
 });
 
 /** Path params for the id-targeted routes. */
 export const orgInvitationParamsSchema = z.object({
-	organizationId: z.string().min(1),
-	invitationId: z.string().min(1),
+	organizationId: z.string().min(1).describe('Organization id; must be the caller\'s selected organization unless the caller is an application admin'),
+	invitationId: z.string().min(1).describe('Invitation id'),
 });
 
 /** Query for the organization's pending-invitation table. */
 export const orgInvitationQuerySchema = z.object({
-	status: z.enum(['pending', 'accepted', 'cancelled', 'expired']).optional(),
-	email: z.string().min(1).optional(),
-	page: z.coerce.number().int().min(1).optional(),
-	limit: z.coerce.number().int().min(1).max(100).optional(),
+	status: z.enum(['pending', 'accepted', 'cancelled', 'expired']).optional().describe('Only invitations in this status'),
+	email: z.string().min(1).optional().describe('Partial email match'),
+	page: z.coerce.number().int().min(1).optional().describe('Page number, from 1 (default 1)'),
+	limit: z.coerce.number().int().min(1).max(100).optional().describe('Rows per page, at most 100 (default 50)'),
+});
+
+/** Query of the bulk-invite template download (the handler reads `format` from the URL). */
+export const orgInvitationTemplateQuerySchema = z.object({
+	format: z.enum(['xlsx', 'csv']).optional().describe('File format; anything other than `csv` gives `xlsx`'),
 });

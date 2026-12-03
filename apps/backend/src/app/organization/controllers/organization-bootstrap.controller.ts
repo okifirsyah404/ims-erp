@@ -3,10 +3,17 @@ import { requireGlobalAdmin } from '@authorization/require-global-admin';
 import { domainPlugin } from '@http/plugin';
 import { errorEnvelope, created } from '@http/response';
 import { translator } from '@providers/i18n/translator';
-import { createOrganizationSchema } from '../contracts/organization.contract';
+import { type AssertDoc, type DocFits, routeDoc } from '@http/openapi';
+import { createOrganizationSchema, type TCreateOrganizationResult } from '../contracts/organization.contract';
+import { organizationCreatedSchema } from '../contracts/organization-response.contract';
 import { ORGANIZATION_SERVICE_TOKEN } from '../constants/di';
 import { OrganizationAlreadyExistsError } from '../errors/organization.errors';
 import { OrganizationService } from '../services/organization.service';
+
+/** Drift guard: the documented `data` schema must equal what the service returns. */
+export type TOrganizationBootstrapDocs = [
+	AssertDoc<DocFits<TCreateOrganizationResult, typeof organizationCreatedSchema>>,
+];
 
 /**
  * Organization creation boundary.
@@ -76,10 +83,18 @@ export class OrganizationBootstrapController {
 				{
 					body: createOrganizationSchema,
 					erpSession: { policy: requireGlobalAdmin },
-					detail: {
+					detail: routeDoc({
+						summary: 'Create an organization (closed)',
 						description:
-							'Closed route. This ERP uses a single company (K12), so creating an organization always answers 409; the first organization is provisioned by the seeder.',
-					},
+							'Closed route. This ERP serves a single company (decision K12), so creating an organization always answers 409 and nothing is written; the first organization is provisioned by the seeder. The body is still validated first (400 on an invalid body), and only an application administrator reaches the 409. The documented success shape is what the service would return if the route were opened: the organization plus one outcome per nested user (existing active users join directly, other emails are invited, the creator is skipped).',
+						body: createOrganizationSchema,
+						response: organizationCreatedSchema,
+						status: 201,
+						errors: {
+							403: 'The caller is not an application administrator',
+							409: 'Always: the application uses a single company (`organization.singleOrganization`)',
+						},
+					}),
 				},
 			);
 	}
