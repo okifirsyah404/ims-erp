@@ -1018,3 +1018,90 @@ describe('TaxService — customer bukti potong (M10-13)', () => {
 		expect(withholdingPatchSchema.safeParse({ withholdingSlipNumber: 'x'.repeat(41) }).success).toBe(false);
 	});
 });
+
+describe('TaxService.recap — owed / paid / remaining (M10-11)', () => {
+	const recapRow = (overrides: Record<string, unknown>) => ({
+		taxRecordId: 'tr-1',
+		taxTypeId: 'tt-1',
+		code: 'TR-PPH23-2611',
+		taxableBase: 30_000_000_00,
+		taxAmount: 600_000_00,
+		correctionTotal: 0,
+		filingStatus: 'verified',
+		taxCode: 'PPH23',
+		taxKind: 'pph',
+		...overrides,
+	});
+
+	function recapHarness(
+		rows: Array<Record<string, unknown>>,
+		payments: Array<{ id: string; taxRecordId: string; amount: number; status: string }>,
+	) {
+		const harness = makeHarness();
+		const repo = harness.repo as unknown as Record<string, unknown>;
+		repo.recapForPeriod = async () => rows;
+		repo.sumPostedTaxPayments = async (_org: string, ids: string[]) => {
+			const totals = new Map<string, number>();
+			for (const payment of payments) {
+				if (payment.status !== 'posted' || !ids.includes(payment.taxRecordId)) continue;
+				totals.set(payment.taxRecordId, (totals.get(payment.taxRecordId) ?? 0) + payment.amount);
+			}
+			return totals;
+		};
+		repo.listTaxPayments = async () =>
+			payments.map((payment) => ({
+				...payment,
+				paymentDate: '2026-12-10',
+				reference: `NTPN-${payment.id}`,
+				reversalReason: payment.status === 'reversed' ? 'NTPN salah ketik' : null,
+				cashBankTransactionId: `cb-${payment.id}`,
+			}));
+		return harness.service();
+	}
+
+	test('UAT 1: PPh 23 November Rp 600.000 owed, nothing paid, Rp 600.000 remaining', async () => {
+		const recap = await recapHarness([recapRow({})], []).recap(ORG, 2026, 11);
+		expect(recap.lines[0]).toMatchObject({
+			netPayable: 600_000_00,
+			paid: 0,
+			remaining: 600_000_00,
+			paymentStatus: 'unpaid',
+			payments: [],
+		});
+		expect(recap).toMatchObject({ totalNetPayable: 600_000_00, totalPaid: 0, totalRemaining: 600_000_00 });
+	});
+
+	test('UAT 2: after the Rp 600.000 deposit, paid 600.000 and nothing remains', async () => {
+		const recap = await recapHarness([recapRow({})], [{ id: 'p1', taxRecordId: 'tr-1', amount: 600_000_00, status: 'posted' }]).recap(
+			ORG,
+			2026,
+			11,
+		);
+		expect(recap.lines[0]).toMatchObject({ paid: 600_000_00, remaining: 0, paymentStatus: 'paid' });
+		expect(recap.lines[0].payments).toEqual([
+			{ id: 'p1', amount: 600_000_00, paymentDate: '2026-12-10', reference: 'NTPN-p1', status: 'posted', reversalReason: null, cashBankTransactionId: 'cb-p1' },
+		]);
+		expect(recap.totalRemaining).toBe(0);
+	});
+
+	test('a cancelled deposit is listed but not counted; corrections change what is owed', async () => {
+		const recap = await recapHarness(
+			[recapRow({ correctionTotal: -100_000_00 })],
+			[
+				{ id: 'p1', taxRecordId: 'tr-1', amount: 600_000_00, status: 'reversed' },
+				{ id: 'p2', taxRecordId: 'tr-1', amount: 200_000_00, status: 'posted' },
+			],
+		).recap(ORG, 2026, 11);
+		expect(recap.lines[0]).toMatchObject({ netPayable: 500_000_00, paid: 200_000_00, remaining: 300_000_00, paymentStatus: 'partial' });
+		expect(recap.lines[0].payments.map((payment) => payment.status)).toEqual(['reversed', 'posted']);
+	});
+
+	test('PPN input is never deposited: no remaining, status not_payable', async () => {
+		const recap = await recapHarness(
+			[recapRow({}), recapRow({ taxRecordId: 'tr-2', code: 'TR-PPNIN', taxCode: 'PPN_IN', taxKind: 'ppn_input', taxAmount: 40_000_00 })],
+			[],
+		).recap(ORG, 2026, 11);
+		expect(recap.lines[1]).toMatchObject({ remaining: 0, paymentStatus: 'not_payable' });
+		expect(recap.totalRemaining).toBe(600_000_00);
+	});
+});

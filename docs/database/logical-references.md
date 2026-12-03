@@ -64,10 +64,10 @@ Table customer.customers {
 
 | Metric | Value |
 |---|---|
-| Logical reference columns | 244 |
-| Distinct targets | 31 |
+| Logical reference columns | 246 |
+| Distinct targets | 32 |
 | Cross-module `Ref:` declarations | 0 |
-| Intra-module `Ref:` declarations | 187 |
+| Intra-module `Ref:` declarations | 188 |
 
 Counts are re-derived on every run of `validate-dbml.ts`, which parses
 `docs.dbml` with `@dbml/core` and fails the run if a `Ref:` crosses a module
@@ -77,7 +77,7 @@ boundary. This document is regenerated with `gen-logical-references.ts`.
 
 | Target | Owner | Referring columns |
 |---|---|---|
-| `auth.organizations.id` | Identity | 67 |
+| `auth.organizations.id` | Identity | 68 |
 | `auth.users.id` | Identity | 34 |
 | `product.products.id` | Product | 16 |
 | `project.projects.id` | Project | 14 |
@@ -101,6 +101,7 @@ boundary. This document is regenerated with `gen-logical-references.ts`.
 | `tax.taxes.id` | Tax | 2 |
 | `ticket.tickets.id` | Ticket | 2 |
 | `company.letterheads.id` | Company | 1 |
+| `finance.cash_bank_transactions.id` | Finance | 1 |
 | `finance.payment_terms.id` | Finance | 1 |
 | `inventory.item_serials.id` | Inventory | 1 |
 | `procurement.purchase_order_items.id` | Procurement | 1 |
@@ -109,9 +110,9 @@ boundary. This document is regenerated with `gen-logical-references.ts`.
 | `sale.invoice_items.id` | Sale | 1 |
 | `supplier.suppliers.id` | Supplier | 1 |
 
-## The 31 targets in full
+## The 32 targets in full
 
-### `auth.organizations.id` - owner Identity, 67 referring columns
+### `auth.organizations.id` - owner Identity, 68 referring columns
 
 - `finance.account_balances`  ->  `organization_id`
 - `finance.accounting_periods`  ->  `organization_id`
@@ -176,6 +177,7 @@ boundary. This document is regenerated with `gen-logical-references.ts`.
 - `sale.targets`  ->  `organization_id`
 - `tax.corrections`  ->  `organization_id`
 - `tax.records`  ->  `organization_id`
+- `tax.tax_payments`  ->  `organization_id`
 - `tax.taxes`  ->  `organization_id`
 - `tax.withholding_tax_records`  ->  `organization_id`
 - `ticket.ticket_templates`  ->  `organization_id`
@@ -419,6 +421,10 @@ boundary. This document is regenerated with `gen-logical-references.ts`.
 ### `company.letterheads.id` - owner Company, 1 referring column
 
 - `procurement.purchase_orders`  ->  `letterhead_id`
+
+### `finance.cash_bank_transactions.id` - owner Finance, 1 referring column
+
+- `tax.tax_payments`  ->  `cash_bank_transaction_id`
 
 ### `finance.payment_terms.id` - owner Finance, 1 referring column
 

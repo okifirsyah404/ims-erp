@@ -1,5 +1,6 @@
 import type {
 	TTaxCorrectionSelect,
+	TTaxPaymentSelect,
 	TTaxRecordSelect,
 	TTaxSelect,
 	TWithholdingDirection,
@@ -185,6 +186,9 @@ export type TTaxRepository = {
 			taxAmount: number;
 			correctionTotal: number;
 			filingStatus: string;
+			/** Code and kind of the tax type (ERP-0259); null only for a dangling type. */
+			taxCode: string | null;
+			taxKind: string | null;
 		}>
 	>;
 
@@ -266,4 +270,58 @@ export type TTaxRepository = {
 		from: string,
 		to: string,
 	): Promise<TWithholdingTaxRecordSelect | null>;
+
+	/* ---------------- tax payments (ERP-0259, M10-11) ---------------- */
+
+	/** The recap row locked for update, with its tax type's code and kind. */
+	lockTaxRecordForPayment(organizationId: string, id: string, tx: unknown): Promise<TPayableTaxRecord | null>;
+	/** Signed sum of the live corrections of one recap. */
+	correctionTotal(organizationId: string, taxRecordId: string, tx?: unknown): Promise<number>;
+	/** Sum of the posted deposits per recap; recaps without one are absent. */
+	sumPostedTaxPayments(organizationId: string, taxRecordIds: string[], tx?: unknown): Promise<Map<string, number>>;
+	/** Every deposit (posted and reversed) of these recaps, oldest first. */
+	listTaxPayments(organizationId: string, taxRecordIds: string[]): Promise<TTaxPaymentSelect[]>;
+	insertTaxPayment(
+		row: {
+			organizationId: string;
+			taxRecordId: string;
+			amount: number;
+			paymentDate: string;
+			reference: string;
+			createdBy: string;
+		},
+		tx: unknown,
+	): Promise<TTaxPaymentSelect>;
+	/** Links a deposit to the cash/bank movement finance posted for it. */
+	setTaxPaymentMovement(organizationId: string, id: string, cashBankTransactionId: string, tx: unknown): Promise<void>;
+	/** The deposit locked for update. */
+	lockTaxPayment(organizationId: string, id: string, tx: unknown): Promise<TTaxPaymentSelect | null>;
+	/** Flips a posted deposit to reversed; null when it is not posted any more. */
+	markTaxPaymentReversed(
+		organizationId: string,
+		id: string,
+		patch: { reason: string; reversedBy: string; reversedAt: Date },
+		tx: unknown,
+	): Promise<TTaxPaymentSelect | null>;
+	/**
+	 * Our withholdings (`withheld_by_us`) of a tax code and period in
+	 * `fromStatuses` move to `to`; returns how many moved.
+	 */
+	moveWithholdingsOfPeriod(
+		organizationId: string,
+		filter: { taxCode: string; periodYear: number; periodMonth: number; fromStatuses: readonly string[]; to: string },
+		tx: unknown,
+	): Promise<number>;
+};
+
+/** A recap as a tax payment needs it (ERP-0259). */
+export type TPayableTaxRecord = {
+	id: string;
+	code: string;
+	periodYear: number;
+	periodMonth: number;
+	taxAmount: number;
+	filingStatus: string;
+	taxCode: string;
+	taxKind: string;
 };

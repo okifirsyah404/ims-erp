@@ -117,7 +117,33 @@ export type TRecapLine = {
 	correctionTotal: number;
 	netPayable: number;
 	filingStatus: string;
+	/** Tax type code and kind (ERP-0259). */
+	taxCode: string | null;
+	taxKind: string | null;
+	/** Sum of posted deposits (ERP-0259, M10-11). */
+	paid: number;
+	/** Owed (net payable) minus paid; 0 for kinds never deposited. */
+	remaining: number;
+	paymentStatus: TRecapPaymentStatus;
+	payments: TRecapPayment[];
 };
+
+/** Payment state of a recap line (ERP-0259). */
+export type TRecapPaymentStatus = 'unpaid' | 'partial' | 'paid' | 'not_payable';
+
+/** One deposit shown under a recap line (ERP-0259). */
+export type TRecapPayment = {
+	id: string;
+	amount: number;
+	paymentDate: string;
+	reference: string;
+	status: string;
+	reversalReason: string | null;
+	cashBankTransactionId: string | null;
+};
+
+/** Kinds deposited to the state (ERP-0259); PPN input and `other` are not. */
+const PAYABLE_KINDS = new Set(['ppn', 'ppn_output', 'pph']);
 
 /**
  * Application service for the tax slice of the accounting module.
@@ -514,22 +540,68 @@ export class TaxService {
 	}
 
 	/**
-	 * Recap for a period: each record with its corrections summed, plus the
-	 * net payable (`tax_amount` + corrections) and the overall total.
+	 * Recap for a period: each record with its corrections summed, the net
+	 * payable (`tax_amount` + corrections), and since ERP-0259 (M10-11, KF-T1)
+	 * what was paid, what remains and the deposits behind it.
+	 *
+	 * @remarks
+	 * Owed = net payable; paid = sum of posted deposits; remaining = owed -
+	 * paid. `paymentStatus` is `paid` when nothing remains of a positive owed
+	 * amount, `partial` when part is paid, `unpaid` otherwise, and
+	 * `not_payable` for kinds that are never deposited (PPN input, other).
+	 * Deposits made before ERP-0259 have no row and are not counted.
 	 */
 	async recap(
 		organizationId: string,
 		year: number,
 		month: number,
-	): Promise<{ lines: TRecapLine[]; totalNetPayable: number }> {
+	): Promise<{
+		lines: TRecapLine[];
+		totalNetPayable: number;
+		totalPaid: number;
+		totalRemaining: number;
+	}> {
 		const rows = await this.repo.recapForPeriod(organizationId, year, month);
-		const lines = rows.map((row) => ({
-			...row,
-			netPayable: row.taxAmount + row.correctionTotal,
-		}));
+		const ids = rows.map((row) => row.taxRecordId);
+		const [paidByRecord, payments] = await Promise.all([
+			this.repo.sumPostedTaxPayments(organizationId, ids),
+			this.repo.listTaxPayments(organizationId, ids),
+		]);
+		const lines = rows.map((row): TRecapLine => {
+			const netPayable = row.taxAmount + row.correctionTotal;
+			const paid = paidByRecord.get(row.taxRecordId) ?? 0;
+			const payable = row.taxKind !== null && PAYABLE_KINDS.has(row.taxKind);
+			const remaining = payable ? netPayable - paid : 0;
+			return {
+				...row,
+				netPayable,
+				paid,
+				remaining,
+				paymentStatus: !payable
+					? 'not_payable'
+					: netPayable > 0 && remaining <= 0
+						? 'paid'
+						: paid > 0
+							? 'partial'
+							: 'unpaid',
+				payments: payments
+					.filter((payment) => payment.taxRecordId === row.taxRecordId)
+					.map((payment) => ({
+						id: payment.id,
+						amount: payment.amount,
+						paymentDate: payment.paymentDate,
+						reference: payment.reference,
+						status: payment.status,
+						reversalReason: payment.reversalReason,
+						cashBankTransactionId: payment.cashBankTransactionId,
+					})),
+			};
+		});
 		return {
 			lines,
 			totalNetPayable: lines.reduce((sum, line) => sum + line.netPayable, 0),
+			totalPaid: lines.reduce((sum, line) => sum + line.paid, 0),
+			totalRemaining: lines.reduce((sum, line) => sum + line.remaining, 0),
 		};
 	}
 

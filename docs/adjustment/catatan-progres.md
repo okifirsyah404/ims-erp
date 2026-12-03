@@ -4097,3 +4097,33 @@ pakai, atas arahan Oki). Satu commit per tugas yang lolos.
   dipindah tanpa uji ulang. **M11-4** tetap 🔄: langkah 1 (tinjauan
   ADR-0033) milik Dafrin/Oki; butir O2 (halaman Aturan Posting dengan peran
   investor) ditutup karena sudah dilihat di browser saat UAT M09-2.
+
+## 2026-12-03 - M10-11 terutang / dibayar / sisa per masa dikerjakan (ERP-0259)
+
+Branch `feat/erp-0259-m10-11-tax-paid-balance` dari branch #268 (sudah berisi
+#270, M09-17) dan disinkronkan dengan `main` (#269); PR bertumpuk ke branch
+#268. Grill bersama Oki (03/12, lewat opencode question, 4 ronde, 14 jawaban
+di `uat/M10-11.md`): terutang = neto catatan pajak masa itu; setoran disimpan
+di tabel baru `tax.tax_payments` (bisa dicicil dan dibatalkan); dialog Setor
+pajak memilih masa dan catatan yang masih bersisa, akun utang mengikuti jenis
+pajak (PPN, PPh 21, PPh 25, PPh lain per kode); melebihi sisa ditolak, draf
+ditolak; lunas → pemotongan kita masa itu Dibayar; Batalkan setoran dengan
+alasan membalik mutasi kas dan mengembalikan pemotongan ke Terverifikasi;
+setoran lama tidak di-backfill. Hak memakai yang sudah ada (`cash_bank:create`
+untuk setor, `cash_bank:reverse` untuk batal). Organisasi tunggal (K12) tidak
+mengubah apa pun.
+
+Skema berubah: `tax.tax_payments` (`docs.dbml` dulu, `validate-dbml` OK, 228
+tabel), migrasi `20261203063929_erp0259_tax_payments`; AGENTS.md dan
+`module-ownership.md` diperbarui; `role-permission.md` dibuat ulang (rute baru
+batalkan setoran). Rekap pajak: kolom Terutang, Dibayar, Sisa, Pembayaran
+dengan (i), tombol Setor per baris, daftar setoran dan Batalkan. Seeder: PPh 23
+November 2026 Rp 600.000 belum disetor, PPN Oktober 2026 lunas lewat setoran
+seed dari CASH.
+
+Cek otomatis hijau (backend 2239, web-admin 306, locale 114, common 57, lint 0
+error, typecheck 8/8 + tsc web-admin). **Belum:** migrasi + seed dua kali
+(PostgreSQL lokal mati), tampilan layar (tanpa UAT browser, atas arahan).
+Docs diperbarui: `peta-kode-oki.md` (no. 30 🔄, file tambahan, skema: ya),
+`skema-database/tax.md`, `docs/plan/` (progress, backlog ERP-0259 + catatan
+ERP-0016, features).

@@ -268,10 +268,21 @@ no central code-number module.
 ### 12. Tax - `tax` (new, split from accounting)
 
 - **Owns** `taxes`, period `records`, signed `corrections`,
-  `withholding_tax_records`. HTTP lives under `/taxes`.
+  `withholding_tax_records`, `tax_payments` (ERP-0259). HTTP lives under
+  `/taxes`.
 - **Contract**: `ExportedTaxService` (`findTax`, `taxInForce`,
   `recordWithholding`, `recordCustomerWithholding`,
-  `reverseWithholdingBySource`, PPh 21 tables).
+  `reverseWithholdingBySource`, `recordPayment`, `attachPaymentMovement`,
+  `reversePayment`, PPh 21 tables).
+- ERP-0259 (M10-11, KF-T1): a tax deposit is a `tax_payments` row against one
+  period recap. Finance's `TaxLedgerService.payTax` calls `recordPayment`
+  (locks the recap, verified/filed only, amount 1..remaining) inside its cash
+  transaction, posts the cash/bank movement (`source_type = 'tax_payment'`,
+  `source_id` = the deposit) and links it (`cash_bank_transaction_id`, a
+  logical reference to `finance.cash_bank_transactions`). Settling the period
+  moves our withholdings of that code and period to `paid`; `reversePayment`
+  (with `CashBankService.reverseInTx`) owes the period again and moves them
+  back to `verified`. The recap reads paid / remaining from these rows.
 - ERP-0258 (M09-17/M10-13): `withholding_tax_records.direction` separates
   our bupot (`withheld_by_us`, Coretax export, may be `paid`) from the PPh 23
   a customer withheld on a receipt (`withheld_from_us`: our tax credit,

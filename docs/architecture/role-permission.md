@@ -524,7 +524,7 @@ App roles live on `user.role` and grant **no** organization permission; they onl
 
 ## Endpoints
 
-943 routes across 23 modules, read from `apps/backend/src/app/*/controllers` and the shared code-numbering controller. 0 route(s) could not be resolved statically.
+944 routes across 23 modules, read from `apps/backend/src/app/*/controllers` and the shared code-numbering controller. 0 route(s) could not be resolved statically.
 
 Columns: **Guard** is the check the route opts into; **Requirement** is every `resource:action` it needs (ALL must pass);
 **Who** lists the organization roles whose grants satisfy it (`owner` holds every ERP statement except `warehouse:*`, which is app-admin-only).
@@ -848,6 +848,7 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | GET | `/finance/supplier-bills/billable-orders` | org member + permission | `bill:create` | `owner`, `finance` |
 | POST | `/finance/supplier-bills/from-purchase-order` | org member + permission | `bill:create` | `owner`, `finance` |
 | POST | `/finance/tax/payments` | org member + permission | `cash_bank:create` | `owner`, `finance` |
+| POST | `/finance/tax/payments/:id/reverse` | org member + permission | `cash_bank:reverse` | `owner`, `finance` |
 | POST | `/finance/tax/ppn-settlements` | org member + permission | `journal:post` | `owner`, `finance` |
 | GET | `/finance/travel-settings` | org member + permission | `travel_setting:read` | `owner`, `finance` |
 | PUT | `/finance/travel-settings` | org member + permission | `travel_setting:update` | `owner` |

@@ -7,7 +7,15 @@ import type { CoretaxExportService } from './coretax-export.service';
 export type { TCoretaxBp21 } from '../utils/coretax-xml';
 import type { TTaxRepository, TWithholdingReferenceFields } from '../contracts/tax.repository.interface';
 import type { TPph21Tables } from '../utils/pph21';
-import { TaxRateNotFoundError } from '../errors/tax.errors';
+import {
+	TaxPaymentAlreadyReversedError,
+	TaxPaymentExceedsRemainingError,
+	TaxPaymentKindNotPayableError,
+	TaxPaymentNotFoundError,
+	TaxPaymentRecordNotPayableError,
+	TaxRateNotFoundError,
+	TaxRecordNotFoundError,
+} from '../errors/tax.errors';
 import { baseFromTaxMinor } from '../utils/tax-math';
 import type { Pph21TableService } from './pph21-table.service';
 import { WITHHOLDING_CUSTOMER_COUNTERPARTY } from '@drizzle/schemas/tax.schema';
@@ -27,13 +35,28 @@ export type TTaxSnapshot = { id: string; code: string; taxType: string; rate: st
  * execute transaction; finance reverses it when an executed payment is
  * voided. Sale records a customer's PPh 23 bukti potong here when a receipt
  * posts and reverses it when the receipt is voided (ERP-0258). Nothing else
- * may write `tax.withholding_tax_records`.
+ * may write `tax.withholding_tax_records`. Finance records and cancels tax
+ * deposits (`tax.tax_payments`) here inside its cash transaction (ERP-0259).
  */
 @injectable()
 export class ExportedTaxService {
 	constructor(
 		@inject(TAX_REPOSITORY_TOKEN)
-		private readonly repo: Pick<TTaxRepository, 'findTaxTypeById' | 'findTaxTypesByCode' | 'insertWithholding' | 'reverseWithholdingBySource'>,
+		private readonly repo: Pick<
+			TTaxRepository,
+			| 'findTaxTypeById'
+			| 'findTaxTypesByCode'
+			| 'insertWithholding'
+			| 'reverseWithholdingBySource'
+			| 'lockTaxRecordForPayment'
+			| 'correctionTotal'
+			| 'sumPostedTaxPayments'
+			| 'insertTaxPayment'
+			| 'setTaxPaymentMovement'
+			| 'lockTaxPayment'
+			| 'markTaxPaymentReversed'
+			| 'moveWithholdingsOfPeriod'
+		>,
 		@inject(TAX_NUMBERING_SERVICE_TOKEN) private readonly numbering: Pick<TaxNumberingService, 'next'>,
 		/** ERP-0138: PPh 21 tables for payroll; optional so older callers need not wire it. */
 		@inject(PPH21_TABLE_SERVICE_TOKEN) private readonly pph21?: Pick<Pph21TableService, 'tables'>,
@@ -152,4 +175,133 @@ export class ExportedTaxService {
 	reverseWithholdingBySource(tx: TTx, organizationId: string, sourceModule: string, sourceId: string): Promise<void> {
 		return this.repo.reverseWithholdingBySource(organizationId, sourceModule, sourceId, tx);
 	}
+
+	/**
+	 * Records a deposit to the state against one period recap (ERP-0259,
+	 * M10-11, KF-T1), inside finance's tax payment transaction.
+	 *
+	 * @remarks
+	 * The recap row is locked, so two deposits cannot both take the same
+	 * remaining amount. Only a verified, filed or corrected recap of a PPN
+	 * (output) or PPh kind is paid; the amount is 1..remaining, remaining =
+	 * tax amount + live corrections - posted deposits. When the deposit
+	 * settles the period, our withholdings (`withheld_by_us`) of that tax code
+	 * and period that are recorded or verified become paid. Finance then posts
+	 * the cash movement and links it with {@link attachPaymentMovement}.
+	 *
+	 * @throws TaxRecordNotFoundError, TaxPaymentKindNotPayableError,
+	 * TaxPaymentRecordNotPayableError, TaxPaymentExceedsRemainingError
+	 */
+	async recordPayment(
+		tx: TTx,
+		input: {
+			organizationId: string;
+			actorUserId: string;
+			taxRecordId: string;
+			amount: number;
+			paymentDate: string;
+			reference: string;
+		},
+	): Promise<TRecordedTaxPayment> {
+		const record = await this.repo.lockTaxRecordForPayment(input.organizationId, input.taxRecordId, tx);
+		if (!record) throw new TaxRecordNotFoundError();
+		if (!PAYABLE_TAX_KINDS.includes(record.taxKind)) throw new TaxPaymentKindNotPayableError();
+		if (!PAYABLE_RECORD_STATUSES.includes(record.filingStatus)) throw new TaxPaymentRecordNotPayableError();
+		const corrections = await this.repo.correctionTotal(input.organizationId, record.id, tx);
+		const paid = (await this.repo.sumPostedTaxPayments(input.organizationId, [record.id], tx)).get(record.id) ?? 0;
+		const remaining = record.taxAmount + corrections - paid;
+		if (input.amount <= 0 || input.amount > remaining) throw new TaxPaymentExceedsRemainingError(Math.max(0, remaining));
+		const payment = await this.repo.insertTaxPayment(
+			{
+				organizationId: input.organizationId,
+				taxRecordId: record.id,
+				amount: input.amount,
+				paymentDate: input.paymentDate,
+				reference: input.reference,
+				createdBy: input.actorUserId,
+			},
+			tx,
+		);
+		const settled = remaining - input.amount === 0;
+		const withholdingsPaid =
+			settled && record.taxKind === 'pph'
+				? await this.repo.moveWithholdingsOfPeriod(
+						input.organizationId,
+						{ taxCode: record.taxCode, periodYear: record.periodYear, periodMonth: record.periodMonth, fromStatuses: ['recorded', 'verified'], to: 'paid' },
+						tx,
+					)
+				: 0;
+		return {
+			paymentId: payment.id,
+			taxRecordCode: record.code,
+			taxCode: record.taxCode,
+			taxKind: record.taxKind,
+			periodYear: record.periodYear,
+			periodMonth: record.periodMonth,
+			remaining: remaining - input.amount,
+			withholdingsPaid,
+		};
+	}
+
+	/** Links a deposit to the cash/bank movement finance posted for it (ERP-0259). */
+	attachPaymentMovement(tx: TTx, organizationId: string, paymentId: string, cashBankTransactionId: string): Promise<void> {
+		return this.repo.setTaxPaymentMovement(organizationId, paymentId, cashBankTransactionId, tx);
+	}
+
+	/**
+	 * Cancels a deposit (ERP-0259), inside finance's cancellation transaction.
+	 *
+	 * @remarks
+	 * The period is owed again, so our withholdings of that tax code and
+	 * period that are paid go back to verified. Returns the cash/bank movement
+	 * finance reverses in the same transaction.
+	 *
+	 * @throws TaxPaymentNotFoundError, TaxPaymentAlreadyReversedError
+	 */
+	async reversePayment(
+		tx: TTx,
+		input: { organizationId: string; actorUserId: string; paymentId: string; reason: string },
+	): Promise<{ cashBankTransactionId: string | null; withholdingsReopened: number }> {
+		const payment = await this.repo.lockTaxPayment(input.organizationId, input.paymentId, tx);
+		if (!payment) throw new TaxPaymentNotFoundError();
+		if (payment.status !== 'posted') throw new TaxPaymentAlreadyReversedError();
+		const reversed = await this.repo.markTaxPaymentReversed(
+			input.organizationId,
+			payment.id,
+			{ reason: input.reason, reversedBy: input.actorUserId, reversedAt: new Date() },
+			tx,
+		);
+		if (!reversed) throw new TaxPaymentAlreadyReversedError();
+		const record = await this.repo.lockTaxRecordForPayment(input.organizationId, payment.taxRecordId, tx);
+		const withholdingsReopened =
+			record && record.taxKind === 'pph'
+				? await this.repo.moveWithholdingsOfPeriod(
+						input.organizationId,
+						{ taxCode: record.taxCode, periodYear: record.periodYear, periodMonth: record.periodMonth, fromStatuses: ['paid'], to: 'verified' },
+						tx,
+					)
+				: 0;
+		return { cashBankTransactionId: payment.cashBankTransactionId, withholdingsReopened };
+	}
 }
+
+/** Kinds deposited to the state (ERP-0259); PPN input and `other` are not. */
+const PAYABLE_TAX_KINDS: readonly string[] = ['ppn', 'ppn_output', 'pph'];
+/** A draft recap is not final; verified, filed and corrected ones are paid. */
+const PAYABLE_RECORD_STATUSES: readonly string[] = ['verified', 'filed', 'corrected'];
+
+/** What finance needs back from {@link ExportedTaxService.recordPayment}. */
+export type TRecordedTaxPayment = {
+	paymentId: string;
+	taxRecordCode: string;
+	/** Code of the tax type (`PPN`, `PPH23`, `PPH4_2`, `PPH21`, ...). */
+	taxCode: string;
+	/** `ppn`, `ppn_output` or `pph`. */
+	taxKind: string;
+	periodYear: number;
+	periodMonth: number;
+	/** What is still owed for the period after this deposit. */
+	remaining: number;
+	/** Our withholdings of the period marked paid because it is settled. */
+	withholdingsPaid: number;
+};

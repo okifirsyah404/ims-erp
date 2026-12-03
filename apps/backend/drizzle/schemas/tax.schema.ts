@@ -293,6 +293,57 @@ export const withholdingTaxRecords = taxSchema.table(
 );
 
 /* ------------------------------------------------------------------------ *
+ * tax.tax_payments
+ * ------------------------------------------------------------------------ */
+
+/** Lifecycle of a tax deposit (ERP-0259). */
+export const TAX_PAYMENT_STATUSES = ['posted', 'reversed'] as const;
+export type TTaxPaymentStatus = (typeof TAX_PAYMENT_STATUSES)[number];
+
+/**
+ * A tax deposit to the state against one period recap (ERP-0259, M10-11).
+ * Finance posts the cash/bank movement and records the row through the Tax
+ * contract in the same transaction; paid = sum of posted rows.
+ */
+export const taxPayments = taxSchema.table(
+	'tax_payments',
+	{
+		id: uuid('id').primaryKey().default(sql`uuidv7()`),
+		organizationId: organizationId(),
+		taxRecordId: uuid('tax_record_id')
+			.notNull()
+			.references(() => taxRecords.id, { onDelete: 'restrict' }),
+		/** IDR minor units paid to the state. */
+		amount: bigint('amount', { mode: 'number' }).notNull(),
+		currencyCode: currencyCode(),
+		paymentDate: date('payment_date', { mode: 'string' }).notNull(),
+		/** NTPN or bank reference. */
+		reference: varchar('reference', { length: 100 }).notNull(),
+		/** Logical reference to finance.cash_bank_transactions.id — cross-module FK omitted. */
+		cashBankTransactionId: uuid('cash_bank_transaction_id'),
+		status: text('status').notNull().default('posted'),
+		reversalReason: text('reversal_reason'),
+		/** Logical reference to auth.users.id — cross-module FK omitted. */
+		reversedBy: text('reversed_by'),
+		reversedAt: unixTimestampNullable('reversed_at'),
+		/** Logical reference to auth.users.id — cross-module FK omitted. */
+		createdBy: text('created_by'),
+		...timestamps,
+	},
+	(table) => [
+		index('tax_payments_tax_record_id_idx').on(table.taxRecordId),
+		index('tax_payments_cash_bank_transaction_id_idx').on(table.cashBankTransactionId),
+		index('tax_payments_org_status_idx').on(table.organizationId, table.status),
+		check('tax_payments_amount_check', sql`amount > 0`),
+		check('tax_payments_status_check', sql`status IN ('posted', 'reversed')`),
+		check(
+			'tax_payments_reversal_reason_check',
+			sql`status = 'posted' OR char_length(trim(reversal_reason)) > 0`,
+		),
+	],
+);
+
+/* ------------------------------------------------------------------------ *
  * PPh 21 statutory tables (ERP-0138): global reference data, no tenant column
  * ------------------------------------------------------------------------ */
 
@@ -379,6 +430,8 @@ export type TWithholdingTaxRecordSelect =
 	typeof withholdingTaxRecords.$inferSelect;
 export type TWithholdingTaxRecordInsert =
 	typeof withholdingTaxRecords.$inferInsert;
+export type TTaxPaymentSelect = typeof taxPayments.$inferSelect;
+export type TTaxPaymentInsert = typeof taxPayments.$inferInsert;
 export type TPph21PtkpSelect = typeof pph21Ptkp.$inferSelect;
 export type TPph21PtkpInsert = typeof pph21Ptkp.$inferInsert;
 export type TPph21TerRateSelect = typeof pph21TerRates.$inferSelect;

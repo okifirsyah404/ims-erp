@@ -12,6 +12,85 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-03 - M10-11 owed / paid / remaining per tax period (ERP-0259)
+
+**Scope.** `docs/adjustment` M10-11 (KF-T1). Branch
+`feat/erp-0259-m10-11-tax-paid-balance` from `origin/feat/erp-0257-m10-9-coretax-bupot`
+(#268, which already holds #270 / ERP-0258), merged with `origin/main` (#269;
+doc conflicts in `peta-kode-oki.md`, `catatan-progres.md`, `progress.md`,
+`backlog.md`, `features.md` resolved by keeping both sides). Grill with Oki
+through opencode question (4 rounds, 14 answers in
+`docs/adjustment/5-pengerjaan/uat/M10-11.md`). Gate 1: `docs.dbml` module Tax
+and `finance.cash_bank_transactions`. K12 (single organization): no effect.
+
+**Changes.**
+- Schema: `docs.dbml` first, then Drizzle: new `tax.tax_payments` (recap,
+  amount, payment date, reference/NTPN, `cash_bank_transaction_id` logical
+  reference to finance, status `posted|reversed` + reason/by/at, created by;
+  CHECKs amount > 0, status, reason when reversed; FK to `tax.records`).
+  Named `tax_payments` because `validate-dbml` refuses a second `payments`
+  table name (`payment.payments`). Migration
+  `20261203063929_erp0259_tax_payments` (1 table, 3 indexes, 1 FK, inspected).
+- Tax: `ExportedTaxService.recordPayment` (locks the recap; PPN/PPN output/PPh
+  only; verified/filed/corrected only; amount 1..remaining; when settled, our
+  `withheld_by_us` withholdings of that code and period recorded/verified →
+  paid), `attachPaymentMovement`, `reversePayment` (reversed + reason; paid
+  withholdings of the period → verified). Repository methods for it;
+  `recapForPeriod` returns the tax type code and kind; `TaxService.recap`
+  returns `paid`, `remaining`, `paymentStatus` (`unpaid|partial|paid|not_payable`),
+  the deposits per line and `totalPaid`/`totalRemaining`. Errors
+  `accounting.taxPayment{RecordNotPayable,KindNotPayable,ExceedsRemaining,NotFound,AlreadyReversed}`.
+- Finance: `TaxLedgerService.payTax` takes `taxRecordId` (the role/taxCode
+  input is gone), derives the liability (`taxPaymentLiabilityOf`: PPN →
+  `vat_payable`, PPH21 → `pph21_payable`, PPH25 → `pph25_payable`, other PPh →
+  `wht_payable` + code), posts the movement with `source_type = 'tax_payment'`
+  and the deposit id, links it; `reverseTaxPayment` reverses deposit and
+  movement in one transaction. `CashBankService.reverseInTx` (the M09-16
+  cancellation inside the caller's transaction; a `fromSource` lets the owning
+  document cancel its movement; `reverse()` unchanged and still refuses).
+  Route `POST /finance/tax/payments/:id/reverse` (`cash_bank:reverse`).
+- web-admin: Pay tax dialog picks the period and a recap with tax remaining
+  (amount prefilled, at most the remaining); tax recap with Owed / Paid /
+  Remaining / Payment columns with (i), Pay button per line
+  (`cash_bank.create`), expandable deposits with Cancel deposit
+  (`cash_bank.reverse`, reason 10–500 like M09-16); locales `tax`, `finance`,
+  `api` en/id; dead-keys prefixes.
+- Seeder `tax-payment-demo` (dev only): PPh 23 November 2026 verified recap
+  Rp 600.000 with two verified withholdings of ours (Rp 400.000 + 200.000),
+  unpaid; PPN October 2026 verified recap Rp 1.100.000 paid in full from CASH
+  on 2026-11-10 through `TaxLedgerService.payTax` (real journal and movement).
+
+**Commands.**
+- `bun docs/database/gen-logical-references.ts` → 246 refs;
+  `bun docs/database/validate-dbml.ts` → OK (228 tables, 188 refs, 0
+  cross-module refs, 0 timestamp gaps, 0 drizzle/column parity drift).
+- `cd apps/backend && bunx --bun drizzle-kit generate --name erp0259_tax_payments`
+  → the migration above; second `generate` → "No schema changes";
+  `drizzle-kit check` → "Everything's fine".
+- **Not run:** `drizzle:migrate` and `drizzle:seed` twice: the local
+  PostgreSQL (`127.0.0.1:15432`) was down again; recorded as pending like
+  M10-9. Run on a throwaway database before merge.
+- `bun docs/architecture/gen-role-permission.ts` → 944 routes.
+- `cd apps/backend && bunx tsc --noEmit` clean; `bun test` 2239 pass, 0 fail
+  (iteration: `tax-postings` 14 (8 new), `tax.service` 62 (4 new),
+  `finance-flows` 32 (1 new)).
+- `cd apps/web-admin && bunx tsc -p tsconfig.app.json --noEmit` clean;
+  `bun test` 306 pass. `cd packages/locales && bun test` 114 pass;
+  `cd packages/common && bun test` 57 pass.
+- `bun run typecheck` 8/8; `bun run lint` 7/7, 0 errors.
+
+**UAT.** `docs/adjustment/5-pengerjaan/uat/M10-11.md`: steps 3, 4, 5 Valid,
+steps 1 and 2 Valid on the server rules (tests); open: the screens of 1, 2
+and 6 (no browser UAT, by instruction) and 7 (migrate + seed twice).
+
+**`docs/database/`.** Updated: `docs.dbml` (`tax.tax_payments` + Ref),
+logical references regenerated, `module-ownership.md` (Tax). AGENTS.md table
+count 227 → 228.
+
+**Next task.** Start the local database, run migrate + seed twice on a
+throwaway database (UAT step 7), look at the recap and the Pay tax dialog in
+the browser (steps 1, 2, 6); merge #268 (with #270) and this stacked PR.
+
 ## 2026-12-03 - browser UAT of Oki's tasks still open in the browser
 
 **Scope.** `docs/adjustment/5-pengerjaan/peta-kode-oki.md` tasks whose UAT was

@@ -1227,6 +1227,16 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   never marked paid and keep the receipt's amount. Verified by tests; still
   open: migrate + seed twice (no database), a browser look at the screens.
 
+- ERP-0259 M10-11 owed / paid / remaining per tax period (2026-12-03,
+  **in progress**, branch `feat/erp-0259-m10-11-tax-paid-balance`, stacked on
+  ERP-0257): the tax recap shows owed, paid and remaining for every tax of a
+  month with a payment badge. Paying tax now means choosing the month and the
+  verified tax record; the right liability account follows from the tax. When
+  a month is fully paid, our withholdings of that tax and month become Paid.
+  A deposit can be cancelled with a reason, which reverses its cash movement.
+  Verified by tests; still open: migrate + seed twice (no database), a browser
+  look at the screens.
+
 - ERP-0245 M10-2 draft tax record recomputed (2026-12-01, implemented, merged
   in PR #253; browser UAT all Valid 2026-12-03): changing the taxable base of a
   draft tax record recalculates the tax as base × the rate in force on the
@@ -1664,6 +1674,12 @@ Validation, toast and cache invalidation unchanged. Implemented; browser: dialog
   customer's bukti potong from a receipt is a `withheld_from_us` withholding
   row (our tax credit, 1-1820), filterable by direction, out of the Coretax
   export. Open: migrate + seed twice, browser look (UAT steps 3, 6, 7).
+- ERP-0259 M10-11 owed / paid / remaining (2026-12-03): the tax recap shows
+  per period and tax what is owed, paid and remaining; finance pays one
+  verified period recap from Cash & Bank or the recap (deposits in
+  `tax.tax_payments`, liability from the tax kind), a settled period marks our
+  withholdings Paid, and a deposit can be cancelled with its cash movement.
+  Open: migrate + seed twice, browser look (UAT steps 1, 2, 6, 7).
 
 ### blocked
 - Final tax rates and rounding rule — finance gate (D14, D18). Placeholders

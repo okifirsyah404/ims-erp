@@ -159,9 +159,45 @@ export type TRecapLine = {
 	correctionTotal: number;
 	netPayable: number;
 	filingStatus: string;
+	/** Tax type code and kind (M10-11). */
+	taxCode: string | null;
+	taxKind: string | null;
+	/** Sum of posted deposits; deposits before M10-11 are not counted. */
+	paid: number;
+	/** Owed (net payable) minus paid; 0 for kinds never deposited. */
+	remaining: number;
+	paymentStatus: TRecapPaymentStatus;
+	payments: TRecapPayment[];
 };
 
-export type TRecap = { lines: TRecapLine[]; totalNetPayable: number };
+/** Payment state of a recap line (M10-11). */
+export const RECAP_PAYMENT_STATUSES = ['unpaid', 'partial', 'paid', 'not_payable'] as const;
+export type TRecapPaymentStatus = (typeof RECAP_PAYMENT_STATUSES)[number];
+
+/** One tax deposit under a recap line (M10-11). */
+export type TRecapPayment = {
+	id: string;
+	amount: number;
+	paymentDate: string;
+	reference: string;
+	status: 'posted' | 'reversed';
+	reversalReason: string | null;
+	cashBankTransactionId: string | null;
+};
+
+/** Filing statuses whose recap may be paid (M10-11): a draft is not final. */
+export const PAYABLE_FILING_STATUSES = ['verified', 'filed', 'corrected'] as const;
+
+/** True when finance may deposit this line now. */
+export const isRecapLinePayable = (line: TRecapLine) =>
+	line.remaining > 0 && (PAYABLE_FILING_STATUSES as readonly string[]).includes(line.filingStatus);
+
+export type TRecap = {
+	lines: TRecapLine[];
+	totalNetPayable: number;
+	totalPaid: number;
+	totalRemaining: number;
+};
 
 export function recapQueryOptions(year: number, month: number) {
 	return queryOptions({
