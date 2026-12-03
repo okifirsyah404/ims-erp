@@ -16,11 +16,11 @@ const name = z.string().trim().min(1).max(200);
  */
 export const inviteCustomerPortalSchema = z
 	.object({
-		customerId: z.string().uuid().optional(),
-		companyId: z.string().uuid().optional(),
-		name,
-		email,
-		role: z.enum(PORTAL_ROLES).default('owner'),
+		customerId: z.string().uuid().optional().describe('An existing person to give a login; they keep their own account'),
+		companyId: z.string().uuid().optional().describe('Without `customerId`: the company a new contact is created under; with it, the person must belong to this company'),
+		name: name.describe('Name of the invited person (used when a new contact or account is created)'),
+		email: email.describe('Email the invitation goes to; must not belong to a staff or another customer account'),
+		role: z.enum(PORTAL_ROLES).default('owner').describe('Portal role; `owner` moves the ownership of the company to this person'),
 	})
 	.refine((value) => value.customerId || value.companyId, {
 		message: 'customerId or companyId is required',
@@ -55,13 +55,13 @@ export type TPortalSignup = z.output<typeof portalSignupSchema>;
 /** Staff list filter: the logins of one company, or of one individual customer. */
 export const portalAccountQuerySchema = z
 	.object({
-		customerId: z.string().uuid().optional(),
-		companyId: z.string().uuid().optional(),
+		customerId: z.string().uuid().optional().describe('Logins of this individual customer'),
+		companyId: z.string().uuid().optional().describe('Logins of this company'),
 	})
 	.refine((value) => value.customerId || value.companyId, {
 		message: 'customerId or companyId is required',
 	});
-export const portalAccountIdParamSchema = z.object({ id: z.string().uuid() });
+export const portalAccountIdParamSchema = z.object({ id: z.string().uuid().describe("The person's id (the login is the person's row)") });
 
 /** One portal login, as staff and owners see it. `id` is the person's id. */
 export type TPortalAccountView = {

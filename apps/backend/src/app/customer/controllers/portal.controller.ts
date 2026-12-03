@@ -339,7 +339,7 @@ export class PortalController {
 					});
 				},
 				{ portal: true, detail: { summary: 'Navigation counters',
-						...signedIn(portalBadgesSchema), description: 'Navigation counters' } },
+						...signedIn(portalBadgesSchema), description: 'Navigation counters: active orders, quotations awaiting, open tickets and unread notifications (orders, quotations and notifications are 0 until stage 2)' } },
 			)
 			.get('/projects', async (ctx) => ok((await service.listProjects(ctx.portal)).map((project) => projectSummary(presenter(ctx), project))), {
 				portal: true,
@@ -354,7 +354,7 @@ export class PortalController {
 			.get('/tickets', async (ctx) => ok((await service.listTickets(ctx.portal)).map((ticket) => ticketSummary(presenter(ctx), ticket))), {
 				portal: true,
 				detail: { summary: 'List tickets',
-						...signedIn(z.array(portalTicketSummarySchema)), description: "The customer's service tickets" },
+						...signedIn(z.array(portalTicketSummarySchema)), description: "The service tickets of the signed-in customer: those of their company, or of the individual customer when the login has no company" },
 			})
 			.get('/tickets/:id', async (ctx) => ok(ticketDetail(presenter(ctx), await service.getTicket(ctx.portal, id(ctx.params)))), {
 				portal: true,
