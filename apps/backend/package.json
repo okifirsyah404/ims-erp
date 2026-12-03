@@ -41,7 +41,7 @@
 		"jszip": "3.10.2",
 		"libphonenumber-js": "^1.13.17",
 		"luxon": "^3.7.2",
-		"nodemailer": "^10.6.1",
+		"nodemailer": "^10.6.2",
 		"pino": "^10.4.0",
 		"playwright-core": "^1.65.1",
 		"tsyringe": "^4.10.0",
