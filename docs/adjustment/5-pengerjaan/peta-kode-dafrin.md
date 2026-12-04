@@ -119,7 +119,7 @@ Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 | 35 | [NM-8e](#nm-8e-buku-panduan-penjualan--admin-kantor-langkah-12-nm-8) | Buku panduan Penjualan & Admin kantor | Langkah 12 (dimulai lebih awal) | NM-8a | ✅ PR (ERP-0252) · [UAT](uat/NM-8e.md) |
 | 36 | [NM-8f](#nm-8f-buku-panduan-proyek--teknisi-langkah-12-nm-8) | Buku panduan Proyek & Teknisi | Langkah 12 (dimulai lebih awal) | NM-8a | ✅ PR (ERP-0253) · [UAT](uat/NM-8f.md) |
 | 37 | [B-49](#b-49-lokasi-proyek-dari-tautan-google-maps-dan-radius-per-proyek-tinggi-tindak-lanjut-nm-8f) | Lokasi proyek dari tautan Google Maps + radius per proyek | Tinggi | Cara mengisi titik lokasi ditimbang ulang (04/12) | ⏸️ |
-| 39 | [B-51](#b-51-rapikan-menu-sementara-sebelum-langkah-10-tinggi-rm4-kl) | Rapikan menu sementara sebelum langkah 10 | Tinggi (dimajukan 04/12) | — (daftar menu target disetujui 04/12) | 🔄 Kode selesai, UAT manual Dafrin |
+| 39 | [B-51](#b-51-rapikan-menu-sementara-sebelum-langkah-10-tinggi-rm4-kl) | Rapikan menu sementara sebelum langkah 10 | Tinggi (dimajukan 04/12) | — (daftar menu target disetujui 04/12) | 🧪 PR #282 (UAT Valid semua) · [UAT](uat/B-51.md) |
 | 38 | [B-50](#b-50-tenggat-tugas-proyek-di-web-admin-tinggi-tindak-lanjut-nm-8f-b-35) | Tenggat tugas proyek di web-admin | Tinggi | B-35 | ✅ PR (ERP-0254) · [UAT](uat/B-50.md) |
 
 
@@ -2324,7 +2324,7 @@ role-permission.md bila rute/guard berubah, commit --no-verify, PR sebagai
 RogexSan.
 ```
 
-**Progres:** 🔄 Kode selesai 04/12 (ERP-0265, branch `feat/erp-0265-b51-rapikan-menu`): tsc web-admin bersih, test web-admin 314 dan locale 114 lulus, lint 0 galat. UAT [`uat/B-51.md`](uat/B-51.md) diuji manual oleh Dafrin di browser; belum di-push.
+**Progres:** 🔄 Kode selesai 04/12 (ERP-0265, branch `feat/erp-0265-b51-rapikan-menu`): tsc web-admin bersih, test web-admin 314 dan locale 114 lulus, lint 0 galat. UAT [`uat/B-51.md`](uat/B-51.md) diuji manual oleh Dafrin di browser: Valid semua (04/12). PR #282. Catatan: B51-6 (Kunci API hanya Pemilik) berlaku sampai WA-5 spec Oki (Kunci API pribadi untuk semua staf) dikerjakan.
 
 ## Tindak lanjut dari penulisan panduan (2026-12-02)
 
