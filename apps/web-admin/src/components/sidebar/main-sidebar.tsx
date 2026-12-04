@@ -13,6 +13,7 @@ import { Skeleton } from '@ims-erp/ui/components/skeleton';
 import { useTranslation } from 'react-i18next';
 
 import { useQuery } from '@tanstack/react-query';
+import { parseRoleList } from '@ims-erp/common';
 import { hasInternalRole as hasInternalRoleOf } from '@/lib/internal-role';
 import { isOwnerRole } from '@/lib/internal-role';
 import { myOrganizationsQueryOptions } from '@/lib/organization-api';
@@ -48,6 +49,8 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
 	const { data: myOrgs, isPending: myOrgsPending } = useQuery(myOrganizationsQueryOptions);
 	const hasInternalRole = (myOrgs ?? []).some((org) => hasInternalRoleOf(org.role));
 	const isOwner = (myOrgs ?? []).some((org) => isOwnerRole(org.role));
+	// B-51: roles for the menu-only rules (one company organization, K12).
+	const roles = (myOrgs ?? []).flatMap((org) => parseRoleList(org.role));
 	const loading = pending || myOrgsPending || accessPending;
 
 	const sections = filterNav(navSections, {
@@ -56,6 +59,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
 		hasInternalRole,
 		isOwner,
 		isPic,
+		roles,
 	});
 
 	return (

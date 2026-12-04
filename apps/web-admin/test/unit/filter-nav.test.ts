@@ -86,7 +86,10 @@ describe('nav-config M07 (ERP-0108)', () => {
 		expect(m07.items.length).toBeGreaterThan(0);
 		const leaves = m07.items.flatMap((item) => item.items ?? [item]);
 		for (const item of leaves) {
-			expect(item.permission ?? item.anyPermission ?? item.open ?? item.internalRole).toBeTruthy();
+			// B-51: the API keys entry is owner-only (B51-6).
+			expect(
+				item.permission ?? item.anyPermission ?? item.open ?? item.internalRole ?? item.ownerOnly,
+			).toBeTruthy();
 		}
 	});
 	test('Projects, Tickets, Warranty and Subscription point at their own top-level URLs', () => {

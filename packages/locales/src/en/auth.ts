@@ -19,6 +19,13 @@ const auth = {
 	'login.banned': 'This account has been blocked. Contact an administrator.',
 	'login.tooManyAttempts': 'Too many sign-in attempts. Wait a few minutes, then try again.',
 
+	// B-51 (B51-7): technicians and freelancers with an employee record.
+	'employeePortal.title': 'Use the employee portal',
+	'employeePortal.body':
+		'Your work (attendance, tasks, site check-in, work reports) is in the employee portal. Sign in there with the same account.',
+	'employeePortal.open': 'Open the employee portal',
+	'employeePortal.signOut': 'Sign out',
+
 	'forgot.title': 'Forgot your password?',
 	'forgot.subtitle': "Enter your email and we'll send you a reset link",
 	'forgot.sent': 'If an account exists for that email, a password reset link has been sent. Check your inbox.',

@@ -1199,6 +1199,13 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   deleted by Dafrin's decision; the content remains in the git history and
   the format of the handover guides is open again.
 
+- ERP-0265 B-51 menu clean-up per role (2026-12-04, **in progress**,
+  branch `feat/erp-0265-b51-rapikan-menu`): each role sees only the menu of
+  its job (no "coming soon" Templates, project budgets only with project
+  costs, owner-only document settings and API keys, no SO/PO menu for the
+  warehouse); technicians and employed freelancers are sent to the employee
+  portal. Code done, manual browser UAT pending.
+
 - ERP-0264 Aqim as application admin in the seeder (2026-12-04, **done**,
   branch `chore/erp-0264-aqim-app-admin`): the seeded owner account
   `aqim_seed` also gets the application role `admin`, as the seeder design
