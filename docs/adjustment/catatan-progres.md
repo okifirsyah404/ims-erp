@@ -4160,3 +4160,13 @@ pakai): `bun run drizzle:migrate` memasang erp0257, erp0258, erp0259;
   dan menyetor ulang. Batas: 600.001 tidak bisa disimpan, API 422; batal dua
   kali 409; Kas & Bank tidak bisa membatalkan setoran pajak. Teks id/en.
   Tanpa temuan.
+
+## 2026-12-04 - Situs panduan apps/user-guide dihapus (ERP-0263)
+
+Branch `chore/erp-0263-remove-user-guide` dari `main`.
+
+- **Keputusan Dafrin (04/12):** seluruh `apps/user-guide` dihapus (buku
+  NM-8a–8f, ERP-0247–0253; isinya tetap ada di riwayat git). Skrip
+  `dev:guide` ikut dihapus, `bun.lock` diperbarui. PR #276 (NM-8g, bab Alur
+  lengkap dan halaman uji coba lokal) ditutup tanpa merge.
+- Bentuk panduan untuk serah terima (NM-8, langkah 12) diputuskan ulang.
