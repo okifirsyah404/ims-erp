@@ -118,8 +118,8 @@ Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 | 34 | [NM-8d](#nm-8d-buku-panduan-sdm-langkah-12-nm-8) | Buku panduan SDM | Langkah 12 (dimulai lebih awal) | NM-8a | ✅ PR (ERP-0251) · [UAT](uat/NM-8d.md) |
 | 35 | [NM-8e](#nm-8e-buku-panduan-penjualan--admin-kantor-langkah-12-nm-8) | Buku panduan Penjualan & Admin kantor | Langkah 12 (dimulai lebih awal) | NM-8a | ✅ PR (ERP-0252) · [UAT](uat/NM-8e.md) |
 | 36 | [NM-8f](#nm-8f-buku-panduan-proyek--teknisi-langkah-12-nm-8) | Buku panduan Proyek & Teknisi | Langkah 12 (dimulai lebih awal) | NM-8a | ✅ PR (ERP-0253) · [UAT](uat/NM-8f.md) |
-| 37 | [B-49](#b-49-lokasi-proyek-dari-tautan-google-maps-dan-radius-per-proyek-tinggi-tindak-lanjut-nm-8f) | Lokasi proyek dari tautan Google Maps + radius per proyek | Tinggi | — | ⬜ |
-| 39 | [B-51](#b-51-rapikan-menu-sementara-sebelum-langkah-10-tinggi-rm4-kl) | Rapikan menu sementara sebelum langkah 10 | Tinggi (dimajukan 04/12) | Daftar menu target diperiksa Dafrin | ⬜ |
+| 37 | [B-49](#b-49-lokasi-proyek-dari-tautan-google-maps-dan-radius-per-proyek-tinggi-tindak-lanjut-nm-8f) | Lokasi proyek dari tautan Google Maps + radius per proyek | Tinggi | Cara mengisi titik lokasi ditimbang ulang (04/12) | ⏸️ |
+| 39 | [B-51](#b-51-rapikan-menu-sementara-sebelum-langkah-10-tinggi-rm4-kl) | Rapikan menu sementara sebelum langkah 10 | Tinggi (dimajukan 04/12) | — (daftar menu target disetujui 04/12) | ⬜ |
 | 38 | [B-50](#b-50-tenggat-tugas-proyek-di-web-admin-tinggi-tindak-lanjut-nm-8f-b-35) | Tenggat tugas proyek di web-admin | Tinggi | B-35 | ✅ PR (ERP-0254) · [UAT](uat/B-50.md) |
 
 
@@ -2303,9 +2303,25 @@ Prompt AI: pakai prompt di entri NM-8a dengan `<folder>` = `proyek`.
 
 - **Skema/migrasi:** tidak.
 - **UAT (rencana):** menu tiap akun peran sesuai tabel 2.2b; Fahri dan Ade ditolak di web-admin dengan pesan portal karyawan, tetap bisa masuk portal karyawan; Agus (Manajer Proyek + Teknisi + Gudang) tetap masuk; `dafrin_seed` masuk dengan 9 menu.
-- **Bergantung pada:** pemeriksaan daftar menu target (Q-B51-1 sampai Q-B51-4).
+- **Bergantung pada:** — (daftar menu target diperiksa: Q-B51-1 sampai Q-B51-4 dijawab Dafrin 04/12, semua sesuai usulan; Gudang memilih SO/PO dari form, Manajer Operasional tanpa Anggaran proyek).
 
-**Progres:** ⬜ Daftar menu target ditulis 04/12, menunggu diperiksa.
+**Prompt AI:**
+
+```text
+Kerjakan B-51 (rapikan menu sementara) di repo ims-erp. Baca dulu AGENTS.md,
+docs/adjustment/5-pengerjaan/README.md, entri B-51 di peta-kode-dafrin.md, dan
+rancangan-menu-dasbor-dan-form.md bagian 2.2b (aturan B51-1 sampai B51-7,
+tabel jumlah menu per peran, jawaban Q-B51-1..4). Buka hanya file di tabel
+"File yang diubah". Menu disaring di nav-config.ts/filter-nav.ts; hak akses
+server tidak diubah kecuali gerbang login web-admin B51-7 (data karyawan
+dicek lewat kontrak modul HR, bukan repository HR). Teks baru en + id.
+Tulis uat/B-51.md (format UAT), uji per akun peran dengan Playwright,
+perbarui backlog/features/progress/catatan-progres, regenerasi
+role-permission.md bila rute/guard berubah, commit --no-verify, PR sebagai
+RogexSan.
+```
+
+**Progres:** ⬜ Daftar menu target disetujui 04/12; siap dikerjakan.
 
 ## Tindak lanjut dari penulisan panduan (2026-12-02)
 
@@ -2326,7 +2342,7 @@ Prompt AI: pakai prompt di entri NM-8a dengan `<folder>` = `proyek`.
   4. Teknisi check-in di dalam radius proyek itu diterima, di luar ditolak dengan radius proyek.
 - **Bergantung pada:** —
 
-**Progres:** ⬜ Belum (keputusan dicatat; dikerjakan setelah B-50)
+**Progres:** ⏸️ Ditahan 04/12 (Dafrin): cara mengisi titik lokasi ditimbang ulang (tautan Google Maps, tandai dari HP di lokasi, QR, atau check-in tetap diterima dengan tanda bila proyek belum punya titik); keputusan di atas belum final. B-51 dikerjakan dulu.
 
 **Prompt AI (salin):**
 

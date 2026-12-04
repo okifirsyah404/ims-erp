@@ -274,14 +274,17 @@ dan Keuangan tetap panjang; Faktur/Uang Muka/Kuitansi masih di bawah
 Penjualan; Surat Jalan dan Penerimaan Barang masih di grup Penjualan dan
 Pengadaan; belum ada Perlu Tindakan, Ctrl+K, dan favorit.
 
-**Pertanyaan untuk Dafrin sebelum dikerjakan:**
+**Pertanyaan untuk Dafrin sebelum dikerjakan (dijawab 04/12, semua sesuai usulan):**
 
-| No | Pertanyaan | Usulan |
-|---|---|---|
-| Q-B51-1 | Aturan B51-1 sampai B51-6 disetujui semua? | Ya |
-| Q-B51-2 | B51-5: Gudang tetap perlu membuka daftar SO/PO lewat menu (misalnya untuk mencari dokumen), atau cukup dari Surat Jalan dan Penerimaan Barang? | Cukup dari form |
-| Q-B51-3 | B51-7: pengecualian Dafrin/Oki (Pekerja Lepas tanpa data karyawan tetap masuk web-admin) sudah benar? | Ya, sesuai KL-6/X4 |
-| Q-B51-4 | Manajer Operasional kehilangan Anggaran proyek (tidak punya hak lihat biaya). Benar begitu? | Ya; bila perlu, hak `project:read_cost` ditambahkan lewat keputusan terpisah |
+| No | Pertanyaan | Usulan | Jawaban Dafrin (04/12) |
+|---|---|---|---|
+| Q-B51-1 | Aturan B51-1 sampai B51-6 disetujui semua? | Ya | **Ya** |
+| Q-B51-2 | B51-5: Gudang tetap perlu membuka daftar SO/PO lewat menu (misalnya untuk mencari dokumen), atau cukup dari Surat Jalan dan Penerimaan Barang? | Cukup dari form | **Cukup dari form** |
+| Q-B51-3 | B51-7: pengecualian Dafrin/Oki (Pekerja Lepas tanpa data karyawan tetap masuk web-admin) sudah benar? | Ya, sesuai KL-6/X4 | **Ya** |
+| Q-B51-4 | Manajer Operasional kehilangan Anggaran proyek (tidak punya hak lihat biaya). Benar begitu? | Ya; bila perlu, hak `project:read_cost` ditambahkan lewat keputusan terpisah | **Ya** |
+
+Aturan B51-1 sampai B51-7 dan tabel jumlah menu di atas **disetujui** dan
+siap dikerjakan (B-51 di `peta-kode-dafrin.md`).
 
 
 ### 2.3 Halaman Perlu Tindakan (usulan)
