@@ -4202,3 +4202,17 @@ Branch `chore/erp-0263-remove-user-guide` dari `main`.
   `dev:guide` ikut dihapus, `bun.lock` diperbarui. PR #276 (NM-8g, bab Alur
   lengkap dan halaman uji coba lokal) ditutup tanpa merge.
 - Bentuk panduan untuk serah terima (NM-8, langkah 12) diputuskan ulang.
+
+## 2026-12-04 - Urutan kerja baru dan daftar menu target B-51
+
+- **#275 (B-48 tahap 2, ERP-0261) di-merge** setelah disinkronkan dengan
+  `main` (konflik dokumen rencana diselesaikan, cek otomatis 20 lulus).
+- **Keputusan Dafrin:** sambil menunggu modul Oki, langkah 10 dimajukan
+  sebagian. Urutan: B-51 rapikan menu sementara → B-49 → menu per pekerjaan
+  + tab (RM1, RM2, PM-1, PM-2; Oki meninjau) → Perlu Tindakan → yang menunggu
+  Aqim/Oki. Teknisi dan Pekerja Lepas tidak memakai web-admin, kecuali
+  Pekerja Lepas tanpa data karyawan (Dafrin, Oki; KL-6).
+- **Daftar menu target** per peran (dihitung dari `nav-config.ts` dan
+  `erp-permissions.ts`) ditulis di `rancangan-menu-dasbor-dan-form.md` bagian
+  2.2b, menunggu diperiksa sebelum dikerjakan. Pemilik tetap ±94 menu sampai
+  langkah 10.

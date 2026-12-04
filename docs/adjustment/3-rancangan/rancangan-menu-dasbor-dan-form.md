@@ -215,6 +215,75 @@ Cara kerja "menu harian": daftar grup harian disimpan per role (Pemilik)
 sebagai bawaan; favorit disimpan per orang. Role lain tidak memakai Lainnya
 karena menunya sudah pendek.
 
+### 2.2b Rapikan menu sementara sebelum langkah 10 (B-51, usulan 2026-12-04)
+
+**Latar:** sambil menunggu modul Oki, pengujian membingungkan karena tiap
+peran melihat menu yang bukan pekerjaannya. Susunan per pekerjaan (2.2) dan
+pemangkasan dengan tab (2.2a) adalah langkah 10 dan butuh waktu. B-51 hanya
+**menyembunyikan menu yang jelas salah tempat**; tidak memindah grup, tidak
+mengganti nama, tidak mengubah hak akses di server (hanya menu, kecuali
+aturan masuk web-admin di B51-7).
+
+**Keputusan Dafrin (04/12):**
+
+| No | Keputusan |
+|---|---|
+| K-B51-1 | Urutan kerja: merge #275 → **B-51 rapikan menu** → B-49 → langkah 10 bagian menu per pekerjaan + tab (RM1, RM2, PM-1, PM-2; dimajukan, Oki meninjau karena layarnya ikut pindah) → Perlu Tindakan → yang menunggu Aqim/Oki (B-37, B-38, B-46, langkah 9) |
+| K-B51-2 | Teknisi dan Pekerja Lepas **tidak memakai web-admin** (KL: mereka di portal karyawan) |
+| K-B51-3 | Daftar menu target per peran dibuat dulu (bagian ini) dan diperiksa Dafrin sebelum dikerjakan |
+
+**Aturan yang diusulkan (diperiksa Dafrin):**
+
+| No | Aturan | Alasan |
+|---|---|---|
+| B51-1 | **Dokumen › Templat** disembunyikan untuk semua | Halamannya masih "Segera hadir" (RM4, RM-P5) |
+| B51-2 | **Keuangan › Anggaran proyek** hanya untuk yang boleh melihat biaya proyek (`project:read_cost`: Pemilik, Manajer Proyek, Keuangan) | Sekarang tampil untuk semua yang bisa melihat proyek (Teknisi, Pekerja Lepas, Layanan Pelanggan, Manajer Operasional) |
+| B51-3 | **Pengaturan › Dokumen** hanya untuk yang boleh mengubahnya (`company:update`: Pemilik) | Sekarang tampil untuk semua peran, padahal yang lain hanya bisa melihat |
+| B51-4 | **Pengadaan › Template Syarat** hanya untuk yang membuat PO (`purchase_order:create`) | Gudang dan Manajer Operasional tidak membuat PO |
+| B51-5 | Untuk peran **Gudang**: **Sales order** dan **Pesanan Pembelian** tidak tampil di menu | Gudang bekerja dari Surat Jalan dan Penerimaan Barang; SO dan PO dipilih di dalam form itu (2.2: menu Gudang tanpa SO/PO) |
+| B51-6 | **Langganan & Lisensi › Kunci API** hanya untuk Pemilik | PM-2: kunci API pindah ke Pengaturan (Pemilik) |
+| B51-7 | Orang yang **hanya** berperan Teknisi dan/atau Pekerja Lepas **dan punya data karyawan** ditolak masuk web-admin dengan pesan "pakai portal karyawan". Yang juga punya peran lain (mis. Agus: Manajer Proyek + Teknisi + Gudang) tetap masuk | K-B51-2. **Pengecualian KL-6:** Dafrin dan Oki adalah Pekerja Lepas **tanpa data karyawan** (X4), jadi tidak bisa memakai portal karyawan; mereka tetap masuk web-admin dengan menu Pekerja Lepas di bawah |
+
+**Jumlah menu per peran (dihitung dari `nav-config.ts` + `erp-permissions.ts`, satu akun per peran):**
+
+| Peran | Sekarang | Sesudah B-51 | Menu sesudah B-51 |
+|---|---|---|---|
+| Pemilik | 95 | 94 | Semua kecuali Templat (pemangkasan besar menunggu langkah 10: 2.2a ±33 + menu harian PM-6) |
+| Keuangan | 64 | 62 | Tanpa Templat dan Kunci API; sisanya sama (pemangkasan menunggu langkah 10: ±12) |
+| Manajer Operasional | 29 | 25 | Dasbor; Penjualan (Surat Jalan); Keuangan (Aset tetap); Proyek, Garansi; Barang (Stok, Penyesuaian Stok, Mutasi Barang); Aset & Peralatan (Register Aset, Peminjaman, Catatan Servis, Kategori Aset, Set Peralatan, Penghapusan Aset); Pengadaan (Permintaan Pembelian, Pesanan Pembelian, Penerimaan Barang, Retur Pembelian); SDM (Karyawan, Tugas, Laporan kerja); Dokumen (Berkas, Tanda tangan) |
+| Penjualan | 25 | 22 | Dasbor; CRM (Prospek, Pelanggan); Penjualan (SPH, Sales order, Surat Jalan, Retur Penjualan); Langganan & Lisensi (Kontrak lisensi, Aplikasi, Validasi & Aktivasi); Produk; Barang (Komponen, Material, Kategori barang); Peminjaman; Dokumen (Berkas, Tanda tangan); Integrasi (Katalog Website, WhatsApp AI) |
+| Gudang | 25 | 20 | Dasbor; Penjualan (Surat Jalan, Retur Penjualan); Gudang; Produk; Barang (Komponen, Material, Stok, Terima Stok, Keluarkan Stok, Penyesuaian Stok, Kategori barang, Mutasi Barang); Peminjaman; Pengadaan (Penerimaan Barang, Retur Pembelian); Dokumen (Berkas, Tanda tangan) |
+| Pengadaan | 22 | 20 | Dasbor; Penjualan (Surat Jalan); Nilai Persediaan; Produk; Barang (Komponen, Material, Stok, Penyesuaian Stok, Kategori barang, Mutasi Barang); Pengadaan (Pemasok, Permintaan Pembelian, Pesanan Pembelian, Template Syarat, Penerimaan Barang, Retur Pembelian); Dokumen (Berkas, Tanda tangan) |
+| Manajer Proyek | 21 | 19 | Dasbor; CRM (Pelanggan); Keuangan (Anggaran proyek, Aset tetap); Proyek, Tiket, Garansi; Aset & Peralatan (Register Aset, Peminjaman, Catatan Servis, Kategori Aset, Set Peralatan, Penghapusan Aset); Pengadaan (Permintaan Pembelian); Tugas; Dokumen (Berkas, Tanda tangan) |
+| Layanan Pelanggan | 18 | 15 | Dasbor; CRM (Pelanggan); Proyek, Tiket, Garansi; Langganan & Lisensi (Kontrak lisensi, Aplikasi, Validasi & Aktivasi); Peminjaman; Dokumen (Berkas, Tanda tangan); Integrasi (WhatsApp AI) |
+| SDM | 17 | 15 | Dasbor; SDM (Karyawan, Tugas, Jadwal Kerja, Absensi, Kunjungan lokasi, Cuti, Lembur, Laporan kerja, Penggajian, Rekap upah freelance); Dokumen (Berkas, Tanda tangan) |
+| Pemasaran | 16 | 14 | Dasbor; CRM (Pelanggan); Produk; Barang (Komponen, Material, Kategori barang); Dokumen (Berkas, Tanda tangan); Integrasi (Katalog Website, WhatsApp AI, Webhook (n8n)) |
+| Teknisi | 14 | — | Tidak masuk web-admin (B51-7); bekerja di portal karyawan |
+| Pekerja Lepas dengan data karyawan (Ade) | 12 | — | Tidak masuk web-admin (B51-7); bekerja di portal karyawan |
+| Pekerja Lepas tanpa data karyawan (Dafrin, Oki) | 12 | 9 | Dasbor; Proyek, Garansi; Peminjaman; Tugas; Dokumen (Berkas, Tanda tangan) |
+
+"Tanda tangan" = Tanda tangan dokumen, Minta tanda tangan, Tanda tangan saya.
+
+**Per orang (gabungan peran, tim nyata):** Aqim (Pemilik + SDM) tetap ±94
+sampai langkah 10; Bella 62; Agus MD 22; Bilal (Penjualan + Gudang + Layanan
+Pelanggan + Pemasaran) dan Agus (Manajer Proyek + Teknisi + Gudang) melihat
+gabungan menunya; Fahri dan Ade pindah sepenuhnya ke portal karyawan.
+
+**Yang belum terselesaikan oleh B-51 (menunggu langkah 10):** menu Pemilik
+dan Keuangan tetap panjang; Faktur/Uang Muka/Kuitansi masih di bawah
+Penjualan; Surat Jalan dan Penerimaan Barang masih di grup Penjualan dan
+Pengadaan; belum ada Perlu Tindakan, Ctrl+K, dan favorit.
+
+**Pertanyaan untuk Dafrin sebelum dikerjakan:**
+
+| No | Pertanyaan | Usulan |
+|---|---|---|
+| Q-B51-1 | Aturan B51-1 sampai B51-6 disetujui semua? | Ya |
+| Q-B51-2 | B51-5: Gudang tetap perlu membuka daftar SO/PO lewat menu (misalnya untuk mencari dokumen), atau cukup dari Surat Jalan dan Penerimaan Barang? | Cukup dari form |
+| Q-B51-3 | B51-7: pengecualian Dafrin/Oki (Pekerja Lepas tanpa data karyawan tetap masuk web-admin) sudah benar? | Ya, sesuai KL-6/X4 |
+| Q-B51-4 | Manajer Operasional kehilangan Anggaran proyek (tidak punya hak lihat biaya). Benar begitu? | Ya; bila perlu, hak `project:read_cost` ditambahkan lewat keputusan terpisah |
+
+
 ### 2.3 Halaman Perlu Tindakan (usulan)
 
 Satu halaman berisi daftar dokumen yang menunggu orang yang sedang masuk,
