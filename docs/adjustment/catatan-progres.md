@@ -4279,3 +4279,15 @@ Branch `chore/erp-0263-remove-user-guide` dari `main`.
   dokumen modul lain. Pemangkasan menunggu langkah 10 dan Side Nav spec Oki.
 - Usulan (belum diputuskan): uji UI/UX per peran sebelum menu langkah 10
   dikodekan. B-22 ditahan dulu (Dafrin: fokus ke menu).
+
+## 2026-12-05 - Alur gudang ditahan, lanjut uji UI/UX
+
+- **Alur gudang ditahan (Dafrin):** tim Aqim baru menjelaskan alur sampai
+  PO; SO, kuitansi, Bukti Penerimaan Barang, retur, dan pencatatan stok
+  (siapa menerima barang, siapa menyiapkan kiriman, apakah ada petugas gudang)
+  belum dijelaskan. Pilihan pencatatan gudang (A admin kantor mencatat,
+  B disederhanakan, C hanya hitung berkala) dan pertanyaan untuk Aqim
+  menunggu penjelasan itu. Halaman cetak B-37 tetap ada.
+- **Lanjut ke uji UI/UX** halaman dan form per peran
+  (`3-rancangan/menu-per-peran-sekarang.md` bagian 1b), supaya menu dan form
+  yang membingungkan terdata sebelum menu langkah 10 dikodekan.
