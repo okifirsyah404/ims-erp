@@ -9,6 +9,7 @@ import {
 	users,
 } from '../../../drizzle/schemas/auth.schema';
 import { auth } from '../../../src/providers/better-auth/auth';
+import { GLOBAL_ADMIN_ROLE, hasAppRole } from '../../../src/providers/better-auth/ac/admin-ac';
 import { seedSafeText } from './faker-content';
 import { isProductionEnv } from '../../../config/providers/env';
 
@@ -70,10 +71,17 @@ export type TPersonSeedEntry = {
 	slug: string;
 	name: string;
 	roles: readonly ErpRoleName[];
+	/**
+	 * Application (global) role on `user.role`, beside the organization
+	 * roles. Absent means the Better Auth default `user`.
+	 */
+	appRole?: typeof GLOBAL_ADMIN_ROLE;
 };
 
 export const PERSON_SEED_CONFIG: readonly TPersonSeedEntry[] = [
-	{ slug: 'aqim', name: 'Aqim (uji)', roles: ['owner', 'hr'] },
+	// ERP-0264: Aqim is also the application admin
+	// (`rancangan-data-seeder.md` section 3: "Pemilik, SDM, admin aplikasi").
+	{ slug: 'aqim', name: 'Aqim (uji)', roles: ['owner', 'hr'], appRole: GLOBAL_ADMIN_ROLE },
 	{ slug: 'bella', name: 'Bella (uji)', roles: ['finance'] },
 	{ slug: 'agus_md', name: 'Agus MD (uji)', roles: ['sales'] },
 	{
@@ -287,6 +295,7 @@ export async function addSeedMembersTo(
 			identity,
 			content,
 			`${person.slug}123456`,
+			person.appRole,
 		);
 	}
 	return created;
@@ -298,7 +307,9 @@ export async function addSeedMembersTo(
  *
  * @remarks
  * The membership carries the base `member` role plus the given roles
- * (P7-4), the same shape the backend writes for every member.
+ * (P7-4), the same shape the backend writes for every member. An `appRole`
+ * is ensured on `user.role` for new and reused accounts alike, so an
+ * existing database picks it up on the next seed run (ERP-0264).
  */
 async function upsertSeedMember(
 	organizationId: string,
@@ -307,9 +318,10 @@ async function upsertSeedMember(
 	identity: { email: string; username: string },
 	content: { name: string; bio: string; phone: string },
 	password: string,
+	appRole?: typeof GLOBAL_ADMIN_ROLE,
 ): Promise<number> {
 	const [existingUser] = await drizzleDB
-		.select({ id: users.id })
+		.select({ id: users.id, role: users.role })
 		.from(users)
 		.where(eq(users.email, identity.email))
 		.limit(1);
@@ -348,6 +360,20 @@ async function upsertSeedMember(
 			.update(users)
 			.set({ phone: content.phone })
 			.where(eq(users.id, userId));
+	}
+
+	if (appRole && !hasAppRole(existingUser?.role, appRole)) {
+		// The application role replaces the default `user`. Written directly,
+		// like the auth seeder's admin: `admin()` role changes need an acting
+		// admin session the seeder does not have.
+		await drizzleDB
+			.update(users)
+			.set({ role: appRole })
+			.where(eq(users.id, userId));
+		logger.info(
+			{ account: label, userId, appRole },
+			'Application role set on seed account',
+		);
 	}
 
 	const [existingMember] = await drizzleDB
