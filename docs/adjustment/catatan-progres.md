@@ -4192,3 +4192,13 @@ browser langkah 3 Valid 03/12, jadi semua langkah B-48 Valid.
   bab Data awal, Penagihan, Laporan, Tutup bulan menyusul. Dikerjakan
   setelah PR ini.
 - **Berikutnya:** user guide, lalu B-49.
+
+## 2026-12-04 - Situs panduan apps/user-guide dihapus (ERP-0263)
+
+Branch `chore/erp-0263-remove-user-guide` dari `main`.
+
+- **Keputusan Dafrin (04/12):** seluruh `apps/user-guide` dihapus (buku
+  NM-8a–8f, ERP-0247–0253; isinya tetap ada di riwayat git). Skrip
+  `dev:guide` ikut dihapus, `bun.lock` diperbarui. PR #276 (NM-8g, bab Alur
+  lengkap dan halaman uji coba lokal) ditutup tanpa merge.
+- Bentuk panduan untuk serah terima (NM-8, langkah 12) diputuskan ulang.

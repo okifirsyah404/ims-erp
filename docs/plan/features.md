@@ -1194,6 +1194,11 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   browser UAT 6/6 Valid on 2026-12-01, where borrowing errors were made to
   follow the UI language (M06-1-F1). PR #222.
 
+- ERP-0263 user guide site removed (2026-12-04, implemented): the
+  `apps/user-guide` documentation site and its books (NM-8a..8f) are
+  deleted by Dafrin's decision; the content remains in the git history and
+  the format of the handover guides is open again.
+
 - ERP-0254 B-50 project task due date (2026-12-02, **done**, branch
   `feat/erp-0254-b50-tenggat-tugas`): project managers set a due date on
   project tasks, and the assignee gets the "due tomorrow" reminder.

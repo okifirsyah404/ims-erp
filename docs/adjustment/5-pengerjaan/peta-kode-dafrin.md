@@ -56,6 +56,8 @@ belum Valid semua) · ✅ Selesai (sudah di `main` dan UAT Valid semua).
 Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 2026-11-29 dari riwayat merge dan file `uat/`.
 
+**Ringkasan 2026-12-04 (ERP-0263):** situs panduan `apps/user-guide` dihapus seluruhnya atas keputusan Dafrin (buku NM-8a–8f ada di riwayat git; skrip `dev:guide` ikut dihapus); PR #276 (NM-8g) ditutup. Bentuk panduan serah terima (NM-8) diputuskan ulang. B-48 tahap 2 (ERP-0261) di PR #275. Berikutnya B-49.
+
 **Ringkasan 2026-12-03 (B-48 tahap 2):** ✅ 33 dari 38 · 🧪 1 · 🔄 0 · ⬜ 4. B-48 langkah 3 dikerjakan (ERP-0261, branch `feat/erp-0261-b48-uang-makan`): teknisi memilih dalam/luar kota saat check-in, uang makan harian tampil di detail proyek, Pemilik/PM bisa mengoreksi zona; UAT browser Valid semua, PR dibuka. Berikutnya B-49. Terblokir: B-37 (contoh surat Aqim, NM-11), B-38 dan B-46 (rancang dulu; X-14 Oki).
 
 **Ringkasan 2026-12-02 (B-50):** ✅ 33 dari 38 · 🧪 1 · 🔄 0 · ⬜ 4. B-50 selesai (tenggat tugas proyek). B-49 (lokasi proyek dari tautan Google Maps, radius per proyek, hanya Pemilik) dicatat keputusannya dan dikerjakan berikutnya. Terbuka: B-48 langkah 3 (M09-19 sudah merge di #255, tinggal dicek). Terblokir: B-37 (contoh surat Aqim, NM-11), B-38 dan B-46 (rancang dulu; X-14 Oki).
@@ -2060,6 +2062,8 @@ Laporkan hanya: file yang diubah dan hasil test.
 ## Langkah 12: Serah terima
 
 ### NM-8a Panduan pengguna: kerangka situs dan Buku 0 "Mulai di sini" (Langkah 12, NM-8)
+
+> **2026-12-04 (ERP-0263):** `apps/user-guide` dihapus seluruhnya atas keputusan Dafrin. Entri NM-8a–8f di bawah adalah riwayat; isinya ada di git (terakhir di `main` `d2e8590d`).
 
 > **Dokumen yang ikut diperbarui (A-14):** `docs/adjustment/3-rancangan/rancangan-serah-terima.md` (NM-8: alat dan bentuk panduan), `docs/user-guide/README.md`, `docs/architecture/runbook.md`.
 

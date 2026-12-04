@@ -12,6 +12,26 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-04 - user guide site removed (ERP-0263)
+
+Branch `chore/erp-0263-remove-user-guide` from `main` (`d2e8590d`). Dafrin's
+decision: delete the whole `apps/user-guide` site (Astro + Starlight, books
+NM-8a to NM-8f, ERP-0247..0253); its content stays in the git history. PR #276
+(NM-8g, ERP-0262, more chapters for that site) is closed unmerged.
+
+- Removed `apps/user-guide/` and the root `dev:guide` script; `bun install`
+  → "Removed: 1", `bun.lock` no longer lists `@ims-erp/user-guide` or its
+  Starlight/Astro check dependencies.
+- Docs: `runbook.md` (`dev:guide` row marked removed), `docs/user-guide/README.md`,
+  `docs/adjustment/README.md` step 12, `rancangan-serah-terima.md` NM-8,
+  `peta-kode-dafrin.md` (summary + note above NM-8a). Historical entries and
+  the NM-8a..8f UAT files are left as written. How the step-12 guides are
+  delivered is open again. `docs/database/` reviewed and unchanged.
+- Checks: `bun run lint` → 7/7 tasks, 0 errors; `bunx turbo run dev --dry=json`
+  lists 11 packages, none of them `@ims-erp/user-guide`.
+
+**Next task:** merge #275 (ERP-0261) and this PR; then B-49.
+
 ## 2026-12-03 - B-48 stage 2: daily meal allowance from site check-ins (ERP-0261)
 
 Branch `feat/erp-0261-b48-uang-makan` from `main` (`d2e8590d`). B-48 UAT
