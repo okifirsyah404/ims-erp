@@ -4291,3 +4291,15 @@ Branch `chore/erp-0263-remove-user-guide` dari `main`.
 - **Lanjut ke uji UI/UX** halaman dan form per peran
   (`3-rancangan/menu-per-peran-sekarang.md` bagian 1b), supaya menu dan form
   yang membingungkan terdata sebelum menu langkah 10 dikodekan.
+
+## 2026-12-05 - Sapuan UI/UX web-admin (UIUX-1)
+
+- Sesuai keputusan Dafrin (semua peran, AI menyapu, Dafrin menilai): 256
+  halaman dibuka dengan enam akun per orang, ditambah form tambahnya;
+  tangkapan layar Aqim ditinjau satu per satu. Hasil di
+  `5-pengerjaan/uat/UIUX-1.md`: 10 pola (data teknis tampil, breadcrumb
+  Inggris, judul beda dengan menu, istilah Inggris, format tanggal/angka,
+  tanda wajib, header, ikon tanpa label, isian ganda, kartu memotong teks),
+  19 temuan tingkat Tinggi (3 dicek ulang dari gambar), 3 temuan per peran.
+- Tidak ada halaman galat atau tertolak hak akses. Menunggu penilaian Dafrin
+  sebelum perbaikan dijadikan tugas.
