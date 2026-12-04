@@ -14,7 +14,6 @@ lalu spec Oki bagian Side Nav ([`spec/web-admin-adjustment.md`](../spec/web-admi
   Karena itu peran yang perlu membaca dokumen banyak modul (Keuangan) mendapat menu panjang.
 - Setiap baris menu = satu halaman (alamat di kolom kanan); halaman detail dibuka dari daftar itu.
 - Server tetap memeriksa hak setiap tindakan; menu hanya tampilan.
-- Kata sandi akun uji: `<nama akun tanpa _seed>123456` (contoh `bella_seed` → `bella123456`).
 - Teknisi atau Pekerja Lepas **saja** yang punya data karyawan tidak memakai web-admin (B51-7):
   mereka diarahkan ke portal karyawan (:5174).
 
@@ -31,20 +30,13 @@ lalu spec Oki bagian Side Nav ([`spec/web-admin-adjustment.md`](../spec/web-admi
 | `ade_seed` | Ade | Pekerja Lepas | - | ada | portal karyawan (tidak masuk web-admin) |
 | `dafrin_seed` | Dafrin | Pekerja Lepas | - | - | 9 |
 | `oki_seed` | Oki | Pekerja Lepas | - | - | 9 |
-| `operations_manager_seed` | (akun per peran) | Manajer Operasional | - | ada | 25 |
-| `sales_seed` | (akun per peran) | Penjualan | - | ada | 22 |
-| `project_manager_seed` | (akun per peran) | Manajer Proyek | - | - | 19 |
-| `technician_seed` | (akun per peran) | Teknisi | - | - | 11 |
-| `freelancer_seed` | (akun per peran) | Pekerja Lepas | - | - | 9 |
-| `purchasing_seed` | (akun per peran) | Pengadaan | - | - | 20 |
-| `warehouse_seed` | (akun per peran) | Gudang (PIC gudang) | - | ada | 20 |
-| `finance_seed` | (akun per peran) | Keuangan | - | ada | 62 |
-| `hr_seed` | (akun per peran) | SDM | - | ada | 15 |
-| `customer_service_seed` | (akun per peran) | Layanan Pelanggan | - | - | 15 |
-| `marketing_seed` | (akun per peran) | Pemasaran | - | - | 14 |
 
-Akun lama `accountant_seed`, `auditor_seed`, `sales_manager_seed`, `admin_seed`, `member_seed`
-sisa peran yang dihapus (P7-4); hanya berperan dasar dan tidak dipakai untuk uji.
+Yang dipakai untuk uji hanya **akun per orang** di atas (sudah ada nama
+penggunanya; kata sandi `<nama>123456`, contoh `bella_seed` → `bella123456`).
+Tidak dicantumkan: akun `admin` (dibuat dari `.env`), akun per peran dari seeder
+awal (`sales_seed`, `finance_seed`, `hr_seed_01..23`, …) dan akun peran lama
+(`accountant_seed`, `auditor_seed`, `sales_manager_seed`, `admin_seed`,
+`member_seed`). Akun-akun itu masih ada di database dev tetapi tidak dipakai.
 
 ## 1a. Kenapa Keuangan (Bella) melihat 62 menu
 
@@ -89,9 +81,9 @@ susunan barunya berdasar temuan nyata, bukan tebakan.
 
 ## 2. Menu per peran
 
-Satu akun per peran, tanpa peran lain. Orang dengan beberapa peran melihat gabungannya.
+Menu bila seseorang hanya memegang peran itu. Orang dengan beberapa peran melihat gabungannya (jumlahnya di ringkasan bagian 1).
 
-### Pemilik (`aqim_seed`, tanpa SDM) - 94 menu
+### Pemilik - 94 menu (dipegang: Aqim)
 
 | Grup | Menu | Halaman |
 |---|---|---|
@@ -190,7 +182,7 @@ Satu akun per peran, tanpa peran lain. Orang dengan beberapa peran melihat gabun
 | Pengaturan | Penggajian | `/settings/payroll` |
 | Pengaturan | Perjalanan | `/settings/travel` |
 
-### Manajer Operasional (`operations_manager_seed`) - 25 menu
+### Manajer Operasional - 25 menu (tidak dipegang siapa pun)
 
 | Grup | Menu | Halaman |
 |---|---|---|
@@ -220,7 +212,7 @@ Satu akun per peran, tanpa peran lain. Orang dengan beberapa peran melihat gabun
 | Dokumen | Tanda tangan › Minta tanda tangan | `/documents/signatures/request` |
 | Dokumen | Tanda tangan › Tanda tangan saya | `/documents/signatures/mine` |
 
-### Penjualan (`sales_seed`) - 22 menu
+### Penjualan - 22 menu (dipegang: Agus MD, Bilal)
 
 | Grup | Menu | Halaman |
 |---|---|---|
@@ -247,7 +239,7 @@ Satu akun per peran, tanpa peran lain. Orang dengan beberapa peran melihat gabun
 | Integrasi | WhatsApp AI (otomatisasi) › Percakapan | `/integrations/whatsapp-ai` |
 | Integrasi | WhatsApp AI (otomatisasi) › Basis Pengetahuan FAQ | `/integrations/whatsapp-ai/faq` |
 
-### Manajer Proyek (`project_manager_seed`) - 19 menu
+### Manajer Proyek - 19 menu (dipegang: Agus)
 
 | Grup | Menu | Halaman |
 |---|---|---|
@@ -271,7 +263,7 @@ Satu akun per peran, tanpa peran lain. Orang dengan beberapa peran melihat gabun
 | Dokumen | Tanda tangan › Minta tanda tangan | `/documents/signatures/request` |
 | Dokumen | Tanda tangan › Tanda tangan saya | `/documents/signatures/mine` |
 
-### Teknisi (`technician_seed`) - 11 menu
+### Teknisi - 11 menu (dipegang: Agus, Fahri)
 
 Bila orangnya punya data karyawan, ia tidak masuk web-admin (B51-7); menu di bawah hanya untuk yang tanpa data karyawan.
 
@@ -289,7 +281,7 @@ Bila orangnya punya data karyawan, ia tidak masuk web-admin (B51-7); menu di baw
 | Dokumen | Tanda tangan › Minta tanda tangan | `/documents/signatures/request` |
 | Dokumen | Tanda tangan › Tanda tangan saya | `/documents/signatures/mine` |
 
-### Pekerja Lepas (`freelancer_seed`) - 9 menu
+### Pekerja Lepas - 9 menu (dipegang: Dafrin, Oki, Ade)
 
 Bila orangnya punya data karyawan, ia tidak masuk web-admin (B51-7); menu di bawah hanya untuk yang tanpa data karyawan.
 
@@ -305,7 +297,7 @@ Bila orangnya punya data karyawan, ia tidak masuk web-admin (B51-7); menu di baw
 | Dokumen | Tanda tangan › Minta tanda tangan | `/documents/signatures/request` |
 | Dokumen | Tanda tangan › Tanda tangan saya | `/documents/signatures/mine` |
 
-### Pengadaan (`purchasing_seed`) - 20 menu
+### Pengadaan - 20 menu (tidak dipegang siapa pun)
 
 | Grup | Menu | Halaman |
 |---|---|---|
@@ -330,7 +322,7 @@ Bila orangnya punya data karyawan, ia tidak masuk web-admin (B51-7); menu di baw
 | Dokumen | Tanda tangan › Minta tanda tangan | `/documents/signatures/request` |
 | Dokumen | Tanda tangan › Tanda tangan saya | `/documents/signatures/mine` |
 
-### Gudang (`warehouse_seed`) - 20 menu, termasuk Gudang karena PIC gudang
+### Gudang - 20 menu bila PIC gudang, 19 tanpa menu Gudang (dipegang: Bilal, Agus; di DB dev belum ada yang dijadikan PIC)
 
 | Grup | Menu | Halaman |
 |---|---|---|
@@ -355,7 +347,7 @@ Bila orangnya punya data karyawan, ia tidak masuk web-admin (B51-7); menu di baw
 | Dokumen | Tanda tangan › Minta tanda tangan | `/documents/signatures/request` |
 | Dokumen | Tanda tangan › Tanda tangan saya | `/documents/signatures/mine` |
 
-### Keuangan (`finance_seed`) - 62 menu
+### Keuangan - 62 menu (dipegang: Bella)
 
 | Grup | Menu | Halaman |
 |---|---|---|
@@ -422,7 +414,7 @@ Bila orangnya punya data karyawan, ia tidak masuk web-admin (B51-7); menu di baw
 | Laporan | Laporan › Arsip Bulanan | `/reports/monthly-archives` |
 | Pengaturan | Perjalanan | `/settings/travel` |
 
-### SDM (`hr_seed`) - 15 menu
+### SDM - 15 menu (dipegang: Aqim)
 
 | Grup | Menu | Halaman |
 |---|---|---|
@@ -442,7 +434,7 @@ Bila orangnya punya data karyawan, ia tidak masuk web-admin (B51-7); menu di baw
 | Dokumen | Tanda tangan › Minta tanda tangan | `/documents/signatures/request` |
 | Dokumen | Tanda tangan › Tanda tangan saya | `/documents/signatures/mine` |
 
-### Layanan Pelanggan (`customer_service_seed`) - 15 menu
+### Layanan Pelanggan - 15 menu (dipegang: Bilal)
 
 | Grup | Menu | Halaman |
 |---|---|---|
@@ -462,7 +454,7 @@ Bila orangnya punya data karyawan, ia tidak masuk web-admin (B51-7); menu di baw
 | Integrasi | WhatsApp AI (otomatisasi) › Percakapan | `/integrations/whatsapp-ai` |
 | Integrasi | WhatsApp AI (otomatisasi) › Basis Pengetahuan FAQ | `/integrations/whatsapp-ai/faq` |
 
-### Pemasaran (`marketing_seed`) - 14 menu
+### Pemasaran - 14 menu (dipegang: Bilal)
 
 | Grup | Menu | Halaman |
 |---|---|---|
