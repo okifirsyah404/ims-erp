@@ -4216,3 +4216,19 @@ Branch `chore/erp-0263-remove-user-guide` dari `main`.
   `erp-permissions.ts`) ditulis di `rancangan-menu-dasbor-dan-form.md` bagian
   2.2b, menunggu diperiksa sebelum dikerjakan. Pemilik tetap ±94 menu sampai
   langkah 10.
+
+## 2026-12-04 - Daftar menu B-51 disetujui, B-49 ditahan
+
+- **Jawaban Dafrin atas Q-B51-1 sampai Q-B51-4:** semua sesuai usulan.
+  Aturan B51-1 sampai B51-6 disetujui; Gudang memilih SO/PO dari form Surat
+  Jalan dan Penerimaan Barang (tanpa menu SO/PO); pengecualian Dafrin/Oki
+  (Pekerja Lepas tanpa data karyawan) tetap masuk web-admin; Manajer
+  Operasional tanpa Anggaran proyek. B-51 siap dikerjakan (prompt AI di
+  `peta-kode-dafrin.md`).
+- **B-49 ditahan (Dafrin):** cara mengisi titik lokasi proyek ditimbang
+  ulang. Pilihan yang dibahas: tempel tautan Google Maps (keputusan 02/12),
+  tandai dari HP di lokasi, QR di lokasi, check-in tetap diterima dengan
+  tanda bila proyek belum punya titik, konfirmasi PIC. Keputusan 02/12 belum
+  final sampai dipilih.
+- Bagian 2.2b di `rancangan-menu-dasbor-dan-form.md` sempat rusak tampilannya
+  (tiap baris diawali tanda petik terbalik); sudah diperbaiki.
