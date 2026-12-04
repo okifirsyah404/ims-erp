@@ -164,6 +164,16 @@ function PurchaseReturnDetailPage() {
 					</Badge>
 				</div>
 				<div className='flex flex-wrap gap-2'>
+					{/* B-37: the return letter goes with the goods, so it prints once approved. */}
+					{(data.status === 'approved' || data.status === 'shipped') && (
+						<Button
+							variant='outline'
+							render={<Link to='/procurement/purchase-returns/$purchaseReturnId/print' params={{ purchaseReturnId }} />}
+							nativeButton={false}
+						>
+							{t('common:printDoc.print')}
+						</Button>
+					)}
 					{data.status === 'draft' && canUpdate && (
 						<Button
 							variant='outline'

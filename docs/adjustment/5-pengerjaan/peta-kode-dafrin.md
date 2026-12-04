@@ -109,7 +109,7 @@ Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 | 23 | [M12-16-D](#m12-16-d-ekspor-daftar-utama-modul-dafrin-tinggi-kf-r5-bagian-pemilik-modul) | Ekspor daftar utama modul Dafrin | Tinggi | Oki: pola ekspor M12-16 | ✅ #207 · [UAT](uat/M12-16-D.md) |
 | 24 | [B-41](#b-41-kirim-sphfaktur-tanpa-n8n-tinggi-kf-s2) | Kirim SPH/faktur tanpa n8n | Tinggi | Oki: P7-7 (Chromium) | ✅ #193 · [UAT](uat/B-41.md) |
 | 25 | [B-35](#b-35-notifikasi-tugas-proyek-ke-teknisi-tinggi-alur-lengkap-7) | Notifikasi tugas proyek | Tinggi | P7-7 (scheduler) ✅ | ✅ PR (ERP-0243) · [UAT](uat/B-35.md) |
-| 26 | [B-37](#b-37-halaman-cetak-so-kuitansi-bpb-retur-tinggi-alur-lengkap-6-nm-11) | Cetak SO, kuitansi, BPB, retur | Tinggi (kuitansi dulu) | Aqim: contoh surat (NM-11) | ⬜ |
+| 26 | [B-37](#b-37-halaman-cetak-so-kuitansi-bpb-retur-tinggi-alur-lengkap-6-nm-11) | Cetak SO, kuitansi, BPB, retur | Tinggi (kuitansi dulu) | — (contoh surat tidak ditunggu, 04/12) | 🔄 Kode selesai, UAT manual Dafrin |
 | 27 | [L-12-D](#l-12-d-templat-impor-data-awal-modul-dafrin-tinggi-nm-1-nm-2) | Templat impor data awal modul Dafrin | Tinggi | P7-6, PH-ADJ | ✅ #219 · [UAT](uat/L-12-D.md) |
 | 28 | [B-38](#b-38-portal-pelanggan-dan-website-pesanan-online-tinggi-pp-1pp-8-t21-t25) | Portal pelanggan + website: pesanan online | Tinggi (rancang dulu) | B-37, B-24, B-22; dirancang bersama B-46; Oki: payment | ⬜ |
 | 29 | [B-46](#b-46-n8n-dan-whatsapp-dijalankan-sungguhan-tinggi-n8-1n8-10) | n8n dan WhatsApp sungguhan | Tinggi | P7-3, B-38, B-44; Oki: X-14; Aqim: nomor WA, penyedia AI | ⬜ |
@@ -895,51 +895,31 @@ Laporkan hanya: file yang diubah dan hasil test.
 
 ### B-37 Halaman cetak SO, kuitansi, BPB, retur (Tinggi, alur lengkap 6, NM-11)
 
-- **Seharusnya:**
-  - Halaman cetak/PDF untuk **kuitansi** (lebih dulu), **SO**, **BPB**,
-    **retur pembelian**, **retur penjualan**, mengikuti kop surat dan contoh
-    surat perusahaan (NM-11; contoh kuitansi/SO/BPB/retur diminta ke Aqim).
-  - Dipakai juga untuk unduhan portal (B-38 P5).
-- **Sekarang:**
-  - Cetak sudah ada untuk SPH, PO, faktur, surat jalan, BAST, garansi
-    (`sales/quotes/$quotationId/print.tsx`,
-    `procurement/purchase-orders/$purchaseOrderId/print.tsx`,
-    `sales/invoices/$invoiceId/print.tsx`,
-    `sales/deliveries/$deliveryNoteId/print.tsx`, `projects/$projectId/bast/...`).
-  - Tidak ada untuk SO (`sales/orders/$orderId.tsx` file tunggal), kuitansi
-    (`sales/receipts/index.tsx` saja), BPB (`procurement/receipts/$receiptId.tsx`),
-    retur (`procurement/purchase-returns/...`, `sales/returns/...`).
-- **File yang diubah:**
+- **Keputusan (Dafrin, 2026-12-04):**
+  - Kantor belum memakai kertas kuitansi, SO, BPB, maupun retur, dan Aqim belum punya contoh suratnya. B-37 **tetap dikerjakan** karena hanya menambah halaman cetak/unduh (pencatatan tidak berubah); **bentuk suratnya dirancang sendiri** mengikuti gaya cetak yang sudah ada (kop surat jalan, tabel faktur, kertas A4). Bila nanti ada contoh dari Aqim, bentuknya disesuaikan.
+  - Kuitansi dicetak **per pembayaran**: "Telah terima dari / Uang sejumlah (terbilang) / Untuk pembayaran faktur …", jumlah = uang yang benar-benar diterima; bila pelanggan memotong PPh 23 ada rincian uang diterima + PPh 23 (dengan nomor bukti potong) = jumlah pelunasan; **kotak materai Rp10.000** bila jumlah ≥ Rp5.000.000; penanda tangan = penanda tangan perusahaan di profil (sama dengan faktur); kuitansi yang dibatalkan tetap bisa dicetak dengan cap **DIBATALKAN**.
+  - Cetak lewat browser (Cetak / Simpan sebagai PDF), sama seperti dokumen lain; PDF dari server untuk unduhan portal menyusul di B-38.
+  - Tombol Cetak: kuitansi di tiap baris pembayaran faktur; SO dan BPB selalu; retur pembelian setelah disetujui (suratnya ikut barang); retur penjualan setelah barang diterima.
+- **Seharusnya:** lima dokumen di atas bisa dicetak dari halaman detailnya dengan kop perusahaan, berbahasa Indonesia.
+- **Sekarang (sebelum B-37):** cetak hanya ada untuk SPH, PO, faktur, surat jalan, BAST, garansi.
+- **File yang diubah (dikerjakan 04/12, ERP-0266):**
 
 | Lapisan | Path | Perubahan |
 |---|---|---|
-| web-admin | `apps/web-admin/src/routes/_authed/sales/receipts/$receiptId/print.tsx` (baru) + `apps/web-admin/src/components/sales/receipt-document.tsx` (baru) | Kuitansi (terbilang dari `lib/terbilang.ts`) |
-| web-admin | `apps/web-admin/src/routes/_authed/sales/orders/$orderId_.print.tsx` (baru) + `components/sales/sales-order-document.tsx` (baru) | SO |
-| web-admin | `apps/web-admin/src/routes/_authed/procurement/receipts/$receiptId_.print.tsx` (baru) + `components/procurement/goods-receipt-document.tsx` (baru) | BPB |
-| web-admin | `apps/web-admin/src/routes/_authed/procurement/purchase-returns/$purchaseReturnId/print.tsx` (baru), `apps/web-admin/src/routes/_authed/sales/returns/$salesReturnId/print.tsx` (baru) + komponen dokumen | Retur |
-| web-admin | Halaman detail terkait | Tombol Cetak |
-| backend | `apps/backend/src/app/sale/controllers/invoice.controller.ts` / `receipt.controller.ts` | Endpoint detail kuitansi bila belum ada (dicek saat desain) |
-| backend | `apps/backend/src/app/sale/controllers/quotation-render.controller.ts` (pola) | Render PDF server untuk kuitansi/SO bila dibutuhkan portal (dicek saat desain) |
-| locale | `packages/locales/src/{en,id}/sales.ts`, `procurement.ts` | Label dokumen |
-| test | `apps/web-admin/test/unit/` (helper total/terbilang bila baru) | — |
+| web-admin | `apps/web-admin/src/components/documents/print-parts.tsx` (baru) | Bingkai halaman cetak, kop, judul, cap DIBATALKAN, isian, catatan, tanda tangan |
+| web-admin | `apps/web-admin/src/components/finance/receipt-document.tsx` (baru) | Kuitansi (terbilang, PPh 23, materai) |
+| web-admin | `apps/web-admin/src/components/documents/goods-documents.tsx` (baru) | SO, BPB, retur pembelian, retur penjualan |
+| web-admin | `routes/_authed/sales/invoices/$invoiceId/receipts/$receiptId/print.tsx`, `sales/orders/$orderId_.print.tsx`, `procurement/receipts/$receiptId_.print.tsx`, `procurement/purchase-returns/$purchaseReturnId/print.tsx`, `sales/returns/$salesReturnId/print.tsx` (baru), `routeTree.gen.ts` | Lima halaman cetak |
+| web-admin | detail faktur, SO, BPB, retur pembelian, retur penjualan | Tombol Cetak |
+| locale | `packages/locales/src/{en,id}/common.ts` | `printDoc.*` |
+| test | `apps/web-admin/test/receipt-document.test.tsx` (baru) | Kuitansi: terbilang, materai mulai Rp5 juta, PPh 23, cap DIBATALKAN |
 
-- **Skema/migrasi:** Tidak.
-- **UAT:**
-  1. Detail faktur → kuitansi → Cetak → kuitansi berkop, nomor, jumlah,
-     terbilang, tanda tangan.
-  2. Cetak SO, BPB, retur pembelian, retur penjualan dari detailnya.
-- **Bergantung pada:** contoh surat dari Aqim (NM-11).
+- **Backend:** tidak berubah (kuitansi diambil dari detail faktur, yang sudah memuat pembayarannya).
+- **Skema/migrasi:** tidak.
+- **UAT:** [`uat/B-37.md`](uat/B-37.md).
+- **Bergantung pada:** — (contoh surat dari Aqim tidak ditunggu, keputusan 04/12).
 
-**Progres:** ⬜ Belum
-
-- [ ] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
-- [ ] Kode + test sesuai "File yang diubah"
-- [ ] Locale `en`/`id` + teks bantuan RF-28–RF-34
-- [ ] Seeder diperbarui dan dijalankan dua kali (A-10)
-- [ ] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
-- [ ] UAT [`uat/B-37.md`](uat/B-37.md) Valid semua, perbaikan tertutup
-- [ ] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
-- [ ] PR di-merge ke `main`: #…
+**Progres:** 🔄 Kode selesai 04/12 (ERP-0266, branch `feat/erp-0266-b37-cetak-dokumen`): tsc web-admin bersih, test web-admin dan locale lulus, lint 0 galat. UAT browser diuji manual oleh Dafrin.
 
 **Prompt AI (salin):**
 

@@ -132,11 +132,17 @@ function SalesOrderDetailPage() {
 						<Badge variant={SALES_ORDER_STATUS_VARIANT[data.status]}>{t(`sales:orderStatus.${data.status}`)}</Badge>
 					</div>
 				</div>
-				{data.status === 'confirmed' && canCancel && (
-					<Button variant='outline' onClick={() => setCancelling(true)}>
-						{t('sales:orders.cancel')}
+				<div className='flex flex-wrap gap-2'>
+					{/* B-37: printable sales order; a cancelled one prints stamped. */}
+					<Button variant='outline' render={<Link to='/sales/orders/$orderId/print' params={{ orderId: data.id }} />} nativeButton={false}>
+						{t('common:printDoc.print')}
 					</Button>
-				)}
+					{data.status === 'confirmed' && canCancel && (
+						<Button variant='outline' onClick={() => setCancelling(true)}>
+							{t('sales:orders.cancel')}
+						</Button>
+					)}
+				</div>
 			</div>
 			{data.status === 'cancelled' && data.cancellationReason && (
 				<p className='text-sm text-muted-foreground'>

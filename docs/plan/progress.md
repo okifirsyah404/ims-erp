@@ -12,6 +12,39 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-04 - B-37 print pages: receipt, sales order, goods receipt, returns (ERP-0266)
+
+Branch `feat/erp-0266-b37-cetak-dokumen` from `main` (`c88d60e6`). Dafrin's
+decision: the office has no paper samples for these documents, so B-37 goes
+ahead with a design that follows the existing prints (delivery-note
+letterhead, invoice tables, A4); it only adds print pages.
+
+- `components/documents/print-parts.tsx`: print page frame, letterhead,
+  title, CANCELLED stamp, fields, notes, signatures.
+- `components/finance/receipt-document.tsx`: receipt (kuitansi) per payment,
+  amount in words, PPh 23 breakdown with the slip number, duty-stamp box from
+  Rp5,000,000, signer from the company profile, stamped when reversed.
+- `components/documents/goods-documents.tsx`: sales order, goods receipt,
+  purchase return letter, sales return receipt.
+- Five print routes (`sales/invoices/$invoiceId/receipts/$receiptId/print`,
+  `sales/orders/$orderId/print`, `procurement/receipts/$receiptId/print`,
+  `procurement/purchase-returns/$purchaseReturnId/print`,
+  `sales/returns/$salesReturnId/print`) and Print buttons on the detail pages
+  (purchase return once approved, sales return once received).
+- Locales `common:printDoc.*` (en + id). No backend change: the receipt
+  comes from the invoice detail.
+- Checks: `cd apps/web-admin && bunx vite build` (route tree) and `bunx tsc
+  -p tsconfig.app.json --noEmit` exit 0; `bun test
+  test/receipt-document.test.tsx` 4 pass; `bun run --cwd apps/web-admin
+  test` 0 fail; `bun run --cwd packages/locales test` 114 pass; `bun run
+  lint` 7/7 tasks.
+- Browser UAT `docs/adjustment/5-pengerjaan/uat/B-37.md`: written, not run;
+  Dafrin tests it manually.
+- `docs/database/` reviewed and unchanged; `role-permission.md` not
+  regenerated (no backend route).
+
+**Next task:** Dafrin's manual UAT of B-37, then push and PR.
+
 ## 2026-12-04 - B-49 merged into Oki's spec BE-7 / WA-4 / WE-2 / DB-6 (docs only)
 
 Branch `docs/b-49-gabung-spec-oki` from `main` (`7e70e585`). Dafrin's

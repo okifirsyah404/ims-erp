@@ -288,6 +288,15 @@ function InvoiceDetailPage() {
 											)}
 										</TableCell>
 										<TableCell className='text-right'>
+											{/* B-37: the receipt (kuitansi) of this payment; a reversed one prints stamped. */}
+											<Button
+												variant='ghost'
+												size='sm'
+												render={<Link to='/sales/invoices/$invoiceId/receipts/$receiptId/print' params={{ invoiceId, receiptId: receipt.id }} />}
+												nativeButton={false}
+											>
+												{t('common:printDoc.print')}
+											</Button>
 											{receipt.status === 'posted' && canReverse && (
 												<Button variant='ghost' size='sm' onClick={() => open({ reverse: receipt.id })}>
 													{t('finance:receipt.reverse')}

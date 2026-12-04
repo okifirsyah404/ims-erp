@@ -4268,3 +4268,16 @@ Branch `chore/erp-0263-remove-user-guide` dari `main`.
   usulan tombol "Jadikan posisi saya titik lokasi" di portal karyawan; siapa
   mengerjakan DB-2/BE-3 (`location.addresses`, AddressService) yang menjadi
   dasar B-49.
+
+## 2026-12-04 - B-37 halaman cetak dikerjakan (ERP-0266)
+
+- **Keputusan Dafrin:** kantor belum memakai kertas kuitansi, SO, BPB, dan
+  retur, dan Aqim belum punya contohnya; B-37 tetap dikerjakan karena hanya
+  menambah halaman cetak/unduh. Bentuk surat dirancang sendiri mengikuti cetak
+  yang sudah ada; disesuaikan bila nanti ada contoh.
+- Kuitansi per pembayaran (terbilang, rincian PPh 23, kotak materai mulai
+  Rp5 juta, cap DIBATALKAN bila dibatalkan); SO; Bukti Penerimaan Barang;
+  surat retur pembelian (setelah disetujui); tanda terima retur penjualan
+  (setelah barang diterima). Backend tidak berubah.
+- Cek otomatis lulus. **UAT browser diuji manual oleh Dafrin**
+  (`uat/B-37.md`).

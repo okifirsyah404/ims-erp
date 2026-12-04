@@ -175,6 +175,8 @@ import { Route as AuthedProcurementPurchaseRequestsPurchaseRequestIdIndexRouteIm
 import { Route as AuthedProcurementPurchaseRequestsPurchaseRequestIdEditRouteImport } from './routes/_authed/procurement/purchase-requests/$purchaseRequestId/edit'
 import { Route as AuthedProcurementPurchaseReturnsPurchaseReturnIdIndexRouteImport } from './routes/_authed/procurement/purchase-returns/$purchaseReturnId/index'
 import { Route as AuthedProcurementPurchaseReturnsPurchaseReturnIdEditRouteImport } from './routes/_authed/procurement/purchase-returns/$purchaseReturnId/edit'
+import { Route as AuthedProcurementPurchaseReturnsPurchaseReturnIdPrintRouteImport } from './routes/_authed/procurement/purchase-returns/$purchaseReturnId/print'
+import { Route as AuthedProcurementReceiptsReceiptIdPrintRouteImport } from './routes/_authed/procurement/receipts/$receiptId_.print'
 import { Route as AuthedProjectsProjectIdBastNewRouteImport } from './routes/_authed/projects/$projectId/bast/new'
 import { Route as AuthedProjectsProjectIdWarrantyIndexRouteImport } from './routes/_authed/projects/$projectId/warranty/index'
 import { Route as AuthedProjectsProjectIdWarrantyPrintRouteImport } from './routes/_authed/projects/$projectId/warranty/print'
@@ -182,17 +184,20 @@ import { Route as AuthedSalesDeliveriesDeliveryNoteIdIndexRouteImport } from './
 import { Route as AuthedSalesDeliveriesDeliveryNoteIdPrintRouteImport } from './routes/_authed/sales/deliveries/$deliveryNoteId/print'
 import { Route as AuthedSalesInvoicesInvoiceIdIndexRouteImport } from './routes/_authed/sales/invoices/$invoiceId/index'
 import { Route as AuthedSalesInvoicesInvoiceIdPrintRouteImport } from './routes/_authed/sales/invoices/$invoiceId/print'
+import { Route as AuthedSalesOrdersOrderIdPrintRouteImport } from './routes/_authed/sales/orders/$orderId_.print'
 import { Route as AuthedSalesQuotesQuotationIdIndexRouteImport } from './routes/_authed/sales/quotes/$quotationId/index'
 import { Route as AuthedSalesQuotesQuotationIdEditRouteImport } from './routes/_authed/sales/quotes/$quotationId/edit'
 import { Route as AuthedSalesQuotesQuotationIdPrintRouteImport } from './routes/_authed/sales/quotes/$quotationId/print'
 import { Route as AuthedSalesReturnsSalesReturnIdIndexRouteImport } from './routes/_authed/sales/returns/$salesReturnId/index'
 import { Route as AuthedSalesReturnsSalesReturnIdEditRouteImport } from './routes/_authed/sales/returns/$salesReturnId/edit'
+import { Route as AuthedSalesReturnsSalesReturnIdPrintRouteImport } from './routes/_authed/sales/returns/$salesReturnId/print'
 import { Route as AuthedDocumentsSignaturesMineRequestIdPlaceRouteImport } from './routes/_authed/documents/signatures/mine/$requestId/place'
 import { Route as AuthedFinanceInvestorsProfitSharingPeriodIdIndexRouteImport } from './routes/_authed/finance/investors/profit-sharing/$periodId/index'
 import { Route as AuthedFinanceInvestorsProfitSharingSettingsIndexRouteImport } from './routes/_authed/finance/investors/profit-sharing/settings/index'
 import { Route as AuthedFinanceInvestorsRegistryInvestorIdIndexRouteImport } from './routes/_authed/finance/investors/registry/$investorId/index'
 import { Route as AuthedProjectsProjectIdBastBastIdIndexRouteImport } from './routes/_authed/projects/$projectId/bast/$bastId/index'
 import { Route as AuthedProjectsProjectIdBastBastIdPrintRouteImport } from './routes/_authed/projects/$projectId/bast/$bastId/print'
+import { Route as AuthedSalesInvoicesInvoiceIdReceiptsReceiptIdPrintRouteImport } from './routes/_authed/sales/invoices/$invoiceId/receipts/$receiptId/print'
 
 const AuthedRoute = AuthedRouteImport.update({
   id: '/_authed',
@@ -1138,6 +1143,18 @@ const AuthedProcurementPurchaseReturnsPurchaseReturnIdEditRoute =
     path: '/procurement/purchase-returns/$purchaseReturnId/edit',
     getParentRoute: () => AuthedRoute,
   } as any)
+const AuthedProcurementPurchaseReturnsPurchaseReturnIdPrintRoute =
+  AuthedProcurementPurchaseReturnsPurchaseReturnIdPrintRouteImport.update({
+    id: '/procurement/purchase-returns/$purchaseReturnId/print',
+    path: '/procurement/purchase-returns/$purchaseReturnId/print',
+    getParentRoute: () => AuthedRoute,
+  } as any)
+const AuthedProcurementReceiptsReceiptIdPrintRoute =
+  AuthedProcurementReceiptsReceiptIdPrintRouteImport.update({
+    id: '/procurement/receipts/$receiptId_/print',
+    path: '/procurement/receipts/$receiptId/print',
+    getParentRoute: () => AuthedRoute,
+  } as any)
 const AuthedProjectsProjectIdBastNewRoute =
   AuthedProjectsProjectIdBastNewRouteImport.update({
     id: '/projects/$projectId/bast/new',
@@ -1180,6 +1197,12 @@ const AuthedSalesInvoicesInvoiceIdPrintRoute =
     path: '/sales/invoices/$invoiceId/print',
     getParentRoute: () => AuthedRoute,
   } as any)
+const AuthedSalesOrdersOrderIdPrintRoute =
+  AuthedSalesOrdersOrderIdPrintRouteImport.update({
+    id: '/sales/orders/$orderId_/print',
+    path: '/sales/orders/$orderId/print',
+    getParentRoute: () => AuthedRoute,
+  } as any)
 const AuthedSalesQuotesQuotationIdIndexRoute =
   AuthedSalesQuotesQuotationIdIndexRouteImport.update({
     id: '/sales/quotes/$quotationId/',
@@ -1208,6 +1231,12 @@ const AuthedSalesReturnsSalesReturnIdEditRoute =
   AuthedSalesReturnsSalesReturnIdEditRouteImport.update({
     id: '/sales/returns/$salesReturnId/edit',
     path: '/sales/returns/$salesReturnId/edit',
+    getParentRoute: () => AuthedRoute,
+  } as any)
+const AuthedSalesReturnsSalesReturnIdPrintRoute =
+  AuthedSalesReturnsSalesReturnIdPrintRouteImport.update({
+    id: '/sales/returns/$salesReturnId/print',
+    path: '/sales/returns/$salesReturnId/print',
     getParentRoute: () => AuthedRoute,
   } as any)
 const AuthedDocumentsSignaturesMineRequestIdPlaceRoute =
@@ -1244,6 +1273,12 @@ const AuthedProjectsProjectIdBastBastIdPrintRoute =
   AuthedProjectsProjectIdBastBastIdPrintRouteImport.update({
     id: '/projects/$projectId/bast/$bastId/print',
     path: '/projects/$projectId/bast/$bastId/print',
+    getParentRoute: () => AuthedRoute,
+  } as any)
+const AuthedSalesInvoicesInvoiceIdReceiptsReceiptIdPrintRoute =
+  AuthedSalesInvoicesInvoiceIdReceiptsReceiptIdPrintRouteImport.update({
+    id: '/sales/invoices/$invoiceId/receipts/$receiptId/print',
+    path: '/sales/invoices/$invoiceId/receipts/$receiptId/print',
     getParentRoute: () => AuthedRoute,
   } as any)
 
@@ -1393,13 +1428,17 @@ export interface FileRoutesByFullPath {
   '/procurement/purchase-orders/$purchaseOrderId/print': typeof AuthedProcurementPurchaseOrdersPurchaseOrderIdPrintRoute
   '/procurement/purchase-requests/$purchaseRequestId/edit': typeof AuthedProcurementPurchaseRequestsPurchaseRequestIdEditRoute
   '/procurement/purchase-returns/$purchaseReturnId/edit': typeof AuthedProcurementPurchaseReturnsPurchaseReturnIdEditRoute
+  '/procurement/purchase-returns/$purchaseReturnId/print': typeof AuthedProcurementPurchaseReturnsPurchaseReturnIdPrintRoute
+  '/procurement/receipts/$receiptId/print': typeof AuthedProcurementReceiptsReceiptIdPrintRoute
   '/projects/$projectId/bast/new': typeof AuthedProjectsProjectIdBastNewRoute
   '/projects/$projectId/warranty/print': typeof AuthedProjectsProjectIdWarrantyPrintRoute
   '/sales/deliveries/$deliveryNoteId/print': typeof AuthedSalesDeliveriesDeliveryNoteIdPrintRoute
   '/sales/invoices/$invoiceId/print': typeof AuthedSalesInvoicesInvoiceIdPrintRoute
+  '/sales/orders/$orderId/print': typeof AuthedSalesOrdersOrderIdPrintRoute
   '/sales/quotes/$quotationId/edit': typeof AuthedSalesQuotesQuotationIdEditRoute
   '/sales/quotes/$quotationId/print': typeof AuthedSalesQuotesQuotationIdPrintRoute
   '/sales/returns/$salesReturnId/edit': typeof AuthedSalesReturnsSalesReturnIdEditRoute
+  '/sales/returns/$salesReturnId/print': typeof AuthedSalesReturnsSalesReturnIdPrintRoute
   '/documents/signatures/mine/': typeof AuthedDocumentsSignaturesMineIndexRoute
   '/finance/expenses/$claimId/': typeof AuthedFinanceExpensesClaimIdIndexRoute
   '/finance/investors/payables/': typeof AuthedFinanceInvestorsPayablesIndexRoute
@@ -1431,6 +1470,7 @@ export interface FileRoutesByFullPath {
   '/finance/investors/profit-sharing/settings/': typeof AuthedFinanceInvestorsProfitSharingSettingsIndexRoute
   '/finance/investors/registry/$investorId/': typeof AuthedFinanceInvestorsRegistryInvestorIdIndexRoute
   '/projects/$projectId/bast/$bastId/': typeof AuthedProjectsProjectIdBastBastIdIndexRoute
+  '/sales/invoices/$invoiceId/receipts/$receiptId/print': typeof AuthedSalesInvoicesInvoiceIdReceiptsReceiptIdPrintRoute
 }
 export interface FileRoutesByTo {
   '/employee-portal': typeof EmployeePortalRoute
@@ -1578,13 +1618,17 @@ export interface FileRoutesByTo {
   '/procurement/purchase-orders/$purchaseOrderId/print': typeof AuthedProcurementPurchaseOrdersPurchaseOrderIdPrintRoute
   '/procurement/purchase-requests/$purchaseRequestId/edit': typeof AuthedProcurementPurchaseRequestsPurchaseRequestIdEditRoute
   '/procurement/purchase-returns/$purchaseReturnId/edit': typeof AuthedProcurementPurchaseReturnsPurchaseReturnIdEditRoute
+  '/procurement/purchase-returns/$purchaseReturnId/print': typeof AuthedProcurementPurchaseReturnsPurchaseReturnIdPrintRoute
+  '/procurement/receipts/$receiptId/print': typeof AuthedProcurementReceiptsReceiptIdPrintRoute
   '/projects/$projectId/bast/new': typeof AuthedProjectsProjectIdBastNewRoute
   '/projects/$projectId/warranty/print': typeof AuthedProjectsProjectIdWarrantyPrintRoute
   '/sales/deliveries/$deliveryNoteId/print': typeof AuthedSalesDeliveriesDeliveryNoteIdPrintRoute
   '/sales/invoices/$invoiceId/print': typeof AuthedSalesInvoicesInvoiceIdPrintRoute
+  '/sales/orders/$orderId/print': typeof AuthedSalesOrdersOrderIdPrintRoute
   '/sales/quotes/$quotationId/edit': typeof AuthedSalesQuotesQuotationIdEditRoute
   '/sales/quotes/$quotationId/print': typeof AuthedSalesQuotesQuotationIdPrintRoute
   '/sales/returns/$salesReturnId/edit': typeof AuthedSalesReturnsSalesReturnIdEditRoute
+  '/sales/returns/$salesReturnId/print': typeof AuthedSalesReturnsSalesReturnIdPrintRoute
   '/documents/signatures/mine': typeof AuthedDocumentsSignaturesMineIndexRoute
   '/finance/expenses/$claimId': typeof AuthedFinanceExpensesClaimIdIndexRoute
   '/finance/investors/payables': typeof AuthedFinanceInvestorsPayablesIndexRoute
@@ -1616,6 +1660,7 @@ export interface FileRoutesByTo {
   '/finance/investors/profit-sharing/settings': typeof AuthedFinanceInvestorsProfitSharingSettingsIndexRoute
   '/finance/investors/registry/$investorId': typeof AuthedFinanceInvestorsRegistryInvestorIdIndexRoute
   '/projects/$projectId/bast/$bastId': typeof AuthedProjectsProjectIdBastBastIdIndexRoute
+  '/sales/invoices/$invoiceId/receipts/$receiptId/print': typeof AuthedSalesInvoicesInvoiceIdReceiptsReceiptIdPrintRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -1765,13 +1810,17 @@ export interface FileRoutesById {
   '/_authed/procurement/purchase-orders/$purchaseOrderId/print': typeof AuthedProcurementPurchaseOrdersPurchaseOrderIdPrintRoute
   '/_authed/procurement/purchase-requests/$purchaseRequestId/edit': typeof AuthedProcurementPurchaseRequestsPurchaseRequestIdEditRoute
   '/_authed/procurement/purchase-returns/$purchaseReturnId/edit': typeof AuthedProcurementPurchaseReturnsPurchaseReturnIdEditRoute
+  '/_authed/procurement/purchase-returns/$purchaseReturnId/print': typeof AuthedProcurementPurchaseReturnsPurchaseReturnIdPrintRoute
+  '/_authed/procurement/receipts/$receiptId_/print': typeof AuthedProcurementReceiptsReceiptIdPrintRoute
   '/_authed/projects/$projectId/bast/new': typeof AuthedProjectsProjectIdBastNewRoute
   '/_authed/projects/$projectId/warranty/print': typeof AuthedProjectsProjectIdWarrantyPrintRoute
   '/_authed/sales/deliveries/$deliveryNoteId/print': typeof AuthedSalesDeliveriesDeliveryNoteIdPrintRoute
   '/_authed/sales/invoices/$invoiceId/print': typeof AuthedSalesInvoicesInvoiceIdPrintRoute
+  '/_authed/sales/orders/$orderId_/print': typeof AuthedSalesOrdersOrderIdPrintRoute
   '/_authed/sales/quotes/$quotationId/edit': typeof AuthedSalesQuotesQuotationIdEditRoute
   '/_authed/sales/quotes/$quotationId/print': typeof AuthedSalesQuotesQuotationIdPrintRoute
   '/_authed/sales/returns/$salesReturnId/edit': typeof AuthedSalesReturnsSalesReturnIdEditRoute
+  '/_authed/sales/returns/$salesReturnId/print': typeof AuthedSalesReturnsSalesReturnIdPrintRoute
   '/_authed/documents/signatures/mine/': typeof AuthedDocumentsSignaturesMineIndexRoute
   '/_authed/finance/expenses/$claimId/': typeof AuthedFinanceExpensesClaimIdIndexRoute
   '/_authed/finance/investors/payables/': typeof AuthedFinanceInvestorsPayablesIndexRoute
@@ -1803,6 +1852,7 @@ export interface FileRoutesById {
   '/_authed/finance/investors/profit-sharing/settings/': typeof AuthedFinanceInvestorsProfitSharingSettingsIndexRoute
   '/_authed/finance/investors/registry/$investorId/': typeof AuthedFinanceInvestorsRegistryInvestorIdIndexRoute
   '/_authed/projects/$projectId/bast/$bastId/': typeof AuthedProjectsProjectIdBastBastIdIndexRoute
+  '/_authed/sales/invoices/$invoiceId/receipts/$receiptId/print': typeof AuthedSalesInvoicesInvoiceIdReceiptsReceiptIdPrintRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -1952,13 +2002,17 @@ export interface FileRouteTypes {
     | '/procurement/purchase-orders/$purchaseOrderId/print'
     | '/procurement/purchase-requests/$purchaseRequestId/edit'
     | '/procurement/purchase-returns/$purchaseReturnId/edit'
+    | '/procurement/purchase-returns/$purchaseReturnId/print'
+    | '/procurement/receipts/$receiptId/print'
     | '/projects/$projectId/bast/new'
     | '/projects/$projectId/warranty/print'
     | '/sales/deliveries/$deliveryNoteId/print'
     | '/sales/invoices/$invoiceId/print'
+    | '/sales/orders/$orderId/print'
     | '/sales/quotes/$quotationId/edit'
     | '/sales/quotes/$quotationId/print'
     | '/sales/returns/$salesReturnId/edit'
+    | '/sales/returns/$salesReturnId/print'
     | '/documents/signatures/mine/'
     | '/finance/expenses/$claimId/'
     | '/finance/investors/payables/'
@@ -1990,6 +2044,7 @@ export interface FileRouteTypes {
     | '/finance/investors/profit-sharing/settings/'
     | '/finance/investors/registry/$investorId/'
     | '/projects/$projectId/bast/$bastId/'
+    | '/sales/invoices/$invoiceId/receipts/$receiptId/print'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/employee-portal'
@@ -2137,13 +2192,17 @@ export interface FileRouteTypes {
     | '/procurement/purchase-orders/$purchaseOrderId/print'
     | '/procurement/purchase-requests/$purchaseRequestId/edit'
     | '/procurement/purchase-returns/$purchaseReturnId/edit'
+    | '/procurement/purchase-returns/$purchaseReturnId/print'
+    | '/procurement/receipts/$receiptId/print'
     | '/projects/$projectId/bast/new'
     | '/projects/$projectId/warranty/print'
     | '/sales/deliveries/$deliveryNoteId/print'
     | '/sales/invoices/$invoiceId/print'
+    | '/sales/orders/$orderId/print'
     | '/sales/quotes/$quotationId/edit'
     | '/sales/quotes/$quotationId/print'
     | '/sales/returns/$salesReturnId/edit'
+    | '/sales/returns/$salesReturnId/print'
     | '/documents/signatures/mine'
     | '/finance/expenses/$claimId'
     | '/finance/investors/payables'
@@ -2175,6 +2234,7 @@ export interface FileRouteTypes {
     | '/finance/investors/profit-sharing/settings'
     | '/finance/investors/registry/$investorId'
     | '/projects/$projectId/bast/$bastId'
+    | '/sales/invoices/$invoiceId/receipts/$receiptId/print'
   id:
     | '__root__'
     | '/_authed'
@@ -2323,13 +2383,17 @@ export interface FileRouteTypes {
     | '/_authed/procurement/purchase-orders/$purchaseOrderId/print'
     | '/_authed/procurement/purchase-requests/$purchaseRequestId/edit'
     | '/_authed/procurement/purchase-returns/$purchaseReturnId/edit'
+    | '/_authed/procurement/purchase-returns/$purchaseReturnId/print'
+    | '/_authed/procurement/receipts/$receiptId_/print'
     | '/_authed/projects/$projectId/bast/new'
     | '/_authed/projects/$projectId/warranty/print'
     | '/_authed/sales/deliveries/$deliveryNoteId/print'
     | '/_authed/sales/invoices/$invoiceId/print'
+    | '/_authed/sales/orders/$orderId_/print'
     | '/_authed/sales/quotes/$quotationId/edit'
     | '/_authed/sales/quotes/$quotationId/print'
     | '/_authed/sales/returns/$salesReturnId/edit'
+    | '/_authed/sales/returns/$salesReturnId/print'
     | '/_authed/documents/signatures/mine/'
     | '/_authed/finance/expenses/$claimId/'
     | '/_authed/finance/investors/payables/'
@@ -2361,6 +2425,7 @@ export interface FileRouteTypes {
     | '/_authed/finance/investors/profit-sharing/settings/'
     | '/_authed/finance/investors/registry/$investorId/'
     | '/_authed/projects/$projectId/bast/$bastId/'
+    | '/_authed/sales/invoices/$invoiceId/receipts/$receiptId/print'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -3541,6 +3606,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedProcurementPurchaseReturnsPurchaseReturnIdEditRouteImport
       parentRoute: typeof AuthedRoute
     }
+    '/_authed/procurement/purchase-returns/$purchaseReturnId/print': {
+      id: '/_authed/procurement/purchase-returns/$purchaseReturnId/print'
+      path: '/procurement/purchase-returns/$purchaseReturnId/print'
+      fullPath: '/procurement/purchase-returns/$purchaseReturnId/print'
+      preLoaderRoute: typeof AuthedProcurementPurchaseReturnsPurchaseReturnIdPrintRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/procurement/receipts/$receiptId_/print': {
+      id: '/_authed/procurement/receipts/$receiptId_/print'
+      path: '/procurement/receipts/$receiptId/print'
+      fullPath: '/procurement/receipts/$receiptId/print'
+      preLoaderRoute: typeof AuthedProcurementReceiptsReceiptIdPrintRouteImport
+      parentRoute: typeof AuthedRoute
+    }
     '/_authed/projects/$projectId/bast/new': {
       id: '/_authed/projects/$projectId/bast/new'
       path: '/projects/$projectId/bast/new'
@@ -3590,6 +3669,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedSalesInvoicesInvoiceIdPrintRouteImport
       parentRoute: typeof AuthedRoute
     }
+    '/_authed/sales/orders/$orderId_/print': {
+      id: '/_authed/sales/orders/$orderId_/print'
+      path: '/sales/orders/$orderId/print'
+      fullPath: '/sales/orders/$orderId/print'
+      preLoaderRoute: typeof AuthedSalesOrdersOrderIdPrintRouteImport
+      parentRoute: typeof AuthedRoute
+    }
     '/_authed/sales/quotes/$quotationId/': {
       id: '/_authed/sales/quotes/$quotationId/'
       path: '/sales/quotes/$quotationId'
@@ -3623,6 +3709,13 @@ declare module '@tanstack/react-router' {
       path: '/sales/returns/$salesReturnId/edit'
       fullPath: '/sales/returns/$salesReturnId/edit'
       preLoaderRoute: typeof AuthedSalesReturnsSalesReturnIdEditRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/sales/returns/$salesReturnId/print': {
+      id: '/_authed/sales/returns/$salesReturnId/print'
+      path: '/sales/returns/$salesReturnId/print'
+      fullPath: '/sales/returns/$salesReturnId/print'
+      preLoaderRoute: typeof AuthedSalesReturnsSalesReturnIdPrintRouteImport
       parentRoute: typeof AuthedRoute
     }
     '/_authed/documents/signatures/mine/$requestId/place': {
@@ -3665,6 +3758,13 @@ declare module '@tanstack/react-router' {
       path: '/projects/$projectId/bast/$bastId/print'
       fullPath: '/projects/$projectId/bast/$bastId/print'
       preLoaderRoute: typeof AuthedProjectsProjectIdBastBastIdPrintRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/sales/invoices/$invoiceId/receipts/$receiptId/print': {
+      id: '/_authed/sales/invoices/$invoiceId/receipts/$receiptId/print'
+      path: '/sales/invoices/$invoiceId/receipts/$receiptId/print'
+      fullPath: '/sales/invoices/$invoiceId/receipts/$receiptId/print'
+      preLoaderRoute: typeof AuthedSalesInvoicesInvoiceIdReceiptsReceiptIdPrintRouteImport
       parentRoute: typeof AuthedRoute
     }
   }
@@ -3832,13 +3932,17 @@ interface AuthedRouteChildren {
   AuthedProcurementPurchaseOrdersPurchaseOrderIdPrintRoute: typeof AuthedProcurementPurchaseOrdersPurchaseOrderIdPrintRoute
   AuthedProcurementPurchaseRequestsPurchaseRequestIdEditRoute: typeof AuthedProcurementPurchaseRequestsPurchaseRequestIdEditRoute
   AuthedProcurementPurchaseReturnsPurchaseReturnIdEditRoute: typeof AuthedProcurementPurchaseReturnsPurchaseReturnIdEditRoute
+  AuthedProcurementPurchaseReturnsPurchaseReturnIdPrintRoute: typeof AuthedProcurementPurchaseReturnsPurchaseReturnIdPrintRoute
+  AuthedProcurementReceiptsReceiptIdPrintRoute: typeof AuthedProcurementReceiptsReceiptIdPrintRoute
   AuthedProjectsProjectIdBastNewRoute: typeof AuthedProjectsProjectIdBastNewRoute
   AuthedProjectsProjectIdWarrantyPrintRoute: typeof AuthedProjectsProjectIdWarrantyPrintRoute
   AuthedSalesDeliveriesDeliveryNoteIdPrintRoute: typeof AuthedSalesDeliveriesDeliveryNoteIdPrintRoute
   AuthedSalesInvoicesInvoiceIdPrintRoute: typeof AuthedSalesInvoicesInvoiceIdPrintRoute
+  AuthedSalesOrdersOrderIdPrintRoute: typeof AuthedSalesOrdersOrderIdPrintRoute
   AuthedSalesQuotesQuotationIdEditRoute: typeof AuthedSalesQuotesQuotationIdEditRoute
   AuthedSalesQuotesQuotationIdPrintRoute: typeof AuthedSalesQuotesQuotationIdPrintRoute
   AuthedSalesReturnsSalesReturnIdEditRoute: typeof AuthedSalesReturnsSalesReturnIdEditRoute
+  AuthedSalesReturnsSalesReturnIdPrintRoute: typeof AuthedSalesReturnsSalesReturnIdPrintRoute
   AuthedDocumentsSignaturesMineIndexRoute: typeof AuthedDocumentsSignaturesMineIndexRoute
   AuthedFinanceExpensesClaimIdIndexRoute: typeof AuthedFinanceExpensesClaimIdIndexRoute
   AuthedFinanceInvestorsPayablesIndexRoute: typeof AuthedFinanceInvestorsPayablesIndexRoute
@@ -3870,6 +3974,7 @@ interface AuthedRouteChildren {
   AuthedFinanceInvestorsProfitSharingSettingsIndexRoute: typeof AuthedFinanceInvestorsProfitSharingSettingsIndexRoute
   AuthedFinanceInvestorsRegistryInvestorIdIndexRoute: typeof AuthedFinanceInvestorsRegistryInvestorIdIndexRoute
   AuthedProjectsProjectIdBastBastIdIndexRoute: typeof AuthedProjectsProjectIdBastBastIdIndexRoute
+  AuthedSalesInvoicesInvoiceIdReceiptsReceiptIdPrintRoute: typeof AuthedSalesInvoicesInvoiceIdReceiptsReceiptIdPrintRoute
 }
 
 const AuthedRouteChildren: AuthedRouteChildren = {
@@ -4033,6 +4138,10 @@ const AuthedRouteChildren: AuthedRouteChildren = {
     AuthedProcurementPurchaseRequestsPurchaseRequestIdEditRoute,
   AuthedProcurementPurchaseReturnsPurchaseReturnIdEditRoute:
     AuthedProcurementPurchaseReturnsPurchaseReturnIdEditRoute,
+  AuthedProcurementPurchaseReturnsPurchaseReturnIdPrintRoute:
+    AuthedProcurementPurchaseReturnsPurchaseReturnIdPrintRoute,
+  AuthedProcurementReceiptsReceiptIdPrintRoute:
+    AuthedProcurementReceiptsReceiptIdPrintRoute,
   AuthedProjectsProjectIdBastNewRoute: AuthedProjectsProjectIdBastNewRoute,
   AuthedProjectsProjectIdWarrantyPrintRoute:
     AuthedProjectsProjectIdWarrantyPrintRoute,
@@ -4040,11 +4149,14 @@ const AuthedRouteChildren: AuthedRouteChildren = {
     AuthedSalesDeliveriesDeliveryNoteIdPrintRoute,
   AuthedSalesInvoicesInvoiceIdPrintRoute:
     AuthedSalesInvoicesInvoiceIdPrintRoute,
+  AuthedSalesOrdersOrderIdPrintRoute: AuthedSalesOrdersOrderIdPrintRoute,
   AuthedSalesQuotesQuotationIdEditRoute: AuthedSalesQuotesQuotationIdEditRoute,
   AuthedSalesQuotesQuotationIdPrintRoute:
     AuthedSalesQuotesQuotationIdPrintRoute,
   AuthedSalesReturnsSalesReturnIdEditRoute:
     AuthedSalesReturnsSalesReturnIdEditRoute,
+  AuthedSalesReturnsSalesReturnIdPrintRoute:
+    AuthedSalesReturnsSalesReturnIdPrintRoute,
   AuthedDocumentsSignaturesMineIndexRoute:
     AuthedDocumentsSignaturesMineIndexRoute,
   AuthedFinanceExpensesClaimIdIndexRoute:
@@ -4101,6 +4213,8 @@ const AuthedRouteChildren: AuthedRouteChildren = {
     AuthedFinanceInvestorsRegistryInvestorIdIndexRoute,
   AuthedProjectsProjectIdBastBastIdIndexRoute:
     AuthedProjectsProjectIdBastBastIdIndexRoute,
+  AuthedSalesInvoicesInvoiceIdReceiptsReceiptIdPrintRoute:
+    AuthedSalesInvoicesInvoiceIdReceiptsReceiptIdPrintRoute,
 }
 
 const AuthedRouteWithChildren =
