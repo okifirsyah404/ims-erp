@@ -60,14 +60,17 @@ it was pushed.
   menu per role from `erpRoleGrants` and matches table 2.2b);
   `bun run --cwd packages/locales test` → 114 pass; `bun run lint` → 7/7
   tasks successful.
-- Browser UAT `docs/adjustment/5-pengerjaan/uat/B-51.md`: written, **not run
-  yet**; Dafrin tests it manually.
+- Browser UAT `docs/adjustment/5-pengerjaan/uat/B-51.md`: run manually by
+  Dafrin in the browser, 8/8 Valid, no findings (2026-12-04). PR #282.
+- Overlap with Oki's spec (#281, `docs/adjustment/spec/`): its Side Nav
+  section reorders the menu again, and WA-5 opens API keys to every staff
+  member; B51-6 (owner-only API keys) holds until WA-5 lands.
 - `docs/database/` reviewed and unchanged (no table or column change);
   `role-permission.md` not regenerated (no backend route, guard or grant
   change).
 
-**Next task:** Dafrin's manual UAT of B-51; then push and PR. B-49 is on hold
-(the way to set the project point is being reconsidered).
+**Next task:** merge PR #282. B-49 is on hold: Oki's spec BE-7 / WA-4 /
+WE-2 / DB-6 (several sites per project, map, project radius) covers it.
 
 ## 2026-12-04 - seeder: Aqim is also the application admin (ERP-0264)
 

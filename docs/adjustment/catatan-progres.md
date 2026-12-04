@@ -4246,6 +4246,14 @@ Branch `chore/erp-0263-remove-user-guide` dari `main`.
   tabel 2.2b. **UAT browser diuji manual oleh Dafrin** (`uat/B-51.md`); push
   dan PR setelah semua Valid.
 
+## 2026-12-04 - B-51 UAT Valid (PR #282)
+
+- Dafrin menguji B-51 manual di browser: 8 langkah Valid, tanpa temuan.
+  PR #282.
+- Spec Oki (#281, `docs/adjustment/spec/`) menata ulang menu lagi (Side Nav)
+  dan membuka Kunci API untuk semua staf (WA-5); B51-6 berlaku sampai WA-5
+  dikerjakan.
+
 ## 2026-12-04 - B-49 digabung ke spec Oki
 
 - **Keputusan Dafrin:** B-49 (lokasi proyek dan radius check-in) mengikuti
