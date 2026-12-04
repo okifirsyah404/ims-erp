@@ -1199,6 +1199,11 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   deleted by Dafrin's decision; the content remains in the git history and
   the format of the handover guides is open again.
 
+- ERP-0266 B-37 print pages (2026-12-04, **in progress**, branch
+  `feat/erp-0266-b37-cetak-dokumen`): receipts (kuitansi), sales orders,
+  goods receipts, purchase returns and sales returns can be printed or saved
+  as PDF with the letterhead. Code done, manual browser UAT pending.
+
 - ERP-0265 B-51 menu clean-up per role (2026-12-04, **done**,
   branch `feat/erp-0265-b51-rapikan-menu`): each role sees only the menu of
   its job (no "coming soon" Templates, project budgets only with project

@@ -102,15 +102,21 @@ function GoodsReceiptDetailPage() {
 					<h1 className='text-2xl font-bold'>{data.code}</h1>
 					<p className='text-sm text-muted-foreground'>{t('procurement:receipts.posted')}</p>
 				</div>
-				{canReturn && (
-					<Button
-						variant='outline'
-						render={<Link to='/procurement/purchase-returns/new' search={{ goodsReceiptId: receiptId }} />}
-						nativeButton={false}
-					>
-						{t('procurement:returns.returnGoods')}
+				<div className='flex flex-wrap gap-2'>
+					{/* B-37: printable goods receipt (BPB). */}
+					<Button variant='outline' render={<Link to='/procurement/receipts/$receiptId/print' params={{ receiptId }} />} nativeButton={false}>
+						{t('common:printDoc.print')}
 					</Button>
-				)}
+					{canReturn && (
+						<Button
+							variant='outline'
+							render={<Link to='/procurement/purchase-returns/new' search={{ goodsReceiptId: receiptId }} />}
+							nativeButton={false}
+						>
+							{t('procurement:returns.returnGoods')}
+						</Button>
+					)}
+				</div>
 			</div>
 			<Card>
 				<CardHeader>
