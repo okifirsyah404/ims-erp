@@ -161,6 +161,36 @@ total); freelancers count; **two projects on one day = two allowances**.
 lokal" page and the stable chapters of "Alur lengkap", decided 2026-12-03),
 then B-49 (project location from a Google Maps link, radius per project).
 
+## 2026-12-03 - docs.dbml re-synced with apps/backend/drizzle/schemas
+
+Documentation-only change (`docs/database/docs.dbml`); no code, migration or
+runtime behaviour touched. `bun docs/database/validate-dbml.ts` was already
+green, so the drift was found with a deeper pass that compares, per table,
+every Check expression, every column default and every non-partial index name
+against `getTableConfig()` of the Drizzle schemas (the validator only checks
+tables, columns, nullability, types and timestamp presence).
+
+- `procurement.purchase_orders` status CHECK was missing `'closed'` (B-32);
+  `inventory.stock_adjustments` was missing the two approval/posting CHECKs
+  (`approved_by`/`approved_at` on approved|posted, `posted_at` on posted).
+- `auth.users.status` default `'active'`; `auth.invitations.created_at`
+  default `now()`; `auth.verifications.updated_at` default `now()`;
+  `auth.accounts.updated_at` dropped its `now()` (Drizzle has `$onUpdate`
+  only, no column default).
+- `warehouse.warehouse_organizations` gained its missing
+  `warehouse_organizations_warehouse_id_idx` index.
+
+Left as-is on purpose: `product.products.applications` (DBML `'[]'`, Drizzle
+`.default([])`; the validator already treats them as equal), the many
+partial unique indexes already described in each table's Note or Indexes
+note, and the `push_push_notification_templates_*` index names (the double
+`push_` prefix is what the migration really created).
+
+**Checks.** `bun docs/database/validate-dbml.ts` → parsed 228 tables / 188
+refs, cross-module refs 0, timestamp gaps 0, drizzle parity drift 0, column
+parity drift 0, OK. Deeper pass after the edit: check drift 0, default drift
+0 (except `applications`), missing non-partial indexes 0.
+
 ## 2026-12-03 - browser UAT of Oki's tax tasks (M10-9, M09-17 + M10-13, M10-11)
 
 Branch `docs/uat-browser-oki-2026-12-03-c` from `main` (#268, #270, #271,

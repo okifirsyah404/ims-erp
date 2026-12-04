@@ -299,7 +299,7 @@ Table auth.users {
   display_username text
   claimed_at timestamp [note: "When an invited user claimed the invitation (status pending -> active)."]
   phone text [note: "Contact phone captured at invitation claim. Partial unique index users_phone_live_idx WHERE phone IS NOT NULL."]
-  status text [note: "User lifecycle for the invitation-only flow: pending | active | deactivated."]
+  status text [default: 'active', note: "User lifecycle for the invitation-only flow: pending | active | deactivated."]
   gender text [note: "API contract: male | female only."]
   birth_date bigint [note: "Unix milliseconds at Asia/Jakarta midnight."]
   birth_place text
@@ -346,7 +346,7 @@ Table auth.accounts {
   scope text
   password text
   created_at timestamp [not null, default: `now()`]
-  updated_at timestamp [not null, default: `now()`]
+  updated_at timestamp [not null]
   Note: "Better Auth credential and OAuth provider account."
   Indexes {
     user_id [name: 'accounts_userId_idx']
@@ -359,7 +359,7 @@ Table auth.verifications {
   value text [not null]
   expires_at timestamp [not null]
   created_at timestamp [not null, default: `now()`]
-  updated_at timestamp [not null]
+  updated_at timestamp [not null, default: `now()`]
   Note: "Better Auth one time verification token store. Consumed rows are hard deleted."
   Indexes {
     identifier [name: 'verifications_identifier_idx']
@@ -401,7 +401,7 @@ Table auth.invitations {
   role text
   status text [not null, default: 'pending']
   expires_at timestamp [not null]
-  created_at timestamp [not null]
+  created_at timestamp [not null, default: `now()`]
   inviter_id text [not null]
   Note: "Better Auth organization invitation."
   Indexes {
@@ -1266,6 +1266,7 @@ Table warehouse.warehouse_organizations {
   Note: "Many-to-many link granting an organization access to a global warehouse (ADR-0010). Link writes are application-admin-only and audited; unlink is rejected while the organization has open borrowings in the warehouse."
   Indexes {
     (warehouse_id, organization_id) [unique, name: 'warehouse_organizations_uq', note: 'WHERE deleted_at IS NULL']
+    warehouse_id [name: 'warehouse_organizations_warehouse_id_idx']
     organization_id [name: 'warehouse_organizations_organization_id_idx']
   }
 }
@@ -1612,6 +1613,8 @@ Table inventory.stock_adjustments {
   Checks {
     `status IN ('draft', 'submitted', 'approved', 'rejected', 'posted', 'cancelled')`
     `adjustment_type IN ('increase', 'decrease', 'recount')`
+    `(status NOT IN ('approved', 'posted') OR (approved_by IS NOT NULL AND approved_at IS NOT NULL))`
+    `(status <> 'posted' OR posted_at IS NOT NULL)`
   }
 }
 
@@ -2742,7 +2745,7 @@ Table procurement.purchase_orders {
     status [name: 'purchase_orders_status_idx']
   }
   Checks {
-    `status IN ('draft', 'submitted', 'approved', 'sent', 'partially_received', 'received', 'cancelled')`
+    `status IN ('draft', 'submitted', 'approved', 'sent', 'partially_received', 'received', 'cancelled', 'closed')`
     `category IN ('hardware', 'software', 'service', 'other')`
     `vat_mode IN ('none', 'included', 'added')`
     `vat_rate_bps >= 0 AND vat_rate_bps <= 10000`
