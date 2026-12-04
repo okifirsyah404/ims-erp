@@ -118,7 +118,7 @@ Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 | 34 | [NM-8d](#nm-8d-buku-panduan-sdm-langkah-12-nm-8) | Buku panduan SDM | Langkah 12 (dimulai lebih awal) | NM-8a | ✅ PR (ERP-0251) · [UAT](uat/NM-8d.md) |
 | 35 | [NM-8e](#nm-8e-buku-panduan-penjualan--admin-kantor-langkah-12-nm-8) | Buku panduan Penjualan & Admin kantor | Langkah 12 (dimulai lebih awal) | NM-8a | ✅ PR (ERP-0252) · [UAT](uat/NM-8e.md) |
 | 36 | [NM-8f](#nm-8f-buku-panduan-proyek--teknisi-langkah-12-nm-8) | Buku panduan Proyek & Teknisi | Langkah 12 (dimulai lebih awal) | NM-8a | ✅ PR (ERP-0253) · [UAT](uat/NM-8f.md) |
-| 37 | [B-49](#b-49-lokasi-proyek-dari-tautan-google-maps-dan-radius-per-proyek-tinggi-tindak-lanjut-nm-8f) | Lokasi proyek dari tautan Google Maps + radius per proyek | Tinggi | Cara mengisi titik lokasi ditimbang ulang (04/12) | ⏸️ |
+| 37 | [B-49](#b-49-lokasi-proyek-dan-radius-check-in-per-proyek-tinggi-digabung-ke-spec-oki-be-7) | Lokasi proyek + radius check-in per proyek (digabung ke spec Oki BE-7/WA-4/WE-2/DB-6) | Tinggi | Spec Oki DB-2/BE-3 (location.addresses, AddressService) | ⬜ |
 | 39 | [B-51](#b-51-rapikan-menu-sementara-sebelum-langkah-10-tinggi-rm4-kl) | Rapikan menu sementara sebelum langkah 10 | Tinggi (dimajukan 04/12) | — (daftar menu target disetujui 04/12) | 🔄 Kode selesai, UAT manual Dafrin |
 | 38 | [B-50](#b-50-tenggat-tugas-proyek-di-web-admin-tinggi-tindak-lanjut-nm-8f-b-35) | Tenggat tugas proyek di web-admin | Tinggi | B-35 | ✅ PR (ERP-0254) · [UAT](uat/B-50.md) |
 
@@ -2328,35 +2328,56 @@ RogexSan.
 
 ## Tindak lanjut dari penulisan panduan (2026-12-02)
 
-### B-49 Lokasi proyek dari tautan Google Maps dan radius per proyek (Tinggi, tindak lanjut NM-8f)
+### B-49 Lokasi proyek dan radius check-in per proyek (Tinggi, digabung ke spec Oki BE-7)
 
-- **Keputusan (Dafrin, 2026-12-02):**
-  - Koordinat lokasi proyek diisi dengan **menempel tautan Google Maps**; tautan panjang (`google.com/maps/…@lat,lng`, `?q=lat,lng`) dibaca langsung, **tautan pendek** (`maps.app.goo.gl/…`) didukung: server membuka tautan itu ke Google (hanya tautan itu yang dikirim) lalu membaca koordinatnya.
-  - **Radius check-in per proyek saja**, tanpa pengaturan bawaan perusahaan (nilai global `project.settings` `attendance.site_radius_meters` hanya cadangan untuk data lama).
-  - **Hanya Pemilik** yang boleh mengisi tautan lokasi dan radius.
-- **Seharusnya:** di halaman proyek, Pemilik menempel tautan Google Maps dan mengisi radius (meter); sistem menyimpan koordinat ke alamat utama proyek (`project.addresses`, `latitude`/`longitude`/`site_point`) dan radius per proyek; check-in portal memakai radius proyek itu. Tautan yang tidak bisa dibaca ditolak dengan pesan yang menjelaskan cara menyalin tautan.
-- **Sekarang:** koordinat hanya diisi seeder; radius satu nilai global; proyek baru menolak check-in ("Proyek ini belum punya koordinat lokasi") (`apps/backend/src/app/project/repositories/site-attendance.repository.ts`).
-- **File yang diubah (rencana):** `docs/database/docs.dbml` + `drizzle/schemas/project.schema.ts` (kolom radius per proyek dan tautan asli, nama final saat desain) + migrasi; `project` service/repository/controller (rute ubah lokasi, hanya Pemilik); pembaca tautan Google Maps (`project/utils` atau `adapters` untuk tautan pendek); `site-attendance` memakai radius proyek; web-admin halaman proyek (kartu/dialog lokasi); locale; test; buku panduan Proyek bab check-in.
+> **Sumber desain: masukan Oki.** Sejak 04/12 isi B-49 mengikuti spec Oki
+> (#281, `docs/adjustment/spec/`): [DB-6](../spec/database-adjustment.md#db-6-project-sites-and-attendance-radius),
+> [BE-7](../spec/backend-adjustment.md#be-7-project-sites-and-site-attendance),
+> [WA-4](../spec/web-admin-adjustment.md#wa-4-project-detail),
+> [WE-2](../spec/web-employee-adjustment.md#we-2-site-check-in-with-several-sites).
+> Rinciannya dibaca di spec itu; entri ini hanya mencatat keputusan Dafrin,
+> perbedaan dari spec, dan urutan kerja.
+
+- **Keputusan (Dafrin, 2026-12-04):**
+  - B-49 **digabung** ke BE-7/WA-4/WE-2/DB-6 dan **dikerjakan Dafrin** (bukan Oki).
+  - Keputusan 02/12 (tempel tautan Google Maps, satu titik per proyek, hanya Pemilik) **dibatalkan**, diganti desain spec Oki: beberapa lokasi per proyek, titik dipilih di peta Leaflet (OpenStreetMap) yang terhubung dengan isian alamat, radius per proyek (bawaan 50 m) dan radius sendiri per lokasi, diubah oleh pemegang `project:update`; pengaturan radius 100 m seluruh perusahaan dihapus.
+  - **Beda dari spec (keputusan Dafrin):** proyek yang **belum punya titik lokasi** tetap **menerima check-in** (swafoto + GPS tersimpan) dengan **tanda "belum ada titik lokasi"** untuk diperiksa, bukan ditolak seperti BE-7/WE-2. Catatan ini juga ditulis di BE-7, WE-2 dan DB-6.
+- **Seharusnya:** lihat spec di atas. Tambahan: kunjungan tanpa titik tampil dengan tanda di halaman Kunjungan lokasi (SDM) dan di riwayat portal karyawan.
+- **Sekarang:** koordinat hanya di `project.addresses` (diisi seeder); radius satu nilai global `project.settings` `attendance.site_radius_meters` (100 m); proyek baru menolak check-in ("Proyek ini belum punya koordinat lokasi") (`apps/backend/src/app/project/repositories/site-attendance.repository.ts`).
+- **File yang diubah:** sesuai bagian "What should you do" di DB-6, BE-7, WA-4 (bagian lokasi dan radius) dan WE-2, ditambah penanda kunjungan tanpa titik (kolom dan nama final saat Gate 2).
 - **Skema/migrasi:** ya; `docs.dbml` dulu, `validate-dbml` harus OK.
-- **UAT:**
-  1. Pemilik menempel tautan panjang → koordinat dan peta/tautan tersimpan; radius diisi.
-  2. Tautan pendek dari HP → koordinat terbaca.
-  3. Tautan rusak → ditolak dengan pesan jelas; selain Pemilik tidak melihat/tidak bisa mengubah.
-  4. Teknisi check-in di dalam radius proyek itu diterima, di luar ditolak dengan radius proyek.
-- **Bergantung pada:** —
+- **Bergantung pada (spec Oki, pembagian kerja dipastikan dengan Oki):**
+  - [DB-2](../spec/database-adjustment.md#db-2-polymorphic-locationaddresses) `location.addresses` polimorfik dan [BE-3](../spec/backend-adjustment.md#be-3-location-address-service) `AddressService` (titik lokasi dan `measureDistances`);
+  - [Address forms](../spec/web-admin-adjustment.md#address-forms) + [BE-8](../spec/backend-adjustment.md#be-8-map-reverse-lookup-and-geocoding) (peta Leaflet dan pencarian alamat) untuk memilih titik di web-admin.
+- **Pertanyaan terbuka ke Oki:**
+  1. Radius bawaan: spec menulis **50 m** (DB-6, WA-4, WE-2), tetapi aturan BE-7 menulis "**10** bila tidak diisi". Usulan: 50 m.
+  2. Usulan Dafrin (belum diputuskan): tombol **"Jadikan posisi saya titik lokasi"** di portal karyawan untuk yang berhak, supaya titik bisa diambil dari HP saat survei pertama.
+- **UAT (rencana):**
+  1. Proyek dengan dua lokasi: satu mengikuti radius proyek, satu radius sendiri; titik dipilih di peta.
+  2. Teknisi check-in di dalam radius salah satu lokasi → diterima dan tercatat lokasi terdekat; di luar → ditolak dengan nama lokasi terdekat dan radiusnya.
+  3. Proyek tanpa titik → check-in diterima dengan tanda "belum ada titik lokasi"; tanda terlihat di Kunjungan lokasi (SDM).
+  4. Ubah radius proyek → lokasi tanpa radius sendiri ikut berubah; riwayat kunjungan lama tetap memakai radius saat itu.
 
-**Progres:** ⏸️ Ditahan 04/12 (Dafrin): cara mengisi titik lokasi ditimbang ulang (tautan Google Maps, tandai dari HP di lokasi, QR, atau check-in tetap diterima dengan tanda bila proyek belum punya titik); keputusan di atas belum final. B-51 dikerjakan dulu.
+**Progres:** ⬜ Digabung ke spec Oki 04/12; dikerjakan Dafrin setelah DB-2/BE-3 jelas.
 
 **Prompt AI (salin):**
 
 ```text
-Kerjakan B-49 Lokasi proyek dari tautan Google Maps dan radius per proyek.
-Acuan: docs/adjustment/5-pengerjaan/peta-kode-dafrin.md bagian B-49 (Keputusan, Seharusnya, File yang diubah, UAT).
-Gate 1: baca docs/database/docs.dbml modul Project (project.addresses, project.settings) dan module-ownership; Gate 2: jalankan grill manual (kolom, tipe, nullability, siapa menulis, tautan pendek lewat adapter dengan batas waktu dan host yang diizinkan).
-Edit docs.dbml dulu, lalu Drizzle schema, migrasi (drizzle:generate, periksa SQL, terapkan ke DB dev), validate-dbml harus OK.
-Hanya Pemilik yang boleh mengubah lokasi/radius (cek di server). Check-in memakai radius proyek; nilai global hanya cadangan data lama.
-Test: unit test pembaca tautan (panjang, pendek, rusak), service (hanya Pemilik), site-attendance (radius proyek).
-Perbarui buku panduan apps/user-guide bab proyek/check-in-lokasi. Buat docs/adjustment/5-pengerjaan/uat/B-49.md dari templat uat-pengerjaan.md.
+Kerjakan B-49 (lokasi proyek dan radius check-in per proyek) mengikuti spec
+Oki: docs/adjustment/spec/database-adjustment.md DB-6, backend-adjustment.md
+BE-7, web-admin-adjustment.md WA-4 (bagian lokasi dan radius) dan
+web-employee-adjustment.md WE-2, plus entri B-49 di peta-kode-dafrin.md
+(keputusan dan perbedaan dari spec: proyek tanpa titik tetap menerima
+check-in dengan tanda "belum ada titik lokasi").
+Pastikan dulu DB-2 dan BE-3 (location.addresses polimorfik, AddressService)
+sudah ada atau dikerjakan lebih dulu.
+Gate 1: baca docs/database/docs.dbml modul Project dan Location serta
+module-ownership; Gate 2: grill manual (kolom penanda, nullability, batas
+radius, siapa menulis). Edit docs.dbml dulu, lalu Drizzle schema, migrasi
+(drizzle:generate, periksa SQL, terapkan ke DB dev), validate-dbml harus OK.
+Regenerasi role-permission.md (rute baru). Teks baru en + id.
+Perbarui tabel "Status check" di spec DB-6/BE-7/WA-4/WE-2.
+Buat docs/adjustment/5-pengerjaan/uat/B-49.md dari templat uat-pengerjaan.md.
 Laporkan hanya: file yang diubah dan hasil test.
 ```
 

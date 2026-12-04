@@ -12,6 +12,24 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-04 - B-49 merged into Oki's spec BE-7 / WA-4 / WE-2 / DB-6 (docs only)
+
+Branch `docs/b-49-gabung-spec-oki` from `main` (`7e70e585`). Dafrin's
+decisions: B-49 (project location and check-in radius) follows Oki's spec
+(#281): several sites per project, map picker, project radius with a site
+override. Dafrin implements it. The 2026-12-02 decision (pasted Google Maps
+link, owner only) is dropped. One deviation from the spec: a check-in on a
+project with no site point is accepted and marked for review instead of
+refused; recorded in `spec/backend-adjustment.md` BE-7,
+`spec/web-employee-adjustment.md` WE-2 and `spec/database-adjustment.md`
+DB-6. Open questions for Oki in the B-49 entry: default radius 50 m vs "10
+when omitted" in BE-7, and an optional "use my position as the site point"
+button in the employee portal. Docs only: no code, schema, test or backlog
+change (B-49 has no ERP number yet); `docs/database/` reviewed and unchanged.
+
+**Next task:** merge #283 and this PR; agree with Oki who does DB-2/BE-3
+before B-49 starts.
+
 ## 2026-12-04 - B-51 temporary menu clean-up per role (ERP-0265)
 
 Branch `feat/erp-0265-b51-rapikan-menu` from `main` (`1d88ff39`, PR #279

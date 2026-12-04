@@ -509,8 +509,11 @@ What should you do:
   accepted site as `site_id`, with its distance and effective radius as the
   snapshot. Refuse with the
   existing out-of-range error (now naming the nearest site and its radius)
-  when none matches, and with `projects.siteCoordinates` when no active site
-  has a point. Keep one visit per project per employee per day. Check-out
+  when none matches. **Decision (Dafrin, 2026-12-04, B-49):** when no active
+  site has a point, accept the visit (selfie and GPS stored, `site_id`,
+  distance and radius null) and mark it "no site point" for review instead
+  of refusing with `projects.siteCoordinates`
+  ([DB-6](database-adjustment.md#db-6-project-sites-and-attendance-radius)). Keep one visit per project per employee per day. Check-out
   measures against the check-in site.
 - **Employee portal.** Replace `GET /projects/me/site-attendance/radius` with
   `GET /projects/me/:projectId/sites` (involved employees only) returning each
