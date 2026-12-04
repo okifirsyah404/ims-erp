@@ -56,6 +56,8 @@ belum Valid semua) · ✅ Selesai (sudah di `main` dan UAT Valid semua).
 Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 2026-11-29 dari riwayat merge dan file `uat/`.
 
+**Ringkasan 2026-12-04 (B-51 selesai, B-49 digabung):** ✅ 35 dari 39 · 🧪 0 · 🔄 0 · ⬜ 4. B-48 (#275) dan B-51 (#282, #283) selesai dengan UAT Valid. B-49 digabung ke spec Oki DB-6/BE-7/WA-4/WE-2 (dikerjakan Dafrin, menunggu pembagian DB-2/BE-3). Sisa ⬜: B-37 (contoh surat Aqim), B-38, B-46 (bertentangan dengan ADR-0034 Oki), B-49.
+
 **Ringkasan 2026-12-04 (urutan baru):** B-48 tahap 2 di-merge (#275). Keputusan Dafrin: sambil menunggu modul Oki, langkah 10 dimajukan sebagian. Urutan: **B-51 rapikan menu sementara** (daftar menu target di `rancangan-menu-dasbor-dan-form.md` 2.2b, diperiksa dulu) → B-49 → menu per pekerjaan + tab (RM1, RM2, PM-1, PM-2; Oki meninjau) → Perlu Tindakan → yang menunggu Aqim/Oki (B-37, B-38, B-46, langkah 9). Teknisi dan Pekerja Lepas tidak memakai web-admin (kecuali Pekerja Lepas tanpa data karyawan, KL-6).
 
 **Ringkasan 2026-12-04 (ERP-0263):** situs panduan `apps/user-guide` dihapus seluruhnya atas keputusan Dafrin (buku NM-8a–8f ada di riwayat git; skrip `dev:guide` ikut dihapus); PR #276 (NM-8g) ditutup. Bentuk panduan serah terima (NM-8) diputuskan ulang. B-48 tahap 2 (ERP-0261) di PR #275. Berikutnya B-49.
@@ -102,7 +104,7 @@ Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 | 18 | [B-45](#b-45-penempatan-kantorlapangan-freelance-dan-tarif-tinggi-kl-1kl-12) | Penempatan, Freelance, tarif freelance | Tinggi | Oki: P7-4. Bagian data dulu; layar Oki (M09-18, PK-10) menyusul | ✅ #199 · [UAT](uat/B-45.md) |
 | 19 | [B-44](#b-44-laporan-kerja-karyawan-tinggi-lk-1lk-7) | Laporan kerja karyawan | Tinggi | B-45; Oki: layar `web-employee`, P7-7 | ✅ #199 · [UAT](uat/B-44.md) |
 | 20 | [B-39](#b-39-gaji-memakai-absensi-dan-pengaturan-potongan-tinggi-kf-h1-kf-h2-pg-1pg-6) | Gaji memakai absensi + pengaturan potongan | Tinggi | B-45 | ✅ #211 · [UAT](uat/B-39.md) |
-| 21 | [B-48](#b-48-biaya-perjalanan-di-proyek-tinggi-bp-1bp-6) | Biaya perjalanan di proyek | Tinggi | B-45; dikerjakan bersama Oki M09-19 | 🧪 #211 (tahap 1) · tahap 2 uang makan ERP-0261 PR (UAT Valid semua) · [UAT](uat/B-48.md) |
+| 21 | [B-48](#b-48-biaya-perjalanan-di-proyek-tinggi-bp-1bp-6) | Biaya perjalanan di proyek | Tinggi | B-45; dikerjakan bersama Oki M09-19 | ✅ #211 (tahap 1) · #275 (tahap 2, ERP-0261) · [UAT](uat/B-48.md) |
 | 22 | [M12-14-D](#m12-14-d-form-ubah-karyawan-tidak-menimpa-role-tinggi-kf-r2-bagian-dafrin) | Form ubah karyawan tidak menimpa role (bagian Dafrin) | Tinggi | Oki: M12-14 | ✅ #198 (dicatat di #206) · [UAT](uat/M12-14.md) |
 | 23 | [M12-16-D](#m12-16-d-ekspor-daftar-utama-modul-dafrin-tinggi-kf-r5-bagian-pemilik-modul) | Ekspor daftar utama modul Dafrin | Tinggi | Oki: pola ekspor M12-16 | ✅ #207 · [UAT](uat/M12-16-D.md) |
 | 24 | [B-41](#b-41-kirim-sphfaktur-tanpa-n8n-tinggi-kf-s2) | Kirim SPH/faktur tanpa n8n | Tinggi | Oki: P7-7 (Chromium) | ✅ #193 · [UAT](uat/B-41.md) |
@@ -119,7 +121,7 @@ Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 | 35 | [NM-8e](#nm-8e-buku-panduan-penjualan--admin-kantor-langkah-12-nm-8) | Buku panduan Penjualan & Admin kantor | Langkah 12 (dimulai lebih awal) | NM-8a | ✅ PR (ERP-0252) · [UAT](uat/NM-8e.md) |
 | 36 | [NM-8f](#nm-8f-buku-panduan-proyek--teknisi-langkah-12-nm-8) | Buku panduan Proyek & Teknisi | Langkah 12 (dimulai lebih awal) | NM-8a | ✅ PR (ERP-0253) · [UAT](uat/NM-8f.md) |
 | 37 | [B-49](#b-49-lokasi-proyek-dan-radius-check-in-per-proyek-tinggi-digabung-ke-spec-oki-be-7) | Lokasi proyek + radius check-in per proyek (digabung ke spec Oki BE-7/WA-4/WE-2/DB-6) | Tinggi | Spec Oki DB-2/BE-3 (location.addresses, AddressService) | ⬜ |
-| 39 | [B-51](#b-51-rapikan-menu-sementara-sebelum-langkah-10-tinggi-rm4-kl) | Rapikan menu sementara sebelum langkah 10 | Tinggi (dimajukan 04/12) | — (daftar menu target disetujui 04/12) | 🧪 PR #282 (UAT Valid semua) · [UAT](uat/B-51.md) |
+| 39 | [B-51](#b-51-rapikan-menu-sementara-sebelum-langkah-10-tinggi-rm4-kl) | Rapikan menu sementara sebelum langkah 10 | Tinggi (dimajukan 04/12) | — (daftar menu target disetujui 04/12) | ✅ #282 + #283 (ERP-0265) · [UAT](uat/B-51.md) |
 | 38 | [B-50](#b-50-tenggat-tugas-proyek-di-web-admin-tinggi-tindak-lanjut-nm-8f-b-35) | Tenggat tugas proyek di web-admin | Tinggi | B-35 | ✅ PR (ERP-0254) · [UAT](uat/B-50.md) |
 
 
@@ -1733,7 +1735,7 @@ Laporkan hanya: file yang diubah dan hasil test.
      tampil di biaya per orang.
 - **Bergantung pada:** B-45, M09-19 (Oki, pengaturan dan kasbon).
 
-**Progres:** 🧪 UAT terbuka (#211: tahap 1 dari #209; tahap 2 uang makan ERP-0261 03/12: UAT Valid semua, menunggu merge)
+**Progres:** ✅ Selesai (#211: tahap 1 dari #209; tahap 2 uang makan ERP-0261 di-merge #275 04/12, UAT Valid semua)
 
 - [x] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
 - [x] Kode + test sesuai "File yang diubah"
@@ -2324,7 +2326,7 @@ role-permission.md bila rute/guard berubah, commit --no-verify, PR sebagai
 RogexSan.
 ```
 
-**Progres:** 🔄 Kode selesai 04/12 (ERP-0265, branch `feat/erp-0265-b51-rapikan-menu`): tsc web-admin bersih, test web-admin 314 dan locale 114 lulus, lint 0 galat. UAT [`uat/B-51.md`](uat/B-51.md) diuji manual oleh Dafrin di browser: Valid semua (04/12). PR #282. Catatan: B51-6 (Kunci API hanya Pemilik) berlaku sampai WA-5 spec Oki (Kunci API pribadi untuk semua staf) dikerjakan.
+**Progres:** ✅ Selesai 04/12 (ERP-0265, #282 + #283): tsc web-admin bersih, test web-admin 314 dan locale 114 lulus, lint 0 galat. UAT [`uat/B-51.md`](uat/B-51.md) diuji manual oleh Dafrin di browser: Valid semua (04/12). PR #282. Catatan: B51-6 (Kunci API hanya Pemilik) berlaku sampai WA-5 spec Oki (Kunci API pribadi untuk semua staf) dikerjakan.
 
 ## Tindak lanjut dari penulisan panduan (2026-12-02)
 
