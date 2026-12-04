@@ -1199,6 +1199,11 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   deleted by Dafrin's decision; the content remains in the git history and
   the format of the handover guides is open again.
 
+- ERP-0264 Aqim as application admin in the seeder (2026-12-04, **done**,
+  branch `chore/erp-0264-aqim-app-admin`): the seeded owner account
+  `aqim_seed` also gets the application role `admin`, as the seeder design
+  already said, so it can open the user, session and warehouse admin screens.
+
 - ERP-0254 B-50 project task due date (2026-12-02, **done**, branch
   `feat/erp-0254-b50-tenggat-tugas`): project managers set a due date on
   project tasks, and the assignee gets the "due tomorrow" reminder.

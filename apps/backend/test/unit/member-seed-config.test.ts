@@ -1,9 +1,11 @@
 import { describe, expect, test } from 'bun:test';
 import {
 	MEMBER_SEED_CONFIG,
+	PERSON_SEED_CONFIG,
 	type TMemberSeedEntry,
 } from '../../database/seeders/seed/organization-members.seeder';
 import { erpRoleNames } from '@ims-erp/common';
+import { GLOBAL_ADMIN_ROLE } from '@providers/better-auth/ac/admin-ac';
 
 describe('MEMBER_SEED_CONFIG', () => {
 	test('every configured role exists in the shared ERP catalog', () => {
@@ -32,5 +34,22 @@ describe('MEMBER_SEED_CONFIG', () => {
 			0,
 		);
 		expect(total).toBeGreaterThan(20);
+	});
+});
+
+describe('PERSON_SEED_CONFIG', () => {
+	test('every person role exists in the shared ERP catalog', () => {
+		for (const person of PERSON_SEED_CONFIG) {
+			for (const role of person.roles) expect(erpRoleNames).toContain(role);
+		}
+	});
+
+	// ERP-0264 (rancangan-data-seeder.md section 3): Aqim is owner, HR and the
+	// application admin; nobody else gets an application role.
+	test('only Aqim carries the application admin role', () => {
+		const withAppRole = PERSON_SEED_CONFIG.filter((person) => person.appRole);
+		expect(withAppRole.map((person) => person.slug)).toEqual(['aqim']);
+		expect(withAppRole[0]?.appRole).toBe(GLOBAL_ADMIN_ROLE);
+		expect(withAppRole[0]?.roles).toEqual(['owner', 'hr']);
 	});
 });
