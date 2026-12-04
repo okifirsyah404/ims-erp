@@ -12,6 +12,39 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-04 - seeder: Aqim is also the application admin (ERP-0264)
+
+Branch `chore/erp-0264-aqim-app-admin` from `main` (`66353b39`). Dafrin's
+decision: the seeded owner account `aqim_seed` also carries the application
+(global) role `admin`, as `rancangan-data-seeder.md` section 3 already says
+("Pemilik, SDM, admin aplikasi"). Until now only the `admin` account from the
+auth seeder held it.
+
+- `organization-members.seeder.ts`: `TPersonSeedEntry.appRole` (optional,
+  `GLOBAL_ADMIN_ROLE`), set for Aqim. `upsertSeedMember` writes it on
+  `user.role` when the account does not hold it yet, for new and reused
+  accounts alike (direct write like the auth seeder: `admin()` role changes
+  need an acting admin session). Organization roles unchanged.
+- `test/unit/member-seed-config.test.ts`: person roles exist in the catalog;
+  only Aqim carries an application role, and it is `admin`.
+- Checks: `bun test test/unit/member-seed-config.test.ts` → 6 pass;
+  `bun test` (backend) → 2270 pass, 0 fail; `bunx tsc --noEmit` exit 0;
+  `bunx oxlint` exit 0 (warnings only, none in the changed files).
+- Seed proof on a throwaway database `ims_erp_tmp_erp0264` with its own Redis
+  (:16390, because the seeder runs `flushall()`): `bun run drizzle:migrate`
+  exit 0, `bun run drizzle:seed` twice exit 0; first run logs "Application
+  role set on seed account" for `aqim`, second run only "already exists" /
+  "already a member"; result `aqim_seed|admin|member,owner,hr`. Database
+  dropped and Redis stopped afterwards.
+- Dev database: `aqim_seed` set to `admin` by hand (same value). Sign-in as
+  `aqim_seed` → session role `admin`, `GET /api/auth/admin/list-users` 200;
+  `bella_seed` → role `user`, 403. UAT
+  `docs/adjustment/5-pengerjaan/uat/ERP-0264.md` 4/4 Valid.
+- `docs/database/` reviewed and unchanged (no table or column change);
+  `role-permission.md` not regenerated (no route, guard or grant change).
+
+**Next task:** merge this PR; then the work order of B-51 (PR #279).
+
 ## 2026-12-04 - user guide site removed (ERP-0263)
 
 Branch `chore/erp-0263-remove-user-guide` from `main` (`d2e8590d`). Dafrin's
