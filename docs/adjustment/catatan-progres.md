@@ -4253,3 +4253,18 @@ Branch `chore/erp-0263-remove-user-guide` dari `main`.
 - Spec Oki (#281, `docs/adjustment/spec/`) menata ulang menu lagi (Side Nav)
   dan membuka Kunci API untuk semua staf (WA-5); B51-6 berlaku sampai WA-5
   dikerjakan.
+
+## 2026-12-04 - B-49 digabung ke spec Oki
+
+- **Keputusan Dafrin:** B-49 (lokasi proyek dan radius check-in) mengikuti
+  spec Oki (#281): DB-6, BE-7, WA-4, WE-2. Isinya beberapa lokasi per proyek,
+  titik dipilih di peta, radius per proyek (bawaan 50 m) dan radius sendiri
+  per lokasi. **Desainnya masukan dari Oki**; **Dafrin yang mengerjakan**.
+- Keputusan 02/12 (tempel tautan Google Maps, hanya Pemilik) dibatalkan.
+- **Beda dari spec:** proyek tanpa titik lokasi tetap menerima check-in
+  dengan tanda "belum ada titik lokasi" untuk diperiksa (bukan ditolak).
+  Dicatat juga di BE-7, WE-2, DB-6.
+- Ditanyakan ke Oki: radius bawaan 50 m atau 10 m (spec tidak konsisten);
+  usulan tombol "Jadikan posisi saya titik lokasi" di portal karyawan; siapa
+  mengerjakan DB-2/BE-3 (`location.addresses`, AddressService) yang menjadi
+  dasar B-49.

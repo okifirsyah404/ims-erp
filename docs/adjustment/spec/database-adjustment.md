@@ -377,6 +377,12 @@ What should you do:
   so a later radius change does not rewrite history). Keep the unique
   `(project_id, employee_id, business_date)` among live rows: one visit per
   project per employee per day, whichever site was used.
+- **Visit without a site point (decision Dafrin, 2026-12-04, B-49).** A
+  check-in on a project with no active site point is accepted and marked for
+  review ([BE-7](backend-adjustment.md#be-7-project-sites-and-site-attendance));
+  the mark is stored on `project.site_attendances` (column name and type
+  settled at design time), with `site_id`, `distance_meters` and
+  `radius_meters` null.
 - **Remove the company-wide setting.** Delete the `project.settings` row
   `site_radius_meters` (key `RADIUS_SETTING_KEY` in
   `site-attendance.repository.ts`, seeded by `project-demo.seeder.ts` and read

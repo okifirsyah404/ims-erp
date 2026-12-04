@@ -115,8 +115,10 @@ What is possible blocker:
 
 - Ships in the same change as BE-7, because the old radius endpoint is
   removed there.
-- A project with no site point cannot accept check-ins; the screen must show
-  the `projects.siteCoordinates` error clearly.
+- A project with no site point accepts the check-in with a "no site point"
+  mark (decision Dafrin, 2026-12-04, B-49; see
+  [BE-7](backend-adjustment.md#be-7-project-sites-and-site-attendance)); the
+  screen tells the employee the visit will be reviewed.
 
 **Status check (working progress)** - update as work lands:
 
