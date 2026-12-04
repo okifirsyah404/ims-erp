@@ -4268,3 +4268,14 @@ Branch `chore/erp-0263-remove-user-guide` dari `main`.
   usulan tombol "Jadikan posisi saya titik lokasi" di portal karyawan; siapa
   mengerjakan DB-2/BE-3 (`location.addresses`, AddressService) yang menjadi
   dasar B-49.
+
+## 2026-12-04 - Daftar menu per peran keadaan sekarang
+
+- Dafrin: menu membingungkan (contoh: `bella_seed` berperan Keuangan tetapi
+  melihat hampir semua). Disusun `3-rancangan/menu-per-peran-sekarang.md`
+  langsung dari kode (sesudah B-51): akun uji per orang dan per peran, jumlah
+  menu, menu dan alamat halaman per peran.
+- Keuangan 62 menu: 33 pekerjaannya, 4 dokumen umum, 25 hanya untuk membaca
+  dokumen modul lain. Pemangkasan menunggu langkah 10 dan Side Nav spec Oki.
+- Usulan (belum diputuskan): uji UI/UX per peran sebelum menu langkah 10
+  dikodekan. B-22 ditahan dulu (Dafrin: fokus ke menu).
