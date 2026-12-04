@@ -50,3 +50,11 @@ _Avoid_: n8n hook, integration, callback
 An API operation deliberately offered to outside programs and listed in the
 API documentation; every other operation is internal to the ERP's own apps.
 _Avoid_: Public endpoint, open API
+
+## Work
+
+- **Task**: one unit of work assigned to an employee, owned by the `task`
+  module (`task.tasks`). An **employee task** has no project; a **project
+  task** has a project and may carry a stage, a checklist position and a
+  field start time. Status is `todo | in_progress | done | cancelled`.
+  Decision: [ADR-0035](docs/architecture/decisions/ADR-0035-task-module.md).

@@ -2,7 +2,7 @@
 
 - **Status:** proposed (2026-12-04; design grilled with the owner the same
   day, answers Q1-Q37 below). Moves to accepted when the plan in
-  `docs/adjustment/spec/` (DB-8..DB-10, BE-9..BE-13, WA-6..WA-9) is approved.
+  `docs/adjustment/spec/` (DB-8..DB-10, BE-9..BE-13, web-admin Side Nav and WA-5..WA-9) is approved.
 - **Numbering note:** number reserved at PR time; renumber if ADR-0034 is
   taken by an earlier PR.
 - **Replaces:** the M04 integration design (WhatsApp AI assistant, FAQ,

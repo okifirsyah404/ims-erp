@@ -18,7 +18,7 @@ web-landing-adjustment.md   ← you are here
 | WL-1 | [RFQ becomes a customer-first lead](#wl-1-rfq-becomes-a-customer-first-lead) | [BE-5](backend-adjustment.md#be-5-crm-leads) | not started |
 
 Removing the Website Catalog page
-([web-admin WA-9](web-admin-adjustment.md#wa-9-integrations-cleanup),
+([web-admin Side Nav](web-admin-adjustment.md#side-nav),
 [ADR-0034](../../architecture/decisions/ADR-0034-open-api-mcp-and-webhooks.md))
 needs no change here: the listing fields stay on the product and
 `/products/public/v1/catalog` keeps serving the website with its machine key.

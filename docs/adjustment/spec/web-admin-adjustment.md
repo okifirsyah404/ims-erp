@@ -14,10 +14,10 @@ web-admin-adjustment.md   ← you are here
 
 | Section | Scope | Backend | Status |
 | --- | --- | --- | --- |
-| [Side Nav](#side-nav) | Remove the Reports section and page; move API Keys to Integrations; move admin-only settings into Administration; group the Human Resource nav into `Schedule & Attendance` and `Payroll` | [BE-2](backend-adjustment.md#be-2-side-nav-moves-keep-the-backend-as-is) (no change) | not started |
-| [All User Interface](#all-user-interface) | Create/add buttons open dialogs with a leading icon (no `/new` routes); `Card`-based sections; icon `Empty` states; shared `DataTable` with backend sorting, server-first pagination, complete headers and icon-only row actions with tooltips; dropdown filters | [BE-1](backend-adjustment.md#be-1-list-contracts-sort-and-pagination) | not started |
+| [Side Nav](#side-nav) | Remove the Reports section and page; move API Keys to Integrations; Projects section = Projects + Tickets, warranty and licences inside the project detail, licence applications in Settings; Inventory Value removed, value shown in the warehouse detail; Integrations = API Docs, MCP, Webhooks, API Keys; move admin-only settings into Administration; group the Human Resource nav into `Schedule & Attendance` and `Payroll` | [BE-2](backend-adjustment.md#be-2-side-nav-moves-keep-the-backend-as-is) (no change), [BE-14](backend-adjustment.md#be-14-licence-contracts-belong-to-a-project) | not started |
+| [All User Interface](#all-user-interface) | Create/add buttons open dialogs with a leading icon (no `/new` routes); `Card`-based sections; icon `Empty` states; shared `DataTable` with backend sorting, server-first pagination (`@ims-erp/ui` pagination, `TPagination*` contract), complete headers and icon-only row actions with tooltips; `Skeleton` loading states; dropdown filters | [BE-1](backend-adjustment.md#be-1-list-contracts-sort-and-pagination) | not started |
 | [Address forms](#address-forms) | Address create/update writes `location.addresses` (tags, default, lat/long → point); shared Leaflet map (OSM public tiles) synced with the location combobox and the address text (geocoding); exports and letterhead read the default address | [BE-3](backend-adjustment.md#be-3-location-address-service), [BE-8](backend-adjustment.md#be-8-map-reverse-lookup-and-geocoding) | not started |
-| [Page UI and Feature Adjustment](#page-ui-and-feature-adjustment) | [WA-1 Dashboard](#wa-1-dashboard) — organization card removed, project carousel, top quick links. [WA-2 CRM Leads](#wa-2-crm-leads) — customer-first lead dialog, customer combobox, lead items, import. [WA-3 CRM Customers](#wa-3-crm-customers) — unified personal/company table and filter, one two-step customer dialog with animated step content, invitation link. [WA-4 Project sites](#wa-4-project-sites) — several sites per project with map, each following the project radius or its own. [WA-5 Project attendance radius](#wa-5-project-attendance-radius) — radius per project, default 50 m. [WA-6 API keys](#wa-6-api-keys) — one keys table, personal keys with scope and Never/date expiry. [WA-7 API docs and MCP](#wa-7-api-docs-and-mcp) — exposed endpoints only, MCP settings. [WA-8 Webhooks](#wa-8-webhooks) — webhooks, deliveries, customer email switches. [WA-9 Integrations cleanup](#wa-9-integrations-cleanup) — four Integrations items, WhatsApp AI and Website Catalog removed | [BE-4](backend-adjustment.md#be-4-dashboard-active-project-summary), [BE-5](backend-adjustment.md#be-5-crm-leads), [BE-6](backend-adjustment.md#be-6-crm-customers), [BE-7](backend-adjustment.md#be-7-project-sites-and-site-attendance), [BE-9](backend-adjustment.md#be-9-remove-the-whatsapp-and-n8n-integrations)..[BE-13](backend-adjustment.md#be-13-erp-notifications-without-n8n) | not started |
+| [Page UI and Feature Adjustment](#page-ui-and-feature-adjustment) | One code per page. [WA-1 Dashboard](#wa-1-dashboard) — organization card removed, project carousel, top quick links. [WA-2 CRM Leads](#wa-2-crm-leads) — customer-first lead dialog, customer combobox, lead items, import. [WA-3 CRM Customers](#wa-3-crm-customers) — unified personal/company table and filter, one two-step customer dialog, invitation link. [WA-4 Project detail](#wa-4-project-detail) — project radius (default 50 m), sites with map and own radius, warranty and licences cards, tasks card on `/tasks`. [WA-5 API keys](#wa-5-api-keys) — one keys table, personal keys with scope and Never/date expiry. [WA-6 API docs](#wa-6-api-docs) — exposed endpoints only. [WA-7 MCP](#wa-7-mcp) — server and tool switches. [WA-8 Webhooks](#wa-8-webhooks) — webhooks, deliveries, customer email switches. [WA-9 Product detail](#wa-9-product-detail) — Website tab with the listing fields. [WA-10 HR tasks](#wa-10-hr-tasks) — page on `/tasks`, UI unchanged. [WA-11 Warehouse detail](#wa-11-warehouse-detail) — Value tab | [BE-4](backend-adjustment.md#be-4-dashboard-active-project-summary), [BE-5](backend-adjustment.md#be-5-crm-leads), [BE-6](backend-adjustment.md#be-6-crm-customers), [BE-7](backend-adjustment.md#be-7-project-sites-and-site-attendance), [BE-9](backend-adjustment.md#be-9-remove-the-whatsapp-and-n8n-integrations)..[BE-15](backend-adjustment.md#be-15-task-module) | not started |
 
 Every section carries the same three parts: **What should you do**, **What
 shouln't you do**, and **What is possible blocker**, and ends with a **status
@@ -33,6 +33,13 @@ Adjustment:
 - Remove reports section and page inside it, since each section may have own
   reporting. The route is /reports/monthly-archives.
 - Move API Keys to integration section
+- The Projects section holds only **Projects** and **Tickets**. Warranty and
+  licences (Subscription) leave the nav and live inside the project detail;
+  the licence application master moves to Settings
+- Remove the Inventory Value nav item and page; the inventory value of a
+  warehouse is shown in that warehouse's detail
+- The Integrations section holds API Docs, MCP, Webhooks and API Keys;
+  WhatsApp AI and Website Catalog are removed
 - Move all admin only settings nav items into Administration section
 - On Human Resource, keep Employees and HR Tasks as independent items, then
   group the rest into `Schedule & Attendance` (schedule, attendance, site
@@ -58,8 +65,60 @@ What should you do:
   `routes/_authed/subscription/api-keys/index.tsx` to
   `routes/_authed/integrations/api-keys/index.tsx`; update its
   `createFileRoute` id/path. Keep `permission: 'license.manage_api'` until
-  [WA-6](#wa-6-api-keys) turns the page into the single keys table open to
+  [WA-5](#wa-5-api-keys) turns the page into the single keys table open to
   every staff member.
+- **Projects section = Projects + Tickets.** Remove the `item.warranty` leaf
+  and the whole `item.subscription` group from the Projects block of
+  `nav-config.ts`, and update the block comment (Subscription is no longer a
+  leaf there).
+  - **Warranty.** Delete `routes/_authed/warranties/index.tsx` (the
+    cross-project list); the Warranty card is part of
+    [WA-4](#wa-4-project-detail).
+  - **Licences.** The Licences card is part of
+    [WA-4](#wa-4-project-detail)
+    ([BE-14](backend-adjustment.md#be-14-licence-contracts-belong-to-a-project)).
+    Move the contract detail from `subscription/$contractId/index.tsx` to
+    `projects/$projectId/licenses/$contractId/index.tsx`; per
+    [All User Interface](#all-user-interface), `subscription/new.tsx` and
+    `subscription/$contractId/edit.tsx` become dialogs (no `/new` or `/edit`
+    route). Delete `subscription/index.tsx` (the global contract list) and
+    `subscription/activations/index.tsx`: activations and the licence event
+    log are shown only on the contract detail.
+  - **Licence applications in Settings.** Move
+    `subscription/applications/index.tsx` to
+    `settings/license-applications/index.tsx` and add an
+    `item.licenseApplications` leaf to the Settings section (permission
+    `license.read`, icon `KeyRound`). Its application API-key panel follows
+    [WA-5](#wa-5-api-keys).
+  - **Links.** Point every contract link at the new detail URL
+    (`components/crm/customer-history.tsx`, `components/licensing/event-table.tsx`,
+    the dashboard subscriptions widget rows in `dashboard-page.tsx`); remove
+    the dashboard `QUICK_LINKS` entry and the widget's "see all" link to
+    `/subscription`; update `build-crumbs.ts` (drop `/warranties` and
+    `/subscription*`, add the project licence crumb). Remove the now-unused
+    `warrantiesQueryOptions`/`TWarrantyRow` helpers and the dead
+    `nav:item.warranty`, `nav:item.subscription`, `nav:item.licenseContracts`,
+    `nav:item.activations` keys (both `en` and `id`).
+- **Inventory Value.** Remove the `item.inventoryValue` leaf from the
+  Inventory block of `nav-config.ts` and delete
+  `routes/_authed/inventory/stock/value.tsx`; the value moves to the
+  warehouse detail ([WA-11](#wa-11-warehouse-detail)). Remove the "inventory
+  value" button in `components/inventory/stock-list.tsx`, the
+  `/inventory/stock/value` crumb in `build-crumbs.ts`, and the dead
+  `nav:item.inventoryValue` key in both `en` and `id`.
+- **Integrations = API Docs, MCP, Webhooks, API Keys**, in that order
+  ([ADR-0034](../../architecture/decisions/ADR-0034-open-api-mcp-and-webhooks.md),
+  [BE-9](backend-adjustment.md#be-9-remove-the-whatsapp-and-n8n-integrations)).
+  Add the API Docs ([WA-6](#wa-6-api-docs)) and MCP ([WA-7](#wa-7-mcp))
+  leaves, keep Webhooks ([WA-8](#wa-8-webhooks)) and the moved API Keys
+  ([WA-5](#wa-5-api-keys)), and remove the WhatsApp AI and Website Catalog
+  leaves. Delete `routes/_authed/integrations/whatsapp-ai/` (index,
+  `$conversationId`, `faq`) and `routes/_authed/integrations/website-catalog/`
+  (its listing fields move to [WA-9](#wa-9-product-detail)); remove their API
+  helpers, breadcrumbs and locale keys. Remove the "send by WhatsApp via
+  assistant" action from the shared `send-document-card.tsx` (quotation and
+  invoice detail); a `wa.me` share link built from the customer phone may
+  stay.
 - Move the `settings/organizations` (ownerOnly), `settings/code-numbers`
   (orAppAdmin + `code_number.read`) and `settings/payroll` (orAppAdmin +
   `payroll.approve`) nav leaves into the Administration section. Their URLs
@@ -89,6 +148,11 @@ What shouln't you do:
   issuance while only the web route moves.
 - Do not move company profile, payment gateways, document settings, or
   travel settings out of Settings.
+- Do not keep `/warranties` or `/subscription*` as hidden pages or
+  redirects, and do not add a second contract list outside the project
+  detail and the customer history tab.
+- Do not keep `/inventory/stock/value`, `/integrations/whatsapp-ai*` or
+  `/integrations/website-catalog` as hidden pages or redirects.
 - Do not leave orphan route files, `routeTree.gen.ts` entries, locale keys,
   or unused API helpers behind.
 - Do not move Employees or HR Tasks into the new groups; they stay
@@ -118,8 +182,15 @@ What is possible blocker:
 - Default expand/collapse state matters: a closed group makes the section
   compact but hides pages until clicked. Confirm the sidebar opens the group
   holding the current route.
-- No route, API, permission, or `docs/database/` change is needed; this is a
-  `nav-config.ts` + route-file + locale-keys change only.
+- Apart from the licence move and the integration removal, no route, API,
+  permission, or `docs/database/` change is needed. The licence move needs
+  [BE-14](backend-adjustment.md#be-14-licence-contracts-belong-to-a-project)
+  on [DB-11](database-adjustment.md#db-11-licence-contract-project-link)
+  first; the integration removal needs
+  [BE-9](backend-adjustment.md#be-9-remove-the-whatsapp-and-n8n-integrations).
+- **Company-wide renewal view.** Deleting `/subscription` removes the one
+  list of every contract due for renewal; the dashboard subscriptions widget
+  (contracts due within 30 days) is the remaining overview. Accepted.
 
 **Status check (working progress)** — update as work lands:
 
@@ -127,6 +198,12 @@ What is possible blocker:
 | --- | --- | --- |
 | Remove Reports section + page | `M12 — Reports` block, `/reports` and `/reports/monthly-archives` still present | not started |
 | Move API Keys to Integrations | leaf still under `item.subscription`, route still `/subscription/api-keys` | not started |
+| Projects section = Projects + Tickets | Warranty and Subscription (4 children) still in the section | not started |
+| Warranty list and `/subscription*` pages removed, contract detail under the project | `/warranties`, `/subscription*` still present | not started |
+| Licence applications in Settings | `/subscription/applications` | not started |
+| Inventory Value leaf and page removed | `Inventory Value` leaf and `/inventory/stock/value` page | not started |
+| Integrations nav = API Docs, MCP, Webhooks, API Keys | WhatsApp AI, Webhooks, Website Catalog | not started |
+| WhatsApp AI and Website Catalog pages removed | present | not started |
 | Move admin-only settings to Administration | Organizations, Code numbers, Payroll settings still under Settings | not started |
 | Group Human Resource nav | 10 flat leaves; no Schedule & Attendance or Payroll groups | not started |
 
@@ -151,6 +228,13 @@ Adjustment:
 - Tables use `@ims-erp/ui/components/table` with TanStack Table; sort on the
   backend where possible, give every column a header (including `Actions`),
   and paginate them.
+- Data loading shows `@ims-erp/ui/components/skeleton`
+  (`packages/ui/src/components/skeleton.tsx`) shaped like the content it
+  replaces; no "Loading…" text or spinner as the loading state.
+- Pagination renders with `@ims-erp/ui/components/pagination`
+  (`packages/ui/src/components/pagination.tsx`) and is typed with
+  `TPaginationRequest` / `TPaginationMeta` / `TPaginationResult` from
+  `@ims-erp/common` (`packages/common/src/contracts/pagination.ts`).
 - Filters use a single dropdown pattern; no free-text filter rows.
 
 What should you do:
@@ -200,13 +284,46 @@ What should you do:
   [BE-1](backend-adjustment.md#be-1-list-contracts-sort-and-pagination); use
   `DataTableColumnHeader` only for fully client-side tables. Reset to page 1
   on sort change and keep sort in the URL search params.
-- **Pagination.** Every table is paginated: default to the backend's
-  `page`/`limit` contract (`okPaginated`) and render the shared
-  `PaginationControls` inside the `CardFooter`. Use `pagination.total` /
-  `totalPages` from the response, never `rows.length`. Reset to page 1 when a
-  filter or sort changes, keep `page`/`limit` in the URL search params, and
-  use one default page size across list pages. Client-side pagination is only
-  the fallback for a list on the backend's documented exempt list.
+- **Loading state.** Every query-driven view shows `Skeleton` from
+  `@ims-erp/ui/components/skeleton` while its first load is pending:
+  - tables: `DataTable`'s skeleton rows (one `Skeleton` per cell, the page
+    size as row count), already in `components/data-table/data-table.tsx`;
+  - detail pages and cards: `components/page-skeleton.tsx`, or `Skeleton`
+    blocks sized like the title, fields and cards they stand for;
+  - dialogs, selects and comboboxes that load options: a `Skeleton` line in
+    place of the list;
+  - keep one `sr-only` `common:state.loading` label per skeleton region for
+    screen readers.
+  Replace visible "Loading…" text (for example
+  `components/finance/supplier-payment-dialog.tsx`, `users.loading`,
+  `audit.loading`, `user.loadingAccount`) and spinners used as a page or
+  section state. A refetch of data already on screen keeps the old rows
+  (`placeholderData: keepPreviousData`) instead of flashing skeletons; a
+  spinner inside a submitting button stays allowed.
+- **Pagination contract.** Type list requests with `TPaginationRequest`
+  (`page` 1-based, `limit`) and the response metadata with `TPaginationMeta`
+  (`page`, `limit`, `total`, `totalPages`) from `@ims-erp/common`. The HTTP
+  envelope is `TApiPaginatedResponse<T>` (`okPaginated` puts the service's
+  `TPaginationResult.meta` in `pagination`); every `lib/*-api.ts` list helper
+  returns it as `TPaginationResult<T>` (`{ meta, data }`) instead of the
+  ad-hoc `{ rows, pagination }` shapes used today, so pages read
+  `data.meta.totalPages` / `data.meta.total` everywhere.
+- **Pagination UI.** Every table is paginated and renders the shared
+  `components/pagination/pagination-controls.tsx` in the `CardFooter`. That
+  component is built only from `@ims-erp/ui/components/pagination`
+  (`Pagination`, `PaginationContent`, `PaginationItem`, `PaginationLink`,
+  `PaginationPrevious`, `PaginationNext`, `PaginationEllipsis`); replace its
+  local `Button` + lucide chevrons with `PaginationPrevious` /
+  `PaginationNext` / `PaginationLink` (`isActive` on the current page, the
+  `text` prop translated, SPA navigation through `onClick` or a router
+  `Link` passed as the anchor, out-of-range buttons disabled). It takes a
+  `TPaginationMeta` and shows the total row count next to the pages. Use the
+  API metadata, never `rows.length`. Reset to page 1 when a filter or sort
+  changes, keep `page`/`limit` in the URL search params, and use one default
+  page size across list pages. Client-side pagination is only the fallback
+  for a list on the backend's documented exempt list. Delete the per-list
+  copies that import the pagination primitives directly (for example
+  `components/assets/asset-category-list.tsx`).
 - **Filters.** Use one labelled single-select dropdown per filter, URL-backed
   like the existing filter pattern, with a clear/reset action. Keep the
   current filter values and query keys unchanged.
@@ -232,6 +349,11 @@ What shouln't you do:
   render an unbounded table; do not add a second pagination component.
 - Do not compute the page count from the current rows; use the API pagination
   metadata.
+- Do not declare local pagination types (`{ page, totalPages }`, `rows`,
+  `pagination`) next to the shared `TPagination*` contract.
+- Do not show "Loading…" text, a spinner or an empty state while data is
+  still loading, and do not show skeletons on a background refetch.
+- Do not build a skeleton or pagination primitive outside `@ims-erp/ui`.
 - Do not leave an `Actions` column header blank or duplicate a header for the
   same column.
 - Do not invent a second filter component when the shared dropdown pattern
@@ -265,6 +387,17 @@ What is possible blocker:
 - **Shared control behaviour.** `PaginationControls` renders nothing when
   there is at most one page. If every table must still show the total and page
   size, extend that component once rather than adding per-page footers.
+- **`PaginationLink` renders an anchor.** The `@ims-erp/ui` primitive wraps
+  an `<a>` (`nativeButton={false}`); for SPA paging pass a TanStack Router
+  `Link` or an `onClick` with `preventDefault`, and give disabled
+  Previous/Next `aria-disabled` plus no `href`, since an anchor has no
+  `disabled` attribute.
+- **Client helper sweep.** 34 `lib/*-api.ts` files map the envelope to
+  `{ rows, pagination }`; moving them to `TPaginationResult<T>` touches every
+  list page that reads them. Split by module like the table sweep.
+- **Skeleton scope.** About 50 components read `isPending` / `isLoading`
+  without `Skeleton` or `DataTable`; each needs a skeleton shaped like its own
+  content, so this is a per-page sweep, not a global replace.
 - **Filter inconsistency.** Filters differ per page (single vs multi value,
   date ranges, free text). Unifying them changes URL search schemas and saved
   links; decide per page whether it is a dropdown or a documented exception.
@@ -293,6 +426,9 @@ What is possible blocker:
 | Server-side sorting in tables | waits on [BE-1](backend-adjustment.md#be-1-list-contracts-sort-and-pagination) per list | not started |
 | Table pagination | some lists paginate; others load all rows or mix client-side paging | not started |
 | Dropdown filters | mixed filters, no single shared dropdown pattern applied | not started |
+| Skeleton loading states | `DataTable` and `page-skeleton.tsx` use `Skeleton`; ~50 components and some "Loading…" texts do not | not started |
+| Pagination on `@ims-erp/ui` primitives | `PaginationControls` uses `Button` + lucide chevrons; some lists import the primitives directly | not started |
+| `TPagination*` contract in list helpers | 34 helpers return ad-hoc `{ rows, pagination }` | not started |
 
 ## Address forms
 
@@ -354,7 +490,7 @@ What should you do:
   `components/inventory/warehouse-form.tsx` and `warehouses/$warehouseId.tsx`,
   `components/settings/company-profile-form.tsx`, the employee address
   (`lib/hr-records-api.ts` callers), `components/form/claim-personal-fields.tsx`,
-  and project sites ([WA-4](#wa-4-project-sites)).
+  and project sites ([WA-4](#wa-4-project-detail)).
 - **Tags and default.** Replace the `kind` select with a tag picker over the
   canonical tag list and the primary toggle with a "Set as default" row
   action (`setDefault`). Lists show the `default` badge and tags.
@@ -408,13 +544,15 @@ What is possible blocker:
 
 ## Page UI and Feature Adjustment
 
+**One code per page.** Each WA code covers exactly one page (route); a
+dialog belongs to the page that opens it. Nav entries, route moves and route
+deletions stay in [Side Nav](#side-nav), never in a WA code.
+
 Every item in this section must follow the cross-cutting
 [All User Interface](#all-user-interface) rules (dialogs, `Card`, `Empty`,
-`DataTable`, sorting, pagination, dropdown filters) and the
-[Side Nav](#side-nav) changes (removed Reports, moved API Keys, moved
-admin-only settings, grouped Human Resource). Do not land a page item that
-leaves links, nav entries or table patterns inconsistent with those two
-sections.
+`Skeleton`, `DataTable`, sorting, pagination, dropdown filters) and the
+[Side Nav](#side-nav) changes. Do not land a page item that leaves links, nav
+entries or table patterns inconsistent with those two sections.
 
 ### WA-1 Dashboard
 
@@ -740,124 +878,118 @@ What is possible blocker:
 | Animated step content | no step transition or reduced-motion handling | not started |
 | Invitation-sent confirmation | create shows the credentials dialog | not started |
 
-### WA-4 Project sites
+### WA-4 Project detail
 
-Route: /projects/$projectId (Sites card) and the project create dialog
+Route: /projects/$projectId (the project form dialog is shared with the
+create button on /projects)
 
-Backend: [BE-7](backend-adjustment.md#be-7-project-sites-and-site-attendance),
-on [DB-6](database-adjustment.md#db-6-project-sites-and-attendance-radius);
-the address and map follow [Address forms](#address-forms).
+Backend: [BE-7](backend-adjustment.md#be-7-project-sites-and-site-attendance)
+on [DB-6](database-adjustment.md#db-6-project-sites-and-attendance-radius)
+(sites, radius);
+[BE-14](backend-adjustment.md#be-14-licence-contracts-belong-to-a-project)
+on [DB-11](database-adjustment.md#db-11-licence-contract-project-link)
+(licences); [BE-15](backend-adjustment.md#be-15-task-module) (tasks). The
+address and map follow [Address forms](#address-forms).
 
 Adjustment:
 
-- A project can have several site locations, each with an address and a map
-  point.
-- The attendance radius is no longer a fixed 100 m: a site follows the
-  project radius ([WA-5](#wa-5-project-attendance-radius), default 50 m)
-  unless it has its own radius, entered in a unit the user picks (m or km) and
+- **Attendance radius.** Every project has its own attendance radius, default
+  **50 m**, replacing the company-wide 100 m setting. Sites follow it unless
+  they have their own radius, entered in a unit the user picks (m or km) and
   sent to the API in metres.
-- Apply [All User Interface](#all-user-interface): the Add site button has a
-  leading icon, create/edit is a dialog, the list is a `DataTable` in a
-  `Card`, row actions are icon buttons with tooltips, the empty state is an
-  icon `Empty`.
+- **Sites.** A project can have several site locations, each with an address
+  and a map point.
+- **Warranty and licences** live in the project detail instead of their own
+  nav entries ([Side Nav](#side-nav)).
+- **Tasks card** keeps its UI; only its API moves to `/tasks`.
+- Apply [All User Interface](#all-user-interface): Add buttons with a leading
+  icon, create/edit in dialogs, lists as `DataTable` in a `Card`, icon row
+  actions with tooltips, icon `Empty` states, `Skeleton` while loading.
 
 What should you do:
 
-- **Sites card on project detail.** Columns: label, address (village path),
-  tags, coordinates, radius (effective radius, formatted, with a "follows
-  project" badge when the site has no override), default badge, active,
-  actions (edit,
-  set default, deactivate/activate, delete). An overview map above the table
-  shows every site's pin and its radius circle.
+- **Project form (create and edit dialog).**
+  - "Attendance radius" field: number input plus `m`/`km` select, prefilled
+    with 50 m on create; converted to metres on save.
+  - Replace the free-text "Site" field with an optional first site (the same
+    fields as the site dialog); it becomes the default site.
+- **Info card.** Show the project radius with a hint that sites without their
+  own radius follow it. After a radius change, the Sites card refreshes so
+  the "follows project" rows and the map circles show the new radius.
+- **Sites card.** An overview map with every site's pin and radius circle,
+  then a table: label, address (village path), tags, coordinates, radius
+  (effective radius, formatted, with a "follows project" badge when the site
+  has no override), default badge, active, actions (edit, set default,
+  deactivate/activate, delete). A hint states that overlapping circles record
+  the nearest site.
 - **Site dialog.** Label, `AddressLocationPicker` (address text, combobox and
   map in sync; the point is **required** for a site), and a radius choice:
-  "Follow project radius (50 m)" (the default, sends null) or "Own radius"
-  with a number input plus a unit select (`m`, `km`). The map draws the
-  effective radius as an `L.circle` around the pin and redraws it live when
-  the choice, the number or the unit changes.
-- **Unit conversion.** Convert to metres before sending
-  (`km × 1000`, rounded to an integer); validate `> 0` and the agreed maximum
-  in the form. When opening an existing site, show km when the stored metres
-  are a multiple of 1000, otherwise metres. The unit is never stored.
-- **Default radius.** A new site starts on "Follow project radius"; the label
-  shows the current project radius from
-  [WA-5](#wa-5-project-attendance-radius).
-- **Project create dialog.** Replace the free-text "Site" field with an
-  optional first site (the same site fields); it becomes the default site.
-  The project radius field of WA-5 sits next to it.
-- Add the labels (sites, radius, units, approximate region, errors) to both
-  `en` and `id` bundles and remove `projects:field.site`.
+  "Follow project radius (50 m)" (the default, sends null; the label shows
+  the current project radius) or "Own radius" with a number input plus a unit
+  select (`m`, `km`). The map draws the effective radius as an `L.circle`
+  around the pin and redraws it live when the choice, the number or the unit
+  changes.
+- **Unit conversion.** Convert to metres before sending (`km × 1000`, rounded
+  to an integer); validate `> 0` and the agreed maximum in the form. When
+  opening a stored value, show km when the metres are a multiple of 1000,
+  otherwise metres. The unit is never stored.
+- **Warranty card.** Certificate number, issue date, expiry, a link to the
+  certificate page (`projects/$projectId/warranty/`, index and print stay),
+  and the create action when the project has none (same permission as
+  today).
+- **Licences card.** The project's contracts (code, application, status,
+  period, seats) linking to `/projects/$projectId/licenses/$contractId`, and
+  a create button that opens the contract dialog with the project, its
+  customer and its sales order pre-filled.
+- **Tasks card.** Point `components/projects/project-tasks-card.tsx` at
+  `lib/task-api.ts` (`/tasks?projectId=`, see [WA-10](#wa-10-hr-tasks));
+  the assignee picker lists employees with a login and sends
+  `assigneeEmployeeId`; delete `addTask`, `updateTask`, the task status and
+  `removeTask` helpers in `lib/project-api.ts`.
+- Labels (radius, units, sites, approximate region, warranty, licences,
+  errors) in both `en` and `id`; remove `projects:field.site`.
 
 What shouln't you do:
 
-- Do not send a unit or a decimal radius to the API.
+- Do not send a unit or a decimal radius to the API, and do not store a unit.
 - Do not prefill "Own radius" with the project radius; an untouched site must
   keep following the project.
-- Do not save a site without a point; check-in cannot use it.
-- Do not keep the free-text site name next to the sites.
-
-What is possible blocker:
-
-- **No project address UI today.** Project addresses are seed-only now; this
-  is a new card and new routes, not a restyle.
-- **Overlapping sites.** Two circles may overlap; the backend records the
-  nearest site, so the card should show that rule in a hint.
-
-**Status check (working progress)** — update as work lands:
-
-| Item | Current state | Status |
-| --- | --- | --- |
-| Sites card + overview map | no project address UI | not started |
-| Site dialog with map, follow-project or own radius, unit | none | not started |
-| First site in project create | free-text `siteName` field | not started |
-
-### WA-5 Project attendance radius
-
-Route: the project create dialog and /projects/$projectId (edit project)
-
-Backend: [BE-7](backend-adjustment.md#be-7-project-sites-and-site-attendance),
-on [DB-6](database-adjustment.md#db-6-project-sites-and-attendance-radius)
-(`projects.attendance_radius_meters`).
-
-Adjustment:
-
-- Every project has its own attendance radius, default **50 m**, replacing the
-  company-wide 100 m setting. Sites follow it unless they have their own
-  radius ([WA-4](#wa-4-project-sites)).
-
-What should you do:
-
-- Add an "Attendance radius" field (number input plus `m`/`km` select) to
-  the project create dialog, prefilled with 50 m, and to the project edit
-  form; convert to metres on save, same rules as [WA-4](#wa-4-project-sites).
-- Show the project radius on project detail, next to the Sites card, with a
-  hint that sites without their own radius follow it.
-- After a change, the Sites card refreshes so the "follows project" rows and
-  the map circles show the new radius.
-- Add labels to `en` and `id`.
-
-What shouln't you do:
-
-- Do not add a company-wide radius setting card; there is no global default
-  beyond the 50 m column default.
 - Do not change sites that have their own radius when the project radius
   changes.
-- Do not store a unit.
+- Do not add a company-wide radius setting card; there is no global default
+  beyond the 50 m column default.
+- Do not save a site without a point; check-in cannot use it.
+- Do not keep the free-text site name next to the sites.
+- Do not put licence applications here; they are company-wide master data
+  (Settings).
+- Do not change the tasks card layout in this item.
 
 What is possible blocker:
 
+- **No project address UI today.** Project addresses are seed-only now; the
+  Sites card is new work, not a restyle.
 - **GPS accuracy.** 50 m covers typical phone GPS error, but a poor fix
-  indoors can exceed it; the hint should say to raise the radius for sites
+  indoors can exceed it; the radius hint should say to raise it for sites
   where check-ins keep failing.
+- **Licences need the project link.** The Licences card waits for
+  [BE-14](backend-adjustment.md#be-14-licence-contracts-belong-to-a-project);
+  without `project_id` the project cannot list its contracts.
+- **Assignee picker.** The tasks card picks users today; it must list
+  employees with a login and send the employee id.
 
 **Status check (working progress)** — update as work lands:
 
 | Item | Current state | Status |
 | --- | --- | --- |
-| Project radius field in create/edit (default 50 m) | one seed-only global setting (100 m) | not started |
-| Project radius shown on detail | none | not started |
+| Project radius in the form (default 50 m) and on the info card | one seed-only global setting (100 m) | not started |
+| Sites card + overview map | no project address UI | not started |
+| Site dialog with map, follow-project or own radius, unit | none | not started |
+| First site in the project form | free-text `siteName` field | not started |
+| Warranty card | warranty certificate page only, cross-project list at `/warranties` | not started |
+| Licences card | contracts under `/subscription` | not started |
+| Tasks card on `/tasks?projectId=` | `/projects/:id/tasks*` | not started |
 
-### WA-6 API keys
+### WA-5 API keys
 
 Route: /integrations/api-keys
 
@@ -914,37 +1046,31 @@ What is possible blocker:
 | Create personal key dialog (scope, context, Never/date expiry) | none | not started |
 | Show-once key dialog | licence keys only | not started |
 
-### WA-7 API docs and MCP
+### WA-6 API docs
 
-Route: /integrations/api-docs and /integrations/mcp
+Route: /integrations/api-docs
 
 Backend: [BE-12](backend-adjustment.md#be-12-exposed-endpoints-and-mcp-server).
 
 Adjustment:
 
-- **API Docs** lists only the exposed endpoints, not the whole backend.
-- **MCP** is the settings page of the MCP server.
+- **API Docs** lists only the exposed endpoints, not the whole backend. Open
+  to every staff member.
 
 What should you do:
 
-- **API Docs page** (every staff member): read
-  `/integrations/api-docs/openapi.json` and render it grouped by module:
-  method, path, required permission, description, request/response examples,
-  plus a short "Authentication" card (Bearer personal key, link to
-  [WA-6](#wa-6-api-keys)) and a "Webhooks" card (payload envelope, signature
-  check, dedupe on `X-Webhook-Id`). Use an embedded OpenAPI viewer only if it
-  can be fed the filtered document; otherwise a plain list with collapsible
-  operations.
-- **MCP page** (`integration:manage`): server switch; server URL with a copy
-  button and a client configuration snippet (Bearer personal key); tool table
-  (name, module, read/write badge, enabled switch). Write tools show a
-  warning badge. Explain that tools follow the key's permissions and scope.
+- Read `/integrations/api-docs/openapi.json` and render it grouped by module:
+  method, path, required permission, description, request/response examples.
+- An "Authentication" card (Bearer personal key, link to
+  [WA-5](#wa-5-api-keys)) and a "Webhooks" card (payload envelope, signature
+  check, dedupe on `X-Webhook-Id`, link to [WA-8](#wa-8-webhooks)).
+- Use an embedded OpenAPI viewer only if it can be fed the filtered document;
+  otherwise a plain list with collapsible operations.
 - Labels in `en` and `id`.
 
 What shouln't you do:
 
-- Do not link to the full `/docs` from these pages.
-- Do not show or create keys on the MCP page; link to WA-6.
+- Do not link to the full `/docs` from this page.
 
 What is possible blocker:
 
@@ -956,6 +1082,42 @@ What is possible blocker:
 | Item | Current state | Status |
 | --- | --- | --- |
 | API Docs page (exposed endpoints only) | none | not started |
+
+### WA-7 MCP
+
+Route: /integrations/mcp
+
+Backend: [BE-12](backend-adjustment.md#be-12-exposed-endpoints-and-mcp-server).
+
+Adjustment:
+
+- **MCP** is the settings page of the MCP server, for `integration:manage`
+  holders.
+
+What should you do:
+
+- Server switch; server URL with a copy button and a client configuration
+  snippet (Bearer personal key).
+- Tool table: name, module, read/write badge, enabled switch. Write tools
+  show a warning badge. Explain that tools follow the key's permissions and
+  scope.
+- Labels in `en` and `id`.
+
+What shouln't you do:
+
+- Do not show or create keys on this page; link to [WA-5](#wa-5-api-keys).
+- Do not link to the full `/docs`.
+
+What is possible blocker:
+
+- **Tool list source.** The table lists the exposed operations from
+  [BE-12](backend-adjustment.md#be-12-exposed-endpoints-and-mcp-server); a
+  new exposed route shows up disabled until switched on.
+
+**Status check (working progress)** — update as work lands:
+
+| Item | Current state | Status |
+| --- | --- | --- |
 | MCP settings page | none | not started |
 
 ### WA-8 Webhooks
@@ -1004,49 +1166,125 @@ What is possible blocker:
 | Deliveries card with resend | outbox retry | not started |
 | Customer email switches | none | not started |
 
-### WA-9 Integrations cleanup
+### WA-9 Product detail
 
-Route: Integrations section of the side nav, /integrations/whatsapp-ai,
-/integrations/website-catalog, product form
+Route: /products/$productId
 
-Backend: [BE-9](backend-adjustment.md#be-9-remove-the-whatsapp-and-n8n-integrations).
+Backend: [BE-9](backend-adjustment.md#be-9-remove-the-whatsapp-and-n8n-integrations)
+(the Website Catalog page goes; `/product-listings` stays).
 
 Adjustment:
 
-- The Integrations nav section holds exactly four items: **API Docs**,
-  **MCP**, **Webhooks**, **API Keys**. WhatsApp AI and Website Catalog go.
-- The website listing fields move into the product form.
+- The website listing fields move from the deleted Website Catalog page
+  ([Side Nav](#side-nav)) into the product detail as a **Website** tab.
 
 What should you do:
 
-- Update `apps/web-admin/src/components/sidebar/nav-config.ts`: the four items
-  in that order; remove the WhatsApp AI and Website Catalog leaves.
-- Delete `routes/_authed/integrations/whatsapp-ai/` (index, `$conversationId`,
-  `faq`) and `routes/_authed/integrations/website-catalog/`; regenerate
-  `routeTree.gen.ts`; remove their API helpers, breadcrumbs
-  (`build-crumbs.ts`) and locale keys.
-- **Product form "Website" tab:** slug, published, listing specs, price mode,
-  price caption, out-of-stock mode, lead-time label, applications, using the
-  existing `/product-listings` endpoints; guarded by the same permission the
-  catalog page used.
-- Remove any "send by WhatsApp via assistant" action from quotation and invoice
-  pages (`send-document-card.tsx`); a `wa.me` share link built from the
-  customer phone may stay.
+- **Website tab:** slug, published, listing specs, price mode, price caption,
+  out-of-stock mode, lead-time label, applications, using the existing
+  `/product-listings` endpoints; guarded by the same permission the catalog
+  page used.
+- Labels in `en` and `id` (reuse the catalog page keys that still apply,
+  delete the rest).
 
 What shouln't you do:
 
-- Do not keep redirects from the deleted routes; one URL per page.
 - Do not drop the listing columns; the website still reads them.
+- Do not add a second listing editor elsewhere.
 
 What is possible blocker:
 
 - **Permission of the listing tab.** Confirm which permission guarded the
-  catalog page and keep it on the tab.
+  catalog page (`catalog.read` for the leaf) and keep it on the tab.
 
 **Status check (working progress)** — update as work lands:
 
 | Item | Current state | Status |
 | --- | --- | --- |
-| Integrations nav = API Docs, MCP, Webhooks, API Keys | WhatsApp AI, Webhooks, Website Catalog | not started |
-| WhatsApp AI pages removed | present | not started |
-| Website Catalog page removed, fields in product form | separate page | not started |
+| Website tab in the product detail | separate `/integrations/website-catalog` page | not started |
+
+### WA-10 HR tasks
+
+Route: /hr/tasks
+
+Backend: [BE-15](backend-adjustment.md#be-15-task-module); decision
+[ADR-0035](../../architecture/decisions/ADR-0035-task-module.md).
+
+Adjustment:
+
+- The UI stays as it is for now: the "HR Tasks" leaf and page keep their
+  layout and behaviour. Only the API calls move to `/tasks`.
+
+What should you do:
+
+- Add `lib/task-api.ts` with the list (`TPaginationResult<T>`), create,
+  update, status, assign and remove helpers for `/tasks` (also used by the
+  tasks card in [WA-4](#wa-4-project-detail)).
+- Point the page at `/tasks` (no `projectId` filter shows every task the
+  caller may see) and delete the HR task helpers.
+- Map the unified fields: the assignee picker sends `assigneeEmployeeId`,
+  status `open` reads as `todo`, and `cancelled` gets a label in both `en`
+  and `id`.
+
+What shouln't you do:
+
+- Do not merge this page with the project tasks card or move the nav leaf in
+  this item.
+- Do not keep the old helpers next to the new ones.
+
+What is possible blocker:
+
+- **Mixed list.** `/tasks` returns project tasks too; decide whether the page
+  shows them or filters to tasks without a project, so the page looks the
+  same as today.
+
+**Status check (working progress)** — update as work lands:
+
+| Item | Current state | Status |
+| --- | --- | --- |
+| HR tasks page on `/tasks` | `/human-resources/employee-tasks` | not started |
+
+### WA-11 Warehouse detail
+
+Route: /warehouses/$warehouseId
+
+Backend: none; `GET /stock/valuation` already filters by `warehouseId`.
+
+Adjustment:
+
+- The inventory value of a warehouse is shown in that warehouse's detail; the
+  cross-warehouse Inventory Value page goes ([Side Nav](#side-nav)).
+
+What should you do:
+
+- Add a **Value** tab to `routes/_authed/warehouses/$warehouseId.tsx`, shown
+  only when the user holds both `stock.read` and `product.read_cost` (same
+  rule as the old leaf).
+- The tab: a total card (`grandTotal`) and the valuation `DataTable`
+  (product, SKU, bin, quantity on hand, average cost, total value) with
+  search and backend pagination, reading
+  `stockValuationQueryOptions({ warehouseId })` from
+  `lib/stock-valuation-api.ts` (`GET /stock/valuation?warehouseId=`).
+- Move the table out of the deleted `routes/_authed/inventory/stock/value.tsx`
+  into `components/inventory/warehouse-value-tab.tsx`; drop the warehouse
+  filter, the warehouse column and the per-warehouse cards, which only made
+  sense on the cross-warehouse page. Delete the unused `inventory:value.*`
+  keys (`warehouse`, `link`, ...) in both `en` and `id`.
+
+What shouln't you do:
+
+- Do not show the Value tab (or any cost figure) to a warehouse person in
+  charge who lacks `product.read_cost`.
+- Do not change `GET /stock/valuation`.
+
+What is possible blocker:
+
+- **Company-wide inventory total.** No screen shows the total across all
+  warehouses any more; the inventory account balance in Finance reports is
+  the remaining company figure. Accepted.
+
+**Status check (working progress)** — update as work lands:
+
+| Item | Current state | Status |
+| --- | --- | --- |
+| Value tab in the warehouse detail | cross-warehouse `/inventory/stock/value` page | not started |

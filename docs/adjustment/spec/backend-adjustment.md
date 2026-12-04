@@ -23,18 +23,20 @@ through the owning module's exported contract.
 | ID | Section | Depends on | Used by | Status |
 | --- | --- | --- | --- | --- |
 | BE-1 | [List contracts: sort and pagination](#be-1-list-contracts-sort-and-pagination) | — | [web-admin UI-5/UI-6](web-admin-adjustment.md#all-user-interface) | not started |
-| BE-2 | [Side Nav moves keep the backend as is](#be-2-side-nav-moves-keep-the-backend-as-is) | — | [web-admin Side Nav](web-admin-adjustment.md#side-nav) | not started |
+| BE-2 | [Side Nav moves keep the backend as is](#be-2-side-nav-moves-keep-the-backend-as-is) | — | [web-admin Side Nav](web-admin-adjustment.md#side-nav), [WA-4](web-admin-adjustment.md#wa-4-project-detail) | not started |
 | BE-3 | [Location address service](#be-3-location-address-service) | [DB-2](database-adjustment.md#db-2-polymorphic-locationaddresses) | [web-admin addresses](web-admin-adjustment.md#address-forms), [portal](web-customer-portal-adjustment.md#wcp-2-addresses-from-the-new-address-shape), [employee](web-employee-adjustment.md#we-1-employee-profile-address) | not started |
 | BE-4 | [Dashboard active project summary](#be-4-dashboard-active-project-summary) | [DB-3](database-adjustment.md#db-3-project-cover-image) | [web-admin Dashboard](web-admin-adjustment.md#wa-1-dashboard) | not started |
 | BE-5 | [CRM leads](#be-5-crm-leads) | [DB-1](database-adjustment.md#db-1-remove-duplicate-whatsapp-columns), [DB-4](database-adjustment.md#db-4-customer-first-leads) | [web-admin CRM Leads](web-admin-adjustment.md#wa-2-crm-leads), [landing RFQ](web-landing-adjustment.md#wl-1-rfq-becomes-a-customer-first-lead), [portal invite](web-customer-portal-adjustment.md#wcp-1-invitation-landing) | not started |
 | BE-6 | [CRM customers](#be-6-crm-customers) | [DB-5](database-adjustment.md#db-5-customer-company-image) | [web-admin CRM Customers](web-admin-adjustment.md#wa-3-crm-customers), [portal invite](web-customer-portal-adjustment.md#wcp-1-invitation-landing) | not started |
-| BE-7 | [Project sites and site attendance](#be-7-project-sites-and-site-attendance) | [DB-2](database-adjustment.md#db-2-polymorphic-locationaddresses), [DB-6](database-adjustment.md#db-6-project-sites-and-attendance-radius) | [web-admin WA-4](web-admin-adjustment.md#wa-4-project-sites), [WA-5](web-admin-adjustment.md#wa-5-project-attendance-radius), [employee check-in](web-employee-adjustment.md#we-2-site-check-in-with-several-sites) | not started |
+| BE-7 | [Project sites and site attendance](#be-7-project-sites-and-site-attendance) | [DB-2](database-adjustment.md#db-2-polymorphic-locationaddresses), [DB-6](database-adjustment.md#db-6-project-sites-and-attendance-radius) | [web-admin WA-4](web-admin-adjustment.md#wa-4-project-detail), [employee check-in](web-employee-adjustment.md#we-2-site-check-in-with-several-sites) | not started |
 | BE-8 | [Map reverse lookup and geocoding](#be-8-map-reverse-lookup-and-geocoding) | [DB-7](database-adjustment.md#db-7-region-centroids-for-the-map) | [web-admin map picker](web-admin-adjustment.md#address-forms), [portal](web-customer-portal-adjustment.md#wcp-2-addresses-from-the-new-address-shape), [employee](web-employee-adjustment.md#we-1-employee-profile-address) | not started |
-| BE-9 | [Remove the WhatsApp and n8n integrations](#be-9-remove-the-whatsapp-and-n8n-integrations) | [DB-8](database-adjustment.md#db-8-remove-the-whatsapp-assistant-tables) | [web-admin WA-9](web-admin-adjustment.md#wa-9-integrations-cleanup) | not started |
+| BE-9 | [Remove the WhatsApp and n8n integrations](#be-9-remove-the-whatsapp-and-n8n-integrations) | [DB-8](database-adjustment.md#db-8-remove-the-whatsapp-assistant-tables) | [web-admin Side Nav](web-admin-adjustment.md#side-nav), [WA-9](web-admin-adjustment.md#wa-9-product-detail) | not started |
 | BE-10 | [Event feed and webhooks](#be-10-event-feed-and-webhooks) | [DB-9](database-adjustment.md#db-9-business-events-and-webhooks), BE-11 | [web-admin WA-8](web-admin-adjustment.md#wa-8-webhooks) | not started |
-| BE-11 | [Personal API keys](#be-11-personal-api-keys) | [DB-10](database-adjustment.md#db-10-personal-api-keys-audit-and-mcp-settings) | [web-admin WA-6](web-admin-adjustment.md#wa-6-api-keys) | not started |
-| BE-12 | [Exposed endpoints and MCP server](#be-12-exposed-endpoints-and-mcp-server) | [DB-10](database-adjustment.md#db-10-personal-api-keys-audit-and-mcp-settings), BE-11 | [web-admin WA-7](web-admin-adjustment.md#wa-7-api-docs-and-mcp) | not started |
+| BE-11 | [Personal API keys](#be-11-personal-api-keys) | [DB-10](database-adjustment.md#db-10-personal-api-keys-audit-and-mcp-settings) | [web-admin WA-5](web-admin-adjustment.md#wa-5-api-keys) | not started |
+| BE-12 | [Exposed endpoints and MCP server](#be-12-exposed-endpoints-and-mcp-server) | [DB-10](database-adjustment.md#db-10-personal-api-keys-audit-and-mcp-settings), BE-11 | [web-admin WA-6](web-admin-adjustment.md#wa-6-api-docs), [WA-7](web-admin-adjustment.md#wa-7-mcp) | not started |
 | BE-13 | [ERP notifications without n8n](#be-13-erp-notifications-without-n8n) | BE-10, [DB-10](database-adjustment.md#db-10-personal-api-keys-audit-and-mcp-settings) | [web-admin WA-8](web-admin-adjustment.md#wa-8-webhooks) | not started |
+| BE-14 | [Licence contracts belong to a project](#be-14-licence-contracts-belong-to-a-project) | [DB-11](database-adjustment.md#db-11-licence-contract-project-link) | [web-admin Side Nav](web-admin-adjustment.md#side-nav), [WA-4](web-admin-adjustment.md#wa-4-project-detail) | not started |
+| BE-15 | [Task module](#be-15-task-module) | [DB-12](database-adjustment.md#db-12-task-schema) | [web-admin WA-4](web-admin-adjustment.md#wa-4-project-detail), [WA-10](web-admin-adjustment.md#wa-10-hr-tasks), [employee WE-3](web-employee-adjustment.md#we-3-task-api-move) | not started |
 
 Every section carries the same three parts: **What should you do**, **What
 shouln't you do**, and **What is possible blocker**, and ends with a **status
@@ -95,7 +97,10 @@ What is possible blocker:
 Adjustment:
 
 - The web-admin Side Nav changes (removed Reports page, API Keys moved to
-  Integrations, admin settings grouped, HR grouping) need no backend change.
+  Integrations, admin settings grouped, HR grouping, warranty pages moved
+  into the project detail, inventory value moved into the warehouse detail)
+  need no backend change. Only the licence move
+  needs one: [BE-14](#be-14-licence-contracts-belong-to-a-project).
 
 What should you do:
 
@@ -791,7 +796,7 @@ What should you do:
   null for "Never"; returns the plaintext once), `POST /:id/revoke` (own key,
   or any key with `integration:manage`). Machine key create/revoke keeps its
   current logic but moves under this prefix for the single table
-  ([web-admin WA-6](web-admin-adjustment.md#wa-6-api-keys)).
+  ([web-admin WA-5](web-admin-adjustment.md#wa-5-api-keys)).
 - **Validation.** Staff only (an internal organization role); customer and
   investor portal users get 403. `scope` must be a subset of the caller's
   current permissions; default all of the caller's `:read` permissions.
@@ -822,7 +827,7 @@ What is possible blocker:
   own permission statements, not ERP roles; the ERP check stays in the guard,
   Better Auth only verifies the secret, expiry and rate limit.
 - **Licence page move.** `subscription/api-keys` disappears in the same
-  change as WA-6.
+  change as WA-5.
 
 **Status check (working progress)** - update as work lands:
 
@@ -947,3 +952,139 @@ What is possible blocker:
 | Staff notifications for the listed topics | only via n8n | not started |
 | Customer emails with per-topic switch | only via n8n | not started |
 | Switch routes | none | not started |
+
+## BE-14 Licence contracts belong to a project
+
+Depends on: [DB-11](database-adjustment.md#db-11-licence-contract-project-link).
+
+Adjustment:
+
+- Contracts are created and listed from the project detail; the global
+  `/subscription` pages go away
+  ([web-admin Side Nav](web-admin-adjustment.md#side-nav)).
+
+What should you do:
+
+- **Create/update.** The contract input of `POST /projects/licenses` takes a
+  required `projectId`. The service checks the project exists, is not
+  cancelled, and takes the customer (and the sales order when the input has
+  none) from the project; a `customerId` or `orderId` that disagrees with the
+  project is a validation error. `projectId` cannot change on update.
+- **Renewal** copies `project_id` to the new draft contract.
+- **List.** `GET /projects/licenses` accepts a `projectId` filter (next to
+  `customerId`), and every contract row returns `projectId` so web-admin can
+  build `/projects/$projectId/licenses/$contractId`.
+- **Project detail.** The project detail response does not embed contracts;
+  web-admin reads the list with `projectId`. Warranty already has
+  `GET /warranties/projects/:projectId`.
+- Keep `GET /warranties` (cross-project list) and the licence summary,
+  events and applications endpoints unchanged; only the web pages that used
+  them move or go.
+- Update the OpenAPI schemas, the contract tests for create/list/renewal, and
+  re-run `bun docs/architecture/gen-role-permission.ts` if a route changes.
+
+What shouln't you do:
+
+- Do not add new permissions; contract access stays on `license.*`.
+- Do not change the machine licence API (`/projects/api/v1/licenses`).
+
+What is possible blocker:
+
+- **Project without a sales order.** A contract for a project that has no
+  order gets no `order_id`; confirm billing for such contracts still runs
+  through the sales flow (contract billing reads `order_id`).
+
+**Status check (working progress)** - update as work lands:
+
+| Item | Current state | Status |
+| --- | --- | --- |
+| `projectId` required on create, copied on renewal | contract has no project | not started |
+| `projectId` filter and field on the contract list | `customerId` filter only | not started |
+
+## BE-15 Task module
+
+Depends on: [DB-12](database-adjustment.md#db-12-task-schema). Decision:
+[ADR-0035](../../architecture/decisions/ADR-0035-task-module.md).
+
+Adjustment:
+
+- A new module `apps/backend/src/app/task/` owns every task; the HR and
+  project task code moves there.
+
+What should you do:
+
+- **Module shape** (`elysia-module`, `elysia-layered-architecture`,
+  `elysia-tsyringe`, `tsyringe`): `container.ts` (`registerTask`),
+  `index.ts` (`taskModule()`), `constants/di.ts`, `contracts/`,
+  `repositories/task.repository.ts`, `services/task.service.ts`,
+  `services/exported-task.service.ts`, `controllers/task.controller.ts`,
+  `controllers/my-task.controller.ts`, `errors/task.errors.ts`,
+  `queues/task-due.{queue,worker}.ts`. Register in `src/index.ts`, mount in
+  `src/app/app.ts`, add the `Task` OpenAPI tag.
+- **Routes** (`domainPlugin`, guard `erp`, permissions `task:*` as today):
+  - `GET /tasks` (paginated; filters `projectId`, `assigneeEmployeeId`,
+    `status`, `due`, `search`; BE-1 sort), `POST /tasks`, `GET /tasks/:id`,
+    `PUT /tasks/:id`, `POST /tasks/:id/status`, `POST /tasks/:id/assign`,
+    `DELETE /tasks/:id` (soft delete);
+  - `GET /tasks/me`, `POST /tasks/me`, `PUT /tasks/me/:id`,
+    `POST /tasks/me/:id/status`, `DELETE /tasks/me/:id` for the employee
+    portal, carrying today's self-service rules (own tasks, plus the project
+    tasks the portal lets a field employee add on a project they work on).
+- **Rules moved, not changed:** project task create/assign checks the
+  project through the project module's exported contract (exists, not
+  cancelled, caller has access); the assignee through the HR contract
+  (active employee with a login, B-45); `stage`/`position`/`field_start_time`
+  only with a project; done sets `done_by`/`done_at`.
+- **`ExportedTaskService`** (repository-only facade) for other modules:
+  `seedStageTasks(projectId)`, `listByProject(projectId)`,
+  `progressOf(projectIds)`, `hasActiveTask(employeeId, projectId)`,
+  `hasTaskInProject(employeeId, projectId)`,
+  `doneCount(employeeIds, from, to)`, `activeTaskProjects(employeeId)`,
+  `fieldStartTime(employeeId, projectId, date)`.
+- **Callers move to the facade:** project create (stage seeding), project
+  detail and the customer portal presenter (task list, progress),
+  `employee-advance.service.ts` and `expense-claim.service.ts`
+  (`hasActiveTask`, `hasTaskInProject`, now by employee id),
+  `work-report.service.ts` (`doneCount` replaces `doneTasks` +
+  `tasksDoneBy`), `employee-portal.service.ts` (`activeTaskProjects`).
+  Remove those methods from `ProjectLookupService` and the project
+  repository.
+- **Delete** the HR task controller, service, repository methods, contracts
+  and DI tokens (`task.controller.ts`, `task.service.ts`,
+  `task-response.contract.ts`, the task part of `hr-records.*` and
+  `task-salary.repository.ts`), the project task endpoints in
+  `project.controller.ts` and `portal-project.controller.ts`, their service
+  methods, `project/queues/task-due.*`, and their tests; move the tests that
+  still apply to the task module.
+- **Reminders:** the moved `task-due` worker scans every live task with a due
+  date that is not done or cancelled and notifies the assignee's user.
+- Re-run `bun docs/architecture/gen-role-permission.ts` (routes moved).
+
+What shouln't you do:
+
+- Do not leave aliases for the old routes; one URL per endpoint.
+- Do not let the project module inject `TaskService` or the task repository;
+  only `ExportedTaskService`.
+- Do not change the `task:*` permission names or grants.
+- Do not change the customer portal response; progress and the task list
+  keep their shape.
+
+What is possible blocker:
+
+- **Service cycle.** Task needs project (validation) and project needs task
+  (seeding, progress). Only the repository-only facade breaks it; check the
+  container registration order.
+- **Assignee by employee.** Finance and HR callers now pass an employee id
+  instead of a user id; each caller must resolve it first.
+- **Field start time.** Lateness measured from `field_start_time` must read
+  it through the facade; confirm where the site check-in computes it before
+  moving.
+
+**Status check (working progress)** - update as work lands:
+
+| Item | Current state | Status |
+| --- | --- | --- |
+| `task` module with `/tasks` and `/tasks/me` | tasks split across HR and project | not started |
+| `ExportedTaskService` and moved callers | `ProjectLookupService` task methods | not started |
+| Old task code and routes removed | present | not started |
+| `task-due` reminders for every task | project tasks only | not started |

@@ -21,6 +21,7 @@ change only; the employee portal sidebar is not regrouped by it.
 | --- | --- | --- | --- |
 | WE-1 | [Employee profile address](#we-1-employee-profile-address) | [BE-3](backend-adjustment.md#be-3-location-address-service), [BE-8](backend-adjustment.md#be-8-map-reverse-lookup-and-geocoding) | not started |
 | WE-2 | [Site check-in with several sites](#we-2-site-check-in-with-several-sites) | [BE-7](backend-adjustment.md#be-7-project-sites-and-site-attendance) | not started |
+| WE-3 | [Task API move](#we-3-task-api-move) | [BE-15](backend-adjustment.md#be-15-task-module) | not started |
 
 Every section carries the same three parts: **What should you do**, **What
 shouln't you do**, and **What is possible blocker**, and ends with a **status
@@ -125,3 +126,42 @@ What is possible blocker:
 | Check-in map with sites and circles | text hint with one radius | not started |
 | Site label on visits and errors | not shown | not started |
 | GPS accuracy shown at check-in | not shown | not started |
+
+## WE-3 Task API move
+
+Backend: [BE-15](backend-adjustment.md#be-15-task-module); decision
+[ADR-0035](../../architecture/decisions/ADR-0035-task-module.md).
+
+Adjustment:
+
+- The task screens stay as they are; only their API calls move to
+  `/tasks/me`.
+
+What should you do:
+
+- In `src/lib/portal-api.ts`, point the my-tasks list and status helpers at
+  `GET /tasks/me` and `POST /tasks/me/:id/status` (was
+  `/human-resources/me/tasks*`).
+- In `src/lib/project-api.ts`, point the project task create, update, delete
+  and status helpers (used by `components/projects/task-dialog.tsx`) at
+  `/tasks/me` with `projectId` in the body (was
+  `/projects/me/projects/:id/tasks*`).
+- Read the unified status (`todo | in_progress | done | cancelled`; `open`
+  is gone) in `routes/_authed.tasks.tsx`, with labels in both languages.
+
+What shouln't you do:
+
+- Do not change the task screens' layout or flow in this item.
+
+What is possible blocker:
+
+- **One list for two kinds.** `/tasks/me` returns employee and project tasks
+  together; keep today's screens by filtering on `projectId` (null vs set)
+  until the UI is merged.
+
+**Status check (working progress)** - update as work lands:
+
+| Item | Current state | Status |
+| --- | --- | --- |
+| My tasks on `/tasks/me` | `/human-resources/me/tasks` | not started |
+| Project task dialog on `/tasks/me` | `/projects/me/projects/:id/tasks` | not started |

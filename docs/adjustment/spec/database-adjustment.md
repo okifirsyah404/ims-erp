@@ -29,6 +29,8 @@ then generate one append-only migration. Every item ends with
 | DB-8 | [Remove the WhatsApp assistant tables](#db-8-remove-the-whatsapp-assistant-tables) | drop conversation, message and FAQ tables; drop the `whatsapp` notification channel | [BE-9](backend-adjustment.md#be-9-remove-the-whatsapp-and-n8n-integrations) | not started |
 | DB-9 | [Business events and webhooks](#db-9-business-events-and-webhooks) | `automation.events` (renamed outbox), `automation.webhooks`, `automation.webhook_deliveries`, 90-day retention | [BE-10](backend-adjustment.md#be-10-event-feed-and-webhooks) | not started |
 | DB-10 | [Personal API keys, audit and MCP settings](#db-10-personal-api-keys-audit-and-mcp-settings) | `personal` key config in `auth.apikeys`, `audit_logs.api_key_id`, `automation.mcp_tools`, `automation.settings` | [BE-11](backend-adjustment.md#be-11-personal-api-keys), [BE-12](backend-adjustment.md#be-12-exposed-endpoints-and-mcp-server), [BE-13](backend-adjustment.md#be-13-erp-notifications-without-n8n) | not started |
+| DB-11 | [Licence contract project link](#db-11-licence-contract-project-link) | `project_id` on `project.license_contracts`, backfilled from `order_id` | [BE-14](backend-adjustment.md#be-14-licence-contracts-belong-to-a-project) | not started |
+| DB-12 | [Task schema](#db-12-task-schema) | new `task` schema: `task.tasks` (employee and project tasks), `task.task_dependencies`, data copied with ids kept | [BE-15](backend-adjustment.md#be-15-task-module) | not started |
 
 Every section carries the same three parts: **What should you do**, **What
 shouln't you do**, and **What is possible blocker**, and ends with a **status
@@ -366,7 +368,7 @@ What should you do:
   projects.attendance_radius_meters)`. Changing the project radius therefore
   moves every site without an override; a site with an override keeps it.
 - **Only metres in the database.** The unit is presentation only (see
-  [web-admin WA-4](web-admin-adjustment.md#wa-4-project-sites)); no unit
+  [web-admin WA-4](web-admin-adjustment.md#wa-4-project-detail)); no unit
   column.
 - **Site attendance.** Add `site_id uuid` (intra-schema FK to
   `project.project_sites`, nullable for rows that predate this change) to
@@ -638,3 +640,116 @@ What is possible blocker:
 | `personal` key config (`epk_`) | only `default`, `website`, `licensing` | not started |
 | `audit_logs.api_key_id` | none | not started |
 | `automation.mcp_tools` + `automation.settings` | none | not started |
+
+## DB-11 Licence contract project link
+
+Adjustment:
+
+- A licence contract belongs to a project, so the project detail can list
+  its licences
+  ([web-admin Side Nav](web-admin-adjustment.md#side-nav)).
+
+What should you do:
+
+- Add `project_id uuid` to `project.license_contracts`, a real foreign key to
+  `project.projects.id` (both tables live in the `project` schema, so this is
+  an intra-module reference). It stays nullable at the database level for
+  rows that cannot be backfilled; the service requires it on every new
+  contract ([BE-14](backend-adjustment.md#be-14-licence-contracts-belong-to-a-project)).
+  Index it (`license_contracts_project_id_idx`).
+- Backfill in the same migration: set `project_id` from the live (not
+  cancelled) project with the same `order_id`.
+- Update the table Note in `docs.dbml` (the contract belongs to a project;
+  a renewal copies the project).
+- Seeders: every seeded contract gets the project of its order.
+
+What shouln't you do:
+
+- Do not drop `customer_id` or `order_id`; the customer history tab and
+  billing still read them.
+- Do not add `project_id` to `license_applications`; applications are
+  company-wide master data.
+
+What is possible blocker:
+
+- **Contracts without a matching project.** A contract with no `order_id`, or
+  whose order has no live project, stays `project_id` null and is not
+  reachable from any project detail. Nothing is deployed (ADR-0024 Q34), so
+  this concerns seed and test data only; list such rows after the migration
+  and fix the seeder rather than adding a fallback page.
+
+**Status check (working progress)** - update as work lands:
+
+| Item | Current state | Status |
+| --- | --- | --- |
+| `license_contracts.project_id` + index | only `customer_id` and `order_id` | not started |
+| Backfill from `order_id` | none | not started |
+
+## DB-12 Task schema
+
+Decision: [ADR-0035](../../architecture/decisions/ADR-0035-task-module.md).
+
+Adjustment:
+
+- Employee tasks and project tasks become one table in a new `task` schema,
+  owned by the new `task` module.
+
+What should you do:
+
+- **New schema `task`** in `docs.dbml` (new `// MODULE: task` block) and
+  `drizzle/schemas/task.schema.ts`, with its own `task.code_numberings` only
+  if a task code is ever introduced (none today).
+- **`task.tasks`**: `id uuid pk`, `project_id uuid` (nullable, logical
+  reference to `project.projects.id`), `assignee_employee_id uuid`
+  (nullable, logical reference to `human_resource.employees.id`),
+  `title varchar(200) not null`, `description text`, `due_date date`,
+  `stage text`, `position integer`, `field_start_time varchar(5)`,
+  `status text not null default 'todo'`, `done_by text`, `done_at bigint`,
+  `created_by`, `deleted_by` (logical references to `auth.users.id`),
+  `created_at`, `updated_at`, `deleted_at`.
+  - Checks: `status IN ('todo', 'in_progress', 'done', 'cancelled')`;
+    `stage` in the seven project stages; `project_id IS NOT NULL OR (stage
+    IS NULL AND position IS NULL AND field_start_time IS NULL)`.
+  - Indexes: `(project_id, position)`, `assignee_employee_id`,
+    `(status, due_date)` for the reminder scan.
+- **`task.task_dependencies`**: moved from `project` unchanged (target),
+  with real foreign keys to `task.tasks` now that both sit in one schema.
+- **Data migration (one append-only step, ids kept):**
+  - `project.tasks` -> `task.tasks`, `assignee_employee_id` from the employee
+    whose `user_id` = `assignee_user_id` (none -> null), statuses kept.
+  - `human_resource.employee_tasks` -> `task.tasks`, `employee_id` ->
+    `assignee_employee_id`, `open` -> `todo`, `project_id` null.
+  - Drop `project.tasks`, `project.task_dependencies` and
+    `human_resource.employee_tasks` after the copy.
+- **Referencing columns:** update the notes of `project.evidence.task_id`,
+  `human_resource.work_reports.task_id` and `project.daily_reports.task_id`
+  to logical references into `task.tasks`.
+- Update `docs/database/module-ownership.md` (new owner, contract methods),
+  run `gen-logical-references.ts` and `validate-dbml.ts` (22 schemas).
+- Seeders: move the task seeds into a `task` seeder that runs after projects
+  and employees.
+
+What shouln't you do:
+
+- Do not keep a view or copy of the old tables; one table only.
+- Do not add a cross-schema foreign key from `task.tasks` to projects or
+  employees, and do not make `project_id` or `assignee_employee_id`
+  NOT NULL.
+- Do not generate new ids in the copy; every `task_id` elsewhere relies on
+  them.
+
+What is possible blocker:
+
+- **Unmapped assignees.** A project task assigned to a user with no employee
+  row ends up unassigned; list them after the migration (seed data only,
+  nothing is deployed).
+- **Schema count.** AGENTS.md, ADR-0024 notes and the validator text say 21
+  schemas; all must move to 22 in the same change.
+
+**Status check (working progress)** - update as work lands:
+
+| Item | Current state | Status |
+| --- | --- | --- |
+| `task` schema with `task.tasks` and `task.task_dependencies` | `project.tasks`, `project.task_dependencies`, `human_resource.employee_tasks` | not started |
+| Data copy with ids kept | none | not started |
+| Referencing notes and module ownership | point at `project.tasks` | not started |
