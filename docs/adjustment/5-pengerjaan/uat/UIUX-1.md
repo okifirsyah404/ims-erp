@@ -249,3 +249,21 @@ Kolom **Nilai** diisi Dafrin: ✅ setuju diperbaiki, ❌ bukan masalah, ✏️ c
 5. Halaman yang akan berubah karena spec Oki (Laporan, Garansi, Langganan,
    Nilai Persediaan, WhatsApp AI, Katalog Website, Kunci API) tidak perlu
    dirapikan dulu.
+
+## 6. Keputusan Dafrin (05/12)
+
+- **Sumber teks Inggris dipisahkan** di penilaian: (a) terjemahan `id` yang
+  memang memakai istilah Inggris (pilihan istilah, masuk glosarium P4);
+  (b) teks yang tidak lewat terjemahan (breadcrumb dari URL, deskripsi dari
+  backend, kunci terjemahan yang hilang, pesan galat server) = kekurangan
+  kode; (c) isi data contoh seeder ("Petty cash", "Global warehouse",
+  kategori bahasa Inggris) = bukan tampilan, dirapikan di seeder.
+- **Tahap 2 (UIUX-2): sapuan khusus form**, ketiganya: (1) semua form
+  termasuk form ubah dan dialog dari halaman detail (catat pembayaran, terima
+  barang, setujui/tolak, kirim, tutup); (2) mencoba simpan form kosong untuk
+  melihat pesan galat; (3) per form dicatat isian, wajib/tidak, jenis isian,
+  urutan, dan pesan galatnya. Selama sapuan semua permintaan yang mengubah
+  data diblokir di browser, jadi data dev tidak berubah.
+- **Halaman login perlu dirancang ulang:** login web-admin, portal karyawan,
+  portal investor, dan portal pelanggan tampil sama sehingga sulit dibedakan.
+  Tangkapan layar keempatnya ikut diambil di UIUX-2 sebagai bahan rancangan.

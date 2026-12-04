@@ -4303,3 +4303,13 @@ Branch `chore/erp-0263-remove-user-guide` dari `main`.
   19 temuan tingkat Tinggi (3 dicek ulang dari gambar), 3 temuan per peran.
 - Tidak ada halaman galat atau tertolak hak akses. Menunggu penilaian Dafrin
   sebelum perbaikan dijadikan tugas.
+
+## 2026-12-05 - Keputusan lanjutan UIUX-1
+
+- Sumber teks Inggris dipisahkan (istilah di terjemahan, teks yang tidak
+  diterjemahkan, data contoh seeder).
+- Tahap 2 (UIUX-2) sapuan khusus form: semua form termasuk ubah dan dialog
+  halaman detail, simpan kosong untuk melihat pesan galat, rincian isian per
+  form. Permintaan yang mengubah data diblokir selama sapuan.
+- Halaman login web-admin, portal karyawan, investor, dan pelanggan perlu
+  dirancang ulang supaya mudah dibedakan (Dafrin).
