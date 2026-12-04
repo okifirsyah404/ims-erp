@@ -4313,3 +4313,18 @@ Branch `chore/erp-0263-remove-user-guide` dari `main`.
   form. Permintaan yang mengubah data diblokir selama sapuan.
 - Halaman login web-admin, portal karyawan, investor, dan pelanggan perlu
   dirancang ulang supaya mudah dibedakan (Dafrin).
+
+## 2026-12-05 - Sapuan form dan halaman login (UIUX-2)
+
+- 167 tindakan dicoba dengan akun Aqim, 105 form tercatat (daftar dan 19
+  halaman detail), simpan kosong dicoba; semua permintaan yang mengubah data
+  diblokir di browser (55 tertahan, data dev dicek tidak berubah). Hasil di
+  `5-pengerjaan/uat/UIUX-2.md`.
+- Temuan utama: 11 tindakan tanpa konfirmasi (nonaktifkan pelanggan/
+  pemasok/akun, tutup periode/PPN, setujui PR, batalkan cuti, hapus tugas,
+  perpanjang lisensi, arsip bulanan, kirim webhook, ajukan/batalkan
+  penyesuaian stok); ±55 form menonaktifkan Simpan tanpa penjelasan; tanda
+  wajib hampir tidak dipakai; validasi tooltip browser; uang diisi sebagai
+  teks. Halaman login web-admin dan portal karyawan persis sama dengan gambar
+  rusak; portal pelanggan berbahasa Inggris.
+- Menunggu penilaian Dafrin.
