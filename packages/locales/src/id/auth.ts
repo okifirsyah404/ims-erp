@@ -21,6 +21,13 @@ const auth_: Record<keyof typeof auth, string> = {
 	'login.banned': 'Akun ini diblokir. Hubungi administrator.',
 	'login.tooManyAttempts': 'Terlalu banyak percobaan masuk. Tunggu beberapa menit, lalu coba lagi.',
 
+	// B-51 (B51-7): Teknisi dan Pekerja Lepas yang punya data karyawan.
+	'employeePortal.title': 'Gunakan portal karyawan',
+	'employeePortal.body':
+		'Pekerjaan Anda (absensi, tugas, check-in lokasi, laporan kerja) ada di portal karyawan. Masuk di sana dengan akun yang sama.',
+	'employeePortal.open': 'Buka portal karyawan',
+	'employeePortal.signOut': 'Keluar',
+
 	'forgot.title': 'Lupa kata sandi Anda?',
 	'forgot.subtitle':
 		'Masukkan email Anda dan kami akan mengirimkan tautan reset',

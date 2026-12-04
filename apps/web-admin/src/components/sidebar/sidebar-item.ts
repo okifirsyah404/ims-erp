@@ -1,4 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
+import type { ErpRoleName } from '@ims-erp/common';
 import type { NavKey } from '@ims-erp/locales';
 import type { Permission } from '@/lib/permissions';
 
@@ -65,4 +66,19 @@ export type SidebarItem = {
 	 * string. The caller resolves the fact from `GET /warehouses/mine`.
 	 */
 	warehousePic?: true;
+	/**
+	 * Hidden from the sidebar for everyone (B-51, rule B51-1: a "coming soon"
+	 * page). Menu only: the route guard still opens the page.
+	 */
+	menuHidden?: true;
+	/**
+	 * Hidden from the sidebar when every organization role of the user (the
+	 * base `member` role aside) is in this list (B-51, rule B51-5: the
+	 * warehouse role picks SO/PO inside its forms).
+	 *
+	 * @remarks
+	 * Menu only: a link from a form still opens the page, and a person who
+	 * also holds another role keeps the entry.
+	 */
+	menuHiddenForOnlyRoles?: readonly ErpRoleName[];
 };

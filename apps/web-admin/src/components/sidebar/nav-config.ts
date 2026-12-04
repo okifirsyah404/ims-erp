@@ -114,6 +114,8 @@ export const navSections: {
 						titleKey: 'item.salesOrders',
 						url: '/sales/orders',
 						permission: 'sales_order.read',
+						// B-51 (B51-5): the warehouse picks the SO inside the delivery-note form.
+						menuHiddenForOnlyRoles: ['warehouse'],
 					},
 					// Same either-or as `GET /delivery-notes` (the leaf had no permission,
 					// so the route guard refused the pages to everyone).
@@ -194,7 +196,8 @@ export const navSections: {
 					{
 						titleKey: 'item.projectBudgets',
 						url: '/finance/project-budgets',
-						permission: 'project.read',
+						// B-51 (B51-2): only roles that may see project costs.
+						permission: ['project.read', 'project.read_cost'],
 					},
 					{
 						titleKey: 'item.fixedAssets',
@@ -374,7 +377,8 @@ export const navSections: {
 					{
 						titleKey: 'item.apiKeys',
 						url: '/subscription/api-keys',
-						permission: 'license.manage_api',
+						// B-51 (B51-6, PM-2): the API keys move to the owner's settings.
+						ownerOnly: true,
 					},
 					{
 						titleKey: 'item.activations',
@@ -522,12 +526,15 @@ export const navSections: {
 						titleKey: 'item.purchaseOrders',
 						url: '/procurement/purchase-orders',
 						permission: 'purchase_order.read',
+						// B-51 (B51-5): the warehouse picks the PO inside the goods-receipt form.
+						menuHiddenForOnlyRoles: ['warehouse'],
 					},
 					// ERP-0165: payment terms, purchase terms and notes reused by POs.
 					{
 						titleKey: 'item.termTemplates',
 						url: '/procurement/term-templates',
-						permission: 'purchase_order.read',
+						// B-51 (B51-4): only for those who write POs.
+						permission: 'purchase_order.create',
 					},
 					// Same grant as `GET /goods-receipts` (ERP-0068: the leaf had none, so
 					// the route guard refused the BPB pages to everyone).
@@ -655,6 +662,8 @@ export const navSections: {
 				url: '/documents/templates',
 				icon: LayoutTemplate,
 				permission: 'document.read',
+				// B-51 (B51-1): still a "coming soon" page; out of the menu until built.
+				menuHidden: true,
 			},
 		],
 	},
@@ -776,14 +785,14 @@ export const navSections: {
 				permission: 'payment_gateway.read',
 			},
 			// The document settings page carries no permission of its own (its
-			// values are edited per group), so it is open to every internal role.
-			// Not `open`: a login with no internal role (an investor or a portal
-			// account reaching web-admin) saw the entry and was refused (ERP-0256).
+			// values are edited per group). It was open to every internal role
+			// (ERP-0256); B-51 keeps it for the owner, the only role that edits it.
 			{
 				titleKey: 'item.documentSettings',
 				url: '/settings/documents',
 				icon: FileText,
-				internalRole: true,
+				// B-51 (B51-3): only the owner edits these settings (company:update).
+				ownerOnly: true,
 			},
 			// ERP-0120: the payday and statutory settings are application-admin
 			// only; B-39: the owner (`payroll.approve`) sets the attendance

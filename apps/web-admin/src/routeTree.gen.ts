@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AuthedRouteImport } from './routes/_authed'
+import { Route as EmployeePortalRouteImport } from './routes/employee-portal'
 import { Route as AuthedIndexRouteImport } from './routes/_authed.index'
 import { Route as AuthedAccountsRouteImport } from './routes/_authed.accounts'
 import { Route as AuthedAdminRouteImport } from './routes/_authed/admin'
@@ -195,6 +196,11 @@ import { Route as AuthedProjectsProjectIdBastBastIdPrintRouteImport } from './ro
 
 const AuthedRoute = AuthedRouteImport.update({
   id: '/_authed',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EmployeePortalRoute = EmployeePortalRouteImport.update({
+  id: '/employee-portal',
+  path: '/employee-portal',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthedIndexRoute = AuthedIndexRouteImport.update({
@@ -1243,6 +1249,7 @@ const AuthedProjectsProjectIdBastBastIdPrintRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof AuthedIndexRoute
+  '/employee-portal': typeof EmployeePortalRoute
   '/accounts': typeof AuthedAccountsRoute
   '/admin': typeof AuthedAdminRouteWithChildren
   '/profiles': typeof AuthedProfilesRoute
@@ -1426,6 +1433,7 @@ export interface FileRoutesByFullPath {
   '/projects/$projectId/bast/$bastId/': typeof AuthedProjectsProjectIdBastBastIdIndexRoute
 }
 export interface FileRoutesByTo {
+  '/employee-portal': typeof EmployeePortalRoute
   '/accounts': typeof AuthedAccountsRoute
   '/admin': typeof AuthedAdminRouteWithChildren
   '/profiles': typeof AuthedProfilesRoute
@@ -1612,6 +1620,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_authed': typeof AuthedRouteWithChildren
+  '/employee-portal': typeof EmployeePortalRoute
   '/_authed/accounts': typeof AuthedAccountsRoute
   '/_authed/admin': typeof AuthedAdminRouteWithChildren
   '/_authed/profiles': typeof AuthedProfilesRoute
@@ -1799,6 +1808,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/employee-portal'
     | '/accounts'
     | '/admin'
     | '/profiles'
@@ -1982,6 +1992,7 @@ export interface FileRouteTypes {
     | '/projects/$projectId/bast/$bastId/'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/employee-portal'
     | '/accounts'
     | '/admin'
     | '/profiles'
@@ -2167,6 +2178,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/_authed'
+    | '/employee-portal'
     | '/_authed/accounts'
     | '/_authed/admin'
     | '/_authed/profiles'
@@ -2353,6 +2365,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   AuthedRoute: typeof AuthedRouteWithChildren
+  EmployeePortalRoute: typeof EmployeePortalRoute
   InviteTokenRoute: typeof InviteTokenRoute
   ForgotPasswordIndexRoute: typeof ForgotPasswordIndexRoute
   LoginIndexRoute: typeof LoginIndexRoute
@@ -2371,6 +2384,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof AuthedRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/employee-portal': {
+      id: '/employee-portal'
+      path: '/employee-portal'
+      fullPath: '/employee-portal'
+      preLoaderRoute: typeof EmployeePortalRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authed/': {
@@ -4088,6 +4108,7 @@ const AuthedRouteWithChildren =
 
 const rootRouteChildren: RootRouteChildren = {
   AuthedRoute: AuthedRouteWithChildren,
+  EmployeePortalRoute: EmployeePortalRoute,
   InviteTokenRoute: InviteTokenRoute,
   ForgotPasswordIndexRoute: ForgotPasswordIndexRoute,
   LoginIndexRoute: LoginIndexRoute,

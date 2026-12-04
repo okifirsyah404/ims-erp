@@ -12,6 +12,45 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-04 - B-51 temporary menu clean-up per role (ERP-0265)
+
+Branch `feat/erp-0265-b51-rapikan-menu` from `main` (`1d88ff39`, PR #279
+merged). Dafrin approved the target menu (Q-B51-1..4 answered as proposed);
+the approval note is carried in this branch because #279 was merged before
+it was pushed.
+
+- `nav-config.ts`: B51-1 Templates `menuHidden`; B51-2 project budgets need
+  `project.read` + `project.read_cost`; B51-3 document settings and B51-6 API
+  keys `ownerOnly`; B51-4 term templates need `purchase_order.create`; B51-5
+  sales orders and purchase orders `menuHiddenForOnlyRoles: ['warehouse']`.
+- `sidebar-item.ts` / `filter-nav.ts` / `main-sidebar.tsx`: the two
+  menu-only rules apply in `filterNav` only (`hiddenInMenu`), not in the
+  route guard, so a form link still opens the page; the sidebar passes the
+  organization roles.
+- B51-7: `lib/employee-portal-only.ts` + `routes/_authed.tsx` send a user whose
+  only roles are technician/freelancer and who has an employee record
+  (`GET /human-resources/me/context` 200) to the new `/employee-portal` page
+  (open the employee portal or sign out). Design change from the plan: the
+  backend login gate is shared with the employee portal (same session,
+  re-checked by `sessionGuard`), so refusing there would lock technicians
+  out of the portal too; the backend keeps enforcing each role's own grants.
+  `VITE_EMPLOYEE_PORTAL_URL` added to `apps/web-admin/.env.example`.
+- Locales `auth.employeePortal.{title,body,open,signOut}` in en + id.
+- Checks: `cd apps/web-admin && bunx tsc -p tsconfig.app.json --noEmit` exit 0
+  (after `bunx vite build` regenerated `routeTree.gen.ts`); `bun run --cwd
+  apps/web-admin test` → 314 pass, 0 fail (new `b51-menu.test.ts` counts the
+  menu per role from `erpRoleGrants` and matches table 2.2b);
+  `bun run --cwd packages/locales test` → 114 pass; `bun run lint` → 7/7
+  tasks successful.
+- Browser UAT `docs/adjustment/5-pengerjaan/uat/B-51.md`: written, **not run
+  yet**; Dafrin tests it manually.
+- `docs/database/` reviewed and unchanged (no table or column change);
+  `role-permission.md` not regenerated (no backend route, guard or grant
+  change).
+
+**Next task:** Dafrin's manual UAT of B-51; then push and PR. B-49 is on hold
+(the way to set the project point is being reconsidered).
+
 ## 2026-12-04 - seeder: Aqim is also the application admin (ERP-0264)
 
 Branch `chore/erp-0264-aqim-app-admin` from `main` (`66353b39`). Dafrin's

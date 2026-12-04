@@ -19,7 +19,31 @@ export type NavContext = {
 	 * link at all.
 	 */
 	isPic: boolean;
+	/**
+	 * Organization roles of the user (comma lists already split), for
+	 * `menuHiddenForOnlyRoles`. Sidebar only; the route guard leaves it out.
+	 */
+	roles?: readonly string[];
 };
+
+/**
+ * Whether a menu-only rule hides an otherwise visible item (B-51).
+ *
+ * @remarks
+ * Applied by {@link filterNav} only, never by the route guard: these items
+ * are tidied out of the sidebar, their pages stay reachable by link.
+ */
+export function hiddenInMenu(item: SidebarItem, ctx: NavContext): boolean {
+	if (item.menuHidden) return true;
+	const only = item.menuHiddenForOnlyRoles;
+	if (!only || ctx.isAppAdmin) return false;
+	const roles = (ctx.roles ?? []).filter((role) => role !== 'member');
+	return roles.length > 0 && roles.every((role) => (only as readonly string[]).includes(role));
+}
+
+function menuVisible(item: SidebarItem, ctx: NavContext): boolean {
+	return leafVisible(item, ctx) && !hiddenInMenu(item, ctx);
+}
 
 /**
  * Whether one leaf item is visible. Deny by default: no `permission`, no
@@ -88,7 +112,8 @@ function leavesOf(item: SidebarItem): SidebarItem[] {
  * @remarks
  * A parent with children stays only while at least one child passes. A parent
  * without children follows the leaf rule. Sections with no visible item are
- * dropped.
+ * dropped. Menu-only rules ({@link hiddenInMenu}) apply here on top of the
+ * leaf rule.
  */
 export function filterNav<S extends { items: SidebarItem[] }>(
 	sections: S[],
@@ -99,10 +124,10 @@ export function filterNav<S extends { items: SidebarItem[] }>(
 			...section,
 			items: section.items.flatMap((item) => {
 				if (item.items) {
-					const children = item.items.filter((child) => leafVisible(child, ctx));
+					const children = item.items.filter((child) => menuVisible(child, ctx));
 					return children.length > 0 ? [{ ...item, items: children }] : [];
 				}
-				return leafVisible(item, ctx) ? [item] : [];
+				return menuVisible(item, ctx) ? [item] : [];
 			}),
 		}))
 		.filter((section) => section.items.length > 0);

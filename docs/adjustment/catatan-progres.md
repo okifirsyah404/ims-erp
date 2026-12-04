@@ -4232,3 +4232,16 @@ Branch `chore/erp-0263-remove-user-guide` dari `main`.
   final sampai dipilih.
 - Bagian 2.2b di `rancangan-menu-dasbor-dan-form.md` sempat rusak tampilannya
   (tiap baris diawali tanda petik terbalik); sudah diperbaiki.
+
+## 2026-12-04 - B-51 rapikan menu dikerjakan (ERP-0265)
+
+- Kode B-51 selesai di branch `feat/erp-0265-b51-rapikan-menu`: aturan B51-1
+  sampai B51-6 di menu web-admin; aturan "sembunyikan dari menu" hanya di
+  menu, halaman tetap terbuka dari tautan di form.
+- **B51-7 dikerjakan di web-admin, bukan di gerbang login backend:** gerbang
+  backend dipakai bersama portal karyawan, jadi menolak Teknisi di sana ikut
+  menutup portal karyawan. Teknisi/Pekerja Lepas yang punya data karyawan
+  diarahkan ke halaman "Gunakan portal karyawan".
+- Cek otomatis lulus; jumlah menu tiap peran dihitung test dan cocok dengan
+  tabel 2.2b. **UAT browser diuji manual oleh Dafrin** (`uat/B-51.md`); push
+  dan PR setelah semua Valid.
