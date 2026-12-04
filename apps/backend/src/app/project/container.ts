@@ -20,6 +20,7 @@ import {
 	PORTAL_PROJECT_SERVICE_TOKEN,
 	SITE_ATTENDANCE_REPOSITORY_TOKEN,
 	SITE_ATTENDANCE_SERVICE_TOKEN,
+	MEAL_ALLOWANCE_SERVICE_TOKEN,
 	WARRANTY_REPOSITORY_TOKEN,
 	WARRANTY_SERVICE_TOKEN,
 	WEBSITE_INQUIRY_SERVICE_TOKEN,
@@ -43,6 +44,7 @@ import { ProjectNumberingService } from './services/project-numbering.service';
 import { ProjectPortalService } from './services/project-portal.service';
 import { ProjectService } from './services/project.service';
 import { PortalProjectService } from './services/portal-project.service';
+import { MealAllowanceService } from './services/meal-allowance.service';
 import { SiteAttendanceService } from './services/site-attendance.service';
 import { SiteAttendanceRepository } from './repositories/site-attendance.repository';
 import { WarrantyService } from './services/warranty.service';
@@ -73,6 +75,7 @@ export function registerProject(container: DependencyContainer): void {
 	container.register(PORTAL_PROJECT_SERVICE_TOKEN, { useClass: PortalProjectService });
 	container.register(SITE_ATTENDANCE_REPOSITORY_TOKEN, { useClass: SiteAttendanceRepository });
 	container.register(SITE_ATTENDANCE_SERVICE_TOKEN, { useClass: SiteAttendanceService });
+	container.register(MEAL_ALLOWANCE_SERVICE_TOKEN, { useClass: MealAllowanceService });
 	container.register(PROJECT_LOOKUP_SERVICE_TOKEN, { useClass: ProjectLookupService });
 	container.register(PROJECT_PORTAL_SERVICE_TOKEN, { useClass: ProjectPortalService });
 	container.register(HANDOVER_REPOSITORY_TOKEN, { useClass: HandoverRepository });

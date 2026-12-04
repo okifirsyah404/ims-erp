@@ -123,9 +123,12 @@ describe('SiteAttendanceService check-in', () => {
 			longitude: 106.8,
 			accuracyMeters: 8,
 			note: null,
+			mealZone: 'out_of_town',
 			selfie: selfie(),
 		});
 		expect(view.status).toBe('verified');
+		// B-48 (BP-2): the zone the employee picked is stored on the row.
+		expect(created()?.mealZone).toBe('out_of_town');
 		expect(view.distance).toBe(12);
 		expect(view.radius).toBe(100);
 		expect(view.selfieUrl).toBe('https://signed/selfie.jpg');
@@ -142,6 +145,7 @@ describe('SiteAttendanceService check-in', () => {
 				longitude: 106.9,
 				accuracyMeters: null,
 				note: null,
+				mealZone: 'in_town',
 				selfie: selfie(),
 			})
 			.catch((e: unknown) => e);
@@ -154,13 +158,13 @@ describe('SiteAttendanceService check-in', () => {
 
 	test('the PIC is notified, but never a check-in by the PIC themself', async () => {
 		const first = service();
-		await first.instance.checkIn(actor, { projectId: 'proj-1', latitude: -6.2, longitude: 106.8, accuracyMeters: null, note: null, selfie: selfie() });
+		await first.instance.checkIn(actor, { projectId: 'proj-1', latitude: -6.2, longitude: 106.8, accuracyMeters: null, note: null, mealZone: 'in_town', selfie: selfie() });
 		expect(first.notified()).toHaveLength(1);
 
 		const own = service();
 		await own.instance.checkIn(
 			{ ...actor, userId: 'pic-1' },
-			{ projectId: 'proj-1', latitude: -6.2, longitude: 106.8, accuracyMeters: null, note: null, selfie: selfie() },
+			{ projectId: 'proj-1', latitude: -6.2, longitude: 106.8, accuracyMeters: null, note: null, mealZone: 'in_town', selfie: selfie() },
 		);
 		expect(own.notified()).toHaveLength(0);
 	});
@@ -168,14 +172,14 @@ describe('SiteAttendanceService check-in', () => {
 	test('a second check-in on the same project and day is refused', async () => {
 		const { instance } = service({ existing: row() });
 		await expect(
-			instance.checkIn(actor, { projectId: 'proj-1', latitude: -6.2, longitude: 106.8, accuracyMeters: null, note: null, selfie: selfie() }),
+			instance.checkIn(actor, { projectId: 'proj-1', latitude: -6.2, longitude: 106.8, accuracyMeters: null, note: null, mealZone: 'in_town', selfie: selfie() }),
 		).rejects.toBeInstanceOf(SiteAttendanceStateError);
 	});
 
 	test('a project without site coordinates cannot be measured', async () => {
 		const { instance } = service({ measured: null });
 		await expect(
-			instance.checkIn(actor, { projectId: 'proj-1', latitude: -6.2, longitude: 106.8, accuracyMeters: null, note: null, selfie: selfie() }),
+			instance.checkIn(actor, { projectId: 'proj-1', latitude: -6.2, longitude: 106.8, accuracyMeters: null, note: null, mealZone: 'in_town', selfie: selfie() }),
 		).rejects.toBeInstanceOf(ProjectSiteCoordinatesError);
 	});
 
@@ -188,6 +192,7 @@ describe('SiteAttendanceService check-in', () => {
 				longitude: 106.8,
 				accuracyMeters: null,
 				note: null,
+				mealZone: 'in_town',
 				selfie: undefined as unknown as File,
 			}),
 		).rejects.toBeInstanceOf(SiteSelfieError);
@@ -202,6 +207,7 @@ describe('SiteAttendanceService check-in', () => {
 				longitude: 106.8,
 				accuracyMeters: null,
 				note: null,
+				mealZone: 'in_town',
 				selfie: new File([new Uint8Array([0x25, 0x50, 0x44, 0x46])], 'x.pdf', { type: 'application/pdf' }),
 			}),
 		).rejects.toBeInstanceOf(SiteSelfieError);
@@ -210,7 +216,7 @@ describe('SiteAttendanceService check-in', () => {
 	test('an uninvolved project is not found', async () => {
 		const { instance } = service({ involved: false });
 		await expect(
-			instance.checkIn(actor, { projectId: 'proj-1', latitude: -6.2, longitude: 106.8, accuracyMeters: null, note: null, selfie: selfie() }),
+			instance.checkIn(actor, { projectId: 'proj-1', latitude: -6.2, longitude: 106.8, accuracyMeters: null, note: null, mealZone: 'in_town', selfie: selfie() }),
 		).rejects.toBeInstanceOf(ProjectNotFoundError);
 	});
 });

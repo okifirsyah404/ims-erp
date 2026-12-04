@@ -30,6 +30,7 @@ import type { ProjectNumberingService } from '../services/project-numbering.serv
 import type { ProjectPortalService } from '../services/project-portal.service';
 import type { ProjectService } from '../services/project.service';
 import type { PortalProjectService } from '../services/portal-project.service';
+import type { MealAllowanceService } from '../services/meal-allowance.service';
 import type { SiteAttendanceService } from '../services/site-attendance.service';
 import type { WarrantyService } from '../services/warranty.service';
 import type { WebsiteInquiryService } from '../services/website-inquiry.service';
@@ -56,6 +57,8 @@ export const PORTAL_PROJECT_SERVICE_TOKEN: InjectionToken<PortalProjectService> 
 /** Field attendance at project sites (Phase B): PostGIS radius check, selfie. */
 export const SITE_ATTENDANCE_REPOSITORY_TOKEN: InjectionToken<ISiteAttendanceRepository> = Symbol('SITE_ATTENDANCE_REPOSITORY');
 export const SITE_ATTENDANCE_SERVICE_TOKEN: InjectionToken<SiteAttendanceService> = Symbol('SITE_ATTENDANCE_SERVICE');
+/** B-48 (BP-2): daily meal allowance from verified site visits. */
+export const MEAL_ALLOWANCE_SERVICE_TOKEN: InjectionToken<MealAllowanceService> = Symbol('MEAL_ALLOWANCE_SERVICE');
 /** Projects contract for Sale: "does this order still have a live project?". */
 export const PROJECT_LOOKUP_SERVICE_TOKEN: InjectionToken<ProjectLookupService> = Symbol(
 	'PROJECT_LOOKUP_SERVICE_TOKEN',

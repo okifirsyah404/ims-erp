@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { SITE_ATTENDANCE_STATUSES } from '@drizzle/schemas/project.schema';
+import { MEAL_ZONES, SITE_ATTENDANCE_STATUSES } from '@drizzle/schemas/project.schema';
 
 /**
  * Request schemas of the employee portal's project routes.
@@ -65,6 +65,8 @@ export const siteCheckInSchema = z.object({
 	longitude,
 	accuracyMeters: accuracy,
 	note: optionalText(500, 'Short note'),
+	/** B-48 (BP-2): the employee picks the meal-allowance zone of the day. */
+	mealZone: z.enum(MEAL_ZONES).describe('In town or out of town, for the daily meal allowance (Settings -> Travel)'),
 	/** Mandatory proof of presence; the GPS claim is worthless without it. */
 	selfie: z.instanceof(File).describe('Mandatory selfie: JPG, PNG or WebP, at most 5 MB (type is detected from the content)'),
 });
@@ -81,7 +83,13 @@ export const siteCheckOutSchema = z.object({
 
 export const siteAttendanceIdParamSchema = z.object({ id: z.uuid().describe('Site visit (attendance) id') });
 
+/** B-48: the corrected zone of one verified visit (PIC / owner). */
+export const siteVisitMealZoneSchema = z.object({
+	mealZone: z.enum(MEAL_ZONES).describe('In town or out of town'),
+});
+
 export type TSiteAttendanceListQuery = z.output<typeof siteAttendanceListQuerySchema>;
 export type TSiteCheckInBody = z.output<typeof siteCheckInSchema>;
 export type TSiteCheckOutBody = z.output<typeof siteCheckOutSchema>;
 export type TSiteAttendanceAdminListQuery = z.output<typeof siteAttendanceAdminListQuerySchema>;
+export type TSiteVisitMealZoneBody = z.output<typeof siteVisitMealZoneSchema>;

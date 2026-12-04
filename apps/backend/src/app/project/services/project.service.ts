@@ -34,7 +34,8 @@ import type { TTx } from '@drizzle/types';
 import { inTransaction, type ITransactionRunner, TRANSACTION_RUNNER_TOKEN } from '@providers/database/transaction-runner';
 import { POSTING_SERVICE_TOKEN } from '@app/finance/constants/di';
 import type { PostingService } from '@app/finance/services/posting.service';
-import { PROJECT_REPOSITORY_TOKEN } from '../constants/di';
+import { MEAL_ALLOWANCE_SERVICE_TOKEN, PROJECT_REPOSITORY_TOKEN } from '../constants/di';
+import { computeMealAllowance, type MealAllowanceService, type TMealAllowance } from './meal-allowance.service';
 import type {
 	TCostBodyRequest,
 	TCreateProjectRequest,
@@ -105,6 +106,8 @@ export type TCosts = {
 	byCategory: { category: TCostSelect['category']; total: number }[];
 	/** B-48: valid manual entries per person; `employee` is `null` for project-wide costs. */
 	byPerson: { employee: { id: string; code: string; name: string } | null; total: number }[];
+	/** B-48 (BP-2): daily meal allowance from verified site visits; display only, not in `total`. */
+	mealAllowance: TMealAllowance;
 };
 
 export type TProjectDetail = TProjectView & {
@@ -184,6 +187,9 @@ export class ProjectService {
 		/** B-35: the assignee hears about a new task and its due date. */
 		@inject(EXPORTED_NOTIFICATION_SERVICE_TOKEN)
 		private readonly notifications?: Pick<ExportedNotificationService, 'notify'>,
+		/** B-48 (BP-2): the daily meal allowance shown with the costs. */
+		@inject(MEAL_ALLOWANCE_SERVICE_TOKEN)
+		private readonly mealAllowance?: Pick<MealAllowanceService, 'forProject'>,
 	) {}
 
 	// Visibility -------------------------------------------------------------
@@ -351,11 +357,11 @@ export class ProjectService {
 			})),
 			evidenceComplete: { testing: has('testing'), training: has('training'), bast: has('bast') },
 			canClose: project.status === 'active' && REQUIRED_EVIDENCE.every(has),
-			costs: costs && materials ? await this.costSummary(project, costs, materials) : null,
+			costs: costs && materials ? await this.costSummary(ctx.organizationId, project, costs, materials) : null,
 		};
 	}
 
-	private async costSummary(project: TProjectSelect, costs: TCostSelect[], materials: TCosts['materials']): Promise<TCosts> {
+	private async costSummary(organizationId: string, project: TProjectSelect, costs: TCostSelect[], materials: TCosts['materials']): Promise<TCosts> {
 		const valid = costs.filter((cost) => !cost.voidedAt);
 		const directTotal = valid.reduce((sum, cost) => sum + cost.amount, 0);
 		const materialTotal = materials.reduce((sum, note) => sum + note.value, 0);
@@ -372,7 +378,11 @@ export class ProjectService {
 			for (const cost of valid) totals.set(key(cost), (totals.get(key(cost)) ?? 0) + cost.amount);
 			return [...totals.entries()].sort((a, b) => b[1] - a[1]);
 		};
+		const mealAllowance = this.mealAllowance
+			? await this.mealAllowance.forProject(organizationId, project.id)
+			: computeMealAllowance([], { inTown: null, outOfTown: null }, new Map());
 		return {
+			mealAllowance,
 			byCategory: sumBy((cost) => cost.category).map(([category, total]) => ({ category, total })),
 			byPerson: sumBy((cost) => cost.employeeId).map(([employeeId, total]) => ({ employee: personOf(employeeId), total })),
 			entries: costs.map((cost) => ({

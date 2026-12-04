@@ -5224,6 +5224,7 @@ Table project.site_attendances {
   selfie_key text [not null, note: "Object-storage key of the mandatory check-in selfie."]
   selfie_content_type varchar(100) [not null]
   note varchar(500)
+  meal_zone text [note: "B-48 (BP-2): in_town or out_of_town, chosen by the employee at check-in and correctable by the project PIC or the owner; NULL = not marked (rows from before B-48 stage 2), not counted for the daily meal allowance."]
   created_at bigint [not null]
   updated_at bigint [not null]
   deleted_at bigint
@@ -5239,6 +5240,7 @@ Table project.site_attendances {
     `distance_meters >= 0 AND radius_meters > 0`
     `check_out_at IS NULL OR check_out_at >= check_in_at`
     `latitude BETWEEN -90 AND 90 AND longitude BETWEEN -180 AND 180`
+    `meal_zone IS NULL OR meal_zone IN ('in_town', 'out_of_town')`
   }
 }
 

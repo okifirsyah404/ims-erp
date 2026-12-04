@@ -114,6 +114,18 @@ export type TProjectCost = {
 
 export type TCostSourceType = 'expense_settlement' | 'expense_claim';
 
+/** B-48 (BP-2): picked by the employee at check-in; `null` = not marked. */
+export const MEAL_ZONES = ['in_town', 'out_of_town'] as const;
+export type TMealZone = (typeof MEAL_ZONES)[number];
+
+/** B-48 (BP-2): daily meal allowance from verified site visits (display only, not in `total`). */
+export type TMealAllowance = {
+	rates: { inTown: number | null; outOfTown: number | null };
+	total: number;
+	byPerson: { employee: TCostPerson; inTownDays: number; outOfTownDays: number; unmarkedDays: number; amount: number }[];
+	days: { attendanceId: string; employee: TCostPerson; businessDate: string; mealZone: TMealZone | null }[];
+};
+
 export type TProjectCosts = {
 	entries: TProjectCost[];
 	directTotal: number;
@@ -124,6 +136,7 @@ export type TProjectCosts = {
 	/** B-48: valid entries per category and per person, largest first. */
 	byCategory: { category: TCostCategory; total: number }[];
 	byPerson: { employee: TCostPerson | null; total: number }[];
+	mealAllowance: TMealAllowance;
 };
 
 export type TProjectDetail = TProject & {
@@ -204,6 +217,7 @@ export type TSiteVisit = {
 	status: 'verified' | 'out_of_range';
 	selfieUrl: string;
 	note: string | null;
+	mealZone: TMealZone | null;
 	employeeName: string | null;
 	employeeCode: string | null;
 	projectCode: string | null;
@@ -346,4 +360,7 @@ export function addCost(
 	return send<TProjectCost>(`/projects/${id}/costs`, 'POST', body);
 }
 
+/** B-48: the owner / a project manager corrects the meal zone of a check-in day. */
+export const setVisitMealZone = (id: string, attendanceId: string, mealZone: TMealZone) =>
+	send<unknown>(`/projects/${id}/site-attendance/${attendanceId}/meal-zone`, 'PATCH', { mealZone });
 export const voidCost = (id: string, costId: string, reason: string) => send<TProjectCost>(`/projects/${id}/costs/${costId}/void`, 'POST', { reason });

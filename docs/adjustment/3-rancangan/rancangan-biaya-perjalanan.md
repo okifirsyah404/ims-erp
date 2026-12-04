@@ -66,4 +66,5 @@ sequenceDiagram
 | Wilayah | Kasbon/klaim/pembayaran: Oki (M09); kategori biaya proyek dan uang makan dari check-in: Dafrin (M07/M08); layar portal: Oki; pengaturan: bersama |
 | Skema | Kategori `meal` dan `travel_ticket` di `project.cost_categories` (CHECK sekarang: material, transport, accommodation, subcontract, other); rincian transport (bensin/tol/parkir); pengaturan uang makan dan batas; dicek ke `docs.dbml` |
 | Klaim karyawan di portal | Mengangkat KF-K10 (sebelumnya "Tambahan", daftar tunggu) menjadi bagian keputusan ini |
-| Freelance | Uang makan harian berlaku juga untuk freelance kecuali tarif harian sudah termasuk makan (ditentukan per orang saat desain) |
+| Freelance | Uang makan harian berlaku juga untuk freelance kecuali tarif harian sudah termasuk makan (ditentukan per orang saat desain). **03/12 (B-48 tahap 2):** semua dihitung dulu; pengecualian per orang ditunda |
+| Uang makan (B-48 tahap 2, 03/12) | Dalam/luar kota **dipilih per hari** oleh teknisi saat check-in (wajib), dikoreksi Pemilik/PM (`project:assign`) di web-admin; check-in lama belum ditandai = tidak dihitung; **hanya hitungan tampilan** di detail proyek (hari sah × nominal, tanpa jurnal, di luar total biaya); dua proyek di hari yang sama = dua kali uang makan |

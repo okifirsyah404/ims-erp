@@ -12,6 +12,116 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-04 - seeder: Aqim is also the application admin (ERP-0264)
+
+Branch `chore/erp-0264-aqim-app-admin` from `main` (`66353b39`). Dafrin's
+decision: the seeded owner account `aqim_seed` also carries the application
+(global) role `admin`, as `rancangan-data-seeder.md` section 3 already says
+("Pemilik, SDM, admin aplikasi"). Until now only the `admin` account from the
+auth seeder held it.
+
+- `organization-members.seeder.ts`: `TPersonSeedEntry.appRole` (optional,
+  `GLOBAL_ADMIN_ROLE`), set for Aqim. `upsertSeedMember` writes it on
+  `user.role` when the account does not hold it yet, for new and reused
+  accounts alike (direct write like the auth seeder: `admin()` role changes
+  need an acting admin session). Organization roles unchanged.
+- `test/unit/member-seed-config.test.ts`: person roles exist in the catalog;
+  only Aqim carries an application role, and it is `admin`.
+- Checks: `bun test test/unit/member-seed-config.test.ts` → 6 pass;
+  `bun test` (backend) → 2270 pass, 0 fail; `bunx tsc --noEmit` exit 0;
+  `bunx oxlint` exit 0 (warnings only, none in the changed files).
+- Seed proof on a throwaway database `ims_erp_tmp_erp0264` with its own Redis
+  (:16390, because the seeder runs `flushall()`): `bun run drizzle:migrate`
+  exit 0, `bun run drizzle:seed` twice exit 0; first run logs "Application
+  role set on seed account" for `aqim`, second run only "already exists" /
+  "already a member"; result `aqim_seed|admin|member,owner,hr`. Database
+  dropped and Redis stopped afterwards.
+- Dev database: `aqim_seed` set to `admin` by hand (same value). Sign-in as
+  `aqim_seed` → session role `admin`, `GET /api/auth/admin/list-users` 200;
+  `bella_seed` → role `user`, 403. UAT
+  `docs/adjustment/5-pengerjaan/uat/ERP-0264.md` 4/4 Valid.
+- `docs/database/` reviewed and unchanged (no table or column change);
+  `role-permission.md` not regenerated (no route, guard or grant change).
+
+**Next task:** merge this PR; then the work order of B-51 (PR #279).
+
+## 2026-12-04 - user guide site removed (ERP-0263)
+
+Branch `chore/erp-0263-remove-user-guide` from `main` (`d2e8590d`). Dafrin's
+decision: delete the whole `apps/user-guide` site (Astro + Starlight, books
+NM-8a to NM-8f, ERP-0247..0253); its content stays in the git history. PR #276
+(NM-8g, ERP-0262, more chapters for that site) is closed unmerged.
+
+- Removed `apps/user-guide/` and the root `dev:guide` script; `bun install`
+  → "Removed: 1", `bun.lock` no longer lists `@ims-erp/user-guide` or its
+  Starlight/Astro check dependencies.
+- Docs: `runbook.md` (`dev:guide` row marked removed), `docs/user-guide/README.md`,
+  `docs/adjustment/README.md` step 12, `rancangan-serah-terima.md` NM-8,
+  `peta-kode-dafrin.md` (summary + note above NM-8a). Historical entries and
+  the NM-8a..8f UAT files are left as written. How the step-12 guides are
+  delivered is open again. `docs/database/` reviewed and unchanged.
+- Checks: `bun run lint` → 7/7 tasks, 0 errors; `bunx turbo run dev --dry=json`
+  lists 11 packages, none of them `@ims-erp/user-guide`.
+
+**Next task:** merge #275 (ERP-0261) and this PR; then B-49.
+
+## 2026-12-03 - B-48 stage 2: daily meal allowance from site check-ins (ERP-0261)
+
+Branch `feat/erp-0261-b48-uang-makan` from `main` (`d2e8590d`). B-48 UAT
+step 3 was waiting for M09-19 (merged in #255). Gate 1: `docs.dbml`
+`project.site_attendances` and `finance.travel_settings` read; the rates
+come through `ExportedFinanceService.travelMealAllowance` (repository-only
+facade, no DI cycle); no new cross-module reference. Gate 2 (manual grill,
+Dafrin's answers): the zone is picked **per day by the employee at check-in**
+(required) and corrected by `project:assign` holders (owner, project
+manager); rows from before the column are unmarked and **not counted**; the
+allowance is **display only** (no cost row, no journal, outside the cost
+total); freelancers count; **two projects on one day = two allowances**.
+
+- Schema: `project.site_attendances.meal_zone` text, nullable, CHECK
+  `in_town`/`out_of_town` (`docs.dbml` first). Migration
+  `20261203153209_erp0261_site_attendance_meal_zone` (one ADD COLUMN, one
+  ADD CONSTRAINT, inspected). `bun docs/database/gen-logical-references.ts`
+  → 246 refs; `bun docs/database/validate-dbml.ts` → OK.
+  `cd apps/backend && bun run drizzle:migrate` on the local dev database →
+  "migrations applied successfully" (also the six main migrations
+  erp0248..erp0259 earlier this session).
+- Backend: `MealAllowanceService` (`computeMealAllowance`: verified visits
+  per person × rate via `times()`, unset rate = 0), `costs.mealAllowance` in
+  `GET /projects/:id` (only with `project:read_cost`), check-in requires
+  `mealZone`, `PATCH /projects/:id/site-attendance/:childId/meal-zone`
+  (`project:read_cost` + `project:assign`; a visit of another project,
+  `out_of_range` or removed → 404). OpenAPI schemas
+  `ProjectMealAllowance`, `ProjectSiteVisit`. `role-permission.md`
+  regenerated (945 routes).
+- Web: employee portal check-in has a required "Lokasi kerja hari ini"
+  select and the visit list shows the zone; web-admin project detail has a
+  "Uang makan harian" card (rates, per person in/out/unmarked days and
+  amount, total, per-day zone select for `project.assign`); HR site visits
+  show the zone. Locale keys en/id in `employee` and `projects`.
+- Seeder: `freelance-demo` writes out_of_town on its 3 check-ins;
+  `meal-zone-demo` backfills them on an already-seeded database. Run alone
+  twice (the full seed flushes the shared dev Redis): updated 3, then 0.
+- Checks: backend `bunx tsc --noEmit` exit 0, `bun test` 2268 pass / 0 fail
+  (new `meal-allowance.service.test.ts` 9 tests; `dashboard-aggregates`
+  registers the new token); web-admin `bunx tsc -p tsconfig.app.json
+  --noEmit` exit 0; web-employee same exit 0; `packages/locales` `bun
+  test` 114 pass / 0 fail; `bunx oxlint` on the changed files 0 errors (one
+  pre-existing unused-import warning in `database/seeders/index.ts`).
+- Browser UAT `uat/B-48.md` step 3 Valid (Playwright Chromium against the
+  dev servers, `turbo run dev` without web-investor): owner card Rp 300.000
+  for 3 out-of-town days at Rp 100.000, correction toast and recount, project
+  manager can correct, finance read-only (`PATCH` 403), employee portal
+  check-in disabled until the zone is picked then recorded as out of town,
+  card recount Rp 450.000, HR site visit shows the zone, API without
+  `mealZone` 400 and wrong project 404. The dev database had no travel
+  settings (never seeded after M09-19): `seedTravelExpenseDemo` run alone
+  twice (settings 1, limits 3, claims 1; then 0).
+
+**Next task:** merge ERP-0261; then the user guide (draft-only "Uji coba
+lokal" page and the stable chapters of "Alur lengkap", decided 2026-12-03),
+then B-49 (project location from a Google Maps link, radius per project).
+
 ## 2026-12-03 - docs.dbml re-synced with apps/backend/drizzle/schemas
 
 Documentation-only change (`docs/database/docs.dbml`); no code, migration or

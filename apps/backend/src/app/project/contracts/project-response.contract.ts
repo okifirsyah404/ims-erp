@@ -5,6 +5,7 @@ import {
 	COST_PAYMENT_SOURCES,
 	COST_SOURCE_TYPES,
 	EVIDENCE_KINDS,
+	MEAL_ZONES,
 	PROJECT_STAGES,
 	PROJECT_STATUSES,
 	SITE_ATTENDANCE_STATUSES,
@@ -176,6 +177,45 @@ export const projectCostViewSchema = z
 	.describe('A direct cost with its receipt link and employee')
 	.meta({ id: 'ProjectCostView' });
 
+/**
+ * B-48 (BP-2): the daily meal allowance of a project, computed on read from
+ * its verified site visits and the Settings -> Travel rates. Not a recorded
+ * cost: it is not part of `total` and posts nothing.
+ */
+export const projectMealAllowanceSchema = z
+	.object({
+		rates: z
+			.object({
+				inTown: docMoney('Daily allowance in town').nullable(),
+				outOfTown: docMoney('Daily allowance out of town').nullable(),
+			})
+			.describe('Settings -> Travel; null = not set (counts as 0)'),
+		total: docMoney('Sum of every person amount'),
+		byPerson: z
+			.array(
+				z.object({
+					employee: personRef,
+					inTownDays: z.number().int(),
+					outOfTownDays: z.number().int(),
+					unmarkedDays: z.number().int().describe('Verified visits without a zone: not counted until marked'),
+					amount: docMoney('inTownDays x inTown + outOfTownDays x outOfTown'),
+				}),
+			)
+			.describe('Per person, largest amount first'),
+		days: z
+			.array(
+				z.object({
+					attendanceId: docId('Site visit id (the meal-zone correction target)'),
+					employee: personRef,
+					businessDate: docDate(),
+					mealZone: z.enum(MEAL_ZONES).nullable(),
+				}),
+			)
+			.describe('Every verified visit of the project, newest first'),
+	})
+	.describe('Daily meal allowance from verified site visits (display only)')
+	.meta({ id: 'ProjectMealAllowance' });
+
 /** The cost summary of a project detail (only with `project:read_cost`). */
 export const projectCostsSchema = z
 	.object({
@@ -198,6 +238,7 @@ export const projectCostsSchema = z
 		byPerson: z
 			.array(z.object({ employee: personRef.nullable().describe('null = project-wide costs'), total: docMoney() }))
 			.describe('Valid manual entries per person, largest first'),
+		mealAllowance: projectMealAllowanceSchema,
 	})
 	.describe('Cost summary of a project')
 	.meta({ id: 'ProjectCosts' });
@@ -339,6 +380,10 @@ const siteVisitShape = {
 	selfieKey: z.string().describe('Object-storage key of the selfie (internal; use `selfieUrl`)'),
 	selfieContentType: z.string(),
 	note: z.string().nullable(),
+	mealZone: z
+		.enum(MEAL_ZONES)
+		.nullable()
+		.describe('B-48: in town or out of town for the daily meal allowance; null = not marked (not counted)'),
 	createdAt: docTimestamp(),
 	updatedAt: docTimestamp(),
 	deletedAt: docTimestamp().nullable(),
@@ -346,6 +391,12 @@ const siteVisitShape = {
 	distance: z.number().describe('`distanceMeters` as a number'),
 	radius: z.number().describe('`radiusMeters`'),
 };
+
+/** `data` of the meal-zone correction (B-48): the stored visit row. */
+export const projectSiteVisitSchema = z
+	.object((({ selfieUrl: _url, distance: _distance, radius: _radius, ...row }) => row)(siteVisitShape))
+	.describe('A site visit row')
+	.meta({ id: 'ProjectSiteVisit' });
 
 /** `data` of the admin list: a visit with the person and project. */
 export const projectSiteVisitAdminSchema = z

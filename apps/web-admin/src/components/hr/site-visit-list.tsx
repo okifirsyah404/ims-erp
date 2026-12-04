@@ -24,7 +24,7 @@ function jakartaTime(value: string, language: string): string {
  * embedded in the page is a planned follow-up.
  */
 export function SiteVisitList({ visits }: { visits: TSiteVisit[] }) {
-	const { t, i18n } = useTranslation(['hr', 'common']);
+	const { t, i18n } = useTranslation(['hr', 'projects', 'common']);
 	return (
 		<Table>
 			<TableHeader>
@@ -65,6 +65,14 @@ export function SiteVisitList({ visits }: { visits: TSiteVisit[] }) {
 							>
 								{t(`hr:siteVisits.status.${visit.status}`)}
 							</Badge>
+							{/* B-48 (BP-2): the meal-allowance zone the employee picked. */}
+							<div className='text-muted-foreground text-xs'>
+								{visit.mealZone === 'in_town'
+									? t('projects:meal.zoneInTown')
+									: visit.mealZone === 'out_of_town'
+										? t('projects:meal.zoneOutOfTown')
+										: t('projects:meal.zoneNone')}
+							</div>
 						</TableCell>
 						<TableCell>
 							<a href={visit.selfieUrl} target='_blank' rel='noreferrer' title={t('hr:siteVisits.selfieOpen')}>

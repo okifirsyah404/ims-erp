@@ -7,11 +7,10 @@ and operator guides (n8n, WhatsApp) are in [`../integrations/`](../integrations/
 |---|---|
 | [`finance-accounting-guide.md`](finance-accounting-guide.md) | Finance and tax menus for accountants (Bahasa Indonesia, 2026-11-27) |
 
-The per-role guides now live in the documentation site
-[`apps/user-guide`](../../apps/user-guide) (Astro + Starlight, Indonesian):
-`bun run dev:guide` serves it on http://localhost:4323. It starts with the
-skeleton of all books and book 0 "Mulai di sini" (NM-8a, ERP-0247); the
-finance guide above moves there with its book.
+The documentation site `apps/user-guide` (Astro + Starlight, books NM-8a
+to NM-8f) was removed on 2026-12-04 by Dafrin's decision (ERP-0263); its
+content is in the git history (last on `main` at `d2e8590d`). How the
+per-role guides are delivered for step 12 (NM-8) is open again.
 
 The per-module and end-to-end guides are written in step 12 of
 [`docs/adjustment/README.md`](../adjustment/README.md) (NM-8) and are added here.

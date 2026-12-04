@@ -1,6 +1,13 @@
 import { DRIZZLE_TOKEN } from '@di/provider';
 import { pointSql } from '@drizzle/datatypes/geo';
-import { addresses, projectSettings, projects, siteAttendances, type TSiteAttendanceSelect } from '@drizzle/schemas/project.schema';
+import {
+	addresses,
+	type MealZone,
+	projectSettings,
+	projects,
+	siteAttendances,
+	type TSiteAttendanceSelect,
+} from '@drizzle/schemas/project.schema';
 import type { TPaginationResult } from '@ims-erp/common';
 import { and, asc, count, desc, eq, gte, inArray, isNotNull, isNull, lte, sql } from 'drizzle-orm';
 import type { BunSQLDatabase } from 'drizzle-orm/bun-sql/postgres';
@@ -55,6 +62,34 @@ export class SiteAttendanceRepository implements ISiteAttendanceRepository {
 				),
 			)
 			.orderBy(asc(siteAttendances.businessDate));
+	}
+
+	async mealDays(projectId: string) {
+		return this.database
+			.select({
+				id: siteAttendances.id,
+				employeeId: siteAttendances.employeeId,
+				businessDate: siteAttendances.businessDate,
+				mealZone: siteAttendances.mealZone,
+			})
+			.from(siteAttendances)
+			.where(
+				and(
+					eq(siteAttendances.projectId, projectId),
+					eq(siteAttendances.status, 'verified'),
+					isNull(siteAttendances.deletedAt),
+				),
+			)
+			.orderBy(desc(siteAttendances.businessDate), asc(siteAttendances.checkInAt));
+	}
+
+	async setMealZone(id: string, mealZone: MealZone): Promise<TSiteAttendanceSelect | null> {
+		const [row] = await this.database
+			.update(siteAttendances)
+			.set({ mealZone, updatedAt: new Date() })
+			.where(and(eq(siteAttendances.id, id), isNull(siteAttendances.deletedAt)))
+			.returning();
+		return row ?? null;
 	}
 
 	async findSitePoint(projectId: string): Promise<TSitePoint | null> {

@@ -6,7 +6,7 @@ import { Plus } from 'lucide-react';
 import { Badge } from '@ims-erp/ui/components/badge';
 import { Button } from '@ims-erp/ui/components/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@ims-erp/ui/components/card';
-import { Field, FieldGroup, FieldLabel } from '@ims-erp/ui/components/field';
+import { Field, FieldDescription, FieldGroup, FieldLabel } from '@ims-erp/ui/components/field';
 import { Input } from '@ims-erp/ui/components/input';
 import {
 	Select,
@@ -36,6 +36,7 @@ import {
 	checkInToSite,
 	checkOutOfSite,
 	EVIDENCE_KINDS,
+	MEAL_ZONES,
 	myProjectQueryOptions,
 	mySiteAttendanceQueryOptions,
 	PROJECT_TASK_STATUSES,
@@ -43,6 +44,7 @@ import {
 	removeProjectTask,
 	setProjectTaskStatus,
 	type TEvidenceKind,
+	type TMealZone,
 	type TPosition,
 	type TProjectTask,
 	type TProjectTaskStatus,
@@ -89,6 +91,13 @@ export function ProjectDetailPage() {
 	const [position, setPosition] = useState<TPosition | null>(null);
 	const [selfie, setSelfie] = useState<File | null>(null);
 	const [visitNote, setVisitNote] = useState('');
+	const [mealZone, setMealZone] = useState<TMealZone | ''>('');
+	const mealZoneLabel = (zone: TMealZone | null) =>
+		zone === 'in_town'
+			? t('projects.mealZoneInTown')
+			: zone === 'out_of_town'
+				? t('projects.mealZoneOutOfTown')
+				: t('projects.mealZoneNone');
 
 	const removeTask = useMutation({
 		mutationFn: (taskId: string) => removeProjectTask(projectId, taskId),
@@ -121,12 +130,14 @@ export function ProjectDetailPage() {
 		mutationFn: () => {
 			if (!position) throw new Error(t('projects.locationRequired'));
 			if (!selfie) throw new Error(t('projects.selfieRequired'));
+			if (!mealZone) throw new Error(t('projects.mealZoneRequired'));
 			return checkInToSite({
 				projectId,
 				latitude: position.latitude,
 				longitude: position.longitude,
 				accuracyMeters: position.accuracyMeters,
 				note: visitNote || null,
+				mealZone,
 				selfie,
 			});
 		},
@@ -134,6 +145,7 @@ export function ProjectDetailPage() {
 			toast.success(t('projects.checkInSuccess'));
 			setSelfie(null);
 			setVisitNote('');
+			setMealZone('');
 			await refresh();
 		},
 		onError: (error) => toast.error(error instanceof Error ? error.message : ''),
@@ -384,10 +396,26 @@ export function ProjectDetailPage() {
 							</div>
 							<SelfieCapture onCapture={setSelfie} />
 							<Field>
+								<FieldLabel htmlFor='meal-zone'>{t('projects.mealZone')}</FieldLabel>
+								<Select value={mealZone} onValueChange={(value) => setMealZone(value as TMealZone)}>
+									<SelectTrigger id='meal-zone' className='w-full'>
+										<SelectValue placeholder={t('projects.mealZonePlaceholder')} />
+									</SelectTrigger>
+									<SelectContent>
+										{MEAL_ZONES.map((zone) => (
+											<SelectItem key={zone} value={zone}>
+												{mealZoneLabel(zone)}
+											</SelectItem>
+										))}
+									</SelectContent>
+								</Select>
+								<FieldDescription>{t('projects.mealZoneHelp')}</FieldDescription>
+							</Field>
+							<Field>
 								<FieldLabel>{t('projects.note')}</FieldLabel>
 								<Input value={visitNote} onChange={(event) => setVisitNote(event.target.value)} />
 							</Field>
-							<Button onClick={() => checkIn.mutate()} disabled={!position || !selfie || checkIn.isPending}>
+							<Button onClick={() => checkIn.mutate()} disabled={!position || !selfie || !mealZone || checkIn.isPending}>
 								{t('projects.checkIn')}
 							</Button>
 						</CardContent>
@@ -415,6 +443,8 @@ export function ProjectDetailPage() {
 										<TableCell>
 											{visit.businessDate}
 											{visit.checkOutAt ? '' : ` · ${t('projects.openVisit')}`}
+											<br />
+											<span className='text-xs text-muted-foreground'>{mealZoneLabel(visit.mealZone)}</span>
 										</TableCell>
 										<TableCell>
 											{t('projects.distance', { distance: visit.distance.toFixed(0) })}

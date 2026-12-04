@@ -1028,8 +1028,12 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
 - ERP-0209 B-48 project travel costs (2026-11-30, in progress, stage 1 on main via #211): project
   costs take meals and travel tickets, a transport detail (fuel, toll,
   parking) and the person they belong to; the cost card shows totals per
-  category and per person. The daily meal allowance waits for Oki's travel
-  settings (M09-19). UAT `uat/B-48.md`.
+  category and per person. UAT `uat/B-48.md`.
+- ERP-0261 B-48 stage 2 daily meal allowance (2026-12-03, verified, browser
+  UAT Valid): the technician picks in town or out of
+  town at each site check-in; the project detail shows the daily meal
+  allowance per person (verified days × the Settings -> Travel rate, display
+  only), and the owner or a project manager corrects a day's zone.
 - ERP-0208 B-39 payroll from attendance (2026-11-29, verified): the owner
   switches on deductions for absence, unpaid leave, late arrivals and joining
   or leaving mid-month, and overtime pay; salary drafts take them from the
@@ -1189,6 +1193,16 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   Verified: backend 1896, locales 110, lint 0 errors, tsc, seed twice;
   browser UAT 6/6 Valid on 2026-12-01, where borrowing errors were made to
   follow the UI language (M06-1-F1). PR #222.
+
+- ERP-0263 user guide site removed (2026-12-04, implemented): the
+  `apps/user-guide` documentation site and its books (NM-8a..8f) are
+  deleted by Dafrin's decision; the content remains in the git history and
+  the format of the handover guides is open again.
+
+- ERP-0264 Aqim as application admin in the seeder (2026-12-04, **done**,
+  branch `chore/erp-0264-aqim-app-admin`): the seeded owner account
+  `aqim_seed` also gets the application role `admin`, as the seeder design
+  already said, so it can open the user, session and warehouse admin screens.
 
 - ERP-0254 B-50 project task due date (2026-12-02, **done**, branch
   `feat/erp-0254-b50-tenggat-tugas`): project managers set a due date on
