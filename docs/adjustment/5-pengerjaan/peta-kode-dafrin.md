@@ -56,6 +56,8 @@ belum Valid semua) · ✅ Selesai (sudah di `main` dan UAT Valid semua).
 Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 2026-11-29 dari riwayat merge dan file `uat/`.
 
+**Ringkasan 2026-12-04 (urutan baru):** B-48 tahap 2 di-merge (#275). Keputusan Dafrin: sambil menunggu modul Oki, langkah 10 dimajukan sebagian. Urutan: **B-51 rapikan menu sementara** (daftar menu target di `rancangan-menu-dasbor-dan-form.md` 2.2b, diperiksa dulu) → B-49 → menu per pekerjaan + tab (RM1, RM2, PM-1, PM-2; Oki meninjau) → Perlu Tindakan → yang menunggu Aqim/Oki (B-37, B-38, B-46, langkah 9). Teknisi dan Pekerja Lepas tidak memakai web-admin (kecuali Pekerja Lepas tanpa data karyawan, KL-6).
+
 **Ringkasan 2026-12-04 (ERP-0263):** situs panduan `apps/user-guide` dihapus seluruhnya atas keputusan Dafrin (buku NM-8a–8f ada di riwayat git; skrip `dev:guide` ikut dihapus); PR #276 (NM-8g) ditutup. Bentuk panduan serah terima (NM-8) diputuskan ulang. B-48 tahap 2 (ERP-0261) di PR #275. Berikutnya B-49.
 
 **Ringkasan 2026-12-03 (B-48 tahap 2):** ✅ 33 dari 38 · 🧪 1 · 🔄 0 · ⬜ 4. B-48 langkah 3 dikerjakan (ERP-0261, branch `feat/erp-0261-b48-uang-makan`): teknisi memilih dalam/luar kota saat check-in, uang makan harian tampil di detail proyek, Pemilik/PM bisa mengoreksi zona; UAT browser Valid semua, PR dibuka. Berikutnya B-49. Terblokir: B-37 (contoh surat Aqim, NM-11), B-38 dan B-46 (rancang dulu; X-14 Oki).
@@ -117,6 +119,7 @@ Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 | 35 | [NM-8e](#nm-8e-buku-panduan-penjualan--admin-kantor-langkah-12-nm-8) | Buku panduan Penjualan & Admin kantor | Langkah 12 (dimulai lebih awal) | NM-8a | ✅ PR (ERP-0252) · [UAT](uat/NM-8e.md) |
 | 36 | [NM-8f](#nm-8f-buku-panduan-proyek--teknisi-langkah-12-nm-8) | Buku panduan Proyek & Teknisi | Langkah 12 (dimulai lebih awal) | NM-8a | ✅ PR (ERP-0253) · [UAT](uat/NM-8f.md) |
 | 37 | [B-49](#b-49-lokasi-proyek-dari-tautan-google-maps-dan-radius-per-proyek-tinggi-tindak-lanjut-nm-8f) | Lokasi proyek dari tautan Google Maps + radius per proyek | Tinggi | — | ⬜ |
+| 39 | [B-51](#b-51-rapikan-menu-sementara-sebelum-langkah-10-tinggi-rm4-kl) | Rapikan menu sementara sebelum langkah 10 | Tinggi (dimajukan 04/12) | Daftar menu target diperiksa Dafrin | ⬜ |
 | 38 | [B-50](#b-50-tenggat-tugas-proyek-di-web-admin-tinggi-tindak-lanjut-nm-8f-b-35) | Tenggat tugas proyek di web-admin | Tinggi | B-35 | ✅ PR (ERP-0254) · [UAT](uat/B-50.md) |
 
 
@@ -2281,6 +2284,28 @@ Prompt AI: pakai prompt di entri NM-8a dengan `<folder>` = `penjualan`.
 Prompt AI: pakai prompt di entri NM-8a dengan `<folder>` = `proyek`.
 
 ---
+
+## Dimajukan dari langkah 10 (2026-12-04)
+
+### B-51 Rapikan menu sementara sebelum langkah 10 (Tinggi, RM4, KL)
+
+- **Keputusan (Dafrin, 2026-12-04):** urutan B-51 → B-49 → menu per pekerjaan + tab → Perlu Tindakan; Teknisi dan Pekerja Lepas tidak memakai web-admin; daftar menu target dibuat dulu dan diperiksa.
+- **Seharusnya:** tiap peran hanya melihat menu pekerjaannya; halaman "Segera hadir" tidak tampil; Teknisi dan Pekerja Lepas yang punya data karyawan diarahkan ke portal karyawan. Aturan B51-1 sampai B51-7 dan jumlah menu per peran: [`rancangan-menu-dasbor-dan-form.md` bagian 2.2b](../3-rancangan/rancangan-menu-dasbor-dan-form.md).
+- **Sekarang:** menu disaring hanya dengan hak baca, jadi Templat (Segera hadir) tampil untuk semua, Anggaran proyek untuk semua yang bisa melihat proyek, Pengaturan › Dokumen untuk semua peran, Template Syarat dan SO/PO untuk Gudang, Kunci API untuk Penjualan; semua peran ERP lolos login web-admin (`apps/backend/src/providers/better-auth/ac/login-gate.ts` `isWebAdminAllowed`).
+- **File yang diubah (rencana):**
+
+| Lapisan | Path | Perubahan |
+|---|---|---|
+| web-admin | `apps/web-admin/src/components/sidebar/nav-config.ts` | Templat disembunyikan; hak menu Anggaran proyek, Pengaturan › Dokumen, Template Syarat, Kunci API; SO/PO tidak untuk peran Gudang saja |
+| web-admin | `apps/web-admin/src/components/sidebar/filter-nav.ts` (+ test) | Bila perlu, aturan "sembunyikan untuk peran tertentu" |
+| backend | `apps/backend/src/providers/better-auth/ac/login-gate.ts` (+ test) | B51-7: hanya Teknisi/Pekerja Lepas dengan data karyawan ditolak web-admin; data karyawan dicek lewat kontrak modul HR (dicek saat desain) |
+| locale | `packages/locales/src/{en,id}/auth.ts`, `api.ts` | Pesan "pakai portal karyawan" |
+
+- **Skema/migrasi:** tidak.
+- **UAT (rencana):** menu tiap akun peran sesuai tabel 2.2b; Fahri dan Ade ditolak di web-admin dengan pesan portal karyawan, tetap bisa masuk portal karyawan; Agus (Manajer Proyek + Teknisi + Gudang) tetap masuk; `dafrin_seed` masuk dengan 9 menu.
+- **Bergantung pada:** pemeriksaan daftar menu target (Q-B51-1 sampai Q-B51-4).
+
+**Progres:** ⬜ Daftar menu target ditulis 04/12, menunggu diperiksa.
 
 ## Tindak lanjut dari penulisan panduan (2026-12-02)
 
