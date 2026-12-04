@@ -177,6 +177,7 @@ export class SiteAttendanceService {
 			selfieKey: storageKey,
 			selfieContentType: type.contentType,
 			note: body.note,
+			mealZone: body.mealZone,
 		});
 
 		// PIC sees the visit; a failed enqueue never fails the check-in.

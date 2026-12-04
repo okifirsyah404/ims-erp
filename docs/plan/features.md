@@ -1028,8 +1028,12 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
 - ERP-0209 B-48 project travel costs (2026-11-30, in progress, stage 1 on main via #211): project
   costs take meals and travel tickets, a transport detail (fuel, toll,
   parking) and the person they belong to; the cost card shows totals per
-  category and per person. The daily meal allowance waits for Oki's travel
-  settings (M09-19). UAT `uat/B-48.md`.
+  category and per person. UAT `uat/B-48.md`.
+- ERP-0261 B-48 stage 2 daily meal allowance (2026-12-03, verified, browser
+  UAT Valid): the technician picks in town or out of
+  town at each site check-in; the project detail shows the daily meal
+  allowance per person (verified days × the Settings -> Travel rate, display
+  only), and the owner or a project manager corrects a day's zone.
 - ERP-0208 B-39 payroll from attendance (2026-11-29, verified): the owner
   switches on deductions for absence, unpaid leave, late arrivals and joining
   or leaving mid-month, and overtime pay; salary drafts take them from the

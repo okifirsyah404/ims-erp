@@ -524,7 +524,7 @@ App roles live on `user.role` and grant **no** organization permission; they onl
 
 ## Endpoints
 
-944 routes across 23 modules, read from `apps/backend/src/app/*/controllers` and the shared code-numbering controller. 0 route(s) could not be resolved statically.
+945 routes across 23 modules, read from `apps/backend/src/app/*/controllers` and the shared code-numbering controller. 0 route(s) could not be resolved statically.
 
 Columns: **Guard** is the check the route opts into; **Requirement** is every `resource:action` it needs (ALL must pass);
 **Who** lists the organization roles whose grants satisfy it (`owner` holds every ERP statement except `warehouse:*`, which is app-admin-only).
@@ -1306,6 +1306,7 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | POST | `/projects/:id/costs/:childId/void` | org member + permission | `project:read_cost` `project:update` | `owner`, `project_manager` |
 | POST | `/projects/:id/evidence` | org member + permission | `task:update` | `owner`, `operations_manager`, `project_manager`, `technician`, `freelancer`, `hr` |
 | DELETE | `/projects/:id/evidence/:childId` | org member + permission | `task:update` | `owner`, `operations_manager`, `project_manager`, `technician`, `freelancer`, `hr` |
+| PATCH | `/projects/:id/site-attendance/:childId/meal-zone` | org member + permission | `project:read_cost` `project:assign` | `owner`, `project_manager` |
 | POST | `/projects/:id/tasks` | org member + permission | `task:create` | `owner`, `operations_manager`, `project_manager`, `hr` |
 | DELETE | `/projects/:id/tasks/:childId` | org member + permission | `task:assign` | `owner`, `operations_manager`, `project_manager` |
 | PUT | `/projects/:id/tasks/:childId` | org member + permission | `task:assign` | `owner`, `operations_manager`, `project_manager` |

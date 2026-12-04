@@ -20,6 +20,7 @@ import { Input } from '@ims-erp/ui/components/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ims-erp/ui/components/select';
 import { Textarea } from '@ims-erp/ui/components/textarea';
 import { ProjectCostsCard } from '@/components/projects/project-costs-card';
+import { ProjectMealAllowanceCard } from '@/components/projects/project-meal-allowance-card';
 import { ProjectDocumentsCard } from '@/components/projects/project-documents-card';
 import { ProjectEvidenceCard } from '@/components/projects/project-evidence-card';
 import { ProjectTasksCard } from '@/components/projects/project-tasks-card';
@@ -276,6 +277,7 @@ function ProjectDetailPage() {
 			<ProjectEvidenceCard project={data} actorUserId={session?.user.id} />
 			<ProjectDocumentsCard project={data} />
 			{data.costs && <ProjectCostsCard project={{ ...data, costs: data.costs }} />}
+			{data.costs && <ProjectMealAllowanceCard projectId={data.id} allowance={data.costs.mealAllowance} />}
 
 			<Dialog open={dialog !== null} onOpenChange={(open) => !open && setDialog(null)}>
 				<DialogContent className='sm:max-w-xl'>

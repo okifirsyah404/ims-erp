@@ -28,6 +28,7 @@ import { seedHrSalaries } from './seed/hr-salaries.seeder';
 import { seedHrDocuments } from './seed/hr-documents.seeder';
 import { seedDemoProject } from './seed/project-demo.seeder';
 import { seedFreelanceDemo } from './seed/freelance-demo.seeder';
+import { seedMealZoneDemo } from './seed/meal-zone-demo.seeder';
 import { seedFreelanceWageDemo } from './seed/freelance-wage-demo.seeder';
 import { seedPayrollAttendanceDemo } from './seed/payroll-attendance-demo.seeder';
 import { seedWorkReportDemo } from './seed/work-report-demo.seeder';
@@ -120,6 +121,7 @@ export async function runSeeders(): Promise<void> {
 	await seedDemoProject();
 	// B-45: one freelance field technician paid per day, with accepted check-ins (dev only).
 	await seedFreelanceDemo();
+	await seedMealZoneDemo();
 	// B-39: one employee with a month of schedule, attendance, overtime and a field day (dev only).
 	await seedPayrollAttendanceDemo();
 	// B-44: daily work reports for the portal, the HR recap and the freelance pay recap (dev only).

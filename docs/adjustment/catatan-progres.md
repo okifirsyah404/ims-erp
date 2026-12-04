@@ -4161,6 +4161,38 @@ pakai): `bun run drizzle:migrate` memasang erp0257, erp0258, erp0259;
   kali 409; Kas & Bank tidak bisa membatalkan setoran pajak. Teks id/en.
   Tanpa temuan.
 
+## 2026-12-03 - B-48 tahap 2: uang makan harian dari check-in (ERP-0261)
+
+Branch `feat/erp-0261-b48-uang-makan` dari `main` (`d2e8590d`). UAT
+browser langkah 3 Valid 03/12, jadi semua langkah B-48 Valid.
+
+- **Keputusan grill (Dafrin 03/12):** dalam/luar kota dipilih per hari oleh
+  teknisi saat check-in (wajib), Pemilik/PM (`project:assign`) bisa
+  mengoreksi di web-admin; check-in lama belum ditandai = tidak dihitung;
+  uang makan hanya hitungan tampilan (tanpa baris biaya/jurnal, di luar
+  total biaya); freelance ikut dihitung; dua proyek di hari yang sama = dua
+  kali uang makan.
+- **Dibangun:** kolom `project.site_attendances.meal_zone` (migrasi
+  `20261203153209_erp0261_site_attendance_meal_zone`, diterapkan ke database
+  dev); `MealAllowanceService` membaca nominal Pengaturan → Perjalanan (M09-19)
+  lewat `ExportedFinanceService`; portal karyawan: pilihan **Lokasi kerja hari
+  ini** saat check-in dan zona di daftar kunjungan; web-admin: kartu **Uang
+  makan harian** di detail proyek (per orang, total, koreksi per hari) dan
+  zona di SDM → Kunjungan lokasi.
+- **Cek otomatis:** backend 2268 lulus / 0 gagal, tsc bersih (backend,
+  web-admin, web-employee), locale 114, oxlint 0 error, validate-dbml OK,
+  seeder zona 3 lalu 0.
+- **Browser 03/12:** kartu Pemilik Rp 300.000 (3 hari luar kota), koreksi
+  zona, PM bisa mengoreksi, Keuangan hanya melihat, check-in portal wajib
+  zona lalu tercatat Luar kota, SDM melihat zona. Database dev belum punya
+  pengaturan perjalanan, jadi seeder perjalanan dijalankan sendiri (1 lalu 0).
+- **Keputusan user guide (03/12):** halaman internal "Uji coba lokal"
+  (`draft: true`, tidak ikut build rilis: cara menyalakan app, akun demo,
+  GPS palsu) dan bab "Alur lengkap" yang layarnya stabil ditulis sekarang;
+  bab Data awal, Penagihan, Laporan, Tutup bulan menyusul. Dikerjakan
+  setelah PR ini.
+- **Berikutnya:** user guide, lalu B-49.
+
 ## 2026-12-04 - Situs panduan apps/user-guide dihapus (ERP-0263)
 
 Branch `chore/erp-0263-remove-user-guide` dari `main`.

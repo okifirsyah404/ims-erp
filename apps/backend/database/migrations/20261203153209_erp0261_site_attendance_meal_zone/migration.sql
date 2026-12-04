@@ -1,0 +1,2 @@
+ALTER TABLE "project"."site_attendances" ADD COLUMN "meal_zone" text;--> statement-breakpoint
+ALTER TABLE "project"."site_attendances" ADD CONSTRAINT "site_attendances_meal_zone_check" CHECK (meal_zone IS NULL OR meal_zone IN ('in_town', 'out_of_town'));

@@ -185,6 +185,13 @@ const employee = {
 	'projects.cameraHint': 'Or pick a photo',
 	'projects.selfieRequired': 'Take or pick a selfie first',
 	'projects.locationRequired': 'Read your location first',
+	'projects.mealZone': 'Work location today',
+	'projects.mealZonePlaceholder': 'In town or out of town?',
+	'projects.mealZoneHelp': 'Sets your daily meal allowance for this site. Your project manager can correct it later.',
+	'projects.mealZoneRequired': 'Choose in town or out of town first',
+	'projects.mealZoneInTown': 'In town',
+	'projects.mealZoneOutOfTown': 'Out of town',
+	'projects.mealZoneNone': 'Not marked',
 	'projects.save': 'Save',
 	'projects.cancel': 'Cancel',
 	// Phase C - documents, signature requests and payslips.
