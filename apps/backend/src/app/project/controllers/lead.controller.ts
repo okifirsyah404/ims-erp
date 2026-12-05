@@ -8,10 +8,11 @@ import { z } from 'zod';
 import { type AssertDoc, type DocFits, routeDoc } from '@http/openapi';
 import { domainPlugin } from '@http/plugin';
 import { created, noContent, ok, okPaginated } from '@http/response';
+import { fileOf } from '@shared/import';
+import { xlsxResponse } from '@shared/import';
 import { LEAD_SERVICE_TOKEN } from '../constants/di';
 import {
 	assignLeadSchema,
-	convertLeadSchema,
 	createLeadSchema,
 	leadActivitySchema,
 	leadAttachmentParamSchema,
@@ -79,6 +80,34 @@ export class LeadController {
 						query: leadListQuerySchema,
 						response: leadViewSchema,
 						paginated: true,
+					}),
+				},
+			)
+			// WA-2/BE-5: before `/:id`, so `import` is never read as an id.
+			.get('/import/template', async () => xlsxResponse(await service.leadTemplate(), 'template-prospek.xlsx'), {
+				erp: { permission: ['lead:create'] },
+				detail: routeDoc({
+					summary: 'Download the lead import template',
+					description: 'The `.xlsx` template of the lead import: one row per item, grouped by `leadRef`.',
+					permission: ['lead:create'],
+					response: { raw: { status: 200, description: 'The template workbook (`template-prospek.xlsx`)', contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' } },
+					errors: [],
+				}),
+			})
+			.post(
+				'/import',
+				async ({ body, erp }) =>
+					ok(await service.importLeads(erp.organizationId, erp.session.user.id, fileOf(body))),
+				{
+					erp: { permission: ['lead:create'] },
+					detail: routeDoc({
+						summary: 'Import leads from a spreadsheet',
+						description:
+							'Imports customer-first leads from a filled `.xlsx`/`.csv` template (2 MB, 2000 rows), one row per item grouped by `leadRef`. Every row is validated first; when any row fails nothing is written and the answer carries `imported: 0` with per-row errors.',
+						permission: ['lead:create'],
+						upload: { field: 'file', description: 'The filled template, `.xlsx` or `.csv`' },
+						response: z.object({ imported: z.number().int(), errors: z.array(z.object({ row: z.number().int(), code: z.string(), value: z.string() })) }),
+						errors: { 422: 'The upload is not a valid `.xlsx`/`.csv` file (`common.import.*`)' },
 					}),
 				},
 			)
@@ -210,22 +239,21 @@ export class LeadController {
 			)
 			.post(
 				'/:id/convert',
-				async ({ params, body, erp }) =>
-					ok(await service.convert(await context(erp), id(params), convertLeadSchema.parse(body))),
+				async ({ params, erp }) =>
+					ok(await service.convert(await context(erp), id(params))),
 				{
-					erp: { permission: ['lead:update', 'customer:create'] },
+					erp: { permission: ['lead:update'] },
 					detail: routeDoc({
-						summary: 'Convert a lead into a customer',
+						summary: 'Convert a lead',
 						description:
-							'Marks an open lead `won`, linking an existing active customer (`customerId`) or creating a new one from `customer` (the customer rules apply). Done atomically: of two concurrent conversions only one succeeds.',
-						permission: ['lead:update', 'customer:create'],
+							'Marks an open lead `won`. The customer already exists on the lead (customer-first); no customer is created here. Done atomically: of two concurrent conversions only one succeeds.',
+						permission: ['lead:update'],
 						params: leadIdParamSchema,
-						body: convertLeadSchema,
 						response: leadRecordSchema,
 						errors: {
 							404: LEAD_NOT_FOUND,
 							409: 'The lead is already converted, also when another conversion won the race (`crm.leadAlreadyConverted`)',
-							422: 'The lead is lost and must be reopened first (`crm.leadLostReopenFirst`), or the chosen customer is missing or inactive (`crm.leadCustomerUnavailable`)',
+							422: 'The lead is lost and must be reopened first (`crm.leadLostReopenFirst`)',
 						},
 					}),
 				},

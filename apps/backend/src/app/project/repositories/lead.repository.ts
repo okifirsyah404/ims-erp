@@ -2,7 +2,9 @@ import { DRIZZLE_TOKEN } from '@di/provider';
 import {
 	LEAD_OPEN_STATUSES,
 	type LeadStatus,
+	leadItems,
 	leads,
+	type TLeadItemSelect,
 	type TLeadSelect,
 } from '@drizzle/schemas/project.schema';
 import type { TTx } from '@drizzle/types';
@@ -10,13 +12,15 @@ import { likePattern } from '@drizzle/search';
 import type { TPaginationResult } from '@ims-erp/common';
 import { paginationResult } from '@utils/pagination.util';
 import { orderByColumns } from '@utils/sort-order.util';
-import { and, asc, count, desc, eq, ilike, inArray, isNull, lte, ne, or } from 'drizzle-orm';
+import { and, asc, count, eq, ilike, inArray, isNull, lte, ne, or, sql } from 'drizzle-orm';
 import type { BunSQLDatabase } from 'drizzle-orm/bun-sql/postgres';
 import { inject, injectable } from 'tsyringe';
 import type {
+	ILeadItemRepository,
 	ILeadRepository,
 	TInquiryCreateData,
 	TLeadCreateData,
+	TLeadItemCreateData,
 	TLeadPaginationRequest,
 	TLeadUpdateData,
 } from '../contracts/lead.repository.interface';
@@ -37,7 +41,7 @@ export class LeadRepository implements ILeadRepository {
 	}
 
 	async paginate(request: TLeadPaginationRequest): Promise<TPaginationResult<TLeadSelect>> {
-		const { page, limit, search, status, source, ownerUserId, followUpDueBefore } = request;
+		const { page, limit, search, customerIds, status, source, ownerUserId, followUpDueBefore } = request;
 		const where = and(
 			isNull(leads.deletedAt),
 			status ? eq(leads.status, status) : undefined,
@@ -52,12 +56,10 @@ export class LeadRepository implements ILeadRepository {
 				: undefined,
 			search
 				? or(
-						ilike(leads.name, likePattern(search)),
-						ilike(leads.companyName, likePattern(search)),
-						ilike(leads.phone, likePattern(search)),
-						ilike(leads.whatsapp, likePattern(search)),
-						ilike(leads.email, likePattern(search)),
 						ilike(leads.reference, likePattern(search)),
+						customerIds && customerIds.length > 0
+							? inArray(leads.customerId, customerIds)
+							: sql`false`,
 					)
 				: undefined,
 		);
@@ -71,8 +73,6 @@ export class LeadRepository implements ILeadRepository {
 					? [asc(leads.nextFollowUpAt), asc(leads.id)]
 					: orderByColumns(
 							{
-								name: leads.name,
-								companyName: leads.companyName,
 								source: leads.source,
 								estimatedValue: leads.estimatedValue,
 								nextFollowUpAt: leads.nextFollowUpAt,
@@ -113,9 +113,9 @@ export class LeadRepository implements ILeadRepository {
 		return row ?? null;
 	}
 
-	async create(data: TLeadCreateData): Promise<TLeadSelect> {
+	async create(data: TLeadCreateData, tx?: TTx): Promise<TLeadSelect> {
 		const now = new Date();
-		const [row] = await this.database
+		const [row] = await (tx ?? this.database)
 			.insert(leads)
 			.values({ ...data, status: 'new', createdAt: now, updatedAt: now })
 			.returning();
@@ -167,12 +167,12 @@ export class LeadRepository implements ILeadRepository {
 		return row ?? null;
 	}
 
-	async markConverted(id: string, customerId: string): Promise<TLeadSelect | null> {
+	async markConverted(id: string): Promise<TLeadSelect | null> {
 		const now = new Date();
 		const [row] = await this.database
 			.update(leads)
-			.set({ status: 'won', customerId, convertedAt: now, nextFollowUpAt: null, updatedAt: now })
-			.where(and(this.live(id), inArray(leads.status, [...LEAD_OPEN_STATUSES]), isNull(leads.customerId)))
+			.set({ status: 'won', convertedAt: now, nextFollowUpAt: null, updatedAt: now })
+			.where(and(this.live(id), inArray(leads.status, [...LEAD_OPEN_STATUSES]), isNull(leads.convertedAt)))
 			.returning();
 		return row ?? null;
 	}
@@ -185,5 +185,41 @@ export class LeadRepository implements ILeadRepository {
 			.where(this.live(id))
 			.returning({ id: leads.id });
 		return rows.length > 0;
+	}
+}
+
+/** Drizzle implementation of {@link ILeadItemRepository}. */
+@injectable()
+export class LeadItemRepository implements ILeadItemRepository {
+	constructor(@inject(DRIZZLE_TOKEN) private readonly database: BunSQLDatabase) {}
+
+	listByLead(leadId: string): Promise<TLeadItemSelect[]> {
+		return this.database
+			.select()
+			.from(leadItems)
+			.where(and(eq(leadItems.leadId, leadId), isNull(leadItems.deletedAt)))
+			.orderBy(asc(leadItems.sortOrder), asc(leadItems.id));
+	}
+
+	listByLeads(leadIds: string[]): Promise<TLeadItemSelect[]> {
+		if (leadIds.length === 0) return Promise.resolve([]);
+		return this.database
+			.select()
+			.from(leadItems)
+			.where(and(inArray(leadItems.leadId, leadIds), isNull(leadItems.deletedAt)))
+			.orderBy(asc(leadItems.sortOrder), asc(leadItems.id));
+	}
+
+	async replace(leadId: string, items: TLeadItemCreateData[], tx?: TTx): Promise<void> {
+		const now = new Date();
+		const db = tx ?? this.database;
+		await db
+			.update(leadItems)
+			.set({ deletedAt: now, updatedAt: now })
+			.where(and(eq(leadItems.leadId, leadId), isNull(leadItems.deletedAt)));
+		if (items.length === 0) return;
+		await db.insert(leadItems).values(
+			items.map((item) => ({ ...item, leadId, createdAt: now, updatedAt: now })),
+		);
 	}
 }

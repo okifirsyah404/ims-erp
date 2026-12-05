@@ -781,12 +781,13 @@ What is possible blocker:
 
 | Item | Current state | Status |
 | --- | --- | --- |
-| Customer combobox in lead dialog | dialog edits inline lead fields, no customer selection | not started |
-| 2-column lead dialog | two `sm:grid-cols-3` grids | not started |
-| Item line editor | no item lines | not started |
-| Remove lead phone and WhatsApp fields | form still has phone and WhatsApp fields | not started |
-| Import UI + template download | no import action | not started |
-| Conversion from existing customer | `ConvertLeadDialog` creates the customer | not started |
+| Customer combobox in lead dialog | customer combobox + quick customer dialog implemented | implemented, UAT pending |
+| 2-column lead dialog | `sm:grid-cols-2`, customer/needs/items | implemented, UAT pending |
+| Item line editor | product/component/material search, quantity, optional price, add/remove | implemented, UAT pending |
+| Remove lead phone and WhatsApp fields | identity fields dropped from schema, contract, form and locales | implemented, UAT pending |
+| Import UI + template download | import dialog + `GET /projects/leads/import/template` + `POST /projects/leads/import` | implemented, UAT pending |
+| Conversion from existing customer | `ConvertLeadDialog` confirms only; conversion creates no customer | implemented, UAT pending |
+| List conventions (All User Interface) | `useListState('crm.leads')` for page/limit/sort/search/filters, one Filters popover (status, source, assignee, follow-up due), `DataTable` with an `Actions` column of icon buttons + tooltips, `PaginationControls` from server meta | implemented, UAT pending |
 
 ### WA-3 CRM Customers
 

@@ -5,6 +5,7 @@ import {
 	HANDOVER_SERVICE_TOKEN,
 	LEAD_ACTIVITY_REPOSITORY_TOKEN,
 	LEAD_ATTACHMENT_REPOSITORY_TOKEN,
+	LEAD_ITEM_REPOSITORY_TOKEN,
 	LEAD_REPOSITORY_TOKEN,
 	LEAD_SERVICE_TOKEN,
 	LICENSE_API_REPOSITORY_TOKEN,
@@ -30,7 +31,7 @@ import { ProjectCodeNumberingRepository } from './repositories/code-numbering.re
 import { HandoverRepository } from './repositories/handover.repository';
 import { LeadActivityRepository } from './repositories/lead-activity.repository';
 import { LeadAttachmentRepository } from './repositories/lead-attachment.repository';
-import { LeadRepository } from './repositories/lead.repository';
+import { LeadRepository, LeadItemRepository } from './repositories/lead.repository';
 import { LicenseApiRepository } from './repositories/license-api.repository';
 import { LicensingRepository } from './repositories/licensing.repository';
 import { ProjectRepository } from './repositories/project.repository';
@@ -64,6 +65,7 @@ export * from './constants/di';
 export function registerProject(container: DependencyContainer): void {
 	// Leads and the website inquiry surface.
 	container.register(LEAD_REPOSITORY_TOKEN, { useClass: LeadRepository });
+	container.register(LEAD_ITEM_REPOSITORY_TOKEN, { useClass: LeadItemRepository });
 	container.register(LEAD_ACTIVITY_REPOSITORY_TOKEN, { useClass: LeadActivityRepository });
 	container.register(LEAD_ATTACHMENT_REPOSITORY_TOKEN, { useClass: LeadAttachmentRepository });
 	container.register(LEAD_SERVICE_TOKEN, { useClass: LeadService });

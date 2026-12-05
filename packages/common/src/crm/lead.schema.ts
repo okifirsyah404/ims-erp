@@ -1,13 +1,12 @@
 /**
  * Lead (Prospek) input schema shared by the backend contract and the web
- * form (P7-6 TF-A, form FU1).
+ * form (P7-6 TF-A, form FU1; customer-first since DB-4).
  *
  * @remarks
  * One rule set, two callers: `apps/backend/src/app/project/contracts/
  * lead.contract.ts` validates requests with it and the web lead dialog
- * validates the same payload before sending it. Custom rules report a shared
- * key from `forms/form-error.ts` (`contactRequired`, `notPast`) so both sides
- * show the same Indonesian message.
+ * validates the same payload before sending it. A lead is a deal for an
+ * existing customer; identity and contact data live on the customer.
  *
  * Timestamps are unix milliseconds; money is integer IDR minor units
  * (ADR-0002).
@@ -27,6 +26,9 @@ export const LEAD_SOURCE_VALUES = [
 	'other',
 ] as const;
 
+/** Product kinds a lead line may reference; mirrors `product.products.product_kind`. */
+export const LEAD_ITEM_KINDS = ['product', 'component', 'material'] as const;
+
 /** Grace for "not in the past": a time picked this minute is still valid. */
 const FOLLOW_UP_GRACE_MS = 60_000;
 
@@ -38,28 +40,24 @@ const optionalText = (max: number) =>
 		.nullish()
 		.transform((value) => (value ? value : null));
 
-const phone = z
-	.string()
-	.trim()
-	.max(30)
-	.regex(/^[0-9+()\-\s]*$/)
-	.nullish()
-	.transform((value) => (value ? value : null));
-
-const email = z
-	.union([z.literal(''), z.email().max(254)])
-	.nullish()
-	.transform((value) => (value ? value.toLowerCase() : null));
-
 const timestamp = z.number().int().positive();
+
+/** One requested line: a product, component or material with its quantity. */
+export const leadItemSchema = z
+	.object({
+		productId: z.uuid(),
+		/** Snapshot from the product; checked again on the server. */
+		productKind: z.enum(LEAD_ITEM_KINDS),
+		quantity: z.number().positive().max(999_999_999.999),
+		/** Optional display price; integer IDR minor units. */
+		unitPrice: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER).nullish(),
+		note: optionalText(500),
+	})
+	.strict();
 
 /** Field rules of a lead (FU1). */
 export const leadFields = {
-	name: z.string().trim().min(1).max(200),
-	companyName: optionalText(120),
-	phone,
-	whatsapp: phone,
-	email,
+	customerId: z.uuid(),
 	source: z.enum(LEAD_SOURCE_VALUES),
 	needs: optionalText(2000),
 	/** Integer IDR minor units (ADR-0002). */
@@ -67,47 +65,29 @@ export const leadFields = {
 	nextFollowUpAt: timestamp.nullish(),
 };
 
-type TContactShape = {
-	phone?: string | null;
-	whatsapp?: string | null;
-	email?: string | null;
-} | null | undefined;
-
-/** At least one of phone, WhatsApp, or email (FU1). */
-const hasContact = (value: TContactShape) =>
-	Boolean(value?.phone || value?.whatsapp || value?.email);
-
 /** The follow-up, when given, is not in the past (FU1 [27/11]). */
 const followUpNotPast = (value: { nextFollowUpAt?: number | null } | null | undefined) =>
 	typeof value?.nextFollowUpAt !== 'number' ||
 	value.nextFollowUpAt >= Date.now() - FOLLOW_UP_GRACE_MS;
 
-/**
- * Full lead form: every field plus the contact rule.
- *
- * @remarks
- * Used by the web dialog when editing, where an already-passed follow-up the
- * user did not touch must not block saving other fields.
- */
-export const leadFormSchema = z
-	.object(leadFields)
-	.strict()
-	.refine(hasContact, formRule('contactRequired', ['contact']));
-
-/** `POST /projects/leads`: the form rules plus a follow-up that is not past. */
+/** `POST /projects/leads`: the lead fields plus its item lines. */
 export const createLeadSchema = z
 	.object({
 		...leadFields,
 		/** Honoured only for callers with `lead:assign`; ignored otherwise. */
 		assignedTo: z.string().min(1).nullish(),
+		items: z.array(leadItemSchema).max(200).default([]),
 	})
 	.strict()
-	.refine(hasContact, formRule('contactRequired', ['contact']))
 	.refine(followUpNotPast, formRule('notPast', ['nextFollowUpAt']));
 
-/** `PATCH /projects/leads/:id`: any subset of the fields. */
-export const updateLeadSchema = z.object(leadFields).partial().strict();
+/** `PATCH /projects/leads/:id`: any subset of the lead fields; `items` replaces the lines. */
+export const updateLeadSchema = z
+	.object({ ...leadFields, items: z.array(leadItemSchema).max(200) })
+	.partial()
+	.strict();
 
-export type TLeadFormInput = z.input<typeof leadFormSchema>;
+export type TLeadItemInput = z.output<typeof leadItemSchema>;
+export type TLeadFormInput = z.input<typeof createLeadSchema>;
 export type TCreateLeadInput = z.output<typeof createLeadSchema>;
 export type TUpdateLeadInput = z.output<typeof updateLeadSchema>;

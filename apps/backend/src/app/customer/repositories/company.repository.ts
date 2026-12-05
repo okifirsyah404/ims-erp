@@ -104,6 +104,14 @@ export class CompanyRepository implements ICompanyRepository {
 		);
 	}
 
+	async findByIds(ids: string[]): Promise<TCustomerCompanySelect[]> {
+		if (ids.length === 0) return [];
+		return this.database
+			.select()
+			.from(customerCompanies)
+			.where(and(inArray(customerCompanies.id, ids), isNull(customerCompanies.deletedAt)));
+	}
+
 	async findByCode(code: string): Promise<TCustomerCompanySelect | null> {
 		return this.cache.remember(
 			`${this.cachePrefix}:code:${code}`,

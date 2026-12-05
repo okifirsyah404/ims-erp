@@ -18,6 +18,7 @@ export const projectLicensing: TOpenApiModule = {
 	},
 	/** `<method> <path>` of POST/PUT/PATCH routes that take no body. */
 	noBody: [
+		'post /projects/leads/{id}/convert',
 		'post /projects/licenses/applications/{id}/retire',
 		'post /projects/licenses/applications/{id}/restore',
 		'post /projects/licenses/applications/{id}/api-keys/{apiKeyId}/revoke',

@@ -159,6 +159,8 @@ export const createCustomerSchema = z
 		newCompany: inlineCompanySchema.nullish().transform((value) => value ?? null),
 		/** Make this contact the owner of its company (moves ownership). */
 		isOwner: z.boolean().default(false),
+		/** Lead capture: create the account but send no credentials email (BE-5). */
+		inviteLater: z.boolean().default(false),
 		name: z.string().trim().min(1).max(200),
 		position: optionalText(100),
 		email: accountEmailSchema,

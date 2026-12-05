@@ -137,6 +137,8 @@ const DYNAMIC_PREFIXES = [
 	'aftersales.ticketNotBillable.',
 	// B-40: the customer history composes `crm:history.tab.${tab}`.
 	'history.tab.',
+	// WA-2: a lead item labels its server product kind.
+	'crm:leadItemKind.',
 	// B-41: SalesPdfUnavailableError / SalesNotShareableError compose their keys.
 	'sales.pdfUnavailable.',
 	'sales.notShareable.',

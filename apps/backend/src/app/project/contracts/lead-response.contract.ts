@@ -7,22 +7,54 @@ import { docEnum, docId, docMoney, docTimestamp, docUserId } from '@http/openapi
 /** A user shown by name. */
 const personSchema = z.object({ userId: docUserId(), name: z.string() });
 
-const leadShape = {
-	id: docId('Lead id'),
-	name: z.string().describe('Contact name'),
-	companyName: z.string().nullable().describe('Company the contact works for'),
-	companyId: docId('Customer company (`customer.companies` id)').nullable(),
+/** The customer a lead belongs to (resolved through the customer contract). */
+const customerSchema = z.object({
+	id: docId('Customer id'),
+	code: z.string(),
+	name: z.string(),
+	customerType: z.string(),
+	companyId: docId('Company id').nullable(),
+	companyName: z.string().nullable(),
 	email: z.string().nullable(),
 	phone: z.string().nullable(),
-	whatsapp: z.string().nullable(),
+});
+
+/** One lead line with the product data resolved through the product contract. */
+const itemSchema = z.object({
+	id: docId('Lead item id'),
+	leadId: docId('Lead id'),
+	productId: docId('Product id').nullable(),
+	productKind: z.string().describe('`product`, `component` or `material`'),
+	quantity: z.string().describe('Decimal quantity as stored (numeric(18,3))'),
+	unitPrice: docMoney('Optional display price in IDR minor units').nullable(),
+	note: z.string().nullable(),
+	sortOrder: z.number().int(),
+	createdAt: docTimestamp(),
+	updatedAt: docTimestamp(),
+	deletedAt: docTimestamp().nullable(),
+	product: z
+		.object({
+			id: docId('Product id'),
+			code: z.string(),
+			sku: z.string(),
+			name: z.string(),
+			unitLabel: z.string(),
+			productKind: z.string(),
+		})
+		.nullable()
+		.describe('Product label, or null when the product was archived'),
+});
+
+const leadShape = {
+	id: docId('Lead id'),
+	customerId: docId('The customer this lead is for (`customer.customers` id)').nullable(),
 	source: docEnum(LEAD_SOURCES, 'Where the lead came from'),
-	status: docEnum(LEAD_STATUSES, 'Pipeline status; `won` = converted into a customer and closed'),
+	status: docEnum(LEAD_STATUSES, 'Pipeline status; `won` = converted and closed'),
 	needs: z.string().nullable().describe('What the lead needs'),
 	estimatedValue: docMoney('Estimated deal value in IDR minor units').nullable(),
 	currencyCode: z.string().describe('Always `IDR`'),
 	ownerUserId: docUserId('Assigned salesperson').nullable(),
 	nextFollowUpAt: docTimestamp('Planned next follow-up').nullable(),
-	customerId: docId('Customer the lead was converted into (`customer.customers` id)').nullable(),
 	convertedAt: docTimestamp().nullable(),
 	lostReason: z.string().nullable().describe('Why the lead was lost'),
 	channel: docEnum(LEAD_CHANNELS, 'Website form that created the lead; null for leads entered by staff').nullable(),
@@ -38,9 +70,14 @@ const leadShape = {
 /** A lead as stored. */
 export const leadRecordSchema = z.object(leadShape).meta({ id: 'LeadRecord' });
 
-/** A lead with the name of its assignee. */
+/** A lead with its assignee, customer and item labels. */
 export const leadViewSchema = z
-	.object({ ...leadShape, assignee: personSchema.nullable().describe('The assigned salesperson') })
+	.object({
+		...leadShape,
+		customer: customerSchema.nullable().describe('Customer label, or null when the customer is gone'),
+		items: z.array(itemSchema).describe('Requested product, component or material lines'),
+		assignee: personSchema.nullable().describe('The assigned salesperson'),
+	})
 	.meta({ id: 'LeadView' });
 
 /** One follow-up activity. */
@@ -62,25 +99,25 @@ export const leadActivityViewSchema = z
 	.object({ ...activityShape, author: personSchema.nullable().describe('The user who logged the activity') })
 	.meta({ id: 'LeadActivityView' });
 
-/** Attachment metadata (the storage key never leaves the server). */
+/** Attachment metadata: a link to a document-registry row. */
 export const leadAttachmentSchema = z
 	.object({
 		id: docId('Attachment id'),
-		leadId: docId('Lead the file was sent with'),
-		fileName: z.string(),
-		contentType: z.string(),
-		sizeBytes: z.number().int(),
+		leadId: docId('Lead the document was sent with'),
+		documentId: docId('Document registry row').nullable(),
 		createdAt: docTimestamp(),
 		updatedAt: docTimestamp(),
 	})
 	.meta({ id: 'LeadAttachment' });
 
-/** One lead with its follow-ups and files. */
+/** One lead with its follow-ups and documents. */
 export const leadDetailSchema = z.object({
 	...leadShape,
+	customer: customerSchema.nullable().describe('Customer label, or null when the customer is gone'),
+	items: z.array(itemSchema).describe('Requested product, component or material lines'),
 	assignee: personSchema.nullable().describe('The assigned salesperson'),
 	activities: z.array(leadActivityViewSchema).describe('Follow-up log'),
-	attachments: z.array(leadAttachmentSchema).describe('Files sent with a website request'),
+	attachments: z.array(leadAttachmentSchema).describe('Documents sent with a website request'),
 });
 
 /** A short-lived download link. */

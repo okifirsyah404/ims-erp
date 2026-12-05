@@ -5,7 +5,6 @@ import {
 	LEAD_SOURCES,
 	LEAD_STATUSES,
 } from '@drizzle/schemas/project.schema';
-import { createCustomerSchema } from '@app/customer/contracts/customer.contract';
 import { createLeadSchema, updateLeadSchema } from '@ims-erp/common';
 
 /**
@@ -46,15 +45,12 @@ export const leadActivitySchema = z
 	})
 	.strict();
 
-/** Link an existing active customer OR create a new one from the lead. */
-export const convertLeadSchema = z.union([
-	z.object({ customerId: z.uuid() }).strict(),
-	z.object({ customer: createCustomerSchema }).strict(),
-]);
+/** Conversion uses the lead's existing customer (DB-4); the body is empty. */
+export const convertLeadSchema = z.object({}).strict();
 
 /** Server-side sort of the lead list (whitelisted columns, id tie-breaker). */
 const leadSortSchema = z
-	.enum(['name', 'companyName', 'status', 'source', 'estimatedValue', 'nextFollowUpAt', 'createdAt'])
+	.enum(['status', 'source', 'estimatedValue', 'nextFollowUpAt', 'createdAt'])
 	.default('createdAt');
 const leadOrderSchema = z.enum(['asc', 'desc']).default('desc');
 
@@ -80,6 +76,7 @@ export const leadAttachmentParamSchema = z.object({ id: z.uuid(), attachmentId: 
 
 export type TCreateLeadInput = z.output<typeof createLeadSchema>;
 export type TUpdateLeadInput = z.output<typeof updateLeadSchema>;
+export type TLeadItemInput = TCreateLeadInput['items'][number];
 export type TLeadStatusInput = z.output<typeof leadStatusSchema>;
 export type TLeadActivityInput = z.output<typeof leadActivitySchema>;
 export type TConvertLeadInput = z.output<typeof convertLeadSchema>;

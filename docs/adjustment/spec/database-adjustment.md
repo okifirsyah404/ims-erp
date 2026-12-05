@@ -74,7 +74,7 @@ What is possible blocker:
 
 | Item | Current state | Status |
 | --- | --- | --- |
-| Remove lead `phone` and `whatsapp` columns | `project.leads.phone` and `project.leads.whatsapp` still present | not started |
+| Remove lead `phone` and `whatsapp` columns | dropped with the other lead identity columns in `20261205024409_erp0274_customer_first_leads` | implemented |
 
 ## DB-2 Polymorphic `location.addresses`
 
@@ -304,10 +304,10 @@ What is possible blocker:
 
 | Item | Current state | Status |
 | --- | --- | --- |
-| Customer-first lead schema | `project.leads` still stores name, company name, email, phone, whatsapp | not started |
-| Lead items table | no `project.lead_items` | not started |
-| Attachment `document_id` | `lead_attachments` stores file metadata and storage key | not started |
-| Drop old lead columns | waits for the verified backfill | not started |
+| Customer-first lead schema | `customer_id` is the subject; identity columns dropped in `20261205024409_erp0274_customer_first_leads` | implemented |
+| Lead items table | `project.lead_items` created | implemented |
+| Attachment `document_id` | `lead_attachments` keeps only `document_id`; website RFQ writes document rows | implemented |
+| Drop old lead columns | dropped in the same migration; identity-only legacy rows archived (staff backfill script still open) | implemented (legacy backfill partial) |
 
 ## DB-5 Customer company image
 

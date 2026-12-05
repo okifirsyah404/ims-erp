@@ -381,14 +381,14 @@ What is possible blocker:
 
 | Item | Current state | Status |
 | --- | --- | --- |
-| Dormant account + invite later | customer create always creates account and emails credentials | not started |
-| Lead create with customer and items | create stores inline identity fields | not started |
-| XLSX/CSV import + template | no lead import or template endpoint | not started |
-| Attachments via document module | project module writes storage keys | not started |
-| Website RFQ creates customer + lead | RFQ stores identity on the lead | not started |
-| Lead events without identity | events carry name/phone/whatsapp | not started |
-| Conversion from existing customer | conversion creates the customer | not started |
-| Legacy lead migration | no email cleanup or customer backfill script | not started |
+| Dormant account + invite later | `inviteLater` on customer create; website/WhatsApp prospects skip the credentials mail | implemented, UAT pending |
+| Lead create with customer and items | `customerId` + `items` in one request; validated through customer/product contracts | implemented, UAT pending |
+| XLSX/CSV import + template | `GET /projects/leads/import/template`, `POST /projects/leads/import`, per-row errors | implemented, UAT pending |
+| Attachments via document module | `lead_attachments.document_id`; website RFQ files go through the document registry | implemented, UAT pending |
+| Website RFQ creates customer + lead | RFQ finds/creates a dormant customer, then the lead | implemented, UAT pending |
+| Lead events without identity | events carry `customerId`, no name/phone/WhatsApp | implemented, UAT pending |
+| Conversion from existing customer | conversion marks won; no customer created | implemented, UAT pending |
+| Legacy lead migration | migration archives identity-only rows; the staff email cleanup/backfill script is not written | partial |
 
 ## BE-6 CRM customers
 
