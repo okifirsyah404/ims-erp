@@ -4476,3 +4476,15 @@ Branch `chore/erp-0263-remove-user-guide` dari `main`.
 
 - RU-10 (a) centang baris + hapus per rentang dan RU-11 (a) label shift dengan contoh diterima.
 - Absensi: tampilan dinilai cukup; hanya filter karyawan perlu kotak pilihan yang bisa diketik (U-17). Pertanyaan Dafrin apakah SDM perlu mengisi absensi termasuk Cuti dijawab dengan usulan RU-12: SDM tetap bisa mengisi sebagai koreksi/cadangan, tetapi status Cuti hanya lewat menu Cuti.
+
+## 2026-12-06 - RU-12 diterima; Kunjungan lokasi (U-18, U-19)
+
+- RU-12 diterima: SDM tetap bisa mengisi absensi (koreksi/cadangan), status
+  Cuti hanya lewat menu Cuti.
+- Kunjungan lokasi: data contoh 3 check-in hari ini (Fahri, Ade, Bilal) dibuat
+  lewat API portal karyawan. Filter proyek kosong bukan karena tidak ada
+  proyek, tetapi karena SDM tidak punya `project:read` sehingga `GET /projects`
+  ditolak 403. Pemilih karyawan kebanyakan bukan kotak pilihan yang bisa
+  diketik karena komponen bersamanya (`EmployeeSelect`) dropdown biasa;
+  dicatat sebagai **U-18** (komponen bersama) dan **U-19** (halaman Kunjungan
+  lokasi), `UIUX-3-SDM.md` D21–D27.

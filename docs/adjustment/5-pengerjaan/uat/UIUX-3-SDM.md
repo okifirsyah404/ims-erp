@@ -109,3 +109,24 @@ Dikerjakan sebagai **U-17**. Keputusan Dafrin: RU-10 (a) dan RU-11 (a) untuk Jad
 |---|---|---|---|
 | D19 | **Filter karyawan perlu kotak pilihan yang bisa diketik** | Filter memakai dropdown biasa | Sedang |
 | D20 | **Apakah SDM perlu bisa mengisi absensi (termasuk Cuti)?** | Sumber absensi sekarang: check-in/out karyawan sendiri di portal (status Hadir, sumber `self`); isian SDM di lembar harian atau impor templat (keputusan M08 07/11); hari cuti yang disetujui terisi otomatis (sumber `leave`) dan terkunci. Pilihan status manual: Hadir, Izin, Sakit, **Cuti**, Alpa, Libur. Potongan gaji (B-39) membaca absensi → usulan RU-12 | - |
+
+## Temuan: Kunjungan lokasi (`/hr/site-visits`, 06/12)
+
+Keputusan Dafrin: RU-12 diterima (SDM tetap bisa mengisi absensi sebagai
+koreksi/cadangan; status Cuti hanya lewat menu Cuti). Dikerjakan sebagai
+**U-19**; pemilih karyawan/proyek yang bisa diketik sebagai **U-18**.
+
+**Data contoh (06/12, lewat API portal karyawan, permintaan Dafrin):** 3
+check-in hari ini di PRJ-DEMO-001: Fahri (25 m), Ade (40 m), Bilal (25 m,
+luar kota), semuanya terverifikasi, dengan swafoto contoh. Sebelumnya sudah
+ada 11 kunjungan 25/11–3/12 dari seeder.
+
+| No | Temuan | Fakta di kode | Tingkat |
+|---|---|---|---|
+| D21 | **Pemilih karyawan kebanyakan bukan kotak pilihan yang bisa diketik** (pertanyaan Dafrin) | Hanya ada satu pemilih karyawan bersama, `components/hr/employee-select.tsx` (dropdown biasa), dipakai 6 berkas; Kunjungan lokasi membuat dropdown sendiri dari `employeesQueryOptions` (maks. 100). Kotak pilihan yang bisa diketik sudah ada tetapi dibuat per fitur (pelanggan/perusahaan, akun, proyek investor, peminjam, unit, peran); **belum ada untuk karyawan** | Tinggi |
+| D22 | **Filter "Semua proyek" kosong** (Dafrin: "gak ada proyeknya") | Bukan data kosong (ada 2 proyek): halaman memanggil `GET /projects` yang butuh hak `project:read`; peran SDM tidak punya, jadi **ditolak 403** dan daftarnya kosong | Tinggi |
+| D23 | Halaman tampak kosong saat dibuka | Rentang bawaan **hari ini**; kunjungan kemarin dan sebelumnya baru terlihat bila rentang diubah | Sedang |
+| D24 | Kolom "Jarak" berisi tiga hal sekaligus | Jarak + lencana "Dalam radius" + zona uang makan ("Luar kota") tanpa label zona | Sedang |
+| D25 | Catatan check-in tidak tampil | Catatan dari karyawan (mis. "Pemasangan reader lantai 2") tidak ada di tabel | Rendah |
+| D26 | Teks "Masuk 00.58 · keluar belum" | Susunan janggal; usul "Masuk 00.58 · belum keluar" | Rendah |
+| D27 | Tidak ada filter status | Tidak bisa menyaring "Di luar radius" (atau "Belum ada titik lokasi" sesudah B-49) | Rendah |

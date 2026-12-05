@@ -3,7 +3,7 @@
 Disusun 2026-12-05 dari [`UIUX-perbaikan.md`](../5-pengerjaan/uat/UIUX-perbaikan.md)
 (hasil sapuan [UIUX-1](../5-pengerjaan/uat/UIUX-1.md) dan
 [UIUX-2](../5-pengerjaan/uat/UIUX-2.md)). Status: **usulan**; RU-1 diputuskan (semua dikerjakan Dafrin, 05/12),
-RU-2 sampai RU-11 diputuskan (05–06/12); RU-12 menunggu. **Belum ada kode: semua dicatat dulu, eksekusi menunggu instruksi Dafrin** (06/12).
+RU-2 sampai RU-12 diputuskan (05–06/12). **Belum ada kode: semua dicatat dulu, eksekusi menunggu instruksi Dafrin** (06/12).
 
 ## 0. Dasar yang sudah ada di kode (dipakai ulang, tidak dibuat baru)
 
@@ -417,6 +417,58 @@ Dari uji manual Dafrin 06/12 ([UIUX-3 D19–D20](../5-pengerjaan/uat/UIUX-3-SDM.
 - **Skema:** tidak.
 - **UAT (rencana):** cari karyawan dengan mengetik di filter; pilihan status tanpa Cuti; hari cuti yang disetujui tetap terkunci; impor dengan status Cuti ditolak dengan pesan jelas.
 
+#### U-18 Pemilih karyawan (dan proyek) yang bisa diketik, dipakai di semua tempat - S - Dafrin
+
+Dasar untuk U-15, U-16, U-17, U-19 dan B7. Temuan Dafrin 06/12
+([UIUX-3 D10, D14, D16, D19, D21](../5-pengerjaan/uat/UIUX-3-SDM.md)).
+
+- **Sekarang:** satu pemilih karyawan bersama berupa dropdown biasa
+  (`components/hr/employee-select.tsx`, 6 berkas) dan beberapa halaman
+  membuat dropdown sendiri (`employeesQueryOptions`, maks. 100 karyawan).
+  Kotak pilihan yang bisa diketik sudah ada per fitur (`components/crm/company-combobox.tsx`,
+  `finance/account-combobox.tsx`, `investor/project-combobox.tsx`,
+  `assets/borrower-combobox.tsx`, `assets/unit-combobox.tsx`,
+  `invite/role-combobox.tsx`).
+- **Seharusnya:** satu `EmployeeCombobox` bersama dengan pola yang sama:
+  mengetik nama/kode/penempatan, hasil dari server (tanpa batas 100), pilihan
+  tunggal atau ganda (`multiple`), pilihan "Semua karyawan" untuk filter;
+  mengganti `EmployeeSelect` dan dropdown karyawan buatan sendiri di semua
+  halaman (Tugas, Jadwal, Absensi, Cuti, Lembur, Kunjungan lokasi,
+  Penggajian, Laporan kerja, form karyawan/proyek). Bila pola dasar kotak
+  pilihan diangkat jadi komponen umum, kotak pilihan per fitur di atas
+  dipindah ke sana bertahap.
+- **Berkas (rencana):** `apps/web-admin/src/components/hr/employee-combobox.tsx`
+  (baru), semua pemakai `EmployeeSelect`/`employeesQueryOptions` sebagai
+  pemilih; backend: daftar karyawan dengan `search` sudah ada
+  (`GET /human-resources/employees?search=`), dicek saat desain.
+- **Test:** komponen mencari lewat server, mode ganda, pilihan "Semua".
+- **UAT:** di setiap halaman SDM, ketik "fah" → Fahri; filter dengan dua
+  karyawan (bila ganda).
+
+#### U-19 Kunjungan lokasi SDM (`/hr/site-visits`) - K - Dafrin
+
+Dari pengecekan 06/12 ([UIUX-3 D22–D27](../5-pengerjaan/uat/UIUX-3-SDM.md)).
+Bersinggungan dengan B-49 (lokasi proyek beberapa titik, radius per proyek).
+
+- **Seharusnya:**
+  1. **Filter proyek berisi proyek** untuk peran yang bisa membaca kunjungan
+     lokasi tetapi tidak punya `project:read`: daftar pilihan proyek diambil
+     dari rute yang memakai hak kunjungan lokasi (mis. pilihan proyek di rute
+     site-attendance), bukan `GET /projects`; kotak pilihan bisa diketik (U-18).
+  2. **Rentang bawaan minggu ini** (Senin sampai hari ini), bukan hanya hari ini.
+  3. **Kolom dipisah:** Jarak (dengan lencana radius) dan **Uang makan**
+     (Dalam kota/Luar kota) sebagai kolom sendiri; **Catatan** check-in tampil.
+  4. Teks "Masuk 00.58 · belum keluar".
+  5. Filter status: Semua, Dalam radius, Di luar radius (+ "Belum ada titik
+     lokasi" sesudah B-49).
+- **Berkas (rencana):** `apps/web-admin/src/routes/_authed/hr/site-visits/index.tsx`,
+  `components/hr/site-visit-list.tsx`, `lib/project-api.ts`; backend
+  `app/project` (pilihan proyek untuk kunjungan lokasi, filter status bila
+  belum ada) + `role-permission.md`; locale `hr`.
+- **UAT:** `hr_seed`: filter proyek berisi PRJ-DEMO-001; halaman dibuka
+  menampilkan kunjungan minggu ini; kolom Uang makan dan Catatan; filter Di
+  luar radius.
+
 #### U-13 Sapuan pelengkap (F) - K - Dafrin
 
 - Tombol yang belum tercakup, form portal karyawan dan portal pelanggan, dan
@@ -455,4 +507,4 @@ Fase 3 ±3 hari setelah istilah disetujui, Fase 4 mengikuti langkah 10.
 | RU-9 | Daftar tugas per karyawan ditampilkan di mana (web-admin)? | **Diputuskan Dafrin 06/12: (a) bagian "Tugas" di detail karyawan** (terbuka, terlambat, selesai) + tombol "Tambah tugas untuk karyawan ini"; karyawan sendiri tetap di portal ("Tugas saya") |
 | RU-10 | Hapus jadwal sekaligus memakai cara apa? | **Diputuskan Dafrin 06/12: (a)** centang baris karyawan + tombol "Hapus jadwal" dengan rentang tanggal (bawaan minggu yang tampil) |
 | RU-11 | "Nama shift" dibuat seperti apa? | **Diputuskan Dafrin 06/12: (a)** tetap isian bebas opsional, diganti "Label shift (opsional)" dengan contoh |
-| RU-12 | Apakah SDM perlu mengisi absensi (termasuk Cuti) secara manual? | Usulan: **SDM tetap bisa mengisi** sebagai koreksi dan cadangan (Sakit dengan surat dokter, Izin, Alpa, Libur, lupa check-in), karena potongan gaji B-39 membaca Alpa/Izin/Terlambat dari absensi dan tidak ada yang menandai Alpa sendiri; tetapi **status Cuti dihapus dari pilihan manual** (cuti hanya lewat menu Cuti supaya kuota tetap benar; hari cuti yang disetujui sudah terisi otomatis dan terkunci); karyawan lapangan/freelance yang absen lewat check-in lokasi ditandai di lembar harian agar tidak diisi dua kali |
+| RU-12 | Apakah SDM perlu mengisi absensi (termasuk Cuti) secara manual? | **Diputuskan Dafrin 06/12 (sesuai usulan): SDM tetap bisa mengisi** sebagai koreksi dan cadangan (Sakit dengan surat dokter, Izin, Alpa, Libur, lupa check-in), karena potongan gaji B-39 membaca Alpa/Izin/Terlambat dari absensi dan tidak ada yang menandai Alpa sendiri; tetapi **status Cuti dihapus dari pilihan manual** (cuti hanya lewat menu Cuti supaya kuota tetap benar; hari cuti yang disetujui sudah terisi otomatis dan terkunci); karyawan lapangan/freelance yang absen lewat check-in lokasi ditandai di lembar harian agar tidak diisi dua kali |

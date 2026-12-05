@@ -133,3 +133,12 @@ tugas per karyawan: [UIUX-3 D8–D13](UIUX-3-SDM.md), dikerjakan sebagai
 Hapus jadwal sekaligus (pilih banyak), Isi dari pola dengan kotak pilihan
 karyawan yang bisa diketik, arti "Nama shift", dialog terlalu kecil:
 [UIUX-3 D15–D18](UIUX-3-SDM.md), dikerjakan sebagai **U-16**, menunggu RU-10 dan RU-11.
+
+### H++++. Kunjungan lokasi dan pemilih karyawan (06/12)
+
+- **U-18:** satu kotak pilihan karyawan yang bisa diketik untuk semua halaman
+  (jawaban atas pertanyaan Dafrin kenapa kebanyakan pemilih karyawan bukan
+  pilihan yang bisa dicari).
+- **U-19:** Kunjungan lokasi: filter proyek kosong karena SDM tidak punya hak
+  baca proyek (403), rentang bawaan minggu ini, kolom Uang makan dan Catatan,
+  filter status. Rincian [UIUX-3 D21–D27](UIUX-3-SDM.md).
