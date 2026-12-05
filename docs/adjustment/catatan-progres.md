@@ -4403,3 +4403,13 @@ Branch `chore/erp-0263-remove-user-guide` dari `main`.
   layar modul Oki; Oki dikabari dan meninjau perubahan di modulnya. RU-2
   sampai RU-5 masih menunggu.
 - Dafrin meminta pengecekan UI/UX khusus peran SDM (UIUX-3).
+
+## 2026-12-05 - Pengecekan UI/UX peran SDM (UIUX-3)
+
+- Akun `hr_seed`, kode `main` terbaru (sesudah #287/#288; migrasi erp0271 dan
+  erp0274 diterapkan ke DB dev). 15 halaman dan 11 tindakan; 3 permintaan
+  pengubah data diblokir. Hasil `5-pengerjaan/uat/UIUX-3-SDM.md` (18 temuan)
+  dan bagian H di `UIUX-perbaikan.md`.
+- Terpenting: dasbor SDM kosong; form Karyawan baru berperan bawaan Manajer
+  Operasional; batalkan cuti yang disetujui tanpa konfirmasi. Breadcrumb SDM
+  sudah Indonesia setelah #287, grup Dokumen masih "Documents".

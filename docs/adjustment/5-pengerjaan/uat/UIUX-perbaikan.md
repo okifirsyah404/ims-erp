@@ -99,3 +99,16 @@ Automation), form Prospek (sudah diganti #288).
 6. Sebelum mulai tiap kelompok, butir "cek ulang" dicocokkan dulu di `main`.
 
 Rencana pengerjaan per tugas (U-1 sampai U-13, fase, berkas, pemilik): [`4-rencana-kerja/rencana-perbaikan-uiux.md`](../../4-rencana-kerja/rencana-perbaikan-uiux.md).
+
+## H. Tambahan dari pengecekan peran SDM (UIUX-3, 05/12, di `main` sesudah #287)
+
+Rincian: [UIUX-3-SDM.md](UIUX-3-SDM.md). Butir baru di luar daftar di atas:
+
+| No | Perbaikan | Halaman | Status |
+|---|---|---|---|
+| H1 | Dasbor SDM berisi angka kerja harian (hadir/belum absen, cuti dan lembur menunggu, laporan harian belum diisi, status gaji bulan ini, upah freelance belum dibayar) | `/` peran SDM | masih terbuka (langkah 10, dasbor per peran) |
+| H2 | Form Karyawan baru tanpa peran bawaan "Manajer Operasional" (wajib dipilih); pastikan peran apa yang boleh diberikan SDM | Karyawan › Karyawan baru | masih terbuka (U-7d) |
+| H3 | Absensi: karyawan lapangan/freelance tidak masuk lembar harian kantor; tombol simpan dan pencarian di atas | `/hr/attendance` | masih terbuka (U-10) |
+| H4 | Laporan kerja: jumlah hari tanpa laporan, bukan daftar tanggal merah | `/hr/work-reports` | masih terbuka (U-10) |
+
+Dikonfirmasi masih ada di `main`: batalkan cuti tanpa konfirmasi (A1), breadcrumb "Documents" (C1), tanda wajib dan tombol nonaktif di form SDM (B1, B2), tanggal dan uang dengan sen (C4, C5).
