@@ -2,7 +2,7 @@
 
 - **Status:** proposed (2026-12-04; design grilled with the owner the same
   day, answers Q1-Q11 below). Moves to accepted when the plan in
-  `docs/adjustment/spec/` (DB-12, BE-15, WA-4, WA-10, WE-3) is approved.
+  `docs/adjustment/spec/` (DB-6-1, BE-7-1, WA-3-1, WA-6-1, WE-3) is approved.
 - **Numbering note:** number reserved at PR time; renumber if ADR-0035 is
   taken by an earlier PR.
 - **Adds:** a 22nd Postgres schema, `task`, owned by a new backend module

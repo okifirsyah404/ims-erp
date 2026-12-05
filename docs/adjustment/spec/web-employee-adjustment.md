@@ -19,9 +19,9 @@ change only; the employee portal sidebar is not regrouped by it.
 
 | ID | Section | Backend | Status |
 | --- | --- | --- | --- |
-| WE-1 | [Employee profile address](#we-1-employee-profile-address) | [BE-3](backend-adjustment.md#be-3-location-address-service), [BE-8](backend-adjustment.md#be-8-map-reverse-lookup-and-geocoding) | not started |
-| WE-2 | [Site check-in with several sites](#we-2-site-check-in-with-several-sites) | [BE-7](backend-adjustment.md#be-7-project-sites-and-site-attendance) | not started |
-| WE-3 | [Task API move](#we-3-task-api-move) | [BE-15](backend-adjustment.md#be-15-task-module) | not started |
+| WE-1 | [Employee profile address](#we-1-employee-profile-address) | [BE-2-1](backend-adjustment.md#be-2-1-location-address-service), [BE-2-2](backend-adjustment.md#be-2-2-map-reverse-lookup-and-geocoding) | not started |
+| WE-2 | [Site check-in with several sites](#we-2-site-check-in-with-several-sites) | [BE-3-3](backend-adjustment.md#be-3-3-project-sites-and-site-attendance) | not started |
+| WE-3 | [Task API move](#we-3-task-api-move) | [BE-7-1](backend-adjustment.md#be-7-1-task-module) | not started |
 
 Every section carries the same three parts: **What should you do**, **What
 shouln't you do**, and **What is possible blocker**, and ends with a **status
@@ -29,9 +29,9 @@ check** table.
 
 ## WE-1 Employee profile address
 
-Backend: [BE-3](backend-adjustment.md#be-3-location-address-service) and
-[BE-8](backend-adjustment.md#be-8-map-reverse-lookup-and-geocoding), on
-[DB-2](database-adjustment.md#db-2-polymorphic-locationaddresses)
+Backend: [BE-2-1](backend-adjustment.md#be-2-1-location-address-service) and
+[BE-2-2](backend-adjustment.md#be-2-2-map-reverse-lookup-and-geocoding), on
+[DB-2-1](database-adjustment.md#db-2-1-polymorphic-locationaddresses)
 (`human_resource.employee_addresses` → `location.addresses` with
 `owner_type = 'employee'`).
 
@@ -53,7 +53,7 @@ What should you do:
 - Import the Leaflet CSS once in the app and set `VITE_MAP_TILE_URL` (default
   OSM public tiles); keep the attribution visible.
 - Add the labels to the employee app's `en` and `id` locale source.
-- Verify profile load and save after the BE-3 cutover, on a phone screen too.
+- Verify profile load and save after the BE-2-1 cutover, on a phone screen too.
 
 What shouln't you do:
 
@@ -65,7 +65,7 @@ What shouln't you do:
 
 What is possible blocker:
 
-- The profile request/response shape changes in the same vertical as BE-3.
+- The profile request/response shape changes in the same vertical as BE-2-1.
 - Geolocation ("Use my location") needs HTTPS and the user's permission on the
   phone.
 
@@ -78,8 +78,8 @@ What is possible blocker:
 
 ## WE-2 Site check-in with several sites
 
-Backend: [BE-7](backend-adjustment.md#be-7-project-sites-and-site-attendance),
-on [DB-6](database-adjustment.md#db-6-project-sites-and-attendance-radius).
+Backend: [BE-3-3](backend-adjustment.md#be-3-3-project-sites-and-site-attendance),
+on [DB-3-3](database-adjustment.md#db-3-3-project-sites-and-attendance-radius).
 
 Adjustment:
 
@@ -113,11 +113,11 @@ What shouln't you do:
 
 What is possible blocker:
 
-- Ships in the same change as BE-7, because the old radius endpoint is
+- Ships in the same change as BE-3-3, because the old radius endpoint is
   removed there.
 - A project with no site point accepts the check-in with a "no site point"
   mark (decision Dafrin, 2026-12-04, B-49; see
-  [BE-7](backend-adjustment.md#be-7-project-sites-and-site-attendance)); the
+  [BE-3-3](backend-adjustment.md#be-3-3-project-sites-and-site-attendance)); the
   screen tells the employee the visit will be reviewed.
 
 **Status check (working progress)** - update as work lands:
@@ -131,7 +131,7 @@ What is possible blocker:
 
 ## WE-3 Task API move
 
-Backend: [BE-15](backend-adjustment.md#be-15-task-module); decision
+Backend: [BE-7-1](backend-adjustment.md#be-7-1-task-module); decision
 [ADR-0035](../../architecture/decisions/ADR-0035-task-module.md).
 
 Adjustment:

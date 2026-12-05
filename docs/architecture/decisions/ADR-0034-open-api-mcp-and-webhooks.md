@@ -2,7 +2,7 @@
 
 - **Status:** proposed (2026-12-04; design grilled with the owner the same
   day, answers Q1-Q37 below). Moves to accepted when the plan in
-  `docs/adjustment/spec/` (DB-8..DB-10, BE-9..BE-13, web-admin Side Nav and WA-5..WA-9) is approved.
+  `docs/adjustment/spec/` (DB-5 (Automation), BE-5 (Automation), BE-6-1, web-admin Side Nav, WA-4 (Automation) and WA-5-2) is approved.
 - **Numbering note:** number reserved at PR time; renumber if ADR-0034 is
   taken by an earlier PR.
 - **Replaces:** the M04 integration design (WhatsApp AI assistant, FAQ,
@@ -33,7 +33,7 @@ webhook.
    without export: nothing is deployed, ADR-0024 Q34), `/webhooks/whatsapp`,
    the `whatsapp.handoff` topic, the `whatsapp` notification channel, and the
    `integrations/whatsapp-ai` pages (Q7, Q8, Q28). The ticket channel
-   `whatsapp` and the contact phone (which carries WhatsApp, DB-1) stay: they
+   `whatsapp` and the contact phone (which carries WhatsApp, DB-1-1) stay: they
    are business facts, not an integration.
 2. **Delete the n8n-specific code** (adapter, `n8nWebhookUrl` /
    `n8nWebhookSecret`). The outbox becomes `automation.events`, an ordered log

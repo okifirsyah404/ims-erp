@@ -19,8 +19,8 @@ apply here; the portal keeps its own Astro components.
 
 | ID | Section | Backend | Status |
 | --- | --- | --- | --- |
-| WCP-1 | [Invitation landing](#wcp-1-invitation-landing) | [BE-5](backend-adjustment.md#be-5-crm-leads), [BE-6](backend-adjustment.md#be-6-crm-customers) | not started |
-| WCP-2 | [Addresses from the new address shape](#wcp-2-addresses-from-the-new-address-shape) | [BE-3](backend-adjustment.md#be-3-location-address-service), [BE-8](backend-adjustment.md#be-8-map-reverse-lookup-and-geocoding) | not started |
+| WCP-1 | [Invitation landing](#wcp-1-invitation-landing) | [BE-3-2](backend-adjustment.md#be-3-2-crm-leads), [BE-4-1](backend-adjustment.md#be-4-1-crm-customers) | not started |
+| WCP-2 | [Addresses from the new address shape](#wcp-2-addresses-from-the-new-address-shape) | [BE-2-1](backend-adjustment.md#be-2-1-location-address-service), [BE-2-2](backend-adjustment.md#be-2-2-map-reverse-lookup-and-geocoding) | not started |
 
 Every section carries the same three parts: **What should you do**, **What
 shouln't you do**, and **What is possible blocker**, and ends with a **status
@@ -28,8 +28,8 @@ check** table.
 
 ## WCP-1 Invitation landing
 
-Backend: [BE-6](backend-adjustment.md#be-6-crm-customers) (invitation on
-customer create) and [BE-5](backend-adjustment.md#be-5-crm-leads) (invite on
+Backend: [BE-4-1](backend-adjustment.md#be-4-1-crm-customers) (invitation on
+customer create) and [BE-3-2](backend-adjustment.md#be-3-2-crm-leads) (invite on
 lead qualification for a dormant account).
 
 Adjustment:
@@ -61,7 +61,7 @@ What is possible blocker:
   password-reset token are the same Better Auth token type; if not, the page
   needs to tell them apart (or the backend issues a reset token for invites).
 - **`PORTAL_URL`.** The link only works when the backend has `PORTAL_URL`
-  configured (BE-6 requires it).
+  configured (BE-4-1 requires it).
 - **Dormant accounts.** A lead-created customer has a dormant account until
   staff qualification; the portal must reject sign-in for a dormant account
   with a clear message instead of a generic error.
@@ -76,10 +76,10 @@ What is possible blocker:
 
 ## WCP-2 Addresses from the new address shape
 
-Backend: [BE-3](backend-adjustment.md#be-3-location-address-service) (address
+Backend: [BE-2-1](backend-adjustment.md#be-2-1-location-address-service) (address
 shape and the new portal site routes) and
-[BE-8](backend-adjustment.md#be-8-map-reverse-lookup-and-geocoding) (map
-lookups), on [DB-2](database-adjustment.md#db-2-polymorphic-locationaddresses).
+[BE-2-2](backend-adjustment.md#be-2-2-map-reverse-lookup-and-geocoding) (map
+lookups), on [DB-2-1](database-adjustment.md#db-2-1-polymorphic-locationaddresses).
 
 Adjustment:
 
@@ -96,7 +96,7 @@ What should you do:
 
 - Update `src/api/portal.ts`: `CompanySite` becomes `{ id, name, addressLine,
   villageId, postalCode, latitude, longitude, picName, picPhone, isDefault,
-  tags }`, and the site calls point at the BE-3 portal site routes.
+  tags }`, and the site calls point at the BE-2-1 portal site routes.
 - Update `src/actions/index.ts` (`saveSite`, `deleteSite`, and
   `completeOnboarding`'s `siteAddress`) to send the structured address and
   point instead of one free-text address.
@@ -122,7 +122,7 @@ What shouln't you do:
 
 What is possible blocker:
 
-- Lands in the same vertical as the BE-3 response change and the new portal
+- Lands in the same vertical as the BE-2-1 response change and the new portal
   site routes; until then the portal keeps the demo shape.
 - The portal uses Astro form actions; the island must write the picker values
   into form fields so non-JS fallbacks still post an address line.
