@@ -89,6 +89,7 @@ tulis entri di [`catatan-progres.md`](catatan-progres.md).
 | File | Isi |
 |---|---|
 | [`rencana-perubahan.md`](4-rencana-kerja/rencana-perubahan.md) | Tugas programmer B (B-1–B-34), keputusan bersama K1–K13, lintas modul |
+| [`rencana-perbaikan-uiux.md`](4-rencana-kerja/rencana-perbaikan-uiux.md) | Rencana perbaikan UI/UX dari sapuan UIUX-1/UIUX-2 (05/12): tugas U-1–U-13 per fase, berkas, pemilik, keputusan RU-1–RU-5 (usulan) |
 | [`rencana-perubahan-modul-oki.md`](4-rencana-kerja/rencana-perubahan-modul-oki.md) | Tugas Oki per modul (M01, M06, M09, M10, M11, M12, portal karyawan) |
 | [`rencana-langkah-7.md`](4-rencana-kerja/rencana-langkah-7.md) | Rencana rinci langkah 7: paket P7-1 sampai P7-7, pemegang, ketergantungan, aturan PR, kriteria selesai |
 | [`peta-halaman.md`](4-rencana-kerja/peta-halaman.md) | Halaman yang diperbaiki, prioritas, dan pemegangnya |

@@ -4384,3 +4384,15 @@ Branch `chore/erp-0263-remove-user-guide` dari `main`.
   spec Oki, tidak dirapikan sekarang).
 - Sapuan dijalankan sebelum #287/#288; butir yang mungkin sudah beres
   ditandai "cek ulang". Branch PR #286 disamakan dengan `main` (sesudah #289).
+
+## 2026-12-05 - Rencana pengerjaan perbaikan UI/UX (usulan)
+
+- Disusun `4-rencana-kerja/rencana-perbaikan-uiux.md`: 13 tugas (U-1 breadcrumb,
+  U-2 konfirmasi, U-3 nama bukan ID, U-4 kunci teknis, U-5 tombol sesuai hak +
+  galat jaringan, U-6 periksa Utang/tarif pajak, U-7a–g form baku per modul,
+  U-8 format tanggal/angka, U-9 glosarium dan judul, U-10 tata letak, U-11
+  login, U-12 data seeder, U-13 sapuan pelengkap) dalam 4 fase, dengan
+  berkas, pemilik modul, test, dan UAT.
+- Dasarnya memakai komponen yang sudah ada (FormField, FormErrorSummary,
+  FormDialog dari P7-6, useConfirm, MoneyInput, formatBusinessDate) dan aturan
+  All User Interface yang sudah masuk #287. Menunggu keputusan RU-1–RU-5.

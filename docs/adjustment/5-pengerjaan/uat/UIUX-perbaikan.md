@@ -97,3 +97,5 @@ Automation), form Prospek (sudah diganti #288).
 4. **D** dan sisa **B** per halaman, bersama penataan menu langkah 10.
 5. **E** login: mockup → disetujui → dikodekan.
 6. Sebelum mulai tiap kelompok, butir "cek ulang" dicocokkan dulu di `main`.
+
+Rencana pengerjaan per tugas (U-1 sampai U-13, fase, berkas, pemilik): [`4-rencana-kerja/rencana-perbaikan-uiux.md`](../../4-rencana-kerja/rencana-perbaikan-uiux.md).
