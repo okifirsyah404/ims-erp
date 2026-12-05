@@ -4313,3 +4313,103 @@ Branch `chore/erp-0263-remove-user-guide` dari `main`.
   diterapkan ke database lokal; seed dua kali (run kedua 0 baris).
 - UAT browser `5-pengerjaan/uat/WA-2.md` **belum dijalankan**; status tetap
   implemented, belum verified.
+
+## 2026-12-04 - Daftar menu per peran keadaan sekarang
+
+- Dafrin: menu membingungkan (contoh: `bella_seed` berperan Keuangan tetapi
+  melihat hampir semua). Disusun `3-rancangan/menu-per-peran-sekarang.md`
+  langsung dari kode (sesudah B-51): akun uji per orang dan per peran, jumlah
+  menu, menu dan alamat halaman per peran.
+- Keuangan 62 menu: 33 pekerjaannya, 4 dokumen umum, 25 hanya untuk membaca
+  dokumen modul lain. Pemangkasan menunggu langkah 10 dan Side Nav spec Oki.
+- Usulan (belum diputuskan): uji UI/UX per peran sebelum menu langkah 10
+  dikodekan. B-22 ditahan dulu (Dafrin: fokus ke menu).
+
+## 2026-12-05 - Alur gudang ditahan, lanjut uji UI/UX
+
+- **Alur gudang ditahan (Dafrin):** tim Aqim baru menjelaskan alur sampai
+  PO; SO, kuitansi, Bukti Penerimaan Barang, retur, dan pencatatan stok
+  (siapa menerima barang, siapa menyiapkan kiriman, apakah ada petugas gudang)
+  belum dijelaskan. Pilihan pencatatan gudang (A admin kantor mencatat,
+  B disederhanakan, C hanya hitung berkala) dan pertanyaan untuk Aqim
+  menunggu penjelasan itu. Halaman cetak B-37 tetap ada.
+- **Lanjut ke uji UI/UX** halaman dan form per peran
+  (`3-rancangan/menu-per-peran-sekarang.md` bagian 1b), supaya menu dan form
+  yang membingungkan terdata sebelum menu langkah 10 dikodekan.
+
+## 2026-12-05 - Sapuan UI/UX web-admin (UIUX-1)
+
+- Sesuai keputusan Dafrin (semua peran, AI menyapu, Dafrin menilai): 256
+  halaman dibuka dengan enam akun per orang, ditambah form tambahnya;
+  tangkapan layar Aqim ditinjau satu per satu. Hasil di
+  `5-pengerjaan/uat/UIUX-1.md`: 10 pola (data teknis tampil, breadcrumb
+  Inggris, judul beda dengan menu, istilah Inggris, format tanggal/angka,
+  tanda wajib, header, ikon tanpa label, isian ganda, kartu memotong teks),
+  19 temuan tingkat Tinggi (3 dicek ulang dari gambar), 3 temuan per peran.
+- Tidak ada halaman galat atau tertolak hak akses. Menunggu penilaian Dafrin
+  sebelum perbaikan dijadikan tugas.
+
+## 2026-12-05 - Keputusan lanjutan UIUX-1
+
+- Sumber teks Inggris dipisahkan (istilah di terjemahan, teks yang tidak
+  diterjemahkan, data contoh seeder).
+- Tahap 2 (UIUX-2) sapuan khusus form: semua form termasuk ubah dan dialog
+  halaman detail, simpan kosong untuk melihat pesan galat, rincian isian per
+  form. Permintaan yang mengubah data diblokir selama sapuan.
+- Halaman login web-admin, portal karyawan, investor, dan pelanggan perlu
+  dirancang ulang supaya mudah dibedakan (Dafrin).
+
+## 2026-12-05 - Sapuan form dan halaman login (UIUX-2)
+
+- 167 tindakan dicoba dengan akun Aqim, 105 form tercatat (daftar dan 19
+  halaman detail), simpan kosong dicoba; semua permintaan yang mengubah data
+  diblokir di browser (55 tertahan, data dev dicek tidak berubah). Hasil di
+  `5-pengerjaan/uat/UIUX-2.md`.
+- Temuan utama: 11 tindakan tanpa konfirmasi (nonaktifkan pelanggan/
+  pemasok/akun, tutup periode/PPN, setujui PR, batalkan cuti, hapus tugas,
+  perpanjang lisensi, arsip bulanan, kirim webhook, ajukan/batalkan
+  penyesuaian stok); ±55 form menonaktifkan Simpan tanpa penjelasan; tanda
+  wajib hampir tidak dipakai; validasi tooltip browser; uang diisi sebagai
+  teks. Halaman login web-admin dan portal karyawan persis sama dengan gambar
+  rusak; portal pelanggan berbahasa Inggris.
+- Menunggu penilaian Dafrin.
+
+## 2026-12-05 - Daftar perbaikan dari sapuan UI/UX
+
+- Dafrin: sapuan tidak diulang dulu; hasil sapuan di-push dan dibuatkan
+  daftar perbaikan. Disusun `5-pengerjaan/uat/UIUX-perbaikan.md`: kelompok A
+  (salah tindak/salah baca data: konfirmasi, nama bukan ID, kunci teknis,
+  tombol untuk yang berhak), B (pola form baku), C (breadcrumb, judul,
+  istilah, format), D (tata letak), E (login), F (belum tercakup), G (diubah
+  spec Oki, tidak dirapikan sekarang).
+- Sapuan dijalankan sebelum #287/#288; butir yang mungkin sudah beres
+  ditandai "cek ulang". Branch PR #286 disamakan dengan `main` (sesudah #289).
+
+## 2026-12-05 - Rencana pengerjaan perbaikan UI/UX (usulan)
+
+- Disusun `4-rencana-kerja/rencana-perbaikan-uiux.md`: 13 tugas (U-1 breadcrumb,
+  U-2 konfirmasi, U-3 nama bukan ID, U-4 kunci teknis, U-5 tombol sesuai hak +
+  galat jaringan, U-6 periksa Utang/tarif pajak, U-7a–g form baku per modul,
+  U-8 format tanggal/angka, U-9 glosarium dan judul, U-10 tata letak, U-11
+  login, U-12 data seeder, U-13 sapuan pelengkap) dalam 4 fase, dengan
+  berkas, pemilik modul, test, dan UAT.
+- Dasarnya memakai komponen yang sudah ada (FormField, FormErrorSummary,
+  FormDialog dari P7-6, useConfirm, MoneyInput, formatBusinessDate) dan aturan
+  All User Interface yang sudah masuk #287. Menunggu keputusan RU-1–RU-5.
+
+## 2026-12-05 - RU-1: perbaikan UI/UX dikerjakan Dafrin semua
+
+- Keputusan Dafrin: tugas U-1 sampai U-13 dikerjakan Dafrin semua, termasuk
+  layar modul Oki; Oki dikabari dan meninjau perubahan di modulnya. RU-2
+  sampai RU-5 masih menunggu.
+- Dafrin meminta pengecekan UI/UX khusus peran SDM (UIUX-3).
+
+## 2026-12-05 - Pengecekan UI/UX peran SDM (UIUX-3)
+
+- Akun `hr_seed`, kode `main` terbaru (sesudah #287/#288; migrasi erp0271 dan
+  erp0274 diterapkan ke DB dev). 15 halaman dan 11 tindakan; 3 permintaan
+  pengubah data diblokir. Hasil `5-pengerjaan/uat/UIUX-3-SDM.md` (18 temuan)
+  dan bagian H di `UIUX-perbaikan.md`.
+- Terpenting: dasbor SDM kosong; form Karyawan baru berperan bawaan Manajer
+  Operasional; batalkan cuti yang disetujui tanpa konfirmasi. Breadcrumb SDM
+  sudah Indonesia setelah #287, grup Dokumen masih "Documents".

@@ -1,0 +1,259 @@
+# Rencana pengerjaan perbaikan UI/UX
+
+Disusun 2026-12-05 dari [`UIUX-perbaikan.md`](../5-pengerjaan/uat/UIUX-perbaikan.md)
+(hasil sapuan [UIUX-1](../5-pengerjaan/uat/UIUX-1.md) dan
+[UIUX-2](../5-pengerjaan/uat/UIUX-2.md)). Status: **usulan**; RU-1 diputuskan (semua dikerjakan Dafrin, 05/12),
+RU-2 sampai RU-5 menunggu. Belum ada kode.
+
+## 0. Dasar yang sudah ada di kode (dipakai ulang, tidak dibuat baru)
+
+| Kebutuhan | Sudah ada | Dipakai sekarang |
+|---|---|---|
+| Form baku: label dengan `*`, aturan sebelum mengetik, pesan di bawah isian | `components/form/form-field.tsx` (P7-6) | sebagian form |
+| Ringkasan "Ada n isian yang perlu diperbaiki" | `components/form/form-error-summary.tsx` | ±10 berkas |
+| Dialog form baku | `components/form/form-dialog.tsx` | ±39 berkas (dari ±95 berkas yang memakai `Dialog`) |
+| Dialog konfirmasi | `components/confirm-dialog.tsx` (`useConfirm`) | ±43 berkas |
+| Isian uang | `components/money-input.tsx` | aset, prospek, beban, tagihan |
+| Tanggal bisnis | `lib/format.ts` (`formatBusinessDate`) | ±67 berkas; ±30 berkas masih `toLocaleDateString` / `toLocaleString()` |
+| Aturan semua halaman (dialog tambah, kartu, tooltip ikon, tabel, skeleton) | spec Oki "All User Interface", **sudah masuk #287** | – |
+
+Jadi sebagian besar pekerjaan adalah **memindahkan form dan tombol lama ke
+komponen yang sudah ada**, bukan membuat komponen baru.
+
+## 1. Aturan pengerjaan (berlaku untuk semua tugas U-*)
+
+- Ikuti `docs/adjustment/5-pengerjaan/README.md`: entri peta kode, berkas UAT,
+  backlog/features/progress/catatan-progres di perubahan yang sama, nomor ERP
+  diambil saat mulai kode.
+- **Langkah pertama tiap tugas: cek ulang di `main`.** Sapuan dijalankan
+  sebelum #287/#288; butir yang sudah beres dicoret di `UIUX-perbaikan.md`
+  dengan bukti.
+- Semua teks baru ada di `en` dan `id`; teks yang dihapus dihapus dari
+  keduanya (uji paritas dan kunci mati).
+- Halaman yang diubah atau dihapus spec Oki (`UIUX-perbaikan.md` bagian G)
+  tidak disentuh.
+- UAT per tugas di browser dengan akun per orang (`<nama>_seed`).
+
+## 2. Daftar tugas
+
+Ukuran: **K** kecil (≤1 hari), **S** sedang (2–3 hari), **B** besar (>3 hari).
+Pemilik modul mengikuti pembagian modul (Dafrin: CRM/Penjualan, Lisensi,
+Integrasi, Pengadaan/Gudang/Barang, Portal pelanggan, SDM; Oki: Keuangan,
+Pajak, Investor, Aset; bagian bersama web-admin: Dafrin).
+
+### Fase 1 - prioritas tinggi dan murah
+
+#### U-1 Breadcrumb dari nama menu, nomor dokumen di breadcrumb detail (C1, A3 sebagian) - K - Dafrin
+
+- **Sekarang:** `components/layout/build-crumbs.ts` hanya mengenal alamat yang
+  terdaftar di `LABELS`; alamat lain diambil dari potongan URL
+  (`prettifySegment`: `/finance/cash-bank` → "Cash bank"); halaman detail dan
+  ubah menampilkan UUID.
+- **Seharusnya:** label diambil otomatis dari `navSections`
+  (`components/sidebar/nav-config.ts`, `url` → `titleKey`) sebelum jatuh ke
+  potongan URL; grup induk (Pengaturan, Integrasi, Administrasi) ikut tampil;
+  segmen `$id` memakai label dari halaman (kode dokumen) lewat `enrich` /
+  `staticData.crumb`, bukan UUID.
+- **Berkas:** `components/layout/build-crumbs.ts`, test `build-crumbs*.test.ts`,
+  bila perlu `staticData.crumb` di beberapa rute detail.
+- **Test:** tiap `url` di `navSections` menghasilkan label menu; tidak ada
+  label hasil potongan URL untuk alamat menu.
+- **UAT:** 10 halaman contoh dari UIUX-1 (Kas & Bank, Peminjaman, Pengguna,
+  Berkas, Tarif pajak, detail SPH, ubah Karyawan) tampil berbahasa Indonesia
+  dengan grup induk dan nomor dokumen.
+
+#### U-2 Konfirmasi untuk tindakan berisiko (A1) - S - per pemilik modul
+
+- **Sekarang:** 11 tindakan langsung mengirim perintah (UIUX-2 K1–K11).
+- **Seharusnya:** setiap tindakan memakai `useConfirm` dengan kalimat akibatnya
+  ("Pelanggan tidak bisa dipilih lagi di SPH baru"); tindakan yang mengubah
+  status dokumen meminta **alasan** bila endpoint menerimanya (bila belum,
+  konfirmasi saja dan catat sebagai usulan backend).
+- **Berkas (web-admin):**
+
+| Tindakan | Berkas | Pemilik |
+|---|---|---|
+| Nonaktifkan pelanggan | `routes/_authed/crm/customers/$customerId.tsx` | Dafrin |
+| Nonaktifkan pemasok | `routes/_authed/procurement/suppliers/index.tsx`, `$supplierId.tsx` | Dafrin |
+| Setujui permintaan pembelian | `routes/_authed/procurement/purchase-requests/$purchaseRequestId/index.tsx` | Dafrin |
+| Ajukan / Batalkan penyesuaian stok | `components/inventory/adjustment-list.tsx`, `adjustment-detail.tsx` | Dafrin |
+| Perpanjang lisensi | `routes/_authed/subscription/$contractId/index.tsx` (ikut spec bila kontrak pindah ke detail proyek) | Dafrin |
+| Batalkan cuti yang disetujui | `routes/_authed/hr/leave/index.tsx` | Dafrin |
+| Hapus tugas proyek | `components/projects/project-tasks-card.tsx` | Dafrin (berkas yang sama dengan B-50) |
+| Nonaktifkan akun buku besar | `components/finance/account-list.tsx` | Oki |
+| Tutup PPN masa, tutup periode | `components/finance/closing-page.tsx` | Oki |
+| Arsipkan bulan | `routes/_authed/reports/monthly-archives/index.tsx` | ikut spec (halaman dihapus) |
+| Kirim ulang webhook | `routes/_authed/integrations/webhooks/index.tsx` | ikut spec (WA-4) |
+
+- **Test:** komponen menampilkan dialog sebelum memanggil API (mock API tidak
+  dipanggil bila dibatalkan).
+- **UAT:** tiap tindakan: klik → dialog → Batal tidak mengubah apa pun → Ya
+  menjalankan.
+
+#### U-3 Nama, bukan ID (A2) - S - backend + web, lintas modul
+
+- **Sekarang:** Piutang menampilkan `customerId`
+  (`components/finance/receivables-page.tsx` `partyKey='customerId'`);
+  Penyesuaian stok menampilkan ID pengaju (`components/inventory/adjustment-list.tsx`,
+  `adjustment-detail.tsx`); Log Audit jatuh ke `actorUserId` bila email kosong
+  (`routes/_authed/admin/audit/index.tsx`).
+- **Seharusnya:** respons membawa nama (pelanggan lewat kontrak modul
+  customer, pengguna lewat kontrak `user` `summaries`), web menampilkan nama.
+- **Berkas (dicek saat desain, Gate 1):** service laporan aging piutang
+  (finance), service daftar penyesuaian (inventory), service log audit (audit)
+  + kontraknya; tiga berkas web di atas.
+- **Skema:** tidak. Lintas modul lewat kontrak ekspor (aturan modul).
+- **Pemilik:** finance → Oki; inventory dan audit → Dafrin.
+- **Test:** service mengisi nama; nama kosong bila rekaman sumber terhapus.
+
+#### U-4 Kunci terjemahan dan kode internal tidak tampil (A3, A4) - S - web + locale
+
+- **Sekarang (UIUX-1 T2, T5–T7, T9, T18):** status rekonsiliasi, hasil log
+  aktivasi, jenis penomoran, jenis dokumen, sumber jurnal, rujukan mutasi,
+  pesan kosong Pengaturan Dokumen, metadata Log Audit, pilihan surat jalan/BPB
+  di form retur berupa UUID.
+- **Seharusnya:** semua lewat label terjemahan (kunci dinamis didaftarkan di
+  `DYNAMIC_PREFIXES`), rujukan ditampilkan sebagai nomor dokumen, metadata
+  audit sebagai label + nilai terformat.
+- **Berkas:** layar yang disebut di `UIUX-perbaikan.md` A3/A4; locale
+  `finance`, `projects`, `settings`, `documents`, `admin`, `inventory`.
+- **Pemilik:** per modul (rekonsiliasi, jurnal → Oki; sisanya Dafrin).
+- **Test:** uji kunci mati dan paritas; test render untuk badge status.
+
+#### U-5 Tombol sesuai hak dan galat jaringan (A7, A8) - K - Dafrin
+
+- Peminjaman: Setujui/Tolak/Batal disembunyikan bila tidak punya
+  `asset_borrowing:approve` / bukan pengaju (`components/assets/borrowing-list.tsx`).
+- Galat jaringan: "Failed to fetch" diganti pesan `common` ("Tidak bisa
+  terhubung ke server. Periksa koneksi lalu coba lagi.") di pembaca galat
+  bersama (`lib/api-error.ts` dan klien API yang membaca `error.message`).
+- **UAT:** `dafrin_seed` tidak melihat tombol Setujui; server dimatikan → pesan
+  Indonesia.
+
+#### U-6 Periksa dua kejanggalan data (A5, A6) - K - Oki
+
+- Utang: kolom Pemasok dan "Belum dibayar 0" pada tagihan 832.500 tanpa
+  pembayaran (data atau perhitungan).
+- Ubah tarif pajak: pesan "diperbarui" muncul walau penyimpanan gagal
+  (kemungkinan pesan sukses sebelum server menjawab).
+- Hasilnya: perbaikan atau catatan "bukan masalah" dengan bukti.
+
+### Fase 2 - pola form baku dan format
+
+#### U-7 Form ke komponen baku, per modul (B1–B10) - B (dibagi per modul)
+
+- **Seharusnya (sama untuk semua form):**
+  1. Tombol Simpan **tidak dinonaktifkan** karena isian kosong; saat ditekan
+     tampil `FormErrorSummary` + pesan per isian (`FormField`), fokus ke
+     isian pertama yang salah.
+  2. Isian wajib bertanda `*`; "(Opsional)" seragam; keterangan "* wajib diisi".
+  3. Validasi aplikasi, bukan `required` bawaan browser (`noValidate` pada form).
+  4. Label tombol: "Simpan" atau kata kerja spesifik untuk aksi berisiko;
+     Batal kiri, aksi kanan; selalu ada Batal.
+  5. Uang memakai `MoneyInput`, jumlah memakai input angka.
+  6. Setiap isian berlabel; istilah teknis disembunyikan.
+  7. Satu kotak pilihan yang bisa diketik untuk referensi (pelanggan, deal,
+     pemasok, proyek), tanpa kotak "Cari …" terpisah.
+  8. Satu komponen tanggal.
+  9. Form panjang dibagi bagian.
+  10. Perbaikan isi form tertentu (`UIUX-perbaikan.md` B10).
+- **Dibagi:**
+
+| Tugas | Modul / form (nomor UIUX-2) | Pemilik |
+|---|---|---|
+| U-7a | CRM dan Penjualan: Pelanggan, alamat, SPH, Sales order (buat faktur, buat surat jalan), Surat Jalan, Retur Penjualan, Faktur (F3–F16) | Dafrin |
+| U-7b | Pengadaan, Gudang, Barang: PR, PO, Terima barang, Retur Pembelian, Template Syarat, Pemasok, Gudang, Barang/Komponen/Material, Kategori, Penyesuaian stok (F60–F66, F73–F87) | Dafrin |
+| U-7c | Lisensi dan Integrasi: kontrak, kunci, aplikasi, Kunci API, FAQ (F54–F59, F99) | Dafrin (sebagian ikut spec) |
+| U-7d | SDM: Karyawan, Tugas, Cuti, Lembur, Penggajian, Upah freelance (F88–F96) | Dafrin |
+| U-7e | Proyek, Tiket, Aset: Proyek, BAST, Tiket (Dafrin); Peminjaman, Kategori aset, Set perkakas, Penghapusan (Oki, PH) (F48–F53, F68–F72) | Dafrin / Oki |
+| U-7f | Keuangan, Pajak, Investor: Kas & Bank, Saldo Awal, Akun, Jurnal, Aturan Posting, Pusat Biaya, Aset tetap, Rekonsiliasi, Utang, Beban, Pajak, Investor (F17–F47) | Oki |
+| U-7g | Administrasi dan Pengaturan: Undang pengguna, Ubah peran, Nomor Kode, Gateway, Kop surat, Tanda tangan (F97, F101–F105) | Dafrin |
+
+- **Test:** per form, test render: simpan kosong menampilkan ringkasan dan
+  pesan per isian, tombol tidak nonaktif.
+- **UAT:** per tugas, setiap form: simpan kosong → ringkasan + pesan; isi
+  lengkap → tersimpan.
+
+#### U-8 Format tanggal dan angka (C4, C5) - S - Dafrin (bersama)
+
+- Ganti `toLocaleDateString` / `toLocaleString()` di ±30 berkas dengan helper
+  `lib/format.ts` (tanggal "5 Des 2026", tanggal + jam "5 Des 2026 14.30");
+  tabel tanpa ISO; jumlah tanpa desimal bila bulat; uang tanpa ",00" kecuali
+  ada sen.
+- **Berkas:** `lib/format.ts` (+ test), berkas yang memakai format lokal.
+- **Pemilik:** helper oleh Dafrin; berkas modul Oki dikabari / ikut U-7f.
+
+### Fase 3 - istilah dan judul
+
+#### U-9 Glosarium istilah dan judul = menu (C2, C3) - S - Dafrin + persetujuan
+
+1. **Daftar istilah dulu** (dokumen, belum kode): Faktur, Kuitansi, Pesanan
+   Penjualan, Pesanan Pembelian, Prospek, Pemilik, penyelesaian pembayaran,
+   gateway pembayaran, permintaan, templat, dll. Diselaraskan dengan
+   `GLOSSARY.md` (#289) dan disetujui Oki/Pemilik.
+2. Locale `id` disamakan dengan daftar itu; judul halaman, menu, breadcrumb,
+   dan tombol memakai nama yang sama.
+3. Teks buatan backend (deskripsi jurnal, rincian log aktivasi) lewat kunci
+   `api` (C6), oleh pemilik modulnya.
+
+### Fase 4 - tata letak dan login
+
+#### U-10 Tata letak halaman (D1–D9) - B - per pemilik modul, bersama langkah 10
+
+- Header seragam, kartu yang memotong teks, tabel yang melebar atau kurang
+  kolom kunci, Laporan Keuangan dengan tab, Catatan Servis satu tabel,
+  Anggaran proyek, Pemotongan Pajak, Absensi.
+- Dikerjakan bersama penataan menu langkah 10 dan Side Nav spec Oki supaya
+  halaman tidak ditata dua kali.
+
+#### U-11 Rancangan ulang halaman login (E1–E4) - S - Dafrin
+
+1. **Mockup** keempat login (web-admin, portal karyawan, portal investor,
+   portal pelanggan) untuk dipilih: nama aplikasi besar, warna aksen dan
+   ilustrasi per aplikasi, kalimat untuk siapa, tautan ke portal lain,
+   contoh isian yang tepat. Disetujui Dafrin dulu.
+2. Kode: `apps/web-admin` (`components/form/login-form.tsx`, rute login),
+   `apps/web-employee`, `apps/web-investor` (komponen login masing-masing),
+   gambar login yang rusak diperbaiki.
+3. Portal pelanggan diterjemahkan bersama B-38.
+
+### Pelengkap
+
+#### U-12 Data contoh seeder berbahasa Indonesia (C7) - K - pemilik seeder
+
+- "Petty cash" → "Kas kecil", "Global warehouse" → "Gudang utama", kategori
+  barang dan aset, nilai pembeda aturan posting. Seeder idempoten, dijalankan
+  dua kali di database sementara.
+
+#### U-13 Sapuan pelengkap (F) - K - Dafrin
+
+- Tombol yang belum tercakup, form portal karyawan dan portal pelanggan, dan
+  form per peran; memakai skrip sapuan yang sama (permintaan pengubah data
+  diblokir). Hasil ditambahkan ke `UIUX-perbaikan.md`.
+
+## 3. Urutan dan ketergantungan
+
+```text
+Fase 1: U-1, U-5 (Dafrin, kecil)  ─┐
+        U-2, U-4 (per modul)       ├─ bisa paralel
+        U-3 (backend lintas modul) │
+        U-6 (Oki, periksa)        ─┘
+Fase 2: U-8 helper format ─→ U-7a..g per modul (paralel Dafrin / Oki)
+Fase 3: daftar istilah disetujui ─→ U-9
+Fase 4: U-10 bersama langkah 10 dan Side Nav spec Oki
+        U-11 mockup ─→ setuju ─→ kode (boleh mulai kapan saja)
+Kapan saja: U-12, U-13
+```
+
+Perkiraan total: Fase 1 ±1 minggu, Fase 2 ±2 minggu (dua orang paralel),
+Fase 3 ±3 hari setelah istilah disetujui, Fase 4 mengikuti langkah 10.
+
+## 4. Yang perlu diputuskan
+
+| No | Pertanyaan | Usulan |
+|---|---|---|
+| RU-1 | Pembagian kerja dengan Oki sesuai kolom "Pemilik" di atas? | **Diputuskan Dafrin 05/12: semua tugas U-1 sampai U-13 dikerjakan Dafrin**, termasuk layar modul Oki (Keuangan, Pajak, Investor, Aset); kolom "Pemilik" tinggal penunjuk pemilik modul yang perlu dikabari/meninjau |
+| RU-2 | Mulai dari Fase 1 (U-1, U-5, U-2) sekarang? | Ya, U-1 dulu (satu berkas, dampak 116 halaman) |
+| RU-3 | Tombol Simpan tidak lagi dinonaktifkan saat kosong (pola U-7 butir 1) disepakati jadi aturan baku? | Ya, sesuai komponen P7-6 yang sudah ada |
+| RU-4 | Daftar istilah (U-9) dibuat sebagai bagian `GLOSSARY.md` atau dokumen sendiri di `docs/adjustment`? | Dokumen sendiri berbahasa Indonesia, ditautkan dari `GLOSSARY.md` |
+| RU-5 | Login (U-11): mockup dibuat di kanvas desain atau langsung prototipe halaman? | Prototipe halaman sederhana (lebih cepat dinilai) |
