@@ -3,7 +3,7 @@
 Disusun 2026-12-05 dari [`UIUX-perbaikan.md`](../5-pengerjaan/uat/UIUX-perbaikan.md)
 (hasil sapuan [UIUX-1](../5-pengerjaan/uat/UIUX-1.md) dan
 [UIUX-2](../5-pengerjaan/uat/UIUX-2.md)). Status: **usulan**; RU-1 diputuskan (semua dikerjakan Dafrin, 05/12),
-RU-2 sampai RU-12 diputuskan (05–06/12); RU-13 dan RU-14 menunggu. **Belum ada kode: semua dicatat dulu, eksekusi menunggu instruksi Dafrin** (06/12).
+RU-2 sampai RU-14 diputuskan (05–06/12); RU-15 dan RU-16 menunggu. **Belum ada kode: semua dicatat dulu, eksekusi menunggu instruksi Dafrin** (06/12).
 
 ## 0. Dasar yang sudah ada di kode (dipakai ulang, tidak dibuat baru)
 
@@ -487,7 +487,9 @@ Dari uji manual Dafrin 06/12 ([UIUX-3 D28–D35](../5-pengerjaan/uat/UIUX-3-SDM.
      "Simpan" tidak dinonaktifkan (RU-3).
   4. Kolom **Periode** dengan tanggal pendek (D33).
   5. **Batalkan cuti yang disetujui**: konfirmasi + alasan (D34, sama dengan U-2).
-  6. Lampiran sesuai RU-14.
+  6. **Lampiran (RU-14):** isian unggah berkas di dialog Catat cuti; **wajib
+     untuk Sakit** (surat dokter, foto/PDF), opsional untuk jenis lain; tampil
+     dan bisa dibuka dari daftar/detail cuti.
 - **Berkas (rencana):** `apps/web-admin/src/routes/_authed/hr/leave/index.tsx`
   (dialog dipisah ke `components/hr/leave-dialog.tsx`), `components/hr/request-actions.tsx`
   atau `components/data-table/row-actions` (RU-13), `lib/hr-records-api.ts`,
@@ -498,6 +500,21 @@ Dari uji manual Dafrin 06/12 ([UIUX-3 D28–D35](../5-pengerjaan/uat/UIUX-3-SDM.
   Catat cuti: pilih Bella dengan mengetik → radio menampilkan sisa kuota →
   pilih 3 hari → "3 hari kerja"; tanggal bertumpuk → peringatan; batalkan cuti
   disetujui → konfirmasi + alasan.
+
+#### U-21 Lembur SDM (`/hr/overtime`) - S - Dafrin
+
+Dari pertanyaan Dafrin 06/12 ([UIUX-3 D36–D39](../5-pengerjaan/uat/UIUX-3-SDM.md)) dan S8.
+
+- **Sekarang:** pengajuan lembur berisi tanggal dan **jam desimal** (0 < jam ≤ 24); disetujui atasan; upah lembur dihitung di penggajian bila saklar "Upah lembur" di Pengaturan › Penggajian dinyalakan, dengan **tarif tetap per jam untuk semua karyawan** atau, bila kosong, **rumus PP 35/2021** (gaji pokok ÷ 173, jam pertama ×1,5, berikutnya ×2; `apps/backend/src/app/human-resource/utils/payroll-deduction.ts`).
+- **Seharusnya:**
+  1. **Isian jam mulai–jam selesai** (RU-15) dengan pemilih jam aplikasi; durasi tampil otomatis ("2 jam 30 menit"); disimpan sebagai jam desimal; pembulatan sesuai RU-15 dijelaskan di dialog.
+  2. **Perkiraan upah** tampil di dialog dan di daftar lembur ("± Rp125.000") sesuai aturan yang berlaku (tarif karyawan / tarif perusahaan / rumus), dengan keterangan aturan mana yang dipakai; bila saklar upah lembur mati, tampil "Upah lembur tidak dihitung (Pengaturan › Penggajian)".
+  3. **Tarif per karyawan** (RU-16, opsional) di data gaji karyawan, menimpa tarif perusahaan.
+  4. **Pemilih karyawan** kotak pilihan bisa diketik (U-18) di dialog dan filter.
+  5. Pola form baku (tanda `*`, tombol "Simpan" tidak dinonaktifkan, label tombol), aksi sebagai ikon (RU-13), dialog lebih lebar.
+- **Berkas (rencana):** `apps/web-admin/src/routes/_authed/hr/overtime/index.tsx` (dialog dipisah), `settings/payroll/index.tsx` (keterangan aturan), data gaji karyawan (`components/hr/employee-salary-cards.tsx`) untuk RU-16; backend `app/human-resource` (kontrak lembur jam mulai/selesai atau tetap jam desimal + pembulatan, `utils/payroll-deduction.ts` urutan tarif, rute perkiraan upah bila dihitung server); skema bila RU-16 (`docs.dbml` dulu, Gate 1–2, migrasi, seeder).
+- **Test:** perhitungan durasi dan pembulatan; urutan tarif (karyawan → perusahaan → rumus); upah lembur di penggajian sama dengan perkiraan.
+- **UAT (rencana):** catat lembur 17:00–19:30 → "2 jam 30 menit", perkiraan sesuai tarif; karyawan dengan tarif sendiri dipakai tarifnya; setujui → Hitung dari absensi → upah lembur di gaji sama.
 
 #### U-13 Sapuan pelengkap (F) - K - Dafrin
 
@@ -538,5 +555,7 @@ Fase 3 ±3 hari setelah istilah disetujui, Fase 4 mengikuti langkah 10.
 | RU-10 | Hapus jadwal sekaligus memakai cara apa? | **Diputuskan Dafrin 06/12: (a)** centang baris karyawan + tombol "Hapus jadwal" dengan rentang tanggal (bawaan minggu yang tampil) |
 | RU-11 | "Nama shift" dibuat seperti apa? | **Diputuskan Dafrin 06/12: (a)** tetap isian bebas opsional, diganti "Label shift (opsional)" dengan contoh |
 | RU-12 | Apakah SDM perlu mengisi absensi (termasuk Cuti) secara manual? | **Diputuskan Dafrin 06/12 (sesuai usulan): SDM tetap bisa mengisi** sebagai koreksi dan cadangan (Sakit dengan surat dokter, Izin, Alpa, Libur, lupa check-in), karena potongan gaji B-39 membaca Alpa/Izin/Terlambat dari absensi dan tidak ada yang menandai Alpa sendiri; tetapi **status Cuti dihapus dari pilihan manual** (cuti hanya lewat menu Cuti supaya kuota tetap benar; hari cuti yang disetujui sudah terisi otomatis dan terkunci); karyawan lapangan/freelance yang absen lewat check-in lokasi ditandai di lembar harian agar tidak diisi dua kali |
-| RU-13 | Aksi baris lebih dari 3: ditampilkan semua sebagai ikon (permintaan Dafrin untuk Cuti) padahal aturan All User Interface spec Oki memakai menu ⋮ di atas 3 aksi | Usulan: **aturan umum diubah jadi maks. 4 ikon** (lebih dari 4 baru ⋮) supaya Cuti/Lembur (Setujui, Tolak, Ubah, Batalkan) tampil sebagai ikon; dicatat di spec dan dikabarkan ke Oki |
-| RU-14 | Lampiran (surat dokter) untuk cuti Sakit/Izin? | Usulan: **opsional, menyusul**: satu berkas lampiran lewat modul dokumen; tidak wajib. Ditunda sampai SDM memintanya |
+| RU-13 | Aksi baris lebih dari 3 | **Diputuskan Dafrin 06/12: aturan umum maks. 4 ikon** (lebih dari 4 baru menu ⋮); dicatat sebagai pengecualian/perubahan aturan All User Interface di spec dan dikabarkan ke Oki |
+| RU-14 | Lampiran surat dokter untuk cuti Sakit? | **Diputuskan Dafrin 06/12: wajib, tidak ditunda.** Cuti **Sakit wajib melampirkan surat dokter** (foto/PDF) saat dicatat; jenis lain (Izin, Cuti khusus) lampiran opsional. Berkas lewat modul dokumen, tampil di detail cuti |
+| RU-15 | Lembur dihitung per menit atau per jam? | Sekarang jam desimal (mis. 1,5 jam). Usulan: **isian jam mulai–jam selesai**, durasi dihitung otomatis dalam jam dan menit, disimpan sebagai jam desimal; **pembulatan ke bawah per 30 menit** untuk upah (lembur 1 jam 20 menit dibayar 1 jam). Alternatif: tanpa pembulatan (per menit) |
+| RU-16 | Tarif lembur dinamis (50 rb / 100 rb per jam)? | Sudah dinamis untuk seluruh perusahaan (Pengaturan › Penggajian: tarif tetap per jam atau rumus PP 35/2021). Usulan: **tambah tarif per karyawan (opsional)** yang menimpa tarif perusahaan (mis. teknisi senior 100 rb, staf 50 rb); urutan: tarif karyawan → tarif perusahaan → rumus pemerintah. Perlu perubahan skema kecil (kolom tarif lembur pada data gaji karyawan) |

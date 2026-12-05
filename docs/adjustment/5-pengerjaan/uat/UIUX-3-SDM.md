@@ -145,3 +145,16 @@ Keputusan Dafrin: usulan U-18 dan U-19 disetujui. Cuti dikerjakan sebagai **U-20
 | D33 | Kolom "Dari" berisi rentang tanggal panjang | Usul kolom "Periode" dengan tanggal pendek ("4–5 Des 2026") | AI (S6) | Rendah |
 | D34 | Batalkan cuti yang disetujui tanpa konfirmasi | Sama dengan S5/A1: konfirmasi + alasan | AI (S5) | Tinggi |
 | D35 | Lampiran untuk cuti Sakit/Izin | Tidak ada isian lampiran (mis. surat dokter) → keputusan RU-14 | AI | Rendah |
+
+**Keputusan Dafrin 06/12 untuk Cuti:** RU-13 maks. 4 ikon aksi; RU-14 surat dokter **wajib** untuk cuti Sakit (tidak ditunda), opsional untuk jenis lain.
+
+## Pertanyaan Dafrin: Lembur (`/hr/overtime`, 06/12)
+
+Dikerjakan sebagai **U-21**.
+
+| No | Pertanyaan / temuan | Fakta di kode | Tingkat |
+|---|---|---|---|
+| D36 | **Hitungan lembur per menit atau per jam?** | Disimpan jam desimal (`hours` numeric, 0 < jam ≤ 24) per pengajuan; isian berupa angka jam → usulan RU-15 (jam mulai–selesai, durasi otomatis, pembulatan per 30 menit) | - |
+| D37 | **Harga per jam (50 rb/100 rb) dinamis?** | Sudah dinamis untuk seluruh perusahaan di Pengaturan › Penggajian: saklar upah lembur (bawaan mati) + tarif tetap per jam, atau rumus PP 35/2021 bila tarif kosong. Belum ada tarif per karyawan → usulan RU-16 | - |
+| D38 | Perkiraan upah tidak terlihat saat mencatat/menyetujui lembur | Upah baru terlihat di penggajian setelah "Hitung dari absensi" | Sedang |
+| D39 | **Pilih karyawan perlu kotak pilihan bisa diketik** | `EmployeeSelect` biasa (U-18) | Sedang |

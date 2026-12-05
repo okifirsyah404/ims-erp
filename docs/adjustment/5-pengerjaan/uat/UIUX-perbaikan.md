@@ -146,3 +146,7 @@ karyawan yang bisa diketik, arti "Nama shift", dialog terlalu kecil:
 ### H+5. Cuti (06/12)
 
 Pencarian nama karyawan, aksi sebagai ikon tanpa titik tiga, Catat cuti dengan kotak pilihan karyawan, jenis cuti radio button berisi sisa kuota, dialog lebar, jumlah hari dan peringatan bentrok/kuota, kolom Periode, konfirmasi batal: [UIUX-3 D28–D35](UIUX-3-SDM.md), **U-20**, menunggu RU-13 dan RU-14.
+
+### H+6. Lembur (06/12)
+
+Jam mulai–selesai dengan durasi otomatis, perkiraan upah, tarif per karyawan opsional, kotak pilihan karyawan: [UIUX-3 D36–D39](UIUX-3-SDM.md), **U-21**, menunggu RU-15 dan RU-16. Cuti: RU-13 (maks. 4 ikon) dan RU-14 (surat dokter wajib untuk Sakit) diputuskan.

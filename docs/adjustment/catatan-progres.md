@@ -4493,3 +4493,8 @@ Branch `chore/erp-0263-remove-user-guide` dari `main`.
 
 - Usulan U-18 (kotak pilihan karyawan bersama) dan U-19 (Kunjungan lokasi) disetujui Dafrin.
 - Cuti: tidak ada pencarian nama; aksi jangan titik tiga (tampilkan ikon); Catat cuti dengan kotak pilihan karyawan, jenis cuti radio button, dialog lebar. Usulan tambahan: sisa kuota di tiap radio, jumlah hari dan peringatan kuota/bentrok, kolom Periode, konfirmasi + alasan saat membatalkan cuti disetujui, lampiran (menyusul). Dicatat sebagai U-20 (UIUX-3 D28–D35). Terbuka: RU-13 (aturan ikon maks. 4, bersinggungan dengan spec Oki) dan RU-14 (lampiran).
+
+## 2026-12-06 - RU-13/RU-14 diputuskan; Lembur (U-21)
+
+- RU-13: aksi baris maks. 4 ikon (aturan umum, dikabarkan ke Oki). RU-14: surat dokter wajib untuk cuti Sakit, tidak ditunda; opsional untuk jenis lain.
+- Lembur: sekarang jam desimal per pengajuan; tarif sudah dinamis untuk seluruh perusahaan (tarif tetap per jam atau rumus PP 35/2021) di Pengaturan › Penggajian, belum per karyawan. Usulan RU-15 (jam mulai–selesai, durasi otomatis, pembulatan per 30 menit) dan RU-16 (tarif per karyawan opsional). Dicatat sebagai U-21 (UIUX-3 D36–D39).
