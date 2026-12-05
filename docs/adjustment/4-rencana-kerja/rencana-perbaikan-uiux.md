@@ -2,8 +2,8 @@
 
 Disusun 2026-12-05 dari [`UIUX-perbaikan.md`](../5-pengerjaan/uat/UIUX-perbaikan.md)
 (hasil sapuan [UIUX-1](../5-pengerjaan/uat/UIUX-1.md) dan
-[UIUX-2](../5-pengerjaan/uat/UIUX-2.md)). Status: **usulan, menunggu
-persetujuan Dafrin dan pembagian kerja dengan Oki**. Belum ada kode.
+[UIUX-2](../5-pengerjaan/uat/UIUX-2.md)). Status: **usulan**; RU-1 diputuskan (semua dikerjakan Dafrin, 05/12),
+RU-2 sampai RU-5 menunggu. Belum ada kode.
 
 ## 0. Dasar yang sudah ada di kode (dipakai ulang, tidak dibuat baru)
 
@@ -252,7 +252,7 @@ Fase 3 ±3 hari setelah istilah disetujui, Fase 4 mengikuti langkah 10.
 
 | No | Pertanyaan | Usulan |
 |---|---|---|
-| RU-1 | Pembagian kerja dengan Oki sesuai kolom "Pemilik" di atas? | Ya; bagian bersama web-admin (breadcrumb, format, login) oleh Dafrin |
+| RU-1 | Pembagian kerja dengan Oki sesuai kolom "Pemilik" di atas? | **Diputuskan Dafrin 05/12: semua tugas U-1 sampai U-13 dikerjakan Dafrin**, termasuk layar modul Oki (Keuangan, Pajak, Investor, Aset); kolom "Pemilik" tinggal penunjuk pemilik modul yang perlu dikabari/meninjau |
 | RU-2 | Mulai dari Fase 1 (U-1, U-5, U-2) sekarang? | Ya, U-1 dulu (satu berkas, dampak 116 halaman) |
 | RU-3 | Tombol Simpan tidak lagi dinonaktifkan saat kosong (pola U-7 butir 1) disepakati jadi aturan baku? | Ya, sesuai komponen P7-6 yang sudah ada |
 | RU-4 | Daftar istilah (U-9) dibuat sebagai bagian `GLOSSARY.md` atau dokumen sendiri di `docs/adjustment`? | Dokumen sendiri berbahasa Indonesia, ditautkan dari `GLOSSARY.md` |

@@ -4396,3 +4396,10 @@ Branch `chore/erp-0263-remove-user-guide` dari `main`.
 - Dasarnya memakai komponen yang sudah ada (FormField, FormErrorSummary,
   FormDialog dari P7-6, useConfirm, MoneyInput, formatBusinessDate) dan aturan
   All User Interface yang sudah masuk #287. Menunggu keputusan RU-1–RU-5.
+
+## 2026-12-05 - RU-1: perbaikan UI/UX dikerjakan Dafrin semua
+
+- Keputusan Dafrin: tugas U-1 sampai U-13 dikerjakan Dafrin semua, termasuk
+  layar modul Oki; Oki dikabari dan meninjau perubahan di modulnya. RU-2
+  sampai RU-5 masih menunggu.
+- Dafrin meminta pengecekan UI/UX khusus peran SDM (UIUX-3).
