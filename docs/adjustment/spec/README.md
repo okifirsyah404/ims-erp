@@ -36,8 +36,10 @@ web-admin · web-customer-portal · web-investor · web-employee · web-landing
 
 ## Item shape
 
-Every item is one heading, `## <ID> <Title>` (`### <ID> <Title>` inside the
-web-admin page section), in this order:
+Every item is one heading: `## <ID> <Title>` in the flat files (`WE-`, `WCP-`,
+`WI-`, `WL-`), `### <ID> <Title>` under its group in the database and
+backend files and `#### <ID> <Title>` under its module group in the web-admin
+page section (see [IDs and the index](#ids-and-the-index)), in this order:
 
 1. **Header lines:** `Route:` (web items), `Backend:` / `Depends on:` with
    links, and `Decision:` when an ADR backs it.
@@ -61,11 +63,69 @@ and value in backticks.
 
 - **One index row per item**, added, changed or removed in the same edit as
   the item. The index columns are fixed per file; fill every column.
-- **IDs are sequential per file.** A new item takes the next free number.
+- **Grouped by schema** in `database-adjustment.md`: a group heading is
+  `## DB-<n> <Schema>` (the Postgres schema the item changes), an item is
+  `### DB-<n>-<m> <Title>`; work spread over several schemas goes in
+  `DB-1 General` unless one schema clearly owns it.
+- **Grouped by module** in `backend-adjustment.md` and the web-admin page
+  section. A group heading is `<P>-<n> <Module>` (`## ` in the backend file,
+  `### ` in web-admin), named after the backend module under
+  `apps/backend/src/app/` that owns the change or the page's data, with one
+  line saying so; an item is `<P>-<n>-<m> <Title>` one level below it. Work
+  no single module owns goes in group 1, `General`. CRM leads are the one
+  split: `WA-2 Customer` (next to customers in the UI) but `BE-3 Project`
+  (the module that stores them).
+- **IDs are sequential per group.** A new item takes the next free number in
+  its group; a new module takes the next free group number. The backend
+  index has a bold row per group; the web-admin index has one row per group.
+  The other spec files (`WE-`, `WCP-`, `WI-`, `WL-`) keep flat numbers.
 - **Renumbering** is allowed only while every affected item is still
   `not started`, and then every reference is updated in the same change
   (see [Links](#links)). Once an item is in progress, its ID never changes;
   a removed item keeps its row with status `dropped` and a one-line reason.
+- **Regrouping of 2026-12-05.** The owner had every `WA-`, `BE-` and `DB-`
+  item renumbered into module and schema groups, including the already
+  implemented `BE-1`, `BE-5`, `WA-2`, `DB-1` and `DB-4`. References in this folder, the ADRs, `GLOSSARY.md`,
+  `api-conventions.md` and `peta-kode-*.md` use the new IDs; history
+  (`docs/plan/progress.md`, `backlog.md`, `features.md`,
+  `docs/adjustment/catatan-progres.md`, `5-pengerjaan/uat/`) keeps the old
+  ones. Old to new:
+
+  | Old | New | Old | New |
+  | --- | --- | --- | --- |
+  | WA-1 | WA-1-1 | WA-2 | WA-2-1 |
+  | WA-3 | WA-2-2 | WA-4 | WA-3-1 |
+  | WA-5 | WA-4-1 | WA-6 | WA-4-2 |
+  | WA-7 | WA-4-3 | WA-8 | WA-4-4 |
+  | WA-9 | WA-5-2 | WA-10 | WA-6-1 |
+  | WA-11 | WA-7-1 | WA-12 | WA-7-2 |
+  | WA-13 | WA-5-1 | WA-14 | WA-8-1 |
+  | WA-15 | WA-8-4 | WA-16 | WA-8-2 |
+  | WA-17 | WA-8-5 | WA-18 | WA-5-3 |
+  | WA-19 | WA-8-3 | WA-20 | WA-8-6 |
+  | WA-21 | WA-8-7 | WA-22 | WA-8-8 |
+  | WA-23 | WA-8-9 | WA-24 | WA-8-10 |
+  | WA-25 | WA-8-11 | WA-26 | WA-9-1 |
+  | WA-27 | WA-9-2 | WA-28 | WA-10-1 |
+  | BE-1 | BE-1-1 | BE-2 | BE-1-2 |
+  | BE-3 | BE-2-1 | BE-4 | BE-3-1 |
+  | BE-5 | BE-3-2 | BE-6 | BE-4-1 |
+  | BE-7 | BE-3-3 | BE-8 | BE-2-2 |
+  | BE-9 | BE-5-1 | BE-10 | BE-5-2 |
+  | BE-11 | BE-5-3 | BE-12 | BE-5-4 |
+  | BE-13 | BE-6-1 | BE-14 | BE-3-4 |
+  | BE-15 | BE-7-1 | BE-16 | BE-8-1 |
+  | BE-17 | BE-8-2 | BE-18 | BE-8-3 |
+  | BE-19 | BE-9-2 | BE-20 | BE-9-1 |
+  | BE-21 | BE-10-1 |  |  |
+  | DB-1 | DB-1-1 | DB-2 | DB-2-1 |
+  | DB-3 | DB-3-1 | DB-4 | DB-3-2 |
+  | DB-5 | DB-4-1 | DB-6 | DB-3-3 |
+  | DB-7 | DB-2-2 | DB-8 | DB-5-1 |
+  | DB-9 | DB-5-2 | DB-10 | DB-5-3 |
+  | DB-11 | DB-3-4 | DB-12 | DB-6-1 |
+  | DB-13 | DB-7-1 | DB-14 | DB-8-2 |
+  | DB-15 | DB-8-1 | DB-16 | DB-9-1 |
 - **Merging or splitting** items follows the same rule: do it before work
   starts, and carry every status row over.
 
@@ -120,7 +180,7 @@ Use only: `not started`, `in progress`, `implemented`, `verified`,
 ## Links
 
 - Link items with relative paths and heading anchors:
-  `[BE-7](backend-adjustment.md#be-7-project-sites-and-site-attendance)`,
+  `[BE-3-3](backend-adjustment.md#be-3-3-project-sites-and-site-attendance)`,
   `[Links](#links)` inside the same file. The anchor is the
   heading lower-cased, spaces turned into `-`, punctuation other than `-`
   dropped.
@@ -129,7 +189,7 @@ Use only: `not started`, `in progress`, `implemented`, `verified`,
   every hit in the same change:
 
   ```powershell
-  Select-String -Path docs/adjustment/spec/*.md, docs/architecture/decisions/*.md, GLOSSARY.md -Pattern '#wa-4-project-detail'
+  Select-String -Path docs/adjustment/spec/*.md, docs/architecture/decisions/*.md, GLOSSARY.md -Pattern '#wa-3-1-project-detail'
   ```
 
 - Before finishing, check that every `*.md#anchor` link in this folder points

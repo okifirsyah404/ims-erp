@@ -55,7 +55,7 @@ conventions carry over from the prior backend implementation.
   `GET /inventory/public/v1/catalog/products` answers `okPaginated(...)`
   (rows in `data`, meta in `pagination`).
 
-### Sorting a list (BE-1)
+### Sorting a list (BE-1-1)
 
 - A list used by a web table sorts on the server through a **whitelisted sort
   enum** in its query contract (`sort` + `order`, or the existing

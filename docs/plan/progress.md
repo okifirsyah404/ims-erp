@@ -12,6 +12,31 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-05 - Adjustment spec: inventory catalog/serial plan, module grouping (docs only)
+
+Planning only; no code, migration, seeder or test changed, so no `backlog.md`
+status moved.
+
+- ADR-0036 (proposed): three catalogs (`product.products`,
+  `inventory.components`, `inventory.materials`), two serial tables
+  (`product.product_serials`, `inventory.component_serials`),
+  `product.installed_components`, `item_type` + `item_id` on document lines.
+- Spec items written in `docs/adjustment/spec/`: warehouses, warehouse detail,
+  products and the inventory pages; catalogs and serials, material storage
+  warehouse, install/remove component serials, project installation period;
+  shared `Stepper`, import icon and item-picker rules; glossary Inventory
+  terms.
+- `WA-`, `BE-` and `DB-` items regrouped by module/schema
+  (`<P>-<n>-<m>`); old to new map in `docs/adjustment/spec/README.md`.
+  History (this file, `backlog.md`, `features.md`, `catatan-progres.md`,
+  `uat/`) keeps the old IDs.
+- Check: a local link check over the spec files, ADR-0034/0035/0036,
+  `GLOSSARY.md`, `api-conventions.md` and `peta-kode-dafrin.md` reports only
+  two existing links to UAT files not written yet (`uat/B-38.md`,
+  `uat/B-46.md`).
+- `docs/database/` reviewed and unchanged: the persistence changes are planned
+  in `database-adjustment.md` and land with their tasks.
+
 ## 2026-12-05 - List state in one persisted zustand store (ERP-0273)
 
 The spec now requires list state (page, limit, sort, search, filters) in one
