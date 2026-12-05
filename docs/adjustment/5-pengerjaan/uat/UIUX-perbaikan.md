@@ -158,3 +158,13 @@ ringkas (Diisi x dari y, Terlambat, Kosong sebagai jumlah), rincian di halaman
 sendiri dengan status per hari dan penilaian berlabel:
 [UIUX-3 D40–D48](UIUX-3-SDM.md), **U-22**, menunggu RU-17. Lembur: RU-15 dan
 RU-16 diputuskan.
+
+### H+8. Penggajian dan Rekap upah freelance (06/12)
+
+- **U-23 Penggajian:** dialog lebar dua kolom (Pendapatan/Potongan, gaji bersih
+  langsung), kotak pilihan karyawan, petunjuk Catatan (tercetak di slip),
+  potongan dan tunjangan rinci (RU-18), urutan langkah bulan dan kartu
+  ringkasan, kolom dikelompokkan.
+- **U-24 Rekap upah freelance:** halaman rincian per freelance (hari, alasan
+  sah/tidak, borongan, riwayat pembayaran), ringkasan dan filter (RU-19).
+- Rincian [UIUX-3 D49–D58](UIUX-3-SDM.md). Laporan kerja: RU-17 diputuskan.

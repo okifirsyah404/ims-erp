@@ -178,3 +178,29 @@ semua karyawan (LK-1), jadi 46 karyawan memang terdaftar.
 | D46 | Penilaian Pemilik memakai empat dropdown "1–5" | Tanpa label arti nilai (1 = kurang, 5 = sangat baik) | Sedang |
 | D47 | Tombol PDF hanya teks abu-abu | Tidak tampak sebagai tombol unduh | Rendah |
 | D48 | Urutan tidak membantu | Urut nama; yang paling banyak kosong tidak muncul di atas | Rendah |
+
+**Keputusan Dafrin 06/12 untuk Laporan kerja:** RU-17 rincian di halaman sendiri `/hr/work-reports/$employeeId`.
+
+## Uji manual Dafrin: Penggajian (`/hr/payroll`, 06/12)
+
+Dikerjakan sebagai **U-23**.
+
+| No | Temuan / pertanyaan | Fakta di kode | Tingkat |
+|---|---|---|---|
+| D49 | **Dialog Tambah baris terlalu kecil dan sempit** | `DialogContent` lebar bawaan, 12 isian satu kolom | Sedang |
+| D50 | **Pilih karyawan perlu kotak pilihan bisa diketik** | `EmployeeSelect` biasa (U-18) | Sedang |
+| D51 | **"Catatan (opsional)" untuk apa?** | Tercetak di slip gaji karyawan ("Catatan: …", `components/hr/payslip-document.tsx`); tidak ada petunjuk di form | Rendah |
+| D52 | **"Potongan lain" contohnya apa, bagaimana bila banyak?** | Satu angka total; total potongan = potongan absensi (alpa, izin tanpa gaji, terlambat, pro-rata) + potongan lain (cek di skema). Contoh: cicilan kasbon, denda, pinjaman, ganti rugi alat/seragam. Banyak potongan harus dijumlah manual, rinciannya hanya di Catatan → RU-18 | Sedang |
+| D53 | Tabel 10 kolom tanpa pengelompokan | Pendapatan dan potongan bercampur; tidak ada total bulan | Sedang |
+| D54 | Langkah kerja bulan tidak terlihat | Tombol Isi dari bulan lalu, Hitung dari absensi, Setujui terpisah tanpa urutan; status hanya lencana kecil ("Kosong") | Sedang |
+| D55 | Judul "Ringkasan gaji", tombol "Tambah baris", Gaji bersih "Rp 0,00" | Sama dengan S12–S13 | Rendah |
+
+## Pertanyaan Dafrin: Rekap upah freelance (`/hr/freelance-pay`, 06/12)
+
+Dikerjakan sebagai **U-24**. SDM hanya melihat; pembayaran oleh Keuangan.
+
+| No | Temuan | Fakta di kode | Tingkat |
+|---|---|---|---|
+| D56 | **Hanya tampilan ringkas, tidak ada rincian** (Dafrin) | Satu baris per freelance (bayaran, hari check-in, hari sah, hari dibayar, upah, belum dibayar); tidak ada daftar hari, alasan hari tidak sah, maupun riwayat pembayaran → RU-19 | Sedang |
+| D57 | Uang dengan sen dan kolom angka berisi teks | "Rp 250.000,00"; borongan menulis "Dibayar per pekerjaan" di kolom angka (S14) | Rendah |
+| D58 | Tidak ada filter proyek/karyawan dan ringkasan periode | Hanya rentang tanggal | Rendah |

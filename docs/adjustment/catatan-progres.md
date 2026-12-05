@@ -4509,3 +4509,15 @@ Branch `chore/erp-0263-remove-user-guide` dari `main`.
   pengatur periode, penilaian dropdown 1–5 tanpa label. Dirancang ulang
   sebagai U-22 (UIUX-3 D40–D48); terbuka RU-17 (usulan rincian di halaman
   `/hr/work-reports/$employeeId`).
+
+## 2026-12-06 - RU-17 diputuskan; Penggajian (U-23) dan Rekap upah freelance (U-24)
+
+- RU-17: rincian laporan kerja di halaman sendiri.
+- Penggajian: dialog Tambah baris sempit dan pilih karyawan perlu kotak
+  pilihan bisa diketik (Dafrin). Dijawab: Catatan tercetak di slip gaji;
+  Potongan lain satu angka (contoh kasbon, denda, pinjaman, ganti rugi alat),
+  banyak potongan harus dijumlah manual. Usulan RU-18: potongan dan tunjangan
+  sebagai baris rincian yang tercetak di slip (tabel baru). Saran tampilan:
+  urutan langkah bulan, kartu ringkasan, kolom dikelompokkan. Dicatat U-23.
+- Rekap upah freelance: usulan RU-19 halaman rincian per freelance (hari,
+  alasan sah/tidak, borongan, riwayat pembayaran). Dicatat U-24.

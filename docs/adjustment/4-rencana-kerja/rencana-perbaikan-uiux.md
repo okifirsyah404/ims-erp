@@ -3,7 +3,7 @@
 Disusun 2026-12-05 dari [`UIUX-perbaikan.md`](../5-pengerjaan/uat/UIUX-perbaikan.md)
 (hasil sapuan [UIUX-1](../5-pengerjaan/uat/UIUX-1.md) dan
 [UIUX-2](../5-pengerjaan/uat/UIUX-2.md)). Status: **usulan**; RU-1 diputuskan (semua dikerjakan Dafrin, 05/12),
-RU-2 sampai RU-16 diputuskan (05–06/12); RU-17 menunggu. **Belum ada kode: semua dicatat dulu, eksekusi menunggu instruksi Dafrin** (06/12).
+RU-2 sampai RU-17 diputuskan (05–06/12); RU-18 dan RU-19 menunggu. **Belum ada kode: semua dicatat dulu, eksekusi menunggu instruksi Dafrin** (06/12).
 
 ## 0. Dasar yang sudah ada di kode (dipakai ulang, tidak dibuat baru)
 
@@ -555,6 +555,66 @@ cara menampilkannya.
   rincian dengan status per hari; Pemilik memberi nilai dengan pilihan
   berlabel; Kembali → filter tetap.
 
+#### U-23 Penggajian SDM (`/hr/payroll`) - S - Dafrin
+
+Dari uji manual Dafrin 06/12 ([UIUX-3 D49–D55](../5-pengerjaan/uat/UIUX-3-SDM.md)), S12–S13.
+
+- **Sekarang:** tabel 10 kolom per karyawan per bulan (Pokok, Tunjangan, Uang
+  lembur, Bonus, Potongan, PPh 21, BPJS, Gaji bersih); tombol Isi dari bulan
+  lalu, Impor, Tambah baris, Hitung dari absensi, Setujui (Pemilik), Unduh slip.
+  Dialog "Tambah baris" sempit dengan `EmployeeSelect` biasa; "Potongan lain"
+  satu angka; "Catatan" tercetak di slip gaji.
+- **Seharusnya:**
+  1. **Dialog lebar dua kolom** (`sm:max-w-3xl`): kiri Pendapatan (Pokok,
+     Tunjangan, Uang lembur, Bonus), kanan Potongan (absensi: alpa, izin tanpa
+     gaji, terlambat, pro-rata; potongan lain), bawah Gaji bersih yang
+     dihitung langsung (tanpa ",00") + Catatan dengan petunjuk "Tercetak di
+     slip gaji, contoh: Bonus proyek PRJ-001".
+  2. **Karyawan dengan kotak pilihan bisa diketik** (U-18); karyawan yang sudah
+     punya baris bulan itu ditandai/tidak bisa dipilih lagi.
+  3. **Potongan dan tunjangan rinci** sesuai RU-18 (baris jenis + keterangan +
+     nilai, tercetak di slip).
+  4. **Halaman lebih jelas:** langkah kerja bulan itu sebagai urutan (1 Isi dari
+     bulan lalu → 2 Hitung dari absensi → 3 Periksa → 4 Disetujui Pemilik → 5
+     Slip) dengan status bulan; **kartu ringkasan** (jumlah karyawan, total gaji
+     bersih, total potongan, karyawan aktif yang belum punya baris); kolom
+     dikelompokkan **Pendapatan / Potongan / Gaji bersih** dengan baris yang bisa
+     dibuka untuk rinciannya; judul "Penggajian" (bukan "Ringkasan gaji"),
+     tombol "Tambah gaji karyawan".
+  5. Pola form baku dan aksi ikon (RU-3, RU-13).
+- **Berkas (rencana):** `apps/web-admin/src/routes/_authed/hr/payroll/index.tsx`
+  (dialog dan ringkasan ke `components/hr/payroll-*.tsx`),
+  `components/hr/payslip-document.tsx` (rincian di slip), klien API HR; backend
+  `app/human-resource` (rincian potongan/tunjangan bila RU-18, ringkasan bulan)
+  + skema (`docs.dbml` dulu) + seeder; locale `hr`.
+- **UAT (rencana):** tambah gaji Bella dengan mengetik nama; dua potongan (kasbon,
+  denda) dan satu tunjangan transport → total dan gaji bersih benar → slip memuat
+  ketiganya dan catatan; kartu ringkasan dan urutan langkah sesuai status bulan.
+
+#### U-24 Rekap upah freelance (`/hr/freelance-pay`) lebih rinci - S - Dafrin
+
+Dari pertanyaan Dafrin 06/12 ([UIUX-3 D56–D58](../5-pengerjaan/uat/UIUX-3-SDM.md)), S14.
+Pembayaran tetap oleh Keuangan; SDM melihat.
+
+- **Seharusnya (RU-19):**
+  1. **Daftar:** ringkasan periode (jumlah freelance, total upah, sudah dibayar,
+     belum dibayar), filter proyek dan karyawan (U-18), uang tanpa ",00",
+     kolom angka hanya berisi angka (borongan ditandai lencana, nilainya di
+     rincian), aksi "Lihat rincian".
+  2. **Halaman rincian per freelance** `/hr/freelance-pay/$employeeId`: daftar hari
+     (tanggal, proyek, check-in diterima/ditolak dengan jarak, laporan harian
+     ada/tidak, **sah/tidak beserta alasannya**, dibayar/belum), pekerjaan
+     borongan (pekerjaan, proyek, nilai, status), **riwayat pembayaran**
+     (tanggal, nilai, kas/bank, pembayar, dibatalkan beserta alasan).
+  3. Kotak "Cara pakai" tetap, dipendekkan.
+- **Berkas (rencana):** `apps/web-admin/src/routes/_authed/hr/freelance-pay/index.tsx`,
+  `$employeeId.tsx` (baru), klien API; backend `app/human-resource`
+  (rute rincian hari dan riwayat pembayaran per freelance; data sudah ada di
+  check-in lokasi, laporan harian, dan pembayaran upah) + `role-permission.md`;
+  locale `hr`.
+- **UAT (rencana):** buka rincian Ade → hari 1–5 Des dengan alasan tidak sah
+  (mis. "laporan harian kosong"), riwayat pembayaran; filter proyek di daftar.
+
 #### U-13 Sapuan pelengkap (F) - K - Dafrin
 
 - Tombol yang belum tercakup, form portal karyawan dan portal pelanggan, dan
@@ -598,4 +658,6 @@ Fase 3 ±3 hari setelah istilah disetujui, Fase 4 mengikuti langkah 10.
 | RU-14 | Lampiran surat dokter untuk cuti Sakit? | **Diputuskan Dafrin 06/12: wajib, tidak ditunda.** Cuti **Sakit wajib melampirkan surat dokter** (foto/PDF) saat dicatat; jenis lain (Izin, Cuti khusus) lampiran opsional. Berkas lewat modul dokumen, tampil di detail cuti |
 | RU-15 | Lembur dihitung per menit atau per jam? | **Diputuskan Dafrin 06/12 (sesuai usulan):** **isian jam mulai–jam selesai**, durasi dihitung otomatis dalam jam dan menit, disimpan sebagai jam desimal; **pembulatan ke bawah per 30 menit** untuk upah (lembur 1 jam 20 menit dibayar 1 jam). Alternatif: tanpa pembulatan (per menit) |
 | RU-16 | Tarif lembur dinamis (50 rb / 100 rb per jam)? | Sudah dinamis untuk seluruh perusahaan (Pengaturan › Penggajian: tarif tetap per jam atau rumus PP 35/2021). **Diputuskan Dafrin 06/12 (sesuai usulan): tambah tarif per karyawan (opsional)** yang menimpa tarif perusahaan (mis. teknisi senior 100 rb, staf 50 rb); urutan: tarif karyawan → tarif perusahaan → rumus pemerintah. Perlu perubahan skema kecil (kolom tarif lembur pada data gaji karyawan) |
-| RU-17 | Rincian laporan kerja satu karyawan dibuka di mana? | Sekarang panel di bawah tabel 46 baris (tidak terlihat). Usulan: **halaman detail `/hr/work-reports/$employeeId`** (dibuka dari tabel, Kembali menjaga filter lewat penyimpanan daftar, bisa dibagikan); alternatif panel samping lebar |
+| RU-17 | Rincian laporan kerja satu karyawan dibuka di mana? | **Diputuskan Dafrin 06/12: halaman sendiri `/hr/work-reports/$employeeId`** (lebih lega; Kembali menjaga filter) |
+| RU-18 | Potongan lain (dan tunjangan) bila lebih dari satu? | Sekarang satu angka "Potongan lain" (dan satu "Tunjangan"); rincian hanya bisa ditulis di Catatan. Usulan: **baris rincian**: setiap potongan/tunjangan satu baris berisi jenis (Kasbon, Denda, Pinjaman, Seragam/alat, Lainnya; tunjangan: Transport, Makan, Jabatan, Lainnya) + keterangan + nilai; totalnya otomatis; semua baris tercetak di slip gaji. Perlu tabel rincian baru di modul `human_resource` (Gate 1–2, `docs.dbml` dulu). Cicilan kasbon dari Keuangan bisa ditarik otomatis menyusul |
+| RU-19 | Rekap upah freelance cukup tampilan, atau dibuat lebih rinci? | Usulan: **lebih rinci**: halaman rincian per freelance (`/hr/freelance-pay/$employeeId`) berisi daftar hari (tanggal, proyek, check-in diterima/ditolak, laporan harian ada/tidak, sah/tidak beserta alasan, dibayar/belum), pekerjaan borongan, dan riwayat pembayaran (tanggal, nilai, kas/bank, pembayar); daftar utama diberi ringkasan dan filter proyek |
