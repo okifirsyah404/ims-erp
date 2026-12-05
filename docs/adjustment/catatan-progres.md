@@ -4435,3 +4435,17 @@ Branch `chore/erp-0263-remove-user-guide` dari `main`.
 - RU-7: karyawan yang diarsipkan tampil lewat filter "Diarsipkan" dengan
   tombol Pulihkan; konfirmasi sebelum mengarsipkan.
 - U-14 siap dikerjakan setelah Dafrin memberi lampu hijau.
+
+## 2026-12-06 - RU-2 sampai RU-5 diterima; temuan Tugas (U-15)
+
+- Dafrin menerima usulan RU-2 sampai RU-5 (urutan fase, tombol Simpan tidak
+  dinonaktifkan, daftar istilah dokumen sendiri, login sebagai prototipe
+  halaman). **Semua dicatat dulu; implementasi menunggu instruksi Dafrin.**
+- Halaman Tugas SDM: dibuat 9 tugas contoh lewat API di DB dev (`hr_seed`).
+  Temuan Dafrin: tambah tugas lewat dialog merepotkan (minta halaman baru),
+  pilih karyawan dengan kotak pilihan bisa dicari, isian judul/rincian
+  terlalu kecil, tenggat bawaan browser, daftar tugas per karyawan belum
+  ditentukan. Dicatat di `UIUX-3-SDM.md` D8–D13 dan tugas **U-15**.
+- Terbuka: RU-8 (halaman baru bertentangan dengan aturan All User Interface
+  spec Oki dan WA-6-1; usulan dialog lebar atau pengecualian tercatat) dan
+  RU-9 (usulan bagian Tugas di detail karyawan).

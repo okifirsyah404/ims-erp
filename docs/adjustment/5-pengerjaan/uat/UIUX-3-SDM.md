@@ -73,3 +73,16 @@ Dikerjakan sebagai **U-14** di [rencana perbaikan UI/UX](../../4-rencana-kerja/r
 | D5 | **Tombol Arsipkan: karyawan yang diarsipkan tampil di mana?** | Arsipkan = hapus lunak (`DELETE /human-resources/employees/:id`, `lib/hr-api.ts`); setelah itu karyawan hilang dari daftar dan **tidak ada tampilan arsip maupun tombol pulihkan** | Sedang |
 | D6 | **Ekspor tidak berfungsi** | `GET /human-resources/employees/export` (dipanggil `ExportListButton` di `employee-list.tsx`) **dibalas galat 500** (dicoba 06/12 dengan `hr_seed`); penyebab dicari saat pengerjaan (kemungkinan terkait parameter urutan/daftar baru dari #287) | Tinggi |
 | D7 | **Dialog Tambah rekening di detail karyawan terlalu kecil** | `components/hr/employee-salary-cards.tsx`: `DialogContent` lebar bawaan | Rendah |
+
+## Temuan uji manual Dafrin: Tugas (`/hr/tasks`, 06/12)
+
+Dikerjakan sebagai **U-15** di [rencana perbaikan UI/UX](../../4-rencana-kerja/rencana-perbaikan-uiux.md).
+
+| No | Temuan Dafrin | Fakta di kode | Tingkat |
+|---|---|---|---|
+| D8 | **Halaman Tugas kosong**, perlu data contoh | Tidak ada tugas SDM di DB dev. **Sudah dibuat 06/12 lewat API** (akun `hr_seed`, permintaan resmi): 9 tugas untuk 9 karyawan kantor, terdiri dari 6 terbuka (1 lewat tenggat 3/12, 1 tenggat hari ini 6/12, 1 tanpa tenggat), 2 selesai, 1 dibatalkan. Seeder belum memuatnya | - |
+| D9 | **Tambah tugas lewat dialog merepotkan saat memilih karyawan; harus halaman baru** | Form "Tugas baru" berupa dialog kecil di `routes/_authed/hr/tasks/index.tsx` (Karyawan, Tugas, Rincian, Tenggat). **Bertentangan dengan aturan spec Oki "All User Interface"** (semua tombol Tambah membuka dialog, rute `/new` dihapus di #287) dan WA-6-1 ("UI stays as it is for now") → keputusan RU-8 | Sedang |
+| D10 | **Pilih karyawan (dan tugas) dengan kotak pilihan yang bisa dicari** | Karyawan dipilih dengan `EmployeeSelect` (dropdown biasa) dari 46 karyawan | Sedang |
+| D11 | **Isian judul tugas dan rincian terlalu kecil** | Judul satu baris, rincian textarea ±3 baris | Rendah |
+| D12 | **Tanggal tenggat** | Pemilih tanggal bawaan browser abu-abu "dd/mm/yyyy" (bukan komponen tanggal aplikasi) | Rendah |
+| D13 | **Daftar tugas per karyawan: belum tahu bentuknya** | Karyawan melihat tugasnya sendiri di portal karyawan (`apps/web-employee` "Tugas saya", `GET /human-resources/me/tasks`); di web-admin detail karyawan tidak punya bagian tugas, halaman Tugas punya filter Karyawan → keputusan RU-9 | - |

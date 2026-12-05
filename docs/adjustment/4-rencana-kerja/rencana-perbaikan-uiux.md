@@ -3,7 +3,7 @@
 Disusun 2026-12-05 dari [`UIUX-perbaikan.md`](../5-pengerjaan/uat/UIUX-perbaikan.md)
 (hasil sapuan [UIUX-1](../5-pengerjaan/uat/UIUX-1.md) dan
 [UIUX-2](../5-pengerjaan/uat/UIUX-2.md)). Status: **usulan**; RU-1 diputuskan (semua dikerjakan Dafrin, 05/12),
-RU-6 dan RU-7 diputuskan 06/12; RU-2 sampai RU-5 menunggu. Belum ada kode.
+RU-2 sampai RU-7 diputuskan (05–06/12); RU-8 dan RU-9 menunggu. **Belum ada kode: semua dicatat dulu, eksekusi menunggu instruksi Dafrin** (06/12).
 
 ## 0. Dasar yang sudah ada di kode (dipakai ulang, tidak dibuat baru)
 
@@ -298,6 +298,54 @@ Teks baru en + id. Tulis uat/U-14.md, uji di browser dengan hr_seed,
 fahri_seed, bella_seed; perbarui backlog/features/progress/catatan-progres.
 ```
 
+#### U-15 Halaman Tugas SDM (`/hr/tasks`) - S - Dafrin
+
+Dari uji manual Dafrin 06/12 ([UIUX-3 D8–D13](../5-pengerjaan/uat/UIUX-3-SDM.md)) dan S15.
+**Bersinggungan dengan spec Oki WA-6-1 / BE-7-1 / DB-6 (modul tugas, ADR-0035):
+API pindah ke `/tasks`.** Kerjakan bersama atau sesudah perpindahan API itu
+supaya halaman tidak dibuat dua kali.
+
+- **Seharusnya:**
+  1. **Tambah tugas** sesuai RU-8: halaman `/hr/tasks/new` atau dialog lebar,
+     dengan tata letak rapi (judul besar, rincian ±6 baris, kolom kanan:
+     karyawan, tenggat, prioritas bila ada), tombol Batal/Simpan di kanan bawah.
+  2. **Karyawan dipilih dengan kotak pilihan yang bisa diketik** (nama, kode,
+     penempatan) menggantikan `EmployeeSelect` biasa; bila nanti ada daftar
+     jenis tugas, pakai pola yang sama.
+  3. **Isian judul dan rincian lebih besar**; tenggat memakai komponen tanggal
+     aplikasi (bukan bawaan browser).
+  4. **Daftar tugas per karyawan** sesuai RU-9 (usulan: bagian "Tugas" di
+     detail karyawan).
+  5. Judul halaman = menu "Tugas"; tombol simpan "Simpan"; tanda `*` (S15).
+  6. **Data contoh di seeder** (sekarang hanya dibuat lewat API di DB dev):
+     tugas terbuka, lewat tenggat, tanpa tenggat, selesai, dibatalkan.
+- **Berkas (rencana):** `apps/web-admin/src/routes/_authed/hr/tasks/index.tsx`
+  (+ `new.tsx` bila RU-8 (a)), `components/hr/employee-select.tsx` atau
+  komponen kotak pilihan bersama, detail karyawan
+  (`routes/_authed/hr/employees/$employeeId*`) untuk RU-9, `lib/hr-records-api.ts`
+  (atau `lib/task-api.ts` bila WA-6-1 sudah masuk), locale `hr`, seeder
+  `apps/backend/database/seeders/seed/hr*.seeder.ts`.
+- **Skema:** tidak.
+- **UAT (rencana):** tambah tugas dengan mencari karyawan "bel" → Bella;
+  rincian panjang terlihat utuh; tenggat dengan pemilih tanggal aplikasi;
+  tugas tampil di daftar dan di detail karyawan (RU-9); seeder dua kali tanpa
+  duplikat.
+
+**Prompt AI (salin):**
+
+```text
+Kerjakan U-15 (halaman Tugas SDM) dari
+docs/adjustment/4-rencana-kerja/rencana-perbaikan-uiux.md dan temuan
+docs/adjustment/5-pengerjaan/uat/UIUX-3-SDM.md D8-D13, sesuai keputusan RU-8
+dan RU-9. Cek dulu status spec Oki WA-6-1/BE-7-1 (modul tugas, API /tasks,
+ADR-0035) di docs/adjustment/spec; jangan membuat helper API ganda.
+Ikuti AGENTS.md dan 5-pengerjaan/README.md; form memakai komponen P7-6,
+tombol Simpan tidak dinonaktifkan saat kosong (RU-3), tenggat memakai
+komponen tanggal aplikasi. Tambahkan data contoh tugas ke seeder (idempoten,
+dijalankan dua kali). Teks baru en + id. Tulis uat/U-15.md, uji dengan
+hr_seed; perbarui backlog/features/progress/catatan-progres.
+```
+
 #### U-13 Sapuan pelengkap (F) - K - Dafrin
 
 - Tombol yang belum tercakup, form portal karyawan dan portal pelanggan, dan
@@ -326,9 +374,11 @@ Fase 3 ±3 hari setelah istilah disetujui, Fase 4 mengikuti langkah 10.
 | No | Pertanyaan | Usulan |
 |---|---|---|
 | RU-1 | Pembagian kerja dengan Oki sesuai kolom "Pemilik" di atas? | **Diputuskan Dafrin 05/12: semua tugas U-1 sampai U-13 dikerjakan Dafrin**, termasuk layar modul Oki (Keuangan, Pajak, Investor, Aset); kolom "Pemilik" tinggal penunjuk pemilik modul yang perlu dikabari/meninjau |
-| RU-2 | Mulai dari Fase 1 (U-1, U-5, U-2) sekarang? | Ya, U-1 dulu (satu berkas, dampak 116 halaman) |
-| RU-3 | Tombol Simpan tidak lagi dinonaktifkan saat kosong (pola U-7 butir 1) disepakati jadi aturan baku? | Ya, sesuai komponen P7-6 yang sudah ada |
-| RU-4 | Daftar istilah (U-9) dibuat sebagai bagian `GLOSSARY.md` atau dokumen sendiri di `docs/adjustment`? | Dokumen sendiri berbahasa Indonesia, ditautkan dari `GLOSSARY.md` |
-| RU-5 | Login (U-11): mockup dibuat di kanvas desain atau langsung prototipe halaman? | Prototipe halaman sederhana (lebih cepat dinilai) |
+| RU-2 | Mulai dari Fase 1 (U-1, U-5, U-2) sekarang? | **Diputuskan Dafrin 06/12: ya, urutan fase dipakai**; eksekusi menunggu instruksi Dafrin (catat dulu) |
+| RU-3 | Tombol Simpan tidak lagi dinonaktifkan saat kosong (pola U-7 butir 1) disepakati jadi aturan baku? | **Diputuskan Dafrin 06/12: ya**, sesuai komponen P7-6 |
+| RU-4 | Daftar istilah (U-9) dibuat sebagai bagian `GLOSSARY.md` atau dokumen sendiri di `docs/adjustment`? | **Diputuskan Dafrin 06/12: dokumen sendiri berbahasa Indonesia**, ditautkan dari `GLOSSARY.md` |
+| RU-5 | Login (U-11): mockup dibuat di kanvas desain atau langsung prototipe halaman? | **Diputuskan Dafrin 06/12: prototipe halaman** |
 | RU-6 | Data diri (jenis kelamin, tempat/tanggal lahir, status pernikahan) disimpan di mana? | **Diputuskan Dafrin 06/12: (a) tetap di akun login.** Diisi di form Ubah karyawan bila sudah punya login dan diubah sendiri oleh pemiliknya di `/accounts`; form tambah tidak memuatnya (diisi saat klaim undangan). Tanpa perubahan skema |
 | RU-7 | Karyawan yang diarsipkan ditampilkan di mana? | **Diputuskan Dafrin 06/12:** filter "Diarsipkan" di daftar karyawan + tombol **Pulihkan**; konfirmasi sebelum mengarsipkan |
+| RU-8 | Tambah tugas SDM sebagai **halaman baru** (permintaan Dafrin) padahal aturan "All User Interface" spec Oki (#287) meniadakan rute `/new` dan WA-6-1 meminta UI Tugas tetap dulu | (a) Halaman `/hr/tasks/new` sebagai **pengecualian tercatat** di spec (dikabari ke Oki). (b) Tetap dialog tetapi **lebar** (`max-w-3xl`, dua kolom) dengan kotak pilihan bisa dicari. (c) Panel samping (sheet) lebar. Usulan: **(b)** bila tujuan utamanya pilih karyawan lebih mudah dan isian lebih besar; **(a)** bila memang ingin halaman sendiri |
+| RU-9 | Daftar tugas per karyawan ditampilkan di mana (web-admin)? | (a) Bagian/tab **"Tugas"** di detail karyawan (terbuka, terlambat, selesai) + tautan "Tambah tugas untuk karyawan ini". (b) Cukup filter Karyawan di halaman Tugas. Karyawan sendiri tetap di portal ("Tugas saya"). Usulan: **(a)** |

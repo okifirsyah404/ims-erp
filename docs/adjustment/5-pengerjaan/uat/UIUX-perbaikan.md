@@ -119,3 +119,11 @@ Tujuh temuan (peran ganda dengan kotak centang, data diri, tombol Detail,
 tampilan arsip, ekspor galat 500, tata letak form Ubah, dialog Tambah
 rekening): [UIUX-3 D1–D7](UIUX-3-SDM.md), dikerjakan sebagai **U-14**
 ([rencana](../../4-rencana-kerja/rencana-perbaikan-uiux.md)), menunggu RU-6 dan RU-7.
+
+### H++. Uji manual Dafrin, Tugas (06/12)
+
+Halaman Tugas: data contoh (sudah dibuat lewat API di DB dev), tambah tugas
+sebagai halaman baru atau dialog lebar, karyawan dengan kotak pilihan bisa
+dicari, isian judul/rincian lebih besar, pemilih tanggal aplikasi, daftar
+tugas per karyawan: [UIUX-3 D8–D13](UIUX-3-SDM.md), dikerjakan sebagai
+**U-15**, menunggu RU-8 dan RU-9.
