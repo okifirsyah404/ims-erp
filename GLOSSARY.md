@@ -64,30 +64,38 @@ _Avoid_: Public endpoint, open API
 - **Catalog item**: the master data of a product, a component or a material,
   with its SKU; what lists, compositions, quotations, orders, purchase
   orders and the website show. Each kind has its own catalog table
-  (`product.products`, `inventory.components`, `inventory.materials`).
+  (`product.product_models`, `inventory.component_models`, `inventory.materials`).
+  A catalog item of a product or component is a **model**.
   Decision: [ADR-0036](docs/architecture/decisions/ADR-0036-catalog-and-serial-tables.md).
-  _Avoid_: model, product type, product template, master SKU
-- **Product serial**: one real product (for example a parking gate) with its
-  serial number, in `product.product_serials`; its stock is 1 (in stock) or
+  _Avoid_: product type, product template, master SKU
+- **Product model / component model**: the catalog row of a product
+  ("Parking gate type A") or a component, in `product.product_models` or
+  `inventory.component_models`; it has no stock and no warehouse of its
+  own. In UI copy it is still called the product or the component.
+  _Avoid_: serialized product, product master
+- **Product unit**: one real product (for example a parking gate) with its
+  serial number, in `product.product_units`; its stock is 1 (in stock) or
   0 (sold, issued) and it returns to 1 on a customer return. Products are
-  never counted by quantity. Spec:
-  [BE-9-1](docs/adjustment/spec/backend-adjustment.md#be-9-1-catalogs-and-serials-per-kind).
-  _Avoid_: unit, unit product, serialized stock line
-- **Component serial**: one real component (a vehicle loop detector, a
+  never counted by quantity. It has its own detail page (info, installed
+  components, materials, service history). Spec:
+  [BE-9-1](docs/adjustment/spec/backend-adjustment.md#be-9-1-models-and-units-per-kind).
+  _Avoid_: product serial, serialized stock line
+- **Component unit**: one real component (a vehicle loop detector, a
   Raspberry Pi controller) with its serial number, in
-  `inventory.component_serials`; same stock rule as a product serial, plus
+  `inventory.component_units`; same stock rule as a product unit, plus
   the status `installed`.
-  _Avoid_: component unit
+  _Avoid_: component serial
 - **Material**: an item counted by quantity only, never by serial (UTP
   cable, RJ45), in `inventory.materials` with its stock in
   `inventory.stocks`.
-- **Installed component**: a component serial fitted inside a product serial
+- **Installed component**: a component unit fitted inside a product unit
   (a loop detector with its serial in a gate with its serial), with install
   and removal history in `product.installed_components`; while installed it
   is not stock. Spec:
-  [BE-10-1](docs/adjustment/spec/backend-adjustment.md#be-10-1-install-and-remove-component-serials).
+  [BE-10-1](docs/adjustment/spec/backend-adjustment.md#be-10-1-install-and-remove-component-units).
   _Avoid_: assembled part, BOM line
 - **Storage warehouse**: the one warehouse a material may be stocked in, or
-  every warehouse when empty. Products and components have none: each serial
-  records its own warehouse. Spec:
+  every warehouse when empty. Product and component models have none: each unit
+  records the warehouse it is in now (`storage_warehouse_id`, empty while
+  the unit is outside a warehouse). Spec:
   [BE-9-2](docs/adjustment/spec/backend-adjustment.md#be-9-2-material-storage-warehouse).

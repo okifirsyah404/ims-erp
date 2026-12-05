@@ -51,14 +51,16 @@ owns go in `BE-1 General`.
 | BE-7-1 | [Task module](#be-7-1-task-module) | [DB-6-1](database-adjustment.md#db-6-1-task-schema) | [web-admin WA-3-1](web-admin-adjustment.md#wa-3-1-project-detail), [WA-6-1](web-admin-adjustment.md#wa-6-1-hr-tasks), [employee WE-3](web-employee-adjustment.md#we-3-task-api-move) | not started |
 | **BE-8** | **[Warehouse](#be-8-warehouse)** | | | |
 | BE-8-1 | [Warehouse update in one PUT](#be-8-1-warehouse-update-in-one-put) | — | [web-admin WA-7-2](web-admin-adjustment.md#wa-7-2-warehouse-detail) | not started |
-| BE-8-2 | [Warehouse units and goods value](#be-8-2-warehouse-units-and-goods-value) | [DB-8-1](database-adjustment.md#db-8-1-catalog-and-serial-tables-per-kind), BE-9-1 | [web-admin WA-7-2](web-admin-adjustment.md#wa-7-2-warehouse-detail), [WA-8-7](web-admin-adjustment.md#wa-8-7-stock) | not started |
+| BE-8-2 | [Warehouse units and goods value](#be-8-2-warehouse-units-and-goods-value) | [DB-8-1](database-adjustment.md#db-8-1-model-and-unit-tables-per-kind), BE-9-1 | [web-admin WA-7-2](web-admin-adjustment.md#wa-7-2-warehouse-detail), [WA-8-7](web-admin-adjustment.md#wa-8-7-stock) | not started |
 | BE-8-3 | [Remove warehouse organization links](#be-8-3-remove-warehouse-organization-links) | [DB-7-1](database-adjustment.md#db-7-1-remove-warehouse-organization-links) | [web-admin WA-7-2](web-admin-adjustment.md#wa-7-2-warehouse-detail) | not started |
 | **BE-9** | **[Inventory](#be-9-inventory)** | | | |
-| BE-9-1 | [Catalogs and serials per kind](#be-9-1-catalogs-and-serials-per-kind) | [DB-8-1](database-adjustment.md#db-8-1-catalog-and-serial-tables-per-kind) | [web-admin WA-5-2](web-admin-adjustment.md#wa-5-2-product-detail), [WA-5](web-admin-adjustment.md#wa-5-product), [WA-8](web-admin-adjustment.md#wa-8-inventory), [WA-9](web-admin-adjustment.md#wa-9-procurement), [WA-10](web-admin-adjustment.md#wa-10-sale), [All User Interface](web-admin-adjustment.md#all-user-interface) (item pickers) | not started |
+| BE-9-1 | [Models and units per kind](#be-9-1-models-and-units-per-kind) | [DB-8-1](database-adjustment.md#db-8-1-model-and-unit-tables-per-kind) | [web-admin WA-5-2](web-admin-adjustment.md#wa-5-2-product-detail), [WA-5-4](web-admin-adjustment.md#wa-5-4-product-unit-detail), [WA-8-14](web-admin-adjustment.md#wa-8-14-component-unit-detail), [WA-5](web-admin-adjustment.md#wa-5-product), [WA-8](web-admin-adjustment.md#wa-8-inventory), [WA-9](web-admin-adjustment.md#wa-9-procurement), [WA-10](web-admin-adjustment.md#wa-10-sale), [All User Interface](web-admin-adjustment.md#all-user-interface) (item pickers) | not started |
 | BE-9-2 | [Material storage warehouse](#be-9-2-material-storage-warehouse) | [DB-8-2](database-adjustment.md#db-8-2-material-storage-warehouse), BE-9-1 | [web-admin WA-8-4](web-admin-adjustment.md#wa-8-4-materials), [WA-8-6](web-admin-adjustment.md#wa-8-6-material-edit) | not started |
 | BE-9-3 | [Component and material categories](#be-9-3-component-and-material-categories) | [DB-8-3](database-adjustment.md#db-8-3-component-and-material-category-tables), BE-9-1 | [web-admin Side Nav](web-admin-adjustment.md#side-nav), [WA-8-12](web-admin-adjustment.md#wa-8-12-component-categories), [WA-8-13](web-admin-adjustment.md#wa-8-13-material-categories), [WA-8-1](web-admin-adjustment.md#wa-8-1-components), [WA-8-4](web-admin-adjustment.md#wa-8-4-materials) | not started |
 | **BE-10** | **[Product](#be-10-product)** | | | |
-| BE-10-1 | [Install and remove component serials](#be-10-1-install-and-remove-component-serials) | [DB-9-1](database-adjustment.md#db-9-1-installed-component-history), BE-9-1 | [web-admin WA-5-2](web-admin-adjustment.md#wa-5-2-product-detail), [WA-8-2](web-admin-adjustment.md#wa-8-2-component-detail) | not started |
+| BE-10-1 | [Install and remove component units](#be-10-1-install-and-remove-component-units) | [DB-9-1](database-adjustment.md#db-9-1-installed-component-history), BE-9-1 | [web-admin WA-5-2](web-admin-adjustment.md#wa-5-2-product-detail), [WA-5-4](web-admin-adjustment.md#wa-5-4-product-unit-detail), [WA-8-2](web-admin-adjustment.md#wa-8-2-component-detail), [WA-8-14](web-admin-adjustment.md#wa-8-14-component-unit-detail) | not started |
+| **BE-11** | **[Ticket](#be-11-ticket)** | | | |
+| BE-11-1 | [Service history per unit](#be-11-1-service-history-per-unit) | [DB-10-1](database-adjustment.md#db-10-1-ticket-unit-references), BE-9-1 | [web-admin WA-5-4](web-admin-adjustment.md#wa-5-4-product-unit-detail), [WA-8-14](web-admin-adjustment.md#wa-8-14-component-unit-detail) | not started |
 
 Every section carries the same three parts: **What should you do**, **What
 shouln't you do**, and **What is possible blocker**, and ends with a **status
@@ -647,15 +649,15 @@ What is possible blocker:
 ### BE-3-5 Installation period from the project
 
 Depends on: [DB-3-5](database-adjustment.md#db-3-5-project-installation-period),
-[BE-9-1](#be-9-1-catalogs-and-serials-per-kind) (product serials).
+[BE-9-1](#be-9-1-models-and-units-per-kind) (product units).
 
 Decision: owner, 2026-12-05 (the installation period comes from the project,
 can span several days, and can be edited).
 
 Adjustment:
 
-- The project records the installation start and end; every product serial
-  delivered for the project gets the same period. A serial's period can
+- The project records the installation start and end; every product unit
+  delivered for the project gets the same period. A unit's period can
   still be edited
   ([web-admin WA-5-2](web-admin-adjustment.md#wa-5-2-product-detail),
   [WA-3-1](web-admin-adjustment.md#wa-3-1-project-detail)).
@@ -668,27 +670,27 @@ What should you do:
   later stage and `installationFinishedAt` is empty, it sets that to now.
   The project update accepts both (datetime or null, end not before start)
   with `project:update`; the project response returns them.
-- **Copy to the serials.** Whenever either value is set or changed, the
+- **Copy to the units.** Whenever either value is set or changed, the
   project service asks the sale module (exported contract) for the product
-  serials delivered on its order's delivery notes, then calls
+  units delivered on its order's delivery notes, then calls
   `ExportedProductService.setInstallationPeriod(serialIds, period,
-  previousPeriod)`: it writes the new value of each field on each serial
+  previousPeriod)`: it writes the new value of each field on each unit
   whose field is null or still equals the previous project value, so a value
   edited by hand is kept.
 - **Late deliveries.** A delivery of an order whose project already has a
-  period sets it on the delivered serials; without one both stay null.
-- **Edit by hand.** `PATCH /products/:id/serials/:serialId` accepts
+  period sets it on the delivered units; without one both stay null.
+- **Edit by hand.** `PATCH /products/:id/units/:unitId` accepts
   `installationStartedAt` and `installationFinishedAt` (datetime or null,
   end not before start) with `product:update`; audited.
 - Tests: entering and leaving `installation` set start and end, a project
-  change updates untouched serials and keeps edited ones, late delivery,
+  change updates untouched units and keeps edited ones, late delivery,
   end before start rejected, manual edit.
 
 What shouln't you do:
 
-- Do not let the project module write `product.product_serials`; go through
+- Do not let the project module write `product.product_units`; go through
   the product contract.
-- Do not overwrite a serial value that was edited by hand.
+- Do not overwrite a unit value that was edited by hand.
 - Do not set the period for a sale without a project; staff enter it.
 
 What is possible blocker:
@@ -701,8 +703,8 @@ What is possible blocker:
 | Item | Current state | Status |
 | --- | --- | --- |
 | Project installation start/end set by stage changes, editable | not present | not started |
-| Copy to delivered product serials, keeping hand edits | not present | not started |
-| Serial installation period editable | not present | not started |
+| Copy to delivered product units, keeping hand edits | not present | not started |
+| Unit installation period editable | not present | not started |
 
 ## BE-4 Customer
 
@@ -1263,17 +1265,17 @@ What is possible blocker:
 
 ### BE-8-2 Warehouse units and goods value
 
-Depends on: [BE-9-1](#be-9-1-catalogs-and-serials-per-kind) (serial
-tables), [DB-8-1](database-adjustment.md#db-8-1-catalog-and-serial-tables-per-kind).
+Depends on: [BE-9-1](#be-9-1-models-and-units-per-kind) (unit
+tables), [DB-8-1](database-adjustment.md#db-8-1-model-and-unit-tables-per-kind).
 
 Decision: owner, 2026-12-05: a warehouse holds **units** (product and
-component serials) and **material quantities**; a product or component
+component units) and **material quantities**; a product or component
 catalog item has no relation to a warehouse.
 
 Adjustment:
 
 - The warehouse detail and the Stock page list the units in a warehouse
-  (one row per serial) and the material balances, each with its value
+  (one row per unit) and the material balances, each with its value
   ([web-admin WA-7-2](web-admin-adjustment.md#wa-7-2-warehouse-detail),
   [WA-8-7](web-admin-adjustment.md#wa-8-7-stock)).
 - The warehouse value is the cost of its units in stock plus the value of
@@ -1282,41 +1284,41 @@ Adjustment:
 What should you do:
 
 - **Unit lists across catalog items:**
-  - `GET /products/serials` (product module) and
-    `GET /inventory/component-serials` (inventory module), `okPaginated`.
-    Filters: `warehouseId`, `status` (default `in_stock`), `productId` /
-    `componentId`, `categoryId`, `binId`, `search` (serial number, item
+  - `GET /products/units` (product module) and
+    `GET /inventory/component-units` (inventory module), `okPaginated`.
+    Filters: `storageWarehouseId`, `status` (default `in_stock`), `productModelId` /
+    `componentModelId`, `categoryId`, `binId`, `search` (serial number, item
     name, SKU); sortable by serial number, item name, `acquiredOn`.
-  - Row: serial id and number, item id, name, SKU and cover, status,
-    warehouse id and name, bin, `acquiredOn`, `supplierWarrantyExpiresOn`
+  - Row: unit id and serial number, item id, name, SKU and cover, status,
+    storage warehouse id and name, bin, `acquiredOn`, `supplierWarrantyExpiresOn`
     and `unitCost` (IDR minor units; `null` without `product:read_cost`).
     Warehouse names come from the warehouse module contract, one grouped
     call per page.
   - Guard `stock:read`, scoped to the caller's warehouses like
     `GET /stock` today (an app admin sees every warehouse, a person in
     charge only theirs).
-  - Register `/products/serials` before `/products/:id` (static segment
+  - Register `/products/units` before `/products/:id` (static segment
     first) and keep the per-item lists of
-    [BE-9-1](#be-9-1-catalogs-and-serials-per-kind) as they are.
+    [BE-9-1](#be-9-1-models-and-units-per-kind) as they are.
 - **Material balances.** `GET /stock` returns material balances only
-  (after [DB-8-1](database-adjustment.md#db-8-1-catalog-and-serial-tables-per-kind)
+  (after [DB-8-1](database-adjustment.md#db-8-1-model-and-unit-tables-per-kind)
   `inventory.stocks` holds materials only), filterable by `warehouseId`,
   and adds `averageCost` and `totalValue` per row for callers with
   `product:read_cost` (otherwise `null`).
 - **Warehouse value.** `GET /stock/valuation` computes each warehouse's
   `totalValue` as material balance values plus the sum of `unit_cost` of
-  the product and component serials `in_stock` in it, through
-  `ExportedProductService.serialValueByWarehouse(warehouseIds)` and the
-  inventory component-serial repository; split the response into
+  the product and component units `in_stock` in it, through
+  `ExportedProductService.unitValueByWarehouse(warehouseIds)` and the
+  inventory component-unit repository; split the response into
   `productUnitsValue`, `componentUnitsValue` and `materialsValue`. Money
   through `@ims-erp/common/money`.
 - **Warehouse counts.** `GET /warehouses/:id` returns `productUnits` and
-  `componentUnits` (serials `in_stock`) and `materials` (materials with a
+  `componentUnits` (units `in_stock`) and `materials` (materials with a
   quantity above 0), through the product and inventory exported contracts;
   the warehouse module reads neither schema.
 - **No catalog per warehouse.** Drop `warehouseId` and per-warehouse
   `quantityOnHand` from `GET /products` and `GET /inventory/components`;
-  their rows carry `serialsInStock` (all warehouses) only.
+  their rows carry `unitsInStock` (all warehouses) only.
 - Update the OpenAPI schemas, re-run
   `bun docs/architecture/gen-role-permission.ts`, and add tests (unit lists
   with and without `product:read_cost`, warehouse scope for a person in
@@ -1333,8 +1335,8 @@ What shouln't you do:
 
 What is possible blocker:
 
-- **Serial cost.** `unit_cost` is set at goods receipt, Add serial and
-  create with a first serial; serials created by the data move need a cost
+- **Unit cost.** `unit_cost` is set at goods receipt, Add unit and
+  create with a first unit; units created by the data move need a cost
   (seeders set it; nothing is deployed).
 - **Valuation shape.** The Finance inventory account and
   `GET /stock/valuation` must agree after the change; compare them in the
@@ -1344,9 +1346,9 @@ What is possible blocker:
 
 | Item | Current state | Status |
 | --- | --- | --- |
-| `GET /products/serials`, `GET /inventory/component-serials` | no cross-item serial list; `inventory.item_serials` per product | not started |
+| `GET /products/units`, `GET /inventory/component-units` | no cross-item unit list; `inventory.item_serials` per product | not started |
 | `GET /stock` material balances with value | balances for every item, no value | not started |
-| `GET /stock/valuation` includes serial cost | balances only | not started |
+| `GET /stock/valuation` includes unit cost | balances only | not started |
 | `GET /warehouses/:id` unit and material counts | product, component, material counts from balances | not started |
 | No `warehouseId` on product and component catalog lists | `GET /products?warehouseId=` returns `quantityOnHand` | not started |
 
@@ -1409,90 +1411,134 @@ What is possible blocker:
 
 Module `src/app/inventory` (with the product contract, [ADR-0036](../../architecture/decisions/ADR-0036-catalog-and-serial-tables.md)).
 
-### BE-9-1 Catalogs and serials per kind
+### BE-9-1 Models and units per kind
 
-Depends on: [DB-8-1](database-adjustment.md#db-8-1-catalog-and-serial-tables-per-kind).
+Depends on: [DB-8-1](database-adjustment.md#db-8-1-model-and-unit-tables-per-kind).
 
 Decision: [ADR-0036](../../architecture/decisions/ADR-0036-catalog-and-serial-tables.md).
 
 Adjustment:
 
 - Products, components and materials are three catalogs with their own
-  routes. Real products and real components are serials with stock 1 while
-  `in_stock` and 0 once they leave; a returned serial goes back to 1.
-  Materials are quantities ([web-admin WA-5-1](web-admin-adjustment.md#wa-5-1-products)).
+  routes. A catalog row of a product or component is a **model**
+  (`product.product_models`, `inventory.component_models`); a real product
+  or component is a **unit** (`product.product_units`,
+  `inventory.component_units`) with stock 1 while `in_stock` and 0 once it
+  leaves; a returned unit goes back to 1. Materials are quantities
+  ([web-admin WA-5-1](web-admin-adjustment.md#wa-5-1-products)). Table
+  names decided by the owner on 2026-12-06.
+- Every unit has a detail read and an update, for the unit detail pages
+  ([web-admin WA-5-4](web-admin-adjustment.md#wa-5-4-product-unit-detail),
+  [WA-8-14](web-admin-adjustment.md#wa-8-14-component-unit-detail)).
 
 What should you do:
 
+- **Naming.** Rename the Drizzle tables, repositories, services, contracts
+  and DTOs with the tables: `productModels` / `productUnits`,
+  `componentModels` / `componentUnits` (for example
+  `ProductUnitRepository`, `ExportedProductService.resolveProductUnit`,
+  `ExportedInventoryService.resolveComponentUnit`). The URL segments stay
+  `/products` and `/inventory/components` for the models, and the sub-
+  resource is `/units`; request and response fields use `productModelId`,
+  `componentModelId`, `productUnitId`, `componentUnitId`, while the
+  document-line pair stays `itemType` + `itemId`.
 - **Routes.**
-  - Products (product module): `/products` (catalog CRUD, images, website
-    listing) and `/products/:id/serials` (list, create, update bin, notes and
-    installation period; no serial detail route, the web shows serials in the
-    product detail).
-  - Components (inventory module): `/inventory/components` (catalog CRUD,
-    images) and `/inventory/components/:id/serials`.
+  - Products (product module): `/products` (model CRUD, images, website
+    listing) and `/products/:id/units`: `GET` (list), `POST` (add unit),
+    `GET /products/:id/units/:unitId` (unit detail) and
+    `PATCH /products/:id/units/:unitId` (bin, notes, installation period).
+  - Components (inventory module): `/inventory/components` (model CRUD,
+    images) and `/inventory/components/:id/units` with the same `GET`,
+    `POST`, `GET /:unitId` and `PATCH /:unitId` (bin, notes).
+  - **Unit detail fields** (both): the list fields below plus the model
+    (id, name, SKU, cover), customer warranty end (`warrantyExpiresOn`),
+    project id and name (product units, through the project contract),
+    purchase order and goods receipt ids and codes (through the procurement
+    contract), `unitCost` (`null` without `product:read_cost`), notes,
+    created at; component units add `installedIn` (product unit id, serial
+    number, product model name) and the install history
+    ([BE-10-1](#be-10-1-install-and-remove-component-units)). A unit id that
+    does not belong to the model in the path answers `404`.
+  - **Unit update.** `PATCH` takes only `binId`, `notes` and, for product
+    units, `installationStartedAt` / `installationFinishedAt` (marked as
+    edited, [BE-3-5](#be-3-5-installation-period-from-the-project)); the
+    bin must belong to the unit's storage warehouse and is rejected while
+    the unit is outside a warehouse. Serial number, status, storage
+    warehouse and customer change only through receipts, movements,
+    deliveries and returns. Guard `product:update`; audit
+    `product.unitUpdated` / `inventory.componentUnitUpdated`.
   - Materials (inventory module): `/inventory/materials` (catalog CRUD).
   - Lists use `okPaginated`; the product and component catalog lists
-    return `serialsInStock` (all warehouses, never per warehouse: a catalog
+    return `unitsInStock` (all warehouses, never per warehouse: a catalog
     item has no warehouse), the material list returns its quantity,
     filterable by warehouse. Units per warehouse are
     [BE-8-2](#be-8-2-warehouse-units-and-goods-value). Nothing is deployed (ADR-0024 Q34):
     the old `productKind` filter and `/products` serving components and
     materials go without aliases.
-  - **Serial list fields** (both serial lists): serial number, status,
+  - **Unit list fields** (both unit lists): serial number, status,
     warehouse, bin, `acquiredOn` (procurement date),
-    `supplierWarrantyExpiresOn`, customer id and name (product serials),
-    `installationStartedAt` / `installationFinishedAt` (product serials) or
+    `supplierWarrantyExpiresOn`, customer id and name (product units),
+    `installationStartedAt` / `installationFinishedAt` (product units) or
     the current install with its product
-    serial and date (component serials, through the product contract);
-    filters `status`, `warehouseId`, `serialNumber`; sortable.
-- **Create with a first serial.** `POST /products` and
+    unit and date (component units, through the product contract);
+    filters `status`, `storageWarehouseId`, `serialNumber`; sortable.
+- **Create with a first unit.** `POST /products` and
   `POST /inventory/components` accept an optional `serialNumber`. With it,
-  `warehouseId` (and optional `binId`) is required, the warehouse of that
-  serial (catalog items have no warehouse,
+  `storageWarehouseId` (and optional `binId`) is required, the storage
+  warehouse of that unit (catalog items have no warehouse,
   [DB-8-2](database-adjustment.md#db-8-2-material-storage-warehouse)); the service creates the catalog item and
-  its first serial `in_stock` with an opening receipt movement valued at
+  its first unit `in_stock` with an opening receipt movement valued at
   `purchasePrice`, in one transaction. Without it, only the catalog item.
   `POST /inventory/materials` accepts an optional opening quantity and
   warehouse instead.
-- **Goods receipt creates serials.** A purchase order line names the catalog
+- **Storage warehouse of a unit** (owner decision 2026-12-06,
+  [DB-8-1](database-adjustment.md#db-8-1-model-and-unit-tables-per-kind)):
+  units carry `storageWarehouseId` (nullable) and no `warehouseId`. Every
+  status change sets it in the same write: receipt, Add unit, create with a
+  first unit, customer return, a found lost unit and a removed component
+  set it (required with `in_stock`); transfer changes it; delivery, issue,
+  install, loss, purchase return and warranty claim clear it and `binId`;
+  `damaged` keeps it when the unit stays in a warehouse and clears it
+  otherwise. The status maps reject a write that breaks this rule (the
+  database checks are the backstop).
+- **Goods receipt creates units.** A purchase order line names the catalog
   item and a quantity. Receiving a product or component line requires one
-  serial number per unit; posting creates each serial `in_stock` in the
+  serial number per unit; posting creates each unit `in_stock` in the
   receipt warehouse and bin at the PO line cost, with `acquiredOn` = the
   receipt date and `supplierWarrantyExpiresOn` from the receipt line
-  (optional supplier warranty end date, applied to every serial of the
-  line), and records the serial ids on the receipt line, in one transaction. A material line adds quantity.
-- **Delivery picks serials.** Quotations, orders and invoices name the
-  catalog item; the delivery note picks serials of that item `in_stock` (one
+  (optional supplier warranty end date, applied to every unit of the
+  line), and records the unit ids on the receipt line, in one transaction. A material line adds quantity.
+- **Delivery picks units.** Quotations, orders and invoices name the
+  catalog item; the delivery note picks units of that item `in_stock` (one
   per unit) and moves them to `sold`, setting the customer; the installation period comes from
   the project ([BE-3-5](#be-3-5-installation-period-from-the-project)). A customer return names the delivered
-  serials and puts the same serials back `in_stock`.
+  units and puts the same units back `in_stock`.
 - **Movements.** Issue, transfer, adjustment and purchase return of a product
-  or component name serials; materials name a quantity. A serial never
+  or component name units; materials name a quantity. A unit never
   exists twice: `serialExists` rejects a serial number already used in the
-  same serial table.
-- **Ownership.** Product serial status and location are written by the
+  same unit table.
+- **Ownership.** Product unit status and location are written by the
   product module; inventory movements change them through
-  `ExportedProductService` (`moveProductSerial`, `resolveProductSerial`).
-  Component serials, materials and stock quantities belong to inventory;
+  `ExportedProductService` (`moveProductUnit`, `resolveProductUnit`).
+  Component units, materials and stock quantities belong to inventory;
   sale and procurement call `ExportedInventoryService` and
   `ExportedProductService`, never their repositories.
 - **Status transitions.** Replace `SERIAL_STATUS_TRANSITIONS` with one map per
-  serial table (component serials add `installed`, see
-  [BE-10-1](#be-10-1-install-and-remove-component-serials)); add `lost` ->
-  `in_stock` for a found serial, reached only through an adjustment
+  unit table (component units add `installed`, see
+  [BE-10-1](#be-10-1-install-and-remove-component-units)); add `lost` ->
+  `in_stock` for a found unit, reached only through an adjustment
   increase (owner decision 2026-12-05); drop `pre_order`
-  (purchase orders no longer create provisional serials; the open PO
+  (purchase orders no longer create provisional units; the open PO
   quantity is the order).
 - **Item references.** Every endpoint that took `productId` takes `itemType`
-  (`product | component | material`) and `itemId`, plus serial ids where a
+  (`product | component | material`) and `itemId`, plus unit ids where a
   real item moves; responses return the catalog name, SKU and serial
   number.
 - **Composition.** Rows are `itemType` (`component | material`) + `itemId`
   + quantity:
   - `GET /products/:id/components` is paginated (`okPaginated`) with
     `itemType`, `search` (name, SKU), `categoryId`, `brandId` and sorting,
-    and returns the catalog name, SKU, category, unit and, per row, serials
+    and returns the catalog name, SKU, category, unit and, per row, units
     in stock (component) or quantity on hand (material);
   - `POST /products/:id/components` adds one row (rejects an item already
     listed), `PATCH /products/:id/components/:rowId` changes the quantity,
@@ -1500,30 +1546,30 @@ What should you do:
   - `PUT /products/:id/components` (whole list) stays for the create
     dialog.
 - **Opening import.** One import per catalog; product and component imports
-  take one row per serial, the material import one row per quantity.
+  take one row per unit, the material import one row per quantity.
 - Update the OpenAPI schemas, `gen-role-permission.ts`, seeders and the
   product, inventory, sale, procurement and finance tests (create with and
-  without a serial, receipt of n serials, delivery picks, return to stock,
-  serial reuse rejected, lost serial found again, material quantity flows).
+  without a unit, receipt of n units, delivery picks, return to stock,
+  unit reuse rejected, lost unit found again, material quantity flows).
 
 What shouln't you do:
 
-- Do not give a product or component a quantity, or a material a serial.
-- Do not let a delivery, issue or install take a serial that is not
+- Do not give a product or component a quantity, or a material a unit.
+- Do not let a delivery, issue or install take a unit that is not
   `in_stock`.
-- Do not create a new serial on a customer return; reuse the delivered one.
+- Do not create a new unit on a customer return; reuse the delivered one.
 - Do not write another module's tables; go through the exported contracts.
 
 What is possible blocker:
 
 - **One transaction across modules.** Receipt posting (procurement), product
-  serial creation (product) and component serial or material stock
+  unit creation (product) and component unit or material stock
   (inventory) must commit together. Pass one database transaction through
   the exported contracts, or add that pattern once for this case.
 - **Size.** Sale, procurement, finance and project endpoints all change their
   item reference; land per module together with
-  [DB-8-1](database-adjustment.md#db-8-1-catalog-and-serial-tables-per-kind).
-- **Opening value.** A first serial created from the dialog uses
+  [DB-8-1](database-adjustment.md#db-8-1-model-and-unit-tables-per-kind).
+- **Opening value.** A first unit created from the dialog uses
   `purchasePrice`; a zero price values it at 0 until a costing correction.
 
 **Status check (working progress)** - update as work lands:
@@ -1531,29 +1577,34 @@ What is possible blocker:
 | Item | Current state | Status |
 | --- | --- | --- |
 | Catalog routes per kind | `/products` serves every kind | not started |
-| Serial routes per kind; create with first serial | serials under inventory for every kind | not started |
-| Goods receipt creates serials | receipt adds serial units to the ordered product | not started |
-| Delivery picks serials; return reuses them | delivery picks inventory serial units | not started |
+| Model and unit tables renamed in code (`productModels`, `productUnits`, `componentModels`, `componentUnits`) | `products`, `item_serials` | not started |
+| Unit routes per kind; create with first unit | serials under inventory for every kind | not started |
+| Unit detail (`GET /:unitId`) and update (`PATCH /:unitId`) per kind | not present | not started |
+| `storageWarehouseId` set and cleared with every status change | `warehouseId` on every serial | not started |
+| Goods receipt creates units | receipt adds units to the ordered product | not started |
+| Delivery picks units; return reuses them | delivery picks inventory units | not started |
 | `itemType` + `itemId` on document endpoints | `productId` | not started |
-| Product serial writes through the product contract | inventory writes every serial | not started |
+| Product unit writes through the product contract | inventory writes every unit | not started |
 | Cross-module writes in one transaction | not applicable | not started |
 
 ### BE-9-2 Material storage warehouse
 
 Depends on: [DB-8-2](database-adjustment.md#db-8-2-material-storage-warehouse),
-[BE-9-1](#be-9-1-catalogs-and-serials-per-kind) (material routes).
+[BE-9-1](#be-9-1-models-and-units-per-kind) (material routes).
 
 Decision: owner, 2026-12-05: only materials carry a storage warehouse;
-products and components are stored through their serials.
+products and components are stored through their units.
 
 Adjustment:
 
 - A material created with a storage warehouse can only be stocked in that
   warehouse; "All warehouses" (null) keeps today's behaviour
   ([web-admin WA-8-4](web-admin-adjustment.md#wa-8-4-materials)).
-- A product or component serial is placed in the warehouse given when it is
-  created (create with a first serial, Add serial, goods receipt) and moves
-  only through transfers; there is no catalog-level limit.
+- A product or component unit is placed in the storage warehouse given
+  when it is created (create with a first unit, Add unit, goods receipt);
+  its `storage_warehouse_id` changes only through transfers and is cleared
+  when it leaves the warehouse ([BE-9-1](#be-9-1-models-and-units-per-kind));
+  there is no catalog-level limit.
 
 What should you do:
 
@@ -1603,7 +1654,7 @@ What is possible blocker:
 ### BE-9-3 Component and material categories
 
 Depends on: [DB-8-3](database-adjustment.md#db-8-3-component-and-material-category-tables),
-[BE-9-1](#be-9-1-catalogs-and-serials-per-kind) (component and material
+[BE-9-1](#be-9-1-models-and-units-per-kind) (component and material
 routes).
 
 Decision: owner, 2026-12-05: products, components and materials each have
@@ -1635,7 +1686,7 @@ What should you do:
   `/inventory/materials` validate `categoryId` against their own category
   table (intra-module, no cross-module contract); the list `categoryId`
   filters and the composition list `categoryId` filter
-  ([BE-9-1](#be-9-1-catalogs-and-serials-per-kind)) read the table of the
+  ([BE-9-1](#be-9-1-models-and-units-per-kind)) read the table of the
   row's `itemType`.
 - `/product-categories` reads and writes `product.product_categories`
   only; the product catalog validates against it as today.
@@ -1672,52 +1723,61 @@ What is possible blocker:
 
 Module `src/app/product`.
 
-### BE-10-1 Install and remove component serials
+### BE-10-1 Install and remove component units
 
 Depends on: [DB-9-1](database-adjustment.md#db-9-1-installed-component-history),
-[BE-9-1](#be-9-1-catalogs-and-serials-per-kind).
+[BE-9-1](#be-9-1-models-and-units-per-kind).
 
 Decision: [ADR-0036](../../architecture/decisions/ADR-0036-catalog-and-serial-tables.md)
 (installed components owned by the product module, with history).
 
 Adjustment:
 
-- A product serial lists its installed component serials; installing takes a
-  component serial out of stock, removing puts it back (or marks it damaged)
-  ([web-admin WA-5-2](web-admin-adjustment.md#wa-5-2-product-detail),
-  [WA-8-2](web-admin-adjustment.md#wa-8-2-component-detail)).
+- A product unit lists its installed component units; installing takes a
+  component unit out of stock, removing puts it back (or marks it damaged)
+  ([web-admin WA-5-4](web-admin-adjustment.md#wa-5-4-product-unit-detail),
+  [WA-8-2](web-admin-adjustment.md#wa-8-2-component-detail),
+  [WA-8-14](web-admin-adjustment.md#wa-8-14-component-unit-detail)).
 
 What should you do:
 
-- `GET /products/:id/serials/:serialId/installed-components` (current and
-  removed, newest first). The component serial list returns where it is
-  installed now (`installedIn`) and its history, read from the product
-  module's exported contract.
-- `POST /products/:id/serials/:serialId/installed-components`
-  (`componentSerialId`, optional `notes`): the product service checks the
-  component serial through `ExportedInventoryService` (`in_stock`, not
+- `GET /products/:id/units/:unitId/installed-components` (`okPaginated`;
+  current installs by default, `includeRemoved=true` adds the removed ones;
+  `search` by serial number or component name; sortable by installed at,
+  newest first by default), returning per row the component model (id,
+  name, cover), the component unit id and serial number, installed and
+  removed at and by (user names), reason and `outOfComposition`. The
+  component unit list and detail return where it is installed now
+  (`installedIn`); the component unit detail also returns its install
+  history (product unit id, serial number, product model name, installed
+  and removed at and by, reason), read from the product module's exported
+  contract (`ExportedProductService.listInstallsOfComponentUnit`).
+- `POST /products/:id/units/:unitId/installed-components`
+  (`componentUnitId`, optional `notes`): the product service checks the
+  component unit through `ExportedInventoryService` (`in_stock`, not
   installed elsewhere). **Compatibility is a warning, not a rule** (owner
   decision 2026-12-05): a component outside the product's composition is
   installed when the request carries `acknowledgeIncompatible: true`;
   without it the service answers `409` with
   `product.componentNotInComposition` (translated in `en` and `id`) so the
   UI can ask for confirmation. The install records `out_of_composition`.
-  It moves the component serial to `installed`
+  It moves the component unit to `installed`
   through the inventory contract (stock 0) and writes the install, in one
   transaction.
-- `POST /products/:id/serials/:serialId/installed-components/:installId/remove`
-  (`reason`: `replaced | repair | damaged | other`, `warehouseId`, optional
-  `binId`, `notes`): sets `removed_at` and moves the component serial back to
-  `in_stock` in that warehouse, or to `damaged` when the reason is
-  `damaged`. The warehouse is chosen by the technician who removes the part,
+- `POST /products/:id/units/:unitId/installed-components/:installId/remove`
+  (`reason`: `replaced | repair | damaged | other`, `storageWarehouseId`
+  (required unless the reason is `damaged`), optional `binId`, `notes`):
+  sets `removed_at` and moves the component unit back to `in_stock` with
+  that storage warehouse, or to `damaged` when the reason is `damaged`
+  (storage warehouse kept when given, empty when the part is not kept). The warehouse is chosen by the technician who removes the part,
   also for a field replacement on a sold gate (owner decision 2026-12-05). Replacing a part is a remove plus an
   install.
-- A sold or issued product serial keeps its installs; its components stay
-  `installed`. A returned product serial keeps them too.
+- A sold or issued product unit keeps its installs; its components stay
+  `installed`. A returned product unit keeps them too.
 - Permissions: read with `product:read`; install and remove with
   `product:update` (no new permission). Audit `product.componentInstalled`
   and `product.componentRemoved`.
-- Component serial transitions: `in_stock` -> `installed`; `installed` ->
+- Component unit transitions: `in_stock` -> `installed`; `installed` ->
   `in_stock`, `damaged`.
 - OpenAPI, tests (install, out-of-composition install needs the
   acknowledgement, double install
@@ -1726,10 +1786,10 @@ What should you do:
 
 What shouln't you do:
 
-- Do not let an installed component serial be delivered, issued or installed
+- Do not let an installed component unit be delivered, issued or installed
   again until it is removed.
 - Do not change the catalog composition from an install.
-- Do not let the product module write `inventory.component_serials`.
+- Do not let the product module write `inventory.component_units`.
 
 What is possible blocker:
 
@@ -1743,3 +1803,73 @@ What is possible blocker:
 | Install and remove routes with history | not present | not started |
 | `installed` status and transitions | not present | not started |
 | Compatibility warning with acknowledgement | not present | not started |
+
+## BE-11 Ticket
+
+Module `src/app/ticket`.
+
+### BE-11-1 Service history per unit
+
+Depends on: [DB-10-1](database-adjustment.md#db-10-1-ticket-unit-references),
+[BE-9-1](#be-9-1-models-and-units-per-kind).
+
+Decision: owner, 2026-12-06: the product and component unit detail pages
+show the unit's service history.
+
+Adjustment:
+
+- A service ticket names the product unit or component unit it is about,
+  and the ticket list can be filtered by unit, so the unit detail pages can
+  list its service history
+  ([web-admin WA-5-4](web-admin-adjustment.md#wa-5-4-product-unit-detail),
+  [WA-8-14](web-admin-adjustment.md#wa-8-14-component-unit-detail)).
+
+What should you do:
+
+- **Resolve the unit on create and update.** When a ticket carries a
+  `serialNumber` (staff form, customer portal), resolve it through
+  `ExportedProductService.resolveProductUnitBySerial` and then
+  `ExportedInventoryService.resolveComponentUnitBySerial`; store the match
+  in `productUnitId` or `componentUnitId` (at most one). No match keeps the
+  typed serial number only, as today. Replace `itemSerialId` in the
+  contracts and responses with `productUnitId` and `componentUnitId`.
+- **Warranty check.** The existing check (serial -> shipped delivery note ->
+  project -> warranty certificate) reads the unit through the same
+  contracts instead of `inventory.item_serials`.
+- **List filter.** `GET /tickets` accepts `productUnitId` and
+  `componentUnitId` (uuid, mutually exclusive; `422` when both), combined
+  with the existing filters, sorting and `okPaginated`. Rows already carry
+  code, type, reported at, complaint, in warranty, status, assignee and
+  resolved at. Guard unchanged (`service_ticket:read`).
+- **Data move.** Nothing is deployed (ADR-0024 Q34): seeders write the unit
+  ids directly; the migration of
+  [DB-10-1](database-adjustment.md#db-10-1-ticket-unit-references) maps
+  existing `item_serial_id` values to the new unit ids where the serial
+  moved to a unit table.
+- OpenAPI, tests (serial resolves to a product unit, to a component unit, to
+  none; filter by each unit id; both ids rejected), and
+  `bun docs/architecture/gen-role-permission.ts` if a route changes.
+
+What shouln't you do:
+
+- Do not let the ticket module read `product` or `inventory` tables; go
+  through the exported contracts.
+- Do not require a unit on a ticket: a customer may report a device whose
+  serial is not registered.
+- Do not add a second history endpoint under `/products` or
+  `/inventory/components`; the ticket module owns tickets.
+
+What is possible blocker:
+
+- **Serial number shared by a product unit and a component unit.** Serial
+  numbers are unique per unit table, not across both. When both match, the
+  product unit wins and the staff form offers to change it. Confirm with
+  the owner if this happens in practice.
+
+**Status check (working progress)** - update as work lands:
+
+| Item | Current state | Status |
+| --- | --- | --- |
+| `productUnitId` / `componentUnitId` resolved and stored on tickets | `itemSerialId` to `inventory.item_serials` | not started |
+| `GET /tickets?productUnitId=` / `?componentUnitId=` | no unit filter | not started |
+| Warranty check through the unit contracts | reads `inventory.item_serials` through the inventory contract | not started |

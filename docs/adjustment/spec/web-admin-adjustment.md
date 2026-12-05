@@ -22,12 +22,12 @@ web-admin-adjustment.md   ← you are here
 | [WA-2 Customer](#wa-2-customer) | [WA-2-1 CRM Leads](#wa-2-1-crm-leads) — customer-first lead dialog, customer combobox, lead items, import. [WA-2-2 CRM Customers](#wa-2-2-crm-customers) — unified personal/company table and filter, one two-step customer dialog, invitation link. | [BE-3-2](backend-adjustment.md#be-3-2-crm-leads), [BE-4-1](backend-adjustment.md#be-4-1-crm-customers) | in progress (WA-2-1 implemented, UAT pending) |
 | [WA-3 Project](#wa-3-project) | [WA-3-1 Project detail](#wa-3-1-project-detail) — project radius (default 50 m), sites with map and own radius, warranty and licences cards, tasks card on `/tasks`, installation period. | [BE-3-3](backend-adjustment.md#be-3-3-project-sites-and-site-attendance), [BE-3-4](backend-adjustment.md#be-3-4-licence-contracts-belong-to-a-project), [BE-3-5](backend-adjustment.md#be-3-5-installation-period-from-the-project), [BE-7-1](backend-adjustment.md#be-7-1-task-module) | not started |
 | [WA-4 Automation](#wa-4-automation) | [WA-4-1 API keys](#wa-4-1-api-keys) — one keys table, personal keys with scope and Never/date expiry. [WA-4-2 API docs](#wa-4-2-api-docs) — exposed endpoints only. [WA-4-3 MCP](#wa-4-3-mcp) — server and tool switches. [WA-4-4 Webhooks](#wa-4-4-webhooks) — webhooks, deliveries, customer email switches. | [BE-5](backend-adjustment.md#be-5-automation), [BE-6-1](backend-adjustment.md#be-6-1-erp-notifications-without-n8n) | not started |
-| [WA-5 Product](#wa-5-product) | [WA-5-1 Products](#wa-5-1-products) — product catalog only, import template icon, three-step create dialog with an optional first serial and its warehouse ([ADR-0036](../../architecture/decisions/ADR-0036-catalog-and-serial-tables.md)). [WA-5-2 Product detail](#wa-5-2-product-detail) — sections Detail, Gallery, Components, Materials, Units (Serial) and Website Listing; serial dialog. [WA-5-3 Product edit](#wa-5-3-product-edit) — catalog fields only. | [BE-5-1](backend-adjustment.md#be-5-1-remove-the-whatsapp-and-n8n-integrations), [BE-9-1](backend-adjustment.md#be-9-1-catalogs-and-serials-per-kind), [BE-10-1](backend-adjustment.md#be-10-1-install-and-remove-component-serials) | not started |
+| [WA-5 Product](#wa-5-product) | [WA-5-1 Products](#wa-5-1-products) — product catalog only, import template icon, three-step create dialog with an optional first unit and its warehouse ([ADR-0036](../../architecture/decisions/ADR-0036-catalog-and-serial-tables.md)). [WA-5-2 Product detail](#wa-5-2-product-detail) — sections Detail, Gallery, Components, Materials, Units (Serial) and Website Listing; add unit dialog, shared unit edit dialog. [WA-5-3 Product edit](#wa-5-3-product-edit) — product model fields only. [WA-5-4 Product unit detail](#wa-5-4-product-unit-detail) — unit page with info card, installed components, materials and service history. Tables renamed to `product.product_models` / `product.product_units`. | [BE-5-1](backend-adjustment.md#be-5-1-remove-the-whatsapp-and-n8n-integrations), [BE-9-1](backend-adjustment.md#be-9-1-models-and-units-per-kind), [BE-10-1](backend-adjustment.md#be-10-1-install-and-remove-component-units), [BE-11-1](backend-adjustment.md#be-11-1-service-history-per-unit) | not started |
 | [WA-6 Task](#wa-6-task) | [WA-6-1 HR tasks](#wa-6-1-hr-tasks) — page on `/tasks`, UI unchanged. | [BE-7-1](backend-adjustment.md#be-7-1-task-module) | not started |
-| [WA-7 Warehouse](#wa-7-warehouse) | [WA-7-1 Warehouses](#wa-7-1-warehouses) — two-step create dialog (warehouse data, address with location combobox and map), new warehouses always active. [WA-7-2 Warehouse detail](#wa-7-2-warehouse-detail) — edit dialog, goods value, address card with map, full-width icon tabs with product and component units (serial tables) and material balances, each row with its value, no Organizations tab, person in charge section. | [BE-8](backend-adjustment.md#be-8-warehouse) | not started |
-| [WA-8 Inventory](#wa-8-inventory) | [WA-8-1 Components](#wa-8-1-components), [WA-8-4 Materials](#wa-8-4-materials) — own catalogs and routes under `/inventory`. [WA-8-2 Component detail](#wa-8-2-component-detail), [WA-8-5 Material detail](#wa-8-5-material-detail) — serials or quantities, "Used in", "Installed in". [WA-8-3 Component edit](#wa-8-3-component-edit), [WA-8-6 Material edit](#wa-8-6-material-edit) — catalog fields only, storage warehouse on materials. [WA-8-7 Stock](#wa-8-7-stock), [WA-8-8 Stock receive](#wa-8-8-stock-receive), [WA-8-9 Stock issue](#wa-8-9-stock-issue), [WA-8-10 Stock adjust](#wa-8-10-stock-adjust), [WA-8-11 Stock movements](#wa-8-11-stock-movements) — serials for products and components, quantities for materials. [WA-8-12 Component categories](#wa-8-12-component-categories), [WA-8-13 Material categories](#wa-8-13-material-categories) — own category list per kind ([BE-9-3](backend-adjustment.md#be-9-3-component-and-material-categories)). | [BE-9](backend-adjustment.md#be-9-inventory), [BE-10-1](backend-adjustment.md#be-10-1-install-and-remove-component-serials) | not started |
-| [WA-9 Procurement](#wa-9-procurement) | [WA-9-1 Goods receipts](#wa-9-1-goods-receipts), [WA-9-2 Goods receipt detail](#wa-9-2-goods-receipt-detail) — one serial per received serial number. | [BE-9-1](backend-adjustment.md#be-9-1-catalogs-and-serials-per-kind) | not started |
-| [WA-10 Sale](#wa-10-sale) | [WA-10-1 Sales deliveries](#wa-10-1-sales-deliveries) — delivery picks the serials of the line's catalog item. | [BE-9-1](backend-adjustment.md#be-9-1-catalogs-and-serials-per-kind) | not started |
+| [WA-7 Warehouse](#wa-7-warehouse) | [WA-7-1 Warehouses](#wa-7-1-warehouses) — two-step create dialog (warehouse data, address with location combobox and map), new warehouses always active. [WA-7-2 Warehouse detail](#wa-7-2-warehouse-detail) — edit dialog, goods value, address card with map, full-width icon tabs with product and component units (unit tables) and material balances, each row with its value, no Organizations tab, person in charge section. | [BE-8](backend-adjustment.md#be-8-warehouse) | not started |
+| [WA-8 Inventory](#wa-8-inventory) | [WA-8-1 Components](#wa-8-1-components), [WA-8-4 Materials](#wa-8-4-materials) — own catalogs and routes under `/inventory`. [WA-8-2 Component detail](#wa-8-2-component-detail), [WA-8-5 Material detail](#wa-8-5-material-detail) — units or quantities, "Used in", "Installed in". [WA-8-3 Component edit](#wa-8-3-component-edit), [WA-8-6 Material edit](#wa-8-6-material-edit) — catalog fields only, storage warehouse on materials. [WA-8-7 Stock](#wa-8-7-stock) (`/inventory/stock/list`), [WA-8-8 Stock receive](#wa-8-8-stock-receive) and [WA-8-9 Stock issue](#wa-8-9-stock-issue) (dialogs on the stock list, no pages), [WA-8-10 Stock adjust](#wa-8-10-stock-adjust), [WA-8-11 Stock movements](#wa-8-11-stock-movements) — units for products and components, quantities for materials. [WA-8-12 Component categories](#wa-8-12-component-categories), [WA-8-13 Material categories](#wa-8-13-material-categories) — own category list per kind ([BE-9-3](backend-adjustment.md#be-9-3-component-and-material-categories)). [WA-8-14 Component unit detail](#wa-8-14-component-unit-detail) — unit page with info card, installation history and service history. | [BE-9](backend-adjustment.md#be-9-inventory), [BE-10-1](backend-adjustment.md#be-10-1-install-and-remove-component-units), [BE-11-1](backend-adjustment.md#be-11-1-service-history-per-unit) | not started |
+| [WA-9 Procurement](#wa-9-procurement) | [WA-9-1 Goods receipts](#wa-9-1-goods-receipts), [WA-9-2 Goods receipt detail](#wa-9-2-goods-receipt-detail) — one unit per received serial number. | [BE-9-1](backend-adjustment.md#be-9-1-models-and-units-per-kind) | not started |
+| [WA-10 Sale](#wa-10-sale) | [WA-10-1 Sales deliveries](#wa-10-1-sales-deliveries) — delivery picks the units of the line's catalog item. | [BE-9-1](backend-adjustment.md#be-9-1-models-and-units-per-kind) | not started |
 
 Every section carries the same three parts: **What should you do**, **What
 shouln't you do**, and **What is possible blocker**, and ends with a **status
@@ -51,8 +51,8 @@ Adjustment:
 - The Inventory section becomes, in this order: **Warehouses**, **Products**
   (Product List, Product Categories), **Components** (Component List,
   Component Categories), **Materials** (Material List, Material
-  Categories), **Stock** (Item Stock, Receive Stock, Issue Stock, Stock
-  Adjustment, Item Movements), **Assets** (as today) and **Procurement** (as
+  Categories), **Stock** (Item Stock at `/inventory/stock/list`, with receive and
+  issue as dialogs on it, Stock Adjustment, Item Movements), **Assets** (as today) and **Procurement** (as
   today). The Items group is gone; the product list moves from `/products`
   to `/products/list`
 - The Integrations section holds API Docs, MCP, Webhooks and API Keys;
@@ -135,7 +135,7 @@ What should you do:
   | 2 | Products (`item.products`, `Package`) | Product List (`item.productList`, `/products/list`, `product.read`); Product Categories (`item.productCategories`, `/products/categories`, `product.read`) |
   | 3 | Components (`item.components`, `Cpu`) | Component List (`item.componentList`, `/inventory/components/list`, `product.read`); Component Categories (`item.componentCategories`, `/inventory/components/categories`, `product.read`) |
   | 4 | Materials (`item.materials`, `Layers`) | Material List (`item.materialList`, `/inventory/materials/list`, `product.read`); Material Categories (`item.materialCategories`, `/inventory/materials/categories`, `product.read`) |
-  | 5 | Stock (`item.stockGroup`, `Boxes`) | Item Stock (`item.stock`, `/inventory/stock`, `stock.read`); Receive Stock (`/inventory/stock/receive`, `stock.receive`); Issue Stock (`/inventory/stock/issue`, `stock.issue`); Stock Adjustment (`/inventory/stock/adjustments`, `stock_adjustment.read`); Item Movements (`/inventory/stock/movements`, `stock.read`) |
+  | 5 | Stock (`item.stockGroup`, `Boxes`) | Item Stock (`item.stock`, `/inventory/stock/list`, `stock.read`; receive and issue are dialogs on this page, [WA-8-8](#wa-8-8-stock-receive), [WA-8-9](#wa-8-9-stock-issue)); Stock Adjustment (`/inventory/stock/adjustments`, `stock_adjustment.read`); Item Movements (`/inventory/stock/movements`, `stock.read`) |
   | 6 | Assets (group, as today) | unchanged |
   | 7 | Procurement (group, as today) | unchanged |
 
@@ -157,9 +157,21 @@ What should you do:
   - **Component Categories and Material Categories** are new pages,
     [WA-8-12](#wa-8-12-component-categories) and
     [WA-8-13](#wa-8-13-material-categories).
-  - **Stock.** Only the grouping and two labels change: the group takes the
-    new `item.stockGroup` key ("Stock" / "Stok") and the `item.stock` page
-    label becomes "Item Stock" / "Stok Barang". No stock URL changes.
+  - **Stock.** The group takes the new `item.stockGroup` key ("Stock" /
+    "Stok") and the `item.stock` page label becomes "Item Stock" / "Stok
+    Barang". The stock list moves from `/inventory/stock` to
+    `/inventory/stock/list`: move `routes/_authed/inventory/stock/index.tsx`
+    to `routes/_authed/inventory/stock/list/index.tsx` (id
+    `/_authed/inventory/stock/list/`). **Receive Stock and Issue Stock are
+    no longer pages** (owner decision 2026-12-06): delete
+    `routes/_authed/inventory/stock/receive.tsx` and `issue.tsx`, their two
+    nav leaves and their crumbs (`item.stockReceive`, `item.stockIssue`);
+    they become dialogs opened from the Item Stock page
+    ([WA-8-8](#wa-8-8-stock-receive), [WA-8-9](#wa-8-9-stock-issue)).
+    Stock Adjustment (`/inventory/stock/adjustments`, `/adjust`) and Item
+    Movements (`/inventory/stock/movements`) keep their URLs. The
+    `/inventory/stock` crumb points at `/inventory/stock/list`; the dashboard
+    links (`dashboard-page.tsx`) and the nav leaf use the new URL.
   - Detail and edit pages keep their URLs (`/products/$productId`,
     `/inventory/components/$componentId`, `/inventory/materials/$materialId`
     and their `/edit`): the static `list` and `categories` segments win
@@ -253,7 +265,9 @@ What shouln't you do:
   [BE-9-3](backend-adjustment.md#be-9-3-component-and-material-categories).
 - Do not move or rename the Assets and Procurement groups or their
   children.
-- Do not keep `/inventory/stock/value`, `/warehouses/$warehouseId/edit`,
+- Do not keep `/inventory/stock/value`, `/inventory/stock/receive`,
+  `/inventory/stock/issue`, `/inventory/stock` (as a page),
+  `/warehouses/$warehouseId/edit`,
   `/integrations/whatsapp-ai*` or `/integrations/website-catalog` as hidden
   pages or redirects.
 - Do not leave orphan route files, `routeTree.gen.ts` entries, locale keys,
@@ -317,7 +331,8 @@ What is possible blocker:
 | Inventory section = Warehouses, Products, Components, Materials, Stock, Assets, Procurement | Warehouses, Inventory Value, Products leaf, Items group (8 children), Assets, Procurement | not started |
 | List pages at `/products/list`, `/inventory/components/list`, `/inventory/materials/list`; product categories at `/products/categories`; crumbs and links updated | `/products`, `/inventory/components`, `/inventory/materials`, `/product-categories` | not started |
 | Component and Material Categories leaves | none (one shared Item categories leaf) | not started |
-| Stock group with Item Stock label | stock pages are children of Items; `item.stock` is "Stock" | not started |
+| Stock group with Item Stock label at `/inventory/stock/list` | stock pages are children of Items; `item.stock` is "Stock" at `/inventory/stock` | not started |
+| Receive Stock and Issue Stock pages and leaves removed (dialogs on Item Stock) | `/inventory/stock/receive` and `/inventory/stock/issue` pages with nav leaves | not started |
 | Warehouse edit page removed | `/warehouses/$warehouseId/edit` page | not started |
 | Integrations nav = API Docs, MCP, Webhooks, API Keys | WhatsApp AI, Webhooks, Website Catalog | not started |
 | WhatsApp AI and Website Catalog pages removed | present | not started |
@@ -358,7 +373,7 @@ Adjustment:
 - Filters use a single dropdown pattern; no free-text filter rows.
 - A create dialog split into steps uses one shared step tracker.
 - The import dialog's template button has a leading icon.
-- Item pickers on documents list catalog items, never serials.
+- Item pickers on documents list catalog items, never units.
 
 What should you do:
 
@@ -531,17 +546,17 @@ What should you do:
   - a completed step's trigger may jump back to it; a later step is reached
     only through `Next`.
 - **Item pickers.** Every item picker on a document or a composition lists
-  **catalog items** only, never serials, grouped by kind (product,
+  **catalog items** only, never units, grouped by kind (product,
   component, material) from the three catalog lists (`/products`,
   `/inventory/components`, `/inventory/materials`,
-  [BE-9-1](backend-adjustment.md#be-9-1-catalogs-and-serials-per-kind)), and
+  [BE-9-1](backend-adjustment.md#be-9-1-models-and-units-per-kind)), and
   sends `itemType` + `itemId`: quotation and invoice lines
   (`components/sales/quotation-form.tsx`, `invoice-form.tsx`), sales order
   lines, purchase order lines
   (`components/procurement/purchase-order-form.tsx`), lead items
   (`components/crm/lead-form-dialog.tsx`) and the composition editor
   (`components/inventory/product-composition.tsx`, components and
-  materials only). Serials are picked only where a real item moves:
+  materials only). Units are picked only where a real item moves:
   delivery ([WA-10-1](#wa-10-1-sales-deliveries)), stock issue, receive and
   adjust ([WA-8-8](#wa-8-8-stock-receive)..[WA-8-10](#wa-8-10-stock-adjust)) and
   installing a component ([WA-5-2](#wa-5-2-product-detail)).
@@ -1218,7 +1233,7 @@ What should you do:
   `installationStartedAt` / `installationFinishedAt`, end not before start),
   filled automatically when the project enters and leaves the
   `installation` stage and editable with `project.update`; a hint says it is
-  copied to the delivered product serials
+  copied to the delivered product units
   ([BE-3-5](backend-adjustment.md#be-3-5-installation-period-from-the-project)).
 
 What shouln't you do:
@@ -1451,16 +1466,16 @@ Product module pages (`/products/*`).
 
 Route: /products/list (moved from `/products`, see [Side Nav](#side-nav))
 
-Backend: [BE-9-1](backend-adjustment.md#be-9-1-catalogs-and-serials-per-kind) (one
-catalog per kind; products and components have serials, materials have
+Backend: [BE-9-1](backend-adjustment.md#be-9-1-models-and-units-per-kind) (one
+catalog per kind; products and components have units, materials have
 quantities). Create uses `POST /products`, the photo upload and
 `PUT /products/:id/components`.
 
 Adjustment:
 
 - **The list holds the product catalog only.** `/products/list` shows catalog
-  items (for example "Parking gate type A"), never one card per serial. The
-  serials of a product are reached from its detail ([WA-5-2](#wa-5-2-product-detail)).
+  items (for example "Parking gate type A"), never one card per unit. The
+  units of a product are reached from its detail ([WA-5-2](#wa-5-2-product-detail)).
 - **Import dialog:** the "Download the template" button gets a leading icon
   ([All User Interface](#all-user-interface), **Import dialogs**).
 - **Create dialog** is a 3-step progress tracker:
@@ -1468,7 +1483,7 @@ Adjustment:
   2. price and stock; no "active" checkbox. A product has no quantity and
      no storage warehouse (owner decision 2026-12-05: products are stored
      only through their serials); an optional serial number, with the
-     warehouse of that first serial;
+     warehouse of that first unit;
   3. components and materials.
 
 What should you do:
@@ -1487,22 +1502,24 @@ What should you do:
   when they are invalid.
 - **Step 2, price and stock:** selling and purchase price, unit, warranty
   months, barcode, an optional **serial number** and, with it, a
-  **warehouse** combobox for that serial. There is no switch, no "serialized" or "quantity-tracked"
+  **warehouse** combobox for that unit. There is no switch, no "serialized" or "quantity-tracked"
   checkbox and no stock quantity field:
   - **serial number empty: the product only.** No stock; purchase orders
-    order the product and each serial received on the goods receipt becomes
-    a product serial. The warehouse combobox is hidden. Hint: "A product
-    has no stock until serials are received or added";
-  - **serial number filled: the product plus its first serial.** In the same
-    request, its first serial `in_stock` (stock 1; 0 when sold, 1 again on a
-    return). The warehouse combobox appears and is **required** (the serial
+    order the product and each unit received on the goods receipt becomes
+    a product unit. The warehouse combobox is hidden. Hint: "A product
+    has no stock until units are received or added";
+  - **serial number filled: the product plus its first unit.** In the same
+    request, its first unit `in_stock` (stock 1; 0 when sold, 1 again on a
+    return). The warehouse combobox appears and is **required** (the unit
     is placed there), with an optional bin. Hint: "Creates the product and its first
-    serial";
-  - the hint and the combobox follow the serial field as it is typed or
+    unit";
+  - the hint and the combobox follow the unit field as it is typed or
     cleared; the change animates like the step content and respects
     `prefers-reduced-motion`.
 - **Warehouse combobox** (shown only with a serial number): every live
-  warehouse, searchable, no "All warehouses" option; sends `warehouseId`.
+  warehouse, searchable, no "All warehouses" option; sends
+  `storageWarehouseId` (the unit's `storage_warehouse_id`,
+  [BE-9-1](backend-adjustment.md#be-9-1-models-and-units-per-kind)).
   Remove the "active" checkbox from the create dialog: a new item is always
   active (`isActive` omitted; the backend default is `true`).
 - **Step 3, components and materials:** the `ProductCompositionEditor`
@@ -1510,7 +1527,7 @@ What should you do:
   catalogs with quantities (`itemType` + `itemId`); one component can be in
   the composition of several products (compatible parts).
 - **Save once on the last step.** `Create` sends `POST /products` (with
-  the optional `serialNumber`, `warehouseId` and `binId`), then the photo
+  the optional `serialNumber`, `storageWarehouseId` and `binId`), then the photo
   upload and the composition save as today; a failed photo or composition
   save keeps the new product and reports the error, as today.
 - **Split the form, not the edit page.** Move the field groups of
@@ -1519,8 +1536,8 @@ What should you do:
   held by the dialog, so every step keeps its values on `Back`. The edit
   pages keep one page and their "active" switch.
 - **List.** `ItemKindList` for products reads `GET /products`
-  ([BE-9-1](backend-adjustment.md#be-9-1-catalogs-and-serials-per-kind)); each
-  card shows the product and its number of serials in stock. Search, filters
+  ([BE-9-1](backend-adjustment.md#be-9-1-models-and-units-per-kind)); each
+  card shows the product and its number of units in stock. Search, filters
   and pagination apply to the catalog.
 - **Shared by the catalog pages.** `/inventory/components/list`
   ([WA-8-1](#wa-8-1-components)) and `/inventory/materials/list`
@@ -1534,19 +1551,19 @@ What should you do:
 What shouln't you do:
 
 - Do not create the product on step 1 or 2; save once.
-- Do not list serials on `/products/list` or add a serial filter there.
+- Do not list units on `/products/list` or add a unit filter there.
 - Do not show the "active" checkbox in the create dialog or create an
   inactive item; do not remove it from the edit pages.
 - Do not add a storage warehouse to a product.
 - Do not show a quantity input for a product.
 - Do not let `Create` pass with a serial number and no warehouse.
 - Do not change the import endpoints' purpose; only their columns change
-  ([BE-9-1](backend-adjustment.md#be-9-1-catalogs-and-serials-per-kind)).
+  ([BE-9-1](backend-adjustment.md#be-9-1-models-and-units-per-kind)).
 
 What is possible blocker:
 
 - **Backend first.** The dialog needs the catalog routes of
-  [BE-9-1](backend-adjustment.md#be-9-1-catalogs-and-serials-per-kind).
+  [BE-9-1](backend-adjustment.md#be-9-1-models-and-units-per-kind).
 - **Untracked items.** Today the dialog can create an item with no stock
   kept; every catalog now has stock by its kind. Untracked items are not
   needed. Accepted (owner decision 2026-12-05).
@@ -1558,12 +1575,12 @@ What is possible blocker:
 
 | Item | Current state | Status |
 | --- | --- | --- |
-| `/products/list` lists the product catalog, with serials in stock | one card per product row of any kind | not started |
+| `/products/list` lists the product catalog, with units in stock | one card per product row of any kind | not started |
 | Template button with a leading icon | text-only "Download the template" button | not started |
 | Three-step create dialog | one scrolling form with six sections | not started |
 | No "active" checkbox on create | create dialog shows the "active" checkbox | not started |
 | Serial number only, no quantity or tracking checkboxes | two checkboxes; serial number in identity, min stock always shown | not started |
-| Product only, or product plus first serial (serial + warehouse) | serial optional; serialized item starts with no serial row | not started |
+| Product only, or product plus first unit (unit + warehouse) | serial number optional; a serialized item starts with no unit row | not started |
 
 #### WA-5-2 Product detail
 
@@ -1571,8 +1588,8 @@ Route: /products/$productId
 
 Backend: [BE-5-1](backend-adjustment.md#be-5-1-remove-the-whatsapp-and-n8n-integrations)
 (the Website Catalog page goes; `/product-listings` stays),
-[BE-9-1](backend-adjustment.md#be-9-1-catalogs-and-serials-per-kind) (catalog,
-composition and serials), [BE-10-1](backend-adjustment.md#be-10-1-install-and-remove-component-serials)
+[BE-9-1](backend-adjustment.md#be-9-1-models-and-units-per-kind) (catalog,
+composition and serials), [BE-10-1](backend-adjustment.md#be-10-1-install-and-remove-component-units)
 (installed components), [BE-3-5](backend-adjustment.md#be-3-5-installation-period-from-the-project)
 (installation period).
 
@@ -1586,13 +1603,16 @@ Adjustment:
      pagination, search and filters;
   4. **Product Materials**: table of materials with Add material,
      pagination, search and filters;
-  5. **Product Units (Serial)**: table of serials with Add unit, pagination,
+  5. **Product Units (Serial)**: table of units with Add unit, pagination,
      search and filters.
 - The website listing fields move from the deleted Website Catalog page
   ([Side Nav](#side-nav)) into this page as a last **Website Listing**
   section.
-- A serial has no page of its own; its installed components and materials
-  open in a dialog.
+- **A unit has its own detail page** ([WA-5-4](#wa-5-4-product-unit-detail),
+  owner decision 2026-12-06): info card, installed components, materials and
+  service history. Units are **added** with a dialog from this page and
+  **edited** with one dialog, opened from the units table row or from the
+  unit detail page.
 
 What should you do:
 
@@ -1604,18 +1624,18 @@ What should you do:
 - **1. Product Detail:** code, SKU, name, category, brand, unit, selling
   and purchase price (purchase price only with `product.read_cost`),
   warranty months, barcode, specification and description, as a
-  description list; serials in stock as a figure. No storage warehouse
-  (each serial has its own).
+  description list; units in stock as a figure. No storage warehouse
+  (each unit has its own).
 - **2. Product Gallery:** the product photos as a grid with the cover
   first; with `product.update`, upload, set as cover and delete (existing
   image endpoints). `Empty` state with an upload action when there is no
   photo.
 - **3. Product Components:** `DataTable` from
   `GET /products/:id/components?itemType=component`
-  ([BE-9-1](backend-adjustment.md#be-9-1-catalogs-and-serials-per-kind))
+  ([BE-9-1](backend-adjustment.md#be-9-1-models-and-units-per-kind))
   with backend sorting, pagination, search (name, SKU) and dropdown filters
   (category, brand). Columns: photo and name (linking to the component
-  detail), SKU, category, quantity per product, serials in stock, actions
+  detail), SKU, category, quantity per product, units in stock, actions
   (edit quantity, remove; icon buttons with tooltip). The header has an
   **Add component** button (`Plus` icon) opening a dialog: component
   combobox (components already listed are hidden) and quantity.
@@ -1623,57 +1643,57 @@ What should you do:
   Columns: name (linking to the material detail), SKU, category, quantity
   per product with its unit, quantity on hand, actions (edit quantity,
   remove). **Add material** opens the same dialog with a material combobox.
-- **5. Product Units (Serial):** `DataTable` from `GET /products/:id/serials`
+- **5. Product Units (Serial):** `DataTable` from `GET /products/:id/units`
   with backend sorting, pagination, search by serial number and dropdown
-  filters (status, warehouse). Columns:
+  filters (status, storage warehouse). Columns:
   - **Serial number**;
-  - **Status**: the stored serial status
-    ([BE-9-1](backend-adjustment.md#be-9-1-catalogs-and-serials-per-kind):
+  - **Storage warehouse**: the warehouse and bin the unit is stored in now
+    (`storageWarehouseId`); empty while it is outside a warehouse (sold,
+    issued, lost, returned to the supplier, under warranty claim);
+  - **Status**: the stored unit status
+    ([BE-9-1](backend-adjustment.md#be-9-1-models-and-units-per-kind):
     `in_stock`, `sold`, `issued`, `lost`, `damaged`, `returned`,
     `applied_warranty`) as a translated badge;
-  - **Customer**: the customer the serial was sold to, linking to the
+  - **Customer**: the customer the unit was sold to, linking to the
     customer detail; empty while in stock;
   - **Procurement date**: `acquiredOn` (the goods receipt date);
   - **Warranty**: the **supplier** warranty end (`supplierWarrantyExpiresOn`),
     with an "Expired" badge when past;
   - **Installation**: the period start - end (date and time, Asia/Jakarta;
     one date when start and end fall on the same day), copied from the
-    serial's project
+    unit's project
     ([BE-3-5](backend-adjustment.md#be-3-5-installation-period-from-the-project));
     empty for a sale without a project until entered;
-  - **Actions** (icon buttons with tooltip): **Detail** opens the serial
-    dialog; **Edit** opens a small dialog for bin, notes and the
-    installation period as a datetime range (with `product.update`; values
-    edited here are kept when the project period changes).
-  The header has an **Add unit** button (`Plus` icon) opening a small dialog
-  (serial number, warehouse, bin, supplier warranty end) that calls
-  `POST /products/:id/serials`; it replaces today's "register serial" form
-  and the provisional-serial replacement in `UnitsPanel`.
-- **Serial dialog** (from Detail): serial number and status in the title,
-  then two lists:
-  - **Components**: the component serials installed in it now (component,
-    serial number, installed at, installed by), with a "Show history" toggle
-    for removed ones (removed at, reason), from
-    `GET /products/:id/serials/:serialId/installed-components`. With
-    `product.update` the list also offers **Install** (`Plus` icon: pick a
-    component, the product's components first, then "Show other
-    components"; a component outside the composition shows the warning "Not
-    in this product's composition" and needs a confirm click, which sends
-    `acknowledgeIncompatible: true`,
-    [BE-10-1](backend-adjustment.md#be-10-1-install-and-remove-component-serials);
-    such installs carry an "Out of composition" badge) and **Remove** per row
-    (reason replaced, repair, damaged or other; the warehouse and bin the
-    part goes back to, picked by the technician, hidden for damaged; notes);
-  - **Materials**: the product's materials with their quantities,
-    read-only (materials are not recorded per serial).
+  - **Actions** (icon buttons with tooltip): **Detail** (`Eye`) opens the
+    unit detail page
+    `/products/$productId/units/$unitId`
+    ([WA-5-4](#wa-5-4-product-unit-detail)); **Edit** (`Pencil`, with
+    `product.update`) opens the **unit edit dialog** below.
+  A click on the serial number also opens the unit detail page.
+  The header has an **Add unit** button (`Plus` icon) opening the **add
+  unit dialog** (serial number, storage warehouse (required), bin, supplier
+  warranty end) that
+  calls `POST /products/:id/units`; it replaces today's "register unit" form
+  and the provisional-serial replacement in `UnitsPanel`. After saving, the
+  table refreshes and the toast offers "Open unit".
+- **Unit edit dialog** (`components/inventory/unit-edit-dialog.tsx`, one
+  component shared by the units table, the unit detail page and the
+  component pages of [WA-8-2](#wa-8-2-component-detail) and
+  [WA-8-14](#wa-8-14-component-unit-detail)): bin, notes and, for a product
+  unit, the installation period as a datetime range (values edited here are
+  kept when the project period changes,
+  [BE-3-5](backend-adjustment.md#be-3-5-installation-period-from-the-project));
+  calls `PATCH /products/:id/units/:unitId`. The serial number, status,
+  warehouse and customer are not edited here: they change through goods
+  receipts, movements, deliveries and returns.
 - **6. Website Listing:** slug, published, listing specs, price mode, price
   caption, out-of-stock mode, lead-time label, applications, using the
   existing `/product-listings` endpoints; guarded by the same permission the
   catalog page used.
-- **Deep link.** `?serial=<serialNumber>` filters the units table to that
-  serial and opens its dialog; movements and goods receipts link here
-  ([WA-8-11](#wa-8-11-stock-movements),
-  [WA-9-2](#wa-9-2-goods-receipt-detail)).
+- **Links to a unit.** Movements, goods receipts, the Stock page and the
+  warehouse detail link straight to the unit detail page
+  ([WA-5-4](#wa-5-4-product-unit-detail)); there is no `?serial=` deep link
+  on this page.
 - Each table keeps its own list state (`useListState('product.components')`,
   `'product.materials'`, `'product.units'`), so paging one does not reset
   another.
@@ -1684,12 +1704,15 @@ What should you do:
 What shouln't you do:
 
 - Do not use tabs for these sections, and do not change their order.
-- Do not add a route per serial (`/products/$productId/serials/$serialId`).
+- Do not install or remove components from this page; that happens on the
+  unit detail page ([WA-5-4](#wa-5-4-product-unit-detail)).
+- Do not open the unit detail in a dialog, and do not add a separate edit
+  route (`/units/$unitId/edit`); editing is the unit edit dialog.
 - Do not keep a second composition editor on the edit page
   ([WA-5-3](#wa-5-3-product-edit)); components and materials are managed
   here.
 - Do not drop the listing columns; the website still reads them.
-- Do not show a quantity for a product or a serial.
+- Do not show a quantity for a product or a unit.
 - Do not show the customer warranty in the Warranty column; it is the
   supplier warranty.
 
@@ -1699,7 +1722,7 @@ What is possible blocker:
   the catalog page (`catalog.read` for the leaf) and keep it on the section.
 - **Backend first.** The paginated component and material tables need the
   composition list endpoints of
-  [BE-9-1](backend-adjustment.md#be-9-1-catalogs-and-serials-per-kind);
+  [BE-9-1](backend-adjustment.md#be-9-1-models-and-units-per-kind);
   today the composition is one `PUT` of the whole list.
 
 **Status check (working progress)** — update as work lands:
@@ -1709,22 +1732,25 @@ What is possible blocker:
 | Sections in order: Detail, Gallery, Components, Materials, Units (Serial), Website Listing | one detail with tabs and panels | not started |
 | Product Gallery with upload, cover and delete | photos in the form only | not started |
 | Components and Materials tables with add, edit quantity, remove, pagination, search, filters | composition edited as one list in the form | not started |
-| Units (Serial) table (serial, status, customer, procurement date, supplier warranty, installation period, actions) and Add unit | serial list with register/replace provisional serial | not started |
-| Serial dialog with components (install, remove, history) and materials | not present | not started |
-| `?serial=` deep link | not present | not started |
+| Units (Serial) table (serial number, status, customer, procurement date, supplier warranty, installation period, actions) | serial list with register/replace provisional serial | not started |
+| Add unit dialog | "register serial" form in `UnitsPanel` | not started |
+| Shared unit edit dialog (table row and unit detail page) | not present | not started |
+| Detail action and serial number open `/products/$productId/units/$unitId` | not present | not started |
 
 #### WA-5-3 Product edit
 
 Route: /products/$productId/edit
 
-Backend: [BE-9-1](backend-adjustment.md#be-9-1-catalogs-and-serials-per-kind);
+Backend: [BE-9-1](backend-adjustment.md#be-9-1-models-and-units-per-kind);
 [BE-9-2](backend-adjustment.md#be-9-2-material-storage-warehouse) for the
 material edit page only.
 
 Adjustment:
 
-- The edit page edits the catalog item only; serials are edited from the
-  Serial numbers section of the detail ([WA-5-2](#wa-5-2-product-detail)).
+- The edit page edits the product model only; units are edited with the
+  unit edit dialog from the units table of the detail
+  ([WA-5-2](#wa-5-2-product-detail)) or the unit detail page
+  ([WA-5-4](#wa-5-4-product-unit-detail)).
 
 What should you do:
 
@@ -1734,9 +1760,9 @@ What should you do:
   "active" switch.
 - Remove the "serialized" and "quantity-tracked" checkboxes and the serial
   number field: the catalog decides the tracking, and serial numbers live on
-  serials (added from the detail's "Add serial" or a goods receipt).
+  units (added from the detail's "Add unit" or a goods receipt).
 - **Storage warehouse** on materials only ([WA-8-6](#wa-8-6-material-edit));
-  a product or component has none, its serials carry their warehouse.
+  a product or component has none, its units carry their warehouse.
 - **No composition and no photos** on the edit page: components,
   materials and the gallery are managed in the detail sections
   ([WA-5-2](#wa-5-2-product-detail)). The edit page keeps identity,
@@ -1750,14 +1776,136 @@ What shouln't you do:
 
 What is possible blocker:
 
-- None beyond [BE-9-1](backend-adjustment.md#be-9-1-catalogs-and-serials-per-kind).
+- None beyond [BE-9-1](backend-adjustment.md#be-9-1-models-and-units-per-kind).
 
 **Status check (working progress)** — update as work lands:
 
 | Item | Current state | Status |
 | --- | --- | --- |
-| No tracking checkboxes and no serial field | serialized/quantity checkboxes, editable serial | not started |
+| No tracking checkboxes and no unit field | serialized/quantity checkboxes, editable unit | not started |
 | No composition or photo fields on the edit page | composition and media sections in the form | not started |
+
+#### WA-5-4 Product unit detail
+
+Route: /products/$productId/units/$unitId
+
+Backend: [BE-9-1](backend-adjustment.md#be-9-1-models-and-units-per-kind)
+(unit detail and update),
+[BE-10-1](backend-adjustment.md#be-10-1-install-and-remove-component-units)
+(installed components),
+[BE-11-1](backend-adjustment.md#be-11-1-service-history-per-unit)
+(service history),
+[BE-3-5](backend-adjustment.md#be-3-5-installation-period-from-the-project)
+(installation period).
+
+Decision: owner, 2026-12-06: a product unit has its own detail page with an
+info card, a components table, a materials table and a service history
+table; adding a unit is a dialog, editing is one dialog opened from the
+units table and from this page. The same applies to component units
+([WA-8-14](#wa-8-14-component-unit-detail)).
+
+Adjustment:
+
+- One page per product unit (one real parking gate with its serial number),
+  reached from the units table of the product detail
+  ([WA-5-2](#wa-5-2-product-detail)) and from every link to a unit
+  (movements, goods receipts, Stock, warehouse detail, installed-in links).
+- Sections, top to bottom: **Unit Info** card, **Components** table,
+  **Materials** table, **Service History** table.
+- The page replaces the unit dialog: installed components are installed and
+  removed here.
+
+What should you do:
+
+- **Route.** Add `routes/_authed/products/$productId/units/$unitId.tsx`
+  rendering the shared `components/inventory/unit-detail-page.tsx` (also
+  used by [WA-8-14](#wa-8-14-component-unit-detail)) with `kind="product"`.
+  Crumbs: Products > product name > serial number. Update
+  `routeTree.gen.ts`.
+- **Header:** serial number as the title, the status badge, the product
+  model name (linking back to [WA-5-2](#wa-5-2-product-detail)) and an
+  **Edit** button (`Pencil`, with `product.update`) that opens the shared
+  **unit edit dialog** of [WA-5-2](#wa-5-2-product-detail). No delete
+  button: a unit leaves through movements, never by deletion.
+- **1. Unit Info** (`Card`, description list), from
+  `GET /products/:id/units/:unitId`: serial number, product model (name,
+  SKU, photo), status, storage warehouse and bin (empty while the unit is
+  outside a warehouse),
+  customer (linking to the customer detail; empty while in stock),
+  project (linking to the project detail, when sold through one),
+  procurement date (`acquiredOn`), supplier warranty end (with an "Expired"
+  badge), customer warranty end (`warrantyExpiresOn`), installation period
+  (same format as the units table), purchase order and goods receipt
+  (links), unit cost (only with `product.read_cost`), notes, created at.
+- **2. Components** (`Card` with `DataTable`): the component units
+  installed in this unit now, from
+  `GET /products/:id/units/:unitId/installed-components`. Columns: component
+  model (photo and name, linking to [WA-8-2](#wa-8-2-component-detail)),
+  serial number (linking to the component unit detail
+  [WA-8-14](#wa-8-14-component-unit-detail)), installed at, installed by,
+  an "Out of composition" badge when flagged, actions. A **Show history**
+  switch adds the removed rows (removed at, removed by, reason). Search by
+  serial number or component name, backend sorting and pagination.
+  - With `product.update` the header has **Install component** (`Plus`
+    icon): a dialog that picks a component model (the product's composition
+    first, then "Show other components") and then one of its units
+    `in_stock`; a component outside the composition shows the warning "Not
+    in this product's composition" and needs a confirm click, which sends
+    `acknowledgeIncompatible: true`
+    ([BE-10-1](backend-adjustment.md#be-10-1-install-and-remove-component-units)).
+  - Row action **Remove** (`Unplug` icon, tooltip): reason replaced,
+    repair, damaged or other; the storage warehouse and bin the part goes
+    back to, picked by the technician (optional for damaged: empty when the
+    damaged part is not kept); notes.
+  - `Empty` state "No component installed" with the install action.
+- **3. Materials** (`Card` with `DataTable`, read-only): the materials of
+  the product model's composition with the quantity per product and the
+  unit label, from `GET /products/:id/components?itemType=material`.
+  Materials are not recorded per unit (owner decision 2026-12-05); the card
+  description says "From the product composition".
+- **4. Service History** (`Card` with `DataTable`): the service tickets of
+  this unit, from `GET /tickets?productUnitId=<unitId>`
+  ([BE-11-1](backend-adjustment.md#be-11-1-service-history-per-unit)),
+  newest first. Columns: ticket code (linking to `/tickets/$ticketId`),
+  type, reported at, complaint (truncated with tooltip), in warranty
+  (badge), status, assignee, resolved at. Backend sorting, pagination and a
+  status filter. Shown only with `service_ticket.read`; otherwise the card
+  is hidden. `Empty` state "No service yet".
+- Each table keeps its own list state (`'productUnit.components'`,
+  `'productUnit.materials'`, `'productUnit.services'`).
+- Loading uses `Skeleton` per card; a unit that does not belong to the
+  product in the URL, or does not exist, shows the not-found state.
+- Labels (section titles and descriptions, info labels, columns, dialog
+  texts, empty states) in `en` and `id`.
+
+What shouln't you do:
+
+- Do not edit the serial number, status, warehouse or customer on this page;
+  they change through goods receipts, movements, deliveries and returns.
+- Do not record materials per unit or let the Materials table be edited
+  here; the composition is edited on [WA-5-2](#wa-5-2-product-detail).
+- Do not create a ticket from this page in this item; the service history
+  is read-only.
+- Do not add a separate edit route; editing is the unit edit dialog.
+
+What is possible blocker:
+
+- **Backend first.** The unit detail route and the unit filter on tickets
+  need [BE-9-1](backend-adjustment.md#be-9-1-models-and-units-per-kind) and
+  [BE-11-1](backend-adjustment.md#be-11-1-service-history-per-unit).
+- **Tickets without a unit.** Older tickets carry only a typed serial
+  number; they show in the history only when the backend matched them to
+  the unit ([BE-11-1](backend-adjustment.md#be-11-1-service-history-per-unit)).
+
+**Status check (working progress)** — update as work lands:
+
+| Item | Current state | Status |
+| --- | --- | --- |
+| `/products/$productId/units/$unitId` route with header and Edit dialog | not present | not started |
+| Unit Info card | not present | not started |
+| Components table with install, remove and history | not present | not started |
+| Materials table (read-only, from the composition) | not present | not started |
+| Service History table | not present | not started |
 
 ### WA-6 Task
 
@@ -1929,7 +2077,7 @@ Adjustment:
   the tabs, and the Organizations tab goes with the warehouse organization
   links (single organization).
 - **A warehouse holds units, not catalog items** (owner, 2026-12-05):
-  products and components appear as their **units** (one row per serial
+  products and components appear as their **units** (one row per unit
   stored here), materials as their **balances**, each in a table with
   pagination, filters and search. No product or component catalog card or
   quantity is shown per warehouse.
@@ -1965,7 +2113,7 @@ What should you do:
 - **Section 1, goods and goods value** (no section title): one grid of stat
   `Card`s:
   - counts from `GET /warehouses/:id`: product units and component units
-    (serials `in_stock`), materials (with a quantity), equipments, storages
+    (units `in_stock`), materials (with a quantity), equipments, storages
     ([BE-8-2](backend-adjustment.md#be-8-2-warehouse-units-and-goods-value));
   - **goods value**: the warehouse's `totalValue`, with
     `productUnitsValue`, `componentUnitsValue` and `materialsValue` as its
@@ -1991,15 +2139,16 @@ What should you do:
   `Tabs` with `TabsList className='w-full'` and each `TabsTrigger` growing
   to fill it, each with a leading lucide icon:
   - **Product units** (`Package`) and **Component units** (`Cpu`): app
-    admins only, as today. A `DataTable` of the serials stored in this
-    warehouse from `GET /products/serials?warehouseId=` and
-    `GET /inventory/component-serials?warehouseId=`
+    admins only, as today. A `DataTable` of the units stored in this
+    warehouse from `GET /products/units?storageWarehouseId=` and
+    `GET /inventory/component-units?storageWarehouseId=`
     ([BE-8-2](backend-adjustment.md#be-8-2-warehouse-units-and-goods-value)):
     serial number, item (cover, name, SKU; links to the item detail), bin,
     status, procurement date (`acquiredOn`), supplier warranty end and, for
     users with `product.read_cost`, unit cost through `formatIdr`. A row
-    click opens the serial dialog of [WA-5-2](#wa-5-2-product-detail) or
-    [WA-8-2](#wa-8-2-component-detail). Status filter defaults to
+    click opens the unit detail page,
+    [WA-5-4](#wa-5-4-product-unit-detail) or
+    [WA-8-14](#wa-8-14-component-unit-detail). Status filter defaults to
     `in_stock`; category and bin filters, search, server sorting and
     `PaginationControls`; `Empty` when the warehouse holds no unit.
   - **Materials** (`Layers`): app admins only. A `DataTable` of the
@@ -2076,8 +2225,8 @@ What is possible blocker:
   [BE-8-1](backend-adjustment.md#be-8-1-warehouse-update-in-one-put); the
   unit tabs, the counts and the split value need
   [BE-8-2](backend-adjustment.md#be-8-2-warehouse-units-and-goods-value) on
-  the serial tables of
-  [BE-9-1](backend-adjustment.md#be-9-1-catalogs-and-serials-per-kind).
+  the unit tables of
+  [BE-9-1](backend-adjustment.md#be-9-1-models-and-units-per-kind).
 - **Managers list.** `GET /warehouses/:id/managers` is not paginated; the
   table stays client-side (a short list) unless the backend paginates it.
 - **Company-wide inventory total.** No screen shows the total across all
@@ -2092,7 +2241,7 @@ What is possible blocker:
 | Section 1: unit and material counts, goods value with its lines | five count cards (products, components, materials from balances), no value | not started |
 | Section 2: complete address card with map | street, RT/RW and postal code only; no region names, no map | not started |
 | Section 3: full-width tabs with icons | text-only tabs sized to content | not started |
-| Product units and Component units tabs (serial tables), Materials tab (balances) | `WarehouseItemTable` per catalog item with a quantity, search only | not started |
+| Product units and Component units tabs (unit tables), Materials tab (balances) | `WarehouseItemTable` per catalog item with a quantity, search only | not started |
 | Unit cost and balance value on the rows | quantity only; value on the cross-warehouse `/inventory/stock/value` page | not started |
 | Organizations tab removed | Organizations tab for app admins | not started |
 | Section 4: person in charge table | Persons in charge tab | not started |
@@ -2105,16 +2254,16 @@ Inventory module pages (`/inventory/*`).
 
 Route: /inventory/components/list (moved from `/inventory/components`, see [Side Nav](#side-nav))
 
-Backend: [BE-9-1](backend-adjustment.md#be-9-1-catalogs-and-serials-per-kind)
+Backend: [BE-9-1](backend-adjustment.md#be-9-1-models-and-units-per-kind)
 (`/inventory/components`).
 
 Adjustment:
 
 - Components (vehicle loop detector, Raspberry Pi controller, ...) are their
-  own catalog; each real component is a **component serial**, never a
+  own catalog; each real component is a **component unit**, never a
   quantity.
 - **The list holds the component catalog only**, like `/products/list`
-  ([WA-5-1](#wa-5-1-products)); the serials are reached from the detail
+  ([WA-5-1](#wa-5-1-products)); the units are reached from the detail
   ([WA-8-2](#wa-8-2-component-detail)).
 
 What should you do:
@@ -2123,12 +2272,12 @@ What should you do:
   `POST /inventory/components`: two steps (identity, photo and
   specification; price and stock), no composition step. Step 2 shows the
   optional serial number with the same rule: empty creates the component
-  only, filled creates the component **and its first serial** (warehouse of
-  that serial required). A component has no storage warehouse.
+  only, filled creates the component **and its first unit** (warehouse of
+  that unit required). A component has no storage warehouse.
 - **List.** Cards show the component catalog, each with its number of
-  serials in stock, from `GET /inventory/components`. Search, filters and
+  units in stock, from `GET /inventory/components`. Search, filters and
   pagination apply to the catalog.
-- **Import.** The opening import for components takes one row per serial
+- **Import.** The opening import for components takes one row per unit
   (component SKU, serial number, warehouse, bin). Update the template text
   and hint keys in `en` and `id`.
 
@@ -2136,81 +2285,83 @@ What shouln't you do:
 
 - Do not offer a quantity field for a component, in the dialog, the list or
   the import.
-- Do not list serials on `/inventory/components/list`.
+- Do not list units on `/inventory/components/list`.
 
 What is possible blocker:
 
-- **Backend first.** The component routes and the per-serial import need
-  [BE-9-1](backend-adjustment.md#be-9-1-catalogs-and-serials-per-kind).
+- **Backend first.** The component routes and the per-unit import need
+  [BE-9-1](backend-adjustment.md#be-9-1-models-and-units-per-kind).
 
 **Status check (working progress)** — update as work lands:
 
 | Item | Current state | Status |
 | --- | --- | --- |
-| Component dialog: component only, or plus first serial | serialized/quantity checkboxes | not started |
-| Component catalog list from `/inventory/components`, with serials in stock | `/products?productKind=component` | not started |
-| Per-serial opening import | quantity-based import | not started |
+| Component dialog: component only, or plus first unit | serialized/quantity checkboxes | not started |
+| Component catalog list from `/inventory/components`, with units in stock | `/products?productKind=component` | not started |
+| Per-unit opening import | quantity-based import | not started |
 
 #### WA-8-2 Component detail
 
 Route: /inventory/components/$componentId
 
-Backend: [BE-9-1](backend-adjustment.md#be-9-1-catalogs-and-serials-per-kind),
-[BE-10-1](backend-adjustment.md#be-10-1-install-and-remove-component-serials).
+Backend: [BE-9-1](backend-adjustment.md#be-9-1-models-and-units-per-kind),
+[BE-10-1](backend-adjustment.md#be-10-1-install-and-remove-component-units).
 
 Adjustment:
 
-- A component shows its serials in a **Serial numbers** section, like the
-  product detail ([WA-5-2](#wa-5-2-product-detail)), and the products it
-  fits; a component serial has no page of its own.
+- A component shows its units in a **Component Units (Serial)** section,
+  like the product detail ([WA-5-2](#wa-5-2-product-detail)), and the
+  products it fits. Each component unit has its own detail page
+  ([WA-8-14](#wa-8-14-component-unit-detail), owner decision 2026-12-06);
+  units are added with a dialog and edited with the shared unit edit
+  dialog, from the table row or the unit detail page.
 
 What should you do:
 
 - Use the shared `components/inventory/item-detail-page.tsx` of
   [WA-5-2](#wa-5-2-product-detail) against `/inventory/components/:id` and
-  `/inventory/components/:id/serials`, with the sections Component Detail,
+  `/inventory/components/:id/units`, with the sections Component Detail,
   Component Gallery, Component Units (Serial) and Used in, in that order (no
   Components, Materials or Website Listing section).
 - **Component Units (Serial)**: the same table as
   [WA-5-2](#wa-5-2-product-detail), with **Installed in** (product name and
-  serial number of the product serial it sits in now, linking to that
-  product's detail with `?serial=`) instead of Customer, and **Installed
-  date** = the date of the current install. An installed serial shows the
-  status "Installed". **Detail** opens a dialog with the install history
-  (product serial, installed at, removed at, reason), read from the product
-  module's contract
-  ([BE-10-1](backend-adjustment.md#be-10-1-install-and-remove-component-serials));
-  **Edit** changes bin and notes. "Add unit" calls
-  `POST /inventory/components/:id/serials`.
+  serial number of the product unit it sits in now, linking to that
+  product unit's detail page [WA-5-4](#wa-5-4-product-unit-detail)) instead
+  of Customer, and **Installed date** = the date of the current install. An
+  installed unit shows the status "Installed". **Detail** (`Eye`) and a
+  click on the serial number open the component unit detail page
+  `/inventory/components/$componentId/units/$unitId`
+  ([WA-8-14](#wa-8-14-component-unit-detail)); **Edit** (`Pencil`) opens
+  the shared unit edit dialog of [WA-5-2](#wa-5-2-product-detail) (bin and
+  notes, `PATCH /inventory/components/:id/units/:unitId`). **Add unit**
+  opens the add unit dialog and calls `POST /inventory/components/:id/units`.
 - **Used in** section: the products whose composition lists the component
   (compatible gates), each linking to its detail, from
   `GET /products?containsItem=component:<id>`
-  ([BE-9-1](backend-adjustment.md#be-9-1-catalogs-and-serials-per-kind)).
-- `?serial=<serialNumber>` filters the table to that serial and opens its
-  dialog.
+  ([BE-9-1](backend-adjustment.md#be-9-1-models-and-units-per-kind)).
 - Rename the route parameter from `$productId` to `$componentId` (routes,
   crumbs, `routeTree.gen.ts`).
 
 What shouln't you do:
 
-- Do not add a route per component serial.
-- Do not let a component serial be added to a composition; compositions name
+- Do not open the component unit detail in a dialog.
+- Do not let a component unit be added to a composition; compositions name
   catalog items.
-- Do not install or remove from the component detail; that happens in the
-  product serial dialog ([WA-5-2](#wa-5-2-product-detail)).
+- Do not install or remove from the component pages; that happens on the
+  product unit detail page ([WA-5-4](#wa-5-4-product-unit-detail)).
 
 What is possible blocker:
 
 - **Backend first.** "Installed in" and the install history need
-  [BE-10-1](backend-adjustment.md#be-10-1-install-and-remove-component-serials).
+  [BE-10-1](backend-adjustment.md#be-10-1-install-and-remove-component-units).
 
 **Status check (working progress)** — update as work lands:
 
 | Item | Current state | Status |
 | --- | --- | --- |
-| Serial numbers section with Installed in, install history dialog and Add serial | one detail with a serial list | not started |
+| Component Units (Serial) table with Installed in, Add unit dialog and shared edit dialog | one detail with a serial list | not started |
+| Detail action and serial number open `/inventory/components/$componentId/units/$unitId` | not present | not started |
 | Used in card | not present | not started |
-| `?serial=` deep link | not present | not started |
 
 #### WA-8-3 Component edit
 
@@ -2243,7 +2394,7 @@ What is possible blocker:
 Route: /inventory/materials/list (moved from `/inventory/materials`, see [Side Nav](#side-nav))
 
 Backend: [BE-9-2](backend-adjustment.md#be-9-2-material-storage-warehouse),
-[BE-9-1](backend-adjustment.md#be-9-1-catalogs-and-serials-per-kind)
+[BE-9-1](backend-adjustment.md#be-9-1-models-and-units-per-kind)
 (`/inventory/materials`).
 
 Adjustment:
@@ -2265,7 +2416,7 @@ What should you do:
 
 What shouln't you do:
 
-- Do not show a serial number field or a serials panel for a material.
+- Do not show a serial number field or a units panel for a material.
 
 What is possible blocker:
 
@@ -2281,7 +2432,7 @@ What is possible blocker:
 
 Route: /inventory/materials/$materialId
 
-Backend: [BE-9-1](backend-adjustment.md#be-9-1-catalogs-and-serials-per-kind)
+Backend: [BE-9-1](backend-adjustment.md#be-9-1-models-and-units-per-kind)
 (`/inventory/materials/:id` and the "Used in" filter).
 
 Adjustment:
@@ -2290,7 +2441,7 @@ Adjustment:
 
 What should you do:
 
-- Read `/inventory/materials/:id`; remove the serials panel and every serial
+- Read `/inventory/materials/:id`; remove the units panel and every serial
   number field; show the quantity on hand per warehouse and the minimum
   stock.
 - **Used in** card: the products whose composition lists the material, with
@@ -2310,7 +2461,7 @@ What is possible blocker:
 
 | Item | Current state | Status |
 | --- | --- | --- |
-| Quantity-only material detail | shared detail with a serial panel when serialized | not started |
+| Quantity-only material detail | shared detail with a unit panel when serialized | not started |
 | Used in card | not present | not started |
 
 #### WA-8-6 Material edit
@@ -2344,17 +2495,17 @@ What is possible blocker:
 
 #### WA-8-7 Stock
 
-Route: /inventory/stock
+Route: /inventory/stock/list (moved from `/inventory/stock`, see [Side Nav](#side-nav))
 
 Backend: [BE-8-2](backend-adjustment.md#be-8-2-warehouse-units-and-goods-value)
 (unit lists and material balances),
-[BE-9-1](backend-adjustment.md#be-9-1-catalogs-and-serials-per-kind) (serial
+[BE-9-1](backend-adjustment.md#be-9-1-models-and-units-per-kind) (unit
 tables).
 
 Adjustment:
 
 - What is stored is shown as stored (owner, 2026-12-05): products and
-  components as their **units** (one row per serial, with its warehouse),
+  components as their **units** (one row per unit, with its warehouse),
   materials as **balances** (quantity per warehouse). A product or component
   catalog item never has a quantity or a warehouse row.
 
@@ -2368,14 +2519,21 @@ What should you do:
   [WA-7-2](#wa-7-2-warehouse-detail), without a `warehouseId`: they add a
   warehouse column and a warehouse filter (the warehouses the user may
   see). Status defaults to `in_stock` on the unit tabs; a row click opens
-  the serial dialog of [WA-5-2](#wa-5-2-product-detail) or
-  [WA-8-2](#wa-8-2-component-detail).
+  the unit detail page, [WA-5-4](#wa-5-4-product-unit-detail) or
+  [WA-8-14](#wa-8-14-component-unit-detail).
 - List state keys `'stock.productUnits'`, `'stock.componentUnits'`,
   `'stock.materials'`, with the active tab in the store
   ([All User Interface](#all-user-interface)).
 - Cost columns (unit cost, average cost, total value) only with
   `product.read_cost`.
 - The "inventory value" button goes ([Side Nav](#side-nav)).
+- **Receive and issue buttons.** The page header gets **Receive stock**
+  (`PackagePlus` icon, with `stock.receive`) and **Issue stock**
+  (`PackageMinus` icon, with `stock.issue`), opening the receive and issue
+  dialogs of [WA-8-8](#wa-8-8-stock-receive) and
+  [WA-8-9](#wa-8-9-stock-issue). The Stock Adjustment button stays a link
+  to `/inventory/stock/adjust`. After a successful post the dialog closes
+  and the active tab's query is invalidated.
 - Tab labels and empty states in both `en` and `id`.
 
 What shouln't you do:
@@ -2396,29 +2554,39 @@ What is possible blocker:
 
 | Item | Current state | Status |
 | --- | --- | --- |
-| Product units and Component units tabs (one row per serial) | one balance row per item and warehouse for every kind | not started |
+| Product units and Component units tabs (one row per unit) | one balance row per item and warehouse for every kind | not started |
 | Materials tab with balances | balances for every item | not started |
 | Shared tables with the warehouse detail | separate `stock-list.tsx` and `warehouse-item-table.tsx` | not started |
 
 #### WA-8-8 Stock receive
 
-Route: /inventory/stock/receive
+Route: none; a dialog on /inventory/stock/list ([WA-8-7](#wa-8-7-stock)).
+The `/inventory/stock/receive` page is deleted (owner decision 2026-12-06).
 
-Backend: [BE-9-1](backend-adjustment.md#be-9-1-catalogs-and-serials-per-kind).
+Backend: [BE-9-1](backend-adjustment.md#be-9-1-models-and-units-per-kind)
+(`POST /stock/receipts`, unchanged URL).
 
 Adjustment:
 
+- Receiving is a dialog opened from the Item Stock page, not a page.
 - Receiving adds quantity to materials; for products and components it only
-  brings back serials that left (issued), never creates new ones.
+  brings back units that left (issued), never creates new ones.
 
 What should you do:
 
-- In `components/inventory/stock-movement-form.tsx` (receive mode): a
-  material takes a quantity. For a product or component, pick the catalog
-  item, then its serials with status `issued`; remove the free-text serial
-  lines, because a new serial comes only from a goods receipt or the
-  detail's "Add serial".
-- Empty state when the item has no issued serials.
+- Turn `components/inventory/stock-movement-form.tsx` into
+  `components/inventory/stock-movement-dialog.tsx` (`mode`: `receive` |
+  `issue`), a `Dialog` with a leading icon in the title, rendered by the
+  Item Stock page; delete the route file and its page wrapper. The dialog
+  keeps the current fields (warehouse, date, reference, notes, lines) and
+  posts once on Save. Unsaved lines ask for confirmation before closing.
+- Receive mode: a material takes a quantity. For a product or component, pick the catalog
+  item, then its units with status `issued`; remove the free-text unit
+  lines, because a new unit comes only from a goods receipt or the
+  detail's "Add unit".
+- Empty state when the item has no issued units.
+- Title, button and field labels in `en` and `id`; reuse the existing
+  receive page keys and delete the page-only ones (page title, crumb).
 
 What shouln't you do:
 
@@ -2427,31 +2595,37 @@ What shouln't you do:
 
 What is possible blocker:
 
-- None beyond [BE-9-1](backend-adjustment.md#be-9-1-catalogs-and-serials-per-kind).
+- None beyond [BE-9-1](backend-adjustment.md#be-9-1-models-and-units-per-kind).
 
 **Status check (working progress)** — update as work lands:
 
 | Item | Current state | Status |
 | --- | --- | --- |
-| Serials picked from issued serials; no new serials | serial lines typed for serialized items | not started |
+| Receive dialog on Item Stock; `/inventory/stock/receive` deleted | receive page with its own route | not started |
+| Units picked from issued units; no new units | serial lines typed for serialized items | not started |
 
 #### WA-8-9 Stock issue
 
-Route: /inventory/stock/issue
+Route: none; a dialog on /inventory/stock/list ([WA-8-7](#wa-8-7-stock)).
+The `/inventory/stock/issue` page is deleted (owner decision 2026-12-06).
 
-Backend: [BE-9-1](backend-adjustment.md#be-9-1-catalogs-and-serials-per-kind).
+Backend: [BE-9-1](backend-adjustment.md#be-9-1-models-and-units-per-kind)
+(`POST /stock/issues`, unchanged URL).
 
 Adjustment:
 
-- Issuing takes a quantity of a material, or specific serials of a product
+- Issuing is a dialog opened from the Item Stock page, not a page.
+- Issuing takes a quantity of a material, or specific units of a product
   or component.
 
 What should you do:
 
-- In `stock-movement-form.tsx` (issue mode): a material takes a quantity.
+- The `stock-movement-dialog.tsx` of [WA-8-8](#wa-8-8-stock-receive) in
+  `issue` mode; delete `routes/_authed/inventory/stock/issue.tsx`.
+- Issue mode: a material takes a quantity.
   For a product or component, pick the catalog item, then one or more of its
-  serials `in_stock` in the chosen warehouse (by serial number); each issued
-  serial goes to stock 0.
+  units `in_stock` in the chosen warehouse (by serial number); each issued
+  unit goes to stock 0.
 
 What shouln't you do:
 
@@ -2459,72 +2633,74 @@ What shouln't you do:
 
 What is possible blocker:
 
-- None beyond [BE-9-1](backend-adjustment.md#be-9-1-catalogs-and-serials-per-kind).
+- None beyond [BE-9-1](backend-adjustment.md#be-9-1-models-and-units-per-kind).
 
 **Status check (working progress)** — update as work lands:
 
 | Item | Current state | Status |
 | --- | --- | --- |
-| Serials picked by catalog item and serial number | serial pool per product | not started |
+| Issue dialog on Item Stock; `/inventory/stock/issue` deleted | issue page with its own route | not started |
+| Units picked by catalog item and serial number | serial pool per product | not started |
 
 #### WA-8-10 Stock adjust
 
 Route: /inventory/stock/adjust
 
-Backend: [BE-9-1](backend-adjustment.md#be-9-1-catalogs-and-serials-per-kind).
+Backend: [BE-9-1](backend-adjustment.md#be-9-1-models-and-units-per-kind).
 
 Adjustment:
 
-- An adjustment changes the quantity of a material; for a serial it only
-  marks it lost or damaged, or brings a lost serial back.
+- An adjustment changes the quantity of a material; for a unit it only
+  marks it lost or damaged, or brings a lost unit back.
 
 What should you do:
 
 - In `components/inventory/adjustment-form.tsx`: a material line keeps
   increase/decrease with a quantity. A product or component line picks the
-  catalog item, then a serial: **decrease** marks an in-stock serial lost or
-  damaged (stock 0); **increase** is offered only for a lost serial (back to
-  in stock, stock 1) and never creates a serial.
+  catalog item, then a unit: **decrease** marks an in-stock unit lost or
+  damaged (stock 0); **increase** is offered only for a lost unit (back to
+  in stock, stock 1) and never creates a unit.
 
 What shouln't you do:
 
-- Do not offer a quantity, or an increase that would create a serial, for a
+- Do not offer a quantity, or an increase that would create a unit, for a
   product or component.
 
 What is possible blocker:
 
-- None. A found serial returns through an adjustment increase (`lost` ->
+- None. A found unit returns through an adjustment increase (`lost` ->
   `in_stock`, owner decision 2026-12-05,
-  [BE-9-1](backend-adjustment.md#be-9-1-catalogs-and-serials-per-kind)).
+  [BE-9-1](backend-adjustment.md#be-9-1-models-and-units-per-kind)).
 
 **Status check (working progress)** — update as work lands:
 
 | Item | Current state | Status |
 | --- | --- | --- |
-| Serial lines: lost/damaged or found, never a new serial | quantity lines for every item | not started |
+| Unit lines: lost/damaged or found, never a new unit | quantity lines for every item | not started |
 
 #### WA-8-11 Stock movements
 
 Route: /inventory/stock/movements
 
-Backend: [BE-9-1](backend-adjustment.md#be-9-1-catalogs-and-serials-per-kind)
-(`itemType`, `itemId` and serial ids on movement rows).
+Backend: [BE-9-1](backend-adjustment.md#be-9-1-models-and-units-per-kind)
+(`itemType`, `itemId` and unit ids on movement rows).
 
 Adjustment:
 
-- Movements of serials show the catalog item and the serial number.
+- Movements of units show the catalog item and the serial number.
 
 What should you do:
 
-- `components/inventory/movement-list.tsx`: the item cell of a serial
+- `components/inventory/movement-list.tsx`: the item cell of a unit
   movement shows the catalog name and the serial number (linking to the
-  catalog item detail with `?serial=`); the quantity of a serial movement is always 1. Filtering by a
-  catalog item includes its serials' movements; the item filter groups
+  unit detail page, [WA-5-4](#wa-5-4-product-unit-detail) or
+  [WA-8-14](#wa-8-14-component-unit-detail), by `itemType`); the quantity of a unit movement is always 1. Filtering by a
+  catalog item includes its units' movements; the item filter groups
   products, components and materials.
 
 What shouln't you do:
 
-- Do not show a serial movement as a bare quantity without its serial.
+- Do not show a unit movement as a bare quantity without its unit.
 
 What is possible blocker:
 
@@ -2534,7 +2710,7 @@ What is possible blocker:
 
 | Item | Current state | Status |
 | --- | --- | --- |
-| Catalog item and serial on serial movements | item name and quantity | not started |
+| Catalog item and unit on unit movements | item name and quantity | not started |
 
 #### WA-8-12 Component categories
 
@@ -2652,6 +2828,95 @@ What is possible blocker:
 | `/inventory/materials/categories` page | not present; one shared `/product-categories` page | not started |
 | Material combobox and filter read the material categories | shared category list | not started |
 
+#### WA-8-14 Component unit detail
+
+Route: /inventory/components/$componentId/units/$unitId
+
+Backend: [BE-9-1](backend-adjustment.md#be-9-1-models-and-units-per-kind)
+(unit detail and update),
+[BE-10-1](backend-adjustment.md#be-10-1-install-and-remove-component-units)
+(install history),
+[BE-11-1](backend-adjustment.md#be-11-1-service-history-per-unit)
+(service history).
+
+Decision: owner, 2026-12-06: the unit detail page of
+[WA-5-4](#wa-5-4-product-unit-detail) also applies to component units.
+
+Adjustment:
+
+- One page per component unit (one real loop detector or controller with
+  its serial number), reached from the units table of the component detail
+  ([WA-8-2](#wa-8-2-component-detail)), the Components table of a product
+  unit ([WA-5-4](#wa-5-4-product-unit-detail)) and every link to a
+  component unit.
+- Same page and layout as [WA-5-4](#wa-5-4-product-unit-detail): **Unit
+  Info** card, **Installation History** table (the product units it was
+  installed in, the component-side view of the product unit's Components
+  table) and **Service History** table. A component model has no
+  composition ([ADR-0036](../../architecture/decisions/ADR-0036-catalog-and-serial-tables.md)
+  Q7), so there is no Components or Materials table.
+
+What should you do:
+
+- **Route.** Add
+  `routes/_authed/inventory/components/$componentId/units/$unitId.tsx`
+  rendering `components/inventory/unit-detail-page.tsx` with
+  `kind="component"`. Crumbs: Components > component name > serial number.
+  Update `routeTree.gen.ts`.
+- **Header:** serial number, status badge (including "Installed"), the
+  component model name (linking to [WA-8-2](#wa-8-2-component-detail)) and
+  **Edit** (`Pencil`, with `product.update`) opening the shared unit edit
+  dialog of [WA-5-2](#wa-5-2-product-detail) (bin and notes,
+  `PATCH /inventory/components/:id/units/:unitId`).
+- **1. Unit Info**, from `GET /inventory/components/:id/units/:unitId`:
+  serial number, component model (name, SKU, photo), status, storage warehouse
+  and bin (empty while installed or outside a warehouse),
+  **Installed in** (product
+  model name and serial number of the product unit it sits in now, linking
+  to [WA-5-4](#wa-5-4-product-unit-detail); empty when not installed),
+  customer (when sold on its own), procurement date, supplier warranty end
+  (with an "Expired" badge), customer warranty end, purchase order and goods
+  receipt (links), unit cost (only with `product.read_cost`), notes,
+  created at.
+- **2. Installation History** (`Card` with `DataTable`, read-only): every
+  install of this unit, newest first, from the component unit detail's
+  install history
+  ([BE-10-1](backend-adjustment.md#be-10-1-install-and-remove-component-units)).
+  Columns: product unit (product model name and serial number, linking to
+  [WA-5-4](#wa-5-4-product-unit-detail)), installed at, installed by,
+  removed at, removed by, removal reason, "Out of composition" badge.
+  `Empty` state "Never installed".
+- **3. Service History**: the same table as
+  [WA-5-4](#wa-5-4-product-unit-detail), from
+  `GET /tickets?componentUnitId=<unitId>`, shown only with
+  `service_ticket.read`.
+- List state keys `'componentUnit.installs'` and
+  `'componentUnit.services'`; `Skeleton` per card; not-found state as in
+  [WA-5-4](#wa-5-4-product-unit-detail).
+- Labels in `en` and `id`; reuse the [WA-5-4](#wa-5-4-product-unit-detail)
+  keys where the wording is the same.
+
+What shouln't you do:
+
+- Do not install or remove from this page; installs are made on the product
+  unit detail page ([WA-5-4](#wa-5-4-product-unit-detail)).
+- Do not copy the page component; one `unit-detail-page.tsx` with a `kind`
+  prop.
+- Do not edit the serial number, status, warehouse or customer here.
+
+What is possible blocker:
+
+- Same as [WA-5-4](#wa-5-4-product-unit-detail).
+
+**Status check (working progress)** — update as work lands:
+
+| Item | Current state | Status |
+| --- | --- | --- |
+| `/inventory/components/$componentId/units/$unitId` route with header and Edit dialog | not present | not started |
+| Unit Info card with Installed in | not present | not started |
+| Installation History table | not present | not started |
+| Service History table | not present | not started |
+
 ### WA-9 Procurement
 
 Procurement module pages (`/procurement/*`).
@@ -2660,60 +2925,63 @@ Procurement module pages (`/procurement/*`).
 
 Route: /procurement/receipts
 
-Backend: [BE-9-1](backend-adjustment.md#be-9-1-catalogs-and-serials-per-kind)
-(the receipt creates one serial per serial number). This page sits in the
-Procurement nav but is the entry point of every new serial.
+Backend: [BE-9-1](backend-adjustment.md#be-9-1-models-and-units-per-kind)
+(the receipt creates one unit per serial number). This page sits in the
+Procurement nav but is the entry point of every new unit.
 
 Adjustment:
 
-- Receiving a product or component creates one serial per serial number;
+- Receiving a product or component creates one unit per serial number;
   materials are received by quantity.
 
 What should you do:
 
 - In `components/procurement/goods-receipt-create-dialog.tsx`: a product or
-  component line keeps the required serial list (one distinct serial per
+  component line keeps the required unit list (one distinct serial number per
   received unit, as today) with the hint "Each serial number becomes a
-  serial in stock", plus an optional **supplier warranty end** date for the
-  line's serials; a material line takes a quantity only.
-- After posting, the success toast says how many serials were created.
+  unit in stock", plus an optional **supplier warranty end** date for the
+  line's units; a material line takes a quantity only.
+- After posting, the success toast says how many units were created.
 
 What shouln't you do:
 
-- Do not accept a quantity without serials for a product or component, or
-  serials for a material.
+- Do not accept a quantity without units for a product or component, or
+  units for a material.
 
 What is possible blocker:
 
 - **Cross-module transaction** in
-  [BE-9-1](backend-adjustment.md#be-9-1-catalogs-and-serials-per-kind).
+  [BE-9-1](backend-adjustment.md#be-9-1-models-and-units-per-kind).
 
 **Status check (working progress)** — update as work lands:
 
 | Item | Current state | Status |
 | --- | --- | --- |
-| Product and component lines create one serial per serial number | serials added to the ordered product | not started |
+| Product and component lines create one unit per serial number | units added to the ordered product | not started |
 
 #### WA-9-2 Goods receipt detail
 
 Route: /procurement/receipts/$receiptId
 
-Backend: [BE-9-1](backend-adjustment.md#be-9-1-catalogs-and-serials-per-kind)
-(the created serial ids on each receipt line).
+Backend: [BE-9-1](backend-adjustment.md#be-9-1-models-and-units-per-kind)
+(the created unit ids on each receipt line).
 
 Adjustment:
 
-- The serial numbers of a receipt line link to the serials they created.
+- The serial numbers of a receipt line link to the units they created.
 
 What should you do:
 
-- The `serialNumbers` column of the receipt lines renders each serial as a
-  link to the catalog item detail with `?serial=<serialNumber>` (product or
-  component route by `itemType`).
+- The `serialNumbers` column of the receipt lines renders each serial number as a
+  link to the unit it created, the unit detail page
+  [WA-5-4](#wa-5-4-product-unit-detail) or
+  [WA-8-14](#wa-8-14-component-unit-detail) by `itemType` (the receipt line
+  returns the created unit ids,
+  [BE-9-1](backend-adjustment.md#be-9-1-models-and-units-per-kind)).
 
 What shouln't you do:
 
-- Do not change the print page layout beyond showing the serials.
+- Do not change the print page layout beyond showing the units.
 
 What is possible blocker:
 
@@ -2723,7 +2991,7 @@ What is possible blocker:
 
 | Item | Current state | Status |
 | --- | --- | --- |
-| Serials link to the item detail with `?serial=` | serials as plain text | not started |
+| Serial numbers link to the unit detail page | serials as plain text | not started |
 
 ### WA-10 Sale
 
@@ -2733,40 +3001,40 @@ Sale module pages (`/sales/*`).
 
 Route: /sales/deliveries
 
-Backend: [BE-9-1](backend-adjustment.md#be-9-1-catalogs-and-serials-per-kind)
-(delivery picks serials of the line's catalog item).
+Backend: [BE-9-1](backend-adjustment.md#be-9-1-models-and-units-per-kind)
+(delivery picks units of the line's catalog item).
 
 Adjustment:
 
-- Sales lines name the product or component; the delivery picks the serials
+- Sales lines name the product or component; the delivery picks the units
   (owner decision 2026-12-05).
 
 What should you do:
 
 - In `components/sales/delivery-note-create-dialog.tsx`, the `SerialPicker`
-  of a product or component line lists the **serials of the line's catalog
+  of a product or component line lists the **units of the line's catalog
   item** that are `in_stock` in the chosen warehouse (serial number, bin,
   warranty end), and the user ticks exactly as many as the delivered
   quantity; the line shows "n of m picked".
 - A material line keeps a quantity input.
-- Empty state when the item has no serial in stock in that warehouse, with
+- Empty state when the item has no unit in stock in that warehouse, with
   the warehouse name.
 
 What shouln't you do:
 
-- Do not offer serials of another item, or let a line be saved with fewer or
-  more serials than its delivered quantity.
+- Do not offer units of another item, or let a line be saved with fewer or
+  more units than its delivered quantity.
 
 What is possible blocker:
 
-- **Backend first.** The serial pool per catalog item needs
-  [BE-9-1](backend-adjustment.md#be-9-1-catalogs-and-serials-per-kind).
-- **Sales returns.** The return form already picks the serials of the
-  delivered lines; it keeps working because the returned serials are the
+- **Backend first.** The unit pool per catalog item needs
+  [BE-9-1](backend-adjustment.md#be-9-1-models-and-units-per-kind).
+- **Sales returns.** The return form already picks the units of the
+  delivered lines; it keeps working because the returned units are the
   same rows.
 
 **Status check (working progress)** — update as work lands:
 
 | Item | Current state | Status |
 | --- | --- | --- |
-| Delivery picks serials of the line's catalog item | picks serial units of the line's product | not started |
+| Delivery picks units of the line's catalog item | picks units of the line's product | not started |

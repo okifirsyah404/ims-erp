@@ -33,7 +33,7 @@ several schemas go in `DB-1 General`, unless one schema clearly owns them.
 | DB-3-2 | [Customer-first leads](#db-3-2-customer-first-leads) | `project.leads` identity columns dropped, `project.lead_items`, attachment `document_id` | [BE-3-2](backend-adjustment.md#be-3-2-crm-leads) | not started |
 | DB-3-3 | [Project sites and attendance radius](#db-3-3-project-sites-and-attendance-radius) | many sites per project, radius per project (default 50 m) with an optional override per site, in metres, `site_id` on site attendance | [BE-3-3](backend-adjustment.md#be-3-3-project-sites-and-site-attendance) | not started |
 | DB-3-4 | [Licence contract project link](#db-3-4-licence-contract-project-link) | `project_id` on `project.license_contracts`, backfilled from `order_id` | [BE-3-4](backend-adjustment.md#be-3-4-licence-contracts-belong-to-a-project) | not started |
-| DB-3-5 | [Project installation period](#db-3-5-project-installation-period) | `installation_started_at` / `installation_finished_at` on `project.projects` and `product.product_serials` | [BE-3-5](backend-adjustment.md#be-3-5-installation-period-from-the-project) | not started |
+| DB-3-5 | [Project installation period](#db-3-5-project-installation-period) | `installation_started_at` / `installation_finished_at` on `project.projects` and `product.product_units` | [BE-3-5](backend-adjustment.md#be-3-5-installation-period-from-the-project) | not started |
 | **DB-4** | **[Customer](#db-4-customer)** | | | |
 | DB-4-1 | [Customer company image](#db-4-1-customer-company-image) | `image_object_key` on `customer.companies` | [BE-4-1](backend-adjustment.md#be-4-1-crm-customers) | not started |
 | **DB-5** | **[Automation](#db-5-automation)** | | | |
@@ -45,11 +45,13 @@ several schemas go in `DB-1 General`, unless one schema clearly owns them.
 | **DB-7** | **[Warehouse](#db-7-warehouse)** | | | |
 | DB-7-1 | [Remove warehouse organization links](#db-7-1-remove-warehouse-organization-links) | drop `warehouse.warehouse_organizations` (single organization) | [BE-8-3](backend-adjustment.md#be-8-3-remove-warehouse-organization-links) | not started |
 | **DB-8** | **[Inventory](#db-8-inventory)** | | | |
-| DB-8-1 | [Catalog and serial tables per kind](#db-8-1-catalog-and-serial-tables-per-kind) | catalogs `product.products`, `inventory.components`, `inventory.materials`; serials `product.product_serials`, `inventory.component_serials` replace `inventory.item_serials`; `item_type` + `item_id` on document lines ([ADR-0036](../../architecture/decisions/ADR-0036-catalog-and-serial-tables.md)) | [BE-9-1](backend-adjustment.md#be-9-1-catalogs-and-serials-per-kind) | not started |
-| DB-8-2 | [Material storage warehouse](#db-8-2-material-storage-warehouse) | nullable `storage_warehouse_id` on `inventory.materials` (null = every warehouse); products and components are stored through their serials | [BE-9-2](backend-adjustment.md#be-9-2-material-storage-warehouse) | not started |
+| DB-8-1 | [Model and unit tables per kind](#db-8-1-model-and-unit-tables-per-kind) | catalogs `product.product_models`, `inventory.component_models`, `inventory.materials`; units `product.product_units`, `inventory.component_units` replace `inventory.item_serials`; `item_type` + `item_id` on document lines ([ADR-0036](../../architecture/decisions/ADR-0036-catalog-and-serial-tables.md)) | [BE-9-1](backend-adjustment.md#be-9-1-models-and-units-per-kind) | not started |
+| DB-8-2 | [Material storage warehouse](#db-8-2-material-storage-warehouse) | nullable `storage_warehouse_id` on `inventory.materials` (null = every warehouse); products and components are stored through their units | [BE-9-2](backend-adjustment.md#be-9-2-material-storage-warehouse) | not started |
 | DB-8-3 | [Component and material category tables](#db-8-3-component-and-material-category-tables) | new `inventory.component_categories` and `inventory.material_categories`; `category_id` of the inventory catalogs becomes an intra-schema FK; `product.product_categories` holds product categories only | [BE-9-3](backend-adjustment.md#be-9-3-component-and-material-categories) | not started |
 | **DB-9** | **[Product](#db-9-product)** | | | |
-| DB-9-1 | [Installed component history](#db-9-1-installed-component-history) | `product.installed_components` (component serial in product serial, with history); `installed` component serial status | [BE-10-1](backend-adjustment.md#be-10-1-install-and-remove-component-serials) | not started |
+| DB-9-1 | [Installed component history](#db-9-1-installed-component-history) | `product.installed_components` (component unit in product unit, with history); `installed` component unit status | [BE-10-1](backend-adjustment.md#be-10-1-install-and-remove-component-units) | not started |
+| **DB-10** | **[Ticket](#db-10-ticket)** | | | |
+| DB-10-1 | [Ticket unit references](#db-10-1-ticket-unit-references) | `product_unit_id` / `component_unit_id` on `ticket.tickets` replace `item_serial_id` | [BE-11-1](backend-adjustment.md#be-11-1-service-history-per-unit) | not started |
 
 Every section carries the same three parts: **What should you do**, **What
 shouln't you do**, and **What is possible blocker**, and ends with a **status
@@ -345,10 +347,10 @@ What should you do:
   `lost_reason`, `channel`, `reference`, `submission`, `idempotency_key`, audit
   columns and `deleted_at`.
 - **`project.lead_items`.** `id`, `lead_id` (intra-schema FK), `product_id`
-  (logical ref `product.products`), `product_kind` snapshot
+  (logical ref `product.product_models`), `product_kind` snapshot
   (`product|component|material`), `quantity numeric(18,3)`, `unit_price`
   nullable (integer IDR minor units), `note`, `sort_order`, timestamps,
-  `deleted_at`. Product, component and material are all `product.products`
+  `deleted_at`. Product, component and material are all `product.product_models`
   rows, chosen by `product_kind`.
 - **`project.lead_attachments`.** Keep `id`, `lead_id`, timestamps and
   `deleted_at`; add `document_id` (logical ref `document.documents`); drop
@@ -538,14 +540,14 @@ What is possible blocker:
 
 ### DB-3-5 Project installation period
 
-Decision: owner, 2026-12-05 (the installation of a product serial comes from
+Decision: owner, 2026-12-05 (the installation of a product unit comes from
 its project, can take more than one day, and is recorded as a start and end
 datetime; editable).
 
 Adjustment:
 
 - A project records when its installation started and finished; the product
-  serials delivered for that project take the same period
+  units delivered for that project take the same period
   ([BE-3-5](backend-adjustment.md#be-3-5-installation-period-from-the-project)).
 
 What should you do:
@@ -557,22 +559,22 @@ What should you do:
     project enters the `installation` stage; editable.";
   - `installation_finished_at`: "When the installation finished. Set when the
     project leaves the `installation` stage; editable. Both are copied to the
-    product serials delivered for the project.";
+    product units delivered for the project.";
   - check `installation_finished_at IS NULL OR installation_started_at IS
     NULL OR installation_finished_at >= installation_started_at`.
-- The same two columns and check on `product.product_serials`
-  ([DB-8-1](#db-8-1-catalog-and-serial-tables-per-kind)), as the serial's
+- The same two columns and check on `product.product_units`
+  ([DB-8-1](#db-8-1-model-and-unit-tables-per-kind)), as the unit's
   own values; no reference column to the project.
 - No backfill: nothing is deployed (ADR-0024 Q34). Seeders set a period on
   demo projects past the `installation` stage and on their delivered
-  serials.
+  units.
 
 What shouln't you do:
 
 - Do not store the period as a date or a text range; two timestamps in unix
   milliseconds, shown in Asia/Jakarta.
 - Do not derive the period at read time from tasks or evidence; store it.
-- Do not add a cross-schema reference from serials to projects.
+- Do not add a cross-schema reference from units to projects.
 
 What is possible blocker:
 
@@ -583,7 +585,7 @@ What is possible blocker:
 | Item | Current state | Status |
 | --- | --- | --- |
 | `installation_started_at`, `installation_finished_at` on `project.projects` | no installation period on the project | not started |
-| The same columns on `product.product_serials` | not present | not started |
+| The same columns on `product.product_units` | not present | not started |
 
 ## DB-4 Customer
 
@@ -908,26 +910,34 @@ What is possible blocker:
 
 Schema `inventory`, with the `product` catalog changes and the item references in other schemas ([ADR-0036](../../architecture/decisions/ADR-0036-catalog-and-serial-tables.md)).
 
-### DB-8-1 Catalog and serial tables per kind
+### DB-8-1 Model and unit tables per kind
 
-Decision: [ADR-0036](../../architecture/decisions/ADR-0036-catalog-and-serial-tables.md).
+Decision: [ADR-0036](../../architecture/decisions/ADR-0036-catalog-and-serial-tables.md);
+owner, 2026-12-06: the catalog tables of products and components are
+**models** (`product.product_models`, `inventory.component_models`) and the
+real items are **units** (`product.product_units`,
+`inventory.component_units`).
 
 Adjustment:
 
 - Products, components and materials get their own catalog tables; real
-  products and real components get their own serial tables; materials are
+  products and real components get their own unit tables; materials are
   quantities only ([web-admin WA-5-1](web-admin-adjustment.md#wa-5-1-products)).
 
 What should you do:
 
 - **Catalogs** (master data, SKU, shown in lists and on the website):
-  - `product.products`: products only. Drop `product_kind`,
+  - `product.product_models` (renamed from `product.products`): products
+    only. Drop `product_kind`,
     `is_serialized`, `is_stock_tracked`, `serial_number`; keep code, SKU,
     name, category, brand, description, specification, unit, prices,
-    warranty months, barcode, `is_active`, images, listing columns.
-  - `inventory.components` (new): the same catalog columns for components,
-    its own code series (`CMP-`) and `code_numberings` entry, images
-    (`inventory.component_images`).
+    warranty months, barcode, `is_active`, images, listing columns. Every
+    `product_id` that points at it inside the `product` schema becomes
+    `product_model_id` (`product.product_images`,
+    `product.product_components`).
+  - `inventory.component_models` (new): the same catalog columns for
+    components, its own code series (`CMP-`) and `code_numberings` entry,
+    images (`inventory.component_model_images`, `component_model_id` FK).
   - `inventory.materials` (new): code (`MAT-`), SKU, name, category, brand,
     description, unit, prices, `min_stock_qty`, barcode, `is_active`.
   - SKU unique per catalog. Each catalog has its own category table:
@@ -936,29 +946,50 @@ What should you do:
     `inventory.material_categories`
     ([DB-8-3](#db-8-3-component-and-material-category-tables)), so
     `category_id` is an intra-schema foreign key in every catalog.
-- **Serials** (real items; one row each; replace `inventory.item_serials`):
-  - `product.product_serials`: `product_id` (FK to `product.products`),
-    `serial_number` (unique among live rows), `status`, `warehouse_id`,
-    `bin_id`, `acquired_on` (procurement date), `warranty_expires_on`
+- **Units** (real items; one row each; replace `inventory.item_serials`):
+  - `product.product_units`: `product_model_id` (FK to
+    `product.product_models`),
+    `serial_number` (unique among live rows), `status`,
+    `storage_warehouse_id`, `bin_id` (see **Storage warehouse of a unit**
+    below; no `warehouse_id`), `acquired_on` (procurement date), `warranty_expires_on`
     (customer warranty), `supplier_warranty_expires_on date` (new: the
-    supplier warranty end, set at goods receipt or Add serial; check not
+    supplier warranty end, set at goods receipt or Add unit; check not
     before `acquired_on`), `installation_started_at` / `installation_finished_at`
     (new: the installation period at the customer, copied from the project,
     [DB-3-5](#db-3-5-project-installation-period), and editable), `purchase_order_line_id`, `customer_id`,
     `company_id`, `movement_id`, `unit_cost`, `notes`, timestamps; status
     `in_stock | sold | issued | lost | damaged | returned | applied_warranty`.
-  - `inventory.component_serials`: the same columns with `component_id`
-    (FK to `inventory.components`), without the installation period (its install date
+  - `inventory.component_units`: the same columns with
+    `component_model_id` (FK to `inventory.component_models`), without the installation period (its install date
     lives in `product.installed_components`), and the extra status `installed`
     ([DB-9-1](#db-9-1-installed-component-history)).
   - Warehouse, bin, customer, company and purchase-line columns are logical
     references (ADR-0014).
-- **Stock:** product and component stock is the count of their serials
+- **Storage warehouse of a unit** (owner decision 2026-12-06): a unit has
+  no `warehouse_id`; it has `storage_warehouse_id uuid` (nullable), the
+  warehouse it is stored in **now**, with the note "Logical reference to
+  warehouse.warehouses.id. Cross-module FK intentionally omitted. Validated
+  through the Warehouse module contract. NULL = the unit is not in a
+  warehouse." Same column name as on `inventory.materials`
+  ([DB-8-2](#db-8-2-material-storage-warehouse)), where it means the one
+  warehouse a material may be stocked in.
+  - Set while `status = 'in_stock'` (required); kept or empty while
+    `damaged` (kept in a warehouse, or not kept); empty for `sold`,
+    `issued`, `lost`, `returned` (sent back to the supplier),
+    `applied_warranty` and, on component units, `installed`.
+  - `bin_id` (logical reference to `warehouse.warehouse_storages.id`) is empty whenever
+    `storage_warehouse_id` is empty.
+  - Checks: `status <> 'in_stock' OR storage_warehouse_id IS NOT NULL`;
+    `status NOT IN ('sold','issued','lost','returned','applied_warranty'[,'installed'])
+    OR storage_warehouse_id IS NULL`; `storage_warehouse_id IS NOT NULL OR
+    bin_id IS NULL`. Index `storage_warehouse_id`.
+- **Stock:** product and component stock is the count of their units
   `in_stock` (no `inventory.stocks` rows); `inventory.stocks` holds
   materials only (`material_id` instead of `product_id`).
-- **Composition:** `product.product_components` becomes `product_id` (FK),
+- **Composition:** `product.product_components` becomes `product_model_id`
+  (FK to `product.product_models`),
   `item_type` (`component | material`) and `item_id` (logical reference to
-  `inventory.components` or `inventory.materials`), `quantity`.
+  `inventory.component_models` or `inventory.materials`), `quantity`.
 - **Document lines.** Replace `product_id` with `item_type`
   (`product | component | material`) and `item_id` (logical reference to the
   catalog of that type) on: `sale.quotation_items`, `sale.order_items`,
@@ -969,8 +1000,8 @@ What should you do:
   `project.lead_items`, `inventory.movements`, `inventory.documents`,
   `inventory.stock_adjustment_items`. Where a real item is recorded
   (delivery, return, goods receipt, purchase return, movement, adjustment)
-  add `product_serial_id` / `component_serial_id` (logical references), or
-  a child table of serial ids per line where a line holds several.
+  add `product_unit_id` / `component_unit_id` (logical references), or
+  a child table of unit ids per line where a line holds several.
 - Drop `inventory.item_serials` and the `product_kind`-based numbering of
   components and materials in the `product` schema.
 - `docs.dbml` first, then each module's Drizzle schema, one append-only
@@ -978,14 +1009,14 @@ What should you do:
   update `docs/database/module-ownership.md` (new tables and owners) and
   the table count.
 - Seeders: rebuild product, component and material seeds into the new
-  tables with serials for products and components and stock quantities for
+  tables with units for products and components and stock quantities for
   materials (nothing is deployed, ADR-0024 Q34).
 
 What shouln't you do:
 
 - Do not keep a kind column or a second copy of the catalog in another
   schema.
-- Do not give materials serials, or products and components quantities.
+- Do not give materials units, or products and components quantities.
 - Do not add cross-schema foreign keys; every reference across `product`
   and `inventory` is a logical id.
 
@@ -993,7 +1024,7 @@ What is possible blocker:
 
 - **Size.** 19 tables in six schemas change their item reference; split by
   module, but every module's step must land with its backend change in
-  [BE-9-1](backend-adjustment.md#be-9-1-catalogs-and-serials-per-kind).
+  [BE-9-1](backend-adjustment.md#be-9-1-models-and-units-per-kind).
 - **Ledger rows.** `finance.journal_lines` and supplier bill items carry
   item references for costing; confirm the costing reports read
   `item_type` + `item_id` before the old column goes.
@@ -1002,18 +1033,19 @@ What is possible blocker:
 
 | Item | Current state | Status |
 | --- | --- | --- |
-| `product.products` products only | one table for three kinds | not started |
-| `inventory.components`, `inventory.materials` | not present | not started |
-| `product.product_serials`, `inventory.component_serials` | `inventory.item_serials` for every kind | not started |
+| `product.product_models` products only | one table for three kinds | not started |
+| `inventory.component_models`, `inventory.materials` | not present | not started |
+| `product.product_units`, `inventory.component_units` | `inventory.item_serials` for every kind | not started |
+| Nullable `storage_warehouse_id` (no `warehouse_id`) on both unit tables, with the status checks | `inventory.item_serials.warehouse_id` | not started |
 | Material-only `inventory.stocks` | stock rows for every kind | not started |
-| `item_type` + `item_id` (and serial ids) on document lines | `product_id` on 19 tables | not started |
+| `item_type` + `item_id` (and unit ids) on document lines | `product_id` on 19 tables | not started |
 | Seeders rebuilt | one-table seed | not started |
 
 ### DB-8-2 Material storage warehouse
 
 Decision: [ADR-0036](../../architecture/decisions/ADR-0036-catalog-and-serial-tables.md);
 owner, 2026-12-05: a material can be limited to one warehouse; products and
-components are stored only through their serials (each serial has its own
+components are stored only through their units (each unit has its own
 warehouse), never through the catalog item.
 
 Adjustment:
@@ -1021,24 +1053,24 @@ Adjustment:
 - A material can be limited to one warehouse; null means every warehouse
   ([web-admin WA-8-4](web-admin-adjustment.md#wa-8-4-materials)).
 - Products and components get no storage warehouse: where they are stored is
-  `warehouse_id` on `product.product_serials` and
-  `inventory.component_serials`
-  ([DB-8-1](#db-8-1-catalog-and-serial-tables-per-kind)).
+  `storage_warehouse_id` on `product.product_units` and
+  `inventory.component_units`
+  ([DB-8-1](#db-8-1-model-and-unit-tables-per-kind)).
 
 What should you do:
 
 - Add `storage_warehouse_id uuid` (nullable) to `inventory.materials`
-  ([DB-8-1](#db-8-1-catalog-and-serial-tables-per-kind)), with the standard
+  ([DB-8-1](#db-8-1-model-and-unit-tables-per-kind)), with the standard
   logical reference note: "Logical reference to warehouse.warehouses.id.
   Cross-module FK intentionally omitted. Validated through the Warehouse
   module contract. NULL = the material may be stocked in every warehouse."
   Index it.
-- Same change and sync order as [DB-8-1](#db-8-1-catalog-and-serial-tables-per-kind).
+- Same change and sync order as [DB-8-1](#db-8-1-model-and-unit-tables-per-kind).
 
 What shouln't you do:
 
-- Do not add a storage warehouse to `product.products` or
-  `inventory.components`.
+- Do not add a storage warehouse to `product.product_models` or
+  `inventory.component_models`.
 - Do not add a cross-schema foreign key or `NOT NULL` (ADR-0014).
 - Do not add an item-warehouse link table: one warehouse or all is the
   owner's rule (decided 2026-12-05).
@@ -1079,12 +1111,12 @@ What should you do:
   `deleted_at` (unix ms). Company-wide like the product categories (no
   `organization_id`, ADR-0011). Unique `name` among live rows (partial
   unique index `where deleted_at is null`).
-- Make `category_id` on `inventory.components` and
-  `inventory.materials` ([DB-8-1](#db-8-1-catalog-and-serial-tables-per-kind))
+- Make `category_id` on `inventory.component_models` and
+  `inventory.materials` ([DB-8-1](#db-8-1-model-and-unit-tables-per-kind))
   a nullable intra-schema foreign key to its own category table, and drop
   the logical reference note that pointed at `product.product_categories`.
 - **Data move**, in the same migration as
-  [DB-8-1](#db-8-1-catalog-and-serial-tables-per-kind): copy every
+  [DB-8-1](#db-8-1-model-and-unit-tables-per-kind): copy every
   `product.product_categories` row used by a component into
   `inventory.component_categories` and every row used by a material into
   `inventory.material_categories`, keeping the same `id`, so the copied
@@ -1096,7 +1128,7 @@ What should you do:
 - Seeders: deterministic component and material categories, idempotent on
   `name` (run twice, second run inserts 0 rows).
 - Sync order: `docs.dbml` first, the Drizzle schema, the migration of
-  [DB-8-1](#db-8-1-catalog-and-serial-tables-per-kind),
+  [DB-8-1](#db-8-1-model-and-unit-tables-per-kind),
   `gen-logical-references.ts`, `validate-dbml.ts` (`OK`).
 
 What shouln't you do:
@@ -1113,7 +1145,7 @@ What is possible blocker:
 - A category used by products and by components becomes two rows with the
   same `id` in two tables. Accepted: they are separate lists from now on and
   are renamed apart.
-- [DB-8-1](#db-8-1-catalog-and-serial-tables-per-kind) has to land first or
+- [DB-8-1](#db-8-1-model-and-unit-tables-per-kind) has to land first or
   in the same migration; the catalog tables do not exist before it.
 
 **Status check (working progress)** - update as work lands:
@@ -1135,16 +1167,16 @@ Decision: [ADR-0036](../../architecture/decisions/ADR-0036-catalog-and-serial-ta
 
 Adjustment:
 
-- Each product serial (a parking gate with its serial number) records the
-  component serials installed in it, with install and removal history
+- Each product unit (a parking gate with its serial number) records the
+  component units installed in it, with install and removal history
   ([web-admin WA-5-2](web-admin-adjustment.md#wa-5-2-product-detail)).
 
 What should you do:
 
 - New table `product.installed_components`:
-  - `id uuid` pk, `product_serial_id uuid not null` (FK to
-    `product.product_serials.id`), `component_serial_id uuid` (logical
-    reference to `inventory.component_serials.id`, nullable per ADR-0014,
+  - `id uuid` pk, `product_unit_id uuid not null` (FK to
+    `product.product_units.id`), `component_unit_id uuid` (logical
+    reference to `inventory.component_units.id`, nullable per ADR-0014,
     required by the service), `installed_at bigint not null`, `removed_at
     bigint`, `removal_reason text` (`replaced | repair | damaged | other`,
     checked), `out_of_composition boolean not null default false` (the
@@ -1152,15 +1184,15 @@ What should you do:
     acknowledged the warning), `notes text`, `installed_by_user_id text`,
     `removed_by_user_id text` (logical references to `auth.users.id`),
     timestamps;
-  - partial unique index on `component_serial_id`
-    (`WHERE removed_at IS NULL AND deleted_at IS NULL`): a component serial
-    sits in at most one product serial at a time; index
-    `product_serial_id`;
+  - partial unique index on `component_unit_id`
+    (`WHERE removed_at IS NULL AND deleted_at IS NULL`): a component unit
+    sits in at most one product unit at a time; index
+    `product_unit_id`;
   - check `removed_at IS NULL OR removed_at >= installed_at`.
-- `inventory.component_serials.status` includes `installed`
-  ([DB-8-1](#db-8-1-catalog-and-serial-tables-per-kind)).
-- Sync order as in [DB-8-1](#db-8-1-catalog-and-serial-tables-per-kind); seed a
-  few installs on seeded product serials.
+- `inventory.component_units.status` includes `installed`
+  ([DB-8-1](#db-8-1-model-and-unit-tables-per-kind)).
+- Sync order as in [DB-8-1](#db-8-1-model-and-unit-tables-per-kind); seed a
+  few installs on seeded product units.
 
 What shouln't you do:
 
@@ -1171,7 +1203,7 @@ What shouln't you do:
 What is possible blocker:
 
 - None. Materials used inside a product (cable, connectors) are not
-  recorded per serial; they leave stock through a stock issue (owner
+  recorded per unit; they leave stock through a stock issue (owner
   decision 2026-12-05).
 
 **Status check (working progress)** - update as work lands:
@@ -1179,4 +1211,60 @@ What is possible blocker:
 | Item | Current state | Status |
 | --- | --- | --- |
 | `product.installed_components` | not present | not started |
-| `installed` component serial status | not present | not started |
+| `installed` component unit status | not present | not started |
+
+## DB-10 Ticket
+
+Schema `ticket`.
+
+### DB-10-1 Ticket unit references
+
+Decision: owner, 2026-12-06: unit detail pages show the service history of
+the unit; units live in `product.product_units` and
+`inventory.component_units` ([DB-8-1](#db-8-1-model-and-unit-tables-per-kind)).
+
+Adjustment:
+
+- A service ticket points at the product unit or the component unit it is
+  about, instead of `inventory.item_serials`
+  ([web-admin WA-5-4](web-admin-adjustment.md#wa-5-4-product-unit-detail),
+  [WA-8-14](web-admin-adjustment.md#wa-8-14-component-unit-detail)).
+
+What should you do:
+
+- On `ticket.tickets`, replace `item_serial_id` with two nullable columns:
+  - `product_unit_id uuid`: "Logical reference to product.product_units.id.
+    Cross-module FK intentionally omitted. Validated through the Product
+    module contract.";
+  - `component_unit_id uuid`: "Logical reference to
+    inventory.component_units.id. Cross-module FK intentionally omitted.
+    Validated through the Inventory module contract.";
+  - check: at most one of them is set;
+  - indexes `tickets_product_unit_id_idx` and
+    `tickets_component_unit_id_idx`.
+- Keep `serial_number` (the typed serial, also for unregistered devices).
+- Update the table note ("… `item_serial_id` …") to name the two unit
+  columns.
+- Data: in the migration of [DB-8-1](#db-8-1-model-and-unit-tables-per-kind),
+  map each `item_serial_id` to the unit id its serial moved to; drop
+  `item_serial_id`. Seeders set the unit ids directly.
+- Sync order: `docs.dbml` first, the Drizzle schema, one append-only
+  migration, `gen-logical-references.ts`, `validate-dbml.ts` (`OK`).
+
+What shouln't you do:
+
+- Do not add a cross-schema foreign key or `NOT NULL` (ADR-0014).
+- Do not add a polymorphic `unit_type` + `unit_id` pair; two typed columns
+  keep each logical reference validated by its own module.
+
+What is possible blocker:
+
+- Must land with or after [DB-8-1](#db-8-1-model-and-unit-tables-per-kind);
+  the unit tables do not exist before it.
+
+**Status check (working progress)** - update as work lands:
+
+| Item | Current state | Status |
+| --- | --- | --- |
+| `product_unit_id`, `component_unit_id` on `ticket.tickets` | `item_serial_id` to `inventory.item_serials` | not started |
+| `item_serial_id` mapped and dropped | present | not started |
