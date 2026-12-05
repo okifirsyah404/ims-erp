@@ -47,6 +47,7 @@ several schemas go in `DB-1 General`, unless one schema clearly owns them.
 | **DB-8** | **[Inventory](#db-8-inventory)** | | | |
 | DB-8-1 | [Catalog and serial tables per kind](#db-8-1-catalog-and-serial-tables-per-kind) | catalogs `product.products`, `inventory.components`, `inventory.materials`; serials `product.product_serials`, `inventory.component_serials` replace `inventory.item_serials`; `item_type` + `item_id` on document lines ([ADR-0036](../../architecture/decisions/ADR-0036-catalog-and-serial-tables.md)) | [BE-9-1](backend-adjustment.md#be-9-1-catalogs-and-serials-per-kind) | not started |
 | DB-8-2 | [Material storage warehouse](#db-8-2-material-storage-warehouse) | nullable `storage_warehouse_id` on `inventory.materials` (null = every warehouse); products and components are stored through their serials | [BE-9-2](backend-adjustment.md#be-9-2-material-storage-warehouse) | not started |
+| DB-8-3 | [Component and material category tables](#db-8-3-component-and-material-category-tables) | new `inventory.component_categories` and `inventory.material_categories`; `category_id` of the inventory catalogs becomes an intra-schema FK; `product.product_categories` holds product categories only | [BE-9-3](backend-adjustment.md#be-9-3-component-and-material-categories) | not started |
 | **DB-9** | **[Product](#db-9-product)** | | | |
 | DB-9-1 | [Installed component history](#db-9-1-installed-component-history) | `product.installed_components` (component serial in product serial, with history); `installed` component serial status | [BE-10-1](backend-adjustment.md#be-10-1-install-and-remove-component-serials) | not started |
 
@@ -929,8 +930,12 @@ What should you do:
     (`inventory.component_images`).
   - `inventory.materials` (new): code (`MAT-`), SKU, name, category, brand,
     description, unit, prices, `min_stock_qty`, barcode, `is_active`.
-  - SKU unique per catalog; categories stay in `product.product_categories`
-    (logical reference from the inventory catalogs).
+  - SKU unique per catalog. Each catalog has its own category table:
+    products keep `product.product_categories`; components and materials
+    use `inventory.component_categories` and
+    `inventory.material_categories`
+    ([DB-8-3](#db-8-3-component-and-material-category-tables)), so
+    `category_id` is an intra-schema foreign key in every catalog.
 - **Serials** (real items; one row each; replace `inventory.item_serials`):
   - `product.product_serials`: `product_id` (FK to `product.products`),
     `serial_number` (unique among live rows), `status`, `warehouse_id`,
@@ -1047,6 +1052,77 @@ What is possible blocker:
 | Item | Current state | Status |
 | --- | --- | --- |
 | `storage_warehouse_id` on `inventory.materials` | no warehouse on the item | not started |
+
+### DB-8-3 Component and material category tables
+
+Decision: [ADR-0036](../../architecture/decisions/ADR-0036-catalog-and-serial-tables.md);
+owner, 2026-12-05: products, components and materials each have their own
+category list, in the schema that owns the catalog.
+
+Adjustment:
+
+- Components and materials get their own category tables in the
+  `inventory` schema; `product.product_categories` keeps product
+  categories only (its `slug` matches the public website)
+  ([web-admin Side Nav](web-admin-adjustment.md#side-nav),
+  [WA-8-12](web-admin-adjustment.md#wa-8-12-component-categories),
+  [WA-8-13](web-admin-adjustment.md#wa-8-13-material-categories)).
+
+What should you do:
+
+- Add `inventory.component_categories` and
+  `inventory.material_categories`, each with the columns of
+  `product.product_categories` except `slug` (website only): `id uuid`
+  (`uuidv7()`), `name varchar(120) not null`, `short_name varchar(60)`,
+  `sort_order integer not null default 0`, `description text`,
+  `is_active boolean not null default true`, `created_at`, `updated_at`,
+  `deleted_at` (unix ms). Company-wide like the product categories (no
+  `organization_id`, ADR-0011). Unique `name` among live rows (partial
+  unique index `where deleted_at is null`).
+- Make `category_id` on `inventory.components` and
+  `inventory.materials` ([DB-8-1](#db-8-1-catalog-and-serial-tables-per-kind))
+  a nullable intra-schema foreign key to its own category table, and drop
+  the logical reference note that pointed at `product.product_categories`.
+- **Data move**, in the same migration as
+  [DB-8-1](#db-8-1-catalog-and-serial-tables-per-kind): copy every
+  `product.product_categories` row used by a component into
+  `inventory.component_categories` and every row used by a material into
+  `inventory.material_categories`, keeping the same `id`, so the copied
+  `category_id` values stay valid. A category used by two kinds is copied to
+  each table. Rows no product uses stay in `product.product_categories`
+  (archived only when the owner says so).
+- Update the `product.product_categories` note ("Product category …") to
+  say it holds product categories only.
+- Seeders: deterministic component and material categories, idempotent on
+  `name` (run twice, second run inserts 0 rows).
+- Sync order: `docs.dbml` first, the Drizzle schema, the migration of
+  [DB-8-1](#db-8-1-catalog-and-serial-tables-per-kind),
+  `gen-logical-references.ts`, `validate-dbml.ts` (`OK`).
+
+What shouln't you do:
+
+- Do not add an `item_type` column to `product.product_categories` or a
+  shared category table across schemas.
+- Do not add a `slug` to the inventory category tables: only product
+  categories appear on the website.
+- Do not hard-delete category rows during the move; archive with
+  `deleted_at`.
+
+What is possible blocker:
+
+- A category used by products and by components becomes two rows with the
+  same `id` in two tables. Accepted: they are separate lists from now on and
+  are renamed apart.
+- [DB-8-1](#db-8-1-catalog-and-serial-tables-per-kind) has to land first or
+  in the same migration; the catalog tables do not exist before it.
+
+**Status check (working progress)** - update as work lands:
+
+| Item | Current state | Status |
+| --- | --- | --- |
+| `inventory.component_categories`, `inventory.material_categories` | one shared `product.product_categories` list | not started |
+| `category_id` FK on the inventory catalogs, data copied | categories referenced from `product.product_categories` | not started |
+| Seeders for the new tables | none | not started |
 
 ## DB-9 Product
 

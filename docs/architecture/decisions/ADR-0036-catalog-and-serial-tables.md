@@ -67,6 +67,11 @@ warranty work on the real serialized items.
    - **Lost and found**: `lost` -> `in_stock` through an adjustment increase.
    - **Materials inside a product** are not recorded per serial; they leave
      stock through a stock issue.
+   - **Categories per kind**: `product.product_categories` keeps product
+     categories (website slugs); components and materials get
+     `inventory.component_categories` and `inventory.material_categories`,
+     each an intra-schema foreign key of its catalog. Each kind has its own
+     nav group with a list and a categories page.
 
 **Dependency direction.** The product module owns product serial status and
 location; inventory movements change them through the product module's
