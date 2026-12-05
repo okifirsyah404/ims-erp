@@ -4449,3 +4449,14 @@ Branch `chore/erp-0263-remove-user-guide` dari `main`.
 - Terbuka: RU-8 (halaman baru bertentangan dengan aturan All User Interface
   spec Oki dan WA-6-1; usulan dialog lebar atau pengecualian tercatat) dan
   RU-9 (usulan bagian Tugas di detail karyawan).
+
+## 2026-12-06 - RU-8 dan RU-9 diputuskan; filter karyawan bisa diketik
+
+- RU-8: tambah tugas tetap dialog, dibuat lebar dua kolom dengan kotak
+  pilihan karyawan yang bisa diketik (tanpa rute `/new`, sesuai aturan All
+  User Interface).
+- RU-9: bagian "Tugas" di detail karyawan + tombol tambah tugas untuk
+  karyawan itu.
+- Tambahan Dafrin: filter Karyawan di daftar Tugas sulit dipakai bila lebih
+  dari 10 karyawan; filter dan pilihan karyawan di halaman SDM memakai kotak
+  pilihan yang bisa diketik, tabel tetap dipakai (U-15 butir 7, UIUX-3 D14).

@@ -126,4 +126,4 @@ Halaman Tugas: data contoh (sudah dibuat lewat API di DB dev), tambah tugas
 sebagai halaman baru atau dialog lebar, karyawan dengan kotak pilihan bisa
 dicari, isian judul/rincian lebih besar, pemilih tanggal aplikasi, daftar
 tugas per karyawan: [UIUX-3 D8–D13](UIUX-3-SDM.md), dikerjakan sebagai
-**U-15**, menunggu RU-8 dan RU-9.
+**U-15** (RU-8: dialog lebar dua kolom; RU-9: bagian Tugas di detail karyawan). Tambahan Dafrin: filter Karyawan di daftar Tugas dan semua pilihan karyawan di halaman SDM memakai kotak pilihan yang bisa diketik (tabel tetap).

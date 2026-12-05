@@ -86,3 +86,6 @@ Dikerjakan sebagai **U-15** di [rencana perbaikan UI/UX](../../4-rencana-kerja/r
 | D11 | **Isian judul tugas dan rincian terlalu kecil** | Judul satu baris, rincian textarea ±3 baris | Rendah |
 | D12 | **Tanggal tenggat** | Pemilih tanggal bawaan browser abu-abu "dd/mm/yyyy" (bukan komponen tanggal aplikasi) | Rendah |
 | D13 | **Daftar tugas per karyawan: belum tahu bentuknya** | Karyawan melihat tugasnya sendiri di portal karyawan (`apps/web-employee` "Tugas saya", `GET /human-resources/me/tasks`); di web-admin detail karyawan tidak punya bagian tugas, halaman Tugas punya filter Karyawan → keputusan RU-9 | - |
+| D14 | **Filter Karyawan di daftar Tugas sulit bila karyawan lebih dari 10**: harus memilih dari dropdown panjang; perlu kotak pilihan yang bisa diketik, tabel tetap dipakai | Filter memakai dropdown `EmployeeSelect` biasa (46 karyawan di DB dev); pola yang sama di filter/pilihan karyawan halaman SDM lain | Sedang |
+
+**Keputusan Dafrin 06/12:** RU-8 dialog lebar dua kolom (bukan halaman baru); RU-9 bagian "Tugas" di detail karyawan; filter Karyawan dan semua pilihan karyawan di SDM memakai kotak pilihan yang bisa diketik.
