@@ -153,6 +153,8 @@ const nav = {
 	'breadcrumb.print': 'Print',
 	'breadcrumb.whatsappFaq': 'Assistant FAQ',
 	'breadcrumb.whatsappChat': 'Conversation',
+	'breadcrumb.leadDetail': 'Detail',
+	'breadcrumb.customerDetail': 'Detail',
 	'item.postingRules': 'Posting Rules',
 	'item.costCenters': 'Cost Centres',
 	'item.taxPph21': 'PPh 21 tables',

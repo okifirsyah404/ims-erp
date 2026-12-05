@@ -25476,3 +25476,43 @@ own URLs (`/tickets`, `/warranties`).
 **Docs.** `backlog.md` ERP-0108 added (implemented). `docs/database/` reviewed:
 no table/column/index/constraint change (controller prefix move + list query
 only), `docs.dbml` unchanged.
+
+## 2026-12-05 - ERP-0274: WA-2 CRM leads (customer-first vertical)
+
+**Request.** WA-2 from `docs/adjustment/spec/web-admin-adjustment.md`: the lead
+dialog becomes customer-first (customer combobox, needs, item lines), the lead
+phone/WhatsApp identity fields go, import from `.xlsx`/`.csv` is added, and
+conversion marks the existing customer's lead won.
+
+**Database.** `docs.dbml` first: `project.leads` drops
+`name/company_name/company_id/email/phone/whatsapp`; `customer_id` is now the
+subject customer; new `project.lead_items`; `project.lead_attachments` keeps
+only `document_id`. Migration `20261205024409_erp0274_customer_first_leads`
+creates the table and archives legacy identity-only leads/attachments (the
+one-off legacy script is BE-5 follow-up). Applied to the local dev DB; second
+migrate no-op; seed twice (second run inserted 0).
+
+**Backend.** Shared `createLeadSchema` now takes `customerId` + `items`.
+Lead list/detail batch-resolve customer labels and product lines through the
+exported customer/product services; search resolves customer ids first;
+conversion no longer creates a customer; WhatsApp capture needs an email;
+website RFQ creates a dormant customer and document links. New
+`GET /projects/leads/import/template` and `POST /projects/leads/import`
+(all-or-nothing, flat rows grouped by `leadRef`). Customer service gains
+`inviteLater`, `findOrCreateProspect`, `leadCustomerRefs`, `searchCustomerIds`
+and batch `findByIds`.
+
+**Web-admin.** Two-column lead dialog with customer combobox and quick customer
+dialog, product/component/material item editor, import dialog with template,
+customer/item columns on the list and detail, confirmation-only conversion.
+The list itself now follows All User Interface: page/limit/sort/search/filters
+live in `useListState('crm.leads')`, the filter row is one Filters popover
+(status, source, assignee, follow-up due) instead of separate controls, and
+the table gained an `Actions` column of icon-only buttons with tooltips.
+Locales en/id updated; dead identity keys removed.
+
+**Checks.** Backend tsc clean, `bun test` 2310 pass / 0 fail; web-admin tsc
+clean, 323 pass; locales 114 pass; `bun run lint` 0 errors; `validate-dbml.ts`
+OK (229 tables); role-permission regenerated (947 routes). UAT
+`docs/adjustment/5-pengerjaan/uat/WA-2.md` is written but **not yet run in the
+browser**; the task stays implemented, not verified.

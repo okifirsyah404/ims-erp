@@ -65,6 +65,7 @@ describe('locale values', () => {
 			// A phone number example has no language (P7-6, lead form help).
 			'crm:lead.phoneExample',
 			// Acronyms and loanwords that are the same in Indonesian.
+	'crm:leadItemKind.material',
 			// ERP-0254: "Investor" is the same word in Indonesian.
 			'admin:audit.targetType.investor',
 			'employee:projects.picBadge',

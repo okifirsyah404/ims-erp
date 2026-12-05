@@ -8,11 +8,7 @@ export function leadCreatedEvent(lead: TLeadSelect): Record<string, unknown> {
 	return {
 		leadId: lead.id,
 		reference: lead.reference,
-		name: lead.name,
-		companyName: lead.companyName,
-		phone: lead.phone,
-		whatsapp: lead.whatsapp,
-		email: lead.email,
+		customerId: lead.customerId,
 		source: lead.source,
 		channel: lead.channel,
 		needs: lead.needs,

@@ -3,40 +3,51 @@ import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { useDeferredValue, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import {
+	AlertDialog,
+	AlertDialogAction,
+	AlertDialogCancel,
+	AlertDialogContent,
+	AlertDialogDescription,
+	AlertDialogFooter,
+	AlertDialogHeader,
+	AlertDialogTitle,
+} from '@ims-erp/ui/components/alert-dialog';
 import { Badge } from '@ims-erp/ui/components/badge';
 import { Button } from '@ims-erp/ui/components/button';
-import { Checkbox } from '@ims-erp/ui/components/checkbox';
-import { Field, FieldLabel } from '@ims-erp/ui/components/field';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@ims-erp/ui/components/input-group';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ims-erp/ui/components/select';
 import type { CellData, ColumnDef } from '@tanstack/react-table';
-import { Plus, Search } from 'lucide-react';
+import { Eye, Plus, Search, SearchX, Trash2, Upload } from 'lucide-react';
 import { ServerSortHeader, type TServerSort } from '@/components/data-table/server-sort-header';
 import { DataTable } from '@/components/data-table/data-table';
 import { DataTableCard } from '@/components/data-table/data-table-card';
 import type { DataTableFeatures } from '@/components/data-table/data-table-features';
+import { RowActions } from '@/components/data-table/row-actions';
 import { EmptyState, ErrorState } from '@/components/empty-state';
 import { LeadFormDialog } from '@/components/crm/lead-form-dialog';
+import { LeadImportDialog } from '@/components/crm/lead-import-dialog';
+import {
+	LeadFiltersPopover,
+	countLeadFilters,
+	leadFiltersOf,
+	type TLeadFilters,
+} from '@/components/crm/lead-filters-popover';
 import { PaginationControls } from '@/components/pagination/pagination-controls';
 import { toast } from '@/components/toast';
 import { formatDateTime } from '@/lib/format';
 import {
+	archiveLead,
 	createLead,
-	LEAD_SOURCES,
 	LEAD_STATUS_VARIANT,
-	LEAD_STATUSES,
 	leadsQueryOptions,
 	type TLead,
 	type TLeadInput,
-	type TLeadSource,
-	type TLeadStatus,
 } from '@/lib/lead-api';
+import { useListState } from '@/lib/list-state-store';
 import { usePermission } from '@/lib/use-permission';
 
-const PAGE_SIZE = 20;
-
 /** Server-side sort keys the lead list whitelists (BE-1). */
-type TLeadSort = 'name' | 'companyName' | 'source' | 'estimatedValue' | 'nextFollowUpAt' | 'status' | 'createdAt';
+type TLeadSort = 'source' | 'estimatedValue' | 'nextFollowUpAt' | 'status' | 'createdAt';
 
 /** `/crm/leads` — the lead pipeline visible to the caller (ADR-0011 step 3b). */
 export const Route = createFileRoute('/_authed/crm/leads/')({
@@ -49,43 +60,45 @@ function LeadListPage() {
 	const queryClient = useQueryClient();
 	const canCreate = usePermission('lead.create');
 	const canManage = usePermission('lead.assign');
-	const [page, setPage] = useState(1);
-	const [sort, setSort] = useState<TServerSort<TLeadSort>>({ key: 'createdAt', order: 'desc' });
-	const [search, setSearch] = useState('');
-	const [status, setStatus] = useState<TLeadStatus | ''>('');
-	const [source, setSource] = useState<TLeadSource | ''>('');
-	const [assigned, setAssigned] = useState<'me' | 'unassigned' | ''>('');
-	const [followUpDue, setFollowUpDue] = useState(false);
+	const canArchive = usePermission('lead.archive');
 	const [creating, setCreating] = useState(false);
-	const deferredSearch = useDeferredValue(search.trim());
-	const filtered = deferredSearch !== '' || status !== '' || source !== '' || assigned !== '' || followUpDue;
+	const [importing, setImporting] = useState(false);
+	const [archiving, setArchiving] = useState<TLead | null>(null);
+	const [submitting, setSubmitting] = useState(false);
+
+	const list = useListState('crm.leads', { limit: 20, sort: 'createdAt', order: 'desc' });
+	const filters = leadFiltersOf(list.filters);
+	const activeFilters = countLeadFilters(filters);
+	const deferredSearch = useDeferredValue(list.search.trim());
+	const onSort = (next: TServerSort<TLeadSort>) => list.setSort(next.key, next.order);
+	const sortHeader = (title: string, key: TLeadSort) => () => (
+		<ServerSortHeader
+			title={title}
+			sortKey={key}
+			sort={{ key: list.sort as TLeadSort, order: list.order }}
+			onSortChange={onSort}
+		/>
+	);
 	const { data, isPending, isError, error } = useQuery(
 		leadsQueryOptions({
-			page,
-			limit: PAGE_SIZE,
+			page: list.page,
+			limit: list.limit,
 			search: deferredSearch || undefined,
-			status: status || undefined,
-			source: source || undefined,
-			assigned: assigned || undefined,
-			followUpDue,
-			sort: sort.key,
-			order: sort.order,
+			status: filters.status,
+			source: filters.source,
+			assigned: filters.assigned,
+			followUpDue: filters.followUpDue,
+			sort: list.sort as TLeadSort,
+			order: list.order,
 		}),
 	);
-	const reset = <T,>(set: (value: T) => void) => (value: T) => {
-		set(value);
-		setPage(1);
-	};
-	const onSort = reset(setSort);
-	const sortHeader = (title: string, key: TLeadSort) => () => (
-		<ServerSortHeader title={title} sortKey={key} sort={sort} onSortChange={onSort} />
-	);
+	const filtered = deferredSearch !== '' || activeFilters > 0;
 
 	const columns = useMemo<ColumnDef<DataTableFeatures, TLead, CellData>[]>(
 		() => [
 			{
-				id: 'name',
-				header: sortHeader(t('crm:lead.name'), 'name'),
+				id: 'customer',
+				header: t('crm:lead.customer'),
 				cell: ({ row }) => (
 					<>
 						<Link
@@ -93,11 +106,20 @@ function LeadListPage() {
 							params={{ leadId: row.original.id }}
 							className='font-medium hover:underline'
 						>
-							{row.original.name}
+							{row.original.customer?.name ?? t('crm:leads.notFound')}
 						</Link>
 						<div className='text-xs text-muted-foreground'>
-							{[row.original.companyName, row.original.reference].filter(Boolean).join(' · ')}
+							{[row.original.customer?.companyName, row.original.customer?.email, row.original.reference]
+								.filter(Boolean)
+								.join(' · ')}
 						</div>
+						{row.original.items.length > 0 && (
+							<div className='text-xs text-muted-foreground'>
+								{row.original.items
+									.map((item) => `${item.product?.name ?? item.productId} ×${Number(item.quantity)}`)
+									.join(', ')}
+							</div>
+						)}
 					</>
 				),
 			},
@@ -127,8 +149,35 @@ function LeadListPage() {
 				meta: { cellClassName: 'text-muted-foreground' },
 				cell: ({ row }) => formatDateTime(row.original.nextFollowUpAt, i18n.language),
 			},
+			{
+				id: 'actions',
+				header: t('common:action.actions'),
+				meta: { align: 'right' },
+				cell: ({ row }) => (
+					<RowActions
+						label={t('common:action.actions')}
+						actions={[
+							{
+								key: 'open',
+								label: t('crm:leads.open'),
+								icon: Eye,
+								onSelect: () =>
+									void navigate({ to: '/crm/leads/$leadId', params: { leadId: row.original.id } }),
+							},
+							{
+								key: 'archive',
+								label: t('crm:leads.archive'),
+								icon: Trash2,
+								destructive: true,
+								hidden: !canArchive,
+								onSelect: () => setArchiving(row.original),
+							},
+						]}
+					/>
+				),
+			},
 		],
-		[t, i18n.language, sort],
+		[t, i18n.language, list.sort, list.order, canArchive, navigate],
 	);
 
 	/** Failures reach the dialog, which shows them per field (P7-6). */
@@ -139,6 +188,29 @@ function LeadListPage() {
 		void navigate({ to: '/crm/leads/$leadId', params: { leadId: created.id } });
 	}
 
+	async function handleArchive(lead: TLead) {
+		setSubmitting(true);
+		try {
+			await archiveLead(lead.id);
+			await queryClient.invalidateQueries({ queryKey: ['crm', 'leads'] });
+			toast.success(t('crm:leads.archived'));
+			setArchiving(null);
+		} catch (cause) {
+			toast.error(cause instanceof Error ? cause.message : t('common:error.failed'));
+		} finally {
+			setSubmitting(false);
+		}
+	}
+
+	function applyFilters(next: TLeadFilters) {
+		list.setFilters({
+			status: next.status,
+			source: next.source,
+			assigned: next.assigned,
+			followUpDue: next.followUpDue,
+		});
+	}
+
 	return (
 		<div className='flex flex-col gap-6'>
 			<div className='flex flex-wrap items-start justify-between gap-2'>
@@ -147,10 +219,16 @@ function LeadListPage() {
 					<p className='text-sm text-muted-foreground'>{t('crm:leads.description')}</p>
 				</div>
 				{canCreate && (
-					<Button onClick={() => setCreating(true)}>
-						<Plus data-icon='inline-start' />
-						{t('crm:leads.new')}
-					</Button>
+					<div className='flex flex-wrap gap-2'>
+						<Button variant='outline' onClick={() => setImporting(true)}>
+							<Upload data-icon='inline-start' />
+							{t('crm:leads.import')}
+						</Button>
+						<Button onClick={() => setCreating(true)}>
+							<Plus data-icon='inline-start' />
+							{t('crm:leads.new')}
+						</Button>
+					</div>
 				)}
 			</div>
 
@@ -163,94 +241,65 @@ function LeadListPage() {
 						type='search'
 						aria-label={t('crm:leads.search')}
 						placeholder={t('crm:leads.search')}
-						value={search}
-						onChange={(e) => reset(setSearch)(e.target.value)}
+						value={list.search}
+						onChange={(event) => list.setSearch(event.target.value)}
 					/>
 				</InputGroup>
-				<Select
-					value={status || 'all'}
-					onValueChange={(value: string | null) =>
-						reset(setStatus)(value === null || value === 'all' ? '' : (value as TLeadStatus))
-					}
-				>
-					<SelectTrigger aria-label={t('crm:lead.status')}>
-						<SelectValue />
-					</SelectTrigger>
-					<SelectContent>
-						<SelectItem value='all'>{t('crm:leads.allStatuses')}</SelectItem>
-						{LEAD_STATUSES.map((value) => (
-							<SelectItem key={value} value={value}>
-								{t(`crm:leadStatus.${value}`)}
-							</SelectItem>
-						))}
-					</SelectContent>
-				</Select>
-				<Select
-					value={source || 'all'}
-					onValueChange={(value: string | null) =>
-						reset(setSource)(value === null || value === 'all' ? '' : (value as TLeadSource))
-					}
-				>
-					<SelectTrigger aria-label={t('crm:lead.source')}>
-						<SelectValue />
-					</SelectTrigger>
-					<SelectContent>
-						<SelectItem value='all'>{t('crm:leads.allSources')}</SelectItem>
-						{LEAD_SOURCES.map((value) => (
-							<SelectItem key={value} value={value}>
-								{t(`crm:leadSource.${value}`)}
-							</SelectItem>
-						))}
-					</SelectContent>
-				</Select>
-				{canManage && (
-					<Select
-						value={assigned || 'all'}
-						onValueChange={(value: string | null) =>
-							reset(setAssigned)(value === null || value === 'all' ? '' : (value as 'me' | 'unassigned'))
-						}
-					>
-						<SelectTrigger aria-label={t('crm:lead.assignee')}>
-							<SelectValue />
-						</SelectTrigger>
-						<SelectContent>
-							<SelectItem value='all'>{t('crm:leads.assignedAll')}</SelectItem>
-							<SelectItem value='me'>{t('crm:leads.assignedMe')}</SelectItem>
-							<SelectItem value='unassigned'>{t('crm:leads.assignedNone')}</SelectItem>
-						</SelectContent>
-					</Select>
-				)}
-				<Field orientation='horizontal' className='w-auto'>
-					<Checkbox id='leads-follow-up-due' checked={followUpDue} onCheckedChange={(checked) => reset(setFollowUpDue)(checked === true)} />
-					<FieldLabel htmlFor='leads-follow-up-due'>{t('crm:leads.followUpDue')}</FieldLabel>
-				</Field>
+				<LeadFiltersPopover
+					filters={filters}
+					canManage={canManage}
+					onApply={applyFilters}
+					onReset={() => list.setFilters({})}
+				/>
 			</div>
 
 			<DataTableCard>
 				{isError ? (
 					<ErrorState error={error} />
 				) : !isPending && data.data.length === 0 ? (
-					<EmptyState title={filtered ? t('crm:leads.noResults') : t('crm:leads.empty')} />
+					<EmptyState
+						icon={filtered ? SearchX : undefined}
+						title={filtered ? t('crm:leads.noResults') : t('crm:leads.empty')}
+					/>
 				) : (
 					<>
 						<DataTable columns={columns} data={data?.data ?? []} getRowId={(row) => row.id} loading={isPending} />
-						{data && data.meta.totalPages > 1 && (
-							<PaginationControls
-								meta={data.meta}
-								onPageChange={setPage}
-							/>
-						)}
+						<PaginationControls meta={data?.meta} onPageChange={list.setPage} />
 					</>
 				)}
 			</DataTableCard>
 
 			{creating && (
-				<LeadFormDialog
-					lead={null}
-					onClose={() => setCreating(false)}
-					onSave={handleCreate}
+				<LeadFormDialog lead={null} onClose={() => setCreating(false)} onSave={handleCreate} />
+			)}
+			{importing && (
+				<LeadImportDialog
+					onClose={() => setImporting(false)}
+					onImported={() => {
+						void queryClient.invalidateQueries({ queryKey: ['crm', 'leads'] });
+						setImporting(false);
+					}}
 				/>
 			)}
+			<AlertDialog open={archiving !== null} onOpenChange={(open) => !open && setArchiving(null)}>
+				<AlertDialogContent>
+					<AlertDialogHeader>
+						<AlertDialogTitle>{t('crm:leads.archive')}</AlertDialogTitle>
+						<AlertDialogDescription>
+							{t('crm:leads.archiveConfirm', { name: archiving?.customer?.name ?? '' })}
+						</AlertDialogDescription>
+					</AlertDialogHeader>
+					<AlertDialogFooter>
+						<AlertDialogCancel>{t('common:action.cancel')}</AlertDialogCancel>
+						<AlertDialogAction
+							disabled={submitting}
+							onClick={() => archiving && void handleArchive(archiving)}
+						>
+							{t('crm:leads.archive')}
+						</AlertDialogAction>
+					</AlertDialogFooter>
+				</AlertDialogContent>
+			</AlertDialog>
 		</div>
 	);
 }

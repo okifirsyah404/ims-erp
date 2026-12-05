@@ -357,6 +357,7 @@ export class PortalAccountService {
 						companyId: input.companyId,
 						newCompany: null,
 						isOwner: owner,
+						inviteLater: false,
 						name: input.name,
 						position: null,
 						email: input.email,

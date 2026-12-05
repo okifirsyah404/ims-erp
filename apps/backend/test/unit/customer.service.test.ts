@@ -64,6 +64,10 @@ class FakeCompanies implements ICompanyRepository {
 		return this.rows.find((row) => row.id === id && row.deletedAt === null) ?? null;
 	}
 
+	async findByIds(ids: string[]) {
+		return this.rows.filter((row) => ids.includes(row.id) && row.deletedAt === null);
+	}
+
 	async findByCode(code: string) {
 		return this.rows.find((row) => row.code === code && row.deletedAt === null) ?? null;
 	}
@@ -145,6 +149,10 @@ class FakePeople implements ICustomerPersonRepository {
 
 	async findById(id: string) {
 		return this.rows.find((row) => row.id === id && row.deletedAt === null) ?? null;
+	}
+
+	async findByIds(ids: string[]) {
+		return this.rows.filter((row) => ids.includes(row.id) && row.deletedAt === null);
 	}
 
 	async findByCode(code: string) {

@@ -4715,12 +4715,7 @@ Table project.addresses {
 
 Table project.leads {
   id uuid [pk, default: `uuidv7()`]
-  name text [not null]
-  company_name text
-  company_id uuid [note: "Logical reference to customer.companies.id when the prospect is already a customer company. Cross-module FK intentionally omitted. Validated through the Customer module contract."]
-  email text
-  phone varchar(30)
-  whatsapp varchar(30)
+  customer_id uuid [note: "The customer (person) this lead is for; the lead's contact number and company come from this customer. Logical reference to customer.customers.id. Cross-module FK intentionally omitted. Validated through the Customer module contract; required by the service (DB-4)."]
   source text [not null]
   status text [not null, default: 'new']
   needs text [note: "What the prospect asks for; website inquiries store a readable summary here."]
@@ -4728,8 +4723,7 @@ Table project.leads {
   currency_code varchar(3) [not null, default: 'IDR']
   owner_user_id text [note: "Assigned salesperson. Logical reference to auth.users.id."]
   next_follow_up_at bigint
-  customer_id uuid [note: "The customer the lead was converted into (status won). Logical reference to customer.customers.id. Cross-module FK intentionally omitted. Validated through the Customer module contract."]
-  converted_at bigint
+  converted_at bigint [note: "Set when the lead is won (converted); the customer already exists on customer_id."]
   lost_reason text
   channel text [note: "Website form that created the lead: rfq, contact or demo; null for manual leads."]
   reference varchar(40) [note: "Public reference handed back to the website visitor (document numbering web_*)."]
@@ -4739,10 +4733,10 @@ Table project.leads {
   created_at bigint [not null]
   updated_at bigint [not null]
   deleted_at bigint
-  Note: "Prospect before a customer record exists (was crm.leads; ADR-0024 Q12). A lead may belong to a company that is already a customer, so one customer can have many leads and many projects. Visibility: holders of lead:assign see all leads, others only leads assigned to them (service rule)."
+  Note: "A customer-first prospect (DB-4, was crm.leads; ADR-0024 Q12). Identity and contact data live on the customer; the lead carries the deal, the need and its item lines. One customer can have many leads and many projects. Visibility: holders of lead:assign see all leads, others only leads assigned to them (service rule)."
   Indexes {
+    customer_id [name: 'leads_customer_id_idx']
     owner_user_id [name: 'leads_owner_user_id_idx']
-    company_id [name: 'leads_company_id_idx']
     status [name: 'leads_status_idx']
     next_follow_up_at [name: 'leads_next_follow_up_at_idx']
     created_at [name: 'leads_created_at_idx']
@@ -4753,6 +4747,28 @@ Table project.leads {
     `source IN ('website', 'whatsapp', 'instagram', 'phone', 'referral', 'walk_in', 'other')`
     `status IN ('new', 'contacted', 'survey', 'quotation', 'won', 'lost')`
     `channel IS NULL OR channel IN ('rfq', 'contact', 'demo')`
+  }
+}
+
+Table project.lead_items {
+  id uuid [pk, default: `uuidv7()`]
+  lead_id uuid [not null]
+  product_id uuid [note: "Logical reference to product.products.id (product, component or material). Cross-module FK intentionally omitted. Validated through the Product module contract before the write."]
+  product_kind text [not null, note: "Snapshot of product.products.product_kind at capture: product | component | material."]
+  quantity numeric(18,3) [not null]
+  unit_price bigint [note: "Optional price snapshot for display; exact integer IDR minor units (ADR-0002)."]
+  note text
+  sort_order integer [not null, default: 0]
+  created_at bigint [not null]
+  updated_at bigint [not null]
+  deleted_at bigint
+  Note: "One requested line of a lead (DB-4): a product, component or material with its quantity. Lines are independent; no BOM expansion."
+  Indexes {
+    lead_id [name: 'lead_items_lead_id_idx']
+  }
+  Checks {
+    `product_kind IN ('product', 'component', 'material')`
+    `quantity > 0`
   }
 }
 
@@ -4778,14 +4794,11 @@ Table project.lead_activities {
 Table project.lead_attachments {
   id uuid [pk, default: `uuidv7()`]
   lead_id uuid [not null]
-  file_name varchar(255) [not null]
-  content_type varchar(120) [not null]
-  size_bytes integer [not null]
-  storage_key text [not null, note: "Object-storage key; never sent to clients (downloads use short-lived presigned URLs)."]
+  document_id uuid [note: "Logical reference to document.documents.id. Cross-module FK intentionally omitted. The file lives in the document registry; the project module stores only this link (DB-4)."]
   created_at bigint [not null]
   updated_at bigint [not null]
   deleted_at bigint
-  Note: "File sent with a website RFQ (PDF, DWG, JPG, PNG; up to 10 files of 25 MB). Was crm.lead_attachments."
+  Note: "Link between a lead and a document sent with it (was crm.lead_attachments). The document module owns the file, type, code and storage key."
   Indexes {
     lead_id [name: 'lead_attachments_lead_id_idx']
   }
@@ -5322,6 +5335,7 @@ Ref: project.addresses.project_id > project.projects.id [delete: cascade]
 Ref: project.projects.address_id > project.addresses.id [delete: set null]
 Ref: project.projects.lead_id > project.leads.id [delete: set null]
 Ref: project.lead_activities.lead_id > project.leads.id [delete: restrict]
+Ref: project.lead_items.lead_id > project.leads.id [delete: restrict]
 Ref: project.lead_attachments.lead_id > project.leads.id [delete: restrict]
 Ref: project.warranties.project_id > project.projects.id [delete: restrict]
 Ref: project.warranties.handover_id > project.handover.id [delete: restrict]

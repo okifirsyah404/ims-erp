@@ -527,11 +527,13 @@ export const addresses = projectSchema.table(
  * ------------------------------------------------------------------------ */
 
 /**
- * Prospect before a customer record exists (was `crm.leads`, ADR-0024 Q12).
+ * A customer-first prospect (DB-4).
  *
  * @remarks
- * Visibility is a service rule: `lead:assign` holders see all leads, others only
- * leads assigned to them (`owner_user_id`).
+ * Identity and contact data live on the referenced customer; the lead carries
+ * the deal, the need and its item lines. Visibility is a service rule:
+ * `lead:assign` holders see all leads, others only leads assigned to them
+ * (`owner_user_id`).
  */
 export const leads = projectSchema.table(
 	'leads',
@@ -539,13 +541,8 @@ export const leads = projectSchema.table(
 		id: uuid('id')
 			.primaryKey()
 			.default(sql`uuidv7()`),
-		name: text('name').notNull(),
-		companyName: text('company_name'),
-		/** Logical reference to customer.companies.id — cross-module FK omitted. */
-		companyId: uuid('company_id'),
-		email: text('email'),
-		phone: varchar('phone', { length: 30 }),
-		whatsapp: varchar('whatsapp', { length: 30 }),
+		/** Logical reference to customer.customers.id — cross-module FK omitted. */
+		customerId: uuid('customer_id'),
 		source: text('source').notNull(),
 		status: text('status').notNull().default('new'),
 		needs: text('needs'),
@@ -556,8 +553,7 @@ export const leads = projectSchema.table(
 		/** Assigned salesperson. Logical reference to auth.users.id. */
 		ownerUserId: text('owner_user_id'),
 		nextFollowUpAt: unixTimestampNullable('next_follow_up_at'),
-		/** Logical reference to customer.customers.id — cross-module FK omitted. */
-		customerId: uuid('customer_id'),
+		/** Set when the lead is won; the customer already exists on customerId. */
 		convertedAt: unixTimestampNullable('converted_at'),
 		lostReason: text('lost_reason'),
 		channel: text('channel'),
@@ -570,8 +566,8 @@ export const leads = projectSchema.table(
 		...timestamps,
 	},
 	(table) => [
+		index('leads_customer_id_idx').on(table.customerId),
 		index('leads_owner_user_id_idx').on(table.ownerUserId),
-		index('leads_company_id_idx').on(table.companyId),
 		index('leads_status_idx').on(table.status),
 		index('leads_next_follow_up_at_idx').on(table.nextFollowUpAt),
 		// BE-1: default list sort.
@@ -594,6 +590,37 @@ export const leads = projectSchema.table(
 			'leads_channel_check',
 			sql`${table.channel} IS NULL OR ${table.channel} IN ('rfq', 'contact', 'demo')`,
 		),
+	],
+);
+
+/** One requested line of a lead: a product, component or material. */
+export const leadItems = projectSchema.table(
+	'lead_items',
+	{
+		id: uuid('id')
+			.primaryKey()
+			.default(sql`uuidv7()`),
+		leadId: uuid('lead_id')
+			.notNull()
+			.references(() => leads.id, { onDelete: 'restrict' }),
+		/** Logical reference to product.products.id — cross-module FK omitted. */
+		productId: uuid('product_id'),
+		/** Snapshot of product.products.product_kind at capture. */
+		productKind: text('product_kind').notNull(),
+		quantity: numeric('quantity', { precision: 18, scale: 3 }).notNull(),
+		/** Optional display price; integer IDR minor units. */
+		unitPrice: bigint('unit_price', { mode: 'number' }),
+		note: text('note'),
+		sortOrder: integer('sort_order').notNull().default(0),
+		...timestamps,
+	},
+	(table) => [
+		index('lead_items_lead_id_idx').on(table.leadId),
+		check(
+			'lead_items_kind_check',
+			sql`${table.productKind} IN ('product', 'component', 'material')`,
+		),
+		check('lead_items_quantity_check', sql`${table.quantity} > 0`),
 	],
 );
 
@@ -623,7 +650,7 @@ export const leadActivities = projectSchema.table(
 	],
 );
 
-/** File sent with a website RFQ; the storage key never leaves the server. */
+/** Link between a lead and a document sent with it (DB-4). */
 export const leadAttachments = projectSchema.table(
 	'lead_attachments',
 	{
@@ -633,10 +660,8 @@ export const leadAttachments = projectSchema.table(
 		leadId: uuid('lead_id')
 			.notNull()
 			.references(() => leads.id, { onDelete: 'restrict' }),
-		fileName: varchar('file_name', { length: 255 }).notNull(),
-		contentType: varchar('content_type', { length: 120 }).notNull(),
-		sizeBytes: integer('size_bytes').notNull(),
-		storageKey: text('storage_key').notNull(),
+		/** Logical reference to document.documents.id — cross-module FK omitted. */
+		documentId: uuid('document_id'),
 		...timestamps,
 	},
 	(table) => [index('lead_attachments_lead_id_idx').on(table.leadId)],
@@ -1086,6 +1111,8 @@ export type TLeadSelect = typeof leads.$inferSelect;
 export type TLeadInsert = typeof leads.$inferInsert;
 export type TLeadActivitySelect = typeof leadActivities.$inferSelect;
 export type TLeadActivityInsert = typeof leadActivities.$inferInsert;
+export type TLeadItemSelect = typeof leadItems.$inferSelect;
+export type TLeadItemInsert = typeof leadItems.$inferInsert;
 export type TLeadAttachmentSelect = typeof leadAttachments.$inferSelect;
 export type TLeadAttachmentInsert = typeof leadAttachments.$inferInsert;
 export type TWarrantySelect = typeof warranties.$inferSelect;

@@ -4296,3 +4296,20 @@ Branch `chore/erp-0263-remove-user-guide` dari `main`.
   konversi `TPaginationResult` (35 helper `lib/*-api.ts`, dipisah per modul)
   dan sorting server (menunggu BE-1). Sembilan tabel laporan/cetak tetap
   `Table` mentah karena punya baris total.
+
+## 2026-12-05 - WA-2 CRM Leads (ERP-0274)
+
+- Lead dialog sekarang customer-first: combobox pelanggan + dialog pelanggan
+  cepat, kebutuhan, dan baris item produk/komponen/material. Field nama,
+  perusahaan, email, telepon, dan WhatsApp di lead dihapus; kontak dibaca dari
+  pelanggan.
+- Daftar dan detail menampilkan pelanggan + ringkasan item; pencarian memakai
+  nama/email pelanggan lewat kontrak customer.
+- Impor `.xlsx`/`.csv` dengan templat dan daftar galat per baris
+  (`GET /projects/leads/import/template`, `POST /projects/leads/import`).
+- Konversi hanya menandai lead `won`; tidak membuat pelanggan baru.
+- Skema: migrasi `20261205024409_erp0274_customer_first_leads` (leads
+  customer-first, `project.lead_items`, lampiran `document_id`), sudah
+  diterapkan ke database lokal; seed dua kali (run kedua 0 baris).
+- UAT browser `5-pengerjaan/uat/WA-2.md` **belum dijalankan**; status tetap
+  implemented, belum verified.

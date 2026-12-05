@@ -1,5 +1,5 @@
 import { assertImportFile, cellsOf, ImportFileError, MAX_IMPORT_ROWS, readRows, rowIssues, templateWorkbook, type TImportResult, type TRowError } from '@shared/import';
-import { createCompanySchema } from '../contracts/customer.contract';
+import { createCompanySchema, customerListQuerySchema } from '../contracts/customer.contract';
 import { type AuditWriter, type TAuditActor } from '@shared/audit';
 import { collectPages } from '@shared/export/list-export';
 import { recordExport } from '@shared/export/record-export';
@@ -99,6 +99,18 @@ export type TCustomerPersonView = TCustomerPersonRow & {
 
 /** A create returns the credentials once (shown to staff, emailed to the customer). */
 export type TCustomerCreated = TCustomerPersonView & { credentials: TCustomerCredentials };
+
+/** The customer fields a lead list/detail shows (batch-resolved, BE-5). */
+export type TLeadCustomerRef = {
+	id: string;
+	code: string;
+	name: string;
+	customerType: string;
+	companyId: string | null;
+	companyName: string | null;
+	email: string | null;
+	phone: string | null;
+};
 
 const ref = (row: { id: string; code: string; name: string } | null | undefined): TCustomerRef | null =>
 	row ? { id: row.id, code: row.code, name: row.name } : null;
@@ -342,6 +354,84 @@ export class CustomerService {
 	}
 
 	/**
+	 * Customer labels for a lead page (BE-5): one query per table, not per row.
+	 */
+	async leadCustomerRefs(ids: string[]): Promise<Map<string, TLeadCustomerRef>> {
+		const unique = [...new Set(ids)];
+		if (unique.length === 0) return new Map();
+		const people = await this.people.findByIds(unique);
+		const companies = await this.companies.findByIds(
+			[...new Set(people.map((person) => person.companyId).filter((id): id is string => !!id))],
+		);
+		const accounts = await this.users.summaries(
+			people.map((person) => person.userId).filter((id): id is string => !!id),
+		);
+		const companyNames = new Map(companies.map((company) => [company.id, company.name]));
+		return new Map(
+			people.map((person) => [
+				person.id,
+				{
+					id: person.id,
+					code: person.code,
+					name: person.name,
+					customerType: person.customerType,
+					companyId: person.companyId,
+					companyName: person.companyId ? (companyNames.get(person.companyId) ?? null) : null,
+					email: person.userId ? (accounts.get(person.userId)?.email ?? null) : null,
+					phone: person.phone,
+				},
+			]),
+		);
+	}
+
+	/** Customer ids whose name, code, phone or account email matches `search`. */
+	async searchCustomerIds(search: string): Promise<string[]> {
+		const query = customerListQuerySchema.parse({ page: 1, limit: 100, status: 'active', search });
+		const page = await this.listCustomers({ ...query, page: 1, limit: 100 });
+		return page.data.map((person) => person.id);
+	}
+
+	/** The live person whose account email is exactly `email`, or `null`. */
+	async findCustomerByEmail(email: string): Promise<TCustomerPersonView | null> {
+		const ids = await this.users.findIdsByEmail(email, 10);
+		for (const userId of ids) {
+			const person = await this.people.findByUserId(userId);
+			if (person) return this.view(person);
+		}
+		return null;
+	}
+
+	/**
+	 * Website/WhatsApp capture (BE-5): an existing customer by email, or a new
+	 * one with a dormant account (no credentials email) and an optional company.
+	 */
+	async findOrCreateProspect(
+		input: { name: string; email: string; phone: string | null; companyName: string | null },
+		actorUserId: string | null,
+	): Promise<TCustomerPersonView> {
+		const existing = await this.findCustomerByEmail(input.email);
+		if (existing) return existing;
+		const created = await this.createCustomer(
+			{
+				code: undefined,
+				companyId: null,
+				newCompany: input.companyName
+					? { code: undefined, name: input.companyName.slice(0, 200), companyType: 'company' }
+					: null,
+				isOwner: true,
+				inviteLater: true,
+				name: input.name.slice(0, 200),
+				position: null,
+				email: input.email,
+				phone: input.phone,
+				notes: null,
+			},
+			actorUserId,
+		);
+		return created;
+	}
+
+	/**
 	 * Creates a customer person with their Better Auth account; an empty code
 	 * is generated (customer). `newCompany` creates the company too, with this
 	 * person as its owner. Returns the credentials once.
@@ -355,8 +445,8 @@ export class CustomerService {
 	 * @throws CustomerEmailTakenError When the email belongs to any account
 	 */
 	async createCustomer(
-		input: TCreateCustomerInput,
-		actorUserId: string,
+		input: Omit<TCreateCustomerInput, 'inviteLater'> & { inviteLater?: boolean },
+		actorUserId: string | null,
 		organizationId?: string | null,
 	): Promise<TCustomerCreated> {
 		if (input.companyId) await this.assertCompany(input.companyId);
@@ -368,8 +458,7 @@ export class CustomerService {
 			await this.assertCodeFree(input.newCompany.code);
 		}
 
-		const { user, credentials } = await this.accounts.provision({ name: input.name, email: input.email });
-		let inlineCompany: TCustomerCompanySelect | null = null;
+		const { user, credentials } = await this.accounts.provision({ name: input.name, email: input.email });		let inlineCompany: TCustomerCompanySelect | null = null;
 		let person: TCustomerSelect;
 		try {
 			// P7-5 (T-1): codes, company and person commit together, so a
@@ -434,7 +523,9 @@ export class CustomerService {
 			throw error;
 		}
 
-		await this.accounts.sendCredentials({ email: user.email, name: input.name, ...credentials });
+		if (!input.inviteLater) {
+			await this.accounts.sendCredentials({ email: user.email, name: input.name, ...credentials });
+		}
 		return { ...(await this.view(person)), credentials };
 	}
 
