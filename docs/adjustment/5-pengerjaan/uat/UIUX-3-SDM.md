@@ -100,3 +100,12 @@ Dikerjakan sebagai **U-16** di [rencana perbaikan UI/UX](../../4-rencana-kerja/r
 | D16 | **Isi dari pola: pilihan karyawan harus kotak pilihan yang bisa diketik** | `FillDialog` memakai `EmployeeSelect` biasa (satu karyawan atau "Semua karyawan aktif") | Sedang |
 | D17 | **Kolom "Nama shift" maksudnya apa?** | Isian `shiftLabel`: label bebas opsional, tampil kecil di bawah jam pada sel (contoh di DB dev: "Pagi"); tidak dipakai hitungan apa pun. Labelnya tidak menjelaskan diri dan tanpa contoh | Rendah |
 | D18 | **Dialog terlalu kecil** | `CellDialog` dan `FillDialog` memakai lebar bawaan `DialogContent`; pola mingguan tujuh baris di dialog sempit | Sedang |
+
+## Temuan uji manual Dafrin: Absensi (`/hr/attendance`, 06/12)
+
+Dikerjakan sebagai **U-17**. Keputusan Dafrin: RU-10 (a) dan RU-11 (a) untuk Jadwal kerja diterima; **tampilan Absensi sudah cukup**, sehingga S9 (tombol simpan di bawah, pencarian, karyawan lapangan di lembar harian) tidak dikerjakan sebagai perubahan tampilan.
+
+| No | Temuan Dafrin | Fakta di kode | Tingkat |
+|---|---|---|---|
+| D19 | **Filter karyawan perlu kotak pilihan yang bisa diketik** | Filter memakai dropdown biasa | Sedang |
+| D20 | **Apakah SDM perlu bisa mengisi absensi (termasuk Cuti)?** | Sumber absensi sekarang: check-in/out karyawan sendiri di portal (status Hadir, sumber `self`); isian SDM di lembar harian atau impor templat (keputusan M08 07/11); hari cuti yang disetujui terisi otomatis (sumber `leave`) dan terkunci. Pilihan status manual: Hadir, Izin, Sakit, **Cuti**, Alpa, Libur. Potongan gaji (B-39) membaca absensi → usulan RU-12 | - |

@@ -4471,3 +4471,8 @@ Branch `chore/erp-0263-remove-user-guide` dari `main`.
   `UIUX-3-SDM.md` D15–D18 dan tugas **U-16** (butuh rute backend hapus banyak).
 - Terbuka: RU-10 (usulan centang baris + hapus per rentang tanggal) dan RU-11
   (usulan tetap isian bebas, diberi label dan contoh).
+
+## 2026-12-06 - RU-10/RU-11 diterima; Absensi (U-17)
+
+- RU-10 (a) centang baris + hapus per rentang dan RU-11 (a) label shift dengan contoh diterima.
+- Absensi: tampilan dinilai cukup; hanya filter karyawan perlu kotak pilihan yang bisa diketik (U-17). Pertanyaan Dafrin apakah SDM perlu mengisi absensi termasuk Cuti dijawab dengan usulan RU-12: SDM tetap bisa mengisi sebagai koreksi/cadangan, tetapi status Cuti hanya lewat menu Cuti.

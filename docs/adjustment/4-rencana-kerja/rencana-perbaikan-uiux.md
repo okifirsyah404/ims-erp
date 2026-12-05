@@ -3,7 +3,7 @@
 Disusun 2026-12-05 dari [`UIUX-perbaikan.md`](../5-pengerjaan/uat/UIUX-perbaikan.md)
 (hasil sapuan [UIUX-1](../5-pengerjaan/uat/UIUX-1.md) dan
 [UIUX-2](../5-pengerjaan/uat/UIUX-2.md)). Status: **usulan**; RU-1 diputuskan (semua dikerjakan Dafrin, 05/12),
-RU-2 sampai RU-9 diputuskan (05–06/12); RU-10 dan RU-11 menunggu. **Belum ada kode: semua dicatat dulu, eksekusi menunggu instruksi Dafrin** (06/12).
+RU-2 sampai RU-11 diputuskan (05–06/12); RU-12 menunggu. **Belum ada kode: semua dicatat dulu, eksekusi menunggu instruksi Dafrin** (06/12).
 
 ## 0. Dasar yang sudah ada di kode (dipakai ulang, tidak dibuat baru)
 
@@ -406,6 +406,17 @@ shift dengan petunjuk; dialog lebih lebar. Ikuti AGENTS.md dan
 hr_seed; perbarui backlog/features/progress/catatan-progres.
 ```
 
+#### U-17 Absensi SDM (`/hr/attendance`) - K - Dafrin
+
+Dari uji manual Dafrin 06/12 ([UIUX-3 D19–D20](../5-pengerjaan/uat/UIUX-3-SDM.md)). **Tampilan sekarang dinilai cukup oleh Dafrin**; S9 (tombol simpan di bawah, pencarian) tidak dikerjakan kecuali filter karyawan.
+
+- **Seharusnya:**
+  1. **Filter karyawan memakai kotak pilihan yang bisa diketik** (tab Daftar dan Rekap bulanan; komponen sama dengan U-15).
+  2. Sesuai RU-12: status **Cuti tidak bisa dipilih manual** (hanya dari menu Cuti); pilihan manual Hadir, Izin, Sakit, Alpa, Libur; baris karyawan yang absen lewat check-in lokasi (lapangan/freelance) diberi tanda "check-in lokasi" agar tidak diisi dua kali.
+- **Berkas (rencana):** `apps/web-admin/src/components/hr/attendance-list.tsx`, `routes/_authed/hr/attendance/index.tsx`, kotak pilihan karyawan bersama; backend `app/human-resource/services/attendance.service.ts` (tolak status `leave` dari isian manual/impor bila RU-12 disetujui) + test; locale `hr`.
+- **Skema:** tidak.
+- **UAT (rencana):** cari karyawan dengan mengetik di filter; pilihan status tanpa Cuti; hari cuti yang disetujui tetap terkunci; impor dengan status Cuti ditolak dengan pesan jelas.
+
 #### U-13 Sapuan pelengkap (F) - K - Dafrin
 
 - Tombol yang belum tercakup, form portal karyawan dan portal pelanggan, dan
@@ -442,5 +453,6 @@ Fase 3 ±3 hari setelah istilah disetujui, Fase 4 mengikuti langkah 10.
 | RU-7 | Karyawan yang diarsipkan ditampilkan di mana? | **Diputuskan Dafrin 06/12:** filter "Diarsipkan" di daftar karyawan + tombol **Pulihkan**; konfirmasi sebelum mengarsipkan |
 | RU-8 | Tambah tugas SDM sebagai halaman baru atau dialog? | **Diputuskan Dafrin 06/12: (b) tetap dialog tetapi lebar dua kolom** (judul dan rincian besar di kiri, karyawan dengan kotak pilihan bisa dicari dan tenggat di kanan); tidak membuat rute `/new`, jadi sesuai aturan All User Interface |
 | RU-9 | Daftar tugas per karyawan ditampilkan di mana (web-admin)? | **Diputuskan Dafrin 06/12: (a) bagian "Tugas" di detail karyawan** (terbuka, terlambat, selesai) + tombol "Tambah tugas untuk karyawan ini"; karyawan sendiri tetap di portal ("Tugas saya") |
-| RU-10 | Hapus jadwal sekaligus memakai cara apa? | (a) Centang baris karyawan + tombol "Hapus jadwal" dengan rentang tanggal (bawaan minggu yang tampil). (b) Pilih sel satu per satu lalu hapus. Usulan: **(a)**, lebih cepat dan sejalan dengan "Isi dari pola" yang juga per rentang |
-| RU-11 | "Nama shift" dibuat seperti apa? | (a) Tetap isian bebas opsional, diganti "Label shift (opsional)" dengan contoh. (b) Daftar pilihan shift baku (Pagi/Siang/Malam) dari pengaturan. Usulan: **(a)** dulu; (b) bila nanti jam shift baku ingin dipilih sekali klik |
+| RU-10 | Hapus jadwal sekaligus memakai cara apa? | **Diputuskan Dafrin 06/12: (a)** centang baris karyawan + tombol "Hapus jadwal" dengan rentang tanggal (bawaan minggu yang tampil) |
+| RU-11 | "Nama shift" dibuat seperti apa? | **Diputuskan Dafrin 06/12: (a)** tetap isian bebas opsional, diganti "Label shift (opsional)" dengan contoh |
+| RU-12 | Apakah SDM perlu mengisi absensi (termasuk Cuti) secara manual? | Usulan: **SDM tetap bisa mengisi** sebagai koreksi dan cadangan (Sakit dengan surat dokter, Izin, Alpa, Libur, lupa check-in), karena potongan gaji B-39 membaca Alpa/Izin/Terlambat dari absensi dan tidak ada yang menandai Alpa sendiri; tetapi **status Cuti dihapus dari pilihan manual** (cuti hanya lewat menu Cuti supaya kuota tetap benar; hari cuti yang disetujui sudah terisi otomatis dan terkunci); karyawan lapangan/freelance yang absen lewat check-in lokasi ditandai di lembar harian agar tidak diisi dua kali |
