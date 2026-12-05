@@ -26,6 +26,19 @@ status moved.
   warehouse, install/remove component serials, project installation period;
   shared `Stepper`, import icon and item-picker rules; glossary Inventory
   terms.
+- Product detail planned as sections (detail, gallery, components,
+  materials, units) with paginated composition endpoints; Side Nav Products
+  becomes a group with Product list (`/products` moved to `/products/list`)
+  and Product categories (`/product-categories` moved to
+  `/products/categories`), web routes only. Final Inventory nav: Warehouses,
+  Products, Components, Materials (each list + categories, lists under
+  `/list`), Stock, Assets, Procurement; component and material categories
+  get their own tables and routes (DB-8-3, BE-9-3, WA-8-12, WA-8-13).
+- A warehouse holds units, not catalog items: BE-8-2 becomes unit lists
+  across catalog items (`/products/serials`, `/inventory/component-serials`),
+  material-only balances and a valuation that adds serial cost; the warehouse
+  detail (WA-7-2) and Stock (WA-8-7) show unit tables and material balances,
+  and the product and component catalog lists lose their warehouse filter.
 - `WA-`, `BE-` and `DB-` items regrouped by module/schema
   (`<P>-<n>-<m>`); old to new map in `docs/adjustment/spec/README.md`.
   History (this file, `backlog.md`, `features.md`, `catatan-progres.md`,

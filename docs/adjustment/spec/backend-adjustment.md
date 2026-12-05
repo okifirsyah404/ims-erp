@@ -51,11 +51,12 @@ owns go in `BE-1 General`.
 | BE-7-1 | [Task module](#be-7-1-task-module) | [DB-6-1](database-adjustment.md#db-6-1-task-schema) | [web-admin WA-3-1](web-admin-adjustment.md#wa-3-1-project-detail), [WA-6-1](web-admin-adjustment.md#wa-6-1-hr-tasks), [employee WE-3](web-employee-adjustment.md#we-3-task-api-move) | not started |
 | **BE-8** | **[Warehouse](#be-8-warehouse)** | | | |
 | BE-8-1 | [Warehouse update in one PUT](#be-8-1-warehouse-update-in-one-put) | — | [web-admin WA-7-2](web-admin-adjustment.md#wa-7-2-warehouse-detail) | not started |
-| BE-8-2 | [Warehouse goods value per item](#be-8-2-warehouse-goods-value-per-item) | — | [web-admin WA-7-2](web-admin-adjustment.md#wa-7-2-warehouse-detail) | not started |
+| BE-8-2 | [Warehouse units and goods value](#be-8-2-warehouse-units-and-goods-value) | [DB-8-1](database-adjustment.md#db-8-1-catalog-and-serial-tables-per-kind), BE-9-1 | [web-admin WA-7-2](web-admin-adjustment.md#wa-7-2-warehouse-detail), [WA-8-7](web-admin-adjustment.md#wa-8-7-stock) | not started |
 | BE-8-3 | [Remove warehouse organization links](#be-8-3-remove-warehouse-organization-links) | [DB-7-1](database-adjustment.md#db-7-1-remove-warehouse-organization-links) | [web-admin WA-7-2](web-admin-adjustment.md#wa-7-2-warehouse-detail) | not started |
 | **BE-9** | **[Inventory](#be-9-inventory)** | | | |
 | BE-9-1 | [Catalogs and serials per kind](#be-9-1-catalogs-and-serials-per-kind) | [DB-8-1](database-adjustment.md#db-8-1-catalog-and-serial-tables-per-kind) | [web-admin WA-5-2](web-admin-adjustment.md#wa-5-2-product-detail), [WA-5](web-admin-adjustment.md#wa-5-product), [WA-8](web-admin-adjustment.md#wa-8-inventory), [WA-9](web-admin-adjustment.md#wa-9-procurement), [WA-10](web-admin-adjustment.md#wa-10-sale), [All User Interface](web-admin-adjustment.md#all-user-interface) (item pickers) | not started |
 | BE-9-2 | [Material storage warehouse](#be-9-2-material-storage-warehouse) | [DB-8-2](database-adjustment.md#db-8-2-material-storage-warehouse), BE-9-1 | [web-admin WA-8-4](web-admin-adjustment.md#wa-8-4-materials), [WA-8-6](web-admin-adjustment.md#wa-8-6-material-edit) | not started |
+| BE-9-3 | [Component and material categories](#be-9-3-component-and-material-categories) | [DB-8-3](database-adjustment.md#db-8-3-component-and-material-category-tables), BE-9-1 | [web-admin Side Nav](web-admin-adjustment.md#side-nav), [WA-8-12](web-admin-adjustment.md#wa-8-12-component-categories), [WA-8-13](web-admin-adjustment.md#wa-8-13-material-categories), [WA-8-1](web-admin-adjustment.md#wa-8-1-components), [WA-8-4](web-admin-adjustment.md#wa-8-4-materials) | not started |
 | **BE-10** | **[Product](#be-10-product)** | | | |
 | BE-10-1 | [Install and remove component serials](#be-10-1-install-and-remove-component-serials) | [DB-9-1](database-adjustment.md#db-9-1-installed-component-history), BE-9-1 | [web-admin WA-5-2](web-admin-adjustment.md#wa-5-2-product-detail), [WA-8-2](web-admin-adjustment.md#wa-8-2-component-detail) | not started |
 
@@ -124,9 +125,14 @@ Adjustment:
 - The web-admin Side Nav changes (removed Reports page, API Keys moved to
   Integrations, admin settings grouped, HR grouping, warranty pages moved
   into the project detail, the inventory value total moved into the
-  warehouse detail) need no backend change. Only the licence move needs one
-  ([BE-3-4](#be-3-4-licence-contracts-belong-to-a-project)); the per-item value
-  on the warehouse detail cards is [BE-8-2](#be-8-2-warehouse-goods-value-per-item).
+  warehouse detail, the product, component and material lists moved under
+  `/list` and the product categories to `/products/categories`) need no
+  backend change: the catalog and `/product-categories` API routes stay.
+  Only the licence move needs one
+  ([BE-3-4](#be-3-4-licence-contracts-belong-to-a-project)), and the separate
+  component and material categories need
+  [BE-9-3](#be-9-3-component-and-material-categories); the units and value
+  on the warehouse detail are [BE-8-2](#be-8-2-warehouse-units-and-goods-value).
 
 What should you do:
 
@@ -1255,52 +1261,94 @@ What is possible blocker:
 | `PUT /warehouses/:id` with data and address in one transaction | `PATCH /warehouses/:id` plus `PUT`/`DELETE /warehouses/:id/address` | not started |
 | Old routes removed, web helper updated | old routes in use | not started |
 
-### BE-8-2 Warehouse goods value per item
+### BE-8-2 Warehouse units and goods value
 
-Depends on: —.
+Depends on: [BE-9-1](#be-9-1-catalogs-and-serials-per-kind) (serial
+tables), [DB-8-1](database-adjustment.md#db-8-1-catalog-and-serial-tables-per-kind).
+
+Decision: owner, 2026-12-05: a warehouse holds **units** (product and
+component serials) and **material quantities**; a product or component
+catalog item has no relation to a warehouse.
 
 Adjustment:
 
-- Each product, component and material card in the warehouse detail shows
-  its value in that warehouse
-  ([web-admin WA-7-2](web-admin-adjustment.md#wa-7-2-warehouse-detail)).
+- The warehouse detail and the Stock page list the units in a warehouse
+  (one row per serial) and the material balances, each with its value
+  ([web-admin WA-7-2](web-admin-adjustment.md#wa-7-2-warehouse-detail),
+  [WA-8-7](web-admin-adjustment.md#wa-8-7-stock)).
+- The warehouse value is the cost of its units in stock plus the value of
+  its material balances.
 
 What should you do:
 
-- `GET /products?warehouseId=` adds per row `averageCost` and `totalValue`
-  (IDR minor units, integers) next to `quantityOnHand`, from the same
-  moving-average balances as `GET /stock/valuation`: `totalValue` is the sum
-  of the product's balance values in that warehouse, `averageCost` is
-  `totalValue / quantityOnHand` rounded through `@ims-erp/common/money`.
-- Add one grouped method to `ExportedInventoryService` (for example
-  `valueByProducts(warehouseId, productIds)`) so the product repository
-  decorates the page in one query, like `availableByProducts`; the product
-  module never reads inventory tables.
-- Return both fields only when the caller holds `product:read_cost`;
-  otherwise they are `null`. Without `warehouseId` they are `null`.
-- Update the response schema, the OpenAPI description and the tests (with
-  and without `product:read_cost`).
+- **Unit lists across catalog items:**
+  - `GET /products/serials` (product module) and
+    `GET /inventory/component-serials` (inventory module), `okPaginated`.
+    Filters: `warehouseId`, `status` (default `in_stock`), `productId` /
+    `componentId`, `categoryId`, `binId`, `search` (serial number, item
+    name, SKU); sortable by serial number, item name, `acquiredOn`.
+  - Row: serial id and number, item id, name, SKU and cover, status,
+    warehouse id and name, bin, `acquiredOn`, `supplierWarrantyExpiresOn`
+    and `unitCost` (IDR minor units; `null` without `product:read_cost`).
+    Warehouse names come from the warehouse module contract, one grouped
+    call per page.
+  - Guard `stock:read`, scoped to the caller's warehouses like
+    `GET /stock` today (an app admin sees every warehouse, a person in
+    charge only theirs).
+  - Register `/products/serials` before `/products/:id` (static segment
+    first) and keep the per-item lists of
+    [BE-9-1](#be-9-1-catalogs-and-serials-per-kind) as they are.
+- **Material balances.** `GET /stock` returns material balances only
+  (after [DB-8-1](database-adjustment.md#db-8-1-catalog-and-serial-tables-per-kind)
+  `inventory.stocks` holds materials only), filterable by `warehouseId`,
+  and adds `averageCost` and `totalValue` per row for callers with
+  `product:read_cost` (otherwise `null`).
+- **Warehouse value.** `GET /stock/valuation` computes each warehouse's
+  `totalValue` as material balance values plus the sum of `unit_cost` of
+  the product and component serials `in_stock` in it, through
+  `ExportedProductService.serialValueByWarehouse(warehouseIds)` and the
+  inventory component-serial repository; split the response into
+  `productUnitsValue`, `componentUnitsValue` and `materialsValue`. Money
+  through `@ims-erp/common/money`.
+- **Warehouse counts.** `GET /warehouses/:id` returns `productUnits` and
+  `componentUnits` (serials `in_stock`) and `materials` (materials with a
+  quantity above 0), through the product and inventory exported contracts;
+  the warehouse module reads neither schema.
+- **No catalog per warehouse.** Drop `warehouseId` and per-warehouse
+  `quantityOnHand` from `GET /products` and `GET /inventory/components`;
+  their rows carry `serialsInStock` (all warehouses) only.
+- Update the OpenAPI schemas, re-run
+  `bun docs/architecture/gen-role-permission.ts`, and add tests (unit lists
+  with and without `product:read_cost`, warehouse scope for a person in
+  charge, valuation sums, counts).
 
 What shouln't you do:
 
-- Do not compute the value in the browser from a second request.
-- Do not change `GET /stock/valuation`; the warehouse total card still reads
-  it.
+- Do not add a warehouse filter, warehouse quantity or warehouse value to a
+  product or component catalog row.
+- Do not compute values in the browser or from a second request per row.
 - Do not return cost to a caller without `product:read_cost`.
+- Do not let the warehouse module read `product` or `inventory` tables;
+  use their exported contracts.
 
 What is possible blocker:
 
-- **Serial-tracked items.** Products and components have no stock balance
-  once [BE-9-1](#be-9-1-catalogs-and-serials-per-kind) lands; their value is
-  the sum of `unit_cost` of their serials in stock in the warehouse, and the
-  valuation must cover serials before the value shows "0".
+- **Serial cost.** `unit_cost` is set at goods receipt, Add serial and
+  create with a first serial; serials created by the data move need a cost
+  (seeders set it; nothing is deployed).
+- **Valuation shape.** The Finance inventory account and
+  `GET /stock/valuation` must agree after the change; compare them in the
+  tests.
 
 **Status check (working progress)** - update as work lands:
 
 | Item | Current state | Status |
 | --- | --- | --- |
-| `averageCost` / `totalValue` on `GET /products?warehouseId=` | `quantityOnHand` only | not started |
-| `product:read_cost` gate | not applicable | not started |
+| `GET /products/serials`, `GET /inventory/component-serials` | no cross-item serial list; `inventory.item_serials` per product | not started |
+| `GET /stock` material balances with value | balances for every item, no value | not started |
+| `GET /stock/valuation` includes serial cost | balances only | not started |
+| `GET /warehouses/:id` unit and material counts | product, component, material counts from balances | not started |
+| No `warehouseId` on product and component catalog lists | `GET /products?warehouseId=` returns `quantityOnHand` | not started |
 
 ### BE-8-3 Remove warehouse organization links
 
@@ -1384,9 +1432,11 @@ What should you do:
   - Components (inventory module): `/inventory/components` (catalog CRUD,
     images) and `/inventory/components/:id/serials`.
   - Materials (inventory module): `/inventory/materials` (catalog CRUD).
-  - Lists use `okPaginated`; the product, component and material catalog
-    lists return `quantityOnHand` (serials `in_stock`, or the material
-    quantity), filterable by warehouse. Nothing is deployed (ADR-0024 Q34):
+  - Lists use `okPaginated`; the product and component catalog lists
+    return `serialsInStock` (all warehouses, never per warehouse: a catalog
+    item has no warehouse), the material list returns its quantity,
+    filterable by warehouse. Units per warehouse are
+    [BE-8-2](#be-8-2-warehouse-units-and-goods-value). Nothing is deployed (ADR-0024 Q34):
     the old `productKind` filter and `/products` serving components and
     materials go without aliases.
   - **Serial list fields** (both serial lists): serial number, status,
@@ -1438,8 +1488,17 @@ What should you do:
   (`product | component | material`) and `itemId`, plus serial ids where a
   real item moves; responses return the catalog name, SKU and serial
   number.
-- **Composition.** `/products/:id/components` lists components and
-  materials (`itemType` + `itemId` + quantity).
+- **Composition.** Rows are `itemType` (`component | material`) + `itemId`
+  + quantity:
+  - `GET /products/:id/components` is paginated (`okPaginated`) with
+    `itemType`, `search` (name, SKU), `categoryId`, `brandId` and sorting,
+    and returns the catalog name, SKU, category, unit and, per row, serials
+    in stock (component) or quantity on hand (material);
+  - `POST /products/:id/components` adds one row (rejects an item already
+    listed), `PATCH /products/:id/components/:rowId` changes the quantity,
+    `DELETE` removes it (soft delete), all with `product:update`;
+  - `PUT /products/:id/components` (whole list) stays for the create
+    dialog.
 - **Opening import.** One import per catalog; product and component imports
   take one row per serial, the material import one row per quantity.
 - Update the OpenAPI schemas, `gen-role-permission.ts`, seeders and the
@@ -1540,6 +1599,74 @@ What is possible blocker:
 | Guard on every material stock write | stock can go into any warehouse | not started |
 | `storableIn` material filter | not present | not started |
 | Archive rejected while materials are limited to the warehouse | not present | not started |
+
+### BE-9-3 Component and material categories
+
+Depends on: [DB-8-3](database-adjustment.md#db-8-3-component-and-material-category-tables),
+[BE-9-1](#be-9-1-catalogs-and-serials-per-kind) (component and material
+routes).
+
+Decision: owner, 2026-12-05: products, components and materials each have
+their own category list.
+
+Adjustment:
+
+- Components and materials get their own category routes in the inventory
+  module; `/product-categories` serves product categories only
+  ([web-admin WA-8-12](web-admin-adjustment.md#wa-8-12-component-categories),
+  [WA-8-13](web-admin-adjustment.md#wa-8-13-material-categories)).
+
+What should you do:
+
+- Add `/inventory/component-categories` and
+  `/inventory/material-categories` to the inventory module, each with the
+  shape of `product-category.controller.ts`: `GET` (paginated
+  `okPaginated`, `page`, `limit`, `search` on name, `isActive`,
+  sorting), `POST`, `PATCH /:id`, `DELETE /:id` (soft delete). Guards are
+  the same as the product categories today: `product:read`,
+  `product:create`, `product:update`, `product:archive`.
+- Controller, service and repository per table in `app/inventory/`; zod
+  contracts in `contracts/`; errors in `errors/`
+  (`inventory.categoryNameTaken`, `inventory.categoryInUse`,
+  `inventory.categoryNotFound`, translated in `en` and `id`).
+- **Archive** is rejected while a live component (or material) uses the
+  category, like product categories today.
+- **Catalog writes.** `POST`/`PATCH /inventory/components` and
+  `/inventory/materials` validate `categoryId` against their own category
+  table (intra-module, no cross-module contract); the list `categoryId`
+  filters and the composition list `categoryId` filter
+  ([BE-9-1](#be-9-1-catalogs-and-serials-per-kind)) read the table of the
+  row's `itemType`.
+- `/product-categories` reads and writes `product.product_categories`
+  only; the product catalog validates against it as today.
+- Register the controllers in `index.ts`, mount them in `app/app.ts`,
+  update the OpenAPI schemas, re-run
+  `bun docs/architecture/gen-role-permission.ts`, and add tests (CRUD,
+  duplicate name, archive in use, permission denied, catalog write with a
+  category of the wrong kind).
+
+What shouln't you do:
+
+- Do not make the inventory module read `product.product_categories` or
+  the product module read the new tables.
+- Do not add a `kind` parameter to `/product-categories` or one shared
+  category route for every kind.
+- Do not add new permissions; categories follow the catalog grants.
+
+What is possible blocker:
+
+- **Website.** `/products/public/v1/catalog` categories come from
+  `product.product_categories`; components and materials are not on the
+  website, so nothing changes there. Verify the public category list
+  after the data move.
+
+**Status check (working progress)** - update as work lands:
+
+| Item | Current state | Status |
+| --- | --- | --- |
+| `/inventory/component-categories` CRUD | not present; `/product-categories` serves every kind | not started |
+| `/inventory/material-categories` CRUD | not present | not started |
+| Component and material writes validate their own categories | shared category list | not started |
 
 ## BE-10 Product
 
