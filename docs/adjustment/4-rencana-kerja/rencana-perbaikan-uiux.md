@@ -3,7 +3,7 @@
 Disusun 2026-12-05 dari [`UIUX-perbaikan.md`](../5-pengerjaan/uat/UIUX-perbaikan.md)
 (hasil sapuan [UIUX-1](../5-pengerjaan/uat/UIUX-1.md) dan
 [UIUX-2](../5-pengerjaan/uat/UIUX-2.md)). Status: **usulan**; RU-1 diputuskan (semua dikerjakan Dafrin, 05/12),
-RU-2 sampai RU-14 diputuskan (05–06/12); RU-15 dan RU-16 menunggu. **Belum ada kode: semua dicatat dulu, eksekusi menunggu instruksi Dafrin** (06/12).
+RU-2 sampai RU-16 diputuskan (05–06/12); RU-17 menunggu. **Belum ada kode: semua dicatat dulu, eksekusi menunggu instruksi Dafrin** (06/12).
 
 ## 0. Dasar yang sudah ada di kode (dipakai ulang, tidak dibuat baru)
 
@@ -516,6 +516,45 @@ Dari pertanyaan Dafrin 06/12 ([UIUX-3 D36–D39](../5-pengerjaan/uat/UIUX-3-SDM.
 - **Test:** perhitungan durasi dan pembulatan; urutan tarif (karyawan → perusahaan → rumus); upah lembur di penggajian sama dengan perkiraan.
 - **UAT (rencana):** catat lembur 17:00–19:30 → "2 jam 30 menit", perkiraan sesuai tarif; karyawan dengan tarif sendiri dipakai tarifnya; setujui → Hitung dari absensi → upah lembur di gaji sama.
 
+#### U-22 Laporan kerja SDM (`/hr/work-reports`) dirancang ulang - S - Dafrin
+
+Dari pengecekan 06/12 atas permintaan Dafrin ("tidak user friendly sama sekali"),
+[UIUX-3 D40–D48](../5-pengerjaan/uat/UIUX-3-SDM.md) dan S11. Laporan harian wajib
+untuk semua karyawan (LK-1), jadi semua karyawan tetap terdaftar; yang diubah
+cara menampilkannya.
+
+- **Seharusnya (daftar):**
+  1. **Ringkasan di atas:** jumlah karyawan lengkap / ada yang kosong / belum
+     mengisi sama sekali pada periode, bisa diklik sebagai filter.
+  2. **Satu pemilih periode** (Minggu ini, Minggu lalu, Bulan ini, rentang
+     sendiri) dipakai daftar dan rincian; tidak ada dua pengatur periode.
+  3. **Filter:** cari karyawan (U-18), penempatan (Kantor/Lapangan),
+     kelengkapan (Lengkap/Ada yang kosong/Belum sama sekali).
+  4. **Kolom:** Karyawan (+ penempatan), **Diisi x dari y hari** dengan bilah
+     kemajuan, **Terlambat** (mengganti istilah "Disusulkan"), **Kosong** (jumlah
+     hari sebagai lencana; tanggalnya di rincian, bukan deretan tanggal merah),
+     **Nilai** terakhir bila sudah dinilai, aksi **"Lihat laporan"** (ikon mata,
+     bukan ikon tautan keluar).
+  5. Urutan bawaan: yang paling banyak kosong di atas.
+- **Seharusnya (rincian, RU-17):** halaman `/hr/work-reports/$employeeId`:
+  kartu ringkasan (diisi, terlambat, jam kerja, hadir, cuti, lembur, tugas
+  selesai); **kalender atau daftar hari dengan lencana status** (Diisi,
+  Terlambat, Kosong, Belum lewat, Cuti/Libur) dan isi pekerjaan; ringkasan dan
+  rencana karyawan; **penilaian Pemilik dengan pilihan 1–5 berlabel** (radio
+  atau bintang, bukan dropdown "1–5") + komentar; tombol PDF berikon.
+- **Berkas (rencana):** `apps/web-admin/src/routes/_authed/hr/work-reports/index.tsx`
+  (daftar), `$employeeId.tsx` (baru, rincian; `$employeeId.print.tsx` tetap),
+  komponen `components/hr/work-report-*.tsx`, klien API HR; backend
+  `app/human-resource` (ringkasan kelengkapan, filter penempatan/kelengkapan,
+  jumlah hari kosong sebagai angka bila belum ada) + test; locale `hr`;
+  `routeTree.gen.ts`.
+- **Test:** ringkasan kelengkapan sesuai data; filter kelengkapan; urutan
+  "paling banyak kosong".
+- **UAT (rencana):** buka halaman → ringkasan dan tabel ringkas tanpa deretan
+  tanggal; klik "Belum sama sekali" → tersaring; Lihat laporan Fahri → halaman
+  rincian dengan status per hari; Pemilik memberi nilai dengan pilihan
+  berlabel; Kembali → filter tetap.
+
 #### U-13 Sapuan pelengkap (F) - K - Dafrin
 
 - Tombol yang belum tercakup, form portal karyawan dan portal pelanggan, dan
@@ -557,5 +596,6 @@ Fase 3 ±3 hari setelah istilah disetujui, Fase 4 mengikuti langkah 10.
 | RU-12 | Apakah SDM perlu mengisi absensi (termasuk Cuti) secara manual? | **Diputuskan Dafrin 06/12 (sesuai usulan): SDM tetap bisa mengisi** sebagai koreksi dan cadangan (Sakit dengan surat dokter, Izin, Alpa, Libur, lupa check-in), karena potongan gaji B-39 membaca Alpa/Izin/Terlambat dari absensi dan tidak ada yang menandai Alpa sendiri; tetapi **status Cuti dihapus dari pilihan manual** (cuti hanya lewat menu Cuti supaya kuota tetap benar; hari cuti yang disetujui sudah terisi otomatis dan terkunci); karyawan lapangan/freelance yang absen lewat check-in lokasi ditandai di lembar harian agar tidak diisi dua kali |
 | RU-13 | Aksi baris lebih dari 3 | **Diputuskan Dafrin 06/12: aturan umum maks. 4 ikon** (lebih dari 4 baru menu ⋮); dicatat sebagai pengecualian/perubahan aturan All User Interface di spec dan dikabarkan ke Oki |
 | RU-14 | Lampiran surat dokter untuk cuti Sakit? | **Diputuskan Dafrin 06/12: wajib, tidak ditunda.** Cuti **Sakit wajib melampirkan surat dokter** (foto/PDF) saat dicatat; jenis lain (Izin, Cuti khusus) lampiran opsional. Berkas lewat modul dokumen, tampil di detail cuti |
-| RU-15 | Lembur dihitung per menit atau per jam? | Sekarang jam desimal (mis. 1,5 jam). Usulan: **isian jam mulai–jam selesai**, durasi dihitung otomatis dalam jam dan menit, disimpan sebagai jam desimal; **pembulatan ke bawah per 30 menit** untuk upah (lembur 1 jam 20 menit dibayar 1 jam). Alternatif: tanpa pembulatan (per menit) |
-| RU-16 | Tarif lembur dinamis (50 rb / 100 rb per jam)? | Sudah dinamis untuk seluruh perusahaan (Pengaturan › Penggajian: tarif tetap per jam atau rumus PP 35/2021). Usulan: **tambah tarif per karyawan (opsional)** yang menimpa tarif perusahaan (mis. teknisi senior 100 rb, staf 50 rb); urutan: tarif karyawan → tarif perusahaan → rumus pemerintah. Perlu perubahan skema kecil (kolom tarif lembur pada data gaji karyawan) |
+| RU-15 | Lembur dihitung per menit atau per jam? | **Diputuskan Dafrin 06/12 (sesuai usulan):** **isian jam mulai–jam selesai**, durasi dihitung otomatis dalam jam dan menit, disimpan sebagai jam desimal; **pembulatan ke bawah per 30 menit** untuk upah (lembur 1 jam 20 menit dibayar 1 jam). Alternatif: tanpa pembulatan (per menit) |
+| RU-16 | Tarif lembur dinamis (50 rb / 100 rb per jam)? | Sudah dinamis untuk seluruh perusahaan (Pengaturan › Penggajian: tarif tetap per jam atau rumus PP 35/2021). **Diputuskan Dafrin 06/12 (sesuai usulan): tambah tarif per karyawan (opsional)** yang menimpa tarif perusahaan (mis. teknisi senior 100 rb, staf 50 rb); urutan: tarif karyawan → tarif perusahaan → rumus pemerintah. Perlu perubahan skema kecil (kolom tarif lembur pada data gaji karyawan) |
+| RU-17 | Rincian laporan kerja satu karyawan dibuka di mana? | Sekarang panel di bawah tabel 46 baris (tidak terlihat). Usulan: **halaman detail `/hr/work-reports/$employeeId`** (dibuka dari tabel, Kembali menjaga filter lewat penyimpanan daftar, bisa dibagikan); alternatif panel samping lebar |

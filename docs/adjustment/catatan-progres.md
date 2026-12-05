@@ -4498,3 +4498,14 @@ Branch `chore/erp-0263-remove-user-guide` dari `main`.
 
 - RU-13: aksi baris maks. 4 ikon (aturan umum, dikabarkan ke Oki). RU-14: surat dokter wajib untuk cuti Sakit, tidak ditunda; opsional untuk jenis lain.
 - Lembur: sekarang jam desimal per pengajuan; tarif sudah dinamis untuk seluruh perusahaan (tarif tetap per jam atau rumus PP 35/2021) di Pengaturan › Penggajian, belum per karyawan. Usulan RU-15 (jam mulai–selesai, durasi otomatis, pembulatan per 30 menit) dan RU-16 (tarif per karyawan opsional). Dicatat sebagai U-21 (UIUX-3 D36–D39).
+
+## 2026-12-06 - RU-15/RU-16 diterima; Laporan kerja (U-22)
+
+- RU-15 (jam mulai–selesai, pembulatan per 30 menit) dan RU-16 (tarif lembur
+  per karyawan opsional) diterima.
+- Laporan kerja dicek atas permintaan Dafrin: rincian laporan terbuka di bawah
+  tabel 46 baris dan tidak terlihat, ikon aksi berupa tautan keluar, deretan
+  tanggal merah di setiap baris, tanpa ringkasan/pencarian/filter, dua
+  pengatur periode, penilaian dropdown 1–5 tanpa label. Dirancang ulang
+  sebagai U-22 (UIUX-3 D40–D48); terbuka RU-17 (usulan rincian di halaman
+  `/hr/work-reports/$employeeId`).

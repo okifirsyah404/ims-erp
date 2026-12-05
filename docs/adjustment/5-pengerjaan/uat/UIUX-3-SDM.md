@@ -158,3 +158,23 @@ Dikerjakan sebagai **U-21**.
 | D37 | **Harga per jam (50 rb/100 rb) dinamis?** | Sudah dinamis untuk seluruh perusahaan di Pengaturan › Penggajian: saklar upah lembur (bawaan mati) + tarif tetap per jam, atau rumus PP 35/2021 bila tarif kosong. Belum ada tarif per karyawan → usulan RU-16 | - |
 | D38 | Perkiraan upah tidak terlihat saat mencatat/menyetujui lembur | Upah baru terlihat di penggajian setelah "Hitung dari absensi" | Sedang |
 | D39 | **Pilih karyawan perlu kotak pilihan bisa diketik** | `EmployeeSelect` biasa (U-18) | Sedang |
+
+**Keputusan Dafrin 06/12 untuk Lembur:** RU-15 (jam mulai–selesai, durasi otomatis, pembulatan per 30 menit) dan RU-16 (tarif per karyawan opsional) diterima.
+
+## Pengecekan: Laporan kerja (`/hr/work-reports`, 06/12)
+
+Diminta Dafrin ("tidak user friendly sama sekali"). Dicek dengan `hr_seed` dan
+`aqim_seed` (penilai). Dikerjakan sebagai **U-22**. Laporan harian wajib untuk
+semua karyawan (LK-1), jadi 46 karyawan memang terdaftar.
+
+| No | Temuan | Fakta di kode (`routes/_authed/hr/work-reports/index.tsx`) | Tingkat |
+|---|---|---|---|
+| D40 | **Rincian laporan terbuka di bawah tabel 46 baris**, tidak terlihat | Aksi baris memanggil `setSelected` dan merender panel `EmployeePeriod` di bawah tabel; pengguna tidak dibawa ke panel | Tinggi |
+| D41 | **Ikon aksi menyesatkan** | Ikon `ExternalLink` (tautan keluar) padahal tidak membuka halaman/tab baru | Sedang |
+| D42 | **Kolom "Hari tanpa laporan" berisi deretan tanggal merah** dua baris di setiap baris | Semua `missingDates` digabung jadi satu teks | Tinggi |
+| D43 | Tidak ada ringkasan, pencarian, atau filter | Pengguna harus membaca 46 baris untuk tahu siapa yang kurang | Tinggi |
+| D44 | **Dua pengatur periode berbeda** | Daftar memakai rentang Dari–Sampai; rincian memakai Mingguan/Bulanan + tanggal sendiri | Sedang |
+| D45 | Istilah "Disusulkan" dan angka tanpa konteks | Kolom Diisi/Disusulkan hanya angka (0, 1) tanpa "dari berapa hari" | Sedang |
+| D46 | Penilaian Pemilik memakai empat dropdown "1–5" | Tanpa label arti nilai (1 = kurang, 5 = sangat baik) | Sedang |
+| D47 | Tombol PDF hanya teks abu-abu | Tidak tampak sebagai tombol unduh | Rendah |
+| D48 | Urutan tidak membantu | Urut nama; yang paling banyak kosong tidak muncul di atas | Rendah |

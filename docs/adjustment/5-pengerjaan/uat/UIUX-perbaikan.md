@@ -150,3 +150,11 @@ Pencarian nama karyawan, aksi sebagai ikon tanpa titik tiga, Catat cuti dengan k
 ### H+6. Lembur (06/12)
 
 Jam mulai–selesai dengan durasi otomatis, perkiraan upah, tarif per karyawan opsional, kotak pilihan karyawan: [UIUX-3 D36–D39](UIUX-3-SDM.md), **U-21**, menunggu RU-15 dan RU-16. Cuti: RU-13 (maks. 4 ikon) dan RU-14 (surat dokter wajib untuk Sakit) diputuskan.
+
+### H+7. Laporan kerja (06/12)
+
+Dirancang ulang: ringkasan kelengkapan, satu pemilih periode, filter, kolom
+ringkas (Diisi x dari y, Terlambat, Kosong sebagai jumlah), rincian di halaman
+sendiri dengan status per hari dan penilaian berlabel:
+[UIUX-3 D40–D48](UIUX-3-SDM.md), **U-22**, menunggu RU-17. Lembur: RU-15 dan
+RU-16 diputuskan.
