@@ -112,3 +112,10 @@ Rincian: [UIUX-3-SDM.md](UIUX-3-SDM.md). Butir baru di luar daftar di atas:
 | H4 | Laporan kerja: jumlah hari tanpa laporan, bukan daftar tanggal merah | `/hr/work-reports` | masih terbuka (U-10) |
 
 Dikonfirmasi masih ada di `main`: batalkan cuti tanpa konfirmasi (A1), breadcrumb "Documents" (C1), tanda wajib dan tombol nonaktif di form SDM (B1, B2), tanggal dan uang dengan sen (C4, C5).
+
+### H+. Uji manual Dafrin, Data karyawan (06/12)
+
+Tujuh temuan (peran ganda dengan kotak centang, data diri, tombol Detail,
+tampilan arsip, ekspor galat 500, tata letak form Ubah, dialog Tambah
+rekening): [UIUX-3 D1–D7](UIUX-3-SDM.md), dikerjakan sebagai **U-14**
+([rencana](../../4-rencana-kerja/rencana-perbaikan-uiux.md)), menunggu RU-6 dan RU-7.

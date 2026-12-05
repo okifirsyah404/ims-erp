@@ -225,6 +225,79 @@ Pajak, Investor, Aset; bagian bersama web-admin: Dafrin).
   barang dan aset, nilai pembeda aturan posting. Seeder idempoten, dijalankan
   dua kali di database sementara.
 
+#### U-14 Halaman Karyawan (SDM): peran ganda, data diri, detail, arsip, ekspor, tata letak - S - Dafrin
+
+Dari uji manual Dafrin 06/12 ([UIUX-3 D1–D7](../5-pengerjaan/uat/UIUX-3-SDM.md))
+ditambah S2–S4 sapuan SDM. Dikerjakan lebih dulu dari U-7d karena berdiri
+sendiri.
+
+- **Seharusnya:**
+  1. **Peran ganda (D1, S2):** form Karyawan baru dan form Ubah memakai
+     kotak centang peran seperti dialog Ubah peran
+     (`components/admin/user-roles-dialog.tsx`), hanya peran yang boleh
+     diberikan pemanggil (`useGrantableOrgRoles`), **tanpa peran bawaan**
+     (wajib pilih minimal satu); di form Ubah, peran bisa diubah oleh yang
+     berhak mengubah anggota.
+  2. **Data diri (D4):** Jenis kelamin, Tempat lahir, Tanggal lahir, Status
+     pernikahan bisa diisi di form Ubah karyawan dan diubah sendiri oleh
+     pengguna di `/accounts` (kartu "Data diri"); di form tambah mengikuti
+     keputusan RU-6.
+  3. **Detail dari tabel (D3):** aksi baris "Detail" (ikon mata, tooltip)
+     ke halaman detail karyawan; nama karyawan juga bisa diklik.
+  4. **Arsip (D5):** sesuai keputusan RU-7 (usulan: filter "Diarsipkan" di
+     daftar karyawan + tombol Pulihkan, dengan konfirmasi sebelum arsip).
+  5. **Ekspor (D6):** galat 500 diperbaiki; berkas Excel berisi kolom yang
+     tampil dengan filter yang sedang aktif.
+  6. **Tata letak form Ubah (D2):** bagian Identitas, Data diri,
+     Kepegawaian, Penempatan, Pajak & BPJS disusun rapat tanpa ruang kosong;
+     teks bantuan dipendekkan; tombol Batal/Simpan di kanan bawah sesuai pola
+     form; breadcrumb memakai kode karyawan (bersama U-1).
+  7. **Dialog Tambah rekening (D7)** dilebarkan (`sm:max-w-lg` atau
+     sesuai isi).
+  8. Pola form baku U-7 (tanda `*`, tombol tidak nonaktif tanpa
+     penjelasan, label tombol "Undang & buat", pemilih tanggal aplikasi)
+     berlaku untuk form Karyawan baru dan Ubah (S3).
+- **Berkas (rencana):** `apps/web-admin/src/components/hr/employee-create-dialog.tsx`,
+  `employee-edit-form.tsx`, `employee-list.tsx`, `employee-salary-cards.tsx`,
+  `employee-account-card.tsx`, rute `routes/_authed/accounts.tsx` (+ kartu
+  data diri di `components/account/`), `lib/hr-api.ts`, `lib/account-api.ts`
+  bila perlu; backend: `app/human-resource` (kontrak dan service ubah
+  karyawan untuk data diri dan peran, ekspor, daftar arsip/pulihkan bila
+  RU-7 disetujui), `app/user` (ubah data diri sendiri, `/users/me`), lewat
+  kontrak antarmodul; locale `hr`, `account`.
+- **Skema/migrasi:** tidak, kecuali RU-6 memilih memindahkan data diri ke
+  data karyawan (`docs.dbml` dulu, Gate 1–2).
+- **Test:** service ubah karyawan menyimpan peran ganda dan menolak peran
+  yang tidak boleh diberikan; data diri tersimpan di akun login; ekspor
+  mengembalikan berkas; daftar arsip dan pulihkan (bila RU-7).
+- **UAT (rencana):**
+  1. `hr_seed`: Karyawan baru dengan dua peran (kotak centang), tanpa peran
+     bawaan → tersimpan dua peran.
+  2. Ubah karyawan yang punya login: isi data diri → tampil di detail.
+  3. `fahri_seed`/`bella_seed` di `/accounts`: ubah data diri sendiri.
+  4. Tabel: ikon Detail membuka halaman detail.
+  5. Arsipkan → konfirmasi → karyawan muncul di filter Diarsipkan → Pulihkan.
+  6. Ekspor → berkas terunduh sesuai filter.
+  7. Form Ubah tanpa ruang kosong besar, tombol di kanan bawah; dialog
+     Tambah rekening lebar.
+
+**Prompt AI (salin):**
+
+```text
+Kerjakan U-14 (halaman Karyawan SDM) dari
+docs/adjustment/4-rencana-kerja/rencana-perbaikan-uiux.md dan temuan
+docs/adjustment/5-pengerjaan/uat/UIUX-3-SDM.md (D1-D7, S2-S4), sesuai
+keputusan RU-6 dan RU-7. Ikuti AGENTS.md dan 5-pengerjaan/README.md.
+Peran ganda memakai pola components/admin/user-roles-dialog.tsx dan
+useGrantableOrgRoles (server tetap memeriksa peran yang boleh diberikan).
+Data diri tetap di akun login kecuali RU-6 memutuskan lain; lintas modul
+lewat kontrak (human-resource -> user), bukan repository modul lain.
+Cari dan perbaiki penyebab galat 500 GET /human-resources/employees/export.
+Form memakai komponen P7-6 (FormField, FormErrorSummary, FormDialog).
+Teks baru en + id. Tulis uat/U-14.md, uji di browser dengan hr_seed,
+fahri_seed, bella_seed; perbarui backlog/features/progress/catatan-progres.
+```
+
 #### U-13 Sapuan pelengkap (F) - K - Dafrin
 
 - Tombol yang belum tercakup, form portal karyawan dan portal pelanggan, dan
@@ -257,3 +330,5 @@ Fase 3 ±3 hari setelah istilah disetujui, Fase 4 mengikuti langkah 10.
 | RU-3 | Tombol Simpan tidak lagi dinonaktifkan saat kosong (pola U-7 butir 1) disepakati jadi aturan baku? | Ya, sesuai komponen P7-6 yang sudah ada |
 | RU-4 | Daftar istilah (U-9) dibuat sebagai bagian `GLOSSARY.md` atau dokumen sendiri di `docs/adjustment`? | Dokumen sendiri berbahasa Indonesia, ditautkan dari `GLOSSARY.md` |
 | RU-5 | Login (U-11): mockup dibuat di kanvas desain atau langsung prototipe halaman? | Prototipe halaman sederhana (lebih cepat dinilai) |
+| RU-6 | Data diri (jenis kelamin, tempat/tanggal lahir, status pernikahan) disimpan di mana? Sekarang di akun login, jadi karyawan tanpa login (freelance tanpa akun) tidak bisa punya data diri | (a) Tetap di akun login: diisi di form Ubah bila sudah punya login dan di `/accounts` oleh pemiliknya; form tambah tidak memuatnya. (b) Dipindah ke data karyawan (perubahan skema): bisa diisi sejak form tambah. Usulan: **(a)** dulu, karena tanpa skema |
+| RU-7 | Karyawan yang diarsipkan ditampilkan di mana? | Filter "Diarsipkan" di daftar karyawan + tombol **Pulihkan**, dengan konfirmasi sebelum mengarsipkan |

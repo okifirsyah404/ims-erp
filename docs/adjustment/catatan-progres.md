@@ -4413,3 +4413,16 @@ Branch `chore/erp-0263-remove-user-guide` dari `main`.
 - Terpenting: dasbor SDM kosong; form Karyawan baru berperan bawaan Manajer
   Operasional; batalkan cuti yang disetujui tanpa konfirmasi. Breadcrumb SDM
   sudah Indonesia setelah #287, grup Dokumen masih "Documents".
+
+## 2026-12-06 - Temuan Dafrin di Data karyawan (U-14)
+
+- Uji manual Dafrin di halaman Karyawan: peran harus bisa ganda (kotak
+  centang); form Ubah terlalu banyak ruang kosong; tabel perlu tombol Detail;
+  data diri (jenis kelamin, tempat/tanggal lahir, status pernikahan) tampil di
+  detail tetapi tidak ada di form tambah/ubah maupun `/accounts`; arsip tidak
+  punya tampilan; Ekspor tidak berfungsi (dicek: galat 500); dialog Tambah
+  rekening terlalu kecil.
+- Dicatat di `UIUX-3-SDM.md` (D1–D7) dan sebagai tugas **U-14** di
+  `rencana-perbaikan-uiux.md` dengan prompt AI. Keputusan terbuka: RU-6
+  (tempat simpan data diri; usulan tetap di akun login) dan RU-7 (arsip:
+  filter Diarsipkan + Pulihkan).

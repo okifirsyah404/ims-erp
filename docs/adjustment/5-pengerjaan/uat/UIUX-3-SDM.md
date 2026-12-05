@@ -58,3 +58,18 @@ akses, dicek di backend saat U-7d.
   memenuhi Laporan kerja.
 - Sisanya masuk pola umum UIUX-perbaikan (tanda `*`, tombol nonaktif, format
   tanggal/uang, istilah).
+
+## Temuan uji manual Dafrin: Data karyawan (06/12)
+
+Dicek di browser oleh Dafrin; fakta kode dicocokkan di `main` (`3e43e690`).
+Dikerjakan sebagai **U-14** di [rencana perbaikan UI/UX](../../4-rencana-kerja/rencana-perbaikan-uiux.md).
+
+| No | Temuan Dafrin | Fakta di kode | Tingkat |
+|---|---|---|---|
+| D1 | **Peran di form karyawan harus bisa lebih dari satu (kotak centang)** | Form Karyawan baru memakai satu dropdown "Peran organisasi" (`components/hr/employee-create-dialog.tsx`, `useGrantableOrgRoles`); di form Ubah, peran hanya tampil sebagai lencana. Pola kotak centang sudah ada di `components/admin/user-roles-dialog.tsx` (Ubah peran, P7-4) | Tinggi |
+| D2 | **Form Ubah karyawan: bagian Identitas terlalu banyak ruang kosong, tata letak perlu diperbarui** | `components/hr/employee-edit-form.tsx`: kartu Identitas setinggi kartu Kepegawaian tetapi isinya 5 isian (ruang kosong besar); teks bantuan panjang di Kepegawaian; tombol Simpan/Batal di kiri bawah di luar kartu; breadcrumb "… › 01a2318b-… › Edit" (UUID dan "Edit") | Sedang |
+| D3 | **Tabel karyawan perlu tombol Detail** | `components/hr/employee-list.tsx`: aksi baris hanya Ubah dan Arsipkan | Sedang |
+| D4 | **Data diri (Jenis kelamin, Tempat lahir, Tanggal lahir, Status pernikahan) tampil di detail tetapi tidak ada di form tambah, form ubah, maupun di halaman akun sendiri `/accounts`** | Data diri disimpan di **akun login** (`auth.users`), bukan di data karyawan (ERP-0034): kontrak HR `gender`/`maritalStatus` "kept on the login, only stored once the employee has one". Saat ini hanya diisi karyawan ketika mengklaim undangan (`components/form/claim-personal-fields.tsx`) dan ditampilkan di `components/hr/employee-account-card.tsx`. Form ubah sengaja tidak memuatnya; `/accounts` tidak punya kartu data diri | Tinggi |
+| D5 | **Tombol Arsipkan: karyawan yang diarsipkan tampil di mana?** | Arsipkan = hapus lunak (`DELETE /human-resources/employees/:id`, `lib/hr-api.ts`); setelah itu karyawan hilang dari daftar dan **tidak ada tampilan arsip maupun tombol pulihkan** | Sedang |
+| D6 | **Ekspor tidak berfungsi** | `GET /human-resources/employees/export` (dipanggil `ExportListButton` di `employee-list.tsx`) **dibalas galat 500** (dicoba 06/12 dengan `hr_seed`); penyebab dicari saat pengerjaan (kemungkinan terkait parameter urutan/daftar baru dari #287) | Tinggi |
+| D7 | **Dialog Tambah rekening di detail karyawan terlalu kecil** | `components/hr/employee-salary-cards.tsx`: `DialogContent` lebar bawaan | Rendah |
