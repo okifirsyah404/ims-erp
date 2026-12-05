@@ -3,7 +3,7 @@
 Disusun 2026-12-05 dari [`UIUX-perbaikan.md`](../5-pengerjaan/uat/UIUX-perbaikan.md)
 (hasil sapuan [UIUX-1](../5-pengerjaan/uat/UIUX-1.md) dan
 [UIUX-2](../5-pengerjaan/uat/UIUX-2.md)). Status: **usulan**; RU-1 diputuskan (semua dikerjakan Dafrin, 05/12),
-RU-2 sampai RU-12 diputuskan (05–06/12). **Belum ada kode: semua dicatat dulu, eksekusi menunggu instruksi Dafrin** (06/12).
+RU-2 sampai RU-12 diputuskan (05–06/12); RU-13 dan RU-14 menunggu. **Belum ada kode: semua dicatat dulu, eksekusi menunggu instruksi Dafrin** (06/12).
 
 ## 0. Dasar yang sudah ada di kode (dipakai ulang, tidak dibuat baru)
 
@@ -469,6 +469,36 @@ Bersinggungan dengan B-49 (lokasi proyek beberapa titik, radius per proyek).
   menampilkan kunjungan minggu ini; kolom Uang makan dan Catatan; filter Di
   luar radius.
 
+#### U-20 Cuti SDM (`/hr/leave`) - S - Dafrin
+
+Dari uji manual Dafrin 06/12 ([UIUX-3 D28–D35](../5-pengerjaan/uat/UIUX-3-SDM.md)) dan S5–S7.
+
+- **Seharusnya:**
+  1. **Pencarian nama/kode karyawan** di atas tabel (D28), dengan kotak
+     pilihan karyawan U-18 atau kotak cari biasa yang dikirim ke server.
+  2. **Aksi sebagai ikon** dengan tooltip, tanpa menu ⋮ (D29, RU-13): Setujui,
+     Tolak, Ubah, Batalkan.
+  3. **Catat cuti** (D30): dialog lebar (`sm:max-w-2xl`); karyawan dengan kotak
+     pilihan U-18; **jenis cuti sebagai radio button** berisi nama dan **sisa
+     kuota** ("Cuti tahunan · sisa 10 dari 12 hari", D31) setelah karyawan
+     dipilih; tanggal Dari–Sampai dengan pemilih tanggal aplikasi; **jumlah
+     hari kerja tampil langsung** dan **peringatan** bila melebihi sisa kuota
+     atau bertumpuk dengan cuti lain (D32); Alasan; tanda `*`; tombol
+     "Simpan" tidak dinonaktifkan (RU-3).
+  4. Kolom **Periode** dengan tanggal pendek (D33).
+  5. **Batalkan cuti yang disetujui**: konfirmasi + alasan (D34, sama dengan U-2).
+  6. Lampiran sesuai RU-14.
+- **Berkas (rencana):** `apps/web-admin/src/routes/_authed/hr/leave/index.tsx`
+  (dialog dipisah ke `components/hr/leave-dialog.tsx`), `components/hr/request-actions.tsx`
+  atau `components/data-table/row-actions` (RU-13), `lib/hr-records-api.ts`,
+  locale `hr`; backend `app/human-resource/services/leave.service.ts` bila
+  perlu rute pratinjau hari/bentrok (atau dihitung di web dengan aturan yang
+  sama) dan alasan pembatalan; RU-14 bila lampiran disetujui.
+- **UAT (rencana):** cari "ami" → baris Ami; aksi tampil sebagai empat ikon;
+  Catat cuti: pilih Bella dengan mengetik → radio menampilkan sisa kuota →
+  pilih 3 hari → "3 hari kerja"; tanggal bertumpuk → peringatan; batalkan cuti
+  disetujui → konfirmasi + alasan.
+
 #### U-13 Sapuan pelengkap (F) - K - Dafrin
 
 - Tombol yang belum tercakup, form portal karyawan dan portal pelanggan, dan
@@ -508,3 +538,5 @@ Fase 3 ±3 hari setelah istilah disetujui, Fase 4 mengikuti langkah 10.
 | RU-10 | Hapus jadwal sekaligus memakai cara apa? | **Diputuskan Dafrin 06/12: (a)** centang baris karyawan + tombol "Hapus jadwal" dengan rentang tanggal (bawaan minggu yang tampil) |
 | RU-11 | "Nama shift" dibuat seperti apa? | **Diputuskan Dafrin 06/12: (a)** tetap isian bebas opsional, diganti "Label shift (opsional)" dengan contoh |
 | RU-12 | Apakah SDM perlu mengisi absensi (termasuk Cuti) secara manual? | **Diputuskan Dafrin 06/12 (sesuai usulan): SDM tetap bisa mengisi** sebagai koreksi dan cadangan (Sakit dengan surat dokter, Izin, Alpa, Libur, lupa check-in), karena potongan gaji B-39 membaca Alpa/Izin/Terlambat dari absensi dan tidak ada yang menandai Alpa sendiri; tetapi **status Cuti dihapus dari pilihan manual** (cuti hanya lewat menu Cuti supaya kuota tetap benar; hari cuti yang disetujui sudah terisi otomatis dan terkunci); karyawan lapangan/freelance yang absen lewat check-in lokasi ditandai di lembar harian agar tidak diisi dua kali |
+| RU-13 | Aksi baris lebih dari 3: ditampilkan semua sebagai ikon (permintaan Dafrin untuk Cuti) padahal aturan All User Interface spec Oki memakai menu ⋮ di atas 3 aksi | Usulan: **aturan umum diubah jadi maks. 4 ikon** (lebih dari 4 baru ⋮) supaya Cuti/Lembur (Setujui, Tolak, Ubah, Batalkan) tampil sebagai ikon; dicatat di spec dan dikabarkan ke Oki |
+| RU-14 | Lampiran (surat dokter) untuk cuti Sakit/Izin? | Usulan: **opsional, menyusul**: satu berkas lampiran lewat modul dokumen; tidak wajib. Ditunda sampai SDM memintanya |

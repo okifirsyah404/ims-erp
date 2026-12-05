@@ -4488,3 +4488,8 @@ Branch `chore/erp-0263-remove-user-guide` dari `main`.
   diketik karena komponen bersamanya (`EmployeeSelect`) dropdown biasa;
   dicatat sebagai **U-18** (komponen bersama) dan **U-19** (halaman Kunjungan
   lokasi), `UIUX-3-SDM.md` D21–D27.
+
+## 2026-12-06 - U-18/U-19 disetujui; temuan Cuti (U-20)
+
+- Usulan U-18 (kotak pilihan karyawan bersama) dan U-19 (Kunjungan lokasi) disetujui Dafrin.
+- Cuti: tidak ada pencarian nama; aksi jangan titik tiga (tampilkan ikon); Catat cuti dengan kotak pilihan karyawan, jenis cuti radio button, dialog lebar. Usulan tambahan: sisa kuota di tiap radio, jumlah hari dan peringatan kuota/bentrok, kolom Periode, konfirmasi + alasan saat membatalkan cuti disetujui, lampiran (menyusul). Dicatat sebagai U-20 (UIUX-3 D28–D35). Terbuka: RU-13 (aturan ikon maks. 4, bersinggungan dengan spec Oki) dan RU-14 (lampiran).

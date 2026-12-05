@@ -130,3 +130,18 @@ ada 11 kunjungan 25/11–3/12 dari seeder.
 | D25 | Catatan check-in tidak tampil | Catatan dari karyawan (mis. "Pemasangan reader lantai 2") tidak ada di tabel | Rendah |
 | D26 | Teks "Masuk 00.58 · keluar belum" | Susunan janggal; usul "Masuk 00.58 · belum keluar" | Rendah |
 | D27 | Tidak ada filter status | Tidak bisa menyaring "Di luar radius" (atau "Belum ada titik lokasi" sesudah B-49) | Rendah |
+
+## Temuan uji manual Dafrin: Cuti (`/hr/leave`, 06/12)
+
+Keputusan Dafrin: usulan U-18 dan U-19 disetujui. Cuti dikerjakan sebagai **U-20**.
+
+| No | Temuan / usulan | Fakta di kode (`routes/_authed/hr/leave/index.tsx`) | Asal | Tingkat |
+|---|---|---|---|---|
+| D28 | **Tidak ada pencarian nama karyawan** | Filter hanya status dan bulan | Dafrin | Sedang |
+| D29 | **Aksi jangan titik tiga; tampilkan sebagai ikon** | Cuti "Menunggu" punya 4 aksi (Setujui, Tolak, Ubah, Batalkan); aturan All User Interface spec Oki (#287, `RowActions`) menampilkan maks. 3 ikon dan sisanya di menu ⋮ → keputusan RU-13 | Dafrin | Sedang |
+| D30 | **Catat cuti: pilih karyawan diubah, jenis cuti pakai radio button, dialog dilebarkan** | Karyawan `EmployeeSelect` biasa; jenis cuti dropdown dari 5 jenis (Cuti tahunan kuota 12, Cuti khusus, Sakit, Izin, Izin tanpa gaji); `DialogContent` lebar bawaan | Dafrin | Sedang |
+| D31 | Sisa kuota tampil di samping tiap jenis cuti | Sisa kuota sudah dihitung tetapi baru tampil setelah jenis dipilih | AI | Rendah |
+| D32 | Jumlah hari dan peringatan langsung di dialog | Hari dihitung server (Minggu tidak dihitung); usul tampil "2 hari kerja" dan peringatan bila melebihi sisa kuota atau bertumpuk dengan cuti lain karyawan yang sama | AI | Sedang |
+| D33 | Kolom "Dari" berisi rentang tanggal panjang | Usul kolom "Periode" dengan tanggal pendek ("4–5 Des 2026") | AI (S6) | Rendah |
+| D34 | Batalkan cuti yang disetujui tanpa konfirmasi | Sama dengan S5/A1: konfirmasi + alasan | AI (S5) | Tinggi |
+| D35 | Lampiran untuk cuti Sakit/Izin | Tidak ada isian lampiran (mis. surat dokter) → keputusan RU-14 | AI | Rendah |
