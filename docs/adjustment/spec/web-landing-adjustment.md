@@ -44,7 +44,7 @@ What should you do:
   already required and becomes the customer match key; `phone` already carries
   WhatsApp, so no separate WhatsApp field is added.
 - Make sure every `items[].productSlug` the website sends can be mapped by the
-  backend to a `product.products` row (website catalog slugs aligned with
+  backend to a `product.product_models` row (website catalog slugs aligned with
   `/products/public/v1/catalog`).
 - Keep sending attachments as multipart; the backend stores them through the
   document module instead of raw storage keys.
