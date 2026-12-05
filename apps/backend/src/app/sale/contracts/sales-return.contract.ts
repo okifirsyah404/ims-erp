@@ -79,12 +79,20 @@ export const salesReturnReceiveSchema = z.object({
 
 export const salesReturnCancelSchema = z.object({ reason: z.string().trim().min(1).max(1000).describe('Why the return is cancelled') });
 
+/** Server-side sort of the list endpoint (whitelisted columns, id tie-breaker). */
+const salesReturnSortSchema = z
+	.enum(['code', 'status', 'returnDate', 'createdAt'])
+	.default('createdAt');
+const salesReturnOrderSchema = z.enum(['asc', 'desc']).default('desc');
+
 export const salesReturnListQuerySchema = z.object({
 	page: z.coerce.number().int().min(1).default(1).describe('Page number, from 1'),
 	limit: z.coerce.number().int().min(1).max(100).default(20).describe('Rows per page, 1–100'),
 	search: z.string().trim().max(100).optional().describe('Matches return code, reason, delivery note code, order code or customer name'),
 	status: z.enum(RETURN_STATUSES).optional().describe('Only returns in this status'),
 	deliveryNoteId: z.uuid().optional().describe('Only returns of this delivery note'),
+	sort: salesReturnSortSchema.describe('Sort column'),
+	order: salesReturnOrderSchema.describe('Sort direction'),
 });
 
 /** `:id` of a sales return. */

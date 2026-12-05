@@ -2,6 +2,7 @@ import type {
 	TApiPaginatedResponse,
 	TApiResponse,
 	TPaginationMeta,
+	TPaginationResult,
 } from '@ims-erp/common';
 import { queryOptions } from '@tanstack/react-query';
 import { currentLanguage } from '@/i18n';
@@ -251,7 +252,7 @@ export type TAssetDetail = {
 } | null;
 
 type ListMeta = TPaginationMeta;
-type TPaginated<T> = { rows: T[]; pagination: TPaginationMeta };
+
 
 async function request<T>(
 	path: string,
@@ -293,9 +294,9 @@ async function sendData<T>(
 	return envelope.data as T;
 }
 
-async function getDataPaginated<T>(path: string): Promise<TPaginated<T>> {
+async function getDataPaginated<T>(path: string): Promise<TPaginationResult<T>> {
 	const envelope = (await request<T[]>(path)) as TApiPaginatedResponse<T>;
-	return { rows: envelope.data, pagination: envelope.pagination };
+	return { meta: envelope.pagination, data: envelope.data };
 }
 
 /* ------------------------------- items --------------------------------- */

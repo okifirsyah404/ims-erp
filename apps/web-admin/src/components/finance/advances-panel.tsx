@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { CellData, ColumnDef } from '@tanstack/react-table';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Plus, Trash2 } from 'lucide-react';
+import { Ban, Banknote, CircleCheck, Plus, Receipt, Send, Trash2, Undo2 } from 'lucide-react';
 
 import { Badge } from '@ims-erp/ui/components/badge';
 import { Button } from '@ims-erp/ui/components/button';
@@ -19,6 +20,9 @@ import { Field, FieldDescription } from '@ims-erp/ui/components/field';
 import { Input } from '@ims-erp/ui/components/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ims-erp/ui/components/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@ims-erp/ui/components/table';
+import { DataTable } from '@/components/data-table/data-table';
+import type { DataTableFeatures } from '@/components/data-table/data-table-features';
+import { RowActions } from '@/components/data-table/row-actions';
 import { EmptyState, ErrorState } from '@/components/empty-state';
 import { FieldLabel } from '@/components/form/field-label';
 import { MoneyInput } from '@/components/money-input';
@@ -132,12 +136,6 @@ export function AdvancesPanel() {
 		},
 		onError: (error: Error) => toast.error(error.message),
 	});
-	const button = (show: boolean, label: string, onClick: () => void, variant: 'outline' | 'ghost' = 'outline') =>
-		show ? (
-			<Button size='sm' variant={variant} disabled={act.isPending} onClick={onClick}>
-				{label}
-			</Button>
-		) : null;
 	/**
 	 * K1: approve one's own document only as the owner, after the confirmation.
 	 * M09-19 (BP-4): a settlement with lines over the travel limit is confirmed first.
@@ -155,10 +153,229 @@ export function AdvancesPanel() {
 			}
 			if (await selfApproval.confirmOwn(own, kind)) act.mutate({ kind, id, action: 'approve' });
 		})();
-	const ownNote = (show: boolean, key: 'finance:advances.recordedByYou' | 'finance:settlements.recordedByYou') =>
-		show ? <span className='text-muted-foreground text-xs'>{t(key)}</span> : null;
-	const advanceRows = advances.data?.rows ?? [];
-	const settlementRows = settlements.data?.rows ?? [];
+	const advanceRows = advances.data?.data ?? [];
+	const settlementRows = settlements.data?.data ?? [];
+
+	const advanceColumns = useMemo<ColumnDef<DataTableFeatures, TEmployeeAdvance, CellData>[]>(() => {
+		const actions = (row: TEmployeeAdvance) => {
+			const open = row.amount - row.settledAmount;
+			const employeeId = row.employeeId ?? '';
+			const own = !!me && row.requestedBy === me;
+			const mayApprove = can.approveAdvance && row.status === 'submitted' && !selfApproval.blocked(own);
+			return [
+				{
+					key: 'submit',
+					label: t('finance:advances.submit'),
+					icon: Send,
+					hidden: !(can.submitAdvance && row.status === 'draft'),
+					onSelect: () => act.mutate({ kind: 'advance', id: row.id, action: 'submit' }),
+				},
+				{
+					key: 'approve',
+					label: t('finance:advances.approve'),
+					icon: CircleCheck,
+					hidden: !mayApprove,
+					onSelect: () => approve('advance', row.id, own),
+				},
+				{
+					key: 'cancel',
+					label: t('finance:advances.cancel'),
+					icon: Ban,
+					destructive: true,
+					hidden: !(can.rejectAdvance && ['draft', 'submitted', 'approved'].includes(row.status)),
+					onSelect: () => act.mutate({ kind: 'advance', id: row.id, action: 'cancel' }),
+				},
+				{
+					key: 'disburse',
+					label: t('finance:advances.disburse'),
+					icon: Banknote,
+					hidden: !(can.pay && row.status === 'approved'),
+					onSelect: () =>
+						setPay({
+							employeeId,
+							payableType: 'employee_advance',
+							payableId: row.id,
+							amount: row.amount,
+							exact: true,
+							direction: 'out',
+							title: t('finance:advances.disburse'),
+						}),
+				},
+				{
+					key: 'settle',
+					label: t('finance:advances.settle'),
+					icon: Receipt,
+					hidden: !(can.createSettlement && row.status === 'disbursed'),
+					onSelect: () => setSettling(row),
+				},
+				{
+					key: 'return',
+					label: t('finance:advances.receiveReturn'),
+					icon: Undo2,
+					hidden: !(can.pay && row.status === 'disbursed' && open > 0),
+					onSelect: () =>
+						setPay({
+							employeeId,
+							payableType: 'employee_advance',
+							payableId: row.id,
+							amount: open,
+							exact: false,
+							direction: 'in',
+							title: t('finance:advances.receiveReturn'),
+						}),
+				},
+			];
+		};
+		return [
+			{ accessorKey: 'code', header: t('finance:common.code'), meta: { cellClassName: 'font-mono text-xs' } },
+			{
+				id: 'employee',
+				header: t('finance:advances.employee'),
+				cell: ({ row }) => employeeName.get(row.original.employeeId ?? '') ?? '—',
+			},
+			{ accessorKey: 'purpose', header: t('finance:advances.purpose'), meta: { cellClassName: 'max-w-56 truncate' } },
+			{
+				id: 'amount',
+				header: t('finance:common.amount'),
+				meta: { align: 'right', cellClassName: 'tabular-nums' },
+				cell: ({ row }) => money(row.original.amount),
+			},
+			{
+				id: 'settled',
+				header: t('finance:advances.settled'),
+				meta: { align: 'right', cellClassName: 'tabular-nums' },
+				cell: ({ row }) => money(row.original.settledAmount),
+			},
+			{
+				id: 'status',
+				header: t('finance:common.status'),
+				cell: ({ row }) => (
+					<div className='flex flex-wrap gap-1'>
+						<Badge variant='outline' title={t(advanceHint[row.original.status])}>
+							{t(`finance:advances.status.${row.original.status}`)}
+						</Badge>
+						{row.original.approvedBy && row.original.approvedBy === row.original.requestedBy ? (
+							<Badge variant='secondary' title={t('finance:advances.selfApprovedHint')}>
+								{t('finance:advances.selfApproved')}
+							</Badge>
+						) : null}
+					</div>
+				),
+			},
+			{
+				id: 'actions',
+				header: t('finance:common.actions'),
+				meta: { align: 'right' },
+				cell: ({ row }) => (
+					<RowActions label={t('finance:common.actions')} disabled={act.isPending} actions={actions(row.original)} />
+				),
+			},
+		];
+	}, [act, can, employeeName, me, selfApproval, t]);
+
+	const settlementColumns = useMemo<ColumnDef<DataTableFeatures, TExpenseSettlement, CellData>[]>(() => {
+		const actions = (row: TExpenseSettlement) => {
+			const own = !!me && row.submittedBy === me;
+			const selfBlocked = selfApproval.blocked(own);
+			const pending = row.status === 'submitted';
+			return [
+				{
+					key: 'detail',
+					label: t('finance:settlements.detail'),
+					icon: Receipt,
+					onSelect: () => setViewing(row),
+				},
+				{
+					key: 'submit',
+					label: t('finance:advances.submit'),
+					icon: Send,
+					hidden: !(can.submitSettlement && row.status === 'draft'),
+					onSelect: () => act.mutate({ kind: 'settlement', id: row.id, action: 'submit' }),
+				},
+				{
+					key: 'approve',
+					label: t('finance:advances.approve'),
+					icon: CircleCheck,
+					hidden: !(can.approveSettlement && pending && !selfBlocked),
+					onSelect: () => approve('settlement', row.id, own),
+				},
+				{
+					key: 'reject',
+					label: t('finance:settlements.reject'),
+					icon: Ban,
+					destructive: true,
+					hidden: !(can.rejectSettlement && pending && !selfBlocked),
+					onSelect: () => act.mutate({ kind: 'settlement', id: row.id, action: 'reject' }),
+				},
+				{
+					key: 'payOut',
+					label: t('finance:settlements.payOut'),
+					icon: Banknote,
+					hidden: !(can.pay && row.status === 'approved' && row.payableAmount > row.paidAmount),
+					onSelect: () =>
+						setPay({
+							employeeId: row.employeeId ?? '',
+							payableType: 'expense_settlement',
+							payableId: row.id,
+							amount: row.payableAmount - row.paidAmount,
+							exact: false,
+							direction: 'out',
+							title: t('finance:settlements.payOut'),
+						}),
+				},
+			];
+		};
+		return [
+			{ accessorKey: 'code', header: t('finance:common.code'), meta: { cellClassName: 'font-mono text-xs' } },
+			{
+				id: 'employee',
+				header: t('finance:advances.employee'),
+				cell: ({ row }) => employeeName.get(row.original.employeeId ?? '') ?? '—',
+			},
+			{
+				id: 'amount',
+				header: t('finance:common.amount'),
+				meta: { align: 'right', cellClassName: 'tabular-nums' },
+				cell: ({ row }) => money(row.original.totalAmount),
+			},
+			{
+				id: 'offset',
+				header: t('finance:settlements.offset'),
+				meta: { align: 'right', cellClassName: 'tabular-nums' },
+				cell: ({ row }) => money(row.original.advanceOffsetAmount),
+			},
+			{
+				id: 'payable',
+				header: t('finance:settlements.payable'),
+				meta: { align: 'right', cellClassName: 'tabular-nums' },
+				cell: ({ row }) => money(row.original.payableAmount),
+			},
+			{
+				id: 'status',
+				header: t('finance:common.status'),
+				cell: ({ row }) => (
+					<div className='flex flex-wrap gap-1'>
+						<Badge variant='outline' title={t(settlementHint[row.original.status])}>
+							{t(`finance:settlements.status.${row.original.status}`)}
+						</Badge>
+						{row.original.approvedBy && row.original.approvedBy === row.original.submittedBy ? (
+							<Badge variant='secondary' title={t('finance:advances.selfApprovedHint')}>
+								{t('finance:advances.selfApproved')}
+							</Badge>
+						) : null}
+					</div>
+				),
+			},
+			{
+				id: 'actions',
+				header: t('finance:common.actions'),
+				meta: { align: 'right' },
+				cell: ({ row }) => (
+					<RowActions label={t('finance:common.actions')} disabled={act.isPending} actions={actions(row.original)} />
+				),
+			},
+		];
+	}, [act, can, employeeName, me, selfApproval, t]);
 
 	if (!can.readAdvance && !can.readSettlement) return null;
 	return (
@@ -192,87 +409,12 @@ export function AdvancesPanel() {
 						}
 					/>
 				) : (
-				<Table>
-					<TableHeader>
-						<TableRow>
-							<TableHead>{t('finance:common.code')}</TableHead>
-							<TableHead>{t('finance:advances.employee')}</TableHead>
-							<TableHead>{t('finance:advances.purpose')}</TableHead>
-							<TableHead className='text-right'>{t('finance:common.amount')}</TableHead>
-							<TableHead className='text-right'>{t('finance:advances.settled')}</TableHead>
-							<TableHead>{t('finance:common.status')}</TableHead>
-							<TableHead />
-						</TableRow>
-					</TableHeader>
-					<TableBody>
-						{advanceRows.map((row) => {
-							const open = row.amount - row.settledAmount;
-							const employeeId = row.employeeId ?? '';
-							const own = !!me && row.requestedBy === me;
-							const selfApproved = !!row.approvedBy && row.approvedBy === row.requestedBy;
-							const mayApprove = can.approveAdvance && row.status === 'submitted';
-							return (
-								<TableRow key={row.id}>
-									<TableCell className='font-mono text-xs'>{row.code}</TableCell>
-									<TableCell>{employeeName.get(employeeId) ?? '—'}</TableCell>
-									<TableCell className='max-w-56 truncate'>{row.purpose}</TableCell>
-									<TableCell className='text-right tabular-nums'>{money(row.amount)}</TableCell>
-									<TableCell className='text-right tabular-nums'>{money(row.settledAmount)}</TableCell>
-									<TableCell>
-										<div className='flex flex-wrap gap-1'>
-											<Badge variant='outline' title={t(advanceHint[row.status])}>
-												{t(`finance:advances.status.${row.status}`)}
-											</Badge>
-											{selfApproved ? (
-												<Badge variant='secondary' title={t('finance:advances.selfApprovedHint')}>
-													{t('finance:advances.selfApproved')}
-												</Badge>
-											) : null}
-										</div>
-									</TableCell>
-									<TableCell>
-										<div className='flex flex-wrap items-center justify-end gap-1'>
-											{button(can.submitAdvance && row.status === 'draft', t('finance:advances.submit'), () =>
-												act.mutate({ kind: 'advance', id: row.id, action: 'submit' }),
-											)}
-											{button(mayApprove && !selfApproval.blocked(own), t('finance:advances.approve'), () => approve('advance', row.id, own))}
-											{ownNote(mayApprove && selfApproval.blocked(own), 'finance:advances.recordedByYou')}
-											{button(
-												can.rejectAdvance && ['draft', 'submitted', 'approved'].includes(row.status),
-												t('finance:advances.cancel'),
-												() => act.mutate({ kind: 'advance', id: row.id, action: 'cancel' }),
-												'ghost',
-											)}
-											{button(can.pay && row.status === 'approved', t('finance:advances.disburse'), () =>
-												setPay({
-													employeeId,
-													payableType: 'employee_advance',
-													payableId: row.id,
-													amount: row.amount,
-													exact: true,
-													direction: 'out',
-													title: t('finance:advances.disburse'),
-												}),
-											)}
-											{button(can.createSettlement && row.status === 'disbursed', t('finance:advances.settle'), () => setSettling(row))}
-											{button(can.pay && row.status === 'disbursed' && open > 0, t('finance:advances.receiveReturn'), () =>
-												setPay({
-													employeeId,
-													payableType: 'employee_advance',
-													payableId: row.id,
-													amount: open,
-													exact: false,
-													direction: 'in',
-													title: t('finance:advances.receiveReturn'),
-												}),
-											)}
-										</div>
-									</TableCell>
-								</TableRow>
-							);
-						})}
-					</TableBody>
-					</Table>
+					<DataTable
+						columns={advanceColumns}
+						data={advanceRows}
+						loading={advances.isPending}
+						getRowId={(row) => row.id}
+					/>
 				)}
 				</CardContent>
 			</Card>
@@ -287,80 +429,12 @@ export function AdvancesPanel() {
 				{settlements.isSuccess && settlementRows.length === 0 ? (
 					<EmptyState size='sm' title={t('finance:settlements.empty')} description={t('finance:settlements.emptyHint')} />
 				) : (
-				<Table>
-					<TableHeader>
-						<TableRow>
-							<TableHead>{t('finance:common.code')}</TableHead>
-							<TableHead>{t('finance:advances.employee')}</TableHead>
-							<TableHead className='text-right'>{t('finance:common.amount')}</TableHead>
-							<TableHead className='text-right' title={t('finance:settlements.offsetHint')}>
-								{t('finance:settlements.offset')}
-							</TableHead>
-							<TableHead className='text-right' title={t('finance:settlements.payableHint')}>
-								{t('finance:settlements.payable')}
-							</TableHead>
-							<TableHead>{t('finance:common.status')}</TableHead>
-							<TableHead />
-						</TableRow>
-					</TableHeader>
-					<TableBody>
-						{settlementRows.map((row: TExpenseSettlement) => {
-							const own = !!me && row.submittedBy === me;
-							const selfApproved = !!row.approvedBy && row.approvedBy === row.submittedBy;
-							const pending = row.status === 'submitted';
-							return (
-							<TableRow key={row.id}>
-								<TableCell className='font-mono text-xs'>{row.code}</TableCell>
-								<TableCell>{employeeName.get(row.employeeId ?? '') ?? '—'}</TableCell>
-								<TableCell className='text-right tabular-nums'>{money(row.totalAmount)}</TableCell>
-								<TableCell className='text-right tabular-nums'>{money(row.advanceOffsetAmount)}</TableCell>
-								<TableCell className='text-right tabular-nums'>{money(row.payableAmount)}</TableCell>
-								<TableCell>
-									<div className='flex flex-wrap gap-1'>
-										<Badge variant='outline' title={t(settlementHint[row.status])}>
-											{t(`finance:settlements.status.${row.status}`)}
-										</Badge>
-										{selfApproved ? (
-											<Badge variant='secondary' title={t('finance:advances.selfApprovedHint')}>
-												{t('finance:advances.selfApproved')}
-											</Badge>
-										) : null}
-									</div>
-								</TableCell>
-								<TableCell>
-									<div className='flex flex-wrap items-center justify-end gap-1'>
-										{button(true, t('finance:settlements.detail'), () => setViewing(row), 'ghost')}
-										{button(can.submitSettlement && row.status === 'draft', t('finance:advances.submit'), () =>
-											act.mutate({ kind: 'settlement', id: row.id, action: 'submit' }),
-										)}
-										{button(can.approveSettlement && pending && !selfApproval.blocked(own), t('finance:advances.approve'), () =>
-											approve('settlement', row.id, own),
-										)}
-										{button(
-											can.rejectSettlement && pending && !selfApproval.blocked(own),
-											t('finance:settlements.reject'),
-											() => act.mutate({ kind: 'settlement', id: row.id, action: 'reject' }),
-											'ghost',
-										)}
-										{ownNote((can.approveSettlement || can.rejectSettlement) && pending && selfApproval.blocked(own), 'finance:settlements.recordedByYou')}
-										{button(can.pay && row.status === 'approved' && row.payableAmount > row.paidAmount, t('finance:settlements.payOut'), () =>
-											setPay({
-												employeeId: row.employeeId ?? '',
-												payableType: 'expense_settlement',
-												payableId: row.id,
-												amount: row.payableAmount - row.paidAmount,
-												exact: false,
-												direction: 'out',
-												title: t('finance:settlements.payOut'),
-											}),
-										)}
-									</div>
-								</TableCell>
-							</TableRow>
-							);
-						})}
-					</TableBody>
-				</Table>
+					<DataTable
+						columns={settlementColumns}
+						data={settlementRows}
+						loading={settlements.isPending}
+						getRowId={(row) => row.id}
+					/>
 				)}
 				</CardContent>
 			</Card>

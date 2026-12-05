@@ -7,7 +7,11 @@ export type TSupplierBillFilters = { status?: string; supplierCompanyId?: string
 
 /** Page settings, tenant and filters of the supplier-bill listing. */
 export type TSupplierBillPaginationRequest = TPaginationRequest &
-	TSupplierBillFilters & { organizationId: string };
+	TSupplierBillFilters & {
+		organizationId: string;
+		sort?: 'code' | 'billDate' | 'dueDate' | 'grandTotal' | 'outstandingTotal' | 'status' | 'createdAt';
+		order?: 'asc' | 'desc';
+	};
 
 export interface ISupplierBillRepository {
 	insertSupplierBill(

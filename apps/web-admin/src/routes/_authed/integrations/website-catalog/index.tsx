@@ -286,7 +286,7 @@ function ListingDialog({
 										onValueChange={(value: string | null) => {
 											const next = value === 'none' || value == null ? '' : value;
 											setItemId(next);
-											const item = items.data?.rows.find((row) => row.id === next);
+											const item = items.data?.data.find((row) => row.id === next);
 											if (item && !slug) setSlug(slugify(item.name));
 										}}
 									>
@@ -295,7 +295,7 @@ function ListingDialog({
 										</SelectTrigger>
 										<SelectContent>
 											<SelectItem value='none'>—</SelectItem>
-											{(items.data?.rows ?? [])
+											{(items.data?.data ?? [])
 												.filter((item) => item.isActive)
 												.map((item) => (
 													<SelectItem key={item.id} value={item.id}>

@@ -273,7 +273,7 @@ export function CashBankPage() {
 			...base,
 			{
 				id: 'actions',
-				header: () => <span className='sr-only'>{t('finance:common.actions')}</span>,
+				header: t('finance:common.actions'),
 				meta: { align: 'right' },
 				cell: ({ row }) => (
 					<RowActions
@@ -394,7 +394,7 @@ export function CashBankPage() {
 				? [
 						{
 							id: 'actions',
-							header: () => <span className='sr-only'>{t('finance:common.actions')}</span>,
+							header: t('finance:common.actions'),
 							meta: { align: 'right' },
 							cell: ({ row }) => {
 								const movement = row.original;
@@ -558,19 +558,18 @@ export function CashBankPage() {
 				<CardContent>
 					{isError ? (
 						<ErrorState error={error} />
-					) : !isPending && (movements?.rows.length ?? 0) === 0 ? (
+					) : !isPending && (movements?.data.length ?? 0) === 0 ? (
 						<EmptyState icon={Landmark} title={t('finance:cashBank.movementsEmpty')} />
 					) : (
 						<>
 							<DataTable
 								columns={movementColumns}
-								data={movements?.rows ?? []}
+								data={movements?.data ?? []}
 								loading={isPending}
 								getRowId={(row) => row.id}
 							/>
 							<PaginationControls
-								page={page}
-								totalPages={movements?.pagination.totalPages ?? 1}
+								meta={movements?.meta}
 								onPageChange={setPage}
 							/>
 						</>

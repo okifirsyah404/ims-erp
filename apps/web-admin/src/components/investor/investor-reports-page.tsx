@@ -134,7 +134,7 @@ export function InvestorReportsPage() {
 			},
 			{
 				id: 'actions',
-				header: () => <span className='sr-only'>{t('finance:common.actions')}</span>,
+				header: t('finance:common.actions'),
 				meta: { align: 'right' },
 				cell: ({ row }) => {
 					const report = row.original;
@@ -190,7 +190,7 @@ export function InvestorReportsPage() {
 	);
 
 	if (!canRead) return <EmptyState icon={FileBarChart} title={t('finance:investor.reports.title')} bordered />;
-	const rows = data?.rows ?? [];
+	const rows = data?.data ?? [];
 
 	return (
 		<div className='space-y-4'>
@@ -214,7 +214,7 @@ export function InvestorReportsPage() {
 				) : (
 					<DataTable columns={columns} data={rows} loading={isPending} getRowId={(row) => row.id} />
 				)}
-				<PaginationControls page={page} totalPages={data?.pagination.totalPages ?? 1} onPageChange={setPage} />
+				<PaginationControls meta={data?.meta} onPageChange={setPage} />
 			</DataTableCard>
 			{dialog ? <ReportDialog report={dialog.report} onClose={() => setDialog(null)} /> : null}
 		</div>

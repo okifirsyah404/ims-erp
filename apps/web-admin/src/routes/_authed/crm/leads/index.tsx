@@ -10,7 +10,8 @@ import { Field, FieldLabel } from '@ims-erp/ui/components/field';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@ims-erp/ui/components/input-group';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ims-erp/ui/components/select';
 import type { CellData, ColumnDef } from '@tanstack/react-table';
-import { Search } from 'lucide-react';
+import { Plus, Search } from 'lucide-react';
+import { ServerSortHeader, type TServerSort } from '@/components/data-table/server-sort-header';
 import { DataTable } from '@/components/data-table/data-table';
 import { DataTableCard } from '@/components/data-table/data-table-card';
 import type { DataTableFeatures } from '@/components/data-table/data-table-features';
@@ -34,6 +35,9 @@ import { usePermission } from '@/lib/use-permission';
 
 const PAGE_SIZE = 20;
 
+/** Server-side sort keys the lead list whitelists (BE-1). */
+type TLeadSort = 'name' | 'companyName' | 'source' | 'estimatedValue' | 'nextFollowUpAt' | 'status' | 'createdAt';
+
 /** `/crm/leads` — the lead pipeline visible to the caller (ADR-0011 step 3b). */
 export const Route = createFileRoute('/_authed/crm/leads/')({
 	component: LeadListPage,
@@ -46,6 +50,7 @@ function LeadListPage() {
 	const canCreate = usePermission('lead.create');
 	const canManage = usePermission('lead.assign');
 	const [page, setPage] = useState(1);
+	const [sort, setSort] = useState<TServerSort<TLeadSort>>({ key: 'createdAt', order: 'desc' });
 	const [search, setSearch] = useState('');
 	const [status, setStatus] = useState<TLeadStatus | ''>('');
 	const [source, setSource] = useState<TLeadSource | ''>('');
@@ -63,18 +68,24 @@ function LeadListPage() {
 			source: source || undefined,
 			assigned: assigned || undefined,
 			followUpDue,
+			sort: sort.key,
+			order: sort.order,
 		}),
 	);
 	const reset = <T,>(set: (value: T) => void) => (value: T) => {
 		set(value);
 		setPage(1);
 	};
+	const onSort = reset(setSort);
+	const sortHeader = (title: string, key: TLeadSort) => () => (
+		<ServerSortHeader title={title} sortKey={key} sort={sort} onSortChange={onSort} />
+	);
 
 	const columns = useMemo<ColumnDef<DataTableFeatures, TLead, CellData>[]>(
 		() => [
 			{
 				id: 'name',
-				header: t('crm:lead.name'),
+				header: sortHeader(t('crm:lead.name'), 'name'),
 				cell: ({ row }) => (
 					<>
 						<Link
@@ -92,12 +103,12 @@ function LeadListPage() {
 			},
 			{
 				id: 'source',
-				header: t('crm:lead.source'),
+				header: sortHeader(t('crm:lead.source'), 'source'),
 				cell: ({ row }) => t(`crm:leadSource.${row.original.source}`),
 			},
 			{
 				id: 'status',
-				header: t('crm:lead.status'),
+				header: sortHeader(t('crm:lead.status'), 'status'),
 				cell: ({ row }) => (
 					<Badge variant={LEAD_STATUS_VARIANT[row.original.status]}>
 						{t(`crm:leadStatus.${row.original.status}`)}
@@ -112,12 +123,12 @@ function LeadListPage() {
 			},
 			{
 				id: 'nextFollowUpAt',
-				header: t('crm:lead.nextFollowUpAt'),
+				header: sortHeader(t('crm:lead.nextFollowUpAt'), 'nextFollowUpAt'),
 				meta: { cellClassName: 'text-muted-foreground' },
 				cell: ({ row }) => formatDateTime(row.original.nextFollowUpAt, i18n.language),
 			},
 		],
-		[t, i18n.language],
+		[t, i18n.language, sort],
 	);
 
 	/** Failures reach the dialog, which shows them per field (P7-6). */
@@ -135,7 +146,12 @@ function LeadListPage() {
 					<h1 className='text-2xl font-bold'>{t('crm:leads.title')}</h1>
 					<p className='text-sm text-muted-foreground'>{t('crm:leads.description')}</p>
 				</div>
-				{canCreate && <Button onClick={() => setCreating(true)}>{t('crm:leads.new')}</Button>}
+				{canCreate && (
+					<Button onClick={() => setCreating(true)}>
+						<Plus data-icon='inline-start' />
+						{t('crm:leads.new')}
+					</Button>
+				)}
 			</div>
 
 			<div className='flex flex-wrap items-center gap-2'>
@@ -213,15 +229,14 @@ function LeadListPage() {
 			<DataTableCard>
 				{isError ? (
 					<ErrorState error={error} />
-				) : !isPending && data.rows.length === 0 ? (
+				) : !isPending && data.data.length === 0 ? (
 					<EmptyState title={filtered ? t('crm:leads.noResults') : t('crm:leads.empty')} />
 				) : (
 					<>
-						<DataTable columns={columns} data={data?.rows ?? []} getRowId={(row) => row.id} loading={isPending} />
-						{data && data.pagination.totalPages > 1 && (
+						<DataTable columns={columns} data={data?.data ?? []} getRowId={(row) => row.id} loading={isPending} />
+						{data && data.meta.totalPages > 1 && (
 							<PaginationControls
-								page={data.pagination.page}
-								totalPages={data.pagination.totalPages}
+								meta={data.meta}
 								onPageChange={setPage}
 							/>
 						)}

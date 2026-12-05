@@ -3,7 +3,7 @@ import { createFileRoute, Link } from '@tanstack/react-router';
 import type { CellData, ColumnDef } from '@tanstack/react-table';
 import { useDeferredValue, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FileText } from 'lucide-react';
+import { FileText, Plus } from 'lucide-react';
 
 import { Badge } from '@ims-erp/ui/components/badge';
 import { Button } from '@ims-erp/ui/components/button';
@@ -25,8 +25,13 @@ import {
 	type TPurchaseRequestStatus,
 } from '@/lib/procurement-api';
 import { usePermission } from '@/lib/use-permission';
+import { PurchaseRequestCreateDialog } from '@/components/procurement/purchase-request-form';
+import { ServerSortHeader, type TServerSort } from '@/components/data-table/server-sort-header';
 
 const PAGE_SIZE = 20;
+
+/** Server-side sort keys the purchase-request list whitelists (BE-1). */
+type TPurchaseRequestSort = 'code' | 'status' | 'requestDate' | 'neededBy' | 'createdAt';
 
 /** `/procurement/purchase-requests` — purchase requests, company-wide (M05). */
 export const Route = createFileRoute('/_authed/procurement/purchase-requests/')({
@@ -36,20 +41,37 @@ export const Route = createFileRoute('/_authed/procurement/purchase-requests/')(
 function PurchaseRequestListPage() {
 	const { t, i18n } = useTranslation(['procurement', 'common']);
 	const canCreate = usePermission('purchase_request.create');
+	const [createOpen, setCreateOpen] = useState(false);
 	const [page, setPage] = useState(1);
+	const [sort, setSort] = useState<TServerSort<TPurchaseRequestSort>>({ key: 'createdAt', order: 'desc' });
 	const [search, setSearch] = useState('');
 	const [status, setStatus] = useState<TPurchaseRequestStatus | ''>('');
 	const [mine, setMine] = useState(false);
 	const deferredSearch = useDeferredValue(search.trim());
+	const onSort = (next: TServerSort<TPurchaseRequestSort>) => {
+		setSort(next);
+		setPage(1);
+	};
+	const sortHeader = (title: string, key: TPurchaseRequestSort) => () => (
+		<ServerSortHeader title={title} sortKey={key} sort={sort} onSortChange={onSort} />
+	);
 	const { data, isPending, isError, error } = useQuery(
-		purchaseRequestsQueryOptions({ page, limit: PAGE_SIZE, search: deferredSearch || undefined, status: status || undefined, mine }),
+		purchaseRequestsQueryOptions({
+			page,
+			limit: PAGE_SIZE,
+			search: deferredSearch || undefined,
+			status: status || undefined,
+			mine,
+			sort: sort.key,
+			order: sort.order,
+		}),
 	);
 
 	const columns = useMemo<ColumnDef<DataTableFeatures, TPurchaseRequest, CellData>[]>(
 		() => [
 			{
 				id: 'code',
-				header: t('procurement:pr.code'),
+				header: sortHeader(t('procurement:pr.code'), 'code'),
 				cell: ({ row }) => (
 					<>
 						<Link
@@ -70,13 +92,13 @@ function PurchaseRequestListPage() {
 			},
 			{
 				id: 'neededBy',
-				header: t('procurement:pr.neededBy'),
+				header: sortHeader(t('procurement:pr.neededBy'), 'neededBy'),
 				meta: { cellClassName: 'text-muted-foreground' },
 				cell: ({ row }) => formatBusinessDate(row.original.neededBy, i18n.language),
 			},
 			{
 				id: 'status',
-				header: t('procurement:po.status'),
+				header: sortHeader(t('procurement:po.status'), 'status'),
 				cell: ({ row }) => (
 					<Badge variant={PR_STATUS_VARIANT[row.original.status]}>
 						{t(`procurement:prStatus.${row.original.status}`)}
@@ -90,7 +112,7 @@ function PurchaseRequestListPage() {
 				cell: ({ row }) => formatIdr(row.original.estimatedTotal),
 			},
 		],
-		[t, i18n.language],
+		[t, i18n.language, sort],
 	);
 
 	return (
@@ -101,7 +123,8 @@ function PurchaseRequestListPage() {
 					<p className='text-sm text-muted-foreground'>{t('procurement:prs.description')}</p>
 				</div>
 				{canCreate && (
-					<Button render={<Link to='/procurement/purchase-requests/new' />} nativeButton={false}>
+					<Button onClick={() => setCreateOpen(true)}>
+						<Plus data-icon='inline-start' />
 						{t('procurement:prs.new')}
 					</Button>
 				)}
@@ -152,22 +175,23 @@ function PurchaseRequestListPage() {
 			<DataTableCard>
 				{isError ? (
 					<ErrorState error={error} />
-				) : !isPending && data.rows.length === 0 ? (
+				) : !isPending && data.data.length === 0 ? (
 					<EmptyState icon={FileText} title={t('procurement:prs.empty')} />
 				) : (
 					<>
 						<DataTable
 							columns={columns}
-							data={data?.rows ?? []}
+							data={data?.data ?? []}
 							getRowId={(row) => row.id}
 							loading={isPending}
 						/>
-						{data && data.pagination.totalPages > 1 && (
-							<PaginationControls page={data.pagination.page} totalPages={data.pagination.totalPages} onPageChange={setPage} />
+						{data && data.meta.totalPages > 1 && (
+							<PaginationControls meta={data.meta} onPageChange={setPage} />
 						)}
 					</>
 				)}
 			</DataTableCard>
+			<PurchaseRequestCreateDialog open={createOpen} onOpenChange={setCreateOpen} />
 		</div>
 	);
 }

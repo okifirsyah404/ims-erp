@@ -159,11 +159,11 @@ export function ReceivableAdjustmentsCard({
 						</div>
 					</div>
 				) : null}
-				{(memos?.rows.length ?? 0) === 0 ? (
+				{(memos?.data.length ?? 0) === 0 ? (
 					<p className='text-muted-foreground'>{t('finance:adjustments.noCreditMemos')}</p>
 				) : (
 					<div className='space-y-2'>
-						{memos?.rows.map((memo) => (
+						{memos?.data.map((memo) => (
 							<div key={memo.id} className='flex flex-wrap items-center justify-between gap-2 border-b pb-2 last:border-0'>
 								<div>
 									<span className='font-mono text-xs'>{memo.code}</span> · {money(memo.amount)} · {memo.reason}

@@ -63,6 +63,12 @@ export const keyBodySchema = z.object({
 
 export const reasonSchema = z.object({ reason: z.string().trim().min(1).max(1000) });
 
+/** Server-side sort of the contract list (whitelisted columns, id tie-breaker). */
+const contractSortSchema = z
+	.enum(['code', 'status', 'startDate', 'endDate', 'contractValue', 'createdAt'])
+	.default('createdAt');
+const contractOrderSchema = z.enum(['asc', 'desc']).default('desc');
+
 export const contractListQuerySchema = z.object({
 	page: z.coerce.number().int().min(1).default(1),
 	limit: z.coerce.number().int().min(1).max(100).default(20),
@@ -71,6 +77,8 @@ export const contractListQuerySchema = z.object({
 	customerId: z.uuid().optional(),
 	/** Only active contracts ending within this many days (ended ones included). */
 	dueWithinDays: z.coerce.number().int().min(0).max(366).optional(),
+	sort: contractSortSchema,
+	order: contractOrderSchema,
 });
 
 export const idParamSchema = z.object({ id: z.uuid() });

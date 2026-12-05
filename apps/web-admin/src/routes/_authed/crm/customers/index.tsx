@@ -8,7 +8,7 @@ import { Button } from '@ims-erp/ui/components/button';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@ims-erp/ui/components/input-group';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ims-erp/ui/components/select';
 import type { CellData, ColumnDef } from '@tanstack/react-table';
-import { Search } from 'lucide-react';
+import { Plus, Search } from 'lucide-react';
 import { DataTable } from '@/components/data-table/data-table';
 import { DataTableCard } from '@/components/data-table/data-table-card';
 import type { DataTableFeatures } from '@/components/data-table/data-table-features';
@@ -267,7 +267,7 @@ function CustomerListPage() {
 		}
 	}
 
-	const pagination = active.data?.pagination;
+	const pagination = active.data?.meta;
 
 	return (
 		<div className='flex flex-col gap-6'>
@@ -296,6 +296,7 @@ function CustomerListPage() {
 					)}
 					{canCreate && (
 						<Button onClick={() => setCreating(true)}>
+							<Plus data-icon='inline-start' />
 							{tab === 'companies' ? t('crm:customers.newCompany') : t('crm:customers.new')}
 						</Button>
 					)}
@@ -410,21 +411,21 @@ function CustomerListPage() {
 			<DataTableCard>
 				{active.isError ? (
 					<ErrorState error={active.error} />
-				) : !active.isPending && (active.data?.rows.length ?? 0) === 0 ? (
+				) : !active.isPending && (active.data?.data.length ?? 0) === 0 ? (
 					<EmptyState title={filtered ? t('crm:customers.noResults') : t('crm:customers.empty')} />
 				) : (
 					<>
 						{tab === 'companies' ? (
 							<DataTable
 								columns={companyColumns}
-								data={companies.data?.rows ?? []}
+								data={companies.data?.data ?? []}
 								getRowId={(row) => row.id}
 								loading={companies.isPending}
 							/>
 						) : (
 							<DataTable
 								columns={personColumns}
-								data={persons.data?.rows ?? []}
+								data={persons.data?.data ?? []}
 								getRowId={(row) => row.id}
 								loading={persons.isPending}
 							/>
@@ -450,8 +451,7 @@ function CustomerListPage() {
 							</div>
 							{pagination && pagination.totalPages > 1 && (
 								<PaginationControls
-									page={pagination.page}
-									totalPages={pagination.totalPages}
+									meta={pagination}
 									onPageChange={setPage}
 								/>
 							)}

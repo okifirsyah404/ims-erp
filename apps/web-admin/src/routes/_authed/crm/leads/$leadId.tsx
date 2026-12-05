@@ -23,6 +23,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@ims-erp/ui/components/textarea';
 import { ConvertLeadDialog } from '@/components/crm/convert-lead-dialog';
 import { LeadFormDialog } from '@/components/crm/lead-form-dialog';
+import { QuotationCreateDialog } from '@/components/sales/quotation-form';
 import { EmptyState, ErrorState } from '@/components/empty-state';
 import { PageSkeleton } from '@/components/page-skeleton';
 import { toast } from '@/components/toast';
@@ -75,6 +76,7 @@ function LeadDetailPage() {
 	const [submitting, setSubmitting] = useState(false);
 	const [editing, setEditing] = useState(false);
 	const [converting, setConverting] = useState(false);
+	const [quoteOpen, setQuoteOpen] = useState(false);
 	const [archiving, setArchiving] = useState(false);
 	const [nextStatus, setNextStatus] = useState<TLeadStatus | ''>('');
 	const [lostReason, setLostReason] = useState('');
@@ -154,15 +156,7 @@ function LeadDetailPage() {
 						</Button>
 					)}
 					{lead.customerId && canQuote && (
-						<Button
-							variant='outline'
-							onClick={() =>
-								void navigate({
-									to: '/sales/quotes/new',
-									search: { customerId: lead.customerId!, leadId: lead.id },
-								})
-							}
-						>
+						<Button variant='outline' onClick={() => setQuoteOpen(true)}>
 							{t('crm:leads.newQuotation')}
 						</Button>
 					)}
@@ -429,6 +423,12 @@ function LeadDetailPage() {
 					</AlertDialogFooter>
 				</AlertDialogContent>
 			</AlertDialog>
+			<QuotationCreateDialog
+				open={quoteOpen}
+				onOpenChange={setQuoteOpen}
+				customerId={lead.customerId ?? undefined}
+				leadId={lead.id}
+			/>
 		</div>
 	);
 }

@@ -44,7 +44,7 @@ export function CompanyCombobox({
 		companiesQueryOptions({ page: 1, limit: 20, status: 'active', search: search || undefined }),
 	);
 	const items = useMemo(() => {
-		const rows: TCustomerRef[] = (companies.data?.rows ?? []).map(({ id: rowId, code, name }) => ({
+		const rows: TCustomerRef[] = (companies.data?.data ?? []).map(({ id: rowId, code, name }) => ({
 			id: rowId,
 			code,
 			name,

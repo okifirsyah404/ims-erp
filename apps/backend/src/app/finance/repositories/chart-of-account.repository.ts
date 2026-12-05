@@ -12,6 +12,7 @@ import type { BunSQLDatabase } from 'drizzle-orm/bun-sql/postgres';
 import { and, asc, count, eq, ilike, inArray, isNull, or, sql } from 'drizzle-orm';
 import { inject, injectable } from 'tsyringe';
 import { paginationResult } from '@utils/pagination.util';
+import { orderByColumns } from '@utils/sort-order.util';
 import type {
 	IChartOfAccountRepository,
 	TAccountPaginationRequest,
@@ -150,7 +151,21 @@ export class ChartOfAccountRepository implements IChartOfAccountRepository {
 			.select()
 			.from(chartOfAccounts)
 			.where(where)
-			.orderBy(asc(chartOfAccounts.code))
+			.orderBy(
+				...orderByColumns(
+					{
+						code: chartOfAccounts.code,
+						name: chartOfAccounts.name,
+						accountType: chartOfAccounts.accountType,
+						isActive: chartOfAccounts.isActive,
+						createdAt: chartOfAccounts.createdAt,
+						updatedAt: chartOfAccounts.updatedAt,
+					},
+					chartOfAccounts.id,
+					request.sort ?? 'code',
+					request.order ?? 'asc',
+				),
+			)
 			.limit(limit)
 			.offset((page - 1) * limit);
 		return paginationResult(request, total, data);

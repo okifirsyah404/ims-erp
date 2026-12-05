@@ -182,6 +182,9 @@ export type TQuotationListParams = {
 	customerId?: string;
 	/** FU3: open quotations past their valid-until date. */
 	expired?: boolean;
+	/** BE-1 server sort (whitelisted by the backend). */
+	sort?: 'code' | 'status' | 'quotationDate' | 'validUntil' | 'createdAt';
+	order?: 'asc' | 'desc';
 };
 
 async function request<T>(path: string, init?: RequestInit): Promise<TApiResponse<T>> {
@@ -232,7 +235,7 @@ export function quotationsQueryOptions(params: TQuotationListParams) {
 			const envelope = (await request<TQuotation[]>(
 				`/sales/quotations${search.size ? `?${search}` : ''}`,
 			)) as TApiPaginatedResponse<TQuotation>;
-			return { rows: envelope.data, pagination: envelope.pagination };
+			return { meta: envelope.pagination, data: envelope.data };
 		},
 	});
 }

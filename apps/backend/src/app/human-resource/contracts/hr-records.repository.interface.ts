@@ -14,7 +14,7 @@ import type {
 } from '@drizzle/schemas/human-resource.schema';
 import type { TTx } from '@drizzle/types';
 import type { TPaginationResult } from '@ims-erp/common';
-import type { TAttendanceListQuery, THrScope, TRequestListQuery, TTaskListQuery } from './hr-records.contract';
+import type { TAttendanceListQuery, THrScope, TLeaveListQuery, TOvertimeListQuery, TTaskListQuery } from './hr-records.contract';
 
 type TNew<T> = Omit<T, 'id' | 'createdAt' | 'updatedAt' | 'deletedAt'>;
 
@@ -54,7 +54,7 @@ export interface ILeaveRepository {
 	listTypes(includeInactive: boolean): Promise<TLeaveTypeSelect[]>;
 	findType(id: string): Promise<TLeaveTypeSelect | null>;
 
-	paginateLeave(query: TRequestListQuery, scope: THrScope): Promise<TPaginationResult<TLeaveRequestSelect>>;
+	paginateLeave(query: TLeaveListQuery, scope: THrScope): Promise<TPaginationResult<TLeaveRequestSelect>>;
 	findLeave(id: string): Promise<TLeaveRequestSelect | null>;
 	createLeave(data: TNew<TLeaveRequestInsert>): Promise<TLeaveRequestSelect>;
 	transitionLeave(
@@ -68,7 +68,7 @@ export interface ILeaveRepository {
 	/** Live submitted / approved requests of an employee overlapping a range, other than `excludeId`. */
 	overlapping(employeeId: string, start: string, end: string, excludeId?: string): Promise<TLeaveRequestSelect[]>;
 
-	paginateOvertime(query: TRequestListQuery, scope: THrScope): Promise<TPaginationResult<TOvertimeRequestSelect>>;
+	paginateOvertime(query: TOvertimeListQuery, scope: THrScope): Promise<TPaginationResult<TOvertimeRequestSelect>>;
 	findOvertime(id: string): Promise<TOvertimeRequestSelect | null>;
 	createOvertime(data: TNew<TOvertimeRequestInsert>): Promise<TOvertimeRequestSelect>;
 	/** `tx`: P7-3, joins the decision's transaction (the K1 self-approval audit). */

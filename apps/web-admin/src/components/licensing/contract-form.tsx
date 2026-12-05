@@ -1,5 +1,6 @@
 import { MoneyInput } from '@/components/money-input';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -19,8 +20,17 @@ import {
 import { Textarea } from '@ims-erp/ui/components/textarea';
 import { customersQueryOptions } from '@/lib/customer-api';
 import { minorToRupiah, rupiahToMinor } from '@/lib/format';
-import { applicationsQueryOptions, BILLING_CYCLES, type TBillingCycle, type TContractInput, type TLicenseContract } from '@/lib/license-api';
+import {
+	applicationsQueryOptions,
+	BILLING_CYCLES,
+	createContract,
+	type TBillingCycle,
+	type TContractInput,
+	type TLicenseContract,
+} from '@/lib/license-api';
 import { salesOrdersQueryOptions } from '@/lib/sales-order-api';
+import { FormDialog } from '@/components/form/form-dialog';
+import { toast } from '@/components/toast';
 
 /**
  * The draft contract form (new and edit). Customers are the active ones;
@@ -54,7 +64,7 @@ export function ContractForm({
 	const [busy, setBusy] = useState(false);
 
 	const pickable = (applications.data ?? []).filter((app) => app.status === 'active' || app.id === initial?.licenseApplicationId);
-	const customerOrders = (orders.data?.rows ?? []).filter((order) => order.customerId === customerId && order.status !== 'cancelled');
+	const customerOrders = (orders.data?.data ?? []).filter((order) => order.customerId === customerId && order.status !== 'cancelled');
 
 	return (
 		<form
@@ -96,7 +106,7 @@ export function ContractForm({
 								</SelectTrigger>
 								<SelectContent>
 									<SelectItem value='none'>{t('licensing:pick.customer')}</SelectItem>
-									{(customers.data?.rows ?? []).map((customer) => (
+									{(customers.data?.data ?? []).map((customer) => (
 										<SelectItem key={customer.id} value={customer.id}>
 											{customer.code} — {customer.name}
 										</SelectItem>
@@ -199,5 +209,46 @@ export function ContractForm({
 				</CardFooter>
 			</Card>
 		</form>
+	);
+}
+
+/** Create-license-contract dialog. */
+export function ContractCreateDialog({
+	open,
+	onOpenChange,
+}: {
+	open: boolean;
+	onOpenChange: (open: boolean) => void;
+}) {
+	const { t } = useTranslation(['licensing', 'common']);
+	const navigate = useNavigate();
+	const queryClient = useQueryClient();
+	return (
+		<FormDialog
+			open={open}
+			onOpenChange={onOpenChange}
+			title={t('licensing:contracts.new')}
+			description={t('licensing:contracts.formHint')}
+			className='sm:max-w-3xl'
+		>
+			<ContractForm
+				submitLabel={t('licensing:contracts.submit')}
+				onCancel={() => onOpenChange(false)}
+				onSubmit={async (input) => {
+					try {
+						const created = await createContract(input);
+						await queryClient.invalidateQueries({ queryKey: ['licenses'] });
+						toast.success(t('licensing:contracts.created'));
+						onOpenChange(false);
+						void navigate({
+							to: '/subscription/$contractId',
+							params: { contractId: created.id },
+						});
+					} catch (cause) {
+						toast.error(cause instanceof Error ? cause.message : t('common:error.failed'));
+					}
+				}}
+			/>
+		</FormDialog>
 	);
 }

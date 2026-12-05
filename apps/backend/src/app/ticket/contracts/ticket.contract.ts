@@ -51,6 +51,10 @@ export const closeTicketSchema = z.object({
 	confirmationChannel: z.enum(TICKET_CHANNELS).describe('How the customer confirmed'),
 });
 
+/** Server-side sort of the ticket list (whitelisted columns, id tie-breaker). */
+const ticketSortSchema = z.enum(['code', 'status', 'priority', 'reportedAt', 'createdAt']).default('createdAt');
+const ticketOrderSchema = z.enum(['asc', 'desc']).default('desc');
+
 export const ticketListQuerySchema = z.object({
 	page: z.coerce.number().int().min(1).default(1).describe('Page number, from 1'),
 	limit: z.coerce.number().int().min(1).max(100).default(20).describe('Rows per page, 1-100'),
@@ -58,6 +62,8 @@ export const ticketListQuerySchema = z.object({
 	status: z.enum(TICKET_STATUSES).optional().describe('Only tickets in this state'),
 	/** B-40: one customer's tickets (the customer page history). */
 	customerId: z.uuid().optional().describe("Only this customer's tickets (the customer page history)"),
+	sort: ticketSortSchema.describe('Sort column'),
+	order: ticketOrderSchema.describe('Sort direction'),
 });
 
 export const warrantyCheckQuerySchema = z.object({

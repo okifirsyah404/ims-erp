@@ -153,7 +153,7 @@ export function supplierCompaniesQueryOptions(params: TSupplierCompanyListParams
 			const envelope = (await request<TSupplierCompany[]>(
 				`/suppliers/companies${query(params)}`,
 			)) as TApiPaginatedResponse<TSupplierCompany>;
-			return { rows: envelope.data, pagination: envelope.pagination };
+			return { meta: envelope.pagination, data: envelope.data };
 		},
 	});
 }

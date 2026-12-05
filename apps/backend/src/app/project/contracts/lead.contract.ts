@@ -52,12 +52,20 @@ export const convertLeadSchema = z.union([
 	z.object({ customer: createCustomerSchema }).strict(),
 ]);
 
+/** Server-side sort of the lead list (whitelisted columns, id tie-breaker). */
+const leadSortSchema = z
+	.enum(['name', 'companyName', 'status', 'source', 'estimatedValue', 'nextFollowUpAt', 'createdAt'])
+	.default('createdAt');
+const leadOrderSchema = z.enum(['asc', 'desc']).default('desc');
+
 export const leadListQuerySchema = z.object({
 	page: z.coerce.number().int().min(1).default(1),
 	limit: z.coerce.number().int().min(1).max(100).default(20),
 	search: z.string().trim().max(100).optional(),
 	status: z.enum(LEAD_STATUSES).optional(),
 	source: z.enum(LEAD_SOURCES).optional(),
+	sort: leadSortSchema,
+	order: leadOrderSchema,
 	/** `me`, `unassigned`, or a user id (the latter two: managers only). */
 	assigned: z.string().min(1).optional(),
 	/** Only open leads whose next follow-up is due now or earlier. */

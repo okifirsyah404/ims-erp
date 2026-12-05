@@ -130,7 +130,7 @@ export function InvestorFundsTab({ investorId, investorActive }: { investorId: s
 		placeholderData: (previous) => previous,
 	});
 	const columns = useFundColumns({ withInvestor: false });
-	const rows = data?.rows ?? [];
+	const rows = data?.data ?? [];
 
 	return (
 		<div className='space-y-3'>
@@ -156,7 +156,7 @@ export function InvestorFundsTab({ investorId, investorActive }: { investorId: s
 			) : (
 				<DataTable columns={columns} data={rows} loading={isPending} getRowId={(row) => row.id} />
 			)}
-			<PaginationControls page={page} totalPages={data?.pagination.totalPages ?? 1} onPageChange={setPage} />
+			<PaginationControls meta={data?.meta} onPageChange={setPage} />
 			{entry ? <OwnerFundDialog investorId={investorId} direction={entry} onClose={() => setEntry(null)} /> : null}
 		</div>
 	);

@@ -49,11 +49,15 @@ export const settlementCreateSchema = z.object({
 	items: z.array(settlementItemSchema).min(1).max(200).describe('Expense lines (1 to 200); `totalAmount` is derived from them'),
 });
 
+export const ADVANCE_SORT_FIELDS = ['code', 'status', 'createdAt'] as const;
+
 export const advanceListQuerySchema = z.object({
 	page: z.coerce.number().int().min(1).default(1).describe('Page number, from 1'),
 	limit: z.coerce.number().int().min(1).max(100).default(20).describe('Rows per page, 1 to 100'),
 	status: z.string().max(20).optional().describe('Only rows in this status'),
 	employeeId: z.uuid().optional().describe('Only rows of this employee'),
+	sort: z.enum(ADVANCE_SORT_FIELDS).default('createdAt').describe('Sort column; shared by advances and settlements'),
+	order: z.enum(['asc', 'desc']).default('desc').describe('Sort direction'),
 });
 export type TAdvanceCreate = z.output<typeof advanceCreateSchema>;
 export type TOwnAdvanceRequest = z.output<typeof ownAdvanceRequestSchema>;

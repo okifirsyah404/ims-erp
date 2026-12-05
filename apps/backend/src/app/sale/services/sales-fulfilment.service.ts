@@ -36,7 +36,9 @@ export class SalesFulfilmentService {
 	/** Live orders, newest first (the deal picker of a new project). */
 	async listLiveOrders(search?: string): Promise<TOrderSelect[]> {
 		const pages = await Promise.all(
-			LIVE_STATUSES.map((status) => this.orders.paginate({ page: 1, limit: 50, status, search })),
+			LIVE_STATUSES.map((status) =>
+				this.orders.paginate({ page: 1, limit: 50, status, search, sort: 'createdAt', order: 'desc' }),
+			),
 		);
 		return pages
 			.flatMap((page) => page.data)

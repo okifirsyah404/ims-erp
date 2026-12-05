@@ -10,7 +10,12 @@ export type TBastData = Omit<
 /** A BAST as listed across projects. */
 export type TBastRow = THandoverSelect & { projectCode: string; customerName: string };
 
-export type TBastPaginationRequest = TPaginationRequest & { search?: string; involvedUserId?: string };
+export type TBastPaginationRequest = TPaginationRequest & {
+	search?: string;
+	involvedUserId?: string;
+	sort?: 'code' | 'bastDate' | 'status' | 'createdAt';
+	order?: 'asc' | 'desc';
+};
 
 /** Persistence port for BAST documents (`projects.project_handover`, live rows). */
 export interface IHandoverRepository {

@@ -97,6 +97,9 @@ export type TLeadListParams = {
 	source?: TLeadSource;
 	assigned?: 'me' | 'unassigned';
 	followUpDue?: boolean;
+	/** BE-1 server sort (whitelisted by the backend). */
+	sort?: 'name' | 'companyName' | 'source' | 'estimatedValue' | 'nextFollowUpAt' | 'status' | 'createdAt';
+	order?: 'asc' | 'desc';
 };
 
 /** Failures throw {@link ApiError} (all field errors, server reference; P7-6). */
@@ -130,7 +133,7 @@ export function leadsQueryOptions(params: TLeadListParams) {
 				if (value !== undefined && value !== '' && value !== false) search.set(key, String(value));
 			}
 			const envelope = (await request<TLead[]>(`/projects/leads${search.size ? `?${search}` : ''}`)) as TApiPaginatedResponse<TLead>;
-			return { rows: envelope.data, pagination: envelope.pagination };
+			return { meta: envelope.pagination, data: envelope.data };
 		},
 	});
 }

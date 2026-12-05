@@ -240,6 +240,8 @@ export const attendances = humanResourceSchema.table(
 			.where(sql`deleted_at IS NULL`),
 		index('attendances_date_idx').on(table.attendanceDate),
 		index('attendances_leave_request_id_idx').on(table.leaveRequestId),
+		// BE-1: default list sort.
+		index('attendances_created_at_idx').on(table.createdAt),
 		check(
 			'attendances_status_check',
 			sql`status IN ('present', 'permit', 'sick', 'leave', 'absent', 'holiday')`,
@@ -310,6 +312,9 @@ export const leaveRequests = humanResourceSchema.table(
 	(table) => [
 		index('leave_requests_employee_id_idx').on(table.employeeId),
 		index('leave_requests_status_idx').on(table.status),
+		// BE-1: default list sort, plus the start date a user sorts by.
+		index('leave_requests_created_at_idx').on(table.createdAt),
+		index('leave_requests_start_date_idx').on(table.startDate),
 		check(
 			'leave_requests_status_check',
 			sql`status IN ('submitted', 'approved', 'rejected', 'cancelled')`,
@@ -340,6 +345,8 @@ export const overtimeRequests = humanResourceSchema.table(
 	(table) => [
 		index('overtime_requests_employee_id_idx').on(table.employeeId),
 		index('overtime_requests_work_date_idx').on(table.workDate),
+		// BE-1: default list sort.
+		index('overtime_requests_created_at_idx').on(table.createdAt),
 		check(
 			'overtime_requests_status_check',
 			sql`status IN ('submitted', 'approved', 'rejected', 'cancelled')`,
@@ -371,6 +378,9 @@ export const employeeTasks = humanResourceSchema.table(
 	(table) => [
 		index('employee_tasks_employee_id_idx').on(table.employeeId),
 		index('employee_tasks_status_idx').on(table.status),
+		// BE-1: default list sort, plus the due date a user sorts by.
+		index('employee_tasks_created_at_idx').on(table.createdAt),
+		index('employee_tasks_due_date_idx').on(table.dueDate),
 		check(
 			'employee_tasks_status_check',
 			sql`status IN ('open', 'done', 'cancelled')`,

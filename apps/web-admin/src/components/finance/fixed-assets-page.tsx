@@ -1,6 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import type { CellData, ColumnDef } from '@tanstack/react-table';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Plus } from 'lucide-react';
 
 import { Badge } from '@ims-erp/ui/components/badge';
 import { Button } from '@ims-erp/ui/components/button';
@@ -17,8 +19,9 @@ import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } fr
 import { Field, FieldDescription } from '@ims-erp/ui/components/field';
 import { Input } from '@ims-erp/ui/components/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ims-erp/ui/components/select';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@ims-erp/ui/components/table';
-import { ErrorState } from '@/components/empty-state';
+import { DataTable } from '@/components/data-table/data-table';
+import type { DataTableFeatures } from '@/components/data-table/data-table-features';
+import { EmptyState, ErrorState } from '@/components/empty-state';
 import { FieldLabel } from '@/components/form/field-label';
 import { PageSkeleton } from '@/components/page-skeleton';
 import { ScrollDialogContent } from '@/components/scroll-dialog-content';
@@ -33,6 +36,8 @@ import {
 	setFiscalGroup,
 	type TDepreciationRunResult,
 	type TFiscalGroup,
+	type TFiscalReportRow,
+	type TFixedAsset,
 } from '@/lib/finance-api';
 import { formatAmount } from '@/lib/format';
 import { usePermission } from '@/lib/use-permission';
@@ -81,6 +86,102 @@ export function FixedAssetsPage() {
 		onError: (error: Error) => toast.error(error.message),
 	});
 
+	const bookColumns = useMemo<ColumnDef<DataTableFeatures, TFixedAsset, CellData>[]>(
+		() => [
+			{ accessorKey: 'itemCode', header: t('finance:common.code'), meta: { cellClassName: 'font-mono text-xs' } },
+			{ accessorKey: 'itemName', header: t('finance:fixedAssets.item') },
+			{ accessorKey: 'capitalizedOn', header: t('finance:fixedAssets.capitalizedOn') },
+			{
+				id: 'capitalizedAmount',
+				header: t('finance:fixedAssets.cost'),
+				meta: { align: 'right', cellClassName: 'tabular-nums' },
+				cell: ({ row }) => money(row.original.capitalizedAmount),
+			},
+			{
+				id: 'accumulated',
+				header: t('finance:fixedAssets.accumulated'),
+				meta: { align: 'right', cellClassName: 'tabular-nums' },
+				cell: ({ row }) => money(row.original.accumulatedDepreciation),
+			},
+			{
+				id: 'bookValue',
+				header: t('finance:fixedAssets.bookValue'),
+				meta: { align: 'right', cellClassName: 'tabular-nums' },
+				cell: ({ row }) => money(row.original.bookValue),
+			},
+			{
+				id: 'fiscalGroup',
+				header: t('finance:fixedAssets.fiscalGroup'),
+				cell: ({ row }) => (
+					<Select
+						value={row.original.fiscalGroup ?? NONE}
+						disabled={!canPost || row.original.status !== 'active'}
+						onValueChange={(value: string | null) =>
+							group.mutate({ itemId: row.original.itemId ?? '', fiscalGroup: !value || value === NONE ? null : (value as TFiscalGroup) })
+						}
+					>
+						<SelectTrigger className='w-48 text-xs'>
+							<SelectValue />
+						</SelectTrigger>
+						<SelectContent>
+							<SelectItem value={NONE}>{t('finance:fixedAssets.noGroup')}</SelectItem>
+							{FISCAL_GROUPS.map((value) => (
+								<SelectItem key={value} value={value}>
+									{t(`finance:fixedAssets.group.${value}`)}
+								</SelectItem>
+							))}
+						</SelectContent>
+					</Select>
+				),
+			},
+			{
+				id: 'status',
+				header: t('finance:common.status'),
+				cell: ({ row }) => <Badge variant='outline'>{t(`finance:fixedAssets.status.${row.original.status}`)}</Badge>,
+			},
+		],
+		[canPost, group, t],
+	);
+
+	const fiscalColumns = useMemo<ColumnDef<DataTableFeatures, TFiscalReportRow, CellData>[]>(
+		() => [
+			{
+				id: 'item',
+				header: t('finance:fixedAssets.item'),
+				cell: ({ row }) => (
+					<>
+						<span className='font-mono text-xs'>{row.original.itemCode}</span> {row.original.itemName}
+					</>
+				),
+			},
+			{
+				id: 'fiscalGroup',
+				header: t('finance:fixedAssets.fiscalGroup'),
+				cell: ({ row }) =>
+					row.original.fiscalGroup ? t(`finance:fixedAssets.group.${row.original.fiscalGroup}`) : t('finance:fixedAssets.noGroup'),
+			},
+			{
+				id: 'fiscal',
+				header: t('finance:fixedAssets.fiscalYear'),
+				meta: { align: 'right', cellClassName: 'tabular-nums' },
+				cell: ({ row }) => money(row.original.fiscalDepreciation),
+			},
+			{
+				id: 'commercial',
+				header: t('finance:fixedAssets.commercialYear'),
+				meta: { align: 'right', cellClassName: 'tabular-nums' },
+				cell: ({ row }) => money(row.original.commercialDepreciation),
+			},
+			{
+				id: 'difference',
+				header: t('finance:fixedAssets.difference'),
+				meta: { align: 'right', cellClassName: 'tabular-nums' },
+				cell: ({ row }) => money(row.original.difference),
+			},
+		],
+		[t],
+	);
+
 	if (books.isPending) return <PageSkeleton cards={2} />;
 	if (books.isError) return <ErrorState error={books.error} bordered />;
 	return (
@@ -98,7 +199,10 @@ export function FixedAssetsPage() {
 							<Button variant='outline' disabled={run.isPending} onClick={() => run.mutate()}>
 								{t('finance:fixedAssets.run')}
 							</Button>
-							<Button onClick={() => setCapitalizing(true)}>{t('finance:fixedAssets.capitalize')}</Button>
+							<Button onClick={() => setCapitalizing(true)}>
+								<Plus data-icon='inline-start' />
+								{t('finance:fixedAssets.capitalize')}
+							</Button>
 						</div>
 						{/* RF-31: the run's rules, shown before it is used. */}
 						<p className='text-right text-xs text-muted-foreground'>{t('finance:fixedAssets.runHint')}</p>
@@ -114,62 +218,18 @@ export function FixedAssetsPage() {
 					{canPost ? (
 						<CardAction>
 							<Button size='sm' onClick={() => setCapitalizing(true)}>
+								<Plus data-icon='inline-start' />
 								{t('finance:fixedAssets.capitalize')}
 							</Button>
 						</CardAction>
 					) : null}
 				</CardHeader>
 				<CardContent>
-					<Table>
-						<TableHeader>
-							<TableRow>
-								<TableHead>{t('finance:common.code')}</TableHead>
-						<TableHead>{t('finance:fixedAssets.item')}</TableHead>
-						<TableHead>{t('finance:fixedAssets.capitalizedOn')}</TableHead>
-						<TableHead className='text-right'>{t('finance:fixedAssets.cost')}</TableHead>
-						<TableHead className='text-right'>{t('finance:fixedAssets.accumulated')}</TableHead>
-						<TableHead className='text-right'>{t('finance:fixedAssets.bookValue')}</TableHead>
-						<TableHead>{t('finance:fixedAssets.fiscalGroup')}</TableHead>
-						<TableHead>{t('finance:common.status')}</TableHead>
-					</TableRow>
-				</TableHeader>
-				<TableBody>
-					{books.data.map((row) => (
-						<TableRow key={row.id}>
-							<TableCell className='font-mono text-xs'>{row.itemCode}</TableCell>
-							<TableCell>{row.itemName}</TableCell>
-							<TableCell>{row.capitalizedOn}</TableCell>
-							<TableCell className='text-right tabular-nums'>{money(row.capitalizedAmount)}</TableCell>
-							<TableCell className='text-right tabular-nums'>{money(row.accumulatedDepreciation)}</TableCell>
-							<TableCell className='text-right tabular-nums'>{money(row.bookValue)}</TableCell>
-							<TableCell>
-								<Select
-									value={row.fiscalGroup ?? NONE}
-									disabled={!canPost || row.status !== 'active'}
-									onValueChange={(value: string | null) =>
-										group.mutate({ itemId: row.itemId ?? '', fiscalGroup: !value || value === NONE ? null : (value as TFiscalGroup) })
-									}
-								>
-									<SelectTrigger className='w-48 text-xs'>
-										<SelectValue />
-									</SelectTrigger>
-									<SelectContent>
-										<SelectItem value={NONE}>{t('finance:fixedAssets.noGroup')}</SelectItem>
-										{FISCAL_GROUPS.map((value) => (
-											<SelectItem key={value} value={value}>
-												{t(`finance:fixedAssets.group.${value}`)}
-											</SelectItem>
-										))}
-									</SelectContent>
-								</Select>
-							</TableCell>
-							<TableCell>
-								<Badge variant='outline'>{t(`finance:fixedAssets.status.${row.status}`)}</Badge>
-							</TableCell>
-						</TableRow>
-					))}
-				</TableBody>
-					</Table>
+					{books.data.length === 0 ? (
+						<EmptyState size='sm' title={t('finance:fixedAssets.empty')} />
+					) : (
+						<DataTable columns={bookColumns} data={books.data} getRowId={(row) => row.id} />
+					)}
 				</CardContent>
 			</Card>
 
@@ -182,30 +242,11 @@ export function FixedAssetsPage() {
 					</CardAction>
 				</CardHeader>
 				<CardContent>
-					<Table>
-					<TableHeader>
-						<TableRow>
-							<TableHead>{t('finance:fixedAssets.item')}</TableHead>
-							<TableHead>{t('finance:fixedAssets.fiscalGroup')}</TableHead>
-							<TableHead className='text-right'>{t('finance:fixedAssets.fiscalYear')}</TableHead>
-							<TableHead className='text-right'>{t('finance:fixedAssets.commercialYear')}</TableHead>
-							<TableHead className='text-right'>{t('finance:fixedAssets.difference')}</TableHead>
-						</TableRow>
-					</TableHeader>
-					<TableBody>
-						{(report.data?.rows ?? []).map((row) => (
-							<TableRow key={row.itemId}>
-								<TableCell>
-									<span className='font-mono text-xs'>{row.itemCode}</span> {row.itemName}
-								</TableCell>
-								<TableCell>{row.fiscalGroup ? t(`finance:fixedAssets.group.${row.fiscalGroup}`) : t('finance:fixedAssets.noGroup')}</TableCell>
-								<TableCell className='text-right tabular-nums'>{money(row.fiscalDepreciation)}</TableCell>
-								<TableCell className='text-right tabular-nums'>{money(row.commercialDepreciation)}</TableCell>
-								<TableCell className='text-right tabular-nums'>{money(row.difference)}</TableCell>
-							</TableRow>
-						))}
-						</TableBody>
-					</Table>
+					{(report.data?.rows ?? []).length === 0 ? (
+						<EmptyState size='sm' title={t('finance:fixedAssets.fiscalEmpty')} />
+					) : (
+						<DataTable columns={fiscalColumns} data={report.data?.rows ?? []} getRowId={(row) => row.itemId} loading={report.isPending} />
+					)}
 				</CardContent>
 			</Card>
 
@@ -222,6 +263,15 @@ export function FixedAssetsPage() {
 function RunResultCard({ period, result }: { period: string; result: TDepreciationRunResult }) {
 	const { t } = useTranslation(['finance', 'common']);
 	const posted = result.journalEntryId !== null;
+	const skippedColumns: ColumnDef<DataTableFeatures, TDepreciationRunResult['skipped'][number], CellData>[] = [
+		{ accessorKey: 'itemCode', header: t('finance:common.code'), meta: { cellClassName: 'font-mono text-xs' } },
+		{ accessorKey: 'itemName', header: t('finance:fixedAssets.item') },
+		{
+			id: 'reason',
+			header: t('finance:fixedAssets.reason'),
+			cell: ({ row }) => t(`finance:fixedAssets.skip.${row.original.reason}`),
+		},
+	];
 	return (
 		<Card>
 			<CardHeader>
@@ -241,24 +291,7 @@ function RunResultCard({ period, result }: { period: string; result: TDepreciati
 				<CardContent className='flex flex-col gap-2'>
 					<p className='text-sm font-medium'>{t('finance:fixedAssets.skippedTitle', { count: result.skipped.length })}</p>
 					<p className='text-xs text-muted-foreground'>{t('finance:fixedAssets.skippedHint')}</p>
-					<Table>
-						<TableHeader>
-							<TableRow>
-								<TableHead>{t('finance:common.code')}</TableHead>
-								<TableHead>{t('finance:fixedAssets.item')}</TableHead>
-								<TableHead>{t('finance:fixedAssets.reason')}</TableHead>
-							</TableRow>
-						</TableHeader>
-						<TableBody>
-							{result.skipped.map((row) => (
-								<TableRow key={row.itemId}>
-									<TableCell className='font-mono text-xs'>{row.itemCode}</TableCell>
-									<TableCell>{row.itemName}</TableCell>
-									<TableCell>{t(`finance:fixedAssets.skip.${row.reason}`)}</TableCell>
-								</TableRow>
-							))}
-						</TableBody>
-					</Table>
+					<DataTable columns={skippedColumns} data={result.skipped} getRowId={(row) => row.itemId} />
 				</CardContent>
 			) : null}
 		</Card>
@@ -309,7 +342,7 @@ function CapitalizeDialog({ onClose, onSaved }: { onClose: () => void; onSaved: 
 							</SelectTrigger>
 							<SelectContent>
 								<SelectItem value={NONE}>{t('finance:common.none')}</SelectItem>
-								{(items.data?.rows ?? [])
+								{(items.data?.data ?? [])
 									.filter((item) => item.acquisitionCost > 0)
 									.map((item) => (
 										<SelectItem key={item.id} value={item.id}>

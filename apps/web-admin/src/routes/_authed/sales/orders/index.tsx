@@ -9,6 +9,7 @@ import { Badge } from '@ims-erp/ui/components/badge';
 import { DataTable } from '@/components/data-table/data-table';
 import { DataTableCard } from '@/components/data-table/data-table-card';
 import type { DataTableFeatures } from '@/components/data-table/data-table-features';
+import { ServerSortHeader, type TServerSort } from '@/components/data-table/server-sort-header';
 import { EmptyState, ErrorState } from '@/components/empty-state';
 import {
 	InputGroup,
@@ -34,6 +35,9 @@ import {
 
 const PAGE_SIZE = 20;
 
+/** Server-side sort keys the sales-order list whitelists (BE-1). */
+type TSalesOrderSort = 'code' | 'status' | 'orderDate' | 'deliveryDate' | 'createdAt';
+
 /** `/sales/orders` — sales orders visible to the caller (ADR-0011 step 3d). */
 export const Route = createFileRoute('/_authed/sales/orders/')({
 	component: SalesOrderListPage,
@@ -42,19 +46,34 @@ export const Route = createFileRoute('/_authed/sales/orders/')({
 function SalesOrderListPage() {
 	const { t, i18n } = useTranslation(['sales', 'common']);
 	const [page, setPage] = useState(1);
+	const [sort, setSort] = useState<TServerSort<TSalesOrderSort>>({ key: 'createdAt', order: 'desc' });
 	const [search, setSearch] = useState('');
 	const [status, setStatus] = useState<TSalesOrderStatus | ''>('');
 	const deferredSearch = useDeferredValue(search.trim());
 	const filtered = deferredSearch !== '' || status !== '';
+	const onSort = (next: TServerSort<TSalesOrderSort>) => {
+		setSort(next);
+		setPage(1);
+	};
+	const sortHeader = (title: string, key: TSalesOrderSort) => () => (
+		<ServerSortHeader title={title} sortKey={key} sort={sort} onSortChange={onSort} />
+	);
 	const { data, isPending, isError, error } = useQuery(
-		salesOrdersQueryOptions({ page, limit: PAGE_SIZE, search: deferredSearch || undefined, status: status || undefined }),
+		salesOrdersQueryOptions({
+			page,
+			limit: PAGE_SIZE,
+			search: deferredSearch || undefined,
+			status: status || undefined,
+			sort: sort.key,
+			order: sort.order,
+		}),
 	);
 
 	const columns = useMemo<ColumnDef<DataTableFeatures, TSalesOrder, CellData>[]>(
 		() => [
 			{
 				id: 'code',
-				header: t('sales:order.code'),
+				header: sortHeader(t('sales:order.code'), 'code'),
 				cell: ({ row }) => (
 					<>
 						<Link
@@ -77,13 +96,13 @@ function SalesOrderListPage() {
 			},
 			{
 				id: 'orderDate',
-				header: t('sales:order.date'),
+				header: sortHeader(t('sales:order.date'), 'orderDate'),
 				meta: { cellClassName: 'text-muted-foreground' },
 				cell: ({ row }) => formatBusinessDate(row.original.orderDate, i18n.language),
 			},
 			{
 				id: 'status',
-				header: t('sales:quotation.status'),
+				header: sortHeader(t('sales:quotation.status'), 'status'),
 				cell: ({ row }) => (
 					<Badge variant={SALES_ORDER_STATUS_VARIANT[row.original.status]}>
 						{t(`sales:orderStatus.${row.original.status}`)}
@@ -97,7 +116,7 @@ function SalesOrderListPage() {
 				cell: ({ row }) => formatIdr(row.original.grandTotal),
 			},
 		],
-		[t, i18n.language],
+		[t, i18n.language, sort],
 	);
 
 	return (
@@ -147,7 +166,7 @@ function SalesOrderListPage() {
 			<DataTableCard>
 				{isError ? (
 					<ErrorState error={error} />
-				) : !isPending && data.rows.length === 0 ? (
+				) : !isPending && data.data.length === 0 ? (
 					<EmptyState
 						title={filtered ? t('sales:orders.noResults') : t('sales:orders.empty')}
 					/>
@@ -155,14 +174,13 @@ function SalesOrderListPage() {
 					<>
 						<DataTable
 							columns={columns}
-							data={data?.rows ?? []}
+							data={data?.data ?? []}
 							getRowId={(row) => row.id}
 							loading={isPending}
 						/>
-						{data && data.pagination.totalPages > 1 && (
+						{data && data.meta.totalPages > 1 && (
 							<PaginationControls
-								page={data.pagination.page}
-								totalPages={data.pagination.totalPages}
+								meta={data.meta}
 								onPageChange={setPage}
 							/>
 						)}

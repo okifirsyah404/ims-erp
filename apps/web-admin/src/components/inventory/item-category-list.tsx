@@ -27,6 +27,7 @@ import { Field, FieldDescription, FieldGroup } from '@ims-erp/ui/components/fiel
 import { FieldLabel } from '@/components/form/field-label';
 import { Input } from '@ims-erp/ui/components/input';
 import { Textarea } from '@ims-erp/ui/components/textarea';
+import { Plus } from 'lucide-react';
 import { DataTable } from '@/components/data-table/data-table';
 import { DataTableCard } from '@/components/data-table/data-table-card';
 import { DataTableColumnHeader } from '@/components/data-table/data-table-column-header';
@@ -136,7 +137,7 @@ export function ItemCategoryList() {
 			},
 			{
 				id: 'actions',
-				header: () => <span className='sr-only'>{t('common:action.edit')}</span>,
+				header: t('common:action.actions'),
 				meta: { align: 'right' },
 				cell: ({ row }) => (
 					<RowActions
@@ -172,7 +173,12 @@ export function ItemCategoryList() {
 					<h1 className='text-2xl font-bold'>{t('product:categories.title')}</h1>
 					<p className='text-sm text-muted-foreground'>{t('product:categories.description')}</p>
 				</div>
-				{canCreate && <Button onClick={() => setEditing('new')}>{t('product:categories.new')}</Button>}
+				{canCreate && (
+					<Button onClick={() => setEditing('new')}>
+						<Plus data-icon='inline-start' />
+						{t('product:categories.new')}
+					</Button>
+				)}
 			</div>
 
 			<DataTableCard>

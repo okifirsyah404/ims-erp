@@ -54,7 +54,9 @@ export function AssetServiceRecordList() {
 
 			{isPending ? (
 				<SectionSkeleton lines={6} />
-			) : !data || data.rows.length === 0 ? (
+			) : isError ? (
+				<ErrorState error={error} bordered />
+			) : !data || data.data.length === 0 ? (
 				<EmptyState
 					icon={Wrench}
 					title={t('assets:service.emptyTitle')}
@@ -63,7 +65,7 @@ export function AssetServiceRecordList() {
 				/>
 			) : (
 				<div className='space-y-4'>
-					{data.rows.map((asset) => (
+					{data.data.map((asset) => (
 						<ServiceTrail
 							key={asset.id}
 							assetId={asset.id}
@@ -75,8 +77,7 @@ export function AssetServiceRecordList() {
 			)}
 
 			<PaginationControls
-				page={page}
-				totalPages={data?.pagination.totalPages ?? 1}
+				meta={data?.meta}
 				onPageChange={(next) =>
 					void navigate({ search: (prev) => ({ ...prev, page: next }) })
 				}
@@ -152,7 +153,7 @@ function ServiceTrail({
 				columns={columns}
 				data={rows}
 				getRowId={(row) => row.id}
-				empty={<span className='text-sm text-muted-foreground'>{t('detail.noHistory')}</span>}
+				empty={<EmptyState size='sm' title={t('detail.noHistory')} />}
 			/>
 		</DataTableCard>
 	);

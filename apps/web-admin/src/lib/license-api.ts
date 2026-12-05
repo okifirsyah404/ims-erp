@@ -1,4 +1,4 @@
-import type { TApiPaginatedResponse, TApiResponse } from '@ims-erp/common';
+import type { TApiPaginatedResponse, TApiResponse, TPaginationResult } from '@ims-erp/common';
 import { queryOptions } from '@tanstack/react-query';
 import { currentLanguage } from '@/i18n';
 import { organizationHeaders } from './organization-store';
@@ -182,7 +182,7 @@ export function contractsQueryOptions(params: { page?: number; limit?: number; s
 				if (value !== undefined && value !== '') search.set(key, String(value));
 			}
 			const envelope = (await request<TLicenseContract[]>(`/projects/licenses${search.size ? `?${search}` : ''}`)) as TApiPaginatedResponse<TLicenseContract>;
-			return { rows: envelope.data, pagination: envelope.pagination };
+			return { meta: envelope.pagination, data: envelope.data };
 		},
 	});
 }
@@ -214,13 +214,13 @@ export function licenseSummaryQueryOptions(enabled: boolean) {
 export function eventsQueryOptions(params: { page?: number; contractId?: string }) {
 	return queryOptions({
 		queryKey: ['licenses', 'events', params] as const,
-		queryFn: async () => {
+		queryFn: async (): Promise<TPaginationResult<TLicenseEvent>> => {
 			const search = new URLSearchParams();
 			for (const [key, value] of Object.entries(params)) {
 				if (value !== undefined && value !== '') search.set(key, String(value));
 			}
 			const envelope = (await request<TLicenseEvent[]>(`/projects/licenses/events${search.size ? `?${search}` : ''}`)) as TApiPaginatedResponse<TLicenseEvent>;
-			return { rows: envelope.data, pagination: envelope.pagination };
+			return { meta: envelope.pagination, data: envelope.data };
 		},
 	});
 }

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { CellData, ColumnDef } from '@tanstack/react-table';
 
@@ -18,6 +18,10 @@ import {
 	type TStockMovement,
 } from '@/lib/stock-api';
 import { useClampPage } from '@/lib/use-clamp-page';
+import { ServerSortHeader, type TServerSort } from '@/components/data-table/server-sort-header';
+
+/** Server-side sort keys the stock-movement list whitelists (BE-1). */
+type TMovementSort = 'code' | 'movementType' | 'quantity' | 'unitCost' | 'status' | 'occurredAt' | 'createdAt';
 import { EmptyState, ErrorState } from '@/components/empty-state';
 import { ArrowLeftRight, Undo2 } from 'lucide-react';
 import { RowActions } from '@/components/data-table/row-actions';
@@ -55,8 +59,21 @@ export function MovementList({
 	const canReverse = usePermission('stock_adjustment.post');
 	const queryClient = useQueryClient();
 	const confirm = useConfirm();
+	const [sort, setSort] = useState<TServerSort<TMovementSort>>({ key: 'createdAt', order: 'desc' });
+	const onSort = (next: TServerSort<TMovementSort>) => {
+		setSort(next);
+		onPageChange(1);
+	};
+	const sortHeader = (title: string, key: TMovementSort) => () => (
+		<ServerSortHeader title={title} sortKey={key} sort={sort} onSortChange={onSort} />
+	);
 	const { data, isPending, isError, error } = useQuery({
-		...movementsQueryOptions({ page, limit: PAGE_SIZE }),
+		...movementsQueryOptions({
+			page,
+			limit: PAGE_SIZE,
+			sort: sort.key,
+			order: sort.order,
+		}),
 		// Keeps the current page visible while the next one loads.
 		placeholderData: (previous) => previous,
 	});
@@ -72,9 +89,8 @@ export function MovementList({
 
 	// A shrinking result set must not leave the ledger on a page that no longer
 	// exists.
-	const pagination = data?.pagination;
+	const pagination = data?.meta;
 	useClampPage(page, pagination?.totalPages, onPageChange);
-	const effectivePage = Math.min(page, pagination?.totalPages ?? page);
 
 	const columns = useMemo<
 		ColumnDef<DataTableFeatures, TStockMovement, CellData>[]
@@ -82,12 +98,12 @@ export function MovementList({
 		() => [
 			{
 				accessorKey: 'code',
-				header: t('inventory:movements.code'),
+				header: sortHeader(t('inventory:movements.code'), 'code'),
 				meta: { cellClassName: 'font-mono text-xs' },
 			},
 			{
 				id: 'type',
-				header: t('inventory:movements.type'),
+				header: sortHeader(t('inventory:movements.type'), 'movementType'),
 				cell: ({ row }) =>
 					t(
 						`inventory:movements.type.${row.original.movementType}` as TranslationKey,
@@ -119,7 +135,7 @@ export function MovementList({
 			},
 			{
 				id: 'quantity',
-				header: t('inventory:movements.quantity'),
+				header: sortHeader(t('inventory:movements.quantity'), 'quantity'),
 				meta: { align: 'right', cellClassName: 'font-mono' },
 				// Direction is a property of the type, not the (unsigned) quantity —
 				// the same rule the backend's `isOutbound` applies.
@@ -132,7 +148,7 @@ export function MovementList({
 			},
 			{
 				id: 'status',
-				header: t('inventory:movements.statusLabel'),
+				header: sortHeader(t('inventory:movements.statusLabel'), 'status'),
 				cell: ({ row }) => (
 					<Badge
 						variant={row.original.status === 'reversed' ? 'outline' : 'secondary'}
@@ -168,13 +184,13 @@ export function MovementList({
 			},
 			{
 				id: 'occurredAt',
-				header: t('inventory:movements.occurredAt'),
+				header: sortHeader(t('inventory:movements.occurredAt'), 'occurredAt'),
 				meta: { cellClassName: 'text-xs text-muted-foreground' },
 				cell: ({ row }) => new Date(row.original.occurredAt).toLocaleString(),
 			},
 			{
 				id: 'actions',
-				header: () => <span className='sr-only'>{t('common:action.edit')}</span>,
+				header: t('common:action.actions'),
 				meta: { align: 'right' },
 				// Only a posted row can be reversed: the backend refuses a second
 				// reversal, so offering the button would be a guaranteed error.
@@ -208,10 +224,10 @@ export function MovementList({
 				),
 			},
 		],
-		[canReverse, confirm, reversal, t],
+		[canReverse, confirm, reversal, t, sort],
 	);
 
-	const rows = data?.rows ?? [];
+	const rows = data?.data ?? [];
 
 	return (
 		<div className='space-y-4'>
@@ -246,8 +262,7 @@ export function MovementList({
 				)}
 
 				<PaginationControls
-					page={effectivePage}
-					totalPages={pagination?.totalPages ?? 1}
+					meta={pagination}
 					onPageChange={onPageChange}
 				/>
 			</DataTableCard>

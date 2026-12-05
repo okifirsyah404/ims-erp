@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from '@tanstack/react-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Plus, Trash2 } from 'lucide-react';
@@ -20,6 +21,9 @@ import { ApiError } from '@/lib/api-error';
 import { focusControl, serverIssues, type TFieldIssue, type TFieldIssues } from '@/lib/form-validation';
 import { formatIdr, minorToRupiah, rupiahToMinor, todayBusinessDate } from '@/lib/format';
 import { productsQueryOptions } from '@/lib/inventory-api';
+import { ticketQueryOptions } from '@/lib/service-ticket-api';
+import { FormDialog } from '@/components/form/form-dialog';
+import { toast } from '@/components/toast';
 import {
 	createStandaloneInvoice,
 	invoiceCustomerOptionsQueryOptions,
@@ -211,7 +215,7 @@ export function InvoiceForm({ initial, onCreated }: { initial?: TInvoiceFormInit
 	if (customer && !customerRows.some((row) => row.id === customer.id)) {
 		customerOptions.unshift({ value: customer.id, label: customerLabel(customer) });
 	}
-	const productRows = products.data?.rows ?? [];
+	const productRows = products.data?.data ?? [];
 	const productOptions = productRows.map((row) => ({ value: row.id, label: `${row.sku} — ${row.name}` }));
 
 	const setLine = (key: string, patch: Partial<TLine>) =>
@@ -425,5 +429,64 @@ export function InvoiceForm({ initial, onCreated }: { initial?: TInvoiceFormInit
 				</form>
 			</CardContent>
 		</Card>
+	);
+}
+
+/** Create-invoice dialog; `ticketId` prefills a paid ticket's service line. */
+export function InvoiceCreateDialog({
+	open,
+	onOpenChange,
+	ticketId,
+}: {
+	open: boolean;
+	onOpenChange: (open: boolean) => void;
+	ticketId?: string;
+}) {
+	const { t } = useTranslation(['sales', 'finance', 'common']);
+	const navigate = useNavigate();
+	const ticket = useQuery({
+		...ticketQueryOptions(ticketId ?? ''),
+		enabled: Boolean(ticketId),
+	});
+	const source = ticketId ? ticket.data : undefined;
+	const initial: TInvoiceFormInitial | undefined = source
+		? {
+				customer: source.customerId
+					? { id: source.customerId, code: '', name: source.customerName }
+					: null,
+				title: t('sales:freeInvoice.ticketTitle', { code: source.code }),
+				ticketId: source.id,
+				lines: [
+					{
+						description: t('sales:freeInvoice.ticketLine', {
+							code: source.code,
+							device: source.deviceDescription ?? '',
+						}).trim(),
+						quantity: 1,
+						unitPriceMinor: source.serviceCost,
+					},
+				],
+			}
+		: undefined;
+	return (
+		<FormDialog
+			open={open}
+			onOpenChange={onOpenChange}
+			title={t('sales:freeInvoice.pageTitle')}
+			description={t('sales:freeInvoice.pageDescription')}
+			className='sm:max-w-4xl'
+		>
+			<InvoiceForm
+				initial={initial}
+				onCreated={(invoice) => {
+					toast.success(t('sales:freeInvoice.created', { code: invoice.code ?? '' }));
+					onOpenChange(false);
+					void navigate({
+						to: '/sales/invoices/$invoiceId',
+						params: { invoiceId: invoice.id },
+					});
+				}}
+			/>
+		</FormDialog>
 	);
 }

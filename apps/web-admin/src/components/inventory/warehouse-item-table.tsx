@@ -71,8 +71,7 @@ export function WarehouseItemTable({
 	});
 
 	// Keep page in range when a filter shrinks the result set.
-	const pagination = data?.pagination;
-	const effectivePage = Math.min(page, pagination?.totalPages ?? page);
+	const pagination = data?.meta;
 
 	const columns = useMemo<ColumnDef<DataTableFeatures, TProduct, CellData>[]>(
 		() => [
@@ -125,7 +124,7 @@ export function WarehouseItemTable({
 			},
 			{
 				id: 'actions',
-				header: () => <span className='sr-only'>{t('common:action.edit')}</span>,
+				header: t('common:action.actions'),
 				meta: { align: 'right' },
 				cell: ({ row }) => (
 					<RowActions
@@ -152,7 +151,7 @@ export function WarehouseItemTable({
 		return <ErrorState error={error} bordered />;
 	}
 
-	const rows = data?.rows ?? [];
+	const rows = data?.data ?? [];
 
 	return (
 		<Card>
@@ -186,8 +185,7 @@ export function WarehouseItemTable({
 				)}
 				{pagination && (
 					<PaginationControls
-						page={effectivePage}
-						totalPages={pagination.totalPages}
+						meta={pagination}
 						onPageChange={setPage}
 					/>
 				)}

@@ -1,8 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { createFileRoute, useNavigate } from '@tanstack/react-router';
+import { useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { z } from 'zod';
 
 import { Button } from '@ims-erp/ui/components/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@ims-erp/ui/components/card';
@@ -20,6 +19,7 @@ import {
 } from '@ims-erp/ui/components/select';
 import { Textarea } from '@ims-erp/ui/components/textarea';
 import { toast } from '@/components/toast';
+import { FormDialog } from '@/components/form/form-dialog';
 import {
 	createDeliveryNote,
 	deliverableOrdersQueryOptions,
@@ -28,15 +28,6 @@ import {
 	type TDeliverableOrder,
 } from '@/lib/delivery-note-api';
 import { todayBusinessDate } from '@/lib/format';
-
-/** A delivery note may start from a sales order page. */
-const searchSchema = z.object({ salesOrderId: z.string().optional() });
-
-/** `/sales/deliveries/new` — prepare a surat jalan against a sales order. */
-export const Route = createFileRoute('/_authed/sales/deliveries/new')({
-	validateSearch: searchSchema,
-	component: NewDeliveryNotePage,
-});
 
 type TLineDraft = { quantity: string; serials: string[]; remarks: string };
 type TRecipient = { projectName: string; projectLocation: string; recipientName: string; recipientAddress: string; recipientPic: string; recipientContact: string };
@@ -90,14 +81,22 @@ function SerialPicker({
 	);
 }
 
-function NewDeliveryNotePage() {
+/** Create-delivery-note dialog; `salesOrderId` prefills an order. */
+export function DeliveryNoteCreateDialog({
+	open,
+	onOpenChange,
+	salesOrderId: initialOrderId,
+}: {
+	open: boolean;
+	onOpenChange: (open: boolean) => void;
+	salesOrderId?: string;
+}) {
 	const { t, i18n } = useTranslation(['sales', 'common']);
-	const search = Route.useSearch();
 	const navigate = useNavigate();
 	const queryClient = useQueryClient();
 	const orders = useQuery(deliverableOrdersQueryOptions());
 	const warehouses = useQuery(shippingWarehousesQueryOptions());
-	const [salesOrderId, setSalesOrderId] = useState(search.salesOrderId ?? '');
+	const [salesOrderId, setSalesOrderId] = useState(initialOrderId ?? '');
 	const [warehouseId, setWarehouseId] = useState('');
 	const [binId, setBinId] = useState('');
 	const [deliveryDate, setDeliveryDate] = useState(todayBusinessDate());
@@ -133,11 +132,13 @@ function NewDeliveryNotePage() {
 	];
 
 	return (
-		<div className='flex flex-col gap-6'>
-			<div>
-				<h1 className='text-2xl font-bold'>{t('sales:deliveries.new')}</h1>
-				<p className='text-sm text-muted-foreground'>{t('sales:deliveries.newHint')}</p>
-			</div>
+		<FormDialog
+			open={open}
+			onOpenChange={onOpenChange}
+			title={t('sales:deliveries.new')}
+			description={t('sales:deliveries.newHint')}
+			className='sm:max-w-4xl'
+		>
 			<form
 				className='flex flex-col gap-6'
 				onSubmit={async (event) => {
@@ -171,6 +172,7 @@ function NewDeliveryNotePage() {
 						});
 						await queryClient.invalidateQueries({ queryKey: ['sales'] });
 						toast.success(t('sales:deliveries.saved'));
+						onOpenChange(false);
 						void navigate({ to: '/sales/deliveries/$deliveryNoteId', params: { deliveryNoteId: created.id } });
 					} catch (cause) {
 						toast.error(cause instanceof Error ? cause.message : t('common:error.failed'));
@@ -378,7 +380,7 @@ function NewDeliveryNotePage() {
 				)}
 
 				<div className='flex justify-end gap-2'>
-					<Button type='button' variant='outline' onClick={() => void navigate({ to: '/sales/deliveries' })}>
+					<Button type='button' variant='outline' onClick={() => onOpenChange(false)}>
 						{t('common:action.cancel')}
 					</Button>
 					<Button
@@ -389,6 +391,6 @@ function NewDeliveryNotePage() {
 					</Button>
 				</div>
 			</form>
-		</div>
+		</FormDialog>
 	);
 }

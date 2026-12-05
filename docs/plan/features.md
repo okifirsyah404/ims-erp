@@ -2119,3 +2119,22 @@ Status wording from `progress.md`; none is `accepted`.
 - Toast bus — `apps/web-admin/src/components/toast.tsx`.
 
 
+
+## Cross-cutting: web-admin All User Interface (ERP-0267)
+Source: docs/adjustment spec web-admin-adjustment.md; evidence:
+apps/web-admin/src/components/form/form-dialog.tsx,
+components/pagination/pagination-controls.tsx, components/data-table/row-actions.tsx,
+progress.md 2026-12-05. Status: implemented (first vertical) — create
+dialogs for 13 former /new routes, shared pagination on @ims-erp/ui,
+row-action tooltips, create-button icons. Second pass (same date): data grids
+in the finance/tax/investor/documents/admin/settings/integrations,
+inventory/procurement/assets/sales/crm/projects/tickets/hr/products and
+licensing/account verticals moved onto DataTable with complete headers,
+EmptyState/ErrorState, skeletons, meta pagination and labelled dropdown
+filters; report/print tables keep raw Table for footer totals. TPaginationResult
+rollout complete: 48 helpers across 33 lib/*-api.ts files plus 283 call sites.
+Remaining: ServerSortHeader wiring per list as BE-1 lands (ERP-0268 sales and
+ERP-0269 procurement are the first two backend slices; those lists are wired).
+BE-1 backend is otherwise complete (ERP-0270), the sort indexes are applied
+(ERP-0271) and the main web-admin lists are wired (ERP-0272); only the
+remaining finance lists are left to wire. UAT pending browser run.

@@ -147,7 +147,7 @@ export function LocationCascade({
 				<FieldLabel>{t('warehouse:address.province')}</FieldLabel>
 				<SearchableSelect
 					value={hydrated.provinceId}
-					options={toOptions(provinces.data?.rows)}
+					options={toOptions(provinces.data?.data)}
 					loading={provinces.isFetching}
 					disabled={disabled}
 					placeholder={t('warehouse:address.searchProvince')}
@@ -160,7 +160,7 @@ export function LocationCascade({
 				<FieldLabel>{t('warehouse:address.regency')}</FieldLabel>
 				<SearchableSelect
 					value={hydrated.regencyId}
-					options={toOptions(regencies.data?.rows)}
+					options={toOptions(regencies.data?.data)}
 					loading={regencies.isFetching}
 					disabled={disabled || !hydrated.provinceId}
 					placeholder={t('warehouse:address.searchRegency')}
@@ -173,7 +173,7 @@ export function LocationCascade({
 				<FieldLabel>{t('warehouse:address.district')}</FieldLabel>
 				<SearchableSelect
 					value={hydrated.districtId}
-					options={toOptions(districts.data?.rows)}
+					options={toOptions(districts.data?.data)}
 					loading={districts.isFetching}
 					disabled={disabled || !hydrated.regencyId}
 					placeholder={t('warehouse:address.searchDistrict')}
@@ -186,7 +186,7 @@ export function LocationCascade({
 				<FieldLabel>{t('warehouse:address.village')}</FieldLabel>
 				<SearchableSelect
 					value={hydrated.villageId}
-					options={toOptions(villages.data?.rows)}
+					options={toOptions(villages.data?.data)}
 					loading={villages.isFetching}
 					disabled={disabled || !hydrated.districtId}
 					placeholder={t('warehouse:address.searchVillage')}

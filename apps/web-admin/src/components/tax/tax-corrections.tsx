@@ -135,7 +135,7 @@ export function TaxCorrections() {
 					</SelectTrigger>
 					<SelectContent>
 						<SelectItem value='none'>{t('tax:records.title')}</SelectItem>
-						{(records.data?.rows ?? []).map((row) => (
+						{(records.data?.data ?? []).map((row) => (
 							<SelectItem key={row.id} value={row.id}>
 								{row.code} — {row.periodYear}-
 								{String(row.periodMonth).padStart(2, '0')} ({row.filingStatus})

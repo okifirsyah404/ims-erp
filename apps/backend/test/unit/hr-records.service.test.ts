@@ -104,7 +104,7 @@ function leaveService() {
 			findType: async (id) => types.find((row) => row.id === id) ?? null,
 			paginateLeave: async (_query, scoped) => {
 				const data = leaves.filter(inScope(scoped));
-				return { meta: { page: 1, limit: 20, total: data.length, totalPages: 1 }, data };
+				return { meta: { page: 1, limit: 20, sort: 'createdAt', order: 'desc', total: data.length, totalPages: 1 }, data };
 			},
 			findLeave: async (id) => leaves.find((row) => row.id === id) ?? null,
 			createLeave: async (data) => {
@@ -134,7 +134,7 @@ function leaveService() {
 				),
 			paginateOvertime: async (_query, scoped) => {
 				const data = overtime.filter(inScope(scoped));
-				return { meta: { page: 1, limit: 20, total: data.length, totalPages: 1 }, data };
+				return { meta: { page: 1, limit: 20, sort: 'createdAt', order: 'desc', total: data.length, totalPages: 1 }, data };
 			},
 			findOvertime: async (id) => overtime.find((row) => row.id === id) ?? null,
 			createOvertime: async (data) => {
@@ -177,7 +177,7 @@ function attendanceService() {
 			removeForLeave: async () => 0,
 			paginate: async (_query, scoped) => {
 				const data = attendance.filter(inScope(scoped));
-				return { meta: { page: 1, limit: 20, total: data.length, totalPages: 1 }, data };
+				return { meta: { page: 1, limit: 20, sort: 'createdAt', order: 'desc', total: data.length, totalPages: 1 }, data };
 			},
 			findById: async (id) => attendance.find((row) => row.id === id) ?? null,
 			findByDay: async (employeeId, date) => attendance.find((row) => row.employeeId === employeeId && row.attendanceDate === date) ?? null,
@@ -292,7 +292,7 @@ describe('employee scope', () => {
 		const service = new EmployeeService(
 			{
 				findById: async (id: string) => staff.find((row) => row.id === id) ?? null,
-				paginate: async () => ({ meta: { page: 1, limit: 20, total: 1, totalPages: 1 }, data: [staff[0]!] }),
+				paginate: async () => ({ meta: { page: 1, limit: 20, sort: 'createdAt', order: 'desc', total: 1, totalPages: 1 }, data: [staff[0]!] }),
 				codeTaken: async () => false,
 				managerExists: async () => true,
 				update: async (_id: string, patch: Record<string, unknown>) => {
@@ -306,7 +306,7 @@ describe('employee scope', () => {
 		);
 		const base = { actor: { userId: 'u', email: 'u@x' }, organizationId: ORG, isPlatformAdmin: false, canManage: true };
 		expect((await service.get({ ...base, canReadPrivate: false }, E1)).nationalId).toBe('••••••••••••0123');
-		expect((await service.list({ ...base, canReadPrivate: false }, { page: 1, limit: 20 } as never)).data[0]!.nationalId).toBe('••••••••••••0123');
+		expect((await service.list({ ...base, canReadPrivate: false }, { page: 1, limit: 20, sort: 'createdAt', order: 'desc' } as never)).data[0]!.nationalId).toBe('••••••••••••0123');
 		expect((await service.get({ ...base, canReadPrivate: true }, E1)).nationalId).toBe('3201234567890123');
 		await service.update({ ...base, canReadPrivate: false }, E1, { fullName: 'Renamed', nationalId: '••••••••••••0123' } as never);
 		expect(updates[0]).toMatchObject({ fullName: 'Renamed' });
@@ -317,7 +317,7 @@ describe('employee scope', () => {
 		staff[0] = { ...staff[0]!, userId: 'user-1' };
 		const asked: string[] = [];
 		const service = new EmployeeService(
-			{ findById: async (id: string) => staff.find((row) => row.id === id) ?? null, paginate: async () => ({ meta: { page: 1, limit: 20, total: 1, totalPages: 1 }, data: [staff[0]!] }) } as never,
+			{ findById: async (id: string) => staff.find((row) => row.id === id) ?? null, paginate: async () => ({ meta: { page: 1, limit: 20, sort: 'createdAt', order: 'desc', total: 1, totalPages: 1 }, data: [staff[0]!] }) } as never,
 			{} as never,
 			{ get: async () => null } as never,
 			{} as never,
@@ -331,7 +331,7 @@ describe('employee scope', () => {
 		const ctx = { actor: { userId: 'u', email: 'u@x' }, organizationId: ORG, isPlatformAdmin: false, canManage: true, canReadPrivate: true };
 		expect((await service.get(ctx, E1)).account).toMatchObject({ id: 'user-1', username: 'person_1', status: 'active' });
 		expect((await service.get(ctx, E2)).account).toBeNull();
-		expect((await service.list(ctx, { page: 1, limit: 20 } as never)).data[0]).not.toHaveProperty('account');
+		expect((await service.list(ctx, { page: 1, limit: 20, sort: 'createdAt', order: 'desc' } as never)).data[0]).not.toHaveProperty('account');
 		expect(asked).toEqual(['user-1']);
 	});
 
@@ -343,7 +343,7 @@ describe('employee scope', () => {
 			{
 				paginate: async (request: Record<string, unknown>) => {
 					requests.push(request);
-					return { meta: { page: 1, limit: 20, total: 1, totalPages: 1 }, data: [staff[0]!] };
+					return { meta: { page: 1, limit: 20, sort: 'createdAt', order: 'desc', total: 1, totalPages: 1 }, data: [staff[0]!] };
 				},
 			} as never,
 			{} as never,
@@ -361,16 +361,16 @@ describe('employee scope', () => {
 			},
 		);
 		const ctx = { actor: { userId: 'u', email: 'u@x' }, organizationId: ORG, isPlatformAdmin: false, canManage: true, canReadPrivate: true };
-		const page = await service.list(ctx, { page: 1, limit: 20, gender: 'female', employmentType: 'contract', sortBy: 'hireDate', sortDir: 'desc' } as never);
+		const page = await service.list(ctx, { page: 1, limit: 20, sort: 'createdAt', order: 'desc', gender: 'female', employmentType: 'contract', sortBy: 'hireDate', sortDir: 'desc' } as never);
 		expect(asked).toEqual([{ gender: 'female', maritalStatus: undefined }]);
 		expect(requests[0]).toMatchObject({ userIds: ['user-1'], employmentType: 'contract', sortBy: 'hireDate', sortDir: 'desc' });
 		expect(page.data[0]!.login).toEqual({ username: 'person_1', image: 'https://img' });
 		// Without a personal-field filter the user module is not asked.
-		await service.list(ctx, { page: 1, limit: 20 } as never);
+		await service.list(ctx, { page: 1, limit: 20, sort: 'createdAt', order: 'desc' } as never);
 		expect(asked).toHaveLength(1);
 		expect(requests[1]).toMatchObject({ userIds: null });
 		// "Organization level" filters on the caller's own organization.
-		await service.list(ctx, { page: 1, limit: 20, scope: 'organization' } as never);
+		await service.list(ctx, { page: 1, limit: 20, sort: 'createdAt', order: 'desc', scope: 'organization' } as never);
 		expect(requests[2]).toMatchObject({ scope: 'organization', organizationId: ORG });
 	});
 
@@ -417,7 +417,7 @@ describe('leave', () => {
 			leaveBodySchema.parse({ employeeId: E3, leaveTypeId: SICK, startDate: '2026-11-09', endDate: '2026-11-09' }),
 		);
 		await expect(leaveService().approveLeave(scope, 'owner', leave.id, null)).rejects.toBeInstanceOf(HrNotFoundError);
-		expect((await leaveService().listLeave(scope, { page: 1, limit: 20 })).data).toHaveLength(0);
+		expect((await leaveService().listLeave(scope, { page: 1, limit: 20, sort: 'createdAt', order: 'desc' })).data).toHaveLength(0);
 	});
 
 	test('a weekend-only range has no working day', async () => {
@@ -543,7 +543,7 @@ describe('slice 1: tasks', () => {
 		];
 		const service = new TaskService(
 			{
-				paginate: async () => ({ meta: { page: 1, limit: 20, total: 0, totalPages: 0 }, data: [] }),
+				paginate: async () => ({ meta: { page: 1, limit: 20, sort: 'createdAt', order: 'desc', total: 0, totalPages: 0 }, data: [] }),
 				findById: async (id) => tasks.find((row) => row.id === id) ?? null,
 				create: async () => {
 					throw new Error('unused');

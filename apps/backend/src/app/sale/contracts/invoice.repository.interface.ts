@@ -5,15 +5,14 @@ import type {
 	TReceiptSelect,
 } from '@drizzle/schemas/sale.schema';
 import type { TPaginationRequest, TPaginationResult } from '@ims-erp/common';
-import type { TReceiptListQuery } from './invoice.contract';
+import type { TInvoiceListQuery, TReceiptListQuery } from './invoice.contract';
 import type { TTermAmounts } from '../utils/invoice-terms';
 
-/** Invoice list filters (web: status, down payments, search, overdue). */
-export type TInvoiceListFilters = {
-	status?: string;
-	customerId?: string;
-	termKind?: string;
-	search?: string;
+/** Invoice list filters (web: status, down payments, search, overdue, sort). */
+export type TInvoiceListFilters = Pick<
+	TInvoiceListQuery,
+	'status' | 'customerId' | 'termKind' | 'search' | 'sort' | 'order'
+> & {
 	/** `today` (Jakarta) when only overdue invoices are wanted. */
 	overdueOn?: string;
 };

@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { createFileRoute, useNavigate } from '@tanstack/react-router';
+import { useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -14,15 +14,18 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@ims-erp/ui/components/textarea';
 import { Search } from 'lucide-react';
 import { toast } from '@/components/toast';
+import { FormDialog } from '@/components/form/form-dialog';
 import { formatIdr } from '@/lib/format';
 import { createProject, openDealsQueryOptions, projectStaffQueryOptions } from '@/lib/project-api';
 
-/** `/projects/new` — a project from a deal (sales order). */
-export const Route = createFileRoute('/_authed/projects/new')({
-	component: NewProjectPage,
-});
-
-function NewProjectPage() {
+/** Create-project dialog from an open deal (sales order). */
+export function ProjectCreateDialog({
+	open: dialogOpen,
+	onOpenChange,
+}: {
+	open: boolean;
+	onOpenChange: (open: boolean) => void;
+}) {
 	const { t } = useTranslation(['projects', 'common']);
 	const navigate = useNavigate();
 	const queryClient = useQueryClient();
@@ -44,11 +47,13 @@ function NewProjectPage() {
 	const deal = deals.data?.find((row) => row.id === orderId);
 
 	return (
-		<div className='flex flex-col gap-6'>
-			<div>
-				<h1 className='text-2xl font-bold'>{t('projects:new.title')}</h1>
-				<p className='text-sm text-muted-foreground'>{t('projects:new.hint')}</p>
-			</div>
+		<FormDialog
+			open={dialogOpen}
+			onOpenChange={onOpenChange}
+			title={t('projects:new.title')}
+			description={t('projects:new.hint')}
+			className='sm:max-w-3xl'
+		>
 			<form
 				onSubmit={async (event) => {
 					event.preventDefault();
@@ -64,6 +69,7 @@ function NewProjectPage() {
 						});
 						await queryClient.invalidateQueries({ queryKey: ['projects'] });
 						toast.success(t('projects:new.created'));
+						onOpenChange(false);
 						void navigate({ to: '/projects/$projectId', params: { projectId: created.id } });
 					} catch (cause) {
 						toast.error(cause instanceof Error ? cause.message : t('common:error.failed'));
@@ -154,7 +160,7 @@ function NewProjectPage() {
 						</FieldGroup>
 					</CardContent>
 					<CardFooter className='justify-end gap-2'>
-						<Button type='button' variant='outline' onClick={() => void navigate({ to: '/projects' })}>
+						<Button type='button' variant='outline' onClick={() => onOpenChange(false)}>
 							{t('common:action.cancel')}
 						</Button>
 						<Button type='submit' disabled={submitting || !orderId || !picUserId}>
@@ -163,6 +169,6 @@ function NewProjectPage() {
 					</CardFooter>
 				</Card>
 			</form>
-		</div>
+		</FormDialog>
 	);
 }

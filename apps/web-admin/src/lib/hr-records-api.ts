@@ -192,7 +192,7 @@ const paginated = <T>(key: readonly unknown[], path: string) =>
 		queryKey: key,
 		queryFn: async () => {
 			const envelope = (await request<T[]>(path)) as TApiPaginatedResponse<T>;
-			return { rows: envelope.data, pagination: envelope.pagination };
+			return { meta: envelope.pagination, data: envelope.data };
 		},
 	});
 
@@ -221,7 +221,15 @@ export const attendanceMonthQueryOptions = (period: string) =>
 export const saveAttendanceDay = (date: string, entries: TAttendanceEntry[]) =>
 	send<{ saved: number; skipped: number }>('/human-resources/attendances/day', 'PUT', { date, entries });
 export const importAttendance = (file: File) => upload('/human-resources/attendances/import', file);
-export const attendanceListQueryOptions = (params: { page?: number; employeeId?: string; from?: string; to?: string; status?: TAttendanceStatus }) =>
+export const attendanceListQueryOptions = (params: {
+	page?: number;
+	employeeId?: string;
+	from?: string;
+	to?: string;
+	status?: TAttendanceStatus;
+	sort?: 'attendanceDate' | 'status' | 'checkInAt' | 'createdAt';
+	order?: 'asc' | 'desc';
+}) =>
 	paginated<TAttendanceListRow>(['hr', 'attendance', 'list', params], `/human-resources/attendances${query(params)}`);
 export const createAttendance = (input: TAttendanceRecordInput) => send<TAttendanceListRow>('/human-resources/attendances', 'POST', input);
 export const updateAttendance = (id: string, input: TAttendanceRecordInput) =>
@@ -230,7 +238,14 @@ export const removeAttendance = (id: string) => send<{ removed: true }>(`/human-
 
 // Leave and overtime
 export const leaveTypesQueryOptions = () => single<TLeaveType[]>(['hr', 'leave-types'], '/human-resources/leave-types');
-export const leaveRequestsQueryOptions = (params: { page?: number; status?: TRequestStatus; period?: string; employeeId?: string }) =>
+export const leaveRequestsQueryOptions = (params: {
+	page?: number;
+	status?: TRequestStatus;
+	period?: string;
+	employeeId?: string;
+	sort?: 'startDate' | 'endDate' | 'days' | 'status' | 'createdAt';
+	order?: 'asc' | 'desc';
+}) =>
 	paginated<TLeaveRequest>(['hr', 'leave', params], `/human-resources/leave${query(params)}`);
 export const leaveBalancesQueryOptions = (employeeId: string, year: number) =>
 	single<TLeaveBalance[]>(['hr', 'leave', 'balances', employeeId, year], `/human-resources/leave/balances?employeeId=${employeeId}&year=${year}`, !!employeeId);
@@ -240,7 +255,13 @@ export const updateLeave = (id: string, input: { employeeId: string; leaveTypeId
 	send<TLeaveRequest>(`/human-resources/leave/${id}`, 'PUT', input);
 export const decideLeave = (id: string, action: 'approve' | 'reject' | 'cancel', note: string | null) =>
 	send<TLeaveRequest>(`/human-resources/leave/${id}/${action}`, 'POST', { note });
-export const overtimeQueryOptions = (params: { page?: number; status?: TRequestStatus; period?: string }) =>
+export const overtimeQueryOptions = (params: {
+	page?: number;
+	status?: TRequestStatus;
+	period?: string;
+	sort?: 'workDate' | 'hours' | 'status' | 'createdAt';
+	order?: 'asc' | 'desc';
+}) =>
 	paginated<TOvertime>(['hr', 'overtime', params], `/human-resources/overtime${query(params)}`);
 export const createOvertime = (input: { employeeId: string; workDate: string; hours: number; reason: string | null }) =>
 	send<TOvertime>('/human-resources/overtime', 'POST', input);
@@ -250,7 +271,13 @@ export const decideOvertime = (id: string, action: 'approve' | 'reject' | 'cance
 	send<TOvertime>(`/human-resources/overtime/${id}/${action}`, 'POST', { note });
 
 // Tasks
-export const tasksQueryOptions = (params: { page?: number; status?: TTaskStatus; employeeId?: string }) =>
+export const tasksQueryOptions = (params: {
+	page?: number;
+	status?: TTaskStatus;
+	employeeId?: string;
+	sort?: 'title' | 'status' | 'dueDate' | 'createdAt';
+	order?: 'asc' | 'desc';
+}) =>
 	paginated<TTask>(['hr', 'tasks', params], `/human-resources/employee-tasks${query(params)}`);
 export const createTask = (input: { employeeId: string; title: string; description: string | null; dueDate: string | null }) =>
 	send<TTask>('/human-resources/employee-tasks', 'POST', input);

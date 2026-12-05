@@ -3,7 +3,7 @@ import { createFileRoute, Link } from '@tanstack/react-router';
 import type { CellData, ColumnDef } from '@tanstack/react-table';
 import { useDeferredValue, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Search, Undo2 } from 'lucide-react';
+import { Plus, Search, Undo2 } from 'lucide-react';
 
 import { Badge } from '@ims-erp/ui/components/badge';
 import { Button } from '@ims-erp/ui/components/button';
@@ -27,8 +27,13 @@ import {
 	type TPurchaseReturnStatus,
 } from '@/lib/purchase-return-api';
 import { usePermission } from '@/lib/use-permission';
+import { PurchaseReturnCreateDialog } from '@/components/procurement/purchase-return-form';
+import { ServerSortHeader, type TServerSort } from '@/components/data-table/server-sort-header';
 
 const PAGE_SIZE = 20;
+
+/** Server-side sort keys the purchase-return list whitelists (BE-1). */
+type TPurchaseReturnSort = 'code' | 'status' | 'returnDate' | 'createdAt';
 
 /** `/procurement/purchase-returns` — goods sent back to suppliers (ERP-0068). */
 export const Route = createFileRoute('/_authed/procurement/purchase-returns/')({
@@ -39,19 +44,35 @@ function PurchaseReturnListPage() {
 	const { t, i18n } = useTranslation(['procurement', 'common']);
 	const canCreate = usePermission('purchase_return.create');
 	const canSeeCost = usePermission('product.read_cost');
+	const [createOpen, setCreateOpen] = useState(false);
 	const [page, setPage] = useState(1);
+	const [sort, setSort] = useState<TServerSort<TPurchaseReturnSort>>({ key: 'createdAt', order: 'desc' });
 	const [search, setSearch] = useState('');
 	const [status, setStatus] = useState<TPurchaseReturnStatus | ''>('');
 	const deferredSearch = useDeferredValue(search.trim());
+	const onSort = (next: TServerSort<TPurchaseReturnSort>) => {
+		setSort(next);
+		setPage(1);
+	};
+	const sortHeader = (title: string, key: TPurchaseReturnSort) => () => (
+		<ServerSortHeader title={title} sortKey={key} sort={sort} onSortChange={onSort} />
+	);
 	const { data, isPending, isError, error } = useQuery(
-		purchaseReturnsQueryOptions({ page, limit: PAGE_SIZE, search: deferredSearch || undefined, status: status || undefined }),
+		purchaseReturnsQueryOptions({
+			page,
+			limit: PAGE_SIZE,
+			search: deferredSearch || undefined,
+			status: status || undefined,
+			sort: sort.key,
+			order: sort.order,
+		}),
 	);
 
 	const columns = useMemo<ColumnDef<DataTableFeatures, TPurchaseReturn, CellData>[]>(() => {
 		const base: ColumnDef<DataTableFeatures, TPurchaseReturn, CellData>[] = [
 			{
 				id: 'code',
-				header: t('procurement:return.code'),
+				header: sortHeader(t('procurement:return.code'), 'code'),
 				cell: ({ row }) => (
 					<>
 						<Link
@@ -69,13 +90,13 @@ function PurchaseReturnListPage() {
 			{ accessorKey: 'supplierName', header: t('procurement:po.supplier') },
 			{
 				id: 'returnDate',
-				header: t('procurement:return.date'),
+				header: sortHeader(t('procurement:return.date'), 'returnDate'),
 				meta: { cellClassName: 'text-muted-foreground' },
 				cell: ({ row }) => formatBusinessDate(row.original.returnDate, i18n.language),
 			},
 			{
 				id: 'status',
-				header: t('procurement:po.status'),
+				header: sortHeader(t('procurement:po.status'), 'status'),
 				cell: ({ row }) => (
 					<Badge variant={RETURN_STATUS_VARIANT[row.original.status]}>
 						{t(`procurement:returnStatus.${row.original.status}`)}
@@ -93,7 +114,7 @@ function PurchaseReturnListPage() {
 				cell: ({ row }) => formatIdr(row.original.totalAmount),
 			},
 		];
-	}, [t, i18n.language, canSeeCost]);
+	}, [t, i18n.language, canSeeCost, sort]);
 
 	return (
 		<div className='flex flex-col gap-6'>
@@ -103,7 +124,8 @@ function PurchaseReturnListPage() {
 					<p className='text-sm text-muted-foreground'>{t('procurement:returns.description')}</p>
 				</div>
 				{canCreate && (
-					<Button render={<Link to='/procurement/purchase-returns/new' />} nativeButton={false}>
+					<Button onClick={() => setCreateOpen(true)}>
+						<Plus data-icon='inline-start' />
 						{t('procurement:returns.new')}
 					</Button>
 				)}
@@ -147,22 +169,23 @@ function PurchaseReturnListPage() {
 			<DataTableCard>
 				{isError ? (
 					<ErrorState error={error} />
-				) : !isPending && data.rows.length === 0 ? (
+				) : !isPending && data.data.length === 0 ? (
 					<EmptyState icon={Undo2} title={t('procurement:returns.empty')} />
 				) : (
 					<>
 						<DataTable
 							columns={columns}
-							data={data?.rows ?? []}
+							data={data?.data ?? []}
 							getRowId={(row) => row.id}
 							loading={isPending}
 						/>
-						{data && data.pagination.totalPages > 1 && (
-							<PaginationControls page={data.pagination.page} totalPages={data.pagination.totalPages} onPageChange={setPage} />
+						{data && data.meta.totalPages > 1 && (
+							<PaginationControls meta={data.meta} onPageChange={setPage} />
 						)}
 					</>
 				)}
 			</DataTableCard>
+			<PurchaseReturnCreateDialog open={createOpen} onOpenChange={setCreateOpen} />
 		</div>
 	);
 }

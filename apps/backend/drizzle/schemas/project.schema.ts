@@ -303,6 +303,8 @@ export const projects = projectSchema.table(
 		index('projects_lead_id_idx').on(table.leadId),
 		index('projects_pic_user_id_idx').on(table.picUserId),
 		index('projects_status_idx').on(table.status),
+		// BE-1: default list sort.
+		index('projects_created_at_idx').on(table.createdAt),
 		check(
 			'projects_status_check',
 			sql`${table.status} IN ('active', 'closed', 'cancelled')`,
@@ -471,6 +473,9 @@ export const handover = projectSchema.table(
 			.on(table.code)
 			.where(sql`deleted_at IS NULL`),
 		index('handover_project_id_idx').on(table.projectId),
+		// BE-1: default list sort, plus the handover date a user sorts by.
+		index('handover_created_at_idx').on(table.createdAt),
+		index('handover_bast_date_idx').on(table.bastDate),
 		check('handover_status_check', sql`${table.status} IN ('issued', 'cancelled')`),
 	],
 );
@@ -569,6 +574,8 @@ export const leads = projectSchema.table(
 		index('leads_company_id_idx').on(table.companyId),
 		index('leads_status_idx').on(table.status),
 		index('leads_next_follow_up_at_idx').on(table.nextFollowUpAt),
+		// BE-1: default list sort.
+		index('leads_created_at_idx').on(table.createdAt),
 		uniqueIndex('leads_reference_uq')
 			.on(table.reference)
 			.where(sql`reference IS NOT NULL`),
@@ -682,6 +689,9 @@ export const warranties = projectSchema.table(
 			.where(sql`deleted_at IS NULL`),
 		index('warranties_customer_id_idx').on(table.customerId),
 		index('warranties_company_id_idx').on(table.companyId),
+		// BE-1: default list sort, plus the issue date a user sorts by.
+		index('warranties_created_at_idx').on(table.createdAt),
+		index('warranties_issue_date_idx').on(table.issueDate),
 		check('warranties_months_check', sql`${table.months} BETWEEN 1 AND 120`),
 		check('warranties_dates_check', sql`${table.endDate} >= ${table.startDate}`),
 	],

@@ -71,7 +71,7 @@ export async function listOrgInvitations(
 		organizationId,
 		`/organizations/${organizationId}/invitations${query ? `?${query}` : ''}`,
 	)) as TApiPaginatedResponse<TInvitation>;
-	return { rows: envelope.data, pagination: envelope.pagination };
+	return { meta: envelope.pagination, data: envelope.data };
 }
 
 /** Sends one invitation or a bulk batch; the organization comes from the path. */

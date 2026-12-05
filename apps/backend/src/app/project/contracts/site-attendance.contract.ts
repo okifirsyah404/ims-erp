@@ -53,6 +53,8 @@ export const siteAttendanceAdminListQuerySchema = z
 		projectId: z.uuid().optional().describe('Only visits on this project'),
 		employeeId: z.uuid().optional().describe('Only visits of this employee'),
 		status: z.enum(SITE_ATTENDANCE_STATUSES).optional().describe('Only visits with this verification status'),
+		sort: z.enum(['businessDate', 'checkInAt', 'status', 'createdAt']).default('createdAt').describe('Sort column'),
+		order: z.enum(['asc', 'desc']).default('desc').describe('Sort direction'),
 	})
 	.refine((query) => !query.from || !query.to || query.from <= query.to, {
 		message: 'from must not be after to',

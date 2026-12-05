@@ -14,6 +14,7 @@ import type { TPaginationResult } from '@ims-erp/common';
 import { paginationResult } from '@utils/pagination.util';
 import { quantityToMilli } from '@utils/money.util';
 import { and, asc, count, desc, eq, getTableColumns, ilike, inArray, isNull, ne, or, sql } from 'drizzle-orm';
+import { orderByColumns } from '@utils/sort-order.util';
 import type { BunSQLDatabase } from 'drizzle-orm/bun-sql/postgres';
 import { inject, injectable } from 'tsyringe';
 import type { TPurchaseReturnListQuery } from '../contracts/purchase-return.contract';
@@ -55,7 +56,7 @@ export class PurchaseReturnRepository implements IPurchaseReturnRepository {
 	}
 
 	async paginate(query: TPurchaseReturnListQuery): Promise<TPaginationResult<TPurchaseReturnRow>> {
-		const { page, limit, search, status, goodsReceiptId } = query;
+		const { page, limit, search, status, goodsReceiptId, sort, order } = query;
 		const where = and(
 			isNull(purchaseReturns.deletedAt),
 			status ? eq(purchaseReturns.status, status) : undefined,
@@ -78,7 +79,19 @@ export class PurchaseReturnRepository implements IPurchaseReturnRepository {
 			.where(where);
 		const data = await this.select()
 			.where(where)
-			.orderBy(desc(purchaseReturns.createdAt), desc(purchaseReturns.id))
+			.orderBy(
+				...orderByColumns(
+					{
+						code: purchaseReturns.code,
+						status: purchaseReturns.status,
+						returnDate: purchaseReturns.returnDate,
+						createdAt: purchaseReturns.createdAt,
+					},
+					purchaseReturns.id,
+					sort,
+					order,
+				),
+			)
 			.limit(limit)
 			.offset((page - 1) * limit);
 		return paginationResult({ page, limit }, total, data);

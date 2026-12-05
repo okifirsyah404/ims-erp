@@ -15,7 +15,7 @@ web-admin-adjustment.md   ← you are here
 | Section | Scope | Backend | Status |
 | --- | --- | --- | --- |
 | [Side Nav](#side-nav) | Remove the Reports section and page; move API Keys to Integrations; Projects section = Projects + Tickets, warranty and licences inside the project detail, licence applications in Settings; Inventory Value removed, value shown in the warehouse detail; Integrations = API Docs, MCP, Webhooks, API Keys; move admin-only settings into Administration; group the Human Resource nav into `Schedule & Attendance` and `Payroll` | [BE-2](backend-adjustment.md#be-2-side-nav-moves-keep-the-backend-as-is) (no change), [BE-14](backend-adjustment.md#be-14-licence-contracts-belong-to-a-project) | not started |
-| [All User Interface](#all-user-interface) | Create/add buttons open dialogs with a leading icon (no `/new` routes); `Card`-based sections; icon `Empty` states; shared `DataTable` with backend sorting, server-first pagination (`@ims-erp/ui` pagination, `TPagination*` contract), complete headers and icon-only row actions with tooltips; `Skeleton` loading states; dropdown filters | [BE-1](backend-adjustment.md#be-1-list-contracts-sort-and-pagination) | not started |
+| [All User Interface](#all-user-interface) | Create/add buttons open dialogs with a leading icon (no `/new` routes); `Card`-based sections; icon `Empty` states; shared `DataTable` with backend sorting, server-first pagination (`@ims-erp/ui` pagination, `TPagination*` contract), complete headers and icon-only row actions with tooltips; `Skeleton` loading states; list state in a `sessionStorage`-persisted zustand store; dropdown filters | [BE-1](backend-adjustment.md#be-1-list-contracts-sort-and-pagination) | implemented except `ServerSortHeader` on the remaining modules as BE-1 lands (sales + procurement wired) |
 | [Address forms](#address-forms) | Address create/update writes `location.addresses` (tags, default, lat/long → point); shared Leaflet map (OSM public tiles) synced with the location combobox and the address text (geocoding); exports and letterhead read the default address | [BE-3](backend-adjustment.md#be-3-location-address-service), [BE-8](backend-adjustment.md#be-8-map-reverse-lookup-and-geocoding) | not started |
 | [Page UI and Feature Adjustment](#page-ui-and-feature-adjustment) | One code per page. [WA-1 Dashboard](#wa-1-dashboard) — organization card removed, project carousel, top quick links. [WA-2 CRM Leads](#wa-2-crm-leads) — customer-first lead dialog, customer combobox, lead items, import. [WA-3 CRM Customers](#wa-3-crm-customers) — unified personal/company table and filter, one two-step customer dialog, invitation link. [WA-4 Project detail](#wa-4-project-detail) — project radius (default 50 m), sites with map and own radius, warranty and licences cards, tasks card on `/tasks`. [WA-5 API keys](#wa-5-api-keys) — one keys table, personal keys with scope and Never/date expiry. [WA-6 API docs](#wa-6-api-docs) — exposed endpoints only. [WA-7 MCP](#wa-7-mcp) — server and tool switches. [WA-8 Webhooks](#wa-8-webhooks) — webhooks, deliveries, customer email switches. [WA-9 Product detail](#wa-9-product-detail) — Website tab with the listing fields. [WA-10 HR tasks](#wa-10-hr-tasks) — page on `/tasks`, UI unchanged. [WA-11 Warehouse detail](#wa-11-warehouse-detail) — Value tab | [BE-4](backend-adjustment.md#be-4-dashboard-active-project-summary), [BE-5](backend-adjustment.md#be-5-crm-leads), [BE-6](backend-adjustment.md#be-6-crm-customers), [BE-7](backend-adjustment.md#be-7-project-sites-and-site-attendance), [BE-9](backend-adjustment.md#be-9-remove-the-whatsapp-and-n8n-integrations)..[BE-15](backend-adjustment.md#be-15-task-module) | not started |
 
@@ -228,6 +228,9 @@ Adjustment:
 - Tables use `@ims-erp/ui/components/table` with TanStack Table; sort on the
   backend where possible, give every column a header (including `Actions`),
   and paginate them.
+- List state (page, limit, sort, search, filters) lives in React state held
+  by one zustand store persisted to `sessionStorage`, not in the browser
+  URL.
 - Data loading shows `@ims-erp/ui/components/skeleton`
   (`packages/ui/src/components/skeleton.tsx`) shaped like the content it
   replaces; no "Loading…" text or spinner as the loading state.
@@ -283,7 +286,40 @@ What should you do:
   to the whitelisted sort enum from
   [BE-1](backend-adjustment.md#be-1-list-contracts-sort-and-pagination); use
   `DataTableColumnHeader` only for fully client-side tables. Reset to page 1
-  on sort change and keep sort in the URL search params.
+  on sort change; sort is list state (see **List state** below).
+- **List state.** Page, limit, sort, search and filters of every list live
+  in one zustand store, `lib/list-state-store.ts` (zustand 5 is already a
+  web-admin dependency, see `lib/organization-store.ts`):
+  - the store maps a stable list key (`'sales.invoices'`,
+    `'crm.customers'`, ...) to `{ page, limit, sort, search, filters }`;
+  - a hook `useListState(listKey, defaults)` returns that state and its
+    setters; changing filters, search or sort resets `page` to 1, and
+    `limit` defaults to the one shared page size;
+  - the store uses zustand's `persist` middleware with
+    `createJSONStorage(() => sessionStorage)`, a store `name`, a
+    `version` number and a `migrate` that drops state from an older
+    version, so Back from a detail page and a refresh both keep the list
+    where it was, while a new tab starts clean;
+  - `resetAll()` clears the store and its `sessionStorage` entry; call it
+    on sign-out and on an organization switch, next to the
+    `organization-store` reset;
+  - list `queryOptions` take the state as input and put it in the query key
+    (`[..., page, limit, sort, search, filters]`).
+  Remove page, limit, sort, search and filter keys from the routes'
+  `validateSearch` and replace every
+  `navigate({ search: (prev) => ({ ...prev, page }) })` and filter
+  navigation with the store setters; move the lists that keep a local
+  `useState` page onto the store too.
+  **Pre-filtered navigation** from another page writes the store first, then
+  navigates without a query string, for example
+  `setFilters('crm.customers', { kind: 'company' })` then
+  `navigate({ to: '/crm/customers' })` (replaces `?kind=company` and the
+  `periodType`/`date` link into `/hr/work-reports`).
+  **Not list state:** parameters that pick a record or open an action stay as
+  route params or search params, for example `productId` on
+  `/inventory/stock/adjust`, dialog preselection (`customerId`,
+  `ticketId`, ...) and the dashboard quick-link `create` param
+  ([WA-1](#wa-1-dashboard)).
 - **Loading state.** Every query-driven view shows `Skeleton` from
   `@ims-erp/ui/components/skeleton` while its first load is pending:
   - tables: `DataTable`'s skeleton rows (one `Skeleton` per cell, the page
@@ -319,14 +355,15 @@ What should you do:
   `Link` passed as the anchor, out-of-range buttons disabled). It takes a
   `TPaginationMeta` and shows the total row count next to the pages. Use the
   API metadata, never `rows.length`. Reset to page 1 when a filter or sort
-  changes, keep `page`/`limit` in the URL search params, and use one default
+  changes, read `page`/`limit` from the list state, and use one default
   page size across list pages. Client-side pagination is only the fallback
   for a list on the backend's documented exempt list. Delete the per-list
   copies that import the pagination primitives directly (for example
   `components/assets/asset-category-list.tsx`).
-- **Filters.** Use one labelled single-select dropdown per filter, URL-backed
-  like the existing filter pattern, with a clear/reset action. Keep the
-  current filter values and query keys unchanged.
+- **Filters.** Use one labelled single-select dropdown per filter, held in
+  the list state, with a clear/reset action that resets the list's filters
+  in the store. Keep the current filter values and API query parameters
+  unchanged.
 
 What shouln't you do:
 
@@ -354,6 +391,12 @@ What shouln't you do:
 - Do not show "Loading…" text, a spinner or an empty state while data is
   still loading, and do not show skeletons on a background refetch.
 - Do not build a skeleton or pagination primitive outside `@ims-erp/ui`.
+- Do not keep page, limit, sort, search or filters in the URL, in a
+  component's local `useState`, or in `localStorage`; one persisted list
+  store only.
+- Do not keep list state across a sign-out or an organization switch.
+- Do not put record-picking or action parameters (`productId`, dialog
+  preselection, `create`) in the list store.
 - Do not leave an `Actions` column header blank or duplicate a header for the
   same column.
 - Do not invent a second filter component when the shared dropdown pattern
@@ -381,9 +424,20 @@ What is possible blocker:
   headers will not type-check.
 - **Table scope.** 24+ files still render raw `TableHead` rows; a full sweep is
   not one change. Split by module/vertical and keep one `DataTable` pattern.
-- **Pagination state.** Filters, search and sort must reset `page`, and all
-  must live in the URL. A list that keeps `page=5` after a filter shrinks the
-  result shows an empty page.
+- **Pagination state.** Filters, search and sort must reset `page` in the
+  store. A list that keeps `page=5` after a filter shrinks the result shows an
+  empty page; the hook also clamps `page` to `meta.totalPages` after a
+  response.
+- **No shareable list links.** A link, bookmark or new tab opens a list with
+  its default state; a filtered view can no longer be sent to a colleague.
+  Accepted (owner decision 2026-12-05).
+- **Stored shape drift.** Renaming a filter leaves old values in
+  `sessionStorage`; bump the store `version` with every change to a stored
+  shape.
+- **URL-state sweep.** About 33 routes carry `page` in `validateSearch` and
+  about 21 components navigate with `search` (counted before the UI sweep
+  on this branch); tests and breadcrumbs that read search params change with
+  them. Split by module like the table sweep.
 - **Shared control behaviour.** `PaginationControls` renders nothing when
   there is at most one page. If every table must still show the total and page
   size, extend that component once rather than adding per-page footers.
@@ -399,8 +453,8 @@ What is possible blocker:
   without `Skeleton` or `DataTable`; each needs a skeleton shaped like its own
   content, so this is a per-page sweep, not a global replace.
 - **Filter inconsistency.** Filters differ per page (single vs multi value,
-  date ranges, free text). Unifying them changes URL search schemas and saved
-  links; decide per page whether it is a dropdown or a documented exception.
+  date ranges, free text). Decide per page whether it is a dropdown or a
+  documented exception.
 - **Card refactor risk.** Removing margin wrappers can change page rhythm and
   responsive gaps; verify list, detail, dashboard and print pages separately.
 - **Tooltip provider.** `@ims-erp/ui/components/tooltip` is Base UI based and
@@ -417,18 +471,20 @@ What is possible blocker:
 
 | Item | Current state | Status |
 | --- | --- | --- |
-| Create buttons open dialogs | 13 `/new` route files and their links still exist | not started |
-| Create buttons have a leading icon | icon prefix inconsistent across Create/Add buttons | not started |
-| Row actions as icon buttons with tooltip | `RowActions` renders icon buttons with no `Tooltip`; some tables still use labelled buttons | not started |
-| Card-based sections | `Card` used in places, but page wrappers still add margins | not started |
-| Empty states with icon | `EmptyState` and ad-hoc empty blocks still used | not started |
-| Shared `DataTable` everywhere | `DataTable` exists, but 24+ files still render raw table markup | not started |
-| Server-side sorting in tables | waits on [BE-1](backend-adjustment.md#be-1-list-contracts-sort-and-pagination) per list | not started |
-| Table pagination | some lists paginate; others load all rows or mix client-side paging | not started |
-| Dropdown filters | mixed filters, no single shared dropdown pattern applied | not started |
-| Skeleton loading states | `DataTable` and `page-skeleton.tsx` use `Skeleton`; ~50 components and some "Loading…" texts do not | not started |
-| Pagination on `@ims-erp/ui` primitives | `PaginationControls` uses `Button` + lucide chevrons; some lists import the primitives directly | not started |
-| `TPagination*` contract in list helpers | 34 helpers return ad-hoc `{ rows, pagination }` | not started |
+| Create buttons open dialogs | all 13 `/new` routes deleted; forms are `*CreateDialog` on their list/detail page (ERP-0267) | implemented |
+| Create buttons have a leading icon | create triggers across the swept verticals carry `Plus`/specific icons | implemented |
+| Row actions as icon buttons with tooltip | `RowActions` icon buttons wrapped in `Tooltip`; one `TooltipProvider` in `MainLayout`; text-labelled row buttons removed in the swept verticals | implemented |
+| Card-based sections | `Card` sections without margin wrappers in the swept pages; report/print pages use their own frame | implemented |
+| Empty states with icon | `EmptyState`/`ErrorState` (icon `Empty`) replace bare no-data text in the swept verticals | implemented |
+| Shared `DataTable` everywhere | data grids use `DataTable`; 9 report/print tables keep raw `Table` for `TableFooter` totals (documented exception) | implemented (with documented exception) |
+| Server-side sorting in tables | every list sorts on the backend (ERP-0268–0270); `ServerSortHeader` wired on sales, procurement, tickets, projects, leads, warranties, stock, HR, accounts, journal and bills (ERP-0272) | implemented (finance lists still to wire) |
+| Table pagination | swept lists use `PaginationControls` with `meta={data.pagination}`; page resets on filter change | implemented |
+| Dropdown filters | labelled single-select dropdowns with a clear option across the swept lists | implemented |
+| List state in a persisted zustand store | `lib/list-state-store.ts` exists and is wired on `/tickets`, `/projects` and the supplier-bill table; `resetAll()` on sign-out and org switch (ERP-0273). Other lists still local | in-progress |
+| Skeleton loading states | `DataTable loading` / `PageSkeleton` / `SectionSkeleton`; no page-level "Loading…" text left | implemented |
+| Pagination on `@ims-erp/ui` primitives | `PaginationControls` rebuilt on `PaginationLink`/`Previous`/`Next`/`Ellipsis` + `TPaginationMeta` (ERP-0267) | implemented |
+| `TPagination*` contract in list helpers | all 48 helpers across 33 `lib/*-api.ts` files return `TPaginationResult<T>`; 283 call sites updated (ERP-0267) | implemented |
+| List state in one persisted store | `lib/list-state-store.ts` + `useListState`; tickets, projects and supplier bills migrated; `resetAll()` on sign-out and org switch (ERP-0273) | in-progress |
 
 ## Address forms
 
@@ -765,7 +821,7 @@ Adjustment:
 What should you do:
 
 - **Filter.** Replace the `Tab` state with a single-select `kind` dropdown
-  (`All`, `Personal`, `Company`), URL-backed, mapped to the unified list's
+  (`All`, `Personal`, `Company`), held in the list state, mapped to the unified list's
   `kind` param ([BE-6](backend-adjustment.md#be-6-crm-customers)). Keep status
   and type filters as dropdowns; reset `page` on every filter change. Remove
   the People/Company tab buttons.

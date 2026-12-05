@@ -12,7 +12,8 @@ import {
 import { likePattern } from '@drizzle/search';
 import type { TPaginationResult } from '@ims-erp/common';
 import { paginationResult } from '@utils/pagination.util';
-import { and, asc, count, desc, eq, ilike, inArray, isNull, lt, ne, notInArray, or, sql } from 'drizzle-orm';
+import { orderByColumns } from '@utils/sort-order.util';
+import { and, asc, count, eq, ilike, inArray, isNull, lt, ne, notInArray, or, sql } from 'drizzle-orm';
 import { businessDateOf } from '@utils/business-date.util';
 import type { BunSQLDatabase } from 'drizzle-orm/bun-sql/postgres';
 import { inject, injectable } from 'tsyringe';
@@ -110,7 +111,20 @@ export class QuotationRepository implements IQuotationRepository {
 			.select()
 			.from(quotations)
 			.where(where)
-			.orderBy(desc(quotations.createdAt), desc(quotations.id))
+			.orderBy(
+				...orderByColumns(
+					{
+						code: quotations.code,
+						status: quotations.status,
+						quotationDate: quotations.quotationDate,
+						validUntil: quotations.validUntil,
+						createdAt: quotations.createdAt,
+					},
+					quotations.id,
+					request.sort,
+					request.order,
+				),
+			)
 			.limit(limit)
 			.offset((page - 1) * limit);
 		return paginationResult({ page, limit }, total, data);

@@ -59,6 +59,11 @@ export const movementListQueryObject = inventoryPaginationSchema.extend({
 	occurredFrom: dateQuerySchema.describe('Only movements that occurred at or after this time'),
 	occurredTo: dateQuerySchema.describe('Only movements that occurred at or before this time'),
 	referenceType: z.string().min(1).optional().describe('Only movements referring to this kind of record, e.g. `project`, `borrowing`'),
+	sort: z
+		.enum(['code', 'movementType', 'quantity', 'unitCost', 'status', 'occurredAt', 'createdAt'])
+		.default('createdAt')
+		.describe('Sort column'),
+	order: z.enum(['asc', 'desc']).default('desc').describe('Sort direction'),
 });
 
 /** List filter for the movement ledger. */
@@ -92,6 +97,11 @@ export const balanceListQueryObject = inventoryPaginationSchema.extend({
 	productId: z.uuid().optional().describe('Only balances of this product'),
 	binId: z.uuid().optional().describe('Only balances of this storage'),
 	inStockOnly: booleanQuerySchema.optional().describe('`true` hides balances with nothing on hand'),
+	sort: z
+		.enum(['quantityOnHand', 'quantityReserved', 'quantityAvailable', 'quantityDamaged', 'averageCost', 'totalValue', 'lastMovementAt', 'createdAt', 'updatedAt'])
+		.default('createdAt')
+		.describe('Sort column'),
+	order: z.enum(['asc', 'desc']).default('desc').describe('Sort direction'),
 });
 
 /** List filter for balances. */

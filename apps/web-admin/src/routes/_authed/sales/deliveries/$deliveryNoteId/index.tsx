@@ -33,6 +33,7 @@ import {
 } from '@/lib/delivery-note-api';
 import { formatBusinessDate, formatDateTime, formatIdr } from '@/lib/format';
 import { usePermission } from '@/lib/use-permission';
+import { SalesReturnCreateDialog } from '@/components/sales/sales-return-form';
 
 /** `/sales/deliveries/$deliveryNoteId` — one surat jalan and its actions. */
 export const Route = createFileRoute('/_authed/sales/deliveries/$deliveryNoteId/')({
@@ -125,6 +126,7 @@ function DeliveryNoteDetailPage() {
 	const canSeeCost = usePermission('product.read_cost');
 	const canReturn = usePermission('sales_return.create');
 	const [action, setAction] = useState<TAction>(null);
+	const [returnOpen, setReturnOpen] = useState(false);
 	const [input, setInput] = useState('');
 	const [busy, setBusy] = useState(false);
 	const { data, isPending, isError, error } = useQuery(deliveryNoteQueryOptions(deliveryNoteId));
@@ -199,11 +201,7 @@ function DeliveryNoteDetailPage() {
 					)}
 					{canIssue && data.status === 'shipped' && <Button onClick={() => open('deliver')}>{t('sales:deliveries.deliver')}</Button>}
 					{canReturn && (data.status === 'shipped' || data.status === 'delivered') && (
-						<Button
-							variant='outline'
-							render={<Link to='/sales/returns/new' search={{ deliveryNoteId }} />}
-							nativeButton={false}
-						>
+						<Button variant='outline' onClick={() => setReturnOpen(true)}>
 							{t('sales:returns.returnGoods')}
 						</Button>
 					)}
@@ -299,6 +297,11 @@ function DeliveryNoteDetailPage() {
 					</form>
 				</DialogContent>
 			</Dialog>
+			<SalesReturnCreateDialog
+				open={returnOpen}
+				onOpenChange={setReturnOpen}
+				deliveryNoteId={deliveryNoteId}
+			/>
 		</div>
 	);
 }

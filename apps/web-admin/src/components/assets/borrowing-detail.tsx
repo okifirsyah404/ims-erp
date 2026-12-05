@@ -714,7 +714,7 @@ function ItemsTable({
 			},
 			{
 				id: 'actions',
-				header: () => <span className='sr-only'>{t('assets:borrowings.actions')}</span>,
+				header: t('common:action.actions'),
 				meta: { align: 'right' },
 				cell: ({ row }) => {
 					const item = row.original;

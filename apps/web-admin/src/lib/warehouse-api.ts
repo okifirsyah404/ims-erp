@@ -344,7 +344,7 @@ export async function listWarehouses(params?: {
 	const envelope = (await request<TWarehouseWithCounts[]>(
 		`/warehouses${query ? `?${query}` : ''}`,
 	)) as TApiPaginatedResponse<TWarehouseWithCounts>;
-	return { rows: envelope.data, pagination: envelope.pagination };
+	return { meta: envelope.pagination, data: envelope.data };
 }
 
 /** Fetches one warehouse with its address and storages. */

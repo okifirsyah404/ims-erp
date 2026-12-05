@@ -1,7 +1,7 @@
 import type {
 	TApiPaginatedResponse,
 	TApiResponse,
-	TPaginationMeta,
+	TPaginationResult,
 } from '@ims-erp/common';
 import { queryOptions } from '@tanstack/react-query';
 import type { TCompanyProfile } from './company-api';
@@ -40,7 +40,7 @@ function organizationHeaders(): Record<string, string> {
 
 const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3000';
 
-type TPaginated<T> = { rows: T[]; pagination: TPaginationMeta };
+
 
 async function request<T>(
 	path: string,
@@ -80,9 +80,9 @@ async function sendData<T>(
 	return envelope.data as T;
 }
 
-async function getDataPaginated<T>(path: string): Promise<TPaginated<T>> {
+async function getDataPaginated<T>(path: string): Promise<TPaginationResult<T>> {
 	const envelope = (await request<T[]>(path)) as TApiPaginatedResponse<T>;
-	return { rows: envelope.data, pagination: envelope.pagination };
+	return { meta: envelope.pagination, data: envelope.data };
 }
 
 /** Formats integer minor units as a plain number string for form inputs. */
@@ -140,6 +140,9 @@ export function accountsQueryOptions(params: {
 	search?: string;
 	/** Label lookup of accounts held only by id (ERP-0211, at most 100). */
 	ids?: string[];
+	/** BE-1 server sort (whitelisted by the backend). */
+	sort?: 'code' | 'name' | 'accountType' | 'isActive' | 'createdAt' | 'updatedAt';
+	order?: 'asc' | 'desc';
 }) {
 	const search = new URLSearchParams({
 		page: String(params.page),
@@ -147,6 +150,8 @@ export function accountsQueryOptions(params: {
 	});
 	if (params.ids) search.set('ids', params.ids.join(','));
 	if (params.accountType) search.set('accountType', params.accountType);
+	if (params.sort) search.set('sort', params.sort);
+	if (params.order) search.set('order', params.order);
 	if (params.isActive !== undefined)
 		search.set('isActive', String(params.isActive));
 	if (params.isPostable !== undefined)
@@ -273,6 +278,9 @@ export function journalQueryOptions(params: {
 	status?: string;
 	year?: number;
 	month?: number;
+	/** BE-1 server sort (whitelisted by the backend). */
+	sort?: 'code' | 'entryDate' | 'status' | 'totalDebit' | 'totalCredit' | 'postedAt' | 'createdAt';
+	order?: 'asc' | 'desc';
 }) {
 	const search = new URLSearchParams({
 		page: String(params.page),
@@ -281,6 +289,8 @@ export function journalQueryOptions(params: {
 	if (params.status) search.set('status', params.status);
 	if (params.year != null) search.set('year', String(params.year));
 	if (params.month != null) search.set('month', String(params.month));
+	if (params.sort) search.set('sort', params.sort);
+	if (params.order) search.set('order', params.order);
 	return queryOptions({
 		queryKey: ['journal', params],
 		queryFn: () => getDataPaginated<TJournalEntry>(`/finance/ledger/journal?${search}`),
@@ -972,6 +982,9 @@ export function billsQueryOptions(params: {
 	limit: number;
 	status?: string;
 	supplierCompanyId?: string;
+	/** BE-1 server sort (whitelisted by the backend). */
+	sort?: 'code' | 'billDate' | 'dueDate' | 'grandTotal' | 'outstandingTotal' | 'status' | 'createdAt';
+	order?: 'asc' | 'desc';
 }) {
 	const search = new URLSearchParams({
 		page: String(params.page),
@@ -980,6 +993,8 @@ export function billsQueryOptions(params: {
 	if (params.status) search.set('status', params.status);
 	if (params.supplierCompanyId)
 		search.set('supplierCompanyId', params.supplierCompanyId);
+	if (params.sort) search.set('sort', params.sort);
+	if (params.order) search.set('order', params.order);
 	return queryOptions({
 		queryKey: ['bills', params],
 		queryFn: () => getDataPaginated<TSupplierBill>(`/finance/supplier-bills?${search}`),

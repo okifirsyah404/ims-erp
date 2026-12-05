@@ -2,6 +2,7 @@ import { DRIZZLE_TOKEN } from '@di/provider';
 import { itemSerials, stocks } from '@drizzle/schemas/inventory.schema';
 import type { TPaginationResult } from '@ims-erp/common';
 import { paginationResult } from '@utils/pagination.util';
+import { orderByColumns } from '@utils/sort-order.util';
 import type { BunSQLDatabase } from 'drizzle-orm/bun-sql/postgres';
 import { and, count, eq, gt, inArray, isNull, or, sql } from 'drizzle-orm';
 import { inject, injectable } from 'tsyringe';
@@ -76,9 +77,22 @@ export class StockRepository implements IStockRepository {
 			.from(stocks)
 			.where(where)
 			.orderBy(
-				stocks.warehouseId,
-				stocks.productId,
-				stocks.binId,
+				...orderByColumns(
+					{
+						quantityOnHand: stocks.quantityOnHand,
+						quantityReserved: stocks.quantityReserved,
+						quantityAvailable: stocks.quantityAvailable,
+						quantityDamaged: stocks.quantityDamaged,
+						averageCost: stocks.averageCost,
+						totalValue: stocks.totalValue,
+						lastMovementAt: stocks.lastMovementAt,
+						createdAt: stocks.createdAt,
+						updatedAt: stocks.updatedAt,
+					},
+					stocks.id,
+					request.sort ?? 'updatedAt',
+					request.order ?? 'desc',
+				),
 			)
 			.limit(limit)
 			.offset((page - 1) * limit);

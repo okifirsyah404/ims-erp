@@ -62,7 +62,6 @@ const hr = {
 	'freelancePay.validDaysHint': 'Days that count for pay: an accepted site check-in, and from the daily report rollout also that day’s report.',
 	'freelancePay.amount': 'Amount due',
 	'freelancePay.perJob': 'Paid per job',
-	'freelancePay.total': 'Total',
 	'freelancePay.empty': 'No freelance employees yet.',
 	'freelancePay.emptyHint': 'Set an employee’s employment type to Freelance to see them here.',
 	'freelancePay.validDayRule': 'A valid day is a day with an accepted site check-in and a filed daily report.',

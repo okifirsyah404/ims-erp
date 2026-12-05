@@ -125,7 +125,7 @@ export function OpeningBalancePage() {
 			...base,
 			{
 				id: 'actions',
-				header: () => <span className='sr-only'>{t('finance:common.actions')}</span>,
+				header: t('finance:common.actions'),
 				meta: { align: 'right' },
 				cell: ({ row }) => (
 					<RowActions

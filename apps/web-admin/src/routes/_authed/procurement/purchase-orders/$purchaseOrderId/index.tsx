@@ -36,6 +36,7 @@ import {
 	type TPurchaseOrderItem,
 } from '@/lib/procurement-api';
 import { usePermission } from '@/lib/use-permission';
+import { GoodsReceiptCreateDialog } from '@/components/procurement/goods-receipt-create-dialog';
 
 /** PO statuses that can take a goods receipt (mirrors the backend, B-21). */
 const RECEIVABLE_STATUSES: readonly string[] = ['approved', 'sent', 'partially_received'];
@@ -122,6 +123,7 @@ function PurchaseOrderDetailPage() {
 	const canCancel = usePermission('purchase_order.cancel');
 	const canReceive = usePermission('stock.receive');
 	const [dialog, setDialog] = useState<'reject' | 'cancel' | 'close' | null>(null);
+	const [receiveOpen, setReceiveOpen] = useState(false);
 	const [reason, setReason] = useState('');
 	const [busy, setBusy] = useState(false);
 	const { data, isPending, isError, error } = useQuery(purchaseOrderQueryOptions(purchaseOrderId));
@@ -230,10 +232,7 @@ function PurchaseOrderDetailPage() {
 					)}
 					{/* B-21 (K3): an approved PO is received straight away; `sent` is historical. */}
 					{RECEIVABLE_STATUSES.includes(data.status) && canReceive && (
-						<Button
-							render={<Link to='/procurement/receipts/new' search={{ purchaseOrderId }} />}
-							nativeButton={false}
-						>
+						<Button onClick={() => setReceiveOpen(true)}>
 							{t('procurement:receipts.receiveGoods')}
 						</Button>
 					)}
@@ -370,6 +369,11 @@ function PurchaseOrderDetailPage() {
 					</form>
 				</DialogContent>
 			</Dialog>
+			<GoodsReceiptCreateDialog
+				open={receiveOpen}
+				onOpenChange={setReceiveOpen}
+				purchaseOrderId={purchaseOrderId}
+			/>
 		</div>
 	);
 }

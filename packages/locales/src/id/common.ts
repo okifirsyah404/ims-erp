@@ -68,6 +68,7 @@ const common_: Record<keyof typeof common, string> = {
 	'status.disabled': 'Dimatikan',
 
 	'pagination.summary': 'Halaman {{page}} dari {{totalPages}}',
+	'pagination.total': '{{total}} baris · halaman {{page}} dari {{totalPages}}',
 	'pagination.goto': 'Ke halaman {{page}}',
 
 	'error.generic': 'Terjadi kesalahan',

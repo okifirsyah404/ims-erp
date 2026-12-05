@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 
 import { Button } from '@ims-erp/ui/components/button';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@ims-erp/ui/components/table';
+import { EmptyState } from '@/components/empty-state';
+import { SectionSkeleton } from '@/components/page-skeleton';
 import { costCenterPlQueryOptions, projectCostingDetailQueryOptions, projectCostingQueryOptions } from '@/lib/finance-api';
 import { formatAmount } from '@/lib/format';
 
@@ -16,8 +18,10 @@ export function ProjectCostingReport({ startDate, endDate }: { startDate: string
 	const enabled = startDate !== '' && startDate <= endDate;
 	const report = useQuery({ ...projectCostingQueryOptions(startDate, endDate), enabled });
 	const [open, setOpen] = useState<string | null>(null);
+	if (report.isPending) return <SectionSkeleton lines={5} />;
 	if (!report.data) return null;
-	if (report.data.rows.length === 0) return <p className='text-muted-foreground text-sm'>{t('finance:costReports.noProjects')}</p>;
+	if (report.data.rows.length === 0)
+		return <EmptyState size='sm' title={t('finance:costReports.noProjects')} />;
 	return (
 		<Table>
 			<TableHeader>
@@ -77,7 +81,9 @@ export function CostCenterPlReport({ startDate, endDate }: { startDate: string; 
 	const { t } = useTranslation(['finance']);
 	const enabled = startDate !== '' && startDate <= endDate;
 	const report = useQuery({ ...costCenterPlQueryOptions(startDate, endDate), enabled });
+	if (report.isPending) return <SectionSkeleton lines={5} />;
 	if (!report.data) return null;
+	if (report.data.rows.length === 0) return <EmptyState size='sm' title={t('finance:costReports.noCenters')} />;
 	return (
 		<Table>
 			<TableHeader>

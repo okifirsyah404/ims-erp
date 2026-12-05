@@ -6,6 +6,7 @@ import { and, count, desc, eq, exists, getTableColumns, ilike, isNull, or } from
 import type { BunSQLDatabase } from 'drizzle-orm/bun-sql/postgres';
 import { inject, injectable } from 'tsyringe';
 import { paginationResult } from '@utils/pagination.util';
+import { orderByColumns } from '@utils/sort-order.util';
 import { handover, projects, tasks } from '@drizzle/schemas/project.schema';
 import type { TPaginationResult } from '@ims-erp/common';
 import type {
@@ -84,7 +85,20 @@ export class WarrantyRepository implements IWarrantyRepository {
 			.from(warranties)
 			.innerJoin(projects, eq(projects.id, warranties.projectId))
 			.where(where)
-			.orderBy(desc(warranties.startDate), desc(warranties.createdAt))
+			.orderBy(
+				...orderByColumns(
+					{
+						code: warranties.code,
+						issueDate: warranties.issueDate,
+						startDate: warranties.startDate,
+						endDate: warranties.endDate,
+						createdAt: warranties.createdAt,
+					},
+					warranties.id,
+					request.sort ?? 'createdAt',
+					request.order ?? 'desc',
+				),
+			)
 			.limit(request.limit)
 			.offset((request.page - 1) * request.limit);
 		return paginationResult(request, total, data);

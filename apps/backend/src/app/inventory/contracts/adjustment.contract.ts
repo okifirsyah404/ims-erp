@@ -88,6 +88,11 @@ export const adjustmentListQuerySchema = inventoryPaginationSchema.extend({
 	status: z.enum(ADJUSTMENT_STATUSES).optional().describe('Only this status'),
 	adjustmentType: z.enum(ADJUSTMENT_TYPES).optional().describe('Only this type'),
 	search: z.string().min(1).optional().describe('Text search over the document'),
+	sort: z
+		.enum(['code', 'status', 'adjustmentType', 'requestedAt', 'approvedAt', 'postedAt', 'createdAt'])
+		.default('createdAt')
+		.describe('Sort column'),
+	order: z.enum(['asc', 'desc']).default('desc').describe('Sort direction'),
 });
 
 /** Request types inferred from the schemas above. */

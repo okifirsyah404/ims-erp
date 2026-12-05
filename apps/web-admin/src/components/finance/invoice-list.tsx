@@ -23,6 +23,7 @@ import { Search } from 'lucide-react';
 import { DataTable } from '@/components/data-table/data-table';
 import { DataTableCard } from '@/components/data-table/data-table-card';
 import type { DataTableFeatures } from '@/components/data-table/data-table-features';
+import { ServerSortHeader, type TServerSort } from '@/components/data-table/server-sort-header';
 import { EmptyState, ErrorState } from '@/components/empty-state';
 import { ExportListButton } from '@/components/export-list-button';
 import { PaginationControls } from '@/components/pagination/pagination-controls';
@@ -40,6 +41,9 @@ import {
 
 const PAGE_SIZE = 20;
 
+/** Server-side sort keys the invoice list whitelists (BE-1). */
+type TInvoiceSort = 'code' | 'status' | 'issueDate' | 'dueDate' | 'createdAt';
+
 /** Invoice list with search and filters; `termKind` narrows it (the DP menu). */
 export function InvoiceList({
 	title,
@@ -56,12 +60,20 @@ export function InvoiceList({
 	const { t, i18n } = useTranslation(['finance', 'common']);
 	const canExport = usePermission('invoice.export');
 	const [page, setPage] = useState(1);
+	const [sort, setSort] = useState<TServerSort<TInvoiceSort>>({ key: 'createdAt', order: 'desc' });
 	const [search, setSearch] = useState('');
 	const [status, setStatus] = useState<TInvoiceStatus | ''>('');
 	const [overdue, setOverdue] = useState(false);
 	const deferredSearch = useDeferredValue(search.trim());
 	const filtered = deferredSearch !== '' || status !== '' || overdue;
 	const today = todayBusinessDate();
+	const onSort = (next: TServerSort<TInvoiceSort>) => {
+		setSort(next);
+		setPage(1);
+	};
+	const sortHeader = (title: string, key: TInvoiceSort) => () => (
+		<ServerSortHeader title={title} sortKey={key} sort={sort} onSortChange={onSort} />
+	);
 	const { data, isPending, isError, error } = useQuery(
 		invoicesQueryOptions({
 			page,
@@ -70,6 +82,8 @@ export function InvoiceList({
 			status: status || undefined,
 			termKind,
 			overdue,
+			sort: sort.key,
+			order: sort.order,
 		}),
 	);
 
@@ -77,7 +91,7 @@ export function InvoiceList({
 		() => [
 			{
 				id: 'code',
-				header: t('finance:invoice.code'),
+				header: sortHeader(t('finance:invoice.code'), 'code'),
 				cell: ({ row }) => (
 					<>
 						<Link
@@ -99,13 +113,13 @@ export function InvoiceList({
 			{ accessorKey: 'description', header: t('finance:invoice.description') },
 			{
 				id: 'dueDate',
-				header: t('finance:invoice.dueDate'),
+				header: sortHeader(t('finance:invoice.dueDate'), 'dueDate'),
 				meta: { cellClassName: 'text-muted-foreground' },
 				cell: ({ row }) => formatBusinessDate(row.original.dueDate, i18n.language),
 			},
 			{
 				id: 'status',
-				header: t('finance:invoice.status'),
+				header: sortHeader(t('finance:invoice.status'), 'status'),
 				cell: ({ row }) => (
 					<div className='flex flex-wrap gap-1'>
 						<Badge variant={INVOICE_STATUS_VARIANT[row.original.status]}>
@@ -130,7 +144,7 @@ export function InvoiceList({
 				cell: ({ row }) => formatIdr(row.original.outstandingTotal),
 			},
 		],
-		[i18n.language, t, today],
+		[i18n.language, t, today, sort],
 	);
 
 	return (
@@ -210,7 +224,7 @@ export function InvoiceList({
 			<DataTableCard title={t('finance:invoices.title')}>
 				{isError ? (
 					<ErrorState error={error} />
-				) : !isPending && data.rows.length === 0 ? (
+				) : !isPending && data.data.length === 0 ? (
 					<EmptyState
 						title={filtered ? t('finance:invoices.noResults') : t('finance:invoices.empty')}
 					/>
@@ -218,14 +232,13 @@ export function InvoiceList({
 					<>
 						<DataTable
 							columns={columns}
-							data={data?.rows ?? []}
+							data={data?.data ?? []}
 							loading={isPending}
 							getRowId={(row) => row.id}
 						/>
-						{data && data.pagination.totalPages > 1 && (
+						{data && data.meta.totalPages > 1 && (
 							<PaginationControls
-								page={data.pagination.page}
-								totalPages={data.pagination.totalPages}
+								meta={data.meta}
 								onPageChange={setPage}
 							/>
 						)}

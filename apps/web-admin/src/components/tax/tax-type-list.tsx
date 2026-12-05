@@ -147,7 +147,7 @@ export function TaxTypeList() {
 			...base,
 			{
 				id: 'actions',
-				header: () => <span className='sr-only'>{t('tax:types.actions')}</span>,
+				header: t('tax:types.actions'),
 				meta: { align: 'right' },
 				cell: ({ row }) => (
 					<RowActions
@@ -214,7 +214,7 @@ export function TaxTypeList() {
 					) : null
 				}
 			>
-				{!isPending && (!data || data.rows.length === 0) ? (
+				{!isPending && (!data || data.data.length === 0) ? (
 					<EmptyState
 						icon={Scale}
 						title={t('tax:types.title')}
@@ -231,15 +231,14 @@ export function TaxTypeList() {
 				) : (
 					<DataTable
 						columns={columns}
-						data={data?.rows ?? []}
+						data={data?.data ?? []}
 						loading={isPending}
 						getRowId={(row) => row.id}
 					/>
 				)}
 
 				<PaginationControls
-					page={page}
-					totalPages={data?.pagination.totalPages ?? 1}
+					meta={data?.meta}
 					onPageChange={setPage}
 				/>
 				<p className='flex items-center gap-1 text-xs text-muted-foreground'>

@@ -381,6 +381,8 @@ export const journalEntries = financeSchema.table(
 		index('journal_entries_entry_date_idx').on(table.entryDate),
 		index('journal_entries_source_type_idx').on(table.sourceType),
 		index('journal_entries_source_id_idx').on(table.sourceId),
+		// BE-1: default list sort.
+		index('journal_entries_created_at_idx').on(table.createdAt),
 		check(
 			'journal_entries_status_check',
 			sql`status IN ('draft', 'submitted', 'approved', 'posted', 'reversed', 'void')`,
@@ -824,6 +826,8 @@ export const cashBankTransactions = financeSchema.table(
 		),
 		index('cash_bank_transactions_account_id_idx').on(table.cashBankAccountId),
 		index('cash_bank_transactions_date_idx').on(table.transactionDate),
+		// BE-1: default list sort.
+		index('cash_bank_transactions_created_at_idx').on(table.createdAt),
 		index('cash_bank_transactions_source_idx').on(
 			table.sourceType,
 			table.sourceId,
@@ -870,6 +874,8 @@ export const bankReconciliations = financeSchema.table(
 		),
 		index('bank_reconciliations_account_id_idx').on(table.cashBankAccountId),
 		index('bank_reconciliations_date_idx').on(table.reconciliationDate),
+		// BE-1: default list sort.
+		index('bank_reconciliations_created_at_idx').on(table.createdAt),
 		check(
 			'bank_reconciliations_status_check',
 			sql`status IN ('draft', 'in_progress', 'reconciled', 'closed')`,
@@ -982,6 +988,9 @@ export const supplierBills = financeSchema.table(
 		index('supplier_bills_status_idx').on(table.status),
 		index('supplier_bills_due_date_idx').on(table.dueDate),
 		index('supplier_bills_expense_account_id_idx').on(table.expenseAccountId),
+		// BE-1: default list sort, plus the bill date a user sorts by.
+		index('supplier_bills_created_at_idx').on(table.createdAt),
+		index('supplier_bills_bill_date_idx').on(table.billDate),
 		check(
 			'supplier_bills_status_check',
 			sql`status IN ('draft', 'approved', 'partially_paid', 'paid', 'overdue', 'void')`,
@@ -1281,6 +1290,8 @@ export const employeeAdvances = financeSchema.table(
 		index('employee_advances_employee_id_idx').on(table.employeeId),
 		index('employee_advances_project_id_idx').on(table.projectId),
 		index('employee_advances_status_idx').on(table.status),
+		// BE-1: default list sort.
+		index('employee_advances_created_at_idx').on(table.createdAt),
 		check('employee_advances_status_check', sql`status IN ('draft', 'submitted', 'approved', 'disbursed', 'settled', 'cancelled')`),
 		check('employee_advances_amount_check', sql`amount > 0`),
 		check('employee_advances_settled_amount_check', sql`settled_amount >= 0`),
@@ -1325,6 +1336,8 @@ export const expenseSettlements = financeSchema.table(
 		index('expense_settlements_employee_id_idx').on(table.employeeId),
 		index('expense_settlements_advance_id_idx').on(table.employeeAdvanceId),
 		index('expense_settlements_status_idx').on(table.status),
+		// BE-1: default list sort.
+		index('expense_settlements_created_at_idx').on(table.createdAt),
 		check('expense_settlements_settlement_type_check', sql`settlement_type IN ('expense', 'advance')`),
 		check(
 			'expense_settlements_status_check',
@@ -1510,6 +1523,8 @@ export const assetDepreciations = financeSchema.table(
 			table.periodMonth,
 		),
 		index('asset_depreciations_period_year_idx').on(table.periodYear),
+		// BE-1: default list sort.
+		index('asset_depreciations_created_at_idx').on(table.createdAt),
 		check(
 			'asset_depreciations_period_month_check',
 			sql`period_month BETWEEN 1 AND 12`,

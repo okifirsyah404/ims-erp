@@ -7,6 +7,11 @@ import { Badge } from '@ims-erp/ui/components/badge';
 import { Button } from '@ims-erp/ui/components/button';
 import type { CellData, ColumnDef } from '@tanstack/react-table';
 import { Ban, Check, Plus } from 'lucide-react';
+import { ServerSortHeader, type TServerSort } from '@/components/data-table/server-sort-header';
+import { useListState } from '@/lib/list-state-store';
+
+/** Server-side sort keys the supplier-bill list whitelists (BE-1). */
+type TBillSort = 'code' | 'billDate' | 'dueDate' | 'grandTotal' | 'outstandingTotal' | 'status' | 'createdAt';
 import { RowActions } from '@/components/data-table/row-actions';
 import { DataTable } from '@/components/data-table/data-table';
 import { DataTableCard } from '@/components/data-table/data-table-card';
@@ -37,17 +42,31 @@ export function BillsTable() {
 	const canCreate = usePermission('bill.create');
 	const canRecord = usePermission('bill.record');
 
-	const [page, setPage] = useState(1);
 	const [showForm, setShowForm] = useState(false);
 	const [showFromOrder, setShowFromOrder] = useState(false);
+	const list = useListState('finance.bills', { limit: 20 });
+	const onSort = (next: TServerSort<TBillSort>) => list.setSort(next.key, next.order);
+	const sortHeader = (title: string, key: TBillSort) => () => (
+		<ServerSortHeader
+			title={title}
+			sortKey={key}
+			sort={{ key: list.sort as TBillSort, order: list.order }}
+			onSortChange={onSort}
+		/>
+	);
 
 	const { data, isPending, isError, error } = useQuery({
-		...billsQueryOptions({ page, limit: 20 }),
+		...billsQueryOptions({
+			page: list.page,
+			limit: list.limit,
+			sort: list.sort as TBillSort,
+			order: list.order,
+		}),
 		placeholderData: (previous) => previous,
 		enabled: canRead,
 	});
 
-	const expenseAccountIds = useMemo(() => (data?.rows ?? []).map((row) => row.expenseAccountId), [data]);
+	const expenseAccountIds = useMemo(() => (data?.data ?? []).map((row) => row.expenseAccountId), [data]);
 	const expenseAccounts = useAccountLabels(expenseAccountIds);
 
 	const invalidate = () =>
@@ -75,7 +94,7 @@ export function BillsTable() {
 		() => [
 			{
 				id: 'code',
-				header: t('finance:common.code'),
+				header: sortHeader(t('finance:common.code'), 'code'),
 				meta: { cellClassName: 'font-mono text-xs' },
 				cell: ({ row }) => (
 					<>
@@ -88,8 +107,8 @@ export function BillsTable() {
 					</>
 				),
 			},
-			{ accessorKey: 'billDate', header: t('finance:bills.billDate') },
-			{ accessorKey: 'dueDate', header: t('finance:bills.dueDate') },
+			{ accessorKey: 'billDate', header: sortHeader(t('finance:bills.billDate'), 'billDate') },
+			{ accessorKey: 'dueDate', header: sortHeader(t('finance:bills.dueDate'), 'dueDate') },
 			{
 				id: 'grandTotal',
 				header: t('finance:bills.grandTotal'),
@@ -124,7 +143,7 @@ export function BillsTable() {
 			},
 			{
 				id: 'status',
-				header: t('finance:common.status'),
+				header: sortHeader(t('finance:common.status'), 'status'),
 				cell: ({ row }) => (
 					<Badge
 						variant={
@@ -143,7 +162,7 @@ export function BillsTable() {
 			},
 			{
 				id: 'actions',
-				header: () => <span className='sr-only'>{t('finance:common.actions')}</span>,
+				header: t('finance:common.actions'),
 				meta: { align: 'right' },
 				cell: ({ row }) => {
 					const editable = row.original.status === 'draft' && canRecord;
@@ -190,6 +209,8 @@ export function BillsTable() {
 			expenseAccounts,
 			record,
 			t,
+			list.sort,
+			list.order,
 		],
 	);
 
@@ -217,20 +238,19 @@ export function BillsTable() {
 			<DataTableCard title={t('finance:bills.title')} action={createActions}>
 				{isError ? (
 					<ErrorState error={error} />
-				) : !isPending && (data?.rows.length ?? 0) === 0 ? (
+				) : !isPending && (data?.data.length ?? 0) === 0 ? (
 					<EmptyState title={t('finance:bills.empty')} />
 				) : (
 					<>
 						<DataTable
 							columns={columns}
-							data={data?.rows ?? []}
+							data={data?.data ?? []}
 							loading={isPending}
 							getRowId={(row) => row.id}
 						/>
 						<PaginationControls
-							page={page}
-							totalPages={data?.pagination.totalPages ?? 1}
-							onPageChange={setPage}
+							meta={data?.meta}
+							onPageChange={list.setPage}
 						/>
 					</>
 				)}

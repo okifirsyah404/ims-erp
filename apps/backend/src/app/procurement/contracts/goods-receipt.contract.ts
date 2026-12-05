@@ -49,11 +49,17 @@ export const createGoodsReceiptSchema = z.object({
 	lines: z.array(goodsReceiptLineSchema).min(1).max(200).describe('1 to 200 lines'),
 });
 
+/** Server-side sort of the list endpoint (whitelisted columns, id tie-breaker). */
+const goodsReceiptSortSchema = z.enum(['code', 'receiptDate', 'createdAt']).default('createdAt');
+const goodsReceiptOrderSchema = z.enum(['asc', 'desc']).default('desc');
+
 export const goodsReceiptListQuerySchema = z.object({
 	page: z.coerce.number().int().min(1).default(1).describe('Page number, from 1'),
 	limit: z.coerce.number().int().min(1).max(100).default(20).describe('Rows per page, 1 to 100'),
 	search: z.string().trim().max(100).optional().describe('Matches receipt number, supplier delivery reference, PO number or supplier name'),
 	purchaseOrderId: z.uuid().optional().describe('Only receipts of this purchase order'),
+	sort: goodsReceiptSortSchema.describe('Sort column'),
+	order: goodsReceiptOrderSchema.describe('Sort direction'),
 });
 
 /** Search box of the receivable orders picker. */

@@ -17,6 +17,19 @@ import { PackageOpen } from 'lucide-react';
 import { PaginationControls } from '@/components/pagination/pagination-controls';
 import { ItemThumb } from '@/components/item-thumb';
 import { balancesQueryOptions, recomputeBalances, type TStockBalance } from '@/lib/stock-api';
+import { ServerSortHeader, type TServerSort } from '@/components/data-table/server-sort-header';
+
+/** Server-side sort keys the stock-balance list whitelists (BE-1). */
+type TStockBalanceSort =
+	| 'quantityOnHand'
+	| 'quantityReserved'
+	| 'quantityAvailable'
+	| 'quantityDamaged'
+	| 'averageCost'
+	| 'totalValue'
+	| 'lastMovementAt'
+	| 'createdAt'
+	| 'updatedAt';
 import { useClampPage } from '@/lib/use-clamp-page';
 import { usePermission } from '@/lib/use-permission';
 
@@ -54,8 +67,22 @@ export function StockList({
 	const canAdjust = usePermission('stock_adjustment.create');
 	const canRecompute = usePermission('stock_adjustment.post');
 	const [inStockOnly, setInStockOnly] = useState(false);
+	const [sort, setSort] = useState<TServerSort<TStockBalanceSort>>({ key: 'updatedAt', order: 'desc' });
+	const onSort = (next: TServerSort<TStockBalanceSort>) => {
+		setSort(next);
+		onPageChange(1);
+	};
+	const sortHeader = (title: string, key: TStockBalanceSort) => () => (
+		<ServerSortHeader title={title} sortKey={key} sort={sort} onSortChange={onSort} />
+	);
 	const { data, isPending, isError, error } = useQuery({
-		...balancesQueryOptions({ page, limit: PAGE_SIZE, inStockOnly }),
+		...balancesQueryOptions({
+			page,
+			limit: PAGE_SIZE,
+			inStockOnly,
+			sort: sort.key,
+			order: sort.order,
+		}),
 		// Keeps the current page visible while the next one loads.
 		placeholderData: (previous) => previous,
 	});
@@ -70,9 +97,8 @@ export function StockList({
 
 	// A filter or a shrinking result set must not leave the list on a page that
 	// no longer exists.
-	const pagination = data?.pagination;
+	const pagination = data?.meta;
 	useClampPage(page, pagination?.totalPages, onPageChange);
-	const effectivePage = Math.min(page, pagination?.totalPages ?? page);
 
 	const columns = useMemo<ColumnDef<DataTableFeatures, TStockBalance, CellData>[]>(
 		() => [
@@ -142,12 +168,12 @@ export function StockList({
 			},
 			{
 				accessorKey: 'quantityOnHand',
-				header: t('inventory:stock.onHand'),
+				header: sortHeader(t('inventory:stock.onHand'), 'quantityOnHand'),
 				meta: { align: 'right', cellClassName: 'font-mono' },
 			},
 			{
 				accessorKey: 'quantityReserved',
-				header: t('inventory:stock.reserved'),
+				header: sortHeader(t('inventory:stock.reserved'), 'quantityReserved'),
 				meta: {
 					align: 'right',
 					cellClassName: 'font-mono text-muted-foreground',
@@ -156,7 +182,7 @@ export function StockList({
 			{
 				// B-13: damaged returns stay on hand but are never available.
 				accessorKey: 'quantityDamaged',
-				header: t('inventory:stock.damaged'),
+				header: sortHeader(t('inventory:stock.damaged'), 'quantityDamaged'),
 				meta: {
 					align: 'right',
 					cellClassName: 'font-mono text-muted-foreground',
@@ -164,12 +190,12 @@ export function StockList({
 			},
 			{
 				accessorKey: 'quantityAvailable',
-				header: t('inventory:stock.available'),
+				header: sortHeader(t('inventory:stock.available'), 'quantityAvailable'),
 				meta: { align: 'right', cellClassName: 'font-mono font-medium' },
 			},
 			{
 				id: 'lastMovement',
-				header: t('inventory:stock.lastMovement'),
+				header: sortHeader(t('inventory:stock.lastMovement'), 'lastMovementAt'),
 				meta: { cellClassName: 'text-xs text-muted-foreground' },
 				cell: ({ row }) =>
 					row.original.lastMovementAt === null
@@ -177,10 +203,10 @@ export function StockList({
 						: new Date(row.original.lastMovementAt).toLocaleString(),
 			},
 		],
-		[t],
+		[t, sort],
 	);
 
-	const rows = data?.rows ?? [];
+	const rows = data?.data ?? [];
 
 	return (
 		<div className='space-y-4'>
@@ -285,8 +311,7 @@ export function StockList({
 				)}
 
 				<PaginationControls
-					page={effectivePage}
-					totalPages={pagination?.totalPages ?? 1}
+					meta={pagination}
 					onPageChange={onPageChange}
 				/>
 			</DataTableCard>

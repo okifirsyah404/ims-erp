@@ -152,8 +152,8 @@ function AdminWarehouseList() {
 	const { archive, toggleActive } = useWarehouseLifecycle();
 
 	const [createOpen, setCreateOpen] = useState(false);
-	const rows = data?.rows ?? [];
-	const pagination = data?.pagination;
+	const rows = data?.data ?? [];
+	const pagination = data?.meta;
 
 	return (
 		<div className='flex flex-col gap-6'>
@@ -231,6 +231,7 @@ function AdminWarehouseList() {
 					description={t('warehouse:warehouses.empty')}
 					action={
 						<Button onClick={() => setCreateOpen(true)}>
+							<Plus data-icon='inline-start' />
 							{t('warehouse:warehouses.new')}
 						</Button>
 					}
@@ -259,8 +260,7 @@ function AdminWarehouseList() {
 
 			{pagination && (
 				<PaginationControls
-					page={pagination.page}
-					totalPages={pagination.totalPages}
+					meta={pagination}
 					onPageChange={(nextPage) =>
 						void navigate({ search: (prev) => ({ ...prev, page: nextPage }) })
 					}

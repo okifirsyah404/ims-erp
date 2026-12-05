@@ -5,6 +5,7 @@ import { and, asc, count, desc, eq, isNull, sql, gte, lt, inArray } from 'drizzl
 import type { BunSQLDatabase } from 'drizzle-orm/bun-sql/postgres';
 import { inject, injectable } from 'tsyringe';
 import { paginationResult } from '@utils/pagination.util';
+import { orderByColumns } from '@utils/sort-order.util';
 import type { THrScope, TTaskListQuery } from '../contracts/hr-records.contract';
 import type { ISalaryRepository, ITaskRepository } from '../contracts/hr-records.repository.interface';
 import { visibleEmployees } from './people.repository';
@@ -28,7 +29,7 @@ const ATTENDANCE_FIELDS = [
 export class TaskRepository implements ITaskRepository {
 	constructor(@inject(DRIZZLE_TOKEN) private readonly database: BunSQLDatabase) {}
 
-	async paginate({ page, limit, employeeId, status }: TTaskListQuery, scope: THrScope) {
+	async paginate({ page, limit, employeeId, status, sort, order }: TTaskListQuery, scope: THrScope) {
 		const where = and(
 			isNull(employeeTasks.deletedAt),
 			visibleEmployees(employeeTasks.employeeId, scope),
@@ -40,8 +41,27 @@ export class TaskRepository implements ITaskRepository {
 			.select()
 			.from(employeeTasks)
 			.where(where)
-			// Open tasks first, the nearest due date first.
-			.orderBy(asc(employeeTasks.status), sql`${employeeTasks.dueDate} asc nulls last`, desc(employeeTasks.createdAt))
+			// The default keeps the HR list's documented order (open tasks first,
+			// nearest due date first); an explicit sort uses the whitelist.
+			.orderBy(
+				...(sort === 'createdAt' && order === 'desc'
+					? [
+							asc(employeeTasks.status),
+							sql`${employeeTasks.dueDate} asc nulls last`,
+							desc(employeeTasks.createdAt),
+						]
+					: orderByColumns(
+							{
+								title: employeeTasks.title,
+								status: employeeTasks.status,
+								dueDate: employeeTasks.dueDate,
+								createdAt: employeeTasks.createdAt,
+							},
+							employeeTasks.id,
+							sort,
+							order,
+						)),
+			)
 			.limit(limit)
 			.offset((page - 1) * limit);
 		return paginationResult({ page, limit }, total, data);

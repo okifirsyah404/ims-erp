@@ -10,6 +10,10 @@ import {
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ServerSortHeader, type TServerSort } from '@/components/data-table/server-sort-header';
+
+/** Server-side sort keys the chart-of-accounts list whitelists (BE-1). */
+type TAccountSort = 'code' | 'name' | 'accountType' | 'isActive' | 'createdAt' | 'updatedAt';
 
 import { Badge } from '@ims-erp/ui/components/badge';
 import { Button } from '@ims-erp/ui/components/button';
@@ -78,8 +82,16 @@ export function AccountList() {
 		isPostable?: boolean;
 	}>({});
 	const [page, setPage] = useState(1);
+	const [sort, setSort] = useState<TServerSort<TAccountSort>>({ key: 'code', order: 'asc' });
 	const [editing, setEditing] = useState<TAccount | null>(null);
 	const [creating, setCreating] = useState(false);
+	const onSort = (next: TServerSort<TAccountSort>) => {
+		setSort(next);
+		setPage(1);
+	};
+	const sortHeader = (title: string, key: TAccountSort) => () => (
+		<ServerSortHeader title={title} sortKey={key} sort={sort} onSortChange={onSort} />
+	);
 	const { data, isPending, isError, error } = useQuery({
 		...accountsQueryOptions({
 			page,
@@ -88,6 +100,8 @@ export function AccountList() {
 			isActive: filters.isActive,
 			isPostable: filters.isPostable,
 			search: filters.search,
+			sort: sort.key,
+			order: sort.order,
 		}),
 		placeholderData: (previous) => previous,
 	});
@@ -149,13 +163,13 @@ export function AccountList() {
 		const base: ColumnDef<DataTableFeatures, TAccount, CellData>[] = [
 			{
 				accessorKey: 'code',
-				header: t('finance:common.code'),
+				header: sortHeader(t('finance:common.code'), 'code'),
 				meta: { cellClassName: 'font-mono text-xs' },
 			},
-			{ accessorKey: 'name', header: t('finance:common.name') },
+			{ accessorKey: 'name', header: sortHeader(t('finance:common.name'), 'name') },
 			{
 				id: 'accountType',
-				header: t('finance:accounts.type'),
+				header: sortHeader(t('finance:accounts.type'), 'accountType'),
 				cell: ({ row }) => t(typeKey(row.original.accountType)),
 			},
 			{
@@ -204,7 +218,7 @@ export function AccountList() {
 			...base,
 			{
 				id: 'actions',
-				header: () => <span className='sr-only'>{t('finance:common.actions')}</span>,
+				header: t('finance:common.actions'),
 				meta: { align: 'right' },
 				cell: ({ row }) => (
 					<RowActions
@@ -257,10 +271,11 @@ export function AccountList() {
 		showActions,
 		t,
 		toggleActive,
+		sort,
 	]);
 
-	const rows = data?.rows ?? [];
-	const pagination = data?.pagination;
+	const rows = data?.data ?? [];
+	const pagination = data?.meta;
 
 	return (
 		<div className='flex flex-col gap-6'>
@@ -346,8 +361,7 @@ export function AccountList() {
 				)}
 				{pagination ? (
 					<PaginationControls
-						page={pagination.page}
-						totalPages={pagination.totalPages}
+						meta={pagination}
 						onPageChange={setPage}
 					/>
 				) : null}

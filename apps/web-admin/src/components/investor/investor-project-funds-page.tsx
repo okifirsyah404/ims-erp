@@ -1,12 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { CellData, ColumnDef } from '@tanstack/react-table';
 import { Link } from '@tanstack/react-router';
 import { Ban, CircleCheck, FolderKanban } from 'lucide-react';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { Button } from '@ims-erp/ui/components/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@ims-erp/ui/components/card';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@ims-erp/ui/components/table';
+import { DataTable } from '@/components/data-table/data-table';
+import type { DataTableFeatures } from '@/components/data-table/data-table-features';
 import { RowActions } from '@/components/data-table/row-actions';
 import { useConfirm } from '@/components/confirm-dialog';
 import { EmptyState, ErrorState } from '@/components/empty-state';
@@ -24,7 +25,9 @@ import {
 	INVESTOR_KEY,
 	readySettlementsQueryOptions,
 	settlementsQueryOptions,
+	type TAgreement,
 	type TProjectSettlement,
+	type TReadySettlement,
 } from '@/lib/investor-api';
 import { usePermission } from '@/lib/use-permission';
 
@@ -62,7 +65,53 @@ function FundsCard() {
 		...agreementsQueryOptions({ page, limit: PAGE_SIZE, kind: 'project_fund' }),
 		placeholderData: (previous) => previous,
 	});
-	const rows = query.data?.rows ?? [];
+	const rows = query.data?.data ?? [];
+	const columns = useMemo<ColumnDef<DataTableFeatures, TAgreement, CellData>[]>(
+		() => [
+			{ accessorKey: 'code', header: t('finance:common.code'), meta: { cellClassName: 'font-mono text-xs' } },
+			{
+				id: 'investor',
+				header: t('finance:investor.common.investor'),
+				cell: ({ row }) => (
+					<Link to='/finance/investors/registry/$investorId' params={{ investorId: row.original.investorId }} className='hover:underline'>
+						{row.original.investorName}
+					</Link>
+				),
+			},
+			{
+				id: 'project',
+				header: t('finance:investor.projectFund.project'),
+				cell: ({ row }) =>
+					row.original.projectCode ? `${row.original.projectCode} — ${row.original.projectTitle ?? ''}` : '—',
+			},
+			{
+				id: 'committed',
+				header: t('finance:investor.projectFund.amount'),
+				meta: { align: 'right', cellClassName: 'tabular-nums' },
+				cell: ({ row }) => formatIdr(row.original.committedAmount ?? 0),
+			},
+			{
+				id: 'received',
+				header: t('finance:investor.agreements.received'),
+				meta: { align: 'right', cellClassName: 'tabular-nums' },
+				cell: ({ row }) => formatIdr(row.original.receivedAmount),
+			},
+			{
+				id: 'share',
+				header: t('finance:investor.projectFund.share'),
+				meta: { align: 'right' },
+				cell: ({ row }) => formatBps(row.original.marginShareBps, i18n.language),
+			},
+			{
+				id: 'status',
+				header: t('finance:common.status'),
+				cell: ({ row }) => (
+					<StatusBadge value={row.original.status} label={labels.agreementStatus(row.original.status)} hint={labels.agreementStatusHint(row.original.status)} />
+				),
+			},
+		],
+		[i18n.language, labels, t],
+	);
 	return (
 		<Card>
 			<CardHeader>
@@ -77,40 +126,9 @@ function FundsCard() {
 				) : rows.length === 0 ? (
 					<EmptyState size='sm' title={t('finance:investor.projectFunds.fundsEmpty')} />
 				) : (
-					<Table>
-						<TableHeader>
-							<TableRow>
-								<TableHead>{t('finance:common.code')}</TableHead>
-								<TableHead>{t('finance:investor.common.investor')}</TableHead>
-								<TableHead>{t('finance:investor.projectFund.project')}</TableHead>
-								<TableHead className='text-right'>{t('finance:investor.projectFund.amount')}</TableHead>
-								<TableHead className='text-right'>{t('finance:investor.agreements.received')}</TableHead>
-								<TableHead className='text-right'>{t('finance:investor.projectFund.share')}</TableHead>
-								<TableHead>{t('finance:common.status')}</TableHead>
-							</TableRow>
-						</TableHeader>
-						<TableBody>
-							{rows.map((row) => (
-								<TableRow key={row.id}>
-									<TableCell className='font-mono text-xs'>{row.code}</TableCell>
-									<TableCell>
-										<Link to='/finance/investors/registry/$investorId' params={{ investorId: row.investorId }} className='hover:underline'>
-											{row.investorName}
-										</Link>
-									</TableCell>
-									<TableCell>{row.projectCode ? `${row.projectCode} — ${row.projectTitle ?? ''}` : '—'}</TableCell>
-									<TableCell className='text-right tabular-nums'>{formatIdr(row.committedAmount ?? 0)}</TableCell>
-									<TableCell className='text-right tabular-nums'>{formatIdr(row.receivedAmount)}</TableCell>
-									<TableCell className='text-right'>{formatBps(row.marginShareBps, i18n.language)}</TableCell>
-									<TableCell>
-										<StatusBadge value={row.status} label={labels.agreementStatus(row.status)} hint={labels.agreementStatusHint(row.status)} />
-									</TableCell>
-								</TableRow>
-							))}
-						</TableBody>
-					</Table>
+					<DataTable columns={columns} data={rows} getRowId={(row) => row.id} />
 				)}
-				<PaginationControls page={page} totalPages={query.data?.pagination.totalPages ?? 1} onPageChange={setPage} />
+				<PaginationControls meta={query.data?.meta} onPageChange={setPage} />
 			</CardContent>
 		</Card>
 	);
@@ -133,6 +151,83 @@ function ReadyCard() {
 		onError: (cause) => toast.error(actionError(cause)),
 	});
 	const rows = query.data ?? [];
+	const columns = useMemo<ColumnDef<DataTableFeatures, TReadySettlement, CellData>[]>(
+		() => [
+			{
+				id: 'project',
+				header: t('finance:investor.projectFund.project'),
+				cell: ({ row }) => (
+					<>
+						{row.original.projectCode} — {row.original.projectTitle}
+						<span className='block font-mono text-muted-foreground text-xs'>{row.original.agreementCode}</span>
+					</>
+				),
+			},
+			{ accessorKey: 'investorName', header: t('finance:investor.common.investor') },
+			{
+				id: 'margin',
+				header: () => (
+					<HintHeader label={t('finance:investor.projectFunds.margin')} hint={t('finance:investor.projectFunds.marginHint')} />
+				),
+				meta: { align: 'right', cellClassName: 'tabular-nums' },
+				cell: ({ row }) => formatIdr(row.original.margin),
+			},
+			{
+				id: 'share',
+				header: t('finance:investor.projectFund.share'),
+				meta: { align: 'right' },
+				cell: ({ row }) => formatBps(row.original.marginShareBps, i18n.language),
+			},
+			{
+				id: 'shareAmount',
+				header: t('finance:investor.projectFunds.shareAmount'),
+				meta: { align: 'right', cellClassName: 'tabular-nums' },
+				cell: ({ row }) => formatIdr(row.original.shareAmount),
+			},
+			{
+				id: 'principal',
+				header: t('finance:investor.projectFunds.principal'),
+				meta: { align: 'right', cellClassName: 'tabular-nums' },
+				cell: ({ row }) => formatIdr(row.original.principalAmount),
+			},
+			{
+				id: 'total',
+				header: t('finance:investor.installments.total'),
+				meta: { align: 'right', cellClassName: 'tabular-nums' },
+				cell: ({ row }) => formatIdr(row.original.totalAmount),
+			},
+			{
+				id: 'actions',
+				header: t('finance:common.actions'),
+				meta: { align: 'right' },
+				cell: ({ row }) => (
+					<RowActions
+						label={t('finance:common.actions')}
+						disabled={create.isPending}
+						actions={[
+							{
+								key: 'create',
+								label: t('finance:investor.projectFunds.create'),
+								icon: CircleCheck,
+								hidden: !canCreate,
+								onSelect: async () => {
+									if (
+										await confirm({
+											title: t('finance:investor.projectFunds.createConfirm', { project: row.original.projectCode }),
+											description: t('finance:investor.projectFunds.createEffect'),
+										})
+									) {
+										create.mutate(row.original.agreementId);
+									}
+								},
+							},
+						]}
+					/>
+				),
+			},
+		],
+		[canCreate, confirm, create, i18n.language, t],
+	);
 	return (
 		<Card>
 			<CardHeader>
@@ -147,58 +242,7 @@ function ReadyCard() {
 				) : rows.length === 0 ? (
 					<EmptyState size='sm' title={t('finance:investor.projectFunds.readyEmpty')} />
 				) : (
-					<Table>
-						<TableHeader>
-							<TableRow>
-								<TableHead>{t('finance:investor.projectFund.project')}</TableHead>
-								<TableHead>{t('finance:investor.common.investor')}</TableHead>
-								<TableHead className='text-right'>
-									<HintHeader label={t('finance:investor.projectFunds.margin')} hint={t('finance:investor.projectFunds.marginHint')} />
-								</TableHead>
-								<TableHead className='text-right'>{t('finance:investor.projectFund.share')}</TableHead>
-								<TableHead className='text-right'>{t('finance:investor.projectFunds.shareAmount')}</TableHead>
-								<TableHead className='text-right'>{t('finance:investor.projectFunds.principal')}</TableHead>
-								<TableHead className='text-right'>{t('finance:investor.installments.total')}</TableHead>
-								<TableHead className='sr-only'>{t('finance:common.actions')}</TableHead>
-							</TableRow>
-						</TableHeader>
-						<TableBody>
-							{rows.map((row) => (
-								<TableRow key={row.agreementId}>
-									<TableCell>
-										{row.projectCode} — {row.projectTitle}
-										<span className='block font-mono text-muted-foreground text-xs'>{row.agreementCode}</span>
-									</TableCell>
-									<TableCell>{row.investorName}</TableCell>
-									<TableCell className='text-right tabular-nums'>{formatIdr(row.margin)}</TableCell>
-									<TableCell className='text-right'>{formatBps(row.marginShareBps, i18n.language)}</TableCell>
-									<TableCell className='text-right tabular-nums'>{formatIdr(row.shareAmount)}</TableCell>
-									<TableCell className='text-right tabular-nums'>{formatIdr(row.principalAmount)}</TableCell>
-									<TableCell className='text-right tabular-nums'>{formatIdr(row.totalAmount)}</TableCell>
-									<TableCell className='text-right'>
-										{canCreate ? (
-											<Button
-												size='sm'
-												disabled={create.isPending}
-												onClick={async () => {
-													if (
-														await confirm({
-															title: t('finance:investor.projectFunds.createConfirm', { project: row.projectCode }),
-															description: t('finance:investor.projectFunds.createEffect'),
-														})
-													) {
-														create.mutate(row.agreementId);
-													}
-												}}
-											>
-												{t('finance:investor.projectFunds.create')}
-											</Button>
-										) : null}
-									</TableCell>
-								</TableRow>
-							))}
-						</TableBody>
-					</Table>
+					<DataTable columns={columns} data={rows} getRowId={(row) => row.agreementId} />
 				)}
 			</CardContent>
 		</Card>
@@ -215,8 +259,7 @@ function SettlementsCard() {
 	const [page, setPage] = useState(1);
 	const [cancelling, setCancelling] = useState<TProjectSettlement | null>(null);
 	const query = useQuery({ ...settlementsQueryOptions({ page, limit: PAGE_SIZE }), placeholderData: (previous) => previous });
-	const invalidate = () => void queryClient.invalidateQueries({ queryKey: INVESTOR_KEY });
-	const approve = useMutation({
+	const invalidate = () => void queryClient.invalidateQueries({ queryKey: INVESTOR_KEY });	const approve = useMutation({
 		mutationFn: (id: string) => approveSettlement(id),
 		onSuccess: (settlement) => {
 			toast.success(t('finance:investor.projectFunds.approved', { code: settlement.code }));
@@ -233,7 +276,86 @@ function SettlementsCard() {
 		},
 		onError: (cause) => toast.error(actionError(cause)),
 	});
-	const rows = query.data?.rows ?? [];
+	const rows = query.data?.data ?? [];
+	const columns = useMemo<ColumnDef<DataTableFeatures, TProjectSettlement, CellData>[]>(
+		() => [
+			{ accessorKey: 'code', header: t('finance:common.code'), meta: { cellClassName: 'font-mono text-xs' } },
+			{
+				id: 'project',
+				header: t('finance:investor.projectFund.project'),
+				cell: ({ row }) =>
+					row.original.projectCode ? `${row.original.projectCode} — ${row.original.projectTitle ?? ''}` : '—',
+			},
+			{ accessorKey: 'investorName', header: t('finance:investor.common.investor') },
+			{
+				id: 'margin',
+				header: t('finance:investor.projectFunds.margin'),
+				meta: { align: 'right', cellClassName: 'tabular-nums' },
+				cell: ({ row }) => formatIdr(row.original.margin),
+			},
+			{
+				id: 'shareAmount',
+				header: t('finance:investor.projectFunds.shareAmount'),
+				meta: { align: 'right', cellClassName: 'tabular-nums' },
+				cell: ({ row }) => formatIdr(row.original.shareAmount),
+			},
+			{
+				id: 'total',
+				header: t('finance:investor.installments.total'),
+				meta: { align: 'right', cellClassName: 'tabular-nums' },
+				cell: ({ row }) => formatIdr(row.original.totalAmount),
+			},
+			{
+				id: 'status',
+				header: t('finance:common.status'),
+				cell: ({ row }) => (
+					<StatusBadge
+						value={row.original.status}
+						label={labels.settlementStatus(row.original.status)}
+						hint={row.original.cancelReason ?? labels.settlementStatusHint(row.original.status)}
+					/>
+				),
+			},
+			{
+				id: 'actions',
+				header: t('finance:common.actions'),
+				meta: { align: 'right' },
+				cell: ({ row }) => (
+					<RowActions
+						label={t('finance:common.actions')}
+						disabled={approve.isPending}
+						actions={[
+							{
+								key: 'approve',
+								label: t('finance:investor.projectFunds.approve'),
+								icon: CircleCheck,
+								hidden: !canApprove || row.original.status !== 'draft',
+								onSelect: async () => {
+									if (
+										await confirm({
+											title: t('finance:investor.projectFunds.approveConfirm', { code: row.original.code }),
+											description: t('finance:investor.projectFunds.approveEffect', { amount: formatIdr(row.original.totalAmount) }),
+										})
+									) {
+										approve.mutate(row.original.id);
+									}
+								},
+							},
+							{
+								key: 'cancel',
+								label: t('finance:investor.projectFunds.cancel'),
+								icon: Ban,
+								destructive: true,
+								hidden: !canApprove || row.original.status !== 'draft',
+								onSelect: () => setCancelling(row.original),
+							},
+						]}
+					/>
+				),
+			},
+		],
+		[approve, canApprove, confirm, labels, t],
+	);
 	return (
 		<Card>
 			<CardHeader>
@@ -248,73 +370,9 @@ function SettlementsCard() {
 				) : rows.length === 0 ? (
 					<EmptyState size='sm' title={t('finance:investor.projectFunds.settlementsEmpty')} />
 				) : (
-					<Table>
-						<TableHeader>
-							<TableRow>
-								<TableHead>{t('finance:common.code')}</TableHead>
-								<TableHead>{t('finance:investor.projectFund.project')}</TableHead>
-								<TableHead>{t('finance:investor.common.investor')}</TableHead>
-								<TableHead className='text-right'>{t('finance:investor.projectFunds.margin')}</TableHead>
-								<TableHead className='text-right'>{t('finance:investor.projectFunds.shareAmount')}</TableHead>
-								<TableHead className='text-right'>{t('finance:investor.installments.total')}</TableHead>
-								<TableHead>{t('finance:common.status')}</TableHead>
-								<TableHead className='sr-only'>{t('finance:common.actions')}</TableHead>
-							</TableRow>
-						</TableHeader>
-						<TableBody>
-							{rows.map((row) => (
-								<TableRow key={row.id}>
-									<TableCell className='font-mono text-xs'>{row.code}</TableCell>
-									<TableCell>{row.projectCode ? `${row.projectCode} — ${row.projectTitle ?? ''}` : '—'}</TableCell>
-									<TableCell>{row.investorName}</TableCell>
-									<TableCell className='text-right tabular-nums'>{formatIdr(row.margin)}</TableCell>
-									<TableCell className='text-right tabular-nums'>{formatIdr(row.shareAmount)}</TableCell>
-									<TableCell className='text-right tabular-nums'>{formatIdr(row.totalAmount)}</TableCell>
-									<TableCell>
-										<StatusBadge
-											value={row.status}
-											label={labels.settlementStatus(row.status)}
-											hint={row.cancelReason ?? labels.settlementStatusHint(row.status)}
-										/>
-									</TableCell>
-									<TableCell className='text-right'>
-										<RowActions
-											label={t('finance:common.actions')}
-											disabled={approve.isPending}
-											actions={[
-												{
-													key: 'approve',
-													label: t('finance:investor.projectFunds.approve'),
-													icon: CircleCheck,
-													hidden: !canApprove || row.status !== 'draft',
-													onSelect: async () => {
-														if (
-															await confirm({
-																title: t('finance:investor.projectFunds.approveConfirm', { code: row.code }),
-																description: t('finance:investor.projectFunds.approveEffect', { amount: formatIdr(row.totalAmount) }),
-															})
-														) {
-															approve.mutate(row.id);
-														}
-													},
-												},
-												{
-													key: 'cancel',
-													label: t('finance:investor.projectFunds.cancel'),
-													icon: Ban,
-													destructive: true,
-													hidden: !canApprove || row.status !== 'draft',
-													onSelect: () => setCancelling(row),
-												},
-											]}
-										/>
-									</TableCell>
-								</TableRow>
-							))}
-						</TableBody>
-					</Table>
+					<DataTable columns={columns} data={rows} getRowId={(row) => row.id} />
 				)}
-				<PaginationControls page={page} totalPages={query.data?.pagination.totalPages ?? 1} onPageChange={setPage} />
+				<PaginationControls meta={query.data?.meta} onPageChange={setPage} />
 			</CardContent>
 			{cancelling ? (
 				<ReasonDialog

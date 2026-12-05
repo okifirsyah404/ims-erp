@@ -16,7 +16,8 @@ import { likePattern } from '@drizzle/search';
 import { quantityToMilli } from '@utils/money.util';
 import type { TPaginationResult } from '@ims-erp/common';
 import { paginationResult } from '@utils/pagination.util';
-import { and, asc, count, desc, eq, ilike, isNull, ne, or, sql } from 'drizzle-orm';
+import { orderByColumns } from '@utils/sort-order.util';
+import { and, asc, count, eq, ilike, isNull, ne, or, sql } from 'drizzle-orm';
 import type { BunSQLDatabase } from 'drizzle-orm/bun-sql/postgres';
 import { inject, injectable } from 'tsyringe';
 import type {
@@ -114,7 +115,20 @@ export class SalesOrderRepository implements ISalesOrderRepository {
 			.select()
 			.from(orders)
 			.where(where)
-			.orderBy(desc(orders.createdAt), desc(orders.id))
+			.orderBy(
+				...orderByColumns(
+					{
+						code: orders.code,
+						status: orders.status,
+						orderDate: orders.orderDate,
+						deliveryDate: orders.deliveryDate,
+						createdAt: orders.createdAt,
+					},
+					orders.id,
+					request.sort,
+					request.order,
+				),
+			)
 			.limit(limit)
 			.offset((page - 1) * limit);
 		return paginationResult({ page, limit }, total, data);

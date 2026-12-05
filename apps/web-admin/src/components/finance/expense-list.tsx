@@ -183,7 +183,7 @@ export function ExpenseList() {
 			...base,
 			{
 				id: 'actions',
-				header: () => <span className='sr-only'>{t('finance:common.actions')}</span>,
+				header: t('finance:common.actions'),
 				meta: { align: 'right' },
 				cell: ({ row }) => {
 					const status = row.original.status;
@@ -325,19 +325,18 @@ export function ExpenseList() {
 			>
 				{isError ? (
 					<ErrorState error={error} />
-				) : !isPending && (data?.rows.length ?? 0) === 0 ? (
+				) : !isPending && (data?.data.length ?? 0) === 0 ? (
 					<EmptyState icon={FileText} title={t('finance:expenses.empty')} />
 				) : (
 					<DataTable
 						columns={columns}
-						data={data?.rows ?? []}
+						data={data?.data ?? []}
 						loading={isPending}
 						getRowId={(row) => row.id}
 					/>
 				)}
 				<PaginationControls
-					page={page}
-					totalPages={data?.pagination.totalPages ?? 1}
+					meta={data?.meta}
 					onPageChange={setPage}
 				/>
 			</DataTableCard>

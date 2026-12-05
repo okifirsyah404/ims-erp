@@ -9,7 +9,11 @@ export type TBankReconciliationFilters = {
 
 /** Page settings, tenant and filters of the reconciliation listing. */
 export type TBankReconciliationPaginationRequest = TPaginationRequest &
-	TBankReconciliationFilters & { organizationId: string };
+	TBankReconciliationFilters & {
+		organizationId: string;
+		sort?: 'code' | 'reconciliationDate' | 'statementBalance' | 'difference' | 'status' | 'createdAt';
+		order?: 'asc' | 'desc';
+	};
 
 export interface IBankReconciliationRepository {
 	insertBankReconciliation(

@@ -243,7 +243,7 @@ export function siteVisitsQueryOptions(params: TSiteVisitListParams) {
 				if (value !== undefined && value !== '') search.set(key, String(value));
 			}
 			const envelope = (await request<TSiteVisit[]>(`/projects/site-attendance?${search}`)) as TApiPaginatedResponse<TSiteVisit>;
-			return { rows: envelope.data, pagination: envelope.pagination };
+			return { meta: envelope.pagination, data: envelope.data };
 		},
 	});
 }
@@ -253,7 +253,16 @@ export function googleMapsUrl(latitude: string | number, longitude: string | num
 	return `https://www.google.com/maps/search/?api=1&query=${latitude},${longitude}`;
 }
 
-export function projectsQueryOptions(params: { page?: number; limit?: number; search?: string; status?: TProjectStatus; customerId?: string }) {
+export function projectsQueryOptions(params: {
+	page?: number;
+	limit?: number;
+	search?: string;
+	status?: TProjectStatus;
+	customerId?: string;
+	/** BE-1 server sort (whitelisted by the backend). */
+	sort?: 'code' | 'status' | 'title' | 'targetStartDate' | 'targetEndDate' | 'stage' | 'createdAt';
+	order?: 'asc' | 'desc';
+}) {
 	return queryOptions({
 		queryKey: ['projects', 'list', params] as const,
 		queryFn: async () => {
@@ -262,7 +271,7 @@ export function projectsQueryOptions(params: { page?: number; limit?: number; se
 				if (value !== undefined && value !== '') search.set(key, String(value));
 			}
 			const envelope = (await request<TProject[]>(`/projects${search.size ? `?${search}` : ''}`)) as TApiPaginatedResponse<TProject>;
-			return { rows: envelope.data, pagination: envelope.pagination };
+			return { meta: envelope.pagination, data: envelope.data };
 		},
 	});
 }

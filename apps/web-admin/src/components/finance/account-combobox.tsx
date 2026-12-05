@@ -30,7 +30,7 @@ export function AccountCodeLabel({ code }: { code: string }) {
 		...accountsQueryOptions({ page: 1, limit: ACCOUNT_SEARCH_LIMIT, search: code }),
 		staleTime: 60_000,
 	});
-	const match = byCode.data?.rows.find((row) => row.code === code);
+	const match = byCode.data?.data.find((row) => row.code === code);
 	return <>{match ? accountLabel(match) : code}</>;
 }
 
@@ -94,7 +94,7 @@ export function AccountCombobox({
 		if (!value) return null;
 		if (known) return known;
 		if (valueKey === 'id') return labels.get(value) ?? null;
-		const match = byCode.data?.rows.find((row) => row.code === value);
+		const match = byCode.data?.data.find((row) => row.code === value);
 		return match ? { id: match.id, code: match.code, name: match.name } : null;
 	}, [value, known, valueKey, labels, byCode.data]);
 	// The input shows the picked label; that text is not a search.
@@ -105,7 +105,7 @@ export function AccountCombobox({
 	});
 
 	const items = useMemo(() => {
-		const rows: TAccountRef[] = (accounts.data?.rows ?? [])
+		const rows: TAccountRef[] = (accounts.data?.data ?? [])
 			.filter((row) => !exclude?.(row))
 			.map(({ id: rowId, code, name }) => ({ id: rowId, code, name }));
 		return selected && !rows.some((row) => row.id === selected.id) ? [selected, ...rows] : rows;

@@ -1,18 +1,20 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
-import { Info } from 'lucide-react';
-import { useState } from 'react';
+import type { CellData, ColumnDef } from '@tanstack/react-table';
+import { Banknote, Info } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Badge } from '@ims-erp/ui/components/badge';
 import { Button } from '@ims-erp/ui/components/button';
 import { DatePicker } from '@ims-erp/ui/components/date-picker';
-import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@ims-erp/ui/components/table';
+import { DataTable } from '@/components/data-table/data-table';
 import { DataTableCard } from '@/components/data-table/data-table-card';
+import type { DataTableFeatures } from '@/components/data-table/data-table-features';
+import { RowActions } from '@/components/data-table/row-actions';
 import { EmptyState, ErrorState } from '@/components/empty-state';
 import { FreelanceWagePaymentDialog } from '@/components/finance/freelance-wage-payment-dialog';
 import { ReasonDialog } from '@/components/finance/reason-dialog';
-import { SectionSkeleton } from '@/components/page-skeleton';
 import { toast } from '@/components/toast';
 import { formatBusinessDate, formatIdr, todayBusinessDate } from '@/lib/format';
 import {
@@ -43,15 +45,13 @@ export const Route = createFileRoute('/_authed/hr/freelance-pay/')({
 const monthStart = (date: string) => `${date.slice(0, 8)}01`;
 
 /** A column header with an (i) hint read on hover (RF-30). */
-function HintedHead({ label, hint, className }: { label: string; hint: string; className?: string }) {
-	return (
-		<TableHead className={className}>
-			<span className='inline-flex items-center gap-1' title={hint}>
-				{label}
-				<Info className='size-3 text-muted-foreground' aria-hidden />
-				<span className='sr-only'>{hint}</span>
-			</span>
-		</TableHead>
+function hinted(label: string, hint: string) {
+	return () => (
+		<span className='inline-flex items-center gap-1' title={hint}>
+			{label}
+			<Info className='size-3 text-muted-foreground' aria-hidden />
+			<span className='sr-only'>{hint}</span>
+		</span>
 	);
 }
 
@@ -82,6 +82,132 @@ function FreelancePayPage() {
 	/** Daily: something valid left to pay; lump sum: always payable per job. */
 	const payable = (row: TFreelancePayRow) => (row.rateType === 'daily' ? row.unpaidDays > 0 && row.dailyRate !== null : row.rateType === 'lump_sum');
 
+	const columns = useMemo<ColumnDef<DataTableFeatures, TFreelancePayRow, CellData>[]>(
+		() => [
+			{
+				id: 'employee',
+				header: t('hr:freelancePay.employee'),
+				meta: { cellClassName: 'min-w-56 max-w-md whitespace-normal align-top' },
+				cell: ({ row }) => (
+					<>
+						<div className='font-medium'>{row.original.name}</div>
+						<div className='text-muted-foreground text-xs'>
+							{row.original.employeeCode}
+							{row.original.employmentStatus !== 'active' && (
+								<Badge variant='outline' className='ml-2'>
+									{t(`hr:status.${row.original.employmentStatus as 'active' | 'inactive' | 'terminated'}`)}
+								</Badge>
+							)}
+						</div>
+						{row.original.days.length > 0 && (
+							<div className='mt-1 text-muted-foreground text-xs'>
+								{row.original.days
+									.map(
+										(day) =>
+											`${formatBusinessDate(day.date, i18n.language)} (${day.projects.join(', ')})${day.paid ? ` ✓ ${t('hr:freelancePay.dayPaid')}` : ''}`,
+									)
+									.join(' · ')}
+							</div>
+						)}
+						{row.original.wages.length > 0 && (
+							<ul className='mt-2 space-y-1 text-xs'>
+								{row.original.wages.map((wage) => (
+									<li key={wage.id} className='flex flex-wrap items-center gap-2'>
+										<Badge variant={FREELANCE_WAGE_STATUS_VARIANT[wage.status]} title={t(`hr:freelanceWage.statusHint.${wage.status}`)}>
+											{t(`hr:freelanceWage.status.${wage.status}`)}
+										</Badge>
+										<span>
+											{formatIdr(wage.amount)} ·{' '}
+											{wage.rateType === 'daily'
+												? t('hr:freelanceWage.dailyLine', { days: wage.validDays })
+												: (wage.description ?? '')}
+										</span>
+										{wage.status === 'void' && wage.voidReason && (
+											<span className='text-muted-foreground'>({wage.voidReason})</span>
+										)}
+										{canPay && wage.status === 'paid' && (
+											<Button type='button' size='sm' variant='ghost' className='h-6 px-2' onClick={() => setVoiding(wage)}>
+												{t('hr:freelanceWage.void')}
+											</Button>
+										)}
+									</li>
+								))}
+							</ul>
+						)}
+					</>
+				),
+			},
+			{
+				id: 'rate',
+				header: t('hr:freelancePay.rate'),
+				meta: { cellClassName: 'align-top' },
+				cell: ({ row }) =>
+					row.original.rateType === 'daily' && row.original.dailyRate !== null
+						? t('hr:freelanceRate.dailyAmount', { amount: formatIdr(row.original.dailyRate) })
+						: row.original.rateType
+							? t(`hr:freelanceRate.${row.original.rateType}`)
+							: '—',
+			},
+			{
+				accessorKey: 'checkInDays',
+				header: hinted(t('hr:freelancePay.checkInDays'), t('hr:freelancePay.checkInDaysHint')),
+				meta: { align: 'right', cellClassName: 'align-top' },
+			},
+			{
+				accessorKey: 'validDays',
+				header: hinted(t('hr:freelancePay.validDays'), t('hr:freelancePay.validDaysHint')),
+				meta: { align: 'right', cellClassName: 'align-top' },
+			},
+			{
+				accessorKey: 'paidDays',
+				header: hinted(t('hr:freelancePay.paidDays'), t('hr:freelancePay.paidDaysHint')),
+				meta: { align: 'right', cellClassName: 'align-top' },
+			},
+			{
+				id: 'amount',
+				header: t('hr:freelancePay.amount'),
+				meta: { align: 'right', cellClassName: 'align-top' },
+				cell: ({ row }) =>
+					row.original.amount !== null ? (
+						formatIdr(row.original.amount)
+					) : (
+						<span className='text-muted-foreground text-xs'>{t('hr:freelancePay.perJob')}</span>
+					),
+			},
+			{
+				id: 'unpaid',
+				header: hinted(t('hr:freelancePay.unpaid'), t('hr:freelancePay.unpaidHint')),
+				meta: { align: 'right', cellClassName: 'align-top' },
+				cell: ({ row }) =>
+					row.original.unpaidAmount !== null ? (
+						formatIdr(row.original.unpaidAmount)
+					) : (
+						<span className='text-muted-foreground text-xs'>{t('hr:freelancePay.perJob')}</span>
+					),
+			},
+			{
+				id: 'actions',
+				header: t('common:action.actions'),
+				meta: { align: 'right', cellClassName: 'align-top' },
+				cell: ({ row }) => (
+					<RowActions
+						label={t('hr:freelanceWage.pay')}
+						actions={[
+							{
+								key: 'pay',
+								label: t('hr:freelanceWage.pay'),
+								icon: Banknote,
+								hidden: !(canPay && payable(row.original)),
+								onSelect: () => setPaying(row.original),
+							},
+						]}
+					/>
+				),
+			},
+		],
+		[t, i18n.language, canPay],
+	);
+
 	return (
 		<div className='flex flex-col gap-6'>
 			<div>
@@ -103,112 +229,28 @@ function FreelancePayPage() {
 			</div>
 			<p className='text-muted-foreground text-xs'>{t('hr:freelancePay.validDayRule')}</p>
 			<DataTableCard>
-				{recap.isPending && valid ? (
-					<SectionSkeleton />
-				) : recap.isError ? (
+				{recap.isError ? (
 					<ErrorState error={recap.error} />
-				) : !recap.data || recap.data.rows.length === 0 ? (
-					<EmptyState title={t('hr:freelancePay.empty')} description={t('hr:freelancePay.emptyHint')} size='sm' />
 				) : (
-					<Table>
-						<TableHeader>
-							<TableRow>
-								<TableHead>{t('hr:freelancePay.employee')}</TableHead>
-								<TableHead>{t('hr:freelancePay.rate')}</TableHead>
-								<HintedHead className='text-right' label={t('hr:freelancePay.checkInDays')} hint={t('hr:freelancePay.checkInDaysHint')} />
-								<HintedHead className='text-right' label={t('hr:freelancePay.validDays')} hint={t('hr:freelancePay.validDaysHint')} />
-								<HintedHead className='text-right' label={t('hr:freelancePay.paidDays')} hint={t('hr:freelancePay.paidDaysHint')} />
-								<TableHead className='text-right'>{t('hr:freelancePay.amount')}</TableHead>
-								<HintedHead className='text-right' label={t('hr:freelancePay.unpaid')} hint={t('hr:freelancePay.unpaidHint')} />
-								<TableHead className='text-right'>
-									<span className='sr-only'>{t('common:action.actions')}</span>
-								</TableHead>
-							</TableRow>
-						</TableHeader>
-						<TableBody>
-							{recap.data.rows.map((row) => (
-								<TableRow key={row.employeeId}>
-									<TableCell className='min-w-56 max-w-md whitespace-normal align-top'>
-										<div className='font-medium'>{row.name}</div>
-										<div className='text-muted-foreground text-xs'>
-											{row.employeeCode}
-											{row.employmentStatus !== 'active' && (
-												<Badge variant='outline' className='ml-2'>
-													{t(`hr:status.${row.employmentStatus as 'active' | 'inactive' | 'terminated'}`)}
-												</Badge>
-											)}
-										</div>
-										{row.days.length > 0 && (
-											<div className='mt-1 text-muted-foreground text-xs'>
-												{row.days
-													.map(
-														(day) =>
-															`${formatBusinessDate(day.date, i18n.language)} (${day.projects.join(', ')})${day.paid ? ` ✓ ${t('hr:freelancePay.dayPaid')}` : ''}`,
-													)
-													.join(' · ')}
-											</div>
-										)}
-										{row.wages.length > 0 && (
-											<ul className='mt-2 space-y-1 text-xs'>
-												{row.wages.map((wage) => (
-													<li key={wage.id} className='flex flex-wrap items-center gap-2'>
-														<Badge variant={FREELANCE_WAGE_STATUS_VARIANT[wage.status]} title={t(`hr:freelanceWage.statusHint.${wage.status}`)}>
-															{t(`hr:freelanceWage.status.${wage.status}`)}
-														</Badge>
-														<span>
-															{formatIdr(wage.amount)} ·{' '}
-															{wage.rateType === 'daily'
-																? t('hr:freelanceWage.dailyLine', { days: wage.validDays })
-																: (wage.description ?? '')}
-														</span>
-														{wage.status === 'void' && wage.voidReason && (
-															<span className='text-muted-foreground'>({wage.voidReason})</span>
-														)}
-														{canPay && wage.status === 'paid' && (
-															<Button type='button' size='sm' variant='ghost' className='h-6 px-2' onClick={() => setVoiding(wage)}>
-																{t('hr:freelanceWage.void')}
-															</Button>
-														)}
-													</li>
-												))}
-											</ul>
-										)}
-									</TableCell>
-									<TableCell className='align-top'>
-										{row.rateType === 'daily' && row.dailyRate !== null
-											? t('hr:freelanceRate.dailyAmount', { amount: formatIdr(row.dailyRate) })
-											: row.rateType
-												? t(`hr:freelanceRate.${row.rateType}`)
-												: '—'}
-									</TableCell>
-									<TableCell className='text-right align-top'>{row.checkInDays}</TableCell>
-									<TableCell className='text-right align-top'>{row.validDays}</TableCell>
-									<TableCell className='text-right align-top'>{row.paidDays}</TableCell>
-									<TableCell className='text-right align-top'>
-										{row.amount !== null ? formatIdr(row.amount) : <span className='text-muted-foreground text-xs'>{t('hr:freelancePay.perJob')}</span>}
-									</TableCell>
-									<TableCell className='text-right align-top'>
-										{row.unpaidAmount !== null ? formatIdr(row.unpaidAmount) : <span className='text-muted-foreground text-xs'>{t('hr:freelancePay.perJob')}</span>}
-									</TableCell>
-									<TableCell className='text-right align-top'>
-										{canPay && payable(row) && (
-											<Button type='button' size='sm' onClick={() => setPaying(row)}>
-												{t('hr:freelanceWage.pay')}
-											</Button>
-										)}
-									</TableCell>
-								</TableRow>
-							))}
-						</TableBody>
-						<TableFooter>
-							<TableRow>
-								<TableCell colSpan={5}>{t('hr:freelancePay.total')}</TableCell>
-								<TableCell className='text-right'>{formatIdr(recap.data.totalAmount)}</TableCell>
-								<TableCell className='text-right'>{formatIdr(recap.data.totalUnpaid)}</TableCell>
-								<TableCell />
-							</TableRow>
-						</TableFooter>
-					</Table>
+					<>
+						<DataTable
+							columns={columns}
+							data={recap.data?.rows ?? []}
+							getRowId={(row) => row.employeeId}
+							loading={recap.isPending && valid}
+							empty={<EmptyState title={t('hr:freelancePay.empty')} description={t('hr:freelancePay.emptyHint')} size='sm' />}
+						/>
+						{recap.data && recap.data.rows.length > 0 ? (
+							<div className='flex flex-wrap justify-end gap-6 border-t pt-3 text-sm'>
+								<span>
+									{t('hr:freelancePay.amount')}: <span className='font-medium tabular-nums'>{formatIdr(recap.data.totalAmount)}</span>
+								</span>
+								<span>
+									{t('hr:freelancePay.unpaid')}: <span className='font-medium tabular-nums'>{formatIdr(recap.data.totalUnpaid)}</span>
+								</span>
+							</div>
+						) : null}
+					</>
 				)}
 			</DataTableCard>
 			{!canPay && <p className='text-muted-foreground text-xs'>{t('hr:freelancePay.payByFinance')}</p>}

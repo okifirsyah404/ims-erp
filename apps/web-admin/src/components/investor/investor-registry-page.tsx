@@ -123,7 +123,7 @@ export function InvestorRegistryPage() {
 		return <EmptyState icon={HandCoins} title={t('finance:investor.registry.title')} bordered />;
 	}
 
-	const empty = !isPending && (data?.rows.length ?? 0) === 0;
+	const empty = !isPending && (data?.data.length ?? 0) === 0;
 	const filtered = Boolean(search) || status !== ALL;
 
 	return (
@@ -192,9 +192,9 @@ export function InvestorRegistryPage() {
 						}
 					/>
 				) : (
-					<DataTable columns={columns} data={data?.rows ?? []} loading={isPending} getRowId={(row) => row.id} />
+					<DataTable columns={columns} data={data?.data ?? []} loading={isPending} getRowId={(row) => row.id} />
 				)}
-				<PaginationControls page={page} totalPages={data?.pagination.totalPages ?? 1} onPageChange={setPage} />
+				<PaginationControls meta={data?.meta} onPageChange={setPage} />
 			</DataTableCard>
 			{adding ? (
 				<InvestorFormDialog

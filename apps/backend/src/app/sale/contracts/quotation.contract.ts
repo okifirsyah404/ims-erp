@@ -137,12 +137,20 @@ export const quotationLostSchema = z
 		path: ['note'],
 	});
 
+/** Server-side sort of the list endpoint (whitelisted columns, id tie-breaker). */
+const quotationSortSchema = z
+	.enum(['code', 'status', 'quotationDate', 'validUntil', 'createdAt'])
+	.default('createdAt');
+const quotationOrderSchema = z.enum(['asc', 'desc']).default('desc');
+
 export const quotationListQuerySchema = z.object({
 	page: z.coerce.number().int().min(1).default(1).describe('Page number, from 1'),
 	limit: z.coerce.number().int().min(1).max(100).default(20).describe('Rows per page, 1–100'),
 	search: z.string().trim().max(100).optional().describe('Matches code, title or customer name'),
 	status: z.enum(QUOTATION_STATUSES).optional().describe('Only quotations in this status'),
 	customerId: z.uuid().optional().describe('Only quotations of this customer'),
+	sort: quotationSortSchema.describe('Sort column'),
+	order: quotationOrderSchema.describe('Sort direction'),
 	/** FU3: only quotations past their valid-until date that are still open. */
 	expired: z
 		.enum(['true', 'false'])

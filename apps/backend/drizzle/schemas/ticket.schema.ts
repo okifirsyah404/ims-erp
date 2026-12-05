@@ -163,6 +163,9 @@ export const tickets = ticketSchema.table(
 		index('tickets_assignee_user_id_idx').on(table.assigneeUserId),
 		index('tickets_status_idx').on(table.status),
 		index('tickets_serial_number_idx').on(table.serialNumber),
+		// BE-1: default list sort, plus the reported time a user sorts by.
+		index('tickets_created_at_idx').on(table.createdAt),
+		index('tickets_reported_at_idx').on(table.reportedAt),
 		check(
 			'tickets_type_check',
 			sql`ticket_type IN ('installation', 'repair', 'maintenance', 'warranty_service', 'inspection', 'other')`,

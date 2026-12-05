@@ -2,10 +2,11 @@ import { DRIZZLE_TOKEN } from '@di/provider';
 import { leaveRequests, leaveTypes, overtimeRequests } from '@drizzle/schemas/human-resource.schema';
 import type { TTx } from '@drizzle/types';
 import { and, asc, count, desc, eq, gte, inArray, isNull, lte, ne, sql } from 'drizzle-orm';
+import { orderByColumns } from '@utils/sort-order.util';
 import type { BunSQLDatabase } from 'drizzle-orm/bun-sql/postgres';
 import { inject, injectable } from 'tsyringe';
 import { paginationResult } from '@utils/pagination.util';
-import type { THrScope, TRequestListQuery } from '../contracts/hr-records.contract';
+import type { THrScope, TLeaveListQuery, TOvertimeListQuery } from '../contracts/hr-records.contract';
 import type { ILeaveRepository } from '../contracts/hr-records.repository.interface';
 import { periodRange } from '../utils/hr';
 import { visibleEmployees } from './people.repository';
@@ -34,7 +35,7 @@ export class LeaveRepository implements ILeaveRepository {
 
 	// Leave -------------------------------------------------------------------
 
-	async paginateLeave({ page, limit, employeeId, status, period }: TRequestListQuery, scope: THrScope) {
+	async paginateLeave({ page, limit, employeeId, status, period, sort, order }: TLeaveListQuery, scope: THrScope) {
 		const range = period ? periodRange(period) : null;
 		const where = and(
 			isNull(leaveRequests.deletedAt),
@@ -48,7 +49,20 @@ export class LeaveRepository implements ILeaveRepository {
 			.select()
 			.from(leaveRequests)
 			.where(where)
-			.orderBy(desc(leaveRequests.startDate), desc(leaveRequests.id))
+			.orderBy(
+				...orderByColumns(
+					{
+						startDate: leaveRequests.startDate,
+						endDate: leaveRequests.endDate,
+						days: leaveRequests.days,
+						status: leaveRequests.status,
+						createdAt: leaveRequests.createdAt,
+					},
+					leaveRequests.id,
+					sort,
+					order,
+				),
+			)
 			.limit(limit)
 			.offset((page - 1) * limit);
 		return paginationResult({ page, limit }, total, data);
@@ -127,7 +141,7 @@ export class LeaveRepository implements ILeaveRepository {
 
 	// Overtime ----------------------------------------------------------------
 
-	async paginateOvertime({ page, limit, employeeId, status, period }: TRequestListQuery, scope: THrScope) {
+	async paginateOvertime({ page, limit, employeeId, status, period, sort, order }: TOvertimeListQuery, scope: THrScope) {
 		const range = period ? periodRange(period) : null;
 		const where = and(
 			isNull(overtimeRequests.deletedAt),
@@ -141,7 +155,19 @@ export class LeaveRepository implements ILeaveRepository {
 			.select()
 			.from(overtimeRequests)
 			.where(where)
-			.orderBy(desc(overtimeRequests.workDate), desc(overtimeRequests.id))
+			.orderBy(
+				...orderByColumns(
+					{
+						workDate: overtimeRequests.workDate,
+						hours: overtimeRequests.hours,
+						status: overtimeRequests.status,
+						createdAt: overtimeRequests.createdAt,
+					},
+					overtimeRequests.id,
+					sort,
+					order,
+				),
+			)
 			.limit(limit)
 			.offset((page - 1) * limit);
 		return paginationResult({ page, limit }, total, data);

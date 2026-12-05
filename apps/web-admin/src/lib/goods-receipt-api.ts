@@ -96,7 +96,15 @@ async function request<T>(path: string, init?: RequestInit): Promise<TApiRespons
 	return envelope;
 }
 
-export function goodsReceiptsQueryOptions(params: { page?: number; limit?: number; search?: string; purchaseOrderId?: string }) {
+export function goodsReceiptsQueryOptions(params: {
+	page?: number;
+	limit?: number;
+	search?: string;
+	purchaseOrderId?: string;
+	/** BE-1 server sort (whitelisted by the backend). */
+	sort?: 'code' | 'receiptDate' | 'createdAt';
+	order?: 'asc' | 'desc';
+}) {
 	return queryOptions({
 		queryKey: ['procurement', 'goods-receipts', params] as const,
 		queryFn: async () => {
@@ -107,7 +115,7 @@ export function goodsReceiptsQueryOptions(params: { page?: number; limit?: numbe
 			const envelope = (await request<TGoodsReceipt[]>(
 				`/procurement/goods-receipts${search.size ? `?${search}` : ''}`,
 			)) as TApiPaginatedResponse<TGoodsReceipt>;
-			return { rows: envelope.data, pagination: envelope.pagination };
+			return { meta: envelope.pagination, data: envelope.data };
 		},
 	});
 }

@@ -99,7 +99,7 @@ export function WarehouseOrganizationsTab({
 		},
 	});
 
-	const organizationRows = organizations.data?.rows;
+	const organizationRows = organizations.data?.data;
 	const columns = useMemo<
 		ColumnDef<DataTableFeatures, TWarehouseOrganizationLink, CellData>[]
 	>(() => {
@@ -176,7 +176,7 @@ export function WarehouseOrganizationsTab({
 	}, [confirm, organizationRows, t, unlink]);
 
 	const linkedIds = new Set((links.data ?? []).map((row) => row.organizationId));
-	const candidates = (organizations.data?.rows ?? []).filter(
+	const candidates = (organizations.data?.data ?? []).filter(
 		(org) => !linkedIds.has(org.id) && org.deletedAt === null,
 	);
 

@@ -1,8 +1,10 @@
 import { MoneyInput } from '@/components/money-input';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
+import type { CellData, ColumnDef } from '@tanstack/react-table';
+import { Download, Pencil, Plus, RefreshCw, Trash2 } from 'lucide-react';
 import { downloadFile } from '@/lib/download';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Badge } from '@ims-erp/ui/components/badge';
@@ -12,8 +14,10 @@ import { Field, FieldGroup } from '@ims-erp/ui/components/field';
 import { FieldLabel } from '@/components/form/field-label';
 import { Input } from '@ims-erp/ui/components/input';
 import { MonthPicker } from '@ims-erp/ui/components/month-picker';
-import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@ims-erp/ui/components/table';
+import { DataTable } from '@/components/data-table/data-table';
 import { DataTableCard } from '@/components/data-table/data-table-card';
+import type { DataTableFeatures } from '@/components/data-table/data-table-features';
+import { RowActions } from '@/components/data-table/row-actions';
 import { EmployeeSelect } from '@/components/hr/employee-select';
 import { ImportDialog } from '@/components/import-dialog';
 import { toast } from '@/components/toast';
@@ -36,7 +40,6 @@ import {
 } from '@/lib/hr-records-api';
 import { usePermission } from '@/lib/use-permission';
 import { EmptyState, ErrorState } from '@/components/empty-state';
-import { SectionSkeleton } from '@/components/page-skeleton';
 
 /** `/hr/payroll` — monthly salary summaries, approved by the owner (M08). */
 export const Route = createFileRoute('/_authed/hr/payroll/')({
@@ -106,6 +109,103 @@ function SalaryPage() {
 	};
 	const locked = data?.state === 'approved';
 
+	const columns = useMemo<ColumnDef<DataTableFeatures, TSalaryRow, CellData>[]>(
+		() => [
+			{
+				id: 'employee',
+				header: t('hr:field.employee'),
+				cell: ({ row }) => (
+					<>
+						<div className='font-medium'>{row.original.employeeName}</div>
+						{row.original.workingDays > 0 && (
+							<div className='text-xs text-muted-foreground'>
+								{t('hr:salary.attendanceSummary', {
+									working: row.original.workingDays,
+									absent: row.original.absentDays,
+									late: row.original.lateCount,
+									field: row.original.fieldDays,
+								})}
+								{row.original.unpaidLeaveDays > 0 && ` · ${t('hr:salary.unpaidLeaveDays', { days: row.original.unpaidLeaveDays })}`}
+							</div>
+						)}
+						{row.original.overtimeHours > 0 && (
+							<div className='text-xs text-muted-foreground'>{t('hr:salary.overtimeHours', { hours: row.original.overtimeHours })}</div>
+						)}
+						{row.original.notes && <div className='max-w-56 truncate text-xs text-muted-foreground'>{row.original.notes}</div>}
+					</>
+				),
+			},
+			...SHOWN_FIELDS.map(
+				(field): ColumnDef<DataTableFeatures, TSalaryRow, CellData> => ({
+					id: field,
+					header: t(`hr:${AMOUNT_LABEL[field]}`),
+					meta: { align: 'right', cellClassName: `whitespace-nowrap tabular-nums ${field === 'netPay' ? 'font-medium' : ''}` },
+					cell: ({ row }) => (
+						<>
+							{formatIdr(row.original[field])}
+							{field === 'deductions' &&
+								ATTENDANCE_FIELDS.filter((part) => row.original[part] > 0).map((part) => (
+									<div key={part} className='text-xs font-normal text-muted-foreground'>
+										{t(`hr:${ATTENDANCE_LABEL[part]}`)} {formatIdr(row.original[part])}
+									</div>
+								))}
+						</>
+					),
+				}),
+			),
+			{
+				id: 'actions',
+				header: t('common:action.actions'),
+				meta: { align: 'right', cellClassName: 'whitespace-nowrap' },
+				cell: ({ row }) => (
+					<RowActions
+						label={t('common:action.actions')}
+						disabled={busy}
+						actions={[
+							{
+								key: 'download',
+								label: t('hr:payslip.download'),
+								icon: Download,
+								hidden: row.original.status !== 'approved',
+								onSelect: async () => {
+									try {
+										const { url } = await payslipDownloadUrl(row.original.id);
+										window.open(url, '_blank', 'noopener');
+									} catch (cause) {
+										toast.error(cause instanceof Error ? cause.message : t('common:error.failed'));
+									}
+								},
+							},
+							{
+								key: 'regenerate',
+								label: t('hr:payslip.regenerate'),
+								icon: RefreshCw,
+								hidden: !(canEdit && row.original.status === 'approved'),
+								onSelect: () => void run(() => regeneratePayslip(row.original.id), t('hr:payslip.queued')),
+							},
+							{
+								key: 'edit',
+								label: t('hr:salary.edit'),
+								icon: Pencil,
+								hidden: !(canEdit && row.original.status === 'draft'),
+								onSelect: () => setEditing({ row: row.original }),
+							},
+							{
+								key: 'remove',
+								label: t('hr:salary.remove'),
+								icon: Trash2,
+								destructive: true,
+								hidden: !(canEdit && row.original.status === 'draft'),
+								onSelect: () => void run(() => removeSalary(row.original.id), t('hr:salary.removed')),
+							},
+						]}
+					/>
+				),
+			},
+		],
+		[busy, canEdit, run, t],
+	);
+
 	return (
 		<div className='flex flex-col gap-6 p-6'>
 			<div className='flex flex-wrap items-start justify-between gap-2'>
@@ -156,7 +256,12 @@ function SalaryPage() {
 							{t('hr:salary.bp21')}
 						</Button>
 					)}
-					{canEdit && !locked && <Button onClick={() => setEditing({ row: null })}>{t('hr:salary.add')}</Button>}
+					{canEdit && !locked && (
+						<Button onClick={() => setEditing({ row: null })}>
+							<Plus data-icon='inline-start' />
+							{t('hr:salary.add')}
+						</Button>
+					)}
 					{locked && (
 						<Button
 							variant='outline'
@@ -188,108 +293,27 @@ function SalaryPage() {
 				/>
 				{data && <Badge variant={locked ? 'default' : 'outline'}>{t(`hr:salary.state.${data.state}`)}</Badge>}
 			</div>
-			{isPending ? (
-				<SectionSkeleton lines={6} />
-			) : isError ? (
+			{isError ? (
 				<ErrorState error={error} bordered />
-			) : data.rows.length === 0 ? (
-				<EmptyState title={t('hr:salary.empty')} bordered />
 			) : (
 				<DataTableCard>
-					<Table>
-							<TableHeader>
-								<TableRow>
-									<TableHead>{t('hr:field.employee')}</TableHead>
-									{SHOWN_FIELDS.map((field) => (
-										<TableHead key={field} className='text-right'>
-											{t(`hr:${AMOUNT_LABEL[field]}`)}
-										</TableHead>
-									))}
-									<TableHead />
-								</TableRow>
-							</TableHeader>
-							<TableBody>
-								{data.rows.map((row) => (
-									<TableRow key={row.id}>
-										<TableCell>
-											<div className='font-medium'>{row.employeeName}</div>
-											{row.workingDays > 0 && (
-												<div className='text-xs text-muted-foreground'>
-													{t('hr:salary.attendanceSummary', {
-														working: row.workingDays,
-														absent: row.absentDays,
-														late: row.lateCount,
-														field: row.fieldDays,
-													})}
-													{row.unpaidLeaveDays > 0 && ` · ${t('hr:salary.unpaidLeaveDays', { days: row.unpaidLeaveDays })}`}
-												</div>
-											)}
-											{row.overtimeHours > 0 && (
-												<div className='text-xs text-muted-foreground'>{t('hr:salary.overtimeHours', { hours: row.overtimeHours })}</div>
-											)}
-											{row.notes && <div className='max-w-56 truncate text-xs text-muted-foreground'>{row.notes}</div>}
-										</TableCell>
-										{SHOWN_FIELDS.map((field) => (
-											<TableCell key={field} className={`text-right whitespace-nowrap tabular-nums ${field === 'netPay' ? 'font-medium' : ''}`}>
-												{formatIdr(row[field])}
-												{field === 'deductions' &&
-													ATTENDANCE_FIELDS.filter((part) => row[part] > 0).map((part) => (
-														<div key={part} className='text-xs font-normal text-muted-foreground'>
-															{t(`hr:${ATTENDANCE_LABEL[part]}`)} {formatIdr(row[part])}
-														</div>
-													))}
-											</TableCell>
-										))}
-										<TableCell className='text-right whitespace-nowrap'>
-											{row.status === 'approved' && (
-												<>
-													<Button
-														size='sm'
-														variant='ghost'
-														onClick={async () => {
-															try {
-																const { url } = await payslipDownloadUrl(row.id);
-																window.open(url, '_blank', 'noopener');
-															} catch (cause) {
-																toast.error(cause instanceof Error ? cause.message : t('common:error.failed'));
-															}
-														}}
-													>
-														{t('hr:payslip.download')}
-													</Button>
-													{canEdit && (
-														<Button size='sm' variant='ghost' disabled={busy} onClick={() => void run(() => regeneratePayslip(row.id), t('hr:payslip.queued'))}>
-															{t('hr:payslip.regenerate')}
-														</Button>
-													)}
-												</>
-											)}
-											{canEdit && row.status === 'draft' && (
-												<>
-													<Button size='sm' variant='ghost' onClick={() => setEditing({ row })}>
-														{t('hr:salary.edit')}
-													</Button>
-													<Button size='sm' variant='ghost' disabled={busy} onClick={() => void run(() => removeSalary(row.id), t('hr:salary.removed'))}>
-														{t('hr:salary.remove')}
-													</Button>
-												</>
-											)}
-										</TableCell>
-									</TableRow>
-								))}
-							</TableBody>
-							<TableFooter>
-								<TableRow>
-									<TableCell className='font-medium'>{t('hr:salary.total')}</TableCell>
-									{SHOWN_FIELDS.map((field) => (
-										<TableCell key={field} className='text-right font-medium whitespace-nowrap tabular-nums'>
-											{formatIdr(data.totals[field])}
-										</TableCell>
-									))}
-									<TableCell />
-								</TableRow>
-							</TableFooter>
-						</Table>
+					<DataTable
+						columns={columns}
+						data={data?.rows ?? []}
+						getRowId={(row) => row.id}
+						loading={isPending}
+						empty={<EmptyState title={t('hr:salary.empty')} />}
+					/>
+					{data && data.rows.length > 0 ? (
+						<div className='flex flex-wrap justify-end gap-6 border-t px-4 pt-3 pb-1 text-sm'>
+							{SHOWN_FIELDS.map((field) => (
+								<span key={field} className='tabular-nums'>
+									<span className='text-muted-foreground'>{t(`hr:${AMOUNT_LABEL[field]}`)}: </span>
+									<span className='font-medium'>{formatIdr(data.totals[field])}</span>
+								</span>
+							))}
+						</div>
+					) : null}
 				</DataTableCard>
 			)}
 

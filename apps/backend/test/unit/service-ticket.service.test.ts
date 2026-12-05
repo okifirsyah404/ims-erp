@@ -43,7 +43,7 @@ beforeEach(() => {
 						(!query.assigneeUserId || row.assigneeUserId === query.assigneeUserId) &&
 						(!query.customerId || row.customerId === query.customerId),
 				);
-				return { meta: { page: 1, limit: 20, total: data.length, totalPages: 1 }, data };
+				return { meta: { page: 1, limit: 20, sort: 'createdAt', order: 'desc', total: data.length, totalPages: 1 }, data };
 			},
 			findById: async (id) => tickets.find((row) => row.id === id) ?? null,
 			listByCustomer: async (customerId) => tickets.filter((row) => row.customerId === customerId),
@@ -96,11 +96,11 @@ const open = (extra: Record<string, unknown> = {}) =>
 describe('service tickets', () => {
 	test('B-40: the list filters by customer; a technician still sees only assigned tickets', async () => {
 		const ticket = await open();
-		expect((await service.list(cs, { page: 1, limit: 20, customerId: CUSTOMER })).data.map((row) => row.id)).toEqual([ticket.id]);
-		expect((await service.list(cs, { page: 1, limit: 20, customerId: OTHER })).data).toEqual([]);
-		expect((await service.list(tech, { page: 1, limit: 20, customerId: CUSTOMER })).data).toEqual([]);
+		expect((await service.list(cs, { page: 1, limit: 20, sort: 'createdAt', order: 'desc', customerId: CUSTOMER })).data.map((row) => row.id)).toEqual([ticket.id]);
+		expect((await service.list(cs, { page: 1, limit: 20, sort: 'createdAt', order: 'desc', customerId: OTHER })).data).toEqual([]);
+		expect((await service.list(tech, { page: 1, limit: 20, sort: 'createdAt', order: 'desc', customerId: CUSTOMER })).data).toEqual([]);
 		await service.assign(cs, ticket.id, 'tech');
-		expect((await service.list(tech, { page: 1, limit: 20, customerId: CUSTOMER })).data).toHaveLength(1);
+		expect((await service.list(tech, { page: 1, limit: 20, sort: 'createdAt', order: 'desc', customerId: CUSTOMER })).data).toHaveLength(1);
 	});
 
 
@@ -128,7 +128,7 @@ describe('service tickets', () => {
 		await expect(service.get(tech, ticket.id)).rejects.toBeInstanceOf(TicketNotFoundError);
 		await expect(service.assign(cs, ticket.id, 'sales')).rejects.toBeInstanceOf(TicketAssigneeError);
 		await service.assign(cs, ticket.id, 'tech');
-		expect((await service.list(tech, { page: 1, limit: 20 })).data).toHaveLength(1);
+		expect((await service.list(tech, { page: 1, limit: 20, sort: 'createdAt', order: 'desc' })).data).toHaveLength(1);
 		await service.start(tech, ticket.id);
 		await expect(service.start(tech, ticket.id)).rejects.toBeInstanceOf(TicketStateError);
 		await expect(service.close(cs, ticket.id, { confirmedByName: 'Pak Aris', confirmationChannel: 'phone' })).rejects.toBeInstanceOf(TicketStateError);
@@ -153,7 +153,7 @@ describe('service tickets', () => {
 		await service.assign(cs, ticket.id, 'tech');
 		const other: TTicketContext = { organizationId: 'org', actorUserId: 'tech-2', canManage: false };
 		await expect(service.start(other, ticket.id)).rejects.toBeInstanceOf(TicketNotFoundError);
-		expect((await service.list(other, { page: 1, limit: 20 })).data).toHaveLength(0);
+		expect((await service.list(other, { page: 1, limit: 20, sort: 'createdAt', order: 'desc' })).data).toHaveLength(0);
 		expect((await service.start(cs, ticket.id)).status).toBe('in_progress');
 	});
 });

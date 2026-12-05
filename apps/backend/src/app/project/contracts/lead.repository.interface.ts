@@ -20,6 +20,8 @@ export type TLeadPaginationRequest = {
 	ownerUserId?: string | null;
 	/** Open leads whose next follow-up is at or before this instant. */
 	followUpDueBefore?: Date;
+	sort?: 'name' | 'companyName' | 'source' | 'estimatedValue' | 'nextFollowUpAt' | 'status' | 'createdAt';
+	order?: 'asc' | 'desc';
 };
 
 export type TLeadCreateData = {

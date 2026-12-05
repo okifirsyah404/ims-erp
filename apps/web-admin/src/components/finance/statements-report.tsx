@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ims-erp/ui/components/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@ims-erp/ui/components/table';
+import { SectionSkeleton } from '@/components/page-skeleton';
 import { statementsQueryOptions, type TStatementCompare, type TStatements } from '@/lib/finance-api';
 import { formatAmount } from '@/lib/format';
 
@@ -51,6 +52,7 @@ export function StatementsReport({ startDate, endDate }: { startDate: string; en
 	const [compare, setCompare] = useState<TStatementCompare>('previous_period');
 	const enabled = startDate !== '' && startDate <= endDate;
 	const query = useQuery({ ...statementsQueryOptions(startDate, endDate, compare), enabled });
+	if (query.isPending) return <SectionSkeleton lines={8} />;
 	if (!query.data) return null;
 	const { current, comparative } = query.data as TStatements;
 	const c = comparative ?? undefined;

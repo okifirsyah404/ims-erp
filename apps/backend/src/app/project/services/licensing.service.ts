@@ -217,7 +217,7 @@ export class LicensingService {
 			this.repository.listKeys(id),
 			this.repository.findOpenRenewal(id),
 			contract.renewedFromContractId ? this.repository.findContract(contract.renewedFromContractId) : null,
-			this.api.paginateEvents({ page: 1, limit: 30, contractId: id }),
+			this.api.paginateEvents({ page: 1, limit: 30, contractId: id, sort: 'createdAt', order: 'desc' }),
 		]);
 		const activations = await this.api.listActivations(keys.map((key) => key.id));
 		// B-14: an activated renewal waits for its start; the old contract keeps the keys till then.
@@ -456,7 +456,7 @@ export class LicensingService {
 		let processed = 0;
 		let skipped = 0;
 		for (let page = 1; ; page += 1) {
-			const result = await this.repository.paginateContracts({ page, limit: 100, dueBefore: addDays(today, DUE_WITHIN_DAYS) });
+			const result = await this.repository.paginateContracts({ page, limit: 100, dueBefore: addDays(today, DUE_WITHIN_DAYS), sort: 'createdAt', order: 'desc' });
 			for (const row of result.data) {
 				const contract = this.timed(row, today);
 				const threshold = dueNoticeThreshold(contract.daysLeft);

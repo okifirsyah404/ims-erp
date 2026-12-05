@@ -243,7 +243,7 @@ export class EmployeeAdvanceService {
 		employeeId: string,
 		query: TOwnAdvanceListQuery,
 	): Promise<TPaginationResult<TEmployeeAdvanceSelect>> {
-		return this.repo.paginateAdvances(organizationId, { ...query, employeeId });
+		return this.repo.paginateAdvances(organizationId, { sort: 'createdAt', order: 'desc', ...query, employeeId });
 	}
 
 	/**
@@ -487,7 +487,7 @@ export class EmployeeAdvanceService {
 
 	/** The caller's own settlements, newest first. */
 	listOwnSettlements(organizationId: string, employeeId: string, query: TOwnDocumentListQuery): Promise<TPaginationResult<TExpenseSettlementSelect>> {
-		return this.repo.paginateSettlements(organizationId, { ...query, employeeId });
+		return this.repo.paginateSettlements(organizationId, { sort: 'createdAt', order: 'desc', ...query, employeeId });
 	}
 
 	/** One of the caller's settlements with its lines; someone else's is not found. */

@@ -12,6 +12,10 @@ export type TUnitPaginationRequest = {
 	productId?: string;
 	status?: SerialStatus;
 	warehouseId?: string;
+	/** Whitelisted sort column; defaults to `createdAt`. */
+	sort?: 'serialNumber' | 'status' | 'acquiredOn' | 'warrantyExpiresOn' | 'createdAt';
+	/** Sort direction; defaults to `desc`. */
+	order?: 'asc' | 'desc';
 };
 
 /** Fields required to insert a unit. */

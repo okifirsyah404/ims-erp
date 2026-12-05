@@ -1,13 +1,17 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import type { CellData, ColumnDef } from '@tanstack/react-table';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Download, Upload } from 'lucide-react';
+import { Download, Trash2, Upload } from 'lucide-react';
 
 import { Badge } from '@ims-erp/ui/components/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@ims-erp/ui/components/card';
-import { Button } from '@ims-erp/ui/components/button';
 import { DatePicker } from '@ims-erp/ui/components/date-picker';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@ims-erp/ui/components/table';
+import { DataTable } from '@/components/data-table/data-table';
+import type { DataTableFeatures } from '@/components/data-table/data-table-features';
+import { RowActions } from '@/components/data-table/row-actions';
+import { ErrorState } from '@/components/empty-state';
+import { SectionSkeleton } from '@/components/page-skeleton';
 import { toast } from '@/components/toast';
 import { downloadFile } from '@/lib/download';
 import {
@@ -16,6 +20,7 @@ import {
 	openingSubledgerQueryOptions,
 	type TOpeningSubledgerImportResult,
 	type TSubledger,
+	type TSubledgerTie,
 } from '@/lib/finance-api';
 import { formatAmount } from '@/lib/format';
 
@@ -57,6 +62,102 @@ export function OpeningSubledgerCard({ canEdit }: { canEdit: boolean }) {
 		}
 	};
 
+	const columns: ColumnDef<DataTableFeatures, TSubledgerTie, CellData>[] = [
+			{
+				id: 'ledger',
+				header: t('finance:openingSubledger.ledger'),
+				cell: ({ row }) => t(`finance:openingSubledger.ledgerName.${row.original.ledger}`),
+			},
+			{
+				id: 'items',
+				header: t('finance:openingSubledger.items'),
+				meta: { align: 'right', cellClassName: 'tabular-nums' },
+				cell: ({ row }) => row.original.items,
+			},
+			{
+				id: 'total',
+				header: t('finance:openingSubledger.detailTotal'),
+				meta: { align: 'right', cellClassName: 'tabular-nums' },
+				cell: ({ row }) => rupiah(row.original.total),
+			},
+			{
+				id: 'control',
+				header: t('finance:openingSubledger.controlRow'),
+				meta: { align: 'right', cellClassName: 'tabular-nums' },
+				cell: ({ row }) => rupiah(row.original.control),
+			},
+			{
+				id: 'tie',
+				header: t('finance:openingSubledger.tie'),
+				cell: ({ row }) =>
+					row.original.posted > 0 ? (
+						<Badge variant='secondary'>{t('finance:openingSubledger.posted')}</Badge>
+					) : row.original.tied ? (
+						<Badge>{t('finance:openingSubledger.tied')}</Badge>
+					) : (
+						<Badge variant='destructive'>{t('finance:openingSubledger.notTied')}</Badge>
+					),
+			},
+			{
+				id: 'actions',
+				header: t('finance:common.actions'),
+				meta: { align: 'right' },
+				cell: ({ row }) => {
+					const tie = row.original;
+					return (
+						<div className='flex items-center justify-end gap-1'>
+							<input
+								ref={inputs[tie.ledger]}
+								type='file'
+								accept='.xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv'
+								className='hidden'
+								onChange={(event) => {
+									const file = event.target.files?.[0];
+									if (file) void upload(tie.ledger, file);
+								}}
+							/>
+							<RowActions
+								label={t('finance:common.actions')}
+								disabled={busy}
+								actions={[
+									{
+										key: 'template',
+										label: t('finance:openingSubledger.template'),
+										icon: Download,
+										onSelect: () =>
+											void downloadFile(
+												`/finance/ledger/opening-balances/subledger/template?ledger=${tie.ledger}`,
+												tie.ledger === 'ar' ? 'template-piutang-awal.xlsx' : 'template-utang-awal.xlsx',
+											).catch((e: Error) => toast.error(e.message)),
+									},
+									{
+										key: 'import',
+										label: t('finance:openingSubledger.import'),
+										icon: Upload,
+										hidden: !(canEdit && tie.posted === 0),
+										onSelect: () => inputs[tie.ledger].current?.click(),
+									},
+									{
+										key: 'discard',
+										label: t('finance:openingSubledger.discard'),
+										icon: Trash2,
+										destructive: true,
+										hidden: !(canEdit && tie.posted === 0 && tie.items > 0),
+										onSelect: () =>
+											void discardOpeningSubledger(tie.ledger)
+												.then(refresh)
+												.catch((e: Error) => toast.error(e.message)),
+									},
+								]}
+							/>
+						</div>
+					);
+				},
+			},
+	];
+
+	if (query.isPending) return <SectionSkeleton lines={5} />;
+	if (query.isError) return <ErrorState error={query.error} bordered />;
 	if (!query.data) return null;
 	return (
 		<Card>
@@ -75,86 +176,7 @@ export function OpeningSubledgerCard({ canEdit }: { canEdit: boolean }) {
 					disabled={!canEdit}
 				/>
 			</div>
-			<Table>
-				<TableHeader>
-					<TableRow>
-						<TableHead>{t('finance:openingSubledger.ledger')}</TableHead>
-						<TableHead className='text-right'>{t('finance:openingSubledger.items')}</TableHead>
-						<TableHead className='text-right'>{t('finance:openingSubledger.detailTotal')}</TableHead>
-						<TableHead className='text-right'>{t('finance:openingSubledger.controlRow')}</TableHead>
-						<TableHead>{t('finance:openingSubledger.tie')}</TableHead>
-						<TableHead />
-					</TableRow>
-				</TableHeader>
-				<TableBody>
-					{query.data.ledgers.map((tie) => (
-						<TableRow key={tie.ledger}>
-							<TableCell>{t(`finance:openingSubledger.ledgerName.${tie.ledger}`)}</TableCell>
-							<TableCell className='text-right tabular-nums'>{tie.items}</TableCell>
-							<TableCell className='text-right tabular-nums'>{rupiah(tie.total)}</TableCell>
-							<TableCell className='text-right tabular-nums'>{rupiah(tie.control)}</TableCell>
-							<TableCell>
-								{tie.posted > 0 ? (
-									<Badge variant='secondary'>{t('finance:openingSubledger.posted')}</Badge>
-								) : tie.tied ? (
-									<Badge>{t('finance:openingSubledger.tied')}</Badge>
-								) : (
-									<Badge variant='destructive'>{t('finance:openingSubledger.notTied')}</Badge>
-								)}
-							</TableCell>
-							<TableCell className='text-right'>
-								<div className='flex justify-end gap-1'>
-									<Button
-										size='sm'
-										variant='ghost'
-										onClick={() =>
-											void downloadFile(
-												`/finance/ledger/opening-balances/subledger/template?ledger=${tie.ledger}`,
-												tie.ledger === 'ar' ? 'template-piutang-awal.xlsx' : 'template-utang-awal.xlsx',
-											).catch((e: Error) => toast.error(e.message))
-										}
-									>
-										<Download className='size-4' data-icon='inline-start' />
-										{t('finance:openingSubledger.template')}
-									</Button>
-									{canEdit && tie.posted === 0 ? (
-										<>
-											<input
-												ref={inputs[tie.ledger]}
-												type='file'
-												accept='.xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv'
-												className='hidden'
-												onChange={(event) => {
-													const file = event.target.files?.[0];
-													if (file) void upload(tie.ledger, file);
-												}}
-											/>
-											<Button size='sm' variant='outline' disabled={busy} onClick={() => inputs[tie.ledger].current?.click()}>
-												<Upload className='size-4' data-icon='inline-start' />
-												{t('finance:openingSubledger.import')}
-											</Button>
-											{tie.items > 0 ? (
-												<Button
-													size='sm'
-													variant='ghost'
-													disabled={busy}
-													onClick={() =>
-														void discardOpeningSubledger(tie.ledger)
-															.then(refresh)
-															.catch((e: Error) => toast.error(e.message))
-													}
-												>
-													{t('finance:openingSubledger.discard')}
-												</Button>
-											) : null}
-										</>
-									) : null}
-								</div>
-							</TableCell>
-						</TableRow>
-					))}
-				</TableBody>
-			</Table>
+			<DataTable columns={columns} data={query.data.ledgers} getRowId={(row) => row.ledger} />
 			{result && result.outcome.errors.length > 0 ? (
 				<div className='rounded-md border border-destructive/40 p-3 text-sm'>
 					<p className='font-medium'>{t('finance:openingSubledger.rejected')}</p>

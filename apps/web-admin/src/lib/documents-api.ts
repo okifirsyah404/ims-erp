@@ -107,7 +107,7 @@ export function documentsQueryOptions(params: TDocumentListParams) {
 		queryKey: ['documents', params],
 		queryFn: async () => {
 			const envelope = (await request<TDocument[]>(`/documents?${query}`)) as TApiPaginatedResponse<TDocument>;
-			return { rows: envelope.data, pagination: envelope.pagination };
+			return { meta: envelope.pagination, data: envelope.data };
 		},
 	});
 }

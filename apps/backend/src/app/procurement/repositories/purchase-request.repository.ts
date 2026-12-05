@@ -12,6 +12,7 @@ import { likePattern } from '@drizzle/search';
 import type { TPaginationResult } from '@ims-erp/common';
 import { paginationResult } from '@utils/pagination.util';
 import { and, asc, count, desc, eq, ilike, inArray, isNull, ne, not, or } from 'drizzle-orm';
+import { orderByColumns } from '@utils/sort-order.util';
 import type { BunSQLDatabase } from 'drizzle-orm/bun-sql/postgres';
 import { inject, injectable } from 'tsyringe';
 import type {
@@ -41,7 +42,7 @@ export class PurchaseRequestRepository implements IPurchaseRequestRepository {
 	}
 
 	async paginate(query: TPurchaseRequestListQuery, actorUserId: string): Promise<TPaginationResult<TPurchaseRequestSelect>> {
-		const { page, limit, search, status, mine } = query;
+		const { page, limit, search, status, mine, sort, order } = query;
 		const where = and(
 			isNull(purchaseRequests.deletedAt),
 			status ? eq(purchaseRequests.status, status) : undefined,
@@ -60,7 +61,20 @@ export class PurchaseRequestRepository implements IPurchaseRequestRepository {
 			.select()
 			.from(purchaseRequests)
 			.where(where)
-			.orderBy(desc(purchaseRequests.createdAt), desc(purchaseRequests.id))
+			.orderBy(
+				...orderByColumns(
+					{
+						code: purchaseRequests.code,
+						status: purchaseRequests.status,
+						requestDate: purchaseRequests.requestDate,
+						neededBy: purchaseRequests.neededBy,
+						createdAt: purchaseRequests.createdAt,
+					},
+					purchaseRequests.id,
+					sort,
+					order,
+				),
+			)
 			.limit(limit)
 			.offset((page - 1) * limit);
 		return paginationResult({ page, limit }, total, data);

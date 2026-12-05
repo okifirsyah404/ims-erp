@@ -142,7 +142,7 @@ export function AssetDisposalList() {
 			},
 			{
 				id: 'actions',
-				header: () => <span className='sr-only'>{t('common:action.actions')}</span>,
+				header: t('common:action.actions'),
 				meta: { align: 'right' },
 				cell: ({ row }) => {
 					const disposal = row.original;
@@ -205,13 +205,14 @@ export function AssetDisposalList() {
 				</div>
 				{canDispose ? (
 					<Button onClick={() => setRequestOpen(true)}>
+						<Trash2 data-icon='inline-start' />
 						{t('assets:detail.dispose')}
 					</Button>
 				) : null}
 			</div>
 
 			<DataTableCard>
-				{!isPending && (!data || data.rows.length === 0) ? (
+				{!isPending && (!data || data.data.length === 0) ? (
 					<EmptyState
 						icon={Trash2}
 						title={t('assets:disposals.emptyTitle')}
@@ -220,15 +221,14 @@ export function AssetDisposalList() {
 				) : (
 					<DataTable
 						columns={columns}
-						data={data?.rows ?? []}
+						data={data?.data ?? []}
 						loading={isPending}
 						getRowId={(row) => row.id}
 					/>
 				)}
 
 				<PaginationControls
-					page={page}
-					totalPages={data?.pagination.totalPages ?? 1}
+					meta={data?.meta}
 					onPageChange={(next) =>
 						void navigate({ search: (prev) => ({ ...prev, page: next }) })
 					}
@@ -282,7 +282,7 @@ function RequestDisposalDialog({ onClose }: { onClose: () => void }) {
 							<SelectValue placeholder={t('toolSets.assetId')} />
 						</SelectTrigger>
 						<SelectContent>
-							{(assets.data?.rows ?? []).map((asset) => (
+							{(assets.data?.data ?? []).map((asset) => (
 								<SelectItem key={asset.id} value={asset.id}>
 									{asset.code} — {asset.name}
 								</SelectItem>

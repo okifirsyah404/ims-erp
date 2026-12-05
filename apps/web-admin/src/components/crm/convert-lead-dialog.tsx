@@ -179,7 +179,7 @@ export function ConvertLeadDialog({
 										</SelectTrigger>
 										<SelectContent>
 											<SelectItem value='none'>{t('crm:convert.pick')}</SelectItem>
-											{(customers.data?.rows ?? []).map((customer) => (
+											{(customers.data?.data ?? []).map((customer) => (
 												<SelectItem key={customer.id} value={customer.id}>
 													{customer.code} — {customer.name}
 												</SelectItem>
