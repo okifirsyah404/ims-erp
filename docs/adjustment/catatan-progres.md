@@ -4373,3 +4373,14 @@ Branch `chore/erp-0263-remove-user-guide` dari `main`.
   teks. Halaman login web-admin dan portal karyawan persis sama dengan gambar
   rusak; portal pelanggan berbahasa Inggris.
 - Menunggu penilaian Dafrin.
+
+## 2026-12-05 - Daftar perbaikan dari sapuan UI/UX
+
+- Dafrin: sapuan tidak diulang dulu; hasil sapuan di-push dan dibuatkan
+  daftar perbaikan. Disusun `5-pengerjaan/uat/UIUX-perbaikan.md`: kelompok A
+  (salah tindak/salah baca data: konfirmasi, nama bukan ID, kunci teknis,
+  tombol untuk yang berhak), B (pola form baku), C (breadcrumb, judul,
+  istilah, format), D (tata letak), E (login), F (belum tercakup), G (diubah
+  spec Oki, tidak dirapikan sekarang).
+- Sapuan dijalankan sebelum #287/#288; butir yang mungkin sudah beres
+  ditandai "cek ulang". Branch PR #286 disamakan dengan `main` (sesudah #289).
