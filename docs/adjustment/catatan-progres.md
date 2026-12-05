@@ -4426,3 +4426,12 @@ Branch `chore/erp-0263-remove-user-guide` dari `main`.
   `rencana-perbaikan-uiux.md` dengan prompt AI. Keputusan terbuka: RU-6
   (tempat simpan data diri; usulan tetap di akun login) dan RU-7 (arsip:
   filter Diarsipkan + Pulihkan).
+
+## 2026-12-06 - RU-6 dan RU-7 diputuskan (U-14)
+
+- RU-6: data diri tetap di akun login; diisi di form Ubah karyawan bila sudah
+  punya login dan di `/accounts` oleh pemiliknya; form tambah tidak memuatnya.
+  Tanpa perubahan skema.
+- RU-7: karyawan yang diarsipkan tampil lewat filter "Diarsipkan" dengan
+  tombol Pulihkan; konfirmasi sebelum mengarsipkan.
+- U-14 siap dikerjakan setelah Dafrin memberi lampu hijau.

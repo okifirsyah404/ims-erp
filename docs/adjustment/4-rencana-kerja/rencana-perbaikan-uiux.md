@@ -3,7 +3,7 @@
 Disusun 2026-12-05 dari [`UIUX-perbaikan.md`](../5-pengerjaan/uat/UIUX-perbaikan.md)
 (hasil sapuan [UIUX-1](../5-pengerjaan/uat/UIUX-1.md) dan
 [UIUX-2](../5-pengerjaan/uat/UIUX-2.md)). Status: **usulan**; RU-1 diputuskan (semua dikerjakan Dafrin, 05/12),
-RU-2 sampai RU-5 menunggu. Belum ada kode.
+RU-6 dan RU-7 diputuskan 06/12; RU-2 sampai RU-5 menunggu. Belum ada kode.
 
 ## 0. Dasar yang sudah ada di kode (dipakai ulang, tidak dibuat baru)
 
@@ -330,5 +330,5 @@ Fase 3 ±3 hari setelah istilah disetujui, Fase 4 mengikuti langkah 10.
 | RU-3 | Tombol Simpan tidak lagi dinonaktifkan saat kosong (pola U-7 butir 1) disepakati jadi aturan baku? | Ya, sesuai komponen P7-6 yang sudah ada |
 | RU-4 | Daftar istilah (U-9) dibuat sebagai bagian `GLOSSARY.md` atau dokumen sendiri di `docs/adjustment`? | Dokumen sendiri berbahasa Indonesia, ditautkan dari `GLOSSARY.md` |
 | RU-5 | Login (U-11): mockup dibuat di kanvas desain atau langsung prototipe halaman? | Prototipe halaman sederhana (lebih cepat dinilai) |
-| RU-6 | Data diri (jenis kelamin, tempat/tanggal lahir, status pernikahan) disimpan di mana? Sekarang di akun login, jadi karyawan tanpa login (freelance tanpa akun) tidak bisa punya data diri | (a) Tetap di akun login: diisi di form Ubah bila sudah punya login dan di `/accounts` oleh pemiliknya; form tambah tidak memuatnya. (b) Dipindah ke data karyawan (perubahan skema): bisa diisi sejak form tambah. Usulan: **(a)** dulu, karena tanpa skema |
-| RU-7 | Karyawan yang diarsipkan ditampilkan di mana? | Filter "Diarsipkan" di daftar karyawan + tombol **Pulihkan**, dengan konfirmasi sebelum mengarsipkan |
+| RU-6 | Data diri (jenis kelamin, tempat/tanggal lahir, status pernikahan) disimpan di mana? | **Diputuskan Dafrin 06/12: (a) tetap di akun login.** Diisi di form Ubah karyawan bila sudah punya login dan diubah sendiri oleh pemiliknya di `/accounts`; form tambah tidak memuatnya (diisi saat klaim undangan). Tanpa perubahan skema |
+| RU-7 | Karyawan yang diarsipkan ditampilkan di mana? | **Diputuskan Dafrin 06/12:** filter "Diarsipkan" di daftar karyawan + tombol **Pulihkan**; konfirmasi sebelum mengarsipkan |
