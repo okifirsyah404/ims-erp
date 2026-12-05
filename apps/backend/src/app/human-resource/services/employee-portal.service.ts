@@ -315,7 +315,7 @@ export class EmployeePortalService {
 	}
 
 	async leaveList(employeeId: string, organizationId: string, query: TMyLeaveListQuery): Promise<TPaginationResult<TLeaveView>> {
-		return this.leaveService.listLeave(this.scope(organizationId), { ...query, employeeId });
+		return this.leaveService.listLeave(this.scope(organizationId), { sort: 'createdAt', order: 'desc', ...query, employeeId });
 	}
 
 	requestLeave(employeeId: string, organizationId: string, userId: string, body: TMyLeaveBody): Promise<TLeaveView> {
@@ -333,7 +333,7 @@ export class EmployeePortalService {
 	// Overtime ----------------------------------------------------------------
 
 	async overtimeList(employeeId: string, organizationId: string, query: TMyOvertimeListQuery): Promise<TPaginationResult<TOvertimeView>> {
-		return this.leaveService.listOvertime(this.scope(organizationId), { ...query, employeeId });
+		return this.leaveService.listOvertime(this.scope(organizationId), { sort: 'createdAt', order: 'desc', ...query, employeeId });
 	}
 
 	requestOvertime(employeeId: string, organizationId: string, userId: string, body: TMyOvertimeBody): Promise<TOvertimeView> {
@@ -343,7 +343,7 @@ export class EmployeePortalService {
 	// Tasks -------------------------------------------------------------------
 
 	async taskList(employeeId: string, organizationId: string, query: TMyTaskListQuery): Promise<TPaginationResult<TTaskView>> {
-		const result = await this.tasks.paginate({ ...query, employeeId }, this.scope(organizationId));
+		const result = await this.tasks.paginate({ sort: 'createdAt', order: 'desc', ...query, employeeId }, this.scope(organizationId));
 		return { meta: result.meta, data: result.data.map((row) => ({ ...row, employee: null })) };
 	}
 

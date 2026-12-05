@@ -1,7 +1,9 @@
-import { and, eq } from 'drizzle-orm';
+import { and, eq, isNull } from 'drizzle-orm';
 import pino from 'pino';
 import { drizzleDB } from '../../../drizzle/db';
-import { leads } from '../../../drizzle/schemas/project.schema';
+import { customers } from '../../../drizzle/schemas/customer.schema';
+import { products } from '../../../drizzle/schemas/product.schema';
+import { leadItems, leads } from '../../../drizzle/schemas/project.schema';
 import { isProductionEnv } from '../../../config/providers/env';
 
 const logger = pino({
@@ -14,22 +16,23 @@ const logger = pino({
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
- * Demo leads for the reference form of P7-6 (Prospek, FU1).
+ * Demo customer-first leads for the CRM Leads page (WA-2).
  *
  * @remarks
- * Each row exercises one rule of the lead form so the form UAT has data to
+ * Each row exercises one rule of the lead dialog so the form UAT has data to
  * open, not only an empty "new lead" dialog:
  *
- * - a WhatsApp-only lead whose follow-up has already passed: editing it must
- *   still save other fields (the "not in the past" rule only applies to a
- *   new or changed follow-up);
- * - an email-only lead with a company and an estimated value (money in
- *   integer IDR minor units, ADR-0002) and a follow-up in three days;
- * - a phone-only lead without a follow-up.
+ * - a WhatsApp lead whose follow-up has already passed: editing it must still
+ *   save other fields (the "not in the past" rule only applies to a new or
+ *   changed follow-up);
+ * - a website lead with an estimated value, a follow-up in three days and one
+ *   product line;
+ * - a referral lead without a follow-up.
  *
- * Names and contacts are fixed fictitious values (no real people, `example`
- * domain, `+62812345000xx` numbers). Idempotent: a row is found again by its
- * name and source and never updated, so a second run inserts nothing.
+ * Customers are inserted directly (no Better Auth account) because this
+ * seeder only needs the lead labels; names and contacts are fixed fictitious
+ * values. Idempotent: rows are found by code/name and never updated, so a
+ * second run inserts nothing.
  */
 export async function seedDemoLeads(now: number = Date.now()): Promise<number> {
 	if (isProductionEnv()) {
@@ -37,43 +40,104 @@ export async function seedDemoLeads(now: number = Date.now()): Promise<number> {
 		return 0;
 	}
 
-	const rows: Array<Omit<typeof leads.$inferInsert, 'createdAt'>> = [
+	const people = [
+		{ code: 'DEMO-LEAD-001', name: 'Budi Santoso (contoh)', phone: '+6281234500001' },
+		{ code: 'DEMO-LEAD-002', name: 'Siti Rahma (contoh)', phone: '+6281234500002' },
+		{ code: 'DEMO-LEAD-003', name: 'Andi Wijaya (contoh)', phone: '+6281234500003' },
+	];
+	const ids = new Map<string, string>();
+	for (const person of people) {
+		const [existing] = await drizzleDB
+			.select({ id: customers.id })
+			.from(customers)
+			.where(and(eq(customers.code, person.code), isNull(customers.deletedAt)))
+			.limit(1);
+		if (existing) {
+			ids.set(person.code, existing.id);
+			continue;
+		}
+		const [inserted] = await drizzleDB
+			.insert(customers)
+			.values({
+				code: person.code,
+				name: person.name,
+				phone: person.phone,
+				customerType: 'individual',
+				status: 'active',
+				createdAt: new Date(now),
+				updatedAt: new Date(now),
+			})
+			.returning({ id: customers.id });
+		ids.set(person.code, inserted.id);
+	}
+
+	const rows = [
 		{
-			name: 'Budi Santoso (contoh)',
-			whatsapp: '+6281234500001',
+			customerId: ids.get('DEMO-LEAD-001')!,
 			source: 'whatsapp',
 			status: 'new',
 			needs: 'Akses pintu kantor 2 lantai, 4 pintu.',
 			nextFollowUpAt: new Date(now - DAY_MS),
+			marker: 'Akses pintu kantor 2 lantai, 4 pintu.',
 		},
 		{
-			name: 'Siti Rahma (contoh)',
-			companyName: 'PT Contoh Akses',
-			email: 'siti.rahma@example.com',
+			customerId: ids.get('DEMO-LEAD-002')!,
 			source: 'website',
 			status: 'contacted',
 			needs: 'Mesin absensi wajah untuk 3 cabang.',
 			// Rp 15.000.000 in minor units.
 			estimatedValue: 1_500_000_000,
 			nextFollowUpAt: new Date(now + 3 * DAY_MS),
+			marker: 'Mesin absensi wajah untuk 3 cabang.',
 		},
 		{
-			name: 'Andi Wijaya (contoh)',
-			phone: '+6281234500003',
+			customerId: ids.get('DEMO-LEAD-003')!,
 			source: 'referral',
 			status: 'new',
+			needs: null,
+			nextFollowUpAt: null,
+			marker: null,
 		},
-	];
+	] as const;
+
+	const [product] = await drizzleDB
+		.select({ id: products.id, kind: products.productKind })
+		.from(products)
+		.where(isNull(products.deletedAt))
+		.limit(1);
 
 	let inserted = 0;
 	for (const row of rows) {
 		const [existing] = await drizzleDB
 			.select({ id: leads.id })
 			.from(leads)
-			.where(and(eq(leads.name, row.name), eq(leads.source, row.source)))
+			.where(and(eq(leads.customerId, row.customerId), eq(leads.source, row.source)))
 			.limit(1);
 		if (existing) continue;
-		await drizzleDB.insert(leads).values({ ...row, createdAt: new Date(now) });
+		const [lead] = await drizzleDB
+			.insert(leads)
+			.values({
+				customerId: row.customerId,
+				source: row.source,
+				status: row.status,
+				needs: row.needs,
+				estimatedValue: 'estimatedValue' in row ? row.estimatedValue : null,
+				nextFollowUpAt: row.nextFollowUpAt,
+				createdAt: new Date(now),
+				updatedAt: new Date(now),
+			})
+			.returning({ id: leads.id });
+		if (product && row.marker === rows[1].marker) {
+			await drizzleDB.insert(leadItems).values({
+				leadId: lead.id,
+				productId: product.id,
+				productKind: product.kind,
+				quantity: '2',
+				sortOrder: 0,
+				createdAt: new Date(now),
+				updatedAt: new Date(now),
+			});
+		}
 		inserted += 1;
 	}
 	logger.info({ inserted }, 'Demo leads seeded');

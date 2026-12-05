@@ -14,10 +14,20 @@ web-admin-adjustment.md   ← you are here
 
 | Section | Scope | Backend | Status |
 | --- | --- | --- | --- |
-| [Side Nav](#side-nav) | Remove the Reports section and page; move API Keys to Integrations; Projects section = Projects + Tickets, warranty and licences inside the project detail, licence applications in Settings; Inventory Value removed, value shown in the warehouse detail; Integrations = API Docs, MCP, Webhooks, API Keys; move admin-only settings into Administration; group the Human Resource nav into `Schedule & Attendance` and `Payroll` | [BE-2](backend-adjustment.md#be-2-side-nav-moves-keep-the-backend-as-is) (no change), [BE-14](backend-adjustment.md#be-14-licence-contracts-belong-to-a-project) | not started |
-| [All User Interface](#all-user-interface) | Create/add buttons open dialogs with a leading icon (no `/new` routes); `Card`-based sections; icon `Empty` states; shared `DataTable` with backend sorting, server-first pagination (`@ims-erp/ui` pagination, `TPagination*` contract), complete headers and icon-only row actions with tooltips; `Skeleton` loading states; dropdown filters | [BE-1](backend-adjustment.md#be-1-list-contracts-sort-and-pagination) | not started |
-| [Address forms](#address-forms) | Address create/update writes `location.addresses` (tags, default, lat/long → point); shared Leaflet map (OSM public tiles) synced with the location combobox and the address text (geocoding); exports and letterhead read the default address | [BE-3](backend-adjustment.md#be-3-location-address-service), [BE-8](backend-adjustment.md#be-8-map-reverse-lookup-and-geocoding) | not started |
-| [Page UI and Feature Adjustment](#page-ui-and-feature-adjustment) | One code per page. [WA-1 Dashboard](#wa-1-dashboard) — organization card removed, project carousel, top quick links. [WA-2 CRM Leads](#wa-2-crm-leads) — customer-first lead dialog, customer combobox, lead items, import. [WA-3 CRM Customers](#wa-3-crm-customers) — unified personal/company table and filter, one two-step customer dialog, invitation link. [WA-4 Project detail](#wa-4-project-detail) — project radius (default 50 m), sites with map and own radius, warranty and licences cards, tasks card on `/tasks`. [WA-5 API keys](#wa-5-api-keys) — one keys table, personal keys with scope and Never/date expiry. [WA-6 API docs](#wa-6-api-docs) — exposed endpoints only. [WA-7 MCP](#wa-7-mcp) — server and tool switches. [WA-8 Webhooks](#wa-8-webhooks) — webhooks, deliveries, customer email switches. [WA-9 Product detail](#wa-9-product-detail) — Website tab with the listing fields. [WA-10 HR tasks](#wa-10-hr-tasks) — page on `/tasks`, UI unchanged. [WA-11 Warehouse detail](#wa-11-warehouse-detail) — Value tab | [BE-4](backend-adjustment.md#be-4-dashboard-active-project-summary), [BE-5](backend-adjustment.md#be-5-crm-leads), [BE-6](backend-adjustment.md#be-6-crm-customers), [BE-7](backend-adjustment.md#be-7-project-sites-and-site-attendance), [BE-9](backend-adjustment.md#be-9-remove-the-whatsapp-and-n8n-integrations)..[BE-15](backend-adjustment.md#be-15-task-module) | not started |
+| [Side Nav](#side-nav) | Remove the Reports section and page; move API Keys to Integrations; Projects section = Projects + Tickets, warranty and licences inside the project detail, licence applications in Settings; Inventory Value removed, value shown in the warehouse detail; Integrations = API Docs, MCP, Webhooks, API Keys; move admin-only settings into Administration; group the Human Resource nav into `Schedule & Attendance` and `Payroll` | [BE-1-2](backend-adjustment.md#be-1-2-side-nav-moves-keep-the-backend-as-is) (no change), [BE-3-4](backend-adjustment.md#be-3-4-licence-contracts-belong-to-a-project) | not started |
+| [All User Interface](#all-user-interface) | Create/add buttons open dialogs with a leading icon (no `/new` routes); `Card`-based sections; icon `Empty` states; shared `DataTable` with backend sorting, server-first pagination (`@ims-erp/ui` pagination, `TPagination*` contract), complete headers and icon-only row actions with tooltips; `Skeleton` loading states; list state in a `sessionStorage`-persisted zustand store; dropdown filters; one shared `StepTracker` for multi-step dialogs; item pickers list types only | [BE-1-1](backend-adjustment.md#be-1-1-list-contracts-sort-and-pagination) | implemented except `ServerSortHeader` on the remaining modules as BE-1-1 lands (sales + procurement wired) |
+| [Address forms](#address-forms) | Address create/update writes `location.addresses` (tags, default, lat/long → point); shared Leaflet map (OSM public tiles) synced with the location combobox and the address text (geocoding); exports and letterhead read the default address | [BE-2-1](backend-adjustment.md#be-2-1-location-address-service), [BE-2-2](backend-adjustment.md#be-2-2-map-reverse-lookup-and-geocoding) | not started |
+| [Page UI and Feature Adjustment](#page-ui-and-feature-adjustment) | One code per page, grouped by backend module (`WA-<module>` group, `WA-<module>-<n>` page); pages with no module sit in General. | see the module rows | see the module rows |
+| [WA-1 General](#wa-1-general) | [WA-1-1 Dashboard](#wa-1-1-dashboard) — organization card removed, project carousel, top quick links. | [BE-3-1](backend-adjustment.md#be-3-1-dashboard-active-project-summary) | not started |
+| [WA-2 Customer](#wa-2-customer) | [WA-2-1 CRM Leads](#wa-2-1-crm-leads) — customer-first lead dialog, customer combobox, lead items, import. [WA-2-2 CRM Customers](#wa-2-2-crm-customers) — unified personal/company table and filter, one two-step customer dialog, invitation link. | [BE-3-2](backend-adjustment.md#be-3-2-crm-leads), [BE-4-1](backend-adjustment.md#be-4-1-crm-customers) | in progress (WA-2-1 implemented, UAT pending) |
+| [WA-3 Project](#wa-3-project) | [WA-3-1 Project detail](#wa-3-1-project-detail) — project radius (default 50 m), sites with map and own radius, warranty and licences cards, tasks card on `/tasks`, installation period. | [BE-3-3](backend-adjustment.md#be-3-3-project-sites-and-site-attendance), [BE-3-4](backend-adjustment.md#be-3-4-licence-contracts-belong-to-a-project), [BE-3-5](backend-adjustment.md#be-3-5-installation-period-from-the-project), [BE-7-1](backend-adjustment.md#be-7-1-task-module) | not started |
+| [WA-4 Automation](#wa-4-automation) | [WA-4-1 API keys](#wa-4-1-api-keys) — one keys table, personal keys with scope and Never/date expiry. [WA-4-2 API docs](#wa-4-2-api-docs) — exposed endpoints only. [WA-4-3 MCP](#wa-4-3-mcp) — server and tool switches. [WA-4-4 Webhooks](#wa-4-4-webhooks) — webhooks, deliveries, customer email switches. | [BE-5](backend-adjustment.md#be-5-automation), [BE-6-1](backend-adjustment.md#be-6-1-erp-notifications-without-n8n) | not started |
+| [WA-5 Product](#wa-5-product) | [WA-5-1 Products](#wa-5-1-products) — product catalog only, import template icon, three-step create dialog with an optional first serial and its warehouse ([ADR-0036](../../architecture/decisions/ADR-0036-catalog-and-serial-tables.md)). [WA-5-2 Product detail](#wa-5-2-product-detail) — Website tab with the listing fields, Serial numbers section and serial dialog (components and materials). [WA-5-3 Product edit](#wa-5-3-product-edit) — catalog fields only. | [BE-5-1](backend-adjustment.md#be-5-1-remove-the-whatsapp-and-n8n-integrations), [BE-9-1](backend-adjustment.md#be-9-1-catalogs-and-serials-per-kind), [BE-10-1](backend-adjustment.md#be-10-1-install-and-remove-component-serials) | not started |
+| [WA-6 Task](#wa-6-task) | [WA-6-1 HR tasks](#wa-6-1-hr-tasks) — page on `/tasks`, UI unchanged. | [BE-7-1](backend-adjustment.md#be-7-1-task-module) | not started |
+| [WA-7 Warehouse](#wa-7-warehouse) | [WA-7-1 Warehouses](#wa-7-1-warehouses) — two-step create dialog (warehouse data, address with location combobox and map), new warehouses always active. [WA-7-2 Warehouse detail](#wa-7-2-warehouse-detail) — edit dialog, goods value, address card with map, full-width icon tabs with `/products` cards carrying each item's value, no Organizations tab, person in charge section. | [BE-8](backend-adjustment.md#be-8-warehouse) | not started |
+| [WA-8 Inventory](#wa-8-inventory) | [WA-8-1 Components](#wa-8-1-components), [WA-8-4 Materials](#wa-8-4-materials) — own catalogs and routes under `/inventory`. [WA-8-2 Component detail](#wa-8-2-component-detail), [WA-8-5 Material detail](#wa-8-5-material-detail) — serials or quantities, "Used in", "Installed in". [WA-8-3 Component edit](#wa-8-3-component-edit), [WA-8-6 Material edit](#wa-8-6-material-edit) — catalog fields only, storage warehouse on materials. [WA-8-7 Stock](#wa-8-7-stock), [WA-8-8 Stock receive](#wa-8-8-stock-receive), [WA-8-9 Stock issue](#wa-8-9-stock-issue), [WA-8-10 Stock adjust](#wa-8-10-stock-adjust), [WA-8-11 Stock movements](#wa-8-11-stock-movements) — serials for products and components, quantities for materials. | [BE-9](backend-adjustment.md#be-9-inventory), [BE-10-1](backend-adjustment.md#be-10-1-install-and-remove-component-serials) | not started |
+| [WA-9 Procurement](#wa-9-procurement) | [WA-9-1 Goods receipts](#wa-9-1-goods-receipts), [WA-9-2 Goods receipt detail](#wa-9-2-goods-receipt-detail) — one serial per received serial number. | [BE-9-1](backend-adjustment.md#be-9-1-catalogs-and-serials-per-kind) | not started |
+| [WA-10 Sale](#wa-10-sale) | [WA-10-1 Sales deliveries](#wa-10-1-sales-deliveries) — delivery picks the serials of the line's catalog item. | [BE-9-1](backend-adjustment.md#be-9-1-catalogs-and-serials-per-kind) | not started |
 
 Every section carries the same three parts: **What should you do**, **What
 shouln't you do**, and **What is possible blocker**, and ends with a **status
@@ -26,7 +36,7 @@ check** table.
 ## Side Nav
 
 Backend: none — see
-[BE-2](backend-adjustment.md#be-2-side-nav-moves-keep-the-backend-as-is).
+[BE-1-2](backend-adjustment.md#be-1-2-side-nav-moves-keep-the-backend-as-is).
 
 Adjustment:
 
@@ -65,7 +75,7 @@ What should you do:
   `routes/_authed/subscription/api-keys/index.tsx` to
   `routes/_authed/integrations/api-keys/index.tsx`; update its
   `createFileRoute` id/path. Keep `permission: 'license.manage_api'` until
-  [WA-5](#wa-5-api-keys) turns the page into the single keys table open to
+  [WA-4-1](#wa-4-1-api-keys) turns the page into the single keys table open to
   every staff member.
 - **Projects section = Projects + Tickets.** Remove the `item.warranty` leaf
   and the whole `item.subscription` group from the Projects block of
@@ -73,10 +83,10 @@ What should you do:
   leaf there).
   - **Warranty.** Delete `routes/_authed/warranties/index.tsx` (the
     cross-project list); the Warranty card is part of
-    [WA-4](#wa-4-project-detail).
+    [WA-3-1](#wa-3-1-project-detail).
   - **Licences.** The Licences card is part of
-    [WA-4](#wa-4-project-detail)
-    ([BE-14](backend-adjustment.md#be-14-licence-contracts-belong-to-a-project)).
+    [WA-3-1](#wa-3-1-project-detail)
+    ([BE-3-4](backend-adjustment.md#be-3-4-licence-contracts-belong-to-a-project)).
     Move the contract detail from `subscription/$contractId/index.tsx` to
     `projects/$projectId/licenses/$contractId/index.tsx`; per
     [All User Interface](#all-user-interface), `subscription/new.tsx` and
@@ -89,7 +99,7 @@ What should you do:
     `settings/license-applications/index.tsx` and add an
     `item.licenseApplications` leaf to the Settings section (permission
     `license.read`, icon `KeyRound`). Its application API-key panel follows
-    [WA-5](#wa-5-api-keys).
+    [WA-4-1](#wa-4-1-api-keys).
   - **Links.** Point every contract link at the new detail URL
     (`components/crm/customer-history.tsx`, `components/licensing/event-table.tsx`,
     the dashboard subscriptions widget rows in `dashboard-page.tsx`); remove
@@ -102,19 +112,25 @@ What should you do:
 - **Inventory Value.** Remove the `item.inventoryValue` leaf from the
   Inventory block of `nav-config.ts` and delete
   `routes/_authed/inventory/stock/value.tsx`; the value moves to the
-  warehouse detail ([WA-11](#wa-11-warehouse-detail)). Remove the "inventory
+  warehouse detail ([WA-7-2](#wa-7-2-warehouse-detail)). Remove the "inventory
   value" button in `components/inventory/stock-list.tsx`, the
   `/inventory/stock/value` crumb in `build-crumbs.ts`, and the dead
   `nav:item.inventoryValue` key in both `en` and `id`.
+- **Warehouse edit page.** Delete `routes/_authed/warehouses/$warehouseId.edit.tsx`
+  and regenerate `routeTree.gen.ts`; editing moves to a dialog on the
+  warehouse detail ([WA-7-2](#wa-7-2-warehouse-detail)). The detail header
+  button and the Edit row action in `components/inventory/warehouse-list.tsx`
+  open that dialog instead of navigating; remove the
+  `/warehouses/$warehouseId/edit` crumb from `build-crumbs.ts`.
 - **Integrations = API Docs, MCP, Webhooks, API Keys**, in that order
   ([ADR-0034](../../architecture/decisions/ADR-0034-open-api-mcp-and-webhooks.md),
-  [BE-9](backend-adjustment.md#be-9-remove-the-whatsapp-and-n8n-integrations)).
-  Add the API Docs ([WA-6](#wa-6-api-docs)) and MCP ([WA-7](#wa-7-mcp))
-  leaves, keep Webhooks ([WA-8](#wa-8-webhooks)) and the moved API Keys
-  ([WA-5](#wa-5-api-keys)), and remove the WhatsApp AI and Website Catalog
+  [BE-5-1](backend-adjustment.md#be-5-1-remove-the-whatsapp-and-n8n-integrations)).
+  Add the API Docs ([WA-4-2](#wa-4-2-api-docs)) and MCP ([WA-4-3](#wa-4-3-mcp))
+  leaves, keep Webhooks ([WA-4-4](#wa-4-4-webhooks)) and the moved API Keys
+  ([WA-4-1](#wa-4-1-api-keys)), and remove the WhatsApp AI and Website Catalog
   leaves. Delete `routes/_authed/integrations/whatsapp-ai/` (index,
   `$conversationId`, `faq`) and `routes/_authed/integrations/website-catalog/`
-  (its listing fields move to [WA-9](#wa-9-product-detail)); remove their API
+  (its listing fields move to [WA-5-2](#wa-5-2-product-detail)); remove their API
   helpers, breadcrumbs and locale keys. Remove the "send by WhatsApp via
   assistant" action from the shared `send-document-card.tsx` (quotation and
   invoice detail); a `wa.me` share link built from the customer phone may
@@ -151,8 +167,9 @@ What shouln't you do:
 - Do not keep `/warranties` or `/subscription*` as hidden pages or
   redirects, and do not add a second contract list outside the project
   detail and the customer history tab.
-- Do not keep `/inventory/stock/value`, `/integrations/whatsapp-ai*` or
-  `/integrations/website-catalog` as hidden pages or redirects.
+- Do not keep `/inventory/stock/value`, `/warehouses/$warehouseId/edit`,
+  `/integrations/whatsapp-ai*` or `/integrations/website-catalog` as hidden
+  pages or redirects.
 - Do not leave orphan route files, `routeTree.gen.ts` entries, locale keys,
   or unused API helpers behind.
 - Do not move Employees or HR Tasks into the new groups; they stay
@@ -184,10 +201,10 @@ What is possible blocker:
   holding the current route.
 - Apart from the licence move and the integration removal, no route, API,
   permission, or `docs/database/` change is needed. The licence move needs
-  [BE-14](backend-adjustment.md#be-14-licence-contracts-belong-to-a-project)
-  on [DB-11](database-adjustment.md#db-11-licence-contract-project-link)
+  [BE-3-4](backend-adjustment.md#be-3-4-licence-contracts-belong-to-a-project)
+  on [DB-3-4](database-adjustment.md#db-3-4-licence-contract-project-link)
   first; the integration removal needs
-  [BE-9](backend-adjustment.md#be-9-remove-the-whatsapp-and-n8n-integrations).
+  [BE-5-1](backend-adjustment.md#be-5-1-remove-the-whatsapp-and-n8n-integrations).
 - **Company-wide renewal view.** Deleting `/subscription` removes the one
   list of every contract due for renewal; the dashboard subscriptions widget
   (contracts due within 30 days) is the remaining overview. Accepted.
@@ -202,6 +219,7 @@ What is possible blocker:
 | Warranty list and `/subscription*` pages removed, contract detail under the project | `/warranties`, `/subscription*` still present | not started |
 | Licence applications in Settings | `/subscription/applications` | not started |
 | Inventory Value leaf and page removed | `Inventory Value` leaf and `/inventory/stock/value` page | not started |
+| Warehouse edit page removed | `/warehouses/$warehouseId/edit` page | not started |
 | Integrations nav = API Docs, MCP, Webhooks, API Keys | WhatsApp AI, Webhooks, Website Catalog | not started |
 | WhatsApp AI and Website Catalog pages removed | present | not started |
 | Move admin-only settings to Administration | Organizations, Code numbers, Payroll settings still under Settings | not started |
@@ -210,7 +228,7 @@ What is possible blocker:
 ## All User Interface
 
 Backend: server sort and pagination contracts are
-[BE-1](backend-adjustment.md#be-1-list-contracts-sort-and-pagination). Create
+[BE-1-1](backend-adjustment.md#be-1-1-list-contracts-sort-and-pagination). Create
 dialogs reuse the existing `POST` endpoints.
 
 Adjustment:
@@ -228,6 +246,9 @@ Adjustment:
 - Tables use `@ims-erp/ui/components/table` with TanStack Table; sort on the
   backend where possible, give every column a header (including `Actions`),
   and paginate them.
+- List state (page, limit, sort, search, filters) lives in React state held
+  by one zustand store persisted to `sessionStorage`, not in the browser
+  URL.
 - Data loading shows `@ims-erp/ui/components/skeleton`
   (`packages/ui/src/components/skeleton.tsx`) shaped like the content it
   replaces; no "Loading…" text or spinner as the loading state.
@@ -236,6 +257,9 @@ Adjustment:
   `TPaginationRequest` / `TPaginationMeta` / `TPaginationResult` from
   `@ims-erp/common` (`packages/common/src/contracts/pagination.ts`).
 - Filters use a single dropdown pattern; no free-text filter rows.
+- A create dialog split into steps uses one shared step tracker.
+- The import dialog's template button has a leading icon.
+- Item pickers on documents list catalog items, never serials.
 
 What should you do:
 
@@ -281,9 +305,42 @@ What should you do:
   column gets a real header label, never an empty `TableHead`.
 - **Server sort.** Use `ServerSortHeader` when pagination is server-side, bound
   to the whitelisted sort enum from
-  [BE-1](backend-adjustment.md#be-1-list-contracts-sort-and-pagination); use
+  [BE-1-1](backend-adjustment.md#be-1-1-list-contracts-sort-and-pagination); use
   `DataTableColumnHeader` only for fully client-side tables. Reset to page 1
-  on sort change and keep sort in the URL search params.
+  on sort change; sort is list state (see **List state** below).
+- **List state.** Page, limit, sort, search and filters of every list live
+  in one zustand store, `lib/list-state-store.ts` (zustand 5 is already a
+  web-admin dependency, see `lib/organization-store.ts`):
+  - the store maps a stable list key (`'sales.invoices'`,
+    `'crm.customers'`, ...) to `{ page, limit, sort, search, filters }`;
+  - a hook `useListState(listKey, defaults)` returns that state and its
+    setters; changing filters, search or sort resets `page` to 1, and
+    `limit` defaults to the one shared page size;
+  - the store uses zustand's `persist` middleware with
+    `createJSONStorage(() => sessionStorage)`, a store `name`, a
+    `version` number and a `migrate` that drops state from an older
+    version, so Back from a detail page and a refresh both keep the list
+    where it was, while a new tab starts clean;
+  - `resetAll()` clears the store and its `sessionStorage` entry; call it
+    on sign-out and on an organization switch, next to the
+    `organization-store` reset;
+  - list `queryOptions` take the state as input and put it in the query key
+    (`[..., page, limit, sort, search, filters]`).
+  Remove page, limit, sort, search and filter keys from the routes'
+  `validateSearch` and replace every
+  `navigate({ search: (prev) => ({ ...prev, page }) })` and filter
+  navigation with the store setters; move the lists that keep a local
+  `useState` page onto the store too.
+  **Pre-filtered navigation** from another page writes the store first, then
+  navigates without a query string, for example
+  `setFilters('crm.customers', { kind: 'company' })` then
+  `navigate({ to: '/crm/customers' })` (replaces `?kind=company` and the
+  `periodType`/`date` link into `/hr/work-reports`).
+  **Not list state:** parameters that pick a record or open an action stay as
+  route params or search params, for example `productId` on
+  `/inventory/stock/adjust`, dialog preselection (`customerId`,
+  `ticketId`, ...) and the dashboard quick-link `create` param
+  ([WA-1-1](#wa-1-1-dashboard)).
 - **Loading state.** Every query-driven view shows `Skeleton` from
   `@ims-erp/ui/components/skeleton` while its first load is pending:
   - tables: `DataTable`'s skeleton rows (one `Skeleton` per cell, the page
@@ -319,14 +376,80 @@ What should you do:
   `Link` passed as the anchor, out-of-range buttons disabled). It takes a
   `TPaginationMeta` and shows the total row count next to the pages. Use the
   API metadata, never `rows.length`. Reset to page 1 when a filter or sort
-  changes, keep `page`/`limit` in the URL search params, and use one default
+  changes, read `page`/`limit` from the list state, and use one default
   page size across list pages. Client-side pagination is only the fallback
   for a list on the backend's documented exempt list. Delete the per-list
   copies that import the pagination primitives directly (for example
   `components/assets/asset-category-list.tsx`).
-- **Filters.** Use one labelled single-select dropdown per filter, URL-backed
-  like the existing filter pattern, with a clear/reset action. Keep the
-  current filter values and query keys unchanged.
+- **Filters.** Use one labelled single-select dropdown per filter, held in
+  the list state, with a clear/reset action that resets the list's filters
+  in the store. Keep the current filter values and API query parameters
+  unchanged.
+- **Multi-step dialogs.** Add one `Stepper` primitive to
+  `packages/ui/src/components/stepper.tsx` (export
+  `@ims-erp/ui/components/stepper`), modelled on the shadcn studio Base UI
+  stepper, variant **Stepper 2** (reference:
+  <https://shadcnstudio.com/preview/components/base/stepper?index=1>, the
+  second preview, steps "Details / Confirm / Done"):
+  - composition in the shadcn style: `Stepper` (`value`, `onValueChange`,
+    `orientation`), `StepperItem` (`step`, `completed`, `disabled`),
+    `StepperTrigger`, `StepperIndicator`, `StepperTitle`,
+    `StepperDescription`, `StepperSeparator`;
+  - look (Stepper 2): a horizontal row of small rounded-square indicators
+    with the step title centred **under** each, joined by thin connector
+    lines that fill the space between them. The active step is filled
+    (`primary`) with a ring around it; a completed step is filled without
+    the ring and its connector to the next step is filled too; a later step
+    has a muted background and a muted connector. An optional one-line
+    description sits under the title (Stepper 3 style), used only when a
+    dialog needs it. Below the `sm` breakpoint it switches to a vertical
+    layout;
+  - **icons:** `StepperIndicator` shows the step number by default, or the
+    step's lucide icon when one is given (`icon` on the step, for example
+    `IdCard`, `Tag`, `Boxes` for the product dialog), in every state; the
+    icon is decorative (`aria-hidden`) and the title stays the accessible
+    name;
+  - states as `data-state='active' | 'completed' | 'inactive'` styled with
+    the theme tokens (`primary`, `muted`, `border`), `aria-current='step'`
+    on the active item, and the list exposed as an ordered list for screen
+    readers;
+  - built on Base UI and `lucide-react` like the rest of `@ims-erp/ui`; no
+    stepper package;
+  - **rebuilt from scratch** (owner decision 2026-12-05): the reference is
+    for the look and behaviour only; none of its code is copied.
+  Wrap it once in web-admin as `StepTracker`
+  (`components/form/step-tracker.tsx`, props `steps`: translated titles
+  with an optional description and an optional icon each, and `current`). Every multi-step create dialog
+  uses it
+  ([WA-2-2](#wa-2-2-crm-customers) customer, [WA-7-1](#wa-7-1-warehouses)
+  warehouse, [WA-5-1](#wa-5-1-products) product) with the same behaviour:
+  - `Next` validates only the current step; `Back` keeps every value (steps
+    stay mounted or share one form state);
+  - the last step's primary button saves once, with one payload;
+  - the step change animates with `tw-animate-css` utilities, respects
+    `prefers-reduced-motion`, and moves focus to the step heading;
+  - the indicator shows the current step and its label, not a percentage;
+  - a completed step's trigger may jump back to it; a later step is reached
+    only through `Next`.
+- **Item pickers.** Every item picker on a document or a composition lists
+  **catalog items** only, never serials, grouped by kind (product,
+  component, material) from the three catalog lists (`/products`,
+  `/inventory/components`, `/inventory/materials`,
+  [BE-9-1](backend-adjustment.md#be-9-1-catalogs-and-serials-per-kind)), and
+  sends `itemType` + `itemId`: quotation and invoice lines
+  (`components/sales/quotation-form.tsx`, `invoice-form.tsx`), sales order
+  lines, purchase order lines
+  (`components/procurement/purchase-order-form.tsx`), lead items
+  (`components/crm/lead-form-dialog.tsx`) and the composition editor
+  (`components/inventory/product-composition.tsx`, components and
+  materials only). Serials are picked only where a real item moves:
+  delivery ([WA-10-1](#wa-10-1-sales-deliveries)), stock issue, receive and
+  adjust ([WA-8-8](#wa-8-8-stock-receive)..[WA-8-10](#wa-8-10-stock-adjust)) and
+  installing a component ([WA-5-2](#wa-5-2-product-detail)).
+- **Import dialogs.** In the shared `components/import-dialog.tsx` the
+  "Download the template" button gets a leading `Download` icon
+  (`<Download data-icon='inline-start' />`) before its label, so every
+  import (products, opening stock and the other callers) shows it.
 
 What shouln't you do:
 
@@ -354,10 +477,21 @@ What shouln't you do:
 - Do not show "Loading…" text, a spinner or an empty state while data is
   still loading, and do not show skeletons on a background refetch.
 - Do not build a skeleton or pagination primitive outside `@ims-erp/ui`.
+- Do not keep page, limit, sort, search or filters in the URL, in a
+  component's local `useState`, or in `localStorage`; one persisted list
+  store only.
+- Do not keep list state across a sign-out or an organization switch.
+- Do not put record-picking or action parameters (`productId`, dialog
+  preselection, `create`) in the list store.
 - Do not leave an `Actions` column header blank or duplicate a header for the
   same column.
 - Do not invent a second filter component when the shared dropdown pattern
   covers it.
+- Do not build a per-dialog stepper or a stepper outside `@ims-erp/ui`, do
+  not use a `Progress` bar as the step indicator, and do not copy the
+  reference's code.
+- Do not use tabs as steps or save before the
+  last step.
 - Do not change permissions, ownership checks, or list semantics while
   restyling.
 
@@ -373,7 +507,7 @@ What is possible blocker:
   owner decision.
 - **Backend sort coverage.** A column can only use `ServerSortHeader` once its
   list whitelists the field in
-  [BE-1](backend-adjustment.md#be-1-list-contracts-sort-and-pagination);
+  [BE-1-1](backend-adjustment.md#be-1-1-list-contracts-sort-and-pagination);
   computed columns stay non-sortable until the backend computes them in SQL.
 - **TanStack Table v9.** The repo uses v9 (`useTable`, `tableFeatures`,
   `data-table-features.ts`), not the v8 `useReactTable` API. New tables must
@@ -381,9 +515,20 @@ What is possible blocker:
   headers will not type-check.
 - **Table scope.** 24+ files still render raw `TableHead` rows; a full sweep is
   not one change. Split by module/vertical and keep one `DataTable` pattern.
-- **Pagination state.** Filters, search and sort must reset `page`, and all
-  must live in the URL. A list that keeps `page=5` after a filter shrinks the
-  result shows an empty page.
+- **Pagination state.** Filters, search and sort must reset `page` in the
+  store. A list that keeps `page=5` after a filter shrinks the result shows an
+  empty page; the hook also clamps `page` to `meta.totalPages` after a
+  response.
+- **No shareable list links.** A link, bookmark or new tab opens a list with
+  its default state; a filtered view can no longer be sent to a colleague.
+  Accepted (owner decision 2026-12-05).
+- **Stored shape drift.** Renaming a filter leaves old values in
+  `sessionStorage`; bump the store `version` with every change to a stored
+  shape.
+- **URL-state sweep.** About 33 routes carry `page` in `validateSearch` and
+  about 21 components navigate with `search` (counted before the UI sweep
+  on this branch); tests and breadcrumbs that read search params change with
+  them. Split by module like the table sweep.
 - **Shared control behaviour.** `PaginationControls` renders nothing when
   there is at most one page. If every table must still show the total and page
   size, extend that component once rather than adding per-page footers.
@@ -399,8 +544,8 @@ What is possible blocker:
   without `Skeleton` or `DataTable`; each needs a skeleton shaped like its own
   content, so this is a per-page sweep, not a global replace.
 - **Filter inconsistency.** Filters differ per page (single vs multi value,
-  date ranges, free text). Unifying them changes URL search schemas and saved
-  links; decide per page whether it is a dropdown or a documented exception.
+  date ranges, free text). Decide per page whether it is a dropdown or a
+  documented exception.
 - **Card refactor risk.** Removing margin wrappers can change page rhythm and
   responsive gaps; verify list, detail, dashboard and print pages separately.
 - **Tooltip provider.** `@ims-erp/ui/components/tooltip` is Base UI based and
@@ -417,26 +562,31 @@ What is possible blocker:
 
 | Item | Current state | Status |
 | --- | --- | --- |
-| Create buttons open dialogs | 13 `/new` route files and their links still exist | not started |
-| Create buttons have a leading icon | icon prefix inconsistent across Create/Add buttons | not started |
-| Row actions as icon buttons with tooltip | `RowActions` renders icon buttons with no `Tooltip`; some tables still use labelled buttons | not started |
-| Card-based sections | `Card` used in places, but page wrappers still add margins | not started |
-| Empty states with icon | `EmptyState` and ad-hoc empty blocks still used | not started |
-| Shared `DataTable` everywhere | `DataTable` exists, but 24+ files still render raw table markup | not started |
-| Server-side sorting in tables | waits on [BE-1](backend-adjustment.md#be-1-list-contracts-sort-and-pagination) per list | not started |
-| Table pagination | some lists paginate; others load all rows or mix client-side paging | not started |
-| Dropdown filters | mixed filters, no single shared dropdown pattern applied | not started |
-| Skeleton loading states | `DataTable` and `page-skeleton.tsx` use `Skeleton`; ~50 components and some "Loading…" texts do not | not started |
-| Pagination on `@ims-erp/ui` primitives | `PaginationControls` uses `Button` + lucide chevrons; some lists import the primitives directly | not started |
-| `TPagination*` contract in list helpers | 34 helpers return ad-hoc `{ rows, pagination }` | not started |
+| Create buttons open dialogs | all 13 `/new` routes deleted; forms are `*CreateDialog` on their list/detail page (ERP-0267) | implemented |
+| Create buttons have a leading icon | create triggers across the swept verticals carry `Plus`/specific icons | implemented |
+| Row actions as icon buttons with tooltip | `RowActions` icon buttons wrapped in `Tooltip`; one `TooltipProvider` in `MainLayout`; text-labelled row buttons removed in the swept verticals | implemented |
+| Card-based sections | `Card` sections without margin wrappers in the swept pages; report/print pages use their own frame | implemented |
+| Empty states with icon | `EmptyState`/`ErrorState` (icon `Empty`) replace bare no-data text in the swept verticals | implemented |
+| Shared `DataTable` everywhere | data grids use `DataTable`; 9 report/print tables keep raw `Table` for `TableFooter` totals (documented exception) | implemented (with documented exception) |
+| Server-side sorting in tables | every list sorts on the backend (ERP-0268–0270); `ServerSortHeader` wired on sales, procurement, tickets, projects, leads, warranties, stock, HR, accounts, journal and bills (ERP-0272) | implemented (finance lists still to wire) |
+| Table pagination | swept lists use `PaginationControls` with `meta={data.pagination}`; page resets on filter change | implemented |
+| Dropdown filters | labelled single-select dropdowns with a clear option across the swept lists | implemented |
+| List state in a persisted zustand store | `lib/list-state-store.ts` exists and is wired on `/tickets`, `/projects` and the supplier-bill table; `resetAll()` on sign-out and org switch (ERP-0273). Other lists still local | in-progress |
+| Skeleton loading states | `DataTable loading` / `PageSkeleton` / `SectionSkeleton`; no page-level "Loading…" text left | implemented |
+| Pagination on `@ims-erp/ui` primitives | `PaginationControls` rebuilt on `PaginationLink`/`Previous`/`Next`/`Ellipsis` + `TPaginationMeta` (ERP-0267) | implemented |
+| `TPagination*` contract in list helpers | all 48 helpers across 33 `lib/*-api.ts` files return `TPaginationResult<T>`; 283 call sites updated (ERP-0267) | implemented |
+| Shared `Stepper` in `@ims-erp/ui` and `StepTracker` for multi-step dialogs | no stepper in `packages/ui`; customer, warehouse and product create dialogs are single forms | not started |
+| Item pickers list catalog items by kind | one product picker over every kind | not started |
+| Import template button with a leading icon | text-only template button in `components/import-dialog.tsx` | not started |
+| List state in one persisted store | `lib/list-state-store.ts` + `useListState`; tickets, projects and supplier bills migrated; `resetAll()` on sign-out and org switch (ERP-0273) | in-progress |
 
 ## Address forms
 
-Backend: [BE-3](backend-adjustment.md#be-3-location-address-service) (address
-create/update), [BE-8](backend-adjustment.md#be-8-map-reverse-lookup-and-geocoding)
+Backend: [BE-2-1](backend-adjustment.md#be-2-1-location-address-service) (address
+create/update), [BE-2-2](backend-adjustment.md#be-2-2-map-reverse-lookup-and-geocoding)
 (centroids, reverse lookup, geocoding); data in
-[DB-2](database-adjustment.md#db-2-polymorphic-locationaddresses) and
-[DB-7](database-adjustment.md#db-7-region-centroids-for-the-map).
+[DB-2-1](database-adjustment.md#db-2-1-polymorphic-locationaddresses) and
+[DB-2-2](database-adjustment.md#db-2-2-region-centroids-for-the-map).
 
 Adjustment:
 
@@ -490,7 +640,7 @@ What should you do:
   `components/inventory/warehouse-form.tsx` and `warehouses/$warehouseId.tsx`,
   `components/settings/company-profile-form.tsx`, the employee address
   (`lib/hr-records-api.ts` callers), `components/form/claim-personal-fields.tsx`,
-  and project sites ([WA-4](#wa-4-project-detail)).
+  and project sites ([WA-3-1](#wa-3-1-project-detail)).
 - **Tags and default.** Replace the `kind` select with a tag picker over the
   canonical tag list and the primary toggle with a "Set as default" row
   action (`setDefault`). Lists show the `default` badge and tags.
@@ -504,7 +654,7 @@ What should you do:
 What shouln't you do:
 
 - Do not call Nominatim or any geocoder from the browser; use the backend
-  proxy ([BE-8](backend-adjustment.md#be-8-map-reverse-lookup-and-geocoding)).
+  proxy ([BE-2-2](backend-adjustment.md#be-2-2-map-reverse-lookup-and-geocoding)).
 - Do not geocode on every keystroke.
 - Do not take the region from Nominatim names; the combobox is filled from the
   internal `/locations/*` chain only.
@@ -518,7 +668,7 @@ What shouln't you do:
 What is possible blocker:
 
 - **Centroids first.** The combobox → map direction needs
-  [DB-7](database-adjustment.md#db-7-region-centroids-for-the-map) data;
+  [DB-2-2](database-adjustment.md#db-2-2-region-centroids-for-the-map) data;
   until it lands the map can only follow the pin and geocoding.
 - **OSM public tile policy.** The public tile server asks for a valid
   referrer, visible attribution and no heavy or bulk use; an ERP with many
@@ -530,7 +680,7 @@ What is possible blocker:
 - **Bundle and SSR.** Leaflet touches `window`; lazy-load the picker and keep
   it out of server rendering (the portal renders it as a client-only island).
 - **Same vertical.** The form change lands with the backend response change in
-  [BE-3](backend-adjustment.md#be-3-location-address-service).
+  [BE-2-1](backend-adjustment.md#be-2-1-location-address-service).
 
 **Status check (working progress)** — update as work lands:
 
@@ -544,6 +694,10 @@ What is possible blocker:
 
 ## Page UI and Feature Adjustment
 
+**Grouped by module.** Pages are grouped by the backend module that owns
+their data: a group is `WA-<n> <Module>`, a page is `WA-<n>-<m> <Page>`.
+Pages with no module go in `WA-1 General`.
+
 **One code per page.** Each WA code covers exactly one page (route); a
 dialog belongs to the page that opens it. Nav entries, route moves and route
 deletions stay in [Side Nav](#side-nav), never in a WA code.
@@ -554,12 +708,16 @@ Every item in this section must follow the cross-cutting
 [Side Nav](#side-nav) changes. Do not land a page item that leaves links, nav
 entries or table patterns inconsistent with those two sections.
 
-### WA-1 Dashboard
+### WA-1 General
+
+Pages that no single backend module owns.
+
+#### WA-1-1 Dashboard
 
 Route: /
 
-Backend: [BE-4](backend-adjustment.md#be-4-dashboard-active-project-summary),
-on [DB-3](database-adjustment.md#db-3-project-cover-image).
+Backend: [BE-3-1](backend-adjustment.md#be-3-1-dashboard-active-project-summary),
+on [DB-3-1](database-adjustment.md#db-3-1-project-cover-image).
 
 Adjustment:
 
@@ -580,7 +738,7 @@ What should you do:
   bundles.
 - **Project carousel.** Replace `ProjectsWidget` with a carousel over
   `GET /projects/active-summary?page&limit`
-  ([BE-4](backend-adjustment.md#be-4-dashboard-active-project-summary)) and
+  ([BE-3-1](backend-adjustment.md#be-3-1-dashboard-active-project-summary)) and
   remove the old project-stats card. Each card shows cover image (placeholder
   when null), code, title, customer, primary address, progress, stage, deal,
   budget and cost; render prev/next and link each card to
@@ -589,7 +747,7 @@ What should you do:
 - **Masked figures.** Hide budget or cost when the API returns `null`; never
   gate on the client alone. Format money with `formatIdr`.
 - **Project image control.** Add the cover upload/delete control on project
-  detail, shown with `project:update`, calling the BE-4 upload endpoint.
+  detail, shown with `project:update`, calling the BE-3-1 upload endpoint.
 - **Quick links.** Move the block to the top of the dashboard, full width,
   before the finance/operations sections, with icon + label stacked
   vertically. Use these targets and create permissions:
@@ -624,8 +782,8 @@ What shouln't you do:
 What is possible blocker:
 
 - **Backend first.** The carousel needs the summary endpoint and the masking
-  rules from [BE-4](backend-adjustment.md#be-4-dashboard-active-project-summary);
-  the cover image needs [DB-3](database-adjustment.md#db-3-project-cover-image).
+  rules from [BE-3-1](backend-adjustment.md#be-3-1-dashboard-active-project-summary);
+  the cover image needs [DB-3-1](database-adjustment.md#db-3-1-project-cover-image).
   Until the image slice lands the carousel ships with placeholders only.
 - **Quick-link deep links.** Every create target now needs a validated
   `create` search param plus dialog open state (quotes, invoices, projects,
@@ -645,13 +803,17 @@ What is possible blocker:
 | Quick links on top with icons | block sits at the bottom, 6 text links gated by read permissions | not started |
 | `?create=1` deep links | quotes, invoices, projects, tickets, employees, accounts and cash-bank do not read a `create` param | not started |
 
-### WA-2 CRM Leads
+### WA-2 Customer
+
+Customer module pages (`/crm/*`). Leads are stored by the project module but sit in CRM next to customers.
+
+#### WA-2-1 CRM Leads
 
 Route: /crm/leads
 
-Backend: [BE-5](backend-adjustment.md#be-5-crm-leads), on
-[DB-1](database-adjustment.md#db-1-remove-duplicate-whatsapp-columns) and
-[DB-4](database-adjustment.md#db-4-customer-first-leads).
+Backend: [BE-3-2](backend-adjustment.md#be-3-2-crm-leads), on
+[DB-1-1](database-adjustment.md#db-1-1-remove-duplicate-whatsapp-columns) and
+[DB-3-2](database-adjustment.md#db-3-2-customer-first-leads).
 
 Adjustment:
 
@@ -672,7 +834,7 @@ What should you do:
 
 - **Lead dialog.** Remove the identity inputs (name, company, email, phone,
   WhatsApp) and the personal/company tabs; those fields move into the customer
-  dialog ([WA-3 CRM Customers](#wa-3-crm-customers)). Use a 2-column grid
+  dialog ([WA-2-2 CRM Customers](#wa-2-2-crm-customers)). Use a 2-column grid
   (`sm:grid-cols-2`, one column below `sm`). Sections: customer, needs, items.
 - **Customer combobox.** An async combobox over existing customers plus a
   "New customer" action that opens the unified customer dialog, including one
@@ -683,7 +845,7 @@ What should you do:
   add/remove rows.
 - **Create request.** Send `customerId`, `needs`, `source`, `estimatedValue`,
   `nextFollowUpAt` (when used), assignment and `items` in one request
-  ([BE-5](backend-adjustment.md#be-5-crm-leads)); show per-item server errors
+  ([BE-3-2](backend-adjustment.md#be-3-2-crm-leads)); show per-item server errors
   inside the dialog.
 - **List and detail.** Show the customer name/company and item summary from
   the batch-resolved API fields; search by customer name/email.
@@ -712,9 +874,9 @@ What shouln't you do:
 
 What is possible blocker:
 
-- **Backend first.** The dialog cannot submit until BE-5 accepts `customerId`
+- **Backend first.** The dialog cannot submit until BE-3-2 accepts `customerId`
   and `items`, and the customer combobox needs the unified customer create
-  from [BE-6](backend-adjustment.md#be-6-crm-customers).
+  from [BE-4-1](backend-adjustment.md#be-4-1-crm-customers).
 - **Search semantics.** Search by customer name/email runs through a
   customer-ID resolution step on the backend; empty pages are possible if the
   backend pagination is not composed carefully.
@@ -725,19 +887,20 @@ What is possible blocker:
 
 | Item | Current state | Status |
 | --- | --- | --- |
-| Customer combobox in lead dialog | dialog edits inline lead fields, no customer selection | not started |
-| 2-column lead dialog | two `sm:grid-cols-3` grids | not started |
-| Item line editor | no item lines | not started |
-| Remove lead phone and WhatsApp fields | form still has phone and WhatsApp fields | not started |
-| Import UI + template download | no import action | not started |
-| Conversion from existing customer | `ConvertLeadDialog` creates the customer | not started |
+| Customer combobox in lead dialog | customer combobox + quick customer dialog implemented | implemented, UAT pending |
+| 2-column lead dialog | `sm:grid-cols-2`, customer/needs/items | implemented, UAT pending |
+| Item line editor | product/component/material search, quantity, optional price, add/remove | implemented, UAT pending |
+| Remove lead phone and WhatsApp fields | identity fields dropped from schema, contract, form and locales | implemented, UAT pending |
+| Import UI + template download | import dialog + `GET /projects/leads/import/template` + `POST /projects/leads/import` | implemented, UAT pending |
+| Conversion from existing customer | `ConvertLeadDialog` confirms only; conversion creates no customer | implemented, UAT pending |
+| List conventions (All User Interface) | `useListState('crm.leads')` for page/limit/sort/search/filters, one Filters popover (status, source, assignee, follow-up due), `DataTable` with an `Actions` column of icon buttons + tooltips, `PaginationControls` from server meta | implemented, UAT pending |
 
-### WA-3 CRM Customers
+#### WA-2-2 CRM Customers
 
 Route: /crm/customers
 
-Backend: [BE-6](backend-adjustment.md#be-6-crm-customers), on
-[DB-5](database-adjustment.md#db-5-customer-company-image).
+Backend: [BE-4-1](backend-adjustment.md#be-4-1-crm-customers), on
+[DB-4-1](database-adjustment.md#db-4-1-customer-company-image).
 
 Adjustment:
 
@@ -765,8 +928,8 @@ Adjustment:
 What should you do:
 
 - **Filter.** Replace the `Tab` state with a single-select `kind` dropdown
-  (`All`, `Personal`, `Company`), URL-backed, mapped to the unified list's
-  `kind` param ([BE-6](backend-adjustment.md#be-6-crm-customers)). Keep status
+  (`All`, `Personal`, `Company`), held in the list state, mapped to the unified list's
+  `kind` param ([BE-4-1](backend-adjustment.md#be-4-1-crm-customers)). Keep status
   and type filters as dropdowns; reset `page` on every filter change. Remove
   the People/Company tab buttons.
 - **Table columns.** In `apps/web-admin/src/routes/_authed/crm/customers/index.tsx`
@@ -782,10 +945,9 @@ What should you do:
   style `10.x/initials/svg`, seed = company or person name). Do not point the
   browser at the internal `http://dicebear:3000` host.
 - **One create dialog with a progress tracker.** Merge `CustomerFormDialog`
-  and `CompanyFormDialog` into one dialog. Render a two-step tracker at the top
-  using `@ims-erp/ui/components/progress` (`Progress`, `ProgressTrack`,
-  `ProgressIndicator`, `ProgressValue`) plus two step labels/numbers; no new
-  stepper dependency. Step 1 is customer data (identity, contact, one primary
+  and `CompanyFormDialog` into one dialog. Render the shared `StepTracker`
+  ([All User Interface](#all-user-interface), **Multi-step dialogs**) at the
+  top with two steps. Step 1 is customer data (identity, contact, one primary
   personal address, notes). Step 2 is customer company data (optional; legal
   name, type, NPWP/tax ID, email, phone, website, one primary company address).
   Buttons: `Next` on step 1 (validates the personal fields first), `Back` and
@@ -838,13 +1000,11 @@ What shouln't you do:
 What is possible blocker:
 
 - **Backend first.** The unified table needs the UNION endpoint, the image
-  needs [DB-5](database-adjustment.md#db-5-customer-company-image), and the
+  needs [DB-4-1](database-adjustment.md#db-4-1-customer-company-image), and the
   single dialog needs the atomic create and invitation from
-  [BE-6](backend-adjustment.md#be-6-crm-customers).
-- **No dedicated stepper.** The UI package has `Progress`, not a step/stepper
-  component. Build the two-step tracker from `Progress` plus local step state,
-  or add one shared `Stepper` to `packages/ui` if more wizards are coming. The
-  `Progress` bar alone does not show step labels, so add those explicitly.
+  [BE-4-1](backend-adjustment.md#be-4-1-crm-customers).
+- **Stepper first.** The dialog needs the shared `Stepper` / `StepTracker`
+  from [All User Interface](#all-user-interface) (**Multi-step dialogs**).
 - **Step animation without a motion library.** Animate opacity/translate on the
   step content, keep the dialog height stable or transition it deliberately,
   and respect `prefers-reduced-motion`.
@@ -878,17 +1038,22 @@ What is possible blocker:
 | Animated step content | no step transition or reduced-motion handling | not started |
 | Invitation-sent confirmation | create shows the credentials dialog | not started |
 
-### WA-4 Project detail
+### WA-3 Project
+
+Project module pages (`/projects/*`).
+
+#### WA-3-1 Project detail
 
 Route: /projects/$projectId (the project form dialog is shared with the
 create button on /projects)
 
-Backend: [BE-7](backend-adjustment.md#be-7-project-sites-and-site-attendance)
-on [DB-6](database-adjustment.md#db-6-project-sites-and-attendance-radius)
+Backend: [BE-3-3](backend-adjustment.md#be-3-3-project-sites-and-site-attendance)
+on [DB-3-3](database-adjustment.md#db-3-3-project-sites-and-attendance-radius)
 (sites, radius);
-[BE-14](backend-adjustment.md#be-14-licence-contracts-belong-to-a-project)
-on [DB-11](database-adjustment.md#db-11-licence-contract-project-link)
-(licences); [BE-15](backend-adjustment.md#be-15-task-module) (tasks). The
+[BE-3-4](backend-adjustment.md#be-3-4-licence-contracts-belong-to-a-project)
+on [DB-3-4](database-adjustment.md#db-3-4-licence-contract-project-link)
+(licences); [BE-3-5](backend-adjustment.md#be-3-5-installation-period-from-the-project)
+(installation period); [BE-7-1](backend-adjustment.md#be-7-1-task-module) (tasks). The
 address and map follow [Address forms](#address-forms).
 
 Adjustment:
@@ -942,12 +1107,20 @@ What should you do:
   a create button that opens the contract dialog with the project, its
   customer and its sales order pre-filled.
 - **Tasks card.** Point `components/projects/project-tasks-card.tsx` at
-  `lib/task-api.ts` (`/tasks?projectId=`, see [WA-10](#wa-10-hr-tasks));
+  `lib/task-api.ts` (`/tasks?projectId=`, see [WA-6-1](#wa-6-1-hr-tasks));
   the assignee picker lists employees with a login and sends
   `assigneeEmployeeId`; delete `addTask`, `updateTask`, the task status and
   `removeTask` helpers in `lib/project-api.ts`.
 - Labels (radius, units, sites, approximate region, warranty, licences,
   errors) in both `en` and `id`; remove `projects:field.site`.
+
+- **Installation period** on the project info card and in the project edit
+  dialog: a datetime range field (start and end,
+  `installationStartedAt` / `installationFinishedAt`, end not before start),
+  filled automatically when the project enters and leaves the
+  `installation` stage and editable with `project.update`; a hint says it is
+  copied to the delivered product serials
+  ([BE-3-5](backend-adjustment.md#be-3-5-installation-period-from-the-project)).
 
 What shouln't you do:
 
@@ -972,7 +1145,7 @@ What is possible blocker:
   indoors can exceed it; the radius hint should say to raise it for sites
   where check-ins keep failing.
 - **Licences need the project link.** The Licences card waits for
-  [BE-14](backend-adjustment.md#be-14-licence-contracts-belong-to-a-project);
+  [BE-3-4](backend-adjustment.md#be-3-4-licence-contracts-belong-to-a-project);
   without `project_id` the project cannot list its contracts.
 - **Assignee picker.** The tasks card picks users today; it must list
   employees with a login and send the employee id.
@@ -988,13 +1161,18 @@ What is possible blocker:
 | Warranty card | warranty certificate page only, cross-project list at `/warranties` | not started |
 | Licences card | contracts under `/subscription` | not started |
 | Tasks card on `/tasks?projectId=` | `/projects/:id/tasks*` | not started |
+| Installation period (start-end datetime) on the project (auto, editable) | not present | not started |
 
-### WA-5 API keys
+### WA-4 Automation
+
+Integration pages backed by the automation module (`/integrations/*`, [ADR-0034](../../architecture/decisions/ADR-0034-open-api-mcp-and-webhooks.md)).
+
+#### WA-4-1 API keys
 
 Route: /integrations/api-keys
 
-Backend: [BE-11](backend-adjustment.md#be-11-personal-api-keys), on
-[DB-10](database-adjustment.md#db-10-personal-api-keys-audit-and-mcp-settings);
+Backend: [BE-5-3](backend-adjustment.md#be-5-3-personal-api-keys), on
+[DB-5-3](database-adjustment.md#db-5-3-personal-api-keys-audit-and-mcp-settings);
 decision [ADR-0034](../../architecture/decisions/ADR-0034-open-api-mcp-and-webhooks.md).
 
 Adjustment:
@@ -1046,11 +1224,11 @@ What is possible blocker:
 | Create personal key dialog (scope, context, Never/date expiry) | none | not started |
 | Show-once key dialog | licence keys only | not started |
 
-### WA-6 API docs
+#### WA-4-2 API docs
 
 Route: /integrations/api-docs
 
-Backend: [BE-12](backend-adjustment.md#be-12-exposed-endpoints-and-mcp-server).
+Backend: [BE-5-4](backend-adjustment.md#be-5-4-exposed-endpoints-and-mcp-server).
 
 Adjustment:
 
@@ -1062,8 +1240,8 @@ What should you do:
 - Read `/integrations/api-docs/openapi.json` and render it grouped by module:
   method, path, required permission, description, request/response examples.
 - An "Authentication" card (Bearer personal key, link to
-  [WA-5](#wa-5-api-keys)) and a "Webhooks" card (payload envelope, signature
-  check, dedupe on `X-Webhook-Id`, link to [WA-8](#wa-8-webhooks)).
+  [WA-4-1](#wa-4-1-api-keys)) and a "Webhooks" card (payload envelope, signature
+  check, dedupe on `X-Webhook-Id`, link to [WA-4-4](#wa-4-4-webhooks)).
 - Use an embedded OpenAPI viewer only if it can be fed the filtered document;
   otherwise a plain list with collapsible operations.
 - Labels in `en` and `id`.
@@ -1083,11 +1261,11 @@ What is possible blocker:
 | --- | --- | --- |
 | API Docs page (exposed endpoints only) | none | not started |
 
-### WA-7 MCP
+#### WA-4-3 MCP
 
 Route: /integrations/mcp
 
-Backend: [BE-12](backend-adjustment.md#be-12-exposed-endpoints-and-mcp-server).
+Backend: [BE-5-4](backend-adjustment.md#be-5-4-exposed-endpoints-and-mcp-server).
 
 Adjustment:
 
@@ -1105,13 +1283,13 @@ What should you do:
 
 What shouln't you do:
 
-- Do not show or create keys on this page; link to [WA-5](#wa-5-api-keys).
+- Do not show or create keys on this page; link to [WA-4-1](#wa-4-1-api-keys).
 - Do not link to the full `/docs`.
 
 What is possible blocker:
 
 - **Tool list source.** The table lists the exposed operations from
-  [BE-12](backend-adjustment.md#be-12-exposed-endpoints-and-mcp-server); a
+  [BE-5-4](backend-adjustment.md#be-5-4-exposed-endpoints-and-mcp-server); a
   new exposed route shows up disabled until switched on.
 
 **Status check (working progress)** — update as work lands:
@@ -1120,12 +1298,12 @@ What is possible blocker:
 | --- | --- | --- |
 | MCP settings page | none | not started |
 
-### WA-8 Webhooks
+#### WA-4-4 Webhooks
 
 Route: /integrations/webhooks
 
-Backend: [BE-10](backend-adjustment.md#be-10-event-feed-and-webhooks),
-[BE-13](backend-adjustment.md#be-13-erp-notifications-without-n8n).
+Backend: [BE-5-2](backend-adjustment.md#be-5-2-event-feed-and-webhooks),
+[BE-6-1](backend-adjustment.md#be-6-1-erp-notifications-without-n8n).
 
 Adjustment:
 
@@ -1166,31 +1344,215 @@ What is possible blocker:
 | Deliveries card with resend | outbox retry | not started |
 | Customer email switches | none | not started |
 
-### WA-9 Product detail
+### WA-5 Product
+
+Product module pages (`/products/*`).
+
+#### WA-5-1 Products
+
+Route: /products
+
+Backend: [BE-9-1](backend-adjustment.md#be-9-1-catalogs-and-serials-per-kind) (one
+catalog per kind; products and components have serials, materials have
+quantities). Create uses `POST /products`, the photo upload and
+`PUT /products/:id/components`.
+
+Adjustment:
+
+- **The list holds the product catalog only.** `/products` shows catalog
+  items (for example "Parking gate type A"), never one card per serial. The
+  serials of a product are reached from its detail ([WA-5-2](#wa-5-2-product-detail)).
+- **Import dialog:** the "Download the template" button gets a leading icon
+  ([All User Interface](#all-user-interface), **Import dialogs**).
+- **Create dialog** is a 3-step progress tracker:
+  1. identity, photo and specification of the product;
+  2. price and stock; no "active" checkbox. A product has no quantity and
+     no storage warehouse (owner decision 2026-12-05: products are stored
+     only through their serials); an optional serial number, with the
+     warehouse of that first serial;
+  3. components and materials.
+
+What should you do:
+
+- **Step tracker.** Render the shared `StepTracker`
+  ([All User Interface](#all-user-interface), **Multi-step dialogs**) at the
+  top of `CreateItemDialog` in `components/inventory/item-kind-list.tsx`,
+  with the labels `product:form.step.identity` ("Identity" / "Identitas"),
+  `product:form.step.pricingStock` ("Price & stock" / "Harga & stok") and
+  `product:form.step.composition` ("Components & materials" / "Komponen &
+  material").
+- **Step 1, identity, photo and specification:** code, SKU, name, category,
+  brand, description, the photo (`ImageGalleryField`, today's media section)
+  and the specification. No kind field: the page decides the catalog.
+  `Next` validates name and SKU (today's submit rule) and stays on step 1
+  when they are invalid.
+- **Step 2, price and stock:** selling and purchase price, unit, warranty
+  months, barcode, an optional **serial number** and, with it, a
+  **warehouse** combobox for that serial. There is no switch, no "serialized" or "quantity-tracked"
+  checkbox and no stock quantity field:
+  - **serial number empty: the product only.** No stock; purchase orders
+    order the product and each serial received on the goods receipt becomes
+    a product serial. The warehouse combobox is hidden. Hint: "A product
+    has no stock until serials are received or added";
+  - **serial number filled: the product plus its first serial.** In the same
+    request, its first serial `in_stock` (stock 1; 0 when sold, 1 again on a
+    return). The warehouse combobox appears and is **required** (the serial
+    is placed there), with an optional bin. Hint: "Creates the product and its first
+    serial";
+  - the hint and the combobox follow the serial field as it is typed or
+    cleared; the change animates like the step content and respects
+    `prefers-reduced-motion`.
+- **Warehouse combobox** (shown only with a serial number): every live
+  warehouse, searchable, no "All warehouses" option; sends `warehouseId`.
+  Remove the "active" checkbox from the create dialog: a new item is always
+  active (`isActive` omitted; the backend default is `true`).
+- **Step 3, components and materials:** the `ProductCompositionEditor`
+  (today's composition section) lists components and materials from their
+  catalogs with quantities (`itemType` + `itemId`); one component can be in
+  the composition of several products (compatible parts).
+- **Save once on the last step.** `Create` sends `POST /products` (with
+  the optional `serialNumber`, `warehouseId` and `binId`), then the photo
+  upload and the composition save as today; a failed photo or composition
+  save keeps the new product and reports the error, as today.
+- **Split the form, not the edit page.** Move the field groups of
+  `components/inventory/item-form.tsx` into `ItemIdentityFields`,
+  `ItemPricingStockFields` and `ItemCompositionFields` over one form state
+  held by the dialog, so every step keeps its values on `Back`. The edit
+  pages keep one page and their "active" switch.
+- **List.** `ItemKindList` for products reads `GET /products`
+  ([BE-9-1](backend-adjustment.md#be-9-1-catalogs-and-serials-per-kind)); each
+  card shows the product and its number of serials in stock. Search, filters
+  and pagination apply to the catalog.
+- **Shared by the catalog pages.** `/inventory/components`
+  ([WA-8-1](#wa-8-1-components)) and `/inventory/materials`
+  ([WA-8-4](#wa-8-4-materials)) render the same `ItemKindList` and dialog
+  against their own endpoints, with two steps; only the material dialog has
+  a storage warehouse ([WA-8-4](#wa-8-4-materials)).
+- Add the step labels, the warehouse combobox label, the hints and helper
+  text in both `en` and `id`; delete the
+  section-title keys the tracker replaces if nothing else uses them.
+
+What shouln't you do:
+
+- Do not create the product on step 1 or 2; save once.
+- Do not list serials on `/products` or add a serial filter there.
+- Do not show the "active" checkbox in the create dialog or create an
+  inactive item; do not remove it from the edit pages.
+- Do not add a storage warehouse to a product.
+- Do not show a quantity input for a product.
+- Do not let `Create` pass with a serial number and no warehouse.
+- Do not change the import endpoints' purpose; only their columns change
+  ([BE-9-1](backend-adjustment.md#be-9-1-catalogs-and-serials-per-kind)).
+
+What is possible blocker:
+
+- **Backend first.** The dialog needs the catalog routes of
+  [BE-9-1](backend-adjustment.md#be-9-1-catalogs-and-serials-per-kind).
+- **Untracked items.** Today the dialog can create an item with no stock
+  kept; every catalog now has stock by its kind. Untracked items are not
+  needed. Accepted (owner decision 2026-12-05).
+- **Composition save is a second call.** As today, the composition is saved
+  after the product exists; a failure leaves the product without its
+  composition. Accepted (unchanged behaviour).
+
+**Status check (working progress)** — update as work lands:
+
+| Item | Current state | Status |
+| --- | --- | --- |
+| `/products` lists the product catalog, with serials in stock | one card per product row of any kind | not started |
+| Template button with a leading icon | text-only "Download the template" button | not started |
+| Three-step create dialog | one scrolling form with six sections | not started |
+| No "active" checkbox on create | create dialog shows the "active" checkbox | not started |
+| Serial number only, no quantity or tracking checkboxes | two checkboxes; serial number in identity, min stock always shown | not started |
+| Product only, or product plus first serial (serial + warehouse) | serial optional; serialized item starts with no serial row | not started |
+
+#### WA-5-2 Product detail
 
 Route: /products/$productId
 
-Backend: [BE-9](backend-adjustment.md#be-9-remove-the-whatsapp-and-n8n-integrations)
-(the Website Catalog page goes; `/product-listings` stays).
+Backend: [BE-5-1](backend-adjustment.md#be-5-1-remove-the-whatsapp-and-n8n-integrations)
+(the Website Catalog page goes; `/product-listings` stays),
+[BE-9-1](backend-adjustment.md#be-9-1-catalogs-and-serials-per-kind) (catalog
+and serials), [BE-10-1](backend-adjustment.md#be-10-1-install-and-remove-component-serials)
+(installed components), [BE-3-5](backend-adjustment.md#be-3-5-installation-period-from-the-project)
+(installation period).
 
 Adjustment:
 
 - The website listing fields move from the deleted Website Catalog page
   ([Side Nav](#side-nav)) into the product detail as a **Website** tab.
+- The product detail lists its serials in a **Serial numbers** section; a
+  serial has no page of its own. Its components and materials open in a
+  dialog (owner decision 2026-12-05).
 
 What should you do:
 
-- **Website tab:** slug, published, listing specs, price mode, price caption,
-  out-of-stock mode, lead-time label, applications, using the existing
-  `/product-listings` endpoints; guarded by the same permission the catalog
-  page used.
-- Labels in `en` and `id` (reuse the catalog page keys that still apply,
-  delete the rest).
+- **Product page** (shared `components/inventory/item-detail-page.tsx`, also
+  used by [WA-8-2](#wa-8-2-component-detail)): identity, prices and
+  composition (no storage warehouse: each serial has its own).
+- **Serial numbers section** (`Card` with title and description), a
+  `DataTable` from `GET /products/:id/serials` with backend sorting,
+  pagination, search by serial number and dropdown filters (status,
+  warehouse). Columns:
+  - **Serial number**;
+  - **Status**: the stored serial status
+    ([BE-9-1](backend-adjustment.md#be-9-1-catalogs-and-serials-per-kind):
+    `in_stock`, `sold`, `issued`, `lost`, `damaged`, `returned`,
+    `applied_warranty`) as a translated badge;
+  - **Customer**: the customer the serial was sold to, linking to the
+    customer detail; empty while in stock;
+  - **Procurement date**: `acquiredOn` (the goods receipt date);
+  - **Warranty**: the **supplier** warranty end (`supplierWarrantyExpiresOn`),
+    with an "Expired" badge when past;
+  - **Installation**: the period start - end (date and time, Asia/Jakarta;
+    one date when start and end fall on the same day), copied from the
+    serial's project
+    ([BE-3-5](backend-adjustment.md#be-3-5-installation-period-from-the-project));
+    empty for a sale without a project until entered;
+  - **Actions** (icon buttons with tooltip): **Detail** opens the serial
+    dialog; **Edit** opens a small dialog for bin, notes and the
+    installation period as a datetime range (with `product.update`; values
+    edited here are kept when the project period changes).
+  The section header has an "Add serial" action (`Plus` icon) opening a
+  small dialog (serial number, warehouse, bin, supplier warranty end) that
+  calls `POST /products/:id/serials`; it replaces today's "register serial"
+  form and the provisional-serial replacement in `UnitsPanel`.
+- **Serial dialog** (from Detail): serial number and status in the title,
+  then two lists:
+  - **Components**: the component serials installed in it now (component,
+    serial number, installed at, installed by), with a "Show history" toggle
+    for removed ones (removed at, reason), from
+    `GET /products/:id/serials/:serialId/installed-components`. With
+    `product.update` the list also offers **Install** (`Plus` icon: pick a
+    component, the product's composition first, then "Show other
+    components"; a component outside the composition shows the warning "Not
+    in this product's composition" and needs a confirm click, which sends
+    `acknowledgeIncompatible: true`,
+    [BE-10-1](backend-adjustment.md#be-10-1-install-and-remove-component-serials);
+    such installs carry an "Out of composition" badge) and **Remove** per row
+    (reason replaced, repair, damaged or other; the warehouse and bin the
+    part goes back to, picked by the technician, hidden for damaged; notes);
+  - **Materials**: the materials of the product's composition with their
+    quantities, read-only (materials are not recorded per serial).
+- **Deep link.** `?serial=<serialNumber>` on the product detail filters the
+  table to that serial and opens its dialog; movements and goods receipts
+  link here ([WA-8-11](#wa-8-11-stock-movements),
+  [WA-9-2](#wa-9-2-goods-receipt-detail)).
+- **Website tab**: slug, published, listing specs, price mode, price
+  caption, out-of-stock mode, lead-time label, applications, using the
+  existing `/product-listings` endpoints; guarded by the same permission the
+  catalog page used.
+- Labels (columns, statuses, dialog titles) in `en` and `id`; reuse the
+  catalog page keys that still apply and delete the rest.
 
 What shouln't you do:
 
+- Do not add a route per serial (`/products/$productId/serials/$serialId`).
 - Do not drop the listing columns; the website still reads them.
 - Do not add a second listing editor elsewhere.
+- Do not show a quantity for a product or a serial.
+- Do not show the customer warranty in the Warranty column; it is the
+  supplier warranty.
 
 What is possible blocker:
 
@@ -1202,12 +1564,60 @@ What is possible blocker:
 | Item | Current state | Status |
 | --- | --- | --- |
 | Website tab in the product detail | separate `/integrations/website-catalog` page | not started |
+| Serial numbers section (serial, status, customer, procurement date, supplier warranty, installation period, actions) and Add serial | serial list with register/replace provisional serial | not started |
+| Serial dialog with components (install, remove, history) and materials | not present | not started |
+| `?serial=` deep link | not present | not started |
 
-### WA-10 HR tasks
+#### WA-5-3 Product edit
+
+Route: /products/$productId/edit
+
+Backend: [BE-9-1](backend-adjustment.md#be-9-1-catalogs-and-serials-per-kind);
+[BE-9-2](backend-adjustment.md#be-9-2-material-storage-warehouse) for the
+material edit page only.
+
+Adjustment:
+
+- The edit page edits the catalog item only; serials are edited from the
+  Serial numbers section of the detail ([WA-5-2](#wa-5-2-product-detail)).
+
+What should you do:
+
+- In `components/inventory/item-edit-page.tsx` (shared by the three catalog
+  edit routes), reuse `ItemIdentityFields` and `ItemPricingStockFields` from
+  [WA-5-1](#wa-5-1-products) on one page (no step tracker) and keep the
+  "active" switch.
+- Remove the "serialized" and "quantity-tracked" checkboxes and the serial
+  number field: the catalog decides the tracking, and serial numbers live on
+  serials (added from the detail's "Add serial" or a goods receipt).
+- **Storage warehouse** on materials only ([WA-8-6](#wa-8-6-material-edit));
+  a product or component has none, its serials carry their warehouse.
+- **Composition** on products only.
+
+What shouln't you do:
+
+- Do not edit a serial number from the catalog edit page.
+- Do not show a storage warehouse field on the product edit page.
+
+What is possible blocker:
+
+- None beyond [BE-9-1](backend-adjustment.md#be-9-1-catalogs-and-serials-per-kind).
+
+**Status check (working progress)** — update as work lands:
+
+| Item | Current state | Status |
+| --- | --- | --- |
+| No tracking checkboxes and no serial field | serialized/quantity checkboxes, editable serial | not started |
+
+### WA-6 Task
+
+Task module pages ([ADR-0035](../../architecture/decisions/ADR-0035-task-module.md)).
+
+#### WA-6-1 HR tasks
 
 Route: /hr/tasks
 
-Backend: [BE-15](backend-adjustment.md#be-15-task-module); decision
+Backend: [BE-7-1](backend-adjustment.md#be-7-1-task-module); decision
 [ADR-0035](../../architecture/decisions/ADR-0035-task-module.md).
 
 Adjustment:
@@ -1219,7 +1629,7 @@ What should you do:
 
 - Add `lib/task-api.ts` with the list (`TPaginationResult<T>`), create,
   update, status, assign and remove helpers for `/tasks` (also used by the
-  tasks card in [WA-4](#wa-4-project-detail)).
+  tasks card in [WA-3-1](#wa-3-1-project-detail)).
 - Point the page at `/tasks` (no `projectId` filter shows every task the
   caller may see) and delete the HR task helpers.
 - Map the unified fields: the assignee picker sends `assigneeEmployeeId`,
@@ -1244,41 +1654,263 @@ What is possible blocker:
 | --- | --- | --- |
 | HR tasks page on `/tasks` | `/human-resources/employee-tasks` | not started |
 
-### WA-11 Warehouse detail
+### WA-7 Warehouse
 
-Route: /warehouses/$warehouseId
+Warehouse module pages (`/warehouses/*`).
 
-Backend: none; `GET /stock/valuation` already filters by `warehouseId`.
+#### WA-7-1 Warehouses
+
+Route: /warehouses
+
+Backend: none for the steps themselves; `POST /warehouses` already takes
+`address` (with `villageId`, `latitude`, `longitude`) in the same
+transaction. The map's lookups need
+[BE-2-2](backend-adjustment.md#be-2-2-map-reverse-lookup-and-geocoding), and the
+address shape follows [Address forms](#address-forms) and
+[BE-2-1](backend-adjustment.md#be-2-1-location-address-service).
 
 Adjustment:
 
-- The inventory value of a warehouse is shown in that warehouse's detail; the
-  cross-warehouse Inventory Value page goes ([Side Nav](#side-nav)).
+- The create warehouse dialog is a 2-step progress tracker:
+  1. **Warehouse data**;
+  2. **Warehouse address**, with the location combobox and the map picker.
 
 What should you do:
 
-- Add a **Value** tab to `routes/_authed/warehouses/$warehouseId.tsx`, shown
-  only when the user holds both `stock.read` and `product.read_cost` (same
-  rule as the old leaf).
-- The tab: a total card (`grandTotal`) and the valuation `DataTable`
-  (product, SKU, bin, quantity on hand, average cost, total value) with
-  search and backend pagination, reading
-  `stockValuationQueryOptions({ warehouseId })` from
-  `lib/stock-valuation-api.ts` (`GET /stock/valuation?warehouseId=`).
-- Move the table out of the deleted `routes/_authed/inventory/stock/value.tsx`
-  into `components/inventory/warehouse-value-tab.tsx`; drop the warehouse
-  filter, the warehouse column and the per-warehouse cards, which only made
-  sense on the cross-warehouse page. Delete the unused `inventory:value.*`
-  keys (`warehouse`, `link`, ...) in both `en` and `id`.
+- **Step tracker.** Render the shared step tracker
+  ([All User Interface](#all-user-interface), **Multi-step dialogs**) at the
+  top of `components/inventory/create-warehouse-dialog.tsx` with the labels
+  `warehouse:warehouseForm.stepData` ("Warehouse data" / "Data gudang") and
+  `warehouse:warehouseForm.stepAddress` ("Warehouse address" / "Alamat
+  gudang").
+- **Step 1, Warehouse data:** photo (`ImageGalleryField`), code, name and
+  the "default warehouse" switch, from today's first `FormSection` in
+  `components/inventory/warehouse-form.tsx`. `Next` validates code and name
+  and stays on step 1 when they are invalid.
+- **No "active" switch on create.** A new warehouse is always active: the
+  dialog drops the switch and omits `isActive` from the payload, so the
+  backend default (`isActive: true` in
+  `app/warehouse/contracts/warehouse.contract.ts`) applies. Deactivating
+  stays in the edit dialog ([WA-7-2](#wa-7-2-warehouse-detail)).
+- **Step 2, Warehouse address:** address label, street, RT, RW, postal code,
+  then `AddressLocationPicker` (location combobox + Leaflet map) from
+  [Address forms](#address-forms) in place of today's bare
+  `LocationCascade`. The picker's `{ addressLine, villageId, latitude,
+  longitude }` fill the `address` of the create payload, so the warehouse
+  point is set on the map instead of typed by hand. Buttons: `Back` and
+  `Create`.
+- **One create call.** `Create` on step 2 sends one `POST /warehouses` with
+  the step 1 fields and `address`; the photo upload, the success toast and
+  the navigation to `/warehouses/$warehouseId` stay as today.
+- **Split the form into field groups.** Move the two field groups of
+  `WarehouseForm` into `WarehouseDataFields` and `WarehouseAddressFields`
+  that read one form state held by the dialog, so both steps stay mounted
+  (or keep their values) and `Back` loses nothing. The edit dialog of
+  [WA-7-2](#wa-7-2-warehouse-detail) reuses the same two groups without the
+  step tracker; `WarehouseForm` then goes.
+- **Edit row action.** The Edit row action of the warehouse list opens
+  `WarehouseEditDialog` from [WA-7-2](#wa-7-2-warehouse-detail) on this page
+  instead of navigating to the deleted edit route.
+- Add the step labels in both `en` and `id` bundles and delete the section
+  title keys that the tracker replaces, if nothing else uses them.
 
 What shouln't you do:
 
-- Do not show the Value tab (or any cost figure) to a warehouse person in
-  charge who lacks `product.read_cost`.
-- Do not change `GET /stock/valuation`.
+- Do not create the warehouse on step 1 and add the address in a second
+  call; one `POST /warehouses` creates both.
+- Do not make the address step required to save: the address stays optional
+  as today (no street means no address), and the map point stays optional
+  ([Address forms](#address-forms)).
+- Do not use tabs for the steps or build a warehouse-only stepper or map.
+- Do not change who may create a warehouse (application admins, enforced by
+  the backend).
+- Do not show an "active" switch in the create dialog or create an inactive
+  warehouse; do not remove the switch from the edit dialog.
 
 What is possible blocker:
 
+- **Map first.** Step 2 needs the shared `AddressLocationPicker`; until it
+  lands, step 2 can ship with the existing `LocationCascade` and the map is
+  added when [Address forms](#address-forms) is done.
+- **Combobox → map.** Flying to the chosen region needs centroids
+  ([DB-2-2](database-adjustment.md#db-2-2-region-centroids-for-the-map)).
+- **Shared field groups.** The two field groups serve the create dialog and
+  the edit dialog of [WA-7-2](#wa-7-2-warehouse-detail), which saves through
+  one `PUT /warehouses/:id`
+  ([BE-8-1](backend-adjustment.md#be-8-1-warehouse-update-in-one-put)); create
+  keeps `POST /warehouses`.
+
+**Status check (working progress)** — update as work lands:
+
+| Item | Current state | Status |
+| --- | --- | --- |
+| Two-step create dialog | one scrolling form with a data section and an address section | not started |
+| Edit row action opens the edit dialog | row action navigates to `/warehouses/$warehouseId/edit` | not started |
+| No "active" switch on create | create dialog shows the "active" switch and sends `isActive` | not started |
+| Address step with location combobox and map | `LocationCascade` only; no map, no lat/long sent on create | not started |
+
+#### WA-7-2 Warehouse detail
+
+Route: /warehouses/$warehouseId
+
+Backend: [BE-8-1](backend-adjustment.md#be-8-1-warehouse-update-in-one-put)
+(one `PUT /warehouses/:id` for data and address),
+[BE-8-2](backend-adjustment.md#be-8-2-warehouse-goods-value-per-item) (value
+per item), [BE-8-3](backend-adjustment.md#be-8-3-remove-warehouse-organization-links)
+(organization links removed). The page also reads `GET /warehouses/:id`,
+`GET /stock/valuation?warehouseId=`, the storage routes and the warehouse
+manager routes. The address shape and the
+map follow [Address forms](#address-forms)
+([BE-2-1](backend-adjustment.md#be-2-1-location-address-service),
+[BE-2-2](backend-adjustment.md#be-2-2-map-reverse-lookup-and-geocoding)).
+
+Adjustment:
+
+- **Edit in a dialog** like the create dialog of
+  [WA-7-1](#wa-7-1-warehouses), with no step tracker; the
+  `/warehouses/$warehouseId/edit` page goes ([Side Nav](#side-nav)).
+- **Inventory value of this warehouse** is shown here: the warehouse total
+  in the first section and the value of each item on its card, with no
+  Value tab; the cross-warehouse Inventory Value page goes
+  ([Side Nav](#side-nav)).
+- **Complete address with a map.**
+- **Sections**, some with a section title and description, some without.
+- **Tabs** are full width with an icon; the Persons in charge tab leaves
+  the tabs, and the Organizations tab goes with the warehouse organization
+  links (single organization).
+- **Products, components and materials** render as cards like `/products`,
+  keeping pagination, filters and search.
+- **Person in charge** becomes its own section with a table like
+  `/hr/employees`.
+- Section order, top to bottom:
+  1. warehouse goods and warehouse goods value (no section title);
+  2. warehouse address (no section title; the title sits inside the card);
+  3. warehouse goods and storage (section title);
+  4. person in charge (section title).
+
+What should you do:
+
+- **Header.** Keep the name, code and badges (global/organization, default,
+  inactive). The Edit button gets a `Pencil` icon and opens
+  `WarehouseEditDialog`; delete the `useMatches` / `Outlet` child-route
+  switch in `routes/_authed/warehouses/$warehouseId.tsx`.
+- **Edit dialog.** `components/inventory/warehouse-edit-dialog.tsx` reuses
+  `WarehouseDataFields` and `WarehouseAddressFields` from
+  [WA-7-1](#wa-7-1-warehouses) in one scrolling dialog (`ScrollDialogContent`,
+  `sm:max-w-2xl`), with no step tracker:
+  - the data part: photo, name, "default warehouse" and "active" switches
+    (code is read-only: the backend rejects it on update);
+  - the address part: label, street, RT, RW, postal code and
+    `AddressLocationPicker`, prefilled from `warehouse.address`;
+  - `Save` sends one `PUT /warehouses/:id` with the data and the address
+    (`address: null` when the street is cleared,
+    [BE-8-1](backend-adjustment.md#be-8-1-warehouse-update-in-one-put)); then
+    the photo upload, the `warehouse:warehouseForm.updated` toast and the
+    invalidation of `['warehouses']`, `['image-gallery']` and
+    `warehouseQueryOptions` run as in today's edit page. A failed save
+    keeps the dialog open with the server error.
+- **Section 1, goods and goods value** (no section title): one grid of stat
+  `Card`s:
+  - counts from `GET /warehouses/:id`: products, components, materials,
+    equipments, storages (as today);
+  - **goods value**: the warehouse's `totalValue` and `balances` from
+    `warehouses[0]` of
+    `stockValuationQueryOptions({ warehouseId, page: 1, limit: 1 })`, money
+    through `formatIdr`. Shown only with `stock.read` and
+    `product.read_cost`; without them the card is not rendered (no empty
+    or zero card).
+- **Section 2, warehouse address** (no section title): one `Card` whose
+  `CardHeader` holds the title `warehouse:warehouseForm.address` and an
+  edit icon action (`Pencil`, `Tooltip`) that opens the edit dialog.
+  `CardContent`:
+  - the complete address: label, street, RT/RW, village, district, regency,
+    province and postal code; the region names come from
+    `villageChainQueryOptions(address.villageId)` in `lib/location-api.ts`;
+  - a read-only map of the point (the read-only mode of the shared map from
+    [Address forms](#address-forms)) when `latitude`/`longitude` are set,
+    otherwise a small `Empty` ("no map point yet") with the edit action;
+  - no address at all: today's `EmptyState` (`MapPin`) with an "Add
+    address" action that opens the edit dialog.
+- **Section 3, goods and storage** (section title + description, for
+  example "Warehouse goods and storage" / "Barang dan penyimpanan gudang"):
+  `Tabs` with `TabsList className='w-full'` and each `TabsTrigger` growing
+  to fill it, each with a leading lucide icon:
+  - **Products** (`Package`), **Components** (`Cpu`), **Materials**
+    (`Layers`): app admins only, as today. Each tab renders the `/products`
+    card grid (`components/inventory/item-kind-list.tsx`: cover, name, SKU,
+    category, card actions) scoped with `warehouseId`. Each card adds the
+    item's data in this warehouse: `quantityOnHand` and, for users with
+    `product.read_cost`, `averageCost` and `totalValue` through
+    `formatIdr`
+    ([BE-8-2](backend-adjustment.md#be-8-2-warehouse-goods-value-per-item)). Keep search, the
+    `ItemFiltersPopover` filters with their reset, and `PaginationControls`
+    from `meta`; the list state follows
+    [All User Interface](#all-user-interface) under the keys
+    `'warehouse.<kind>'`. Give `ItemKindList` a `warehouseId` prop instead
+    of building a second card grid, and retire the table in
+    `components/inventory/warehouse-item-table.tsx`.
+  - **Storage** (`Archive`): today's storage `DataTable` and storage dialog;
+    the Add storage button gets a `Plus` icon.
+  - No Value tab: the per-item value lives on the cards and the warehouse
+    total in section 1.
+  - Remove the Organizations tab, its trigger and
+    `components/inventory/warehouse-organizations-tab.tsx`
+    ([BE-8-3](backend-adjustment.md#be-8-3-remove-warehouse-organization-links)).
+- **Section 4, person in charge** (section title + description, app admins
+  only, as today's tab): one `Card` with the managers table in the
+  `/hr/employees` style (`components/hr/employee-list.tsx`):
+  - columns: person (avatar, name, email and login handle in one cell),
+    assigned at, and an Actions column with the unassign icon button
+    (`Tooltip`, destructive tint, confirm);
+  - `CardHeader` action: Assign button with a `Plus` icon that opens
+    today's candidate search;
+  - `Empty` with an icon when nobody is assigned.
+  Move it out of `components/inventory/warehouse-managers-tab.tsx` into
+  `components/inventory/warehouse-managers-section.tsx`.
+- **Section headings.** Render sections 3 and 4 with one shared
+  `components/page-section.tsx` (`title`, `description`, `children`: an
+  `h2` plus a muted line above the content, no extra card or margin
+  wrapper), so every detail page can use the same heading.
+- **Loading.** Replace today's page skeleton with one shaped like the four
+  sections (stat cards, address card with a map block, tab bar with cards,
+  table rows).
+- **Locale keys.** Add the section titles and descriptions, the tab labels,
+  the goods value labels and the "no map point" text in both `en` and `id`.
+  Delete the keys that only served the removed tabs and page
+  (`warehouse:warehouses.organizationsTab`, `managersTab`, the
+  organization link labels, and the `inventory:value.*` keys of the deleted
+  page), after checking nothing else uses them.
+
+What shouln't you do:
+
+- Do not keep the edit route, a redirect to it, or a second edit form.
+- Do not add a step tracker to the edit dialog.
+- Do not show the goods value card, the per-item value or any cost figure to
+  a person in charge who lacks `product.read_cost`.
+- Do not add a Value tab or a separate valuation table.
+- Do not show the products, components, materials or person in charge parts
+  to a person in charge who is not an app admin (today's rule, enforced by
+  the backend too).
+- Do not build a second card grid for warehouse goods, or load every item of
+  the warehouse into the browser.
+- Do not compute item values in the browser; read them from
+  `GET /products?warehouseId=`.
+- Do not change `GET /stock/valuation` or the warehouse manager routes.
+- Do not wrap a section in an extra margin container or add a section title
+  to sections 1 and 2.
+
+What is possible blocker:
+
+- **Map first.** The read-only map and the picker in the edit dialog need
+  the shared map from [Address forms](#address-forms); until it lands the
+  address card shows the text only.
+- **Backend first.** The edit dialog needs
+  [BE-8-1](backend-adjustment.md#be-8-1-warehouse-update-in-one-put) and the
+  card value needs
+  [BE-8-2](backend-adjustment.md#be-8-2-warehouse-goods-value-per-item); until
+  then the cards show the quantity only.
+- **Managers list.** `GET /warehouses/:id/managers` is not paginated; the
+  table stays client-side (a short list) unless the backend paginates it.
 - **Company-wide inventory total.** No screen shows the total across all
   warehouses any more; the inventory account balance in Finance reports is
   the remaining company figure. Accepted.
@@ -1287,4 +1919,551 @@ What is possible blocker:
 
 | Item | Current state | Status |
 | --- | --- | --- |
-| Value tab in the warehouse detail | cross-warehouse `/inventory/stock/value` page | not started |
+| Edit dialog without step tracker | `/warehouses/$warehouseId/edit` page; address not editable there | not started |
+| Section 1: goods counts and goods value | five count cards, no value | not started |
+| Section 2: complete address card with map | street, RT/RW and postal code only; no region names, no map | not started |
+| Section 3: full-width tabs with icons | text-only tabs sized to content | not started |
+| Goods as `/products` cards with search, filters, pagination | `WarehouseItemTable` tables with search only | not started |
+| Value per item on each card | quantity only; value on the cross-warehouse `/inventory/stock/value` page | not started |
+| Organizations tab removed | Organizations tab for app admins | not started |
+| Section 4: person in charge table | Persons in charge tab | not started |
+
+### WA-8 Inventory
+
+Inventory module pages (`/inventory/*`).
+
+#### WA-8-1 Components
+
+Route: /inventory/components
+
+Backend: [BE-9-1](backend-adjustment.md#be-9-1-catalogs-and-serials-per-kind)
+(`/inventory/components`).
+
+Adjustment:
+
+- Components (vehicle loop detector, Raspberry Pi controller, ...) are their
+  own catalog; each real component is a **component serial**, never a
+  quantity.
+- **The list holds the component catalog only**, like `/products`
+  ([WA-5-1](#wa-5-1-products)); the serials are reached from the detail
+  ([WA-8-2](#wa-8-2-component-detail)).
+
+What should you do:
+
+- **Create dialog.** The same dialog as [WA-5-1](#wa-5-1-products) against
+  `POST /inventory/components`: two steps (identity, photo and
+  specification; price and stock), no composition step. Step 2 shows the
+  optional serial number with the same rule: empty creates the component
+  only, filled creates the component **and its first serial** (warehouse of
+  that serial required). A component has no storage warehouse.
+- **List.** Cards show the component catalog, each with its number of
+  serials in stock, from `GET /inventory/components`. Search, filters and
+  pagination apply to the catalog.
+- **Import.** The opening import for components takes one row per serial
+  (component SKU, serial number, warehouse, bin). Update the template text
+  and hint keys in `en` and `id`.
+
+What shouln't you do:
+
+- Do not offer a quantity field for a component, in the dialog, the list or
+  the import.
+- Do not list serials on `/inventory/components`.
+
+What is possible blocker:
+
+- **Backend first.** The component routes and the per-serial import need
+  [BE-9-1](backend-adjustment.md#be-9-1-catalogs-and-serials-per-kind).
+
+**Status check (working progress)** — update as work lands:
+
+| Item | Current state | Status |
+| --- | --- | --- |
+| Component dialog: component only, or plus first serial | serialized/quantity checkboxes | not started |
+| Component catalog list from `/inventory/components`, with serials in stock | `/products?productKind=component` | not started |
+| Per-serial opening import | quantity-based import | not started |
+
+#### WA-8-2 Component detail
+
+Route: /inventory/components/$componentId
+
+Backend: [BE-9-1](backend-adjustment.md#be-9-1-catalogs-and-serials-per-kind),
+[BE-10-1](backend-adjustment.md#be-10-1-install-and-remove-component-serials).
+
+Adjustment:
+
+- A component shows its serials in a **Serial numbers** section, like the
+  product detail ([WA-5-2](#wa-5-2-product-detail)), and the products it
+  fits; a component serial has no page of its own.
+
+What should you do:
+
+- Use the shared `components/inventory/item-detail-page.tsx` of
+  [WA-5-2](#wa-5-2-product-detail) against `/inventory/components/:id` and
+  `/inventory/components/:id/serials`, without the composition card and the
+  Website tab.
+- **Serial numbers section**: the same table as
+  [WA-5-2](#wa-5-2-product-detail), with **Installed in** (product name and
+  serial number of the product serial it sits in now, linking to that
+  product's detail with `?serial=`) instead of Customer, and **Installed
+  date** = the date of the current install. An installed serial shows the
+  status "Installed". **Detail** opens a dialog with the install history
+  (product serial, installed at, removed at, reason), read from the product
+  module's contract
+  ([BE-10-1](backend-adjustment.md#be-10-1-install-and-remove-component-serials));
+  **Edit** changes bin and notes. "Add serial" calls
+  `POST /inventory/components/:id/serials`.
+- **Used in** card: the products whose composition lists the component
+  (compatible gates), each linking to its detail, from
+  `GET /products?containsItem=component:<id>`
+  ([BE-9-1](backend-adjustment.md#be-9-1-catalogs-and-serials-per-kind)).
+- `?serial=<serialNumber>` filters the table to that serial and opens its
+  dialog.
+- Rename the route parameter from `$productId` to `$componentId` (routes,
+  crumbs, `routeTree.gen.ts`).
+
+What shouln't you do:
+
+- Do not add a route per component serial.
+- Do not let a component serial be added to a composition; compositions name
+  catalog items.
+- Do not install or remove from the component detail; that happens in the
+  product serial dialog ([WA-5-2](#wa-5-2-product-detail)).
+
+What is possible blocker:
+
+- **Backend first.** "Installed in" and the install history need
+  [BE-10-1](backend-adjustment.md#be-10-1-install-and-remove-component-serials).
+
+**Status check (working progress)** — update as work lands:
+
+| Item | Current state | Status |
+| --- | --- | --- |
+| Serial numbers section with Installed in, install history dialog and Add serial | one detail with a serial list | not started |
+| Used in card | not present | not started |
+| `?serial=` deep link | not present | not started |
+
+#### WA-8-3 Component edit
+
+Route: /inventory/components/$componentId/edit
+
+Backend: as [WA-5-3](#wa-5-3-product-edit), against
+`PATCH /inventory/components/:id`.
+
+Adjustment and what should you do:
+
+- The shared edit page of [WA-5-3](#wa-5-3-product-edit) for a component:
+  no storage warehouse, no serial number, no composition.
+
+What shouln't you do:
+
+- Do not show a quantity or minimum stock field for a component.
+
+What is possible blocker:
+
+- None beyond [WA-5-3](#wa-5-3-product-edit).
+
+**Status check (working progress)** — update as work lands:
+
+| Item | Current state | Status |
+| --- | --- | --- |
+| Component edit follows WA-5-3 | serialized/quantity checkboxes | not started |
+
+#### WA-8-4 Materials
+
+Route: /inventory/materials
+
+Backend: [BE-9-2](backend-adjustment.md#be-9-2-material-storage-warehouse),
+[BE-9-1](backend-adjustment.md#be-9-1-catalogs-and-serials-per-kind)
+(`/inventory/materials`).
+
+Adjustment:
+
+- Materials (UTP cable, RJ45, ...) are their own catalog, tracked by
+  quantity only, with no serial number.
+
+What should you do:
+
+- **Create dialog.** The same dialog as [WA-5-1](#wa-5-1-products) against
+  `POST /inventory/materials`: two steps; step 2 shows the minimum stock,
+  an optional opening quantity and the storage warehouse ("All warehouses"
+  default; a warehouse is required when an opening quantity is entered) and
+  never a serial number.
+- **List.** Cards from `GET /inventory/materials`; each shows the quantity
+  on hand and its unit label.
+- **Import.** The opening import stays quantity-based (SKU, warehouse, bin,
+  quantity).
+
+What shouln't you do:
+
+- Do not show a serial number field or a serials panel for a material.
+
+What is possible blocker:
+
+- None beyond the shared dialog of [WA-5-1](#wa-5-1-products).
+
+**Status check (working progress)** — update as work lands:
+
+| Item | Current state | Status |
+| --- | --- | --- |
+| Material dialog and list from `/inventory/materials`, quantity only | `/products?productKind=material` with checkboxes | not started |
+
+#### WA-8-5 Material detail
+
+Route: /inventory/materials/$materialId
+
+Backend: [BE-9-1](backend-adjustment.md#be-9-1-catalogs-and-serials-per-kind)
+(`/inventory/materials/:id` and the "Used in" filter).
+
+Adjustment:
+
+- A material detail shows quantities only and the products that use it.
+
+What should you do:
+
+- Read `/inventory/materials/:id`; remove the serials panel and every serial
+  number field; show the quantity on hand per warehouse and the minimum
+  stock.
+- **Used in** card: the products whose composition lists the material, with
+  the quantity per product, from `GET /products?containsItem=material:<id>`.
+- Rename the route parameter from `$productId` to `$materialId` (routes,
+  crumbs, `routeTree.gen.ts`).
+
+What shouln't you do:
+
+- Do not register serial numbers on a material.
+
+What is possible blocker:
+
+- None.
+
+**Status check (working progress)** — update as work lands:
+
+| Item | Current state | Status |
+| --- | --- | --- |
+| Quantity-only material detail | shared detail with a serial panel when serialized | not started |
+| Used in card | not present | not started |
+
+#### WA-8-6 Material edit
+
+Route: /inventory/materials/$materialId/edit
+
+Backend: as [WA-5-3](#wa-5-3-product-edit), against
+`PATCH /inventory/materials/:id`.
+
+Adjustment and what should you do:
+
+- The shared edit page of [WA-5-3](#wa-5-3-product-edit) for a material:
+  minimum stock and storage warehouse (editable; a change is rejected while
+  stock sits in another warehouse,
+  [BE-9-2](backend-adjustment.md#be-9-2-material-storage-warehouse); show
+  that error next to the field), no serial number, no composition.
+
+What shouln't you do:
+
+- Do not show a serial number field for a material.
+
+What is possible blocker:
+
+- None beyond [WA-5-3](#wa-5-3-product-edit).
+
+**Status check (working progress)** — update as work lands:
+
+| Item | Current state | Status |
+| --- | --- | --- |
+| Material edit follows WA-5-3 | serialized/quantity checkboxes | not started |
+
+#### WA-8-7 Stock
+
+Route: /inventory/stock
+
+Backend: [BE-9-1](backend-adjustment.md#be-9-1-catalogs-and-serials-per-kind)
+(serial counts per catalog item).
+
+Adjustment:
+
+- Materials show quantities; products and components show the catalog item
+  with the number of serials in stock, never a quantity.
+
+What should you do:
+
+- `components/inventory/stock-list.tsx`: a **material** row stays a balance
+  (warehouse, bin, on hand, reserved, damaged, available). A **product or
+  component** row is one catalog item per warehouse with "serials in stock"
+  instead of on hand / reserved / available, and a row action that opens the
+  item's serials (its detail, filtered by warehouse).
+- Add a kind dropdown filter (All / Product / Component / Material) to the
+  list state.
+- The "inventory value" button goes ([Side Nav](#side-nav)).
+
+What shouln't you do:
+
+- Do not show a quantity column for a serial, or a row per serial in this
+  list.
+
+What is possible blocker:
+
+- **Stock response shape.** The stock endpoint returns balances; the product
+  and component rows need the serial counts of
+  [BE-9-1](backend-adjustment.md#be-9-1-catalogs-and-serials-per-kind).
+
+**Status check (working progress)** — update as work lands:
+
+| Item | Current state | Status |
+| --- | --- | --- |
+| Serial counts for products and components; material balances | balances for every item | not started |
+| Kind filter | not present | not started |
+
+#### WA-8-8 Stock receive
+
+Route: /inventory/stock/receive
+
+Backend: [BE-9-1](backend-adjustment.md#be-9-1-catalogs-and-serials-per-kind).
+
+Adjustment:
+
+- Receiving adds quantity to materials; for products and components it only
+  brings back serials that left (issued), never creates new ones.
+
+What should you do:
+
+- In `components/inventory/stock-movement-form.tsx` (receive mode): a
+  material takes a quantity. For a product or component, pick the catalog
+  item, then its serials with status `issued`; remove the free-text serial
+  lines, because a new serial comes only from a goods receipt or the
+  detail's "Add serial".
+- Empty state when the item has no issued serials.
+
+What shouln't you do:
+
+- Do not type new serial numbers here, and do not receive a quantity for a
+  product or component.
+
+What is possible blocker:
+
+- None beyond [BE-9-1](backend-adjustment.md#be-9-1-catalogs-and-serials-per-kind).
+
+**Status check (working progress)** — update as work lands:
+
+| Item | Current state | Status |
+| --- | --- | --- |
+| Serials picked from issued serials; no new serials | serial lines typed for serialized items | not started |
+
+#### WA-8-9 Stock issue
+
+Route: /inventory/stock/issue
+
+Backend: [BE-9-1](backend-adjustment.md#be-9-1-catalogs-and-serials-per-kind).
+
+Adjustment:
+
+- Issuing takes a quantity of a material, or specific serials of a product
+  or component.
+
+What should you do:
+
+- In `stock-movement-form.tsx` (issue mode): a material takes a quantity.
+  For a product or component, pick the catalog item, then one or more of its
+  serials `in_stock` in the chosen warehouse (by serial number); each issued
+  serial goes to stock 0.
+
+What shouln't you do:
+
+- Do not issue a quantity of a product or component.
+
+What is possible blocker:
+
+- None beyond [BE-9-1](backend-adjustment.md#be-9-1-catalogs-and-serials-per-kind).
+
+**Status check (working progress)** — update as work lands:
+
+| Item | Current state | Status |
+| --- | --- | --- |
+| Serials picked by catalog item and serial number | serial pool per product | not started |
+
+#### WA-8-10 Stock adjust
+
+Route: /inventory/stock/adjust
+
+Backend: [BE-9-1](backend-adjustment.md#be-9-1-catalogs-and-serials-per-kind).
+
+Adjustment:
+
+- An adjustment changes the quantity of a material; for a serial it only
+  marks it lost or damaged, or brings a lost serial back.
+
+What should you do:
+
+- In `components/inventory/adjustment-form.tsx`: a material line keeps
+  increase/decrease with a quantity. A product or component line picks the
+  catalog item, then a serial: **decrease** marks an in-stock serial lost or
+  damaged (stock 0); **increase** is offered only for a lost serial (back to
+  in stock, stock 1) and never creates a serial.
+
+What shouln't you do:
+
+- Do not offer a quantity, or an increase that would create a serial, for a
+  product or component.
+
+What is possible blocker:
+
+- None. A found serial returns through an adjustment increase (`lost` ->
+  `in_stock`, owner decision 2026-12-05,
+  [BE-9-1](backend-adjustment.md#be-9-1-catalogs-and-serials-per-kind)).
+
+**Status check (working progress)** — update as work lands:
+
+| Item | Current state | Status |
+| --- | --- | --- |
+| Serial lines: lost/damaged or found, never a new serial | quantity lines for every item | not started |
+
+#### WA-8-11 Stock movements
+
+Route: /inventory/stock/movements
+
+Backend: [BE-9-1](backend-adjustment.md#be-9-1-catalogs-and-serials-per-kind)
+(`itemType`, `itemId` and serial ids on movement rows).
+
+Adjustment:
+
+- Movements of serials show the catalog item and the serial number.
+
+What should you do:
+
+- `components/inventory/movement-list.tsx`: the item cell of a serial
+  movement shows the catalog name and the serial number (linking to the
+  catalog item detail with `?serial=`); the quantity of a serial movement is always 1. Filtering by a
+  catalog item includes its serials' movements; the item filter groups
+  products, components and materials.
+
+What shouln't you do:
+
+- Do not show a serial movement as a bare quantity without its serial.
+
+What is possible blocker:
+
+- None.
+
+**Status check (working progress)** — update as work lands:
+
+| Item | Current state | Status |
+| --- | --- | --- |
+| Catalog item and serial on serial movements | item name and quantity | not started |
+
+### WA-9 Procurement
+
+Procurement module pages (`/procurement/*`).
+
+#### WA-9-1 Goods receipts
+
+Route: /procurement/receipts
+
+Backend: [BE-9-1](backend-adjustment.md#be-9-1-catalogs-and-serials-per-kind)
+(the receipt creates one serial per serial number). This page sits in the
+Procurement nav but is the entry point of every new serial.
+
+Adjustment:
+
+- Receiving a product or component creates one serial per serial number;
+  materials are received by quantity.
+
+What should you do:
+
+- In `components/procurement/goods-receipt-create-dialog.tsx`: a product or
+  component line keeps the required serial list (one distinct serial per
+  received unit, as today) with the hint "Each serial number becomes a
+  serial in stock", plus an optional **supplier warranty end** date for the
+  line's serials; a material line takes a quantity only.
+- After posting, the success toast says how many serials were created.
+
+What shouln't you do:
+
+- Do not accept a quantity without serials for a product or component, or
+  serials for a material.
+
+What is possible blocker:
+
+- **Cross-module transaction** in
+  [BE-9-1](backend-adjustment.md#be-9-1-catalogs-and-serials-per-kind).
+
+**Status check (working progress)** — update as work lands:
+
+| Item | Current state | Status |
+| --- | --- | --- |
+| Product and component lines create one serial per serial number | serials added to the ordered product | not started |
+
+#### WA-9-2 Goods receipt detail
+
+Route: /procurement/receipts/$receiptId
+
+Backend: [BE-9-1](backend-adjustment.md#be-9-1-catalogs-and-serials-per-kind)
+(the created serial ids on each receipt line).
+
+Adjustment:
+
+- The serial numbers of a receipt line link to the serials they created.
+
+What should you do:
+
+- The `serialNumbers` column of the receipt lines renders each serial as a
+  link to the catalog item detail with `?serial=<serialNumber>` (product or
+  component route by `itemType`).
+
+What shouln't you do:
+
+- Do not change the print page layout beyond showing the serials.
+
+What is possible blocker:
+
+- None.
+
+**Status check (working progress)** — update as work lands:
+
+| Item | Current state | Status |
+| --- | --- | --- |
+| Serials link to the item detail with `?serial=` | serials as plain text | not started |
+
+### WA-10 Sale
+
+Sale module pages (`/sales/*`).
+
+#### WA-10-1 Sales deliveries
+
+Route: /sales/deliveries
+
+Backend: [BE-9-1](backend-adjustment.md#be-9-1-catalogs-and-serials-per-kind)
+(delivery picks serials of the line's catalog item).
+
+Adjustment:
+
+- Sales lines name the product or component; the delivery picks the serials
+  (owner decision 2026-12-05).
+
+What should you do:
+
+- In `components/sales/delivery-note-create-dialog.tsx`, the `SerialPicker`
+  of a product or component line lists the **serials of the line's catalog
+  item** that are `in_stock` in the chosen warehouse (serial number, bin,
+  warranty end), and the user ticks exactly as many as the delivered
+  quantity; the line shows "n of m picked".
+- A material line keeps a quantity input.
+- Empty state when the item has no serial in stock in that warehouse, with
+  the warehouse name.
+
+What shouln't you do:
+
+- Do not offer serials of another item, or let a line be saved with fewer or
+  more serials than its delivered quantity.
+
+What is possible blocker:
+
+- **Backend first.** The serial pool per catalog item needs
+  [BE-9-1](backend-adjustment.md#be-9-1-catalogs-and-serials-per-kind).
+- **Sales returns.** The return form already picks the serials of the
+  delivered lines; it keeps working because the returned serials are the
+  same rows.
+
+**Status check (working progress)** — update as work lands:
+
+| Item | Current state | Status |
+| --- | --- | --- |
+| Delivery picks serials of the line's catalog item | picks serial units of the line's product | not started |

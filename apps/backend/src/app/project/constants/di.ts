@@ -13,6 +13,7 @@ import type { IHandoverRepository } from '../contracts/handover.repository.inter
 import type {
 	ILeadActivityRepository,
 	ILeadAttachmentRepository,
+	ILeadItemRepository,
 	ILeadRepository,
 } from '../contracts/lead.repository.interface';
 import type { ILicenseApiRepository } from '../contracts/license-api.contract';
@@ -38,6 +39,8 @@ import type { WebsiteInquiryService } from '../services/website-inquiry.service'
 /* --------------------------------- leads --------------------------------- */
 
 export const LEAD_REPOSITORY_TOKEN: InjectionToken<ILeadRepository> = Symbol('LEAD_REPOSITORY');
+export const LEAD_ITEM_REPOSITORY_TOKEN: InjectionToken<ILeadItemRepository> =
+	Symbol('LEAD_ITEM_REPOSITORY');
 export const LEAD_ACTIVITY_REPOSITORY_TOKEN: InjectionToken<ILeadActivityRepository> =
 	Symbol('LEAD_ACTIVITY_REPOSITORY');
 export const LEAD_ATTACHMENT_REPOSITORY_TOKEN: InjectionToken<ILeadAttachmentRepository> =

@@ -1,4 +1,5 @@
 import { Separator } from '@ims-erp/ui/components/separator';
+import { TooltipProvider } from '@ims-erp/ui/components/tooltip';
 import {
 	SidebarInset,
 	SidebarProvider,
@@ -17,7 +18,8 @@ export default function MainLayout({ children }: React.ComponentProps<'div'>) {
 	useRealtime();
 
 	return (
-		<SidebarProvider>
+		<TooltipProvider>
+			<SidebarProvider>
 			{/* Mirrors session.activeOrganizationId into the client store. */}
 			<OrganizationContextSync />
 			{/* Printed documents show only the page content. */}
@@ -44,7 +46,8 @@ export default function MainLayout({ children }: React.ComponentProps<'div'>) {
 					{children}
 				</main>
 			</SidebarInset>
-		</SidebarProvider>
+			</SidebarProvider>
+		</TooltipProvider>
 	);
 }
 

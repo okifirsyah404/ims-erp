@@ -2,7 +2,7 @@ import type {
 	TApiErrorMessage,
 	TApiPaginatedResponse,
 	TApiResponse,
-	TPaginationMeta,
+	TPaginationResult,
 } from '@ims-erp/common';
 import { queryOptions } from '@tanstack/react-query';
 
@@ -101,7 +101,7 @@ export type TEmployeeAccount = {
 	updatedAt: string;
 };
 
-type TPaginated<T> = { rows: T[]; pagination: TPaginationMeta };
+
 
 async function request<T>(path: string, init?: RequestInit): Promise<TApiResponse<T>> {
 	const response = await fetch(`${API_URL}${path}`, {
@@ -139,9 +139,9 @@ async function sendData<T>(
 	).data as T;
 }
 
-async function getDataPaginated<T>(path: string): Promise<TPaginated<T>> {
+async function getDataPaginated<T>(path: string): Promise<TPaginationResult<T>> {
 	const envelope = (await request<T[]>(path)) as TApiPaginatedResponse<T>;
-	return { rows: envelope.data, pagination: envelope.pagination };
+	return { meta: envelope.pagination, data: envelope.data };
 }
 
 /* ------------------------------ employees ------------------------------- */

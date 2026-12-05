@@ -32,6 +32,7 @@ import { UnitCombobox, borrowableUnitLabel } from '@/components/assets/unit-comb
 import { BorrowerCombobox } from '@/components/assets/borrower-combobox';
 import { toast } from '@/components/toast';
 import { CountryPhoneField } from '@/components/form/country-phone-field';
+import { FormDialog } from '@/components/form/form-dialog';
 
 /** One unit the user has added to the request. */
 type TUnitDraft = {
@@ -64,7 +65,7 @@ let nextKey = 1;
  * and custody under guard, so the list is a convenience rather than a second
  * source of truth.
  */
-export function BorrowingForm() {
+export function BorrowingForm({ onCreated }: { onCreated?: () => void } = {}) {
 	const { t } = useTranslation(['assets', 'common']);
 	const queryClient = useQueryClient();
 
@@ -95,6 +96,7 @@ export function BorrowingForm() {
 			toast.success(t('assets:borrowingForm.created'));
 			setUnits([]);
 			setNotes('');
+			onCreated?.();
 		},
 		onError: (error) => toast.error(error.message),
 	});
@@ -408,5 +410,26 @@ export function BorrowingForm() {
 				</CardFooter>
 			</Card>
 		</form>
+	);
+}
+
+/** Create-borrowing dialog; the list/detail page mounts it while open. */
+export function BorrowingCreateDialog({
+	open,
+	onOpenChange,
+}: {
+	open: boolean;
+	onOpenChange: (open: boolean) => void;
+}) {
+	const { t } = useTranslation(['assets', 'common']);
+	return (
+		<FormDialog
+			open={open}
+			onOpenChange={onOpenChange}
+			title={t('assets:borrowingForm.new')}
+			description={t('assets:borrowingForm.newDescription')}
+		>
+			<BorrowingForm onCreated={() => onOpenChange(false)} />
+		</FormDialog>
 	);
 }

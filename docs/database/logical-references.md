@@ -64,10 +64,10 @@ Table customer.customers {
 
 | Metric | Value |
 |---|---|
-| Logical reference columns | 246 |
+| Logical reference columns | 247 |
 | Distinct targets | 32 |
 | Cross-module `Ref:` declarations | 0 |
-| Intra-module `Ref:` declarations | 188 |
+| Intra-module `Ref:` declarations | 189 |
 
 Counts are re-derived on every run of `validate-dbml.ts`, which parses
 `docs.dbml` with `@dbml/core` and fails the run if a `Ref:` crosses a module
@@ -85,11 +85,11 @@ boundary. This document is regenerated with `gen-logical-references.ts`.
 | `human_resource.employees.id` | Human Resource | 11 |
 | `finance.journal_entries.id` | Finance | 9 |
 | `payment.payments.id` | Payment | 9 |
+| `document.documents.id` | Document | 8 |
 | `location.villages.id` | Location | 8 |
 | `warehouse.warehouse_storages.id` | Warehouse | 8 |
 | `warehouse.warehouses.id` | Warehouse | 8 |
 | `customer.companies.id` | Customer | 7 |
-| `document.documents.id` | Document | 7 |
 | `supplier.companies.id` | Supplier | 6 |
 | `sale.invoices.id` | Sale | 3 |
 | `finance.cash_bank_accounts.id` | Finance | 2 |
@@ -310,6 +310,17 @@ boundary. This document is regenerated with `gen-logical-references.ts`.
 - `investor.project_fund_settlements`  ->  `payment_id`
 - `sale.receipts`  ->  `payment_id`
 
+### `document.documents.id` - owner Document, 8 referring columns
+
+- `finance.expense_claim_items`  ->  `receipt_document_id`
+- `finance.expense_settlement_items`  ->  `receipt_document_id`
+- `inventory.items`  ->  `document_id`
+- `inventory.maintenances`  ->  `document_id`
+- `investor.fund_transactions`  ->  `proof_document_id`
+- `project.lead_attachments`  ->  `document_id`
+- `sale.contracts`  ->  `document_id`
+- `tax.corrections`  ->  `evidence_document_id`
+
 ### `location.villages.id` - owner Location, 8 referring columns
 
 - `company.addresses`  ->  `village_id`
@@ -352,16 +363,6 @@ boundary. This document is regenerated with `gen-logical-references.ts`.
 - `sale.orders`  ->  `company_id`
 - `sale.quotations`  ->  `company_id`
 - `ticket.tickets`  ->  `company_id`
-
-### `document.documents.id` - owner Document, 7 referring columns
-
-- `finance.expense_claim_items`  ->  `receipt_document_id`
-- `finance.expense_settlement_items`  ->  `receipt_document_id`
-- `inventory.items`  ->  `document_id`
-- `inventory.maintenances`  ->  `document_id`
-- `investor.fund_transactions`  ->  `proof_document_id`
-- `sale.contracts`  ->  `document_id`
-- `tax.corrections`  ->  `evidence_document_id`
 
 ### `supplier.companies.id` - owner Supplier, 6 referring columns
 

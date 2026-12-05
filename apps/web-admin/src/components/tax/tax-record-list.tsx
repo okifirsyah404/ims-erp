@@ -75,7 +75,7 @@ export function TaxRecordList() {
 		onError: (mutationError: Error) => toast.error(mutationError.message),
 	});
 
-	const typeRows = types.data?.rows;
+	const typeRows = types.data?.data;
 	const columns = useMemo<ColumnDef<DataTableFeatures, TTaxRecord, CellData>[]>(() => {
 		const nameOf = (id: string) => typeRows?.find((row) => row.id === id)?.name ?? id;
 		const base: ColumnDef<DataTableFeatures, TTaxRecord, CellData>[] = [
@@ -123,7 +123,7 @@ export function TaxRecordList() {
 			...base,
 			{
 				id: 'actions',
-				header: () => <span className='sr-only'>{t('common:action.edit')}</span>,
+				header: t('common:action.edit'),
 				meta: { align: 'right' },
 				cell: ({ row }) => (
 					<RowActions
@@ -191,7 +191,7 @@ export function TaxRecordList() {
 					) : null
 				}
 			>
-				{!isPending && (!data || data.rows.length === 0) ? (
+				{!isPending && (!data || data.data.length === 0) ? (
 					<EmptyState
 						icon={FileText}
 						title={t('tax:records.title')}
@@ -201,14 +201,13 @@ export function TaxRecordList() {
 					<>
 						<DataTable
 							columns={columns}
-							data={data?.rows ?? []}
+							data={data?.data ?? []}
 							loading={isPending}
 							getRowId={(row) => row.id}
 						/>
 						{data ? (
 							<PaginationControls
-								page={page}
-								totalPages={data.pagination.totalPages}
+								meta={data.meta}
 								onPageChange={setPage}
 							/>
 						) : null}
@@ -218,7 +217,7 @@ export function TaxRecordList() {
 
 			{creating ? (
 				<TaxRecordCreateDialog
-					types={types.data?.rows ?? []}
+					types={types.data?.data ?? []}
 					onClose={() => setCreating(false)}
 				/>
 			) : null}

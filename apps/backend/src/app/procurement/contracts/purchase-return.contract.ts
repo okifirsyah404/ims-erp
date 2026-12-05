@@ -65,12 +65,18 @@ export const purchaseReturnShipSchema = z.object({
 
 export const purchaseReturnCancelSchema = z.object({ reason: z.string().trim().min(1).max(1000).describe('Why the return is cancelled') });
 
+/** Server-side sort of the list endpoint (whitelisted columns, id tie-breaker). */
+const purchaseReturnSortSchema = z.enum(['code', 'status', 'returnDate', 'createdAt']).default('createdAt');
+const purchaseReturnOrderSchema = z.enum(['asc', 'desc']).default('desc');
+
 export const purchaseReturnListQuerySchema = z.object({
 	page: z.coerce.number().int().min(1).default(1).describe('Page number, from 1'),
 	limit: z.coerce.number().int().min(1).max(100).default(20).describe('Rows per page, 1 to 100'),
 	search: z.string().trim().max(100).optional().describe('Matches return number, reason, goods receipt number, PO number or supplier name'),
 	status: z.enum(PURCHASE_RETURN_STATUSES).optional().describe('Only returns in this status'),
 	goodsReceiptId: z.uuid().optional().describe('Only returns of this goods receipt'),
+	sort: purchaseReturnSortSchema.describe('Sort column'),
+	order: purchaseReturnOrderSchema.describe('Sort direction'),
 });
 
 /** Search box of the returnable receipts picker. */

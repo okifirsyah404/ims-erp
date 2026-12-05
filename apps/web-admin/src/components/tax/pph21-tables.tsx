@@ -1,11 +1,13 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import type { CellData, ColumnDef } from '@tanstack/react-table';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Download, Upload } from 'lucide-react';
 
 import { Button } from '@ims-erp/ui/components/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@ims-erp/ui/components/card';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@ims-erp/ui/components/table';
+import { DataTable } from '@/components/data-table/data-table';
+import type { DataTableFeatures } from '@/components/data-table/data-table-features';
 import { ErrorState } from '@/components/empty-state';
 import { PageSkeleton } from '@/components/page-skeleton';
 import { toast } from '@/components/toast';
@@ -55,6 +57,39 @@ export function Pph21Tables() {
 	if (query.isError) return <ErrorState error={query.error} bordered />;
 	const tables = query.data;
 	const categories = [...new Set(tables.ter.map((row) => row.category))];
+	const terColumns: ColumnDef<DataTableFeatures, (typeof tables.ter)[number], CellData>[] = [
+		{ id: 'from', header: t('tax:pph21.monthlyGrossFrom'), cell: ({ row }) => rupiah(row.original.lowerBound) },
+		{
+			id: 'rate',
+			header: t('tax:pph21.rate'),
+			meta: { align: 'right' },
+			cell: ({ row }) => percent(row.original.rate),
+		},
+	];
+	const ptkpColumns: ColumnDef<DataTableFeatures, (typeof tables.ptkp)[number], CellData>[] = [
+		{ id: 'status', header: t('tax:pph21.status'), meta: { cellClassName: 'font-mono' }, cell: ({ row }) => row.original.statusCode },
+		{
+			id: 'annual',
+			header: t('tax:pph21.annualPtkp'),
+			meta: { align: 'right' },
+			cell: ({ row }) => rupiah(row.original.annualAmount),
+		},
+		{
+			id: 'terCategory',
+			header: t('tax:pph21.terCategory'),
+			meta: { align: 'right' },
+			cell: ({ row }) => row.original.terCategory,
+		},
+	];
+	const bracketColumns: ColumnDef<DataTableFeatures, (typeof tables.brackets)[number], CellData>[] = [
+		{ id: 'from', header: t('tax:pph21.pkpFrom'), cell: ({ row }) => rupiah(row.original.lowerBound) },
+		{
+			id: 'rate',
+			header: t('tax:pph21.rate'),
+			meta: { align: 'right' },
+			cell: ({ row }) => percent(row.original.rate),
+		},
+	];
 
 	return (
 		<div className='flex flex-col gap-6 p-6'>
@@ -126,24 +161,11 @@ export function Pph21Tables() {
 					{categories.map((category) => (
 						<div key={category}>
 							<p className='mb-1 text-sm font-medium'>{t('tax:pph21.category', { category })}</p>
-							<Table>
-								<TableHeader>
-									<TableRow>
-										<TableHead>{t('tax:pph21.monthlyGrossFrom')}</TableHead>
-										<TableHead className='text-right'>{t('tax:pph21.rate')}</TableHead>
-									</TableRow>
-								</TableHeader>
-								<TableBody>
-									{tables.ter
-										.filter((row) => row.category === category)
-										.map((row) => (
-											<TableRow key={row.lowerBound}>
-												<TableCell>{rupiah(row.lowerBound)}</TableCell>
-												<TableCell className='text-right'>{percent(row.rate)}</TableCell>
-											</TableRow>
-										))}
-								</TableBody>
-							</Table>
+							<DataTable
+								columns={terColumns}
+								data={tables.ter.filter((row) => row.category === category)}
+								getRowId={(row) => String(row.lowerBound)}
+							/>
 						</div>
 					))}
 				</CardContent>
@@ -156,24 +178,7 @@ export function Pph21Tables() {
 						<CardDescription>{tables.ptkpEffectiveFrom ? t('tax:pph21.since', { date: tables.ptkpEffectiveFrom }) : '—'}</CardDescription>
 					</CardHeader>
 					<CardContent>
-						<Table>
-							<TableHeader>
-								<TableRow>
-									<TableHead>{t('tax:pph21.status')}</TableHead>
-									<TableHead className='text-right'>{t('tax:pph21.annualPtkp')}</TableHead>
-									<TableHead className='text-right'>{t('tax:pph21.terCategory')}</TableHead>
-								</TableRow>
-							</TableHeader>
-							<TableBody>
-								{tables.ptkp.map((row) => (
-									<TableRow key={row.statusCode}>
-										<TableCell className='font-mono'>{row.statusCode}</TableCell>
-										<TableCell className='text-right'>{rupiah(row.annualAmount)}</TableCell>
-										<TableCell className='text-right'>{row.terCategory}</TableCell>
-									</TableRow>
-								))}
-							</TableBody>
-						</Table>
+						<DataTable columns={ptkpColumns} data={tables.ptkp} getRowId={(row) => row.statusCode} />
 					</CardContent>
 				</Card>
 				<Card>
@@ -184,22 +189,7 @@ export function Pph21Tables() {
 						</CardDescription>
 					</CardHeader>
 					<CardContent>
-						<Table>
-							<TableHeader>
-								<TableRow>
-									<TableHead>{t('tax:pph21.pkpFrom')}</TableHead>
-									<TableHead className='text-right'>{t('tax:pph21.rate')}</TableHead>
-								</TableRow>
-							</TableHeader>
-							<TableBody>
-								{tables.brackets.map((row) => (
-									<TableRow key={row.lowerBound}>
-										<TableCell>{rupiah(row.lowerBound)}</TableCell>
-										<TableCell className='text-right'>{percent(row.rate)}</TableCell>
-									</TableRow>
-								))}
-							</TableBody>
-						</Table>
+						<DataTable columns={bracketColumns} data={tables.brackets} getRowId={(row) => String(row.lowerBound)} />
 					</CardContent>
 				</Card>
 			</div>

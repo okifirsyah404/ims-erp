@@ -1,6 +1,8 @@
 import { MoneyInput } from '@/components/money-input';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { createFileRoute, Link } from '@tanstack/react-router';
+import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
+import type { CellData, ColumnDef } from '@tanstack/react-table';
+import { Printer, Undo2, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -23,14 +25,6 @@ import { Field, FieldDescription, FieldGroup } from '@ims-erp/ui/components/fiel
 import { FieldLabel } from '@/components/form/field-label';
 import { Input } from '@ims-erp/ui/components/input';
 import {
-	Table,
-	TableBody,
-	TableCell,
-	TableHead,
-	TableHeader,
-	TableRow,
-} from '@ims-erp/ui/components/table';
-import {
 	Select,
 	SelectContent,
 	SelectItem,
@@ -38,6 +32,9 @@ import {
 	SelectValue,
 } from '@ims-erp/ui/components/select';
 import { Textarea } from '@ims-erp/ui/components/textarea';
+import { DataTable } from '@/components/data-table/data-table';
+import type { DataTableFeatures } from '@/components/data-table/data-table-features';
+import { RowActions } from '@/components/data-table/row-actions';
 import { EmptyState } from '@/components/empty-state';
 import { GatewayPaymentsCard } from '@/components/finance/gateway-payments-card';
 import { SendDocumentCard } from '@/components/sales/send-document-card';
@@ -52,6 +49,7 @@ import {
 	issueInvoice,
 	RECEIPT_METHODS,
 	reverseReceipt,
+	type TReceipt,
 	type TReceiptMethod,
 	voidInvoice,
 } from '@/lib/invoice-api';
@@ -78,6 +76,7 @@ function InvoiceDetailPage() {
 	const { t, i18n } = useTranslation(['finance', 'sales', 'common']);
 	const { invoiceId } = Route.useParams();
 	const queryClient = useQueryClient();
+	const navigate = useNavigate();
 	const canIssue = usePermission('invoice.issue');
 	const canVoid = usePermission('invoice.void');
 	const canReceive = usePermission('receipt.create');
@@ -134,6 +133,79 @@ function InvoiceDetailPage() {
 		setDialog(next);
 	};
 
+	const receiptColumns: ColumnDef<DataTableFeatures, TReceipt, CellData>[] = [
+		{ accessorKey: 'code', header: t('finance:receipt.code') },
+		{
+			id: 'date',
+			header: t('finance:receipt.date'),
+			cell: ({ row }) => formatBusinessDate(row.original.receivedDate, i18n.language),
+		},
+		{
+			id: 'method',
+			header: t('finance:receipt.method'),
+			cell: ({ row }) => t(`finance:method.${row.original.method}`),
+		},
+		{
+			id: 'reference',
+			header: t('finance:receipt.reference'),
+			cell: ({ row }) => row.original.reference ?? '—',
+		},
+		{
+			accessorKey: 'amount',
+			header: t('finance:receipt.amount'),
+			meta: { align: 'right' },
+			cell: ({ row }) => formatIdr(row.original.amount),
+		},
+		{
+			id: 'withholding',
+			header: t('finance:receipt.withholding'),
+			meta: { align: 'right' },
+			cell: ({ row }) =>
+				row.original.withholdingAmount > 0 ? (
+					<div className='flex flex-col items-end'>
+						<span>{formatIdr(row.original.withholdingAmount)}</span>
+						{row.original.withholdingSlipNumber && (
+							<span className='text-muted-foreground text-xs'>
+								{t('finance:receipt.slipShort', { number: row.original.withholdingSlipNumber })}
+							</span>
+						)}
+					</div>
+				) : (
+					'—'
+				),
+		},
+		{
+			id: 'actions',
+			header: t('common:action.actions'),
+			meta: { align: 'right' },
+			cell: ({ row }) => (
+				<RowActions
+					label={t('common:action.actions')}
+					actions={[
+						{
+							key: 'print',
+							label: t('common:printDoc.print'),
+							icon: Printer,
+							onSelect: () =>
+								void navigate({
+									to: '/sales/invoices/$invoiceId/receipts/$receiptId/print',
+									params: { invoiceId, receiptId: row.original.id },
+								}),
+						},
+						{
+							key: 'reverse',
+							label: t('finance:receipt.reverse'),
+							icon: Undo2,
+							destructive: true,
+							hidden: !(row.original.status === 'posted' && canReverse),
+							onSelect: () => open({ reverse: row.original.id }),
+						},
+					]}
+				/>
+			),
+		},
+	];
+
 	return (
 		<div className='flex flex-col gap-6'>
 			<Link to='/sales/invoices' className='text-sm text-muted-foreground hover:underline'>
@@ -168,6 +240,7 @@ function InvoiceDetailPage() {
 					)}
 					{payable && canReceive && (
 						<Button disabled={busy} onClick={() => open('receipt')}>
+							<Plus data-icon='inline-start' />
 							{t('finance:receipt.add')}
 						</Button>
 					)}
@@ -253,51 +326,12 @@ function InvoiceDetailPage() {
 					{data.receipts.length === 0 ? (
 						<EmptyState title={t('finance:receipt.empty')} size='sm' />
 					) : (
-						<Table>
-							<TableHeader>
-								<TableRow>
-									<TableHead>{t('finance:receipt.code')}</TableHead>
-									<TableHead>{t('finance:receipt.date')}</TableHead>
-									<TableHead>{t('finance:receipt.method')}</TableHead>
-									<TableHead>{t('finance:receipt.reference')}</TableHead>
-									<TableHead className='text-right'>{t('finance:receipt.amount')}</TableHead>
-									<TableHead className='text-right'>{t('finance:receipt.withholding')}</TableHead>
-									<TableHead />
-								</TableRow>
-							</TableHeader>
-							<TableBody>
-								{data.receipts.map((receipt) => (
-									<TableRow key={receipt.id} className={receipt.status === 'reversed' ? 'text-muted-foreground line-through' : ''}>
-										<TableCell>{receipt.code}</TableCell>
-										<TableCell>{formatBusinessDate(receipt.receivedDate, i18n.language)}</TableCell>
-										<TableCell>{t(`finance:method.${receipt.method}`)}</TableCell>
-										<TableCell>{receipt.reference ?? '—'}</TableCell>
-										<TableCell className='text-right'>{formatIdr(receipt.amount)}</TableCell>
-										<TableCell className='text-right'>
-											{receipt.withholdingAmount > 0 ? (
-												<div className='flex flex-col items-end'>
-													<span>{formatIdr(receipt.withholdingAmount)}</span>
-													{receipt.withholdingSlipNumber && (
-														<span className='text-muted-foreground text-xs'>
-															{t('finance:receipt.slipShort', { number: receipt.withholdingSlipNumber })}
-														</span>
-													)}
-												</div>
-											) : (
-												'—'
-											)}
-										</TableCell>
-										<TableCell className='text-right'>
-											{receipt.status === 'posted' && canReverse && (
-												<Button variant='ghost' size='sm' onClick={() => open({ reverse: receipt.id })}>
-													{t('finance:receipt.reverse')}
-												</Button>
-											)}
-										</TableCell>
-									</TableRow>
-								))}
-							</TableBody>
-					</Table>
+						<DataTable
+							columns={receiptColumns}
+							data={data.receipts}
+							getRowId={(receipt) => receipt.id}
+							rowClassName={(receipt) => (receipt.status === 'reversed' ? 'text-muted-foreground line-through' : undefined)}
+						/>
 					)}
 				</CardContent>
 			</Card>

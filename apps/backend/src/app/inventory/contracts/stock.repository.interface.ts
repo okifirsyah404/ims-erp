@@ -27,6 +27,10 @@ export type TStockPaginationRequest = {
 	binId?: string;
 	/** Only balances with `quantity_on_hand > 0`. */
 	inStockOnly?: boolean;
+	/** Whitelisted sort column; defaults to `createdAt`. */
+	sort?: 'quantityOnHand' | 'quantityReserved' | 'quantityAvailable' | 'quantityDamaged' | 'averageCost' | 'totalValue' | 'lastMovementAt' | 'createdAt' | 'updatedAt';
+	/** Sort direction; defaults to `desc`. */
+	order?: 'asc' | 'desc';
 };
 
 /** The key that identifies one balance row. */

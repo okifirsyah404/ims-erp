@@ -65,21 +65,20 @@ async function post(path: string, body: unknown, language = 'id'): Promise<{ sta
 
 describe('domainPlugin — validation errors (P7-6)', () => {
 	test('two wrong fields answer with two errors, each with field and key', async () => {
-		const { status, body } = await post('/leads', { name: '', source: 'whatsapp' });
+		const { status, body } = await post('/leads', { source: 'whatsapp', estimatedValue: -1 });
 		expect(status).toBe(400);
 		expect(body.errors.map(({ field, key }) => ({ field, key }))).toEqual([
-			{ field: 'name', key: 'required' },
-			{ field: 'contact', key: 'contactRequired' },
+			{ field: 'customerId', key: 'required' },
+			{ field: 'estimatedValue', key: 'notNegative' },
 		]);
 	});
 
 	test('messages come from the api bundle in the request language, never Zod English', async () => {
-		const id = await post('/leads', { name: '', source: 'whatsapp' }, 'id');
+		const id = await post('/leads', { source: 'whatsapp' }, 'id');
 		expect(id.body.message).toBe('Validasi gagal');
 		expect(id.body.errors[0]?.message).toBe('Wajib diisi.');
-		expect(id.body.errors[1]?.message).toBe('Isi minimal satu kontak: telepon, WhatsApp, atau email.');
 
-		const english = await post('/leads', { name: '', source: 'whatsapp' }, 'en');
+		const english = await post('/leads', { source: 'whatsapp' }, 'en');
 		expect(english.body.errors[0]?.message).toBe('This field is required.');
 		expect(JSON.stringify(english.body)).not.toContain('Too small');
 	});
@@ -102,9 +101,8 @@ describe('domainPlugin — validation errors (P7-6)', () => {
 
 	test('a follow-up in the past is refused on create', async () => {
 		const { body } = await post('/leads', {
-			name: 'Budi',
+			customerId: '01920000-0000-7000-8000-0000000000c1',
 			source: 'phone',
-			phone: '081234567890',
 			nextFollowUpAt: Date.now() - 24 * 60 * 60 * 1000,
 		});
 		expect(body.errors.map(({ field, key }) => ({ field, key }))).toEqual([

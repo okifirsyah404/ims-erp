@@ -171,7 +171,7 @@ function UsersPage() {
 		...organizationsQueryOptions,
 		enabled: !!organizationId,
 	});
-	const orgOptions = orgData?.rows ?? [];
+	const orgOptions = orgData?.data ?? [];
 
 	/** Invalidates every users/audit cache entry after a lifecycle action. */
 	async function refresh() {
@@ -306,8 +306,8 @@ function UsersPage() {
 		);
 	}
 
-	const rows = data?.rows ?? [];
-	const pagination = data?.pagination;
+	const rows = data?.data ?? [];
+	const pagination = data?.meta;
 
 	/** Toggles the sort column, flipping direction when already active. */
 	function toggleSort(field: TSortField) {
@@ -447,8 +447,7 @@ function UsersPage() {
 
 					{pagination && (
 						<PaginationControls
-							page={pagination.page}
-							totalPages={pagination.totalPages}
+							meta={pagination}
 							onPageChange={(page) =>
 								void navigate({
 									search: (prev) => ({ ...prev, page }),

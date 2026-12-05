@@ -8,6 +8,7 @@ import {
 } from '@drizzle/schemas/finance.schema';
 import type { TTx } from '@drizzle/types';
 import { paginationResult } from '@utils/pagination.util';
+import { orderByColumns } from '@utils/sort-order.util';
 import { and, asc, count, desc, eq, isNull, ne } from 'drizzle-orm';
 import type { BunSQLDatabase } from 'drizzle-orm/bun-sql/postgres';
 import { inject, injectable } from 'tsyringe';
@@ -30,7 +31,14 @@ export class EmployeeAdvanceRepository implements IEmployeeAdvanceRepository {
 				.select()
 				.from(employeeAdvances)
 				.where(where)
-				.orderBy(desc(employeeAdvances.createdAt))
+				.orderBy(
+					...orderByColumns(
+						{ code: employeeAdvances.code, status: employeeAdvances.status, createdAt: employeeAdvances.createdAt },
+						employeeAdvances.id,
+						query.sort,
+						query.order,
+					),
+				)
 				.limit(query.limit)
 				.offset((query.page - 1) * query.limit),
 			this.database.select({ total: count() }).from(employeeAdvances).where(where),
@@ -92,7 +100,14 @@ export class EmployeeAdvanceRepository implements IEmployeeAdvanceRepository {
 				.select()
 				.from(expenseSettlements)
 				.where(where)
-				.orderBy(desc(expenseSettlements.createdAt))
+				.orderBy(
+					...orderByColumns(
+						{ code: expenseSettlements.code, status: expenseSettlements.status, createdAt: expenseSettlements.createdAt },
+						expenseSettlements.id,
+						query.sort,
+						query.order,
+					),
+				)
 				.limit(query.limit)
 				.offset((query.page - 1) * query.limit),
 			this.database.select({ total: count() }).from(expenseSettlements).where(where),

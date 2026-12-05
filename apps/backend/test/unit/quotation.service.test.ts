@@ -357,10 +357,10 @@ describe('create', () => {
 describe('visibility (same rule as leads)', () => {
 	test("sales sees only own SPH; another salesperson's SPH is 404 for read and actions", async () => {
 		const mine = await service.create(sales, body());
-		expect((await service.list(sales2, { page: 1, limit: 20 })).data).toHaveLength(0);
+		expect((await service.list(sales2, { page: 1, limit: 20, sort: 'createdAt', order: 'desc' })).data).toHaveLength(0);
 		await expect(service.get(sales2, mine.id)).rejects.toBeInstanceOf(QuotationNotFoundError);
 		await expect(service.submit(sales2, mine.id)).rejects.toBeInstanceOf(QuotationNotFoundError);
-		expect((await service.list(manager, { page: 1, limit: 20 })).data).toHaveLength(1);
+		expect((await service.list(manager, { page: 1, limit: 20, sort: 'createdAt', order: 'desc' })).data).toHaveLength(1);
 	});
 
 	test('billing staff see won SPHs and their earlier revisions only', async () => {
@@ -433,7 +433,7 @@ describe('lost ("Batal") and revisions', () => {
 			'superseded',
 			'draft',
 		]);
-		expect((await service.list(sales, { page: 1, limit: 20 })).data.map((r) => r.id)).toEqual([r2.id]);
+		expect((await service.list(sales, { page: 1, limit: 20, sort: 'createdAt', order: 'desc' })).data.map((r) => r.id)).toEqual([r2.id]);
 	});
 
 	test('a won SPH (has its sales order) cannot be revised', async () => {

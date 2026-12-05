@@ -13,7 +13,7 @@ import type { CellData, ColumnDef } from '@tanstack/react-table';
 import { DataTable } from '@/components/data-table/data-table';
 import type { DataTableFeatures } from '@/components/data-table/data-table-features';
 import { RowActions } from '@/components/data-table/row-actions';
-import { Ban } from 'lucide-react';
+import { Ban, KeyRound, Plus } from 'lucide-react';
 import { EmptyState, ErrorState } from '@/components/empty-state';
 import { SectionSkeleton } from '@/components/page-skeleton';
 import { toast } from '@/components/toast';
@@ -63,7 +63,7 @@ function ApiKeysPage() {
 function ApplicationKeys({ application }: { application: TLicensableApplication }) {
 	const { t, i18n } = useTranslation(['licensing', 'common']);
 	const queryClient = useQueryClient();
-	const { data } = useQuery(apiKeysQueryOptions(application.id));
+	const { data, isPending, isError, error } = useQuery(apiKeysQueryOptions(application.id));
 	const [creating, setCreating] = useState(false);
 	const [name, setName] = useState('');
 	const [secret, setSecret] = useState<string | null>(null);
@@ -153,7 +153,7 @@ function ApplicationKeys({ application }: { application: TLicensableApplication 
 			},
 			{
 				id: 'actions',
-				header: () => <span className='sr-only'>{t('common:action.actions')}</span>,
+				header: () => t('common:action.actions'),
 				meta: { align: 'right' },
 				cell: ({ row }) => (
 					<RowActions
@@ -185,13 +185,20 @@ function ApplicationKeys({ application }: { application: TLicensableApplication 
 				</CardTitle>
 				<CardAction>
 					<Button size='sm' onClick={() => setCreating(true)}>
+						<Plus data-icon='inline-start' />
 						{t('licensing:apiKeys.new')}
 					</Button>
 				</CardAction>
 			</CardHeader>
 			<CardContent className='p-0'>
-				{!data || data.length === 0 ? (
-					<p className='px-6 pb-6 text-sm text-muted-foreground'>{t('licensing:apiKeys.empty')}</p>
+				{isPending ? (
+					<div className='px-6 pb-6'>
+						<SectionSkeleton lines={4} />
+					</div>
+				) : isError ? (
+					<ErrorState error={error} size='sm' />
+				) : !data || data.length === 0 ? (
+					<EmptyState icon={KeyRound} title={t('licensing:apiKeys.empty')} size='sm' />
 				) : (
 					<DataTable columns={columns} data={data} getRowId={(row) => row.id} sortable />
 				)}

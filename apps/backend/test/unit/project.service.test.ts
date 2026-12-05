@@ -71,7 +71,7 @@ function fakeRepository(): IProjectRepository {
 					(!request.involvedUserId || row.picUserId === request.involvedUserId) &&
 					(!request.customerId || row.customerId === request.customerId),
 			);
-			return { meta: { page: 1, limit: 20, total: data.length, totalPages: 1 }, data };
+			return { meta: { page: 1, limit: 20, sort: 'createdAt', order: 'desc', total: data.length, totalPages: 1 }, data };
 		},
 		async stats(request) {
 			// Same visibility rule as `paginate`: PIC or a live task. Overdue =
@@ -305,10 +305,10 @@ describe('B-35 project task notifications', () => {
 describe('projects', () => {
 	test('B-40: the list filters by customer, and the involvement rule still applies', async () => {
 		const project = await createProject();
-		expect((await service.list(pm, { page: 1, limit: 20, customerId: project.customerId! })).data.map((row) => row.id)).toEqual([project.id]);
-		expect((await service.list(pm, { page: 1, limit: 20, customerId: '0190a1b2-0000-7000-8000-0000000000ff' })).data).toEqual([]);
+		expect((await service.list(pm, { page: 1, limit: 20, sort: 'createdAt', order: 'desc', customerId: project.customerId! })).data.map((row) => row.id)).toEqual([project.id]);
+		expect((await service.list(pm, { page: 1, limit: 20, sort: 'createdAt', order: 'desc', customerId: '0190a1b2-0000-7000-8000-0000000000ff' })).data).toEqual([]);
 		// A technician who is not involved sees none of this customer's projects.
-		expect((await service.list(tech, { page: 1, limit: 20, customerId: project.customerId! })).data).toEqual([]);
+		expect((await service.list(tech, { page: 1, limit: 20, sort: 'createdAt', order: 'desc', customerId: project.customerId! })).data).toEqual([]);
 	});
 
 

@@ -93,8 +93,8 @@ function service(options: {
 				return row(data as Partial<TRow>);
 			},
 			checkOut: async () => row({ checkOutAt: new Date() }),
-			paginateForEmployee: async () => ({ meta: { page: 1, limit: 20, total: 0, totalPages: 0 }, data: [] }),
-			paginateForProject: async () => ({ meta: { page: 1, limit: 20, total: 0, totalPages: 0 }, data: [] }),
+			paginateForEmployee: async () => ({ meta: { page: 1, limit: 20, sort: 'createdAt', order: 'desc', total: 0, totalPages: 0 }, data: [] }),
+			paginateForProject: async () => ({ meta: { page: 1, limit: 20, sort: 'createdAt', order: 'desc', total: 0, totalPages: 0 }, data: [] }),
 		} as never,
 		{
 			findById: async () => ({ ...(project as object), picUserId: options.picUserId === undefined ? 'pic-1' : options.picUserId }),
@@ -278,7 +278,7 @@ describe('SiteAttendanceService admin list (PK-9)', () => {
 			{
 				paginateForOrganization: async (organizationId: string, query: Record<string, unknown>) => {
 					queries.push({ organizationId, query });
-					return { meta: { page: 1, limit: 20, total: rows.length, totalPages: 1 }, data: rows };
+					return { meta: { page: 1, limit: 20, sort: 'createdAt', order: 'desc', total: rows.length, totalPages: 1 }, data: rows };
 				},
 			} as never,
 			{
@@ -300,7 +300,7 @@ describe('SiteAttendanceService admin list (PK-9)', () => {
 			row({ id: 'a1', employeeId: 'emp-1', projectId: 'proj-1' }),
 			row({ id: 'a2', employeeId: 'emp-2', projectId: 'proj-2', distanceMeters: '48.50' }),
 		]);
-		const query = { page: 1, limit: 20, from: '2026-12-01', to: '2026-12-01', projectId: undefined, employeeId: undefined, status: undefined };
+		const query = { page: 1, limit: 20, sort: 'createdAt' as const, order: 'desc' as const, from: '2026-12-01', to: '2026-12-01', projectId: undefined, employeeId: undefined, status: undefined };
 		const result = await instance.listForOrganization('org-1', query);
 		expect(queries).toEqual([{ organizationId: 'org-1', query }]);
 		expect(result.data.map((v) => [v.employeeName, v.employeeCode, v.projectCode, v.projectTitle, v.distance])).toEqual([

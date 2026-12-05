@@ -25,6 +25,24 @@ export const listQuery = z.object({
 	limit: z.coerce.number().int().positive().max(100).default(20).describe('Rows per page (max 100)'),
 });
 
+/** List filter for the disposal register (a web table). */
+export const disposalListQuerySchema = listQuery.extend({
+	sort: z
+		.enum(['code', 'status', 'disposalDate', 'proceedsAmount', 'gainLoss', 'createdAt'])
+		.default('createdAt')
+		.describe('Sort column'),
+	order: z.enum(['asc', 'desc']).default('desc').describe('Sort direction'),
+});
+
+/** List filter for the tool-set register (a web table). */
+export const toolSetListQuerySchema = listQuery.extend({
+	sort: z
+		.enum(['code', 'name', 'status', 'createdAt'])
+		.default('createdAt')
+		.describe('Sort column'),
+	order: z.enum(['asc', 'desc']).default('desc').describe('Sort direction'),
+});
+
 /** Path params of `DELETE /inventory/tool-sets/:id/items/:rowId`. */
 export const toolSetRowParamSchema = z.object({
 	id: z.string().uuid().describe('Id of the tool set'),

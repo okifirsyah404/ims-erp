@@ -15,28 +15,50 @@ then generate one append-only migration. Every item ends with
 `bun docs/database/gen-logical-references.ts` and
 `bun docs/database/validate-dbml.ts` (both must print OK).
 
+Items are grouped by the Postgres schema they change: a group is
+`DB-<n> <Schema>`, an item is `DB-<n>-<m> <Title>`. Changes spread over
+several schemas go in `DB-1 General`, unless one schema clearly owns them.
+
 ## Index
 
 | ID | Section | Scope | Used by | Status |
 | --- | --- | --- | --- | --- |
-| DB-1 | [Remove duplicate WhatsApp columns](#db-1-remove-duplicate-whatsapp-columns) | drop `whatsapp` where `phone` exists | [BE-5](backend-adjustment.md#be-5-crm-leads) | not started |
-| DB-2 | [Polymorphic `location.addresses`](#db-2-polymorphic-locationaddresses) | eight address tables into one, `owner_type`/`owner_id`, `tags`, lat/long, PostGIS point | [BE-3](backend-adjustment.md#be-3-location-address-service) | not started |
-| DB-3 | [Project cover image](#db-3-project-cover-image) | `cover_image_*` columns on `project.projects` | [BE-4](backend-adjustment.md#be-4-dashboard-active-project-summary) | not started |
-| DB-4 | [Customer-first leads](#db-4-customer-first-leads) | `project.leads` identity columns dropped, `project.lead_items`, attachment `document_id` | [BE-5](backend-adjustment.md#be-5-crm-leads) | not started |
-| DB-5 | [Customer company image](#db-5-customer-company-image) | `image_object_key` on `customer.companies` | [BE-6](backend-adjustment.md#be-6-crm-customers) | not started |
-| DB-6 | [Project sites and attendance radius](#db-6-project-sites-and-attendance-radius) | many sites per project, radius per project (default 50 m) with an optional override per site, in metres, `site_id` on site attendance | [BE-7](backend-adjustment.md#be-7-project-sites-and-site-attendance) | not started |
-| DB-7 | [Region centroids for the map](#db-7-region-centroids-for-the-map) | `centroid` point on provinces, regencies, districts and villages | [BE-8](backend-adjustment.md#be-8-map-reverse-lookup-and-geocoding) | not started |
-| DB-8 | [Remove the WhatsApp assistant tables](#db-8-remove-the-whatsapp-assistant-tables) | drop conversation, message and FAQ tables; drop the `whatsapp` notification channel | [BE-9](backend-adjustment.md#be-9-remove-the-whatsapp-and-n8n-integrations) | not started |
-| DB-9 | [Business events and webhooks](#db-9-business-events-and-webhooks) | `automation.events` (renamed outbox), `automation.webhooks`, `automation.webhook_deliveries`, 90-day retention | [BE-10](backend-adjustment.md#be-10-event-feed-and-webhooks) | not started |
-| DB-10 | [Personal API keys, audit and MCP settings](#db-10-personal-api-keys-audit-and-mcp-settings) | `personal` key config in `auth.apikeys`, `audit_logs.api_key_id`, `automation.mcp_tools`, `automation.settings` | [BE-11](backend-adjustment.md#be-11-personal-api-keys), [BE-12](backend-adjustment.md#be-12-exposed-endpoints-and-mcp-server), [BE-13](backend-adjustment.md#be-13-erp-notifications-without-n8n) | not started |
-| DB-11 | [Licence contract project link](#db-11-licence-contract-project-link) | `project_id` on `project.license_contracts`, backfilled from `order_id` | [BE-14](backend-adjustment.md#be-14-licence-contracts-belong-to-a-project) | not started |
-| DB-12 | [Task schema](#db-12-task-schema) | new `task` schema: `task.tasks` (employee and project tasks), `task.task_dependencies`, data copied with ids kept | [BE-15](backend-adjustment.md#be-15-task-module) | not started |
+| **DB-1** | **[General](#db-1-general)** | | | |
+| DB-1-1 | [Remove duplicate WhatsApp columns](#db-1-1-remove-duplicate-whatsapp-columns) | drop `whatsapp` where `phone` exists | [BE-3-2](backend-adjustment.md#be-3-2-crm-leads) | not started |
+| **DB-2** | **[Location](#db-2-location)** | | | |
+| DB-2-1 | [Polymorphic `location.addresses`](#db-2-1-polymorphic-locationaddresses) | eight address tables into one, `owner_type`/`owner_id`, `tags`, lat/long, PostGIS point | [BE-2-1](backend-adjustment.md#be-2-1-location-address-service) | not started |
+| DB-2-2 | [Region centroids for the map](#db-2-2-region-centroids-for-the-map) | `centroid` point on provinces, regencies, districts and villages | [BE-2-2](backend-adjustment.md#be-2-2-map-reverse-lookup-and-geocoding) | not started |
+| **DB-3** | **[Project](#db-3-project)** | | | |
+| DB-3-1 | [Project cover image](#db-3-1-project-cover-image) | `cover_image_*` columns on `project.projects` | [BE-3-1](backend-adjustment.md#be-3-1-dashboard-active-project-summary) | not started |
+| DB-3-2 | [Customer-first leads](#db-3-2-customer-first-leads) | `project.leads` identity columns dropped, `project.lead_items`, attachment `document_id` | [BE-3-2](backend-adjustment.md#be-3-2-crm-leads) | not started |
+| DB-3-3 | [Project sites and attendance radius](#db-3-3-project-sites-and-attendance-radius) | many sites per project, radius per project (default 50 m) with an optional override per site, in metres, `site_id` on site attendance | [BE-3-3](backend-adjustment.md#be-3-3-project-sites-and-site-attendance) | not started |
+| DB-3-4 | [Licence contract project link](#db-3-4-licence-contract-project-link) | `project_id` on `project.license_contracts`, backfilled from `order_id` | [BE-3-4](backend-adjustment.md#be-3-4-licence-contracts-belong-to-a-project) | not started |
+| DB-3-5 | [Project installation period](#db-3-5-project-installation-period) | `installation_started_at` / `installation_finished_at` on `project.projects` and `product.product_serials` | [BE-3-5](backend-adjustment.md#be-3-5-installation-period-from-the-project) | not started |
+| **DB-4** | **[Customer](#db-4-customer)** | | | |
+| DB-4-1 | [Customer company image](#db-4-1-customer-company-image) | `image_object_key` on `customer.companies` | [BE-4-1](backend-adjustment.md#be-4-1-crm-customers) | not started |
+| **DB-5** | **[Automation](#db-5-automation)** | | | |
+| DB-5-1 | [Remove the WhatsApp assistant tables](#db-5-1-remove-the-whatsapp-assistant-tables) | drop conversation, message and FAQ tables; drop the `whatsapp` notification channel | [BE-5-1](backend-adjustment.md#be-5-1-remove-the-whatsapp-and-n8n-integrations) | not started |
+| DB-5-2 | [Business events and webhooks](#db-5-2-business-events-and-webhooks) | `automation.events` (renamed outbox), `automation.webhooks`, `automation.webhook_deliveries`, 90-day retention | [BE-5-2](backend-adjustment.md#be-5-2-event-feed-and-webhooks) | not started |
+| DB-5-3 | [Personal API keys, audit and MCP settings](#db-5-3-personal-api-keys-audit-and-mcp-settings) | `personal` key config in `auth.apikeys`, `audit_logs.api_key_id`, `automation.mcp_tools`, `automation.settings` | [BE-5-3](backend-adjustment.md#be-5-3-personal-api-keys), [BE-5-4](backend-adjustment.md#be-5-4-exposed-endpoints-and-mcp-server), [BE-6-1](backend-adjustment.md#be-6-1-erp-notifications-without-n8n) | not started |
+| **DB-6** | **[Task](#db-6-task)** | | | |
+| DB-6-1 | [Task schema](#db-6-1-task-schema) | new `task` schema: `task.tasks` (employee and project tasks), `task.task_dependencies`, data copied with ids kept | [BE-7-1](backend-adjustment.md#be-7-1-task-module) | not started |
+| **DB-7** | **[Warehouse](#db-7-warehouse)** | | | |
+| DB-7-1 | [Remove warehouse organization links](#db-7-1-remove-warehouse-organization-links) | drop `warehouse.warehouse_organizations` (single organization) | [BE-8-3](backend-adjustment.md#be-8-3-remove-warehouse-organization-links) | not started |
+| **DB-8** | **[Inventory](#db-8-inventory)** | | | |
+| DB-8-1 | [Catalog and serial tables per kind](#db-8-1-catalog-and-serial-tables-per-kind) | catalogs `product.products`, `inventory.components`, `inventory.materials`; serials `product.product_serials`, `inventory.component_serials` replace `inventory.item_serials`; `item_type` + `item_id` on document lines ([ADR-0036](../../architecture/decisions/ADR-0036-catalog-and-serial-tables.md)) | [BE-9-1](backend-adjustment.md#be-9-1-catalogs-and-serials-per-kind) | not started |
+| DB-8-2 | [Material storage warehouse](#db-8-2-material-storage-warehouse) | nullable `storage_warehouse_id` on `inventory.materials` (null = every warehouse); products and components are stored through their serials | [BE-9-2](backend-adjustment.md#be-9-2-material-storage-warehouse) | not started |
+| **DB-9** | **[Product](#db-9-product)** | | | |
+| DB-9-1 | [Installed component history](#db-9-1-installed-component-history) | `product.installed_components` (component serial in product serial, with history); `installed` component serial status | [BE-10-1](backend-adjustment.md#be-10-1-install-and-remove-component-serials) | not started |
 
 Every section carries the same three parts: **What should you do**, **What
 shouln't you do**, and **What is possible blocker**, and ends with a **status
 check** table.
 
-## DB-1 Remove duplicate WhatsApp columns
+## DB-1 General
+
+Rules that apply to tables in several schemas.
+
+### DB-1-1 Remove duplicate WhatsApp columns
 
 Adjustment:
 
@@ -50,7 +72,7 @@ What should you do:
 - **Audit the duplicate contact columns.** Today the only real duplicate
   column pair is `project.leads.phone` + `project.leads.whatsapp`. Both
   columns go, together with the other lead identity columns, in
-  [DB-4](#db-4-customer-first-leads); the lead's contact number is read from
+  [DB-3-2](#db-3-2-customer-first-leads); the lead's contact number is read from
   the customer by `customer_id`. Do not drop only `whatsapp` and keep `phone`
   on the lead, even if this item lands first.
 - `sale` snapshots keep `whatsapp` inside historical JSON, and
@@ -74,9 +96,13 @@ What is possible blocker:
 
 | Item | Current state | Status |
 | --- | --- | --- |
-| Remove lead `phone` and `whatsapp` columns | `project.leads.phone` and `project.leads.whatsapp` still present | not started |
+| Remove lead `phone` and `whatsapp` columns | dropped with the other lead identity columns in `20261205024409_erp0274_customer_first_leads` | implemented |
 
-## DB-2 Polymorphic `location.addresses`
+## DB-2 Location
+
+Schema `location`.
+
+### DB-2-1 Polymorphic `location.addresses`
 
 Adjustment:
 
@@ -91,7 +117,7 @@ Adjustment:
   normalized.
 - A `project` owner may have many addresses tagged `site` (a project can run
   on several locations); the `default` tag marks the main site. Attendance per
-  site lives in [DB-6](#db-6-project-sites-and-attendance-radius).
+  site lives in [DB-3-3](#db-3-3-project-sites-and-attendance-radius).
 
 What should you do:
 
@@ -140,7 +166,7 @@ What should you do:
 - **Two migration steps.** Step 1 creates `location.addresses` and keeps the
   old tables. Run a verified backfill/copy (all rows, IDs preserved, counts
   reconciled). Step 2 drops the eight old tables, after the code reads and
-  writes only `location.addresses` ([BE-3](backend-adjustment.md#be-3-location-address-service)
+  writes only `location.addresses` ([BE-2-1](backend-adjustment.md#be-2-1-location-address-service)
   done). Never create-and-drop in one generated migration, and never edit an
   old migration.
 - **Project main site.** Step 1 keeps `project.projects.address_id`, now
@@ -161,7 +187,7 @@ What shouln't you do:
 
 - Do not add a foreign key on `owner_id`; it points at many tables. Ownership
   is validated in the service layer
-  ([BE-3](backend-adjustment.md#be-3-location-address-service)).
+  ([BE-2-1](backend-adjustment.md#be-2-1-location-address-service)).
 - Do not keep any of the eight per-module address tables after cutover.
 - Do not drop the old tables before the backfill row counts and sampled
   village/coordinate values are verified.
@@ -213,234 +239,7 @@ What is possible blocker:
 | Drop `project.projects.address_id` | single address pointer still the main site | not started |
 | `docs.dbml` and generators | address tables still documented per module | not started |
 
-## DB-3 Project cover image
-
-Adjustment:
-
-- Projects carry an optional cover image, shown on the dashboard project
-  carousel.
-
-What should you do:
-
-- Add nullable `cover_image_storage_key`, `cover_image_file_name`,
-  `cover_image_content_type` and `cover_image_updated_at` columns to
-  `project.projects` in `docs.dbml` first, then the Drizzle schema and one
-  append-only migration.
-
-What shouln't you do:
-
-- Do not make the cover image required or break existing projects.
-- Do not add a cross-schema reference to `document`; the storage key is owned
-  by the project row, like `project.evidence`.
-
-What is possible blocker:
-
-- The slice needs a `docs.dbml` edit first and a generated append-only
-  migration before the upload endpoint
-  ([BE-4](backend-adjustment.md#be-4-dashboard-active-project-summary)) can land.
-
-**Status check (working progress)** - update as work lands:
-
-| Item | Current state | Status |
-| --- | --- | --- |
-| Project cover image columns | no `cover_image_*` columns | not started |
-
-## DB-4 Customer-first leads
-
-Adjustment:
-
-- Leads become customer-first: `project.leads` drops `name`, `company_name`,
-  `company_id`, `email`, `phone` and `whatsapp`. `customer_id` is required and
-  is the lead's subject customer; `converted_at` stays the won marker.
-- A lead carries items: product, component or material plus quantity.
-- Lead attachments become document references, not raw storage keys.
-
-What should you do:
-
-- **`project.leads`, `docs.dbml` first.** Remove `name`, `company_name`,
-  `company_id`, `email`, `phone`, `whatsapp`. Keep `id`, `customer_id`
-  (required at the service layer; plain nullable logical reference to
-  `customer.customers.id`), `source`, `status`, `needs`, `estimated_value`,
-  `currency_code`, `owner_user_id`, `next_follow_up_at`, `converted_at`,
-  `lost_reason`, `channel`, `reference`, `submission`, `idempotency_key`, audit
-  columns and `deleted_at`.
-- **`project.lead_items`.** `id`, `lead_id` (intra-schema FK), `product_id`
-  (logical ref `product.products`), `product_kind` snapshot
-  (`product|component|material`), `quantity numeric(18,3)`, `unit_price`
-  nullable (integer IDR minor units), `note`, `sort_order`, timestamps,
-  `deleted_at`. Product, component and material are all `product.products`
-  rows, chosen by `product_kind`.
-- **`project.lead_attachments`.** Keep `id`, `lead_id`, timestamps and
-  `deleted_at`; add `document_id` (logical ref `document.documents`); drop
-  `file_name`, `content_type`, `storage_key` and `size_bytes`.
-- **Migration order.** Step 1 adds `lead_items` and
-  `lead_attachments.document_id` and keeps the old lead columns. The data
-  backfill (customer linking, attachment conversion) runs through
-  [BE-5](backend-adjustment.md#be-5-crm-leads). Step 2 drops the old lead
-  columns and attachment storage columns only after the backfill is verified.
-- Generate append-only migrations from the updated Drizzle schema. No
-  cross-schema foreign keys; cross-module IDs stay plain nullable columns
-  validated by services. Run `bun docs/database/validate-dbml.ts`.
-
-What shouln't you do:
-
-- Do not keep any lead identity snapshot (`name`, `email`, `phone`, company) on
-  `project.leads`; the customer is the single source.
-- Do not add a cross-schema foreign key to `customer`, `product` or `document`.
-- Do not drop old columns or storage keys before customer and document backfill
-  is verified.
-- Do not remove `source: 'whatsapp'`, `activity_type: 'whatsapp'`, or the
-  automation WhatsApp tables; only the lead `phone`/`whatsapp` contact columns go
-  ([DB-1](#db-1-remove-duplicate-whatsapp-columns)).
-
-What is possible blocker:
-
-- **Legacy no-email leads.** The column drop cannot proceed until staff supply
-  emails for legacy leads; no fallback columns are planned.
-- **Attachment data migration.** Existing files keep their keys on
-  `project.lead_attachments` until the document-module copy exists.
-
-**Status check (working progress)** - update as work lands:
-
-| Item | Current state | Status |
-| --- | --- | --- |
-| Customer-first lead schema | `project.leads` still stores name, company name, email, phone, whatsapp | not started |
-| Lead items table | no `project.lead_items` | not started |
-| Attachment `document_id` | `lead_attachments` stores file metadata and storage key | not started |
-| Drop old lead columns | waits for the verified backfill | not started |
-
-## DB-5 Customer company image
-
-Adjustment:
-
-- Customer companies carry an optional image used in the unified customer
-  table.
-
-What should you do:
-
-- Add nullable `image_object_key` to `customer.companies` in `docs.dbml`
-  first, then Drizzle and an append-only migration.
-
-What shouln't you do:
-
-- Do not add a company image column without updating `docs.dbml` first.
-- Do not store presigned URLs; store the key only.
-
-What is possible blocker:
-
-- Without this column the customer table ships with the owner/DiceBear
-  fallback only and company logos are deferred.
-
-**Status check (working progress)** - update as work lands:
-
-| Item | Current state | Status |
-| --- | --- | --- |
-| Company image column | `customer.companies` has no image column | not started |
-
-## DB-6 Project sites and attendance radius
-
-Depends on [DB-2](#db-2-polymorphic-locationaddresses) (the site address is a
-`location.addresses` row with `owner_type = 'project'`).
-
-Adjustment:
-
-- A project can have several site locations.
-- The fixed, company-wide 100 m attendance radius goes away. Every project has
-  its own radius (default **50 m**), and every site of a project can override
-  it with its own radius. The radius is entered in a unit the user picks
-  (m or km) and is always stored in **metres**.
-
-What should you do:
-
-- **`project.project_sites`, `docs.dbml` first.** `id uuid pk`, `project_id
-  uuid` (intra-schema FK to `project.projects`), `address_id uuid` (logical
-  reference to `location.addresses.id`, nullable per the cross-module rule,
-  presence checked by the location contract), `label varchar(100)`,
-  `attendance_radius_meters integer` (**nullable**, check `> 0` when set;
-  null means "use the project radius"), `is_active boolean not null default
-  true`, `created_at`, `updated_at`, `deleted_at`. Unique
-  `(project_id, address_id)` among live rows; index `project_id`.
-- **Project radius.** Add `attendance_radius_meters integer not null default
-  50` with check `> 0` to `project.projects`. It is the radius of every site
-  of that project that has no radius of its own.
-- **Effective radius.** The radius used at check-in is
-  `coalesce(project_sites.attendance_radius_meters,
-  projects.attendance_radius_meters)`. Changing the project radius therefore
-  moves every site without an override; a site with an override keeps it.
-- **Only metres in the database.** The unit is presentation only (see
-  [web-admin WA-4](web-admin-adjustment.md#wa-4-project-detail)); no unit
-  column.
-- **Site attendance.** Add `site_id uuid` (intra-schema FK to
-  `project.project_sites`, nullable for rows that predate this change) to
-  `project.site_attendances`. Keep `distance_meters` and `radius_meters` as
-  the snapshot taken at check-in (`radius_meters` stores the effective radius,
-  so a later radius change does not rewrite history). Keep the unique
-  `(project_id, employee_id, business_date)` among live rows: one visit per
-  project per employee per day, whichever site was used.
-- **Visit without a site point (decision Dafrin, 2026-12-04, B-49).** A
-  check-in on a project with no active site point is accepted and marked for
-  review ([BE-7](backend-adjustment.md#be-7-project-sites-and-site-attendance));
-  the mark is stored on `project.site_attendances` (column name and type
-  settled at design time), with `site_id`, `distance_meters` and
-  `radius_meters` null.
-- **Remove the company-wide setting.** Delete the `project.settings` row
-  `site_radius_meters` (key `RADIUS_SETTING_KEY` in
-  `site-attendance.repository.ts`, seeded by `project-demo.seeder.ts` and read
-  by `portal-demo.seeder.ts`). The default of 50 m is the column default of
-  `projects.attendance_radius_meters`, not a setting.
-- **Drop `project.projects.site_name`.** The first site, created in the
-  project create dialog, replaces it. Backfill: a project with `site_name` and
-  no address gets a site whose label is `site_name` (no coordinates, so it
-  cannot be used for check-in until a point is set).
-- **Backfill sites.** Every existing project gets
-  `attendance_radius_meters = 50` (the column default). Every migrated project
-  address tagged `site` gets one `project_sites` row with
-  `attendance_radius_meters` null (it follows the project). Existing
-  `site_attendances` rows get the `site_id` of the project's default site and
-  keep their old `radius_meters` snapshot (100). Nothing is deployed yet
-  (ADR-0024 Q34), so moving demo projects from 100 m to 50 m only affects seed
-  data.
-- Two migration steps as in DB-2: add first, drop `site_name` after the code
-  and the backfill are verified.
-
-What shouln't you do:
-
-- Do not store the radius in kilometres, or as a float, or with a unit column.
-- Do not put the radius on `location.addresses`; attendance is a project
-  concept, the address stays generic.
-- Do not keep a company-wide radius setting next to the project radius; there
-  are exactly two levels, project and site.
-- Do not copy the project radius into each site at creation; an empty site
-  radius must keep following the project.
-- Do not add a cross-schema FK from `project_sites.address_id`.
-- Do not drop `site_name` before every project with a value has a site.
-
-What is possible blocker:
-
-- **Old rows without a site.** Visits recorded before the change may belong to
-  a project without coordinates; leave `site_id` null and document it.
-- **GPS accuracy.** Phone GPS is usually within 5–20 m, so 50 m covers most
-  sites, but indoors, in basements or between tall buildings a fix can be off
-  by more and an honest check-in is refused. The project or site radius is
-  the fix (set it larger where needed, smaller for a tight site); the
-  check-in screen should show the reported accuracy so staff can tell why
-  ([web-employee WE-2](web-employee-adjustment.md#we-2-site-check-in-with-several-sites)).
-- **Radius bounds.** Agree a sensible maximum (for example 50 km) so a typo
-  does not make every check-in valid; enforce it in the service and, if
-  wanted, a check constraint.
-
-**Status check (working progress)** - update as work lands:
-
-| Item | Current state | Status |
-| --- | --- | --- |
-| `project.project_sites` | no table; one primary address per project | not started |
-| `projects.attendance_radius_meters` (default 50) | one global `site_radius_meters` (100) | not started |
-| Optional radius per site in metres | no per-site radius | not started |
-| Remove the `site_radius_meters` setting | seeded setting, read at check-in | not started |
-| `site_id` on site attendance | attendance measured against the primary address only | not started |
-| Drop `project.projects.site_name` | free-text site name on the project | not started |
-
-## DB-7 Region centroids for the map
+### DB-2-2 Region centroids for the map
 
 Adjustment:
 
@@ -489,7 +288,339 @@ What is possible blocker:
 | Centroid dataset + licence | seed JSON has code, parent and name only | not started |
 | Seeder fills centroids | not started | not started |
 
-## DB-8 Remove the WhatsApp assistant tables
+## DB-3 Project
+
+Schema `project`.
+
+### DB-3-1 Project cover image
+
+Adjustment:
+
+- Projects carry an optional cover image, shown on the dashboard project
+  carousel.
+
+What should you do:
+
+- Add nullable `cover_image_storage_key`, `cover_image_file_name`,
+  `cover_image_content_type` and `cover_image_updated_at` columns to
+  `project.projects` in `docs.dbml` first, then the Drizzle schema and one
+  append-only migration.
+
+What shouln't you do:
+
+- Do not make the cover image required or break existing projects.
+- Do not add a cross-schema reference to `document`; the storage key is owned
+  by the project row, like `project.evidence`.
+
+What is possible blocker:
+
+- The slice needs a `docs.dbml` edit first and a generated append-only
+  migration before the upload endpoint
+  ([BE-3-1](backend-adjustment.md#be-3-1-dashboard-active-project-summary)) can land.
+
+**Status check (working progress)** - update as work lands:
+
+| Item | Current state | Status |
+| --- | --- | --- |
+| Project cover image columns | no `cover_image_*` columns | not started |
+
+### DB-3-2 Customer-first leads
+
+Adjustment:
+
+- Leads become customer-first: `project.leads` drops `name`, `company_name`,
+  `company_id`, `email`, `phone` and `whatsapp`. `customer_id` is required and
+  is the lead's subject customer; `converted_at` stays the won marker.
+- A lead carries items: product, component or material plus quantity.
+- Lead attachments become document references, not raw storage keys.
+
+What should you do:
+
+- **`project.leads`, `docs.dbml` first.** Remove `name`, `company_name`,
+  `company_id`, `email`, `phone`, `whatsapp`. Keep `id`, `customer_id`
+  (required at the service layer; plain nullable logical reference to
+  `customer.customers.id`), `source`, `status`, `needs`, `estimated_value`,
+  `currency_code`, `owner_user_id`, `next_follow_up_at`, `converted_at`,
+  `lost_reason`, `channel`, `reference`, `submission`, `idempotency_key`, audit
+  columns and `deleted_at`.
+- **`project.lead_items`.** `id`, `lead_id` (intra-schema FK), `product_id`
+  (logical ref `product.products`), `product_kind` snapshot
+  (`product|component|material`), `quantity numeric(18,3)`, `unit_price`
+  nullable (integer IDR minor units), `note`, `sort_order`, timestamps,
+  `deleted_at`. Product, component and material are all `product.products`
+  rows, chosen by `product_kind`.
+- **`project.lead_attachments`.** Keep `id`, `lead_id`, timestamps and
+  `deleted_at`; add `document_id` (logical ref `document.documents`); drop
+  `file_name`, `content_type`, `storage_key` and `size_bytes`.
+- **Migration order.** Step 1 adds `lead_items` and
+  `lead_attachments.document_id` and keeps the old lead columns. The data
+  backfill (customer linking, attachment conversion) runs through
+  [BE-3-2](backend-adjustment.md#be-3-2-crm-leads). Step 2 drops the old lead
+  columns and attachment storage columns only after the backfill is verified.
+- Generate append-only migrations from the updated Drizzle schema. No
+  cross-schema foreign keys; cross-module IDs stay plain nullable columns
+  validated by services. Run `bun docs/database/validate-dbml.ts`.
+
+What shouln't you do:
+
+- Do not keep any lead identity snapshot (`name`, `email`, `phone`, company) on
+  `project.leads`; the customer is the single source.
+- Do not add a cross-schema foreign key to `customer`, `product` or `document`.
+- Do not drop old columns or storage keys before customer and document backfill
+  is verified.
+- Do not remove `source: 'whatsapp'`, `activity_type: 'whatsapp'`, or the
+  automation WhatsApp tables; only the lead `phone`/`whatsapp` contact columns go
+  ([DB-1-1](#db-1-1-remove-duplicate-whatsapp-columns)).
+
+What is possible blocker:
+
+- **Legacy no-email leads.** The column drop cannot proceed until staff supply
+  emails for legacy leads; no fallback columns are planned.
+- **Attachment data migration.** Existing files keep their keys on
+  `project.lead_attachments` until the document-module copy exists.
+
+**Status check (working progress)** - update as work lands:
+
+| Item | Current state | Status |
+| --- | --- | --- |
+| Customer-first lead schema | `customer_id` is the subject; identity columns dropped in `20261205024409_erp0274_customer_first_leads` | implemented |
+| Lead items table | `project.lead_items` created | implemented |
+| Attachment `document_id` | `lead_attachments` keeps only `document_id`; website RFQ writes document rows | implemented |
+| Drop old lead columns | dropped in the same migration; identity-only legacy rows archived (staff backfill script still open) | implemented (legacy backfill partial) |
+
+### DB-3-3 Project sites and attendance radius
+
+Depends on [DB-2-1](#db-2-1-polymorphic-locationaddresses) (the site address is a
+`location.addresses` row with `owner_type = 'project'`).
+
+Adjustment:
+
+- A project can have several site locations.
+- The fixed, company-wide 100 m attendance radius goes away. Every project has
+  its own radius (default **50 m**), and every site of a project can override
+  it with its own radius. The radius is entered in a unit the user picks
+  (m or km) and is always stored in **metres**.
+
+What should you do:
+
+- **`project.project_sites`, `docs.dbml` first.** `id uuid pk`, `project_id
+  uuid` (intra-schema FK to `project.projects`), `address_id uuid` (logical
+  reference to `location.addresses.id`, nullable per the cross-module rule,
+  presence checked by the location contract), `label varchar(100)`,
+  `attendance_radius_meters integer` (**nullable**, check `> 0` when set;
+  null means "use the project radius"), `is_active boolean not null default
+  true`, `created_at`, `updated_at`, `deleted_at`. Unique
+  `(project_id, address_id)` among live rows; index `project_id`.
+- **Project radius.** Add `attendance_radius_meters integer not null default
+  50` with check `> 0` to `project.projects`. It is the radius of every site
+  of that project that has no radius of its own.
+- **Effective radius.** The radius used at check-in is
+  `coalesce(project_sites.attendance_radius_meters,
+  projects.attendance_radius_meters)`. Changing the project radius therefore
+  moves every site without an override; a site with an override keeps it.
+- **Only metres in the database.** The unit is presentation only (see
+  [web-admin WA-3-1](web-admin-adjustment.md#wa-3-1-project-detail)); no unit
+  column.
+- **Site attendance.** Add `site_id uuid` (intra-schema FK to
+  `project.project_sites`, nullable for rows that predate this change) to
+  `project.site_attendances`. Keep `distance_meters` and `radius_meters` as
+  the snapshot taken at check-in (`radius_meters` stores the effective radius,
+  so a later radius change does not rewrite history). Keep the unique
+  `(project_id, employee_id, business_date)` among live rows: one visit per
+  project per employee per day, whichever site was used.
+- **Visit without a site point (decision Dafrin, 2026-12-04, B-49).** A
+  check-in on a project with no active site point is accepted and marked for
+  review ([BE-3-3](backend-adjustment.md#be-3-3-project-sites-and-site-attendance));
+  the mark is stored on `project.site_attendances` (column name and type
+  settled at design time), with `site_id`, `distance_meters` and
+  `radius_meters` null.
+- **Remove the company-wide setting.** Delete the `project.settings` row
+  `site_radius_meters` (key `RADIUS_SETTING_KEY` in
+  `site-attendance.repository.ts`, seeded by `project-demo.seeder.ts` and read
+  by `portal-demo.seeder.ts`). The default of 50 m is the column default of
+  `projects.attendance_radius_meters`, not a setting.
+- **Drop `project.projects.site_name`.** The first site, created in the
+  project create dialog, replaces it. Backfill: a project with `site_name` and
+  no address gets a site whose label is `site_name` (no coordinates, so it
+  cannot be used for check-in until a point is set).
+- **Backfill sites.** Every existing project gets
+  `attendance_radius_meters = 50` (the column default). Every migrated project
+  address tagged `site` gets one `project_sites` row with
+  `attendance_radius_meters` null (it follows the project). Existing
+  `site_attendances` rows get the `site_id` of the project's default site and
+  keep their old `radius_meters` snapshot (100). Nothing is deployed yet
+  (ADR-0024 Q34), so moving demo projects from 100 m to 50 m only affects seed
+  data.
+- Two migration steps as in DB-2-1: add first, drop `site_name` after the code
+  and the backfill are verified.
+
+What shouln't you do:
+
+- Do not store the radius in kilometres, or as a float, or with a unit column.
+- Do not put the radius on `location.addresses`; attendance is a project
+  concept, the address stays generic.
+- Do not keep a company-wide radius setting next to the project radius; there
+  are exactly two levels, project and site.
+- Do not copy the project radius into each site at creation; an empty site
+  radius must keep following the project.
+- Do not add a cross-schema FK from `project_sites.address_id`.
+- Do not drop `site_name` before every project with a value has a site.
+
+What is possible blocker:
+
+- **Old rows without a site.** Visits recorded before the change may belong to
+  a project without coordinates; leave `site_id` null and document it.
+- **GPS accuracy.** Phone GPS is usually within 5–20 m, so 50 m covers most
+  sites, but indoors, in basements or between tall buildings a fix can be off
+  by more and an honest check-in is refused. The project or site radius is
+  the fix (set it larger where needed, smaller for a tight site); the
+  check-in screen should show the reported accuracy so staff can tell why
+  ([web-employee WE-2](web-employee-adjustment.md#we-2-site-check-in-with-several-sites)).
+- **Radius bounds.** Agree a sensible maximum (for example 50 km) so a typo
+  does not make every check-in valid; enforce it in the service and, if
+  wanted, a check constraint.
+
+**Status check (working progress)** - update as work lands:
+
+| Item | Current state | Status |
+| --- | --- | --- |
+| `project.project_sites` | no table; one primary address per project | not started |
+| `projects.attendance_radius_meters` (default 50) | one global `site_radius_meters` (100) | not started |
+| Optional radius per site in metres | no per-site radius | not started |
+| Remove the `site_radius_meters` setting | seeded setting, read at check-in | not started |
+| `site_id` on site attendance | attendance measured against the primary address only | not started |
+| Drop `project.projects.site_name` | free-text site name on the project | not started |
+
+### DB-3-4 Licence contract project link
+
+Adjustment:
+
+- A licence contract belongs to a project, so the project detail can list
+  its licences
+  ([web-admin Side Nav](web-admin-adjustment.md#side-nav)).
+
+What should you do:
+
+- Add `project_id uuid` to `project.license_contracts`, a real foreign key to
+  `project.projects.id` (both tables live in the `project` schema, so this is
+  an intra-module reference). It stays nullable at the database level for
+  rows that cannot be backfilled; the service requires it on every new
+  contract ([BE-3-4](backend-adjustment.md#be-3-4-licence-contracts-belong-to-a-project)).
+  Index it (`license_contracts_project_id_idx`).
+- Backfill in the same migration: set `project_id` from the live (not
+  cancelled) project with the same `order_id`.
+- Update the table Note in `docs.dbml` (the contract belongs to a project;
+  a renewal copies the project).
+- Seeders: every seeded contract gets the project of its order.
+
+What shouln't you do:
+
+- Do not drop `customer_id` or `order_id`; the customer history tab and
+  billing still read them.
+- Do not add `project_id` to `license_applications`; applications are
+  company-wide master data.
+
+What is possible blocker:
+
+- **Contracts without a matching project.** A contract with no `order_id`, or
+  whose order has no live project, stays `project_id` null and is not
+  reachable from any project detail. Nothing is deployed (ADR-0024 Q34), so
+  this concerns seed and test data only; list such rows after the migration
+  and fix the seeder rather than adding a fallback page.
+
+**Status check (working progress)** - update as work lands:
+
+| Item | Current state | Status |
+| --- | --- | --- |
+| `license_contracts.project_id` + index | only `customer_id` and `order_id` | not started |
+| Backfill from `order_id` | none | not started |
+
+### DB-3-5 Project installation period
+
+Decision: owner, 2026-12-05 (the installation of a product serial comes from
+its project, can take more than one day, and is recorded as a start and end
+datetime; editable).
+
+Adjustment:
+
+- A project records when its installation started and finished; the product
+  serials delivered for that project take the same period
+  ([BE-3-5](backend-adjustment.md#be-3-5-installation-period-from-the-project)).
+
+What should you do:
+
+- Add to `project.projects` (`docs.dbml` first, then the Drizzle schema and
+  one append-only migration), both nullable unix-millisecond timestamps
+  (`unixTimestampNullable`):
+  - `installation_started_at`: "When the installation started. Set when the
+    project enters the `installation` stage; editable.";
+  - `installation_finished_at`: "When the installation finished. Set when the
+    project leaves the `installation` stage; editable. Both are copied to the
+    product serials delivered for the project.";
+  - check `installation_finished_at IS NULL OR installation_started_at IS
+    NULL OR installation_finished_at >= installation_started_at`.
+- The same two columns and check on `product.product_serials`
+  ([DB-8-1](#db-8-1-catalog-and-serial-tables-per-kind)), as the serial's
+  own values; no reference column to the project.
+- No backfill: nothing is deployed (ADR-0024 Q34). Seeders set a period on
+  demo projects past the `installation` stage and on their delivered
+  serials.
+
+What shouln't you do:
+
+- Do not store the period as a date or a text range; two timestamps in unix
+  milliseconds, shown in Asia/Jakarta.
+- Do not derive the period at read time from tasks or evidence; store it.
+- Do not add a cross-schema reference from serials to projects.
+
+What is possible blocker:
+
+- None.
+
+**Status check (working progress)** - update as work lands:
+
+| Item | Current state | Status |
+| --- | --- | --- |
+| `installation_started_at`, `installation_finished_at` on `project.projects` | no installation period on the project | not started |
+| The same columns on `product.product_serials` | not present | not started |
+
+## DB-4 Customer
+
+Schema `customer`.
+
+### DB-4-1 Customer company image
+
+Adjustment:
+
+- Customer companies carry an optional image used in the unified customer
+  table.
+
+What should you do:
+
+- Add nullable `image_object_key` to `customer.companies` in `docs.dbml`
+  first, then Drizzle and an append-only migration.
+
+What shouln't you do:
+
+- Do not add a company image column without updating `docs.dbml` first.
+- Do not store presigned URLs; store the key only.
+
+What is possible blocker:
+
+- Without this column the customer table ships with the owner/DiceBear
+  fallback only and company logos are deferred.
+
+**Status check (working progress)** - update as work lands:
+
+| Item | Current state | Status |
+| --- | --- | --- |
+| Company image column | `customer.companies` has no image column | not started |
+
+## DB-5 Automation
+
+Schema `automation`, with the `auth.apikeys` config and `audit.audit_logs` column that serve it ([ADR-0034](../../architecture/decisions/ADR-0034-open-api-mcp-and-webhooks.md)).
+
+### DB-5-1 Remove the WhatsApp assistant tables
 
 Decision: [ADR-0034](../../architecture/decisions/ADR-0034-open-api-mcp-and-webhooks.md).
 
@@ -516,15 +647,15 @@ What shouln't you do:
 - Do not remove `'whatsapp'` from the ticket channel vocabulary
   (`ticket.schema.ts` `channel` and `confirmation_channel`): it records how the
   customer contacted the company.
-- Do not touch contact `phone` columns; DB-1 owns the WhatsApp contact column.
-- Do not drop the `automation` schema; [DB-9](#db-9-business-events-and-webhooks)
+- Do not touch contact `phone` columns; DB-1-1 owns the WhatsApp contact column.
+- Do not drop the `automation` schema; [DB-5-2](#db-5-2-business-events-and-webhooks)
   keeps it.
 
 What is possible blocker:
 
 - **Lead source and activity type.** `whatsapp` as a lead source or activity
   type is a business fact and stays (see
-  [web-admin WA-2](web-admin-adjustment.md#wa-2-crm-leads)).
+  [web-admin WA-2-1](web-admin-adjustment.md#wa-2-1-crm-leads)).
 
 **Status check (working progress)** - update as work lands:
 
@@ -533,7 +664,7 @@ What is possible blocker:
 | Drop conversation, message and FAQ tables | tables exist, seeded | not started |
 | Remove `whatsapp` notification channel | in vocabulary and checks | not started |
 
-## DB-9 Business events and webhooks
+### DB-5-2 Business events and webhooks
 
 Decision: [ADR-0034](../../architecture/decisions/ADR-0034-open-api-mcp-and-webhooks.md).
 
@@ -595,7 +726,7 @@ What is possible blocker:
 | `automation.webhook_deliveries` | none | not started |
 | 90-day retention job | none | not started |
 
-## DB-10 Personal API keys, audit and MCP settings
+### DB-5-3 Personal API keys, audit and MCP settings
 
 Decision: [ADR-0034](../../architecture/decisions/ADR-0034-open-api-mcp-and-webhooks.md).
 
@@ -621,7 +752,7 @@ What should you do:
   server switch is one row in a small `automation.settings` key/value table
   (`mcp_enabled`, default false), same shape as `project.settings`.
 - **Customer email switches.** Store the per-topic customer email switch
-  ([BE-13](backend-adjustment.md#be-13-erp-notifications-without-n8n)) in the
+  ([BE-6-1](backend-adjustment.md#be-6-1-erp-notifications-without-n8n)) in the
   same `automation.settings` table (`customer_email.<topic>`, default true).
 - `auth.schema.ts` is edited by hand only if a column is ever needed; never
   run `auth:generate`.
@@ -647,51 +778,11 @@ What is possible blocker:
 | `audit_logs.api_key_id` | none | not started |
 | `automation.mcp_tools` + `automation.settings` | none | not started |
 
-## DB-11 Licence contract project link
+## DB-6 Task
 
-Adjustment:
+New schema `task` ([ADR-0035](../../architecture/decisions/ADR-0035-task-module.md)).
 
-- A licence contract belongs to a project, so the project detail can list
-  its licences
-  ([web-admin Side Nav](web-admin-adjustment.md#side-nav)).
-
-What should you do:
-
-- Add `project_id uuid` to `project.license_contracts`, a real foreign key to
-  `project.projects.id` (both tables live in the `project` schema, so this is
-  an intra-module reference). It stays nullable at the database level for
-  rows that cannot be backfilled; the service requires it on every new
-  contract ([BE-14](backend-adjustment.md#be-14-licence-contracts-belong-to-a-project)).
-  Index it (`license_contracts_project_id_idx`).
-- Backfill in the same migration: set `project_id` from the live (not
-  cancelled) project with the same `order_id`.
-- Update the table Note in `docs.dbml` (the contract belongs to a project;
-  a renewal copies the project).
-- Seeders: every seeded contract gets the project of its order.
-
-What shouln't you do:
-
-- Do not drop `customer_id` or `order_id`; the customer history tab and
-  billing still read them.
-- Do not add `project_id` to `license_applications`; applications are
-  company-wide master data.
-
-What is possible blocker:
-
-- **Contracts without a matching project.** A contract with no `order_id`, or
-  whose order has no live project, stays `project_id` null and is not
-  reachable from any project detail. Nothing is deployed (ADR-0024 Q34), so
-  this concerns seed and test data only; list such rows after the migration
-  and fix the seeder rather than adding a fallback page.
-
-**Status check (working progress)** - update as work lands:
-
-| Item | Current state | Status |
-| --- | --- | --- |
-| `license_contracts.project_id` + index | only `customer_id` and `order_id` | not started |
-| Backfill from `order_id` | none | not started |
-
-## DB-12 Task schema
+### DB-6-1 Task schema
 
 Decision: [ADR-0035](../../architecture/decisions/ADR-0035-task-module.md).
 
@@ -759,3 +850,257 @@ What is possible blocker:
 | `task` schema with `task.tasks` and `task.task_dependencies` | `project.tasks`, `project.task_dependencies`, `human_resource.employee_tasks` | not started |
 | Data copy with ids kept | none | not started |
 | Referencing notes and module ownership | point at `project.tasks` | not started |
+
+## DB-7 Warehouse
+
+Schema `warehouse`.
+
+### DB-7-1 Remove warehouse organization links
+
+Decision: owner, 2026-12-05 (single organization,
+[ADR-0031](../../architecture/decisions/ADR-0031-single-organization.md);
+[ADR-0010](../../architecture/decisions/ADR-0010-department-orgs-warehouse-links.md)
+is not accepted and already planned the links to go).
+
+Adjustment:
+
+- Warehouse organization links are removed: with one organization, every
+  live warehouse is available to it
+  ([web-admin WA-7-2](web-admin-adjustment.md#wa-7-2-warehouse-detail)).
+
+What should you do:
+
+- Delete `Table warehouse.warehouse_organizations`, its indexes and its
+  `Ref` from `docs/database/docs.dbml`; update the notes that mention it
+  (`warehouse.warehouses.organization_id`, the `warehouses` table Note: no
+  link grants access any more).
+- Remove `warehouseOrganizations` and its types from
+  `apps/backend/drizzle/schemas/warehouse.schema.ts` and generate one
+  append-only migration that drops the table.
+- Remove the link rows from `database/seeders/seed/warehouse.seeder.ts`.
+- Update `docs/database/module-ownership.md` and
+  `docs/adjustment/3-rancangan/skema-database/warehouse.md`, then run
+  `gen-logical-references.ts` and `validate-dbml.ts` (the table count goes
+  down by one).
+
+What shouln't you do:
+
+- Do not drop `warehouse.warehouses.organization_id` in this item; it stays
+  frozen at null (the migration history keeps it).
+- Do not edit the historical migrations; the drop is a new migration.
+
+What is possible blocker:
+
+- **Code first.** Drop the table only in the same change that removes every
+  reader in [BE-8-3](backend-adjustment.md#be-8-3-remove-warehouse-organization-links);
+  a dropped table with live readers breaks stock, adjustment and custody
+  checks.
+
+**Status check (working progress)** - update as work lands:
+
+| Item | Current state | Status |
+| --- | --- | --- |
+| `warehouse.warehouse_organizations` dropped | table, Drizzle schema and seeder rows exist | not started |
+| Notes, ownership doc and validators | describe link-based access | not started |
+
+## DB-8 Inventory
+
+Schema `inventory`, with the `product` catalog changes and the item references in other schemas ([ADR-0036](../../architecture/decisions/ADR-0036-catalog-and-serial-tables.md)).
+
+### DB-8-1 Catalog and serial tables per kind
+
+Decision: [ADR-0036](../../architecture/decisions/ADR-0036-catalog-and-serial-tables.md).
+
+Adjustment:
+
+- Products, components and materials get their own catalog tables; real
+  products and real components get their own serial tables; materials are
+  quantities only ([web-admin WA-5-1](web-admin-adjustment.md#wa-5-1-products)).
+
+What should you do:
+
+- **Catalogs** (master data, SKU, shown in lists and on the website):
+  - `product.products`: products only. Drop `product_kind`,
+    `is_serialized`, `is_stock_tracked`, `serial_number`; keep code, SKU,
+    name, category, brand, description, specification, unit, prices,
+    warranty months, barcode, `is_active`, images, listing columns.
+  - `inventory.components` (new): the same catalog columns for components,
+    its own code series (`CMP-`) and `code_numberings` entry, images
+    (`inventory.component_images`).
+  - `inventory.materials` (new): code (`MAT-`), SKU, name, category, brand,
+    description, unit, prices, `min_stock_qty`, barcode, `is_active`.
+  - SKU unique per catalog; categories stay in `product.product_categories`
+    (logical reference from the inventory catalogs).
+- **Serials** (real items; one row each; replace `inventory.item_serials`):
+  - `product.product_serials`: `product_id` (FK to `product.products`),
+    `serial_number` (unique among live rows), `status`, `warehouse_id`,
+    `bin_id`, `acquired_on` (procurement date), `warranty_expires_on`
+    (customer warranty), `supplier_warranty_expires_on date` (new: the
+    supplier warranty end, set at goods receipt or Add serial; check not
+    before `acquired_on`), `installation_started_at` / `installation_finished_at`
+    (new: the installation period at the customer, copied from the project,
+    [DB-3-5](#db-3-5-project-installation-period), and editable), `purchase_order_line_id`, `customer_id`,
+    `company_id`, `movement_id`, `unit_cost`, `notes`, timestamps; status
+    `in_stock | sold | issued | lost | damaged | returned | applied_warranty`.
+  - `inventory.component_serials`: the same columns with `component_id`
+    (FK to `inventory.components`), without the installation period (its install date
+    lives in `product.installed_components`), and the extra status `installed`
+    ([DB-9-1](#db-9-1-installed-component-history)).
+  - Warehouse, bin, customer, company and purchase-line columns are logical
+    references (ADR-0014).
+- **Stock:** product and component stock is the count of their serials
+  `in_stock` (no `inventory.stocks` rows); `inventory.stocks` holds
+  materials only (`material_id` instead of `product_id`).
+- **Composition:** `product.product_components` becomes `product_id` (FK),
+  `item_type` (`component | material`) and `item_id` (logical reference to
+  `inventory.components` or `inventory.materials`), `quantity`.
+- **Document lines.** Replace `product_id` with `item_type`
+  (`product | component | material`) and `item_id` (logical reference to the
+  catalog of that type) on: `sale.quotation_items`, `sale.order_items`,
+  `sale.invoice_items`, `sale.delivery_note_items`, `sale.return_items`,
+  `procurement.purchase_request_items`, `procurement.purchase_order_items`,
+  `procurement.goods_receipt_items`, `procurement.purchase_return_items`,
+  `finance.supplier_bill_items`, `finance.journal_lines`,
+  `project.lead_items`, `inventory.movements`, `inventory.documents`,
+  `inventory.stock_adjustment_items`. Where a real item is recorded
+  (delivery, return, goods receipt, purchase return, movement, adjustment)
+  add `product_serial_id` / `component_serial_id` (logical references), or
+  a child table of serial ids per line where a line holds several.
+- Drop `inventory.item_serials` and the `product_kind`-based numbering of
+  components and materials in the `product` schema.
+- `docs.dbml` first, then each module's Drizzle schema, one append-only
+  migration per schema, `gen-logical-references.ts`, `validate-dbml.ts`;
+  update `docs/database/module-ownership.md` (new tables and owners) and
+  the table count.
+- Seeders: rebuild product, component and material seeds into the new
+  tables with serials for products and components and stock quantities for
+  materials (nothing is deployed, ADR-0024 Q34).
+
+What shouln't you do:
+
+- Do not keep a kind column or a second copy of the catalog in another
+  schema.
+- Do not give materials serials, or products and components quantities.
+- Do not add cross-schema foreign keys; every reference across `product`
+  and `inventory` is a logical id.
+
+What is possible blocker:
+
+- **Size.** 19 tables in six schemas change their item reference; split by
+  module, but every module's step must land with its backend change in
+  [BE-9-1](backend-adjustment.md#be-9-1-catalogs-and-serials-per-kind).
+- **Ledger rows.** `finance.journal_lines` and supplier bill items carry
+  item references for costing; confirm the costing reports read
+  `item_type` + `item_id` before the old column goes.
+
+**Status check (working progress)** - update as work lands:
+
+| Item | Current state | Status |
+| --- | --- | --- |
+| `product.products` products only | one table for three kinds | not started |
+| `inventory.components`, `inventory.materials` | not present | not started |
+| `product.product_serials`, `inventory.component_serials` | `inventory.item_serials` for every kind | not started |
+| Material-only `inventory.stocks` | stock rows for every kind | not started |
+| `item_type` + `item_id` (and serial ids) on document lines | `product_id` on 19 tables | not started |
+| Seeders rebuilt | one-table seed | not started |
+
+### DB-8-2 Material storage warehouse
+
+Decision: [ADR-0036](../../architecture/decisions/ADR-0036-catalog-and-serial-tables.md);
+owner, 2026-12-05: a material can be limited to one warehouse; products and
+components are stored only through their serials (each serial has its own
+warehouse), never through the catalog item.
+
+Adjustment:
+
+- A material can be limited to one warehouse; null means every warehouse
+  ([web-admin WA-8-4](web-admin-adjustment.md#wa-8-4-materials)).
+- Products and components get no storage warehouse: where they are stored is
+  `warehouse_id` on `product.product_serials` and
+  `inventory.component_serials`
+  ([DB-8-1](#db-8-1-catalog-and-serial-tables-per-kind)).
+
+What should you do:
+
+- Add `storage_warehouse_id uuid` (nullable) to `inventory.materials`
+  ([DB-8-1](#db-8-1-catalog-and-serial-tables-per-kind)), with the standard
+  logical reference note: "Logical reference to warehouse.warehouses.id.
+  Cross-module FK intentionally omitted. Validated through the Warehouse
+  module contract. NULL = the material may be stocked in every warehouse."
+  Index it.
+- Same change and sync order as [DB-8-1](#db-8-1-catalog-and-serial-tables-per-kind).
+
+What shouln't you do:
+
+- Do not add a storage warehouse to `product.products` or
+  `inventory.components`.
+- Do not add a cross-schema foreign key or `NOT NULL` (ADR-0014).
+- Do not add an item-warehouse link table: one warehouse or all is the
+  owner's rule (decided 2026-12-05).
+
+What is possible blocker:
+
+- None.
+
+**Status check (working progress)** - update as work lands:
+
+| Item | Current state | Status |
+| --- | --- | --- |
+| `storage_warehouse_id` on `inventory.materials` | no warehouse on the item | not started |
+
+## DB-9 Product
+
+Schema `product`.
+
+### DB-9-1 Installed component history
+
+Decision: [ADR-0036](../../architecture/decisions/ADR-0036-catalog-and-serial-tables.md)
+(Q8: history table owned by the product module).
+
+Adjustment:
+
+- Each product serial (a parking gate with its serial number) records the
+  component serials installed in it, with install and removal history
+  ([web-admin WA-5-2](web-admin-adjustment.md#wa-5-2-product-detail)).
+
+What should you do:
+
+- New table `product.installed_components`:
+  - `id uuid` pk, `product_serial_id uuid not null` (FK to
+    `product.product_serials.id`), `component_serial_id uuid` (logical
+    reference to `inventory.component_serials.id`, nullable per ADR-0014,
+    required by the service), `installed_at bigint not null`, `removed_at
+    bigint`, `removal_reason text` (`replaced | repair | damaged | other`,
+    checked), `out_of_composition boolean not null default false` (the
+    component was not in the product's composition and the installer
+    acknowledged the warning), `notes text`, `installed_by_user_id text`,
+    `removed_by_user_id text` (logical references to `auth.users.id`),
+    timestamps;
+  - partial unique index on `component_serial_id`
+    (`WHERE removed_at IS NULL AND deleted_at IS NULL`): a component serial
+    sits in at most one product serial at a time; index
+    `product_serial_id`;
+  - check `removed_at IS NULL OR removed_at >= installed_at`.
+- `inventory.component_serials.status` includes `installed`
+  ([DB-8-1](#db-8-1-catalog-and-serial-tables-per-kind)).
+- Sync order as in [DB-8-1](#db-8-1-catalog-and-serial-tables-per-kind); seed a
+  few installs on seeded product serials.
+
+What shouln't you do:
+
+- Do not store installs as composition rows; `product_components` stays the
+  catalog-level bill of materials.
+- Do not hard-delete an install; removal sets `removed_at`.
+
+What is possible blocker:
+
+- None. Materials used inside a product (cable, connectors) are not
+  recorded per serial; they leave stock through a stock issue (owner
+  decision 2026-12-05).
+
+**Status check (working progress)** - update as work lands:
+
+| Item | Current state | Status |
+| --- | --- | --- |
+| `product.installed_components` | not present | not started |
+| `installed` component serial status | not present | not started |

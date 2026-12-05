@@ -7,6 +7,7 @@ import {
 } from '@drizzle/schemas/finance.schema';
 import type { TPaginationRequest, TPaginationResult } from '@ims-erp/common';
 import { paginationResult } from '@utils/pagination.util';
+import { orderByColumns } from '@utils/sort-order.util';
 import type { BunSQLDatabase } from 'drizzle-orm/bun-sql/postgres';
 import { and, count, desc, eq, isNull } from 'drizzle-orm';
 import { inject, injectable } from 'tsyringe';
@@ -16,6 +17,8 @@ export type TReportArchivePaginationRequest = TPaginationRequest & {
 	organizationId: string;
 	periodYear?: number;
 	periodMonth?: number;
+	sort?: 'periodYear' | 'periodMonth' | 'reportType' | 'generatedAt' | 'createdAt';
+	order?: 'asc' | 'desc';
 };
 
 export type TReportArchiveInsertInput = {
@@ -85,7 +88,7 @@ export class ReportArchiveRepository {
 	async paginate(
 		request: TReportArchivePaginationRequest,
 	): Promise<TPaginationResult<TReportArchiveSelect>> {
-		const { organizationId, periodYear, periodMonth, page, limit } = request;
+		const { organizationId, periodYear, periodMonth, page, limit, sort, order } = request;
 		const conditions = [
 			eq(reportArchives.organizationId, organizationId),
 			isNull(reportArchives.deletedAt),
@@ -104,9 +107,18 @@ export class ReportArchiveRepository {
 				.from(reportArchives)
 				.where(where)
 				.orderBy(
-					desc(reportArchives.periodYear),
-					desc(reportArchives.periodMonth),
-					desc(reportArchives.reportType),
+					...orderByColumns(
+						{
+							periodYear: reportArchives.periodYear,
+							periodMonth: reportArchives.periodMonth,
+							reportType: reportArchives.reportType,
+							generatedAt: reportArchives.generatedAt,
+							createdAt: reportArchives.createdAt,
+						},
+						reportArchives.id,
+						request.sort ?? 'periodYear',
+						request.order ?? 'desc',
+					),
 				)
 				.limit(limit)
 				.offset((page - 1) * limit),

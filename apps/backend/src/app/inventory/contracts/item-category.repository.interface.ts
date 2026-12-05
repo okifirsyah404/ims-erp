@@ -16,6 +16,10 @@ export type TItemCategoryPaginationRequest = {
 	organizationId: string;
 	/** Include archived (soft-deleted) rows. */
 	includeArchived?: boolean;
+	/** Whitelisted sort column; defaults to `createdAt`. */
+	sort?: 'code' | 'name' | 'itemKind' | 'isActive' | 'createdAt';
+	/** Sort direction; defaults to `desc`. */
+	order?: 'asc' | 'desc';
 };
 
 /** Fields a client may set when creating a category. */

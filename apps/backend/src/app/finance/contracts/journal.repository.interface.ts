@@ -85,6 +85,8 @@ export type TJournalEntryPaginationRequest = TPaginationRequest & {
 	year?: number;
 	month?: number;
 	status?: string;
+	sort?: 'code' | 'entryDate' | 'status' | 'totalDebit' | 'totalCredit' | 'postedAt' | 'createdAt';
+	order?: 'asc' | 'desc';
 };
 
 export interface IJournalRepository {

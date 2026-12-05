@@ -58,3 +58,36 @@ _Avoid_: Public endpoint, open API
   task** has a project and may carry a stage, a checklist position and a
   field start time. Status is `todo | in_progress | done | cancelled`.
   Decision: [ADR-0035](docs/architecture/decisions/ADR-0035-task-module.md).
+
+## Inventory
+
+- **Catalog item**: the master data of a product, a component or a material,
+  with its SKU; what lists, compositions, quotations, orders, purchase
+  orders and the website show. Each kind has its own catalog table
+  (`product.products`, `inventory.components`, `inventory.materials`).
+  Decision: [ADR-0036](docs/architecture/decisions/ADR-0036-catalog-and-serial-tables.md).
+  _Avoid_: model, product type, product template, master SKU
+- **Product serial**: one real product (for example a parking gate) with its
+  serial number, in `product.product_serials`; its stock is 1 (in stock) or
+  0 (sold, issued) and it returns to 1 on a customer return. Products are
+  never counted by quantity. Spec:
+  [BE-9-1](docs/adjustment/spec/backend-adjustment.md#be-9-1-catalogs-and-serials-per-kind).
+  _Avoid_: unit, unit product, serialized stock line
+- **Component serial**: one real component (a vehicle loop detector, a
+  Raspberry Pi controller) with its serial number, in
+  `inventory.component_serials`; same stock rule as a product serial, plus
+  the status `installed`.
+  _Avoid_: component unit
+- **Material**: an item counted by quantity only, never by serial (UTP
+  cable, RJ45), in `inventory.materials` with its stock in
+  `inventory.stocks`.
+- **Installed component**: a component serial fitted inside a product serial
+  (a loop detector with its serial in a gate with its serial), with install
+  and removal history in `product.installed_components`; while installed it
+  is not stock. Spec:
+  [BE-10-1](docs/adjustment/spec/backend-adjustment.md#be-10-1-install-and-remove-component-serials).
+  _Avoid_: assembled part, BOM line
+- **Storage warehouse**: the one warehouse a material may be stocked in, or
+  every warehouse when empty. Products and components have none: each serial
+  records its own warehouse. Spec:
+  [BE-9-2](docs/adjustment/spec/backend-adjustment.md#be-9-2-material-storage-warehouse).

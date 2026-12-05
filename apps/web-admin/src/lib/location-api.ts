@@ -93,7 +93,7 @@ export async function listProvinces(query: TLocationQuery = {}) {
 	const envelope = (await request<TProvince[]>(
 		`/locations/provinces?${params.toString()}`,
 	)) as TApiPaginatedResponse<TProvince>;
-	return { rows: envelope.data, pagination: envelope.pagination };
+	return { meta: envelope.pagination, data: envelope.data };
 }
 
 /** Fetches one page of regencies, optionally scoped to a province. */
@@ -105,7 +105,7 @@ export async function listRegencies(
 	const envelope = (await request<TRegency[]>(
 		`/locations/regencies?${params.toString()}`,
 	)) as TApiPaginatedResponse<TRegency>;
-	return { rows: envelope.data, pagination: envelope.pagination };
+	return { meta: envelope.pagination, data: envelope.data };
 }
 
 /** Fetches one page of districts, optionally scoped to a regency. */
@@ -117,7 +117,7 @@ export async function listDistricts(
 	const envelope = (await request<TDistrict[]>(
 		`/locations/districts?${params.toString()}`,
 	)) as TApiPaginatedResponse<TDistrict>;
-	return { rows: envelope.data, pagination: envelope.pagination };
+	return { meta: envelope.pagination, data: envelope.data };
 }
 
 /** Fetches one page of villages, optionally scoped to a district. */
@@ -129,7 +129,7 @@ export async function listVillages(
 	const envelope = (await request<TVillage[]>(
 		`/locations/villages?${params.toString()}`,
 	)) as TApiPaginatedResponse<TVillage>;
-	return { rows: envelope.data, pagination: envelope.pagination };
+	return { meta: envelope.pagination, data: envelope.data };
 }
 
 /** Fetches one province by id (used to rebuild the cascade when editing). */

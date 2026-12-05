@@ -28,6 +28,7 @@ import {
 import type { BunSQLDatabase } from 'drizzle-orm/bun-sql/postgres';
 import type { TPaginationResult } from '@ims-erp/common';
 import { paginationResult } from '@utils/pagination.util';
+import { orderByColumns } from '@utils/sort-order.util';
 import { inject, injectable } from 'tsyringe';
 import type {
 	TInvoicePaginationRequest,
@@ -156,7 +157,20 @@ export class InvoiceRepository implements TInvoiceRepository {
 			.select()
 			.from(invoices)
 			.where(where)
-			.orderBy(desc(invoices.createdAt))
+			.orderBy(
+				...orderByColumns(
+					{
+						code: invoices.code,
+						status: invoices.status,
+						issueDate: invoices.issueDate,
+						dueDate: invoices.dueDate,
+						createdAt: invoices.createdAt,
+					},
+					invoices.id,
+					request.sort,
+					request.order,
+				),
+			)
 			.limit(limit)
 			.offset((page - 1) * limit);
 		return paginationResult(request, total, data);

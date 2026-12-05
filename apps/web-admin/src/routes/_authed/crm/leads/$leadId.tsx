@@ -23,6 +23,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@ims-erp/ui/components/textarea';
 import { ConvertLeadDialog } from '@/components/crm/convert-lead-dialog';
 import { LeadFormDialog } from '@/components/crm/lead-form-dialog';
+import { QuotationCreateDialog } from '@/components/sales/quotation-form';
 import { EmptyState, ErrorState } from '@/components/empty-state';
 import { PageSkeleton } from '@/components/page-skeleton';
 import { toast } from '@/components/toast';
@@ -68,13 +69,14 @@ function LeadDetailPage() {
 	const canUpdate = usePermission('lead.update');
 	const canManage = usePermission('lead.assign');
 	const canArchive = usePermission('lead.archive');
-	const canConvert = usePermission(['lead.update', 'customer.create']);
+	const canConvert = usePermission('lead.update');
 	const canQuote = usePermission('quotation.create');
 	const { data: lead, isPending, isError, error } = useQuery(leadQueryOptions(leadId));
 	const assignees = useQuery(leadAssigneesQueryOptions(canManage));
 	const [submitting, setSubmitting] = useState(false);
 	const [editing, setEditing] = useState(false);
 	const [converting, setConverting] = useState(false);
+	const [quoteOpen, setQuoteOpen] = useState(false);
 	const [archiving, setArchiving] = useState(false);
 	const [nextStatus, setNextStatus] = useState<TLeadStatus | ''>('');
 	const [lostReason, setLostReason] = useState('');
@@ -127,11 +129,11 @@ function LeadDetailPage() {
 			<div className='flex flex-wrap items-start justify-between gap-2'>
 				<div>
 					<div className='flex items-center gap-2'>
-						<h1 className='text-2xl font-bold'>{lead.name}</h1>
+						<h1 className='text-2xl font-bold'>{lead.customer?.name ?? t('crm:leads.notFound')}</h1>
 						<Badge variant={LEAD_STATUS_VARIANT[lead.status]}>{t(`crm:leadStatus.${lead.status}`)}</Badge>
 					</div>
 					<p className='text-sm text-muted-foreground'>
-						{[lead.companyName, lead.channel && t(`crm:leadChannel.${lead.channel}`), lead.reference]
+						{[lead.customer?.companyName, lead.channel && t(`crm:leadChannel.${lead.channel}`), lead.reference]
 							.filter(Boolean)
 							.join(' · ')}
 					</p>
@@ -145,24 +147,16 @@ function LeadDetailPage() {
 					{open && lead.status !== 'lost' && canConvert && (
 						<Button onClick={() => setConverting(true)}>{t('crm:leads.convert')}</Button>
 					)}
-					{lead.customerId && (
+					{lead.customer && (
 						<Button
 							variant='outline'
-							onClick={() => void navigate({ to: '/crm/customers/$customerId', params: { customerId: lead.customerId! } })}
+							onClick={() => void navigate({ to: '/crm/customers/$customerId', params: { customerId: lead.customer!.id } })}
 						>
 							{t('crm:leads.openCustomer')}
 						</Button>
 					)}
-					{lead.customerId && canQuote && (
-						<Button
-							variant='outline'
-							onClick={() =>
-								void navigate({
-									to: '/sales/quotes/new',
-									search: { customerId: lead.customerId!, leadId: lead.id },
-								})
-							}
-						>
+					{lead.customer && canQuote && (
+						<Button variant='outline' onClick={() => setQuoteOpen(true)}>
 							{t('crm:leads.newQuotation')}
 						</Button>
 					)}
@@ -180,9 +174,10 @@ function LeadDetailPage() {
 						<CardTitle>{t('crm:customers.details')}</CardTitle>
 					</CardHeader>
 					<CardContent className='grid grid-cols-2 gap-4 text-sm'>
-						<Detail label={t('crm:lead.phone')} value={lead.phone} />
-						<Detail label={t('crm:lead.whatsapp')} value={lead.whatsapp} />
-						<Detail label={t('crm:lead.email')} value={lead.email} />
+						<Detail label={t('crm:lead.customer')} value={lead.customer?.name ?? null} />
+						<Detail label={t('crm:customer.company')} value={lead.customer?.companyName ?? null} />
+						<Detail label={t('crm:customer.phone')} value={lead.customer?.phone ?? null} />
+						<Detail label={t('crm:customer.email')} value={lead.customer?.email ?? null} />
 						<Detail label={t('crm:lead.source')} value={t(`crm:leadSource.${lead.source}`)} />
 						<Detail
 							label={t('crm:lead.estimatedValue')}
@@ -192,13 +187,33 @@ function LeadDetailPage() {
 						<div className='col-span-2'>
 							<Detail label={t('crm:lead.needs')} value={lead.needs} />
 						</div>
+						<div className='col-span-2'>
+							<div className='text-muted-foreground'>{t('crm:leads.items')}</div>
+							{lead.items.length === 0 ? (
+								<p className='mt-1 text-muted-foreground'>{t('crm:leads.noItems')}</p>
+							) : (
+								<ul className='mt-1 flex flex-col gap-1'>
+									{lead.items.map((item) => (
+										<li key={item.id} className='flex items-center justify-between gap-2'>
+											<span>
+												{item.product?.name ?? item.productId} · {t(`crm:leadItemKind.${item.productKind as 'product' | 'component' | 'material'}`)}
+											</span>
+											<span className='text-muted-foreground'>
+												{Number(item.quantity)} {item.product?.unitLabel ?? ''}
+												{item.unitPrice != null && ` · ${formatIdr(item.unitPrice)}`}
+											</span>
+										</li>
+									))}
+								</ul>
+							)}
+						</div>
 						{lead.attachments.length > 0 && (
 							<div className='col-span-2'>
 								<div className='text-muted-foreground'>{t('crm:attachments.title')}</div>
 								<ul className='mt-1 flex flex-col gap-1'>
 									{lead.attachments.map((file) => (
 										<li key={file.id} className='flex items-center justify-between gap-2'>
-											<span>{file.fileName}</span>
+											<span>{file.documentId ?? file.id}</span>
 											<Button size='sm' variant='outline' onClick={() => void download(file.id)}>
 												{t('crm:attachments.download')}
 											</Button>
@@ -219,7 +234,6 @@ function LeadDetailPage() {
 							{open && canUpdate ? (
 								<>
 									<Field>
-										<FieldLabel htmlFor='lead-status'>{t('crm:lead.status')}</FieldLabel>
 										<Select value={statusChoice} onValueChange={(value: string | null) => setNextStatus(value as TLeadStatus)}>
 											<SelectTrigger id='lead-status' className='w-full'>
 												<SelectValue />
@@ -406,16 +420,14 @@ function LeadDetailPage() {
 					lead={lead}
 					submitting={submitting}
 					onClose={() => setConverting(false)}
-					onConvert={(input) =>
-						void run(() => convertLead(lead.id, input), t('crm:leads.converted'), () => setConverting(false))
-					}
+					onConvert={() => void run(() => convertLead(lead.id), t('crm:leads.converted'), () => setConverting(false))}
 				/>
 			)}
 			<AlertDialog open={archiving} onOpenChange={setArchiving}>
 				<AlertDialogContent>
 					<AlertDialogHeader>
 						<AlertDialogTitle>{t('crm:leads.archive')}</AlertDialogTitle>
-						<AlertDialogDescription>{t('crm:leads.archiveConfirm', { name: lead.name })}</AlertDialogDescription>
+						<AlertDialogDescription>{t('crm:leads.archiveConfirm', { name: lead.customer?.name ?? '' })}</AlertDialogDescription>
 					</AlertDialogHeader>
 					<AlertDialogFooter>
 						<AlertDialogCancel>{t('common:action.cancel')}</AlertDialogCancel>
@@ -429,6 +441,12 @@ function LeadDetailPage() {
 					</AlertDialogFooter>
 				</AlertDialogContent>
 			</AlertDialog>
+			<QuotationCreateDialog
+				open={quoteOpen}
+				onOpenChange={setQuoteOpen}
+				customerId={lead.customer?.id}
+				leadId={lead.id}
+			/>
 		</div>
 	);
 }

@@ -19,6 +19,8 @@ import {
 	DropdownMenuTrigger,
 } from '@ims-erp/ui/components/dropdown-menu';
 import { productQueryOptions } from '@/lib/inventory-api';
+import { customerQueryOptions } from '@/lib/customer-api';
+import { leadQueryOptions } from '@/lib/lead-api';
 import { buildCrumbs, collapseCrumbs } from './build-crumbs';
 
 const MAX_VISIBLE = 4;
@@ -40,6 +42,16 @@ export function AppBreadcrumb() {
 		if (productId && fullPath.endsWith('/$productId')) {
 			const product = queryClient.getQueryData(productQueryOptions(productId).queryKey);
 			if (product?.name) return product.name;
+		}
+		const leadId = params.leadId;
+		if (leadId && fullPath === '/crm/leads/$leadId') {
+			const lead = queryClient.getQueryData(leadQueryOptions(leadId).queryKey);
+			if (lead?.customer?.name) return lead.customer.name;
+		}
+		const customerId = params.customerId;
+		if (customerId && fullPath === '/crm/customers/$customerId') {
+			const customer = queryClient.getQueryData(customerQueryOptions(customerId).queryKey);
+			if (customer?.name) return customer.name;
 		}
 		return undefined;
 	};

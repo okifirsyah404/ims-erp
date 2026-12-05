@@ -229,6 +229,7 @@ const api = {
 	'crm.leadAssignForbidden': 'Only managers can assign leads',
 	'crm.leadAssigneeInvalid': 'The assignee must be a member of this organization with access to leads',
 	'crm.leadCustomerUnavailable': 'The customer was not found or is inactive',
+	'crm.leadItemInvalid': 'Lead item {{line}} names an unknown product or kind',
 	'crm.attachmentNotFound': 'Attachment not found',
 	'publicApi.keyRequired': 'API key required',
 	'publicApi.keyInvalid': 'Invalid API key',

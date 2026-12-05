@@ -51,6 +51,9 @@ export interface ICompanyRepository {
 
 	findById(id: string): Promise<TCustomerCompanySelect | null>;
 
+	/** Live companies by id in one query (batch label resolution). */
+	findByIds(ids: string[]): Promise<TCustomerCompanySelect[]>;
+
 	findByCode(code: string): Promise<TCustomerCompanySelect | null>;
 
 	/** L-12-D: live companies holding any of these NPWPs (unique among live rows). */
@@ -80,6 +83,9 @@ export interface ICustomerPersonRepository {
 	): Promise<TPaginationResult<TCustomerSelect>>;
 
 	findById(id: string): Promise<TCustomerSelect | null>;
+
+	/** Live people by id in one query (batch label resolution). */
+	findByIds(ids: string[]): Promise<TCustomerSelect[]>;
 
 	findByCode(code: string): Promise<TCustomerSelect | null>;
 

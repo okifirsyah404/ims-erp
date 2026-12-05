@@ -169,7 +169,7 @@ export class ProjectLookupService {
 	/** Active licence contracts ending on or before `until` (finance cash forecast, ERP-0149). */
 	async renewalsDue(until: string): Promise<Array<{ id: string; code: string; customerName: string; endDate: string | null; billingCycle: string }>> {
 		if (!this.licensing) return [];
-		const page = await this.licensing.paginateContracts({ page: 1, limit: 100, status: 'active', dueBefore: until });
+		const page = await this.licensing.paginateContracts({ page: 1, limit: 100, status: 'active', dueBefore: until, sort: 'createdAt', order: 'desc' });
 		return page.data.map((row) => ({ id: row.id, code: row.code, customerName: row.customerName, endDate: row.endDate, billingCycle: row.billingCycle }));
 	}
 
@@ -225,7 +225,7 @@ export class ProjectLookupService {
 	 * picker shows; no costs and no caller visibility.
 	 */
 	async activeProjectOptions(search?: string): Promise<Array<{ id: string; code: string; title: string; customerName: string }>> {
-		const page = await this.projects.paginate({ page: 1, limit: 20, search, status: 'active' });
+		const page = await this.projects.paginate({ page: 1, limit: 20, search, status: 'active', sort: 'createdAt', order: 'desc' });
 		return page.data.map((project) => ({
 			id: project.id,
 			code: project.code,

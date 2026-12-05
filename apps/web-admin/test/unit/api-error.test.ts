@@ -76,24 +76,23 @@ describe('readApiError (P7-6, TF-2)', () => {
 });
 
 describe('form issues from the shared schema and the server', () => {
-	test('the lead schema reports name and contact for an empty form, with their keys', () => {
+	test('the lead schema reports the customer for an empty form, with its key', () => {
 		const issues = schemaIssues(createLeadSchema, {
-			name: '',
-			companyName: null,
-			phone: null,
-			whatsapp: null,
-			email: null,
 			source: 'whatsapp',
 			needs: null,
 			estimatedValue: null,
 			nextFollowUpAt: null,
 		});
-		expect(issues).toEqual({ name: { key: 'required' }, contact: { key: 'contactRequired' } });
+		expect(issues).toEqual({ customerId: { key: 'required' } });
 	});
 
-	test('a bad email is an invalid format, not "required"', () => {
-		const issues = schemaIssues(createLeadSchema, { name: 'Budi', source: 'phone', email: 'budi@' });
-		expect(issues.email).toEqual({ key: 'invalidFormat' });
+	test('a bad quantity is an invalid format, not "required"', () => {
+		const issues = schemaIssues(createLeadSchema, {
+			customerId: '01920000-0000-7000-8000-0000000000c1',
+			source: 'phone',
+			items: [{ productId: '01920000-0000-7000-8000-0000000000p1', productKind: 'product', quantity: 0 }],
+		});
+		expect(issues['items.0.quantity']).toEqual({ key: 'notNegative' });
 	});
 
 	test('server issues map onto the same field names', () => {

@@ -1,0 +1,658 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "393f80f7-6075-456b-94f4-73d64486aee2",
+  "prevIds": [
+    "7fa5b622-3b6f-45d4-8504-74a3ed8113e5"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "project",
+        "lead_items"
+      ],
+      "writes": [
+        "s|tbl|project.lead_items",
+        "n|tbl|project.lead_items",
+        "e|tbl|project.lead_items",
+        "n|rel|project.lead_items",
+        "n|type|project.lead_items",
+        "n|rel|project.lead_items_pkey"
+      ],
+      "reads": [
+        "n|sch|project"
+      ]
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "project",
+        "leads",
+        "leads_company_id_idx"
+      ],
+      "writes": [
+        "s|idx|project.leads_company_id_idx",
+        "n|idx|project.leads_company_id_idx",
+        "e|idx|project.leads_company_id_idx",
+        "n|rel|project.leads_company_id_idx"
+      ],
+      "reads": [
+        "e|tbl|project.leads",
+        "n|sch|project",
+        "e|col|project.leads.company_id"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "project",
+        "lead_attachments",
+        "document_id"
+      ],
+      "writes": [
+        "s|col|project.lead_attachments.document_id",
+        "n|col|project.lead_attachments.document_id",
+        "e|col|project.lead_attachments.document_id"
+      ],
+      "reads": [
+        "n|tbl|project.lead_attachments",
+        "n|sch|project"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "project",
+        "lead_attachments",
+        "file_name"
+      ],
+      "writes": [
+        "s|col|project.lead_attachments.file_name",
+        "n|col|project.lead_attachments.file_name",
+        "e|col|project.lead_attachments.file_name"
+      ],
+      "reads": [
+        "n|tbl|project.lead_attachments",
+        "n|sch|project"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "project",
+        "lead_attachments",
+        "content_type"
+      ],
+      "writes": [
+        "s|col|project.lead_attachments.content_type",
+        "n|col|project.lead_attachments.content_type",
+        "e|col|project.lead_attachments.content_type"
+      ],
+      "reads": [
+        "n|tbl|project.lead_attachments",
+        "n|sch|project"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "project",
+        "lead_attachments",
+        "size_bytes"
+      ],
+      "writes": [
+        "s|col|project.lead_attachments.size_bytes",
+        "n|col|project.lead_attachments.size_bytes",
+        "e|col|project.lead_attachments.size_bytes"
+      ],
+      "reads": [
+        "n|tbl|project.lead_attachments",
+        "n|sch|project"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "project",
+        "lead_attachments",
+        "storage_key"
+      ],
+      "writes": [
+        "s|col|project.lead_attachments.storage_key",
+        "n|col|project.lead_attachments.storage_key",
+        "e|col|project.lead_attachments.storage_key"
+      ],
+      "reads": [
+        "n|tbl|project.lead_attachments",
+        "n|sch|project"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "project",
+        "leads",
+        "name"
+      ],
+      "writes": [
+        "s|col|project.leads.name",
+        "n|col|project.leads.name",
+        "e|col|project.leads.name"
+      ],
+      "reads": [
+        "n|tbl|project.leads",
+        "n|sch|project"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "project",
+        "leads",
+        "company_name"
+      ],
+      "writes": [
+        "s|col|project.leads.company_name",
+        "n|col|project.leads.company_name",
+        "e|col|project.leads.company_name"
+      ],
+      "reads": [
+        "n|tbl|project.leads",
+        "n|sch|project"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "project",
+        "leads",
+        "company_id"
+      ],
+      "writes": [
+        "s|col|project.leads.company_id",
+        "n|col|project.leads.company_id",
+        "e|col|project.leads.company_id"
+      ],
+      "reads": [
+        "n|tbl|project.leads",
+        "n|sch|project"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "project",
+        "leads",
+        "email"
+      ],
+      "writes": [
+        "s|col|project.leads.email",
+        "n|col|project.leads.email",
+        "e|col|project.leads.email"
+      ],
+      "reads": [
+        "n|tbl|project.leads",
+        "n|sch|project"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "project",
+        "leads",
+        "phone"
+      ],
+      "writes": [
+        "s|col|project.leads.phone",
+        "n|col|project.leads.phone",
+        "e|col|project.leads.phone"
+      ],
+      "reads": [
+        "n|tbl|project.leads",
+        "n|sch|project"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "project",
+        "leads",
+        "whatsapp"
+      ],
+      "writes": [
+        "s|col|project.leads.whatsapp",
+        "n|col|project.leads.whatsapp",
+        "e|col|project.leads.whatsapp"
+      ],
+      "reads": [
+        "n|tbl|project.leads",
+        "n|sch|project"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "project",
+        "lead_items",
+        "lead_items_lead_id_idx"
+      ],
+      "writes": [
+        "s|idx|project.lead_items_lead_id_idx",
+        "n|idx|project.lead_items_lead_id_idx",
+        "e|idx|project.lead_items_lead_id_idx",
+        "n|rel|project.lead_items_lead_id_idx"
+      ],
+      "reads": [
+        "n|tbl|project.lead_items",
+        "n|sch|project",
+        "n|col|project.lead_items.lead_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "project",
+        "leads",
+        "leads_customer_id_idx"
+      ],
+      "writes": [
+        "s|idx|project.leads_customer_id_idx",
+        "n|idx|project.leads_customer_id_idx",
+        "e|idx|project.leads_customer_id_idx",
+        "n|rel|project.leads_customer_id_idx"
+      ],
+      "reads": [
+        "n|tbl|project.leads",
+        "n|sch|project",
+        "n|col|project.leads.customer_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "project",
+        "lead_items"
+      ],
+      "writes": [
+        "s|fk|project.lead_items.lead_items_lead_id_leads_id_fkey",
+        "n|fk|project.lead_items.lead_items_lead_id_leads_id_fkey",
+        "e|fk|project.lead_items.lead_items_lead_id_leads_id_fkey",
+        "n|con|project.lead_items.lead_items_lead_id_leads_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|project.lead_items",
+        "n|sch|project",
+        "n|tbl|project.leads",
+        "n|sch|project",
+        "n|col|project.lead_items.lead_id",
+        "n|col|project.leads.id",
+        "e|uniqueness|project.leads.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "project",
+        "name": "lead_items",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "project",
+        "table": "lead_attachments",
+        "name": "document_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "project",
+        "table": "lead_items",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "project",
+        "table": "lead_items",
+        "name": "lead_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "project",
+        "table": "lead_items",
+        "name": "product_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "project",
+        "table": "lead_items",
+        "name": "product_kind",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "project",
+        "table": "lead_items",
+        "name": "quantity",
+        "type": "numeric(18,3)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "project",
+        "table": "lead_items",
+        "name": "unit_price",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "project",
+        "table": "lead_items",
+        "name": "note",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "project",
+        "table": "lead_items",
+        "name": "sort_order",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "project",
+        "table": "lead_items",
+        "name": "created_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "project",
+        "table": "lead_items",
+        "name": "updated_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "project",
+        "table": "lead_items",
+        "name": "deleted_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "project",
+        "table": "lead_items",
+        "name": "lead_items_lead_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "lead_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "project",
+        "table": "leads",
+        "name": "leads_customer_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "customer_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "project",
+        "table": "lead_items",
+        "name": "lead_items_lead_id_leads_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "lead_id"
+        ],
+        "schemaTo": "project",
+        "tableTo": "leads",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "project",
+        "table": "lead_items",
+        "name": "lead_items_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "project",
+        "table": "lead_items",
+        "name": "lead_items_kind_check",
+        "value": "\"product_kind\" IN ('product', 'component', 'material')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "project",
+        "table": "lead_items",
+        "name": "lead_items_quantity_check",
+        "value": "\"quantity\" > 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"project\",\"lead_attachments\",\"file_name\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"project\",\"lead_attachments\",\"content_type\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"project\",\"lead_attachments\",\"size_bytes\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"project\",\"lead_attachments\",\"storage_key\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"project\",\"leads\",\"name\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"project\",\"leads\",\"company_name\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"project\",\"leads\",\"company_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"project\",\"leads\",\"email\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"project\",\"leads\",\"phone\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"project\",\"leads\",\"whatsapp\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"project\",\"leads_company_id_idx\"]"
+    }
+  ]
+}

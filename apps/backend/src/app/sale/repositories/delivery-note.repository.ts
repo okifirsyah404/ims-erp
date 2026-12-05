@@ -9,6 +9,7 @@ import {
 import { likePattern } from '@drizzle/search';
 import type { TPaginationResult } from '@ims-erp/common';
 import { paginationResult } from '@utils/pagination.util';
+import { orderByColumns } from '@utils/sort-order.util';
 import { and, asc, count, desc, eq, getTableColumns, ilike, inArray, isNull, ne, or, sql } from 'drizzle-orm';
 import type { BunSQLDatabase } from 'drizzle-orm/bun-sql/postgres';
 import { inject, injectable } from 'tsyringe';
@@ -65,7 +66,19 @@ export class DeliveryNoteRepository implements IDeliveryNoteRepository {
 			.where(where);
 		const data = await this.select()
 			.where(where)
-			.orderBy(desc(deliveryNotes.createdAt), desc(deliveryNotes.id))
+			.orderBy(
+				...orderByColumns(
+					{
+						code: deliveryNotes.code,
+						status: deliveryNotes.status,
+						deliveryDate: deliveryNotes.deliveryDate,
+						createdAt: deliveryNotes.createdAt,
+					},
+					deliveryNotes.id,
+					query.sort,
+					query.order,
+				),
+			)
 			.limit(limit)
 			.offset((page - 1) * limit);
 		return paginationResult({ page, limit }, total, data);

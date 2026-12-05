@@ -8,7 +8,7 @@ import { inject, injectable } from 'tsyringe';
 import { EXPORTED_NOTIFICATION_SERVICE_TOKEN } from '@app/notification/constants/di';
 import type { ExportedNotificationService } from '@app/notification/services/exported-notification.service';
 import { ATTENDANCE_REPOSITORY_TOKEN, HR_PEOPLE_SERVICE_TOKEN, LEAVE_REPOSITORY_TOKEN } from '../constants/di';
-import type { THrScope, TLeaveBody, TOvertimeBody, TRequestListQuery } from '../contracts/hr-records.contract';
+import type { THrScope, TLeaveBody, TLeaveListQuery, TOvertimeBody, TOvertimeListQuery } from '../contracts/hr-records.contract';
 import type { IAttendanceRepository, ILeaveRepository } from '../contracts/hr-records.repository.interface';
 import { HrNotFoundError, LeaveInvalidError, RequestStateError, SelfDecisionError, FreelanceNotEligibleError } from '../errors/hr.errors';
 import { leaveDates, periodRange } from '../utils/hr';
@@ -82,7 +82,7 @@ export class LeaveService {
 
 	// Leave -----------------------------------------------------------------
 
-	async listLeave(scope: THrScope, query: TRequestListQuery): Promise<TPaginationResult<TLeaveView>> {
+	async listLeave(scope: THrScope, query: TLeaveListQuery): Promise<TPaginationResult<TLeaveView>> {
 		const [result, people] = await Promise.all([this.repository.paginateLeave(query, scope), this.people(scope)]);
 		return { meta: result.meta, data: await Promise.all(result.data.map((row) => this.leaveView(scope, row, people))) };
 	}
@@ -278,7 +278,7 @@ export class LeaveService {
 		return { ...row, employee: await this.person(scope, row.employeeId) };
 	}
 
-	async listOvertime(scope: THrScope, query: TRequestListQuery): Promise<TPaginationResult<TOvertimeView>> {
+	async listOvertime(scope: THrScope, query: TOvertimeListQuery): Promise<TPaginationResult<TOvertimeView>> {
 		const [result, people] = await Promise.all([this.repository.paginateOvertime(query, scope), this.people(scope)]);
 		return { meta: result.meta, data: result.data.map((row) => ({ ...row, employee: people.get(row.employeeId) ?? null })) };
 	}

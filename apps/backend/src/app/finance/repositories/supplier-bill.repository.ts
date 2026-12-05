@@ -6,6 +6,7 @@ import type { BunSQLDatabase } from 'drizzle-orm/bun-sql/postgres';
 import { and, asc, count, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { inject, injectable } from 'tsyringe';
 import { paginationResult } from '@utils/pagination.util';
+import { orderByColumns } from '@utils/sort-order.util';
 import type {
 	ISupplierBillRepository,
 	TSupplierBillPaginationRequest,
@@ -134,7 +135,22 @@ export class SupplierBillRepository implements ISupplierBillRepository {
 			.select()
 			.from(supplierBills)
 			.where(where)
-			.orderBy(desc(supplierBills.createdAt))
+			.orderBy(
+				...orderByColumns(
+					{
+						code: supplierBills.code,
+						billDate: supplierBills.billDate,
+						dueDate: supplierBills.dueDate,
+						grandTotal: supplierBills.grandTotal,
+						outstandingTotal: supplierBills.outstandingTotal,
+						status: supplierBills.status,
+						createdAt: supplierBills.createdAt,
+					},
+					supplierBills.id,
+					request.sort ?? 'createdAt',
+					request.order ?? 'desc',
+				),
+			)
 			.limit(limit)
 			.offset((page - 1) * limit);
 		return paginationResult(request, total, data);

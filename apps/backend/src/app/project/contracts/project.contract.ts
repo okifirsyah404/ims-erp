@@ -37,6 +37,12 @@ export const updateProjectSchema = z.object({
 	notes: optionalText(4000, 'Internal notes'),
 });
 
+/** Server-side sort of the project list (whitelisted columns, id tie-breaker). */
+const projectSortSchema = z
+	.enum(['code', 'title', 'status', 'stage', 'targetStartDate', 'targetEndDate', 'createdAt'])
+	.default('createdAt');
+const projectOrderSchema = z.enum(['asc', 'desc']).default('desc');
+
 export const projectListQuerySchema = z.object({
 	page: z.coerce.number().int().min(1).default(1).describe('Page number, from 1'),
 	limit: z.coerce.number().int().min(1).max(100).default(20).describe('Rows per page, 1 to 100'),
@@ -45,6 +51,8 @@ export const projectListQuerySchema = z.object({
 	stage: z.enum(PROJECT_STAGES).optional().describe('Only projects at this stage'),
 	/** B-40: one customer's projects (the customer page history). */
 	customerId: z.uuid().optional().describe("Only this customer's projects (the customer page history)"),
+	sort: projectSortSchema.describe('Sort column'),
+	order: projectOrderSchema.describe('Sort direction'),
 });
 
 /** `GET /projects/open-deals` query. */
@@ -52,11 +60,17 @@ export const openDealsQuerySchema = z.object({
 	search: z.string().trim().max(100).optional().describe('Text matched against the deal code, quotation code, title, customer PO number and customer name'),
 });
 
+/** Server-side sort of the BAST list (whitelisted columns, id tie-breaker). */
+const bastSortSchema = z.enum(['code', 'bastDate', 'status', 'createdAt']).default('createdAt');
+const bastOrderSchema = z.enum(['asc', 'desc']).default('desc');
+
 /** `GET /projects/basts` query. */
 export const bastListQuerySchema = z.object({
 	page: z.coerce.number().int().min(1).default(1).describe('Page number, from 1'),
 	limit: z.coerce.number().int().min(1).max(100).default(20).describe('Rows per page, 1 to 100'),
 	search: z.string().trim().max(100).optional().describe('Text matched against the BAST code, customer company, work title and project code'),
+	sort: bastSortSchema.describe('Sort column'),
+	order: bastOrderSchema.describe('Sort direction'),
 });
 
 export const taskBodySchema = z.object({

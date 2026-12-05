@@ -13,6 +13,7 @@ import type { BunSQLDatabase } from 'drizzle-orm/bun-sql/postgres';
 import { and, asc, count, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { inject, injectable } from 'tsyringe';
 import { paginationResult } from '@utils/pagination.util';
+import { orderByColumns } from '@utils/sort-order.util';
 import type {
 	IJournalRepository,
 	TAccountActivity,
@@ -131,7 +132,22 @@ export class JournalRepository implements IJournalRepository {
 			.select()
 			.from(journalEntries)
 			.where(where)
-			.orderBy(desc(journalEntries.entryDate), desc(journalEntries.createdAt))
+			.orderBy(
+				...orderByColumns(
+					{
+						code: journalEntries.code,
+						entryDate: journalEntries.entryDate,
+						status: journalEntries.status,
+						totalDebit: journalEntries.totalDebit,
+						totalCredit: journalEntries.totalCredit,
+						postedAt: journalEntries.postedAt,
+						createdAt: journalEntries.createdAt,
+					},
+					journalEntries.id,
+					request.sort ?? 'createdAt',
+					request.order ?? 'desc',
+				),
+			)
 			.limit(limit)
 			.offset((page - 1) * limit);
 		return paginationResult(request, total, data);

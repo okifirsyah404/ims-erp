@@ -54,6 +54,8 @@ export const attendanceListQuerySchema = z.object({
 	from: z.iso.date().optional(),
 	to: z.iso.date().optional(),
 	status: z.enum(ATTENDANCE_STATUSES).optional(),
+	sort: z.enum(['attendanceDate', 'status', 'checkInAt', 'createdAt']).default('createdAt'),
+	order: z.enum(['asc', 'desc']).default('desc'),
 });
 export const attendanceMonthQuerySchema = z.object({ period: periodSchema });
 
@@ -76,11 +78,24 @@ export const overtimeBodySchema = z.object({
 
 export const decisionSchema = z.object({ note: optionalText(1000) });
 
-export const requestListQuerySchema = z.object({
+/** Server-side sort of the leave list (whitelisted columns, id tie-breaker). */
+export const leaveListQuerySchema = z.object({
 	...page,
 	employeeId: z.uuid().optional(),
 	status: z.enum(REQUEST_STATUSES).optional(),
 	period: periodSchema.optional(),
+	sort: z.enum(['startDate', 'endDate', 'days', 'status', 'createdAt']).default('createdAt'),
+	order: z.enum(['asc', 'desc']).default('desc'),
+});
+
+/** Server-side sort of the overtime list (whitelisted columns, id tie-breaker). */
+export const overtimeListQuerySchema = z.object({
+	...page,
+	employeeId: z.uuid().optional(),
+	status: z.enum(REQUEST_STATUSES).optional(),
+	period: periodSchema.optional(),
+	sort: z.enum(['workDate', 'hours', 'status', 'createdAt']).default('createdAt'),
+	order: z.enum(['asc', 'desc']).default('desc'),
 });
 
 export const balanceQuerySchema = z.object({ employeeId: z.uuid(), year: z.coerce.number().int().min(2000).max(2100) });
@@ -100,6 +115,8 @@ export const taskListQuerySchema = z.object({
 	...page,
 	employeeId: z.uuid().optional(),
 	status: z.enum(TASK_STATUSES).optional(),
+	sort: z.enum(['title', 'status', 'dueDate', 'createdAt']).default('createdAt'),
+	order: z.enum(['asc', 'desc']).default('desc'),
 });
 
 // Salary summaries -----------------------------------------------------------
@@ -139,7 +156,8 @@ export type TAttendanceRecordBody = z.output<typeof attendanceRecordSchema>;
 export type TAttendanceListQuery = z.output<typeof attendanceListQuerySchema>;
 export type TLeaveBody = z.output<typeof leaveBodySchema>;
 export type TOvertimeBody = z.output<typeof overtimeBodySchema>;
-export type TRequestListQuery = z.output<typeof requestListQuerySchema>;
+export type TLeaveListQuery = z.output<typeof leaveListQuerySchema>;
+export type TOvertimeListQuery = z.output<typeof overtimeListQuerySchema>;
 export type TTaskBody = z.output<typeof taskBodySchema>;
 export type TTaskListQuery = z.output<typeof taskListQuerySchema>;
 export type TSalaryBody = z.output<typeof salaryBodySchema>;

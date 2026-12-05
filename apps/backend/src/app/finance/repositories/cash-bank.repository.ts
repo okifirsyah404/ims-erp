@@ -13,6 +13,7 @@ import type { BunSQLDatabase } from 'drizzle-orm/bun-sql/postgres';
 import { and, asc, count, desc, eq, gte, inArray, isNull, lte, ne, sql } from 'drizzle-orm';
 import { inject, injectable } from 'tsyringe';
 import { paginationResult } from '@utils/pagination.util';
+import { orderByColumns } from '@utils/sort-order.util';
 import type {
 	ICashBankRepository,
 	TCashBankAccountWithLink,
@@ -385,7 +386,21 @@ export class CashBankRepository implements ICashBankRepository {
 			.select()
 			.from(cashBankTransactions)
 			.where(where)
-			.orderBy(desc(cashBankTransactions.transactionDate), desc(cashBankTransactions.createdAt))
+			.orderBy(
+				...orderByColumns(
+					{
+						code: cashBankTransactions.code,
+						transactionDate: cashBankTransactions.transactionDate,
+						direction: cashBankTransactions.direction,
+						amount: cashBankTransactions.amount,
+						status: cashBankTransactions.status,
+						createdAt: cashBankTransactions.createdAt,
+					},
+					cashBankTransactions.id,
+					request.sort ?? 'createdAt',
+					request.order ?? 'desc',
+				),
+			)
 			.limit(limit)
 			.offset((page - 1) * limit);
 		return paginationResult(request, total, data);

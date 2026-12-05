@@ -251,14 +251,23 @@ function query(params: Record<string, unknown>) {
 	return search.size ? `?${search}` : '';
 }
 
-export function purchaseOrdersQueryOptions(params: { page?: number; limit?: number; search?: string; status?: TPurchaseOrderStatus; supplierCompanyId?: string }) {
+export function purchaseOrdersQueryOptions(params: {
+	page?: number;
+	limit?: number;
+	search?: string;
+	status?: TPurchaseOrderStatus;
+	supplierCompanyId?: string;
+	/** BE-1 server sort (whitelisted by the backend). */
+	sort?: 'code' | 'status' | 'orderDate' | 'expectedDeliveryDate' | 'createdAt';
+	order?: 'asc' | 'desc';
+}) {
 	return queryOptions({
 		queryKey: ['procurement', 'purchase-orders', params] as const,
 		queryFn: async () => {
 			const envelope = (await request<TPurchaseOrder[]>(
 				`/procurement/purchase-orders${query(params)}`,
 			)) as TApiPaginatedResponse<TPurchaseOrder>;
-			return { rows: envelope.data, pagination: envelope.pagination };
+			return { meta: envelope.pagination, data: envelope.data };
 		},
 	});
 }
@@ -311,12 +320,15 @@ export function purchaseRequestsQueryOptions(params: {
 	search?: string;
 	status?: TPurchaseRequestStatus;
 	mine?: boolean;
+	/** BE-1 server sort (whitelisted by the backend). */
+	sort?: 'code' | 'status' | 'requestDate' | 'neededBy' | 'createdAt';
+	order?: 'asc' | 'desc';
 }) {
 	return queryOptions({
 		queryKey: ['procurement', 'purchase-requests', params] as const,
 		queryFn: async () => {
 			const envelope = (await request<TPurchaseRequest[]>(`/procurement/purchase-requests${query(params)}`)) as TApiPaginatedResponse<TPurchaseRequest>;
-			return { rows: envelope.data, pagination: envelope.pagination };
+			return { meta: envelope.pagination, data: envelope.data };
 		},
 	});
 }

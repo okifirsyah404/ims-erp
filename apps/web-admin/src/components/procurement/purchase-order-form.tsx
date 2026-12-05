@@ -1,5 +1,6 @@
 import { MoneyInput } from '@/components/money-input';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from '@tanstack/react-router';
 import { useDeferredValue, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ProjectSelect } from '@/components/finance/project-select';
@@ -28,6 +29,8 @@ import { formatBusinessDate, formatIdr, minorToRupiah, rupiahToMinor, todayBusin
 import { listProducts, type TProduct } from '@/lib/inventory-api';
 import { letterheadsQueryOptions } from '@/lib/letterhead-api';
 import { toast } from '@/components/toast';
+import { FormDialog } from '@/components/form/form-dialog';
+import { createPurchaseOrder } from '@/lib/procurement-api';
 import { PoPlaceholderHelp } from './po-placeholder-help';
 import {
 	openRequestLinesQueryOptions,
@@ -94,7 +97,7 @@ function ItemMapper({ id, onPick }: { id: string; onPick: (item: TProduct) => vo
 			<Input id={id} type='search' placeholder={t('procurement:po.itemSearchHint')} value={search} onChange={(event) => setSearch(event.target.value)} />
 			{deferred !== '' && (
 				<ul className='flex max-h-40 flex-col overflow-y-auto rounded-md border'>
-					{(items.data?.rows ?? []).map((item) => (
+					{(items.data?.data ?? []).map((item) => (
 						<li key={item.id}>
 							<button
 								type='button'
@@ -238,7 +241,7 @@ export function PurchaseOrderForm({
 	const vatRateBps = Math.round(Number(vatPercent || '0') * 100);
 	const lineTotals = lines.map((line) => Math.round((Math.round(Number(line.quantity) * 1000) * rupiahToMinor(line.unitPrice)) / 1000));
 	const totals = previewPoTotals(lineTotals, vatMode, vatMode === 'none' ? 0 : vatRateBps);
-	const supplierOptions = suppliers.data?.rows ?? [];
+	const supplierOptions = suppliers.data?.data ?? [];
 	const patch = (key: string, value: Partial<TLineDraft>) =>
 		setLines((current) => current.map((line) => (line.key === key ? { ...line, ...value } : line)));
 	// FU6: the last purchase price of every item on the order, for the warnings.
@@ -551,7 +554,7 @@ export function PurchaseOrderForm({
 						</InputGroup>
 						{deferredItem !== '' && (
 							<ul className='flex max-h-56 flex-col overflow-y-auto rounded-md border'>
-								{(items.data?.rows ?? []).map((item) => (
+								{(items.data?.data ?? []).map((item) => (
 									<li key={item.id}>
 										<button
 											type='button'
@@ -701,5 +704,53 @@ export function PurchaseOrderForm({
 				</CardFooter>
 			</Card>
 		</form>
+	);
+}
+
+/** Create-purchase-order dialog; `fromRequestId` prefills an approved request. */
+export function PurchaseOrderCreateDialog({
+	open,
+	onOpenChange,
+	fromRequestId,
+}: {
+	open: boolean;
+	onOpenChange: (open: boolean) => void;
+	fromRequestId?: string;
+}) {
+	const { t } = useTranslation(['procurement', 'common']);
+	const navigate = useNavigate();
+	const queryClient = useQueryClient();
+	const [submitting, setSubmitting] = useState(false);
+	return (
+		<FormDialog
+			open={open}
+			onOpenChange={onOpenChange}
+			title={t('procurement:pos.new')}
+			className='sm:max-w-5xl'
+		>
+			<PurchaseOrderForm
+				order={null}
+				fromRequestId={fromRequestId}
+				submitting={submitting}
+				onCancel={() => onOpenChange(false)}
+				onSubmit={async (input) => {
+					setSubmitting(true);
+					try {
+						const created = await createPurchaseOrder(input);
+						await queryClient.invalidateQueries({ queryKey: ['procurement'] });
+						toast.success(t('procurement:pos.saved'));
+						onOpenChange(false);
+						void navigate({
+							to: '/procurement/purchase-orders/$purchaseOrderId',
+							params: { purchaseOrderId: created.id },
+						});
+					} catch (cause) {
+						toast.error(cause instanceof Error ? cause.message : t('common:error.failed'));
+					} finally {
+						setSubmitting(false);
+					}
+				}}
+			/>
+		</FormDialog>
 	);
 }

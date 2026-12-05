@@ -175,7 +175,7 @@ export function JournalEntryDialog({ onClose }: { onClose: () => void }) {
 										</SelectTrigger>
 										<SelectContent>
 											<SelectItem value={NONE}>{t('finance:journal.line.costCenter')}</SelectItem>
-											{costCenters?.rows.map((center) => (
+											{costCenters?.data.map((center) => (
 												<SelectItem key={center.id} value={center.id}>
 													{center.code} — {center.name}
 												</SelectItem>

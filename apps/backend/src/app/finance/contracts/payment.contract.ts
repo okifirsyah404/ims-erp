@@ -39,6 +39,16 @@ export const supplierBillFromOrderSchema = z.object({
 		.max(200),
 });
 
+export const SUPPLIER_BILL_SORT_FIELDS = [
+	'code',
+	'billDate',
+	'dueDate',
+	'grandTotal',
+	'outstandingTotal',
+	'status',
+	'createdAt',
+] as const;
+
 export const supplierBillListQuerySchema = z.object({
 	page: z.coerce.number().int().positive().default(1),
 	limit: z.coerce.number().int().positive().max(100).default(20),
@@ -46,6 +56,8 @@ export const supplierBillListQuerySchema = z.object({
 		.enum(['draft', 'approved', 'partially_paid', 'paid', 'overdue', 'void'])
 		.optional(),
 	supplierCompanyId: z.string().uuid().optional(),
+	sort: z.enum(SUPPLIER_BILL_SORT_FIELDS).default('createdAt').describe('Sort column'),
+	order: z.enum(['asc', 'desc']).default('desc').describe('Sort direction'),
 });
 
 export const apAgingQuerySchema = z.object({
@@ -91,6 +103,15 @@ export const reconciliationCreateSchema = z.object({
 	notes: z.string().nullish().transform((v) => v ?? null),
 });
 
+export const RECONCILIATION_SORT_FIELDS = [
+	'code',
+	'reconciliationDate',
+	'statementBalance',
+	'difference',
+	'status',
+	'createdAt',
+] as const;
+
 export const reconciliationListQuerySchema = z.object({
 	page: z.coerce.number().int().positive().default(1),
 	limit: z.coerce.number().int().positive().max(100).default(20),
@@ -98,6 +119,8 @@ export const reconciliationListQuerySchema = z.object({
 	status: z
 		.enum(['draft', 'in_progress', 'reconciled', 'closed'])
 		.optional(),
+	sort: z.enum(RECONCILIATION_SORT_FIELDS).default('createdAt').describe('Sort column'),
+	order: z.enum(['asc', 'desc']).default('desc').describe('Sort direction'),
 });
 
 export const reconciliationItemSchema = z.object({
@@ -124,11 +147,21 @@ export const closeChecklistQuerySchema = z.object({
 
 /* ----------------------------- report archive (M12 T30) ----------------------------- */
 
+export const REPORT_ARCHIVE_SORT_FIELDS = [
+	'periodYear',
+	'periodMonth',
+	'reportType',
+	'generatedAt',
+	'createdAt',
+] as const;
+
 export const reportArchiveListQuerySchema = z.object({
 	page: z.coerce.number().int().positive().default(1),
 	limit: z.coerce.number().int().positive().max(100).default(20),
 	periodYear: z.coerce.number().int().min(2000).max(2100).optional(),
 	periodMonth: z.coerce.number().int().min(1).max(12).optional(),
+	sort: z.enum(REPORT_ARCHIVE_SORT_FIELDS).default('createdAt').describe('Sort column'),
+	order: z.enum(['asc', 'desc']).default('desc').describe('Sort direction'),
 });
 
 export const reportArchiveCreateSchema = z.object({

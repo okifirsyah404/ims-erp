@@ -101,7 +101,16 @@ async function request<T>(path: string, init?: RequestInit): Promise<TApiRespons
 	return envelope;
 }
 
-export function salesOrdersQueryOptions(params: { page?: number; limit?: number; search?: string; status?: TSalesOrderStatus; customerId?: string }) {
+export function salesOrdersQueryOptions(params: {
+	page?: number;
+	limit?: number;
+	search?: string;
+	status?: TSalesOrderStatus;
+	customerId?: string;
+	/** BE-1 server sort (whitelisted by the backend). */
+	sort?: 'code' | 'status' | 'orderDate' | 'deliveryDate' | 'createdAt';
+	order?: 'asc' | 'desc';
+}) {
 	return queryOptions({
 		queryKey: ['sales', 'orders', params] as const,
 		queryFn: async () => {
@@ -112,7 +121,7 @@ export function salesOrdersQueryOptions(params: { page?: number; limit?: number;
 			const envelope = (await request<TSalesOrder[]>(
 				`/sales/orders${search.size ? `?${search}` : ''}`,
 			)) as TApiPaginatedResponse<TSalesOrder>;
-			return { rows: envelope.data, pagination: envelope.pagination };
+			return { meta: envelope.pagination, data: envelope.data };
 		},
 	});
 }

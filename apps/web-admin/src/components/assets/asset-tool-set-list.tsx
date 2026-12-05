@@ -97,7 +97,7 @@ export function AssetToolSetList() {
 						</Card>
 					))}
 				</div>
-			) : !data || data.rows.length === 0 ? (
+			) : !data || data.data.length === 0 ? (
 				<EmptyState
 					icon={Package}
 					title={t('assets:toolSets.emptyTitle')}
@@ -106,7 +106,7 @@ export function AssetToolSetList() {
 				/>
 			) : (
 				<div className='grid gap-4 sm:grid-cols-2 lg:grid-cols-3'>
-					{data.rows.map((toolSet) => (
+					{data.data.map((toolSet) => (
 						<Card key={toolSet.id}>
 							<CardHeader>
 								<CardTitle>{toolSet.name}</CardTitle>
@@ -143,8 +143,7 @@ export function AssetToolSetList() {
 			)}
 
 			<PaginationControls
-				page={page}
-				totalPages={data?.pagination.totalPages ?? 1}
+				meta={data?.meta}
 				onPageChange={(next) =>
 					void navigate({ search: (prev) => ({ ...prev, page: next }) })
 				}

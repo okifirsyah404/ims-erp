@@ -14,6 +14,10 @@ import {
 import type { CellData, ColumnDef } from '@tanstack/react-table';
 import { BookText, CheckCheck, Plus, Send, Trash2, Undo2, X } from 'lucide-react';
 import { RowActions } from '@/components/data-table/row-actions';
+import { ServerSortHeader, type TServerSort } from '@/components/data-table/server-sort-header';
+
+/** Server-side sort keys the journal list whitelists (BE-1). */
+type TJournalSort = 'code' | 'entryDate' | 'status' | 'totalDebit' | 'totalCredit' | 'postedAt' | 'createdAt';
 import { DataTable } from '@/components/data-table/data-table';
 import { DataTableCard } from '@/components/data-table/data-table-card';
 import type { DataTableFeatures } from '@/components/data-table/data-table-features';
@@ -67,10 +71,24 @@ export function JournalPage() {
 
 	const [creating, setCreating] = useState(false);
 	const [page, setPage] = useState(1);
+	const [sort, setSort] = useState<TServerSort<TJournalSort>>({ key: 'createdAt', order: 'desc' });
 	const [status, setStatus] = useState<TJournalStatus | undefined>(undefined);
 	const [reasonFor, setReasonFor] = useState<{ kind: 'reject' | 'reverse'; entry: TJournalEntry } | null>(null);
+	const onSort = (next: TServerSort<TJournalSort>) => {
+		setSort(next);
+		setPage(1);
+	};
+	const sortHeader = (title: string, key: TJournalSort) => () => (
+		<ServerSortHeader title={title} sortKey={key} sort={sort} onSortChange={onSort} />
+	);
 	const { data, isPending, isError, error } = useQuery({
-		...journalQueryOptions({ page, limit: PAGE_SIZE, status }),
+		...journalQueryOptions({
+			page,
+			limit: PAGE_SIZE,
+			status,
+			sort: sort.key,
+			order: sort.order,
+		}),
 		placeholderData: (previous) => previous,
 		enabled: canRead,
 	});
@@ -118,11 +136,11 @@ export function JournalPage() {
 		const base: ColumnDef<DataTableFeatures, TJournalEntry, CellData>[] = [
 			{
 				id: 'code',
-				header: t('finance:common.code'),
+				header: sortHeader(t('finance:common.code'), 'code'),
 				meta: { cellClassName: 'font-mono text-xs' },
 				cell: ({ row }) => row.original.code ?? t('finance:journal.unnumbered'),
 			},
-			{ accessorKey: 'entryDate', header: t('finance:journal.entryDate') },
+			{ accessorKey: 'entryDate', header: sortHeader(t('finance:journal.entryDate'), 'entryDate') },
 			{
 				id: 'source',
 				header: t('finance:journal.source'),
@@ -144,7 +162,7 @@ export function JournalPage() {
 			},
 			{
 				id: 'status',
-				header: t('finance:common.status'),
+				header: sortHeader(t('finance:common.status'), 'status'),
 				cell: ({ row }) => (
 					<div className='flex items-center gap-1'>
 						<Badge variant={STATUS_VARIANT[row.original.status]}>
@@ -162,7 +180,7 @@ export function JournalPage() {
 			...base,
 			{
 				id: 'actions',
-				header: () => <span className='sr-only'>{t('finance:common.actions')}</span>,
+				header: t('finance:common.actions'),
 				meta: { align: 'right' },
 				cell: ({ row }) => {
 					const entry = row.original;
@@ -222,7 +240,7 @@ export function JournalPage() {
 				},
 			},
 		];
-	}, [busy, canApprove, canReverse, canSubmit, canUpdate, confirm, t, transition]);
+	}, [busy, canApprove, canReverse, canSubmit, canUpdate, confirm, t, transition, sort]);
 
 	if (!canRead) {
 		return <EmptyState icon={BookText} title={t('finance:journal.title')} bordered />;
@@ -270,15 +288,14 @@ export function JournalPage() {
 			>
 				{isError ? (
 					<ErrorState error={error} />
-				) : !isPending && (data?.rows.length ?? 0) === 0 ? (
+				) : !isPending && (data?.data.length ?? 0) === 0 ? (
 					<EmptyState icon={BookText} title={t('finance:journal.empty')} />
 				) : (
-					<DataTable columns={columns} data={data?.rows ?? []} loading={isPending} getRowId={(row) => row.id} />
+					<DataTable columns={columns} data={data?.data ?? []} loading={isPending} getRowId={(row) => row.id} />
 				)}
 
 				<PaginationControls
-					page={page}
-					totalPages={data?.pagination.totalPages ?? 1}
+					meta={data?.meta}
 					onPageChange={setPage}
 				/>
 			</DataTableCard>

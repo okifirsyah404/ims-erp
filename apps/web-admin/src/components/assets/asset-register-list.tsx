@@ -150,7 +150,7 @@ export function AssetRegisterList() {
 		];
 	}
 
-	const meta = data?.pagination;
+	const meta = data?.meta;
 	// A filter or a shrinking result set must not leave the list on a page that
 	// no longer exists.
 	const goToPage = (next: number) =>
@@ -291,7 +291,7 @@ export function AssetRegisterList() {
 						</Card>
 					))}
 				</div>
-			) : !data || data.rows.length === 0 ? (
+			) : !data || data.data.length === 0 ? (
 				<EmptyState
 					icon={PackageSearch}
 					title={t('assets:register.emptyTitle')}
@@ -300,7 +300,7 @@ export function AssetRegisterList() {
 				/>
 			) : (
 				<div className='grid gap-4 sm:grid-cols-2 lg:grid-cols-4'>
-					{data.rows.map((asset) => (
+					{data.data.map((asset) => (
 						// The whole card opens the detail. The actions menu is a sibling
 						// of the link (not inside it) so its clicks never navigate.
 						<div key={asset.id} className='relative h-full'>
@@ -400,8 +400,7 @@ export function AssetRegisterList() {
 			)}
 
 			<PaginationControls
-				page={page}
-				totalPages={meta?.totalPages ?? 1}
+				meta={meta}
 				onPageChange={(next) =>
 					void navigate({ search: (prev) => ({ ...prev, page: next }) })
 				}

@@ -168,7 +168,7 @@ export function WithholdingList() {
 		onError: (mutationError: Error) => toast.error(mutationError.message),
 	});
 
-	const typeRows = types.data?.rows;
+	const typeRows = types.data?.data;
 	const columns = useMemo<
 		ColumnDef<DataTableFeatures, TWithholdingRecord, CellData>[]
 	>(() => {
@@ -277,7 +277,7 @@ export function WithholdingList() {
 			...base,
 			{
 				id: 'actions',
-				header: () => <span className='sr-only'>{t('common:action.actions')}</span>,
+				header: t('common:action.actions'),
 				meta: { align: 'right' },
 				cell: ({ row }) => {
 					const { id, status } = row.original;
@@ -370,7 +370,7 @@ export function WithholdingList() {
 						</SelectTrigger>
 						<SelectContent>
 							<SelectItem value='none'>{t('tax:records.taxType')}</SelectItem>
-							{(types.data?.rows ?? [])
+							{(types.data?.data ?? [])
 								.filter((row) => row.isActive)
 								.map((row) => (
 									<SelectItem key={row.id} value={row.id}>
@@ -474,7 +474,7 @@ export function WithholdingList() {
 			</div>
 
 			<DataTableCard>
-				{!isPending && (!data || data.rows.length === 0) ? (
+				{!isPending && (!data || data.data.length === 0) ? (
 					<EmptyState
 						icon={ReceiptText}
 						title={t('tax:withholding.title')}
@@ -484,14 +484,13 @@ export function WithholdingList() {
 					<>
 						<DataTable
 							columns={columns}
-							data={data?.rows ?? []}
+							data={data?.data ?? []}
 							loading={isPending}
 							getRowId={(row) => row.id}
 						/>
 						{data ? (
 							<PaginationControls
-								page={page}
-								totalPages={data.pagination.totalPages}
+								meta={data.meta}
 								onPageChange={setPage}
 							/>
 						) : null}

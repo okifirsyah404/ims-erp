@@ -2,10 +2,13 @@ import { isUniqueViolation } from '@drizzle/errors';
 import type { LeadChannel } from '@drizzle/schemas/project.schema';
 import { type ITransactionRunner, TRANSACTION_RUNNER_TOKEN } from '@providers/database/transaction-runner';
 import type { CodeType } from '@shared/numbering';
-import { type IObjectStorage, OBJECT_STORAGE_TOKEN } from '@providers/s3/object-storage';
 import { OUTBOX_SERVICE_TOKEN } from '@app/automation/constants/di';
 import { leadCreatedEvent } from '../utils/lead-event';
 import type { OutboxService } from '@app/automation/services/outbox.service';
+import { CUSTOMER_SERVICE_TOKEN } from '@app/customer/constants/di';
+import type { CustomerService } from '@app/customer/services/customer.service';
+import { DOCUMENT_SERVICE_TOKEN } from '@app/document/constants/di';
+import type { DocumentService } from '@app/document/services/document.service';
 import { inject, injectable } from 'tsyringe';
 import {
 	LEAD_ATTACHMENT_REPOSITORY_TOKEN,
@@ -15,8 +18,6 @@ import {
 import type {
 	ILeadAttachmentRepository,
 	ILeadRepository,
-	TInquiryCreateData,
-	TLeadAttachmentData,
 } from '../contracts/lead.repository.interface';
 import type { ProjectNumberingService } from './project-numbering.service';
 import {
@@ -90,31 +91,31 @@ function demoNeeds(d: TDemoRequest): string {
 	).slice(0, 2000);
 }
 
-/** Keeps a safe display name; the storage key never uses it. */
-function cleanFileName(name: string): string {
-	const base = name.split(/[\\/]/).pop() ?? 'file';
-	const cleaned = base.replace(/[^\w.\- ()]/g, '_').trim();
-	return (cleaned || 'file').slice(-200);
-}
+/** The customer fields a public submission carries before the customer exists. */
+type TInquiryCustomer = {
+	name: string;
+	email: string;
+	phone: string | null;
+	companyName: string | null;
+};
 
-const CONTENT_TYPES: Record<string, string> = {
-	pdf: 'application/pdf',
-	dwg: 'image/vnd.dwg',
-	jpg: 'image/jpeg',
-	jpeg: 'image/jpeg',
-	png: 'image/png',
+/** A submission before the customer/lead rows exist. */
+type TInquiryDraft = TInquiryCustomer & {
+	channel: LeadChannel;
+	needs: string;
+	submission: Record<string, unknown>;
 };
 
 /**
- * Captures website RFQ / contact / demo submissions as leads (source
- * `website`, unassigned, status `new`) and hands back the public reference.
+ * Captures website RFQ / contact / demo submissions as customer-first leads
+ * (source `website`, unassigned, status `new`) and hands back the public
+ * reference.
  *
  * @remarks
  * Called only by the public API (server-to-server key). Idempotent per
  * `Idempotency-Key`: a replay returns the original reference without a
- * second lead or upload. Files are stored before the lead row, so a storage
- * failure leaves no lead; an orphan object after a database failure is
- * harmless.
+ * second lead. The customer is matched by email or created with a dormant
+ * account (BE-5); uploaded files become document-registry rows.
  */
 @injectable()
 export class WebsiteInquiryService {
@@ -123,12 +124,14 @@ export class WebsiteInquiryService {
 		private readonly leads: Pick<ILeadRepository, 'createInquiry' | 'findByIdempotencyKey'>,
 		@inject(LEAD_ATTACHMENT_REPOSITORY_TOKEN)
 		private readonly attachmentRows: Pick<ILeadAttachmentRepository, 'createMany'>,
+		@inject(CUSTOMER_SERVICE_TOKEN)
+		private readonly customers: Pick<CustomerService, 'findOrCreateProspect'>,
+		@inject(DOCUMENT_SERVICE_TOKEN)
+		private readonly documents: Pick<DocumentService, 'issueForSource' | 'attachGeneratedFileTo'>,
 		@inject(PROJECT_NUMBERING_SERVICE_TOKEN)
 		private readonly numbering: Pick<ProjectNumberingService, 'next'>,
 		@inject(TRANSACTION_RUNNER_TOKEN)
 		private readonly transactions: ITransactionRunner,
-		@inject(OBJECT_STORAGE_TOKEN)
-		private readonly storage: Pick<IObjectStorage, 'put'>,
 		@inject(OUTBOX_SERVICE_TOKEN)
 		private readonly outbox: Pick<OutboxService, 'publish'>,
 	) {}
@@ -142,7 +145,6 @@ export class WebsiteInquiryService {
 				name: submission.company.contactName,
 				companyName: submission.company.name ?? null,
 				phone: submission.company.phone,
-				whatsapp: submission.company.phone,
 				email: submission.company.email,
 				needs: rfqNeeds(submission),
 				submission: submission as Record<string, unknown>,
@@ -157,7 +159,6 @@ export class WebsiteInquiryService {
 			name: message.name,
 			companyName: message.company ?? null,
 			phone: message.phone ?? null,
-			whatsapp: null,
 			email: message.email,
 			needs: contactNeeds(message),
 			submission: message as Record<string, unknown>,
@@ -169,8 +170,7 @@ export class WebsiteInquiryService {
 			channel: 'demo',
 			name: request.name,
 			companyName: request.organisation,
-			phone: null,
-			whatsapp: request.whatsapp,
+			phone: request.whatsapp ?? null,
 			email: request.email,
 			needs: demoNeeds(request),
 			submission: request as Record<string, unknown>,
@@ -188,26 +188,39 @@ export class WebsiteInquiryService {
 
 	private async capture(
 		idempotencyKey: string | null,
-		lead: Omit<TInquiryCreateData, 'reference' | 'idempotencyKey'>,
+		draft: TInquiryDraft,
 		files: File[] = [],
 	): Promise<TInquiryReceipt> {
 		if (idempotencyKey) {
 			const existing = await this.replay(idempotencyKey);
 			if (existing) return existing;
 		}
-		const attachments = await this.upload(files);
+		const customer = await this.customers.findOrCreateProspect(
+			{ name: draft.name, email: draft.email, phone: draft.phone, companyName: draft.companyName },
+			null,
+		);
 		let reference: string;
 		try {
-			// One transaction: the reference number, the lead and its files commit
-			// together, so a failure leaves no gap in the sequence and no half lead.
+			// One transaction: the reference number and the lead commit together,
+			// so a failure leaves no gap in the sequence and no half lead.
 			const result = await this.transactions.run(async (tx) => {
-				const number = await this.numbering.next(REFERENCE_TYPE[lead.channel], tx);
-				const row = await this.leads.createInquiry({ ...lead, reference: number, idempotencyKey }, tx);
-				await this.attachmentRows.createMany(row.id, attachments, tx);
+				const number = await this.numbering.next(REFERENCE_TYPE[draft.channel], tx);
+				const row = await this.leads.createInquiry(
+					{
+						customerId: customer.id,
+						channel: draft.channel,
+						needs: draft.needs,
+						submission: draft.submission,
+						reference: number,
+						idempotencyKey,
+					},
+					tx,
+				);
 				return { created: row, reference: number };
 			});
 			reference = result.reference;
 			const { created } = result;
+			await this.storeDocuments(created.id, files);
 			// n8n notifies the sales admin (M04); never fails the submission.
 			await this.outbox.publish('lead.created', { type: 'lead', id: created.id }, leadCreatedEvent(created));
 		} catch (error) {
@@ -221,21 +234,29 @@ export class WebsiteInquiryService {
 		return { reference, replayed: false };
 	}
 
+	private async storeDocuments(leadId: string, files: File[]): Promise<void> {
+		if (files.length === 0) return;
+		const links: Array<{ documentId: string }> = [];
+		for (const file of files) {
+			const document = await this.documents.issueForSource(
+				{
+					documentType: 'lead_attachment',
+					title: file.name.slice(0, 200),
+					module: 'project',
+					sourceType: 'lead',
+					sourceId: leadId,
+					organizationId: null,
+				},
+				null,
+			);
+			await this.documents.attachGeneratedFileTo(document.id, file, null);
+			links.push({ documentId: document.id });
+		}
+		await this.attachmentRows.createMany(leadId, links);
+	}
+
 	private async replay(idempotencyKey: string): Promise<TInquiryReceipt | null> {
 		const existing = await this.leads.findByIdempotencyKey(idempotencyKey);
 		return existing?.reference ? { reference: existing.reference, replayed: true } : null;
-	}
-
-	private upload(files: File[]): Promise<TLeadAttachmentData[]> {
-		const batch = Bun.randomUUIDv7();
-		return Promise.all(
-			files.map(async (file, index) => {
-				const extension = file.name.split('.').pop()?.toLowerCase() ?? '';
-				const contentType = CONTENT_TYPES[extension] ?? 'application/octet-stream';
-				const storageKey = `lead-inquiry/${batch}/${index + 1}.${extension}`;
-				await this.storage.put(storageKey, file, contentType);
-				return { fileName: cleanFileName(file.name), contentType, sizeBytes: file.size, storageKey };
-			}),
-		);
 	}
 }

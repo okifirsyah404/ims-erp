@@ -340,7 +340,7 @@ function CompanyDetail() {
 	if (!company) return <EmptyState title={t('crm:customers.notFound')} bordered />;
 
 	const active = company.status === 'active';
-	const owner = people.data?.rows.find((person) => person.id === company.ownerCustomerId);
+	const owner = people.data?.data.find((person) => person.id === company.ownerCustomerId);
 
 	return (
 		<div className='flex flex-col gap-6'>
@@ -417,10 +417,10 @@ function CompanyDetail() {
 				<CardContent className='flex flex-col gap-2 text-sm'>
 					{people.isPending && <SectionSkeleton />}
 					{people.isError && <ErrorState error={people.error} size='sm' />}
-					{!people.isPending && !people.isError && (people.data?.rows.length ?? 0) === 0 && (
+					{!people.isPending && !people.isError && (people.data?.data.length ?? 0) === 0 && (
 						<EmptyState title={t('crm:contacts.empty')} size='sm' />
 					)}
-					{people.data?.rows.map((person) => (
+					{people.data?.data.map((person) => (
 						<div key={person.id} className='flex flex-wrap items-center justify-between gap-2 rounded-md border p-3'>
 							<div className='flex items-center gap-3'>
 								<CustomerAvatar name={person.name} image={person.account?.image} className='size-8' />

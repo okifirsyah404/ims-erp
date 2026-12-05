@@ -5,7 +5,6 @@ import { useTranslation } from 'react-i18next';
 
 import { Badge } from '@ims-erp/ui/components/badge';
 import { Button } from '@ims-erp/ui/components/button';
-import { Checkbox } from '@ims-erp/ui/components/checkbox';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@ims-erp/ui/components/dialog';
 import { Field, FieldDescription, FieldGroup } from '@ims-erp/ui/components/field';
 import { FieldLabel } from '@/components/form/field-label';
@@ -17,7 +16,7 @@ import { DataTable } from '@/components/data-table/data-table';
 import { DataTableCard } from '@/components/data-table/data-table-card';
 import type { DataTableFeatures } from '@/components/data-table/data-table-features';
 import { RowActions } from '@/components/data-table/row-actions';
-import { Archive, Pencil, RotateCcw } from 'lucide-react';
+import { Archive, Pencil, Plus, RotateCcw } from 'lucide-react';
 import { EmptyState, ErrorState } from '@/components/empty-state';
 import { toast } from '@/components/toast';
 import {
@@ -115,7 +114,7 @@ function ApplicationsPage() {
 			},
 			{
 				id: 'actions',
-				header: () => <span className='sr-only'>{t('common:action.actions')}</span>,
+				header: () => t('common:action.actions'),
 				meta: { align: 'right', cellClassName: 'whitespace-nowrap' },
 				cell: ({ row }) => {
 					const active = row.original.status === 'active';
@@ -164,11 +163,27 @@ function ApplicationsPage() {
 					<h1 className='text-2xl font-bold'>{t('licensing:applications.title')}</h1>
 					<p className='text-sm text-muted-foreground'>{t('licensing:applications.description')}</p>
 				</div>
-				{canManage && <Button onClick={() => open('new')}>{t('licensing:applications.new')}</Button>}
+				{canManage && (
+					<Button onClick={() => open('new')}>
+						<Plus data-icon='inline-start' />
+						{t('licensing:applications.new')}
+					</Button>
+				)}
 			</div>
-			<Field orientation='horizontal' className='w-auto'>
-				<Checkbox id='applications-show-retired' checked={showRetired} onCheckedChange={(checked) => setShowRetired(checked === true)} />
-				<FieldLabel htmlFor='applications-show-retired'>{t('licensing:applications.showRetired')}</FieldLabel>
+			<Field className='w-52'>
+				<FieldLabel htmlFor='applications-visibility'>{t('licensing:applications.visibility')}</FieldLabel>
+				<Select
+					value={showRetired ? 'all' : 'active'}
+					onValueChange={(value: string | null) => setShowRetired(value === 'all')}
+				>
+					<SelectTrigger id='applications-visibility' className='w-full'>
+						<SelectValue />
+					</SelectTrigger>
+					<SelectContent>
+						<SelectItem value='active'>{t('licensing:applications.activeOnly')}</SelectItem>
+						<SelectItem value='all'>{t('licensing:applications.includeRetired')}</SelectItem>
+					</SelectContent>
+				</Select>
 			</Field>
 			<DataTableCard>
 				{isError ? (

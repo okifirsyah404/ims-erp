@@ -222,6 +222,7 @@ const api: Record<keyof typeof en, string> = {
 	'crm.leadAssignForbidden': 'Hanya manajer yang dapat membagikan lead',
 	'crm.leadAssigneeInvalid': 'Penanggung jawab harus anggota organisasi ini yang punya akses lead',
 	'crm.leadCustomerUnavailable': 'Pelanggan tidak ditemukan atau nonaktif',
+	'crm.leadItemInvalid': 'Item prospek baris {{line}} memakai produk atau jenis yang tidak dikenal',
 	'crm.attachmentNotFound': 'Lampiran tidak ditemukan',
 	'publicApi.keyRequired': 'API key wajib dikirim',
 	'publicApi.keyInvalid': 'API key tidak valid',

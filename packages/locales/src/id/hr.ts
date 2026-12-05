@@ -62,7 +62,6 @@ const hr_ = {
 	'freelancePay.validDaysHint': 'Hari yang dibayar: check-in lokasi diterima, dan setelah laporan harian berlaku juga laporan harian hari itu.',
 	'freelancePay.amount': 'Upah',
 	'freelancePay.perJob': 'Dibayar per pekerjaan',
-	'freelancePay.total': 'Total',
 	'freelancePay.empty': 'Belum ada karyawan freelance.',
 	'freelancePay.emptyHint': 'Ubah jenis kepegawaian karyawan menjadi Freelance agar tampil di sini.',
 	'freelancePay.validDayRule': 'Hari sah = hari dengan check-in lokasi diterima dan laporan harian terisi.',

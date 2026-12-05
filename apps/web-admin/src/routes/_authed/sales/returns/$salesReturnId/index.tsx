@@ -186,6 +186,16 @@ function SalesReturnDetailPage() {
 					</Badge>
 				</div>
 				<div className='flex flex-wrap gap-2'>
+					{/* B-37: the receipt for the returned goods, once they are received. */}
+					{data.status === 'received' && (
+						<Button
+							variant='outline'
+							render={<Link to='/sales/returns/$salesReturnId/print' params={{ salesReturnId }} />}
+							nativeButton={false}
+						>
+							{t('common:printDoc.print')}
+						</Button>
+					)}
 					{data.status === 'draft' && canUpdate && (
 						<Button
 							variant='outline'

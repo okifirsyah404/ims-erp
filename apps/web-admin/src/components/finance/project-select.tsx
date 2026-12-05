@@ -17,7 +17,7 @@ export function ProjectSelect({ id, value, onChange }: { id?: string; value: str
 			</SelectTrigger>
 			<SelectContent>
 				<SelectItem value={NONE}>{t('finance:budgets.noProject')}</SelectItem>
-				{(projects.data?.rows ?? []).map((project) => (
+				{(projects.data?.data ?? []).map((project) => (
 					<SelectItem key={project.id} value={project.id}>
 						{project.code} — {project.title}
 					</SelectItem>

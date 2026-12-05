@@ -11,6 +11,8 @@ import type { TPaginationRequest, TPaginationResult } from '@ims-erp/common';
  */
 export type TPeriodPaginationRequest = TPaginationRequest & {
 	organizationId: string;
+	sort?: 'periodYear' | 'periodMonth' | 'startDate' | 'endDate' | 'status' | 'createdAt';
+	order?: 'asc' | 'desc';
 };
 
 export interface IAccountingPeriodRepository {

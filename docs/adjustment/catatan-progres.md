@@ -3100,7 +3100,7 @@ D 6-2600 Beban Kerugian Piutang / K 1-1310 Piutang Usaha, laba rugi November
 memuat bebannya. Empat temuan di luar tugas dicatat di file UAT untuk tugas
 baru. Docs diperbarui: `peta-kode-oki.md` (no. 15 🔄), `docs/plan/`
 (progress, backlog ERP-0215, features). Belum di-push.
-
+
 ## 2026-11-30 - Peta kode Dafrin diperbaiki, status disamakan dengan main
 
 - #217 ikut membawa 75 penanda konflik dari `git stash pop` yang belum
@@ -3111,7 +3111,7 @@ baru. Docs diperbarui: `peta-kode-oki.md` (no. 15 🔄), `docs/plan/`
   M12-14-D (#198, putaran browser M12-14 langkah 7–11). Ringkasan ✅ 22 dari 30.
 - Berikutnya L-12-D. Terblokir: B-35 (P7-7), B-37 (contoh surat NM-11), B-38
   dan B-46 (rancang dulu; X-14).
-
+
 ## 2026-11-30 - L-12-D Impor data awal modul Dafrin (ERP-0216)
 
 Branch `feat/l-12-d-impor-data-awal`. Keputusan pengguna 30/11:
@@ -4268,6 +4268,51 @@ Branch `chore/erp-0263-remove-user-guide` dari `main`.
   usulan tombol "Jadikan posisi saya titik lokasi" di portal karyawan; siapa
   mengerjakan DB-2/BE-3 (`location.addresses`, AddressService) yang menjadi
   dasar B-49.
+
+## 2026-12-04 - B-37 halaman cetak dikerjakan (ERP-0266)
+
+- **Keputusan Dafrin:** kantor belum memakai kertas kuitansi, SO, BPB, dan
+  retur, dan Aqim belum punya contohnya; B-37 tetap dikerjakan karena hanya
+  menambah halaman cetak/unduh. Bentuk surat dirancang sendiri mengikuti cetak
+  yang sudah ada; disesuaikan bila nanti ada contoh.
+- Kuitansi per pembayaran (terbilang, rincian PPh 23, kotak materai mulai
+  Rp5 juta, cap DIBATALKAN bila dibatalkan); SO; Bukti Penerimaan Barang;
+  surat retur pembelian (setelah disetujui); tanda terima retur penjualan
+  (setelah barang diterima). Backend tidak berubah.
+- Cek otomatis lulus. **UAT browser diuji manual oleh Dafrin**
+  (`uat/B-37.md`).
+
+## 2026-12-05 - All User Interface dimulai (ERP-0267)
+
+- 13 rute /new dihapus; semua form buat menjadi dialog di halaman
+  pemiliknya (*CreateDialog, bingkai components/form/form-dialog.tsx).
+  Preseleksi menjadi prop dialog; ?create=1 membuka dialog di tiket,
+  proyek, penawaran, dan faktur.
+- PaginationControls memakai primitif @ims-erp/ui dan menerima
+  TPaginationMeta; total baris server tampil. RowActions memakai
+  Tooltip, satu TooltipProvider di MainLayout.
+- Ikon Plus ditambahkan pada tombol buat di halaman daftar.
+- Sweep tabel/Empty/skeleton/filter selesai di semua vertical kecuali:
+  konversi `TPaginationResult` (35 helper `lib/*-api.ts`, dipisah per modul)
+  dan sorting server (menunggu BE-1). Sembilan tabel laporan/cetak tetap
+  `Table` mentah karena punya baris total.
+
+## 2026-12-05 - WA-2 CRM Leads (ERP-0274)
+
+- Lead dialog sekarang customer-first: combobox pelanggan + dialog pelanggan
+  cepat, kebutuhan, dan baris item produk/komponen/material. Field nama,
+  perusahaan, email, telepon, dan WhatsApp di lead dihapus; kontak dibaca dari
+  pelanggan.
+- Daftar dan detail menampilkan pelanggan + ringkasan item; pencarian memakai
+  nama/email pelanggan lewat kontrak customer.
+- Impor `.xlsx`/`.csv` dengan templat dan daftar galat per baris
+  (`GET /projects/leads/import/template`, `POST /projects/leads/import`).
+- Konversi hanya menandai lead `won`; tidak membuat pelanggan baru.
+- Skema: migrasi `20261205024409_erp0274_customer_first_leads` (leads
+  customer-first, `project.lead_items`, lampiran `document_id`), sudah
+  diterapkan ke database lokal; seed dua kali (run kedua 0 baris).
+- UAT browser `5-pengerjaan/uat/WA-2.md` **belum dijalankan**; status tetap
+  implemented, belum verified.
 
 ## 2026-12-04 - Daftar menu per peran keadaan sekarang
 

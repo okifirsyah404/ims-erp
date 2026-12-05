@@ -158,7 +158,7 @@ export class GoodsReceiptService {
 	 */
 	async receivableOrders(search?: string): Promise<TReceivableOrder[]> {
 		const pages = await Promise.all(
-			RECEIVABLE_STATUSES.map((status) => this.orders.paginate({ page: 1, limit: 50, status, search })),
+			RECEIVABLE_STATUSES.map((status) => this.orders.paginate({ page: 1, limit: 50, status, search, sort: 'createdAt', order: 'desc' })),
 		);
 		const orders = pages.flatMap((page) => page.data);
 		return Promise.all(

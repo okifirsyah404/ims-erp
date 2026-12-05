@@ -383,6 +383,7 @@ Decision: ADR-0019 (`accepted` 2026-11-14).
 ## M02 CRM and Sales
 
 ### implemented (follow-ups)
+- ERP-0274 WA-2 customer-first leads (2026-12-05, **implemented**, UAT pending): lead dialog picks an existing customer or creates one (person, optional company, one address each), needs and product/component/material item lines; lead identity/phone/WhatsApp fields removed (contact comes from the customer); list/detail show customer and item labels; `.xlsx`/`.csv` import with template and per-row errors; conversion marks the existing customer's lead won and creates no customer. Evidence: `project/services/lead.service.ts`, `test/unit/lead.service.test.ts`, `/crm/leads` pages, migration `20261205024409_erp0274_customer_first_leads`; `progress.md` 2026-12-05.
 - ERP-0114 `/crm/customers` robustness (2026-11-23, **implemented**): one Better Auth account per customer person (username `{name}_{6 ms digits}`, default password `{username}12345678`, credentials shown once + emailed, verified email locked), one owner per customer company (`owner_customer_id`) + N staff, sectioned create/edit forms (identity, company incl. inline new company, contact, management) with photo upload, TanStack tables with server sort, filters and page size; global "(Optional)" labels, E.164 phone field, hidden number spinners. Evidence: `test/unit/customer.service.test.ts`, `test/unit/portal-account.test.ts`; `progress.md` 2026-11-23. Portal side is ERP-0115 (planned).
 - Before-sales follow-up reminders to WhatsApp through n8n: a lead whose
   follow-up date arrived goes to its owner (overdue > 3 days also to the
@@ -1198,6 +1199,11 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   `apps/user-guide` documentation site and its books (NM-8a..8f) are
   deleted by Dafrin's decision; the content remains in the git history and
   the format of the handover guides is open again.
+
+- ERP-0266 B-37 print pages (2026-12-04, **in progress**, branch
+  `feat/erp-0266-b37-cetak-dokumen`): receipts (kuitansi), sales orders,
+  goods receipts, purchase returns and sales returns can be printed or saved
+  as PDF with the letterhead. Code done, manual browser UAT pending.
 
 - ERP-0265 B-51 menu clean-up per role (2026-12-04, **done**,
   branch `feat/erp-0265-b51-rapikan-menu`): each role sees only the menu of
@@ -2114,3 +2120,22 @@ Status wording from `progress.md`; none is `accepted`.
 - Toast bus — `apps/web-admin/src/components/toast.tsx`.
 
 
+
+## Cross-cutting: web-admin All User Interface (ERP-0267)
+Source: docs/adjustment spec web-admin-adjustment.md; evidence:
+apps/web-admin/src/components/form/form-dialog.tsx,
+components/pagination/pagination-controls.tsx, components/data-table/row-actions.tsx,
+progress.md 2026-12-05. Status: implemented (first vertical) — create
+dialogs for 13 former /new routes, shared pagination on @ims-erp/ui,
+row-action tooltips, create-button icons. Second pass (same date): data grids
+in the finance/tax/investor/documents/admin/settings/integrations,
+inventory/procurement/assets/sales/crm/projects/tickets/hr/products and
+licensing/account verticals moved onto DataTable with complete headers,
+EmptyState/ErrorState, skeletons, meta pagination and labelled dropdown
+filters; report/print tables keep raw Table for footer totals. TPaginationResult
+rollout complete: 48 helpers across 33 lib/*-api.ts files plus 283 call sites.
+Remaining: ServerSortHeader wiring per list as BE-1 lands (ERP-0268 sales and
+ERP-0269 procurement are the first two backend slices; those lists are wired).
+BE-1 backend is otherwise complete (ERP-0270), the sort indexes are applied
+(ERP-0271) and the main web-admin lists are wired (ERP-0272); only the
+remaining finance lists are left to wire. UAT pending browser run.

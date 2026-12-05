@@ -45,10 +45,14 @@ export const accountUpdateSchema = z
 		message: 'At least one field is required',
 	});
 
+export const ACCOUNT_SORT_FIELDS = ['code', 'name', 'accountType', 'isActive', 'createdAt', 'updatedAt'] as const;
+
 export const accountListQuerySchema = z.object({
 	page: z.coerce.number().int().positive().default(1),
 	limit: z.coerce.number().int().positive().max(100).default(50),
 	accountType: z.enum(ACCOUNT_TYPES).optional(),
+	sort: z.enum(ACCOUNT_SORT_FIELDS).default('createdAt').describe('Sort column'),
+	order: z.enum(['asc', 'desc']).default('desc').describe('Sort direction'),
 	/** Case-insensitive match on `code` or `name`. */
 	search: z.string().trim().max(100).optional(),
 	/**
@@ -84,9 +88,13 @@ export const periodCreateSchema = z.object({
 	periodMonth: z.coerce.number().int().min(1).max(12),
 });
 
+export const PERIOD_SORT_FIELDS = ['periodYear', 'periodMonth', 'startDate', 'endDate', 'status', 'createdAt'] as const;
+
 export const periodListQuerySchema = z.object({
 	page: z.coerce.number().int().positive().default(1),
 	limit: z.coerce.number().int().positive().max(100).default(24),
+	sort: z.enum(PERIOD_SORT_FIELDS).default('createdAt').describe('Sort column'),
+	order: z.enum(['asc', 'desc']).default('desc').describe('Sort direction'),
 });
 
 export const periodTransitionSchema = z.object({
@@ -124,6 +132,16 @@ export const journalEntryCreateSchema = z
 		message: 'A journal entry needs at least two lines',
 	});
 
+export const JOURNAL_ENTRY_SORT_FIELDS = [
+	'code',
+	'entryDate',
+	'status',
+	'totalDebit',
+	'totalCredit',
+	'postedAt',
+	'createdAt',
+] as const;
+
 export const journalEntryListQuerySchema = z.object({
 	page: z.coerce.number().int().positive().default(1),
 	limit: z.coerce.number().int().positive().max(100).default(20),
@@ -132,6 +150,8 @@ export const journalEntryListQuerySchema = z.object({
 	status: z
 		.enum(['draft', 'submitted', 'approved', 'posted', 'reversed', 'void'])
 		.optional(),
+	sort: z.enum(JOURNAL_ENTRY_SORT_FIELDS).default('createdAt').describe('Sort column'),
+	order: z.enum(['asc', 'desc']).default('desc').describe('Sort direction'),
 });
 
 /** Manual reversal: the reason is mandatory (grill Q54). */
@@ -163,10 +183,14 @@ export const costCenterUpdateSchema = z
 	})
 	.refine((data) => Object.keys(data).length > 0, { message: 'At least one field is required' });
 
+export const COST_CENTER_SORT_FIELDS = ['code', 'name', 'isActive', 'createdAt'] as const;
+
 export const costCenterListQuerySchema = z.object({
 	page: z.coerce.number().int().positive().default(1),
 	limit: z.coerce.number().int().positive().max(100).default(50),
 	search: z.string().trim().min(1).optional(),
+	sort: z.enum(COST_CENTER_SORT_FIELDS).default('createdAt').describe('Sort column'),
+	order: z.enum(['asc', 'desc']).default('desc').describe('Sort direction'),
 	isActive: z
 		.enum(['true', 'false'])
 		.transform((v) => v === 'true')
@@ -324,8 +348,19 @@ export const cashBankSummaryQuerySchema = z
 
 export type TCashBankSummaryQuery = z.output<typeof cashBankSummaryQuerySchema>;
 
+export const CASH_BANK_MOVEMENT_SORT_FIELDS = [
+	'code',
+	'transactionDate',
+	'direction',
+	'amount',
+	'status',
+	'createdAt',
+] as const;
+
 export const cashBankMovementListQuerySchema = z.object({
 	page: z.coerce.number().int().positive().default(1),
 	limit: z.coerce.number().int().positive().max(100).default(20),
 	cashBankAccountId: z.string().uuid().optional(),
+	sort: z.enum(CASH_BANK_MOVEMENT_SORT_FIELDS).default('createdAt').describe('Sort column'),
+	order: z.enum(['asc', 'desc']).default('desc').describe('Sort direction'),
 });

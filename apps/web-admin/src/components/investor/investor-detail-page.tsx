@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { CellData, ColumnDef } from '@tanstack/react-table';
 import { Link } from '@tanstack/react-router';
 import { ArrowLeft, Mail, MailX, Pencil, Power, PowerOff, UserRound } from 'lucide-react';
 import { useState } from 'react';
@@ -6,12 +7,13 @@ import { useTranslation } from 'react-i18next';
 
 import { Button } from '@ims-erp/ui/components/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@ims-erp/ui/components/card';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@ims-erp/ui/components/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@ims-erp/ui/components/tabs';
 import { useConfirm } from '@/components/confirm-dialog';
+import { DataTable } from '@/components/data-table/data-table';
+import type { DataTableFeatures } from '@/components/data-table/data-table-features';
 import { EmptyState, ErrorState } from '@/components/empty-state';
 import { ReasonDialog } from '@/components/finance/reason-dialog';
-import { PageSkeleton } from '@/components/page-skeleton';
+import { PageSkeleton, SectionSkeleton } from '@/components/page-skeleton';
 import { toast } from '@/components/toast';
 import { formatBusinessDate, formatDateTime, formatIdr } from '@/lib/format';
 import {
@@ -240,50 +242,67 @@ function InvestorProfitTab({ investorId }: { investorId: string }) {
 	const query = useQuery({ ...profitShareLinesQueryOptions({ investorId, page: 1, limit: 100 }), enabled: canRead });
 
 	if (query.isError) return <ErrorState error={query.error} />;
-	const lines = (query.data?.rows ?? [])
+	const lines = (query.data?.data ?? [])
 		.filter((line) => line.periodStatus === 'approved' || line.periodStatus === 'paid')
 		.map((line) => ({ period: { id: line.periodId, code: line.periodCode, periodStart: line.periodStart, periodEnd: line.periodEnd }, line }));
 	const loading = canRead && query.isPending;
+	if (loading) return <SectionSkeleton lines={5} />;
 	if (!loading && lines.length === 0) {
 		return <EmptyState size='sm' title={t('finance:investor.profitTab.empty')} description={t('finance:investor.profitTab.emptyHint')} />;
 	}
-	return (
-		<Table>
-			<TableHeader>
-				<TableRow>
-					<TableHead>{t('finance:investor.periods.period')}</TableHead>
-					<TableHead className='text-right'>{t('finance:investor.period.averageCapital')}</TableHead>
-					<TableHead className='text-right'>{t('finance:investor.period.share')}</TableHead>
-					<TableHead className='text-right'>{t('finance:investor.period.deferredIn')}</TableHead>
-					<TableHead className='text-right'>{t('finance:investor.period.deferredOut')}</TableHead>
-					<TableHead className='text-right'>{t('finance:investor.period.payable')}</TableHead>
-					<TableHead>{t('finance:common.status')}</TableHead>
-				</TableRow>
-			</TableHeader>
-			<TableBody>
-				{lines.map(({ period, line }) => (
-					<TableRow key={line.id}>
-						<TableCell>
-							<Link to='/finance/investors/profit-sharing/$periodId' params={{ periodId: period.id }} className='hover:underline'>
-								{period.code}
-							</Link>
-							<span className='block text-muted-foreground text-xs'>
-								{formatBusinessDate(period.periodStart, i18n.language)} – {formatBusinessDate(period.periodEnd, i18n.language)}
-							</span>
-						</TableCell>
-						<TableCell className='text-right tabular-nums'>{formatIdr(line.averageCapital)}</TableCell>
-						<TableCell className='text-right tabular-nums'>{formatIdr(line.shareAmount)}</TableCell>
-						<TableCell className='text-right tabular-nums'>{formatIdr(line.deferredIn)}</TableCell>
-						<TableCell className='text-right tabular-nums'>{formatIdr(line.deferredOut)}</TableCell>
-						<TableCell className='text-right tabular-nums'>{formatIdr(line.payableAmount)}</TableCell>
-						<TableCell>
-							<StatusBadge value={line.status} label={labels.lineStatus(line.status)} />
-						</TableCell>
-					</TableRow>
-				))}
-			</TableBody>
-		</Table>
-	);
+	const columns: ColumnDef<DataTableFeatures, (typeof lines)[number], CellData>[] = [
+		{
+			id: 'period',
+			header: t('finance:investor.periods.period'),
+			cell: ({ row }) => (
+				<>
+					<Link to='/finance/investors/profit-sharing/$periodId' params={{ periodId: row.original.period.id }} className='hover:underline'>
+						{row.original.period.code}
+					</Link>
+					<span className='block text-muted-foreground text-xs'>
+						{formatBusinessDate(row.original.period.periodStart, i18n.language)} –{' '}
+						{formatBusinessDate(row.original.period.periodEnd, i18n.language)}
+					</span>
+				</>
+			),
+		},
+		{
+			id: 'averageCapital',
+			header: t('finance:investor.period.averageCapital'),
+			meta: { align: 'right', cellClassName: 'tabular-nums' },
+			cell: ({ row }) => formatIdr(row.original.line.averageCapital),
+		},
+		{
+			id: 'share',
+			header: t('finance:investor.period.share'),
+			meta: { align: 'right', cellClassName: 'tabular-nums' },
+			cell: ({ row }) => formatIdr(row.original.line.shareAmount),
+		},
+		{
+			id: 'deferredIn',
+			header: t('finance:investor.period.deferredIn'),
+			meta: { align: 'right', cellClassName: 'tabular-nums' },
+			cell: ({ row }) => formatIdr(row.original.line.deferredIn),
+		},
+		{
+			id: 'deferredOut',
+			header: t('finance:investor.period.deferredOut'),
+			meta: { align: 'right', cellClassName: 'tabular-nums' },
+			cell: ({ row }) => formatIdr(row.original.line.deferredOut),
+		},
+		{
+			id: 'payable',
+			header: t('finance:investor.period.payable'),
+			meta: { align: 'right', cellClassName: 'tabular-nums' },
+			cell: ({ row }) => formatIdr(row.original.line.payableAmount),
+		},
+		{
+			id: 'status',
+			header: t('finance:common.status'),
+			cell: ({ row }) => <StatusBadge value={row.original.line.status} label={labels.lineStatus(row.original.line.status)} />,
+		},
+	];
+	return <DataTable columns={columns} data={lines} getRowId={(row) => row.line.id} />;
 }
 
 /** Portal account: invitation status, send/resend, cancel (IV-11, G19). */

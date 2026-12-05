@@ -9,6 +9,7 @@ import {
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
 } from '@ims-erp/ui/components/dropdown-menu';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@ims-erp/ui/components/tooltip';
 
 /** One row action: icon button when the row has three or fewer, menu item beyond that. */
 export type TRowAction = {
@@ -51,18 +52,23 @@ export function RowActions({
 		return (
 			<div className='flex justify-end gap-1'>
 				{visible.map((action) => (
-					<Button
-						key={action.key}
-						variant='ghost'
-						size='icon'
-						className={action.destructive ? 'text-destructive' : undefined}
-						disabled={disabled || action.disabled}
-						aria-label={action.label}
-						title={action.label}
-						onClick={action.onSelect}
-					>
-						<action.icon className='size-4' />
-					</Button>
+					<Tooltip key={action.key}>
+						<TooltipTrigger
+							render={
+								<Button
+									variant='ghost'
+									size='icon'
+									className={action.destructive ? 'text-destructive' : undefined}
+									disabled={disabled || action.disabled}
+									aria-label={action.label}
+									onClick={action.onSelect}
+								/>
+							}
+						>
+							<action.icon className='size-4' />
+						</TooltipTrigger>
+						<TooltipContent>{action.label}</TooltipContent>
+					</Tooltip>
 				))}
 			</div>
 		);

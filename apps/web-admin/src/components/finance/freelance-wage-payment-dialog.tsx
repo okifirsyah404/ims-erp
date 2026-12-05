@@ -122,7 +122,7 @@ export function FreelanceWagePaymentDialog({
 										<SelectValue placeholder={t('finance:freelanceWage.projectPlaceholder')} />
 									</SelectTrigger>
 									<SelectContent>
-										{(projects.data?.rows ?? []).map((project) => (
+										{(projects.data?.data ?? []).map((project) => (
 											<SelectItem key={project.id} value={project.id}>
 												{project.code} — {project.title}
 											</SelectItem>

@@ -63,6 +63,13 @@ export class LeadAttachmentNotFoundError extends AppError {
 	}
 }
 
+/** A lead item names an unknown product or a kind the product does not have. */
+export class LeadItemInvalidError extends AppError {
+	constructor(line: number, kind: 'product' | 'kind') {
+		super(422, 'crm.leadItemInvalid', `Lead item ${line + 1} is invalid (${kind})`, { line: line + 1 });
+	}
+}
+
 /** A website submission that breaks the attachment or payload rules. */
 export class WebsiteInquiryError extends AppError {
 	constructor(kind: 'tooManyFiles' | 'fileTooLarge' | 'fileType' | 'badPayload', params?: { max: number }) {

@@ -10,6 +10,7 @@ import { likePattern } from '@drizzle/search';
 import type { TPaginationResult } from '@ims-erp/common';
 import { paginationResult } from '@utils/pagination.util';
 import { and, asc, count, desc, eq, getTableColumns, ilike, isNull, or, sql } from 'drizzle-orm';
+import { orderByColumns } from '@utils/sort-order.util';
 import type { BunSQLDatabase } from 'drizzle-orm/bun-sql/postgres';
 import { inject, injectable } from 'tsyringe';
 import type { TGoodsReceiptListQuery } from '../contracts/goods-receipt.contract';
@@ -37,7 +38,7 @@ export class GoodsReceiptRepository implements IGoodsReceiptRepository {
 	}
 
 	async paginate(query: TGoodsReceiptListQuery): Promise<TPaginationResult<TGoodsReceiptRow>> {
-		const { page, limit, search, purchaseOrderId } = query;
+		const { page, limit, search, purchaseOrderId, sort, order } = query;
 		const where = and(
 			isNull(goodsReceipts.deletedAt),
 			purchaseOrderId ? eq(goodsReceipts.purchaseOrderId, purchaseOrderId) : undefined,
@@ -57,7 +58,18 @@ export class GoodsReceiptRepository implements IGoodsReceiptRepository {
 			.where(where);
 		const data = await this.select()
 			.where(where)
-			.orderBy(desc(goodsReceipts.createdAt), desc(goodsReceipts.id))
+			.orderBy(
+				...orderByColumns(
+					{
+						code: goodsReceipts.code,
+						receiptDate: goodsReceipts.receiptDate,
+						createdAt: goodsReceipts.createdAt,
+					},
+					goodsReceipts.id,
+					sort,
+					order,
+				),
+			)
 			.limit(limit)
 			.offset((page - 1) * limit);
 		return paginationResult({ page, limit }, total, data);

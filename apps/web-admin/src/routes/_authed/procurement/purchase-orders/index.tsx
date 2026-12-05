@@ -3,7 +3,7 @@ import { createFileRoute, Link } from '@tanstack/react-router';
 import type { CellData, ColumnDef } from '@tanstack/react-table';
 import { useDeferredValue, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ClipboardList, Search } from 'lucide-react';
+import { ClipboardList, Plus, Search } from 'lucide-react';
 
 import { Badge } from '@ims-erp/ui/components/badge';
 import { Button } from '@ims-erp/ui/components/button';
@@ -33,8 +33,13 @@ import {
 	type TPurchaseOrderStatus,
 } from '@/lib/procurement-api';
 import { usePermission } from '@/lib/use-permission';
+import { PurchaseOrderCreateDialog } from '@/components/procurement/purchase-order-form';
+import { ServerSortHeader, type TServerSort } from '@/components/data-table/server-sort-header';
 
 const PAGE_SIZE = 20;
+
+/** Server-side sort keys the purchase-order list whitelists (BE-1). */
+type TPurchaseOrderSort = 'code' | 'status' | 'orderDate' | 'expectedDeliveryDate' | 'createdAt';
 
 /** `/procurement/purchase-orders` — purchase orders (ADR-0011 step 4a). */
 export const Route = createFileRoute('/_authed/procurement/purchase-orders/')({
@@ -45,18 +50,34 @@ function PurchaseOrderListPage() {
 	const { t, i18n } = useTranslation(['procurement', 'common']);
 	const canCreate = usePermission('purchase_order.create');
 	const [page, setPage] = useState(1);
+	const [createOpen, setCreateOpen] = useState(false);
+	const [sort, setSort] = useState<TServerSort<TPurchaseOrderSort>>({ key: 'createdAt', order: 'desc' });
 	const [search, setSearch] = useState('');
 	const [status, setStatus] = useState<TPurchaseOrderStatus | ''>('');
 	const deferredSearch = useDeferredValue(search.trim());
+	const onSort = (next: TServerSort<TPurchaseOrderSort>) => {
+		setSort(next);
+		setPage(1);
+	};
+	const sortHeader = (title: string, key: TPurchaseOrderSort) => () => (
+		<ServerSortHeader title={title} sortKey={key} sort={sort} onSortChange={onSort} />
+	);
 	const { data, isPending, isError, error } = useQuery(
-		purchaseOrdersQueryOptions({ page, limit: PAGE_SIZE, search: deferredSearch || undefined, status: status || undefined }),
+		purchaseOrdersQueryOptions({
+			page,
+			limit: PAGE_SIZE,
+			search: deferredSearch || undefined,
+			status: status || undefined,
+			sort: sort.key,
+			order: sort.order,
+		}),
 	);
 
 	const columns = useMemo<ColumnDef<DataTableFeatures, TPurchaseOrder, CellData>[]>(
 		() => [
 			{
 				id: 'code',
-				header: t('procurement:po.code'),
+				header: sortHeader(t('procurement:po.code'), 'code'),
 				cell: ({ row }) => (
 					<>
 						<Link
@@ -77,13 +98,13 @@ function PurchaseOrderListPage() {
 			},
 			{
 				id: 'orderDate',
-				header: t('procurement:po.orderDate'),
+				header: sortHeader(t('procurement:po.orderDate'), 'orderDate'),
 				meta: { cellClassName: 'text-muted-foreground' },
 				cell: ({ row }) => formatBusinessDate(row.original.orderDate, i18n.language),
 			},
 			{
 				id: 'status',
-				header: t('procurement:po.status'),
+				header: sortHeader(t('procurement:po.status'), 'status'),
 				cell: ({ row }) => (
 					<Badge variant={PO_STATUS_VARIANT[row.original.status]}>
 						{t(`procurement:status.${row.original.status}`)}
@@ -97,7 +118,7 @@ function PurchaseOrderListPage() {
 				cell: ({ row }) => formatIdr(row.original.grandTotal),
 			},
 		],
-		[t, i18n.language],
+		[t, i18n.language, sort],
 	);
 
 	return (
@@ -108,7 +129,8 @@ function PurchaseOrderListPage() {
 					<p className='text-sm text-muted-foreground'>{t('procurement:pos.description')}</p>
 				</div>
 				{canCreate && (
-					<Button render={<Link to='/procurement/purchase-orders/new' />} nativeButton={false}>
+					<Button onClick={() => setCreateOpen(true)}>
+						<Plus data-icon='inline-start' />
 						{t('procurement:pos.new')}
 					</Button>
 				)}
@@ -152,22 +174,23 @@ function PurchaseOrderListPage() {
 			<DataTableCard>
 				{isError ? (
 					<ErrorState error={error} />
-				) : !isPending && data.rows.length === 0 ? (
+				) : !isPending && data.data.length === 0 ? (
 					<EmptyState icon={ClipboardList} title={t('procurement:pos.empty')} />
 				) : (
 					<>
 						<DataTable
 							columns={columns}
-							data={data?.rows ?? []}
+							data={data?.data ?? []}
 							getRowId={(row) => row.id}
 							loading={isPending}
 						/>
-						{data && data.pagination.totalPages > 1 && (
-							<PaginationControls page={data.pagination.page} totalPages={data.pagination.totalPages} onPageChange={setPage} />
+						{data && data.meta.totalPages > 1 && (
+							<PaginationControls meta={data.meta} onPageChange={setPage} />
 						)}
 					</>
 				)}
 			</DataTableCard>
+			<PurchaseOrderCreateDialog open={createOpen} onOpenChange={setCreateOpen} />
 		</div>
 	);
 }

@@ -15,7 +15,7 @@ web-landing-adjustment.md   ← you are here
 
 | ID | Section | Backend | Status |
 | --- | --- | --- | --- |
-| WL-1 | [RFQ becomes a customer-first lead](#wl-1-rfq-becomes-a-customer-first-lead) | [BE-5](backend-adjustment.md#be-5-crm-leads) | not started |
+| WL-1 | [RFQ becomes a customer-first lead](#wl-1-rfq-becomes-a-customer-first-lead) | [BE-3-2](backend-adjustment.md#be-3-2-crm-leads) | not started |
 
 Removing the Website Catalog page
 ([web-admin Side Nav](web-admin-adjustment.md#side-nav),
@@ -29,8 +29,8 @@ check** table.
 
 ## WL-1 RFQ becomes a customer-first lead
 
-Backend: [BE-5](backend-adjustment.md#be-5-crm-leads), on
-[DB-4](database-adjustment.md#db-4-customer-first-leads).
+Backend: [BE-3-2](backend-adjustment.md#be-3-2-crm-leads), on
+[DB-3-2](database-adjustment.md#db-3-2-customer-first-leads).
 
 Adjustment:
 
@@ -60,11 +60,11 @@ What shouln't you do:
 
 What is possible blocker:
 
-- **Spam.** Every RFQ can now create a dormant auth user; BE-5 adds rate
+- **Spam.** Every RFQ can now create a dormant auth user; BE-3-2 adds rate
   limiting/captcha and a qualification queue, and the form may need the
   captcha widget.
 - **Slug mapping.** An RFQ with a slug the backend cannot map must fail with a
-  clear error or be accepted without that item; decide with BE-5.
+  clear error or be accepted without that item; decide with BE-3-2.
 
 **Status check (working progress)** - update as work lands:
 

@@ -88,7 +88,7 @@ function ProductPicker({
 	const [term, setTerm] = useState('');
 	const onSearch = useCallback((next: string) => setTerm(next), []);
 	const results = useQuery(productsQueryOptions({ search: term || undefined, activeOnly: true }));
-	const rows = results.data?.rows ?? [];
+	const rows = results.data?.data ?? [];
 	const chosenListed = value === '' || rows.some((row) => row.id === value);
 	const chosen = useQuery({
 		queryKey: ['products', 'one', value],
@@ -213,7 +213,7 @@ export function AdjustmentForm({
 	}
 
 	const warehouseRows = warehouses.data ?? [];
-	const balanceRows = balanceQueries.flatMap((query) => query.data?.rows ?? []);
+	const balanceRows = balanceQueries.flatMap((query) => query.data?.data ?? []);
 	const storages = (warehouseRows.find((warehouse) => warehouse.id === warehouseId)?.storages ?? []).filter(
 		(storage) => storage.isActive && storage.deletedAt === null,
 	);

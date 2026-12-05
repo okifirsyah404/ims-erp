@@ -135,7 +135,7 @@ export function InvestorAgreementsTab({ investorId, investorActive }: { investor
 			},
 			{
 				id: 'actions',
-				header: () => <span className='sr-only'>{t('finance:common.actions')}</span>,
+				header: t('finance:common.actions'),
 				meta: { align: 'right' },
 				cell: ({ row }) => (
 					<RowActions
@@ -164,7 +164,7 @@ export function InvestorAgreementsTab({ investorId, investorActive }: { investor
 		[canApprove, i18n.language, labels, t, terms],
 	);
 
-	const rows = data?.rows ?? [];
+	const rows = data?.data ?? [];
 	return (
 		<div className='space-y-3'>
 			<div className='flex flex-wrap items-center justify-between gap-2'>
@@ -625,7 +625,7 @@ export function InvestorInstallmentsTab({ investorId }: { investorId: string }) 
 	const { t, i18n } = useTranslation(['finance', 'common']);
 	const labels = useInvestorLabels();
 	const loans = useQuery(agreementsQueryOptions({ page: 1, limit: 100, investorId, kind: 'loan' }));
-	const live = (loans.data?.rows ?? []).filter((loan) => loan.status === 'active' || loan.status === 'completed');
+	const live = (loans.data?.data ?? []).filter((loan) => loan.status === 'active' || loan.status === 'completed');
 	const [picked, setPicked] = useState<string | null>(null);
 	const loanId = picked ?? live[0]?.id ?? null;
 	const installments = useQuery({ ...installmentsQueryOptions(loanId ?? ''), enabled: loanId !== null });

@@ -13,6 +13,7 @@ import { likePattern } from '@drizzle/search';
 import type { TPaginationResult } from '@ims-erp/common';
 import { paginationResult } from '@utils/pagination.util';
 import { and, asc, count, desc, eq, gt, ilike, inArray, isNull, or, sql } from 'drizzle-orm';
+import { orderByColumns } from '@utils/sort-order.util';
 import type { BunSQLDatabase } from 'drizzle-orm/bun-sql/postgres';
 import { inject, injectable } from 'tsyringe';
 import type {
@@ -52,7 +53,7 @@ export class PurchaseOrderRepository implements IPurchaseOrderRepository, IPurch
 	}
 
 	async paginate(query: TPurchaseOrderListQuery): Promise<TPaginationResult<TPurchaseOrderSelect>> {
-		const { page, limit, search, status, supplierCompanyId } = query;
+		const { page, limit, search, status, supplierCompanyId, sort, order } = query;
 		const where = and(
 			isNull(purchaseOrders.deletedAt),
 			status ? eq(purchaseOrders.status, status) : undefined,
@@ -71,7 +72,20 @@ export class PurchaseOrderRepository implements IPurchaseOrderRepository, IPurch
 			.select()
 			.from(purchaseOrders)
 			.where(where)
-			.orderBy(desc(purchaseOrders.createdAt), desc(purchaseOrders.id))
+			.orderBy(
+				...orderByColumns(
+					{
+						code: purchaseOrders.code,
+						status: purchaseOrders.status,
+						orderDate: purchaseOrders.orderDate,
+						expectedDeliveryDate: purchaseOrders.expectedDeliveryDate,
+						createdAt: purchaseOrders.createdAt,
+					},
+					purchaseOrders.id,
+					sort,
+					order,
+				),
+			)
 			.limit(limit)
 			.offset((page - 1) * limit);
 		return paginationResult({ page, limit }, total, data);

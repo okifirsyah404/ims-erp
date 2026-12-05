@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import type { CellData, ColumnDef } from '@tanstack/react-table';
 import { Link } from '@tanstack/react-router';
 import { Banknote } from 'lucide-react';
 import type { ReactNode } from 'react';
@@ -6,9 +7,10 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Badge } from '@ims-erp/ui/components/badge';
-import { Button } from '@ims-erp/ui/components/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@ims-erp/ui/components/card';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@ims-erp/ui/components/table';
+import { DataTable } from '@/components/data-table/data-table';
+import type { DataTableFeatures } from '@/components/data-table/data-table-features';
+import { RowActions } from '@/components/data-table/row-actions';
 import { EmptyState, ErrorState } from '@/components/empty-state';
 import { PageSkeleton } from '@/components/page-skeleton';
 import { formatBusinessDate, formatIdr } from '@/lib/format';
@@ -144,6 +146,59 @@ function PayableSection({
 }) {
 	const { t, i18n } = useTranslation(['finance', 'common']);
 	const total = rows.reduce((sum, row) => sum + row.target.amount, 0);
+	const columns: ColumnDef<DataTableFeatures, TRow, CellData>[] = [
+		{ id: 'code', header: t('finance:common.code'), meta: { cellClassName: 'font-mono text-xs' }, cell: ({ row }) => row.original.target.code },
+		{
+			id: 'investor',
+			header: t('finance:investor.common.investor'),
+			cell: ({ row }) => (
+				<Link to='/finance/investors/registry/$investorId' params={{ investorId: row.original.investorId }} className='hover:underline'>
+					{row.original.target.investorName}
+				</Link>
+			),
+		},
+		{
+			id: 'when',
+			header: whenLabel,
+			cell: ({ row }) => (
+				<span className='inline-flex items-center gap-2'>
+					{formatBusinessDate(row.original.when, i18n.language)}
+					{row.original.overdue ? <Badge variant='destructive'>{t('finance:investor.installments.overdue')}</Badge> : null}
+				</span>
+			),
+		},
+		{
+			id: 'detail',
+			header: t('finance:investor.payables.detail'),
+			meta: { cellClassName: 'max-w-72 whitespace-normal text-xs' },
+			cell: ({ row }) => row.original.detail,
+		},
+		{
+			id: 'amount',
+			header: t('finance:common.amount'),
+			meta: { align: 'right', cellClassName: 'tabular-nums' },
+			cell: ({ row }) => formatIdr(row.original.target.amount),
+		},
+		{
+			id: 'actions',
+			header: t('finance:common.actions'),
+			meta: { align: 'right' },
+			cell: ({ row }) => (
+				<RowActions
+					label={t('finance:common.actions')}
+					actions={[
+						{
+							key: 'pay',
+							label: t('finance:investor.pay.button'),
+							icon: Banknote,
+							hidden: !canPay,
+							onSelect: () => onPay(row.original.target),
+						},
+					]}
+				/>
+			),
+		},
+	];
 	return (
 		<Card>
 			<CardHeader>
@@ -156,52 +211,12 @@ function PayableSection({
 				{rows.length === 0 ? (
 					<EmptyState size='sm' title={t('finance:investor.payables.sectionEmpty')} />
 				) : (
-					<Table>
-						<TableHeader>
-							<TableRow>
-								<TableHead>{t('finance:common.code')}</TableHead>
-								<TableHead>{t('finance:investor.common.investor')}</TableHead>
-								<TableHead>{whenLabel}</TableHead>
-								<TableHead>{t('finance:investor.payables.detail')}</TableHead>
-								<TableHead className='text-right'>{t('finance:common.amount')}</TableHead>
-								<TableHead className='sr-only'>{t('finance:common.actions')}</TableHead>
-							</TableRow>
-						</TableHeader>
-						<TableBody>
-							{rows.map((row) => (
-								<TableRow key={row.target.id}>
-									<TableCell className='font-mono text-xs'>{row.target.code}</TableCell>
-									<TableCell>
-										<Link to='/finance/investors/registry/$investorId' params={{ investorId: row.investorId }} className='hover:underline'>
-											{row.target.investorName}
-										</Link>
-									</TableCell>
-									<TableCell>
-										<span className='inline-flex items-center gap-2'>
-											{formatBusinessDate(row.when, i18n.language)}
-											{row.overdue ? <Badge variant='destructive'>{t('finance:investor.installments.overdue')}</Badge> : null}
-										</span>
-									</TableCell>
-									<TableCell className='max-w-72 whitespace-normal text-xs'>{row.detail}</TableCell>
-									<TableCell className='text-right tabular-nums'>{formatIdr(row.target.amount)}</TableCell>
-									<TableCell className='text-right'>
-										{canPay ? (
-											<Button size='sm' onClick={() => onPay(row.target)}>
-												{t('finance:investor.pay.button')}
-											</Button>
-										) : null}
-									</TableCell>
-								</TableRow>
-							))}
-							<TableRow>
-								<TableCell colSpan={4} className='font-medium'>
-									{t('finance:investor.installments.sum')}
-								</TableCell>
-								<TableCell className='text-right font-medium tabular-nums'>{formatIdr(total)}</TableCell>
-								<TableCell />
-							</TableRow>
-						</TableBody>
-					</Table>
+					<>
+						<DataTable columns={columns} data={rows} getRowId={(row) => row.target.id} />
+						<p className='mt-2 text-right text-sm font-medium tabular-nums'>
+							{t('finance:investor.installments.sum')}: {formatIdr(total)}
+						</p>
+					</>
 				)}
 			</CardContent>
 		</Card>

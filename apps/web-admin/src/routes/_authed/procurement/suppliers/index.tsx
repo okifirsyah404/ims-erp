@@ -6,6 +6,7 @@ import {
 	ArrowUp,
 	ArrowUpDown,
 	Funnel,
+	Plus,
 	RotateCcw,
 	Truck,
 	UserX,
@@ -227,7 +228,7 @@ function SupplierListPage() {
 			},
 			{
 				id: 'actions',
-				header: () => <span className='sr-only'>{t('common:action.edit')}</span>,
+				header: t('common:action.actions'),
 				meta: { align: 'right' },
 				cell: ({ row }) => (
 					<RowActions
@@ -252,8 +253,8 @@ function SupplierListPage() {
 		[t, canArchive, search.sortBy, search.sortDir],
 	);
 
-	const rows = data?.rows ?? [];
-	const pagination = data?.pagination;
+	const rows = data?.data ?? [];
+	const pagination = data?.meta;
 
 	return (
 		<div className='flex flex-col gap-6'>
@@ -268,7 +269,10 @@ function SupplierListPage() {
 				{canCreate && (
 					<div className='flex flex-wrap gap-2'>
 						<OpeningImportButton kind='suppliers' onDone={() => void queryClient.invalidateQueries({ queryKey: ['procurement', 'suppliers'] })} />
-						<Button onClick={() => setCreating(true)}>{t('procurement:suppliers.new')}</Button>
+						<Button onClick={() => setCreating(true)}>
+							<Plus data-icon='inline-start' />
+							{t('procurement:suppliers.new')}
+						</Button>
 					</div>
 				)}
 			</div>
@@ -330,8 +334,7 @@ function SupplierListPage() {
 					)}
 					{pagination && (
 						<PaginationControls
-							page={pagination.page}
-							totalPages={pagination.totalPages}
+							meta={pagination}
 							onPageChange={(page) => void navigate({ search: (prev) => ({ ...prev, page }) })}
 						/>
 					)}

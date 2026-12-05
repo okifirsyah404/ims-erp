@@ -1,3 +1,4 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -18,7 +19,15 @@ import {
 } from '@ims-erp/ui/components/select';
 import { Textarea } from '@ims-erp/ui/components/textarea';
 import { formatBusinessDate, todayBusinessDate } from '@/lib/format';
-import type { TPurchaseReturnDetail, TPurchaseReturnInput, TReturnableReceipt } from '@/lib/purchase-return-api';
+import {
+	createPurchaseReturn,
+	returnableReceiptsQueryOptions,
+	type TPurchaseReturnDetail,
+	type TPurchaseReturnInput,
+	type TReturnableReceipt,
+} from '@/lib/purchase-return-api';
+import { FormDialog } from '@/components/form/form-dialog';
+import { toast } from '@/components/toast';
 
 type TLineDraft = { quantity: string; serials: string[] };
 
@@ -69,11 +78,14 @@ export function PurchaseReturnForm({
 	initial,
 	initialReceiptId,
 	onSubmit,
+	onCancel,
 }: {
 	receipts: TReturnableReceipt[];
 	initial?: TPurchaseReturnDetail;
 	initialReceiptId?: string;
 	onSubmit: (input: TPurchaseReturnInput) => Promise<void>;
+	/** Close the dialog; falls back to the list page outside a dialog. */
+	onCancel?: () => void;
 }) {
 	const { t, i18n } = useTranslation(['procurement', 'common']);
 	const navigate = useNavigate();
@@ -239,9 +251,11 @@ export function PurchaseReturnForm({
 					type='button'
 					variant='outline'
 					onClick={() =>
-						void (initial
-							? navigate({ to: '/procurement/purchase-returns/$purchaseReturnId', params: { purchaseReturnId: initial.id } })
-							: navigate({ to: '/procurement/purchase-returns' }))
+						onCancel
+							? onCancel()
+							: void (initial
+									? navigate({ to: '/procurement/purchase-returns/$purchaseReturnId', params: { purchaseReturnId: initial.id } })
+									: navigate({ to: '/procurement/purchase-returns' }))
 					}
 				>
 					{t('common:action.cancel')}
@@ -251,5 +265,50 @@ export function PurchaseReturnForm({
 				</Button>
 			</div>
 		</form>
+	);
+}
+
+/** Create-purchase-return dialog; `goodsReceiptId` prefills a receipt. */
+export function PurchaseReturnCreateDialog({
+	open,
+	onOpenChange,
+	goodsReceiptId,
+}: {
+	open: boolean;
+	onOpenChange: (open: boolean) => void;
+	goodsReceiptId?: string;
+}) {
+	const { t } = useTranslation(['procurement', 'common']);
+	const navigate = useNavigate();
+	const queryClient = useQueryClient();
+	const receipts = useQuery(returnableReceiptsQueryOptions());
+	return (
+		<FormDialog
+			open={open}
+			onOpenChange={onOpenChange}
+			title={t('procurement:returns.new')}
+			description={t('procurement:returns.newHint')}
+			className='sm:max-w-3xl'
+		>
+			<PurchaseReturnForm
+				receipts={receipts.data ?? []}
+				initialReceiptId={goodsReceiptId}
+				onCancel={() => onOpenChange(false)}
+				onSubmit={async (input) => {
+					try {
+						const created = await createPurchaseReturn(input);
+						await queryClient.invalidateQueries({ queryKey: ['procurement'] });
+						toast.success(t('procurement:returns.saved'));
+						onOpenChange(false);
+						void navigate({
+							to: '/procurement/purchase-returns/$purchaseReturnId',
+							params: { purchaseReturnId: created.id },
+						});
+					} catch (cause) {
+						toast.error(cause instanceof Error ? cause.message : t('common:error.failed'));
+					}
+				}}
+			/>
+		</FormDialog>
 	);
 }

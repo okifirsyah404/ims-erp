@@ -1,5 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
+import { Plus } from 'lucide-react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Badge } from '@ims-erp/ui/components/badge';
@@ -10,6 +12,7 @@ import { SectionSkeleton } from '@/components/page-skeleton';
 import { DELIVERY_NOTE_STATUS_VARIANT, deliveryNotesQueryOptions } from '@/lib/delivery-note-api';
 import { formatBusinessDate } from '@/lib/format';
 import { usePermission } from '@/lib/use-permission';
+import { DeliveryNoteCreateDialog } from '@/components/sales/delivery-note-create-dialog';
 
 /**
  * The delivery notes of one sales order, with "create" for the warehouse
@@ -18,6 +21,7 @@ import { usePermission } from '@/lib/use-permission';
 export function DeliveryCard({ orderId, deliverable }: { orderId: string; deliverable: boolean }) {
 	const { t, i18n } = useTranslation(['sales', 'common']);
 	const canIssue = usePermission('stock.issue');
+	const [createOpen, setCreateOpen] = useState(false);
 	const notes = useQuery(deliveryNotesQueryOptions({ orderId, limit: 50 }));
 
 	return (
@@ -26,11 +30,8 @@ export function DeliveryCard({ orderId, deliverable }: { orderId: string; delive
 				<CardTitle>{t('sales:deliveries.forOrder')}</CardTitle>
 				{canIssue && deliverable && (
 					<CardAction>
-						<Button
-							size='sm'
-							render={<Link to='/sales/deliveries/new' search={{ salesOrderId: orderId }} />}
-							nativeButton={false}
-						>
+						<Button size='sm' onClick={() => setCreateOpen(true)}>
+							<Plus data-icon='inline-start' />
 							{t('sales:deliveries.createForOrder')}
 						</Button>
 					</CardAction>
@@ -41,11 +42,11 @@ export function DeliveryCard({ orderId, deliverable }: { orderId: string; delive
 					<ErrorState error={notes.error} size='sm' />
 				) : notes.isPending ? (
 					<SectionSkeleton />
-				) : notes.data.rows.length === 0 ? (
+				) : notes.data.data.length === 0 ? (
 					<EmptyState title={t('sales:deliveries.noneForOrder')} size='sm' />
 				) : (
 					<ul className='flex flex-col gap-2 text-sm'>
-						{notes.data.rows.map((note) => (
+						{notes.data.data.map((note) => (
 							<li key={note.id} className='grid grid-cols-[1fr_auto_auto] items-center gap-4'>
 								<Link
 									to='/sales/deliveries/$deliveryNoteId'
@@ -61,6 +62,11 @@ export function DeliveryCard({ orderId, deliverable }: { orderId: string; delive
 					</ul>
 				)}
 			</CardContent>
+			<DeliveryNoteCreateDialog
+				open={createOpen}
+				onOpenChange={setCreateOpen}
+				salesOrderId={orderId}
+			/>
 		</Card>
 	);
 }

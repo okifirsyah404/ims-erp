@@ -26,6 +26,10 @@ export type TAdjustmentPaginationRequest = {
 	status?: AdjustmentStatus;
 	adjustmentType?: AdjustmentType;
 	search?: string;
+	/** Whitelisted sort column; defaults to `createdAt`. */
+	sort?: 'code' | 'status' | 'adjustmentType' | 'requestedAt' | 'approvedAt' | 'postedAt' | 'createdAt';
+	/** Sort direction; defaults to `desc`. */
+	order?: 'asc' | 'desc';
 };
 
 /** Fields a client supplies when raising an adjustment. */

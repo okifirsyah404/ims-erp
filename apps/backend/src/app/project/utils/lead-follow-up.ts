@@ -22,11 +22,7 @@ export function leadFollowUpEvent(
 	return {
 		leadId: lead.id,
 		reference: lead.reference,
-		name: lead.name,
-		companyName: lead.companyName,
-		phone: lead.phone,
-		whatsapp: lead.whatsapp,
-		email: lead.email,
+		customerId: lead.customerId,
 		status: lead.status,
 		source: lead.source,
 		needs: lead.needs,

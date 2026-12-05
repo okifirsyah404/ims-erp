@@ -42,6 +42,11 @@ export const itemCategoryListQuerySchema = z.object({
 		.default('false')
 		.transform((value) => value === 'true')
 		.describe('`true` also lists archived categories'),
+	sort: z
+		.enum(['code', 'name', 'itemKind', 'isActive', 'createdAt'])
+		.default('createdAt')
+		.describe('Sort column'),
+	order: z.enum(['asc', 'desc']).default('desc').describe('Sort direction'),
 });
 
 export const createItemSchema = z.object({
@@ -120,6 +125,11 @@ export const itemListQuerySchema = z.object({
 		.default('false')
 		.transform((value) => value === 'true')
 		.describe('`true` also lists archived assets'),
+	sort: z
+		.enum(['code', 'name', 'itemKind', 'status', 'acquisitionDate', 'acquisitionCost', 'bookValue', 'condition', 'createdAt'])
+		.default('createdAt')
+		.describe('Sort column'),
+	order: z.enum(['asc', 'desc']).default('desc').describe('Sort direction'),
 });
 
 export const itemDeactivateSchema = z.object({

@@ -17,6 +17,7 @@ import { Textarea } from '@ims-erp/ui/components/textarea';
 import { DataTable } from '@/components/data-table/data-table';
 import { DataTableCard } from '@/components/data-table/data-table-card';
 import type { DataTableFeatures } from '@/components/data-table/data-table-features';
+import { ServerSortHeader, type TServerSort } from '@/components/data-table/server-sort-header';
 import { EmployeeSelect } from '@/components/hr/employee-select';
 import { RequestActions } from '@/components/hr/request-actions';
 import { PaginationControls } from '@/components/pagination/pagination-controls';
@@ -41,6 +42,9 @@ export const Route = createFileRoute('/_authed/hr/overtime/')({
 	component: OvertimePage,
 });
 
+/** Server-side sort keys the overtime list whitelists (BE-1). */
+type TOvertimeSort = 'workDate' | 'hours' | 'status' | 'createdAt';
+
 function OvertimePage() {
 	const { t, i18n } = useTranslation(['hr', 'common']);
 	const queryClient = useQueryClient();
@@ -50,9 +54,25 @@ function OvertimePage() {
 	const canReject = usePermission('overtime.reject');
 	const canCancel = usePermission('overtime.cancel');
 	const [page, setPage] = useState(1);
+	const [sort, setSort] = useState<TServerSort<TOvertimeSort>>({ key: 'createdAt', order: 'desc' });
 	const [status, setStatus] = useState<TRequestStatus | ''>('');
 	const [period, setPeriod] = useState(todayBusinessDate().slice(0, 7));
-	const { data, isPending, isError, error } = useQuery(overtimeQueryOptions({ page, status: status || undefined, period: period || undefined }));
+	const onSort = (next: TServerSort<TOvertimeSort>) => {
+		setSort(next);
+		setPage(1);
+	};
+	const sortHeader = (title: string, key: TOvertimeSort) => () => (
+		<ServerSortHeader title={title} sortKey={key} sort={sort} onSortChange={onSort} />
+	);
+	const { data, isPending, isError, error } = useQuery(
+		overtimeQueryOptions({
+			page,
+			status: status || undefined,
+			period: period || undefined,
+			sort: sort.key,
+			order: sort.order,
+		}),
+	);
 	const [recording, setRecording] = useState(false);
 	/** The record being edited; `null` while the dialog records a new one. */
 	const [editing, setEditing] = useState<TOvertime | null>(null);
@@ -86,7 +106,7 @@ function OvertimePage() {
 				setBusy(false);
 			}
 		},
-		[queryClient, t],
+		[queryClient, t, sort],
 	);
 
 	const userId = session?.user.id;
@@ -104,13 +124,13 @@ function OvertimePage() {
 			},
 			{
 				id: 'date',
-				header: t('hr:field.date'),
+				header: sortHeader(t('hr:field.date'), 'workDate'),
 				meta: { cellClassName: 'whitespace-nowrap' },
 				cell: ({ row }) => formatBusinessDate(row.original.workDate, i18n.language),
 			},
 			{
 				id: 'hours',
-				header: t('hr:overtime.hours'),
+				header: sortHeader(t('hr:overtime.hours'), 'hours'),
 				meta: { align: 'right', cellClassName: 'tabular-nums' },
 				cell: ({ row }) => Number(row.original.hours),
 			},
@@ -122,7 +142,7 @@ function OvertimePage() {
 			},
 			{
 				id: 'status',
-				header: t('hr:field.status'),
+				header: sortHeader(t('hr:field.status'), 'status'),
 				cell: ({ row }) => (
 					<Badge variant={REQUEST_STATUS_VARIANT[row.original.status]}>
 						{t(`hr:request.status.${row.original.status}`)}
@@ -206,13 +226,13 @@ function OvertimePage() {
 			<DataTableCard>
 				{isError ? (
 					<ErrorState error={error} />
-				) : !isPending && data.rows.length === 0 ? (
+				) : !isPending && data.data.length === 0 ? (
 					<EmptyState title={t('hr:overtime.empty')} />
 				) : (
 					<>
-						<DataTable columns={columns} data={data?.rows ?? []} getRowId={(row) => row.id} loading={isPending} />
-						{data && data.pagination.totalPages > 1 && (
-							<PaginationControls page={data.pagination.page} totalPages={data.pagination.totalPages} onPageChange={setPage} />
+						<DataTable columns={columns} data={data?.data ?? []} getRowId={(row) => row.id} loading={isPending} />
+						{data && data.meta.totalPages > 1 && (
+							<PaginationControls meta={data.meta} onPageChange={setPage} />
 						)}
 					</>
 				)}

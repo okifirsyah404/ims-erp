@@ -10,7 +10,6 @@ import { DatePicker } from '@ims-erp/ui/components/date-picker';
 import { Input } from '@ims-erp/ui/components/input';
 import { MonthPicker } from '@ims-erp/ui/components/month-picker';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ims-erp/ui/components/select';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@ims-erp/ui/components/table';
 import { TimePicker } from '@ims-erp/ui/components/time-picker';
 import { DataTable } from '@/components/data-table/data-table';
 import { DataTableCard } from '@/components/data-table/data-table-card';
@@ -133,90 +132,104 @@ function DaySheet({ date, rows, canRecord }: { date: string; rows: TAttendanceDa
 		});
 	const editable = (row: TAttendanceDayRow) => canRecord && row.record?.source !== 'leave';
 
+	const columns: ColumnDef<DataTableFeatures, TAttendanceDayRow, CellData>[] = [
+		{
+			id: 'employee',
+			header: t('hr:field.employee'),
+			cell: ({ row }) => (
+				<>
+					<div className='font-medium'>{row.original.employee.fullName}</div>
+					<div className='text-xs text-muted-foreground'>{row.original.employee.employeeCode}</div>
+				</>
+			),
+		},
+		{
+			id: 'status',
+			header: t('hr:field.status'),
+			cell: ({ row }) => {
+				const entry = draft[row.original.employee.id];
+				const fromLeave = row.original.record?.source === 'leave';
+				return fromLeave ? (
+					<Badge variant='secondary'>
+						{t(`hr:status.${row.original.record!.status}`)} · {t('hr:attendance.fromLeave')}
+					</Badge>
+				) : (
+					<Select
+						value={entry?.status ?? 'none'}
+						disabled={!editable(row.original)}
+						onValueChange={(value: string | null) => change(row.original.employee.id, { status: value as TAttendanceStatus })}
+					>
+						<SelectTrigger aria-label={t('hr:field.status')} className='h-8 w-full'>
+							<SelectValue />
+						</SelectTrigger>
+						<SelectContent>
+							<SelectItem value='none' disabled>
+								{t('hr:attendance.notRecorded')}
+							</SelectItem>
+							{ATTENDANCE_STATUSES.map((status) => (
+								<SelectItem key={status} value={status}>
+									{t(`hr:status.${status}`)}
+								</SelectItem>
+							))}
+						</SelectContent>
+					</Select>
+				);
+			},
+		},
+		{
+			id: 'checkIn',
+			header: t('hr:attendance.checkIn'),
+			cell: ({ row }) => {
+				const entry = draft[row.original.employee.id];
+				return (
+					<TimePicker
+						className='w-28'
+						aria-label={t('hr:attendance.checkIn')}
+						disabled={!editable(row.original) || !entry}
+						value={entry?.checkIn ?? ''}
+						onChange={(value) => change(row.original.employee.id, { checkIn: value || null })}
+					/>
+				);
+			},
+		},
+		{
+			id: 'checkOut',
+			header: t('hr:attendance.checkOut'),
+			cell: ({ row }) => {
+				const entry = draft[row.original.employee.id];
+				return (
+					<TimePicker
+						className='w-28'
+						aria-label={t('hr:attendance.checkOut')}
+						disabled={!editable(row.original) || !entry}
+						value={entry?.checkOut ?? ''}
+						onChange={(value) => change(row.original.employee.id, { checkOut: value || null })}
+					/>
+				);
+			},
+		},
+		{
+			id: 'notes',
+			header: t('hr:field.notes'),
+			cell: ({ row }) => {
+				const entry = draft[row.original.employee.id];
+				return (
+					<Input
+						className='h-8'
+						aria-label={t('hr:field.notes')}
+						maxLength={500}
+						disabled={!editable(row.original) || !entry}
+						value={entry?.notes ?? ''}
+						onChange={(event) => change(row.original.employee.id, { notes: event.target.value || null })}
+					/>
+				);
+			},
+		},
+	];
+
 	return (
 		<>
-			<Table>
-						<TableHeader>
-							<TableRow>
-								<TableHead>{t('hr:field.employee')}</TableHead>
-								<TableHead>{t('hr:field.status')}</TableHead>
-								<TableHead>{t('hr:attendance.checkIn')}</TableHead>
-								<TableHead>{t('hr:attendance.checkOut')}</TableHead>
-								<TableHead>{t('hr:field.notes')}</TableHead>
-							</TableRow>
-						</TableHeader>
-						<TableBody>
-							{rows.map((row) => {
-								const entry = draft[row.employee.id];
-								const fromLeave = row.record?.source === 'leave';
-								return (
-									<TableRow key={row.employee.id}>
-										<TableCell>
-											<div className='font-medium'>{row.employee.fullName}</div>
-											<div className='text-xs text-muted-foreground'>
-												{row.employee.employeeCode}
-											</div>
-										</TableCell>
-										<TableCell>
-											{fromLeave ? (
-												<Badge variant='secondary'>
-													{t(`hr:status.${row.record!.status}`)} · {t('hr:attendance.fromLeave')}
-												</Badge>
-											) : (
-												<Select
-													value={entry?.status ?? 'none'}
-													disabled={!editable(row)}
-													onValueChange={(value: string | null) => change(row.employee.id, { status: value as TAttendanceStatus })}
-												>
-													<SelectTrigger aria-label={t('hr:field.status')} className='h-8 w-full'>
-														<SelectValue />
-													</SelectTrigger>
-													<SelectContent>
-														<SelectItem value='none' disabled>
-															{t('hr:attendance.notRecorded')}
-														</SelectItem>
-														{ATTENDANCE_STATUSES.map((status) => (
-															<SelectItem key={status} value={status}>
-																{t(`hr:status.${status}`)}
-															</SelectItem>
-														))}
-													</SelectContent>
-												</Select>
-											)}
-										</TableCell>
-										<TableCell>
-											<TimePicker
-												className='w-28'
-												aria-label={t('hr:attendance.checkIn')}
-												disabled={!editable(row) || !entry}
-												value={entry?.checkIn ?? ''}
-												onChange={(value) => change(row.employee.id, { checkIn: value || null })}
-											/>
-										</TableCell>
-										<TableCell>
-											<TimePicker
-												className='w-28'
-												aria-label={t('hr:attendance.checkOut')}
-												disabled={!editable(row) || !entry}
-												value={entry?.checkOut ?? ''}
-												onChange={(value) => change(row.employee.id, { checkOut: value || null })}
-											/>
-										</TableCell>
-										<TableCell>
-											<Input
-												className='h-8'
-												aria-label={t('hr:field.notes')}
-												maxLength={500}
-												disabled={!editable(row) || !entry}
-												value={entry?.notes ?? ''}
-												onChange={(event) => change(row.employee.id, { notes: event.target.value || null })}
-											/>
-										</TableCell>
-									</TableRow>
-								);
-							})}
-						</TableBody>
-					</Table>
+			<DataTable columns={columns} data={rows} getRowId={(row) => row.employee.id} />
 			{canRecord && (
 				<div className='flex flex-wrap justify-end gap-2'>
 					<Button

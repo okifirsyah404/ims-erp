@@ -1,5 +1,6 @@
 import { MoneyInput } from '@/components/money-input';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from '@tanstack/react-router';
 import { useDeferredValue, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -29,6 +30,7 @@ import { customerQueryOptions, customersQueryOptions } from '@/lib/customer-api'
 import { formatIdr, minorToRupiah, rupiahToMinor, todayBusinessDate } from '@/lib/format';
 import { ITEM_UNIT_LABELS, listProducts, type TItemUnitLabel, type TProduct } from '@/lib/inventory-api';
 import {
+	createQuotation,
 	percentDiscount,
 	previewLineTotal,
 	previewTotals,
@@ -36,6 +38,10 @@ import {
 	type TQuotationInput,
 	vatRateQueryOptions,
 } from '@/lib/quotation-api';
+import { companyProfileQueryOptions } from '@/lib/company-api';
+import { ticketQueryOptions } from '@/lib/service-ticket-api';
+import { FormDialog } from '@/components/form/form-dialog';
+import { toast } from '@/components/toast';
 
 /** A business date `days` later (`YYYY-MM-DD`). */
 function addDays(date: string, days: number): string {
@@ -165,7 +171,7 @@ export function QuotationForm({
 		enabled: deferredItemSearch !== '',
 	});
 
-	const customerOptions = customers.data?.rows ?? [];
+	const customerOptions = customers.data?.data ?? [];
 	const chosen = customer.data;
 	const pickedInList = customerOptions.some((row) => row.id === customerId);
 
@@ -548,7 +554,7 @@ export function QuotationForm({
 						</InputGroup>
 						{deferredItemSearch !== '' && (
 							<ul className='flex max-h-56 flex-col overflow-y-auto rounded-md border'>
-								{(items.data?.rows ?? []).map((item) => (
+								{(items.data?.data ?? []).map((item) => (
 									<li key={item.id}>
 										<button
 											type='button'
@@ -563,7 +569,7 @@ export function QuotationForm({
 										</button>
 									</li>
 								))}
-								{items.data?.rows.length === 0 && (
+								{items.data?.data.length === 0 && (
 									<li>
 										<EmptyState title={t('sales:form.noItems')} size='sm' />
 									</li>
@@ -748,5 +754,82 @@ export function QuotationForm({
 				</CardFooter>
 			</Card>
 		</form>
+	);
+}
+
+/**
+ * Create-quotation dialog (no `/new` route).
+ *
+ * @remarks
+ * Carries the old route's preselection inputs as props: a customer, a
+ * converted lead, or a paid service ticket.
+ */
+export function QuotationCreateDialog({
+	open,
+	onOpenChange,
+	customerId,
+	leadId,
+	ticketId,
+}: {
+	open: boolean;
+	onOpenChange: (open: boolean) => void;
+	customerId?: string;
+	leadId?: string;
+	ticketId?: string;
+}) {
+	const { t } = useTranslation(['sales', 'common']);
+	const navigate = useNavigate();
+	const queryClient = useQueryClient();
+	const [submitting, setSubmitting] = useState(false);
+	const profile = useQuery(companyProfileQueryOptions());
+	const ticket = useQuery({ ...ticketQueryOptions(ticketId ?? ''), enabled: Boolean(ticketId) });
+	const source = ticketId ? ticket.data : undefined;
+
+	return (
+		<FormDialog
+			open={open}
+			onOpenChange={onOpenChange}
+			title={t('sales:quotations.new')}
+			className='sm:max-w-5xl'
+		>
+			<QuotationForm
+				quotation={null}
+				initialCustomerId={customerId ?? source?.customerId ?? undefined}
+				leadId={leadId}
+				initialTicket={
+					source
+						? {
+								id: source.id,
+								title: t('sales:freeInvoice.ticketTitle', { code: source.code }),
+								lineName: t('sales:freeInvoice.ticketLine', {
+									code: source.code,
+									device: source.deviceDescription ?? '',
+								}).trim(),
+								unitPriceMinor: source.serviceCost,
+							}
+						: undefined
+				}
+				defaultTerms={profile.data?.defaultQuotationTerms ?? null}
+				submitting={submitting}
+				onCancel={() => onOpenChange(false)}
+				onSubmit={async (input) => {
+					setSubmitting(true);
+					try {
+						const created = await createQuotation(input);
+						await queryClient.invalidateQueries({ queryKey: ['sales', 'quotations'] });
+						toast.success(t('sales:quotations.saved'));
+						onOpenChange(false);
+						void navigate({
+							to: '/sales/quotes/$quotationId',
+							params: { quotationId: created.id },
+						});
+					} catch (cause) {
+						toast.error(cause instanceof Error ? cause.message : t('common:error.failed'));
+					} finally {
+						setSubmitting(false);
+					}
+				}}
+			/>
+		</FormDialog>
 	);
 }

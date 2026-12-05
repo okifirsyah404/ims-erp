@@ -174,12 +174,15 @@ export function invoicesQueryOptions(params: {
 	overdue?: boolean;
 	/** B-40: the invoices of one customer. */
 	customerId?: string;
+	/** BE-1 server sort (whitelisted by the backend). */
+	sort?: 'code' | 'status' | 'issueDate' | 'dueDate' | 'createdAt';
+	order?: 'asc' | 'desc';
 }) {
 	return queryOptions({
 		queryKey: ['finance', 'invoices', params] as const,
 		queryFn: async () => {
 			const envelope = (await request<TInvoice[]>(`/sales/invoices${query(params)}`)) as TApiPaginatedResponse<TInvoice>;
-			return { rows: envelope.data, pagination: envelope.pagination };
+			return { meta: envelope.pagination, data: envelope.data };
 		},
 	});
 }
@@ -221,7 +224,7 @@ export function receiptsQueryOptions(params: { page?: number; limit?: number; se
 			const envelope = (await request<(TReceipt & { invoiceCode: string | null; customerName: string })[]>(
 				`/sales/receipts${query(params)}`,
 			)) as TApiPaginatedResponse<TReceipt & { invoiceCode: string | null; customerName: string }>;
-			return { rows: envelope.data, pagination: envelope.pagination };
+			return { meta: envelope.pagination, data: envelope.data };
 		},
 	});
 }

@@ -11,11 +11,6 @@ import { DataTableCard } from '@/components/data-table/data-table-card';
 import type { DataTableFeatures } from '@/components/data-table/data-table-features';
 import { RowActions } from '@/components/data-table/row-actions';
 import { Layers, Pencil, Plus } from 'lucide-react';
-import {
-	Pagination,
-	PaginationContent,
-	PaginationItem,
-} from '@ims-erp/ui/components/pagination';
 import { PaginationControls } from '@/components/pagination/pagination-controls';
 import { EmptyState, ErrorState } from '@/components/empty-state';
 import { toast } from '@/components/toast';
@@ -136,7 +131,7 @@ export function AssetCategoryList() {
 			...base,
 			{
 				id: 'actions',
-				header: () => <span className='sr-only'>{t('common:action.edit')}</span>,
+				header: t('common:action.actions'),
 				meta: { align: 'right' },
 				cell: ({ row }) => (
 					<RowActions
@@ -170,14 +165,14 @@ export function AssetCategoryList() {
 				</div>
 				{canCreate ? (
 					<Button onClick={() => setCreating(true)}>
-						<Plus className='mr-2 size-4' />
+						<Plus data-icon='inline-start' />
 						{t('assets:categories.new')}
 					</Button>
 				) : null}
 			</div>
 
 			<DataTableCard>
-				{!isPending && (!data || data.rows.length === 0) ? (
+				{!isPending && (!data || data.data.length === 0) ? (
 					<EmptyState
 						icon={Layers}
 						title={t('assets:categories.emptyTitle')}
@@ -186,25 +181,19 @@ export function AssetCategoryList() {
 				) : (
 					<DataTable
 						columns={columns}
-						data={data?.rows ?? []}
+						data={data?.data ?? []}
 						loading={isPending}
 						getRowId={(row) => row.id}
 					/>
 				)}
 
 				<PaginationControls
-					page={page}
-					totalPages={data?.pagination.totalPages ?? 1}
+					meta={data?.meta}
 					onPageChange={(next) =>
 						void navigate({ search: (prev) => ({ ...prev, page: next }) })
 					}
 				/>
 			</DataTableCard>
-			<Pagination className='hidden'>
-				<PaginationContent>
-					<PaginationItem />
-				</PaginationContent>
-			</Pagination>
 
 			{creating ? (
 				<AssetCategoryFormDialog

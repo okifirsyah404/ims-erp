@@ -1,4 +1,4 @@
-import type { TApiPaginatedResponse, TPaginationMeta } from '@ims-erp/common';
+import type { TApiPaginatedResponse, TPaginationResult } from '@ims-erp/common';
 import { queryOptions } from '@tanstack/react-query';
 
 import { currentLanguage } from '@/i18n';
@@ -562,7 +562,7 @@ export type TInvestorReportPatch = { title?: string; summary?: string | null; re
  * Transport
  * ------------------------------------------------------------------------ */
 
-type TPaginated<T> = { rows: T[]; pagination: TPaginationMeta };
+
 
 function headers(json: boolean): Record<string, string> {
 	return {
@@ -593,10 +593,10 @@ const get = async <T>(path: string) => (await call<T>(path)).data;
 const send = async <T>(path: string, method: 'POST' | 'PATCH' | 'DELETE', body?: unknown) =>
 	(await call<T>(path, { method, body })).data;
 
-async function getPaginated<T>(path: string): Promise<TPaginated<T>> {
+async function getPaginated<T>(path: string): Promise<TPaginationResult<T>> {
 	const { envelope } = await call<T[]>(path);
 	const paginated = envelope as TApiPaginatedResponse<T>;
-	return { rows: paginated.data, pagination: paginated.pagination };
+	return { meta: paginated.pagination, data: paginated.data };
 }
 
 /** Query string of the defined params only. */

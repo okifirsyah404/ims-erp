@@ -6,6 +6,8 @@ export type TCostCenterPaginationRequest = TPaginationRequest & {
 	organizationId: string;
 	search?: string;
 	isActive?: boolean;
+	sort?: 'code' | 'name' | 'isActive' | 'createdAt';
+	order?: 'asc' | 'desc';
 };
 
 /** Data access over `finance.cost_centers` (ERP-0127). */

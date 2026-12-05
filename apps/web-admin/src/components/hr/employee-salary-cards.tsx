@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Pencil, Star, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import type { CellData, ColumnDef } from '@tanstack/react-table';
+import { Pencil, Plus, Star, Trash2 } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Badge } from '@ims-erp/ui/components/badge';
@@ -12,13 +13,13 @@ import { Field, FieldDescription, FieldGroup } from '@ims-erp/ui/components/fiel
 import { Input } from '@ims-erp/ui/components/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ims-erp/ui/components/select';
 import { Switch } from '@ims-erp/ui/components/switch';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@ims-erp/ui/components/table';
 import { useConfirm } from '@/components/confirm-dialog';
+import { DataTable } from '@/components/data-table/data-table';
+import type { DataTableFeatures } from '@/components/data-table/data-table-features';
 import { RowActions } from '@/components/data-table/row-actions';
 import { EmptyState, ErrorState } from '@/components/empty-state';
 import { FieldLabel } from '@/components/form/field-label';
 import { MoneyInput } from '@/components/money-input';
-import { SectionSkeleton } from '@/components/page-skeleton';
 import { toast } from '@/components/toast';
 import { formatBusinessDate, formatIdr, minorToRupiah, rupiahToMinor, todayBusinessDate } from '@/lib/format';
 import {
@@ -77,6 +78,80 @@ export function SalaryPeriodsCard({ employeeId }: { employeeId: string }) {
 	const [editing, setEditing] = useState<TSalaryPeriodRow | null | undefined>(undefined);
 	const latestId = query.data?.[0]?.id;
 
+	const columns = useMemo<ColumnDef<DataTableFeatures, TSalaryPeriodRow, CellData>[]>(
+		() => [
+			{
+				id: 'effective',
+				header: t('hr:salaryPeriod.effective'),
+				meta: { cellClassName: 'whitespace-nowrap' },
+				cell: ({ row }) =>
+					`${formatBusinessDate(row.original.effectiveFrom, i18n.language)} – ${
+						row.original.effectiveTo ? formatBusinessDate(row.original.effectiveTo, i18n.language) : t('hr:salaryPeriod.ongoing')
+					}`,
+			},
+			{
+				accessorKey: 'baseSalary',
+				header: t('hr:salaryPeriod.base'),
+				meta: { align: 'right', cellClassName: 'tabular-nums' },
+				cell: ({ row }) => formatIdr(row.original.baseSalary),
+			},
+			{
+				accessorKey: 'fixedAllowances',
+				header: t('hr:salaryPeriod.allowances'),
+				meta: { align: 'right', cellClassName: 'tabular-nums' },
+				cell: ({ row }) => formatIdr(row.original.fixedAllowances),
+			},
+			{
+				id: 'status',
+				header: t('hr:field.status'),
+				cell: ({ row }) => (
+					<Badge variant={row.original.isActive ? 'default' : 'outline'}>
+						{row.original.isActive ? t('hr:salaryPeriod.active') : t('hr:salaryPeriod.closed')}
+					</Badge>
+				),
+			},
+			{
+				id: 'actions',
+				header: t('common:action.actions'),
+				meta: { align: 'right' },
+				cell: ({ row }) => (
+					<RowActions
+						label={t('hr:salaryPeriod.actions')}
+						disabled={busy}
+						actions={[
+							{
+								key: 'edit',
+								label: t('hr:salaryPeriod.edit'),
+								icon: Pencil,
+								hidden: !(canUpdate && row.original.isActive),
+								onSelect: () => setEditing(row.original),
+							},
+							{
+								key: 'delete',
+								label: t('hr:salaryPeriod.delete'),
+								icon: Trash2,
+								destructive: true,
+								hidden: !(canUpdate && row.original.id === latestId),
+								onSelect: async () => {
+									if (
+										await confirm({
+											title: t('hr:salaryPeriod.deleteConfirm'),
+											description: t('hr:salaryPeriod.deleteConfirmDescription'),
+											destructive: true,
+										})
+									) {
+										void run(() => removeSalaryPeriod(row.original.id), t('hr:salaryPeriod.deleted'));
+									}
+								},
+							},
+						]}
+					/>
+				),
+			},
+		],
+		[busy, canUpdate, confirm, i18n.language, latestId, run, t],
+	);
+
 	return (
 		<Card className='lg:col-span-2'>
 			<CardHeader>
@@ -84,82 +159,23 @@ export function SalaryPeriodsCard({ employeeId }: { employeeId: string }) {
 				{canCreate && (
 					<CardAction>
 						<Button size='sm' variant='outline' onClick={() => setEditing(null)}>
+							<Plus data-icon='inline-start' />
 							{t('hr:salaryPeriod.new')}
 						</Button>
 					</CardAction>
 				)}
 			</CardHeader>
 			<CardContent className='text-sm'>
-				{query.isPending ? (
-					<SectionSkeleton lines={2} />
-				) : query.isError ? (
+				{query.isError ? (
 					<ErrorState error={query.error} size='sm' />
-				) : query.data.length === 0 ? (
-					<EmptyState title={t('hr:salaryPeriod.none')} size='sm' />
 				) : (
-					<Table>
-						<TableHeader>
-							<TableRow>
-								<TableHead>{t('hr:salaryPeriod.effective')}</TableHead>
-								<TableHead className='text-right'>{t('hr:salaryPeriod.base')}</TableHead>
-								<TableHead className='text-right'>{t('hr:salaryPeriod.allowances')}</TableHead>
-								<TableHead>{t('hr:field.status')}</TableHead>
-								<TableHead>
-									<span className='sr-only'>{t('hr:salaryPeriod.actions')}</span>
-								</TableHead>
-							</TableRow>
-						</TableHeader>
-						<TableBody>
-							{query.data.map((row) => (
-								<TableRow key={row.id}>
-									<TableCell className='whitespace-nowrap'>
-										{formatBusinessDate(row.effectiveFrom, i18n.language)} –{' '}
-										{row.effectiveTo ? formatBusinessDate(row.effectiveTo, i18n.language) : t('hr:salaryPeriod.ongoing')}
-									</TableCell>
-									<TableCell className='text-right tabular-nums'>{formatIdr(row.baseSalary)}</TableCell>
-									<TableCell className='text-right tabular-nums'>{formatIdr(row.fixedAllowances)}</TableCell>
-									<TableCell>
-										<Badge variant={row.isActive ? 'default' : 'outline'}>
-											{row.isActive ? t('hr:salaryPeriod.active') : t('hr:salaryPeriod.closed')}
-										</Badge>
-									</TableCell>
-									<TableCell className='text-right'>
-										<RowActions
-											label={t('hr:salaryPeriod.actions')}
-											disabled={busy}
-											actions={[
-												{
-													key: 'edit',
-													label: t('hr:salaryPeriod.edit'),
-													icon: Pencil,
-													hidden: !(canUpdate && row.isActive),
-													onSelect: () => setEditing(row),
-												},
-												{
-													key: 'delete',
-													label: t('hr:salaryPeriod.delete'),
-													icon: Trash2,
-													destructive: true,
-													hidden: !(canUpdate && row.id === latestId),
-													onSelect: async () => {
-														if (
-															await confirm({
-																title: t('hr:salaryPeriod.deleteConfirm'),
-																description: t('hr:salaryPeriod.deleteConfirmDescription'),
-																destructive: true,
-															})
-														) {
-															void run(() => removeSalaryPeriod(row.id), t('hr:salaryPeriod.deleted'));
-														}
-													},
-												},
-											]}
-										/>
-									</TableCell>
-								</TableRow>
-							))}
-						</TableBody>
-					</Table>
+					<DataTable
+						columns={columns}
+						data={query.data ?? []}
+						getRowId={(row) => row.id}
+						loading={query.isPending}
+						empty={<EmptyState title={t('hr:salaryPeriod.none')} size='sm' />}
+					/>
 				)}
 			</CardContent>
 			{editing !== undefined && (
@@ -262,6 +278,79 @@ export function BankAccountsCard({ employeeId, fullName }: { employeeId: string;
 		...patch,
 	});
 
+	const columns = useMemo<ColumnDef<DataTableFeatures, TEmployeeBankAccount, CellData>[]>(
+		() => [
+			{
+				id: 'bank',
+				header: t('hr:bank.name'),
+				cell: ({ row }) => (
+					<>
+						<div>{row.original.bankName}</div>
+						<div className='text-xs text-muted-foreground'>{t(`hr:bank.type.${row.original.accountType}`)}</div>
+					</>
+				),
+			},
+			{
+				accessorKey: 'accountNumber',
+				header: t('hr:bank.number'),
+				meta: { cellClassName: 'font-mono' },
+			},
+			{ accessorKey: 'accountHolder', header: t('hr:bank.holder') },
+			{
+				id: 'status',
+				header: t('hr:field.status'),
+				meta: { cellClassName: 'space-x-1' },
+				cell: ({ row }) => (
+					<>
+						{row.original.isPrimary && <Badge>{t('hr:bank.primary')}</Badge>}
+						{!row.original.isActive && <Badge variant='outline'>{t('hr:bank.inactive')}</Badge>}
+					</>
+				),
+			},
+			{
+				id: 'actions',
+				header: t('common:action.actions'),
+				meta: { align: 'right' },
+				cell: ({ row }) => (
+					<RowActions
+						label={t('hr:bank.actions')}
+						disabled={busy}
+						actions={[
+							{
+								key: 'primary',
+								label: t('hr:bank.makePrimary'),
+								icon: Star,
+								hidden: !canEdit || row.original.isPrimary,
+								onSelect: () =>
+									void run(() => updateEmployeeBankAccount(row.original.id, inputOf(row.original, { isPrimary: true })), t('hr:bank.saved')),
+							},
+							{
+								key: 'edit',
+								label: t('hr:bank.edit'),
+								icon: Pencil,
+								hidden: !canEdit,
+								onSelect: () => setEditing(row.original),
+							},
+							{
+								key: 'delete',
+								label: t('hr:bank.delete'),
+								icon: Trash2,
+								destructive: true,
+								hidden: !canEdit,
+								onSelect: async () => {
+									if (await confirm({ title: t('hr:bank.deleteConfirm'), destructive: true })) {
+										void run(() => removeEmployeeBankAccount(row.original.id), t('hr:bank.deleted'));
+									}
+								},
+							},
+						]}
+					/>
+				),
+			},
+		],
+		[busy, canEdit, confirm, inputOf, run, t],
+	);
+
 	return (
 		<Card className='lg:col-span-2'>
 			<CardHeader>
@@ -269,77 +358,23 @@ export function BankAccountsCard({ employeeId, fullName }: { employeeId: string;
 				{canEdit && (
 					<CardAction>
 						<Button size='sm' variant='outline' onClick={() => setEditing(null)}>
+							<Plus data-icon='inline-start' />
 							{t('hr:bank.add')}
 						</Button>
 					</CardAction>
 				)}
 			</CardHeader>
 			<CardContent className='text-sm'>
-				{query.isPending ? (
-					<SectionSkeleton lines={2} />
-				) : query.isError ? (
+				{query.isError ? (
 					<ErrorState error={query.error} size='sm' />
-				) : query.data.length === 0 ? (
-					<EmptyState title={t('hr:bank.none')} size='sm' />
 				) : (
-					<Table>
-						<TableHeader>
-							<TableRow>
-								<TableHead>{t('hr:bank.name')}</TableHead>
-								<TableHead>{t('hr:bank.number')}</TableHead>
-								<TableHead>{t('hr:bank.holder')}</TableHead>
-								<TableHead>{t('hr:field.status')}</TableHead>
-								<TableHead>
-									<span className='sr-only'>{t('hr:bank.actions')}</span>
-								</TableHead>
-							</TableRow>
-						</TableHeader>
-						<TableBody>
-							{query.data.map((row) => (
-								<TableRow key={row.id}>
-									<TableCell>
-										<div>{row.bankName}</div>
-										<div className='text-xs text-muted-foreground'>{t(`hr:bank.type.${row.accountType}`)}</div>
-									</TableCell>
-									<TableCell className='font-mono'>{row.accountNumber}</TableCell>
-									<TableCell>{row.accountHolder}</TableCell>
-									<TableCell className='space-x-1'>
-										{row.isPrimary && <Badge>{t('hr:bank.primary')}</Badge>}
-										{!row.isActive && <Badge variant='outline'>{t('hr:bank.inactive')}</Badge>}
-									</TableCell>
-									<TableCell className='text-right'>
-										<RowActions
-											label={t('hr:bank.actions')}
-											disabled={busy}
-											actions={[
-												{
-													key: 'primary',
-													label: t('hr:bank.makePrimary'),
-													icon: Star,
-													hidden: !canEdit || row.isPrimary,
-													onSelect: () =>
-														void run(() => updateEmployeeBankAccount(row.id, inputOf(row, { isPrimary: true })), t('hr:bank.saved')),
-												},
-												{ key: 'edit', label: t('hr:bank.edit'), icon: Pencil, hidden: !canEdit, onSelect: () => setEditing(row) },
-												{
-													key: 'delete',
-													label: t('hr:bank.delete'),
-													icon: Trash2,
-													destructive: true,
-													hidden: !canEdit,
-													onSelect: async () => {
-														if (await confirm({ title: t('hr:bank.deleteConfirm'), destructive: true })) {
-															void run(() => removeEmployeeBankAccount(row.id), t('hr:bank.deleted'));
-														}
-													},
-												},
-											]}
-										/>
-									</TableCell>
-								</TableRow>
-							))}
-						</TableBody>
-					</Table>
+					<DataTable
+						columns={columns}
+						data={query.data ?? []}
+						getRowId={(row) => row.id}
+						loading={query.isPending}
+						empty={<EmptyState title={t('hr:bank.none')} size='sm' />}
+					/>
 				)}
 			</CardContent>
 			{editing !== undefined && (

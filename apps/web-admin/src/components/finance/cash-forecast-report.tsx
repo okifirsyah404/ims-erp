@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { CellData, ColumnDef } from '@tanstack/react-table';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Trash2 } from 'lucide-react';
@@ -8,10 +9,12 @@ import { Card, CardContent, CardHeader, CardTitle } from '@ims-erp/ui/components
 import { DatePicker } from '@ims-erp/ui/components/date-picker';
 import { Input } from '@ims-erp/ui/components/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ims-erp/ui/components/select';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@ims-erp/ui/components/table';
+import { DataTable } from '@/components/data-table/data-table';
+import type { DataTableFeatures } from '@/components/data-table/data-table-features';
 import { MoneyInput } from '@/components/money-input';
+import { SectionSkeleton } from '@/components/page-skeleton';
 import { toast } from '@/components/toast';
-import { addForecastLine, cashForecastQueryOptions, forecastLinesQueryOptions, removeForecastLine, toMinor } from '@/lib/finance-api';
+import { addForecastLine, cashForecastQueryOptions, forecastLinesQueryOptions, removeForecastLine, toMinor, type TCashForecast } from '@/lib/finance-api';
 import { formatAmount } from '@/lib/format';
 import { usePermission } from '@/lib/use-permission';
 
@@ -39,8 +42,64 @@ export function CashForecastReport() {
 		onError: (error: Error) => toast.error(error.message),
 	});
 	const remove = useMutation({ mutationFn: removeForecastLine, onSuccess: () => void refresh(), onError: (error: Error) => toast.error(error.message) });
+	if (forecast.isPending) return <SectionSkeleton lines={6} />;
 	if (!forecast.data) return null;
 	const data = forecast.data;
+	const columns: ColumnDef<DataTableFeatures, TCashForecast['weeks'][number], CellData>[] = [
+		{
+			id: 'week',
+			header: t('finance:forecast.week'),
+			cell: ({ row }) => (
+				<span className='whitespace-nowrap'>
+					{row.original.week}. {row.original.start} – {row.original.end}
+				</span>
+			),
+		},
+		{
+			id: 'receivables',
+			header: t('finance:forecast.receivables'),
+			meta: { align: 'right', cellClassName: 'tabular-nums' },
+			cell: ({ row }) => money(row.original.receivables),
+		},
+		{
+			id: 'manualIn',
+			header: t('finance:forecast.manualIn'),
+			meta: { align: 'right', cellClassName: 'tabular-nums' },
+			cell: ({ row }) => money(row.original.manualIn),
+		},
+		{
+			id: 'payables',
+			header: t('finance:forecast.payables'),
+			meta: { align: 'right', cellClassName: 'tabular-nums' },
+			cell: ({ row }) => money(row.original.payables),
+		},
+		{
+			id: 'payroll',
+			header: t('finance:forecast.payroll'),
+			meta: { align: 'right', cellClassName: 'tabular-nums' },
+			cell: ({ row }) => money(row.original.payroll),
+		},
+		{
+			id: 'statutory',
+			header: t('finance:forecast.statutory'),
+			meta: { align: 'right', cellClassName: 'tabular-nums' },
+			cell: ({ row }) => money(row.original.statutory),
+		},
+		{
+			id: 'manualOut',
+			header: t('finance:forecast.manualOut'),
+			meta: { align: 'right', cellClassName: 'tabular-nums' },
+			cell: ({ row }) => money(row.original.manualOut),
+		},
+		{
+			id: 'closing',
+			header: t('finance:forecast.closing'),
+			meta: { align: 'right', cellClassName: 'font-medium tabular-nums' },
+			cell: ({ row }) => (
+				<span className={row.original.closing < 0 ? 'text-destructive' : undefined}>{money(row.original.closing)}</span>
+			),
+		},
+	];
 	return (
 		<div className='space-y-4'>
 			<p className='text-muted-foreground text-sm'>
@@ -48,36 +107,12 @@ export function CashForecastReport() {
 				{data.payrollBasis ? ` ${t('finance:forecast.payrollBasis', { period: data.payrollBasis.period })}` : ` ${t('finance:forecast.noPayroll')}`}
 			</p>
 			<div className='overflow-x-auto'>
-				<Table>
-					<TableHeader>
-						<TableRow>
-							<TableHead>{t('finance:forecast.week')}</TableHead>
-							<TableHead className='text-right'>{t('finance:forecast.receivables')}</TableHead>
-							<TableHead className='text-right'>{t('finance:forecast.manualIn')}</TableHead>
-							<TableHead className='text-right'>{t('finance:forecast.payables')}</TableHead>
-							<TableHead className='text-right'>{t('finance:forecast.payroll')}</TableHead>
-							<TableHead className='text-right'>{t('finance:forecast.statutory')}</TableHead>
-							<TableHead className='text-right'>{t('finance:forecast.manualOut')}</TableHead>
-							<TableHead className='text-right'>{t('finance:forecast.closing')}</TableHead>
-						</TableRow>
-					</TableHeader>
-					<TableBody>
-						{data.weeks.map((row) => (
-							<TableRow key={row.week} className={row.week === data.lowestWeek.week ? 'bg-muted/50' : undefined}>
-								<TableCell className='whitespace-nowrap'>
-									{row.week}. {row.start} – {row.end}
-								</TableCell>
-								<TableCell className='text-right tabular-nums'>{money(row.receivables)}</TableCell>
-								<TableCell className='text-right tabular-nums'>{money(row.manualIn)}</TableCell>
-								<TableCell className='text-right tabular-nums'>{money(row.payables)}</TableCell>
-								<TableCell className='text-right tabular-nums'>{money(row.payroll)}</TableCell>
-								<TableCell className='text-right tabular-nums'>{money(row.statutory)}</TableCell>
-								<TableCell className='text-right tabular-nums'>{money(row.manualOut)}</TableCell>
-								<TableCell className={`text-right font-medium tabular-nums ${row.closing < 0 ? 'text-destructive' : ''}`}>{money(row.closing)}</TableCell>
-							</TableRow>
-						))}
-					</TableBody>
-				</Table>
+				<DataTable
+					columns={columns}
+					data={data.weeks}
+					getRowId={(row) => String(row.week)}
+					rowClassName={(row) => (row.week === data.lowestWeek.week ? 'bg-muted/50' : undefined)}
+				/>
 			</div>
 
 			<Card>

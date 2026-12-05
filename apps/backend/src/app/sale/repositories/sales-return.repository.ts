@@ -13,8 +13,9 @@ import {
 import { likePattern } from '@drizzle/search';
 import type { TPaginationResult } from '@ims-erp/common';
 import { paginationResult } from '@utils/pagination.util';
+import { orderByColumns } from '@utils/sort-order.util';
 import { quantityToMilli } from '@utils/money.util';
-import { and, asc, count, desc, eq, getTableColumns, ilike, inArray, isNull, ne, or, sql } from 'drizzle-orm';
+import { and, asc, count, eq, getTableColumns, ilike, inArray, isNull, ne, or, sql } from 'drizzle-orm';
 import type { BunSQLDatabase } from 'drizzle-orm/bun-sql/postgres';
 import { inject, injectable } from 'tsyringe';
 import type { TSalesReturnListQuery } from '../contracts/sales-return.contract';
@@ -79,7 +80,19 @@ export class SalesReturnRepository implements ISalesReturnRepository {
 			.where(where);
 		const data = await this.select()
 			.where(where)
-			.orderBy(desc(returns.createdAt), desc(returns.id))
+			.orderBy(
+				...orderByColumns(
+					{
+						code: returns.code,
+						status: returns.status,
+						returnDate: returns.returnDate,
+						createdAt: returns.createdAt,
+					},
+					returns.id,
+					query.sort,
+					query.order,
+				),
+			)
 			.limit(limit)
 			.offset((page - 1) * limit);
 		return paginationResult({ page, limit }, total, data);

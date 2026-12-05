@@ -7,6 +7,7 @@ import { and, count, desc, eq, exists, getTableColumns, ilike, isNull, or } from
 import type { BunSQLDatabase } from 'drizzle-orm/bun-sql/postgres';
 import { inject, injectable } from 'tsyringe';
 import { paginationResult } from '@utils/pagination.util';
+import { orderByColumns } from '@utils/sort-order.util';
 import type { IHandoverRepository, TBastData, TBastPaginationRequest, TBastRow } from '../contracts/handover.repository.interface';
 
 /** Drizzle implementation of {@link IHandoverRepository}. */
@@ -68,7 +69,19 @@ export class HandoverRepository implements IHandoverRepository {
 			.from(handover)
 			.innerJoin(projects, eq(projects.id, handover.projectId))
 			.where(where)
-			.orderBy(desc(handover.bastDate), desc(handover.createdAt))
+			.orderBy(
+				...orderByColumns(
+					{
+						code: handover.code,
+						bastDate: handover.bastDate,
+						status: handover.status,
+						createdAt: handover.createdAt,
+					},
+					handover.id,
+					request.sort ?? 'createdAt',
+					request.order ?? 'desc',
+				),
+			)
 			.limit(request.limit)
 			.offset((request.page - 1) * request.limit);
 		return paginationResult(request, total, data);

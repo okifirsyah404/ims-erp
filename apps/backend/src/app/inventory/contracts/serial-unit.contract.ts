@@ -15,6 +15,11 @@ export const unitListQuerySchema = inventoryPaginationSchema.extend({
 	productId: z.uuid().optional().describe('Ignored: the product is the one in the path'),
 	status: z.enum(SERIAL_STATUSES).optional().describe('Only units in this status'),
 	warehouseId: z.uuid().optional().describe('Only units held in this warehouse'),
+	sort: z
+		.enum(['serialNumber', 'status', 'acquiredOn', 'warrantyExpiresOn', 'createdAt'])
+		.default('createdAt')
+		.describe('Sort column'),
+	order: z.enum(['asc', 'desc']).default('desc').describe('Sort direction'),
 });
 
 /** Body for registering a unit. */

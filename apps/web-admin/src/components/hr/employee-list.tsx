@@ -234,8 +234,8 @@ export function EmployeeList() {
 		];
 	}, [archive, canArchive, canUpdate, confirm, i18n.language, navigate, sortBy, sortDir, t]);
 
-	const rows = data?.rows ?? [];
-	const pagination = data?.pagination;
+	const rows = data?.data ?? [];
+	const pagination = data?.meta;
 
 	return (
 		<div className='flex flex-col gap-6 p-6'>
@@ -311,8 +311,7 @@ export function EmployeeList() {
 					)}
 					{pagination && pagination.totalPages > 1 && (
 						<PaginationControls
-							page={pagination.page}
-							totalPages={pagination.totalPages}
+							meta={pagination}
 							onPageChange={(next) => void navigate({ search: (prev) => ({ ...prev, page: next }) })}
 						/>
 					)}

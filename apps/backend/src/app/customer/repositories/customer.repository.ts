@@ -86,6 +86,14 @@ export class CustomerPersonRepository implements ICustomerPersonRepository {
 		return row ?? null;
 	}
 
+	async findByIds(ids: string[]): Promise<TCustomerSelect[]> {
+		if (ids.length === 0) return [];
+		return this.database
+			.select()
+			.from(customers)
+			.where(and(inArray(customers.id, ids), isNull(customers.deletedAt)));
+	}
+
 	async findByCode(code: string): Promise<TCustomerSelect | null> {
 		const [row] = await this.database
 			.select()

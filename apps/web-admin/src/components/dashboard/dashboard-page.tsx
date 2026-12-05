@@ -539,12 +539,12 @@ function ExpiredQuotationsWidget({ organizationId }: { organizationId: string | 
 		...quotationsQueryOptions({ expired: true, limit: 3 }),
 		enabled: organizationId !== null,
 	});
-	const rows = query.data?.rows ?? [];
+	const rows = query.data?.data ?? [];
 
 	return (
 		<Widget title={t('widget.quotations.title')} to='/sales/quotes' titleKeyLink='nav:item.quotes'>
 			<QueryBody isPending={query.isPending} isError={query.isError} onRetry={() => void query.refetch()}>
-				<Figure label={t('widget.quotations.expired')} value={String(query.data?.pagination.total ?? 0)} />
+				<Figure label={t('widget.quotations.expired')} value={String(query.data?.meta.total ?? 0)} />
 				{rows.length > 0 ? (
 					<ul className='text-sm'>
 						{rows.map((row) => (
@@ -691,14 +691,14 @@ function ActivityCard({ organizationId }: { organizationId: string | null }) {
 
 	// One list, newest first: invoices and receipts interleaved by date.
 	const entries = [
-		...(invoices.data?.rows ?? []).map((row) => ({
+		...(invoices.data?.data ?? []).map((row) => ({
 			id: `invoice-${row.id}`,
 			kind: 'invoice' as const,
 			code: row.code ?? '—',
 			at: row.issueDate ?? row.createdAt,
 			amount: row.grandTotal,
 		})),
-		...(receipts.data?.rows ?? []).map((row) => ({
+		...(receipts.data?.data ?? []).map((row) => ({
 			id: `receipt-${row.id}`,
 			kind: 'receipt' as const,
 			code: row.code,

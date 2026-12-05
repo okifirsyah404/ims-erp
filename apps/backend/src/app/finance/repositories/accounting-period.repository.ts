@@ -10,6 +10,7 @@ import type { BunSQLDatabase } from 'drizzle-orm/bun-sql/postgres';
 import { and, asc, count, desc, eq, gte, isNull } from 'drizzle-orm';
 import { inject, injectable } from 'tsyringe';
 import { paginationResult } from '@utils/pagination.util';
+import { orderByColumns } from '@utils/sort-order.util';
 import type { IAccountingPeriodRepository, TPeriodPaginationRequest } from '../contracts/accounting-period.repository.interface';
 
 /**
@@ -82,7 +83,21 @@ export class AccountingPeriodRepository implements IAccountingPeriodRepository {
 			.select()
 			.from(accountingPeriods)
 			.where(where)
-			.orderBy(desc(accountingPeriods.periodYear), desc(accountingPeriods.periodMonth))
+			.orderBy(
+				...orderByColumns(
+					{
+						periodYear: accountingPeriods.periodYear,
+						periodMonth: accountingPeriods.periodMonth,
+						startDate: accountingPeriods.startDate,
+						endDate: accountingPeriods.endDate,
+						status: accountingPeriods.status,
+						createdAt: accountingPeriods.createdAt,
+					},
+					accountingPeriods.id,
+					request.sort ?? 'createdAt',
+					request.order ?? 'desc',
+				),
+			)
 			.limit(limit)
 			.offset((page - 1) * limit);
 		return paginationResult(request, total, data);

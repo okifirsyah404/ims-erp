@@ -16,6 +16,7 @@ import { Textarea } from '@ims-erp/ui/components/textarea';
 import { DataTable } from '@/components/data-table/data-table';
 import { DataTableCard } from '@/components/data-table/data-table-card';
 import type { DataTableFeatures } from '@/components/data-table/data-table-features';
+import { ServerSortHeader, type TServerSort } from '@/components/data-table/server-sort-header';
 import { EmployeeSelect } from '@/components/hr/employee-select';
 import { RequestActions } from '@/components/hr/request-actions';
 import { PaginationControls } from '@/components/pagination/pagination-controls';
@@ -42,6 +43,9 @@ export const Route = createFileRoute('/_authed/hr/leave/')({
 	component: LeavePage,
 });
 
+/** Server-side sort keys the leave list whitelists (BE-1). */
+type TLeaveSort = 'startDate' | 'endDate' | 'days' | 'status' | 'createdAt';
+
 
 function LeavePage() {
 	const { t, i18n } = useTranslation(['hr', 'common']);
@@ -52,10 +56,24 @@ function LeavePage() {
 	const canReject = usePermission('leave.reject');
 	const canCancel = usePermission('leave.cancel');
 	const [page, setPage] = useState(1);
+	const [sort, setSort] = useState<TServerSort<TLeaveSort>>({ key: 'createdAt', order: 'desc' });
 	const [status, setStatus] = useState<TRequestStatus | ''>('');
 	const [period, setPeriod] = useState('');
+	const onSort = (next: TServerSort<TLeaveSort>) => {
+		setSort(next);
+		setPage(1);
+	};
+	const sortHeader = (title: string, key: TLeaveSort) => () => (
+		<ServerSortHeader title={title} sortKey={key} sort={sort} onSortChange={onSort} />
+	);
 	const { data, isPending, isError, error } = useQuery(
-		leaveRequestsQueryOptions({ page, status: status || undefined, period: period || undefined }),
+		leaveRequestsQueryOptions({
+			page,
+			status: status || undefined,
+			period: period || undefined,
+			sort: sort.key,
+			order: sort.order,
+		}),
 	);
 	const [recording, setRecording] = useState(false);
 	const [editing, setEditing] = useState<TLeaveRequest | null>(null);
@@ -104,7 +122,7 @@ function LeavePage() {
 			},
 			{
 				id: 'start',
-				header: t('hr:leave.start'),
+				header: sortHeader(t('hr:leave.start'), 'startDate'),
 				meta: { cellClassName: 'whitespace-nowrap' },
 				cell: ({ row }) => (
 					<>
@@ -115,12 +133,12 @@ function LeavePage() {
 			},
 			{
 				accessorKey: 'days',
-				header: t('hr:leave.days'),
+				header: sortHeader(t('hr:leave.days'), 'days'),
 				meta: { align: 'right', cellClassName: 'tabular-nums' },
 			},
 			{
 				id: 'status',
-				header: t('hr:field.status'),
+				header: sortHeader(t('hr:field.status'), 'status'),
 				cell: ({ row }) => (
 					<Badge variant={REQUEST_STATUS_VARIANT[row.original.status]}>
 						{t(`hr:request.status.${row.original.status}`)}
@@ -146,7 +164,7 @@ function LeavePage() {
 				),
 			},
 		],
-		[act, busy, canApprove, canCancel, canCreate, canReject, i18n.language, t, userId],
+		[act, busy, canApprove, canCancel, canCreate, canReject, i18n.language, t, userId, sort],
 	);
 
 	return (
@@ -191,13 +209,13 @@ function LeavePage() {
 			<DataTableCard>
 				{isError ? (
 					<ErrorState error={error} />
-				) : !isPending && data.rows.length === 0 ? (
+				) : !isPending && data.data.length === 0 ? (
 					<EmptyState title={t('hr:leave.empty')} />
 				) : (
 					<>
-						<DataTable columns={columns} data={data?.rows ?? []} getRowId={(row) => row.id} loading={isPending} />
-						{data && data.pagination.totalPages > 1 && (
-							<PaginationControls page={data.pagination.page} totalPages={data.pagination.totalPages} onPageChange={setPage} />
+						<DataTable columns={columns} data={data?.data ?? []} getRowId={(row) => row.id} loading={isPending} />
+						{data && data.meta.totalPages > 1 && (
+							<PaginationControls meta={data.meta} onPageChange={setPage} />
 						)}
 					</>
 				)}

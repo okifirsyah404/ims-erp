@@ -87,7 +87,7 @@ export function BillFormDialog({ onClose }: { onClose: () => void }) {
 							</SelectTrigger>
 							<SelectContent>
 								<SelectItem value={NONE}>{t('finance:aging.party.supplier')}</SelectItem>
-								{suppliers.data?.rows.map((row) => (
+								{suppliers.data?.data.map((row) => (
 									<SelectItem key={row.id} value={row.id}>
 										{row.code} — {row.name}
 									</SelectItem>

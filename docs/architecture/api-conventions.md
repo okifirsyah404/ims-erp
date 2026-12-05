@@ -55,6 +55,47 @@ conventions carry over from the prior backend implementation.
   `GET /inventory/public/v1/catalog/products` answers `okPaginated(...)`
   (rows in `data`, meta in `pagination`).
 
+### Sorting a list (BE-1-1)
+
+- A list used by a web table sorts on the server through a **whitelisted sort
+  enum** in its query contract (`sort` + `order`, or the existing
+  `sortBy`/`sortDir`), mapped to an `orderBy` column in the repository. Never
+  interpolate the raw string into SQL.
+- Always add a stable id tie-breaker (`asc(id)`/`desc(id)`) after the chosen
+  column, so equal values keep one stable order across pages. The shared
+  helper is `apps/backend/src/utils/sort-order.util.ts`.
+- Only columns that exist in SQL can be whitelisted. Totals, balances, status
+  labels and other computed values stay out until they are computed in SQL;
+  the web marks such columns non-sortable.
+- Implemented module by module.
+  - **Sales:** `GET /sales/{quotations,orders,delivery-notes,invoices,returns}`
+    accept `sort` (`code`, `status`, the document date, `createdAt`) and
+    `order` (`asc`/`desc`, default `desc`).
+  - **Procurement:** `GET /procurement/purchase-requests` and
+    `/purchase-orders` accept `code`, `status`, their dates
+    (`requestDate`/`neededBy`, `orderDate`/`expectedDeliveryDate`) and
+    `createdAt`; `/receipts` accepts `code`, `receiptDate`, `createdAt`;
+    `/purchase-returns` accepts `code`, `status`, `returnDate`, `createdAt`.
+  - **Finance:** supplier bills, bank reconciliations, report archives,
+    chart of accounts, accounting periods, journal entries, cost centres,
+    cash & bank movements and fixed-asset depreciation each accept their own
+    whitelisted keys (`code`, `status`, the document date, money columns that
+    are real SQL columns, `createdAt`).
+  - **Inventory:** stock balances (`quantityOnHand`, `averageCost`,
+    `totalValue`, `lastMovementAt`, …), stock movements and serial units.
+  - **Project / ticket / HR:** projects, BASTs, warranties, licence
+    contracts, licence events, leads, tickets, attendance, leave, overtime,
+    HR tasks and employee advances/settlements.
+- **Documented exempt lists** (small, fixed lookups; they stay unpaginated and
+  unsorted on purpose): `GET /sales/delivery-notes/deliverable-orders`,
+  `GET /sales/delivery-notes/serials`,
+  `GET /sales/returns/returnable-deliveries`,
+  `GET /procurement/receipts/receivable-orders`,
+  `GET /procurement/purchase-returns/returnable-receipts`,
+  `GET /procurement/purchase-requests/open-lines`, and
+  `GET /procurement/purchase-requests/items`. Extend this list only when a
+  lookup is genuinely bounded.
+
 ## OpenAPI documentation (`/docs`, L-18)
 
 The backend serves one OpenAPI document at `/docs` (UI) and `/docs/json`,

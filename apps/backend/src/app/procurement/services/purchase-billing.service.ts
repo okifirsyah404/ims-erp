@@ -102,7 +102,7 @@ export class PurchaseBillingService {
 	/** Orders that received goods, newest first. */
 	async listBillableOrders(search?: string): Promise<TBillableOrder[]> {
 		const pages = await Promise.all(
-			BILLABLE_STATUSES.map((status) => this.orders.paginate({ page: 1, limit: 50, status, search })),
+			BILLABLE_STATUSES.map((status) => this.orders.paginate({ page: 1, limit: 50, status, search, sort: 'createdAt', order: 'desc' })),
 		);
 		const orders = await Promise.all(pages.flatMap((page) => page.data).map((order) => this.toBillable(order)));
 		return orders.filter((order): order is TBillableOrder => order !== null);

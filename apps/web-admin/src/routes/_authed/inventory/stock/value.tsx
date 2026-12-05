@@ -179,7 +179,7 @@ function InventoryValuePage() {
 							/>
 						)}
 						{data.meta.totalPages > 1 && (
-							<PaginationControls page={data.meta.page} totalPages={data.meta.totalPages} onPageChange={setPage} />
+							<PaginationControls meta={data.meta} onPageChange={setPage} />
 						)}
 					</DataTableCard>
 				</>

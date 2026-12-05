@@ -25,6 +25,7 @@ import {
 import {
 	conditionCheckSchema,
 	disposalCreateSchema,
+	disposalListQuerySchema,
 	itemDocumentUploadSchema,
 	itemMoveSchema,
 	itemPlaceSchema,
@@ -33,6 +34,7 @@ import {
 	maintenanceCreateSchema,
 	toolSetCreateSchema,
 	toolSetItemAddSchema,
+	toolSetListQuerySchema,
 	toolSetRowParamSchema,
 	toolSetUpdateSchema,
 } from '../contracts/item-operations.contract';
@@ -502,7 +504,7 @@ export class ItemOperationsController {
 						okPaginated(
 							await disposals.list({
 								organizationId: erp.organizationId,
-								...listQuery.parse(query),
+								...disposalListQuerySchema.parse(query),
 							}),
 						),
 					{
@@ -511,7 +513,7 @@ export class ItemOperationsController {
 							summary: 'List disposals',
 							description: 'One page of the disposal records of the active organization.',
 							permission: ['asset:read'],
-							query: listQuery,
+							query: disposalListQuerySchema,
 							response: itemDisposalSchema,
 							paginated: true,
 						}),
@@ -595,7 +597,7 @@ export class ItemOperationsController {
 						okPaginated(
 							await toolSets.list({
 								organizationId: erp.organizationId,
-								...listQuery.parse(query),
+								...toolSetListQuerySchema.parse(query),
 							}),
 						),
 					{
@@ -604,7 +606,7 @@ export class ItemOperationsController {
 							summary: 'List tool sets',
 							description: 'One page of the tool sets of the active organization (without their items; read one set for those).',
 							permission: ['asset:read'],
-							query: listQuery,
+							query: toolSetListQuerySchema,
 							response: itemToolSetSchema,
 							paginated: true,
 						}),

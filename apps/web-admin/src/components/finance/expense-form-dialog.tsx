@@ -198,7 +198,7 @@ function ExpenseFormBody(props: {
 				onChange={(event) => setNotes(event.target.value)}
 			/>
 
-			{accounts.data && accounts.data.rows.length === 0 ? (
+			{accounts.data && accounts.data.data.length === 0 ? (
 				<p className='text-destructive text-sm'>{t('finance:expenses.noAccounts')}</p>
 			) : (
 				<p className='text-muted-foreground text-xs'>{t('finance:accountPicker.hintExpense')}</p>

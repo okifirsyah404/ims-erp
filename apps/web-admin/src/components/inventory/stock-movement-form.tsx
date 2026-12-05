@@ -163,7 +163,7 @@ export function StockMovementForm({ kind }: { kind: 'receipt' | 'issue' }) {
 
 	const onProductSearch = useCallback((next: string) => setProductTerm(next), []);
 	const onProjectSearch = useCallback((next: string) => setProjectTerm(next), []);
-	const productRows = products.data?.rows ?? [];
+	const productRows = products.data?.data ?? [];
 	const productOptions = productRows.map((row) => ({ value: row.id, label: `${row.sku} — ${row.name}` }));
 	if (product && !productRows.some((row) => row.id === product.id)) {
 		productOptions.unshift({ value: product.id, label: `${product.sku} — ${product.name}` });

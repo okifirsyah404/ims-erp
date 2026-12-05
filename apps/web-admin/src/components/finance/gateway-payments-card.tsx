@@ -147,7 +147,7 @@ function GatewayPaymentsTable({
 			},
 			{
 				id: 'actions',
-				header: () => <span className='sr-only'>{t('common:action.actions')}</span>,
+				header: t('common:action.actions'),
 				meta: { align: 'right' },
 				cell: ({ row }) => {
 					const url = row.original.paymentUrl;

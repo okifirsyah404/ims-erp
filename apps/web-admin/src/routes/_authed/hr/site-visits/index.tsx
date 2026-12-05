@@ -8,7 +8,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { DataTableCard } from '@/components/data-table/data-table-card';
 import { EmptyState, ErrorState } from '@/components/empty-state';
 import { SiteVisitList } from '@/components/hr/site-visit-list';
-import { SectionSkeleton } from '@/components/page-skeleton';
 import { PaginationControls } from '@/components/pagination/pagination-controls';
 import { todayBusinessDate } from '@/lib/format';
 import { employeesQueryOptions } from '@/lib/hr-api';
@@ -58,11 +57,11 @@ function SiteVisitsPage() {
 	}
 
 	const projectLabel = (id: string) => {
-		const project = (projects.data?.rows ?? []).find((row) => row.id === id);
+		const project = (projects.data?.data ?? []).find((row) => row.id === id);
 		return project ? `${project.code} · ${project.title}` : id;
 	};
-	const employeeLabel = (id: string) => (employees.data?.rows ?? []).find((row) => row.id === id)?.fullName ?? id;
-	const rows = visits.data?.rows ?? [];
+	const employeeLabel = (id: string) => (employees.data?.data ?? []).find((row) => row.id === id)?.fullName ?? id;
+	const rows = visits.data?.data ?? [];
 
 	return (
 		<div className='flex flex-col gap-6'>
@@ -102,7 +101,7 @@ function SiteVisitsPage() {
 					</SelectTrigger>
 					<SelectContent>
 						<SelectItem value={ALL}>{t('hr:siteVisits.allProjects')}</SelectItem>
-						{(projects.data?.rows ?? []).map((project) => (
+						{(projects.data?.data ?? []).map((project) => (
 							<SelectItem key={project.id} value={project.id}>
 								{project.code} · {project.title}
 							</SelectItem>
@@ -121,7 +120,7 @@ function SiteVisitsPage() {
 					</SelectTrigger>
 					<SelectContent>
 						<SelectItem value={ALL}>{t('hr:siteVisits.allEmployees')}</SelectItem>
-						{(employees.data?.rows ?? []).map((employee) => (
+						{(employees.data?.data ?? []).map((employee) => (
 							<SelectItem key={employee.id} value={employee.id}>
 								{employee.fullName}
 							</SelectItem>
@@ -132,21 +131,13 @@ function SiteVisitsPage() {
 			<DataTableCard>
 				{!valid ? (
 					<EmptyState title={t('hr:siteVisits.badRange')} size='sm' />
-				) : visits.isPending ? (
-					<SectionSkeleton />
 				) : visits.isError ? (
 					<ErrorState error={visits.error} />
-				) : rows.length === 0 ? (
-					<EmptyState title={t('hr:siteVisits.empty')} description={t('hr:siteVisits.emptyHint')} size='sm' />
 				) : (
-					<SiteVisitList visits={rows} />
+					<SiteVisitList visits={rows} loading={visits.isPending} />
 				)}
-				{visits.data && visits.data.pagination.totalPages > 1 ? (
-					<PaginationControls
-						page={visits.data.pagination.page}
-						totalPages={visits.data.pagination.totalPages}
-						onPageChange={setPage}
-					/>
+				{visits.data && visits.data.meta.totalPages > 1 ? (
+					<PaginationControls meta={visits.data.meta} onPageChange={setPage} />
 				) : null}
 			</DataTableCard>
 		</div>

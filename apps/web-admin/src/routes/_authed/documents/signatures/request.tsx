@@ -97,7 +97,7 @@ function RequestSignaturePage() {
 
 	const documentOptions = useMemo(
 		() =>
-			(documents.data?.rows ?? []).map((document) => ({
+			(documents.data?.data ?? []).map((document) => ({
 				value: document.id,
 				label: `${document.code} · ${document.title}`,
 			})),
@@ -106,7 +106,7 @@ function RequestSignaturePage() {
 
 	const signerOptions = useMemo<TSigner[]>(
 		() =>
-			(members.data?.rows ?? []).map((member) => ({
+			(members.data?.data ?? []).map((member) => ({
 				userId: member.userId,
 				name: member.user?.name ?? member.userId,
 			})),
@@ -250,10 +250,10 @@ function RequestSignaturePage() {
 				<CardContent className='flex flex-col gap-2'>
 					{canRequest && outgoing.isPending && <SectionSkeleton />}
 					{outgoing.isError && <ErrorState error={outgoing.error} size='sm' />}
-					{!outgoing.isPending && !outgoing.isError && (outgoing.data?.rows ?? []).length === 0 && (
+					{!outgoing.isPending && !outgoing.isError && (outgoing.data?.data ?? []).length === 0 && (
 						<EmptyState title={t('signatures:outgoingEmpty')} size='sm' />
 					)}
-					{(outgoing.data?.rows ?? []).map((request) => (
+					{(outgoing.data?.data ?? []).map((request) => (
 						<div
 							key={request.id}
 							className='flex flex-wrap items-center justify-between gap-2 rounded-md border p-3'

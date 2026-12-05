@@ -1,22 +1,17 @@
 import { Link } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
+import type { CellData, ColumnDef } from '@tanstack/react-table';
 import { Layers, X } from 'lucide-react';
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Badge } from '@ims-erp/ui/components/badge';
 import { Button } from '@ims-erp/ui/components/button';
 import { Field, FieldDescription } from '@ims-erp/ui/components/field';
 import { Input } from '@ims-erp/ui/components/input';
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@ims-erp/ui/components/empty';
-import {
-	Table,
-	TableBody,
-	TableCell,
-	TableHead,
-	TableHeader,
-	TableRow,
-} from '@ims-erp/ui/components/table';
+import { DataTable } from '@/components/data-table/data-table';
+import type { DataTableFeatures } from '@/components/data-table/data-table-features';
+import { EmptyState } from '@/components/empty-state';
 import { SearchableSelect } from '@/components/inventory/searchable-select';
 import { listProducts, type TProductComponent } from '@/lib/inventory-api';
 import { itemDetailLink } from '@/lib/item-routes';
@@ -29,51 +24,58 @@ export function ProductCompositionPanel({
 	components: readonly TProductComponent[];
 }) {
 	const { t } = useTranslation(['product']);
+	const columns = useMemo<ColumnDef<DataTableFeatures, TProductComponent, CellData>[]>(
+		() => [
+			{
+				accessorKey: 'code',
+				header: t('product:composition.code'),
+				meta: { cellClassName: 'font-mono text-xs' },
+			},
+			{
+				id: 'name',
+				header: t('product:composition.name'),
+				cell: ({ row }) => (
+					<>
+						<Link {...itemDetailLink(row.original.productKind, row.original.componentId)} className='hover:underline'>
+							{row.original.name}
+						</Link>
+						{row.original.isArchived && (
+							<Badge variant='outline' className='ml-2'>
+								{t('product:composition.archived')}
+							</Badge>
+						)}
+					</>
+				),
+			},
+			{
+				id: 'kind',
+				header: t('product:items.kind'),
+				cell: ({ row }) => t(`product:kind.${row.original.productKind}`),
+			},
+			{
+				id: 'quantity',
+				header: t('product:composition.quantity'),
+				meta: { align: 'right' },
+				cell: ({ row }) => `${Number(row.original.quantity)} ${row.original.unitLabel}`,
+			},
+		],
+		[t],
+	);
+
 	return (
 		<div className='flex flex-col gap-3'>
-			{components.length === 0 ? (
-				<Empty className='border'>
-					<EmptyHeader>
-						<EmptyMedia variant='icon'>
-							<Layers />
-						</EmptyMedia>
-						<EmptyTitle>{t('product:composition.empty')}</EmptyTitle>
-						<EmptyDescription>{t('product:composition.emptyHint')}</EmptyDescription>
-					</EmptyHeader>
-				</Empty>
-			) : (
-				<Table>
-					<TableHeader>
-						<TableRow>
-							<TableHead>{t('product:composition.code')}</TableHead>
-							<TableHead>{t('product:composition.name')}</TableHead>
-							<TableHead>{t('product:items.kind')}</TableHead>
-							<TableHead className='text-right'>{t('product:composition.quantity')}</TableHead>
-						</TableRow>
-					</TableHeader>
-					<TableBody>
-						{components.map((line) => (
-							<TableRow key={line.id}>
-								<TableCell className='font-mono text-xs'>{line.code}</TableCell>
-								<TableCell>
-									<Link {...itemDetailLink(line.productKind, line.componentId)} className='hover:underline'>
-										{line.name}
-									</Link>
-									{line.isArchived && (
-										<Badge variant='outline' className='ml-2'>
-											{t('product:composition.archived')}
-										</Badge>
-									)}
-								</TableCell>
-								<TableCell>{t(`product:kind.${line.productKind}`)}</TableCell>
-								<TableCell className='text-right'>
-									{Number(line.quantity)} {line.unitLabel}
-								</TableCell>
-							</TableRow>
-						))}
-					</TableBody>
-				</Table>
-			)}
+			<DataTable
+				columns={columns}
+				data={[...components]}
+				getRowId={(line) => line.id}
+				empty={
+					<EmptyState
+						icon={Layers}
+						title={t('product:composition.empty')}
+						description={t('product:composition.emptyHint')}
+					/>
+				}
+			/>
 		</div>
 	);
 }
@@ -108,7 +110,7 @@ export function ProductCompositionEditor({
 					listProducts({ productKind, search: term || undefined, activeOnly: true, limit: 10 }),
 				),
 			);
-			return [...(components?.rows ?? []), ...(materials?.rows ?? [])];
+			return [...(components?.data ?? []), ...(materials?.data ?? [])];
 		},
 	});
 

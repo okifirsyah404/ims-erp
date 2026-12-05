@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { CellData, ColumnDef } from '@tanstack/react-table';
 
 import { Badge } from '@ims-erp/ui/components/badge';
 import { Button } from '@ims-erp/ui/components/button';
@@ -11,8 +12,11 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '
 import { Field, FieldDescription, FieldGroup } from '@ims-erp/ui/components/field';
 import { FieldLabel } from '@/components/form/field-label';
 import { Input } from '@ims-erp/ui/components/input';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@ims-erp/ui/components/table';
 import { Textarea } from '@ims-erp/ui/components/textarea';
+import { Activity, Ban, Copy, KeyRound, Plus } from 'lucide-react';
+import { DataTable } from '@/components/data-table/data-table';
+import type { DataTableFeatures } from '@/components/data-table/data-table-features';
+import { RowActions } from '@/components/data-table/row-actions';
 import { EmptyState, ErrorState } from '@/components/empty-state';
 import { PageSkeleton } from '@/components/page-skeleton';
 import { ContractBadges } from '@/components/licensing/contract-badges';
@@ -29,8 +33,10 @@ import {
 	revokeLicenseKey,
 	suspendContract,
 	terminateContract,
+	type TLicenseKey,
 } from '@/lib/license-api';
 import { usePermission } from '@/lib/use-permission';
+import { QuotationCreateDialog } from '@/components/sales/quotation-form';
 
 /** `/subscription/$contractId` — one license contract, its keys and actions. */
 export const Route = createFileRoute('/_authed/subscription/$contractId/')({
@@ -60,6 +66,7 @@ function ContractDetailPage() {
 	const canQuote = usePermission('quotation.create');
 	const { data, isPending, isError, error } = useQuery(contractQueryOptions(contractId));
 	const [dialog, setDialog] = useState<TDialog>(null);
+	const [quoteOpen, setQuoteOpen] = useState(false);
 	const [reason, setReason] = useState('');
 	const [keyValue, setKeyValue] = useState('');
 	const [maxActivations, setMaxActivations] = useState('1');
@@ -123,6 +130,115 @@ function ContractDetailPage() {
 	const showRenew = data.status === 'active' && canExtend && !data.renewal;
 	const anyMasked = data.keys.some((key) => key.masked);
 
+	const keyColumns: ColumnDef<DataTableFeatures, TLicenseKey, CellData>[] = [
+		{
+			id: 'key',
+			header: t('licensing:keys.key'),
+			cell: ({ row }) => {
+				const key = row.original;
+				const used = key.activations.filter((seat) => seat.status === 'active').length;
+				return (
+					<div className='flex flex-col gap-1'>
+						<code className='font-mono text-sm'>{key.licenseKey}</code>
+						{key.revokeReason && <div className='text-xs text-muted-foreground'>{key.revokeReason}</div>}
+						{key.activations.length > 0 && (
+							<div className='mt-1'>
+								<div className='mb-1 text-xs font-medium text-muted-foreground'>
+									{t('licensing:seats.title', { used, max: key.maxActivations })}
+								</div>
+								<ul className='flex flex-col gap-1 text-sm'>
+									{key.activations.map((seat) => (
+										<li key={seat.id} className='flex flex-wrap items-center gap-x-3 gap-y-1'>
+											<code className='font-mono text-xs'>{seat.instanceId}</code>
+											{seat.deviceName && <span>{seat.deviceName}</span>}
+											<span className='text-xs text-muted-foreground'>
+												{t('licensing:seats.lastSeen', { at: formatDateTime(seat.lastSeenAt, i18n.language) })}
+											</span>
+											{seat.status === 'active' ? (
+												canRevoke && (
+													<RowActions
+														label={t('licensing:action.release')}
+														disabled={busy}
+														actions={[
+															{
+																key: 'release',
+																label: t('licensing:action.release'),
+																icon: KeyRound,
+																onSelect: () => void run(() => releaseSeat(contractId, seat.id), t('licensing:done.seatReleased')),
+															},
+														]}
+													/>
+												)
+											) : (
+												<Badge variant='outline'>{t('licensing:seats.released')}</Badge>
+											)}
+										</li>
+									))}
+								</ul>
+							</div>
+						)}
+					</div>
+				);
+			},
+		},
+		{
+			id: 'source',
+			header: t('licensing:field.source'),
+			cell: ({ row }) => t(`licensing:keys.source.${row.original.keySource}`),
+		},
+		{
+			id: 'maxActivations',
+			header: t('licensing:keys.maxActivations'),
+			cell: ({ row }) => row.original.maxActivations,
+		},
+		{
+			id: 'expiresOn',
+			header: t('licensing:keys.expiresOn'),
+			meta: { cellClassName: 'whitespace-nowrap' },
+			cell: ({ row }) => formatBusinessDate(row.original.expiresOn, i18n.language),
+		},
+		{
+			id: 'status',
+			header: t('licensing:field.status'),
+			cell: ({ row }) => (
+				<Badge variant={row.original.status === 'active' ? 'default' : 'outline'}>
+					{t(`licensing:keys.status.${row.original.status}`)}
+				</Badge>
+			),
+		},
+		{
+			id: 'actions',
+			header: () => t('common:action.actions'),
+			meta: { align: 'right', cellClassName: 'whitespace-nowrap' },
+			cell: ({ row }) => {
+				const key = row.original;
+				return (
+					<RowActions
+						label={t('common:action.actions')}
+						disabled={busy}
+						actions={[
+							{
+								key: 'copy',
+								label: t('licensing:action.copy'),
+								icon: Copy,
+								hidden: key.masked,
+								onSelect: () => void copy(key.licenseKey),
+							},
+							{
+								key: 'revoke',
+								label: t('licensing:action.revoke'),
+								icon: Ban,
+								destructive: true,
+								hidden: key.status !== 'active' || !canRevoke,
+								onSelect: () => openDialog({ kind: 'revoke', keyId: key.id }),
+							},
+						]}
+					/>
+				);
+			},
+		},
+	];
+
 	return (
 		<div className='flex flex-col gap-6'>
 			<Link to='/subscription' className='text-sm text-muted-foreground hover:underline'>
@@ -169,11 +285,7 @@ function ContractDetailPage() {
 						</Button>
 					)}
 					{canQuote && (data.status === 'draft' || data.status === 'active') && (
-						<Button
-							variant='outline'
-							render={<Link to='/sales/quotes/new' search={{ customerId: data.customerId ?? undefined }} />}
-							nativeButton={false}
-						>
+						<Button variant='outline' onClick={() => setQuoteOpen(true)}>
 							{t('licensing:action.quote')}
 						</Button>
 					)}
@@ -244,6 +356,7 @@ function ContractDetailPage() {
 					{live && canCreate && (
 						<CardAction>
 							<Button size='sm' onClick={() => openDialog({ kind: 'key' })}>
+								<Plus data-icon='inline-start' />
 								{t('licensing:action.addKey')}
 							</Button>
 						</CardAction>
@@ -251,90 +364,9 @@ function ContractDetailPage() {
 				</CardHeader>
 				<CardContent className='p-0'>
 					{data.keys.length === 0 ? (
-						<EmptyState title={t('licensing:keys.empty')} size='sm' />
+						<EmptyState icon={KeyRound} title={t('licensing:keys.empty')} size='sm' />
 					) : (
-						<Table>
-							<TableHeader>
-								<TableRow>
-									<TableHead>{t('licensing:keys.key')}</TableHead>
-									<TableHead>{t('licensing:field.source')}</TableHead>
-									<TableHead>{t('licensing:keys.maxActivations')}</TableHead>
-									<TableHead>{t('licensing:keys.expiresOn')}</TableHead>
-									<TableHead>{t('licensing:field.status')}</TableHead>
-									<TableHead />
-								</TableRow>
-							</TableHeader>
-							<TableBody>
-								{data.keys.map((key) => (
-									<TableRow key={key.id}>
-										<TableCell>
-											<code className='font-mono text-sm'>{key.licenseKey}</code>
-											{key.revokeReason && <div className='text-xs text-muted-foreground'>{key.revokeReason}</div>}
-										</TableCell>
-										<TableCell>{t(`licensing:keys.source.${key.keySource}`)}</TableCell>
-										<TableCell>{key.maxActivations}</TableCell>
-										<TableCell>{formatBusinessDate(key.expiresOn, i18n.language)}</TableCell>
-										<TableCell>
-											<Badge variant={key.status === 'active' ? 'default' : 'outline'}>{t(`licensing:keys.status.${key.status}`)}</Badge>
-										</TableCell>
-										<TableCell className='text-right whitespace-nowrap'>
-											{!key.masked && (
-												<Button size='sm' variant='ghost' onClick={() => void copy(key.licenseKey)}>
-													{t('licensing:action.copy')}
-												</Button>
-											)}
-											{key.status === 'active' && canRevoke && (
-												<Button size='sm' variant='ghost' onClick={() => openDialog({ kind: 'revoke', keyId: key.id })}>
-													{t('licensing:action.revoke')}
-												</Button>
-											)}
-										</TableCell>
-									</TableRow>
-								)).flatMap((row, index) => {
-									const key = data.keys[index];
-									if (!key || key.activations.length === 0) return [row];
-									return [
-										row,
-										<TableRow key={`${key.id}-seats`} className='bg-muted/40 hover:bg-muted/40'>
-											<TableCell colSpan={6} className='py-2'>
-												<div className='mb-1 text-xs font-medium text-muted-foreground'>
-													{t('licensing:seats.title', {
-														used: key.activations.filter((seat) => seat.status === 'active').length,
-														max: key.maxActivations,
-													})}
-												</div>
-												<ul className='flex flex-col gap-1 text-sm'>
-													{key.activations.map((seat) => (
-														<li key={seat.id} className='flex flex-wrap items-center gap-x-3 gap-y-1'>
-															<code className='font-mono text-xs'>{seat.instanceId}</code>
-															{seat.deviceName && <span>{seat.deviceName}</span>}
-															<span className='text-xs text-muted-foreground'>
-																{t('licensing:seats.lastSeen', { at: formatDateTime(seat.lastSeenAt, i18n.language) })}
-															</span>
-															{seat.status === 'active' ? (
-																canRevoke && (
-																	<Button
-																		size='sm'
-																		variant='ghost'
-																		className='h-7'
-																		disabled={busy}
-																		onClick={() => void run(() => releaseSeat(contractId, seat.id), t('licensing:done.seatReleased'))}
-																	>
-																		{t('licensing:action.release')}
-																	</Button>
-																)
-															) : (
-																<Badge variant='outline'>{t('licensing:seats.released')}</Badge>
-															)}
-														</li>
-													))}
-												</ul>
-											</TableCell>
-										</TableRow>,
-									];
-								})}
-							</TableBody>
-						</Table>
+						<DataTable columns={keyColumns} data={data.keys} getRowId={(row) => row.id} />
 					)}
 					{anyMasked && <p className='px-6 py-3 text-xs text-muted-foreground'>{t('licensing:keys.masked')}</p>}
 				</CardContent>
@@ -346,7 +378,7 @@ function ContractDetailPage() {
 				</CardHeader>
 				<CardContent className='p-0'>
 					{data.events.length === 0 ? (
-						<p className='px-6 pb-6 text-sm text-muted-foreground'>{t('licensing:events.empty')}</p>
+						<EmptyState icon={Activity} title={t('licensing:events.empty')} size='sm' />
 					) : (
 						<EventTable events={data.events} showContract={false} />
 					)}
@@ -457,6 +489,11 @@ function ContractDetailPage() {
 					</form>
 				</DialogContent>
 			</Dialog>
+			<QuotationCreateDialog
+				open={quoteOpen}
+				onOpenChange={setQuoteOpen}
+				customerId={data.customerId ?? undefined}
+			/>
 		</div>
 	);
 }

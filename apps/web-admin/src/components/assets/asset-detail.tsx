@@ -21,7 +21,7 @@ import {
 	DialogTitle,
 } from '@ims-erp/ui/components/dialog';
 import { NativeSelect } from '@ims-erp/ui/components/native-select';
-import { CircleAlert, Wrench } from 'lucide-react';
+import { CircleAlert, Plus, Wrench } from 'lucide-react';
 import { Link } from '@tanstack/react-router';
 import { EmptyState, ErrorState } from '@/components/empty-state';
 import { PageSkeleton } from '@/components/page-skeleton';
@@ -36,6 +36,7 @@ import {
 import { formatIdr } from '@/lib/format';
 import { linkedWarehousesQueryOptions } from '@/lib/warehouse-api';
 import { usePermission } from '@/lib/use-permission';
+import { BorrowingCreateDialog } from '@/components/assets/borrowing-form';
 
 /**
  * Asset detail (Phase A-4): stats, location, and history sections
@@ -46,6 +47,7 @@ export function AssetDetail({ assetId }: { assetId: string }) {
 	const { t } = useTranslation(['assets', 'common']);
 	const canUpdate = usePermission('asset.update');
 	const canDispose = usePermission('asset.dispose');
+	const [borrowOpen, setBorrowOpen] = useState(false);
 
 	const { data, isPending, isError, error } = useQuery({
 		...assetDetailQueryOptions(assetId),
@@ -77,6 +79,7 @@ export function AssetDetail({ assetId }: { assetId: string }) {
 	const { item: asset, history } = data;
 
 	return (
+		<>
 		<div className='space-y-6'>
 			<div className='flex flex-wrap items-start justify-between gap-3'>
 				<div>
@@ -87,7 +90,8 @@ export function AssetDetail({ assetId }: { assetId: string }) {
 				</div>
 				<div className='flex flex-wrap gap-2'>
 					{canUpdate && asset.status === 'ready' ? (
-						<Button render={<Link to='/assets/borrowings/new' />} variant='outline'>
+						<Button variant='outline' onClick={() => setBorrowOpen(true)}>
+							<Plus data-icon='inline-start' />
 							{t('assets:detail.borrow')}
 						</Button>
 					) : null}
@@ -190,7 +194,7 @@ export function AssetDetail({ assetId }: { assetId: string }) {
 						</Button>
 					}
 					empty={t('assets:detail.noHistory')}
-					rows={(depreciations.data?.rows ?? []).map((entry) => ({
+					rows={(depreciations.data?.data ?? []).map((entry) => ({
 						id: entry.id,
 						left: `${entry.periodYear}-${String(entry.periodMonth).padStart(2, '0')}`,
 						right: formatIdr(entry.depreciationAmount),
@@ -208,6 +212,8 @@ export function AssetDetail({ assetId }: { assetId: string }) {
 			</div>
 			<Wrench className='hidden' />
 		</div>
+		<BorrowingCreateDialog open={borrowOpen} onOpenChange={setBorrowOpen} />
+		</>
 	);
 }
 
@@ -406,7 +412,7 @@ function HistorySection({
 			</CardHeader>
 			<CardContent>
 				{rows.length === 0 ? (
-					<p className='text-sm text-muted-foreground'>{empty}</p>
+					<EmptyState size='sm' title={empty} />
 				) : (
 					<ul className='space-y-1 text-sm'>
 						{rows.map((row) => (

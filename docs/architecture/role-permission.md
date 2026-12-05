@@ -524,7 +524,7 @@ App roles live on `user.role` and grant **no** organization permission; they onl
 
 ## Endpoints
 
-945 routes across 23 modules, read from `apps/backend/src/app/*/controllers` and the shared code-numbering controller. 0 route(s) could not be resolved statically.
+947 routes across 23 modules, read from `apps/backend/src/app/*/controllers` and the shared code-numbering controller. 0 route(s) could not be resolved statically.
 
 Columns: **Guard** is the check the route opts into; **Requirement** is every `resource:action` it needs (ALL must pass);
 **Who** lists the organization roles whose grants satisfy it (`owner` holds every ERP statement except `warehouse:*`, which is app-admin-only).
@@ -1326,8 +1326,10 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | POST | `/projects/leads/:id/activities` | org member + permission | `lead:update` | `owner`, `sales` |
 | POST | `/projects/leads/:id/assign` | org member + permission | `lead:assign` | `owner`, `sales` |
 | GET | `/projects/leads/:id/attachments/:attachmentId/url` | org member + permission | `lead:read` | `owner`, `sales` |
-| POST | `/projects/leads/:id/convert` | org member + permission | `lead:update` `customer:create` | `owner`, `sales` |
+| POST | `/projects/leads/:id/convert` | org member + permission | `lead:update` | `owner`, `sales` |
 | POST | `/projects/leads/:id/status` | org member + permission | `lead:update` | `owner`, `sales` |
+| POST | `/projects/leads/import` | org member + permission | `lead:create` | `owner`, `sales` |
+| GET | `/projects/leads/import/template` | org member + permission | `lead:create` | `owner`, `sales` |
 | GET | `/projects/licenses` | org member + permission | `license:read` | `owner`, `sales`, `finance`, `customer_service` |
 | POST | `/projects/licenses` | org member + permission | `license:create` | `owner`, `sales` |
 | GET | `/projects/licenses/:id` | org member + permission | `license:read` | `owner`, `sales`, `finance`, `customer_service` |

@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { CellData, ColumnDef } from '@tanstack/react-table';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Plus, Trash2 } from 'lucide-react';
@@ -8,8 +9,11 @@ import { Button } from '@ims-erp/ui/components/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@ims-erp/ui/components/card';
 import { Input } from '@ims-erp/ui/components/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ims-erp/ui/components/select';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@ims-erp/ui/components/table';
+import { DataTable } from '@/components/data-table/data-table';
+import type { DataTableFeatures } from '@/components/data-table/data-table-features';
+import { EmptyState } from '@/components/empty-state';
 import { MoneyInput } from '@/components/money-input';
+import { SectionSkeleton } from '@/components/page-skeleton';
 import { toast } from '@/components/toast';
 import {
 	activateBudget,
@@ -19,6 +23,7 @@ import {
 	replaceBudgetLines,
 	setBudgetMode,
 	type TBudgetLine,
+	type TBudgetReport,
 	toMinor,
 } from '@/lib/finance-api';
 import { formatAmount, minorToRupiah } from '@/lib/format';
@@ -43,10 +48,6 @@ export function ProjectBudgetsPage() {
 	const report = useQuery({ ...budgetReportQueryOptions(projectId ?? ''), enabled: projectId !== null });
 	const reportAccountIds = useMemo(() => (report.data?.rows ?? []).map((row) => row.accountId), [report.data]);
 	const accountName = useAccountLabels(reportAccountIds);
-	const accountText = (id: string) => {
-		const account = accountName.get(id);
-		return account ? accountLabel(account) : id;
-	};
 	const draft = versions.data?.find((version) => version.status === 'draft') ?? null;
 	const [lines, setLines] = useState<Array<TBudgetLine & { key: string }> | null>(null);
 	const editing = lines ?? (draft ? draft.lines.map((line) => ({ ...line, key: line.id })) : []);
@@ -67,6 +68,42 @@ export function ProjectBudgetsPage() {
 	const mode = useMutation({ mutationFn: (input: { id: string; mode: 'warn' | 'block' }) => setBudgetMode(input.id, input.mode), onSuccess: () => void refresh(), onError });
 	const active = versions.data?.find((version) => version.status === 'active') ?? null;
 	const update = (key: string, patch: Partial<TBudgetLine>) => setLines(editing.map((line) => (line.key === key ? { ...line, ...patch } : line)));
+
+	const reportColumns = useMemo<ColumnDef<DataTableFeatures, TBudgetReport['rows'][number], CellData>[]>(
+		() => [
+			{ accessorKey: 'period', header: t('finance:budgets.period') },
+			{
+				id: 'account',
+				header: t('finance:settlements.account'),
+				cell: ({ row }) => {
+					const account = accountName.get(row.original.accountId);
+					return account ? accountLabel(account) : row.original.accountId;
+				},
+			},
+			{
+				id: 'budget',
+				header: t('finance:budgets.total.budget'),
+				meta: { align: 'right', cellClassName: 'tabular-nums' },
+				cell: ({ row }) => money(row.original.budget),
+			},
+			{
+				id: 'actual',
+				header: t('finance:budgets.total.actual'),
+				meta: { align: 'right', cellClassName: 'tabular-nums' },
+				cell: ({ row }) => money(row.original.actual),
+			},
+			{
+				id: 'variance',
+				header: t('finance:budgets.variance'),
+				meta: { align: 'right', cellClassName: 'tabular-nums' },
+				cell: ({ row }) => {
+					const variance = row.original.budget - row.original.actual;
+					return <span className={variance < 0 ? 'text-destructive' : undefined}>{money(variance)}</span>;
+				},
+			},
+		],
+		[accountName, t],
+	);
 
 	return (
 		<div className='flex flex-col gap-6 p-6'>
@@ -147,7 +184,9 @@ export function ProjectBudgetsPage() {
 						</Card>
 					) : null}
 
-					{report.data ? (
+					{projectId && report.isPending ? (
+						<SectionSkeleton lines={5} />
+					) : report.data ? (
 						<div className='space-y-3'>
 							<div className='grid gap-3 sm:grid-cols-4'>
 								{(['budget', 'actual', 'commitment', 'available'] as const).map((key) => (
@@ -161,28 +200,15 @@ export function ProjectBudgetsPage() {
 									</Card>
 								))}
 							</div>
-							<Table>
-								<TableHeader>
-									<TableRow>
-										<TableHead>{t('finance:budgets.period')}</TableHead>
-										<TableHead>{t('finance:settlements.account')}</TableHead>
-										<TableHead className='text-right'>{t('finance:budgets.total.budget')}</TableHead>
-										<TableHead className='text-right'>{t('finance:budgets.total.actual')}</TableHead>
-										<TableHead className='text-right'>{t('finance:budgets.variance')}</TableHead>
-									</TableRow>
-								</TableHeader>
-								<TableBody>
-									{report.data.rows.map((row) => (
-										<TableRow key={`${row.accountId}-${row.period}`}>
-											<TableCell>{row.period}</TableCell>
-											<TableCell>{accountText(row.accountId)}</TableCell>
-											<TableCell className='text-right tabular-nums'>{money(row.budget)}</TableCell>
-											<TableCell className='text-right tabular-nums'>{money(row.actual)}</TableCell>
-											<TableCell className={`text-right tabular-nums ${row.budget - row.actual < 0 ? 'text-destructive' : ''}`}>{money(row.budget - row.actual)}</TableCell>
-										</TableRow>
-									))}
-								</TableBody>
-							</Table>
+							{report.data.rows.length === 0 ? (
+								<EmptyState size='sm' title={t('finance:budgets.emptyReport')} />
+							) : (
+								<DataTable
+									columns={reportColumns}
+									data={report.data.rows}
+									getRowId={(row) => `${row.accountId}-${row.period}`}
+								/>
+							)}
 						</div>
 					) : null}
 				</>

@@ -4,14 +4,15 @@ import { currentLanguage } from '@/i18n';
 import { networkError, readEnvelope } from './api-error';
 import { authClient } from './auth-client';
 import { erpRoleGrants } from './permissions';
-import type { TCustomerInput } from './customer-api';
 
 /**
  * API client for leads (`/projects/leads`, owned by the project module, ADR-0024).
  *
  * @remarks
- * Leads are company-wide. The server decides visibility: `lead:assign`
- * holders see every lead, everyone else only leads assigned to them.
+ * Leads are company-wide and customer-first (DB-4): identity and contact data
+ * live on the customer; the lead carries the deal, its needs and item lines.
+ * The server decides visibility: `lead:assign` holders see every lead,
+ * everyone else only leads assigned to them.
  */
 
 const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3000';
@@ -37,16 +38,49 @@ export type TLeadSource = (typeof LEAD_SOURCES)[number];
 export const LEAD_ACTIVITY_TYPES = ['call', 'whatsapp', 'email', 'meeting', 'survey', 'note'] as const;
 export type TLeadActivityType = (typeof LEAD_ACTIVITY_TYPES)[number];
 
+export const LEAD_ITEM_KINDS = ['product', 'component', 'material'] as const;
+export type TLeadItemKind = (typeof LEAD_ITEM_KINDS)[number];
+
 export type TLeadChannel = 'rfq' | 'contact' | 'demo';
 export type TPerson = { userId: string; name: string };
 
-export type TLead = {
+/** The customer a lead belongs to (batch-resolved by the backend). */
+export type TLeadCustomer = {
 	id: string;
+	code: string;
 	name: string;
+	customerType: string;
+	companyId: string | null;
 	companyName: string | null;
 	email: string | null;
 	phone: string | null;
-	whatsapp: string | null;
+};
+
+/** One product, component or material line. */
+export type TLeadItem = {
+	id: string;
+	leadId: string;
+	productId: string | null;
+	productKind: string;
+	quantity: string;
+	unitPrice: number | null;
+	note: string | null;
+	sortOrder: number;
+	product: {
+		id: string;
+		code: string;
+		sku: string;
+		name: string;
+		unitLabel: string;
+		productKind: string;
+	} | null;
+};
+
+export type TLead = {
+	id: string;
+	customerId: string | null;
+	customer: TLeadCustomer | null;
+	items: TLeadItem[];
 	source: TLeadSource;
 	status: TLeadStatus;
 	needs: string | null;
@@ -54,9 +88,7 @@ export type TLead = {
 	ownerUserId: string | null;
 	assignee: TPerson | null;
 	nextFollowUpAt: string | null;
-	/** Customer person the lead was converted into (`customer.customers`). */
-	customerId: string | null;
-	companyId: string | null;
+	convertedAt: string | null;
 	lostReason: string | null;
 	channel: TLeadChannel | null;
 	reference: string | null;
@@ -71,22 +103,28 @@ export type TLeadActivity = {
 	author: TPerson | null;
 };
 
-export type TLeadAttachment = { id: string; fileName: string; contentType: string; sizeBytes: number };
+export type TLeadAttachment = { id: string; leadId: string; documentId: string | null };
 
 export type TLeadDetail = TLead & { activities: TLeadActivity[]; attachments: TLeadAttachment[] };
 
+/** The request body of one item line. */
+export type TLeadItemInput = {
+	productId: string;
+	productKind: TLeadItemKind;
+	quantity: number;
+	unitPrice: number | null;
+	note: string | null;
+};
+
 export type TLeadInput = {
-	name: string;
-	companyName: string | null;
-	phone: string | null;
-	whatsapp: string | null;
-	email: string | null;
+	customerId: string;
 	source: TLeadSource;
 	needs: string | null;
 	/** Integer IDR minor units. */
 	estimatedValue: number | null;
 	/** Unix ms. */
 	nextFollowUpAt: number | null;
+	items: TLeadItemInput[];
 };
 
 export type TLeadListParams = {
@@ -97,6 +135,9 @@ export type TLeadListParams = {
 	source?: TLeadSource;
 	assigned?: 'me' | 'unassigned';
 	followUpDue?: boolean;
+	/** BE-1 server sort (whitelisted by the backend). */
+	sort?: 'source' | 'estimatedValue' | 'nextFollowUpAt' | 'status' | 'createdAt';
+	order?: 'asc' | 'desc';
 };
 
 /** Failures throw {@link ApiError} (all field errors, server reference; P7-6). */
@@ -108,7 +149,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<TApiRespons
 			headers: {
 				// Server error messages come back in the UI language.
 				'Accept-Language': currentLanguage(),
-				...(init?.body != null ? { 'Content-Type': 'application/json' } : {}),
+				...(init?.body != null && !(init.body instanceof FormData) ? { 'Content-Type': 'application/json' } : {}),
 			},
 			...init,
 		});
@@ -130,7 +171,7 @@ export function leadsQueryOptions(params: TLeadListParams) {
 				if (value !== undefined && value !== '' && value !== false) search.set(key, String(value));
 			}
 			const envelope = (await request<TLead[]>(`/projects/leads${search.size ? `?${search}` : ''}`)) as TApiPaginatedResponse<TLead>;
-			return { rows: envelope.data, pagination: envelope.pagination };
+			return { meta: envelope.pagination, data: envelope.data };
 		},
 	});
 }
@@ -152,11 +193,29 @@ export const addLeadActivity = (
 	id: string,
 	input: { activityType: TLeadActivityType; notes: string; nextFollowUpAt?: number | null },
 ) => send<TLeadActivity>(`/projects/leads/${id}/activities`, 'POST', input);
-export const convertLead = (id: string, input: { customerId: string } | { customer: TCustomerInput }) =>
-	send<TLead>(`/projects/leads/${id}/convert`, 'POST', input);
+export const convertLead = (id: string) => send<TLead>(`/projects/leads/${id}/convert`, 'POST', {});
 export const archiveLead = (id: string) => send<null>(`/projects/leads/${id}`, 'DELETE');
 export const leadAttachmentUrl = (leadId: string, attachmentId: string) =>
 	send<{ url: string; expiresIn: number }>(`/projects/leads/${leadId}/attachments/${attachmentId}/url`, 'GET');
+
+/** Template download for the lead import. */
+export const LEAD_IMPORT_TEMPLATE_URL = `${API_URL}/projects/leads/import/template`;
+
+/** Upload an `.xlsx`/`.csv`; a rejected file throws an {@link ApiError}. */
+export async function importLeads(file: File): Promise<{ imported: number; errors: { row: number; code: string; value: string }[] }> {
+	const form = new FormData();
+	form.set('file', file);
+	const response = await fetch(`${API_URL}/projects/leads/import`, {
+		method: 'POST',
+		credentials: 'include',
+		headers: { 'Accept-Language': currentLanguage() },
+		body: form,
+	});
+	return (await readEnvelope<{ imported: number; errors: { row: number; code: string; value: string }[] }>(response)).data as {
+		imported: number;
+		errors: { row: number; code: string; value: string }[];
+	};
+}
 
 /** Roles whose catalog grants include `lead:read` (UX filter only). */
 function canReadLeads(role: string): boolean {

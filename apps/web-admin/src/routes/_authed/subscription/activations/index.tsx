@@ -30,15 +30,15 @@ function ActivationLogPage() {
 				<SectionSkeleton lines={5} />
 			) : isError ? (
 				<ErrorState error={error} bordered />
-			) : data.rows.length === 0 ? (
+			) : data.data.length === 0 ? (
 				<EmptyState title={t('licensing:events.empty')} bordered />
 			) : (
 				<>
 					<DataTableCard>
-						<EventTable events={data.rows} showContract />
+						<EventTable events={data.data} showContract />
 					</DataTableCard>
-					{data.pagination.totalPages > 1 && (
-						<PaginationControls page={data.pagination.page} totalPages={data.pagination.totalPages} onPageChange={setPage} />
+					{data.meta.totalPages > 1 && (
+						<PaginationControls meta={data.meta} onPageChange={setPage} />
 					)}
 				</>
 			)}

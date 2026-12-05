@@ -176,7 +176,7 @@ export function PaymentsTable({
 		enabled: canRead && isSupplier,
 	});
 	const supplierNames = useMemo(
-		() => new Map((suppliers.data?.rows ?? []).map((row) => [row.id, `${row.code} — ${row.name}`])),
+		() => new Map((suppliers.data?.data ?? []).map((row) => [row.id, `${row.code} — ${row.name}`])),
 		[suppliers.data],
 	);
 
@@ -274,19 +274,18 @@ export function PaymentsTable({
 			<DataTableCard title={title} description={description} action={action}>
 				{isError ? (
 					<ErrorState error={error} />
-				) : !isPending && (data?.rows.length ?? 0) === 0 ? (
+				) : !isPending && (data?.data.length ?? 0) === 0 ? (
 					<EmptyState title={t('finance:payments.empty')} />
 				) : (
 					<>
 						<DataTable
 							columns={columns}
-							data={data?.rows ?? []}
+							data={data?.data ?? []}
 							loading={isPending}
 							getRowId={(row) => row.id}
 						/>
 						<PaginationControls
-							page={page}
-							totalPages={data?.pagination.totalPages ?? 1}
+							meta={data?.meta}
 							onPageChange={setPage}
 						/>
 					</>
