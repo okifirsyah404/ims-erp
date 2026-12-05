@@ -35,11 +35,17 @@ export const warrantyBodySchema = z.object({
 
 export const warrantyProjectParamSchema = z.object({ projectId: z.uuid().describe('Project id') });
 
+/** Server-side sort of the certificate list (whitelisted columns, id tie-breaker). */
+const warrantySortSchema = z.enum(['code', 'issueDate', 'startDate', 'endDate', 'createdAt']).default('createdAt');
+const warrantyOrderSchema = z.enum(['asc', 'desc']).default('desc');
+
 /** Paginated certificate list (`GET /warranties`). */
 export const warrantyListQuerySchema = z.object({
 	page: z.coerce.number().int().min(1).default(1).describe('Page number, from 1'),
 	limit: z.coerce.number().int().min(1).max(100).default(20).describe('Rows per page, 1 to 100'),
 	search: z.string().trim().max(100).optional().describe('Text matched against the certificate code, project name, owner and project code'),
+	sort: warrantySortSchema.describe('Sort column'),
+	order: warrantyOrderSchema.describe('Sort direction'),
 });
 
 export type TWarrantyBodyRequest = z.output<typeof warrantyBodySchema>;
@@ -49,7 +55,12 @@ export type TWarrantyData = Omit<TWarrantyInsert, 'id' | 'code' | 'createdBy' | 
 /** A certificate as listed across projects. */
 export type TWarrantyRow = TWarrantySelect & { projectCode: string; customerName: string };
 
-export type TWarrantyPaginationRequest = TPaginationRequest & { search?: string; involvedUserId?: string };
+export type TWarrantyPaginationRequest = TPaginationRequest & {
+	search?: string;
+	involvedUserId?: string;
+	sort?: 'code' | 'issueDate' | 'startDate' | 'endDate' | 'createdAt';
+	order?: 'asc' | 'desc';
+};
 
 export type TWarrantyListQuery = z.output<typeof warrantyListQuerySchema>;
 

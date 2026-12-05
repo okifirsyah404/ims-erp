@@ -121,7 +121,7 @@ export async function listUsers(organizationId: string, params: TUserListParams 
 		`/admin/users${query ? `?${query}` : ''}`,
 		{ organizationId },
 	)) as TApiPaginatedResponse<TAdminUser>;
-	return { rows: envelope.data, pagination: envelope.pagination };
+	return { meta: envelope.pagination, data: envelope.data };
 }
 
 // Backend row shape shares the field names; alias kept for readability.
@@ -222,7 +222,7 @@ export async function listAudit(
 		`/admin/audit${query ? `?${query}` : ''}`,
 		{ organizationId },
 	)) as TApiPaginatedResponse<TAdminAudit>;
-	return { rows: envelope.data, pagination: envelope.pagination };
+	return { meta: envelope.pagination, data: envelope.data };
 }
 
 type TApiAuditRow = TAdminAudit;
@@ -284,7 +284,7 @@ export async function listInvitations(
 		`/admin/invitations${query ? `?${query}` : ''}`,
 		{ organizationId },
 	)) as TApiPaginatedResponse<TInvitation>;
-	return { rows: envelope.data, pagination: envelope.pagination };
+	return { meta: envelope.pagination, data: envelope.data };
 }
 
 /**

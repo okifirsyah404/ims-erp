@@ -7,9 +7,10 @@ import {
 	balanceQuerySchema,
 	decisionSchema,
 	leaveBodySchema,
+	leaveListQuerySchema,
 	overtimeBodySchema,
+	overtimeListQuerySchema,
 	recordIdParamSchema,
-	requestListQuerySchema,
 } from '../contracts/hr-records.contract';
 import { leaveBalanceSchema, leaveRequestSchema, leaveTypeSchema, overtimeRequestSchema } from '../contracts/leave-response.contract';
 import type { TLeaveBalance, TLeaveView, TOvertimeView } from '../services/leave.service';
@@ -51,14 +52,14 @@ export class LeaveController {
 					response: leaveTypeSchema.array(),
 				}),
 			})
-			.get('/leave', async ({ query, erp }) => okPaginated(await service.listLeave((await context(erp)).scope, requestListQuerySchema.parse(query))), {
+			.get('/leave', async ({ query, erp }) => okPaginated(await service.listLeave((await context(erp)).scope, leaveListQuerySchema.parse(query))), {
 				erp: { permission: ['leave:read'] },
 				detail: routeDoc({
 					summary: 'List leave requests',
 					description:
 						'Leave requests of the employees the caller sees (company-level employees and those of the active organization; an application admin sees all), filtered by employee, status and month. Each row carries its employee and leave type.',
 					permission: ['leave:read'],
-					query: requestListQuerySchema,
+					query: leaveListQuerySchema,
 					response: leaveRequestSchema,
 					paginated: true,
 				}),
@@ -198,13 +199,13 @@ export class LeaveController {
 					}),
 				},
 			)
-			.get('/overtime', async ({ query, erp }) => okPaginated(await service.listOvertime((await context(erp)).scope, requestListQuerySchema.parse(query))), {
+			.get('/overtime', async ({ query, erp }) => okPaginated(await service.listOvertime((await context(erp)).scope, overtimeListQuerySchema.parse(query))), {
 				erp: { permission: ['overtime:read'] },
 				detail: routeDoc({
 					summary: 'List overtime records',
 					description: 'Overtime requests of the employees the caller sees, filtered by employee, status and month. Each row carries its employee.',
 					permission: ['overtime:read'],
-					query: requestListQuerySchema,
+					query: overtimeListQuerySchema,
 					response: overtimeRequestSchema,
 					paginated: true,
 				}),

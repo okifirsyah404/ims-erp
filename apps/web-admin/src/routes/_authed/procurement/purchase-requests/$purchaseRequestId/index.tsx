@@ -29,6 +29,8 @@ import {
 	type TPurchaseRequestLine,
 } from '@/lib/procurement-api';
 import { usePermission } from '@/lib/use-permission';
+import { Plus } from 'lucide-react';
+import { PurchaseOrderCreateDialog } from '@/components/procurement/purchase-order-form';
 
 /** `/procurement/purchase-requests/$purchaseRequestId` — one request: approval, ordering status. */
 export const Route = createFileRoute('/_authed/procurement/purchase-requests/$purchaseRequestId/')({
@@ -116,6 +118,7 @@ function PurchaseRequestDetailPage() {
 	const canReject = usePermission('purchase_request.reject');
 	const canOrder = usePermission('purchase_order.create');
 	const [dialog, setDialog] = useState<'reject' | 'cancel' | null>(null);
+	const [createPoOpen, setCreatePoOpen] = useState(false);
 	const [reason, setReason] = useState('');
 	const [busy, setBusy] = useState(false);
 	const { data, isPending, isError, error } = useQuery(purchaseRequestQueryOptions(purchaseRequestId));
@@ -192,10 +195,8 @@ function PurchaseRequestDetailPage() {
 						</Button>
 					)}
 					{data.status === 'approved' && canOrder && openLines > 0 && (
-						<Button
-							render={<Link to='/procurement/purchase-orders/new' search={{ fromRequest: purchaseRequestId }} />}
-							nativeButton={false}
-						>
+						<Button onClick={() => setCreatePoOpen(true)}>
+							<Plus data-icon='inline-start' />
 							{t('procurement:prs.createPo')}
 						</Button>
 					)}
@@ -278,6 +279,11 @@ function PurchaseRequestDetailPage() {
 					</form>
 				</DialogContent>
 			</Dialog>
+			<PurchaseOrderCreateDialog
+				open={createPoOpen}
+				onOpenChange={setCreatePoOpen}
+				fromRequestId={purchaseRequestId}
+			/>
 		</div>
 	);
 }

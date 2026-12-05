@@ -13,6 +13,7 @@ import { and, asc, count, desc, eq, gte, inArray, isNotNull, isNull, lte, sql } 
 import type { BunSQLDatabase } from 'drizzle-orm/bun-sql/postgres';
 import { inject, injectable } from 'tsyringe';
 import { paginationResult } from '@utils/pagination.util';
+import { orderByColumns } from '@utils/sort-order.util';
 import type { TSiteAttendanceAdminListQuery, TSiteAttendanceListQuery } from '../contracts/site-attendance.contract';
 import type {
 	ISiteAttendanceRepository,
@@ -238,7 +239,15 @@ export class SiteAttendanceRepository implements ISiteAttendanceRepository {
 		);
 	}
 
-	private async paginate(where: ReturnType<SiteAttendanceRepository['where']>, query: TSiteAttendanceListQuery) {
+	private async paginate(
+		where: ReturnType<SiteAttendanceRepository['where']>,
+		query: {
+			page: number;
+			limit: number;
+			sort?: 'businessDate' | 'checkInAt' | 'status' | 'createdAt';
+			order?: 'asc' | 'desc';
+		},
+	) {
 		const [{ value: total }] = await this.database
 			.select({ value: count() })
 			.from(siteAttendances)
@@ -247,7 +256,19 @@ export class SiteAttendanceRepository implements ISiteAttendanceRepository {
 			.select()
 			.from(siteAttendances)
 			.where(where)
-			.orderBy(desc(siteAttendances.businessDate), desc(siteAttendances.checkInAt))
+			.orderBy(
+				...orderByColumns(
+					{
+						businessDate: siteAttendances.businessDate,
+						checkInAt: siteAttendances.checkInAt,
+						status: siteAttendances.status,
+						createdAt: siteAttendances.createdAt,
+					},
+					siteAttendances.id,
+					query.sort ?? 'createdAt',
+					query.order ?? 'desc',
+				),
+			)
 			.limit(query.limit)
 			.offset((query.page - 1) * query.limit);
 		return paginationResult({ page: query.page, limit: query.limit }, Number(total ?? 0), data) satisfies TPaginationResult<TSiteAttendanceSelect>;

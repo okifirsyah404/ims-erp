@@ -2,6 +2,7 @@ import { DRIZZLE_TOKEN } from '@di/provider';
 import { movements } from '@drizzle/schemas/inventory.schema';
 import type { TPaginationResult } from '@ims-erp/common';
 import { paginationResult } from '@utils/pagination.util';
+import { orderByColumns } from '@utils/sort-order.util';
 import type { BunSQLDatabase } from 'drizzle-orm/bun-sql/postgres';
 import { and, asc, count, desc, eq, gte, inArray, isNotNull, isNull, lte, ne, sql } from 'drizzle-orm';
 import { inject, injectable } from 'tsyringe';
@@ -144,7 +145,22 @@ export class MovementRepository implements IMovementRepository {
 			.select()
 			.from(movements)
 			.where(where)
-			.orderBy(desc(movements.occurredAt), desc(movements.id))
+			.orderBy(
+				...orderByColumns(
+					{
+						code: movements.code,
+						movementType: movements.movementType,
+						quantity: movements.quantity,
+						unitCost: movements.unitCost,
+						status: movements.status,
+						occurredAt: movements.occurredAt,
+						createdAt: movements.createdAt,
+					},
+					movements.id,
+					request.sort ?? 'createdAt',
+					request.order ?? 'desc',
+				),
+			)
 			.limit(limit)
 			.offset((page - 1) * limit);
 

@@ -111,6 +111,12 @@ export const customerBalanceQuerySchema = z.object({ customerId: z.string().uuid
 /** `GET /sales/invoices/customer-options`. */
 export const customerOptionsQuerySchema = z.object({ search: z.string().trim().max(100).optional().describe('Matches customer code, name or phone; at most 20 active customers are returned') });
 
+/** Server-side sort of the list endpoint (whitelisted columns, id tie-breaker). */
+const invoiceSortSchema = z
+	.enum(['code', 'status', 'issueDate', 'dueDate', 'createdAt'])
+	.default('createdAt');
+const invoiceOrderSchema = z.enum(['asc', 'desc']).default('desc');
+
 export const invoiceListQuerySchema = z.object({
 	page: z.coerce.number().int().positive().default(1).describe('Page number, from 1'),
 	limit: z.coerce.number().int().positive().max(100).default(20).describe('Rows per page, 1–100'),
@@ -137,7 +143,11 @@ export const invoiceListQuerySchema = z.object({
 		.optional()
 		.transform((v) => v === 'true')
 		.describe('`true` = only issued or partly paid invoices with a due date before today (Asia/Jakarta)'),
+	sort: invoiceSortSchema.describe('Sort column'),
+	order: invoiceOrderSchema.describe('Sort direction'),
 });
+
+export type TInvoiceListQuery = z.output<typeof invoiceListQuerySchema>;
 
 export type TInvoiceTermCreateInput = z.output<typeof invoiceTermCreateSchema>;
 export type TInvoiceIssueInput = z.output<typeof invoiceIssueSchema>;
@@ -149,7 +159,7 @@ export type TInvoiceIssueInput = z.output<typeof invoiceIssueSchema>;
  * `overdue` is a client-facing boolean the service turns into the
  * repository's `overdueOn` business date; the repository never sees it.
  */
-export type TInvoiceListRequest = z.output<typeof invoiceListQuerySchema> & {
+export type TInvoiceListRequest = TInvoiceListQuery & {
 	organizationId: string;
 };
 

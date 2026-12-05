@@ -64,7 +64,7 @@ class FakeLeads implements ILeadRepository {
 		const data = this.rows.filter(
 			(row) => request.ownerUserId === undefined || row.ownerUserId === request.ownerUserId,
 		);
-		return { meta: { page: 1, limit: 20, total: data.length, totalPages: 1 }, data };
+		return { meta: { page: 1, limit: 20, sort: 'createdAt', order: 'desc', total: data.length, totalPages: 1 }, data };
 	}
 	async listFollowUpsDue(until: Date) {
 		return this.rows.filter(
@@ -201,8 +201,8 @@ describe('LeadService', () => {
 		const mine = await service.create(ALICE, leadInput({ assignedTo: 'bob' }));
 		expect(mine.ownerUserId).toBe('alice');
 		await service.create(BOB, leadInput());
-		expect((await service.list(ALICE, { page: 1, limit: 20 })).data.map((l) => l.ownerUserId)).toEqual(['alice']);
-		expect((await service.list(MANAGER, { page: 1, limit: 20 })).data).toHaveLength(2);
+		expect((await service.list(ALICE, { page: 1, limit: 20, sort: 'createdAt', order: 'desc' })).data.map((l) => l.ownerUserId)).toEqual(['alice']);
+		expect((await service.list(MANAGER, { page: 1, limit: 20, sort: 'createdAt', order: 'desc' })).data).toHaveLength(2);
 		await expect(service.get(BOB, mine.id)).rejects.toBeInstanceOf(LeadNotFoundError);
 		expect((await service.get(ALICE, mine.id)).assignee).toEqual({ userId: 'alice', name: 'User alice' });
 	});

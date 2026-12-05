@@ -89,7 +89,7 @@ export function conversationsQueryOptions(params: { page?: number; status?: TCon
 			const envelope = (await request<TConversation[]>(
 				`/automation/whatsapp/conversations${search.size ? `?${search}` : ''}`,
 			)) as TApiPaginatedResponse<TConversation>;
-			return { rows: envelope.data, pagination: envelope.pagination };
+			return { meta: envelope.pagination, data: envelope.data };
 		},
 		refetchInterval: 15_000,
 	});

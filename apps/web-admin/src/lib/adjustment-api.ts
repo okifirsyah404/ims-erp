@@ -171,7 +171,7 @@ export async function listAdjustments(params: TAdjustmentListParams = {}) {
 	const envelope = (await request<TStockAdjustment[]>(
 		`/stock/adjustments${toQuery(params)}`,
 	)) as TApiPaginatedResponse<TStockAdjustment>;
-	return { rows: envelope.data, pagination: envelope.pagination };
+	return { meta: envelope.pagination, data: envelope.data };
 }
 
 /** Fetches one document with its lines. */

@@ -11,6 +11,7 @@ import type { BunSQLDatabase } from 'drizzle-orm/bun-sql/postgres';
 import { and, count, desc, eq, gte, isNull, lte, notExists, sql } from 'drizzle-orm';
 import { inject, injectable } from 'tsyringe';
 import { paginationResult } from '@utils/pagination.util';
+import { orderByColumns } from '@utils/sort-order.util';
 import type {
 	IBankReconciliationRepository,
 	TBankReconciliationPaginationRequest,
@@ -100,7 +101,21 @@ export class BankReconciliationRepository implements IBankReconciliationReposito
 			.select()
 			.from(bankReconciliations)
 			.where(where)
-			.orderBy(desc(bankReconciliations.reconciliationDate))
+			.orderBy(
+				...orderByColumns(
+					{
+						code: bankReconciliations.code,
+						reconciliationDate: bankReconciliations.reconciliationDate,
+						statementBalance: bankReconciliations.statementBalance,
+						difference: bankReconciliations.difference,
+						status: bankReconciliations.status,
+						createdAt: bankReconciliations.createdAt,
+					},
+					bankReconciliations.id,
+					request.sort ?? 'createdAt',
+					request.order ?? 'desc',
+				),
+			)
 			.limit(limit)
 			.offset((page - 1) * limit);
 		return paginationResult(request, total, data);

@@ -108,7 +108,15 @@ async function request<T>(path: string, init?: RequestInit): Promise<TApiRespons
 	return envelope;
 }
 
-export function purchaseReturnsQueryOptions(params: { page?: number; limit?: number; search?: string; status?: TPurchaseReturnStatus }) {
+export function purchaseReturnsQueryOptions(params: {
+	page?: number;
+	limit?: number;
+	search?: string;
+	status?: TPurchaseReturnStatus;
+	/** BE-1 server sort (whitelisted by the backend). */
+	sort?: 'code' | 'status' | 'returnDate' | 'createdAt';
+	order?: 'asc' | 'desc';
+}) {
 	return queryOptions({
 		queryKey: ['procurement', 'purchase-returns', params] as const,
 		queryFn: async () => {
@@ -119,7 +127,7 @@ export function purchaseReturnsQueryOptions(params: { page?: number; limit?: num
 			const envelope = (await request<TPurchaseReturn[]>(
 				`/procurement/purchase-returns${search.size ? `?${search}` : ''}`,
 			)) as TApiPaginatedResponse<TPurchaseReturn>;
-			return { rows: envelope.data, pagination: envelope.pagination };
+			return { meta: envelope.pagination, data: envelope.data };
 		},
 	});
 }

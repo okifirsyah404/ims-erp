@@ -14,6 +14,10 @@ import { Input } from '@ims-erp/ui/components/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ims-erp/ui/components/select';
 import { Textarea } from '@ims-erp/ui/components/textarea';
 import { Ban, Check, Pencil, RotateCcw, Trash2 } from 'lucide-react';
+import { ServerSortHeader, type TServerSort } from '@/components/data-table/server-sort-header';
+
+/** Server-side sort keys the HR task list whitelists (BE-1). */
+type TTaskSort = 'title' | 'status' | 'dueDate' | 'createdAt';
 import { DataTable } from '@/components/data-table/data-table';
 import { DataTableCard } from '@/components/data-table/data-table-card';
 import type { DataTableFeatures } from '@/components/data-table/data-table-features';
@@ -49,10 +53,24 @@ function TasksPage() {
 	const canCreate = usePermission('task.create');
 	const canUpdate = usePermission('task.update');
 	const [page, setPage] = useState(1);
+	const [sort, setSort] = useState<TServerSort<TTaskSort>>({ key: 'createdAt', order: 'desc' });
 	const [status, setStatus] = useState<TTaskStatus | ''>('open');
 	const [employeeFilter, setEmployeeFilter] = useState('');
+	const onSort = (next: TServerSort<TTaskSort>) => {
+		setSort(next);
+		setPage(1);
+	};
+	const sortHeader = (title: string, key: TTaskSort) => () => (
+		<ServerSortHeader title={title} sortKey={key} sort={sort} onSortChange={onSort} />
+	);
 	const { data, isPending, isError, error } = useQuery(
-		tasksQueryOptions({ page, status: status || undefined, employeeId: employeeFilter || undefined }),
+		tasksQueryOptions({
+			page,
+			status: status || undefined,
+			employeeId: employeeFilter || undefined,
+			sort: sort.key,
+			order: sort.order,
+		}),
 	);
 	const [creating, setCreating] = useState(false);
 	/** The task being edited; `null` while the dialog creates a new one. */
@@ -97,14 +115,14 @@ function TasksPage() {
 				setBusy(false);
 			}
 		},
-		[queryClient, t],
+		[queryClient, t, sort],
 	);
 
 	const columns = useMemo<ColumnDef<DataTableFeatures, TTask, CellData>[]>(
 		() => [
 			{
 				id: 'title',
-				header: t('hr:tasks.taskTitle'),
+				header: sortHeader(t('hr:tasks.taskTitle'), 'title'),
 				cell: ({ row }) => (
 					<>
 						<div className='font-medium'>{row.original.title}</div>
@@ -121,7 +139,7 @@ function TasksPage() {
 			},
 			{
 				id: 'due',
-				header: t('hr:tasks.due'),
+				header: sortHeader(t('hr:tasks.due'), 'dueDate'),
 				cell: ({ row }) => (
 					<span
 						className={
@@ -136,7 +154,7 @@ function TasksPage() {
 			},
 			{
 				id: 'status',
-				header: t('hr:field.status'),
+				header: sortHeader(t('hr:field.status'), 'status'),
 				cell: ({ row }) => (
 					<Badge variant={STATUS_VARIANT[row.original.status]}>{t(`hr:taskStatus.${row.original.status}`)}</Badge>
 				),
@@ -244,13 +262,13 @@ function TasksPage() {
 			<DataTableCard>
 				{isError ? (
 					<ErrorState error={error} />
-				) : !isPending && data.rows.length === 0 ? (
+				) : !isPending && data.data.length === 0 ? (
 					<EmptyState title={t('hr:tasks.empty')} />
 				) : (
 					<>
-						<DataTable columns={columns} data={data?.rows ?? []} getRowId={(task) => task.id} loading={isPending} />
-						{data && data.pagination.totalPages > 1 && (
-							<PaginationControls page={data.pagination.page} totalPages={data.pagination.totalPages} onPageChange={setPage} />
+						<DataTable columns={columns} data={data?.data ?? []} getRowId={(task) => task.id} loading={isPending} />
+						{data && data.meta.totalPages > 1 && (
+							<PaginationControls meta={data.meta} onPageChange={setPage} />
 						)}
 					</>
 				)}

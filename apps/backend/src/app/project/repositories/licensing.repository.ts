@@ -4,6 +4,7 @@ import { licenseApiKeys, licenseApplications, licenseContracts, licenseKeys } fr
 import type { TTx } from '@drizzle/types';
 import type { TPaginationResult } from '@ims-erp/common';
 import { paginationResult } from '@utils/pagination.util';
+import { orderByColumns } from '@utils/sort-order.util';
 import { and, asc, count, desc, eq, getTableColumns, gte, ilike, inArray, isNotNull, isNull, lt, lte, or, sql } from 'drizzle-orm';
 import type { BunSQLDatabase } from 'drizzle-orm/bun-sql/postgres';
 import { inject, injectable } from 'tsyringe';
@@ -107,7 +108,23 @@ export class LicensingRepository implements ILicensingRepository {
 			.where(where);
 		const data = await this.selectContracts()
 			.where(where)
-			.orderBy(dueBefore ? asc(licenseContracts.endDate) : desc(licenseContracts.createdAt), desc(licenseContracts.id))
+			.orderBy(
+				...(dueBefore
+					? [asc(licenseContracts.endDate), desc(licenseContracts.id)]
+					: orderByColumns(
+							{
+								code: licenseContracts.code,
+								status: licenseContracts.status,
+								startDate: licenseContracts.startDate,
+								endDate: licenseContracts.endDate,
+								contractValue: licenseContracts.contractValue,
+								createdAt: licenseContracts.createdAt,
+							},
+							licenseContracts.id,
+							query.sort,
+							query.order,
+						)),
+			)
 			.limit(limit)
 			.offset((page - 1) * limit);
 		return paginationResult({ page, limit }, total, data);

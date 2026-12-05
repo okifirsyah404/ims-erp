@@ -112,8 +112,8 @@ function MySignaturePage() {
 		onError: (error: Error) => toast.error(error.message),
 	});
 
-	const pending = incoming.data?.rows ?? [];
-	const historyRows = (history.data?.rows ?? []).filter(
+	const pending = incoming.data?.data ?? [];
+	const historyRows = (history.data?.data ?? []).filter(
 		(request) => request.effectiveStatus !== 'pending',
 	);
 	const imageUrl = image.data ?? null;

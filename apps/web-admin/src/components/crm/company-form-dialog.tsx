@@ -226,7 +226,7 @@ export function CompanyFormDialog({
 													{(value: string) =>
 														value === NO_OWNER
 															? t('crm:customer.noOwner')
-															: (contacts.data?.rows.find((person) => person.id === value)?.name ??
+															: (contacts.data?.data.find((person) => person.id === value)?.name ??
 																company.owner?.name ??
 																value)
 													}
@@ -234,7 +234,7 @@ export function CompanyFormDialog({
 											</SelectTrigger>
 											<SelectContent>
 												<SelectItem value={NO_OWNER}>{t('crm:customer.noOwner')}</SelectItem>
-												{(contacts.data?.rows ?? []).map((person) => (
+												{(contacts.data?.data ?? []).map((person) => (
 													<SelectItem key={person.id} value={person.id}>
 														{person.code} - {person.name}
 													</SelectItem>

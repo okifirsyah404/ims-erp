@@ -17,7 +17,7 @@ import {
 	type TStockAdjustment,
 } from '@/lib/adjustment-api';
 import { EmptyState, ErrorState } from '@/components/empty-state';
-import { Ban, Check, ClipboardList, Play, Send, X } from 'lucide-react';
+import { Ban, Check, ClipboardList, Play, Plus, Send, X } from 'lucide-react';
 import { RowActions } from '@/components/data-table/row-actions';
 import { toast } from '@/components/toast';
 import { usePermission } from '@/lib/use-permission';
@@ -156,7 +156,7 @@ export function AdjustmentList() {
 			},
 			{
 				id: 'actions',
-				header: () => <span className='sr-only'>{t('common:action.edit')}</span>,
+				header: t('common:action.actions'),
 				meta: { align: 'right' },
 				cell: ({ row }) => (
 					<RowActions
@@ -215,7 +215,7 @@ export function AdjustmentList() {
 		[t, transition, canWrite, canApprove, canPost, openDetail],
 	);
 
-	const rows = data?.rows ?? [];
+	const rows = data?.data ?? [];
 
 	return (
 		<div className='space-y-4'>
@@ -231,7 +231,10 @@ export function AdjustmentList() {
 				{canWrite ? (
 					<div className='flex shrink-0 flex-wrap gap-2'>
 						<OpeningImportButton kind='openingStock' onDone={() => void queryClient.invalidateQueries({ queryKey: ['stock'] })} />
-						<Button render={<Link to='/inventory/stock/adjust' />}>{t('inventory:adjustments.new')}</Button>
+						<Button render={<Link to='/inventory/stock/adjust' />}>
+							<Plus data-icon='inline-start' />
+							{t('inventory:adjustments.new')}
+						</Button>
 					</div>
 				) : null}
 			</div>

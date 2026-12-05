@@ -9,6 +9,7 @@ import type { TTx } from '@drizzle/types';
 import { likePattern } from '@drizzle/search';
 import type { TPaginationResult } from '@ims-erp/common';
 import { paginationResult } from '@utils/pagination.util';
+import { orderByColumns } from '@utils/sort-order.util';
 import { and, asc, count, desc, eq, ilike, inArray, isNull, lte, ne, or } from 'drizzle-orm';
 import type { BunSQLDatabase } from 'drizzle-orm/bun-sql/postgres';
 import { inject, injectable } from 'tsyringe';
@@ -65,7 +66,24 @@ export class LeadRepository implements ILeadRepository {
 			.select()
 			.from(leads)
 			.where(where)
-			.orderBy(followUpDueBefore ? asc(leads.nextFollowUpAt) : desc(leads.createdAt), asc(leads.id))
+			.orderBy(
+				...(followUpDueBefore
+					? [asc(leads.nextFollowUpAt), asc(leads.id)]
+					: orderByColumns(
+							{
+								name: leads.name,
+								companyName: leads.companyName,
+								source: leads.source,
+								estimatedValue: leads.estimatedValue,
+								nextFollowUpAt: leads.nextFollowUpAt,
+								status: leads.status,
+								createdAt: leads.createdAt,
+							},
+							leads.id,
+							request.sort ?? 'createdAt',
+							request.order ?? 'desc',
+						)),
+			)
 			.limit(limit)
 			.offset((page - 1) * limit);
 		return paginationResult({ page, limit }, total, data);

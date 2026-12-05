@@ -208,7 +208,7 @@ export class PurchaseReturnService {
 	 * return form (only receipts of a received or partly received PO).
 	 */
 	async returnableReceipts(search?: string): Promise<TReturnableReceipt[]> {
-		const page = await this.receipts.paginate({ page: 1, limit: 30, search });
+		const page = await this.receipts.paginate({ page: 1, limit: 30, search, sort: 'createdAt', order: 'desc' });
 		const result: TReturnableReceipt[] = [];
 		for (const receipt of page.data) {
 			const order = await this.orders.findById(receipt.purchaseOrderId);

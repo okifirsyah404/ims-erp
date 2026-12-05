@@ -23,7 +23,7 @@ import { ErrorState } from '@/components/empty-state';
 import { SectionSkeleton } from '@/components/page-skeleton';
 import type { DataTableFeatures } from '@/components/data-table/data-table-features';
 import { RowActions } from '@/components/data-table/row-actions';
-import { Pencil, Star } from 'lucide-react';
+import { Pencil, Plus, Star } from 'lucide-react';
 import { toast } from '@/components/toast';
 import {
 	createGateway,
@@ -130,7 +130,7 @@ export function PaymentGatewaysPanel({ canEdit }: { canEdit: boolean }) {
 			...base,
 			{
 				id: 'actions',
-				header: () => <span className='sr-only'>{t('common:action.actions')}</span>,
+				header: t('common:action.actions'),
 				meta: { align: 'right' },
 				cell: ({ row }) => (
 					<RowActions
@@ -165,7 +165,10 @@ export function PaymentGatewaysPanel({ canEdit }: { canEdit: boolean }) {
 		<div className='flex flex-col gap-4'>
 			{canEdit && (
 				<div>
-					<Button onClick={() => setDialog({ gateway: null })}>{t('settings:paymentGateways.add')}</Button>
+					<Button onClick={() => setDialog({ gateway: null })}>
+						<Plus data-icon='inline-start' />
+						{t('settings:paymentGateways.add')}
+					</Button>
 				</div>
 			)}
 			<DataTableCard title={t('settings:paymentGateways.title')}>

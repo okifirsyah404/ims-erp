@@ -1,3 +1,4 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -17,7 +18,15 @@ import {
 } from '@ims-erp/ui/components/select';
 import { Textarea } from '@ims-erp/ui/components/textarea';
 import { formatBusinessDate, todayBusinessDate } from '@/lib/format';
-import type { TSalesReturnDetail, TSalesReturnInput, TReturnableDelivery } from '@/lib/sales-return-api';
+import {
+	createSalesReturn,
+	returnableDeliveriesQueryOptions,
+	type TSalesReturnDetail,
+	type TSalesReturnInput,
+	type TReturnableDelivery,
+} from '@/lib/sales-return-api';
+import { FormDialog } from '@/components/form/form-dialog';
+import { toast } from '@/components/toast';
 
 type TLineDraft = { quantity: string; serials: string[] };
 
@@ -69,11 +78,14 @@ export function SalesReturnForm({
 	initial,
 	initialDeliveryId,
 	onSubmit,
+	onCancel,
 }: {
 	receipts: TReturnableDelivery[];
 	initial?: TSalesReturnDetail;
 	initialDeliveryId?: string;
 	onSubmit: (input: TSalesReturnInput) => Promise<void>;
+	/** Close the dialog; falls back to the list page outside a dialog. */
+	onCancel?: () => void;
 }) {
 	const { t, i18n } = useTranslation(['sales', 'common']);
 	const navigate = useNavigate();
@@ -239,9 +251,11 @@ export function SalesReturnForm({
 					type='button'
 					variant='outline'
 					onClick={() =>
-						void (initial
-							? navigate({ to: '/sales/returns/$salesReturnId', params: { salesReturnId: initial.id } })
-							: navigate({ to: '/sales/returns' }))
+						onCancel
+							? onCancel()
+							: void (initial
+									? navigate({ to: '/sales/returns/$salesReturnId', params: { salesReturnId: initial.id } })
+									: navigate({ to: '/sales/returns' }))
 					}
 				>
 					{t('common:action.cancel')}
@@ -251,5 +265,50 @@ export function SalesReturnForm({
 				</Button>
 			</div>
 		</form>
+	);
+}
+
+/** Create-sales-return dialog; `deliveryNoteId` prefills a delivery. */
+export function SalesReturnCreateDialog({
+	open,
+	onOpenChange,
+	deliveryNoteId,
+}: {
+	open: boolean;
+	onOpenChange: (open: boolean) => void;
+	deliveryNoteId?: string;
+}) {
+	const { t } = useTranslation(['sales', 'common']);
+	const navigate = useNavigate();
+	const queryClient = useQueryClient();
+	const receipts = useQuery(returnableDeliveriesQueryOptions());
+	return (
+		<FormDialog
+			open={open}
+			onOpenChange={onOpenChange}
+			title={t('sales:returns.new')}
+			description={t('sales:returns.newHint')}
+			className='sm:max-w-3xl'
+		>
+			<SalesReturnForm
+				receipts={receipts.data ?? []}
+				initialDeliveryId={deliveryNoteId}
+				onCancel={() => onOpenChange(false)}
+				onSubmit={async (input) => {
+					try {
+						const created = await createSalesReturn(input);
+						await queryClient.invalidateQueries({ queryKey: ['sales'] });
+						toast.success(t('sales:returns.saved'));
+						onOpenChange(false);
+						void navigate({
+							to: '/sales/returns/$salesReturnId',
+							params: { salesReturnId: created.id },
+						});
+					} catch (cause) {
+						toast.error(cause instanceof Error ? cause.message : t('common:error.failed'));
+					}
+				}}
+			/>
+		</FormDialog>
 	);
 }

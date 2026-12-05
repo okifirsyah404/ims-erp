@@ -1,5 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
+import { Plus } from 'lucide-react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Badge } from '@ims-erp/ui/components/badge';
@@ -13,6 +15,7 @@ import { formatBusinessDate } from '@/lib/format';
 import { cancelBast, projectBastsQueryOptions, warrantyQueryOptions } from '@/lib/handover-api';
 import type { TProjectDetail } from '@/lib/project-api';
 import { usePermission } from '@/lib/use-permission';
+import { BastCreateDialog } from '@/components/projects/bast-create-dialog';
 
 /**
  * Hand-over documents of a project: its BASTs (several allowed, owner
@@ -23,6 +26,7 @@ export function ProjectDocumentsCard({ project }: { project: TProjectDetail }) {
 	const queryClient = useQueryClient();
 	const confirm = useConfirm();
 	const canUpdate = usePermission('project.update');
+	const [bastOpen, setBastOpen] = useState(false);
 	const basts = useQuery(projectBastsQueryOptions(project.id));
 	const warranty = useQuery(warrantyQueryOptions(project.id));
 	const active = project.status === 'active';
@@ -34,7 +38,8 @@ export function ProjectDocumentsCard({ project }: { project: TProjectDetail }) {
 				<CardTitle>{t('projects:documents.title')}</CardTitle>
 				{active && canUpdate && (
 					<CardAction>
-						<Button size='sm' render={<Link to='/projects/$projectId/bast/new' params={{ projectId: project.id }} />} nativeButton={false}>
+						<Button size='sm' onClick={() => setBastOpen(true)}>
+							<Plus data-icon='inline-start' />
 							{t('projects:bast.new')}
 						</Button>
 					</CardAction>
@@ -116,6 +121,11 @@ export function ProjectDocumentsCard({ project }: { project: TProjectDetail }) {
 					)}
 				</div>
 			</CardContent>
+			<BastCreateDialog
+				open={bastOpen}
+				onOpenChange={setBastOpen}
+				projectId={project.id}
+			/>
 		</Card>
 	);
 }

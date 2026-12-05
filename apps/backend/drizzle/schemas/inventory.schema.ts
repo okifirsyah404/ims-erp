@@ -515,6 +515,8 @@ export const itemSerials = inventorySchema.table(
 		index('item_serials_product_id_idx').on(table.productId),
 		index('item_serials_status_idx').on(table.status),
 		index('item_serials_warehouse_id_idx').on(table.warehouseId),
+		// BE-1: default list sort.
+		index('item_serials_created_at_idx').on(table.createdAt),
 		check(
 			'item_serials_status_check',
 			sql`status IN ('pre_order', 'in_stock', 'lost', 'sold', 'applied_warranty', 'returned', 'damaged', 'issued')`,
@@ -639,6 +641,9 @@ export const movements = inventorySchema.table(
 		index('movements_bin_id_idx').on(table.binId),
 		index('movements_reference_type_idx').on(table.referenceType),
 		index('movements_reference_id_idx').on(table.referenceId),
+		// BE-1: default list sort, plus the occurrence time a user sorts by.
+		index('movements_created_at_idx').on(table.createdAt),
+		index('movements_occurred_at_idx').on(table.occurredAt),
 		check(
 			'movements_type_check',
 			sql`movement_type IN ('receipt', 'issue', 'transfer_in', 'transfer_out', 'adjustment_in', 'adjustment_out', 'return_in', 'return_out', 'consumption', 'borrow_out', 'borrow_return', 'project_site', 'disposal', 'lost')`,
@@ -730,6 +735,8 @@ export const stocks = inventorySchema.table(
 			.on(table.warehouseId, table.productId, table.binId)
 			.where(sql`organization_id IS NULL`),
 		index('stocks_product_id_idx').on(table.productId),
+		// BE-1: default list sort.
+		index('stocks_updated_at_idx').on(table.updatedAt),
 		check(
 			'stocks_available_check',
 			sql`quantity_available = quantity_on_hand - quantity_reserved - quantity_damaged`,

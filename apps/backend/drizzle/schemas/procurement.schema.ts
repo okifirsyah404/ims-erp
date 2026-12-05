@@ -156,6 +156,9 @@ export const purchaseRequests = procurementSchema.table(
 			.where(sql`deleted_at IS NULL AND code IS NOT NULL`),
 		index('purchase_requests_status_idx').on(table.status),
 		index('purchase_requests_requested_by_idx').on(table.requestedBy),
+		// BE-1: default list sort, plus the request date a user sorts by.
+		index('purchase_requests_created_at_idx').on(table.createdAt),
+		index('purchase_requests_request_date_idx').on(table.requestDate),
 		check(
 			'purchase_requests_status_check',
 			sql`status IN ('draft', 'submitted', 'approved', 'ordered', 'cancelled')`,
@@ -282,6 +285,9 @@ export const purchaseOrders = procurementSchema.table(
 			.where(sql`deleted_at IS NULL AND code IS NOT NULL`),
 		index('purchase_orders_supplier_company_id_idx').on(table.supplierCompanyId),
 		index('purchase_orders_status_idx').on(table.status),
+		// BE-1: default list sort, plus the order date a user sorts by.
+		index('purchase_orders_created_at_idx').on(table.createdAt),
+		index('purchase_orders_order_date_idx').on(table.orderDate),
 		check(
 			'purchase_orders_status_check',
 			sql`status IN ('draft', 'submitted', 'approved', 'sent', 'partially_received', 'received', 'cancelled', 'closed')`,
@@ -422,6 +428,9 @@ export const goodsReceipts = procurementSchema.table(
 			.where(sql`deleted_at IS NULL`),
 		index('goods_receipts_purchase_order_id_idx').on(table.purchaseOrderId),
 		index('goods_receipts_warehouse_id_idx').on(table.warehouseId),
+		// BE-1: default list sort, plus the receipt date a user sorts by.
+		index('goods_receipts_created_at_idx').on(table.createdAt),
+		index('goods_receipts_receipt_date_idx').on(table.receiptDate),
 		check('goods_receipts_status_check', sql`status IN ('posted')`),
 	],
 );
@@ -521,6 +530,9 @@ export const purchaseReturns = procurementSchema.table(
 		index('purchase_returns_goods_receipt_id_idx').on(table.goodsReceiptId),
 		index('purchase_returns_purchase_order_id_idx').on(table.purchaseOrderId),
 		index('purchase_returns_status_idx').on(table.status),
+		// BE-1: default list sort, plus the return date a user sorts by.
+		index('purchase_returns_created_at_idx').on(table.createdAt),
+		index('purchase_returns_return_date_idx').on(table.returnDate),
 		check(
 			'purchase_returns_status_check',
 			sql`status IN ('draft', 'submitted', 'approved', 'shipped', 'cancelled')`,

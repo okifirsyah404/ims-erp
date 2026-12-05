@@ -60,7 +60,7 @@ function PlaceSignaturePage() {
 		...incomingSignatureRequestsQueryOptions({ page: 1, limit: 50 }),
 		enabled: canSign,
 	});
-	const request = requests.data?.rows.find((row) => row.id === requestId);
+	const request = requests.data?.data.find((row) => row.id === requestId);
 	const imageUrl = request ? signatureImageFromRequest(request) : null;
 
 	const document = useQuery({

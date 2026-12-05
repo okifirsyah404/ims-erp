@@ -62,8 +62,8 @@ function row(overrides: Partial<TTaxType>): TTaxType {
 function render(rows: TTaxType[]): string {
 	const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 	client.setQueryData(taxTypesQueryOptions({ page: 1, limit: 20 }).queryKey, {
-		rows,
-		pagination: { page: 1, limit: 20, total: rows.length, totalPages: 1 },
+		meta: { page: 1, limit: 20, total: rows.length, totalPages: 1 },
+		data: rows,
 	});
 	return renderToString(
 		<QueryClientProvider client={client}>

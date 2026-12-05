@@ -166,7 +166,9 @@ export class DeliveryNoteService {
 	/** Confirmed and in-progress orders with something left to deliver. */
 	async deliverableOrders(search?: string): Promise<TDeliverableOrder[]> {
 		const pages = await Promise.all(
-			(['confirmed', 'in_progress'] as const).map((status) => this.orders.paginate({ page: 1, limit: 50, status, search })),
+			(['confirmed', 'in_progress'] as const).map((status) =>
+				this.orders.paginate({ page: 1, limit: 50, status, search, sort: 'createdAt', order: 'desc' }),
+			),
 		);
 		const result = await Promise.all(
 			pages

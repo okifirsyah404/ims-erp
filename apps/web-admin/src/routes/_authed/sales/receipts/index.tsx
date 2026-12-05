@@ -120,7 +120,7 @@ function ReceiptsPage() {
 			<DataTableCard>
 				{isError ? (
 					<ErrorState error={error} />
-				) : !isPending && data.rows.length === 0 ? (
+				) : !isPending && data.data.length === 0 ? (
 					<EmptyState
 						title={deferredSearch ? t('finance:receipts.noResults') : t('finance:receipt.empty')}
 					/>
@@ -128,14 +128,13 @@ function ReceiptsPage() {
 					<>
 						<DataTable
 							columns={columns}
-							data={data?.rows ?? []}
+							data={data?.data ?? []}
 							getRowId={(row) => row.id}
 							loading={isPending}
 						/>
-						{data && data.pagination.totalPages > 1 && (
+						{data && data.meta.totalPages > 1 && (
 							<PaginationControls
-								page={data.pagination.page}
-								totalPages={data.pagination.totalPages}
+								meta={data.meta}
 								onPageChange={setPage}
 							/>
 						)}

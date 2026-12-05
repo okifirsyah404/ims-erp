@@ -38,10 +38,16 @@ export const deactivateBodySchema = z.object({
 
 export const apiKeyBodySchema = z.object({ name: z.string().trim().min(1).max(100) });
 
+/** Server-side sort of the event log (whitelisted columns, id tie-breaker). */
+const eventSortSchema = z.enum(['eventAt', 'eventType', 'result', 'createdAt']).default('createdAt');
+const eventOrderSchema = z.enum(['asc', 'desc']).default('desc');
+
 export const eventListQuerySchema = z.object({
 	page: z.coerce.number().int().min(1).default(1),
 	limit: z.coerce.number().int().min(1).max(100).default(50),
 	contractId: z.uuid().optional(),
+	sort: eventSortSchema,
+	order: eventOrderSchema,
 });
 
 export const apiKeyParamSchema = z.object({ id: z.uuid(), apiKeyId: z.uuid() });

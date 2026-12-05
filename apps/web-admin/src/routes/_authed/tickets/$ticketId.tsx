@@ -39,6 +39,9 @@ import {
 } from '@/lib/service-ticket-api';
 import { usePermission } from '@/lib/use-permission';
 import { ticketBillingQueryOptions } from '@/lib/invoice-api';
+import { Plus } from 'lucide-react';
+import { InvoiceCreateDialog } from '@/components/sales/invoice-form';
+import { QuotationCreateDialog } from '@/components/sales/quotation-form';
 
 /** `/tickets/$ticketId` — one service ticket and its actions. */
 export const Route = createFileRoute('/_authed/tickets/$ticketId')({
@@ -327,6 +330,8 @@ function TicketBilling({
 }) {
 	const { t } = useTranslation(['projects']);
 	const billing = useQuery(ticketBillingQueryOptions(ticketId, billable));
+	const [invoiceOpen, setInvoiceOpen] = useState(false);
+	const [quoteOpen, setQuoteOpen] = useState(false);
 	if (!billable || billing.isPending || billing.isError) return null;
 	const { invoice, quotation } = billing.data;
 	return (
@@ -355,16 +360,14 @@ function TicketBilling({
 						{canInvoice || canQuote ? (
 							<div className='flex flex-wrap gap-2'>
 								{canInvoice && (
-									<Button render={<Link to='/sales/invoices/new' search={{ ticketId }} />} nativeButton={false}>
+									<Button onClick={() => setInvoiceOpen(true)}>
+										<Plus data-icon='inline-start' />
 										{t('projects:ticket.createInvoice')}
 									</Button>
 								)}
 								{canQuote && (
-									<Button
-										variant='outline'
-										render={<Link to='/sales/quotes/new' search={{ ticketId, customerId: customerId ?? undefined }} />}
-										nativeButton={false}
-									>
+									<Button variant='outline' onClick={() => setQuoteOpen(true)}>
+										<Plus data-icon='inline-start' />
 										{t('projects:ticket.createQuotation')}
 									</Button>
 								)}
@@ -375,6 +378,17 @@ function TicketBilling({
 					</>
 				)}
 			</CardContent>
+			<InvoiceCreateDialog
+				open={invoiceOpen}
+				onOpenChange={setInvoiceOpen}
+				ticketId={ticketId}
+			/>
+			<QuotationCreateDialog
+				open={quoteOpen}
+				onOpenChange={setQuoteOpen}
+				ticketId={ticketId}
+				customerId={customerId ?? undefined}
+			/>
 		</Card>
 	);
 }

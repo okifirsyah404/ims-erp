@@ -4,6 +4,7 @@ import { likePattern } from '@drizzle/search';
 import { tickets, type TTicketSelect } from '@drizzle/schemas/ticket.schema';
 import type { TPaginationResult } from '@ims-erp/common';
 import { paginationResult } from '@utils/pagination.util';
+import { orderByColumns } from '@utils/sort-order.util';
 import { and, count, desc, eq, ilike, inArray, isNull, or } from 'drizzle-orm';
 import type { BunSQLDatabase } from 'drizzle-orm/bun-sql/postgres';
 import { inject, injectable } from 'tsyringe';
@@ -15,7 +16,7 @@ export class TicketRepository implements ITicketRepository {
 	constructor(@inject(DRIZZLE_TOKEN) private readonly database: BunSQLDatabase) {}
 
 	async paginate(query: TTicketListQuery & { assigneeUserId?: string }): Promise<TPaginationResult<TTicketSelect>> {
-		const { page, limit, search, status, assigneeUserId, customerId } = query;
+		const { page, limit, search, status, assigneeUserId, customerId, sort, order } = query;
 		const where = and(
 			isNull(tickets.deletedAt),
 			status ? eq(tickets.status, status) : undefined,
@@ -35,7 +36,20 @@ export class TicketRepository implements ITicketRepository {
 			.select()
 			.from(tickets)
 			.where(where)
-			.orderBy(desc(tickets.reportedAt), desc(tickets.id))
+			.orderBy(
+				...orderByColumns(
+					{
+						code: tickets.code,
+						status: tickets.status,
+						priority: tickets.priority,
+						reportedAt: tickets.reportedAt,
+						createdAt: tickets.createdAt,
+					},
+					tickets.id,
+					sort,
+					order,
+				),
+			)
 			.limit(limit)
 			.offset((page - 1) * limit);
 		return paginationResult({ page, limit }, total, data);

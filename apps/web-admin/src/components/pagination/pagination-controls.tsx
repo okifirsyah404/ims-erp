@@ -1,12 +1,14 @@
-import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
-import { Button } from '@ims-erp/ui/components/button';
+import type { TPaginationMeta } from '@ims-erp/common';
 import {
 	Pagination,
 	PaginationContent,
 	PaginationEllipsis,
 	PaginationItem,
+	PaginationLink,
+	PaginationNext,
+	PaginationPrevious,
 } from '@ims-erp/ui/components/pagination';
 import { cn } from 'cn';
 
@@ -43,77 +45,90 @@ export function pageWindow(page: number, totalPages: number): TPageEntry[] {
 
 /**
  * Shared pagination control for web-admin list pages, built on the
- * `@ims-erp/ui` pagination primitives (nav/content/item/ellipsis) with
- * `Button`-based links so SPA navigation can disable bounds and swap
- * pages through `onPageChange` (no `<a href>` anchors).
+ * `@ims-erp/ui` pagination primitives (`PaginationLink` etc.).
  *
- * Renders nothing when there is at most one page — callers don't need
- * their own guard.
+ * @remarks
+ * Pass the API's `TPaginationMeta` so the page count and total row count come
+ * from the server, never from the current rows. `page`/`totalPages` remain as
+ * a compatibility fallback for callers that have not moved to `meta` yet.
+ * SPA navigation happens through `onClick` with `preventDefault`; an anchor has
+ * no `disabled` attribute, so an out-of-range Previous/Next keeps
+ * `aria-disabled` and no `href`.
  */
 export function PaginationControls({
+	meta,
 	page,
 	totalPages,
+	total,
 	onPageChange,
 	className,
 }: {
-	page: number;
-	totalPages: number;
+	/** Server pagination metadata (`{ page, limit, total, totalPages }`). */
+	meta?: TPaginationMeta;
+	/** 1-based page; fallback when `meta` is absent. */
+	page?: number;
+	totalPages?: number;
+	/** Total matching rows, shown next to the pages when known. */
+	total?: number;
 	onPageChange: (page: number) => void;
 	className?: string;
 }) {
 	const { t } = useTranslation('common');
+	const currentPage = meta?.page ?? page ?? 1;
+	const pages = meta?.totalPages ?? totalPages ?? 1;
+	const rowCount = meta?.total ?? total;
 
-	if (totalPages <= 1) return null;
+	if (pages <= 1) return null;
+
+	const go = (next: number) => (event: React.MouseEvent<HTMLAnchorElement>) => {
+		event.preventDefault();
+		if (next >= 1 && next <= pages) onPageChange(next);
+	};
 
 	return (
 		<div className={cn('mt-4 flex items-center justify-end gap-2', className)}>
 			<span className='text-xs text-muted-foreground'>
-				{t('pagination.summary', { page, totalPages })}
+				{rowCount != null
+					? t('pagination.total', { total: rowCount, page: currentPage, totalPages: pages })
+					: t('pagination.summary', { page: currentPage, totalPages: pages })}
 			</span>
 			<Pagination className='mx-0 w-auto'>
 				<PaginationContent>
 					<PaginationItem>
-						<Button
-							variant='outline'
-							size='sm'
-							disabled={page <= 1}
-							aria-label={t('action.previous')}
-							onClick={() => onPageChange(page - 1)}
-						>
-							<ChevronLeft className='size-4' data-icon='inline-start' />
-							{t('action.previous')}
-						</Button>
+						<PaginationPrevious
+							text={t('action.previous')}
+							href={currentPage > 1 ? '#' : undefined}
+							aria-disabled={currentPage <= 1 || undefined}
+							tabIndex={currentPage <= 1 ? -1 : undefined}
+							onClick={go(currentPage - 1)}
+						/>
 					</PaginationItem>
-					{pageWindow(page, totalPages).map((entry, index) =>
+					{pageWindow(currentPage, pages).map((entry, index) =>
 						entry === 'ellipsis' ? (
 							<PaginationItem key={`ellipsis-${index}`}>
 								<PaginationEllipsis />
 							</PaginationItem>
 						) : (
 							<PaginationItem key={entry}>
-								<Button
-									variant={entry === page ? 'outline' : 'ghost'}
-									size='icon-sm'
+								<PaginationLink
+									isActive={entry === currentPage}
 									aria-label={t('pagination.goto', { page: entry })}
-									aria-current={entry === page ? 'page' : undefined}
-									onClick={() => onPageChange(entry)}
+									href='#'
+									onClick={go(entry)}
 								>
 									{entry}
-								</Button>
+								</PaginationLink>
 							</PaginationItem>
 						),
 					)}
 					<PaginationItem>
-						<Button
-							variant='outline'
-							size='sm'
-							disabled={page >= totalPages}
-							aria-label={t('action.next')}
-							onClick={() => onPageChange(page + 1)}
-						>
-							{t('action.next')}
-							<ChevronRight className='size-4' data-icon='inline-end' />
-						</Button>
+						<PaginationNext
+							text={t('action.next')}
+							href={currentPage < pages ? '#' : undefined}
+							aria-disabled={currentPage >= pages || undefined}
+							tabIndex={currentPage >= pages ? -1 : undefined}
+							onClick={go(currentPage + 1)}
+						/>
 					</PaginationItem>
 				</PaginationContent>
 			</Pagination>

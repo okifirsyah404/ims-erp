@@ -290,7 +290,7 @@ export async function listBorrowingRequests(params?: {
 	const envelope = (await request<TBorrowingRequest[]>(
 		`/inventory/borrowing-requests${query ? `?${query}` : ''}`,
 	)) as TApiPaginatedResponse<TBorrowingRequest>;
-	return { rows: envelope.data, pagination: envelope.pagination };
+	return { meta: envelope.pagination, data: envelope.data };
 }
 
 /** Fetches one page of issue documents (borrowings proper). */
@@ -310,7 +310,7 @@ export async function listBorrowingDocuments(params?: {
 	const envelope = (await request<TBorrowingDocument[]>(
 		`/inventory/borrowings${query ? `?${query}` : ''}`,
 	)) as TApiPaginatedResponse<TBorrowingDocument>;
-	return { rows: envelope.data, pagination: envelope.pagination };
+	return { meta: envelope.pagination, data: envelope.data };
 }
 
 /** Fetches one request with its borrowing, items and timeline. */
@@ -459,7 +459,7 @@ export async function listBorrowableUnits(params?: {
 	const envelope = (await request<TBorrowableUnit[]>(
 		`/inventory/borrowings/available-units${query ? `?${query}` : ''}`,
 	)) as TApiPaginatedResponse<TBorrowableUnit>;
-	return { rows: envelope.data, pagination: envelope.pagination };
+	return { meta: envelope.pagination, data: envelope.data };
 }
 
 /** Query options for the borrowable unit picker. */

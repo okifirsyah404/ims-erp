@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import type { CellData, ColumnDef } from '@tanstack/react-table';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ErrorState } from '@/components/empty-state';
@@ -14,6 +14,7 @@ import type { DataTableFeatures } from '@/components/data-table/data-table-featu
 import { formatBusinessDate, formatIdr } from '@/lib/format';
 import { goodsReceiptQueryOptions, type TGoodsReceiptItem } from '@/lib/goods-receipt-api';
 import { usePermission } from '@/lib/use-permission';
+import { PurchaseReturnCreateDialog } from '@/components/procurement/purchase-return-form';
 
 /** `/procurement/receipts/$receiptId` — one posted goods receipt. */
 export const Route = createFileRoute('/_authed/procurement/receipts/$receiptId')({
@@ -86,6 +87,7 @@ function GoodsReceiptDetailPage() {
 	const { receiptId } = Route.useParams();
 	const canSeeCost = usePermission('product.read_cost');
 	const canReturn = usePermission('purchase_return.create');
+	const [returnOpen, setReturnOpen] = useState(false);
 	const { data, isPending, isError, error } = useQuery(goodsReceiptQueryOptions(receiptId));
 	const language = i18n.language === 'en' ? 'en-GB' : 'id-ID';
 
@@ -108,11 +110,7 @@ function GoodsReceiptDetailPage() {
 						{t('common:printDoc.print')}
 					</Button>
 					{canReturn && (
-						<Button
-							variant='outline'
-							render={<Link to='/procurement/purchase-returns/new' search={{ goodsReceiptId: receiptId }} />}
-							nativeButton={false}
-						>
+						<Button variant='outline' onClick={() => setReturnOpen(true)}>
 							{t('procurement:returns.returnGoods')}
 						</Button>
 					)}
@@ -146,6 +144,11 @@ function GoodsReceiptDetailPage() {
 				</CardContent>
 			</Card>
 			{data.notes && <p className='text-sm text-muted-foreground'>{data.notes}</p>}
+			<PurchaseReturnCreateDialog
+				open={returnOpen}
+				onOpenChange={setReturnOpen}
+				goodsReceiptId={receiptId}
+			/>
 		</div>
 	);
 }

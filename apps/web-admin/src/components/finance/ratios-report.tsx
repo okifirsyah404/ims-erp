@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
 import { Card, CardContent } from '@ims-erp/ui/components/card';
+import { SectionSkeleton } from '@/components/page-skeleton';
 import { ratiosQueryOptions } from '@/lib/finance-api';
 
 type TKind = 'times' | 'percent' | 'days';
@@ -17,6 +18,7 @@ export function RatiosReport({ startDate, endDate }: { startDate: string; endDat
 	const { t } = useTranslation(['finance']);
 	const enabled = startDate !== '' && startDate <= endDate;
 	const query = useQuery({ ...ratiosQueryOptions(startDate, endDate), enabled });
+	if (query.isPending) return <SectionSkeleton lines={6} />;
 	if (!query.data) return null;
 	const r = query.data;
 	const groups: Array<{ title: string; items: Array<[string, number | null, TKind]> }> = [

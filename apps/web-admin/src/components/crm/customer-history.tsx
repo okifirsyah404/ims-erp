@@ -1,10 +1,12 @@
 import { useQuery, type UseQueryOptions } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import type { ReactNode } from 'react';
+import type { CellData, ColumnDef } from '@tanstack/react-table';
+import { type ReactNode, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@ims-erp/ui/components/card';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@ims-erp/ui/components/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@ims-erp/ui/components/tabs';
+import { DataTable } from '@/components/data-table/data-table';
+import type { DataTableFeatures } from '@/components/data-table/data-table-features';
 import { EmptyState, ErrorState } from '@/components/empty-state';
 import { SectionSkeleton } from '@/components/page-skeleton';
 import { formatBusinessDate, formatIdr } from '@/lib/format';
@@ -128,7 +130,7 @@ function QuotationRows({ customerId }: { customerId: string }) {
 		<RowsTable
 			query={quotationsQueryOptions({ customerId, limit: LIMIT })}
 			toRows={(data) =>
-				data.rows.map((row) => ({
+				data.data.map((row) => ({
 					id: row.id,
 					link: (
 						<Link to='/sales/quotes/$quotationId' params={{ quotationId: row.id }} className={linkClass}>
@@ -150,7 +152,7 @@ function OrderRows({ customerId }: { customerId: string }) {
 		<RowsTable
 			query={salesOrdersQueryOptions({ customerId, limit: LIMIT })}
 			toRows={(data) =>
-				data.rows.map((row) => ({
+				data.data.map((row) => ({
 					id: row.id,
 					link: (
 						<Link to='/sales/orders/$orderId' params={{ orderId: row.id }} className={linkClass}>
@@ -173,7 +175,7 @@ function InvoiceRows({ customerId }: { customerId: string }) {
 			query={invoicesQueryOptions({ customerId, limit: LIMIT })}
 			amountKey='crm:history.column.outstanding'
 			toRows={(data) =>
-				data.rows.map((row) => ({
+				data.data.map((row) => ({
 					id: row.id,
 					link: (
 						<Link to='/sales/invoices/$invoiceId' params={{ invoiceId: row.id }} className={linkClass}>
@@ -197,7 +199,7 @@ function ProjectRows({ customerId }: { customerId: string }) {
 			dateKey='crm:history.column.startDate'
 			amountKey='crm:history.column.contractValue'
 			toRows={(data) =>
-				data.rows.map((row) => ({
+				data.data.map((row) => ({
 					id: row.id,
 					link: (
 						<Link to='/projects/$projectId' params={{ projectId: row.id }} className={linkClass}>
@@ -221,7 +223,7 @@ function LicenseRows({ customerId }: { customerId: string }) {
 			dateKey='crm:history.column.endDate'
 			amountKey='crm:history.column.contractValue'
 			toRows={(data) =>
-				data.rows.map((row) => ({
+				data.data.map((row) => ({
 					id: row.id,
 					link: (
 						<Link to='/subscription/$contractId' params={{ contractId: row.id }} className={linkClass}>
@@ -244,7 +246,7 @@ function TicketRows({ customerId }: { customerId: string }) {
 			query={ticketsQueryOptions({ customerId, limit: LIMIT })}
 			amountKey='crm:history.column.serviceCost'
 			toRows={(data) =>
-				data.rows.map((row) => ({
+				data.data.map((row) => ({
 					id: row.id,
 					link: (
 						<Link to='/tickets/$ticketId' params={{ ticketId: row.id }} className={linkClass}>
@@ -283,32 +285,31 @@ function RowsTable<TData>({
 }) {
 	const { t, i18n } = useTranslation(['crm']);
 	const result = useQuery(query);
+	const columns = useMemo<ColumnDef<DataTableFeatures, THistoryRow, CellData>[]>(
+		() => [
+			{ id: 'document', header: t('crm:history.column.document'), cell: ({ row }) => row.original.link },
+			{
+				id: 'date',
+				header: t(dateKey),
+				cell: ({ row }) => (row.original.date ? formatBusinessDate(row.original.date, i18n.language) : '—'),
+			},
+			{ id: 'status', header: t('crm:history.column.status'), cell: ({ row }) => row.original.status },
+			{
+				id: 'amount',
+				header: t(amountKey),
+				meta: { align: 'right', cellClassName: 'tabular-nums' },
+				cell: ({ row }) => (row.original.amount === null ? '—' : formatIdr(row.original.amount)),
+			},
+		],
+		[amountKey, dateKey, i18n.language, t],
+	);
 	if (result.isPending) return <SectionSkeleton lines={3} />;
 	if (result.isError) return <ErrorState error={result.error} size='sm' />;
 	const rows = toRows(result.data);
 	if (rows.length === 0) return <EmptyState size='sm' title={t('crm:history.empty')} />;
 	return (
 		<div className='flex flex-col gap-2'>
-			<Table>
-				<TableHeader>
-					<TableRow>
-						<TableHead>{t('crm:history.column.document')}</TableHead>
-						<TableHead>{t(dateKey)}</TableHead>
-						<TableHead>{t('crm:history.column.status')}</TableHead>
-						<TableHead className='text-right'>{t(amountKey)}</TableHead>
-					</TableRow>
-				</TableHeader>
-				<TableBody>
-					{rows.map((row) => (
-						<TableRow key={row.id}>
-							<TableCell>{row.link}</TableCell>
-							<TableCell>{row.date ? formatBusinessDate(row.date, i18n.language) : '—'}</TableCell>
-							<TableCell>{row.status}</TableCell>
-							<TableCell className='text-right tabular-nums'>{row.amount === null ? '—' : formatIdr(row.amount)}</TableCell>
-						</TableRow>
-					))}
-				</TableBody>
-			</Table>
+			<DataTable columns={columns} data={rows} getRowId={(row) => row.id} />
 			{rows.length >= LIMIT ? <p className='text-muted-foreground text-xs'>{t('crm:history.latestOnly', { count: LIMIT })}</p> : null}
 		</div>
 	);

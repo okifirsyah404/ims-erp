@@ -41,7 +41,7 @@ export function ProjectCombobox({
 		placeholderData: (previous) => previous,
 	});
 	const items = useMemo(() => {
-		const rows: TProjectRef[] = (projects.data?.rows ?? []).map(({ id: rowId, code, title }) => ({ id: rowId, code, title }));
+		const rows: TProjectRef[] = (projects.data?.data ?? []).map(({ id: rowId, code, title }) => ({ id: rowId, code, title }));
 		return selected && !rows.some((row) => row.id === selected.id) ? [selected, ...rows] : rows;
 	}, [projects.data, selected]);
 

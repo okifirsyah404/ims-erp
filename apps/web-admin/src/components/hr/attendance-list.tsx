@@ -3,6 +3,10 @@ import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { CellData, ColumnDef } from '@tanstack/react-table';
 import { Pencil, Trash2 } from 'lucide-react';
+import { ServerSortHeader, type TServerSort } from '@/components/data-table/server-sort-header';
+
+/** Server-side sort keys the attendance list whitelists (BE-1). */
+type THrAttendanceSort = 'attendanceDate' | 'status' | 'checkInAt' | 'createdAt';
 
 import { Badge } from '@ims-erp/ui/components/badge';
 import { Button } from '@ims-erp/ui/components/button';
@@ -43,12 +47,28 @@ export function AttendanceList({ canRecord }: { canRecord: boolean }) {
 	const queryClient = useQueryClient();
 	const confirm = useConfirm();
 	const [page, setPage] = useState(1);
+	const [sort, setSort] = useState<TServerSort<THrAttendanceSort>>({ key: 'createdAt', order: 'desc' });
 	const [employeeId, setEmployeeId] = useState('');
 	const [from, setFrom] = useState('');
 	const [to, setTo] = useState('');
 	const [status, setStatus] = useState<TAttendanceStatus | ''>('');
+	const onSort = (next: TServerSort<THrAttendanceSort>) => {
+		setSort(next);
+		setPage(1);
+	};
+	const sortHeader = (title: string, key: THrAttendanceSort) => () => (
+		<ServerSortHeader title={title} sortKey={key} sort={sort} onSortChange={onSort} />
+	);
 	const { data, isPending, isError, error } = useQuery(
-		attendanceListQueryOptions({ page, employeeId: employeeId || undefined, from: from || undefined, to: to || undefined, status: status || undefined }),
+		attendanceListQueryOptions({
+			page,
+			employeeId: employeeId || undefined,
+			from: from || undefined,
+			to: to || undefined,
+			status: status || undefined,
+			sort: sort.key,
+			order: sort.order,
+		}),
 	);
 	/** `undefined` = dialog closed, `null` = new row, a row = editing it. */
 	const [editing, setEditing] = useState<TAttendanceListRow | null | undefined>(undefined);
@@ -75,7 +95,7 @@ export function AttendanceList({ canRecord }: { canRecord: boolean }) {
 		() => [
 			{
 				id: 'date',
-				header: t('hr:field.date'),
+				header: sortHeader(t('hr:field.date'), 'attendanceDate'),
 				meta: { cellClassName: 'whitespace-nowrap' },
 				cell: ({ row }) => formatBusinessDate(row.original.attendanceDate, i18n.language),
 			},
@@ -91,7 +111,7 @@ export function AttendanceList({ canRecord }: { canRecord: boolean }) {
 			},
 			{
 				id: 'status',
-				header: t('hr:field.status'),
+				header: sortHeader(t('hr:field.status'), 'status'),
 				cell: ({ row }) => (
 					<Badge variant={row.original.source === 'leave' ? 'secondary' : 'outline'}>
 						{t(`hr:status.${row.original.status}`)}
@@ -112,7 +132,7 @@ export function AttendanceList({ canRecord }: { canRecord: boolean }) {
 			},
 			{
 				id: 'actions',
-				header: () => <span className='sr-only'>{t('hr:attendance.actions')}</span>,
+				header: t('hr:attendance.actions'),
 				meta: { align: 'right' },
 				cell: ({ row }) => (
 					<RowActions
@@ -139,7 +159,7 @@ export function AttendanceList({ canRecord }: { canRecord: boolean }) {
 				),
 			},
 		],
-		[busy, canRecord, i18n.language, remove, t],
+		[busy, canRecord, i18n.language, remove, t, sort],
 	);
 
 	const reset = () => setPage(1);
@@ -203,13 +223,13 @@ export function AttendanceList({ canRecord }: { canRecord: boolean }) {
 			<DataTableCard>
 				{isError ? (
 					<ErrorState error={error} />
-				) : !isPending && data.rows.length === 0 ? (
+				) : !isPending && data.data.length === 0 ? (
 					<EmptyState title={t('hr:attendance.listEmpty')} />
 				) : (
 					<>
-						<DataTable columns={columns} data={data?.rows ?? []} getRowId={(row) => row.id} loading={isPending} />
-						{data && data.pagination.totalPages > 1 && (
-							<PaginationControls page={data.pagination.page} totalPages={data.pagination.totalPages} onPageChange={setPage} />
+						<DataTable columns={columns} data={data?.data ?? []} getRowId={(row) => row.id} loading={isPending} />
+						{data && data.meta.totalPages > 1 && (
+							<PaginationControls meta={data.meta} onPageChange={setPage} />
 						)}
 					</>
 				)}

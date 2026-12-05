@@ -111,6 +111,11 @@ export const borrowingRequestListQuerySchema = z.object({
 	status: z.enum(['draft', 'requested', 'approved', 'rejected', 'cancelled']).optional().describe('Only requests in this status'),
 	borrowerType: z.enum(BORROWER_TYPES).optional().describe('Only requests of this borrower type'),
 	search: z.string().min(1).optional().describe('Text to look for in the request'),
+	sort: z
+		.enum(['code', 'status', 'purpose', 'borrowerType', 'dueAt', 'requestedAt', 'createdAt'])
+		.default('createdAt')
+		.describe('Sort column'),
+	order: z.enum(['asc', 'desc']).default('desc').describe('Sort direction'),
 });
 
 /** Filters for the borrowing (issue document) list. */
@@ -119,6 +124,11 @@ export const borrowingListQuerySchema = z.object({
 	limit: z.coerce.number().int().min(1).max(100).default(20).describe('Rows per page (max 100)'),
 	status: z.enum(['issued', 'partially_returned', 'returned', 'closed']).optional().describe('Only borrowings in this status'),
 	search: z.string().min(1).optional().describe('Text to look for in the borrowing'),
+	sort: z
+		.enum(['code', 'status', 'issuedAt', 'dueAt', 'closedAt', 'createdAt'])
+		.default('createdAt')
+		.describe('Sort column'),
+	order: z.enum(['asc', 'desc']).default('desc').describe('Sort direction'),
 });
 /** Filters for the borrowable unit list (M06-1): the shared pagination plus a search. */
 export const borrowableUnitListQuerySchema = inventoryPaginationSchema.extend({

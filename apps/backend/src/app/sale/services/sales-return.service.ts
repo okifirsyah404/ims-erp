@@ -223,7 +223,9 @@ export class SalesReturnService {
 	/** Recent shipped delivery notes with goods that can still come back. */
 	async returnableDeliveries(search?: string): Promise<TReturnableDelivery[]> {
 		const pages = await Promise.all(
-			(['shipped', 'delivered'] as const).map((status) => this.notes.paginate({ page: 1, limit: 30, status, search })),
+			(['shipped', 'delivered'] as const).map((status) =>
+				this.notes.paginate({ page: 1, limit: 30, status, search, sort: 'createdAt', order: 'desc' }),
+			),
 		);
 		const result: TReturnableDelivery[] = [];
 		for (const note of pages.flatMap((page) => page.data)) {

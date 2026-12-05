@@ -201,13 +201,13 @@ function WebhooksPage() {
 			<DataTableCard>
 				{isError ? (
 					<ErrorState error={error} />
-				) : !isPending && data.rows.length === 0 ? (
+				) : !isPending && data.data.length === 0 ? (
 					<EmptyState title={t('integrations:outbox.empty')} />
 				) : (
 					<>
-						<DataTable columns={columns} data={data?.rows ?? []} getRowId={(row) => row.id} loading={isPending} />
-						{data && data.pagination.totalPages > 1 && (
-							<PaginationControls page={data.pagination.page} totalPages={data.pagination.totalPages} onPageChange={setPage} />
+						<DataTable columns={columns} data={data?.data ?? []} getRowId={(row) => row.id} loading={isPending} />
+						{data && data.meta.totalPages > 1 && (
+							<PaginationControls meta={data.meta} onPageChange={setPage} />
 						)}
 					</>
 				)}

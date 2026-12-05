@@ -14,6 +14,7 @@ import { DataTableCard } from '@/components/data-table/data-table-card';
 import type { DataTableFeatures } from '@/components/data-table/data-table-features';
 import { EmptyState, ErrorState } from '@/components/empty-state';
 import { useConfirm } from '@/components/confirm-dialog';
+import { PageSkeleton } from '@/components/page-skeleton';
 import { toast } from '@/components/toast';
 import {
 	approveExpenseClaim,
@@ -140,7 +141,7 @@ export function ExpenseDetail() {
 	);
 
 	if (isError) return <ErrorState error={error} />;
-	if (isPending || !claim) return null;
+	if (isPending || !claim) return <PageSkeleton />;
 
 	const status = claim.status;
 	const editable = status === 'draft' || status === 'rejected';

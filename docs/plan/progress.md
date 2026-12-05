@@ -12,6 +12,295 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-05 - List state in one persisted zustand store (ERP-0273)
+
+The spec now requires list state (page, limit, sort, search, filters) in one
+zustand store persisted to `sessionStorage`, not in the URL.
+
+- New `apps/web-admin/src/lib/list-state-store.ts`:
+  - `useListState(listKey, defaults)` returns the stored state plus
+    `setPage`/`setLimit`/`setSort`/`setSearch`/`setFilters`/`reset`.
+  - A filter, search or sort change resets `page` to 1; `setLimit` too.
+  - `DEFAULT_PAGE_SIZE = 20` is the one shared page size.
+  - Persisted with `persist` + `createJSONStorage(() => sessionStorage)`, store
+    name `ims-erp.list-state`, `version: 1`, and a `migrate` that drops an
+    older shape instead of merging it.
+  - `resetAll()` clears the store and its `sessionStorage` entry;
+    `setListFilters(listKey, filters)` writes a filter from outside the list
+    (the replacement for a pre-filtered link such as `?kind=company`).
+- `OrganizationContextSync` now calls `resetAll()` on sign-out and on an
+  organization switch (a list from another organization must not come back).
+- Migrated lists onto the store: `/tickets`, `/projects` and the supplier-bill
+  table (`finance.bills`). Their `page`/`sort`/`search`/filter `useState` and
+  `setPage(1)` calls are gone; the query key still holds the values because
+  the store state is passed into `queryOptions`.
+- New test `test/list-state-store.test.ts` (5 cases): default page/size,
+  page reset on filter/search/sort, list isolation, `setListFilters`,
+  `resetAll` clearing `sessionStorage`.
+
+**Checks.** web-admin tsc clean, `bun run test` 323 pass / 0 fail (50 files),
+`vite build` clean, lint 0 errors.
+
+**Still open:** the remaining lists (leads, warranties, stock balances, stock
+movements, attendance, leave, overtime, HR tasks, chart of accounts, journal
+entries) still hold their state locally; each follows the same three edits:
+`useListState('<key>', { limit })`, read `list.page`/`list.sort`/`list.filters`
+in the query, and pass `list.setPage` / `list.setFilters` / `list.setSearch`
+to the controls. Their routes also still carry `page` in `validateSearch`
+where they had it.
+
+## 2026-12-05 - BE-1 indexes + ServerSortHeader wiring (ERP-0271/0272)
+
+- **Indexes (ERP-0271).** One append-only migration
+  `20261205005119_erp0271_list_sort_indexes` adds 43 `CREATE INDEX`
+  statements (no drops, no data change) for the default sort of every
+  paginated list plus the document date a user sorts by:
+  - sale: `created_at` and the document date on quotations, orders,
+    delivery notes, invoices, returns.
+  - procurement: same on purchase requests, purchase orders, goods receipts,
+    purchase returns.
+  - finance: `created_at` on supplier bills, journal entries, accounting
+    periods, depreciations, reconciliations, cash & bank movements, advances,
+    settlements, report archives; `bill_date` on supplier bills.
+  - inventory: `created_at` on movements, serial units; `updated_at` on stock
+    balances; `occurred_at` on movements.
+  - project: `created_at` on projects, warranties, handover/BAST, leads;
+    `issue_date` on warranties; `bast_date` on handover.
+  - ticket: `created_at` + `reported_at`; HR: `created_at` on attendances,
+    leave, overtime and tasks; `start_date` on leave; `due_date` on tasks.
+  `docs.dbml` Indexes blocks updated to match; `gen-logical-references.ts`
+  and `validate-dbml.ts` print `OK`. The migration was applied to the local
+  dev database and a second `drizzle-kit migrate` was a no-op.
+- **ServerSortHeader (ERP-0272).** Wired on the remaining web-admin lists:
+  tickets, projects, leads, warranties, stock balances, stock movements,
+  attendance, leave, overtime, HR tasks, chart of accounts, journal entries,
+  supplier bills. Their `lib/*-api.ts` helpers gained typed `sort`/`order`
+  params. Changing the sort resets to page 1. Also fixed one `Actions` header
+  that was `sr-only` (attendance).
+
+**Checks.**
+- `apps/backend`: tsc clean, `bun test` 2310 pass / 0 fail,
+  `drizzle-kit check` → "Everything's fine", migrate applied then no-op.
+- `apps/web-admin`: tsc clean, `bun run test` 318 pass (bills-table fixture
+  updated for the new query key), `vite build` clean, lint 0 errors.
+- `packages/locales`: 114 pass / 0 fail.
+- `docs/database/validate-dbml.ts`: `OK`.
+
+**Still open:** `ServerSortHeader` on the remaining finance lists (expenses,
+cash & bank, periods, cost centres, fixed assets, reconciliations, payments,
+serial units) — the backend sort is already there, only the UI wiring is left.
+
+## 2026-12-05 - BE-1 backend complete for the web-admin lists
+
+Finished BE-1 across the remaining modules. Every list a web-admin table shows
+now sorts through a whitelisted enum mapped to `orderByColumns()` with an `id`
+tie-breaker; no raw SQL, no envelope change, no permission change.
+
+- **Finance:** supplier bills, bank reconciliations, report archives, chart of
+  accounts, accounting periods, journal entries, cost centres, cash & bank
+  movements, fixed-asset depreciation, employee advances and settlements.
+- **Inventory:** stock balances, stock movements, serial units.
+- **Project:** projects, BASTs, warranties, licence contracts, licence events,
+  leads.
+- **Ticket:** tickets.
+- **HR:** attendance, leave, overtime, HR tasks.
+- **Earlier slices:** sales (ERP-0268) and procurement (ERP-0269).
+
+Default order is unchanged for lists that already had a meaningful one (HR
+tasks keep "open first, nearest due date" unless a caller passes an explicit
+sort; stock balances default to `updatedAt desc`).
+
+New test `apps/backend/test/unit/module-list-sort.test.ts` (18 cases) covers
+the contract whitelist, the defaults, the SQL of `orderByColumns` for eight
+lists, and the pagination envelope.
+
+**Checks.** `apps/backend`: `bunx tsc --noEmit -p tsconfig.json` clean,
+`bun test` 2310 pass / 0 fail (179 files). No schema/migration change,
+`docs/database/` reviewed and unchanged.
+
+**Still open:** indexes recommended for the new sort columns (need approval),
+and the web-admin `ServerSortHeader` wiring for the modules beyond sales and
+procurement.
+
+## 2026-12-05 - BE-1 procurement slice + sales ServerSortHeader wiring
+
+- **BE-1, procurement.** `GET /procurement/purchase-requests`,
+  `/purchase-orders`, `/receipts`, `/purchase-returns` now take a whitelisted
+  `sort` + `order` (default `createdAt desc`) through `orderByColumns()` with
+  an `id` tie-breaker. Keys: PR `code`/`status`/`requestDate`/`neededBy`/
+  `createdAt`; PO `code`/`status`/`orderDate`/`expectedDeliveryDate`/
+  `createdAt`; GR `code`/`receiptDate`/`createdAt`; return `code`/`status`/
+  `returnDate`/`createdAt`. No envelope, permission or schema change.
+  New `test/unit/procurement-list-sort.test.ts` (10 pass). Internal callers
+  (receivable orders, billable orders, returnable receipts) pass explicit
+  `createdAt desc` to keep their newest-first behaviour.
+- **Web-admin sort UI.** `ServerSortHeader` wired on the five sales lists
+  (quotes, orders, delivery notes, invoices, sales returns) and the four
+  procurement lists; changing the sort resets to page 1. The API helpers
+  gained typed `sort`/`order` params.
+- **Exempt lists** extended in `docs/architecture/api-conventions.md` with the
+  procurement pickers (`receivable-orders`, `returnable-receipts`,
+  `open-lines`, `items`).
+
+**Checks.**
+- `apps/backend`: tsc clean, `bun test` 2292 pass / 0 fail.
+- `apps/web-admin`: tsc clean, `bun run test` 318 pass, lint 0 errors.
+- `packages/locales`: unchanged this pass.
+- No schema/migration change, `docs/database/` reviewed and unchanged.
+
+**Still open:** BE-1 for inventory, projects, tickets, finance, tax, hr,
+investor, documents and supplier; indexes recommended earlier still await
+approval.
+
+## 2026-12-05 - BE-1 sales sort + `TPaginationResult` web-admin sweep
+
+- **BE-1, sales slice.** `GET /sales/{quotations,orders,delivery-notes,
+  invoices,returns}` now take a whitelisted `sort` + `order` (default
+  `createdAt desc`) mapped to `orderBy` with an `asc/desc(id)` tie-breaker;
+  no raw SQL interpolation, no envelope or permission change. Shared helper
+  `apps/backend/src/utils/sort-order.util.ts`. Whitelisted keys: `code`,
+  `status`, the document date, `createdAt`. Totals/outstanding stay out.
+  New `test/unit/sale-list-sort.test.ts`; contract/repository/service tests
+  updated.
+  - Exempt (small fixed lookups, left unpaginated): deliverable orders,
+    in-stock serials, returnable deliveries. Documented in
+    `docs/architecture/api-conventions.md` ("Sorting a list (BE-1)").
+  - Indexes recommended, **not created** (need approval):
+    `quotations(quotation_date, valid_until)`, `orders(order_date,
+    delivery_date)`, `delivery_notes(delivery_date)`,
+    `invoices(issue_date)`, `sales_returns(return_date)` plus `created_at`
+    per table (`invoices(due_date)` already indexed).
+- **`TPaginationResult<T>` sweep.** 48 helpers in 33 `web-admin/src/lib/
+  *-api.ts` files now return `{ meta, data }`; 283 call sites updated
+  (`data.rows` → `data.data`, `data.pagination` → `data.meta`), 22
+  `PaginationControls` call sites folded onto `meta={...}`. Remaining `rows`
+  shapes are report payloads (trial balance, fiscal report, cost/profit
+  reports, payroll recap) and the import parser, not list pages.
+  `dashboard-api.getPage` converted too; one missed dashboard call site fixed
+  here.
+- **Line endings.** Both agents wrote some files as CRLF in an LF repo; all
+  40 affected files normalised back to LF, so the diff is content-only.
+
+**Checks.**
+- `apps/backend`: `bunx tsc --noEmit -p tsconfig.json` clean, `bun test`
+  2282 pass / 0 fail.
+- `apps/web-admin`: `bunx tsc -p tsconfig.app.json --noEmit` clean,
+  `bun run test` 318 pass, `bunx vite build` clean, `bun run lint` 0 errors.
+- `packages/locales`: 114 pass / 0 fail.
+- No schema/migration change, `docs/database/` reviewed and unchanged.
+
+**Still open:** BE-1 for the other modules (procurement, inventory, projects,
+tickets, finance, tax, hr, investor, documents, …), and the
+`ServerSortHeader` wiring in web-admin once each list lands. Sales can wire
+it now.
+
+## 2026-12-05 - All User Interface sweep, three verticals (ERP-0267 continued)
+
+Same branch. Three parallel passes (finance/tax/investor/documents/admin/
+settings/integrations; inventory/procurement/assets/sales/crm/projects/
+tickets/hr/products; licensing/account) over the "All User Interface"
+section. 124 web-admin files touched.
+
+- **Tables.** Every data grid in those verticals now renders through
+  `DataTable`/`DataTableCard` with a real header on every column (including
+  `Actions`). Nine raw `<Table>` files remain on purpose: they are report /
+  print layouts with `TableFooter` totals (`aging-table`, `cost-reports`,
+  `statements-report`, `management-pack-report`, `profitability-report`,
+  `tax-recap`, `profit-sharing-detail-page`, `investor-agreements`,
+  `advances-panel`) — `DataTable` has no footer slot, so converting them
+  would drop the totals row.
+- **Empty / error.** Bare "no data" blocks and ad-hoc `<p>` states replaced
+  with `EmptyState` / `ErrorState` (icon `Empty`).
+- **Skeleton.** `DataTable loading` for grids, `PageSkeleton` /
+  `SectionSkeleton` for detail and card views; page-level spinners and
+  "Loading…" text gone (only the comment in `page-skeleton.tsx` mentions it).
+- **Pagination.** `PaginationControls` now receives `meta={data.pagination}`
+  in the swept lists; page resets to 1 on filter/search change.
+- **Filters.** Free-text/segmented filter rows replaced by labelled
+  single-select dropdowns with a clear option, existing query keys kept.
+- **Row actions.** `RowActions` icon buttons (tooltip) replace text-labelled
+  buttons, e.g. license keys in the contract detail.
+- **Create/Add icons.** `Plus data-icon='inline-start'` on remaining create
+  triggers (asset categories, subscriptions, license applications, API keys,
+  contract keys).
+- **Cards.** Margin wrappers around `Card` sections removed in the swept
+  pages.
+- **Client sort fix.** `components/licensing/event-table.tsx` dropped
+  `sortable` on a server-paginated table (it reordered one page only).
+- **Locale.** Removed keys that the sweep orphaned: `advances.recordedByYou`,
+  `settlements.{offsetHint,payableHint,recordedByYou}` (finance),
+  `freelancePay.total` (hr), `applications.showRetired` (licensing) — both
+  `en` and `id`.
+
+**Checks.**
+- `cd apps/web-admin && bunx tsc -p tsconfig.app.json --noEmit`: clean
+  (two leftovers fixed here: `hinted()` in `hr/freelance-pay` returned a JSX
+  element instead of a header template, and an unused `useMemo` import).
+- `cd apps/web-admin && bunx vite build`: clean.
+- `cd apps/web-admin && bun run test`: 318 pass / 0 fail.
+- `cd apps/web-admin && bun run lint`: 0 errors.
+- `cd packages/locales && bun test`: 114 pass / 0 fail.
+
+**Still open (honest):**
+- `TPaginationResult<T>`: 35 `lib/*-api.ts` files still map the envelope to
+  `{ rows, pagination }`. Their call sites are spread across every vertical,
+  so the conversion needs its own PR per module (the spec says the same).
+- Server-side sorting: waits on BE-1 per list.
+- Report/print tables stay on raw `Table` (documented exception above).
+- UAT `docs/adjustment/5-pengerjaan/uat/ERP-0267.md` still pending a browser
+  run.
+
+## 2026-12-05 - All User Interface: create dialogs + shared controls (ERP-0267)
+
+Branch from `main` (`b15b4f16`). Executed the first vertical of the "All User
+Interface" section in `docs/adjustment/spec/web-admin-adjustment.md`:
+the 13 `/new` routes are gone, pagination and row actions use the shared
+`@ims-erp/ui` primitives, and list-page create triggers carry a leading icon.
+
+- **Create dialogs.** Every `/new` route deleted: `tickets`, `sales/quotes`,
+  `sales/invoices`, `sales/returns`, `sales/deliveries`, `subscription`,
+  `projects`, `projects/$projectId/bast`, `assets/borrowings`,
+  `procurement/purchase-requests`, `procurement/purchase-orders`,
+  `procurement/receipts`, `procurement/purchase-returns`. Each form is now a
+  controlled `*CreateDialog` (`components/form/form-dialog.tsx` frame) opened
+  from the owning list/detail page; preselection inputs are dialog props
+  (`ticketId`, `customerId`, `leadId`, `salesOrderId`, `purchaseOrderId`,
+  `goodsReceiptId`, `fromRequestId`, `deliveryNoteId`, `projectId`).
+- **Deep links.** `?create=1` opens the dialog on `/tickets`, `/projects`,
+  `/sales/quotes` and `/sales/invoices`; the ticket detail and lead detail
+  now open the quotation/invoice dialogs instead of navigating to `/new`.
+- **Shared pagination.** `components/pagination/pagination-controls.tsx` built
+  on `Pagination`, `PaginationContent`, `PaginationItem`, `PaginationLink`,
+  `PaginationPrevious`, `PaginationNext`, `PaginationEllipsis`; accepts
+  `TPaginationMeta` (with the old `page`/`totalPages` fallback) and shows the
+  server total next to the pages. Previous/Next use `aria-disabled` + no href.
+- **Row actions.** `RowActions` wraps each icon button in
+  `Tooltip`/`TooltipTrigger`/`TooltipContent`; one `TooltipProvider` is mounted
+  in `MainLayout`.
+- **Create icons.** Leading `Plus` added to the list-page create buttons
+  (tickets, projects, quotes, invoices, returns, deliveries, receipts,
+  purchase requests/orders, borrowings, contracts, customers, leads,
+  suppliers) and to the dialog triggers on asset/PR/PO/receipt/delivery
+  detail.
+- **Crumbs/locales.** Removed breadcrumb entries for the deleted `/new`
+  routes and the now-dead `nav:breadcrumb.*New` keys in `en` + `id`.
+  `routeTree.gen.ts` regenerated by `bunx vite build`.
+
+**Checks.**
+- `cd apps/web-admin && bunx tsc -p tsconfig.app.json --noEmit`: clean.
+- `cd apps/web-admin && bunx vite build`: clean (route tree regenerated).
+- `cd apps/web-admin && bun run test`: 318 pass / 0 fail.
+- `cd apps/web-admin && bun run lint`: 0 errors (pre-existing warnings only).
+- `cd packages/locales && bun test`: 114 pass / 0 fail.
+- `docs/database/` reviewed: no table/column/index/constraint change.
+
+**Still open in the section (documented, not silently skipped):** the full
+raw-table sweep (24+ files still render `TableHead` directly), the 34
+`lib/*-api.ts` helpers still returning `{ rows, pagination }` instead of
+`TPaginationResult<T>`, the per-page skeleton sweep (~50 components), the
+remaining filter unification, and icons on every secondary create/add button.
+UAT: `docs/adjustment/5-pengerjaan/uat/ERP-0267.md` pending browser run.
+
 ## 2026-12-04 - B-37 print pages: receipt, sales order, goods receipt, returns (ERP-0266)
 
 Branch `feat/erp-0266-b37-cetak-dokumen` from `main` (`c88d60e6`). Dafrin's

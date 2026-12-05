@@ -139,11 +139,10 @@ export function ItemKindList({
 		placeholderData: (previous) => previous,
 	});
 
-	const rows = data?.rows ?? [];
-	const pagination = data?.pagination;
+	const rows = data?.data ?? [];
+	const pagination = data?.meta;
 	// A filter or a shrinking result set must not leave the list on a page that
 	// no longer exists.
-	const effectivePage = Math.min(page, pagination?.totalPages ?? page);
 	useClampPage(page, pagination?.totalPages, onPageChange);
 
 	/** Mutation shared by "Archive" (inactive) and "Activate". */
@@ -389,8 +388,7 @@ export function ItemKindList({
 			)}
 
 			<PaginationControls
-				page={effectivePage}
-				totalPages={pagination?.totalPages ?? 1}
+				meta={pagination}
 				onPageChange={onPageChange}
 			/>
 

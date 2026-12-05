@@ -104,7 +104,16 @@ async function request<T>(path: string, init?: RequestInit): Promise<TApiRespons
 const send = async <T>(path: string, method: string, body?: unknown): Promise<T> =>
 	(await request<T>(path, { method, body: body === undefined ? undefined : JSON.stringify(body) })).data as T;
 
-export function ticketsQueryOptions(params: { page?: number; limit?: number; search?: string; status?: TTicketStatus; customerId?: string }) {
+export function ticketsQueryOptions(params: {
+	page?: number;
+	limit?: number;
+	search?: string;
+	status?: TTicketStatus;
+	customerId?: string;
+	/** BE-1 server sort (whitelisted by the backend). */
+	sort?: 'code' | 'status' | 'priority' | 'reportedAt' | 'createdAt';
+	order?: 'asc' | 'desc';
+}) {
 	return queryOptions({
 		queryKey: ['tickets', 'list', params] as const,
 		queryFn: async () => {
@@ -113,7 +122,7 @@ export function ticketsQueryOptions(params: { page?: number; limit?: number; sea
 				if (value !== undefined && value !== '') search.set(key, String(value));
 			}
 			const envelope = (await request<TServiceTicket[]>(`/tickets${search.size ? `?${search}` : ''}`)) as TApiPaginatedResponse<TServiceTicket>;
-			return { rows: envelope.data, pagination: envelope.pagination };
+			return { meta: envelope.pagination, data: envelope.data };
 		},
 	});
 }

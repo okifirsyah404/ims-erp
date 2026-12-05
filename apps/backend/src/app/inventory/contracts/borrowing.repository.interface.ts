@@ -34,6 +34,10 @@ export type TBorrowingRequestPaginationRequest = {
 	borrowerType?: 'user' | 'customer' | 'guest';
 	/** Matches the code or a guest's name. */
 	search?: string;
+	/** Whitelisted sort column; defaults to `createdAt`. */
+	sort?: 'code' | 'status' | 'purpose' | 'borrowerType' | 'dueAt' | 'requestedAt' | 'createdAt';
+	/** Sort direction; defaults to `desc`. */
+	order?: 'asc' | 'desc';
 };
 
 /** Pagination and filters of the borrowing (issue document) list. */
@@ -43,6 +47,10 @@ export type TBorrowingPaginationRequest = {
 	organizationId: string;
 	status?: BorrowingStatus;
 	search?: string;
+	/** Whitelisted sort column; defaults to `createdAt`. */
+	sort?: 'code' | 'status' | 'issuedAt' | 'dueAt' | 'closedAt' | 'createdAt';
+	/** Sort direction; defaults to `desc`. */
+	order?: 'asc' | 'desc';
 };
 
 /** Pagination and filters of the borrowable unit list (M06-1). */

@@ -13,7 +13,8 @@ import {
 	CardTitle,
 } from '@ims-erp/ui/components/card';
 import type { CellData, ColumnDef } from '@tanstack/react-table';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
+import { Plus } from 'lucide-react';
 import {
 	borrowingDocumentsQueryOptions,
 	borrowingRequestsQueryOptions,
@@ -27,6 +28,7 @@ import { DataTable } from '@/components/data-table/data-table';
 import type { DataTableFeatures } from '@/components/data-table/data-table-features';
 import { RowActions } from '@/components/data-table/row-actions';
 import { Ban, Check, CircleCheck, PackageCheck, X } from 'lucide-react';
+import { BorrowingCreateDialog } from '@/components/assets/borrowing-form';
 import { EmptyState, ErrorState } from '@/components/empty-state';
 import { SectionSkeleton } from '@/components/page-skeleton';
 import { ItemThumb } from '@/components/item-thumb';
@@ -101,6 +103,7 @@ export function BorrowingList({
 }) {
 	const { t } = useTranslation(['assets', 'common']);
 	const queryClient = useQueryClient();
+	const [createOpen, setCreateOpen] = useState(false);
 	const requests = useQuery({
 		...borrowingRequestsQueryOptions({ page, limit: PAGE_SIZE }),
 		enabled: tab === 'requests',
@@ -154,16 +157,16 @@ export function BorrowingList({
 
 	// A shrinking result set must not leave the list on a page that no longer
 	// exists.
-	const pagination = active.data?.pagination;
+	const pagination = active.data?.meta;
 	useClampPage(page, pagination?.totalPages, onPageChange);
-	const effectivePage = Math.min(page, pagination?.totalPages ?? page);
 
 	const header = (
 		<CardHeader>
 			<CardTitle>{t('assets:borrowings.title')}</CardTitle>
 			<CardDescription>{t('assets:borrowings.description')}</CardDescription>
 			<CardAction>
-				<Button size='sm' render={<Link to='/assets/borrowings/new' />}>
+				<Button size='sm' onClick={() => setCreateOpen(true)}>
+					<Plus data-icon='inline-start' />
 					{t('assets:borrowings.new')}
 				</Button>
 			</CardAction>
@@ -212,6 +215,7 @@ export function BorrowingList({
 	}
 
 	return (
+		<>
 		<Card>
 			{header}
 			<CardContent className='space-y-4'>
@@ -219,7 +223,7 @@ export function BorrowingList({
 
 				{tab === 'requests' ? (
 					<RequestTable
-						rows={requests.data?.rows ?? []}
+						rows={requests.data?.data ?? []}
 						pendingId={
 							transition.isPending ? transition.variables?.id : undefined
 						}
@@ -227,19 +231,20 @@ export function BorrowingList({
 					/>
 				) : (
 					<IssuedTable
-						rows={issued.data?.rows ?? []}
+						rows={issued.data?.data ?? []}
 						pendingId={close.isPending ? close.variables : undefined}
 						onClose={(id) => close.mutate(id)}
 					/>
 				)}
 
 				<PaginationControls
-					page={effectivePage}
-					totalPages={pagination?.totalPages ?? 1}
+					meta={pagination}
 					onPageChange={onPageChange}
 				/>
 			</CardContent>
 		</Card>
+		<BorrowingCreateDialog open={createOpen} onOpenChange={setCreateOpen} />
+	</>
 	);
 }
 
@@ -316,7 +321,7 @@ function RequestTable({
 			},
 			{
 				id: 'actions',
-				header: () => <span className='sr-only'>{t('assets:borrowings.actions')}</span>,
+				header: t('common:action.actions'),
 				meta: { align: 'right' },
 				cell: ({ row }) => {
 					const id = row.original.id;
@@ -440,7 +445,7 @@ function IssuedTable({
 			},
 			{
 				id: 'actions',
-				header: () => <span className='sr-only'>{t('assets:borrowings.actions')}</span>,
+				header: t('common:action.actions'),
 				meta: { align: 'right' },
 				cell: ({ row }) => (
 					<RowActions

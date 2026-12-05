@@ -3,7 +3,7 @@ import { createFileRoute, Link } from '@tanstack/react-router';
 import type { CellData, ColumnDef } from '@tanstack/react-table';
 import { useDeferredValue, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Search } from 'lucide-react';
+import { Plus, Search } from 'lucide-react';
 
 import { Badge } from '@ims-erp/ui/components/badge';
 import { Button } from '@ims-erp/ui/components/button';
@@ -27,8 +27,13 @@ import {
 	type TSalesReturnStatus,
 } from '@/lib/sales-return-api';
 import { usePermission } from '@/lib/use-permission';
+import { SalesReturnCreateDialog } from '@/components/sales/sales-return-form';
+import { ServerSortHeader, type TServerSort } from '@/components/data-table/server-sort-header';
 
 const PAGE_SIZE = 20;
+
+/** Server-side sort keys the sales-return list whitelists (BE-1). */
+type TSalesReturnSort = 'code' | 'status' | 'returnDate' | 'createdAt';
 
 /** `/sales/returns` — goods sent back to suppliers (ERP-0065). */
 export const Route = createFileRoute('/_authed/sales/returns/')({
@@ -39,19 +44,35 @@ function SalesReturnListPage() {
 	const { t, i18n } = useTranslation(['sales', 'common']);
 	const canCreate = usePermission('sales_return.create');
 	const canSeeCost = usePermission('product.read_cost');
+	const [createOpen, setCreateOpen] = useState(false);
 	const [page, setPage] = useState(1);
+	const [sort, setSort] = useState<TServerSort<TSalesReturnSort>>({ key: 'createdAt', order: 'desc' });
 	const [search, setSearch] = useState('');
 	const [status, setStatus] = useState<TSalesReturnStatus | ''>('');
 	const deferredSearch = useDeferredValue(search.trim());
+	const onSort = (next: TServerSort<TSalesReturnSort>) => {
+		setSort(next);
+		setPage(1);
+	};
+	const sortHeader = (title: string, key: TSalesReturnSort) => () => (
+		<ServerSortHeader title={title} sortKey={key} sort={sort} onSortChange={onSort} />
+	);
 	const { data, isPending, isError, error } = useQuery(
-		salesReturnsQueryOptions({ page, limit: PAGE_SIZE, search: deferredSearch || undefined, status: status || undefined }),
+		salesReturnsQueryOptions({
+			page,
+			limit: PAGE_SIZE,
+			search: deferredSearch || undefined,
+			status: status || undefined,
+			sort: sort.key,
+			order: sort.order,
+		}),
 	);
 
 	const columns = useMemo<ColumnDef<DataTableFeatures, TSalesReturn, CellData>[]>(() => {
 		const base: ColumnDef<DataTableFeatures, TSalesReturn, CellData>[] = [
 			{
 				id: 'code',
-				header: t('sales:return.code'),
+				header: sortHeader(t('sales:return.code'), 'code'),
 				cell: ({ row }) => (
 					<>
 						<Link
@@ -69,13 +90,13 @@ function SalesReturnListPage() {
 			{ accessorKey: 'customerName', header: t('sales:return.customer') },
 			{
 				id: 'returnDate',
-				header: t('sales:return.date'),
+				header: sortHeader(t('sales:return.date'), 'returnDate'),
 				meta: { cellClassName: 'text-muted-foreground' },
 				cell: ({ row }) => formatBusinessDate(row.original.returnDate, i18n.language),
 			},
 			{
 				id: 'status',
-				header: t('sales:return.status'),
+				header: sortHeader(t('sales:return.status'), 'status'),
 				cell: ({ row }) => (
 					<Badge variant={SALES_RETURN_STATUS_VARIANT[row.original.status]}>
 						{t(`sales:returnStatus.${row.original.status}`)}
@@ -93,7 +114,7 @@ function SalesReturnListPage() {
 				cell: ({ row }) => formatIdr(row.original.totalAmount),
 			},
 		];
-	}, [t, i18n.language, canSeeCost]);
+	}, [t, i18n.language, canSeeCost, sort]);
 
 	return (
 		<div className='flex flex-col gap-6'>
@@ -103,7 +124,8 @@ function SalesReturnListPage() {
 					<p className='text-sm text-muted-foreground'>{t('sales:returns.description')}</p>
 				</div>
 				{canCreate && (
-					<Button render={<Link to='/sales/returns/new' />} nativeButton={false}>
+					<Button onClick={() => setCreateOpen(true)}>
+						<Plus data-icon='inline-start' />
 						{t('sales:returns.new')}
 					</Button>
 				)}
@@ -147,22 +169,23 @@ function SalesReturnListPage() {
 			<DataTableCard>
 				{isError ? (
 					<ErrorState error={error} />
-				) : !isPending && data.rows.length === 0 ? (
+				) : !isPending && data.data.length === 0 ? (
 					<EmptyState title={t('sales:returns.empty')} />
 				) : (
 					<>
 						<DataTable
 							columns={columns}
-							data={data?.rows ?? []}
+							data={data?.data ?? []}
 							getRowId={(row) => row.id}
 							loading={isPending}
 						/>
-						{data && data.pagination.totalPages > 1 && (
-							<PaginationControls page={data.pagination.page} totalPages={data.pagination.totalPages} onPageChange={setPage} />
+						{data && data.meta.totalPages > 1 && (
+							<PaginationControls meta={data.meta} onPageChange={setPage} />
 						)}
 					</>
 				)}
 			</DataTableCard>
+			<SalesReturnCreateDialog open={createOpen} onOpenChange={setCreateOpen} />
 		</div>
 	);
 }

@@ -97,8 +97,8 @@ function DocumentsPage() {
 		return <div className='text-sm text-muted-foreground'>{t('documents:noPermission')}</div>;
 	}
 
-	const rows = data?.rows ?? [];
-	const pagination = data?.pagination;
+	const rows = data?.data ?? [];
+	const pagination = data?.meta;
 
 	return (
 		<div className='flex flex-col gap-6'>
@@ -191,8 +191,7 @@ function DocumentsPage() {
 					)}
 					{pagination && (
 						<PaginationControls
-							page={pagination.page}
-							totalPages={pagination.totalPages}
+							meta={pagination}
 							onPageChange={(page) => void navigate({ search: (prev) => ({ ...prev, page }) })}
 						/>
 					)}

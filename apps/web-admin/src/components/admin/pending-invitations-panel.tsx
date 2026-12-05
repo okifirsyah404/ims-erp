@@ -36,7 +36,7 @@ export type TInvitationSource = {
 	/** Query for the pending rows (list only `status: 'pending'`). */
 	queryOptions: {
 		queryKey: readonly unknown[];
-		queryFn: () => Promise<{ rows: TInvitation[] }>;
+		queryFn: () => Promise<{ data: TInvitation[] }>;
 		staleTime?: number;
 	};
 	resend: (invitationId: string) => Promise<void>;
@@ -103,7 +103,7 @@ export function PendingInvitationsPanel({
 		onError: (error: Error) => toast.error(error.message),
 	});
 
-	const rows = data?.rows ?? [];
+	const rows = data?.data ?? [];
 	const busy = resend.isPending || cancel.isPending || remove.isPending;
 
 	// `Date.now()` is impure during render (React Compiler rejects it), so
@@ -199,7 +199,7 @@ export function PendingInvitationsPanel({
 			},
 			{
 				id: 'actions',
-				header: () => <span className='sr-only'>{t('invitations.actions')}</span>,
+				header: t('invitations.actions'),
 				meta: { align: 'right' },
 				cell: ({ row }) => (
 					<RowActions

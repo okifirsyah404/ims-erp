@@ -41,9 +41,9 @@ describe('BillsTable', () => {
 		const client = new QueryClient({
 			defaultOptions: { queries: { retry: false } },
 		});
-		client.setQueryData(billsQueryOptions({ page: 1, limit: 20 }).queryKey, {
-			rows: [],
-			pagination: { page: 1, limit: 20, total: 0, totalPages: 0 },
+		client.setQueryData(billsQueryOptions({ page: 1, limit: 20, sort: 'createdAt', order: 'desc' }).queryKey, {
+			meta: { page: 1, limit: 20, total: 0, totalPages: 0 },
+			data: [],
 		});
 
 		const html = renderToString(
@@ -79,9 +79,9 @@ describe('BillsTable', () => {
 			notes: null,
 			expenseAccountId: null,
 		};
-		client.setQueryData(billsQueryOptions({ page: 1, limit: 20 }).queryKey, {
-			rows: [bill],
-			pagination: { page: 1, limit: 20, total: 1, totalPages: 1 },
+		client.setQueryData(billsQueryOptions({ page: 1, limit: 20, sort: 'createdAt', order: 'desc' }).queryKey, {
+			meta: { page: 1, limit: 20, total: 1, totalPages: 1 },
+			data: [bill],
 		});
 
 		const html = renderToString(

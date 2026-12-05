@@ -79,7 +79,7 @@ export function ReconciliationPage() {
 	});
 	const items: TBankReconciliationItem[] | undefined = detail?.items;
 
-	const reconciliation = page?.rows.find((row) => row.id === selectedId) ?? null;
+	const reconciliation = page?.data.find((row) => row.id === selectedId) ?? null;
 
 	const columns = useMemo<ColumnDef<DataTableFeatures, TBankReconciliation, CellData>[]>(
 		() => [
@@ -126,7 +126,7 @@ export function ReconciliationPage() {
 			},
 			{
 				id: 'items',
-				header: () => <span className='sr-only'>{t('finance:reconciliation.items')}</span>,
+				header: t('finance:reconciliation.items'),
 				meta: { align: 'right' },
 				cell: ({ row }) => (
 					<Button
@@ -244,12 +244,12 @@ export function ReconciliationPage() {
 			>
 				{isError ? (
 					<ErrorState error={error} />
-				) : !isPending && (page?.rows.length ?? 0) === 0 ? (
+				) : !isPending && (page?.data.length ?? 0) === 0 ? (
 					<EmptyState icon={Landmark} title={t('finance:reconciliation.empty')} />
 				) : (
 					<DataTable
 						columns={columns}
-						data={page?.rows ?? []}
+						data={page?.data ?? []}
 						loading={isPending}
 						getRowId={(row) => row.id}
 						rowClassName={(row) =>
@@ -350,7 +350,7 @@ export function ReconciliationPage() {
 													<SelectItem value='none'>
 														{t('finance:reconciliation.match')}
 													</SelectItem>
-													{movements?.rows.map((movement) => (
+													{movements?.data.map((movement) => (
 														<SelectItem key={movement.id} value={movement.id}>
 															{movement.transactionDate}{' '}
 															{movement.direction === 'in' ? '+' : '−'}

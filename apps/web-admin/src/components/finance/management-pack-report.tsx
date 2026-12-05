@@ -9,6 +9,7 @@ import { Input } from '@ims-erp/ui/components/input';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@ims-erp/ui/components/table';
 import { toast } from '@/components/toast';
 import { downloadFile } from '@/lib/download';
+import { SectionSkeleton } from '@/components/page-skeleton';
 import { managementPackQueryOptions } from '@/lib/finance-api';
 import { formatAmount } from '@/lib/format';
 
@@ -75,7 +76,9 @@ export function ManagementPackReport() {
 				</Button>
 			</div>
 
-			{pack ? (
+			{query.isPending ? (
+				<SectionSkeleton lines={8} />
+			) : pack ? (
 				<div className='space-y-6'>
 					<div>
 						<h2 className='text-lg font-semibold'>{t('finance:pack.title', { period: month })}</h2>

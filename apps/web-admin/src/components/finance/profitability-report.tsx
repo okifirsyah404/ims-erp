@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ims-erp/ui/components/select';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@ims-erp/ui/components/table';
+import { SectionSkeleton } from '@/components/page-skeleton';
 import { PROFITABILITY_DIMENSIONS, profitabilityQueryOptions, type TProfitabilityDimension } from '@/lib/finance-api';
 import { formatAmount } from '@/lib/format';
 
@@ -30,7 +31,9 @@ export function ProfitabilityReport({ startDate, endDate }: { startDate: string;
 					))}
 				</SelectContent>
 			</Select>
-			{report.data ? (
+			{report.isPending ? (
+				<SectionSkeleton lines={6} />
+			) : report.data ? (
 				<Table>
 					<TableHeader>
 						<TableRow>

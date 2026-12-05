@@ -222,10 +222,10 @@ describe('visibility', () => {
 	test('salespeople see the orders of their own SPHs; managers and billing staff see all', async () => {
 		quotations.set(Q, quotation('approved'));
 		const order = await create(sales);
-		expect((await service.list(sales2, { page: 1, limit: 20 })).data).toHaveLength(0);
+		expect((await service.list(sales2, { page: 1, limit: 20, sort: 'createdAt', order: 'desc' })).data).toHaveLength(0);
 		await expect(service.get(sales2, order.id)).rejects.toBeInstanceOf(SalesOrderNotFoundError);
 		expect((await service.get(finance, order.id)).salesPerson?.name).toBe('User sales-1');
-		expect((await service.list(manager, { page: 1, limit: 20 })).data).toHaveLength(1);
+		expect((await service.list(manager, { page: 1, limit: 20, sort: 'createdAt', order: 'desc' })).data).toHaveLength(1);
 	});
 });
 

@@ -117,12 +117,18 @@ export const lastPurchasePricesQuerySchema = z.object({
 		.describe('Comma-separated item ids, 1 to 100 (duplicates are ignored)'),
 });
 
+/** Server-side sort of the list endpoint (whitelisted columns, id tie-breaker). */
+const purchaseOrderSortSchema = z.enum(['code', 'status', 'orderDate', 'expectedDeliveryDate', 'createdAt']).default('createdAt');
+const purchaseOrderOrderSchema = z.enum(['asc', 'desc']).default('desc');
+
 export const purchaseOrderListQuerySchema = z.object({
 	page: z.coerce.number().int().min(1).default(1).describe('Page number, from 1'),
 	limit: z.coerce.number().int().min(1).max(100).default(20).describe('Rows per page, 1 to 100'),
 	search: z.string().trim().max(100).optional().describe('Matches PO number, subject, supplier quote reference or supplier name'),
 	status: z.enum(PURCHASE_ORDER_STATUSES).optional().describe('Only orders in this status'),
 	supplierCompanyId: z.uuid().optional().describe('Only orders of this supplier company'),
+	sort: purchaseOrderSortSchema.describe('Sort column'),
+	order: purchaseOrderOrderSchema.describe('Sort direction'),
 });
 
 export type TPurchaseOrderBody = z.output<typeof purchaseOrderBodySchema>;

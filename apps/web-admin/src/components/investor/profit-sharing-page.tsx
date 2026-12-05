@@ -106,7 +106,7 @@ export function ProfitSharingPage() {
 	);
 
 	if (!canRead) return <EmptyState icon={PieChart} title={t('finance:investor.periods.title')} bordered />;
-	const rows = data?.rows ?? [];
+	const rows = data?.data ?? [];
 
 	return (
 		<div className='space-y-4'>
@@ -136,7 +136,7 @@ export function ProfitSharingPage() {
 				) : (
 					<DataTable columns={columns} data={rows} loading={isPending} getRowId={(row) => row.id} />
 				)}
-				<PaginationControls page={page} totalPages={data?.pagination.totalPages ?? 1} onPageChange={setPage} />
+				<PaginationControls meta={data?.meta} onPageChange={setPage} />
 			</DataTableCard>
 			{calculating ? (
 				<CalculateDialog

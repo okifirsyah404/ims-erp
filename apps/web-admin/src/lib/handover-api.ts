@@ -86,7 +86,7 @@ export function allBastsQueryOptions(params: { page?: number; search?: string })
 			if (params.page) search.set('page', String(params.page));
 			if (params.search) search.set('search', params.search);
 			const envelope = (await request<TBastRow[]>(`/projects/basts${search.size ? `?${search}` : ''}`)) as TApiPaginatedResponse<TBastRow>;
-			return { rows: envelope.data, pagination: envelope.pagination };
+			return { meta: envelope.pagination, data: envelope.data };
 		},
 	});
 }
@@ -138,15 +138,23 @@ export const saveWarranty = (projectId: string, input: TWarrantyInput) => send<T
 /** A certificate as listed across projects (`GET /warranties`). */
 export type TWarrantyRow = TWarranty & { projectCode: string; customerName: string; issueDate: string; months: number };
 
-export function warrantiesQueryOptions(params: { page?: number; search?: string }) {
+export function warrantiesQueryOptions(params: {
+	page?: number;
+	search?: string;
+	/** BE-1 server sort (whitelisted by the backend). */
+	sort?: 'code' | 'issueDate' | 'startDate' | 'endDate' | 'createdAt';
+	order?: 'asc' | 'desc';
+}) {
 	return queryOptions({
 		queryKey: ['warranties', 'list', params] as const,
 		queryFn: async () => {
 			const search = new URLSearchParams();
 			if (params.page) search.set('page', String(params.page));
 			if (params.search) search.set('search', params.search);
+			if (params.sort) search.set('sort', params.sort);
+			if (params.order) search.set('order', params.order);
 			const envelope = (await request<TWarrantyRow[]>(`/warranties${search.size ? `?${search}` : ''}`)) as TApiPaginatedResponse<TWarrantyRow>;
-			return { rows: envelope.data, pagination: envelope.pagination };
+			return { meta: envelope.pagination, data: envelope.data };
 		},
 	});
 }

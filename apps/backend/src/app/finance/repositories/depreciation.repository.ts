@@ -10,6 +10,7 @@ import { and, count, desc, eq, isNull, asc } from 'drizzle-orm';
 import type { BunSQLDatabase } from 'drizzle-orm/bun-sql/postgres';
 import { inject, injectable } from 'tsyringe';
 import { paginationResult } from '@utils/pagination.util';
+import { orderByColumns } from '@utils/sort-order.util';
 import type {
 	IDepreciationRepository,
 	TDepreciationPaginationRequest,
@@ -72,7 +73,20 @@ export class DepreciationRepository implements IDepreciationRepository {
 				.select()
 				.from(assetDepreciations)
 				.where(where)
-				.orderBy(desc(assetDepreciations.periodYear), desc(assetDepreciations.periodMonth))
+				.orderBy(
+					...orderByColumns(
+						{
+							periodYear: assetDepreciations.periodYear,
+							periodMonth: assetDepreciations.periodMonth,
+							depreciationAmount: assetDepreciations.depreciationAmount,
+							closingBookValue: assetDepreciations.closingBookValue,
+							createdAt: assetDepreciations.createdAt,
+						},
+						assetDepreciations.id,
+						request.sort ?? 'createdAt',
+						request.order ?? 'desc',
+					),
+				)
 				.limit(limit)
 				.offset((page - 1) * limit),
 			this.database.select({ value: count() }).from(assetDepreciations).where(where),

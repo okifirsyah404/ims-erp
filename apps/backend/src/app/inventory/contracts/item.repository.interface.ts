@@ -21,6 +21,10 @@ export type TItemPaginationRequest = {
 	organizationId: string;
 	/** Include archived (soft-deleted) rows. */
 	includeArchived?: boolean;
+	/** Whitelisted sort column; defaults to `createdAt`. */
+	sort?: 'code' | 'name' | 'itemKind' | 'status' | 'acquisitionDate' | 'acquisitionCost' | 'bookValue' | 'condition' | 'createdAt';
+	/** Sort direction; defaults to `desc`. */
+	order?: 'asc' | 'desc';
 };
 
 /** Fields a client may set when registering an asset. */

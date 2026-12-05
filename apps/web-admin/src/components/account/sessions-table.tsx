@@ -126,7 +126,7 @@ export function SessionsTable({ id }: { id?: string }) {
 			},
 			{
 				id: 'actions',
-				header: () => <span className='sr-only'>{t('sessions.actions')}</span>,
+				header: () => t('sessions.actions'),
 				meta: { align: 'right' },
 				cell: ({ row }) => (
 					<RowActions

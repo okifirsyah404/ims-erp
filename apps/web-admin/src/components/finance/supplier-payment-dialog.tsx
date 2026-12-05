@@ -80,8 +80,8 @@ export function SupplierPaymentDialog({ onClose }: { onClose: () => void }) {
 			enabled: supplierId !== NONE,
 		})),
 	});
-	const approvedRows = billQueries[0]?.data?.rows;
-	const partialRows = billQueries[1]?.data?.rows;
+	const approvedRows = billQueries[0]?.data?.data;
+	const partialRows = billQueries[1]?.data?.data;
 	const openBills = useMemo<TSupplierBill[]>(
 		() =>
 			[...(approvedRows ?? []), ...(partialRows ?? [])]
@@ -90,7 +90,7 @@ export function SupplierPaymentDialog({ onClose }: { onClose: () => void }) {
 		[approvedRows, partialRows],
 	);
 	const billsLoading = supplierId !== NONE && billQueries.some((query) => query.isPending);
-	const pphTaxes = (taxes.data?.rows ?? []).filter((tax) => tax.taxType === 'pph' && tax.isActive);
+	const pphTaxes = (taxes.data?.data ?? []).filter((tax) => tax.taxType === 'pph' && tax.isActive);
 	const tax = pphTaxes.find((row) => row.id === taxId);
 
 	const lines = openBills
@@ -179,7 +179,7 @@ export function SupplierPaymentDialog({ onClose }: { onClose: () => void }) {
 							</SelectTrigger>
 							<SelectContent>
 								<SelectItem value={NONE}>{t('finance:supplierPayment.pickSupplier')}</SelectItem>
-								{suppliers.data?.rows.map((row) => (
+								{suppliers.data?.data.map((row) => (
 									<SelectItem key={row.id} value={row.id}>
 										{row.code} — {row.name}
 									</SelectItem>

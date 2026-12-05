@@ -141,6 +141,9 @@ export function deliveryNotesQueryOptions(params: {
 	search?: string;
 	orderId?: string;
 	status?: TDeliveryNoteStatus;
+	/** BE-1 server sort (whitelisted by the backend). */
+	sort?: 'code' | 'status' | 'deliveryDate' | 'createdAt';
+	order?: 'asc' | 'desc';
 }) {
 	return queryOptions({
 		queryKey: ['sales', 'delivery-notes', params] as const,
@@ -152,7 +155,7 @@ export function deliveryNotesQueryOptions(params: {
 			const envelope = (await request<TDeliveryNote[]>(
 				`/sales/delivery-notes${search.size ? `?${search}` : ''}`,
 			)) as TApiPaginatedResponse<TDeliveryNote>;
-			return { rows: envelope.data, pagination: envelope.pagination };
+			return { meta: envelope.pagination, data: envelope.data };
 		},
 	});
 }

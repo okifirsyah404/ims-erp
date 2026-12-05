@@ -234,7 +234,7 @@ export async function listProducts(params?: {
 	const envelope = (await request<TProduct[]>(
 		`/products${query ? `?${query}` : ''}`,
 	)) as TApiPaginatedResponse<TProduct>;
-	return { rows: envelope.data, pagination: envelope.pagination };
+	return { meta: envelope.pagination, data: envelope.data };
 }
 
 /** Fetches one product. */

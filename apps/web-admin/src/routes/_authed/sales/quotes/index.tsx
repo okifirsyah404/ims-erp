@@ -3,7 +3,7 @@ import { createFileRoute, Link } from '@tanstack/react-router';
 import type { CellData, ColumnDef } from '@tanstack/react-table';
 import { useDeferredValue, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Search } from 'lucide-react';
+import { Plus, Search } from 'lucide-react';
 
 import { Badge } from '@ims-erp/ui/components/badge';
 import { Button } from '@ims-erp/ui/components/button';
@@ -33,28 +33,49 @@ import {
 	type TQuotationStatus,
 } from '@/lib/quotation-api';
 import { usePermission } from '@/lib/use-permission';
+import { QuotationCreateDialog } from '@/components/sales/quotation-form';
+import { ServerSortHeader, type TServerSort } from '@/components/data-table/server-sort-header';
 
 const PAGE_SIZE = 20;
 
+/** Server-side sort keys the quotations list whitelists (BE-1). */
+type TQuotationSort = 'code' | 'status' | 'quotationDate' | 'createdAt';
+
 /** `/sales/quotes` — quotations (SPH) visible to the caller (ADR-0011 step 3c). */
 export const Route = createFileRoute('/_authed/sales/quotes/')({
+	validateSearch: (search: Record<string, unknown>): { create?: boolean } =>
+		search.create === true || search.create === '1' || search.create === 1
+			? { create: true }
+			: {},
 	component: QuotationListPage,
 });
 
 function QuotationListPage() {
 	const { t, i18n } = useTranslation(['sales', 'common']);
 	const canCreate = usePermission('quotation.create');
+	const { create } = Route.useSearch();
+	const [createOpen, setCreateOpen] = useState(Boolean(create));
 	const [page, setPage] = useState(1);
+	const [sort, setSort] = useState<TServerSort<TQuotationSort>>({ key: 'createdAt', order: 'desc' });
 	const [search, setSearch] = useState('');
 	const [status, setStatus] = useState<TQuotationStatus | ''>('');
 	const deferredSearch = useDeferredValue(search.trim());
 	const filtered = deferredSearch !== '' || status !== '';
+	const onSort = (next: TServerSort<TQuotationSort>) => {
+		setSort(next);
+		setPage(1);
+	};
+	const sortHeader = (title: string, key: TQuotationSort) => () => (
+		<ServerSortHeader title={title} sortKey={key} sort={sort} onSortChange={onSort} />
+	);
 	const { data, isPending, isError, error } = useQuery(
 		quotationsQueryOptions({
 			page,
 			limit: PAGE_SIZE,
 			search: deferredSearch || undefined,
 			status: status || undefined,
+			sort: sort.key,
+			order: sort.order,
 		}),
 	);
 
@@ -62,7 +83,7 @@ function QuotationListPage() {
 		() => [
 			{
 				id: 'code',
-				header: t('sales:quotation.code'),
+				header: sortHeader(t('sales:quotation.code'), 'code'),
 				cell: ({ row }) => (
 					<>
 						<Link
@@ -83,13 +104,13 @@ function QuotationListPage() {
 			},
 			{
 				id: 'quotationDate',
-				header: t('sales:quotation.date'),
+				header: sortHeader(t('sales:quotation.date'), 'quotationDate'),
 				meta: { cellClassName: 'text-muted-foreground' },
 				cell: ({ row }) => formatBusinessDate(row.original.quotationDate, i18n.language),
 			},
 			{
 				id: 'status',
-				header: t('sales:quotation.status'),
+				header: sortHeader(t('sales:quotation.status'), 'status'),
 				cell: ({ row }) => (
 					<div className='flex flex-wrap gap-1'>
 						<Badge variant={QUOTATION_STATUS_VARIANT[row.original.status]}>
@@ -106,7 +127,7 @@ function QuotationListPage() {
 				cell: ({ row }) => formatIdr(row.original.grandTotal),
 			},
 		],
-		[t, i18n.language],
+		[t, i18n.language, sort],
 	);
 
 	return (
@@ -117,7 +138,8 @@ function QuotationListPage() {
 					<p className='text-sm text-muted-foreground'>{t('sales:quotations.description')}</p>
 				</div>
 				{canCreate && (
-					<Button render={<Link to='/sales/quotes/new' />} nativeButton={false}>
+					<Button onClick={() => setCreateOpen(true)}>
+						<Plus data-icon='inline-start' />
 						{t('sales:quotations.new')}
 					</Button>
 				)}
@@ -163,7 +185,7 @@ function QuotationListPage() {
 			<DataTableCard>
 				{isError ? (
 					<ErrorState error={error} />
-				) : !isPending && data.rows.length === 0 ? (
+				) : !isPending && data.data.length === 0 ? (
 					<EmptyState
 						title={filtered ? t('sales:quotations.noResults') : t('sales:quotations.empty')}
 					/>
@@ -171,20 +193,20 @@ function QuotationListPage() {
 					<>
 						<DataTable
 							columns={columns}
-							data={data?.rows ?? []}
+							data={data?.data ?? []}
 							getRowId={(row) => row.id}
 							loading={isPending}
 						/>
-						{data && data.pagination.totalPages > 1 && (
+						{data && data.meta.totalPages > 1 && (
 							<PaginationControls
-								page={data.pagination.page}
-								totalPages={data.pagination.totalPages}
+								meta={data.meta}
 								onPageChange={setPage}
 							/>
 						)}
 					</>
 				)}
 			</DataTableCard>
+			<QuotationCreateDialog open={createOpen} onOpenChange={setCreateOpen} />
 		</div>
 	);
 }

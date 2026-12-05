@@ -230,6 +230,9 @@ export const quotations = saleSchema.table(
 		index('quotations_ticket_id_idx').on(table.ticketId),
 		index('quotations_status_idx').on(table.status),
 		index('quotations_created_by_idx').on(table.createdBy),
+		// BE-1: default list sort, plus the document date a user sorts by.
+		index('quotations_created_at_idx').on(table.createdAt),
+		index('quotations_quotation_date_idx').on(table.quotationDate),
 		check(
 			'quotations_status_check',
 			sql`status IN ('draft', 'submitted', 'approved', 'rejected', 'sent', 'superseded', 'won', 'lost')`,
@@ -376,6 +379,9 @@ export const orders = saleSchema.table(
 		index('orders_company_id_idx').on(table.companyId),
 		index('orders_status_idx').on(table.status),
 		index('orders_sales_person_idx').on(table.salesPersonUserId),
+		// BE-1: default list sort, plus the document date a user sorts by.
+		index('orders_created_at_idx').on(table.createdAt),
+		index('orders_order_date_idx').on(table.orderDate),
 		check(
 			'orders_status_check',
 			sql`status IN ('confirmed', 'in_progress', 'delivered', 'completed', 'cancelled')`,
@@ -511,6 +517,9 @@ export const deliveryNotes = saleSchema.table(
 			.where(sql`deleted_at IS NULL`),
 		index('delivery_notes_order_id_idx').on(table.orderId),
 		index('delivery_notes_status_idx').on(table.status),
+		// BE-1: default list sort, plus the document date a user sorts by.
+		index('delivery_notes_created_at_idx').on(table.createdAt),
+		index('delivery_notes_delivery_date_idx').on(table.deliveryDate),
 		check(
 			'delivery_notes_status_check',
 			sql`status IN ('prepared', 'shipped', 'delivered', 'cancelled')`,
@@ -607,6 +616,9 @@ export const returns = saleSchema.table(
 		index('returns_delivery_note_id_idx').on(table.deliveryNoteId),
 		index('returns_order_id_idx').on(table.orderId),
 		index('returns_status_idx').on(table.status),
+		// BE-1: default list sort, plus the document date a user sorts by.
+		index('returns_created_at_idx').on(table.createdAt),
+		index('returns_return_date_idx').on(table.returnDate),
 		check(
 			'returns_status_check',
 			sql`status IN ('draft', 'submitted', 'approved', 'received', 'cancelled')`,
@@ -738,6 +750,9 @@ export const invoices = saleSchema.table(
 		index('invoices_ticket_id_idx').on(table.ticketId),
 		index('invoices_status_idx').on(table.status),
 		index('invoices_due_date_idx').on(table.dueDate),
+		// BE-1: default list sort, plus the document date a user sorts by.
+		index('invoices_created_at_idx').on(table.createdAt),
+		index('invoices_issue_date_idx').on(table.issueDate),
 		index('invoices_term_kind_idx').on(table.termKind),
 		check(
 			'invoices_type_check',

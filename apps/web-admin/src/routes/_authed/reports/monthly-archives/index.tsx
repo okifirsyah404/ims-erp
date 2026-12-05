@@ -82,8 +82,8 @@ function MonthlyArchivesPage() {
 		);
 	}
 
-	const rows = data?.rows ?? [];
-	const pagination = data?.pagination;
+	const rows = data?.data ?? [];
+	const pagination = data?.meta;
 
 	return (
 		<div className='space-y-4'>

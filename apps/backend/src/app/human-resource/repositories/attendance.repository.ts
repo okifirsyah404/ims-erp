@@ -5,6 +5,7 @@ import { and, asc, count, desc, eq, gte, isNull, lte, sql } from 'drizzle-orm';
 import type { BunSQLDatabase } from 'drizzle-orm/bun-sql/postgres';
 import { inject, injectable } from 'tsyringe';
 import { paginationResult } from '@utils/pagination.util';
+import { orderByColumns } from '@utils/sort-order.util';
 import type { TAttendanceListQuery, THrScope } from '../contracts/hr-records.contract';
 import type { IAttendanceRepository, TAttendanceUpsert } from '../contracts/hr-records.repository.interface';
 import { visibleEmployees } from './people.repository';
@@ -69,7 +70,7 @@ export class AttendanceRepository implements IAttendanceRepository {
 		return removed.length;
 	}
 
-	async paginate({ page, limit, employeeId, from, to, status }: TAttendanceListQuery, scope: THrScope) {
+	async paginate({ page, limit, employeeId, from, to, status, sort, order }: TAttendanceListQuery, scope: THrScope) {
 		const where = and(
 			isNull(attendances.deletedAt),
 			visibleEmployees(attendances.employeeId, scope),
@@ -83,7 +84,19 @@ export class AttendanceRepository implements IAttendanceRepository {
 			.select()
 			.from(attendances)
 			.where(where)
-			.orderBy(desc(attendances.attendanceDate), desc(attendances.createdAt))
+			.orderBy(
+				...orderByColumns(
+					{
+						attendanceDate: attendances.attendanceDate,
+						status: attendances.status,
+						checkInAt: attendances.checkInAt,
+						createdAt: attendances.createdAt,
+					},
+					attendances.id,
+					sort,
+					order,
+				),
+			)
 			.limit(limit)
 			.offset((page - 1) * limit);
 		return paginationResult({ page, limit }, total, data);

@@ -1,8 +1,12 @@
 import { ExternalLink, MapPin } from 'lucide-react';
+import type { CellData, ColumnDef } from '@tanstack/react-table';
+import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Badge } from '@ims-erp/ui/components/badge';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@ims-erp/ui/components/table';
+import { DataTable } from '@/components/data-table/data-table';
+import type { DataTableFeatures } from '@/components/data-table/data-table-features';
+import { EmptyState } from '@/components/empty-state';
 import { formatBusinessDate } from '@/lib/format';
 import { googleMapsUrl, type TSiteVisit } from '@/lib/project-api';
 
@@ -23,82 +27,111 @@ function jakartaTime(value: string, language: string): string {
  * The map is a Google Maps link for now (Dafrin 2026-12-01); a Leaflet map
  * embedded in the page is a planned follow-up.
  */
-export function SiteVisitList({ visits }: { visits: TSiteVisit[] }) {
+export function SiteVisitList({ visits, loading = false }: { visits: TSiteVisit[]; loading?: boolean }) {
 	const { t, i18n } = useTranslation(['hr', 'projects', 'common']);
+	const columns = useMemo<ColumnDef<DataTableFeatures, TSiteVisit, CellData>[]>(
+		() => [
+			{
+				id: 'when',
+				header: t('hr:siteVisits.when'),
+				meta: { cellClassName: 'whitespace-nowrap' },
+				cell: ({ row }) => (
+					<>
+						<div className='font-medium'>{formatBusinessDate(row.original.businessDate, i18n.language)}</div>
+						<div className='text-muted-foreground text-xs'>
+							{t('hr:siteVisits.inOut', {
+								in: jakartaTime(row.original.checkInAt, i18n.language),
+								out: row.original.checkOutAt ? jakartaTime(row.original.checkOutAt, i18n.language) : t('hr:siteVisits.stillThere'),
+							})}
+						</div>
+					</>
+				),
+			},
+			{
+				id: 'employee',
+				header: t('hr:siteVisits.employee'),
+				cell: ({ row }) => (
+					<>
+						<div className='font-medium'>{row.original.employeeName ?? '—'}</div>
+						{row.original.employeeCode ? <div className='text-muted-foreground text-xs'>{row.original.employeeCode}</div> : null}
+					</>
+				),
+			},
+			{
+				id: 'project',
+				header: t('hr:siteVisits.project'),
+				meta: { cellClassName: 'max-w-xs whitespace-normal' },
+				cell: ({ row }) => (
+					<>
+						<div className='font-medium'>{row.original.projectTitle ?? '—'}</div>
+						{row.original.projectCode ? <div className='font-mono text-muted-foreground text-xs'>{row.original.projectCode}</div> : null}
+					</>
+				),
+			},
+			{
+				id: 'distance',
+				header: () => <span title={t('hr:siteVisits.distanceHint')}>{t('hr:siteVisits.distance')}</span>,
+				meta: { cellClassName: 'whitespace-nowrap' },
+				cell: ({ row }) => (
+					<>
+						<div>{t('hr:siteVisits.meters', { distance: Math.round(row.original.distance), radius: row.original.radius })}</div>
+						<Badge
+							variant={row.original.status === 'verified' ? 'secondary' : 'destructive'}
+							title={t(`hr:siteVisits.statusHint.${row.original.status}`)}
+						>
+							{t(`hr:siteVisits.status.${row.original.status}`)}
+						</Badge>
+						{/* B-48 (BP-2): the meal-allowance zone the employee picked. */}
+						<div className='text-muted-foreground text-xs'>
+							{row.original.mealZone === 'in_town'
+								? t('projects:meal.zoneInTown')
+								: row.original.mealZone === 'out_of_town'
+									? t('projects:meal.zoneOutOfTown')
+									: t('projects:meal.zoneNone')}
+						</div>
+					</>
+				),
+			},
+			{
+				id: 'selfie',
+				header: t('hr:siteVisits.selfie'),
+				cell: ({ row }) => (
+					<a href={row.original.selfieUrl} target='_blank' rel='noreferrer' title={t('hr:siteVisits.selfieOpen')}>
+						<img
+							src={row.original.selfieUrl}
+							alt={t('hr:siteVisits.selfieAlt', { name: row.original.employeeName ?? '' })}
+							className='size-12 rounded-md border object-cover'
+							loading='lazy'
+						/>
+					</a>
+				),
+			},
+			{
+				id: 'map',
+				header: t('hr:siteVisits.map'),
+				cell: ({ row }) => (
+					<a
+						href={googleMapsUrl(row.original.latitude, row.original.longitude)}
+						target='_blank'
+						rel='noreferrer'
+						className='inline-flex items-center gap-1 text-sm underline-offset-4 hover:underline'
+					>
+						<MapPin className='size-3.5' />
+						{t('hr:siteVisits.openMap')}
+						<ExternalLink className='size-3' />
+					</a>
+				),
+			},
+		],
+		[t, i18n.language],
+	);
 	return (
-		<Table>
-			<TableHeader>
-				<TableRow>
-					<TableHead>{t('hr:siteVisits.when')}</TableHead>
-					<TableHead>{t('hr:siteVisits.employee')}</TableHead>
-					<TableHead>{t('hr:siteVisits.project')}</TableHead>
-					<TableHead title={t('hr:siteVisits.distanceHint')}>{t('hr:siteVisits.distance')}</TableHead>
-					<TableHead>{t('hr:siteVisits.selfie')}</TableHead>
-					<TableHead>{t('hr:siteVisits.map')}</TableHead>
-				</TableRow>
-			</TableHeader>
-			<TableBody>
-				{visits.map((visit) => (
-					<TableRow key={visit.id}>
-						<TableCell className='whitespace-nowrap'>
-							<div className='font-medium'>{formatBusinessDate(visit.businessDate, i18n.language)}</div>
-							<div className='text-muted-foreground text-xs'>
-								{t('hr:siteVisits.inOut', {
-									in: jakartaTime(visit.checkInAt, i18n.language),
-									out: visit.checkOutAt ? jakartaTime(visit.checkOutAt, i18n.language) : t('hr:siteVisits.stillThere'),
-								})}
-							</div>
-						</TableCell>
-						<TableCell>
-							<div className='font-medium'>{visit.employeeName ?? '—'}</div>
-							{visit.employeeCode ? <div className='text-muted-foreground text-xs'>{visit.employeeCode}</div> : null}
-						</TableCell>
-						<TableCell className='max-w-xs whitespace-normal'>
-							<div className='font-medium'>{visit.projectTitle ?? '—'}</div>
-							{visit.projectCode ? <div className='font-mono text-muted-foreground text-xs'>{visit.projectCode}</div> : null}
-						</TableCell>
-						<TableCell className='whitespace-nowrap'>
-							<div>{t('hr:siteVisits.meters', { distance: Math.round(visit.distance), radius: visit.radius })}</div>
-							<Badge
-								variant={visit.status === 'verified' ? 'secondary' : 'destructive'}
-								title={t(`hr:siteVisits.statusHint.${visit.status}`)}
-							>
-								{t(`hr:siteVisits.status.${visit.status}`)}
-							</Badge>
-							{/* B-48 (BP-2): the meal-allowance zone the employee picked. */}
-							<div className='text-muted-foreground text-xs'>
-								{visit.mealZone === 'in_town'
-									? t('projects:meal.zoneInTown')
-									: visit.mealZone === 'out_of_town'
-										? t('projects:meal.zoneOutOfTown')
-										: t('projects:meal.zoneNone')}
-							</div>
-						</TableCell>
-						<TableCell>
-							<a href={visit.selfieUrl} target='_blank' rel='noreferrer' title={t('hr:siteVisits.selfieOpen')}>
-								<img
-									src={visit.selfieUrl}
-									alt={t('hr:siteVisits.selfieAlt', { name: visit.employeeName ?? '' })}
-									className='size-12 rounded-md border object-cover'
-									loading='lazy'
-								/>
-							</a>
-						</TableCell>
-						<TableCell>
-							<a
-								href={googleMapsUrl(visit.latitude, visit.longitude)}
-								target='_blank'
-								rel='noreferrer'
-								className='inline-flex items-center gap-1 text-sm underline-offset-4 hover:underline'
-							>
-								<MapPin className='size-3.5' />
-								{t('hr:siteVisits.openMap')}
-								<ExternalLink className='size-3' />
-							</a>
-						</TableCell>
-					</TableRow>
-				))}
-			</TableBody>
-		</Table>
+		<DataTable
+			columns={columns}
+			data={visits}
+			getRowId={(visit) => visit.id}
+			loading={loading}
+			empty={<EmptyState size='sm' title={t('hr:siteVisits.empty')} description={t('hr:siteVisits.emptyHint')} />}
+		/>
 	);
 }

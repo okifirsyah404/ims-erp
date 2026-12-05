@@ -12,8 +12,12 @@ import { DataTableCard } from '@/components/data-table/data-table-card';
 import type { DataTableFeatures } from '@/components/data-table/data-table-features';
 import { EmptyState, ErrorState } from '@/components/empty-state';
 import { PaginationControls } from '@/components/pagination/pagination-controls';
+import { ServerSortHeader, type TServerSort } from '@/components/data-table/server-sort-header';
 import { formatBusinessDate } from '@/lib/format';
 import { warrantiesQueryOptions, type TWarrantyRow } from '@/lib/handover-api';
+
+/** Server-side sort keys the warranty list whitelists (BE-1). */
+type TWarrantySort = 'code' | 'issueDate' | 'startDate' | 'endDate' | 'createdAt';
 
 /** `/warranties` — warranty certificates of the visible projects (M07). */
 export const Route = createFileRoute('/_authed/warranties/')({
@@ -23,17 +27,30 @@ export const Route = createFileRoute('/_authed/warranties/')({
 function WarrantyListPage() {
 	const { t, i18n } = useTranslation(['projects', 'common', 'nav']);
 	const [page, setPage] = useState(1);
+	const [sort, setSort] = useState<TServerSort<TWarrantySort>>({ key: 'createdAt', order: 'desc' });
 	const [search, setSearch] = useState('');
 	const deferredSearch = useDeferredValue(search.trim());
+	const onSort = (next: TServerSort<TWarrantySort>) => {
+		setSort(next);
+		setPage(1);
+	};
+	const sortHeader = (title: string, key: TWarrantySort) => () => (
+		<ServerSortHeader title={title} sortKey={key} sort={sort} onSortChange={onSort} />
+	);
 	const { data, isPending, isError, error } = useQuery(
-		warrantiesQueryOptions({ page, search: deferredSearch || undefined }),
+		warrantiesQueryOptions({
+			page,
+			search: deferredSearch || undefined,
+			sort: sort.key,
+			order: sort.order,
+		}),
 	);
 
 	const columns = useMemo<ColumnDef<DataTableFeatures, TWarrantyRow, CellData>[]>(
 		() => [
 			{
 				id: 'code',
-				header: t('projects:field.code'),
+				header: sortHeader(t('projects:field.code'), 'code'),
 				cell: ({ row }) => (
 					<Link
 						to='/projects/$projectId'
@@ -56,7 +73,7 @@ function WarrantyListPage() {
 			},
 			{
 				id: 'issueDate',
-				header: t('projects:warranty.issueDate'),
+				header: sortHeader(t('projects:warranty.issueDate'), 'issueDate'),
 				cell: ({ row }) => formatBusinessDate(row.original.issueDate, i18n.language),
 			},
 			{
@@ -84,7 +101,7 @@ function WarrantyListPage() {
 				},
 			},
 		],
-		[t, i18n.language],
+		[t, i18n.language, sort],
 	);
 
 	return (
@@ -110,13 +127,13 @@ function WarrantyListPage() {
 			<DataTableCard>
 				{isError ? (
 					<ErrorState error={error} />
-				) : !isPending && data.rows.length === 0 ? (
+				) : !isPending && data.data.length === 0 ? (
 					<EmptyState title={t('projects:warranty.none')} />
 				) : (
 					<>
-						<DataTable columns={columns} data={data?.rows ?? []} getRowId={(row) => row.id} loading={isPending} />
-						{data && data.pagination.totalPages > 1 && (
-							<PaginationControls page={data.pagination.page} totalPages={data.pagination.totalPages} onPageChange={setPage} />
+						<DataTable columns={columns} data={data?.data ?? []} getRowId={(row) => row.id} loading={isPending} />
+						{data && data.meta.totalPages > 1 && (
+							<PaginationControls meta={data.meta} onPageChange={setPage} />
 						)}
 					</>
 				)}

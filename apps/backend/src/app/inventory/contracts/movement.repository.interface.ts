@@ -44,6 +44,10 @@ export type TMovementPaginationRequest = {
 	occurredTo?: Date;
 	/** Exact `referenceType` filter, e.g. `borrowing`. */
 	referenceType?: string;
+	/** Whitelisted sort column; defaults to `createdAt`. */
+	sort?: 'code' | 'movementType' | 'quantity' | 'unitCost' | 'status' | 'occurredAt' | 'createdAt';
+	/** Sort direction; defaults to `desc`. */
+	order?: 'asc' | 'desc';
 };
 
 /** Fields the service supplies when appending a movement. */

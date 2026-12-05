@@ -12,6 +12,7 @@ import { and, asc, count, desc, eq, getTableColumns, inArray, isNull, sql } from
 import type { BunSQLDatabase } from 'drizzle-orm/bun-sql/postgres';
 import { inject, injectable } from 'tsyringe';
 import { paginationResult } from '@utils/pagination.util';
+import { orderByColumns } from '@utils/sort-order.util';
 import type { ILicenseApiRepository, TEventListQuery } from '../contracts/license-api.contract';
 
 /** Drizzle implementation of {@link ILicenseApiRepository}. */
@@ -168,7 +169,7 @@ export class LicenseApiRepository implements ILicenseApiRepository {
 	}
 
 	async paginateEvents(query: TEventListQuery) {
-		const { page, limit, contractId } = query;
+		const { page, limit, contractId, sort, order } = query;
 		const where = and(isNull(licenseEvents.deletedAt), contractId ? eq(licenseEvents.licenseContractId, contractId) : undefined);
 		const [{ value: total }] = await this.database.select({ value: count() }).from(licenseEvents).where(where);
 		const data = await this.database
@@ -180,7 +181,19 @@ export class LicenseApiRepository implements ILicenseApiRepository {
 			.from(licenseEvents)
 			.leftJoin(licenseContracts, eq(licenseContracts.id, licenseEvents.licenseContractId))
 			.where(where)
-			.orderBy(desc(licenseEvents.eventAt), desc(licenseEvents.id))
+			.orderBy(
+				...orderByColumns(
+					{
+						eventAt: licenseEvents.eventAt,
+						eventType: licenseEvents.eventType,
+						result: licenseEvents.result,
+						createdAt: licenseEvents.createdAt,
+					},
+					licenseEvents.id,
+					query.sort,
+					query.order,
+				),
+			)
 			.limit(limit)
 			.offset((page - 1) * limit);
 		return paginationResult({ page, limit }, total, data);

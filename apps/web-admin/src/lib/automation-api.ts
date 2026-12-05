@@ -65,7 +65,7 @@ export function outboxQueryOptions(params: { page?: number; status?: TOutboxStat
 			const search = new URLSearchParams();
 			for (const [key, value] of Object.entries(params)) if (value !== undefined) search.set(key, String(value));
 			const envelope = (await request<TOutboxMessage[]>(`/automation/outbox${search.size ? `?${search}` : ''}`)) as TApiPaginatedResponse<TOutboxMessage>;
-			return { rows: envelope.data, pagination: envelope.pagination };
+			return { meta: envelope.pagination, data: envelope.data };
 		},
 	});
 }

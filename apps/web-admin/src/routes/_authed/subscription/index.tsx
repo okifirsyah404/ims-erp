@@ -5,12 +5,11 @@ import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
 
 import { Button } from '@ims-erp/ui/components/button';
-import { Checkbox } from '@ims-erp/ui/components/checkbox';
 import { Field, FieldLabel } from '@ims-erp/ui/components/field';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@ims-erp/ui/components/input-group';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ims-erp/ui/components/select';
 import type { CellData, ColumnDef } from '@tanstack/react-table';
-import { Search } from 'lucide-react';
+import { Plus, Search } from 'lucide-react';
 import { DataTable } from '@/components/data-table/data-table';
 import { DataTableCard } from '@/components/data-table/data-table-card';
 import type { DataTableFeatures } from '@/components/data-table/data-table-features';
@@ -26,6 +25,7 @@ import {
 	type TLicenseContract,
 } from '@/lib/license-api';
 import { usePermission } from '@/lib/use-permission';
+import { ContractCreateDialog } from '@/components/licensing/contract-form';
 
 const searchSchema = z.object({ due: z.boolean().optional() });
 
@@ -38,6 +38,7 @@ export const Route = createFileRoute('/_authed/subscription/')({
 function ContractListPage() {
 	const { t, i18n } = useTranslation(['licensing', 'common']);
 	const canCreate = usePermission('license.create');
+	const [createOpen, setCreateOpen] = useState(false);
 	const initial = Route.useSearch();
 	const [page, setPage] = useState(1);
 	const [status, setStatus] = useState<TContractStatus | ''>('');
@@ -124,44 +125,55 @@ function ContractListPage() {
 					<p className='text-sm text-muted-foreground'>{t('licensing:contracts.description')}</p>
 				</div>
 				{canCreate && (
-					<Button render={<Link to='/subscription/new' />} nativeButton={false}>
+					<Button onClick={() => setCreateOpen(true)}>
+						<Plus data-icon='inline-start' />
 						{t('licensing:contracts.new')}
 					</Button>
 				)}
 			</div>
-			<div className='flex flex-wrap items-center gap-3'>
-				<Select
-					value={status || 'all'}
-					disabled={dueOnly}
-					onValueChange={(value: string | null) => {
-						setStatus(value === null || value === 'all' ? '' : (value as TContractStatus));
-						setPage(1);
-					}}
-				>
-					<SelectTrigger aria-label={t('licensing:field.status')}>
-						<SelectValue />
-					</SelectTrigger>
-					<SelectContent>
-						<SelectItem value='all'>{t('licensing:contracts.allStatuses')}</SelectItem>
-						{CONTRACT_STATUSES.map((value) => (
-							<SelectItem key={value} value={value}>
-								{t(`licensing:status.${value}`)}
-							</SelectItem>
-						))}
-					</SelectContent>
-				</Select>
-				<Field orientation='horizontal' className='w-auto'>
-					<Checkbox
-						id='contracts-due-only'
-						checked={dueOnly}
-						onCheckedChange={(checked) => {
-							setDueOnly(checked === true);
+			<div className='flex flex-wrap items-end gap-3'>
+				<Field className='w-48'>
+					<FieldLabel htmlFor='contracts-status'>{t('licensing:field.status')}</FieldLabel>
+					<Select
+						value={status || 'all'}
+						disabled={dueOnly}
+						onValueChange={(value: string | null) => {
+							setStatus(value === null || value === 'all' ? '' : (value as TContractStatus));
 							setPage(1);
 						}}
-					/>
-					<FieldLabel htmlFor='contracts-due-only'>
-						{t('licensing:contracts.dueOnly', { days: DUE_WITHIN_DAYS })}
-					</FieldLabel>
+					>
+						<SelectTrigger id='contracts-status' className='w-full'>
+							<SelectValue />
+						</SelectTrigger>
+						<SelectContent>
+							<SelectItem value='all'>{t('licensing:contracts.allStatuses')}</SelectItem>
+							{CONTRACT_STATUSES.map((value) => (
+								<SelectItem key={value} value={value}>
+									{t(`licensing:status.${value}`)}
+								</SelectItem>
+							))}
+						</SelectContent>
+					</Select>
+				</Field>
+				<Field className='w-56'>
+					<FieldLabel htmlFor='contracts-due'>{t('licensing:contracts.renewalFilter')}</FieldLabel>
+					<Select
+						value={dueOnly ? 'due' : 'all'}
+						onValueChange={(value: string | null) => {
+							setDueOnly(value === 'due');
+							setPage(1);
+						}}
+					>
+						<SelectTrigger id='contracts-due' className='w-full'>
+							<SelectValue />
+						</SelectTrigger>
+						<SelectContent>
+							<SelectItem value='all'>{t('licensing:contracts.allContracts')}</SelectItem>
+							<SelectItem value='due'>
+								{t('licensing:contracts.dueOnly', { days: DUE_WITHIN_DAYS })}
+							</SelectItem>
+						</SelectContent>
+					</Select>
 				</Field>
 				<InputGroup className='max-w-sm'>
 					<InputGroupAddon align='inline-start'>
@@ -182,17 +194,18 @@ function ContractListPage() {
 			<DataTableCard>
 				{isError ? (
 					<ErrorState error={error} />
-				) : !isPending && data.rows.length === 0 ? (
+				) : !isPending && data.data.length === 0 ? (
 					<EmptyState title={t('licensing:contracts.empty')} />
 				) : (
 					<>
-						<DataTable columns={columns} data={data?.rows ?? []} loading={isPending} getRowId={(row) => row.id} />
-						{data && data.pagination.totalPages > 1 && (
-							<PaginationControls page={data.pagination.page} totalPages={data.pagination.totalPages} onPageChange={setPage} />
+						<DataTable columns={columns} data={data?.data ?? []} loading={isPending} getRowId={(row) => row.id} />
+						{data && (
+							<PaginationControls meta={data.meta} onPageChange={setPage} />
 						)}
 					</>
 				)}
 			</DataTableCard>
+			<ContractCreateDialog open={createOpen} onOpenChange={setCreateOpen} />
 		</div>
 	);
 }

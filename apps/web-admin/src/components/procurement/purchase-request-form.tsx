@@ -1,5 +1,6 @@
 import { MoneyInput } from '@/components/money-input';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from '@tanstack/react-router';
 import { useDeferredValue, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -12,11 +13,14 @@ import { Input } from '@ims-erp/ui/components/input';
 import { Textarea } from '@ims-erp/ui/components/textarea';
 import { formatIdr, minorToRupiah, rupiahToMinor, todayBusinessDate } from '@/lib/format';
 import {
+	createPurchaseRequest,
 	requestableItemsQueryOptions,
 	type TPurchaseRequestDetail,
 	type TPurchaseRequestInput,
 	type TRequestableItem,
 } from '@/lib/procurement-api';
+import { FormDialog } from '@/components/form/form-dialog';
+import { toast } from '@/components/toast';
 
 type TLineDraft = {
 	key: string;
@@ -312,5 +316,52 @@ export function PurchaseRequestForm({
 				</CardFooter>
 			</Card>
 		</form>
+	);
+}
+
+/** Create-purchase-request dialog; opened from the list page. */
+export function PurchaseRequestCreateDialog({
+	open,
+	onOpenChange,
+}: {
+	open: boolean;
+	onOpenChange: (open: boolean) => void;
+}) {
+	const { t } = useTranslation(['procurement', 'common']);
+	const navigate = useNavigate();
+	const queryClient = useQueryClient();
+	const [submitting, setSubmitting] = useState(false);
+	return (
+		<FormDialog
+			open={open}
+			onOpenChange={onOpenChange}
+			title={t('procurement:prs.new')}
+			className='sm:max-w-4xl'
+		>
+			<PurchaseRequestForm
+				request={null}
+				submitting={submitting}
+				onCancel={() => onOpenChange(false)}
+				onSubmit={async (input) => {
+					setSubmitting(true);
+					try {
+						const created = await createPurchaseRequest(input);
+						await queryClient.invalidateQueries({
+							queryKey: ['procurement', 'purchase-requests'],
+						});
+						toast.success(t('procurement:prs.saved'));
+						onOpenChange(false);
+						void navigate({
+							to: '/procurement/purchase-requests/$purchaseRequestId',
+							params: { purchaseRequestId: created.id },
+						});
+					} catch (cause) {
+						toast.error(cause instanceof Error ? cause.message : t('common:error.failed'));
+					} finally {
+						setSubmitting(false);
+					}
+				}}
+			/>
+		</FormDialog>
 	);
 }

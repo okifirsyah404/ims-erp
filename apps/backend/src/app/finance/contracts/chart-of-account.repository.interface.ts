@@ -8,6 +8,8 @@ export type TAccountPaginationRequest = TPaginationRequest & {
 	accountType?: string;
 	/** Case-insensitive match on `code` or `name`. */
 	search?: string;
+	sort?: 'code' | 'name' | 'accountType' | 'isActive' | 'createdAt' | 'updatedAt';
+	order?: 'asc' | 'desc';
 	/** Restricts the page to these account ids (label lookups, ERP-0211). */
 	ids?: string[];
 	isActive?: boolean;

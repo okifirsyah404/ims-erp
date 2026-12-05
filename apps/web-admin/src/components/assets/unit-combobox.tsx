@@ -66,7 +66,7 @@ export function UnitCombobox({
 	});
 
 	const items = useMemo(() => {
-		const rows = (units.data?.rows ?? []).filter((row) => !excludeIds.includes(row.id));
+		const rows = (units.data?.data ?? []).filter((row) => !excludeIds.includes(row.id));
 		return value && !rows.some((row) => row.id === value.id) ? [value, ...rows] : rows;
 	}, [units.data, excludeIds, value]);
 

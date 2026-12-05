@@ -153,6 +153,9 @@ export type TMovementListParams = {
 	movementType?: TMovementType;
 	status?: 'draft' | 'posted' | 'reversed';
 	referenceType?: string;
+	/** BE-1 server sort (whitelisted by the backend). */
+	sort?: 'code' | 'movementType' | 'quantity' | 'unitCost' | 'status' | 'occurredAt' | 'createdAt';
+	order?: 'asc' | 'desc';
 };
 
 /** Filter for the balance list. */
@@ -164,6 +167,18 @@ export type TBalanceListParams = {
 	productId?: string;
 	binId?: string;
 	inStockOnly?: boolean;
+	/** BE-1 server sort (whitelisted by the backend). */
+	sort?:
+		| 'quantityOnHand'
+		| 'quantityReserved'
+		| 'quantityAvailable'
+		| 'quantityDamaged'
+		| 'averageCost'
+		| 'totalValue'
+		| 'lastMovementAt'
+		| 'createdAt'
+		| 'updatedAt';
+	order?: 'asc' | 'desc';
 };
 
 /** Failures throw `ApiError` (field errors, server reference; P7-6). */
@@ -233,7 +248,7 @@ export async function listBalances(params: TBalanceListParams = {}) {
 	const envelope = (await request<TStockBalance[]>(
 		`/stock/balances${toQuery(params)}`,
 	)) as TApiPaginatedResponse<TStockBalance>;
-	return { rows: envelope.data, pagination: envelope.pagination };
+	return { meta: envelope.pagination, data: envelope.data };
 }
 
 /** Fetches one page of ledger movements. */
@@ -241,7 +256,7 @@ export async function listMovements(params: TMovementListParams = {}) {
 	const envelope = (await request<TStockMovement[]>(
 		`/stock/movements${toQuery(params)}`,
 	)) as TApiPaginatedResponse<TStockMovement>;
-	return { rows: envelope.data, pagination: envelope.pagination };
+	return { meta: envelope.pagination, data: envelope.data };
 }
 
 /** Receives stock into a warehouse. */

@@ -6,6 +6,8 @@ import type { TPaginationRequest, TPaginationResult } from '@ims-erp/common';
 export type TDepreciationPaginationRequest = TPaginationRequest & {
 	organizationId: string;
 	itemId?: string;
+	sort?: 'periodYear' | 'periodMonth' | 'depreciationAmount' | 'closingBookValue' | 'createdAt';
+	order?: 'asc' | 'desc';
 };
 
 /** Persistence port of `finance.asset_depreciations` (live rows only). */

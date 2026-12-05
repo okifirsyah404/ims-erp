@@ -3,7 +3,7 @@ import { createFileRoute, Link } from '@tanstack/react-router';
 import type { CellData, ColumnDef } from '@tanstack/react-table';
 import { useDeferredValue, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { PackageCheck, Search } from 'lucide-react';
+import { PackageCheck, Plus, Search } from 'lucide-react';
 
 import { Button } from '@ims-erp/ui/components/button';
 import { DataTable } from '@/components/data-table/data-table';
@@ -19,8 +19,13 @@ import { PaginationControls } from '@/components/pagination/pagination-controls'
 import { formatBusinessDate } from '@/lib/format';
 import { goodsReceiptsQueryOptions, type TGoodsReceipt } from '@/lib/goods-receipt-api';
 import { usePermission } from '@/lib/use-permission';
+import { GoodsReceiptCreateDialog } from '@/components/procurement/goods-receipt-create-dialog';
+import { ServerSortHeader, type TServerSort } from '@/components/data-table/server-sort-header';
 
 const PAGE_SIZE = 20;
+
+/** Server-side sort keys the goods-receipt list whitelists (BE-1). */
+type TGoodsReceiptSort = 'code' | 'receiptDate' | 'createdAt';
 
 /** `/procurement/receipts` — goods receipts (ADR-0011 step 4b). */
 export const Route = createFileRoute('/_authed/procurement/receipts/')({
@@ -30,18 +35,33 @@ export const Route = createFileRoute('/_authed/procurement/receipts/')({
 function GoodsReceiptListPage() {
 	const { t, i18n } = useTranslation(['procurement', 'common']);
 	const canReceive = usePermission('stock.receive');
+	const [createOpen, setCreateOpen] = useState(false);
 	const [page, setPage] = useState(1);
+	const [sort, setSort] = useState<TServerSort<TGoodsReceiptSort>>({ key: 'createdAt', order: 'desc' });
 	const [search, setSearch] = useState('');
 	const deferredSearch = useDeferredValue(search.trim());
+	const onSort = (next: TServerSort<TGoodsReceiptSort>) => {
+		setSort(next);
+		setPage(1);
+	};
+	const sortHeader = (title: string, key: TGoodsReceiptSort) => () => (
+		<ServerSortHeader title={title} sortKey={key} sort={sort} onSortChange={onSort} />
+	);
 	const { data, isPending, isError, error } = useQuery(
-		goodsReceiptsQueryOptions({ page, limit: PAGE_SIZE, search: deferredSearch || undefined }),
+		goodsReceiptsQueryOptions({
+			page,
+			limit: PAGE_SIZE,
+			search: deferredSearch || undefined,
+			sort: sort.key,
+			order: sort.order,
+		}),
 	);
 
 	const columns = useMemo<ColumnDef<DataTableFeatures, TGoodsReceipt, CellData>[]>(
 		() => [
 			{
 				id: 'code',
-				header: t('procurement:receipt.code'),
+				header: sortHeader(t('procurement:receipt.code'), 'code'),
 				cell: ({ row }) => (
 					<Link
 						to='/procurement/receipts/$receiptId'
@@ -60,7 +80,7 @@ function GoodsReceiptListPage() {
 			{ accessorKey: 'supplierName', header: t('procurement:po.supplier') },
 			{
 				id: 'receiptDate',
-				header: t('procurement:receipt.date'),
+				header: sortHeader(t('procurement:receipt.date'), 'receiptDate'),
 				meta: { cellClassName: 'text-muted-foreground' },
 				cell: ({ row }) => formatBusinessDate(row.original.receiptDate, i18n.language),
 			},
@@ -70,7 +90,7 @@ function GoodsReceiptListPage() {
 				cell: ({ row }) => row.original.supplierDeliveryRef ?? '—',
 			},
 		],
-		[t, i18n.language],
+		[t, i18n.language, sort],
 	);
 
 	return (
@@ -81,7 +101,8 @@ function GoodsReceiptListPage() {
 					<p className='text-sm text-muted-foreground'>{t('procurement:receipts.description')}</p>
 				</div>
 				{canReceive && (
-					<Button render={<Link to='/procurement/receipts/new' />} nativeButton={false}>
+					<Button onClick={() => setCreateOpen(true)}>
+						<Plus data-icon='inline-start' />
 						{t('procurement:receipts.new')}
 					</Button>
 				)}
@@ -104,22 +125,23 @@ function GoodsReceiptListPage() {
 			<DataTableCard>
 				{isError ? (
 					<ErrorState error={error} />
-				) : !isPending && data.rows.length === 0 ? (
+				) : !isPending && data.data.length === 0 ? (
 					<EmptyState icon={PackageCheck} title={t('procurement:receipts.empty')} />
 				) : (
 					<>
 						<DataTable
 							columns={columns}
-							data={data?.rows ?? []}
+							data={data?.data ?? []}
 							getRowId={(row) => row.id}
 							loading={isPending}
 						/>
-						{data && data.pagination.totalPages > 1 && (
-							<PaginationControls page={data.pagination.page} totalPages={data.pagination.totalPages} onPageChange={setPage} />
+						{data && data.meta.totalPages > 1 && (
+							<PaginationControls meta={data.meta} onPageChange={setPage} />
 						)}
 					</>
 				)}
 			</DataTableCard>
+			<GoodsReceiptCreateDialog open={createOpen} onOpenChange={setCreateOpen} />
 		</div>
 	);
 }

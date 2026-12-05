@@ -7,6 +7,7 @@ import {
 } from '@drizzle/schemas/inventory.schema';
 import type { TPaginationResult } from '@ims-erp/common';
 import { paginationResult } from '@utils/pagination.util';
+import { orderByColumns } from '@utils/sort-order.util';
 import type { BunSQLDatabase } from 'drizzle-orm/bun-sql/postgres';
 import { and, asc, count, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { inject, injectable } from 'tsyringe';
@@ -54,7 +55,20 @@ export class ItemSerialRepository implements IItemSerialRepository {
 			.select()
 			.from(itemSerials)
 			.where(where)
-			.orderBy(asc(itemSerials.serialNumber))
+			.orderBy(
+				...orderByColumns(
+					{
+						serialNumber: itemSerials.serialNumber,
+						status: itemSerials.status,
+						acquiredOn: itemSerials.acquiredOn,
+						warrantyExpiresOn: itemSerials.warrantyExpiresOn,
+						createdAt: itemSerials.createdAt,
+					},
+					itemSerials.id,
+					request.sort ?? 'serialNumber',
+					request.order ?? 'asc',
+				),
+			)
 			.limit(limit)
 			.offset((page - 1) * limit);
 

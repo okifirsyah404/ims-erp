@@ -11,6 +11,7 @@ import {
 } from '@drizzle/schemas/project.schema';
 import type { TPaginationResult } from '@ims-erp/common';
 import { paginationResult } from '@utils/pagination.util';
+import { orderByColumns } from '@utils/sort-order.util';
 import { and, asc, count, desc, eq, exists, ilike, inArray, isNull, lt, ne, or, sql } from 'drizzle-orm';
 import type { BunSQLDatabase } from 'drizzle-orm/bun-sql/postgres';
 import { inject, injectable } from 'tsyringe';
@@ -53,7 +54,7 @@ export class ProjectRepository implements IProjectRepository {
 	}
 
 	async paginate(request: TProjectPaginationRequest): Promise<TPaginationResult<(typeof projects.$inferSelect)>> {
-		const { page, limit, search, status, stage, involvedUserId, customerId } = request;
+		const { page, limit, search, status, stage, involvedUserId, customerId, sort, order } = request;
 		const where = and(
 			isNull(projects.deletedAt),
 			status ? eq(projects.status, status) : undefined,
@@ -75,7 +76,22 @@ export class ProjectRepository implements IProjectRepository {
 			.select()
 			.from(projects)
 			.where(where)
-			.orderBy(desc(projects.createdAt), desc(projects.id))
+			.orderBy(
+				...orderByColumns(
+					{
+						code: projects.code,
+						status: projects.status,
+						title: projects.title,
+						targetStartDate: projects.targetStartDate,
+						targetEndDate: projects.targetEndDate,
+						stage: projects.stage,
+						createdAt: projects.createdAt,
+					},
+					projects.id,
+					sort,
+					order,
+				),
+			)
 			.limit(limit)
 			.offset((page - 1) * limit);
 		return paginationResult({ page, limit }, total, data);

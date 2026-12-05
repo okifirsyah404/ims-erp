@@ -1376,6 +1376,7 @@ Table inventory.item_serials {
     product_id [name: 'item_serials_product_id_idx']
     status [name: 'item_serials_status_idx']
     warehouse_id [name: 'item_serials_warehouse_id_idx']
+    created_at [name: 'item_serials_created_at_idx']
   }
   Checks {
     `status IN ('pre_order', 'in_stock', 'lost', 'sold', 'applied_warranty', 'returned', 'damaged', 'issued')`
@@ -1545,6 +1546,8 @@ Table inventory.movements {
     bin_id [name: 'movements_bin_id_idx']
     reference_type [name: 'movements_reference_type_idx']
     reference_id [name: 'movements_reference_id_idx']
+    created_at [name: 'movements_created_at_idx']
+    occurred_at [name: 'movements_occurred_at_idx']
   }
   Checks {
     `movement_type IN ('receipt', 'issue', 'transfer_in', 'transfer_out', 'adjustment_in', 'adjustment_out', 'return_in', 'return_out', 'consumption', 'borrow_out', 'borrow_return', 'project_site', 'disposal', 'lost')`
@@ -1577,6 +1580,7 @@ Table inventory.stocks {
     (organization_id, warehouse_id, product_id, bin_id) [unique, name: 'stocks_org_scope_uq', note: 'NULLS NOT DISTINCT WHERE organization_id IS NOT NULL']
     (warehouse_id, product_id, bin_id) [unique, name: 'stocks_global_scope_uq', note: 'NULLS NOT DISTINCT WHERE organization_id IS NULL']
     product_id [name: 'stocks_product_id_idx']
+    updated_at [name: 'stocks_updated_at_idx']
   }
   Checks {
     `quantity_available = quantity_on_hand - quantity_reserved - quantity_damaged`
@@ -2034,6 +2038,8 @@ Table sale.quotations {
     ticket_id [name: 'quotations_ticket_id_idx']
     status [name: 'quotations_status_idx']
     created_by [name: 'quotations_created_by_idx']
+    created_at [name: 'quotations_created_at_idx']
+    quotation_date [name: 'quotations_quotation_date_idx']
   }
   Checks {
     `status IN ('draft', 'submitted', 'approved', 'rejected', 'sent', 'superseded', 'won', 'lost')`
@@ -2134,6 +2140,8 @@ Table sale.orders {
     company_id [name: 'orders_company_id_idx']
     status [name: 'orders_status_idx']
     sales_person_user_id [name: 'orders_sales_person_idx']
+    created_at [name: 'orders_created_at_idx']
+    order_date [name: 'orders_order_date_idx']
   }
   Checks {
     `status IN ('confirmed', 'in_progress', 'delivered', 'completed', 'cancelled')`
@@ -2228,6 +2236,8 @@ Table sale.delivery_notes {
   Indexes {
     order_id [name: 'delivery_notes_order_id_idx']
     status [name: 'delivery_notes_status_idx']
+    created_at [name: 'delivery_notes_created_at_idx']
+    delivery_date [name: 'delivery_notes_delivery_date_idx']
   }
   Checks {
     `status IN ('prepared', 'shipped', 'delivered', 'cancelled')`
@@ -2295,6 +2305,8 @@ Table sale.returns {
     delivery_note_id [name: 'returns_delivery_note_id_idx']
     order_id [name: 'returns_order_id_idx']
     status [name: 'returns_status_idx']
+    created_at [name: 'returns_created_at_idx']
+    return_date [name: 'returns_return_date_idx']
   }
   Checks {
     `status IN ('draft', 'submitted', 'approved', 'received', 'cancelled')`
@@ -2389,6 +2401,8 @@ Table sale.invoices {
     ticket_id [name: 'invoices_ticket_id_idx']
     status [name: 'invoices_status_idx']
     due_date [name: 'invoices_due_date_idx']
+    created_at [name: 'invoices_created_at_idx']
+    issue_date [name: 'invoices_issue_date_idx']
     term_kind [name: 'invoices_term_kind_idx']
   }
   Checks {
@@ -2661,6 +2675,8 @@ Table procurement.purchase_requests {
     code [unique, name: 'purchase_requests_code_uq', note: 'WHERE deleted_at IS NULL AND code IS NOT NULL']
     status [name: 'purchase_requests_status_idx']
     requested_by [name: 'purchase_requests_requested_by_idx']
+    created_at [name: 'purchase_requests_created_at_idx']
+    request_date [name: 'purchase_requests_request_date_idx']
   }
   Checks {
     `status IN ('draft', 'submitted', 'approved', 'ordered', 'cancelled')`
@@ -2743,6 +2759,8 @@ Table procurement.purchase_orders {
   Indexes {
     supplier_company_id [name: 'purchase_orders_supplier_company_id_idx']
     status [name: 'purchase_orders_status_idx']
+    created_at [name: 'purchase_orders_created_at_idx']
+    order_date [name: 'purchase_orders_order_date_idx']
   }
   Checks {
     `status IN ('draft', 'submitted', 'approved', 'sent', 'partially_received', 'received', 'cancelled', 'closed')`
@@ -2818,6 +2836,8 @@ Table procurement.goods_receipts {
   Indexes {
     purchase_order_id [name: 'goods_receipts_purchase_order_id_idx']
     warehouse_id [name: 'goods_receipts_warehouse_id_idx']
+    created_at [name: 'goods_receipts_created_at_idx']
+    receipt_date [name: 'goods_receipts_receipt_date_idx']
   }
   Checks {
     `status IN ('posted')`
@@ -2884,6 +2904,8 @@ Table procurement.purchase_returns {
     goods_receipt_id [name: 'purchase_returns_goods_receipt_id_idx']
     purchase_order_id [name: 'purchase_returns_purchase_order_id_idx']
     status [name: 'purchase_returns_status_idx']
+    created_at [name: 'returns_created_at_idx']
+    return_date [name: 'returns_return_date_idx']
   }
   Checks {
     `status IN ('draft', 'submitted', 'approved', 'shipped', 'cancelled')`
@@ -3054,6 +3076,7 @@ Table finance.journal_entries {
     entry_date [name: 'journal_entries_entry_date_idx']
     source_type [name: 'journal_entries_source_type_idx']
     source_id [name: 'journal_entries_source_id_idx']
+    created_at [name: 'journal_entries_created_at_idx']
     reverses_entry_id [name: 'journal_entries_reverses_entry_id_idx']
     (organization_id, idempotency_key) [unique, name: 'journal_entries_idempotency_uq', note: "WHERE idempotency_key IS NOT NULL AND status <> 'void'"]
   }
@@ -3383,6 +3406,7 @@ Table finance.cash_bank_transactions {
     (organization_id, code) [unique, name: 'cash_bank_transactions_org_code_uq']
     cash_bank_account_id [name: 'cash_bank_transactions_account_id_idx']
     transaction_date [name: 'cash_bank_transactions_date_idx']
+    created_at [name: 'cash_bank_transactions_created_at_idx']
     (source_type, source_id) [name: 'cash_bank_transactions_source_idx']
   }
   Checks {
@@ -3415,6 +3439,7 @@ Table finance.bank_reconciliations {
     (organization_id, code) [unique, name: 'bank_reconciliations_org_code_uq']
     cash_bank_account_id [name: 'bank_reconciliations_account_id_idx']
     reconciliation_date [name: 'bank_reconciliations_date_idx']
+    created_at [name: 'bank_reconciliations_created_at_idx']
   }
   Checks {
     `status IN ('draft', 'in_progress', 'reconciled', 'closed')`
@@ -3478,6 +3503,8 @@ Table finance.supplier_bills {
     status [name: 'supplier_bills_status_idx']
     due_date [name: 'supplier_bills_due_date_idx']
     expense_account_id [name: 'supplier_bills_expense_account_id_idx']
+    created_at [name: 'supplier_bills_created_at_idx']
+    bill_date [name: 'supplier_bills_bill_date_idx']
   }
   Checks {
     `status IN ('draft', 'approved', 'partially_paid', 'paid', 'overdue', 'void')`
@@ -3611,6 +3638,7 @@ Table finance.asset_depreciations {
   Indexes {
     (item_id, period_year, period_month) [unique, name: 'asset_depreciations_period_uq']
     period_year [name: 'asset_depreciations_period_year_idx']
+    created_at [name: 'asset_depreciations_created_at_idx']
   }
   Checks {
     `period_month BETWEEN 1 AND 12`
@@ -3938,6 +3966,7 @@ Table finance.employee_advances {
     employee_id [name: 'employee_advances_employee_id_idx']
     project_id [name: 'employee_advances_project_id_idx']
     status [name: 'employee_advances_status_idx']
+    created_at [name: 'employee_advances_created_at_idx']
   }
   Checks {
     `status IN ('draft', 'submitted', 'approved', 'disbursed', 'settled', 'cancelled')`
@@ -3981,6 +4010,7 @@ Table finance.expense_settlements {
     employee_id [name: 'expense_settlements_employee_id_idx']
     employee_advance_id [name: 'expense_settlements_advance_id_idx']
     status [name: 'expense_settlements_status_idx']
+    created_at [name: 'expense_settlements_created_at_idx']
   }
   Checks {
     `settlement_type IN ('expense', 'advance')`
@@ -4524,6 +4554,7 @@ Table project.projects {
     lead_id [name: 'projects_lead_id_idx']
     pic_user_id [name: 'projects_pic_user_id_idx']
     status [name: 'projects_status_idx']
+    created_at [name: 'projects_created_at_idx']
   }
   Checks {
     `status IN ('active', 'closed', 'cancelled')`
@@ -4649,6 +4680,8 @@ Table project.handover {
   Note: "Project handover (Berita Acara Serah Terima, BAST), company-wide. Edited or cancelled only while the project is active. Was projects.project_handover."
   Indexes {
     project_id [name: 'handover_project_id_idx']
+    created_at [name: 'handover_created_at_idx']
+    bast_date [name: 'handover_bast_date_idx']
   }
   Checks {
     `status IN ('issued', 'cancelled')`
@@ -4712,6 +4745,7 @@ Table project.leads {
     company_id [name: 'leads_company_id_idx']
     status [name: 'leads_status_idx']
     next_follow_up_at [name: 'leads_next_follow_up_at_idx']
+    created_at [name: 'leads_created_at_idx']
     reference [unique, name: 'leads_reference_uq', note: 'WHERE reference IS NOT NULL']
     idempotency_key [unique, name: 'leads_idempotency_key_uq', note: 'WHERE idempotency_key IS NOT NULL']
   }
@@ -4785,6 +4819,8 @@ Table project.warranties {
     project_id [name: 'warranties_project_id_idx']
     customer_id [name: 'warranties_customer_id_idx']
     company_id [name: 'warranties_company_id_idx']
+    created_at [name: 'warranties_created_at_idx']
+    issue_date [name: 'warranties_issue_date_idx']
   }
   Checks {
     `months BETWEEN 1 AND 120`
@@ -5360,6 +5396,8 @@ Table ticket.tickets {
     assignee_user_id [name: 'tickets_assignee_user_id_idx']
     status [name: 'tickets_status_idx']
     serial_number [name: 'tickets_serial_number_idx']
+    created_at [name: 'tickets_created_at_idx']
+    reported_at [name: 'tickets_reported_at_idx']
   }
   Checks {
     `ticket_type IN ('installation', 'repair', 'maintenance', 'warranty_service', 'inspection', 'other')`
@@ -5570,6 +5608,7 @@ Table human_resource.attendances {
     (employee_id, attendance_date) [unique, name: 'attendances_day_uq', note: 'WHERE deleted_at IS NULL']
     attendance_date [name: 'attendances_date_idx']
     leave_request_id [name: 'attendances_leave_request_id_idx']
+    created_at [name: 'attendances_created_at_idx']
   }
   Checks {
     `status IN ('present', 'permit', 'sick', 'leave', 'absent', 'holiday')`
@@ -5617,6 +5656,8 @@ Table human_resource.leave_requests {
   Indexes {
     employee_id [name: 'leave_requests_employee_id_idx']
     status [name: 'leave_requests_status_idx']
+    created_at [name: 'leave_requests_created_at_idx']
+    start_date [name: 'leave_requests_start_date_idx']
   }
   Checks {
     `status IN ('submitted', 'approved', 'rejected', 'cancelled')`
@@ -5643,6 +5684,7 @@ Table human_resource.overtime_requests {
   Indexes {
     employee_id [name: 'overtime_requests_employee_id_idx']
     work_date [name: 'overtime_requests_work_date_idx']
+    created_at [name: 'overtime_requests_created_at_idx']
   }
   Checks {
     `status IN ('submitted', 'approved', 'rejected', 'cancelled')`
@@ -5746,6 +5788,8 @@ Table human_resource.employee_tasks {
   Indexes {
     employee_id [name: 'employee_tasks_employee_id_idx']
     status [name: 'employee_tasks_status_idx']
+    created_at [name: 'employee_tasks_created_at_idx']
+    due_date [name: 'employee_tasks_due_date_idx']
   }
   Checks {
     `status IN ('open', 'done', 'cancelled')`

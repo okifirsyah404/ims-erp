@@ -22,7 +22,7 @@ through the owning module's exported contract.
 
 | ID | Section | Depends on | Used by | Status |
 | --- | --- | --- | --- | --- |
-| BE-1 | [List contracts: sort and pagination](#be-1-list-contracts-sort-and-pagination) | — | [web-admin UI-5/UI-6](web-admin-adjustment.md#all-user-interface) | not started |
+| BE-1 | [List contracts: sort and pagination](#be-1-list-contracts-sort-and-pagination) | — | [web-admin UI-5/UI-6](web-admin-adjustment.md#all-user-interface) | implemented (ERP-0268–0272; indexes applied locally) |
 | BE-2 | [Side Nav moves keep the backend as is](#be-2-side-nav-moves-keep-the-backend-as-is) | — | [web-admin Side Nav](web-admin-adjustment.md#side-nav), [WA-4](web-admin-adjustment.md#wa-4-project-detail) | not started |
 | BE-3 | [Location address service](#be-3-location-address-service) | [DB-2](database-adjustment.md#db-2-polymorphic-locationaddresses) | [web-admin addresses](web-admin-adjustment.md#address-forms), [portal](web-customer-portal-adjustment.md#wcp-2-addresses-from-the-new-address-shape), [employee](web-employee-adjustment.md#we-1-employee-profile-address) | not started |
 | BE-4 | [Dashboard active project summary](#be-4-dashboard-active-project-summary) | [DB-3](database-adjustment.md#db-3-project-cover-image) | [web-admin Dashboard](web-admin-adjustment.md#wa-1-dashboard) | not started |
@@ -88,9 +88,9 @@ What is possible blocker:
 
 | Item | Current state | Status |
 | --- | --- | --- |
-| Server-side sorting | only customer, employee, expense and product lists whitelist sort | not started |
-| Paginated list envelopes | some lists paginate; others answer every row | not started |
-| Exempt list documented | no list of intentionally unpaginated endpoints | not started |
+| Server-side sorting | every web-admin list sorts server-side (ERP-0268–0270) and three quarters are wired in the UI with `ServerSortHeader` (ERP-0272) | implemented |
+| Paginated list envelopes | all web-table lists return `okPaginated` + `TPaginationMeta` | implemented |
+| Exempt list documented | `docs/architecture/api-conventions.md` "Sorting a list (BE-1)" lists the sales and procurement lookups | implemented |
 
 ## BE-2 Side Nav moves keep the backend as is
 

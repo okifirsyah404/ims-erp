@@ -225,7 +225,7 @@ export function customersQueryOptions(params: TCustomerListParams) {
 		queryKey: ['crm', 'customers', 'people', params] as const,
 		queryFn: async () => {
 			const envelope = (await request<TCustomer[]>(`/customers/people${query(params)}`)) as TApiPaginatedResponse<TCustomer>;
-			return { rows: envelope.data, pagination: envelope.pagination };
+			return { meta: envelope.pagination, data: envelope.data };
 		},
 	});
 }
@@ -264,7 +264,7 @@ export function companiesQueryOptions(params: TCompanyListParams) {
 		queryKey: ['crm', 'customers', 'companies', params] as const,
 		queryFn: async () => {
 			const envelope = (await request<TCompany[]>(`/customers/companies${query(params)}`)) as TApiPaginatedResponse<TCompany>;
-			return { rows: envelope.data, pagination: envelope.pagination };
+			return { meta: envelope.pagination, data: envelope.data };
 		},
 	});
 }

@@ -7,6 +7,8 @@ export type TCashBankTransactionPaginationRequest = TPaginationRequest & {
 	organizationId: string;
 	/** Narrows the movements to one account; omit for all of the tenant's. */
 	cashBankAccountId?: string;
+	sort?: 'code' | 'transactionDate' | 'direction' | 'amount' | 'status' | 'createdAt';
+	order?: 'asc' | 'desc';
 };
 
 /** One period of the cash in/out aggregate (M01 dashboard, ERP-0113). */

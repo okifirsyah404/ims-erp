@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { CellData, ColumnDef } from '@tanstack/react-table';
 import { Settings2 } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -8,9 +9,10 @@ import { Button } from '@ims-erp/ui/components/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@ims-erp/ui/components/card';
 import { Input } from '@ims-erp/ui/components/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ims-erp/ui/components/select';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@ims-erp/ui/components/table';
 import { Textarea } from '@ims-erp/ui/components/textarea';
 import { useConfirm } from '@/components/confirm-dialog';
+import { DataTable } from '@/components/data-table/data-table';
+import type { DataTableFeatures } from '@/components/data-table/data-table-features';
 import { EmptyState, ErrorState } from '@/components/empty-state';
 import { FormErrorSummary } from '@/components/form/form-error-summary';
 import { RequiredLegend } from '@/components/form/field-label';
@@ -88,6 +90,50 @@ export function ProfitSharingSettingsPage() {
 	if (query.isError) return <ErrorState error={query.error} bordered />;
 	const { versions, current } = query.data;
 	const language = i18n.language;
+	const columns: ColumnDef<DataTableFeatures, (typeof versions)[number], CellData>[] = [
+		{
+			id: 'effectiveFrom',
+			header: t('finance:investor.settings.effectiveFrom'),
+			cell: ({ row }) => (
+				<span className='inline-flex items-center gap-2'>
+					{formatBusinessDate(row.original.effectiveFrom, language)}
+					{current?.id === row.original.id ? <Badge>{t('finance:investor.settings.current')}</Badge> : null}
+					{row.original.effectiveFrom > todayBusinessDate() ? (
+						<Badge variant='outline'>{t('finance:investor.settings.upcoming')}</Badge>
+					) : null}
+				</span>
+			),
+		},
+		{
+			id: 'frequency',
+			header: t('finance:investor.settings.frequency'),
+			cell: ({ row }) => labels.frequency(row.original.frequency),
+		},
+		{
+			id: 'share',
+			header: t('finance:investor.settings.share'),
+			meta: { align: 'right' },
+			cell: ({ row }) => formatBps(row.original.investorShareBps, language),
+		},
+		{
+			id: 'reserve',
+			header: t('finance:investor.settings.reserve'),
+			meta: { align: 'right' },
+			cell: ({ row }) => formatBps(row.original.reserveBps, language),
+		},
+		{
+			id: 'minCash',
+			header: t('finance:investor.settings.minCash'),
+			meta: { align: 'right', cellClassName: 'tabular-nums' },
+			cell: ({ row }) => formatIdr(row.original.minCashBalance),
+		},
+		{
+			id: 'note',
+			header: t('finance:investor.settings.note'),
+			meta: { cellClassName: 'max-w-72 whitespace-normal text-xs' },
+			cell: ({ row }) => row.original.note ?? '—',
+		},
+	];
 
 	return (
 		<div className='space-y-4'>
@@ -102,38 +148,7 @@ export function ProfitSharingSettingsPage() {
 					{versions.length === 0 ? (
 						<EmptyState size='sm' title={t('finance:investor.settings.empty')} />
 					) : (
-						<Table>
-							<TableHeader>
-								<TableRow>
-									<TableHead>{t('finance:investor.settings.effectiveFrom')}</TableHead>
-									<TableHead>{t('finance:investor.settings.frequency')}</TableHead>
-									<TableHead className='text-right'>{t('finance:investor.settings.share')}</TableHead>
-									<TableHead className='text-right'>{t('finance:investor.settings.reserve')}</TableHead>
-									<TableHead className='text-right'>{t('finance:investor.settings.minCash')}</TableHead>
-									<TableHead>{t('finance:investor.settings.note')}</TableHead>
-								</TableRow>
-							</TableHeader>
-							<TableBody>
-								{versions.map((version) => (
-									<TableRow key={version.id}>
-										<TableCell>
-											<span className='inline-flex items-center gap-2'>
-												{formatBusinessDate(version.effectiveFrom, language)}
-												{current?.id === version.id ? <Badge>{t('finance:investor.settings.current')}</Badge> : null}
-												{version.effectiveFrom > todayBusinessDate() ? (
-													<Badge variant='outline'>{t('finance:investor.settings.upcoming')}</Badge>
-												) : null}
-											</span>
-										</TableCell>
-										<TableCell>{labels.frequency(version.frequency)}</TableCell>
-										<TableCell className='text-right'>{formatBps(version.investorShareBps, language)}</TableCell>
-										<TableCell className='text-right'>{formatBps(version.reserveBps, language)}</TableCell>
-										<TableCell className='text-right tabular-nums'>{formatIdr(version.minCashBalance)}</TableCell>
-										<TableCell className='max-w-72 whitespace-normal text-xs'>{version.note ?? '—'}</TableCell>
-									</TableRow>
-								))}
-							</TableBody>
-						</Table>
+						<DataTable columns={columns} data={versions} getRowId={(row) => row.id} />
 					)}
 				</CardContent>
 			</Card>

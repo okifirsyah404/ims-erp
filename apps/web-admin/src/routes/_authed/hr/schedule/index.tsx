@@ -1,7 +1,8 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
+import type { CellData, ColumnDef } from '@tanstack/react-table';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@ims-erp/ui/components/button';
@@ -10,13 +11,13 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '
 import { Field, FieldDescription, FieldGroup } from '@ims-erp/ui/components/field';
 import { Input } from '@ims-erp/ui/components/input';
 import { Switch } from '@ims-erp/ui/components/switch';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@ims-erp/ui/components/table';
 import { TimePicker } from '@ims-erp/ui/components/time-picker';
 import { useConfirm } from '@/components/confirm-dialog';
+import { DataTable } from '@/components/data-table/data-table';
+import type { DataTableFeatures } from '@/components/data-table/data-table-features';
 import { EmptyState, ErrorState } from '@/components/empty-state';
 import { FieldLabel } from '@/components/form/field-label';
 import { EmployeeSelect } from '@/components/hr/employee-select';
-import { PageSkeleton } from '@/components/page-skeleton';
 import { toast } from '@/components/toast';
 import { todayBusinessDate } from '@/lib/format';
 import {
@@ -26,6 +27,7 @@ import {
 	scheduleWeekQueryOptions,
 	type TPersonRef,
 	type TScheduleCell,
+	type TScheduleWeek,
 	type TShift,
 	updateSchedule,
 } from '@/lib/hr-records-api';
@@ -68,6 +70,52 @@ function SchedulePage() {
 
 	const editable = (cell: TScheduleCell | null) => (cell ? canUpdate || canDelete : canCreate);
 
+	const columns = useMemo<ColumnDef<DataTableFeatures, TScheduleWeek['rows'][number], CellData>[]>(
+		() => [
+			{
+				id: 'employee',
+				header: t('hr:field.employee'),
+				meta: { headClassName: 'min-w-48' },
+				cell: ({ row }) => (
+					<>
+						<div className='font-medium'>{row.original.employee.fullName}</div>
+						<div className='text-xs text-muted-foreground'>{row.original.employee.employeeCode}</div>
+					</>
+				),
+			},
+			...(data?.dates ?? []).map(
+				(date): ColumnDef<DataTableFeatures, TScheduleWeek['rows'][number], CellData> => ({
+					id: `date-${date}`,
+					header: () => (
+						<span className={date === today ? 'text-primary' : undefined}>
+							{dayHeading(date, i18n.language, { weekday: 'short', day: 'numeric', month: 'short' })}
+						</span>
+					),
+					meta: { headClassName: 'min-w-28' },
+					cell: ({ row }) => {
+						const cell = row.original.cells[date] ?? null;
+						const label = !cell ? '—' : cell.isDayOff ? t('hr:schedule.dayOff') : `${cell.shiftStart}–${cell.shiftEnd}`;
+						return (
+							<Button
+								variant={cell ? (cell.isDayOff ? 'secondary' : 'outline') : 'ghost'}
+								size='sm'
+								className='h-auto w-full flex-col items-start gap-0 px-2 py-1 text-left tabular-nums'
+								disabled={!editable(cell)}
+								aria-label={`${row.original.employee.fullName} ${date}`}
+								onClick={() => setEditing({ employee: row.original.employee, date, cell })}
+							>
+								<span>{label}</span>
+								{cell?.shiftLabel && <span className='text-xs text-muted-foreground'>{cell.shiftLabel}</span>}
+							</Button>
+						);
+					},
+				}),
+			),
+		],
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+		[data?.dates, i18n.language, t, today, canCreate, canUpdate, canDelete],
+	);
+
 	return (
 		<div className='flex flex-col gap-6 p-6'>
 			<div className='flex flex-wrap items-start justify-between gap-2'>
@@ -98,59 +146,18 @@ function SchedulePage() {
 					{t('hr:schedule.thisWeek')}
 				</Button>
 			</div>
-			{isPending ? (
-				<PageSkeleton cards={1} />
-			) : isError ? (
+			{isError ? (
 				<ErrorState error={error} bordered />
-			) : data.rows.length === 0 ? (
-				<EmptyState title={t('hr:schedule.empty')} bordered />
 			) : (
-				<div className='overflow-x-auto rounded-md border'>
-					<Table>
-						<TableHeader>
-							<TableRow>
-								<TableHead className='min-w-48'>{t('hr:field.employee')}</TableHead>
-								{data.dates.map((date) => (
-									<TableHead key={date} className={date === today ? 'min-w-28 text-primary' : 'min-w-28'}>
-										{dayHeading(date, i18n.language, { weekday: 'short', day: 'numeric', month: 'short' })}
-									</TableHead>
-								))}
-							</TableRow>
-						</TableHeader>
-						<TableBody>
-							{data.rows.map((row) => (
-								<TableRow key={row.employee.id}>
-									<TableCell>
-										<div className='font-medium'>{row.employee.fullName}</div>
-										<div className='text-xs text-muted-foreground'>{row.employee.employeeCode}</div>
-									</TableCell>
-									{data.dates.map((date) => {
-										const cell = row.cells[date] ?? null;
-										const label = !cell
-											? '—'
-											: cell.isDayOff
-												? t('hr:schedule.dayOff')
-												: `${cell.shiftStart}–${cell.shiftEnd}`;
-										return (
-											<TableCell key={date} className='p-1'>
-												<Button
-													variant={cell ? (cell.isDayOff ? 'secondary' : 'outline') : 'ghost'}
-													size='sm'
-													className='h-auto w-full flex-col items-start gap-0 px-2 py-1 text-left tabular-nums'
-													disabled={!editable(cell)}
-													aria-label={`${row.employee.fullName} ${date}`}
-													onClick={() => setEditing({ employee: row.employee, date, cell })}
-												>
-													<span>{label}</span>
-													{cell?.shiftLabel && <span className='text-xs text-muted-foreground'>{cell.shiftLabel}</span>}
-												</Button>
-											</TableCell>
-										);
-									})}
-								</TableRow>
-							))}
-						</TableBody>
-					</Table>
+				<div className='overflow-x-auto'>
+					<DataTable
+						columns={columns}
+						data={data?.rows ?? []}
+						getRowId={(row) => row.employee.id}
+						loading={isPending}
+						bordered
+						empty={<EmptyState title={t('hr:schedule.empty')} size='sm' />}
+					/>
 				</div>
 			)}
 			{editing && (

@@ -1,5 +1,5 @@
 import { queryOptions } from '@tanstack/react-query';
-import type { TApiResponse } from '@ims-erp/common';
+import type { TApiPaginatedResponse, TApiResponse, TPaginationResult } from '@ims-erp/common';
 
 import { API_URL } from './api-url';
 import { organizationHeaders } from './organization-store';
@@ -257,9 +257,6 @@ export function monthToDateWindows(today: string): {
 	};
 }
 
-/** One page of rows plus pagination, the shape every list endpoint returns. */
-type TPage<T> = { rows: T[]; total: number };
-
 /**
  * GET with the active organization header; throws the server's message.
  *
@@ -280,20 +277,21 @@ async function getJson<T>(path: string, params?: Record<string, string>): Promis
 	return envelope.data as T;
 }
 
-/** Paginated GET: keeps the `pagination.total` the item count needs. */
-async function getPage<T>(path: string, params: Record<string, string>): Promise<TPage<T>> {
+/** Paginated GET: the shared `TPaginationResult` contract. */
+async function getPage<T>(path: string, params: Record<string, string>): Promise<TPaginationResult<T>> {
 	const search = `?${new URLSearchParams(params)}`;
 	const response = await fetch(`${API_URL}${path}${search}`, {
 		credentials: 'include',
 		headers: organizationHeaders(),
 	});
-	const envelope = (await response.json()) as TApiResponse<T[]> & {
-		pagination?: { total: number };
-	};
+	const envelope = (await response.json()) as TApiPaginatedResponse<T>;
 	if (!response.ok) {
 		throw new Error(envelope.errors?.[0]?.message ?? envelope.message ?? 'Request failed');
 	}
-	return { rows: (envelope.data as T[] | null) ?? [], total: envelope.pagination?.total ?? 0 };
+	return {
+		meta: envelope.pagination ?? { page: 1, limit: 1, total: 0, totalPages: 0 },
+		data: (envelope.data as T[] | null) ?? [],
+	};
 }
 
 /**
@@ -390,7 +388,7 @@ export function dashboardProfitQueryOptions(
 export function dashboardItemCountQueryOptions(organizationId: string | null, enabled: boolean) {
 	return queryOptions({
 		queryKey: ['dashboard', 'items', organizationId] as const,
-		queryFn: async () => (await getPage('/products', { page: '1', limit: '1' })).total,
+		queryFn: async () => (await getPage('/products', { page: '1', limit: '1' })).meta.total,
 		enabled: enabled && organizationId !== null,
 		staleTime: DASHBOARD_REFRESH_MS,
 		refetchInterval: DASHBOARD_REFRESH_MS,

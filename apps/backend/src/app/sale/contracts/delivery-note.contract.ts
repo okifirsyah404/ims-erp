@@ -66,12 +66,20 @@ export const deliverDeliveryNoteSchema = z.object({
 
 export const cancelDeliveryNoteSchema = z.object({ reason: z.string().trim().min(1).max(1000).describe('Why the note is cancelled') });
 
+/** Server-side sort of the list endpoint (whitelisted columns, id tie-breaker). */
+const deliveryNoteSortSchema = z
+	.enum(['code', 'status', 'deliveryDate', 'createdAt'])
+	.default('createdAt');
+const deliveryNoteOrderSchema = z.enum(['asc', 'desc']).default('desc');
+
 export const deliveryNoteListQuerySchema = z.object({
 	page: z.coerce.number().int().min(1).default(1).describe('Page number, from 1'),
 	limit: z.coerce.number().int().min(1).max(100).default(20).describe('Rows per page, 1–100'),
 	search: z.string().trim().max(100).optional().describe('Matches note code, recipient, project name or order code'),
 	orderId: z.uuid().optional().describe('Only notes of this sales order'),
 	status: z.enum(['prepared', 'shipped', 'delivered', 'cancelled']).optional().describe('Only notes in this status'),
+	sort: deliveryNoteSortSchema.describe('Sort column'),
+	order: deliveryNoteOrderSchema.describe('Sort direction'),
 });
 
 /** `:id` of a delivery note. */

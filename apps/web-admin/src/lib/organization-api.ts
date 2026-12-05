@@ -98,8 +98,8 @@ export async function listOrganizations(params?: {
 	const query = search.toString();
 	const envelope = (await request<TOrganization[]>(`/organizations${query ? `?${query}` : ''}`)) as TApiPaginatedResponse<TOrganization>;
 	return {
-		rows: envelope.data,
-		pagination: (envelope as TApiPaginatedResponse<TOrganization>).pagination,
+		meta: (envelope as TApiPaginatedResponse<TOrganization>).pagination,
+		data: envelope.data,
 	};
 }
 
@@ -181,9 +181,8 @@ export async function listMembers(
 		`/organizations/${organizationId}/members${query ? `?${query}` : ''}`,
 	)) as TApiPaginatedResponse<TOrganizationMember>;
 	return {
-		rows: envelope.data,
-		pagination: (envelope as TApiPaginatedResponse<TOrganizationMember>)
-			.pagination,
+		meta: (envelope as TApiPaginatedResponse<TOrganizationMember>).pagination,
+		data: envelope.data,
 	};
 }
 
@@ -261,7 +260,7 @@ export function organizationMemberByUserQueryOptions(
 	return queryOptions({
 		queryKey: ['organizations', organizationId, 'members', { userId }] as const,
 		queryFn: async () => {
-			const { rows } = await listMembers(organizationId, {
+			const { data: rows } = await listMembers(organizationId, {
 				page: 1,
 				limit: 1,
 				userId,

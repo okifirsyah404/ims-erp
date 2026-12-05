@@ -50,9 +50,9 @@ export function accountSearchParams(query: string, filter: TAccountPickerFilter 
 }
 
 /** Stable `combine` of {@link useAccountLabels}: same data, same Map. */
-function combineLabels(results: { data?: { rows: TAccount[] } }[]): Map<string, TAccountRef> {
+function combineLabels(results: { data?: { data: TAccount[] } }[]): Map<string, TAccountRef> {
 	return new Map(
-		results.flatMap((result) => result.data?.rows ?? []).map(({ id, code, name }) => [id, { id, code, name }]),
+		results.flatMap((result) => result.data?.data ?? []).map(({ id, code, name }) => [id, { id, code, name }]),
 	);
 }
 

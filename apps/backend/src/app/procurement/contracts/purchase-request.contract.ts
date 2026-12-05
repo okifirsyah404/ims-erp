@@ -86,6 +86,10 @@ export const purchaseRequestCancelSchema = z.object({
 	reason: z.string().trim().min(1).max(1000).describe('Why the request is rejected or cancelled'),
 });
 
+/** Server-side sort of the list endpoint (whitelisted columns, id tie-breaker). */
+const purchaseRequestSortSchema = z.enum(['code', 'status', 'requestDate', 'neededBy', 'createdAt']).default('createdAt');
+const purchaseRequestOrderSchema = z.enum(['asc', 'desc']).default('desc');
+
 export const purchaseRequestListQuerySchema = z.object({
 	page: z.coerce.number().int().min(1).default(1).describe('Page number, from 1'),
 	limit: z.coerce.number().int().min(1).max(100).default(20).describe('Rows per page, 1 to 100'),
@@ -98,6 +102,8 @@ export const purchaseRequestListQuerySchema = z.object({
 		.optional()
 		.transform((value) => value === 'true')
 		.describe('`true` lists only the caller’s own requests'),
+	sort: purchaseRequestSortSchema.describe('Sort column'),
+	order: purchaseRequestOrderSchema.describe('Sort direction'),
 });
 
 /** Item search of the request form. */

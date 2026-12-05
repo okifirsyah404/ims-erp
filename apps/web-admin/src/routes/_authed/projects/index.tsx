@@ -8,7 +8,7 @@ import { Button } from '@ims-erp/ui/components/button';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@ims-erp/ui/components/input-group';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ims-erp/ui/components/select';
 import type { CellData, ColumnDef } from '@tanstack/react-table';
-import { Search } from 'lucide-react';
+import { Plus, Search } from 'lucide-react';
 import { DataTable } from '@/components/data-table/data-table';
 import { DataTableCard } from '@/components/data-table/data-table-card';
 import type { DataTableFeatures } from '@/components/data-table/data-table-features';
@@ -23,30 +23,57 @@ import {
 	type TProjectStatus,
 } from '@/lib/project-api';
 import { usePermission } from '@/lib/use-permission';
+import { useListState } from '@/lib/list-state-store';
+import { ProjectCreateDialog } from '@/components/projects/project-create-dialog';
+import { ServerSortHeader, type TServerSort } from '@/components/data-table/server-sort-header';
 
 const PAGE_SIZE = 20;
 
+/** Server-side sort keys the project list whitelists (BE-1). */
+type TProjectSort = 'code' | 'status' | 'title' | 'targetStartDate' | 'targetEndDate' | 'stage' | 'createdAt';
+
 /** `/projects` — projects visible to the caller (M07, ADR-0011 step 6a). */
 export const Route = createFileRoute('/_authed/projects/')({
+	validateSearch: (search: Record<string, unknown>): { create?: boolean } =>
+		search.create === true || search.create === '1' || search.create === 1
+			? { create: true }
+			: {},
 	component: ProjectListPage,
 });
 
 function ProjectListPage() {
 	const { t, i18n } = useTranslation(['projects', 'common']);
 	const canCreate = usePermission('project.create');
-	const [page, setPage] = useState(1);
-	const [status, setStatus] = useState<TProjectStatus | ''>('');
-	const [search, setSearch] = useState('');
-	const deferredSearch = useDeferredValue(search.trim());
+	const { create } = Route.useSearch();
+	const [createOpen, setCreateOpen] = useState(Boolean(create));
+	const list = useListState('projects', { limit: PAGE_SIZE });
+	const status = (list.filters.status as TProjectStatus | undefined) ?? '';
+	const deferredSearch = useDeferredValue(list.search.trim());
+	const onSort = (next: TServerSort<TProjectSort>) => list.setSort(next.key, next.order);
+	const sortHeader = (title: string, key: TProjectSort) => () => (
+		<ServerSortHeader
+			title={title}
+			sortKey={key}
+			sort={{ key: list.sort as TProjectSort, order: list.order }}
+			onSortChange={onSort}
+		/>
+	);
 	const { data, isPending, isError, error } = useQuery(
-		projectsQueryOptions({ page, limit: PAGE_SIZE, search: deferredSearch || undefined, status: status || undefined }),
+		projectsQueryOptions({
+			page: list.page,
+			limit: list.limit,
+			search: deferredSearch || undefined,
+			status: status || undefined,
+			sort: list.sort as TProjectSort,
+			order: list.order,
+		}),
 	);
 
 	const columns = useMemo<ColumnDef<DataTableFeatures, TProject, CellData>[]>(
 		() => [
 			{
 				id: 'code',
-				header: t('projects:field.code'),
+				header: sortHeader(t('projects:field.code'), 'code'),
 				cell: ({ row }) => (
 					<Link
 						to='/projects/$projectId'
@@ -59,7 +86,7 @@ function ProjectListPage() {
 			},
 			{
 				id: 'title',
-				header: t('projects:field.title'),
+				header: sortHeader(t('projects:field.title'), 'title'),
 				cell: ({ row }) => (
 					<>
 						<div>{row.original.title}</div>
@@ -74,12 +101,12 @@ function ProjectListPage() {
 			},
 			{
 				id: 'stage',
-				header: t('projects:field.stage'),
+				header: sortHeader(t('projects:field.stage'), 'stage'),
 				cell: ({ row }) => t(`projects:stage.${row.original.stage}`),
 			},
 			{
 				id: 'targetEnd',
-				header: t('projects:field.targetEnd'),
+				header: sortHeader(t('projects:field.targetEnd'), 'targetEndDate'),
 				meta: { cellClassName: 'text-muted-foreground' },
 				cell: ({ row }) =>
 					row.original.targetEndDate
@@ -96,7 +123,7 @@ function ProjectListPage() {
 				),
 			},
 		],
-		[t, i18n.language],
+		[t, i18n.language, list.sort, list.order],
 	);
 
 	return (
@@ -107,7 +134,8 @@ function ProjectListPage() {
 					<p className='text-sm text-muted-foreground'>{t('projects:list.description')}</p>
 				</div>
 				{canCreate && (
-					<Button render={<Link to='/projects/new' />} nativeButton={false}>
+					<Button onClick={() => setCreateOpen(true)}>
+						<Plus data-icon='inline-start' />
 						{t('projects:list.new')}
 					</Button>
 				)}
@@ -116,8 +144,10 @@ function ProjectListPage() {
 				<Select
 					value={status || 'all'}
 					onValueChange={(value: string | null) => {
-						setStatus(value === null || value === 'all' ? '' : (value as TProjectStatus));
-						setPage(1);
+						list.setFilters({
+							...list.filters,
+							status: value === null || value === 'all' ? undefined : (value as TProjectStatus),
+						});
 					}}
 				>
 					<SelectTrigger aria-label={t('projects:field.status')}>
@@ -140,28 +170,26 @@ function ProjectListPage() {
 						type='search'
 						aria-label={t('projects:list.search')}
 						placeholder={t('projects:list.search')}
-						value={search}
-						onChange={(event) => {
-							setSearch(event.target.value);
-							setPage(1);
-						}}
+						value={list.search}
+						onChange={(event) => list.setSearch(event.target.value)}
 					/>
 				</InputGroup>
 			</div>
 			<DataTableCard>
 				{isError ? (
 					<ErrorState error={error} />
-				) : !isPending && data.rows.length === 0 ? (
+				) : !isPending && data.data.length === 0 ? (
 					<EmptyState title={t('projects:list.empty')} />
 				) : (
 					<>
-						<DataTable columns={columns} data={data?.rows ?? []} getRowId={(row) => row.id} loading={isPending} />
-						{data && data.pagination.totalPages > 1 && (
-							<PaginationControls page={data.pagination.page} totalPages={data.pagination.totalPages} onPageChange={setPage} />
+						<DataTable columns={columns} data={data?.data ?? []} getRowId={(row) => row.id} loading={isPending} />
+						{data && data.meta.totalPages > 1 && (
+							<PaginationControls meta={data.meta} onPageChange={list.setPage} />
 						)}
 					</>
 				)}
 			</DataTableCard>
+			<ProjectCreateDialog open={createOpen} onOpenChange={setCreateOpen} />
 		</div>
 	);
 }

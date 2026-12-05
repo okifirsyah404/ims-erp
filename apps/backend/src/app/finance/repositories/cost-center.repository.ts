@@ -6,6 +6,7 @@ import type { BunSQLDatabase } from 'drizzle-orm/bun-sql/postgres';
 import { and, asc, count, eq, ilike, isNull, or } from 'drizzle-orm';
 import { inject, injectable } from 'tsyringe';
 import { paginationResult } from '@utils/pagination.util';
+import { orderByColumns } from '@utils/sort-order.util';
 import type {
 	ICostCenterRepository,
 	TCostCenterPaginationRequest,
@@ -69,7 +70,19 @@ export class CostCenterRepository implements ICostCenterRepository {
 			.select()
 			.from(costCenters)
 			.where(where)
-			.orderBy(asc(costCenters.code))
+			.orderBy(
+				...orderByColumns(
+					{
+						code: costCenters.code,
+						name: costCenters.name,
+						isActive: costCenters.isActive,
+						createdAt: costCenters.createdAt,
+					},
+					costCenters.id,
+					request.sort ?? 'code',
+					request.order ?? 'asc',
+				),
+			)
 			.limit(limit)
 			.offset((page - 1) * limit);
 		return paginationResult(request, total, data);

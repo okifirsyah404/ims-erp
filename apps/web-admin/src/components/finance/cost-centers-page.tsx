@@ -102,7 +102,7 @@ export function CostCentersPage() {
 			...base,
 			{
 				id: 'actions',
-				header: () => <span className='sr-only'>{t('finance:common.actions')}</span>,
+				header: t('finance:common.actions'),
 				meta: { align: 'right' },
 				cell: ({ row }) => (
 					<RowActions
@@ -174,21 +174,20 @@ export function CostCentersPage() {
 			>
 				{isError ? (
 					<ErrorState error={error} />
-				) : !isPending && (data?.rows.length ?? 0) === 0 ? (
+				) : !isPending && (data?.data.length ?? 0) === 0 ? (
 					<EmptyState icon={Network} title={t('finance:costCenters.empty')} />
 				) : (
-					<DataTable columns={columns} data={data?.rows ?? []} loading={isPending} getRowId={(row) => row.id} />
+					<DataTable columns={columns} data={data?.data ?? []} loading={isPending} getRowId={(row) => row.id} />
 				)}
 				<PaginationControls
-					page={page}
-					totalPages={data?.pagination.totalPages ?? 1}
+					meta={data?.meta}
 					onPageChange={setPage}
 				/>
 			</DataTableCard>
 			{dialog ? (
 				<CostCenterDialog
 					center={dialog.center}
-					parents={(parents?.rows ?? []).filter((p) => p.id !== dialog.center?.id)}
+					parents={(parents?.data ?? []).filter((p) => p.id !== dialog.center?.id)}
 					onClose={() => setDialog(null)}
 					onSaved={() => {
 						setDialog(null);

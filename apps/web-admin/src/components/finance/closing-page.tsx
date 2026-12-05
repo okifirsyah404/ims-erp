@@ -193,7 +193,7 @@ export function ClosingPage() {
 			...base,
 			{
 				id: 'actions',
-				header: () => <span className='sr-only'>{t('finance:common.actions')}</span>,
+				header: t('finance:common.actions'),
 				meta: { align: 'right' },
 				cell: ({ row }) => {
 					const action = nextAction(row.original.status);
@@ -327,7 +327,7 @@ export function ClosingPage() {
 
 			{isError ? (
 				<ErrorState error={error} bordered />
-			) : !isPending && (periods?.rows.length ?? 0) === 0 ? (
+			) : !isPending && (periods?.data.length ?? 0) === 0 ? (
 				<EmptyState
 					icon={CalendarCheck}
 					title={t('finance:periods.empty')}
@@ -346,7 +346,7 @@ export function ClosingPage() {
 					<p className='text-muted-foreground text-xs'>{t('finance:periods.statusLegend')}</p>
 					<DataTable
 						columns={columns}
-						data={periods?.rows ?? []}
+						data={periods?.data ?? []}
 						loading={isPending}
 						getRowId={(row) => row.id}
 						bordered
