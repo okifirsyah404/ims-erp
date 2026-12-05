@@ -3,7 +3,7 @@
 Disusun 2026-12-05 dari [`UIUX-perbaikan.md`](../5-pengerjaan/uat/UIUX-perbaikan.md)
 (hasil sapuan [UIUX-1](../5-pengerjaan/uat/UIUX-1.md) dan
 [UIUX-2](../5-pengerjaan/uat/UIUX-2.md)). Status: **usulan**; RU-1 diputuskan (semua dikerjakan Dafrin, 05/12),
-RU-2 sampai RU-9 diputuskan (05–06/12). **Belum ada kode: semua dicatat dulu, eksekusi menunggu instruksi Dafrin** (06/12).
+RU-2 sampai RU-9 diputuskan (05–06/12); RU-10 dan RU-11 menunggu. **Belum ada kode: semua dicatat dulu, eksekusi menunggu instruksi Dafrin** (06/12).
 
 ## 0. Dasar yang sudah ada di kode (dipakai ulang, tidak dibuat baru)
 
@@ -353,6 +353,59 @@ dijalankan dua kali). Teks baru en + id. Tulis uat/U-15.md, uji dengan
 hr_seed; perbarui backlog/features/progress/catatan-progres.
 ```
 
+#### U-16 Jadwal kerja SDM (`/hr/schedule`) - S - Dafrin
+
+Dari uji manual Dafrin 06/12 ([UIUX-3 D15–D18](../5-pengerjaan/uat/UIUX-3-SDM.md)) dan S10.
+
+- **Seharusnya:**
+  1. **Hapus sekaligus (D15, RU-10):** kotak centang per baris karyawan
+     (dan "pilih semua" di kepala tabel) + tombol **"Hapus jadwal"** yang
+     membuka dialog rentang tanggal (bawaan: minggu yang tampil) dengan
+     ringkasan "n jadwal akan dihapus" dan konfirmasi. Hapus per sel tetap ada.
+  2. **Isi dari pola (D16):** pilihan karyawan memakai kotak pilihan yang bisa
+     diketik dan **bisa memilih beberapa karyawan** (atau "Semua karyawan
+     aktif"); bila RU-10 (a), karyawan yang dicentang di tabel langsung
+     terpilih.
+  3. **Nama shift (D17, RU-11):** label diganti "Label shift (opsional)"
+     dengan petunjuk "Contoh: Pagi, Siang, Malam. Tampil di bawah jam pada
+     jadwal."
+  4. **Dialog lebih lebar (D18):** dialog sel `sm:max-w-lg`, dialog Isi dari
+     pola `sm:max-w-3xl` dengan pola mingguan sebagai tabel tujuh baris yang
+     rapi.
+  5. Pencarian karyawan di atas tabel jadwal dan pembeda karyawan lapangan/
+     freelance (S10, bersama U-10).
+- **Berkas (rencana):** `apps/web-admin/src/routes/_authed/hr/schedule/index.tsx`
+  (pecah ke `components/hr/schedule-*.tsx` bila perlu), kotak pilihan karyawan
+  yang bisa diketik (sama dengan U-15), `lib/hr-records-api.ts`, locale `hr`;
+  backend `app/human-resource`: **rute hapus banyak** (mis.
+  `POST /human-resources/schedules/bulk-delete` dengan daftar karyawan + rentang
+  tanggal, hak `schedule:delete`, hapus lunak, satu transaksi, tercatat di
+  audit) dan pengisian pola untuk beberapa karyawan bila kontrak sekarang hanya
+  satu; `role-permission.md` diregenerasi.
+- **Skema:** tidak.
+- **Test:** service hapus banyak hanya menghapus jadwal karyawan dan rentang yang
+  diminta, menolak tanpa hak, menolak rentang lebih dari batas (mis. 62 hari
+  seperti pengisian); isi pola untuk beberapa karyawan.
+- **UAT (rencana):** centang 3 karyawan → Hapus jadwal minggu ini → 3×7 sel
+  kosong; Isi dari pola untuk 2 karyawan yang dicari dengan mengetik; label
+  shift dengan petunjuk; dialog lebar.
+
+**Prompt AI (salin):**
+
+```text
+Kerjakan U-16 (Jadwal kerja SDM) dari
+docs/adjustment/4-rencana-kerja/rencana-perbaikan-uiux.md dan temuan
+docs/adjustment/5-pengerjaan/uat/UIUX-3-SDM.md D15-D18, sesuai keputusan
+RU-10 dan RU-11. Backend: rute hapus banyak jadwal (rentang tanggal + daftar
+karyawan, hak schedule:delete, hapus lunak, satu transaksi, audit) di modul
+human-resource; regenerasi docs/architecture/role-permission.md. Web: kotak
+centang baris + dialog Hapus jadwal dengan ringkasan dan konfirmasi; Isi dari
+pola dengan kotak pilihan karyawan yang bisa diketik dan bisa beberapa; label
+shift dengan petunjuk; dialog lebih lebar. Ikuti AGENTS.md dan
+5-pengerjaan/README.md; teks baru en + id; tulis uat/U-16.md, uji dengan
+hr_seed; perbarui backlog/features/progress/catatan-progres.
+```
+
 #### U-13 Sapuan pelengkap (F) - K - Dafrin
 
 - Tombol yang belum tercakup, form portal karyawan dan portal pelanggan, dan
@@ -389,3 +442,5 @@ Fase 3 ±3 hari setelah istilah disetujui, Fase 4 mengikuti langkah 10.
 | RU-7 | Karyawan yang diarsipkan ditampilkan di mana? | **Diputuskan Dafrin 06/12:** filter "Diarsipkan" di daftar karyawan + tombol **Pulihkan**; konfirmasi sebelum mengarsipkan |
 | RU-8 | Tambah tugas SDM sebagai halaman baru atau dialog? | **Diputuskan Dafrin 06/12: (b) tetap dialog tetapi lebar dua kolom** (judul dan rincian besar di kiri, karyawan dengan kotak pilihan bisa dicari dan tenggat di kanan); tidak membuat rute `/new`, jadi sesuai aturan All User Interface |
 | RU-9 | Daftar tugas per karyawan ditampilkan di mana (web-admin)? | **Diputuskan Dafrin 06/12: (a) bagian "Tugas" di detail karyawan** (terbuka, terlambat, selesai) + tombol "Tambah tugas untuk karyawan ini"; karyawan sendiri tetap di portal ("Tugas saya") |
+| RU-10 | Hapus jadwal sekaligus memakai cara apa? | (a) Centang baris karyawan + tombol "Hapus jadwal" dengan rentang tanggal (bawaan minggu yang tampil). (b) Pilih sel satu per satu lalu hapus. Usulan: **(a)**, lebih cepat dan sejalan dengan "Isi dari pola" yang juga per rentang |
+| RU-11 | "Nama shift" dibuat seperti apa? | (a) Tetap isian bebas opsional, diganti "Label shift (opsional)" dengan contoh. (b) Daftar pilihan shift baku (Pagi/Siang/Malam) dari pengaturan. Usulan: **(a)** dulu; (b) bila nanti jam shift baku ingin dipilih sekali klik |

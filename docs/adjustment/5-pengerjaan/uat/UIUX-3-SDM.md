@@ -89,3 +89,14 @@ Dikerjakan sebagai **U-15** di [rencana perbaikan UI/UX](../../4-rencana-kerja/r
 | D14 | **Filter Karyawan di daftar Tugas sulit bila karyawan lebih dari 10**: harus memilih dari dropdown panjang; perlu kotak pilihan yang bisa diketik, tabel tetap dipakai | Filter memakai dropdown `EmployeeSelect` biasa (46 karyawan di DB dev); pola yang sama di filter/pilihan karyawan halaman SDM lain | Sedang |
 
 **Keputusan Dafrin 06/12:** RU-8 dialog lebar dua kolom (bukan halaman baru); RU-9 bagian "Tugas" di detail karyawan; filter Karyawan dan semua pilihan karyawan di SDM memakai kotak pilihan yang bisa diketik.
+
+## Temuan uji manual Dafrin: Jadwal kerja (`/hr/schedule`, 06/12)
+
+Dikerjakan sebagai **U-16** di [rencana perbaikan UI/UX](../../4-rencana-kerja/rencana-perbaikan-uiux.md).
+
+| No | Temuan Dafrin | Fakta di kode (`routes/_authed/hr/schedule/index.tsx`) | Tingkat |
+|---|---|---|---|
+| D15 | **Hapus jadwal satu per satu merepotkan; perlu pilih banyak lalu hapus sekaligus** | Hapus hanya dari dialog per sel (`removeSchedule`, konfirmasi "Hapus jadwal ini?"); tidak ada pilih banyak maupun hapus rentang. "Isi dari pola" tidak menimpa jadwal yang sudah ada, jadi salah isi harus dihapus sel demi sel | Tinggi |
+| D16 | **Isi dari pola: pilihan karyawan harus kotak pilihan yang bisa diketik** | `FillDialog` memakai `EmployeeSelect` biasa (satu karyawan atau "Semua karyawan aktif") | Sedang |
+| D17 | **Kolom "Nama shift" maksudnya apa?** | Isian `shiftLabel`: label bebas opsional, tampil kecil di bawah jam pada sel (contoh di DB dev: "Pagi"); tidak dipakai hitungan apa pun. Labelnya tidak menjelaskan diri dan tanpa contoh | Rendah |
+| D18 | **Dialog terlalu kecil** | `CellDialog` dan `FillDialog` memakai lebar bawaan `DialogContent`; pola mingguan tujuh baris di dialog sempit | Sedang |

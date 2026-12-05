@@ -127,3 +127,9 @@ sebagai halaman baru atau dialog lebar, karyawan dengan kotak pilihan bisa
 dicari, isian judul/rincian lebih besar, pemilih tanggal aplikasi, daftar
 tugas per karyawan: [UIUX-3 D8–D13](UIUX-3-SDM.md), dikerjakan sebagai
 **U-15** (RU-8: dialog lebar dua kolom; RU-9: bagian Tugas di detail karyawan). Tambahan Dafrin: filter Karyawan di daftar Tugas dan semua pilihan karyawan di halaman SDM memakai kotak pilihan yang bisa diketik (tabel tetap).
+
+### H+++. Uji manual Dafrin, Jadwal kerja (06/12)
+
+Hapus jadwal sekaligus (pilih banyak), Isi dari pola dengan kotak pilihan
+karyawan yang bisa diketik, arti "Nama shift", dialog terlalu kecil:
+[UIUX-3 D15–D18](UIUX-3-SDM.md), dikerjakan sebagai **U-16**, menunggu RU-10 dan RU-11.

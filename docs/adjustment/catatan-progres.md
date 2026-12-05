@@ -4460,3 +4460,14 @@ Branch `chore/erp-0263-remove-user-guide` dari `main`.
 - Tambahan Dafrin: filter Karyawan di daftar Tugas sulit dipakai bila lebih
   dari 10 karyawan; filter dan pilihan karyawan di halaman SDM memakai kotak
   pilihan yang bisa diketik, tabel tetap dipakai (U-15 butir 7, UIUX-3 D14).
+
+## 2026-12-06 - Temuan Jadwal kerja (U-16)
+
+- Temuan Dafrin: hapus jadwal satu per satu merepotkan (perlu pilih banyak dan
+  hapus sekaligus); Isi dari pola perlu kotak pilihan karyawan yang bisa
+  diketik; arti kolom "Nama shift" tidak jelas; dialog terlalu kecil.
+- Dicek di kode: hapus hanya per sel; "Nama shift" = label bebas opsional di
+  bawah jam (tidak dipakai hitungan); dialog memakai lebar bawaan. Dicatat di
+  `UIUX-3-SDM.md` D15–D18 dan tugas **U-16** (butuh rute backend hapus banyak).
+- Terbuka: RU-10 (usulan centang baris + hapus per rentang tanggal) dan RU-11
+  (usulan tetap isian bebas, diberi label dan contoh).
