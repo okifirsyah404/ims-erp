@@ -3,8 +3,8 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@ims-erp/ui/components/button';
-import { Dialog, DialogFooter, DialogHeader, DialogTitle } from '@ims-erp/ui/components/dialog';
-import { Field, FieldDescription, FieldGroup, FieldLegend, FieldSet } from '@ims-erp/ui/components/field';
+import { DialogFooter } from '@ims-erp/ui/components/dialog';
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLegend, FieldSet } from '@ims-erp/ui/components/field';
 import { Input } from '@ims-erp/ui/components/input';
 import {
 	Select,
@@ -15,8 +15,11 @@ import {
 } from '@ims-erp/ui/components/select';
 import { Textarea } from '@ims-erp/ui/components/textarea';
 import { CountryPhoneField } from '@/components/form/country-phone-field';
-import { FieldLabel } from '@/components/form/field-label';
-import { ScrollDialogContent } from '@/components/scroll-dialog-content';
+import { CODE_PATTERN, EMAIL_PATTERN } from '@/components/crm/customer-form-dialog';
+import { FieldLabel, RequiredLegend } from '@/components/form/field-label';
+import { FormDialog } from '@/components/form/form-dialog';
+import { FormErrorSummary, type TSummaryItem } from '@/components/form/form-error-summary';
+import { focusControl } from '@/lib/form-validation';
 import {
 	COMPANY_TYPES,
 	CUSTOMER_STATUSES,
@@ -28,6 +31,8 @@ import {
 } from '@/lib/customer-api';
 
 const NO_OWNER = 'none';
+
+type TCompanyErrors = Partial<Record<'company-code' | 'company-name' | 'company-email' | 'company-phone', string>>;
 
 /**
  * Create/edit dialog for a customer company (ERP-0114): a data record with
@@ -68,13 +73,37 @@ export function CompanyFormDialog({
 	});
 
 	const text = (value: string) => value.trim() || null;
+	const [errors, setErrors] = useState<TCompanyErrors>({});
+	const summary: TSummaryItem[] = Object.entries(errors).flatMap(([id, message]) => (message ? [{ id, text: message }] : []));
+
+	function validate(): TCompanyErrors {
+		const next: TCompanyErrors = {};
+		const required = (label: string) => t('common:formError.required', { label });
+		const invalid = (label: string) => t('common:formError.invalidFormat', { label });
+		if (company && !code.trim()) next['company-code'] = required(t('crm:customer.code'));
+		else if (code.trim() && !CODE_PATTERN.test(code.trim())) next['company-code'] = invalid(t('crm:customer.code'));
+		if (!name.trim()) next['company-name'] = required(t('crm:customer.name'));
+		if (email.trim() && !EMAIL_PATTERN.test(email.trim())) next['company-email'] = invalid(t('crm:customer.email'));
+		const phoneInput = document.getElementById('company-phone') as HTMLInputElement | null;
+		if (phoneInput?.validity.customError) next['company-phone'] = invalid(t('crm:customer.phone'));
+		return next;
+	}
 
 	return (
-		<Dialog open onOpenChange={(open) => !open && onClose()}>
-			<ScrollDialogContent className='sm:max-w-2xl'>
+		<FormDialog
+			open
+			onOpenChange={(open) => !open && onClose()}
+			title={company ? t('crm:customers.editCompany') : t('crm:customers.newCompany')}
+			className='sm:max-w-2xl'
+		>
 				<form
+					noValidate
 					onSubmit={(event) => {
 						event.preventDefault();
+						const found = validate();
+						setErrors(found);
+						const first = Object.keys(found)[0];
+						if (first) return focusControl(first);
 						onSave({
 							// Empty on create: the server generates the code.
 							code: code.trim() || undefined,
@@ -90,32 +119,34 @@ export function CompanyFormDialog({
 						});
 					}}
 				>
-					<DialogHeader>
-						<DialogTitle>{company ? t('crm:customers.editCompany') : t('crm:customers.newCompany')}</DialogTitle>
-					</DialogHeader>
-					<FieldGroup className='py-4'>
+					<FieldGroup className='py-2'>
+						<RequiredLegend />
+						<FormErrorSummary items={summary} />
 						<FieldSet>
 							<FieldLegend>{t('crm:customers.section.identity')}</FieldLegend>
 							<div className='grid gap-4 sm:grid-cols-3'>
-								<Field>
-									<FieldLabel htmlFor='company-code' optional={!company}>
+								<Field data-invalid={errors['company-code'] ? true : undefined}>
+									<FieldLabel htmlFor='company-code' required={!!company} optional={!company}>
 										{t('crm:customer.code')}
 									</FieldLabel>
 									<Input
 										id='company-code'
-										required={!!company}
 										maxLength={32}
-										pattern='[A-Za-z0-9._\-\/]+'
 										className='uppercase'
+										aria-invalid={errors['company-code'] ? true : undefined}
 										value={code}
 										onChange={(event) => setCode(event.target.value)}
 									/>
-									<FieldDescription>
-										{company ? t('crm:customer.codeHint') : t('crm:customer.codeAutoHint')}
-									</FieldDescription>
+									{errors['company-code'] ? (
+										<FieldError>{errors['company-code']}</FieldError>
+									) : (
+										<FieldDescription>
+											{company ? t('crm:customer.codeHint') : t('crm:customer.codeAutoHint')}
+										</FieldDescription>
+									)}
 								</Field>
 								<Field className='sm:col-span-2'>
-									<FieldLabel htmlFor='company-type'>{t('crm:customer.customerType')}</FieldLabel>
+									<FieldLabel htmlFor='company-type' required>{t('crm:customer.customerType')}</FieldLabel>
 									<Select
 										value={companyType}
 										onValueChange={(value: string | null) => setCompanyType((value ?? 'company') as TCompanyType)}
@@ -134,15 +165,18 @@ export function CompanyFormDialog({
 								</Field>
 							</div>
 							<div className='grid gap-4 sm:grid-cols-2'>
-								<Field>
-									<FieldLabel htmlFor='company-name'>{t('crm:customer.name')}</FieldLabel>
+								<Field data-invalid={errors['company-name'] ? true : undefined}>
+									<FieldLabel htmlFor='company-name' required>
+										{t('crm:customer.name')}
+									</FieldLabel>
 									<Input
 										id='company-name'
-										required
 										maxLength={200}
+										aria-invalid={errors['company-name'] ? true : undefined}
 										value={name}
 										onChange={(event) => setName(event.target.value)}
 									/>
+									{errors['company-name'] && <FieldError>{errors['company-name']}</FieldError>}
 								</Field>
 								<Field>
 									<FieldLabel htmlFor='company-legal-name' optional>
@@ -174,7 +208,7 @@ export function CompanyFormDialog({
 						<FieldSet>
 							<FieldLegend>{t('crm:customers.section.contact')}</FieldLegend>
 							<div className='grid gap-4 sm:grid-cols-2'>
-								<Field>
+								<Field data-invalid={errors['company-email'] ? true : undefined}>
 									<FieldLabel htmlFor='company-email' optional>
 										{t('crm:customer.email')}
 									</FieldLabel>
@@ -182,11 +216,13 @@ export function CompanyFormDialog({
 										id='company-email'
 										type='email'
 										maxLength={254}
+										aria-invalid={errors['company-email'] ? true : undefined}
 										value={email}
 										onChange={(event) => setEmail(event.target.value)}
 									/>
+									{errors['company-email'] && <FieldError>{errors['company-email']}</FieldError>}
 								</Field>
-								<Field>
+								<Field data-invalid={errors['company-phone'] ? true : undefined}>
 									<FieldLabel htmlFor='company-phone' optional>
 										{t('crm:customer.phone')}
 									</FieldLabel>
@@ -196,6 +232,7 @@ export function CompanyFormDialog({
 										required={false}
 										onChange={setPhone}
 									/>
+									{errors['company-phone'] && <FieldError>{errors['company-phone']}</FieldError>}
 								</Field>
 								<Field className='sm:col-span-2'>
 									<FieldLabel htmlFor='company-website' optional>
@@ -203,6 +240,7 @@ export function CompanyFormDialog({
 									</FieldLabel>
 									<Input
 										id='company-website'
+										type='url'
 										inputMode='url'
 										maxLength={200}
 										value={website}
@@ -244,7 +282,7 @@ export function CompanyFormDialog({
 										<FieldDescription>{t('crm:customer.ownerHint')}</FieldDescription>
 									</Field>
 									<Field>
-										<FieldLabel htmlFor='company-status'>{t('crm:customer.status')}</FieldLabel>
+										<FieldLabel htmlFor='company-status' required>{t('crm:customer.status')}</FieldLabel>
 										<Select
 											value={status}
 											onValueChange={(value: string | null) => setStatus((value ?? 'active') as TCustomerStatus)}
@@ -286,7 +324,6 @@ export function CompanyFormDialog({
 						</Button>
 					</DialogFooter>
 				</form>
-			</ScrollDialogContent>
-		</Dialog>
+		</FormDialog>
 	);
 }

@@ -12,15 +12,9 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from '@ims-erp/ui/components/dialog';
-import { Field } from '@ims-erp/ui/components/field';
-import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from '@ims-erp/ui/components/select';
-import { FieldLabel } from '@/components/form/field-label';
+import { Field, FieldDescription, FieldError } from '@ims-erp/ui/components/field';
+import { FieldLabel, RequiredLegend } from '@/components/form/field-label';
+import { FormErrorSummary, type TSummaryItem } from '@/components/form/form-error-summary';
 import { ScrollDialogContent } from '@/components/scroll-dialog-content';
 import { toast } from '@/components/toast';
 import {
@@ -28,10 +22,18 @@ import {
 	toMinor,
 	type TCashBankAccount,
 } from '@/lib/finance-api';
+import { focusControl } from '@/lib/form-validation';
+import { CashBankAccountCombobox } from './cash-bank-account-combobox';
 
-const NONE = 'none';
+/** Field errors of the dialog, by control id. */
+type TReconciliationErrors = Partial<Record<'recon-account' | 'recon-date' | 'recon-balance', string>>;
 
-/** Opens a bank reconciliation for one cash/bank account and statement balance. */
+/**
+ * Opens a bank reconciliation for one cash/bank account and statement
+ * balance. P7-6 form pattern (U-7f, F35): a searchable account picker whose
+ * empty state reads as a prompt (not a chosen value), `*` on required
+ * fields, Save disabled only while saving, a refusal kept on the dialog.
+ */
 export function ReconciliationDialog({
 	accounts,
 	onClose,
@@ -41,11 +43,13 @@ export function ReconciliationDialog({
 }) {
 	const { t } = useTranslation(['finance', 'common']);
 	const queryClient = useQueryClient();
-	const [accountId, setAccountId] = useState(NONE);
+	const [accountId, setAccountId] = useState('');
 	const [reconciliationDate, setReconciliationDate] = useState(
 		() => new Date().toISOString().slice(0, 10),
 	);
 	const [statementBalance, setStatementBalance] = useState('');
+	const [errors, setErrors] = useState<TReconciliationErrors>({});
+	const [formMessage, setFormMessage] = useState<string | null>(null);
 
 	const create = useMutation({
 		mutationFn: () =>
@@ -59,54 +63,82 @@ export function ReconciliationDialog({
 			void queryClient.invalidateQueries({ queryKey: ['reconciliations'] });
 			onClose();
 		},
-		onError: (error: Error) => toast.error(error.message),
+		onError: (error: Error) => setFormMessage(error.message),
 	});
 
-	const valid = accountId !== NONE && statementBalance.trim() !== '';
+	function validate(): TReconciliationErrors {
+		const next: TReconciliationErrors = {};
+		const required = (label: string) => t('common:formError.required', { label });
+		if (!accountId) next['recon-account'] = required(t('finance:reconciliation.cashAccount'));
+		if (!reconciliationDate) next['recon-date'] = required(t('finance:common.date'));
+		if (!statementBalance.trim()) next['recon-balance'] = required(t('finance:reconciliation.statementBalance'));
+		return next;
+	}
+
+	const summary: TSummaryItem[] = Object.entries(errors).flatMap(([id, text]) => (text ? [{ id, text }] : []));
 
 	return (
 		<Dialog open onOpenChange={(open) => !open && onClose()}>
 			<ScrollDialogContent className='sm:max-w-md'>
 				<form
+					noValidate
 					className='flex flex-col gap-4'
 					onSubmit={(event) => {
 						event.preventDefault();
-						if (valid) create.mutate();
+						setFormMessage(null);
+						const found = validate();
+						setErrors(found);
+						const first = Object.keys(found)[0];
+						if (first) return focusControl(first);
+						create.mutate();
 					}}
 				>
 					<DialogHeader>
 						<DialogTitle>{t('finance:reconciliation.create')}</DialogTitle>
 						<DialogDescription>{t('finance:reconciliation.description')}</DialogDescription>
 					</DialogHeader>
-					<Field>
-						<FieldLabel htmlFor='recon-account'>{t('finance:reconciliation.cashAccount')}</FieldLabel>
-						<Select value={accountId} onValueChange={(value: string | null) => setAccountId(value ?? NONE)}>
-							<SelectTrigger id='recon-account'>
-								<SelectValue />
-							</SelectTrigger>
-							<SelectContent>
-								<SelectItem value={NONE}>{t('finance:reconciliation.cashAccount')}</SelectItem>
-								{accounts.map((account) => (
-									<SelectItem key={account.id} value={account.id}>
-										{account.code} — {account.name}
-									</SelectItem>
-								))}
-							</SelectContent>
-						</Select>
+					<RequiredLegend />
+					<FormErrorSummary items={summary} formMessage={formMessage} />
+					<Field data-invalid={errors['recon-account'] ? true : undefined}>
+						<FieldLabel htmlFor='recon-account' required>
+							{t('finance:reconciliation.cashAccount')}
+						</FieldLabel>
+						<CashBankAccountCombobox
+							id='recon-account'
+							accounts={accounts}
+							value={accountId}
+							onChange={setAccountId}
+							activeOnly={false}
+							invalid={Boolean(errors['recon-account'])}
+							required
+						/>
+						{errors['recon-account'] && <FieldError>{errors['recon-account']}</FieldError>}
 					</Field>
-					<Field>
-						<FieldLabel htmlFor='recon-date'>{t('finance:common.date')}</FieldLabel>
-						<DatePicker value={reconciliationDate} onChange={setReconciliationDate} />
+					<Field data-invalid={errors['recon-date'] ? true : undefined}>
+						<FieldLabel htmlFor='recon-date' required>
+							{t('finance:common.date')}
+						</FieldLabel>
+						<DatePicker id='recon-date' value={reconciliationDate} onChange={setReconciliationDate} />
+						{errors['recon-date'] && <FieldError>{errors['recon-date']}</FieldError>}
 					</Field>
-					<Field>
-						<FieldLabel htmlFor='recon-balance'>{t('finance:reconciliation.statementBalance')}</FieldLabel>
-						<MoneyInput id='recon-balance' value={statementBalance} onValueChange={setStatementBalance} />
+					<Field data-invalid={errors['recon-balance'] ? true : undefined}>
+						<FieldLabel htmlFor='recon-balance' required>
+							{t('finance:reconciliation.statementBalance')}
+						</FieldLabel>
+						<MoneyInput
+							id='recon-balance'
+							aria-invalid={Boolean(errors['recon-balance'])}
+							value={statementBalance}
+							onValueChange={setStatementBalance}
+						/>
+						<FieldDescription>{t('finance:reconciliation.statementBalanceHint')}</FieldDescription>
+						{errors['recon-balance'] && <FieldError>{errors['recon-balance']}</FieldError>}
 					</Field>
 					<DialogFooter>
 						<Button type='button' variant='outline' onClick={onClose}>
 							{t('common:action.cancel')}
 						</Button>
-						<Button type='submit' disabled={!valid || create.isPending}>
+						<Button type='submit' disabled={create.isPending}>
 							{create.isPending ? t('common:action.saving') : t('common:action.save')}
 						</Button>
 					</DialogFooter>

@@ -42,6 +42,7 @@ export const attendanceDayRowSchema = z
 	.object({
 		employee: employeePersonRefSchema,
 		record: attendanceViewSchema.nullable().describe('`null` when nothing was recorded for that day'),
+		siteCheckIn: z.boolean().describe('U-17: a field or freelance employee, who records attendance by site check-in'),
 	})
 	.meta({ id: 'AttendanceDayRow' });
 

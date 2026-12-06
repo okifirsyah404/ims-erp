@@ -1,5 +1,5 @@
 import type { TAgreementRender } from '@/lib/hr-records-api';
-import { formatBusinessDate } from '@/lib/format';
+import { formatBusinessDateLong } from '@/lib/format';
 
 /** Indonesian labels: the agreement is printed in Indonesian (business copy default). */
 const EMPLOYMENT_TYPE: Record<string, string> = {
@@ -35,7 +35,7 @@ function Row({ label, value }: { label: string; value: string | null | undefined
  */
 export function EmploymentAgreementDocument({ data }: { data: TAgreementRender }) {
 	const { document, employee, address, profile } = data;
-	const date = (value: string | null) => (value ? formatBusinessDate(value, 'id') : null);
+	const date = (value: string | null) => (value ? formatBusinessDateLong(value, 'id') : null);
 	const place = address
 		? [address.addressLine, address.villageName, address.districtName, address.regencyName, address.provinceName, address.postalCode]
 				.filter(Boolean)

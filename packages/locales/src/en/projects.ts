@@ -79,7 +79,6 @@ const projects = {
 	'costCategory.other': 'Other',
 	'new.title': 'New project',
 	'new.hint': 'Pick the deal to execute and its PIC. The customer, title and contract value come from the deal; the default checklist is added.',
-	'new.searchDeal': 'Search deal',
 	'new.pickDeal': 'Pick a deal',
 	'new.noDeals': 'No deal without a project.',
 	'new.pickPic': 'Pick the PIC',
@@ -103,7 +102,7 @@ const projects = {
 	'tasks.due': 'due',
 	'tasks.dueDate': 'Due date',
 	'tasks.dueOf': 'Due date of {{task}}',
-	'tasks.dueHint': 'Optional. The assignee gets a reminder the morning before this date.',
+	'tasks.dueHint': 'The assignee gets a reminder the morning before this date.',
 	'tasks.fieldStart': 'Field start',
 	'tasks.fieldStartAt': 'field start {{time}}',
 	'tasks.fieldStartOf': 'Field start of {{task}}',
@@ -120,6 +119,8 @@ const projects = {
 	'tasks.added': 'Task added',
 	'tasks.remove': 'Remove',
 	'tasks.removed': 'Task removed',
+	'tasks.removeConfirmTitle': 'Remove task "{{task}}"?',
+	'tasks.removeConfirmBody': 'The task disappears from the project and from the assignee\'s list.',
 	'evidence.title': 'Evidence',
 	'evidence.empty': 'No evidence yet.',
 	'evidence.kind': 'Evidence type',
@@ -259,7 +260,7 @@ const projects = {
 	'warrantyDoc.closing': 'This warranty certificate is issued to be used as appropriate.',
 	'warrantyDoc.thanks': 'Thank you for your attention and cooperation.',
 	'warrantyDoc.regards': 'Sincerely,',
-	'tickets.title': 'Service tickets',
+	'tickets.title': 'Tickets',
 	'tickets.description': 'Customer complaints after hand-over. The warranty is checked by serial number when a ticket is opened.',
 	'tickets.search': 'Search number, customer, serial or complaint…',
 	'tickets.empty': 'No service tickets yet.',
@@ -347,6 +348,8 @@ const projects = {
 	'costs.reference': 'Reference number',
 	'costs.duplicateReference': 'Another cost of this project already uses this reference. Is it entered twice?',
 	'costs.ledgerHint': 'Each cost is posted to the general ledger as project COGS; voiding it reverses the journal. Costs already recorded through supplier bills or expense claims must not be entered here again.',
+	'detail.editTitle': 'Edit project',
+	'ticket.projectHint': 'Pick the customer first; the list shows that customer\'s projects.',
 } as const;
 
 export default projects;

@@ -1,38 +1,8 @@
 import { useTranslation } from 'react-i18next';
 
-import type { NamespaceKey } from '@ims-erp/locales';
+import { PLACEHOLDERS } from './po-placeholders';
 
-/** Label keys of the placeholders (no interpolation, unlike `placeholders.hint`). */
-type TPlaceholderLabelKey = Exclude<Extract<NamespaceKey<'procurement'>, `placeholders.${string}`>, 'placeholders.hint'>;
-
-/**
- * The `{{placeholders}}` purchase order terms and notes may hold (ERP-0165),
- * as a collapsible reference next to the text fields.
- *
- * @remarks
- * The names are the ones `@ims-erp/common` resolves on print and the backend
- * validates on save; keep this list in step with `PO_PLACEHOLDERS` and
- * `PO_PERCENT_PLACEHOLDERS`.
- */
-const PLACEHOLDERS: { token: string; labelKey: TPlaceholderLabelKey }[] = [
-	{ token: '{{grand_total}}', labelKey: 'placeholders.grandTotal' },
-	{ token: '{{grand_total_pct:N}}', labelKey: 'placeholders.grandTotalPct' },
-	{ token: '{{grand_total_rest:N}}', labelKey: 'placeholders.grandTotalRest' },
-	{ token: '{{subtotal}}', labelKey: 'placeholders.subtotal' },
-	{ token: '{{tax_total}}', labelKey: 'placeholders.taxTotal' },
-	{ token: '{{vat_rate}}', labelKey: 'placeholders.vatRate' },
-	{ token: '{{po_number}}', labelKey: 'placeholders.poNumber' },
-	{ token: '{{order_date}}', labelKey: 'placeholders.orderDate' },
-	{ token: '{{expected_delivery_date}}', labelKey: 'placeholders.expectedDeliveryDate' },
-	{ token: '{{subject}}', labelKey: 'placeholders.subject' },
-	{ token: '{{supplier_name}}', labelKey: 'placeholders.supplierName' },
-	{ token: '{{supplier_quote_ref}}', labelKey: 'placeholders.supplierQuoteRef' },
-	{ token: '{{supplier_quote_date}}', labelKey: 'placeholders.supplierQuoteDate' },
-	{ token: '{{project_name}}', labelKey: 'placeholders.projectName' },
-	{ token: '{{buyer_pic}}', labelKey: 'placeholders.buyerPic' },
-	{ token: '{{company_name}}', labelKey: 'placeholders.companyName' },
-];
-
+/** The placeholder reference shown next to the PO text fields (ERP-0165). */
 export function PoPlaceholderHelp() {
 	const { t } = useTranslation('procurement');
 	return (

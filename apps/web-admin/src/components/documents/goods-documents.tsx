@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 
 import { DocFields, DocNotes, DocSignatures, PrintDocument, docCell, qty } from '@/components/documents/print-parts';
 import type { TCompanyProfile } from '@/lib/company-api';
-import { formatBusinessDate, formatIdr } from '@/lib/format';
+import { formatBusinessDateLong, formatIdr } from '@/lib/format';
 import type { TGoodsReceiptDetail } from '@/lib/goods-receipt-api';
 import type { TPurchaseReturnDetail } from '@/lib/purchase-return-api';
 import type { TSalesOrderDetail } from '@/lib/sales-order-api';
@@ -86,13 +86,13 @@ export function SalesOrderDocument({ order, profile }: { order: TSalesOrderDetai
 			<DocFields
 				rows={[
 					[t('printDoc.number'), order.code],
-					[t('printDoc.date'), formatBusinessDate(order.orderDate, 'id')],
+					[t('printDoc.date'), formatBusinessDateLong(order.orderDate, 'id')],
 					[t('printDoc.customer'), customer.name],
 					[t('printDoc.so.quotation'), order.quotationCode],
 					[t('printDoc.address'), [customer.addressLine, customer.postalCode].filter(Boolean).join(' ')],
 					[t('printDoc.so.customerPo'), order.customerPoNumber],
 					[t('printDoc.so.attention'), order.attention],
-					[t('printDoc.so.deliveryDate'), order.deliveryDate ? formatBusinessDate(order.deliveryDate, 'id') : null],
+					[t('printDoc.so.deliveryDate'), order.deliveryDate ? formatBusinessDateLong(order.deliveryDate, 'id') : null],
 					[t('printDoc.so.subject'), order.title],
 					[t('printDoc.so.paymentTerms'), order.paymentTerms],
 				]}
@@ -156,7 +156,7 @@ export function GoodsReceiptDocument({ receipt, profile }: { receipt: TGoodsRece
 			<DocFields
 				rows={[
 					[t('printDoc.number'), receipt.code],
-					[t('printDoc.date'), formatBusinessDate(receipt.receiptDate, 'id')],
+					[t('printDoc.date'), formatBusinessDateLong(receipt.receiptDate, 'id')],
 					[t('printDoc.supplier'), receipt.supplierName],
 					[t('printDoc.gr.po'), receipt.purchaseOrderCode],
 					[t('printDoc.warehouse'), place],
@@ -196,7 +196,7 @@ export function PurchaseReturnDocument({ purchaseReturn, profile }: { purchaseRe
 			<DocFields
 				rows={[
 					[t('printDoc.number'), purchaseReturn.code],
-					[t('printDoc.date'), formatBusinessDate(purchaseReturn.returnDate, 'id')],
+					[t('printDoc.date'), formatBusinessDateLong(purchaseReturn.returnDate, 'id')],
 					[t('printDoc.supplier'), purchaseReturn.supplierName],
 					[t('printDoc.gr.po'), purchaseReturn.purchaseOrderCode],
 					[t('printDoc.reason'), purchaseReturn.reason],
@@ -237,7 +237,7 @@ export function SalesReturnDocument({ salesReturn, profile }: { salesReturn: TSa
 			<DocFields
 				rows={[
 					[t('printDoc.number'), salesReturn.code],
-					[t('printDoc.date'), formatBusinessDate(salesReturn.returnDate, 'id')],
+					[t('printDoc.date'), formatBusinessDateLong(salesReturn.returnDate, 'id')],
 					[t('printDoc.customer'), salesReturn.customerName],
 					[t('printDoc.sr.order'), salesReturn.orderCode],
 					[t('printDoc.reason'), salesReturn.reason],

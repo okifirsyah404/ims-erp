@@ -8,6 +8,7 @@ import { Badge } from '@ims-erp/ui/components/badge';
 import { Button } from '@ims-erp/ui/components/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@ims-erp/ui/components/card';
 import { Input } from '@ims-erp/ui/components/input';
+import { useConfirm } from '@/components/confirm-dialog';
 import { EmptyState } from '@/components/empty-state';
 import { SectionSkeleton } from '@/components/page-skeleton';
 import { toast } from '@/components/toast';
@@ -16,7 +17,7 @@ import {
 	archiveMonth,
 	reportArchivesQueryOptions,
 } from '@/lib/finance-api';
-import { formatAmount } from '@/lib/format';
+import { formatAmount, formatDateTime } from '@/lib/format';
 import { usePermission } from '@/lib/use-permission';
 
 export const Route = createFileRoute('/_authed/reports/monthly-archives/')({
@@ -49,6 +50,7 @@ function MonthlyArchivesPage() {
 	const canRead = usePermission('financial_report.read');
 	const canArchive = usePermission('accounting_period.close');
 	const queryClient = useQueryClient();
+	const confirm = useConfirm();
 
 	const [page, setPage] = useState(1);
 	const initial = lastMonth();
@@ -127,7 +129,19 @@ function MonthlyArchivesPage() {
 						<Button
 							size='sm'
 							disabled={archive.isPending}
-							onClick={() => archive.mutate()}
+							onClick={async () => {
+								// U-2: an archived month is frozen for good, so ask first.
+								if (
+									await confirm({
+										title: t('finance:archives.confirmTitle', {
+											period: `${year}-${String(month).padStart(2, '0')}`,
+										}),
+										description: t('finance:archives.confirmBody'),
+										confirmLabel: t('finance:archives.archive'),
+									})
+								)
+									archive.mutate();
+							}}
 						>
 							{t('finance:archives.archive')}
 						</Button>
@@ -176,7 +190,7 @@ function MonthlyArchivesPage() {
 
 /** One archived statement: the headline figure for its type, plus metadata. */
 function ArchiveRow({ row }: { row: TReportArchive }) {
-	const { t } = useTranslation('finance');
+	const { t, i18n } = useTranslation('finance');
 	/** Literal keys so the locale dead-key guard sees them. */
 	const TYPE_LABEL = {
 		profit_and_loss: 'type.profit_and_loss',
@@ -221,7 +235,7 @@ function ArchiveRow({ row }: { row: TReportArchive }) {
 					</span>
 					<span className='text-muted-foreground text-xs'>
 						{t('archives.generatedAt')}{' '}
-						{new Date(row.generatedAt).toLocaleString()}
+						{formatDateTime(row.generatedAt, i18n.language)}
 					</span>
 				</div>
 				<div className='text-sm'>

@@ -2,7 +2,7 @@
  * Company settings: the company profile and its key/value settings (ADR-0011).
  */
 const settings = {
-	'companyProfile.title': 'Company profile',
+	'companyProfile.title': 'Company',
 	'companyProfile.description':
 		'Legal identity and letterhead contact of the company. One profile for the whole company.',
 	'companyProfile.saved': 'Company profile saved',
@@ -29,12 +29,12 @@ const settings = {
 	'companyProfile.image.onboarding': 'Login page image',
 	'companyProfile.imageSaved': 'Image saved',
 
-	'document.title': 'Document settings',
+	'document.title': 'Document',
 	'document.description': 'The values used when documents are printed and signed.',
 	'document.settingsTitle': 'Document settings',
-	'document.settingsDescription': 'Values used by the document module (group `document`).',
+	'document.settingsDescription': 'Values the document module uses when documents are printed and signed.',
 	'document.settingsEmpty':
-		'No document settings yet. `document.signature_request_expiry_days` is written by the signature request flow (ERP-0048).',
+		'No document settings yet. They appear here once a document feature saves one, for example how many days a signature request stays open.',
 
 	'paymentGateways.title': 'Payment gateways',
 	'paymentGateways.description':
@@ -171,6 +171,15 @@ const settings = {
 	'numbering.type.ticket': 'Service ticket',
 	'numbering.type.employee': 'Employee',
 	'numbering.type.document': 'Document',
+	'numbering.type.expense_claim': 'Expense claim',
+	'numbering.type.employee_advance': 'Employee advance',
+	'numbering.type.expense_settlement': 'Advance settlement',
+	'numbering.type.investor': 'Investor',
+	'numbering.type.agreement': 'Investor agreement',
+	'numbering.type.fund_transaction': 'Investor fund transaction',
+	'numbering.type.profit_sharing_period': 'Profit-sharing period',
+	'numbering.type.project_fund_settlement': 'Project fund settlement',
+	'numbering.type.report': 'Investor report',
 
 	// Payroll settings (ERP-0120).
 	'payroll.title': 'Payroll',
@@ -203,9 +212,9 @@ const settings = {
 	'payroll.overtimeEnabled': 'Pay approved overtime',
 	'payroll.overtimeHint': 'Overtime pay is computed from the approved hours of the month.',
 	'payroll.overtimeRate': 'Overtime pay per hour',
-	'payroll.overtimeRateHint': 'Empty: statutory rate, 1/173 of the base salary, 1.5x for the first hour of a day and 2x after.',
+	'payroll.overtimeRateHint': 'The company rate. An employee rate on the Salary card (employee detail) comes first. Empty: the PP 35/2021 formula, 1/173 of the base salary, 1.5x for the first hour and 2x after. Hours are rounded down to the half hour.',
 	'payroll.deductionHint': 'New salary drafts use these settings. For existing drafts, use "Calculate from attendance" on the Payroll page; HR can still correct each deduction before approval.',
-	'travel.title': 'Travel costs',
+	'travel.title': 'Travel',
 	'travel.description': 'Meal allowances and cost limits applied when employees submit travel claims and advance settlements from the employee portal.',
 	'travel.ownerOnly': 'Only the owner can change these settings; you can view them.',
 	'travel.lastUpdated': 'Last changed {{date}}',
@@ -245,7 +254,7 @@ const settings = {
 	'document.letterheads.name': 'Name',
 	'document.letterheads.header': 'Header image',
 	'document.letterheads.headerHint': 'Printed across the top of the page. Use a wide image (about 2480 px wide for A4).',
-	'document.letterheads.footer': 'Footer image (optional)',
+	'document.letterheads.footer': 'Footer image',
 	'document.letterheads.footerHint': 'Printed across the bottom of every page.',
 	'document.letterheads.isDefault': 'Use as the default letterhead',
 	'document.letterheads.default': 'Default',
@@ -290,6 +299,21 @@ const settings = {
 		'This file could not be read as an image. Try another file.',
 	'organizationSettings.membersHint':
 		'Members and their roles are changed on the Users page.',
+	'numbering.insertToken': 'Insert',
+	'numbering.token.seq': 'Running number',
+	'numbering.token.type': 'Document type',
+	'numbering.token.company': 'Company code',
+	'numbering.token.month': 'Month (01-12)',
+	'numbering.token.monthRoman': 'Month (Roman)',
+	'numbering.token.year2': 'Year (2 digits)',
+	'numbering.token.year4': 'Year (4 digits)',
+	'numbering.token.supplier': 'Supplier code',
+	'numbering.token.category': 'Category',
+	'paymentGateways.providerName.xendit': 'Xendit',
+	'paymentGateways.providerName.singapay': 'SingaPay',
+	'paymentGateways.providerName.fake': 'Test (simulation)',
+	'document.letterheads.changeImage': 'Change image',
+	'document.letterheads.noImage': 'No image chosen',
 } as const;
 
 export default settings;

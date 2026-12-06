@@ -1,5 +1,12 @@
 import { z } from 'zod';
-import { ATTENDANCE_STATUSES, REQUEST_STATUSES, TASK_STATUSES } from '@drizzle/schemas/human-resource.schema';
+import {
+	ATTENDANCE_STATUSES,
+	MANUAL_ATTENDANCE_STATUSES,
+	REQUEST_STATUSES,
+	SALARY_ALLOWANCE_CATEGORIES,
+	SALARY_DEDUCTION_CATEGORIES,
+	TASK_STATUSES,
+} from '@drizzle/schemas/human-resource.schema';
 
 /**
  * Request schemas of the M08 employee records (attendance,
@@ -32,7 +39,8 @@ const page = {
 
 export const attendanceEntrySchema = z.object({
 	employeeId: z.uuid(),
-	status: z.enum(ATTENDANCE_STATUSES),
+	// U-17 (RU-12): `leave` only comes from an approved leave request.
+	status: z.enum(MANUAL_ATTENDANCE_STATUSES, { error: 'Leave is recorded from the Leave menu, not entered by hand' }),
 	checkIn: time,
 	checkOut: time,
 	notes: optionalText(500),
@@ -69,11 +77,45 @@ export const leaveBodySchema = z.object({
 	reason: optionalText(1000),
 });
 
-export const overtimeBodySchema = z.object({
-	employeeId: z.uuid(),
-	workDate: z.iso.date(),
-	hours: z.number().positive().max(24).multipleOf(0.25),
-	reason: optionalText(1000),
+const clock = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'HH:MM');
+
+/** Minutes from `start` to `end` (`HH:MM`); an end before the start ran past midnight. */
+export function overtimeMinutes(start: string, end: string): number {
+	const minutes = (value: string) => Number(value.slice(0, 2)) * 60 + Number(value.slice(3, 5));
+	const span = minutes(end) - minutes(start);
+	return span > 0 ? span : span + 24 * 60;
+}
+
+/**
+ * An overtime request (U-21, RU-15): the start and end times, from which the
+ * hours are computed (two decimals), or, for older clients, the hours alone.
+ */
+export const overtimeBodySchema = z
+	.object({
+		employeeId: z.uuid(),
+		workDate: z.iso.date(),
+		startTime: clock.nullish().describe('Start, `HH:MM` (Asia/Jakarta); with `endTime` the hours are computed'),
+		endTime: clock.nullish().describe('End, `HH:MM`; earlier than the start means it ran past midnight'),
+		hours: z.number().positive().max(24).optional().describe('Hours, when no start and end are given'),
+		reason: optionalText(1000),
+	})
+	.refine((body) => (body.startTime ? Boolean(body.endTime) : !body.endTime), { message: 'Give both the start and the end time', path: ['endTime'] })
+	.refine((body) => Boolean(body.startTime) || body.hours !== undefined, { message: 'Give the start and end time, or the hours', path: ['startTime'] })
+	.refine((body) => !body.startTime || !body.endTime || body.startTime !== body.endTime, { message: 'The end time equals the start time', path: ['endTime'] })
+	.transform((body) => ({
+		employeeId: body.employeeId,
+		workDate: body.workDate,
+		startTime: body.startTime ?? null,
+		endTime: body.endTime ?? null,
+		hours: body.startTime && body.endTime ? Math.round((overtimeMinutes(body.startTime, body.endTime) / 60) * 100) / 100 : body.hours!,
+		reason: body.reason,
+	}));
+
+/** U-21: the estimated pay of an overtime before it is recorded. */
+export const overtimeEstimateQuerySchema = z.object({
+	employeeId: z.uuid().describe('Employee the overtime is for'),
+	workDate: z.iso.date().describe('Day of the overtime; picks the salary period in force'),
+	hours: z.coerce.number().positive().max(24).describe('Duration in hours'),
 });
 
 export const decisionSchema = z.object({ note: optionalText(1000) });
@@ -121,6 +163,31 @@ export const taskListQuerySchema = z.object({
 
 // Salary summaries -----------------------------------------------------------
 
+/** U-23 (RU-18): one itemised allowance or other deduction of a salary record. */
+export const salaryItemSchema = z.discriminatedUnion('kind', [
+	z.object({
+		kind: z.literal('allowance'),
+		category: z.enum(SALARY_ALLOWANCE_CATEGORIES).describe('transport, meal, position or other'),
+		description: optionalText(200).describe('Printed on the payslip'),
+		amount: z.number().int().positive().max(Number.MAX_SAFE_INTEGER).describe('IDR minor units'),
+	}),
+	z.object({
+		kind: z.literal('deduction'),
+		category: z.enum(SALARY_DEDUCTION_CATEGORIES).describe('cash_advance, fine, loan, uniform_tools or other'),
+		description: optionalText(200).describe('Printed on the payslip, e.g. "Kasbon 2 dari 5"'),
+		amount: z.number().int().positive().max(Number.MAX_SAFE_INTEGER).describe('IDR minor units'),
+	}),
+]);
+export type TSalaryItem = z.output<typeof salaryItemSchema>;
+
+/** Sums of the item lines per kind. */
+export function salaryItemTotals(items: readonly Pick<TSalaryItem, 'kind' | 'amount'>[]): { allowances: number; deductions: number } {
+	return items.reduce(
+		(totals, item) => (item.kind === 'allowance' ? { ...totals, allowances: totals.allowances + item.amount } : { ...totals, deductions: totals.deductions + item.amount }),
+		{ allowances: 0, deductions: 0 },
+	);
+}
+
 export const salaryBodySchema = z.object({
 	period: periodSchema,
 	employeeId: z.uuid(),
@@ -136,6 +203,12 @@ export const salaryBodySchema = z.object({
 	lateDeduction: money.default(0),
 	prorateDeduction: money.default(0),
 	notes: optionalText(1000),
+	/**
+	 * U-23 (RU-18): itemised lines. When sent, they replace the record's lines;
+	 * `allowances` is then the fixed allowances (the lines are added on top) and
+	 * `deductions` the other deductions besides the lines (usually 0).
+	 */
+	items: z.array(salaryItemSchema).max(30).optional().describe('Itemised allowances and other deductions, printed on the payslip'),
 });
 
 export const salaryPeriodQuerySchema = z.object({ period: periodSchema });
@@ -156,9 +229,12 @@ export type TAttendanceRecordBody = z.output<typeof attendanceRecordSchema>;
 export type TAttendanceListQuery = z.output<typeof attendanceListQuerySchema>;
 export type TLeaveBody = z.output<typeof leaveBodySchema>;
 export type TOvertimeBody = z.output<typeof overtimeBodySchema>;
+/** What the overtime service takes: the employee portal still sends hours only (no times). */
+export type TOvertimeInput = Omit<TOvertimeBody, 'startTime' | 'endTime'> & { startTime?: string | null; endTime?: string | null };
 export type TLeaveListQuery = z.output<typeof leaveListQuerySchema>;
 export type TOvertimeListQuery = z.output<typeof overtimeListQuerySchema>;
 export type TTaskBody = z.output<typeof taskBodySchema>;
+export type TOvertimeEstimateQuery = z.output<typeof overtimeEstimateQuerySchema>;
 export type TTaskListQuery = z.output<typeof taskListQuerySchema>;
 export type TSalaryBody = z.output<typeof salaryBodySchema>;
 

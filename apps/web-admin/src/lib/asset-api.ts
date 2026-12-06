@@ -6,6 +6,7 @@ import type {
 } from '@ims-erp/common';
 import { queryOptions } from '@tanstack/react-query';
 import { currentLanguage } from '@/i18n';
+import { fetchOrNetworkError } from '@/lib/network-error';
 
 /**
  * API client for the asset register: physical tool/asset units owned by the
@@ -258,7 +259,7 @@ async function request<T>(
 	path: string,
 	init?: RequestInit,
 ): Promise<TApiResponse<T>> {
-	const response = await fetch(`${API_URL}${path}`, {
+	const response = await fetchOrNetworkError(`${API_URL}${path}`, {
 		credentials: 'include',
 		// `Accept-Language` so asset errors (for example "asset is borrowed")
 		// come back in the UI language (M06-6-F1).

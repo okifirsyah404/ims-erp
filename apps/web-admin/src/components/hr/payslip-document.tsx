@@ -36,7 +36,24 @@ function Line({ label, amount, strong, negative }: { label: string; amount: numb
  * generated" note — no wet signature. Indonesian on purpose: a business
  * document of an Indonesian company, not app chrome.
  */
+/** Indonesian names of the item categories on the payslip (U-23). */
+const ITEM_CATEGORY: Record<string, string> = {
+	transport: 'Tunjangan transport',
+	meal: 'Tunjangan makan',
+	position: 'Tunjangan jabatan',
+	cash_advance: 'Kasbon',
+	fine: 'Denda',
+	loan: 'Pinjaman',
+	uniform_tools: 'Seragam/alat',
+	other: 'Lainnya',
+};
+const sum = (lines: { amount: number }[]) => lines.reduce((total, line) => total + line.amount, 0);
+const lineLabel = (line: { category: string; description: string | null }) =>
+	line.description ? `${ITEM_CATEGORY[line.category] ?? line.category} (${line.description})` : (ITEM_CATEGORY[line.category] ?? line.category);
+
 export function PayslipDocument({ data }: { data: TPayslipRender }) {
+	const allowanceLines = (data.items ?? []).filter((line) => line.kind === 'allowance');
+	const deductionLines = (data.items ?? []).filter((line) => line.kind === 'deduction');
 	const { document, record, employee, payee, profile } = data;
 	const approvedOn = record.approvedAt
 		? new Intl.DateTimeFormat('id-ID', { dateStyle: 'long', timeZone: 'Asia/Jakarta' }).format(new Date(record.approvedAt))
@@ -77,7 +94,11 @@ export function PayslipDocument({ data }: { data: TPayslipRender }) {
 			<table className='w-full'>
 				<tbody>
 					<Line label='Gaji pokok' amount={record.baseSalary} />
-					<Line label='Tunjangan' amount={record.allowances} />
+					{/* U-23 (RU-18): the fixed allowances, then each allowance line. */}
+					<Line label={allowanceLines.length > 0 ? 'Tunjangan tetap' : 'Tunjangan'} amount={record.allowances - sum(allowanceLines)} />
+					{allowanceLines.map((line, index) => (
+						<Line key={`a${index}`} label={lineLabel(line)} amount={line.amount} />
+					))}
 					<Line label={record.overtimeHours > 0 ? `Uang lembur (${hours(record.overtimeHours)} jam)` : 'Uang lembur'} amount={record.overtimePay} />
 					<Line label='Bonus' amount={record.bonus} />
 					{/* B-39 (PG-5): each attendance deduction on its own line, then the rest. */}
@@ -87,7 +108,12 @@ export function PayslipDocument({ data }: { data: TPayslipRender }) {
 					)}
 					{record.lateDeduction > 0 && <Line label={`Potongan terlambat (${record.lateCount} kali)`} amount={record.lateDeduction} negative />}
 					{record.prorateDeduction > 0 && <Line label='Potongan pro-rata (masuk/keluar)' amount={record.prorateDeduction} negative />}
-					<Line label={otherDeductions(record) === record.deductions ? 'Potongan' : 'Potongan lain'} amount={otherDeductions(record)} negative />
+					{deductionLines.map((line, index) => (
+						<Line key={`d${index}`} label={lineLabel(line)} amount={line.amount} negative />
+					))}
+					{(deductionLines.length === 0 || otherDeductions(record) - sum(deductionLines) > 0) && (
+						<Line label={otherDeductions(record) === record.deductions ? 'Potongan' : 'Potongan lain'} amount={otherDeductions(record) - sum(deductionLines)} negative />
+					)}
 					<Line label='Gaji bersih' amount={record.netPay} strong />
 				</tbody>
 			</table>

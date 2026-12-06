@@ -134,7 +134,7 @@ const admin_: Record<keyof typeof admin, string> = {
 		'Pakai ini bila alamat email salah. Undangan untuk {{email}} dan akunnya yang belum diklaim dihapus, dan tautannya tidak berlaku lagi.',
 
 
-	'audit.title': 'Log audit',
+	'audit.title': 'Log Audit',
 	'audit.description':
 		'Jejak hanya-tambah untuk tindakan penting di semua modul: akun dan peran, persetujuan, pembayaran, stok, aset, jurnal, dan ekspor. Terbaru lebih dulu.',
 	'audit.entries': 'Entri',
@@ -173,6 +173,9 @@ const admin_: Record<keyof typeof admin, string> = {
 	'audit.meta.selfApproved': 'Disetujui oleh pembuat',
 	'audit.meta.cancelledByOwner': 'Dibatalkan oleh Pemilik',
 	'audit.meta.fromUsersPage': 'lewat halaman Pengguna',
+	'audit.meta.yes': 'Ya',
+	'audit.meta.no': 'Tidak',
+	'audit.systemActor': 'Sistem',
 	'audit.actions.invitation.sent': 'Undangan dikirim',
 	'audit.actions.invitation.resent': 'Undangan dikirim ulang',
 	'audit.actions.invitation.cancelled': 'Undangan dibatalkan',
@@ -407,6 +410,7 @@ const admin_: Record<keyof typeof admin, string> = {
 	'users.rolesDialog.rolesLocked':
 		'Peran di atas tingkat Anda tidak ditawarkan: {{roles}}. Peran itu tetap seperti sekarang kecuali dicabut oleh pemilik.',
 	'users.rolesDialog.saved': 'Peran diperbarui',
+	'users.rolesDialog.rolesRequired': 'Pilih minimal satu peran: tanpa peran pengguna tidak bisa membuka menu apa pun.',
 } as const;
 
 export default admin_;

@@ -44,6 +44,8 @@ export type TPayslipRenderData = {
 	/** Masked to the last four digits (`••••••7890`). */
 	payee: { bankName: string | null; accountNumber: string | null; accountHolder: string | null } | null;
 	profile: unknown;
+	/** U-23 (RU-18): the itemised allowances and other deductions, line by line. */
+	items: { kind: 'allowance' | 'deduction'; category: string; description: string | null; amount: number }[];
 };
 
 /** The web-admin origin the print views are served from (no trailing slash). */
@@ -66,7 +68,7 @@ const isLive = (row: TSourceDocument) => row.documentType === PAYSLIP_DOCUMENT_T
 @injectable()
 export class PayslipService {
 	constructor(
-		@inject(SALARY_REPOSITORY_TOKEN) private readonly records: Pick<ISalaryRepository, 'findById' | 'listPeriod' | 'listApprovedForEmployee'>,
+		@inject(SALARY_REPOSITORY_TOKEN) private readonly records: Pick<ISalaryRepository, 'findById' | 'listPeriod' | 'listApprovedForEmployee' | 'listItems'>,
 		@inject(EMPLOYEE_REPOSITORY_TOKEN) private readonly employees: Pick<IEmployeeRepository, 'findById' | 'findByUserId'>,
 		@inject(HR_PEOPLE_SERVICE_TOKEN) private readonly people: Pick<HrPeopleService, 'require'>,
 		@inject(DOCUMENT_SERVICE_TOKEN)
@@ -139,11 +141,12 @@ export class PayslipService {
 		if (!document || document.documentType !== PAYSLIP_DOCUMENT_TYPE || document.sourceType !== PAYSLIP_SOURCE || !document.sourceId) return null;
 		const record = await this.records.findById(document.sourceId);
 		if (!record) return null;
-		const [employee, payee, approver, profile] = await Promise.all([
+		const [employee, payee, approver, profile, items] = await Promise.all([
 			this.employees.findById(record.employeeId),
 			this.finance.findPrimaryEmployeeBankAccount(record.employeeId),
 			record.approvedBy ? this.users.summary(record.approvedBy) : Promise.resolve(null),
 			this.company.get(),
+			this.records.listItems ? this.records.listItems([record.id]) : Promise.resolve([]),
 		]);
 		return {
 			document: { id: document.id, code: document.code, title: document.title },
@@ -175,6 +178,7 @@ export class PayslipService {
 			},
 			payee: payee ? { bankName: payee.bankName, accountNumber: maskTail(payee.accountNumber), accountHolder: payee.accountHolder } : null,
 			profile,
+			items: items.map((item) => ({ kind: item.kind, category: item.category, description: item.description, amount: item.amount })),
 		};
 	}
 

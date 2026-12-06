@@ -11,7 +11,7 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from '@ims-erp/ui/components/dialog';
-import { Field, FieldDescription } from '@ims-erp/ui/components/field';
+import { Field, FieldDescription, FieldError } from '@ims-erp/ui/components/field';
 import { Input } from '@ims-erp/ui/components/input';
 import {
 	Select,
@@ -28,9 +28,12 @@ import { DataTableCard } from '@/components/data-table/data-table-card';
 import type { DataTableFeatures } from '@/components/data-table/data-table-features';
 import { EmptyState, ErrorState } from '@/components/empty-state';
 import { useConfirm } from '@/components/confirm-dialog';
+import type { TItemKind } from '@/lib/asset-api';
 import { toast } from '@/components/toast';
-import { FieldLabel } from '@/components/form/field-label';
+import { FieldLabel, RequiredLegend } from '@/components/form/field-label';
+import { FormErrorSummary, type TSummaryItem } from '@/components/form/form-error-summary';
 import { ScrollDialogContent } from '@/components/scroll-dialog-content';
+import { focusControl } from '@/lib/form-validation';
 import {
 	archivePostingRule,
 	createPostingRule,
@@ -49,6 +52,9 @@ import { AccountCombobox } from './account-combobox';
 import { POSTABLE_ACCOUNT_FILTER, accountLabel, useAccountLabels } from './account-picker';
 
 const NONE = 'none';
+
+/** Field errors of the rule dialog, by control id. */
+type TRuleErrors = Partial<Record<'rule-disc-value' | 'rule-account', string>>;
 
 /** RF-31: extra guidance shown under the role field for roles that need it (M09-8). */
 const ROLE_HINTS: Partial<
@@ -111,6 +117,13 @@ export function PostingRulesPage() {
 	});
 
 	const columns = useMemo<ColumnDef<DataTableFeatures, TPostingRule, CellData>[]>(() => {
+		// U-12: refinement values that are closed vocabularies (asset kind, payment
+		// method) are shown by their label, not the stored code ("vehicle", "cash").
+		const discriminatorValueLabel = (type: string, value: string): string => {
+			if (type === 'item_kind') return t(`assets:itemKind.${value as TItemKind}`, { defaultValue: value });
+			if (type === 'payment_method') return t(`finance:method.${value as 'bank_transfer' | 'cash' | 'card' | 'e_wallet' | 'cheque'}`, { defaultValue: value });
+			return value;
+		};
 		const base: ColumnDef<DataTableFeatures, TPostingRule, CellData>[] = [
 			{
 				id: 'role',
@@ -128,7 +141,7 @@ export function PostingRulesPage() {
 				cell: ({ row }) =>
 					row.original.discriminatorType === ''
 						? t('finance:common.none')
-						: `${t(`finance:postingRules.discriminator.${row.original.discriminatorType}`)}: ${row.original.discriminatorValue}`,
+						: `${t(`finance:postingRules.discriminator.${row.original.discriminatorType}`)}: ${discriminatorValueLabel(row.original.discriminatorType, row.original.discriminatorValue)}`,
 			},
 			{
 				id: 'account',
@@ -235,6 +248,12 @@ export function PostingRulesPage() {
 	);
 }
 
+/**
+ * Add a posting rule or change the account of one (ERP-0128). P7-6 form
+ * pattern (U-7f, F30/F31): `*` on required fields, the refinement value says
+ * when it is used, Save disabled only while saving, a refusal kept on the
+ * dialog.
+ */
 function PostingRuleDialog({
 	rule,
 	onClose,
@@ -251,6 +270,8 @@ function PostingRuleDialog({
 	const [discriminatorValue, setDiscriminatorValue] = useState(rule?.discriminatorValue ?? '');
 	const [accountId, setAccountId] = useState(rule?.accountId ?? '');
 	const [isActive, setIsActive] = useState(rule?.isActive ?? true);
+	const [errors, setErrors] = useState<TRuleErrors>({});
+	const [formMessage, setFormMessage] = useState<string | null>(null);
 
 	const save = useMutation({
 		mutationFn: () =>
@@ -268,27 +289,48 @@ function PostingRuleDialog({
 			toast.success(t('finance:postingRules.saved'));
 			onSaved();
 		},
-		onError: (e: Error) => toast.error(e.message),
+		onError: (e: Error) => setFormMessage(e.message),
 	});
 
 	const roleHint = ROLE_HINTS[role];
-	const valid = accountId !== '' && (discriminatorType === '' || discriminatorValue.trim() !== '');
+
+	function validate(): TRuleErrors {
+		const next: TRuleErrors = {};
+		if (!rule && discriminatorType !== '' && !discriminatorValue.trim()) {
+			next['rule-disc-value'] = t('common:formError.required', { label: t('finance:postingRules.discriminatorValue') });
+		}
+		if (!accountId) next['rule-account'] = t('common:formError.required', { label: t('finance:postingRules.account') });
+		return next;
+	}
+
+	const summary: TSummaryItem[] = Object.entries(errors).flatMap(([id, text]) => (text ? [{ id, text }] : []));
 
 	return (
 		<Dialog open onOpenChange={(open) => !open && onClose()}>
 			<ScrollDialogContent className='sm:max-w-lg'>
 				<form
+					noValidate
 					className='flex flex-col gap-4'
 					onSubmit={(event) => {
 						event.preventDefault();
-						if (valid) void save.mutateAsync();
+						setFormMessage(null);
+						const found = validate();
+						setErrors(found);
+						const first = Object.keys(found)[0];
+						if (first) return focusControl(first);
+						save.mutate();
 					}}
 				>
 					<DialogHeader>
-						<DialogTitle>{rule ? t('finance:postingRules.edit') : t('finance:postingRules.create')}</DialogTitle>
+						<DialogTitle>{rule ? t('finance:postingRules.editTitle') : t('finance:postingRules.create')}</DialogTitle>
 					</DialogHeader>
+					<RequiredLegend />
+					<FormErrorSummary items={summary} formMessage={formMessage} />
+					{rule ? <p className='text-muted-foreground text-sm'>{t('finance:postingRules.lockedHint')}</p> : null}
 					<Field>
-						<FieldLabel htmlFor='rule-role'>{t('finance:postingRules.role')}</FieldLabel>
+						<FieldLabel htmlFor='rule-role' required={!rule}>
+							{t('finance:postingRules.role')}
+						</FieldLabel>
 						<Select value={role} disabled={rule != null} onValueChange={(v: string | null) => v && setRole(v as TPostingRole)}>
 							<SelectTrigger id='rule-role'>
 								<SelectValue />
@@ -305,7 +347,9 @@ function PostingRuleDialog({
 						{roleHint ? <FieldDescription>{t(roleHint)}</FieldDescription> : null}
 					</Field>
 					<Field>
-						<FieldLabel htmlFor='rule-event'>{t('finance:postingRules.eventType')}</FieldLabel>
+						<FieldLabel htmlFor='rule-event' required={!rule}>
+							{t('finance:postingRules.eventType')}
+						</FieldLabel>
 						<Select
 							value={eventType}
 							disabled={rule != null}
@@ -325,7 +369,9 @@ function PostingRuleDialog({
 					</Field>
 					<div className='grid gap-3 sm:grid-cols-2'>
 						<Field>
-							<FieldLabel htmlFor='rule-disc'>{t('finance:postingRules.discriminator')}</FieldLabel>
+							<FieldLabel htmlFor='rule-disc' optional={!rule}>
+								{t('finance:postingRules.discriminator')}
+							</FieldLabel>
 							<Select
 								value={discriminatorType === '' ? NONE : discriminatorType}
 								disabled={rule != null}
@@ -345,25 +391,34 @@ function PostingRuleDialog({
 								</SelectContent>
 							</Select>
 						</Field>
-						<Field>
-							<FieldLabel htmlFor='rule-disc-value'>{t('finance:postingRules.discriminatorValue')}</FieldLabel>
+						<Field data-invalid={errors['rule-disc-value'] ? true : undefined}>
+							<FieldLabel htmlFor='rule-disc-value' required={!rule && discriminatorType !== ''}>
+								{t('finance:postingRules.discriminatorValue')}
+							</FieldLabel>
 							<Input
 								id='rule-disc-value'
+								aria-invalid={Boolean(errors['rule-disc-value'])}
 								value={discriminatorValue}
 								disabled={rule != null || discriminatorType === ''}
 								onChange={(event) => setDiscriminatorValue(event.target.value)}
 							/>
+							{errors['rule-disc-value'] && <FieldError>{errors['rule-disc-value']}</FieldError>}
 						</Field>
 					</div>
-					<Field>
-						<FieldLabel htmlFor='rule-account'>{t('finance:postingRules.account')}</FieldLabel>
+					{rule ? null : <p className='text-muted-foreground -mt-2 text-sm'>{t('finance:postingRules.discriminatorValueHint')}</p>}
+					<Field data-invalid={errors['rule-account'] ? true : undefined}>
+						<FieldLabel htmlFor='rule-account' required>
+							{t('finance:postingRules.account')}
+						</FieldLabel>
 						<AccountCombobox
 							id='rule-account'
 							value={accountId === '' ? null : accountId}
 							filter={POSTABLE_ACCOUNT_FILTER}
+							ariaLabel={t('finance:postingRules.account')}
 							onChange={(account) => setAccountId(account?.id ?? '')}
 						/>
 						<FieldDescription>{t('finance:accountPicker.hintPostable')}</FieldDescription>
+						{errors['rule-account'] && <FieldError>{errors['rule-account']}</FieldError>}
 					</Field>
 					{rule ? (
 						<Field orientation='horizontal'>
@@ -375,7 +430,7 @@ function PostingRuleDialog({
 						<Button type='button' variant='outline' onClick={onClose}>
 							{t('common:action.cancel')}
 						</Button>
-						<Button type='submit' disabled={!valid || save.isPending}>
+						<Button type='submit' disabled={save.isPending}>
 							{save.isPending ? t('common:action.saving') : t('common:action.save')}
 						</Button>
 					</DialogFooter>

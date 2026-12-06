@@ -4,6 +4,10 @@ ERP for an Indonesian access-control business. This glossary covers the terms
 settled while removing the WhatsApp and n8n integrations in favour of an open
 API and MCP.
 
+The Indonesian screen glossary (menu names, page titles, terms to avoid) is
+[`docs/adjustment/3-rancangan/daftar-istilah.md`](docs/adjustment/3-rancangan/daftar-istilah.md)
+(draft, U-9, decision RU-4).
+
 ## Integration access
 
 **Personal API Key**:

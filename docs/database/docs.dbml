@@ -5684,7 +5684,9 @@ Table human_resource.overtime_requests {
   id uuid [pk, default: `uuidv7()`]
   employee_id uuid [not null]
   work_date date [not null]
-  hours numeric(5,2) [not null]
+  start_time varchar(5) [note: "U-21 (RU-15): start of the overtime, HH:MM Asia/Jakarta; NULL on requests recorded as hours only."]
+  end_time varchar(5) [note: "U-21 (RU-15): end of the overtime, HH:MM; earlier than start_time means it ran past midnight."]
+  hours numeric(5,2) [not null, note: "Duration in hours (from start/end when set). Pay counts it rounded down to the half hour (RU-15)."]
   reason text
   status text [not null, default: 'submitted']
   recorded_by text [note: "Logical reference to auth.users.id."]
@@ -5703,6 +5705,7 @@ Table human_resource.overtime_requests {
   Checks {
     `status IN ('submitted', 'approved', 'rejected', 'cancelled')`
     `hours > 0 AND hours <= 24`
+    `(start_time IS NULL) = (end_time IS NULL)`
   }
 }
 
@@ -5815,6 +5818,7 @@ Table human_resource.employee_salaries {
   employee_id uuid [not null]
   base_salary bigint [not null, default: 0, note: "IDR minor units."]
   fixed_allowances bigint [not null, default: 0]
+  overtime_hourly_rate bigint [note: "U-21 (RU-16): the employee's own overtime pay per hour, IDR minor units; NULL = the company rate (settings) or, without one, the PP 35/2021 formula."]
   currency_code varchar(3) [not null, default: 'IDR']
   effective_from date [not null]
   effective_to date
@@ -5831,6 +5835,7 @@ Table human_resource.employee_salaries {
   Checks {
     `base_salary >= 0`
     `fixed_allowances >= 0`
+    `overtime_hourly_rate IS NULL OR overtime_hourly_rate >= 0`
     `effective_to IS NULL OR effective_to >= effective_from`
   }
 }
@@ -5890,6 +5895,31 @@ Table human_resource.employee_salary_records {
     `tax_method IS NULL OR tax_method IN ('ter', 'annual')`
   }
 }
+
+Table human_resource.employee_salary_record_items {
+  id uuid [pk, default: `uuidv7()`]
+  salary_record_id uuid [not null, note: "The salary record the line belongs to (same module)."]
+  kind text [not null, note: "allowance | deduction"]
+  category text [not null, note: "allowance: transport | meal | position | other; deduction: cash_advance | fine | loan | uniform_tools | other"]
+  description text [note: "Free text printed on the payslip, e.g. Kasbon 2 dari 5."]
+  amount bigint [not null, note: "IDR minor units, more than zero."]
+  position integer [not null, default: 0, note: "Order on the form and the payslip."]
+  created_by text [note: "Logical reference to auth.users.id."]
+  created_at bigint [not null]
+  updated_at bigint [not null]
+  deleted_at bigint
+  Note: "U-23 (RU-18): the itemised allowances and other deductions of a salary record. The record's allowances = the fixed allowances + the allowance lines; deductions = the four attendance deductions + the deduction lines. Replaced as a whole while the record is a draft; frozen once it is approved. Every line is printed on the payslip."
+  Indexes {
+    salary_record_id [name: 'employee_salary_record_items_record_idx']
+  }
+  Checks {
+    `kind IN ('allowance', 'deduction')`
+    `(kind = 'allowance' AND category IN ('transport', 'meal', 'position', 'other')) OR (kind = 'deduction' AND category IN ('cash_advance', 'fine', 'loan', 'uniform_tools', 'other'))`
+    `amount > 0`
+  }
+}
+
+Ref: human_resource.employee_salary_record_items.salary_record_id > human_resource.employee_salary_records.id [delete: cascade]
 
 Table human_resource.freelance_wages {
   id uuid [pk, default: `uuidv7()`]

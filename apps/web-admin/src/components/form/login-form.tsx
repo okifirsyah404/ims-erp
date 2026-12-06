@@ -4,7 +4,9 @@ import LanguageSwitcher from '@/components/language-switcher';
 import { PasswordInput } from '@/components/password-input';
 import { authClient } from '@/lib/auth-client';
 import { companyBrandingQueryOptions } from '@/lib/company-api';
+import { EMPLOYEE_PORTAL_URL } from '@/lib/employee-portal-only';
 import { useQuery } from '@tanstack/react-query';
+import { AuthBrandPanel, AuthOtherApps } from '@ims-erp/ui/components/auth-brand-panel';
 import { Button } from '@ims-erp/ui/components/button';
 import { Card, CardContent } from '@ims-erp/ui/components/card';
 import { Field, FieldGroup, FieldLabel } from '@ims-erp/ui/components/field';
@@ -13,9 +15,23 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 /**
+ * Investor portal address for the "wrong app?" links. Optional: without
+ * `VITE_INVESTOR_PORTAL_URL` the portal is named as plain text, never a
+ * guessed link that could break.
+ */
+const INVESTOR_PORTAL_URL: string | undefined =
+	import.meta.env.VITE_INVESTOR_PORTAL_URL || undefined;
+
+/**
  * Login wired to Better Auth. Credentials go through `signIn.email` when the
  * identifier contains `@`, otherwise `signIn.username`. There is no Google
  * button: internal staff sign in with a password only (PH-MASUK, K13).
+ *
+ * @remarks
+ * U-11: two panels on desktop, stacked on mobile. The brand panel carries the
+ * app identity (name, audience, blue accent, inline illustration) and
+ * replaces the old `/hero.png`, which did not exist (finding E2). The form
+ * panel ends with links to the other two apps.
  */
 export function LoginForm({
 	className,
@@ -32,10 +48,9 @@ export function LoginForm({
 	const [error, setError] = useState<string | null>(initialError ?? null);
 	const [pending, setPending] = useState(false);
 	const { t } = useTranslation(['auth', 'common']);
-	// Public endpoint (no session): the company display name and the onboarding
-	// image. Falls back to the bundled hero and the env app name while absent.
+	// Public endpoint (no session): the company display name.
 	const { data: branding } = useQuery(companyBrandingQueryOptions());
-	const appName = branding?.name ?? 'Entragate';
+	const companyName = branding?.name ?? 'Entragate';
 
 	async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
 		event.preventDefault();
@@ -49,10 +64,11 @@ export function LoginForm({
 			 * raw email and the username plugin rejects it with 422). Unknown
 			 * emails and wrong passwords return the same generic error.
 			 */
-			const isEmail = identifier.includes('@');
+			const value = identifier.trim();
+			const isEmail = value.includes('@');
 			const { error: signInError } = isEmail
-				? await authClient.signIn.email({ email: identifier, password })
-				: await authClient.signIn.username({ username: identifier, password });
+				? await authClient.signIn.email({ email: value, password })
+				: await authClient.signIn.username({ username: value, password });
 			if (signInError?.status === 429) {
 				// Better Auth's rate limiter (P7-7) answers without an error code,
 				// so its message is not localized: ours replaces it.
@@ -77,12 +93,19 @@ export function LoginForm({
 		<div className={cn('flex flex-col gap-6', className)} {...props}>
 			<Card className='overflow-hidden p-0'>
 				<CardContent className='grid p-0 md:grid-cols-2'>
+					<AuthBrandPanel
+						variant='admin'
+						eyebrow={companyName}
+						imageUrl={branding?.onboardingUrl}
+						appName={t('brand.admin.name')}
+						audience={t('brand.admin.audience')}
+					/>
 					<form className='p-6 md:p-8' onSubmit={handleSubmit}>
 						<FieldGroup>
-							<div className='flex flex-col items-center gap-2 text-center'>
+							<div className='flex flex-col gap-1'>
 								<h1 className='text-2xl font-bold'>{t('login.title')}</h1>
 								<p className='text-balance text-muted-foreground'>
-									{t('login.subtitle', { app: appName })}
+									{t('login.subtitle', { app: t('brand.admin.name') })}
 								</p>
 							</div>
 							<Field>
@@ -91,12 +114,16 @@ export function LoginForm({
 								</FieldLabel>
 								<Input
 									id='identifier'
+									name='username'
 									type='text'
 									placeholder={t('login.identifierPlaceholder')}
 									required
 									value={identifier}
 									onChange={(e) => setIdentifier(e.target.value)}
 									autoComplete='username'
+									autoCapitalize='none'
+									spellCheck={false}
+									aria-invalid={error ? true : undefined}
 								/>
 							</Field>
 							<Field>
@@ -105,10 +132,13 @@ export function LoginForm({
 								</FieldLabel>
 								<PasswordInput
 									id='password'
+									name='password'
 									required
+									placeholder={t('login.passwordPlaceholder')}
 									value={password}
 									onChange={(e) => setPassword(e.target.value)}
 									autoComplete='current-password'
+									aria-invalid={error ? true : undefined}
 								/>
 								<div className='flex justify-end'>
 									<a
@@ -121,7 +151,7 @@ export function LoginForm({
 							</Field>
 							{error && (
 								<p
-									className='text-destructive text-center text-sm'
+									className='rounded-md border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm text-destructive'
 									role='alert'
 								>
 									{error}
@@ -132,15 +162,15 @@ export function LoginForm({
 									{pending ? t('login.submitting') : t('login.submit')}
 								</Button>
 							</Field>
+							<AuthOtherApps
+								label={t('login.otherApps')}
+								apps={[
+									{ name: t('brand.employee.name'), url: EMPLOYEE_PORTAL_URL },
+									{ name: t('brand.investor.name'), url: INVESTOR_PORTAL_URL },
+								]}
+							/>
 						</FieldGroup>
 					</form>
-					<div className='relative hidden bg-muted md:block'>
-						<img
-							src={branding?.onboardingUrl ?? '/hero.png'}
-							alt={appName}
-							className='absolute inset-0 h-full w-full object-cover dark:brightness-[0.2] dark:grayscale'
-						/>
-					</div>
 				</CardContent>
 			</Card>
 			{/* Logged-out users never see the sidebar switcher, so the auth

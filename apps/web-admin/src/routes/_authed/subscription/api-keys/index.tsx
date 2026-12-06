@@ -7,7 +7,12 @@ import { Badge } from '@ims-erp/ui/components/badge';
 import { Button } from '@ims-erp/ui/components/button';
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@ims-erp/ui/components/card';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@ims-erp/ui/components/dialog';
-import { Field, FieldDescription, FieldGroup, FieldLabel } from '@ims-erp/ui/components/field';
+import { FieldGroup } from '@ims-erp/ui/components/field';
+import { RequiredLegend } from '@/components/form/field-label';
+import { FormErrorSummary } from '@/components/form/form-error-summary';
+import { FormField } from '@/components/form/form-field';
+import { causeMessage } from '@/components/procurement/form-utils';
+import { focusControl } from '@/lib/form-validation';
 import { Input } from '@ims-erp/ui/components/input';
 import type { CellData, ColumnDef } from '@tanstack/react-table';
 import { DataTable } from '@/components/data-table/data-table';
@@ -68,16 +73,26 @@ function ApplicationKeys({ application }: { application: TLicensableApplication 
 	const [name, setName] = useState('');
 	const [secret, setSecret] = useState<string | null>(null);
 	const [busy, setBusy] = useState(false);
+	const [nameError, setNameError] = useState<string | null>(null);
+	const [formMessage, setFormMessage] = useState<string | null>(null);
+	const nameId = `api-key-name-${application.id}`;
 
 	const refresh = () => queryClient.invalidateQueries({ queryKey: ['licenses', 'api-keys', application.id] });
 	const create = async () => {
+		setFormMessage(null);
+		if (!name.trim()) {
+			setNameError(t('common:formError.required', { label: t('licensing:field.name') }));
+			focusControl(nameId);
+			return;
+		}
+		setNameError(null);
 		setBusy(true);
 		try {
 			const issued = await issueApiKey(application.id, name.trim());
 			setSecret(issued.secret);
 			await refresh();
 		} catch (cause) {
-			toast.error(cause instanceof Error ? cause.message : t('common:error.failed'));
+			setFormMessage(causeMessage(cause, t('common:error.failed')));
 		} finally {
 			setBusy(false);
 		}
@@ -98,6 +113,8 @@ function ApplicationKeys({ application }: { application: TLicensableApplication 
 		setCreating(false);
 		setSecret(null);
 		setName('');
+		setNameError(null);
+		setFormMessage(null);
 	};
 
 	// `revoke` is re-created every render and only closes over `application` and setters.
@@ -228,29 +245,31 @@ function ApplicationKeys({ application }: { application: TLicensableApplication 
 						</div>
 					) : (
 						<form
+							noValidate
+							className='flex flex-col gap-4 pt-2'
 							onSubmit={(event) => {
 								event.preventDefault();
 								void create();
 							}}
 						>
-							<FieldGroup className='py-4'>
-								<Field>
-									<FieldLabel htmlFor={`api-key-name-${application.id}`}>{t('licensing:field.name')}</FieldLabel>
+							<RequiredLegend />
+							<FormErrorSummary items={[]} formMessage={formMessage} />
+							<FieldGroup>
+								<FormField id={nameId} label={t('licensing:field.name')} required description={t('licensing:apiKeys.nameHint')} error={nameError}>
 									<Input
-										id={`api-key-name-${application.id}`}
-										required
+										id={nameId}
 										maxLength={100}
+										aria-invalid={Boolean(nameError)}
 										value={name}
 										onChange={(event) => setName(event.target.value)}
 									/>
-									<FieldDescription>{t('licensing:apiKeys.nameHint')}</FieldDescription>
-								</Field>
+								</FormField>
 							</FieldGroup>
 							<DialogFooter>
 								<Button type='button' variant='outline' onClick={close}>
 									{t('common:action.cancel')}
 								</Button>
-								<Button type='submit' disabled={busy || !name.trim()}>
+								<Button type='submit' disabled={busy}>
 									{t('licensing:apiKeys.issue')}
 								</Button>
 							</DialogFooter>

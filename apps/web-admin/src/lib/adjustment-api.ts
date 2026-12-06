@@ -3,6 +3,7 @@ import type {
 	TApiResponse,
 } from '@ims-erp/common';
 import { queryOptions } from '@tanstack/react-query';
+import { fetchOrNetworkError } from '@/lib/network-error';
 
 /**
  * API client for the stock adjustment document workflow
@@ -53,6 +54,8 @@ export type TStockAdjustment = {
 	reasonCode: string | null;
 	notes: string | null;
 	requestedBy: string | null;
+	/** Requester display name; only on list rows (U-3), null when the user is gone. */
+	requestedByName?: string | null;
 	requestedAt: string;
 	approvedBy: string | null;
 	approvedAt: string | null;
@@ -140,7 +143,7 @@ async function request<T>(
 	path: string,
 	init?: RequestInit,
 ): Promise<TApiResponse<T>> {
-	const response = await fetch(`${API_URL}${path}`, {
+	const response = await fetchOrNetworkError(`${API_URL}${path}`, {
 		credentials: 'include',
 		headers:
 			init?.body != null ? { 'Content-Type': 'application/json' } : undefined,

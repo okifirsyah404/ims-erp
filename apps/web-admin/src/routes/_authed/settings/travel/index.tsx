@@ -41,7 +41,7 @@ function TravelSettingsPage() {
 	const canUpdate = usePermission('travel_setting.update');
 
 	return (
-		<div className='mx-auto flex max-w-3xl flex-col gap-6 p-6'>
+		<div className='mx-auto flex max-w-3xl flex-col gap-6'>
 			<div>
 				<h1 className='text-2xl font-bold'>{t('settings:travel.title')}</h1>
 				<p className='text-sm text-muted-foreground'>{t('settings:travel.description')}</p>

@@ -40,6 +40,12 @@ const assets = {
 	'detail.openFixedAssets': 'Buka Keuangan → Aset tetap',
 	'detail.documents': 'Dokumen',
 	'detail.noHistory': 'Belum ada catatan.',
+	'documentType.photo': 'Foto',
+	'documentType.manual': 'Buku panduan',
+	'documentType.datasheet': 'Lembar data',
+	'documentType.certificate': 'Sertifikat',
+	'documentType.invoice': 'Faktur',
+	'documentType.contract': 'Kontrak',
 	'detail.borrow': 'Pinjamkan',
 	'detail.place': 'Tempatkan',
 	'detail.transfer': 'Pindahkan',
@@ -84,7 +90,7 @@ const assets = {
 	'form.cancel': 'Batal',
 
 	// Disposals page.
-	'disposals.title': 'Penghapusan',
+	'disposals.title': 'Penghapusan Aset',
 	'disposals.description':
 		'Catatan alur penghapusan; baris tereksekusi menyimpan bukti keuangan aset.',
 	'disposals.empty': 'Belum ada penghapusan.',
@@ -110,9 +116,20 @@ const assets = {
 	'service.date': 'Tanggal',
 	'service.cost': 'Biaya',
 	'service.status': 'Status',
+	'service.asset': 'Aset',
+	'service.vendor': 'Vendor servis',
+	'service.new': 'Catat servis',
+	'service.search': 'Cari kode atau nama aset',
+	'service.assetPlaceholder': 'Ketik kode atau nama aset',
+	'service.statusHint': 'Status Terjadwal dan Berjalan membuat aset berstatus dalam perawatan.',
+	'service.scheduledDate': 'Tanggal rencana',
+	'service.performedDate': 'Tanggal dikerjakan',
+	'service.nextServiceDate': 'Tanggal servis berikutnya',
+	'service.notes': 'Pekerjaan yang dilakukan',
+	'service.saved': 'Catatan servis disimpan.',
 
 	// Tool sets page.
-	'toolSets.title': 'Set Perkakas',
+	'toolSets.title': 'Set Peralatan',
 	'toolSets.description': 'Kit yang dipinjamkan ke teknisi sebagai satu unit.',
 	'toolSets.empty': 'Belum ada set perkakas.',
 	'toolSets.emptyTitle': 'Belum ada apa pun di sini',
@@ -121,7 +138,6 @@ const assets = {
 	'toolSets.name': 'Nama',
 	'toolSets.addItem': 'Tambah item',
 	'toolSets.removeItem': 'Hapus',
-	'toolSets.assetId': 'Id aset',
 	'toolSets.created': 'Set perkakas dibuat.',
 	'toolSets.itemAdded': 'Item ditambahkan ke set perkakas.',
 	'toolSets.itemRemoved': 'Item dihapus dari set perkakas.',
@@ -162,7 +178,7 @@ const assets = {
 	'disposalStatus.executed': 'Tereksekusi',
 	'disposalStatus.cancelled': 'Dibatalkan',
 	'disposalMethod.sale': 'Dijual',
-	'disposalMethod.scrap': 'Dibusukkan',
+	'disposalMethod.scrap': 'Dimusnahkan',
 	'disposalMethod.donation': 'Donasi',
 	'disposalMethod.transfer': 'Transfer',
 	'disposalMethod.trade_in': 'Tukar tambah',
@@ -294,6 +310,8 @@ const assets = {
 	'borrowingActions.extend': 'Perpanjang',
 	'borrowingActions.markLost': 'Tandai hilang',
 	'borrowingActions.cancel': 'Batalkan',
+	'borrowingActions.rejectConfirm': 'Tolak permintaan peminjaman ini?',
+	'borrowingActions.cancelConfirm': 'Batalkan peminjaman ini?',
 	'borrowingActions.close': 'Tutup',
 	'borrowingActions.submitted': 'Peminjaman diajukan',
 	'borrowingActions.approved': 'Peminjaman disetujui',
@@ -347,6 +365,17 @@ const assets = {
 	'borrowingForm.identityHint':
 		'Data identitas disimpan bersama peminjaman dan dihapus 24 bulan setelah peminjaman ditutup.',
 
+	'toolSets.asset': 'Aset',
+	'toolSets.pickAsset': 'Ketik kode atau nama aset',
+	'toolSets.add': 'Tambahkan ke set',
+	'toolSets.item': 'Barang',
+	'toolSets.itemNumber': 'Barang {{number}}',
+	'toolSets.removeItemTitle': 'Keluarkan barang',
+	'toolSets.noItems': 'Set ini belum berisi barang.',
+	'toolSets.pickItem': 'Pilih barang yang dikeluarkan',
+	'borrowingForm.unit': 'Unit aset',
+	'borrowingForm.borrowerSection': 'Peminjam',
+	'borrowingForm.detailsSection': 'Rincian',
 } as const;
 
 export default assets;

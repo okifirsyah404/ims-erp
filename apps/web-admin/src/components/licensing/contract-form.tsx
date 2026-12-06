@@ -7,8 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@ims-erp/ui/components/button';
 import { Card, CardContent, CardFooter } from '@ims-erp/ui/components/card';
 import { DatePicker } from '@ims-erp/ui/components/date-picker';
-import { Field, FieldDescription, FieldGroup } from '@ims-erp/ui/components/field';
-import { FieldLabel } from '@/components/form/field-label';
+import { FieldGroup } from '@ims-erp/ui/components/field';
 import { Input } from '@ims-erp/ui/components/input';
 import {
 	Select,
@@ -18,7 +17,11 @@ import {
 	SelectValue,
 } from '@ims-erp/ui/components/select';
 import { Textarea } from '@ims-erp/ui/components/textarea';
-import { customersQueryOptions } from '@/lib/customer-api';
+import { CustomerCombobox } from '@/components/crm/customer-combobox';
+import { RequiredLegend } from '@/components/form/field-label';
+import { FormErrorSummary } from '@/components/form/form-error-summary';
+import { FormField } from '@/components/form/form-field';
+import { acceptOrFocus, causeMessage, summaryItems, type TFormErrors } from '@/components/procurement/form-utils';
 import { minorToRupiah, rupiahToMinor } from '@/lib/format';
 import {
 	applicationsQueryOptions,
@@ -33,9 +36,15 @@ import { FormDialog } from '@/components/form/form-dialog';
 import { toast } from '@/components/toast';
 
 /**
- * The draft contract form (new and edit). Customers are the active ones;
- * applications the active ones (plus the draft's own); sales orders are
- * narrowed to the picked customer.
+ * The draft contract form (new and edit). Customers come from the searchable
+ * customer picker; applications are the active ones (plus the draft's own);
+ * sales orders are narrowed to the picked customer.
+ *
+ * @remarks
+ * P7-6 pattern (U-7c, F54): customer and application are required and
+ * checked on submit (the button is never disabled for empty fields), errors
+ * are worded under each field and summed up at the top, and a refused save
+ * stays on the form: `onSubmit` rejects with the server error.
  */
 export function ContractForm({
 	initial,
@@ -49,7 +58,6 @@ export function ContractForm({
 	onCancel: () => void;
 }) {
 	const { t } = useTranslation(['licensing', 'common']);
-	const customers = useQuery(customersQueryOptions({ limit: 100, status: 'active' }));
 	const applications = useQuery(applicationsQueryOptions(true));
 	const orders = useQuery(salesOrdersQueryOptions({ limit: 100 }));
 	const [customerId, setCustomerId] = useState(initial?.customerId ?? '');
@@ -62,14 +70,31 @@ export function ContractForm({
 	const [value, setValue] = useState(initial ? minorToRupiah(initial.contractValue) : '');
 	const [notes, setNotes] = useState(initial?.notes ?? '');
 	const [busy, setBusy] = useState(false);
+	const [errors, setErrors] = useState<TFormErrors>({});
+	const [formMessage, setFormMessage] = useState<string | null>(null);
 
 	const pickable = (applications.data ?? []).filter((app) => app.status === 'active' || app.id === initial?.licenseApplicationId);
 	const customerOrders = (orders.data?.data ?? []).filter((order) => order.customerId === customerId && order.status !== 'cancelled');
 
+	function validate(): TFormErrors {
+		const required = (label: string) => t('common:formError.required', { label });
+		return {
+			'contract-customer': customerId ? undefined : required(t('licensing:field.customer')),
+			'contract-application': applicationId ? undefined : required(t('licensing:field.application')),
+			'contract-end':
+				startDate && endDate && endDate < startDate
+					? t('common:formError.dateOrder', { label: t('licensing:field.endDate'), other: t('licensing:field.startDate') })
+					: undefined,
+		};
+	}
+
 	return (
 		<form
+			noValidate
 			onSubmit={async (event) => {
 				event.preventDefault();
+				setFormMessage(null);
+				if (!acceptOrFocus(validate(), setErrors)) return;
 				setBusy(true);
 				try {
 					await onSubmit({
@@ -83,45 +108,36 @@ export function ContractForm({
 						contractValue: rupiahToMinor(value),
 						notes: notes.trim() || null,
 					});
+				} catch (cause) {
+					setFormMessage(causeMessage(cause, t('common:error.failed')));
 				} finally {
 					setBusy(false);
 				}
 			}}
 		>
 			<Card>
-				<CardContent>
+				<CardContent className='flex flex-col gap-4'>
+					<RequiredLegend />
+					<FormErrorSummary items={summaryItems(errors)} formMessage={formMessage} />
 					<FieldGroup className='grid gap-4 sm:grid-cols-2'>
-						<Field>
-							<FieldLabel htmlFor='contract-customer'>{t('licensing:field.customer')}</FieldLabel>
-							<Select
-								required
-								value={customerId === '' ? 'none' : customerId}
-								onValueChange={(value: string | null) => {
-									setCustomerId(value === 'none' || value == null ? '' : value);
+						<FormField id='contract-customer' label={t('licensing:field.customer')} required error={errors['contract-customer']}>
+							<CustomerCombobox
+								id='contract-customer'
+								placeholder={t('licensing:pick.customer')}
+								invalid={Boolean(errors['contract-customer'])}
+								value={customerId}
+								onChange={(next) => {
+									setCustomerId(next);
 									setSalesOrderId('');
 								}}
-							>
-								<SelectTrigger id='contract-customer' className='w-full'>
-									<SelectValue />
-								</SelectTrigger>
-								<SelectContent>
-									<SelectItem value='none'>{t('licensing:pick.customer')}</SelectItem>
-									{(customers.data?.data ?? []).map((customer) => (
-										<SelectItem key={customer.id} value={customer.id}>
-											{customer.code} — {customer.name}
-										</SelectItem>
-									))}
-								</SelectContent>
-							</Select>
-						</Field>
-						<Field>
-							<FieldLabel htmlFor='contract-application'>{t('licensing:field.application')}</FieldLabel>
+							/>
+						</FormField>
+						<FormField id='contract-application' label={t('licensing:field.application')} required error={errors['contract-application']}>
 							<Select
-								required
 								value={applicationId === '' ? 'none' : applicationId}
 								onValueChange={(value: string | null) => setApplicationId(value === 'none' || value == null ? '' : value)}
 							>
-								<SelectTrigger id='contract-application' className='w-full'>
+								<SelectTrigger id='contract-application' className='w-full' aria-invalid={Boolean(errors['contract-application'])}>
 									<SelectValue />
 								</SelectTrigger>
 								<SelectContent>
@@ -133,13 +149,16 @@ export function ContractForm({
 									))}
 								</SelectContent>
 							</Select>
-						</Field>
-						<Field>
-							<FieldLabel htmlFor='contract-package' optional>{t('licensing:field.package')}</FieldLabel>
+						</FormField>
+						<FormField id='contract-package' label={t('licensing:field.package')} optional>
 							<Input id='contract-package' maxLength={200} value={packageName} onChange={(event) => setPackageName(event.target.value)} />
-						</Field>
-						<Field>
-							<FieldLabel htmlFor='contract-order'>{t('licensing:field.salesOrder')}</FieldLabel>
+						</FormField>
+						<FormField
+							id='contract-order'
+							label={t('licensing:field.salesOrder')}
+							optional
+							description={customerId ? undefined : t('licensing:field.salesOrderHint')}
+						>
 							<Select
 								disabled={!customerId}
 								value={salesOrderId === '' ? 'none' : salesOrderId}
@@ -157,18 +176,20 @@ export function ContractForm({
 									))}
 								</SelectContent>
 							</Select>
-						</Field>
-						<Field>
-							<FieldLabel htmlFor='contract-start'>{t('licensing:field.startDate')}</FieldLabel>
+						</FormField>
+						<FormField id='contract-start' label={t('licensing:field.startDate')} optional>
 							<DatePicker id='contract-start' value={startDate} onChange={setStartDate} />
-						</Field>
-						<Field>
-							<FieldLabel htmlFor='contract-end'>{t('licensing:field.endDate')}</FieldLabel>
+						</FormField>
+						<FormField
+							id='contract-end'
+							label={t('licensing:field.endDate')}
+							optional
+							description={t('licensing:field.endDateHint')}
+							error={errors['contract-end']}
+						>
 							<DatePicker id='contract-end' min={startDate || undefined} value={endDate} onChange={setEndDate} />
-							<FieldDescription>{t('licensing:field.endDateHint')}</FieldDescription>
-						</Field>
-						<Field>
-							<FieldLabel htmlFor='contract-cycle'>{t('licensing:field.billingCycle')}</FieldLabel>
+						</FormField>
+						<FormField id='contract-cycle' label={t('licensing:field.billingCycle')} required>
 							<Select
 								value={billingCycle}
 								onValueChange={(value: string | null) => setBillingCycle(value as TBillingCycle)}
@@ -184,26 +205,20 @@ export function ContractForm({
 									))}
 								</SelectContent>
 							</Select>
-						</Field>
-						<Field>
-							<FieldLabel htmlFor='contract-value' optional>{t('licensing:field.valueRp')}</FieldLabel>
-							<MoneyInput
-								id='contract-value'
-								value={value}
-								onValueChange={setValue}
-							/>
-						</Field>
-						<Field className='sm:col-span-2'>
-							<FieldLabel htmlFor='contract-notes' optional>{t('licensing:field.notes')}</FieldLabel>
+						</FormField>
+						<FormField id='contract-value' label={t('licensing:field.valueRp')} optional>
+							<MoneyInput id='contract-value' value={value} onValueChange={setValue} />
+						</FormField>
+						<FormField id='contract-notes' label={t('licensing:field.notes')} optional className='sm:col-span-2'>
 							<Textarea id='contract-notes' rows={3} maxLength={4000} value={notes} onChange={(event) => setNotes(event.target.value)} />
-						</Field>
+						</FormField>
 					</FieldGroup>
 				</CardContent>
 				<CardFooter className='justify-end gap-2'>
 					<Button type='button' variant='outline' onClick={onCancel}>
 						{t('common:action.cancel')}
 					</Button>
-					<Button type='submit' disabled={busy || !customerId || !applicationId}>
+					<Button type='submit' disabled={busy}>
 						{submitLabel}
 					</Button>
 				</CardFooter>
@@ -235,18 +250,15 @@ export function ContractCreateDialog({
 				submitLabel={t('licensing:contracts.submit')}
 				onCancel={() => onOpenChange(false)}
 				onSubmit={async (input) => {
-					try {
-						const created = await createContract(input);
-						await queryClient.invalidateQueries({ queryKey: ['licenses'] });
-						toast.success(t('licensing:contracts.created'));
-						onOpenChange(false);
-						void navigate({
-							to: '/subscription/$contractId',
-							params: { contractId: created.id },
-						});
-					} catch (cause) {
-						toast.error(cause instanceof Error ? cause.message : t('common:error.failed'));
-					}
+					// A refusal rejects; the form keeps it on screen (P7-6).
+					const created = await createContract(input);
+					await queryClient.invalidateQueries({ queryKey: ['licenses'] });
+					toast.success(t('licensing:contracts.created'));
+					onOpenChange(false);
+					void navigate({
+						to: '/subscription/$contractId',
+						params: { contractId: created.id },
+					});
 				}}
 			/>
 		</FormDialog>

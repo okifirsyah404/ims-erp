@@ -4600,3 +4600,18 @@ Branch `chore/erp-0263-remove-user-guide` dari `main`.
   "Label shift (opsional)" dengan contoh; dialog dilebarkan.
 - UAT [`uat/U-16.md`](5-pengerjaan/uat/U-16.md) menunggu uji manual Dafrin.
 - UAT U-16 diuji manual Dafrin: Valid semua (6/6), tanpa temuan.
+
+## 2026-12-07 - Sisa rencana UI/UX dalam satu cabang (ERP-0281 s.d. ERP-0300)
+
+- Atas permintaan Dafrin ("semua sekaligus"), semua tugas U yang tersisa
+  dikerjakan di `feat/erp-0281-uiux-sisa`: SDM (U-17, U-19 s.d. U-24), lintas
+  modul (U-2 s.d. U-5, U-8, U-9, U-25), login (U-11), seeder (U-12), sapuan
+  (U-13), form baku semua modul (U-7a/b/c/e/g, U-7f) dan tata letak (U-10).
+- U-7f/U-10 sempat disimpan di stash saat uji pertama, lalu diselesaikan dan
+  diperiksa ulang; tujuh perbaikan dari pemeriksaan itu ikut masuk.
+- UAT [`uat/UIUX-sisa.md`](5-pengerjaan/uat/UIUX-sisa.md) diuji manual Dafrin:
+  kelompok A s.d. D Valid semua.
+- Diputuskan Dafrin 07/12: sidebar Keuangan (62 menu, 25 hanya baca) tidak
+  diubah di cabang ini; dirapikan di langkah 10 bersama spec Side Nav Oki.
+- Belum: U-1 (menunggu stash gudang), U-6 (Oki), uji seeder dua kali (U-12),
+  kolom "Pihak terkait" di Berkas.

@@ -129,6 +129,7 @@ Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 | 41 | [U-14](#u-14-halaman-karyawan-sdm-peran-ganda-data-diri-detail-arsip-ekspor-tata-letak-sedang-uiux-3) | Halaman Karyawan SDM: peran ganda, data diri, detail, arsip, ekspor, tata letak (perbaikan UI/UX fase 2) | Tinggi | U-18 | ✅ #292 (ERP-0278) · [UAT](uat/U-14.md) |
 | 42 | [U-15](#u-15-halaman-tugas-sdm-dialog-lebar-tugas-di-detail-karyawan-data-contoh-sedang-uiux-3) | Halaman Tugas SDM: dialog lebar, tugas di detail karyawan, data contoh (perbaikan UI/UX fase 2) | Sedang | U-18 | ✅ #293 (ERP-0279) · [UAT](uat/U-15.md) |
 | 43 | [U-16](#u-16-jadwal-kerja-sdm-hapus-sekaligus-isi-pola-beberapa-karyawan-label-shift-sedang-uiux-3) | Jadwal kerja SDM: hapus sekaligus, isi pola beberapa karyawan, label shift (perbaikan UI/UX fase 2) | Tinggi | U-18 | 🧪 UAT Valid semua, PR menunggu merge · [UAT](uat/U-16.md) |
+| 44 | U-2–U-5, U-7a/b/c/e/f/g, U-8–U-13, U-17, U-19–U-25 ([rencana](../4-rencana-kerja/rencana-perbaikan-uiux.md)) | Sisa perbaikan UI/UX dalam satu cabang `feat/erp-0281-uiux-sisa` | Tinggi | U-18 | 🧪 UAT Valid semua, PR #295 menunggu merge (ERP-0281–ERP-0300) · [UAT](uat/UIUX-sisa.md) |
 
 
 

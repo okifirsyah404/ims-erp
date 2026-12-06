@@ -62,6 +62,9 @@ describe('locale values', () => {
 		const ALLOWED_IDENTICAL = new Set([
 			// The product name is a brand, not copy (employee portal).
 			'employee:appName',
+			// U-7g (F104): payment gateway brands are not translated.
+			'settings:paymentGateways.providerName.xendit',
+			'settings:paymentGateways.providerName.singapay',
 			// A phone number example has no language (P7-6, lead form help).
 			'crm:lead.phoneExample',
 			// Acronyms and loanwords that are the same in Indonesian.

@@ -143,24 +143,29 @@ function ProfileScreen({
 					>
 						<FieldGroup className='grid gap-4 sm:grid-cols-2'>
 							<Field>
-								<FieldLabel>{t('profile.nickname')}</FieldLabel>
-								<Input value={nickname} onChange={(event) => setNickname(event.target.value)} />
+								<FieldLabel htmlFor='profile-nickname'>{t('profile.nickname')}</FieldLabel>
+								<Input id='profile-nickname' autoComplete='nickname' value={nickname} onChange={(event) => setNickname(event.target.value)} />
 							</Field>
 							<Field>
-								<FieldLabel>{t('profile.phone')}</FieldLabel>
+								<FieldLabel htmlFor='profile-phone'>{t('profile.phone')}</FieldLabel>
 								<Input
+									id='profile-phone'
+									type='tel'
+									autoComplete='tel'
 									value={phone}
 									inputMode='tel'
 									onChange={(event) => setPhone(event.target.value)}
 								/>
 							</Field>
 							<Field className='sm:col-span-2'>
-								<FieldLabel>{t('profile.addressLine')}</FieldLabel>
-								<Input value={addressLine} onChange={(event) => setAddressLine(event.target.value)} />
+								<FieldLabel htmlFor='profile-address'>{t('profile.addressLine')}</FieldLabel>
+								<Input id='profile-address' autoComplete='street-address' value={addressLine} onChange={(event) => setAddressLine(event.target.value)} />
 							</Field>
 							<Field>
-								<FieldLabel>{t('profile.postalCode')}</FieldLabel>
+								<FieldLabel htmlFor='profile-postal'>{t('profile.postalCode')}</FieldLabel>
 								<Input
+									id='profile-postal'
+									autoComplete='postal-code'
 									value={postalCode}
 									inputMode='numeric'
 									onChange={(event) => setPostalCode(event.target.value)}

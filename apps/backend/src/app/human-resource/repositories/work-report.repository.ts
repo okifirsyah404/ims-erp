@@ -8,7 +8,7 @@ import {
 	workReports,
 } from '@drizzle/schemas/human-resource.schema';
 import type { TTx } from '@drizzle/types';
-import { and, asc, count, eq, gte, inArray, isNull, lte } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gte, inArray, isNotNull, isNull, lte } from 'drizzle-orm';
 import type { BunSQLDatabase } from 'drizzle-orm/bun-sql/postgres';
 import { inject, injectable } from 'tsyringe';
 import type { IWorkReportRepository } from '../contracts/work-report.contract';
@@ -123,6 +123,16 @@ export class WorkReportRepository implements IWorkReportRepository {
 			)
 			.limit(1);
 		return row ?? null;
+	}
+
+	async latestReviews(employeeIds: string[]): Promise<TWorkReportReviewSelect[]> {
+		if (employeeIds.length === 0) return [];
+		// Newest period first; the service keeps the first row per employee.
+		return this.database
+			.select()
+			.from(workReportReviews)
+			.where(and(inArray(workReportReviews.employeeId, employeeIds), isNotNull(workReportReviews.scoreQuality), isNull(workReportReviews.deletedAt)))
+			.orderBy(desc(workReportReviews.periodStart));
 	}
 
 	async upsertReview(

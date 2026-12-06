@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import {
 	InputGroup,
 	InputGroupAddon,
@@ -14,6 +15,7 @@ import {
  */
 export function PasswordInput(props: React.ComponentProps<'input'>) {
 	const [visible, setVisible] = useState(false);
+	const { t } = useTranslation('auth');
 
 	return (
 		<InputGroup>
@@ -21,7 +23,7 @@ export function PasswordInput(props: React.ComponentProps<'input'>) {
 			<InputGroupAddon align='inline-end'>
 				<InputGroupButton
 					size='icon-xs'
-					aria-label={visible ? 'Hide password' : 'Show password'}
+					aria-label={visible ? t('login.hidePassword') : t('login.showPassword')}
 					aria-pressed={visible}
 					onClick={() => setVisible((v) => !v)}
 				>

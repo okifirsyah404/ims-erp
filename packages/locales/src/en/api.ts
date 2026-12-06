@@ -561,6 +561,8 @@ const api = {
 	'hr.leave.typeInactive': 'This leave type is not active',
 	'hr.leave.overlap': 'The employee already has leave in these dates',
 	'hr.leave.quota': 'Not enough leave left this year: {{remaining}} day(s) left, {{requested}} requested',
+	'hr.leave.attachmentRequired': 'A sick leave needs the doctor’s letter attached (photo or PDF)',
+	'hr.leave.cancelReasonRequired': 'Cancelling an approved leave needs a reason',
 	'hr.notFound.workReport': 'Work report not found',
 	'hr.notFound.freelanceWage': 'Freelance wage not found',
 	'hr.workReport.future': 'A daily report cannot be filed for a future date',

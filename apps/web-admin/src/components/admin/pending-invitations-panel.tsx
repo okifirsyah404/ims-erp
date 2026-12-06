@@ -3,6 +3,7 @@ import type { CellData, ColumnDef } from '@tanstack/react-table';
 import { Ban, Mail, Send, Trash2 } from 'lucide-react';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { formatDateTime } from '@/lib/format';
 import { DataTable } from '@/components/data-table/data-table';
 import { DataTableColumnHeader } from '@/components/data-table/data-table-column-header';
 import type { DataTableFeatures } from '@/components/data-table/data-table-features';
@@ -65,7 +66,7 @@ export function PendingInvitationsPanel({
 	const queryClient = useQueryClient();
 	const canCreate = usePermission(ADMIN_PERMISSIONS.createInvitations);
 	const canDelete = usePermission(ADMIN_PERMISSIONS.cancelInvitations);
-	const { t } = useTranslation(['admin', 'common']);
+	const { t, i18n } = useTranslation(['admin', 'common']);
 	const confirm = useConfirm();
 
 	const { data, isPending, isError, error } = useQuery(source.queryOptions);
@@ -189,7 +190,7 @@ export function PendingInvitationsPanel({
 					const daysLeft = Math.ceil((expiresAt.getTime() - now) / (24 * 60 * 60 * 1000));
 					return (
 						<>
-							{expiresAt.toLocaleString()}
+							{formatDateTime(expiresAt, i18n.language)}
 							{expiresAt.getTime() > now && daysLeft > 0 && (
 								<span className='ml-1'>{t('invitations.daysLeft', { count: daysLeft })}</span>
 							)}
@@ -234,7 +235,7 @@ export function PendingInvitationsPanel({
 				),
 			},
 		];
-	}, [busy, canCreate, canDelete, cancel, confirm, now, remove, resend, t]);
+	}, [busy, canCreate, canDelete, cancel, confirm, i18n.language, now, remove, resend, t]);
 
 	return (
 		<Card>

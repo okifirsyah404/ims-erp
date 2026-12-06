@@ -637,24 +637,15 @@ export const navSections: {
 				permission: 'document.read',
 			},
 			{
+				// U-25 (RU-21): one page with the tabs Waiting for me / I requested /
+				// All signatures; each tab checks its own `document.signature_*` action.
 				titleKey: 'item.signatures',
+				url: '/documents/signatures',
 				icon: PenLine,
-				items: [
-					{
-						titleKey: 'item.documentSignatures',
-						url: '/documents/signatures/documents',
-						permission: 'document.signature_read',
-					},
-					{
-						titleKey: 'item.requestSignature',
-						url: '/documents/signatures/request',
-						permission: 'document.signature_request',
-					},
-					{
-						titleKey: 'item.mySignature',
-						url: '/documents/signatures/mine',
-						permission: 'document.signature_sign',
-					},
+				anyPermission: [
+					'document.signature_sign',
+					'document.signature_request',
+					'document.signature_read',
 				],
 			},
 			{

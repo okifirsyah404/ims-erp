@@ -10,7 +10,7 @@ import type { HrPeopleService } from './people.service';
 
 export type TSalaryPeriodView = Pick<
 	TEmployeeSalarySelect,
-	'id' | 'employeeId' | 'baseSalary' | 'fixedAllowances' | 'currencyCode' | 'effectiveFrom' | 'effectiveTo' | 'isActive'
+	'id' | 'employeeId' | 'baseSalary' | 'fixedAllowances' | 'overtimeHourlyRate' | 'currencyCode' | 'effectiveFrom' | 'effectiveTo' | 'isActive'
 >;
 
 const view = (row: TEmployeeSalarySelect): TSalaryPeriodView => ({
@@ -18,6 +18,7 @@ const view = (row: TEmployeeSalarySelect): TSalaryPeriodView => ({
 	employeeId: row.employeeId,
 	baseSalary: row.baseSalary,
 	fixedAllowances: row.fixedAllowances,
+	overtimeHourlyRate: row.overtimeHourlyRate,
 	currencyCode: row.currencyCode,
 	effectiveFrom: row.effectiveFrom,
 	effectiveTo: row.effectiveTo,
@@ -69,6 +70,7 @@ export class SalaryPeriodService {
 					employeeId,
 					baseSalary: body.baseSalary,
 					fixedAllowances: body.fixedAllowances,
+					overtimeHourlyRate: body.overtimeHourlyRate ?? null,
 					effectiveFrom: body.effectiveFrom,
 					effectiveTo: null,
 					isActive: true,
@@ -83,7 +85,11 @@ export class SalaryPeriodService {
 	async update(scope: THrScope, id: string, body: TSalaryPeriodUpdate): Promise<TSalaryPeriodView> {
 		const current = await this.requirePeriod(scope, id);
 		if (!current.isActive) throw new SalaryPeriodError('notActive');
-		const updated = await this.repository.update(id, { baseSalary: body.baseSalary, fixedAllowances: body.fixedAllowances });
+		const updated = await this.repository.update(id, {
+			baseSalary: body.baseSalary,
+			fixedAllowances: body.fixedAllowances,
+			...(body.overtimeHourlyRate !== undefined ? { overtimeHourlyRate: body.overtimeHourlyRate } : {}),
+		});
 		if (!updated) throw new HrNotFoundError('salaryPeriod');
 		return view(updated);
 	}
@@ -105,12 +111,12 @@ export class SalaryPeriodService {
 	 * period in force on the month's last day, else the latest one that
 	 * overlaps the month.
 	 */
-	async amountsFor(start: string, end: string): Promise<Map<string, { baseSalary: number; allowances: number }>> {
+	async amountsFor(start: string, end: string): Promise<Map<string, { baseSalary: number; allowances: number; overtimeHourlyRate: number | null }>> {
 		const rows = await this.repository.listOverlapping(start, end);
-		const amounts = new Map<string, { baseSalary: number; allowances: number }>();
+		const amounts = new Map<string, { baseSalary: number; allowances: number; overtimeHourlyRate: number | null }>();
 		// Newest start first: the first row per employee is the one in force at the end.
 		for (const row of rows) {
-			if (!amounts.has(row.employeeId)) amounts.set(row.employeeId, { baseSalary: row.baseSalary, allowances: row.fixedAllowances });
+			if (!amounts.has(row.employeeId)) amounts.set(row.employeeId, { baseSalary: row.baseSalary, allowances: row.fixedAllowances, overtimeHourlyRate: row.overtimeHourlyRate });
 		}
 		return amounts;
 	}

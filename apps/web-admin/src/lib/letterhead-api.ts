@@ -2,6 +2,7 @@ import type { TApiResponse } from '@ims-erp/common';
 import { queryOptions } from '@tanstack/react-query';
 import { currentLanguage } from '@/i18n';
 import { encodeWebp } from './image-file';
+import { fetchOrNetworkError } from '@/lib/network-error';
 
 /**
  * API client for letterhead (kop surat) templates (`/companies/letterheads`,
@@ -33,7 +34,7 @@ export type TLetterhead = {
 
 async function send<T>(path: string, init: RequestInit = {}): Promise<T> {
 	const json = init.body != null && !(init.body instanceof FormData);
-	const response = await fetch(`${API_URL}${path}`, {
+	const response = await fetchOrNetworkError(`${API_URL}${path}`, {
 		credentials: 'include',
 		...init,
 		headers: {

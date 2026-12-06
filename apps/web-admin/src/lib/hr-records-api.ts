@@ -1,6 +1,7 @@
 import type { TApiPaginatedResponse, TApiResponse } from '@ims-erp/common';
 import { queryOptions } from '@tanstack/react-query';
 import { currentLanguage } from '@/i18n';
+import { fetchOrNetworkError } from '@/lib/network-error';
 
 /**
  * API client for the M08 employee records (`/human-resources/*`): attendance, leave,
@@ -14,6 +15,8 @@ const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3000';
 
 export const ATTENDANCE_STATUSES = ['present', 'permit', 'sick', 'leave', 'absent', 'holiday'] as const;
 export type TAttendanceStatus = (typeof ATTENDANCE_STATUSES)[number];
+/** U-17 (RU-12): statuses HR may enter by hand; leave only comes from the Leave menu. */
+export const MANUAL_ATTENDANCE_STATUSES = ATTENDANCE_STATUSES.filter((status) => status !== 'leave');
 export const REQUEST_STATUSES = ['submitted', 'approved', 'rejected', 'cancelled'] as const;
 export type TRequestStatus = (typeof REQUEST_STATUSES)[number];
 export const TASK_STATUSES = ['open', 'done', 'cancelled'] as const;
@@ -37,7 +40,7 @@ export type TAttendanceRecord = {
 	source: 'manual' | 'import' | 'leave';
 	leaveRequestId: string | null;
 };
-export type TAttendanceDayRow = { employee: TPersonRef; record: TAttendanceRecord | null };
+export type TAttendanceDayRow = { employee: TPersonRef; record: TAttendanceRecord | null; siteCheckIn?: boolean };
 /** One row of the attendance list view (across dates). */
 export type TAttendanceListRow = TAttendanceRecord & { id: string; employeeId: string; attendanceDate: string; employee: TPersonRef | null };
 export type TAttendanceRecordInput = TAttendanceEntry & { date: string };
@@ -47,12 +50,25 @@ export type TAttendanceEntry = { employeeId: string; status: TAttendanceStatus; 
 export type TRowError = { row: number; code: string; value: string };
 export type TImportResult = { imported: number; errors: TRowError[] };
 
-export type TLeaveType = { id: string; code: string; name: string; usesQuota: boolean; annualQuotaDays: number };
+export type TLeaveType = {
+	id: string;
+	code: string;
+	name: string;
+	usesQuota: boolean;
+	annualQuotaDays: number;
+	/** The attendance written for an approved leave; `sick` needs the doctor's letter (U-20, RU-14). */
+	attendanceStatus?: 'leave' | 'sick' | 'permit';
+	isActive?: boolean;
+};
+/** U-20: one file attached to a leave request. */
+export type TLeaveAttachment = { documentId: string; fileId: string; fileName: string };
 export type TLeaveRequest = {
 	id: string;
 	employeeId: string;
 	employee: TPersonRef | null;
 	leaveType: { id: string; code: string; name: string } | null;
+	/** U-20: files attached through the document module. */
+	attachments?: TLeaveAttachment[];
 	startDate: string;
 	endDate: string;
 	days: number;
@@ -74,6 +90,9 @@ export type TOvertime = {
 	employeeId: string;
 	employee: TPersonRef | null;
 	workDate: string;
+	/** U-21: start and end `HH:MM`; null on hours-only requests. */
+	startTime?: string | null;
+	endTime?: string | null;
 	hours: string;
 	reason: string | null;
 	status: TRequestStatus;
@@ -92,8 +111,16 @@ export type TTask = {
 	doneAt: string | null;
 };
 
+/** U-23 (RU-18): itemised allowances and other deductions. */
+export const SALARY_ALLOWANCE_CATEGORIES = ['transport', 'meal', 'position', 'other'] as const;
+export const SALARY_DEDUCTION_CATEGORIES = ['cash_advance', 'fine', 'loan', 'uniform_tools', 'other'] as const;
+export type TSalaryItemKind = 'allowance' | 'deduction';
+export type TSalaryItem = { id?: string; kind: TSalaryItemKind; category: string; description: string | null; amount: number };
+
 export type TSalaryRow = {
 	id: string;
+	/** U-23: the item lines (printed on the payslip). */
+	items?: TSalaryItem[];
 	period: string;
 	employeeId: string;
 	employeeName: string;
@@ -136,8 +163,8 @@ export type TSalaryPeriod = {
 	>;
 	state: 'empty' | 'draft' | 'approved';
 };
-/** `deductions` = the other deductions; the server adds the four attendance deductions (B-39). */
-export type TSalaryInput = Pick<
+/** `deductions` = the other deductions; the server adds the four attendance deductions (B-39) and the lines (U-23). */
+export type TSalaryInput = { items?: TSalaryItem[] } & Pick<
 	TSalaryRow,
 	| 'period'
 	| 'employeeId'
@@ -159,7 +186,7 @@ export const attendanceDeductions = (row: Pick<TSalaryRow, 'absenceDeduction' | 
 
 async function request<T>(path: string, init?: RequestInit): Promise<TApiResponse<T>> {
 	const isForm = init?.body instanceof FormData;
-	const response = await fetch(`${API_URL}${path}`, {
+	const response = await fetchOrNetworkError(`${API_URL}${path}`, {
 		credentials: 'include',
 		headers: {
 			'Accept-Language': currentLanguage(),
@@ -201,7 +228,7 @@ const single = <T>(key: readonly unknown[], path: string, enabled = true) =>
 
 /** Downloads a template with the session cookie and saves it. */
 export async function downloadTemplate(path: string, filename: string): Promise<void> {
-	const response = await fetch(`${API_URL}${path}`, { credentials: 'include', headers: { 'Accept-Language': currentLanguage() } });
+	const response = await fetchOrNetworkError(`${API_URL}${path}`, { credentials: 'include', headers: { 'Accept-Language': currentLanguage() } });
 	if (!response.ok) throw new Error('Download failed');
 	const url = URL.createObjectURL(await response.blob());
 	const link = document.createElement('a');
@@ -249,24 +276,42 @@ export const leaveRequestsQueryOptions = (params: {
 	paginated<TLeaveRequest>(['hr', 'leave', params], `/human-resources/leave${query(params)}`);
 export const leaveBalancesQueryOptions = (employeeId: string, year: number) =>
 	single<TLeaveBalance[]>(['hr', 'leave', 'balances', employeeId, year], `/human-resources/leave/balances?employeeId=${employeeId}&year=${year}`, !!employeeId);
-export const createLeave = (input: { employeeId: string; leaveTypeId: string; startDate: string; endDate: string; reason: string | null }) =>
-	send<TLeaveRequest>('/human-resources/leave', 'POST', input);
-export const updateLeave = (id: string, input: { employeeId: string; leaveTypeId: string; startDate: string; endDate: string; reason: string | null }) =>
-	send<TLeaveRequest>(`/human-resources/leave/${id}`, 'PUT', input);
+type TLeaveInput = { employeeId: string; leaveTypeId: string; startDate: string; endDate: string; reason: string | null };
+
+/** The leave form as `multipart/form-data` when it carries the attachment (U-20, RU-14). */
+function leaveBody(input: TLeaveInput, file?: File | null): FormData | TLeaveInput {
+	if (!file) return input;
+	const form = new FormData();
+	for (const [key, value] of Object.entries(input)) form.append(key, value ?? '');
+	form.append('file', file);
+	return form;
+}
+const sendLeave = async (path: string, method: string, body: FormData | TLeaveInput) =>
+	(await request<TLeaveRequest>(path, { method, body: body instanceof FormData ? body : JSON.stringify(body) })).data as TLeaveRequest;
+export const createLeave = (input: TLeaveInput, file?: File | null) => sendLeave('/human-resources/leave', 'POST', leaveBody(input, file));
+export const updateLeave = (id: string, input: TLeaveInput, file?: File | null) => sendLeave(`/human-resources/leave/${id}`, 'PUT', leaveBody(input, file));
+/** U-20: a short-lived link of one attachment; opening it is logged in the document access trail. */
+export const leaveAttachmentLink = (id: string, fileId: string) =>
+	request<{ url: string; fileName: string; mimeType: string | null }>(`/human-resources/leave/${id}/attachments/${fileId}`).then((envelope) => envelope.data!);
 export const decideLeave = (id: string, action: 'approve' | 'reject' | 'cancel', note: string | null) =>
 	send<TLeaveRequest>(`/human-resources/leave/${id}/${action}`, 'POST', { note });
 export const overtimeQueryOptions = (params: {
 	page?: number;
 	status?: TRequestStatus;
 	period?: string;
+	employeeId?: string;
 	sort?: 'workDate' | 'hours' | 'status' | 'createdAt';
 	order?: 'asc' | 'desc';
 }) =>
 	paginated<TOvertime>(['hr', 'overtime', params], `/human-resources/overtime${query(params)}`);
-export const createOvertime = (input: { employeeId: string; workDate: string; hours: number; reason: string | null }) =>
-	send<TOvertime>('/human-resources/overtime', 'POST', input);
-export const updateOvertime = (id: string, input: { employeeId: string; workDate: string; hours: number; reason: string | null }) =>
-	send<TOvertime>(`/human-resources/overtime/${id}`, 'PUT', input);
+/** U-21 (RU-15): an overtime is recorded by its start and end; the server computes the hours. */
+type TOvertimeInput = { employeeId: string; workDate: string; startTime: string; endTime: string; reason: string | null };
+export const createOvertime = (input: TOvertimeInput) => send<TOvertime>('/human-resources/overtime', 'POST', input);
+export const updateOvertime = (id: string, input: TOvertimeInput) => send<TOvertime>(`/human-resources/overtime/${id}`, 'PUT', input);
+/** U-21: the estimated pay with the payroll's rule (`rule` names which applied; `off` = not computed). */
+export type TOvertimeEstimate = { paidHours: number; pay: number; rule: 'employee' | 'company' | 'formula' | 'off'; baseSalary: number; employeeRate: number | null };
+export const overtimeEstimateQueryOptions = (params: { employeeId: string; workDate: string; hours: number }) =>
+	single<TOvertimeEstimate>(['hr', 'overtime', 'estimate', params], `/human-resources/overtime/estimate${query(params)}`);
 export const decideOvertime = (id: string, action: 'approve' | 'reject' | 'cancel', note: string | null) =>
 	send<TOvertime>(`/human-resources/overtime/${id}/${action}`, 'POST', { note });
 
@@ -313,6 +358,8 @@ export type TSalaryPeriodRow = {
 	employeeId: string;
 	baseSalary: number;
 	fixedAllowances: number;
+	/** U-21 (RU-16): the employee's own overtime rate per hour; null = company rate or formula. */
+	overtimeHourlyRate?: number | null;
 	currencyCode: string;
 	effectiveFrom: string;
 	effectiveTo: string | null;
@@ -320,9 +367,9 @@ export type TSalaryPeriodRow = {
 };
 export const salaryPeriodsQueryOptions = (employeeId: string) =>
 	single<TSalaryPeriodRow[]>(['hr', 'salary-periods', employeeId], `/human-resources/employees/${employeeId}/salaries`);
-export const createSalaryPeriod = (employeeId: string, input: { effectiveFrom: string; baseSalary: number; fixedAllowances: number }) =>
+export const createSalaryPeriod = (employeeId: string, input: { effectiveFrom: string; baseSalary: number; fixedAllowances: number; overtimeHourlyRate: number | null }) =>
 	send<TSalaryPeriodRow>(`/human-resources/employees/${employeeId}/salaries`, 'POST', input);
-export const updateSalaryPeriod = (id: string, input: { baseSalary: number; fixedAllowances: number }) =>
+export const updateSalaryPeriod = (id: string, input: { baseSalary: number; fixedAllowances: number; overtimeHourlyRate: number | null }) =>
 	send<TSalaryPeriodRow>(`/human-resources/salaries/${id}`, 'PUT', input);
 export const removeSalaryPeriod = (id: string) => send<{ removed: true }>(`/human-resources/salaries/${id}`, 'DELETE');
 
@@ -473,6 +520,8 @@ export const myPayslipDownloadUrl = (recordId: string) => send<{ url: string; fi
 /** The payslip print view data (public, render token). */
 export type TPayslipRender = {
 	document: { id: string; code: string; title: string };
+	/** U-23 (RU-18): the item lines, printed one by one. */
+	items?: TSalaryItem[];
 	record: {
 		period: string;
 		baseSalary: number;
@@ -598,6 +647,10 @@ export type TWorkReportRecapRow = {
 	filed: number;
 	late: number;
 	missingDates: string[];
+	/** U-22: working days of the period so far, leave left out. */
+	workingDays: number;
+	/** U-22: average of the latest review scores; null when never scored. */
+	lastScore: number | null;
 };
 export type TWorkReportDayRow = {
 	date: string;

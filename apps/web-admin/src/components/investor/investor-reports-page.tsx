@@ -157,7 +157,7 @@ export function InvestorReportsPage() {
 									icon: Megaphone,
 									hidden: !canPublish || report.status === 'published',
 									onSelect: async () => {
-										if (await confirm({ title: t('finance:investor.reports.publishConfirm', { title: report.title }), description: t('finance:investor.reports.publishEffect') })) {
+										if (await confirm({ title: t('finance:investor.reports.publishConfirm', { title: report.title }), description: t('finance:investor.reports.publishEffect'), confirmLabel: t('finance:investor.reports.publish') })) {
 											publish.mutate(report);
 										}
 									},
@@ -173,6 +173,7 @@ export function InvestorReportsPage() {
 											await confirm({
 												title: t('finance:investor.reports.withdrawConfirm', { title: report.title }),
 												description: t('finance:investor.reports.withdrawEffect'),
+												confirmLabel: t('finance:investor.reports.withdraw'),
 												destructive: true,
 											})
 										) {

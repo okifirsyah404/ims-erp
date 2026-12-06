@@ -2,8 +2,21 @@
 const auth = {
 	'login.title': 'Welcome back',
 	'login.subtitle': 'Login to your {{app}} account',
-	'login.identifier': 'Email or username',
-	'login.identifierPlaceholder': 'm@example.com or johndoe',
+	'login.identifier': 'Username or email',
+	'login.identifierPlaceholder': 'Username or work email, e.g. budi.santoso',
+	// U-11: investors sign in with a personal email, not a work one.
+	'login.identifierPlaceholderInvestor': 'Username or email, e.g. budi@gmail.com',
+	'login.passwordPlaceholder': 'Your password',
+	'login.showPassword': 'Show password',
+	'login.hidePassword': 'Hide password',
+	// U-11 (E1): per-app identity on the sign-in pages and links between apps.
+	'login.otherApps': 'Wrong app? Sign in to:',
+	'brand.admin.name': 'ERP Admin',
+	'brand.admin.audience': 'For office staff: sales, purchasing, warehouse, finance and HR.',
+	'brand.employee.name': 'Employee Portal',
+	'brand.employee.audience': 'For technicians and field staff: attendance, tasks, work reports, leave and payslips.',
+	'brand.investor.name': 'Investor Portal',
+	'brand.investor.audience': 'For investors: capital, profit sharing, reports and fund requests.',
 	// Still used by the forgot-password form (email-only flow).
 	'login.email': 'Email',
 	'login.emailPlaceholder': 'm@example.com',

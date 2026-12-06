@@ -22,7 +22,7 @@ import {
 	removeOpeningBalanceRow,
 	type TOpeningBalanceRow,
 } from '@/lib/finance-api';
-import { formatAmount } from '@/lib/format';
+import { formatAmount, formatBusinessDate } from '@/lib/format';
 import { usePermission } from '@/lib/use-permission';
 import { accountLabel, useAccountLabels } from './account-picker';
 
@@ -30,7 +30,7 @@ const formatMoney = (minor: number) => formatAmount(minor);
 
 /** Opening balances: draft batch + one-shot post as ONE journal entry (F3). */
 export function OpeningBalancePage() {
-	const { t } = useTranslation(['finance', 'common']);
+	const { t, i18n } = useTranslation(['finance', 'common']);
 	const confirm = useConfirm();
 	const queryClient = useQueryClient();
 	const canRead = usePermission('journal.read');
@@ -95,7 +95,7 @@ export function OpeningBalancePage() {
 					return account ? accountLabel(account) : row.original.accountId;
 				},
 			},
-			{ accessorKey: 'asOfDate', header: t('finance:opening.asOf') },
+			{ accessorKey: 'asOfDate', header: t('finance:opening.asOf'), cell: ({ row }) => formatBusinessDate(row.original.asOfDate, i18n.language) },
 			{
 				id: 'debit',
 				header: t('finance:opening.debit'),
@@ -154,7 +154,7 @@ export function OpeningBalancePage() {
 				),
 			},
 		];
-	}, [accountById, confirm, removeRow, showActions, t]);
+	}, [accountById, confirm, i18n.language, removeRow, showActions, t]);
 
 	if (!canRead) {
 		return (

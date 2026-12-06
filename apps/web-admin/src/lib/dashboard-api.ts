@@ -8,6 +8,7 @@ import type { TLicenseSummary } from './license-api';
 import type { TProjectStats } from './project-api';
 import type { TStockValuation } from './stock-valuation-api';
 import type { TInvoice, TReceipt } from './invoice-api';
+import { fetchOrNetworkError } from '@/lib/network-error';
 
 /**
  * Real data for the M01 dashboard (`/`).
@@ -266,7 +267,7 @@ export function monthToDateWindows(today: string): {
  */
 async function getJson<T>(path: string, params?: Record<string, string>): Promise<T> {
 	const search = params ? `?${new URLSearchParams(params)}` : '';
-	const response = await fetch(`${API_URL}${path}${search}`, {
+	const response = await fetchOrNetworkError(`${API_URL}${path}${search}`, {
 		credentials: 'include',
 		headers: organizationHeaders(),
 	});
@@ -280,7 +281,7 @@ async function getJson<T>(path: string, params?: Record<string, string>): Promis
 /** Paginated GET: the shared `TPaginationResult` contract. */
 async function getPage<T>(path: string, params: Record<string, string>): Promise<TPaginationResult<T>> {
 	const search = `?${new URLSearchParams(params)}`;
-	const response = await fetch(`${API_URL}${path}${search}`, {
+	const response = await fetchOrNetworkError(`${API_URL}${path}${search}`, {
 		credentials: 'include',
 		headers: organizationHeaders(),
 	});

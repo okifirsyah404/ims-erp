@@ -22,6 +22,12 @@ export const documentListQuerySchema = z.object({
 	status: z.enum(DOCUMENT_STATUSES).nullish().describe('Only documents in this status'),
 	documentType: optionalText(64, 'Only documents of this code type, e.g. `QT`, `INV`'),
 	organizationId: optionalText(64, 'Only documents of this organization'),
+	module: optionalText(
+		200,
+		'Only documents of these owning modules, comma-separated, e.g. `sale` or `project,projects` (U-25 quick tabs)',
+	),
+	issuedFrom: z.iso.date().nullish().describe('Only documents issued on or after this business date `YYYY-MM-DD`'),
+	issuedTo: z.iso.date().nullish().describe('Only documents issued on or before this business date `YYYY-MM-DD`'),
 });
 
 /** Page settings plus the filters of the document registry listing. */
@@ -138,7 +144,13 @@ export type TDocumentPreviewView = {
 };
 
 /** A registry row as the list screen sees it: with its newest file's preview. */
-export type TDocumentListRow = TDocumentSelect & { preview: TDocumentPreviewView | null };
+export type TDocumentListRow = TDocumentSelect & {
+	preview: TDocumentPreviewView | null;
+	/** Signatures recorded on the document (U-25 "1/2" column). */
+	signedCount: number;
+	/** Pending, not yet expired signature requests of the document. */
+	pendingSignatureCount: number;
+};
 
 /** One share link as the client sees it. */
 export type TDocumentShareView = {

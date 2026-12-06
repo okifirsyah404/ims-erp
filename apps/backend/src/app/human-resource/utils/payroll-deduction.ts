@@ -70,6 +70,8 @@ export type TAttendancePayInput = {
 	fieldDates: ReadonlySet<string>;
 	/** Approved overtime of the month, one entry per request. */
 	overtime: { date: string; hours: number }[];
+	/** U-21 (RU-16): the employee's own hourly overtime rate; null = the company rate or the formula. */
+	overtimeHourlyRate?: number | null;
 	settings: TDeductionSettings;
 };
 
@@ -88,6 +90,37 @@ export type TAttendancePay = {
 	/** `false` when overtime pay is switched off: the caller keeps what HR entered. */
 	overtimeComputed: boolean;
 };
+
+/**
+ * U-21 (RU-15): the hours an overtime is paid for: rounded down to the half
+ * hour (1 h 20 min is paid as 1 h).
+ */
+export function paidOvertimeHours(hours: number): number {
+	return Math.floor(Math.round(hours * 100) / 50) / 2;
+}
+
+/** Which rule priced an overtime (U-21, RU-16). */
+export type TOvertimeRule = 'employee' | 'company' | 'formula' | 'off';
+
+/**
+ * The pay of one overtime request (U-21): the paid hours (rounded down to the
+ * half hour) at the employee's own rate, else the company rate, else the
+ * PP 35/2021 formula (base salary / 173, first hour x 1.5, then x 2). Off
+ * when overtime pay is switched off.
+ */
+export function overtimePayOf(
+	hours: number,
+	baseSalary: number,
+	employeeRate: number | null,
+	settings: Pick<TDeductionSettings, 'overtimePayEnabled' | 'overtimeHourlyRate'>,
+): { paidHours: number; pay: number; rule: TOvertimeRule } {
+	const paidHours = paidOvertimeHours(hours);
+	if (!settings.overtimePayEnabled) return { paidHours, pay: 0, rule: 'off' };
+	if (employeeRate !== null) return { paidHours, pay: Math.round(employeeRate * paidHours), rule: 'employee' };
+	if (settings.overtimeHourlyRate !== null) return { paidHours, pay: Math.round(settings.overtimeHourlyRate * paidHours), rule: 'company' };
+	const weighted = Math.min(paidHours, 1) * 1.5 + Math.max(paidHours - 1, 0) * 2;
+	return { paidHours, pay: Math.round((baseSalary / OVERTIME_HOURS_PER_MONTH) * weighted), rule: 'formula' };
+}
 
 /** Every date of the month, `YYYY-MM-DD`. */
 function monthDates(period: string): string[] {
@@ -157,16 +190,9 @@ export function attendancePay(input: TAttendancePayInput): TAttendancePay {
 
 	const overtime = input.overtime.filter((entry) => !outside.has(entry.date));
 	const overtimeHours = Math.round(overtime.reduce((sum, entry) => sum + entry.hours, 0) * 100) / 100;
-	let overtimePay = 0;
-	if (settings.overtimePayEnabled) {
-		overtimePay =
-			settings.overtimeHourlyRate !== null
-				? Math.round(settings.overtimeHourlyRate * overtimeHours)
-				: Math.round(
-						(baseSalary / OVERTIME_HOURS_PER_MONTH) *
-							overtime.reduce((sum, entry) => sum + Math.min(entry.hours, 1) * 1.5 + Math.max(entry.hours - 1, 0) * 2, 0),
-					);
-	}
+	const overtimePay = settings.overtimePayEnabled
+		? overtime.reduce((sum, entry) => sum + overtimePayOf(entry.hours, baseSalary, input.overtimeHourlyRate ?? null, settings).pay, 0)
+		: 0;
 
 	return {
 		workingDays,

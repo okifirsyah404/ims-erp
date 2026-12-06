@@ -78,7 +78,7 @@ const pane = "rounded-card bg-white ring-1 ring-border ring-inset";
         <label class="flex h-11 items-center gap-2.5 rounded-md bg-white px-4 ring-1 ring-border ring-inset focus-within:ring-[1.5px] focus-within:ring-blue-600">
           <Search size={17} class="shrink-0 text-fg-muted" aria-hidden="true" />
           <span class="sr-only">Search tickets</span>
-          <input type="search" name="q" value={query} maxlength="80" placeholder="Search tickets" class="min-w-0 flex-1 bg-transparent text-[14px] text-fg outline-none placeholder:text-fg-muted" />
+          <input type="search" aria-label="Search tickets" name="q" value={query} maxlength="80" placeholder="Search tickets" class="min-w-0 flex-1 bg-transparent text-[14px] text-fg outline-none placeholder:text-fg-muted" />
         </label>
       </form>
       {

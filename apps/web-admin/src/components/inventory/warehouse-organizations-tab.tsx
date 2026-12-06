@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { formatDate } from '@/lib/format';
 import type { CellData, ColumnDef } from '@tanstack/react-table';
 
 import { Button } from '@ims-erp/ui/components/button';
@@ -50,7 +51,7 @@ export function WarehouseOrganizationsTab({
 }: {
 	warehouseId: string;
 }) {
-	const { t } = useTranslation(['inventory', 'common', 'warehouse']);
+	const { t, i18n } = useTranslation(['inventory', 'common', 'warehouse']);
 	const queryClient = useQueryClient();
 	const confirm = useConfirm();
 	const [selected, setSelected] = useState<string>('');
@@ -137,7 +138,7 @@ export function WarehouseOrganizationsTab({
 					/>
 				),
 				meta: { cellClassName: 'text-muted-foreground' },
-				cell: ({ row }) => new Date(row.original.createdAt).toLocaleDateString(),
+				cell: ({ row }) => formatDate(row.original.createdAt, i18n.language),
 			},
 			{
 				id: 'actions',
@@ -173,7 +174,7 @@ export function WarehouseOrganizationsTab({
 				),
 			},
 		];
-	}, [confirm, organizationRows, t, unlink]);
+	}, [confirm, i18n.language, organizationRows, t, unlink]);
 
 	const linkedIds = new Set((links.data ?? []).map((row) => row.organizationId));
 	const candidates = (organizations.data?.data ?? []).filter(

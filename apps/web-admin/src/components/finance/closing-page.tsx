@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import { Badge } from '@ims-erp/ui/components/badge';
 import { Button } from '@ims-erp/ui/components/button';
+import { Field } from '@ims-erp/ui/components/field';
 import { Input } from '@ims-erp/ui/components/input';
 import {
 	Card,
@@ -17,7 +18,9 @@ import { CalendarCheck, CircleCheck, CircleX, Lock, LockOpen } from 'lucide-reac
 import { RowActions } from '@/components/data-table/row-actions';
 import { DataTable } from '@/components/data-table/data-table';
 import type { DataTableFeatures } from '@/components/data-table/data-table-features';
+import { useConfirm } from '@/components/confirm-dialog';
 import { EmptyState, ErrorState } from '@/components/empty-state';
+import { FieldLabel } from '@/components/form/field-label';
 import { toast } from '@/components/toast';
 import {
 	runDeferredRevenue,
@@ -27,8 +30,9 @@ import {
 	transitionPeriod,
 	type TPeriod,
 } from '@/lib/finance-api';
-import { formatAmount } from '@/lib/format';
+import { formatAmount, formatBusinessDate } from '@/lib/format';
 import { usePermission } from '@/lib/use-permission';
+import { MonthSelect } from './month-select';
 import { PeriodDialog } from './period-dialog';
 import { PeriodReopenDialog } from './period-reopen-dialog';
 
@@ -59,7 +63,7 @@ const statusHintKey = {
 
 /** Period closing: advisory checklist + close/lock transitions (F2/F7). */
 export function ClosingPage() {
-	const { t } = useTranslation(['finance', 'common']);
+	const { t, i18n } = useTranslation(['finance', 'common']);
 	const queryClient = useQueryClient();
 	const canRead = usePermission('accounting_period.read');
 	// ERP-0167: opening a month needs `accounting_period:create` (owner, finance).
@@ -68,11 +72,12 @@ export function ClosingPage() {
 	const canReopen = usePermission('accounting_period.reopen');
 
 	const [yearInput, setYearInput] = useState(String(currentYear()));
-	const [monthInput, setMonthInput] = useState(String(currentMonth()));
+	const [monthInput, setMonthInput] = useState(currentMonth());
 	const [applied, setApplied] = useState({ year: currentYear(), month: currentMonth() });
 	const [creatingPeriod, setCreatingPeriod] = useState(false);
 	// M09-4: reopening asks for a reason first.
 	const [reopening, setReopening] = useState<TPeriod | null>(null);
+	const confirm = useConfirm();
 
 	const { data: checklist } = useQuery({
 		...closeChecklistQueryOptions(applied.year, applied.month),
@@ -129,9 +134,39 @@ export function ClosingPage() {
 		onError: (mutationError: Error) => toast.error(mutationError.message),
 	});
 
+	// U-2: closing, locking and settling PPN change what can still be posted, so ask first.
+	const confirmTransition = async (period: TPeriod, to: 'closed' | 'locked') => {
+		const go = await confirm(
+			to === 'closed'
+				? {
+						title: t('finance:periods.closeConfirm.title', { code: period.code }),
+						description: t('finance:periods.closeConfirm.description'),
+						confirmLabel: t('finance:periods.transition.closed'),
+						destructive: true,
+					}
+				: {
+						title: t('finance:periods.lockConfirm.title', { code: period.code }),
+						description: t('finance:periods.lockConfirm.description'),
+						confirmLabel: t('finance:periods.transition.locked'),
+						destructive: true,
+					},
+		);
+		if (go) await transition.mutateAsync({ id: period.id, to });
+	};
+	const confirmSettlePpn = async () => {
+		const go = await confirm({
+			title: t('finance:closing.settlePpnConfirm.title', {
+				period: `${String(applied.month).padStart(2, '0')}/${applied.year}`,
+			}),
+			description: t('finance:closing.settlePpnConfirm.description'),
+			confirmLabel: t('finance:closing.settlePpn'),
+		});
+		if (go) await ppn.mutateAsync();
+	};
+
 	const apply = () => {
 		const nextYear = Number(yearInput) || currentYear();
-		const nextMonth = Math.min(12, Math.max(1, Number(monthInput) || currentMonth()));
+		const nextMonth = monthInput;
 		setApplied({ year: nextYear, month: nextMonth });
 	};
 
@@ -163,7 +198,7 @@ export function ClosingPage() {
 			{
 				id: 'range',
 				header: t('finance:periods.range'),
-				cell: ({ row }) => `${row.original.startDate} → ${row.original.endDate}`,
+				cell: ({ row }) => `${formatBusinessDate(row.original.startDate, i18n.language)} → ${formatBusinessDate(row.original.endDate, i18n.language)}`,
 			},
 			{
 				id: 'status',
@@ -211,10 +246,7 @@ export function ClosingPage() {
 												onSelect: () =>
 													action.to === 'open'
 														? setReopening(row.original)
-														: void transition.mutateAsync({
-																id: row.original.id,
-																to: action.to,
-															}),
+														: void confirmTransition(row.original, action.to),
 											},
 										]
 									: []
@@ -225,7 +257,7 @@ export function ClosingPage() {
 			},
 		];
 		// eslint-disable-next-line react-hooks/exhaustive-deps -- nextAction closes over canClose/canReopen
-	}, [canClose, canReopen, t, transition, transition.isPending]);
+	}, [canClose, canReopen, i18n.language, t, transition, transition.isPending]);
 
 	if (!canRead) {
 		return (
@@ -255,19 +287,24 @@ export function ClosingPage() {
 						) : null}
 					</CardHeader>
 					<CardContent className='space-y-3'>
-						<div className='flex flex-wrap items-center gap-2'>
-							<Input
-								className='w-28'
-								placeholder={t('finance:closing.year')}
-								value={yearInput}
-								onChange={(event) => setYearInput(event.target.value)}
-							/>
-							<Input
-								className='w-20'
-								placeholder={t('finance:closing.month')}
-								value={monthInput}
-								onChange={(event) => setMonthInput(event.target.value)}
-							/>
+						<div className='flex flex-wrap items-end gap-2'>
+							<Field className='w-28'>
+								<FieldLabel htmlFor='closing-year'>{t('finance:closing.year')}</FieldLabel>
+								<Input
+									id='closing-year'
+									type='number'
+									inputMode='numeric'
+									min={2000}
+									max={2100}
+									step={1}
+									value={yearInput}
+									onChange={(event) => setYearInput(event.target.value)}
+								/>
+							</Field>
+							<Field className='w-40'>
+								<FieldLabel htmlFor='closing-month'>{t('finance:closing.month')}</FieldLabel>
+								<MonthSelect id='closing-month' value={monthInput} onChange={setMonthInput} />
+							</Field>
 							<Button size='sm' variant='outline' onClick={apply}>
 								{t('finance:aging.apply')}
 							</Button>
@@ -286,7 +323,7 @@ export function ClosingPage() {
 									size='sm'
 									variant='ghost'
 									disabled={ppn.isPending}
-									onClick={() => void ppn.mutateAsync()}
+									onClick={() => void confirmSettlePpn()}
 								>
 									{t('finance:closing.settlePpn')}
 								</Button>

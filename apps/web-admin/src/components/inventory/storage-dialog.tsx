@@ -12,10 +12,10 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from '@ims-erp/ui/components/dialog';
-import {
-	Field,
-	FieldLabel,
-} from '@ims-erp/ui/components/field';
+import { Field, FieldError } from '@ims-erp/ui/components/field';
+import { FieldLabel, RequiredLegend } from '@/components/form/field-label';
+import { FormErrorSummary } from '@/components/form/form-error-summary';
+import { focusControl } from '@/lib/form-validation';
 import { Input } from '@ims-erp/ui/components/input';
 import { toast } from '@/components/toast';
 import {
@@ -55,6 +55,8 @@ export function StorageDialog({
 	const [capacity, setCapacity] = useState(storage?.capacity ?? '');
 	const [isActive, setIsActive] = useState(storage?.isActive ?? true);
 	const [submitting, setSubmitting] = useState(false);
+	const [codeError, setCodeError] = useState<string | null>(null);
+	const [formMessage, setFormMessage] = useState<string | null>(null);
 
 	// Resync the fields whenever a different storage opens.
 	useEffect(() => {
@@ -64,10 +66,18 @@ export function StorageDialog({
 			setBinType(storage?.binType ?? '');
 			setCapacity(storage?.capacity ?? '');
 			setIsActive(storage?.isActive ?? true);
+			setCodeError(null);
+			setFormMessage(null);
 		}
 	}, [open, storage]);
 
 	async function handleSubmit() {
+		setFormMessage(null);
+		if (!isEdit && !code.trim()) {
+			setCodeError(t('common:formError.required', { label: t('warehouse:warehouses.storageCode') }));
+			return focusControl('storage-code');
+		}
+		setCodeError(null);
 		setSubmitting(true);
 		try {
 			if (isEdit && storage) {
@@ -91,7 +101,7 @@ export function StorageDialog({
 			await queryClient.invalidateQueries({ queryKey: ['warehouses'] });
 			onOpenChange(false);
 		} catch (error) {
-			toast.error(
+			setFormMessage(
 				error instanceof Error ? error.message : t('common:error.failed'),
 			);
 		} finally {
@@ -117,39 +127,55 @@ export function StorageDialog({
 					</DialogDescription>
 				</DialogHeader>
 				<form
+					noValidate
 					className='flex flex-col gap-4'
 					onSubmit={(event) => {
 						event.preventDefault();
 						void handleSubmit();
 					}}
 				>
-					<Field>
-						<FieldLabel>{t('warehouse:warehouses.storageCode')}</FieldLabel>
+					<RequiredLegend />
+					<FormErrorSummary items={[]} formMessage={formMessage} />
+					<Field data-invalid={codeError ? true : undefined}>
+						<FieldLabel htmlFor='storage-code' required={!isEdit}>
+							{t('warehouse:warehouses.storageCode')}
+						</FieldLabel>
 						<Input
+							id='storage-code'
 							value={code}
 							onChange={(event) => setCode(event.target.value)}
 							disabled={isEdit}
-							required
+							aria-invalid={codeError ? true : undefined}
 							maxLength={32}
 						/>
+						{codeError && <FieldError>{codeError}</FieldError>}
 					</Field>
 					<Field>
-						<FieldLabel>{t('warehouse:warehouses.storageName')}</FieldLabel>
+						<FieldLabel htmlFor='storage-name' optional>
+							{t('warehouse:warehouses.storageName')}
+						</FieldLabel>
 						<Input
+							id='storage-name'
 							value={name}
 							onChange={(event) => setName(event.target.value)}
 						/>
 					</Field>
 					<Field>
-						<FieldLabel>{t('warehouse:warehouses.binType')}</FieldLabel>
+						<FieldLabel htmlFor='storage-bin-type' optional>
+							{t('warehouse:warehouses.binType')}
+						</FieldLabel>
 						<Input
+							id='storage-bin-type'
 							value={binType}
 							onChange={(event) => setBinType(event.target.value)}
 						/>
 					</Field>
 					<Field>
-						<FieldLabel>{t('warehouse:warehouses.capacity')}</FieldLabel>
+						<FieldLabel htmlFor='storage-capacity' optional>
+							{t('warehouse:warehouses.capacity')}
+						</FieldLabel>
 						<Input
+							id='storage-capacity'
 							type='number'
 							min='0'
 							step='0.001'
@@ -176,7 +202,7 @@ export function StorageDialog({
 							{t('common:action.cancel')}
 						</Button>
 						<Button type='submit' disabled={submitting}>
-							{isEdit ? t('common:action.save') : t('warehouse:warehouses.addStorage')}
+							{submitting ? t('common:action.saving') : t('common:action.save')}
 						</Button>
 					</DialogFooter>
 				</form>

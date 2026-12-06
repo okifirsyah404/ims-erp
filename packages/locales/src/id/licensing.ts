@@ -68,6 +68,8 @@ const licensing: Record<keyof typeof en, string> = {
 	'action.reactivate': 'Aktifkan kembali',
 	'action.terminate': 'Hentikan',
 	'action.renew': 'Perpanjang',
+	'renewConfirm.title': 'Perpanjang {{code}}?',
+	'renewConfirm.description': 'Draf periode berikutnya dibuat dengan ketentuan yang sama; tagihkan lewat SPH baru.',
 	'action.quote': 'Buat SPH',
 	'action.addKey': 'Tambah kunci',
 	'action.revoke': 'Cabut',
@@ -104,11 +106,10 @@ const licensing: Record<keyof typeof en, string> = {
 	'keys.status.active': 'Aktif',
 	'keys.status.revoked': 'Dicabut',
 
-	'reason.label': 'Alasan',
 	'reason.terminateTitle': 'Hentikan kontrak',
 	'reason.revokeTitle': 'Cabut kunci',
 
-	'applications.title': 'Aplikasi berlisensi',
+	'applications.title': 'Aplikasi',
 	'applications.description': 'Software pihak ketiga yang dijual ulang dengan kunci vendor, dan aplikasi milik perusahaan sendiri.',
 	'applications.new': 'Aplikasi baru',
 	'applications.edit': 'Ubah aplikasi',
@@ -133,7 +134,7 @@ const licensing: Record<keyof typeof en, string> = {
 
 	'events.title': 'Log aktivitas',
 	'events.empty': 'Belum ada aktivitas.',
-	'events.pageTitle': 'Log validasi & aktivasi',
+	'events.pageTitle': 'Validasi & Aktivasi',
 	'events.pageDescription': 'Setiap panggilan dari aplikasi (validasi, aktivasi, deaktivasi) dan setiap tindakan staf. Lisensi yang sudah berakhir masih berjalan {{days}} hari dengan peringatan, lalu ditolak.',
 	'events.at': 'Waktu',
 	'events.type': 'Kejadian',
@@ -162,8 +163,9 @@ const licensing: Record<keyof typeof en, string> = {
 	'result.revoked': 'Kunci dicabut',
 	'result.seat_limit': 'Kursi habis',
 	'result.not_activated': 'Belum diaktivasi',
+	'result.scheduled': 'Terjadwal',
 
-	'apiKeys.title': 'Kunci API lisensi',
+	'apiKeys.title': 'Kunci API',
 	'apiKeys.description': 'Setiap aplikasi sendiri memanggil API lisensi dengan kuncinya sendiri. Kunci hanya bisa memeriksa dan mengaktivasi lisensi aplikasinya.',
 	'apiKeys.noAccess': 'Anda tidak punya akses ke kunci API lisensi.',
 	'apiKeys.noOwnApplication': 'Belum ada aplikasi sendiri. Tambahkan di Aplikasi dengan sumber kunci "aplikasi sendiri".',
@@ -179,6 +181,7 @@ const licensing: Record<keyof typeof en, string> = {
 	'apiKeys.revokedBy': 'Dicabut oleh {{name}}',
 	'apiKeys.lastUsed': 'Terakhir dipakai',
 	'apiKeys.revoked': 'Kunci API dicabut',
+	'field.salesOrderHint': 'Pilih pelanggan terlebih dahulu.',
 };
 
 export default licensing;

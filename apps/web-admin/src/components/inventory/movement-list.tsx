@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { formatDateTime } from '@/lib/format';
 import type { CellData, ColumnDef } from '@tanstack/react-table';
 
 import { Badge } from '@ims-erp/ui/components/badge';
@@ -27,6 +28,7 @@ import { ArrowLeftRight, Undo2 } from 'lucide-react';
 import { RowActions } from '@/components/data-table/row-actions';
 import { useConfirm } from '@/components/confirm-dialog';
 import { usePermission } from '@/lib/use-permission';
+import { useSourceTypeLabel } from '@/lib/use-source-type-label';
 
 /** Rows per page: 24 keeps a full-height page without endless scrolling. */
 const PAGE_SIZE = 24;
@@ -54,7 +56,8 @@ export function MovementList({
 	page: number;
 	onPageChange: (page: number) => void;
 }) {
-	const { t } = useTranslation(['inventory', 'common']);
+	const { t, i18n } = useTranslation(['inventory', 'common']);
+	const { sourceTypeLabel } = useSourceTypeLabel();
 	// Reversing a movement is guarded by `stock_adjustment:post` on the backend.
 	const canReverse = usePermission('stock_adjustment.post');
 	const queryClient = useQueryClient();
@@ -124,14 +127,17 @@ export function MovementList({
 							params={{ productId: row.original.productId }}
 							className='hover:underline'
 						>
-							{row.original.itemName ?? (
-								<span className='font-mono text-xs text-muted-foreground'>
-									{row.original.productId}
-								</span>
-							)}
+							{row.original.itemName ?? <span className='text-muted-foreground'>—</span>}
 						</Link>
 					</div>
 				),
+			},
+			{
+				// U-10 D8: which warehouse the stock moved in.
+				id: 'warehouse',
+				header: t('inventory:movements.warehouse'),
+				meta: { cellClassName: 'whitespace-normal text-sm' },
+				cell: ({ row }) => row.original.warehouseName ?? '—',
 			},
 			{
 				id: 'quantity',
@@ -168,25 +174,22 @@ export function MovementList({
 					row.original.referenceType === null ? (
 						<span className='text-muted-foreground'>—</span>
 					) : (
-						<span className='font-mono'>
-							{row.original.referenceType}
-							{row.original.referenceId === null
-								? ''
-								: `:${row.original.referenceId}`}
-						</span>
+						// U-4: the reference kind by label; the list carries no document number yet.
+						<span>{sourceTypeLabel(row.original.referenceType)}</span>
 					),
 			},
 			{
 				id: 'notes',
 				header: t('inventory:movements.notes'),
-				meta: { cellClassName: 'text-xs text-muted-foreground' },
+				// U-10 D8: long notes wrap instead of widening the table.
+				meta: { cellClassName: 'max-w-56 whitespace-normal break-words text-xs text-muted-foreground' },
 				cell: ({ row }) => row.original.notes ?? '—',
 			},
 			{
 				id: 'occurredAt',
 				header: sortHeader(t('inventory:movements.occurredAt'), 'occurredAt'),
 				meta: { cellClassName: 'text-xs text-muted-foreground' },
-				cell: ({ row }) => new Date(row.original.occurredAt).toLocaleString(),
+				cell: ({ row }) => formatDateTime(row.original.occurredAt, i18n.language),
 			},
 			{
 				id: 'actions',
@@ -224,7 +227,7 @@ export function MovementList({
 				),
 			},
 		],
-		[canReverse, confirm, reversal, t, sort],
+		[canReverse, confirm, i18n.language, reversal, t, sort, sourceTypeLabel],
 	);
 
 	const rows = data?.data ?? [];

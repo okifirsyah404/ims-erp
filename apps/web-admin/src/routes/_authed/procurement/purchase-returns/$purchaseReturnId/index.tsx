@@ -20,13 +20,14 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from '@ims-erp/ui/components/dialog';
-import { Field, FieldGroup, FieldLabel } from '@ims-erp/ui/components/field';
-import { Textarea } from '@ims-erp/ui/components/textarea';
+import { Field, FieldGroup } from '@ims-erp/ui/components/field';
+import { FieldLabel } from '@/components/form/field-label';
+import { ReasonDialog } from '@/components/procurement/reason-dialog';
 import { DataTable } from '@/components/data-table/data-table';
 import type { DataTableFeatures } from '@/components/data-table/data-table-features';
 import { toast } from '@/components/toast';
 import { authClient } from '@/lib/auth-client';
-import { formatBusinessDate, formatIdr, todayBusinessDate } from '@/lib/format';
+import { formatBusinessDate, formatIdr, formatNumber, todayBusinessDate } from '@/lib/format';
 import {
 	cancelPurchaseReturn,
 	decidePurchaseReturn,
@@ -95,7 +96,7 @@ function PurchaseReturnItemsTable({
 				id: 'quantity',
 				header: t('procurement:return.quantity'),
 				meta: { align: 'right' },
-				cell: ({ row }) => `${Number(row.original.quantity).toLocaleString(language)} ${row.original.unit}`,
+				cell: ({ row }) => `${formatNumber(row.original.quantity, language)} ${row.original.unit}`,
 			},
 			...costColumns,
 			{
@@ -123,7 +124,6 @@ function PurchaseReturnDetailPage() {
 	const canCancel = usePermission('purchase_return.cancel');
 	const canSeeCost = usePermission('product.read_cost');
 	const [dialog, setDialog] = useState<'reject' | 'cancel' | 'ship' | null>(null);
-	const [reason, setReason] = useState('');
 	const [shipDate, setShipDate] = useState(todayBusinessDate());
 	const [busy, setBusy] = useState(false);
 	const { data, isPending, isError, error } = useQuery(purchaseReturnQueryOptions(purchaseReturnId));
@@ -136,12 +136,19 @@ function PurchaseReturnDetailPage() {
 			await queryClient.invalidateQueries({ queryKey: ['procurement'] });
 			toast.success(message);
 			setDialog(null);
-			setReason('');
 		} catch (cause) {
 			toast.error(cause instanceof Error ? cause.message : t('common:error.failed'));
 		} finally {
 			setBusy(false);
 		}
+	}
+
+	/** A reason decision: a refusal stays on the dialog (P7-6), so nothing is caught here. */
+	async function decide(action: () => Promise<unknown>, message: string) {
+		await action();
+		await queryClient.invalidateQueries({ queryKey: ['procurement'] });
+		toast.success(message);
+		setDialog(null);
 	}
 
 	if (isPending) return <PageSkeleton />;
@@ -277,64 +284,56 @@ function PurchaseReturnDetailPage() {
 			</Card>
 			{data.notes && <p className='text-sm text-muted-foreground'>{data.notes}</p>}
 
-			<Dialog open={dialog !== null} onOpenChange={(open) => !open && setDialog(null)}>
+			<Dialog open={dialog === 'ship'} onOpenChange={(open) => !open && setDialog(null)}>
 				<DialogContent>
 					<form
+						noValidate
 						onSubmit={(event) => {
 							event.preventDefault();
-							if (dialog === 'ship') {
-								void run(() => shipPurchaseReturn(purchaseReturnId, shipDate), t('procurement:returns.shipped'));
-								return;
-							}
-							void run(
-								() =>
-									dialog === 'reject'
-										? decidePurchaseReturn(purchaseReturnId, 'reject', reason.trim())
-										: cancelPurchaseReturn(purchaseReturnId, reason.trim()),
-								dialog === 'reject' ? t('procurement:pos.rejected') : t('procurement:returns.cancelled'),
-							);
+							void run(() => shipPurchaseReturn(purchaseReturnId, shipDate), t('procurement:returns.shipped'));
 						}}
 					>
 						<DialogHeader>
-							<DialogTitle>
-								{dialog === 'ship'
-									? t('procurement:returns.ship')
-									: dialog === 'reject'
-										? t('procurement:pos.reject')
-										: t('procurement:returns.cancel')}
-							</DialogTitle>
-							{dialog === 'ship' && <DialogDescription>{t('procurement:returns.shipHint')}</DialogDescription>}
+							<DialogTitle>{t('procurement:returns.ship')}</DialogTitle>
+							<DialogDescription>{t('procurement:returns.shipHint')}</DialogDescription>
 						</DialogHeader>
 						<FieldGroup className='py-4'>
-							{dialog === 'ship' ? (
-								<Field>
-									<FieldLabel htmlFor='rt-ship-date'>{t('procurement:returns.shipDate')}</FieldLabel>
-									<DatePicker id='rt-ship-date' required value={shipDate} onChange={setShipDate} />
-								</Field>
-							) : (
-								<Field>
-									<FieldLabel htmlFor='rt-dialog-reason'>{t('procurement:po.reason')}</FieldLabel>
-									<Textarea
-										id='rt-dialog-reason'
-										required
-										maxLength={1000}
-										value={reason}
-										onChange={(event) => setReason(event.target.value)}
-									/>
-								</Field>
-							)}
+							<Field>
+								<FieldLabel htmlFor='rt-ship-date' required>
+									{t('procurement:returns.shipDate')}
+								</FieldLabel>
+								<DatePicker id='rt-ship-date' required value={shipDate} onChange={setShipDate} />
+							</Field>
 						</FieldGroup>
 						<DialogFooter>
 							<Button type='button' variant='outline' onClick={() => setDialog(null)}>
 								{t('common:action.cancel')}
 							</Button>
-							<Button type='submit' disabled={busy || (dialog !== 'ship' && reason.trim() === '')}>
-								{dialog === 'ship' ? t('procurement:returns.ship') : t('common:action.save')}
+							<Button type='submit' disabled={busy}>
+								{t('procurement:returns.ship')}
 							</Button>
 						</DialogFooter>
 					</form>
 				</DialogContent>
 			</Dialog>
+			{(dialog === 'reject' || dialog === 'cancel') && (
+				<ReasonDialog
+					id='rt-dialog-reason'
+					title={dialog === 'reject' ? t('procurement:returns.rejectTitle') : t('procurement:returns.cancel')}
+					confirmLabel={dialog === 'reject' ? t('procurement:pos.reject') : t('procurement:returns.cancel')}
+					destructive
+					onClose={() => setDialog(null)}
+					onConfirm={(reason) =>
+						decide(
+							() =>
+								dialog === 'reject'
+									? decidePurchaseReturn(purchaseReturnId, 'reject', reason)
+									: cancelPurchaseReturn(purchaseReturnId, reason),
+							dialog === 'reject' ? t('procurement:pos.rejected') : t('procurement:returns.cancelled'),
+						)
+					}
+				/>
+			)}
 		</div>
 	);
 }

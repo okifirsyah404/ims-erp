@@ -1,4 +1,3 @@
-import { MoneyInput } from '@/components/money-input';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
 import type { CellData, ColumnDef } from '@tanstack/react-table';
@@ -10,23 +9,20 @@ import { useTranslation } from 'react-i18next';
 import { Badge } from '@ims-erp/ui/components/badge';
 import { Button } from '@ims-erp/ui/components/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@ims-erp/ui/components/dialog';
-import { Field, FieldGroup } from '@ims-erp/ui/components/field';
-import { FieldLabel } from '@/components/form/field-label';
-import { Input } from '@ims-erp/ui/components/input';
 import { MonthPicker } from '@ims-erp/ui/components/month-picker';
 import { DataTable } from '@/components/data-table/data-table';
 import { DataTableCard } from '@/components/data-table/data-table-card';
 import type { DataTableFeatures } from '@/components/data-table/data-table-features';
 import { RowActions } from '@/components/data-table/row-actions';
-import { EmployeeCombobox } from '@/components/hr/employee-combobox';
+import { PayrollDialog } from '@/components/hr/payroll-dialog';
 import { ImportDialog } from '@/components/import-dialog';
 import { toast } from '@/components/toast';
 import { useConfirm } from '@/components/confirm-dialog';
-import { formatIdr, minorToRupiah, rupiahToMinor, todayBusinessDate } from '@/lib/format';
+import { formatIdr, todayBusinessDate } from '@/lib/format';
+import { activeEmployeesQueryOptions } from '@/lib/hr-records-api';
 import {
 	applySalaryAttendance,
 	approveSalary,
-	attendanceDeductions,
 	recalculateSalary,
 	generateSalary,
 	importSalary,
@@ -41,13 +37,20 @@ import {
 import { usePermission } from '@/lib/use-permission';
 import { EmptyState, ErrorState } from '@/components/empty-state';
 
-/** `/hr/payroll` — monthly salary summaries, approved by the owner (M08). */
+/**
+ * `/hr/payroll` — monthly salary summaries, approved by the owner (M08).
+ *
+ * @remarks
+ * U-23: the month's steps as a sequence with its state, summary cards (rows,
+ * total net pay, total deductions, active employees without a row), the wide
+ * two-column dialog with itemised allowances and deductions (RU-18) and the
+ * "Add employee salary" button.
+ */
 export const Route = createFileRoute('/_authed/hr/payroll/')({
 	component: SalaryPage,
 });
 
 const AMOUNT_FIELDS = ['baseSalary', 'allowances', 'overtimePay', 'bonus', 'deductions'] as const;
-type TAmountField = (typeof AMOUNT_FIELDS)[number];
 /** Columns of the table: the editable amounts, the statutory deductions (ERP-0138), net pay. */
 const SHOWN_FIELDS = [...AMOUNT_FIELDS, 'pph21Amount', 'bpjsEmployeeAmount', 'netPay'] as const;
 type TShownField = (typeof SHOWN_FIELDS)[number];
@@ -108,6 +111,12 @@ function SalaryPage() {
 		}
 	};
 	const locked = data?.state === 'approved';
+	const active = useQuery(activeEmployeesQueryOptions());
+	const takenEmployeeIds = (data?.rows ?? []).map((row) => row.employeeId);
+	const withoutRow = (active.data ?? []).filter((employee) => !takenEmployeeIds.includes(employee.id)).length;
+	const applied = (data?.rows ?? []).some((row) => row.workingDays > 0);
+	/** U-23 (D53): where the month stands in the payroll steps. */
+	const step = !data || data.state === 'empty' ? 1 : data.state === 'approved' ? 5 : applied ? 3 : 2;
 
 	const columns = useMemo<ColumnDef<DataTableFeatures, TSalaryRow, CellData>[]>(
 		() => [
@@ -207,7 +216,7 @@ function SalaryPage() {
 	);
 
 	return (
-		<div className='flex flex-col gap-6 p-6'>
+		<div className='flex flex-col gap-6'>
 			<div className='flex flex-wrap items-start justify-between gap-2'>
 				<div>
 					<h1 className='text-2xl font-bold'>{t('hr:salary.title')}</h1>
@@ -284,6 +293,39 @@ function SalaryPage() {
 					)}
 				</div>
 			</div>
+			{/* U-23 (D53): the steps of the month. */}
+			<ol className='flex flex-wrap gap-2 text-sm' aria-label={t('hr:salary.stepsLabel')}>
+				{[1, 2, 3, 4, 5].map((number) => (
+					<li
+						key={number}
+						aria-current={number === step ? 'step' : undefined}
+						className={`flex items-center gap-2 rounded-full border px-3 py-1 ${number < step ? 'border-emerald-600/40 bg-emerald-50 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200' : number === step ? 'border-primary bg-accent font-medium' : 'text-muted-foreground'}`}
+					>
+						<span className='tabular-nums'>{number}</span>
+						{t(`hr:salary.step.${number as 1}`)}
+					</li>
+				))}
+			</ol>
+			{data && data.rows.length > 0 && (
+				<div className='grid gap-3 sm:grid-cols-2 lg:grid-cols-4'>
+					<div className='rounded-lg border p-4'>
+						<div className='text-2xl font-semibold tabular-nums'>{data.rows.length}</div>
+						<div className='text-sm text-muted-foreground'>{t('hr:salary.summary.rows')}</div>
+					</div>
+					<div className='rounded-lg border p-4'>
+						<div className='text-2xl font-semibold tabular-nums'>{formatIdr(data.totals.netPay)}</div>
+						<div className='text-sm text-muted-foreground'>{t('hr:salary.summary.net')}</div>
+					</div>
+					<div className='rounded-lg border p-4'>
+						<div className='text-2xl font-semibold tabular-nums'>{formatIdr(data.totals.deductions)}</div>
+						<div className='text-sm text-muted-foreground'>{t('hr:salary.summary.deductions')}</div>
+					</div>
+					<div className='rounded-lg border p-4'>
+						<div className={`text-2xl font-semibold tabular-nums ${withoutRow > 0 && !locked ? 'text-amber-700 dark:text-amber-400' : ''}`}>{withoutRow}</div>
+						<div className='text-sm text-muted-foreground'>{t('hr:salary.summary.withoutRow')}</div>
+					</div>
+				</div>
+			)}
 			<div className='flex flex-wrap items-center gap-3'>
 				<MonthPicker
 					className='w-44'
@@ -318,8 +360,9 @@ function SalaryPage() {
 			)}
 
 			{editing && (
-				<SalaryRowDialog
+				<PayrollDialog
 					period={period}
+					takenEmployeeIds={takenEmployeeIds}
 					row={editing.row}
 					onClose={() => setEditing(null)}
 					onSave={async (input) => {
@@ -360,106 +403,5 @@ function SalaryPage() {
 				</DialogContent>
 			</Dialog>
 		</div>
-	);
-}
-
-function SalaryRowDialog({
-	period,
-	row,
-	onClose,
-	onSave,
-	busy,
-}: {
-	period: string;
-	row: TSalaryRow | null;
-	onClose: () => void;
-	onSave: (input: Parameters<typeof saveSalary>[0]) => Promise<void>;
-	busy: boolean;
-}) {
-	const { t } = useTranslation(['hr', 'common']);
-	const [employeeId, setEmployeeId] = useState(row?.employeeId ?? '');
-	const [amounts, setAmounts] = useState<Record<TAmountField, string>>(
-		() =>
-			Object.fromEntries(
-				AMOUNT_FIELDS.map((field) => [
-					field,
-					// `deductions` here is the other deductions; the attendance ones have their own fields (B-39).
-					row ? minorToRupiah(field === 'deductions' ? row.deductions - attendanceDeductions(row) : row[field]) : '',
-				]),
-			) as Record<TAmountField, string>,
-	);
-	const [attendance, setAttendance] = useState<Record<TAttendanceField, string>>(
-		() => Object.fromEntries(ATTENDANCE_FIELDS.map((field) => [field, row && row[field] > 0 ? minorToRupiah(row[field]) : ''])) as Record<TAttendanceField, string>,
-	);
-	const [notes, setNotes] = useState(row?.notes ?? '');
-	const minor = Object.fromEntries(AMOUNT_FIELDS.map((field) => [field, rupiahToMinor(amounts[field])])) as Record<TAmountField, number>;
-	const attendanceMinor = Object.fromEntries(ATTENDANCE_FIELDS.map((field) => [field, rupiahToMinor(attendance[field])])) as Record<TAttendanceField, number>;
-	const net = minor.baseSalary + minor.allowances + minor.overtimePay + minor.bonus - minor.deductions - attendanceDeductions(attendanceMinor);
-
-	return (
-		<Dialog open onOpenChange={(next) => !next && onClose()}>
-			<DialogContent>
-				<form
-					onSubmit={(event) => {
-						event.preventDefault();
-						void onSave({ period, employeeId, ...minor, ...attendanceMinor, notes: notes.trim() || null });
-					}}
-				>
-					<DialogHeader>
-						<DialogTitle>{row ? t('hr:salary.edit') : t('hr:salary.add')}</DialogTitle>
-						<DialogDescription>{t('hr:salary.amountHint')}</DialogDescription>
-					</DialogHeader>
-					<FieldGroup className='py-4'>
-						<Field>
-							<FieldLabel htmlFor='salary-employee'>{t('hr:field.employee')}</FieldLabel>
-							{row ? <p className='text-sm'>{row.employeeName}</p> : <EmployeeCombobox id='salary-employee' required value={employeeId} onChange={setEmployeeId} />}
-						</Field>
-						<div className='grid gap-3 sm:grid-cols-2'>
-							{AMOUNT_FIELDS.map((field) => (
-								<Field key={field}>
-									<FieldLabel htmlFor={`salary-${field}`}>{field === 'deductions' ? t('hr:salary.otherDeductions') : t(`hr:${AMOUNT_LABEL[field]}`)}</FieldLabel>
-									<MoneyInput
-										id={`salary-${field}`}
-										required={field === 'baseSalary'}
-										value={amounts[field]}
-										onValueChange={(value) => setAmounts({ ...amounts, [field]: value })}
-									/>
-								</Field>
-							))}
-						</div>
-						<div className='flex flex-col gap-1'>
-							<p className='text-sm font-medium'>{t('hr:salary.attendanceDeductions')}</p>
-							<p className='text-xs text-muted-foreground'>{t('hr:salary.attendanceDeductionsHint')}</p>
-						</div>
-						<div className='grid gap-3 sm:grid-cols-2'>
-							{ATTENDANCE_FIELDS.map((field) => (
-								<Field key={field}>
-									<FieldLabel htmlFor={`salary-${field}`} optional>
-										{t(`hr:${ATTENDANCE_LABEL[field]}`)}
-									</FieldLabel>
-									<MoneyInput id={`salary-${field}`} value={attendance[field]} onValueChange={(value) => setAttendance({ ...attendance, [field]: value })} />
-								</Field>
-							))}
-							<Field>
-								<FieldLabel>{t('hr:salary.net')}</FieldLabel>
-								<p className={`py-2 text-sm font-medium ${net < 0 ? 'text-destructive' : ''}`}>{formatIdr(net)}</p>
-							</Field>
-						</div>
-						<Field>
-							<FieldLabel htmlFor='salary-notes' optional>{t('hr:field.notes')}</FieldLabel>
-							<Input id='salary-notes' maxLength={1000} value={notes} onChange={(event) => setNotes(event.target.value)} />
-						</Field>
-					</FieldGroup>
-					<DialogFooter>
-						<Button type='button' variant='outline' onClick={onClose}>
-							{t('common:action.cancel')}
-						</Button>
-						<Button type='submit' disabled={busy || !employeeId || net < 0}>
-							{t('common:action.save')}
-						</Button>
-					</DialogFooter>
-				</form>
-			</DialogContent>
-		</Dialog>
 	);
 }

@@ -291,7 +291,7 @@ export function ItemKindList({
 			</div>
 
 			{isPending ? (
-				<div className='grid gap-4 sm:grid-cols-2 lg:grid-cols-4'>
+				<div className='grid gap-4 sm:grid-cols-2 xl:grid-cols-3'>
 					{Array.from({ length: 6 }, (_, index) => (
 						<Card key={index} className='animate-pulse'>
 							<div className='h-40 w-full bg-muted' />
@@ -313,7 +313,7 @@ export function ItemKindList({
 					bordered
 				/>
 			) : (
-				<div className='grid gap-4 sm:grid-cols-2 lg:grid-cols-4'>
+				<div className='grid gap-4 sm:grid-cols-2 xl:grid-cols-3'>
 					{rows.map((row) => (
 						// The whole card opens the detail. The actions menu is a sibling
 						// of the link (not inside it) so its clicks never navigate.
@@ -346,7 +346,7 @@ export function ItemKindList({
 								{/* Same "label under value" stats row as the warehouse cards. */}
 								<div className='grid grid-cols-3 gap-2 text-center'>
 									<div className='flex min-w-0 flex-col'>
-										<span className='truncate font-semibold text-foreground tabular-nums'>
+										<span className='break-words font-semibold text-foreground tabular-nums'>
 											{formatIdr(row.sellingPrice)}
 										</span>
 										<span className='text-xs text-muted-foreground'>
@@ -354,13 +354,13 @@ export function ItemKindList({
 										</span>
 									</div>
 									<div className='flex min-w-0 flex-col'>
-										<span className='truncate font-semibold text-foreground'>{row.unitLabel}</span>
+										<span className='break-words font-semibold text-foreground'>{row.unitLabel}</span>
 										<span className='text-xs text-muted-foreground'>
 											{t('product:items.unitLabel')}
 										</span>
 									</div>
 									<div className='flex min-w-0 flex-col'>
-										<span className='truncate font-semibold text-foreground'>
+										<span className='break-words font-semibold text-foreground'>
 											{row.isSerialized
 												? t('product:items.serialized')
 												: t('product:items.quantityTracked')}
@@ -370,7 +370,7 @@ export function ItemKindList({
 										</span>
 									</div>
 								</div>
-								<p className='truncate text-xs text-muted-foreground'>
+								<p className='break-words text-xs text-muted-foreground'>
 									{[
 										row.productCategoryId ? categoryNames.get(row.productCategoryId) : null,
 										row.brand,
@@ -426,6 +426,7 @@ function CreateItemDialog({
 }) {
 	const { t } = useTranslation(['inventory', 'common', 'product']);
 	const [submitting, setSubmitting] = useState(false);
+	const [formMessage, setFormMessage] = useState<string | null>(null);
 
 	async function handleSubmit(
 		input: TProductCreateInput | Record<string, unknown>,
@@ -433,6 +434,7 @@ function CreateItemDialog({
 		composition: TCompositionDraft[] | null = null,
 	) {
 		setSubmitting(true);
+		setFormMessage(null);
 		try {
 			const created = await createProduct(input as TProductCreateInput);
 			if (!created) throw new Error(t('common:error.failed'));
@@ -456,7 +458,7 @@ function CreateItemDialog({
 			toast.success(t('product:form.created'));
 			onCreated();
 		} catch (error) {
-			toast.error(
+			setFormMessage(
 				error instanceof Error ? error.message : t('common:error.failed'),
 			);
 		} finally {
@@ -474,6 +476,7 @@ function CreateItemDialog({
 					compact
 					defaultItemKind={kind}
 					submitting={submitting}
+					formMessage={formMessage}
 					onSubmit={(input, imageFiles, composition) => void handleSubmit(input, imageFiles, composition)}
 					onCancel={onClose}
 				/>

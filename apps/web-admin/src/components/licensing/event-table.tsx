@@ -9,9 +9,9 @@ import type { DataTableFeatures } from '@/components/data-table/data-table-featu
 import { formatDateTime } from '@/lib/format';
 import type { TLicenseEvent } from '@/lib/license-api';
 
-const PASSED = new Set(['ok', 'grace']);
+const PASSED = new Set(['ok', 'grace', 'scheduled']);
 
-type TResult = 'ok' | 'grace' | 'unknown' | 'expired' | 'not_started' | 'suspended' | 'terminated' | 'revoked' | 'seat_limit' | 'not_activated';
+type TResult = 'ok' | 'grace' | 'scheduled' | 'unknown' | 'expired' | 'not_started' | 'suspended' | 'terminated' | 'revoked' | 'seat_limit' | 'not_activated';
 
 /** The license event log: API calls from applications and staff overrides. */
 export function EventTable({ events, showContract }: { events: TLicenseEvent[]; showContract: boolean }) {
@@ -63,7 +63,7 @@ export function EventTable({ events, showContract }: { events: TLicenseEvent[]; 
 					<Badge
 						variant={
 							PASSED.has(row.original.result)
-								? row.original.result === 'grace'
+								? row.original.result !== 'ok'
 									? 'secondary'
 									: 'default'
 								: 'destructive'

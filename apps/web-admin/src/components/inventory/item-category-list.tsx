@@ -23,8 +23,11 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from '@ims-erp/ui/components/dialog';
-import { Field, FieldDescription, FieldGroup } from '@ims-erp/ui/components/field';
-import { FieldLabel } from '@/components/form/field-label';
+import { Field, FieldDescription, FieldError, FieldGroup } from '@ims-erp/ui/components/field';
+import { FieldLabel, RequiredLegend } from '@/components/form/field-label';
+import { FormErrorSummary, type TSummaryItem } from '@/components/form/form-error-summary';
+import { focusControl } from '@/lib/form-validation';
+import { SLUG_PATTERN, toSlug } from '@/lib/slug';
 import { Input } from '@ims-erp/ui/components/input';
 import { Textarea } from '@ims-erp/ui/components/textarea';
 import { Plus } from 'lucide-react';
@@ -61,11 +64,13 @@ export function ItemCategoryList() {
 	const [editing, setEditing] = useState<TItemCategory | 'new' | null>(null);
 	const [archiving, setArchiving] = useState<TItemCategory | null>(null);
 	const [submitting, setSubmitting] = useState(false);
+	const [formMessage, setFormMessage] = useState<string | null>(null);
 
 	const refresh = () => queryClient.invalidateQueries({ queryKey: ['inventory', 'item-categories'] });
 
 	async function handleSave(input: TItemCategoryInput) {
 		setSubmitting(true);
+		setFormMessage(null);
 		try {
 			if (editing === 'new') {
 				await createItemCategory(input);
@@ -77,7 +82,7 @@ export function ItemCategoryList() {
 			toast.success(t('product:categories.saved'));
 			setEditing(null);
 		} catch (cause) {
-			toast.error(cause instanceof Error ? cause.message : t('common:error.failed'));
+			setFormMessage(cause instanceof Error ? cause.message : t('common:error.failed'));
 		} finally {
 			setSubmitting(false);
 		}
@@ -200,7 +205,11 @@ export function ItemCategoryList() {
 				<CategoryDialog
 					category={editing === 'new' ? null : editing}
 					submitting={submitting}
-					onClose={() => setEditing(null)}
+					formMessage={formMessage}
+					onClose={() => {
+						setEditing(null);
+						setFormMessage(null);
+					}}
 					onSave={(input) => void handleSave(input)}
 				/>
 			)}
@@ -229,11 +238,14 @@ export function ItemCategoryList() {
 function CategoryDialog({
 	category,
 	submitting,
+	formMessage,
 	onClose,
 	onSave,
 }: {
 	category: TItemCategory | null;
 	submitting: boolean;
+	/** Server refusal of the last save, kept on the form (P7-6). */
+	formMessage: string | null;
 	onClose: () => void;
 	onSave: (input: TItemCategoryInput) => void;
 }) {
@@ -244,13 +256,33 @@ function CategoryDialog({
 	const [sortOrder, setSortOrder] = useState(String(category?.sortOrder ?? 0));
 	const [description, setDescription] = useState(category?.description ?? '');
 	const [isActive, setIsActive] = useState(category?.isActive ?? true);
+	// U-7 (F66): on create the link code follows the name until it is typed.
+	const [slugTouched, setSlugTouched] = useState(category !== null);
+	const [errors, setErrors] = useState<Partial<Record<'category-name' | 'category-slug', string>>>({});
+	const summary: TSummaryItem[] = Object.entries(errors).flatMap(([id, text]) => (text ? [{ id, text }] : []));
+
+	function validate() {
+		const next: typeof errors = {};
+		if (!name.trim()) next['category-name'] = t('common:formError.required', { label: t('product:categories.name') });
+		const code = slug.trim();
+		if (category === null) {
+			if (!code) next['category-slug'] = t('common:formError.required', { label: t('product:categories.slugField') });
+			else if (!SLUG_PATTERN.test(code)) next['category-slug'] = t('common:formError.invalidFormatExample', { label: t('product:categories.slugField'), example: 'access-controllers' });
+		}
+		return next;
+	}
 
 	return (
 		<Dialog open onOpenChange={(open) => !open && onClose()}>
 			<DialogContent className='sm:max-w-lg'>
 				<form
+					noValidate
 					onSubmit={(event) => {
 						event.preventDefault();
+						const found = validate();
+						setErrors(found);
+						const first = Object.keys(found)[0];
+						if (first) return focusControl(first);
 						onSave({
 							slug: slug.trim().toLowerCase(),
 							name: name.trim(),
@@ -267,30 +299,24 @@ function CategoryDialog({
 						</DialogTitle>
 					</DialogHeader>
 					<FieldGroup className='py-4'>
-						<Field>
-							<FieldLabel htmlFor='category-slug'>{t('product:categories.slug')}</FieldLabel>
-							<Input
-								id='category-slug'
-								className='font-mono'
-								required
-								maxLength={64}
-								pattern='[a-z0-9]+(-[a-z0-9]+)*'
-								value={slug}
-								disabled={category !== null}
-								onChange={(event) => setSlug(event.target.value.toLowerCase())}
-							/>
-							<FieldDescription>{t('product:categories.slugHint')}</FieldDescription>
-						</Field>
+						<RequiredLegend />
+						<FormErrorSummary items={summary} formMessage={formMessage} />
 						<div className='grid gap-4 sm:grid-cols-[1fr_10rem]'>
-							<Field>
-								<FieldLabel htmlFor='category-name'>{t('product:categories.name')}</FieldLabel>
+							<Field data-invalid={errors['category-name'] ? true : undefined}>
+								<FieldLabel htmlFor='category-name' required>
+									{t('product:categories.name')}
+								</FieldLabel>
 								<Input
 									id='category-name'
-									required
 									maxLength={120}
 									value={name}
-									onChange={(event) => setName(event.target.value)}
+									aria-invalid={errors['category-name'] ? true : undefined}
+									onChange={(event) => {
+										setName(event.target.value);
+										if (!slugTouched) setSlug(toSlug(event.target.value));
+									}}
 								/>
+								{errors['category-name'] && <FieldError>{errors['category-name']}</FieldError>}
 							</Field>
 							<Field>
 								<FieldLabel htmlFor='category-order' optional>{t('product:categories.sortOrder')}</FieldLabel>
@@ -305,6 +331,28 @@ function CategoryDialog({
 								/>
 							</Field>
 						</div>
+						<Field data-invalid={errors['category-slug'] ? true : undefined}>
+							<FieldLabel htmlFor='category-slug' required={category === null}>
+								{t('product:categories.slugField')}
+							</FieldLabel>
+							<Input
+								id='category-slug'
+								className='font-mono'
+								maxLength={64}
+								value={slug}
+								disabled={category !== null}
+								aria-invalid={errors['category-slug'] ? true : undefined}
+								onChange={(event) => {
+									setSlugTouched(true);
+									setSlug(event.target.value.toLowerCase());
+								}}
+							/>
+							{errors['category-slug'] ? (
+								<FieldError>{errors['category-slug']}</FieldError>
+							) : (
+								<FieldDescription>{t('product:categories.slugHint')}</FieldDescription>
+							)}
+						</Field>
 						<Field>
 							<FieldLabel htmlFor='category-short' optional>{t('product:categories.shortName')}</FieldLabel>
 							<Input

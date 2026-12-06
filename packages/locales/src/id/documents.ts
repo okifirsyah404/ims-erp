@@ -8,7 +8,7 @@ import type en from '../en/documents';
  * English bundle exactly (never `typeof en`: that makes values literal types).
  */
 const documents: Record<keyof typeof en, string> = {
-	'title': 'Dokumen',
+	'title': 'Berkas',
 	'description':
 		'Setiap dokumen yang diterbitkan beserta nomor, jenis, dan statusnya. Data bisnis tetap di modulnya masing-masing; registri ini menyimpan salinan terbit.',
 	'entries': 'Dokumen terbit',
@@ -31,7 +31,6 @@ const documents: Record<keyof typeof en, string> = {
 	'status.archived': 'Diarsipkan',
 	'back': 'Kembali ke dokumen',
 	'details': 'Rincian',
-	'detailAction': 'Lihat detail',
 	'print': 'Cetak',
 	'previewUnavailable': 'Pratinjau tidak dapat dimuat.',
 	'voidConfirmTitle': 'Batalkan dokumen ini?',
@@ -68,6 +67,31 @@ const documents: Record<keyof typeof en, string> = {
 	'action.print': 'Dicetak',
 	'action.share': 'Dibagikan',
 	'action.delete': 'Berkas dihapus',
+	'tab.all': 'Semua',
+	'tab.sales': 'Penjualan',
+	'tab.purchasing': 'Pembelian',
+	'tab.hr': 'SDM',
+	'tab.projects': 'Proyek',
+	'allTypes': 'Semua jenis',
+	'dateRange': 'Tanggal',
+	'clearFilters': 'Hapus filter',
+	'date': 'Tanggal',
+	'signaturesColumn': 'Tanda tangan',
+	'view': 'Lihat',
+	'share': 'Bagikan',
+	'requestSignature': 'Minta tanda tangan',
+	'openDetail': 'Buka detail',
+	'preview.title': 'Pratinjau',
+	'preview.noFile': 'Belum ada PDF',
+	'preview.noFileHint': 'Dokumen ini belum punya berkas, jadi belum ada yang bisa dipratinjau.',
+	'preview.unsupported': 'Jenis berkas ini tidak bisa ditampilkan di sini. Unduh untuk membukanya.',
+	'preview.info': 'Informasi',
+	'preview.signatures': 'Riwayat tanda tangan',
+	'preview.noSignatures': 'Belum ada tanda tangan atau permintaan tanda tangan.',
+	'shareDialog.title': 'Bagikan dokumen',
+	'shareDialog.description': 'Membuat tautan yang bisa dibuka siapa saja tanpa masuk, sampai kedaluwarsa atau dicabut.',
+	'shareDialog.expiry': 'Berlaku selama',
+	'shareDialog.linkReady': 'Tautan dibuat. Salin dan kirim ke penerima.',
 };
 
 export default documents;

@@ -29,8 +29,10 @@ import {
 	ComboboxItem,
 	ComboboxList,
 } from '@ims-erp/ui/components/combobox';
-import { Field, FieldGroup } from '@ims-erp/ui/components/field';
-import { FieldLabel } from '@/components/form/field-label';
+import { Field, FieldError, FieldGroup } from '@ims-erp/ui/components/field';
+import { FieldLabel, RequiredLegend } from '@/components/form/field-label';
+import { FormErrorSummary, type TSummaryItem } from '@/components/form/form-error-summary';
+import { focusControl } from '@/lib/form-validation';
 import { Input } from '@ims-erp/ui/components/input';
 import {
 	Select,
@@ -146,6 +148,7 @@ export function AdjustmentForm({
 	]);
 
 	const navigate = useNavigate();
+	const [errors, setErrors] = useState<Record<string, string>>({});
 	const warehouses = useQuery(linkedWarehousesQueryOptions());
 	// The system's belief, so the counter sees what they are counting against.
 	// One query per chosen product, filtered to the warehouse: a balance is per
@@ -184,9 +187,28 @@ export function AdjustmentForm({
 		);
 	}
 
+	/** The checks the screen can make before sending (the server re-checks). */
+	function validate(): Record<string, string> {
+		const next: Record<string, string> = {};
+		const counted = t('inventory:adjustmentForm.countedQuantity');
+		if (!warehouseId) next['adjustment-warehouse'] = t('common:formError.required', { label: t('inventory:adjustmentForm.warehouse') });
+		for (const line of lines) {
+			const id = `line-qty-${line.key}`;
+			if (line.itemId !== '' && line.quantityAfter === '') next[id] = t('common:formError.required', { label: counted });
+			else if (line.quantityAfter !== '' && Number(line.quantityAfter) < 0) next[id] = t('common:formError.notNegative', { label: counted });
+		}
+		const filled = lines.some((line) => line.itemId !== '' && line.quantityAfter !== '');
+		const lineErrors = Object.keys(next).some((id) => id.startsWith('line-'));
+		if (!filled && !lineErrors && lines[0]) next[`line-item-${lines[0].key}`] = t('inventory:adjustmentForm.emptyLines');
+		return next;
+	}
+
 	function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
 		event.preventDefault();
-		if (!warehouseId) return;
+		const found = validate();
+		setErrors(found);
+		const first = Object.keys(found)[0];
+		if (first) return focusControl(first);
 
 		// Rows the user added but never filled are dropped rather than rejected:
 		// an empty trailing row is a UI affordance, not a mistake.
@@ -200,8 +222,6 @@ export function AdjustmentForm({
 				unitCost: null,
 				note: line.note === '' ? null : line.note,
 			}));
-
-		if (payloadLines.length === 0) return;
 
 		creation.mutate({
 			warehouseId,
@@ -251,12 +271,11 @@ export function AdjustmentForm({
 		if (delta === 0) return '0';
 		return `${delta > 0 ? '+' : ''}${delta.toFixed(3)}`;
 	}
-	const canSubmit =
-		warehouseId !== '' &&
-		lines.some((line) => line.itemId !== '' && line.quantityAfter !== '');
+	const summary: TSummaryItem[] = Object.entries(errors).map(([id, text]) => ({ id, text }));
+	const emptyLinesError = lines[0] ? errors[`line-item-${lines[0].key}`] : undefined;
 
 	return (
-		<form onSubmit={handleSubmit} className='space-y-4'>
+		<form noValidate onSubmit={handleSubmit} className='space-y-4'>
 			<div>
 				<h1 className='text-2xl font-semibold'>
 					{t('inventory:adjustmentForm.new')}
@@ -265,6 +284,8 @@ export function AdjustmentForm({
 					{t('inventory:adjustmentForm.newDescription')}
 				</p>
 			</div>
+			<RequiredLegend />
+			<FormErrorSummary items={summary} formMessage={creation.isError ? creation.error.message : null} />
 
 			<Card>
 				<CardHeader>
@@ -272,8 +293,8 @@ export function AdjustmentForm({
 				</CardHeader>
 				<CardContent>
 					<FieldGroup className='grid gap-4 sm:grid-cols-2'>
-						<Field>
-							<FieldLabel htmlFor='adjustment-warehouse'>
+						<Field data-invalid={errors['adjustment-warehouse'] ? true : undefined}>
+							<FieldLabel htmlFor='adjustment-warehouse' required>
 								{t('inventory:adjustmentForm.warehouse')}
 							</FieldLabel>
 							<Combobox
@@ -297,6 +318,7 @@ export function AdjustmentForm({
 									id='adjustment-warehouse'
 									placeholder={t('inventory:adjustmentForm.warehouse')}
 									showClear
+									aria-invalid={errors['adjustment-warehouse'] ? true : undefined}
 								/>
 								<ComboboxContent>
 									<ComboboxList>
@@ -309,9 +331,10 @@ export function AdjustmentForm({
 									</ComboboxList>
 								</ComboboxContent>
 							</Combobox>
+							{errors['adjustment-warehouse'] && <FieldError>{errors['adjustment-warehouse']}</FieldError>}
 						</Field>
 						<Field>
-							<FieldLabel htmlFor='adjustment-type'>
+							<FieldLabel htmlFor='adjustment-type' required>
 								{t('inventory:adjustmentForm.type')}
 							</FieldLabel>
 							<Select
@@ -380,8 +403,8 @@ export function AdjustmentForm({
 							key={line.key}
 							className='grid items-end gap-3 sm:grid-cols-2 xl:grid-cols-[2fr_1.5fr_0.7fr_0.8fr_0.7fr_1.5fr_auto]'
 						>
-							<Field>
-								<FieldLabel htmlFor={`line-item-${line.key}`}>
+							<Field data-invalid={index === 0 && emptyLinesError ? true : undefined}>
+								<FieldLabel htmlFor={`line-item-${line.key}`} required>
 									{t('inventory:adjustmentForm.item')}
 								</FieldLabel>
 								<ProductPicker
@@ -432,8 +455,8 @@ export function AdjustmentForm({
 									className='bg-muted'
 								/>
 							</Field>
-							<Field>
-								<FieldLabel htmlFor={`line-qty-${line.key}`}>
+							<Field data-invalid={errors[`line-qty-${line.key}`] ? true : undefined}>
+								<FieldLabel htmlFor={`line-qty-${line.key}`} required>
 									{t('inventory:adjustmentForm.countedQuantity')}
 								</FieldLabel>
 								<Input
@@ -442,10 +465,12 @@ export function AdjustmentForm({
 									min={0}
 									step='0.001'
 									value={line.quantityAfter}
+									aria-invalid={errors[`line-qty-${line.key}`] ? true : undefined}
 									onChange={(event) =>
 										updateLine(line.key, { quantityAfter: event.target.value })
 									}
 								/>
+								{errors[`line-qty-${line.key}`] && <FieldError>{errors[`line-qty-${line.key}`]}</FieldError>}
 							</Field>
 							<Field>
 								<FieldLabel htmlFor={`line-diff-${line.key}`}>
@@ -491,6 +516,8 @@ export function AdjustmentForm({
 							</Button>
 						</div>
 					))}
+					{/* F65: the "at least one line" message sits next to the table. */}
+					{emptyLinesError && <FieldError>{emptyLinesError}</FieldError>}
 
 					<Button
 						type='button'
@@ -503,23 +530,14 @@ export function AdjustmentForm({
 				</CardContent>
 			</Card>
 
-			{creation.isError ? (
-				<p className='text-sm text-destructive'>{creation.error.message}</p>
-			) : null}
-
 			<div className='flex justify-end gap-2'>
-				<Button type='submit' disabled={!canSubmit || creation.isPending}>
-					{creation.isPending
-						? t('inventory:adjustmentForm.creating')
-						: t('inventory:adjustmentForm.create')}
+				<Button type='button' variant='outline' onClick={() => void navigate({ to: '/inventory/stock/adjustments' })}>
+					{t('common:action.cancel')}
+				</Button>
+				<Button type='submit' disabled={creation.isPending}>
+					{creation.isPending ? t('common:action.saving') : t('common:action.save')}
 				</Button>
 			</div>
-
-			{lines.every((line) => line.itemId === '') ? (
-				<p className='text-xs text-muted-foreground'>
-					{t('inventory:adjustmentForm.emptyLines')}
-				</p>
-			) : null}
 		</form>
 	);
 }

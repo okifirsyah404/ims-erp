@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { formatDateTime } from '@/lib/format';
 import type { CellData, ColumnDef } from '@tanstack/react-table';
 
 import { Badge } from '@ims-erp/ui/components/badge';
@@ -58,7 +59,7 @@ export function StockList({
 	page: number;
 	onPageChange: (page: number) => void;
 }) {
-	const { t } = useTranslation(['inventory', 'common', 'warehouse']);
+	const { t, i18n } = useTranslation(['inventory', 'common', 'warehouse']);
 	const queryClient = useQueryClient();
 	const confirm = useConfirm();
 	const canSeeCost = usePermission('product.read_cost');
@@ -200,10 +201,10 @@ export function StockList({
 				cell: ({ row }) =>
 					row.original.lastMovementAt === null
 						? '—'
-						: new Date(row.original.lastMovementAt).toLocaleString(),
+						: formatDateTime(row.original.lastMovementAt, i18n.language),
 			},
 		],
-		[t, sort],
+		[i18n.language, t, sort],
 	);
 
 	const rows = data?.data ?? [];

@@ -1,17 +1,11 @@
 import { Link } from '@tanstack/react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { formatDate } from '@/lib/format';
 
 import { Badge } from '@ims-erp/ui/components/badge';
 import { Button } from '@ims-erp/ui/components/button';
-import {
-	Card,
-	CardAction,
-	CardContent,
-	CardDescription,
-	CardHeader,
-	CardTitle,
-} from '@ims-erp/ui/components/card';
+import { Card, CardContent } from '@ims-erp/ui/components/card';
 import type { CellData, ColumnDef } from '@tanstack/react-table';
 import { useMemo, useState } from 'react';
 import { Plus } from 'lucide-react';
@@ -34,9 +28,12 @@ import { SectionSkeleton } from '@/components/page-skeleton';
 import { ItemThumb } from '@/components/item-thumb';
 import { PaginationControls } from '@/components/pagination/pagination-controls';
 import { toast } from '@/components/toast';
+import { useConfirm } from '@/components/confirm-dialog';
 import { useClampPage } from '@/lib/use-clamp-page';
 import { useActiveOrganizationId } from '@/lib/use-active-organization';
 import { useCallerOrgRoles } from '@/lib/use-caller-org-roles';
+import { authClient } from '@/lib/auth-client';
+import { usePermission } from '@/lib/use-permission';
 
 /** Rows per page: 24 keeps a full-height page without endless scrolling. */
 const PAGE_SIZE = 24;
@@ -102,6 +99,7 @@ export function BorrowingList({
 	onTabChange: (tab: TBorrowingListTab) => void;
 }) {
 	const { t } = useTranslation(['assets', 'common']);
+	const confirm = useConfirm();
 	const queryClient = useQueryClient();
 	const [createOpen, setCreateOpen] = useState(false);
 	const requests = useQuery({
@@ -160,17 +158,19 @@ export function BorrowingList({
 	const pagination = active.data?.meta;
 	useClampPage(page, pagination?.totalPages, onPageChange);
 
+	// U-10 D1: the page title, description and primary action sit above the
+	// card like on the other list pages, not inside it.
 	const header = (
-		<CardHeader>
-			<CardTitle>{t('assets:borrowings.title')}</CardTitle>
-			<CardDescription>{t('assets:borrowings.description')}</CardDescription>
-			<CardAction>
-				<Button size='sm' onClick={() => setCreateOpen(true)}>
-					<Plus data-icon='inline-start' />
-					{t('assets:borrowings.new')}
-				</Button>
-			</CardAction>
-		</CardHeader>
+		<div className='flex flex-wrap items-start justify-between gap-2'>
+			<div>
+				<h1 className='text-2xl font-bold'>{t('assets:borrowings.title')}</h1>
+				<p className='text-sm text-muted-foreground'>{t('assets:borrowings.description')}</p>
+			</div>
+			<Button onClick={() => setCreateOpen(true)}>
+				<Plus data-icon='inline-start' />
+				{t('assets:borrowings.new')}
+			</Button>
+		</div>
 	);
 
 	const tabs = (
@@ -194,30 +194,36 @@ export function BorrowingList({
 
 	if (active.isPending) {
 		return (
-			<Card>
-				<CardContent className='space-y-4'>
-					{tabs}
-					<SectionSkeleton lines={5} />
-				</CardContent>
-			</Card>
+			<div className='flex flex-col gap-4'>
+				{header}
+				<Card>
+					<CardContent className='space-y-4'>
+						{tabs}
+						<SectionSkeleton lines={5} />
+					</CardContent>
+				</Card>
+			</div>
 		);
 	}
 
 	if (active.isError) {
 		return (
-			<Card>
-				<CardContent className='space-y-4'>
-					{tabs}
-					<ErrorState error={active.error} size='sm' />
-				</CardContent>
-			</Card>
+			<div className='flex flex-col gap-4'>
+				{header}
+				<Card>
+					<CardContent className='space-y-4'>
+						{tabs}
+						<ErrorState error={active.error} size='sm' />
+					</CardContent>
+				</Card>
+			</div>
 		);
 	}
 
 	return (
-		<>
+		<div className='flex flex-col gap-4'>
+		{header}
 		<Card>
-			{header}
 			<CardContent className='space-y-4'>
 				{tabs}
 
@@ -227,7 +233,20 @@ export function BorrowingList({
 						pendingId={
 							transition.isPending ? transition.variables?.id : undefined
 						}
-						onAction={(id, action) => transition.mutate({ id, action })}
+						onAction={async (id, action) => {
+							// U-13: rejecting or cancelling a request cannot be undone.
+							if (action === 'reject' || action === 'cancel') {
+								const ok = await confirm({
+									title:
+										action === 'reject'
+											? t('assets:borrowingActions.rejectConfirm')
+											: t('assets:borrowingActions.cancelConfirm'),
+									destructive: true,
+								});
+								if (!ok) return;
+							}
+							transition.mutate({ id, action });
+						}}
 					/>
 				) : (
 					<IssuedTable
@@ -244,7 +263,7 @@ export function BorrowingList({
 			</CardContent>
 		</Card>
 		<BorrowingCreateDialog open={createOpen} onOpenChange={setCreateOpen} />
-	</>
+	</div>
 	);
 }
 
@@ -256,12 +275,17 @@ function RequestTable({
 }: {
 	rows: TBorrowingRequest[];
 	pendingId: string | undefined;
-	onAction: (id: string, action: TListAction) => void;
+	onAction: (id: string, action: TListAction) => void | Promise<void>;
 }) {
-	const { t } = useTranslation(['assets', 'common']);
+	const { t, i18n } = useTranslation(['assets', 'common']);
 	const organizationId = useActiveOrganizationId();
 	const { callerRoles } = useCallerOrgRoles(organizationId);
 	const isOwner = callerRoles.includes('owner');
+	// U-5: buttons follow what the server allows (UX only; the server enforces).
+	const canApprove = usePermission('asset_borrowing.approve');
+	const canCreate = usePermission('asset_borrowing.create');
+	const { data: session } = authClient.useSession();
+	const me = session?.user.id ?? null;
 
 	const columns = useMemo<
 		ColumnDef<DataTableFeatures, TBorrowingRequest, CellData>[]
@@ -306,7 +330,7 @@ function RequestTable({
 				id: 'dueAt',
 				header: t('assets:borrowings.dueAt'),
 				meta: { cellClassName: 'text-xs' },
-				cell: ({ row }) => new Date(row.original.dueAt).toLocaleDateString(),
+				cell: ({ row }) => formatDate(row.original.dueAt, i18n.language),
 			},
 			{
 				id: 'status',
@@ -326,6 +350,9 @@ function RequestTable({
 				cell: ({ row }) => {
 					const id = row.original.id;
 					const hidden = row.original.status !== 'requested';
+					// The server lets the requester cancel their own request, and the owner any.
+					const ownRequest = row.original.requestedBy === null || row.original.requestedBy === me;
+					const mayCancel = canCreate && (ownRequest || isOwner);
 					return (
 						<RowActions
 							label={t('assets:borrowings.actions')}
@@ -335,7 +362,7 @@ function RequestTable({
 									key: 'approve',
 									label: t('assets:borrowingActions.approve'),
 									icon: Check,
-									hidden,
+									hidden: hidden || !canApprove,
 									onSelect: () => onAction(id, 'approve'),
 								},
 								{
@@ -352,7 +379,7 @@ function RequestTable({
 									label: t('assets:borrowingActions.reject'),
 									icon: X,
 									destructive: true,
-									hidden,
+									hidden: hidden || !canApprove,
 									onSelect: () => onAction(id, 'reject'),
 								},
 								{
@@ -360,7 +387,7 @@ function RequestTable({
 									label: t('assets:borrowingActions.cancel'),
 									icon: Ban,
 									destructive: true,
-									hidden,
+									hidden: hidden || !mayCancel,
 									onSelect: () => onAction(id, 'cancel'),
 								},
 							]}
@@ -369,7 +396,7 @@ function RequestTable({
 				},
 			},
 		],
-		[onAction, pendingId, t, isOwner],
+		[onAction, pendingId, i18n.language, t, isOwner, canApprove, canCreate, me],
 	);
 
 	if (rows.length === 0) {
@@ -389,7 +416,7 @@ function IssuedTable({
 	pendingId: string | undefined;
 	onClose: (borrowingId: string) => void;
 }) {
-	const { t } = useTranslation(['assets', 'common']);
+	const { t, i18n } = useTranslation(['assets', 'common']);
 
 	const columns = useMemo<
 		ColumnDef<DataTableFeatures, TBorrowingDocument, CellData>[]
@@ -414,14 +441,14 @@ function IssuedTable({
 				meta: { cellClassName: 'text-xs' },
 				cell: ({ row }) =>
 					row.original.issuedAt
-						? new Date(row.original.issuedAt).toLocaleDateString()
+						? formatDate(row.original.issuedAt, i18n.language)
 						: '—',
 			},
 			{
 				id: 'dueAt',
 				header: t('assets:borrowings.dueAt'),
 				meta: { cellClassName: 'text-xs' },
-				cell: ({ row }) => new Date(row.original.dueAt).toLocaleDateString(),
+				cell: ({ row }) => formatDate(row.original.dueAt, i18n.language),
 			},
 			{
 				id: 'status',
@@ -464,7 +491,7 @@ function IssuedTable({
 				),
 			},
 		],
-		[onClose, pendingId, t],
+		[onClose, pendingId, i18n.language, t],
 	);
 
 	if (rows.length === 0) {

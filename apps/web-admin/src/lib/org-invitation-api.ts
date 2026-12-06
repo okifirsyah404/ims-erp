@@ -9,6 +9,7 @@ import type {
 	TInvitationStatus,
 	TInviteInput,
 } from './admin-api';
+import { fetchOrNetworkError } from '@/lib/network-error';
 
 /**
  * API client for the organization-scoped invitation endpoints
@@ -29,7 +30,7 @@ async function request<T>(
 	path: string,
 	init?: RequestInit,
 ): Promise<TApiResponse<T>> {
-	const response = await fetch(`${API_URL}${path}`, {
+	const response = await fetchOrNetworkError(`${API_URL}${path}`, {
 		credentials: 'include',
 		...init,
 		headers: {
@@ -92,7 +93,7 @@ export async function downloadOrgInvitationTemplate(
 	organizationId: string,
 	format: 'xlsx' | 'csv' = 'xlsx',
 ): Promise<void> {
-	const response = await fetch(
+	const response = await fetchOrNetworkError(
 		`${API_URL}/organizations/${organizationId}/invitations/template?format=${format}`,
 		{ credentials: 'include', headers: { 'x-organization-id': organizationId } },
 	);

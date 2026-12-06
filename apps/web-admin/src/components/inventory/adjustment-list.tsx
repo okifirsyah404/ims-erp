@@ -2,6 +2,7 @@ import { Link, useNavigate } from '@tanstack/react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { formatDateTime } from '@/lib/format';
 import type { CellData, ColumnDef } from '@tanstack/react-table';
 
 import { Badge } from '@ims-erp/ui/components/badge';
@@ -16,6 +17,7 @@ import {
 	type TAdjustmentStatus,
 	type TStockAdjustment,
 } from '@/lib/adjustment-api';
+import { useConfirm } from '@/components/confirm-dialog';
 import { EmptyState, ErrorState } from '@/components/empty-state';
 import { Ban, Check, ClipboardList, Play, Plus, Send, X } from 'lucide-react';
 import { RowActions } from '@/components/data-table/row-actions';
@@ -47,7 +49,7 @@ const STATUS_VARIANT: Record<
  * producing a predictable 422.
  */
 export function AdjustmentList() {
-	const { t } = useTranslation(['inventory', 'common']);
+	const { t, i18n } = useTranslation(['inventory', 'common']);
 	const queryClient = useQueryClient();
 	// Same permissions the backend guards each transition with.
 	const canWrite = usePermission('stock_adjustment.create');
@@ -58,6 +60,7 @@ export function AdjustmentList() {
 	);
 
 	const navigate = useNavigate();
+	const confirm = useConfirm();
 	// PH-ADJ: approving (prices), rejecting (reason) and posting (confirmation)
 	// happen on the detail page, where those dialogs live.
 	const openDetail = useCallback(
@@ -103,6 +106,28 @@ export function AdjustmentList() {
 		},
 	});
 
+	// U-2: submitting locks the draft and cancelling closes it, so both ask first.
+	const confirmDraftAction = useCallback(
+		async (adjustment: TStockAdjustment, action: 'submit' | 'cancel') => {
+			const go = await confirm(
+				action === 'submit'
+					? {
+							title: t('inventory:adjustmentActions.submitConfirmTitle', { code: adjustment.code }),
+							description: t('inventory:adjustmentActions.submitConfirmBody'),
+							confirmLabel: t('inventory:adjustmentActions.submit'),
+						}
+					: {
+							title: t('inventory:adjustmentActions.cancelConfirmTitle', { code: adjustment.code }),
+							description: t('inventory:adjustmentActions.cancelConfirmBody'),
+							confirmLabel: t('inventory:adjustmentActions.cancel'),
+							destructive: true,
+						},
+			);
+			if (go) transition.mutate({ id: adjustment.id, action });
+		},
+		[confirm, t, transition],
+	);
+
 	const columns = useMemo<
 		ColumnDef<DataTableFeatures, TStockAdjustment, CellData>[]
 	>(
@@ -145,14 +170,16 @@ export function AdjustmentList() {
 			{
 				id: 'requestedBy',
 				header: t('inventory:adjustments.requestedBy'),
-				meta: { cellClassName: 'font-mono text-xs text-muted-foreground' },
-				cell: ({ row }) => row.original.requestedBy ?? '—',
+				meta: { cellClassName: 'text-xs text-muted-foreground' },
+				cell: ({ row }) => (
+					<span title={row.original.requestedBy ?? undefined}>{row.original.requestedByName ?? '—'}</span>
+				),
 			},
 			{
 				id: 'requestedAt',
 				header: t('inventory:adjustments.requestedAt'),
 				meta: { cellClassName: 'text-xs text-muted-foreground' },
-				cell: ({ row }) => new Date(row.original.requestedAt).toLocaleString(),
+				cell: ({ row }) => formatDateTime(row.original.requestedAt, i18n.language),
 			},
 			{
 				id: 'actions',
@@ -168,8 +195,7 @@ export function AdjustmentList() {
 								icon: Send,
 								hidden: row.original.status !== 'draft' || !canWrite,
 								disabled: transition.isPending,
-								onSelect: () =>
-									transition.mutate({ id: row.original.id, action: 'submit' }),
+								onSelect: () => void confirmDraftAction(row.original, 'submit'),
 							},
 							{
 								key: 'cancel',
@@ -177,8 +203,7 @@ export function AdjustmentList() {
 								icon: Ban,
 								hidden: row.original.status !== 'draft' || !canWrite,
 								disabled: transition.isPending,
-								onSelect: () =>
-									transition.mutate({ id: row.original.id, action: 'cancel' }),
+								onSelect: () => void confirmDraftAction(row.original, 'cancel'),
 							},
 							{
 								key: 'approve',
@@ -212,7 +237,7 @@ export function AdjustmentList() {
 				),
 			},
 		],
-		[t, transition, canWrite, canApprove, canPost, openDetail],
+		[i18n.language, t, transition, canWrite, canApprove, canPost, openDetail, confirmDraftAction],
 	);
 
 	const rows = data?.data ?? [];

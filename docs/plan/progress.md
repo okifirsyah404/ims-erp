@@ -12,6 +12,52 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-07 - Remaining UI/UX plan in one branch (ERP-0281..ERP-0300)
+
+Branch `feat/erp-0281-uiux-sisa` from `main` (`0a2c0cb2`, PR #293 merged), rebased
+2026-12-07 onto `974977de` after PR #294 (U-16) was merged.
+Dafrin asked for every remaining U task at once (one branch, one UAT, one PR).
+ERP-0281..ERP-0300 checked free on main, every branch, open PRs and the stash.
+Not included: U-1 (waits for the stashed warehouse work), U-6 (Oki). Rebase
+conflicts with U-16: `hr/schedule/index.tsx` keeps U-16's search
+(`filterScheduleRows`, so U-10's own search box was dropped);
+`role-permission.md` regenerated (955 routes); plan docs keep both entries.
+
+- HR: U-17 attendance (ERP-0281), U-19 site visits (ERP-0282), U-20 leave with
+  attachments through the document module (ERP-0283), U-21 overtime times,
+  half-hour rounding, employee rate and estimate (ERP-0284, migration
+  `20261206112640_u21_overtime_times_and_rate`), U-22 work reports (ERP-0285),
+  U-23 itemised payroll (ERP-0286, migration
+  `20261206115121_u23_salary_record_items`), U-24 freelance pay (ERP-0287).
+  Both migrations generated after editing `docs.dbml` and applied to the dev DB.
+- Cross-module: U-2 (ERP-0288), U-3 (ERP-0289), U-4 (ERP-0290), U-5 (ERP-0291),
+  U-8 (ERP-0292), U-9 (ERP-0293), U-25 (ERP-0294), U-11 (ERP-0295),
+  U-12 (ERP-0296), U-13 (ERP-0297).
+- Forms and layouts: U-7a/b/c/e/g (ERP-0298), U-7f (ERP-0299), U-10 (ERP-0300).
+  U-7f/U-10 were written by an interrupted agent, stashed during the first UAT,
+  restored, completed (10 missing finance keys added, 5 dead keys removed,
+  `finance:reports.group.` added to `DYNAMIC_PREFIXES`) and reviewed by a
+  separate agent. Fixes: schedule search split on whitespace (was `/s+/`),
+  report tabs `keepMounted`, inactive employee shown on old expense claims,
+  bill from a fully billed PO refused, executed-payment reversal label,
+  reconciliation item error cleared on switch, cash/bank type locked on edit.
+- Commands (2026-12-07): `bun docs/database/validate-dbml.ts` OK;
+  `bun docs/architecture/gen-role-permission.ts` no change; `apps/backend`
+  `bunx tsc --noEmit` 0 errors, `bun test` 2337 pass 0 fail; `apps/web-admin`
+  `bunx tsc -p tsconfig.app.json --noEmit` 0 errors, `bun test` 375 pass 0 fail;
+  `packages/locales` `bun test` 114 pass; `apps/web-employee` `bun test` 22 pass;
+  root `bun run lint` and `bun run typecheck` 7/7 tasks successful.
+- `docs/database/`: updated for the two migrations (overtime columns, salary
+  record items); no other structural change.
+- UAT `docs/adjustment/5-pengerjaan/uat/UIUX-sisa.md`: groups A-D all Valid
+  (manual test by Dafrin, 2026-12-06/07), no open finding.
+- Open: ERP-0296 seeder run-twice check on a throwaway DB (the full seeder
+  flushes the shared Redis); "related party" column on Files (U-25); finance
+  sidebar trimming moved to step 10 (Dafrin, 2026-12-07).
+
+**Next task:** merge PR #295; then U-1 after the warehouse stash, then the
+step 10 menus (finance sidebar, 62 menus).
+
 ## 2026-12-06 - U-16 work schedule (ERP-0280)
 
 Branch `feat/erp-0280-u16-jadwal-kerja` from `main` (`0a2c0cb2`, PR #293

@@ -47,7 +47,7 @@ export async function seedCompany(): Promise<void> {
 		legalName: `PT ${SEED_ORGANIZATION_NAME} (dev)`,
 		tradingName: SEED_ORGANIZATION_NAME,
 		documentCode: 'DEV',
-		tagline: 'Access control, integrated',
+		tagline: 'Akses kontrol terpadu',
 		taxId: '01.234.567.8-901.000',
 		signatoryName: 'Budi Santoso',
 		signatoryTitle: 'Director',
@@ -68,7 +68,7 @@ export async function seedCompany(): Promise<void> {
 		{
 			contactType: 'phone',
 			value: '+62 21 5140 0000',
-			label: 'Phone',
+			label: 'Telepon',
 			isPrimary: true,
 			createdAt: now,
 			updatedAt: now,
@@ -84,7 +84,7 @@ export async function seedCompany(): Promise<void> {
 		{
 			contactType: 'other',
 			value: 'https://entragate.example',
-			label: 'Website',
+			label: 'Situs web',
 			createdAt: now,
 			updatedAt: now,
 		},

@@ -10,8 +10,10 @@ import {
 	CardTitle,
 } from '@ims-erp/ui/components/card';
 import { Checkbox } from '@ims-erp/ui/components/checkbox';
-import { Field, FieldGroup } from '@ims-erp/ui/components/field';
-import { FieldLabel } from '@/components/form/field-label';
+import { Field, FieldError, FieldGroup } from '@ims-erp/ui/components/field';
+import { FieldLabel, RequiredLegend } from '@/components/form/field-label';
+import { FormErrorSummary, type TSummaryItem } from '@/components/form/form-error-summary';
+import { focusControl } from '@/lib/form-validation';
 import { DialogFooter } from '@ims-erp/ui/components/dialog';
 import { Input } from '@ims-erp/ui/components/input';
 import { Separator } from '@ims-erp/ui/components/separator';
@@ -84,6 +86,7 @@ export function WarehouseForm({
 	warehouse,
 	compact,
 	submitting,
+	formMessage = null,
 	onSubmit,
 	onCancel,
 }: {
@@ -92,6 +95,8 @@ export function WarehouseForm({
 	/** Inside a dialog: no page heading or card chrome, the dialog supplies both. */
 	compact?: boolean;
 	submitting: boolean;
+	/** Server refusal of the last save, kept on the form (P7-6). */
+	formMessage?: string | null;
 	/** `imageFiles` are the pictures picked but not uploaded yet (the caller uploads them). */
 	onSubmit: (
 		input: TWarehouseCreateInput | TWarehouseUpdateInput,
@@ -120,9 +125,22 @@ export function WarehouseForm({
 	const [location, setLocation] = useState<TLocationSelection>(
 		EMPTY_LOCATION_SELECTION,
 	);
+	const [errors, setErrors] = useState<Partial<Record<'warehouse-code' | 'warehouse-name', string>>>({});
+	const summary: TSummaryItem[] = Object.entries(errors).flatMap(([id, text]) => (text ? [{ id, text }] : []));
+
+	function validate() {
+		const next: typeof errors = {};
+		if (!isEdit && !code.trim()) next['warehouse-code'] = t('common:formError.required', { label: t('warehouse:warehouseForm.code') });
+		if (!name.trim()) next['warehouse-name'] = t('common:formError.required', { label: t('warehouse:warehouseForm.name') });
+		return next;
+	}
 
 	function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
 		event.preventDefault();
+		const found = validate();
+		setErrors(found);
+		const first = Object.keys(found)[0];
+		if (first) return focusControl(first);
 
 		const address = street.trim()
 			? {
@@ -151,7 +169,7 @@ export function WarehouseForm({
 	}
 
 	return (
-		<form className='flex flex-col gap-6' onSubmit={handleSubmit}>
+		<form noValidate className='flex flex-col gap-6' onSubmit={handleSubmit}>
 			{compact ? null : (
 				<div>
 					<h1 className='text-2xl font-bold'>
@@ -164,24 +182,17 @@ export function WarehouseForm({
 					</p>
 				</div>
 			)}
+			<RequiredLegend />
+			<FormErrorSummary items={summary} formMessage={formMessage} />
 
 			<FormSection
 				compact={compact}
 				title={t('warehouse:warehouseForm.details')}
 				description={t('warehouse:warehouseForm.detailsDescription')}
 			>
-				<div className='mb-4'>
-					<ImageGalleryField
-						label={t('warehouse:warehouseForm.photo')}
-						entityPath={warehouse ? `/warehouses/${warehouse.id}` : undefined}
-						queue={imageFiles}
-						onQueueChange={setImageFiles}
-						disabled={submitting}
-					/>
-				</div>
 					<FieldGroup className='grid gap-4 sm:grid-cols-2'>
-						<Field>
-							<FieldLabel htmlFor='warehouse-code'>
+						<Field data-invalid={errors['warehouse-code'] ? true : undefined}>
+							<FieldLabel htmlFor='warehouse-code' required={!isEdit}>
 								{t('warehouse:warehouseForm.code')}
 							</FieldLabel>
 							<Input
@@ -189,20 +200,22 @@ export function WarehouseForm({
 								value={code}
 								onChange={(event) => setCode(event.target.value)}
 								readOnly={isEdit}
-								required
+								aria-invalid={errors['warehouse-code'] ? true : undefined}
 								maxLength={32}
 							/>
+							{errors['warehouse-code'] && <FieldError>{errors['warehouse-code']}</FieldError>}
 						</Field>
-						<Field>
-							<FieldLabel htmlFor='warehouse-name'>
+						<Field data-invalid={errors['warehouse-name'] ? true : undefined}>
+							<FieldLabel htmlFor='warehouse-name' required>
 								{t('warehouse:warehouseForm.name')}
 							</FieldLabel>
 							<Input
 								id='warehouse-name'
 								value={name}
 								onChange={(event) => setName(event.target.value)}
-								required
+								aria-invalid={errors['warehouse-name'] ? true : undefined}
 							/>
+							{errors['warehouse-name'] && <FieldError>{errors['warehouse-name']}</FieldError>}
 						</Field>
 					</FieldGroup>
 
@@ -231,6 +244,15 @@ export function WarehouseForm({
 							</FieldLabel>
 						</Field>
 					</div>
+				<div className='mt-4'>
+					<ImageGalleryField
+						label={t('warehouse:warehouseForm.photo')}
+						entityPath={warehouse ? `/warehouses/${warehouse.id}` : undefined}
+						queue={imageFiles}
+						onQueueChange={setImageFiles}
+						disabled={submitting}
+					/>
+				</div>
 			</FormSection>
 
 			<FormSection
@@ -309,15 +331,11 @@ export function WarehouseForm({
 			{(() => {
 				const actions = (
 					<>
-						<Button type='submit' disabled={submitting}>
-							{submitting
-								? t('warehouse:warehouseForm.saving')
-								: isEdit
-									? t('common:action.save')
-									: t('warehouse:warehouseForm.create')}
-						</Button>
 						<Button type='button' variant='outline' onClick={onCancel}>
 							{t('common:action.cancel')}
+						</Button>
+						<Button type='submit' disabled={submitting}>
+							{submitting ? t('common:action.saving') : t('common:action.save')}
 						</Button>
 					</>
 				);
@@ -326,7 +344,7 @@ export function WarehouseForm({
 				return compact ? (
 					<DialogFooter>{actions}</DialogFooter>
 				) : (
-					<div className='flex gap-2'>{actions}</div>
+					<div className='flex justify-end gap-2'>{actions}</div>
 				);
 			})()}
 		</form>

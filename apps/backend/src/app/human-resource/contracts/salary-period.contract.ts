@@ -15,12 +15,16 @@ export const salaryPeriodCreateSchema = z.object({
 	effectiveFrom: z.iso.date(),
 	baseSalary: money,
 	fixedAllowances: money.default(0),
+	/** U-21 (RU-16): the employee's own overtime rate per hour; empty = the company rate or the formula. */
+	overtimeHourlyRate: money.nullish(),
 });
 
 /** Only the amounts of the active period are edited; a new date is a new period. */
 export const salaryPeriodUpdateSchema = z.object({
 	baseSalary: money,
 	fixedAllowances: money.default(0),
+	/** Absent keeps the current rate; null clears it. */
+	overtimeHourlyRate: money.nullish(),
 });
 
 export type TSalaryPeriodCreate = z.output<typeof salaryPeriodCreateSchema>;

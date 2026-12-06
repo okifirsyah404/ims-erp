@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 
 import { DocFields, DocNotes, PrintDocument, docCell } from '@/components/documents/print-parts';
 import type { TCompanyProfile } from '@/lib/company-api';
-import { formatBusinessDate, formatIdr } from '@/lib/format';
+import { formatBusinessDateLong, formatIdr } from '@/lib/format';
 import type { TInvoiceDetail, TReceipt } from '@/lib/invoice-api';
 import { terbilangRupiah } from '@/lib/terbilang';
 
@@ -56,7 +56,7 @@ export function ReceiptDocument({
 			<DocFields
 				rows={[
 					[t('printDoc.number'), receipt.code],
-					[t('printDoc.date'), formatBusinessDate(receipt.receivedDate, 'id')],
+					[t('printDoc.date'), formatBusinessDateLong(receipt.receivedDate, 'id')],
 				]}
 			/>
 
@@ -113,7 +113,7 @@ export function ReceiptDocument({
 			<div className='mt-5 flex items-end justify-between gap-6 [break-inside:avoid]'>
 				<div className='border-2 border-black px-4 py-2 text-[14pt] font-bold'>{rp(receipt.amount)}</div>
 				<div className='flex flex-col items-center text-center'>
-					<div>{formatBusinessDate(receipt.receivedDate, 'id')}</div>
+					<div>{formatBusinessDateLong(receipt.receivedDate, 'id')}</div>
 					<div>{t('printDoc.receipt.receiver')}</div>
 					<div className='relative h-[24mm] w-[45mm]'>
 						{receipt.amount >= STAMP_THRESHOLD_MINOR && (

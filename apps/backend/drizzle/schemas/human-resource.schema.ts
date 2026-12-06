@@ -79,6 +79,14 @@ export const ATTENDANCE_SOURCES = ['manual', 'import', 'leave', 'self'] as const
 export type AttendanceSource = (typeof ATTENDANCE_SOURCES)[number];
 
 /** Attendance written for an approved leave of a type. */
+/**
+ * Statuses HR may enter by hand or import (U-17, decision RU-12): every status
+ * except `leave`, which only an approved leave request writes, so the leave
+ * quota stays right.
+ */
+export const MANUAL_ATTENDANCE_STATUSES = ['present', 'permit', 'sick', 'absent', 'holiday'] as const;
+export type ManualAttendanceStatus = (typeof MANUAL_ATTENDANCE_STATUSES)[number];
+
 export const LEAVE_ATTENDANCE_STATUSES = ['leave', 'sick', 'permit'] as const;
 export type LeaveAttendanceStatus =
 	(typeof LEAVE_ATTENDANCE_STATUSES)[number];
@@ -332,6 +340,9 @@ export const overtimeRequests = humanResourceSchema.table(
 			.notNull()
 			.references(() => employees.id, { onDelete: 'restrict' }),
 		workDate: date('work_date').notNull(),
+		/** U-21 (RU-15): start and end `HH:MM` (Asia/Jakarta); null on hours-only requests. */
+		startTime: varchar('start_time', { length: 5 }),
+		endTime: varchar('end_time', { length: 5 }),
 		hours: numeric('hours', { precision: 5, scale: 2 }).notNull(),
 		reason: text('reason'),
 		status: text('status').$type<RequestStatus>().notNull().default('submitted'),
@@ -352,6 +363,7 @@ export const overtimeRequests = humanResourceSchema.table(
 			sql`status IN ('submitted', 'approved', 'rejected', 'cancelled')`,
 		),
 		check('overtime_requests_hours_check', sql`hours > 0 AND hours <= 24`),
+		check('overtime_requests_times_check', sql`(start_time IS NULL) = (end_time IS NULL)`),
 	],
 );
 
@@ -488,6 +500,8 @@ export const employeeSalaries = humanResourceSchema.table(
 		fixedAllowances: bigint('fixed_allowances', { mode: 'number' })
 			.notNull()
 			.default(0),
+		/** U-21 (RU-16): the employee's own overtime rate per hour (IDR minor); null = company rate or formula. */
+		overtimeHourlyRate: bigint('overtime_hourly_rate', { mode: 'number' }),
 		currencyCode: varchar('currency_code', { length: 3 })
 			.notNull()
 			.default('IDR'),
@@ -505,6 +519,7 @@ export const employeeSalaries = humanResourceSchema.table(
 		index('employee_salaries_employee_id_idx').on(table.employeeId),
 		check('employee_salaries_base_check', sql`base_salary >= 0`),
 		check('employee_salaries_allowances_check', sql`fixed_allowances >= 0`),
+		check('employee_salaries_overtime_rate_check', sql`overtime_hourly_rate IS NULL OR overtime_hourly_rate >= 0`),
 		check(
 			'employee_salaries_range_check',
 			sql`effective_to IS NULL OR effective_to >= effective_from`,
@@ -608,6 +623,46 @@ export const employeeSalaryRecords = humanResourceSchema.table(
 		),
 	],
 );
+
+/* ------------------------------------------------------------------------ *
+ * human_resource.employee_salary_record_items (U-23, RU-18)
+ * ------------------------------------------------------------------------ */
+
+export const SALARY_ITEM_KINDS = ['allowance', 'deduction'] as const;
+export type SalaryItemKind = (typeof SALARY_ITEM_KINDS)[number];
+export const SALARY_ALLOWANCE_CATEGORIES = ['transport', 'meal', 'position', 'other'] as const;
+export const SALARY_DEDUCTION_CATEGORIES = ['cash_advance', 'fine', 'loan', 'uniform_tools', 'other'] as const;
+
+/** One itemised allowance or other deduction of a salary record, printed on the payslip. */
+export const employeeSalaryRecordItems = humanResourceSchema.table(
+	'employee_salary_record_items',
+	{
+		id: id(),
+		salaryRecordId: uuid('salary_record_id')
+			.notNull()
+			.references(() => employeeSalaryRecords.id, { onDelete: 'cascade' }),
+		kind: text('kind').$type<SalaryItemKind>().notNull(),
+		category: text('category').notNull(),
+		description: text('description'),
+		amount: bigint('amount', { mode: 'number' }).notNull(),
+		position: integer('position').notNull().default(0),
+		/** Logical reference to auth.users.id — cross-module FK omitted. */
+		createdBy: text('created_by'),
+		...timestamps,
+	},
+	(table) => [
+		index('employee_salary_record_items_record_idx').on(table.salaryRecordId),
+		check('employee_salary_record_items_kind_check', sql`kind IN ('allowance', 'deduction')`),
+		check(
+			'employee_salary_record_items_category_check',
+			sql`(kind = 'allowance' AND category IN ('transport', 'meal', 'position', 'other')) OR (kind = 'deduction' AND category IN ('cash_advance', 'fine', 'loan', 'uniform_tools', 'other'))`,
+		),
+		check('employee_salary_record_items_amount_check', sql`amount > 0`),
+	],
+);
+
+export type TEmployeeSalaryRecordItemSelect = typeof employeeSalaryRecordItems.$inferSelect;
+export type TEmployeeSalaryRecordItemInsert = typeof employeeSalaryRecordItems.$inferInsert;
 
 /* ------------------------------------------------------------------------ *
  * human_resource.freelance_wages / freelance_wage_days (M09-18)

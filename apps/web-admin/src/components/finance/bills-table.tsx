@@ -25,7 +25,7 @@ import {
 	recordBill,
 	type TSupplierBill,
 } from '@/lib/finance-api';
-import { formatAmount } from '@/lib/format';
+import { formatAmount, formatBusinessDate } from '@/lib/format';
 import { usePermission } from '@/lib/use-permission';
 import { accountLabel, useAccountLabels } from './account-picker';
 import { BillFormDialog } from './bill-form-dialog';
@@ -35,7 +35,7 @@ const formatMoney = (minor: number) => formatAmount(minor);
 
 /** Supplier bills: create draft, record (post AP), cancel draft (F5). */
 export function BillsTable() {
-	const { t } = useTranslation(['finance', 'common']);
+	const { t, i18n } = useTranslation(['finance', 'common']);
 	const confirm = useConfirm();
 	const queryClient = useQueryClient();
 	const canRead = usePermission('bill.read');
@@ -107,8 +107,8 @@ export function BillsTable() {
 					</>
 				),
 			},
-			{ accessorKey: 'billDate', header: sortHeader(t('finance:bills.billDate'), 'billDate') },
-			{ accessorKey: 'dueDate', header: sortHeader(t('finance:bills.dueDate'), 'dueDate') },
+			{ accessorKey: 'billDate', header: sortHeader(t('finance:bills.billDate'), 'billDate'), cell: ({ row }) => formatBusinessDate(row.original.billDate, i18n.language) },
+			{ accessorKey: 'dueDate', header: sortHeader(t('finance:bills.dueDate'), 'dueDate'), cell: ({ row }) => formatBusinessDate(row.original.dueDate, i18n.language) },
 			{
 				id: 'grandTotal',
 				header: t('finance:bills.grandTotal'),
@@ -189,6 +189,7 @@ export function BillsTable() {
 										if (
 											await confirm({
 												title: t('finance:bills.cancelConfirm'),
+												confirmLabel: t('finance:bills.cancel'),
 												destructive: true,
 											})
 										) {
@@ -208,6 +209,7 @@ export function BillsTable() {
 			confirm,
 			expenseAccounts,
 			record,
+			i18n.language,
 			t,
 			list.sort,
 			list.order,

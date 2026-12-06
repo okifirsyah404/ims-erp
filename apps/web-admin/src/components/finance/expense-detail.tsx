@@ -24,7 +24,7 @@ import {
 	submitExpenseClaim,
 	type TExpenseClaimItem,
 } from '@/lib/finance-api';
-import { formatAmount } from '@/lib/format';
+import { formatAmount, formatBusinessDate } from '@/lib/format';
 import { employeePickerQueryOptions } from '@/lib/hr-api';
 import { getActiveOrganizationId } from '@/lib/organization-store';
 import { usePermission } from '@/lib/use-permission';
@@ -39,7 +39,7 @@ const money = (minor: number) => formatAmount(minor);
 
 /** One expense claim: header, lines, workflow actions and the posted entry (ERP-0013). */
 export function ExpenseDetail() {
-	const { t } = useTranslation(['finance', 'common']);
+	const { t, i18n } = useTranslation(['finance', 'common']);
 	const confirm = useConfirm();
 	const confirmOverLimit = useConfirmOverLimit();
 	const queryClient = useQueryClient();
@@ -102,7 +102,7 @@ export function ExpenseDetail() {
 
 	const columns = useMemo<ColumnDef<DataTableFeatures, TExpenseClaimItem, CellData>[]>(
 		() => [
-			{ accessorKey: 'expenseDate', header: t('finance:expenses.expenseDate') },
+			{ accessorKey: 'expenseDate', header: t('finance:expenses.expenseDate'), cell: ({ row }) => formatBusinessDate(row.original.expenseDate, i18n.language) },
 			{
 				id: 'categoryCode',
 				header: t('finance:expenses.category'),
@@ -137,7 +137,7 @@ export function ExpenseDetail() {
 				cell: ({ row }) => money(row.original.taxAmount),
 			},
 		],
-		[t],
+		[i18n.language, t],
 	);
 
 	if (isError) return <ErrorState error={error} />;
@@ -200,7 +200,7 @@ export function ExpenseDetail() {
 							variant='outline'
 							disabled={reject.isPending}
 							onClick={async () => {
-								if (await confirm({ title: t('finance:expenses.rejectConfirm'), destructive: true })) {
+								if (await confirm({ title: t('finance:expenses.rejectConfirm'), confirmLabel: t('finance:expenses.reject'), destructive: true })) {
 									void reject.mutateAsync();
 								}
 							}}
@@ -220,7 +220,7 @@ export function ExpenseDetail() {
 							variant='ghost'
 							disabled={cancel.isPending}
 							onClick={async () => {
-								if (await confirm({ title: t('finance:expenses.cancelConfirm'), destructive: true })) {
+								if (await confirm({ title: t('finance:expenses.cancelConfirm'), confirmLabel: t('finance:expenses.cancel'), destructive: true })) {
 									void cancel.mutateAsync();
 								}
 							}}
@@ -267,7 +267,7 @@ export function ExpenseDetail() {
 									{claim.journalEntry.code}
 								</Link>{' '}
 								<span className='text-muted-foreground'>
-									{claim.journalEntry.entryDate} — {t('finance:expenses.journalHint')}
+									{formatBusinessDate(claim.journalEntry.entryDate, i18n.language)} — {t('finance:expenses.journalHint')}
 								</span>
 							</p>
 						</div>

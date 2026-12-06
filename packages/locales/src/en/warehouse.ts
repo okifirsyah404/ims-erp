@@ -119,8 +119,6 @@ const warehouse = {
 	'warehouseForm.address': 'Address',
 	'warehouseForm.addressDescription':
 		'Structured per region. Only the village is stored on the address.',
-	'warehouseForm.create': 'Create warehouse',
-	'warehouseForm.saving': 'Saving.',
 	'warehouseForm.created': 'Warehouse created',
 	'warehouseForm.updated': 'Warehouse updated',
 	'address.label': 'Label',

@@ -29,6 +29,7 @@ import { toast } from '@/components/toast';
 import { formatBusinessDate, todayBusinessDate } from '@/lib/format';
 import {
 	ATTENDANCE_STATUSES,
+	MANUAL_ATTENDANCE_STATUSES,
 	attendanceListQueryOptions,
 	createAttendance,
 	removeAttendance,
@@ -292,7 +293,7 @@ function AttendanceRecordDialog({ row, onClose }: { row: TAttendanceListRow | nu
 										<SelectValue />
 									</SelectTrigger>
 									<SelectContent>
-										{ATTENDANCE_STATUSES.map((value) => (
+										{MANUAL_ATTENDANCE_STATUSES.map((value) => (
 											<SelectItem key={value} value={value}>
 												{t(`hr:status.${value}`)}
 											</SelectItem>

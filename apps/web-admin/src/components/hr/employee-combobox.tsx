@@ -48,6 +48,8 @@ export function EmployeeCombobox({
 	required,
 	allowAll,
 	className,
+	exclude,
+	invalid,
 }: {
 	id?: string;
 	value: string;
@@ -56,10 +58,14 @@ export function EmployeeCombobox({
 	/** Filter mode: label of the empty "all employees" choice. */
 	allowAll?: string;
 	className?: string;
+	/** U-23: employees not offered (e.g. who already have a salary row this month). */
+	exclude?: readonly string[];
+	/** Marks the box as wrong (P7-6 field error). */
+	invalid?: boolean;
 }) {
 	const { t } = useTranslation('hr');
 	const { data } = useQuery(activeEmployeesQueryOptions());
-	const employees = useMemo(() => data ?? [], [data]);
+	const employees = useMemo(() => (data ?? []).filter((employee) => !exclude?.includes(employee.id) || employee.id === value), [data, exclude, value]);
 	const selected = useMemo(() => employees.find((employee) => employee.id === value) ?? null, [employees, value]);
 	const [query, setQuery] = useState('');
 
@@ -70,7 +76,10 @@ export function EmployeeCombobox({
 		[employees, search],
 	);
 
-	const placeholder = allowAll ?? t('pick.employeeSearch');
+	// A saved id that is no longer an active employee (e.g. an old claim) keeps
+	// its value; the box says so instead of looking empty.
+	const notActive = value !== '' && data !== undefined && selected === null;
+	const placeholder = notActive ? t('pick.employeeNotActive') : (allowAll ?? t('pick.employeeSearch'));
 
 	return (
 		<Combobox
@@ -88,6 +97,7 @@ export function EmployeeCombobox({
 				placeholder={placeholder}
 				aria-label={t('field.employee')}
 				aria-required={required || undefined}
+				aria-invalid={invalid || undefined}
 				showClear={selected !== null}
 			/>
 			<ComboboxContent>

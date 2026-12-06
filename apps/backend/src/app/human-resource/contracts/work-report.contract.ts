@@ -92,6 +92,8 @@ export interface IWorkReportRepository {
 	addPhoto(data: { workReportId: string; storageKey: string; fileName: string; contentType: string; sizeBytes: number }): Promise<TWorkReportPhotoSelect>;
 	removePhoto(reportId: string, photoId: string): Promise<boolean>;
 	findReview(employeeId: string, periodType: WorkReportPeriodType, periodStart: string): Promise<TWorkReportReviewSelect | null>;
+	/** U-22: the latest scored review of each employee (any period), for the list. */
+	latestReviews(employeeIds: string[]): Promise<TWorkReportReviewSelect[]>;
 	/** Inserts or updates the live review row of a period (only the given fields change). */
 	upsertReview(
 		key: { employeeId: string; organizationId: string | null; periodType: WorkReportPeriodType; periodStart: string; periodEnd: string },

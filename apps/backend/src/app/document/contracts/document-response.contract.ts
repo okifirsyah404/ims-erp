@@ -62,6 +62,11 @@ export const documentPreviewSchema = z.object({
 /** `data` rows of the registry list: a registry row and the preview of its newest file. */
 export const documentListRowSchema = documentRecordSchema.extend({
 	preview: documentPreviewSchema.nullable().describe('Newest live file; null when the document has none'),
+	signedCount: z.number().int().describe('Signatures recorded on the document'),
+	pendingSignatureCount: z
+		.number()
+		.int()
+		.describe('Pending signature requests that have not expired yet; signed / (signed + pending) is the list progress'),
 });
 
 /** One public share link. */

@@ -2,6 +2,7 @@ import type { TApiPaginatedResponse, TApiResponse } from '@ims-erp/common';
 import { queryOptions } from '@tanstack/react-query';
 import { currentLanguage } from '@/i18n';
 import { organizationHeaders } from './organization-store';
+import { fetchOrNetworkError } from '@/lib/network-error';
 
 /**
  * API client for projects (`/projects`, M07, ADR-0011 step 6a). Costs come
@@ -180,7 +181,7 @@ export type TWorker = TPerson & { placement: 'office' | 'field' | null; employme
 
 async function request<T>(path: string, init?: RequestInit): Promise<TApiResponse<T>> {
 	const json = init?.body != null && !(init.body instanceof FormData);
-	const response = await fetch(`${API_URL}${path}`, {
+	const response = await fetchOrNetworkError(`${API_URL}${path}`, {
 		credentials: 'include',
 		headers: {
 			...organizationHeaders(),
@@ -231,7 +232,16 @@ export type TSiteVisitListParams = {
 	to?: string;
 	projectId?: string;
 	employeeId?: string;
+	/** U-19: only visits inside or outside the radius. */
+	status?: 'verified' | 'out_of_range';
 };
+
+/** U-19: the projects that have site visits, for the site-visit filter (`attendance:read`, no `project:read` needed). */
+export const siteVisitProjectsQueryOptions = () =>
+	queryOptions({
+		queryKey: ['projects', 'site-visits', 'projects'] as const,
+		queryFn: async () => (await request<{ id: string; code: string; title: string }[]>('/projects/site-attendance/projects')).data ?? [],
+	});
 
 /** Every site visit of the organization (`attendance:read`: owner and HR). */
 export function siteVisitsQueryOptions(params: TSiteVisitListParams) {

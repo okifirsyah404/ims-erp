@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { Badge } from '@ims-erp/ui/components/badge';
 import { Button } from '@ims-erp/ui/components/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@ims-erp/ui/components/card';
+import { Field, FieldError } from '@ims-erp/ui/components/field';
 import { Input } from '@ims-erp/ui/components/input';
 import {
 	Select,
@@ -20,6 +21,8 @@ import { DataTable } from '@/components/data-table/data-table';
 import { DataTableCard } from '@/components/data-table/data-table-card';
 import type { DataTableFeatures } from '@/components/data-table/data-table-features';
 import { EmptyState, ErrorState } from '@/components/empty-state';
+import { FieldLabel } from '@/components/form/field-label';
+import { FormErrorSummary } from '@/components/form/form-error-summary';
 import { toast } from '@/components/toast';
 import {
 	addReconciliationItems,
@@ -35,7 +38,8 @@ import {
 	type TBankReconciliationItem,
 	toMinor,
 } from '@/lib/finance-api';
-import { formatAmount } from '@/lib/format';
+import { formatAmount, formatBusinessDate } from '@/lib/format';
+import { focusControl } from '@/lib/form-validation';
 import { usePermission } from '@/lib/use-permission';
 import { AccountCombobox } from './account-combobox';
 import { POSTABLE_ACCOUNT_FILTER } from './account-picker';
@@ -49,7 +53,7 @@ const statusKey = (status: string) =>
 
 /** Bank reconciliation: statement items, matching, reconcile gate (F6). */
 export function ReconciliationPage() {
-	const { t } = useTranslation(['finance', 'common']);
+	const { t, i18n } = useTranslation(['finance', 'common']);
 	const queryClient = useQueryClient();
 	const canRead = usePermission('cash_bank.read');
 	const canReconcile = usePermission('cash_bank.reconcile');
@@ -61,6 +65,7 @@ export function ReconciliationPage() {
 	/* item form */
 	const [statementReference, setStatementReference] = useState('');
 	const [statementAmount, setStatementAmount] = useState('');
+	const [itemError, setItemError] = useState<string | null>(null);
 
 	const { data: page, isPending, isError, error } = useQuery({
 		...reconciliationsQueryOptions({ page: 1, limit: 20 }),
@@ -88,7 +93,7 @@ export function ReconciliationPage() {
 				header: t('finance:common.code'),
 				meta: { cellClassName: 'font-mono text-xs' },
 			},
-			{ accessorKey: 'reconciliationDate', header: t('finance:common.date') },
+			{ accessorKey: 'reconciliationDate', header: t('finance:common.date'), cell: ({ row }) => formatBusinessDate(row.original.reconciliationDate, i18n.language) },
 			{
 				accessorKey: 'statementBalance',
 				header: t('finance:reconciliation.statementBalance'),
@@ -120,7 +125,7 @@ export function ReconciliationPage() {
 									: 'destructive'
 						}
 					>
-						{t(`finance:${statusKey(row.original.status)}` as never)}
+						{t(statusKey(row.original.status) as never)}
 					</Badge>
 				),
 			},
@@ -132,14 +137,17 @@ export function ReconciliationPage() {
 					<Button
 						size='sm'
 						variant='outline'
-						onClick={() => setSelectedId(row.original.id)}
+						onClick={() => {
+							setItemError(null);
+							setSelectedId(row.original.id);
+						}}
 					>
 						{t('finance:reconciliation.items')}
 					</Button>
 				),
 			},
 		],
-		[t],
+		[i18n.language, t],
 	);
 
 	const { data: movements } = useQuery({
@@ -169,7 +177,6 @@ export function ReconciliationPage() {
 			setStatementAmount('');
 			invalidate();
 		},
-		onError: (mutationError: Error) => toast.error(mutationError.message),
 	});
 
 	const match = useMutation({
@@ -277,28 +284,50 @@ export function ReconciliationPage() {
 					) : null}
 
 					{canReconcile && reconciliation.status !== 'closed' ? (
-						<div className='flex flex-wrap items-center gap-2'>
-							<Input
-								className='w-56'
-								placeholder={t('finance:reconciliation.statementReference')}
-								value={statementReference}
-								onChange={(event) => setStatementReference(event.target.value)}
-							/>
-							<MoneyInput
-								className='w-40'
-								placeholder={t('finance:reconciliation.statementAmount')}
-								value={statementAmount}
-								onValueChange={setStatementAmount}
-							/>
-							<Button
-								size='sm'
-								variant='outline'
-								disabled={addItems.isPending || !statementAmount}
-								onClick={() => void addItems.mutateAsync()}
-							>
-								{t('finance:reconciliation.addItems')}
-							</Button>
-						</div>
+						// U-7f (P7-6): labelled fields; an empty amount is named on Add, not by disabling it.
+						<form
+							noValidate
+							className='flex flex-col gap-2'
+							onSubmit={(event) => {
+								event.preventDefault();
+								addItems.reset();
+								const found = statementAmount
+									? null
+									: t('common:formError.required', { label: t('finance:reconciliation.statementAmount') });
+								setItemError(found);
+								if (found) return focusControl('recon-item-amount');
+								addItems.mutate();
+							}}
+						>
+							<FormErrorSummary items={[]} formMessage={addItems.error?.message ?? null} />
+							<div className='flex flex-wrap items-start gap-2'>
+								<Field className='w-56'>
+									<FieldLabel htmlFor='recon-item-reference' optional>
+										{t('finance:reconciliation.statementReference')}
+									</FieldLabel>
+									<Input
+										id='recon-item-reference'
+										value={statementReference}
+										onChange={(event) => setStatementReference(event.target.value)}
+									/>
+								</Field>
+								<Field className='w-48' data-invalid={itemError ? true : undefined}>
+									<FieldLabel htmlFor='recon-item-amount' required>
+										{t('finance:reconciliation.statementAmount')}
+									</FieldLabel>
+									<MoneyInput
+										id='recon-item-amount'
+										aria-invalid={Boolean(itemError)}
+										value={statementAmount}
+										onValueChange={setStatementAmount}
+									/>
+									{itemError && <FieldError>{itemError}</FieldError>}
+								</Field>
+								<Button type='submit' size='sm' variant='outline' className='mt-6' disabled={addItems.isPending}>
+									{t('finance:reconciliation.addItems')}
+								</Button>
+							</div>
+						</form>
 					) : null}
 
 					{(items?.length ?? 0) === 0 ? (
@@ -311,7 +340,7 @@ export function ReconciliationPage() {
 									className='flex flex-wrap items-center justify-between gap-2 rounded-md border px-3 py-2 text-sm'
 								>
 									<span>
-										{item.statementDate ? <span className='text-muted-foreground mr-2 text-xs'>{item.statementDate}</span> : null}
+										{item.statementDate ? <span className='text-muted-foreground mr-2 text-xs'>{formatBusinessDate(item.statementDate, i18n.language)}</span> : null}
 										<span className='font-mono text-xs'>
 											{item.statementReference ?? (item.description ? '' : item.id.slice(0, 8))}
 										</span>{' '}
@@ -352,7 +381,7 @@ export function ReconciliationPage() {
 													</SelectItem>
 													{movements?.data.map((movement) => (
 														<SelectItem key={movement.id} value={movement.id}>
-															{movement.transactionDate}{' '}
+															{formatBusinessDate(movement.transactionDate, i18n.language)}{' '}
 															{movement.direction === 'in' ? '+' : '−'}
 															{formatMoney(movement.amount)}
 														</SelectItem>

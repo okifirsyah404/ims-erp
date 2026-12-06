@@ -411,3 +411,12 @@ export const projectSiteVisitAdminSchema = z
 	.meta({ id: 'ProjectSiteVisitAdmin' });
 
 export { siteVisitShape };
+
+/** `data` item of `GET /projects/site-attendance/projects` (U-19): a project option of the site-visit filter. */
+export const projectSiteVisitProjectSchema = z
+	.object({
+		id: z.string().describe('Project id'),
+		code: z.string().describe('Project code'),
+		title: z.string().describe('Project title'),
+	})
+	.meta({ id: 'ProjectSiteVisitProject' });

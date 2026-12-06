@@ -20,6 +20,7 @@ function EditQuotationPage() {
 	const navigate = useNavigate();
 	const queryClient = useQueryClient();
 	const [submitting, setSubmitting] = useState(false);
+	const [formMessage, setFormMessage] = useState<string | null>(null);
 	const { data, isPending, isError, error } = useQuery(quotationQueryOptions(quotationId));
 	const back = () => void navigate({ to: '/sales/quotes/$quotationId', params: { quotationId } });
 
@@ -40,16 +41,18 @@ function EditQuotationPage() {
 					quotation={data}
 					defaultTerms={null}
 					submitting={submitting}
+					formMessage={formMessage}
 					onCancel={back}
 					onSubmit={async (input) => {
 						setSubmitting(true);
+						setFormMessage(null);
 						try {
 							await updateQuotation(quotationId, input);
 							await queryClient.invalidateQueries({ queryKey: ['sales', 'quotations'] });
 							toast.success(t('sales:quotations.saved'));
 							back();
 						} catch (cause) {
-							toast.error(cause instanceof Error ? cause.message : t('common:error.failed'));
+							setFormMessage(cause instanceof Error ? cause.message : t('common:error.failed'));
 						} finally {
 							setSubmitting(false);
 						}

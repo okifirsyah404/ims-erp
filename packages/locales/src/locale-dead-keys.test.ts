@@ -68,6 +68,12 @@ const CONCATENATED = SOURCES.map((file) => readFileSync(file, 'utf8')).join('\n'
  */
 const DYNAMIC_PREFIXES = [
 	'common:status.',
+	// U-7g (F104): payment gateway providers by their stored code.
+	'settings:paymentGateways.providerName.',
+	// U-25: Files quick tabs, Signatures tabs and the sign dialog's method hints.
+	'documents:tab.',
+	'signatures:tab.',
+	'signatures:methodHint.',
 	// Journal status and posting-rule vocabularies come from server values (ERP-0128/0129).
 	'finance:journal.status.',
 	'finance:postingRules.role.',
@@ -75,6 +81,18 @@ const DYNAMIC_PREFIXES = [
 	'finance:postingRules.discriminator.',
 	'finance:adjustments.memoStatus.',
 	'projects:costs.paymentSource.',
+	// U-21/U-22: overtime pay rule, work report summary, period presets and score labels.
+	'hr:overtime.rule.',
+	'hr:workReports.summary.',
+	'hr:workReports.preset.',
+	'hr:workReports.scoreLabel.',
+	// U-23: salary item categories and payroll steps.
+	'hr:salary.itemCategoryOption.',
+	'hr:salary.step.',
+	// U-24: the pay verdict of a check-in day.
+	'hr:freelancePay.verdictOption.',
+	// U-10: report tab groups.
+	'finance:reports.group.',
 	// M09-19: a project cost written by a travel settlement/claim names its source type;
 	// travel categories and limit units are server vocabularies.
 	'projects:costs.source.',
@@ -227,6 +245,10 @@ const DYNAMIC_PREFIXES = [
 	'licensing:keys.status.',
 	'licensing:events.kind.',
 	'licensing:result.',
+	// U-4: server source/document type codes and journal source modules.
+	'common:sourceType.',
+	'common:sourceModule.',
+	'assets:documentType.',
 	'integrations:catalog.priceMode.',
 	'integrations:catalog.outOfStock.',
 	'integrations:outbox.status.',

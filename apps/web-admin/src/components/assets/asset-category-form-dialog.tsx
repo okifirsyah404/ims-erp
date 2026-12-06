@@ -8,7 +8,7 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from '@ims-erp/ui/components/dialog';
-import { Field, FieldDescription } from '@ims-erp/ui/components/field';
+import { FieldDescription } from '@ims-erp/ui/components/field';
 import { Input } from '@ims-erp/ui/components/input';
 import {
 	Select,
@@ -17,7 +17,10 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from '@ims-erp/ui/components/select';
-import { FieldLabel } from '@/components/form/field-label';
+import { RequiredLegend } from '@/components/form/field-label';
+import { FormErrorSummary } from '@/components/form/form-error-summary';
+import { FormField } from '@/components/form/form-field';
+import { acceptOrFocus, summaryItems, type TFormErrors } from '@/components/procurement/form-utils';
 import { ScrollDialogContent } from '@/components/scroll-dialog-content';
 import {
 	DEPRECIATION_METHODS,
@@ -42,16 +45,22 @@ export type TAssetCategoryFormValues = {
  * @remarks
  * `code` is create-only: the backend's update contract has no `code` field,
  * and it is the key printed on asset labels. Editing shows it disabled with a
- * hint rather than pretending it is editable.
+ * hint rather than pretending it is editable. P7-6 pattern (U-7e, F69):
+ * required fields carry `*` and are checked on submit (Save is never
+ * disabled for empty fields); `formMessage` keeps a refused save on the
+ * dialog.
  */
 export function AssetCategoryFormDialog({
 	category,
 	submitting,
+	formMessage,
 	onClose,
 	onSave,
 }: {
 	category: TAssetCategory | null;
 	submitting: boolean;
+	/** The last refused save, shown at the top of the dialog. */
+	formMessage?: string | null;
 	onClose: () => void;
 	onSave: (values: TAssetCategoryFormValues) => void;
 }) {
@@ -75,16 +84,26 @@ export function AssetCategoryFormDialog({
 
 	const life = lifeMonths.trim() === '' ? null : Number(lifeMonths);
 	const lifeInvalid = life !== null && (!Number.isInteger(life) || life <= 0);
-	const valid = code.trim() !== '' && name.trim() !== '' && !lifeInvalid;
+	const [errors, setErrors] = useState<TFormErrors>({});
+
+	function validate(): TFormErrors {
+		const required = (label: string) => t('common:formError.required', { label });
+		return {
+			'category-name': name.trim() ? undefined : required(t('assets:categories.name')),
+			'category-code': code.trim() ? undefined : required(t('assets:categories.code')),
+			'category-life': lifeInvalid ? t('assets:categories.lifeMonthsInvalid') : undefined,
+		};
+	}
 
 	return (
 		<Dialog open onOpenChange={(open) => !open && onClose()}>
 			<ScrollDialogContent className='sm:max-w-lg'>
 				<form
+					noValidate
 					className='flex flex-col gap-5'
 					onSubmit={(event) => {
 						event.preventDefault();
-						if (!valid) return;
+						if (!acceptOrFocus(validate(), setErrors)) return;
 						onSave({
 							code: code.trim().toUpperCase(),
 							name: name.trim(),
@@ -101,16 +120,24 @@ export function AssetCategoryFormDialog({
 								: t('assets:categories.new')}
 						</DialogTitle>
 					</DialogHeader>
+					<RequiredLegend />
+					<FormErrorSummary items={summaryItems(errors)} formMessage={formMessage} />
 
 					<div className='grid gap-4 sm:grid-cols-2'>
-						<Field>
-							<FieldLabel htmlFor='category-code'>
-								{t('assets:categories.code')}
-							</FieldLabel>
+						<FormField id='category-name' label={t('assets:categories.name')} required error={errors['category-name']}>
+							<Input
+								id='category-name'
+								maxLength={200}
+								aria-invalid={Boolean(errors['category-name'])}
+								value={name}
+								onChange={(event) => setName(event.target.value)}
+							/>
+						</FormField>
+						<FormField id='category-code' label={t('assets:categories.code')} required error={errors['category-code']}>
 							<Input
 								id='category-code'
-								required
 								maxLength={32}
+								aria-invalid={Boolean(errors['category-code'])}
 								className='font-mono uppercase'
 								value={code}
 								disabled={editing}
@@ -121,23 +148,8 @@ export function AssetCategoryFormDialog({
 									{t('assets:categories.immutableHint')}
 								</FieldDescription>
 							) : null}
-						</Field>
-						<Field>
-							<FieldLabel htmlFor='category-name'>
-								{t('assets:categories.name')}
-							</FieldLabel>
-							<Input
-								id='category-name'
-								required
-								maxLength={200}
-								value={name}
-								onChange={(event) => setName(event.target.value)}
-							/>
-						</Field>
-						<Field>
-							<FieldLabel htmlFor='category-kind'>
-								{t('assets:categories.itemKind')}
-							</FieldLabel>
+						</FormField>
+						<FormField id='category-kind' label={t('assets:categories.itemKind')} required>
 							<Select
 								value={itemKind}
 								onValueChange={(value: string | null) =>
@@ -155,11 +167,8 @@ export function AssetCategoryFormDialog({
 									))}
 								</SelectContent>
 							</Select>
-						</Field>
-						<Field>
-							<FieldLabel htmlFor='category-method'>
-								{t('assets:categories.depMethod')}
-							</FieldLabel>
+						</FormField>
+						<FormField id='category-method' label={t('assets:categories.depMethod')} required>
 							<Select
 								value={method}
 								onValueChange={(value: string | null) =>
@@ -177,32 +186,26 @@ export function AssetCategoryFormDialog({
 									))}
 								</SelectContent>
 							</Select>
-						</Field>
-						<Field className='sm:col-span-2'>
-							<FieldLabel htmlFor='category-life' optional>
-								{t('assets:categories.lifeMonths')}
-							</FieldLabel>
+						</FormField>
+						<FormField id='category-life' label={t('assets:categories.lifeMonths')} optional className='sm:col-span-2' error={errors['category-life']}>
 							<Input
 								id='category-life'
 								type='number'
 								min={1}
 								step={1}
+								inputMode='numeric'
+								aria-invalid={Boolean(errors['category-life'])}
 								value={lifeMonths}
 								onChange={(event) => setLifeMonths(event.target.value)}
 							/>
-							{lifeInvalid ? (
-								<FieldDescription>
-									{t('assets:categories.lifeMonthsInvalid')}
-								</FieldDescription>
-							) : null}
-						</Field>
+						</FormField>
 					</div>
 
 					<DialogFooter>
 						<Button type='button' variant='outline' onClick={onClose}>
 							{t('common:action.cancel')}
 						</Button>
-						<Button type='submit' disabled={submitting || !valid}>
+						<Button type='submit' disabled={submitting}>
 							{submitting ? t('common:action.saving') : t('common:action.save')}
 						</Button>
 					</DialogFooter>

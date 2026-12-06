@@ -42,7 +42,7 @@ const SEED_ITEMS: readonly {
 }[] = [
 	{
 		code: 'AST-SEED-001',
-		name: 'Digital multimeter',
+		name: 'Multimeter digital',
 		itemKind: 'tool',
 		serialNumber: 'SN-SEED-001',
 		status: 'borrowed',
@@ -52,7 +52,7 @@ const SEED_ITEMS: readonly {
 	},
 	{
 		code: 'AST-SEED-002',
-		name: 'Cordless drill',
+		name: 'Bor baterai',
 		itemKind: 'tool',
 		serialNumber: 'SN-SEED-002',
 		status: 'ready',
@@ -62,7 +62,7 @@ const SEED_ITEMS: readonly {
 	},
 	{
 		code: 'AST-SEED-003',
-		name: 'Cable tester',
+		name: 'Penguji kabel',
 		itemKind: 'tool',
 		serialNumber: 'SN-SEED-003',
 		status: 'lost',
@@ -72,7 +72,7 @@ const SEED_ITEMS: readonly {
 	},
 	{
 		code: 'AST-SEED-004',
-		name: 'Crimping tool',
+		name: 'Tang crimping',
 		itemKind: 'tool',
 		serialNumber: 'SN-SEED-004',
 		status: 'ready',
@@ -82,7 +82,7 @@ const SEED_ITEMS: readonly {
 	},
 	{
 		code: 'AST-SEED-005',
-		name: 'Field toolbox',
+		name: 'Kotak perkakas lapangan',
 		itemKind: 'tool',
 		serialNumber: 'SN-SEED-005',
 		status: 'ready',
@@ -92,7 +92,7 @@ const SEED_ITEMS: readonly {
 	},
 	{
 		code: 'AST-SEED-006',
-		name: 'Site projector',
+		name: 'Proyektor lapangan',
 		itemKind: 'equipment',
 		serialNumber: 'SN-SEED-006',
 		status: 'ready',
@@ -162,8 +162,8 @@ export async function seedInventory(input: {
  */
 async function ensureItemCategories(organizationId: string | null): Promise<void> {
 	const wanted = [
-		{ code: 'TOOLS', name: 'Tools and instruments', itemKind: 'tool' as const, defaultUsefulLifeMonths: 48 },
-		{ code: 'EQUIP', name: 'Site equipment', itemKind: 'equipment' as const, defaultUsefulLifeMonths: 60 },
+		{ code: 'TOOLS', name: 'Perkakas dan alat ukur', itemKind: 'tool' as const, defaultUsefulLifeMonths: 48 },
+		{ code: 'EQUIP', name: 'Peralatan lapangan', itemKind: 'equipment' as const, defaultUsefulLifeMonths: 60 },
 	];
 	const existing = await drizzleDB
 		.select({ code: itemCategories.code })
@@ -377,7 +377,7 @@ async function ensureDamagedReturn(input: {
 			referenceId: sku,
 			status: 'posted',
 			occurredAt: now,
-			notes: 'Damaged customer return seeded by database/seeders (B-13)',
+			notes: 'Retur pelanggan rusak, data contoh seeder (B-13)',
 			createdAt: now,
 		});
 		const raised = await tx
@@ -473,7 +473,7 @@ async function ensureOpeningStock(input: {
 			referenceId: sku,
 			status: 'posted',
 			occurredAt: now,
-			notes: 'Opening stock seeded by database/seeders',
+			notes: 'Stok awal, data contoh seeder',
 			createdAt: now,
 		});
 

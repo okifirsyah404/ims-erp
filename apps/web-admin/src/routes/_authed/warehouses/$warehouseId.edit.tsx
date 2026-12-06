@@ -30,6 +30,7 @@ function EditWarehousePage() {
 	const navigate = useNavigate();
 	const queryClient = useQueryClient();
 	const [submitting, setSubmitting] = useState(false);
+	const [formMessage, setFormMessage] = useState<string | null>(null);
 
 	const { data: warehouse, isPending, isError, error: loadError } = useQuery(
 		warehouseQueryOptions(warehouseId),
@@ -40,6 +41,7 @@ function EditWarehousePage() {
 		imageFiles: File[],
 	) {
 		setSubmitting(true);
+		setFormMessage(null);
 		try {
 			await updateWarehouse(warehouseId, input as TWarehouseUpdateInput);
 			// A failed upload must not lose the saved edit: report it and carry on.
@@ -60,7 +62,7 @@ function EditWarehousePage() {
 				params: { warehouseId },
 			});
 		} catch (error) {
-			toast.error(
+			setFormMessage(
 				error instanceof Error ? error.message : t('common:error.failed'),
 			);
 		} finally {
@@ -85,6 +87,7 @@ function EditWarehousePage() {
 			<WarehouseForm
 				warehouse={warehouse}
 				submitting={submitting}
+				formMessage={formMessage}
 				onSubmit={(input, imageFiles) => void handleSubmit(input, imageFiles)}
 				onCancel={() =>
 					void navigate({

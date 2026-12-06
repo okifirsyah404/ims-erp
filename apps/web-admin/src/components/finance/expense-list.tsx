@@ -35,7 +35,7 @@ import {
 	type TExpenseClaim,
 	type TExpenseClaimStatus,
 } from '@/lib/finance-api';
-import { formatAmount } from '@/lib/format';
+import { formatAmount, formatBusinessDate } from '@/lib/format';
 import { employeePickerQueryOptions } from '@/lib/hr-api';
 import { getActiveOrganizationId } from '@/lib/organization-store';
 import { usePermission } from '@/lib/use-permission';
@@ -47,7 +47,7 @@ const money = (minor: number) => formatAmount(minor);
 
 /** Expense claims list: filters, create dialog, row workflow actions (ERP-0013). */
 export function ExpenseList() {
-	const { t } = useTranslation(['finance', 'common']);
+	const { t, i18n } = useTranslation(['finance', 'common']);
 	const confirm = useConfirm();
 	const confirmOverLimit = useConfirmOverLimit();
 	const queryClient = useQueryClient();
@@ -154,7 +154,7 @@ export function ExpenseList() {
 						? (employeeName.get(row.original.employeeId) ?? row.original.employeeId)
 						: t('finance:common.none'),
 			},
-			{ accessorKey: 'claimDate', header: t('finance:expenses.claimDate') },
+			{ accessorKey: 'claimDate', header: t('finance:expenses.claimDate'), cell: ({ row }) => formatBusinessDate(row.original.claimDate, i18n.language) },
 			{
 				id: 'totalAmount',
 				header: t('finance:expenses.total'),
@@ -216,7 +216,7 @@ export function ExpenseList() {
 									hidden: !canReject || status !== 'submitted',
 									disabled: reject.isPending,
 									onSelect: async () => {
-										if (await confirm({ title: t('finance:expenses.rejectConfirm'), destructive: true })) {
+										if (await confirm({ title: t('finance:expenses.rejectConfirm'), confirmLabel: t('finance:expenses.reject'), destructive: true })) {
 											void reject.mutateAsync(row.original.id);
 										}
 									},
@@ -229,7 +229,7 @@ export function ExpenseList() {
 									hidden: !canCancel || !(status === 'draft' || status === 'submitted'),
 									disabled: cancel.isPending,
 									onSelect: async () => {
-										if (await confirm({ title: t('finance:expenses.cancelConfirm'), destructive: true })) {
+										if (await confirm({ title: t('finance:expenses.cancelConfirm'), confirmLabel: t('finance:expenses.cancel'), destructive: true })) {
 											void cancel.mutateAsync(row.original.id);
 										}
 									},
@@ -250,7 +250,7 @@ export function ExpenseList() {
 				},
 			},
 		];
-	}, [approve, cancel, canApprove, canCancel, canReject, canSubmit, confirm, employeeName, navigate, reject, submit, t]);
+	}, [approve, cancel, canApprove, canCancel, canReject, canSubmit, confirm, employeeName, i18n.language, navigate, reject, submit, t]);
 
 	return (
 		<div className='space-y-4'>

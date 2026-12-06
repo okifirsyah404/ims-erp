@@ -39,10 +39,9 @@ export function SiteVisitList({ visits, loading = false }: { visits: TSiteVisit[
 					<>
 						<div className='font-medium'>{formatBusinessDate(row.original.businessDate, i18n.language)}</div>
 						<div className='text-muted-foreground text-xs'>
-							{t('hr:siteVisits.inOut', {
-								in: jakartaTime(row.original.checkInAt, i18n.language),
-								out: row.original.checkOutAt ? jakartaTime(row.original.checkOutAt, i18n.language) : t('hr:siteVisits.stillThere'),
-							})}
+							{row.original.checkOutAt
+								? t('hr:siteVisits.inOut', { in: jakartaTime(row.original.checkInAt, i18n.language), out: jakartaTime(row.original.checkOutAt, i18n.language) })
+								: t('hr:siteVisits.inOnly', { in: jakartaTime(row.original.checkInAt, i18n.language) })}
 						</div>
 					</>
 				),
@@ -81,16 +80,27 @@ export function SiteVisitList({ visits, loading = false }: { visits: TSiteVisit[
 						>
 							{t(`hr:siteVisits.status.${row.original.status}`)}
 						</Badge>
-						{/* B-48 (BP-2): the meal-allowance zone the employee picked. */}
-						<div className='text-muted-foreground text-xs'>
-							{row.original.mealZone === 'in_town'
-								? t('projects:meal.zoneInTown')
-								: row.original.mealZone === 'out_of_town'
-									? t('projects:meal.zoneOutOfTown')
-									: t('projects:meal.zoneNone')}
-						</div>
 					</>
 				),
+			},
+			{
+				// U-19: the meal-allowance zone (B-48) as its own column.
+				id: 'meal',
+				header: t('hr:siteVisits.meal'),
+				meta: { cellClassName: 'whitespace-nowrap' },
+				cell: ({ row }) =>
+					row.original.mealZone === 'in_town'
+						? t('projects:meal.zoneInTown')
+						: row.original.mealZone === 'out_of_town'
+							? t('projects:meal.zoneOutOfTown')
+							: t('projects:meal.zoneNone'),
+			},
+			{
+				// U-19: the note the employee wrote at check-in.
+				id: 'note',
+				header: t('hr:siteVisits.note'),
+				meta: { cellClassName: 'max-w-56 whitespace-normal text-sm' },
+				cell: ({ row }) => row.original.note || <span className='text-muted-foreground'>—</span>,
 			},
 			{
 				id: 'selfie',

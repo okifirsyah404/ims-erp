@@ -18,7 +18,9 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from '@ims-erp/ui/components/dialog';
-import { Field, FieldGroup, FieldLabel } from '@ims-erp/ui/components/field';
+import { Field, FieldError, FieldGroup } from '@ims-erp/ui/components/field';
+import { FieldLabel, RequiredLegend } from '@/components/form/field-label';
+import { focusControl } from '@/lib/form-validation';
 import {
 	Select,
 	SelectContent,
@@ -34,7 +36,7 @@ import { SendDocumentCard } from '@/components/sales/send-document-card';
 import { toast } from '@/components/toast';
 import { useConfirm } from '@/components/confirm-dialog';
 import { authClient } from '@/lib/auth-client';
-import { formatBusinessDate, formatDateTime, formatIdr } from '@/lib/format';
+import { formatBusinessDate, formatDateTime, formatIdr, formatNumber } from '@/lib/format';
 import {
 	decideQuotation,
 	markQuotationLost,
@@ -88,7 +90,7 @@ function QuotationItemsTable({ items, language }: { items: TQuotationItem[]; lan
 				id: 'quantity',
 				header: t('sales:line.quantity'),
 				meta: { align: 'right' },
-				cell: ({ row }) => `${Number(row.original.quantity).toLocaleString(language)} ${row.original.unit}`,
+				cell: ({ row }) => `${formatNumber(row.original.quantity, language)} ${row.original.unit}`,
 			},
 			{
 				id: 'unitPrice',
@@ -132,9 +134,12 @@ function QuotationDetailPage() {
 	const [busy, setBusy] = useState(false);
 	const [rejecting, setRejecting] = useState(false);
 	const [rejectReason, setRejectReason] = useState('');
+	const [rejectError, setRejectError] = useState<string | null>(null);
 	const [losing, setLosing] = useState(false);
-	const [lostReason, setLostReason] = useState<TQuotationLostReason>('price');
+	// B10 (F8): no reason is picked for the user.
+	const [lostReason, setLostReason] = useState<TQuotationLostReason | ''>('');
 	const [lostNote, setLostNote] = useState('');
+	const [lostErrors, setLostErrors] = useState<Partial<Record<'lost-reason' | 'lost-note', string>>>({});
 	const { data, isPending, isError, error } = useQuery(quotationQueryOptions(quotationId));
 
 	async function run(action: () => Promise<TQuotation>, message: string, open?: (row: TQuotation) => boolean) {
@@ -479,8 +484,12 @@ function QuotationDetailPage() {
 			<Dialog open={rejecting} onOpenChange={setRejecting}>
 				<DialogContent>
 					<form
+						noValidate
 						onSubmit={async (event) => {
 							event.preventDefault();
+							const missing = rejectReason.trim() === '' ? t('common:formError.required', { label: t('sales:quotation.rejectedReason') }) : null;
+							setRejectError(missing);
+							if (missing) return focusControl('reject-reason');
 							const done = await run(
 								() => decideQuotation(quotationId, 'reject', rejectReason.trim()),
 								t('sales:detail.rejected'),
@@ -492,22 +501,26 @@ function QuotationDetailPage() {
 							<DialogTitle>{t('sales:detail.reject')}</DialogTitle>
 						</DialogHeader>
 						<FieldGroup className='py-4'>
-							<Field>
-								<FieldLabel htmlFor='reject-reason'>{t('sales:quotation.rejectedReason')}</FieldLabel>
+							<RequiredLegend />
+							<Field data-invalid={rejectError ? true : undefined}>
+								<FieldLabel htmlFor='reject-reason' required>
+									{t('sales:quotation.rejectedReason')}
+								</FieldLabel>
 								<Textarea
 									id='reject-reason'
-									required
 									maxLength={1000}
+									aria-invalid={rejectError ? true : undefined}
 									value={rejectReason}
 									onChange={(e) => setRejectReason(e.target.value)}
 								/>
+								{rejectError && <FieldError>{rejectError}</FieldError>}
 							</Field>
 						</FieldGroup>
 						<DialogFooter>
 							<Button type='button' variant='outline' onClick={() => setRejecting(false)}>
 								{t('common:action.cancel')}
 							</Button>
-							<Button type='submit' disabled={busy || rejectReason.trim() === ''}>
+							<Button type='submit' disabled={busy}>
 								{t('sales:detail.reject')}
 							</Button>
 						</DialogFooter>
@@ -518,10 +531,20 @@ function QuotationDetailPage() {
 			<Dialog open={losing} onOpenChange={setLosing}>
 				<DialogContent>
 					<form
+						noValidate
 						onSubmit={async (event) => {
 							event.preventDefault();
+							const found: typeof lostErrors = {};
+							if (!lostReason) found['lost-reason'] = t('common:formError.required', { label: t('sales:quotation.lostReason') });
+							if (lostReason === 'other' && !lostNote.trim()) {
+								found['lost-note'] = t('common:formError.required', { label: t('sales:quotation.lostNote') });
+							}
+							setLostErrors(found);
+							const first = Object.keys(found)[0];
+							if (first || !lostReason) return focusControl(first ?? 'lost-reason');
+							const reason = lostReason;
 							const done = await run(
-								() => markQuotationLost(quotationId, lostReason, lostNote.trim() || undefined),
+								() => markQuotationLost(quotationId, reason, lostNote.trim() || undefined),
 								t('sales:detail.lost'),
 							);
 							if (done) setLosing(false);
@@ -531,11 +554,16 @@ function QuotationDetailPage() {
 							<DialogTitle>{t('sales:detail.markLost')}</DialogTitle>
 						</DialogHeader>
 						<FieldGroup className='py-4'>
-							<Field>
-								<FieldLabel htmlFor='lost-reason'>{t('sales:quotation.lostReason')}</FieldLabel>
-								<Select value={lostReason} onValueChange={(value: string | null) => setLostReason(value as TQuotationLostReason)}>
-									<SelectTrigger id='lost-reason' className='w-full'>
-										<SelectValue />
+							<RequiredLegend />
+							<Field data-invalid={lostErrors['lost-reason'] ? true : undefined}>
+								<FieldLabel htmlFor='lost-reason' required>
+									{t('sales:quotation.lostReason')}
+								</FieldLabel>
+								<Select value={lostReason} onValueChange={(value: string | null) => setLostReason((value ?? '') as TQuotationLostReason | '')}>
+									<SelectTrigger id='lost-reason' className='w-full' aria-invalid={lostErrors['lost-reason'] ? true : undefined}>
+										<SelectValue placeholder={t('sales:detail.pickLostReason')}>
+											{(value: string) => (value ? t(`sales:lostReason.${value as TQuotationLostReason}`) : t('sales:detail.pickLostReason'))}
+										</SelectValue>
 									</SelectTrigger>
 									<SelectContent>
 										{QUOTATION_LOST_REASONS.map((reason) => (
@@ -545,16 +573,20 @@ function QuotationDetailPage() {
 										))}
 									</SelectContent>
 								</Select>
+								{lostErrors['lost-reason'] && <FieldError>{lostErrors['lost-reason']}</FieldError>}
 							</Field>
-							<Field>
-								<FieldLabel htmlFor='lost-note'>{t('sales:quotation.lostNote')}</FieldLabel>
+							<Field data-invalid={lostErrors['lost-note'] ? true : undefined}>
+								<FieldLabel htmlFor='lost-note' required={lostReason === 'other'} optional={lostReason !== 'other'}>
+									{t('sales:quotation.lostNote')}
+								</FieldLabel>
 								<Textarea
 									id='lost-note'
-									required={lostReason === 'other'}
 									maxLength={1000}
+									aria-invalid={lostErrors['lost-note'] ? true : undefined}
 									value={lostNote}
 									onChange={(e) => setLostNote(e.target.value)}
 								/>
+								{lostErrors['lost-note'] && <FieldError>{lostErrors['lost-note']}</FieldError>}
 							</Field>
 						</FieldGroup>
 						<DialogFooter>

@@ -14,8 +14,13 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from '@ims-erp/ui/components/dialog';
-import { Field, FieldGroup } from '@ims-erp/ui/components/field';
-import { FieldLabel } from '@/components/form/field-label';
+import { FieldGroup } from '@ims-erp/ui/components/field';
+import { RequiredLegend } from '@/components/form/field-label';
+import { FormErrorSummary } from '@/components/form/form-error-summary';
+import { FormField } from '@/components/form/form-field';
+import { OptionCombobox } from '@/components/form/option-combobox';
+import { acceptOrFocus, causeMessage, summaryItems, type TFormErrors } from '@/components/procurement/form-utils';
+import { ReasonDialog } from '@/components/procurement/reason-dialog';
 import { Input } from '@ims-erp/ui/components/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ims-erp/ui/components/select';
 import { Textarea } from '@ims-erp/ui/components/textarea';
@@ -58,83 +63,123 @@ function Detail({ label, value }: { label: string; value: string | null | undefi
 
 type TDialog = 'edit' | 'close' | 'cancel' | null;
 
-function EditFields({ project, onChange }: { project: TProjectDetail; onChange: (draft: TDraft) => void }) {
-	const { t } = useTranslation(['projects']);
+/**
+ * Edit a project (U-7e, F49), P7-6 pattern: the PIC is required and checked
+ * on submit (Save is never disabled, not even before a change), errors are
+ * worded under each field, and a refused save stays on the dialog. Mounted
+ * only while open, so every opening starts from the project.
+ */
+function ProjectEditDialog({ project, onClose, onSaved }: { project: TProjectDetail; onClose: () => void; onSaved: () => Promise<void> }) {
+	const { t } = useTranslation(['projects', 'common']);
 	const staff = useQuery(projectStaffQueryOptions());
-	const [draft, setDraft] = useState<TDraft>({
-		picUserId: project.picUserId ?? '',
-		siteName: project.siteName ?? '',
-		targetStartDate: project.targetStartDate ?? '',
-		targetEndDate: project.targetEndDate ?? '',
-		stage: project.stage === 'warranty' ? 'handover' : project.stage,
-		notes: project.notes ?? '',
-	});
-	const set = (patch: Partial<TDraft>) => {
-		const next = { ...draft, ...patch };
-		setDraft(next);
-		onChange(next);
-	};
+	const [picUserId, setPicUserId] = useState(project.picUserId ?? '');
+	const [stage, setStage] = useState<TProjectStage>(project.stage === 'warranty' ? 'handover' : project.stage);
+	const [siteName, setSiteName] = useState(project.siteName ?? '');
+	const [targetStartDate, setTargetStartDate] = useState(project.targetStartDate ?? '');
+	const [targetEndDate, setTargetEndDate] = useState(project.targetEndDate ?? '');
+	const [notes, setNotes] = useState(project.notes ?? '');
+	const [errors, setErrors] = useState<TFormErrors>({});
+	const [formMessage, setFormMessage] = useState<string | null>(null);
+	const [busy, setBusy] = useState(false);
+
+	const pics = (staff.data?.pics ?? []).map((person) => ({ id: person.userId, label: person.name }));
+	if (project.pic && !pics.some((person) => person.id === project.pic?.userId)) pics.unshift({ id: project.pic.userId, label: project.pic.name });
+
+	function validate(): TFormErrors {
+		return {
+			'edit-pic': picUserId ? undefined : t('common:formError.required', { label: t('projects:field.pic') }),
+			'edit-end':
+				targetStartDate && targetEndDate && targetEndDate < targetStartDate
+					? t('common:formError.dateOrder', { label: t('projects:field.targetEnd'), other: t('projects:field.targetStart') })
+					: undefined,
+		};
+	}
+
 	return (
-		<FieldGroup className='grid gap-4 py-4 sm:grid-cols-2'>
-			<Field>
-				<FieldLabel htmlFor='edit-pic'>{t('projects:field.pic')}</FieldLabel>
-				<Select value={draft.picUserId} onValueChange={(value: string | null) => set({ picUserId: value ?? '' })}>
-					<SelectTrigger id='edit-pic' className='w-full'>
-						<SelectValue />
-					</SelectTrigger>
-					<SelectContent>
-						{!staff.data?.pics.some((person) => person.userId === draft.picUserId) && project.pic && (
-							<SelectItem value={project.pic.userId}>{project.pic.name}</SelectItem>
-						)}
-						{(staff.data?.pics ?? []).map((person) => (
-							<SelectItem key={person.userId} value={person.userId}>
-								{person.name}
-							</SelectItem>
-						))}
-					</SelectContent>
-				</Select>
-			</Field>
-			<Field>
-				<FieldLabel htmlFor='edit-stage'>{t('projects:field.stage')}</FieldLabel>
-				<Select value={draft.stage} onValueChange={(value: string | null) => set({ stage: value as TProjectStage })}>
-					<SelectTrigger id='edit-stage' className='w-full'>
-						<SelectValue />
-					</SelectTrigger>
-					<SelectContent>
-						{PROJECT_STAGES.filter((stage) => stage !== 'warranty').map((stage) => (
-							<SelectItem key={stage} value={stage}>
-								{t(`projects:stage.${stage}`)}
-							</SelectItem>
-						))}
-					</SelectContent>
-				</Select>
-			</Field>
-			<Field className='sm:col-span-2'>
-				<FieldLabel htmlFor='edit-site' optional>{t('projects:field.site')}</FieldLabel>
-				<Input id='edit-site' maxLength={200} value={draft.siteName} onChange={(event) => set({ siteName: event.target.value })} />
-			</Field>
-			<Field>
-				<FieldLabel htmlFor='edit-start' optional>{t('projects:field.targetStart')}</FieldLabel>
-				<DatePicker id='edit-start' value={draft.targetStartDate} onChange={(targetStartDate) => set({ targetStartDate })} />
-			</Field>
-			<Field>
-				<FieldLabel htmlFor='edit-end' optional>{t('projects:field.targetEnd')}</FieldLabel>
-				<DatePicker
-					id='edit-end'
-					min={draft.targetStartDate || undefined}
-					value={draft.targetEndDate}
-					onChange={(targetEndDate) => set({ targetEndDate })}
-				/>
-			</Field>
-			<Field className='sm:col-span-2'>
-				<FieldLabel htmlFor='edit-notes' optional>{t('projects:field.notes')}</FieldLabel>
-				<Textarea id='edit-notes' rows={3} maxLength={4000} value={draft.notes} onChange={(event) => set({ notes: event.target.value })} />
-			</Field>
-		</FieldGroup>
+		<Dialog open onOpenChange={(open) => !open && onClose()}>
+			<DialogContent className='sm:max-w-xl'>
+				<form
+					noValidate
+					className='flex flex-col gap-4'
+					onSubmit={async (event) => {
+						event.preventDefault();
+						setFormMessage(null);
+						if (!acceptOrFocus(validate(), setErrors)) return;
+						setBusy(true);
+						try {
+							await updateProject(project.id, {
+								picUserId,
+								siteName: siteName.trim() || null,
+								targetStartDate: targetStartDate || null,
+								targetEndDate: targetEndDate || null,
+								stage,
+								notes: notes.trim() || null,
+							});
+							await onSaved();
+						} catch (cause) {
+							setFormMessage(causeMessage(cause, t('common:error.failed')));
+						} finally {
+							setBusy(false);
+						}
+					}}
+				>
+					<DialogHeader>
+						<DialogTitle>{t('projects:detail.editTitle')}</DialogTitle>
+					</DialogHeader>
+					<RequiredLegend />
+					<FormErrorSummary items={summaryItems(errors)} formMessage={formMessage} />
+					<FieldGroup className='grid gap-4 sm:grid-cols-2'>
+						<FormField id='edit-pic' label={t('projects:field.pic')} required error={errors['edit-pic']}>
+							<OptionCombobox
+								id='edit-pic'
+								placeholder={t('projects:new.pickPic')}
+								invalid={Boolean(errors['edit-pic'])}
+								options={pics}
+								value={picUserId}
+								onChange={setPicUserId}
+							/>
+						</FormField>
+						<FormField id='edit-stage' label={t('projects:field.stage')} required>
+							<Select value={stage} onValueChange={(value: string | null) => setStage(value as TProjectStage)}>
+								<SelectTrigger id='edit-stage' className='w-full'>
+									<SelectValue />
+								</SelectTrigger>
+								<SelectContent>
+									{PROJECT_STAGES.filter((option) => option !== 'warranty').map((option) => (
+										<SelectItem key={option} value={option}>
+											{t(`projects:stage.${option}`)}
+										</SelectItem>
+									))}
+								</SelectContent>
+							</Select>
+						</FormField>
+						<FormField id='edit-site' label={t('projects:field.site')} optional className='sm:col-span-2'>
+							<Input id='edit-site' maxLength={200} value={siteName} onChange={(event) => setSiteName(event.target.value)} />
+						</FormField>
+						<FormField id='edit-start' label={t('projects:field.targetStart')} optional>
+							<DatePicker id='edit-start' value={targetStartDate} onChange={setTargetStartDate} />
+						</FormField>
+						<FormField id='edit-end' label={t('projects:field.targetEnd')} optional error={errors['edit-end']}>
+							<DatePicker id='edit-end' min={targetStartDate || undefined} value={targetEndDate} onChange={setTargetEndDate} />
+						</FormField>
+						<FormField id='edit-notes' label={t('projects:field.notes')} optional className='sm:col-span-2'>
+							<Textarea id='edit-notes' rows={3} maxLength={4000} value={notes} onChange={(event) => setNotes(event.target.value)} />
+						</FormField>
+					</FieldGroup>
+					<DialogFooter>
+						<Button type='button' variant='outline' onClick={onClose}>
+							{t('common:action.cancel')}
+						</Button>
+						<Button type='submit' disabled={busy}>
+							{busy ? t('common:action.saving') : t('projects:detail.save')}
+						</Button>
+					</DialogFooter>
+				</form>
+			</DialogContent>
+		</Dialog>
 	);
 }
 
-type TDraft = { picUserId: string; siteName: string; targetStartDate: string; targetEndDate: string; stage: TProjectStage; notes: string };
 
 function ProjectDetailPage() {
 	const { t, i18n } = useTranslation(['projects', 'common']);
@@ -144,8 +189,6 @@ function ProjectDetailPage() {
 	const canUpdate = usePermission('project.update');
 	const canClose = usePermission('project.close');
 	const [dialog, setDialog] = useState<TDialog>(null);
-	const [draft, setDraft] = useState<TDraft | null>(null);
-	const [reason, setReason] = useState('');
 	const [busy, setBusy] = useState(false);
 	const { data, isPending, isError, error } = useQuery(projectQueryOptions(projectId));
 
@@ -163,25 +206,12 @@ function ProjectDetailPage() {
 
 	const active = data.status === 'active';
 	const stageIndex = PROJECT_STAGES.indexOf(data.stage);
-	const run = async () => {
+	const closeNow = async () => {
 		setBusy(true);
 		try {
-			if (dialog === 'edit' && draft) {
-				await updateProject(projectId, {
-					picUserId: draft.picUserId,
-					siteName: draft.siteName.trim() || null,
-					targetStartDate: draft.targetStartDate || null,
-					targetEndDate: draft.targetEndDate || null,
-					stage: draft.stage,
-					notes: draft.notes.trim() || null,
-				});
-			}
-			if (dialog === 'close') await closeProject(projectId);
-			if (dialog === 'cancel') await cancelProject(projectId, reason.trim());
+			await closeProject(projectId);
 			await queryClient.invalidateQueries({ queryKey: ['projects'] });
-			toast.success(
-				t(dialog === 'edit' ? 'projects:detail.saved' : dialog === 'close' ? 'projects:detail.closed' : 'projects:detail.cancelled'),
-			);
+			toast.success(t('projects:detail.closed'));
 			setDialog(null);
 		} catch (cause) {
 			toast.error(cause instanceof Error ? cause.message : t('common:error.failed'));
@@ -189,7 +219,6 @@ function ProjectDetailPage() {
 			setBusy(false);
 		}
 	};
-	const title = dialog === 'edit' ? t('projects:detail.edit') : dialog === 'close' ? t('projects:detail.close') : t('projects:detail.cancel');
 
 	return (
 		<div className='flex flex-col gap-6'>
@@ -279,37 +308,49 @@ function ProjectDetailPage() {
 			{data.costs && <ProjectCostsCard project={{ ...data, costs: data.costs }} />}
 			{data.costs && <ProjectMealAllowanceCard projectId={data.id} allowance={data.costs.mealAllowance} />}
 
-			<Dialog open={dialog !== null} onOpenChange={(open) => !open && setDialog(null)}>
+
+			{dialog === 'edit' && (
+				<ProjectEditDialog
+					project={data}
+					onClose={() => setDialog(null)}
+					onSaved={async () => {
+						await queryClient.invalidateQueries({ queryKey: ['projects'] });
+						toast.success(t('projects:detail.saved'));
+						setDialog(null);
+					}}
+				/>
+			)}
+			{dialog === 'cancel' && (
+				<ReasonDialog
+					id='project-cancel-reason'
+					title={t('projects:detail.cancel')}
+					description={t('projects:detail.cancelHint')}
+					label={t('projects:detail.cancelReason')}
+					confirmLabel={t('projects:detail.cancel')}
+					destructive
+					onClose={() => setDialog(null)}
+					onConfirm={async (reason) => {
+						await cancelProject(projectId, reason);
+						await queryClient.invalidateQueries({ queryKey: ['projects'] });
+						toast.success(t('projects:detail.cancelled'));
+						setDialog(null);
+					}}
+				/>
+			)}
+			<Dialog open={dialog === 'close'} onOpenChange={(open) => !open && setDialog(null)}>
 				<DialogContent className='sm:max-w-xl'>
-					<form
-						onSubmit={(event) => {
-							event.preventDefault();
-							void run();
-						}}
-					>
-						<DialogHeader>
-							<DialogTitle>{title}</DialogTitle>
-						</DialogHeader>
-						{dialog === 'edit' && <EditFields project={data} onChange={setDraft} />}
-						{dialog === 'close' && <p className='py-4 text-sm text-muted-foreground'>{t('projects:detail.closeConfirm')}</p>}
-						{dialog === 'cancel' && (
-							<FieldGroup className='py-4'>
-								<p className='text-sm text-muted-foreground'>{t('projects:detail.cancelHint')}</p>
-								<Field>
-									<FieldLabel htmlFor='project-cancel-reason'>{t('projects:detail.cancelReason')}</FieldLabel>
-									<Textarea id='project-cancel-reason' required maxLength={1000} value={reason} onChange={(event) => setReason(event.target.value)} />
-								</Field>
-							</FieldGroup>
-						)}
-						<DialogFooter>
-							<Button type='button' variant='outline' onClick={() => setDialog(null)}>
-								{t('common:action.cancel')}
-							</Button>
-							<Button type='submit' disabled={busy || (dialog === 'cancel' && reason.trim() === '') || (dialog === 'edit' && !draft)}>
-								{dialog === 'edit' ? t('projects:detail.save') : title}
-							</Button>
-						</DialogFooter>
-					</form>
+					<DialogHeader>
+						<DialogTitle>{t('projects:detail.close')}</DialogTitle>
+					</DialogHeader>
+					<p className='py-4 text-sm text-muted-foreground'>{t('projects:detail.closeConfirm')}</p>
+					<DialogFooter>
+						<Button type='button' variant='outline' onClick={() => setDialog(null)}>
+							{t('common:action.cancel')}
+						</Button>
+						<Button type='button' disabled={busy} onClick={() => void closeNow()}>
+							{t('projects:detail.close')}
+						</Button>
+					</DialogFooter>
 				</DialogContent>
 			</Dialog>
 		</div>

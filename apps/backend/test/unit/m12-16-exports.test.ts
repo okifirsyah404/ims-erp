@@ -74,6 +74,7 @@ describe('audit log export (M12-16, OA6)', () => {
 		id: `a-${n}`,
 		actorUserId: 'u-9',
 		actorEmail: 'bella@example.test',
+		actorName: 'Bella',
 		action: 'member.roleChanged',
 		targetType: 'member',
 		targetId: `m-${n}`,

@@ -59,8 +59,7 @@ import { Route as AuthedCrmLeadsIndexRouteImport } from './routes/_authed/crm/le
 import { Route as AuthedCrmLeadsLeadIdRouteImport } from './routes/_authed/crm/leads/$leadId'
 import { Route as AuthedDocumentsFilesIndexRouteImport } from './routes/_authed/documents/files/index'
 import { Route as AuthedDocumentsFilesDocumentIdRouteImport } from './routes/_authed/documents/files/$documentId'
-import { Route as AuthedDocumentsSignaturesDocumentsRouteImport } from './routes/_authed/documents/signatures/documents'
-import { Route as AuthedDocumentsSignaturesRequestRouteImport } from './routes/_authed/documents/signatures/request'
+import { Route as AuthedDocumentsSignaturesIndexRouteImport } from './routes/_authed/documents/signatures/index'
 import { Route as AuthedFinanceAccountsIndexRouteImport } from './routes/_authed/finance/accounts/index'
 import { Route as AuthedFinanceCashBankIndexRouteImport } from './routes/_authed/finance/cash-bank/index'
 import { Route as AuthedFinanceClosingIndexRouteImport } from './routes/_authed/finance/closing/index'
@@ -81,6 +80,7 @@ import { Route as AuthedHrAttendanceIndexRouteImport } from './routes/_authed/hr
 import { Route as AuthedHrEmployeesIndexRouteImport } from './routes/_authed/hr/employees/index'
 import { Route as AuthedHrEmployeesEmployeeIdRouteImport } from './routes/_authed/hr/employees/$employeeId'
 import { Route as AuthedHrFreelancePayIndexRouteImport } from './routes/_authed/hr/freelance-pay/index'
+import { Route as AuthedHrFreelancePayEmployeeIdRouteImport } from './routes/_authed/hr/freelance-pay/$employeeId'
 import { Route as AuthedHrLeaveIndexRouteImport } from './routes/_authed/hr/leave/index'
 import { Route as AuthedHrOvertimeIndexRouteImport } from './routes/_authed/hr/overtime/index'
 import { Route as AuthedHrPayrollIndexRouteImport } from './routes/_authed/hr/payroll/index'
@@ -134,7 +134,7 @@ import { Route as AuthedSubscriptionActivationsIndexRouteImport } from './routes
 import { Route as AuthedSubscriptionApiKeysIndexRouteImport } from './routes/_authed/subscription/api-keys/index'
 import { Route as AuthedSubscriptionApplicationsIndexRouteImport } from './routes/_authed/subscription/applications/index'
 import { Route as AuthedWarehousesWarehouseIdEditRouteImport } from './routes/_authed/warehouses/$warehouseId.edit'
-import { Route as AuthedDocumentsSignaturesMineIndexRouteImport } from './routes/_authed/documents/signatures/mine/index'
+import { Route as AuthedDocumentsSignaturesRequestIdPlaceRouteImport } from './routes/_authed/documents/signatures/$requestId/place'
 import { Route as AuthedFinanceExpensesClaimIdIndexRouteImport } from './routes/_authed/finance/expenses/$claimId/index'
 import { Route as AuthedFinanceInvestorsPayablesIndexRouteImport } from './routes/_authed/finance/investors/payables/index'
 import { Route as AuthedFinanceInvestorsProfitSharingIndexRouteImport } from './routes/_authed/finance/investors/profit-sharing/index'
@@ -149,6 +149,7 @@ import { Route as AuthedFinanceTaxRecordsIndexRouteImport } from './routes/_auth
 import { Route as AuthedFinanceTaxTypesIndexRouteImport } from './routes/_authed/finance/tax/types/index'
 import { Route as AuthedFinanceTaxWithholdingIndexRouteImport } from './routes/_authed/finance/tax/withholding/index'
 import { Route as AuthedHrEmployeesEmployeeIdEditRouteImport } from './routes/_authed/hr/employees/$employeeId_.edit'
+import { Route as AuthedHrWorkReportsEmployeeIdIndexRouteImport } from './routes/_authed/hr/work-reports/$employeeId.index'
 import { Route as AuthedHrWorkReportsEmployeeIdPrintRouteImport } from './routes/_authed/hr/work-reports/$employeeId.print'
 import { Route as AuthedInventoryComponentsProductIdIndexRouteImport } from './routes/_authed/inventory/components/$productId/index'
 import { Route as AuthedInventoryComponentsProductIdEditRouteImport } from './routes/_authed/inventory/components/$productId/edit'
@@ -178,7 +179,6 @@ import { Route as AuthedSalesQuotesQuotationIdPrintRouteImport } from './routes/
 import { Route as AuthedSalesReturnsSalesReturnIdIndexRouteImport } from './routes/_authed/sales/returns/$salesReturnId/index'
 import { Route as AuthedSalesReturnsSalesReturnIdEditRouteImport } from './routes/_authed/sales/returns/$salesReturnId/edit'
 import { Route as AuthedSalesReturnsSalesReturnIdPrintRouteImport } from './routes/_authed/sales/returns/$salesReturnId/print'
-import { Route as AuthedDocumentsSignaturesMineRequestIdPlaceRouteImport } from './routes/_authed/documents/signatures/mine/$requestId/place'
 import { Route as AuthedFinanceInvestorsProfitSharingPeriodIdIndexRouteImport } from './routes/_authed/finance/investors/profit-sharing/$periodId/index'
 import { Route as AuthedFinanceInvestorsProfitSharingSettingsIndexRouteImport } from './routes/_authed/finance/investors/profit-sharing/settings/index'
 import { Route as AuthedFinanceInvestorsRegistryInvestorIdIndexRouteImport } from './routes/_authed/finance/investors/registry/$investorId/index'
@@ -452,16 +452,10 @@ const AuthedDocumentsFilesDocumentIdRoute =
     path: '/documents/files/$documentId',
     getParentRoute: () => AuthedRoute,
   } as any)
-const AuthedDocumentsSignaturesDocumentsRoute =
-  AuthedDocumentsSignaturesDocumentsRouteImport.update({
-    id: '/documents/signatures/documents',
-    path: '/documents/signatures/documents',
-    getParentRoute: () => AuthedRoute,
-  } as any)
-const AuthedDocumentsSignaturesRequestRoute =
-  AuthedDocumentsSignaturesRequestRouteImport.update({
-    id: '/documents/signatures/request',
-    path: '/documents/signatures/request',
+const AuthedDocumentsSignaturesIndexRoute =
+  AuthedDocumentsSignaturesIndexRouteImport.update({
+    id: '/documents/signatures/',
+    path: '/documents/signatures/',
     getParentRoute: () => AuthedRoute,
   } as any)
 const AuthedFinanceAccountsIndexRoute =
@@ -579,6 +573,12 @@ const AuthedHrFreelancePayIndexRoute =
   AuthedHrFreelancePayIndexRouteImport.update({
     id: '/hr/freelance-pay/',
     path: '/hr/freelance-pay/',
+    getParentRoute: () => AuthedRoute,
+  } as any)
+const AuthedHrFreelancePayEmployeeIdRoute =
+  AuthedHrFreelancePayEmployeeIdRouteImport.update({
+    id: '/hr/freelance-pay/$employeeId',
+    path: '/hr/freelance-pay/$employeeId',
     getParentRoute: () => AuthedRoute,
   } as any)
 const AuthedHrLeaveIndexRoute = AuthedHrLeaveIndexRouteImport.update({
@@ -890,10 +890,10 @@ const AuthedWarehousesWarehouseIdEditRoute =
     path: '/edit',
     getParentRoute: () => AuthedWarehousesWarehouseIdRoute,
   } as any)
-const AuthedDocumentsSignaturesMineIndexRoute =
-  AuthedDocumentsSignaturesMineIndexRouteImport.update({
-    id: '/documents/signatures/mine/',
-    path: '/documents/signatures/mine/',
+const AuthedDocumentsSignaturesRequestIdPlaceRoute =
+  AuthedDocumentsSignaturesRequestIdPlaceRouteImport.update({
+    id: '/documents/signatures/$requestId/place',
+    path: '/documents/signatures/$requestId/place',
     getParentRoute: () => AuthedRoute,
   } as any)
 const AuthedFinanceExpensesClaimIdIndexRoute =
@@ -978,6 +978,12 @@ const AuthedHrEmployeesEmployeeIdEditRoute =
   AuthedHrEmployeesEmployeeIdEditRouteImport.update({
     id: '/hr/employees/$employeeId_/edit',
     path: '/hr/employees/$employeeId/edit',
+    getParentRoute: () => AuthedRoute,
+  } as any)
+const AuthedHrWorkReportsEmployeeIdIndexRoute =
+  AuthedHrWorkReportsEmployeeIdIndexRouteImport.update({
+    id: '/hr/work-reports/$employeeId/',
+    path: '/hr/work-reports/$employeeId/',
     getParentRoute: () => AuthedRoute,
   } as any)
 const AuthedHrWorkReportsEmployeeIdPrintRoute =
@@ -1154,12 +1160,6 @@ const AuthedSalesReturnsSalesReturnIdPrintRoute =
     path: '/sales/returns/$salesReturnId/print',
     getParentRoute: () => AuthedRoute,
   } as any)
-const AuthedDocumentsSignaturesMineRequestIdPlaceRoute =
-  AuthedDocumentsSignaturesMineRequestIdPlaceRouteImport.update({
-    id: '/documents/signatures/mine/$requestId/place',
-    path: '/documents/signatures/mine/$requestId/place',
-    getParentRoute: () => AuthedRoute,
-  } as any)
 const AuthedFinanceInvestorsProfitSharingPeriodIdIndexRoute =
   AuthedFinanceInvestorsProfitSharingPeriodIdIndexRouteImport.update({
     id: '/finance/investors/profit-sharing/$periodId/',
@@ -1235,9 +1235,8 @@ export interface FileRoutesByFullPath {
   '/crm/customers/$customerId': typeof AuthedCrmCustomersCustomerIdRoute
   '/crm/leads/$leadId': typeof AuthedCrmLeadsLeadIdRoute
   '/documents/files/$documentId': typeof AuthedDocumentsFilesDocumentIdRoute
-  '/documents/signatures/documents': typeof AuthedDocumentsSignaturesDocumentsRoute
-  '/documents/signatures/request': typeof AuthedDocumentsSignaturesRequestRoute
   '/hr/employees/$employeeId': typeof AuthedHrEmployeesEmployeeIdRoute
+  '/hr/freelance-pay/$employeeId': typeof AuthedHrFreelancePayEmployeeIdRoute
   '/integrations/whatsapp-ai/$conversationId': typeof AuthedIntegrationsWhatsappAiConversationIdRoute
   '/integrations/whatsapp-ai/faq': typeof AuthedIntegrationsWhatsappAiFaqRoute
   '/inventory/stock/adjust': typeof AuthedInventoryStockAdjustRoute
@@ -1263,6 +1262,7 @@ export interface FileRoutesByFullPath {
   '/crm/customers/': typeof AuthedCrmCustomersIndexRoute
   '/crm/leads/': typeof AuthedCrmLeadsIndexRoute
   '/documents/files/': typeof AuthedDocumentsFilesIndexRoute
+  '/documents/signatures/': typeof AuthedDocumentsSignaturesIndexRoute
   '/finance/accounts/': typeof AuthedFinanceAccountsIndexRoute
   '/finance/cash-bank/': typeof AuthedFinanceCashBankIndexRoute
   '/finance/closing/': typeof AuthedFinanceClosingIndexRoute
@@ -1322,6 +1322,7 @@ export interface FileRoutesByFullPath {
   '/subscription/activations/': typeof AuthedSubscriptionActivationsIndexRoute
   '/subscription/api-keys/': typeof AuthedSubscriptionApiKeysIndexRoute
   '/subscription/applications/': typeof AuthedSubscriptionApplicationsIndexRoute
+  '/documents/signatures/$requestId/place': typeof AuthedDocumentsSignaturesRequestIdPlaceRoute
   '/hr/employees/$employeeId/edit': typeof AuthedHrEmployeesEmployeeIdEditRoute
   '/hr/work-reports/$employeeId/print': typeof AuthedHrWorkReportsEmployeeIdPrintRoute
   '/inventory/components/$productId/edit': typeof AuthedInventoryComponentsProductIdEditRoute
@@ -1341,7 +1342,6 @@ export interface FileRoutesByFullPath {
   '/sales/quotes/$quotationId/print': typeof AuthedSalesQuotesQuotationIdPrintRoute
   '/sales/returns/$salesReturnId/edit': typeof AuthedSalesReturnsSalesReturnIdEditRoute
   '/sales/returns/$salesReturnId/print': typeof AuthedSalesReturnsSalesReturnIdPrintRoute
-  '/documents/signatures/mine/': typeof AuthedDocumentsSignaturesMineIndexRoute
   '/finance/expenses/$claimId/': typeof AuthedFinanceExpensesClaimIdIndexRoute
   '/finance/investors/payables/': typeof AuthedFinanceInvestorsPayablesIndexRoute
   '/finance/investors/profit-sharing/': typeof AuthedFinanceInvestorsProfitSharingIndexRoute
@@ -1355,6 +1355,7 @@ export interface FileRoutesByFullPath {
   '/finance/tax/records/': typeof AuthedFinanceTaxRecordsIndexRoute
   '/finance/tax/types/': typeof AuthedFinanceTaxTypesIndexRoute
   '/finance/tax/withholding/': typeof AuthedFinanceTaxWithholdingIndexRoute
+  '/hr/work-reports/$employeeId/': typeof AuthedHrWorkReportsEmployeeIdIndexRoute
   '/inventory/components/$productId/': typeof AuthedInventoryComponentsProductIdIndexRoute
   '/inventory/materials/$productId/': typeof AuthedInventoryMaterialsProductIdIndexRoute
   '/inventory/stock/adjustments/': typeof AuthedInventoryStockAdjustmentsIndexRoute
@@ -1366,7 +1367,6 @@ export interface FileRoutesByFullPath {
   '/sales/invoices/$invoiceId/': typeof AuthedSalesInvoicesInvoiceIdIndexRoute
   '/sales/quotes/$quotationId/': typeof AuthedSalesQuotesQuotationIdIndexRoute
   '/sales/returns/$salesReturnId/': typeof AuthedSalesReturnsSalesReturnIdIndexRoute
-  '/documents/signatures/mine/$requestId/place': typeof AuthedDocumentsSignaturesMineRequestIdPlaceRoute
   '/projects/$projectId/bast/$bastId/print': typeof AuthedProjectsProjectIdBastBastIdPrintRoute
   '/finance/investors/profit-sharing/$periodId/': typeof AuthedFinanceInvestorsProfitSharingPeriodIdIndexRoute
   '/finance/investors/profit-sharing/settings/': typeof AuthedFinanceInvestorsProfitSharingSettingsIndexRoute
@@ -1412,9 +1412,8 @@ export interface FileRoutesByTo {
   '/crm/customers/$customerId': typeof AuthedCrmCustomersCustomerIdRoute
   '/crm/leads/$leadId': typeof AuthedCrmLeadsLeadIdRoute
   '/documents/files/$documentId': typeof AuthedDocumentsFilesDocumentIdRoute
-  '/documents/signatures/documents': typeof AuthedDocumentsSignaturesDocumentsRoute
-  '/documents/signatures/request': typeof AuthedDocumentsSignaturesRequestRoute
   '/hr/employees/$employeeId': typeof AuthedHrEmployeesEmployeeIdRoute
+  '/hr/freelance-pay/$employeeId': typeof AuthedHrFreelancePayEmployeeIdRoute
   '/integrations/whatsapp-ai/$conversationId': typeof AuthedIntegrationsWhatsappAiConversationIdRoute
   '/integrations/whatsapp-ai/faq': typeof AuthedIntegrationsWhatsappAiFaqRoute
   '/inventory/stock/adjust': typeof AuthedInventoryStockAdjustRoute
@@ -1440,6 +1439,7 @@ export interface FileRoutesByTo {
   '/crm/customers': typeof AuthedCrmCustomersIndexRoute
   '/crm/leads': typeof AuthedCrmLeadsIndexRoute
   '/documents/files': typeof AuthedDocumentsFilesIndexRoute
+  '/documents/signatures': typeof AuthedDocumentsSignaturesIndexRoute
   '/finance/accounts': typeof AuthedFinanceAccountsIndexRoute
   '/finance/cash-bank': typeof AuthedFinanceCashBankIndexRoute
   '/finance/closing': typeof AuthedFinanceClosingIndexRoute
@@ -1499,6 +1499,7 @@ export interface FileRoutesByTo {
   '/subscription/activations': typeof AuthedSubscriptionActivationsIndexRoute
   '/subscription/api-keys': typeof AuthedSubscriptionApiKeysIndexRoute
   '/subscription/applications': typeof AuthedSubscriptionApplicationsIndexRoute
+  '/documents/signatures/$requestId/place': typeof AuthedDocumentsSignaturesRequestIdPlaceRoute
   '/hr/employees/$employeeId/edit': typeof AuthedHrEmployeesEmployeeIdEditRoute
   '/hr/work-reports/$employeeId/print': typeof AuthedHrWorkReportsEmployeeIdPrintRoute
   '/inventory/components/$productId/edit': typeof AuthedInventoryComponentsProductIdEditRoute
@@ -1518,7 +1519,6 @@ export interface FileRoutesByTo {
   '/sales/quotes/$quotationId/print': typeof AuthedSalesQuotesQuotationIdPrintRoute
   '/sales/returns/$salesReturnId/edit': typeof AuthedSalesReturnsSalesReturnIdEditRoute
   '/sales/returns/$salesReturnId/print': typeof AuthedSalesReturnsSalesReturnIdPrintRoute
-  '/documents/signatures/mine': typeof AuthedDocumentsSignaturesMineIndexRoute
   '/finance/expenses/$claimId': typeof AuthedFinanceExpensesClaimIdIndexRoute
   '/finance/investors/payables': typeof AuthedFinanceInvestorsPayablesIndexRoute
   '/finance/investors/profit-sharing': typeof AuthedFinanceInvestorsProfitSharingIndexRoute
@@ -1532,6 +1532,7 @@ export interface FileRoutesByTo {
   '/finance/tax/records': typeof AuthedFinanceTaxRecordsIndexRoute
   '/finance/tax/types': typeof AuthedFinanceTaxTypesIndexRoute
   '/finance/tax/withholding': typeof AuthedFinanceTaxWithholdingIndexRoute
+  '/hr/work-reports/$employeeId': typeof AuthedHrWorkReportsEmployeeIdIndexRoute
   '/inventory/components/$productId': typeof AuthedInventoryComponentsProductIdIndexRoute
   '/inventory/materials/$productId': typeof AuthedInventoryMaterialsProductIdIndexRoute
   '/inventory/stock/adjustments': typeof AuthedInventoryStockAdjustmentsIndexRoute
@@ -1543,7 +1544,6 @@ export interface FileRoutesByTo {
   '/sales/invoices/$invoiceId': typeof AuthedSalesInvoicesInvoiceIdIndexRoute
   '/sales/quotes/$quotationId': typeof AuthedSalesQuotesQuotationIdIndexRoute
   '/sales/returns/$salesReturnId': typeof AuthedSalesReturnsSalesReturnIdIndexRoute
-  '/documents/signatures/mine/$requestId/place': typeof AuthedDocumentsSignaturesMineRequestIdPlaceRoute
   '/projects/$projectId/bast/$bastId/print': typeof AuthedProjectsProjectIdBastBastIdPrintRoute
   '/finance/investors/profit-sharing/$periodId': typeof AuthedFinanceInvestorsProfitSharingPeriodIdIndexRoute
   '/finance/investors/profit-sharing/settings': typeof AuthedFinanceInvestorsProfitSharingSettingsIndexRoute
@@ -1591,9 +1591,8 @@ export interface FileRoutesById {
   '/_authed/crm/customers/$customerId': typeof AuthedCrmCustomersCustomerIdRoute
   '/_authed/crm/leads/$leadId': typeof AuthedCrmLeadsLeadIdRoute
   '/_authed/documents/files/$documentId': typeof AuthedDocumentsFilesDocumentIdRoute
-  '/_authed/documents/signatures/documents': typeof AuthedDocumentsSignaturesDocumentsRoute
-  '/_authed/documents/signatures/request': typeof AuthedDocumentsSignaturesRequestRoute
   '/_authed/hr/employees/$employeeId': typeof AuthedHrEmployeesEmployeeIdRoute
+  '/_authed/hr/freelance-pay/$employeeId': typeof AuthedHrFreelancePayEmployeeIdRoute
   '/_authed/integrations/whatsapp-ai/$conversationId': typeof AuthedIntegrationsWhatsappAiConversationIdRoute
   '/_authed/integrations/whatsapp-ai/faq': typeof AuthedIntegrationsWhatsappAiFaqRoute
   '/_authed/inventory/stock/adjust': typeof AuthedInventoryStockAdjustRoute
@@ -1619,6 +1618,7 @@ export interface FileRoutesById {
   '/_authed/crm/customers/': typeof AuthedCrmCustomersIndexRoute
   '/_authed/crm/leads/': typeof AuthedCrmLeadsIndexRoute
   '/_authed/documents/files/': typeof AuthedDocumentsFilesIndexRoute
+  '/_authed/documents/signatures/': typeof AuthedDocumentsSignaturesIndexRoute
   '/_authed/finance/accounts/': typeof AuthedFinanceAccountsIndexRoute
   '/_authed/finance/cash-bank/': typeof AuthedFinanceCashBankIndexRoute
   '/_authed/finance/closing/': typeof AuthedFinanceClosingIndexRoute
@@ -1678,6 +1678,7 @@ export interface FileRoutesById {
   '/_authed/subscription/activations/': typeof AuthedSubscriptionActivationsIndexRoute
   '/_authed/subscription/api-keys/': typeof AuthedSubscriptionApiKeysIndexRoute
   '/_authed/subscription/applications/': typeof AuthedSubscriptionApplicationsIndexRoute
+  '/_authed/documents/signatures/$requestId/place': typeof AuthedDocumentsSignaturesRequestIdPlaceRoute
   '/_authed/hr/employees/$employeeId_/edit': typeof AuthedHrEmployeesEmployeeIdEditRoute
   '/_authed/hr/work-reports/$employeeId/print': typeof AuthedHrWorkReportsEmployeeIdPrintRoute
   '/_authed/inventory/components/$productId/edit': typeof AuthedInventoryComponentsProductIdEditRoute
@@ -1697,7 +1698,6 @@ export interface FileRoutesById {
   '/_authed/sales/quotes/$quotationId/print': typeof AuthedSalesQuotesQuotationIdPrintRoute
   '/_authed/sales/returns/$salesReturnId/edit': typeof AuthedSalesReturnsSalesReturnIdEditRoute
   '/_authed/sales/returns/$salesReturnId/print': typeof AuthedSalesReturnsSalesReturnIdPrintRoute
-  '/_authed/documents/signatures/mine/': typeof AuthedDocumentsSignaturesMineIndexRoute
   '/_authed/finance/expenses/$claimId/': typeof AuthedFinanceExpensesClaimIdIndexRoute
   '/_authed/finance/investors/payables/': typeof AuthedFinanceInvestorsPayablesIndexRoute
   '/_authed/finance/investors/profit-sharing/': typeof AuthedFinanceInvestorsProfitSharingIndexRoute
@@ -1711,6 +1711,7 @@ export interface FileRoutesById {
   '/_authed/finance/tax/records/': typeof AuthedFinanceTaxRecordsIndexRoute
   '/_authed/finance/tax/types/': typeof AuthedFinanceTaxTypesIndexRoute
   '/_authed/finance/tax/withholding/': typeof AuthedFinanceTaxWithholdingIndexRoute
+  '/_authed/hr/work-reports/$employeeId/': typeof AuthedHrWorkReportsEmployeeIdIndexRoute
   '/_authed/inventory/components/$productId/': typeof AuthedInventoryComponentsProductIdIndexRoute
   '/_authed/inventory/materials/$productId/': typeof AuthedInventoryMaterialsProductIdIndexRoute
   '/_authed/inventory/stock/adjustments/': typeof AuthedInventoryStockAdjustmentsIndexRoute
@@ -1722,7 +1723,6 @@ export interface FileRoutesById {
   '/_authed/sales/invoices/$invoiceId/': typeof AuthedSalesInvoicesInvoiceIdIndexRoute
   '/_authed/sales/quotes/$quotationId/': typeof AuthedSalesQuotesQuotationIdIndexRoute
   '/_authed/sales/returns/$salesReturnId/': typeof AuthedSalesReturnsSalesReturnIdIndexRoute
-  '/_authed/documents/signatures/mine/$requestId/place': typeof AuthedDocumentsSignaturesMineRequestIdPlaceRoute
   '/_authed/projects/$projectId/bast/$bastId/print': typeof AuthedProjectsProjectIdBastBastIdPrintRoute
   '/_authed/finance/investors/profit-sharing/$periodId/': typeof AuthedFinanceInvestorsProfitSharingPeriodIdIndexRoute
   '/_authed/finance/investors/profit-sharing/settings/': typeof AuthedFinanceInvestorsProfitSharingSettingsIndexRoute
@@ -1770,9 +1770,8 @@ export interface FileRouteTypes {
     | '/crm/customers/$customerId'
     | '/crm/leads/$leadId'
     | '/documents/files/$documentId'
-    | '/documents/signatures/documents'
-    | '/documents/signatures/request'
     | '/hr/employees/$employeeId'
+    | '/hr/freelance-pay/$employeeId'
     | '/integrations/whatsapp-ai/$conversationId'
     | '/integrations/whatsapp-ai/faq'
     | '/inventory/stock/adjust'
@@ -1798,6 +1797,7 @@ export interface FileRouteTypes {
     | '/crm/customers/'
     | '/crm/leads/'
     | '/documents/files/'
+    | '/documents/signatures/'
     | '/finance/accounts/'
     | '/finance/cash-bank/'
     | '/finance/closing/'
@@ -1857,6 +1857,7 @@ export interface FileRouteTypes {
     | '/subscription/activations/'
     | '/subscription/api-keys/'
     | '/subscription/applications/'
+    | '/documents/signatures/$requestId/place'
     | '/hr/employees/$employeeId/edit'
     | '/hr/work-reports/$employeeId/print'
     | '/inventory/components/$productId/edit'
@@ -1876,7 +1877,6 @@ export interface FileRouteTypes {
     | '/sales/quotes/$quotationId/print'
     | '/sales/returns/$salesReturnId/edit'
     | '/sales/returns/$salesReturnId/print'
-    | '/documents/signatures/mine/'
     | '/finance/expenses/$claimId/'
     | '/finance/investors/payables/'
     | '/finance/investors/profit-sharing/'
@@ -1890,6 +1890,7 @@ export interface FileRouteTypes {
     | '/finance/tax/records/'
     | '/finance/tax/types/'
     | '/finance/tax/withholding/'
+    | '/hr/work-reports/$employeeId/'
     | '/inventory/components/$productId/'
     | '/inventory/materials/$productId/'
     | '/inventory/stock/adjustments/'
@@ -1901,7 +1902,6 @@ export interface FileRouteTypes {
     | '/sales/invoices/$invoiceId/'
     | '/sales/quotes/$quotationId/'
     | '/sales/returns/$salesReturnId/'
-    | '/documents/signatures/mine/$requestId/place'
     | '/projects/$projectId/bast/$bastId/print'
     | '/finance/investors/profit-sharing/$periodId/'
     | '/finance/investors/profit-sharing/settings/'
@@ -1947,9 +1947,8 @@ export interface FileRouteTypes {
     | '/crm/customers/$customerId'
     | '/crm/leads/$leadId'
     | '/documents/files/$documentId'
-    | '/documents/signatures/documents'
-    | '/documents/signatures/request'
     | '/hr/employees/$employeeId'
+    | '/hr/freelance-pay/$employeeId'
     | '/integrations/whatsapp-ai/$conversationId'
     | '/integrations/whatsapp-ai/faq'
     | '/inventory/stock/adjust'
@@ -1975,6 +1974,7 @@ export interface FileRouteTypes {
     | '/crm/customers'
     | '/crm/leads'
     | '/documents/files'
+    | '/documents/signatures'
     | '/finance/accounts'
     | '/finance/cash-bank'
     | '/finance/closing'
@@ -2034,6 +2034,7 @@ export interface FileRouteTypes {
     | '/subscription/activations'
     | '/subscription/api-keys'
     | '/subscription/applications'
+    | '/documents/signatures/$requestId/place'
     | '/hr/employees/$employeeId/edit'
     | '/hr/work-reports/$employeeId/print'
     | '/inventory/components/$productId/edit'
@@ -2053,7 +2054,6 @@ export interface FileRouteTypes {
     | '/sales/quotes/$quotationId/print'
     | '/sales/returns/$salesReturnId/edit'
     | '/sales/returns/$salesReturnId/print'
-    | '/documents/signatures/mine'
     | '/finance/expenses/$claimId'
     | '/finance/investors/payables'
     | '/finance/investors/profit-sharing'
@@ -2067,6 +2067,7 @@ export interface FileRouteTypes {
     | '/finance/tax/records'
     | '/finance/tax/types'
     | '/finance/tax/withholding'
+    | '/hr/work-reports/$employeeId'
     | '/inventory/components/$productId'
     | '/inventory/materials/$productId'
     | '/inventory/stock/adjustments'
@@ -2078,7 +2079,6 @@ export interface FileRouteTypes {
     | '/sales/invoices/$invoiceId'
     | '/sales/quotes/$quotationId'
     | '/sales/returns/$salesReturnId'
-    | '/documents/signatures/mine/$requestId/place'
     | '/projects/$projectId/bast/$bastId/print'
     | '/finance/investors/profit-sharing/$periodId'
     | '/finance/investors/profit-sharing/settings'
@@ -2125,9 +2125,8 @@ export interface FileRouteTypes {
     | '/_authed/crm/customers/$customerId'
     | '/_authed/crm/leads/$leadId'
     | '/_authed/documents/files/$documentId'
-    | '/_authed/documents/signatures/documents'
-    | '/_authed/documents/signatures/request'
     | '/_authed/hr/employees/$employeeId'
+    | '/_authed/hr/freelance-pay/$employeeId'
     | '/_authed/integrations/whatsapp-ai/$conversationId'
     | '/_authed/integrations/whatsapp-ai/faq'
     | '/_authed/inventory/stock/adjust'
@@ -2153,6 +2152,7 @@ export interface FileRouteTypes {
     | '/_authed/crm/customers/'
     | '/_authed/crm/leads/'
     | '/_authed/documents/files/'
+    | '/_authed/documents/signatures/'
     | '/_authed/finance/accounts/'
     | '/_authed/finance/cash-bank/'
     | '/_authed/finance/closing/'
@@ -2212,6 +2212,7 @@ export interface FileRouteTypes {
     | '/_authed/subscription/activations/'
     | '/_authed/subscription/api-keys/'
     | '/_authed/subscription/applications/'
+    | '/_authed/documents/signatures/$requestId/place'
     | '/_authed/hr/employees/$employeeId_/edit'
     | '/_authed/hr/work-reports/$employeeId/print'
     | '/_authed/inventory/components/$productId/edit'
@@ -2231,7 +2232,6 @@ export interface FileRouteTypes {
     | '/_authed/sales/quotes/$quotationId/print'
     | '/_authed/sales/returns/$salesReturnId/edit'
     | '/_authed/sales/returns/$salesReturnId/print'
-    | '/_authed/documents/signatures/mine/'
     | '/_authed/finance/expenses/$claimId/'
     | '/_authed/finance/investors/payables/'
     | '/_authed/finance/investors/profit-sharing/'
@@ -2245,6 +2245,7 @@ export interface FileRouteTypes {
     | '/_authed/finance/tax/records/'
     | '/_authed/finance/tax/types/'
     | '/_authed/finance/tax/withholding/'
+    | '/_authed/hr/work-reports/$employeeId/'
     | '/_authed/inventory/components/$productId/'
     | '/_authed/inventory/materials/$productId/'
     | '/_authed/inventory/stock/adjustments/'
@@ -2256,7 +2257,6 @@ export interface FileRouteTypes {
     | '/_authed/sales/invoices/$invoiceId/'
     | '/_authed/sales/quotes/$quotationId/'
     | '/_authed/sales/returns/$salesReturnId/'
-    | '/_authed/documents/signatures/mine/$requestId/place'
     | '/_authed/projects/$projectId/bast/$bastId/print'
     | '/_authed/finance/investors/profit-sharing/$periodId/'
     | '/_authed/finance/investors/profit-sharing/settings/'
@@ -2631,18 +2631,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedDocumentsFilesDocumentIdRouteImport
       parentRoute: typeof AuthedRoute
     }
-    '/_authed/documents/signatures/documents': {
-      id: '/_authed/documents/signatures/documents'
-      path: '/documents/signatures/documents'
-      fullPath: '/documents/signatures/documents'
-      preLoaderRoute: typeof AuthedDocumentsSignaturesDocumentsRouteImport
-      parentRoute: typeof AuthedRoute
-    }
-    '/_authed/documents/signatures/request': {
-      id: '/_authed/documents/signatures/request'
-      path: '/documents/signatures/request'
-      fullPath: '/documents/signatures/request'
-      preLoaderRoute: typeof AuthedDocumentsSignaturesRequestRouteImport
+    '/_authed/documents/signatures/': {
+      id: '/_authed/documents/signatures/'
+      path: '/documents/signatures'
+      fullPath: '/documents/signatures/'
+      preLoaderRoute: typeof AuthedDocumentsSignaturesIndexRouteImport
       parentRoute: typeof AuthedRoute
     }
     '/_authed/finance/accounts/': {
@@ -2783,6 +2776,13 @@ declare module '@tanstack/react-router' {
       path: '/hr/freelance-pay'
       fullPath: '/hr/freelance-pay/'
       preLoaderRoute: typeof AuthedHrFreelancePayIndexRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/hr/freelance-pay/$employeeId': {
+      id: '/_authed/hr/freelance-pay/$employeeId'
+      path: '/hr/freelance-pay/$employeeId'
+      fullPath: '/hr/freelance-pay/$employeeId'
+      preLoaderRoute: typeof AuthedHrFreelancePayEmployeeIdRouteImport
       parentRoute: typeof AuthedRoute
     }
     '/_authed/hr/leave/': {
@@ -3156,11 +3156,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedWarehousesWarehouseIdEditRouteImport
       parentRoute: typeof AuthedWarehousesWarehouseIdRoute
     }
-    '/_authed/documents/signatures/mine/': {
-      id: '/_authed/documents/signatures/mine/'
-      path: '/documents/signatures/mine'
-      fullPath: '/documents/signatures/mine/'
-      preLoaderRoute: typeof AuthedDocumentsSignaturesMineIndexRouteImport
+    '/_authed/documents/signatures/$requestId/place': {
+      id: '/_authed/documents/signatures/$requestId/place'
+      path: '/documents/signatures/$requestId/place'
+      fullPath: '/documents/signatures/$requestId/place'
+      preLoaderRoute: typeof AuthedDocumentsSignaturesRequestIdPlaceRouteImport
       parentRoute: typeof AuthedRoute
     }
     '/_authed/finance/expenses/$claimId/': {
@@ -3259,6 +3259,13 @@ declare module '@tanstack/react-router' {
       path: '/hr/employees/$employeeId/edit'
       fullPath: '/hr/employees/$employeeId/edit'
       preLoaderRoute: typeof AuthedHrEmployeesEmployeeIdEditRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/hr/work-reports/$employeeId/': {
+      id: '/_authed/hr/work-reports/$employeeId/'
+      path: '/hr/work-reports/$employeeId'
+      fullPath: '/hr/work-reports/$employeeId/'
+      preLoaderRoute: typeof AuthedHrWorkReportsEmployeeIdIndexRouteImport
       parentRoute: typeof AuthedRoute
     }
     '/_authed/hr/work-reports/$employeeId/print': {
@@ -3464,13 +3471,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedSalesReturnsSalesReturnIdPrintRouteImport
       parentRoute: typeof AuthedRoute
     }
-    '/_authed/documents/signatures/mine/$requestId/place': {
-      id: '/_authed/documents/signatures/mine/$requestId/place'
-      path: '/documents/signatures/mine/$requestId/place'
-      fullPath: '/documents/signatures/mine/$requestId/place'
-      preLoaderRoute: typeof AuthedDocumentsSignaturesMineRequestIdPlaceRouteImport
-      parentRoute: typeof AuthedRoute
-    }
     '/_authed/finance/investors/profit-sharing/$periodId/': {
       id: '/_authed/finance/investors/profit-sharing/$periodId/'
       path: '/finance/investors/profit-sharing/$periodId'
@@ -3574,9 +3574,8 @@ interface AuthedRouteChildren {
   AuthedCrmCustomersCustomerIdRoute: typeof AuthedCrmCustomersCustomerIdRoute
   AuthedCrmLeadsLeadIdRoute: typeof AuthedCrmLeadsLeadIdRoute
   AuthedDocumentsFilesDocumentIdRoute: typeof AuthedDocumentsFilesDocumentIdRoute
-  AuthedDocumentsSignaturesDocumentsRoute: typeof AuthedDocumentsSignaturesDocumentsRoute
-  AuthedDocumentsSignaturesRequestRoute: typeof AuthedDocumentsSignaturesRequestRoute
   AuthedHrEmployeesEmployeeIdRoute: typeof AuthedHrEmployeesEmployeeIdRoute
+  AuthedHrFreelancePayEmployeeIdRoute: typeof AuthedHrFreelancePayEmployeeIdRoute
   AuthedIntegrationsWhatsappAiConversationIdRoute: typeof AuthedIntegrationsWhatsappAiConversationIdRoute
   AuthedIntegrationsWhatsappAiFaqRoute: typeof AuthedIntegrationsWhatsappAiFaqRoute
   AuthedInventoryStockAdjustRoute: typeof AuthedInventoryStockAdjustRoute
@@ -3598,6 +3597,7 @@ interface AuthedRouteChildren {
   AuthedCrmCustomersIndexRoute: typeof AuthedCrmCustomersIndexRoute
   AuthedCrmLeadsIndexRoute: typeof AuthedCrmLeadsIndexRoute
   AuthedDocumentsFilesIndexRoute: typeof AuthedDocumentsFilesIndexRoute
+  AuthedDocumentsSignaturesIndexRoute: typeof AuthedDocumentsSignaturesIndexRoute
   AuthedFinanceAccountsIndexRoute: typeof AuthedFinanceAccountsIndexRoute
   AuthedFinanceCashBankIndexRoute: typeof AuthedFinanceCashBankIndexRoute
   AuthedFinanceClosingIndexRoute: typeof AuthedFinanceClosingIndexRoute
@@ -3657,6 +3657,7 @@ interface AuthedRouteChildren {
   AuthedSubscriptionActivationsIndexRoute: typeof AuthedSubscriptionActivationsIndexRoute
   AuthedSubscriptionApiKeysIndexRoute: typeof AuthedSubscriptionApiKeysIndexRoute
   AuthedSubscriptionApplicationsIndexRoute: typeof AuthedSubscriptionApplicationsIndexRoute
+  AuthedDocumentsSignaturesRequestIdPlaceRoute: typeof AuthedDocumentsSignaturesRequestIdPlaceRoute
   AuthedHrEmployeesEmployeeIdEditRoute: typeof AuthedHrEmployeesEmployeeIdEditRoute
   AuthedHrWorkReportsEmployeeIdPrintRoute: typeof AuthedHrWorkReportsEmployeeIdPrintRoute
   AuthedInventoryComponentsProductIdEditRoute: typeof AuthedInventoryComponentsProductIdEditRoute
@@ -3676,7 +3677,6 @@ interface AuthedRouteChildren {
   AuthedSalesQuotesQuotationIdPrintRoute: typeof AuthedSalesQuotesQuotationIdPrintRoute
   AuthedSalesReturnsSalesReturnIdEditRoute: typeof AuthedSalesReturnsSalesReturnIdEditRoute
   AuthedSalesReturnsSalesReturnIdPrintRoute: typeof AuthedSalesReturnsSalesReturnIdPrintRoute
-  AuthedDocumentsSignaturesMineIndexRoute: typeof AuthedDocumentsSignaturesMineIndexRoute
   AuthedFinanceExpensesClaimIdIndexRoute: typeof AuthedFinanceExpensesClaimIdIndexRoute
   AuthedFinanceInvestorsPayablesIndexRoute: typeof AuthedFinanceInvestorsPayablesIndexRoute
   AuthedFinanceInvestorsProfitSharingIndexRoute: typeof AuthedFinanceInvestorsProfitSharingIndexRoute
@@ -3690,6 +3690,7 @@ interface AuthedRouteChildren {
   AuthedFinanceTaxRecordsIndexRoute: typeof AuthedFinanceTaxRecordsIndexRoute
   AuthedFinanceTaxTypesIndexRoute: typeof AuthedFinanceTaxTypesIndexRoute
   AuthedFinanceTaxWithholdingIndexRoute: typeof AuthedFinanceTaxWithholdingIndexRoute
+  AuthedHrWorkReportsEmployeeIdIndexRoute: typeof AuthedHrWorkReportsEmployeeIdIndexRoute
   AuthedInventoryComponentsProductIdIndexRoute: typeof AuthedInventoryComponentsProductIdIndexRoute
   AuthedInventoryMaterialsProductIdIndexRoute: typeof AuthedInventoryMaterialsProductIdIndexRoute
   AuthedInventoryStockAdjustmentsIndexRoute: typeof AuthedInventoryStockAdjustmentsIndexRoute
@@ -3701,7 +3702,6 @@ interface AuthedRouteChildren {
   AuthedSalesInvoicesInvoiceIdIndexRoute: typeof AuthedSalesInvoicesInvoiceIdIndexRoute
   AuthedSalesQuotesQuotationIdIndexRoute: typeof AuthedSalesQuotesQuotationIdIndexRoute
   AuthedSalesReturnsSalesReturnIdIndexRoute: typeof AuthedSalesReturnsSalesReturnIdIndexRoute
-  AuthedDocumentsSignaturesMineRequestIdPlaceRoute: typeof AuthedDocumentsSignaturesMineRequestIdPlaceRoute
   AuthedProjectsProjectIdBastBastIdPrintRoute: typeof AuthedProjectsProjectIdBastBastIdPrintRoute
   AuthedFinanceInvestorsProfitSharingPeriodIdIndexRoute: typeof AuthedFinanceInvestorsProfitSharingPeriodIdIndexRoute
   AuthedFinanceInvestorsProfitSharingSettingsIndexRoute: typeof AuthedFinanceInvestorsProfitSharingSettingsIndexRoute
@@ -3740,10 +3740,8 @@ const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedCrmCustomersCustomerIdRoute: AuthedCrmCustomersCustomerIdRoute,
   AuthedCrmLeadsLeadIdRoute: AuthedCrmLeadsLeadIdRoute,
   AuthedDocumentsFilesDocumentIdRoute: AuthedDocumentsFilesDocumentIdRoute,
-  AuthedDocumentsSignaturesDocumentsRoute:
-    AuthedDocumentsSignaturesDocumentsRoute,
-  AuthedDocumentsSignaturesRequestRoute: AuthedDocumentsSignaturesRequestRoute,
   AuthedHrEmployeesEmployeeIdRoute: AuthedHrEmployeesEmployeeIdRoute,
+  AuthedHrFreelancePayEmployeeIdRoute: AuthedHrFreelancePayEmployeeIdRoute,
   AuthedIntegrationsWhatsappAiConversationIdRoute:
     AuthedIntegrationsWhatsappAiConversationIdRoute,
   AuthedIntegrationsWhatsappAiFaqRoute: AuthedIntegrationsWhatsappAiFaqRoute,
@@ -3768,6 +3766,7 @@ const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedCrmCustomersIndexRoute: AuthedCrmCustomersIndexRoute,
   AuthedCrmLeadsIndexRoute: AuthedCrmLeadsIndexRoute,
   AuthedDocumentsFilesIndexRoute: AuthedDocumentsFilesIndexRoute,
+  AuthedDocumentsSignaturesIndexRoute: AuthedDocumentsSignaturesIndexRoute,
   AuthedFinanceAccountsIndexRoute: AuthedFinanceAccountsIndexRoute,
   AuthedFinanceCashBankIndexRoute: AuthedFinanceCashBankIndexRoute,
   AuthedFinanceClosingIndexRoute: AuthedFinanceClosingIndexRoute,
@@ -3839,6 +3838,8 @@ const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedSubscriptionApiKeysIndexRoute: AuthedSubscriptionApiKeysIndexRoute,
   AuthedSubscriptionApplicationsIndexRoute:
     AuthedSubscriptionApplicationsIndexRoute,
+  AuthedDocumentsSignaturesRequestIdPlaceRoute:
+    AuthedDocumentsSignaturesRequestIdPlaceRoute,
   AuthedHrEmployeesEmployeeIdEditRoute: AuthedHrEmployeesEmployeeIdEditRoute,
   AuthedHrWorkReportsEmployeeIdPrintRoute:
     AuthedHrWorkReportsEmployeeIdPrintRoute,
@@ -3874,8 +3875,6 @@ const AuthedRouteChildren: AuthedRouteChildren = {
     AuthedSalesReturnsSalesReturnIdEditRoute,
   AuthedSalesReturnsSalesReturnIdPrintRoute:
     AuthedSalesReturnsSalesReturnIdPrintRoute,
-  AuthedDocumentsSignaturesMineIndexRoute:
-    AuthedDocumentsSignaturesMineIndexRoute,
   AuthedFinanceExpensesClaimIdIndexRoute:
     AuthedFinanceExpensesClaimIdIndexRoute,
   AuthedFinanceInvestorsPayablesIndexRoute:
@@ -3896,6 +3895,8 @@ const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedFinanceTaxRecordsIndexRoute: AuthedFinanceTaxRecordsIndexRoute,
   AuthedFinanceTaxTypesIndexRoute: AuthedFinanceTaxTypesIndexRoute,
   AuthedFinanceTaxWithholdingIndexRoute: AuthedFinanceTaxWithholdingIndexRoute,
+  AuthedHrWorkReportsEmployeeIdIndexRoute:
+    AuthedHrWorkReportsEmployeeIdIndexRoute,
   AuthedInventoryComponentsProductIdIndexRoute:
     AuthedInventoryComponentsProductIdIndexRoute,
   AuthedInventoryMaterialsProductIdIndexRoute:
@@ -3918,8 +3919,6 @@ const AuthedRouteChildren: AuthedRouteChildren = {
     AuthedSalesQuotesQuotationIdIndexRoute,
   AuthedSalesReturnsSalesReturnIdIndexRoute:
     AuthedSalesReturnsSalesReturnIdIndexRoute,
-  AuthedDocumentsSignaturesMineRequestIdPlaceRoute:
-    AuthedDocumentsSignaturesMineRequestIdPlaceRoute,
   AuthedProjectsProjectIdBastBastIdPrintRoute:
     AuthedProjectsProjectIdBastBastIdPrintRoute,
   AuthedFinanceInvestorsProfitSharingPeriodIdIndexRoute:

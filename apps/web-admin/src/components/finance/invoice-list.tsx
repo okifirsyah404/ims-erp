@@ -110,7 +110,24 @@ export function InvoiceList({
 				header: t('finance:invoice.customer'),
 				cell: ({ row }) => row.original.customerSnapshot?.name ?? '-',
 			},
-			{ accessorKey: 'description', header: t('finance:invoice.description') },
+			{
+				// U-10 D8: the billing term is often empty; fall back to the term
+				// kind or the title so the column never reads blank.
+				id: 'description',
+				header: t('finance:invoice.description'),
+				meta: { cellClassName: 'max-w-64 whitespace-normal' },
+				cell: ({ row }) =>
+					row.original.description ||
+					(row.original.termKind ? t(`finance:termKind.${row.original.termKind}`) : null) ||
+					row.original.title ||
+					'—',
+			},
+			{
+				id: 'issueDate',
+				header: t('finance:invoice.issueDate'),
+				meta: { cellClassName: 'text-muted-foreground' },
+				cell: ({ row }) => formatBusinessDate(row.original.issueDate, i18n.language),
+			},
 			{
 				id: 'dueDate',
 				header: sortHeader(t('finance:invoice.dueDate'), 'dueDate'),

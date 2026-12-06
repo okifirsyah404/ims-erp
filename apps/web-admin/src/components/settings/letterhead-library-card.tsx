@@ -8,11 +8,15 @@ import { Button } from '@ims-erp/ui/components/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@ims-erp/ui/components/card';
 import { Checkbox } from '@ims-erp/ui/components/checkbox';
 import { Dialog, DialogFooter, DialogHeader, DialogTitle } from '@ims-erp/ui/components/dialog';
-import { Field, FieldDescription } from '@ims-erp/ui/components/field';
+import { Field, FieldDescription, FieldError } from '@ims-erp/ui/components/field';
 import { Input } from '@ims-erp/ui/components/input';
 import { useConfirm } from '@/components/confirm-dialog';
 import { EmptyState, ErrorState } from '@/components/empty-state';
-import { FieldLabel } from '@/components/form/field-label';
+import { FieldLabel, RequiredLegend } from '@/components/form/field-label';
+import { FormErrorSummary } from '@/components/form/form-error-summary';
+import { FormField } from '@/components/form/form-field';
+import { acceptOrFocus, causeMessage, summaryItems, type TFormErrors } from '@/components/procurement/form-utils';
+import { focusControl } from '@/lib/form-validation';
 import { ScrollDialogContent } from '@/components/scroll-dialog-content';
 import { toast } from '@/components/toast';
 import { rejectImageFile } from '@/lib/image-file';
@@ -101,20 +105,28 @@ export function LetterheadLibraryCard({ canEdit }: { canEdit: boolean }) {
 	);
 }
 
-/** Validates a picked image and turns it into the WebP part; toasts and returns `null` when refused. */
-async function toPart(file: File | null | undefined, t: (key: 'common:image.wrongType' | 'common:image.sourceTooLarge' | 'common:image.tooLarge') => string) {
+/**
+ * Validates a picked image and turns it into the WebP part; returns `null`
+ * when refused after handing the reason to `report` (a toast by default; the
+ * create form shows it under the field, U-7g).
+ */
+async function toPart(
+	file: File | null | undefined,
+	t: (key: 'common:image.wrongType' | 'common:image.sourceTooLarge' | 'common:image.tooLarge') => string,
+	report: (message: string) => void = (message) => toast.error(message),
+) {
 	const rejected = rejectImageFile(file);
 	if (rejected === 'type') {
-		toast.error(t('common:image.wrongType'));
+		report(t('common:image.wrongType'));
 		return null;
 	}
 	if (rejected === 'size' || !file) {
-		toast.error(t('common:image.sourceTooLarge'));
+		report(t('common:image.sourceTooLarge'));
 		return null;
 	}
 	const part = await letterheadImagePart(file);
 	if (part.size > LETTERHEAD_IMAGE_MAX_BYTES) {
-		toast.error(t('common:image.tooLarge'));
+		report(t('common:image.tooLarge'));
 		return null;
 	}
 	return part;
@@ -227,34 +239,54 @@ function LetterheadRow({
 	);
 }
 
+/**
+ * Image picker of the create dialog (U-7g, F105): the app's button and the
+ * picked file name instead of the browser's file input, `*` or "(Optional)"
+ * on the label, and the error under the field.
+ */
 function ImagePicker({
 	id,
 	label,
 	hint,
 	file,
 	onPick,
+	required = false,
+	error,
 }: {
 	id: string;
 	label: string;
 	hint: string;
 	file: File | null;
 	onPick: (file: File | null) => void;
+	required?: boolean;
+	error?: string;
 }) {
 	const { t } = useTranslation(['settings']);
+	const input = useRef<HTMLInputElement>(null);
 	const preview = file ? URL.createObjectURL(file) : null;
 	return (
-		<Field>
-			<FieldLabel htmlFor={id}>{label}</FieldLabel>
+		<Field data-invalid={error ? true : undefined}>
+			<FieldLabel htmlFor={id} required={required} optional={!required}>
+				{label}
+			</FieldLabel>
 			{preview && <img src={preview} alt='' className='h-auto w-full rounded border bg-white' onLoad={() => URL.revokeObjectURL(preview)} />}
+			<div className='flex flex-wrap items-center gap-2'>
+				<Button id={id} type='button' variant='outline' size='sm' aria-invalid={error ? true : undefined} onClick={() => input.current?.click()}>
+					{file ? t('settings:document.letterheads.changeImage') : t('settings:document.letterheads.pickImage')}
+				</Button>
+				<span className='text-sm text-muted-foreground'>{file ? file.name : t('settings:document.letterheads.noImage')}</span>
+			</div>
 			<input
-				id={id}
+				ref={input}
 				type='file'
 				accept='image/*'
-				className='text-sm'
-				aria-label={t('settings:document.letterheads.pickImage')}
+				className='hidden'
+				tabIndex={-1}
+				aria-hidden
 				onChange={(event) => onPick(event.target.files?.[0] ?? null)}
 			/>
 			<FieldDescription>{hint}</FieldDescription>
+			{error && <FieldError>{error}</FieldError>}
 		</Field>
 	);
 }
@@ -267,23 +299,34 @@ function CreateLetterheadDialog({ onClose, onCreated }: { onClose: () => void; o
 	const [footer, setFooter] = useState<File | null>(null);
 	const [isDefault, setIsDefault] = useState(false);
 	const [saving, setSaving] = useState(false);
+	const [errors, setErrors] = useState<TFormErrors>({});
+	const [formMessage, setFormMessage] = useState<string | null>(null);
+	const nameId = `${idPrefix}-name`;
+	const headerId = `${idPrefix}-header`;
+	const footerId = `${idPrefix}-footer`;
 
 	async function save() {
-		if (!header) {
-			toast.error(t('settings:document.letterheads.headerRequired'));
-			return;
-		}
+		setFormMessage(null);
+		const found: TFormErrors = {
+			[nameId]: name.trim() ? undefined : t('common:formError.required', { label: t('settings:document.letterheads.name') }),
+			[headerId]: header ? undefined : t('settings:document.letterheads.headerRequired'),
+		};
+		if (!acceptOrFocus(found, setErrors)) return;
 		setSaving(true);
 		try {
-			const headerPart = await toPart(header, t);
-			const footerPart = footer ? await toPart(footer, t) : null;
-			if (!headerPart || (footer && !footerPart)) return;
+			const imageErrors: TFormErrors = {};
+			const headerPart = await toPart(header, t, (message) => (imageErrors[headerId] = message));
+			const footerPart = footer ? await toPart(footer, t, (message) => (imageErrors[footerId] = message)) : null;
+			if (!headerPart || (footer && !footerPart)) {
+				acceptOrFocus(imageErrors, setErrors);
+				return;
+			}
 			await createLetterhead({ name: name.trim(), isDefault, header: headerPart, footer: footerPart });
 			toast.success(t('settings:document.letterheads.saved'));
 			await onCreated();
 			onClose();
 		} catch (error) {
-			toast.error(error instanceof Error ? error.message : t('common:error.failed'));
+			setFormMessage(causeMessage(error, t('common:error.failed')));
 		} finally {
 			setSaving(false);
 		}
@@ -293,6 +336,7 @@ function CreateLetterheadDialog({ onClose, onCreated }: { onClose: () => void; o
 		<Dialog open onOpenChange={(open) => !open && onClose()}>
 			<ScrollDialogContent className='sm:max-w-2xl'>
 				<form
+					noValidate
 					className='flex flex-col gap-4'
 					onSubmit={(event) => {
 						event.preventDefault();
@@ -302,23 +346,27 @@ function CreateLetterheadDialog({ onClose, onCreated }: { onClose: () => void; o
 					<DialogHeader>
 						<DialogTitle>{t('settings:document.letterheads.add')}</DialogTitle>
 					</DialogHeader>
-					<Field>
-						<FieldLabel htmlFor={`${idPrefix}-name`}>{t('settings:document.letterheads.name')}</FieldLabel>
-						<Input id={`${idPrefix}-name`} required maxLength={100} value={name} onChange={(event) => setName(event.target.value)} />
-					</Field>
+					<RequiredLegend />
+					<FormErrorSummary items={summaryItems(errors)} formMessage={formMessage} />
+					<FormField id={nameId} label={t('settings:document.letterheads.name')} required error={errors[nameId]}>
+						<Input id={nameId} maxLength={100} aria-invalid={Boolean(errors[nameId])} value={name} onChange={(event) => setName(event.target.value)} />
+					</FormField>
 					<ImagePicker
-						id={`${idPrefix}-header`}
+						id={headerId}
 						label={t('settings:document.letterheads.header')}
 						hint={t('settings:document.letterheads.headerHint')}
 						file={header}
 						onPick={setHeader}
+						required
+						error={errors[headerId]}
 					/>
 					<ImagePicker
-						id={`${idPrefix}-footer`}
+						id={footerId}
 						label={t('settings:document.letterheads.footer')}
 						hint={t('settings:document.letterheads.footerHint')}
 						file={footer}
 						onPick={setFooter}
+						error={errors[footerId]}
 					/>
 					<label className='flex items-center gap-2 text-sm'>
 						<Checkbox checked={isDefault} onCheckedChange={(checked) => setIsDefault(checked === true)} />
@@ -328,8 +376,8 @@ function CreateLetterheadDialog({ onClose, onCreated }: { onClose: () => void; o
 						<Button type='button' variant='outline' onClick={onClose}>
 							{t('common:action.cancel')}
 						</Button>
-						<Button type='submit' disabled={saving || !name.trim() || !header}>
-							{t('common:action.save')}
+						<Button type='submit' disabled={saving}>
+							{saving ? t('common:action.saving') : t('common:action.save')}
 						</Button>
 					</DialogFooter>
 				</form>
@@ -341,30 +389,41 @@ function CreateLetterheadDialog({ onClose, onCreated }: { onClose: () => void; o
 function RenameDialog({ letterhead, onClose, onSave }: { letterhead: TLetterhead; onClose: () => void; onSave: (name: string) => void }) {
 	const { t } = useTranslation(['settings', 'common']);
 	const [name, setName] = useState(letterhead.name);
+	const [nameError, setNameError] = useState<string | null>(null);
 	return (
 		<Dialog open onOpenChange={(open) => !open && onClose()}>
 			<ScrollDialogContent className='sm:max-w-md'>
 				<form
+					noValidate
 					className='flex flex-col gap-4'
 					onSubmit={(event) => {
 						event.preventDefault();
+						if (!name.trim()) {
+							setNameError(t('common:formError.required', { label: t('settings:document.letterheads.name') }));
+							focusControl('letterhead-rename');
+							return;
+						}
 						onSave(name.trim());
 					}}
 				>
 					<DialogHeader>
 						<DialogTitle>{t('settings:document.letterheads.rename')}</DialogTitle>
 					</DialogHeader>
-					<Field>
-						<FieldLabel htmlFor='letterhead-rename'>{t('settings:document.letterheads.name')}</FieldLabel>
-						<Input id='letterhead-rename' required maxLength={100} value={name} onChange={(event) => setName(event.target.value)} />
-					</Field>
+					<RequiredLegend />
+					<FormField id='letterhead-rename' label={t('settings:document.letterheads.name')} required error={nameError}>
+						<Input
+							id='letterhead-rename'
+							maxLength={100}
+							aria-invalid={Boolean(nameError)}
+							value={name}
+							onChange={(event) => setName(event.target.value)}
+						/>
+					</FormField>
 					<DialogFooter className='pb-4'>
 						<Button type='button' variant='outline' onClick={onClose}>
 							{t('common:action.cancel')}
 						</Button>
-						<Button type='submit' disabled={!name.trim()}>
-							{t('common:action.save')}
-						</Button>
+						<Button type='submit'>{t('common:action.save')}</Button>
 					</DialogFooter>
 				</form>
 			</ScrollDialogContent>

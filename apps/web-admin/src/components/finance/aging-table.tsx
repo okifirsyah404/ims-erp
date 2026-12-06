@@ -44,7 +44,7 @@ export function AgingTable({
 	renderParty,
 }: {
 	/** Renders a party id as a readable label (e.g. supplier `code — name`); the raw id otherwise. */
-	renderParty?: (id: string) => ReactNode;
+	renderParty?: (id: string, row: TAgingResponse['rows'][number]) => ReactNode;
 	title: string;
 	description: string;
 	partyLabel: string;
@@ -123,7 +123,7 @@ export function AgingTable({
 								<TableRow key={row[partyKey] ?? `row-${index}`}>
 									<TableCell>
 										{row[partyKey]
-											? (renderParty?.(row[partyKey]) ?? row[partyKey])
+											? (renderParty?.(row[partyKey], row) ?? row[partyKey])
 											: t('finance:aging.unassigned')}
 									</TableCell>
 									{AGING_BUCKETS.map((bucket) => (

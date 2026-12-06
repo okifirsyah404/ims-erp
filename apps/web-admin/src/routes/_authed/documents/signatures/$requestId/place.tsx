@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
-import { FileSignature, Loader2 } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import * as pdfjsLib from 'pdfjs-dist';
@@ -37,12 +37,12 @@ import { usePermission } from '@/lib/use-permission';
 /** Fixed render scale: the placement is stored in PDF points, not screen px. */
 const RENDER_SCALE = 1.5;
 
-export const Route = createFileRoute('/_authed/documents/signatures/mine/$requestId/place')({
+export const Route = createFileRoute('/_authed/documents/signatures/$requestId/place')({
 	component: PlaceSignaturePage,
 });
 
 /**
- * `/documents/signatures/mine/$requestId/place` — place the caller's signature
+ * `/documents/signatures/$requestId/place` — place the caller's signature
  * image on one of the document's PDFs (ERP-0048, signed-PDF slice).
  *
  * @remarks
@@ -197,15 +197,12 @@ function PlaceSignaturePage() {
 
 	return (
 		<div className='flex flex-col gap-4'>
-			<div className='flex items-center gap-3'>
-				<FileSignature className='size-5 text-muted-foreground' />
-				<div>
-					<h1 className='text-lg font-semibold'>{t('signatures:placeTitle')}</h1>
-					<p className='text-sm text-muted-foreground'>
-						{request.documentCode ?? request.documentId}
-						{request.documentTitle ? ` · ${request.documentTitle}` : ''}
-					</p>
-				</div>
+			<div>
+				<h1 className='text-2xl font-bold'>{t('signatures:placeTitle')}</h1>
+				<p className='text-sm text-muted-foreground'>
+					{request.documentCode ?? request.documentId}
+					{request.documentTitle ? ` · ${request.documentTitle}` : ''}
+				</p>
 			</div>
 
 			{!imageUrl && (
@@ -343,7 +340,7 @@ function PlaceSignaturePage() {
 			)}
 
 			<div>
-				<Link to='/documents/signatures/mine' className='text-sm text-muted-foreground hover:underline'>
+				<Link to='/documents/signatures' className='text-sm text-muted-foreground hover:underline'>
 					{t('signatures:backToMine')}
 				</Link>
 			</div>

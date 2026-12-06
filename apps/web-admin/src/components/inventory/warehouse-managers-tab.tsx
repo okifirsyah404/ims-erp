@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { formatDate } from '@/lib/format';
 import type { CellData, ColumnDef } from '@tanstack/react-table';
 
 import { Button } from '@ims-erp/ui/components/button';
@@ -38,7 +39,7 @@ import { SearchableSelect, type TSearchableOption } from './searchable-select';
  * membership at all, which is why it cannot reuse `GET /admin/users`.
  */
 export function WarehouseManagersTab({ warehouseId }: { warehouseId: string }) {
-	const { t } = useTranslation(['inventory', 'common', 'warehouse']);
+	const { t, i18n } = useTranslation(['inventory', 'common', 'warehouse']);
 	const queryClient = useQueryClient();
 	const confirm = useConfirm();
 	const [term, setTerm] = useState('');
@@ -108,7 +109,7 @@ export function WarehouseManagersTab({ warehouseId }: { warehouseId: string }) {
 					/>
 				),
 				meta: { cellClassName: 'text-muted-foreground' },
-				cell: ({ row }) => new Date(row.original.assignedAt).toLocaleDateString(),
+				cell: ({ row }) => formatDate(row.original.assignedAt, i18n.language),
 			},
 			{
 				id: 'actions',
@@ -144,7 +145,7 @@ export function WarehouseManagersTab({ warehouseId }: { warehouseId: string }) {
 				),
 			},
 		],
-		[confirm, t, unassign],
+		[confirm, i18n.language, t, unassign],
 	);
 
 	const assignedIds = new Set((managers.data ?? []).map((row) => row.userId));

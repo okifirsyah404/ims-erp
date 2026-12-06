@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { formatBusinessDate, formatIdr, rupiahToMinor } from '../../src/lib/format';
+import { formatBusinessDate, formatBusinessDateLong, formatIdr, rupiahToMinor } from '../../src/lib/format';
 import { percentDiscount, previewLineTotal, previewTotals } from '../../src/lib/quotation-api';
 import { terbilangRupiah } from '../../src/lib/terbilang';
 
@@ -26,7 +26,8 @@ describe('document helpers', () => {
 	test('money and business dates', () => {
 		expect(formatIdr(123_456_789).replace(/\s/g, ' ')).toBe('Rp 1.234.567,89');
 		expect(rupiahToMinor('1234.56')).toBe(123_456);
-		expect(formatBusinessDate('2026-11-05', 'id')).toBe('5 November 2026');
+		expect(formatBusinessDate('2026-11-05', 'id')).toBe('5 Nov 2026');
+		expect(formatBusinessDateLong('2026-11-05', 'id')).toBe('5 November 2026');
 		expect(formatBusinessDate(null)).toBe('—');
 	});
 });

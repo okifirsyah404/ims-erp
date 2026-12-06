@@ -7,7 +7,7 @@ import type {
 	TFinancialReportRender,
 	TProfitAndLoss,
 } from '@/lib/finance-api';
-import { formatBusinessDate, formatIdr } from '@/lib/format';
+import { formatBusinessDateLong, formatIdr } from '@/lib/format';
 
 /**
  * Rupiah from IDR minor units through the shared money module (ADR-0032), as
@@ -89,10 +89,10 @@ export function FinancialReportDocument({ data }: { data: TFinancialReportRender
 				? t('reports.tab.balanceSheet')
 				: t('reports.tab.cashFlow');
 	const subtitle = params.asOfDate
-		? t('reports.print.asOf', { date: formatBusinessDate(params.asOfDate, 'id') })
+		? t('reports.print.asOf', { date: formatBusinessDateLong(params.asOfDate, 'id') })
 		: t('reports.print.period', {
-				start: formatBusinessDate(params.startDate ?? '', 'id'),
-				end: formatBusinessDate(params.endDate ?? '', 'id'),
+				start: formatBusinessDateLong(params.startDate ?? '', 'id'),
+				end: formatBusinessDateLong(params.endDate ?? '', 'id'),
 			});
 
 	let body: React.ReactNode = null;

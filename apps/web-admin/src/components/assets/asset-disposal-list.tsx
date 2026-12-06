@@ -41,13 +41,16 @@ import {
 	approveDisposal,
 	cancelDisposal,
 	requestDisposal,
-	assetsQueryOptions,
 	type TAssetDisposal,
 	type TDisposalMethod,
 } from '@/lib/asset-api';
 import { formatIdr, rupiahToMinor } from '@/lib/format';
 import { usePermission } from '@/lib/use-permission';
-import { Field, FieldDescription } from '@ims-erp/ui/components/field';
+import { AssetCombobox, type TAssetPick } from '@/components/assets/asset-combobox';
+import { RequiredLegend } from '@/components/form/field-label';
+import { FormErrorSummary } from '@/components/form/form-error-summary';
+import { FormField } from '@/components/form/form-field';
+import { acceptOrFocus, summaryItems, type TFormErrors } from '@/components/procurement/form-utils';
 
 /** The route API for `/assets/disposals` (validated search params). */
 const routeApi = getRouteApi('/_authed/assets/disposals/');
@@ -242,88 +245,94 @@ export function AssetDisposalList() {
 	);
 }
 
-/** Requests a disposal for a selected asset (creates a draft, D21). */
+/**
+ * Requests a disposal for a selected asset (creates a draft, D21).
+ *
+ * @remarks
+ * P7-6 pattern (U-7e, F72): every field labelled, the asset a searchable
+ * picker (no raw id), the asset checked on submit (the button is never
+ * disabled for an empty pick), and a refused request kept on the dialog.
+ */
 function RequestDisposalDialog({ onClose }: { onClose: () => void }) {
-	const { t } = useTranslation('assets');
+	const { t } = useTranslation(['assets', 'common']);
 	const queryClient = useQueryClient();
-	const [assetId, setAssetId] = useState('');
+	const [asset, setAsset] = useState<TAssetPick | null>(null);
 	const [method, setMethod] = useState<TDisposalMethod>('scrap');
 	const [proceeds, setProceeds] = useState('0');
-
-	const assets = useQuery({
-		...assetsQueryOptions({ page: 1, limit: 50 }),
-		placeholderData: (previous) => previous,
-	});
+	const [errors, setErrors] = useState<TFormErrors>({});
 
 	const request = useMutation({
-		mutationFn: () =>
+		mutationFn: (assetId: string) =>
 			requestDisposal(assetId, {
 				disposalMethod: method,
 				proceedsAmount: rupiahToMinor(proceeds) || 0,
 			}),
 		onSuccess: async () => {
-			toast.success(t('disposalRequested'));
+			toast.success(t('assets:disposalRequested'));
 			onClose();
 			await queryClient.invalidateQueries({ queryKey: ['asset-disposals'] });
 		},
-		onError: (mutationError: Error) => toast.error(mutationError.message),
 	});
 
 	return (
 		<Dialog open onOpenChange={(open) => !open && onClose()}>
 			<DialogContent>
-				<DialogHeader>
-					<DialogTitle>{t('form.disposeTitle')}</DialogTitle>
-					<DialogDescription>{t('form.disposeDescription')}</DialogDescription>
-				</DialogHeader>
-				<div className='space-y-3'>
-					<Select value={assetId} onValueChange={(value) => setAssetId(value ?? '')}>
-						<SelectTrigger>
-							<SelectValue placeholder={t('toolSets.assetId')} />
-						</SelectTrigger>
-						<SelectContent>
-							{(assets.data?.data ?? []).map((asset) => (
-								<SelectItem key={asset.id} value={asset.id}>
-									{asset.code} — {asset.name}
-								</SelectItem>
-							))}
-						</SelectContent>
-					</Select>
-					<Select
-						value={method}
-						onValueChange={(value: string | null) => setMethod(value as TDisposalMethod)}
-					>
-						<SelectTrigger>
-							<SelectValue />
-						</SelectTrigger>
-						<SelectContent>
-							{DISPOSAL_METHODS.map((value) => (
-								<SelectItem key={value} value={value}>
-									{t(`disposalMethod.${value}`)}
-								</SelectItem>
-							))}
-						</SelectContent>
-					</Select>
-					<Field>
-						<MoneyInput
-							placeholder={t('form.proceedsAmount')}
-							value={proceeds}
-							onValueChange={setProceeds}
+				<form
+					noValidate
+					className='flex flex-col gap-4'
+					onSubmit={(event) => {
+						event.preventDefault();
+						const found: TFormErrors = {
+							'disposal-asset': asset ? undefined : t('common:formError.required', { label: t('assets:toolSets.asset') }),
+						};
+						if (!acceptOrFocus(found, setErrors) || !asset) return;
+						request.mutate(asset.id);
+					}}
+				>
+					<DialogHeader>
+						<DialogTitle>{t('assets:form.disposeTitle')}</DialogTitle>
+						<DialogDescription>{t('assets:form.disposeDescription')}</DialogDescription>
+					</DialogHeader>
+					<RequiredLegend />
+					<FormErrorSummary items={summaryItems(errors)} formMessage={request.error?.message} />
+					<FormField id='disposal-asset' label={t('assets:toolSets.asset')} required error={errors['disposal-asset']}>
+						<AssetCombobox
+							id='disposal-asset'
+							placeholder={t('assets:toolSets.pickAsset')}
+							invalid={Boolean(errors['disposal-asset'])}
+							value={asset}
+							onChange={setAsset}
 						/>
-						<FieldDescription>{t('form.proceedsHint')}</FieldDescription>
-					</Field>
-				</div>
-				<DialogFooter>
-					<Button variant='outline' onClick={onClose}>
-						{t('form.cancel')}
-					</Button>
-					<Button
-						disabled={!assetId || request.isPending}
-						onClick={() => void request.mutateAsync()}
-					>
-						{t('form.dispose')}
-					</Button>
-				</DialogFooter>
+					</FormField>
+					<FormField id='disposal-method' label={t('assets:disposals.method')} required>
+						<Select
+							value={method}
+							onValueChange={(value: string | null) => setMethod(value as TDisposalMethod)}
+						>
+							<SelectTrigger id='disposal-method' className='w-full'>
+								<SelectValue />
+							</SelectTrigger>
+							<SelectContent>
+								{DISPOSAL_METHODS.map((value) => (
+									<SelectItem key={value} value={value}>
+										{t(`assets:disposalMethod.${value}`)}
+									</SelectItem>
+								))}
+							</SelectContent>
+						</Select>
+					</FormField>
+					<FormField id='disposal-proceeds' label={t('assets:form.proceedsAmount')} optional description={t('assets:form.proceedsHint')}>
+						<MoneyInput id='disposal-proceeds' value={proceeds} onValueChange={setProceeds} />
+					</FormField>
+					<DialogFooter>
+						<Button type='button' variant='outline' onClick={onClose}>
+							{t('common:action.cancel')}
+						</Button>
+						<Button type='submit' disabled={request.isPending}>
+							{t('assets:form.dispose')}
+						</Button>
+					</DialogFooter>
+				</form>
 			</DialogContent>
 		</Dialog>
 	);
