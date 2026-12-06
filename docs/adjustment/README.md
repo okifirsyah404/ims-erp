@@ -70,7 +70,8 @@ tulis entri di [`catatan-progres.md`](catatan-progres.md).
 | [`skema-database/`](3-rancangan/skema-database/README.md) | Skema per schema (20): tabel, relasi, alur data, perubahan mendatang |
 | [`lintas-modul/`](3-rancangan/lintas-modul/README.md) | Hal yang dipakai banyak modul (login, penomoran, dokumen, notifikasi, portal, infrastruktur, di luar scope) |
 | [`diagram-alur/`](3-rancangan/diagram-alur/README.md) | Diagram alur: **alur lengkap saat ini** ([`alur-lengkap-saat-ini.md`](3-rancangan/diagram-alur/alur-lengkap-saat-ini.md)), per modul, dan sekarang vs sesudah perbaikan |
-| [`menu-dan-form-per-role.md`](3-rancangan/menu-dan-form-per-role.md) | Menu per role dan per orang (dihitung dari kode), daftar semua form |
+| [`menu-dan-form-per-role.md`](3-rancangan/menu-dan-form-per-role.md) | Menu per role dan per orang (dihitung dari kode 27/11, target sesudah keputusan), daftar semua form |
+| [`menu-per-peran-sekarang.md`](3-rancangan/menu-per-peran-sekarang.md) | **Keadaan sekarang** (04/12, sesudah B-51): akun uji, peran, jumlah menu, menu dan alamat halaman per peran; kenapa Keuangan 62 menu; usulan uji UI/UX per peran |
 | [`rancangan-menu-dasbor-dan-form.md`](3-rancangan/rancangan-menu-dasbor-dan-form.md) | Menu per pekerjaan, pemangkasan menu, Perlu Tindakan, dasbor per role, aturan baku form, 13 form utama |
 | [`rancangan-portal-pesanan.md`](3-rancangan/rancangan-portal-pesanan.md) | Portal pelanggan dan pesanan online (B-38): keputusan PP-1–PP-8, alur target, urutan port P2+P7 → P3 → P5 → P4 |
 | [`rancangan-laporan-kerja-dan-potongan-gaji.md`](3-rancangan/rancangan-laporan-kerja-dan-potongan-gaji.md) | Laporan kerja harian/mingguan/bulanan + penilaian (LK-1–LK-7) dan pengaturan potongan gaji (PG-1–PG-5) |
@@ -88,6 +89,7 @@ tulis entri di [`catatan-progres.md`](catatan-progres.md).
 | File | Isi |
 |---|---|
 | [`rencana-perubahan.md`](4-rencana-kerja/rencana-perubahan.md) | Tugas programmer B (B-1–B-34), keputusan bersama K1–K13, lintas modul |
+| [`rencana-perbaikan-uiux.md`](4-rencana-kerja/rencana-perbaikan-uiux.md) | Rencana perbaikan UI/UX dari sapuan UIUX-1/UIUX-2 (05/12): tugas U-1–U-13 per fase, berkas, pemilik, keputusan RU-1–RU-5 (usulan) |
 | [`rencana-perubahan-modul-oki.md`](4-rencana-kerja/rencana-perubahan-modul-oki.md) | Tugas Oki per modul (M01, M06, M09, M10, M11, M12, portal karyawan) |
 | [`rencana-langkah-7.md`](4-rencana-kerja/rencana-langkah-7.md) | Rencana rinci langkah 7: paket P7-1 sampai P7-7, pemegang, ketergantungan, aturan PR, kriteria selesai |
 | [`peta-halaman.md`](4-rencana-kerja/peta-halaman.md) | Halaman yang diperbaiki, prioritas, dan pemegangnya |
