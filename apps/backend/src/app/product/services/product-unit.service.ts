@@ -1,3 +1,6 @@
+import type { IUnitOpeningPort } from '@shared/units/unit-move';
+import { inTransaction, TRANSACTION_RUNNER_TOKEN, type ITransactionRunner } from '@providers/database/transaction-runner';
+import { UNIT_OPENING_PORT_TOKEN } from '../constants/di';
 import { EXPORTED_WAREHOUSE_SERVICE_TOKEN } from '@app/warehouse/constants/di';
 import type { ExportedWarehouseService } from '@app/warehouse/services/exported-warehouse.service';
 import type { TProductModelSelect, TProductUnitSelect } from '@drizzle/schemas/product.schema';
@@ -57,7 +60,12 @@ export class ProductUnitService {
 			'warehouseIsActive' | 'storageInWarehouse' | 'getNameMap' | 'getStorageNameMap'
 		>,
 		private readonly audit: AuditWriter,
-	) {}
+
+		/** ERP-0295: opening movement of a new unit; optional for unit tests built by hand. */
+		@inject(UNIT_OPENING_PORT_TOKEN)
+		private readonly opening?: IUnitOpeningPort,
+		@inject(TRANSACTION_RUNNER_TOKEN)
+		private readonly transactions?: ITransactionRunner,	) {}
 
 	/** @throws {ProductNotFoundError} When the model is absent or archived */
 	private async model(productModelId: string): Promise<TProductModelSelect> {
@@ -114,9 +122,17 @@ export class ProductUnitService {
 		if (await this.units.serialExists(input.serialNumber.trim())) throw new ProductSerialTakenError();
 	}
 
-	/** Writes a checked unit `in_stock`; `tx` joins the caller's transaction. */
-	createUnit(model: TProductModelSelect, input: TNewUnitInput, tx?: TTx): Promise<TProductUnitSelect> {
-		return this.units.create(
+	/**
+	 * Writes a checked unit `in_stock` and posts its opening movement
+	 * (ERP-0295) in the caller's transaction.
+	 */
+	async createUnit(
+		model: TProductModelSelect,
+		input: TNewUnitInput,
+		tx?: TTx,
+		createdBy: string | null = null,
+	): Promise<TProductUnitSelect> {
+		const unit = await this.units.create(
 			{
 				productModelId: model.id,
 				serialNumber: input.serialNumber.trim(),
@@ -130,6 +146,21 @@ export class ProductUnitService {
 			},
 			tx,
 		);
+		if (this.opening && unit.storageWarehouseId) {
+			await this.opening.postUnitOpening(
+				{
+					itemType: 'product',
+					itemId: model.id,
+					unitId: unit.id,
+					warehouseId: unit.storageWarehouseId,
+					binId: unit.binId ?? null,
+					unitCost: unit.unitCost ?? null,
+					createdBy,
+				},
+				tx,
+			);
+		}
+		return unit;
 	}
 
 	/**
@@ -148,7 +179,8 @@ export class ProductUnitService {
 		const model = await this.model(productModelId);
 		const checked = { ...input, unitCost: canSeeCost ? input.unitCost : undefined };
 		await this.assertNewUnit(checked);
-		const unit = await this.createUnit(model, checked);
+		const createdBy = actor.userId === SYSTEM_AUDIT_ACTOR.userId ? null : actor.userId;
+		const unit = await inTransaction(this.transactions, (tx) => this.createUnit(model, checked, tx, createdBy));
 		await this.audit.record({
 			actor,
 			action: 'item_unit.created',

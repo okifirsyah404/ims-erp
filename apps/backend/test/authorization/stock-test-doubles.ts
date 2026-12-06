@@ -221,9 +221,6 @@ export function installStockDoubles(): void {
 		async availableByProducts() {
 			return [];
 		},
-		async productIdsInWarehouse() {
-			return [];
-		},
 		async countMaterialStocks() {
 			return [];
 		},

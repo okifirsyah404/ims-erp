@@ -517,6 +517,8 @@ export class SalesReturnService {
 							binId,
 							status: choice.condition === 'good' ? 'in_stock' : 'damaged',
 							movementId: posted.movement.id,
+							// ERP-0295: the unit must have been sold to this return's customer.
+							customerId: row.customerId,
 						},
 						tx,
 					);

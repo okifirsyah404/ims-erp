@@ -158,7 +158,7 @@ no central code-number module.
   the paginated composition. The `item_component` / `item_material` code
   series moved to `inventory.code_numberings`. Since ERP-0295 (I6) the
   document flows write `product_units` and `component_units`;
-  `inventory.item_serials` is no longer written by them (drop pending).
+  `inventory.item_serials` was dropped (ERP-0295).
 - Component models and materials are **not** here: they are `inventory`
   catalogs, read through the inventory port `PRODUCT_INVENTORY_PORT_TOKEN`
   (`catalogItemsByIds`, `catalogItemBySku`, `searchCatalogIds`), registered by
@@ -202,7 +202,7 @@ no central code-number module.
 
 ### 8. Inventory - `inventory` (absorbs `assets`; product and warehouse split out)
 
-- **Owns** serial units (`item_serials`), physical units (`items`,
+- **Owns** physical units (`items`,
   `item_categories`, `documents`), the stock ledger (`movements`) and balances
   (`stocks`), adjustments, borrowing (`borrowing_requests`, `borrowings`,
   `borrowing_items`, both event tables), `maintenances`, `condition_checks`,
@@ -239,8 +239,13 @@ no central code-number module.
   rows with guarded bulk updates in the document transaction, and record
   `movement_units`; the document modules record their `<line>_units`.
   Sale and procurement lines and their contracts now take `itemType` +
-  `itemId`. Still live: `item_serials` (stock counts, product seeder), the
-  product-keyed `stocks` rows and every line `product_id`.
+  `itemId`. Part 2 dropped `inventory.item_serials` (warehouse unit counts
+  and the archive guard read the unit tables; product units through
+  `ExportedProductService.countUnitsInWarehouse` /
+  `countUnitsByWarehouses`), and a unit created outside a document posts
+  its opening receipt through `UNIT_OPENING_PORT_TOKEN` (product module
+  token, wired to `StockService.postUnitOpening` by `registerInventory`).
+  Still live: the product-keyed `stocks` rows and every line `product_id`.
 - **Cross-module catalog item pair (ERP-0291, ADR-0036).** Sale, procurement,
   finance and project document lines carry `item_type` (`product | component |
   material`) + `item_id`, a polymorphic logical reference validated through

@@ -16,6 +16,7 @@ import {
 	PRODUCT_NUMBERING_SERVICE_TOKEN,
 	PRODUCT_REPOSITORY_TOKEN,
 	PRODUCT_INVENTORY_PORT_TOKEN,
+	UNIT_OPENING_PORT_TOKEN,
 	INSTALLED_COMPONENT_REPOSITORY_TOKEN,
 	INSTALLED_COMPONENT_SERVICE_TOKEN,
 	PRODUCT_SERVICE_TOKEN,
@@ -98,6 +99,12 @@ export function registerProduct(container: DependencyContainer): void {
 	// placeholder; a miss means inventory was never registered and throws.
 	container.register(PRODUCT_INVENTORY_PORT_TOKEN, {
 		useValue: UNWIRED_PRODUCT_INVENTORY_PORT,
+	});
+	// ERP-0295: the opening movement of a new unit; `registerInventory` overwrites it.
+	container.register(UNIT_OPENING_PORT_TOKEN, {
+		useValue: {
+			postUnitOpening: () => Promise.reject(new Error('IUnitOpeningPort is wired by registerInventory (ERP-0295)')),
+		},
 	});
 	// The kind lookup the inventory facade asks for, as a token (not a typeref)
 	// to keep the two facades out of each other's constructor metadata.

@@ -1,3 +1,4 @@
+import type { TUnitOpening } from '@shared/units/unit-move';
 import { businessDateOf } from '@utils/business-date.util';
 import { inject, injectable } from 'tsyringe';
 import { isOutbound } from '../constants/movement-direction';
@@ -68,7 +69,7 @@ export { isOutbound } from '../constants/movement-direction';
 /** Input for appending one movement. */
 export type TPostMovementInput = {
 	/** The **acting** organization — who is doing it. Recorded on the ledger. */
-	actorOrganizationId: string;
+	actorOrganizationId: string | null;
 	warehouseId: string;
 	binId?: string | null;
 	productId: string;
@@ -832,6 +833,42 @@ export class StockService {
 	 * for global warehouses — those share one null-scope sequence, mirroring
 	 * the balance scope rule.
 	 */
+	/**
+	 * ERP-0295 (BE-9-1 "opening value"): a unit created outside a document
+	 * (Add unit, create with a first unit, catalog import) enters the ledger as
+	 * a one-piece `receipt` at its unit cost, with its `movement_units` row.
+	 */
+	async postUnitOpening(input: TUnitOpening, tx?: TTx): Promise<string> {
+		const posted = await this.postMovement(
+			{
+				actorOrganizationId: null,
+				warehouseId: input.warehouseId,
+				binId: input.binId,
+				productId: input.itemId,
+				itemType: input.itemType,
+				movementType: 'receipt',
+				quantity: '1',
+				unitCost: input.unitCost,
+				referenceType: 'unit_opening',
+				referenceId: input.unitId,
+				createdBy: input.createdBy,
+				notes: 'Stok awal unit',
+			},
+			tx,
+		);
+		await this.movementRepository.recordUnits(
+			posted.movement.id,
+			[
+				{
+					productUnitId: input.itemType === 'product' ? input.unitId : null,
+					componentUnitId: input.itemType === 'component' ? input.unitId : null,
+				},
+			],
+			tx,
+		);
+		return posted.movement.id;
+	}
+
 	private async movementCode(
 		tx: TTx,
 		_organizationId: string | null,

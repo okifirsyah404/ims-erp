@@ -36,6 +36,8 @@ export interface IProductUnitRepository {
 	serialExists(serialNumber: string): Promise<boolean>;
 	/** ERP-0295: live units stored in a warehouse (warehouse archive guard). */
 	countInWarehouse(warehouseId: string): Promise<number>;
+	/** ERP-0295: live units stored in each of these warehouses (warehouse kind counts). */
+	countByWarehouses(warehouseIds: string[]): Promise<Array<{ warehouseId: string; value: number }>>;
 	/** Inserts a unit; `tx` joins the caller's transaction (create with a first unit). */
 	create(data: TProductUnitCreateData, tx?: TTx): Promise<TProductUnitSelect>;
 	/** Applies a partial update to a live unit. */

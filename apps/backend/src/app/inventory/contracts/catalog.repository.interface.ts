@@ -68,6 +68,8 @@ export interface IComponentUnitRepository {
 	serialExists(serialNumber: string): Promise<boolean>;
 	/** ERP-0295: live units stored in a warehouse (warehouse archive guard). */
 	countInWarehouse(warehouseId: string): Promise<number>;
+	/** ERP-0295: live units stored in each of these warehouses (warehouse kind counts). */
+	countByWarehouses(warehouseIds: string[]): Promise<Array<{ warehouseId: string; value: number }>>;
 	create(data: TComponentUnitCreateData, tx?: TTx): Promise<TComponentUnitSelect>;
 	update(unitId: string, data: TComponentUnitUpdateData): Promise<TComponentUnitSelect | null>;
 	countLive(componentModelId: string): Promise<number>;

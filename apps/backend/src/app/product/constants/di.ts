@@ -1,3 +1,4 @@
+import type { IUnitOpeningPort } from '@shared/units/unit-move';
 /**
  * DI tokens for the product module.
  *
@@ -67,6 +68,12 @@ export const EXPORTED_PRODUCT_SERVICE_TOKEN: InjectionToken<ExportedProductServi
  */
 export const PRODUCT_INVENTORY_PORT_TOKEN: InjectionToken<TProductInventoryPort> =
 	Symbol('PRODUCT_INVENTORY_PORT');
+/**
+ * ERP-0295: the opening movement of a new unit ({@link IUnitOpeningPort}),
+ * wired to `StockService` by `registerInventory` (lazily, per call) and to
+ * a throwing placeholder by `registerProduct`.
+ */
+export const UNIT_OPENING_PORT_TOKEN: InjectionToken<IUnitOpeningPort> = Symbol('UNIT_OPENING_PORT');
 /** Token resolving to the {@link ProductUnitRepository} (`product.product_units`). */
 export const PRODUCT_UNIT_REPOSITORY_TOKEN: InjectionToken<IProductUnitRepository> =
 	Symbol('PRODUCT_UNIT_REPOSITORY');

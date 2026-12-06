@@ -69,7 +69,6 @@ TableGroup "Warehouse" {
 TableGroup "Inventory" {
   inventory.stock_adjustment_item_units
   inventory.movement_units
-  inventory.item_serials
   inventory.component_categories
   inventory.material_categories
   inventory.component_models
@@ -1309,54 +1308,17 @@ Ref: warehouse.warehouse_settings.warehouse_id > warehouse.warehouses.id [delete
 // MODULE: Inventory  (schema: inventory; absorbs `assets`; the product master
 // and the warehouses moved to the `product` and `warehouse` modules, ADR-0026).
 // ADR-0024 Q14/Q15/Q24-Q27:
-//   item_serials    = serial units of a product (was serial_tracked_items)
 //   items           = one row per physical tool/asset unit (was assets.assets)
 //   movements       = the stock ledger and the asset location trail merged
 //   stocks          = balance projection (was stock_balances)
 // ADR-0036 (ERP-0290, phase I1): component_models, component_model_images,
 // component_units, materials and the component/material category tables are
-// added; item_serials and the product-keyed stock rows are replaced by them in
-// phase I3 (ERP-0292).
+// added; item_serials (serial units of a product) was dropped in phase I6
+// (ERP-0295) once the documents wrote the per-kind unit tables.
 // Borrowing lives here again (was assets.borrowings), split into the request
 // and the issue document. `organization_id` stays nullable per table: NULL
 // means global/company-wide (ADR-0008 scope rule).
 // ---------------------------------------------------------------------------
-
-Table inventory.item_serials {
-  id uuid [pk, default: `uuidv7()`]
-  organization_id text [note: "Null means global/company-wide (ADR-0008). Logical reference to auth.organizations.id. Cross-module FK intentionally omitted. Validated through the Identity module contract."]
-  product_id uuid [note: "Logical reference to product.product_models.id. Cross-module FK intentionally omitted. Legacy id (ADR-0036, ERP-0292): a product model, component model or material id (the catalogs kept the product.products ids), resolved through the Product module contract across the three catalogs until the move to the item pair (phase I6/I7). Validated through the Product module contract."]
-  serial_number text [not null]
-  is_provisional_serial boolean [not null, default: false, note: "A pre-ordered unit carries a PO-... serial until it is received. Replaced exactly once."]
-  asset_tag text
-  status text [not null, default: 'in_stock']
-  warehouse_id uuid [note: "Logical reference to warehouse.warehouses.id. Cross-module FK intentionally omitted. Validated through the Warehouse module contract. NULL while the unit is lost."]
-  bin_id uuid [note: "Logical reference to warehouse.warehouse_storages.id. Cross-module FK intentionally omitted. Validated through the Warehouse module contract."]
-  acquired_on date
-  warranty_expires_on date [note: "Last day of the unit's customer warranty (Jakarta business date). Typed on the unit, or set when the unit is shipped on an order without a live project from the model's warranty_months (product.product_models / inventory.component_models since ERP-0292; B-30). The service-ticket warranty check reads it after a project certificate."]
-  purchase_order_line_id uuid [note: "Logical reference to the procurement line this unit was ordered on. Cross-module FK intentionally omitted. Validated through the Procurement module contract."]
-  customer_id uuid [note: "Logical reference to customer.customers.id, set when sold. Cross-module FK intentionally omitted. Validated through the Customer module contract."]
-  company_id uuid [note: "Logical reference to customer.companies.id, set when sold to a company. Cross-module FK intentionally omitted. Validated through the Customer module contract."]
-  movement_id uuid [note: "The last movement that touched this unit."]
-  notes text
-  created_at bigint [not null]
-  updated_at bigint
-  deleted_at bigint
-  Note: "One physical, serialized instance of a product. Was inventory.serial_tracked_items. Superseded by product.product_units and inventory.component_units (ADR-0036); dropped in phase I3 (ERP-0292). `returned`: sent back to the supplier on a purchase return; terminal. `damaged`: back from a customer but not sellable; never picked for a delivery. `issued`: taken out of the warehouse by a manual stock issue (project material or own use, B-29); custody leaves the warehouse and a manual stock receipt can bring it back to in_stock."
-  Indexes {
-    (organization_id, serial_number) [unique, name: 'item_serials_org_serial_uq', note: 'WHERE organization_id IS NOT NULL']
-    (serial_number) [unique, name: 'item_serials_global_serial_uq', note: 'WHERE organization_id IS NULL']
-    product_id [name: 'item_serials_product_id_idx']
-    status [name: 'item_serials_status_idx']
-    warehouse_id [name: 'item_serials_warehouse_id_idx']
-    created_at [name: 'item_serials_created_at_idx']
-  }
-  Checks {
-    `status IN ('pre_order', 'in_stock', 'lost', 'sold', 'applied_warranty', 'returned', 'damaged', 'issued')`
-    `is_provisional_serial = false OR status = 'pre_order'`
-    `warranty_expires_on IS NULL OR acquired_on IS NULL OR warranty_expires_on >= acquired_on`
-  }
-}
 
 Table inventory.component_categories {
   id uuid [pk, default: `uuidv7()`]

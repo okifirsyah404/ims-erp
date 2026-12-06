@@ -111,13 +111,17 @@ const keyOf = (key: TStockKey): string =>
  * `claimForReversal` mirrors the real SQL: it only succeeds on a row whose
  * status is still `posted`, which is what makes a double reversal impossible.
  */
-function fakeMovements(): IMovementRepository & { rows: TProductMovementSelect[] } {
+function fakeMovements(): IMovementRepository & { rows: TProductMovementSelect[]; units: { movementId: string; productUnitId: string | null; componentUnitId: string | null }[] } {
 	const rows: TProductMovementSelect[] = [];
+	const units: { movementId: string; productUnitId: string | null; componentUnitId: string | null }[] = [];
 	let sequence = 0;
 
 	return {
 		rows,
-		async recordUnits() {},
+		units,
+		async recordUnits(movementId, recorded) {
+			units.push(...recorded.map((unit) => ({ movementId, ...unit })));
+		},
 		async paginate(request: TMovementPaginationRequest) {
 			return {
 				meta: {
@@ -330,9 +334,6 @@ function fakeBalances(store: BalanceStore): IStockRepository {
 			return store.delete(keyOf(key));
 		},
 		async availableByProducts() {
-			return [];
-		},
-		async productIdsInWarehouse() {
 			return [];
 		},
 		async countMaterialStocks() {
@@ -1068,7 +1069,6 @@ describe('stock — manual receipt and issue (B-29, KF-G1)', () => {
 			{} as never,
 			{} as never,
 			{} as never,
-			{} as never,
 			{
 				listForProject: async () => [
 					{ id: 'm1', code: 'MV-1', movementType: 'issue', quantity: '5.000', unitCost: 1_000_00, occurredAt: new Date(0) },
@@ -1167,5 +1167,22 @@ describe('stock — material storage warehouse guard (BE-9-2)', () => {
 		await post('receipt', ORG_B_WAREHOUSE, MATERIAL_LIMITED, { itemType: 'component' });
 		expect(movements.rows).toHaveLength(3);
 		expect(await guarded.materialStorableIn(MATERIAL_LIMITED, ORG_A_WAREHOUSE)).toBe(true);
+	});
+});
+
+describe('stock — opening movement of a new unit (ERP-0295)', () => {
+	test('a unit created outside a document enters the ledger as a one-piece receipt with its movement unit', async () => {
+		const movementId = await service.postUnitOpening({
+			itemType: 'product',
+			itemId: SERIAL_ITEM_ID,
+			unitId: 'unit-1',
+			warehouseId: GLOBAL_WAREHOUSE,
+			binId: null,
+			unitCost: 2_500_000_00,
+			createdBy: 'user-1',
+		});
+		const row = movements.rows.find((candidate) => candidate.id === movementId);
+		expect(row).toMatchObject({ movementType: 'receipt', quantity: '1', referenceType: 'unit_opening', referenceId: 'unit-1' });
+		expect(movements.units).toEqual([{ movementId, productUnitId: 'unit-1', componentUnitId: null }]);
 	});
 });

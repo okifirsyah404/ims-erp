@@ -57,7 +57,7 @@ export class ExportedProductService {
 		@inject(PRODUCT_UNIT_REPOSITORY_TOKEN)
 		private readonly units?: Pick<
 			IProductUnitRepository,
-			'findById' | 'findByIds' | 'findBySerial' | 'serialsIn' | 'serialsTaken' | 'createUnits' | 'moveBySerials' | 'countInWarehouse'
+			'findById' | 'findByIds' | 'findBySerial' | 'serialsIn' | 'serialsTaken' | 'createUnits' | 'moveBySerials' | 'countInWarehouse' | 'countByWarehouses'
 		>,
 		/** BE-10-1: installs, read for the component unit detail; optional for older tests. */
 		@inject(INSTALLED_COMPONENT_REPOSITORY_TOKEN)
@@ -84,6 +84,11 @@ export class ExportedProductService {
 	/** ERP-0295: live product units stored in a warehouse (warehouse archive guard, read by inventory). */
 	async countUnitsInWarehouse(warehouseId: string): Promise<number> {
 		return this.units ? this.units.countInWarehouse(warehouseId) : 0;
+	}
+
+	/** ERP-0295: live product units stored per warehouse (warehouse kind counts, read by inventory). */
+	async countUnitsByWarehouses(warehouseIds: string[]): Promise<Array<{ warehouseId: string; value: number }>> {
+		return this.units ? this.units.countByWarehouses(warehouseIds) : [];
 	}
 
 	productUnitLedger(): IUnitLedgerPort {

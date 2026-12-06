@@ -1,0 +1,151 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "efb4f725-fabb-40ed-8f92-f5bc4083941d",
+  "prevIds": [
+    "0e24ba84-c530-4ac5-b84e-d07d35c5bd9b"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "inventory",
+        "item_serials"
+      ],
+      "writes": [
+        "s|tbl|inventory.item_serials",
+        "n|tbl|inventory.item_serials",
+        "e|tbl|inventory.item_serials",
+        "n|rel|inventory.item_serials",
+        "n|type|inventory.item_serials"
+      ],
+      "reads": [
+        "n|sch|inventory"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"inventory\",\"item_serials\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"inventory\",\"item_serials\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"inventory\",\"item_serials\",\"organization_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"inventory\",\"item_serials\",\"product_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"inventory\",\"item_serials\",\"serial_number\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"inventory\",\"item_serials\",\"is_provisional_serial\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"inventory\",\"item_serials\",\"asset_tag\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"inventory\",\"item_serials\",\"status\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"inventory\",\"item_serials\",\"warehouse_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"inventory\",\"item_serials\",\"bin_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"inventory\",\"item_serials\",\"acquired_on\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"inventory\",\"item_serials\",\"warranty_expires_on\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"inventory\",\"item_serials\",\"purchase_order_line_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"inventory\",\"item_serials\",\"customer_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"inventory\",\"item_serials\",\"company_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"inventory\",\"item_serials\",\"movement_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"inventory\",\"item_serials\",\"notes\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"inventory\",\"item_serials\",\"created_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"inventory\",\"item_serials\",\"updated_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"inventory\",\"item_serials\",\"deleted_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"inventory\",\"item_serials_org_serial_uq\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"inventory\",\"item_serials_global_serial_uq\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"inventory\",\"item_serials_product_id_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"inventory\",\"item_serials_status_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"inventory\",\"item_serials_warehouse_id_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"inventory\",\"item_serials_created_at_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"inventory\",\"item_serials\",\"item_serials_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"inventory\",\"item_serials\",\"item_serials_status_check\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"inventory\",\"item_serials\",\"item_serials_provisional_check\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"inventory\",\"item_serials\",\"item_serials_warranty_check\"]"
+    }
+  ]
+}

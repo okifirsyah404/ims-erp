@@ -127,6 +127,7 @@ async serialsIn(modelId: string, warehouseId: string, statuses: readonly string[
 					inArray(productUnits.serialNumber, [...serials]),
 					inArray(productUnits.status, [...move.from]),
 					move.fromWarehouseId ? eq(productUnits.storageWarehouseId, move.fromWarehouseId) : undefined,
+					move.fromCustomerId ? eq(productUnits.customerId, move.fromCustomerId) : undefined,
 					isNull(productUnits.deletedAt),
 				),
 			)
@@ -167,6 +168,17 @@ async serialsIn(modelId: string, warehouseId: string, statuses: readonly string[
 			.from(productUnits)
 			.where(and(eq(productUnits.storageWarehouseId, warehouseId), isNull(productUnits.deletedAt)));
 		return value;
+	}
+
+	/** ERP-0295: live units stored in each of these warehouses (warehouse kind counts). */
+	async countByWarehouses(warehouseIds: string[]): Promise<Array<{ warehouseId: string; value: number }>> {
+		if (warehouseIds.length === 0) return [];
+		const rows = await this.database
+			.select({ warehouseId: productUnits.storageWarehouseId, value: count() })
+			.from(productUnits)
+			.where(and(inArray(productUnits.storageWarehouseId, warehouseIds), isNull(productUnits.deletedAt)))
+			.groupBy(productUnits.storageWarehouseId);
+		return rows.flatMap((row) => (row.warehouseId ? [{ warehouseId: row.warehouseId, value: row.value }] : []));
 	}
 
 	async countLive(productModelId: string): Promise<number> {

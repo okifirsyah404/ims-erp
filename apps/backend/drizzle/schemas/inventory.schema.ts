@@ -51,20 +51,6 @@ export const inventorySchema = pgSchema('inventory');
  * Vocabularies
  * ------------------------------------------------------------------------ */
 
-/** Serial unit statuses. `sold` / `applied_warranty` are product-only. */
-export const SERIAL_STATUSES = [
-	'pre_order',
-	'in_stock',
-	'lost',
-	'sold',
-	'applied_warranty',
-	'returned',
-	'damaged',
-	/** Out of the warehouse by a manual stock issue (project material or own use, B-29). */
-	'issued',
-] as const;
-export type SerialStatus = (typeof SERIAL_STATUSES)[number];
-
 /** Item (physical unit) kinds; absorbs `assets.asset_types` (Q15). */
 export const ITEM_KINDS = [
 	'equipment',
@@ -471,68 +457,6 @@ export const itemImages = inventorySchema.table(
 		...softDeleteTimestamps,
 	},
 	(table) => [index('item_images_item_id_sort_idx').on(table.itemId, table.sortOrder)],
-);
-
-/* ------------------------------------------------------------------------ *
- * inventory.item_serials
- * ------------------------------------------------------------------------ */
-
-/** One physical, serialized instance of a product (was serial_tracked_items). */
-export const itemSerials = inventorySchema.table(
-	'item_serials',
-	{
-		id: uuid('id')
-			.primaryKey()
-			.default(sql`uuidv7()`),
-		organizationId: organizationId(),
-		/** Logical reference to product.products.id — cross-module FK omitted (ADR-0014, ADR-0026). */
-		productId: uuid('product_id'),
-		serialNumber: text('serial_number').notNull(),
-		isProvisionalSerial: boolean('is_provisional_serial')
-			.notNull()
-			.default(false),
-		assetTag: text('asset_tag'),
-		status: text('status').notNull().default('in_stock'),
-		/** Logical reference to warehouse.warehouses.id — cross-module FK omitted (ADR-0014, ADR-0026). */
-		warehouseId: uuid('warehouse_id'),
-		/** Logical reference to warehouse.warehouse_storages.id — cross-module FK omitted (ADR-0014, ADR-0026). */
-		binId: uuid('bin_id'),
-		acquiredOn: day('acquired_on'),
-		warrantyExpiresOn: day('warranty_expires_on'),
-		purchaseOrderLineId: uuid('purchase_order_line_id'),
-		/** Logical reference to customer.customers.id — cross-module FK omitted. */
-		customerId: uuid('customer_id'),
-		/** Logical reference to customer.companies.id — cross-module FK omitted. */
-		companyId: uuid('company_id'),
-		movementId: uuid('movement_id'),
-		notes: text('notes'),
-		...softDeleteTimestamps,
-	},
-	(table) => [
-		uniqueIndex('item_serials_org_serial_uq')
-			.on(table.organizationId, table.serialNumber)
-			.where(sql`organization_id IS NOT NULL`),
-		uniqueIndex('item_serials_global_serial_uq')
-			.on(table.serialNumber)
-			.where(sql`organization_id IS NULL`),
-		index('item_serials_product_id_idx').on(table.productId),
-		index('item_serials_status_idx').on(table.status),
-		index('item_serials_warehouse_id_idx').on(table.warehouseId),
-		// BE-1: default list sort.
-		index('item_serials_created_at_idx').on(table.createdAt),
-		check(
-			'item_serials_status_check',
-			sql`status IN ('pre_order', 'in_stock', 'lost', 'sold', 'applied_warranty', 'returned', 'damaged', 'issued')`,
-		),
-		check(
-			'item_serials_provisional_check',
-			sql`is_provisional_serial = false OR status = 'pre_order'`,
-		),
-		check(
-			'item_serials_warranty_check',
-			sql`warranty_expires_on IS NULL OR acquired_on IS NULL OR warranty_expires_on >= acquired_on`,
-		),
-	],
 );
 
 /* ------------------------------------------------------------------------ *
@@ -1758,8 +1682,6 @@ export const movementUnits = inventorySchema.table(
  * Inferred types
  * ------------------------------------------------------------------------ */
 
-export type TItemSerialSelect = typeof itemSerials.$inferSelect;
-export type TItemSerialInsert = typeof itemSerials.$inferInsert;
 export type TComponentCategorySelect = typeof componentCategories.$inferSelect;
 export type TComponentCategoryInsert = typeof componentCategories.$inferInsert;
 export type TMaterialCategorySelect = typeof materialCategories.$inferSelect;

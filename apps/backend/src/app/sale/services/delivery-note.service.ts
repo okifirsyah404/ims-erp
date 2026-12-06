@@ -62,7 +62,7 @@ export type TDeliverableOrder = Pick<TOrderSelect, 'id' | 'code' | 'title' | 'st
 	customerName: string;
 	customerAddress: string | null;
 	customerContact: string | null;
-	items: (Pick<TOrderItemSelect, 'id' | 'productId' | 'sku' | 'name' | 'unit' | 'quantity' | 'quantityDelivered' | 'unitPrice'> & {
+	items: (Pick<TOrderItemSelect, 'id' | 'itemType' | 'itemId' | 'sku' | 'name' | 'unit' | 'quantity' | 'quantityDelivered' | 'unitPrice'> & {
 		openQuantity: string;
 		isSerialized: boolean;
 		isStockTracked: boolean;
@@ -158,9 +158,9 @@ export class DeliveryNoteService {
 		);
 	}
 
-	/** Serials of an item that are in stock in a warehouse (to pick from). */
-	inStockSerials(productId: string, warehouseId: string): Promise<string[]> {
-		return this.units.inStockSerials(productId, warehouseId);
+	/** Serials of the in-stock units of a catalog item in a warehouse (to pick from). */
+	inStockSerials(itemType: 'product' | 'component', itemId: string, warehouseId: string): Promise<string[]> {
+		return this.units.inStockSerials(itemId, warehouseId, itemType);
 	}
 
 	/** Confirmed and in-progress orders with something left to deliver. */
@@ -177,10 +177,11 @@ export class DeliveryNoteService {
 					const lines = await this.orders.findItems(order.id);
 					const items = await Promise.all(
 						lines.map(async (line) => {
-							const item = line.productId ? await this.items.getProduct(line.productId).catch(() => null) : null;
+							const item = line.itemId ? await this.items.getProduct(line.itemId).catch(() => null) : null;
 							return {
 								id: line.id,
-								productId: line.productId,
+								itemType: line.itemType,
+								itemId: line.itemId,
 								sku: line.sku,
 								name: line.name,
 								unit: line.unit,

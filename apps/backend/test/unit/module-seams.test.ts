@@ -251,7 +251,8 @@ function makeUnitLedger() {
 					row.modelId === modelId &&
 					serials.includes(row.serialNumber) &&
 					move.from.includes(row.status as never) &&
-					(!move.fromWarehouseId || row.storageWarehouseId === move.fromWarehouseId),
+					(!move.fromWarehouseId || row.storageWarehouseId === move.fromWarehouseId) &&
+					(!move.fromCustomerId || row.customerId === move.fromCustomerId),
 			);
 			for (const row of hit) {
 				row.status = move.to;
@@ -352,6 +353,24 @@ describe('seam — SerialUnitService unit ledger (ERP-0295, BE-9-1)', () => {
 		expect(returned.missing).toEqual([]);
 		expect(product).toHaveLength(1);
 		expect(product[0]).toMatchObject({ status: 'returned', customerId: null });
+	});
+
+	test('a customer return only takes back units sold to that customer', async () => {
+		const { service, product } = makeSerialUnitService();
+		await service.receiveUnits(PRODUCT, [newUnit('SN-1')], TX);
+		await service.sellUnits(PRODUCT, ['SN-1'], { warehouseId: WAREHOUSE, customerId: 'cust-a', movementId: 'mv-1' }, TX);
+		const data = { warehouseId: WAREHOUSE, binId: null, status: 'in_stock' as const, movementId: 'mv-2' };
+		const foreign = await service.receiveCustomerUnits(PRODUCT, ['SN-1'], { ...data, customerId: 'cust-b' }, TX);
+		expect(foreign).toEqual({ missing: ['SN-1'], units: [] });
+		expect(product[0]).toMatchObject({ status: 'sold', customerId: 'cust-a' });
+		const own = await service.receiveCustomerUnits(PRODUCT, ['SN-1'], { ...data, customerId: 'cust-a' }, TX);
+		expect(own.missing).toEqual([]);
+	});
+
+	test('the serial picker refuses an item of another catalog', async () => {
+		const { service } = makeSerialUnitService();
+		await expect(service.inStockSerials(PRODUCT, WAREHOUSE, 'component')).rejects.toBeInstanceOf(InventoryRuleViolationError);
+		expect(await service.inStockSerials(PRODUCT, WAREHOUSE, 'product')).toEqual([]);
 	});
 
 	test('a manual receipt brings an issued unit back and creates a unit for an unknown serial', async () => {

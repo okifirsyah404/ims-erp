@@ -12,6 +12,44 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-07 - ERP-0295 part 2: `item_serials` dropped, opening unit movement, return customer check (Phase 1 I6, in progress)
+
+- **`item_serials` gone:** warehouse counts by kind come from `product_units`
+  (product facade `countUnitsByWarehouses`) plus `component_units`; unused
+  readers (`countSerials`, `serialExists`, `productIdsInWarehouse`) removed;
+  product seeder writes `product_units` directly; item-serial repository,
+  interface, DI token, old serial status constants and their 32-test matrix
+  removed. Migration `20261206231545_erp0295_drop_item_serials` first copies
+  rows written between I3 and I6 into the unit tables (`ON CONFLICT DO
+  NOTHING`), then drops the table. 235 → 234 tables; `AGENTS.md` follows.
+- **Delivery serial lookup by item:**
+  `GET /sales/delivery-notes/serials?itemType=&itemId=&warehouseId=` (422 when
+  the item is not of that kind); deliverable order lines return
+  `itemType`/`itemId`. Web delivery dialog follows.
+- **Customer return:** the guarded unit move takes `fromCustomerId`; a unit sold
+  to another customer fails the whole return.
+- **Opening movement:** `StockService.postUnitOpening` posts a one-piece
+  `receipt` (`unit_opening`, unit cost) with its `movement_units` row whenever a
+  unit is created (Add unit, create with first unit, import), in the same
+  transaction, via `UNIT_OPENING_PORT_TOKEN` (wired lazily by inventory).
+- **Verification:** backend `bunx tsc --noEmit` clean, `bun test` 2365 pass / 0
+  fail (32 matrix tests removed, 3 added), web-admin tsc clean + 325 pass,
+  locales 114 pass, `validate-dbml.ts` OK (234 tables, 194 refs) — re-run by
+  the main agent. Agent-reported: lint 0 errors, `drizzle-kit check` fine,
+  throwaway DB migrate + seed x3 (run 3 zero delta), applied to
+  `ims_erp_local`. A one-off rollback check on the throwaway DB (real unit
+  repositories inside a drizzle transaction: 2 units visible, throw left 0,
+  control commit left 1) — not part of the suite, which never opens a real
+  connection.
+- **Still open for I6 (needs owner decisions, see the end of this session):**
+  unit-aware stock (product/component balance = count of `in_stock` units,
+  `stocks` material-only, drop `stocks.product_id`), which touches moving
+  average cost, COGS, availability and reservations; inventory manual moves
+  and adjustments on the catalog pair with `stock_adjustment_item_units` (spec
+  does not say how an increase/decrease maps to unit statuses); dropping line
+  `product_id` on sale/procurement/inventory; seeded units have no opening
+  movement.
+
 ## 2026-12-07 - ERP-0295 part 1: sale and procurement documents on catalog items and units (Phase 1 I6, in progress)
 
 Sixth phase of stream PI, committed in two parts. Part 1 stops at a green

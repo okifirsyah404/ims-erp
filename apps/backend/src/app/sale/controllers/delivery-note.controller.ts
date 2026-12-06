@@ -120,15 +120,15 @@ export class DeliveryNoteController {
 			.get(
 				'/serials',
 				async ({ query }) => {
-					const { productId, warehouseId } = inStockSerialsQuerySchema.parse(query);
-					return ok(await service.inStockSerials(productId, warehouseId));
+					const { itemType, itemId, warehouseId } = inStockSerialsQuerySchema.parse(query);
+					return ok(await service.inStockSerials(itemType, itemId, warehouseId));
 				},
 				{
 					erp: { permission: ['stock:issue'] },
 					detail: routeDoc({
 						summary: 'List the in-stock serial numbers of an item',
 						description:
-							'The serial numbers of a serialized item that are in stock in a warehouse, to pick from when filling the serial numbers of a delivery line.',
+							'The serial numbers of the `in_stock` units of a product or component model in a warehouse, to pick from when filling the serial numbers of a delivery line. 422 when the item is not of `itemType`.',
 						permission: ['stock:issue'],
 						query: inStockSerialsQuerySchema,
 						response: z.array(z.string().describe('Serial number in stock')),

@@ -24,6 +24,8 @@ export type TUnitRef = { id: string; serialNumber: string };
 export type TUnitMove = {
 	from: readonly string[];
 	fromWarehouseId?: string | null;
+	/** ERP-0295: when set, only units sold to this customer move (customer return). */
+	fromCustomerId?: string | null;
 	to: string;
 	storageWarehouseId: string | null;
 	binId: string | null;
@@ -56,4 +58,24 @@ export interface IUnitLedgerPort {
 	createUnits(modelId: string, units: readonly TNewUnit[], tx?: TTx): Promise<TUnitRef[]>;
 	/** Moves the units with these serials; returns the moved ones. */
 	moveBySerials(modelId: string, serials: readonly string[], move: TUnitMove, tx?: TTx): Promise<TUnitRef[]>;
+}
+
+/** ERP-0295: the opening receipt of a unit created by Add unit, create with a first unit or a catalog import. */
+export type TUnitOpening = {
+	itemType: 'product' | 'component';
+	itemId: string;
+	unitId: string;
+	warehouseId: string;
+	binId: string | null;
+	unitCost: number | null;
+	createdBy: string | null;
+};
+
+/**
+ * Posts {@link TUnitOpening} as a `receipt` movement (reference
+ * `unit_opening`) with its `movement_units` row, inside the caller's
+ * transaction; returns the movement id. Implemented by inventory.
+ */
+export interface IUnitOpeningPort {
+	postUnitOpening(input: TUnitOpening, tx?: TTx): Promise<string>;
 }

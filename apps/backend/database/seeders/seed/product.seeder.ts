@@ -12,7 +12,7 @@ import { rupiah } from '@ims-erp/common/money';
 import pino from 'pino';
 import { isProductionEnv } from '../../../config/providers/env';
 import { drizzleDB } from '../../../drizzle/db';
-import { componentModels, componentUnits, itemSerials, materials } from '../../../drizzle/schemas/inventory.schema';
+import { componentModels, componentUnits, materials } from '../../../drizzle/schemas/inventory.schema';
 import {
 	type InstallRemovalReason,
 	installedComponents,
@@ -86,17 +86,15 @@ const SEED_PRODUCTS: readonly TSeedProduct[] = [
 
 /**
  * Seeds the product master: the website categories and (dev only) the
- * catalogue with its serialized units.
- *
- * @param warehouseId - Warehouse the seeded units are placed in, if any
+ * catalogue (its units come from {@link seedProductUnits}).
  */
-export async function seedProduct(warehouseId: string | null = null): Promise<void> {
+export async function seedProduct(): Promise<void> {
 	await seedProductCategories();
 	if (isProductionEnv()) {
 		logger.info('Production environment; skipping product sample data');
 		return;
 	}
-	await ensureProducts(null, warehouseId);
+	await ensureProducts(null);
 	logger.info({ products: SEED_PRODUCTS.length }, 'Product seeding complete');
 }
 
@@ -130,11 +128,8 @@ async function seedProductCategories(): Promise<void> {
 	logger.info({ inserted: missing.length }, 'Product categories seeded');
 }
 
-/** Ensures the product master and, for the serialized ones, the seeded units. */
-async function ensureProducts(
-	organizationId: string | null,
-	warehouseId: string | null,
-): Promise<void> {
+/** Ensures the product master; the seeded units are written by {@link seedProductUnits}. */
+async function ensureProducts(organizationId: string | null): Promise<void> {
 	const categoryRows = await drizzleDB
 		.select({ id: productCategories.id, slug: productCategories.slug })
 		.from(productCategories)
@@ -142,10 +137,7 @@ async function ensureProducts(
 	const categoryIds = new Map(categoryRows.map((row) => [row.slug, row.id]));
 
 	for (const seed of SEED_PRODUCTS) {
-		const productId = await ensureProduct(seed, organizationId, categoryIds);
-		for (const serialNumber of seed.serials ?? []) {
-			await ensureUnit({ organizationId, productId, serialNumber, warehouseId });
-		}
+		await ensureProduct(seed, organizationId, categoryIds);
 	}
 }
 
@@ -265,43 +257,6 @@ async function ensureProduct(
 	return created!.id;
 }
 
-/** Registers one serialized unit in stock when absent. */
-
-async function ensureUnit(input: {
-	organizationId: string | null;
-	productId: string;
-	serialNumber: string;
-	warehouseId: string | null;
-}): Promise<void> {
-	const { organizationId, productId, serialNumber, warehouseId } = input;
-	const [existing] = await drizzleDB
-		.select({ id: itemSerials.id })
-		.from(itemSerials)
-		.where(
-			and(
-				organizationId === null
-					? isNull(itemSerials.organizationId)
-					: eq(itemSerials.organizationId, organizationId),
-				eq(itemSerials.serialNumber, serialNumber),
-			),
-		)
-		.limit(1);
-	if (existing) return;
-
-	const now = new Date();
-	await drizzleDB.insert(itemSerials).values({
-		organizationId,
-		productId,
-		serialNumber,
-		isProvisionalSerial: false,
-		status: 'in_stock',
-		warehouseId,
-		acquiredOn: '2026-01-15',
-		createdAt: now,
-		updatedAt: now,
-	});
-}
-
 /* ------------------------------------------------------------------------ *
  * ERP-0290 (ADR-0036, DB-8-1, DB-9-1): product models, units and installs
  * ------------------------------------------------------------------------ */
@@ -338,9 +293,9 @@ const SEED_INSTALLS = [
  * Seeds the product units and the installed component history (dev only).
  *
  * @remarks
- * Each seeded serialized product unit (`inventory.item_serials`) gets its
- * `product.product_units` row with the same id, in stock in the given
- * warehouse; then {@link SEED_INSTALLS} are written. Runs after
+ * Each seed serial becomes a `product.product_units` row of its model, in
+ * stock in the given warehouse (ERP-0295: no `inventory.item_serials` copy
+ * any more); then {@link SEED_INSTALLS} are written. Runs after
  * `seedInventory`, which creates the component units. Idempotent on the serial
  * number and on `(product unit, component unit, installed_at)`.
  *
@@ -353,36 +308,32 @@ export async function seedProductUnits(warehouseId: string): Promise<void> {
 	const serials = SEED_PRODUCTS.flatMap((row) => row.serials ?? []);
 	if (serials.length === 0) return;
 
-	const legacyUnits = await drizzleDB
-		.select({
-			id: itemSerials.id,
-			productId: itemSerials.productId,
-			serialNumber: itemSerials.serialNumber,
-			acquiredOn: itemSerials.acquiredOn,
-		})
-		.from(itemSerials)
-		.where(and(inArray(itemSerials.serialNumber, serials), isNull(itemSerials.deletedAt)));
 	const existing = await drizzleDB
 		.select({ id: productUnits.id, serialNumber: productUnits.serialNumber })
 		.from(productUnits)
 		.where(and(inArray(productUnits.serialNumber, serials), isNull(productUnits.deletedAt)));
 	const have = new Set(existing.map((row) => row.serialNumber));
-	const modelRows = await drizzleDB.select({ id: productModels.id, purchasePrice: productModels.purchasePrice }).from(productModels);
-	const costByModel = new Map(modelRows.map((row) => [row.id, row.purchasePrice]));
+	const modelRows = await drizzleDB
+		.select({ id: productModels.id, sku: productModels.sku, purchasePrice: productModels.purchasePrice })
+		.from(productModels)
+		.where(isNull(productModels.deletedAt));
+	const modelBySku = new Map(modelRows.map((row) => [row.sku, row]));
 
 	const now = new Date();
-	const missing = legacyUnits.filter((row) => !have.has(row.serialNumber) && row.productId && costByModel.has(row.productId));
+	const missing = SEED_PRODUCTS.flatMap((seed) => {
+		const model = modelBySku.get(seed.sku);
+		return model ? (seed.serials ?? []).filter((serial) => !have.has(serial)).map((serialNumber) => ({ model, serialNumber })) : [];
+	});
 	if (missing.length > 0) {
 		await drizzleDB.insert(productUnits).values(
-			missing.map((row) => ({
-				id: row.id,
-				productModelId: row.productId!,
-				serialNumber: row.serialNumber,
+			missing.map(({ model, serialNumber }) => ({
+				productModelId: model.id,
+				serialNumber,
 				status: 'in_stock',
 				storageWarehouseId: warehouseId,
-				acquiredOn: row.acquiredOn,
+				acquiredOn: '2026-01-15',
 				supplierWarrantyExpiresOn: '2027-01-15',
-				unitCost: costByModel.get(row.productId!) ?? null,
+				unitCost: model.purchasePrice,
 				createdAt: now,
 				updatedAt: now,
 			})),

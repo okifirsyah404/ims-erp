@@ -65,8 +65,9 @@ export class SerialUnitService {
 	 * @throws {ProductNotFoundError} When the item is absent or archived
 	 * @throws {InventoryRuleViolationError} When the item is a material (no units)
 	 */
-	private async kindOf(itemId: string): Promise<{ kind: TUnitKind; ledger: IUnitLedgerPort }> {
+	private async kindOf(itemId: string, expected?: TUnitKind): Promise<{ kind: TUnitKind; ledger: IUnitLedgerPort }> {
 		const item = await this.products.assertProduct(itemId);
+		if (expected && item.productKind !== expected) throw new InventoryRuleViolationError(`"${item.sku}" is not a ${expected}`);
 		if (item.productKind === 'product') return { kind: 'product', ledger: this.products.productUnitLedger() };
 		if (item.productKind === 'component') return { kind: 'component', ledger: this.componentUnits };
 		throw new InventoryRuleViolationError(`"${item.sku}" is a material and has no units`);
@@ -105,8 +106,8 @@ export class SerialUnitService {
 	}
 
 	/** Serials of an item in stock in one warehouse, for picking a delivery or an issue. */
-	async inStockSerials(itemId: string, warehouseId: string): Promise<string[]> {
-		const { ledger } = await this.kindOf(itemId);
+	async inStockSerials(itemId: string, warehouseId: string, expected?: TUnitKind): Promise<string[]> {
+		const { ledger } = await this.kindOf(itemId, expected);
 		return ledger.serialsIn(itemId, warehouseId, ['in_stock']);
 	}
 
@@ -161,17 +162,29 @@ export class SerialUnitService {
 		);
 	}
 
-	/** Customer return: the same sold units come back `in_stock` or `damaged` in the return warehouse. */
+	/**
+	 * Customer return: the same sold units come back `in_stock` or `damaged`
+	 * in the return warehouse. With `customerId`, only units sold to that
+	 * customer move (a unit sold to someone else is reported missing).
+	 */
 	receiveCustomerUnits(
 		itemId: string,
 		serials: readonly string[],
-		data: { warehouseId: string; binId: string | null; status: 'in_stock' | 'damaged'; movementId: string | null },
+		data: { warehouseId: string; binId: string | null; status: 'in_stock' | 'damaged'; movementId: string | null; customerId?: string | null },
 		tx: TTx,
 	): Promise<TUnitMoveResult> {
 		return this.move(
 			itemId,
 			serials,
-			{ from: ['sold'], to: data.status, storageWarehouseId: data.warehouseId, binId: data.binId, customerId: null, movementId: data.movementId },
+			{
+				from: ['sold'],
+				fromCustomerId: data.customerId ?? null,
+				to: data.status,
+				storageWarehouseId: data.warehouseId,
+				binId: data.binId,
+				customerId: null,
+				movementId: data.movementId,
+			},
 			tx,
 		);
 	}

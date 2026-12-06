@@ -7,7 +7,6 @@ import {
 	COMPONENT_MODEL_REPOSITORY_TOKEN,
 	COMPONENT_UNIT_REPOSITORY_TOKEN,
 	ITEM_REPOSITORY_TOKEN,
-	ITEM_SERIAL_REPOSITORY_TOKEN,
 	MATERIAL_REPOSITORY_TOKEN,
 	STOCK_REPOSITORY_TOKEN,
 } from '../constants/di';
@@ -26,7 +25,6 @@ import type {
 } from '../contracts/catalog.repository.interface';
 import { InventoryRuleViolationError, SerialNotFoundError } from '../errors/inventory.errors';
 import type { IItemRepository } from '../contracts/item.repository.interface';
-import type { IItemSerialRepository } from '../contracts/item-serial.repository.interface';
 import type { IStockRepository } from '../contracts/stock.repository.interface';
 
 /**
@@ -44,12 +42,17 @@ import type { IStockRepository } from '../contracts/stock.repository.interface';
  */
 @injectable()
 export class ProductKindsPort {
-	private facade: Pick<ExportedProductService, 'productKinds' | 'countUnitsInWarehouse'> | null = null;
+	private facade: Pick<ExportedProductService, 'productKinds' | 'countUnitsInWarehouse' | 'countUnitsByWarehouses'> | null = null;
 
 	constructor(
 		@inject(EXPORTED_PRODUCT_SERVICE_TOKEN)
-		private readonly resolveFacade: () => Pick<ExportedProductService, 'productKinds' | 'countUnitsInWarehouse'>,
+		private readonly resolveFacade: () => Pick<ExportedProductService, 'productKinds' | 'countUnitsInWarehouse' | 'countUnitsByWarehouses'>,
 	) {}
+
+	/** ERP-0295: live product units stored per warehouse. */
+	countProductUnitsByWarehouses(warehouseIds: string[]): Promise<Array<{ warehouseId: string; value: number }>> {
+		return this.resolveFacade().countUnitsByWarehouses(warehouseIds);
+	}
 
 	/** ERP-0295: live product units stored in a warehouse. */
 	countProductUnitsInWarehouse(warehouseId: string): Promise<number> {
@@ -85,15 +88,10 @@ export class ExportedInventoryService {
 	constructor(
 		@inject(ITEM_REPOSITORY_TOKEN)
 		private readonly items: Pick<IItemRepository, 'findById' | 'countByWarehouse'>,
-		@inject(ITEM_SERIAL_REPOSITORY_TOKEN)
-		private readonly serials: Pick<
-			IItemSerialRepository,
-			'findBySerial' | 'findAnyBySerial' | 'countLiveUnitsByProduct' | 'countByWarehouse'
-		>,
 		@inject(STOCK_REPOSITORY_TOKEN)
 		private readonly stocks: Pick<
 			IStockRepository,
-			'availableByProducts' | 'availableTotals' | 'productIdsInWarehouse' | 'countMaterialStocks'
+			'availableByProducts' | 'availableTotals' | 'countMaterialStocks'
 		>,
 		@inject(ProductKindsPort)
 		private readonly products: ProductKindsPort,
@@ -111,7 +109,7 @@ export class ExportedInventoryService {
 		@inject(COMPONENT_UNIT_REPOSITORY_TOKEN)
 		private readonly componentUnits?: Pick<
 			IComponentUnitRepository,
-			'findById' | 'countInStock' | 'findByIds' | 'findBySerial' | 'searchIds' | 'transition' | 'countInWarehouse'
+			'findById' | 'countInStock' | 'findByIds' | 'findBySerial' | 'searchIds' | 'transition' | 'countInWarehouse' | 'countByWarehouses'
 		>,
 	) {}
 
@@ -285,29 +283,6 @@ export class ExportedInventoryService {
 	}
 
 	/**
-	 * Products with a physical presence in the warehouse: a live serialized
-	 * unit or a stock balance.
-	 *
-	 * @remarks
-	 * `product` filters its list by warehouse with this id set. Two `EXISTS`
-	 * per row would have meant querying `inventory.*` from the product module,
-	 * so the id set is computed here instead.
-	 */
-	async productIdsInWarehouse(warehouseId: string): Promise<string[]> {
-		return this.stocks.productIdsInWarehouse(warehouseId);
-	}
-
-	/** Live serial units of a product (archive guard and product decoration). */
-	async countSerials(productId: string): Promise<number> {
-		return this.serials.countLiveUnitsByProduct(productId);
-	}
-
-	/** Whether a serial number is already registered (organization scope or global). */
-	async serialExists(organizationId: string | null, serialNumber: string): Promise<boolean> {
-		return !!(await this.serials.findBySerial(organizationId, serialNumber));
-	}
-
-	/**
 	 * BE-11-1: the live component unit with exactly this serial number, or
 	 * `null` (ticket unit resolution and the B-30 warranty check).
 	 */
@@ -399,34 +374,23 @@ export class ExportedInventoryService {
 	}
 
 	/**
-	 * Live serialized units per warehouse, grouped by the product's kind.
+	 * Live units per warehouse, keyed by unit table (`product`, `component`).
 	 *
 	 * @remarks
-	 * The kind lives in the `product` module, so the grouping is finished here
-	 * from the unit rows this module owns plus a batch kind lookup through the
-	 * product facade.
+	 * ERP-0295: read from `product.product_units` (through the product facade)
+	 * and `inventory.component_units`, the tables the documents write.
 	 */
 	async countSerialKindsByWarehouse(
 		warehouseIds: string[],
 	): Promise<Array<{ warehouseId: string | null; key: string; value: number }>> {
-		const rows = await this.serials.countByWarehouse(warehouseIds);
-		if (rows.length === 0) return [];
-		const kinds = await this.products.productKinds([
-			...new Set(rows.map((row) => row.productId)),
+		if (warehouseIds.length === 0) return [];
+		const [products, components] = await Promise.all([
+			this.products.countProductUnitsByWarehouses(warehouseIds),
+			this.componentUnits ? this.componentUnits.countByWarehouses(warehouseIds) : [],
 		]);
-		const grouped = new Map<string, { warehouseId: string; key: string; value: number }>();
-		for (const row of rows) {
-			if (row.warehouseId === null) continue;
-			const key = `${row.warehouseId}:${kinds.get(row.productId) ?? 'unknown'}`;
-			const entry = grouped.get(key);
-			if (entry) entry.value += row.value;
-			else
-				grouped.set(key, {
-					warehouseId: row.warehouseId,
-					key: kinds.get(row.productId) ?? 'unknown',
-					value: row.value,
-				});
-		}
-		return [...grouped.values()];
+		return [
+			...products.map((row) => ({ ...row, key: 'product' })),
+			...components.map((row) => ({ ...row, key: 'component' })),
+		];
 	}
 }

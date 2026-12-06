@@ -1,5 +1,5 @@
 import { DRIZZLE_TOKEN } from '@di/provider';
-import { itemSerials, stocks } from '@drizzle/schemas/inventory.schema';
+import { stocks } from '@drizzle/schemas/inventory.schema';
 import type { TPaginationResult } from '@ims-erp/common';
 import { paginationResult } from '@utils/pagination.util';
 import { orderByColumns } from '@utils/sort-order.util';
@@ -360,38 +360,6 @@ export class StockRepository implements IStockRepository {
 		return rows.flatMap((row) =>
 			row.productId ? [{ productId: row.productId, available: Number(row.available) }] : [],
 		);
-	}
-
-	/**
-	 * Products with a physical presence in one warehouse (ADR-0026).
-	 *
-	 * @remarks
-	 * Either a live serialized unit or a stock balance, because
-	 * quantity-tracked products have no units at all — their stock lives only
-	 * in `stocks`. Two `EXISTS` are unioned rather than joined so a product
-	 * with several units or bins in the warehouse appears once. `product` uses
-	 * the returned ids for its `inArray` filter, because it may not read
-	 * `inventory.*` (and the unit rows are this module's table anyway).
-	 *
-	 * @param warehouseId - The warehouse the product list is scoped to
-	 */
-	async productIdsInWarehouse(warehouseId: string): Promise<string[]> {
-		const rows = await this.database
-			.select({ productId: stocks.productId })
-			.from(stocks)
-			.where(eq(stocks.warehouseId, warehouseId))
-			.union(
-				this.database
-					.select({ productId: itemSerials.productId })
-					.from(itemSerials)
-					.where(
-						and(
-							isNull(itemSerials.deletedAt),
-							eq(itemSerials.warehouseId, warehouseId),
-						),
-					),
-			);
-		return rows.flatMap((row) => (row.productId ? [row.productId] : []));
 	}
 
 	/**

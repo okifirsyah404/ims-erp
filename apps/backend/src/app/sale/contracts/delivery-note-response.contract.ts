@@ -97,7 +97,8 @@ export const deliverableOrderSchema = z
 		items: z.array(
 			z.object({
 				id: docId('Order line id'),
-				productId: z.string().nullable(),
+				itemType: z.string().nullable().describe('Catalog item type (`product`, `component`, `material`); null for a line without a catalog item'),
+				itemId: z.string().nullable().describe('Catalog item id of `itemType`; null for a line without a catalog item'),
 				sku: z.string().nullable(),
 				name: z.string(),
 				unit: z.string(),

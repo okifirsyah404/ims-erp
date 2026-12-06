@@ -1,6 +1,7 @@
 import type { TApiPaginatedResponse, TApiResponse } from '@ims-erp/common';
 import { queryOptions } from '@tanstack/react-query';
 import { currentLanguage } from '@/i18n';
+import type { TProductKind } from './inventory-api';
 
 /**
  * API client for delivery notes / surat jalan (`/sales/delivery-notes`, ADR-0011
@@ -88,7 +89,8 @@ export type TDeliverableOrder = {
 	customerContact: string | null;
 	items: {
 		id: string;
-		productId: string | null;
+		itemType: TProductKind | null;
+		itemId: string | null;
 		sku: string | null;
 		name: string;
 		unit: string;
@@ -182,12 +184,12 @@ export function shippingWarehousesQueryOptions() {
 	});
 }
 
-export function inStockSerialsQueryOptions(productId: string, warehouseId: string) {
+export function inStockSerialsQueryOptions(itemType: 'product' | 'component', itemId: string, warehouseId: string) {
 	return queryOptions({
-		queryKey: ['sales', 'in-stock-serials', productId, warehouseId] as const,
+		queryKey: ['sales', 'in-stock-serials', itemType, itemId, warehouseId] as const,
 		queryFn: async () =>
-			(await request<string[]>(`/sales/delivery-notes/serials?productId=${productId}&warehouseId=${warehouseId}`)).data as string[],
-		enabled: !!productId && !!warehouseId,
+			(await request<string[]>(`/sales/delivery-notes/serials?itemType=${itemType}&itemId=${itemId}&warehouseId=${warehouseId}`)).data as string[],
+		enabled: !!itemId && !!warehouseId,
 	});
 }
 

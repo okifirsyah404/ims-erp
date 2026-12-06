@@ -21,7 +21,6 @@ import type { ComponentUnitService } from '../services/component-unit.service';
 import type { MaterialService } from '../services/material.service';
 import type { ICatalogCategoryRepository } from '../contracts/catalog-category.repository.interface';
 import type { ComponentCategoryService, MaterialCategoryService } from '../services/catalog-category.service';
-import type { IItemSerialRepository } from '../contracts/item-serial.repository.interface';
 import type { IMovementRepository } from '../contracts/movement.repository.interface';
 import type { IStockRepository } from '../contracts/stock.repository.interface';
 import type { IAdjustmentRepository } from '../contracts/adjustment.repository.interface';
@@ -62,10 +61,7 @@ import type { InventoryNumberingService } from '../services/inventory-numbering.
 import type { IStockValuationRepository } from '../contracts/stock-valuation.contract';
 import type { StockValuationService } from '../services/stock-valuation.service';
 
-/** `inventory.item_serials` — the physical instances of a serialized product. */
-export const ITEM_SERIAL_REPOSITORY_TOKEN: InjectionToken<IItemSerialRepository> =
-	Symbol('ITEM_SERIAL_REPOSITORY');
-/** Serial-unit lifecycle: registration, status matrix, sell/receive/return. */
+/** Unit ledger of documents: receipt, delivery, returns, manual moves (ERP-0295). */
 export const SERIAL_UNIT_SERVICE_TOKEN: InjectionToken<SerialUnitService> =
 	Symbol('SERIAL_UNIT_SERVICE');
 /** `inventory.items` (tool/asset units, was `assets.assets`). */

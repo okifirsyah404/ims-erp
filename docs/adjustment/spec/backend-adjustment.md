@@ -1577,15 +1577,15 @@ What is possible blocker:
 | Item | Current state | Status |
 | --- | --- | --- |
 | Catalog routes per kind | `/products`, `/inventory/components`, `/inventory/materials` | implemented (ERP-0292) |
-| Model and unit tables renamed in code (`productModels`, `productUnits`, `componentModels`, `componentUnits`) | renamed; `inventory.item_serials` still exists, read by stock counts and the product seeder | partial (ERP-0291/0292; drop of `item_serials` remains) |
-| Unit routes per kind; create with first unit | `GET/POST /:id/units` per catalog | implemented (ERP-0292; opening movement for a first unit remains) |
+| Model and unit tables renamed in code (`productModels`, `productUnits`, `componentModels`, `componentUnits`) | renamed; `inventory.item_serials` dropped, its readers moved to the unit tables | implemented (ERP-0291/0292/0295) |
+| Unit routes per kind; create with first unit | `GET/POST /:id/units` per catalog | implemented (ERP-0292; ERP-0295: a unit created by Add unit, create with a first unit or import posts a one-piece `receipt` with reference `unit_opening` and its `movement_units` row) |
 | Unit detail (`GET /:unitId`) and update (`PATCH /:unitId`) per kind | per catalog | implemented (ERP-0292) |
 | `storageWarehouseId` set and cleared with every status change | unit status maps (`unitWriteViolation`) on every receipt, delivery, return and manual move | implemented (ERP-0295) |
 | Goods receipt creates units | one unit per serial on the catalog's unit table, supplier warranty per line, `goods_receipt_item_units` + `movement_units` | implemented (ERP-0295) |
-| Delivery picks units; return reuses them | delivery sells `in_stock` units of the warehouse; customer and supplier returns move the same unit rows; line `_units` + `movement_units` recorded | implemented (ERP-0295) |
-| `itemType` + `itemId` on document endpoints | quotation, order, invoice, delivery, return, PR, PO, receipt, purchase return; rows since ERP-0291 backfilled | partial (ERP-0295: sale and procurement done; inventory stock and adjustment requests still take `productId`; line `product_id` and `stocks.product_id` not dropped) |
+| Delivery picks units; return reuses them | delivery sells `in_stock` units of the warehouse (picker `GET /sales/delivery-notes/serials?itemType&itemId`); customer returns take back only units sold to the return's customer; supplier returns move the same unit rows; line `_units` + `movement_units` recorded | implemented (ERP-0295) |
+| `itemType` + `itemId` on document endpoints | quotation, order, invoice, delivery, return, PR, PO, receipt, purchase return; rows since ERP-0291 backfilled | partial (ERP-0295: sale and procurement done; inventory manual stock moves and adjustment lines still take `productId`, adjustments write no units yet; line `product_id` and `stocks.product_id` not dropped; stock not unit-aware) |
 | Product unit writes through the product contract | `ExportedProductService.productUnitLedger()`; component units through the inventory repository | implemented (ERP-0295) |
-| Cross-module writes in one transaction | unit writes run inside the document transaction (`tx` passed through the contract) | implemented (ERP-0295; rollback covered by a unit test with a snapshotting transaction double, not by a database test) |
+| Cross-module writes in one transaction | unit writes run inside the document transaction (`tx` passed through the contract) | implemented (ERP-0295; unit test with a snapshotting transaction double, plus a one-off check on a throwaway database: unit writes inside a failed transaction were rolled back) |
 
 ### BE-9-2 Material storage warehouse
 

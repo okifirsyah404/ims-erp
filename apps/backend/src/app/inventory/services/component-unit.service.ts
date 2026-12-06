@@ -1,3 +1,6 @@
+import type { IUnitOpeningPort } from '@shared/units/unit-move';
+import { inTransaction, TRANSACTION_RUNNER_TOKEN, type ITransactionRunner } from '@providers/database/transaction-runner';
+import { UNIT_OPENING_PORT_TOKEN } from '@app/product/constants/di';
 import { EXPORTED_PRODUCT_SERVICE_TOKEN } from '@app/product/constants/di';
 import type { ExportedProductService, TComponentUnitInstall } from '@app/product/services/exported-product.service';
 import { EXPORTED_USER_SERVICE_TOKEN } from '@app/user/constants/di';
@@ -83,7 +86,12 @@ export class ComponentUnitService {
 		private readonly products?: Pick<ExportedProductService, 'currentInstallsOfComponentUnits' | 'listInstallsOfComponentUnit'>,
 		@inject(EXPORTED_USER_SERVICE_TOKEN)
 		private readonly users?: Pick<ExportedUserService, 'summaries'>,
-	) {}
+
+		/** ERP-0295: opening movement of a new unit; optional for unit tests built by hand. */
+		@inject(UNIT_OPENING_PORT_TOKEN)
+		private readonly opening?: IUnitOpeningPort,
+		@inject(TRANSACTION_RUNNER_TOKEN)
+		private readonly transactions?: ITransactionRunner,	) {}
 
 	private async model(componentModelId: string): Promise<TComponentModelSelect> {
 		const model = await this.models.findById(componentModelId);
@@ -157,8 +165,17 @@ export class ComponentUnitService {
 		if (await this.units.serialExists(input.serialNumber.trim())) throw new SerialNumberTakenError();
 	}
 
-	createUnit(model: TComponentModelSelect, input: TNewComponentUnitInput, tx?: TTx): Promise<TComponentUnitSelect> {
-		return this.units.create(
+	/**
+	 * Writes a checked unit `in_stock` and posts its opening movement
+	 * (ERP-0295) in the caller's transaction.
+	 */
+	async createUnit(
+		model: TComponentModelSelect,
+		input: TNewComponentUnitInput,
+		tx?: TTx,
+		createdBy: string | null = null,
+	): Promise<TComponentUnitSelect> {
+		const unit = await this.units.create(
 			{
 				componentModelId: model.id,
 				serialNumber: input.serialNumber.trim(),
@@ -172,6 +189,21 @@ export class ComponentUnitService {
 			},
 			tx,
 		);
+		if (this.opening && unit.storageWarehouseId) {
+			await this.opening.postUnitOpening(
+				{
+					itemType: 'component',
+					itemId: model.id,
+					unitId: unit.id,
+					warehouseId: unit.storageWarehouseId,
+					binId: unit.binId ?? null,
+					unitCost: unit.unitCost ?? null,
+					createdBy,
+				},
+				tx,
+			);
+		}
+		return unit;
 	}
 
 	async add(
@@ -183,7 +215,8 @@ export class ComponentUnitService {
 		const model = await this.model(componentModelId);
 		const checked = { ...input, unitCost: canSeeCost ? input.unitCost : undefined };
 		await this.assertNewUnit(checked);
-		const unit = await this.createUnit(model, checked);
+		const createdBy = actor.userId === SYSTEM_AUDIT_ACTOR.userId ? null : actor.userId;
+		const unit = await inTransaction(this.transactions, (tx) => this.createUnit(model, checked, tx, createdBy));
 		await this.audit.record({
 			actor,
 			action: 'item_unit.created',

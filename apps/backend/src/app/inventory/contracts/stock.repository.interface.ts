@@ -143,14 +143,6 @@ export interface IStockRepository {
 	 * filter of the product list (ADR-0026: the product module cannot read `stocks`).
 	 */
 	availableTotals(): Promise<{ productId: string; available: number }[]>;
-	/**
-	 * Products with a physical presence in one warehouse (ADR-0026).
-	 *
-	 * @remarks
-	 * A live serialized unit or a stock balance. `product` filters its list by
-	 * warehouse with these ids instead of querying `inventory.*` itself.
-	 */
-	productIdsInWarehouse(warehouseId: string): Promise<string[]>;
 
 	/**
 	 * Products with a positive on-hand balance per warehouse.
