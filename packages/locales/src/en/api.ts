@@ -482,6 +482,10 @@ const api = {
 	'guard.warehouseIdRequired': 'Warehouse route requires a warehouse id',
 	'guard.warehousePicRequired': 'Warehouse person-in-charge access required',
 	'guard.warehouseNotFound': 'Warehouse not found',
+	'guard.apiKeyInvalid': 'The API key is invalid, expired or revoked',
+	'guard.apiKeyRateLimited': 'Too many requests with this API key; try again in a minute',
+	'guard.sessionRequired': 'This action needs a signed-in session, not an API key',
+	'guard.apiKeyScope': 'The API key scope does not cover this action',
 
 	// Borrowing (S4)
 	'assets.borrowingNotFound': 'Borrowing not found',

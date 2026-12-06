@@ -476,6 +476,10 @@ const api: Record<keyof typeof en, string> = {
 	'guard.warehouseIdRequired': 'Rute gudang memerlukan id gudang',
 	'guard.warehousePicRequired': 'Perlu akses penanggung jawab gudang',
 	'guard.warehouseNotFound': 'Gudang tidak ditemukan',
+	'guard.apiKeyInvalid': 'Kunci API tidak valid, kedaluwarsa, atau sudah dicabut',
+	'guard.apiKeyRateLimited': 'Terlalu banyak permintaan dengan kunci API ini; coba lagi dalam satu menit',
+	'guard.sessionRequired': 'Tindakan ini perlu login, bukan kunci API',
+	'guard.apiKeyScope': 'Cakupan kunci API tidak mencakup tindakan ini',
 
 	// Borrowing (S4)
 	'assets.borrowingNotFound': 'Peminjaman tidak ditemukan',

@@ -187,7 +187,11 @@ export const erpStatements = {
 	 * the license API (M03 stage 2).
 	 */
 	license: ['read', 'create', 'activate', 'extend', 'revoke', 'read_key', 'manage_api'],
-	integration: ['read', 'configure', 'rotate_secret', 'test'],
+	/**
+	 * `manage` (ADR-0034): see and revoke every API key, create machine keys,
+	 * register webhooks and switch the MCP server and the customer emails.
+	 */
+	integration: ['read', 'configure', 'rotate_secret', 'test', 'manage'],
 	audit_log: ['read', 'export'],
 } as const satisfies Record<string, readonly string[]>;
 

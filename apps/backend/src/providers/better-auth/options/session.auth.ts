@@ -46,6 +46,36 @@ export async function loadMembershipsForGate(userId: string) {
 		.orderBy(asc(members.createdAt));
 }
 
+/**
+ * The creator of a personal API key, as the ERP guard needs it (ADR-0034,
+ * BE-5-3): the full user row (to stand in for a session user) and every
+ * membership with its id and roles, read live on each request.
+ *
+ * @remarks
+ * `null` when the creator may not use the web admin any more: banned,
+ * deactivated, deleted, a pending invitation, or no internal organization
+ * role (customer and investor portal users). This is the same gate a
+ * session passes, so a demoted or departed employee's key stops working.
+ *
+ * @param userId - `auth.apikeys.reference_id` of the key
+ */
+export async function loadApiKeyActor(userId: string) {
+	const [user] = await drizzleDB.select().from(users).where(eq(users.id, userId)).limit(1);
+	if (!user || user.banned) return null;
+	const memberships = await drizzleDB
+		.select({ id: members.id, organizationId: members.organizationId, role: members.role })
+		.from(members)
+		.where(eq(members.userId, userId))
+		.orderBy(asc(members.createdAt));
+	const denial = webAdminDenial({
+		userRole: user.role,
+		memberRoles: memberships.map((m) => m.role),
+		status: user.status,
+		deletedAt: user.deletedAt,
+	});
+	return denial ? null : { user, memberships };
+}
+
 /** Translation key per gate denial code (`api` namespace). */
 const DENIAL_MESSAGE_KEY = {
 	[ACCOUNT_DEACTIVATED]: 'auth.accountDeactivated',

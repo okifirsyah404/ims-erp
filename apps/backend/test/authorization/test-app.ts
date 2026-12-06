@@ -203,6 +203,7 @@ export function installAuthMock(): void {
 		isWebAdminSessionAllowed: async () => state.loginGateAllowed,
 		sessionAutoActivateOrganizationHook: async () => undefined,
 		loadMembershipsForGate: async () => [],
+		loadApiKeyActor: async () => null,
 		assertWebAdminAllowed: async () => {
 			if (!state.loginGateAllowed) {
 				const { APIError } = await import('better-auth/api');
