@@ -79,6 +79,16 @@ class FakeRepository {
 			.sort((a, b) => b.uploadedAt.getTime() - a.uploadedAt.getTime());
 	}
 
+	signatures: { documentId: string; signed: number; pending: number }[] = [];
+
+	async distinctTypes() {
+		return this.document ? [this.document.documentType] : [];
+	}
+
+	async signatureCounts(documentIds: string[]) {
+		return this.signatures.filter((row) => documentIds.includes(row.documentId));
+	}
+
 	async findLiveBySource(module: string, sourceType: string, sourceId: string) {
 		const doc = this.document;
 		return doc && doc.status !== 'void' && doc.module === module && doc.sourceType === sourceType && doc.sourceId === sourceId
@@ -296,7 +306,7 @@ describe('document list previews', () => {
 		repository.files[0].uploadedAt = new Date(Date.now() - 60_000);
 		await service.uploadFile(repository.document!.id, { file: second }, USER);
 
-		const page = await service.list({ page: 1, limit: 20, search: null, status: null, documentType: null, organizationId: null });
+		const page = await service.list({ page: 1, limit: 20, search: null, status: null, documentType: null, organizationId: null, module: null });
 
 		expect(page.data[0].preview).toMatchObject({ mimeType: 'application/pdf' });
 		expect(page.data[0].preview?.fileName).toMatch(/^invoice_1_\d{2}_\d{2}_\d{4}_\d{6}(_2)?\.pdf$/);
@@ -305,8 +315,21 @@ describe('document list previews', () => {
 	});
 
 	test('a row with no file has a null preview', async () => {
-		const page = await service.list({ page: 1, limit: 20, search: null, status: null, documentType: null, organizationId: null });
+		const page = await service.list({ page: 1, limit: 20, search: null, status: null, documentType: null, organizationId: null, module: null });
 		expect(page.data[0].preview).toBeNull();
+		expect(page.data[0]).toMatchObject({ signedCount: 0, pendingSignatureCount: 0 });
+	});
+
+	test('a row carries its signature progress (U-25)', async () => {
+		repository.signatures = [{ documentId: repository.document!.id, signed: 1, pending: 1 }];
+		const page = await service.list({ page: 1, limit: 20, search: null, status: null, documentType: null, organizationId: null, module: null });
+		expect(page.data[0]).toMatchObject({ signedCount: 1, pendingSignatureCount: 1 });
+	});
+});
+
+describe('document types (U-25)', () => {
+	test('lists the types of the live registry rows', async () => {
+		expect(await service.listTypes()).toEqual(['invoice']);
 	});
 });
 

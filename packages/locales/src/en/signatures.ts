@@ -1,13 +1,9 @@
 /** Signature flow copy (ERP-0048 / ERP-0049). */
 const signatures = {
-	'registerTitle': 'Document Signatures',
 	'registerDescription':
 		'Every signature recorded against a document, with its method and the IP it came from.',
 
 	'requestTitle': 'Request Signature',
-	'requestDescription': 'Ask internal users to sign a document.',
-	'newRequest': 'New request',
-	'newRequestHint': 'Pick the document, then the people who must sign it.',
 	'documentPlaceholder': 'Pick a document',
 	'signers': 'Signers',
 	'signersPlaceholder': 'Search members…',
@@ -15,7 +11,7 @@ const signatures = {
 	'note': 'Note',
 	'notePlaceholder': 'Optional message for every signer',
 	'expiresOn': 'Sign by',
-	'expiresOnHint': 'Tomorrow at the earliest; the request stays open through that whole day.',
+	'expiresOnHint': 'Three working days from today by default; tomorrow at the earliest. The request stays open through that whole day.',
 	'noDocumentMatch': 'No document matches.',
 	'noSignerMatch': 'No member matches.',
 	'sendRequest': 'Send request',
@@ -27,8 +23,6 @@ const signatures = {
 	'outgoingEmpty': 'You have not asked anyone to sign yet.',
 	'cancelRequest': 'Cancel',
 
-	'mineTitle': 'My Signature',
-	'mineDescription': 'Your own signature image and the requests addressed to you.',
 	'imageTitle': 'Signature image',
 	'imageHint': 'PNG or JPG, up to 2 MB. It appears on the documents you sign.',
 	'imageEmpty': 'No signature image uploaded yet.',
@@ -46,8 +40,6 @@ const signatures = {
 
 	'sign': 'Sign',
 	'decline': 'Decline',
-	'signHint':
-		'Choose how you signed. Recording a wet-ink or stamp signature confirms you signed the printed copy.',
 	'declineTitle': 'Decline this request',
 	'declineReason': 'Reason',
 	'declineReasonPlaceholder': 'Tell the requester what is wrong',
@@ -68,10 +60,10 @@ const signatures = {
 	'applyPlacement': 'Apply placement',
 	'pdfPlaced': 'Signed PDF saved',
 	'noPdfOnDocument': 'This document has no PDF attached yet — upload one first.',
-	'imageRequired': 'Upload a signature image first (on this page, above).',
+	'imageRequired': 'Upload a signature image first (My account, "Signature image").',
 	'requestNotFound': 'This signature request does not exist.',
 	'noPermission': 'You do not have permission to sign.',
-	'backToMine': 'Back to My Signature',
+	'backToMine': 'Back to Signatures',
 	'placeAction': 'Place on PDF',
 	'downloadSignedPdf': 'Download signed PDF',
 
@@ -97,6 +89,26 @@ const signatures = {
 	'status.declined': 'Declined',
 	'status.expired': 'Expired',
 	'status.cancelled': 'Cancelled',
+
+	'title': 'Signatures',
+	'description': 'Requests waiting for your signature, the requests you sent and the full signature log.',
+	'tab.waiting': 'Waiting for me',
+	'tab.requested': 'I requested',
+	'tab.all': 'All signatures',
+	'signDialogTitle': 'Sign document',
+	'signDialogDescription': 'Read the document first, then choose how you signed it.',
+	'methodHint.electronic': 'Signed in the system; your signature image can then be placed on the PDF.',
+	'methodHint.wet_ink': 'You signed the printed copy by hand.',
+	'methodHint.stamp': 'The printed copy carries the company stamp.',
+	'requestDialogDescription': 'Pick the document and the people who must sign it.',
+	'pickDocumentForPreview': 'Pick a document to see its preview.',
+	'previewAction': 'Preview',
+	'sentAt': 'Sent',
+	'dueOn': 'Due',
+	'requester': 'Requested by',
+	'noTabPermission': 'You do not have permission to see signatures.',
+	'imageUploadFailed': 'The image could not be saved: {{message}}',
+	'imageSavedHint': 'Saved. This image is used on the documents you sign from now on.',
 } as const;
 
 export default signatures;

@@ -524,7 +524,7 @@ App roles live on `user.role` and grant **no** organization permission; they onl
 
 ## Endpoints
 
-950 routes across 23 modules, read from `apps/backend/src/app/*/controllers` and the shared code-numbering controller. 0 route(s) could not be resolved statically.
+955 routes across 23 modules, read from `apps/backend/src/app/*/controllers` and the shared code-numbering controller. 0 route(s) could not be resolved statically.
 
 Columns: **Guard** is the check the route opts into; **Requirement** is every `resource:action` it needs (ALL must pass);
 **Who** lists the organization roles whose grants satisfy it (`owner` holds every ERP statement except `warehouse:*`, which is app-admin-only).
@@ -679,6 +679,7 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | POST | `/documents/signatures/user-images` | org member + permission | `document:signature_sign` | `owner`, `operations_manager`, `sales`, `project_manager`, `technician`, `freelancer`, `purchasing`, `warehouse`, `finance`, `hr`, `customer_service`, `marketing` |
 | GET | `/documents/templates` | org member + permission | `document:read` | `owner`, `operations_manager`, `sales`, `project_manager`, `technician`, `freelancer`, `purchasing`, `warehouse`, `finance`, `hr`, `customer_service`, `marketing` |
 | POST | `/documents/templates` | org member + permission | `document:update` | `owner` |
+| GET | `/documents/types` | org member + permission | `document:read` | `owner`, `operations_manager`, `sales`, `project_manager`, `technician`, `freelancer`, `purchasing`, `warehouse`, `finance`, `hr`, `customer_service`, `marketing` |
 
 ### finance
 
@@ -903,6 +904,8 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | GET | `/human-resources/leave-types` | org member + permission | `leave:read` | `owner`, `hr` |
 | PUT | `/human-resources/leave/:id` | org member + permission | `leave:create` | `owner`, `hr` |
 | POST | `/human-resources/leave/:id/approve` | org member + permission | `leave:approve` | `owner`, `hr` |
+| POST | `/human-resources/leave/:id/attachments` | org member + permission | `leave:create` | `owner`, `hr` |
+| GET | `/human-resources/leave/:id/attachments/:fileId` | org member + permission | `leave:read` | `owner`, `hr` |
 | POST | `/human-resources/leave/:id/cancel` | org member + permission | `leave:cancel` | `owner`, `hr` |
 | POST | `/human-resources/leave/:id/reject` | org member + permission | `leave:reject` | `owner`, `hr` |
 | GET | `/human-resources/leave/balances` | org member + permission | `leave:read` | `owner`, `hr` |
@@ -938,6 +941,7 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | POST | `/human-resources/overtime/:id/approve` | org member + permission | `overtime:approve` | `owner`, `hr` |
 | POST | `/human-resources/overtime/:id/cancel` | org member + permission | `overtime:cancel` | `owner`, `hr` |
 | POST | `/human-resources/overtime/:id/reject` | org member + permission | `overtime:reject` | `owner`, `hr` |
+| GET | `/human-resources/overtime/estimate` | org member + permission | `overtime:create` | `owner`, `hr` |
 | GET | `/human-resources/payroll-settings` | app admin | - | app admin |
 | PUT | `/human-resources/payroll-settings` | app admin | - | app admin |
 | GET | `/human-resources/payroll-settings/deductions` | app admin, or org member + permission | `payroll:approve` | app admin; `owner` |
@@ -1373,6 +1377,7 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | POST | `/projects/public/v1/demo` | public API key | - | - |
 | POST | `/projects/public/v1/rfq` | public API key | - | - |
 | GET | `/projects/site-attendance` | org member + permission | `attendance:read` | `owner`, `hr` |
+| GET | `/projects/site-attendance/projects` | org member + permission | `attendance:read` | `owner`, `hr` |
 | GET | `/projects/staff` | org member + permission | `project:read` | `owner`, `operations_manager`, `project_manager`, `technician`, `freelancer`, `finance`, `customer_service` |
 | GET | `/projects/stats` | org member + permission | `project:read` | `owner`, `operations_manager`, `project_manager`, `technician`, `freelancer`, `finance`, `customer_service` |
 | GET | `/warranties` | org member + permission | `project:read` | `owner`, `operations_manager`, `project_manager`, `technician`, `freelancer`, `finance`, `customer_service` |

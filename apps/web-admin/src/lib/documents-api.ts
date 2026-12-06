@@ -41,6 +41,10 @@ export type TDocument = {
 	sourceId: string | null;
 	/** Newest live file, or `null` when the document has none yet. */
 	preview: TDocumentPreview | null;
+	/** Signatures recorded on the document (list rows only, U-25). */
+	signedCount?: number;
+	/** Pending, not yet expired signature requests (list rows only, U-25). */
+	pendingSignatureCount?: number;
 };
 
 export type TDocumentFile = {
@@ -78,6 +82,11 @@ export type TDocumentListParams = {
 	search?: string;
 	status?: TDocumentStatus;
 	documentType?: string;
+	/** Owning module(s), comma-separated (`project,projects`). */
+	module?: string;
+	/** Inclusive issue-date range, `YYYY-MM-DD`. */
+	issuedFrom?: string;
+	issuedTo?: string;
 };
 
 async function request<T>(path: string, init?: RequestInit): Promise<TApiResponse<T>> {
@@ -104,12 +113,24 @@ export function documentsQueryOptions(params: TDocumentListParams) {
 	if (params.search) query.set('search', params.search);
 	if (params.status) query.set('status', params.status);
 	if (params.documentType) query.set('documentType', params.documentType);
+	if (params.module) query.set('module', params.module);
+	if (params.issuedFrom) query.set('issuedFrom', params.issuedFrom);
+	if (params.issuedTo) query.set('issuedTo', params.issuedTo);
 	return queryOptions({
 		queryKey: ['documents', params],
 		queryFn: async () => {
 			const envelope = (await request<TDocument[]>(`/documents?${query}`)) as TApiPaginatedResponse<TDocument>;
 			return { meta: envelope.pagination, data: envelope.data };
 		},
+	});
+}
+
+/** Distinct document types in use, for the type filter (U-25). */
+export function documentTypesQueryOptions() {
+	return queryOptions({
+		queryKey: ['documents', 'types'],
+		queryFn: async () => (await request<string[]>('/documents/types')).data ?? [],
+		staleTime: 5 * 60_000,
 	});
 }
 

@@ -4,6 +4,8 @@ import {
 	documentAccessLogs,
 	documentFiles,
 	documentShares,
+	documentSignatureRequests,
+	documentSignatures,
 	documentTemplates,
 	documents,
 	type TDocumentAccessLogSelect,
@@ -19,7 +21,7 @@ import {
 import type { TTx } from '@drizzle/types';
 import type { TPaginationResult } from '@ims-erp/common';
 import { paginationResult } from '@utils/pagination.util';
-import { and, count, desc, eq, ilike, inArray, isNull, ne, or } from 'drizzle-orm';
+import { and, count, desc, eq, gt, gte, ilike, inArray, isNull, lte, ne, or } from 'drizzle-orm';
 import type { BunSQLDatabase } from 'drizzle-orm/bun-sql/postgres';
 import { inject, injectable } from 'tsyringe';
 import type { IDocumentRepository } from '../contracts/document.repository.interface';
@@ -44,10 +46,17 @@ export class DocumentRepository implements IDocumentRepository {
 	async paginate(
 		request: TDocumentPaginationRequest,
 	): Promise<TPaginationResult<TDocumentSelect>> {
-		const { page, limit, search, status, documentType, organizationId } = request;
+		const { page, limit, search, status, documentType, organizationId, module, issuedFrom, issuedTo } = request;
 		const conditions = [isNull(documents.deletedAt)];
 		if (status) conditions.push(eq(documents.status, status));
 		if (documentType) conditions.push(eq(documents.documentType, documentType));
+		const modules = (module ?? '')
+			.split(',')
+			.map((value) => value.trim())
+			.filter(Boolean);
+		if (modules.length > 0) conditions.push(inArray(documents.module, modules));
+		if (issuedFrom) conditions.push(gte(documents.issuedOn, issuedFrom));
+		if (issuedTo) conditions.push(lte(documents.issuedOn, issuedTo));
 		if (organizationId) {
 			conditions.push(
 				or(eq(documents.organizationId, organizationId), isNull(documents.organizationId))!,
@@ -185,6 +194,61 @@ export class DocumentRepository implements IDocumentRepository {
 			.from(documentFiles)
 			.where(and(eq(documentFiles.documentId, documentId), isNull(documentFiles.deletedAt)))
 			.orderBy(desc(documentFiles.uploadedAt), desc(documentFiles.id));
+	}
+
+	async signatureCounts(
+		documentIds: string[],
+		now: Date,
+	): Promise<{ documentId: string; signed: number; pending: number }[]> {
+		if (documentIds.length === 0) return [];
+		const [signed, pending] = await Promise.all([
+			this.database
+				.select({ documentId: documentSignatures.documentId, value: count() })
+				.from(documentSignatures)
+				.where(
+					and(
+						inArray(documentSignatures.documentId, documentIds),
+						isNull(documentSignatures.deletedAt),
+					),
+				)
+				.groupBy(documentSignatures.documentId),
+			this.database
+				.select({ documentId: documentSignatureRequests.documentId, value: count() })
+				.from(documentSignatureRequests)
+				.where(
+					and(
+						inArray(documentSignatureRequests.documentId, documentIds),
+						isNull(documentSignatureRequests.deletedAt),
+						eq(documentSignatureRequests.status, 'pending'),
+						or(
+							isNull(documentSignatureRequests.expiresAt),
+							gt(documentSignatureRequests.expiresAt, now),
+						),
+					),
+				)
+				.groupBy(documentSignatureRequests.documentId),
+		]);
+		const counts = new Map<string, { documentId: string; signed: number; pending: number }>();
+		const entry = (documentId: string) => {
+			let row = counts.get(documentId);
+			if (!row) {
+				row = { documentId, signed: 0, pending: 0 };
+				counts.set(documentId, row);
+			}
+			return row;
+		};
+		for (const row of signed) entry(row.documentId).signed = Number(row.value);
+		for (const row of pending) entry(row.documentId).pending = Number(row.value);
+		return [...counts.values()];
+	}
+
+	async distinctTypes(): Promise<string[]> {
+		const rows = await this.database
+			.selectDistinct({ documentType: documents.documentType })
+			.from(documents)
+			.where(isNull(documents.deletedAt))
+			.orderBy(documents.documentType);
+		return rows.map((row) => row.documentType);
 	}
 
 	latestFiles(documentIds: string[]): Promise<TDocumentFileSelect[]> {

@@ -526,7 +526,8 @@ function DocumentViewerPage() {
 								{canRequestSignature && data.status !== 'void' && (
 									<CardAction>
 										<Link
-											to='/documents/signatures/request'
+											to='/documents/signatures'
+											search={{ tab: 'requested', document: documentId }}
 											className='text-sm font-medium text-primary hover:underline'
 										>
 											{t('signatures:requestTitle')}

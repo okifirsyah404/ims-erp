@@ -73,6 +73,16 @@ export interface IDocumentRepository {
 	 */
 	latestFiles(documentIds: string[]): Promise<TDocumentFileSelect[]>;
 
+	/**
+	 * Signature progress of the given documents (U-25): recorded signatures
+	 * and pending requests not yet expired at `now`. Two grouped queries for a
+	 * whole list page; documents without either are absent from the result.
+	 */
+	signatureCounts(
+		documentIds: string[],
+		now: Date,
+	): Promise<{ documentId: string; signed: number; pending: number }[]>;
+
 	/** One live file of one document. */
 	findFile(documentId: string, fileId: string): Promise<TDocumentFileSelect | null>;
 
@@ -93,6 +103,9 @@ export interface IDocumentRepository {
 
 	/** Revokes a share; `null` when there is no live, unrevoked row. */
 	revokeShare(shareId: string): Promise<TDocumentShareSelect | null>;
+
+	/** Distinct `document_type` values of live documents, sorted. */
+	distinctTypes(): Promise<string[]>;
 
 	/** Live templates, company-wide and tenant ones alike. */
 	listTemplates(organizationId: string | null): Promise<TDocumentTemplateSelect[]>;
