@@ -1,6 +1,6 @@
 import { DRIZZLE_TOKEN } from '@di/provider';
 import { outboxMessages } from '@drizzle/schemas/automation.schema';
-import { and, count, desc, eq, isNull, ne, sql } from 'drizzle-orm';
+import { and, count, desc, eq, isNull } from 'drizzle-orm';
 import type { BunSQLDatabase } from 'drizzle-orm/bun-sql/postgres';
 import { inject, injectable } from 'tsyringe';
 import { paginationResult } from '@utils/pagination.util';
@@ -45,24 +45,6 @@ export class OutboxRepository implements IOutboxRepository {
 			.limit(limit)
 			.offset((page - 1) * limit);
 		return paginationResult({ page, limit }, total, data);
-	}
-
-	async recordAttempt(id: string, outcome: Parameters<IOutboxRepository['recordAttempt']>[1]) {
-		const now = new Date();
-		const [row] = await this.database
-			.update(outboxMessages)
-			.set({
-				status: outcome.status,
-				responseStatus: outcome.responseStatus,
-				errorMessage: outcome.errorMessage?.slice(0, 500) ?? null,
-				attempts: sql`${outboxMessages.attempts} + 1`,
-				lastAttemptAt: now,
-				publishedAt: outcome.status === 'published' ? now : undefined,
-				updatedAt: now,
-			})
-			.where(and(eq(outboxMessages.id, id), isNull(outboxMessages.deletedAt), ne(outboxMessages.status, 'published')))
-			.returning();
-		return row ?? null;
 	}
 
 	async countByStatus() {

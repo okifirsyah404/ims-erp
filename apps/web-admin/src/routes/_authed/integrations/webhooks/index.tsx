@@ -1,9 +1,8 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
-import { useCallback, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { Alert, AlertDescription } from '@ims-erp/ui/components/alert';
 import { Badge } from '@ims-erp/ui/components/badge';
 import {
 	Select,
@@ -13,74 +12,33 @@ import {
 	SelectValue,
 } from '@ims-erp/ui/components/select';
 import type { CellData, ColumnDef } from '@tanstack/react-table';
-import { Send } from 'lucide-react';
 import { DataTable } from '@/components/data-table/data-table';
 import { DataTableCard } from '@/components/data-table/data-table-card';
 import type { DataTableFeatures } from '@/components/data-table/data-table-features';
-import { RowActions } from '@/components/data-table/row-actions';
-import { useConfirm } from '@/components/confirm-dialog';
 import { EmptyState, ErrorState } from '@/components/empty-state';
 import { PaginationControls } from '@/components/pagination/pagination-controls';
-import { toast } from '@/components/toast';
 import {
 	OUTBOX_STATUS_VARIANT,
 	OUTBOX_STATUSES,
 	OUTBOX_TOPICS,
 	outboxQueryOptions,
-	outboxSummaryQueryOptions,
-	retryOutbox,
 	type TOutboxMessage,
 	type TOutboxStatus,
 	type TOutboxTopic,
 } from '@/lib/automation-api';
 import { formatDateTime } from '@/lib/format';
-import { usePermission } from '@/lib/use-permission';
 
-/** `/integrations/webhooks` — ERP events sent to n8n, with manual send (M04). */
+/** `/integrations/webhooks` — the business event log (M04); webhooks arrive with WA-4-4. */
 export const Route = createFileRoute('/_authed/integrations/webhooks/')({
 	component: WebhooksPage,
 });
 
 function WebhooksPage() {
 	const { t, i18n } = useTranslation(['integrations', 'common']);
-	const queryClient = useQueryClient();
-	const canSend = usePermission('automation.execute');
 	const [page, setPage] = useState(1);
 	const [status, setStatus] = useState<TOutboxStatus | ''>('');
 	const [topic, setTopic] = useState<TOutboxTopic | ''>('');
-	const summary = useQuery(outboxSummaryQueryOptions());
 	const { data, isPending, isError, error } = useQuery(outboxQueryOptions({ page, status: status || undefined, topic: topic || undefined }));
-	const [busy, setBusy] = useState<string | null>(null);
-	const confirm = useConfirm();
-
-	const send = useCallback(
-		async (row: TOutboxMessage) => {
-			// U-2: sending again can trigger the n8n workflow a second time, so ask first.
-			if (
-				!(await confirm({
-					title: t('integrations:outbox.sendConfirmTitle', {
-						event: t(`integrations:outbox.topic.${row.topic}`),
-					}),
-					description: t('integrations:outbox.sendConfirmBody'),
-					confirmLabel: t('integrations:outbox.send'),
-				}))
-			)
-				return;
-			const id = row.id;
-			setBusy(id);
-			try {
-				const message = await retryOutbox(id);
-				await queryClient.invalidateQueries({ queryKey: ['automation'] });
-				if (message.status === 'published') toast.success(t('integrations:outbox.sent'));
-				else toast.error(t('integrations:outbox.notSent', { reason: message.errorMessage ?? message.status }));
-			} catch (cause) {
-				toast.error(cause instanceof Error ? cause.message : t('common:error.failed'));
-			} finally {
-				setBusy(null);
-			}
-		},
-		[confirm, queryClient, t],
-	);
 
 	const columns = useMemo<ColumnDef<DataTableFeatures, TOutboxMessage, CellData>[]>(
 		() => [
@@ -126,28 +84,8 @@ function WebhooksPage() {
 					</>
 				),
 			},
-			{
-				id: 'actions',
-				header: () => <span className='sr-only'>{t('common:action.actions')}</span>,
-				meta: { align: 'right' },
-				cell: ({ row }) => (
-					<RowActions
-						label={t('common:action.actions')}
-						disabled={busy === row.original.id}
-						actions={[
-							{
-								key: 'send',
-								label: t('integrations:outbox.send'),
-								icon: Send,
-								hidden: !canSend || row.original.status === 'published',
-								onSelect: () => void send(row.original),
-							},
-						]}
-					/>
-				),
-			},
 		],
-		[t, i18n.language, canSend, busy, send],
+		[t, i18n.language],
 	);
 
 	return (
@@ -156,14 +94,6 @@ function WebhooksPage() {
 				<h1 className='text-2xl font-bold'>{t('integrations:outbox.title')}</h1>
 				<p className='text-sm text-muted-foreground'>{t('integrations:outbox.description')}</p>
 			</div>
-			{summary.data &&
-				(summary.data.configured ? (
-					<p className='text-sm text-muted-foreground'>{t('integrations:outbox.configured')}</p>
-				) : (
-					<Alert>
-						<AlertDescription>{t('integrations:outbox.notConfigured')}</AlertDescription>
-					</Alert>
-				))}
 			<div className='flex flex-wrap gap-2'>
 				<Select
 					value={topic || 'all'}

@@ -12,6 +12,5 @@ export const automation: TOpenApiModule = {
 	},
 	/** `<method> <path>` of POST/PUT/PATCH routes that take no body. */
 	noBody: [
-		'post /automation/outbox/{id}/retry',
 	],
 };

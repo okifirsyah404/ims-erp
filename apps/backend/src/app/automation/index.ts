@@ -6,7 +6,6 @@ import Elysia from 'elysia';
 import { OutboxController } from './controllers/outbox.controller';
 
 export { registerAutomation } from './container';
-export { startOutboxWorker } from './queues/outbox.worker';
 
 /** Elysia instance mounting every automation controller, in route order. */
 export function automationModule() {

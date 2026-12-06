@@ -3,7 +3,7 @@ import { queryOptions } from '@tanstack/react-query';
 import { currentLanguage } from '@/i18n';
 import { fetchOrNetworkError } from '@/lib/network-error';
 
-/** API client for the n8n event log (`/automation/outbox`, M04). */
+/** API client for the business event log (`/automation/outbox`, M04). */
 
 const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3000';
 
@@ -16,7 +16,6 @@ export const OUTBOX_TOPICS = [
 	'receipt.recorded',
 	'license.due',
 	'service_ticket.updated',
-	'whatsapp.handoff',
 	'lead.follow_up_due',
 	'quotation.follow_up_due',
 	'quotation.sent',
@@ -71,10 +70,3 @@ export function outboxQueryOptions(params: { page?: number; status?: TOutboxStat
 	});
 }
 
-export const outboxSummaryQueryOptions = () =>
-	queryOptions({
-		queryKey: ['automation', 'outbox', 'summary'] as const,
-		queryFn: async () => (await request<{ counts: Record<string, number>; configured: boolean }>('/automation/outbox/summary')).data!,
-	});
-
-export const retryOutbox = async (id: string) => (await request<TOutboxMessage>(`/automation/outbox/${id}/retry`, { method: 'POST' })).data!;
