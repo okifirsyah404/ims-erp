@@ -14,6 +14,10 @@ const account_: Record<keyof typeof account, string> = {
 	'username.taken': 'Sudah dipakai',
 	'username.submit': 'Simpan nama pengguna',
 	'username.saved': 'Nama pengguna diperbarui',
+	'personal.title': 'Data diri',
+	'personal.description': 'Jenis kelamin, tempat dan tanggal lahir, status pernikahan. SDM melihat data yang sama di halaman karyawan Anda.',
+	'personal.submit': 'Simpan data diri',
+	'personal.saved': 'Data diri diperbarui',
 
 	'password.title': 'Kata sandi',
 	'password.description': 'Pilih kata sandi baru untuk akun Anda',

@@ -7,6 +7,7 @@ import { PasswordCard } from '@/components/account/password-card';
 import { SessionsTable } from '@/components/account/sessions-table';
 import { UsernameCard } from '@/components/account/username-card';
 import { PayslipsCard } from '@/components/account/payslips-card';
+import { PersonalDataCard } from '@/components/account/personal-data-card';
 import { invalidateLinkedAccounts } from '@/lib/account-api';
 import {
 	accountsSearchSchema,
@@ -63,6 +64,7 @@ function AccountsPage() {
 				<p className='text-sm text-muted-foreground'>{t('page.description')}</p>
 			</div>
 			<UsernameCard id='username' />
+			<PersonalDataCard id='personal' />
 			<EmailCard id='email' outcome={returned.verification} />
 			<ConnectedAccountsCard id='connected' outcome={returned.link} />
 			<PasswordCard id='password' />

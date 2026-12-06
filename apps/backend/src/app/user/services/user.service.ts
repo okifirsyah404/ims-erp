@@ -18,6 +18,7 @@ import type {
 	TUpdateUser,
 } from '../contracts/user.contract';
 import { USER_AUTH_GATEWAY_TOKEN, USER_REPOSITORY_TOKEN } from '../constants/di';
+import { selfPersonalPatch, type TUpdateSelfPersonal } from '../contracts/user-personal-fields.contract';
 import { UserNotFoundError } from '../errors/user.errors';
 
 /**
@@ -120,6 +121,25 @@ export class UserService {
 	): Promise<void> {
 		await this.ensureExists(userId);
 		await this.authGateway.updateSelf(userId, input, headers);
+	}
+
+	/**
+	 * The signed-in user edits their own personal data (U-14, `/accounts`).
+	 *
+	 * @remarks
+	 * Gender, birth date, birth place and marital status live on the login
+	 * (ERP-0034, decision RU-6): HR fills them from the employee form, the
+	 * person from their own account. Better Auth never sees these columns, so
+	 * the write goes through the repository (which also drops the cached
+	 * profile), not the auth gateway.
+	 *
+	 * @throws UserNotFoundError When the caller no longer exists
+	 */
+	async updateSelfPersonal(userId: string, input: TUpdateSelfPersonal): Promise<void> {
+		await this.ensureExists(userId);
+		const patch = selfPersonalPatch(input);
+		if (Object.keys(patch).length === 0) return;
+		await this.userRepository.update(userId, patch);
 	}
 
 	/**

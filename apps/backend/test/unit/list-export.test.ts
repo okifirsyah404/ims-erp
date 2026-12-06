@@ -114,6 +114,19 @@ describe('list export helpers (M12-16-D)', () => {
 		expect(dayOf(null)).toBeNull();
 	});
 
+	test('dayOf reads a Date in Jakarta (U-14: the employee export failed on Date.slice)', () => {
+		// Jakarta midnight of 2026-03-01 is 2026-02-28T17:00Z.
+		expect(dayOf(new Date('2026-02-28T17:00:00.000Z'))).toBe('2026-03-01');
+		expect(dayOf('2026-02-28T17:00:00.000Z')).toBe('2026-03-01');
+		expect(dayOf('2026-03-01')).toBe('2026-03-01');
+	});
+
+	test('employee columns accept the Date the service actually returns', () => {
+		const hire = EMPLOYEE_EXPORT_COLUMNS.find((column) => column.header === 'export.column.hireDate');
+		const row = { hireDate: new Date('2026-02-28T17:00:00.000Z') } as unknown as Parameters<NonNullable<typeof hire>['value']>[0];
+		expect(hire?.value(row)).toBe('2026-03-01');
+	});
+
 	test('employee columns never carry identity numbers', () => {
 		const headers = EMPLOYEE_EXPORT_COLUMNS.map((column) => column.header);
 		expect(headers.some((header) => /nik|national|tax|bpjs/i.test(header))).toBe(false);

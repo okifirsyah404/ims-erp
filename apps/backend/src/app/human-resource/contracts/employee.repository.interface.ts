@@ -60,6 +60,12 @@ export interface IEmployeeRepository {
 
 	softDelete(id: string, tx?: TTx): Promise<void>;
 
+	/** U-14: an archived (soft-deleted) employee, for the restore. */
+	findArchivedById(id: string): Promise<TEmployeeSelect | null>;
+
+	/** U-14: clears `deleted_at`; null when the row is not archived. */
+	restore(id: string): Promise<TEmployeeSelect | null>;
+
 	/** Picker rows for the warehouse PIC dropdown (org ids + company-level). */
 	picker(
 		organizationIds: string[],

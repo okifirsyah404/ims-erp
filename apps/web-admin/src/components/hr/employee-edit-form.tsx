@@ -8,17 +8,20 @@ import { useTranslation } from 'react-i18next';
 import { BASE_MEMBER_ROLE, erpRoleLabel, parseRoleList } from '@ims-erp/common';
 import { Badge } from '@ims-erp/ui/components/badge';
 import { Button } from '@ims-erp/ui/components/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@ims-erp/ui/components/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@ims-erp/ui/components/card';
 import { DatePicker } from '@ims-erp/ui/components/date-picker';
+import { Field, FieldDescription, FieldError } from '@ims-erp/ui/components/field';
 import { Input } from '@ims-erp/ui/components/input';
-import { Label } from '@ims-erp/ui/components/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ims-erp/ui/components/select';
-import { UserRolesDialog } from '@/components/admin/user-roles-dialog';
+import { PersonalDataFields, personalDataBody, personalDataOf, businessDateOfInstant, type TPersonalData } from '@/components/account/personal-data-fields';
+import { RoleCheckboxes } from '@/components/admin/role-checkboxes';
 import { toast } from '@/components/toast';
 import { CountryPhoneField } from '@/components/form/country-phone-field';
+import { FieldLabel, RequiredLegend } from '@/components/form/field-label';
+import { FormErrorSummary } from '@/components/form/form-error-summary';
 import {
 	EMPLOYMENT_STATUSES,
-	EMPLOYMENT_TYPES,
+	employmentTypeOptions,
 	type TFreelanceRateType,
 	type TPlacement,
 	type TEmployee,
@@ -30,28 +33,38 @@ import {
 	PTKP_STATUSES,
 	type TPtkpStatus,
 } from '@/lib/hr-api';
+import { focusControl } from '@/lib/form-validation';
 import { organizationMemberByUserQueryOptions, updateMemberRole } from '@/lib/organization-api';
+import { useAssignableOrgRoles } from '@/lib/use-caller-org-roles';
 import { usePermission } from '@/lib/use-permission';
 
-/**
- * The employee API returns hire/termination dates as Jakarta midnight
- * instants; the form edits them as `YYYY-MM-DD` business dates.
- */
-function toBusinessDate(value: string | null): string {
-	if (!value) return '';
-	return new Date(Date.parse(value) + 7 * 3_600_000).toISOString().slice(0, 10);
-}
-
-/**
- * Edits the mutable fields of an employee (`PATCH /human-resources/employees/:id`).
- *
- * @remarks
- * The login email belongs to the invitation and is not edited here; gender,
- * birth data and marital status live on the user account (ERP-0034).
- */
 /** Select value for "no PTKP status" (Base UI selects need a non-empty value). */
 const NO_PTKP = 'none';
 
+/** Whether two role lists hold the same roles, in any order. */
+export function sameRoles(a: readonly string[], b: readonly string[]): boolean {
+	return [...a].sort().join(',') === [...b].sort().join(',');
+}
+
+/**
+ * Edits an employee (`PATCH /human-resources/employees/:id`).
+ *
+ * @remarks
+ * U-14 layout: Identity next to Personal data, Employment next to Tax & BPJS,
+ * the organization roles below, the buttons at the bottom right.
+ *
+ * - **Personal data** (gender, birth place and date, marital status) lives on
+ *   the login (ERP-0034, decision RU-6): editable once the employee has one,
+ *   sent with the same PATCH, which writes it to the login.
+ * - **Roles** are a membership fact, saved through the organization member
+ *   endpoint after the employee PATCH and only when they changed. They are
+ *   checkboxes like the role dialog of `/admin/users`; a role the caller may
+ *   not grant stays held and is sent back unchanged. Only a caller holding
+ *   `member.update` sees the checkboxes; the backend re-checks every
+ *   assignment. A pending invite has no membership yet: the roles land on
+ *   claim.
+ * - The login email belongs to the invitation and is not edited here.
+ */
 export function EmployeeEditForm({ employee }: { employee: TEmployee }) {
 	const { t, i18n } = useTranslation(['hr', 'common']);
 	const navigate = useNavigate();
@@ -73,26 +86,18 @@ export function EmployeeEditForm({ employee }: { employee: TEmployee }) {
 	const [rateType, setRateType] = useState<TFreelanceRateType>(employee.freelanceRateType ?? 'daily');
 	const [dailyRate, setDailyRate] = useState(employee.freelanceDailyRate !== null && employee.freelanceDailyRate !== undefined ? minorToRupiah(employee.freelanceDailyRate) : '');
 	const freelance = employmentType === 'freelance';
-	const [hireDate, setHireDate] = useState(toBusinessDate(employee.hireDate));
-	const [terminationDate, setTerminationDate] = useState(toBusinessDate(employee.terminationDate));
+	const [hireDate, setHireDate] = useState(businessDateOfInstant(employee.hireDate));
+	const [terminationDate, setTerminationDate] = useState(businessDateOfInstant(employee.terminationDate));
+	const hasLogin = Boolean(employee.userId);
+	const [personal, setPersonal] = useState<TPersonalData>(personalDataOf(employee));
+	const [nameError, setNameError] = useState<string | null>(null);
+	const [rolesError, setRolesError] = useState<string | null>(null);
+	const [formMessage, setFormMessage] = useState<string | null>(null);
 
 	const back = () => void navigate({ to: '/hr/employees/$employeeId', params: { employeeId: employee.id } });
 
-	// The organization roles are a membership fact, not an employee column, so
-	// they are saved through the organization member endpoint rather than
-	// `PATCH /human-resources/...`, and never by the employee Save button. A
-	// pending invite has no membership row yet: the roles land on claim.
-	//
-	// KF-R2 (M12-14): the roles are edited in the same multi-role dialog as
-	// `/admin/users`. The dialog starts from the member's full list, so a role
-	// the caller may not grant (or any extra role) is sent back unchanged and
-	// survives the save; the old single-role dropdown replaced the whole list.
-	//
-	// The roles always render, but only a caller holding `member.update` can
-	// change them. UX only: the backend re-checks every assignment.
 	const organizationId = employee.organizationId;
 	const canUpdateRoles = usePermission('member.update');
-	const [rolesOpen, setRolesOpen] = useState(false);
 	// Looked up by user id (`?userId=`), so no page cap can hide the member.
 	const memberQuery = useQuery({
 		...organizationMemberByUserQueryOptions(organizationId ?? '', employee.userId ?? ''),
@@ -101,29 +106,17 @@ export function EmployeeEditForm({ employee }: { employee: TEmployee }) {
 	const member = memberQuery.data ?? undefined;
 	// The base `member` role is never picked; the backend adds it back (P7-4).
 	const currentRoles = parseRoleList(member?.role ?? '').filter((roleName) => roleName !== BASE_MEMBER_ROLE);
-
-	const saveRoles = useMutation({
-		mutationFn: (roles: string[]) => {
-			if (!organizationId || !member) throw new Error('No organization membership');
-			return updateMemberRole(organizationId, member.id, roles);
-		},
-		onSuccess: async () => {
-			toast.success(t('hr:form.rolesSaved'));
-			setRolesOpen(false);
-			// The edited member may be the caller: every nav gate reads the
-			// permission cache, so it is refreshed with the member lists.
-			await Promise.all([
-				queryClient.invalidateQueries({ queryKey: ['organizations', organizationId, 'members'] }),
-				queryClient.invalidateQueries({ queryKey: ['admin-users'] }),
-				queryClient.invalidateQueries({ queryKey: ['erp-has-permission'] }),
-			]);
-		},
-		onError: (error: Error) => toast.error(error.message),
-	});
+	const { roles: assignableRoles } = useAssignableOrgRoles(organizationId, currentRoles);
+	// `null` until the user ticks something: the member query may still be loading.
+	const [rolesDraft, setRolesDraft] = useState<string[] | null>(null);
+	const roles = rolesDraft ?? currentRoles;
+	const lockedRoles = currentRoles.filter((role) => !assignableRoles.includes(role as never));
+	const editRoles = Boolean(member && organizationId && canUpdateRoles);
+	const rolesChanged = editRoles && rolesDraft !== null && !sameRoles(rolesDraft, currentRoles);
 
 	const save = useMutation({
-		mutationFn: () =>
-			updateEmployee(employee.id, {
+		mutationFn: async () => {
+			await updateEmployee(employee.id, {
 				employeeCode: employeeCode.trim() || null,
 				fullName: fullName.trim(),
 				nickname: nickname.trim() || null,
@@ -141,212 +134,222 @@ export function EmployeeEditForm({ employee }: { employee: TEmployee }) {
 				freelanceDailyRate: freelance && rateType === 'daily' && dailyRate ? rupiahToMinor(dailyRate) : null,
 				hireDate: hireDate || null,
 				terminationDate: terminationDate || null,
-			}),
-		onSuccess: async () => {
-			toast.success(t('hr:form.saved'));
-			await queryClient.invalidateQueries({ queryKey: ['hr', 'employees'] });
+				// Written to the login; without one the backend would ignore it.
+				...(hasLogin ? personalDataBody(personal) : {}),
+			});
+			if (rolesChanged && organizationId && member) {
+				await updateMemberRole(organizationId, member.id, roles);
+				return { rolesSaved: true };
+			}
+			return { rolesSaved: false };
+		},
+		onSuccess: async ({ rolesSaved }) => {
+			toast.success(rolesSaved ? t('hr:form.savedWithRoles') : t('hr:form.saved'));
+			await Promise.all([
+				queryClient.invalidateQueries({ queryKey: ['hr', 'employees'] }),
+				// The edited member may be the caller: every nav gate reads the
+				// permission cache, so it is refreshed with the member lists.
+				...(rolesSaved
+					? [
+							queryClient.invalidateQueries({ queryKey: ['organizations', organizationId, 'members'] }),
+							queryClient.invalidateQueries({ queryKey: ['admin-users'] }),
+							queryClient.invalidateQueries({ queryKey: ['erp-has-permission'] }),
+						]
+					: []),
+			]);
 			back();
 		},
-		onError: (error: Error) => toast.error(error.message),
+		onError: (error: Error) => setFormMessage(error.message),
 	});
 
-	const text = (id: string, label: string, value: string, set: (value: string) => void, required = false) => (
-		<div className='space-y-2'>
-			<Label htmlFor={id}>{label}</Label>
-			<Input id={id} value={value} required={required} onChange={(event) => set(event.target.value)} />
-		</div>
+	const text = (id: string, label: string, value: string, set: (value: string) => void, options: { inputMode?: 'numeric' } = {}) => (
+		<Field>
+			<FieldLabel htmlFor={id} optional>
+				{label}
+			</FieldLabel>
+			<Input id={id} inputMode={options.inputMode} value={value} onChange={(event) => set(event.target.value)} />
+		</Field>
+	);
+
+	const select = <T extends string>(id: string, label: string, value: T, values: readonly T[], labelOf: (value: T) => string, set: (value: T) => void) => (
+		<Field>
+			<FieldLabel htmlFor={id}>{label}</FieldLabel>
+			<Select value={value} onValueChange={(next: string | null) => next && set(next as T)}>
+				<SelectTrigger id={id} className='w-full'>
+					<SelectValue />
+				</SelectTrigger>
+				<SelectContent>
+					{values.map((option) => (
+						<SelectItem key={option} value={option}>
+							{labelOf(option)}
+						</SelectItem>
+					))}
+				</SelectContent>
+			</Select>
+		</Field>
 	);
 
 	return (
-		<>
 		<form
-			className='space-y-4 p-6'
+			noValidate
+			className='flex flex-col gap-4 p-6'
 			onSubmit={(event) => {
 				event.preventDefault();
+				setFormMessage(null);
+				const name = fullName.trim() ? null : t('common:formError.required', { label: t('hr:form.fullName') });
+				const rolesIssue = rolesChanged && roles.length === 0 ? t('hr:form.rolesRequired') : null;
+				setNameError(name);
+				setRolesError(rolesIssue);
+				if (name) return focusControl('fullName');
+				if (rolesIssue) return focusControl('employee-edit-role-first');
 				save.mutate();
 			}}
 		>
-			<div>
-				<h1 className='text-xl font-semibold'>{t('hr:form.editEmployee')}</h1>
-				<p className='text-muted-foreground font-mono text-sm'>{employee.employeeCode}</p>
+			<div className='flex flex-wrap items-end justify-between gap-2'>
+				<div>
+					<h1 className='text-xl font-semibold'>{t('hr:form.editEmployee')}</h1>
+					<p className='font-mono text-sm text-muted-foreground'>{employee.employeeCode}</p>
+				</div>
+				<RequiredLegend />
 			</div>
-			<div className='grid gap-4 lg:grid-cols-2'>
+			<FormErrorSummary items={[]} formMessage={formMessage} />
+
+			<div className='grid items-start gap-4 lg:grid-cols-2'>
+				<Card>
+					<CardHeader>
+						<CardTitle>{t('hr:form.identity')}</CardTitle>
+					</CardHeader>
+					<CardContent className='grid gap-4 sm:grid-cols-2'>
+						<Field data-invalid={nameError ? true : undefined} className='sm:col-span-2'>
+							<FieldLabel htmlFor='fullName' required>
+								{t('hr:form.fullName')}
+							</FieldLabel>
+							<Input id='fullName' maxLength={200} aria-invalid={Boolean(nameError)} value={fullName} onChange={(event) => setFullName(event.target.value)} />
+							{nameError && <FieldError>{nameError}</FieldError>}
+						</Field>
+						{text('employeeCode', t('hr:form.employeeCode'), employeeCode, setEmployeeCode)}
+						{text('nickname', t('hr:form.nickname'), nickname, setNickname)}
+						{text('nationalId', t('hr:form.nationalId'), nationalId, setNationalId, { inputMode: 'numeric' })}
+						<Field>
+							<FieldLabel htmlFor='phone' optional>
+								{t('hr:form.phone')}
+							</FieldLabel>
+							<CountryPhoneField id='phone' defaultValue={employee.phone} required={false} onChange={setPhone} />
+						</Field>
+					</CardContent>
+				</Card>
+
+				<Card>
+					<CardHeader>
+						<CardTitle>{t('hr:account.personal')}</CardTitle>
+						<CardDescription>{hasLogin ? t('hr:form.personalHint') : t('hr:form.personalNoLogin')}</CardDescription>
+					</CardHeader>
+					<CardContent>
+						<PersonalDataFields idPrefix='employee-personal' value={personal} onChange={setPersonal} disabled={!hasLogin} />
+					</CardContent>
+				</Card>
+
+				<Card>
+					<CardHeader>
+						<CardTitle>{t('hr:form.employment')}</CardTitle>
+					</CardHeader>
+					<CardContent className='grid gap-4 sm:grid-cols-2'>
+						{select('employmentStatus', t('hr:form.employmentStatus'), employmentStatus, EMPLOYMENT_STATUSES, (value) => t(`hr:status.${value}`), setEmploymentStatus)}
+						{select('employmentType', t('hr:form.employmentType'), employmentType, employmentTypeOptions(employee.employmentType), (value) => t(`hr:employmentType.${value}`), setEmploymentType)}
+						{freelance && (
+							<FreelanceRateFields idPrefix='employee-edit' rateType={rateType} onRateTypeChange={setRateType} dailyRate={dailyRate} onDailyRateChange={setDailyRate} />
+						)}
+						<PlacementField id='placement' value={placement} onChange={setPlacement} />
+						{select('workType', t('hr:form.workType'), workType, WORK_TYPES, (value) => t(`hr:workType.${value}`), setWorkType)}
+						<Field>
+							<FieldLabel htmlFor='hireDate' optional>
+								{t('hr:form.hireDate')}
+							</FieldLabel>
+							<DatePicker id='hireDate' value={hireDate} onChange={setHireDate} />
+						</Field>
+						<Field>
+							<FieldLabel htmlFor='terminationDate' optional>
+								{t('hr:form.terminationDate')}
+							</FieldLabel>
+							<DatePicker id='terminationDate' value={terminationDate} onChange={setTerminationDate} />
+						</Field>
+					</CardContent>
+				</Card>
+
+				<Card>
+					<CardHeader>
+						<CardTitle>{t('hr:form.taxBpjs')}</CardTitle>
+						<CardDescription>{t('hr:form.taxBpjsHint')}</CardDescription>
+					</CardHeader>
+					<CardContent className='grid gap-4 sm:grid-cols-2'>
+						{text('taxId', t('hr:form.taxId'), taxId, setTaxId, { inputMode: 'numeric' })}
+						<Field>
+							<FieldLabel htmlFor='ptkpStatus' optional>
+								{t('hr:form.ptkpStatus')}
+							</FieldLabel>
+							<Select value={ptkpStatus} onValueChange={(value: string | null) => setPtkpStatus(value ?? NO_PTKP)}>
+								<SelectTrigger id='ptkpStatus' className='w-full'>
+									<SelectValue />
+								</SelectTrigger>
+								<SelectContent>
+									<SelectItem value={NO_PTKP}>{t('hr:form.ptkpNone')}</SelectItem>
+									{PTKP_STATUSES.map((value) => (
+										<SelectItem key={value} value={value}>
+											{value}
+										</SelectItem>
+									))}
+								</SelectContent>
+							</Select>
+						</Field>
+						{text('bpjsHealthNumber', t('hr:form.bpjsHealthNumber'), bpjsHealthNumber, setBpjsHealthNumber, { inputMode: 'numeric' })}
+						{text('bpjsEmploymentNumber', t('hr:form.bpjsEmploymentNumber'), bpjsEmploymentNumber, setBpjsEmploymentNumber, { inputMode: 'numeric' })}
+					</CardContent>
+				</Card>
+			</div>
+
 			<Card>
 				<CardHeader>
-					<CardTitle>{t('hr:form.identity')}</CardTitle>
+					<CardTitle>{t('hr:form.roles')}</CardTitle>
+					<CardDescription>{editRoles ? t('hr:form.roleManageHint') : member ? t('hr:form.roleReadOnly') : t('hr:form.roleNoMember')}</CardDescription>
 				</CardHeader>
-				<CardContent className='grid gap-4 sm:grid-cols-2'>
-					{text('employeeCode', t('hr:form.employeeCode'), employeeCode, setEmployeeCode)}
-					{text('fullName', t('hr:form.fullName'), fullName, setFullName, true)}
-					{text('nickname', t('hr:form.nickname'), nickname, setNickname)}
-					{text('nationalId', t('hr:form.nationalId'), nationalId, setNationalId)}
-					<div className='space-y-2 sm:col-span-2'>
-						<Label htmlFor='phone'>{t('hr:form.phone')}</Label>
-						<CountryPhoneField id='phone' defaultValue={employee.phone} required={false} onChange={setPhone} />
-					</div>
-				</CardContent>
-			</Card>
-			<Card>
-				<CardHeader>
-					<CardTitle>{t('hr:form.employment')}</CardTitle>
-				</CardHeader>
-				<CardContent className='grid gap-4 sm:grid-cols-2'>
-					<div className='space-y-2'>
-						<Label htmlFor='employmentStatus'>{t('hr:form.employmentStatus')}</Label>
-						<Select
-							value={employmentStatus}
-							onValueChange={(value: string | null) => setEmploymentStatus((value ?? 'active') as TEmploymentStatus)}
-						>
-							<SelectTrigger id='employmentStatus' className='w-full'>
-								<SelectValue />
-							</SelectTrigger>
-							<SelectContent>
-								{EMPLOYMENT_STATUSES.map((value) => (
-									<SelectItem key={value} value={value}>
-										{t(`hr:status.${value}`)}
-									</SelectItem>
-								))}
-							</SelectContent>
-						</Select>
-					</div>
-					<div className='space-y-2'>
-						<Label htmlFor='employmentType'>{t('hr:form.employmentType')}</Label>
-						<Select
-							value={employmentType}
-							onValueChange={(value: string | null) => setEmploymentType((value ?? 'permanent') as TEmploymentType)}
-						>
-							<SelectTrigger id='employmentType' className='w-full'>
-								<SelectValue />
-							</SelectTrigger>
-							<SelectContent>
-								{EMPLOYMENT_TYPES.map((value) => (
-									<SelectItem key={value} value={value}>
-										{t(`hr:employmentType.${value}`)}
-									</SelectItem>
-								))}
-							</SelectContent>
-						</Select>
-					</div>
-					{freelance && (
-						<FreelanceRateFields
-							idPrefix='employee-edit'
-							rateType={rateType}
-							onRateTypeChange={setRateType}
-							dailyRate={dailyRate}
-							onDailyRateChange={setDailyRate}
-						/>
-					)}
-					<PlacementField id='placement' value={placement} onChange={setPlacement} />
-					<div className='space-y-2'>
-						<Label htmlFor='workType'>{t('hr:form.workType')}</Label>
-						<Select value={workType} onValueChange={(value: string | null) => setWorkType((value ?? 'onsite') as TWorkType)}>
-							<SelectTrigger id='workType' className='w-full'>
-								<SelectValue />
-							</SelectTrigger>
-							<SelectContent>
-								{WORK_TYPES.map((value) => (
-									<SelectItem key={value} value={value}>
-										{t(`hr:workType.${value}`)}
-									</SelectItem>
-								))}
-							</SelectContent>
-						</Select>
-					</div>
-					{/* Organization roles sit with the other employment fields (a
-					    membership fact, saved through the organization member
-					    endpoint); read-only here, changed in the roles dialog. */}
-					<div className='space-y-2'>
-						<Label id='employee-role-label'>{t('hr:form.role')}</Label>
-						{member ? (
-							<div aria-labelledby='employee-role-label' className='flex flex-wrap gap-1.5'>
+				{member && (
+					<CardContent>
+						{editRoles ? (
+							<Field data-invalid={rolesError ? true : undefined}>
+								<RoleCheckboxes
+									idPrefix='employee-edit-role'
+									options={assignableRoles}
+									value={roles}
+									onChange={setRolesDraft}
+									invalid={Boolean(rolesError)}
+									describedBy={rolesError ? 'employee-edit-role-error' : undefined}
+								/>
+								{rolesError && <FieldError id='employee-edit-role-error'>{rolesError}</FieldError>}
+								{lockedRoles.length > 0 && (
+									<FieldDescription>{t('hr:form.rolesLocked', { roles: lockedRoles.map((role) => erpRoleLabel(role, i18n.language)).join(', ') })}</FieldDescription>
+								)}
+							</Field>
+						) : (
+							<div className='flex flex-wrap gap-1.5'>
 								{(currentRoles.length > 0 ? currentRoles : [BASE_MEMBER_ROLE]).map((roleName) => (
 									<Badge key={roleName} variant='secondary'>
 										{erpRoleLabel(roleName, i18n.language)}
 									</Badge>
 								))}
 							</div>
-						) : (
-							<p className='text-sm text-muted-foreground'>{t('hr:form.roleNoMember')}</p>
 						)}
-					</div>
-					<div className='space-y-2'>
-						<Label htmlFor='hireDate'>{t('hr:form.hireDate')}</Label>
-						<DatePicker id='hireDate' value={hireDate} onChange={setHireDate} />
-					</div>
-					<div className='space-y-2'>
-						<Label htmlFor='terminationDate'>{t('hr:form.terminationDate')}</Label>
-						<DatePicker id='terminationDate' value={terminationDate} onChange={setTerminationDate} />
-					</div>
-					{member && (
-						<div className='flex flex-wrap items-center gap-2 sm:col-span-2'>
-							<p className='text-xs text-muted-foreground'>
-								{canUpdateRoles ? t('hr:form.roleManageHint') : t('hr:form.roleReadOnly')}
-							</p>
-							{canUpdateRoles && organizationId && (
-								<Button
-									type='button'
-									size='sm'
-									variant='outline'
-									className='ml-auto'
-									disabled={saveRoles.isPending}
-									onClick={() => setRolesOpen(true)}
-								>
-									{t('hr:form.editRoles')}
-								</Button>
-							)}
-						</div>
-					)}
-				</CardContent>
+					</CardContent>
+				)}
 			</Card>
-			<Card>
-				<CardHeader>
-					<CardTitle>{t('hr:form.taxBpjs')}</CardTitle>
-				</CardHeader>
-				<CardContent className='grid gap-4 sm:grid-cols-2'>
-					{text('taxId', t('hr:form.taxId'), taxId, setTaxId)}
-					<div className='space-y-2'>
-						<Label htmlFor='ptkpStatus'>{t('hr:form.ptkpStatus')}</Label>
-						<Select value={ptkpStatus} onValueChange={(value: string | null) => setPtkpStatus(value ?? NO_PTKP)}>
-							<SelectTrigger id='ptkpStatus' className='w-full'>
-								<SelectValue />
-							</SelectTrigger>
-							<SelectContent>
-								<SelectItem value={NO_PTKP}>{t('hr:form.ptkpNone')}</SelectItem>
-								{PTKP_STATUSES.map((value) => (
-									<SelectItem key={value} value={value}>
-										{value}
-									</SelectItem>
-								))}
-							</SelectContent>
-						</Select>
-					</div>
-					{text('bpjsHealthNumber', t('hr:form.bpjsHealthNumber'), bpjsHealthNumber, setBpjsHealthNumber)}
-					{text('bpjsEmploymentNumber', t('hr:form.bpjsEmploymentNumber'), bpjsEmploymentNumber, setBpjsEmploymentNumber)}
-					<p className='text-xs text-muted-foreground sm:col-span-2'>{t('hr:form.taxBpjsHint')}</p>
-				</CardContent>
-			</Card>
-			</div>
-			<div className='flex gap-2'>
-				<Button type='submit' disabled={save.isPending || !fullName.trim()}>
-					{t('hr:form.save')}
-				</Button>
-				<Button type='button' variant='ghost' onClick={back}>
+
+			<div className='flex justify-end gap-2'>
+				<Button type='button' variant='outline' onClick={back}>
 					{t('hr:form.cancel')}
+				</Button>
+				<Button type='submit' disabled={save.isPending}>
+					{save.isPending ? t('common:action.saving') : t('hr:form.save')}
 				</Button>
 			</div>
 		</form>
-		{/* Outside the employee form: the dialog's Save must never submit it. */}
-		{member && organizationId && (
-			<UserRolesDialog
-				open={rolesOpen}
-				onOpenChange={setRolesOpen}
-				userName={member.user?.name || employee.fullName}
-				organizationId={organizationId}
-				currentRoles={currentRoles}
-				saving={saveRoles.isPending}
-				onSave={(roles) => saveRoles.mutate(roles)}
-			/>
-		)}
-		</>
 	);
 }

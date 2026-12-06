@@ -12,6 +12,57 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-06 - U-14 employee page (ERP-0278)
+
+Branch `feat/erp-0278-u14-halaman-karyawan` from `main` (`6738f561`, PR #291
+merged). Second task of the UI/UX fix plan (decisions RU-3, RU-6 (a), RU-7;
+findings UIUX-3 D1-D7, S2-S4). ERP-0278 checked free on main, every branch,
+open PRs and `stash@{0}`.
+
+- **Export HTTP 500 (D6):** `dayOf` (`src/shared/export/list-export.ts`) called
+  `.slice()` on the `Date` the employee DTO carries until JSON serialisation
+  (`value.slice is not a function`). It now takes a `Date` or a string and
+  reads the Jakarta date (a plain `YYYY-MM-DD` stays as is). Verified with
+  `hr_seed`: `GET /human-resources/employees/export` 500 → 200, a valid .xlsx.
+- **Archive/restore (RU-7):** list query `archived=yes|no` (default `no`);
+  `POST /human-resources/employees/:id/restore` (`employee:archive`, same scope
+  rule as the archive, 409 `hr.employeeRestoreConflict` when a live employee
+  now holds the code or the login: the partial unique indexes skip archived
+  rows). API smoke: restore 200, again 404, re-archive 200.
+- **Personal data (RU-6 a):** `PATCH /users/me/personal` (session guard; gender,
+  birth date/place, marital status). Found while testing: `GET /users/me` is
+  cached 5 minutes and `UserPersonalFieldsAdapter.update` wrote the table
+  directly, so a personal-data change (HR or self) stayed invisible until the
+  cache expired; the adapter and the new service method now write through
+  `UserRepository.update`, which drops the cache.
+- **web-admin:** shared `components/admin/role-checkboxes.tsx` (also used by the
+  `/admin/users` role dialog); new-employee dialog with role checkboxes, no
+  default role, at least one required, `*`, worded errors and summary, Save
+  never disabled, "Undang & buat"; edit form in a 2x2 layout (Identity |
+  Personal data, Employment | Tax & BPJS) plus a Roles card whose checkboxes
+  save with Save (member endpoint, only when changed), buttons bottom right;
+  `/accounts` personal data card (`?section=personal`); employee list Detail
+  action, name link, Archive filter with Restore (confirmed), Level and Created
+  columns removed (S4); bank dialog `sm:max-w-xl` (D7).
+- Dafrin's decision (2026-12-06): the "outsourced" (alih daya) employment type is hidden from the new-employee dialog, the edit form and the list filter (`SELECTABLE_EMPLOYMENT_TYPES` / `employmentTypeOptions` in `lib/hr-api.ts`); the API, schema and import still accept it, and an employee who already has it keeps the option. Reason: unused, and payroll would include such workers although a vendor pays them.
+- Locales en + id (hr, account, api); removed unused `hr:form.role`,
+  `form.roleHint`, `form.editRoles`, `form.rolesSaved`, `list.created`.
+- Checks: `cd apps/backend && bunx tsc --noEmit -p .` exit 0; `cd apps/web-admin
+  && bunx tsc -p tsconfig.app.json --noEmit` exit 0; `bun run lint` 7/7 tasks,
+  0 errors; `bun run test`: backend first run 2319 pass / 1 fail (OpenAPI
+  coverage: the bodiless restore route was missing from the HR `noBody` list,
+  added), rerun `cd apps/backend && bun test` 2320 pass, 0 fail; web-admin 331
+  pass; locales 114 pass; other workspaces pass.
+- `bun docs/architecture/gen-role-permission.ts`: 949 routes (+2).
+  `docs/database/` reviewed and unchanged (no table, column or status change);
+  `bun docs/database/validate-dbml.ts` OK.
+- Browser UAT `docs/adjustment/5-pengerjaan/uat/U-14.md` (8 steps) waits for
+  Dafrin's manual test. Out of scope: breadcrumb with the employee code (U-1),
+  date format (U-10), wording (U-9).
+
+**Next task:** Dafrin runs the U-14 UAT; then push and open the PR. Next UI/UX
+task per the plan: U-15 (HR tasks).
+
 ## 2026-12-06 - U-18 searchable employee picker (ERP-0277)
 
 Branch `feat/erp-0277-u18-pemilih-karyawan` from `main` (`800c8d31`, PR #286

@@ -339,6 +339,27 @@ export class EmployeeController {
 						errors: { 403: COMPANY_FORBIDDEN, 404: NOT_FOUND },
 					}),
 				},
+			)
+			.post(
+				'/:id/restore',
+				async ({ params, erp }) => ok(await service.restore(await withPrivate(erp), id(params))),
+				{
+					// The reverse of the archive, so the same permission.
+					erp: { permission: ['employee:archive'] },
+					detail: routeDoc({
+						summary: 'Restore an archived employee',
+						description: `U-14 (RU-7): brings an archived employee back to the lists. Find archived employees with \`GET /human-resources/employees?archived=yes\`. Refused when a live employee now holds the same code in the organization or the same login. Company-level employees can only be restored by application admins. ${PRIVATE_FIELDS}`,
+						permission: ['employee:archive'],
+						params: idParamSchema,
+						response: employeeRecordSchema,
+						successDescription: 'The restored employee',
+						errors: {
+							403: COMPANY_FORBIDDEN,
+							404: 'No archived employee has this id in the caller\'s organization or at company level (`hr.employeeNotFound`)',
+							409: 'A live employee already uses this code or login (`hr.employeeRestoreConflict`)',
+						},
+					}),
+				},
 			);
 	}
 }

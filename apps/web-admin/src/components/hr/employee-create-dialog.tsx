@@ -5,20 +5,28 @@ import { useTranslation } from 'react-i18next';
 
 import { Button } from '@ims-erp/ui/components/button';
 import { DatePicker } from '@ims-erp/ui/components/date-picker';
-import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@ims-erp/ui/components/dialog';
-import { Field, FieldDescription, FieldGroup } from '@ims-erp/ui/components/field';
+import { DialogFooter } from '@ims-erp/ui/components/dialog';
+import { Field, FieldDescription, FieldError, FieldGroup } from '@ims-erp/ui/components/field';
 import { Input } from '@ims-erp/ui/components/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ims-erp/ui/components/select';
-import { erpRoleLabel } from '@ims-erp/common';
+import { RoleCheckboxes } from '@/components/admin/role-checkboxes';
 import { CountryPhoneField } from '@/components/form/country-phone-field';
-import { FieldLabel } from '@/components/form/field-label';
-import { ScrollDialogContent } from '@/components/scroll-dialog-content';
+import { FieldLabel, RequiredLegend } from '@/components/form/field-label';
+import { FormDialog } from '@/components/form/form-dialog';
+import { FormErrorSummary, type TSummaryItem } from '@/components/form/form-error-summary';
 import { toast } from '@/components/toast';
-import { createEmployee, EMPLOYMENT_TYPES, type TEmploymentType, type TFreelanceRateType, type TPlacement, type TWorkType, WORK_TYPES } from '@/lib/hr-api';
+import { createEmployee, SELECTABLE_EMPLOYMENT_TYPES, type TEmploymentType, type TFreelanceRateType, type TPlacement, type TWorkType, WORK_TYPES } from '@/lib/hr-api';
 import { rupiahToMinor } from '@/lib/format';
+import { focusControl } from '@/lib/form-validation';
 import { FreelanceRateFields, PlacementField } from '@/components/hr/placement-fields';
 import { useActiveOrganizationId } from '@/lib/use-active-organization';
 import { useGrantableOrgRoles } from '@/lib/use-caller-org-roles';
+
+/** A loose email shape check; the server validates the address for real. */
+const EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** Field errors of the dialog, by control id. */
+type TCreateErrors = Partial<Record<'employee-full-name' | 'employee-email' | 'employee-role-first', string>>;
 
 /**
  * Invite-first employee creation in a dialog on the employee list (ERP-0034;
@@ -32,18 +40,21 @@ import { useGrantableOrgRoles } from '@/lib/use-caller-org-roles';
  * `organizationId` in the body must match it, so the active organization is
  * sent. Mounted only while open, so every opening starts empty.
  *
- * The organization role dropdown mirrors the invitation dialog: the options
- * come from the shared ladder (`grantableOrganizationRoles`), so `owner` is
- * never offered and a role the caller could not grant is never sent. A role
- * only means something inside an organization, so company-level employees get
- * no role.
+ * U-14: the organization roles are checkboxes (several roles per person, like
+ * the role dialog of `/admin/users`) over the roles the caller may grant, with
+ * **no default**: at least one must be ticked, so nobody silently gets a role
+ * nobody picked (finding S2). A role only means something inside an
+ * organization, so company-level employees get none. The form follows the
+ * P7-6 pattern: `*` on required fields, Save never disabled, the errors worded
+ * under each field and summed up at the top.
  */
 export function EmployeeCreateDialog({ onClose }: { onClose: () => void }) {
-	const { t, i18n } = useTranslation(['hr', 'common']);
+	const { t } = useTranslation(['hr', 'common']);
 	const navigate = useNavigate();
 	const queryClient = useQueryClient();
 	const organizationId = useActiveOrganizationId();
 	const { roles: grantableRoles } = useGrantableOrgRoles(organizationId);
+	const askRoles = Boolean(organizationId) && grantableRoles.length > 0;
 
 	const [fullName, setFullName] = useState('');
 	const [email, setEmail] = useState('');
@@ -56,16 +67,22 @@ export function EmployeeCreateDialog({ onClose }: { onClose: () => void }) {
 	const [dailyRate, setDailyRate] = useState('');
 	const freelance = employmentType === 'freelance';
 	const [hireDate, setHireDate] = useState('');
-	const [organizationRole, setOrganizationRole] = useState<string>('member');
+	const [roles, setRoles] = useState<string[]>([]);
+	const [errors, setErrors] = useState<TCreateErrors>({});
+	const [formMessage, setFormMessage] = useState<string | null>(null);
 
-	// Derived, not synced in an effect: the caller's ladder can still be
-	// loading (or change with the active organization), so the effective role
-	// is clamped at render time. Same rule as the invitation dialog.
-	const effectiveRole = grantableRoles.includes(organizationRole as never)
-		? organizationRole
-		: grantableRoles.includes('member')
-			? 'member'
-			: (grantableRoles[0] ?? 'member');
+	// A role the caller can no longer grant (the ladder is still loading or the
+	// organization changed) is never sent.
+	const pickedRoles = roles.filter((role) => grantableRoles.includes(role as never));
+
+	function validate(): TCreateErrors {
+		const next: TCreateErrors = {};
+		if (!fullName.trim()) next['employee-full-name'] = t('common:formError.required', { label: t('hr:form.fullName') });
+		if (!email.trim()) next['employee-email'] = t('common:formError.required', { label: t('hr:form.email') });
+		else if (!EMAIL_SHAPE.test(email.trim())) next['employee-email'] = t('common:formError.invalidFormatExample', { label: t('hr:form.email'), example: 'nama@perusahaan.co.id' });
+		if (askRoles && pickedRoles.length === 0) next['employee-role-first'] = t('hr:form.rolesRequired');
+		return next;
+	}
 
 	const save = useMutation({
 		mutationFn: () =>
@@ -75,7 +92,7 @@ export function EmployeeCreateDialog({ onClose }: { onClose: () => void }) {
 				organizationId,
 				// Without an organization the backend treats a role list as an
 				// org invite and rejects it, so only send it when scoped.
-				organizationRoles: organizationId ? [effectiveRole] : undefined,
+				organizationRoles: organizationId ? pickedRoles : undefined,
 				phone: phone || null,
 				nationalId: nationalId.trim() || null,
 				employmentType,
@@ -91,121 +108,142 @@ export function EmployeeCreateDialog({ onClose }: { onClose: () => void }) {
 			onClose();
 			void navigate({ to: '/hr/employees/$employeeId', params: { employeeId: employee.id } });
 		},
-		onError: (error: Error) => toast.error(error.message),
+		// Kept on the form, not only in a toast that disappears (RF-17).
+		onError: (error: Error) => setFormMessage(error.message),
 	});
 
+	const summary: TSummaryItem[] = Object.entries(errors).flatMap(([id, text]) => (text ? [{ id, text }] : []));
+
 	return (
-		<Dialog open onOpenChange={(next) => !next && onClose()}>
-			<ScrollDialogContent className='sm:max-w-2xl'>
-				<form
-					onSubmit={(event) => {
-						event.preventDefault();
-						save.mutate();
-					}}
-				>
-					<DialogHeader>
-						<DialogTitle>{t('hr:form.newEmployee')}</DialogTitle>
-						<DialogDescription>{t('hr:form.newEmployeeDescription')}</DialogDescription>
-					</DialogHeader>
-					<FieldGroup className='py-4'>
-						<Field>
-							<FieldLabel htmlFor='employee-full-name'>{t('hr:form.fullName')}</FieldLabel>
-							<Input id='employee-full-name' required maxLength={200} value={fullName} onChange={(event) => setFullName(event.target.value)} />
+		<FormDialog open onOpenChange={(next) => !next && onClose()} title={t('hr:form.newEmployee')} description={t('hr:form.newEmployeeDescription')} className='sm:max-w-2xl'>
+			<form
+				noValidate
+				onSubmit={(event) => {
+					event.preventDefault();
+					setFormMessage(null);
+					const found = validate();
+					setErrors(found);
+					const first = Object.keys(found)[0];
+					if (first) {
+						focusControl(first);
+						return;
+					}
+					save.mutate();
+				}}
+			>
+				<FieldGroup className='py-4'>
+					<RequiredLegend />
+					<FormErrorSummary items={summary} formMessage={formMessage} />
+					<div className='grid gap-4 sm:grid-cols-2'>
+						<Field data-invalid={errors['employee-full-name'] ? true : undefined}>
+							<FieldLabel htmlFor='employee-full-name' required>
+								{t('hr:form.fullName')}
+							</FieldLabel>
+							<Input
+								id='employee-full-name'
+								maxLength={200}
+								autoComplete='name'
+								aria-invalid={Boolean(errors['employee-full-name'])}
+								value={fullName}
+								onChange={(event) => setFullName(event.target.value)}
+							/>
+							{errors['employee-full-name'] && <FieldError>{errors['employee-full-name']}</FieldError>}
+						</Field>
+						<Field data-invalid={errors['employee-email'] ? true : undefined}>
+							<FieldLabel htmlFor='employee-email' required>
+								{t('hr:form.email')}
+							</FieldLabel>
+							<Input
+								id='employee-email'
+								type='email'
+								autoComplete='email'
+								aria-invalid={Boolean(errors['employee-email'])}
+								value={email}
+								onChange={(event) => setEmail(event.target.value)}
+							/>
+							{errors['employee-email'] ? <FieldError>{errors['employee-email']}</FieldError> : <FieldDescription>{t('hr:form.emailHint')}</FieldDescription>}
 						</Field>
 						<Field>
-							<FieldLabel htmlFor='employee-email'>{t('hr:form.email')}</FieldLabel>
-							<Input id='employee-email' type='email' required value={email} onChange={(event) => setEmail(event.target.value)} />
-							<FieldDescription>{t('hr:form.emailHint')}</FieldDescription>
+							<FieldLabel htmlFor='employee-phone' optional>
+								{t('hr:form.phone')}
+							</FieldLabel>
+							<CountryPhoneField id='employee-phone' required={false} onChange={setPhone} />
 						</Field>
-						<div className='grid gap-4 sm:grid-cols-2'>
-							<Field>
-								<FieldLabel htmlFor='employee-phone' optional>
-									{t('hr:form.phone')}
-								</FieldLabel>
-								<CountryPhoneField id='employee-phone' required={false} onChange={setPhone} />
-							</Field>
-							<Field>
-								<FieldLabel htmlFor='employee-nik' optional>
-									{t('hr:form.nationalId')}
-								</FieldLabel>
-								<Input id='employee-nik' maxLength={32} value={nationalId} onChange={(event) => setNationalId(event.target.value)} />
-							</Field>
-							<Field>
-								<FieldLabel htmlFor='employee-type'>{t('hr:form.employmentType')}</FieldLabel>
-								<Select value={employmentType} onValueChange={(value: string | null) => setEmploymentType((value ?? 'permanent') as TEmploymentType)}>
-									<SelectTrigger id='employee-type' className='w-full'>
-										<SelectValue />
-									</SelectTrigger>
-									<SelectContent>
-										{EMPLOYMENT_TYPES.map((type) => (
-											<SelectItem key={type} value={type}>
-												{t(`hr:employmentType.${type}`)}
-											</SelectItem>
-										))}
-									</SelectContent>
-								</Select>
-							</Field>
-							{freelance && (
-								<FreelanceRateFields
-									idPrefix='employee'
-									rateType={rateType}
-									onRateTypeChange={setRateType}
-									dailyRate={dailyRate}
-									onDailyRateChange={setDailyRate}
-								/>
+						<Field>
+							<FieldLabel htmlFor='employee-nik' optional>
+								{t('hr:form.nationalId')}
+							</FieldLabel>
+							<Input id='employee-nik' inputMode='numeric' maxLength={32} value={nationalId} onChange={(event) => setNationalId(event.target.value)} />
+						</Field>
+						<Field>
+							<FieldLabel htmlFor='employee-type'>{t('hr:form.employmentType')}</FieldLabel>
+							<Select value={employmentType} onValueChange={(value: string | null) => setEmploymentType((value ?? 'permanent') as TEmploymentType)}>
+								<SelectTrigger id='employee-type' className='w-full'>
+									<SelectValue />
+								</SelectTrigger>
+								<SelectContent>
+									{SELECTABLE_EMPLOYMENT_TYPES.map((type) => (
+										<SelectItem key={type} value={type}>
+											{t(`hr:employmentType.${type}`)}
+										</SelectItem>
+									))}
+								</SelectContent>
+							</Select>
+						</Field>
+						{freelance && (
+							<FreelanceRateFields idPrefix='employee' rateType={rateType} onRateTypeChange={setRateType} dailyRate={dailyRate} onDailyRateChange={setDailyRate} />
+						)}
+						<PlacementField id='employee-placement' value={placement} onChange={setPlacement} />
+						<Field>
+							<FieldLabel htmlFor='employee-work-type'>{t('hr:form.workType')}</FieldLabel>
+							<Select value={workType} onValueChange={(value: string | null) => setWorkType((value ?? 'onsite') as TWorkType)}>
+								<SelectTrigger id='employee-work-type' className='w-full'>
+									<SelectValue />
+								</SelectTrigger>
+								<SelectContent>
+									{WORK_TYPES.map((type) => (
+										<SelectItem key={type} value={type}>
+											{t(`hr:workType.${type}`)}
+										</SelectItem>
+									))}
+								</SelectContent>
+							</Select>
+						</Field>
+						<Field>
+							<FieldLabel htmlFor='employee-hire-date' optional>
+								{t('hr:form.hireDate')}
+							</FieldLabel>
+							<DatePicker id='employee-hire-date' value={hireDate} onChange={setHireDate} />
+						</Field>
+					</div>
+					{askRoles && (
+						<Field data-invalid={errors['employee-role-first'] ? true : undefined}>
+							<FieldLabel required>{t('hr:form.roles')}</FieldLabel>
+							<RoleCheckboxes
+								idPrefix='employee-role'
+								options={grantableRoles}
+								value={roles}
+								onChange={setRoles}
+								invalid={Boolean(errors['employee-role-first'])}
+								describedBy='employee-role-hint'
+							/>
+							{errors['employee-role-first'] ? (
+								<FieldError id='employee-role-hint'>{errors['employee-role-first']}</FieldError>
+							) : (
+								<FieldDescription id='employee-role-hint'>{t('hr:form.rolesHint')}</FieldDescription>
 							)}
-							<PlacementField id='employee-placement' value={placement} onChange={setPlacement} />
-							<Field>
-								<FieldLabel htmlFor='employee-work-type'>{t('hr:form.workType')}</FieldLabel>
-								<Select value={workType} onValueChange={(value: string | null) => setWorkType((value ?? 'onsite') as TWorkType)}>
-									<SelectTrigger id='employee-work-type' className='w-full'>
-										<SelectValue />
-									</SelectTrigger>
-									<SelectContent>
-										{WORK_TYPES.map((type) => (
-											<SelectItem key={type} value={type}>
-												{t(`hr:workType.${type}`)}
-											</SelectItem>
-										))}
-									</SelectContent>
-								</Select>
-							</Field>
-							<Field>
-								<FieldLabel htmlFor='employee-hire-date' optional>
-									{t('hr:form.hireDate')}
-								</FieldLabel>
-								<DatePicker id='employee-hire-date' value={hireDate} onChange={setHireDate} />
-							</Field>
-							{organizationId && grantableRoles.length > 0 && (
-								<Field>
-									<FieldLabel htmlFor='employee-role'>{t('hr:form.role')}</FieldLabel>
-									<Select value={effectiveRole} onValueChange={(value: string | null) => setOrganizationRole(value ?? 'member')}>
-										<SelectTrigger id='employee-role' className='w-full'>
-											<SelectValue />
-										</SelectTrigger>
-										<SelectContent>
-											{grantableRoles.map((roleName) => (
-												<SelectItem key={roleName} value={roleName}>
-													{erpRoleLabel(roleName, i18n.language)}
-												</SelectItem>
-											))}
-										</SelectContent>
-									</Select>
-									<FieldDescription>{t('hr:form.roleHint')}</FieldDescription>
-								</Field>
-							)}
-						</div>
-					</FieldGroup>
-					<DialogFooter className='pb-4'>
-						<Button type='button' variant='outline' onClick={onClose}>
-							{t('hr:form.cancel')}
-						</Button>
-						<Button type='submit' disabled={save.isPending || !fullName.trim() || !email.trim()}>
-							{t('hr:form.inviteAndCreate')}
-						</Button>
-					</DialogFooter>
-				</form>
-			</ScrollDialogContent>
-		</Dialog>
+						</Field>
+					)}
+				</FieldGroup>
+				<DialogFooter>
+					<Button type='button' variant='outline' onClick={onClose}>
+						{t('hr:form.cancel')}
+					</Button>
+					<Button type='submit' disabled={save.isPending}>
+						{save.isPending ? t('common:action.saving') : t('hr:form.inviteAndCreate')}
+					</Button>
+				</DialogFooter>
+			</form>
+		</FormDialog>
 	);
 }

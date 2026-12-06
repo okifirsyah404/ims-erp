@@ -30,6 +30,16 @@ export class EmployeeEmailTakenError extends AppError {
 }
 
 /** The invitation part of the employee creation failed. */
+/**
+ * U-14: an archived employee cannot come back because a live employee now
+ * holds its code (in the same organization) or its login.
+ */
+export class EmployeeRestoreConflictError extends AppError {
+	constructor() {
+		super(409, 'hr.employeeRestoreConflict', 'A live employee already uses this code or login');
+	}
+}
+
 export class EmployeeInviteError extends AppError {
 	constructor(message: string) {
 		super(422, 'hr.employeeInvite', message);
