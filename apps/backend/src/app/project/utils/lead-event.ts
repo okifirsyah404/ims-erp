@@ -1,7 +1,7 @@
 import type { TLeadSelect } from '@drizzle/schemas/project.schema';
 
 /**
- * The `lead.created` event data sent to n8n (M04): enough for a WhatsApp or
+ * The `lead.created` event data published as a business event (M04): enough for a WhatsApp or
  * email notice to the sales admin, nothing else.
  */
 export function leadCreatedEvent(lead: TLeadSelect): Record<string, unknown> {

@@ -193,7 +193,8 @@ for (const file of readdirSync(SCHEMA_DIR).filter(f => f.endsWith(".schema.ts"))
         columnDrift.push(`${full}.${col.name}: docs.dbml ${dbmlNotNull ? "NOT NULL" : "nullable"}, Drizzle ${col.notNull ? "NOT NULL" : "nullable"}`);
       }
       const a = normType(field.type?.type_name ?? "");
-      const b = normType(col.getSQLType());
+      // drizzle-orm 1.0 rc reports an array column's base type; `dimensions` carries the [].
+      const b = normType(col.getSQLType()) + '[]'.repeat(Number(col.dimensions ?? 0));
       if (a !== b) columnDrift.push(`${full}.${col.name}: docs.dbml type ${a}, Drizzle type ${b}`);
     }
   }

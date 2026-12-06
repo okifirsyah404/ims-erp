@@ -8,8 +8,8 @@ export type LeadFollowUpStage = 'due' | 'overdue';
 export type TLeadOwnerContact = { userId: string; name: string | null; phone: string | null; email: string | null };
 
 /**
- * The `lead.follow_up_due` event data sent to n8n (ERP-0066): the lead, when
- * the follow-up was planned, how late it is, and its owner's contact so n8n
+ * The `lead.follow_up_due` event data published as a business event (ERP-0066): the lead, when
+ * the follow-up was planned, how late it is, and its owner's contact so a consumer
  * can message that salesperson. `overdue` (more than 3 days late) also goes
  * to the sales manager.
  */

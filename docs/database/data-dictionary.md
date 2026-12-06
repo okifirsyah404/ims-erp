@@ -265,7 +265,7 @@ Pre-refactor history: `approval.approval_decisions`,
 `inventory.serial_tracked_items` and `inventory.lot_batches` used to be in
 this list; those tables no longer exist (ADR-0024). The surviving
 `sale.quotation_status_history` and `sale.order_status_history` carry
-`deleted_at`, and `automation.outbox_messages` does too.
+`deleted_at`, and `automation.events` does too.
 
 ### 1.9 Audit columns
 
@@ -323,7 +323,7 @@ flag.
 invoices and purchase orders (`customer_snapshot`, `supplier_snapshot`),
 `payment_schedule`, `serial_numbers` on delivery/receipt lines, handover and
 warranty `items`, `payment.gateways.config`, `payment.payments.last_event`,
-`automation.outbox_messages.payload` and `audit.audit_logs.meta`.
+`automation.events.payload` and `audit.audit_logs.meta`.
 
 **Notification payloads.** `notification.push_notifications` uses `jsonb` for
 `tags`, `variables` and `metadata`, and
@@ -684,7 +684,8 @@ separation records no longer exist as tables.
 
 | Term | Meaning |
 |---|---|
-| outbox message | a business event recorded with the business change, de-duplicated by `dedupe_key`. Delivery to n8n was removed by ADR-0034; DB-5-2 turns the table into `automation.events`. |
+| business event | a row of `automation.events` (was `outbox_messages`), recorded with the business change and de-duplicated by `dedupe_key`; its id is the feed cursor and the id webhook consumers dedupe on (ADR-0034). |
+| webhook / delivery | a URL registered to receive events (`automation.webhooks`, HMAC secret encrypted at rest) and one delivery of one event to it (`automation.webhook_deliveries`, `pending → succeeded | failed`). |
 
 ### Investor (`investor`, ADR-0033)
 

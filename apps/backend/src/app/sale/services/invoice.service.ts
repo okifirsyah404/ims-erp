@@ -12,8 +12,8 @@ import type {
 	TInvoiceSelect,
 } from '@drizzle/schemas/sale.schema';
 import type { TPaginationResult } from '@ims-erp/common';
-import { OUTBOX_SERVICE_TOKEN } from '@app/automation/constants/di';
-import type { OutboxService } from '@app/automation/services/outbox.service';
+import { EVENT_SERVICE_TOKEN } from '@app/automation/constants/di';
+import type { EventService } from '@app/automation/services/event.service';
 import { SALE_NUMBERING_SERVICE_TOKEN } from '../constants/di';
 import type { SaleNumberingService } from './sale-numbering.service';
 import { DOCUMENT_SERVICE_TOKEN } from '@app/document/constants/di';
@@ -107,8 +107,8 @@ export class InvoiceService {
 		private readonly arResolver: ArAccountResolverService,
 		@inject(SALE_NUMBERING_SERVICE_TOKEN)
 		private readonly numbering: SaleNumberingService,
-		@inject(OUTBOX_SERVICE_TOKEN)
-		private readonly outbox: Pick<OutboxService, 'publish'>,
+		@inject(EVENT_SERVICE_TOKEN)
+		private readonly outbox: Pick<EventService, 'publish'>,
 		/** ERP-0044: issued invoices and receipts are registered documents. */
 		@inject(DOCUMENT_SERVICE_TOKEN)
 		private readonly documents: Pick<DocumentService, 'register' | 'voidBySource'>,
@@ -311,7 +311,7 @@ export class InvoiceService {
 	 * Issues the invoice: the ledger event of F4. One transaction covers the
 	 * status stamp, the journal (DR AR / CR revenue / CR tax payable), the
 	 * `ar_open_items` row and the document registry (ERP-0044); `invoice.issued`
-	 * goes to n8n (M04) once that transaction has committed.
+	 * is published as a business event (M04) once that transaction has committed.
 	 */
 	async issue(
 		ctx: TInvoiceActionContext,
@@ -615,7 +615,7 @@ export class InvoiceService {
 			);
 			return created;
 		});
-		// n8n event (M04), with the invoice as it stands after the payment.
+		// business event (ADR-0034), with the invoice as it stands after the payment.
 		const paid = (await this.repo.findById(ctx.organizationId, invoiceId)) ?? invoice;
 		await this.outbox.publish('receipt.recorded', { type: 'receipt', id: receipt.id }, receiptRecordedEvent(receipt, paid));
 		return receipt;

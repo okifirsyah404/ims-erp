@@ -222,7 +222,7 @@ export class QuotationController {
 					},
 				}),
 			})
-			// B-41: the SPH PDF link (made once, reused) for download, WhatsApp or email without n8n.
+			// B-41: the SPH PDF link (made once, reused) for download, WhatsApp or email without an integration.
 			.post('/:id/share-link', async ({ params, erp }) => ok(await delivery.shareLink(await context(erp), id(params))), {
 				erp: { permission: ['quotation:send'] },
 				detail: routeDoc({

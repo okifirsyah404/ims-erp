@@ -1,17 +1,20 @@
 import type { DependencyContainer } from 'tsyringe';
-import { OUTBOX_REPOSITORY_TOKEN, OUTBOX_SERVICE_TOKEN } from './constants/di';
-import { OutboxRepository } from './repositories/outbox.repository';
-import { OutboxService } from './services/outbox.service';
+import { EVENT_REPOSITORY_TOKEN, EVENT_SERVICE_TOKEN } from './constants/di';
+import { assertTopicPermissions } from './contracts/event.contract';
+import { EventRepository } from './repositories/event.repository';
+import { EventService } from './services/event.service';
 
 export * from './constants/di';
 
 /**
- * Registers the automation module (M04: the outbox of ERP events).
- * Registered before the modules that publish events.
+ * Registers the automation module (ADR-0034: business events and webhooks).
+ * Registered before the modules that publish events. Fails fast when a topic
+ * maps to a permission the catalog does not know.
  *
  * @param container - The tsyringe container to populate
  */
 export function registerAutomation(container: DependencyContainer): void {
-	container.register(OUTBOX_REPOSITORY_TOKEN, { useClass: OutboxRepository });
-	container.register(OUTBOX_SERVICE_TOKEN, { useClass: OutboxService });
+	assertTopicPermissions();
+	container.register(EVENT_REPOSITORY_TOKEN, { useClass: EventRepository });
+	container.register(EVENT_SERVICE_TOKEN, { useClass: EventService });
 }

@@ -1,14 +1,12 @@
 /**
- * Public entry point of the automation module (M04: ERP events). `src/app/app.ts` mounts `.use(automationModule())`.
+ * Public entry point of the automation module (ADR-0034: business events,
+ * webhooks and deliveries). `src/app/app.ts` mounts `.use(automationModule())`.
  */
 import Elysia from 'elysia';
-
-import { OutboxController } from './controllers/outbox.controller';
 
 export { registerAutomation } from './container';
 
 /** Elysia instance mounting every automation controller, in route order. */
 export function automationModule() {
-	return new Elysia({ name: 'automation' })
-		.use(OutboxController.plugin());
+	return new Elysia({ name: 'automation' });
 }

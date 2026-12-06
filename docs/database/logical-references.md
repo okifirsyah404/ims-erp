@@ -64,10 +64,10 @@ Table customer.customers {
 
 | Metric | Value |
 |---|---|
-| Logical reference columns | 247 |
+| Logical reference columns | 248 |
 | Distinct targets | 33 |
 | Cross-module `Ref:` declarations | 0 |
-| Intra-module `Ref:` declarations | 188 |
+| Intra-module `Ref:` declarations | 190 |
 
 Counts are re-derived on every run of `validate-dbml.ts`, which parses
 `docs.dbml` with `@dbml/core` and fails the run if a `Ref:` crosses a module
@@ -78,7 +78,7 @@ boundary. This document is regenerated with `gen-logical-references.ts`.
 | Target | Owner | Referring columns |
 |---|---|---|
 | `auth.organizations.id` | Identity | 68 |
-| `auth.users.id` | Identity | 34 |
+| `auth.users.id` | Identity | 35 |
 | `product.products.id` | Product | 16 |
 | `project.projects.id` | Project | 14 |
 | `customer.customers.id` | Customer | 13 |
@@ -184,9 +184,10 @@ boundary. This document is regenerated with `gen-logical-references.ts`.
 - `ticket.ticket_templates`  ->  `organization_id`
 - `warehouse.warehouse_organizations`  ->  `organization_id`
 
-### `auth.users.id` - owner Identity, 34 referring columns
+### `auth.users.id` - owner Identity, 35 referring columns
 
 - `audit.audit_logs`  ->  `actor_user_id`
+- `automation.webhooks`  ->  `created_by`
 - `company.letterheads`  ->  `updated_by`
 - `company.profiles`  ->  `updated_by`
 - `company.settings`  ->  `updated_by`

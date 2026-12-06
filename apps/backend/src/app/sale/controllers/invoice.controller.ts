@@ -335,7 +335,7 @@ export class InvoiceController {
 					}),
 				},
 			)
-			// B-41: the invoice PDF link (made once, reused) for download, WhatsApp or email without n8n.
+			// B-41: the invoice PDF link (made once, reused) for download, WhatsApp or email without an integration.
 			.post(
 				'/invoices/:id/share-link',
 				async ({ params, erp }) => ok(await delivery.shareLink(ctxOf(erp), invoiceIdParamSchema.parse(params).id)),

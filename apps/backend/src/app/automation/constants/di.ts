@@ -1,11 +1,12 @@
 /**
- * Injection tokens for the automation module (M04: ERP events).
+ * Injection tokens for the automation module (ADR-0034: business events,
+ * webhooks, deliveries).
  */
 import type { InjectionToken } from 'tsyringe';
-import type { IOutboxRepository } from '../contracts/outbox.contract';
-import type { OutboxService } from '../services/outbox.service';
+import type { IEventRepository } from '../contracts/event.contract';
+import type { EventService } from '../services/event.service';
 
-export const OUTBOX_REPOSITORY_TOKEN: InjectionToken<IOutboxRepository> = Symbol('OUTBOX_REPOSITORY_TOKEN');
+export const EVENT_REPOSITORY_TOKEN: InjectionToken<IEventRepository> = Symbol('EVENT_REPOSITORY_TOKEN');
 
-/** Token resolving to the {@link OutboxService} — the contract modules publish events through. */
-export const OUTBOX_SERVICE_TOKEN: InjectionToken<OutboxService> = Symbol('OUTBOX_SERVICE_TOKEN');
+/** Token resolving to the {@link EventService}: the contract modules publish business events through. */
+export const EVENT_SERVICE_TOKEN: InjectionToken<EventService> = Symbol('EVENT_SERVICE_TOKEN');

@@ -59,9 +59,9 @@ printed `parsed: 227 tables, 187 refs`.
 | 17 | Document | `document` | 12 | 10 |
 | 18 | Notification | `notification` | 2 | 1 |
 | 19 | Audit | `audit` | 1 | 0 |
-| 20 | Automation | `automation` | 1 | 0 |
+| 20 | Automation | `automation` | 3 | 2 |
 | 21 | Investor | `investor` | 11 | 12 |
-| | **Total** | **21 schemas** | **227** | **188** |
+| | **Total** | **21 schemas** | **229** | **190** |
 
 The `webhook` module (ADR-0024 Q38) has **no schema and no tables**: it owns
 the inbound provider HTTP edge and hands every call to `payment` through its
@@ -414,9 +414,14 @@ no central code-number module.
 
 ### 20. Automation - `automation`
 
-- **Owns** the business event log (`outbox_messages`). Company-wide
+- **Owns** `events` (the business event log, was `outbox_messages`),
+  `webhooks` and `webhook_deliveries` (ADR-0034, DB-5-2). Company-wide
   (ADR-0012). The WhatsApp assistant tables and its webhook contract were
-  removed by ADR-0034 (DB-5-1, BE-5-1).
+  removed by DB-5-1 and BE-5-1.
+- **Contract**: `EventService.publish(topic, aggregate, payload, { dedupeKey })`
+  for every publishing module; who may read a topic is `TOPIC_PERMISSIONS`.
+  `webhooks.created_by` is a logical reference to `auth.users.id`, checked
+  through the authorization layer before every delivery.
 
 ### 21. Investor - `investor` (new, ADR-0033, M11-4)
 

@@ -139,7 +139,7 @@ only takes an id is not sufficient.
 | `document.*` | company-wide documents allowed |
 | `finance.*`, `tax.*`, `payment.payments`, `payment.payment_allocations`, `payment.gateways` | the column is a nullable logical reference; presence is a service-layer fact (ADR-0014) |
 | `auth.user_invitations` | an invitation may precede an organization |
-| the organization-scoped part of `sale`, `project`, `procurement`, `ticket`, `human_resource`, `automation` | e.g. `sale.invoices`, `project.types`, `procurement.purchase_requests`, `ticket.ticket_templates`, `human_resource.employees`, `automation.outbox_messages` |
+| the organization-scoped part of `sale`, `project`, `procurement`, `ticket`, `human_resource` | e.g. `sale.invoices`, `project.types`, `procurement.purchase_requests`, `ticket.ticket_templates`, `human_resource.employees` |
 
 No `organization_id` at all: `location.*`, `company.*`, `customer.*`,
 `supplier.*`, `notification.*`, every `<schema>.code_numberings` table, the
@@ -188,6 +188,12 @@ row is corrected by a compensating row, and a projection row is rebuilt,
 never deleted. This is documented in each table's note. The Better Auth
 tables other than `auth.users` and `auth.organizations` are hard deleted by
 Better Auth itself and must never gain a `deleted_at` column.
+
+**Named purge exception (ADR-0034, DB-5-2).** Business events are kept 90
+days: the daily retention job first soft-deletes `automation.events` older
+than 90 days, then hard-deletes them; their `automation.webhook_deliveries`
+go with them (`ON DELETE CASCADE`). It is the one place feature code issues a
+`DELETE`, and it only touches those two tables.
 
 ### 4.3 The read rule
 
@@ -391,7 +397,7 @@ anchor:
 | Journal posting | `(organization_id, idempotency_key)` on `finance.journal_entries` |
 | Payment allocation | `(payment_id, payable_type, payable_id)` |
 | Gateway payment webhook | `(provider, provider_reference)` and `receipt_id` on `payment.payments`; a replayed webhook finds `receipt_id` and does nothing |
-| Outbox message | `dedupe_key` on `automation.outbox_messages` |
+| Business event | `dedupe_key` on `automation.events`; a delivery once per `(event_id, webhook_id)` on `automation.webhook_deliveries` |
 | Lead intake | `idempotency_key` on `project.leads` |
 | Stock adjustment posting | idempotent `posted` transition (only `posted` writes movements) |
 

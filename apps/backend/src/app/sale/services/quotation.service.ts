@@ -23,8 +23,8 @@ import {
 	type TQuotationStatusHistorySelect,
 } from '@drizzle/schemas/sale.schema';
 import { businessDateOf } from '@utils/business-date.util';
-import { OUTBOX_SERVICE_TOKEN } from '@app/automation/constants/di';
-import type { OutboxService } from '@app/automation/services/outbox.service';
+import { EVENT_SERVICE_TOKEN } from '@app/automation/constants/di';
+import type { EventService } from '@app/automation/services/event.service';
 import { quotationFollowUpEvent, quotationFollowUpStages } from '../utils/quotation-follow-up';
 import type { TPaginationResult } from '@ims-erp/common';
 import { documentImageUrl } from '@providers/s3/document-image';
@@ -146,9 +146,9 @@ export class QuotationService {
 		/** ERP-0044: the issued quotation is recorded in the document registry. */
 		@inject(DOCUMENT_SERVICE_TOKEN)
 		private readonly documents: Pick<DocumentService, 'register' | 'voidBySource'>,
-		/** ERP-0066: follow-up reminders go to n8n through the outbox. */
-		@inject(OUTBOX_SERVICE_TOKEN)
-		private readonly outbox: Pick<OutboxService, 'publish'>,
+		/** ERP-0066: follow-up reminders are published as business events through the outbox. */
+		@inject(EVENT_SERVICE_TOKEN)
+		private readonly outbox: Pick<EventService, 'publish'>,
 		/** ERP-0067: a sent quotation gets its PDF and `quotation.sent` in a queue. */
 		@inject(QUOTATION_SENT_DISPATCHER_TOKEN)
 		private readonly sentDispatcher: IQuotationSentDispatcher,

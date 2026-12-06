@@ -1,0 +1,127 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "4ada73fe-25fd-4f5e-9e29-0e4ba8b59fa8",
+  "prevIds": [
+    "fac39bc9-a262-4f04-843d-304c4eb1850e"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "automation",
+        "outbox_messages"
+      ],
+      "writes": [
+        "s|tbl|automation.outbox_messages",
+        "n|tbl|automation.outbox_messages",
+        "e|tbl|automation.outbox_messages",
+        "n|rel|automation.outbox_messages",
+        "n|type|automation.outbox_messages"
+      ],
+      "reads": [
+        "n|sch|automation"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"automation\",\"outbox_messages\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"automation\",\"outbox_messages\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"automation\",\"outbox_messages\",\"organization_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"automation\",\"outbox_messages\",\"topic\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"automation\",\"outbox_messages\",\"aggregate_type\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"automation\",\"outbox_messages\",\"aggregate_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"automation\",\"outbox_messages\",\"payload\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"automation\",\"outbox_messages\",\"status\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"automation\",\"outbox_messages\",\"attempts\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"automation\",\"outbox_messages\",\"last_attempt_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"automation\",\"outbox_messages\",\"published_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"automation\",\"outbox_messages\",\"response_status\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"automation\",\"outbox_messages\",\"error_message\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"automation\",\"outbox_messages\",\"dedupe_key\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"automation\",\"outbox_messages\",\"created_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"automation\",\"outbox_messages\",\"updated_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"automation\",\"outbox_messages\",\"deleted_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"automation\",\"outbox_messages_status_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"automation\",\"outbox_messages_topic_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"automation\",\"outbox_messages_aggregate_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"automation\",\"outbox_messages_dedupe_key_key\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"automation\",\"outbox_messages\",\"outbox_messages_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"automation\",\"outbox_messages\",\"outbox_messages_status_check\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"automation\",\"outbox_messages\",\"outbox_messages_attempts_check\"]"
+    }
+  ]
+}

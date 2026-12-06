@@ -12,7 +12,7 @@ export type TBillEventSupplier = {
 };
 
 /**
- * Data of the supplier bill events sent to n8n (ERP-0012):
+ * Data of the supplier bill events published as a business event (ERP-0012):
  * `supplier_bill.recorded` (the payable is booked) and `supplier_bill.due`
  * (daily reminder). Amounts are integer IDR minor units.
  */

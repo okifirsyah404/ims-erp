@@ -269,7 +269,9 @@ TableGroup "Audit" {
 }
 
 TableGroup "Automation" {
-  automation.outbox_messages
+  automation.events
+  automation.webhooks
+  automation.webhook_deliveries
 }
 
 // ---------------------------------------------------------------------------
@@ -6808,40 +6810,78 @@ Table audit.audit_logs {
 }
 
 // ---------------------------------------------------------------------------
-// MODULE: Automation  (schema: automation). The log of business events.
+// MODULE: Automation  (schema: automation). Business events, the webhooks
+// that receive them and their deliveries (ADR-0034, DB-5-2).
 // Company-wide (ADR-0012). The WhatsApp assistant tables (faq_entries,
 // whatsapp_conversations, whatsapp_messages) were dropped by ADR-0034
 // (DB-5-1). The target-only integration/workflow/scheduled-job tables are
 // removed (ADR-0024 Q22).
 // ---------------------------------------------------------------------------
 
-Table automation.outbox_messages {
-  id uuid [pk, default: `uuidv7()`, note: "Also the event id n8n dedupes on."]
-  organization_id text [note: "Logical reference to auth.organizations.id. Cross-module FK intentionally omitted (ADR-0014). Nullable: the publishers publish company-wide events. Validated through the Identity module contract."]
-  topic varchar(64) [not null, note: "lead.created, invoice.issued, receipt.recorded, license.due, service_ticket.updated, whatsapp.handoff."]
-  aggregate_type varchar(64) [note: "Re-pointed to the new module names: project.lead, ticket.ticket, sale.invoice, ..."]
+Table automation.events {
+  id uuid [pk, default: `uuidv7()`, note: "The event id and the feed cursor (uuidv7, ordered). Sent as X-Webhook-Id; consumers dedupe on it."]
+  topic varchar(64) [not null, note: "Business event type, e.g. lead.created, quotation.submitted, invoice.issued. Who may read it is decided by the topic's read permission (ADR-0034 Q12)."]
+  aggregate_type varchar(64) [note: "Kind of record the event is about, e.g. quotation, invoice, lead."]
   aggregate_id text
-  payload jsonb [not null, note: "The event body POSTed to n8n."]
-  status text [not null, default: 'pending']
-  attempts smallint [not null, default: 0]
-  last_attempt_at bigint
-  published_at bigint
-  response_status smallint [note: "HTTP status of the last delivery attempt."]
-  error_message varchar(500)
+  payload jsonb [not null, note: "The event data. Holds only fields the topic's read permission covers (never cost prices)."]
   dedupe_key varchar(200) [note: "Once-per-fact events (license.due:<contract>:<end>:<threshold>); a repeat publish is skipped. Unique when set."]
+  created_at bigint [not null, note: "When the event occurred (occurredAt)."]
+  updated_at bigint [not null]
+  deleted_at bigint
+  Note: "Ordered log of business events (ADR-0034, DB-5-2; was automation.outbox_messages). No delivery state: deliveries are per webhook. Readable as the event feed (GET /events?after=). Company-wide (single organization, ADR-0031). Events older than 90 days are soft-deleted and then purged with their deliveries by the retention job: the one place feature code may hard-delete (integrity-and-consistency.md)."
+  Indexes {
+    (topic, id) [name: 'events_topic_id_idx']
+    (aggregate_type, aggregate_id) [name: 'events_aggregate_idx']
+    dedupe_key [unique, name: 'events_dedupe_key_key']
+  }
+}
+
+Table automation.webhooks {
+  id uuid [pk, default: `uuidv7()`]
+  name varchar(100) [not null]
+  url text [not null, note: "https only, checked in the service; private, loopback and link-local targets are refused (SSRF)."]
+  secret_ciphertext text [not null, note: "HMAC signing secret, AES-256-GCM encrypted with WEBHOOK_SECRET_KEY (iv.tag.ciphertext, base64). Never hashed: signing needs the plain secret. Shown once on create and rotate."]
+  topics "text[]" [not null, note: "Subscribed topics, non-empty; only topics the creator may read."]
+  is_active boolean [not null, default: true]
+  created_by text [note: "Logical reference to auth.users.id. Cross-module FK intentionally omitted. Deliveries stop and the webhook is deactivated when the creator is deactivated or loses a topic's read permission."]
+  last_delivery_at bigint
   created_at bigint [not null]
   updated_at bigint [not null]
   deleted_at bigint
-  Note: "Transactional outbox. The event is recorded with the business change, then delivered to the n8n webhook by a background queue that retries; a queue or webhook outage never fails the business action."
+  Note: "A URL registered by an integration:manage holder that receives business events (ADR-0034, DB-5-2). Company-wide."
   Indexes {
-    status [name: 'outbox_messages_status_idx']
-    topic [name: 'outbox_messages_topic_idx']
-    (aggregate_type, aggregate_id) [name: 'outbox_messages_aggregate_idx']
-    dedupe_key [unique, name: 'outbox_messages_dedupe_key_key']
+    is_active [name: 'webhooks_is_active_idx']
   }
   Checks {
-    `status IN ('pending', 'published', 'failed')`
+    `cardinality(topics) > 0`
+  }
+}
+
+Table automation.webhook_deliveries {
+  id uuid [pk, default: `uuidv7()`]
+  event_id uuid [not null]
+  webhook_id uuid [not null]
+  status text [not null, default: 'pending']
+  attempts smallint [not null, default: 0]
+  next_attempt_at bigint
+  last_attempt_at bigint
+  response_status smallint [note: "HTTP status of the last attempt; null when not reached."]
+  error_message varchar(500)
+  created_at bigint [not null]
+  updated_at bigint [not null]
+  deleted_at bigint
+  Note: "One delivery of one event to one webhook (ADR-0034, DB-5-2): pending until a 2xx (succeeded) or 8 failed attempts over about 24 hours (failed); resend starts a new round. Purged with its event after 90 days."
+  Indexes {
+    (event_id, webhook_id) [unique, name: 'webhook_deliveries_event_webhook_key']
+    (status, next_attempt_at) [name: 'webhook_deliveries_status_next_idx']
+    webhook_id [name: 'webhook_deliveries_webhook_idx']
+  }
+  Checks {
+    `status IN ('pending', 'succeeded', 'failed')`
     `attempts >= 0`
   }
 }
+
+Ref: automation.webhook_deliveries.event_id > automation.events.id [delete: cascade]
+Ref: automation.webhook_deliveries.webhook_id > automation.webhooks.id [delete: restrict]
 

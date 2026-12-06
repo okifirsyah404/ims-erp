@@ -7,39 +7,25 @@
  * (ADR-0012); unix-ms timestamps; soft delete.
  */
 import { sql } from 'drizzle-orm';
-import { check, index, jsonb, pgSchema, smallint, text, uniqueIndex, uuid, varchar } from 'drizzle-orm/pg-core';
+import { boolean, check, index, jsonb, pgSchema, smallint, text, uniqueIndex, uuid, varchar } from 'drizzle-orm/pg-core';
 import { unixTimestamp, unixTimestampNullable } from '@drizzle/datatypes/unix-timestamp';
 
 export const automationSchema = pgSchema('automation');
 
-export const OUTBOX_STATUSES = ['pending', 'published', 'failed'] as const;
-export type OutboxStatus = (typeof OUTBOX_STATUSES)[number];
-
-export const outboxMessages = automationSchema.table(
-	'outbox_messages',
+/** One business event (ADR-0034, DB-5-2). The id is the feed cursor and the delivery id consumers dedupe on. */
+export const events = automationSchema.table(
+	'events',
 	{
-		/** Also the event id the receiver dedupes on. */
 		id: uuid('id')
 			.primaryKey()
 			.default(sql`uuidv7()`),
-		/**
-		 * Logical reference to auth.organizations.id — cross-module FK omitted
-		 * (ADR-0014). Nullable: M04 publishes company-wide events (ADR-0012), so
-		 * the publishers leave it unset; a future tenant-scoped event fills it.
-		 */
-		organizationId: text('organization_id'),
 		topic: varchar('topic', { length: 64 }).notNull(),
 		aggregateType: varchar('aggregate_type', { length: 64 }),
 		aggregateId: text('aggregate_id'),
 		payload: jsonb('payload').$type<Record<string, unknown>>().notNull(),
-		status: text('status').$type<OutboxStatus>().notNull().default('pending'),
-		attempts: smallint('attempts').notNull().default(0),
-		lastAttemptAt: unixTimestampNullable('last_attempt_at'),
-		publishedAt: unixTimestampNullable('published_at'),
-		responseStatus: smallint('response_status'),
-		errorMessage: varchar('error_message', { length: 500 }),
 		/** Once-per-fact events (e.g. `license.due:<contract>:<end>:<days>`); a repeat publish is skipped. */
 		dedupeKey: varchar('dedupe_key', { length: 200 }),
+		/** When the event occurred. */
 		createdAt: unixTimestamp('created_at').notNull(),
 		updatedAt: unixTimestamp('updated_at')
 			.notNull()
@@ -47,15 +33,80 @@ export const outboxMessages = automationSchema.table(
 		deletedAt: unixTimestampNullable('deleted_at'),
 	},
 	(table) => [
-		index('outbox_messages_status_idx').on(table.status),
-		index('outbox_messages_topic_idx').on(table.topic),
-		index('outbox_messages_aggregate_idx').on(table.aggregateType, table.aggregateId),
-		uniqueIndex('outbox_messages_dedupe_key_key').on(table.dedupeKey),
-		check('outbox_messages_status_check', sql`${table.status} IN ('pending', 'published', 'failed')`),
-		check('outbox_messages_attempts_check', sql`${table.attempts} >= 0`),
+		index('events_topic_id_idx').on(table.topic, table.id),
+		index('events_aggregate_idx').on(table.aggregateType, table.aggregateId),
+		uniqueIndex('events_dedupe_key_key').on(table.dedupeKey),
 	],
 );
 
-export type TOutboxSelect = typeof outboxMessages.$inferSelect;
-export type TOutboxInsert = typeof outboxMessages.$inferInsert;
+export type TEventSelect = typeof events.$inferSelect;
+export type TEventInsert = typeof events.$inferInsert;
 
+/** A URL that receives business events (ADR-0034, DB-5-2). */
+export const webhooks = automationSchema.table(
+	'webhooks',
+	{
+		id: uuid('id')
+			.primaryKey()
+			.default(sql`uuidv7()`),
+		name: varchar('name', { length: 100 }).notNull(),
+		/** https only, checked in the service. */
+		url: text('url').notNull(),
+		/** AES-256-GCM with `WEBHOOK_SECRET_KEY` (`iv.tag.ciphertext`); never returned after create/rotate. */
+		secretCiphertext: text('secret_ciphertext').notNull(),
+		topics: text('topics').array().notNull(),
+		isActive: boolean('is_active').notNull().default(true),
+		/** Logical reference to auth.users.id: cross-module FK omitted (ADR-0014). */
+		createdBy: text('created_by'),
+		lastDeliveryAt: unixTimestampNullable('last_delivery_at'),
+		createdAt: unixTimestamp('created_at').notNull(),
+		updatedAt: unixTimestamp('updated_at')
+			.notNull()
+			.$onUpdate(() => new Date()),
+		deletedAt: unixTimestampNullable('deleted_at'),
+	},
+	(table) => [index('webhooks_is_active_idx').on(table.isActive), check('webhooks_topics_check', sql`cardinality(${table.topics}) > 0`)],
+);
+
+export type TWebhookSelect = typeof webhooks.$inferSelect;
+export type TWebhookInsert = typeof webhooks.$inferInsert;
+
+export const WEBHOOK_DELIVERY_STATUSES = ['pending', 'succeeded', 'failed'] as const;
+export type WebhookDeliveryStatus = (typeof WEBHOOK_DELIVERY_STATUSES)[number];
+
+/** One delivery of one event to one webhook (ADR-0034, DB-5-2). */
+export const webhookDeliveries = automationSchema.table(
+	'webhook_deliveries',
+	{
+		id: uuid('id')
+			.primaryKey()
+			.default(sql`uuidv7()`),
+		eventId: uuid('event_id')
+			.notNull()
+			.references(() => events.id, { onDelete: 'cascade' }),
+		webhookId: uuid('webhook_id')
+			.notNull()
+			.references(() => webhooks.id, { onDelete: 'restrict' }),
+		status: text('status').$type<WebhookDeliveryStatus>().notNull().default('pending'),
+		attempts: smallint('attempts').notNull().default(0),
+		nextAttemptAt: unixTimestampNullable('next_attempt_at'),
+		lastAttemptAt: unixTimestampNullable('last_attempt_at'),
+		responseStatus: smallint('response_status'),
+		errorMessage: varchar('error_message', { length: 500 }),
+		createdAt: unixTimestamp('created_at').notNull(),
+		updatedAt: unixTimestamp('updated_at')
+			.notNull()
+			.$onUpdate(() => new Date()),
+		deletedAt: unixTimestampNullable('deleted_at'),
+	},
+	(table) => [
+		uniqueIndex('webhook_deliveries_event_webhook_key').on(table.eventId, table.webhookId),
+		index('webhook_deliveries_status_next_idx').on(table.status, table.nextAttemptAt),
+		index('webhook_deliveries_webhook_idx').on(table.webhookId),
+		check('webhook_deliveries_status_check', sql`${table.status} IN ('pending', 'succeeded', 'failed')`),
+		check('webhook_deliveries_attempts_check', sql`${table.attempts} >= 0`),
+	],
+);
+
+export type TWebhookDeliverySelect = typeof webhookDeliveries.$inferSelect;
+export type TWebhookDeliveryInsert = typeof webhookDeliveries.$inferInsert;

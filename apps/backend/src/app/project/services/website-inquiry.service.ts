@@ -2,9 +2,9 @@ import { isUniqueViolation } from '@drizzle/errors';
 import type { LeadChannel } from '@drizzle/schemas/project.schema';
 import { type ITransactionRunner, TRANSACTION_RUNNER_TOKEN } from '@providers/database/transaction-runner';
 import type { CodeType } from '@shared/numbering';
-import { OUTBOX_SERVICE_TOKEN } from '@app/automation/constants/di';
+import { EVENT_SERVICE_TOKEN } from '@app/automation/constants/di';
 import { leadCreatedEvent } from '../utils/lead-event';
-import type { OutboxService } from '@app/automation/services/outbox.service';
+import type { EventService } from '@app/automation/services/event.service';
 import { CUSTOMER_SERVICE_TOKEN } from '@app/customer/constants/di';
 import type { CustomerService } from '@app/customer/services/customer.service';
 import { DOCUMENT_SERVICE_TOKEN } from '@app/document/constants/di';
@@ -132,8 +132,8 @@ export class WebsiteInquiryService {
 		private readonly numbering: Pick<ProjectNumberingService, 'next'>,
 		@inject(TRANSACTION_RUNNER_TOKEN)
 		private readonly transactions: ITransactionRunner,
-		@inject(OUTBOX_SERVICE_TOKEN)
-		private readonly outbox: Pick<OutboxService, 'publish'>,
+		@inject(EVENT_SERVICE_TOKEN)
+		private readonly outbox: Pick<EventService, 'publish'>,
 	) {}
 
 	async submitRfq(submission: TRfqSubmission, files: File[], idempotencyKey: string | null) {
@@ -221,7 +221,7 @@ export class WebsiteInquiryService {
 			reference = result.reference;
 			const { created } = result;
 			await this.storeDocuments(created.id, files);
-			// n8n notifies the sales admin (M04); never fails the submission.
+			// the event reaches staff and webhooks (ADR-0034); never fails the submission.
 			await this.outbox.publish('lead.created', { type: 'lead', id: created.id }, leadCreatedEvent(created));
 		} catch (error) {
 			if (idempotencyKey && isUniqueViolation(error)) {

@@ -1,5 +1,5 @@
-import { OUTBOX_SERVICE_TOKEN } from '@app/automation/constants/di';
-import type { OutboxService } from '@app/automation/services/outbox.service';
+import { EVENT_SERVICE_TOKEN } from '@app/automation/constants/di';
+import type { EventService } from '@app/automation/services/event.service';
 import { CUSTOMER_SERVICE_TOKEN } from '@app/customer/constants/di';
 import type { CustomerService } from '@app/customer/services/customer.service';
 import { TICKET_NUMBERING_SERVICE_TOKEN } from '../constants/di';
@@ -65,7 +65,7 @@ export type TTicketComment = TTicketMessageSelect;
  * stored on the ticket. `new → in_progress → resolved → closed`; resolved
  * may reopen; closing needs the customer's confirmation. Ticket managers
  * see and work every ticket; everyone else only the tickets assigned to
- * them. Every change publishes `service_ticket.updated` to n8n (M04).
+ * them. Every change publishes `service_ticket.updated` as a business event (ADR-0034).
  */
 @injectable()
 export class TicketService {
@@ -78,7 +78,7 @@ export class TicketService {
 		@inject(PERMISSION_RESOLVER_TOKEN) private readonly permissions: Pick<IPermissionResolver, 'hasPermission'>,
 		@inject(USER_SERVICE_TOKEN) private readonly users: Pick<UserService, 'getUser'>,
 		@inject(TICKET_NUMBERING_SERVICE_TOKEN) private readonly numbering: Pick<TicketNumberingService, 'next'>,
-		@inject(OUTBOX_SERVICE_TOKEN) private readonly outbox: Pick<OutboxService, 'publish'>,
+		@inject(EVENT_SERVICE_TOKEN) private readonly outbox: Pick<EventService, 'publish'>,
 		/** ERP-0044: finished tickets are recorded in the registry. */
 		@inject(DOCUMENT_SERVICE_TOKEN) private readonly documents: Pick<DocumentService, 'register'>,
 		/** ERP-0022: the ticket's message thread (staff notes and replies, customer messages). */
@@ -93,7 +93,7 @@ export class TicketService {
 		return { ...ticket, assignee: user ? { userId: user.id, name: user.name } : null };
 	}
 
-	/** Publishes `service_ticket.updated` to n8n (M04 stage 2) and returns the view. */
+	/** Publishes `service_ticket.updated` as a business event (ADR-0034) and returns the view. */
 	private async changed(ticket: TTicketSelect, change: TicketChange): Promise<TTicketView> {
 		const view = await this.view(ticket);
 		// ADR-0014: a ticket may carry no customer; the event then has no contact.
