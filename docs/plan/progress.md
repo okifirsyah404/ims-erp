@@ -12,6 +12,58 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-07 - ERP-0292: per-kind catalogs and unit endpoints (Phase 1 I3)
+
+Third phase of stream PI. BE-9-1 core (partial) + DB-8-1 drops that no live
+code needs any more.
+
+- **Catalogs:** product models at `/products`, component models at
+  `/inventory/components`, materials at `/inventory/materials`; guards
+  `product:read|create|update|archive|import`, tenant from the session (only an
+  app admin sets `organizationId`), `unitCost` null without `product:read_cost`.
+  `productKind` removed; lists return `unitsInStock`.
+- **Units:** `GET/POST /:id/units`, `GET/PATCH /:id/units/:unitId` for products
+  and components. New unit is `in_stock` with a required storage warehouse;
+  PATCH takes `binId`, `notes` (+ installation period for products), status not
+  writable here. Status/warehouse rules in `src/shared/units/unit-status.ts`.
+  Create with first unit (`serialNumber` + `storageWarehouseId`) in one
+  transaction; materials take `openingQuantity` + `openingWarehouseId` (receipt
+  with `material_id`). Audit adds `item_unit.created`/`updated`.
+- **Composition:** `itemType`/`itemId` lines, paginated GET plus POST/PATCH/
+  DELETE `/:id/components/:rowId` (PUT kept). One import template per catalog,
+  one row per unit. Product ↔ inventory cycle broken by
+  `PRODUCT_INVENTORY_PORT_TOKEN`; sale/procurement services still on
+  `product_id` resolve through `ExportedProductService.getProduct` across the
+  three catalogs.
+- **Schema:** `product.products` dropped; `product_images` and
+  `product_components` repointed to `product_model_id` (composition
+  `item_type`/`item_id`, unique per model/type/item); component/material code
+  series moved to `inventory.code_numberings`. Migrations
+  `20261206093201_erp0292_inventory_catalog_resync` (re-copies rows written
+  after I1), `20261206093249_erp0292_product_models_repoint`,
+  `20261206093334_erp0292_product_drop_products`. 236 → 235 tables;
+  `AGENTS.md` follows. Deferred to I6: `inventory.item_serials`, the
+  product-keyed stock scope and `stocks.product_id`; document `product_id`
+  columns to I6/I7.
+- **Web-admin:** `lib/inventory-api.ts` routes each call to its catalog and
+  merges the three in pickers; item form, detail (unit panel with warehouse
+  picker), list and edit adapted; locales `en`/`id` for unit and status keys,
+  dead keys removed.
+- **Verification:** backend `bunx tsc --noEmit` clean; `bun test` first run
+  2337 pass / 1 fail (2338 counted; not reproduced), then 2348 pass / 0 fail on
+  three consecutive runs — treated as a flaky test, cause not identified;
+  web-admin tsc clean + 323 pass; locales 114 pass; `validate-dbml.ts` OK (235
+  tables) — all re-run by the main agent. Agent-reported: lint 0 errors,
+  `drizzle-kit check` fine, `gen-logical-references.ts` 268 refs,
+  `gen-role-permission.ts` 970 routes, throwaway DB migrate + seed x3 (run 2
+  +12 known HR/document, run 3 zero delta), `ims_erp_local` migrated and
+  seeded once.
+- **Known gaps:** two unit sources until I6 (document flows still write
+  `item_serials`; unit pages read `product_units`/`component_units`); opening
+  movement for a first unit deferred to I6; unit detail extras to I4/I5;
+  component/material categories not pickable in the web form yet (I4/I12); no
+  material gallery; no browser UAT.
+
 ## 2026-12-06 - ERP-0291: catalog item and unit references on documents, additive (Phase 1 I2)
 
 Second phase of stream PI. DB-8-1 (document lines) + DB-10-1 (ticket columns).

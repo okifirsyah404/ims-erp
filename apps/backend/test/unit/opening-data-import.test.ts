@@ -4,6 +4,7 @@ import { CustomerTaxIdTakenError } from '../../src/app/customer/errors/customer.
 import { EmployeeService } from '../../src/app/human-resource/services/employee.service';
 import { AdjustmentService } from '../../src/app/inventory/services/adjustment.service';
 import { ProductService } from '../../src/app/product/services/product.service';
+import { ProductSerialTakenError } from '../../src/app/product/errors/product.errors';
 import { SupplierService } from '../../src/app/supplier/services/supplier.service';
 import { SupplierTaxIdTakenError } from '../../src/app/supplier/errors/supplier.errors';
 import { ImportFileError } from '../../src/shared/import';
@@ -102,9 +103,10 @@ describe('suppliers (L-12-D)', () => {
 	});
 });
 
-describe('products (L-12-D)', () => {
-	test('prices in rupiah, kinds and yes/no words, SKU checks', async () => {
+describe('products (L-12-D, BE-9-1)', () => {
+	function setup() {
 		const created: Record<string, unknown>[] = [];
+		const units: Array<{ productId: unknown; serialNumber: string; storageWarehouseId: string }> = [];
 		const audit: unknown[] = [];
 		const service = bare(ProductService.prototype, {
 			products: {
@@ -115,32 +117,69 @@ describe('products (L-12-D)', () => {
 					return row;
 				},
 			},
+			units: {
+				assertNewUnit: async (unit: { serialNumber: string }) => {
+					if (unit.serialNumber === 'SN-TAKEN') throw new ProductSerialTakenError();
+				},
+				createUnit: async (model: { id: string }, unit: { serialNumber: string; storageWarehouseId: string }) => {
+					units.push({ productId: model.id, ...unit });
+					return { id: `u${units.length}` };
+				},
+			},
+			warehouses: {
+				warehousesByCode: async () =>
+					new Map([
+						['GDG-UTAMA', { id: 'w1', name: 'Utama', isActive: true }],
+						['GDG-TUTUP', { id: 'w9', name: 'Tutup', isActive: false }],
+					]),
+			},
 			numbering: { next: async (type: string) => `${type}-1` },
 			audit: { record: async (entry: unknown) => void audit.push(entry) },
 			transactions: runner,
 		});
-		const header = 'sku,nama,jenis,satuan,merek,harga_jual,harga_beli,stok_dilacak,berserial,garansi_bulan,deskripsi';
+		return { service, created, units, audit };
+	}
+	const header = 'sku,nama,satuan,merek,harga_jual,harga_beli,garansi_bulan,deskripsi,nomor_seri,gudang';
+
+	test('row errors: SKU taken, rupiah amounts, unit label, warehouse, duplicate and taken serials', async () => {
+		const { service, created } = setup();
 		const bad = await service.importProducts('org', { userId: 'u1' }, csv([
 			header,
-			'OLD-1,Lama,barang,unit,,0,0,,,,',
-			'KTR-1,Kontroler,alat,unit,,abc,0,,,,',
-			'KTR-2,Kabel,material,meter,,0,0,,,,',
-			'KTR-3,Sensor,komponen,pcs,,0,0,tidak,ya,,',
-			'KTR-4,Sensor,komponen,pcs,,0,0,mungkin,,,',
+			'OLD-1,Lama,unit,,0,0,,,,',
+			'KTR-1,Kontroler,unit,,abc,0,,,,',
+			'KTR-2,Kabel,ember,,0,0,,,,',
+			'KTR-3,Sensor,pcs,,0,0,,,SN-1,GDG-TUTUP',
+			'KTR-3,,,,,,,,SN-2,GDG-UTAMA',
+			'KTR-3,,,,,,,,SN-2,GDG-UTAMA',
+			'KTR-4,Sensor,pcs,,0,0,,,SN-TAKEN,GDG-UTAMA',
 		]));
 		expect(bad.errors.map((error) => [error.row, error.code])).toEqual([
 			[2, 'skuTaken'],
 			[3, 'amountInvalid'],
-			[3, 'kindInvalid'],
 			[4, 'unitInvalid'],
-			[5, 'serialNeedsStock'],
-			[6, 'yesNoInvalid'],
+			[5, 'warehouseUnknown'],
+			[7, 'duplicate'],
+			[8, 'serialTaken'],
 		]);
 		expect(created).toHaveLength(0);
-		const good = await service.importProducts('org', { userId: 'u1' }, csv([header, 'KTR-1,Kontroler,barang,unit,Entragate,"2.500.000","1.800.000",ya,tidak,12,']));
-		expect(good.imported).toBe(1);
-		expect(created[0]).toMatchObject({ sku: 'KTR-1', productKind: 'product', sellingPrice: 250_000_000, purchasePrice: 180_000_000, organizationId: 'org', code: 'item_product-1' });
-		expect(audit).toHaveLength(1);
+	});
+
+	test('rows sharing a SKU are one model; each serial becomes a unit in its warehouse', async () => {
+		const { service, created, units, audit } = setup();
+		const good = await service.importProducts('org', { userId: 'u1' }, csv([
+			header,
+			'KTR-1,Kontroler,unit,Entragate,"2.500.000","1.800.000",12,,SN-1,GDG-UTAMA',
+			'KTR-1,,,,,,,,SN-2,gdg-utama',
+			'KTR-2,Panel,unit,,0,0,,,,',
+		]));
+		expect(good.imported).toBe(2);
+		expect(created[0]).toMatchObject({ sku: 'KTR-1', sellingPrice: 250_000_000, purchasePrice: 180_000_000, organizationId: 'org', code: 'item_product-1' });
+		expect(created[0]).not.toHaveProperty('productKind');
+		expect(units).toEqual([
+			{ productId: 'p1', serialNumber: 'SN-1', storageWarehouseId: 'w1' },
+			{ productId: 'p1', serialNumber: 'SN-2', storageWarehouseId: 'w1' },
+		]);
+		expect(audit).toHaveLength(2);
 	});
 });
 

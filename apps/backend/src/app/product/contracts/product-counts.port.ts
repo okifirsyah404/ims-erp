@@ -1,54 +1,61 @@
 /**
- * Port the product module resolves a `useFactory` token for.
+ * Port through which the product module reads the inventory catalogs.
  *
  * @remarks
- * ADR-0026 crosses two module boundaries in both directions once each:
+ * ADR-0036 split the catalog: products are `product.product_models`, while
+ * components and materials are `inventory.component_models` /
+ * `inventory.materials`. Other modules still ask `ExportedProductService` about
+ * any catalog item by id (the document lines keep `product_id` until phases
+ * I6/I7), and the composition of a product names components and materials, so
+ * the product facade needs inventory catalog reads.
  *
- * - `inventory` → `product`: read the product kind of a unit
- *   (`ExportedProductService.productKinds`);
- * - `product` → `inventory`: read the serial count of a product
- *   (`ExportedInventoryService.countSerials`).
- *
- * tsyringe cannot construct that pair: `ExportedProductService` depends on
- * `ExportedInventoryService`, which depends back on it. The cycle is cut here
- * with a factory token parameterised by who is being wired:
- *
- * - when the container builds `ExportedInventoryService` (a consumer of
- *   product), the token resolves to the real `ExportedProductService`;
- * - when it builds anything on the product side, the token resolves to
- *   `UNWIRED_PRODUCT_COUNTS`, which throws a wiring error if the dependency is
- *   ever asked for (the product side never asks).
- *
- * Registration is ordered so the "consumer of product" flag is set first
- * (`registerInventory` runs after `registerProduct` but the token is resolved
- * lazily, on first construction of a facade).
+ * `ExportedInventoryService` reads product kinds back through the product
+ * facade, so a constructor edge would close a cycle (ADR-0026). The token is
+ * registered with a throwing placeholder by `registerProduct` and overwritten
+ * by `registerInventory` with a factory resolving the inventory facade, which
+ * is only resolved on first use.
  */
-import type { ExportedProductService } from '../services/exported-product.service';
 
-/** What the product module needs from the inventory module, nothing more. */
-export type TProductSerialCounts = {
-	/** Live serial units of one product (archive guard). */
-	countSerials(productId: string): Promise<number>;
+/** A component or material as the product module reads it. */
+export type TInventoryCatalogItem = {
+	id: string;
+	itemType: 'component' | 'material';
+	organizationId: string | null;
+	code: string;
+	sku: string;
+	name: string;
+	unitLabel: string;
+	sellingPrice: number;
+	purchasePrice: number;
+	specification: string | null;
+	imageObjectKey: string | null;
+	isActive: boolean;
+	warrantyMonths: number | null;
+	categoryId: string | null;
+	categoryName: string | null;
+	brand: string | null;
+	/** Component: units `in_stock`; material: quantity on hand over every warehouse (decimal string). */
+	onHand: string;
+	/** Soft-deleted (archived) catalog row. */
+	archived: boolean;
 };
 
-/**
- * Placeholder for the product side of the graph.
- *
- * @remarks
- * Registered with `useValue` so tsyringe stops: nothing on the product side
- * reads serial counts (the facade only exposes `countSerials`, which is
- * expressed as this port and implemented by inventory), so asking for it is a
- * wiring bug and says so.
- */
-export const UNWIRED_PRODUCT_COUNTS: TProductSerialCounts = {
-	countSerials(): Promise<number> {
-		return Promise.reject(
-			new Error(
-				'TProductSerialCounts is only wired for the inventory side of the graph (ADR-0026)',
-			),
-		);
-	},
+/** What the product module needs from the inventory module. */
+export type TProductInventoryPort = {
+	/** Component and material rows by id, archived included; unknown ids are absent. */
+	catalogItemsByIds(ids: string[]): Promise<TInventoryCatalogItem[]>;
+	/** The live component or material with this SKU in the scope (exact scope match). */
+	catalogItemBySku(organizationId: string | null, sku: string): Promise<TInventoryCatalogItem | null>;
+	/** Ids of live components and materials whose SKU or name matches. */
+	searchCatalogIds(search: string): Promise<string[]>;
 };
 
-/** Port implemented by `ExportedProductService` for the inventory module. */
-export type TProductKindLookup = Pick<ExportedProductService, 'productKinds'>;
+const unwired = (): Promise<never> =>
+	Promise.reject(new Error('TProductInventoryPort is wired by registerInventory (ADR-0026, ADR-0036)'));
+
+/** Placeholder registered by `registerProduct`; `registerInventory` replaces it. */
+export const UNWIRED_PRODUCT_INVENTORY_PORT: TProductInventoryPort = {
+	catalogItemsByIds: unwired,
+	catalogItemBySku: unwired,
+	searchCatalogIds: unwired,
+};

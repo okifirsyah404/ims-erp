@@ -100,3 +100,31 @@ export class ProductCategoryUnavailableError extends AppError {
 		super(422, 'product.categoryUnavailable', 'The product category is not available');
 	}
 }
+
+/** A product unit that does not exist, is deleted, or belongs to another model (BE-9-1). */
+export class ProductUnitNotFoundError extends AppError {
+	constructor() {
+		super(404, 'inventory.unitNotFound', 'Product unit not found');
+	}
+}
+
+/** The serial number is already used by a live product unit. */
+export class ProductSerialTakenError extends AppError {
+	constructor() {
+		super(409, 'inventory.serialTaken', 'A product unit with this serial number already exists');
+	}
+}
+
+/** The composition already lists this component or material. */
+export class ProductCompositionDuplicateError extends AppError {
+	constructor() {
+		super(409, 'product.compositionDuplicate', 'The composition already lists this item');
+	}
+}
+
+/** A composition row that does not exist on this product. */
+export class ProductCompositionLineNotFoundError extends AppError {
+	constructor() {
+		super(404, 'product.compositionLineNotFound', 'Composition line not found');
+	}
+}

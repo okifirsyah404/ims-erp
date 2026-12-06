@@ -15,10 +15,9 @@
  * The shape is asserted against the real schema vocabulary below, so a drift in
  * kinds, units, statuses or quantities fails here.
  *
- * Constraints mirrored from the schemas:
- * - `product.products_kind_check` - the three product kinds.
- * - `product.products_prices_check` - prices >= 0.
- * - `product.products_min_stock_check` - `min_stock_qty >= 0`.
+ * Constraints mirrored from the schemas (ADR-0036 per-kind catalogs, ERP-0292):
+ * - `product.product_models`, `inventory.component_models`, `inventory.materials` - prices >= 0.
+ * - `inventory.materials_min_stock_check` - `min_stock_qty >= 0`.
  * - `inventory.items_status_check` / `items_condition_check` - the item matrix.
  * - `inventory.stocks_quantity_check` - quantities >= 0, `numeric(18,3)`.
  */
@@ -27,7 +26,6 @@ import { rupiah } from '@ims-erp/common/money';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ITEM_CONDITIONS, ITEM_STATUSES } from '@drizzle/schemas/inventory.schema';
-import { PRODUCT_KINDS } from '@drizzle/schemas/product.schema';
 
 const SEED_DIR = join(import.meta.dir, '../../database/seeders/seed');
 
@@ -70,16 +68,23 @@ function readConst(file: string, name: string): unknown[] {
 }
 
 type TSeedProduct = {
+	code: string;
 	sku: string;
 	name: string;
-	productKind: string;
 	unitLabel: string;
-	isSerialized: boolean;
-	isStockTracked: boolean;
-	minStockQty: string;
 	sellingPrice: number;
 	purchasePrice: number;
 	serials?: readonly string[];
+};
+
+type TSeedCatalogRow = {
+	code: string;
+	sku: string;
+	name: string;
+	unitLabel: string;
+	sellingPrice: number;
+	purchasePrice: number;
+	minStockQty?: string;
 };
 
 type TSeedItem = {
@@ -92,8 +97,12 @@ type TSeedItem = {
 	acquisitionCost: number;
 };
 
-/** The seeded catalogue, from `product.seeder.ts`. */
+/** The seeded product models, from `product.seeder.ts`. */
 const SEED_PRODUCTS = readConst('product.seeder.ts', 'SEED_PRODUCTS') as TSeedProduct[];
+/** The seeded component models and materials, from `inventory.seeder.ts` (ERP-0292). */
+const SEED_COMPONENT_MODELS = readConst('inventory.seeder.ts', 'SEED_COMPONENT_MODELS') as TSeedCatalogRow[];
+const SEED_MATERIALS = readConst('inventory.seeder.ts', 'SEED_MATERIALS') as TSeedCatalogRow[];
+const CATALOG = [...SEED_PRODUCTS, ...SEED_COMPONENT_MODELS, ...SEED_MATERIALS];
 /** The seeded product categories, from the same seeder. */
 const WEBSITE_CATEGORIES = readConst(
 	'product.seeder.ts',
@@ -121,22 +130,17 @@ describe('seeded products satisfy the schema CHECK constraints', () => {
 		expect(WEBSITE_CATEGORIES.length).toBeGreaterThan(0);
 	});
 
-	test('every kind is a known product kind', () => {
-		for (const product of SEED_PRODUCTS) {
-			expect(PRODUCT_KINDS).toContain(product.productKind as never);
-		}
-	});
-
-	test('every product kind is represented', () => {
-		// The seed exists to give every kind a row, because kind drives the
-		// serial and stock-tracking matrix.
-		expect(new Set(SEED_PRODUCTS.map((product) => product.productKind)).size).toBe(
-			PRODUCT_KINDS.length,
-		);
+	test('every catalog has a row, each with its own code series', () => {
+		// ADR-0036: one catalog per kind; the seed gives each a row.
+		expect(SEED_COMPONENT_MODELS.length).toBeGreaterThan(0);
+		expect(SEED_MATERIALS.length).toBeGreaterThan(0);
+		for (const product of SEED_PRODUCTS) expect(product.code).toMatch(/^PRD-\d{5}$/);
+		for (const row of SEED_COMPONENT_MODELS) expect(row.code).toMatch(/^CMP-\d{5}$/);
+		for (const row of SEED_MATERIALS) expect(row.code).toMatch(/^MAT-\d{5}$/);
 	});
 
 	test('prices are non-negative integers in IDR minor units', () => {
-		for (const product of SEED_PRODUCTS) {
+		for (const product of CATALOG) {
 			expect(product.sellingPrice).toBeGreaterThanOrEqual(0);
 			expect(product.purchasePrice).toBeGreaterThanOrEqual(0);
 			expect(Number.isInteger(product.sellingPrice)).toBe(true);
@@ -144,24 +148,19 @@ describe('seeded products satisfy the schema CHECK constraints', () => {
 		}
 	});
 
-	test('minStockQty is non-negative and has numeric(18,3) scale', () => {
-		for (const product of SEED_PRODUCTS) {
-			expect(Number(product.minStockQty)).toBeGreaterThanOrEqual(0);
-			expect(product.minStockQty).toMatch(/^\d+\.\d{3}$/);
+	test('material minStockQty is non-negative and has numeric(18,3) scale', () => {
+		for (const material of SEED_MATERIALS) {
+			expect(Number(material.minStockQty)).toBeGreaterThanOrEqual(0);
+			expect(material.minStockQty).toMatch(/^\d+\.\d{3}$/);
 		}
 	});
 
-	test('SKUs are unique', () => {
-		expect(new Set(SEED_PRODUCTS.map((product) => product.sku)).size).toBe(
-			SEED_PRODUCTS.length,
-		);
+	test('SKUs are unique across the catalogs', () => {
+		expect(new Set(CATALOG.map((product) => product.sku)).size).toBe(CATALOG.length);
 	});
 
-	test('only serialized products carry serial numbers', () => {
-		for (const product of SEED_PRODUCTS) {
-			if (!product.isSerialized) expect(product.serials ?? []).toHaveLength(0);
-			if (product.isSerialized) expect(product.isStockTracked).toBe(true);
-		}
+	test('every seeded product model has its units (products are always serialized)', () => {
+		for (const product of SEED_PRODUCTS) expect((product.serials ?? []).length).toBeGreaterThan(0);
 	});
 
 	test('serial numbers are unique across the products', () => {
@@ -263,19 +262,13 @@ describe('seeded opening stock is consistent', () => {
 		}
 	});
 
-	test('every stocked SKU exists in the seeded catalogue', () => {
-		const skus = new Set(SEED_PRODUCTS.map((product) => product.sku));
+	test('every stocked SKU is a seeded component or material, never a product', () => {
+		const skus = new Set([...SEED_COMPONENT_MODELS, ...SEED_MATERIALS].map((row) => row.sku));
+		const products = new Set(SEED_PRODUCTS.map((product) => product.sku));
 		for (const entry of [...SEED_GLOBAL_STOCK, ...SEED_ORG_STOCK]) {
 			expect(skus.has(entry.sku)).toBe(true);
-		}
-	});
-
-	test('only quantity-tracked products carry stock', () => {
-		for (const entry of [...SEED_GLOBAL_STOCK, ...SEED_ORG_STOCK]) {
-			const product = SEED_PRODUCTS.find((row) => row.sku === entry.sku);
-			expect(product?.isStockTracked).toBe(true);
-			// A serialized product's presence is its units, not a balance.
-			expect(product?.isSerialized).toBe(false);
+			// A product's presence is its units, not a balance.
+			expect(products.has(entry.sku)).toBe(false);
 		}
 	});
 });

@@ -10,6 +10,7 @@ import { toast } from '@/components/toast';
 import { AdminOnly } from '@/components/inventory/admin-only';
 import { ItemForm } from '@/components/inventory/item-form';
 import {
+	catalogPath,
 	productQueryOptions,
 	saveProductComponents,
 	updateProduct,
@@ -42,7 +43,7 @@ export function ItemEditPage({ kind, itemId }: { kind: TProductKind; itemId: str
 	) {
 		setSubmitting(true);
 		try {
-			await updateProduct(itemId, input as TProductUpdateInput);
+			await updateProduct(itemId, input as TProductUpdateInput, kind);
 			// A failed composition save must not lose the saved edit either.
 			if (composition) {
 				try {
@@ -57,7 +58,7 @@ export function ItemEditPage({ kind, itemId }: { kind: TProductKind; itemId: str
 			}
 			// A failed upload must not lose the saved edit: report it and carry on.
 			if (imageFiles.length) {
-				const errors = await uploadGalleryImages(`/products/${itemId}`, imageFiles);
+				const errors = await uploadGalleryImages(`${catalogPath(kind)}/${itemId}`, imageFiles);
 				if (errors.length) toast.error(errors.join(' '));
 			}
 			toast.success(t('product:form.updated'));

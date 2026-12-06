@@ -65,6 +65,9 @@ export const AUDIT_ACTIONS = [
 	'item.created',
 	'item.updated',
 	'item.archived',
+	// ERP-0292 (ADR-0036): a product or component unit added or edited.
+	'item_unit.created',
+	'item_unit.updated',
 	'warehouse.created',
 	'warehouse.updated',
 	'warehouse.archived',

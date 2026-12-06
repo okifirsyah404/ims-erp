@@ -271,6 +271,8 @@ const admin = {
 	'audit.actions.item.created': 'Item created',
 	'audit.actions.item.updated': 'Item updated',
 	'audit.actions.item.archived': 'Item archived',
+	'audit.actions.item_unit.created': 'Item unit added',
+	'audit.actions.item_unit.updated': 'Item unit updated',
 	'audit.actions.warehouse.created': 'Warehouse created',
 	'audit.actions.warehouse.updated': 'Warehouse updated',
 	'audit.actions.warehouse.archived': 'Warehouse archived',

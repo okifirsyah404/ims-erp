@@ -1,16 +1,20 @@
+import type { TProductModelSelect, TProductUnitSelect } from '@drizzle/schemas/product.schema';
 import { inject, injectable } from 'tsyringe';
 import {
 	PRODUCT_CATEGORY_REPOSITORY_TOKEN,
+	PRODUCT_INVENTORY_PORT_TOKEN,
 	PRODUCT_REPOSITORY_TOKEN,
-	PRODUCT_SERIAL_COUNTS_TOKEN,
+	PRODUCT_UNIT_REPOSITORY_TOKEN,
 } from '../constants/di';
-import type { TProductSerialCounts } from '../contracts/product-counts.port';
+import type { TInventoryCatalogItem, TProductInventoryPort } from '../contracts/product-counts.port';
 import type { IProductRepository } from '../contracts/product.repository.interface';
 import type { IProductCategoryRepository } from '../contracts/product-category.repository.interface';
+import type { IProductUnitRepository } from '../contracts/product-unit.repository.interface';
 import {
 	ProductCategorySlugTakenError,
 	ProductNotFoundError,
 	ProductSkuTakenError,
+	ProductUnitNotFoundError,
 } from '../errors/product.errors';
 import type { ProductService } from './product.service';
 import type { ProductCategoryService } from './product-category.service';
@@ -19,18 +23,16 @@ import type { ProductCategoryService } from './product-category.service';
  * Cross-module export facade of the product module.
  *
  * @remarks
- * Consumed through {@link EXPORTED_PRODUCT_SERVICE_TOKEN}. It depends **only
- * on the module's own repositories** plus inventory's repository-only facade
- * for the unit count, never on another module's *service* and never on this
- * module's services (`ProductService` / `ProductCategoryService`), so no
- * service-to-service cycle can form: `ExportedInventoryService` reads product
- * kinds back through this class, and this class reads serial counts through
- * `ExportedInventoryService` (ADR-0026, "cycle breaking"). Both are plain
- * constructor wiring over stateless repositories.
+ * Consumed through {@link EXPORTED_PRODUCT_SERVICE_TOKEN}. It depends only on
+ * the module's own repositories plus the inventory catalog port, never on a
+ * service, so no service-to-service cycle can form (ADR-0026).
  *
- * Business rules (shape checks, numbering, audit) stay in `ProductService`;
- * this facade answers the `assert`/`resolve` questions other modules ask
- * before writing a logical product id (ADR-0014) and relays reads.
+ * ADR-0036 (ERP-0292): the catalog is three tables. Product models are read
+ * here; components and materials come from `inventory` through
+ * {@link TProductInventoryPort}. Until the document modules move to
+ * `item_type` + `item_id` (phases I6/I7) they still ask this facade about
+ * any catalog id, so every lookup answers for all three kinds with the same
+ * snapshot shape (`productKind` says which catalog it came from).
  */
 @injectable()
 export class ExportedProductService {
@@ -38,94 +40,85 @@ export class ExportedProductService {
 		@inject(PRODUCT_REPOSITORY_TOKEN)
 		private readonly products: Pick<
 			IProductRepository,
-			| 'findById'
-			| 'findBySku'
-			| 'findByIds'
-			| 'findActiveByIds'
-			| 'findBySku'
-			| 'productKinds'
-			| 'searchByNameOrSku'
+			'findById' | 'findBySku' | 'findByIds' | 'findActiveByIds' | 'searchByNameOrSku'
 		>,
 		@inject(PRODUCT_CATEGORY_REPOSITORY_TOKEN)
 		private readonly categories: Pick<IProductCategoryRepository, 'findById' | 'findBySlug'>,
-		/**
-		 * The serial count comes from `inventory` (the units are its table) through
-		 * this port, not through a constructor edge to its facade: that edge would
-		 * close the product ↔ inventory cycle (ADR-0026, see the port's docs).
-		 */
-		@inject(PRODUCT_SERIAL_COUNTS_TOKEN)
-		private readonly serialCounts: TProductSerialCounts,
+		@inject(PRODUCT_INVENTORY_PORT_TOKEN)
+		private readonly inventory: TProductInventoryPort,
+		@inject(PRODUCT_UNIT_REPOSITORY_TOKEN)
+		private readonly units?: Pick<IProductUnitRepository, 'findById'>,
 	) {}
 
 	/**
-	 * The alive product, or a thrown `ProductNotFoundError`.
+	 * The alive catalog item (product, component or material).
 	 *
-	 * @throws {ProductNotFoundError} When the id is unknown or soft-deleted
+	 * @throws {ProductNotFoundError} When the id is unknown or archived
 	 */
 	async assertProduct(productId: string): Promise<TProductSnapshot> {
 		const product = await this.products.findById(productId);
-		if (!product) throw new ProductNotFoundError();
-		return toSnapshot(product);
+		if (product) return fromModel(product);
+		const [item] = await this.inventory.catalogItemsByIds([productId]);
+		if (!item || item.archived) throw new ProductNotFoundError();
+		return fromCatalog(item);
 	}
 
-	/**
-	 * Whether an alive, active product exists (the check a document writer makes
-	 * before freezing a product line).
-	 */
+	/** {@link assertProduct} under the name the document modules call (ADR-0036: any catalog). */
+	getProduct(productId: string): Promise<TProductSnapshot> {
+		return this.assertProduct(productId);
+	}
+
+	/** Whether an alive, active catalog item exists. */
 	async isProductActive(productId: string): Promise<boolean> {
 		const [product] = await this.products.findActiveByIds([productId]);
-		return product !== undefined;
+		if (product) return true;
+		const [item] = await this.inventory.catalogItemsByIds([productId]);
+		return !!item && !item.archived && item.isActive;
 	}
 
-	/**
-	 * Products by id, for label and snapshot lookups on another module's rows.
-	 *
-	 * @remarks
-	 * Archived products are included: a historical stock row or document line
-	 * must still print the name it was posted with.
-	 */
+	/** Catalog items by id, archived included (historical labels and snapshots). */
 	async productsById(ids: string[]): Promise<Map<string, TProductSnapshot>> {
-		if (ids.length === 0) return new Map();
-		const rows = await this.products.findByIds(ids);
-		return new Map(rows.map((row) => [row.id, toSnapshot(row)]));
+		const unique = [...new Set(ids)];
+		if (unique.length === 0) return new Map();
+		const rows = await this.products.findByIds(unique);
+		const map = new Map(rows.map((row) => [row.id, fromModel(row)]));
+		const rest = unique.filter((id) => !map.has(id));
+		if (rest.length > 0) {
+			for (const item of await this.inventory.catalogItemsByIds(rest)) map.set(item.id, fromCatalog(item));
+		}
+		return map;
 	}
 
-	/** Alive product names by id; unknown or archived ids are absent. */
+	/** Catalog item names by id. */
 	async getNameMap(ids: string[]): Promise<Map<string, string>> {
 		const map = await this.productsById(ids);
 		return new Map([...map].map(([id, product]) => [id, product.name]));
 	}
 
-	/**
-	 * Products whose SKU or name matches a free-text search.
-	 *
-	 * @param search - Customer-typed fragment
-	 */
+	/** Catalog items whose SKU or name matches a free-text search. */
 	async findBySearch(search: string): Promise<Array<{ id: string }>> {
-		return this.products.searchByNameOrSku(search);
+		const [models, others] = await Promise.all([
+			this.products.searchByNameOrSku(search),
+			this.inventory.searchCatalogIds(search),
+		]);
+		return [...models, ...others.map((id) => ({ id }))];
 	}
 
-	/**
-	 * The kind of each product, for callers that group another module's rows by
-	 * it (the warehouse kind counts, ADR-0026).
-	 *
-	 * @param ids - Product ids to resolve
-	 */
+	/** The catalog (`product | component | material`) of each id. */
 	async productKinds(ids: string[]): Promise<Map<string, string>> {
-		if (ids.length === 0) return new Map();
-		const rows = await this.products.productKinds(ids);
-		return new Map(rows.map((row) => [row.id, row.productKind]));
+		const map = await this.productsById(ids);
+		return new Map([...map].map(([id, product]) => [id, product.productKind]));
 	}
 
 	/**
-	 * Live serial units of the product.
+	 * The live product unit (BE-9-1 `resolveProductUnit`).
 	 *
-	 * @remarks
-	 * The unit rows live in `inventory` (ADR-0026), so the count is delegated
-	 * to its facade instead of being queried here.
+	 * @throws {ProductUnitNotFoundError} When the unit is unknown or deleted
 	 */
-	async countUnits(productId: string): Promise<number> {
-		return this.serialCounts.countSerials(productId);
+	async resolveProductUnit(unitId: string): Promise<TProductUnitSelect> {
+		const unit = await this.units?.findById(unitId);
+		if (!unit) throw new ProductUnitNotFoundError();
+		return unit;
 	}
 
 	/**
@@ -167,23 +160,32 @@ export class ExportedProductService {
 	}
 
 	/**
-	 * Throws unless the SKU is free in the scope.
-	 *
-	 * @throws {ProductSkuTakenError} When another live product uses it
-	 */
-	/**
 	 * L-12-D: alive products by SKU (lower-cased key) for the opening stock
 	 * import; a SKU of the organization wins over a company-wide one.
 	 */
 	async productsBySku(organizationId: string | null, skus: string[]): Promise<Map<string, TProductSnapshot>> {
 		const found = new Map<string, TProductSnapshot>();
 		for (const sku of new Set(skus.map((value) => value.trim()).filter(Boolean))) {
-			const row = (await this.products.findBySku(organizationId, sku)) ?? (organizationId ? await this.products.findBySku(null, sku) : null);
-			if (row) found.set(sku.toLowerCase(), toSnapshot(row));
+			const found1 = await this.findAnyBySku(organizationId, sku);
+			const row = found1 ?? (organizationId ? await this.findAnyBySku(null, sku) : null);
+			if (row) found.set(sku.toLowerCase(), row);
 		}
 		return found;
 	}
 
+	/** A product model or inventory catalog item with this SKU in exactly this scope. */
+	private async findAnyBySku(organizationId: string | null, sku: string): Promise<TProductSnapshot | null> {
+		const model = await this.products.findBySku(organizationId, sku);
+		if (model) return fromModel(model);
+		const item = await this.inventory.catalogItemBySku(organizationId, sku);
+		return item ? fromCatalog(item) : null;
+	}
+
+	/**
+	 * Throws unless the SKU is free among the product models of the scope.
+	 *
+	 * @throws {ProductSkuTakenError} When another live product model uses it
+	 */
 	async assertSkuFree(organizationId: string | null, sku: string): Promise<void> {
 		const existing = await this.products.findBySku(organizationId, sku);
 		if (existing) throw new ProductSkuTakenError();
@@ -191,7 +193,7 @@ export class ExportedProductService {
 
 }
 
-function toSnapshot(row: TProductSnapshot): TProductSnapshot {
+function fromModel(row: TProductModelSelect): TProductSnapshot {
 	return {
 		id: row.id,
 		code: row.code,
@@ -201,19 +203,45 @@ function toSnapshot(row: TProductSnapshot): TProductSnapshot {
 		sellingPrice: row.sellingPrice,
 		purchasePrice: row.purchasePrice,
 		specification: row.specification,
-		productKind: row.productKind,
+		productKind: 'product',
 		imageObjectKey: row.imageObjectKey,
 		isActive: row.isActive,
-		isSerialized: row.isSerialized,
-		isStockTracked: row.isStockTracked,
+		organizationId: row.organizationId,
+		isSerialized: true,
+		isStockTracked: true,
 		productCategoryId: row.productCategoryId ?? null,
 		warrantyMonths: row.warrantyMonths ?? null,
+	};
+}
+
+function fromCatalog(item: TInventoryCatalogItem): TProductSnapshot {
+	return {
+		id: item.id,
+		code: item.code,
+		sku: item.sku,
+		name: item.name,
+		unitLabel: item.unitLabel,
+		sellingPrice: item.sellingPrice,
+		purchasePrice: item.purchasePrice,
+		specification: item.specification,
+		productKind: item.itemType,
+		imageObjectKey: item.imageObjectKey,
+		isActive: item.isActive,
+		// ADR-0036: components are units, materials are quantities.
+		organizationId: item.organizationId,
+		isSerialized: item.itemType === 'component',
+		isStockTracked: true,
+		// Component/material categories are not product categories (revenue rules key on those).
+		productCategoryId: null,
+		warrantyMonths: item.warrantyMonths,
 	};
 }
 
 /** Everything another module may read about one product. */
 export type TProductSnapshot = {
 	id: string;
+	/** Owning organization; `null` = a global item. */
+	organizationId?: string | null;
 	code: string;
 	sku: string;
 	name: string;
@@ -222,10 +250,13 @@ export type TProductSnapshot = {
 	sellingPrice: number;
 	purchasePrice: number;
 	specification: string | null;
+	/** The catalog the item comes from: `product`, `component` or `material` (ADR-0036). */
 	productKind: string;
 	imageObjectKey: string | null;
 	isActive: boolean;
+	/** Tracked as units (products and components); `false` for materials. */
 	isSerialized: boolean;
+	/** Always `true` since ADR-0036 (kept for the document modules until I6). */
 	isStockTracked: boolean;
 	/** Revenue posting-rule discriminator (ERP-0135). */
 	productCategoryId: string | null;

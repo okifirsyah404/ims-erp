@@ -3,7 +3,8 @@ import Elysia from 'elysia';
 import { InventoryCodeNumberingController } from './controllers/code-numbering.controller';
 import { BorrowingController, BorrowingRequestController } from './controllers/borrowing.controller';
 import { ItemController } from './controllers/item.controller';
-import { SerialUnitController } from './controllers/serial-unit.controller';
+import { ComponentModelController } from './controllers/component-model.controller';
+import { MaterialController } from './controllers/material.controller';
 import { ItemOperationsController } from './controllers/item-operations.controller';
 import { ItemCategoryController } from './controllers/item-category.controller';
 import { StockController } from './controllers/stock.controller';
@@ -28,9 +29,9 @@ export function inventoryModule() {
 		// Static `/code-numberings` routes: settings of this module's series.
 		.use(InventoryCodeNumberingController.plugin())
 		.use(ItemController.plugin())
-		// Nested under the product it describes, but the unit rows and the status
-		// matrix are this module's (ADR-0026).
-		.use(SerialUnitController.plugin())
+		// ADR-0036 catalogs owned here: component models (with units) and materials.
+		.use(ComponentModelController.plugin())
+		.use(MaterialController.plugin())
 		.use(ItemCategoryController.plugin())
 		.use(ItemOperationsController.plugin())
 		.use(BorrowingRequestController.plugin())

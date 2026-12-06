@@ -15,10 +15,14 @@ import {
 	PRODUCT_LISTING_SERVICE_TOKEN,
 	PRODUCT_NUMBERING_SERVICE_TOKEN,
 	PRODUCT_REPOSITORY_TOKEN,
-	PRODUCT_SERIAL_COUNTS_TOKEN,
+	PRODUCT_INVENTORY_PORT_TOKEN,
 	PRODUCT_SERVICE_TOKEN,
+	PRODUCT_UNIT_REPOSITORY_TOKEN,
+	PRODUCT_UNIT_SERVICE_TOKEN,
 } from './constants/di';
-import { UNWIRED_PRODUCT_COUNTS } from './contracts/product-counts.port';
+import { UNWIRED_PRODUCT_INVENTORY_PORT } from './contracts/product-counts.port';
+import { ProductUnitRepository } from './repositories/product-unit.repository';
+import { ProductUnitService } from './services/product-unit.service';
 import { ProductCategoryRepository } from './repositories/product-category.repository';
 import { ProductCodeNumberingRepository } from './repositories/code-numbering.repository';
 import { ProductComponentRepository } from './repositories/product-component.repository';
@@ -63,6 +67,8 @@ export function registerProduct(container: DependencyContainer): void {
 	container.register(PRODUCT_NUMBERING_SERVICE_TOKEN, {
 		useClass: ProductNumberingService,
 	});
+	container.register(PRODUCT_UNIT_REPOSITORY_TOKEN, { useClass: ProductUnitRepository });
+	container.register(PRODUCT_UNIT_SERVICE_TOKEN, { useClass: ProductUnitService });
 	container.register(PRODUCT_REPOSITORY_TOKEN, { useClass: ProductRepository });
 	container.register(PRODUCT_CATEGORY_REPOSITORY_TOKEN, {
 		useClass: ProductCategoryRepository,
@@ -80,11 +86,11 @@ export function registerProduct(container: DependencyContainer): void {
 	container.register(EXPORTED_PRODUCT_SERVICE_TOKEN, {
 		useClass: ExportedProductService,
 	});
-	// Cycle breaker (ADR-0026): the serial-count port is wired to the inventory
-	// facade by `registerInventory`, which overwrites this placeholder. The
-	// product side never reads it, so a miss here is a wiring bug and throws.
-	container.register(PRODUCT_SERIAL_COUNTS_TOKEN, {
-		useValue: UNWIRED_PRODUCT_COUNTS,
+	// Cycle breaker (ADR-0026, ADR-0036): the inventory catalog port is wired to
+	// the inventory facade by `registerInventory`, which overwrites this
+	// placeholder; a miss means inventory was never registered and throws.
+	container.register(PRODUCT_INVENTORY_PORT_TOKEN, {
+		useValue: UNWIRED_PRODUCT_INVENTORY_PORT,
 	});
 	// The kind lookup the inventory facade asks for, as a token (not a typeref)
 	// to keep the two facades out of each other's constructor metadata.

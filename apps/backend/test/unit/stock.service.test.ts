@@ -30,7 +30,7 @@ import type {
 	TStockSelect,
 	TMovementSelect,
 } from '@drizzle/schemas/inventory.schema';
-import type { TProductSelect } from '@drizzle/schemas/product.schema';
+import type { TProductModelSelect as TProductSelect } from '@drizzle/schemas/product.schema';
 import type { TWarehouseSelect } from '@drizzle/schemas/warehouse.schema';
 import type {
 	IMovementRepository,

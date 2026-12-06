@@ -160,6 +160,7 @@ export class StockRepository implements IStockRepository {
 			.values({
 				organizationId: key.scopeOrganizationId,
 				productId: key.productId,
+				materialId: key.materialId ?? null,
 				warehouseId: key.warehouseId,
 				binId: key.binId,
 				// A brand-new balance opens at zero and the guarded UPDATE below
@@ -266,6 +267,7 @@ export class StockRepository implements IStockRepository {
 			.values({
 				organizationId: key.scopeOrganizationId,
 				productId: key.productId,
+				materialId: key.materialId ?? null,
 				warehouseId: key.warehouseId,
 				binId: key.binId,
 				quantityOnHand: quantity,
@@ -302,6 +304,7 @@ export class StockRepository implements IStockRepository {
 			.values({
 				organizationId: key.scopeOrganizationId,
 				productId: key.productId,
+				materialId: key.materialId ?? null,
 				warehouseId: key.warehouseId,
 				binId: key.binId,
 				quantityOnHand: '0',

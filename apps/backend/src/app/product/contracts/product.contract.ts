@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { ITEM_UNITS, PRODUCT_KINDS } from '@drizzle/schemas/product.schema';
+import { ITEM_UNITS } from '@drizzle/schemas/product.schema';
+import { firstUnitFields } from '@shared/units/unit.contract';
 
 /**
  * Request/response schemas for the item and unit endpoints.
@@ -18,7 +19,6 @@ export const inventoryPaginationSchema = z.object({
 /** List filter for products. */
 export const productListQuerySchema = inventoryPaginationSchema.extend({
 	search: z.string().min(1).optional().describe('Case-insensitive partial match on SKU or name'),
-	productKind: z.enum(PRODUCT_KINDS).optional().describe('Only this kind: `product`, `component` or `material`'),
 	productCategoryId: z.uuid().optional().describe('Only products of this category'),
 	/** `true` = only products offered for new documents (pickers). */
 	activeOnly: z
@@ -32,18 +32,18 @@ export const productListQuerySchema = inventoryPaginationSchema.extend({
 	minPrice: z.coerce.number().int().min(0).optional().describe('Lowest selling price, IDR minor units, inclusive'),
 	maxPrice: z.coerce.number().int().min(0).optional().describe('Highest selling price, IDR minor units, inclusive'),
 	/**
-	 * On-hand range: the available quantity summed over every warehouse bin.
-	 * A product with no stock row counts as 0.
+	 * Units in stock range over every warehouse (ADR-0036: stock of a product
+	 * is the count of its units `in_stock`).
 	 */
-	minStock: z.coerce.number().min(0).optional().describe('Lowest available quantity summed over every warehouse bin, inclusive; no stock row counts as 0'),
-	maxStock: z.coerce.number().min(0).optional().describe('Highest available quantity summed over every warehouse bin, inclusive'),
+	minStock: z.coerce.number().min(0).optional().describe('Lowest number of units in stock over every warehouse, inclusive'),
+	maxStock: z.coerce.number().min(0).optional().describe('Highest number of units in stock over every warehouse, inclusive'),
 	sortBy: z.enum(['name', 'code', 'price']).optional().describe('Sort column (default `name`)'),
 	sortDir: z.enum(['asc', 'desc']).optional().describe('Sort direction'),
 	/**
 	 * Scope the list to products with at least one live unit in this warehouse.
 	 * Used by the warehouse detail page's kind tabs.
 	 */
-	warehouseId: z.uuid().optional().describe('Only products physically present in this warehouse (a live serial unit or a stock balance); each row then carries `quantityOnHand` of that warehouse'),
+	warehouseId: z.uuid().optional().describe('Only products with a unit `in_stock` in this warehouse; each row then carries `quantityOnHand`, the units in stock there'),
 	includeArchived: z
 		.union([z.boolean(), z.enum(['true', 'false'])])
 		.transform((value) => value === true || value === 'true')
@@ -51,41 +51,28 @@ export const productListQuerySchema = inventoryPaginationSchema.extend({
 		.describe('`true` also lists archived (soft-deleted) products'),
 });
 
-/** Query for the slider bounds of the list filters. */
-export const productRangesQuerySchema = z.object({
-	productKind: z.enum(PRODUCT_KINDS).optional().describe('Bounds over this kind only; every kind when omitted'),
-});
-
 /**
  * Body for creating an item.
  *
  * @remarks
- * `code` is deliberately absent: ERP-0043 allocates it from the numbering
- * authority (`PRD-`/`MAT-`/`CMP-` per kind), and `.strict()` rejects a client
- * that tries to send one. `sku` stays user-typed and required.
+ * `code` is deliberately absent: ERP-0043 allocates it from the `PRD-`
+ * series, and `.strict()` rejects a client that tries to send one. `sku`
+ * stays user-typed and required. ADR-0036: a product model has no kind,
+ * serialization or stock flags; an optional `serialNumber` creates its first
+ * unit `in_stock` in `storageWarehouseId` in the same transaction.
  */
 export const createProductSchema = z
 	.object({
 		organizationId: z.string().min(1).nullable().optional().describe('Owning organization. Only an application admin may choose it (or `null` for a global item); everyone else is pinned to the organization of the request'),
 		sku: z.string().min(1).max(64).describe('Manufacturer/business SKU, unique per organization; immutable'),
-		serialNumber: z.string().trim().max(200).nullable().optional().describe('Serial number typed by the user'),
+		...firstUnitFields,
 		name: z.string().min(1).describe('Product name'),
 		description: z.string().nullable().optional().describe('Free-text description'),
-		productKind: z.enum(PRODUCT_KINDS).describe('`product`, `component` or `material`; decides the code series (`PRD-`/`CMP-`/`MAT-`); immutable'),
 		productCategoryId: z.uuid().nullable().optional().describe('Category; it must exist, be live and active'),
 		brand: z.string().trim().max(100).nullable().optional().describe('Brand'),
 		specification: z.string().max(4000).nullable().optional().describe('Technical specification'),
 		unitLabel: z.enum(ITEM_UNITS).default('pcs').describe('Unit of measure'),
 		isActive: z.boolean().default(true).describe('Offered for new documents'),
-		isSerialized: z.boolean().default(false).describe('Tracked per serial unit; requires `isStockTracked`'),
-		isStockTracked: z.boolean().default(true).describe('Stock balances are kept for this product'),
-		/** Stored as `numeric(18,3)`, so the insert value is a decimal string. */
-		minStockQty: z.coerce
-			.number()
-			.min(0)
-			.default(0)
-			.transform((value) => value.toFixed(3))
-			.describe('Minimum stock level that raises a low-stock alert (up to 3 decimals)'),
 		/** B-30: standard customer warranty in months for a sale without a project; null = none. */
 		warrantyMonths: z.coerce.number().int().min(0).max(120).nullable().optional().describe('Standard customer warranty in months for a sale without a project (0-120); `null` = none'),
 		barcode: z.string().nullable().optional().describe('Barcode'),
@@ -95,25 +82,16 @@ export const createProductSchema = z
 	})
 	.strict();
 
-/** Body for updating an item. `code`, `sku` and `productKind` are immutable. */
+/** Body for updating a product model. `code` and `sku` are immutable. */
 export const updateProductSchema = z
 	.object({
 		name: z.string().min(1).optional().describe('Product name'),
 		description: z.string().nullable().optional().describe('Free-text description'),
-		serialNumber: z.string().trim().max(200).nullable().optional().describe('Serial number typed by the user'),
 		productCategoryId: z.uuid().nullable().optional().describe('Category; a newly chosen one must exist, be live and active'),
 		brand: z.string().trim().max(100).nullable().optional().describe('Brand'),
 		specification: z.string().max(4000).nullable().optional().describe('Technical specification'),
 		unitLabel: z.enum(ITEM_UNITS).optional().describe('Unit of measure'),
 		isActive: z.boolean().optional().describe('Offered for new documents'),
-		isSerialized: z.boolean().optional().describe('Tracked per serial unit; cannot change while the product still has units'),
-		isStockTracked: z.boolean().optional().describe('Stock balances are kept for this product'),
-		minStockQty: z.coerce
-			.number()
-			.min(0)
-			.optional()
-			.transform((value) => value?.toFixed(3))
-			.describe('Minimum stock level that raises a low-stock alert (up to 3 decimals)'),
 		warrantyMonths: z.coerce.number().int().min(0).max(120).nullable().optional().describe('Standard customer warranty in months (0-120); `null` = none'),
 		barcode: z.string().nullable().optional().describe('Barcode'),
 		sellingPrice: z.coerce.number().int().min(0).optional().describe('Selling price, IDR minor units (rupiah × 100)'),
@@ -122,24 +100,53 @@ export const updateProductSchema = z
 	})
 	.strict();
 
-/** Path params carrying a single resource id. */
+/** Composition line types (ADR-0036): a product is made of components and materials. */
+export const COMPOSITION_ITEM_TYPES = ['component', 'material'] as const;
+export type TCompositionItemType = (typeof COMPOSITION_ITEM_TYPES)[number];
+
+/** `numeric(18,3)`: positive, at most three decimals. */
+const compositionQuantity = z.coerce
+	.number()
+	.positive()
+	.refine((value) => Math.abs(value * 1000 - Math.round(value * 1000)) < 1e-6)
+	.describe('Needed per one unit of the product, in the item unit; positive, at most 3 decimals');
+
+/** One composition line a client sends. */
+export const compositionLineSchema = z
+	.object({
+		itemType: z.enum(COMPOSITION_ITEM_TYPES).describe('`component` or `material`'),
+		itemId: z.uuid().describe('A live component model or material'),
+		quantity: compositionQuantity,
+	})
+	.strict();
+
 /** `PUT /products/:id/components` body: the whole composition, in order. */
 export const productComponentsSchema = z.object({
 	lines: z
-		.array(
-			z.object({
-				componentId: z.uuid().describe('A live component or material'),
-				/** `numeric(18,3)`: positive, at most three decimals. */
-				quantity: z.coerce
-					.number()
-					.positive()
-					.refine((value) => Math.abs(value * 1000 - Math.round(value * 1000)) < 1e-6)
-					.describe('Needed per one unit of the product, in the component unit; positive, at most 3 decimals'),
-			}),
-		)
+		.array(compositionLineSchema)
 		.max(50)
-		.refine((lines) => new Set(lines.map((line) => line.componentId)).size === lines.length)
-		.describe('The whole composition in display order (at most 50, no component twice); an empty list clears it'),
+		.refine((lines) => new Set(lines.map((line) => `${line.itemType}:${line.itemId}`)).size === lines.length)
+		.describe('The whole composition in display order (at most 50, no item twice); an empty list clears it'),
+});
+
+/** `PATCH /products/:id/components/:rowId` body. */
+export const updateCompositionLineSchema = z.object({ quantity: compositionQuantity }).strict();
+
+/** `GET /products/:id/components` query (paginated, BE-9-1). */
+export const compositionListQuerySchema = inventoryPaginationSchema.extend({
+	itemType: z.enum(COMPOSITION_ITEM_TYPES).optional().describe('Only components or only materials'),
+	search: z.string().trim().min(1).optional().describe('Case-insensitive partial match on name or SKU'),
+	categoryId: z.uuid().optional().describe('Only items of this component or material category'),
+	brand: z.string().trim().min(1).optional().describe('Only items of this brand (case-insensitive exact match)'),
+	sortBy: z.enum(['position', 'name', 'sku', 'quantity']).optional().describe('Sort column (default `position`, the saved order)'),
+	sortDir: z.enum(['asc', 'desc']).optional().describe('Sort direction'),
+});
+export type TCompositionListQuery = z.infer<typeof compositionListQuerySchema>;
+
+/** Path of one composition row. */
+export const compositionRowParamsSchema = z.object({
+	id: z.uuid().describe('Product model id'),
+	rowId: z.uuid().describe('Composition row id'),
 });
 
 export { idParamSchema } from './../../inventory/contracts/pagination.contract';

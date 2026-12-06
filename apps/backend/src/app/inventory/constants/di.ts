@@ -15,6 +15,10 @@
 import type { AssetImportService } from '../services/asset-import.service';
 import type { IGalleryImageRepository } from '@shared/media';
 import type { InjectionToken } from 'tsyringe';
+import type { IComponentModelRepository, IComponentUnitRepository, IMaterialRepository } from '../contracts/catalog.repository.interface';
+import type { ComponentModelService } from '../services/component-model.service';
+import type { ComponentUnitService } from '../services/component-unit.service';
+import type { MaterialService } from '../services/material.service';
 import type { IItemSerialRepository } from '../contracts/item-serial.repository.interface';
 import type { IMovementRepository } from '../contracts/movement.repository.interface';
 import type { IStockRepository } from '../contracts/stock.repository.interface';
@@ -145,6 +149,15 @@ export const DISPOSAL_SERVICE_TOKEN: InjectionToken<DisposalService> = Symbol('D
 export const ITEM_DOCUMENT_SERVICE_TOKEN: InjectionToken<ItemDocumentService> =
 	Symbol('ITEM_DOCUMENT_SERVICE');
 export const TOOL_SET_SERVICE_TOKEN: InjectionToken<ToolSetService> = Symbol('TOOL_SET_SERVICE');
+
+/** ADR-0036 catalogs (ERP-0292). */
+export const COMPONENT_MODEL_REPOSITORY_TOKEN: InjectionToken<IComponentModelRepository> = Symbol('COMPONENT_MODEL_REPOSITORY');
+export const COMPONENT_UNIT_REPOSITORY_TOKEN: InjectionToken<IComponentUnitRepository> = Symbol('COMPONENT_UNIT_REPOSITORY');
+export const COMPONENT_MODEL_IMAGE_REPOSITORY_TOKEN: InjectionToken<IGalleryImageRepository> = Symbol('COMPONENT_MODEL_IMAGE_REPOSITORY');
+export const MATERIAL_REPOSITORY_TOKEN: InjectionToken<IMaterialRepository> = Symbol('MATERIAL_REPOSITORY');
+export const COMPONENT_MODEL_SERVICE_TOKEN: InjectionToken<ComponentModelService> = Symbol('COMPONENT_MODEL_SERVICE');
+export const COMPONENT_UNIT_SERVICE_TOKEN: InjectionToken<ComponentUnitService> = Symbol('COMPONENT_UNIT_SERVICE');
+export const MATERIAL_SERVICE_TOKEN: InjectionToken<MaterialService> = Symbol('MATERIAL_SERVICE');
 
 /** PH-IMPOR: the asset register from a template. */
 export const ASSET_IMPORT_SERVICE_TOKEN: InjectionToken<AssetImportService> = Symbol('ASSET_IMPORT_SERVICE');

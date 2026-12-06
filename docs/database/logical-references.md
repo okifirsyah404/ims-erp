@@ -67,7 +67,7 @@ Table customer.customers {
 | Logical reference columns | 268 |
 | Distinct targets | 33 |
 | Cross-module `Ref:` declarations | 0 |
-| Intra-module `Ref:` declarations | 196 |
+| Intra-module `Ref:` declarations | 194 |
 
 Counts are re-derived on every run of `validate-dbml.ts`, which parses
 `docs.dbml` with `@dbml/core` and fails the run if a `Ref:` crosses a module
@@ -78,8 +78,8 @@ boundary. This document is regenerated with `gen-logical-references.ts`.
 | Target | Owner | Referring columns |
 |---|---|---|
 | `auth.organizations.id` | Identity | 67 |
-| `auth.users.id` | Identity | 39 |
-| `product.products.id` | Product | 16 |
+| `auth.users.id` | Identity | 38 |
+| `product.product_models.id` | Product | 17 |
 | `customer.customers.id` | Customer | 15 |
 | `project.projects.id` | Project | 14 |
 | `human_resource.employees.id` | Human Resource | 11 |
@@ -183,7 +183,7 @@ boundary. This document is regenerated with `gen-logical-references.ts`.
 - `tax.withholding_tax_records`  ->  `organization_id`
 - `ticket.ticket_templates`  ->  `organization_id`
 
-### `auth.users.id` - owner Identity, 39 referring columns
+### `auth.users.id` - owner Identity, 38 referring columns
 
 - `audit.audit_logs`  ->  `actor_user_id`
 - `company.letterheads`  ->  `updated_by`
@@ -209,7 +209,6 @@ boundary. This document is regenerated with `gen-logical-references.ts`.
 - `product.installed_components`  ->  `installed_by_user_id`
 - `product.installed_components`  ->  `removed_by_user_id`
 - `product.product_models`  ->  `created_by`
-- `product.products`  ->  `created_by`
 - `product.settings`  ->  `updated_by`
 - `project.projects`  ->  `pic_user_id`
 - `project.tasks`  ->  `assignee_user_id`
@@ -225,7 +224,7 @@ boundary. This document is regenerated with `gen-logical-references.ts`.
 - `warehouse.settings`  ->  `updated_by`
 - `warehouse.warehouse_settings`  ->  `updated_by`
 
-### `product.products.id` - owner Product, 16 referring columns
+### `product.product_models.id` - owner Product, 17 referring columns
 
 - `finance.journal_lines`  ->  `product_id`
 - `finance.supplier_bill_items`  ->  `product_id`
@@ -238,6 +237,7 @@ boundary. This document is regenerated with `gen-logical-references.ts`.
 - `procurement.purchase_order_items`  ->  `product_id`
 - `procurement.purchase_request_items`  ->  `product_id`
 - `procurement.purchase_return_items`  ->  `product_id`
+- `project.lead_items`  ->  `product_id`
 - `sale.delivery_note_items`  ->  `product_id`
 - `sale.invoice_items`  ->  `product_id`
 - `sale.order_items`  ->  `product_id`

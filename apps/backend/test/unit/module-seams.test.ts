@@ -26,7 +26,7 @@
 import { describe, expect, test } from 'bun:test';
 import type {
 	ProductKind,
-	TProductSelect,
+	TProductModelSelect,
 } from '@drizzle/schemas/product.schema';
 import type { TWarehouseSelect } from '@drizzle/schemas/warehouse.schema';
 import type {
@@ -35,7 +35,7 @@ import type {
 } from '@drizzle/schemas/inventory.schema';
 import type { IProductRepository } from '../../src/app/product/contracts/product.repository.interface';
 import type { IProductCategoryRepository } from '../../src/app/product/contracts/product-category.repository.interface';
-import type { TProductSerialCounts } from '../../src/app/product/contracts/product-counts.port';
+import type { TProductInventoryPort } from '../../src/app/product/contracts/product-counts.port';
 import type { TProductSnapshot } from '../../src/app/product/services/exported-product.service';
 import { ExportedProductService } from '../../src/app/product/services/exported-product.service';
 import { ProductNotFoundError } from '../../src/app/product/errors/product.errors';
@@ -47,6 +47,12 @@ import { ExportedWarehouseService } from '../../src/app/warehouse/services/expor
 import type { IItemSerialRepository } from '../../src/app/inventory/contracts/item-serial.repository.interface';
 import { SerialUnitService } from '../../src/app/inventory/services/serial-unit.service';
 import { InventoryRuleViolationError } from '../../src/app/inventory/errors/inventory.errors';
+
+/**
+ * A product row as the legacy serial-unit service still reads it: the model
+ * plus the pre-ADR-0036 kind flags (`item_serials` stays until phase I6).
+ */
+type TProductSelect = TProductModelSelect & { productKind: ProductKind; isSerialized: boolean; isStockTracked: boolean };
 
 const ORG = 'org-a';
 const PRODUCT = '01920000-0000-7000-8000-000000000001';
@@ -96,7 +102,8 @@ function makeProductFacade(rows: TProductSelect[] = [productRow()]) {
 		// repository surface is not exercised here.
 		products as IProductRepository,
 		{} as IProductCategoryRepository,
-		{} as TProductSerialCounts,
+		// No component or material carries these ids (ADR-0036 catalogs).
+		{ catalogItemsByIds: async () => [] } as unknown as TProductInventoryPort,
 	);
 	return { facade, rows };
 }
@@ -117,6 +124,7 @@ describe('seam — ExportedProductService.assertProduct (ADR-0026)', () => {
 
 		expect(snapshot).toEqual({
 			id: PRODUCT,
+			organizationId: ORG,
 			code: 'PRD-00001',
 			sku: 'CTRL-01',
 			name: 'Door controller',

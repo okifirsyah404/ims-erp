@@ -282,6 +282,10 @@ const api = {
 	'product.ruleViolation': 'This product rule does not allow it: {{rule}}',
 	'product.compositionParentKind': 'Only a product can have components and materials',
 	'product.componentNotUsable': 'Every line must be a live component or material visible to the organization of this product',
+	'product.compositionDuplicate': 'The composition already lists this item',
+	'product.compositionLineNotFound': 'Composition line not found',
+	'inventory.componentNotFound': 'Component not found',
+	'inventory.materialNotFound': 'Material not found',
 
 	'warehouse.notFound': 'Warehouse not found',
 	'warehouse.codeTaken':

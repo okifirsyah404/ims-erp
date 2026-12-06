@@ -271,6 +271,8 @@ const admin_: Record<keyof typeof admin, string> = {
 	'audit.actions.item.created': 'Barang dibuat',
 	'audit.actions.item.updated': 'Barang diubah',
 	'audit.actions.item.archived': 'Barang diarsipkan',
+	'audit.actions.item_unit.created': 'Unit barang ditambahkan',
+	'audit.actions.item_unit.updated': 'Unit barang diperbarui',
 	'audit.actions.warehouse.created': 'Gudang dibuat',
 	'audit.actions.warehouse.updated': 'Gudang diubah',
 	'audit.actions.warehouse.archived': 'Gudang diarsipkan',

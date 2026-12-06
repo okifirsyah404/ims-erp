@@ -12,6 +12,9 @@
  * - tenant scope comes from the session, never from the body;
  * - the public catalog path is not shadowed by the admin `/products/:id` route;
  * - stock/items/borrowings stay in `inventory-authorization.test.ts`.
+ *
+ * ERP-0292 (BE-9-1) adds the unit sub-resource of products and the component
+ * and material catalog routes of `inventory`, each over a stub service.
  */
 import { beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { Elysia } from 'elysia';
@@ -26,7 +29,7 @@ import {
 import type { IProductRepository } from '../../src/app/product/contracts/product.repository.interface';
 import type {
 	TProductCategorySelect,
-	TProductSelect,
+	TProductModelSelect as TProductSelect,
 } from '@drizzle/schemas/product.schema';
 
 let app: Elysia<any, any, any, any, any, any>;
@@ -60,17 +63,12 @@ function seedRow(organizationId: string): TProductSelect {
 		sku: 'CTRL-01',
 		name: 'Door controller',
 		description: null,
-		productKind: 'product',
 		productCategoryId: null,
 		brand: null,
 		specification: null,
 		isActive: true,
 		createdBy: null,
 		unitLabel: 'pcs',
-		isSerialized: true,
-		isStockTracked: true,
-		serialNumber: null,
-		minStockQty: '0.000',
 		warrantyMonths: null,
 		barcode: null,
 		sellingPrice: 0,
@@ -109,7 +107,7 @@ beforeAll(async () => {
 					total: rows.length,
 					totalPages: 1,
 				},
-				data: rows,
+				data: rows.map((row) => ({ ...row, categoryName: null, unitsInStock: 0 })),
 			};
 		},
 		async findById(id) {
@@ -143,24 +141,8 @@ beforeAll(async () => {
 			row.deletedAt = new Date();
 			return row;
 		},
-		async findNamesByIds(ids) {
-			return rows
-				.filter((row) => ids.includes(row.id))
-				.map((row) => ({
-					id: row.id,
-					name: row.name,
-					sku: row.sku,
-					unitLabel: row.unitLabel,
-					imageObjectKey: row.imageObjectKey,
-				}));
-		},
 		async findByIds(ids) {
 			return rows.filter((row) => ids.includes(row.id));
-		},
-		async productKinds(ids) {
-			return rows
-				.filter((row) => ids.includes(row.id))
-				.map((row) => ({ id: row.id, productKind: row.productKind }));
 		},
 		async searchByNameOrSku() {
 			return [];
@@ -181,9 +163,6 @@ beforeAll(async () => {
 				) ?? null
 			);
 		},
-		async countUnits() {
-			return 0;
-		},
 	};
 
 	// Import after mocks are installed (bun mock.module is hoist-sensitive).
@@ -196,9 +175,16 @@ beforeAll(async () => {
 		PRODUCT_LISTING_SERVICE_TOKEN,
 		PRODUCT_CATEGORY_SERVICE_TOKEN,
 		PRODUCT_NUMBERING_SERVICE_TOKEN,
-		PRODUCT_SERIAL_COUNTS_TOKEN,
+		PRODUCT_INVENTORY_PORT_TOKEN,
+		PRODUCT_UNIT_SERVICE_TOKEN,
 		EXPORTED_PRODUCT_SERVICE_TOKEN,
 	} = await import('../../src/app/product/constants/di');
+	const { COMPONENT_MODEL_SERVICE_TOKEN, COMPONENT_UNIT_SERVICE_TOKEN, MATERIAL_SERVICE_TOKEN } = await import(
+		'../../src/app/inventory/constants/di'
+	);
+	const { ProductUnitController } = await import('../../src/app/product/controllers/product-unit.controller');
+	const { ComponentModelController } = await import('../../src/app/inventory/controllers/component-model.controller');
+	const { MaterialController } = await import('../../src/app/inventory/controllers/material.controller');
 	const { ProductService } = await import(
 		'../../src/app/product/services/product.service'
 	);
@@ -252,19 +238,53 @@ beforeAll(async () => {
 		},
 	};
 
-	// ADR-0026: the serial count is an `inventory` fact, carried by a port so
-	// the product/inventory facades do not close a constructor cycle. The
-	// module owns no units in this suite.
-	const serialCounts = { countSerials: async () => 0 };
+	// ADR-0036: components and materials are `inventory` catalogs, read
+	// through a port so the product/inventory facades do not close a
+	// constructor cycle. No component or material exists in this suite.
+	const inventoryPort = {
+		catalogItemsByIds: async () => [],
+		catalogItemBySku: async () => null,
+		searchCatalogIds: async () => [],
+	};
 	const exported = new ExportedProductService(
 		productRepository,
 		categoryRepository,
-		serialCounts,
+		inventoryPort,
 	);
+	// Units are covered by their own unit tests; the routes record what reached them.
+	const unitService = {
+		list: async (_modelId: string, query: { page: number; limit: number }) => ({
+			meta: { page: query.page, limit: query.limit, total: 0, totalPages: 0 },
+			data: [],
+		}),
+		get: async () => ({ id: 'unit' }),
+		add: async (modelId: string, body: unknown, canSeeCost: boolean) => {
+			reached.push({ route: 'add', modelId, body, canSeeCost });
+			return { id: 'unit' };
+		},
+		update: async () => ({ id: 'unit' }),
+		assertNewUnit: async () => undefined,
+		createUnit: async () => null,
+		countLive: async () => 0,
+	};
+	const catalogService = {
+		paginate: async (query: { page: number; limit: number }) => ({
+			meta: { page: query.page, limit: query.limit, total: 0, totalPages: 0 },
+			data: [],
+		}),
+		create: async (data: { organizationId: string | null }) => {
+			reached.push({ route: 'catalogCreate', body: data });
+			return { id: 'created', ...data };
+		},
+	};
 
 	container.register(PRODUCT_REPOSITORY_TOKEN, { useValue: productRepository });
 	container.registerInstance(PRODUCT_CATEGORY_REPOSITORY_TOKEN, categoryRepository as never);
-	container.registerInstance(PRODUCT_SERIAL_COUNTS_TOKEN, serialCounts);
+	container.registerInstance(PRODUCT_INVENTORY_PORT_TOKEN, inventoryPort as never);
+	container.registerInstance(PRODUCT_UNIT_SERVICE_TOKEN, unitService as never);
+	container.registerInstance(COMPONENT_MODEL_SERVICE_TOKEN, catalogService as never);
+	container.registerInstance(COMPONENT_UNIT_SERVICE_TOKEN, unitService as never);
+	container.registerInstance(MATERIAL_SERVICE_TOKEN, catalogService as never);
 	container.registerInstance(EXPORTED_PRODUCT_SERVICE_TOKEN, exported as never);
 	container.registerInstance(PRODUCT_NUMBERING_SERVICE_TOKEN, {
 		next: async (
@@ -292,6 +312,7 @@ beforeAll(async () => {
 			exported,
 			new AuditWriterDouble(),
 			{ next: async () => 'PRD-00001' },
+			unitService as never,
 		) as never,
 	);
 	container.registerInstance(
@@ -303,7 +324,7 @@ beforeAll(async () => {
 		new ProductListingService(
 			productRepository,
 			categoryRepository,
-			{ availableByProducts: async () => [] },
+			{ countInStock: async () => new Map<string, number>() },
 			{ urlFor: () => null },
 			{ listApplications: async () => [] },
 		) as never,
@@ -316,11 +337,18 @@ beforeAll(async () => {
 		.use(PublicCatalogController.plugin())
 		.use(ProductController.plugin())
 		.use(ProductListingController.plugin())
-		.use(ProductCategoryController.plugin());
+		.use(ProductCategoryController.plugin())
+		.use(ProductUnitController.plugin())
+		.use(ComponentModelController.plugin())
+		.use(MaterialController.plugin());
 });
+
+/** What reached the stub unit/catalog services (route, ids, parsed body). */
+const reached: Array<{ route: string; modelId?: string; body: unknown; canSeeCost?: boolean }> = [];
 
 beforeEach(() => {
 	resetFixture();
+	reached.length = 0;
 });
 
 describe('product routes — authentication', () => {
@@ -335,7 +363,6 @@ describe('product routes — authentication', () => {
 				organizationId: fixture.orgA,
 				sku: 'X',
 				name: 'X',
-				productKind: 'product',
 			}),
 		);
 		expect(response.status).toBe(401);
@@ -369,9 +396,6 @@ describe('product routes — organization scope', () => {
 					organizationId: fixture.orgA,
 					sku: 'NEW-01',
 					name: 'New controller',
-					productKind: 'product',
-					isSerialized: true,
-					isStockTracked: true,
 				},
 				fixture.orgA,
 			),
@@ -393,7 +417,6 @@ describe('product routes — organization scope', () => {
 					organizationId: fixture.orgA,
 					sku: 'M-01',
 					name: 'Blocked',
-					productKind: 'product',
 				},
 				fixture.orgA,
 			),
@@ -403,7 +426,7 @@ describe('product routes — organization scope', () => {
 });
 
 describe('product routes — validation', () => {
-	test('rejects an unknown product kind with 400', async () => {
+	test('rejects the removed productKind field with 400 (strict body, ADR-0036)', async () => {
 		const response = await app.handle(
 			jsonRequest(
 				'POST',
@@ -476,5 +499,73 @@ describe('product routes — catalog surfaces', () => {
 			jsonRequest('GET', '/product-categories', 'member', undefined, fixture.orgA),
 		);
 		expect(denied.status).toBe(403);
+	});
+});
+
+const PRODUCT_ID = '01920000-0000-7000-8000-000000000001';
+const WAREHOUSE_ID = '01920000-0000-7000-8000-0000000000aa';
+const UNIT_ID = '01920000-0000-7000-8000-0000000000bb';
+
+describe('product unit routes (BE-9-1)', () => {
+	test('GET /products/:id/units needs a session (401) and product:read', async () => {
+		expect((await app.handle(jsonRequest('GET', `/products/${PRODUCT_ID}/units`))).status).toBe(401);
+		const owner = await app.handle(jsonRequest('GET', `/products/${PRODUCT_ID}/units`, 'owner', undefined, fixture.orgA));
+		expect(owner.status).toBe(200);
+		const denied = await app.handle(jsonRequest('GET', `/products/${PRODUCT_ID}/units`, 'member', undefined, fixture.orgA));
+		expect(denied.status).toBe(403);
+	});
+
+	test('POST /products/:id/units needs product:update', async () => {
+		const body = { serialNumber: 'SN-1', storageWarehouseId: WAREHOUSE_ID };
+		const denied = await app.handle(jsonRequest('POST', `/products/${PRODUCT_ID}/units`, 'member', body, fixture.orgA));
+		expect(denied.status).toBe(403);
+		expect(reached).toHaveLength(0);
+		const owner = await app.handle(jsonRequest('POST', `/products/${PRODUCT_ID}/units`, 'owner', body, fixture.orgA));
+		expect(owner.status).toBe(201);
+		expect(reached[0]).toMatchObject({ route: 'add', modelId: PRODUCT_ID, body });
+	});
+
+	test('a unit needs its storage warehouse, and status is not writable (400)', async () => {
+		const missing = await app.handle(
+			jsonRequest('POST', `/products/${PRODUCT_ID}/units`, 'owner', { serialNumber: 'SN-1' }, fixture.orgA),
+		);
+		expect(missing.status).toBe(400);
+		const status = await app.handle(
+			jsonRequest('PATCH', `/products/${PRODUCT_ID}/units/${UNIT_ID}`, 'owner', { status: 'sold' }, fixture.orgA),
+		);
+		expect(status.status).toBe(400);
+		expect(reached).toHaveLength(0);
+	});
+
+	test('a non-uuid unit id is a 400', async () => {
+		const response = await app.handle(jsonRequest('GET', `/products/${PRODUCT_ID}/units/nope`, 'owner', undefined, fixture.orgA));
+		expect(response.status).toBe(400);
+	});
+});
+
+describe('component and material catalog routes (BE-9-1)', () => {
+	test('the lists need a session and product:read', async () => {
+		for (const path of ['/inventory/components', '/inventory/materials']) {
+			expect((await app.handle(jsonRequest('GET', path))).status).toBe(401);
+			expect((await app.handle(jsonRequest('GET', path, 'owner', undefined, fixture.orgA))).status).toBe(200);
+			expect((await app.handle(jsonRequest('GET', path, 'member', undefined, fixture.orgA))).status).toBe(403);
+		}
+	});
+
+	test('create needs product:create and pins the tenant from the session, not the body', async () => {
+		const body = { sku: 'CMP-1', name: 'Board', organizationId: fixture.orgB };
+		const denied = await app.handle(jsonRequest('POST', '/inventory/components', 'member', body, fixture.orgA));
+		expect(denied.status).toBe(403);
+		const owner = await app.handle(jsonRequest('POST', '/inventory/components', 'owner', body, fixture.orgA));
+		expect(owner.status).toBe(201);
+		expect(reached[0]).toMatchObject({ route: 'catalogCreate', body: { organizationId: fixture.orgA } });
+	});
+
+	test('a material opening quantity is a positive number (400 otherwise)', async () => {
+		const response = await app.handle(
+			jsonRequest('POST', '/inventory/materials', 'owner', { sku: 'MAT-1', name: 'Cable', openingQuantity: -1 }, fixture.orgA),
+		);
+		expect(response.status).toBe(400);
+		expect(reached).toHaveLength(0);
 	});
 });

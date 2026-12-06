@@ -8,6 +8,6 @@ import { inject, injectable } from 'tsyringe';
 @injectable()
 export class ProductImageRepository extends GalleryRepositoryBase {
 	constructor(@inject(DRIZZLE_TOKEN) database: BunSQLDatabase) {
-		super(database, productImages, 'productId');
+		super(database, productImages, 'productModelId');
 	}
 }

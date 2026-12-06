@@ -142,32 +142,35 @@ no central code-number module.
 
 ### 6. Product - `product` (new, split out of inventory, ADR-0026)
 
-- **Owns** the product (SKU) master `products` — including the website
-  listing columns that were `catalog.web_listings` (ADR-0024 Q14) —
-  `product_categories`, `settings` and `code_numberings` (`item_product`,
-  `item_material`, `item_component`; pattern `{TYPE}-{COMPANY}-{SEQ:5}`).
-- **ADR-0036 (ERP-0290, phase I1)** adds `product_models` (the product-only
-  catalog; rows copied from `products` with the same id), `product_units`
-  (one row per real product: status, `storage_warehouse_id`, warranty and
-  installation period) and `installed_components` (which component unit is
-  in which product unit, with history; `component_unit_id` is a logical
-  reference into `inventory.component_units`). The backend still reads
-  `products` and `inventory.item_serials` and moves to the new tables in
-  phase I3 (ERP-0292), which also drops `products` and points
-  `product_images` / `product_components` at the models. Product unit status
-  and location will be written only here; inventory changes them through
-  `ExportedProductService` (`resolveProductUnit`, `moveProductUnit`, planned
-  for I3), and installs check component units through
-  `ExportedInventoryService.resolveComponentUnit` (planned for I5).
-- Stock balances, the ledger and serial units are **not** here: a unit's
-  custody is an inventory fact. This module reads availability, the
-  warehouse-scoped quantity and unit counts back through
-  `ExportedInventoryService`.
+- **Owns** the product model catalog `product_models` (ADR-0036) — including
+  the website listing columns that were `catalog.web_listings` (ADR-0024
+  Q14) — `product_units` (one row per real product: status,
+  `storage_warehouse_id`, warranty and installation period),
+  `installed_components` (which component unit is in which product unit,
+  with history; `component_unit_id` is a logical reference into
+  `inventory.component_units`), `product_images` and `product_components`
+  (both FK to `product_models`; a composition line is `item_type` +
+  `item_id` into the inventory catalogs), `product_categories`, `settings`
+  and `code_numberings` (`item_product`; pattern `{TYPE}-{COMPANY}-{SEQ:5}`).
+- **ERP-0292 (phase I3)** dropped `products` and moved the backend to the
+  models: `/products` serves product models, `/products/:id/units` the
+  product units (`GET/POST`, `GET/PATCH /:unitId`), `/products/:id/components`
+  the paginated composition. The `item_component` / `item_material` code
+  series moved to `inventory.code_numberings`. Until phase I6 the document
+  flows still write `inventory.item_serials`; the unit endpoints read
+  `product_units` (copied by the I3 migration).
+- Component models and materials are **not** here: they are `inventory`
+  catalogs, read through the inventory port `PRODUCT_INVENTORY_PORT_TOKEN`
+  (`catalogItemsByIds`, `catalogItemBySku`, `searchCatalogIds`), registered by
+  `registerInventory` over `ExportedInventoryService` so the two facades do not
+  close a constructor cycle.
 - Rows may carry a null `organization_id` (global scope, ADR-0008).
-- **Contract**: `ExportedProductService` (`assertProduct`, `isProductActive`,
-  `productsById`, `getNameMap`, `productKinds`, `countUnits`,
-  `categoryExists`, `findBySearch`; the snapshot carries `warrantyMonths`,
-  B-30), plus `ProductService`,
+- **Contract**: `ExportedProductService` (`assertProduct` / `getProduct`,
+  `isProductActive`, `productsById`, `productsBySku`, `getNameMap`,
+  `productKinds`, `categoryExists`, `findBySearch`, `resolveProductUnit`; the
+  item reads span the three catalogs, so a legacy `product_id` of any kind
+  resolves; the snapshot carries `organizationId`, `productKind`,
+  `isSerialized` and `warrantyMonths`, B-30), plus `ProductService`,
   `ProductCategoryService`, `ProductImageService` and
   `ProductListingService` through their DI tokens.
 
@@ -205,8 +208,14 @@ no central code-number module.
   (one row per real component, plus the `installed` status), `materials`
   (quantity catalog, `MAT-`, optional `storage_warehouse_id`, DB-8-2) and
   `stocks.material_id`. Catalog rows were copied from `product.products` by
-  kind with the same id. `item_serials` and the product-keyed stock rows stay
-  live until phase I3 (ERP-0292) moves the backend.
+  kind with the same id.
+- **ERP-0292 (phase I3)** serves the catalogs: `/inventory/components` (model
+  CRUD, gallery, import, units `GET/POST /:id/units`, `GET/PATCH
+  /:id/units/:unitId`) and `/inventory/materials` (CRUD, import, opening
+  quantity posted as a receipt with `material_id`); `code_numberings` gains
+  `item_component` and `item_material`. `item_serials` and the product-keyed
+  stock rows stay live until phase I6 (sale, procurement and adjustments still
+  post through `SerialUnitService` and product-keyed balances).
 - **ERP-0291 (phase I2)** adds the catalog item pair to `stock_adjustment_items`
   (`item_type`/`item_id`), `movements` and `documents` (`catalog_item_type`/
   `catalog_item_id`, because their `item_id` already names an asset item),
@@ -227,7 +236,9 @@ no central code-number module.
   pointing at them is a plain nullable column validated by the owning module's
   contract.
 - Rows may carry a null `organization_id` (global scope, ADR-0008).
-- **Contract**: `ExportedInventoryService` (`availableByProducts`,
+- **Contract**: `ExportedInventoryService` (`catalogItemsByIds`,
+  `catalogItemBySku`, `searchCatalogIds` - the product module's inventory
+  port, ERP-0292; `resolveComponentUnit`; `availableByProducts`,
   `productIdsInWarehouse`, `countSerials`, `serialExists`, `countLiveUnits`,
   `countOpenBorrowingsByOriginWarehouse`, `countMaterialStocks`,
   `countSerialKindsByWarehouse`, `countItemsByWarehouse`, `isItemOwnedBy`,

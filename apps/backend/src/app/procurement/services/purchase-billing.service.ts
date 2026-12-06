@@ -1,6 +1,6 @@
 import { exVatUnitCost } from '@app/inventory/utils/moving-average';
-import { PRODUCT_SERVICE_TOKEN } from '@app/product/constants/di';
-import type { ProductService } from '@app/product/services/product.service';
+import { EXPORTED_PRODUCT_SERVICE_TOKEN } from '@app/product/constants/di';
+import type { ExportedProductService } from '@app/product/services/exported-product.service';
 import type { PoVatMode, PurchaseOrderStatus } from '@drizzle/schemas/procurement.schema';
 import { inject, injectable } from 'tsyringe';
 import { PURCHASE_ORDER_REPOSITORY_TOKEN } from '../constants/di';
@@ -57,8 +57,8 @@ export class PurchaseBillingService {
 	constructor(
 		@inject(PURCHASE_ORDER_REPOSITORY_TOKEN)
 		private readonly orders: Pick<IPurchaseOrderRepository, 'findById' | 'findItems' | 'paginate'>,
-		@inject(PRODUCT_SERVICE_TOKEN)
-		private readonly items: Pick<ProductService, 'getProduct'>,
+		@inject(EXPORTED_PRODUCT_SERVICE_TOKEN)
+		private readonly items: Pick<ExportedProductService, 'getProduct'>,
 	) {}
 
 	private async toBillable(order: Awaited<ReturnType<IPurchaseOrderRepository['findById']>>): Promise<TBillableOrder | null> {

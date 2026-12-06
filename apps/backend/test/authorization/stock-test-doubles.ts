@@ -127,6 +127,7 @@ const emptyPage = (page: number, limit: number) => ({
 function productSnapshot(productId: string): TProductSnapshot {
 	return {
 		id: productId,
+		organizationId: null,
 		code: 'PRD-00001',
 		sku: 'CTRL-01',
 		name: 'Door controller',
@@ -330,13 +331,7 @@ export function installStockDoubles(): void {
 		async archive() {
 			return null;
 		},
-		async findNamesByIds() {
-			return [];
-		},
 		async findByIds() {
-			return [];
-		},
-		async productKinds() {
 			return [];
 		},
 		async searchByNameOrSku() {
@@ -353,9 +348,6 @@ export function installStockDoubles(): void {
 		},
 		async findPublishedBySlug() {
 			return null;
-		},
-		async countUnits() {
-			return 0;
 		},
 	};
 

@@ -118,8 +118,6 @@ const product = {
 	'form.creating': 'Membuat…',
 	'form.save': 'Simpan perubahan',
 	'form.saving': 'Menyimpan…',
-	'form.serializedHint':
-		'Barang bernomor seri dilacak per unit; kuantitas tidak dihitung.',
 	'form.created': 'Barang dibuat',
 	'form.updated': 'Barang diperbarui',
 	'form.archived': 'Barang diarsipkan',
@@ -131,9 +129,7 @@ const product = {
 	'detail.units': 'Unit',
 	'detail.unitsEmpty': 'Belum ada unit terdaftar.',
 	'detail.serialNumber': 'Nomor seri',
-	'detail.assetTag': 'Tag aset',
 	'detail.status': 'Keadaan',
-	'detail.provisional': 'Sementara',
 	'status.pre_order': 'Pra-pesan',
 	'status.in_stock': 'Siap',
 	'status.lost': 'Hilang',
@@ -142,19 +138,19 @@ const product = {
 	'status.returned': 'Diretur ke pemasok',
 	'status.damaged': 'Rusak',
 	'status.issued': 'Dikeluarkan (proyek / pakai sendiri)',
+	'status.installed': 'Terpasang di produk',
 	'unit.new': 'Daftarkan unit',
 	'unit.newDescription':
-		'Unit adalah wujud fisik dari barang bernomor seri.',
+		'Unit adalah wujud fisik dari produk atau komponen. Unit baru siap di gudang penyimpanannya.',
 	'unit.serialNumber': 'Nomor seri',
-	'unit.serialNumberHint':
-		'Wajib diisi. Nomor seri sementara dari pra-pesan diganti sekali saat barang diterima, lewat tabel di bawah.',
+	'unit.serialNumberHint': 'Wajib diisi dan unik di antara unit yang aktif.',
+	'unit.warehouse': 'Gudang penyimpanan',
+	'unit.warehousePlaceholder': 'Pilih gudang',
+	'unit.warehouseHint': 'Gudang tempat unit disimpan.',
+	'unit.warehouseRequired': 'Pilih gudang penyimpanan unit.',
 	'unit.register': 'Daftarkan unit',
 	'unit.registering': 'Mendaftarkan…',
 	'unit.registered': 'Unit terdaftar',
-	'unit.replaceSerial': 'Tetapkan nomor seri asli',
-	'unit.replaceSerialBody':
-		'Nomor seri sementara hanya dapat diganti satu kali.',
-	'unit.replaced': 'Nomor seri diganti',
 	'items.documentPhoto': 'Foto di dokumen',
 } as const;
 

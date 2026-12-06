@@ -275,6 +275,10 @@ const api: Record<keyof typeof en, string> = {
 	'product.ruleViolation': 'Aturan produk tidak mengizinkan: {{rule}}',
 	'product.compositionParentKind': 'Hanya produk yang dapat memiliki komponen dan material',
 	'product.componentNotUsable': 'Setiap baris harus komponen atau material yang aktif dan terlihat oleh organisasi produk ini',
+	'product.compositionDuplicate': 'Komposisi sudah memuat item ini',
+	'product.compositionLineNotFound': 'Baris komposisi tidak ditemukan',
+	'inventory.componentNotFound': 'Komponen tidak ditemukan',
+	'inventory.materialNotFound': 'Material tidak ditemukan',
 
 	'warehouse.notFound': 'Gudang tidak ditemukan',
 	'warehouse.codeTaken':

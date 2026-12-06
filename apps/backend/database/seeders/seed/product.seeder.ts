@@ -7,19 +7,18 @@
  * natural keys like every other seeder: a second `drizzle:seed` inserts
  * nothing.
  */
-import { and, eq, inArray, isNull, or } from 'drizzle-orm';
+import { and, eq, inArray, isNull } from 'drizzle-orm';
 import { rupiah } from '@ims-erp/common/money';
 import pino from 'pino';
 import { isProductionEnv } from '../../../config/providers/env';
 import { drizzleDB } from '../../../drizzle/db';
-import { componentUnits, itemSerials } from '../../../drizzle/schemas/inventory.schema';
+import { componentModels, componentUnits, itemSerials, materials } from '../../../drizzle/schemas/inventory.schema';
 import {
 	type InstallRemovalReason,
 	installedComponents,
 	productCategories,
 	productComponents,
 	productModels,
-	products,
 	productUnits,
 } from '../../../drizzle/schemas/product.schema';
 
@@ -49,16 +48,13 @@ export const DEV_INTERNAL_CATEGORIES = [
 	{ slug: 'cabling', name: 'Cabling and materials', shortName: 'Cabling' },
 ] as const;
 
-/** One seeded product plus, for serialized ones, the units to register. */
+/** One seeded product model plus the units to register (ADR-0036: products are always units). */
 type TSeedProduct = {
+	code: string;
 	sku: string;
 	name: string;
-	productKind: 'product' | 'component' | 'material';
 	categorySlug: string | null;
 	unitLabel: string;
-	isSerialized: boolean;
-	isStockTracked: boolean;
-	minStockQty: string;
 	sellingPrice: number;
 	purchasePrice: number;
 	/** B-30: standard customer warranty in months (sale without a project). */
@@ -67,51 +63,24 @@ type TSeedProduct = {
 };
 
 /**
- * The seeded catalogue.
+ * The seeded product catalogue.
  *
  * @remarks
  * Fixed values, not faker: the seeder is the fixture every other seed and the
- * demo screens read, so it must be the same on every machine. One row per
- * product kind, plus a serialized product to exercise the unit status matrix.
+ * demo screens read, so it must be the same on every machine. The component
+ * and material of the composition are seeded by `seedInventory` (ERP-0292).
  */
 const SEED_PRODUCTS: readonly TSeedProduct[] = [
 	{
+		code: 'PRD-00001',
 		sku: 'CTRL-DOOR-01',
 		name: 'Door access controller',
-		productKind: 'product',
 		categorySlug: 'access-controllers',
 		unitLabel: 'pcs',
-		isSerialized: true,
-		isStockTracked: true,
-		minStockQty: '2.000',
 		sellingPrice: rupiah(2_500_000),
 		purchasePrice: rupiah(1_800_000),
 		warrantyMonths: 12,
 		serials: ['DC-2026-0001', 'DC-2026-0002'],
-	},
-	{
-		sku: 'CMP-PSU-12V',
-		name: '12V power supply module',
-		productKind: 'component',
-		categorySlug: 'accessories',
-		unitLabel: 'pcs',
-		isSerialized: false,
-		isStockTracked: true,
-		minStockQty: '10.000',
-		sellingPrice: rupiah(250_000),
-		purchasePrice: rupiah(150_000),
-	},
-	{
-		sku: 'MAT-CABLE-CAT6',
-		name: 'CAT6 cable',
-		productKind: 'material',
-		categorySlug: 'cabling',
-		unitLabel: 'm',
-		isSerialized: false,
-		isStockTracked: true,
-		minStockQty: '100.000',
-		sellingPrice: rupiah(12_000),
-		purchasePrice: rupiah(7_500),
 	},
 ] as const;
 
@@ -128,8 +97,7 @@ export async function seedProduct(warehouseId: string | null = null): Promise<vo
 		return;
 	}
 	await ensureProducts(null, warehouseId);
-	const models = await ensureProductModels(null);
-	logger.info({ products: SEED_PRODUCTS.length, productModelsInserted: models }, 'Product seeding complete');
+	logger.info({ products: SEED_PRODUCTS.length }, 'Product seeding complete');
 }
 
 /** Inserts the website and (outside production) internal product categories. */
@@ -173,18 +141,11 @@ async function ensureProducts(
 		.where(isNull(productCategories.deletedAt));
 	const categoryIds = new Map(categoryRows.map((row) => [row.slug, row.id]));
 
-	let index = 0;
-	const idsBySku = new Map<string, string>();
 	for (const seed of SEED_PRODUCTS) {
-		index += 1;
-		const productId = await ensureProduct(seed, organizationId, categoryIds, index);
-		idsBySku.set(seed.sku, productId);
+		const productId = await ensureProduct(seed, organizationId, categoryIds);
 		for (const serialNumber of seed.serials ?? []) {
 			await ensureUnit({ organizationId, productId, serialNumber, warehouseId });
 		}
-	}
-	for (const composition of SEED_COMPOSITIONS) {
-		await ensureComposition(composition, idsBySku);
 	}
 }
 
@@ -202,24 +163,43 @@ const SEED_COMPOSITIONS = [
 	},
 ] as const;
 
-/** Writes a composition once; a product that already has live lines is left alone. */
-async function ensureComposition(
-	composition: (typeof SEED_COMPOSITIONS)[number],
-	idsBySku: ReadonlyMap<string, string>,
-): Promise<void> {
-	const productId = idsBySku.get(composition.parentSku);
-	if (!productId) return;
+/**
+ * Writes a composition once; a product that already has live lines is left
+ * alone. The lines name component models and materials by SKU (ERP-0292).
+ */
+async function ensureComposition(composition: (typeof SEED_COMPOSITIONS)[number]): Promise<void> {
+	const [model] = await drizzleDB
+		.select({ id: productModels.id })
+		.from(productModels)
+		.where(and(eq(productModels.sku, composition.parentSku), isNull(productModels.deletedAt)))
+		.limit(1);
+	if (!model) return;
 	const [existing] = await drizzleDB
 		.select({ id: productComponents.id })
 		.from(productComponents)
-		.where(and(eq(productComponents.productId, productId), isNull(productComponents.deletedAt)))
+		.where(and(eq(productComponents.productModelId, model.id), isNull(productComponents.deletedAt)))
 		.limit(1);
 	if (existing) return;
 
+	const skus = composition.lines.map((line) => line.sku);
+	const [components, mats] = await Promise.all([
+		drizzleDB
+			.select({ id: componentModels.id, sku: componentModels.sku })
+			.from(componentModels)
+			.where(and(inArray(componentModels.sku, skus), isNull(componentModels.deletedAt))),
+		drizzleDB
+			.select({ id: materials.id, sku: materials.sku })
+			.from(materials)
+			.where(and(inArray(materials.sku, skus), isNull(materials.deletedAt))),
+	]);
+	const items = new Map<string, { itemType: 'component' | 'material'; itemId: string }>([
+		...components.map((row) => [row.sku, { itemType: 'component' as const, itemId: row.id }] as const),
+		...mats.map((row) => [row.sku, { itemType: 'material' as const, itemId: row.id }] as const),
+	]);
 	const now = new Date();
 	const rows = composition.lines.flatMap((line, sortOrder) => {
-		const componentId = idsBySku.get(line.sku);
-		return componentId ? [{ productId, componentId, quantity: line.quantity, sortOrder, createdAt: now }] : [];
+		const item = items.get(line.sku);
+		return item ? [{ productModelId: model.id, ...item, quantity: line.quantity, sortOrder, createdAt: now }] : [];
 	});
 	if (rows.length) await drizzleDB.insert(productComponents).values(rows);
 }
@@ -229,21 +209,20 @@ async function ensureProduct(
 	seed: TSeedProduct,
 	organizationId: string | null,
 	categoryIds: ReadonlyMap<string, string>,
-	index: number,
 ): Promise<string> {
 	const [existing] = await drizzleDB
 		.select({
-			id: products.id,
-			warrantyMonths: products.warrantyMonths,
-			sellingPrice: products.sellingPrice,
-			purchasePrice: products.purchasePrice,
+			id: productModels.id,
+			warrantyMonths: productModels.warrantyMonths,
+			sellingPrice: productModels.sellingPrice,
+			purchasePrice: productModels.purchasePrice,
 		})
-		.from(products)
+		.from(productModels)
 		.where(
 			and(
-				organizationId === null ? isNull(products.organizationId) : eq(products.organizationId, organizationId),
-				eq(products.sku, seed.sku),
-				isNull(products.deletedAt),
+				organizationId === null ? isNull(productModels.organizationId) : eq(productModels.organizationId, organizationId),
+				eq(productModels.sku, seed.sku),
+				isNull(productModels.deletedAt),
 			),
 		)
 		.limit(1);
@@ -251,35 +230,30 @@ async function ensureProduct(
 		// B-30: a row seeded before the column existed gets its warranty once;
 		// a value already set (also by a user) is left alone.
 		if (seed.warrantyMonths != null && existing.warrantyMonths === null) {
-			await drizzleDB.update(products).set({ warrantyMonths: seed.warrantyMonths }).where(eq(products.id, existing.id));
+			await drizzleDB.update(productModels).set({ warrantyMonths: seed.warrantyMonths }).where(eq(productModels.id, existing.id));
 		}
 		// M06-3: rows seeded before the fix hold the rupiah figure as sen (a
 		// Rp 2.500.000 controller priced Rp 25.000). The seed price always wins
 		// on these dev rows; once correct, nothing is written.
 		if (existing.sellingPrice !== seed.sellingPrice || existing.purchasePrice !== seed.purchasePrice) {
 			await drizzleDB
-				.update(products)
+				.update(productModels)
 				.set({ sellingPrice: seed.sellingPrice, purchasePrice: seed.purchasePrice, updatedAt: new Date() })
-				.where(eq(products.id, existing.id));
+				.where(eq(productModels.id, existing.id));
 			logger.info({ sku: seed.sku }, 'Product seed price corrected');
 		}
 		return existing.id;
 	}
 
-	const prefix = seed.productKind === 'product' ? 'PRD' : seed.productKind === 'component' ? 'CMP' : 'MAT';
 	const [created] = await drizzleDB
-		.insert(products)
+		.insert(productModels)
 		.values({
 			organizationId,
-			code: `${prefix}-${String(index).padStart(5, '0')}`,
+			code: seed.code,
 			sku: seed.sku,
 			name: seed.name,
-			productKind: seed.productKind,
 			productCategoryId: seed.categorySlug ? (categoryIds.get(seed.categorySlug) ?? null) : null,
 			unitLabel: seed.unitLabel,
-			isSerialized: seed.isSerialized,
-			isStockTracked: seed.isStockTracked,
-			minStockQty: seed.minStockQty,
 			sellingPrice: seed.sellingPrice,
 			purchasePrice: seed.purchasePrice,
 			warrantyMonths: seed.warrantyMonths ?? null,
@@ -287,7 +261,7 @@ async function ensureProduct(
 			createdAt: new Date(),
 			updatedAt: new Date(),
 		})
-		.returning({ id: products.id });
+		.returning({ id: productModels.id });
 	return created!.id;
 }
 
@@ -333,57 +307,6 @@ async function ensureUnit(input: {
  * ------------------------------------------------------------------------ */
 
 /**
- * Mirrors the seeded product-kind rows of `product.products` into
- * `product.product_models` with the same id, as the ERP-0290 migration does for
- * existing rows. Idempotent on the id or the live SKU.
- */
-async function ensureProductModels(organizationId: string | null): Promise<number> {
-	let inserted = 0;
-	for (const seed of SEED_PRODUCTS.filter((row) => row.productKind === 'product')) {
-		const [legacy] = await drizzleDB
-			.select()
-			.from(products)
-			.where(
-				and(
-					organizationId === null ? isNull(products.organizationId) : eq(products.organizationId, organizationId),
-					eq(products.sku, seed.sku),
-					isNull(products.deletedAt),
-				),
-			)
-			.limit(1);
-		if (!legacy) continue;
-		const [existing] = await drizzleDB
-			.select({ id: productModels.id })
-			.from(productModels)
-			.where(or(eq(productModels.id, legacy.id), and(eq(productModels.sku, seed.sku), isNull(productModels.deletedAt))))
-			.limit(1);
-		if (existing) continue;
-		await drizzleDB.insert(productModels).values({
-			id: legacy.id,
-			organizationId: legacy.organizationId,
-			code: legacy.code,
-			sku: legacy.sku,
-			name: legacy.name,
-			description: legacy.description,
-			productCategoryId: legacy.productCategoryId,
-			brand: legacy.brand,
-			specification: legacy.specification,
-			unitLabel: legacy.unitLabel,
-			isActive: legacy.isActive,
-			warrantyMonths: legacy.warrantyMonths,
-			barcode: legacy.barcode,
-			sellingPrice: legacy.sellingPrice,
-			purchasePrice: legacy.purchasePrice,
-			currencyCode: legacy.currencyCode,
-			createdAt: legacy.createdAt,
-			updatedAt: new Date(),
-		});
-		inserted += 1;
-	}
-	return inserted;
-}
-
-/**
  * Installs of the seeded component units in the first seeded product unit
  * (DB-9-1): `PSU12-2026-0002` was installed and then replaced by
  * `PSU12-2026-0001`, which is still in place.
@@ -425,7 +348,9 @@ const SEED_INSTALLS = [
  */
 export async function seedProductUnits(warehouseId: string): Promise<void> {
 	if (isProductionEnv()) return;
-	const serials = SEED_PRODUCTS.flatMap((row) => (row.productKind === 'product' ? (row.serials ?? []) : []));
+	// ERP-0292: the composition names component models and materials, seeded by `seedInventory`.
+	for (const composition of SEED_COMPOSITIONS) await ensureComposition(composition);
+	const serials = SEED_PRODUCTS.flatMap((row) => row.serials ?? []);
 	if (serials.length === 0) return;
 
 	const legacyUnits = await drizzleDB

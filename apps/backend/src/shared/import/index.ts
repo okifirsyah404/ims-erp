@@ -7,3 +7,4 @@ export { assertImportFile, fileOf, type TImportResult, type TRowError } from './
 export { ImportFileError } from './import.errors';
 export { MAX_IMPORT_BYTES, MAX_IMPORT_ROWS, readRows, templateWorkbook, xlsxResponse } from './spreadsheet';
 export { cellsOf, rowIssues } from './row-issues';
+export { rupiahMinor } from './rupiah';

@@ -1,7 +1,7 @@
 import { STOCK_SERVICE_TOKEN } from '@app/inventory/constants/di';
-import { PRODUCT_SERVICE_TOKEN } from '@app/product/constants/di';
+import { EXPORTED_PRODUCT_SERVICE_TOKEN } from '@app/product/constants/di';
 import { WAREHOUSE_SERVICE_TOKEN } from '@app/warehouse/constants/di';
-import type { ProductService } from '@app/product/services/product.service';
+import type { ExportedProductService } from '@app/product/services/exported-product.service';
 import { SERIAL_UNIT_SERVICE_TOKEN } from '@app/inventory/constants/di';
 import type { SerialUnitService } from '@app/inventory/services/serial-unit.service';
 import type { StockService } from '@app/inventory/services/stock.service';
@@ -98,8 +98,8 @@ export class DeliveryNoteService {
 		>,
 		@inject(STOCK_SERVICE_TOKEN)
 		private readonly stock: Pick<StockService, 'postMovement' | 'resolveScope'>,
-		@inject(PRODUCT_SERVICE_TOKEN)
-		private readonly items: Pick<ProductService, 'getProduct'>,
+		@inject(EXPORTED_PRODUCT_SERVICE_TOKEN)
+		private readonly items: Pick<ExportedProductService, 'getProduct'>,
 		/** Unit custody stayed in inventory when the product master moved (ADR-0026). */
 		@inject(SERIAL_UNIT_SERVICE_TOKEN)
 		private readonly units: Pick<SerialUnitService, 'inStockSerials' | 'sellUnits'>,

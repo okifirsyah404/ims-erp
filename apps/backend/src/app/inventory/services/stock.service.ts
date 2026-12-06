@@ -91,6 +91,13 @@ export type TPostMovementInput = {
 	 * supplier takes damaged stock first, everything else sellable stock only.
 	 */
 	condition?: 'good' | 'damaged';
+	/**
+	 * ADR-0036 (ERP-0292): the catalog of `productId` when the caller knows it. A
+	 * material posts its balance with `material_id` and the movement with the
+	 * catalog pair; callers that still pass a bare product id leave both empty
+	 * until phase I6.
+	 */
+	itemType?: 'product' | 'component' | 'material';
 };
 
 /** Outbound types that take damaged stock first (B-13): goods back to the supplier. */
@@ -407,6 +414,7 @@ export class StockService {
 		const key: TStockKey = {
 			scopeOrganizationId,
 			productId: input.productId,
+			materialId: input.itemType === 'material' ? input.productId : null,
 			warehouseId: input.warehouseId,
 			binId: input.binId ?? null,
 		};
@@ -449,6 +457,8 @@ export class StockService {
 					code,
 					movementType: input.movementType,
 					productId: input.productId,
+					catalogItemType: input.itemType ?? null,
+					catalogItemId: input.itemType ? input.productId : null,
 					warehouseId: input.warehouseId,
 					binId: input.binId ?? null,
 					targetWarehouseId: input.targetWarehouseId ?? null,

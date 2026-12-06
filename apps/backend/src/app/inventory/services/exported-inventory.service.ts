@@ -4,10 +4,21 @@ import type { IMovementRepository } from '../contracts/movement.repository.inter
 import { EXPORTED_PRODUCT_SERVICE_TOKEN } from '@app/product/constants/di';
 import type { ExportedProductService } from '@app/product/services/exported-product.service';
 import {
+	COMPONENT_MODEL_REPOSITORY_TOKEN,
+	COMPONENT_UNIT_REPOSITORY_TOKEN,
 	ITEM_REPOSITORY_TOKEN,
 	ITEM_SERIAL_REPOSITORY_TOKEN,
+	MATERIAL_REPOSITORY_TOKEN,
 	STOCK_REPOSITORY_TOKEN,
 } from '../constants/di';
+import type { TComponentModelSelect, TComponentUnitSelect, TMaterialSelect } from '@drizzle/schemas/inventory.schema';
+import type { TInventoryCatalogItem } from '@app/product/contracts/product-counts.port';
+import type {
+	IComponentModelRepository,
+	IComponentUnitRepository,
+	IMaterialRepository,
+} from '../contracts/catalog.repository.interface';
+import { SerialNotFoundError } from '../errors/inventory.errors';
 import type { IItemRepository } from '../contracts/item.repository.interface';
 import type { IItemSerialRepository } from '../contracts/item-serial.repository.interface';
 import type { IStockRepository } from '../contracts/stock.repository.interface';
@@ -78,7 +89,113 @@ export class ExportedInventoryService {
 		/** B-29: manual movements for a project; optional for older tests. */
 		@inject(MOVEMENT_REPOSITORY_TOKEN)
 		private readonly movements?: Pick<IMovementRepository, 'listForProject'>,
+		/** ADR-0036 catalogs (ERP-0292); optional for older tests. */
+		@inject(COMPONENT_MODEL_REPOSITORY_TOKEN)
+		private readonly componentModels?: Pick<IComponentModelRepository, 'findByIds' | 'findBySku' | 'searchIds' | 'categoryNames'>,
+		@inject(MATERIAL_REPOSITORY_TOKEN)
+		private readonly materials?: Pick<IMaterialRepository, 'findByIds' | 'findBySku' | 'searchIds' | 'categoryNames' | 'quantityTotals'>,
+		@inject(COMPONENT_UNIT_REPOSITORY_TOKEN)
+		private readonly componentUnits?: Pick<IComponentUnitRepository, 'findById' | 'countInStock'>,
 	) {}
+
+	/**
+	 * Component models and materials by id, archived included (the product
+	 * module's catalog port, ADR-0036). Unknown ids are absent.
+	 */
+	async catalogItemsByIds(ids: string[]): Promise<TInventoryCatalogItem[]> {
+		const unique = [...new Set(ids)];
+		if (unique.length === 0 || !this.componentModels || !this.materials) return [];
+		const components = await this.componentModels.findByIds(unique);
+		const found = new Set(components.map((row) => row.id));
+		const materials = await this.materials.findByIds(unique.filter((id) => !found.has(id)));
+		return [...(await this.decorateComponents(components)), ...(await this.decorateMaterials(materials))];
+	}
+
+	/** The live component model or material with this SKU in exactly this scope. */
+	async catalogItemBySku(organizationId: string | null, sku: string): Promise<TInventoryCatalogItem | null> {
+		if (!this.componentModels || !this.materials) return null;
+		const component = await this.componentModels.findBySku(organizationId, sku);
+		if (component) return (await this.decorateComponents([component]))[0];
+		const material = await this.materials.findBySku(organizationId, sku);
+		return material ? (await this.decorateMaterials([material]))[0] : null;
+	}
+
+	/** Ids of live component models and materials whose SKU or name matches. */
+	async searchCatalogIds(search: string): Promise<string[]> {
+		if (!this.componentModels || !this.materials) return [];
+		const [components, materials] = await Promise.all([
+			this.componentModels.searchIds(search),
+			this.materials.searchIds(search),
+		]);
+		return [...components, ...materials];
+	}
+
+	/**
+	 * The live component unit (BE-9-1 `resolveComponentUnit`).
+	 *
+	 * @throws {SerialNotFoundError} When the unit is unknown or deleted
+	 */
+	async resolveComponentUnit(unitId: string): Promise<TComponentUnitSelect> {
+		const unit = await this.componentUnits?.findById(unitId);
+		if (!unit) throw new SerialNotFoundError();
+		return unit;
+	}
+
+	private async decorateComponents(rows: TComponentModelSelect[]): Promise<TInventoryCatalogItem[]> {
+		if (rows.length === 0) return [];
+		const [categories, inStock] = await Promise.all([
+			this.componentModels!.categoryNames(rows.flatMap((row) => (row.categoryId ? [row.categoryId] : []))),
+			this.componentUnits ? this.componentUnits.countInStock(rows.map((row) => row.id)) : new Map<string, number>(),
+		]);
+		return rows.map((row) => ({
+			id: row.id,
+			itemType: 'component',
+			organizationId: row.organizationId,
+			code: row.code,
+			sku: row.sku,
+			name: row.name,
+			unitLabel: row.unitLabel,
+			sellingPrice: row.sellingPrice,
+			purchasePrice: row.purchasePrice,
+			specification: row.specification,
+			imageObjectKey: row.imageObjectKey,
+			isActive: row.isActive,
+			warrantyMonths: row.warrantyMonths ?? null,
+			categoryId: row.categoryId,
+			categoryName: row.categoryId ? (categories.get(row.categoryId) ?? null) : null,
+			brand: row.brand,
+			onHand: String(inStock.get(row.id) ?? 0),
+			archived: row.deletedAt !== null,
+		}));
+	}
+
+	private async decorateMaterials(rows: TMaterialSelect[]): Promise<TInventoryCatalogItem[]> {
+		if (rows.length === 0) return [];
+		const [categories, totals] = await Promise.all([
+			this.materials!.categoryNames(rows.flatMap((row) => (row.categoryId ? [row.categoryId] : []))),
+			this.materials!.quantityTotals(rows.map((row) => row.id)),
+		]);
+		return rows.map((row) => ({
+			id: row.id,
+			itemType: 'material',
+			organizationId: row.organizationId,
+			code: row.code,
+			sku: row.sku,
+			name: row.name,
+			unitLabel: row.unitLabel,
+			sellingPrice: row.sellingPrice,
+			purchasePrice: row.purchasePrice,
+			specification: null,
+			imageObjectKey: null,
+			isActive: row.isActive,
+			warrantyMonths: null,
+			categoryId: row.categoryId,
+			categoryName: row.categoryId ? (categories.get(row.categoryId) ?? null) : null,
+			brand: row.brand,
+			onHand: totals.get(row.id) ?? '0.000',
+			archived: row.deletedAt !== null,
+		}));
+	}
 
 	/**
 	 * Material a project took from the warehouses by manual stock movements

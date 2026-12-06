@@ -2,14 +2,13 @@ import { LICENSING_SERVICE_TOKEN } from '@app/project/constants/di';
 import type { LicensingService } from '@app/project/services/licensing.service';
 import { appConfig } from '@config/providers/config';
 import { isUniqueViolation } from '@drizzle/errors';
-import type { TProductCategorySelect, TProductSelect } from '@drizzle/schemas/product.schema';
+import type { TProductCategorySelect, TProductModelSelect as TProductSelect } from '@drizzle/schemas/product.schema';
 import { inject, injectable } from 'tsyringe';
 import {
 	PRODUCT_CATEGORY_REPOSITORY_TOKEN,
 	PRODUCT_REPOSITORY_TOKEN,
 } from '../constants/di';
-import { EXPORTED_INVENTORY_SERVICE_TOKEN } from '@app/inventory/constants/di';
-import type { ExportedInventoryService } from '@app/inventory/services/exported-inventory.service';
+import type { IProductUnitRepository } from '../contracts/product-unit.repository.interface';
 import type { TListingBody, TProductQuery } from '../contracts/product-listing.contract';
 import type { IProductCategoryRepository } from '../contracts/product-category.repository.interface';
 import type { IProductRepository } from '../contracts/product.repository.interface';
@@ -17,7 +16,7 @@ import type { IProductRepository } from '../contracts/product.repository.interfa
 import { CatalogNotFoundError, ListingConflictError } from '../errors/listing.errors';
 import { queryProducts, stockStatus, toRupiah, type TWebProduct } from '../utils/product-listing';
 import type { ProductImageService } from './product-image.service';
-import { PRODUCT_IMAGE_SERVICE_TOKEN } from '../constants/di';
+import { PRODUCT_IMAGE_SERVICE_TOKEN, PRODUCT_UNIT_REPOSITORY_TOKEN } from '../constants/di';
 
 /** A listing as the admin screen shows it: the product with its listing columns. */
 export type TListingView = Pick<
@@ -81,13 +80,9 @@ export class ProductListingService {
 		>,
 		@inject(PRODUCT_CATEGORY_REPOSITORY_TOKEN)
 		private readonly categories: Pick<IProductCategoryRepository, 'list'>,
-		/**
-		 * Availability comes from the `inventory` module (ADR-0026): the
-		 * balances and units are its tables, so the website stock status is
-		 * computed from its facade instead of a join into `inventory.*`.
-		 */
-		@inject(EXPORTED_INVENTORY_SERVICE_TOKEN)
-		private readonly stocks: Pick<ExportedInventoryService, 'availableByProducts'>,
+		/** Availability is the product units `in_stock` (ADR-0036: products are always units). */
+		@inject(PRODUCT_UNIT_REPOSITORY_TOKEN)
+		private readonly units: Pick<IProductUnitRepository, 'countInStock'>,
 		@inject(PRODUCT_IMAGE_SERVICE_TOKEN)
 		private readonly images: Pick<ProductImageService, 'urlFor'>,
 		@inject(LICENSING_SERVICE_TOKEN)
@@ -174,12 +169,11 @@ export class ProductListingService {
 		const rows = await this.products.listPublished();
 		const [categories, available] = await Promise.all([
 			this.categories.list(true),
-			this.stocks.availableByProducts(rows.map((row) => row.id)),
+			this.units.countInStock(rows.map((row) => row.id)),
 		]);
 		const categoryById = new Map<string, TProductCategorySelect>(
 			categories.map((category) => [category.id, category]),
 		);
-		const stockById = new Map(available.map((row) => [row.productId, row.available]));
 		return rows.flatMap((row) => {
 			if (!row.slug) return [];
 			const category = row.productCategoryId ? categoryById.get(row.productCategoryId) : undefined;
@@ -194,8 +188,8 @@ export class ProductListingService {
 					shortCategory: live?.shortName ?? live?.name ?? 'Lainnya',
 					specs: (row.listingSpecs ?? row.specification ?? row.description ?? '').slice(0, 400),
 					stock: stockStatus(
-						row.isStockTracked,
-						stockById.get(row.id) ?? 0,
+						true,
+						available.get(row.id) ?? 0,
 						row.outOfStockMode as 'out' | 'preorder' | 'request',
 					),
 					priceCaption: row.priceCaption ?? '',

@@ -4,7 +4,7 @@ import { AUDIT_SERVICE_TOKEN } from '../audit/constants/di';
 import type { AuditService } from '../audit/services/audit.service';
 import {
 	EXPORTED_PRODUCT_SERVICE_TOKEN,
-	PRODUCT_SERIAL_COUNTS_TOKEN,
+	PRODUCT_INVENTORY_PORT_TOKEN,
 } from '@app/product/constants/di';
 import type { ExportedProductService } from '@app/product/services/exported-product.service';
 import { ProductKindsPort } from './services/exported-inventory.service';
@@ -44,6 +44,13 @@ import { StockService } from './services/stock.service';
 import { AdjustmentService } from './services/adjustment.service';
 import { StockValuationRepository } from './repositories/stock-valuation.repository';
 import { StockValuationService } from './services/stock-valuation.service';
+import { ComponentModelRepository } from './repositories/component-model.repository';
+import { ComponentUnitRepository } from './repositories/component-unit.repository';
+import { ComponentModelImageRepository } from './repositories/component-model-image.repository';
+import { MaterialRepository } from './repositories/material.repository';
+import { ComponentModelService } from './services/component-model.service';
+import { ComponentUnitService } from './services/component-unit.service';
+import { MaterialService } from './services/material.service';
 import {
 	ADJUSTMENT_REPOSITORY_TOKEN,
 	ADJUSTMENT_SERVICE_TOKEN,
@@ -83,6 +90,13 @@ import {
 	STOCK_VALUATION_REPOSITORY_TOKEN,
 	STOCK_VALUATION_SERVICE_TOKEN,
 	EXPORTED_INVENTORY_SERVICE_TOKEN,
+	COMPONENT_MODEL_REPOSITORY_TOKEN,
+	COMPONENT_UNIT_REPOSITORY_TOKEN,
+	COMPONENT_MODEL_IMAGE_REPOSITORY_TOKEN,
+	MATERIAL_REPOSITORY_TOKEN,
+	COMPONENT_MODEL_SERVICE_TOKEN,
+	COMPONENT_UNIT_SERVICE_TOKEN,
+	MATERIAL_SERVICE_TOKEN,
 } from './constants/di';
 
 export * from './constants/di';
@@ -161,11 +175,11 @@ export function registerInventory(container: DependencyContainer): void {
 	container.register(EXPORTED_INVENTORY_SERVICE_TOKEN, {
 		useClass: ExportedInventoryService,
 	});
-	// Cycle breaker (ADR-0026): the product module reads its serial counts
-	// through this port. Wiring it to the facade here (not in `registerProduct`)
-	// is what keeps `ExportedInventoryService` <-> `ExportedProductService` a
-	// DAG: the port is only resolved while inventory's graph is being built.
-	container.register(PRODUCT_SERIAL_COUNTS_TOKEN, {
+	// Cycle breaker (ADR-0026, ADR-0036): the product module reads the component
+	// and material catalogs through this port. Wiring it to the facade here (not
+	// in `registerProduct`) keeps `ExportedInventoryService` <->
+	// `ExportedProductService` a DAG at construction time.
+	container.register(PRODUCT_INVENTORY_PORT_TOKEN, {
 		useFactory: (c: DependencyContainer) =>
 			c.resolve<ExportedInventoryService>(EXPORTED_INVENTORY_SERVICE_TOKEN),
 	});
@@ -192,4 +206,12 @@ export function registerInventory(container: DependencyContainer): void {
 	container.register(ADJUSTMENT_SERVICE_TOKEN, {
 		useClass: AdjustmentService,
 	});
+	// ADR-0036 catalogs (ERP-0292): component models with units, materials.
+	container.register(COMPONENT_MODEL_REPOSITORY_TOKEN, { useClass: ComponentModelRepository });
+	container.register(COMPONENT_UNIT_REPOSITORY_TOKEN, { useClass: ComponentUnitRepository });
+	container.register(COMPONENT_MODEL_IMAGE_REPOSITORY_TOKEN, { useClass: ComponentModelImageRepository });
+	container.register(MATERIAL_REPOSITORY_TOKEN, { useClass: MaterialRepository });
+	container.register(COMPONENT_UNIT_SERVICE_TOKEN, { useClass: ComponentUnitService });
+	container.register(COMPONENT_MODEL_SERVICE_TOKEN, { useClass: ComponentModelService });
+	container.register(MATERIAL_SERVICE_TOKEN, { useClass: MaterialService });
 }

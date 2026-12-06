@@ -1,0 +1,204 @@
+import { EXPORTED_WAREHOUSE_SERVICE_TOKEN } from '@app/warehouse/constants/di';
+import type { ExportedWarehouseService } from '@app/warehouse/services/exported-warehouse.service';
+import {
+	COMPONENT_UNIT_STATUSES,
+	type TComponentModelSelect,
+	type TComponentUnitSelect,
+} from '@drizzle/schemas/inventory.schema';
+import type { TTx } from '@drizzle/types';
+import type { TPaginationResult } from '@ims-erp/common';
+import { AuditWriter, SYSTEM_AUDIT_ACTOR, type TAuditActor } from '@shared/audit';
+import type { TAddUnitInput, TUnitListQuery } from '@shared/units/unit.contract';
+import { COMPONENT_UNIT_TRANSITIONS, unitWriteViolation } from '@shared/units/unit-status';
+import { businessDateOf } from '@utils/business-date.util';
+import { inject, injectable } from 'tsyringe';
+import { COMPONENT_MODEL_REPOSITORY_TOKEN, COMPONENT_UNIT_REPOSITORY_TOKEN } from '../constants/di';
+import type { IComponentModelRepository, IComponentUnitRepository } from '../contracts/catalog.repository.interface';
+import { ComponentModelNotFoundError } from '../errors/catalog.errors';
+import { InventoryRuleViolationError, SerialNotFoundError, SerialNumberTakenError } from '../errors/inventory.errors';
+
+/** A component unit as the list returns it (BE-9-1 unit list fields). */
+export type TComponentUnitView = Omit<TComponentUnitSelect, 'deletedAt' | 'companyId'> & {
+	storageWarehouseName: string | null;
+	binName: string | null;
+};
+
+/** A component unit with its model (unit detail). */
+export type TComponentUnitDetail = TComponentUnitView & {
+	model: { id: string; code: string; sku: string; name: string };
+};
+
+/** The storage of a new component unit. */
+export type TNewComponentUnitInput = Pick<TAddUnitInput, 'serialNumber' | 'storageWarehouseId'> &
+	Partial<Pick<TAddUnitInput, 'binId' | 'acquiredOn' | 'supplierWarrantyExpiresOn' | 'unitCost' | 'notes'>>;
+
+/**
+ * Units of a component model (`inventory.component_units`, ADR-0036, BE-9-1).
+ *
+ * @remarks
+ * Mirrors the product unit service: Add unit, first unit, detail and the
+ * bin/notes edit. Status, storage, serial and customer change only through
+ * receipts, movements, deliveries, returns and installs (I5/I6). The current
+ * install of a unit (`installedIn`) and its history come with BE-10-1 (I5).
+ */
+@injectable()
+export class ComponentUnitService {
+	constructor(
+		@inject(COMPONENT_MODEL_REPOSITORY_TOKEN)
+		private readonly models: Pick<IComponentModelRepository, 'findById'>,
+		@inject(COMPONENT_UNIT_REPOSITORY_TOKEN)
+		private readonly units: IComponentUnitRepository,
+		@inject(EXPORTED_WAREHOUSE_SERVICE_TOKEN)
+		private readonly warehouses: Pick<
+			ExportedWarehouseService,
+			'warehouseIsActive' | 'storageInWarehouse' | 'getNameMap' | 'getStorageNameMap'
+		>,
+		private readonly audit: AuditWriter,
+	) {}
+
+	private async model(componentModelId: string): Promise<TComponentModelSelect> {
+		const model = await this.models.findById(componentModelId);
+		if (!model) throw new ComponentModelNotFoundError();
+		return model;
+	}
+
+	private async unitOf(componentModelId: string, unitId: string): Promise<TComponentUnitSelect> {
+		const unit = await this.units.findById(unitId);
+		if (!unit || unit.componentModelId !== componentModelId) throw new SerialNotFoundError();
+		return unit;
+	}
+
+	async list(componentModelId: string, query: TUnitListQuery, canSeeCost: boolean): Promise<TPaginationResult<TComponentUnitView>> {
+		await this.model(componentModelId);
+		if (query.status && !(COMPONENT_UNIT_STATUSES as readonly string[]).includes(query.status)) {
+			throw new InventoryRuleViolationError('Unknown component unit status');
+		}
+		const page = await this.units.paginate(componentModelId, query);
+		return { ...page, data: await this.present(page.data, canSeeCost) };
+	}
+
+	async get(componentModelId: string, unitId: string, canSeeCost: boolean): Promise<TComponentUnitDetail> {
+		const model = await this.model(componentModelId);
+		const [view] = await this.present([await this.unitOf(componentModelId, unitId)], canSeeCost);
+		return { ...view, model: { id: model.id, code: model.code, sku: model.sku, name: model.name } };
+	}
+
+	/**
+	 * Checks a new unit: storage rule, warehouse, bin, serial.
+	 *
+	 * @throws {InventoryRuleViolationError} When the warehouse or bin is unusable
+	 * @throws {SerialNumberTakenError} When a live component unit uses the serial number
+	 */
+	async assertNewUnit(input: TNewComponentUnitInput): Promise<void> {
+		const violation = unitWriteViolation(COMPONENT_UNIT_TRANSITIONS, null, 'in_stock', {
+			storageWarehouseId: input.storageWarehouseId ?? null,
+			binId: input.binId ?? null,
+		});
+		if (violation) throw new InventoryRuleViolationError(`Unit storage: ${violation}`);
+		if (!(await this.warehouses.warehouseIsActive(input.storageWarehouseId))) {
+			throw new InventoryRuleViolationError('The storage warehouse does not exist or is inactive');
+		}
+		if (input.binId && !(await this.warehouses.storageInWarehouse(input.binId, input.storageWarehouseId))) {
+			throw new InventoryRuleViolationError('The bin does not belong to the storage warehouse');
+		}
+		if (input.acquiredOn && input.supplierWarrantyExpiresOn && input.supplierWarrantyExpiresOn < input.acquiredOn) {
+			throw new InventoryRuleViolationError('The supplier warranty cannot end before the procurement date');
+		}
+		if (await this.units.serialExists(input.serialNumber.trim())) throw new SerialNumberTakenError();
+	}
+
+	createUnit(model: TComponentModelSelect, input: TNewComponentUnitInput, tx?: TTx): Promise<TComponentUnitSelect> {
+		return this.units.create(
+			{
+				componentModelId: model.id,
+				serialNumber: input.serialNumber.trim(),
+				status: 'in_stock',
+				storageWarehouseId: input.storageWarehouseId,
+				binId: input.binId ?? null,
+				acquiredOn: input.acquiredOn ?? businessDateOf(),
+				supplierWarrantyExpiresOn: input.supplierWarrantyExpiresOn ?? null,
+				unitCost: input.unitCost ?? model.purchasePrice,
+				notes: input.notes ?? null,
+			},
+			tx,
+		);
+	}
+
+	async add(
+		componentModelId: string,
+		input: TAddUnitInput,
+		canSeeCost: boolean,
+		actor: TAuditActor = SYSTEM_AUDIT_ACTOR,
+	): Promise<TComponentUnitDetail> {
+		const model = await this.model(componentModelId);
+		const checked = { ...input, unitCost: canSeeCost ? input.unitCost : undefined };
+		await this.assertNewUnit(checked);
+		const unit = await this.createUnit(model, checked);
+		await this.audit.record({
+			actor,
+			action: 'item_unit.created',
+			targetType: 'item_unit',
+			targetId: unit.id,
+			organizationId: model.organizationId,
+			meta: { componentModelId, serialNumber: unit.serialNumber, storageWarehouseId: unit.storageWarehouseId },
+		});
+		return this.get(componentModelId, unit.id, canSeeCost);
+	}
+
+	/**
+	 * Bin and notes of a unit.
+	 *
+	 * @throws {InventoryRuleViolationError} When a bin is set outside a warehouse or belongs to another warehouse
+	 */
+	async update(
+		componentModelId: string,
+		unitId: string,
+		input: { binId?: string | null; notes?: string | null },
+		canSeeCost: boolean,
+		actor: TAuditActor = SYSTEM_AUDIT_ACTOR,
+	): Promise<TComponentUnitDetail> {
+		const model = await this.model(componentModelId);
+		const unit = await this.unitOf(componentModelId, unitId);
+		if (input.binId) {
+			if (!unit.storageWarehouseId) throw new InventoryRuleViolationError('A unit outside a warehouse has no bin');
+			if (!(await this.warehouses.storageInWarehouse(input.binId, unit.storageWarehouseId))) {
+				throw new InventoryRuleViolationError('The bin does not belong to the storage warehouse');
+			}
+		}
+		const data = Object.fromEntries(Object.entries(input).filter(([, value]) => value !== undefined));
+		await this.units.update(unitId, data);
+		await this.audit.record({
+			actor,
+			action: 'item_unit.updated',
+			targetType: 'item_unit',
+			targetId: unitId,
+			organizationId: model.organizationId,
+			meta: { componentModelId, fields: Object.keys(data) },
+		});
+		return this.get(componentModelId, unitId, canSeeCost);
+	}
+
+	countLive(componentModelId: string): Promise<number> {
+		return this.units.countLive(componentModelId);
+	}
+
+	/** Units `in_stock` of one model over every warehouse. */
+	async countInStock(componentModelId: string): Promise<number> {
+		return (await this.units.countInStock([componentModelId])).get(componentModelId) ?? 0;
+	}
+
+	private async present(rows: TComponentUnitSelect[], canSeeCost: boolean): Promise<TComponentUnitView[]> {
+		const warehouseIds = [...new Set(rows.map((row) => row.storageWarehouseId).filter((id): id is string => !!id))];
+		const binIds = [...new Set(rows.map((row) => row.binId).filter((id): id is string => !!id))];
+		const [warehouseNames, binNames] = await Promise.all([
+			warehouseIds.length ? this.warehouses.getNameMap(warehouseIds) : new Map<string, string>(),
+			binIds.length ? this.warehouses.getStorageNameMap(binIds) : new Map<string, string>(),
+		]);
+		return rows.map(({ deletedAt: _deleted, companyId: _company, ...row }) => ({
+			...row,
+			unitCost: canSeeCost ? row.unitCost : null,
+			storageWarehouseName: row.storageWarehouseId ? (warehouseNames.get(row.storageWarehouseId) ?? null) : null,
+			binName: row.binId ? (binNames.get(row.binId) ?? null) : null,
+		}));
+	}
+}

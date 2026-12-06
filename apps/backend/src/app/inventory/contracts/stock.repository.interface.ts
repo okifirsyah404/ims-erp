@@ -38,6 +38,8 @@ export type TStockKey = {
 	/** `null` for a global (shared) warehouse. */
 	scopeOrganizationId: string | null;
 	productId: string;
+	/** ADR-0036: set when the balance counts a material (a new row stores it in `material_id`). */
+	materialId?: string | null;
 	warehouseId: string;
 	/** `null` when the stock is not assigned to a bin. */
 	binId: string | null;

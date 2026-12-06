@@ -10,12 +10,14 @@ export const product: TOpenApiModule = {
 		const { ProductListingController } = await import('../../../src/app/product/controllers/product-listing.controller');
 		const { PublicCatalogController } = await import('../../../src/app/product/controllers/public-catalog.controller');
 		const { ProductCodeNumberingController } = await import('../../../src/app/product/controllers/code-numbering.controller');
+		const { ProductUnitController } = await import('../../../src/app/product/controllers/product-unit.controller');
 		return [
 			ProductController.plugin(),
 			ProductCategoryController.plugin(),
 			ProductListingController.plugin(),
 			PublicCatalogController.plugin(),
 			ProductCodeNumberingController.plugin(),
+			ProductUnitController.plugin(),
 		] as Elysia[];
 	},
 	/** `<method> <path>` of POST/PUT/PATCH routes that take no body. */

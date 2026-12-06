@@ -32,14 +32,21 @@ import {
 } from '@ims-erp/ui/components/alert-dialog';
 import { Field, FieldDescription, FieldLabel } from '@ims-erp/ui/components/field';
 import { Input } from '@ims-erp/ui/components/input';
+import {
+	Select,
+	SelectContent,
+	SelectItem,
+	SelectTrigger,
+	SelectValue,
+} from '@ims-erp/ui/components/select';
 import { AdminOnly } from '@/components/inventory/admin-only';
 import { useItemCategoryNames } from '@/lib/item-category-api';
 import {
 	archiveProduct,
 	productQueryOptions,
 	productSerialsQueryOptions,
+	catalogPath,
 	registerSerial,
-	replaceProvisionalSerial,
 	type TProductKind,
 	type TProductSerial,
 } from '@/lib/inventory-api';
@@ -48,6 +55,7 @@ import { ProductCompositionPanel } from '@/components/inventory/product-composit
 import { formatIdr } from '@/lib/format';
 import { itemDetailLink, itemEditLink, itemListLink } from '@/lib/item-routes';
 import { usePermission } from '@/lib/use-permission';
+import { warehousesQueryOptions } from '@/lib/warehouse-api';
 
 /**
  * Product detail plus its serialized units, shared by the three kind routes.
@@ -64,7 +72,7 @@ export function ItemDetailPage({ kind, itemId }: { kind: TProductKind; itemId: s
 	const queryClient = useQueryClient();
 
 	const { data: item, isPending, isError, error } = useQuery(productQueryOptions(itemId));
-	const { data: units } = useQuery(productSerialsQueryOptions(itemId));
+	const { data: units } = useQuery(productSerialsQueryOptions(itemId, kind));
 
 	const [archiving, setArchiving] = useState(false);
 	const canUpdate = usePermission('product.update');
@@ -88,7 +96,7 @@ export function ItemDetailPage({ kind, itemId }: { kind: TProductKind; itemId: s
 	async function handleArchive() {
 		setArchiving(true);
 		try {
-			await archiveProduct(itemId);
+			await archiveProduct(itemId, kind);
 			toast.success(t('product:form.archived'));
 			await queryClient.invalidateQueries({ queryKey: ['inventory', 'products'] });
 			void navigate(itemListLink(kind));
@@ -171,10 +179,12 @@ export function ItemDetailPage({ kind, itemId }: { kind: TProductKind; itemId: s
 						/>
 						<Detail label={t('product:items.unitLabel')} value={item.unitLabel} />
 						<Detail label={t('product:items.barcode')} value={item.barcode} />
-						<Detail
-							label={t('product:items.minStockQty')}
-							value={item.minStockQty}
-						/>
+						{item.productKind === 'material' && (
+							<Detail
+								label={t('product:items.minStockQty')}
+								value={item.minStockQty}
+							/>
+						)}
 						<Detail
 							label={t('product:items.sellingPrice')}
 							value={formatIdr(item.sellingPrice)}
@@ -224,7 +234,7 @@ export function ItemDetailPage({ kind, itemId }: { kind: TProductKind; itemId: s
 					<CardContent className='p-4'>
 						<ImageGalleryField
 							label={t('product:items.documentPhoto')}
-							entityPath={`/products/${itemId}`}
+							entityPath={`${catalogPath(kind)}/${itemId}`}
 							queue={[]}
 							onQueueChange={() => {}}
 							immediate
@@ -234,7 +244,7 @@ export function ItemDetailPage({ kind, itemId }: { kind: TProductKind; itemId: s
 				</Card>
 
 				{item.isSerialized ? (
-					<UnitsPanel itemId={itemId} units={units ?? []} />
+					<UnitsPanel itemId={itemId} kind={kind} units={units ?? []} />
 				) : null}
 			</div>
 		</AdminOnly>
@@ -257,38 +267,39 @@ function Detail({
 }
 
 /**
- * The serial list for a serialized product.
+ * The units of a product or component model (BE-9-1).
  *
  * @remarks
- * Registering needs a real serial number: the backend's `POST
- * /products/:id/units` contract rejects an empty one, so the form can
- * no longer mint a `pre_order` unit with a provisional serial. Provisional
- * serials that already exist (from purchasing) can still be replaced exactly
- * once, and the replace control is only offered while the unit is provisional.
+ * A unit enters `in_stock` in a storage warehouse (`POST …/:id/units`); its
+ * status then changes only through receipts, movements, deliveries and
+ * returns, so the panel lists units and adds new ones.
  */
-function UnitsPanel({ itemId, units }: { itemId: string; units: TProductSerial[] }) {
+function UnitsPanel({ itemId, kind, units }: { itemId: string; kind: TProductKind; units: TProductSerial[] }) {
 	const { t } = useTranslation(['inventory', 'common', 'product']);
 	const queryClient = useQueryClient();
 	const [serial, setSerial] = useState('');
+	const [warehouseId, setWarehouseId] = useState('');
 	const [registering, setRegistering] = useState(false);
+	const { data: warehouses } = useQuery(warehousesQueryOptions({ status: 'active', limit: 100 }));
 
 	const refresh = useCallback(async () => {
 		await Promise.all([
 			queryClient.invalidateQueries({
-				queryKey: productSerialsQueryOptions(itemId).queryKey,
+				queryKey: productSerialsQueryOptions(itemId, kind).queryKey,
 			}),
 			queryClient.invalidateQueries({ queryKey: ['inventory', 'products'] }),
 		]);
-	}, [itemId, queryClient]);
+	}, [itemId, kind, queryClient]);
 
 	async function handleRegister(event: React.FormEvent<HTMLFormElement>) {
 		event.preventDefault();
+		if (warehouseId === '') {
+			toast.error(t('product:unit.warehouseRequired'));
+			return;
+		}
 		setRegistering(true);
 		try {
-			await registerSerial(itemId, {
-				serialNumber: serial.trim(),
-				status: 'in_stock',
-			});
+			await registerSerial(itemId, { serialNumber: serial.trim(), storageWarehouseId: warehouseId }, kind);
 			toast.success(t('product:unit.registered'));
 			setSerial('');
 			await refresh();
@@ -301,37 +312,13 @@ function UnitsPanel({ itemId, units }: { itemId: string; units: TProductSerial[]
 		}
 	}
 
-	const handleReplace = useCallback(
-		async (unitId: string, nextSerial: string) => {
-			try {
-				await replaceProvisionalSerial(itemId, unitId, nextSerial);
-				toast.success(t('product:unit.replaced'));
-				await refresh();
-			} catch (error) {
-				toast.error(
-					error instanceof Error ? error.message : t('common:error.failed'),
-				);
-			}
-		},
-		[itemId, refresh, t],
-	);
-
 	const columns = useMemo<ColumnDef<DataTableFeatures, TProductSerial, CellData>[]>(
 		() => [
 			{
 				id: 'serialNumber',
 				header: t('product:detail.serialNumber'),
 				meta: { cellClassName: 'font-mono text-xs' },
-				cell: ({ row }) => (
-					<>
-						{row.original.serialNumber}
-						{row.original.isProvisionalSerial && (
-							<Badge variant='outline' className='ml-2'>
-								{t('product:detail.provisional')}
-							</Badge>
-						)}
-					</>
-				),
+				cell: ({ row }) => row.original.serialNumber,
 			},
 			{
 				id: 'status',
@@ -343,28 +330,14 @@ function UnitsPanel({ itemId, units }: { itemId: string; units: TProductSerial[]
 				),
 			},
 			{
-				id: 'assetTag',
-				header: t('product:detail.assetTag'),
+				id: 'warehouse',
+				header: t('product:unit.warehouse'),
 				meta: { cellClassName: 'text-muted-foreground' },
-				cell: ({ row }) => row.original.assetTag ?? '—',
-			},
-			{
-				id: 'replace',
-				header: t('product:unit.replaceSerial'),
-				meta: { align: 'right' },
 				cell: ({ row }) =>
-					row.original.isProvisionalSerial ? (
-						<ReplaceSerialButton
-							onReplace={(nextSerial) =>
-								void handleReplace(row.original.id, nextSerial)
-							}
-						/>
-					) : (
-						'—'
-					),
+					[row.original.storageWarehouseName, row.original.binName].filter(Boolean).join(' · ') || '—',
 			},
 		],
-		[handleReplace, t],
+		[t],
 	);
 
 	return (
@@ -376,8 +349,8 @@ function UnitsPanel({ itemId, units }: { itemId: string; units: TProductSerial[]
 				</CardDescription>
 			</CardHeader>
 			<CardContent className='flex flex-col gap-4'>
-				<form onSubmit={handleRegister} className='flex items-end gap-2'>
-					<Field className='flex-1'>
+				<form onSubmit={handleRegister} className='flex flex-wrap items-end gap-2'>
+					<Field className='min-w-48 flex-1'>
 						<FieldLabel htmlFor='serial'>
 							{t('product:unit.serialNumber')}
 						</FieldLabel>
@@ -390,6 +363,25 @@ function UnitsPanel({ itemId, units }: { itemId: string; units: TProductSerial[]
 						<FieldDescription>
 							{t('product:unit.serialNumberHint')}
 						</FieldDescription>
+					</Field>
+					<Field className='min-w-48 flex-1'>
+						<FieldLabel htmlFor='unit-warehouse'>{t('product:unit.warehouse')}</FieldLabel>
+						<Select
+							value={warehouseId === '' ? null : warehouseId}
+							onValueChange={(value: string | null) => setWarehouseId(value ?? '')}
+						>
+							<SelectTrigger id='unit-warehouse' className='w-full'>
+								<SelectValue placeholder={t('product:unit.warehousePlaceholder')} />
+							</SelectTrigger>
+							<SelectContent>
+								{(warehouses?.data ?? []).map((warehouse) => (
+									<SelectItem key={warehouse.id} value={warehouse.id}>
+										{warehouse.name}
+									</SelectItem>
+								))}
+							</SelectContent>
+						</Select>
+						<FieldDescription>{t('product:unit.warehouseHint')}</FieldDescription>
 					</Field>
 					<Button type='submit' disabled={registering}>
 						{registering
@@ -409,49 +401,5 @@ function UnitsPanel({ itemId, units }: { itemId: string; units: TProductSerial[]
 				)}
 			</CardContent>
 		</Card>
-	);
-}
-
-/** Inline dialog that collects the real serial for a pre-ordered unit. */
-function ReplaceSerialButton({
-	onReplace,
-}: {
-	onReplace: (serialNumber: string) => void;
-}) {
-	const { t } = useTranslation(['inventory', 'common', 'product']);
-	const [value, setValue] = useState('');
-
-	return (
-		<AlertDialog>
-			<AlertDialogTrigger
-				render={
-					<Button variant='ghost' size='sm'>
-						{t('product:unit.replaceSerial')}
-					</Button>
-				}
-			/>
-			<AlertDialogContent>
-				<AlertDialogHeader>
-					<AlertDialogTitle>{t('product:unit.replaceSerial')}</AlertDialogTitle>
-					<AlertDialogDescription>
-						{t('product:unit.replaceSerialBody')}
-					</AlertDialogDescription>
-				</AlertDialogHeader>
-				<Input
-					value={value}
-					placeholder={t('product:unit.serialNumber')}
-					onChange={(event) => setValue(event.target.value)}
-				/>
-				<AlertDialogFooter>
-					<AlertDialogCancel>{t('common:action.cancel')}</AlertDialogCancel>
-					<AlertDialogAction
-						disabled={!value.trim()}
-						onClick={() => onReplace(value.trim())}
-					>
-						{t('common:action.save')}
-					</AlertDialogAction>
-				</AlertDialogFooter>
-			</AlertDialogContent>
-		</AlertDialog>
 	);
 }
