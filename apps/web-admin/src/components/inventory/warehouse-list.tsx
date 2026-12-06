@@ -64,6 +64,7 @@ import {
 import { usePermission } from '@/lib/use-permission';
 import { useWarehouseAccess } from '@/lib/use-warehouse-access';
 import { CreateWarehouseDialog } from './create-warehouse-dialog';
+import { WarehouseEditDialog } from './warehouse-edit-dialog';
 
 /** The route API for `/warehouses` (validated search params). */
 const routeApi = getRouteApi('/_authed/warehouses/');
@@ -162,6 +163,7 @@ function AdminWarehouseList() {
 	const { archive, toggleActive } = useWarehouseLifecycle();
 
 	const [createOpen, setCreateOpen] = useState(false);
+	const [editingId, setEditingId] = useState<string | null>(null);
 	const rows = data?.data ?? [];
 	const pagination = data?.meta;
 
@@ -263,6 +265,7 @@ function AdminWarehouseList() {
 										})
 									}
 									onDelete={() => archive.mutateAsync(warehouse.id)}
+									onEdit={() => setEditingId(warehouse.id)}
 								/>
 							))}
 				</div>
@@ -278,6 +281,10 @@ function AdminWarehouseList() {
 			)}
 
 			<CreateWarehouseDialog open={createOpen} onOpenChange={setCreateOpen} />
+			<WarehouseEditDialog
+				warehouseId={editingId}
+				onOpenChange={(open) => !open && setEditingId(null)}
+			/>
 		</div>
 	);
 }
@@ -297,6 +304,7 @@ function PicWarehouseList() {
 	const [term, setTerm] = useState('');
 	const { data, isPending, isError, error } = useQuery(myWarehousesQueryOptions());
 	const { archive, toggleActive } = useWarehouseLifecycle();
+	const [editingId, setEditingId] = useState<string | null>(null);
 
 	const needle = term.trim().toLowerCase();
 	const rows = (data ?? []).filter(
@@ -354,10 +362,15 @@ function PicWarehouseList() {
 										})
 									}
 									onDelete={() => archive.mutateAsync(warehouse.id)}
+									onEdit={() => setEditingId(warehouse.id)}
 								/>
 							))}
 				</div>
 			)}
+			<WarehouseEditDialog
+				warehouseId={editingId}
+				onOpenChange={(open) => !open && setEditingId(null)}
+			/>
 		</div>
 	);
 }
@@ -535,12 +548,15 @@ function WarehouseCard({
 	warehouse,
 	onToggleActive,
 	onDelete,
+	onEdit,
 }: {
 	warehouse?: TWarehouseWithCounts | TWarehouseManaged;
 	/** Archive (deactivate) or activate, depending on the current state. */
 	onToggleActive?: () => unknown;
 	/** The existing soft delete; the backend refuses while live units remain. */
 	onDelete?: () => unknown;
+	/** Opens the edit dialog. */
+	onEdit?: () => unknown;
 }) {
 	const { t } = useTranslation(['inventory', 'common', 'warehouse', 'product']);
 	const navigate = useNavigate();
@@ -600,7 +616,7 @@ function WarehouseCard({
 		key: 'edit',
 		label: t('common:action.edit'),
 		icon: Pencil,
-		onSelect: () => navigate({ to: '/warehouses/$warehouseId/edit', params: { warehouseId: warehouse.id } }),
+		onSelect: () => onEdit?.(),
 	});
 	actions.push(
 		warehouse.isActive

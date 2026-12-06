@@ -52,6 +52,7 @@ const common = {
 	'action.restore': 'Restore',
 	'action.previous': 'Previous',
 	'action.next': 'Next',
+	'action.back': 'Back',
 	'action.actions': 'Actions',
 	'action.download': 'Download',
 
@@ -251,6 +252,12 @@ const common = {
 	'printDoc.sr.order': 'Sales order',
 	'printDoc.sr.delivery': 'Delivery note',
 	'printDoc.sr.intro': 'We have received the goods below returned by the customer.',
+	'addressPicker.addressLine': 'Street address',
+	'addressPicker.addressPlaceholder': 'Street, building, number',
+	'addressPicker.map': 'Map point',
+	'addressPicker.mapHint': 'Optional. Click the map or drag the pin to set the point.',
+	'addressPicker.latitude': 'Latitude',
+	'addressPicker.longitude': 'Longitude',
 } as const;
 
 export default common;

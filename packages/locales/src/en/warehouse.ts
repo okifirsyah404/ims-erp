@@ -93,9 +93,8 @@ const warehouse = {
 	'warehouseForm.editDescription':
 		'Code and scope cannot be changed after creation.',
 	'warehouseForm.photo': 'Warehouse photo',
-	'warehouseForm.details': 'Details',
-	'warehouseForm.detailsDescription':
-		'Only one warehouse can be the default within a scope.',
+	'warehouseForm.stepData': 'Warehouse data',
+	'warehouseForm.stepAddress': 'Warehouse address',
 	'warehouseForm.code': 'Code',
 	'warehouseForm.name': 'Name',
 	'warehouseForm.isDefault': 'Default warehouse',
@@ -103,14 +102,11 @@ const warehouse = {
 		'Setting this as default clears the previous default in the same scope.',
 	'warehouseForm.isActive': 'Active',
 	'warehouseForm.address': 'Address',
-	'warehouseForm.addressDescription':
-		'Structured per region. Only the village is stored on the address.',
 	'warehouseForm.create': 'Create warehouse',
 	'warehouseForm.saving': 'Saving.',
 	'warehouseForm.created': 'Warehouse created',
 	'warehouseForm.updated': 'Warehouse updated',
 	'address.label': 'Label',
-	'address.street': 'Address',
 	'address.rt': 'RT',
 	'address.rw': 'RW',
 	'address.postalCode': 'Postal code',

@@ -53,6 +53,7 @@ const common_: Record<keyof typeof common, string> = {
 	'action.restore': 'Pulihkan',
 	'action.previous': 'Sebelumnya',
 	'action.next': 'Berikutnya',
+	'action.back': 'Kembali',
 	'action.actions': 'Tindakan',
 	'action.download': 'Unduh',
 
@@ -248,6 +249,12 @@ const common_: Record<keyof typeof common, string> = {
 	'printDoc.sr.order': 'Pesanan penjualan (SO)',
 	'printDoc.sr.delivery': 'Surat jalan',
 	'printDoc.sr.intro': 'Kami telah menerima barang retur berikut dari pelanggan.',
+	'addressPicker.addressLine': 'Alamat jalan',
+	'addressPicker.addressPlaceholder': 'Jalan, gedung, nomor',
+	'addressPicker.map': 'Titik peta',
+	'addressPicker.mapHint': 'Opsional. Klik peta atau geser pin untuk menentukan titik.',
+	'addressPicker.latitude': 'Lintang',
+	'addressPicker.longitude': 'Bujur',
 };
 
 export default common_;

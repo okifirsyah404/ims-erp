@@ -133,7 +133,6 @@ import { Route as AuthedSubscriptionContractIdEditRouteImport } from './routes/_
 import { Route as AuthedSubscriptionActivationsIndexRouteImport } from './routes/_authed/subscription/activations/index'
 import { Route as AuthedSubscriptionApiKeysIndexRouteImport } from './routes/_authed/subscription/api-keys/index'
 import { Route as AuthedSubscriptionApplicationsIndexRouteImport } from './routes/_authed/subscription/applications/index'
-import { Route as AuthedWarehousesWarehouseIdEditRouteImport } from './routes/_authed/warehouses/$warehouseId.edit'
 import { Route as AuthedDocumentsSignaturesMineIndexRouteImport } from './routes/_authed/documents/signatures/mine/index'
 import { Route as AuthedFinanceExpensesClaimIdIndexRouteImport } from './routes/_authed/finance/expenses/$claimId/index'
 import { Route as AuthedFinanceInvestorsPayablesIndexRouteImport } from './routes/_authed/finance/investors/payables/index'
@@ -884,12 +883,6 @@ const AuthedSubscriptionApplicationsIndexRoute =
     path: '/subscription/applications/',
     getParentRoute: () => AuthedRoute,
   } as any)
-const AuthedWarehousesWarehouseIdEditRoute =
-  AuthedWarehousesWarehouseIdEditRouteImport.update({
-    id: '/edit',
-    path: '/edit',
-    getParentRoute: () => AuthedWarehousesWarehouseIdRoute,
-  } as any)
 const AuthedDocumentsSignaturesMineIndexRoute =
   AuthedDocumentsSignaturesMineIndexRouteImport.update({
     id: '/documents/signatures/mine/',
@@ -1209,7 +1202,7 @@ export interface FileRoutesByFullPath {
   '/reset-password/': typeof ResetPasswordIndexRoute
   '/documents/templates': typeof AuthedDocumentsTemplatesRoute
   '/tickets/$ticketId': typeof AuthedTicketsTicketIdRoute
-  '/warehouses/$warehouseId': typeof AuthedWarehousesWarehouseIdRouteWithChildren
+  '/warehouses/$warehouseId': typeof AuthedWarehousesWarehouseIdRoute
   '/print/employment-agreements/$documentId': typeof PrintEmploymentAgreementsDocumentIdRoute
   '/print/financial-reports/$kind': typeof PrintFinancialReportsKindRoute
   '/print/invoices/$invoiceId': typeof PrintInvoicesInvoiceIdRoute
@@ -1250,7 +1243,6 @@ export interface FileRoutesByFullPath {
   '/products/$productId/edit': typeof AuthedProductsProductIdEditRoute
   '/sales/orders/$orderId': typeof AuthedSalesOrdersOrderIdRoute
   '/subscription/$contractId/edit': typeof AuthedSubscriptionContractIdEditRoute
-  '/warehouses/$warehouseId/edit': typeof AuthedWarehousesWarehouseIdEditRoute
   '/admin/audit/': typeof AuthedAdminAuditIndexRoute
   '/admin/company/': typeof AuthedAdminCompanyIndexRoute
   '/admin/users/': typeof AuthedAdminUsersIndexRoute
@@ -1386,7 +1378,7 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordIndexRoute
   '/documents/templates': typeof AuthedDocumentsTemplatesRoute
   '/tickets/$ticketId': typeof AuthedTicketsTicketIdRoute
-  '/warehouses/$warehouseId': typeof AuthedWarehousesWarehouseIdRouteWithChildren
+  '/warehouses/$warehouseId': typeof AuthedWarehousesWarehouseIdRoute
   '/print/employment-agreements/$documentId': typeof PrintEmploymentAgreementsDocumentIdRoute
   '/print/financial-reports/$kind': typeof PrintFinancialReportsKindRoute
   '/print/invoices/$invoiceId': typeof PrintInvoicesInvoiceIdRoute
@@ -1427,7 +1419,6 @@ export interface FileRoutesByTo {
   '/products/$productId/edit': typeof AuthedProductsProductIdEditRoute
   '/sales/orders/$orderId': typeof AuthedSalesOrdersOrderIdRoute
   '/subscription/$contractId/edit': typeof AuthedSubscriptionContractIdEditRoute
-  '/warehouses/$warehouseId/edit': typeof AuthedWarehousesWarehouseIdEditRoute
   '/admin/audit': typeof AuthedAdminAuditIndexRoute
   '/admin/company': typeof AuthedAdminCompanyIndexRoute
   '/admin/users': typeof AuthedAdminUsersIndexRoute
@@ -1565,7 +1556,7 @@ export interface FileRoutesById {
   '/reset-password/': typeof ResetPasswordIndexRoute
   '/_authed/documents/templates': typeof AuthedDocumentsTemplatesRoute
   '/_authed/tickets/$ticketId': typeof AuthedTicketsTicketIdRoute
-  '/_authed/warehouses/$warehouseId': typeof AuthedWarehousesWarehouseIdRouteWithChildren
+  '/_authed/warehouses/$warehouseId': typeof AuthedWarehousesWarehouseIdRoute
   '/print/employment-agreements/$documentId': typeof PrintEmploymentAgreementsDocumentIdRoute
   '/print/financial-reports/$kind': typeof PrintFinancialReportsKindRoute
   '/print/invoices/$invoiceId': typeof PrintInvoicesInvoiceIdRoute
@@ -1606,7 +1597,6 @@ export interface FileRoutesById {
   '/_authed/products/$productId/edit': typeof AuthedProductsProductIdEditRoute
   '/_authed/sales/orders/$orderId': typeof AuthedSalesOrdersOrderIdRoute
   '/_authed/subscription/$contractId/edit': typeof AuthedSubscriptionContractIdEditRoute
-  '/_authed/warehouses/$warehouseId/edit': typeof AuthedWarehousesWarehouseIdEditRoute
   '/_authed/admin/audit/': typeof AuthedAdminAuditIndexRoute
   '/_authed/admin/company/': typeof AuthedAdminCompanyIndexRoute
   '/_authed/admin/users/': typeof AuthedAdminUsersIndexRoute
@@ -1785,7 +1775,6 @@ export interface FileRouteTypes {
     | '/products/$productId/edit'
     | '/sales/orders/$orderId'
     | '/subscription/$contractId/edit'
-    | '/warehouses/$warehouseId/edit'
     | '/admin/audit/'
     | '/admin/company/'
     | '/admin/users/'
@@ -1962,7 +1951,6 @@ export interface FileRouteTypes {
     | '/products/$productId/edit'
     | '/sales/orders/$orderId'
     | '/subscription/$contractId/edit'
-    | '/warehouses/$warehouseId/edit'
     | '/admin/audit'
     | '/admin/company'
     | '/admin/users'
@@ -2140,7 +2128,6 @@ export interface FileRouteTypes {
     | '/_authed/products/$productId/edit'
     | '/_authed/sales/orders/$orderId'
     | '/_authed/subscription/$contractId/edit'
-    | '/_authed/warehouses/$warehouseId/edit'
     | '/_authed/admin/audit/'
     | '/_authed/admin/company/'
     | '/_authed/admin/users/'
@@ -3149,13 +3136,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedSubscriptionApplicationsIndexRouteImport
       parentRoute: typeof AuthedRoute
     }
-    '/_authed/warehouses/$warehouseId/edit': {
-      id: '/_authed/warehouses/$warehouseId/edit'
-      path: '/edit'
-      fullPath: '/warehouses/$warehouseId/edit'
-      preLoaderRoute: typeof AuthedWarehousesWarehouseIdEditRouteImport
-      parentRoute: typeof AuthedWarehousesWarehouseIdRoute
-    }
     '/_authed/documents/signatures/mine/': {
       id: '/_authed/documents/signatures/mine/'
       path: '/documents/signatures/mine'
@@ -3532,20 +3512,6 @@ const AuthedAdminRouteWithChildren = AuthedAdminRoute._addFileChildren(
   AuthedAdminRouteChildren,
 )
 
-interface AuthedWarehousesWarehouseIdRouteChildren {
-  AuthedWarehousesWarehouseIdEditRoute: typeof AuthedWarehousesWarehouseIdEditRoute
-}
-
-const AuthedWarehousesWarehouseIdRouteChildren: AuthedWarehousesWarehouseIdRouteChildren =
-  {
-    AuthedWarehousesWarehouseIdEditRoute: AuthedWarehousesWarehouseIdEditRoute,
-  }
-
-const AuthedWarehousesWarehouseIdRouteWithChildren =
-  AuthedWarehousesWarehouseIdRoute._addFileChildren(
-    AuthedWarehousesWarehouseIdRouteChildren,
-  )
-
 interface AuthedRouteChildren {
   AuthedAccountsRoute: typeof AuthedAccountsRoute
   AuthedAdminRoute: typeof AuthedAdminRouteWithChildren
@@ -3553,7 +3519,7 @@ interface AuthedRouteChildren {
   AuthedIndexRoute: typeof AuthedIndexRoute
   AuthedDocumentsTemplatesRoute: typeof AuthedDocumentsTemplatesRoute
   AuthedTicketsTicketIdRoute: typeof AuthedTicketsTicketIdRoute
-  AuthedWarehousesWarehouseIdRoute: typeof AuthedWarehousesWarehouseIdRouteWithChildren
+  AuthedWarehousesWarehouseIdRoute: typeof AuthedWarehousesWarehouseIdRoute
   AuthedAssetsIndexRoute: typeof AuthedAssetsIndexRoute
   AuthedCrmIndexRoute: typeof AuthedCrmIndexRoute
   AuthedDocumentsIndexRoute: typeof AuthedDocumentsIndexRoute
@@ -3717,8 +3683,7 @@ const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedIndexRoute: AuthedIndexRoute,
   AuthedDocumentsTemplatesRoute: AuthedDocumentsTemplatesRoute,
   AuthedTicketsTicketIdRoute: AuthedTicketsTicketIdRoute,
-  AuthedWarehousesWarehouseIdRoute:
-    AuthedWarehousesWarehouseIdRouteWithChildren,
+  AuthedWarehousesWarehouseIdRoute: AuthedWarehousesWarehouseIdRoute,
   AuthedAssetsIndexRoute: AuthedAssetsIndexRoute,
   AuthedCrmIndexRoute: AuthedCrmIndexRoute,
   AuthedDocumentsIndexRoute: AuthedDocumentsIndexRoute,

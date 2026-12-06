@@ -88,7 +88,6 @@ const LABELS: Record<string, NavKey> = {
 	'/inventory/stock/issue': 'item.stockIssue',
 	'/warehouses': 'item.warehouses',
 	'/warehouses/$warehouseId': 'item.warehouses',
-	'/warehouses/$warehouseId/edit': 'item.warehouses',
 	'/crm/customers': 'item.customers',
 	'/crm/customers/$customerId': 'breadcrumb.customerDetail',
 	'/crm/leads': 'item.leads',

@@ -93,9 +93,8 @@ const warehouse = {
 	'warehouseForm.editDescription':
 		'Kode dan cakupan tidak dapat diubah setelah dibuat.',
 	'warehouseForm.photo': 'Foto gudang',
-	'warehouseForm.details': 'Detail',
-	'warehouseForm.detailsDescription':
-		'Hanya satu gudang yang dapat menjadi utama dalam satu cakupan.',
+	'warehouseForm.stepData': 'Data gudang',
+	'warehouseForm.stepAddress': 'Alamat gudang',
 	'warehouseForm.code': 'Kode',
 	'warehouseForm.name': 'Nama',
 	'warehouseForm.isDefault': 'Gudang utama',
@@ -103,14 +102,11 @@ const warehouse = {
 		'Menjadikan gudang ini utama akan menghapus status utama gudang lain pada cakupan yang sama.',
 	'warehouseForm.isActive': 'Aktif',
 	'warehouseForm.address': 'Alamat',
-	'warehouseForm.addressDescription':
-		'Tersusun per wilayah. Hanya desa/kelurahan yang disimpan pada alamat.',
 	'warehouseForm.create': 'Buat gudang',
 	'warehouseForm.saving': 'Menyimpan.',
 	'warehouseForm.created': 'Gudang dibuat',
 	'warehouseForm.updated': 'Gudang diperbarui',
 	'address.label': 'Label alamat',
-	'address.street': 'Alamat',
 	'address.rt': 'RT (Rukun Tetangga)',
 	'address.rw': 'RW (Rukun Warga)',
 	'address.postalCode': 'Kode pos',

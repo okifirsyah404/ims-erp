@@ -12,6 +12,38 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-06 - ERP-0287: two-step warehouse create and edit dialog (Phase 1 W3)
+
+Third phase of stream W. WA-7-1.
+
+- **Create:** `create-warehouse-dialog.tsx` rewritten on `StepTracker` (step 1
+  warehouse data, step 2 address). `Next` validates code and name, `Back` keeps
+  the values, focus moves to the step heading, reduced motion respected; one
+  `POST /warehouses`, no active switch (`isActive` optional in
+  `TWarehouseCreateInput`).
+- **Shared fields:** `warehouse-form-fields.tsx` (`WarehouseDataFields`,
+  `WarehouseAddressFields`), state helpers in `lib/warehouse-form.ts`,
+  `components/form/address-location-field.tsx` lazy-loads
+  `AddressLocationPicker` from `@ims-erp/map` with a skeleton.
+- **Edit:** `warehouse-edit-dialog.tsx` saves through one
+  `PUT /warehouses/:id` (cleared street sends `address: null`); opened from the
+  card menu (admin and PIC lists) and the detail header (Pencil icon). The
+  `/warehouses/$warehouseId/edit` route, `warehouse-form.tsx` and the edit crumb
+  are deleted; `routeTree.gen.ts` regenerated (`/warehouses/$warehouseId`
+  kept). Carried-over bug fixed: the old edit form sent `villageId: null`
+  unless the region combobox was touched.
+- **Locales (`en`+`id`):** added `warehouseForm.stepData`/`stepAddress`,
+  `common:action.back`, `common:addressPicker.*` (6); removed 4 dead keys.
+- **Verification:** web-admin `bunx tsc -p tsconfig.app.json --noEmit` clean
+  and `bun test` 323 pass / 0 fail, locales 114 pass / 0 fail (both re-run by
+  the main agent), `bun run lint` 0 errors (no warnings in the new files).
+  Backend untouched.
+- **Not done:** browser UAT
+  (`docs/adjustment/5-pengerjaan/uat/ERP-0287-warehouse-dialogs.md`, 8 steps
+  pending): the seeded login on the local dev database was not available to
+  the agent. Map size inside the dialog opening animation and the
+  `sm:max-w-3xl` layout are unchecked.
+
 ## 2026-12-06 - ERP-0286: warehouse organization links removed (Phase 1 W2)
 
 Second phase of stream W. BE-8-3 + DB-7-1.

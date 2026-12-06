@@ -112,7 +112,8 @@ export type TWarehouseCreateInput = {
 	name: string;
 	responsibleEmployeeId?: string | null;
 	isDefault: boolean;
-	isActive: boolean;
+	/** Omitted on create: a new warehouse is always active (backend default). */
+	isActive?: boolean;
 	address?: TWarehouseAddressInput;
 };
 

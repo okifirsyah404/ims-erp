@@ -1,13 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import type { CellData, ColumnDef } from '@tanstack/react-table';
-import {
-	createFileRoute,
-	Link,
-	Outlet,
-	useMatches,
-	useParams,
-} from '@tanstack/react-router';
+import { createFileRoute, useParams } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 
 import { Badge } from '@ims-erp/ui/components/badge';
@@ -26,6 +20,7 @@ import { Skeleton } from '@ims-erp/ui/components/skeleton';
 import { Archive, MapPin, PackageOpen, Pencil, SearchX } from 'lucide-react';
 import { RowActions } from '@/components/data-table/row-actions';
 import { WarehouseAccessGate } from '@/components/inventory/warehouse-access-gate';
+import { WarehouseEditDialog } from '@/components/inventory/warehouse-edit-dialog';
 import { StorageDialog, useArchiveStorage } from '@/components/inventory/storage-dialog';
 import { WarehouseItemTable } from '@/components/inventory/warehouse-item-table';
 import { WarehouseManagersTab } from '@/components/inventory/warehouse-managers-tab';
@@ -39,24 +34,14 @@ import { type TWarehouseStorage, warehouseQueryOptions } from '@/lib/warehouse-a
  * plus the storage and person-in-charge tabs.
  */
 export const Route = createFileRoute('/_authed/warehouses/$warehouseId')({
-	component: WarehouseDetailPage,
+	component: WarehouseDetail,
 });
-
-function WarehouseDetailPage() {
-	// Child route (edit) renders instead of the detail page; compare the last
-	// match's routeId — `useChildMatches` also counts this route's own match.
-	const matches = useMatches();
-	const isChildActive = matches.at(-1)?.routeId !== Route.id;
-	if (isChildActive) {
-		return <Outlet />;
-	}
-	return <WarehouseDetail />;
-}
 
 function WarehouseDetail() {
 	const { t } = useTranslation(['inventory', 'common', 'warehouse', 'product']);
 	const { warehouseId } = useParams({ from: Route.id });
 	const { isAppAdmin } = useWarehouseAccess();
+	const [editOpen, setEditOpen] = useState(false);
 	const { data: warehouse, isPending, isError, error } = useQuery(
 		warehouseQueryOptions(warehouseId),
 	);
@@ -161,15 +146,8 @@ function WarehouseDetail() {
 								{t('warehouse:warehouses.inactive')}
 							</Badge>
 						) : null}
-						<Button
-							variant='outline'
-							render={
-								<Link
-									to='/warehouses/$warehouseId/edit'
-									params={{ warehouseId }}
-								/>
-							}
-						>
+						<Button variant='outline' onClick={() => setEditOpen(true)}>
+							<Pencil data-icon='inline-start' />
 							{t('common:action.edit')}
 						</Button>
 					</div>
@@ -277,6 +255,10 @@ function WarehouseDetail() {
 					</TabsContent>
 				</Tabs>
 			</div>
+			<WarehouseEditDialog
+				warehouseId={editOpen ? warehouseId : null}
+				onOpenChange={setEditOpen}
+			/>
 		</WarehouseAccessGate>
 	);
 }
