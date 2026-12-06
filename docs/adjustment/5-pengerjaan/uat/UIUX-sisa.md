@@ -105,12 +105,12 @@ Portal karyawan: form Cuti, Lembur, Profil berlabel dan bertipe benar; web-admin
 ### D1. U-7a/b/c/e/g Form baku (ERP-0298)
 Buka beberapa form (Pelanggan, SPH, Surat jalan, Pemasok, PO, Terima barang, Barang, Kontrak lisensi, Proyek, Tiket, Peminjaman, Undang pengguna, Nomor kode) → klik Simpan saat kosong.
 **Harus terlihat:** tombol tidak abu-abu; ringkasan galat di atas + pesan di bawah isian; tanda `*`; Batal kiri, aksi kanan; pemilih tanggal aplikasi; pelanggan/pemasok bisa diketik. Perubahan perilaku: baris penyesuaian stok berisi barang tanpa jumlah sekarang ditolak (sebelumnya dibuang diam-diam).
-- [ ] Sesuai
+- [x] Sesuai
 
 ### D2. U-7f Form baku Keuangan, Pajak, Investor (ERP-0299)
 **Akun:** `finance_seed` · buka lalu klik Simpan saat kosong: Kas & Bank (rekening baru, mutasi, transfer), Saldo awal (baris), Akun, Jurnal manual, Pusat biaya, Aset tetap, Periode (buat/buka lagi), Rekonsiliasi, Tagihan (baru dan dari PO), Bayar pemasok, Beban, Uang muka, Pembayaran karyawan/freelance, Penyelesaian gateway, Bayar pajak, Jenis pajak, Catatan pajak (buat/ubah), Koreksi pajak, Investor.
 **Harus terlihat:** tombol tidak abu-abu; ringkasan galat + pesan per isian; tanda `*`; Batal kiri; rekening kas/bank dan bulan berupa pilihan yang bisa diketik; Bayar pemasok terbagi bagian "Pembayaran" dan "Potongan pajak (PPh)"; batalkan uang muka dan batalkan pembayaran memakai dialog konfirmasi/alasan; anggaran proyek: baris tanpa akun disebut saat Simpan.
-- [ ] Sesuai
+- [x] Sesuai
 
 ### D3. U-10 Tata letak halaman (ERP-0300)
 **Harus terlihat:**
@@ -122,4 +122,8 @@ Buka beberapa form (Pelanggan, SPH, Surat jalan, Pemasok, PO, Terima barang, Bar
 - Mutasi barang: kolom Gudang, catatan tidak melebarkan tabel; Penerimaan barang: kolom Gudang; Peminjaman: unit; Faktur: Termin terisi + tanggal terbit; Aturan posting: pencarian (D8).
 - SDM → Absensi dan Jadwal: tombol simpan di atas, pencarian/filter (D9).
 - Header seragam (judul kiri, tombol utama kanan atas) di Kas & Bank, Gateway, Aset tetap (D1).
-- [ ] Sesuai
+- [x] Sesuai
+
+## Catatan saat uji
+
+- 07/12 (Dafrin): sidebar Keuangan 62 menu (25 hanya baca) terasa terlalu panjang. Diputuskan tidak diubah di cabang ini; dirapikan di langkah 10 (rancangan 2.2a) bersama spec Side Nav Oki, setelah PR UI/UX ini.
