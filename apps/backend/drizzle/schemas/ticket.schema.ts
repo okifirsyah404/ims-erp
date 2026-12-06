@@ -119,8 +119,6 @@ export const tickets = ticketSchema.table(
 		projectId: uuid('project_id'),
 		/** Logical reference to project.warranties.id — cross-module FK omitted. */
 		warrantyId: uuid('warranty_id'),
-		/** Logical reference to inventory.item_serials.id — FK omitted. */
-		itemSerialId: uuid('item_serial_id'),
 		/** DB-10-1 (ERP-0291): logical reference to product.product_units.id — cross-module FK omitted. */
 		productUnitId: uuid('product_unit_id'),
 		/** DB-10-1 (ERP-0291): logical reference to inventory.component_units.id — cross-module FK omitted. */

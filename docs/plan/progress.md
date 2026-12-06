@@ -12,6 +12,41 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-07 - ERP-0294: component unit install/remove and service history per unit (Phase 1 I5)
+
+Fifth phase of stream PI. BE-10-1 + BE-11-1.
+
+- **Install/remove (BE-10-1):** `product.installed_components` owned by
+  product; component unit status (`in_stock` → `installed` → `in_stock` or
+  `damaged`) changes only through new inventory port methods
+  `installComponentUnit`/`releaseComponentUnit` (guarded transitions joining
+  the product transaction). Three product-unit routes. Errors: 404
+  `inventory.unitNotFound`, 409 `product.componentAlreadyInstalled`,
+  `componentUnitUnavailable`, `componentNotInComposition` (unless
+  `acknowledgeIncompatible`, then `out_of_composition = true`). Remove takes
+  `reason` (`replaced|repair|damaged|other`), a live warehouse (not for
+  `damaged`) and a bin of that warehouse; the row stays as history. No stock
+  movement (component stock = count of `in_stock` units). Audit
+  `product.componentInstalled`/`componentRemoved` (en/id labels). Component
+  unit list/detail return `installedIn`, detail `installHistory`.
+- **Service history (BE-11-1):** tickets resolve the serial on open (staff and
+  portal): product unit, then component unit, else typed serial only.
+  `GET /tickets?productUnitId=|componentUnitId=` (both → 422
+  `aftersales.ticketUnitFilter`). Warranty check resolves by serial across both
+  unit tables; `ExportedInventoryService.serialWarranty` removed.
+- **Schema:** `ticket.tickets.item_serial_id` dropped (migration
+  `20261206222021_erp0294_drop_ticket_item_serial`, one `DROP COLUMN`);
+  `itemSerialId` gone from the ticket response. Still 235 tables.
+- **Verification:** backend `bunx tsc --noEmit` clean, `bun test` 2393 pass / 0
+  fail, web-admin tsc clean + 325 pass, locales 114 pass, `validate-dbml.ts` OK
+  — all re-run by the main agent. Agent-reported: lint 0 errors, `drizzle-kit
+  check` fine, `gen-role-permission.ts` 981 routes, throwaway DB migrate + seed
+  x3 (run 2 +12 known, run 3 zero delta), applied to `ims_erp_local`.
+- **Known gaps:** `product:update` is held only by `owner` and `purchasing`, so
+  technicians cannot install/remove parts (spec says no new permission; owner
+  decision); a serial present in both unit tables matches the product unit
+  (spec open question); install UI is I11.
+
 ## 2026-12-07 - ERP-0293: material storage warehouse and catalog categories (Phase 1 I4)
 
 Fourth phase of stream PI. BE-9-2 + BE-9-3, minimal web category wiring.

@@ -273,6 +273,8 @@ const admin = {
 	'audit.actions.item.archived': 'Item archived',
 	'audit.actions.item_unit.created': 'Item unit added',
 	'audit.actions.item_unit.updated': 'Item unit updated',
+	'audit.actions.product.componentInstalled': 'Component installed in a product unit',
+	'audit.actions.product.componentRemoved': 'Component removed from a product unit',
 	'audit.actions.warehouse.created': 'Warehouse created',
 	'audit.actions.warehouse.updated': 'Warehouse updated',
 	'audit.actions.warehouse.archived': 'Warehouse archived',

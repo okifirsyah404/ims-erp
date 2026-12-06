@@ -273,6 +273,8 @@ const admin_: Record<keyof typeof admin, string> = {
 	'audit.actions.item.archived': 'Barang diarsipkan',
 	'audit.actions.item_unit.created': 'Unit barang ditambahkan',
 	'audit.actions.item_unit.updated': 'Unit barang diperbarui',
+	'audit.actions.product.componentInstalled': 'Komponen dipasang di unit produk',
+	'audit.actions.product.componentRemoved': 'Komponen dilepas dari unit produk',
 	'audit.actions.warehouse.created': 'Gudang dibuat',
 	'audit.actions.warehouse.updated': 'Gudang diubah',
 	'audit.actions.warehouse.archived': 'Gudang diarsipkan',

@@ -177,6 +177,7 @@ beforeAll(async () => {
 		PRODUCT_NUMBERING_SERVICE_TOKEN,
 		PRODUCT_INVENTORY_PORT_TOKEN,
 		PRODUCT_UNIT_SERVICE_TOKEN,
+		INSTALLED_COMPONENT_SERVICE_TOKEN,
 		EXPORTED_PRODUCT_SERVICE_TOKEN,
 	} = await import('../../src/app/product/constants/di');
 	const { COMPONENT_MODEL_SERVICE_TOKEN, COMPONENT_UNIT_SERVICE_TOKEN, MATERIAL_SERVICE_TOKEN } = await import(
@@ -245,6 +246,10 @@ beforeAll(async () => {
 		catalogItemsByIds: async () => [],
 		catalogItemBySku: async () => null,
 		searchCatalogIds: async () => [],
+		componentUnitsByIds: async () => [],
+		searchComponentUnitIds: async () => [],
+		installComponentUnit: async () => false,
+		releaseComponentUnit: async () => false,
 	};
 	const exported = new ExportedProductService(
 		productRepository,
@@ -282,6 +287,21 @@ beforeAll(async () => {
 	container.registerInstance(PRODUCT_CATEGORY_REPOSITORY_TOKEN, categoryRepository as never);
 	container.registerInstance(PRODUCT_INVENTORY_PORT_TOKEN, inventoryPort as never);
 	container.registerInstance(PRODUCT_UNIT_SERVICE_TOKEN, unitService as never);
+	// BE-10-1: installs are covered by their unit tests; the routes record what reached them.
+	container.registerInstance(INSTALLED_COMPONENT_SERVICE_TOKEN, {
+		list: async (_modelId: string, _unitId: string, query: { page: number; limit: number }) => ({
+			meta: { page: query.page, limit: query.limit, total: 0, totalPages: 0 },
+			data: [],
+		}),
+		install: async (modelId: string, unitId: string, body: unknown, actor: { userId: string }) => {
+			reached.push({ route: 'install', modelId, unitId, body, userId: actor.userId });
+			return { id: 'install' };
+		},
+		remove: async (modelId: string, unitId: string, installId: string, body: unknown) => {
+			reached.push({ route: 'remove', modelId, unitId, installId, body });
+			return { id: 'install' };
+		},
+	} as never);
 	container.registerInstance(COMPONENT_MODEL_SERVICE_TOKEN, catalogService as never);
 	container.registerInstance(COMPONENT_UNIT_SERVICE_TOKEN, unitService as never);
 	container.registerInstance(MATERIAL_SERVICE_TOKEN, catalogService as never);
@@ -344,7 +364,7 @@ beforeAll(async () => {
 });
 
 /** What reached the stub unit/catalog services (route, ids, parsed body). */
-const reached: Array<{ route: string; modelId?: string; body: unknown; canSeeCost?: boolean }> = [];
+const reached: Array<{ route: string; modelId?: string; body: unknown; canSeeCost?: boolean; unitId?: string; installId?: string; userId?: string }> = [];
 
 beforeEach(() => {
 	resetFixture();
@@ -540,6 +560,48 @@ describe('product unit routes (BE-9-1)', () => {
 	test('a non-uuid unit id is a 400', async () => {
 		const response = await app.handle(jsonRequest('GET', `/products/${PRODUCT_ID}/units/nope`, 'owner', undefined, fixture.orgA));
 		expect(response.status).toBe(400);
+	});
+});
+
+const COMPONENT_UNIT_ID = '01920000-0000-7000-8000-0000000000cc';
+const INSTALL_ID = '01920000-0000-7000-8000-0000000000dd';
+const INSTALLS = `/products/${PRODUCT_ID}/units/${UNIT_ID}/installed-components`;
+
+describe('installed component routes (BE-10-1)', () => {
+	test('the list needs a session (401) and product:read', async () => {
+		expect((await app.handle(jsonRequest('GET', INSTALLS))).status).toBe(401);
+		expect((await app.handle(jsonRequest('GET', INSTALLS, 'owner', undefined, fixture.orgA))).status).toBe(200);
+		expect((await app.handle(jsonRequest('GET', INSTALLS, 'member', undefined, fixture.orgA))).status).toBe(403);
+	});
+
+	test('install needs product:update and takes the installer from the session', async () => {
+		const body = { componentUnitId: COMPONENT_UNIT_ID };
+		expect((await app.handle(jsonRequest('POST', INSTALLS, undefined, body))).status).toBe(401);
+		expect((await app.handle(jsonRequest('POST', INSTALLS, 'member', body, fixture.orgA))).status).toBe(403);
+		expect(reached).toHaveLength(0);
+		const owner = await app.handle(jsonRequest('POST', INSTALLS, 'owner', body, fixture.orgA));
+		expect(owner.status).toBe(201);
+		expect(reached[0]).toMatchObject({ route: 'install', modelId: PRODUCT_ID, unitId: UNIT_ID, body });
+		expect(reached[0].userId).toBeTruthy();
+	});
+
+	test('install rejects unknown fields and a non-uuid component unit (400)', async () => {
+		for (const body of [{ componentUnitId: 'nope' }, { componentUnitId: COMPONENT_UNIT_ID, status: 'installed' }]) {
+			expect((await app.handle(jsonRequest('POST', INSTALLS, 'owner', body, fixture.orgA))).status).toBe(400);
+		}
+		expect(reached).toHaveLength(0);
+	});
+
+	test('remove needs product:update and a warehouse unless the part is damaged', async () => {
+		const path = `${INSTALLS}/${INSTALL_ID}/remove`;
+		const body = { reason: 'replaced', storageWarehouseId: WAREHOUSE_ID };
+		expect((await app.handle(jsonRequest('POST', path, 'member', body, fixture.orgA))).status).toBe(403);
+		expect((await app.handle(jsonRequest('POST', path, 'owner', { reason: 'replaced' }, fixture.orgA))).status).toBe(400);
+		expect((await app.handle(jsonRequest('POST', path, 'owner', { reason: 'broken' }, fixture.orgA))).status).toBe(400);
+		expect(reached).toHaveLength(0);
+		expect((await app.handle(jsonRequest('POST', path, 'owner', body, fixture.orgA))).status).toBe(200);
+		expect((await app.handle(jsonRequest('POST', path, 'owner', { reason: 'damaged' }, fixture.orgA))).status).toBe(200);
+		expect(reached.map((entry) => entry.route)).toEqual(['remove', 'remove']);
 	});
 });
 

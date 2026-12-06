@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { COMPONENT_UNIT_STATUSES } from '@drizzle/schemas/inventory.schema';
+import { INSTALL_REMOVAL_REASONS } from '@drizzle/schemas/product.schema';
 import { docEnum, docId, docMoney, docTimestamp } from '@http/openapi-fields';
 import { unitBaseShape, unitModelSchema } from '@shared/units/unit.contract';
 
@@ -77,17 +78,51 @@ export const componentModelDetailSchema = z.intersection(
 
 export const componentGalleryImageSchema = galleryImage.meta({ id: 'ComponentModelImage' });
 
+/** The product unit a component unit is installed in now (BE-10-1). */
+const installedInSchema = z
+	.object({
+		installId: docId('Install id (`product.installed_components`)'),
+		productUnitId: docId('Product unit id'),
+		serialNumber: z.string().nullable().describe('Serial number of the product unit'),
+		productModelId: z.string().nullable(),
+		productModelName: z.string().nullable(),
+		installedAt: docTimestamp(),
+	})
+	.nullable()
+	.describe('The product unit the component is installed in; `null` when not installed');
+
+/** One install of a component unit, current or removed (BE-10-1). */
+const installHistoryRow = z.object({
+	installId: docId('Install id'),
+	productUnitId: docId('Product unit id'),
+	serialNumber: z.string().nullable().describe('Serial number of the product unit'),
+	productModelId: z.string().nullable(),
+	productModelName: z.string().nullable(),
+	installedAt: docTimestamp(),
+	installedBy: z.string().nullable().describe('Name of the user who installed it'),
+	removedAt: docTimestamp().nullable(),
+	removedBy: z.string().nullable().describe('Name of the user who removed it'),
+	removalReason: z.enum(INSTALL_REMOVAL_REASONS).nullable(),
+});
+
 /** A component unit (`inventory.component_units`). */
 export const componentUnitSchema = z
 	.object({
 		...unitBaseShape,
 		componentModelId: docId('Component model id'),
 		status: docEnum(COMPONENT_UNIT_STATUSES, 'Component unit status'),
+		installedIn: installedInSchema,
 	})
 	.meta({ id: 'ComponentUnit' })
 	.describe('One real component (one serial number)');
 
-export const componentUnitDetailSchema = z.intersection(componentUnitSchema, z.object({ model: unitModelSchema }));
+export const componentUnitDetailSchema = z.intersection(
+	componentUnitSchema,
+	z.object({
+		model: unitModelSchema,
+		installHistory: z.array(installHistoryRow).describe('Every install of the unit, newest first'),
+	}),
+);
 
 const createdUnit = z
 	.object({

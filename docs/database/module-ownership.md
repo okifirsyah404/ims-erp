@@ -167,7 +167,10 @@ no central code-number module.
 - Rows may carry a null `organization_id` (global scope, ADR-0008).
 - **Contract**: `ExportedProductService` (`assertProduct` / `getProduct`,
   `isProductActive`, `productsById`, `productsBySku`, `getNameMap`,
-  `productKinds`, `categoryExists`, `findBySearch`, `resolveProductUnit`; the
+  `productKinds`, `categoryExists`, `findBySearch`, `resolveProductUnit`;
+  BE-11-1 `resolveProductUnitBySerial` (ticket unit, warranty check); BE-10-1
+  `listInstallsOfComponentUnit` / `currentInstallsOfComponentUnits` (read by
+  the component unit list and detail: `installedIn`, install history); the
   item reads span the three catalogs, so a legacy `product_id` of any kind
   resolves; the snapshot carries `organizationId`, `productKind`,
   `isSerialized` and `warrantyMonths`, B-30), plus `ProductService`,
@@ -230,21 +233,27 @@ no central code-number module.
   (component models, materials); delivery, sale return, goods receipt and
   purchase return lines record their units in `<line>_units` child tables in
   their own schema. `ticket.tickets.product_unit_id` / `component_unit_id`
-  (DB-10-1) point at the units. The old `product_id` / `item_serial_id`
-  columns stay until I5-I7 move the backend.
+  (DB-10-1) point at the units, resolved from the typed serial (BE-11-1);
+  `item_serial_id` was dropped in ERP-0294. The old `product_id` columns stay
+  until I6-I7 move the backend.
 - The product master and the warehouse estate moved out (ADR-0026); every id
   pointing at them is a plain nullable column validated by the owning module's
   contract.
 - Rows may carry a null `organization_id` (global scope, ADR-0008).
 - **Contract**: `ExportedInventoryService` (`catalogItemsByIds`,
   `catalogItemBySku`, `searchCatalogIds` - the product module's inventory
-  port, ERP-0292; `resolveComponentUnit`; `availableByProducts`,
+  port, ERP-0292; BE-10-1 port `componentUnitsByIds`,
+  `searchComponentUnitIds`, `installComponentUnit`, `releaseComponentUnit` -
+  the product module installs and removes component units only through these,
+  in its own transaction, and never writes `inventory.component_units`;
+  `resolveComponentUnit`; `availableByProducts`,
   `productIdsInWarehouse`, `countSerials`, `serialExists`, `countLiveUnits`,
   `countOpenBorrowingsByOriginWarehouse`, `countMaterialStocks`,
   `countSerialKindsByWarehouse`, `countItemsByWarehouse`, `isItemOwnedBy`,
   `projectMaterialMovements` - manual stock issues/receipts for a project,
   read by `project` as material cost, B-29;
-  `serialWarranty` - B-30: a serial's product and own warranty end, any scope;
+  `resolveComponentUnitBySerial` - BE-11-1: the component unit of a serial
+  with its model and own warranty end (replaced `serialWarranty`, ERP-0294);
   `materialsLimitedTo` - BE-9-2: live materials whose storage warehouse is
   the given one, read by `warehouse` to refuse archiving it)
   plus the stock, item and serial-unit services other modules call through DI
@@ -407,7 +416,9 @@ no central code-number module.
   employment type); `project.tasks.field_start_time` (KL-9).
   The
   service-ticket warranty check (`WarrantyService.check`, B-30) reads the
-  project certificate, then `ExportedInventoryService.serialWarranty`, then
+  project certificate, then the unit's own warranty end
+  (`ExportedProductService.resolveProductUnitBySerial`, else
+  `ExportedInventoryService.resolveComponentUnitBySerial`, BE-11-1), then
   delivery date + `ExportedProductService.productsById().warrantyMonths` for a
   sale without a project.
 

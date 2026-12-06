@@ -22,6 +22,10 @@ export interface IProductUnitRepository {
 	paginate(productModelId: string, query: TUnitListQuery): Promise<TPaginationResult<TProductUnitSelect>>;
 	/** One live unit by id. */
 	findById(unitId: string): Promise<TProductUnitSelect | null>;
+	/** BE-10-1: live units by id. */
+	findByIds(unitIds: string[]): Promise<TProductUnitSelect[]>;
+	/** BE-11-1: the live unit with exactly this serial number. */
+	findBySerial(serialNumber: string): Promise<TProductUnitSelect | null>;
 	/** Whether a live unit already uses the serial number. */
 	serialExists(serialNumber: string): Promise<boolean>;
 	/** Inserts a unit; `tx` joins the caller's transaction (create with a first unit). */

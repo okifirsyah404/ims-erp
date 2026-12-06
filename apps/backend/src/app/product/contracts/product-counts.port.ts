@@ -16,6 +16,8 @@
  * is only resolved on first use.
  */
 
+import type { TTx } from '@drizzle/types';
+
 /** A component or material as the product module reads it. */
 export type TInventoryCatalogItem = {
 	id: string;
@@ -40,6 +42,23 @@ export type TInventoryCatalogItem = {
 	archived: boolean;
 };
 
+/** A component unit as the product module reads it (BE-10-1). */
+export type TPortComponentUnit = {
+	id: string;
+	componentModelId: string;
+	serialNumber: string;
+	status: string;
+	storageWarehouseId: string | null;
+	warrantyExpiresOn: string | null;
+};
+
+/** Where a removed component unit goes (BE-10-1): back in stock, or damaged (kept in a warehouse or not). */
+export type TComponentUnitRelease = {
+	status: 'in_stock' | 'damaged';
+	storageWarehouseId: string | null;
+	binId: string | null;
+};
+
 /** What the product module needs from the inventory module. */
 export type TProductInventoryPort = {
 	/** Component and material rows by id, archived included; unknown ids are absent. */
@@ -48,6 +67,24 @@ export type TProductInventoryPort = {
 	catalogItemBySku(organizationId: string | null, sku: string): Promise<TInventoryCatalogItem | null>;
 	/** Ids of live components and materials whose SKU or name matches. */
 	searchCatalogIds(search: string): Promise<string[]>;
+	/** BE-10-1: live component units by id; unknown ids are absent. */
+	componentUnitsByIds(ids: string[]): Promise<TPortComponentUnit[]>;
+	/** BE-10-1: ids of live component units whose serial number or model name matches. */
+	searchComponentUnitIds(search: string): Promise<string[]>;
+	/**
+	 * BE-10-1: moves an `in_stock` component unit to `installed` (out of the
+	 * warehouse), joining the caller's transaction.
+	 *
+	 * @returns `false` when the unit is not live and `in_stock` any more (nothing written)
+	 */
+	installComponentUnit(unitId: string, tx?: TTx): Promise<boolean>;
+	/**
+	 * BE-10-1: moves an `installed` component unit back to `in_stock` or to
+	 * `damaged`, joining the caller's transaction.
+	 *
+	 * @returns `false` when the unit is not live and `installed` any more (nothing written)
+	 */
+	releaseComponentUnit(unitId: string, release: TComponentUnitRelease, tx?: TTx): Promise<boolean>;
 };
 
 const unwired = (): Promise<never> =>
@@ -58,4 +95,8 @@ export const UNWIRED_PRODUCT_INVENTORY_PORT: TProductInventoryPort = {
 	catalogItemsByIds: unwired,
 	catalogItemBySku: unwired,
 	searchCatalogIds: unwired,
+	componentUnitsByIds: unwired,
+	searchComponentUnitIds: unwired,
+	installComponentUnit: unwired,
+	releaseComponentUnit: unwired,
 };

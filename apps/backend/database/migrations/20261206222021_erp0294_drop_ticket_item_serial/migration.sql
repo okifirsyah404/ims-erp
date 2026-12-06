@@ -1,0 +1,1 @@
+ALTER TABLE "ticket"."tickets" DROP COLUMN "item_serial_id";

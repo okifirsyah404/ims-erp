@@ -5708,8 +5708,7 @@ Table ticket.tickets {
   customer_name text [not null, note: "Snapshot of the customer name."]
   project_id uuid [note: "Logical reference to project.projects.id. Cross-module FK intentionally omitted. Validated through the Project module contract; must belong to the customer."]
   warranty_id uuid [note: "Logical reference to project.warranties.id. Cross-module FK intentionally omitted. Validated through the Project module contract."]
-  item_serial_id uuid [note: "Logical reference to inventory.item_serials.id. Cross-module FK intentionally omitted. Validated through the Inventory module contract."]
-  product_unit_id uuid [note: "Logical reference to product.product_units.id. Cross-module FK intentionally omitted. Validated through the Product module contract. DB-10-1 (ERP-0291): the product unit the ticket is about; backfilled from item_serial_id where the unit kept the serial's id."]
+  product_unit_id uuid [note: "Logical reference to product.product_units.id. Cross-module FK intentionally omitted. Validated through the Product module contract. DB-10-1 (ERP-0291): the product unit the ticket is about, resolved from the typed serial number (BE-11-1, ERP-0294; the product unit wins over a component unit with the same serial). Replaces item_serial_id (dropped in ERP-0294)."]
   component_unit_id uuid [note: "Logical reference to inventory.component_units.id. Cross-module FK intentionally omitted. Validated through the Inventory module contract. DB-10-1 (ERP-0291): the component unit the ticket is about. At most one of the two unit ids is set."]
   serial_number varchar(100)
   device_description varchar(300)
@@ -5737,7 +5736,7 @@ Table ticket.tickets {
   created_at bigint [not null]
   updated_at bigint [not null]
   deleted_at bigint
-  Note: "Service ticket (tiket servis), company-wide. Was aftersales.service_tickets (ADR-0024 Q13), reshaped with ticket_type, parent_ticket_id, company_id, warranty_id, item_serial_id and the template columns. Stores the warranty check made when it is reported; closed only with the customer's confirmation. A parent closes only when its children are closed (Q29)."
+  Note: "Service ticket (tiket servis), company-wide. Was aftersales.service_tickets (ADR-0024 Q13), reshaped with ticket_type, parent_ticket_id, company_id, warranty_id and the template columns; product_unit_id / component_unit_id (DB-10-1) name the unit the ticket is about (service history per unit, BE-11-1). Stores the warranty check made when it is reported; closed only with the customer's confirmation. A parent closes only when its children are closed (Q29)."
   Indexes {
     product_unit_id [name: 'tickets_product_unit_id_idx']
     component_unit_id [name: 'tickets_component_unit_id_idx']

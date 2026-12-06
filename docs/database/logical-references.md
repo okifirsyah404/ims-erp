@@ -64,8 +64,8 @@ Table customer.customers {
 
 | Metric | Value |
 |---|---|
-| Logical reference columns | 268 |
-| Distinct targets | 33 |
+| Logical reference columns | 267 |
+| Distinct targets | 32 |
 | Cross-module `Ref:` declarations | 0 |
 | Intra-module `Ref:` declarations | 194 |
 
@@ -105,13 +105,12 @@ boundary. This document is regenerated with `gen-logical-references.ts`.
 | `company.letterheads.id` | Company | 1 |
 | `finance.cash_bank_transactions.id` | Finance | 1 |
 | `finance.payment_terms.id` | Finance | 1 |
-| `inventory.item_serials.id` | Inventory | 1 |
 | `project.tasks.id` | Project | 1 |
 | `project.warranties.id` | Project | 1 |
 | `sale.invoice_items.id` | Sale | 1 |
 | `supplier.suppliers.id` | Supplier | 1 |
 
-## The 33 targets in full
+## The 32 targets in full
 
 ### `auth.organizations.id` - owner Identity, 67 referring columns
 
@@ -459,10 +458,6 @@ boundary. This document is regenerated with `gen-logical-references.ts`.
 ### `finance.payment_terms.id` - owner Finance, 1 referring column
 
 - `sale.invoices`  ->  `payment_term_id`
-
-### `inventory.item_serials.id` - owner Inventory, 1 referring column
-
-- `ticket.tickets`  ->  `item_serial_id`
 
 ### `project.tasks.id` - owner Project, 1 referring column
 

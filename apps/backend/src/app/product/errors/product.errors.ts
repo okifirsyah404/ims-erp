@@ -128,3 +128,48 @@ export class ProductCompositionLineNotFoundError extends AppError {
 		super(404, 'product.compositionLineNotFound', 'Composition line not found');
 	}
 }
+
+/** BE-10-1: the component unit to install is unknown or deleted. */
+export class InstallComponentUnitNotFoundError extends AppError {
+	constructor() {
+		super(404, 'inventory.unitNotFound', 'Component unit not found');
+	}
+}
+
+/** BE-10-1: the component unit is not `in_stock` (sold, issued, damaged, installed ...). */
+export class ComponentUnitUnavailableError extends AppError {
+	constructor(status: string) {
+		super(409, 'product.componentUnitUnavailable', `The component unit is ${status}, not in stock`, { status });
+	}
+}
+
+/** BE-10-1: the component unit is already installed in a product unit. */
+export class ComponentAlreadyInstalledError extends AppError {
+	constructor(serialNumber: string) {
+		super(409, 'product.componentAlreadyInstalled', 'The component unit is already installed', { serialNumber });
+	}
+}
+
+/**
+ * BE-10-1: the component model is outside the product composition; the client
+ * may confirm with `acknowledgeIncompatible: true` (owner decision 2026-12-05).
+ */
+export class ComponentNotInCompositionError extends AppError {
+	constructor() {
+		super(409, 'product.componentNotInComposition', 'The component is not part of this product composition');
+	}
+}
+
+/** BE-10-1: the install does not exist on this product unit. */
+export class InstallNotFoundError extends AppError {
+	constructor() {
+		super(404, 'product.installNotFound', 'Installed component not found');
+	}
+}
+
+/** BE-10-1: the install was already removed. */
+export class InstallAlreadyRemovedError extends AppError {
+	constructor() {
+		super(409, 'product.installAlreadyRemoved', 'The component was already removed');
+	}
+}

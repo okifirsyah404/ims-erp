@@ -16,6 +16,8 @@ import {
 	PRODUCT_NUMBERING_SERVICE_TOKEN,
 	PRODUCT_REPOSITORY_TOKEN,
 	PRODUCT_INVENTORY_PORT_TOKEN,
+	INSTALLED_COMPONENT_REPOSITORY_TOKEN,
+	INSTALLED_COMPONENT_SERVICE_TOKEN,
 	PRODUCT_SERVICE_TOKEN,
 	PRODUCT_UNIT_REPOSITORY_TOKEN,
 	PRODUCT_UNIT_SERVICE_TOKEN,
@@ -23,6 +25,8 @@ import {
 import { UNWIRED_PRODUCT_INVENTORY_PORT } from './contracts/product-counts.port';
 import { ProductUnitRepository } from './repositories/product-unit.repository';
 import { ProductUnitService } from './services/product-unit.service';
+import { InstalledComponentRepository } from './repositories/installed-component.repository';
+import { InstalledComponentService } from './services/installed-component.service';
 import { ProductCategoryRepository } from './repositories/product-category.repository';
 import { ProductCodeNumberingRepository } from './repositories/code-numbering.repository';
 import { ProductComponentRepository } from './repositories/product-component.repository';
@@ -69,6 +73,9 @@ export function registerProduct(container: DependencyContainer): void {
 	});
 	container.register(PRODUCT_UNIT_REPOSITORY_TOKEN, { useClass: ProductUnitRepository });
 	container.register(PRODUCT_UNIT_SERVICE_TOKEN, { useClass: ProductUnitService });
+	// BE-10-1: component units installed in product units.
+	container.register(INSTALLED_COMPONENT_REPOSITORY_TOKEN, { useClass: InstalledComponentRepository });
+	container.register(INSTALLED_COMPONENT_SERVICE_TOKEN, { useClass: InstalledComponentService });
 	container.register(PRODUCT_REPOSITORY_TOKEN, { useClass: ProductRepository });
 	container.register(PRODUCT_CATEGORY_REPOSITORY_TOKEN, {
 		useClass: ProductCategoryRepository,

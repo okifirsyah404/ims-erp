@@ -91,12 +91,12 @@ export class WarrantyService {
 		/** P7-5: document number + write in one transaction; optional for unit tests built by hand. */
 		@inject(TRANSACTION_RUNNER_TOKEN)
 		private readonly transactions?: ITransactionRunner,
-		/** B-30: a serial's own warranty date (inventory owns the units). */
+		/** B-30, BE-11-1: a component unit's own warranty date (inventory owns the component units). */
 		@inject(EXPORTED_INVENTORY_SERVICE_TOKEN)
-		private readonly units?: Pick<ExportedInventoryService, 'serialWarranty'>,
-		/** B-30: the product's standard warranty months. */
+		private readonly units?: Pick<ExportedInventoryService, 'resolveComponentUnitBySerial'>,
+		/** B-30, BE-11-1: a product unit's own warranty date and the catalog's standard warranty months. */
 		@inject(EXPORTED_PRODUCT_SERVICE_TOKEN)
-		private readonly products?: Pick<ExportedProductService, 'productsById'>,
+		private readonly products?: Pick<ExportedProductService, 'productsById' | 'resolveProductUnitBySerial'>,
 	) {}
 
 	/** The project's certificate, or `null`. */
@@ -230,8 +230,8 @@ export class WarrantyService {
 		let endsOn: string | null = certificate?.endDate ?? null;
 		let source: TWarrantyCheck['warrantySource'] = certificate ? 'certificate' : null;
 		let serialKnown: boolean | null = query.serialNumber ? !!shipment : null;
-		if (!certificate && query.serialNumber && this.units) {
-			const unit = await this.units.serialWarranty(query.serialNumber);
+		if (!certificate && query.serialNumber && (this.units || this.products)) {
+			const unit = await this.serialWarranty(query.serialNumber);
 			if (unit) serialKnown = true;
 			if (unit?.warrantyExpiresOn) {
 				endsOn = unit.warrantyExpiresOn;
@@ -257,6 +257,18 @@ export class WarrantyService {
 			warrantySource: source,
 			serialKnown,
 		};
+	}
+
+	/**
+	 * The unit with this serial (BE-11-1): a product unit first, else a
+	 * component unit. `productId` is the catalog model id of either kind.
+	 */
+	private async serialWarranty(serialNumber: string): Promise<{ productId: string; warrantyExpiresOn: string | null } | null> {
+		const productUnit = await this.products?.resolveProductUnitBySerial(serialNumber);
+		if (productUnit) return { productId: productUnit.productModelId, warrantyExpiresOn: productUnit.warrantyExpiresOn };
+		const componentUnit = await this.units?.resolveComponentUnitBySerial(serialNumber);
+		if (componentUnit) return { productId: componentUnit.componentModelId, warrantyExpiresOn: componentUnit.warrantyExpiresOn };
+		return null;
 	}
 
 	/**

@@ -36,6 +36,8 @@ export type TMaterialCreateData = Omit<TMaterialInsert, 'id' | 'code' | 'created
 export type TMaterialUpdateData = Partial<Omit<TMaterialInsert, 'id' | 'code' | 'sku' | 'createdAt' | 'updatedAt'>>;
 export type TComponentUnitCreateData = Omit<TComponentUnitInsert, 'id' | 'createdAt' | 'updatedAt' | 'deletedAt'>;
 export type TComponentUnitUpdateData = Partial<Pick<TComponentUnitInsert, 'binId' | 'notes'>>;
+/** A status write (BE-10-1 install and remove): status and storage together. */
+export type TComponentUnitStatusData = Pick<TComponentUnitInsert, 'status' | 'storageWarehouseId' | 'binId'>;
 
 /** `inventory.component_models` (ADR-0036). */
 export interface IComponentModelRepository {
@@ -62,6 +64,19 @@ export interface IComponentUnitRepository {
 	update(unitId: string, data: TComponentUnitUpdateData): Promise<TComponentUnitSelect | null>;
 	countLive(componentModelId: string): Promise<number>;
 	countInStock(componentModelIds: string[]): Promise<Map<string, number>>;
+	/** BE-10-1 / BE-11-1: live units by id. */
+	findByIds(unitIds: string[]): Promise<TComponentUnitSelect[]>;
+	/** BE-11-1: the live unit with exactly this serial number. */
+	findBySerial(serialNumber: string): Promise<TComponentUnitSelect | null>;
+	/** BE-10-1: ids of live units whose serial number or live model name matches. */
+	searchIds(search: string): Promise<string[]>;
+	/**
+	 * BE-10-1: a guarded status write: applied only while the live unit is in
+	 * one of `from`; `tx` joins the caller's transaction.
+	 *
+	 * @returns The updated row, or `null` when the guard did not match
+	 */
+	transition(unitId: string, from: readonly string[], data: TComponentUnitStatusData, tx?: TTx): Promise<TComponentUnitSelect | null>;
 }
 
 /** `inventory.materials` (ADR-0036). */

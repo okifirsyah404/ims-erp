@@ -51,7 +51,7 @@ several schemas go in `DB-1 General`, unless one schema clearly owns them.
 | **DB-9** | **[Product](#db-9-product)** | | | |
 | DB-9-1 | [Installed component history](#db-9-1-installed-component-history) | `product.installed_components` (component unit in product unit, with history); `installed` component unit status | [BE-10-1](backend-adjustment.md#be-10-1-install-and-remove-component-units) | implemented (ERP-0290) |
 | **DB-10** | **[Ticket](#db-10-ticket)** | | | |
-| DB-10-1 | [Ticket unit references](#db-10-1-ticket-unit-references) | `product_unit_id` / `component_unit_id` on `ticket.tickets` replace `item_serial_id` | [BE-11-1](backend-adjustment.md#be-11-1-service-history-per-unit) | partial (ERP-0291: columns added; `item_serial_id` drop in I5) |
+| DB-10-1 | [Ticket unit references](#db-10-1-ticket-unit-references) | `product_unit_id` / `component_unit_id` on `ticket.tickets` replace `item_serial_id` | [BE-11-1](backend-adjustment.md#be-11-1-service-history-per-unit) | implemented (ERP-0291: columns added; ERP-0294: `item_serial_id` dropped) |
 
 Every section carries the same three parts: **What should you do**, **What
 shouln't you do**, and **What is possible blocker**, and ends with a **status
@@ -1267,4 +1267,4 @@ What is possible blocker:
 | Item | Current state | Status |
 | --- | --- | --- |
 | `product_unit_id`, `component_unit_id` on `ticket.tickets` | added with the at-most-one check and indexes (`20261206091517_erp0291_ticket_catalog_items`) | implemented (ERP-0291) |
-| `item_serial_id` mapped and dropped | mapped in the migration where the unit kept the serial's id; the column stays until the ticket backend moves (BE-11-1, I5) | partial (ERP-0291) |
+| `item_serial_id` mapped and dropped | mapped in ERP-0291 where the unit kept the serial's id; dropped in ERP-0294 once the ticket backend resolved units itself (BE-11-1) | implemented (ERP-0291, ERP-0294) |

@@ -12,13 +12,19 @@ import {
 	STOCK_REPOSITORY_TOKEN,
 } from '../constants/di';
 import type { TComponentModelSelect, TComponentUnitSelect, TMaterialSelect } from '@drizzle/schemas/inventory.schema';
-import type { TInventoryCatalogItem } from '@app/product/contracts/product-counts.port';
+import type {
+	TComponentUnitRelease,
+	TInventoryCatalogItem,
+	TPortComponentUnit,
+} from '@app/product/contracts/product-counts.port';
+import type { TTx } from '@drizzle/types';
+import { COMPONENT_UNIT_TRANSITIONS, unitWriteViolation } from '@shared/units/unit-status';
 import type {
 	IComponentModelRepository,
 	IComponentUnitRepository,
 	IMaterialRepository,
 } from '../contracts/catalog.repository.interface';
-import { SerialNotFoundError } from '../errors/inventory.errors';
+import { InventoryRuleViolationError, SerialNotFoundError } from '../errors/inventory.errors';
 import type { IItemRepository } from '../contracts/item.repository.interface';
 import type { IItemSerialRepository } from '../contracts/item-serial.repository.interface';
 import type { IStockRepository } from '../contracts/stock.repository.interface';
@@ -98,7 +104,10 @@ export class ExportedInventoryService {
 			'findByIds' | 'findBySku' | 'searchIds' | 'categoryNames' | 'quantityTotals' | 'limitedToWarehouse'
 		>,
 		@inject(COMPONENT_UNIT_REPOSITORY_TOKEN)
-		private readonly componentUnits?: Pick<IComponentUnitRepository, 'findById' | 'countInStock'>,
+		private readonly componentUnits?: Pick<
+			IComponentUnitRepository,
+			'findById' | 'countInStock' | 'findByIds' | 'findBySerial' | 'searchIds' | 'transition'
+		>,
 	) {}
 
 	/**
@@ -294,12 +303,60 @@ export class ExportedInventoryService {
 	}
 
 	/**
-	 * A serial's product and customer warranty end (any scope), or `null` when
-	 * the serial is unknown (B-30: the service-ticket warranty check).
+	 * BE-11-1: the live component unit with exactly this serial number, or
+	 * `null` (ticket unit resolution and the B-30 warranty check).
 	 */
-	async serialWarranty(serialNumber: string): Promise<{ productId: string | null; warrantyExpiresOn: string | null } | null> {
-		const unit = await this.serials.findAnyBySerial(serialNumber);
-		return unit ? { productId: unit.productId, warrantyExpiresOn: unit.warrantyExpiresOn ?? null } : null;
+	async resolveComponentUnitBySerial(
+		serialNumber: string,
+	): Promise<{ id: string; componentModelId: string; warrantyExpiresOn: string | null } | null> {
+		const unit = await this.componentUnits?.findBySerial(serialNumber.trim());
+		return unit ? { id: unit.id, componentModelId: unit.componentModelId, warrantyExpiresOn: unit.warrantyExpiresOn ?? null } : null;
+	}
+
+	/** BE-10-1 (product inventory port): live component units by id. */
+	async componentUnitsByIds(ids: string[]): Promise<TPortComponentUnit[]> {
+		const rows = (await this.componentUnits?.findByIds([...new Set(ids)])) ?? [];
+		return rows.map((row) => ({
+			id: row.id,
+			componentModelId: row.componentModelId,
+			serialNumber: row.serialNumber,
+			status: row.status,
+			storageWarehouseId: row.storageWarehouseId,
+			warrantyExpiresOn: row.warrantyExpiresOn ?? null,
+		}));
+	}
+
+	/** BE-10-1 (product inventory port): units whose serial or model name matches. */
+	async searchComponentUnitIds(search: string): Promise<string[]> {
+		return (await this.componentUnits?.searchIds(search)) ?? [];
+	}
+
+	/**
+	 * BE-10-1: `in_stock` -> `installed`; the unit leaves its warehouse and bin.
+	 * The write is guarded on the current status, so two installs cannot both win.
+	 */
+	async installComponentUnit(unitId: string, tx?: TTx): Promise<boolean> {
+		if (!this.componentUnits) return false;
+		const row = await this.componentUnits.transition(
+			unitId,
+			['in_stock'],
+			{ status: 'installed', storageWarehouseId: null, binId: null },
+			tx,
+		);
+		return row !== null;
+	}
+
+	/**
+	 * BE-10-1: `installed` -> `in_stock` (needs a storage warehouse) or
+	 * `damaged` (warehouse kept when given). The storage rule of
+	 * {@link unitWriteViolation} is checked first.
+	 */
+	async releaseComponentUnit(unitId: string, release: TComponentUnitRelease, tx?: TTx): Promise<boolean> {
+		if (!this.componentUnits) return false;
+		const violation = unitWriteViolation(COMPONENT_UNIT_TRANSITIONS, 'installed', release.status, release);
+		if (violation) throw new InventoryRuleViolationError(`Unit storage: ${violation}`);
+		const row = await this.componentUnits.transition(unitId, ['installed'], release, tx);
+		return row !== null;
 	}
 
 	/**

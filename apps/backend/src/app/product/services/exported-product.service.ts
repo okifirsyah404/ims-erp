@@ -1,6 +1,12 @@
-import type { TProductModelSelect, TProductUnitSelect } from '@drizzle/schemas/product.schema';
+import type {
+	InstallRemovalReason,
+	TInstalledComponentSelect,
+	TProductModelSelect,
+	TProductUnitSelect,
+} from '@drizzle/schemas/product.schema';
 import { inject, injectable } from 'tsyringe';
 import {
+	INSTALLED_COMPONENT_REPOSITORY_TOKEN,
 	PRODUCT_CATEGORY_REPOSITORY_TOKEN,
 	PRODUCT_INVENTORY_PORT_TOKEN,
 	PRODUCT_REPOSITORY_TOKEN,
@@ -10,6 +16,7 @@ import type { TInventoryCatalogItem, TProductInventoryPort } from '../contracts/
 import type { IProductRepository } from '../contracts/product.repository.interface';
 import type { IProductCategoryRepository } from '../contracts/product-category.repository.interface';
 import type { IProductUnitRepository } from '../contracts/product-unit.repository.interface';
+import type { IInstalledComponentRepository } from '../contracts/installed-component.repository.interface';
 import {
 	ProductCategorySlugTakenError,
 	ProductNotFoundError,
@@ -47,8 +54,65 @@ export class ExportedProductService {
 		@inject(PRODUCT_INVENTORY_PORT_TOKEN)
 		private readonly inventory: TProductInventoryPort,
 		@inject(PRODUCT_UNIT_REPOSITORY_TOKEN)
-		private readonly units?: Pick<IProductUnitRepository, 'findById'>,
+		private readonly units?: Pick<IProductUnitRepository, 'findById' | 'findByIds' | 'findBySerial'>,
+		/** BE-10-1: installs, read for the component unit detail; optional for older tests. */
+		@inject(INSTALLED_COMPONENT_REPOSITORY_TOKEN)
+		private readonly installs?: Pick<IInstalledComponentRepository, 'currentOfComponentUnits' | 'listOfComponentUnit'>,
 	) {}
+
+	/**
+	 * BE-11-1: the live product unit with exactly this serial number, or `null`
+	 * (ticket unit resolution and the B-30 warranty check).
+	 */
+	async resolveProductUnitBySerial(
+		serialNumber: string,
+	): Promise<{ id: string; productModelId: string; warrantyExpiresOn: string | null } | null> {
+		const unit = await this.units?.findBySerial(serialNumber.trim());
+		return unit ? { id: unit.id, productModelId: unit.productModelId, warrantyExpiresOn: unit.warrantyExpiresOn ?? null } : null;
+	}
+
+	/** BE-10-1: every install of a component unit, newest first (component unit detail history). */
+	async listInstallsOfComponentUnit(componentUnitId: string): Promise<TComponentUnitInstall[]> {
+		if (!this.installs) return [];
+		return this.describeInstalls(await this.installs.listOfComponentUnit(componentUnitId));
+	}
+
+	/** BE-10-1: the current install per component unit (`installedIn` of the component unit list and detail). */
+	async currentInstallsOfComponentUnits(componentUnitIds: string[]): Promise<Map<string, TComponentUnitInstall>> {
+		if (!this.installs || componentUnitIds.length === 0) return new Map();
+		const rows = await this.describeInstalls(await this.installs.currentOfComponentUnits(componentUnitIds));
+		return new Map(rows.map((row) => [row.componentUnitId, row]));
+	}
+
+	private async describeInstalls(rows: TInstalledComponentSelect[]): Promise<TComponentUnitInstall[]> {
+		if (rows.length === 0) return [];
+		const units = new Map(
+			((await this.units?.findByIds([...new Set(rows.map((row) => row.productUnitId))])) ?? []).map((unit) => [unit.id, unit]),
+		);
+		const models = new Map(
+			(await this.products.findByIds([...new Set([...units.values()].map((unit) => unit.productModelId))])).map((model) => [
+				model.id,
+				model,
+			]),
+		);
+		return rows.map((row) => {
+			const unit = units.get(row.productUnitId);
+			const model = unit ? models.get(unit.productModelId) : undefined;
+			return {
+				installId: row.id,
+				componentUnitId: row.componentUnitId ?? '',
+				productUnitId: row.productUnitId,
+				productUnitSerialNumber: unit?.serialNumber ?? null,
+				productModelId: unit?.productModelId ?? null,
+				productModelName: model?.name ?? null,
+				installedAt: row.installedAt,
+				installedByUserId: row.installedByUserId,
+				removedAt: row.removedAt,
+				removedByUserId: row.removedByUserId,
+				removalReason: (row.removalReason as InstallRemovalReason | null) ?? null,
+			};
+		});
+	}
 
 	/**
 	 * The alive catalog item (product, component or material).
@@ -192,6 +256,21 @@ export class ExportedProductService {
 	}
 
 }
+
+/** One install of a component unit as other modules read it (BE-10-1). */
+export type TComponentUnitInstall = {
+	installId: string;
+	componentUnitId: string;
+	productUnitId: string;
+	productUnitSerialNumber: string | null;
+	productModelId: string | null;
+	productModelName: string | null;
+	installedAt: Date;
+	installedByUserId: string | null;
+	removedAt: Date | null;
+	removedByUserId: string | null;
+	removalReason: InstallRemovalReason | null;
+};
 
 function fromModel(row: TProductModelSelect): TProductSnapshot {
 	return {

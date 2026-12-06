@@ -58,9 +58,9 @@ owns go in `BE-1 General`.
 | BE-9-2 | [Material storage warehouse](#be-9-2-material-storage-warehouse) | [DB-8-2](database-adjustment.md#db-8-2-material-storage-warehouse), BE-9-1 | [web-admin WA-8-4](web-admin-adjustment.md#wa-8-4-materials), [WA-8-6](web-admin-adjustment.md#wa-8-6-material-edit) | implemented (ERP-0293: `storageWarehouseId` on material create/update, `StockService.assertMaterialStorableIn` in every inbound `postMovement` + adjustment draft + opening import + opening quantity, `storableIn` filter, warehouse archive guard; web material warehouse picker is WA-8-4) |
 | BE-9-3 | [Component and material categories](#be-9-3-component-and-material-categories) | [DB-8-3](database-adjustment.md#db-8-3-component-and-material-category-tables), BE-9-1 | [web-admin Side Nav](web-admin-adjustment.md#side-nav), [WA-8-12](web-admin-adjustment.md#wa-8-12-component-categories), [WA-8-13](web-admin-adjustment.md#wa-8-13-material-categories), [WA-8-1](web-admin-adjustment.md#wa-8-1-components), [WA-8-4](web-admin-adjustment.md#wa-8-4-materials) | implemented (ERP-0293: `/inventory/component-categories`, `/inventory/material-categories` CRUD, catalog writes validate their own table; web item form picks the category of its kind, category pages WA-8-12/8-13 not built) |
 | **BE-10** | **[Product](#be-10-product)** | | | |
-| BE-10-1 | [Install and remove component units](#be-10-1-install-and-remove-component-units) | [DB-9-1](database-adjustment.md#db-9-1-installed-component-history), BE-9-1 | [web-admin WA-5-2](web-admin-adjustment.md#wa-5-2-product-detail), [WA-5-4](web-admin-adjustment.md#wa-5-4-product-unit-detail), [WA-8-2](web-admin-adjustment.md#wa-8-2-component-detail), [WA-8-14](web-admin-adjustment.md#wa-8-14-component-unit-detail) | not started |
+| BE-10-1 | [Install and remove component units](#be-10-1-install-and-remove-component-units) | [DB-9-1](database-adjustment.md#db-9-1-installed-component-history), BE-9-1 | [web-admin WA-5-2](web-admin-adjustment.md#wa-5-2-product-detail), [WA-5-4](web-admin-adjustment.md#wa-5-4-product-unit-detail), [WA-8-2](web-admin-adjustment.md#wa-8-2-component-detail), [WA-8-14](web-admin-adjustment.md#wa-8-14-component-unit-detail) | implemented (ERP-0294; UI in I11) |
 | **BE-11** | **[Ticket](#be-11-ticket)** | | | |
-| BE-11-1 | [Service history per unit](#be-11-1-service-history-per-unit) | [DB-10-1](database-adjustment.md#db-10-1-ticket-unit-references), BE-9-1 | [web-admin WA-5-4](web-admin-adjustment.md#wa-5-4-product-unit-detail), [WA-8-14](web-admin-adjustment.md#wa-8-14-component-unit-detail) | not started |
+| BE-11-1 | [Service history per unit](#be-11-1-service-history-per-unit) | [DB-10-1](database-adjustment.md#db-10-1-ticket-unit-references), BE-9-1 | [web-admin WA-5-4](web-admin-adjustment.md#wa-5-4-product-unit-detail), [WA-8-14](web-admin-adjustment.md#wa-8-14-component-unit-detail) | implemented (ERP-0294; UI in I11) |
 
 Every section carries the same three parts: **What should you do**, **What
 shouln't you do**, and **What is possible blocker**, and ends with a **status
@@ -1800,9 +1800,9 @@ What is possible blocker:
 
 | Item | Current state | Status |
 | --- | --- | --- |
-| Install and remove routes with history | not present | not started |
-| `installed` status and transitions | not present | not started |
-| Compatibility warning with acknowledgement | not present | not started |
+| Install and remove routes with history | `GET/POST /products/:id/units/:unitId/installed-components`, `POST …/:installId/remove`; component unit list/detail return `installedIn` and `installHistory`; audit `product.componentInstalled` / `product.componentRemoved` | implemented (ERP-0294) |
+| `installed` status and transitions | written through the inventory port (`installComponentUnit`, `releaseComponentUnit`) in the install transaction; `COMPONENT_UNIT_TRANSITIONS` guard | implemented (ERP-0294) |
+| Compatibility warning with acknowledgement | 409 `product.componentNotInComposition` without `acknowledgeIncompatible`; `out_of_composition` stored | implemented (ERP-0294) |
 
 ## BE-11 Ticket
 
@@ -1870,6 +1870,6 @@ What is possible blocker:
 
 | Item | Current state | Status |
 | --- | --- | --- |
-| `productUnitId` / `componentUnitId` resolved and stored on tickets | `itemSerialId` to `inventory.item_serials` | not started |
-| `GET /tickets?productUnitId=` / `?componentUnitId=` | no unit filter | not started |
-| Warranty check through the unit contracts | reads `inventory.item_serials` through the inventory contract | not started |
+| `productUnitId` / `componentUnitId` resolved and stored on tickets | resolved on create (staff and portal; product unit wins); `itemSerialId` and the column dropped (`20261206222021_erp0294_drop_ticket_item_serial`); tickets have no serial edit, so there is no update path | implemented (ERP-0294) |
+| `GET /tickets?productUnitId=` / `?componentUnitId=` | both filters; 422 `aftersales.ticketUnitFilter` when both | implemented (ERP-0294) |
+| Warranty check through the unit contracts | `resolveProductUnitBySerial`, else `resolveComponentUnitBySerial`; `serialWarranty` removed | implemented (ERP-0294) |

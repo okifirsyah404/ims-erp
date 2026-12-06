@@ -695,6 +695,9 @@ Decision: ADR-0019 (`accepted` 2026-11-14).
 - ERP-0293 Material storage warehouse and catalog categories (2026-12-07): a
   material limited to one warehouse can only be received there; component and
   material categories have their own routes and the web forms pick them.
+- ERP-0294 Component install and service history per unit (2026-12-07):
+  component units are installed into or removed from product units with a
+  kept history; tickets link to the unit and can be listed per unit. UI in I11.
 - ERP-0165 Purchase order document templates (2026-11-26): uploaded letterhead (kop surat) library on `/settings/documents` (`company.letterheads`, header + optional footer image, one default, soft delete keeps old prints), purchase term templates on `/procurement/term-templates` (`procurement.purchase_term_templates`, one default prefilled on new POs), `purchase_orders.letterhead_id`, and `{{placeholders}}` (`@ims-erp/common` `po-placeholders`) validated on save and resolved on the browser print. Verified with unit tests, a live API walk-through on a throwaway database and a browser check (letterhead images swapped for local SVGs, no S3 upload).
 - ERP-0168 Goods receipt of a non-stock product (2026-11-26): a licence or service line is received against the PO but posts no movement, no balance and no inventory journal line; its purchase return moves no stock either. Verified live (licence line: no stock row, GR/IR covers only the stock lines).
 - ERP-0166 Stock balance scope indexes `NULLS NOT DISTINCT` (2026-11-26): every bin-less movement used to insert two duplicate `inventory.stocks` rows and apply the delta to all of them; a hand-written append-only migration rebuilds both indexes. Verified live: one balance row per product after two receipts (door 2, cable 100).

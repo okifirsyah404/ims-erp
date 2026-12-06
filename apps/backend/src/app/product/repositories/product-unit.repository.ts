@@ -55,6 +55,23 @@ export class ProductUnitRepository implements IProductUnitRepository {
 		return row ?? null;
 	}
 
+	async findByIds(unitIds: string[]): Promise<TProductUnitSelect[]> {
+		if (unitIds.length === 0) return [];
+		return this.database
+			.select()
+			.from(productUnits)
+			.where(and(inArray(productUnits.id, unitIds), isNull(productUnits.deletedAt)));
+	}
+
+	async findBySerial(serialNumber: string): Promise<TProductUnitSelect | null> {
+		const [row] = await this.database
+			.select()
+			.from(productUnits)
+			.where(and(eq(productUnits.serialNumber, serialNumber), isNull(productUnits.deletedAt)))
+			.limit(1);
+		return row ?? null;
+	}
+
 	async serialExists(serialNumber: string): Promise<boolean> {
 		const [row] = await this.database
 			.select({ id: productUnits.id })

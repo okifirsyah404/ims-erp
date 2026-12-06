@@ -1,3 +1,7 @@
+import { EXPORTED_PRODUCT_SERVICE_TOKEN } from '@app/product/constants/di';
+import type { ExportedProductService, TComponentUnitInstall } from '@app/product/services/exported-product.service';
+import { EXPORTED_USER_SERVICE_TOKEN } from '@app/user/constants/di';
+import type { ExportedUserService } from '@app/user/services/exported-user.service';
 import { EXPORTED_WAREHOUSE_SERVICE_TOKEN } from '@app/warehouse/constants/di';
 import type { ExportedWarehouseService } from '@app/warehouse/services/exported-warehouse.service';
 import {
@@ -17,15 +21,35 @@ import type { IComponentModelRepository, IComponentUnitRepository } from '../con
 import { ComponentModelNotFoundError } from '../errors/catalog.errors';
 import { InventoryRuleViolationError, SerialNotFoundError, SerialNumberTakenError } from '../errors/inventory.errors';
 
-/** A component unit as the list returns it (BE-9-1 unit list fields). */
+/** The product unit a component unit sits in now (BE-10-1). */
+export type TComponentUnitInstalledIn = {
+	installId: string;
+	productUnitId: string;
+	serialNumber: string | null;
+	productModelId: string | null;
+	productModelName: string | null;
+	installedAt: Date;
+};
+
+/** One install of a component unit (BE-10-1 history). */
+export type TComponentUnitInstallHistory = TComponentUnitInstalledIn & {
+	installedBy: string | null;
+	removedAt: Date | null;
+	removedBy: string | null;
+	removalReason: TComponentUnitInstall['removalReason'];
+};
+
+/** A component unit as the list returns it (BE-9-1 unit list fields, BE-10-1 `installedIn`). */
 export type TComponentUnitView = Omit<TComponentUnitSelect, 'deletedAt' | 'companyId'> & {
 	storageWarehouseName: string | null;
 	binName: string | null;
+	installedIn: TComponentUnitInstalledIn | null;
 };
 
-/** A component unit with its model (unit detail). */
+/** A component unit with its model and install history (unit detail). */
 export type TComponentUnitDetail = TComponentUnitView & {
 	model: { id: string; code: string; sku: string; name: string };
+	installHistory: TComponentUnitInstallHistory[];
 };
 
 /** The storage of a new component unit. */
@@ -54,6 +78,11 @@ export class ComponentUnitService {
 			'warehouseIsActive' | 'storageInWarehouse' | 'getNameMap' | 'getStorageNameMap'
 		>,
 		private readonly audit: AuditWriter,
+		/** BE-10-1: installs live in the product module; optional for unit tests built by hand. */
+		@inject(EXPORTED_PRODUCT_SERVICE_TOKEN)
+		private readonly products?: Pick<ExportedProductService, 'currentInstallsOfComponentUnits' | 'listInstallsOfComponentUnit'>,
+		@inject(EXPORTED_USER_SERVICE_TOKEN)
+		private readonly users?: Pick<ExportedUserService, 'summaries'>,
 	) {}
 
 	private async model(componentModelId: string): Promise<TComponentModelSelect> {
@@ -80,7 +109,28 @@ export class ComponentUnitService {
 	async get(componentModelId: string, unitId: string, canSeeCost: boolean): Promise<TComponentUnitDetail> {
 		const model = await this.model(componentModelId);
 		const [view] = await this.present([await this.unitOf(componentModelId, unitId)], canSeeCost);
-		return { ...view, model: { id: model.id, code: model.code, sku: model.sku, name: model.name } };
+		return {
+			...view,
+			model: { id: model.id, code: model.code, sku: model.sku, name: model.name },
+			installHistory: await this.installHistory(unitId),
+		};
+	}
+
+	/** Every install of the unit with user names, newest first (BE-10-1). */
+	private async installHistory(unitId: string): Promise<TComponentUnitInstallHistory[]> {
+		const installs = (await this.products?.listInstallsOfComponentUnit(unitId)) ?? [];
+		if (installs.length === 0) return [];
+		const userIds = [
+			...new Set(installs.flatMap((row) => [row.installedByUserId, row.removedByUserId].filter((id): id is string => !!id))),
+		];
+		const names = userIds.length > 0 && this.users ? await this.users.summaries(userIds) : new Map<string, { name: string }>();
+		return installs.map((row) => ({
+			...installedIn(row),
+			installedBy: row.installedByUserId ? (names.get(row.installedByUserId)?.name ?? null) : null,
+			removedAt: row.removedAt,
+			removedBy: row.removedByUserId ? (names.get(row.removedByUserId)?.name ?? null) : null,
+			removalReason: row.removalReason,
+		}));
 	}
 
 	/**
@@ -190,15 +240,31 @@ export class ComponentUnitService {
 	private async present(rows: TComponentUnitSelect[], canSeeCost: boolean): Promise<TComponentUnitView[]> {
 		const warehouseIds = [...new Set(rows.map((row) => row.storageWarehouseId).filter((id): id is string => !!id))];
 		const binIds = [...new Set(rows.map((row) => row.binId).filter((id): id is string => !!id))];
-		const [warehouseNames, binNames] = await Promise.all([
+		const installedIds = rows.filter((row) => row.status === 'installed').map((row) => row.id);
+		const [warehouseNames, binNames, installs] = await Promise.all([
 			warehouseIds.length ? this.warehouses.getNameMap(warehouseIds) : new Map<string, string>(),
 			binIds.length ? this.warehouses.getStorageNameMap(binIds) : new Map<string, string>(),
+			installedIds.length && this.products
+				? this.products.currentInstallsOfComponentUnits(installedIds)
+				: new Map<string, TComponentUnitInstall>(),
 		]);
 		return rows.map(({ deletedAt: _deleted, companyId: _company, ...row }) => ({
 			...row,
 			unitCost: canSeeCost ? row.unitCost : null,
 			storageWarehouseName: row.storageWarehouseId ? (warehouseNames.get(row.storageWarehouseId) ?? null) : null,
 			binName: row.binId ? (binNames.get(row.binId) ?? null) : null,
+			installedIn: installs.has(row.id) ? installedIn(installs.get(row.id) as TComponentUnitInstall) : null,
 		}));
 	}
+}
+
+function installedIn(row: TComponentUnitInstall): TComponentUnitInstalledIn {
+	return {
+		installId: row.installId,
+		productUnitId: row.productUnitId,
+		serialNumber: row.productUnitSerialNumber,
+		productModelId: row.productModelId,
+		productModelName: row.productModelName,
+		installedAt: row.installedAt,
+	};
 }

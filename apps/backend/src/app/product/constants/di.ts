@@ -22,6 +22,8 @@ import type { ExportedProductService } from '../services/exported-product.servic
 import type { TProductInventoryPort } from '../contracts/product-counts.port';
 import type { IProductUnitRepository } from '../contracts/product-unit.repository.interface';
 import type { ProductUnitService } from '../services/product-unit.service';
+import type { IInstalledComponentRepository } from '../contracts/installed-component.repository.interface';
+import type { InstalledComponentService } from '../services/installed-component.service';
 
 export const PRODUCT_REPOSITORY_TOKEN: InjectionToken<IProductRepository> =
 	Symbol('PRODUCT_REPOSITORY');
@@ -70,6 +72,11 @@ export const PRODUCT_UNIT_REPOSITORY_TOKEN: InjectionToken<IProductUnitRepositor
 	Symbol('PRODUCT_UNIT_REPOSITORY');
 /** Token resolving to the {@link ProductUnitService}. */
 export const PRODUCT_UNIT_SERVICE_TOKEN: InjectionToken<ProductUnitService> = Symbol('PRODUCT_UNIT_SERVICE');
+/** BE-10-1: `product.installed_components`. */
+export const INSTALLED_COMPONENT_REPOSITORY_TOKEN: InjectionToken<IInstalledComponentRepository> =
+	Symbol('INSTALLED_COMPONENT_REPOSITORY');
+export const INSTALLED_COMPONENT_SERVICE_TOKEN: InjectionToken<InstalledComponentService> =
+	Symbol('INSTALLED_COMPONENT_SERVICE');
 /**
  * The product-kind lookup as a bare factory target, registered by the inventory
  * module's facade port (`src/app/inventory/services/product-kinds.port.ts`).

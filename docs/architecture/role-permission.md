@@ -524,7 +524,7 @@ App roles live on `user.role` and grant **no** organization permission; they onl
 
 ## Endpoints
 
-978 routes across 23 modules, read from `apps/backend/src/app/*/controllers` and the shared code-numbering controller. 0 route(s) could not be resolved statically.
+981 routes across 23 modules, read from `apps/backend/src/app/*/controllers` and the shared code-numbering controller. 0 route(s) could not be resolved statically.
 
 Columns: **Guard** is the check the route opts into; **Requirement** is every `resource:action` it needs (ALL must pass);
 **Who** lists the organization roles whose grants satisfy it (`owner` holds every ERP statement except `warehouse:*`, which is app-admin-only).
@@ -1306,6 +1306,9 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | POST | `/products/:id/units` | org member + permission | `product:update` | `owner`, `purchasing` |
 | GET | `/products/:id/units/:unitId` | org member + permission | `product:read` | `owner`, `sales`, `purchasing`, `warehouse`, `finance`, `marketing` |
 | PATCH | `/products/:id/units/:unitId` | org member + permission | `product:update` | `owner`, `purchasing` |
+| GET | `/products/:id/units/:unitId/installed-components` | org member + permission | `product:read` | `owner`, `sales`, `purchasing`, `warehouse`, `finance`, `marketing` |
+| POST | `/products/:id/units/:unitId/installed-components` | org member + permission | `product:update` | `owner`, `purchasing` |
+| POST | `/products/:id/units/:unitId/installed-components/:installId/remove` | org member + permission | `product:update` | `owner`, `purchasing` |
 | GET | `/products/code-numberings` | app admin, or org member + permission | `code_number:read` | app admin; `owner` |
 | PUT | `/products/code-numberings/:codeType` | app admin, or org member + permission | `code_number:update` | app admin; `owner` |
 | POST | `/products/code-numberings/:codeType/preview` | app admin, or org member + permission | `code_number:read` | app admin; `owner` |
