@@ -12,6 +12,30 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-06 - ERP-0282: supplier addresses through `AddressService` (Phase 0 G8)
+
+Eighth phase. `supplier.addresses` and `supplier.company_addresses` are no
+longer read or written by the supplier module; both tables stay until the drop
+slice.
+
+- `SupplierService` injects the shared `AddressService` (person addresses use
+  owner `supplier_person`, company addresses `supplier_company`); create,
+  update and remove check the owner first, then call the service. The separate
+  `ExportedLocationService.assertVillage` call is gone (the address service
+  validates the village).
+- `ExportedSupplierService.getPurchaseSnapshot` reads the company's default
+  address through the address service instead of the legacy repository; two
+  unused constructor dependencies were dropped.
+- New `utils/address-mapper.ts`: supplier `kind` ↔ canonical tags
+  (`office` → `office`, `factory` → `warehouse`, `warehouse`, `billing`,
+  `other` → none) plus `default` for `isPrimary`, and the reverse mapping.
+- Removed the two address repositories, their interfaces and tokens, the
+  container registrations, and the now-unused location dependency.
+- Tests: supplier suite uses an `AddressService` double; full backend
+  `bun test` 2321 pass / 0 fail; backend tsc clean.
+- Temporary: the supplier address response keeps `kind`/`isPrimary`; G10
+  switches the DTO. Tables remain.
+
 ## 2026-12-06 - ERP-0281: customer addresses through `AddressService` (Phase 0 G7)
 
 Seventh phase. `customer.addresses` and `customer.company_addresses` are no

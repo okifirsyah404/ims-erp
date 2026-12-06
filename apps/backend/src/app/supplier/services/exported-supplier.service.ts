@@ -5,17 +5,13 @@ import type {
 import { inject, injectable } from 'tsyringe';
 
 import {
-	SUPPLIER_ADDRESS_REPOSITORY_TOKEN,
-	SUPPLIER_COMPANY_ADDRESS_REPOSITORY_TOKEN,
 	SUPPLIER_COMPANY_REPOSITORY_TOKEN,
 	SUPPLIER_PERSON_REPOSITORY_TOKEN,
 } from '../constants/di';
-import type {
-	ISupplierAddressRepository,
-	ISupplierCompanyAddressRepository,
-	ISupplierCompanyRepository,
-} from '../contracts/supplier.repository.interface';
+import type { ISupplierCompanyRepository } from '../contracts/supplier.repository.interface';
 import type { ISupplierRepository } from '../contracts/supplier.repository.interface';
+import { ADDRESS_SERVICE_TOKEN } from '@app/location/constants/di';
+import type { AddressService } from '@app/location/services/address.service';
 import { SupplierCompanyNotFoundError } from '../errors/supplier.errors';
 
 /** Data a purchase order prints: the company block plus its primary PIC. */
@@ -48,12 +44,8 @@ export class ExportedSupplierService {
 		private readonly companies: ISupplierCompanyRepository,
 		@inject(SUPPLIER_PERSON_REPOSITORY_TOKEN)
 		private readonly people: ISupplierRepository,
-		@inject(SUPPLIER_COMPANY_ADDRESS_REPOSITORY_TOKEN)
-		private readonly companyAddresses: ISupplierCompanyAddressRepository,
-		@inject(SUPPLIER_PERSON_REPOSITORY_TOKEN)
-		private readonly personRepository: ISupplierRepository,
-		@inject(SUPPLIER_ADDRESS_REPOSITORY_TOKEN)
-		private readonly addresses: ISupplierAddressRepository,
+		@inject(ADDRESS_SERVICE_TOKEN)
+		private readonly addresses: Pick<AddressService, 'listByOwner'>,
 	) {}
 
 	/** The live company, or an error. */
@@ -110,11 +102,11 @@ export class ExportedSupplierService {
 	async getPurchaseSnapshot(companyId: string): Promise<TPurchaseSnapshot> {
 		const company = await this.assertActiveCompany(companyId);
 		const [addresses, people] = await Promise.all([
-			this.companyAddresses.listByCompany(companyId),
+			this.addresses.listByOwner('supplier_company', companyId),
 			this.people.paginate({ page: 1, limit: 100, companyId }),
 		]);
 		const address =
-			addresses.find((row) => row.isPrimary) ?? addresses[0] ?? null;
+			addresses.find((row) => row.isDefault) ?? addresses[0] ?? null;
 		const pic = people.data.find((row) => row.isPrimary) ?? null;
 		return {
 			code: company.code,

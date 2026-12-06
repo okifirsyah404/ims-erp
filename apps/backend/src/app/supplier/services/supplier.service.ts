@@ -6,14 +6,12 @@ import { inTransaction, type ITransactionRunner, TRANSACTION_RUNNER_TOKEN } from
 import { AppError } from '@http/errors';
 
 import {
-	SUPPLIER_ADDRESS_REPOSITORY_TOKEN,
-	SUPPLIER_COMPANY_ADDRESS_REPOSITORY_TOKEN,
 	SUPPLIER_COMPANY_REPOSITORY_TOKEN,
 	SUPPLIER_NUMBERING_SERVICE_TOKEN,
 	SUPPLIER_PERSON_REPOSITORY_TOKEN,
 } from '../constants/di';
-import { EXPORTED_LOCATION_SERVICE_TOKEN } from '@app/location/constants/di';
-import type { ExportedLocationService } from '@app/location/services/exported-location.service';
+import { ADDRESS_SERVICE_TOKEN } from '@app/location/constants/di';
+import type { AddressService } from '@app/location/services/address.service';
 import type { SupplierNumberingService } from './supplier-numbering.service';
 import type {
 	TSupplierAddressInput,
@@ -27,13 +25,16 @@ import type {
 	TUpdateSupplierCompanyAddressInput,
 } from '../contracts/supplier.contract';
 import type {
-	ISupplierAddressRepository,
-	ISupplierCompanyAddressRepository,
 	ISupplierCompanyRepository,
 	ISupplierRepository,
 	TSupplierCompanyPaginationRequest,
 	TSupplierPaginationRequest,
 } from '../contracts/supplier.repository.interface';
+import {
+	supplierAddressTags,
+	toSupplierCompanyAddress,
+	toSupplierPersonAddress,
+} from '../utils/address-mapper';
 import {
 	SupplierAddressNotFoundError,
 	SupplierCompanyCodeTakenError,
@@ -65,12 +66,8 @@ export class SupplierService {
 		private readonly people: ISupplierRepository,
 		@inject(SUPPLIER_NUMBERING_SERVICE_TOKEN)
 		private readonly numbering: Pick<SupplierNumberingService, 'next'>,
-		@inject(SUPPLIER_COMPANY_ADDRESS_REPOSITORY_TOKEN)
-		private readonly companyAddresses: ISupplierCompanyAddressRepository,
-		@inject(SUPPLIER_ADDRESS_REPOSITORY_TOKEN)
-		private readonly addresses: ISupplierAddressRepository,
-		@inject(EXPORTED_LOCATION_SERVICE_TOKEN)
-		private readonly location: Pick<ExportedLocationService, 'assertVillage'>,
+		@inject(ADDRESS_SERVICE_TOKEN)
+		private readonly addresses: AddressService,
 		/** P7-5: document number + write in one transaction; optional for unit tests built by hand. */
 		@inject(TRANSACTION_RUNNER_TOKEN)
 		private readonly transactions?: ITransactionRunner,
@@ -86,10 +83,13 @@ export class SupplierService {
 		if (!company) throw new SupplierCompanyNotFoundError();
 
 		const people = await this.people.paginate({ page: 1, limit: 100, companyId: id });
+		const addresses = (await this.addresses.listByOwner('supplier_company', id)).map((view) =>
+			toSupplierCompanyAddress(view, id),
+		);
 		return {
 			...company,
 			people: people.data,
-			addresses: await this.companyAddresses.listByCompany(id),
+			addresses,
 		};
 	}
 
@@ -251,8 +251,18 @@ export class SupplierService {
 		data: TSupplierCompanyAddressInput,
 	) {
 		await this.assertCompany(companyId);
-		if (data.villageId) await this.location.assertVillage(data.villageId);
-		return this.companyAddresses.create(companyId, data);
+		const view = await this.addresses.create({
+			ownerType: 'supplier_company',
+			ownerId: companyId,
+			tags: supplierAddressTags(data.kind, data.isPrimary, 'company'),
+			label: data.label ?? null,
+			contactName: data.contactName ?? null,
+			contactPhone: data.contactPhone ?? null,
+			addressLine: data.addressLine,
+			villageId: data.villageId ?? null,
+			postalCode: data.postalCode ?? null,
+		});
+		return toSupplierCompanyAddress(view, companyId);
 	}
 
 	async updateCompanyAddress(
@@ -260,23 +270,47 @@ export class SupplierService {
 		addressId: string,
 		patch: TUpdateSupplierCompanyAddressInput,
 	) {
-		if (patch.villageId) await this.location.assertVillage(patch.villageId);
-		const row = await this.companyAddresses.update(companyId, addressId, patch);
-		if (!row) throw new SupplierAddressNotFoundError();
-		return row;
+		const existing = await this.requireCompanyAddress(companyId, addressId);
+		const view = await this.addresses.update(addressId, {
+			...(patch.kind === undefined && patch.isPrimary === undefined
+				? {}
+				: {
+						tags: supplierAddressTags(
+							patch.kind ??
+								existing.tags.find((tag) => tag !== 'default') ??
+								'office',
+							patch.isPrimary ?? existing.isDefault,
+							'company',
+						),
+					}),
+			label: patch.label,
+			contactName: patch.contactName,
+			contactPhone: patch.contactPhone,
+			addressLine: patch.addressLine,
+			villageId: patch.villageId,
+			postalCode: patch.postalCode,
+		});
+		return toSupplierCompanyAddress(view, companyId);
 	}
 
 	async removeCompanyAddress(companyId: string, addressId: string): Promise<void> {
-		if (!(await this.companyAddresses.softDelete(companyId, addressId))) {
-			throw new SupplierAddressNotFoundError();
-		}
+		await this.requireCompanyAddress(companyId, addressId);
+		await this.addresses.softDelete(addressId);
 	}
 
-	/** Adds a person address; the village is validated like the company one. */
+	/** Adds a person address; the village is validated by the address service. */
 	async addPersonAddress(supplierId: string, data: TSupplierAddressInput) {
 		await this.assertPerson(supplierId);
-		if (data.villageId) await this.location.assertVillage(data.villageId);
-		return this.addresses.create(supplierId, data);
+		const view = await this.addresses.create({
+			ownerType: 'supplier_person',
+			ownerId: supplierId,
+			tags: supplierAddressTags(data.kind, data.isPrimary, 'person'),
+			label: data.label ?? null,
+			addressLine: data.addressLine,
+			villageId: data.villageId ?? null,
+			postalCode: data.postalCode ?? null,
+		});
+		return toSupplierPersonAddress(view, supplierId);
 	}
 
 	async updatePersonAddress(
@@ -284,16 +318,46 @@ export class SupplierService {
 		addressId: string,
 		patch: TUpdateSupplierAddressInput,
 	) {
-		if (patch.villageId) await this.location.assertVillage(patch.villageId);
-		const row = await this.addresses.update(supplierId, addressId, patch);
-		if (!row) throw new SupplierAddressNotFoundError();
-		return row;
+		const existing = await this.requirePersonAddress(supplierId, addressId);
+		const view = await this.addresses.update(addressId, {
+			...(patch.kind === undefined && patch.isPrimary === undefined
+				? {}
+				: {
+						tags: supplierAddressTags(
+							patch.kind ??
+								existing.tags.find((tag) => tag !== 'default') ??
+								'office',
+							patch.isPrimary ?? existing.isDefault,
+							'person',
+						),
+					}),
+			label: patch.label,
+			addressLine: patch.addressLine,
+			villageId: patch.villageId,
+			postalCode: patch.postalCode,
+		});
+		return toSupplierPersonAddress(view, supplierId);
 	}
 
 	async removePersonAddress(supplierId: string, addressId: string): Promise<void> {
-		if (!(await this.addresses.softDelete(supplierId, addressId))) {
-			throw new SupplierAddressNotFoundError();
-		}
+		await this.requirePersonAddress(supplierId, addressId);
+		await this.addresses.softDelete(addressId);
+	}
+
+	private async requireCompanyAddress(companyId: string, addressId: string) {
+		const existing = (await this.addresses.listByOwner('supplier_company', companyId)).find(
+			(row) => row.id === addressId,
+		);
+		if (!existing) throw new SupplierAddressNotFoundError();
+		return existing;
+	}
+
+	private async requirePersonAddress(supplierId: string, addressId: string) {
+		const existing = (await this.addresses.listByOwner('supplier_person', supplierId)).find(
+			(row) => row.id === addressId,
+		);
+		if (!existing) throw new SupplierAddressNotFoundError();
+		return existing;
 	}
 
 	private async assertCompany(companyId: string): Promise<void> {
