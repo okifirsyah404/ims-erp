@@ -81,6 +81,7 @@ import { Route as AuthedHrAttendanceIndexRouteImport } from './routes/_authed/hr
 import { Route as AuthedHrEmployeesIndexRouteImport } from './routes/_authed/hr/employees/index'
 import { Route as AuthedHrEmployeesEmployeeIdRouteImport } from './routes/_authed/hr/employees/$employeeId'
 import { Route as AuthedHrFreelancePayIndexRouteImport } from './routes/_authed/hr/freelance-pay/index'
+import { Route as AuthedHrFreelancePayEmployeeIdRouteImport } from './routes/_authed/hr/freelance-pay/$employeeId'
 import { Route as AuthedHrLeaveIndexRouteImport } from './routes/_authed/hr/leave/index'
 import { Route as AuthedHrOvertimeIndexRouteImport } from './routes/_authed/hr/overtime/index'
 import { Route as AuthedHrPayrollIndexRouteImport } from './routes/_authed/hr/payroll/index'
@@ -580,6 +581,12 @@ const AuthedHrFreelancePayIndexRoute =
   AuthedHrFreelancePayIndexRouteImport.update({
     id: '/hr/freelance-pay/',
     path: '/hr/freelance-pay/',
+    getParentRoute: () => AuthedRoute,
+  } as any)
+const AuthedHrFreelancePayEmployeeIdRoute =
+  AuthedHrFreelancePayEmployeeIdRouteImport.update({
+    id: '/hr/freelance-pay/$employeeId',
+    path: '/hr/freelance-pay/$employeeId',
     getParentRoute: () => AuthedRoute,
   } as any)
 const AuthedHrLeaveIndexRoute = AuthedHrLeaveIndexRouteImport.update({
@@ -1245,6 +1252,7 @@ export interface FileRoutesByFullPath {
   '/documents/signatures/documents': typeof AuthedDocumentsSignaturesDocumentsRoute
   '/documents/signatures/request': typeof AuthedDocumentsSignaturesRequestRoute
   '/hr/employees/$employeeId': typeof AuthedHrEmployeesEmployeeIdRoute
+  '/hr/freelance-pay/$employeeId': typeof AuthedHrFreelancePayEmployeeIdRoute
   '/integrations/whatsapp-ai/$conversationId': typeof AuthedIntegrationsWhatsappAiConversationIdRoute
   '/integrations/whatsapp-ai/faq': typeof AuthedIntegrationsWhatsappAiFaqRoute
   '/inventory/stock/adjust': typeof AuthedInventoryStockAdjustRoute
@@ -1423,6 +1431,7 @@ export interface FileRoutesByTo {
   '/documents/signatures/documents': typeof AuthedDocumentsSignaturesDocumentsRoute
   '/documents/signatures/request': typeof AuthedDocumentsSignaturesRequestRoute
   '/hr/employees/$employeeId': typeof AuthedHrEmployeesEmployeeIdRoute
+  '/hr/freelance-pay/$employeeId': typeof AuthedHrFreelancePayEmployeeIdRoute
   '/integrations/whatsapp-ai/$conversationId': typeof AuthedIntegrationsWhatsappAiConversationIdRoute
   '/integrations/whatsapp-ai/faq': typeof AuthedIntegrationsWhatsappAiFaqRoute
   '/inventory/stock/adjust': typeof AuthedInventoryStockAdjustRoute
@@ -1603,6 +1612,7 @@ export interface FileRoutesById {
   '/_authed/documents/signatures/documents': typeof AuthedDocumentsSignaturesDocumentsRoute
   '/_authed/documents/signatures/request': typeof AuthedDocumentsSignaturesRequestRoute
   '/_authed/hr/employees/$employeeId': typeof AuthedHrEmployeesEmployeeIdRoute
+  '/_authed/hr/freelance-pay/$employeeId': typeof AuthedHrFreelancePayEmployeeIdRoute
   '/_authed/integrations/whatsapp-ai/$conversationId': typeof AuthedIntegrationsWhatsappAiConversationIdRoute
   '/_authed/integrations/whatsapp-ai/faq': typeof AuthedIntegrationsWhatsappAiFaqRoute
   '/_authed/inventory/stock/adjust': typeof AuthedInventoryStockAdjustRoute
@@ -1783,6 +1793,7 @@ export interface FileRouteTypes {
     | '/documents/signatures/documents'
     | '/documents/signatures/request'
     | '/hr/employees/$employeeId'
+    | '/hr/freelance-pay/$employeeId'
     | '/integrations/whatsapp-ai/$conversationId'
     | '/integrations/whatsapp-ai/faq'
     | '/inventory/stock/adjust'
@@ -1961,6 +1972,7 @@ export interface FileRouteTypes {
     | '/documents/signatures/documents'
     | '/documents/signatures/request'
     | '/hr/employees/$employeeId'
+    | '/hr/freelance-pay/$employeeId'
     | '/integrations/whatsapp-ai/$conversationId'
     | '/integrations/whatsapp-ai/faq'
     | '/inventory/stock/adjust'
@@ -2140,6 +2152,7 @@ export interface FileRouteTypes {
     | '/_authed/documents/signatures/documents'
     | '/_authed/documents/signatures/request'
     | '/_authed/hr/employees/$employeeId'
+    | '/_authed/hr/freelance-pay/$employeeId'
     | '/_authed/integrations/whatsapp-ai/$conversationId'
     | '/_authed/integrations/whatsapp-ai/faq'
     | '/_authed/inventory/stock/adjust'
@@ -2796,6 +2809,13 @@ declare module '@tanstack/react-router' {
       path: '/hr/freelance-pay'
       fullPath: '/hr/freelance-pay/'
       preLoaderRoute: typeof AuthedHrFreelancePayIndexRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/hr/freelance-pay/$employeeId': {
+      id: '/_authed/hr/freelance-pay/$employeeId'
+      path: '/hr/freelance-pay/$employeeId'
+      fullPath: '/hr/freelance-pay/$employeeId'
+      preLoaderRoute: typeof AuthedHrFreelancePayEmployeeIdRouteImport
       parentRoute: typeof AuthedRoute
     }
     '/_authed/hr/leave/': {
@@ -3597,6 +3617,7 @@ interface AuthedRouteChildren {
   AuthedDocumentsSignaturesDocumentsRoute: typeof AuthedDocumentsSignaturesDocumentsRoute
   AuthedDocumentsSignaturesRequestRoute: typeof AuthedDocumentsSignaturesRequestRoute
   AuthedHrEmployeesEmployeeIdRoute: typeof AuthedHrEmployeesEmployeeIdRoute
+  AuthedHrFreelancePayEmployeeIdRoute: typeof AuthedHrFreelancePayEmployeeIdRoute
   AuthedIntegrationsWhatsappAiConversationIdRoute: typeof AuthedIntegrationsWhatsappAiConversationIdRoute
   AuthedIntegrationsWhatsappAiFaqRoute: typeof AuthedIntegrationsWhatsappAiFaqRoute
   AuthedInventoryStockAdjustRoute: typeof AuthedInventoryStockAdjustRoute
@@ -3765,6 +3786,7 @@ const AuthedRouteChildren: AuthedRouteChildren = {
     AuthedDocumentsSignaturesDocumentsRoute,
   AuthedDocumentsSignaturesRequestRoute: AuthedDocumentsSignaturesRequestRoute,
   AuthedHrEmployeesEmployeeIdRoute: AuthedHrEmployeesEmployeeIdRoute,
+  AuthedHrFreelancePayEmployeeIdRoute: AuthedHrFreelancePayEmployeeIdRoute,
   AuthedIntegrationsWhatsappAiConversationIdRoute:
     AuthedIntegrationsWhatsappAiConversationIdRoute,
   AuthedIntegrationsWhatsappAiFaqRoute: AuthedIntegrationsWhatsappAiFaqRoute,
