@@ -174,7 +174,8 @@ const hr = {
 	'field.date': 'Date',
 	'field.reason': 'Reason',
 	'field.note': 'Note',
-	'pick.employee': 'Pick an employee',
+	'pick.employeeSearch': 'Search an employee (name or code)',
+	'pick.employeeEmpty': 'No employee matches.',
 
 
 

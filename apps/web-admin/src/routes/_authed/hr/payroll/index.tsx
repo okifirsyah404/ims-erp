@@ -18,7 +18,7 @@ import { DataTable } from '@/components/data-table/data-table';
 import { DataTableCard } from '@/components/data-table/data-table-card';
 import type { DataTableFeatures } from '@/components/data-table/data-table-features';
 import { RowActions } from '@/components/data-table/row-actions';
-import { EmployeeSelect } from '@/components/hr/employee-select';
+import { EmployeeCombobox } from '@/components/hr/employee-combobox';
 import { ImportDialog } from '@/components/import-dialog';
 import { toast } from '@/components/toast';
 import { useConfirm } from '@/components/confirm-dialog';
@@ -412,7 +412,7 @@ function SalaryRowDialog({
 					<FieldGroup className='py-4'>
 						<Field>
 							<FieldLabel htmlFor='salary-employee'>{t('hr:field.employee')}</FieldLabel>
-							{row ? <p className='text-sm'>{row.employeeName}</p> : <EmployeeSelect id='salary-employee' required value={employeeId} onChange={setEmployeeId} />}
+							{row ? <p className='text-sm'>{row.employeeName}</p> : <EmployeeCombobox id='salary-employee' required value={employeeId} onChange={setEmployeeId} />}
 						</Field>
 						<div className='grid gap-3 sm:grid-cols-2'>
 							{AMOUNT_FIELDS.map((field) => (

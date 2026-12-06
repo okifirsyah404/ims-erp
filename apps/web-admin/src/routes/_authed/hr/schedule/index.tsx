@@ -17,7 +17,7 @@ import { DataTable } from '@/components/data-table/data-table';
 import type { DataTableFeatures } from '@/components/data-table/data-table-features';
 import { EmptyState, ErrorState } from '@/components/empty-state';
 import { FieldLabel } from '@/components/form/field-label';
-import { EmployeeSelect } from '@/components/hr/employee-select';
+import { EmployeeCombobox } from '@/components/hr/employee-combobox';
 import { toast } from '@/components/toast';
 import { todayBusinessDate } from '@/lib/format';
 import {
@@ -359,7 +359,7 @@ function FillDialog({ start, onClose }: { start: string; onClose: () => void }) 
 							</Field>
 							<Field>
 								<FieldLabel htmlFor='fill-employee'>{t('hr:field.employee')}</FieldLabel>
-								<EmployeeSelect id='fill-employee' value={employeeId} allowAll={t('hr:schedule.allEmployees')} onChange={setEmployeeId} />
+								<EmployeeCombobox id='fill-employee' value={employeeId} allowAll={t('hr:schedule.allEmployees')} onChange={setEmployeeId} />
 							</Field>
 						</div>
 						<Field>

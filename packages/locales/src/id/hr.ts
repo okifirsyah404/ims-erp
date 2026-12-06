@@ -174,7 +174,8 @@ const hr_ = {
 	'field.date': 'Tanggal',
 	'field.reason': 'Alasan',
 	'field.note': 'Catatan',
-	'pick.employee': 'Pilih karyawan',
+	'pick.employeeSearch': 'Cari karyawan (nama atau kode)',
+	'pick.employeeEmpty': 'Karyawan tidak ditemukan.',
 
 
 
