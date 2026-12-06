@@ -178,6 +178,7 @@ export interface IWarehouseRepository {
 	update(
 		id: string,
 		data: TWarehouseUpdateData,
+		tx?: TTx,
 	): Promise<TWarehouseSelect | null>;
 
 	/** Soft-deletes an alive warehouse. */
@@ -207,6 +208,7 @@ export interface IWarehouseRepository {
 	clearDefaultExcept(
 		organizationId: string | null,
 		exceptId: string,
+		tx?: TTx,
 	): Promise<void>;
 
 	/** Alive warehouses by id, as `{ id, code, name }` rows (labels for other modules). */

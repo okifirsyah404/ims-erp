@@ -24,8 +24,8 @@ export type TWarehouseAddressInput = {
 	rw?: string | null;
 	postalCode?: string | null;
 	villageId?: string | null;
-	latitude?: string | null;
-	longitude?: string | null;
+	latitude?: number | null;
+	longitude?: number | null;
 };
 import type {
 	IWarehouseStorageRepository,
@@ -100,14 +100,8 @@ function addressData(
 		rw: input.rw ?? null,
 		postalCode: input.postalCode ?? null,
 		villageId: input.villageId ?? null,
-		latitude:
-			input.latitude === null || input.latitude === undefined
-				? null
-				: Number(input.latitude),
-		longitude:
-			input.longitude === null || input.longitude === undefined
-				? null
-				: Number(input.longitude),
+		latitude: input.latitude ?? null,
+		longitude: input.longitude ?? null,
 	};
 }
 
@@ -120,12 +114,15 @@ export type TWarehouseLinked = TWarehouseSelect & {
 	storages: TWarehouseStorageSelect[];
 };
 
-/** Input for updating a warehouse. `code`/`organizationId` already stripped. */
+/** Input for a warehouse update: the full edit dialog body (BE-8-1). */
 export type TWarehouseUpdateInput = {
-	name?: string;
+	name: string;
+	isDefault: boolean;
+	isActive: boolean;
+	/** Omitted keeps the current person in charge. */
 	responsibleEmployeeId?: string | null;
-	isDefault?: boolean;
-	isActive?: boolean;
+	/** The 1:1 address; `null` removes it. */
+	address: TWarehouseAddressInput | null;
 };
 
 /**
@@ -372,10 +369,11 @@ export class WarehouseService {
 	}
 
 	/**
-	 * Applies a partial update to a warehouse.
+	 * Applies a full update to a warehouse: its row and its 1:1 address in one
+	 * transaction (BE-8-1).
 	 *
 	 * @param id - Warehouse id
-	 * @param input - Changed columns (never `code` or `organizationId`)
+	 * @param input - The edit dialog body; `address: null` removes the address
 	 * @throws {WarehouseNotFoundError} When absent or archived
 	 */
 	async updateWarehouse(
@@ -392,18 +390,50 @@ export class WarehouseService {
 			await this.assertPicAssignable(input.responsibleEmployeeId, id);
 		}
 
-		const updated = await this.warehouseRepository.update(id, input);
-		if (!updated) throw new WarehouseNotFoundError();
+		const { updated, beforeAddress } = await inTransaction(
+			this.transactions,
+			async (tx) => {
+				const row = await this.warehouseRepository.update(
+					id,
+					{
+						name: input.name,
+						isDefault: input.isDefault,
+						isActive: input.isActive,
+						...(input.responsibleEmployeeId === undefined
+							? {}
+							: { responsibleEmployeeId: input.responsibleEmployeeId }),
+					},
+					tx,
+				);
+				if (!row) throw new WarehouseNotFoundError();
 
-		// D-A: promoting a warehouse to default demotes its siblings *in the
-		// same scope*. Demoting (`false`) is always allowed and promotes
-		// nothing — silently picking a replacement would be a guess.
-		if (input.isDefault === true) {
-			await this.warehouseRepository.clearDefaultExcept(
-				current.organizationId,
-				id,
-			);
-		}
+				// D-A: promoting a warehouse to default demotes its siblings
+				// *in the same scope*. Demoting (`false`) is always allowed and
+				// promotes nothing — silently picking a replacement would be a
+				// guess.
+				if (input.isDefault) {
+					await this.warehouseRepository.clearDefaultExcept(
+						current.organizationId,
+						id,
+						tx,
+					);
+				}
+
+				const before =
+					(await this.addresses.listByOwner('warehouse', id, tx))[0] ?? null;
+				if (input.address === null) {
+					if (before) await this.addresses.softDelete(before.id, tx);
+				} else {
+					await this.addresses.upsertDefault(
+						'warehouse',
+						id,
+						addressData(input.address),
+						tx,
+					);
+				}
+				return { updated: row, beforeAddress: before };
+			},
+		);
 
 		await this.audit.record({
 			actor,
@@ -417,12 +447,14 @@ export class WarehouseService {
 					responsibleEmployeeId: current.responsibleEmployeeId,
 					isDefault: current.isDefault,
 					isActive: current.isActive,
+					addressLine: beforeAddress?.addressLine ?? null,
 				},
 				{
 					name: updated.name,
 					responsibleEmployeeId: updated.responsibleEmployeeId,
 					isDefault: updated.isDefault,
 					isActive: updated.isActive,
+					addressLine: input.address?.addressLine ?? null,
 				},
 			),
 		});
@@ -465,53 +497,6 @@ export class WarehouseService {
 			meta: { code: archived.code, name: current.name },
 		});
 		return archived;
-	}
-
-	/**
-	 * Creates or replaces a warehouse's single address.
-	 *
-	 * @param id - Warehouse id
-	 * @param input - Address columns
-	 * @throws {WarehouseNotFoundError} When the warehouse is absent
-	 */
-	async upsertAddress(
-		id: string,
-		input: TWarehouseAddressInput,
-	): Promise<TAddressView> {
-		await this.requireWarehouse(id);
-		const data = addressData(input);
-		const existing = (await this.addresses.listByOwner('warehouse', id))[0];
-		if (existing) {
-			return this.addresses.update(existing.id, {
-				...data,
-				tags: ['default'],
-			});
-		}
-		return this.addresses.create({
-			ownerType: 'warehouse',
-			ownerId: id,
-			tags: ['default'],
-			...data,
-		});
-	}
-
-	/**
-	 * Removes a warehouse's address.
-	 *
-	 * @remarks
-	 * Idempotent: removing an address that is not there is a success with
-	 * `false`, not a 404. The address is a 1:1 child, so "already absent" is
-	 * the caller's desired end state either way.
-	 *
-	 * @param id - Warehouse id
-	 * @returns Whether an address was actually removed
-	 * @throws {WarehouseNotFoundError} When the warehouse is absent
-	 */
-	async removeAddress(id: string): Promise<boolean> {
-		await this.requireWarehouse(id);
-		const existing = (await this.addresses.listByOwner('warehouse', id))[0];
-		if (!existing) return false;
-		return this.addresses.softDelete(existing.id);
 	}
 
 	/** Lists a warehouse's storages. */

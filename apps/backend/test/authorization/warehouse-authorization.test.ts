@@ -112,18 +112,11 @@ const ROUTES: ReadonlyArray<{
 		body: { code: 'NEW', name: 'New warehouse' },
 	},
 	{
-		method: 'PATCH',
+		method: 'PUT',
 		path: `/warehouses/${WAREHOUSE_ID}`,
-		body: { name: 'Renamed' },
+		body: { name: 'Renamed', isDefault: true, isActive: true, address: null },
 	},
 	{ method: 'DELETE', path: `/warehouses/${WAREHOUSE_ID}` },
-	{ method: 'GET', path: `/warehouses/${WAREHOUSE_ID}/address` },
-	{
-		method: 'PUT',
-		path: `/warehouses/${WAREHOUSE_ID}/address`,
-		body: { addressLine: 'Jl. Sudirman 1' },
-	},
-	{ method: 'DELETE', path: `/warehouses/${WAREHOUSE_ID}/address` },
 	{ method: 'GET', path: `/warehouses/${WAREHOUSE_ID}/storages` },
 	{
 		method: 'POST',
@@ -348,6 +341,9 @@ beforeAll(async () => {
 				},
 				async softDelete() {
 					return true;
+				},
+				async upsertDefault() {
+					return {};
 				},
 			}) as never,
 	});
@@ -583,8 +579,11 @@ describe('warehouse routes — person in charge (ADR-0017)', () => {
 	test('a PIC of this warehouse can update it', async () => {
 		picGrants.set(fixture.users[PIC].id, [WAREHOUSE_ID]);
 		const response = await app.handle(
-			jsonRequest('PATCH', `/warehouses/${WAREHOUSE_ID}`, PIC, {
+			jsonRequest('PUT', `/warehouses/${WAREHOUSE_ID}`, PIC, {
 				name: 'Renamed by PIC',
+				isDefault: false,
+				isActive: true,
+				address: null,
 			}),
 		);
 		expect(response.status).toBe(200);

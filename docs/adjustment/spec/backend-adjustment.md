@@ -1260,8 +1260,8 @@ What is possible blocker:
 
 | Item | Current state | Status |
 | --- | --- | --- |
-| `PUT /warehouses/:id` with data and address in one transaction | `PATCH /warehouses/:id` plus `PUT`/`DELETE /warehouses/:id/address` | not started |
-| Old routes removed, web helper updated | old routes in use | not started |
+| `PUT /warehouses/:id` with data and address in one transaction | `PUT /warehouses/:id` writes the row, default demotion and 1:1 address in one transaction (ERP-0285) | implemented |
+| Old routes removed, web helper updated | `PATCH /warehouses/:id` and `GET`/`PUT`/`DELETE /warehouses/:id/address` removed; `lib/warehouse-api.ts` PUTs the full body | implemented |
 
 ### BE-8-2 Warehouse units and goods value
 

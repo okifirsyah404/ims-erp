@@ -54,7 +54,8 @@ export const warehouseLinkSchema = z.object({
 	organizationId: z.string().min(1).max(64),
 });
 
-/** Address body, nested inside a warehouse create or sent to `PUT`. */export const warehouseAddressSchema = z
+/** Address body, nested inside a warehouse create or update. */
+export const warehouseAddressSchema = z
 	.object({
 		label: z.string().max(255).nullable().optional(),
 		addressLine: z.string().min(1),
@@ -62,20 +63,8 @@ export const warehouseLinkSchema = z.object({
 		rw: z.string().max(8).nullable().optional(),
 		postalCode: z.string().max(10).nullable().optional(),
 		villageId: z.uuid().nullable().optional(),
-		latitude: z.coerce
-			.number()
-			.min(-90)
-			.max(90)
-			.nullable()
-			.optional()
-			.transform((value) => (value == null ? value : value.toFixed(7))),
-		longitude: z.coerce
-			.number()
-			.min(-180)
-			.max(180)
-			.nullable()
-			.optional()
-			.transform((value) => (value == null ? value : value.toFixed(7))),
+		latitude: z.coerce.number().min(-90).max(90).nullable().optional(),
+		longitude: z.coerce.number().min(-180).max(180).nullable().optional(),
 	})
 	.strict();
 
@@ -103,19 +92,21 @@ export const createWarehouseSchema = z
 	.strict();
 
 /**
- * Body for updating a warehouse.
+ * Body for updating a warehouse (BE-8-1: data and address in one PUT).
  *
  * @remarks
  * `code` and `organizationId` are **absent**, not merely ignored: scope and
  * code are immutable after creation (plan §6 D-C), so the schema rejects them
- * as unknown keys rather than silently dropping them.
+ * as unknown keys rather than silently dropping them. `address` is a required
+ * key: an object sets the 1:1 address, `null` removes it.
  */
 export const updateWarehouseSchema = z
 	.object({
-		name: z.string().min(1).optional(),
+		name: z.string().min(1),
 		responsibleEmployeeId: z.uuid().nullable().optional(),
-		isDefault: z.boolean().optional(),
-		isActive: z.boolean().optional(),
+		isDefault: z.boolean(),
+		isActive: z.boolean(),
+		address: warehouseAddressSchema.nullable(),
 	})
 	.strict();
 

@@ -370,8 +370,9 @@ export class WarehouseRepository implements IWarehouseRepository {
 	async update(
 		id: string,
 		data: TWarehouseUpdateData,
+		outer?: TTx,
 	): Promise<TWarehouseSelect | null> {
-		const [row] = await this.database
+		const [row] = await (outer ?? this.database)
 			.update(warehouses)
 			.set({ ...data, updatedAt: new Date() })
 			.where(and(eq(warehouses.id, id), isNull(warehouses.deletedAt)))
@@ -426,8 +427,9 @@ export class WarehouseRepository implements IWarehouseRepository {
 	async clearDefaultExcept(
 		organizationId: string | null,
 		exceptId: string,
+		outer?: TTx,
 	): Promise<void> {
-		await this.database
+		await (outer ?? this.database)
 			.update(warehouses)
 			.set({ isDefault: false, updatedAt: new Date() })
 			.where(

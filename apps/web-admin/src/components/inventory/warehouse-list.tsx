@@ -53,8 +53,10 @@ import { PageSkeleton } from '@/components/page-skeleton';
 import { toast } from '@/components/toast';
 import {
 	archiveWarehouse,
+	getWarehouse,
 	myWarehousesQueryOptions,
 	updateWarehouse,
+	warehouseUpdateBody,
 	warehousesQueryOptions,
 	type TWarehouseManaged,
 	type TWarehouseWithCounts,
@@ -112,8 +114,16 @@ function useWarehouseLifecycle() {
 	});
 
 	const toggleActive = useMutation({
-		mutationFn: (input: { warehouseId: string; isActive: boolean }) =>
-			updateWarehouse(input.warehouseId, { isActive: input.isActive }),
+		mutationFn: async (input: { warehouseId: string; isActive: boolean }) => {
+			// BE-8-1: the update is a full body, so load the detail first to
+			// keep the name, default flag and address intact.
+			const detail = await getWarehouse(input.warehouseId);
+			if (!detail) throw new Error('Warehouse not found');
+			return updateWarehouse(
+				input.warehouseId,
+				warehouseUpdateBody(detail, { isActive: input.isActive }),
+			);
+		},
 		onSuccess: async (_data, variables) => {
 			toast.success(
 				variables.isActive

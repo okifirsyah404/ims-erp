@@ -16,7 +16,6 @@ import {
 	storageListQuerySchema,
 	updateStorageSchema,
 	updateWarehouseSchema,
-	warehouseAddressSchema,
 	warehouseLinkParamSchema,
 	warehouseLinkSchema,
 	warehouseListQuerySchema,
@@ -294,11 +293,11 @@ export class WarehouseController {
 					}),
 				},
 			)
-			.patch(
+			.put(
 				'/:id',
 				async ({ params, body, erp, request }) =>
 					ok(
-						warehouseImages.withImageUrl(
+						await warehouseImages.withImages(
 							await warehouseService.updateWarehouse(
 								idParamSchema.parse(params).id,
 								updateWarehouseSchema.parse(body),
@@ -309,10 +308,10 @@ export class WarehouseController {
 				picRoute('update', {
 						summary: 'Update a warehouse',
 						description:
-							'Partial update of `name`, `responsibleEmployeeId`, `isDefault` and `isActive`. `code` and the scope are immutable: sending them is a 400. Promoting a warehouse to default demotes the previous default; demoting promotes nobody. The responsible employee must be a live, non-terminated employee and, when from an organization, of one linked to this warehouse. Audited as `warehouse.updated`.',
+							'Full update of `name`, `isDefault`, `isActive`, the person in charge and the 1:1 address in one request and one transaction. `code` and the scope are immutable: sending them is a 400. `responsibleEmployeeId` omitted keeps the current value; `address` is required and `null` removes the address. Promoting a warehouse to default demotes the previous default; demoting promotes nobody. The responsible employee must be a live, non-terminated employee and, when from an organization, of one linked to this warehouse. Audited once as `warehouse.updated`. Returns the warehouse detail with its gallery.',
 						params: idParamSchema,
 						body: updateWarehouseSchema,
-						response: warehouseDetailSchema,
+						response: warehouseDetailWithImagesSchema,
 					},
 					{ 422: 'The responsible employee is unknown, terminated or from an organization not linked to the warehouse (`warehouse.picInvalid`)' },
 				),
@@ -451,57 +450,6 @@ export class WarehouseController {
 					},
 					{ 422: 'The warehouse still holds live units (`warehouse.hasUnits`; the count is in the error values)' },
 				),
-			)
-			// 1:1 address: PUT upserts, GET reads, DELETE removes. No POST —
-			// there is never a second address to create.
-			.get(
-				'/:id/address',
-				async ({ params }) => {
-					const warehouse = await warehouseService.getWarehouse(
-						idParamSchema.parse(params).id,
-					);
-					return ok(warehouse.address);
-				},
-				picRoute('read', {
-					summary: 'Get the warehouse address',
-					description: 'The 1:1 address of a live warehouse, or null when none is set.',
-					params: idParamSchema,
-					response: warehouseAddressDataSchema.nullable(),
-				}),
-			)
-			.put(
-				'/:id/address',
-				async ({ params, body }) =>
-					ok(
-						await warehouseService.upsertAddress(
-							idParamSchema.parse(params).id,
-							warehouseAddressSchema.parse(body),
-						),
-					),
-				picRoute('update', {
-					summary: 'Set the warehouse address',
-					description:
-						'Creates or replaces the single address of a live warehouse (strict 1:1; there is never a second address). Latitude and longitude are stored with seven decimals. Unknown fields are rejected with 400.',
-					params: idParamSchema,
-					body: warehouseAddressSchema,
-					response: warehouseAddressDataSchema,
-				}),
-			)
-			.delete(
-				'/:id/address',
-				async ({ params }) =>
-					ok({
-						removed: await warehouseService.removeAddress(
-							idParamSchema.parse(params).id,
-						),
-					}),
-				picRoute('update', {
-					summary: 'Remove the warehouse address',
-					description:
-						'Removes the address of a live warehouse. Idempotent: `removed` is false when there was no address, not a 404.',
-					params: idParamSchema,
-					response: removedSchema,
-				}),
 			)
 			.get(
 				'/:id/storages',

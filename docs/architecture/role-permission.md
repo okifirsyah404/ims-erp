@@ -524,7 +524,7 @@ App roles live on `user.role` and grant **no** organization permission; they onl
 
 ## Endpoints
 
-947 routes across 23 modules, read from `apps/backend/src/app/*/controllers` and the shared code-numbering controller. 0 route(s) could not be resolved statically.
+944 routes across 23 modules, read from `apps/backend/src/app/*/controllers` and the shared code-numbering controller. 0 route(s) could not be resolved statically.
 
 Columns: **Guard** is the check the route opts into; **Requirement** is every `resource:action` it needs (ALL must pass);
 **Who** lists the organization roles whose grants satisfy it (`owner` holds every ERP statement except `warehouse:*`, which is app-admin-only).
@@ -1557,10 +1557,7 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | POST | `/warehouses` | session + app admin | - | app admin |
 | DELETE | `/warehouses/:id` | warehouse PIC (action) or app admin route | - | PIC of the warehouse |
 | GET | `/warehouses/:id` | warehouse PIC (action) or app admin route | - | PIC of the warehouse |
-| PATCH | `/warehouses/:id` | warehouse PIC (action) or app admin route | - | PIC of the warehouse |
-| DELETE | `/warehouses/:id/address` | warehouse PIC (action) or app admin route | - | PIC of the warehouse |
-| GET | `/warehouses/:id/address` | warehouse PIC (action) or app admin route | - | PIC of the warehouse |
-| PUT | `/warehouses/:id/address` | warehouse PIC (action) or app admin route | - | PIC of the warehouse |
+| PUT | `/warehouses/:id` | warehouse PIC (action) or app admin route | - | PIC of the warehouse |
 | DELETE | `/warehouses/:id/image` | warehouse PIC (action) or app admin route | - | PIC of the warehouse |
 | PUT | `/warehouses/:id/image` | warehouse PIC (action) or app admin route | - | PIC of the warehouse |
 | GET | `/warehouses/:id/images` | warehouse PIC (action) or app admin route | - | PIC of the warehouse |

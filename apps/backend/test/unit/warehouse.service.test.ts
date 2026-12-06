@@ -288,6 +288,10 @@ function makeRepos(seed: TWarehouseSelect[] = []) {
 			addressCalls.push({ name: 'softDelete', args });
 			return true;
 		},
+		async upsertDefault(...args: unknown[]) {
+			addressCalls.push({ name: 'upsertDefault', args });
+			return {} as never;
+		},
 	} as unknown as AddressService;
 
 	const storageRows: Array<Record<string, unknown>> = [];
@@ -374,6 +378,7 @@ function makeRepos(seed: TWarehouseSelect[] = []) {
 		warehouseRepository,
 		inventory,
 		addressCalls,
+		addressService,
 	};
 }
 
@@ -566,8 +571,8 @@ describe('createWarehouse — scope', () => {
 			address: {
 				addressLine: 'Jl. Contoh 1',
 				villageId: 'village-1',
-				latitude: '-6.2000000',
-				longitude: '106.8000000',
+				latitude: -6.2,
+				longitude: 106.8,
 			},
 		} as never);
 
@@ -616,7 +621,12 @@ describe('is_default — one per scope (D-A)', () => {
 		});
 		const { service, rows } = makeRepos([first, second]);
 
-		await service.updateWarehouse(second.id, { isDefault: true });
+		await service.updateWarehouse(second.id, {
+			name: second.name,
+			isDefault: true,
+			isActive: second.isActive,
+			address: null,
+		});
 
 		expect(rows.find((r) => r.id === second.id)?.isDefault).toBe(true);
 		expect(rows.find((r) => r.id === first.id)?.isDefault).toBe(false);
@@ -630,7 +640,12 @@ describe('is_default — one per scope (D-A)', () => {
 		});
 		const { service, rows, clearDefaultCalls } = makeRepos([only]);
 
-		await service.updateWarehouse(only.id, { isDefault: false });
+		await service.updateWarehouse(only.id, {
+			name: only.name,
+			isDefault: false,
+			isActive: only.isActive,
+			address: null,
+		});
 
 		expect(rows.find((r) => r.id === only.id)?.isDefault).toBe(false);
 		// No auto-promotion: picking a replacement would be a guess.
@@ -639,10 +654,15 @@ describe('is_default — one per scope (D-A)', () => {
 	});
 
 	test('a non-default update never touches the default flags', async () => {
-		const current = makeWarehouse({ organizationId: null, isDefault: true });
+		const current = makeWarehouse({ organizationId: null, isDefault: false });
 		const { service, clearDefaultCalls } = makeRepos([current]);
 
-		await service.updateWarehouse(current.id, { name: 'Renamed' });
+		await service.updateWarehouse(current.id, {
+			name: 'Renamed',
+			isDefault: false,
+			isActive: current.isActive,
+			address: null,
+		});
 
 		expect(clearDefaultCalls).toHaveLength(0);
 	});
@@ -655,7 +675,13 @@ describe('updateWarehouse — immutability', () => {
 
 		// The zod schema rejects the key as unknown, so the service never sees
 		// it. Assert the row is unchanged even if a caller bypasses parsing.
-		await service.updateWarehouse(current.id, { name: 'Renamed' } as never);
+		await service.updateWarehouse(current.id, {
+			name: 'Renamed',
+			isDefault: current.isDefault,
+			isActive: current.isActive,
+			address: null,
+			organizationId: ORG_A,
+		} as never);
 
 		expect(rows[0].organizationId).toBeNull();
 	});
@@ -666,8 +692,50 @@ describe('updateWarehouse — immutability', () => {
 		await expect(
 			service.updateWarehouse('01920000-0000-7000-8000-999999999999', {
 				name: 'x',
+				isDefault: false,
+				isActive: true,
+				address: null,
 			}),
 		).rejects.toBeInstanceOf(WarehouseNotFoundError);
+	});
+
+	test('BE-8-1: the address is written in the same call as the row', async () => {
+		const current = makeWarehouse({ name: 'Old' });
+		const { service, addressCalls } = makeRepos([current]);
+
+		await service.updateWarehouse(current.id, {
+			name: 'New',
+			isDefault: false,
+			isActive: true,
+			address: { addressLine: 'Jl. Baru 2', latitude: -6.2, longitude: 106.8 },
+		});
+
+		expect(addressCalls.map((call) => call.name)).toEqual([
+			'listByOwner',
+			'upsertDefault',
+			'listByOwner',
+		]);
+		expect(addressCalls[1].args.slice(0, 3)).toMatchObject([
+			'warehouse',
+			current.id,
+			{ addressLine: 'Jl. Baru 2', latitude: -6.2, longitude: 106.8 },
+		]);
+	});
+
+	test('BE-8-1: address null removes the existing address', async () => {
+		const current = makeWarehouse();
+		const { service, addressCalls, addressService } = makeRepos([current]);
+		(addressService as unknown as { listByOwner: () => Promise<unknown[]> }).listByOwner =
+			async () => [{ id: 'addr-1' }];
+
+		await service.updateWarehouse(current.id, {
+			name: current.name,
+			isDefault: current.isDefault,
+			isActive: current.isActive,
+			address: null,
+		});
+
+		expect(addressCalls).toContainEqual({ name: 'softDelete', args: ['addr-1', undefined] });
 	});
 });
 

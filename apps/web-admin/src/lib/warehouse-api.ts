@@ -116,12 +116,15 @@ export type TWarehouseCreateInput = {
 	address?: TWarehouseAddressInput;
 };
 
-/** Fields the edit form submits. `code` and `organizationId` are immutable. */
+/** Fields the edit form submits (BE-8-1: data and address in one `PUT`). */
 export type TWarehouseUpdateInput = {
-	name?: string;
+	name: string;
+	isDefault: boolean;
+	isActive: boolean;
+	/** Omitted keeps the current person in charge. */
 	responsibleEmployeeId?: string | null;
-	isDefault?: boolean;
-	isActive?: boolean;
+	/** `null` removes the 1:1 address. */
+	address: TWarehouseAddressInput | null;
 };
 
 /**
@@ -372,16 +375,50 @@ export async function createWarehouse(input: TWarehouseCreateInput) {
 	return envelope.data;
 }
 
-/** Updates a warehouse's mutable fields. */
+/**
+ * Updates a warehouse: its fields and its 1:1 address in one request.
+ *
+ * @returns The full warehouse detail (same shape as `GET /warehouses/:id`).
+ */
 export async function updateWarehouse(
 	warehouseId: string,
 	input: TWarehouseUpdateInput,
 ) {
 	const envelope = await request<TWarehouseDetail>(`/warehouses/${warehouseId}`, {
-		method: 'PATCH',
+		method: 'PUT',
 		body: JSON.stringify(input),
 	});
 	return envelope.data;
+}
+
+/**
+ * Builds a full update body from a loaded detail, so a one-field change
+ * (e.g. the list's active toggle) does not drop the address.
+ */
+export function warehouseUpdateBody(
+	detail: TWarehouseDetail,
+	overrides: Partial<Omit<TWarehouseUpdateInput, 'address'>> = {},
+): TWarehouseUpdateInput {
+	const address = detail.address;
+	return {
+		name: detail.name,
+		isDefault: detail.isDefault,
+		isActive: detail.isActive,
+		responsibleEmployeeId: detail.responsibleEmployeeId,
+		address: address
+			? {
+					label: address.label,
+					addressLine: address.addressLine,
+					rt: address.rt,
+					rw: address.rw,
+					postalCode: address.postalCode,
+					villageId: address.villageId,
+					latitude: address.latitude === null ? null : Number(address.latitude),
+					longitude: address.longitude === null ? null : Number(address.longitude),
+				}
+			: null,
+		...overrides,
+	};
 }
 
 /**
@@ -393,18 +430,6 @@ export async function archiveWarehouse(warehouseId: string) {
 	const envelope = await request<TWarehouse>(`/warehouses/${warehouseId}`, {
 		method: 'DELETE',
 	});
-	return envelope.data;
-}
-
-/** Creates or replaces the warehouse's address (strict 1:1, so `PUT`). */
-export async function upsertWarehouseAddress(
-	warehouseId: string,
-	input: TWarehouseAddressInput,
-) {
-	const envelope = await request<TWarehouseAddress>(
-		`/warehouses/${warehouseId}/address`,
-		{ method: 'PUT', body: JSON.stringify(input) },
-	);
 	return envelope.data;
 }
 

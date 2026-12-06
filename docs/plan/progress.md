@@ -12,6 +12,34 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-06 - ERP-0285: warehouse update and address in one `PUT` (Phase 1 W1)
+
+First phase of stream W (warehouse), started before PI as the owner asked.
+
+- **Backend (BE-8-1):** `PUT /warehouses/:id` replaces `PATCH /warehouses/:id`
+  and the `GET`/`PUT`/`DELETE /warehouses/:id/address` trio (no aliases; nothing
+  is deployed). One strict body: `name`, `isDefault`, `isActive` (required),
+  `responsibleEmployeeId` (optional; omitted keeps the current value) and
+  `address` (required key: object or `null` to remove). The service writes the
+  warehouse row, the default demotion and the 1:1 address (`upsertDefault` /
+  `softDelete`) in one transaction, then writes one `warehouse.updated` audit
+  entry carrying both changes. Returns the `GET /warehouses/:id` shape with the
+  gallery. `IWarehouseRepository.update`/`clearDefaultExcept` take the caller's
+  `tx`; the address body now carries numeric coordinates (the service no longer
+  pre-formats decimals).
+- **Web-admin:** `updateWarehouse` sends the full body over `PUT`;
+  `upsertWarehouseAddress` is gone; `warehouseUpdateBody(detail, overrides)`
+  rebuilds the body from a loaded detail so the list's active toggle does not
+  drop the address; the edit form submits its address with the rest.
+- **Verification:** backend tsc clean, backend `bun test` 2298 pass / 0 fail
+  (23 fewer than ERP-0284 because the three removed address routes leave the
+  authorization route table), web-admin tsc clean + 323 pass, locales 114 pass,
+  `bun run lint` 0 errors (92 pre-existing web-admin warnings),
+  `gen-role-permission.ts` rewritten (944 routes).
+- **Not done:** browser UAT of the edit form (W3 replaces the route with a
+  two-step dialog, so the UAT rides W3); `docs/database/` reviewed, unchanged
+  (no schema, column, index or constraint change).
+
 ## 2026-12-06 - ERP-0284: shared address shape in the API and the address tables dropped (Phase 0 G10)
 
 Tenth and last phase of the address programme (G1–G10).

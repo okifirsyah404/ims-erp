@@ -137,7 +137,7 @@ export function WarehouseForm({
 
 		onSubmit(
 			isEdit
-				? { name, isDefault, isActive }
+				? { name, isDefault, isActive, address: address ?? null }
 				: {
 						code,
 						name,
