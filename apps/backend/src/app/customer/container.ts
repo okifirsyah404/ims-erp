@@ -7,10 +7,8 @@ import type { DependencyContainer } from 'tsyringe';
 import { BetterAuthPortalSessionGateway } from './adapters/better-auth-portal-session';
 import { QueuePortalMailer } from './adapters/queue-portal-mailer';
 import {
-	COMPANY_ADDRESS_REPOSITORY_TOKEN,
 	COMPANY_REPOSITORY_TOKEN,
 	CUSTOMER_ACCOUNT_SERVICE_TOKEN,
-	CUSTOMER_ADDRESS_REPOSITORY_TOKEN,
 	CUSTOMER_CODE_NUMBERING_REPOSITORY_TOKEN,
 	CUSTOMER_NUMBERING_SERVICE_TOKEN,
 	CUSTOMER_PERSON_REPOSITORY_TOKEN,
@@ -23,10 +21,6 @@ import {
 	PORTAL_SERVICE_TOKEN,
 	PORTAL_SESSION_GATEWAY_TOKEN,
 } from './constants/di';
-import {
-	CompanyAddressRepository,
-	CustomerAddressRepository,
-} from './repositories/address.repository';
 import { CompanyRepository } from './repositories/company.repository';
 import { CustomerCodeNumberingRepository } from './repositories/code-numbering.repository';
 import { CustomerNumberingService } from './services/customer-numbering.service';
@@ -61,12 +55,6 @@ export function registerCustomer(container: DependencyContainer): void {
 	});
 	container.register(CUSTOMER_PERSON_REPOSITORY_TOKEN, {
 		useClass: CustomerPersonRepository,
-	});
-	container.register(COMPANY_ADDRESS_REPOSITORY_TOKEN, {
-		useClass: CompanyAddressRepository,
-	});
-	container.register(CUSTOMER_ADDRESS_REPOSITORY_TOKEN, {
-		useClass: CustomerAddressRepository,
 	});
 	container.register(CUSTOMER_ACCOUNT_SERVICE_TOKEN, {
 		useClass: CustomerAccountService,

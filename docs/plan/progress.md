@@ -12,6 +12,26 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-06 - ERP-0281: customer addresses through `AddressService` (Phase 0 G7)
+
+Seventh phase. `customer.addresses` and `customer.company_addresses` are no
+longer read or written by the customer module; both tables stay until the drop
+slice.
+
+- `CustomerService` injects the shared `AddressService`; person addresses use
+  owner `customer_person`, company addresses `customer_company`. Create,
+  update and remove check the owner first and then call the service; list views
+  map rows back to the legacy API shape.
+- New `utils/address-mapper.ts`: legacy `kind` → canonical tag
+  (`residence` → `home`, `other` → none) plus `default` for `isPrimary`, and
+  the reverse mapping for responses (temporary compatibility until G10).
+- Removed the two address repository classes, their interfaces and tokens and
+  the container registrations; container comment updated.
+- Tests: customer and portal-account suites use an `AddressService` double;
+  full backend `bun test` 2321 pass / 0 fail; backend tsc clean.
+- Temporary: the customer address response keeps `kind`/`isPrimary` for the
+  current web form; G10 switches the DTO to tags/default. Tables remain.
+
 ## 2026-12-06 - ERP-0280: company address and letterhead through `AddressService` (Phase 0 G6)
 
 Sixth phase. `company.addresses` is no longer read or written by the company
