@@ -125,7 +125,7 @@ Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 | 37 | [B-49](#b-49-lokasi-proyek-dan-radius-check-in-per-proyek-tinggi-digabung-ke-spec-oki-be-3-3) | Lokasi proyek + radius check-in per proyek (digabung ke spec Oki BE-3-3/WA-3-1/WE-2/DB-3-3) | Tinggi | Spec Oki DB-2-1/BE-2-1 (location.addresses, AddressService) | ⬜ |
 | 39 | [B-51](#b-51-rapikan-menu-sementara-sebelum-langkah-10-tinggi-rm4-kl) | Rapikan menu sementara sebelum langkah 10 | Tinggi (dimajukan 04/12) | — (daftar menu target disetujui 04/12) | ✅ #282 + #283 (ERP-0265) · [UAT](uat/B-51.md) |
 | 38 | [B-50](#b-50-tenggat-tugas-proyek-di-web-admin-tinggi-tindak-lanjut-nm-8f-b-35) | Tenggat tugas proyek di web-admin | Tinggi | B-35 | ✅ PR (ERP-0254) · [UAT](uat/B-50.md) |
-| 40 | [U-18](#u-18-pemilih-karyawan-yang-bisa-diketik-dipakai-di-semua-tempat-sedang-uiux-3) | Pemilih karyawan yang bisa diketik (perbaikan UI/UX fase 2) | Tinggi (dasar U-15–U-23) | — | 🔄 Kode selesai, UAT browser menunggu |
+| 40 | [U-18](#u-18-pemilih-karyawan-yang-bisa-diketik-dipakai-di-semua-tempat-sedang-uiux-3) | Pemilih karyawan yang bisa diketik (perbaikan UI/UX fase 2) | Tinggi (dasar U-15–U-23) | — | 🧪 UAT Valid semua, PR menunggu merge · [UAT](uat/U-18.md) |
 
 
 
@@ -2333,7 +2333,7 @@ RogexSan.
 - **Mode ganda** (pilih beberapa karyawan) belum dibuat: ditambahkan di U-16 (Isi dari pola) saat dibutuhkan.
 - **UAT:** [`uat/U-18.md`](uat/U-18.md).
 
-**Progres:** 🔄 Kode selesai 06/12 (ERP-0277, branch `feat/erp-0277-u18-pemilih-karyawan`): tsc web-admin bersih, test web-admin 327 dan locale 114 lulus, lint 0 galat. UAT browser menunggu (Docker dev mati saat pengerjaan).
+**Progres:** 🔄 Kode selesai 06/12 (ERP-0277, branch `feat/erp-0277-u18-pemilih-karyawan`): tsc web-admin bersih, test web-admin 327 dan locale 114 lulus, lint 0 galat. UAT browser diuji manual oleh Dafrin: Valid semua (06/12).
 
 ## Tindak lanjut dari penulisan panduan (2026-12-02)
 

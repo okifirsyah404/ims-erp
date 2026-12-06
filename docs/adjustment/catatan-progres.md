@@ -4557,3 +4557,4 @@ Branch `chore/erp-0263-remove-user-guide` dari `main`.
   pemilih karyawan lama di Absensi, Cuti, Lembur, Penggajian, Jadwal, Tugas,
   dan filter Kunjungan lokasi (sebelumnya maks. 100 karyawan). Cek otomatis
   lulus; UAT browser menunggu database dev menyala.
+- UAT U-18 diuji manual Dafrin: Valid semua (5/5), tanpa temuan.

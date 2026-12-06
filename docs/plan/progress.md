@@ -36,13 +36,13 @@ Dafrin's request before switching branches).
   `bun test test/unit/employee-combobox.test.ts` 4 pass; `bun run --cwd
   apps/web-admin test` 327 pass, 0 fail; `bun run --cwd packages/locales test`
   114 pass; `bun run lint` 7/7 tasks, web-admin 0 errors.
-- Browser UAT `docs/adjustment/5-pengerjaan/uat/U-18.md`: written, **not run**
-  (the dev Docker engine was down).
+- Browser UAT `docs/adjustment/5-pengerjaan/uat/U-18.md`: run manually by Dafrin,
+  5/5 Valid, no findings (2026-12-06).
 - `docs/database/` reviewed and unchanged; `role-permission.md` not regenerated
   (no backend route change).
 
-**Next task:** browser UAT of U-18 once the dev database runs, then PR; next
-UI/UX tasks per the plan (U-1 after the warehouse work lands on main).
+**Next task:** merge the U-18 PR; next UI/UX tasks per the plan (U-14
+employee page, U-15 tasks; U-1 after the warehouse work lands on main).
 
 ## 2026-12-06 - Adjustment spec: product/component models and units, unit detail pages (docs only)
 
