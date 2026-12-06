@@ -1,6 +1,7 @@
 import { DRIZZLE_TOKEN } from '@di/provider';
 import { schedules } from '@drizzle/schemas/human-resource.schema';
-import { and, asc, eq, gte, isNull, lte } from 'drizzle-orm';
+import type { TTx } from '@drizzle/types';
+import { and, asc, count, eq, gte, inArray, isNull, lte } from 'drizzle-orm';
 import type { BunSQLDatabase } from 'drizzle-orm/bun-sql/postgres';
 import { inject, injectable } from 'tsyringe';
 import type { THrScope } from '../contracts/hr-records.contract';
@@ -83,5 +84,25 @@ export class ScheduleRepository implements IScheduleRepository {
 			.where(and(eq(schedules.id, id), isNull(schedules.deletedAt)))
 			.returning({ id: schedules.id });
 		return removed.length > 0;
+	}
+
+	/** The live cells of the employees between two dates (inclusive). */
+	private between(employeeIds: string[], from: string, to: string) {
+		return and(isNull(schedules.deletedAt), inArray(schedules.employeeId, employeeIds), gte(schedules.workDate, from), lte(schedules.workDate, to));
+	}
+
+	async countBetween(employeeIds: string[], from: string, to: string) {
+		const [row] = await this.database.select({ value: count() }).from(schedules).where(this.between(employeeIds, from, to));
+		return Number(row?.value ?? 0);
+	}
+
+	async softDeleteBetween(employeeIds: string[], from: string, to: string, tx?: TTx) {
+		const now = new Date();
+		const removed = await (tx ?? this.database)
+			.update(schedules)
+			.set({ deletedAt: now, updatedAt: now })
+			.where(this.between(employeeIds, from, to))
+			.returning({ id: schedules.id });
+		return removed.length;
 	}
 }

@@ -524,7 +524,7 @@ App roles live on `user.role` and grant **no** organization permission; they onl
 
 ## Endpoints
 
-949 routes across 23 modules, read from `apps/backend/src/app/*/controllers` and the shared code-numbering controller. 0 route(s) could not be resolved statically.
+950 routes across 23 modules, read from `apps/backend/src/app/*/controllers` and the shared code-numbering controller. 0 route(s) could not be resolved statically.
 
 Columns: **Guard** is the check the route opts into; **Requirement** is every `resource:action` it needs (ALL must pass);
 **Who** lists the organization roles whose grants satisfy it (`owner` holds every ERP statement except `warehouse:*`, which is app-admin-only).
@@ -964,6 +964,7 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | POST | `/human-resources/schedules` | org member + permission | `schedule:create` | `owner`, `hr` |
 | DELETE | `/human-resources/schedules/:id` | org member + permission | `schedule:delete` | `owner`, `hr` |
 | PUT | `/human-resources/schedules/:id` | org member + permission | `schedule:update` | `owner`, `hr` |
+| POST | `/human-resources/schedules/bulk-delete` | org member + permission | `schedule:delete` | `owner`, `hr` |
 | POST | `/human-resources/schedules/fill` | org member + permission | `schedule:create` | `owner`, `hr` |
 | GET | `/human-resources/schedules/week` | org member + permission | `schedule:read` | `owner`, `hr` |
 | GET | `/human-resources/work-reports` | org member + permission | `employee:read` | `owner`, `operations_manager`, `finance`, `hr` |

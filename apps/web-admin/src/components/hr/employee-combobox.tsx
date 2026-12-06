@@ -4,11 +4,16 @@ import { useTranslation } from 'react-i18next';
 
 import {
 	Combobox,
+	ComboboxChip,
+	ComboboxChips,
+	ComboboxChipsInput,
 	ComboboxContent,
 	ComboboxEmpty,
 	ComboboxInput,
 	ComboboxItem,
 	ComboboxList,
+	ComboboxValue,
+	useComboboxAnchor,
 } from '@ims-erp/ui/components/combobox';
 import { activeEmployeesQueryOptions, type TPersonRef } from '@/lib/hr-records-api';
 
@@ -94,6 +99,69 @@ export function EmployeeCombobox({
 							<span className='ml-2 font-mono text-xs text-muted-foreground'>{employee.employeeCode}</span>
 						</ComboboxItem>
 					))}
+				</ComboboxList>
+			</ComboboxContent>
+		</Combobox>
+	);
+}
+
+/**
+ * Searchable multi-employee picker (U-16): chips for the chosen employees and
+ * a search box matching name or code like {@link EmployeeCombobox}.
+ *
+ * @remarks
+ * The value is a list of employee ids; an empty list shows `placeholder`
+ * (the caller decides what "none chosen" means, e.g. "every active
+ * employee" in the schedule fill). Reads the same active-employee list.
+ */
+export function EmployeeMultiCombobox({
+	id,
+	value,
+	onChange,
+	placeholder,
+}: {
+	id?: string;
+	value: readonly string[];
+	onChange: (value: string[]) => void;
+	placeholder: string;
+}) {
+	const { t } = useTranslation('hr');
+	const anchor = useComboboxAnchor();
+	const { data } = useQuery(activeEmployeesQueryOptions());
+	const employees = useMemo(() => data ?? [], [data]);
+	const selected = useMemo(() => employees.filter((employee) => value.includes(employee.id)), [employees, value]);
+
+	return (
+		<Combobox<TPersonRef, true>
+			multiple
+			items={employees}
+			value={selected}
+			onValueChange={(next: TPersonRef[]) => onChange(next.map((employee) => employee.id))}
+			isItemEqualToValue={(item: TPersonRef, candidate: TPersonRef) => item.id === candidate.id}
+			itemToStringLabel={(employee: TPersonRef) => employee.fullName}
+			filter={(employee: TPersonRef, query: string) => matchesEmployee(employee, query)}
+		>
+			<ComboboxChips ref={anchor} className='w-full'>
+				<ComboboxValue>
+					{(chosen: TPersonRef[]) => (
+						<>
+							{chosen.map((employee) => (
+								<ComboboxChip key={employee.id}>{employee.fullName}</ComboboxChip>
+							))}
+							<ComboboxChipsInput id={id} aria-label={t('field.employee')} placeholder={chosen.length === 0 ? placeholder : undefined} />
+						</>
+					)}
+				</ComboboxValue>
+			</ComboboxChips>
+			<ComboboxContent anchor={anchor}>
+				<ComboboxEmpty>{t('pick.employeeEmpty')}</ComboboxEmpty>
+				<ComboboxList>
+					{(employee: TPersonRef) => (
+						<ComboboxItem key={employee.id} value={employee}>
+							<span>{employee.fullName}</span>
+							<span className='ml-2 font-mono text-xs text-muted-foreground'>{employee.employeeCode}</span>
+						</ComboboxItem>
+					)}
 				</ComboboxList>
 			</ComboboxContent>
 		</Combobox>

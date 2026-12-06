@@ -203,6 +203,7 @@ const admin = {
 	'audit.actions.borrowing.cancelled': 'Borrowing cancelled',
 	'audit.actions.leave.approved': 'Leave approved',
 	'audit.actions.overtime.approved': 'Overtime approved',
+	'audit.actions.schedule.bulk_deleted': 'Schedules deleted in bulk',
 	'audit.actions.payment.created': 'Payment drafted',
 	'audit.actions.payment.submitted': 'Payment submitted',
 	'audit.actions.payment.executed': 'Payment executed',
@@ -254,6 +255,7 @@ const admin = {
 	'audit.targetType.profit_sharing_line': 'Profit-sharing line',
 	'audit.targetType.project_fund_settlement': 'Project-fund settlement',
 	'audit.targetType.investor_report': 'Investor report',
+	'audit.targetType.schedule': 'Work schedule',
 	// M12-12: every backend audit action, target type and common metadata key.
 	'audit.actions.stock_adjustment.created': 'Stock adjustment drafted',
 	'audit.actions.stock_adjustment.submitted': 'Stock adjustment submitted',

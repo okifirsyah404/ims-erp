@@ -12,6 +12,47 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-06 - U-16 work schedule (ERP-0280)
+
+Branch `feat/erp-0280-u16-jadwal-kerja` from `main` (`0a2c0cb2`, PR #293
+merged). Decisions RU-10 (a), RU-11 (a); findings UIUX-3 D15-D18, S10. ERP-0280
+checked free on main, every branch, open PRs and `stash@{0}`.
+
+- **Backend:** `POST /human-resources/schedules/bulk-delete` (`schedule:delete`):
+  `employeeIds` (1-500, each visible to the caller, any employment status),
+  `from`/`to` (at most 62 days, like the fill), `dryRun` (count only). The
+  soft delete (`ScheduleRepository.softDeleteBetween`) and the audit entry
+  `schedule.bulk_deleted` (target `schedule`, id `<from>..<to>`, meta from, to,
+  employeeIds, removed) share one transaction; a delete that finds no cell
+  writes no entry. The fill already took several employees (`employeeIds`).
+- **Audit vocabulary:** `schedule.bulk_deleted` added to `AUDIT_ACTIONS` and
+  `schedule` to `TAuditTargetType` (application-guarded, no migration);
+  `docs/database/docs.dbml` notes updated; labels in `admin` en + id.
+  `bun docs/database/gen-logical-references.ts` (only an EOL change, reverted)
+  and `bun docs/database/validate-dbml.ts` OK.
+- **web-admin:** `EmployeeMultiCombobox` (chips, name/code search);
+  `/hr/schedule` gets a search box, row checkboxes with select-all, "Hapus
+  jadwal (n)" opening `BulkDeleteDialog` (names, range defaulting to the week
+  shown, live count via `dryRun`, confirmation), "Isi dari pola" with several
+  employees preset from the ticked rows, the weekly pattern as a table, cell
+  dialog `sm:max-w-xl` and fill dialog `sm:max-w-3xl`, "Label shift
+  (opsional)" with a placeholder and hint. `lib/hr-records-api.ts`
+  `bulkDeleteSchedules`.
+- API smoke as `hr_seed` (week 2026-12-07): fill 7, dry run 7, delete 7, audit
+  row `schedule.bulk_deleted|schedule|2026-12-07..2026-12-13|7`; a 71-day range
+  422. A first-try row with removed 0 stays in the dev audit log (written before
+  the "no entry when nothing deleted" rule).
+- Checks: `cd apps/backend && bunx tsc --noEmit -p .` exit 0; `cd apps/web-admin && bunx tsc -p tsconfig.app.json --noEmit` exit 0; `bun run lint` 7/7 tasks, 0 errors; `bun run test` exit 0 (backend 2326, web-admin 335, locales 114, other workspaces pass).
+- `bun docs/architecture/gen-role-permission.ts`: 950 routes (+1).
+- Out of scope: field/freelance marker and the day-off cell colour (S10) go
+  with U-10.
+
+- Browser UAT `docs/adjustment/5-pengerjaan/uat/U-16.md`: run manually by Dafrin,
+  6/6 Valid, no findings (2026-12-06).
+
+**Next task:** merge the U-16 PR. Next UI/UX task per the plan: U-17
+(attendance).
+
 ## 2026-12-06 - U-15 HR tasks page (ERP-0279)
 
 Branch `feat/erp-0279-u15-tugas-sdm` from `main` (`7e2bd4ef`, PR #292 merged).
