@@ -80,7 +80,7 @@ const procurement = {
 	'supplierType.company': 'Company',
 	'supplierType.government': 'Government',
 
-	'prs.title': 'Purchase requests',
+	'prs.title': 'Purchase Requests',
 	'prs.description': 'What the team needs to buy. Approved lines become purchase orders.',
 	'prs.new': 'New purchase request',
 	'prs.edit': 'Edit purchase request',
@@ -129,7 +129,7 @@ const procurement = {
 	'po.fromRequest': 'From {{request}}',
 	'po.mapItem': 'Link this line to an item in the master',
 	'po.unmappedHint': 'Link every line to an item before saving.',
-	'pos.title': 'Purchase orders',
+	'pos.title': 'Purchase Orders',
 	'pos.description': 'Orders to suppliers. One approval, never by the person who made the order.',
 	'pos.new': 'New purchase order',
 	'pos.edit': 'Edit purchase order',
@@ -222,7 +222,7 @@ const procurement = {
 	'status.cancelled': 'Cancelled',
 	'status.closed': 'Closed (short delivery)',
 
-	'receipts.title': 'Goods receipts',
+	'receipts.title': 'Goods Receipts',
 	'receipts.description': 'Goods received against purchase orders. Posted at once: stock and cost are updated; corrections go through stock adjustments.',
 	'receipts.search': 'Search receipt, PO, supplier delivery note or supplier…',
 	'receipts.empty': 'No goods receipts yet.',
@@ -252,7 +252,7 @@ const procurement = {
 	'receipt.notes': 'Notes',
 
 	// Purchase returns (ERP-0068): goods go back to the supplier for replacement.
-	'returns.title': 'Purchase returns',
+	'returns.title': 'Purchase Returns',
 	'returns.description': 'Received goods sent back to the supplier for replacement. Shipping takes them out of stock and re-opens the purchase order, so the replacement is received with a normal goods receipt.',
 	'returns.search': 'Search return, goods receipt, PO, supplier or reason…',
 	'returns.empty': 'No purchase returns yet.',
@@ -331,7 +331,7 @@ const procurement = {
 	'doc.issuedBy': 'Issued by,',
 	'doc.acknowledgedBy': 'Acknowledged / confirmed by,',
 	'po.budgetProject': 'Project (budget)',
-	'termTemplates.title': 'Purchase term templates',
+	'termTemplates.title': 'Term Templates',
 	'termTemplates.description': 'Reusable payment terms, purchase terms and notes. Choosing one in a purchase order copies its text into the order, where it stays editable.',
 	'termTemplates.empty': 'No term templates yet.',
 	'termTemplates.add': 'New template',

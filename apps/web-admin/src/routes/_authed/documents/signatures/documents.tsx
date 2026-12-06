@@ -3,6 +3,7 @@ import { createFileRoute } from '@tanstack/react-router';
 import { FileCheck2 } from 'lucide-react';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { formatDateTime } from '@/lib/format';
 
 import { Badge } from '@ims-erp/ui/components/badge';
 import {
@@ -93,7 +94,7 @@ function SignatureRegisterPage() {
 				id: 'signedAt',
 				header: t('signatures:signedAt'),
 				meta: { cellClassName: 'whitespace-nowrap text-xs' },
-				cell: ({ row }) => new Date(row.original.signedAt).toLocaleString(i18n.language),
+				cell: ({ row }) => formatDateTime(row.original.signedAt, i18n.language),
 			},
 			{
 				id: 'ipAddress',

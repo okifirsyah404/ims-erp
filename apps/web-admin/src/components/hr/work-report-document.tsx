@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import type { TWorkReportPeriod } from '@/lib/hr-records-api';
-import { formatBusinessDate } from '@/lib/format';
+import { formatBusinessDateLong } from '@/lib/format';
 
 /**
  * One employee's weekly or monthly work report as a printable page (B-44,
@@ -19,7 +19,7 @@ export function WorkReportDocument({ period }: { period: TWorkReportPeriod }) {
 				</h1>
 				<p>
 					{period.employee.fullName} · {period.employee.employeeCode} ·{' '}
-					{formatBusinessDate(period.start, i18n.language)} – {formatBusinessDate(period.end, i18n.language)}
+					{formatBusinessDateLong(period.start, i18n.language)} – {formatBusinessDateLong(period.end, i18n.language)}
 				</p>
 			</header>
 			<section className='grid grid-cols-2 gap-2 sm:grid-cols-5'>
@@ -54,7 +54,7 @@ export function WorkReportDocument({ period }: { period: TWorkReportPeriod }) {
 					<tbody>
 						{period.days.map((day) => (
 							<tr key={day.date} className='border-b align-top'>
-								<td className='py-1 pr-2 whitespace-nowrap'>{formatBusinessDate(day.date, i18n.language)}</td>
+								<td className='py-1 pr-2 whitespace-nowrap'>{formatBusinessDateLong(day.date, i18n.language)}</td>
 								<td className='py-1 pr-2'>
 									{day.report ? (
 										<>

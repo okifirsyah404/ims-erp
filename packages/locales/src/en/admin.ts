@@ -132,7 +132,7 @@ const admin = {
 	'invitations.deleteConfirmDescription':
 		'Use this for a wrong email address. The invitation for {{email}} and its unclaimed account are removed, and the link stops working.',
 
-	'audit.title': 'Audit log',
+	'audit.title': 'Audit Log',
 	'audit.description':
 		'Append-only trail of important actions in every module: accounts and roles, approvals, payments, stock, assets, journals and exports. Newest first.',
 	'audit.entries': 'Entries',

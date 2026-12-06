@@ -10,7 +10,7 @@ import { Input } from '@ims-erp/ui/components/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ims-erp/ui/components/select';
 import { toast } from '@/components/toast';
 import { billableOrdersQueryOptions, createBillFromOrder } from '@/lib/finance-api';
-import { formatIdr, todayBusinessDate } from '@/lib/format';
+import { formatIdr, formatNumber, todayBusinessDate } from '@/lib/format';
 import { AccountCombobox } from './account-combobox';
 import { EXPENSE_ACCOUNT_FILTER } from './account-picker';
 
@@ -125,8 +125,8 @@ export function BillFromOrderForm({ onDone }: { onDone: () => void }) {
 								<div className='text-muted-foreground'>
 									{line.sku} · {formatIdr(line.unitPrice)} / {line.unit} ·{' '}
 									{t('finance:bills.fromOrder.billable', {
-										billable: Number(line.quantityBillable).toLocaleString(language),
-										received: Number(line.quantityReceived).toLocaleString(language),
+										billable: formatNumber(line.quantityBillable, language),
+										received: formatNumber(line.quantityReceived, language),
 									})}
 									{line.isStock ? ` · ${t('finance:bills.fromOrder.stock')}` : ''}
 								</div>

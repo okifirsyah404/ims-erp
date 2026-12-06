@@ -4,7 +4,7 @@ import type en from '../en/settings';
  * Indonesian company settings copy — mirrors the `en` key set exactly.
  */
 const settings: Record<keyof typeof en, string> = {
-	'companyProfile.title': 'Profil Perusahaan',
+	'companyProfile.title': 'Perusahaan',
 	'companyProfile.description':
 		'Identitas hukum dan kontak kop surat perusahaan. Satu profil untuk seluruh perusahaan.',
 	'companyProfile.saved': 'Profil perusahaan disimpan',
@@ -33,7 +33,7 @@ const settings: Record<keyof typeof en, string> = {
 	'companyProfile.image.onboarding': 'Gambar halaman login',
 	'companyProfile.imageSaved': 'Gambar disimpan',
 
-	'document.title': 'Pengaturan Dokumen',
+	'document.title': 'Dokumen',
 	'document.description': 'Nilai yang dipakai saat dokumen dicetak dan ditandatangani.',
 	'document.settingsTitle': 'Pengaturan dokumen',
 	'document.settingsDescription': 'Nilai yang dipakai modul dokumen saat dokumen dicetak dan ditandatangani.',
@@ -149,7 +149,7 @@ const settings: Record<keyof typeof en, string> = {
 	'numbering.type.order': 'Pesanan penjualan',
 	'numbering.type.delivery_note': 'Surat jalan',
 	'numbering.type.invoice': 'Faktur penjualan',
-	'numbering.type.receipt': 'Kwitansi',
+	'numbering.type.receipt': 'Kuitansi',
 	'numbering.type.return': 'Retur penjualan',
 	'numbering.type.purchase_request': 'Permintaan pembelian',
 	'numbering.type.purchase_order': 'Pesanan pembelian',
@@ -218,7 +218,7 @@ const settings: Record<keyof typeof en, string> = {
 	'payroll.overtimeRate': 'Upah lembur per jam',
 	'payroll.overtimeRateHint': 'Tarif perusahaan. Tarif karyawan di kartu Gaji (detail karyawan) lebih diutamakan. Kosong: rumus PP 35/2021, 1/173 gaji pokok, 1,5x untuk jam pertama dan 2x jam berikutnya. Jam dibulatkan ke bawah per 30 menit.',
 	'payroll.deductionHint': 'Draf gaji baru memakai pengaturan ini. Untuk draf yang sudah ada, pakai "Hitung dari absensi" di halaman Gaji; SDM tetap bisa mengoreksi tiap potongan sebelum disetujui.',
-	'travel.title': 'Biaya perjalanan',
+	'travel.title': 'Perjalanan',
 	'travel.description': 'Uang makan dan batas biaya yang berlaku saat karyawan mengajukan klaim perjalanan dan pertanggungjawaban kasbon dari portal karyawan.',
 	'travel.ownerOnly': 'Hanya owner yang dapat mengubah pengaturan ini; Anda hanya dapat melihatnya.',
 	'travel.lastUpdated': 'Terakhir diubah {{date}}',

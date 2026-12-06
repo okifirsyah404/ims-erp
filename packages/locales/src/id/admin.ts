@@ -134,7 +134,7 @@ const admin_: Record<keyof typeof admin, string> = {
 		'Pakai ini bila alamat email salah. Undangan untuk {{email}} dan akunnya yang belum diklaim dihapus, dan tautannya tidak berlaku lagi.',
 
 
-	'audit.title': 'Log audit',
+	'audit.title': 'Log Audit',
 	'audit.description':
 		'Jejak hanya-tambah untuk tindakan penting di semua modul: akun dan peran, persetujuan, pembayaran, stok, aset, jurnal, dan ekspor. Terbaru lebih dulu.',
 	'audit.entries': 'Entri',

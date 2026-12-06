@@ -145,7 +145,7 @@ const crm: Record<keyof typeof en, string> = {
 	'address.kind.residence': 'Tempat tinggal',
 	'address.kind.office': 'Kantor',
 
-	'leads.title': 'Daftar lead',
+	'leads.title': 'Prospek',
 	'leads.description': 'Calon pelanggan dari website, WhatsApp, telepon, dan referensi. Manajer melihat semua lead; sales melihat lead yang dibagikan kepadanya.',
 	'leads.new': 'Lead baru',
 	'leads.edit': 'Ubah lead',

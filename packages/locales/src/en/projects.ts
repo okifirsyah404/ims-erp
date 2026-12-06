@@ -261,7 +261,7 @@ const projects = {
 	'warrantyDoc.closing': 'This warranty certificate is issued to be used as appropriate.',
 	'warrantyDoc.thanks': 'Thank you for your attention and cooperation.',
 	'warrantyDoc.regards': 'Sincerely,',
-	'tickets.title': 'Service tickets',
+	'tickets.title': 'Tickets',
 	'tickets.description': 'Customer complaints after hand-over. The warranty is checked by serial number when a ticket is opened.',
 	'tickets.search': 'Search number, customer, serial or complaint…',
 	'tickets.empty': 'No service tickets yet.',

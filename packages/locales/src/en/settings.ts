@@ -2,7 +2,7 @@
  * Company settings: the company profile and its key/value settings (ADR-0011).
  */
 const settings = {
-	'companyProfile.title': 'Company profile',
+	'companyProfile.title': 'Company',
 	'companyProfile.description':
 		'Legal identity and letterhead contact of the company. One profile for the whole company.',
 	'companyProfile.saved': 'Company profile saved',
@@ -29,7 +29,7 @@ const settings = {
 	'companyProfile.image.onboarding': 'Login page image',
 	'companyProfile.imageSaved': 'Image saved',
 
-	'document.title': 'Document settings',
+	'document.title': 'Document',
 	'document.description': 'The values used when documents are printed and signed.',
 	'document.settingsTitle': 'Document settings',
 	'document.settingsDescription': 'Values the document module uses when documents are printed and signed.',
@@ -214,7 +214,7 @@ const settings = {
 	'payroll.overtimeRate': 'Overtime pay per hour',
 	'payroll.overtimeRateHint': 'The company rate. An employee rate on the Salary card (employee detail) comes first. Empty: the PP 35/2021 formula, 1/173 of the base salary, 1.5x for the first hour and 2x after. Hours are rounded down to the half hour.',
 	'payroll.deductionHint': 'New salary drafts use these settings. For existing drafts, use "Calculate from attendance" on the Payroll page; HR can still correct each deduction before approval.',
-	'travel.title': 'Travel costs',
+	'travel.title': 'Travel',
 	'travel.description': 'Meal allowances and cost limits applied when employees submit travel claims and advance settlements from the employee portal.',
 	'travel.ownerOnly': 'Only the owner can change these settings; you can view them.',
 	'travel.lastUpdated': 'Last changed {{date}}',

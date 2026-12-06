@@ -35,7 +35,7 @@ import {
 	type TBankReconciliationItem,
 	toMinor,
 } from '@/lib/finance-api';
-import { formatAmount } from '@/lib/format';
+import { formatAmount, formatBusinessDate } from '@/lib/format';
 import { usePermission } from '@/lib/use-permission';
 import { AccountCombobox } from './account-combobox';
 import { POSTABLE_ACCOUNT_FILTER } from './account-picker';
@@ -49,7 +49,7 @@ const statusKey = (status: string) =>
 
 /** Bank reconciliation: statement items, matching, reconcile gate (F6). */
 export function ReconciliationPage() {
-	const { t } = useTranslation(['finance', 'common']);
+	const { t, i18n } = useTranslation(['finance', 'common']);
 	const queryClient = useQueryClient();
 	const canRead = usePermission('cash_bank.read');
 	const canReconcile = usePermission('cash_bank.reconcile');
@@ -88,7 +88,7 @@ export function ReconciliationPage() {
 				header: t('finance:common.code'),
 				meta: { cellClassName: 'font-mono text-xs' },
 			},
-			{ accessorKey: 'reconciliationDate', header: t('finance:common.date') },
+			{ accessorKey: 'reconciliationDate', header: t('finance:common.date'), cell: ({ row }) => formatBusinessDate(row.original.reconciliationDate, i18n.language) },
 			{
 				accessorKey: 'statementBalance',
 				header: t('finance:reconciliation.statementBalance'),
@@ -139,7 +139,7 @@ export function ReconciliationPage() {
 				),
 			},
 		],
-		[t],
+		[i18n.language, t],
 	);
 
 	const { data: movements } = useQuery({
@@ -311,7 +311,7 @@ export function ReconciliationPage() {
 									className='flex flex-wrap items-center justify-between gap-2 rounded-md border px-3 py-2 text-sm'
 								>
 									<span>
-										{item.statementDate ? <span className='text-muted-foreground mr-2 text-xs'>{item.statementDate}</span> : null}
+										{item.statementDate ? <span className='text-muted-foreground mr-2 text-xs'>{formatBusinessDate(item.statementDate, i18n.language)}</span> : null}
 										<span className='font-mono text-xs'>
 											{item.statementReference ?? (item.description ? '' : item.id.slice(0, 8))}
 										</span>{' '}
@@ -352,7 +352,7 @@ export function ReconciliationPage() {
 													</SelectItem>
 													{movements?.data.map((movement) => (
 														<SelectItem key={movement.id} value={movement.id}>
-															{movement.transactionDate}{' '}
+															{formatBusinessDate(movement.transactionDate, i18n.language)}{' '}
 															{movement.direction === 'in' ? '+' : '−'}
 															{formatMoney(movement.amount)}
 														</SelectItem>

@@ -8,7 +8,7 @@ import type en from '../en/documents';
  * English bundle exactly (never `typeof en`: that makes values literal types).
  */
 const documents: Record<keyof typeof en, string> = {
-	'title': 'Dokumen',
+	'title': 'Berkas',
 	'description':
 		'Setiap dokumen yang diterbitkan beserta nomor, jenis, dan statusnya. Data bisnis tetap di modulnya masing-masing; registri ini menyimpan salinan terbit.',
 	'entries': 'Dokumen terbit',

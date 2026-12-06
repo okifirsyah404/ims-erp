@@ -217,7 +217,7 @@ const sales: Record<keyof typeof en, string> = {
 	'deliveryStatus.delivered': 'Diterima',
 	'deliveryStatus.cancelled': 'Dibatalkan',
 
-	'returns.title': 'Retur penjualan',
+	'returns.title': 'Retur Penjualan',
 	'returns.description': 'Barang yang dikembalikan pelanggan dari surat jalan, untuk diganti. Saat diterima, barang masuk lagi ke stok (layak jual atau rusak) dan SO dibuka lagi, sehingga barang pengganti dikirim dengan surat jalan biasa.',
 	'returns.search': 'Cari retur, surat jalan, SO, pelanggan atau alasan…',
 	'returns.empty': 'Belum ada retur penjualan.',

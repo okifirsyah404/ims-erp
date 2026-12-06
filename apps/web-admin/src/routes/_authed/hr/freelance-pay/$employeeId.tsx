@@ -10,7 +10,7 @@ import { Button } from '@ims-erp/ui/components/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@ims-erp/ui/components/card';
 import { EmptyState, ErrorState } from '@/components/empty-state';
 import { SectionSkeleton } from '@/components/page-skeleton';
-import { formatBusinessDate, formatIdr, todayBusinessDate } from '@/lib/format';
+import { formatBusinessDate, formatDate, formatIdr, todayBusinessDate } from '@/lib/format';
 import { ReasonDialog } from '@/components/finance/reason-dialog';
 import { toast } from '@/components/toast';
 import { FREELANCE_WAGE_STATUS_VARIANT, freelancePayQueryOptions, type TFreelancePayRow, type TFreelanceWageBrief, voidFreelanceWage } from '@/lib/hr-records-api';
@@ -184,7 +184,7 @@ function FreelancePayDetailPage() {
 									{payments.map((wage) => (
 										<li key={wage.id} className='flex flex-wrap items-center justify-between gap-2 py-2'>
 											<span>
-												{wage.paidAt ? new Date(wage.paidAt).toLocaleDateString(i18n.language) : '—'} ·{' '}
+												{formatDate(wage.paidAt, i18n.language)} ·{' '}
 												{wage.rateType === 'daily' ? t('hr:freelanceWage.dailyLine', { days: wage.validDays }) : (wage.description ?? '')}
 												{wage.status === 'void' && wage.voidReason && <span className='text-muted-foreground'> ({wage.voidReason})</span>}
 											</span>

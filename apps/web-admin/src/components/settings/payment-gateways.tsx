@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { formatDateTime } from '@/lib/format';
 
 import { Badge } from '@ims-erp/ui/components/badge';
 import { Button } from '@ims-erp/ui/components/button';
@@ -43,7 +44,7 @@ import {
  * password inputs that are never pre-filled.
  */
 export function PaymentGatewaysPanel({ canEdit }: { canEdit: boolean }) {
-	const { t } = useTranslation(['settings', 'common']);
+	const { t, i18n } = useTranslation(['settings', 'common']);
 	const queryClient = useQueryClient();
 	const { data = [], isPending, isError, error } = useQuery(gatewaysQueryOptions());
 	const [dialog, setDialog] = useState<{ gateway: TGateway | null } | null>(null);
@@ -121,7 +122,7 @@ export function PaymentGatewaysPanel({ canEdit }: { canEdit: boolean }) {
 				header: t('settings:paymentGateways.rotatedAt'),
 				cell: ({ row }) =>
 					row.original.rotatedAt
-						? new Date(row.original.rotatedAt).toLocaleString()
+						? formatDateTime(row.original.rotatedAt, i18n.language)
 						: t('settings:paymentGateways.neverRotated'),
 			},
 		];
@@ -156,7 +157,7 @@ export function PaymentGatewaysPanel({ canEdit }: { canEdit: boolean }) {
 		];
 		// makeDefault only closes over t/refresh, which are stable per render of t.
 		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [canEdit, t]);
+	}, [canEdit, i18n.language, t]);
 
 	if (isPending) return <SectionSkeleton lines={5} />;
 	if (isError) return <ErrorState error={error} bordered />;

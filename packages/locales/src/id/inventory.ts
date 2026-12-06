@@ -7,10 +7,10 @@
  */
 const inventory = {
 	// B-29 (KF-G1).
-	'manualStock.receiveTitle': 'Terima stok',
+	'manualStock.receiveTitle': 'Terima Stok',
 	'manualStock.receiveDescription':
 		'Catat barang masuk gudang di luar Penerimaan Barang (PO): sisa bahan dari proyek, stok sendiri, atau barang yang ditemukan saat hitung stok.',
-	'manualStock.issueTitle': 'Keluarkan stok',
+	'manualStock.issueTitle': 'Keluarkan Stok',
 	'manualStock.issueDescription':
 		'Catat barang keluar gudang untuk bahan proyek atau pemakaian sendiri. Barang yang dikeluarkan ke proyek dihitung sebagai biaya bahan proyek itu.',
 	'manualStock.receiptFormTitle': 'Barang masuk',
@@ -51,7 +51,7 @@ const inventory = {
 	// Address fields and the location cascade.
 
 	// Stock balances.
-	'stock.title': 'Saldo stok',
+	'stock.title': 'Stok',
 	'stock.description':
 		'Jumlah yang tersedia per gudang. Gudang global menyimpan satu saldo bersama.',
 	'stock.empty': 'Belum ada stok tercatat.',
@@ -77,7 +77,7 @@ const inventory = {
 	'stock.adjust': 'Sesuaikan stok',
 
 	// Movement ledger.
-	'movements.title': 'Pergerakan stok',
+	'movements.title': 'Mutasi Barang',
 	'movements.description':
 		'Buku besar. Setiap pergerakan hanya bisa ditambah; koreksi berupa baris baru, bukan perubahan.',
 	'movements.empty': 'Belum ada pergerakan tercatat.',
@@ -113,7 +113,7 @@ const inventory = {
 	'movements.status.reversed': 'Dibalik',
 
 	// Adjustments list.
-	'adjustments.title': 'Penyesuaian stok',
+	'adjustments.title': 'Penyesuaian Stok',
 	'adjustments.description':
 		'Hasil hitung fisik baru menjadi pergerakan setelah disetujui dan dicatat.',
 	'adjustments.new': 'Penyesuaian baru',
@@ -197,7 +197,7 @@ const inventory = {
 
 	'adjustmentForm.unitCost': 'Harga pokok per unit (Rp)',
 	'adjustmentForm.reasonOpeningStock': 'Stok awal',
-	'value.title': 'Nilai persediaan',
+	'value.title': 'Nilai Persediaan',
 	'value.description': 'Stok yang ada dinilai dengan HPP rata-rata bergerak, per barang dan gudang. Penerimaan masuk dengan harga pokoknya; pengiriman dan pengurangan keluar dengan harga rata-rata.',
 	'value.total': 'Total nilai persediaan',
 	'value.allWarehouses': 'Semua gudang',

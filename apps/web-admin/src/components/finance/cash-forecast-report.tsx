@@ -15,14 +15,14 @@ import { MoneyInput } from '@/components/money-input';
 import { SectionSkeleton } from '@/components/page-skeleton';
 import { toast } from '@/components/toast';
 import { addForecastLine, cashForecastQueryOptions, forecastLinesQueryOptions, removeForecastLine, toMinor, type TCashForecast } from '@/lib/finance-api';
-import { formatAmount } from '@/lib/format';
+import { formatAmount, formatBusinessDate } from '@/lib/format';
 import { usePermission } from '@/lib/use-permission';
 
 const money = (minor: number) => formatAmount(minor);
 
 /** 13-week cash forecast with manual lines and the licence renewals due (ERP-0149). */
 export function CashForecastReport() {
-	const { t } = useTranslation(['finance', 'common']);
+	const { t, i18n } = useTranslation(['finance', 'common']);
 	const queryClient = useQueryClient();
 	const canEdit = usePermission('cash_bank.create');
 	const forecast = useQuery(cashForecastQueryOptions());
@@ -142,7 +142,7 @@ export function CashForecastReport() {
 					{(lines.data ?? []).map((line) => (
 						<div key={line.id} className='flex items-center justify-between text-sm'>
 							<span>
-								{line.expectedDate} · {line.direction === 'in' ? '+' : '−'}
+								{formatBusinessDate(line.expectedDate, i18n.language)} · {line.direction === 'in' ? '+' : '−'}
 								{money(line.amount)} · {line.description}
 							</span>
 							{canEdit ? (
@@ -164,7 +164,7 @@ export function CashForecastReport() {
 						<p className='text-muted-foreground text-xs'>{t('finance:forecast.renewalsHint')}</p>
 						{data.renewalsDue.map((contract) => (
 							<p key={contract.id}>
-								<span className='font-mono text-xs'>{contract.code}</span> {contract.customerName} · {contract.endDate ?? '—'}
+								<span className='font-mono text-xs'>{contract.code}</span> {contract.customerName} · {formatBusinessDate(contract.endDate, i18n.language)}
 							</p>
 						))}
 					</CardContent>

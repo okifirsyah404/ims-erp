@@ -34,7 +34,7 @@ import { SendDocumentCard } from '@/components/sales/send-document-card';
 import { toast } from '@/components/toast';
 import { useConfirm } from '@/components/confirm-dialog';
 import { authClient } from '@/lib/auth-client';
-import { formatBusinessDate, formatDateTime, formatIdr } from '@/lib/format';
+import { formatBusinessDate, formatDateTime, formatIdr, formatNumber } from '@/lib/format';
 import {
 	decideQuotation,
 	markQuotationLost,
@@ -88,7 +88,7 @@ function QuotationItemsTable({ items, language }: { items: TQuotationItem[]; lan
 				id: 'quantity',
 				header: t('sales:line.quantity'),
 				meta: { align: 'right' },
-				cell: ({ row }) => `${Number(row.original.quantity).toLocaleString(language)} ${row.original.unit}`,
+				cell: ({ row }) => `${formatNumber(row.original.quantity, language)} ${row.original.unit}`,
 			},
 			{
 				id: 'unitPrice',

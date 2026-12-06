@@ -13,7 +13,7 @@ const finance = {
 	'invoices.noResults': 'No invoices match the filter.',
 	'invoices.back': 'Back to invoices',
 	'invoices.backToInvoice': 'Back to the invoice',
-	'downPayments.title': 'Down payments',
+	'downPayments.title': 'Down Payments',
 	'downPayments.description': 'DP invoices: the first billing term of each deal.',
 	'receipts.title': 'Receipts',
 	'receipts.description': 'Money received (kwitansi). A mistake is reversed, never deleted.',
@@ -559,7 +559,7 @@ const finance = {
 	'reports.export': 'Export CSV',
 
 	/* monthly report archive (M12 T30) */
-	'archives.title': 'Monthly Report Archives',
+	'archives.title': 'Monthly Archives',
 	'archives.description':
 		'Statements frozen when a month is closed. Figures here cannot change after a later posting.',
 	'archives.empty': 'No archived month yet. Close a period, then archive it.',
@@ -594,7 +594,7 @@ const finance = {
 	'closing.notClear': 'Open items before close',
 
 	/* reconciliation */
-	'reconciliation.title': 'Bank Reconciliation',
+	'reconciliation.title': 'Reconciliation',
 	'reconciliation.description':
 		'Statement lines are matched against the cash ledger; reconciling requires every item matched and statement = book exactly.',
 	'reconciliation.cashAccount': 'Cash/bank account',
@@ -626,7 +626,7 @@ const finance = {
 	'status.submitted': 'Submitted',
 	'status.approved': 'Approved',
 	'status.rejected': 'Rejected',
-	'expenses.title': 'Expense claims',
+	'expenses.title': 'Expenses',
 	'expenses.description':
 		'Employee expense claims. Approving one posts the accrual journal: expense accounts debited, claims payable credited.',
 	'expenses.empty': 'No expense claims yet.',

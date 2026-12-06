@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { useDeferredValue, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { formatDate } from '@/lib/format';
 
 import { Badge } from '@ims-erp/ui/components/badge';
 import { Button } from '@ims-erp/ui/components/button';
@@ -58,7 +59,7 @@ export const Route = createFileRoute('/_authed/crm/customers/')({
  * dialog (ERP-0114).
  */
 function CustomerListPage() {
-	const { t } = useTranslation(['crm', 'common']);
+	const { t, i18n } = useTranslation(['crm', 'common']);
 	const navigate = useNavigate();
 	const queryClient = useQueryClient();
 	const canCreate = usePermission('customer.create');
@@ -244,7 +245,7 @@ function CustomerListPage() {
 				id: 'createdAt',
 				header: sortHeader(t('crm:customer.createdAt'), 'createdAt'),
 				meta: { cellClassName: 'text-muted-foreground whitespace-nowrap' },
-				cell: ({ row }) => new Date(row.original.createdAt).toLocaleDateString(),
+				cell: ({ row }) => formatDate(row.original.createdAt, i18n.language),
 			},
 	];
 

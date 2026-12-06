@@ -90,7 +90,7 @@ const assets = {
 	'form.cancel': 'Batal',
 
 	// Disposals page.
-	'disposals.title': 'Penghapusan',
+	'disposals.title': 'Penghapusan Aset',
 	'disposals.description':
 		'Catatan alur penghapusan; baris tereksekusi menyimpan bukti keuangan aset.',
 	'disposals.empty': 'Belum ada penghapusan.',
@@ -118,7 +118,7 @@ const assets = {
 	'service.status': 'Status',
 
 	// Tool sets page.
-	'toolSets.title': 'Set Perkakas',
+	'toolSets.title': 'Set Peralatan',
 	'toolSets.description': 'Kit yang dipinjamkan ke teknisi sebagai satu unit.',
 	'toolSets.empty': 'Belum ada set perkakas.',
 	'toolSets.emptyTitle': 'Belum ada apa pun di sini',

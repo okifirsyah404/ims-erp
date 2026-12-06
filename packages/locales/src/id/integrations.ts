@@ -2,7 +2,7 @@ import type en from '../en/integrations';
 
 /** M04 integrasi: katalog website, event n8n, WhatsApp. */
 const integrations: Record<keyof typeof en, string> = {
-	'catalog.title': 'Katalog website',
+	'catalog.title': 'Katalog Website',
 	'catalog.description': 'Barang yang ditampilkan di website publik. Nama, kategori, harga, foto, dan stok selalu diambil dari data barang.',
 	'catalog.new': 'Tampilkan barang',
 	'catalog.edit': 'Ubah listing',
@@ -37,7 +37,7 @@ const integrations: Record<keyof typeof en, string> = {
 	'catalog.publishedDone': 'Listing tampil di website',
 	'catalog.hiddenDone': 'Listing disembunyikan dari website',
 	'catalog.removed': 'Listing dihapus',
-	'outbox.title': 'Event n8n',
+	'outbox.title': 'Webhook (n8n)',
 	'outbox.description': 'Event yang dikirim ERP ke webhook n8n (n8n lalu memberi notifikasi lewat WhatsApp atau email). Setiap event punya ID sendiri, jadi n8n tidak memprosesnya dua kali.',
 	'outbox.notConfigured': 'Webhook n8n belum diatur di server (N8N_WEBHOOK_URL dan N8N_WEBHOOK_SECRET). Event tetap disimpan dan bisa dikirim setelah diatur.',
 	'outbox.configured': 'Terhubung ke webhook n8n',
@@ -70,7 +70,7 @@ const integrations: Record<keyof typeof en, string> = {
 	'outbox.topic.supplier_bill.due': 'Tagihan pemasok jatuh tempo',
 	'outbox.topic.purchase_return.updated': 'Retur pembelian diperbarui',
 	'outbox.topic.sales_return.updated': 'Retur penjualan diperbarui',
-	'whatsapp.title': 'WhatsApp AI',
+	'whatsapp.title': 'Percakapan',
 	'whatsapp.description': 'Chat di nomor WhatsApp perusahaan (lewat WAHA). Asisten hanya menjawab dari FAQ dan katalog yang tampil; diskon, pembayaran, dan pesanan selalu diteruskan ke admin.',
 	'whatsapp.missing.webhook': 'Kunci webhook WAHA (WAHA_WEBHOOK_SECRET) belum diatur di server: chat masuk ditolak.',
 	'whatsapp.missing.gateway': 'WAHA (WAHA_URL dan WAHA_API_KEY) belum diatur di server: balasan tidak bisa dikirim.',
@@ -110,7 +110,7 @@ const integrations: Record<keyof typeof en, string> = {
 	'whatsapp.openLead': 'Buka lead',
 	'whatsapp.leadLinked': 'Lead sudah dibuat di CRM',
 	'whatsapp.closed': 'Chat ditutup',
-	'faq.title': 'FAQ asisten',
+	'faq.title': 'Basis Pengetahuan FAQ',
 	'faq.description': 'Satu-satunya jawaban yang boleh dipakai asisten WhatsApp, selain katalog yang tampil. Entri nonaktif tidak dipakai.',
 	'faq.new': 'Tambah FAQ',
 	'faq.edit': 'Ubah',

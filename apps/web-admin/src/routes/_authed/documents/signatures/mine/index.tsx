@@ -3,6 +3,7 @@ import { createFileRoute, Link } from '@tanstack/react-router';
 import { PenLine } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { formatDateTime } from '@/lib/format';
 
 import { Badge } from '@ims-erp/ui/components/badge';
 import { Button } from '@ims-erp/ui/components/button';
@@ -224,7 +225,7 @@ function MySignaturePage() {
 								</p>
 								<p className='text-xs text-muted-foreground'>
 									{t('signatures:requestedBy', { name: request.requestedByName ?? '—' })} ·{' '}
-									{new Date(request.createdAt).toLocaleString(i18n.language)}
+									{formatDateTime(request.createdAt, i18n.language)}
 								</p>
 								{request.note && <p className='text-xs'>{request.note}</p>}
 							</div>

@@ -18,7 +18,7 @@ import {
 	assetDetailQueryOptions,
 	type TAssetMaintenance,
 } from '@/lib/asset-api';
-import { formatIdr } from '@/lib/format';
+import { formatBusinessDate, formatIdr } from '@/lib/format';
 
 /** The route API for `/assets/service-records` (validated search params). */
 const routeApi = getRouteApi('/_authed/assets/service-records/');
@@ -96,7 +96,7 @@ function ServiceTrail({
 	assetCode: string;
 	assetName: string;
 }) {
-	const { t } = useTranslation(['assets', 'common']);
+	const { t, i18n } = useTranslation(['assets', 'common']);
 	const { data } = useQuery({
 		...assetDetailQueryOptions(assetId),
 		placeholderData: (previous) => previous,
@@ -122,7 +122,7 @@ function ServiceTrail({
 				accessorFn: (row) => row.performedDate ?? row.scheduledDate ?? '',
 				header: t('assets:service.date'),
 				cell: ({ row }) =>
-					row.original.performedDate ?? row.original.scheduledDate ?? '—',
+					formatBusinessDate(row.original.performedDate ?? row.original.scheduledDate, i18n.language),
 			},
 			{
 				id: 'cost',
@@ -144,7 +144,7 @@ function ServiceTrail({
 				),
 			},
 		],
-		[t],
+		[i18n.language, t],
 	);
 
 	return (

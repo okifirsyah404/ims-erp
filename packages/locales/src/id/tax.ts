@@ -51,7 +51,7 @@ const tax = {
 	'types.deleteConfirm': 'Hapus baris tarif pajak ini?',
 	'types.empty': 'Belum ada baris tarif pajak. Tambahkan baris tarif pertama untuk mulai.',
 
-	'recap.title': 'Rekap Periode',
+	'recap.title': 'Rekap Pajak',
 	'recap.description': 'Neto terutang per jenis pajak, termasuk koreksi.',
 	'recap.year': 'Tahun',
 	'recap.month': 'Bulan',
@@ -126,7 +126,7 @@ const tax = {
 	'corrections.createdBy': 'Oleh',
 	'corrections.empty': 'Belum ada koreksi untuk catatan ini.',
 
-	'withholding.title': 'Pemotongan',
+	'withholding.title': 'Pemotongan Pajak',
 	'withholding.description': 'Pajak yang dipotong pada pembayaran ke pihak lain.',
 	'withholding.create': 'Pemotongan baru',
 	'withholding.creating': 'Menyimpan…',
@@ -175,18 +175,18 @@ const tax = {
 	'withholding.directionHelp':
 		'PPh 23 dipotong pelanggan adalah pajak atas penghasilan jasa kita yang dipotong oleh pelanggan saat membayar faktur; bukti potongnya menjadi kredit pajak (PPh 23 Dibayar Dimuka 1-1820). Pajak penghasilan karyawan adalah PPh 21 di Penggajian.',
 	'withholding.directionFilterHint':
-		'Baris "Dipotong pelanggan" berasal dari kwitansi dengan potongan PPh 23. Tidak diekspor ke Coretax dan tidak pernah ditandai terbayar: tandai terverifikasi setelah bukti potong asli diterima.',
+		'Baris "Dipotong pelanggan" berasal dari kuitansi dengan potongan PPh 23. Tidak diekspor ke Coretax dan tidak pernah ditandai terbayar: tandai terverifikasi setelah bukti potong asli diterima.',
 	'withholding.customerColumn': 'Pihak / pelanggan',
 	'withholding.customerColumnHint':
-		'Untuk bukti potong dari pelanggan: pelanggan yang memotong, dari kwitansi. Untuk pemotongan kita: pihak yang diketik.',
+		'Untuk bukti potong dari pelanggan: pelanggan yang memotong, dari kuitansi. Untuk pemotongan kita: pihak yang diketik.',
 	'withholding.fromCustomerBadge': 'Dari pelanggan',
 	'withholding.slipNumber': 'No. bukti potong',
 	'withholding.slipNumberHint':
 		'Nomor pada bukti potong asli dari pelanggan (maks. 40 karakter). Isi setelah diterima, lalu tandai terverifikasi.',
 	'withholding.creditAmountHint':
-		'Jumlah PPh 23 berasal dari kwitansi dan jurnalnya (1-1820). Untuk mengubahnya, batalkan kwitansi lalu catat ulang.',
+		'Jumlah PPh 23 berasal dari kuitansi dan jurnalnya (1-1820). Untuk mengubahnya, batalkan kuitansi lalu catat ulang.',
 	'withholding.creditBaseHint':
-		'DPP = PPh 23 ÷ tarif (terisi dari kwitansi). Koreksi bila berbeda dengan bukti potong asli.',
+		'DPP = PPh 23 ÷ tarif (terisi dari kuitansi). Koreksi bila berbeda dengan bukti potong asli.',
 
 	'status.draft': 'Draf',
 	'status.verified': 'Terverifikasi',

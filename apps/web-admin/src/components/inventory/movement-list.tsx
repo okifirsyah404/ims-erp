@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { formatDateTime } from '@/lib/format';
 import type { CellData, ColumnDef } from '@tanstack/react-table';
 
 import { Badge } from '@ims-erp/ui/components/badge';
@@ -55,7 +56,7 @@ export function MovementList({
 	page: number;
 	onPageChange: (page: number) => void;
 }) {
-	const { t } = useTranslation(['inventory', 'common']);
+	const { t, i18n } = useTranslation(['inventory', 'common']);
 	const { sourceTypeLabel } = useSourceTypeLabel();
 	// Reversing a movement is guarded by `stock_adjustment:post` on the backend.
 	const canReverse = usePermission('stock_adjustment.post');
@@ -180,7 +181,7 @@ export function MovementList({
 				id: 'occurredAt',
 				header: sortHeader(t('inventory:movements.occurredAt'), 'occurredAt'),
 				meta: { cellClassName: 'text-xs text-muted-foreground' },
-				cell: ({ row }) => new Date(row.original.occurredAt).toLocaleString(),
+				cell: ({ row }) => formatDateTime(row.original.occurredAt, i18n.language),
 			},
 			{
 				id: 'actions',
@@ -218,7 +219,7 @@ export function MovementList({
 				),
 			},
 		],
-		[canReverse, confirm, reversal, t, sort, sourceTypeLabel],
+		[canReverse, confirm, i18n.language, reversal, t, sort, sourceTypeLabel],
 	);
 
 	const rows = data?.data ?? [];

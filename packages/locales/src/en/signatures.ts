@@ -1,10 +1,10 @@
 /** Signature flow copy (ERP-0048 / ERP-0049). */
 const signatures = {
-	'registerTitle': 'Document signatures',
+	'registerTitle': 'Document Signatures',
 	'registerDescription':
 		'Every signature recorded against a document, with its method and the IP it came from.',
 
-	'requestTitle': 'Request a signature',
+	'requestTitle': 'Request Signature',
 	'requestDescription': 'Ask internal users to sign a document.',
 	'newRequest': 'New request',
 	'newRequestHint': 'Pick the document, then the people who must sign it.',
@@ -27,7 +27,7 @@ const signatures = {
 	'outgoingEmpty': 'You have not asked anyone to sign yet.',
 	'cancelRequest': 'Cancel',
 
-	'mineTitle': 'My signature',
+	'mineTitle': 'My Signature',
 	'mineDescription': 'Your own signature image and the requests addressed to you.',
 	'imageTitle': 'Signature image',
 	'imageHint': 'PNG or JPG, up to 2 MB. It appears on the documents you sign.',

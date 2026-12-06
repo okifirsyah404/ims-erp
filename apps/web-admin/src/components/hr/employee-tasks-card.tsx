@@ -9,7 +9,7 @@ import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle }
 import { ErrorState } from '@/components/empty-state';
 import { TaskFormDialog } from '@/components/hr/task-form-dialog';
 import { SectionSkeleton } from '@/components/page-skeleton';
-import { formatBusinessDate, todayBusinessDate } from '@/lib/format';
+import { formatBusinessDate, formatDate, todayBusinessDate } from '@/lib/format';
 import { tasksQueryOptions, type TTask } from '@/lib/hr-records-api';
 import { usePermission } from '@/lib/use-permission';
 
@@ -89,7 +89,7 @@ export function EmployeeTasksCard({ employeeId }: { employeeId: string }) {
 						{(done.data?.data ?? []).map((task) => (
 							<li key={task.id} className='flex items-start justify-between gap-3 py-2'>
 								<span className='min-w-0 truncate'>{task.title}</span>
-								<span className='shrink-0 text-muted-foreground'>{task.doneAt ? new Date(task.doneAt).toLocaleDateString(i18n.language) : ''}</span>
+								<span className='shrink-0 text-muted-foreground'>{task.doneAt ? formatDate(task.doneAt, i18n.language) : ''}</span>
 							</li>
 						))}
 					</ul>

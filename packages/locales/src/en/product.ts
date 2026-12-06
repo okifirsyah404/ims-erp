@@ -59,7 +59,7 @@ const product = {
 	'items.isActive': 'Active',
 	'items.isActiveHint': 'Inactive items stay listed but are not offered for new quotations or purchase orders.',
 	'items.inactive': 'Inactive',
-	'categories.title': 'Item categories',
+	'categories.title': 'Item Categories',
 	'categories.description':
 		'One level, shared by the whole company. The slug matches the category on the public website.',
 	'categories.new': 'New category',

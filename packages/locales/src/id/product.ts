@@ -107,7 +107,7 @@ const product = {
 	'kind.material': 'Bahan',
 	'products.title': 'Produk',
 	'components.title': 'Komponen',
-	'materials.title': 'Bahan',
+	'materials.title': 'Material',
 	'form.newItem': 'Barang baru',
 	'form.newItemDescription':
 		'SKU dan jenis ditetapkan saat pembuatan — keduanya menentukan keunikan dan aturan status.',

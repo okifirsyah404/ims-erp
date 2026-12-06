@@ -17,7 +17,7 @@ import {
 	archiveMonth,
 	reportArchivesQueryOptions,
 } from '@/lib/finance-api';
-import { formatAmount } from '@/lib/format';
+import { formatAmount, formatDateTime } from '@/lib/format';
 import { usePermission } from '@/lib/use-permission';
 
 export const Route = createFileRoute('/_authed/reports/monthly-archives/')({
@@ -190,7 +190,7 @@ function MonthlyArchivesPage() {
 
 /** One archived statement: the headline figure for its type, plus metadata. */
 function ArchiveRow({ row }: { row: TReportArchive }) {
-	const { t } = useTranslation('finance');
+	const { t, i18n } = useTranslation('finance');
 	/** Literal keys so the locale dead-key guard sees them. */
 	const TYPE_LABEL = {
 		profit_and_loss: 'type.profit_and_loss',
@@ -235,7 +235,7 @@ function ArchiveRow({ row }: { row: TReportArchive }) {
 					</span>
 					<span className='text-muted-foreground text-xs'>
 						{t('archives.generatedAt')}{' '}
-						{new Date(row.generatedAt).toLocaleString()}
+						{formatDateTime(row.generatedAt, i18n.language)}
 					</span>
 				</div>
 				<div className='text-sm'>

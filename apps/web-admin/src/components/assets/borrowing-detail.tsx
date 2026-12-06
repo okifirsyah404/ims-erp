@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
+import { formatDate, formatDateTime } from '@/lib/format';
 
 import { Badge } from '@ims-erp/ui/components/badge';
 import { Button } from '@ims-erp/ui/components/button';
@@ -85,7 +86,7 @@ const STATUS_VARIANT: Record<
  * marker explaining why rather than a blank row that looks like missing data.
  */
 export function BorrowingDetail({ borrowingId }: { borrowingId: string }) {
-	const { t } = useTranslation(['assets', 'common']);
+	const { t, i18n } = useTranslation(['assets', 'common']);
 	const queryClient = useQueryClient();
 	const { data, isPending, isError, error } = useQuery(
 		borrowingQueryOptions(borrowingId),
@@ -256,7 +257,7 @@ export function BorrowingDetail({ borrowingId }: { borrowingId: string }) {
 					</div>
 					<p className='text-sm text-muted-foreground'>
 						{t('assets:borrowings.dueAt')}:{' '}
-						{new Date(dueAt).toLocaleDateString()}
+						{formatDate(dueAt, i18n.language)}
 					</p>
 				</div>
 				<div className='flex flex-wrap gap-2'>
@@ -401,7 +402,7 @@ export function BorrowingDetail({ borrowingId }: { borrowingId: string }) {
 							{events.map((event) => (
 								<li key={event.id} className='flex flex-wrap items-baseline gap-2'>
 									<span className='text-xs text-muted-foreground'>
-										{new Date(event.occurredAt).toLocaleString()}
+										{formatDateTime(event.occurredAt, i18n.language)}
 									</span>
 									<Badge variant={event.movementId ? 'default' : 'outline'}>
 										{t(
@@ -421,7 +422,7 @@ export function BorrowingDetail({ borrowingId }: { borrowingId: string }) {
 									{event.note ? (
 										<span className='text-xs text-muted-foreground'>
 											{event.eventType === 'due_date_extended'
-												? extendNote(event.note, t)
+												? extendNote(event.note, t, i18n.language)
 												: event.note}
 										</span>
 									) : null}
@@ -462,10 +463,10 @@ export function BorrowingDetail({ borrowingId }: { borrowingId: string }) {
  * ERP-0250: an extend event's note is the new due date (ISO). Older rows
  * carry "New due date: <ISO>"; both read as "Jatuh tempo baru: <date>".
  */
-function extendNote(note: string, t: TFunction<['assets', 'common']>): string {
+function extendNote(note: string, t: TFunction<['assets', 'common']>, language: string): string {
 	const iso = /\d{4}-\d{2}-\d{2}T[\d:.]+Z/.exec(note)?.[0];
 	if (!iso) return note;
-	return t('assets:borrowings.newDueDate', { date: new Date(iso).toLocaleDateString() });
+	return t('assets:borrowings.newDueDate', { date: formatDate(iso, language) });
 }
 
 /**
@@ -640,7 +641,7 @@ function ItemsTable({
 	onReturn: (item: TBorrowingItem) => void;
 	onMarkLost: (item: TBorrowingItem) => void;
 }) {
-	const { t } = useTranslation(['assets', 'common']);
+	const { t, i18n } = useTranslation(['assets', 'common']);
 
 	const columns = useMemo<
 		ColumnDef<DataTableFeatures, TBorrowingItem, CellData>[]
@@ -689,7 +690,7 @@ function ItemsTable({
 				meta: { cellClassName: 'text-xs' },
 				cell: ({ row }) =>
 					row.original.issuedAt
-						? new Date(row.original.issuedAt).toLocaleDateString()
+						? formatDate(row.original.issuedAt, i18n.language)
 						: '—',
 			},
 			{
@@ -698,7 +699,7 @@ function ItemsTable({
 				meta: { cellClassName: 'text-xs' },
 				cell: ({ row }) =>
 					row.original.returnedAt
-						? new Date(row.original.returnedAt).toLocaleDateString()
+						? formatDate(row.original.returnedAt, i18n.language)
 						: '—',
 			},
 			{
@@ -749,7 +750,7 @@ function ItemsTable({
 				},
 			},
 		],
-		[busy, canAct, names, onMarkLost, onReturn, t],
+		[busy, canAct, i18n.language, names, onMarkLost, onReturn, t],
 	);
 
 	return <DataTable columns={columns} data={items} getRowId={(row) => row.id} />;

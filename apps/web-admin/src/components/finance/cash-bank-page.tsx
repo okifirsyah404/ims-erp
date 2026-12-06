@@ -27,7 +27,7 @@ import {
 	reverseCashBankTransaction,
 	updateCashBankAccount,
 } from '@/lib/finance-api';
-import { formatAmount } from '@/lib/format';
+import { formatAmount, formatBusinessDate, formatDateTime } from '@/lib/format';
 import { usePermission } from '@/lib/use-permission';
 import { useAccountLabels } from './account-picker';
 import { CashBankMovementDialog } from './cash-bank-movement-dialog';
@@ -101,7 +101,7 @@ const isCancellableHere = (row: TCashBankTransaction) =>
 
 /** Cash & bank: accounts with GL links + movement ledger (F3). */
 export function CashBankPage() {
-	const { t } = useTranslation(['finance', 'common']);
+	const { t, i18n } = useTranslation(['finance', 'common']);
 	const queryClient = useQueryClient();
 	const canRead = usePermission('cash_bank.read');
 	const canCreate = usePermission('cash_bank.create');
@@ -302,7 +302,7 @@ export function CashBankPage() {
 		ColumnDef<DataTableFeatures, TCashBankTransaction, CellData>[]
 	>(
 		() => [
-			{ accessorKey: 'transactionDate', header: t('finance:cashBank.movementDate') },
+			{ accessorKey: 'transactionDate', header: t('finance:cashBank.movementDate'), cell: ({ row }) => formatBusinessDate(row.original.transactionDate, i18n.language) },
 			{
 				id: 'code',
 				header: t('finance:common.code'),
@@ -375,7 +375,7 @@ export function CashBankPage() {
 						row.original.status === 'reversed' && row.original.reversalReason
 							? t('finance:cashBank.reversedDetail', {
 									when: row.original.reversedAt
-										? new Date(row.original.reversedAt).toLocaleString()
+										? formatDateTime(row.original.reversedAt, i18n.language)
 										: t('finance:common.none'),
 									reason: row.original.reversalReason,
 								})
@@ -435,7 +435,7 @@ export function CashBankPage() {
 					]
 				: []),
 		],
-		[accountById, canReverse, reverseMovement.isPending, t],
+		[accountById, canReverse, i18n.language, reverseMovement.isPending, t],
 	);
 
 	if (!canRead) {

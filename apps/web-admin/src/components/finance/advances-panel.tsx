@@ -42,7 +42,7 @@ import {
 	type TExpenseSettlement,
 	toMinor,
 } from '@/lib/finance-api';
-import { formatAmount } from '@/lib/format';
+import { formatAmount, formatBusinessDate } from '@/lib/format';
 import { employeePickerQueryOptions } from '@/lib/hr-api';
 import { AccountCodeLabel, AccountCombobox } from './account-combobox';
 import { EXPENSE_ACCOUNT_FILTER } from './account-picker';
@@ -455,7 +455,7 @@ export function AdvancesPanel() {
  * reason, and its receipt; plain ERP lines render as before.
  */
 function SettlementDetailDialog({ settlement, onClose }: { settlement: TExpenseSettlement; onClose: () => void }) {
-	const { t } = useTranslation(['finance', 'common']);
+	const { t, i18n } = useTranslation(['finance', 'common']);
 	const detail = useQuery(settlementQueryOptions(settlement.id));
 	const items = detail.data?.items ?? [];
 	return (
@@ -486,7 +486,7 @@ function SettlementDetailDialog({ settlement, onClose }: { settlement: TExpenseS
 							<TableBody>
 								{items.map((item) => (
 									<TableRow key={item.id} className={item.isOverLimit ? 'bg-destructive/5' : undefined}>
-										<TableCell className='whitespace-nowrap'>{item.expenseDate ?? '—'}</TableCell>
+										<TableCell className='whitespace-nowrap'>{formatBusinessDate(item.expenseDate, i18n.language)}</TableCell>
 										<TableCell>{item.categoryCode ? <AccountCodeLabel code={item.categoryCode} /> : '—'}</TableCell>
 										<TableCell className='max-w-64 whitespace-normal'>{item.description ?? '—'}</TableCell>
 										<TableCell className='max-w-64 whitespace-normal'>

@@ -26,7 +26,7 @@ import { DataTable } from '@/components/data-table/data-table';
 import type { DataTableFeatures } from '@/components/data-table/data-table-features';
 import { toast } from '@/components/toast';
 import { authClient } from '@/lib/auth-client';
-import { formatBusinessDate, formatIdr, todayBusinessDate } from '@/lib/format';
+import { formatBusinessDate, formatIdr, formatNumber, todayBusinessDate } from '@/lib/format';
 import {
 	cancelPurchaseReturn,
 	decidePurchaseReturn,
@@ -95,7 +95,7 @@ function PurchaseReturnItemsTable({
 				id: 'quantity',
 				header: t('procurement:return.quantity'),
 				meta: { align: 'right' },
-				cell: ({ row }) => `${Number(row.original.quantity).toLocaleString(language)} ${row.original.unit}`,
+				cell: ({ row }) => `${formatNumber(row.original.quantity, language)} ${row.original.unit}`,
 			},
 			...costColumns,
 			{

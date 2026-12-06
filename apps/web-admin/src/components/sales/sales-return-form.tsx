@@ -17,7 +17,7 @@ import {
 	SelectValue,
 } from '@ims-erp/ui/components/select';
 import { Textarea } from '@ims-erp/ui/components/textarea';
-import { formatBusinessDate, todayBusinessDate } from '@/lib/format';
+import { formatBusinessDate, formatNumber, todayBusinessDate } from '@/lib/format';
 import {
 	createSalesReturn,
 	returnableDeliveriesQueryOptions,
@@ -204,7 +204,7 @@ export function SalesReturnForm({
 										{' '}
 										· {item.sku} ·{' '}
 										{t('sales:returns.returnable', {
-											quantity: Number(item.returnableQuantity).toLocaleString(language),
+											quantity: formatNumber(item.returnableQuantity, language),
 											unit: item.unit,
 										})}
 									</span>

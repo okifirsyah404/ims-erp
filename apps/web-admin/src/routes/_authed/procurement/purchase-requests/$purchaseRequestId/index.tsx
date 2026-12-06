@@ -19,7 +19,7 @@ import { DataTable } from '@/components/data-table/data-table';
 import type { DataTableFeatures } from '@/components/data-table/data-table-features';
 import { toast } from '@/components/toast';
 import { authClient } from '@/lib/auth-client';
-import { formatBusinessDate, formatIdr } from '@/lib/format';
+import { formatBusinessDate, formatIdr, formatNumber } from '@/lib/format';
 import {
 	approvePurchaseRequest,
 	cancelPurchaseRequest,
@@ -70,7 +70,7 @@ function RequestLinesTable({ lines, locale }: { lines: TPurchaseRequestLine[]; l
 				id: 'quantity',
 				header: t('procurement:po.quantity'),
 				meta: { align: 'right' },
-				cell: ({ row }) => `${Number(row.original.quantity).toLocaleString(locale)} ${row.original.unit}`,
+				cell: ({ row }) => `${formatNumber(row.original.quantity, locale)} ${row.original.unit}`,
 			},
 			{
 				id: 'estimatedUnitPrice',

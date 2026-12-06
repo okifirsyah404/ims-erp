@@ -21,7 +21,7 @@ import {
 	voidExecutedPayment,
 	voidPayment,
 } from '@/lib/finance-api';
-import { formatAmount } from '@/lib/format';
+import { formatAmount, formatBusinessDate } from '@/lib/format';
 import { supplierCompaniesQueryOptions } from '@/lib/supplier-api';
 import { usePermission } from '@/lib/use-permission';
 
@@ -160,7 +160,7 @@ export function PaymentsTable({
 	/** Header action, e.g. "Pay supplier" on Payables (M09-3). */
 	action?: ReactNode;
 }) {
-	const { t } = useTranslation(['finance', 'common']);
+	const { t, i18n } = useTranslation(['finance', 'common']);
 	const canRead = usePermission('payment.read');
 	const [page, setPage] = useState(1);
 	const isSupplier = paymentType === 'supplier_payment';
@@ -187,7 +187,7 @@ export function PaymentsTable({
 				header: t('finance:common.code'),
 				meta: { cellClassName: 'font-mono text-xs' },
 			},
-			{ accessorKey: 'paymentDate', header: t('finance:common.date') },
+			{ accessorKey: 'paymentDate', header: t('finance:common.date'), cell: ({ row }) => formatBusinessDate(row.original.paymentDate, i18n.language) },
 			...(isSupplier
 				? ([
 						{
@@ -264,7 +264,7 @@ export function PaymentsTable({
 				cell: ({ row }) => <PaymentRowActions payment={row.original} />,
 			},
 		],
-		[t, isSupplier, supplierNames],
+		[i18n.language, t, isSupplier, supplierNames],
 	);
 
 	if (!canRead) return null;

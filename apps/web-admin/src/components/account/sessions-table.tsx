@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { CellData, ColumnDef } from '@tanstack/react-table';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { formatDateTime } from '@/lib/format';
 import { authClient } from '@/lib/auth-client';
 import { DataTable } from '@/components/data-table/data-table';
 import { DataTableColumnHeader } from '@/components/data-table/data-table-column-header';
@@ -33,7 +34,7 @@ type TSession = NonNullable<
  */
 export function SessionsTable({ id }: { id?: string }) {
 	const queryClient = useQueryClient();
-	const { t } = useTranslation('account');
+	const { t, i18n } = useTranslation('account');
 	const sessionsQuery = useQuery({
 		queryKey: ['auth', 'sessions'] as const,
 		queryFn: async () => {
@@ -101,7 +102,7 @@ export function SessionsTable({ id }: { id?: string }) {
 				header: ({ column }) => (
 					<DataTableColumnHeader column={column} title={t('sessions.created')} />
 				),
-				cell: ({ row }) => new Date(row.original.createdAt).toLocaleString(),
+				cell: ({ row }) => formatDateTime(row.original.createdAt, i18n.language),
 			},
 			{
 				id: 'expiresAt',
@@ -109,7 +110,7 @@ export function SessionsTable({ id }: { id?: string }) {
 				header: ({ column }) => (
 					<DataTableColumnHeader column={column} title={t('sessions.expires')} />
 				),
-				cell: ({ row }) => new Date(row.original.expiresAt).toLocaleString(),
+				cell: ({ row }) => formatDateTime(row.original.expiresAt, i18n.language),
 			},
 			{
 				id: 'status',
@@ -146,7 +147,7 @@ export function SessionsTable({ id }: { id?: string }) {
 				),
 			},
 		],
-		[currentToken, revokeMutation, t],
+		[currentToken, i18n.language, revokeMutation, t],
 	);
 
 	return (

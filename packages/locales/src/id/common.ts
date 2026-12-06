@@ -321,7 +321,7 @@ const common_: Record<keyof typeof common, string> = {
 	'sourceType.purchase_request': 'Permintaan pembelian',
 	'sourceType.purchase_return': 'Retur pembelian',
 	'sourceType.quotation': 'Penawaran (SPH)',
-	'sourceType.receipt': 'Kwitansi',
+	'sourceType.receipt': 'Kuitansi',
 	'sourceType.receivable_write_off': 'Penghapusan piutang',
 	'sourceType.report': 'Laporan investor',
 	'sourceType.return': 'Retur penjualan',

@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 
 import type { TCompanyProfile } from '@/lib/company-api';
 import type { TDeliveryNoteDetail } from '@/lib/delivery-note-api';
-import { formatBusinessDate, formatIdr } from '@/lib/format';
+import { formatBusinessDateLong, formatIdr } from '@/lib/format';
 
 /** Prices as on the company's documents: "Rp1.900.000". */
 function rp(minor: number): string {
@@ -87,7 +87,7 @@ export function DeliveryNoteDocument({ note, profile }: { note: TDeliveryNoteDet
 
 			<section className='mt-4 flex flex-col gap-0.5 px-1'>
 				<Field label={t('sj.number')} value={note.code} />
-				<Field label={t('sj.date')} value={formatBusinessDate(note.deliveryDate, 'id')} />
+				<Field label={t('sj.date')} value={formatBusinessDateLong(note.deliveryDate, 'id')} />
 				<Field label={t('sj.project')} value={note.projectName} />
 				<Field label={t('sj.location')} value={note.projectLocation} />
 

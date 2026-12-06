@@ -23,7 +23,7 @@ import type { DataTableFeatures } from '@/components/data-table/data-table-featu
 import { BillingCard } from '@/components/finance/billing-card';
 import { DeliveryCard } from '@/components/sales/delivery-card';
 import { toast } from '@/components/toast';
-import { formatBusinessDate, formatDateTime, formatIdr } from '@/lib/format';
+import { formatBusinessDate, formatDateTime, formatIdr, formatNumber } from '@/lib/format';
 import {
 	cancelSalesOrder,
 	SALES_ORDER_STATUS_VARIANT,
@@ -67,13 +67,13 @@ function OrderItemsTable({ items, language }: { items: TSalesOrderItem[]; langua
 				id: 'quantity',
 				header: t('sales:line.quantity'),
 				meta: { align: 'right' },
-				cell: ({ row }) => `${Number(row.original.quantity).toLocaleString(language)} ${row.original.unit}`,
+				cell: ({ row }) => `${formatNumber(row.original.quantity, language)} ${row.original.unit}`,
 			},
 			{
 				id: 'quantityDelivered',
 				header: t('sales:order.delivered'),
 				meta: { align: 'right' },
-				cell: ({ row }) => Number(row.original.quantityDelivered).toLocaleString(language),
+				cell: ({ row }) => formatNumber(row.original.quantityDelivered, language),
 			},
 			{
 				id: 'unitPrice',

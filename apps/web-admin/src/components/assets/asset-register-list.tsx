@@ -42,7 +42,7 @@ type TAsset,
 	ITEM_KINDS,
 	type TAssetStatus,
 } from '@/lib/asset-api';
-import { formatIdr } from '@/lib/format';
+import { formatDate, formatIdr } from '@/lib/format';
 import { usePermission } from '@/lib/use-permission';
 import { OpeningImportButton } from '@/components/opening-import-button';
 
@@ -61,7 +61,7 @@ const PAGE_SIZE = 12;
  * Archive is gated by `asset:update` (soft delete only).
  */
 export function AssetRegisterList() {
-	const { t } = useTranslation(['assets', 'common']);
+	const { t, i18n } = useTranslation(['assets', 'common']);
 	const navigate = routeApi.useNavigate();
 	const queryClient = useQueryClient();
 	const search = routeApi.useSearch();
@@ -357,7 +357,7 @@ export function AssetRegisterList() {
 												<span className='text-muted-foreground'>
 													{t('assets:register.borrowedSince')}:{' '}
 												</span>
-												{new Date(asset.borrowedSince).toLocaleDateString()}
+												{formatDate(asset.borrowedSince, i18n.language)}
 											</p>
 										) : null}
 										{/* TODO: resolve the custodian's name once the HR module exists. */}

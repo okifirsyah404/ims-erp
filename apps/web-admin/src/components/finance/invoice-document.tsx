@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import type { TCompanyProfile } from '@/lib/company-api';
 import { cashBankAccountsQueryOptions, type TCashBankAccount } from '@/lib/finance-api';
-import { formatBusinessDate, formatIdr } from '@/lib/format';
+import { formatBusinessDateLong, formatIdr } from '@/lib/format';
 import type { TInvoiceBank, TInvoiceDetail, TScheduleRow } from '@/lib/invoice-api';
 import { terbilangRupiah } from '@/lib/terbilang';
 
@@ -119,7 +119,7 @@ export function InvoiceDocument({
 						</td>
 						<td className={cell}>
 							<div>
-								{t('doc.date')}: {formatBusinessDate(invoice.issueDate, 'id')}
+								{t('doc.date')}: {formatBusinessDateLong(invoice.issueDate, 'id')}
 							</div>
 							<div>
 								{t('doc.invoiceNo')}: {invoice.code ?? '-'}
@@ -267,7 +267,7 @@ export function InvoiceDocument({
 						{payments.map(({ term, payment }, index) => (
 							<tr key={`${term.id}-${index}`}>
 								<td className={cell}>{index + 1}</td>
-								<td className={cell}>{payment ? formatBusinessDate(payment.receivedDate, 'id') : '-'}</td>
+								<td className={cell}>{payment ? formatBusinessDateLong(payment.receivedDate, 'id') : '-'}</td>
 								<td className={cell}>{term.percentageBps ? `${percent(term.percentageBps)}%` : '-'}</td>
 								<td className={cell}>{stage(term.description ?? '')}</td>
 								<td className={cell}>{payment ? t(`method.${payment.method}` as const) : '-'}</td>

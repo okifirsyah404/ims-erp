@@ -25,7 +25,7 @@ import type { DataTableFeatures } from '@/components/data-table/data-table-featu
 import { toast } from '@/components/toast';
 import { useConfirm } from '@/components/confirm-dialog';
 import { authClient } from '@/lib/auth-client';
-import { formatBusinessDate, formatIdr } from '@/lib/format';
+import { formatBusinessDate, formatIdr, formatNumber } from '@/lib/format';
 import {
 	cancelPurchaseOrder,
 	closePurchaseOrder,
@@ -83,13 +83,13 @@ function OrderItemsTable({ items, language }: { items: TPurchaseOrderItem[]; lan
 				id: 'quantity',
 				header: t('procurement:po.quantity'),
 				meta: { align: 'right' },
-				cell: ({ row }) => `${Number(row.original.quantity).toLocaleString(language)} ${row.original.unit}`,
+				cell: ({ row }) => `${formatNumber(row.original.quantity, language)} ${row.original.unit}`,
 			},
 			{
 				id: 'quantityReceived',
 				header: t('procurement:po.received'),
 				meta: { align: 'right' },
-				cell: ({ row }) => Number(row.original.quantityReceived).toLocaleString(language),
+				cell: ({ row }) => formatNumber(row.original.quantityReceived, language),
 			},
 			{
 				id: 'unitPrice',

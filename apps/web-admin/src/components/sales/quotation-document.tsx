@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 
 import type { TCompanyProfile } from '@/lib/company-api';
-import { formatBusinessDate, formatIdr } from '@/lib/format';
+import { formatBusinessDateLong, formatIdr } from '@/lib/format';
 import type { TQuotationDetail } from '@/lib/quotation-api';
 import { terbilangRupiah } from '@/lib/terbilang';
 
@@ -75,7 +75,7 @@ export function QuotationDocument({
 	const rows = summary.length + 1;
 	const info: [string, string | null][] = [
 		[t('doc.to'), customer.name],
-		[t('doc.date'), formatBusinessDate(quotation.quotationDate, 'id')],
+		[t('doc.date'), formatBusinessDateLong(quotation.quotationDate, 'id')],
 		[t('doc.attention'), quotation.attention],
 		[t('doc.ref'), quotation.code],
 		[t('doc.phone'), customer.phone ?? customer.whatsapp],

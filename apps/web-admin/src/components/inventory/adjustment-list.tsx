@@ -2,6 +2,7 @@ import { Link, useNavigate } from '@tanstack/react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { formatDateTime } from '@/lib/format';
 import type { CellData, ColumnDef } from '@tanstack/react-table';
 
 import { Badge } from '@ims-erp/ui/components/badge';
@@ -48,7 +49,7 @@ const STATUS_VARIANT: Record<
  * producing a predictable 422.
  */
 export function AdjustmentList() {
-	const { t } = useTranslation(['inventory', 'common']);
+	const { t, i18n } = useTranslation(['inventory', 'common']);
 	const queryClient = useQueryClient();
 	// Same permissions the backend guards each transition with.
 	const canWrite = usePermission('stock_adjustment.create');
@@ -178,7 +179,7 @@ export function AdjustmentList() {
 				id: 'requestedAt',
 				header: t('inventory:adjustments.requestedAt'),
 				meta: { cellClassName: 'text-xs text-muted-foreground' },
-				cell: ({ row }) => new Date(row.original.requestedAt).toLocaleString(),
+				cell: ({ row }) => formatDateTime(row.original.requestedAt, i18n.language),
 			},
 			{
 				id: 'actions',
@@ -236,7 +237,7 @@ export function AdjustmentList() {
 				),
 			},
 		],
-		[t, transition, canWrite, canApprove, canPost, openDetail, confirmDraftAction],
+		[i18n.language, t, transition, canWrite, canApprove, canPost, openDetail, confirmDraftAction],
 	);
 
 	const rows = data?.data ?? [];

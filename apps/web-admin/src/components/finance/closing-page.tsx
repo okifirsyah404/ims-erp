@@ -28,7 +28,7 @@ import {
 	transitionPeriod,
 	type TPeriod,
 } from '@/lib/finance-api';
-import { formatAmount } from '@/lib/format';
+import { formatAmount, formatBusinessDate } from '@/lib/format';
 import { usePermission } from '@/lib/use-permission';
 import { PeriodDialog } from './period-dialog';
 import { PeriodReopenDialog } from './period-reopen-dialog';
@@ -60,7 +60,7 @@ const statusHintKey = {
 
 /** Period closing: advisory checklist + close/lock transitions (F2/F7). */
 export function ClosingPage() {
-	const { t } = useTranslation(['finance', 'common']);
+	const { t, i18n } = useTranslation(['finance', 'common']);
 	const queryClient = useQueryClient();
 	const canRead = usePermission('accounting_period.read');
 	// ERP-0167: opening a month needs `accounting_period:create` (owner, finance).
@@ -195,7 +195,7 @@ export function ClosingPage() {
 			{
 				id: 'range',
 				header: t('finance:periods.range'),
-				cell: ({ row }) => `${row.original.startDate} → ${row.original.endDate}`,
+				cell: ({ row }) => `${formatBusinessDate(row.original.startDate, i18n.language)} → ${formatBusinessDate(row.original.endDate, i18n.language)}`,
 			},
 			{
 				id: 'status',
@@ -254,7 +254,7 @@ export function ClosingPage() {
 			},
 		];
 		// eslint-disable-next-line react-hooks/exhaustive-deps -- nextAction closes over canClose/canReopen
-	}, [canClose, canReopen, t, transition, transition.isPending]);
+	}, [canClose, canReopen, i18n.language, t, transition, transition.isPending]);
 
 	if (!canRead) {
 		return (

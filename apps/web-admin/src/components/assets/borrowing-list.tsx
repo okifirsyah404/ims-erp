@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { formatDate } from '@/lib/format';
 
 import { Badge } from '@ims-erp/ui/components/badge';
 import { Button } from '@ims-erp/ui/components/button';
@@ -260,7 +261,7 @@ function RequestTable({
 	pendingId: string | undefined;
 	onAction: (id: string, action: TListAction) => void;
 }) {
-	const { t } = useTranslation(['assets', 'common']);
+	const { t, i18n } = useTranslation(['assets', 'common']);
 	const organizationId = useActiveOrganizationId();
 	const { callerRoles } = useCallerOrgRoles(organizationId);
 	const isOwner = callerRoles.includes('owner');
@@ -313,7 +314,7 @@ function RequestTable({
 				id: 'dueAt',
 				header: t('assets:borrowings.dueAt'),
 				meta: { cellClassName: 'text-xs' },
-				cell: ({ row }) => new Date(row.original.dueAt).toLocaleDateString(),
+				cell: ({ row }) => formatDate(row.original.dueAt, i18n.language),
 			},
 			{
 				id: 'status',
@@ -379,7 +380,7 @@ function RequestTable({
 				},
 			},
 		],
-		[onAction, pendingId, t, isOwner, canApprove, canCreate, me],
+		[onAction, pendingId, i18n.language, t, isOwner, canApprove, canCreate, me],
 	);
 
 	if (rows.length === 0) {
@@ -399,7 +400,7 @@ function IssuedTable({
 	pendingId: string | undefined;
 	onClose: (borrowingId: string) => void;
 }) {
-	const { t } = useTranslation(['assets', 'common']);
+	const { t, i18n } = useTranslation(['assets', 'common']);
 
 	const columns = useMemo<
 		ColumnDef<DataTableFeatures, TBorrowingDocument, CellData>[]
@@ -424,14 +425,14 @@ function IssuedTable({
 				meta: { cellClassName: 'text-xs' },
 				cell: ({ row }) =>
 					row.original.issuedAt
-						? new Date(row.original.issuedAt).toLocaleDateString()
+						? formatDate(row.original.issuedAt, i18n.language)
 						: '—',
 			},
 			{
 				id: 'dueAt',
 				header: t('assets:borrowings.dueAt'),
 				meta: { cellClassName: 'text-xs' },
-				cell: ({ row }) => new Date(row.original.dueAt).toLocaleDateString(),
+				cell: ({ row }) => formatDate(row.original.dueAt, i18n.language),
 			},
 			{
 				id: 'status',
@@ -474,7 +475,7 @@ function IssuedTable({
 				),
 			},
 		],
-		[onClose, pendingId, t],
+		[onClose, pendingId, i18n.language, t],
 	);
 
 	if (rows.length === 0) {

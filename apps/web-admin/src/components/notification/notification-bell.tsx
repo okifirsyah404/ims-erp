@@ -6,6 +6,7 @@ import { cn } from 'cn';
 import { Bell } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { formatDateTime } from '@/lib/format';
 
 import { Badge } from '@ims-erp/ui/components/badge';
 import { Button } from '@ims-erp/ui/components/button';
@@ -60,7 +61,7 @@ function NotificationItem({
 	notification: TNotification;
 	onSelect: () => void;
 }) {
-	const { t } = useTranslation('notifications');
+	const { t, i18n } = useTranslation('notifications');
 	const unread = notification.status !== 'read';
 	const { title, body } = notificationText(t, notification);
 
@@ -85,7 +86,7 @@ function NotificationItem({
 						{title}
 					</span>
 					<time className='shrink-0 text-xs text-muted-foreground'>
-						{new Date(notification.createdAt).toLocaleString()}
+						{formatDateTime(notification.createdAt, i18n.language)}
 					</time>
 				</span>
 				{body && (

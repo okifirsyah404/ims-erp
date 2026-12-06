@@ -2,7 +2,7 @@ import { renderPoPlaceholders, type TPoPlaceholderValues } from '@ims-erp/common
 import { useTranslation } from 'react-i18next';
 
 import type { TCompanyProfile } from '@/lib/company-api';
-import { formatBusinessDate, formatIdr } from '@/lib/format';
+import { formatBusinessDateLong, formatIdr } from '@/lib/format';
 import type { TPurchaseOrderDetail } from '@/lib/procurement-api';
 import { terbilangRupiah } from '@/lib/terbilang';
 
@@ -42,11 +42,11 @@ export function PurchaseOrderDocument({ order, profile }: { order: TPurchaseOrde
 		.join('  |  ');
 	const facts: [string, string | null][] = [
 		[t('doc.number'), order.code],
-		[t('doc.date'), formatBusinessDate(order.orderDate, 'id')],
+		[t('doc.date'), formatBusinessDateLong(order.orderDate, 'id')],
 		[t('doc.subject'), order.subject],
 		[t('doc.currency'), t('doc.idr')],
 		[t('doc.quoteRef'), order.supplierQuoteRef],
-		[t('doc.quoteDate'), order.supplierQuoteDate ? formatBusinessDate(order.supplierQuoteDate, 'id') : null],
+		[t('doc.quoteDate'), order.supplierQuoteDate ? formatBusinessDateLong(order.supplierQuoteDate, 'id') : null],
 		[t('doc.project'), order.projectName],
 		[t('doc.status'), t(`doc.statusText.${order.status}`)],
 	];

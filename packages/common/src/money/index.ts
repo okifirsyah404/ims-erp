@@ -219,9 +219,11 @@ export function toRupiahNumber(minor: MinorInput): number {
 export type FormatIdrOptions = {
 	/**
 	 * `always` (default) two sen digits, `Rp 2.500.000,00`; `auto` sen only
-	 * when present, `Rp 2.500.000,5`; `none` whole rupiah, `Rp 2.500.000`.
+	 * when present, `Rp 2.500.000,5`; `none` whole rupiah, `Rp 2.500.000`;
+	 * `sen` no digits for whole rupiah, otherwise both sen digits:
+	 * `Rp 2.500.000` and `Rp 2.500.000,50` (the web admin screen default, U-8).
 	 */
-	fraction?: 'always' | 'auto' | 'none';
+	fraction?: 'always' | 'auto' | 'none' | 'sen';
 	/**
 	 * `currency` (default) the `Intl` IDR symbol; `space` `"Rp 1.000"`;
 	 * `tight` `"Rp1.000"` (printed documents); `none` the number only.
@@ -252,12 +254,13 @@ export function formatIdr(minor: MinorInput, options: FormatIdrOptions = {}): st
 	const integer = displayMinor(minor);
 	if (integer === null) return '—';
 	const value = Number(toDecimal(idr(integer)));
+	const digits = FRACTION_DIGITS[fraction === 'sen' ? (integer % 100 === 0 ? 'none' : 'always') : fraction];
 	if (prefix === 'currency') {
 		return new Intl.NumberFormat(locale, {
 			style: 'currency',
 			currency: IDR.code,
-			...FRACTION_DIGITS[fraction],
+			...digits,
 		}).format(value);
 	}
-	return `${PREFIX[prefix]}${new Intl.NumberFormat(locale, FRACTION_DIGITS[fraction]).format(value)}`;
+	return `${PREFIX[prefix]}${new Intl.NumberFormat(locale, digits).format(value)}`;
 }

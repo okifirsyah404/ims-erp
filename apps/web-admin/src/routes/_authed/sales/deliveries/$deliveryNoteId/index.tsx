@@ -31,7 +31,7 @@ import {
 	shipDeliveryNote,
 	type TDeliveryNoteItem,
 } from '@/lib/delivery-note-api';
-import { formatBusinessDate, formatDateTime, formatIdr } from '@/lib/format';
+import { formatBusinessDate, formatDateTime, formatIdr, formatNumber } from '@/lib/format';
 import { usePermission } from '@/lib/use-permission';
 import { SalesReturnCreateDialog } from '@/components/sales/sales-return-form';
 
@@ -88,7 +88,7 @@ function DeliveryItemsTable({
 				id: 'quantity',
 				header: t('sales:delivery.quantity'),
 				meta: { align: 'right' },
-				cell: ({ row }) => `${Number(row.original.quantity).toLocaleString(language)} ${row.original.unit}`,
+				cell: ({ row }) => `${formatNumber(row.original.quantity, language)} ${row.original.unit}`,
 			},
 			{
 				id: 'unitPrice',

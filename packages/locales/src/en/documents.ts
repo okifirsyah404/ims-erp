@@ -5,7 +5,7 @@
  * English is the source of truth; `id` mirrors this key set exactly.
  */
 const documents = {
-	'title': 'Documents',
+	'title': 'Files',
 	'description':
 		'Every issued document with its number, type and status. Business records stay in their own module; this registry holds the issued copy.',
 	'entries': 'Issued documents',

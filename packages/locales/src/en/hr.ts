@@ -397,7 +397,7 @@ const hr = {
 	'tasks.recentDone': 'Recently done',
 	'tasks.noneDone': 'No done tasks yet.',
 	'tasks.noDue': 'No due date',
-	'schedule.title': 'Work schedule',
+	'schedule.title': 'Schedule',
 	'schedule.description': 'One shift per employee per day. Fill a period from a weekly pattern, then adjust single days.',
 	'schedule.week': 'Week',
 	'schedule.previousWeek': 'Previous week',

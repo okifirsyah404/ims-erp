@@ -108,7 +108,7 @@ const licensing = {
 	'reason.terminateTitle': 'Terminate contract',
 	'reason.revokeTitle': 'Revoke key',
 
-	'applications.title': 'Licensable applications',
+	'applications.title': 'Applications',
 	'applications.description': 'Third-party software resold with vendor keys, and the company’s own applications.',
 	'applications.new': 'New application',
 	'applications.edit': 'Edit application',
@@ -133,7 +133,7 @@ const licensing = {
 
 	'events.title': 'Activity log',
 	'events.empty': 'No activity yet.',
-	'events.pageTitle': 'Validation & activation log',
+	'events.pageTitle': 'Validation & Activation',
 	'events.pageDescription': 'Every call from the applications (validate, activate, deactivate) and every staff override. An ended license keeps working for {{days}} days with a warning, then is refused.',
 	'events.at': 'Time',
 	'events.type': 'Event',
@@ -164,7 +164,7 @@ const licensing = {
 	'result.not_activated': 'Not activated',
 	'result.scheduled': 'Scheduled',
 
-	'apiKeys.title': 'License API keys',
+	'apiKeys.title': 'API Keys',
 	'apiKeys.description': 'Each own application calls the license API with its own key. A key can only check and activate licenses of its application.',
 	'apiKeys.noAccess': 'You do not have access to the license API keys.',
 	'apiKeys.noOwnApplication': 'No own application yet. Add one under Applications with the key source "own application".',

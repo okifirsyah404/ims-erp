@@ -260,7 +260,7 @@ const projects: Record<keyof typeof en, string> = {
 	'warrantyDoc.closing': 'Demikian surat keterangan garansi ini dibuat untuk dipergunakan sebagaimana mestinya.',
 	'warrantyDoc.thanks': 'Atas perhatian dan kerjasamanya kami ucapkan terima kasih.',
 	'warrantyDoc.regards': 'Hormat kami,',
-	'tickets.title': 'Tiket Servis',
+	'tickets.title': 'Tiket',
 	'tickets.description': 'Keluhan pelanggan setelah serah terima. Garansi dicek lewat nomor seri saat tiket dibuat.',
 	'tickets.search': 'Cari nomor, pelanggan, nomor seri atau keluhan…',
 	'tickets.empty': 'Belum ada tiket servis.',

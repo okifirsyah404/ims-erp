@@ -4,6 +4,7 @@ import type { CellData, ColumnDef } from '@tanstack/react-table';
 import { Archive, ArchiveRestore, ArrowDown, ArrowUp, ArrowUpDown, Eye, Funnel, IdCard, Pencil, Plus } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { formatDate } from '@/lib/format';
 
 import { Avatar, AvatarFallback, AvatarImage } from '@ims-erp/ui/components/avatar';
 import { Badge } from '@ims-erp/ui/components/badge';
@@ -185,7 +186,7 @@ export function EmployeeList() {
 				id: 'hireDate',
 				header: sortHeader(t('hr:form.hireDate'), 'hireDate'),
 				meta: { cellClassName: 'text-xs text-muted-foreground whitespace-nowrap' },
-				cell: ({ row }) => (row.original.hireDate ? new Date(row.original.hireDate).toLocaleDateString(i18n.language) : '—'),
+				cell: ({ row }) => formatDate(row.original.hireDate, i18n.language),
 			},
 			{
 				id: 'actions',

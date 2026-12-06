@@ -51,7 +51,7 @@ const tax = {
 	'types.deleteConfirm': 'Remove this tax rate row?',
 	'types.empty': 'No tax rate rows yet. Add the first rate row to start.',
 
-	'recap.title': 'Period Recap',
+	'recap.title': 'Tax Recap',
 	'recap.description': 'Net payable per tax type, corrections included.',
 	'recap.year': 'Year',
 	'recap.month': 'Month',

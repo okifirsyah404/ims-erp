@@ -175,7 +175,7 @@ const sales = {
 	'doc.inWords': 'In words',
 	'doc.terms': 'Terms and conditions',
 	'doc.regards': 'Sincerely,',
-	'deliveries.title': 'Delivery notes',
+	'deliveries.title': 'Delivery Notes',
 	'deliveries.description': 'Surat jalan for sales orders. Shipping takes the goods out of stock at average cost and sells the serial units.',
 	'deliveries.search': 'Search number, order, recipient or project…',
 	'deliveries.empty': 'No delivery notes yet.',
@@ -215,7 +215,7 @@ const sales = {
 	'deliveryStatus.cancelled': 'Cancelled',
 
 	// Sales returns (ERP-0065): goods back from a customer for replacement.
-	'returns.title': 'Sales returns',
+	'returns.title': 'Sales Returns',
 	'returns.description': 'Goods a customer sends back from a delivery note, for replacement. Receiving puts them back in stock (sellable or damaged) and re-opens the sales order, so the replacement leaves on a normal delivery note.',
 	'returns.search': 'Search return, delivery note, order, customer or reason…',
 	'returns.empty': 'No sales returns yet.',

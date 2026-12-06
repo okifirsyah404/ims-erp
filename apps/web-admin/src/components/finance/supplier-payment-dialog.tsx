@@ -21,7 +21,7 @@ import {
 	toMajorInput,
 	toMinor,
 } from '@/lib/finance-api';
-import { formatAmount } from '@/lib/format';
+import { formatAmount, formatBusinessDate } from '@/lib/format';
 import { supplierCompaniesQueryOptions } from '@/lib/supplier-api';
 import { taxTypesQueryOptions } from '@/lib/tax-api';
 
@@ -57,7 +57,7 @@ export function suggestWithholding(
  * each step is audited (OB7).
  */
 export function SupplierPaymentDialog({ onClose }: { onClose: () => void }) {
-	const { t } = useTranslation(['finance', 'common']);
+	const { t, i18n } = useTranslation(['finance', 'common']);
 	const queryClient = useQueryClient();
 	const [supplierId, setSupplierId] = useState(NONE);
 	const [accountId, setAccountId] = useState(NONE);
@@ -224,7 +224,7 @@ export function SupplierPaymentDialog({ onClose }: { onClose: () => void }) {
 													/>
 												</td>
 												<td className='py-1 font-mono text-xs'>{bill.code}</td>
-												<td className='py-1'>{bill.dueDate ?? '—'}</td>
+												<td className='py-1'>{formatBusinessDate(bill.dueDate, i18n.language)}</td>
 												<td className='py-1 text-right'>{formatMoney(bill.outstandingTotal)}</td>
 												<td className='py-1'>
 													<MoneyInput

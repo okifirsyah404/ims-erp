@@ -5,7 +5,7 @@ import type en from '../en/finance';
  * follows the company's printed invoice.
  */
 const finance: Record<keyof typeof en, string> = {
-	'invoices.title': 'Invoice',
+	'invoices.title': 'Faktur',
 	'invoices.description': 'Semua faktur: termin tagihan sales order dan faktur tanpa sales order (jasa, biaya tambahan, perpanjangan lisensi).',
 	'invoices.search': 'Cari invoice, order, penawaran, atau pelanggan…',
 	'invoices.allStatuses': 'Semua status',
@@ -14,12 +14,12 @@ const finance: Record<keyof typeof en, string> = {
 	'invoices.noResults': 'Tidak ada invoice yang cocok.',
 	'invoices.back': 'Kembali ke daftar invoice',
 	'invoices.backToInvoice': 'Kembali ke invoice',
-	'downPayments.title': 'Uang muka (DP)',
+	'downPayments.title': 'Uang Muka',
 	'downPayments.description': 'Invoice DP: termin pertama dari setiap deal.',
-	'receipts.title': 'Kwitansi',
-	'receipts.description': 'Penerimaan uang (kwitansi). Kesalahan dibatalkan, tidak pernah dihapus.',
-	'receipts.search': 'Cari kwitansi, invoice, referensi, atau pelanggan…',
-	'receipts.noResults': 'Tidak ada kwitansi yang cocok.',
+	'receipts.title': 'Kuitansi',
+	'receipts.description': 'Penerimaan uang (kuitansi). Kesalahan dibatalkan, tidak pernah dihapus.',
+	'receipts.search': 'Cari kuitansi, invoice, referensi, atau pelanggan…',
+	'receipts.noResults': 'Tidak ada kuitansi yang cocok.',
 
 	'invoice.code': 'Nomor invoice',
 	'invoice.draftNumber': 'Draf (belum bernomor)',
@@ -67,16 +67,16 @@ const finance: Record<keyof typeof en, string> = {
 	'receipt.empty': 'Belum ada pembayaran.',
 	'receipt.add': 'Catat pembayaran',
 	'receipt.added': 'Pembayaran dicatat',
-	'receipt.code': 'Nomor kwitansi',
+	'receipt.code': 'Nomor kuitansi',
 	'receipt.date': 'Tanggal terima',
 	'receipt.method': 'Metode',
 	'receipt.reference': 'Referensi',
 	'receipt.amount': 'Nominal',
 	'receipt.amountRp': 'Nominal (Rp)',
 	'receipt.reverse': 'Batalkan',
-	'receipt.reversed': 'Kwitansi dibatalkan',
+	'receipt.reversed': 'Kuitansi dibatalkan',
 	'receipt.reversedBadge': 'Dibatalkan',
-	'receipt.help': 'Setiap pembayaran menerbitkan kwitansi. Bila pelanggan memotong PPh 23, catat potongannya bersama pembayaran: keduanya menutup tagihan.',
+	'receipt.help': 'Setiap pembayaran menerbitkan kuitansi. Bila pelanggan memotong PPh 23, catat potongannya bersama pembayaran: keduanya menutup tagihan.',
 	'receipt.addHelp': 'Isi nominal yang diterima. Bila pelanggan memotong PPh 23, isi juga potongannya; pembayaran ditambah potongan PPh 23 tidak boleh melebihi sisa tagihan.',
 	'receipt.withholding': 'Potongan PPh 23',
 	'receipt.withholdingRp': 'Potongan PPh 23 (Rp)',
@@ -94,7 +94,7 @@ const finance: Record<keyof typeof en, string> = {
 	'gateway.created': 'Dibuat',
 	'gateway.provider': 'Penyedia',
 	'gateway.expires': 'Kedaluwarsa',
-	'gateway.receipted': 'Kwitansi tercatat otomatis',
+	'gateway.receipted': 'Kuitansi tercatat otomatis',
 	'gateway.unapplied': 'Sudah dibayar, tetapi tidak masuk ke faktur: kembalikan dana atau catat manual',
 	'gateway.status.pending': 'Menunggu pembayaran',
 	'gateway.status.paid': 'Lunas',
@@ -187,7 +187,7 @@ const finance: Record<keyof typeof en, string> = {
 	'common.empty': 'Belum ada data.',
 
 	/* accounts (COA) */
-	'accounts.title': 'Bagan Akun',
+	'accounts.title': 'Daftar Akun',
 	'accounts.description':
 		'Akun buku besar yang bisa diposting. Akun sistem dan akun dengan riwayat jurnal tidak dapat diarsipkan.',
 	'accounts.type': 'Tipe',
@@ -560,7 +560,7 @@ const finance: Record<keyof typeof en, string> = {
 	'reports.export': 'Ekspor CSV',
 
 	/* monthly report archive (M12 T30) */
-	'archives.title': 'Arsip Laporan Bulanan',
+	'archives.title': 'Arsip Bulanan',
 	'archives.description':
 		'Laporan yang dibekukan saat bulan ditutup. Angka di sini tidak berubah setelah ada posting berikutnya.',
 	'archives.empty':
@@ -581,7 +581,7 @@ const finance: Record<keyof typeof en, string> = {
 	'type.cash_flow': 'Arus Kas',
 
 	/* closing (period close + checklist) */
-	'closing.title': 'Penutupan Periode',
+	'closing.title': 'Tutup Periode',
 	'closing.description':
 		'Pemilik dan Keuangan menyiapkan periode bulanan, memeriksa daftar periksa, lalu menutup dan mengunci periode. Membuka kembali periode khusus Pemilik, wajib beralasan, dan tercatat di Log Audit.',
 	'closing.year': 'Tahun',
@@ -596,7 +596,7 @@ const finance: Record<keyof typeof en, string> = {
 	'closing.notClear': 'Masih ada item terbuka sebelum tutup',
 
 	/* reconciliation */
-	'reconciliation.title': 'Rekonsiliasi Bank',
+	'reconciliation.title': 'Rekonsiliasi',
 	'reconciliation.description':
 		'Baris rekening koran dicocokkan dengan buku kas; rekonsiliasi menuntut semua item cocok dan rekening koran = buku secara persis.',
 	'reconciliation.cashAccount': 'Akun kas/bank',
@@ -628,7 +628,7 @@ const finance: Record<keyof typeof en, string> = {
 	'status.submitted': 'Diajukan',
 	'status.approved': 'Disetujui',
 	'status.rejected': 'Ditolak',
-	'expenses.title': 'Klaim biaya',
+	'expenses.title': 'Beban',
 	'expenses.description':
 		'Klaim biaya karyawan. Menyetujui klaim akan memposting jurnal akrual: akun beban didebit, utang klaim dikredit.',
 	'expenses.empty': 'Belum ada klaim biaya.',

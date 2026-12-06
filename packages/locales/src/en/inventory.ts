@@ -12,10 +12,10 @@
  */
 const inventory = {
 	// B-29 (KF-G1): manual stock receipt / issue screens.
-	'manualStock.receiveTitle': 'Receive stock',
+	'manualStock.receiveTitle': 'Receive Stock',
 	'manualStock.receiveDescription':
 		'Record stock coming into a warehouse outside a purchase order: material back from a project site, own stock, items found in a count.',
-	'manualStock.issueTitle': 'Issue stock',
+	'manualStock.issueTitle': 'Issue Stock',
 	'manualStock.issueDescription':
 		'Record stock leaving a warehouse for project material or own use. Stock issued to a project counts as that project\'s material cost.',
 	'manualStock.receiptFormTitle': 'Stock coming in',
@@ -72,7 +72,7 @@ const inventory = {
 	// Address fields and the location cascade.
 
 	// Stock balances.
-	'stock.title': 'Stock balances',
+	'stock.title': 'Stock',
 	'stock.description':
 		'What is on hand, per warehouse. A global warehouse holds one shared balance.',
 	'stock.empty': 'No stock recorded yet.',
@@ -97,7 +97,7 @@ const inventory = {
 	'stock.adjust': 'Adjust stock',
 
 	// Movement ledger.
-	'movements.title': 'Stock movements',
+	'movements.title': 'Item Movements',
 	'movements.description':
 		'The ledger. Every movement is append-only; a correction is a new row, never an edit.',
 	'movements.empty': 'No movements recorded yet.',
@@ -133,7 +133,7 @@ const inventory = {
 	'movements.status.reversed': 'Reversed',
 
 	// Adjustments list.
-	'adjustments.title': 'Stock adjustments',
+	'adjustments.title': 'Stock Adjustments',
 	'adjustments.description':
 		'A count becomes a movement only after it is approved and posted.',
 	'adjustments.new': 'New adjustment',
@@ -217,7 +217,7 @@ const inventory = {
 
 	'adjustmentForm.unitCost': 'Unit cost (Rp)',
 	'adjustmentForm.reasonOpeningStock': 'Opening stock',
-	'value.title': 'Inventory value',
+	'value.title': 'Inventory Value',
 	'value.description': 'Stock on hand at its moving-average cost (HPP), per item and warehouse. Receipts add at their cost; deliveries and decreases leave at the average.',
 	'value.total': 'Total inventory value',
 	'value.allWarehouses': 'All warehouses',

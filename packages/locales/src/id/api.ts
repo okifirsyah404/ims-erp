@@ -541,7 +541,7 @@ const api: Record<keyof typeof en, string> = {
 	'hr.companyEmployeeForbidden': 'Karyawan company-level hanya dikelola oleh admin aplikasi',
 	'hr.employeeEmailTaken': 'Email atau kode login sudah dipakai karyawan lain',
 	'hr.employeeRestoreConflict': 'Kode atau login ini sudah dipakai karyawan aktif lain, jadi karyawan arsip tidak bisa dipulihkan',
-	'hr.employeeInvite': 'Invitasi karyawan gagal',
+	'hr.employeeInvite': 'Undangan karyawan gagal',
 	'hr.notFound.employee': 'Karyawan tidak ditemukan',
 	'hr.notFound.leaveType': 'Jenis cuti tidak ditemukan',
 	'hr.notFound.leave': 'Pengajuan cuti tidak ditemukan',
@@ -696,7 +696,7 @@ const api: Record<keyof typeof en, string> = {
 	'accounting.withholdingTransition':
 		'Perubahan status tersebut tidak diizinkan untuk catatan pemotongan ini',
 	'accounting.withholdingCreditAmountLocked':
-		'PPh 23 yang dipotong pelanggan berasal dari kwitansi dan jurnalnya; batalkan kwitansi untuk mengubah jumlahnya',
+		'PPh 23 yang dipotong pelanggan berasal dari kuitansi dan jurnalnya; batalkan kuitansi untuk mengubah jumlahnya',
 	'accounting.withholdingCreditNotExportable':
 		'Bukti potong dari pelanggan adalah kredit pajak kita: tidak diekspor ke Coretax',
 
@@ -837,7 +837,7 @@ const api: Record<keyof typeof en, string> = {
 	'sales.invoiceTerm.empty': 'Nilai termin harus lebih dari nol',
 	'sales.invoiceTerm.exceeds': 'Termin melebihi sisa yang belum ditagih',
 	'sales.invoiceTerm.noPlannedTerm': 'Tidak ada termin rencana yang tersisa',
-	'sales.invoiceNotVoidable': 'Hanya invoice draft atau terbit yang belum dibayar yang bisa dibatalkan. Batalkan kwitansinya dulu.',
+	'sales.invoiceNotVoidable': 'Hanya invoice draft atau terbit yang belum dibayar yang bisa dibatalkan. Batalkan kuitansinya dulu.',
 	'sales.invoiceNotFound': 'Faktur tidak ditemukan',
 	'sales.invoiceNotDraft':
 		'Hanya faktur berstatus draf yang dapat diubah atau diterbitkan',
@@ -848,10 +848,10 @@ const api: Record<keyof typeof en, string> = {
 	'sales.invoiceDueDateRequired': 'Jatuh tempo wajib diisi.',
 	'sales.invoiceCustomerRequired': 'Pilih pelanggan untuk faktur tanpa sales order.',
 	'sales.invoiceCustomerInactive': 'Pelanggan tidak ditemukan atau tidak aktif. Pilih pelanggan yang aktif.',
-	'sales.receiptNotFound': 'Kwitansi tidak ditemukan',
+	'sales.receiptNotFound': 'Kuitansi tidak ditemukan',
 	'sales.receiptExceeds':
 		'Pembayaran ditambah potongan PPh 23 melebihi sisa tagihan',
-	'sales.receiptReversed': 'Kwitansi sudah dibatalkan',
+	'sales.receiptReversed': 'Kuitansi sudah dibatalkan',
 	'sales.invoiceNotPayable':
 		'Hanya faktur berstatus terbit atau sebagian dibayar yang dapat menerima pembayaran',
 	'sales.gatewayNotConfigured': 'Pembayaran online belum dikonfigurasi',

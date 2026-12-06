@@ -18,7 +18,7 @@ import type { DataTableFeatures } from '@/components/data-table/data-table-featu
 import { EmptyState, ErrorState } from '@/components/empty-state';
 import { SearchX, ClipboardList } from 'lucide-react';
 import { PageSkeleton } from '@/components/page-skeleton';
-import { formatIdr } from '@/lib/format';
+import { formatDateTime, formatIdr } from '@/lib/format';
 import { usePermission } from '@/lib/use-permission';
 import { authClient } from '@/lib/auth-client';
 import { useConfirm } from '@/components/confirm-dialog';
@@ -47,7 +47,7 @@ export function AdjustmentDetail({ adjustmentId }: { adjustmentId: string }) {
 	const selfApproval = useSelfApproval();
 	const canPost = usePermission('stock_adjustment.post');
 	const { data: session } = authClient.useSession();
-	const { t } = useTranslation(['inventory', 'common']);
+	const { t, i18n } = useTranslation(['inventory', 'common']);
 	const queryClient = useQueryClient();
 	const { data, isPending, isError, error } = useQuery(
 		adjustmentQueryOptions(adjustmentId),
@@ -238,7 +238,7 @@ export function AdjustmentDetail({ adjustmentId }: { adjustmentId: string }) {
 								{t('inventory:adjustments.requestedAt')}:{' '}
 							</dt>
 							<dd className='inline'>
-								{new Date(adjustment.requestedAt).toLocaleString()}
+								{formatDateTime(adjustment.requestedAt, i18n.language)}
 							</dd>
 						</div>
 						<div>
@@ -261,7 +261,7 @@ export function AdjustmentDetail({ adjustmentId }: { adjustmentId: string }) {
 							<dd className='inline'>
 								{adjustment.postedAt === null
 									? '—'
-									: new Date(adjustment.postedAt).toLocaleString()}
+									: formatDateTime(adjustment.postedAt, i18n.language)}
 							</dd>
 						</div>
 					</dl>
