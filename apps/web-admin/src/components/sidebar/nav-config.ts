@@ -678,8 +678,8 @@ export const navSections: {
 				titleKey: 'item.webhooks',
 				url: '/integrations/webhooks',
 				icon: Webhook,
-				// Backend: the outbox log is read with `automation:read_log`.
-				permission: 'automation.read_log',
+				// ADR-0034 (WA-4-4): webhooks, deliveries and customer emails need `integration:manage`.
+				permission: 'integration.manage',
 			},
 			{
 				titleKey: 'item.apiKeys',

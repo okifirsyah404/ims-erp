@@ -92,7 +92,8 @@ describe('B-51 menu clean-up', () => {
 		// ERP-0301 (ADR-0034): WhatsApp AI (Conversations, FAQ) removed: sales,
 		// customer service and marketing -2 each; Website Catalog moved into the
 		// product detail (WA-5-2): sales and marketing -1 more. API Keys moved to
-		// Integrations for every staff member (WA-4-1): +1 for every role.
+		// Integrations for every staff member (WA-4-1): +1 for every role. Webhooks
+		// need integration:manage (WA-4-4): marketing -1.
 		expect(menuOf(['warehouse'], { isPic: true }).keys).toHaveLength(19);
 		expect(menuOf(['operations_manager']).keys).toHaveLength(24);
 		expect(menuOf(['sales']).keys).toHaveLength(18);
@@ -100,7 +101,7 @@ describe('B-51 menu clean-up', () => {
 		expect(menuOf(['project_manager']).keys).toHaveLength(18);
 		expect(menuOf(['customer_service']).keys).toHaveLength(12);
 		expect(menuOf(['hr']).keys).toHaveLength(14);
-		expect(menuOf(['marketing']).keys).toHaveLength(10);
+		expect(menuOf(['marketing']).keys).toHaveLength(9);
 		expect(menuOf(['finance']).keys).toHaveLength(61);
 		expect(menuOf(['freelancer']).keys).toHaveLength(8);
 	});

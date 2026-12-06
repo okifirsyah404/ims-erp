@@ -233,7 +233,11 @@ describe('locale values', () => {
 			'sales:sj.serials',
 			// Project terms used verbatim in Indonesian.
 			// Integration terms used verbatim in Indonesian (M04).
-			'integrations:outbox.event',
+			'integrations:webhooks.url',
+			'integrations:deliveries.webhook',
+			'integrations:deliveries.status',
+			'integrations:deliveries.payloadTitle',
+			'integrations:topicGroup.lead',
 			'integrations:apiKeys.typeLabel.website',
 			'integrations:apiKeys.contextLabel.mcp',
 			'integrations:apiKeys.status',
