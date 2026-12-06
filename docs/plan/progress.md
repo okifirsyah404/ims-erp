@@ -12,6 +12,32 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-06 - ERP-0277: `location.addresses` polymorphic table (Phase 0 G3)
+
+Third phase of the warehouse + inventory programme. Schema only; no service,
+route, form or seeder writes addresses yet.
+
+- `docs/database/docs.dbml`: new `location.addresses` (owner_type + owner_id,
+  `tags text[]` with a `default` partial unique, label, address line,
+  village_id, postal/contact/RT/RW, latitude/longitude, PostGIS point,
+  timestamps); eight-value owner vocabulary; GIN on tags, GiST on point, owner
+  and village indexes; checks for owner type, coordinate ranges, paired
+  coordinates and SRID 4326. Module header and `module-ownership.md` updated.
+- Drizzle `location.schema.ts`: `address` table + `ADDRESS_OWNER_TYPES` and
+  row types; no relation (polymorphic owner is not a FK).
+- Migration generated and applied:
+  `20261206025653_erp0277_location_addresses` (one `CREATE TABLE`, five
+  indexes, five checks; no cross-schema reference).
+- `docs/database/validate-dbml.ts` now appends `[]` for Drizzle array columns
+  before comparing, so `text[]` can be expressed; prints
+  `230 tables ... drift 0 ... OK`.
+- `AGENTS.md` table count 228 -> 230.
+- Commands: `bunx tsc --noEmit` backend clean; `drizzle-kit generate` +
+  `drizzle:migrate` applied; `drizzle:seed` twice (second run inserted 0 domain
+  rows; location reference rows upserted); `validate-dbml.ts` OK.
+- Skipped: no address rows, no backfill (owner decision: reseed). The shared
+  service lands in G4.
+
 ## 2026-12-06 - ERP-0276: `@ims-erp/map` and the address point picker (Phase 0 G2)
 
 Second phase of the warehouse + inventory programme. UI package only; no

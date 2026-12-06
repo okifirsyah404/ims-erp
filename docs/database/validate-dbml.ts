@@ -193,7 +193,7 @@ for (const file of readdirSync(SCHEMA_DIR).filter(f => f.endsWith(".schema.ts"))
         columnDrift.push(`${full}.${col.name}: docs.dbml ${dbmlNotNull ? "NOT NULL" : "nullable"}, Drizzle ${col.notNull ? "NOT NULL" : "nullable"}`);
       }
       const a = normType(field.type?.type_name ?? "");
-      const b = normType(col.getSQLType());
+      const b = normType(col.getSQLType()) + (col.dimensions ? "[]" : "");
       if (a !== b) columnDrift.push(`${full}.${col.name}: docs.dbml type ${a}, Drizzle type ${b}`);
     }
   }

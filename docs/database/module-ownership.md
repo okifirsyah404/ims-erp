@@ -41,7 +41,7 @@ printed `parsed: 227 tables, 187 refs`.
 | # | Module | Schema | Tables | Refs |
 |---|---|---|---|---|
 | 1 | Identity | `auth` | 11 | 9 |
-| 2 | Location | `location` | 4 | 3 |
+| 2 | Location | `location` | 5 | 3 |
 | 3 | Company | `company` | 5 | 0 |
 | 4 | Customer | `customer` | 6 | 4 |
 | 5 | Supplier | `supplier` | 6 | 3 |
@@ -99,6 +99,10 @@ no central code-number module.
 - **Owns** `provinces`, `regencies`, `districts`, `villages`: global reference
   data, not tenant scoped, seeded idempotently from
   `database/seeders/raw/location/*.json`.
+- **Owns** `addresses`: one polymorphic table (`owner_type` + `owner_id`) for
+  every module's addresses. No `owner_id` foreign key (ADR-0014); the owning
+  module's route validates the owner and calls the location address contract.
+  Tags carry `default` (partial unique per owner), the point is PostGIS.
 - Address tables elsewhere store only `village_id`; the rest of the path is
   derived (ADR-0024 Q10).
 - **Contract**: `ExportedLocationService.assertVillage`, `resolveVillagePath`.

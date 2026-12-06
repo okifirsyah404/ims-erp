@@ -519,7 +519,9 @@ Ref: auth.user_invitations.invited_by > auth.users.id [delete: cascade]
 
 // ---------------------------------------------------------------------------
 // MODULE: Location  (schema: location). Global reference data, not tenant
-// scoped. Address tables store only village_id; district/regency/province are
+// scoped. Addresses are polymorphic: location.addresses carries owner_type +
+// owner_id (validated by the owning module's AddressService, no FK). Address
+// tables elsewhere store only village_id; district/regency/province are
 // derived through ExportedLocationService.resolveVillagePath (ADR-0024 Q10).
 // ---------------------------------------------------------------------------
 
@@ -588,6 +590,41 @@ Table location.villages {
 Ref: location.regencies.province_id > location.provinces.id [delete: cascade]
 Ref: location.districts.regency_id > location.regencies.id [delete: cascade]
 Ref: location.villages.district_id > location.districts.id [delete: cascade]
+
+Table location.addresses {
+  id uuid [pk, default: `uuidv7()`]
+  owner_type text [not null, note: "company | customer_person | customer_company | supplier_person | supplier_company | warehouse | project | employee. Validated by the owning module."]
+  owner_id uuid [not null, note: "Polymorphic owner id. No FK: it points at many tables across modules (ADR-0014); the owning module validates existence and ownership through the location AddressService."]
+  tags text[] [not null, default: `'{}'::text[]`, note: "Normalized lower-case labels: default | home | office | billing | shipping | service | site | warehouse | company."]
+  label varchar(100)
+  address_line text [not null]
+  village_id uuid [note: "Intra-schema reference to location.villages.id. District/regency/province come from the village path."]
+  postal_code varchar(10)
+  contact_name text
+  contact_phone varchar(30)
+  rt varchar(8)
+  rw varchar(8)
+  latitude numeric(10,7)
+  longitude numeric(10,7)
+  point geometry(point,4326) [note: "PostGIS point written from latitude/longitude in the same statement; the spatial source for distance checks (ST_Distance/ST_DWithin)."]
+  created_at bigint [not null]
+  updated_at bigint
+  deleted_at bigint
+  Note: "One polymorphic address table for every module. The 'default' tag is unique per owner among live rows; DBML cannot express the partial index. No organization_id: addresses are company-wide (ADR-0011) and scoped by owner."
+  Indexes {
+    (owner_type, owner_id) [name: 'address_owner_idx']
+    village_id [name: 'address_village_id_idx']
+    tags [type: gin, name: 'address_tags_idx']
+    point [type: gist, name: 'address_point_idx']
+  }
+  Checks {
+    `owner_type IN ('company', 'customer_person', 'customer_company', 'supplier_person', 'supplier_company', 'warehouse', 'project', 'employee')`
+    `latitude IS NULL OR latitude BETWEEN -90 AND 90`
+    `longitude IS NULL OR longitude BETWEEN -180 AND 180`
+    `(latitude IS NULL) = (longitude IS NULL)`
+    `point IS NULL OR ST_SRID(point) = 4326`
+  }
+}
 
 // ---------------------------------------------------------------------------
 // MODULE: Company  (schema: company). The one legal company behind every
