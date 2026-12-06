@@ -12,6 +12,32 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-06 - ERP-0276: `@ims-erp/map` and the address point picker (Phase 0 G2)
+
+Second phase of the warehouse + inventory programme. UI package only; no
+schema, backend, route or permission change.
+
+- New workspace package `packages/map` (`@ims-erp/map`) with
+  `leaflet` + `react-leaflet` and
+  `src/components/address-location-picker.tsx`: address text, optional region
+  combobox slot, latitude/longitude inputs and a Leaflet map. Clicking the map
+  or dragging the pin sets the point; changing lat/long moves the pin. No
+  reverse lookup, geocoding, region fly-to or centroid data (owner decision
+  2026-12-06).
+- Marker icon URLs are resolved through `import.meta.url`, so Leaflet's default
+  path bug does not appear in the bundle. Tile URL comes from
+  `VITE_MAP_TILE_URL` (default `https://tile.openstreetmap.org/{z}/{x}/{y}.png`)
+  with visible OSM attribution.
+- `apps/web-admin/src/index.css` imports `leaflet/dist/leaflet.css` once;
+  `.env.example` documents `VITE_MAP_TILE_URL`; `@ims-erp/map` added to the
+  web-admin dependencies.
+- Skipped: the region combobox stays a slot until the address forms slice
+  (G10) moves `LocationCascade`; no map fly-to without centroids.
+- Commands: `bun install` clean; `bunx tsc --noEmit` in `packages/map` clean;
+  `bunx tsc -p tsconfig.app.json --noEmit` and `bun run build` in
+  `apps/web-admin` clean; `bun run lint` in `packages/map` clean.
+- UAT browser deferred until the picker is wired into a form (G5/G10).
+
 ## 2026-12-06 - ERP-0275: shared Stepper and web-admin StepTracker (Phase 0 G1)
 
 First phase of the warehouse + inventory programme

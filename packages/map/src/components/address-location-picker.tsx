@@ -1,0 +1,240 @@
+"use client"
+
+import { useEffect, type ReactNode } from "react"
+import L from "leaflet"
+import {
+  MapContainer,
+  Marker,
+  TileLayer,
+  useMap,
+  useMapEvents,
+} from "react-leaflet"
+
+import { Field, FieldDescription, FieldLabel } from "@ims-erp/ui/components/field"
+import { Input } from "@ims-erp/ui/components/input"
+import { cn } from "@ims-erp/ui/lib/utils"
+
+/** The address fields the picker owns; the form persists only these. */
+export type TAddressLocationValue = {
+  addressLine: string
+  villageId: string | null
+  latitude: number | null
+  longitude: number | null
+}
+
+/** User-visible text, resolved by the caller from its i18n bundle. */
+export type TAddressLocationPickerLabels = {
+  addressLine: string
+  addressPlaceholder: string
+  map: string
+  mapHint: string
+  latitude: string
+  longitude: string
+}
+
+const DEFAULT_TILE_URL = "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+const INDONESIA_CENTER: [number, number] = [-2.5, 118]
+const ATTRIBUTION =
+  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+
+/** Leaflet 1.x resolves its default marker against the page URL; make it explicit. */
+const markerIcon = L.icon({
+  iconUrl: new URL("leaflet/dist/images/marker-icon.png", import.meta.url).href,
+  iconRetinaUrl: new URL(
+    "leaflet/dist/images/marker-icon-2x.png",
+    import.meta.url
+  ).href,
+  shadowUrl: new URL("leaflet/dist/images/marker-shadow.png", import.meta.url)
+    .href,
+  iconSize: [25, 41],
+  iconAnchor: [12, 41],
+  popupAnchor: [1, -34],
+  shadowSize: [41, 41],
+})
+
+function MapClickHandler({
+  onPick,
+  disabled,
+}: {
+  onPick: (latitude: number, longitude: number) => void
+  disabled: boolean
+}) {
+  useMapEvents({
+    click(event) {
+      if (!disabled) onPick(event.latlng.lat, event.latlng.lng)
+    },
+  })
+  return null
+}
+
+function Recenter({
+  latitude,
+  longitude,
+}: {
+  latitude: number | null
+  longitude: number | null
+}) {
+  const map = useMap()
+
+  useEffect(() => {
+    if (latitude === null || longitude === null) return
+    map.setView([latitude, longitude], Math.max(map.getZoom(), 15))
+  }, [latitude, longitude, map])
+
+  return null
+}
+
+/**
+ * Address text, optional region combobox slot, latitude/longitude inputs and a
+ * Leaflet map whose pin is placed by clicking or dragging.
+ *
+ * @remarks
+ * The picker deliberately does **no** reverse lookup, geocoding or region
+ * fly-to: the three inputs are independent and the user owns the point
+ * placement. A pin is optional at this layer; the owning form decides whether
+ * its address needs one.
+ */
+export function AddressLocationPicker({
+  value,
+  onChange,
+  labels,
+  children,
+  disabled = false,
+  className,
+  mapHeight = "20rem",
+}: {
+  value: TAddressLocationValue
+  onChange: (next: TAddressLocationValue) => void
+  labels: TAddressLocationPickerLabels
+  /** Region combobox (province → village) rendered beside the map. */
+  children?: ReactNode
+  disabled?: boolean
+  className?: string
+  mapHeight?: string
+}) {
+  const hasPoint = value.latitude !== null && value.longitude !== null
+  const center: [number, number] = hasPoint
+    ? [value.latitude as number, value.longitude as number]
+    : INDONESIA_CENTER
+
+  function setPoint(latitude: number | null, longitude: number | null) {
+    if (latitude === null || longitude === null) {
+      onChange({ ...value, latitude: null, longitude: null })
+      return
+    }
+    onChange({ ...value, latitude, longitude })
+  }
+
+  function setCoordinate(
+    axis: "latitude" | "longitude",
+    raw: string
+  ) {
+    if (raw.trim() === "") {
+      setPoint(null, null)
+      return
+    }
+    const parsed = Number(raw)
+    if (!Number.isFinite(parsed)) return
+    const nextLatitude = axis === "latitude" ? parsed : value.latitude
+    const nextLongitude = axis === "longitude" ? parsed : value.longitude
+    setPoint(nextLatitude, nextLongitude)
+  }
+
+  return (
+    <div className={cn("grid gap-4 sm:grid-cols-2", className)}>
+      <div className="flex flex-col gap-4">
+        <Field>
+          <FieldLabel htmlFor="address-line">{labels.addressLine}</FieldLabel>
+          <Input
+            id="address-line"
+            value={value.addressLine}
+            placeholder={labels.addressPlaceholder}
+            disabled={disabled}
+            onChange={(event) =>
+              onChange({ ...value, addressLine: event.target.value })
+            }
+          />
+        </Field>
+
+        {children}
+
+        <div className="grid grid-cols-2 gap-3">
+          <Field>
+            <FieldLabel htmlFor="address-latitude">
+              {labels.latitude}
+            </FieldLabel>
+            <Input
+              id="address-latitude"
+              type="number"
+              inputMode="decimal"
+              step="any"
+              min={-90}
+              max={90}
+              value={value.latitude ?? ""}
+              disabled={disabled}
+              onChange={(event) => setCoordinate("latitude", event.target.value)}
+            />
+          </Field>
+          <Field>
+            <FieldLabel htmlFor="address-longitude">
+              {labels.longitude}
+            </FieldLabel>
+            <Input
+              id="address-longitude"
+              type="number"
+              inputMode="decimal"
+              step="any"
+              min={-180}
+              max={180}
+              value={value.longitude ?? ""}
+              disabled={disabled}
+              onChange={(event) =>
+                setCoordinate("longitude", event.target.value)
+              }
+            />
+          </Field>
+        </div>
+      </div>
+
+      <Field className="min-w-0">
+        <FieldLabel>{labels.map}</FieldLabel>
+        <div
+          className="overflow-hidden rounded-lg border"
+          style={{ height: mapHeight }}
+        >
+          <MapContainer
+            center={center}
+            zoom={hasPoint ? 15 : 5}
+            scrollWheelZoom={false}
+            className="h-full w-full"
+            attributionControl
+          >
+            <TileLayer
+              url={import.meta.env.VITE_MAP_TILE_URL || DEFAULT_TILE_URL}
+              attribution={ATTRIBUTION}
+            />
+            <MapClickHandler
+              onPick={(latitude, longitude) => setPoint(latitude, longitude)}
+              disabled={disabled}
+            />
+            <Recenter latitude={value.latitude} longitude={value.longitude} />
+            {hasPoint ? (
+              <Marker
+                position={[value.latitude as number, value.longitude as number]}
+                icon={markerIcon}
+                draggable={!disabled}
+                eventHandlers={{
+                  dragend(event) {
+                    const point = event.target.getLatLng()
+                    setPoint(point.lat, point.lng)
+                  },
+                }}
+              />
+            ) : null}
+          </MapContainer>
+        </div>
+        <FieldDescription>{labels.mapHint}</FieldDescription>
+      </Field>
+    </div>
+  )
+}

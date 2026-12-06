@@ -632,6 +632,10 @@ Decision: ADR-0019 (`accepted` 2026-11-14).
   (ordered list, `data-state` active/completed/inactive, `aria-current`, icon-or-number
   indicator, horizontal above `sm`, vertical below) and `components/form/step-tracker.tsx`
   for multi-step create dialogs. UI only; UAT deferred until WA-7-1 uses it.
+- ERP-0276 Address point picker (2026-12-06): new `@ims-erp/map` package with
+  `AddressLocationPicker` (address text, region slot, lat/long, click/drag Leaflet pin,
+  OSM tiles via `VITE_MAP_TILE_URL`, explicit marker icons, no geocoding/fly-to).
+  Leaflet CSS imported once in web-admin. UI only; no form uses it yet.
 - ERP-0165 Purchase order document templates (2026-11-26): uploaded letterhead (kop surat) library on `/settings/documents` (`company.letterheads`, header + optional footer image, one default, soft delete keeps old prints), purchase term templates on `/procurement/term-templates` (`procurement.purchase_term_templates`, one default prefilled on new POs), `purchase_orders.letterhead_id`, and `{{placeholders}}` (`@ims-erp/common` `po-placeholders`) validated on save and resolved on the browser print. Verified with unit tests, a live API walk-through on a throwaway database and a browser check (letterhead images swapped for local SVGs, no S3 upload).
 - ERP-0168 Goods receipt of a non-stock product (2026-11-26): a licence or service line is received against the PO but posts no movement, no balance and no inventory journal line; its purchase return moves no stock either. Verified live (licence line: no stock row, GR/IR covers only the stock lines).
 - ERP-0166 Stock balance scope indexes `NULLS NOT DISTINCT` (2026-11-26): every bin-less movement used to insert two duplicate `inventory.stocks` rows and apply the delta to all of them; a hand-written append-only migration rebuilds both indexes. Verified live: one balance row per product after two receipts (door 2, cable 100).
