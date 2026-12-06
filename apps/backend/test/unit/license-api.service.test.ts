@@ -62,7 +62,6 @@ beforeEach(() => {
 	refuseIssuer = false;
 	service = new LicenseApiService(
 		{
-			listApiKeys: async () => apiKeys,
 			findApiKey: async (id) => apiKeys.find((row) => row.id === id) ?? null,
 			findApiKeyByAuthId: async (id) => apiKeys.find((row) => row.apiKeyId === id) ?? null,
 			createApiKey: async (data) => ({ ...data, id: 'ak-new', status: 'active' }) as TLicenseApiKeySelect,
@@ -103,17 +102,6 @@ beforeEach(() => {
 				issuerCalls.push({ kind: 'disable', userId: input.actorUserId });
 			},
 			verify: async (key) => (key === 'elk_good' ? { id: 'ba-1' } : key === 'elk_busy' ? 'rateLimited' : null),
-		},
-		{
-			listMembers: async () =>
-				({
-					meta: { page: 1, limit: 100, total: 2, totalPages: 1 },
-					data: [
-						{ userId: 'owner-1', role: 'member,owner', user: { name: 'Owner' } },
-						// P7-4: `sales` holds the license API key grants (K2b).
-						{ userId: 'u1', role: 'member,sales', user: { name: 'Sari Sales' } },
-					],
-				}) as never,
 		},
 	);
 });
@@ -236,10 +224,10 @@ describe('application keys', () => {
 		await expect(refused).rejects.toMatchObject({ status: 403 });
 	});
 
-	test('the list names who issued and who revoked each key', async () => {
-		apiKeys[0] = { ...apiKeys[0]!, createdBy: 'u1', revokedBy: 'owner-1' } as TLicenseApiKeySelect;
-		const [row] = await service.listApiKeys('org', APP);
-		expect(row).toMatchObject({ createdByName: 'Sari Sales', revokedByName: 'Owner' });
+	test('a licence key is revoked by its Better Auth id from the keys table (WA-4-1)', async () => {
+		const revoked = await service.revokeApiKeyByAuthId({ actorUserId: 'u1', organizationId: 'org' }, apiKeys[0]!.apiKeyId!);
+		expect(revoked.status).toBe('revoked');
+		await expect(service.revokeApiKeyByAuthId({ actorUserId: 'u1', organizationId: 'org' }, 'missing')).rejects.toBeInstanceOf(ApiKeyIssueError);
 	});
 });
 

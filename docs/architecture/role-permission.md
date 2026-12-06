@@ -520,7 +520,7 @@ App roles live on `user.role` and grant **no** organization permission; they onl
 
 ## Endpoints
 
-946 routes across 23 modules, read from `apps/backend/src/app/*/controllers` and the shared code-numbering controller. 0 route(s) could not be resolved statically.
+945 routes across 23 modules, read from `apps/backend/src/app/*/controllers` and the shared code-numbering controller. 0 route(s) could not be resolved statically.
 
 Columns: **Guard** is the check the route opts into; **Requirement** is every `resource:action` it needs (ALL must pass);
 **Who** lists the organization roles whose grants satisfy it (`owner` holds every ERP statement except `warehouse:*`, which is app-admin-only).
@@ -1279,6 +1279,8 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 
 | Method | Path | Guard | Requirement | Who |
 | --- | --- | --- | --- | --- |
+| POST | `/integrations/api-keys/licensing` | org member + permission | `integration:manage` | `owner` |
+| POST | `/integrations/api-keys/licensing/:apiKeyId/revoke` | org member + permission | `integration:manage` | `owner` |
 | GET | `/projects` | org member + permission | `project:read` | `owner`, `operations_manager`, `project_manager`, `technician`, `freelancer`, `finance`, `customer_service` |
 | POST | `/projects` | org member + permission | `project:create` | `owner`, `operations_manager`, `project_manager` |
 | GET | `/projects/:id` | org member + permission | `project:read` | `owner`, `operations_manager`, `project_manager`, `technician`, `freelancer`, `finance`, `customer_service` |
@@ -1334,9 +1336,6 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | GET | `/projects/licenses/applications` | org member + permission | `license:read` | `owner`, `sales`, `finance`, `customer_service` |
 | POST | `/projects/licenses/applications` | org member + permission | `license:create` | `owner`, `sales` |
 | PUT | `/projects/licenses/applications/:id` | org member + permission | `license:create` | `owner`, `sales` |
-| GET | `/projects/licenses/applications/:id/api-keys` | org member + permission | `license:manage_api` | `owner`, `sales` |
-| POST | `/projects/licenses/applications/:id/api-keys` | org member + permission | `license:manage_api` | `owner`, `sales` |
-| POST | `/projects/licenses/applications/:id/api-keys/:apiKeyId/revoke` | org member + permission | `license:manage_api` | `owner`, `sales` |
 | POST | `/projects/licenses/applications/:id/restore` | org member + permission | `license:create` | `owner`, `sales` |
 | POST | `/projects/licenses/applications/:id/retire` | org member + permission | `license:create` | `owner`, `sales` |
 | GET | `/projects/licenses/events` | org member + permission | `license:read` | `owner`, `sales`, `finance`, `customer_service` |

@@ -22,14 +22,6 @@ export class LicenseApiRepository implements ILicenseApiRepository {
 
 	// Application API keys ---------------------------------------------------
 
-	listApiKeys(applicationId: string) {
-		return this.database
-			.select()
-			.from(licenseApiKeys)
-			.where(and(eq(licenseApiKeys.licenseApplicationId, applicationId), isNull(licenseApiKeys.deletedAt)))
-			.orderBy(desc(licenseApiKeys.createdAt));
-	}
-
 	async findApiKey(id: string) {
 		const [row] = await this.database
 			.select()
