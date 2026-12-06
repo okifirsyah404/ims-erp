@@ -17,6 +17,8 @@ import type {
 import type { TSiteAttendanceAdminListQuery } from '../contracts/site-attendance.contract';
 import { EXPORTED_HUMAN_RESOURCE_SERVICE_TOKEN } from '@app/human-resource/constants/di';
 import type { ExportedEmployeeService } from '@app/human-resource/services/exported-employee.service';
+import { ADDRESS_SERVICE_TOKEN } from '@app/location/constants/di';
+import type { AddressService } from '@app/location/services/address.service';
 import {
 	ProjectForbiddenError,
 	ProjectNotFoundError,
@@ -102,7 +104,30 @@ export class SiteAttendanceService {
 		/** PK-9: who checked in, through the HR module's exported contract. */
 		@inject(EXPORTED_HUMAN_RESOURCE_SERVICE_TOKEN)
 		private readonly employees?: Pick<ExportedEmployeeService, 'names'>,
+		/** Site point and distance come from the shared address service. */
+		@inject(ADDRESS_SERVICE_TOKEN)
+		private readonly addresses?: Pick<AddressService, 'listByOwner' | 'measureDistances'>,
 	) {}
+
+	/**
+	 * Measures a point against the project's default site address.
+	 *
+	 * @returns `null` when the project has no site point (check-in refused)
+	 */
+	private async measureSite(
+		projectId: string,
+		point: { latitude: number; longitude: number },
+		meters: number,
+	): Promise<{ distanceMeters: number; within: boolean } | null> {
+		if (!this.addresses) throw new ProjectSiteCoordinatesError();
+		const sites = await this.addresses.listByOwner('project', projectId);
+		const site = sites.find((row) => row.isDefault && row.point) ?? sites.find((row) => row.point);
+		if (!site) return null;
+		const [measured] = await this.addresses.measureDistances([site.id], point);
+		const distanceMeters = measured?.distanceMeters;
+		if (distanceMeters === null || distanceMeters === undefined) return null;
+		return { distanceMeters, within: distanceMeters <= meters };
+	}
 
 	private view(row: TSiteAttendanceSelect): TSiteAttendanceView {
 		return {
@@ -141,9 +166,8 @@ export class SiteAttendanceService {
 			throw new SiteAttendanceStateError('alreadyCheckedIn');
 		}
 		const radius = await this.repository.radiusMeters();
-		// PostGIS does both the radius test and the distance in one query; a
-		// project without site coordinates cannot be measured at all.
-		const measured = await this.repository.measure(
+		// The shared address service measures against the project's site point.
+		const measured = await this.measureSite(
 			project.id,
 			{ latitude: body.latitude, longitude: body.longitude },
 			radius,
@@ -213,7 +237,7 @@ export class SiteAttendanceService {
 		// PK-1: the check-out point is measured against the same site, with the
 		// radius in force now.
 		const radius = await this.repository.radiusMeters();
-		const measured = await this.repository.measure(
+		const measured = await this.measureSite(
 			row.projectId,
 			{ latitude: body.latitude, longitude: body.longitude },
 			radius,

@@ -10,9 +10,8 @@
 import { and, eq, isNull } from 'drizzle-orm';
 import pino from 'pino';
 import { drizzleDB } from '../../../drizzle/db';
-import { village } from '../../../drizzle/schemas/location.schema';
+import { address, village } from '../../../drizzle/schemas/location.schema';
 import {
-	warehouseAddresses,
 	warehouseOrganizations,
 	warehouseStorages,
 	warehouses,
@@ -140,8 +139,10 @@ async function ensureWarehouse(input: {
 		})
 		.returning({ id: warehouses.id });
 
-	await drizzleDB.insert(warehouseAddresses).values({
-		warehouseId: created!.id,
+	await drizzleDB.insert(address).values({
+		ownerType: 'warehouse',
+		ownerId: created!.id,
+		tags: ['default', 'warehouse'],
 		label: 'Gudang utama',
 		addressLine: 'Jl. Contoh No. 1',
 		rt: '001',

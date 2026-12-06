@@ -12,6 +12,34 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-06 - ERP-0283: project sites and employee addresses through `AddressService` (Phase 0 G9)
+
+Ninth phase. `project.addresses` and `human_resource.employee_addresses` are no
+longer read or written by their modules; both tables stay until the drop slice.
+
+- `AddressService.upsertDefault(ownerType, ownerId, data, tx)` added: create or
+  update the owner's single default address, remove it on an empty address line.
+  Used by HR and available to the other single-address owners.
+- Project: `SiteAttendanceService` injects `AddressService` and measures a
+  check-in against the project's default `project` address with
+  `measureDistances`; `findSitePoint`, `measure` and `TSitePoint` left
+  `ISiteAttendanceRepository` and its Drizzle implementation, so PostGIS now
+  lives only in the location module (BE-2-1).
+- HR: `EmployeePortalService`, `AgreementPdfService` and `InvitationClaimAdapter`
+  use `listByOwner('employee', …)` / `upsertDefault('employee', …)`; the
+  `IEmployeeAddressRepository` port, its token, repository file and container
+  registration are removed.
+- Seeders write the shared table: company (owner `company`), warehouse
+  (owner `warehouse`, tags `default`+`warehouse`), demo project (owner
+  `project`, tags `default`+`site`, PostGIS point). Verified against the dev
+  database in a rolled-back transaction (both insert shapes accepted, nothing
+  left behind); the seeders themselves skipped because the rows already exist.
+- Tests: site-attendance suite and HR document/portal suites use
+  `AddressService` doubles; full backend `bun test` 2321 pass / 0 fail; backend
+  tsc clean.
+- Temporary: `project.addresses`, `project.projects.address_id` and
+  `human_resource.employee_addresses` remain until G10 drops them.
+
 ## 2026-12-06 - ERP-0282: supplier addresses through `AddressService` (Phase 0 G8)
 
 Eighth phase. `supplier.addresses` and `supplier.company_addresses` are no

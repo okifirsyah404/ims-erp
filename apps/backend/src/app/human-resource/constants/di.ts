@@ -31,7 +31,7 @@ import type { PayrollStatutoryService } from '../services/payroll-statutory.serv
 import type { PayrollDeductionService } from '../services/payroll-deduction.service';
 import type { PayrollCalculationService } from '../services/payroll-calculation.service';
 import type { ExportedPayrollService } from '../services/exported-payroll.service';
-import type { IAgreementPdfQueue, IEmployeeAddressRepository } from '../contracts/employee-document.contract';
+import type { IAgreementPdfQueue } from '../contracts/employee-document.contract';
 import type { EmployeeDocumentService } from '../services/employee-document.service';
 import type { AgreementPdfService } from '../services/agreement-pdf.service';
 import type { IPayslipQueue } from '../contracts/payslip.contract';
@@ -102,8 +102,7 @@ export const PAYROLL_DEDUCTION_SERVICE_TOKEN: InjectionToken<PayrollDeductionSer
 /** PPh 21 and BPJS on salary records (ERP-0138). */
 export const PAYROLL_CALCULATION_SERVICE_TOKEN: InjectionToken<PayrollCalculationService> = Symbol('PAYROLL_CALCULATION_SERVICE');
 
-/** Employee documents, addresses and the employment agreement PDF (ERP-0121). */
-export const EMPLOYEE_ADDRESS_REPOSITORY_TOKEN: InjectionToken<IEmployeeAddressRepository> = Symbol('EMPLOYEE_ADDRESS_REPOSITORY');
+/** Employee documents and the employment agreement PDF (ERP-0121). */
 export const AGREEMENT_PDF_QUEUE_TOKEN: InjectionToken<IAgreementPdfQueue> = Symbol('AGREEMENT_PDF_QUEUE');
 export const EMPLOYEE_DOCUMENT_SERVICE_TOKEN: InjectionToken<EmployeeDocumentService> = Symbol('EMPLOYEE_DOCUMENT_SERVICE');
 export const AGREEMENT_PDF_SERVICE_TOKEN: InjectionToken<AgreementPdfService> = Symbol('AGREEMENT_PDF_SERVICE');

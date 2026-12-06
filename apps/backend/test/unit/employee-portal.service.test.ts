@@ -90,7 +90,7 @@ function service(options: {
 			update: async () => ({ id: 'task-1', employeeId: employee.id, status: 'done', employee: null }),
 		} as never,
 		{ listBetween: async () => [] } as never,
-		{ findPrimary: async () => null, savePrimaryResidence: async () => ({}) } as never,
+		{ listByOwner: async () => [], upsertDefault: async () => null } as never,
 		{ listOrganizationsForUser: async () => [] } as never,
 	);
 	return { instance, writes, profileUpdates };

@@ -222,6 +222,66 @@ export class AddressService {
 	}
 
 	/**
+	 * Creates or updates the owner's single default address.
+	 *
+	 * @remarks
+	 * Used by modules that keep exactly one address per record (employee
+	 * residence, company letterhead). `tags` are merged with `default`; an
+	 * empty `addressLine` removes the address.
+	 */
+	async upsertDefault(
+		ownerType: TAddressOwnerType,
+		ownerId: string,
+		data: {
+			addressLine: string;
+			tags?: string[];
+			label?: string | null;
+			villageId?: string | null;
+			postalCode?: string | null;
+			contactName?: string | null;
+			contactPhone?: string | null;
+			rt?: string | null;
+			rw?: string | null;
+			latitude?: number | null;
+			longitude?: number | null;
+		},
+		tx?: TTx,
+	): Promise<TAddressView | null> {
+		const existing = (await this.addresses.listByOwner(ownerType, ownerId, tx))[0];
+		if (!data.addressLine.trim()) {
+			if (!existing) return null;
+			await this.addresses.softDelete(existing.id, tx);
+			return null;
+		}
+		const tags = this.normalizeTags([...(data.tags ?? []), 'default']);
+		if (existing) {
+			return this.update(
+				existing.id,
+				{ ...data, tags, addressLine: data.addressLine },
+				tx,
+			);
+		}
+		return this.create(
+			{
+				ownerType,
+				ownerId,
+				addressLine: data.addressLine,
+				tags,
+				label: data.label ?? null,
+				villageId: data.villageId ?? null,
+				postalCode: data.postalCode ?? null,
+				contactName: data.contactName ?? null,
+				contactPhone: data.contactPhone ?? null,
+				rt: data.rt ?? null,
+				rw: data.rw ?? null,
+				latitude: data.latitude ?? null,
+				longitude: data.longitude ?? null,
+			},
+			tx,
+		);
+	}
+
+	/**
 	 * Metres from each given address point to `point`.
 	 *
 	 * @remarks
