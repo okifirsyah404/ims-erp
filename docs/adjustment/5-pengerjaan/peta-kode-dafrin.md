@@ -126,7 +126,8 @@ Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 | 39 | [B-51](#b-51-rapikan-menu-sementara-sebelum-langkah-10-tinggi-rm4-kl) | Rapikan menu sementara sebelum langkah 10 | Tinggi (dimajukan 04/12) | — (daftar menu target disetujui 04/12) | ✅ #282 + #283 (ERP-0265) · [UAT](uat/B-51.md) |
 | 38 | [B-50](#b-50-tenggat-tugas-proyek-di-web-admin-tinggi-tindak-lanjut-nm-8f-b-35) | Tenggat tugas proyek di web-admin | Tinggi | B-35 | ✅ PR (ERP-0254) · [UAT](uat/B-50.md) |
 | 40 | [U-18](#u-18-pemilih-karyawan-yang-bisa-diketik-dipakai-di-semua-tempat-sedang-uiux-3) | Pemilih karyawan yang bisa diketik (perbaikan UI/UX fase 2) | Tinggi (dasar U-15–U-23) | — | 🧪 UAT Valid semua, PR menunggu merge · [UAT](uat/U-18.md) |
-| 41 | [U-14](#u-14-halaman-karyawan-sdm-peran-ganda-data-diri-detail-arsip-ekspor-tata-letak-sedang-uiux-3) | Halaman Karyawan SDM: peran ganda, data diri, detail, arsip, ekspor, tata letak (perbaikan UI/UX fase 2) | Tinggi | U-18 | 🔄 Kode selesai, UAT menunggu uji manual · [UAT](uat/U-14.md) |
+| 41 | [U-14](#u-14-halaman-karyawan-sdm-peran-ganda-data-diri-detail-arsip-ekspor-tata-letak-sedang-uiux-3) | Halaman Karyawan SDM: peran ganda, data diri, detail, arsip, ekspor, tata letak (perbaikan UI/UX fase 2) | Tinggi | U-18 | ✅ #292 (ERP-0278) · [UAT](uat/U-14.md) |
+| 42 | [U-15](#u-15-halaman-tugas-sdm-dialog-lebar-tugas-di-detail-karyawan-data-contoh-sedang-uiux-3) | Halaman Tugas SDM: dialog lebar, tugas di detail karyawan, data contoh (perbaikan UI/UX fase 2) | Sedang | U-18 | 🧪 UAT Valid semua, PR menunggu merge · [UAT](uat/U-15.md) |
 
 
 
@@ -2371,6 +2372,29 @@ RogexSan.
 - **UAT:** [`uat/U-14.md`](uat/U-14.md).
 
 **Progres:** 🔄 Kode selesai 06/12 (ERP-0278, branch `feat/erp-0278-u14-halaman-karyawan`): tsc backend dan web-admin bersih; test backend 2320, web-admin 332, locale 114 lulus; lint 0 galat. UAT browser menunggu uji manual Dafrin.
+
+### U-15 Halaman Tugas SDM: dialog lebar, tugas di detail karyawan, data contoh (Sedang, UIUX-3)
+
+- **Keputusan:** RU-3, RU-8 (dialog lebar dua kolom, tanpa rute `/new`), RU-9 (bagian Tugas di detail karyawan); temuan D8–D13 dan S15 di [`uat/UIUX-3-SDM.md`](uat/UIUX-3-SDM.md).
+- **Seharusnya:** lihat [rencana U-15](../4-rencana-kerja/rencana-perbaikan-uiux.md#u-15-halaman-tugas-sdm-hrtasks---s---dafrin).
+- **Sekarang (sebelum):** dialog kecil di `routes/_authed/hr/tasks/index.tsx` (rincian 3 baris, tombol "Tugas baru" nonaktif saat kosong, tanpa `*`); judul halaman "Tugas karyawan"; detail karyawan tanpa daftar tugas; seeder tanpa tugas.
+- **Hubungan dengan spec Oki:** BE-7-1/WA-6-1 (modul tugas, API `/tasks`, ADR-0035) belum dimulai. U-15 memakai API sekarang; semua panggilan tetap di `lib/hr-records-api.ts`, jadi perpindahan nanti hanya mengganti helper itu (tanpa helper ganda).
+- **File yang diubah:**
+
+| Lapisan | Path | Perubahan |
+|---|---|---|
+| web-admin | `components/hr/task-form-dialog.tsx` (baru) | `TaskFormDialog` lebar (`sm:max-w-3xl`) dua kolom, pola P7-6, karyawan bisa diisi dari luar; `taskBody` |
+| web-admin | `routes/_authed/hr/tasks/index.tsx` | dialog lama diganti `TaskFormDialog`; tombol dengan ikon + |
+| web-admin | `components/hr/employee-tasks-card.tsx` (baru), `components/hr/employee-records.tsx` | kartu Tugas di detail karyawan (`task.read`): jumlah terbuka/terlambat/selesai, daftar terbuka dan selesai terakhir, tombol tambah (`task.create`); `isOverdue` |
+| web-admin | `lib/hr-records-api.ts` | `tasksQueryOptions` menerima `limit` |
+| backend | `database/seeders/seed/hr-tasks.seeder.ts` (baru), `database/seeders/index.ts` | 8 tugas contoh (terbuka, terlambat, hari ini, tanpa tenggat, selesai, dibatalkan), idempoten per (karyawan, judul) |
+| locale | `packages/locales/src/{en,id}/hr.ts` | `tasks.title` = "Tugas"; kunci baru untuk dialog dan kartu |
+| test | `apps/web-admin/test/unit/u15-hr-tasks.test.ts`, `apps/backend/test/unit/u15-hr-tasks-seed.test.ts` | isi body, terlambat, cakupan data contoh |
+
+- **Backend/skema:** tidak ada rute atau tabel baru (`docs/database/` ditinjau, tidak berubah). Prioritas tugas belum ada di skema, tidak ditambahkan.
+- **UAT:** [`uat/U-15.md`](uat/U-15.md).
+
+**Progres:** 🔄 Kode selesai 06/12 (ERP-0279, branch `feat/erp-0279-u15-tugas-sdm`). tsc backend dan web-admin bersih; test backend 2322, web-admin 334, locale 114 lulus; lint 0 galat. Seeder tugas dijalankan dua kali di DB dev: 8 lalu 0. UAT browser diuji manual oleh Dafrin: Valid semua (06/12).
 
 ## Tindak lanjut dari penulisan panduan (2026-12-02)
 

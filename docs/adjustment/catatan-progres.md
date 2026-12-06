@@ -4576,3 +4576,16 @@ Branch `chore/erp-0263-remove-user-guide` dari `main`.
 - Dafrin 06/12: tipe kepegawaian **Alih daya disembunyikan** dari form dan
   filter karyawan (tidak dipakai; bila dipakai akan ikut penggajian padahal
   digaji vendor). Data dan API tetap menerima nilai itu. UAT U-14 langkah 9.
+
+## 2026-12-06 - U-15 halaman Tugas SDM (ERP-0279)
+
+- U-14 di-merge (#292). U-15 dikerjakan di `feat/erp-0279-u15-tugas-sdm`:
+  dialog tugas lebar dua kolom (judul dan rincian besar di kiri, karyawan dan
+  tenggat di kanan), kartu "Tugas" di detail karyawan dengan tombol "Tambah
+  tugas untuk karyawan ini", judul halaman "Tugas", dan 8 tugas contoh di
+  seeder (dijalankan dua kali: 8 lalu 0).
+- API tugas belum dipindah ke `/tasks` (spec Oki BE-7-1 belum dimulai);
+  panggilannya tetap di satu helper sehingga perpindahan nanti hanya mengganti
+  helper itu. UAT [`uat/U-15.md`](5-pengerjaan/uat/U-15.md) menunggu uji
+  manual Dafrin.
+- UAT U-15 diuji manual Dafrin: Valid semua (6/6), tanpa temuan.

@@ -24,6 +24,7 @@ import { seedLeaveTypes } from './seed/hr-leave-types.seeder';
 import { seedPurchaseTermTemplates } from './seed/procurement-term-templates.seeder';
 import { seedHrEmployees } from './seed/hr.seeder';
 import { seedHrSchedules } from './seed/hr-schedules.seeder';
+import { seedHrTasks } from './seed/hr-tasks.seeder';
 import { seedHrSalaries } from './seed/hr-salaries.seeder';
 import { seedHrDocuments } from './seed/hr-documents.seeder';
 import { seedDemoProject } from './seed/project-demo.seeder';
@@ -112,6 +113,7 @@ export async function runSeeders(): Promise<void> {
 	await seedHrEmployees();
 	// Needs the employees above (ERP-0118).
 	await seedHrSchedules();
+	await seedHrTasks();
 	// Salary periods + payee accounts of the employees above (ERP-0119).
 	await seedHrSalaries();
 	// Draft employment agreements of the employees above (ERP-0121).

@@ -6,14 +6,8 @@ import type { CellData, ColumnDef } from '@tanstack/react-table';
 
 import { Badge } from '@ims-erp/ui/components/badge';
 import { Button } from '@ims-erp/ui/components/button';
-import { DatePicker } from '@ims-erp/ui/components/date-picker';
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@ims-erp/ui/components/dialog';
-import { Field, FieldGroup } from '@ims-erp/ui/components/field';
-import { FieldLabel } from '@/components/form/field-label';
-import { Input } from '@ims-erp/ui/components/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ims-erp/ui/components/select';
-import { Textarea } from '@ims-erp/ui/components/textarea';
-import { Ban, Check, Pencil, RotateCcw, Trash2 } from 'lucide-react';
+import { Ban, Check, Pencil, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import { ServerSortHeader, type TServerSort } from '@/components/data-table/server-sort-header';
 
 /** Server-side sort keys the HR task list whitelists (BE-1). */
@@ -23,24 +17,31 @@ import { DataTableCard } from '@/components/data-table/data-table-card';
 import type { DataTableFeatures } from '@/components/data-table/data-table-features';
 import { RowActions } from '@/components/data-table/row-actions';
 import { EmployeeCombobox } from '@/components/hr/employee-combobox';
+import { TaskFormDialog } from '@/components/hr/task-form-dialog';
 import { PaginationControls } from '@/components/pagination/pagination-controls';
 import { toast } from '@/components/toast';
 import { formatBusinessDate, todayBusinessDate } from '@/lib/format';
 import { useConfirm } from '@/components/confirm-dialog';
 import {
-	createTask,
 	removeTask,
 	setTaskStatus,
 	TASK_STATUSES,
 	tasksQueryOptions,
 	type TTask,
 	type TTaskStatus,
-	updateTask,
 } from '@/lib/hr-records-api';
 import { usePermission } from '@/lib/use-permission';
 import { EmptyState, ErrorState } from '@/components/empty-state';
 
-/** `/hr/tasks` — simple tasks for employees outside projects (M08). */
+/**
+ * `/hr/tasks` — simple tasks for employees outside projects (M08).
+ *
+ * @remarks
+ * U-15: add and edit open the shared wide two-column `TaskFormDialog` (RU-8);
+ * the same dialog adds a task from an employee's detail page (RU-9). The API
+ * calls stay in `lib/hr-records-api.ts`, so the task module move (ADR-0035,
+ * BE-7-1 / WA-6-1) only changes those helpers.
+ */
 export const Route = createFileRoute('/_authed/hr/tasks/')({
 	component: TasksPage,
 });
@@ -72,33 +73,13 @@ function TasksPage() {
 			order: sort.order,
 		}),
 	);
-	const [creating, setCreating] = useState(false);
-	/** The task being edited; `null` while the dialog creates a new one. */
-	const [editing, setEditing] = useState<TTask | null>(null);
+	/** The task dialog: `null` closed, `'new'` adding, a task while editing it. */
+	const [dialog, setDialog] = useState<TTask | 'new' | null>(null);
 	const confirm = useConfirm();
-	const [employeeId, setEmployeeId] = useState('');
-	const [title, setTitle] = useState('');
-	const [description, setDescription] = useState('');
-	const [dueDate, setDueDate] = useState('');
 	const [busy, setBusy] = useState(false);
 	const today = todayBusinessDate();
 
-	const openEdit = useCallback((task: TTask) => {
-		setEditing(task);
-		setEmployeeId(task.employeeId);
-		setTitle(task.title);
-		setDescription(task.description ?? '');
-		setDueDate(task.dueDate ?? '');
-		setCreating(true);
-	}, []);
-
-	const openCreate = () => {
-		setEditing(null);
-		setTitle('');
-		setDescription('');
-		setDueDate('');
-		setCreating(true);
-	};
+	const openEdit = useCallback((task: TTask) => setDialog(task), []);
 
 	const run = useCallback(
 		async (work: () => Promise<unknown>, done: string) => {
@@ -115,7 +96,7 @@ function TasksPage() {
 				setBusy(false);
 			}
 		},
-		[queryClient, t, sort],
+		[queryClient, t],
 	);
 
 	const columns = useMemo<ColumnDef<DataTableFeatures, TTask, CellData>[]>(
@@ -227,7 +208,12 @@ function TasksPage() {
 					<h1 className='text-2xl font-bold'>{t('hr:tasks.title')}</h1>
 					<p className='text-sm text-muted-foreground'>{t('hr:tasks.description')}</p>
 				</div>
-				{canCreate && <Button onClick={openCreate}>{t('hr:tasks.new')}</Button>}
+				{canCreate && (
+					<Button onClick={() => setDialog('new')}>
+						<Plus className='size-4' data-icon='inline-start' />
+						{t('hr:tasks.new')}
+					</Button>
+				)}
 			</div>
 			<div className='flex flex-wrap gap-2'>
 				<Select
@@ -273,57 +259,7 @@ function TasksPage() {
 					</>
 				)}
 			</DataTableCard>
-			<Dialog open={creating} onOpenChange={setCreating}>
-				<DialogContent>
-					<form
-						onSubmit={async (event) => {
-							event.preventDefault();
-							const input = { employeeId, title: title.trim(), description: description.trim() || null, dueDate: dueDate || null };
-							const done = await run(
-								() => (editing ? updateTask(editing.id, input) : createTask(input)),
-								editing ? t('hr:tasks.updated') : t('hr:tasks.created'),
-							);
-							if (done) {
-								setCreating(false);
-								setEditing(null);
-								setTitle('');
-								setDescription('');
-								setDueDate('');
-							}
-						}}
-					>
-						<DialogHeader>
-							<DialogTitle>{editing ? t('hr:tasks.edit') : t('hr:tasks.new')}</DialogTitle>
-						</DialogHeader>
-						<FieldGroup className='py-4'>
-							<Field>
-								<FieldLabel htmlFor='task-employee'>{t('hr:field.employee')}</FieldLabel>
-								<EmployeeCombobox id='task-employee' required value={employeeId} onChange={setEmployeeId} />
-							</Field>
-							<Field>
-								<FieldLabel htmlFor='task-title'>{t('hr:tasks.taskTitle')}</FieldLabel>
-								<Input id='task-title' required maxLength={200} value={title} onChange={(event) => setTitle(event.target.value)} />
-							</Field>
-							<Field>
-								<FieldLabel htmlFor='task-detail' optional>{t('hr:tasks.detail')}</FieldLabel>
-								<Textarea id='task-detail' rows={3} maxLength={2000} value={description} onChange={(event) => setDescription(event.target.value)} />
-							</Field>
-							<Field>
-								<FieldLabel htmlFor='task-due' optional>{t('hr:tasks.due')}</FieldLabel>
-								<DatePicker id='task-due' value={dueDate} onChange={setDueDate} />
-							</Field>
-						</FieldGroup>
-						<DialogFooter>
-							<Button type='button' variant='outline' onClick={() => setCreating(false)}>
-								{t('common:action.cancel')}
-							</Button>
-							<Button type='submit' disabled={busy || !employeeId || !title.trim()}>
-								{editing ? t('common:action.save') : t('hr:tasks.new')}
-							</Button>
-						</DialogFooter>
-					</form>
-				</DialogContent>
-			</Dialog>
+			{dialog !== null && <TaskFormDialog task={dialog === 'new' ? null : dialog} onClose={() => setDialog(null)} />}
 		</div>
 	);
 }

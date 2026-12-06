@@ -8,6 +8,7 @@ import { todayBusinessDate } from '@/lib/format';
 import { leaveBalancesQueryOptions } from '@/lib/hr-records-api';
 import { BankAccountsCard, SalaryPeriodsCard } from './employee-salary-cards';
 import { EmployeeDocumentsCard } from './employee-documents-card';
+import { EmployeeTasksCard } from './employee-tasks-card';
 import { usePermission } from '@/lib/use-permission';
 
 /**
@@ -16,11 +17,13 @@ import { usePermission } from '@/lib/use-permission';
  * accounts finance owns, ERP-0119), and the employee's documents (ERP-0121).
  * B-45 (KL-3): a freelance employee has no leave quota and no monthly
  * salary, so those two cards are left out; the payee accounts stay (the
- * freelance pay goes to them).
+ * freelance pay goes to them). U-15 (RU-9): with `task.read`, the
+ * employee's tasks, full width.
  */
 export function EmployeeRecordCards({ employeeId, fullName, freelance = false }: { employeeId: string; fullName: string; freelance?: boolean }) {
 	const canReadLeave = usePermission('leave.read');
 	const canReadPayroll = usePermission('payroll.read');
+	const canReadTasks = usePermission('task.read');
 	return (
 		<div className='grid gap-4 lg:grid-cols-2'>
 			{canReadLeave && !freelance && <LeaveBalanceCard employeeId={employeeId} />}
@@ -28,6 +31,7 @@ export function EmployeeRecordCards({ employeeId, fullName, freelance = false }:
 			{canReadPayroll && <BankAccountsCard employeeId={employeeId} fullName={fullName} />}
 			{/* ERP-0121: the employee's documents; the page itself already needs employee.read. */}
 			<EmployeeDocumentsCard employeeId={employeeId} />
+			{canReadTasks && <EmployeeTasksCard employeeId={employeeId} />}
 		</div>
 	);
 }
