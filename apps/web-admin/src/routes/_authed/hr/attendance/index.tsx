@@ -12,6 +12,7 @@ import { MonthPicker } from '@ims-erp/ui/components/month-picker';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ims-erp/ui/components/select';
 import { TimePicker } from '@ims-erp/ui/components/time-picker';
 import { DataTable } from '@/components/data-table/data-table';
+import { EmployeeCombobox } from '@/components/hr/employee-combobox';
 import { DataTableCard } from '@/components/data-table/data-table-card';
 import type { DataTableFeatures } from '@/components/data-table/data-table-features';
 import { AttendanceList } from '@/components/hr/attendance-list';
@@ -20,6 +21,7 @@ import { toast } from '@/components/toast';
 import { todayBusinessDate } from '@/lib/format';
 import {
 	ATTENDANCE_STATUSES,
+	MANUAL_ATTENDANCE_STATUSES,
 	attendanceDayQueryOptions,
 	attendanceMonthQueryOptions,
 	importAttendance,
@@ -140,6 +142,12 @@ function DaySheet({ date, rows, canRecord }: { date: string; rows: TAttendanceDa
 				<>
 					<div className='font-medium'>{row.original.employee.fullName}</div>
 					<div className='text-xs text-muted-foreground'>{row.original.employee.employeeCode}</div>
+					{/* U-17 (RU-12): attendance comes from site check-in; do not fill it twice. */}
+					{row.original.siteCheckIn && (
+						<Badge variant='outline' className='mt-1' title={t('hr:attendance.siteCheckInHint')}>
+							{t('hr:attendance.siteCheckIn')}
+						</Badge>
+					)}
 				</>
 			),
 		},
@@ -166,7 +174,7 @@ function DaySheet({ date, rows, canRecord }: { date: string; rows: TAttendanceDa
 							<SelectItem value='none' disabled>
 								{t('hr:attendance.notRecorded')}
 							</SelectItem>
-							{ATTENDANCE_STATUSES.map((status) => (
+							{MANUAL_ATTENDANCE_STATUSES.map((status) => (
 								<SelectItem key={status} value={status}>
 									{t(`hr:status.${status}`)}
 								</SelectItem>
@@ -267,6 +275,9 @@ function DaySheet({ date, rows, canRecord }: { date: string; rows: TAttendanceDa
 function MonthView({ period }: { period: string }) {
 	const { t } = useTranslation(['hr', 'common']);
 	const { data, isPending, isError, error } = useQuery(attendanceMonthQueryOptions(period));
+	/** U-17: narrows the recap to one employee (searchable, like every HR picker). */
+	const [employeeId, setEmployeeId] = useState('');
+	const rows = useMemo(() => (employeeId ? (data ?? []).filter((row) => row.employee.id === employeeId) : (data ?? [])), [data, employeeId]);
 	const columns = useMemo<ColumnDef<DataTableFeatures, TAttendanceMonthRow, CellData>[]>(
 		() => [
 			{
@@ -291,11 +302,14 @@ function MonthView({ period }: { period: string }) {
 		[t],
 	);
 	return (
-		<DataTableCard title={t('hr:attendance.month')}>
+		<DataTableCard
+			title={t('hr:attendance.month')}
+			action={<EmployeeCombobox className='w-64' value={employeeId} allowAll={t('hr:field.employee')} onChange={setEmployeeId} />}
+		>
 			{isError ? (
 				<ErrorState error={error} />
 			) : (
-				<DataTable columns={columns} data={data ?? []} getRowId={(row) => row.employee.id} loading={isPending} sortable />
+				<DataTable columns={columns} data={rows} getRowId={(row) => row.employee.id} loading={isPending} sortable />
 			)}
 		</DataTableCard>
 	);

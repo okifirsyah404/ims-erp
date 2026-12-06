@@ -558,6 +558,8 @@ const api: Record<keyof typeof en, string> = {
 	'hr.leave.typeInactive': 'Jenis cuti ini tidak aktif',
 	'hr.leave.overlap': 'Karyawan sudah punya cuti di tanggal tersebut',
 	'hr.leave.quota': 'Sisa cuti tahun ini tidak cukup: sisa {{remaining}} hari, diajukan {{requested}}',
+	'hr.leave.attachmentRequired': 'Cuti sakit wajib melampirkan surat dokter (foto atau PDF)',
+	'hr.leave.cancelReasonRequired': 'Membatalkan cuti yang sudah disetujui wajib disertai alasan',
 	'hr.notFound.workReport': 'Laporan kerja tidak ditemukan',
 	'hr.notFound.freelanceWage': 'Upah freelance tidak ditemukan',
 	'hr.workReport.future': 'Laporan harian tidak bisa diisi untuk tanggal yang belum tiba',

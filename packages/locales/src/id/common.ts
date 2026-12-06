@@ -145,6 +145,7 @@ const common_: Record<keyof typeof common, string> = {
 	'import.error.employeeInactive': 'karyawan belum/tidak bekerja pada tanggal itu',
 	'import.error.dateInvalid': 'tanggal tidak valid (pakai YYYY-MM-DD)',
 	'import.error.statusInvalid': 'status tidak dikenal',
+	'import.error.statusLeave': 'cuti dicatat lewat menu Cuti, tidak lewat impor',
 	'import.error.timeInvalid': 'jam tidak valid (pakai HH:MM; pulang setelah masuk)',
 	'import.error.codeInvalid': 'kode tidak valid (huruf, angka, . _ - /)',
 	'import.error.codeTaken': 'kode ini sudah dipakai',

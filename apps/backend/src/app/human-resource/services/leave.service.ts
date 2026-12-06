@@ -1,3 +1,5 @@
+import { DOCUMENT_SERVICE_TOKEN } from '@app/document/constants/di';
+import type { DocumentService } from '@app/document/services/document.service';
 import { decideMakerChecker } from '@shared/approval/maker-checker';
 import { AuditWriter } from '@shared/audit';
 import { HUMAN_RESOURCE_AUDIT_WRITER_TOKEN } from '../constants/di';
@@ -15,7 +17,21 @@ import { leaveDates, periodRange } from '../utils/hr';
 import { type HrPeopleService, personOf, type TPersonRef } from './people.service';
 
 export type { TPersonRef };
-export type TLeaveView = TLeaveRequestSelect & { employee: TPersonRef | null; leaveType: Pick<TLeaveTypeSelect, 'id' | 'code' | 'name'> | null };
+/** U-20 (RU-14): one file attached to a leave request (the doctor's letter). */
+export type TLeaveAttachment = { documentId: string; fileId: string; fileName: string };
+
+export type TLeaveView = TLeaveRequestSelect & {
+	employee: TPersonRef | null;
+	leaveType: Pick<TLeaveTypeSelect, 'id' | 'code' | 'name'> | null;
+	/** U-20: files attached through the document module; empty without any. */
+	attachments: TLeaveAttachment[];
+};
+
+/** Where a leave attachment lives in the document module. */
+export const LEAVE_DOCUMENT_SOURCE = { module: 'human_resource', sourceType: 'leave_request' } as const;
+
+/** U-20 (RU-14): a sick leave (the type that writes `sick` attendance) needs the doctor's letter. */
+export const needsAttachment = (type: Pick<TLeaveTypeSelect, 'attendanceStatus'>) => type.attendanceStatus === 'sick';
 export type TOvertimeView = TOvertimeRequestSelect & { employee: TPersonRef | null };
 export type TLeaveBalance = {
 	leaveType: Pick<TLeaveTypeSelect, 'id' | 'code' | 'name' | 'annualQuotaDays'>;
@@ -49,6 +65,9 @@ export class LeaveService {
 		/** P7-3 (K1): an owner self-approval is audited in the approval's transaction. */
 		@inject(HUMAN_RESOURCE_AUDIT_WRITER_TOKEN)
 		private readonly audit?: Pick<AuditWriter, 'recordInTx'>,
+		/** U-20 (RU-14): leave attachments live in the document module. */
+		@inject(DOCUMENT_SERVICE_TOKEN)
+		private readonly documents?: Pick<DocumentService, 'createDraft' | 'listBySource' | 'uploadFile' | 'downloadFile'>,
 	) {}
 
 	/** K1: the recorder may decide their own request only as the owner. */
@@ -77,7 +96,52 @@ export class LeaveService {
 			people ? (people.get(row.employeeId) ?? null) : this.person(scope, row.employeeId),
 			this.repository.findType(row.leaveTypeId),
 		]);
-		return { ...row, employee, leaveType: type ? { id: type.id, code: type.code, name: type.name } : null };
+		return { ...row, employee, leaveType: type ? { id: type.id, code: type.code, name: type.name } : null, attachments: await this.attachmentsOf(row.id) };
+	}
+
+	/** The files attached to a leave request (U-20). */
+	private async attachmentsOf(leaveId: string): Promise<TLeaveAttachment[]> {
+		if (!this.documents) return [];
+		const documents = await this.documents.listBySource(LEAVE_DOCUMENT_SOURCE.module, LEAVE_DOCUMENT_SOURCE.sourceType, leaveId);
+		return documents.flatMap((document) =>
+			document.status === 'void' ? [] : document.files.map((file) => ({ documentId: document.id, fileId: file.id, fileName: file.fileName })),
+		);
+	}
+
+	/**
+	 * Attaches one file to a leave request: the first file opens its document
+	 * in the document module, later ones join it (U-20, RU-14).
+	 */
+	private async attach(row: TLeaveRequestSelect, employeeName: string, file: unknown, actorUserId: string, organizationId: string | null): Promise<void> {
+		if (!this.documents) throw new Error('The document service is not wired');
+		const existing = (await this.documents.listBySource(LEAVE_DOCUMENT_SOURCE.module, LEAVE_DOCUMENT_SOURCE.sourceType, row.id)).find((document) => document.status !== 'void');
+		const document =
+			existing ??
+			(await this.documents.createDraft({
+				...LEAVE_DOCUMENT_SOURCE,
+				sourceId: row.id,
+				documentType: 'leave_attachment',
+				title: `Lampiran cuti - ${employeeName} (${row.startDate})`,
+				organizationId,
+			}));
+		await this.documents.uploadFile(document.id, { file }, actorUserId);
+	}
+
+	/** Adds a file to a submitted or approved request (U-20). */
+	async addAttachment(scope: THrScope, actorUserId: string, id: string, file: unknown): Promise<TLeaveView> {
+		const row = await this.requireLeave(scope, id);
+		if (row.status !== 'submitted' && row.status !== 'approved') throw new RequestStateError('edit');
+		const employee = await this.employees.require(scope, row.employeeId);
+		await this.attach(row, employee.fullName, file, actorUserId, employee.organizationId);
+		return this.leaveView(scope, row);
+	}
+
+	/** A short-lived download link of one attachment (U-20). */
+	async attachmentLink(scope: THrScope, actorUserId: string, id: string, fileId: string): Promise<{ url: string; fileName: string; mimeType: string | null }> {
+		await this.requireLeave(scope, id);
+		const attachment = (await this.attachmentsOf(id)).find((item) => item.fileId === fileId);
+		if (!attachment || !this.documents) throw new HrNotFoundError('leave');
+		return this.documents.downloadFile(attachment.documentId, fileId, actorUserId);
 	}
 
 	// Leave -----------------------------------------------------------------
@@ -112,13 +176,14 @@ export class LeaveService {
 		if (days > remaining) throw new LeaveInvalidError('quota', { remaining: Math.max(0, remaining), requested: days });
 	}
 
-	async createLeave(scope: THrScope, actorUserId: string, body: TLeaveBody): Promise<TLeaveView> {
+	async createLeave(scope: THrScope, actorUserId: string, body: TLeaveBody, file?: unknown): Promise<TLeaveView> {
 		const employee = await this.employees.requireActive(scope, body.employeeId);
 		// B-45 (KL-3): no leave quota for a freelance employee.
 		if (employee.employmentType === 'freelance') throw new FreelanceNotEligibleError('leave');
 		const type = await this.repository.findType(body.leaveTypeId);
 		if (!type) throw new HrNotFoundError('leaveType');
 		if (!type.isActive) throw new LeaveInvalidError('typeInactive');
+		if (needsAttachment(type) && !file) throw new LeaveInvalidError('attachmentRequired');
 		if (body.endDate < body.startDate) throw new LeaveInvalidError('dates');
 		const days = leaveDates(body.startDate, body.endDate).length;
 		if (days === 0) throw new LeaveInvalidError('noWorkingDays');
@@ -127,6 +192,15 @@ export class LeaveService {
 		}
 		await this.assertQuota(type, body.employeeId, body.startDate, days);
 		const created = await this.repository.createLeave({ ...body, days, status: 'submitted', recordedBy: actorUserId });
+		if (file) {
+			try {
+				await this.attach(created, employee.fullName, file, actorUserId, employee.organizationId);
+			} catch (cause) {
+				// No request without the file it was recorded with: cancel it and report the upload error.
+				await this.repository.transitionLeave(created.id, ['submitted'], { status: 'cancelled', decidedBy: actorUserId, decidedAt: new Date(), decisionNote: 'Attachment upload failed' });
+				throw cause;
+			}
+		}
 		return this.leaveView(scope, created);
 	}
 
@@ -134,13 +208,14 @@ export class LeaveService {
 	 * Edits a request that is still `submitted`: the same checks as creation,
 	 * with this request left out of the overlap and quota counts.
 	 */
-	async updateLeave(scope: THrScope, id: string, body: TLeaveBody): Promise<TLeaveView> {
+	async updateLeave(scope: THrScope, id: string, body: TLeaveBody, file?: unknown, actorUserId = ''): Promise<TLeaveView> {
 		const current = await this.requireLeave(scope, id);
 		if (current.status !== 'submitted') throw new RequestStateError('edit');
 		if (body.employeeId !== current.employeeId) await this.employees.requireActive(scope, body.employeeId);
 		const type = await this.repository.findType(body.leaveTypeId);
 		if (!type) throw new HrNotFoundError('leaveType');
 		if (!type.isActive && type.id !== current.leaveTypeId) throw new LeaveInvalidError('typeInactive');
+		if (needsAttachment(type) && !file && (await this.attachmentsOf(id)).length === 0) throw new LeaveInvalidError('attachmentRequired');
 		if (body.endDate < body.startDate) throw new LeaveInvalidError('dates');
 		const days = leaveDates(body.startDate, body.endDate).length;
 		if (days === 0) throw new LeaveInvalidError('noWorkingDays');
@@ -150,6 +225,10 @@ export class LeaveService {
 		await this.assertQuota(type, body.employeeId, body.startDate, days, id);
 		const updated = await this.repository.transitionLeave(id, ['submitted'], { ...body, days });
 		if (!updated) throw new RequestStateError('edit');
+		if (file) {
+			const employee = await this.employees.require(scope, updated.employeeId);
+			await this.attach(updated, employee.fullName, file, actorUserId, employee.organizationId);
+		}
 		return this.leaveView(scope, updated);
 	}
 
@@ -230,8 +309,10 @@ export class LeaveService {
 	}
 
 	/** Cancels a submitted or approved leave; an approved one gives its days back. */
-	async cancelLeave(scope: THrScope, actorUserId: string, id: string, note: string | null): Promise<TLeaveView> {
-		await this.requireLeave(scope, id);
+	async cancelLeave(scope: THrScope, actorUserId: string, id: string, note: string | null, options: { requireReason?: boolean } = {}): Promise<TLeaveView> {
+		const current = await this.requireLeave(scope, id);
+		// U-20 (D34): HR cancelling an approved leave (attendance already written) says why.
+		if (options.requireReason && current.status === 'approved' && !note?.trim()) throw new LeaveInvalidError('cancelReasonRequired');
 		await this.transactions.run(async (tx) => {
 			const cancelled = await this.repository.transitionLeave(
 				id,

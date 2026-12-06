@@ -148,6 +148,7 @@ const common = {
 	'import.error.employeeInactive': 'the employee was not working on that date',
 	'import.error.dateInvalid': 'invalid date (use YYYY-MM-DD)',
 	'import.error.statusInvalid': 'unknown status',
+	'import.error.statusLeave': 'leave is recorded from the Leave menu, not imported',
 	'import.error.timeInvalid': 'invalid time (use HH:MM; out after in)',
 	'import.error.codeInvalid': 'invalid code (letters, digits, . _ - /)',
 	'import.error.codeTaken': 'this code is already used',

@@ -50,6 +50,9 @@ export function LeavePage() {
 	const [startDate, setStartDate] = useState(today);
 	const [endDate, setEndDate] = useState(today);
 	const [reason, setReason] = useState('');
+	/** U-20 (RU-14): the doctor's letter of a sick leave. */
+	const [file, setFile] = useState<File | null>(null);
+	const needsLetter = (types.data ?? []).find((type) => type.id === leaveTypeId)?.attendanceStatus === 'sick';
 
 	const refresh = async () => {
 		await queryClient.invalidateQueries({ queryKey: ['employee-portal'] });
@@ -57,15 +60,19 @@ export function LeavePage() {
 
 	const submit = useMutation({
 		mutationFn: () =>
-			requestLeave({
-				leaveTypeId,
-				startDate,
-				endDate,
-				reason: reason.trim() === '' ? null : reason.trim(),
-			}),
+			requestLeave(
+				{
+					leaveTypeId,
+					startDate,
+					endDate,
+					reason: reason.trim() === '' ? null : reason.trim(),
+				},
+				file,
+			),
 		onSuccess: async () => {
 			toast.success(t('leave.submitted'));
 			setReason('');
+			setFile(null);
 			await refresh();
 		},
 		onError: (error) => toast.error(errorMessage(error)),
@@ -149,8 +156,19 @@ export function LeavePage() {
 								<FieldLabel>{t('leave.endDate')}</FieldLabel>
 								<Input type='date' value={endDate} onChange={(event) => setEndDate(event.target.value)} />
 							</Field>
+							<Field className='sm:col-span-2'>
+								<FieldLabel htmlFor='leave-file'>{needsLetter ? t('leave.letterRequired') : t('leave.attachmentOptional')}</FieldLabel>
+								<Input
+									id='leave-file'
+									type='file'
+									accept='application/pdf,image/png,image/jpeg,image/webp'
+									capture={needsLetter ? 'environment' : undefined}
+									onChange={(event) => setFile(event.target.files?.[0] ?? null)}
+								/>
+								<p className='text-xs text-muted-foreground'>{t('leave.attachmentHint')}</p>
+							</Field>
 						</FieldGroup>
-						<Button type='submit' disabled={!leaveTypeId || submit.isPending}>
+						<Button type='submit' disabled={!leaveTypeId || (needsLetter && !file) || submit.isPending}>
 							{t('leave.request')}
 						</Button>
 					</form>

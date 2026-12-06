@@ -145,6 +145,7 @@ export const hrPortalLeaveSchema = z
 		deletedAt: docTimestamp().nullable(),
 		employee: employeePersonRefSchema.nullable(),
 		leaveType: z.object({ id: docId(), code: z.string(), name: z.string() }).nullable(),
+		attachments: z.array(z.object({ documentId: docId(), fileId: docId(), fileName: z.string() })).describe('U-20: files attached to the request (a sick leave carries the doctor letter)'),
 	})
 	.meta({ id: 'HrPortalLeave' });
 

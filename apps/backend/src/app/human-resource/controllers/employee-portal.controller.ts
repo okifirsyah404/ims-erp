@@ -52,6 +52,7 @@ import type { TMyPortalContext, TMyProfile, TMyToday } from '../services/employe
 import type { TLeaveBalance, TLeaveView, TOvertimeView } from '../services/leave.service';
 import type { TScheduleWeek } from '../services/schedule.service';
 import type { TTaskView } from '../services/task.service';
+import { leaveForm } from '../utils/leave-form';
 import type { TWorkReportPeriod, TWorkReportView } from '../services/work-report.service';
 
 /** Drift guard: the responses are the services' own types. */
@@ -261,8 +262,10 @@ export class EmployeePortalController {
 					errors: { 404: EMPLOYEE_NOT_FOUND },
 				}),
 			})
-			.post('/leave', async ({ body, erp, status }) =>
-				status(201, created(await service.requestLeave(erp.employee.id, erp.organizationId, erp.session.user.id, myLeaveBodySchema.parse(body)))),
+			.post('/leave', async ({ body, erp, status }) => {
+				const { fields, file } = leaveForm(body);
+				return status(201, created(await service.requestLeave(erp.employee.id, erp.organizationId, erp.session.user.id, myLeaveBodySchema.parse(fields), file)));
+			},
 			{
 				employeePortal: { enabled: true },
 				detail: routeDoc({
@@ -275,7 +278,7 @@ export class EmployeePortalController {
 					errors: {
 						404: 'The leave type does not exist (`hr.notFound.leaveType`)',
 						409: 'The caller already has leave in these dates (`hr.leave.overlap`)',
-						422: `${FREELANCE} (\`hr.freelance.leave\`), the caller is not active (\`hr.employeeState.inactive\`), the leave type is not active (\`hr.leave.typeInactive\`), the end date is before the start date (\`hr.leave.dates\`), the range has no working day (\`hr.leave.noWorkingDays\`), or the quota is not enough (\`hr.leave.quota\`)`,
+						422: `${FREELANCE} (\`hr.freelance.leave\`), the caller is not active (\`hr.employeeState.inactive\`), the leave type is not active (\`hr.leave.typeInactive\`), the end date is before the start date (\`hr.leave.dates\`), the range has no working day (\`hr.leave.noWorkingDays\`), or the quota is not enough (\`hr.leave.quota\`), or a sick leave has no doctor's letter (\`hr.leave.attachmentRequired\`; send \`multipart/form-data\` with the field \`file\`)`,
 					},
 				}),
 			})

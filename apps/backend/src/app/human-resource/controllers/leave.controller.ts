@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import { type AssertDoc, type DocFits, routeDoc } from '@http/openapi';
 import { domainPlugin } from '@http/plugin';
 import { created, ok, okPaginated } from '@http/response';
@@ -16,6 +17,7 @@ import { leaveBalanceSchema, leaveRequestSchema, leaveTypeSchema, overtimeReques
 import type { TLeaveBalance, TLeaveView, TOvertimeView } from '../services/leave.service';
 import type { TLeaveTypeSelect } from '@drizzle/schemas/human-resource.schema';
 import { hrContext } from './hr-context';
+import { leaveForm } from '../utils/leave-form';
 
 /** `/docs` must match what the leave service returns. */
 export type TLeaveDocs = [
@@ -36,6 +38,16 @@ const NOT_VISIBLE = 'The record does not exist or its employee is not visible to
  * (`leave:approve|reject`, `overtime:approve|reject`). Only employees the
  * caller sees (ERP-0034 scope).
  */
+/** U-20: one attachment of a leave request. */
+const leaveAttachmentParamSchema = z.object({ id: z.uuid().describe('Leave request id'), fileId: z.uuid().describe('Attached file id') });
+const leaveAttachmentLinkSchema = z
+	.object({
+		url: z.string().describe('Short-lived presigned URL'),
+		fileName: z.string(),
+		mimeType: z.string().nullable(),
+	})
+	.meta({ id: 'LeaveAttachmentLink' });
+
 export class LeaveController {
 	static plugin() {
 		const service = container.resolve(LEAVE_SERVICE_TOKEN);
@@ -87,7 +99,8 @@ export class LeaveController {
 				'/leave',
 				async ({ body, erp, status }) => {
 					const ctx = await context(erp);
-					return status(201, created(await service.createLeave(ctx.scope, ctx.actorUserId, leaveBodySchema.parse(body))));
+					const { fields, file } = leaveForm(body);
+					return status(201, created(await service.createLeave(ctx.scope, ctx.actorUserId, leaveBodySchema.parse(fields), file)));
 				},
 				{
 					erp: { permission: ['leave:create'] },
@@ -109,7 +122,11 @@ export class LeaveController {
 			)
 			.put(
 				'/leave/:id',
-				async ({ params, body, erp }) => ok(await service.updateLeave((await context(erp)).scope, id(params), leaveBodySchema.parse(body))),
+				async ({ params, body, erp }) => {
+					const ctx = await context(erp);
+					const { fields, file } = leaveForm(body);
+					return ok(await service.updateLeave(ctx.scope, id(params), leaveBodySchema.parse(fields), file, ctx.actorUserId));
+				},
 				{
 					erp: { permission: ['leave:create'] },
 					detail: routeDoc({
@@ -177,16 +194,59 @@ export class LeaveController {
 				},
 			)
 			.post(
+				'/leave/:id/attachments',
+				async ({ params, body, erp }) => {
+					const ctx = await context(erp);
+					return ok(await service.addAttachment(ctx.scope, ctx.actorUserId, id(params), (body as { file?: unknown } | null)?.file));
+				},
+				{
+					erp: { permission: ['leave:create'] },
+					detail: routeDoc({
+						summary: 'Attach a file to a leave request',
+						description:
+							'U-20 (RU-14): attaches a PDF, PNG, JPG or WebP file (`multipart/form-data`, field `file`, at most 10 MB) to a `submitted` or `approved` request, for example the doctor\'s letter of a sick leave. The file is kept in the document module (source `human_resource` / `leave_request`).',
+						permission: ['leave:create'],
+						params: recordIdParamSchema,
+						upload: { field: 'file', description: 'A PDF, PNG, JPG or WebP file of at most 10 MB' },
+						response: leaveRequestSchema,
+						successDescription: 'The request with its attachments',
+						errors: {
+							404: NOT_VISIBLE,
+							422: 'The request is rejected or cancelled (`hr.requestState.edit`), or the file is missing, empty, over 10 MB or not a PDF, PNG, JPG or WebP (`common.fileInvalid`)',
+						},
+					}),
+				},
+			)
+			.get(
+				'/leave/:id/attachments/:fileId',
+				async ({ params, erp }) => {
+					const ctx = await context(erp);
+					const { fileId } = leaveAttachmentParamSchema.parse(params);
+					return ok(await service.attachmentLink(ctx.scope, ctx.actorUserId, id(params), fileId));
+				},
+				{
+					erp: { permission: ['leave:read'] },
+					detail: routeDoc({
+						summary: 'Get a download link for a leave attachment',
+						description: 'U-20: a short-lived presigned URL of one file attached to the request, with its name and MIME type. Each call is logged in the document access trail.',
+						permission: ['leave:read'],
+						params: leaveAttachmentParamSchema,
+						response: leaveAttachmentLinkSchema,
+						errors: { 404: `${NOT_VISIBLE}, or the file is not attached to it` },
+					}),
+				},
+			)
+			.post(
 				'/leave/:id/cancel',
 				async ({ params, body, erp }) => {
 					const ctx = await context(erp);
-					return ok(await service.cancelLeave(ctx.scope, ctx.actorUserId, id(params), note(body)));
+					return ok(await service.cancelLeave(ctx.scope, ctx.actorUserId, id(params), note(body), { requireReason: true }));
 				},
 				{
 					erp: { permission: ['leave:cancel'] },
 					detail: routeDoc({
 						summary: 'Cancel a leave request',
-						description: '`submitted` or `approved` -> `cancelled`. Cancelling an approved leave removes the attendance days it wrote, in the same transaction.',
+						description: '`submitted` or `approved` -> `cancelled`. Cancelling an approved leave removes the attendance days it wrote, in the same transaction, and needs a reason in `note` (U-20).',
 						permission: ['leave:cancel'],
 						params: recordIdParamSchema,
 						body: decisionSchema,
@@ -194,7 +254,7 @@ export class LeaveController {
 						response: leaveRequestSchema,
 						errors: {
 							404: NOT_VISIBLE,
-							422: 'The request is already rejected or cancelled (`hr.requestState.cancel`)',
+							422: 'The request is already rejected or cancelled (`hr.requestState.cancel`), or an approved leave is cancelled without a reason (`hr.leave.cancelReasonRequired`)',
 						},
 					}),
 				},

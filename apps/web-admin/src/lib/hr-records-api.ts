@@ -14,6 +14,8 @@ const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3000';
 
 export const ATTENDANCE_STATUSES = ['present', 'permit', 'sick', 'leave', 'absent', 'holiday'] as const;
 export type TAttendanceStatus = (typeof ATTENDANCE_STATUSES)[number];
+/** U-17 (RU-12): statuses HR may enter by hand; leave only comes from the Leave menu. */
+export const MANUAL_ATTENDANCE_STATUSES = ATTENDANCE_STATUSES.filter((status) => status !== 'leave');
 export const REQUEST_STATUSES = ['submitted', 'approved', 'rejected', 'cancelled'] as const;
 export type TRequestStatus = (typeof REQUEST_STATUSES)[number];
 export const TASK_STATUSES = ['open', 'done', 'cancelled'] as const;
@@ -37,7 +39,7 @@ export type TAttendanceRecord = {
 	source: 'manual' | 'import' | 'leave';
 	leaveRequestId: string | null;
 };
-export type TAttendanceDayRow = { employee: TPersonRef; record: TAttendanceRecord | null };
+export type TAttendanceDayRow = { employee: TPersonRef; record: TAttendanceRecord | null; siteCheckIn?: boolean };
 /** One row of the attendance list view (across dates). */
 export type TAttendanceListRow = TAttendanceRecord & { id: string; employeeId: string; attendanceDate: string; employee: TPersonRef | null };
 export type TAttendanceRecordInput = TAttendanceEntry & { date: string };
@@ -47,12 +49,25 @@ export type TAttendanceEntry = { employeeId: string; status: TAttendanceStatus; 
 export type TRowError = { row: number; code: string; value: string };
 export type TImportResult = { imported: number; errors: TRowError[] };
 
-export type TLeaveType = { id: string; code: string; name: string; usesQuota: boolean; annualQuotaDays: number };
+export type TLeaveType = {
+	id: string;
+	code: string;
+	name: string;
+	usesQuota: boolean;
+	annualQuotaDays: number;
+	/** The attendance written for an approved leave; `sick` needs the doctor's letter (U-20, RU-14). */
+	attendanceStatus?: 'leave' | 'sick' | 'permit';
+	isActive?: boolean;
+};
+/** U-20: one file attached to a leave request. */
+export type TLeaveAttachment = { documentId: string; fileId: string; fileName: string };
 export type TLeaveRequest = {
 	id: string;
 	employeeId: string;
 	employee: TPersonRef | null;
 	leaveType: { id: string; code: string; name: string } | null;
+	/** U-20: files attached through the document module. */
+	attachments?: TLeaveAttachment[];
 	startDate: string;
 	endDate: string;
 	days: number;
@@ -249,10 +264,23 @@ export const leaveRequestsQueryOptions = (params: {
 	paginated<TLeaveRequest>(['hr', 'leave', params], `/human-resources/leave${query(params)}`);
 export const leaveBalancesQueryOptions = (employeeId: string, year: number) =>
 	single<TLeaveBalance[]>(['hr', 'leave', 'balances', employeeId, year], `/human-resources/leave/balances?employeeId=${employeeId}&year=${year}`, !!employeeId);
-export const createLeave = (input: { employeeId: string; leaveTypeId: string; startDate: string; endDate: string; reason: string | null }) =>
-	send<TLeaveRequest>('/human-resources/leave', 'POST', input);
-export const updateLeave = (id: string, input: { employeeId: string; leaveTypeId: string; startDate: string; endDate: string; reason: string | null }) =>
-	send<TLeaveRequest>(`/human-resources/leave/${id}`, 'PUT', input);
+type TLeaveInput = { employeeId: string; leaveTypeId: string; startDate: string; endDate: string; reason: string | null };
+
+/** The leave form as `multipart/form-data` when it carries the attachment (U-20, RU-14). */
+function leaveBody(input: TLeaveInput, file?: File | null): FormData | TLeaveInput {
+	if (!file) return input;
+	const form = new FormData();
+	for (const [key, value] of Object.entries(input)) form.append(key, value ?? '');
+	form.append('file', file);
+	return form;
+}
+const sendLeave = async (path: string, method: string, body: FormData | TLeaveInput) =>
+	(await request<TLeaveRequest>(path, { method, body: body instanceof FormData ? body : JSON.stringify(body) })).data as TLeaveRequest;
+export const createLeave = (input: TLeaveInput, file?: File | null) => sendLeave('/human-resources/leave', 'POST', leaveBody(input, file));
+export const updateLeave = (id: string, input: TLeaveInput, file?: File | null) => sendLeave(`/human-resources/leave/${id}`, 'PUT', leaveBody(input, file));
+/** U-20: a short-lived link of one attachment; opening it is logged in the document access trail. */
+export const leaveAttachmentLink = (id: string, fileId: string) =>
+	request<{ url: string; fileName: string; mimeType: string | null }>(`/human-resources/leave/${id}/attachments/${fileId}`).then((envelope) => envelope.data!);
 export const decideLeave = (id: string, action: 'approve' | 'reject' | 'cancel', note: string | null) =>
 	send<TLeaveRequest>(`/human-resources/leave/${id}/${action}`, 'POST', { note });
 export const overtimeQueryOptions = (params: {

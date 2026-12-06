@@ -66,6 +66,9 @@ export const leaveRequestSchema = z
 			.object({ id: docId(), code: z.string(), name: z.string() })
 			.nullable()
 			.describe('Null when the leave type no longer exists'),
+		attachments: z
+			.array(z.object({ documentId: docId(), fileId: docId(), fileName: z.string() }))
+			.describe('U-20: files attached through the document module (a sick leave carries the doctor\'s letter)'),
 	})
 	.meta({ id: 'LeaveRequest' })
 	.describe('A leave request');

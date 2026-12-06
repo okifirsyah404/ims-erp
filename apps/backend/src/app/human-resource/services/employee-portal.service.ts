@@ -318,8 +318,9 @@ export class EmployeePortalService {
 		return this.leaveService.listLeave(this.scope(organizationId), { sort: 'createdAt', order: 'desc', ...query, employeeId });
 	}
 
-	requestLeave(employeeId: string, organizationId: string, userId: string, body: TMyLeaveBody): Promise<TLeaveView> {
-		return this.leaveService.createLeave(this.scope(organizationId), userId, { ...body, employeeId });
+	/** U-20 (RU-14): a sick leave carries the doctor's letter (`file`). */
+	requestLeave(employeeId: string, organizationId: string, userId: string, body: TMyLeaveBody, file?: unknown): Promise<TLeaveView> {
+		return this.leaveService.createLeave(this.scope(organizationId), userId, { ...body, employeeId }, file);
 	}
 
 	/** Cancels only the caller's own request; someone else's is a 404. */

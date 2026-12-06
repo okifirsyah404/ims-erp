@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ATTENDANCE_STATUSES, REQUEST_STATUSES, TASK_STATUSES } from '@drizzle/schemas/human-resource.schema';
+import { ATTENDANCE_STATUSES, MANUAL_ATTENDANCE_STATUSES, REQUEST_STATUSES, TASK_STATUSES } from '@drizzle/schemas/human-resource.schema';
 
 /**
  * Request schemas of the M08 employee records (attendance,
@@ -32,7 +32,8 @@ const page = {
 
 export const attendanceEntrySchema = z.object({
 	employeeId: z.uuid(),
-	status: z.enum(ATTENDANCE_STATUSES),
+	// U-17 (RU-12): `leave` only comes from an approved leave request.
+	status: z.enum(MANUAL_ATTENDANCE_STATUSES, { error: 'Leave is recorded from the Leave menu, not entered by hand' }),
 	checkIn: time,
 	checkOut: time,
 	notes: optionalText(500),

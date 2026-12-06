@@ -79,6 +79,14 @@ export const ATTENDANCE_SOURCES = ['manual', 'import', 'leave', 'self'] as const
 export type AttendanceSource = (typeof ATTENDANCE_SOURCES)[number];
 
 /** Attendance written for an approved leave of a type. */
+/**
+ * Statuses HR may enter by hand or import (U-17, decision RU-12): every status
+ * except `leave`, which only an approved leave request writes, so the leave
+ * quota stays right.
+ */
+export const MANUAL_ATTENDANCE_STATUSES = ['present', 'permit', 'sick', 'absent', 'holiday'] as const;
+export type ManualAttendanceStatus = (typeof MANUAL_ATTENDANCE_STATUSES)[number];
+
 export const LEAVE_ATTENDANCE_STATUSES = ['leave', 'sick', 'permit'] as const;
 export type LeaveAttendanceStatus =
 	(typeof LEAVE_ATTENDANCE_STATUSES)[number];
