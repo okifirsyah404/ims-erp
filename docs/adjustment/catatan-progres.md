@@ -4521,3 +4521,9 @@ Branch `chore/erp-0263-remove-user-guide` dari `main`.
   urutan langkah bulan, kartu ringkasan, kolom dikelompokkan. Dicatat U-23.
 - Rekap upah freelance: usulan RU-19 halaman rincian per freelance (hari,
   alasan sah/tidak, borongan, riwayat pembayaran). Dicatat U-24.
+
+## 2026-12-06 - RU-18 dan RU-19 diputuskan
+
+- RU-18: potongan dan tunjangan gaji sebagai baris rincian (jenis, keterangan, nilai) yang tercetak di slip; butuh tabel rincian baru di modul `human_resource` (Gate 1–2 saat dikerjakan).
+- RU-19: rekap upah freelance dengan halaman rincian per freelance (hari, alasan sah/tidak, borongan, riwayat pembayaran).
+- Semua keputusan RU-1 sampai RU-19 sudah diambil; tugas U-1 sampai U-24 tercatat dan menunggu instruksi eksekusi Dafrin. Halaman SDM selesai dicek; berikutnya grup Dokumen (Berkas, Tanda tangan).
