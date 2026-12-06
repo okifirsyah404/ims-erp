@@ -163,22 +163,6 @@ const licensing = {
 	'result.not_activated': 'Not activated',
 	'result.scheduled': 'Scheduled',
 
-	'apiKeys.title': 'API Keys',
-	'apiKeys.description': 'Each own application calls the license API with its own key. A key can only check and activate licenses of its application.',
-	'apiKeys.noAccess': 'You do not have access to the license API keys.',
-	'apiKeys.noOwnApplication': 'No own application yet. Add one under Applications with the key source "own application".',
-	'apiKeys.new': 'New API key',
-	'apiKeys.issue': 'Create key',
-	'apiKeys.nameHint': 'Where it is used, for example "Pilot production server".',
-	'apiKeys.copyNow': 'Copy this key into the application\'s configuration now. It is not shown again.',
-	'apiKeys.done': 'I have copied it',
-	'apiKeys.empty': 'No API keys yet.',
-	'apiKeys.start': 'Starts with',
-	'apiKeys.created': 'Created',
-	'apiKeys.issuedBy': 'Issued by',
-	'apiKeys.revokedBy': 'Revoked by {{name}}',
-	'apiKeys.lastUsed': 'Last used',
-	'apiKeys.revoked': 'API key revoked',
 	'field.salesOrderHint': 'Pick a customer first.',
 } as const;
 

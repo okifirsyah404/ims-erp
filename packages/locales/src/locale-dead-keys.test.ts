@@ -252,6 +252,10 @@ const DYNAMIC_PREFIXES = [
 	'integrations:catalog.priceMode.',
 	'integrations:catalog.outOfStock.',
 	'integrations:outbox.status.',
+	// ADR-0034 (WA-4-1): key type, context and state labels are composed.
+	'integrations:apiKeys.typeLabel.',
+	'integrations:apiKeys.contextLabel.',
+	'integrations:apiKeys.state.',
 	'integrations:outbox.topic.',
 	// Finance errors compose `finance.term.${problem}` / `finance.invoiceState.${kind}`.
 	'finance.term.',

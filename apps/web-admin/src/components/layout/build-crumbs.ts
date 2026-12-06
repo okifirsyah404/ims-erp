@@ -103,6 +103,7 @@ const LABELS: Record<string, NavKey> = {
 	'/warranties': 'item.warranty',
 	'/subscription': 'item.subscription',
 	'/integrations/webhooks': 'item.webhooks',
+	'/integrations/api-keys': 'item.apiKeys',
 	'/subscription/applications': 'item.licenseApplications',
 	'/subscription/$contractId/edit': 'breadcrumb.quotationEdit',
 	'/projects/$projectId/bast/$bastId/print': 'breadcrumb.print',

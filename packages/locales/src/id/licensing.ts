@@ -165,22 +165,6 @@ const licensing: Record<keyof typeof en, string> = {
 	'result.not_activated': 'Belum diaktivasi',
 	'result.scheduled': 'Terjadwal',
 
-	'apiKeys.title': 'Kunci API',
-	'apiKeys.description': 'Setiap aplikasi sendiri memanggil API lisensi dengan kuncinya sendiri. Kunci hanya bisa memeriksa dan mengaktivasi lisensi aplikasinya.',
-	'apiKeys.noAccess': 'Anda tidak punya akses ke kunci API lisensi.',
-	'apiKeys.noOwnApplication': 'Belum ada aplikasi sendiri. Tambahkan di Aplikasi dengan sumber kunci "aplikasi sendiri".',
-	'apiKeys.new': 'Kunci API baru',
-	'apiKeys.issue': 'Buat kunci',
-	'apiKeys.nameHint': 'Tempat pemakaiannya, misalnya "Server produksi pilot".',
-	'apiKeys.copyNow': 'Salin kunci ini ke konfigurasi aplikasi sekarang. Kunci tidak akan ditampilkan lagi.',
-	'apiKeys.done': 'Sudah saya salin',
-	'apiKeys.empty': 'Belum ada kunci API.',
-	'apiKeys.start': 'Diawali',
-	'apiKeys.created': 'Dibuat',
-	'apiKeys.issuedBy': 'Diterbitkan oleh',
-	'apiKeys.revokedBy': 'Dicabut oleh {{name}}',
-	'apiKeys.lastUsed': 'Terakhir dipakai',
-	'apiKeys.revoked': 'Kunci API dicabut',
 	'field.salesOrderHint': 'Pilih pelanggan terlebih dahulu.',
 };
 

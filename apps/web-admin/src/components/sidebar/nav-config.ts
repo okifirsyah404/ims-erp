@@ -373,12 +373,6 @@ export const navSections: {
 						permission: 'license.read',
 					},
 					{
-						titleKey: 'item.apiKeys',
-						url: '/subscription/api-keys',
-						// B-51 (B51-6, PM-2): the API keys move to the owner's settings.
-						ownerOnly: true,
-					},
-					{
 						titleKey: 'item.activations',
 						url: '/subscription/activations',
 						// The event log is read with `license:read` on the backend.
@@ -686,6 +680,14 @@ export const navSections: {
 				icon: Webhook,
 				// Backend: the outbox log is read with `automation:read_log`.
 				permission: 'automation.read_log',
+			},
+			{
+				titleKey: 'item.apiKeys',
+				url: '/integrations/api-keys',
+				icon: KeyRound,
+				// ADR-0034 (WA-4-1): every staff member manages their own personal keys;
+				// the page shows machine keys to `integration:manage` holders.
+				internalRole: true,
 			},
 		],
 	},

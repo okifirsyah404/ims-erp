@@ -234,6 +234,9 @@ describe('locale values', () => {
 			// Project terms used verbatim in Indonesian.
 			// Integration terms used verbatim in Indonesian (M04).
 			'integrations:outbox.event',
+			'integrations:apiKeys.typeLabel.website',
+			'integrations:apiKeys.contextLabel.mcp',
+			'integrations:apiKeys.status',
 			// License terms used verbatim in Indonesian (M03).
 			'licensing:field.salesOrder',
 			'licensing:field.status',

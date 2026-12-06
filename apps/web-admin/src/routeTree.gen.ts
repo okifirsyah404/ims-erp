@@ -88,6 +88,7 @@ import { Route as AuthedHrScheduleIndexRouteImport } from './routes/_authed/hr/s
 import { Route as AuthedHrSiteVisitsIndexRouteImport } from './routes/_authed/hr/site-visits/index'
 import { Route as AuthedHrTasksIndexRouteImport } from './routes/_authed/hr/tasks/index'
 import { Route as AuthedHrWorkReportsIndexRouteImport } from './routes/_authed/hr/work-reports/index'
+import { Route as AuthedIntegrationsApiKeysIndexRouteImport } from './routes/_authed/integrations/api-keys/index'
 import { Route as AuthedIntegrationsWebhooksIndexRouteImport } from './routes/_authed/integrations/webhooks/index'
 import { Route as AuthedInventoryComponentsIndexRouteImport } from './routes/_authed/inventory/components/index'
 import { Route as AuthedInventoryMaterialsIndexRouteImport } from './routes/_authed/inventory/materials/index'
@@ -127,7 +128,6 @@ import { Route as AuthedSettingsTravelIndexRouteImport } from './routes/_authed/
 import { Route as AuthedSubscriptionContractIdIndexRouteImport } from './routes/_authed/subscription/$contractId/index'
 import { Route as AuthedSubscriptionContractIdEditRouteImport } from './routes/_authed/subscription/$contractId/edit'
 import { Route as AuthedSubscriptionActivationsIndexRouteImport } from './routes/_authed/subscription/activations/index'
-import { Route as AuthedSubscriptionApiKeysIndexRouteImport } from './routes/_authed/subscription/api-keys/index'
 import { Route as AuthedSubscriptionApplicationsIndexRouteImport } from './routes/_authed/subscription/applications/index'
 import { Route as AuthedWarehousesWarehouseIdEditRouteImport } from './routes/_authed/warehouses/$warehouseId.edit'
 import { Route as AuthedDocumentsSignaturesRequestIdPlaceRouteImport } from './routes/_authed/documents/signatures/$requestId/place'
@@ -613,6 +613,12 @@ const AuthedHrWorkReportsIndexRoute =
     path: '/hr/work-reports/',
     getParentRoute: () => AuthedRoute,
   } as any)
+const AuthedIntegrationsApiKeysIndexRoute =
+  AuthedIntegrationsApiKeysIndexRouteImport.update({
+    id: '/integrations/api-keys/',
+    path: '/integrations/api-keys/',
+    getParentRoute: () => AuthedRoute,
+  } as any)
 const AuthedIntegrationsWebhooksIndexRoute =
   AuthedIntegrationsWebhooksIndexRouteImport.update({
     id: '/integrations/webhooks/',
@@ -842,12 +848,6 @@ const AuthedSubscriptionActivationsIndexRoute =
   AuthedSubscriptionActivationsIndexRouteImport.update({
     id: '/subscription/activations/',
     path: '/subscription/activations/',
-    getParentRoute: () => AuthedRoute,
-  } as any)
-const AuthedSubscriptionApiKeysIndexRoute =
-  AuthedSubscriptionApiKeysIndexRouteImport.update({
-    id: '/subscription/api-keys/',
-    path: '/subscription/api-keys/',
     getParentRoute: () => AuthedRoute,
   } as any)
 const AuthedSubscriptionApplicationsIndexRoute =
@@ -1259,6 +1259,7 @@ export interface FileRoutesByFullPath {
   '/hr/site-visits/': typeof AuthedHrSiteVisitsIndexRoute
   '/hr/tasks/': typeof AuthedHrTasksIndexRoute
   '/hr/work-reports/': typeof AuthedHrWorkReportsIndexRoute
+  '/integrations/api-keys/': typeof AuthedIntegrationsApiKeysIndexRoute
   '/integrations/webhooks/': typeof AuthedIntegrationsWebhooksIndexRoute
   '/inventory/components/': typeof AuthedInventoryComponentsIndexRoute
   '/inventory/materials/': typeof AuthedInventoryMaterialsIndexRoute
@@ -1288,7 +1289,6 @@ export interface FileRoutesByFullPath {
   '/settings/travel/': typeof AuthedSettingsTravelIndexRoute
   '/subscription/$contractId/': typeof AuthedSubscriptionContractIdIndexRoute
   '/subscription/activations/': typeof AuthedSubscriptionActivationsIndexRoute
-  '/subscription/api-keys/': typeof AuthedSubscriptionApiKeysIndexRoute
   '/subscription/applications/': typeof AuthedSubscriptionApplicationsIndexRoute
   '/documents/signatures/$requestId/place': typeof AuthedDocumentsSignaturesRequestIdPlaceRoute
   '/hr/employees/$employeeId/edit': typeof AuthedHrEmployeesEmployeeIdEditRoute
@@ -1432,6 +1432,7 @@ export interface FileRoutesByTo {
   '/hr/site-visits': typeof AuthedHrSiteVisitsIndexRoute
   '/hr/tasks': typeof AuthedHrTasksIndexRoute
   '/hr/work-reports': typeof AuthedHrWorkReportsIndexRoute
+  '/integrations/api-keys': typeof AuthedIntegrationsApiKeysIndexRoute
   '/integrations/webhooks': typeof AuthedIntegrationsWebhooksIndexRoute
   '/inventory/components': typeof AuthedInventoryComponentsIndexRoute
   '/inventory/materials': typeof AuthedInventoryMaterialsIndexRoute
@@ -1461,7 +1462,6 @@ export interface FileRoutesByTo {
   '/settings/travel': typeof AuthedSettingsTravelIndexRoute
   '/subscription/$contractId': typeof AuthedSubscriptionContractIdIndexRoute
   '/subscription/activations': typeof AuthedSubscriptionActivationsIndexRoute
-  '/subscription/api-keys': typeof AuthedSubscriptionApiKeysIndexRoute
   '/subscription/applications': typeof AuthedSubscriptionApplicationsIndexRoute
   '/documents/signatures/$requestId/place': typeof AuthedDocumentsSignaturesRequestIdPlaceRoute
   '/hr/employees/$employeeId/edit': typeof AuthedHrEmployeesEmployeeIdEditRoute
@@ -1607,6 +1607,7 @@ export interface FileRoutesById {
   '/_authed/hr/site-visits/': typeof AuthedHrSiteVisitsIndexRoute
   '/_authed/hr/tasks/': typeof AuthedHrTasksIndexRoute
   '/_authed/hr/work-reports/': typeof AuthedHrWorkReportsIndexRoute
+  '/_authed/integrations/api-keys/': typeof AuthedIntegrationsApiKeysIndexRoute
   '/_authed/integrations/webhooks/': typeof AuthedIntegrationsWebhooksIndexRoute
   '/_authed/inventory/components/': typeof AuthedInventoryComponentsIndexRoute
   '/_authed/inventory/materials/': typeof AuthedInventoryMaterialsIndexRoute
@@ -1636,7 +1637,6 @@ export interface FileRoutesById {
   '/_authed/settings/travel/': typeof AuthedSettingsTravelIndexRoute
   '/_authed/subscription/$contractId/': typeof AuthedSubscriptionContractIdIndexRoute
   '/_authed/subscription/activations/': typeof AuthedSubscriptionActivationsIndexRoute
-  '/_authed/subscription/api-keys/': typeof AuthedSubscriptionApiKeysIndexRoute
   '/_authed/subscription/applications/': typeof AuthedSubscriptionApplicationsIndexRoute
   '/_authed/documents/signatures/$requestId/place': typeof AuthedDocumentsSignaturesRequestIdPlaceRoute
   '/_authed/hr/employees/$employeeId_/edit': typeof AuthedHrEmployeesEmployeeIdEditRoute
@@ -1782,6 +1782,7 @@ export interface FileRouteTypes {
     | '/hr/site-visits/'
     | '/hr/tasks/'
     | '/hr/work-reports/'
+    | '/integrations/api-keys/'
     | '/integrations/webhooks/'
     | '/inventory/components/'
     | '/inventory/materials/'
@@ -1811,7 +1812,6 @@ export interface FileRouteTypes {
     | '/settings/travel/'
     | '/subscription/$contractId/'
     | '/subscription/activations/'
-    | '/subscription/api-keys/'
     | '/subscription/applications/'
     | '/documents/signatures/$requestId/place'
     | '/hr/employees/$employeeId/edit'
@@ -1955,6 +1955,7 @@ export interface FileRouteTypes {
     | '/hr/site-visits'
     | '/hr/tasks'
     | '/hr/work-reports'
+    | '/integrations/api-keys'
     | '/integrations/webhooks'
     | '/inventory/components'
     | '/inventory/materials'
@@ -1984,7 +1985,6 @@ export interface FileRouteTypes {
     | '/settings/travel'
     | '/subscription/$contractId'
     | '/subscription/activations'
-    | '/subscription/api-keys'
     | '/subscription/applications'
     | '/documents/signatures/$requestId/place'
     | '/hr/employees/$employeeId/edit'
@@ -2129,6 +2129,7 @@ export interface FileRouteTypes {
     | '/_authed/hr/site-visits/'
     | '/_authed/hr/tasks/'
     | '/_authed/hr/work-reports/'
+    | '/_authed/integrations/api-keys/'
     | '/_authed/integrations/webhooks/'
     | '/_authed/inventory/components/'
     | '/_authed/inventory/materials/'
@@ -2158,7 +2159,6 @@ export interface FileRouteTypes {
     | '/_authed/settings/travel/'
     | '/_authed/subscription/$contractId/'
     | '/_authed/subscription/activations/'
-    | '/_authed/subscription/api-keys/'
     | '/_authed/subscription/applications/'
     | '/_authed/documents/signatures/$requestId/place'
     | '/_authed/hr/employees/$employeeId_/edit'
@@ -2782,6 +2782,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedHrWorkReportsIndexRouteImport
       parentRoute: typeof AuthedRoute
     }
+    '/_authed/integrations/api-keys/': {
+      id: '/_authed/integrations/api-keys/'
+      path: '/integrations/api-keys'
+      fullPath: '/integrations/api-keys/'
+      preLoaderRoute: typeof AuthedIntegrationsApiKeysIndexRouteImport
+      parentRoute: typeof AuthedRoute
+    }
     '/_authed/integrations/webhooks/': {
       id: '/_authed/integrations/webhooks/'
       path: '/integrations/webhooks'
@@ -3053,13 +3060,6 @@ declare module '@tanstack/react-router' {
       path: '/subscription/activations'
       fullPath: '/subscription/activations/'
       preLoaderRoute: typeof AuthedSubscriptionActivationsIndexRouteImport
-      parentRoute: typeof AuthedRoute
-    }
-    '/_authed/subscription/api-keys/': {
-      id: '/_authed/subscription/api-keys/'
-      path: '/subscription/api-keys'
-      fullPath: '/subscription/api-keys/'
-      preLoaderRoute: typeof AuthedSubscriptionApiKeysIndexRouteImport
       parentRoute: typeof AuthedRoute
     }
     '/_authed/subscription/applications/': {
@@ -3542,6 +3542,7 @@ interface AuthedRouteChildren {
   AuthedHrSiteVisitsIndexRoute: typeof AuthedHrSiteVisitsIndexRoute
   AuthedHrTasksIndexRoute: typeof AuthedHrTasksIndexRoute
   AuthedHrWorkReportsIndexRoute: typeof AuthedHrWorkReportsIndexRoute
+  AuthedIntegrationsApiKeysIndexRoute: typeof AuthedIntegrationsApiKeysIndexRoute
   AuthedIntegrationsWebhooksIndexRoute: typeof AuthedIntegrationsWebhooksIndexRoute
   AuthedInventoryComponentsIndexRoute: typeof AuthedInventoryComponentsIndexRoute
   AuthedInventoryMaterialsIndexRoute: typeof AuthedInventoryMaterialsIndexRoute
@@ -3571,7 +3572,6 @@ interface AuthedRouteChildren {
   AuthedSettingsTravelIndexRoute: typeof AuthedSettingsTravelIndexRoute
   AuthedSubscriptionContractIdIndexRoute: typeof AuthedSubscriptionContractIdIndexRoute
   AuthedSubscriptionActivationsIndexRoute: typeof AuthedSubscriptionActivationsIndexRoute
-  AuthedSubscriptionApiKeysIndexRoute: typeof AuthedSubscriptionApiKeysIndexRoute
   AuthedSubscriptionApplicationsIndexRoute: typeof AuthedSubscriptionApplicationsIndexRoute
   AuthedDocumentsSignaturesRequestIdPlaceRoute: typeof AuthedDocumentsSignaturesRequestIdPlaceRoute
   AuthedHrEmployeesEmployeeIdEditRoute: typeof AuthedHrEmployeesEmployeeIdEditRoute
@@ -3707,6 +3707,7 @@ const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedHrSiteVisitsIndexRoute: AuthedHrSiteVisitsIndexRoute,
   AuthedHrTasksIndexRoute: AuthedHrTasksIndexRoute,
   AuthedHrWorkReportsIndexRoute: AuthedHrWorkReportsIndexRoute,
+  AuthedIntegrationsApiKeysIndexRoute: AuthedIntegrationsApiKeysIndexRoute,
   AuthedIntegrationsWebhooksIndexRoute: AuthedIntegrationsWebhooksIndexRoute,
   AuthedInventoryComponentsIndexRoute: AuthedInventoryComponentsIndexRoute,
   AuthedInventoryMaterialsIndexRoute: AuthedInventoryMaterialsIndexRoute,
@@ -3744,7 +3745,6 @@ const AuthedRouteChildren: AuthedRouteChildren = {
     AuthedSubscriptionContractIdIndexRoute,
   AuthedSubscriptionActivationsIndexRoute:
     AuthedSubscriptionActivationsIndexRoute,
-  AuthedSubscriptionApiKeysIndexRoute: AuthedSubscriptionApiKeysIndexRoute,
   AuthedSubscriptionApplicationsIndexRoute:
     AuthedSubscriptionApplicationsIndexRoute,
   AuthedDocumentsSignaturesRequestIdPlaceRoute:
