@@ -253,10 +253,6 @@ const DYNAMIC_PREFIXES = [
 	'integrations:catalog.outOfStock.',
 	'integrations:outbox.status.',
 	'integrations:outbox.topic.',
-	'integrations:whatsapp.missing.',
-	'integrations:whatsapp.status.',
-	'integrations:whatsapp.reason.',
-	'integrations:whatsapp.author.',
 	// Finance errors compose `finance.term.${problem}` / `finance.invoiceState.${kind}`.
 	'finance.term.',
 	'finance.invoiceState.',

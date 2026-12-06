@@ -85,14 +85,16 @@ describe('B-51 menu clean-up', () => {
 	test('menu sizes per role match the reviewed table (2.2b)', () => {
 		// The table counts the Warehouses entry, which a warehouse PIC gets (ADR-0017).
 		// U-25 (RU-21): the three signature leaves became one Signatures entry (-2 each).
+		// ERP-0301 (ADR-0034): WhatsApp AI (Conversations, FAQ) removed: sales,
+		// customer service and marketing -2 each.
 		expect(menuOf(['warehouse'], { isPic: true }).keys).toHaveLength(18);
 		expect(menuOf(['operations_manager']).keys).toHaveLength(23);
-		expect(menuOf(['sales']).keys).toHaveLength(20);
+		expect(menuOf(['sales']).keys).toHaveLength(18);
 		expect(menuOf(['purchasing']).keys).toHaveLength(18);
 		expect(menuOf(['project_manager']).keys).toHaveLength(17);
-		expect(menuOf(['customer_service']).keys).toHaveLength(13);
+		expect(menuOf(['customer_service']).keys).toHaveLength(11);
 		expect(menuOf(['hr']).keys).toHaveLength(13);
-		expect(menuOf(['marketing']).keys).toHaveLength(12);
+		expect(menuOf(['marketing']).keys).toHaveLength(10);
 		expect(menuOf(['finance']).keys).toHaveLength(60);
 		expect(menuOf(['freelancer']).keys).toHaveLength(7);
 	});

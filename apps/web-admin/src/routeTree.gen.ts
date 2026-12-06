@@ -90,9 +90,6 @@ import { Route as AuthedHrTasksIndexRouteImport } from './routes/_authed/hr/task
 import { Route as AuthedHrWorkReportsIndexRouteImport } from './routes/_authed/hr/work-reports/index'
 import { Route as AuthedIntegrationsWebhooksIndexRouteImport } from './routes/_authed/integrations/webhooks/index'
 import { Route as AuthedIntegrationsWebsiteCatalogIndexRouteImport } from './routes/_authed/integrations/website-catalog/index'
-import { Route as AuthedIntegrationsWhatsappAiIndexRouteImport } from './routes/_authed/integrations/whatsapp-ai/index'
-import { Route as AuthedIntegrationsWhatsappAiConversationIdRouteImport } from './routes/_authed/integrations/whatsapp-ai/$conversationId'
-import { Route as AuthedIntegrationsWhatsappAiFaqRouteImport } from './routes/_authed/integrations/whatsapp-ai/faq'
 import { Route as AuthedInventoryComponentsIndexRouteImport } from './routes/_authed/inventory/components/index'
 import { Route as AuthedInventoryMaterialsIndexRouteImport } from './routes/_authed/inventory/materials/index'
 import { Route as AuthedInventoryStockIndexRouteImport } from './routes/_authed/inventory/stock/index'
@@ -627,24 +624,6 @@ const AuthedIntegrationsWebsiteCatalogIndexRoute =
   AuthedIntegrationsWebsiteCatalogIndexRouteImport.update({
     id: '/integrations/website-catalog/',
     path: '/integrations/website-catalog/',
-    getParentRoute: () => AuthedRoute,
-  } as any)
-const AuthedIntegrationsWhatsappAiIndexRoute =
-  AuthedIntegrationsWhatsappAiIndexRouteImport.update({
-    id: '/integrations/whatsapp-ai/',
-    path: '/integrations/whatsapp-ai/',
-    getParentRoute: () => AuthedRoute,
-  } as any)
-const AuthedIntegrationsWhatsappAiConversationIdRoute =
-  AuthedIntegrationsWhatsappAiConversationIdRouteImport.update({
-    id: '/integrations/whatsapp-ai/$conversationId',
-    path: '/integrations/whatsapp-ai/$conversationId',
-    getParentRoute: () => AuthedRoute,
-  } as any)
-const AuthedIntegrationsWhatsappAiFaqRoute =
-  AuthedIntegrationsWhatsappAiFaqRouteImport.update({
-    id: '/integrations/whatsapp-ai/faq',
-    path: '/integrations/whatsapp-ai/faq',
     getParentRoute: () => AuthedRoute,
   } as any)
 const AuthedInventoryComponentsIndexRoute =
@@ -1237,8 +1216,6 @@ export interface FileRoutesByFullPath {
   '/documents/files/$documentId': typeof AuthedDocumentsFilesDocumentIdRoute
   '/hr/employees/$employeeId': typeof AuthedHrEmployeesEmployeeIdRoute
   '/hr/freelance-pay/$employeeId': typeof AuthedHrFreelancePayEmployeeIdRoute
-  '/integrations/whatsapp-ai/$conversationId': typeof AuthedIntegrationsWhatsappAiConversationIdRoute
-  '/integrations/whatsapp-ai/faq': typeof AuthedIntegrationsWhatsappAiFaqRoute
   '/inventory/stock/adjust': typeof AuthedInventoryStockAdjustRoute
   '/inventory/stock/issue': typeof AuthedInventoryStockIssueRoute
   '/inventory/stock/movements': typeof AuthedInventoryStockMovementsRoute
@@ -1291,7 +1268,6 @@ export interface FileRoutesByFullPath {
   '/hr/work-reports/': typeof AuthedHrWorkReportsIndexRoute
   '/integrations/webhooks/': typeof AuthedIntegrationsWebhooksIndexRoute
   '/integrations/website-catalog/': typeof AuthedIntegrationsWebsiteCatalogIndexRoute
-  '/integrations/whatsapp-ai/': typeof AuthedIntegrationsWhatsappAiIndexRoute
   '/inventory/components/': typeof AuthedInventoryComponentsIndexRoute
   '/inventory/materials/': typeof AuthedInventoryMaterialsIndexRoute
   '/inventory/stock/': typeof AuthedInventoryStockIndexRoute
@@ -1414,8 +1390,6 @@ export interface FileRoutesByTo {
   '/documents/files/$documentId': typeof AuthedDocumentsFilesDocumentIdRoute
   '/hr/employees/$employeeId': typeof AuthedHrEmployeesEmployeeIdRoute
   '/hr/freelance-pay/$employeeId': typeof AuthedHrFreelancePayEmployeeIdRoute
-  '/integrations/whatsapp-ai/$conversationId': typeof AuthedIntegrationsWhatsappAiConversationIdRoute
-  '/integrations/whatsapp-ai/faq': typeof AuthedIntegrationsWhatsappAiFaqRoute
   '/inventory/stock/adjust': typeof AuthedInventoryStockAdjustRoute
   '/inventory/stock/issue': typeof AuthedInventoryStockIssueRoute
   '/inventory/stock/movements': typeof AuthedInventoryStockMovementsRoute
@@ -1468,7 +1442,6 @@ export interface FileRoutesByTo {
   '/hr/work-reports': typeof AuthedHrWorkReportsIndexRoute
   '/integrations/webhooks': typeof AuthedIntegrationsWebhooksIndexRoute
   '/integrations/website-catalog': typeof AuthedIntegrationsWebsiteCatalogIndexRoute
-  '/integrations/whatsapp-ai': typeof AuthedIntegrationsWhatsappAiIndexRoute
   '/inventory/components': typeof AuthedInventoryComponentsIndexRoute
   '/inventory/materials': typeof AuthedInventoryMaterialsIndexRoute
   '/inventory/stock': typeof AuthedInventoryStockIndexRoute
@@ -1593,8 +1566,6 @@ export interface FileRoutesById {
   '/_authed/documents/files/$documentId': typeof AuthedDocumentsFilesDocumentIdRoute
   '/_authed/hr/employees/$employeeId': typeof AuthedHrEmployeesEmployeeIdRoute
   '/_authed/hr/freelance-pay/$employeeId': typeof AuthedHrFreelancePayEmployeeIdRoute
-  '/_authed/integrations/whatsapp-ai/$conversationId': typeof AuthedIntegrationsWhatsappAiConversationIdRoute
-  '/_authed/integrations/whatsapp-ai/faq': typeof AuthedIntegrationsWhatsappAiFaqRoute
   '/_authed/inventory/stock/adjust': typeof AuthedInventoryStockAdjustRoute
   '/_authed/inventory/stock/issue': typeof AuthedInventoryStockIssueRoute
   '/_authed/inventory/stock/movements': typeof AuthedInventoryStockMovementsRoute
@@ -1647,7 +1618,6 @@ export interface FileRoutesById {
   '/_authed/hr/work-reports/': typeof AuthedHrWorkReportsIndexRoute
   '/_authed/integrations/webhooks/': typeof AuthedIntegrationsWebhooksIndexRoute
   '/_authed/integrations/website-catalog/': typeof AuthedIntegrationsWebsiteCatalogIndexRoute
-  '/_authed/integrations/whatsapp-ai/': typeof AuthedIntegrationsWhatsappAiIndexRoute
   '/_authed/inventory/components/': typeof AuthedInventoryComponentsIndexRoute
   '/_authed/inventory/materials/': typeof AuthedInventoryMaterialsIndexRoute
   '/_authed/inventory/stock/': typeof AuthedInventoryStockIndexRoute
@@ -1772,8 +1742,6 @@ export interface FileRouteTypes {
     | '/documents/files/$documentId'
     | '/hr/employees/$employeeId'
     | '/hr/freelance-pay/$employeeId'
-    | '/integrations/whatsapp-ai/$conversationId'
-    | '/integrations/whatsapp-ai/faq'
     | '/inventory/stock/adjust'
     | '/inventory/stock/issue'
     | '/inventory/stock/movements'
@@ -1826,7 +1794,6 @@ export interface FileRouteTypes {
     | '/hr/work-reports/'
     | '/integrations/webhooks/'
     | '/integrations/website-catalog/'
-    | '/integrations/whatsapp-ai/'
     | '/inventory/components/'
     | '/inventory/materials/'
     | '/inventory/stock/'
@@ -1949,8 +1916,6 @@ export interface FileRouteTypes {
     | '/documents/files/$documentId'
     | '/hr/employees/$employeeId'
     | '/hr/freelance-pay/$employeeId'
-    | '/integrations/whatsapp-ai/$conversationId'
-    | '/integrations/whatsapp-ai/faq'
     | '/inventory/stock/adjust'
     | '/inventory/stock/issue'
     | '/inventory/stock/movements'
@@ -2003,7 +1968,6 @@ export interface FileRouteTypes {
     | '/hr/work-reports'
     | '/integrations/webhooks'
     | '/integrations/website-catalog'
-    | '/integrations/whatsapp-ai'
     | '/inventory/components'
     | '/inventory/materials'
     | '/inventory/stock'
@@ -2127,8 +2091,6 @@ export interface FileRouteTypes {
     | '/_authed/documents/files/$documentId'
     | '/_authed/hr/employees/$employeeId'
     | '/_authed/hr/freelance-pay/$employeeId'
-    | '/_authed/integrations/whatsapp-ai/$conversationId'
-    | '/_authed/integrations/whatsapp-ai/faq'
     | '/_authed/inventory/stock/adjust'
     | '/_authed/inventory/stock/issue'
     | '/_authed/inventory/stock/movements'
@@ -2181,7 +2143,6 @@ export interface FileRouteTypes {
     | '/_authed/hr/work-reports/'
     | '/_authed/integrations/webhooks/'
     | '/_authed/integrations/website-catalog/'
-    | '/_authed/integrations/whatsapp-ai/'
     | '/_authed/inventory/components/'
     | '/_authed/inventory/materials/'
     | '/_authed/inventory/stock/'
@@ -2846,27 +2807,6 @@ declare module '@tanstack/react-router' {
       path: '/integrations/website-catalog'
       fullPath: '/integrations/website-catalog/'
       preLoaderRoute: typeof AuthedIntegrationsWebsiteCatalogIndexRouteImport
-      parentRoute: typeof AuthedRoute
-    }
-    '/_authed/integrations/whatsapp-ai/': {
-      id: '/_authed/integrations/whatsapp-ai/'
-      path: '/integrations/whatsapp-ai'
-      fullPath: '/integrations/whatsapp-ai/'
-      preLoaderRoute: typeof AuthedIntegrationsWhatsappAiIndexRouteImport
-      parentRoute: typeof AuthedRoute
-    }
-    '/_authed/integrations/whatsapp-ai/$conversationId': {
-      id: '/_authed/integrations/whatsapp-ai/$conversationId'
-      path: '/integrations/whatsapp-ai/$conversationId'
-      fullPath: '/integrations/whatsapp-ai/$conversationId'
-      preLoaderRoute: typeof AuthedIntegrationsWhatsappAiConversationIdRouteImport
-      parentRoute: typeof AuthedRoute
-    }
-    '/_authed/integrations/whatsapp-ai/faq': {
-      id: '/_authed/integrations/whatsapp-ai/faq'
-      path: '/integrations/whatsapp-ai/faq'
-      fullPath: '/integrations/whatsapp-ai/faq'
-      preLoaderRoute: typeof AuthedIntegrationsWhatsappAiFaqRouteImport
       parentRoute: typeof AuthedRoute
     }
     '/_authed/inventory/components/': {
@@ -3576,8 +3516,6 @@ interface AuthedRouteChildren {
   AuthedDocumentsFilesDocumentIdRoute: typeof AuthedDocumentsFilesDocumentIdRoute
   AuthedHrEmployeesEmployeeIdRoute: typeof AuthedHrEmployeesEmployeeIdRoute
   AuthedHrFreelancePayEmployeeIdRoute: typeof AuthedHrFreelancePayEmployeeIdRoute
-  AuthedIntegrationsWhatsappAiConversationIdRoute: typeof AuthedIntegrationsWhatsappAiConversationIdRoute
-  AuthedIntegrationsWhatsappAiFaqRoute: typeof AuthedIntegrationsWhatsappAiFaqRoute
   AuthedInventoryStockAdjustRoute: typeof AuthedInventoryStockAdjustRoute
   AuthedInventoryStockIssueRoute: typeof AuthedInventoryStockIssueRoute
   AuthedInventoryStockMovementsRoute: typeof AuthedInventoryStockMovementsRoute
@@ -3626,7 +3564,6 @@ interface AuthedRouteChildren {
   AuthedHrWorkReportsIndexRoute: typeof AuthedHrWorkReportsIndexRoute
   AuthedIntegrationsWebhooksIndexRoute: typeof AuthedIntegrationsWebhooksIndexRoute
   AuthedIntegrationsWebsiteCatalogIndexRoute: typeof AuthedIntegrationsWebsiteCatalogIndexRoute
-  AuthedIntegrationsWhatsappAiIndexRoute: typeof AuthedIntegrationsWhatsappAiIndexRoute
   AuthedInventoryComponentsIndexRoute: typeof AuthedInventoryComponentsIndexRoute
   AuthedInventoryMaterialsIndexRoute: typeof AuthedInventoryMaterialsIndexRoute
   AuthedInventoryStockIndexRoute: typeof AuthedInventoryStockIndexRoute
@@ -3742,9 +3679,6 @@ const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedDocumentsFilesDocumentIdRoute: AuthedDocumentsFilesDocumentIdRoute,
   AuthedHrEmployeesEmployeeIdRoute: AuthedHrEmployeesEmployeeIdRoute,
   AuthedHrFreelancePayEmployeeIdRoute: AuthedHrFreelancePayEmployeeIdRoute,
-  AuthedIntegrationsWhatsappAiConversationIdRoute:
-    AuthedIntegrationsWhatsappAiConversationIdRoute,
-  AuthedIntegrationsWhatsappAiFaqRoute: AuthedIntegrationsWhatsappAiFaqRoute,
   AuthedInventoryStockAdjustRoute: AuthedInventoryStockAdjustRoute,
   AuthedInventoryStockIssueRoute: AuthedInventoryStockIssueRoute,
   AuthedInventoryStockMovementsRoute: AuthedInventoryStockMovementsRoute,
@@ -3797,8 +3731,6 @@ const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedIntegrationsWebhooksIndexRoute: AuthedIntegrationsWebhooksIndexRoute,
   AuthedIntegrationsWebsiteCatalogIndexRoute:
     AuthedIntegrationsWebsiteCatalogIndexRoute,
-  AuthedIntegrationsWhatsappAiIndexRoute:
-    AuthedIntegrationsWhatsappAiIndexRoute,
   AuthedInventoryComponentsIndexRoute: AuthedInventoryComponentsIndexRoute,
   AuthedInventoryMaterialsIndexRoute: AuthedInventoryMaterialsIndexRoute,
   AuthedInventoryStockIndexRoute: AuthedInventoryStockIndexRoute,

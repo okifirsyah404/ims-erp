@@ -19,7 +19,6 @@ import {
 	LayoutDashboard,
 	LayoutTemplate,
 	ListTodo,
-	MessageSquare,
 	NotebookPen,
 	Package,
 	PenLine,
@@ -687,26 +686,6 @@ export const navSections: {
 				url: '/integrations/website-catalog',
 				icon: Globe,
 				permission: 'catalog.read',
-			},
-			{
-				titleKey: 'item.whatsappAi',
-				url: '/integrations/whatsapp-ai',
-				icon: MessageSquare,
-				items: [
-					// Backend: conversations and the FAQ are read with `whatsapp:read`,
-					// so the people meant to answer handed-off chats (customer service,
-					// sales manager) see them too.
-					{
-						titleKey: 'item.conversations',
-						url: '/integrations/whatsapp-ai',
-						permission: 'whatsapp.read',
-					},
-					{
-						titleKey: 'item.faq',
-						url: '/integrations/whatsapp-ai/faq',
-						permission: 'whatsapp.read',
-					},
-				],
 			},
 			{
 				titleKey: 'item.webhooks',
