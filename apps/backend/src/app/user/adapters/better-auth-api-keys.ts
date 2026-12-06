@@ -3,8 +3,10 @@ import { PERSONAL_API_KEY_CONFIG_ID } from '@providers/better-auth/plugins/api-k
 import type { IApiKeyGateway } from '../contracts/api-key.contract';
 
 // The api-key plugin's endpoints are not part of the inferred `auth.api`
-// type when the plugin is registered through the shared plugin list.
-const apiKeyApi = auth.api as unknown as {
+// type when the plugin is registered through the shared plugin list. Read
+// lazily, so importing this adapter never depends on `auth` being built.
+const apiKeyApi = () =>
+	auth.api as unknown as {
 	createApiKey(input: {
 		body: {
 			configId: string;
@@ -16,7 +18,7 @@ const apiKeyApi = auth.api as unknown as {
 		};
 	}): Promise<{ id: string; key: string }>;
 	updateApiKey(input: { body: { configId: string; keyId: string; userId: string; enabled: boolean } }): Promise<unknown>;
-};
+	};
 
 /**
  * Better Auth implementation of {@link IApiKeyGateway} (ADR-0034, BE-5-3).
@@ -28,7 +30,7 @@ const apiKeyApi = auth.api as unknown as {
  */
 export class BetterAuthApiKeyGateway implements IApiKeyGateway {
 	createPersonal(input: Parameters<IApiKeyGateway['createPersonal']>[0]) {
-		return apiKeyApi.createApiKey({
+		return apiKeyApi().createApiKey({
 			body: {
 				configId: PERSONAL_API_KEY_CONFIG_ID,
 				userId: input.userId,
@@ -41,7 +43,7 @@ export class BetterAuthApiKeyGateway implements IApiKeyGateway {
 	}
 
 	async disable(input: { apiKeyId: string; configId: string; actorUserId: string }) {
-		await apiKeyApi.updateApiKey({
+		await apiKeyApi().updateApiKey({
 			body: { configId: input.configId, keyId: input.apiKeyId, userId: input.actorUserId, enabled: false },
 		});
 	}

@@ -29,10 +29,12 @@ type VerifyResult = {
 };
 
 // The api-key plugin's endpoints are not part of the inferred `auth.api`
-// type when the plugin is registered through the shared plugin list.
-const apiKeyApi = auth.api as unknown as {
-	verifyApiKey(input: { body: { configId: string; key: string } }): Promise<VerifyResult>;
-};
+// type when the plugin is registered through the shared plugin list. Read
+// lazily: the guard is imported while `auth` is still being built.
+const apiKeyApi = () =>
+	auth.api as unknown as {
+		verifyApiKey(input: { body: { configId: string; key: string } }): Promise<VerifyResult>;
+	};
 
 /** The bearer token of a request when it is a personal key, else `null`. */
 export function personalKeyFromHeaders(headers: Headers): string | null {
@@ -63,7 +65,7 @@ function safeJson(text: string): unknown {
 
 /** Verifies the secret; `invalid` or `rateLimited` when Better Auth refuses it. */
 export async function verifyPersonalKey(key: string): Promise<TVerifiedPersonalKey | 'invalid' | 'rateLimited'> {
-	const result = await apiKeyApi.verifyApiKey({ body: { configId: PERSONAL_API_KEY_CONFIG_ID, key } }).catch(() => null);
+	const result = await apiKeyApi().verifyApiKey({ body: { configId: PERSONAL_API_KEY_CONFIG_ID, key } }).catch(() => null);
 	if (!result?.valid || !result.key) return result?.error?.code === 'RATE_LIMITED' ? 'rateLimited' : 'invalid';
 	return { keyId: result.key.id, userId: result.key.referenceId, scope: parseScope(result.key.permissions) };
 }
