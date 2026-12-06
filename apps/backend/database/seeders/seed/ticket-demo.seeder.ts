@@ -52,7 +52,7 @@ export async function seedTicketDemo(): Promise<void> {
 		customerId: customer.id,
 		customerName: customer.name,
 		serialNumber: 'DEMO-SN-B31',
-		deviceDescription: 'Door access controller',
+		deviceDescription: 'Kontroler akses pintu',
 		channel: 'phone',
 		reporterName: customer.name,
 		complaint: 'Controller mati setelah korsleting listrik (di luar garansi).',

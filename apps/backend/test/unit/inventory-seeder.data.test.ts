@@ -239,7 +239,7 @@ describe('seeded money is sen in storage (M06-3)', () => {
 	});
 
 	test('the Rp 2.500.000 controller is priced in sen, as is every product', () => {
-		const controller = SEED_PRODUCTS.find((product) => product.name === 'Door access controller');
+		const controller = SEED_PRODUCTS.find((product) => product.sku === 'CTRL-DOOR-01');
 		expect(controller?.sellingPrice).toBe(250_000_000);
 		for (const product of SEED_PRODUCTS) {
 			expect(product.sellingPrice % 100).toBe(0);

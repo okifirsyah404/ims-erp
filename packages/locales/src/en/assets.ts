@@ -302,6 +302,8 @@ const assets = {
 	'borrowingActions.extend': 'Extend',
 	'borrowingActions.markLost': 'Mark lost',
 	'borrowingActions.cancel': 'Cancel',
+	'borrowingActions.rejectConfirm': 'Reject this borrowing request?',
+	'borrowingActions.cancelConfirm': 'Cancel this borrowing?',
 	'borrowingActions.close': 'Close',
 	'borrowingActions.submitted': 'Borrowing submitted',
 	'borrowingActions.approved': 'Borrowing approved',

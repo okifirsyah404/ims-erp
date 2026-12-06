@@ -298,7 +298,7 @@ export async function seedChartOfAccounts(): Promise<void> {
 			discriminatorValue: '',
 			accountId: target.id,
 			isActive: true,
-			description: 'Default rule (seed)',
+			description: 'Aturan bawaan (contoh)',
 			createdAt: now,
 			updatedAt: now,
 		});
@@ -334,7 +334,7 @@ export async function seedChartOfAccounts(): Promise<void> {
 				discriminatorValue: 'cash',
 				accountId: pettyCash.id,
 				isActive: true,
-				description: 'Cash in petty cash (seed)',
+				description: 'Tunai masuk kas kecil (contoh)',
 				createdAt: now,
 				updatedAt: now,
 			});
@@ -370,7 +370,7 @@ export async function seedChartOfAccounts(): Promise<void> {
 				discriminatorValue: 'PPH4_2',
 				accountId: pph42.id,
 				isActive: true,
-				description: 'PPh 4(2) withheld (seed)',
+				description: 'PPh 4(2) dipotong (contoh)',
 				createdAt: now,
 				updatedAt: now,
 			});
@@ -418,6 +418,14 @@ export async function seedChartOfAccounts(): Promise<void> {
 		['fixed_asset', 'intangible', '1-2310'],
 		['accumulated_depreciation', 'intangible', '1-2390'],
 	];
+	// U-12: Indonesian label of each kind for the rule description (display only;
+	// the discriminator value stays the code the resolver matches).
+	const KIND_LABEL: Record<string, string> = {
+		vehicle: 'kendaraan',
+		it: 'perangkat TI',
+		furniture: 'perabot',
+		intangible: 'tak berwujud',
+	};
 	for (const [role, kind, code] of KIND_RULES) {
 		const target = byCode.get(code);
 		if (!target) continue;
@@ -445,7 +453,7 @@ export async function seedChartOfAccounts(): Promise<void> {
 			discriminatorValue: kind,
 			accountId: target.id,
 			isActive: true,
-			description: `Asset kind ${kind} (seed)`,
+			description: `Jenis aset ${KIND_LABEL[kind] ?? kind} (contoh)`,
 			createdAt: now,
 			updatedAt: now,
 		});

@@ -63,10 +63,10 @@ export async function seedLicenseDemo(): Promise<void> {
 			.insert(licenseApplications)
 			.values({
 				code: DEMO_APPLICATION_CODE,
-				name: 'Demo: Software access control (B-14)',
+				name: 'Contoh: Software akses kontrol (B-14)',
 				vendor: 'Vendor demo',
 				source: 'third_party',
-				description: 'Demo license for the calendar renewal and the code lock (B-14).',
+				description: 'Lisensi contoh untuk kalender perpanjangan dan kunci kode (B-14).',
 				status: 'active',
 				createdAt: now,
 				updatedAt: now,

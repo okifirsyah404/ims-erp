@@ -1235,6 +1235,7 @@ const finance = {
 	'forecast.directionOut': 'Payment',
 	'forecast.description': 'Description',
 	'forecast.remove': 'Remove line',
+	'forecast.removeConfirm': 'Remove this forecast line?',
 	'forecast.renewalsTitle': 'Licence renewals due',
 	'forecast.renewalsHint': 'Contracts carry no amount: add the expected receipt as a manual line.',
 	'reports.tab.profitability': 'Profitability',

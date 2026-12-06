@@ -1237,6 +1237,7 @@ const finance: Record<keyof typeof en, string> = {
 	'forecast.directionOut': 'Pembayaran',
 	'forecast.description': 'Keterangan',
 	'forecast.remove': 'Hapus baris',
+	'forecast.removeConfirm': 'Hapus baris proyeksi ini?',
 	'forecast.renewalsTitle': 'Perpanjangan lisensi jatuh tempo',
 	'forecast.renewalsHint': 'Kontrak tidak menyimpan nominal: tambahkan perkiraan penerimaan sebagai baris manual.',
 	'reports.tab.profitability': 'Profitabilitas',

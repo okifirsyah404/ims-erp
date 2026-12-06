@@ -300,6 +300,8 @@ const assets = {
 	'borrowingActions.extend': 'Perpanjang',
 	'borrowingActions.markLost': 'Tandai hilang',
 	'borrowingActions.cancel': 'Batalkan',
+	'borrowingActions.rejectConfirm': 'Tolak permintaan peminjaman ini?',
+	'borrowingActions.cancelConfirm': 'Batalkan peminjaman ini?',
 	'borrowingActions.close': 'Tutup',
 	'borrowingActions.submitted': 'Peminjaman diajukan',
 	'borrowingActions.approved': 'Peminjaman disetujui',

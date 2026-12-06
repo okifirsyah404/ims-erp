@@ -95,7 +95,7 @@ export async function seedDemoProject(): Promise<void> {
 			settingKey: 'site_radius_meters',
 			settingValue: String(DEMO_SITE_RADIUS_METERS),
 			valueType: 'number',
-			description: 'Field attendance radius around a project site, in metres.',
+			description: 'Radius absensi lapangan di sekitar lokasi proyek, dalam meter.',
 			createdAt: now,
 			updatedAt: now,
 		});

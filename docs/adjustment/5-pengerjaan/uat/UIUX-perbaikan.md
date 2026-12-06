@@ -44,7 +44,7 @@
 | C4 | **Satu format tanggal di tabel** ("5 Des 2026", jam bila perlu); tanpa ISO dan timestamp mentah | Dasbor (`2026-11-28T19:11:01.231Z`), Kas & Bank, Jurnal, Saldo Awal, Rekonsiliasi, Piutang, Utang, Aset tetap, Berkas, Karyawan, Pengguna | UIUX-1 P5, T19 | masih terbuka |
 | C5 | **Angka dan uang seragam**: jumlah stok tanpa desimal bila bulat ("3", bukan "3.000"); uang tanpa ",00"; koma desimal Indonesia ("0,24") | Stok, Penyesuaian stok, Upah freelance, Penggajian, Pengaturan penggajian | UIUX-1 P5, T13 | masih terbuka |
 | C6 | **Teks buatan backend dalam bahasa Indonesia** [kode] | deskripsi jurnal otomatis ("Goods receipt…", "Payroll…"), rincian log aktivasi ("Renewal activated…") | UIUX-1 T9, T5 | masih terbuka |
-| C7 | **Data contoh seeder dalam bahasa Indonesia** [data] | "Petty cash", "Global warehouse", kategori "Cabling and materials", kategori aset, nilai pembeda aturan posting (furniture, vehicle) | UIUX-1 4.2–4.3 | masih terbuka (seeder, bukan tampilan) |
+| C7 | **Data contoh seeder dalam bahasa Indonesia** [data] | "Petty cash", "Global warehouse", kategori "Cabling and materials", kategori aset, nilai pembeda aturan posting (furniture, vehicle) | UIUX-1 4.2–4.3 | dikerjakan U-12 (06/12), belum diuji di database sementara |
 | C8 | **Pesan kosong dan placeholder sesuai halaman** | Garansi memakai teks Proyek; Uang Muka memakai teks Faktur; Pembayaran Investor pesan kosong ganda | UIUX-1 T15, T16 | ikut spec untuk Garansi (dipindah ke detail proyek); Uang Muka masih terbuka |
 
 ## D. Tata letak halaman
@@ -66,9 +66,9 @@
 
 | No | Perbaikan | Sumber | Status |
 |---|---|---|---|
-| E1 | **Rancang ulang login per aplikasi** supaya mudah dibedakan: nama aplikasi besar (Admin ERP, Portal Karyawan, Portal Investor, Portal Pelanggan), warna aksen dan ilustrasi berbeda, kalimat untuk siapa aplikasinya, tautan "Bukan Anda? Masuk ke portal …" | UIUX-2 bagian 1 (keputusan Dafrin 05/12) | masih terbuka; mockup dulu untuk disetujui |
-| E2 | **Gambar login rusak** di web-admin dan portal karyawan | UIUX-2 bagian 1 | masih terbuka |
-| E3 | **Contoh isian** "m@example.com atau johndoe" diganti ("nama pengguna atau email kantor") | UIUX-2 bagian 1 | masih terbuka |
+| E1 | **Rancang ulang login per aplikasi** supaya mudah dibedakan: nama aplikasi besar (Admin ERP, Portal Karyawan, Portal Investor, Portal Pelanggan), warna aksen dan ilustrasi berbeda, kalimat untuk siapa aplikasinya, tautan "Bukan Anda? Masuk ke portal …" | UIUX-2 bagian 1 (keputusan Dafrin 05/12) | dikerjakan U-11 (06/12, RU-5: langsung halaman), belum diuji di peramban |
+| E2 | **Gambar login rusak** di web-admin dan portal karyawan | UIUX-2 bagian 1 | dikerjakan U-11 (06/12): `/hero.png` yang tidak ada diganti panel merek dengan ilustrasi SVG |
+| E3 | **Contoh isian** "m@example.com atau johndoe" diganti ("nama pengguna atau email kantor") | UIUX-2 bagian 1 | dikerjakan U-11 (06/12) |
 | E4 | **Portal pelanggan diterjemahkan** ("Create an account", "Sign in", …) | UIUX-2 bagian 1; temuan NM-8f | masih terbuka (bersama B-38) |
 
 ## F. Belum tercakup sapuan (dicek manual nanti)
@@ -168,3 +168,28 @@ RU-16 diputuskan.
 - **U-24 Rekap upah freelance:** halaman rincian per freelance (hari, alasan
   sah/tidak, borongan, riwayat pembayaran), ringkasan dan filter (RU-19).
 - Rincian [UIUX-3 D49–D58](UIUX-3-SDM.md). Laporan kerja: RU-17 diputuskan.
+
+## U-13 Sapuan pelengkap (06/12)
+
+Dicek dengan membaca kode (bukan peramban): form portal karyawan, form portal
+pelanggan, dan tombol berisiko di web-admin yang belum memakai `useConfirm`
+(di luar cakupan U-2). Hanya perbaikan kecil yang aman langsung dikerjakan.
+
+| No | Aplikasi / berkas | Temuan | Tindakan |
+|---|---|---|---|
+| S13-1 | web-employee `routes/_authed.leave.tsx` | Label Jenis cuti, Alasan, Tanggal mulai/selesai tidak terhubung ke isian (tanpa `htmlFor`/`id`); pilihan jenis cuti tanpa teks pengisi; tanggal tidak wajib; tanggal selesai bisa sebelum tanggal mulai; tombol Ajukan nonaktif tanpa penjelasan | Diperbaiki: `id`/`htmlFor`, pengisi "Pilih jenis cuti", tanggal `required`, tanggal selesai `min` = tanggal mulai, teks di samping tombol ("Pilih jenis cuti dulu." / "Lampirkan surat dokter dulu.") |
+| S13-2 | web-employee `routes/_authed.overtime.tsx` | Label Tanggal kerja, Jam, Alasan tidak terhubung; tanggal dan jam tidak wajib | Diperbaiki: `id`/`htmlFor`, `required`, `inputMode='decimal'` untuk jam |
+| S13-3 | web-employee `routes/_authed.profile.tsx` | Label tidak terhubung; Telepon `type` teks; tanpa `autocomplete` | Diperbaiki: `id`/`htmlFor`, Telepon `type='tel'`, `autocomplete` (nickname, tel, street-address, postal-code) |
+| S13-4 | web-employee `components/profile/account-security-card.tsx` | Label kata sandi lama/baru/ulangi tidak terhubung | Diperbaiki: `id`/`htmlFor` |
+| S13-5 | web-employee `routes/_authed.projects.$projectId.tsx` | Isian berkas bukti berlabel "Selfie" (salah); label Jenis, Tugas, Catatan tidak terhubung; tombol Check-in nonaktif tanpa penjelasan | Diperbaiki: label "Berkas (foto atau PDF)", `id`/`htmlFor`, teks "Untuk check-in: bagikan lokasi, ambil selfie, dan pilih lokasi kerja hari ini." saat tombol belum bisa dipakai |
+| S13-6 | web-employee dan web-admin `components/password-input.tsx` | Tombol tampil/sembunyikan kata sandi berlabel bahasa Inggris tetap ("Show password") | Diperbaiki: memakai `auth:login.showPassword` / `login.hidePassword` (en + id) |
+| S13-7 | web-employee `routes/_authed.reports.tsx`, `account-security-card.tsx` | Tombol Simpan laporan / Ganti kata sandi nonaktif saat isian kosong (pola RU-3 meminta tombol tidak dinonaktifkan) | Dicatat, belum diperbaiki: perlu validasi per isian (pola P7-6), lebih dari perbaikan kecil; ikut U-7 untuk portal karyawan |
+| S13-8 | web-customer-portal (pencarian di Pesanan, Tiket, Dokumen, Cari, Bantuan) | Kotak pencarian hanya punya teks pengisi, tanpa label untuk pembaca layar | Diperbaiki: `aria-label` sama dengan teks pengisi |
+| S13-9 | web-customer-portal (semua form) | Jenis isian sudah tepat (email, tel, password, `autocomplete`, `inputmode`); seluruh teks masih bahasa Inggris | Dicatat, belum diperbaiki: penerjemahan portal pelanggan ikut B-38 (E4) |
+| S13-10 | web-admin `components/account/sessions-table.tsx` | Cabut satu sesi dan "Keluarkan semua perangkat lain" langsung jalan tanpa konfirmasi | Diperbaiki: `useConfirm` (destruktif) dengan penjelasan "Perangkat tersebut harus masuk lagi." |
+| S13-11 | web-admin `components/account/signature-image-card.tsx` | Hapus gambar tanda tangan tanpa konfirmasi | Diperbaiki: `useConfirm` |
+| S13-12 | web-admin `components/assets/borrowing-list.tsx` | Tolak dan Batalkan permintaan peminjaman tanpa konfirmasi | Diperbaiki: `useConfirm` untuk Tolak dan Batalkan (Setujui, Serahkan, Tutup tetap langsung) |
+| S13-13 | web-admin `components/finance/cash-forecast-report.tsx` | Hapus baris proyeksi kas tanpa konfirmasi | Diperbaiki: `useConfirm` |
+| S13-14 | web-admin pembalikan kas/bank, batal perjanjian investor, tolak permintaan investor, batal setoran pajak, batal upah freelance | Sudah lewat dialog alasan (`ReasonDialog`) | Tidak perlu diubah |
+| S13-15 | web-admin `components/finance/posting-rules-page.tsx` | Nilai pembeda aturan posting tampil sebagai kode (`vehicle`, `furniture`, `cash`) | Diperbaiki (bersama U-12): jenis aset dan metode bayar tampil dengan labelnya ("Kendaraan", "Tunai") |
+| S13-16 | Tombol per peran selain Pemilik, tombol yang tidak bisa diklik otomatis (bagian F) | Butuh peramban dan akun per peran | Dicatat, belum diperbaiki: dicek saat uji manual |

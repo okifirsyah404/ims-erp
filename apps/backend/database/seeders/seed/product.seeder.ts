@@ -37,8 +37,8 @@ export const WEBSITE_CATEGORIES = [
 
 /** Internal categories for the dev inventory seed (tools, cable stock). */
 export const DEV_INTERNAL_CATEGORIES = [
-	{ slug: 'tools', name: 'Tools and instruments', shortName: 'Tools' },
-	{ slug: 'cabling', name: 'Cabling and materials', shortName: 'Cabling' },
+	{ slug: 'tools', name: 'Perkakas dan alat ukur', shortName: 'Perkakas' },
+	{ slug: 'cabling', name: 'Kabel dan bahan', shortName: 'Kabel' },
 ] as const;
 
 /** One seeded product plus, for serialized ones, the units to register. */
@@ -69,7 +69,7 @@ type TSeedProduct = {
 const SEED_PRODUCTS: readonly TSeedProduct[] = [
 	{
 		sku: 'CTRL-DOOR-01',
-		name: 'Door access controller',
+		name: 'Kontroler akses pintu',
 		productKind: 'product',
 		categorySlug: 'access-controllers',
 		unitLabel: 'pcs',
@@ -83,7 +83,7 @@ const SEED_PRODUCTS: readonly TSeedProduct[] = [
 	},
 	{
 		sku: 'CMP-PSU-12V',
-		name: '12V power supply module',
+		name: 'Modul catu daya 12V',
 		productKind: 'component',
 		categorySlug: 'accessories',
 		unitLabel: 'pcs',
@@ -95,7 +95,7 @@ const SEED_PRODUCTS: readonly TSeedProduct[] = [
 	},
 	{
 		sku: 'MAT-CABLE-CAT6',
-		name: 'CAT6 cable',
+		name: 'Kabel CAT6',
 		productKind: 'material',
 		categorySlug: 'cabling',
 		unitLabel: 'm',

@@ -291,20 +291,21 @@ export function ProjectDetailPage() {
 							>
 								<FieldGroup className='grid gap-4 sm:grid-cols-2'>
 									<Field>
-										<FieldLabel>{t('projects.selfie')}</FieldLabel>
+										<FieldLabel htmlFor='evidence-file'>{t('projects.evidenceFile')}</FieldLabel>
 										<Input
+											id='evidence-file'
 											type='file'
 											accept='image/*,application/pdf'
 											onChange={(event) => setEvidence({ ...evidence, file: event.target.files?.[0] ?? null })}
 										/>
 									</Field>
 									<Field>
-										<FieldLabel>{t('projects.evidenceKind')}</FieldLabel>
+										<FieldLabel htmlFor='evidence-kind'>{t('projects.evidenceKind')}</FieldLabel>
 										<Select
 											value={evidence.kind}
 											onValueChange={(value) => setEvidence({ ...evidence, kind: value as TEvidenceKind })}
 										>
-											<SelectTrigger>
+											<SelectTrigger id='evidence-kind'>
 												<SelectValue />
 											</SelectTrigger>
 											<SelectContent>
@@ -317,12 +318,12 @@ export function ProjectDetailPage() {
 										</Select>
 									</Field>
 									<Field>
-										<FieldLabel>{t('projects.tasks')}</FieldLabel>
+										<FieldLabel htmlFor='evidence-task'>{t('projects.tasks')}</FieldLabel>
 										<Select
 											value={evidence.taskId || 'none'}
 											onValueChange={(value) => setEvidence({ ...evidence, taskId: value === 'none' ? '' : (value ?? '') })}
 										>
-											<SelectTrigger>
+											<SelectTrigger id='evidence-task'>
 												<SelectValue />
 											</SelectTrigger>
 											<SelectContent>
@@ -336,8 +337,8 @@ export function ProjectDetailPage() {
 										</Select>
 									</Field>
 									<Field>
-										<FieldLabel>{t('projects.note')}</FieldLabel>
-										<Input value={evidence.note} onChange={(event) => setEvidence({ ...evidence, note: event.target.value })} />
+										<FieldLabel htmlFor='evidence-note'>{t('projects.note')}</FieldLabel>
+										<Input id='evidence-note' value={evidence.note} onChange={(event) => setEvidence({ ...evidence, note: event.target.value })} />
 									</Field>
 								</FieldGroup>
 								<Button type='submit' disabled={!evidence.file || uploadEvidence.isPending}>
@@ -412,12 +413,16 @@ export function ProjectDetailPage() {
 								<FieldDescription>{t('projects.mealZoneHelp')}</FieldDescription>
 							</Field>
 							<Field>
-								<FieldLabel>{t('projects.note')}</FieldLabel>
-								<Input value={visitNote} onChange={(event) => setVisitNote(event.target.value)} />
+								<FieldLabel htmlFor='visit-note'>{t('projects.note')}</FieldLabel>
+								<Input id='visit-note' value={visitNote} onChange={(event) => setVisitNote(event.target.value)} />
 							</Field>
 							<Button onClick={() => checkIn.mutate()} disabled={!position || !selfie || !mealZone || checkIn.isPending}>
 								{t('projects.checkIn')}
 							</Button>
+							{/* U-13: say what is still missing instead of a mute disabled button. */}
+							{!position || !selfie || !mealZone ? (
+								<p className='text-xs text-muted-foreground'>{t('projects.checkInNeeds')}</p>
+							) : null}
 						</CardContent>
 					</Card>
 

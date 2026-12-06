@@ -67,13 +67,16 @@ export function OvertimePage() {
 					>
 						<FieldGroup className='grid gap-4 sm:grid-cols-3'>
 							<Field>
-								<FieldLabel>{t('leave.workDate')}</FieldLabel>
-								<Input type='date' value={workDate} onChange={(event) => setWorkDate(event.target.value)} />
+								<FieldLabel htmlFor='overtime-date'>{t('leave.workDate')}</FieldLabel>
+								<Input id='overtime-date' type='date' required value={workDate} onChange={(event) => setWorkDate(event.target.value)} />
 							</Field>
 							<Field>
-								<FieldLabel>{t('leave.hours')}</FieldLabel>
+								<FieldLabel htmlFor='overtime-hours'>{t('leave.hours')}</FieldLabel>
 								<Input
+									id='overtime-hours'
 									type='number'
+									inputMode='decimal'
+									required
 									step='0.25'
 									min='0.25'
 									max='24'
@@ -82,8 +85,8 @@ export function OvertimePage() {
 								/>
 							</Field>
 							<Field>
-								<FieldLabel>{t('leave.reason')}</FieldLabel>
-								<Input value={reason} onChange={(event) => setReason(event.target.value)} />
+								<FieldLabel htmlFor='overtime-reason'>{t('leave.reason')}</FieldLabel>
+								<Input id='overtime-reason' value={reason} onChange={(event) => setReason(event.target.value)} />
 							</Field>
 						</FieldGroup>
 						<Button type='submit' disabled={submit.isPending}>

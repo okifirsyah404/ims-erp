@@ -29,6 +29,7 @@ const signatures = {
 	'uploadImage': 'Upload image',
 	'replaceImage': 'Replace image',
 	'removeImage': 'Remove image',
+	'removeImageConfirm': 'Remove the signature image?',
 	'imageUploaded': 'Signature image saved',
 	'imageRemoved': 'Signature image removed',
 

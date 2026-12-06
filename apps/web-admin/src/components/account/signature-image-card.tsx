@@ -8,6 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@ims-
 import { EmptyState, ErrorState } from '@/components/empty-state';
 import { SectionSkeleton } from '@/components/page-skeleton';
 import { toast } from '@/components/toast';
+import { useConfirm } from '@/components/confirm-dialog';
 import {
 	deleteMySignatureImage,
 	mySignatureImageQueryOptions,
@@ -56,6 +57,7 @@ export function SignatureImageCard({ id }: { id: string }) {
 		},
 	});
 
+	const confirm = useConfirm();
 	const removeMutation = useMutation({
 		mutationFn: deleteMySignatureImage,
 		onSuccess: async () => {
@@ -135,7 +137,11 @@ export function SignatureImageCard({ id }: { id: string }) {
 								variant='ghost'
 								size='sm'
 								disabled={removeMutation.isPending || uploadMutation.isPending}
-								onClick={() => removeMutation.mutate()}
+								onClick={async () => {
+									// U-13: removing the image is not undoable.
+									if (await confirm({ title: t('signatures:removeImageConfirm'), destructive: true }))
+										removeMutation.mutate();
+								}}
 							>
 								{t('signatures:removeImage')}
 							</Button>

@@ -130,10 +130,10 @@ export function LeavePage() {
 					>
 						<FieldGroup className='grid gap-4 sm:grid-cols-2'>
 							<Field>
-								<FieldLabel>{t('leave.type')}</FieldLabel>
+								<FieldLabel htmlFor='leave-type'>{t('leave.type')}</FieldLabel>
 								<Select value={leaveTypeId} onValueChange={(value) => setLeaveTypeId(value ?? '')}>
-									<SelectTrigger>
-										<SelectValue />
+									<SelectTrigger id='leave-type'>
+										<SelectValue placeholder={t('leave.typePlaceholder')} />
 									</SelectTrigger>
 									<SelectContent>
 										{(types.data ?? []).map((type) => (
@@ -145,16 +145,16 @@ export function LeavePage() {
 								</Select>
 							</Field>
 							<Field>
-								<FieldLabel>{t('leave.reason')}</FieldLabel>
-								<Input value={reason} onChange={(event) => setReason(event.target.value)} />
+								<FieldLabel htmlFor='leave-reason'>{t('leave.reason')}</FieldLabel>
+								<Input id='leave-reason' value={reason} onChange={(event) => setReason(event.target.value)} />
 							</Field>
 							<Field>
-								<FieldLabel>{t('leave.startDate')}</FieldLabel>
-								<Input type='date' value={startDate} onChange={(event) => setStartDate(event.target.value)} />
+								<FieldLabel htmlFor='leave-start'>{t('leave.startDate')}</FieldLabel>
+								<Input id='leave-start' type='date' required value={startDate} onChange={(event) => setStartDate(event.target.value)} />
 							</Field>
 							<Field>
-								<FieldLabel>{t('leave.endDate')}</FieldLabel>
-								<Input type='date' value={endDate} onChange={(event) => setEndDate(event.target.value)} />
+								<FieldLabel htmlFor='leave-end'>{t('leave.endDate')}</FieldLabel>
+								<Input id='leave-end' type='date' required min={startDate || undefined} value={endDate} onChange={(event) => setEndDate(event.target.value)} />
 							</Field>
 							<Field className='sm:col-span-2'>
 								<FieldLabel htmlFor='leave-file'>{needsLetter ? t('leave.letterRequired') : t('leave.attachmentOptional')}</FieldLabel>
@@ -168,9 +168,17 @@ export function LeavePage() {
 								<p className='text-xs text-muted-foreground'>{t('leave.attachmentHint')}</p>
 							</Field>
 						</FieldGroup>
-						<Button type='submit' disabled={!leaveTypeId || (needsLetter && !file) || submit.isPending}>
-							{t('leave.request')}
-						</Button>
+						<div className='flex flex-wrap items-center gap-3'>
+							<Button type='submit' disabled={!leaveTypeId || (needsLetter && !file) || submit.isPending}>
+								{t('leave.request')}
+							</Button>
+							{/* U-13: say why the button is disabled instead of leaving it mute. */}
+							{!leaveTypeId ? (
+								<p className='text-xs text-muted-foreground'>{t('leave.pickTypeFirst')}</p>
+							) : needsLetter && !file ? (
+								<p className='text-xs text-muted-foreground'>{t('leave.attachLetterFirst')}</p>
+							) : null}
+						</div>
 					</form>
 				</CardContent>
 			</Card>

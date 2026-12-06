@@ -58,7 +58,7 @@ export async function seedFinance(): Promise<void> {
 		},
 		{
 			code: 'CASH',
-			name: 'Petty cash',
+			name: 'Kas kecil',
 			bankName: null,
 			bankCode: null,
 			branchName: null,

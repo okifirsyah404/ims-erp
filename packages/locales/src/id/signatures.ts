@@ -30,6 +30,7 @@ const signatures = {
 	'uploadImage': 'Unggah gambar',
 	'replaceImage': 'Ganti gambar',
 	'removeImage': 'Hapus gambar',
+	'removeImageConfirm': 'Hapus gambar tanda tangan?',
 	'imageUploaded': 'Gambar tanda tangan tersimpan',
 	'imageRemoved': 'Gambar tanda tangan dihapus',
 

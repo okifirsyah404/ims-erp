@@ -57,7 +57,7 @@ const card = "rounded-card bg-white shadow-[0_6px_18px_#0A1A3F0A] ring-1 ring-bo
         <label class="flex h-12 items-center gap-2.5 rounded-md bg-white px-4 ring-1 ring-border ring-inset focus-within:ring-[1.5px] focus-within:ring-blue-600">
           <Search size={18} class="text-fg-muted" aria-hidden="true" />
           <span class="sr-only">Search orders</span>
-          <input type="search" name="q" value={q} placeholder="Search orders, SKU, AWB" class="h-full min-w-0 flex-1 bg-transparent text-[15px] text-fg outline-none placeholder:text-fg-muted" />
+          <input type="search" aria-label="Search orders, SKU, AWB" name="q" value={q} placeholder="Search orders, SKU, AWB" class="h-full min-w-0 flex-1 bg-transparent text-[15px] text-fg outline-none placeholder:text-fg-muted" />
         </label>
       </form>
       <AppButton href={`${webUrl}/products`} class="h-12"><Plus slot="icon" size={18} aria-hidden="true" />New order</AppButton>

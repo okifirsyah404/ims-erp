@@ -28,6 +28,7 @@ import { DataTableCard } from '@/components/data-table/data-table-card';
 import type { DataTableFeatures } from '@/components/data-table/data-table-features';
 import { EmptyState, ErrorState } from '@/components/empty-state';
 import { useConfirm } from '@/components/confirm-dialog';
+import type { TItemKind } from '@/lib/asset-api';
 import { toast } from '@/components/toast';
 import { FieldLabel } from '@/components/form/field-label';
 import { ScrollDialogContent } from '@/components/scroll-dialog-content';
@@ -111,6 +112,13 @@ export function PostingRulesPage() {
 	});
 
 	const columns = useMemo<ColumnDef<DataTableFeatures, TPostingRule, CellData>[]>(() => {
+		// U-12: refinement values that are closed vocabularies (asset kind, payment
+		// method) are shown by their label, not the stored code ("vehicle", "cash").
+		const discriminatorValueLabel = (type: string, value: string): string => {
+			if (type === 'item_kind') return t(`assets:itemKind.${value as TItemKind}`, { defaultValue: value });
+			if (type === 'payment_method') return t(`finance:method.${value as 'bank_transfer' | 'cash' | 'card' | 'e_wallet' | 'cheque'}`, { defaultValue: value });
+			return value;
+		};
 		const base: ColumnDef<DataTableFeatures, TPostingRule, CellData>[] = [
 			{
 				id: 'role',
@@ -128,7 +136,7 @@ export function PostingRulesPage() {
 				cell: ({ row }) =>
 					row.original.discriminatorType === ''
 						? t('finance:common.none')
-						: `${t(`finance:postingRules.discriminator.${row.original.discriminatorType}`)}: ${row.original.discriminatorValue}`,
+						: `${t(`finance:postingRules.discriminator.${row.original.discriminatorType}`)}: ${discriminatorValueLabel(row.original.discriminatorType, row.original.discriminatorValue)}`,
 			},
 			{
 				id: 'account',

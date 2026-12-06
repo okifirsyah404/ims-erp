@@ -14,6 +14,7 @@ import type { DataTableFeatures } from '@/components/data-table/data-table-featu
 import { MoneyInput } from '@/components/money-input';
 import { SectionSkeleton } from '@/components/page-skeleton';
 import { toast } from '@/components/toast';
+import { useConfirm } from '@/components/confirm-dialog';
 import { addForecastLine, cashForecastQueryOptions, forecastLinesQueryOptions, removeForecastLine, toMinor, type TCashForecast } from '@/lib/finance-api';
 import { formatAmount, formatBusinessDate } from '@/lib/format';
 import { usePermission } from '@/lib/use-permission';
@@ -41,6 +42,7 @@ export function CashForecastReport() {
 		},
 		onError: (error: Error) => toast.error(error.message),
 	});
+	const confirm = useConfirm();
 	const remove = useMutation({ mutationFn: removeForecastLine, onSuccess: () => void refresh(), onError: (error: Error) => toast.error(error.message) });
 	if (forecast.isPending) return <SectionSkeleton lines={6} />;
 	if (!forecast.data) return null;
@@ -146,7 +148,10 @@ export function CashForecastReport() {
 								{money(line.amount)} · {line.description}
 							</span>
 							{canEdit ? (
-								<Button size='icon' variant='ghost' aria-label={t('finance:forecast.remove')} onClick={() => remove.mutate(line.id)}>
+								<Button size='icon' variant='ghost' aria-label={t('finance:forecast.remove')} onClick={async () => {
+									// U-13: ask before deleting a forecast line.
+									if (await confirm({ title: t('finance:forecast.removeConfirm'), destructive: true })) remove.mutate(line.id);
+								}}>
 									<Trash2 className='size-4' />
 								</Button>
 							) : null}

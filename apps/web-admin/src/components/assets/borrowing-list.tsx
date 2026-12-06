@@ -35,6 +35,7 @@ import { SectionSkeleton } from '@/components/page-skeleton';
 import { ItemThumb } from '@/components/item-thumb';
 import { PaginationControls } from '@/components/pagination/pagination-controls';
 import { toast } from '@/components/toast';
+import { useConfirm } from '@/components/confirm-dialog';
 import { useClampPage } from '@/lib/use-clamp-page';
 import { useActiveOrganizationId } from '@/lib/use-active-organization';
 import { useCallerOrgRoles } from '@/lib/use-caller-org-roles';
@@ -105,6 +106,7 @@ export function BorrowingList({
 	onTabChange: (tab: TBorrowingListTab) => void;
 }) {
 	const { t } = useTranslation(['assets', 'common']);
+	const confirm = useConfirm();
 	const queryClient = useQueryClient();
 	const [createOpen, setCreateOpen] = useState(false);
 	const requests = useQuery({
@@ -230,7 +232,20 @@ export function BorrowingList({
 						pendingId={
 							transition.isPending ? transition.variables?.id : undefined
 						}
-						onAction={(id, action) => transition.mutate({ id, action })}
+						onAction={async (id, action) => {
+							// U-13: rejecting or cancelling a request cannot be undone.
+							if (action === 'reject' || action === 'cancel') {
+								const ok = await confirm({
+									title:
+										action === 'reject'
+											? t('assets:borrowingActions.rejectConfirm')
+											: t('assets:borrowingActions.cancelConfirm'),
+									destructive: true,
+								});
+								if (!ok) return;
+							}
+							transition.mutate({ id, action });
+						}}
 					/>
 				) : (
 					<IssuedTable
@@ -259,7 +274,7 @@ function RequestTable({
 }: {
 	rows: TBorrowingRequest[];
 	pendingId: string | undefined;
-	onAction: (id: string, action: TListAction) => void;
+	onAction: (id: string, action: TListAction) => void | Promise<void>;
 }) {
 	const { t, i18n } = useTranslation(['assets', 'common']);
 	const organizationId = useActiveOrganizationId();
