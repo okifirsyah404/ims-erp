@@ -91,12 +91,12 @@ export class PurchaseOrderRepository implements IPurchaseOrderRepository, IPurch
 		return paginationResult({ page, limit }, total, data);
 	}
 
-	async lastUnitPrices(productIds: readonly string[]): Promise<TLastPurchasePrice[]> {
-		if (productIds.length === 0) return [];
-		// Newest confirmed order per item (DISTINCT ON keeps the first row per product).
+	async lastUnitPrices(itemIds: readonly string[]): Promise<TLastPurchasePrice[]> {
+		if (itemIds.length === 0) return [];
+		// Newest confirmed order per catalog item (DISTINCT ON keeps the first row per item).
 		const rows = await this.database
-			.selectDistinctOn([purchaseOrderItems.productId], {
-				productId: purchaseOrderItems.productId,
+			.selectDistinctOn([purchaseOrderItems.itemId], {
+				itemId: purchaseOrderItems.itemId,
 				unitPrice: purchaseOrderItems.unitPrice,
 				purchaseOrderId: purchaseOrders.id,
 				purchaseOrderCode: purchaseOrders.code,
@@ -106,14 +106,14 @@ export class PurchaseOrderRepository implements IPurchaseOrderRepository, IPurch
 			.innerJoin(purchaseOrders, eq(purchaseOrders.id, purchaseOrderItems.purchaseOrderId))
 			.where(
 				and(
-					inArray(purchaseOrderItems.productId, [...productIds]),
+					inArray(purchaseOrderItems.itemId, [...itemIds]),
 					inArray(purchaseOrders.status, LAST_PRICE_STATUSES),
 					isNull(purchaseOrders.deletedAt),
 					isNull(purchaseOrderItems.deletedAt),
 				),
 			)
-			.orderBy(purchaseOrderItems.productId, desc(purchaseOrders.orderDate), desc(purchaseOrders.createdAt));
-		return rows.flatMap((row) => (row.productId ? [{ ...row, productId: row.productId }] : []));
+			.orderBy(purchaseOrderItems.itemId, desc(purchaseOrders.orderDate), desc(purchaseOrders.createdAt));
+		return rows.flatMap((row) => (row.itemId ? [{ ...row, itemId: row.itemId }] : []));
 	}
 
 	async findById(id: string): Promise<TPurchaseOrderSelect | null> {

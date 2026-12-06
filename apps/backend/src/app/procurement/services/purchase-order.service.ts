@@ -5,8 +5,9 @@ import { PROJECT_BUDGET_SERVICE_TOKEN } from '@app/finance/constants/di';
 import type { ProjectBudgetService } from '@app/finance/services/project-budget.service';
 import { PROJECT_LOOKUP_SERVICE_TOKEN } from '@app/project/constants/di';
 import type { ProjectLookupService } from '@app/project/services/project-lookup.service';
-import { PRODUCT_SERVICE_TOKEN } from '@app/product/constants/di';
-import type { ProductService } from '@app/product/services/product.service';
+import { EXPORTED_PRODUCT_SERVICE_TOKEN } from '@app/product/constants/di';
+import type { ExportedProductService } from '@app/product/services/exported-product.service';
+import { activeCatalogItems, catalogColumns } from '@shared/catalog/catalog-item';
 import { PROCUREMENT_NUMBERING_SERVICE_TOKEN } from '../constants/di';
 import type { ProcurementNumberingService } from './procurement-numbering.service';
 import { DOCUMENT_SERVICE_TOKEN } from '@app/document/constants/di';
@@ -97,8 +98,9 @@ export class PurchaseOrderService {
 			ExportedSupplierService,
 			'assertActiveCompany' | 'findPerson' | 'getPurchaseSnapshot'
 		>,
-		@inject(PRODUCT_SERVICE_TOKEN)
-		private readonly items: Pick<ProductService, 'getActiveProducts'>,
+		/** BE-9-1: lines name a product model, component model or material. */
+		@inject(EXPORTED_PRODUCT_SERVICE_TOKEN)
+		private readonly items: Pick<ExportedProductService, 'productsById'>,
 		@inject(PROCUREMENT_NUMBERING_SERVICE_TOKEN)
 		private readonly numbering: Pick<ProcurementNumberingService, 'next'>,
 		/** ERP-0044: approved purchase orders are recorded in the registry. */
@@ -139,13 +141,13 @@ export class PurchaseOrderService {
 		if (supplier.status !== 'active') throw new PurchaseOrderSupplierUnavailableError();
 		const pic = body.supplierPicId ? await this.suppliers.findPerson(body.supplierPicId) : null;
 		if (body.supplierPicId && (!pic || pic.companyId !== supplier.id)) throw new PurchaseOrderSupplierUnavailableError();
-		const found = new Map((await this.items.getActiveProducts(body.lines.map((line) => line.productId))).map((item) => [item.id, item]));
+		const found = await activeCatalogItems((ids) => this.items.productsById(ids), body.lines);
 		const items: TPurchaseOrderItemData[] = body.lines.map((line, index) => {
-			const item = found.get(line.productId);
+			const item = found.get(line.itemId);
 			if (!item) throw new PurchaseOrderItemUnavailableError(index + 1);
 			const unitPrice = line.unitPrice ?? item.purchasePrice;
 			return {
-				productId: item.id,
+				...catalogColumns(item),
 				sku: item.sku,
 				name: item.name,
 				specification: line.specification ?? item.specification,
@@ -196,8 +198,8 @@ export class PurchaseOrderService {
 	 * FU6: the last price each item was ordered at (newest approved-or-later
 	 * PO); the form pre-fills it and warns on a > 20% difference.
 	 */
-	lastPurchasePrices(productIds: readonly string[]) {
-		return this.orders.lastUnitPrices(productIds);
+	lastPurchasePrices(itemIds: readonly string[]) {
+		return this.orders.lastUnitPrices(itemIds);
 	}
 
 	async get(id: string): Promise<TPurchaseOrderDetail> {

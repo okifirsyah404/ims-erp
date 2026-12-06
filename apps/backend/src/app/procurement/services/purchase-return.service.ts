@@ -290,6 +290,8 @@ export class PurchaseReturnService {
 				goodsReceiptItemId: receiptLine.id,
 				purchaseOrderItemId: receiptLine.purchaseOrderItemId,
 				productId: receiptLine.productId,
+				itemType: receiptLine.itemType,
+				itemId: receiptLine.itemId,
 				sku: receiptLine.sku,
 				name: receiptLine.name,
 				unit: receiptLine.unit,
@@ -493,13 +495,14 @@ export class PurchaseReturnService {
 				await this.returns.setMovement(line.id, posted.movement.id, tx);
 				const serials = line.serialNumbers ?? [];
 				if (serials.length) {
-					const missing = await this.units.returnUnits(
+					const { missing, units } = await this.units.returnUnits(
 						productId,
 						serials,
 						{ warehouseId, movementId: posted.movement.id },
 						tx,
 					);
 					if (missing.length) throw new PurchaseReturnLineError('notInStock', index + 1);
+					await this.returns.recordUnits(line.id, units, tx);
 				}
 			}
 			// ERP-0136: the goods leave at their receipt cost; GR/IR is debited

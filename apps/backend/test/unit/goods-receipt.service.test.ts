@@ -25,7 +25,9 @@ let order: TPurchaseOrderSelect;
 let poItems: TPurchaseOrderItemSelect[];
 let receipts: (TGoodsReceiptSelect & { items: TGoodsReceiptItemSelect[] })[];
 let movements: { unitCost?: number | null; quantity: string; referenceType?: string | null }[];
-let units: { serialNumber?: string; purchaseOrderLineId?: string | null; movementId?: string | null }[];
+let units: { serialNumber?: string; purchaseOrderLineId?: string | null; movementId?: string | null; supplierWarrantyExpiresOn?: string | null }[];
+/** ERP-0295: the units recorded on each receipt line (`goods_receipt_item_units`). */
+let lineUnits: { lineId: string; units: number }[];
 let committed: boolean;
 /** Registry calls made by the service (ERP-0044). */
 let registered: { code: string; sourceId: string }[];
@@ -42,6 +44,7 @@ beforeEach(() => {
 	receipts = [];
 	movements = [];
 	units = [];
+	lineUnits = [];
 	committed = false;
 	registered = [];
 	service = new GoodsReceiptService(
@@ -63,6 +66,9 @@ beforeEach(() => {
 				return { receipt, items: rows };
 			},
 			async setMovement() {},
+			async recordUnits(lineId: string, rows: readonly unknown[]) {
+				lineUnits.push({ lineId, units: rows.length });
+			},
 		},
 		{
 			findById: async () => order,
@@ -94,10 +100,10 @@ beforeEach(() => {
 			getProduct: async (id: string) => ({ id, isSerialized: id === 'item-s', isStockTracked: id !== 'item-lic', organizationId: null }) as never,
 		},
 		{
-			/** ADR-0026: unit registration stayed in `inventory`. */
-			async registerUnit(_itemId: string, data: (typeof units)[number]) {
-				units.push(data);
-				return {} as never;
+			/** ERP-0295: the receipt creates the units of a line in one call, through inventory. */
+			async receiveUnits(_itemId: string, data: readonly (typeof units)[number][]) {
+				units.push(...data);
+				return data.map((unit) => ({ productUnitId: `pu-${unit.serialNumber}`, componentUnitId: null, serialNumber: unit.serialNumber! }));
 			},
 		},
 		{ next: async () => '0001/BPB/IMS/XI/26' },
@@ -153,14 +159,16 @@ describe('goods receipts', () => {
 		await service.create(
 			{ userId: 'wh', organizationId: 'org' },
 			body([
-				{ purchaseOrderItemId: LINE_S, quantity: 2, serialNumbers: ['SN1', 'SN2'] },
+				{ purchaseOrderItemId: LINE_S, quantity: 2, serialNumbers: ['SN1', 'SN2'], supplierWarrantyExpiresOn: '2027-11-30' },
 				{ purchaseOrderItemId: LINE_A, quantity: 100 },
 			]),
 		);
 		expect(units).toEqual([
-			expect.objectContaining({ serialNumber: 'SN1', status: 'in_stock', purchaseOrderLineId: LINE_S, movementId: 'mv-1' }),
+			expect.objectContaining({ serialNumber: 'SN1', purchaseOrderLineId: LINE_S, movementId: 'mv-1', supplierWarrantyExpiresOn: '2027-11-30' }),
 			expect.objectContaining({ serialNumber: 'SN2', movementId: 'mv-1' }),
 		]);
+		// One unit row per serial on the receipt line (BE-9-1).
+		expect(lineUnits).toEqual([{ lineId: expect.any(String), units: 2 }]);
 		expect(order.status).toBe('received');
 	});
 

@@ -2,7 +2,7 @@ import type { TApiPaginatedResponse, TApiResponse } from '@ims-erp/common';
 import { queryOptions } from '@tanstack/react-query';
 import { currentLanguage } from '@/i18n';
 import type { TCompanyProfile } from './company-api';
-import type { TItemUnitLabel } from './inventory-api';
+import type { TItemUnitLabel, TProductKind } from './inventory-api';
 import type { TPerson } from './lead-api';
 
 /**
@@ -107,6 +107,8 @@ export type TQuotation = {
 export type TQuotationItem = {
 	id: string;
 	productId: string | null;
+	itemType: TProductKind | null;
+	itemId: string | null;
 	sku: string | null;
 	name: string;
 	specification: string | null;
@@ -141,7 +143,8 @@ export type TQuotationDetail = TQuotation & {
 };
 
 export type TQuotationLineInput = {
-	productId: string | null;
+	itemType: TProductKind | null;
+	itemId: string | null;
 	name: string | null;
 	specification: string | null;
 	unit: TItemUnitLabel | null;

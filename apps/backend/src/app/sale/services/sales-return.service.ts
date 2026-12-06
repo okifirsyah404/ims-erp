@@ -300,6 +300,8 @@ export class SalesReturnService {
 				deliveryNoteItemId: noteLine.id,
 				orderItemId: noteLine.orderItemId,
 				productId: noteLine.productId!,
+				itemType: noteLine.itemType,
+				itemId: noteLine.itemId,
 				sku: noteLine.sku,
 				name: noteLine.name,
 				unit: noteLine.unit,
@@ -507,7 +509,7 @@ export class SalesReturnService {
 				);
 				const serials = line.serialNumbers ?? [];
 				if (serials.length) {
-					const missing = await this.units.receiveCustomerUnits(
+					const { missing, units } = await this.units.receiveCustomerUnits(
 						productId,
 						serials,
 						{
@@ -519,6 +521,7 @@ export class SalesReturnService {
 						tx,
 					);
 					if (missing.length) throw new SalesReturnLineError('notSold', index + 1);
+					await this.returns.recordUnits(line.id, units, tx);
 				}
 				await this.returns.setReceived(line.id, { condition: choice.condition, binId, movementId: posted.movement.id }, tx);
 			}

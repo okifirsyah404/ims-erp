@@ -156,9 +156,9 @@ no central code-number module.
   models: `/products` serves product models, `/products/:id/units` the
   product units (`GET/POST`, `GET/PATCH /:unitId`), `/products/:id/components`
   the paginated composition. The `item_component` / `item_material` code
-  series moved to `inventory.code_numberings`. Until phase I6 the document
-  flows still write `inventory.item_serials`; the unit endpoints read
-  `product_units` (copied by the I3 migration).
+  series moved to `inventory.code_numberings`. Since ERP-0295 (I6) the
+  document flows write `product_units` and `component_units`;
+  `inventory.item_serials` is no longer written by them (drop pending).
 - Component models and materials are **not** here: they are `inventory`
   catalogs, read through the inventory port `PRODUCT_INVENTORY_PORT_TOKEN`
   (`catalogItemsByIds`, `catalogItemBySku`, `searchCatalogIds`), registered by
@@ -175,7 +175,12 @@ no central code-number module.
   resolves; the snapshot carries `organizationId`, `productKind`,
   `isSerialized` and `warrantyMonths`, B-30), plus `ProductService`,
   `ProductCategoryService`, `ProductImageService` and
-  `ProductListingService` through their DI tokens.
+  `ProductListingService` through their DI tokens. **ERP-0295 (I6)**:
+  `productUnitLedger()` returns the product unit writes of receipts,
+  deliveries, returns and manual moves (`serialsIn`, `serialsTaken`,
+  `createUnits`, `moveBySerials`, each taking the caller's `tx`); inventory's
+  `SerialUnitService` is its only caller, so `product.product_units` keeps
+  one writing module.
 
 ### 7. Warehouse - `warehouse` (new, split out of inventory, ADR-0026)
 
@@ -226,6 +231,16 @@ no central code-number module.
   `stock_adjustment_item_units` and `movement_units` (one row per product or
   component unit; `component_unit_id` is an intra-schema FK, `product_unit_id`
   a logical reference). `product_id` stays until the backend moves (I6).
+- **ERP-0295 (phase I6, partial)**: `SerialUnitService` is the unit ledger of
+  documents. Goods receipt creates one unit per serial on the catalog's unit
+  table (product units through `ExportedProductService.productUnitLedger()`,
+  component units through `COMPONENT_UNIT_REPOSITORY_TOKEN`); delivery,
+  customer return, purchase return and manual issue/receipt move the same unit
+  rows with guarded bulk updates in the document transaction, and record
+  `movement_units`; the document modules record their `<line>_units`.
+  Sale and procurement lines and their contracts now take `itemType` +
+  `itemId`. Still live: `item_serials` (stock counts, product seeder), the
+  product-keyed `stocks` rows and every line `product_id`.
 - **Cross-module catalog item pair (ERP-0291, ADR-0036).** Sale, procurement,
   finance and project document lines carry `item_type` (`product | component |
   material`) + `item_id`, a polymorphic logical reference validated through

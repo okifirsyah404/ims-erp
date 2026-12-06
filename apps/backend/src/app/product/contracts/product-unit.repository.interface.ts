@@ -1,3 +1,4 @@
+import type { IUnitLedgerPort } from '@shared/units/unit-move';
 import type { TTx } from '@drizzle/types';
 import type { TPaginationResult } from '@ims-erp/common';
 import type { TProductUnitInsert, TProductUnitSelect } from '@drizzle/schemas/product.schema';
@@ -18,6 +19,11 @@ export type TProductUnitUpdateData = Partial<
  * Own-module table; reads skip soft-deleted rows.
  */
 export interface IProductUnitRepository {
+	/** ERP-0295: bulk unit writes of receipts, deliveries, returns and manual moves ({@link IUnitLedgerPort}). */
+	serialsIn: IUnitLedgerPort['serialsIn'];
+	serialsTaken: IUnitLedgerPort['serialsTaken'];
+	createUnits: IUnitLedgerPort['createUnits'];
+	moveBySerials: IUnitLedgerPort['moveBySerials'];
 	/** One filtered page of the units of a model. */
 	paginate(productModelId: string, query: TUnitListQuery): Promise<TPaginationResult<TProductUnitSelect>>;
 	/** One live unit by id. */
@@ -28,6 +34,8 @@ export interface IProductUnitRepository {
 	findBySerial(serialNumber: string): Promise<TProductUnitSelect | null>;
 	/** Whether a live unit already uses the serial number. */
 	serialExists(serialNumber: string): Promise<boolean>;
+	/** ERP-0295: live units stored in a warehouse (warehouse archive guard). */
+	countInWarehouse(warehouseId: string): Promise<number>;
 	/** Inserts a unit; `tx` joins the caller's transaction (create with a first unit). */
 	create(data: TProductUnitCreateData, tx?: TTx): Promise<TProductUnitSelect>;
 	/** Applies a partial update to a live unit. */

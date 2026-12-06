@@ -1,3 +1,4 @@
+import { businessDateOf } from '@utils/business-date.util';
 import { inject, injectable } from 'tsyringe';
 import { isOutbound } from '../constants/movement-direction';
 import type { TPaginationResult } from '@ims-erp/common';
@@ -283,6 +284,7 @@ export class StockService {
 			const posted = await this.postMovement(
 				{
 					...rest,
+					itemType: product.productKind as 'product' | 'component' | 'material',
 					movementType: kind,
 					referenceType: projectId ? 'project' : (rest.referenceType ?? null),
 					referenceId: projectId ?? rest.referenceId ?? null,
@@ -292,10 +294,20 @@ export class StockService {
 			if (serials.length > 0 && this.serials) {
 				const unit = { warehouseId: input.warehouseId, movementId: posted.movement.id };
 				if (kind === 'issue') {
-					const missing = await this.serials.issueUnits(product.id, serials, unit, tx);
+					const { missing } = await this.serials.issueUnits(product.id, serials, unit, tx);
 					if (missing.length > 0) throw new ManualStockError('serialsUnavailable', { serials: missing.join(', ') });
 				} else {
-					await this.serials.receiveManualUnits(product.id, serials, { ...unit, binId: input.binId ?? null }, tx);
+					await this.serials.receiveManualUnits(
+						product.id,
+						serials,
+						{
+							...unit,
+							binId: input.binId ?? null,
+							acquiredOn: businessDateOf(posted.movement.occurredAt),
+							unitCost: posted.movement.unitCost,
+						},
+						tx,
+					);
 				}
 			}
 			return posted;

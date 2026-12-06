@@ -101,6 +101,7 @@ class FakeReturns implements IPurchaseReturnRepository {
 		const row = this.rows.find((r) => r.id === id);
 		return row && row.status === 'approved' ? row : null;
 	}
+	async recordUnits() {}
 	async setMovement(productId: string, movementId: string) {
 		for (const row of this.rows) for (const item of row.items) if (item.id === productId) item.movementId = movementId;
 	}
@@ -175,7 +176,8 @@ beforeEach(() => {
 			async returnUnits(_itemId: string, serials: readonly string[]) {
 				const ok = serials.filter((serial) => inStock.includes(serial));
 				returnedUnits.push(...ok);
-				return serials.filter((serial) => !ok.includes(serial));
+				const units = ok.map((serialNumber) => ({ productUnitId: `pu-${serialNumber}`, componentUnitId: null, serialNumber }));
+				return { missing: serials.filter((serial) => !ok.includes(serial)), units };
 			},
 		},
 		{

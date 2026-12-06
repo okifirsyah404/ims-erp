@@ -24,6 +24,8 @@ export type TGoodsReceiptRow = TGoodsReceiptSelect & { purchaseOrderCode: string
  * stock movements and its serial units, or not at all.
  */
 export interface IGoodsReceiptRepository {
+	/** ERP-0295: the units of one goods receipt line (`procurement.goods_receipt_item_units`); one row per unit, exactly one unit id set. */
+	recordUnits(lineId: string, units: ReadonlyArray<{ productUnitId: string | null; componentUnitId: string | null }>, tx: TTx): Promise<void>;
 	paginate(query: TGoodsReceiptListQuery): Promise<TPaginationResult<TGoodsReceiptRow>>;
 	findById(id: string): Promise<TGoodsReceiptRow | null>;
 	findItems(goodsReceiptId: string): Promise<TGoodsReceiptItemSelect[]>;

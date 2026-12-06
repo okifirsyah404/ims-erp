@@ -1,8 +1,9 @@
 import { decideMakerChecker } from '@shared/approval/maker-checker';
 import { AuditWriter } from '@shared/audit';
 import { PROCUREMENT_AUDIT_WRITER_TOKEN } from '../constants/di';
-import { PRODUCT_SERVICE_TOKEN } from '@app/product/constants/di';
-import type { ProductService } from '@app/product/services/product.service';
+import { EXPORTED_PRODUCT_SERVICE_TOKEN } from '@app/product/constants/di';
+import type { ExportedProductService } from '@app/product/services/exported-product.service';
+import { activeCatalogItems, type CatalogItemType, catalogColumns } from '@shared/catalog/catalog-item';
 import { PROCUREMENT_NUMBERING_SERVICE_TOKEN } from '../constants/di';
 import type { ProcurementNumberingService } from './procurement-numbering.service';
 import { isUniqueViolation } from '@drizzle/errors';
@@ -35,6 +36,7 @@ export type TPurchaseRequestDetail = TPurchaseRequestSelect & { lines: TPurchase
 /** An item a requester may ask for: only what the request form needs. */
 export type TRequestableItem = {
 	id: string;
+	itemType: CatalogItemType;
 	sku: string;
 	name: string;
 	unitLabel: string;
@@ -66,8 +68,9 @@ export class PurchaseRequestService {
 	constructor(
 		@inject(PURCHASE_REQUEST_REPOSITORY_TOKEN)
 		private readonly requests: IPurchaseRequestRepository,
-		@inject(PRODUCT_SERVICE_TOKEN)
-		private readonly items: Pick<ProductService, 'getActiveProducts' | 'paginate'>,
+		/** BE-9-1: lines name a product model, component model or material. */
+		@inject(EXPORTED_PRODUCT_SERVICE_TOKEN)
+		private readonly items: Pick<ExportedProductService, 'productsById' | 'findBySearch'>,
 		@inject(PROCUREMENT_NUMBERING_SERVICE_TOKEN)
 		private readonly numbering: Pick<ProcurementNumberingService, 'next'>,
 		/** P7-5: document number + write in one transaction; optional for unit tests built by hand. */
@@ -91,15 +94,17 @@ export class PurchaseRequestService {
 	}
 
 	private async build(body: TPurchaseRequestBody): Promise<{ header: TPurchaseRequestHeaderData; items: TPurchaseRequestItemData[] }> {
-		const ids = body.lines.flatMap((line) => (line.productId ? [line.productId] : []));
-		const found = new Map((ids.length ? await this.items.getActiveProducts(ids) : []).map((item) => [item.id, item]));
+		const found = await activeCatalogItems(
+			(ids) => this.items.productsById(ids),
+			body.lines.flatMap((line) => (line.itemType && line.itemId ? [{ itemType: line.itemType, itemId: line.itemId }] : [])),
+		);
 		const items: TPurchaseRequestItemData[] = body.lines.map((line, index) => {
-			if (line.productId) {
-				const item = found.get(line.productId);
+			if (line.itemId) {
+				const item = found.get(line.itemId);
 				if (!item) throw new PurchaseOrderItemUnavailableError(index + 1);
 				const price = line.estimatedUnitPrice ?? item.purchasePrice;
 				return {
-					productId: item.id,
+					...catalogColumns(item),
 					sku: item.sku,
 					name: item.name,
 					specification: line.specification ?? item.specification,
@@ -112,7 +117,7 @@ export class PurchaseRequestService {
 			}
 			const price = line.estimatedUnitPrice ?? 0;
 			return {
-				productId: null,
+				...catalogColumns(null),
 				sku: null,
 				name: line.name!,
 				specification: line.specification,
@@ -151,9 +156,15 @@ export class PurchaseRequestService {
 	 * the Inventory contract, and sees only the fields a request needs.
 	 */
 	async searchItems(search: string | undefined): Promise<TRequestableItem[]> {
-		const page = await this.items.paginate({ page: 1, limit: 20, search, activeOnly: true });
-		return page.data.map((item) => ({
+		// BE-9-1: every catalog (products, components, materials), active items only.
+		const ids = (await this.items.findBySearch(search?.trim() ?? '')).map((row) => row.id).slice(0, 200);
+		const found = [...(await this.items.productsById(ids)).values()]
+			.filter((item) => item.isActive)
+			.sort((a, b) => a.name.localeCompare(b.name))
+			.slice(0, 20);
+		return found.map((item) => ({
 			id: item.id,
+			itemType: item.productKind as CatalogItemType,
 			sku: item.sku,
 			name: item.name,
 			unitLabel: item.unitLabel,

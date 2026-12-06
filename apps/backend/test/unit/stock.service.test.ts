@@ -117,6 +117,7 @@ function fakeMovements(): IMovementRepository & { rows: TProductMovementSelect[]
 
 	return {
 		rows,
+		async recordUnits() {},
 		async paginate(request: TMovementPaginationRequest) {
 			return {
 				meta: {
@@ -462,10 +463,11 @@ beforeEach(() => {
 			{
 				async issueUnits(productId, serials, data) {
 					serialCalls.push({ op: 'issue', productId, serials, movementId: data.movementId });
-					return serials.filter((serial) => unavailableSerials.includes(serial));
+					return { missing: serials.filter((serial) => unavailableSerials.includes(serial)), units: [] };
 				},
 				async receiveManualUnits(productId, serials, data) {
 					serialCalls.push({ op: 'receive', productId, serials, movementId: data.movementId });
+					return [];
 				},
 			},
 			{

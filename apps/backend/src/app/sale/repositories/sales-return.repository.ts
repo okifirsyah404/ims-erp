@@ -9,6 +9,7 @@ import {
 	type ReturnStatus,
 	type TReturnItemSelect,
 	type TReturnSelect,
+	returnItemUnits,
 } from '@drizzle/schemas/sale.schema';
 import { likePattern } from '@drizzle/search';
 import type { TPaginationResult } from '@ims-erp/common';
@@ -32,6 +33,12 @@ import type {
 @injectable()
 export class SalesReturnRepository implements ISalesReturnRepository {
 	constructor(@inject(DRIZZLE_TOKEN) private readonly database: BunSQLDatabase) {}
+
+	async recordUnits(lineId: string, units: ReadonlyArray<{ productUnitId: string | null; componentUnitId: string | null }>, tx: TTx): Promise<void> {
+		if (units.length === 0) return;
+		const now = new Date();
+		await tx.insert(returnItemUnits).values(units.map((unit) => ({ returnItemId: lineId, productUnitId: unit.productUnitId, componentUnitId: unit.componentUnitId, createdAt: now, updatedAt: now })));
+	}
 
 	private live(id: string) {
 		return and(eq(returns.id, id), isNull(returns.deletedAt));

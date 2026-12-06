@@ -44,12 +44,17 @@ import type { IStockRepository } from '../contracts/stock.repository.interface';
  */
 @injectable()
 export class ProductKindsPort {
-	private facade: Pick<ExportedProductService, 'productKinds'> | null = null;
+	private facade: Pick<ExportedProductService, 'productKinds' | 'countUnitsInWarehouse'> | null = null;
 
 	constructor(
 		@inject(EXPORTED_PRODUCT_SERVICE_TOKEN)
-		private readonly resolveFacade: () => Pick<ExportedProductService, 'productKinds'>,
+		private readonly resolveFacade: () => Pick<ExportedProductService, 'productKinds' | 'countUnitsInWarehouse'>,
 	) {}
+
+	/** ERP-0295: live product units stored in a warehouse. */
+	countProductUnitsInWarehouse(warehouseId: string): Promise<number> {
+		return this.resolveFacade().countUnitsInWarehouse(warehouseId);
+	}
 
 	/** Kind of each product, keyed by id (missing ids are absent). */
 	productKinds(ids: string[]): Promise<Map<string, string>> {
@@ -83,7 +88,7 @@ export class ExportedInventoryService {
 		@inject(ITEM_SERIAL_REPOSITORY_TOKEN)
 		private readonly serials: Pick<
 			IItemSerialRepository,
-			'findBySerial' | 'findAnyBySerial' | 'countLiveUnits' | 'countLiveUnitsByProduct' | 'countByWarehouse'
+			'findBySerial' | 'findAnyBySerial' | 'countLiveUnitsByProduct' | 'countByWarehouse'
 		>,
 		@inject(STOCK_REPOSITORY_TOKEN)
 		private readonly stocks: Pick<
@@ -106,7 +111,7 @@ export class ExportedInventoryService {
 		@inject(COMPONENT_UNIT_REPOSITORY_TOKEN)
 		private readonly componentUnits?: Pick<
 			IComponentUnitRepository,
-			'findById' | 'countInStock' | 'findByIds' | 'findBySerial' | 'searchIds' | 'transition'
+			'findById' | 'countInStock' | 'findByIds' | 'findBySerial' | 'searchIds' | 'transition' | 'countInWarehouse'
 		>,
 	) {}
 
@@ -367,9 +372,17 @@ export class ExportedInventoryService {
 		return this.materials ? this.materials.limitedToWarehouse(warehouseId) : [];
 	}
 
-	/** Live serialized units currently held in a warehouse (archive guard). */
+	/**
+	 * Live product and component units stored in a warehouse (archive guard).
+	 * ERP-0295: read from the unit tables the documents now write, not from
+	 * `item_serials`.
+	 */
 	async countLiveUnits(warehouseId: string): Promise<number> {
-		return this.serials.countLiveUnits(warehouseId);
+		const [products, components] = await Promise.all([
+			this.products.countProductUnitsInWarehouse(warehouseId),
+			this.componentUnits ? this.componentUnits.countInWarehouse(warehouseId) : 0,
+		]);
+		return products + components;
 	}
 
 	/** Distinct products with a positive on-hand balance per warehouse. */

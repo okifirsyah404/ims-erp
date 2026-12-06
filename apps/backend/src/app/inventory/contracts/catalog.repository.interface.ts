@@ -1,3 +1,4 @@
+import type { IUnitLedgerPort } from '@shared/units/unit-move';
 import type { TTx } from '@drizzle/types';
 import type { TPaginationResult } from '@ims-erp/common';
 import type {
@@ -57,9 +58,16 @@ export interface IComponentModelRepository {
 
 /** `inventory.component_units` (ADR-0036). */
 export interface IComponentUnitRepository {
+	/** ERP-0295: bulk unit writes of receipts, deliveries, returns and manual moves ({@link IUnitLedgerPort}). */
+	serialsIn: IUnitLedgerPort['serialsIn'];
+	serialsTaken: IUnitLedgerPort['serialsTaken'];
+	createUnits: IUnitLedgerPort['createUnits'];
+	moveBySerials: IUnitLedgerPort['moveBySerials'];
 	paginate(componentModelId: string, query: TUnitListQuery): Promise<TPaginationResult<TComponentUnitSelect>>;
 	findById(unitId: string): Promise<TComponentUnitSelect | null>;
 	serialExists(serialNumber: string): Promise<boolean>;
+	/** ERP-0295: live units stored in a warehouse (warehouse archive guard). */
+	countInWarehouse(warehouseId: string): Promise<number>;
 	create(data: TComponentUnitCreateData, tx?: TTx): Promise<TComponentUnitSelect>;
 	update(unitId: string, data: TComponentUnitUpdateData): Promise<TComponentUnitSelect | null>;
 	countLive(componentModelId: string): Promise<number>;

@@ -93,9 +93,9 @@ export class GoodsReceiptService {
 		private readonly stock: Pick<StockService, 'postMovement' | 'resolveScope'>,
 		@inject(EXPORTED_PRODUCT_SERVICE_TOKEN)
 		private readonly items: Pick<ExportedProductService, 'getProduct'>,
-		/** Unit registration stayed in inventory when the product master moved (ADR-0026). */
+		/** ERP-0295: the receipt creates one unit per serial on the item's unit table, through inventory. */
 		@inject(SERIAL_UNIT_SERVICE_TOKEN)
-		private readonly units: Pick<SerialUnitService, 'registerUnit'>,
+		private readonly units: Pick<SerialUnitService, 'receiveUnits'>,
 		@inject(PROCUREMENT_NUMBERING_SERVICE_TOKEN)
 		private readonly numbering: Pick<ProcurementNumberingService, 'next'>,
 		@inject(TRANSACTION_RUNNER_TOKEN)
@@ -262,6 +262,8 @@ export class GoodsReceiptService {
 				lines.map(({ line, poItem, productId, serials }) => ({
 					purchaseOrderItemId: poItem.id,
 					productId,
+					itemType: poItem.itemType,
+					itemId: poItem.itemId,
 					sku: poItem.sku,
 					name: poItem.name,
 					unit: poItem.unit,
@@ -295,21 +297,22 @@ export class GoodsReceiptService {
 					tx,
 				);
 				await this.receipts.setMovement(row.id, posted.movement.id, tx);
-				for (const serialNumber of serials) {
-					await this.units.registerUnit(
+				if (serials.length > 0) {
+					const units = await this.units.receiveUnits(
 						productId,
-						{
+						serials.map((serialNumber) => ({
 							serialNumber,
-							organizationId: item.organizationId ?? null,
-							status: 'in_stock',
-							warehouseId: body.warehouseId,
+							storageWarehouseId: body.warehouseId,
 							binId: body.binId ?? null,
 							acquiredOn: receiptDate,
+							supplierWarrantyExpiresOn: lines[index]!.line.supplierWarrantyExpiresOn ?? null,
+							unitCost: row.unitCost,
 							purchaseOrderLineId: poItem.id,
 							movementId: posted.movement.id,
-						},
+						})),
 						tx,
 					);
+					await this.receipts.recordUnits(row.id, units, tx);
 				}
 			}
 			// ERP-0136 (ADR-0030, grill Q24): stock lines are valued at the ex-VAT

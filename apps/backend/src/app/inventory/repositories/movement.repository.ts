@@ -1,5 +1,5 @@
 import { DRIZZLE_TOKEN } from '@di/provider';
-import { movements } from '@drizzle/schemas/inventory.schema';
+import { movementUnits, movements } from '@drizzle/schemas/inventory.schema';
 import type { TPaginationResult } from '@ims-erp/common';
 import { paginationResult } from '@utils/pagination.util';
 import { orderByColumns } from '@utils/sort-order.util';
@@ -198,6 +198,18 @@ export class MovementRepository implements IMovementRepository {
 				),
 			)
 			.orderBy(asc(movements.occurredAt));
+	}
+
+	async recordUnits(
+		movementId: string,
+		units: ReadonlyArray<{ productUnitId: string | null; componentUnitId: string | null }>,
+		tx?: TTx,
+	): Promise<void> {
+		if (units.length === 0) return;
+		const now = new Date();
+		await (tx ?? this.database)
+			.insert(movementUnits)
+			.values(units.map((unit) => ({ movementId, productUnitId: unit.productUnitId, componentUnitId: unit.componentUnitId, createdAt: now })) as never);
 	}
 
 	async create(

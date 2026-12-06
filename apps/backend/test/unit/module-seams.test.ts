@@ -29,10 +29,6 @@ import type {
 	TProductModelSelect,
 } from '@drizzle/schemas/product.schema';
 import type { TWarehouseSelect } from '@drizzle/schemas/warehouse.schema';
-import type {
-	SerialStatus,
-	TItemSerialSelect,
-} from '@drizzle/schemas/inventory.schema';
 import type { IProductRepository } from '../../src/app/product/contracts/product.repository.interface';
 import type { IProductCategoryRepository } from '../../src/app/product/contracts/product-category.repository.interface';
 import type { TProductInventoryPort } from '../../src/app/product/contracts/product-counts.port';
@@ -44,9 +40,9 @@ import type { IWarehouseRepository } from '../../src/app/warehouse/contracts/war
 import type { AddressService } from '../../src/app/location/services/address.service';
 import type { IWarehouseStorageRepository } from '../../src/app/warehouse/contracts/warehouse-storage.repository.interface';
 import { ExportedWarehouseService } from '../../src/app/warehouse/services/exported-warehouse.service';
-import type { IItemSerialRepository } from '../../src/app/inventory/contracts/item-serial.repository.interface';
+import type { IUnitLedgerPort } from '../../src/shared/units/unit-move';
 import { SerialUnitService } from '../../src/app/inventory/services/serial-unit.service';
-import { InventoryRuleViolationError } from '../../src/app/inventory/errors/inventory.errors';
+import { InventoryRuleViolationError, SerialNumberTakenError } from '../../src/app/inventory/errors/inventory.errors';
 
 /**
  * A product row as the legacy serial-unit service still reads it: the model
@@ -223,159 +219,153 @@ describe('seam — ExportedWarehouseService.organizationScope (ADR-0026)', () =>
 	});
 });
 
-/** In-memory serial-unit repository: writes are recorded, reads answer from it. */
-function makeSerialRepository(seed: TItemSerialSelect[] = []) {
-	const rows = [...seed];
-	const units: Pick<
-		IItemSerialRepository,
-		'findBySerial' | 'findById' | 'create' | 'updateStatus'
-	> = {
-		async findBySerial(organizationId, serialNumber) {
-			return (
-				rows.find(
-					(row) =>
-						row.organizationId === organizationId &&
-						row.serialNumber === serialNumber &&
-						row.deletedAt === null,
-				) ?? null
+/** In-memory unit table behind {@link IUnitLedgerPort}: guarded moves like the SQL ones. */
+function makeUnitLedger() {
+	const rows: { id: string; modelId: string; serialNumber: string; status: string; storageWarehouseId: string | null; customerId: string | null }[] = [];
+	const ledger: IUnitLedgerPort = {
+		async serialsIn(modelId, warehouseId, statuses) {
+			return rows
+				.filter((row) => row.modelId === modelId && row.storageWarehouseId === warehouseId && statuses.includes(row.status))
+				.map((row) => row.serialNumber);
+		},
+		async serialsTaken(serials) {
+			return rows.filter((row) => serials.includes(row.serialNumber)).map((row) => row.serialNumber);
+		},
+		async createUnits(modelId, units) {
+			return units.map((unit) => {
+				const row = {
+					id: `unit-${rows.length + 1}`,
+					modelId,
+					serialNumber: unit.serialNumber,
+					status: 'in_stock',
+					storageWarehouseId: unit.storageWarehouseId,
+					customerId: null,
+				};
+				rows.push(row);
+				return { id: row.id, serialNumber: row.serialNumber };
+			});
+		},
+		async moveBySerials(modelId, serials, move) {
+			const hit = rows.filter(
+				(row) =>
+					row.modelId === modelId &&
+					serials.includes(row.serialNumber) &&
+					move.from.includes(row.status as never) &&
+					(!move.fromWarehouseId || row.storageWarehouseId === move.fromWarehouseId),
 			);
-		},
-		async findById(id) {
-			return rows.find((row) => row.id === id && row.deletedAt === null) ?? null;
-		},
-		async create(data) {
-			const row = {
-				id: `unit-${rows.length + 1}`,
-				createdAt: new Date(0),
-				updatedAt: null,
-				deletedAt: null,
-				...data,
-			} as TItemSerialSelect;
-			rows.push(row);
-			return row;
-		},
-		async updateStatus(id, status) {
-			const row = rows.find((candidate) => candidate.id === id);
-			if (!row) return null;
-			row.status = status;
-			return row;
+			for (const row of hit) {
+				row.status = move.to;
+				row.storageWarehouseId = move.storageWarehouseId;
+				if (move.customerId !== undefined) row.customerId = move.customerId;
+			}
+			return hit.map((row) => ({ id: row.id, serialNumber: row.serialNumber }));
 		},
 	};
-	return { units, rows };
+	return { ledger, rows };
 }
 
-/** The serial-unit service over a fresh in-memory unit table. */
+/** The unit ledger service over fresh in-memory product and component unit tables. */
 function makeSerialUnitService(products: TProductSelect[] = [productRow()]) {
-	const repository = makeSerialRepository();
-	const service = new SerialUnitService(
-		repository.units as IItemSerialRepository,
-		{
-			async assertProduct(productId: string) {
-				const row = products.find(
-					(candidate) => candidate.id === productId,
-				);
-				if (!row) throw new ProductNotFoundError();
-				return {
-					id: row.id,
-					code: row.code,
-					sku: row.sku,
-					name: row.name,
-					unitLabel: row.unitLabel,
-					sellingPrice: row.sellingPrice,
-					purchasePrice: row.purchasePrice,
-					specification: row.specification,
-					productKind: row.productKind,
-					imageObjectKey: row.imageObjectKey,
-					isActive: row.isActive,
-					isSerialized: row.isSerialized,
-					isStockTracked: row.isStockTracked,
-					productCategoryId: row.productCategoryId,
-				};
-			},
+	const product = makeUnitLedger();
+	const component = makeUnitLedger();
+	const movementUnits: { movementId: string; productUnitId: string | null; componentUnitId: string | null }[] = [];
+	const service = new SerialUnitService(component.ledger, {
+		async assertProduct(productId: string) {
+			const row = products.find((candidate) => candidate.id === productId);
+			if (!row) throw new ProductNotFoundError();
+			return { id: row.id, sku: row.sku, productKind: row.productKind } as never;
 		},
-	);
-	return { service, ...repository };
+		productUnitLedger: () => product.ledger,
+	}, {
+		async recordUnits(movementId, units) {
+			movementUnits.push(...units.map((unit) => ({ movementId, ...unit })));
+		},
+	});
+	return { service, product: product.rows, component: component.rows, movementUnits };
 }
 
-describe('seam — SerialUnitService.registerUnit (ADR-0026)', () => {
-	test('a non-serialized product cannot have units', async () => {
-		const { service, rows } = makeSerialUnitService([
-			productRow({ id: PRODUCT, isSerialized: false }),
+const TX = {} as never;
+const newUnit = (serialNumber: string) => ({
+	serialNumber,
+	storageWarehouseId: WAREHOUSE,
+	binId: null,
+	acquiredOn: '2026-12-01',
+	supplierWarrantyExpiresOn: '2027-12-01',
+	unitCost: 1_000,
+	purchaseOrderLineId: 'po-line',
+	movementId: 'mv-receipt',
+});
+
+describe('seam — SerialUnitService unit ledger (ERP-0295, BE-9-1)', () => {
+	test('a material has no units, and an unknown item is refused by the product contract', async () => {
+		const { service, product, component } = makeSerialUnitService([productRow({ id: PRODUCT, productKind: 'material' })]);
+		await expect(service.receiveUnits(PRODUCT, [newUnit('SN-1')], TX)).rejects.toBeInstanceOf(InventoryRuleViolationError);
+		await expect(service.receiveUnits(UNKNOWN, [newUnit('SN-1')], TX)).rejects.toBeInstanceOf(ProductNotFoundError);
+		expect([...product, ...component]).toHaveLength(0);
+	});
+
+	test('a receipt creates one in-stock unit per serial on the catalog unit table and records the movement units', async () => {
+		const { service, product, component, movementUnits } = makeSerialUnitService();
+		const units = await service.receiveUnits(PRODUCT, [newUnit('SN-1'), newUnit('SN-2')], TX);
+		expect(units).toEqual([
+			{ productUnitId: 'unit-1', componentUnitId: null, serialNumber: 'SN-1' },
+			{ productUnitId: 'unit-2', componentUnitId: null, serialNumber: 'SN-2' },
 		]);
-
-		await expect(
-			service.registerUnit(PRODUCT, { serialNumber: 'SN-1' }),
-		).rejects.toBeInstanceOf(InventoryRuleViolationError);
-		// Refused before any write: a unit row for a quantity-tracked product
-		// would be invisible to every stock path.
-		expect(rows).toHaveLength(0);
+		expect(product.map((row) => row.status)).toEqual(['in_stock', 'in_stock']);
+		expect(component).toHaveLength(0);
+		expect(movementUnits).toHaveLength(2);
 	});
 
-	test('an unknown product is refused by the product contract', async () => {
-		const { service } = makeSerialUnitService([]);
-
-		await expect(
-			service.registerUnit(UNKNOWN, { serialNumber: 'SN-1' }),
-		).rejects.toBeInstanceOf(ProductNotFoundError);
+	test('a component unit lands on the component unit table', async () => {
+		const { service, product, component } = makeSerialUnitService([productRow({ id: PRODUCT, productKind: 'component' })]);
+		const [unit] = await service.receiveUnits(PRODUCT, [newUnit('C-1')], TX);
+		expect(unit).toEqual({ productUnitId: null, componentUnitId: 'unit-1', serialNumber: 'C-1' });
+		expect(product).toHaveLength(0);
+		expect(component).toHaveLength(1);
 	});
 
-	test('every kind accepts the legal statuses', async () => {
-		const legal: SerialStatus[] = [
-			'in_stock',
-			'damaged',
-			'lost',
-			'sold',
-			'applied_warranty',
-			'returned',
-		];
-		const { service } = makeSerialUnitService([
-			productRow({ id: PRODUCT, productKind: 'product', isSerialized: true }),
-		]);
-
-		for (const status of legal) {
-			const unit = await service.registerUnit(PRODUCT, {
-				status,
-				// A provisional serial is only minted for `pre_order`, and the
-				// rest need a real one.
-				serialNumber: `SN-${status}`,
-			});
-			expect(unit.status).toBe(status);
-		}
+	test('a repeated or already used serial is refused before any write', async () => {
+		const { service, product } = makeSerialUnitService();
+		await expect(service.receiveUnits(PRODUCT, [newUnit('SN-1'), newUnit('SN-1')], TX)).rejects.toBeInstanceOf(SerialNumberTakenError);
+		await service.receiveUnits(PRODUCT, [newUnit('SN-1')], TX);
+		await expect(service.receiveUnits(PRODUCT, [newUnit('SN-1')], TX)).rejects.toBeInstanceOf(SerialNumberTakenError);
+		expect(product).toHaveLength(1);
 	});
 
-	test('a status the kind can never hold is refused, and the matrix is the only source', async () => {
-		// The status column is `text`, so nothing in the database stops an
-		// illegal value; the matrix is what makes "a material is sold" a 422.
-		const { service, rows } = makeSerialUnitService([
-			productRow({ id: PRODUCT, productKind: 'component' }),
-		]);
-
-		// `inactive` is the ITEM lifecycle status, not a unit status.
-		await expect(
-			service.registerUnit(PRODUCT, {
-				serialNumber: 'SN-X',
-				status: 'inactive' as SerialStatus,
-			}),
-		).rejects.toBeInstanceOf(InventoryRuleViolationError);
-		expect(rows).toHaveLength(0);
+	test('delivery sells only in-stock units of the warehouse; a sold unit cannot be sold again', async () => {
+		const { service, product } = makeSerialUnitService();
+		await service.receiveUnits(PRODUCT, [newUnit('SN-1'), newUnit('SN-2')], TX);
+		const first = await service.sellUnits(PRODUCT, ['SN-1', 'SN-9'], { warehouseId: WAREHOUSE, customerId: 'cust', movementId: 'mv-1' }, TX);
+		expect(first).toEqual({ missing: ['SN-9'], units: [{ productUnitId: 'unit-1', componentUnitId: null, serialNumber: 'SN-1' }] });
+		const again = await service.sellUnits(PRODUCT, ['SN-1'], { warehouseId: WAREHOUSE, customerId: 'cust', movementId: 'mv-2' }, TX);
+		expect(again.missing).toEqual(['SN-1']);
+		expect(product[0]).toMatchObject({ status: 'sold', storageWarehouseId: null, customerId: 'cust' });
 	});
 
-	test('a pre-ordered unit gets a provisional serial when none is supplied', async () => {
-		const { service } = makeSerialUnitService();
-
-		const unit = await service.registerUnit(PRODUCT, { status: 'pre_order' });
-
-		expect(unit.status).toBe('pre_order');
-		expect(unit.isProvisionalSerial).toBe(true);
-		expect(unit.serialNumber).toMatch(/^PO-CTRL-01-/);
+	test('a customer return takes back the same unit; a purchase return sends it to the supplier', async () => {
+		const { service, product } = makeSerialUnitService();
+		await service.receiveUnits(PRODUCT, [newUnit('SN-1')], TX);
+		await service.sellUnits(PRODUCT, ['SN-1'], { warehouseId: WAREHOUSE, customerId: 'cust', movementId: 'mv-1' }, TX);
+		const back = await service.receiveCustomerUnits(PRODUCT, ['SN-1'], { warehouseId: WAREHOUSE, binId: null, status: 'damaged', movementId: 'mv-2' }, TX);
+		expect(back.units).toEqual([{ productUnitId: 'unit-1', componentUnitId: null, serialNumber: 'SN-1' }]);
+		const returned = await service.returnUnits(PRODUCT, ['SN-1'], { warehouseId: WAREHOUSE, movementId: 'mv-3' }, TX);
+		expect(returned.missing).toEqual([]);
+		expect(product).toHaveLength(1);
+		expect(product[0]).toMatchObject({ status: 'returned', customerId: null });
 	});
 
-	test('a non-pre-ordered unit without a serial is refused', async () => {
-		const { service } = makeSerialUnitService();
-
-		await expect(
-			service.registerUnit(PRODUCT, { status: 'in_stock' }),
-		).rejects.toBeInstanceOf(InventoryRuleViolationError);
+	test('a manual receipt brings an issued unit back and creates a unit for an unknown serial', async () => {
+		const { service, product } = makeSerialUnitService();
+		await service.receiveUnits(PRODUCT, [newUnit('SN-1')], TX);
+		expect((await service.issueUnits(PRODUCT, ['SN-1'], { warehouseId: WAREHOUSE, movementId: 'mv-1' }, TX)).missing).toEqual([]);
+		const units = await service.receiveManualUnits(
+			PRODUCT,
+			['SN-1', 'SN-NEW'],
+			{ warehouseId: WAREHOUSE, binId: null, movementId: 'mv-2', acquiredOn: '2026-12-02', unitCost: null },
+			TX,
+		);
+		expect(units.map((unit) => unit.productUnitId)).toEqual(['unit-1', 'unit-2']);
+		expect(product.map((row) => row.status)).toEqual(['in_stock', 'in_stock']);
 	});
 });
 

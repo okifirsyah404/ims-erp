@@ -147,6 +147,7 @@ function productSnapshot(productId: string): TProductSnapshot {
 /** Registers every stock/adjustment repository and service double. */
 export function installStockDoubles(): void {
 	const movements: IMovementRepository = {
+		async recordUnits() {},
 		async paginate(request: TMovementPaginationRequest) {
 			capture.movementScope = request.scopeOrganizationId;
 			return emptyPage(request.page, request.limit);

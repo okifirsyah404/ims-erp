@@ -12,6 +12,53 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-07 - ERP-0295 part 1: sale and procurement documents on catalog items and units (Phase 1 I6, in progress)
+
+Sixth phase of stream PI, committed in two parts. Part 1 stops at a green
+boundary; the main agent split the phase because it did not finish in one run.
+
+- **Item pair:** quotation, order, invoice, delivery, sales return, purchase
+  request, purchase order, goods receipt and purchase return lines take
+  `itemType` + `itemId`, validated through `ExportedProductService.productsById`
+  across the three catalogs (kind must match `itemType`); helper
+  `src/shared/catalog/catalog-item.ts`. Downstream lines copy the pair; PR item
+  search spans the three catalogs; `lastPurchasePrices` takes `itemIds`. Lines
+  still write `product_id = itemId` until the drop.
+- **Backfill:** data-only migration
+  `20261206224129_erp0295_backfill_catalog_items` fills the pair (and
+  `catalog_item_*` on movements/documents) for rows written since ERP-0291.
+- **Unit ledger:** `SerialUnitService` rewritten on `IUnitLedgerPort`
+  (`src/shared/units/unit-move.ts`); product units written only through
+  `ExportedProductService.productUnitLedger()`, component units through their
+  repository; every move is a guarded bulk update checked against the per-kind
+  status maps, runs in the document `tx` and records `inventory.movement_units`.
+  Goods receipt creates one unit per serial (optional per-line
+  `supplierWarrantyExpiresOn`) and writes `goods_receipt_item_units`; delivery
+  sells `in_stock` units of its warehouse (`delivery_note_item_units`);
+  customer return moves the same units back (`return_item_units`); purchase
+  return sends them to `returned`; manual issue sets `issued`, receive brings
+  them back or creates a new unit. Any serial that does not move throws and
+  rolls back the document. Warehouse archive guard counts product and component
+  units (no longer `item_serials`).
+- **Web-admin:** quotation, invoice, PO and PR forms send `itemType`/`itemId`
+  from the catalog picker; goods receipt dialog has a per-line supplier warranty
+  date (locales `en`/`id`).
+- **Verification:** backend `bunx tsc --noEmit` clean, `bun test` 2394 pass / 0
+  fail, web-admin tsc clean + 325 pass, locales 114 pass, `validate-dbml.ts` OK
+  (235 tables) — re-run by the main agent. Agent-reported: lint 0 errors,
+  `drizzle-kit check` fine, `gen-role-permission.ts` unchanged (981), throwaway
+  DB migrate + seed x3 (run 3 zero delta), applied to `ims_erp_local`.
+- **Remaining for part 2:** drop `inventory.item_serials` (still read by
+  `stock.repository.productIdsInWarehouse`, `ExportedInventoryService`
+  serial counts/kind counts, the product seeder and its repository/DI — these
+  readers go stale now that documents no longer write it); unit-aware stock and
+  dropping `stocks.product_id` (material-only scope); dropping line
+  `product_id` on sale/procurement/inventory; inventory manual moves and
+  adjustments still take `productId`, adjustments do not write
+  `stock_adjustment_item_units`; opening movement for a first unit (from I3);
+  same-customer check on customer returns at unit level. The rollback test is a
+  unit test with a transaction double, not a database rollback test.
+
 ## 2026-12-07 - ERP-0294: component unit install/remove and service history per unit (Phase 1 I5)
 
 Fifth phase of stream PI. BE-10-1 + BE-11-1.

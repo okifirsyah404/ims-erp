@@ -129,7 +129,7 @@ export const purchaseOrderDetailSchema = purchaseOrderViewSchema
 /** `data` of `GET /procurement/purchase-orders/last-prices`. */
 export const lastPurchasePriceSchema = z
 	.object({
-		productId: docId('Item id'),
+		itemId: docId('Catalog item id'),
 		unitPrice: docMoney('Unit price on its newest confirmed order, in minor units'),
 		purchaseOrderId: docId('That purchase order'),
 		purchaseOrderCode: z.string().nullable(),

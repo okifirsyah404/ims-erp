@@ -9,8 +9,9 @@ import { EXPORTED_CUSTOMER_SERVICE_TOKEN } from '@app/customer/constants/di';
 import type { ExportedCustomerService } from '@app/customer/services/exported-customer.service';
 import { LEAD_SERVICE_TOKEN } from '@app/project/constants/di';
 import type { LeadService } from '@app/project/services/lead.service';
-import { PRODUCT_SERVICE_TOKEN } from '@app/product/constants/di';
-import type { ProductService } from '@app/product/services/product.service';
+import { EXPORTED_PRODUCT_SERVICE_TOKEN } from '@app/product/constants/di';
+import type { ExportedProductService } from '@app/product/services/exported-product.service';
+import { activeCatalogItems, catalogColumns } from '@shared/catalog/catalog-item';
 import { SALE_NUMBERING_SERVICE_TOKEN } from '../constants/di';
 import type { SaleNumberingService } from './sale-numbering.service';
 import { DOCUMENT_SERVICE_TOKEN } from '@app/document/constants/di';
@@ -133,8 +134,9 @@ export class QuotationService {
 		private readonly customers: Pick<ExportedCustomerService, 'getActiveCustomer' | 'getActiveCompany' | 'getSnapshot'>,
 		@inject(LEAD_SERVICE_TOKEN)
 		private readonly leads: Pick<LeadService, 'noteQuotation'>,
-		@inject(PRODUCT_SERVICE_TOKEN)
-		private readonly items: Pick<ProductService, 'getActiveProducts'>,
+		/** BE-9-1: a line names a product model, component model or material. */
+		@inject(EXPORTED_PRODUCT_SERVICE_TOKEN)
+		private readonly items: Pick<ExportedProductService, 'productsById'>,
 		@inject(SALE_NUMBERING_SERVICE_TOKEN)
 		private readonly numbering: Pick<SaleNumberingService, 'next'>,
 		@inject(USER_SERVICE_TOKEN)
@@ -248,19 +250,21 @@ export class QuotationService {
 		if (!snapshot) throw new QuotationCustomerUnavailableError();
 		const attention = body.attention ?? customer.name;
 
-		const wanted = body.lines.flatMap((line) => (line.productId ? [line.productId] : []));
-		const found = new Map((await this.items.getActiveProducts(wanted)).map((item) => [item.id, item]));
+		const found = await activeCatalogItems(
+			(ids) => this.items.productsById(ids),
+			body.lines.flatMap((line) => (line.itemType && line.itemId ? [{ itemType: line.itemType, itemId: line.itemId }] : [])),
+		);
 
 		const items: TQuotationItemData[] = body.lines.map((line, index) => {
 			let base: Pick<
 			TQuotationItemData,
-			'productId' | 'sku' | 'name' | 'specification' | 'imageObjectKey' | 'unit' | 'unitPrice'
+			'productId' | 'itemType' | 'itemId' | 'sku' | 'name' | 'specification' | 'imageObjectKey' | 'unit' | 'unitPrice'
 		>;
-			if (line.productId) {
-				const item = found.get(line.productId);
+			if (line.itemId) {
+				const item = found.get(line.itemId);
 				if (!item) throw new QuotationItemUnavailableError(index + 1);
 				base = {
-					productId: item.id,
+					...catalogColumns(item),
 					sku: item.sku,
 					name: line.name ?? item.name,
 					specification: line.specification ?? item.specification,
@@ -270,7 +274,7 @@ export class QuotationService {
 				};
 			} else {
 				base = {
-					productId: null,
+					...catalogColumns(null),
 					sku: null,
 					name: line.name!,
 					specification: line.specification,

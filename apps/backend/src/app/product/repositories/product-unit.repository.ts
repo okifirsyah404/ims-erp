@@ -3,6 +3,7 @@ import { DRIZZLE_TOKEN } from '@di/provider';
 import { productUnits, type TProductUnitSelect } from '@drizzle/schemas/product.schema';
 import type { TPaginationResult } from '@ims-erp/common';
 import type { TUnitListQuery } from '@shared/units/unit.contract';
+import type { TNewUnit, TUnitMove, TUnitRef } from '@shared/units/unit-move';
 import { paginationResult } from '@utils/pagination.util';
 import { and, asc, count, desc, eq, ilike, inArray, isNull } from 'drizzle-orm';
 import type { BunSQLDatabase } from 'drizzle-orm/bun-sql/postgres';
@@ -72,6 +73,66 @@ export class ProductUnitRepository implements IProductUnitRepository {
 		return row ?? null;
 	}
 
+async serialsIn(modelId: string, warehouseId: string, statuses: readonly string[]): Promise<string[]> {
+		if (statuses.length === 0) return [];
+		const rows = await this.database
+			.select({ serialNumber: productUnits.serialNumber })
+			.from(productUnits)
+			.where(
+				and(
+					eq(productUnits.productModelId, modelId),
+					eq(productUnits.storageWarehouseId, warehouseId),
+					inArray(productUnits.status, [...statuses]),
+					isNull(productUnits.deletedAt),
+				),
+			)
+			.orderBy(asc(productUnits.serialNumber));
+		return rows.map((row) => row.serialNumber);
+	}
+
+	async serialsTaken(serials: readonly string[]): Promise<string[]> {
+		if (serials.length === 0) return [];
+		const rows = await this.database
+			.select({ serialNumber: productUnits.serialNumber })
+			.from(productUnits)
+			.where(and(inArray(productUnits.serialNumber, [...serials]), isNull(productUnits.deletedAt)));
+		return rows.map((row) => row.serialNumber);
+	}
+
+	async createUnits(modelId: string, units: readonly TNewUnit[], tx?: TTx): Promise<TUnitRef[]> {
+		if (units.length === 0) return [];
+		const now = new Date();
+		return (tx ?? this.database)
+			.insert(productUnits)
+			.values(units.map((unit) => ({ ...unit, productModelId: modelId, status: 'in_stock', createdAt: now })) as never)
+			.returning({ id: productUnits.id, serialNumber: productUnits.serialNumber });
+	}
+
+	async moveBySerials(modelId: string, serials: readonly string[], move: TUnitMove, tx?: TTx): Promise<TUnitRef[]> {
+		if (serials.length === 0) return [];
+		return (tx ?? this.database)
+			.update(productUnits)
+			.set({
+				status: move.to,
+				storageWarehouseId: move.storageWarehouseId,
+				binId: move.binId,
+				movementId: move.movementId,
+				...(move.customerId !== undefined ? { customerId: move.customerId } : {}),
+				...(move.warrantyExpiresOn ? { warrantyExpiresOn: move.warrantyExpiresOn } : {}),
+				updatedAt: new Date(),
+			} as never)
+			.where(
+				and(
+					eq(productUnits.productModelId, modelId),
+					inArray(productUnits.serialNumber, [...serials]),
+					inArray(productUnits.status, [...move.from]),
+					move.fromWarehouseId ? eq(productUnits.storageWarehouseId, move.fromWarehouseId) : undefined,
+					isNull(productUnits.deletedAt),
+				),
+			)
+			.returning({ id: productUnits.id, serialNumber: productUnits.serialNumber });
+	}
+
 	async serialExists(serialNumber: string): Promise<boolean> {
 		const [row] = await this.database
 			.select({ id: productUnits.id })
@@ -97,6 +158,15 @@ export class ProductUnitRepository implements IProductUnitRepository {
 			.where(and(eq(productUnits.id, unitId), isNull(productUnits.deletedAt)))
 			.returning();
 		return row ?? null;
+	}
+
+	/** ERP-0295: live units stored in a warehouse (warehouse archive guard). */
+	async countInWarehouse(warehouseId: string): Promise<number> {
+		const [{ value }] = await this.database
+			.select({ value: count() })
+			.from(productUnits)
+			.where(and(eq(productUnits.storageWarehouseId, warehouseId), isNull(productUnits.deletedAt)));
+		return value;
 	}
 
 	async countLive(productModelId: string): Promise<number> {

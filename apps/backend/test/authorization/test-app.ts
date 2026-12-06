@@ -271,7 +271,7 @@ import type { IQuotationRepository } from '../../src/app/sale/contracts/quotatio
 import { EXPORTED_CUSTOMER_SERVICE_TOKEN } from '../../src/app/customer/constants/di';
 import { SALE_NUMBERING_SERVICE_TOKEN } from '../../src/app/sale/constants/di';
 import { LEAD_SERVICE_TOKEN } from '../../src/app/project/constants/di';
-import { PRODUCT_SERVICE_TOKEN } from '../../src/app/product/constants/di';
+import { EXPORTED_PRODUCT_SERVICE_TOKEN } from '../../src/app/product/constants/di';
 import { USER_SERVICE_TOKEN } from '../../src/app/user/constants/di';
 import { OBJECT_STORAGE_TOKEN } from '../../src/providers/s3/object-storage';
 
@@ -284,7 +284,7 @@ export function quotationBody(title = 'Penawaran access door') {
 		customerId: TEST_CUSTOMER_ID,
 		title,
 		validUntil: '2099-12-31',
-		lines: [{ productId: TEST_ITEM_ID, quantity: 2 }],
+		lines: [{ itemType: 'product', itemId: TEST_ITEM_ID, quantity: 2 }],
 	};
 }
 
@@ -393,21 +393,29 @@ export function installSalesMocks() {
 		} as never,
 	});
 	container.register(LEAD_SERVICE_TOKEN, { useValue: { noteQuotation: async () => true } as never });
-	container.register(PRODUCT_SERVICE_TOKEN, {
+	container.register(EXPORTED_PRODUCT_SERVICE_TOKEN, {
 		useValue: {
-			async getActiveProducts(ids: string[]) {
-				return ids.includes(TEST_ITEM_ID)
-					? [
-							{
-								id: TEST_ITEM_ID,
-								sku: 'SG-01',
-								name: 'Swing gate',
-								specification: null,
-								unitLabel: 'unit',
-								sellingPrice: 150_000_000,
-							},
-						]
-					: [];
+			async productsById(ids: string[]) {
+				return new Map(
+					ids.includes(TEST_ITEM_ID)
+						? [
+								[
+									TEST_ITEM_ID,
+									{
+										id: TEST_ITEM_ID,
+										productKind: 'product',
+										isActive: true,
+										sku: 'SG-01',
+										name: 'Swing gate',
+										specification: null,
+										imageObjectKey: null,
+										unitLabel: 'unit',
+										sellingPrice: 150_000_000,
+									},
+								],
+							]
+						: [],
+				);
 			},
 		} as never,
 	});

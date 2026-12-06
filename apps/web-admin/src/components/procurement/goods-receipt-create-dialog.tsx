@@ -24,7 +24,7 @@ import { toast } from '@/components/toast';
 import { todayBusinessDate } from '@/lib/format';
 import { createGoodsReceipt, receivableOrdersQueryOptions, receivingWarehousesQueryOptions } from '@/lib/goods-receipt-api';
 
-type TLineDraft = { quantity: string; serials: string };
+type TLineDraft = { quantity: string; serials: string; warranty: string };
 
 /** Create-goods-receipt dialog; `purchaseOrderId` prefills an order. */
 export function GoodsReceiptCreateDialog({
@@ -52,7 +52,7 @@ export function GoodsReceiptCreateDialog({
 	const warehouse = warehouses.data?.find((row) => row.id === warehouseId);
 
 	const order = orders.data?.find((row) => row.id === purchaseOrderId);
-	const draft = (id: string): TLineDraft => lines[id] ?? { quantity: '', serials: '' };
+	const draft = (id: string): TLineDraft => lines[id] ?? { quantity: '', serials: '', warranty: '' };
 	const setLine = (id: string, patch: Partial<TLineDraft>) => setLines((current) => ({ ...current, [id]: { ...draft(id), ...patch } }));
 
 	return (
@@ -86,6 +86,7 @@ export function GoodsReceiptCreateDialog({
 								serialNumbers: item.isSerialized
 									? line.serials.split(/[\n,]/).map((value) => value.trim()).filter(Boolean)
 									: null,
+								supplierWarrantyExpiresOn: item.isSerialized && line.warranty ? line.warranty : null,
 							})),
 						});
 						await queryClient.invalidateQueries({ queryKey: ['procurement'] });
@@ -233,6 +234,20 @@ export function GoodsReceiptCreateDialog({
 												onChange={(event) => setLine(item.id, { serials: event.target.value })}
 											/>
 											<FieldDescription>{t('procurement:receipt.serialHint')}</FieldDescription>
+										</Field>
+									)}
+									{item.isSerialized && (
+										<Field>
+											<FieldLabel htmlFor={`gr-warranty-${item.id}`} optional>
+												{t('procurement:receipt.supplierWarranty')}
+											</FieldLabel>
+											<Input
+												id={`gr-warranty-${item.id}`}
+												type='date'
+												value={draft(item.id).warranty}
+												onChange={(event) => setLine(item.id, { warranty: event.target.value })}
+											/>
+											<FieldDescription>{t('procurement:receipt.supplierWarrantyHint')}</FieldDescription>
 										</Field>
 									)}
 								</div>

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { quantityToMilli } from '@utils/money.util';
+import { catalogItemTypeSchema } from '@shared/catalog/catalog-item';
 import { PURCHASE_REQUEST_STATUSES } from '@drizzle/schemas/procurement.schema';
 
 /**
@@ -36,7 +37,8 @@ const quantity = z
  */
 export const purchaseRequestLineSchema = z
 	.object({
-		productId: z.uuid().nullish().transform((value) => value ?? null).describe('Active item of the product master; omit for a free-text line'),
+		itemType: catalogItemTypeSchema.nullish().transform((value) => value ?? null),
+		itemId: z.uuid().nullish().transform((value) => value ?? null).describe('Active catalog item of `itemType`; omit both for a free-text line'),
 		/** Required for a free-text line; ignored for an item (the item's name is used). */
 		name: optionalText(300).describe('Required for a free-text line; ignored for an item (its name is used)'),
 		unit: optionalText(32).describe('Unit label; required for a free-text line'),
@@ -52,7 +54,11 @@ export const purchaseRequestLineSchema = z
 		specification: optionalText(4000).describe('Specification; defaults to the item specification'),
 		notes: optionalText(1000).describe('Line note'),
 	})
-	.refine((line) => line.productId !== null || (line.name !== null && line.unit !== null), {
+	.refine((line) => (line.itemType === null) === (line.itemId === null), {
+		message: 'itemType and itemId go together',
+		path: ['itemId'],
+	})
+	.refine((line) => line.itemId !== null || (line.name !== null && line.unit !== null), {
 		message: 'A free-text line needs a name and a unit',
 		path: ['name'],
 	});

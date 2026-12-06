@@ -291,6 +291,8 @@ export class DeliveryNoteService {
 				lines.map(({ line, orderItem, serials }, index) => ({
 					orderItemId: orderItem.id,
 					productId: orderItem.productId,
+					itemType: orderItem.itemType,
+					itemId: orderItem.itemId,
 					sku: orderItem.sku,
 					name: orderItem.name,
 					unit: orderItem.unit,
@@ -366,13 +368,14 @@ export class DeliveryNoteService {
 					// covers project sales instead).
 					const warrantyExpiresOn =
 						!project && item.warrantyMonths ? warrantyEndDate(note.deliveryDate, item.warrantyMonths) : null;
-					const missing = await this.units.sellUnits(
+					const { missing, units } = await this.units.sellUnits(
 						item.id,
 						line.serialNumbers,
 						{ warehouseId, customerId: note.customerId, movementId, warrantyExpiresOn },
 						tx,
 					);
 					if (missing.length > 0) throw new DeliveryNoteLineError('notInStock', index + 1);
+					await this.notes.recordUnits(line.id, units, tx);
 				}
 			}
 			// ERP-0137 (grill Q26): Dr COGS (project COGS for a project order) /

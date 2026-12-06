@@ -51,6 +51,8 @@ export type TReturnedOnLine = { quantityMilli: bigint; serialNumbers: string[] }
 
 /** Persistence port for purchase returns and their lines (live rows only). */
 export interface IPurchaseReturnRepository {
+	/** ERP-0295: the units of one purchase return line (`procurement.purchase_return_item_units`); one row per unit, exactly one unit id set. */
+	recordUnits(lineId: string, units: ReadonlyArray<{ productUnitId: string | null; componentUnitId: string | null }>, tx: TTx): Promise<void>;
 	paginate(query: TPurchaseReturnListQuery): Promise<TPaginationResult<TPurchaseReturnRow>>;
 	findById(id: string): Promise<TPurchaseReturnRow | null>;
 	findItems(purchaseReturnId: string): Promise<TPurchaseReturnItemSelect[]>;

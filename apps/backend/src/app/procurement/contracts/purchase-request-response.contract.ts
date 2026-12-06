@@ -90,14 +90,15 @@ export const purchaseRequestDetailSchema = purchaseRequestViewSchema
 /** `data` of `GET /procurement/purchase-requests/items`: an item a requester may ask for. */
 export const requestableItemSchema = z
 	.object({
-		id: docId('Item id'),
+		id: docId('Catalog item id'),
+		itemType: z.enum(['product', 'component', 'material']).describe('Catalog of the item (send it back as the line `itemType`)'),
 		sku: z.string(),
 		name: z.string(),
 		unitLabel: z.string().describe('Unit label'),
 		specification: z.string().nullable(),
 		purchasePrice: docMoney('Current purchase price in minor units'),
 	})
-	.describe('An active item of the product master, reduced to what the request form needs');
+	.describe('An active product, component or material, reduced to what the request form needs');
 
 /** `data` of `GET /procurement/purchase-requests/open-lines`: an approved line not yet on a live PO. */
 export const openRequestLineSchema = z

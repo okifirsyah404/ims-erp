@@ -73,14 +73,14 @@ export type TPurchaseOrderWrite =
 
 /** Persistence port for purchase orders and their items (live rows only). */
 /** FU6: the last price an item was ordered at (IDR minor units), from a confirmed PO. */
-export type TLastPurchasePrice = { productId: string; unitPrice: number; purchaseOrderId: string; purchaseOrderCode: string | null; orderDate: string };
+export type TLastPurchasePrice = { itemId: string; unitPrice: number; purchaseOrderId: string; purchaseOrderCode: string | null; orderDate: string };
 
 export interface IPurchaseOrderRepository extends IPurchaseOrderReceiving {
 	/**
 	 * FU6: per item, the unit price on its newest PO that was approved or
 	 * went further (sent, received, closed); items never ordered are absent.
 	 */
-	lastUnitPrices(productIds: readonly string[]): Promise<TLastPurchasePrice[]>;
+	lastUnitPrices(itemIds: readonly string[]): Promise<TLastPurchasePrice[]>;
 	paginate(query: TPurchaseOrderListQuery): Promise<TPaginationResult<TPurchaseOrderSelect>>;
 	findById(id: string): Promise<TPurchaseOrderSelect | null>;
 	findItems(purchaseOrderId: string): Promise<TPurchaseOrderItemSelect[]>;

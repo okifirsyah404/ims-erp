@@ -1,7 +1,7 @@
 import type { TApiPaginatedResponse, TApiResponse } from '@ims-erp/common';
 import { queryOptions } from '@tanstack/react-query';
 import { currentLanguage } from '@/i18n';
-import type { TItemUnitLabel } from './inventory-api';
+import type { TItemUnitLabel, TProductKind } from './inventory-api';
 
 /**
  * API client for purchase requests and purchase orders
@@ -93,6 +93,8 @@ export type TPurchaseOrder = {
 export type TPurchaseOrderItem = {
 	id: string;
 	productId: string | null;
+	itemType: TProductKind | null;
+	itemId: string | null;
 	sku: string;
 	name: string;
 	specification: string | null;
@@ -136,7 +138,8 @@ export type TPurchaseOrderInput = {
 	notes: string | null;
 	letterheadId: string | null;
 	lines: {
-		productId: string;
+		itemType: TProductKind;
+		itemId: string;
 		quantity: string;
 		unitPrice: number | null;
 		specification: string | null;
@@ -180,6 +183,8 @@ export type TPurchaseRequestLine = {
 	id: string;
 	/** inventory.products id; null for a free-text line. */
 	productId: string | null;
+	itemType: TProductKind | null;
+	itemId: string | null;
 	sku: string | null;
 	name: string;
 	specification: string | null;
@@ -203,7 +208,8 @@ export type TPurchaseRequestInput = {
 	requestDate: string;
 	neededBy: string | null;
 	lines: {
-		productId: string | null;
+		itemType: TProductKind | null;
+		itemId: string | null;
 		name: string | null;
 		unit: string | null;
 		quantity: string;
@@ -273,15 +279,15 @@ export function purchaseOrdersQueryOptions(params: {
 }
 
 /** FU6: the price an item was last ordered at (IDR minor units). */
-export type TLastPurchasePrice = { productId: string; unitPrice: number; purchaseOrderId: string; purchaseOrderCode: string | null; orderDate: string };
+export type TLastPurchasePrice = { itemId: string; unitPrice: number; purchaseOrderId: string; purchaseOrderCode: string | null; orderDate: string };
 
-export const getLastPurchasePrices = async (productIds: readonly string[]): Promise<TLastPurchasePrice[]> =>
-	productIds.length === 0
+export const getLastPurchasePrices = async (itemIds: readonly string[]): Promise<TLastPurchasePrice[]> =>
+	itemIds.length === 0
 		? []
-		: ((await request<TLastPurchasePrice[]>(`/procurement/purchase-orders/last-prices?productIds=${productIds.map(encodeURIComponent).join(',')}`)).data ?? []);
+		: ((await request<TLastPurchasePrice[]>(`/procurement/purchase-orders/last-prices?itemIds=${itemIds.map(encodeURIComponent).join(',')}`)).data ?? []);
 
-export function lastPurchasePricesQueryOptions(productIds: readonly string[]) {
-	const ids = [...new Set(productIds.filter(Boolean))].sort();
+export function lastPurchasePricesQueryOptions(itemIds: readonly string[]) {
+	const ids = [...new Set(itemIds.filter(Boolean))].sort();
 	return queryOptions({
 		queryKey: ['procurement', 'purchase-orders', 'last-prices', ids] as const,
 		queryFn: () => getLastPurchasePrices(ids),
@@ -352,6 +358,7 @@ export function openRequestLinesQueryOptions(params: { search?: string; purchase
 /** An item a requester may ask for (requesters hold no `product:read`). */
 export type TRequestableItem = {
 	id: string;
+	itemType: TProductKind;
 	sku: string;
 	name: string;
 	unitLabel: string;

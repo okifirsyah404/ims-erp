@@ -1,3 +1,4 @@
+import type { IUnitLedgerPort } from '@shared/units/unit-move';
 import type {
 	InstallRemovalReason,
 	TInstalledComponentSelect,
@@ -54,7 +55,10 @@ export class ExportedProductService {
 		@inject(PRODUCT_INVENTORY_PORT_TOKEN)
 		private readonly inventory: TProductInventoryPort,
 		@inject(PRODUCT_UNIT_REPOSITORY_TOKEN)
-		private readonly units?: Pick<IProductUnitRepository, 'findById' | 'findByIds' | 'findBySerial'>,
+		private readonly units?: Pick<
+			IProductUnitRepository,
+			'findById' | 'findByIds' | 'findBySerial' | 'serialsIn' | 'serialsTaken' | 'createUnits' | 'moveBySerials' | 'countInWarehouse'
+		>,
 		/** BE-10-1: installs, read for the component unit detail; optional for older tests. */
 		@inject(INSTALLED_COMPONENT_REPOSITORY_TOKEN)
 		private readonly installs?: Pick<IInstalledComponentRepository, 'currentOfComponentUnits' | 'listOfComponentUnit'>,
@@ -69,6 +73,28 @@ export class ExportedProductService {
 	): Promise<{ id: string; productModelId: string; warrantyExpiresOn: string | null } | null> {
 		const unit = await this.units?.findBySerial(serialNumber.trim());
 		return unit ? { id: unit.id, productModelId: unit.productModelId, warrantyExpiresOn: unit.warrantyExpiresOn ?? null } : null;
+	}
+
+	/**
+	 * ERP-0295 (BE-9-1 ownership): the product unit writes of receipts,
+	 * deliveries, returns and manual moves. Inventory calls these through the
+	 * facade, in its own transaction; the product module stays the only writer
+	 * of `product.product_units`.
+	 */
+	/** ERP-0295: live product units stored in a warehouse (warehouse archive guard, read by inventory). */
+	async countUnitsInWarehouse(warehouseId: string): Promise<number> {
+		return this.units ? this.units.countInWarehouse(warehouseId) : 0;
+	}
+
+	productUnitLedger(): IUnitLedgerPort {
+		const units = this.units;
+		if (!units) throw new Error('ExportedProductService: product units are not wired');
+		return {
+			serialsIn: (modelId, warehouseId, statuses) => units.serialsIn(modelId, warehouseId, statuses),
+			serialsTaken: (serials) => units.serialsTaken(serials),
+			createUnits: (modelId, rows, tx) => units.createUnits(modelId, rows, tx),
+			moveBySerials: (modelId, serials, move, tx) => units.moveBySerials(modelId, serials, move, tx),
+		};
 	}
 
 	/** BE-10-1: every install of a component unit, newest first (component unit detail history). */

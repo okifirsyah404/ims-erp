@@ -26,7 +26,7 @@ import { Textarea } from '@ims-erp/ui/components/textarea';
 import { Search } from 'lucide-react';
 import { EmptyState } from '@/components/empty-state';
 import { formatBusinessDate, formatIdr, minorToRupiah, rupiahToMinor, todayBusinessDate } from '@/lib/format';
-import { listProducts, type TProduct } from '@/lib/inventory-api';
+import { listProducts, type TProduct, type TProductKind } from '@/lib/inventory-api';
 import { letterheadsQueryOptions } from '@/lib/letterhead-api';
 import { toast } from '@/components/toast';
 import { FormDialog } from '@/components/form/form-dialog';
@@ -68,8 +68,9 @@ function PriceHint({ line, last }: { line: { unitPrice: string }; last: TLastPur
 
 type TLineDraft = {
 	key: string;
-	/** inventory.products id; empty while a free-text purchase request line is not mapped yet. */
-	productId: string;
+	/** Catalog item (BE-9-1); empty while a free-text purchase request line is not mapped yet. */
+	itemType: TProductKind | null;
+	itemId: string;
 	sku: string;
 	name: string;
 	unit: string;
@@ -122,7 +123,8 @@ function ItemMapper({ id, onPick }: { id: string; onPick: (item: TProduct) => vo
 function fromRequestLine(line: TOpenRequestLine): TLineDraft {
 	return {
 		key: crypto.randomUUID(),
-		productId: line.productId ?? '',
+		itemType: line.itemType,
+		itemId: line.itemId ?? '',
 		sku: line.sku ?? '',
 		name: line.name,
 		unit: line.unit,
@@ -201,7 +203,8 @@ export function PurchaseOrderForm({
 	const [lines, setLines] = useState<TLineDraft[]>(
 		(order?.items ?? []).map((item) => ({
 			key: crypto.randomUUID(),
-			productId: item.productId ?? '',
+			itemType: item.itemType,
+			itemId: item.itemId ?? '',
 			sku: item.sku,
 			name: item.name,
 			unit: item.unit,
@@ -245,8 +248,8 @@ export function PurchaseOrderForm({
 	const patch = (key: string, value: Partial<TLineDraft>) =>
 		setLines((current) => current.map((line) => (line.key === key ? { ...line, ...value } : line)));
 	// FU6: the last purchase price of every item on the order, for the warnings.
-	const lastPrices = useQuery(lastPurchasePricesQueryOptions(lines.map((line) => line.productId)));
-	const lastPriceOf = (productId: string) => lastPrices.data?.find((row) => row.productId === productId);
+	const lastPrices = useQuery(lastPurchasePricesQueryOptions(lines.map((line) => line.itemId)));
+	const lastPriceOf = (itemId: string) => lastPrices.data?.find((row) => row.itemId === itemId);
 
 	async function addItem(item: TProduct) {
 		// FU6: a new line starts at the item's last purchase price, else its purchase price.
@@ -255,7 +258,8 @@ export function PurchaseOrderForm({
 			...current,
 			{
 				key: crypto.randomUUID(),
-				productId: item.id,
+				itemType: item.productKind,
+				itemId: item.id,
 				sku: item.sku,
 				name: item.name,
 				unit: item.unitLabel,
@@ -272,7 +276,8 @@ export function PurchaseOrderForm({
 	/** Maps a free-text request line to an item: name, SKU and unit come from the master. */
 	function mapItem(key: string, item: TProduct) {
 		patch(key, {
-			productId: item.id,
+			itemType: item.productKind,
+			itemId: item.id,
 			sku: item.sku,
 			name: item.name,
 			unit: item.unitLabel,
@@ -280,7 +285,7 @@ export function PurchaseOrderForm({
 		});
 	}
 
-	const unmapped = lines.some((line) => !line.productId);
+	const unmapped = lines.some((line) => !line.itemId);
 
 	const text = (value: string) => value.trim() || null;
 	const input = (id: string, label: string, value: string, set: (value: string) => void, props: React.ComponentProps<typeof Input> = {}) => (
@@ -314,7 +319,8 @@ export function PurchaseOrderForm({
 					notes: text(notes),
 					letterheadId: letterheadId || null,
 					lines: lines.map((line) => ({
-						productId: line.productId,
+						itemType: line.itemType!,
+						itemId: line.itemId,
 						quantity: line.quantity,
 						unitPrice: rupiahToMinor(line.unitPrice),
 						specification: text(line.specification),
@@ -445,7 +451,7 @@ export function PurchaseOrderForm({
 									{t('procurement:po.removeLine')}
 								</Button>
 							</div>
-							{!line.productId && (
+							{!line.itemId && (
 								<div className='sm:col-span-6'>
 									<ItemMapper id={`po-map-${line.key}`} onPick={(item) => mapItem(line.key, item)} />
 								</div>
@@ -483,7 +489,7 @@ export function PurchaseOrderForm({
 									value={line.unitPrice}
 									onValueChange={(value) => patch(line.key, { unitPrice: value })}
 								/>
-								<PriceHint line={line} last={lastPriceOf(line.productId)} />
+								<PriceHint line={line} last={lastPriceOf(line.itemId)} />
 							</Field>
 							<div className='flex flex-col justify-end text-right text-sm sm:col-span-2'>
 								<span className='text-muted-foreground'>{t('procurement:po.lineTotal')}</span>
@@ -525,7 +531,7 @@ export function PurchaseOrderForm({
 															· {Number(line.quantity)} {line.unit} · {line.purchaseRequestCode ?? '—'} · {line.requestedByName ?? '—'}
 														</span>
 													</span>
-													<span className='text-muted-foreground'>{line.productId ? formatIdr(line.estimatedUnitPrice) : t('procurement:pr.freeText')}</span>
+													<span className='text-muted-foreground'>{line.itemId ? formatIdr(line.estimatedUnitPrice) : t('procurement:pr.freeText')}</span>
 												</button>
 											</li>
 										))}
