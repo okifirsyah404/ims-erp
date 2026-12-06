@@ -3,7 +3,7 @@
 Disusun 2026-12-05 dari [`UIUX-perbaikan.md`](../5-pengerjaan/uat/UIUX-perbaikan.md)
 (hasil sapuan [UIUX-1](../5-pengerjaan/uat/UIUX-1.md) dan
 [UIUX-2](../5-pengerjaan/uat/UIUX-2.md)). Status: **usulan**; RU-1 diputuskan (semua dikerjakan Dafrin, 05/12),
-RU-1 sampai RU-19 diputuskan (05–06/12). **Belum ada kode: semua dicatat dulu, eksekusi menunggu instruksi Dafrin** (06/12).
+RU-1 sampai RU-19 diputuskan (05–06/12); RU-20 dan RU-21 menunggu. **Belum ada kode: semua dicatat dulu, eksekusi menunggu instruksi Dafrin** (06/12).
 
 ## 0. Dasar yang sudah ada di kode (dipakai ulang, tidak dibuat baru)
 
@@ -615,6 +615,51 @@ Pembayaran tetap oleh Keuangan; SDM melihat.
 - **UAT (rencana):** buka rincian Ade → hari 1–5 Des dengan alasan tidak sah
   (mis. "laporan harian kosong"), riwayat pembayaran; filter proyek di daftar.
 
+#### U-25 Berkas dan Tanda tangan (grup Dokumen) - S - Dafrin
+
+Rekomendasi tata letak atas permintaan Dafrin 06/12, dari sapuan UIUX-1/UIUX-3
+(S16, S17, T18). Berlaku untuk semua peran (menu Dokumen terbuka untuk semua).
+
+- **Sekarang:** Berkas berupa kartu besar empat per baris dengan ikon kosong
+  yang sama, 107 dokumen jadi 6 halaman; jenis kode mentah
+  (`employment_agreement`), tanggal ISO, judul "Dokumen" (menu "Berkas"),
+  breadcrumb "Documents", pencarian dengan tombol "Cari". Tanda tangan terpecah
+  tiga menu: Tanda tangan dokumen (log dengan filter metode), Minta tanda tangan
+  (form langsung di halaman + daftar kiriman), Tanda tangan saya (gambar,
+  menunggu, riwayat); pilihan metode di tingkat halaman; tenggat bawaan hari
+  ini padahal paling cepat besok; judul berikon kecil, berbeda dari halaman lain.
+- **Seharusnya:**
+  1. **Berkas (RU-20):** tabel dengan kolom Nomor, Judul, **Jenis** (label
+     Indonesia: Perjanjian Kerja, Slip Gaji, Retur Pembelian, …), **Pihak
+     terkait** (pelanggan/pemasok/karyawan), **Tanggal** ("30 Nov 2026"),
+     **Status** (Draf/Terbit/Dibatalkan), **Tanda tangan** (mis. 1/2), aksi ikon
+     (Lihat, Unduh, Bagikan, Minta tanda tangan); filter Jenis, Status, rentang
+     tanggal; pencarian langsung (tanpa tombol Cari); tab cepat Semua ·
+     Penjualan · Pembelian · SDM · Proyek; klik baris membuka **panel pratinjau**
+     (halaman pertama PDF, info, riwayat tanda tangan).
+  2. **Tanda tangan (RU-21):** satu menu dengan tab **Menunggu saya** (bawaan,
+     lencana jumlah; tombol Tanda tangani membuka dialog yang memuat pilihan
+     metode Elektronik/Basah/Stempel per permintaan) · **Saya minta** (daftar
+     kiriman dengan status per penandatangan; tombol "Minta tanda tangan"
+     kanan atas membuka **dialog lebar**: dokumen dan penandatangan dengan
+     kotak pilihan bisa diketik, catatan, tenggat bawaan +3 hari kerja) ·
+     **Semua tanda tangan** (log lengkap untuk yang berhak).
+  3. **Gambar tanda tangan saya** pindah ke halaman Akun saya (`/accounts`),
+     diberi umpan balik unggah (S17).
+  4. Judul halaman = menu; breadcrumb "Dokumen › Berkas" / "Dokumen › Tanda
+     tangan" (U-1); header seragam.
+- **Berkas (rencana):** `apps/web-admin/src/routes/_authed/documents/files/index.tsx`,
+  `documents/signatures/*` (digabung ke satu rute bertab), `components/documents/*`,
+  `routes/_authed/accounts.tsx` (kartu gambar tanda tangan),
+  `components/sidebar/nav-config.ts` (satu menu Tanda tangan, rute lama dihapus
+  tanpa alias), `build-crumbs.ts`, `routeTree.gen.ts`, locale `documents`,
+  `signatures`, `nav`; backend `app/document` bila perlu label jenis/pihak
+  terkait, jumlah tanda tangan per dokumen, dan filter tanggal/jenis.
+- **UAT (rencana):** Berkas: tabel dengan jenis berlabel, filter Perjanjian
+  Kerja, pratinjau di panel; Tanda tangan: tab Menunggu saya dengan jumlah,
+  Minta tanda tangan dari aksi baris Berkas dengan dokumen terpilih, tanda
+  tangani dengan metode di dialog, unggah gambar di Akun saya.
+
 #### U-13 Sapuan pelengkap (F) - K - Dafrin
 
 - Tombol yang belum tercakup, form portal karyawan dan portal pelanggan, dan
@@ -661,3 +706,5 @@ Fase 3 ±3 hari setelah istilah disetujui, Fase 4 mengikuti langkah 10.
 | RU-17 | Rincian laporan kerja satu karyawan dibuka di mana? | **Diputuskan Dafrin 06/12: halaman sendiri `/hr/work-reports/$employeeId`** (lebih lega; Kembali menjaga filter) |
 | RU-18 | Potongan lain (dan tunjangan) bila lebih dari satu? | Sekarang satu angka "Potongan lain" (dan satu "Tunjangan"); rincian hanya bisa ditulis di Catatan. **Diputuskan Dafrin 06/12 (sesuai usulan): baris rincian**: setiap potongan/tunjangan satu baris berisi jenis (Kasbon, Denda, Pinjaman, Seragam/alat, Lainnya; tunjangan: Transport, Makan, Jabatan, Lainnya) + keterangan + nilai; totalnya otomatis; semua baris tercetak di slip gaji. Perlu tabel rincian baru di modul `human_resource` (Gate 1–2, `docs.dbml` dulu). Cicilan kasbon dari Keuangan bisa ditarik otomatis menyusul |
 | RU-19 | Rekap upah freelance cukup tampilan, atau dibuat lebih rinci? | **Diputuskan Dafrin 06/12 (sesuai usulan): lebih rinci**: halaman rincian per freelance (`/hr/freelance-pay/$employeeId`) berisi daftar hari (tanggal, proyek, check-in diterima/ditolak, laporan harian ada/tidak, sah/tidak beserta alasan, dibayar/belum), pekerjaan borongan, dan riwayat pembayaran (tanggal, nilai, kas/bank, pembayar); daftar utama diberi ringkasan dan filter proyek |
+| RU-20 | Berkas tampil sebagai kartu atau tabel? | Usulan: **tabel** (Nomor, Judul, Jenis berlabel Indonesia, Pihak terkait, Tanggal, Status, Tanda tangan x/y, Aksi) dengan filter jenis/status/tanggal dan tab kategori; pratinjau di panel samping saat baris diklik |
+| RU-21 | Tiga menu Tanda tangan digabung? | Usulan: **satu menu "Tanda tangan" dengan tab** Menunggu saya (bawaan, dengan jumlah) · Saya minta · Semua tanda tangan (log, untuk yang berhak); gambar tanda tangan pindah ke halaman Akun saya; "Minta tanda tangan" juga dari aksi baris di Berkas. Menu berkurang dua (sejalan pemangkasan langkah 10) |

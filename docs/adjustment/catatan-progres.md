@@ -4527,3 +4527,13 @@ Branch `chore/erp-0263-remove-user-guide` dari `main`.
 - RU-18: potongan dan tunjangan gaji sebagai baris rincian (jenis, keterangan, nilai) yang tercetak di slip; butuh tabel rincian baru di modul `human_resource` (Gate 1–2 saat dikerjakan).
 - RU-19: rekap upah freelance dengan halaman rincian per freelance (hari, alasan sah/tidak, borongan, riwayat pembayaran).
 - Semua keputusan RU-1 sampai RU-19 sudah diambil; tugas U-1 sampai U-24 tercatat dan menunggu instruksi eksekusi Dafrin. Halaman SDM selesai dicek; berikutnya grup Dokumen (Berkas, Tanda tangan).
+
+## 2026-12-06 - Rekomendasi Berkas dan Tanda tangan (U-25)
+
+- Atas permintaan Dafrin, rekomendasi tata letak grup Dokumen: Berkas dari
+  kartu besar menjadi tabel dengan jenis berlabel, pihak terkait, tanggal,
+  status, jumlah tanda tangan, filter, tab kategori, dan panel pratinjau
+  (RU-20); tiga menu Tanda tangan digabung jadi satu menu bertab (Menunggu
+  saya, Saya minta, Semua tanda tangan), gambar tanda tangan pindah ke Akun
+  saya, minta tanda tangan juga dari aksi baris Berkas (RU-21). Dicatat
+  sebagai U-25, menunggu keputusan RU-20 dan RU-21.
