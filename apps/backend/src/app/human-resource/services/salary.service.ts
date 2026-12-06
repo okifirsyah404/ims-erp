@@ -119,10 +119,13 @@ export class SalaryService {
 			const employee = people.get(row.employeeId);
 			return employee ? [{ row, employee }] : [];
 		});
+		// U-21 (RU-16): the employee's own overtime rate comes from the salary period in force.
+		const { start, end } = periodRange(period);
+		const rates = await this.periods.amountsFor(start, end);
 		const pays = await this.attendance.forPeriod(
 			scope,
 			period,
-			targets.map(({ row, employee }) => ({ employee, baseSalary: row.baseSalary })),
+			targets.map(({ row, employee }) => ({ employee, baseSalary: row.baseSalary, overtimeHourlyRate: rates.get(employee.id)?.overtimeHourlyRate ?? null })),
 		);
 		const month = await this.month(period);
 		await this.transactions.run(async (tx) => {
@@ -259,7 +262,7 @@ export class SalaryService {
 			.filter((employee) => !existing.has(employee.id))
 			.map((employee) => {
 				const before = agreed.get(employee.id) ?? last.get(employee.id);
-				return { employee, baseSalary: before?.baseSalary ?? 0, allowances: before?.allowances ?? 0 };
+				return { employee, baseSalary: before?.baseSalary ?? 0, allowances: before?.allowances ?? 0, overtimeHourlyRate: agreed.get(employee.id)?.overtimeHourlyRate ?? null };
 			});
 		// B-39: attendance deductions and overtime pay of the month.
 		const pays = this.attendance ? await this.attendance.forPeriod(scope, period, fresh) : new Map<string, TAttendancePay>();

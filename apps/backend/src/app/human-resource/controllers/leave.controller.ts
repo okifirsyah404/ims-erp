@@ -10,6 +10,7 @@ import {
 	leaveBodySchema,
 	leaveListQuerySchema,
 	overtimeBodySchema,
+	overtimeEstimateQuerySchema,
 	overtimeListQuerySchema,
 	recordIdParamSchema,
 } from '../contracts/hr-records.contract';
@@ -47,6 +48,17 @@ const leaveAttachmentLinkSchema = z
 		mimeType: z.string().nullable(),
 	})
 	.meta({ id: 'LeaveAttachmentLink' });
+
+/** U-21: `data` of `GET /human-resources/overtime/estimate`. */
+const overtimeEstimateSchema = z
+	.object({
+		paidHours: z.number().describe('Hours paid: the duration rounded down to the half hour'),
+		pay: z.number().int().describe('Estimated overtime pay, IDR minor units'),
+		rule: z.enum(['employee', 'company', 'formula', 'off']).describe('Which rule priced it'),
+		baseSalary: z.number().int().describe('Base salary of the period in force (the formula input), IDR minor units'),
+		employeeRate: z.number().int().nullable().describe('The employee\'s own hourly rate, when set'),
+	})
+	.meta({ id: 'OvertimeEstimate' });
 
 export class LeaveController {
 	static plugin() {
@@ -256,6 +268,26 @@ export class LeaveController {
 							404: NOT_VISIBLE,
 							422: 'The request is already rejected or cancelled (`hr.requestState.cancel`), or an approved leave is cancelled without a reason (`hr.leave.cancelReasonRequired`)',
 						},
+					}),
+				},
+			)
+			// U-21: before any `/overtime/:id` route.
+			.get(
+				'/overtime/estimate',
+				async ({ query, erp }) => {
+					const parsed = overtimeEstimateQuerySchema.parse(query);
+					return ok(await service.estimateOvertime((await context(erp)).scope, parsed.employeeId, parsed.workDate, parsed.hours));
+				},
+				{
+					erp: { permission: ['overtime:create'] },
+					detail: routeDoc({
+						summary: 'Estimate the pay of an overtime',
+						description:
+							'U-21: what the payroll would pay for this overtime: the hours rounded down to the half hour (RU-15) at the employee\'s own rate on the salary period in force that day, else the company rate, else the PP 35/2021 formula (base salary / 173, first hour x 1.5, then x 2). `rule` says which applied; `off` when overtime pay is switched off in the payroll settings (pay 0).',
+						permission: ['overtime:create'],
+						query: overtimeEstimateQuerySchema,
+						response: overtimeEstimateSchema,
+						errors: { 404: NOT_VISIBLE },
 					}),
 				},
 			)

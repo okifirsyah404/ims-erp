@@ -9,8 +9,11 @@ import { type ITransactionRunner, TRANSACTION_RUNNER_TOKEN } from '@providers/da
 import { inject, injectable } from 'tsyringe';
 import { EXPORTED_NOTIFICATION_SERVICE_TOKEN } from '@app/notification/constants/di';
 import type { ExportedNotificationService } from '@app/notification/services/exported-notification.service';
-import { ATTENDANCE_REPOSITORY_TOKEN, HR_PEOPLE_SERVICE_TOKEN, LEAVE_REPOSITORY_TOKEN } from '../constants/di';
-import type { THrScope, TLeaveBody, TLeaveListQuery, TOvertimeBody, TOvertimeListQuery } from '../contracts/hr-records.contract';
+import { ATTENDANCE_REPOSITORY_TOKEN, HR_PEOPLE_SERVICE_TOKEN, LEAVE_REPOSITORY_TOKEN, PAYROLL_DEDUCTION_SERVICE_TOKEN, SALARY_PERIOD_SERVICE_TOKEN } from '../constants/di';
+import type { PayrollDeductionService } from './payroll-deduction.service';
+import type { SalaryPeriodService } from './salary-period.service';
+import type { TOvertimeRule } from '../utils/payroll-deduction';
+import type { THrScope, TLeaveBody, TLeaveListQuery, TOvertimeInput, TOvertimeListQuery } from '../contracts/hr-records.contract';
 import type { IAttendanceRepository, ILeaveRepository } from '../contracts/hr-records.repository.interface';
 import { HrNotFoundError, LeaveInvalidError, RequestStateError, SelfDecisionError, FreelanceNotEligibleError } from '../errors/hr.errors';
 import { leaveDates, periodRange } from '../utils/hr';
@@ -68,6 +71,11 @@ export class LeaveService {
 		/** U-20 (RU-14): leave attachments live in the document module. */
 		@inject(DOCUMENT_SERVICE_TOKEN)
 		private readonly documents?: Pick<DocumentService, 'createDraft' | 'listBySource' | 'uploadFile' | 'downloadFile'>,
+		/** U-21: the overtime estimate prices with the payroll's own rule and salary period. */
+		@inject(PAYROLL_DEDUCTION_SERVICE_TOKEN)
+		private readonly payroll?: Pick<PayrollDeductionService, 'estimateOvertime'>,
+		@inject(SALARY_PERIOD_SERVICE_TOKEN)
+		private readonly salaryPeriods?: Pick<SalaryPeriodService, 'amountsFor'>,
 	) {}
 
 	/** K1: the recorder may decide their own request only as the owner. */
@@ -377,12 +385,14 @@ export class LeaveService {
 		return this.repository.approvedHours(start, end);
 	}
 
-	async createOvertime(scope: THrScope, actorUserId: string, body: TOvertimeBody): Promise<TOvertimeView> {
+	async createOvertime(scope: THrScope, actorUserId: string, body: TOvertimeInput): Promise<TOvertimeView> {
 		const employee = await this.employees.requireActive(scope, body.employeeId);
 		// B-45 (KL-3): freelance days are paid as freelance days, not overtime.
 		if (employee.employmentType === 'freelance') throw new FreelanceNotEligibleError('overtime');
 		const created = await this.repository.createOvertime({
 			...body,
+			startTime: body.startTime ?? null,
+			endTime: body.endTime ?? null,
 			hours: body.hours.toFixed(2),
 			status: 'submitted',
 			recordedBy: actorUserId,
@@ -390,12 +400,32 @@ export class LeaveService {
 		return this.overtimeView(scope, created);
 	}
 
+	/**
+	 * U-21: the estimated pay of an overtime before it is recorded, with the
+	 * rule the payroll applies: hours rounded down to the half hour (RU-15) at
+	 * the employee's own rate, the company rate or the PP 35/2021 formula
+	 * (RU-16), from the salary period in force on the day.
+	 */
+	async estimateOvertime(
+		scope: THrScope,
+		employeeId: string,
+		workDate: string,
+		hours: number,
+	): Promise<{ paidHours: number; pay: number; rule: TOvertimeRule; baseSalary: number; employeeRate: number | null }> {
+		await this.employees.require(scope, employeeId);
+		const salary = (await this.salaryPeriods?.amountsFor(workDate, workDate))?.get(employeeId);
+		const baseSalary = salary?.baseSalary ?? 0;
+		const employeeRate = salary?.overtimeHourlyRate ?? null;
+		if (!this.payroll) throw new Error('The payroll deduction service is not wired');
+		return { ...(await this.payroll.estimateOvertime(hours, baseSalary, employeeRate)), baseSalary, employeeRate };
+	}
+
 	/** Edits an overtime record that is still `submitted`. */
-	async updateOvertime(scope: THrScope, id: string, body: TOvertimeBody): Promise<TOvertimeView> {
+	async updateOvertime(scope: THrScope, id: string, body: TOvertimeInput): Promise<TOvertimeView> {
 		const current = await this.requireOvertime(scope, id);
 		if (current.status !== 'submitted') throw new RequestStateError('edit');
 		if (body.employeeId !== current.employeeId) await this.employees.requireActive(scope, body.employeeId);
-		const updated = await this.repository.transitionOvertime(id, ['submitted'], { ...body, hours: body.hours.toFixed(2) });
+		const updated = await this.repository.transitionOvertime(id, ['submitted'], { ...body, startTime: body.startTime ?? null, endTime: body.endTime ?? null, hours: body.hours.toFixed(2) });
 		if (!updated) throw new RequestStateError('edit');
 		return this.overtimeView(scope, updated);
 	}

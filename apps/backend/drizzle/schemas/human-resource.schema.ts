@@ -340,6 +340,9 @@ export const overtimeRequests = humanResourceSchema.table(
 			.notNull()
 			.references(() => employees.id, { onDelete: 'restrict' }),
 		workDate: date('work_date').notNull(),
+		/** U-21 (RU-15): start and end `HH:MM` (Asia/Jakarta); null on hours-only requests. */
+		startTime: varchar('start_time', { length: 5 }),
+		endTime: varchar('end_time', { length: 5 }),
 		hours: numeric('hours', { precision: 5, scale: 2 }).notNull(),
 		reason: text('reason'),
 		status: text('status').$type<RequestStatus>().notNull().default('submitted'),
@@ -360,6 +363,7 @@ export const overtimeRequests = humanResourceSchema.table(
 			sql`status IN ('submitted', 'approved', 'rejected', 'cancelled')`,
 		),
 		check('overtime_requests_hours_check', sql`hours > 0 AND hours <= 24`),
+		check('overtime_requests_times_check', sql`(start_time IS NULL) = (end_time IS NULL)`),
 	],
 );
 
@@ -496,6 +500,8 @@ export const employeeSalaries = humanResourceSchema.table(
 		fixedAllowances: bigint('fixed_allowances', { mode: 'number' })
 			.notNull()
 			.default(0),
+		/** U-21 (RU-16): the employee's own overtime rate per hour (IDR minor); null = company rate or formula. */
+		overtimeHourlyRate: bigint('overtime_hourly_rate', { mode: 'number' }),
 		currencyCode: varchar('currency_code', { length: 3 })
 			.notNull()
 			.default('IDR'),
@@ -513,6 +519,7 @@ export const employeeSalaries = humanResourceSchema.table(
 		index('employee_salaries_employee_id_idx').on(table.employeeId),
 		check('employee_salaries_base_check', sql`base_salary >= 0`),
 		check('employee_salaries_allowances_check', sql`fixed_allowances >= 0`),
+		check('employee_salaries_overtime_rate_check', sql`overtime_hourly_rate IS NULL OR overtime_hourly_rate >= 0`),
 		check(
 			'employee_salaries_range_check',
 			sql`effective_to IS NULL OR effective_to >= effective_from`,

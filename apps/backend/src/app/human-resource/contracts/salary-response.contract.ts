@@ -113,6 +113,7 @@ export const salaryPeriodViewSchema = z
 		employeeId: docId(),
 		baseSalary: docMoney(),
 		fixedAllowances: docMoney(),
+		overtimeHourlyRate: docMoney().nullable().describe('U-21 (RU-16): the employee\'s own overtime rate per hour; null = the company rate or the formula'),
 		currencyCode: z.string().describe('Always `IDR`'),
 		effectiveFrom: docDate('First day the amounts apply'),
 		effectiveTo: docDate('Last day they apply; null while it is the active period').nullable(),

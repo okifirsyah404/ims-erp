@@ -1,0 +1,174 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "5bceec2c-eb7c-4067-b9f9-032be963814d",
+  "prevIds": [
+    "393f80f7-6075-456b-94f4-73d64486aee2"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "human_resource",
+        "employee_salaries",
+        "overtime_hourly_rate"
+      ],
+      "writes": [
+        "s|col|human_resource.employee_salaries.overtime_hourly_rate",
+        "n|col|human_resource.employee_salaries.overtime_hourly_rate",
+        "e|col|human_resource.employee_salaries.overtime_hourly_rate"
+      ],
+      "reads": [
+        "n|tbl|human_resource.employee_salaries",
+        "n|sch|human_resource"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "human_resource",
+        "overtime_requests",
+        "start_time"
+      ],
+      "writes": [
+        "s|col|human_resource.overtime_requests.start_time",
+        "n|col|human_resource.overtime_requests.start_time",
+        "e|col|human_resource.overtime_requests.start_time"
+      ],
+      "reads": [
+        "n|tbl|human_resource.overtime_requests",
+        "n|sch|human_resource"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "human_resource",
+        "overtime_requests",
+        "end_time"
+      ],
+      "writes": [
+        "s|col|human_resource.overtime_requests.end_time",
+        "n|col|human_resource.overtime_requests.end_time",
+        "e|col|human_resource.overtime_requests.end_time"
+      ],
+      "reads": [
+        "n|tbl|human_resource.overtime_requests",
+        "n|sch|human_resource"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "human_resource",
+        "employee_salaries"
+      ],
+      "writes": [
+        "s|ck|human_resource.employee_salaries.employee_salaries_overtime_rate_check",
+        "n|ck|human_resource.employee_salaries.employee_salaries_overtime_rate_check",
+        "e|ck|human_resource.employee_salaries.employee_salaries_overtime_rate_check",
+        "n|con|human_resource.employee_salaries.employee_salaries_overtime_rate_check"
+      ],
+      "reads": [
+        "n|tbl|human_resource.employee_salaries",
+        "n|sch|human_resource",
+        "n|col|human_resource.employee_salaries.overtime_hourly_rate"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "human_resource",
+        "overtime_requests"
+      ],
+      "writes": [
+        "s|ck|human_resource.overtime_requests.overtime_requests_times_check",
+        "n|ck|human_resource.overtime_requests.overtime_requests_times_check",
+        "e|ck|human_resource.overtime_requests.overtime_requests_times_check",
+        "n|con|human_resource.overtime_requests.overtime_requests_times_check"
+      ],
+      "reads": [
+        "n|tbl|human_resource.overtime_requests",
+        "n|sch|human_resource",
+        "n|col|human_resource.overtime_requests.start_time",
+        "n|col|human_resource.overtime_requests.end_time"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "employee_salaries",
+        "name": "overtime_hourly_rate",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "overtime_requests",
+        "name": "start_time",
+        "type": "varchar(5)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "overtime_requests",
+        "name": "end_time",
+        "type": "varchar(5)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "employee_salaries",
+        "name": "employee_salaries_overtime_rate_check",
+        "value": "overtime_hourly_rate IS NULL OR overtime_hourly_rate >= 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "overtime_requests",
+        "name": "overtime_requests_times_check",
+        "value": "(start_time IS NULL) = (end_time IS NULL)",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

@@ -203,7 +203,7 @@ const settings = {
 	'payroll.overtimeEnabled': 'Pay approved overtime',
 	'payroll.overtimeHint': 'Overtime pay is computed from the approved hours of the month.',
 	'payroll.overtimeRate': 'Overtime pay per hour',
-	'payroll.overtimeRateHint': 'Empty: statutory rate, 1/173 of the base salary, 1.5x for the first hour of a day and 2x after.',
+	'payroll.overtimeRateHint': 'The company rate. An employee rate on the Salary card (employee detail) comes first. Empty: the PP 35/2021 formula, 1/173 of the base salary, 1.5x for the first hour and 2x after. Hours are rounded down to the half hour.',
 	'payroll.deductionHint': 'New salary drafts use these settings. For existing drafts, use "Calculate from attendance" on the Payroll page; HR can still correct each deduction before approval.',
 	'travel.title': 'Travel costs',
 	'travel.description': 'Meal allowances and cost limits applied when employees submit travel claims and advance settlements from the employee portal.',

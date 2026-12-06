@@ -14,7 +14,7 @@ import {
 } from '../contracts/payroll-settings.contract';
 import type { IScheduleRepository } from '../contracts/schedule.repository.interface';
 import { periodRange } from '../utils/hr';
-import { attendancePay, DEDUCTION_DEFAULTS, type TAttendancePay, type TDeductionSettings } from '../utils/payroll-deduction';
+import { attendancePay, DEDUCTION_DEFAULTS, overtimePayOf, type TAttendancePay, type TDeductionSettings, type TOvertimeRule } from '../utils/payroll-deduction';
 
 const dayOf = (value: Date | null) => (value ? businessDateOf(value) : null);
 
@@ -81,7 +81,19 @@ export class PayrollDeductionService {
 	}
 
 	/** The attendance-based pay of each employee for the month (with their base salary). */
-	async forPeriod(scope: THrScope, period: string, people: { employee: TEmployeeSelect; baseSalary: number }[]): Promise<Map<string, TAttendancePay>> {
+	/**
+	 * U-21: the estimated pay of one overtime, with the same rule the payroll
+	 * applies (the employee's own rate, the company rate or the formula).
+	 */
+	async estimateOvertime(hours: number, baseSalary: number, employeeRate: number | null): Promise<{ paidHours: number; pay: number; rule: TOvertimeRule }> {
+		return overtimePayOf(hours, baseSalary, employeeRate, await this.rules());
+	}
+
+	async forPeriod(
+		scope: THrScope,
+		period: string,
+		people: { employee: TEmployeeSelect; baseSalary: number; overtimeHourlyRate?: number | null }[],
+	): Promise<Map<string, TAttendancePay>> {
 		const result = new Map<string, TAttendancePay>();
 		if (people.length === 0) return result;
 		const { start, end } = periodRange(period);
@@ -108,7 +120,7 @@ export class PayrollDeductionService {
 		const attendanceBy = group(attendance);
 		const overtimeBy = group(overtime);
 		const fieldBy = group(siteDays);
-		for (const { employee, baseSalary } of people) {
+		for (const { employee, baseSalary, overtimeHourlyRate } of people) {
 			result.set(
 				employee.id,
 				attendancePay({
@@ -126,6 +138,7 @@ export class PayrollDeductionService {
 					unpaidLeaveIds,
 					fieldDates: new Set((fieldBy.get(employee.id) ?? []).map((row) => row.businessDate)),
 					overtime: (overtimeBy.get(employee.id) ?? []).map((row) => ({ date: row.workDate, hours: row.hours })),
+					overtimeHourlyRate: overtimeHourlyRate ?? null,
 					settings,
 				}),
 			);

@@ -89,6 +89,9 @@ export type TOvertime = {
 	employeeId: string;
 	employee: TPersonRef | null;
 	workDate: string;
+	/** U-21: start and end `HH:MM`; null on hours-only requests. */
+	startTime?: string | null;
+	endTime?: string | null;
 	hours: string;
 	reason: string | null;
 	status: TRequestStatus;
@@ -287,14 +290,19 @@ export const overtimeQueryOptions = (params: {
 	page?: number;
 	status?: TRequestStatus;
 	period?: string;
+	employeeId?: string;
 	sort?: 'workDate' | 'hours' | 'status' | 'createdAt';
 	order?: 'asc' | 'desc';
 }) =>
 	paginated<TOvertime>(['hr', 'overtime', params], `/human-resources/overtime${query(params)}`);
-export const createOvertime = (input: { employeeId: string; workDate: string; hours: number; reason: string | null }) =>
-	send<TOvertime>('/human-resources/overtime', 'POST', input);
-export const updateOvertime = (id: string, input: { employeeId: string; workDate: string; hours: number; reason: string | null }) =>
-	send<TOvertime>(`/human-resources/overtime/${id}`, 'PUT', input);
+/** U-21 (RU-15): an overtime is recorded by its start and end; the server computes the hours. */
+type TOvertimeInput = { employeeId: string; workDate: string; startTime: string; endTime: string; reason: string | null };
+export const createOvertime = (input: TOvertimeInput) => send<TOvertime>('/human-resources/overtime', 'POST', input);
+export const updateOvertime = (id: string, input: TOvertimeInput) => send<TOvertime>(`/human-resources/overtime/${id}`, 'PUT', input);
+/** U-21: the estimated pay with the payroll's rule (`rule` names which applied; `off` = not computed). */
+export type TOvertimeEstimate = { paidHours: number; pay: number; rule: 'employee' | 'company' | 'formula' | 'off'; baseSalary: number; employeeRate: number | null };
+export const overtimeEstimateQueryOptions = (params: { employeeId: string; workDate: string; hours: number }) =>
+	single<TOvertimeEstimate>(['hr', 'overtime', 'estimate', params], `/human-resources/overtime/estimate${query(params)}`);
 export const decideOvertime = (id: string, action: 'approve' | 'reject' | 'cancel', note: string | null) =>
 	send<TOvertime>(`/human-resources/overtime/${id}/${action}`, 'POST', { note });
 
@@ -341,6 +349,8 @@ export type TSalaryPeriodRow = {
 	employeeId: string;
 	baseSalary: number;
 	fixedAllowances: number;
+	/** U-21 (RU-16): the employee's own overtime rate per hour; null = company rate or formula. */
+	overtimeHourlyRate?: number | null;
 	currencyCode: string;
 	effectiveFrom: string;
 	effectiveTo: string | null;
@@ -348,9 +358,9 @@ export type TSalaryPeriodRow = {
 };
 export const salaryPeriodsQueryOptions = (employeeId: string) =>
 	single<TSalaryPeriodRow[]>(['hr', 'salary-periods', employeeId], `/human-resources/employees/${employeeId}/salaries`);
-export const createSalaryPeriod = (employeeId: string, input: { effectiveFrom: string; baseSalary: number; fixedAllowances: number }) =>
+export const createSalaryPeriod = (employeeId: string, input: { effectiveFrom: string; baseSalary: number; fixedAllowances: number; overtimeHourlyRate: number | null }) =>
 	send<TSalaryPeriodRow>(`/human-resources/employees/${employeeId}/salaries`, 'POST', input);
-export const updateSalaryPeriod = (id: string, input: { baseSalary: number; fixedAllowances: number }) =>
+export const updateSalaryPeriod = (id: string, input: { baseSalary: number; fixedAllowances: number; overtimeHourlyRate: number | null }) =>
 	send<TSalaryPeriodRow>(`/human-resources/salaries/${id}`, 'PUT', input);
 export const removeSalaryPeriod = (id: string) => send<{ removed: true }>(`/human-resources/salaries/${id}`, 'DELETE');
 

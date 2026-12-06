@@ -101,7 +101,7 @@ describe('salary periods', () => {
 	test('payroll amounts: the period in force at the end of the month', async () => {
 		await service().create(scope, 'hr', E1, period('2026-01-01', 5_000_000_00));
 		await service().create(scope, 'hr', E1, period('2026-11-15', 5_500_000_00));
-		expect((await service().amountsFor('2026-11-01', '2026-11-30')).get(E1)).toEqual({ baseSalary: 5_500_000_00, allowances: 50_000_00 });
-		expect((await service().amountsFor('2026-10-01', '2026-10-31')).get(E1)).toEqual({ baseSalary: 5_000_000_00, allowances: 50_000_00 });
+		expect((await service().amountsFor('2026-11-01', '2026-11-30')).get(E1)).toEqual({ baseSalary: 5_500_000_00, allowances: 50_000_00, overtimeHourlyRate: null });
+		expect((await service().amountsFor('2026-10-01', '2026-10-31')).get(E1)).toEqual({ baseSalary: 5_000_000_00, allowances: 50_000_00, overtimeHourlyRate: null });
 	});
 });

@@ -5684,7 +5684,9 @@ Table human_resource.overtime_requests {
   id uuid [pk, default: `uuidv7()`]
   employee_id uuid [not null]
   work_date date [not null]
-  hours numeric(5,2) [not null]
+  start_time varchar(5) [note: "U-21 (RU-15): start of the overtime, HH:MM Asia/Jakarta; NULL on requests recorded as hours only."]
+  end_time varchar(5) [note: "U-21 (RU-15): end of the overtime, HH:MM; earlier than start_time means it ran past midnight."]
+  hours numeric(5,2) [not null, note: "Duration in hours (from start/end when set). Pay counts it rounded down to the half hour (RU-15)."]
   reason text
   status text [not null, default: 'submitted']
   recorded_by text [note: "Logical reference to auth.users.id."]
@@ -5703,6 +5705,7 @@ Table human_resource.overtime_requests {
   Checks {
     `status IN ('submitted', 'approved', 'rejected', 'cancelled')`
     `hours > 0 AND hours <= 24`
+    `(start_time IS NULL) = (end_time IS NULL)`
   }
 }
 
@@ -5815,6 +5818,7 @@ Table human_resource.employee_salaries {
   employee_id uuid [not null]
   base_salary bigint [not null, default: 0, note: "IDR minor units."]
   fixed_allowances bigint [not null, default: 0]
+  overtime_hourly_rate bigint [note: "U-21 (RU-16): the employee's own overtime pay per hour, IDR minor units; NULL = the company rate (settings) or, without one, the PP 35/2021 formula."]
   currency_code varchar(3) [not null, default: 'IDR']
   effective_from date [not null]
   effective_to date
@@ -5831,6 +5835,7 @@ Table human_resource.employee_salaries {
   Checks {
     `base_salary >= 0`
     `fixed_allowances >= 0`
+    `overtime_hourly_rate IS NULL OR overtime_hourly_rate >= 0`
     `effective_to IS NULL OR effective_to >= effective_from`
   }
 }

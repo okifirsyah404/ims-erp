@@ -50,7 +50,7 @@ let overtime: TOvertimeRequestSelect[];
 let attendance: TAttendanceSelect[];
 let salaries: TEmployeeSalaryRecordSelect[];
 /** Salary periods in force per employee (ERP-0119), as `SalaryPeriodService.amountsFor` returns them. */
-let agreed: Map<string, { baseSalary: number; allowances: number }>;
+let agreed: Map<string, { baseSalary: number; allowances: number; overtimeHourlyRate?: number | null }>;
 /** Payslip PDF jobs queued on approval (ERP-0122). */
 let payslipJobs: string[];
 
@@ -256,7 +256,7 @@ function salaryService(attendancePays?: Map<string, TAttendancePay>) {
 		people(),
 		leaveService(),
 		{ run: (work) => work({} as never) },
-		{ amountsFor: async () => agreed },
+		{ amountsFor: async () => new Map([...agreed].map(([id, row]) => [id, { overtimeHourlyRate: null, ...row }])) },
 		{ enqueue: async (recordId) => void payslipJobs.push(recordId) },
 		undefined,
 		undefined,

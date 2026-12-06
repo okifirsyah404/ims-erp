@@ -70,11 +70,45 @@ export const leaveBodySchema = z.object({
 	reason: optionalText(1000),
 });
 
-export const overtimeBodySchema = z.object({
-	employeeId: z.uuid(),
-	workDate: z.iso.date(),
-	hours: z.number().positive().max(24).multipleOf(0.25),
-	reason: optionalText(1000),
+const clock = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'HH:MM');
+
+/** Minutes from `start` to `end` (`HH:MM`); an end before the start ran past midnight. */
+export function overtimeMinutes(start: string, end: string): number {
+	const minutes = (value: string) => Number(value.slice(0, 2)) * 60 + Number(value.slice(3, 5));
+	const span = minutes(end) - minutes(start);
+	return span > 0 ? span : span + 24 * 60;
+}
+
+/**
+ * An overtime request (U-21, RU-15): the start and end times, from which the
+ * hours are computed (two decimals), or, for older clients, the hours alone.
+ */
+export const overtimeBodySchema = z
+	.object({
+		employeeId: z.uuid(),
+		workDate: z.iso.date(),
+		startTime: clock.nullish().describe('Start, `HH:MM` (Asia/Jakarta); with `endTime` the hours are computed'),
+		endTime: clock.nullish().describe('End, `HH:MM`; earlier than the start means it ran past midnight'),
+		hours: z.number().positive().max(24).optional().describe('Hours, when no start and end are given'),
+		reason: optionalText(1000),
+	})
+	.refine((body) => (body.startTime ? Boolean(body.endTime) : !body.endTime), { message: 'Give both the start and the end time', path: ['endTime'] })
+	.refine((body) => Boolean(body.startTime) || body.hours !== undefined, { message: 'Give the start and end time, or the hours', path: ['startTime'] })
+	.refine((body) => !body.startTime || !body.endTime || body.startTime !== body.endTime, { message: 'The end time equals the start time', path: ['endTime'] })
+	.transform((body) => ({
+		employeeId: body.employeeId,
+		workDate: body.workDate,
+		startTime: body.startTime ?? null,
+		endTime: body.endTime ?? null,
+		hours: body.startTime && body.endTime ? Math.round((overtimeMinutes(body.startTime, body.endTime) / 60) * 100) / 100 : body.hours!,
+		reason: body.reason,
+	}));
+
+/** U-21: the estimated pay of an overtime before it is recorded. */
+export const overtimeEstimateQuerySchema = z.object({
+	employeeId: z.uuid().describe('Employee the overtime is for'),
+	workDate: z.iso.date().describe('Day of the overtime; picks the salary period in force'),
+	hours: z.coerce.number().positive().max(24).describe('Duration in hours'),
 });
 
 export const decisionSchema = z.object({ note: optionalText(1000) });
@@ -157,9 +191,12 @@ export type TAttendanceRecordBody = z.output<typeof attendanceRecordSchema>;
 export type TAttendanceListQuery = z.output<typeof attendanceListQuerySchema>;
 export type TLeaveBody = z.output<typeof leaveBodySchema>;
 export type TOvertimeBody = z.output<typeof overtimeBodySchema>;
+/** What the overtime service takes: the employee portal still sends hours only (no times). */
+export type TOvertimeInput = Omit<TOvertimeBody, 'startTime' | 'endTime'> & { startTime?: string | null; endTime?: string | null };
 export type TLeaveListQuery = z.output<typeof leaveListQuerySchema>;
 export type TOvertimeListQuery = z.output<typeof overtimeListQuerySchema>;
 export type TTaskBody = z.output<typeof taskBodySchema>;
+export type TOvertimeEstimateQuery = z.output<typeof overtimeEstimateQuerySchema>;
 export type TTaskListQuery = z.output<typeof taskListQuerySchema>;
 export type TSalaryBody = z.output<typeof salaryBodySchema>;
 

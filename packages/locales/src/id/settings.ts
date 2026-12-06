@@ -207,7 +207,7 @@ const settings: Record<keyof typeof en, string> = {
 	'payroll.overtimeEnabled': 'Bayar lembur yang disetujui',
 	'payroll.overtimeHint': 'Upah lembur dihitung dari jam lembur yang disetujui bulan itu.',
 	'payroll.overtimeRate': 'Upah lembur per jam',
-	'payroll.overtimeRateHint': 'Kosong: tarif sesuai aturan, 1/173 gaji pokok, 1,5x untuk jam pertama dan 2x jam berikutnya per hari.',
+	'payroll.overtimeRateHint': 'Tarif perusahaan. Tarif karyawan di kartu Gaji (detail karyawan) lebih diutamakan. Kosong: rumus PP 35/2021, 1/173 gaji pokok, 1,5x untuk jam pertama dan 2x jam berikutnya. Jam dibulatkan ke bawah per 30 menit.',
 	'payroll.deductionHint': 'Draf gaji baru memakai pengaturan ini. Untuk draf yang sudah ada, pakai "Hitung dari absensi" di halaman Gaji; SDM tetap bisa mengoreksi tiap potongan sebelum disetujui.',
 	'travel.title': 'Biaya perjalanan',
 	'travel.description': 'Uang makan dan batas biaya yang berlaku saat karyawan mengajukan klaim perjalanan dan pertanggungjawaban kasbon dari portal karyawan.',
