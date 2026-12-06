@@ -21,10 +21,16 @@ import {
 	USER_PERSONAL_FIELDS_PORT_TOKEN,
 	USER_REPOSITORY_TOKEN,
 	USER_SERVICE_TOKEN,
+	API_KEY_GATEWAY_TOKEN,
+	API_KEY_REPOSITORY_TOKEN,
+	API_KEY_SERVICE_TOKEN,
 } from './constants/di';
 import { UserPersonalFieldsAdapter } from './adapters/user-personal-fields';
 import { BetterAuthUserAccountGateway } from './adapters/better-auth-user-account';
 import { ExportedUserService } from './services/exported-user.service';
+import { BetterAuthApiKeyGateway } from './adapters/better-auth-api-keys';
+import { ApiKeyRepository } from './repositories/api-key.repository';
+import { ApiKeyService } from './services/api-key.service';
 
 export * from './constants/di';
 
@@ -79,4 +85,8 @@ export function registerUser(container: DependencyContainer): void {
 	// users and credentials stay here behind the exported facade.
 	container.register(USER_ACCOUNT_GATEWAY_TOKEN, { useClass: BetterAuthUserAccountGateway });
 	container.register(EXPORTED_USER_SERVICE_TOKEN, { useClass: ExportedUserService });
+	// ADR-0034 (BE-5-3): API keys at `/integrations/api-keys`.
+	container.register(API_KEY_REPOSITORY_TOKEN, { useClass: ApiKeyRepository });
+	container.register(API_KEY_GATEWAY_TOKEN, { useValue: new BetterAuthApiKeyGateway() });
+	container.register(API_KEY_SERVICE_TOKEN, { useClass: ApiKeyService });
 }

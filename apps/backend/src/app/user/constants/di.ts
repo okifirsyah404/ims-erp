@@ -1,3 +1,5 @@
+import type { IApiKeyGateway, IApiKeyRepository } from '../contracts/api-key.contract';
+import type { ApiKeyService } from '../services/api-key.service';
 import { InjectionToken } from 'tsyringe';
 import type { IInvitationClaimPort } from '../contracts/invitation-claim.port';
 import type { IInvestorClaimPort } from '../contracts/investor-claim.port';
@@ -81,3 +83,8 @@ export const INVITATION_SERVICE_TOKEN: InjectionToken<InvitationService> =
 export const USER_ADMIN_SERVICE_TOKEN: InjectionToken<UserAdminService> = Symbol(
 	'USER_ADMIN_SERVICE',
 );
+
+/** API keys at `/integrations/api-keys` (ADR-0034, BE-5-3). */
+export const API_KEY_REPOSITORY_TOKEN: InjectionToken<IApiKeyRepository> = Symbol('API_KEY_REPOSITORY');
+export const API_KEY_GATEWAY_TOKEN: InjectionToken<IApiKeyGateway> = Symbol('API_KEY_GATEWAY');
+export const API_KEY_SERVICE_TOKEN: InjectionToken<ApiKeyService> = Symbol('API_KEY_SERVICE');

@@ -7,10 +7,12 @@ export const user: TOpenApiModule = {
 	load: async () => {
 		const { UserController } = await import('../../../src/app/user/controllers/user.controller');
 		const { UserAdminController } = await import('../../../src/app/user/controllers/user-admin.controller');
+		const { ApiKeyController } = await import('../../../src/app/user/controllers/api-key.controller');
 		const { InvitationController, InvitationClaimController, UsernameCheckController } = await import('../../../src/app/user/controllers/invitation.controller');
 		return [
 			UserController.plugin(),
 			UserAdminController.plugin(),
+			ApiKeyController.plugin(),
 			InvitationController.plugin(),
 			InvitationClaimController.plugin(),
 			UsernameCheckController.plugin(),
@@ -24,5 +26,6 @@ export const user: TOpenApiModule = {
 		'post /admin/users/{userId}/restore',
 		'post /admin/invitations/{invitationId}/resend',
 		'post /admin/invitations/{invitationId}/cancel',
+		'post /integrations/api-keys/{id}/revoke',
 	],
 };

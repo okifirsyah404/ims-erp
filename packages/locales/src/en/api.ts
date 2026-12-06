@@ -486,6 +486,12 @@ const api = {
 	'guard.apiKeyRateLimited': 'Too many requests with this API key; try again in a minute',
 	'guard.sessionRequired': 'This action needs a signed-in session, not an API key',
 	'guard.apiKeyScope': 'The API key scope does not cover this action',
+	'apiKey.notFound': 'API key not found',
+	'apiKey.scopeNotAllowed': 'The scope may only hold permissions you currently have',
+	'apiKey.expiryInPast': 'The expiry must be in the future',
+	'apiKey.limitReached': 'You already have 10 active personal keys; revoke one first',
+	'apiKey.alreadyRevoked': 'The key is already revoked',
+	'apiKey.useLicensingRoute': 'Licence keys are revoked from their application',
 
 	// Borrowing (S4)
 	'assets.borrowingNotFound': 'Borrowing not found',

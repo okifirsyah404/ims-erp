@@ -480,6 +480,12 @@ const api: Record<keyof typeof en, string> = {
 	'guard.apiKeyRateLimited': 'Terlalu banyak permintaan dengan kunci API ini; coba lagi dalam satu menit',
 	'guard.sessionRequired': 'Tindakan ini perlu login, bukan kunci API',
 	'guard.apiKeyScope': 'Cakupan kunci API tidak mencakup tindakan ini',
+	'apiKey.notFound': 'Kunci API tidak ditemukan',
+	'apiKey.scopeNotAllowed': 'Cakupan hanya boleh berisi izin yang Anda miliki sekarang',
+	'apiKey.expiryInPast': 'Masa berlaku harus di masa depan',
+	'apiKey.limitReached': 'Anda sudah punya 10 kunci pribadi aktif; cabut salah satu dulu',
+	'apiKey.alreadyRevoked': 'Kunci sudah dicabut',
+	'apiKey.useLicensingRoute': 'Kunci lisensi dicabut dari aplikasinya',
 
 	// Borrowing (S4)
 	'assets.borrowingNotFound': 'Peminjaman tidak ditemukan',

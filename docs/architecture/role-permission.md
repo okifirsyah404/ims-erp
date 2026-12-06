@@ -520,7 +520,7 @@ App roles live on `user.role` and grant **no** organization permission; they onl
 
 ## Endpoints
 
-942 routes across 23 modules, read from `apps/backend/src/app/*/controllers` and the shared code-numbering controller. 0 route(s) could not be resolved statically.
+946 routes across 23 modules, read from `apps/backend/src/app/*/controllers` and the shared code-numbering controller. 0 route(s) could not be resolved statically.
 
 Columns: **Guard** is the check the route opts into; **Requirement** is every `resource:action` it needs (ALL must pass);
 **Who** lists the organization roles whose grants satisfy it (`owner` holds every ERP statement except `warehouse:*`, which is app-admin-only).
@@ -1524,6 +1524,10 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | POST | `/admin/users/:userId/deactivate` | org member + permission | `member:update` | `owner` |
 | POST | `/admin/users/:userId/restore` | org member + permission | `member:update` | `owner` |
 | PATCH | `/admin/users/:userId/roles` | org member + permission | `member:update` | `owner` |
+| GET | `/integrations/api-keys` | org member | - | every organization member |
+| POST | `/integrations/api-keys` | org member | - | every organization member |
+| POST | `/integrations/api-keys/:id/revoke` | org member | - | every organization member |
+| GET | `/integrations/api-keys/scope-options` | org member | - | every organization member |
 | GET | `/invitations/claim/:token` | no guard macro | - | - |
 | POST | `/invitations/claim/:token` | no guard macro | - | - |
 | GET | `/username-availability/` | no guard macro | - | - |
