@@ -12,6 +12,28 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-06 - ERP-0275: shared Stepper and web-admin StepTracker (Phase 0 G1)
+
+First phase of the warehouse + inventory programme
+(`docs/plan/rencana-gudang-inventaris.md`). UI foundation only; no schema,
+backend, permission or seeder change.
+
+- `packages/ui/src/components/stepper.tsx`: `Stepper`, `StepperItem`,
+  `StepperTrigger`, `StepperIndicator`, `StepperTitle`, `StepperDescription`,
+  `StepperSeparator`; ordered list for screen readers, `data-state`
+  `active | completed | inactive`, `aria-current='step'`, number or lucide
+  icon indicator, ring on the active step, filled connector after a completed
+  step, horizontal above `sm` and vertical below it.
+- `apps/web-admin/src/components/form/step-tracker.tsx`: one translated
+  `StepTracker` wrapper (`steps`, `current`, optional `onStepChange`) for the
+  warehouse, product and customer create dialogs.
+- Skipped: no stepper primitive package; plain semantics with Base UI theme
+  tokens, per owner decision 2026-12-05.
+- Commands: `bunx tsc --noEmit` in `packages/ui` clean;
+  `bunx tsc -p tsconfig.app.json --noEmit` in `apps/web-admin` clean;
+  `bun run lint` in both workspaces 0 errors (pre-existing warnings only).
+- UAT browser deferred until the first dialog uses it (WA-7-1).
+
 ## 2026-12-06 - Adjustment spec: product/component models and units, unit detail pages (docs only)
 
 Planning only; no code, migration, seeder or test changed, so no `backlog.md`
