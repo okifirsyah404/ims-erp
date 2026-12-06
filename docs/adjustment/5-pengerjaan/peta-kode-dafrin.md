@@ -2464,10 +2464,10 @@ RogexSan.
   `gen-logical-references.ts` + `validate-dbml.ts` OK.
 - **UAT:** [`uat/INT.md`](uat/INT.md).
 
-**Progres:** 🔄 Dikerjakan 07/12 (ERP-0301, branch `feat/erp-0301-integrations-api-webhook-mcp`).
+**Progres:** 🔄 Dikerjakan 07/12 (ERP-0301, branch `feat/erp-0301-integrations-api-webhook-mcp`). Tahap 1 selesai di commit lokal (07/12): typecheck backend/web-admin/web-employee bersih, test penuh lewat pre-commit hook, migrasi `20261206210047_int_drop_whatsapp_assistant` di database sementara + seed dua kali, `validate-dbml` OK (227 tabel). UAT browser setelah tahap 5.
 
-- [ ] Gate 1/2 dijalankan (jawaban grill ada di ADR-0034 Q1–Q37)
-- [ ] Tahap 1 Hapus WhatsApp/n8n
+- [x] Gate 1/2 dijalankan (jawaban grill ada di ADR-0034 Q1–Q37; Gate 1: `docs.dbml` modul automation dan notification, `module-ownership.md`, `integrity-and-consistency.md`, `data-dictionary.md` dibaca dan diperbarui)
+- [x] Tahap 1 Hapus WhatsApp/n8n
 - [ ] Tahap 2 Kunci API pribadi
 - [ ] Tahap 3 Event + webhook
 - [ ] Tahap 4 Notifikasi ERP + halaman Webhooks

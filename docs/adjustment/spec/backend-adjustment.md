@@ -41,7 +41,7 @@ owns go in `BE-1 General`.
 | **BE-4** | **[Customer](#be-4-customer)** | | | |
 | BE-4-1 | [CRM customers](#be-4-1-crm-customers) | [DB-4-1](database-adjustment.md#db-4-1-customer-company-image) | [web-admin CRM Customers](web-admin-adjustment.md#wa-2-2-crm-customers), [portal invite](web-customer-portal-adjustment.md#wcp-1-invitation-landing) | not started |
 | **BE-5** | **[Automation](#be-5-automation)** | | | |
-| BE-5-1 | [Remove the WhatsApp and n8n integrations](#be-5-1-remove-the-whatsapp-and-n8n-integrations) | [DB-5-1](database-adjustment.md#db-5-1-remove-the-whatsapp-assistant-tables) | [web-admin Side Nav](web-admin-adjustment.md#side-nav), [WA-5-2](web-admin-adjustment.md#wa-5-2-product-detail) | not started |
+| BE-5-1 | [Remove the WhatsApp and n8n integrations](#be-5-1-remove-the-whatsapp-and-n8n-integrations) | [DB-5-1](database-adjustment.md#db-5-1-remove-the-whatsapp-assistant-tables) | [web-admin Side Nav](web-admin-adjustment.md#side-nav), [WA-5-2](web-admin-adjustment.md#wa-5-2-product-detail) | implemented (ERP-0301, 2026-12-07, UAT pending) |
 | BE-5-2 | [Event feed and webhooks](#be-5-2-event-feed-and-webhooks) | [DB-5-2](database-adjustment.md#db-5-2-business-events-and-webhooks), BE-5-3 | [web-admin WA-4-4](web-admin-adjustment.md#wa-4-4-webhooks) | not started |
 | BE-5-3 | [Personal API keys](#be-5-3-personal-api-keys) | [DB-5-3](database-adjustment.md#db-5-3-personal-api-keys-audit-and-mcp-settings) | [web-admin WA-4-1](web-admin-adjustment.md#wa-4-1-api-keys) | not started |
 | BE-5-4 | [Exposed endpoints and MCP server](#be-5-4-exposed-endpoints-and-mcp-server) | [DB-5-3](database-adjustment.md#db-5-3-personal-api-keys-audit-and-mcp-settings), BE-5-3 | [web-admin WA-4-2](web-admin-adjustment.md#wa-4-2-api-docs), [WA-4-3](web-admin-adjustment.md#wa-4-3-mcp) | not started |
@@ -855,10 +855,10 @@ What is possible blocker:
 
 | Item | Current state | Status |
 | --- | --- | --- |
-| WhatsApp assistant, FAQ and queue removed | live in `automation` | not started |
-| `/webhooks/whatsapp` removed | mounted | not started |
-| n8n adapter and config removed | outbox publishes to n8n | not started |
-| Permissions, OpenAPI tags, tests cleaned | present | not started |
+| WhatsApp assistant, FAQ and queue removed | deleted (also `LeadService.captureFromChat`, `ProductListingService.matchProducts`) | implemented (ERP-0301, 2026-12-07, UAT pending) |
+| `/webhooks/whatsapp` removed | only xendit and singapay remain | implemented (ERP-0301, 2026-12-07, UAT pending) |
+| n8n adapter and config removed | adapter, delivery queue/worker, manual send and `N8N_*`/`WAHA_*`/`AI_*` gone; events are recorded only until BE-5-2 | implemented (ERP-0301, 2026-12-07, UAT pending) |
+| Permissions, OpenAPI tags, tests cleaned | `whatsapp:*` removed from catalog and grants; `role-permission.md` regenerated | implemented (ERP-0301, 2026-12-07, UAT pending) |
 
 ### BE-5-2 Event feed and webhooks
 

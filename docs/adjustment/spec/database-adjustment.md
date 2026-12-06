@@ -37,7 +37,7 @@ several schemas go in `DB-1 General`, unless one schema clearly owns them.
 | **DB-4** | **[Customer](#db-4-customer)** | | | |
 | DB-4-1 | [Customer company image](#db-4-1-customer-company-image) | `image_object_key` on `customer.companies` | [BE-4-1](backend-adjustment.md#be-4-1-crm-customers) | not started |
 | **DB-5** | **[Automation](#db-5-automation)** | | | |
-| DB-5-1 | [Remove the WhatsApp assistant tables](#db-5-1-remove-the-whatsapp-assistant-tables) | drop conversation, message and FAQ tables; drop the `whatsapp` notification channel | [BE-5-1](backend-adjustment.md#be-5-1-remove-the-whatsapp-and-n8n-integrations) | not started |
+| DB-5-1 | [Remove the WhatsApp assistant tables](#db-5-1-remove-the-whatsapp-assistant-tables) | drop conversation, message and FAQ tables; drop the `whatsapp` notification channel | [BE-5-1](backend-adjustment.md#be-5-1-remove-the-whatsapp-and-n8n-integrations) | implemented (ERP-0301, 2026-12-07, UAT pending) |
 | DB-5-2 | [Business events and webhooks](#db-5-2-business-events-and-webhooks) | `automation.events` (renamed outbox), `automation.webhooks`, `automation.webhook_deliveries`, 90-day retention | [BE-5-2](backend-adjustment.md#be-5-2-event-feed-and-webhooks) | not started |
 | DB-5-3 | [Personal API keys, audit and MCP settings](#db-5-3-personal-api-keys-audit-and-mcp-settings) | `personal` key config in `auth.apikeys`, `audit_logs.api_key_id`, `automation.mcp_tools`, `automation.settings` | [BE-5-3](backend-adjustment.md#be-5-3-personal-api-keys), [BE-5-4](backend-adjustment.md#be-5-4-exposed-endpoints-and-mcp-server), [BE-6-1](backend-adjustment.md#be-6-1-erp-notifications-without-n8n) | not started |
 | **DB-6** | **[Task](#db-6-task)** | | | |
@@ -664,8 +664,8 @@ What is possible blocker:
 
 | Item | Current state | Status |
 | --- | --- | --- |
-| Drop conversation, message and FAQ tables | tables exist, seeded | not started |
-| Remove `whatsapp` notification channel | in vocabulary and checks | not started |
+| Drop conversation, message and FAQ tables | dropped by migration `20261206210047_int_drop_whatsapp_assistant` (throwaway DB, seed twice) | implemented (ERP-0301, 2026-12-07, UAT pending) |
+| Remove `whatsapp` notification channel | gone from the vocabulary and both checks; old rows moved to `in_app` | implemented (ERP-0301, 2026-12-07, UAT pending) |
 
 ### DB-5-2 Business events and webhooks
 

@@ -334,8 +334,8 @@ What is possible blocker:
 | Stock group with Item Stock label at `/inventory/stock/list` | stock pages are children of Items; `item.stock` is "Stock" at `/inventory/stock` | not started |
 | Receive Stock and Issue Stock pages and leaves removed (dialogs on Item Stock) | `/inventory/stock/receive` and `/inventory/stock/issue` pages with nav leaves | not started |
 | Warehouse edit page removed | `/warehouses/$warehouseId/edit` page | not started |
-| Integrations nav = API Docs, MCP, Webhooks, API Keys | WhatsApp AI, Webhooks, Website Catalog | not started |
-| WhatsApp AI and Website Catalog pages removed | present | not started |
+| Integrations nav = API Docs, MCP, Webhooks, API Keys | Webhooks only (WhatsApp AI and Website Catalog gone; API Docs, MCP, API Keys follow in ERP-0301) | in progress (ERP-0301) |
+| WhatsApp AI and Website Catalog pages removed | removed with their API clients, crumbs and locale keys | implemented (ERP-0301, 2026-12-07, UAT pending) |
 | Move admin-only settings to Administration | Organizations, Code numbers, Payroll settings still under Settings | not started |
 | Group Human Resource nav | 10 flat leaves; no Schedule & Attendance or Payroll groups | not started |
 
@@ -1730,6 +1730,7 @@ What is possible blocker:
 | Item | Current state | Status |
 | --- | --- | --- |
 | Sections in order: Detail, Gallery, Components, Materials, Units (Serial), Website Listing | one detail with tabs and panels | not started |
+| Website Listing section (from the deleted Website Catalog page) | card at the bottom of the product detail: create, edit, publish/hide, remove | implemented (ERP-0301, 2026-12-07, UAT pending) |
 | Product Gallery with upload, cover and delete | photos in the form only | not started |
 | Components and Materials tables with add, edit quantity, remove, pagination, search, filters | composition edited as one list in the form | not started |
 | Units (Serial) table (serial number, status, customer, procurement date, supplier warranty, installation period, actions) | serial list with register/replace provisional serial | not started |

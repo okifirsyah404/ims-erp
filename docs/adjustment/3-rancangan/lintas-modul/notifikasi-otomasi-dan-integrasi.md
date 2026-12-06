@@ -1,5 +1,7 @@
 # Notifikasi, otomasi, dan integrasi
 
+> **Digantikan 2026-12-07 oleh [ADR-0034](../../../docs/architecture/decisions/ADR-0034-open-api-mcp-and-webhooks.md) (tugas INT, ERP-0301):** integrasi WhatsApp (WAHA, asisten AI, FAQ) dan penerima n8n sudah dihapus dari kode; penggantinya kunci API pribadi, webhook umum, notifikasi ERP, dan MCP. Isi di bawah adalah riwayat.
+
 Kembali ke [README](README.md). Dicatat 2026-11-26, dicek ke kode di `main`.
 Bagian ini menyatukan semua jalur "keluar-masuk" sistem: pemberitahuan di
 aplikasi, email, event ke n8n, WhatsApp/AI, webhook penyedia, dan job

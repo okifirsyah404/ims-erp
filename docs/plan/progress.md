@@ -23,7 +23,46 @@ payment AES-256-GCM helper with a new `WEBHOOK_SECRET_KEY`; the Website
 Catalog page goes in this task; one PR after UAT, one local commit per step.
 B-46 (n8n and WhatsApp for real) is dropped, superseded by this task.
 Task entry `peta-kode-dafrin.md` INT, UAT `uat/INT.md` (12 steps).
-Docs only so far; no code, schema or test change yet.
+
+**Stage 1 done (local commits, not pushed):** remove WhatsApp and n8n (BE-5-1,
+DB-5-1, Side Nav, WA-5-2 Website Listing).
+
+- `/webhooks/whatsapp` removed (webhook module: xendit, singapay only).
+- WhatsApp assistant, FAQ, WAHA/OpenAI-compatible adapters, inbound queue and
+  worker, contracts, errors, tokens and `api` locale keys deleted; also
+  `LeadService.captureFromChat` and `ProductListingService.matchProducts`
+  (assistant-only).
+- web-admin: `/integrations/whatsapp-ai*` pages, `whatsapp-api.ts`, nav,
+  crumbs, locale keys deleted. `b51-menu.test.ts` sizes: sales 20 → 17,
+  customer service 13 → 11, marketing 12 → 9 (WhatsApp AI and Website Catalog).
+- `whatsapp:*` permissions removed from the catalog and the sales, customer
+  service and marketing grants; `bun docs/architecture/gen-role-permission.ts`
+  → 943 routes.
+- n8n adapter, outbox delivery queue/worker, manual send route and web action,
+  `whatsapp.handoff` topic, `N8N_*`/`WAHA_*`/`AI_*` config and env names
+  removed. Events are recorded and listed only until BE-5-2.
+- DB-5-1: `docs.dbml` first, then Drizzle: `automation.faq_entries`,
+  `whatsapp_conversations`, `whatsapp_messages` dropped; `whatsapp` removed from
+  the notification channel vocabulary (rows moved to `in_app` before the new
+  checks). Migration `20261206210047_int_drop_whatsapp_assistant` (generated,
+  hand-edited for the data move, inspected). `gen-logical-references.ts` →
+  246 refs; `validate-dbml.ts` → OK, 227 tables, 0 drift.
+  `module-ownership.md`, `integrity-and-consistency.md`, `data-dictionary.md`
+  updated.
+- Throwaway check: database `ims_erp_int_throwaway` on the dev Postgres
+  container plus a throwaway Redis on :16380 (the dev Redis is never flushed):
+  `drizzle:migrate` → all migrations applied; `drizzle:seed` twice → second
+  run inserted 0 rows.
+- Website Catalog page replaced by a Website Listing card on the product
+  detail (`components/inventory/product-website-listing.tsx`);
+  `/product-listings` unchanged.
+- Checks per commit (pre-commit hook: `bun run lint`, `bun run test`,
+  `bun run build`, `graphify update .`) all green; `bunx tsc --noEmit`
+  (backend) and `bunx tsc -p tsconfig.app.json --noEmit` (web-admin,
+  web-employee) clean.
+- Docs: spec status rows (DB-5-1, BE-5-1, Side Nav, WA-5-2), AGENTS.md table
+  count and webhook module text, M04/N8 design and UAT docs marked superseded
+  by ADR-0034. Next: stage 2 (personal API keys).
 
 ## 2026-12-07 - Remaining UI/UX plan in one branch (ERP-0281..ERP-0300)
 

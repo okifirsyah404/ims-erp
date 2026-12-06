@@ -1,5 +1,7 @@
 # UAT M04 - Integrasi: n8n, WhatsApp, Katalog Website (sebagian T14, T15)
 
+> **Digantikan 2026-12-07 oleh [ADR-0034](../../../../docs/architecture/decisions/ADR-0034-open-api-mcp-and-webhooks.md) (tugas INT, ERP-0301):** integrasi WhatsApp (WAHA, asisten AI, FAQ) dan penerima n8n sudah dihapus dari kode; penggantinya kunci API pribadi, webhook umum, notifikasi ERP, dan MCP. Isi di bawah adalah riwayat.
+
 Kembali ke [README](README.md). Penguji: ________ Tanggal: ________
 
 **Alur yang diuji:** event ERP ke n8n → FAQ dan chat WhatsApp AI → katalog website (admin ERP sampai tampil di website).
