@@ -12,6 +12,52 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-06 - Adjustment spec: product/component models and units, unit detail pages (docs only)
+
+Planning only; no code, migration, seeder or test changed, so no `backlog.md`
+status moved. `docs/database/docs.dbml` is not edited yet (the DB items are
+`not started`).
+
+- Owner decision 2026-12-06, recorded in ADR-0036 (decision 9) and the
+  glossary: catalog tables become **models** (`product.products` ->
+  `product.product_models`, planned `inventory.components` ->
+  `inventory.component_models`) and the planned serial tables become
+  **units** (`product.product_units`, `inventory.component_units`); foreign
+  keys `product_model_id`, `component_model_id`, `product_unit_id`,
+  `component_unit_id`. Renamed through `web-admin-`, `backend-` and
+  `database-adjustment.md`, `web-landing-adjustment.md`; anchors
+  `be-9-1-models-and-units-per-kind`, `db-8-1-model-and-unit-tables-per-kind`,
+  `be-10-1-install-and-remove-component-units`.
+- New pages: WA-5-4 Product unit detail (`/products/$productId/units/$unitId`:
+  info card, installed components with install/remove/history, materials
+  from the composition, service history) and WA-8-14 Component unit detail
+  (info with installed-in, installation history, service history). Add unit
+  stays a dialog; one shared unit edit dialog opens from the units table and
+  from the unit detail page. The unit dialog and the `?serial=` deep links
+  are replaced by links to the unit detail pages (WA-5-2, WA-7-2, WA-8-2,
+  WA-8-7, WA-8-11, WA-9-2).
+- BE-9-1 adds `GET`/`PATCH /products/:id/units/:unitId` and
+  `/inventory/components/:id/units/:unitId`; BE-10-1 paginates installed
+  components and exposes a component unit's install history; new BE-11-1
+  (ticket module: `productUnitId` / `componentUnitId` on tickets, list
+  filter) and DB-10-1 (`ticket.tickets.item_serial_id` replaced by
+  `product_unit_id` / `component_unit_id`).
+- Owner decision 2026-12-06: units have no `warehouse_id`; they carry a
+  nullable `storage_warehouse_id` (same name as on `inventory.materials`),
+  required while `in_stock`, kept or empty while `damaged`, empty when the
+  unit is outside a warehouse (sold, issued, installed, lost, returned to
+  the supplier, warranty claim); `bin_id` empty with it. Written into
+  DB-8-1 (columns and checks), DB-8-2, BE-8-2, BE-9-1, BE-9-2, BE-10-1,
+  WA-5-1, WA-5-2, WA-5-4, WA-7-2, WA-8-14, ADR-0036 and the glossary; API
+  field and filter `storageWarehouseId`.
+- Owner decision 2026-12-06: no `/inventory/stock/receive` or
+  `/inventory/stock/issue` pages; receive and issue are dialogs
+  (`stock-movement-dialog.tsx`, `mode` receive | issue) on the Item Stock
+  page, which moves from `/inventory/stock` to `/inventory/stock/list`
+  (Side Nav, WA-8-7, WA-8-8, WA-8-9). Backend URLs unchanged.
+- Check: an anchor checker over `docs/adjustment/spec/*.md`, `GLOSSARY.md`
+  and ADR-0036 reported 0 broken links.
+
 ## 2026-12-05 - Adjustment spec: inventory catalog/serial plan, module grouping (docs only)
 
 Planning only; no code, migration, seeder or test changed, so no `backlog.md`
@@ -26,6 +72,19 @@ status moved.
   warehouse, install/remove component serials, project installation period;
   shared `Stepper`, import icon and item-picker rules; glossary Inventory
   terms.
+- Product detail planned as sections (detail, gallery, components,
+  materials, units) with paginated composition endpoints; Side Nav Products
+  becomes a group with Product list (`/products` moved to `/products/list`)
+  and Product categories (`/product-categories` moved to
+  `/products/categories`), web routes only. Final Inventory nav: Warehouses,
+  Products, Components, Materials (each list + categories, lists under
+  `/list`), Stock, Assets, Procurement; component and material categories
+  get their own tables and routes (DB-8-3, BE-9-3, WA-8-12, WA-8-13).
+- A warehouse holds units, not catalog items: BE-8-2 becomes unit lists
+  across catalog items (`/products/serials`, `/inventory/component-serials`),
+  material-only balances and a valuation that adds serial cost; the warehouse
+  detail (WA-7-2) and Stock (WA-8-7) show unit tables and material balances,
+  and the product and component catalog lists lose their warehouse filter.
 - `WA-`, `BE-` and `DB-` items regrouped by module/schema
   (`<P>-<n>-<m>`); old to new map in `docs/adjustment/spec/README.md`.
   History (this file, `backlog.md`, `features.md`, `catatan-progres.md`,
