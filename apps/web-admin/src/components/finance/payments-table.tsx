@@ -10,7 +10,7 @@ import { DataTable } from '@/components/data-table/data-table';
 import { DataTableCard } from '@/components/data-table/data-table-card';
 import type { DataTableFeatures } from '@/components/data-table/data-table-features';
 import { PaginationControls } from '@/components/pagination/pagination-controls';
-import { useConfirm } from '@/components/confirm-dialog';
+import { ReasonDialog } from '@/components/procurement/reason-dialog';
 import { toast } from '@/components/toast';
 import {
 	approvePayment,
@@ -27,10 +27,13 @@ import { usePermission } from '@/lib/use-permission';
 
 const formatMoney = (minor: number) => formatAmount(minor);
 
-/** Workflow actions for one payment row (F4/F5/F7). */
+/**
+ * Workflow actions for one payment row (F4/F5/F7). Voiding a draft or a paid
+ * (executed) payment asks for the reason in a dialog (F40, P7-6) instead of a
+ * browser prompt; a refused void stays on that dialog.
+ */
 function PaymentRowActions({ payment }: { payment: TPayment }) {
 	const { t } = useTranslation(['finance', 'common']);
-	const confirm = useConfirm();
 	const queryClient = useQueryClient();
 	const canSubmit = usePermission('payment.submit');
 	const canApprove = usePermission('payment.approve');
@@ -57,24 +60,15 @@ function PaymentRowActions({ payment }: { payment: TPayment }) {
 		onError: (mutationError: Error) => toast.error(mutationError.message),
 	});
 
+	const [voiding, setVoiding] = useState<'draft' | 'executed' | null>(null);
 	const voidAct = useMutation({
-		mutationFn: async (executed: boolean) => {
-			const reason = window.prompt(t('finance:payments.voidPrompt'));
-			if (!reason) return null;
-			return executed
-				? voidExecutedPayment(payment.id, reason)
-				: voidPayment(payment.id, reason);
-		},
-		onSuccess: async (result, executed) => {
-			if (result == null) return; // user cancelled the prompt
-			toast.success(
-				executed
-					? t('finance:payments.voidExecutedDone')
-					: t('finance:payments.voided'),
-			);
+		mutationFn: async ({ executed, reason }: { executed: boolean; reason: string }) =>
+			executed ? voidExecutedPayment(payment.id, reason) : voidPayment(payment.id, reason),
+		onSuccess: async (_result, { executed }) => {
+			toast.success(executed ? t('finance:payments.voidExecutedDone') : t('finance:payments.voided'));
+			setVoiding(null);
 			await invalidate();
 		},
-		onError: (mutationError: Error) => toast.error(mutationError.message),
 	});
 
 	const isExecuted = payment.status === 'executed';
@@ -111,33 +105,26 @@ function PaymentRowActions({ payment }: { payment: TPayment }) {
 				</Button>
 			) : null}
 			{!isExecuted && payment.status !== 'void' && canApprove ? (
-				<Button
-					size='sm'
-					variant='ghost'
-					disabled={voidAct.isPending}
-					onClick={() => void voidAct.mutateAsync(false)}
-				>
+				<Button size='sm' variant='ghost' disabled={voidAct.isPending} onClick={() => setVoiding('draft')}>
 					{t('finance:payments.void')}
 				</Button>
 			) : null}
 			{isExecuted && canApprove ? (
-				<Button
-					size='sm'
-					variant='ghost'
-					disabled={voidAct.isPending}
-					onClick={async () => {
-						if (
-							await confirm({
-								title: t('finance:payments.voidExecutedConfirm'),
-								destructive: true,
-							})
-						) {
-							void voidAct.mutateAsync(true);
-						}
-					}}
-				>
+				<Button size='sm' variant='ghost' disabled={voidAct.isPending} onClick={() => setVoiding('executed')}>
 					{t('finance:payments.voidExecuted')}
 				</Button>
+			) : null}
+			{voiding ? (
+				<ReasonDialog
+					id={`payment-void-reason-${payment.id}`}
+					title={voiding === 'executed' ? t('finance:payments.voidExecutedTitle') : t('finance:payments.cancelPayment')}
+					description={voiding === 'executed' ? t('finance:payments.voidExecutedDescription') : undefined}
+					label={t('finance:payments.voidPrompt')}
+					confirmLabel={t('finance:payments.cancelPayment')}
+					destructive
+					onClose={() => setVoiding(null)}
+					onConfirm={(reason) => voidAct.mutateAsync({ executed: voiding === 'executed', reason })}
+				/>
 			) : null}
 		</span>
 	);

@@ -3,15 +3,7 @@ import { Fragment, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@ims-erp/ui/components/button';
-import { Input } from '@ims-erp/ui/components/input';
 import { Badge } from '@ims-erp/ui/components/badge';
-import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from '@ims-erp/ui/components/select';
 import { Ban, ChevronDown, ChevronRight, Download, Info, Landmark, ReceiptText } from 'lucide-react';
 import {
 	Table,
@@ -41,10 +33,9 @@ import {
 	type TRecapPaymentStatus,
 } from '@/lib/tax-api';
 import { usePermission } from '@/lib/use-permission';
+import { MonthSelect, YearSelect } from './tax-period-select';
 
 /** The route API for `/finance/tax/recap` (validated search params). */
-
-const MONTHS = Array.from({ length: 12 }, (_, index) => index + 1);
 
 /** Default period = current month, computed once at module load. */
 const CURRENT_YEAR = new Date().getFullYear();
@@ -146,30 +137,22 @@ export function TaxRecap() {
 			</div>
 
 			<div className='flex flex-wrap items-center gap-2'>
-				<Input
-					type='number'
-					className='w-24'
-					value={year}
-					min={2000}
-					max={2100}
-					onChange={(event) => setYear(Number(event.target.value))}
-					aria-label={t('tax:recap.year')}
-				/>
-				<Select
+				<MonthSelect
+					id='tax-recap-month'
+					className='w-40'
+					ariaLabel={t('tax:recap.month')}
+					placeholder={t('tax:recap.month')}
 					value={String(month)}
-					onValueChange={(value: string | null) => setMonth(Number(value ?? 1))}
-				>
-					<SelectTrigger aria-label={t('tax:recap.month')}>
-						<SelectValue />
-					</SelectTrigger>
-					<SelectContent>
-						{MONTHS.map((value) => (
-							<SelectItem key={value} value={String(value)}>
-								{value}
-							</SelectItem>
-						))}
-					</SelectContent>
-				</Select>
+					onChange={(value) => value && setMonth(Number(value))}
+				/>
+				<YearSelect
+					id='tax-recap-year'
+					className='w-28'
+					ariaLabel={t('tax:recap.year')}
+					placeholder={t('tax:recap.year')}
+					value={String(year)}
+					onChange={(value) => value && setYear(Number(value))}
+				/>
 				{canExport ? (
 					<Button
 						variant='outline'

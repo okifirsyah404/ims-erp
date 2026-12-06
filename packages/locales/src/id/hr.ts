@@ -206,6 +206,7 @@ const hr_ = {
 	'field.reason': 'Alasan',
 	'field.note': 'Catatan',
 	'pick.employeeSearch': 'Cari karyawan (nama atau kode)',
+	'pick.employeeNotActive': 'Karyawan sudah tidak aktif (tetap tersimpan)',
 	'pick.employeeEmpty': 'Karyawan tidak ditemukan.',
 	'pick.projectEmpty': 'Proyek tidak ditemukan.',
 
@@ -289,6 +290,11 @@ const hr_ = {
 	'attendance.created': 'Absensi dicatat',
 	'attendance.updated': 'Absensi diperbarui',
 	'attendance.deleted': 'Absensi dihapus',
+	'attendance.search': 'Cari nama atau kode karyawan',
+	'attendance.groupAll': 'Semua karyawan',
+	'attendance.groupOffice': 'Kantor',
+	'attendance.groupField': 'Lapangan dan freelance',
+	'attendance.noMatch': 'Tidak ada karyawan yang cocok dengan pencarian atau filter.',
 
 	'status.present': 'Hadir',
 	'status.permit': 'Izin',

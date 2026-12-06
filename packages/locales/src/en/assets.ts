@@ -119,6 +119,17 @@ const assets = {
 	'service.date': 'Date',
 	'service.cost': 'Cost',
 	'service.status': 'Status',
+	'service.asset': 'Asset',
+	'service.vendor': 'Vendor',
+	'service.new': 'Log service',
+	'service.search': 'Search asset code or name',
+	'service.assetPlaceholder': 'Type an asset code or name',
+	'service.statusHint': 'Scheduled and In progress put the asset in maintenance status.',
+	'service.scheduledDate': 'Planned date',
+	'service.performedDate': 'Date done',
+	'service.nextServiceDate': 'Next service date',
+	'service.notes': 'Work done',
+	'service.saved': 'Service record saved.',
 
 	// Tool sets page.
 	'toolSets.title': 'Tool Sets',

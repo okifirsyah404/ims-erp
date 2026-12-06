@@ -8,14 +8,18 @@ import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } fr
 import { Input } from '@ims-erp/ui/components/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ims-erp/ui/components/select';
 import { RequiredLegend } from '@/components/form/field-label';
+import { FormErrorSummary, type TSummaryItem } from '@/components/form/form-error-summary';
 import { FormField } from '@/components/form/form-field';
+import { OptionCombobox } from '@/components/form/option-combobox';
 import { MoneyInput } from '@/components/money-input';
 import { ScrollDialogContent } from '@/components/scroll-dialog-content';
 import { toast } from '@/components/toast';
 import { cashBankAccountsQueryOptions, toMinor } from '@/lib/finance-api';
 import { formatBusinessDate, formatIdr, todayBusinessDate } from '@/lib/format';
+import { focusControl } from '@/lib/form-validation';
 import { payFreelanceWage, type TFreelancePayRow, type TFreelanceWagePaymentFields } from '@/lib/hr-records-api';
 import { projectsQueryOptions } from '@/lib/project-api';
+import { CashBankAccountCombobox } from './cash-bank-account-combobox';
 
 const METHODS = ['bank_transfer', 'cash', 'e_wallet'] as const;
 
@@ -28,7 +32,9 @@ const METHODS = ['bank_transfer', 'cash', 'e_wallet'] as const;
  * Daily: every valid day of the period not paid yet, at the employee's daily
  * rate (read-only, from the recap). Lump sum: one job of one project, with
  * the amount and what the job was. The rules are shown before the fields are
- * filled (RF-31); the server checks everything again.
+ * filled (RF-31); the server checks everything again. P7-6 form pattern
+ * (U-7f): the pay button is disabled only while paying, Save moves the cursor
+ * to the first problem, and a refusal stays on the dialog.
  */
 export function FreelanceWagePaymentDialog({
 	row,
@@ -54,18 +60,21 @@ export function FreelanceWagePaymentDialog({
 	const [value, setValue] = useState('');
 	const [job, setJob] = useState('');
 	const [touched, setTouched] = useState(false);
+	const [formMessage, setFormMessage] = useState<string | null>(null);
 
 	const unpaidDays = row.days.filter((day) => day.reported && !day.paid);
 	const amount = daily ? (row.unpaidAmount ?? 0) : toMinor(value);
-	const errors = {
-		account: accountId === '' ? t('finance:freelanceWage.error.account') : null,
-		date: date === '' ? t('finance:freelanceWage.error.date') : null,
-		project: !daily && projectId === '' ? t('finance:freelanceWage.error.project') : null,
-		amount: !daily && !(amount > 0) ? t('finance:freelanceWage.error.amount') : null,
-		job: !daily && job.trim() === '' ? t('finance:freelanceWage.error.job') : null,
+	// Keyed by control id, in screen order (the focus order on Save).
+	const errors: Record<string, string | null> = {
+		'fw-project': !daily && projectId === '' ? t('finance:freelanceWage.error.project') : null,
+		'fw-amount': !daily && !(amount > 0) ? t('finance:freelanceWage.error.amount') : null,
+		'fw-job': !daily && job.trim() === '' ? t('finance:freelanceWage.error.job') : null,
+		'fw-account': accountId === '' ? t('finance:freelanceWage.error.account') : null,
+		'fw-date': date === '' ? t('finance:freelanceWage.error.date') : null,
 	};
-	const valid = Object.values(errors).every((error) => error === null) && amount > 0;
-	const shown = (error: string | null) => (touched ? error : null);
+	const shown = (id: string) => (touched ? (errors[id] ?? null) : null);
+	const summary: TSummaryItem[] = touched ? Object.entries(errors).flatMap(([id, text]) => (text ? [{ id, text }] : [])) : [];
+	const projectOptions = (projects.data?.data ?? []).map((project) => ({ id: project.id, label: project.title, hint: project.code }));
 
 	const save = useMutation({
 		mutationFn: () => {
@@ -83,7 +92,7 @@ export function FreelanceWagePaymentDialog({
 			void queryClient.invalidateQueries({ queryKey: ['projects'] });
 			onClose();
 		},
-		onError: (error: Error) => toast.error(error.message),
+		onError: (error: Error) => setFormMessage(error.message),
 	});
 
 	return (
@@ -95,7 +104,12 @@ export function FreelanceWagePaymentDialog({
 					onSubmit={(event) => {
 						event.preventDefault();
 						setTouched(true);
-						if (valid) save.mutate();
+						setFormMessage(null);
+						const first = Object.entries(errors).find(([, text]) => text)?.[0];
+						if (first) return focusControl(first);
+						// Daily rate with no unpaid valid day: nothing to pay.
+						if (!(amount > 0)) return setFormMessage(t('finance:freelanceWage.error.amount'));
+						save.mutate();
 					}}
 				>
 					<DialogHeader>
@@ -103,6 +117,7 @@ export function FreelanceWagePaymentDialog({
 						<DialogDescription>{t('finance:freelanceWage.description')}</DialogDescription>
 					</DialogHeader>
 					<RequiredLegend />
+					<FormErrorSummary items={summary} formMessage={formMessage} />
 					{daily ? (
 						<div className='rounded-md border bg-muted/40 p-3 text-sm'>
 							<div className='flex justify-between gap-3'>
@@ -116,46 +131,37 @@ export function FreelanceWagePaymentDialog({
 						</div>
 					) : (
 						<>
-							<FormField id='fw-project' label={t('finance:freelanceWage.project')} required description={t('finance:freelanceWage.projectHint')} error={shown(errors.project)}>
-								<Select value={projectId} onValueChange={(next: string | null) => setProjectId(next ?? '')}>
-									<SelectTrigger id='fw-project' aria-invalid={!!shown(errors.project)}>
-										<SelectValue placeholder={t('finance:freelanceWage.projectPlaceholder')} />
-									</SelectTrigger>
-									<SelectContent>
-										{(projects.data?.data ?? []).map((project) => (
-											<SelectItem key={project.id} value={project.id}>
-												{project.code} — {project.title}
-											</SelectItem>
-										))}
-									</SelectContent>
-								</Select>
+							<FormField id='fw-project' label={t('finance:freelanceWage.project')} required description={t('finance:freelanceWage.projectHint')} error={shown('fw-project')}>
+								<OptionCombobox
+									id='fw-project'
+									options={projectOptions}
+									value={projectId}
+									onChange={setProjectId}
+									placeholder={t('finance:freelanceWage.projectPlaceholder')}
+									invalid={!!shown('fw-project')}
+									required
+								/>
 							</FormField>
-							<FormField id='fw-amount' label={t('finance:freelanceWage.amount')} required description={t('finance:freelanceWage.amountHint')} error={shown(errors.amount)}>
-								<MoneyInput id='fw-amount' value={value} onValueChange={setValue} aria-invalid={!!shown(errors.amount)} />
+							<FormField id='fw-amount' label={t('finance:freelanceWage.amount')} required description={t('finance:freelanceWage.amountHint')} error={shown('fw-amount')}>
+								<MoneyInput id='fw-amount' value={value} onValueChange={setValue} aria-invalid={!!shown('fw-amount')} />
 							</FormField>
-							<FormField id='fw-job' label={t('finance:freelanceWage.job')} required description={t('finance:freelanceWage.jobHint')} error={shown(errors.job)}>
-								<Input id='fw-job' maxLength={300} value={job} onChange={(event) => setJob(event.target.value)} aria-invalid={!!shown(errors.job)} />
+							<FormField id='fw-job' label={t('finance:freelanceWage.job')} required description={t('finance:freelanceWage.jobHint')} error={shown('fw-job')}>
+								<Input id='fw-job' maxLength={300} value={job} onChange={(event) => setJob(event.target.value)} aria-invalid={!!shown('fw-job')} />
 							</FormField>
 						</>
 					)}
-					<FormField id='fw-account' label={t('finance:cashBank.title')} required description={t('finance:freelanceWage.accountHint')} error={shown(errors.account)}>
-						<Select value={accountId} onValueChange={(next: string | null) => setAccountId(next ?? '')}>
-							<SelectTrigger id='fw-account' aria-invalid={!!shown(errors.account)}>
-								<SelectValue placeholder={t('finance:freelanceWage.accountPlaceholder')} />
-							</SelectTrigger>
-							<SelectContent>
-								{(accounts.data ?? [])
-									.filter((account) => account.isActive)
-									.map((account) => (
-										<SelectItem key={account.id} value={account.id}>
-											{account.code} — {account.name}
-										</SelectItem>
-									))}
-							</SelectContent>
-						</Select>
+					<FormField id='fw-account' label={t('finance:cashBank.title')} required description={t('finance:freelanceWage.accountHint')} error={shown('fw-account')}>
+						<CashBankAccountCombobox
+							id='fw-account'
+							accounts={accounts.data ?? []}
+							value={accountId}
+							onChange={setAccountId}
+							invalid={!!shown('fw-account')}
+							required
+						/>
 					</FormField>
 					<div className='grid gap-3 sm:grid-cols-2'>
-						<FormField id='fw-date' label={t('finance:common.date')} required description={t('finance:freelanceWage.dateHint')} error={shown(errors.date)}>
+						<FormField id='fw-date' label={t('finance:common.date')} required description={t('finance:freelanceWage.dateHint')} error={shown('fw-date')}>
 							<DatePicker id='fw-date' value={date} onChange={setDate} />
 						</FormField>
 						<FormField id='fw-method' label={t('finance:freelanceWage.method')} required>
@@ -181,7 +187,7 @@ export function FreelanceWagePaymentDialog({
 						<Button type='button' variant='outline' onClick={onClose}>
 							{t('common:action.cancel')}
 						</Button>
-						<Button type='submit' disabled={save.isPending || (touched && !valid)}>
+						<Button type='submit' disabled={save.isPending}>
 							{t('finance:freelanceWage.submit', { amount: formatIdr(amount > 0 ? amount : 0) })}
 						</Button>
 					</DialogFooter>

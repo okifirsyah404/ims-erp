@@ -5,14 +5,7 @@ import { formatDate } from '@/lib/format';
 
 import { Badge } from '@ims-erp/ui/components/badge';
 import { Button } from '@ims-erp/ui/components/button';
-import {
-	Card,
-	CardAction,
-	CardContent,
-	CardDescription,
-	CardHeader,
-	CardTitle,
-} from '@ims-erp/ui/components/card';
+import { Card, CardContent } from '@ims-erp/ui/components/card';
 import type { CellData, ColumnDef } from '@tanstack/react-table';
 import { useMemo, useState } from 'react';
 import { Plus } from 'lucide-react';
@@ -165,17 +158,19 @@ export function BorrowingList({
 	const pagination = active.data?.meta;
 	useClampPage(page, pagination?.totalPages, onPageChange);
 
+	// U-10 D1: the page title, description and primary action sit above the
+	// card like on the other list pages, not inside it.
 	const header = (
-		<CardHeader>
-			<CardTitle>{t('assets:borrowings.title')}</CardTitle>
-			<CardDescription>{t('assets:borrowings.description')}</CardDescription>
-			<CardAction>
-				<Button size='sm' onClick={() => setCreateOpen(true)}>
-					<Plus data-icon='inline-start' />
-					{t('assets:borrowings.new')}
-				</Button>
-			</CardAction>
-		</CardHeader>
+		<div className='flex flex-wrap items-start justify-between gap-2'>
+			<div>
+				<h1 className='text-2xl font-bold'>{t('assets:borrowings.title')}</h1>
+				<p className='text-sm text-muted-foreground'>{t('assets:borrowings.description')}</p>
+			</div>
+			<Button onClick={() => setCreateOpen(true)}>
+				<Plus data-icon='inline-start' />
+				{t('assets:borrowings.new')}
+			</Button>
+		</div>
 	);
 
 	const tabs = (
@@ -199,30 +194,36 @@ export function BorrowingList({
 
 	if (active.isPending) {
 		return (
-			<Card>
-				<CardContent className='space-y-4'>
-					{tabs}
-					<SectionSkeleton lines={5} />
-				</CardContent>
-			</Card>
+			<div className='flex flex-col gap-4'>
+				{header}
+				<Card>
+					<CardContent className='space-y-4'>
+						{tabs}
+						<SectionSkeleton lines={5} />
+					</CardContent>
+				</Card>
+			</div>
 		);
 	}
 
 	if (active.isError) {
 		return (
-			<Card>
-				<CardContent className='space-y-4'>
-					{tabs}
-					<ErrorState error={active.error} size='sm' />
-				</CardContent>
-			</Card>
+			<div className='flex flex-col gap-4'>
+				{header}
+				<Card>
+					<CardContent className='space-y-4'>
+						{tabs}
+						<ErrorState error={active.error} size='sm' />
+					</CardContent>
+				</Card>
+			</div>
 		);
 	}
 
 	return (
-		<>
+		<div className='flex flex-col gap-4'>
+		{header}
 		<Card>
-			{header}
 			<CardContent className='space-y-4'>
 				{tabs}
 
@@ -262,7 +263,7 @@ export function BorrowingList({
 			</CardContent>
 		</Card>
 		<BorrowingCreateDialog open={createOpen} onOpenChange={setCreateOpen} />
-	</>
+	</div>
 	);
 }
 

@@ -10,15 +10,8 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from '@ims-erp/ui/components/dialog';
-import { Field, FieldDescription } from '@ims-erp/ui/components/field';
+import { Field, FieldDescription, FieldError } from '@ims-erp/ui/components/field';
 import { Input } from '@ims-erp/ui/components/input';
-import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from '@ims-erp/ui/components/select';
 import { Textarea } from '@ims-erp/ui/components/textarea';
 import type { CellData, ColumnDef } from '@tanstack/react-table';
 import { Archive, Network, Pencil, Plus } from 'lucide-react';
@@ -30,7 +23,9 @@ import { PaginationControls } from '@/components/pagination/pagination-controls'
 import { EmptyState, ErrorState } from '@/components/empty-state';
 import { useConfirm } from '@/components/confirm-dialog';
 import { toast } from '@/components/toast';
-import { FieldLabel } from '@/components/form/field-label';
+import { FieldLabel, RequiredLegend } from '@/components/form/field-label';
+import { FormErrorSummary, type TSummaryItem } from '@/components/form/form-error-summary';
+import { OptionCombobox } from '@/components/form/option-combobox';
 import { ScrollDialogContent } from '@/components/scroll-dialog-content';
 import {
 	archiveCostCenter,
@@ -39,6 +34,7 @@ import {
 	type TCostCenter,
 	updateCostCenter,
 } from '@/lib/finance-api';
+import { focusControl } from '@/lib/form-validation';
 import { usePermission } from '@/lib/use-permission';
 
 const PAGE_SIZE = 50;
@@ -199,7 +195,15 @@ export function CostCentersPage() {
 	);
 }
 
-function CostCenterDialog({
+/** Field errors of the cost centre dialog, by control id. */
+type TCostCenterErrors = Partial<Record<'cost-center-code' | 'cost-center-name', string>>;
+
+/**
+ * Add or edit a cost centre (ERP-0127). P7-6 form pattern (U-7f, F32/F33):
+ * `*` on required fields, a searchable parent picker, Save disabled only
+ * while saving, errors under each field, a refusal kept on the dialog.
+ */
+export function CostCenterDialog({
 	center,
 	parents,
 	onClose,
@@ -215,6 +219,12 @@ function CostCenterDialog({
 	const [name, setName] = useState(center?.name ?? '');
 	const [parentId, setParentId] = useState(center?.parentCostCenterId ?? NONE);
 	const [description, setDescription] = useState(center?.description ?? '');
+	const [errors, setErrors] = useState<TCostCenterErrors>({});
+	const [formMessage, setFormMessage] = useState<string | null>(null);
+	const parentOptions = useMemo(
+		() => parents.map((parent) => ({ id: parent.id, label: parent.name, hint: parent.code })),
+		[parents],
+	);
 
 	const save = useMutation({
 		mutationFn: () => {
@@ -232,54 +242,77 @@ function CostCenterDialog({
 			toast.success(t('finance:costCenters.saved'));
 			onSaved();
 		},
-		onError: (e: Error) => toast.error(e.message),
+		onError: (e: Error) => setFormMessage(e.message),
 	});
+
+	function validate(): TCostCenterErrors {
+		const next: TCostCenterErrors = {};
+		if (!center && !code.trim()) next['cost-center-code'] = t('common:formError.required', { label: t('finance:common.code') });
+		if (!name.trim()) next['cost-center-name'] = t('common:formError.required', { label: t('finance:common.name') });
+		return next;
+	}
+
+	const summary: TSummaryItem[] = Object.entries(errors).flatMap(([id, text]) => (text ? [{ id, text }] : []));
 
 	return (
 		<Dialog open onOpenChange={(open) => !open && onClose()}>
 			<ScrollDialogContent className='sm:max-w-lg'>
 				<form
+					noValidate
 					className='flex flex-col gap-4'
 					onSubmit={(event) => {
 						event.preventDefault();
-						void save.mutateAsync();
+						setFormMessage(null);
+						const found = validate();
+						setErrors(found);
+						const first = Object.keys(found)[0];
+						if (first) return focusControl(first);
+						save.mutate();
 					}}
 				>
 					<DialogHeader>
 						<DialogTitle>{center ? t('finance:costCenters.edit') : t('finance:costCenters.create')}</DialogTitle>
 					</DialogHeader>
-					<Field>
-						<FieldLabel htmlFor='cost-center-code'>{t('finance:common.code')}</FieldLabel>
+					<RequiredLegend />
+					<FormErrorSummary items={summary} formMessage={formMessage} />
+					<Field data-invalid={errors['cost-center-code'] ? true : undefined}>
+						<FieldLabel htmlFor='cost-center-code' required={center == null}>
+							{t('finance:common.code')}
+						</FieldLabel>
 						<Input
 							id='cost-center-code'
 							value={code}
 							maxLength={32}
+							aria-invalid={Boolean(errors['cost-center-code'])}
 							disabled={center != null}
 							onChange={(event) => setCode(event.target.value)}
 						/>
 						{center ? <FieldDescription>{t('finance:costCenters.codeImmutable')}</FieldDescription> : null}
+						{errors['cost-center-code'] && <FieldError>{errors['cost-center-code']}</FieldError>}
 					</Field>
-					<Field>
-						<FieldLabel htmlFor='cost-center-name'>{t('finance:common.name')}</FieldLabel>
-						<Input id='cost-center-name' value={name} onChange={(event) => setName(event.target.value)} />
+					<Field data-invalid={errors['cost-center-name'] ? true : undefined}>
+						<FieldLabel htmlFor='cost-center-name' required>
+							{t('finance:common.name')}
+						</FieldLabel>
+						<Input
+							id='cost-center-name'
+							aria-invalid={Boolean(errors['cost-center-name'])}
+							value={name}
+							onChange={(event) => setName(event.target.value)}
+						/>
+						{errors['cost-center-name'] && <FieldError>{errors['cost-center-name']}</FieldError>}
 					</Field>
 					<Field>
 						<FieldLabel htmlFor='cost-center-parent' optional>
 							{t('finance:costCenters.parent')}
 						</FieldLabel>
-						<Select value={parentId} onValueChange={(v: string | null) => setParentId(v ?? NONE)}>
-							<SelectTrigger id='cost-center-parent'>
-								<SelectValue />
-							</SelectTrigger>
-							<SelectContent>
-								<SelectItem value={NONE}>{t('finance:common.none')}</SelectItem>
-								{parents.map((parent) => (
-									<SelectItem key={parent.id} value={parent.id}>
-										{parent.code} — {parent.name}
-									</SelectItem>
-								))}
-							</SelectContent>
-						</Select>
+						<OptionCombobox
+							id='cost-center-parent'
+							options={parentOptions}
+							value={parentId === NONE ? '' : parentId}
+							onChange={(next) => setParentId(next || NONE)}
+							placeholder={t('finance:costCenters.parentNone')}
+						/>
 					</Field>
 					<Field>
 						<FieldLabel htmlFor='cost-center-description' optional>
@@ -295,7 +328,7 @@ function CostCenterDialog({
 						<Button type='button' variant='outline' onClick={onClose}>
 							{t('common:action.cancel')}
 						</Button>
-						<Button type='submit' disabled={save.isPending || !code.trim() || !name.trim()}>
+						<Button type='submit' disabled={save.isPending}>
 							{save.isPending ? t('common:action.saving') : t('common:action.save')}
 						</Button>
 					</DialogFooter>

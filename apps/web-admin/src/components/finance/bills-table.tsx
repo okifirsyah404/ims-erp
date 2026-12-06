@@ -189,6 +189,7 @@ export function BillsTable() {
 										if (
 											await confirm({
 												title: t('finance:bills.cancelConfirm'),
+												confirmLabel: t('finance:bills.cancel'),
 												destructive: true,
 											})
 										) {

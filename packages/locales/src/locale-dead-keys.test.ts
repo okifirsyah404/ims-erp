@@ -91,6 +91,8 @@ const DYNAMIC_PREFIXES = [
 	'hr:salary.step.',
 	// U-24: the pay verdict of a check-in day.
 	'hr:freelancePay.verdictOption.',
+	// U-10: report tab groups.
+	'finance:reports.group.',
 	// M09-19: a project cost written by a travel settlement/claim names its source type;
 	// travel categories and limit units are server vocabularies.
 	'projects:costs.source.',

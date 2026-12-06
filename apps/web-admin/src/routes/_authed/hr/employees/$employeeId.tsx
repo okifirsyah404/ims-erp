@@ -50,7 +50,7 @@ function EmployeeDetailPage() {
 
 	if (isPending) {
 		return (
-			<div className='space-y-4 p-6'>
+			<div className='space-y-4'>
 				<Skeleton className='h-8 w-48' />
 				<Skeleton className='h-64' />
 			</div>
@@ -92,7 +92,7 @@ function EmployeeDetailPage() {
 	];
 
 	return (
-		<div className='space-y-4 p-6'>
+		<div className='space-y-4'>
 			<div className='flex items-start justify-between gap-3'>
 				<div>
 					<h1 className='text-xl font-semibold'>{employee.fullName}</h1>

@@ -206,6 +206,7 @@ const hr = {
 	'field.reason': 'Reason',
 	'field.note': 'Note',
 	'pick.employeeSearch': 'Search an employee (name or code)',
+	'pick.employeeNotActive': 'Employee no longer active (kept as saved)',
 	'pick.employeeEmpty': 'No employee matches.',
 	'pick.projectEmpty': 'No project found.',
 
@@ -289,6 +290,11 @@ const hr = {
 	'attendance.created': 'Attendance recorded',
 	'attendance.updated': 'Attendance updated',
 	'attendance.deleted': 'Attendance deleted',
+	'attendance.search': 'Search employee name or code',
+	'attendance.groupAll': 'All employees',
+	'attendance.groupOffice': 'Office',
+	'attendance.groupField': 'Field and freelance',
+	'attendance.noMatch': 'No employee matches the search or filter.',
 
 	'status.present': 'Present',
 	'status.permit': 'Permit',

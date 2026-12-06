@@ -175,7 +175,6 @@ export function CashBankPage() {
 			setCreating(false);
 			invalidate();
 		},
-		onError: (mutationError: Error) => toast.error(mutationError.message),
 	});
 
 	const editAccount = useMutation({
@@ -194,7 +193,6 @@ export function CashBankPage() {
 			setEditing(null);
 			invalidate();
 		},
-		onError: (mutationError: Error) => toast.error(mutationError.message),
 	});
 
 	const reverseMovement = useMutation({
@@ -205,7 +203,6 @@ export function CashBankPage() {
 			setReversing(null);
 			invalidate();
 		},
-		onError: (mutationError: Error) => toast.error(mutationError.message),
 	});
 
 	const accountColumns = useMemo<
@@ -581,8 +578,12 @@ export function CashBankPage() {
 				<CashBankFormDialog
 					account={null}
 					submitting={createAccount.isPending}
-					onClose={() => setCreating(false)}
-					onSave={(values) => void createAccount.mutateAsync(values)}
+					formMessage={createAccount.error?.message ?? null}
+					onClose={() => {
+						setCreating(false);
+						createAccount.reset();
+					}}
+					onSave={(values) => createAccount.mutate(values)}
 				/>
 			) : null}
 
@@ -601,7 +602,11 @@ export function CashBankPage() {
 						max: REVERSAL_REASON_MAX,
 					})}
 					submitting={reverseMovement.isPending}
-					onClose={() => setReversing(null)}
+					formMessage={reverseMovement.error?.message ?? null}
+					onClose={() => {
+						setReversing(null);
+						reverseMovement.reset();
+					}}
 					onConfirm={(reason) =>
 						reverseMovement.mutate({ id: reversing.id, reason })
 					}
@@ -612,8 +617,12 @@ export function CashBankPage() {
 				<CashBankFormDialog
 					account={editing}
 					submitting={editAccount.isPending}
-					onClose={() => setEditing(null)}
-					onSave={(values) => void editAccount.mutateAsync(values)}
+					formMessage={editAccount.error?.message ?? null}
+					onClose={() => {
+						setEditing(null);
+						editAccount.reset();
+					}}
+					onSave={(values) => editAccount.mutate(values)}
 				/>
 			) : null}
 		</div>

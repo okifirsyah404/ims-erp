@@ -9,6 +9,7 @@ import { Field } from '@ims-erp/ui/components/field';
 import { Input } from '@ims-erp/ui/components/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ims-erp/ui/components/select';
 import { FieldLabel } from '@/components/form/field-label';
+import { FormErrorSummary } from '@/components/form/form-error-summary';
 import { ScrollDialogContent } from '@/components/scroll-dialog-content';
 import { toast } from '@/components/toast';
 import {
@@ -126,6 +127,7 @@ function MappingDialog({ cashBankAccountId, current, onClose }: { cashBankAccoun
 	const { t } = useTranslation(['finance', 'common']);
 	const queryClient = useQueryClient();
 	const [draft, setDraft] = useState<TStatementMapping>(current);
+	const [formMessage, setFormMessage] = useState<string | null>(null);
 	const save = useMutation({
 		mutationFn: () => saveStatementMapping(cashBankAccountId, draft),
 		onSuccess: () => {
@@ -133,11 +135,14 @@ function MappingDialog({ cashBankAccountId, current, onClose }: { cashBankAccoun
 			void queryClient.invalidateQueries({ queryKey: ['cash-bank-accounts'] });
 			onClose();
 		},
-		onError: (error: Error) => toast.error(error.message),
+		// U-7f (P7-6): a refusal stays on the dialog.
+		onError: (error: Error) => setFormMessage(error.message),
 	});
 	const columnField = (key: keyof TStatementMapping, label: string, optional = false) => (
 		<Field>
-			<FieldLabel htmlFor={`map-${key}`}>{label}</FieldLabel>
+			<FieldLabel htmlFor={`map-${key}`} optional={optional}>
+				{label}
+			</FieldLabel>
 			<Input
 				id={`map-${key}`}
 				inputMode='numeric'
@@ -172,9 +177,11 @@ function MappingDialog({ cashBankAccountId, current, onClose }: { cashBankAccoun
 		<Dialog open onOpenChange={(open) => !open && onClose()}>
 			<ScrollDialogContent className='sm:max-w-xl'>
 				<form
+					noValidate
 					className='flex flex-col gap-4'
 					onSubmit={(event) => {
 						event.preventDefault();
+						setFormMessage(null);
 						save.mutate();
 					}}
 				>
@@ -182,6 +189,7 @@ function MappingDialog({ cashBankAccountId, current, onClose }: { cashBankAccoun
 						<DialogTitle>{t('finance:statement.mapping')}</DialogTitle>
 						<DialogDescription>{t('finance:statement.mappingHint')}</DialogDescription>
 					</DialogHeader>
+					<FormErrorSummary items={[]} formMessage={formMessage} />
 					<div className='grid gap-3 sm:grid-cols-2'>
 						{choice('delimiter', t('finance:statement.delimiter'), [',', ';', '\t'], (value) => (value === '\t' ? 'Tab' : value))}
 						{columnField('skipRows', t('finance:statement.skipRows'))}

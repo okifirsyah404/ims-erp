@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import { Badge } from '@ims-erp/ui/components/badge';
 import { Button } from '@ims-erp/ui/components/button';
+import { Field } from '@ims-erp/ui/components/field';
 import { Input } from '@ims-erp/ui/components/input';
 import {
 	Card,
@@ -19,6 +20,7 @@ import { DataTable } from '@/components/data-table/data-table';
 import type { DataTableFeatures } from '@/components/data-table/data-table-features';
 import { useConfirm } from '@/components/confirm-dialog';
 import { EmptyState, ErrorState } from '@/components/empty-state';
+import { FieldLabel } from '@/components/form/field-label';
 import { toast } from '@/components/toast';
 import {
 	runDeferredRevenue,
@@ -30,6 +32,7 @@ import {
 } from '@/lib/finance-api';
 import { formatAmount, formatBusinessDate } from '@/lib/format';
 import { usePermission } from '@/lib/use-permission';
+import { MonthSelect } from './month-select';
 import { PeriodDialog } from './period-dialog';
 import { PeriodReopenDialog } from './period-reopen-dialog';
 
@@ -69,7 +72,7 @@ export function ClosingPage() {
 	const canReopen = usePermission('accounting_period.reopen');
 
 	const [yearInput, setYearInput] = useState(String(currentYear()));
-	const [monthInput, setMonthInput] = useState(String(currentMonth()));
+	const [monthInput, setMonthInput] = useState(currentMonth());
 	const [applied, setApplied] = useState({ year: currentYear(), month: currentMonth() });
 	const [creatingPeriod, setCreatingPeriod] = useState(false);
 	// M09-4: reopening asks for a reason first.
@@ -163,7 +166,7 @@ export function ClosingPage() {
 
 	const apply = () => {
 		const nextYear = Number(yearInput) || currentYear();
-		const nextMonth = Math.min(12, Math.max(1, Number(monthInput) || currentMonth()));
+		const nextMonth = monthInput;
 		setApplied({ year: nextYear, month: nextMonth });
 	};
 
@@ -284,19 +287,24 @@ export function ClosingPage() {
 						) : null}
 					</CardHeader>
 					<CardContent className='space-y-3'>
-						<div className='flex flex-wrap items-center gap-2'>
-							<Input
-								className='w-28'
-								placeholder={t('finance:closing.year')}
-								value={yearInput}
-								onChange={(event) => setYearInput(event.target.value)}
-							/>
-							<Input
-								className='w-20'
-								placeholder={t('finance:closing.month')}
-								value={monthInput}
-								onChange={(event) => setMonthInput(event.target.value)}
-							/>
+						<div className='flex flex-wrap items-end gap-2'>
+							<Field className='w-28'>
+								<FieldLabel htmlFor='closing-year'>{t('finance:closing.year')}</FieldLabel>
+								<Input
+									id='closing-year'
+									type='number'
+									inputMode='numeric'
+									min={2000}
+									max={2100}
+									step={1}
+									value={yearInput}
+									onChange={(event) => setYearInput(event.target.value)}
+								/>
+							</Field>
+							<Field className='w-40'>
+								<FieldLabel htmlFor='closing-month'>{t('finance:closing.month')}</FieldLabel>
+								<MonthSelect id='closing-month' value={monthInput} onChange={setMonthInput} />
+							</Field>
 							<Button size='sm' variant='outline' onClick={apply}>
 								{t('finance:aging.apply')}
 							</Button>

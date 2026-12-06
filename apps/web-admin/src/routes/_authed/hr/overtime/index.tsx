@@ -171,7 +171,7 @@ function OvertimePage() {
 	);
 
 	return (
-		<div className='flex flex-col gap-6 p-6'>
+		<div className='flex flex-col gap-6'>
 			<div className='flex flex-wrap items-start justify-between gap-2'>
 				<div>
 					<h1 className='text-2xl font-bold'>{t('hr:overtime.title')}</h1>

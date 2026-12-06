@@ -7,6 +7,8 @@ import { Download, Trash2, Upload } from 'lucide-react';
 import { Badge } from '@ims-erp/ui/components/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@ims-erp/ui/components/card';
 import { DatePicker } from '@ims-erp/ui/components/date-picker';
+import { Field } from '@ims-erp/ui/components/field';
+import { FieldLabel } from '@/components/form/field-label';
 import { DataTable } from '@/components/data-table/data-table';
 import type { DataTableFeatures } from '@/components/data-table/data-table-features';
 import { RowActions } from '@/components/data-table/row-actions';
@@ -169,12 +171,15 @@ export function OpeningSubledgerCard({ canEdit }: { canEdit: boolean }) {
 				<div>
 					<p className='text-muted-foreground text-sm'>{t('finance:openingSubledger.hint')}</p>
 				</div>
-				<DatePicker
-					className='w-40'
-					value={asOfDate}
-					onChange={setAsOfDate}
-					disabled={!canEdit}
-				/>
+				<Field className='w-44'>
+					<FieldLabel htmlFor='opening-subledger-date'>{t('finance:opening.importDate')}</FieldLabel>
+					<DatePicker
+						id='opening-subledger-date'
+						value={asOfDate}
+						onChange={setAsOfDate}
+						disabled={!canEdit}
+					/>
+				</Field>
 			</div>
 			<DataTable columns={columns} data={query.data.ledgers} getRowId={(row) => row.ledger} />
 			{result && result.outcome.errors.length > 0 ? (

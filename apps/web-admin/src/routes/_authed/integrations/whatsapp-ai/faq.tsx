@@ -116,7 +116,7 @@ function FaqPage() {
 	);
 
 	return (
-		<div className='flex flex-col gap-6 p-6'>
+		<div className='flex flex-col gap-6'>
 			<div className='flex flex-wrap items-start justify-between gap-2'>
 				<div>
 					<Link to='/integrations/whatsapp-ai' className='text-sm text-muted-foreground hover:underline'>

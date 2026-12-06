@@ -12,6 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { DataTable } from '@/components/data-table/data-table';
 import type { DataTableFeatures } from '@/components/data-table/data-table-features';
 import { EmptyState } from '@/components/empty-state';
+import { FormErrorSummary } from '@/components/form/form-error-summary';
 import { MoneyInput } from '@/components/money-input';
 import { SectionSkeleton } from '@/components/page-skeleton';
 import { toast } from '@/components/toast';
@@ -27,6 +28,7 @@ import {
 	toMinor,
 } from '@/lib/finance-api';
 import { formatAmount, minorToRupiah } from '@/lib/format';
+import { focusControl } from '@/lib/form-validation';
 import { usePermission } from '@/lib/use-permission';
 import { AccountCombobox } from './account-combobox';
 import { accountLabel, EXPENSE_ACCOUNT_FILTER, useAccountLabels } from './account-picker';
@@ -50,6 +52,8 @@ export function ProjectBudgetsPage() {
 	const accountName = useAccountLabels(reportAccountIds);
 	const draft = versions.data?.find((version) => version.status === 'draft') ?? null;
 	const [lines, setLines] = useState<Array<TBudgetLine & { key: string }> | null>(null);
+	// U-7f (P7-6): lines without an account are named on Save, not by disabling it.
+	const [missingAccount, setMissingAccount] = useState<ReadonlySet<string>>(new Set());
 	const editing = lines ?? (draft ? draft.lines.map((line) => ({ ...line, key: line.id })) : []);
 	const refresh = () => queryClient.invalidateQueries({ queryKey: ['finance', 'budgets'] });
 	const onError = (error: Error) => toast.error(error.message);
@@ -62,8 +66,14 @@ export function ProjectBudgetsPage() {
 			setLines(null);
 			void refresh();
 		},
-		onError,
 	});
+	const saveLines = () => {
+		save.reset();
+		const missing = editing.filter((line) => !line.accountId).map((line) => line.key);
+		setMissingAccount(new Set(missing));
+		if (missing[0]) return focusControl(`budget-line-${missing[0]}-account`);
+		save.mutate();
+	};
 	const activate = useMutation({ mutationFn: () => activateBudget(draft!.id), onSuccess: () => { toast.success(t('finance:budgets.activated')); void refresh(); }, onError });
 	const mode = useMutation({ mutationFn: (input: { id: string; mode: 'warn' | 'block' }) => setBudgetMode(input.id, input.mode), onSuccess: () => void refresh(), onError });
 	const active = versions.data?.find((version) => version.status === 'active') ?? null;
@@ -147,21 +157,38 @@ export function ProjectBudgetsPage() {
 								<CardTitle>{t('finance:budgets.draftTitle', { version: draft.version })}</CardTitle>
 							</CardHeader>
 							<CardContent className='space-y-2'>
+							<FormErrorSummary items={[]} formMessage={save.error?.message ?? null} />
 							<p className='text-muted-foreground text-xs'>{t('finance:accountPicker.hintExpense')}</p>
+							{editing.length > 0 ? (
+								<div className='hidden gap-2 text-xs font-medium text-muted-foreground sm:grid sm:grid-cols-[1fr_9rem_10rem_2.5rem]' aria-hidden>
+									<span>{t('finance:settlements.account')}</span>
+									<span>{t('finance:budgets.period')}</span>
+									<span>{t('finance:common.amount')}</span>
+									<span />
+								</div>
+							) : null}
 							{editing.map((line) => (
-								<div key={line.key} className='grid items-center gap-2 sm:grid-cols-[1fr_9rem_10rem_auto]'>
+								<div key={line.key} className='space-y-1'>
+								<div className='grid items-center gap-2 sm:grid-cols-[1fr_9rem_10rem_auto]'>
 									<AccountCombobox
+										id={`budget-line-${line.key}-account`}
 										value={line.accountId || null}
 										filter={EXPENSE_ACCOUNT_FILTER}
 										placeholder={t('finance:settlements.account')}
 										ariaLabel={t('finance:settlements.account')}
 										onChange={(account) => update(line.key, { accountId: account?.id ?? '' })}
 									/>
-									<Input type='month' value={line.period} onChange={(event) => update(line.key, { period: event.target.value })} />
-									<MoneyInput value={minorToRupiah(line.amount)} onValueChange={(value) => update(line.key, { amount: toMinor(value) })} />
+									<Input type='month' aria-label={t('finance:budgets.period')} value={line.period} onChange={(event) => update(line.key, { period: event.target.value })} />
+									<MoneyInput aria-label={t('finance:common.amount')} value={minorToRupiah(line.amount)} onValueChange={(value) => update(line.key, { amount: toMinor(value) })} />
 									<Button type='button' size='icon' variant='ghost' aria-label={t('finance:settlements.removeLine')} onClick={() => setLines(editing.filter((item) => item.key !== line.key))}>
 										<Trash2 className='size-4' />
 									</Button>
+								</div>
+								{missingAccount.has(line.key) && !line.accountId ? (
+									<p className='text-destructive text-sm' role='alert'>
+										{t('common:formError.required', { label: t('finance:settlements.account') })}
+									</p>
+								) : null}
 								</div>
 							))}
 							<div className='flex flex-wrap gap-2'>
@@ -173,7 +200,7 @@ export function ProjectBudgetsPage() {
 									<Plus className='size-4' data-icon='inline-start' />
 									{t('finance:settlements.addLine')}
 								</Button>
-								<Button size='sm' disabled={save.isPending || editing.some((line) => !line.accountId)} onClick={() => save.mutate()}>
+								<Button size='sm' disabled={save.isPending} onClick={saveLines}>
 									{t('common:action.save')}
 								</Button>
 								<Button size='sm' variant='secondary' disabled={activate.isPending || lines !== null} onClick={() => activate.mutate()}>

@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useMemo, useState } from 'react';
+import { type ReactNode, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatDateTime } from '@/lib/format';
 
@@ -47,7 +47,14 @@ import {
  * whether one is loaded (and its last four characters), and the dialogs use
  * password inputs that are never pre-filled.
  */
-export function PaymentGatewaysPanel({ canEdit }: { canEdit: boolean }) {
+export function PaymentGatewaysPanel({
+	canEdit,
+	header,
+}: {
+	canEdit: boolean;
+	/** Renders the page header with the "add" action on its right (U-10 D1). */
+	header: (action: ReactNode) => ReactNode;
+}) {
 	const { t, i18n } = useTranslation(['settings', 'common']);
 	const queryClient = useQueryClient();
 	const { data = [], isPending, isError, error } = useQuery(gatewaysQueryOptions());
@@ -163,20 +170,26 @@ export function PaymentGatewaysPanel({ canEdit }: { canEdit: boolean }) {
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [canEdit, i18n.language, t]);
 
-	if (isPending) return <SectionSkeleton lines={5} />;
-	if (isError) return <ErrorState error={error} bordered />;
+	if (isPending || isError) {
+		return (
+			<div className='flex flex-col gap-4'>
+				{header(null)}
+				{isPending ? <SectionSkeleton lines={5} /> : <ErrorState error={error} bordered />}
+			</div>
+		);
+	}
 
 	return (
 		<div className='flex flex-col gap-4'>
-			{canEdit && (
-				<div>
+			{header(
+				canEdit ? (
 					<Button onClick={() => setDialog({ gateway: null })}>
 						<Plus data-icon='inline-start' />
 						{t('settings:paymentGateways.add')}
 					</Button>
-				</div>
+				) : null,
 			)}
-			<DataTableCard title={t('settings:paymentGateways.title')}>
+			<DataTableCard>
 				{data.length === 0 ? (
 					<p className='text-sm text-muted-foreground'>{t('settings:paymentGateways.empty')}</p>
 				) : (

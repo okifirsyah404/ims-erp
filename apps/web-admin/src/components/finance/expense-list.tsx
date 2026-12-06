@@ -216,7 +216,7 @@ export function ExpenseList() {
 									hidden: !canReject || status !== 'submitted',
 									disabled: reject.isPending,
 									onSelect: async () => {
-										if (await confirm({ title: t('finance:expenses.rejectConfirm'), destructive: true })) {
+										if (await confirm({ title: t('finance:expenses.rejectConfirm'), confirmLabel: t('finance:expenses.reject'), destructive: true })) {
 											void reject.mutateAsync(row.original.id);
 										}
 									},
@@ -229,7 +229,7 @@ export function ExpenseList() {
 									hidden: !canCancel || !(status === 'draft' || status === 'submitted'),
 									disabled: cancel.isPending,
 									onSelect: async () => {
-										if (await confirm({ title: t('finance:expenses.cancelConfirm'), destructive: true })) {
+										if (await confirm({ title: t('finance:expenses.cancelConfirm'), confirmLabel: t('finance:expenses.cancel'), destructive: true })) {
 											void cancel.mutateAsync(row.original.id);
 										}
 									},

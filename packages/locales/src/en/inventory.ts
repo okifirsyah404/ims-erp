@@ -108,6 +108,7 @@ const inventory = {
 	'movements.occurredAt': 'Occurred',
 	'movements.reference': 'Reference',
 	'movements.notes': 'Notes',
+	'movements.warehouse': 'Warehouse',
 	'movements.reverse': 'Reverse',
 	'movements.reverseConfirm': 'Reverse this movement?',
 	'movements.reverseConfirmBody':

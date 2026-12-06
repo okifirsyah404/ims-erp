@@ -200,7 +200,7 @@ export function ExpenseDetail() {
 							variant='outline'
 							disabled={reject.isPending}
 							onClick={async () => {
-								if (await confirm({ title: t('finance:expenses.rejectConfirm'), destructive: true })) {
+								if (await confirm({ title: t('finance:expenses.rejectConfirm'), confirmLabel: t('finance:expenses.reject'), destructive: true })) {
 									void reject.mutateAsync();
 								}
 							}}
@@ -220,7 +220,7 @@ export function ExpenseDetail() {
 							variant='ghost'
 							disabled={cancel.isPending}
 							onClick={async () => {
-								if (await confirm({ title: t('finance:expenses.cancelConfirm'), destructive: true })) {
+								if (await confirm({ title: t('finance:expenses.cancelConfirm'), confirmLabel: t('finance:expenses.cancel'), destructive: true })) {
 									void cancel.mutateAsync();
 								}
 							}}

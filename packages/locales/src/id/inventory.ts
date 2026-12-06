@@ -88,6 +88,7 @@ const inventory = {
 	'movements.occurredAt': 'Waktu',
 	'movements.reference': 'Rujukan',
 	'movements.notes': 'Catatan',
+	'movements.warehouse': 'Gudang',
 	'movements.reverse': 'Balik',
 	'movements.reverseConfirm': 'Balik pergerakan ini?',
 	'movements.reverseConfirmBody':

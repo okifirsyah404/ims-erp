@@ -244,7 +244,7 @@ export function InvestorFormDialog({
 						</div>
 						{textField('address', { maxLength: 1000, multiline: true })}
 
-						<h3 className='text-sm font-semibold'>{t('finance:investor.form.sectionBank')}</h3>
+						<h3 className='border-t pt-4 text-sm font-semibold'>{t('finance:investor.form.sectionBank')}</h3>
 						<div className='grid gap-4 sm:grid-cols-3'>
 							{textField('bankName', { maxLength: 100 })}
 							{textField('bankAccountNumber', { maxLength: 64, placeholder: t('finance:investor.form.bankAccountExample') })}
@@ -254,7 +254,7 @@ export function InvestorFormDialog({
 
 						{creating ? (
 							<>
-								<h3 className='text-sm font-semibold'>{t('finance:investor.form.sectionCapital')}</h3>
+								<h3 className='border-t pt-4 text-sm font-semibold'>{t('finance:investor.form.sectionCapital')}</h3>
 								<p className='text-muted-foreground text-xs'>{t('finance:investor.form.capitalHelp')}</p>
 								<div className='grid gap-4 sm:grid-cols-2'>
 									<form.Field name='capitalAmount'>

@@ -116,7 +116,6 @@ export function AccountList() {
 			setCreating(false);
 			await invalidate();
 		},
-		onError: (mutationError: Error) => toast.error(mutationError.message),
 	});
 
 	const edit = useMutation({
@@ -132,7 +131,6 @@ export function AccountList() {
 			setEditing(null);
 			await invalidate();
 		},
-		onError: (mutationError: Error) => toast.error(mutationError.message),
 	});
 
 	const toggleActive = useMutation({
@@ -386,8 +384,12 @@ export function AccountList() {
 				<AccountFormDialog
 					account={null}
 					submitting={create.isPending}
-					onClose={() => setCreating(false)}
-					onSave={(values) => void create.mutateAsync(values)}
+					formMessage={create.error?.message ?? null}
+					onClose={() => {
+						setCreating(false);
+						create.reset();
+					}}
+					onSave={(values) => create.mutate(values)}
 				/>
 			) : null}
 
@@ -395,8 +397,12 @@ export function AccountList() {
 				<AccountFormDialog
 					account={editing}
 					submitting={edit.isPending}
-					onClose={() => setEditing(null)}
-					onSave={(values) => void edit.mutateAsync(values)}
+					formMessage={edit.error?.message ?? null}
+					onClose={() => {
+						setEditing(null);
+						edit.reset();
+					}}
+					onSave={(values) => edit.mutate(values)}
 				/>
 			) : null}
 		</div>

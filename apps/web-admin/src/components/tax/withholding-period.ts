@@ -12,20 +12,6 @@ export function periodOfDate(date: string): TPeriodValue {
 	return { year, month: month === '' ? '' : String(Number(month)) };
 }
 
-/** A complete, in-range period (the backend accepts 2000–2100, months 1–12). */
-export function isValidPeriod(period: TPeriodValue): boolean {
-	const year = Number(period.year);
-	const month = Number(period.month);
-	return (
-		Number.isInteger(year) &&
-		year >= 2000 &&
-		year <= 2100 &&
-		Number.isInteger(month) &&
-		month >= 1 &&
-		month <= 12
-	);
-}
-
 /** `MM/YYYY`, or an em dash for a row without a period. */
 export function formatWithholdingPeriod(
 	year: number | null,

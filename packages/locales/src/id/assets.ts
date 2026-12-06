@@ -116,6 +116,17 @@ const assets = {
 	'service.date': 'Tanggal',
 	'service.cost': 'Biaya',
 	'service.status': 'Status',
+	'service.asset': 'Aset',
+	'service.vendor': 'Vendor servis',
+	'service.new': 'Catat servis',
+	'service.search': 'Cari kode atau nama aset',
+	'service.assetPlaceholder': 'Ketik kode atau nama aset',
+	'service.statusHint': 'Status Terjadwal dan Berjalan membuat aset berstatus dalam perawatan.',
+	'service.scheduledDate': 'Tanggal rencana',
+	'service.performedDate': 'Tanggal dikerjakan',
+	'service.nextServiceDate': 'Tanggal servis berikutnya',
+	'service.notes': 'Pekerjaan yang dilakukan',
+	'service.saved': 'Catatan servis disimpan.',
 
 	// Tool sets page.
 	'toolSets.title': 'Set Peralatan',

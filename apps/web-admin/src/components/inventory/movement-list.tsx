@@ -133,6 +133,13 @@ export function MovementList({
 				),
 			},
 			{
+				// U-10 D8: which warehouse the stock moved in.
+				id: 'warehouse',
+				header: t('inventory:movements.warehouse'),
+				meta: { cellClassName: 'whitespace-normal text-sm' },
+				cell: ({ row }) => row.original.warehouseName ?? '—',
+			},
+			{
 				id: 'quantity',
 				header: sortHeader(t('inventory:movements.quantity'), 'quantity'),
 				meta: { align: 'right', cellClassName: 'font-mono' },
@@ -174,7 +181,8 @@ export function MovementList({
 			{
 				id: 'notes',
 				header: t('inventory:movements.notes'),
-				meta: { cellClassName: 'text-xs text-muted-foreground' },
+				// U-10 D8: long notes wrap instead of widening the table.
+				meta: { cellClassName: 'max-w-56 whitespace-normal break-words text-xs text-muted-foreground' },
 				cell: ({ row }) => row.original.notes ?? '—',
 			},
 			{
