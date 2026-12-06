@@ -12,6 +12,38 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-06 - ERP-0278: shared `AddressService` over location addresses (Phase 0 G4)
+
+Fourth phase of the warehouse + inventory programme. Backend service only; no
+HTTP route is exposed by the location module (owning modules keep their routes).
+
+- `contracts/address.repository.interface.ts`: `TAddressOwnerType`,
+  create/update payloads, `TAddressView` (row + `isDefault` + village path) and
+  `IAddressRepository` (`listByOwner`, `findById`, `create`, `update`,
+  `softDelete`, `clearDefault`, `measureDistances`), every write accepting a
+  caller transaction.
+- `repositories/address.repository.ts`: writes `latitude`/`longitude` and the
+  PostGIS point in the same statement, filters soft-deleted rows, removes the
+  `default` tag for the owner, and measures metres through `ST_Distance` on
+  `geography`.
+- `services/address.service.ts`: owner-type check, address-line requirement,
+  canonical tag normalization (`default|home|office|billing|shipping|service|
+  site|warehouse|company`, lower-case/trim/dedup), paired/in-range coordinates,
+  village existence, one default per owner inside a transaction, village path
+  resolution, `measureDistances`. Transaction runner is optional for tests.
+- Errors + `en`/`id` API keys: `location.addressNotFound`,
+  `location.addressInvalid`, `location.addressTagInvalid`,
+  `location.addressCoordinatesInvalid`, `location.addressOwnerInvalid`.
+- DI: `ADDRESS_REPOSITORY_TOKEN`, `ADDRESS_SERVICE_TOKEN` registered in
+  `registerLocation`; module index exports the service, token and types.
+- Tests: new `test/unit/address.service.test.ts` (10 cases: tag normalization,
+  single default, unknown tag/owner, coordinates, village, missing update,
+  default move, distance delegation).
+- Commands: backend tsc clean, full backend `bun test` 2320 pass / 0 fail,
+  locale tests 114 pass / 0 fail. `docs/database/` reviewed and unchanged (no
+  schema change in this phase).
+- Skipped: no controller and no owning-module cutover yet; G5 wires warehouse.
+
 ## 2026-12-06 - ERP-0277: `location.addresses` polymorphic table (Phase 0 G3)
 
 Third phase of the warehouse + inventory programme. Schema only; no service,

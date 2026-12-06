@@ -41,6 +41,11 @@ const api: Record<keyof typeof en, string> = {
 	'location.regencyNotFound': 'Kabupaten/kota tidak ditemukan',
 	'location.districtNotFound': 'Kecamatan tidak ditemukan',
 	'location.villageNotFound': 'Kelurahan/desa tidak ditemukan',
+	'location.addressNotFound': 'Alamat tidak ditemukan',
+	'location.addressInvalid': 'Alamat tidak valid.',
+	'location.addressTagInvalid': 'Salah satu tag alamat tidak dikenal.',
+	'location.addressCoordinatesInvalid': 'Latitude dan longitude harus diisi bersamaan dan dalam rentang yang benar.',
+	'location.addressOwnerInvalid': 'Jenis pemilik alamat tidak dikenal.',
 
 	'sales.quotationVatReason': 'Tarif PPN di master pajak {{percent}}%. Isi alasan bila memakai tarif lain.',
 	'sales.quotationNotFound': 'Penawaran tidak ditemukan',

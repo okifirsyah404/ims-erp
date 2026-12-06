@@ -12,6 +12,8 @@ import {
 } from './repositories/village.repository';
 import { LocationService } from './services/location.service';
 import { ExportedLocationService } from './services/exported-location.service';
+import { AddressService } from './services/address.service';
+import { AddressRepository } from './repositories/address.repository';
 import {
 	PROVINCE_REPOSITORY_TOKEN,
 	REGENCY_REPOSITORY_TOKEN,
@@ -19,6 +21,8 @@ import {
 	VILLAGE_REPOSITORY_TOKEN,
 	LOCATION_SERVICE_TOKEN,
 	EXPORTED_LOCATION_SERVICE_TOKEN,
+	ADDRESS_REPOSITORY_TOKEN,
+	ADDRESS_SERVICE_TOKEN,
 } from './constants/di';
 import { DependencyContainer } from 'tsyringe';
 
@@ -53,5 +57,11 @@ export function registerLocation(container: DependencyContainer): void {
 	});
 	container.register(EXPORTED_LOCATION_SERVICE_TOKEN, {
 		useClass: ExportedLocationService,
+	});
+	container.register(ADDRESS_REPOSITORY_TOKEN, {
+		useClass: AddressRepository,
+	});
+	container.register(ADDRESS_SERVICE_TOKEN, {
+		useClass: AddressService,
 	});
 }

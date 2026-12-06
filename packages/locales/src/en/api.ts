@@ -47,6 +47,11 @@ const api = {
 	'location.regencyNotFound': 'Regency not found',
 	'location.districtNotFound': 'District not found',
 	'location.villageNotFound': 'Village not found',
+	'location.addressNotFound': 'Address not found',
+	'location.addressInvalid': 'The address is invalid.',
+	'location.addressTagInvalid': 'One of the address tags is not recognised.',
+	'location.addressCoordinatesInvalid': 'Latitude and longitude must be set together and be in range.',
+	'location.addressOwnerInvalid': 'The address owner type is not recognised.',
 
 	'sales.quotationNotFound': 'Quotation not found',
 	'sales.quotationVatReason': 'The VAT rate in the tax master is {{percent}}%. Give a reason for using a different rate.',
