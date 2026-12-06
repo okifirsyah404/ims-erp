@@ -1,6 +1,7 @@
 import type { TApiResponse } from '@ims-erp/common';
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import { currentLanguage } from '@/i18n';
+import type { TProductKind } from '@/lib/inventory-api';
 
 /**
  * API client for **product** categories (`/product-categories`,
@@ -61,9 +62,30 @@ export function itemCategoriesQueryOptions(includeInactive = false) {
 	});
 }
 
-/** Category names by id (inactive ones included, for existing items). */
-export function useItemCategoryNames(): ReadonlyMap<string, string> {
-	const { data } = useQuery(itemCategoriesQueryOptions(true));
+/** A component or material category (BE-9-3): like a product category, without slug. */
+export type TCatalogCategory = Omit<TItemCategory, 'slug'>;
+
+/**
+ * Categories of one catalog (BE-9-3): products read `/product-categories`,
+ * components and materials their own `/inventory/{kind}-categories` list.
+ * Every live category is returned (inactive included); pickers filter.
+ *
+ * @remarks
+ * The inventory lists are paginated; one page of 100 covers a category list.
+ */
+export function catalogCategoriesQueryOptions(kind: TProductKind) {
+	return queryOptions({
+		queryKey: ['inventory', 'catalog-categories', kind] as const,
+		queryFn: (): Promise<TCatalogCategory[]> =>
+			kind === 'product'
+				? request<TItemCategory[]>('/product-categories?includeInactive=true')
+				: request<TCatalogCategory[]>(`/inventory/${kind}-categories?limit=100`),
+	});
+}
+
+/** Category names by id of one catalog (inactive ones included, for existing items). */
+export function useItemCategoryNames(kind: TProductKind = 'product'): ReadonlyMap<string, string> {
+	const { data } = useQuery(catalogCategoriesQueryOptions(kind));
 	return new Map((data ?? []).map((category) => [category.id, category.name]));
 }
 

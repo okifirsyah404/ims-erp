@@ -1,0 +1,96 @@
+import { container } from 'tsyringe';
+import { routeDoc } from '@http/openapi';
+import { domainPlugin } from '@http/plugin';
+import { created, ok, okPaginated } from '@http/response';
+import { MATERIAL_CATEGORY_SERVICE_TOKEN } from '../constants/di';
+import {
+	catalogCategoryListQuerySchema,
+	catalogCategorySchema,
+	createCatalogCategorySchema,
+	updateCatalogCategorySchema,
+} from '../contracts/catalog-category.contract';
+import { idParamSchema } from '../contracts/pagination.contract';
+import type { MaterialCategoryService } from '../services/catalog-category.service';
+
+const NOT_FOUND = 'The category does not exist or is archived (`inventory.categoryNotFound`)';
+const NAME_TAKEN = 'A live category of this catalog already has the name (`inventory.categoryNameTaken`)';
+
+/**
+ * REST controller of the material categories (`/inventory/material-categories`, BE-9-3).
+ *
+ * @remarks
+ * HTTP only; the shape of `/product-categories` plus pagination. Guards follow
+ * the catalog grants: `product:read|create|update|archive`.
+ */
+export class MaterialCategoryController {
+	static plugin() {
+		const service = container.resolve<MaterialCategoryService>(MATERIAL_CATEGORY_SERVICE_TOKEN);
+
+		return domainPlugin({
+			name: 'inventory-material-categories',
+			prefix: '/inventory/material-categories',
+			tags: ['Inventory'],
+			guards: 'erp',
+		})
+			.get('', async ({ query }) => okPaginated(await service.paginate(catalogCategoryListQuerySchema.parse(query))), {
+				erp: { permission: ['product:read'] },
+				detail: routeDoc({
+					summary: 'List material categories',
+					description: 'One page of the live material categories (company-wide, one level). `search` matches the name, `isActive` filters, default order is `sortOrder` then name.',
+					permission: ['product:read'],
+					query: catalogCategoryListQuerySchema,
+					response: catalogCategorySchema,
+					paginated: true,
+				}),
+			})
+			.post(
+				'',
+				async ({ body, status }) => status(201, created(await service.create(createCatalogCategorySchema.parse(body)))),
+				{
+					erp: { permission: ['product:create'] },
+					detail: routeDoc({
+						summary: 'Create a material category',
+						description: 'Creates a company-wide material category; the name must be free among the live material categories (case-insensitive).',
+						permission: ['product:create'],
+						body: createCatalogCategorySchema,
+						response: catalogCategorySchema,
+						status: 201,
+						successDescription: 'The new category',
+						errors: { 409: NAME_TAKEN },
+					}),
+				},
+			)
+			.patch(
+				'/:id',
+				async ({ params, body }) =>
+					ok(await service.update(idParamSchema.parse(params).id, updateCatalogCategorySchema.parse(body))),
+				{
+					erp: { permission: ['product:update'] },
+					detail: routeDoc({
+						summary: 'Update a material category',
+						description: 'Changes the sent fields of a live material category (name, short name, sort order, description, active flag).',
+						permission: ['product:update'],
+						params: idParamSchema,
+						body: updateCatalogCategorySchema,
+						response: catalogCategorySchema,
+						errors: { 404: NOT_FOUND, 409: NAME_TAKEN },
+					}),
+				},
+			)
+			.delete('/:id', async ({ params }) => ok(await service.archive(idParamSchema.parse(params).id)), {
+				erp: { permission: ['product:archive'] },
+				detail: routeDoc({
+					summary: 'Archive a material category',
+					description: 'Soft-deletes a live material category and answers the archived row. Refused while live materials still use it: deactivate it instead.',
+					permission: ['product:archive'],
+					params: idParamSchema,
+					response: catalogCategorySchema,
+					successDescription: 'The archived category (`deletedAt` is set)',
+					errors: {
+						404: NOT_FOUND,
+						409: 'Live materials still use the category (`inventory.categoryInUse`; `errors[0].params.count` says how many)',
+					},
+				}),
+			});
+	}
+}

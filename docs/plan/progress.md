@@ -12,6 +12,44 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-07 - ERP-0293: material storage warehouse and catalog categories (Phase 1 I4)
+
+Fourth phase of stream PI. BE-9-2 + BE-9-3, minimal web category wiring.
+
+- **Material storage (BE-9-2):** `StockService.assertMaterialStorableIn` runs
+  inside `postMovement` for every inbound movement and a transfer's target
+  (manual receipt, goods receipt, adjustment increase, sales return,
+  transfer-in); outbound movements and reversals are never blocked. Earlier,
+  friendlier checks on the adjustment draft, the opening import
+  (`storageWarehouseMismatch`) and the opening quantity on material create.
+  Changing a material's storage warehouse needs a live warehouse and is refused
+  while another warehouse holds stock (`inventory.materialStockElsewhere`);
+  `null` is always allowed. Archived warehouses rejected via
+  `assertWarehouseLive`. `GET /inventory/materials?storableIn=`. Warehouse
+  archive refuses while materials are limited to it (`warehouse.hasMaterials`,
+  through `ExportedInventoryService.materialsLimitedTo`).
+- **Categories (BE-9-3):** component and material category CRUD routes
+  (company-wide, soft delete, live names unique case-insensitively; errors
+  `categoryNotFound`, `categoryNameTaken`, `categoryInUse`); permissions
+  `product:read|create|update|archive`, no new audit actions (as product
+  categories).
+- **Web-admin:** category picker, filters and names follow the item kind
+  (`catalogCategoriesQueryOptions(kind)`); `catalogBody` sends `categoryId`
+  for components and materials. Category pages (WA-8-12/8-13) and the storage
+  warehouse picker (WA-8-4/8-6) are later phases.
+- **Schema:** none; `docs/database/` reviewed, `docs.dbml` unchanged (DB-8-2/8-3
+  already describe the columns); `module-ownership.md` gains the new contract
+  method.
+- **Verification:** backend `bunx tsc --noEmit` clean, `bun test` 2379 pass / 0
+  fail, web-admin tsc clean + 325 pass, locales 114 pass, `validate-dbml.ts` OK
+  (235 tables) — all re-run by the main agent. Agent-reported: lint 0 errors,
+  `gen-role-permission.ts` 978 routes, repository smoke test on a throwaway DB.
+  The flaky backend test seen once in ERP-0292 did not reappear in 11 agent
+  runs plus this one; still unidentified.
+- **Known gaps:** stock balances still keyed by `product_id` (equals the
+  material id until I6); materials import has no storage column; the web
+  category picker reads a single page of 100.
+
 ## 2026-12-07 - ERP-0292: per-kind catalogs and unit endpoints (Phase 1 I3)
 
 Third phase of stream PI. BE-9-1 core (partial) + DB-8-1 drops that no live

@@ -5,6 +5,8 @@ import { BorrowingController, BorrowingRequestController } from './controllers/b
 import { ItemController } from './controllers/item.controller';
 import { ComponentModelController } from './controllers/component-model.controller';
 import { MaterialController } from './controllers/material.controller';
+import { ComponentCategoryController } from './controllers/component-category.controller';
+import { MaterialCategoryController } from './controllers/material-category.controller';
 import { ItemOperationsController } from './controllers/item-operations.controller';
 import { ItemCategoryController } from './controllers/item-category.controller';
 import { StockController } from './controllers/stock.controller';
@@ -32,6 +34,9 @@ export function inventoryModule() {
 		// ADR-0036 catalogs owned here: component models (with units) and materials.
 		.use(ComponentModelController.plugin())
 		.use(MaterialController.plugin())
+		// BE-9-3: each catalog has its own category list.
+		.use(ComponentCategoryController.plugin())
+		.use(MaterialCategoryController.plugin())
 		.use(ItemCategoryController.plugin())
 		.use(ItemOperationsController.plugin())
 		.use(BorrowingRequestController.plugin())

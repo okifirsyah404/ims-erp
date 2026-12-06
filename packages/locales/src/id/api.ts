@@ -279,12 +279,19 @@ const api: Record<keyof typeof en, string> = {
 	'product.compositionLineNotFound': 'Baris komposisi tidak ditemukan',
 	'inventory.componentNotFound': 'Komponen tidak ditemukan',
 	'inventory.materialNotFound': 'Material tidak ditemukan',
+	'inventory.storageWarehouseMismatch': 'Material ini hanya boleh disimpan di gudang {{warehouse}}.',
+	'inventory.materialStockElsewhere': 'Gudang {{warehouse}} masih menyimpan stok material ini. Pindahkan atau pakai stok itu sebelum mengganti gudang penyimpanan.',
+	'inventory.categoryNotFound': 'Kategori tidak ditemukan atau sudah diarsipkan',
+	'inventory.categoryNameTaken': 'Kategori dengan nama ini sudah ada',
+	'inventory.categoryInUse': 'Kategori ini masih dipakai oleh {{count}} item. Nonaktifkan saja.',
 
 	'warehouse.notFound': 'Gudang tidak ditemukan',
 	'warehouse.codeTaken':
 		'Gudang dengan kode ini sudah ada pada cakupan ini',
 	'warehouse.hasUnits':
 		'Gudang tidak dapat diarsipkan karena masih menyimpan {{count}} unit aktif',
+	'warehouse.hasMaterials':
+		'Gudang tidak dapat diarsipkan karena menjadi gudang penyimpanan material {{materials}}',
 	'warehouse.storageNotFound': 'Penyimpanan tidak ditemukan',
 	'warehouse.storageCodeTaken':
 		'Penyimpanan dengan kode ini sudah ada di gudang ini',

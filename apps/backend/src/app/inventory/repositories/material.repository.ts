@@ -8,7 +8,7 @@ import {
 } from '@drizzle/schemas/inventory.schema';
 import type { TPaginationResult } from '@ims-erp/common';
 import { paginationResult } from '@utils/pagination.util';
-import { and, asc, count, desc, eq, gte, ilike, inArray, isNull, lte, max, notInArray, or, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gt, gte, ilike, inArray, isNull, lte, max, notInArray, or, sql } from 'drizzle-orm';
 import type { BunSQLDatabase } from 'drizzle-orm/bun-sql/postgres';
 import { inject, injectable } from 'tsyringe';
 import type { TCatalogListQuery } from '../contracts/catalog.contract';
@@ -54,6 +54,22 @@ export class MaterialRepository implements IMaterialRepository {
 		return new Map(ids.map((id) => [id, (totals.get(id) ?? 0).toFixed(3)]));
 	}
 
+	async warehousesHolding(id: string): Promise<string[]> {
+		const rows = await this.database
+			.selectDistinct({ warehouseId: stocks.warehouseId })
+			.from(stocks)
+			.where(and(eq(stocks.productId, id), gt(stocks.quantityOnHand, '0')));
+		return rows.flatMap((row) => (row.warehouseId ? [row.warehouseId] : []));
+	}
+
+	async limitedToWarehouse(warehouseId: string): Promise<Array<Pick<TMaterialSelect, 'id' | 'code' | 'name'>>> {
+		return this.database
+			.select({ id: materials.id, code: materials.code, name: materials.name })
+			.from(materials)
+			.where(and(eq(materials.storageWarehouseId, warehouseId), isNull(materials.deletedAt)))
+			.orderBy(asc(materials.code));
+	}
+
 	async paginate(query: TCatalogListQuery): Promise<TPaginationResult<TMaterialListRow>> {
 		const totals = await this.onHand(undefined);
 		const inWarehouse = query.warehouseId ? await this.onHand(undefined, query.warehouseId) : undefined;
@@ -61,6 +77,9 @@ export class MaterialRepository implements IMaterialRepository {
 		const filters = [
 			query.includeArchived ? undefined : isNull(materials.deletedAt),
 			query.categoryId ? eq(materials.categoryId, query.categoryId) : undefined,
+			query.storableIn
+				? or(isNull(materials.storageWarehouseId), eq(materials.storageWarehouseId, query.storableIn))
+				: undefined,
 			query.status === 'inactive'
 				? eq(materials.isActive, false)
 				: query.status === 'active' || (query.status === undefined && query.activeOnly)

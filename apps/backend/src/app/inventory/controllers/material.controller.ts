@@ -8,7 +8,7 @@ import type { TMaterialSelect } from '@drizzle/schemas/inventory.schema';
 import type { TAuditActor } from '@shared/audit';
 import { fileOf, type TImportResult, xlsxResponse } from '@shared/import';
 import { MATERIAL_SERVICE_TOKEN } from '../constants/di';
-import { catalogListQuerySchema, createMaterialSchema, updateMaterialSchema } from '../contracts/catalog.contract';
+import { createMaterialSchema, materialListQuerySchema, updateMaterialSchema } from '../contracts/catalog.contract';
 import type { TCatalogRanges, TMaterialListRow } from '../contracts/catalog.repository.interface';
 import {
 	catalogImportResultSchema,
@@ -48,14 +48,14 @@ export class MaterialController {
 		const materials = container.resolve<MaterialService>(MATERIAL_SERVICE_TOKEN);
 
 		return domainPlugin({ name: 'inventory-materials', prefix: '/inventory/materials', tags: ['Inventory'], guards: 'erp' })
-			.get('', async ({ query }) => okPaginated(await materials.paginate(catalogListQuerySchema.parse(query))), {
+			.get('', async ({ query }) => okPaginated(await materials.paginate(materialListQuerySchema.parse(query))), {
 				erp: { permission: ['product:read'] },
 				detail: routeDoc({
 					summary: 'List materials',
 					description:
-						'Paginated material catalog with filters on text, category, lifecycle, price, quantity and warehouse. Each row carries `quantityTotal` (on hand over every warehouse) and, with `warehouseId`, `quantityOnHand` there.',
+						'Paginated material catalog with filters on text, category, lifecycle, price, quantity and warehouse. Each row carries `quantityTotal` (on hand over every warehouse), `storageWarehouseId` and, with `warehouseId`, `quantityOnHand` there. `storableIn` keeps only materials that may be stocked in that warehouse (stock form pickers).',
 					permission: ['product:read'],
-					query: catalogListQuerySchema,
+					query: materialListQuerySchema,
 					response: materialListRowSchema,
 					paginated: true,
 				}),
@@ -127,7 +127,7 @@ export class MaterialController {
 					detail: routeDoc({
 						summary: 'Create a material',
 						description:
-							'Creates a material with a `MAT-` code; the SKU must be free in the material catalog and scope. `openingQuantity` with `openingWarehouseId` posts a receipt at the purchase price in the same transaction.',
+							'Creates a material with a `MAT-` code; the SKU must be free in the material catalog and scope. `storageWarehouseId` (a live warehouse, default `null` = every warehouse) limits where it may be stocked. `openingQuantity` with `openingWarehouseId` posts a receipt at the purchase price in the same transaction; with a storage warehouse it must be that one.',
 						permission: ['product:create'],
 						body: createMaterialSchema,
 						response: materialSchema,
@@ -135,7 +135,7 @@ export class MaterialController {
 						successDescription: 'The new material',
 						errors: {
 							409: 'The SKU is taken (`product.skuTaken`)',
-							422: 'Unusable category, or an opening quantity without its warehouse (`inventory.ruleViolation`); unknown warehouse (`warehouse.notFound`)',
+							422: 'Unknown, archived or inactive material category (`inventory.categoryNotFound`); an opening quantity without its warehouse (`inventory.ruleViolation`); opening warehouse other than the storage warehouse (`inventory.storageWarehouseMismatch`); unknown or archived warehouse (`warehouse.notFound`)',
 						},
 					}),
 				},
@@ -148,12 +148,16 @@ export class MaterialController {
 					erp: { permission: ['product:update'] },
 					detail: routeDoc({
 						summary: 'Update a material',
-						description: 'Changes the sent fields; `code` and `sku` are immutable.',
+						description:
+							'Changes the sent fields; `code` and `sku` are immutable. A new `storageWarehouseId` must be a live warehouse and is refused while another warehouse still holds stock of the material; `null` lifts the limit. Existing stock is never moved.',
 						permission: ['product:update'],
 						params: idParamSchema,
 						body: updateMaterialSchema,
 						response: materialSchema,
-						errors: { 404: NOT_FOUND, 422: 'Unusable category (`inventory.ruleViolation`)' },
+						errors: {
+							404: NOT_FOUND,
+							422: 'Unknown, archived or inactive material category (`inventory.categoryNotFound`); another warehouse still holds stock (`inventory.materialStockElsewhere`, `errors[0].params.warehouse`); unknown or archived warehouse (`warehouse.notFound`)',
+						},
 					}),
 				},
 			)

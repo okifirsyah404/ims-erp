@@ -169,6 +169,7 @@ const common = {
 	'import.error.serialNeedsStock': 'a serialized product must be stock-tracked',
 	'import.error.warehouseUnknown': 'unknown or inactive warehouse code',
 	'import.error.warehouseMixed': 'one file covers one warehouse',
+	'import.error.storageWarehouseMismatch': 'this material is stored in another warehouse',
 	'import.error.productUnknown': 'unknown SKU',
 	'import.error.notStockTracked': 'the stock of this product is not tracked',
 	'import.error.serialized': 'serialized products are received with their serial numbers, not imported',

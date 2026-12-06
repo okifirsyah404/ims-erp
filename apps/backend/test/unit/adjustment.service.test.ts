@@ -53,6 +53,7 @@ import {
 	InventoryReferenceError,
 	SelfApprovalForbiddenError,
 } from '../../src/app/inventory/errors/inventory.errors';
+import { StorageWarehouseMismatchError } from '../../src/app/inventory/errors/catalog.errors';
 import { ProductNotFoundError } from '../../src/app/product/errors/product.errors';
 
 const ORG_A = 'org-a';
@@ -214,14 +215,23 @@ function fakeStock(onHand: Record<string, string> = {}) {
 	/** The seam the service consumes, plus the two hooks the tests drive. */
 	type TStockDouble = Pick<
 		StockService,
-		'resolveScope' | 'balanceFor' | 'postMovement'
+		'resolveScope' | 'balanceFor' | 'postMovement' | 'assertMaterialStorableIn' | 'materialStorableIn'
 	> & {
+		/** BE-9-2: item ids limited to another warehouse. */
+		limited: Set<string>;
 		/** Makes the next posted movement throw, simulating a failed line. */
 		failNextPost(reason: string): void;
 		/** Restores the healthy ledger. */
 		healPosts(): void;
 	};
 	const stock: TStockDouble = {
+		limited: new Set<string>(),
+		async materialStorableIn(productId) {
+			return !stock.limited.has(productId);
+		},
+		async assertMaterialStorableIn(productId) {
+			if (stock.limited.has(productId)) throw new StorageWarehouseMismatchError('Gudang Lain');
+		},
 		failNextPost(reason: string) {
 			onPost = () => {
 				throw new Error(reason);
@@ -482,6 +492,17 @@ describe('adjustment — lifecycle', () => {
 		await expect(service.submit(cancelledId, ORG_A)).rejects.toBeInstanceOf(
 			AdjustmentTransitionError,
 		);
+	});
+
+	test('BE-9-2: an increase of a material limited to another warehouse is refused at the draft', async () => {
+		stock.service.limited.add(ITEM_ID);
+		await expect(raise('10.000')).rejects.toBeInstanceOf(StorageWarehouseMismatchError);
+	});
+
+	test('BE-9-2: a decrease of that material (using stock already there) is allowed', async () => {
+		const world = seedWorld({ [ITEM_ID]: '10.000' });
+		world.stock.service.limited.add(ITEM_ID);
+		await expect(raise('4.000')).resolves.toBeDefined();
 	});
 
 	test('an adjustment with no lines cannot be raised', async () => {

@@ -109,7 +109,7 @@ export function ItemKindList({
 	const { t } = useTranslation(['inventory', 'common', 'product']);
 	const queryClient = useQueryClient();
 	const navigate = useNavigate();
-	const categoryNames = useItemCategoryNames();
+	const categoryNames = useItemCategoryNames(kind);
 	const canCreate = usePermission('product.create');
 	const canImport = usePermission('product.import');
 	const canUpdate = usePermission('product.update');

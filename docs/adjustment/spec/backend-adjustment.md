@@ -55,8 +55,8 @@ owns go in `BE-1 General`.
 | BE-8-3 | [Remove warehouse organization links](#be-8-3-remove-warehouse-organization-links) | [DB-7-1](database-adjustment.md#db-7-1-remove-warehouse-organization-links) | [web-admin WA-7-2](web-admin-adjustment.md#wa-7-2-warehouse-detail) | implemented (ERP-0286) |
 | **BE-9** | **[Inventory](#be-9-inventory)** | | | |
 | BE-9-1 | [Models and units per kind](#be-9-1-models-and-units-per-kind) | [DB-8-1](database-adjustment.md#db-8-1-model-and-unit-tables-per-kind) | [web-admin WA-5-2](web-admin-adjustment.md#wa-5-2-product-detail), [WA-5-4](web-admin-adjustment.md#wa-5-4-product-unit-detail), [WA-8-14](web-admin-adjustment.md#wa-8-14-component-unit-detail), [WA-5](web-admin-adjustment.md#wa-5-product), [WA-8](web-admin-adjustment.md#wa-8-inventory), [WA-9](web-admin-adjustment.md#wa-9-procurement), [WA-10](web-admin-adjustment.md#wa-10-sale), [All User Interface](web-admin-adjustment.md#all-user-interface) (item pickers) | partial (ERP-0292: per-kind catalogs `/products`, `/inventory/components`, `/inventory/materials`, units `GET/POST /:id/units` + `GET/PATCH /:unitId`, create with first unit, composition CRUD, per-catalog import; unit movements through documents and `moveProductUnit` wait for I6) |
-| BE-9-2 | [Material storage warehouse](#be-9-2-material-storage-warehouse) | [DB-8-2](database-adjustment.md#db-8-2-material-storage-warehouse), BE-9-1 | [web-admin WA-8-4](web-admin-adjustment.md#wa-8-4-materials), [WA-8-6](web-admin-adjustment.md#wa-8-6-material-edit) | not started |
-| BE-9-3 | [Component and material categories](#be-9-3-component-and-material-categories) | [DB-8-3](database-adjustment.md#db-8-3-component-and-material-category-tables), BE-9-1 | [web-admin Side Nav](web-admin-adjustment.md#side-nav), [WA-8-12](web-admin-adjustment.md#wa-8-12-component-categories), [WA-8-13](web-admin-adjustment.md#wa-8-13-material-categories), [WA-8-1](web-admin-adjustment.md#wa-8-1-components), [WA-8-4](web-admin-adjustment.md#wa-8-4-materials) | not started |
+| BE-9-2 | [Material storage warehouse](#be-9-2-material-storage-warehouse) | [DB-8-2](database-adjustment.md#db-8-2-material-storage-warehouse), BE-9-1 | [web-admin WA-8-4](web-admin-adjustment.md#wa-8-4-materials), [WA-8-6](web-admin-adjustment.md#wa-8-6-material-edit) | implemented (ERP-0293: `storageWarehouseId` on material create/update, `StockService.assertMaterialStorableIn` in every inbound `postMovement` + adjustment draft + opening import + opening quantity, `storableIn` filter, warehouse archive guard; web material warehouse picker is WA-8-4) |
+| BE-9-3 | [Component and material categories](#be-9-3-component-and-material-categories) | [DB-8-3](database-adjustment.md#db-8-3-component-and-material-category-tables), BE-9-1 | [web-admin Side Nav](web-admin-adjustment.md#side-nav), [WA-8-12](web-admin-adjustment.md#wa-8-12-component-categories), [WA-8-13](web-admin-adjustment.md#wa-8-13-material-categories), [WA-8-1](web-admin-adjustment.md#wa-8-1-components), [WA-8-4](web-admin-adjustment.md#wa-8-4-materials) | implemented (ERP-0293: `/inventory/component-categories`, `/inventory/material-categories` CRUD, catalog writes validate their own table; web item form picks the category of its kind, category pages WA-8-12/8-13 not built) |
 | **BE-10** | **[Product](#be-10-product)** | | | |
 | BE-10-1 | [Install and remove component units](#be-10-1-install-and-remove-component-units) | [DB-9-1](database-adjustment.md#db-9-1-installed-component-history), BE-9-1 | [web-admin WA-5-2](web-admin-adjustment.md#wa-5-2-product-detail), [WA-5-4](web-admin-adjustment.md#wa-5-4-product-unit-detail), [WA-8-2](web-admin-adjustment.md#wa-8-2-component-detail), [WA-8-14](web-admin-adjustment.md#wa-8-14-component-unit-detail) | not started |
 | **BE-11** | **[Ticket](#be-11-ticket)** | | | |
@@ -1646,10 +1646,10 @@ What is possible blocker:
 
 | Item | Current state | Status |
 | --- | --- | --- |
-| `storageWarehouseId` on material create/update/response | not present | not started |
-| Guard on every material stock write | stock can go into any warehouse | not started |
-| `storableIn` material filter | not present | not started |
-| Archive rejected while materials are limited to the warehouse | not present | not started |
+| `storageWarehouseId` on material create/update/response | create/update accept it (live warehouse); change refused while another warehouse holds stock (`inventory.materialStockElsewhere`) | implemented (ERP-0293) |
+| Guard on every material stock write | `assertMaterialStorableIn` in every inbound `postMovement` (receipt, goods receipt, adjustment in, return in, transfer in, transfer target), adjustment draft increase, opening import row, opening quantity on create (`inventory.storageWarehouseMismatch`) | implemented (ERP-0293) |
+| `storableIn` material filter | `GET /inventory/materials?storableIn=` | implemented (ERP-0293) |
+| Archive rejected while materials are limited to the warehouse | `warehouse.hasMaterials` via `ExportedInventoryService.materialsLimitedTo` | implemented (ERP-0293) |
 
 ### BE-9-3 Component and material categories
 
@@ -1715,9 +1715,9 @@ What is possible blocker:
 
 | Item | Current state | Status |
 | --- | --- | --- |
-| `/inventory/component-categories` CRUD | not present; `/product-categories` serves every kind | not started |
-| `/inventory/material-categories` CRUD | not present | not started |
-| Component and material writes validate their own categories | shared category list | not started |
+| `/inventory/component-categories` CRUD | paginated list, create, update, archive (in use refused) | implemented (ERP-0293) |
+| `/inventory/material-categories` CRUD | same shape | implemented (ERP-0293) |
+| Component and material writes validate their own categories | own table, `inventory.categoryNotFound` (422) for another kind's id | implemented (ERP-0293) |
 
 ## BE-10 Product
 

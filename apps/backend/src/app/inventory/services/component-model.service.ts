@@ -34,7 +34,12 @@ import type {
 	TComponentModelListRow,
 	TComponentModelUpdateData,
 } from '../contracts/catalog.repository.interface';
-import { CatalogHasUnitsError, CatalogSkuTakenError, ComponentModelNotFoundError } from '../errors/catalog.errors';
+import {
+	CatalogCategoryNotFoundError,
+	CatalogHasUnitsError,
+	CatalogSkuTakenError,
+	ComponentModelNotFoundError,
+} from '../errors/catalog.errors';
 import { InventoryRuleViolationError, SerialNumberTakenError } from '../errors/inventory.errors';
 import type { ComponentUnitService, TNewComponentUnitInput } from './component-unit.service';
 import type { InventoryNumberingService } from './inventory-numbering.service';
@@ -125,9 +130,7 @@ export class ComponentModelService {
 	}
 
 	private async assertCategory(categoryId: string | null | undefined): Promise<void> {
-		if (categoryId && !(await this.models.categoryUsable(categoryId))) {
-			throw new InventoryRuleViolationError('The component category does not exist or is inactive');
-		}
+		if (categoryId && !(await this.models.categoryUsable(categoryId))) throw new CatalogCategoryNotFoundError(422);
 	}
 
 	/**

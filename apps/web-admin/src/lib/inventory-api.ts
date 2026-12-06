@@ -344,9 +344,10 @@ function catalogBody(kind: TProductKind, input: TProductUpdateInput & Partial<TP
 	const { productKind: _kind, productCategoryId, minStockQty, warrantyMonths, specification, serialNumber, storageWarehouseId, ...common } = input;
 	const firstUnit = serialNumber ? { serialNumber, storageWarehouseId: storageWarehouseId ?? undefined } : {};
 	if (kind === 'product') return { ...common, productCategoryId, warrantyMonths, specification, ...firstUnit };
-	// Component and material categories are their own lists; the product category picker does not apply.
-	if (kind === 'component') return { ...common, warrantyMonths, specification, ...firstUnit };
-	return { ...common, ...(minStockQty !== undefined ? { minStockQty } : {}) };
+	// Component and material categories are their own lists (BE-9-3), sent as `categoryId`.
+	const category = productCategoryId !== undefined ? { categoryId: productCategoryId } : {};
+	if (kind === 'component') return { ...common, ...category, warrantyMonths, specification, ...firstUnit };
+	return { ...common, ...category, ...(minStockQty !== undefined ? { minStockQty } : {}) };
 }
 
 /** Creates an item in the catalog of its kind (with a first unit when a serial number is sent). */

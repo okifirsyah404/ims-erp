@@ -348,6 +348,10 @@ beforeAll(async () => {
 		async countLiveUnits() {
 			return 0;
 		},
+		// BE-9-2: no material is limited to a warehouse here.
+		async materialsLimitedTo() {
+			return [];
+		},
 		async countSerials() {
 			return 0;
 		},

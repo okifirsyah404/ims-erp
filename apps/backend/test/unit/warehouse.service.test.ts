@@ -30,6 +30,7 @@ import {
 	StorageCodeTakenError,
 	StorageNotFoundError,
 	WarehouseCodeTakenError,
+	WarehouseHasMaterialsError,
 	WarehouseHasUnitsError,
 	WarehouseInactiveError,
 	WarehouseNotFoundError,
@@ -77,6 +78,8 @@ function makeInventoryFacade() {
 	const equipments = new Map<string, number>();
 	/** Live serialized units per warehouse, keyed by the product's kind. */
 	const serialKinds = new Map<string, Map<string, number>>();
+	/** BE-9-2: live materials limited to a warehouse. */
+	const limitedMaterials = new Map<string, Array<{ id: string; code: string; name: string }>>();
 
 	const inventory: Pick<
 		ExportedInventoryService,
@@ -84,7 +87,11 @@ function makeInventoryFacade() {
 		| 'countLiveUnits'
 		| 'countMaterialStocks'
 		| 'countSerialKindsByWarehouse'
+		| 'materialsLimitedTo'
 	> = {
+		async materialsLimitedTo(warehouseId) {
+			return limitedMaterials.get(warehouseId) ?? [];
+		},
 		async countItemsByWarehouse(warehouseIds, _itemKind) {
 			return warehouseIds
 				.filter((id) => equipments.has(id))
@@ -113,7 +120,7 @@ function makeInventoryFacade() {
 		},
 	};
 
-	return { inventory, liveUnits, materialStocks, equipments, serialKinds };
+	return { inventory, liveUnits, materialStocks, equipments, serialKinds, limitedMaterials };
 }
 
 /**
@@ -633,6 +640,20 @@ describe('archiveWarehouse', () => {
 		await expect(service.archiveWarehouse(current.id)).rejects.toBeInstanceOf(
 			WarehouseHasUnitsError,
 		);
+		expect(rows[0].deletedAt).toBeNull();
+	});
+
+	test('refuses to archive the storage warehouse of live materials (BE-9-2)', async () => {
+		const current = makeWarehouse();
+		const { service, rows, inventory } = makeRepos([current]);
+		inventory.limitedMaterials.set(current.id, [
+			{ id: 'm1', code: 'MAT-00001', name: 'Kabel' },
+			{ id: 'm2', code: 'MAT-00002', name: 'Konektor' },
+		]);
+
+		const error = await service.archiveWarehouse(current.id).catch((caught: unknown) => caught);
+		expect(error).toBeInstanceOf(WarehouseHasMaterialsError);
+		expect((error as WarehouseHasMaterialsError).params).toEqual({ materials: 'MAT-00001, MAT-00002' });
 		expect(rows[0].deletedAt).toBeNull();
 	});
 

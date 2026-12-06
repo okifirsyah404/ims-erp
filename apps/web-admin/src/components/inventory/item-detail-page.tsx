@@ -67,7 +67,7 @@ import { warehousesQueryOptions } from '@/lib/warehouse-api';
  */
 export function ItemDetailPage({ kind, itemId }: { kind: TProductKind; itemId: string }) {
 	const { t } = useTranslation(['inventory', 'common', 'product']);
-	const categoryNames = useItemCategoryNames();
+	const categoryNames = useItemCategoryNames(kind);
 	const navigate = useNavigate();
 	const queryClient = useQueryClient();
 

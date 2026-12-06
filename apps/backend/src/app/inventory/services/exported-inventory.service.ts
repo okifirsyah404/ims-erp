@@ -93,7 +93,10 @@ export class ExportedInventoryService {
 		@inject(COMPONENT_MODEL_REPOSITORY_TOKEN)
 		private readonly componentModels?: Pick<IComponentModelRepository, 'findByIds' | 'findBySku' | 'searchIds' | 'categoryNames'>,
 		@inject(MATERIAL_REPOSITORY_TOKEN)
-		private readonly materials?: Pick<IMaterialRepository, 'findByIds' | 'findBySku' | 'searchIds' | 'categoryNames' | 'quantityTotals'>,
+		private readonly materials?: Pick<
+			IMaterialRepository,
+			'findByIds' | 'findBySku' | 'searchIds' | 'categoryNames' | 'quantityTotals' | 'limitedToWarehouse'
+		>,
 		@inject(COMPONENT_UNIT_REPOSITORY_TOKEN)
 		private readonly componentUnits?: Pick<IComponentUnitRepository, 'findById' | 'countInStock'>,
 	) {}
@@ -297,6 +300,14 @@ export class ExportedInventoryService {
 	async serialWarranty(serialNumber: string): Promise<{ productId: string | null; warrantyExpiresOn: string | null } | null> {
 		const unit = await this.serials.findAnyBySerial(serialNumber);
 		return unit ? { productId: unit.productId, warrantyExpiresOn: unit.warrantyExpiresOn ?? null } : null;
+	}
+
+	/**
+	 * Live materials whose storage warehouse is this one (BE-9-2): the
+	 * warehouse module refuses to archive it while any exist.
+	 */
+	async materialsLimitedTo(warehouseId: string): Promise<Array<{ id: string; code: string; name: string }>> {
+		return this.materials ? this.materials.limitedToWarehouse(warehouseId) : [];
 	}
 
 	/** Live serialized units currently held in a warehouse (archive guard). */

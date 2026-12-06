@@ -50,6 +50,7 @@ import {
 	StorageCodeTakenError,
 	StorageNotFoundError,
 	WarehouseCodeTakenError,
+	WarehouseHasMaterialsError,
 	WarehouseHasUnitsError,
 	WarehouseInactiveError,
 	WarehouseNotFoundError,
@@ -167,6 +168,7 @@ export class WarehouseService {
 			| 'countItemsByWarehouse'
 			| 'countLiveUnits'
 			| 'countMaterialStocks' | 'countSerialKindsByWarehouse'
+			| 'materialsLimitedTo'
 		>,
 		/**
 		 * PIC validation reads hr.employees through the HR export facade.
@@ -472,6 +474,7 @@ export class WarehouseService {
 	 * @returns The archived warehouse row
 	 * @throws {WarehouseNotFoundError} When absent or archived
 	 * @throws {WarehouseHasUnitsError} When live units still reference it
+	 * @throws {WarehouseHasMaterialsError} When live materials are limited to it (BE-9-2)
 	 */
 	async archiveWarehouse(
 		id: string,
@@ -482,6 +485,9 @@ export class WarehouseService {
 		// Live units are an `inventory` fact (ADR-0026).
 		const units = await this.inventory.countLiveUnits(id);
 		if (units > 0) throw new WarehouseHasUnitsError(units);
+		// BE-9-2: materials limited to this warehouse would have nowhere to go.
+		const limited = await this.inventory.materialsLimitedTo(id);
+		if (limited.length > 0) throw new WarehouseHasMaterialsError(limited.map((material) => material.code).join(', '));
 
 		const archived = await this.warehouseRepository.archive(id);
 		if (!archived) throw new WarehouseNotFoundError();

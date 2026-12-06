@@ -286,12 +286,19 @@ const api = {
 	'product.compositionLineNotFound': 'Composition line not found',
 	'inventory.componentNotFound': 'Component not found',
 	'inventory.materialNotFound': 'Material not found',
+	'inventory.storageWarehouseMismatch': 'This material can only be stocked in warehouse {{warehouse}}.',
+	'inventory.materialStockElsewhere': 'Warehouse {{warehouse}} still holds stock of this material. Move or use that stock before changing the storage warehouse.',
+	'inventory.categoryNotFound': 'Category not found or archived',
+	'inventory.categoryNameTaken': 'A category with this name already exists',
+	'inventory.categoryInUse': 'This category is still used by {{count}} item(s). Deactivate it instead.',
 
 	'warehouse.notFound': 'Warehouse not found',
 	'warehouse.codeTaken':
 		'A warehouse with this code already exists in this scope',
 	'warehouse.hasUnits':
 		'Cannot archive a warehouse that still holds {{count}} live unit(s)',
+	'warehouse.hasMaterials':
+		'Cannot archive a warehouse that is the storage warehouse of materials {{materials}}',
 	'warehouse.storageNotFound': 'Storage not found',
 	'warehouse.storageCodeTaken':
 		'A storage with this code already exists in this warehouse',

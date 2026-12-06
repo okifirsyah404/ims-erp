@@ -136,3 +136,10 @@ export class WarehouseRuleViolationError extends AppError {
 		super(422, key, message, { rule });
 	}
 }
+
+/** Archive refused while live materials are limited to the warehouse (BE-9-2). */
+export class WarehouseHasMaterialsError extends AppError {
+	constructor(materials: string) {
+		super(422, 'warehouse.hasMaterials', `Cannot archive the storage warehouse of materials ${materials}`, { materials });
+	}
+}

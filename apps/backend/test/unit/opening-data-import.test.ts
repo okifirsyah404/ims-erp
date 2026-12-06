@@ -200,7 +200,12 @@ describe('opening stock (L-12-D)', () => {
 						['ktr-1', { id: 'p1', isStockTracked: true, isSerialized: false }],
 						['cam-1', { id: 'p2', isStockTracked: true, isSerialized: true }],
 						['jasa-1', { id: 'p3', isStockTracked: false, isSerialized: false }],
+						['mat-1', { id: 'p4', isStockTracked: true, isSerialized: false }],
 					]),
+			},
+			// BE-9-2: material p4 is limited to warehouse w2.
+			stockService: {
+				materialStorableIn: async (productId: string, warehouseId: string) => productId !== 'p4' || warehouseId === 'w2',
 			},
 		});
 		service.create = (async (_org: string, data: Record<string, unknown>) => {
@@ -247,6 +252,50 @@ describe('opening stock (L-12-D)', () => {
 			[6, 'quantityInvalid'],
 		]);
 		expect(drafts).toHaveLength(0);
+	});
+});
+
+describe('opening stock — material storage warehouse (BE-9-2)', () => {
+	const header = 'gudang,sku,jumlah,harga_beli,catatan';
+	const actor = { actorUserId: 'u1', roles: ['owner'] };
+	const make = () => {
+		const drafts: Record<string, unknown>[] = [];
+		const service = bare(AdjustmentService.prototype, {
+			warehouses: {
+				warehousesByCode: async () =>
+					new Map([
+						['GDG-UTAMA', { id: 'w1', name: 'Utama', isActive: true }],
+						['GDG-2', { id: 'w2', name: 'Kedua', isActive: true }],
+					]),
+			},
+			products: { productsBySku: async () => new Map([['mat-1', { id: 'p4', isStockTracked: true, isSerialized: false }]]) },
+			stockService: { materialStorableIn: async (_productId: string, warehouseId: string) => warehouseId === 'w2' },
+		});
+		service.create = (async (_org: string, data: Record<string, unknown>) => {
+			drafts.push(data);
+			return { adjustment: { id: 'adj-1', code: 'ADJ-1' }, lines: [] };
+		}) as never;
+		return { service, drafts };
+	};
+
+	test('a material limited to another warehouse is a row error; no draft', async () => {
+		const { service, drafts } = make();
+		const result = await service.importOpeningStock('org', csv([header, 'GDG-UTAMA,MAT-1,5,,']), actor, {
+			withCost: false,
+			assertWarehouseLive: async () => {},
+		});
+		expect(result.errors.map((error) => [error.row, error.code])).toEqual([[2, 'storageWarehouseMismatch']]);
+		expect(drafts).toHaveLength(0);
+	});
+
+	test('the same material into its storage warehouse imports', async () => {
+		const { service, drafts } = make();
+		const result = await service.importOpeningStock('org', csv([header, 'GDG-2,MAT-1,5,,']), actor, {
+			withCost: false,
+			assertWarehouseLive: async () => {},
+		});
+		expect(result.imported).toBe(1);
+		expect(drafts).toHaveLength(1);
 	});
 });
 

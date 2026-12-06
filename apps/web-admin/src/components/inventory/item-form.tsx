@@ -29,7 +29,7 @@ import { ImageGalleryField } from '@/components/image-gallery-field';
 import { ProductCompositionEditor } from '@/components/inventory/product-composition';
 import { toCompositionDrafts, toCompositionLines, type TCompositionDraft } from '@/lib/product-composition';
 import { toast } from '@/components/toast';
-import { itemCategoriesQueryOptions } from '@/lib/item-category-api';
+import { catalogCategoriesQueryOptions } from '@/lib/item-category-api';
 import {
 	catalogPath,
 	ITEM_UNIT_LABELS,
@@ -99,8 +99,8 @@ export function ItemForm({
 	const [brand, setBrand] = useState(item?.brand ?? '');
 	const [specification, setSpecification] = useState(item?.specification ?? '');
 	const [isActive, setIsActive] = useState(item?.isActive ?? true);
-	// Active categories for the picker, plus the item's own (maybe inactive).
-	const { data: allCategories = [] } = useQuery(itemCategoriesQueryOptions(true));
+	// Active categories of the item's own catalog (BE-9-3), plus the item's own (maybe inactive).
+	const { data: allCategories = [] } = useQuery(catalogCategoriesQueryOptions(productKind));
 	const categoryOptions = allCategories.filter(
 		(category) => category.isActive || category.id === item?.productCategoryId,
 	);
@@ -113,6 +113,8 @@ export function ItemForm({
 
 	function handleKindChange(next: TProductKind) {
 		setProductKind(next);
+		// Each kind has its own category list: a category of another kind does not apply.
+		if (next !== productKind) setCategoryId('');
 	}
 
 	function handleSubmit(event: React.FormEvent<HTMLFormElement>) {

@@ -244,12 +244,21 @@ no central code-number module.
   `countSerialKindsByWarehouse`, `countItemsByWarehouse`, `isItemOwnedBy`,
   `projectMaterialMovements` - manual stock issues/receipts for a project,
   read by `project` as material cost, B-29;
-  `serialWarranty` - B-30: a serial's product and own warranty end, any scope)
+  `serialWarranty` - B-30: a serial's product and own warranty end, any scope;
+  `materialsLimitedTo` - BE-9-2: live materials whose storage warehouse is
+  the given one, read by `warehouse` to refuse archiving it)
   plus the stock, item and serial-unit services other modules call through DI
   tokens (`StockService`, `ItemService`, `SerialUnitService`).
   `StockService.postMovement` takes `condition: 'damaged'` for an inbound
   movement of damaged goods (B-13: sale's customer returns); damaged stock is
   on hand but never available, and only a `return_out` consumes it.
+  BE-9-2 (ERP-0293): every inbound `postMovement` (and the target of a
+  transfer) calls `StockService.assertMaterialStorableIn`, so a material
+  limited by `materials.storage_warehouse_id` enters no other warehouse
+  whatever module posts it (goods receipt, sales return, adjustment, manual
+  receipt). Component and material categories (BE-9-3) are intra-module:
+  `component_models.category_id` / `materials.category_id` are validated
+  against `inventory.component_categories` / `inventory.material_categories`.
 
 ### 9. Sale - `sale` (was `sales`)
 

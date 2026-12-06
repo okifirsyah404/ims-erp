@@ -19,6 +19,8 @@ import type { IComponentModelRepository, IComponentUnitRepository, IMaterialRepo
 import type { ComponentModelService } from '../services/component-model.service';
 import type { ComponentUnitService } from '../services/component-unit.service';
 import type { MaterialService } from '../services/material.service';
+import type { ICatalogCategoryRepository } from '../contracts/catalog-category.repository.interface';
+import type { ComponentCategoryService, MaterialCategoryService } from '../services/catalog-category.service';
 import type { IItemSerialRepository } from '../contracts/item-serial.repository.interface';
 import type { IMovementRepository } from '../contracts/movement.repository.interface';
 import type { IStockRepository } from '../contracts/stock.repository.interface';
@@ -158,6 +160,11 @@ export const MATERIAL_REPOSITORY_TOKEN: InjectionToken<IMaterialRepository> = Sy
 export const COMPONENT_MODEL_SERVICE_TOKEN: InjectionToken<ComponentModelService> = Symbol('COMPONENT_MODEL_SERVICE');
 export const COMPONENT_UNIT_SERVICE_TOKEN: InjectionToken<ComponentUnitService> = Symbol('COMPONENT_UNIT_SERVICE');
 export const MATERIAL_SERVICE_TOKEN: InjectionToken<MaterialService> = Symbol('MATERIAL_SERVICE');
+/** BE-9-3: one category list per inventory catalog. */
+export const COMPONENT_CATEGORY_REPOSITORY_TOKEN: InjectionToken<ICatalogCategoryRepository> = Symbol('COMPONENT_CATEGORY_REPOSITORY');
+export const MATERIAL_CATEGORY_REPOSITORY_TOKEN: InjectionToken<ICatalogCategoryRepository> = Symbol('MATERIAL_CATEGORY_REPOSITORY');
+export const COMPONENT_CATEGORY_SERVICE_TOKEN: InjectionToken<ComponentCategoryService> = Symbol('COMPONENT_CATEGORY_SERVICE');
+export const MATERIAL_CATEGORY_SERVICE_TOKEN: InjectionToken<MaterialCategoryService> = Symbol('MATERIAL_CATEGORY_SERVICE');
 
 /** PH-IMPOR: the asset register from a template. */
 export const ASSET_IMPORT_SERVICE_TOKEN: InjectionToken<AssetImportService> = Symbol('ASSET_IMPORT_SERVICE');

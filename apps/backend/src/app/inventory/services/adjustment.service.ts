@@ -385,6 +385,10 @@ export class AdjustmentService {
 		const lines: TAdjustmentLineInput[] = [];
 		const seen = new Set<string>();
 		let warehouseCode: string | null = null;
+		// BE-9-2: the file's warehouse, known once its first row resolved.
+		const fileWarehouse = parsedRows
+			.map(({ cells }) => warehouses.get(cells.gudang.toUpperCase()))
+			.find((warehouse) => warehouse?.isActive);
 		for (const { row, cells } of parsedRows) {
 			const code = cells.gudang.toUpperCase();
 			const warehouse = warehouses.get(code);
@@ -396,6 +400,9 @@ export class AdjustmentService {
 			else if (!product.isStockTracked) errors.push({ row, code: 'notStockTracked', value: cells.sku });
 			else if (product.isSerialized) errors.push({ row, code: 'serialized', value: cells.sku });
 			else if (seen.has(product.id)) errors.push({ row, code: 'duplicate', value: cells.sku });
+			else if (fileWarehouse && !(await this.stockService.materialStorableIn(product.id, fileWarehouse.id))) {
+				errors.push({ row, code: 'storageWarehouseMismatch', value: cells.sku });
+			}
 			const quantity = Number(cells.jumlah.replace(',', '.'));
 			if (cells.jumlah === '' || !Number.isFinite(quantity) || quantity <= 0) errors.push({ row, code: 'quantityInvalid', value: cells.jumlah });
 			const cost = openingCost(cells.harga_beli);
@@ -852,6 +859,12 @@ export class AdjustmentService {
 				input.productId,
 				input.binId ?? null,
 			);
+
+			// BE-9-2: an increase puts the item into this warehouse; a material
+			// limited to another one is refused here, before posting.
+			if (Number(input.quantityAfter) > Number(current?.quantityOnHand ?? '0')) {
+				await this.stockService.assertMaterialStorableIn(input.productId, warehouseId);
+			}
 
 			lines.push({
 				organizationId,

@@ -62,7 +62,12 @@ export function ItemCategoryList() {
 	const [archiving, setArchiving] = useState<TItemCategory | null>(null);
 	const [submitting, setSubmitting] = useState(false);
 
-	const refresh = () => queryClient.invalidateQueries({ queryKey: ['inventory', 'item-categories'] });
+	const refresh = () =>
+		Promise.all([
+			queryClient.invalidateQueries({ queryKey: ['inventory', 'item-categories'] }),
+			// The per-kind picker list of products reads the same rows (BE-9-3).
+			queryClient.invalidateQueries({ queryKey: ['inventory', 'catalog-categories', 'product'] }),
+		]);
 
 	async function handleSave(input: TItemCategoryInput) {
 		setSubmitting(true);

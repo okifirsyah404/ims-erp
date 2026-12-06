@@ -166,6 +166,7 @@ const common_: Record<keyof typeof common, string> = {
 	'import.error.serialNeedsStock': 'barang berserial harus stoknya dilacak',
 	'import.error.warehouseUnknown': 'kode gudang tidak dikenal atau tidak aktif',
 	'import.error.warehouseMixed': 'satu file hanya untuk satu gudang',
+	'import.error.storageWarehouseMismatch': 'material ini disimpan di gudang lain',
 	'import.error.productUnknown': 'SKU tidak dikenal',
 	'import.error.notStockTracked': 'stok barang ini tidak dilacak',
 	'import.error.serialized': 'barang berserial diterima bersama nomor serinya, tidak lewat impor',

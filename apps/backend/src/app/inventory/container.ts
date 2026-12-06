@@ -51,6 +51,8 @@ import { MaterialRepository } from './repositories/material.repository';
 import { ComponentModelService } from './services/component-model.service';
 import { ComponentUnitService } from './services/component-unit.service';
 import { MaterialService } from './services/material.service';
+import { ComponentCategoryRepository, MaterialCategoryRepository } from './repositories/catalog-category.repository';
+import { ComponentCategoryService, MaterialCategoryService } from './services/catalog-category.service';
 import {
 	ADJUSTMENT_REPOSITORY_TOKEN,
 	ADJUSTMENT_SERVICE_TOKEN,
@@ -97,6 +99,10 @@ import {
 	COMPONENT_MODEL_SERVICE_TOKEN,
 	COMPONENT_UNIT_SERVICE_TOKEN,
 	MATERIAL_SERVICE_TOKEN,
+	COMPONENT_CATEGORY_REPOSITORY_TOKEN,
+	MATERIAL_CATEGORY_REPOSITORY_TOKEN,
+	COMPONENT_CATEGORY_SERVICE_TOKEN,
+	MATERIAL_CATEGORY_SERVICE_TOKEN,
 } from './constants/di';
 
 export * from './constants/di';
@@ -214,4 +220,9 @@ export function registerInventory(container: DependencyContainer): void {
 	container.register(COMPONENT_UNIT_SERVICE_TOKEN, { useClass: ComponentUnitService });
 	container.register(COMPONENT_MODEL_SERVICE_TOKEN, { useClass: ComponentModelService });
 	container.register(MATERIAL_SERVICE_TOKEN, { useClass: MaterialService });
+	// BE-9-3: component and material categories.
+	container.register(COMPONENT_CATEGORY_REPOSITORY_TOKEN, { useClass: ComponentCategoryRepository });
+	container.register(MATERIAL_CATEGORY_REPOSITORY_TOKEN, { useClass: MaterialCategoryRepository });
+	container.register(COMPONENT_CATEGORY_SERVICE_TOKEN, { useClass: ComponentCategoryService });
+	container.register(MATERIAL_CATEGORY_SERVICE_TOKEN, { useClass: MaterialCategoryService });
 }

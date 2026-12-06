@@ -30,7 +30,15 @@ export const catalogListQuerySchema = z.object({
 	sortDir: z.enum(['asc', 'desc']).optional().describe('Sort direction'),
 	includeArchived: booleanQuery.describe('`true` also lists archived items'),
 });
-export type TCatalogListQuery = z.infer<typeof catalogListQuerySchema>;
+export type TCatalogListQuery = z.infer<typeof catalogListQuerySchema> & { storableIn?: string };
+
+/** `GET /inventory/materials`: the shared filter plus the BE-9-2 storage filter. */
+export const materialListQuerySchema = catalogListQuerySchema.extend({
+	storableIn: z
+		.uuid()
+		.optional()
+		.describe('Only materials that may be stocked in this warehouse: no storage warehouse (`null`) or exactly this one (BE-9-2)'),
+});
 
 const catalogCommon = {
 	organizationId: z.string().min(1).nullable().optional().describe('Owning organization; only an application admin may choose it (or `null` for a global item)'),
@@ -88,7 +96,12 @@ export const createMaterialSchema = z
 		...catalogCommon,
 		minStockQty: quantity.default('0.000').describe('Low-stock threshold (up to 3 decimals)'),
 		openingQuantity: z.coerce.number().positive().optional().describe('Opening quantity posted as a receipt into `openingWarehouseId` at the purchase price'),
-		openingWarehouseId: z.uuid().optional().describe('Warehouse of the opening quantity (required with it)'),
+		openingWarehouseId: z.uuid().optional().describe('Warehouse of the opening quantity (required with it); must be the storage warehouse when one is set'),
+		storageWarehouseId: z
+			.uuid()
+			.nullable()
+			.default(null)
+			.describe('The one live warehouse the material may be stocked in; `null` (default) = every warehouse (BE-9-2)'),
 	})
 	.strict();
 
@@ -102,6 +115,11 @@ export const updateMaterialSchema = z
 		unitLabel: z.enum(ITEM_UNITS).optional(),
 		isActive: z.boolean().optional(),
 		minStockQty: quantity.optional(),
+		storageWarehouseId: z
+			.uuid()
+			.nullable()
+			.optional()
+			.describe('Change the storage warehouse (live warehouse) or `null` for every warehouse; refused while another warehouse holds stock of the material (BE-9-2)'),
 		barcode: z.string().nullable().optional(),
 		sellingPrice: z.coerce.number().int().min(0).optional(),
 		purchasePrice: z.coerce.number().int().min(0).optional(),

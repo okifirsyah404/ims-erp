@@ -15,6 +15,8 @@ import {
 	type TRowError,
 } from '@shared/import';
 import { inject, injectable } from 'tsyringe';
+import { EXPORTED_WAREHOUSE_SERVICE_TOKEN } from '@app/warehouse/constants/di';
+import type { ExportedWarehouseService } from '@app/warehouse/services/exported-warehouse.service';
 import { INVENTORY_NUMBERING_SERVICE_TOKEN, MATERIAL_REPOSITORY_TOKEN, STOCK_SERVICE_TOKEN } from '../constants/di';
 import { createMaterialSchema, type TCatalogListQuery } from '../contracts/catalog.contract';
 import type {
@@ -24,7 +26,13 @@ import type {
 	TMaterialListRow,
 	TMaterialUpdateData,
 } from '../contracts/catalog.repository.interface';
-import { CatalogSkuTakenError, MaterialNotFoundError } from '../errors/catalog.errors';
+import {
+	CatalogCategoryNotFoundError,
+	CatalogSkuTakenError,
+	MaterialNotFoundError,
+	MaterialStockElsewhereError,
+	StorageWarehouseMismatchError,
+} from '../errors/catalog.errors';
 import { InventoryRuleViolationError } from '../errors/inventory.errors';
 import type { InventoryNumberingService } from './inventory-numbering.service';
 import type { StockService } from './stock.service';
@@ -48,8 +56,12 @@ export type TMaterialCreateInput = TMaterialCreateData & {
  *
  * @remarks
  * `MAT-` code; an optional opening quantity is posted as a receipt movement at
- * the purchase price in the same transaction. The material storage warehouse
- * guard (`storage_warehouse_id`) is BE-9-2 (phase I4).
+ * the purchase price in the same transaction.
+ *
+ * BE-9-2: `storage_warehouse_id` limits a material to one live warehouse
+ * (`null` = every warehouse). The opening quantity must go there; changing it
+ * is refused while another warehouse still holds stock. Every other stock
+ * write is guarded by {@link StockService.assertMaterialStorableIn}.
  */
 @injectable()
 export class MaterialService {
@@ -63,8 +75,16 @@ export class MaterialService {
 		private readonly audit: AuditWriter,
 		@inject(TRANSACTION_RUNNER_TOKEN)
 		private readonly transactions?: ITransactionRunner,
+		/** Warehouse names for the BE-9-2 errors; optional for older tests. */
+		@inject(EXPORTED_WAREHOUSE_SERVICE_TOKEN)
+		private readonly warehouses?: Pick<ExportedWarehouseService, 'getNameMap'>,
 	) {}
 
+	private async warehouseName(id: string): Promise<string> {
+		return (await this.warehouses?.getNameMap([id]))?.get(id) ?? id;
+	}
+
+	/** `storableIn` (BE-9-2) narrows to materials with no storage warehouse or that one. */
 	paginate(query: TCatalogListQuery): Promise<TPaginationResult<TMaterialListRow>> {
 		return this.materials.paginate(query);
 	}
@@ -94,9 +114,7 @@ export class MaterialService {
 	}
 
 	private async assertCategory(categoryId: string | null | undefined): Promise<void> {
-		if (categoryId && !(await this.materials.categoryUsable(categoryId))) {
-			throw new InventoryRuleViolationError('The material category does not exist or is inactive');
-		}
+		if (categoryId && !(await this.materials.categoryUsable(categoryId))) throw new CatalogCategoryNotFoundError(422);
 	}
 
 	/**
@@ -117,7 +135,11 @@ export class MaterialService {
 		if ((openingQuantity === undefined) !== (openingWarehouseId === undefined)) {
 			throw new InventoryRuleViolationError('An opening quantity needs its warehouse, and a warehouse needs a quantity');
 		}
+		if (data.storageWarehouseId) await this.stock.assertWarehouseLive(data.storageWarehouseId);
 		if (openingWarehouseId) await this.stock.assertWarehouseLive(openingWarehouseId);
+		if (data.storageWarehouseId && openingWarehouseId && openingWarehouseId !== data.storageWarehouseId) {
+			throw new StorageWarehouseMismatchError(await this.warehouseName(data.storageWarehouseId));
+		}
 		const material = await inTransaction(this.transactions, async (tx) => {
 			const material = await this.materials.create(
 				data,
@@ -149,7 +171,13 @@ export class MaterialService {
 			targetType: 'item',
 			targetId: material.id,
 			organizationId: material.organizationId,
-			meta: { code: material.code, sku: material.sku, name: material.name, openingQuantity: openingQuantity ?? null },
+			meta: {
+				code: material.code,
+				sku: material.sku,
+				name: material.name,
+				openingQuantity: openingQuantity ?? null,
+				storageWarehouseId: material.storageWarehouseId,
+			},
 		});
 		return material;
 	}
@@ -157,6 +185,12 @@ export class MaterialService {
 	async update(id: string, data: TMaterialUpdateData, actor: TAuditActor = SYSTEM_AUDIT_ACTOR): Promise<TMaterialSelect> {
 		const current = await this.getMaterial(id);
 		if (data.categoryId && data.categoryId !== current.categoryId) await this.assertCategory(data.categoryId);
+		const nextStorage = data.storageWarehouseId;
+		if (nextStorage !== undefined && nextStorage !== current.storageWarehouseId && nextStorage !== null) {
+			await this.stock.assertWarehouseLive(nextStorage);
+			const elsewhere = (await this.materials.warehousesHolding(id)).find((warehouseId) => warehouseId !== nextStorage);
+			if (elsewhere) throw new MaterialStockElsewhereError(await this.warehouseName(elsewhere));
+		}
 		const updated = await this.materials.update(id, data);
 		if (!updated) throw new MaterialNotFoundError();
 		await this.audit.record({
@@ -166,8 +200,18 @@ export class MaterialService {
 			targetId: id,
 			organizationId: updated.organizationId,
 			meta: AuditWriter.snapshot(
-				{ name: current.name, purchasePrice: current.purchasePrice, sellingPrice: current.sellingPrice },
-				{ name: updated.name, purchasePrice: updated.purchasePrice, sellingPrice: updated.sellingPrice },
+				{
+					name: current.name,
+					purchasePrice: current.purchasePrice,
+					sellingPrice: current.sellingPrice,
+					storageWarehouseId: current.storageWarehouseId,
+				},
+				{
+					name: updated.name,
+					purchasePrice: updated.purchasePrice,
+					sellingPrice: updated.sellingPrice,
+					storageWarehouseId: updated.storageWarehouseId,
+				},
 			),
 		});
 		return updated;

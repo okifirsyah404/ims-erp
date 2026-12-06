@@ -1,7 +1,7 @@
 import type { Elysia } from 'elysia';
 import type { TOpenApiModule } from './types';
 
-/** OpenAPI phase 6a: inventory stock (ledger, valuation, adjustments) and the component/material catalogs (ERP-0292). */
+/** OpenAPI phase 6a: inventory stock (ledger, valuation, adjustments), the component/material catalogs (ERP-0292) and their categories (ERP-0293). */
 export const inventoryStock: TOpenApiModule = {
 	name: 'inventory-stock',
 	load: async () => {
@@ -9,6 +9,8 @@ export const inventoryStock: TOpenApiModule = {
 		const { StockValuationController } = await import('../../../src/app/inventory/controllers/stock-valuation.controller');
 		const { ComponentModelController } = await import('../../../src/app/inventory/controllers/component-model.controller');
 		const { MaterialController } = await import('../../../src/app/inventory/controllers/material.controller');
+		const { ComponentCategoryController } = await import('../../../src/app/inventory/controllers/component-category.controller');
+		const { MaterialCategoryController } = await import('../../../src/app/inventory/controllers/material-category.controller');
 		const { AdjustmentController } = await import('../../../src/app/inventory/controllers/adjustment.controller');
 		const { InventoryCodeNumberingController } = await import('../../../src/app/inventory/controllers/code-numbering.controller');
 		return [
@@ -16,6 +18,8 @@ export const inventoryStock: TOpenApiModule = {
 			StockValuationController.plugin(),
 			ComponentModelController.plugin(),
 			MaterialController.plugin(),
+			ComponentCategoryController.plugin(),
+			MaterialCategoryController.plugin(),
 			AdjustmentController.plugin(),
 			InventoryCodeNumberingController.plugin(),
 		] as Elysia[];

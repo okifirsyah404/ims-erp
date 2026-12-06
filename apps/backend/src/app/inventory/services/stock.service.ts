@@ -28,7 +28,9 @@ import {
 	MovementAlreadyReversedError,
 	MovementNotFoundError,
 } from '../errors/inventory.errors';
-import { SERIAL_UNIT_SERVICE_TOKEN } from '../constants/di';
+import { MATERIAL_REPOSITORY_TOKEN, SERIAL_UNIT_SERVICE_TOKEN } from '../constants/di';
+import type { IMaterialRepository } from '../contracts/catalog.repository.interface';
+import { StorageWarehouseMismatchError } from '../errors/catalog.errors';
 import type { SerialUnitService } from './serial-unit.service';
 import { PROJECT_LOOKUP_SERVICE_TOKEN } from '@app/project/constants/di';
 import type { ProjectLookupService } from '@app/project/services/project-lookup.service';
@@ -190,7 +192,51 @@ export class StockService {
 		/** B-29: the project a manual movement names (repository-only facade). */
 		@inject(PROJECT_LOOKUP_SERVICE_TOKEN)
 		private readonly projects?: Pick<ProjectLookupService, 'getProject' | 'activeProjectOptions'>,
+		/** BE-9-2: the material storage warehouse guard; optional for older tests. */
+		@inject(MATERIAL_REPOSITORY_TOKEN)
+		private readonly materials?: Pick<IMaterialRepository, 'findById'>,
 	) {}
+
+	/**
+	 * Whether stock of the item may enter the warehouse (BE-9-2).
+	 *
+	 * @remarks
+	 * Only a material can be limited: an id that is not a live material (a
+	 * product, a component, an archived material) is always storable. A
+	 * material with `storage_warehouse_id = null` may go anywhere.
+	 *
+	 * @returns The storage warehouse id that refuses it, or `null` when it may enter
+	 */
+	private async storageConflict(materialId: string, warehouseId: string): Promise<string | null> {
+		if (!this.materials) return null;
+		const material = await this.materials.findById(materialId);
+		if (!material?.storageWarehouseId || material.storageWarehouseId === warehouseId) return null;
+		return material.storageWarehouseId;
+	}
+
+	/** Boolean form of {@link assertMaterialStorableIn}, for import row checks. */
+	async materialStorableIn(materialId: string, warehouseId: string): Promise<boolean> {
+		return (await this.storageConflict(materialId, warehouseId)) === null;
+	}
+
+	/**
+	 * The BE-9-2 guard: a material limited to one storage warehouse cannot be
+	 * put into another one.
+	 *
+	 * @remarks
+	 * {@link postMovement} calls it for every inbound movement (receipt, goods
+	 * receipt, adjustment increase, return in, transfer in) and for the target
+	 * of a transfer, so no write path can skip it. Reversals do not: they undo a
+	 * movement where it happened.
+	 *
+	 * @throws {StorageWarehouseMismatchError} With the storage warehouse name
+	 */
+	async assertMaterialStorableIn(materialId: string, warehouseId: string): Promise<void> {
+		const storage = await this.storageConflict(materialId, warehouseId);
+		if (storage === null) return;
+		const names = await this.warehouses.getNameMap([storage]);
+		throw new StorageWarehouseMismatchError(names.get(storage) ?? storage);
+	}
 
 	/** Active projects for the manual stock screens' project picker (B-29). */
 	projectOptions(search?: string) {
@@ -410,6 +456,11 @@ export class StockService {
 	): Promise<TPostedMovement> {
 		const { scopeOrganizationId } = await this.resolveScope(input.warehouseId);
 		const outbound = isOutbound(input.movementType);
+		// BE-9-2: a material limited to one warehouse only ever enters that one.
+		if (input.itemType === undefined || input.itemType === 'material') {
+			if (!outbound) await this.assertMaterialStorableIn(input.productId, input.warehouseId);
+			if (input.targetWarehouseId) await this.assertMaterialStorableIn(input.productId, input.targetWarehouseId);
+		}
 		const occurredAt = input.occurredAt ?? new Date();
 		const key: TStockKey = {
 			scopeOrganizationId,

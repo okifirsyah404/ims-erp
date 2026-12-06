@@ -49,6 +49,7 @@ import type { ExportedProductService } from '../../src/app/product/services/expo
 import type { ExportedWarehouseService } from '../../src/app/warehouse/services/exported-warehouse.service';
 import { MOVEMENT_REPOSITORY_TOKEN, STOCK_SERVICE_TOKEN, STOCK_REPOSITORY_TOKEN } from '../../src/app/inventory/constants/di';
 import { StockService } from '../../src/app/inventory/services/stock.service';
+import { StorageWarehouseMismatchError } from '../../src/app/inventory/errors/catalog.errors';
 import { signedContribution } from '../../src/app/inventory/repositories/movement.repository';
 import { createNumberingDouble } from '../helpers/numbering-double';
 import { AuditWriterDouble } from '../helpers/audit-writer-double';
@@ -1076,5 +1077,93 @@ describe('stock — manual receipt and issue (B-29, KF-G1)', () => {
 		const rows = await exported.projectMaterialMovements(PROJECT_ID);
 		expect(rows.map((row) => row.value)).toEqual([5_000_00, -1_000_00]);
 		expect(rows[0]).toMatchObject({ id: 'm1', code: 'MV-1' });
+	});
+});
+
+describe('stock — material storage warehouse guard (BE-9-2)', () => {
+	const MATERIAL_LIMITED = '01920000-0000-7000-8000-0000000000m1';
+	const MATERIAL_FREE = '01920000-0000-7000-8000-0000000000m2';
+	let guarded: StockService;
+
+	beforeEach(() => {
+		const materials = new Map<string, { storageWarehouseId: string | null }>([
+			[MATERIAL_LIMITED, { storageWarehouseId: ORG_A_WAREHOUSE }],
+			[MATERIAL_FREE, { storageWarehouseId: null }],
+		]);
+		guarded = new StockService(
+			movements,
+			container.resolve(STOCK_REPOSITORY_TOKEN),
+			fakeWarehouses() as never,
+			fakeProducts() as never,
+			{ presignGet: () => '' },
+			createNumberingDouble(),
+			new AuditWriterDouble(),
+			{ transaction: async (callback: (tx: null) => unknown) => callback(null) } as never,
+			undefined,
+			undefined,
+			{ findById: async (id: string) => (materials.get(id) as never) ?? null },
+		);
+	});
+
+	const post = (movementType: string, warehouseId: string, productId = MATERIAL_LIMITED, extra: object = {}) =>
+		guarded.postMovement({
+			actorOrganizationId: ORG_A,
+			warehouseId,
+			productId,
+			movementType: movementType as never,
+			quantity: '2.000',
+			...extra,
+		});
+
+	// Every inbound write path ends here: manual receipt (`postManual`), goods
+	// receipt posting (procurement), adjustment increase, sales return, transfer
+	// in. The material create opening quantity and the opening stock import are
+	// checked before they post (material / adjustment service tests).
+	test.each([
+		['receipt (stock receive, goods receipt)', 'receipt'],
+		['adjustment increase', 'adjustment_in'],
+		['return in', 'return_in'],
+		['transfer in', 'transfer_in'],
+	])('%s into another warehouse is refused with the storage warehouse name', async (_path, movementType) => {
+		const error = await post(movementType, ORG_B_WAREHOUSE).catch((caught: unknown) => caught);
+		expect(error).toBeInstanceOf(StorageWarehouseMismatchError);
+		expect((error as StorageWarehouseMismatchError).params).toEqual({ warehouse: 'Warehouse wa' });
+		expect(movements.rows).toHaveLength(0);
+	});
+
+	test('the same movements into the storage warehouse post', async () => {
+		for (const movementType of ['receipt', 'adjustment_in', 'return_in', 'transfer_in']) await post(movementType, ORG_A_WAREHOUSE);
+		expect(movements.rows).toHaveLength(4);
+	});
+
+	test('a transfer out is refused when its target is not the storage warehouse', async () => {
+		await post('receipt', ORG_A_WAREHOUSE);
+		await expect(post('transfer_out', ORG_A_WAREHOUSE, MATERIAL_LIMITED, { targetWarehouseId: ORG_B_WAREHOUSE })).rejects.toBeInstanceOf(
+			StorageWarehouseMismatchError,
+		);
+	});
+
+	test('outbound movements are never blocked (existing stock elsewhere stays usable)', async () => {
+		await post('receipt', ORG_B_WAREHOUSE, MATERIAL_FREE);
+		await expect(post('issue', ORG_B_WAREHOUSE, MATERIAL_FREE)).resolves.toBeDefined();
+		// A limited material holding legacy stock elsewhere (posted before the
+		// limit, here by the unguarded service) can still issue it.
+		await service.postMovement({
+			actorOrganizationId: ORG_A,
+			warehouseId: ORG_B_WAREHOUSE,
+			productId: MATERIAL_LIMITED,
+			movementType: 'receipt',
+			quantity: '5.000',
+		});
+		expect(await guarded.materialStorableIn(MATERIAL_LIMITED, ORG_B_WAREHOUSE)).toBe(false);
+		await expect(post('issue', ORG_B_WAREHOUSE)).resolves.toBeDefined();
+	});
+
+	test('a material without storage warehouse, a product, or a component item type is not limited', async () => {
+		await post('receipt', ORG_B_WAREHOUSE, MATERIAL_FREE);
+		await post('receipt', ORG_B_WAREHOUSE, ITEM_ID);
+		await post('receipt', ORG_B_WAREHOUSE, MATERIAL_LIMITED, { itemType: 'component' });
+		expect(movements.rows).toHaveLength(3);
+		expect(await guarded.materialStorableIn(MATERIAL_LIMITED, ORG_A_WAREHOUSE)).toBe(true);
 	});
 });

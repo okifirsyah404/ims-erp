@@ -76,6 +76,10 @@ export interface IMaterialRepository {
 	categoryNames(ids: string[]): Promise<Map<string, string>>;
 	/** Quantity on hand over every warehouse per material (decimal strings). */
 	quantityTotals(ids: string[]): Promise<Map<string, string>>;
+	/** Warehouses holding a positive quantity of the material (BE-9-2 storage change guard). */
+	warehousesHolding(id: string): Promise<string[]>;
+	/** Live materials whose storage warehouse is this one (BE-9-2 warehouse archive guard). */
+	limitedToWarehouse(warehouseId: string): Promise<Array<Pick<TMaterialSelect, 'id' | 'code' | 'name'>>>;
 	create(data: TMaterialCreateData, code: string, tx?: TTx): Promise<TMaterialSelect>;
 	update(id: string, data: TMaterialUpdateData): Promise<TMaterialSelect | null>;
 	archive(id: string): Promise<TMaterialSelect | null>;

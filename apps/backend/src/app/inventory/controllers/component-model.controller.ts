@@ -174,7 +174,7 @@ export class ComponentModelController {
 						successDescription: 'The new component model, with `firstUnit`',
 						errors: {
 							409: 'The SKU is taken (`product.skuTaken`) or a live unit uses the serial number (`inventory.serialTaken`)',
-							422: 'Unusable category, warehouse or bin, or a first unit without its warehouse (`inventory.ruleViolation`)',
+							422: 'Unknown, archived or inactive component category (`inventory.categoryNotFound`); unusable warehouse or bin, or a first unit without its warehouse (`inventory.ruleViolation`)',
 						},
 					}),
 				},
@@ -192,7 +192,7 @@ export class ComponentModelController {
 						params: idParamSchema,
 						body: updateComponentModelSchema,
 						response: componentModelSchema,
-						errors: { 404: NOT_FOUND, 422: 'Unusable category (`inventory.ruleViolation`)' },
+						errors: { 404: NOT_FOUND, 422: 'Unknown, archived or inactive component category (`inventory.categoryNotFound`)' },
 					}),
 				},
 			)
