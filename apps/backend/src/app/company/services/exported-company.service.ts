@@ -3,14 +3,14 @@ import { documentImageUrl } from '@providers/s3/document-image';
 import { type IObjectStorage, OBJECT_STORAGE_TOKEN } from '@providers/s3/object-storage';
 import { inject, injectable } from 'tsyringe';
 import {
-	COMPANY_ADDRESS_REPOSITORY_TOKEN,
 	COMPANY_CONTACT_REPOSITORY_TOKEN,
 	COMPANY_PROFILE_REPOSITORY_TOKEN,
 	LETTERHEAD_REPOSITORY_TOKEN,
 } from '../constants/di';
+import { ADDRESS_SERVICE_TOKEN } from '@app/location/constants/di';
+import type { AddressService } from '@app/location/services/address.service';
 import type { TCompanyProfileSnapshot } from '../contracts/company.contract';
 import type {
-	ICompanyAddressRepository,
 	ICompanyContactRepository,
 	ICompanyProfileRepository,
 	ILetterheadRepository,
@@ -35,8 +35,8 @@ export class ExportedCompanyService {
 	constructor(
 		@inject(COMPANY_PROFILE_REPOSITORY_TOKEN)
 		private readonly profiles: ICompanyProfileRepository,
-		@inject(COMPANY_ADDRESS_REPOSITORY_TOKEN)
-		private readonly addresses: ICompanyAddressRepository,
+		@inject(ADDRESS_SERVICE_TOKEN)
+		private readonly addresses: Pick<AddressService, 'listByOwner'>,
 		@inject(COMPANY_CONTACT_REPOSITORY_TOKEN)
 		private readonly contacts: ICompanyContactRepository,
 		@inject(LETTERHEAD_REPOSITORY_TOKEN)
@@ -48,11 +48,11 @@ export class ExportedCompanyService {
 	private async record(tx?: TTx): Promise<TCompanyProfileRecord | null> {
 		const profile = await this.profiles.find(tx);
 		if (!profile) return null;
-		const [address, contacts] = await Promise.all([
-			this.addresses.findPrimary(tx),
+		const [addresses, contacts] = await Promise.all([
+			this.addresses.listByOwner('company', profile.id, tx),
 			this.contacts.findAll(tx),
 		]);
-		return { profile, address, contacts };
+		return { profile, address: addresses[0] ?? null, contacts };
 	}
 
 	/** The letterhead: profile, primary address and primary contacts; `null` before the first save. */

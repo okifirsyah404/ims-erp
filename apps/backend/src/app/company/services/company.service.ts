@@ -6,11 +6,12 @@ import {
 } from '@providers/database/transaction-runner';
 import { inject, injectable } from 'tsyringe';
 import {
-	COMPANY_ADDRESS_REPOSITORY_TOKEN,
 	COMPANY_CONTACT_REPOSITORY_TOKEN,
 	COMPANY_PROFILE_REPOSITORY_TOKEN,
 	COMPANY_SETTING_REPOSITORY_TOKEN,
 } from '../constants/di';
+import { ADDRESS_SERVICE_TOKEN } from '@app/location/constants/di';
+import type { AddressService } from '@app/location/services/address.service';
 import type {
 	TCompanyBranding,
 	TCompanyImageKind,
@@ -21,7 +22,6 @@ import type {
 	TCompanySettingView,
 } from '../contracts/company.contract';
 import type {
-	ICompanyAddressRepository,
 	ICompanyContactRepository,
 	ICompanyProfileRepository,
 	ICompanySettingRepository,
@@ -88,8 +88,8 @@ export class CompanyService {
 	constructor(
 		@inject(COMPANY_PROFILE_REPOSITORY_TOKEN)
 		private readonly profiles: ICompanyProfileRepository,
-		@inject(COMPANY_ADDRESS_REPOSITORY_TOKEN)
-		private readonly addresses: ICompanyAddressRepository,
+		@inject(ADDRESS_SERVICE_TOKEN)
+		private readonly addresses: AddressService,
 		@inject(COMPANY_CONTACT_REPOSITORY_TOKEN)
 		private readonly contacts: ICompanyContactRepository,
 		@inject(COMPANY_SETTING_REPOSITORY_TOKEN)
@@ -103,11 +103,11 @@ export class CompanyService {
 	private async readRecord(tx?: Parameters<ICompanyProfileRepository['find']>[0]): Promise<TCompanyProfileRecord | null> {
 		const profile = await this.profiles.find(tx);
 		if (!profile) return null;
-		const [address, contacts] = await Promise.all([
-			this.addresses.findPrimary(tx),
+		const [addresses, contacts] = await Promise.all([
+			this.addresses.listByOwner('company', profile.id, tx),
 			this.contacts.findAll(tx),
 		]);
-		return { profile, address, contacts };
+		return { profile, address: addresses[0] ?? null, contacts };
 	}
 
 	/** The profile, or `null` before it was first saved. */
@@ -142,8 +142,28 @@ export class CompanyService {
 
 		const { addressLine, postalCode, phone, email, website, ...columns } = merged;
 		const record = await this.transactions.run(async (tx) => {
-			await this.profiles.save({ ...columns, updatedBy: actorUserId }, tx);
-			await this.addresses.savePrimary({ addressLine, postalCode }, tx);
+			const profile = await this.profiles.save({ ...columns, updatedBy: actorUserId }, tx);
+			const existing = (await this.addresses.listByOwner('company', profile.id, tx))[0];
+			if (!addressLine) {
+				if (existing) await this.addresses.softDelete(existing.id, tx);
+			} else if (existing) {
+				await this.addresses.update(
+					existing.id,
+					{ addressLine, postalCode: postalCode ?? null },
+					tx,
+				);
+			} else {
+				await this.addresses.create(
+					{
+						ownerType: 'company',
+						ownerId: profile.id,
+						tags: ['default'],
+						addressLine,
+						postalCode: postalCode ?? null,
+					},
+					tx,
+				);
+			}
 			await this.contacts.syncChannels(toContactChannels({ phone, email, website }), tx);
 			const saved = await this.readRecord(tx);
 			if (!saved) throw new Error('Company profile disappeared inside its own transaction');

@@ -1,10 +1,10 @@
 import type {
-	TCompanyAddressSelect,
 	TCompanyProfileSelect,
 	TCompanySettingSelect,
 	TContactSelect,
 	TLetterheadSelect,
 } from '@drizzle/schemas/company.schema';
+import type { TAddressView } from '@app/location/contracts/address.repository.interface';
 import type { TTx } from '@drizzle/types';
 import type { TCompanySettingValueType } from './company.contract';
 
@@ -32,7 +32,7 @@ export type TContactChannel = {
 /** Everything a profile read needs, already assembled by the service/facade. */
 export type TCompanyProfileRecord = {
 	profile: TCompanyProfileSelect;
-	address: TCompanyAddressSelect | null;
+	address: TAddressView | null;
 	contacts: TContactSelect[];
 };
 
@@ -55,18 +55,6 @@ export interface ICompanyProfileRepository {
 		kind: 'logo' | 'signature' | 'onboarding',
 		key: string | null,
 	): Promise<TCompanyProfileSelect | null>;
-}
-
-/** Persistence port for `company.addresses`. */
-export interface ICompanyAddressRepository {
-	/** The live primary address, or `null`. */
-	findPrimary(tx?: TTx): Promise<TCompanyAddressSelect | null>;
-
-	/** Keeps exactly one live primary address; `addressLine: null` soft-deletes it. */
-	savePrimary(
-		data: { addressLine: string | null; postalCode: string | null },
-		tx?: TTx,
-	): Promise<void>;
 }
 
 /** Persistence port for `company.contacts`. */

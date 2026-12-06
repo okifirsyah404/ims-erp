@@ -12,6 +12,25 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-06 - ERP-0280: company address and letterhead through `AddressService` (Phase 0 G6)
+
+Sixth phase. `company.addresses` is no longer read or written by the company
+module; the table stays until the drop slice.
+
+- `CompanyService` and `ExportedCompanyService` inject the shared
+  `AddressService`; the profile record takes the first `company` address.
+  `save` writes the profile, then the address in the same transaction: no
+  address line soft-deletes the existing row, otherwise it updates or creates
+  one with `tags: ['default']`. Letterhead/print reads the same default address.
+- Removed `ICompanyAddressRepository`, its token, the repository file and the
+  container registration; `TCompanyProfileRecord.address` is `TAddressView`.
+  `AddressService.listByOwner` now accepts the caller's `tx`.
+- Company service tests use an `AddressService` double; 19 pass.
+- Commands: backend tsc clean; `company.service.test.ts` 19 pass. Web-admin
+  company profile form unchanged (it already sends flat addressLine/postalCode).
+  `docs/database/` reviewed and unchanged.
+- Temporary: `company.addresses` remains in the schema until the drop slice.
+
 ## 2026-12-06 - ERP-0279: warehouse addresses through `AddressService` (Phase 0 G5)
 
 Fifth phase. The warehouse module no longer reads or writes its own address

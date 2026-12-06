@@ -3,8 +3,7 @@ import {
 	ADDRESS_OWNER_TYPES,
 	type TAddressSelect,
 } from '@drizzle/schemas/location.schema';
-import type { TTx } from '@drizzle/types';
-import { inTransaction, type ITransactionRunner, TRANSACTION_RUNNER_TOKEN } from '@providers/database/transaction-runner';
+import type { TTx } from '@drizzle/types';import { inTransaction, type ITransactionRunner, TRANSACTION_RUNNER_TOKEN } from '@providers/database/transaction-runner';
 import { inject, injectable } from 'tsyringe';
 
 import {
@@ -73,9 +72,10 @@ export class AddressService {
 	async listByOwner(
 		ownerType: TAddressOwnerType,
 		ownerId: string,
+		tx?: TTx,
 	): Promise<TAddressView[]> {
 		this.assertOwnerType(ownerType);
-		const rows = await this.addresses.listByOwner(ownerType, ownerId);
+		const rows = await this.addresses.listByOwner(ownerType, ownerId, tx);
 		return this.toViews(rows);
 	}
 

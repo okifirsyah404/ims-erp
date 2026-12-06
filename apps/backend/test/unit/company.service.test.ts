@@ -9,7 +9,6 @@
  */
 import { beforeEach, describe, expect, test } from 'bun:test';
 import type {
-	TCompanyAddressSelect,
 	TCompanyProfileSelect,
 	TCompanySettingSelect,
 	TContactSelect,
@@ -22,13 +21,14 @@ import {
 	type TCompanySettingValueType,
 } from '../../src/app/company/contracts/company.contract';
 import type {
-	ICompanyAddressRepository,
 	ICompanyContactRepository,
 	ICompanyProfileRepository,
 	ICompanySettingRepository,
 	TCompanyProfileColumns,
 	TContactChannel,
 } from '../../src/app/company/contracts/company.repository.interface';
+import type { AddressService } from '../../src/app/location/services/address.service';
+import type { TAddressView } from '../../src/app/location/contracts/address.repository.interface';
 import { CompanyProfileRequiredError } from '../../src/app/company/errors/company.errors';
 import { CompanyService } from '../../src/app/company/services/company.service';
 import { ExportedCompanyService } from '../../src/app/company/services/exported-company.service';
@@ -66,17 +66,48 @@ class FakeProfiles implements ICompanyProfileRepository {
 	}
 }
 
-class FakeAddresses implements ICompanyAddressRepository {
-	address: TCompanyAddressSelect | null = null;
+class FakeAddresses {
+	address: TAddressView | null = null;
 
-	async findPrimary() {
+	async listByOwner() {
+		return this.address ? [this.address] : [];
+	}
+
+	async create(data: Record<string, unknown>) {
+		this.address = {
+			id: 'address-1',
+			ownerType: 'company',
+			ownerId: String(data.ownerId),
+			tags: ['default'],
+			isDefault: true,
+			label: null,
+			addressLine: String(data.addressLine),
+			villageId: null,
+			postalCode: (data.postalCode as string | null) ?? null,
+			contactName: null,
+			contactPhone: null,
+			rt: null,
+			rw: null,
+			latitude: null,
+			longitude: null,
+			point: null,
+			villagePath: null,
+			createdAt: new Date(0),
+			updatedAt: null,
+			deletedAt: null,
+		};
 		return this.address;
 	}
 
-	async savePrimary(data: { addressLine: string | null; postalCode: string | null }) {
-		this.address = data.addressLine
-			? ({ addressLine: data.addressLine, postalCode: data.postalCode } as TCompanyAddressSelect)
-			: null;
+	async update(_id: string, data: Record<string, unknown>) {
+		if (!this.address) return null;
+		Object.assign(this.address, data);
+		return this.address;
+	}
+
+	async softDelete() {
+		this.address = null;
+		return true;
 	}
 }
 
@@ -154,7 +185,14 @@ function build() {
 	const addresses = new FakeAddresses();
 	const contacts = new FakeContacts();
 	const settings = new FakeSettings();
-	const service = new CompanyService(profiles, addresses, contacts, settings, storage, transactions);
+	const service = new CompanyService(
+		profiles,
+		addresses as unknown as AddressService,
+		contacts,
+		settings,
+		storage,
+		transactions,
+	);
 	const letterheads = {
 		findAll: async () => [],
 		findLive: async () => null,

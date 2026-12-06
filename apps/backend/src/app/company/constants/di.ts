@@ -8,7 +8,6 @@
  */
 import type { InjectionToken } from 'tsyringe';
 import type {
-	ICompanyAddressRepository,
 	ICompanyContactRepository,
 	ICompanyProfileRepository,
 	ICompanySettingRepository,
@@ -21,10 +20,6 @@ import type { ExportedCompanyService } from '../services/exported-company.servic
 /** `company.profiles` repository. */
 export const COMPANY_PROFILE_REPOSITORY_TOKEN: InjectionToken<ICompanyProfileRepository> =
 	Symbol('COMPANY_PROFILE_REPOSITORY_TOKEN');
-
-/** `company.addresses` repository. */
-export const COMPANY_ADDRESS_REPOSITORY_TOKEN: InjectionToken<ICompanyAddressRepository> =
-	Symbol('COMPANY_ADDRESS_REPOSITORY_TOKEN');
 
 /** `company.contacts` repository. */
 export const COMPANY_CONTACT_REPOSITORY_TOKEN: InjectionToken<ICompanyContactRepository> =
