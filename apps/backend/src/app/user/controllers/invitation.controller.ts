@@ -91,8 +91,9 @@ function actorFrom(erp: ErpContext, request: Request): TActor {
  * `invitation:create`/`invitation:cancel`; `hr` holds neither (P7-4). The
  * `erp` guard also requires a membership in the selected organization.
  */
-const CAN_INVITE = { permission: ['invitation:create'] } as const;
-const CAN_CANCEL = { permission: ['invitation:cancel'] } as const;
+// ADR-0034 (BE-5-3): invitations need a signed-in person; API keys are refused.
+const CAN_INVITE = { permission: ['invitation:create'], session: 'required' } as const;
+const CAN_CANCEL = { permission: ['invitation:cancel'], session: 'required' } as const;
 
 /** Whether the caller holds the platform administrator role. */
 function isAppAdmin(erp: ErpContext): boolean {
