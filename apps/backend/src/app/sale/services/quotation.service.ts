@@ -25,6 +25,7 @@ import {
 import { businessDateOf } from '@utils/business-date.util';
 import { EVENT_SERVICE_TOKEN } from '@app/automation/constants/di';
 import type { EventService } from '@app/automation/services/event.service';
+import { quotationStatusEvent } from '../utils/quotation-status-event';
 import { quotationFollowUpEvent, quotationFollowUpStages } from '../utils/quotation-follow-up';
 import type { TPaginationResult } from '@ims-erp/common';
 import { documentImageUrl } from '@providers/s3/document-image';
@@ -420,6 +421,8 @@ export class QuotationService {
 			{ userId: ctx.actorUserId },
 		);
 		if (!updated) throw new QuotationStateError('notDraft');
+		// ADR-0034 Q33: the approval flow is visible to webhooks (never fails the submit).
+		await this.outbox.publish('quotation.submitted', { type: 'quotation', id }, quotationStatusEvent(updated));
 		return updated;
 	}
 
@@ -457,6 +460,7 @@ export class QuotationService {
 			},
 		);
 		if (!updated) throw new QuotationStateError('notSubmitted');
+		if (approve) await this.outbox.publish('quotation.approved', { type: 'quotation', id }, quotationStatusEvent(updated));
 		return updated;
 	}
 
@@ -514,6 +518,11 @@ export class QuotationService {
 		if (!updated) throw new QuotationStateError('notOpen');
 		// ERP-0044: a lost SPH is a dead document in the registry.
 		await this.documents.voidBySource('sale', 'quotation', id);
+		await this.outbox.publish(
+			'quotation.lost',
+			{ type: 'quotation', id },
+			quotationStatusEvent(updated, { lostReason: input.reason }),
+		);
 		return updated;
 	}
 }

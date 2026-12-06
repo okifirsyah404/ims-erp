@@ -405,6 +405,29 @@ describe('workflow and separation of duties', () => {
 	});
 });
 
+describe('status events for webhooks (ADR-0034 Q33)', () => {
+	test('submit, approve and lost publish their topic with code, revision, customer and totals', async () => {
+		const quotation = await service.create(sales, body());
+		await service.submit(sales, quotation.id);
+		await service.decide(manager, quotation.id, { decision: 'approve' });
+		await service.markLost(sales, quotation.id, { reason: 'price', note: 'Terlalu mahal' });
+		const status = followUps.filter((event) => event.topic.startsWith('quotation.') && event.topic !== 'quotation.follow_up_due');
+		expect(status.map((event) => event.topic)).toEqual(['quotation.submitted', 'quotation.approved', 'quotation.lost']);
+		expect(status[0]!.data).toMatchObject({ code: quotation.code, revision: 0, status: 'submitted', customer: { id: quotation.customerId } });
+		expect(status[0]!.data.totals).toMatchObject({ grandTotal: quotation.grandTotal });
+		expect(status[2]!.data).toMatchObject({ status: 'lost', lostReason: 'price' });
+		expect(JSON.stringify(status)).not.toMatch(/cost|margin|purchasePrice/i);
+	});
+
+	test('a rejection publishes nothing', async () => {
+		const quotation = await service.create(sales, body());
+		await service.submit(sales, quotation.id);
+		const before = followUps.length;
+		await service.decide(manager, quotation.id, { decision: 'reject', reason: 'x' });
+		expect(followUps.length).toBe(before);
+	});
+});
+
 describe('lost ("Batal") and revisions', () => {
 	test('any open SPH can be lost with a reason; "other" needs a note; closed ones cannot', async () => {
 		const quotation = await service.create(sales, body());
