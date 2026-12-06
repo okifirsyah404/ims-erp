@@ -127,7 +127,8 @@ Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 | 38 | [B-50](#b-50-tenggat-tugas-proyek-di-web-admin-tinggi-tindak-lanjut-nm-8f-b-35) | Tenggat tugas proyek di web-admin | Tinggi | B-35 | ✅ PR (ERP-0254) · [UAT](uat/B-50.md) |
 | 40 | [U-18](#u-18-pemilih-karyawan-yang-bisa-diketik-dipakai-di-semua-tempat-sedang-uiux-3) | Pemilih karyawan yang bisa diketik (perbaikan UI/UX fase 2) | Tinggi (dasar U-15–U-23) | — | 🧪 UAT Valid semua, PR menunggu merge · [UAT](uat/U-18.md) |
 | 41 | [U-14](#u-14-halaman-karyawan-sdm-peran-ganda-data-diri-detail-arsip-ekspor-tata-letak-sedang-uiux-3) | Halaman Karyawan SDM: peran ganda, data diri, detail, arsip, ekspor, tata letak (perbaikan UI/UX fase 2) | Tinggi | U-18 | ✅ #292 (ERP-0278) · [UAT](uat/U-14.md) |
-| 42 | [U-15](#u-15-halaman-tugas-sdm-dialog-lebar-tugas-di-detail-karyawan-data-contoh-sedang-uiux-3) | Halaman Tugas SDM: dialog lebar, tugas di detail karyawan, data contoh (perbaikan UI/UX fase 2) | Sedang | U-18 | 🧪 UAT Valid semua, PR menunggu merge · [UAT](uat/U-15.md) |
+| 42 | [U-15](#u-15-halaman-tugas-sdm-dialog-lebar-tugas-di-detail-karyawan-data-contoh-sedang-uiux-3) | Halaman Tugas SDM: dialog lebar, tugas di detail karyawan, data contoh (perbaikan UI/UX fase 2) | Sedang | U-18 | ✅ #293 (ERP-0279) · [UAT](uat/U-15.md) |
+| 43 | [U-16](#u-16-jadwal-kerja-sdm-hapus-sekaligus-isi-pola-beberapa-karyawan-label-shift-sedang-uiux-3) | Jadwal kerja SDM: hapus sekaligus, isi pola beberapa karyawan, label shift (perbaikan UI/UX fase 2) | Tinggi | U-18 | 🧪 UAT Valid semua, PR menunggu merge · [UAT](uat/U-16.md) |
 
 
 
@@ -2371,7 +2372,7 @@ RogexSan.
 - **Di luar U-14:** breadcrumb dengan kode karyawan ikut U-1 (menunggu stash gudang); format tanggal U-10; istilah U-9.
 - **UAT:** [`uat/U-14.md`](uat/U-14.md).
 
-**Progres:** 🔄 Kode selesai 06/12 (ERP-0278, branch `feat/erp-0278-u14-halaman-karyawan`): tsc backend dan web-admin bersih; test backend 2320, web-admin 332, locale 114 lulus; lint 0 galat. UAT browser menunggu uji manual Dafrin.
+**Progres:** 🔄 Kode selesai 06/12 (ERP-0278, branch `feat/erp-0278-u14-halaman-karyawan`): tsc backend dan web-admin bersih; test backend 2320, web-admin 332, locale 114 lulus; lint 0 galat. UAT browser diuji manual oleh Dafrin: Valid semua (06/12).
 
 ### U-15 Halaman Tugas SDM: dialog lebar, tugas di detail karyawan, data contoh (Sedang, UIUX-3)
 
@@ -2395,6 +2396,33 @@ RogexSan.
 - **UAT:** [`uat/U-15.md`](uat/U-15.md).
 
 **Progres:** 🔄 Kode selesai 06/12 (ERP-0279, branch `feat/erp-0279-u15-tugas-sdm`). tsc backend dan web-admin bersih; test backend 2322, web-admin 334, locale 114 lulus; lint 0 galat. Seeder tugas dijalankan dua kali di DB dev: 8 lalu 0. UAT browser diuji manual oleh Dafrin: Valid semua (06/12).
+
+### U-16 Jadwal kerja SDM: hapus sekaligus, isi pola beberapa karyawan, label shift (Sedang, UIUX-3)
+
+- **Keputusan:** RU-10 (a) centang baris + "Hapus jadwal" dengan rentang tanggal, RU-11 (a) "Label shift (opsional)" dengan contoh; temuan D15–D18 dan S10 di [`uat/UIUX-3-SDM.md`](uat/UIUX-3-SDM.md).
+- **Seharusnya:** lihat [rencana U-16](../4-rencana-kerja/rencana-perbaikan-uiux.md#u-16-jadwal-kerja-sdm-hrschedule---s---dafrin).
+- **Sekarang (sebelum):** hapus hanya per sel; Isi dari pola satu karyawan atau semua; "Nama shift" tanpa penjelasan; dialog sempit; 46 baris tanpa pencarian.
+- **File yang diubah:**
+
+| Lapisan | Path | Perubahan |
+|---|---|---|
+| backend | `app/human-resource/contracts/schedule.contract.ts`, `schedule-response.contract.ts` | `scheduleBulkDeleteSchema` (employeeIds 1–500, from/to, `dryRun`), `scheduleBulkDeleteResultSchema` |
+| backend | `app/human-resource/repositories/schedule.repository.ts` + interface | `countBetween`, `softDeleteBetween` (bisa dalam transaksi) |
+| backend | `app/human-resource/services/schedule.service.ts` | `bulkRemove`: karyawan harus terlihat pemanggil, rentang maks. 62 hari, hapus lunak + audit `schedule.bulk_deleted` dalam satu transaksi (tidak menulis audit bila 0 terhapus) |
+| backend | `app/human-resource/controllers/schedule.controller.ts` | `POST /human-resources/schedules/bulk-delete` (`schedule:delete`) |
+| backend | `drizzle/schemas/audit.schema.ts`, `app/audit/contracts/audit.repository.interface.ts` | aksi `schedule.bulk_deleted`, target `schedule` (kosakata di kode, tanpa migrasi) |
+| web-admin | `components/hr/employee-combobox.tsx` | `EmployeeMultiCombobox` (chip, cari nama/kode) |
+| web-admin | `routes/_authed/hr/schedule/index.tsx` | kotak cari, kolom centang + pilih semua, tombol "Hapus jadwal (n)" + `BulkDeleteDialog` (hitung lewat `dryRun`, konfirmasi), Isi dari pola dengan banyak karyawan (terisi dari centang), pola sebagai tabel, dialog sel `sm:max-w-xl` dan Isi pola `sm:max-w-3xl`, label shift dengan contoh |
+| web-admin | `lib/hr-records-api.ts` | `bulkDeleteSchedules` |
+| locale | `packages/locales/src/{en,id}/{hr,admin}.ts` | kunci jadwal baru; "Nama shift" → "Label shift (opsional)"; label audit aksi dan target |
+| docs | `docs/database/docs.dbml` | catatan kosakata `audit_logs.action` / `target_type` |
+| test | `apps/backend/test/unit/hr-schedule.service.test.ts`, `apps/web-admin/test/unit/u16-schedule.test.ts` | hapus banyak, dry run, tanpa audit bila 0, cakupan dan batas rentang; pencarian tabel |
+
+- **Skema/migrasi:** tidak (hanya catatan kosakata audit di `docs.dbml`; `validate-dbml.ts` OK).
+- **Di luar U-16:** pembeda karyawan lapangan/freelance dan warna sel Libur (S10) ikut U-10.
+- **UAT:** [`uat/U-16.md`](uat/U-16.md).
+
+**Progres:** 🔄 Kode selesai 06/12 (ERP-0280, branch `feat/erp-0280-u16-jadwal-kerja`): tsc backend dan web-admin bersih; test backend 2326, web-admin 335, locale 114 lulus; lint 0 galat. UAT browser menunggu uji manual Dafrin.
 
 ## Tindak lanjut dari penulisan panduan (2026-12-02)
 

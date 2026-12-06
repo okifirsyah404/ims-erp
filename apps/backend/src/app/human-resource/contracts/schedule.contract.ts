@@ -56,6 +56,21 @@ export const scheduleFillSchema = z
 	})
 	.refine((value) => value.to >= value.from, { message: 'The end date is before the start date', path: ['to'] });
 
+/**
+ * Deletes the schedules of several employees over a date range at once (U-16,
+ * decision RU-10). With `dryRun` nothing is deleted: the answer only counts
+ * the cells that would go, for the confirmation summary.
+ */
+export const scheduleBulkDeleteSchema = z
+	.object({
+		employeeIds: z.array(z.uuid()).min(1).max(500).describe('Employees whose schedules are deleted'),
+		from: z.iso.date().describe('First date, `YYYY-MM-DD`'),
+		to: z.iso.date().describe('Last date, not before `from`; the range covers at most 62 days'),
+		dryRun: z.boolean().default(false).describe('Only count the cells that would be deleted'),
+	})
+	.refine((value) => value.to >= value.from, { message: 'The end date is before the start date', path: ['to'] });
+
 export type TScheduleBody = z.output<typeof scheduleBodySchema>;
+export type TScheduleBulkDelete = z.output<typeof scheduleBulkDeleteSchema>;
 export type TScheduleFill = z.output<typeof scheduleFillSchema>;
 export type TShift = z.output<typeof shiftSchema>;

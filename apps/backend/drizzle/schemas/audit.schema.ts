@@ -150,6 +150,9 @@ export const AUDIT_ACTIONS = [
 	'sales_return.approved',
 	'leave.approved',
 	'overtime.approved',
+	// --- U-16 (RU-10, ERP-0280): HR deleted the schedules of several employees
+	// over a date range at once; meta carries from, to, employeeIds, removed. ---
+	'schedule.bulk_deleted',
 	// --- M09-3 (OB7, ERP-0213): every payment transition is audited; the
 	// approval keeps the P7-1 `payment.approved` above. ---
 	'payment.created',

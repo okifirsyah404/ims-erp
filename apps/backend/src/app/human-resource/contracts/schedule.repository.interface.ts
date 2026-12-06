@@ -1,4 +1,5 @@
 import type { TScheduleInsert, TScheduleSelect } from '@drizzle/schemas/human-resource.schema';
+import type { TTx } from '@drizzle/types';
 import type { THrScope } from './hr-records.contract';
 
 export type TScheduleWrite = Omit<TScheduleInsert, 'id' | 'createdAt' | 'updatedAt' | 'deletedAt'>;
@@ -15,4 +16,8 @@ export interface IScheduleRepository {
 	insertMissing(rows: TScheduleWrite[]): Promise<number>;
 	update(id: string, data: Partial<TScheduleWrite>): Promise<TScheduleSelect | null>;
 	softDelete(id: string): Promise<boolean>;
+	/** U-16: how many live cells the employees have between two dates (inclusive). */
+	countBetween(employeeIds: string[], from: string, to: string): Promise<number>;
+	/** U-16: soft-deletes those cells; returns how many were deleted. */
+	softDeleteBetween(employeeIds: string[], from: string, to: string, tx?: TTx): Promise<number>;
 }
