@@ -1,4 +1,5 @@
 import type { TApiResponse } from '@ims-erp/common';
+import { fetchOrNetworkError } from '@/lib/network-error';
 
 /**
  * Public claim API — no session exists yet, so this module intentionally
@@ -49,7 +50,7 @@ async function parseJsonEnvelope<T>(response: Response): Promise<TApiResponse<T>
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<TApiResponse<T>> {
-	const response = await fetch(`${API_URL}${path}`, {
+	const response = await fetchOrNetworkError(`${API_URL}${path}`, {
 		credentials: 'include',
 		headers:
 			init?.body != null ? { 'Content-Type': 'application/json' } : undefined,

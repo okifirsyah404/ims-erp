@@ -3,6 +3,7 @@ import type {
 	TApiResponse,
 } from '@ims-erp/common';
 import { queryOptions } from '@tanstack/react-query';
+import { fetchOrNetworkError } from '@/lib/network-error';
 
 /**
  * API client for the warehouse endpoints (`/warehouses`).
@@ -291,7 +292,7 @@ async function request<T>(
 	path: string,
 	init?: RequestInit,
 ): Promise<TApiResponse<T>> {
-	const response = await fetch(`${API_URL}${path}`, {
+	const response = await fetchOrNetworkError(`${API_URL}${path}`, {
 		credentials: 'include',
 		headers:
 			init?.body != null ? { 'Content-Type': 'application/json' } : undefined,

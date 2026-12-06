@@ -1,6 +1,7 @@
 import type { TApiPaginatedResponse, TApiResponse } from '@ims-erp/common';
 import { queryOptions } from '@tanstack/react-query';
 import { currentLanguage } from '@/i18n';
+import { fetchOrNetworkError } from '@/lib/network-error';
 
 /**
  * API client for the M08 employee records (`/human-resources/*`): attendance, leave,
@@ -185,7 +186,7 @@ export const attendanceDeductions = (row: Pick<TSalaryRow, 'absenceDeduction' | 
 
 async function request<T>(path: string, init?: RequestInit): Promise<TApiResponse<T>> {
 	const isForm = init?.body instanceof FormData;
-	const response = await fetch(`${API_URL}${path}`, {
+	const response = await fetchOrNetworkError(`${API_URL}${path}`, {
 		credentials: 'include',
 		headers: {
 			'Accept-Language': currentLanguage(),
@@ -227,7 +228,7 @@ const single = <T>(key: readonly unknown[], path: string, enabled = true) =>
 
 /** Downloads a template with the session cookie and saves it. */
 export async function downloadTemplate(path: string, filename: string): Promise<void> {
-	const response = await fetch(`${API_URL}${path}`, { credentials: 'include', headers: { 'Accept-Language': currentLanguage() } });
+	const response = await fetchOrNetworkError(`${API_URL}${path}`, { credentials: 'include', headers: { 'Accept-Language': currentLanguage() } });
 	if (!response.ok) throw new Error('Download failed');
 	const url = URL.createObjectURL(await response.blob());
 	const link = document.createElement('a');

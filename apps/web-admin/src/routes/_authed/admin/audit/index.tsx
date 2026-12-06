@@ -153,9 +153,14 @@ function AuditPage() {
 				id: 'actor',
 				header: t('audit.actor'),
 				meta: { cellClassName: 'text-xs' },
-				cell: ({ row }) =>
-					row.original.actorEmail ??
-					(row.original.actorUserId ? shortId(row.original.actorUserId) : t('audit.systemActor')),
+				// U-3: name, then email, then a short id; no actor means the system.
+				cell: ({ row }) => (
+					<span title={row.original.actorEmail ?? row.original.actorUserId ?? undefined}>
+						{row.original.actorName ||
+							row.original.actorEmail ||
+							(row.original.actorUserId ? shortId(row.original.actorUserId) : t('audit.systemActor'))}
+					</span>
+				),
 			},
 			{
 				id: 'target',

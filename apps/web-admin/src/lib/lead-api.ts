@@ -4,6 +4,7 @@ import { currentLanguage } from '@/i18n';
 import { networkError, readEnvelope } from './api-error';
 import { authClient } from './auth-client';
 import { erpRoleGrants } from './permissions';
+import { fetchOrNetworkError } from '@/lib/network-error';
 
 /**
  * API client for leads (`/projects/leads`, owned by the project module, ADR-0024).
@@ -205,7 +206,7 @@ export const LEAD_IMPORT_TEMPLATE_URL = `${API_URL}/projects/leads/import/templa
 export async function importLeads(file: File): Promise<{ imported: number; errors: { row: number; code: string; value: string }[] }> {
 	const form = new FormData();
 	form.set('file', file);
-	const response = await fetch(`${API_URL}/projects/leads/import`, {
+	const response = await fetchOrNetworkError(`${API_URL}/projects/leads/import`, {
 		method: 'POST',
 		credentials: 'include',
 		headers: { 'Accept-Language': currentLanguage() },

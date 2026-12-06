@@ -37,6 +37,8 @@ import { toast } from '@/components/toast';
 import { useClampPage } from '@/lib/use-clamp-page';
 import { useActiveOrganizationId } from '@/lib/use-active-organization';
 import { useCallerOrgRoles } from '@/lib/use-caller-org-roles';
+import { authClient } from '@/lib/auth-client';
+import { usePermission } from '@/lib/use-permission';
 
 /** Rows per page: 24 keeps a full-height page without endless scrolling. */
 const PAGE_SIZE = 24;
@@ -262,6 +264,11 @@ function RequestTable({
 	const organizationId = useActiveOrganizationId();
 	const { callerRoles } = useCallerOrgRoles(organizationId);
 	const isOwner = callerRoles.includes('owner');
+	// U-5: buttons follow what the server allows (UX only; the server enforces).
+	const canApprove = usePermission('asset_borrowing.approve');
+	const canCreate = usePermission('asset_borrowing.create');
+	const { data: session } = authClient.useSession();
+	const me = session?.user.id ?? null;
 
 	const columns = useMemo<
 		ColumnDef<DataTableFeatures, TBorrowingRequest, CellData>[]
@@ -326,6 +333,9 @@ function RequestTable({
 				cell: ({ row }) => {
 					const id = row.original.id;
 					const hidden = row.original.status !== 'requested';
+					// The server lets the requester cancel their own request, and the owner any.
+					const ownRequest = row.original.requestedBy === null || row.original.requestedBy === me;
+					const mayCancel = canCreate && (ownRequest || isOwner);
 					return (
 						<RowActions
 							label={t('assets:borrowings.actions')}
@@ -335,7 +345,7 @@ function RequestTable({
 									key: 'approve',
 									label: t('assets:borrowingActions.approve'),
 									icon: Check,
-									hidden,
+									hidden: hidden || !canApprove,
 									onSelect: () => onAction(id, 'approve'),
 								},
 								{
@@ -352,7 +362,7 @@ function RequestTable({
 									label: t('assets:borrowingActions.reject'),
 									icon: X,
 									destructive: true,
-									hidden,
+									hidden: hidden || !canApprove,
 									onSelect: () => onAction(id, 'reject'),
 								},
 								{
@@ -360,7 +370,7 @@ function RequestTable({
 									label: t('assets:borrowingActions.cancel'),
 									icon: Ban,
 									destructive: true,
-									hidden,
+									hidden: hidden || !mayCancel,
 									onSelect: () => onAction(id, 'cancel'),
 								},
 							]}
@@ -369,7 +379,7 @@ function RequestTable({
 				},
 			},
 		],
-		[onAction, pendingId, t, isOwner],
+		[onAction, pendingId, t, isOwner, canApprove, canCreate, me],
 	);
 
 	if (rows.length === 0) {

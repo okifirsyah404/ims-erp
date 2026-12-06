@@ -1,6 +1,7 @@
 import type { TApiResponse } from '@ims-erp/common';
 import { queryOptions } from '@tanstack/react-query';
 import { currentLanguage } from '@/i18n';
+import { fetchOrNetworkError } from '@/lib/network-error';
 
 /**
  * API client for the payment gateway configuration (`/admin/payments/gateways`).
@@ -61,7 +62,7 @@ export type TGatewayUpdateInput = {
 };
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-	const response = await fetch(`${API_URL}${path}`, {
+	const response = await fetchOrNetworkError(`${API_URL}${path}`, {
 		credentials: 'include',
 		headers: {
 			// Server error messages come back in the UI language.

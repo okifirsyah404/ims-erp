@@ -3,6 +3,7 @@ import type {
 	TApiPaginatedResponse,
 } from '@ims-erp/common';
 import { queryOptions } from '@tanstack/react-query';
+import { fetchOrNetworkError } from '@/lib/network-error';
 
 /**
  * API client for the organization module's first-party endpoints
@@ -52,7 +53,7 @@ async function request<T>(
 	// Content-Type here breaks the body parse (400 from the server).
 	const isFormData =
 		typeof FormData !== 'undefined' && init?.body instanceof FormData;
-	const response = await fetch(`${API_URL}${path}`, {
+	const response = await fetchOrNetworkError(`${API_URL}${path}`, {
 		credentials: 'include',
 		headers:
 			init?.body != null && !isFormData

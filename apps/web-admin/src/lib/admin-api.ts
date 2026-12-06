@@ -7,6 +7,7 @@ import {
 import { queryOptions } from '@tanstack/react-query';
 import { currentLanguage } from '@/i18n';
 import type { Permission } from './permissions';
+import { fetchOrNetworkError } from '@/lib/network-error';
 
 /**
  * API client for the phase-4 administration endpoints: account lifecycle
@@ -26,7 +27,7 @@ async function request<T>(
 	init: RequestInit & { organizationId: string },
 ): Promise<TApiResponse<T>> {
 	const { organizationId, ...rest } = init;
-	const response = await fetch(`${API_URL}${path}`, {
+	const response = await fetchOrNetworkError(`${API_URL}${path}`, {
 		credentials: 'include',
 		...rest,
 		headers: {
@@ -184,6 +185,8 @@ export type TAdminAudit = {
 	id: string;
 	actorUserId: string | null;
 	actorEmail: string | null;
+	/** Current display name of the actor (U-3); null for system entries or a user that is gone. */
+	actorName?: string | null;
 	action: string;
 	targetType: string;
 	targetId: string;
@@ -312,7 +315,7 @@ export async function sendInvitations(
 export async function downloadInvitationTemplate(
 	format: 'xlsx' | 'csv' = 'xlsx',
 ): Promise<void> {
-	const response = await fetch(
+	const response = await fetchOrNetworkError(
 		`${API_URL}/admin/invitations/template?format=${format}`,
 		{ credentials: 'include' },
 	);

@@ -2,6 +2,7 @@ import { currentLanguage } from '@/i18n';
 import type { TImportResult } from '@/components/import-dialog';
 import { API_URL } from './api-url';
 import { organizationHeaders } from './organization-store';
+import { fetchOrNetworkError } from '@/lib/network-error';
 
 /**
  * Opening data imports (L-12-D): the template and import endpoints per list.
@@ -23,7 +24,7 @@ export const OPENING_IMPORTS = {
 export type TOpeningImport = keyof typeof OPENING_IMPORTS;
 
 async function call<T>(path: string, init: RequestInit): Promise<T> {
-	const response = await fetch(`${API_URL}${path}`, {
+	const response = await fetchOrNetworkError(`${API_URL}${path}`, {
 		credentials: 'include',
 		...init,
 		headers: { 'Accept-Language': currentLanguage(), ...organizationHeaders(), ...(init.headers ?? {}) },

@@ -78,26 +78,27 @@ import type { ReportArchiveService } from '../services/report-archive.service';
 import type { BankReconciliationService } from '../services/bank-reconciliation.service';
 import type { MonthEndCloseService, TCloseChecklist } from '../services/month-end-close.service';
 import {
-	AR_OPEN_ITEM_REPOSITORY_TOKEN,
 	AP_OPEN_ITEM_REPOSITORY_TOKEN,
 	FINANCIAL_REPORT_EXPORT_SERVICE_TOKEN,
+	RECEIVABLE_AGING_SERVICE_TOKEN,
 	RECEIVABLE_EXPORT_SERVICE_TOKEN,
 } from '../constants/di';
+import type { ReceivableAgingService, TArAging } from '../services/receivable-aging.service';
 import type { FinancialReportExportService } from '../services/financial-report-export.service';
 import type { ReceivableExportService } from '../services/receivable-export.service';
 import { agingBucketOf } from '../utils/aging';
 import { RECEIVABLE_EXPORT_COLUMNS } from '../utils/receivable-export-columns';
 import { exportDate, exportTranslator, listWorkbook, xlsxDownload } from '@shared/export/list-export';
-import type { IArOpenItemRepository } from '../contracts/ar-open-item.repository.interface';
 import type { IApOpenItemRepository } from '../contracts/ap-open-item.repository.interface';
 
 /**
  * `/docs` must match what the services return. The reconciliation service
  * answers `unknown` (its repository is untyped), so those schemas are checked
- * against the table row types the repository selects instead. The aging
- * reports are built inside their handlers and have no service type to check.
+ * against the table row types the repository selects instead. The payables
+ * aging is built inside its handler and has no service type to check.
  */
 export type TFinanceOperationsDocs = [
+	AssertDoc<DocFits<TArAging, typeof arAgingSchema>>,
 	AssertDoc<DocFits<TPaymentSelect, typeof paymentViewSchema>>,
 	AssertDoc<DocFits<TSupplierBillDetail, typeof ledgerSupplierBillDetailSchema>>,
 	AssertDoc<DocFits<Omit<TSupplierBillDetail, 'items'>, typeof ledgerSupplierBillSchema>>,
@@ -176,8 +177,8 @@ export class FinanceOperationsController {
 		const archives = container.resolve<ReportArchiveService>(
 			REPORT_ARCHIVE_SERVICE_TOKEN,
 		);
-		const arOpenItems = container.resolve<IArOpenItemRepository>(
-			AR_OPEN_ITEM_REPOSITORY_TOKEN,
+		const arAging = container.resolve<ReceivableAgingService>(
+			RECEIVABLE_AGING_SERVICE_TOKEN,
 		);
 		const apOpenItems = container.resolve<IApOpenItemRepository>(
 			AP_OPEN_ITEM_REPOSITORY_TOKEN,
@@ -255,43 +256,7 @@ export class FinanceOperationsController {
 				async ({ query, erp }) => {
 					const { asOfDate, customerId } = arAgingQuerySchema.parse(query);
 					const asOf = asOfDate ?? new Date().toISOString().slice(0, 10);
-					const items = await arOpenItems.listArOpenItemsForAging(
-						erp.organizationId,
-						customerId,
-					);
-					const byCustomer = new Map<
-						string,
-						{
-							customerId: string | null;
-							buckets: Record<TAgingBucket, number>;
-							total: number;
-						}
-					>();
-					for (const item of items) {
-						const key = item.customerId ?? 'none';
-						const entry = byCustomer.get(key) ?? {
-							customerId: item.customerId,
-							buckets: {
-								current: 0,
-								d1_30: 0,
-								d31_60: 0,
-								d61_90: 0,
-								d90plus: 0,
-							},
-							total: 0,
-						};
-						const bucket = agingBucketOf(item.dueDate, asOf);
-						entry.buckets[bucket] += item.outstandingAmount;
-						entry.total += item.outstandingAmount;
-						byCustomer.set(key, entry);
-					}
-					const rows = [...byCustomer.values()];
-					return ok({
-						asOfDate: asOf,
-						buckets: AGING_BUCKETS,
-						rows,
-						grandTotal: rows.reduce((s, r) => s + r.total, 0),
-					});
+					return ok(await arAging.aging(erp.organizationId, { asOfDate: asOf, customerId }));
 				},
 				{
 					erp: { permission: ['payment:read'] },

@@ -169,8 +169,10 @@ export function AdjustmentList() {
 			{
 				id: 'requestedBy',
 				header: t('inventory:adjustments.requestedBy'),
-				meta: { cellClassName: 'font-mono text-xs text-muted-foreground' },
-				cell: ({ row }) => row.original.requestedBy ?? '—',
+				meta: { cellClassName: 'text-xs text-muted-foreground' },
+				cell: ({ row }) => (
+					<span title={row.original.requestedBy ?? undefined}>{row.original.requestedByName ?? '—'}</span>
+				),
 			},
 			{
 				id: 'requestedAt',

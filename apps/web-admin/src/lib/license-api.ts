@@ -2,6 +2,7 @@ import type { TApiPaginatedResponse, TApiResponse, TPaginationResult } from '@im
 import { queryOptions } from '@tanstack/react-query';
 import { currentLanguage } from '@/i18n';
 import { organizationHeaders } from './organization-store';
+import { fetchOrNetworkError } from '@/lib/network-error';
 
 /**
  * API client for the license register (`/projects/licenses`, M03 stage 1). Billing
@@ -156,7 +157,7 @@ export type TKeyInput = { licenseKey: string | null; maxActivations: number; exp
 export type TLicenseSummary = { endingWithinDays: number; endingSoon: number; ended: number };
 
 async function request<T>(path: string, init?: RequestInit): Promise<TApiResponse<T>> {
-	const response = await fetch(`${API_URL}${path}`, {
+	const response = await fetchOrNetworkError(`${API_URL}${path}`, {
 		credentials: 'include',
 		headers: {
 			...organizationHeaders(),

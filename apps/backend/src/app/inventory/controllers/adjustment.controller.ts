@@ -18,6 +18,7 @@ import {
 import {
 	openingStockImportResultSchema,
 	stockAdjustmentDetailSchema,
+	stockAdjustmentListItemSchema,
 	stockAdjustmentSchema,
 } from '../contracts/adjustment-response.contract';
 import { idParamSchema } from '../contracts/pagination.contract';
@@ -26,6 +27,7 @@ import type {
 	AdjustmentService,
 	TAdjustmentActor,
 	TAdjustmentDetail,
+	TAdjustmentListItem,
 } from '../services/adjustment.service';
 import type { StockService } from '../services/stock.service';
 
@@ -33,6 +35,7 @@ import type { StockService } from '../services/stock.service';
 export type TAdjustmentDocs = [
 	AssertDoc<DocFits<TStockAdjustmentSelect, typeof stockAdjustmentSchema>>,
 	AssertDoc<DocFits<TAdjustmentDetail, typeof stockAdjustmentDetailSchema>>,
+	AssertDoc<DocFits<TAdjustmentListItem, typeof stockAdjustmentListItemSchema>>,
 	AssertDoc<DocFits<Awaited<ReturnType<AdjustmentService['importOpeningStock']>>, typeof openingStockImportResultSchema>>,
 ];
 
@@ -137,7 +140,7 @@ export class AdjustmentController {
 							'One page of the stock adjustment documents of the caller\'s organization. Filter by warehouse, status, type or text.',
 						permission: ['stock_adjustment:read'],
 						query: adjustmentListQuerySchema,
-						response: stockAdjustmentSchema,
+						response: stockAdjustmentListItemSchema,
 						paginated: true,
 					}),
 				},

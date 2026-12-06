@@ -33,6 +33,14 @@ export const stockAdjustmentSchema = z
 	.describe('A stock adjustment document')
 	.meta({ id: 'StockAdjustment' });
 
+/** One row of the adjustment list: the document plus the requester's name (U-3). */
+export const stockAdjustmentListItemSchema = stockAdjustmentSchema
+	.extend({
+		requestedByName: z.string().nullable().describe('Display name of the requester; null when none or the user is gone'),
+	})
+	.describe('A stock adjustment document in the list')
+	.meta({ id: 'StockAdjustmentListItem' });
+
 /** One line of an adjustment. */
 export const stockAdjustmentLineSchema = z
 	.object({

@@ -2,6 +2,7 @@ import type { TApiResponse } from '@ims-erp/common';
 import { queryOptions } from '@tanstack/react-query';
 import { currentLanguage } from '@/i18n';
 import { encodeImage } from './image-file';
+import { fetchOrNetworkError } from '@/lib/network-error';
 
 /**
  * Image galleries of products, components, materials, assets and warehouses.
@@ -30,7 +31,7 @@ export type TGalleryImage = {
 };
 
 async function send<T>(path: string, init: RequestInit): Promise<T> {
-	const response = await fetch(`${API_URL}${path}`, {
+	const response = await fetchOrNetworkError(`${API_URL}${path}`, {
 		credentials: 'include',
 		...init,
 		headers: { 'Accept-Language': currentLanguage(), ...init.headers },

@@ -5,6 +5,7 @@ import {
 	type TFormErrorKey,
 	type TFormErrorParams,
 } from '@ims-erp/common';
+import { i18nInstance } from '@/i18n';
 
 /**
  * One reader for failed API responses (P7-6, TF-2).
@@ -94,9 +95,15 @@ export function readApiError(
 	return new ApiError(message, status, fieldErrors, formErrors, ref);
 }
 
-/** The error for a request that got no response (offline, server down). */
+/**
+ * The error for a request that got no response (offline, server down), with
+ * the translated `common:error.network` message instead of the browser's raw
+ * "Failed to fetch" (U-5). The original error stays available as `cause`.
+ */
 export function networkError(cause: unknown): ApiError {
-	return new ApiError(cause instanceof Error ? cause.message : 'Network error', 0, {}, [], null);
+	const error = new ApiError(i18nInstance.t('common:error.network'), 0, {}, [], null);
+	if (cause !== undefined) Object.defineProperty(error, 'cause', { value: cause });
+	return error;
 }
 
 /**

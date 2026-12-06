@@ -3,6 +3,7 @@ import { queryOptions } from '@tanstack/react-query';
 import { API_URL } from './api-url';
 import { queryClient } from './query-client';
 import type { TRealtimeFrame } from './realtime/realtime-client';
+import { fetchOrNetworkError } from '@/lib/network-error';
 
 /**
  * The caller's notification inbox (ERP-0047 Phase 7).
@@ -57,7 +58,7 @@ function failureMessage(envelope: TApiResponse<unknown>): string {
 }
 
 async function fetchNotifications(): Promise<TNotification[]> {
-	const response = await fetch(
+	const response = await fetchOrNetworkError(
 		`${API_URL}/notifications?page=1&limit=${LIST_LIMIT}`,
 		{ credentials: 'include' },
 	);
@@ -67,7 +68,7 @@ async function fetchNotifications(): Promise<TNotification[]> {
 }
 
 async function fetchUnreadCount(): Promise<number> {
-	const response = await fetch(`${API_URL}/notifications/unread-count`, {
+	const response = await fetchOrNetworkError(`${API_URL}/notifications/unread-count`, {
 		credentials: 'include',
 	});
 	const envelope = (await response.json()) as TApiResponse<{ count: number }>;
@@ -91,7 +92,7 @@ export const unreadCountQueryOptions = queryOptions({
 
 /** Marks one notification read. Returns the updated row. */
 export async function markNotificationRead(id: string): Promise<TNotification> {
-	const response = await fetch(`${API_URL}/notifications/${id}/read`, {
+	const response = await fetchOrNetworkError(`${API_URL}/notifications/${id}/read`, {
 		method: 'PATCH',
 		credentials: 'include',
 	});
@@ -102,7 +103,7 @@ export async function markNotificationRead(id: string): Promise<TNotification> {
 
 /** Marks every unread notification of the caller read. */
 export async function markAllNotificationsRead(): Promise<number> {
-	const response = await fetch(`${API_URL}/notifications/read-all`, {
+	const response = await fetchOrNetworkError(`${API_URL}/notifications/read-all`, {
 		method: 'POST',
 		credentials: 'include',
 	});

@@ -6,6 +6,7 @@ import type {
 import { queryOptions } from '@tanstack/react-query';
 import { currentLanguage } from '@/i18n';
 import { organizationHeaders } from './organization-store';
+import { fetchOrNetworkError } from '@/lib/network-error';
 
 /**
  * API client for the signature flow (`/documents/signatures`, ERP-0048) and
@@ -82,7 +83,7 @@ export type TDocumentSignatureSection = {
 };
 
 async function request<T>(path: string, init?: RequestInit): Promise<TApiResponse<T>> {
-	const response = await fetch(`${API_URL}${path}`, {
+	const response = await fetchOrNetworkError(`${API_URL}${path}`, {
 		credentials: 'include',
 		headers: {
 			'Accept-Language': currentLanguage(),
@@ -235,7 +236,7 @@ export function mySignatureImageQueryOptions() {
 export async function uploadMySignatureImage(file: File): Promise<string | null> {
 	const body = new FormData();
 	body.set('file', file);
-	const response = await fetch(`${API_URL}/documents/signatures/my-image`, {
+	const response = await fetchOrNetworkError(`${API_URL}/documents/signatures/my-image`, {
 		method: 'PUT',
 		credentials: 'include',
 		headers: { 'Accept-Language': currentLanguage(), ...organizationHeaders() },

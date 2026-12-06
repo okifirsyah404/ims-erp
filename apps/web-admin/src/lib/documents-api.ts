@@ -1,6 +1,7 @@
 import type { TApiPaginatedResponse, TApiResponse } from '@ims-erp/common';
 import { queryOptions } from '@tanstack/react-query';
 import { currentLanguage } from '@/i18n';
+import { fetchOrNetworkError } from '@/lib/network-error';
 
 /**
  * API client for the document registry (`/documents`).
@@ -80,7 +81,7 @@ export type TDocumentListParams = {
 };
 
 async function request<T>(path: string, init?: RequestInit): Promise<TApiResponse<T>> {
-	const response = await fetch(`${API_URL}${path}`, {
+	const response = await fetchOrNetworkError(`${API_URL}${path}`, {
 		credentials: 'include',
 		headers: {
 			'Accept-Language': currentLanguage(),
@@ -129,7 +130,7 @@ export function documentDetailQueryOptions(id: string) {
 export async function uploadDocumentFile(id: string, file: File): Promise<TDocumentFile> {
 	const body = new FormData();
 	body.set('file', file);
-	const response = await fetch(`${API_URL}/documents/${id}/files`, {
+	const response = await fetchOrNetworkError(`${API_URL}/documents/${id}/files`, {
 		method: 'POST',
 		credentials: 'include',
 		headers: { 'Accept-Language': currentLanguage() },

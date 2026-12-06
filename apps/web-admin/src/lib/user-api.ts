@@ -3,6 +3,7 @@ import { queryOptions } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { encodeImage } from './image-file';
 import { queryClient } from './query-client';
+import { fetchOrNetworkError } from '@/lib/network-error';
 
 /**
  * Shape of `GET /users/me`'s `data` (the user module's self profile).
@@ -34,7 +35,7 @@ export type TSelfUser = {
 const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3000';
 
 async function fetchSelfUser(): Promise<TSelfUser> {
-	const response = await fetch(`${API_URL}/users/me`, {
+	const response = await fetchOrNetworkError(`${API_URL}/users/me`, {
 		credentials: 'include',
 	});
 	const envelope = (await response.json()) as TApiResponse<TSelfUser>;
@@ -54,7 +55,7 @@ export async function updateSelfUser(input: {
 	username?: string;
 	bio?: string;
 }): Promise<void> {
-	const response = await fetch(`${API_URL}/users/me`, {
+	const response = await fetchOrNetworkError(`${API_URL}/users/me`, {
 		method: 'PATCH',
 		credentials: 'include',
 		headers: { 'Content-Type': 'application/json' },
@@ -78,7 +79,7 @@ export async function updateSelfPersonal(input: {
 	birthDate: string | null;
 	maritalStatus: string | null;
 }): Promise<void> {
-	const response = await fetch(`${API_URL}/users/me/personal`, {
+	const response = await fetchOrNetworkError(`${API_URL}/users/me/personal`, {
 		method: 'PATCH',
 		credentials: 'include',
 		headers: { 'Content-Type': 'application/json' },
@@ -103,7 +104,7 @@ export async function uploadSelfAvatar(file: File): Promise<TSelfUser> {
 	const encoded = await encodeImage(file, { maxSize: 512 });
 	const form = new FormData();
 	form.append('file', encoded.blob, `avatar.${encoded.extension}`);
-	const response = await fetch(`${API_URL}/users/me/avatar`, {
+	const response = await fetchOrNetworkError(`${API_URL}/users/me/avatar`, {
 		method: 'POST',
 		credentials: 'include',
 		body: form,

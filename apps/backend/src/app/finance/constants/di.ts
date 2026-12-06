@@ -21,6 +21,7 @@ import type { IOpeningSubledgerRepository } from '../contracts/opening-subledger
 import type { OpeningSubledgerService } from '../services/opening-subledger.service';
 import type { PayrollLedgerService } from '../services/payroll-ledger.service';
 import type { ReceivableExportService } from '../services/receivable-export.service';
+import type { ReceivableAgingService } from '../services/receivable-aging.service';
 import type { FinancialReportExportService } from '../services/financial-report-export.service';
 import type { FreelanceWageLedgerService } from '../services/freelance-wage-ledger.service';
 import type { InvestorLedgerService } from '../services/investor-ledger.service';
@@ -190,6 +191,10 @@ export const RECEIVABLE_ADJUSTMENT_SERVICE_TOKEN: InjectionToken<ReceivableAdjus
 /** M12-16: one row per open invoice as `.xlsx`, audited. */
 export const RECEIVABLE_EXPORT_SERVICE_TOKEN: InjectionToken<ReceivableExportService> = Symbol(
 	'RECEIVABLE_EXPORT_SERVICE',
+);
+/** F4/U-3: the receivables aging per customer, with the customer name. */
+export const RECEIVABLE_AGING_SERVICE_TOKEN: InjectionToken<ReceivableAgingService> = Symbol(
+	'RECEIVABLE_AGING_SERVICE',
 );
 /** M12-16: financial statement PDF with the letterhead, and audited CSV/PDF downloads. */
 export const FINANCIAL_REPORT_EXPORT_SERVICE_TOKEN: InjectionToken<FinancialReportExportService> = Symbol(

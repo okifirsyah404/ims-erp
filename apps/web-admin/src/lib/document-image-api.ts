@@ -1,6 +1,7 @@
 import type { TApiResponse } from '@ims-erp/common';
 import { currentLanguage } from '@/i18n';
 import { encodeImage } from './image-file';
+import { fetchOrNetworkError } from '@/lib/network-error';
 
 /**
  * Upload and removal of images printed on documents (company logo and
@@ -22,7 +23,7 @@ export const DOCUMENT_IMAGE_ACCEPT =
 export const DOCUMENT_IMAGE_MAX_BYTES = 2 * 1024 * 1024;
 
 async function send<T>(path: string, init: RequestInit): Promise<T> {
-	const response = await fetch(`${API_URL}${path}`, {
+	const response = await fetchOrNetworkError(`${API_URL}${path}`, {
 		credentials: 'include',
 		headers: { 'Accept-Language': currentLanguage() },
 		...init,

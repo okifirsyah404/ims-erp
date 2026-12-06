@@ -3,6 +3,7 @@ import { queryOptions } from '@tanstack/react-query';
 import { currentLanguage } from '@/i18n';
 import type { TPerson } from './lead-api';
 import type { TPaymentScheduleItem, TQuotationCustomerSnapshot } from './quotation-api';
+import { fetchOrNetworkError } from '@/lib/network-error';
 
 /**
  * API client for sales orders (`/sales/orders`, ADR-0011 step 3d).
@@ -85,7 +86,7 @@ export type TSalesOrderInput = {
 };
 
 async function request<T>(path: string, init?: RequestInit): Promise<TApiResponse<T>> {
-	const response = await fetch(`${API_URL}${path}`, {
+	const response = await fetchOrNetworkError(`${API_URL}${path}`, {
 		credentials: 'include',
 		headers: {
 			// Server error messages come back in the UI language.

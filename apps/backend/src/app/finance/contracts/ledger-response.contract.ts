@@ -527,6 +527,8 @@ export const arAgingSchema = z.object({
 	rows: z.array(
 		z.object({
 			customerId: docId('Customer; null for an item without one').nullable(),
+			customerCode: z.string().nullable().describe('Customer code; null without a customer or when it is deleted'),
+			customerName: z.string().nullable().describe('Customer name; null without a customer or when it is deleted'),
 			buckets: agingBucketsSchema,
 			total: docMoney(),
 		}),
