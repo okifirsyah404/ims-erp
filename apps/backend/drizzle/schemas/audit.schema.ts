@@ -223,6 +223,11 @@ export const auditLogs = auditSchema.table(
 		meta: jsonb('meta').$type<Record<string, unknown>>(),
 		ipAddress: text('ip_address'),
 		userAgent: text('user_agent'),
+		/**
+		 * Logical reference to auth.apikeys.id: the personal API key that
+		 * authenticated the request (ADR-0034, DB-5-3); null for a session.
+		 */
+		apiKeyId: text('api_key_id'),
 		createdAt: unixTimestamp('created_at').notNull(),
 	},
 	(table) => [
@@ -231,6 +236,7 @@ export const auditLogs = auditSchema.table(
 		index('audit_logs_actor_user_id_idx').on(table.actorUserId),
 		index('audit_logs_action_idx').on(table.action),
 		index('audit_logs_target_idx').on(table.targetType, table.targetId),
+		index('audit_logs_api_key_id_idx').on(table.apiKeyId),
 	],
 );
 

@@ -82,6 +82,7 @@ describe('audit log export (M12-16, OA6)', () => {
 		meta: { oldRoles: ['member'], newRoles: ['member', 'sales'] },
 		ipAddress: '10.0.0.1',
 		userAgent: null,
+		apiKeyId: null,
 		createdAt: new Date('2026-12-01T03:00:00Z'),
 	});
 	const repository = (total: number) => {

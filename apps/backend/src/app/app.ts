@@ -6,6 +6,7 @@ import { auth } from '@providers/better-auth/auth';
 import { OpenAPI } from '@providers/better-auth/open-api-extractor.auth';
 import { realtimeGateway } from '@providers/realtime/realtime.gateway';
 import Elysia from 'elysia';
+import { enterRequestContext } from '@http/request-context';
 
 import { financeModule } from './finance';
 import { taxModule } from './tax';
@@ -108,6 +109,12 @@ const openApiDocument = {
 export function createApp() {
 	return (
 		new Elysia()
+			// One request-context store per request (ADR-0034): the ERP guard records
+			// the personal API key there and the audit writer reads it. Synchronous on
+			// purpose, so every later continuation of the request inherits the store.
+			.onRequest(() => {
+				enterRequestContext();
+			})
 			.mount(auth.handler)
 			.use(openApiPlugin(openApiDocument))
 			// The single realtime socket (`/ws`). Mounted before the feature

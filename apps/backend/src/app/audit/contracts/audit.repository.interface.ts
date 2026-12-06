@@ -97,6 +97,11 @@ export type TAuditEntry = {
 	meta?: Record<string, unknown>;
 	/** Caller request context; extracted from the real request headers. */
 	request?: { ip?: string | null; userAgent?: string | null };
+	/**
+	 * Personal API key of the request (ADR-0034). Filled by the audit service
+	 * from the request context when the caller does not set it.
+	 */
+	apiKeyId?: string | null;
 };
 
 /**

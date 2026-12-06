@@ -6794,6 +6794,7 @@ Table audit.audit_logs {
   meta jsonb [note: "Action-specific payload (before/after, emails, role names). member.roleChanged carries source ('organization' | 'user_admin'), userId, email, oldRoles[], newRoles[]; member.removed carries source, userId, email, roles[]; self-approvals carry self_approved = true; exports record who/what/when, never the exported content. No index on meta (no report filters it yet)."]
   ip_address text
   user_agent text
+  api_key_id text [note: "Logical reference to auth.apikeys.id. Cross-module FK intentionally omitted. The personal API key (config personal, prefix epk_) that authenticated the request (ADR-0034, DB-5-3); null for a session or a system write."]
   created_at bigint [not null]
   Note: "Append-only audit trail. Insert-only ledger, exempt from soft delete. Two write paths (P7-1): mandatory entries (self-approvals, exports) are inserted on the caller's transaction and a failed insert aborts the business change (OA5 b); optional entries are fire-and-forget. Member role changes, member removal and account activation/deactivation are fire-and-forget (OA5/OA6 revision 2026-11-29)."
   Indexes {
@@ -6802,6 +6803,7 @@ Table audit.audit_logs {
     actor_user_id [name: 'audit_logs_actor_user_id_idx']
     action [name: 'audit_logs_action_idx']
     (target_type, target_id) [name: 'audit_logs_target_idx']
+    api_key_id [name: 'audit_logs_api_key_id_idx']
   }
 }
 
