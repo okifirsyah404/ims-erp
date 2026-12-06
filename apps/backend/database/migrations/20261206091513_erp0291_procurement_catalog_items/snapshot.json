@@ -1,0 +1,1513 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "63121ec8-5329-4ace-a67a-1bbd37bd473b",
+  "prevIds": [
+    "d4ba0ada-5af6-4621-82db-85aa6f8a128b"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "procurement",
+        "goods_receipt_item_units"
+      ],
+      "writes": [
+        "s|tbl|procurement.goods_receipt_item_units",
+        "n|tbl|procurement.goods_receipt_item_units",
+        "e|tbl|procurement.goods_receipt_item_units",
+        "n|rel|procurement.goods_receipt_item_units",
+        "n|type|procurement.goods_receipt_item_units",
+        "n|rel|procurement.goods_receipt_item_units_pkey"
+      ],
+      "reads": [
+        "n|sch|procurement"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "procurement",
+        "purchase_return_item_units"
+      ],
+      "writes": [
+        "s|tbl|procurement.purchase_return_item_units",
+        "n|tbl|procurement.purchase_return_item_units",
+        "e|tbl|procurement.purchase_return_item_units",
+        "n|rel|procurement.purchase_return_item_units",
+        "n|type|procurement.purchase_return_item_units",
+        "n|rel|procurement.purchase_return_item_units_pkey"
+      ],
+      "reads": [
+        "n|sch|procurement"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "procurement",
+        "goods_receipt_items",
+        "item_type"
+      ],
+      "writes": [
+        "s|col|procurement.goods_receipt_items.item_type",
+        "n|col|procurement.goods_receipt_items.item_type",
+        "e|col|procurement.goods_receipt_items.item_type"
+      ],
+      "reads": [
+        "n|tbl|procurement.goods_receipt_items",
+        "n|sch|procurement"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "procurement",
+        "goods_receipt_items",
+        "item_id"
+      ],
+      "writes": [
+        "s|col|procurement.goods_receipt_items.item_id",
+        "n|col|procurement.goods_receipt_items.item_id",
+        "e|col|procurement.goods_receipt_items.item_id"
+      ],
+      "reads": [
+        "n|tbl|procurement.goods_receipt_items",
+        "n|sch|procurement"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "procurement",
+        "purchase_order_items",
+        "item_type"
+      ],
+      "writes": [
+        "s|col|procurement.purchase_order_items.item_type",
+        "n|col|procurement.purchase_order_items.item_type",
+        "e|col|procurement.purchase_order_items.item_type"
+      ],
+      "reads": [
+        "n|tbl|procurement.purchase_order_items",
+        "n|sch|procurement"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "procurement",
+        "purchase_order_items",
+        "item_id"
+      ],
+      "writes": [
+        "s|col|procurement.purchase_order_items.item_id",
+        "n|col|procurement.purchase_order_items.item_id",
+        "e|col|procurement.purchase_order_items.item_id"
+      ],
+      "reads": [
+        "n|tbl|procurement.purchase_order_items",
+        "n|sch|procurement"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "procurement",
+        "purchase_request_items",
+        "item_type"
+      ],
+      "writes": [
+        "s|col|procurement.purchase_request_items.item_type",
+        "n|col|procurement.purchase_request_items.item_type",
+        "e|col|procurement.purchase_request_items.item_type"
+      ],
+      "reads": [
+        "n|tbl|procurement.purchase_request_items",
+        "n|sch|procurement"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "procurement",
+        "purchase_request_items",
+        "item_id"
+      ],
+      "writes": [
+        "s|col|procurement.purchase_request_items.item_id",
+        "n|col|procurement.purchase_request_items.item_id",
+        "e|col|procurement.purchase_request_items.item_id"
+      ],
+      "reads": [
+        "n|tbl|procurement.purchase_request_items",
+        "n|sch|procurement"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "procurement",
+        "purchase_return_items",
+        "item_type"
+      ],
+      "writes": [
+        "s|col|procurement.purchase_return_items.item_type",
+        "n|col|procurement.purchase_return_items.item_type",
+        "e|col|procurement.purchase_return_items.item_type"
+      ],
+      "reads": [
+        "n|tbl|procurement.purchase_return_items",
+        "n|sch|procurement"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "procurement",
+        "purchase_return_items",
+        "item_id"
+      ],
+      "writes": [
+        "s|col|procurement.purchase_return_items.item_id",
+        "n|col|procurement.purchase_return_items.item_id",
+        "e|col|procurement.purchase_return_items.item_id"
+      ],
+      "reads": [
+        "n|tbl|procurement.purchase_return_items",
+        "n|sch|procurement"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "procurement",
+        "goods_receipt_item_units",
+        "goods_receipt_item_units_product_unit_uq"
+      ],
+      "writes": [
+        "s|idx|procurement.goods_receipt_item_units_product_unit_uq",
+        "n|idx|procurement.goods_receipt_item_units_product_unit_uq",
+        "e|idx|procurement.goods_receipt_item_units_product_unit_uq",
+        "n|rel|procurement.goods_receipt_item_units_product_unit_uq"
+      ],
+      "reads": [
+        "n|tbl|procurement.goods_receipt_item_units",
+        "n|sch|procurement",
+        "n|col|procurement.goods_receipt_item_units.goods_receipt_item_id",
+        "n|col|procurement.goods_receipt_item_units.product_unit_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "procurement",
+        "goods_receipt_item_units",
+        "goods_receipt_item_units_component_unit_uq"
+      ],
+      "writes": [
+        "s|idx|procurement.goods_receipt_item_units_component_unit_uq",
+        "n|idx|procurement.goods_receipt_item_units_component_unit_uq",
+        "e|idx|procurement.goods_receipt_item_units_component_unit_uq",
+        "n|rel|procurement.goods_receipt_item_units_component_unit_uq"
+      ],
+      "reads": [
+        "n|tbl|procurement.goods_receipt_item_units",
+        "n|sch|procurement",
+        "n|col|procurement.goods_receipt_item_units.goods_receipt_item_id",
+        "n|col|procurement.goods_receipt_item_units.component_unit_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "procurement",
+        "goods_receipt_item_units",
+        "goods_receipt_item_units_product_unit_id_idx"
+      ],
+      "writes": [
+        "s|idx|procurement.goods_receipt_item_units_product_unit_id_idx",
+        "n|idx|procurement.goods_receipt_item_units_product_unit_id_idx",
+        "e|idx|procurement.goods_receipt_item_units_product_unit_id_idx",
+        "n|rel|procurement.goods_receipt_item_units_product_unit_id_idx"
+      ],
+      "reads": [
+        "n|tbl|procurement.goods_receipt_item_units",
+        "n|sch|procurement",
+        "n|col|procurement.goods_receipt_item_units.product_unit_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "procurement",
+        "goods_receipt_item_units",
+        "goods_receipt_item_units_component_unit_id_idx"
+      ],
+      "writes": [
+        "s|idx|procurement.goods_receipt_item_units_component_unit_id_idx",
+        "n|idx|procurement.goods_receipt_item_units_component_unit_id_idx",
+        "e|idx|procurement.goods_receipt_item_units_component_unit_id_idx",
+        "n|rel|procurement.goods_receipt_item_units_component_unit_id_idx"
+      ],
+      "reads": [
+        "n|tbl|procurement.goods_receipt_item_units",
+        "n|sch|procurement",
+        "n|col|procurement.goods_receipt_item_units.component_unit_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "procurement",
+        "goods_receipt_items",
+        "goods_receipt_items_item_idx"
+      ],
+      "writes": [
+        "s|idx|procurement.goods_receipt_items_item_idx",
+        "n|idx|procurement.goods_receipt_items_item_idx",
+        "e|idx|procurement.goods_receipt_items_item_idx",
+        "n|rel|procurement.goods_receipt_items_item_idx"
+      ],
+      "reads": [
+        "n|tbl|procurement.goods_receipt_items",
+        "n|sch|procurement",
+        "n|col|procurement.goods_receipt_items.item_type",
+        "n|col|procurement.goods_receipt_items.item_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "procurement",
+        "purchase_order_items",
+        "purchase_order_items_item_idx"
+      ],
+      "writes": [
+        "s|idx|procurement.purchase_order_items_item_idx",
+        "n|idx|procurement.purchase_order_items_item_idx",
+        "e|idx|procurement.purchase_order_items_item_idx",
+        "n|rel|procurement.purchase_order_items_item_idx"
+      ],
+      "reads": [
+        "n|tbl|procurement.purchase_order_items",
+        "n|sch|procurement",
+        "n|col|procurement.purchase_order_items.item_type",
+        "n|col|procurement.purchase_order_items.item_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "procurement",
+        "purchase_request_items",
+        "purchase_request_items_item_idx"
+      ],
+      "writes": [
+        "s|idx|procurement.purchase_request_items_item_idx",
+        "n|idx|procurement.purchase_request_items_item_idx",
+        "e|idx|procurement.purchase_request_items_item_idx",
+        "n|rel|procurement.purchase_request_items_item_idx"
+      ],
+      "reads": [
+        "n|tbl|procurement.purchase_request_items",
+        "n|sch|procurement",
+        "n|col|procurement.purchase_request_items.item_type",
+        "n|col|procurement.purchase_request_items.item_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "procurement",
+        "purchase_return_item_units",
+        "purchase_return_item_units_product_unit_uq"
+      ],
+      "writes": [
+        "s|idx|procurement.purchase_return_item_units_product_unit_uq",
+        "n|idx|procurement.purchase_return_item_units_product_unit_uq",
+        "e|idx|procurement.purchase_return_item_units_product_unit_uq",
+        "n|rel|procurement.purchase_return_item_units_product_unit_uq"
+      ],
+      "reads": [
+        "n|tbl|procurement.purchase_return_item_units",
+        "n|sch|procurement",
+        "n|col|procurement.purchase_return_item_units.purchase_return_item_id",
+        "n|col|procurement.purchase_return_item_units.product_unit_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "procurement",
+        "purchase_return_item_units",
+        "purchase_return_item_units_component_unit_uq"
+      ],
+      "writes": [
+        "s|idx|procurement.purchase_return_item_units_component_unit_uq",
+        "n|idx|procurement.purchase_return_item_units_component_unit_uq",
+        "e|idx|procurement.purchase_return_item_units_component_unit_uq",
+        "n|rel|procurement.purchase_return_item_units_component_unit_uq"
+      ],
+      "reads": [
+        "n|tbl|procurement.purchase_return_item_units",
+        "n|sch|procurement",
+        "n|col|procurement.purchase_return_item_units.purchase_return_item_id",
+        "n|col|procurement.purchase_return_item_units.component_unit_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "procurement",
+        "purchase_return_item_units",
+        "purchase_return_item_units_product_unit_id_idx"
+      ],
+      "writes": [
+        "s|idx|procurement.purchase_return_item_units_product_unit_id_idx",
+        "n|idx|procurement.purchase_return_item_units_product_unit_id_idx",
+        "e|idx|procurement.purchase_return_item_units_product_unit_id_idx",
+        "n|rel|procurement.purchase_return_item_units_product_unit_id_idx"
+      ],
+      "reads": [
+        "n|tbl|procurement.purchase_return_item_units",
+        "n|sch|procurement",
+        "n|col|procurement.purchase_return_item_units.product_unit_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "procurement",
+        "purchase_return_item_units",
+        "purchase_return_item_units_component_unit_id_idx"
+      ],
+      "writes": [
+        "s|idx|procurement.purchase_return_item_units_component_unit_id_idx",
+        "n|idx|procurement.purchase_return_item_units_component_unit_id_idx",
+        "e|idx|procurement.purchase_return_item_units_component_unit_id_idx",
+        "n|rel|procurement.purchase_return_item_units_component_unit_id_idx"
+      ],
+      "reads": [
+        "n|tbl|procurement.purchase_return_item_units",
+        "n|sch|procurement",
+        "n|col|procurement.purchase_return_item_units.component_unit_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "procurement",
+        "purchase_return_items",
+        "purchase_return_items_item_idx"
+      ],
+      "writes": [
+        "s|idx|procurement.purchase_return_items_item_idx",
+        "n|idx|procurement.purchase_return_items_item_idx",
+        "e|idx|procurement.purchase_return_items_item_idx",
+        "n|rel|procurement.purchase_return_items_item_idx"
+      ],
+      "reads": [
+        "n|tbl|procurement.purchase_return_items",
+        "n|sch|procurement",
+        "n|col|procurement.purchase_return_items.item_type",
+        "n|col|procurement.purchase_return_items.item_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "procurement",
+        "goods_receipt_item_units"
+      ],
+      "writes": [
+        "s|fk|procurement.goods_receipt_item_units.goods_receipt_item_units_xNymXkFEUqzy_fkey",
+        "n|fk|procurement.goods_receipt_item_units.goods_receipt_item_units_xNymXkFEUqzy_fkey",
+        "e|fk|procurement.goods_receipt_item_units.goods_receipt_item_units_xNymXkFEUqzy_fkey",
+        "n|con|procurement.goods_receipt_item_units.goods_receipt_item_units_xNymXkFEUqzy_fkey"
+      ],
+      "reads": [
+        "n|tbl|procurement.goods_receipt_item_units",
+        "n|sch|procurement",
+        "n|tbl|procurement.goods_receipt_items",
+        "n|sch|procurement",
+        "n|col|procurement.goods_receipt_item_units.goods_receipt_item_id",
+        "n|col|procurement.goods_receipt_items.id",
+        "e|uniqueness|procurement.goods_receipt_items.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "procurement",
+        "purchase_return_item_units"
+      ],
+      "writes": [
+        "s|fk|procurement.purchase_return_item_units.purchase_return_item_units_Sp4FFVaPMT5X_fkey",
+        "n|fk|procurement.purchase_return_item_units.purchase_return_item_units_Sp4FFVaPMT5X_fkey",
+        "e|fk|procurement.purchase_return_item_units.purchase_return_item_units_Sp4FFVaPMT5X_fkey",
+        "n|con|procurement.purchase_return_item_units.purchase_return_item_units_Sp4FFVaPMT5X_fkey"
+      ],
+      "reads": [
+        "n|tbl|procurement.purchase_return_item_units",
+        "n|sch|procurement",
+        "n|tbl|procurement.purchase_return_items",
+        "n|sch|procurement",
+        "n|col|procurement.purchase_return_item_units.purchase_return_item_id",
+        "n|col|procurement.purchase_return_items.id",
+        "e|uniqueness|procurement.purchase_return_items.id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "procurement",
+        "goods_receipt_items"
+      ],
+      "writes": [
+        "s|ck|procurement.goods_receipt_items.goods_receipt_items_item_type_check",
+        "n|ck|procurement.goods_receipt_items.goods_receipt_items_item_type_check",
+        "e|ck|procurement.goods_receipt_items.goods_receipt_items_item_type_check",
+        "n|con|procurement.goods_receipt_items.goods_receipt_items_item_type_check"
+      ],
+      "reads": [
+        "n|tbl|procurement.goods_receipt_items",
+        "n|sch|procurement",
+        "n|col|procurement.goods_receipt_items.item_type"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "procurement",
+        "goods_receipt_items"
+      ],
+      "writes": [
+        "s|ck|procurement.goods_receipt_items.goods_receipt_items_item_pair_check",
+        "n|ck|procurement.goods_receipt_items.goods_receipt_items_item_pair_check",
+        "e|ck|procurement.goods_receipt_items.goods_receipt_items_item_pair_check",
+        "n|con|procurement.goods_receipt_items.goods_receipt_items_item_pair_check"
+      ],
+      "reads": [
+        "n|tbl|procurement.goods_receipt_items",
+        "n|sch|procurement",
+        "n|col|procurement.goods_receipt_items.item_type",
+        "n|col|procurement.goods_receipt_items.item_id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "procurement",
+        "purchase_order_items"
+      ],
+      "writes": [
+        "s|ck|procurement.purchase_order_items.purchase_order_items_item_type_check",
+        "n|ck|procurement.purchase_order_items.purchase_order_items_item_type_check",
+        "e|ck|procurement.purchase_order_items.purchase_order_items_item_type_check",
+        "n|con|procurement.purchase_order_items.purchase_order_items_item_type_check"
+      ],
+      "reads": [
+        "n|tbl|procurement.purchase_order_items",
+        "n|sch|procurement",
+        "n|col|procurement.purchase_order_items.item_type"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "procurement",
+        "purchase_order_items"
+      ],
+      "writes": [
+        "s|ck|procurement.purchase_order_items.purchase_order_items_item_pair_check",
+        "n|ck|procurement.purchase_order_items.purchase_order_items_item_pair_check",
+        "e|ck|procurement.purchase_order_items.purchase_order_items_item_pair_check",
+        "n|con|procurement.purchase_order_items.purchase_order_items_item_pair_check"
+      ],
+      "reads": [
+        "n|tbl|procurement.purchase_order_items",
+        "n|sch|procurement",
+        "n|col|procurement.purchase_order_items.item_type",
+        "n|col|procurement.purchase_order_items.item_id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "procurement",
+        "purchase_request_items"
+      ],
+      "writes": [
+        "s|ck|procurement.purchase_request_items.purchase_request_items_item_type_check",
+        "n|ck|procurement.purchase_request_items.purchase_request_items_item_type_check",
+        "e|ck|procurement.purchase_request_items.purchase_request_items_item_type_check",
+        "n|con|procurement.purchase_request_items.purchase_request_items_item_type_check"
+      ],
+      "reads": [
+        "n|tbl|procurement.purchase_request_items",
+        "n|sch|procurement",
+        "n|col|procurement.purchase_request_items.item_type"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "procurement",
+        "purchase_request_items"
+      ],
+      "writes": [
+        "s|ck|procurement.purchase_request_items.purchase_request_items_item_pair_check",
+        "n|ck|procurement.purchase_request_items.purchase_request_items_item_pair_check",
+        "e|ck|procurement.purchase_request_items.purchase_request_items_item_pair_check",
+        "n|con|procurement.purchase_request_items.purchase_request_items_item_pair_check"
+      ],
+      "reads": [
+        "n|tbl|procurement.purchase_request_items",
+        "n|sch|procurement",
+        "n|col|procurement.purchase_request_items.item_type",
+        "n|col|procurement.purchase_request_items.item_id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "procurement",
+        "purchase_return_items"
+      ],
+      "writes": [
+        "s|ck|procurement.purchase_return_items.purchase_return_items_item_type_check",
+        "n|ck|procurement.purchase_return_items.purchase_return_items_item_type_check",
+        "e|ck|procurement.purchase_return_items.purchase_return_items_item_type_check",
+        "n|con|procurement.purchase_return_items.purchase_return_items_item_type_check"
+      ],
+      "reads": [
+        "n|tbl|procurement.purchase_return_items",
+        "n|sch|procurement",
+        "n|col|procurement.purchase_return_items.item_type"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "procurement",
+        "purchase_return_items"
+      ],
+      "writes": [
+        "s|ck|procurement.purchase_return_items.purchase_return_items_item_pair_check",
+        "n|ck|procurement.purchase_return_items.purchase_return_items_item_pair_check",
+        "e|ck|procurement.purchase_return_items.purchase_return_items_item_pair_check",
+        "n|con|procurement.purchase_return_items.purchase_return_items_item_pair_check"
+      ],
+      "reads": [
+        "n|tbl|procurement.purchase_return_items",
+        "n|sch|procurement",
+        "n|col|procurement.purchase_return_items.item_type",
+        "n|col|procurement.purchase_return_items.item_id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "procurement",
+        "name": "goods_receipt_item_units",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "procurement",
+        "name": "purchase_return_item_units",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "procurement",
+        "table": "goods_receipt_item_units",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "procurement",
+        "table": "goods_receipt_item_units",
+        "name": "goods_receipt_item_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "procurement",
+        "table": "goods_receipt_item_units",
+        "name": "product_unit_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "procurement",
+        "table": "goods_receipt_item_units",
+        "name": "component_unit_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "procurement",
+        "table": "goods_receipt_item_units",
+        "name": "created_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "procurement",
+        "table": "goods_receipt_item_units",
+        "name": "updated_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "procurement",
+        "table": "goods_receipt_item_units",
+        "name": "deleted_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "procurement",
+        "table": "goods_receipt_items",
+        "name": "item_type",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "procurement",
+        "table": "goods_receipt_items",
+        "name": "item_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "procurement",
+        "table": "purchase_order_items",
+        "name": "item_type",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "procurement",
+        "table": "purchase_order_items",
+        "name": "item_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "procurement",
+        "table": "purchase_request_items",
+        "name": "item_type",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "procurement",
+        "table": "purchase_request_items",
+        "name": "item_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "procurement",
+        "table": "purchase_return_item_units",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "procurement",
+        "table": "purchase_return_item_units",
+        "name": "purchase_return_item_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "procurement",
+        "table": "purchase_return_item_units",
+        "name": "product_unit_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "procurement",
+        "table": "purchase_return_item_units",
+        "name": "component_unit_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "procurement",
+        "table": "purchase_return_item_units",
+        "name": "created_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "procurement",
+        "table": "purchase_return_item_units",
+        "name": "updated_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "procurement",
+        "table": "purchase_return_item_units",
+        "name": "deleted_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "procurement",
+        "table": "purchase_return_items",
+        "name": "item_type",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "procurement",
+        "table": "purchase_return_items",
+        "name": "item_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "procurement",
+        "table": "goods_receipt_item_units",
+        "name": "goods_receipt_item_units_product_unit_uq",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "goods_receipt_item_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "product_unit_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "deleted_at IS NULL AND product_unit_id IS NOT NULL",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "procurement",
+        "table": "goods_receipt_item_units",
+        "name": "goods_receipt_item_units_component_unit_uq",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "goods_receipt_item_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "component_unit_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "deleted_at IS NULL AND component_unit_id IS NOT NULL",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "procurement",
+        "table": "goods_receipt_item_units",
+        "name": "goods_receipt_item_units_product_unit_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "product_unit_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "procurement",
+        "table": "goods_receipt_item_units",
+        "name": "goods_receipt_item_units_component_unit_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "component_unit_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "procurement",
+        "table": "goods_receipt_items",
+        "name": "goods_receipt_items_item_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "item_type",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "item_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "procurement",
+        "table": "purchase_order_items",
+        "name": "purchase_order_items_item_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "item_type",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "item_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "procurement",
+        "table": "purchase_request_items",
+        "name": "purchase_request_items_item_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "item_type",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "item_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "procurement",
+        "table": "purchase_return_item_units",
+        "name": "purchase_return_item_units_product_unit_uq",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "purchase_return_item_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "product_unit_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "deleted_at IS NULL AND product_unit_id IS NOT NULL",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "procurement",
+        "table": "purchase_return_item_units",
+        "name": "purchase_return_item_units_component_unit_uq",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "purchase_return_item_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "component_unit_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "deleted_at IS NULL AND component_unit_id IS NOT NULL",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "procurement",
+        "table": "purchase_return_item_units",
+        "name": "purchase_return_item_units_product_unit_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "product_unit_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "procurement",
+        "table": "purchase_return_item_units",
+        "name": "purchase_return_item_units_component_unit_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "component_unit_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "procurement",
+        "table": "purchase_return_items",
+        "name": "purchase_return_items_item_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "item_type",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "item_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "procurement",
+        "table": "goods_receipt_item_units",
+        "name": "goods_receipt_item_units_xNymXkFEUqzy_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "goods_receipt_item_id"
+        ],
+        "schemaTo": "procurement",
+        "tableTo": "goods_receipt_items",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "procurement",
+        "table": "purchase_return_item_units",
+        "name": "purchase_return_item_units_Sp4FFVaPMT5X_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "purchase_return_item_id"
+        ],
+        "schemaTo": "procurement",
+        "tableTo": "purchase_return_items",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "procurement",
+        "table": "goods_receipt_item_units",
+        "name": "goods_receipt_item_units_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "procurement",
+        "table": "purchase_return_item_units",
+        "name": "purchase_return_item_units_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "procurement",
+        "table": "goods_receipt_item_units",
+        "name": "goods_receipt_item_units_one_unit_check",
+        "value": "(product_unit_id IS NULL) <> (component_unit_id IS NULL)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "procurement",
+        "table": "goods_receipt_items",
+        "name": "goods_receipt_items_item_type_check",
+        "value": "item_type IS NULL OR item_type IN ('product', 'component', 'material')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "procurement",
+        "table": "goods_receipt_items",
+        "name": "goods_receipt_items_item_pair_check",
+        "value": "(item_type IS NULL) = (item_id IS NULL)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "procurement",
+        "table": "purchase_order_items",
+        "name": "purchase_order_items_item_type_check",
+        "value": "item_type IS NULL OR item_type IN ('product', 'component', 'material')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "procurement",
+        "table": "purchase_order_items",
+        "name": "purchase_order_items_item_pair_check",
+        "value": "(item_type IS NULL) = (item_id IS NULL)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "procurement",
+        "table": "purchase_request_items",
+        "name": "purchase_request_items_item_type_check",
+        "value": "item_type IS NULL OR item_type IN ('product', 'component', 'material')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "procurement",
+        "table": "purchase_request_items",
+        "name": "purchase_request_items_item_pair_check",
+        "value": "(item_type IS NULL) = (item_id IS NULL)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "procurement",
+        "table": "purchase_return_item_units",
+        "name": "purchase_return_item_units_one_unit_check",
+        "value": "(product_unit_id IS NULL) <> (component_unit_id IS NULL)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "procurement",
+        "table": "purchase_return_items",
+        "name": "purchase_return_items_item_type_check",
+        "value": "item_type IS NULL OR item_type IN ('product', 'component', 'material')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "procurement",
+        "table": "purchase_return_items",
+        "name": "purchase_return_items_item_pair_check",
+        "value": "(item_type IS NULL) = (item_id IS NULL)",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

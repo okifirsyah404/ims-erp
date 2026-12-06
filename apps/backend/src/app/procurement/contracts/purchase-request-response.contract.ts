@@ -52,6 +52,8 @@ const purchaseRequestItemShape = {
 	id: docId('Line id'),
 	purchaseRequestId: docId('Owning purchase request'),
 	productId: docId('Item of the product master; null for a free-text line').nullable(),
+	itemType: z.string().nullable().describe('Catalog item type (`product`, `component`, `material`; ADR-0036, backfilled from `productId`); null for a line without a catalog item'),
+	itemId: z.string().nullable().describe('Catalog item id of `itemType` (same id as `productId` until the cut-over); null for a line without a catalog item'),
 	sku: z.string().nullable().describe('SKU snapshot; null for a free-text line'),
 	name: z.string().describe('Item name (snapshot) or the typed free text'),
 	specification: z.string().nullable(),

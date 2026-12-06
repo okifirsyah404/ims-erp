@@ -24,6 +24,8 @@ const itemSchema = z.object({
 	id: docId('Lead item id'),
 	leadId: docId('Lead id'),
 	productId: docId('Product id').nullable(),
+	itemType: z.string().nullable().describe('Catalog item type (`product`, `component`, `material`; ADR-0036, backfilled from `productId`); null for a line without a catalog item'),
+	itemId: z.string().nullable().describe('Catalog item id of `itemType` (same id as `productId` until the cut-over); null for a line without a catalog item'),
 	productKind: z.string().describe('`product`, `component` or `material`'),
 	quantity: z.string().describe('Decimal quantity as stored (numeric(18,3))'),
 	unitPrice: docMoney('Optional display price in IDR minor units').nullable(),

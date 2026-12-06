@@ -68,6 +68,8 @@ TableGroup "Warehouse" {
 }
 
 TableGroup "Inventory" {
+  inventory.stock_adjustment_item_units
+  inventory.movement_units
   inventory.item_serials
   inventory.component_categories
   inventory.material_categories
@@ -98,6 +100,8 @@ TableGroup "Inventory" {
 }
 
 TableGroup "Sale" {
+  sale.delivery_note_item_units
+  sale.return_item_units
   sale.quotations
   sale.quotation_items
   sale.quotation_status_history
@@ -119,6 +123,8 @@ TableGroup "Sale" {
 }
 
 TableGroup "Procurement" {
+  procurement.goods_receipt_item_units
+  procurement.purchase_return_item_units
   procurement.purchase_requests
   procurement.purchase_request_items
   procurement.purchase_orders
@@ -1698,6 +1704,8 @@ Table inventory.documents {
   id uuid [pk, default: `uuidv7()`]
   organization_id text [note: "Null means global/company-wide. Logical reference to auth.organizations.id. Cross-module FK intentionally omitted. Validated through the Identity module contract."]
   product_id uuid [note: "Logical reference to product.products.id. Cross-module FK intentionally omitted. Validated through the Product module contract. Exactly one of product_id / item_id is set."]
+  catalog_item_type text [note: "ADR-0036 (ERP-0291): product | component | material. Null together with catalog_item_id for a line without a catalog item. Backfilled from product.products.product_kind."]
+  catalog_item_id uuid [note: "ADR-0036 (ERP-0291): catalog item of the type in catalog_item_type: product.product_models.id, inventory.component_models.id or inventory.materials.id. Polymorphic logical reference, cross-module FK intentionally omitted; validated through the Product module contract (product) or the Inventory module contract (component, material). Backfilled from product_id (the catalogs kept the product.products ids); product_id is dropped when the backend moves (phase I6/I7)."]
   item_id uuid [note: "Exactly one of product_id / item_id is set."]
   document_type text [not null]
   object_key text [not null, note: "Object-storage key; never a public URL."]
@@ -1710,11 +1718,14 @@ Table inventory.documents {
   deleted_at bigint
   Note: "Attachment of a product or an item: photo, manual, datasheet, certificate, invoice or contract. Merged from assets.asset_documents and the product attachment idea; the module stores its own files (ADR-0024 Q25)."
   Indexes {
+    (catalog_item_type, catalog_item_id) [name: 'inventory_documents_catalog_item_idx']
     product_id [name: 'inventory_documents_product_id_idx']
     item_id [name: 'inventory_documents_item_id_idx']
     (product_id, item_id) [name: 'inventory_documents_owner_idx']
   }
   Checks {
+    `catalog_item_type IS NULL OR catalog_item_type IN ('product', 'component', 'material')`
+    `(catalog_item_type IS NULL) = (catalog_item_id IS NULL)`
     `document_type IN ('photo', 'manual', 'datasheet', 'certificate', 'invoice', 'contract')`
     `(product_id IS NOT NULL AND item_id IS NULL) OR (product_id IS NULL AND item_id IS NOT NULL)`
     `size_bytes >= 0`
@@ -1727,6 +1738,8 @@ Table inventory.movements {
   code varchar(32) [not null]
   movement_type text [not null]
   product_id uuid [note: "Logical reference to product.products.id. Cross-module FK intentionally omitted. Validated through the Product module contract. Exactly one of product_id / item_id is set (ADR-0024 Q24)."]
+  catalog_item_type text [note: "ADR-0036 (ERP-0291): product | component | material. Null together with catalog_item_id for a line without a catalog item. Backfilled from product.products.product_kind."]
+  catalog_item_id uuid [note: "ADR-0036 (ERP-0291): catalog item of the type in catalog_item_type: product.product_models.id, inventory.component_models.id or inventory.materials.id. Polymorphic logical reference, cross-module FK intentionally omitted; validated through the Product module contract (product) or the Inventory module contract (component, material). Backfilled from product_id (the catalogs kept the product.products ids); product_id is dropped when the backend moves (phase I6/I7)."]
   item_id uuid [note: "Exactly one of product_id / item_id is set. An item movement is always quantity 1."]
   warehouse_id uuid [note: "Logical reference to warehouse.warehouses.id. Cross-module FK intentionally omitted. Validated through the Warehouse module contract. Source warehouse (product moves) or the warehouse the item left / entered."]
   bin_id uuid [note: "Logical reference to warehouse.warehouse_storages.id. Cross-module FK intentionally omitted. Validated through the Warehouse module contract."]
@@ -1746,6 +1759,7 @@ Table inventory.movements {
   created_at bigint [not null]
   Note: "Authoritative, append-only movement ledger for products AND items (ADR-0024 Q15/Q24). One row per movement, never updated after posting; a reversal is a new row. No updated_at, no deleted_at. The superseded borrowing_out / borrowing_in stock movement types are gone: borrowing writes an item movement with reference_type='borrowing'."
   Indexes {
+    (catalog_item_type, catalog_item_id) [name: 'movements_catalog_item_idx']
     (organization_id, code) [unique, name: 'movements_org_code_uq', note: 'WHERE organization_id IS NOT NULL']
     (code) [unique, name: 'movements_global_code_uq', note: 'WHERE organization_id IS NULL']
     (organization_id, product_id, warehouse_id, occurred_at) [name: 'movements_product_ledger_idx']
@@ -1757,6 +1771,8 @@ Table inventory.movements {
     occurred_at [name: 'movements_occurred_at_idx']
   }
   Checks {
+    `catalog_item_type IS NULL OR catalog_item_type IN ('product', 'component', 'material')`
+    `(catalog_item_type IS NULL) = (catalog_item_id IS NULL)`
     `movement_type IN ('receipt', 'issue', 'transfer_in', 'transfer_out', 'adjustment_in', 'adjustment_out', 'return_in', 'return_out', 'consumption', 'borrow_out', 'borrow_return', 'project_site', 'disposal', 'lost')`
     `status IN ('draft', 'posted', 'reversed')`
     `quantity <> 0`
@@ -1764,6 +1780,26 @@ Table inventory.movements {
     `(product_id IS NOT NULL AND item_id IS NULL) OR (product_id IS NULL AND item_id IS NOT NULL)`
     `(movement_type IN ('transfer_in', 'transfer_out') AND target_warehouse_id IS NOT NULL) OR (movement_type NOT IN ('transfer_in', 'transfer_out'))`
     `(movement_type IN ('borrow_out', 'borrow_return', 'project_site', 'disposal', 'lost') AND item_id IS NOT NULL) OR (movement_type NOT IN ('borrow_out', 'borrow_return', 'project_site', 'disposal', 'lost'))`
+  }
+}
+
+Table inventory.movement_units {
+  id uuid [pk, default: `uuidv7()`]
+  movement_id uuid [not null]
+  product_unit_id uuid [note: "Logical reference to product.product_units.id. Cross-module FK intentionally omitted. Validated through the Product module contract."]
+  component_unit_id uuid [note: "The component unit (intra-schema foreign key)."]
+  created_at bigint [not null]
+  updated_at bigint
+  deleted_at bigint
+  Note: "Units recorded on one inventory.movements row (ADR-0036, DB-8-1, ERP-0291): one row per real product or component unit; exactly one unit id is set. Materials have no units. Written by the backend from phase I6."
+  Indexes {
+    (movement_id, product_unit_id) [unique, name: 'movement_units_product_unit_uq', note: 'WHERE deleted_at IS NULL AND product_unit_id IS NOT NULL']
+    (movement_id, component_unit_id) [unique, name: 'movement_units_component_unit_uq', note: 'WHERE deleted_at IS NULL AND component_unit_id IS NOT NULL']
+    product_unit_id [name: 'movement_units_product_unit_id_idx']
+    component_unit_id [name: 'movement_units_component_unit_id_idx']
+  }
+  Checks {
+    `(product_unit_id IS NULL) <> (component_unit_id IS NULL)`
   }
 }
 
@@ -1836,6 +1872,8 @@ Table inventory.stock_adjustment_items {
   organization_id text [note: "Logical reference to auth.organizations.id. Cross-module FK intentionally omitted. Validated through the Identity module contract."]
   stock_adjustment_id uuid [not null]
   product_id uuid [note: "Logical reference to product.products.id. Cross-module FK intentionally omitted. Validated through the Product module contract."]
+  item_type text [note: "ADR-0036 (ERP-0291): product | component | material. Null together with item_id for a line without a catalog item. Backfilled from product.products.product_kind."]
+  item_id uuid [note: "ADR-0036 (ERP-0291): catalog item of the type in item_type: product.product_models.id, inventory.component_models.id or inventory.materials.id. Polymorphic logical reference, cross-module FK intentionally omitted; validated through the Product module contract (product) or the Inventory module contract (component, material). Backfilled from product_id (the catalogs kept the product.products ids); product_id is dropped when the backend moves (phase I6/I7)."]
   bin_id uuid [note: "Logical reference to warehouse.warehouse_storages.id. Cross-module FK intentionally omitted. Validated through the Warehouse module contract."]
   quantity_before numeric(18,3) [not null, default: 0]
   quantity_after numeric(18,3) [not null, default: 0]
@@ -1846,12 +1884,35 @@ Table inventory.stock_adjustment_items {
   deleted_at bigint
   Note: "Line of a stock adjustment. Stores quantity_before/quantity_after rather than a delta, so a recount is auditable; a line with no delta writes NO movement."
   Indexes {
+    (item_type, item_id) [name: 'stock_adjustment_items_item_idx']
     stock_adjustment_id [name: 'stock_adjustment_items_adjustment_id_idx']
   }
   Checks {
+    `item_type IS NULL OR item_type IN ('product', 'component', 'material')`
+    `(item_type IS NULL) = (item_id IS NULL)`
     `quantity_before >= 0`
     `quantity_after >= 0`
     `unit_cost IS NULL OR unit_cost >= 0`
+  }
+}
+
+Table inventory.stock_adjustment_item_units {
+  id uuid [pk, default: `uuidv7()`]
+  stock_adjustment_item_id uuid [not null]
+  product_unit_id uuid [note: "Logical reference to product.product_units.id. Cross-module FK intentionally omitted. Validated through the Product module contract."]
+  component_unit_id uuid [note: "The component unit (intra-schema foreign key)."]
+  created_at bigint [not null]
+  updated_at bigint
+  deleted_at bigint
+  Note: "Units recorded on one inventory.stock_adjustment_items row (ADR-0036, DB-8-1, ERP-0291): one row per real product or component unit; exactly one unit id is set. Materials have no units. Written by the backend from phase I6."
+  Indexes {
+    (stock_adjustment_item_id, product_unit_id) [unique, name: 'stock_adjustment_item_units_product_unit_uq', note: 'WHERE deleted_at IS NULL AND product_unit_id IS NOT NULL']
+    (stock_adjustment_item_id, component_unit_id) [unique, name: 'stock_adjustment_item_units_component_unit_uq', note: 'WHERE deleted_at IS NULL AND component_unit_id IS NOT NULL']
+    product_unit_id [name: 'stock_adjustment_item_units_product_unit_id_idx']
+    component_unit_id [name: 'stock_adjustment_item_units_component_unit_id_idx']
+  }
+  Checks {
+    `(product_unit_id IS NULL) <> (component_unit_id IS NULL)`
   }
 }
 
@@ -2191,6 +2252,10 @@ Ref: inventory.condition_checks.item_id > inventory.items.id [delete: cascade]
 Ref: inventory.disposals.item_id > inventory.items.id [delete: restrict]
 Ref: inventory.tool_set_items.tool_set_id > inventory.tool_sets.id [delete: cascade]
 Ref: inventory.tool_set_items.item_id > inventory.items.id [delete: restrict]
+Ref: inventory.stock_adjustment_item_units.stock_adjustment_item_id > inventory.stock_adjustment_items.id [delete: cascade]
+Ref: inventory.stock_adjustment_item_units.component_unit_id > inventory.component_units.id [delete: restrict]
+Ref: inventory.movement_units.movement_id > inventory.movements.id [delete: cascade]
+Ref: inventory.movement_units.component_unit_id > inventory.component_units.id [delete: restrict]
 
 // ---------------------------------------------------------------------------
 // MODULE: Sale  (schema: sale, was sales). Quotation -> order -> delivery ->
@@ -2271,6 +2336,8 @@ Table sale.quotation_items {
   id uuid [pk, default: `uuidv7()`]
   quotation_id uuid [not null]
   product_id uuid [note: "Logical reference to product.products.id. Cross-module FK intentionally omitted. Validated through the Product module contract. Null = custom line."]
+  item_type text [note: "ADR-0036 (ERP-0291): product | component | material. Null together with item_id for a line without a catalog item. Backfilled from product.products.product_kind."]
+  item_id uuid [note: "ADR-0036 (ERP-0291): catalog item of the type in item_type: product.product_models.id, inventory.component_models.id or inventory.materials.id. Polymorphic logical reference, cross-module FK intentionally omitted; validated through the Product module contract (product) or the Inventory module contract (component, material). Backfilled from product_id (the catalogs kept the product.products ids); product_id is dropped when the backend moves (phase I6/I7)."]
   sku varchar(64)
   name text [not null, note: "Product name snapshot (printed bold)."]
   specification text [note: "Multi-line specification printed under the name."]
@@ -2286,9 +2353,12 @@ Table sale.quotation_items {
   deleted_at bigint
   Note: "Line of a quotation, company-wide like its header. Prices and names are snapshots; line total is derived, never trusted from the client."
   Indexes {
+    (item_type, item_id) [name: 'quotation_items_item_idx']
     (quotation_id, sort_order) [name: 'quotation_items_quotation_sort_idx']
   }
   Checks {
+    `item_type IS NULL OR item_type IN ('product', 'component', 'material')`
+    `(item_type IS NULL) = (item_id IS NULL)`
     `quantity > 0`
     `unit_price >= 0`
     `discount_amount >= 0`
@@ -2372,6 +2442,8 @@ Table sale.order_items {
   order_id uuid [not null]
   quotation_item_id uuid [note: "The SPH line it was copied from."]
   product_id uuid [note: "Logical reference to product.products.id. Cross-module FK intentionally omitted. Validated through the Product module contract. Null = custom line."]
+  item_type text [note: "ADR-0036 (ERP-0291): product | component | material. Null together with item_id for a line without a catalog item. Backfilled from product.products.product_kind."]
+  item_id uuid [note: "ADR-0036 (ERP-0291): catalog item of the type in item_type: product.product_models.id, inventory.component_models.id or inventory.materials.id. Polymorphic logical reference, cross-module FK intentionally omitted; validated through the Product module contract (product) or the Inventory module contract (component, material). Backfilled from product_id (the catalogs kept the product.products ids); product_id is dropped when the backend moves (phase I6/I7)."]
   sku varchar(64)
   name text [not null]
   specification text
@@ -2388,10 +2460,13 @@ Table sale.order_items {
   deleted_at bigint
   Note: "Line of a sales order, copied from its quotation line (was sales.sales_order_items)."
   Indexes {
+    (item_type, item_id) [name: 'order_items_item_idx']
     (order_id, sort_order) [name: 'order_items_order_sort_idx']
     fulfillment_status [name: 'order_items_fulfillment_status_idx']
   }
   Checks {
+    `item_type IS NULL OR item_type IN ('product', 'component', 'material')`
+    `(item_type IS NULL) = (item_id IS NULL)`
     `quantity > 0`
     `unit_price >= 0`
     `discount_amount >= 0`
@@ -2463,6 +2538,8 @@ Table sale.delivery_note_items {
   delivery_note_id uuid [not null]
   order_item_id uuid [not null]
   product_id uuid [note: "Logical reference to product.products.id. Cross-module FK intentionally omitted. Null for a custom order line."]
+  item_type text [note: "ADR-0036 (ERP-0291): product | component | material. Null together with item_id for a line without a catalog item. Backfilled from product.products.product_kind."]
+  item_id uuid [note: "ADR-0036 (ERP-0291): catalog item of the type in item_type: product.product_models.id, inventory.component_models.id or inventory.materials.id. Polymorphic logical reference, cross-module FK intentionally omitted; validated through the Product module contract (product) or the Inventory module contract (component, material). Backfilled from product_id (the catalogs kept the product.products ids); product_id is dropped when the backend moves (phase I6/I7)."]
   sku varchar(64)
   name text [not null]
   unit varchar(32) [not null]
@@ -2478,12 +2555,35 @@ Table sale.delivery_note_items {
   deleted_at bigint
   Note: "Line of a delivery note, copied from a sales order line."
   Indexes {
+    (item_type, item_id) [name: 'delivery_note_items_item_idx']
     delivery_note_id [name: 'delivery_note_items_delivery_note_id_idx']
     order_item_id [name: 'delivery_note_items_order_item_id_idx']
   }
   Checks {
+    `item_type IS NULL OR item_type IN ('product', 'component', 'material')`
+    `(item_type IS NULL) = (item_id IS NULL)`
     `quantity > 0`
     `unit_price >= 0`
+  }
+}
+
+Table sale.delivery_note_item_units {
+  id uuid [pk, default: `uuidv7()`]
+  delivery_note_item_id uuid [not null]
+  product_unit_id uuid [note: "Logical reference to product.product_units.id. Cross-module FK intentionally omitted. Validated through the Product module contract."]
+  component_unit_id uuid [note: "Logical reference to inventory.component_units.id. Cross-module FK intentionally omitted. Validated through the Inventory module contract."]
+  created_at bigint [not null]
+  updated_at bigint [not null]
+  deleted_at bigint
+  Note: "Units recorded on one sale.delivery_note_items row (ADR-0036, DB-8-1, ERP-0291): one row per real product or component unit; exactly one unit id is set. Materials have no units. Written by the backend from phase I6."
+  Indexes {
+    (delivery_note_item_id, product_unit_id) [unique, name: 'delivery_note_item_units_product_unit_uq', note: 'WHERE deleted_at IS NULL AND product_unit_id IS NOT NULL']
+    (delivery_note_item_id, component_unit_id) [unique, name: 'delivery_note_item_units_component_unit_uq', note: 'WHERE deleted_at IS NULL AND component_unit_id IS NOT NULL']
+    product_unit_id [name: 'delivery_note_item_units_product_unit_id_idx']
+    component_unit_id [name: 'delivery_note_item_units_component_unit_id_idx']
+  }
+  Checks {
+    `(product_unit_id IS NULL) <> (component_unit_id IS NULL)`
   }
 }
 
@@ -2534,6 +2634,8 @@ Table sale.return_items {
   delivery_note_item_id uuid [not null]
   order_item_id uuid [not null]
   product_id uuid [note: "Logical reference to product.products.id. Cross-module FK intentionally omitted. Validated through the Product module contract."]
+  item_type text [note: "ADR-0036 (ERP-0291): product | component | material. Null together with item_id for a line without a catalog item. Backfilled from product.products.product_kind."]
+  item_id uuid [note: "ADR-0036 (ERP-0291): catalog item of the type in item_type: product.product_models.id, inventory.component_models.id or inventory.materials.id. Polymorphic logical reference, cross-module FK intentionally omitted; validated through the Product module contract (product) or the Inventory module contract (component, material). Backfilled from product_id (the catalogs kept the product.products ids); product_id is dropped when the backend moves (phase I6/I7)."]
   sku varchar(64)
   name text [not null]
   unit varchar(32) [not null]
@@ -2551,15 +2653,38 @@ Table sale.return_items {
   deleted_at bigint
   Note: "Line of a sales return (was sales.sales_return_items). The quantity never exceeds the delivery line minus what live (not cancelled) returns already take."
   Indexes {
+    (item_type, item_id) [name: 'return_items_item_idx']
     return_id [name: 'return_items_return_id_idx']
     delivery_note_item_id [name: 'return_items_delivery_note_item_id_idx']
   }
   Checks {
+    `item_type IS NULL OR item_type IN ('product', 'component', 'material')`
+    `(item_type IS NULL) = (item_id IS NULL)`
     `quantity > 0`
     `unit_price >= 0`
     `unit_cost >= 0`
     `line_total >= 0`
     `condition IS NULL OR condition IN ('good', 'damaged')`
+  }
+}
+
+Table sale.return_item_units {
+  id uuid [pk, default: `uuidv7()`]
+  return_item_id uuid [not null]
+  product_unit_id uuid [note: "Logical reference to product.product_units.id. Cross-module FK intentionally omitted. Validated through the Product module contract."]
+  component_unit_id uuid [note: "Logical reference to inventory.component_units.id. Cross-module FK intentionally omitted. Validated through the Inventory module contract."]
+  created_at bigint [not null]
+  updated_at bigint [not null]
+  deleted_at bigint
+  Note: "Units recorded on one sale.return_items row (ADR-0036, DB-8-1, ERP-0291): one row per real product or component unit; exactly one unit id is set. Materials have no units. Written by the backend from phase I6."
+  Indexes {
+    (return_item_id, product_unit_id) [unique, name: 'return_item_units_product_unit_uq', note: 'WHERE deleted_at IS NULL AND product_unit_id IS NOT NULL']
+    (return_item_id, component_unit_id) [unique, name: 'return_item_units_component_unit_uq', note: 'WHERE deleted_at IS NULL AND component_unit_id IS NOT NULL']
+    product_unit_id [name: 'return_item_units_product_unit_id_idx']
+    component_unit_id [name: 'return_item_units_component_unit_id_idx']
+  }
+  Checks {
+    `(product_unit_id IS NULL) <> (component_unit_id IS NULL)`
   }
 }
 
@@ -2639,6 +2764,8 @@ Table sale.invoice_items {
   organization_id text [note: "Logical reference to auth.organizations.id. Cross-module FK intentionally omitted. Validated through the Identity module contract."]
   invoice_id uuid [not null]
   product_id uuid [note: "Logical reference to product.products.id. Cross-module FK intentionally omitted. Validated through the Product module contract."]
+  item_type text [note: "ADR-0036 (ERP-0291): product | component | material. Null together with item_id for a line without a catalog item. Backfilled from product.products.product_kind."]
+  item_id uuid [note: "ADR-0036 (ERP-0291): catalog item of the type in item_type: product.product_models.id, inventory.component_models.id or inventory.materials.id. Polymorphic logical reference, cross-module FK intentionally omitted; validated through the Product module contract (product) or the Inventory module contract (component, material). Backfilled from product_id (the catalogs kept the product.products ids); product_id is dropped when the backend moves (phase I6/I7)."]
   description text
   quantity numeric(18,4) [not null, default: 0]
   unit_price bigint [not null, default: 0]
@@ -2654,10 +2781,13 @@ Table sale.invoice_items {
   deleted_at bigint
   Note: "Line of a sales invoice. item_variant_id and unit_id are dropped with the catalog schema (ADR-0024 Q14)."
   Indexes {
+    (item_type, item_id) [name: 'invoice_items_item_idx']
     invoice_id [name: 'invoice_items_invoice_id_idx']
     product_id [name: 'invoice_items_product_id_idx']
   }
   Checks {
+    `item_type IS NULL OR item_type IN ('product', 'component', 'material')`
+    `(item_type IS NULL) = (item_id IS NULL)`
     `quantity >= 0`
     `unit_price >= 0`
     `discount_amount >= 0`
@@ -2852,6 +2982,8 @@ Ref: sale.delivery_note_items.delivery_note_id > sale.delivery_notes.id [delete:
 Ref: sale.delivery_note_items.order_item_id > sale.order_items.id [delete: restrict]
 Ref: sale.invoice_items.invoice_id > sale.invoices.id [delete: cascade]
 Ref: sale.receipts.invoice_id > sale.invoices.id [delete: restrict]
+Ref: sale.delivery_note_item_units.delivery_note_item_id > sale.delivery_note_items.id [delete: cascade]
+Ref: sale.return_item_units.return_item_id > sale.return_items.id [delete: cascade]
 
 // ---------------------------------------------------------------------------
 // MODULE: Procurement  (schema: procurement). Purchase requests, orders, goods
@@ -2903,6 +3035,8 @@ Table procurement.purchase_request_items {
   id uuid [pk, default: `uuidv7()`]
   purchase_request_id uuid [not null]
   product_id uuid [note: "Logical reference to product.products.id. Cross-module FK intentionally omitted. Validated through the Product module contract. Null for a free-text line."]
+  item_type text [note: "ADR-0036 (ERP-0291): product | component | material. Null together with item_id for a line without a catalog item. Backfilled from product.products.product_kind."]
+  item_id uuid [note: "ADR-0036 (ERP-0291): catalog item of the type in item_type: product.product_models.id, inventory.component_models.id or inventory.materials.id. Polymorphic logical reference, cross-module FK intentionally omitted; validated through the Product module contract (product) or the Inventory module contract (component, material). Backfilled from product_id (the catalogs kept the product.products ids); product_id is dropped when the backend moves (phase I6/I7)."]
   sku varchar(64)
   name text [not null]
   specification text
@@ -2917,9 +3051,12 @@ Table procurement.purchase_request_items {
   deleted_at bigint
   Note: "Line of a purchase request, company-wide like its header. It is ordered when a live purchase order line references it."
   Indexes {
+    (item_type, item_id) [name: 'purchase_request_items_item_idx']
     (purchase_request_id, sort_order) [name: 'purchase_request_items_request_sort_idx']
   }
   Checks {
+    `item_type IS NULL OR item_type IN ('product', 'component', 'material')`
+    `(item_type IS NULL) = (item_id IS NULL)`
     `quantity > 0`
     `estimated_unit_price >= 0`
     `estimated_total >= 0`
@@ -2991,6 +3128,8 @@ Table procurement.purchase_order_items {
   id uuid [pk, default: `uuidv7()`]
   purchase_order_id uuid [not null]
   product_id uuid [note: "Logical reference to product.products.id. Cross-module FK intentionally omitted. Validated through the Product module contract."]
+  item_type text [note: "ADR-0036 (ERP-0291): product | component | material. Null together with item_id for a line without a catalog item. Backfilled from product.products.product_kind."]
+  item_id uuid [note: "ADR-0036 (ERP-0291): catalog item of the type in item_type: product.product_models.id, inventory.component_models.id or inventory.materials.id. Polymorphic logical reference, cross-module FK intentionally omitted; validated through the Product module contract (product) or the Inventory module contract (component, material). Backfilled from product_id (the catalogs kept the product.products ids); product_id is dropped when the backend moves (phase I6/I7)."]
   sku varchar(64) [not null]
   name text [not null]
   specification text
@@ -3006,10 +3145,13 @@ Table procurement.purchase_order_items {
   deleted_at bigint
   Note: "Line of a purchase order, company-wide like its header. VAT is per purchase order."
   Indexes {
+    (item_type, item_id) [name: 'purchase_order_items_item_idx']
     (purchase_order_id, sort_order) [name: 'purchase_order_items_order_sort_idx']
     purchase_request_item_id [name: 'purchase_order_items_purchase_request_item_id_idx']
   }
   Checks {
+    `item_type IS NULL OR item_type IN ('product', 'component', 'material')`
+    `(item_type IS NULL) = (item_id IS NULL)`
     `quantity > 0`
     `unit_price >= 0`
     `line_total >= 0`
@@ -3063,6 +3205,8 @@ Table procurement.goods_receipt_items {
   goods_receipt_id uuid [not null]
   purchase_order_item_id uuid [not null]
   product_id uuid [note: "Logical reference to product.products.id. Cross-module FK intentionally omitted."]
+  item_type text [note: "ADR-0036 (ERP-0291): product | component | material. Null together with item_id for a line without a catalog item. Backfilled from product.products.product_kind."]
+  item_id uuid [note: "ADR-0036 (ERP-0291): catalog item of the type in item_type: product.product_models.id, inventory.component_models.id or inventory.materials.id. Polymorphic logical reference, cross-module FK intentionally omitted; validated through the Product module contract (product) or the Inventory module contract (component, material). Backfilled from product_id (the catalogs kept the product.products ids); product_id is dropped when the backend moves (phase I6/I7)."]
   sku varchar(64) [not null]
   name text [not null]
   unit varchar(32) [not null]
@@ -3075,12 +3219,35 @@ Table procurement.goods_receipt_items {
   deleted_at bigint
   Note: "Line of a goods receipt; its quantity became the stock receipt movement."
   Indexes {
+    (item_type, item_id) [name: 'goods_receipt_items_item_idx']
     goods_receipt_id [name: 'goods_receipt_items_goods_receipt_id_idx']
     purchase_order_item_id [name: 'goods_receipt_items_purchase_order_item_id_idx']
   }
   Checks {
+    `item_type IS NULL OR item_type IN ('product', 'component', 'material')`
+    `(item_type IS NULL) = (item_id IS NULL)`
     `quantity > 0`
     `unit_cost >= 0`
+  }
+}
+
+Table procurement.goods_receipt_item_units {
+  id uuid [pk, default: `uuidv7()`]
+  goods_receipt_item_id uuid [not null]
+  product_unit_id uuid [note: "Logical reference to product.product_units.id. Cross-module FK intentionally omitted. Validated through the Product module contract."]
+  component_unit_id uuid [note: "Logical reference to inventory.component_units.id. Cross-module FK intentionally omitted. Validated through the Inventory module contract."]
+  created_at bigint [not null]
+  updated_at bigint [not null]
+  deleted_at bigint
+  Note: "Units recorded on one procurement.goods_receipt_items row (ADR-0036, DB-8-1, ERP-0291): one row per real product or component unit; exactly one unit id is set. Materials have no units. Written by the backend from phase I6."
+  Indexes {
+    (goods_receipt_item_id, product_unit_id) [unique, name: 'goods_receipt_item_units_product_unit_uq', note: 'WHERE deleted_at IS NULL AND product_unit_id IS NOT NULL']
+    (goods_receipt_item_id, component_unit_id) [unique, name: 'goods_receipt_item_units_component_unit_uq', note: 'WHERE deleted_at IS NULL AND component_unit_id IS NOT NULL']
+    product_unit_id [name: 'goods_receipt_item_units_product_unit_id_idx']
+    component_unit_id [name: 'goods_receipt_item_units_component_unit_id_idx']
+  }
+  Checks {
+    `(product_unit_id IS NULL) <> (component_unit_id IS NULL)`
   }
 }
 
@@ -3133,6 +3300,8 @@ Table procurement.purchase_return_items {
   goods_receipt_item_id uuid [not null]
   purchase_order_item_id uuid [not null]
   product_id uuid [note: "Logical reference to product.products.id. Cross-module FK intentionally omitted."]
+  item_type text [note: "ADR-0036 (ERP-0291): product | component | material. Null together with item_id for a line without a catalog item. Backfilled from product.products.product_kind."]
+  item_id uuid [note: "ADR-0036 (ERP-0291): catalog item of the type in item_type: product.product_models.id, inventory.component_models.id or inventory.materials.id. Polymorphic logical reference, cross-module FK intentionally omitted; validated through the Product module contract (product) or the Inventory module contract (component, material). Backfilled from product_id (the catalogs kept the product.products ids); product_id is dropped when the backend moves (phase I6/I7)."]
   sku varchar(64) [not null]
   name text [not null]
   unit varchar(32) [not null]
@@ -3147,13 +3316,36 @@ Table procurement.purchase_return_items {
   deleted_at bigint
   Note: "Line of a purchase return. The quantity never exceeds the goods receipt line minus what live (not cancelled) returns already take."
   Indexes {
+    (item_type, item_id) [name: 'purchase_return_items_item_idx']
     purchase_return_id [name: 'purchase_return_items_purchase_return_id_idx']
     goods_receipt_item_id [name: 'purchase_return_items_goods_receipt_item_id_idx']
   }
   Checks {
+    `item_type IS NULL OR item_type IN ('product', 'component', 'material')`
+    `(item_type IS NULL) = (item_id IS NULL)`
     `quantity > 0`
     `unit_cost >= 0`
     `line_total >= 0`
+  }
+}
+
+Table procurement.purchase_return_item_units {
+  id uuid [pk, default: `uuidv7()`]
+  purchase_return_item_id uuid [not null]
+  product_unit_id uuid [note: "Logical reference to product.product_units.id. Cross-module FK intentionally omitted. Validated through the Product module contract."]
+  component_unit_id uuid [note: "Logical reference to inventory.component_units.id. Cross-module FK intentionally omitted. Validated through the Inventory module contract."]
+  created_at bigint [not null]
+  updated_at bigint [not null]
+  deleted_at bigint
+  Note: "Units recorded on one procurement.purchase_return_items row (ADR-0036, DB-8-1, ERP-0291): one row per real product or component unit; exactly one unit id is set. Materials have no units. Written by the backend from phase I6."
+  Indexes {
+    (purchase_return_item_id, product_unit_id) [unique, name: 'purchase_return_item_units_product_unit_uq', note: 'WHERE deleted_at IS NULL AND product_unit_id IS NOT NULL']
+    (purchase_return_item_id, component_unit_id) [unique, name: 'purchase_return_item_units_component_unit_uq', note: 'WHERE deleted_at IS NULL AND component_unit_id IS NOT NULL']
+    product_unit_id [name: 'purchase_return_item_units_product_unit_id_idx']
+    component_unit_id [name: 'purchase_return_item_units_component_unit_id_idx']
+  }
+  Checks {
+    `(product_unit_id IS NULL) <> (component_unit_id IS NULL)`
   }
 }
 
@@ -3186,6 +3378,8 @@ Ref: procurement.purchase_returns.purchase_order_id > procurement.purchase_order
 Ref: procurement.purchase_return_items.purchase_return_id > procurement.purchase_returns.id [delete: cascade]
 Ref: procurement.purchase_return_items.goods_receipt_item_id > procurement.goods_receipt_items.id [delete: restrict]
 Ref: procurement.purchase_return_items.purchase_order_item_id > procurement.purchase_order_items.id [delete: restrict]
+Ref: procurement.goods_receipt_item_units.goods_receipt_item_id > procurement.goods_receipt_items.id [delete: cascade]
+Ref: procurement.purchase_return_item_units.purchase_return_item_id > procurement.purchase_return_items.id [delete: cascade]
 
 // ---------------------------------------------------------------------------
 // MODULE: Finance  (schema: finance; absorbs `accounting`). General ledger,
@@ -3320,11 +3514,14 @@ Table finance.journal_lines {
   party_type text
   party_id text
   product_id uuid [note: "Logical reference to product.products.id. Cross-module FK intentionally omitted. Validated through the Product module contract by the source module before it posts (ERP-0128)."]
+  item_type text [note: "ADR-0036 (ERP-0291): product | component | material. Null together with item_id for a line without a catalog item. Backfilled from product.products.product_kind."]
+  item_id uuid [note: "ADR-0036 (ERP-0291): catalog item of the type in item_type: product.product_models.id, inventory.component_models.id or inventory.materials.id. Polymorphic logical reference, cross-module FK intentionally omitted; validated through the Product module contract (product) or the Inventory module contract (component, material). Backfilled from product_id (the catalogs kept the product.products ids); product_id is dropped when the backend moves (phase I6/I7)."]
   created_at bigint [not null]
   updated_at bigint [not null]
   deleted_at bigint
   Note: "Journal line (was accounting.journal_lines). Exactly one of debit and credit is positive. Dimensions: cost centre, project, party, product."
   Indexes {
+    (item_type, item_id) [name: 'journal_lines_item_idx']
     journal_entry_id [name: 'journal_lines_entry_id_idx']
     account_id [name: 'journal_lines_account_id_idx']
     cost_center_id [name: 'journal_lines_cost_center_id_idx']
@@ -3332,6 +3529,8 @@ Table finance.journal_lines {
     (journal_entry_id, line_no) [unique, name: 'journal_lines_line_no_uq', note: "WHERE deleted_at IS NULL (draft lines are replaced by soft delete)"]
   }
   Checks {
+    `item_type IS NULL OR item_type IN ('product', 'component', 'material')`
+    `(item_type IS NULL) = (item_id IS NULL)`
     `debit >= 0`
     `credit >= 0`
     `(debit > 0 AND credit = 0) OR (credit > 0 AND debit = 0)`
@@ -3737,6 +3936,8 @@ Table finance.supplier_bill_items {
   supplier_bill_id uuid [not null]
   purchase_order_item_id uuid [note: "Logical reference to procurement.purchase_order_items.id. Cross-module FK intentionally omitted."]
   product_id uuid [note: "Logical reference to product.products.id. Cross-module FK intentionally omitted. Validated through the Product module contract."]
+  item_type text [note: "ADR-0036 (ERP-0291): product | component | material. Null together with item_id for a line without a catalog item. Backfilled from product.products.product_kind."]
+  item_id uuid [note: "ADR-0036 (ERP-0291): catalog item of the type in item_type: product.product_models.id, inventory.component_models.id or inventory.materials.id. Polymorphic logical reference, cross-module FK intentionally omitted; validated through the Product module contract (product) or the Inventory module contract (component, material). Backfilled from product_id (the catalogs kept the product.products ids); product_id is dropped when the backend moves (phase I6/I7)."]
   name text [not null]
   unit varchar(32) [not null]
   quantity numeric(18,3) [not null]
@@ -3751,10 +3952,13 @@ Table finance.supplier_bill_items {
   deleted_at bigint
   Note: "Line of a supplier bill made from a purchase order (ERP-0012). Per purchase order line, live (not void) bill lines never exceed the quantity received."
   Indexes {
+    (item_type, item_id) [name: 'supplier_bill_items_item_idx']
     supplier_bill_id [name: 'supplier_bill_items_supplier_bill_id_idx']
     purchase_order_item_id [name: 'supplier_bill_items_purchase_order_item_id_idx']
   }
   Checks {
+    `item_type IS NULL OR item_type IN ('product', 'component', 'material')`
+    `(item_type IS NULL) = (item_id IS NULL)`
     `quantity > 0`
     `unit_price >= 0`
     `line_total >= 0`
@@ -4943,6 +5147,8 @@ Table project.lead_items {
   id uuid [pk, default: `uuidv7()`]
   lead_id uuid [not null]
   product_id uuid [note: "Logical reference to product.products.id (product, component or material). Cross-module FK intentionally omitted. Validated through the Product module contract before the write."]
+  item_type text [note: "ADR-0036 (ERP-0291): product | component | material. Null together with item_id for a line without a catalog item. Backfilled from product.products.product_kind."]
+  item_id uuid [note: "ADR-0036 (ERP-0291): catalog item of the type in item_type: product.product_models.id, inventory.component_models.id or inventory.materials.id. Polymorphic logical reference, cross-module FK intentionally omitted; validated through the Product module contract (product) or the Inventory module contract (component, material). Backfilled from product_id (the catalogs kept the product.products ids); product_id is dropped when the backend moves (phase I6/I7)."]
   product_kind text [not null, note: "Snapshot of product.products.product_kind at capture: product | component | material."]
   quantity numeric(18,3) [not null]
   unit_price bigint [note: "Optional price snapshot for display; exact integer IDR minor units (ADR-0002)."]
@@ -4953,9 +5159,12 @@ Table project.lead_items {
   deleted_at bigint
   Note: "One requested line of a lead (DB-4): a product, component or material with its quantity. Lines are independent; no BOM expansion."
   Indexes {
+    (item_type, item_id) [name: 'lead_items_item_idx']
     lead_id [name: 'lead_items_lead_id_idx']
   }
   Checks {
+    `item_type IS NULL OR item_type IN ('product', 'component', 'material')`
+    `(item_type IS NULL) = (item_id IS NULL)`
     `product_kind IN ('product', 'component', 'material')`
     `quantity > 0`
   }
@@ -5562,6 +5771,8 @@ Table ticket.tickets {
   project_id uuid [note: "Logical reference to project.projects.id. Cross-module FK intentionally omitted. Validated through the Project module contract; must belong to the customer."]
   warranty_id uuid [note: "Logical reference to project.warranties.id. Cross-module FK intentionally omitted. Validated through the Project module contract."]
   item_serial_id uuid [note: "Logical reference to inventory.item_serials.id. Cross-module FK intentionally omitted. Validated through the Inventory module contract."]
+  product_unit_id uuid [note: "Logical reference to product.product_units.id. Cross-module FK intentionally omitted. Validated through the Product module contract. DB-10-1 (ERP-0291): the product unit the ticket is about; backfilled from item_serial_id where the unit kept the serial's id."]
+  component_unit_id uuid [note: "Logical reference to inventory.component_units.id. Cross-module FK intentionally omitted. Validated through the Inventory module contract. DB-10-1 (ERP-0291): the component unit the ticket is about. At most one of the two unit ids is set."]
   serial_number varchar(100)
   device_description varchar(300)
   channel text [not null, default: 'phone']
@@ -5590,6 +5801,8 @@ Table ticket.tickets {
   deleted_at bigint
   Note: "Service ticket (tiket servis), company-wide. Was aftersales.service_tickets (ADR-0024 Q13), reshaped with ticket_type, parent_ticket_id, company_id, warranty_id, item_serial_id and the template columns. Stores the warranty check made when it is reported; closed only with the customer's confirmation. A parent closes only when its children are closed (Q29)."
   Indexes {
+    product_unit_id [name: 'tickets_product_unit_id_idx']
+    component_unit_id [name: 'tickets_component_unit_id_idx']
     customer_id [name: 'tickets_customer_id_idx']
     company_id [name: 'tickets_company_id_idx']
     project_id [name: 'tickets_project_id_idx']
@@ -5601,6 +5814,7 @@ Table ticket.tickets {
     reported_at [name: 'tickets_reported_at_idx']
   }
   Checks {
+    `product_unit_id IS NULL OR component_unit_id IS NULL`
     `ticket_type IN ('installation', 'repair', 'maintenance', 'warranty_service', 'inspection', 'other')`
     `status IN ('new', 'in_progress', 'resolved', 'closed')`
     `priority IN ('low', 'normal', 'high', 'urgent')`

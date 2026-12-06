@@ -353,7 +353,7 @@ async function ensureDamagedReturn(input: {
 	// The seeded catalogue may be global or the organization's: take the
 	// organization's row first, else the global one.
 	const candidates = await drizzleDB
-		.select({ id: products.id, organizationId: products.organizationId })
+		.select({ id: products.id, organizationId: products.organizationId, kind: products.productKind })
 		.from(products)
 		.where(and(eq(products.sku, sku), isNull(products.deletedAt)));
 	const product =
@@ -380,6 +380,9 @@ async function ensureDamagedReturn(input: {
 			code: `MV-SEEDDMG-${warehouseId.slice(0, 8)}-${sku}`.slice(0, 32),
 			movementType: 'return_in',
 			productId: product.id,
+			// ERP-0291: the catalog item pair names the same id (ADR-0036).
+			catalogItemType: product.kind,
+			catalogItemId: product.id,
 			warehouseId,
 			quantity,
 			damagedQuantity: quantity,
@@ -436,7 +439,7 @@ async function ensureOpeningStock(input: {
 	const { scopeOrganizationId, warehouseId, sku, quantity, productOrganizationId } = input;
 
 	const [product] = await drizzleDB
-		.select({ id: products.id, purchasePrice: products.purchasePrice })
+		.select({ id: products.id, purchasePrice: products.purchasePrice, kind: products.productKind })
 		.from(products)
 		.where(
 			and(
@@ -477,6 +480,8 @@ async function ensureOpeningStock(input: {
 			unitCost,
 			movementType: 'receipt',
 			productId: product.id,
+			catalogItemType: product.kind,
+			catalogItemId: product.id,
 			warehouseId,
 			quantity,
 			referenceType: 'seed',

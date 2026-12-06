@@ -66,6 +66,8 @@ export const purchaseReturnItemSchema = z
 		goodsReceiptItemId: docId('Goods receipt line the goods come from'),
 		purchaseOrderItemId: docId('Purchase order line that is re-opened on shipping'),
 		productId: docId('Item of the product master').nullable(),
+		itemType: z.string().nullable().describe('Catalog item type (`product`, `component`, `material`; ADR-0036, backfilled from `productId`); null for a line without a catalog item'),
+		itemId: z.string().nullable().describe('Catalog item id of `itemType` (same id as `productId` until the cut-over); null for a line without a catalog item'),
 		sku: z.string(),
 		name: z.string(),
 		unit: z.string(),

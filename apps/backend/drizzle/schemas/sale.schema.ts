@@ -264,6 +264,10 @@ export const quotationItems = saleSchema.table(
 			.references(() => quotations.id, { onDelete: 'cascade' }),
 		/** Logical reference to inventory.products.id; null = custom line. */
 		productId: uuid('product_id'),
+		/** ADR-0036 (ERP-0291): `product | component | material`; null with `item_id` for a line without a catalog item. */
+		itemType: text('item_type'),
+		/** Polymorphic logical reference to the catalog of `item_type` (product.product_models / inventory.component_models / inventory.materials) — cross-module FK omitted. */
+		itemId: uuid('item_id'),
 		sku: varchar('sku', { length: 64 }),
 		name: text('name').notNull(),
 		specification: text('specification'),
@@ -281,6 +285,9 @@ export const quotationItems = saleSchema.table(
 		...timestamps,
 	},
 	(table) => [
+		index('quotation_items_item_idx').on(table.itemType, table.itemId),
+		check('quotation_items_item_type_check', sql`item_type IS NULL OR item_type IN ('product', 'component', 'material')`),
+		check('quotation_items_item_pair_check', sql`(item_type IS NULL) = (item_id IS NULL)`),
 		index('quotation_items_quotation_sort_idx').on(
 			table.quotationId,
 			table.sortOrder,
@@ -409,6 +416,10 @@ export const orderItems = saleSchema.table(
 		),
 		/** Logical reference to inventory.products.id; null = custom line. */
 		productId: uuid('product_id'),
+		/** ADR-0036 (ERP-0291): `product | component | material`; null with `item_id` for a line without a catalog item. */
+		itemType: text('item_type'),
+		/** Polymorphic logical reference to the catalog of `item_type` (product.product_models / inventory.component_models / inventory.materials) — cross-module FK omitted. */
+		itemId: uuid('item_id'),
 		sku: varchar('sku', { length: 64 }),
 		name: text('name').notNull(),
 		specification: text('specification'),
@@ -435,6 +446,9 @@ export const orderItems = saleSchema.table(
 		...timestamps,
 	},
 	(table) => [
+		index('order_items_item_idx').on(table.itemType, table.itemId),
+		check('order_items_item_type_check', sql`item_type IS NULL OR item_type IN ('product', 'component', 'material')`),
+		check('order_items_item_pair_check', sql`(item_type IS NULL) = (item_id IS NULL)`),
 		index('order_items_order_sort_idx').on(table.orderId, table.sortOrder),
 		index('order_items_fulfillment_status_idx').on(table.fulfillmentStatus),
 		check(
@@ -541,6 +555,10 @@ export const deliveryNoteItems = saleSchema.table(
 			.references(() => orderItems.id, { onDelete: 'restrict' }),
 		/** Logical reference to inventory.products.id; null = custom order line. */
 		productId: uuid('product_id'),
+		/** ADR-0036 (ERP-0291): `product | component | material`; null with `item_id` for a line without a catalog item. */
+		itemType: text('item_type'),
+		/** Polymorphic logical reference to the catalog of `item_type` (product.product_models / inventory.component_models / inventory.materials) — cross-module FK omitted. */
+		itemId: uuid('item_id'),
 		sku: varchar('sku', { length: 64 }),
 		name: text('name').notNull(),
 		unit: varchar('unit', { length: 32 }).notNull(),
@@ -555,6 +573,9 @@ export const deliveryNoteItems = saleSchema.table(
 		...timestamps,
 	},
 	(table) => [
+		index('delivery_note_items_item_idx').on(table.itemType, table.itemId),
+		check('delivery_note_items_item_type_check', sql`item_type IS NULL OR item_type IN ('product', 'component', 'material')`),
+		check('delivery_note_items_item_pair_check', sql`(item_type IS NULL) = (item_id IS NULL)`),
 		index('delivery_note_items_delivery_note_id_idx').on(table.deliveryNoteId),
 		index('delivery_note_items_order_item_id_idx').on(table.orderItemId),
 		check(
@@ -644,6 +665,10 @@ export const returnItems = saleSchema.table(
 			.references(() => orderItems.id, { onDelete: 'restrict' }),
 		/** Logical reference to inventory.products.id — cross-module FK omitted. */
 		productId: uuid('product_id'),
+		/** ADR-0036 (ERP-0291): `product | component | material`; null with `item_id` for a line without a catalog item. */
+		itemType: text('item_type'),
+		/** Polymorphic logical reference to the catalog of `item_type` (product.product_models / inventory.component_models / inventory.materials) — cross-module FK omitted. */
+		itemId: uuid('item_id'),
 		sku: varchar('sku', { length: 64 }),
 		name: text('name').notNull(),
 		unit: varchar('unit', { length: 32 }).notNull(),
@@ -661,6 +686,9 @@ export const returnItems = saleSchema.table(
 		...timestamps,
 	},
 	(table) => [
+		index('return_items_item_idx').on(table.itemType, table.itemId),
+		check('return_items_item_type_check', sql`item_type IS NULL OR item_type IN ('product', 'component', 'material')`),
+		check('return_items_item_pair_check', sql`(item_type IS NULL) = (item_id IS NULL)`),
 		index('return_items_return_id_idx').on(table.returnId),
 		index('return_items_delivery_note_item_id_idx').on(table.deliveryNoteItemId),
 		check(
@@ -798,6 +826,10 @@ export const invoiceItems = saleSchema.table(
 			.references(() => invoices.id, { onDelete: 'cascade' }),
 		/** Logical reference to inventory.products.id — cross-module FK omitted. */
 		productId: uuid('product_id'),
+		/** ADR-0036 (ERP-0291): `product | component | material`; null with `item_id` for a line without a catalog item. */
+		itemType: text('item_type'),
+		/** Polymorphic logical reference to the catalog of `item_type` (product.product_models / inventory.component_models / inventory.materials) — cross-module FK omitted. */
+		itemId: uuid('item_id'),
 		description: text('description'),
 		quantity: numeric('quantity', { precision: 18, scale: 4 })
 			.notNull()
@@ -822,6 +854,9 @@ export const invoiceItems = saleSchema.table(
 		deletedAt: unixTimestampNullable('deleted_at'),
 	},
 	(table) => [
+		index('invoice_items_item_idx').on(table.itemType, table.itemId),
+		check('invoice_items_item_type_check', sql`item_type IS NULL OR item_type IN ('product', 'component', 'material')`),
+		check('invoice_items_item_pair_check', sql`(item_type IS NULL) = (item_id IS NULL)`),
 		index('invoice_items_invoice_id_idx').on(table.invoiceId),
 		check(
 			'invoice_items_service_period_pair_check',
@@ -959,3 +994,76 @@ export type TSaleSettingSelect = typeof saleSettings.$inferSelect;
 export type TSaleSettingInsert = typeof saleSettings.$inferInsert;
 export type TSaleCodeNumberingSelect = typeof saleCodeNumberings.$inferSelect;
 export type TSaleCodeNumberingInsert = typeof saleCodeNumberings.$inferInsert;
+
+/**
+ * Units recorded on one `delivery_note_items` row (ADR-0036, DB-8-1, ERP-0291).
+ *
+ * @remarks
+ * One row per real product or component unit the line moved; exactly one of the
+ * two unit ids is set. Materials have no units. Written by the backend from
+ * phase I6; nothing reads it before then.
+ */
+export const deliveryNoteItemUnits = saleSchema.table(
+	'delivery_note_item_units',
+	{
+		id: uuid('id')
+			.primaryKey()
+			.default(sql`uuidv7()`),
+		deliveryNoteItemId: uuid('delivery_note_item_id')
+			.notNull()
+			.references(() => deliveryNoteItems.id, { onDelete: 'cascade' }),
+		/** Logical reference to product.product_units.id — cross-module FK omitted. */
+		productUnitId: uuid('product_unit_id'),
+		/** Logical reference to inventory.component_units.id — cross-module FK omitted. */
+		componentUnitId: uuid('component_unit_id'),
+		...timestamps,
+	},
+	(table) => [
+		uniqueIndex('delivery_note_item_units_product_unit_uq')
+			.on(table.deliveryNoteItemId, table.productUnitId)
+			.where(sql`deleted_at IS NULL AND product_unit_id IS NOT NULL`),
+		uniqueIndex('delivery_note_item_units_component_unit_uq')
+			.on(table.deliveryNoteItemId, table.componentUnitId)
+			.where(sql`deleted_at IS NULL AND component_unit_id IS NOT NULL`),
+		index('delivery_note_item_units_product_unit_id_idx').on(table.productUnitId),
+		index('delivery_note_item_units_component_unit_id_idx').on(table.componentUnitId),
+		check('delivery_note_item_units_one_unit_check', sql`(product_unit_id IS NULL) <> (component_unit_id IS NULL)`),
+	],
+);
+
+/**
+ * Units recorded on one `return_items` row (ADR-0036, DB-8-1, ERP-0291).
+ *
+ * @remarks
+ * One row per real product or component unit the line moved; exactly one of the
+ * two unit ids is set. Materials have no units. Written by the backend from
+ * phase I6; nothing reads it before then.
+ */
+export const returnItemUnits = saleSchema.table(
+	'return_item_units',
+	{
+		id: uuid('id')
+			.primaryKey()
+			.default(sql`uuidv7()`),
+		returnItemId: uuid('return_item_id')
+			.notNull()
+			.references(() => returnItems.id, { onDelete: 'cascade' }),
+		/** Logical reference to product.product_units.id — cross-module FK omitted. */
+		productUnitId: uuid('product_unit_id'),
+		/** Logical reference to inventory.component_units.id — cross-module FK omitted. */
+		componentUnitId: uuid('component_unit_id'),
+		...timestamps,
+	},
+	(table) => [
+		uniqueIndex('return_item_units_product_unit_uq')
+			.on(table.returnItemId, table.productUnitId)
+			.where(sql`deleted_at IS NULL AND product_unit_id IS NOT NULL`),
+		uniqueIndex('return_item_units_component_unit_uq')
+			.on(table.returnItemId, table.componentUnitId)
+			.where(sql`deleted_at IS NULL AND component_unit_id IS NOT NULL`),
+		index('return_item_units_product_unit_id_idx').on(table.productUnitId),
+		index('return_item_units_component_unit_id_idx').on(table.componentUnitId),
+		check('return_item_units_one_unit_check', sql`(product_unit_id IS NULL) <> (component_unit_id IS NULL)`),
+	],
+);
+

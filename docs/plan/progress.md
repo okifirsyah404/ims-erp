@@ -12,6 +12,44 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-06 - ERP-0291: catalog item and unit references on documents, additive (Phase 1 I2)
+
+Second phase of stream PI. DB-8-1 (document lines) + DB-10-1 (ticket columns).
+
+- **Grill (manual):** the 15 document-line tables DB-8-1 lists plus
+  `ticket.tickets`; the other four of ADR-0036's 19 (`product_images`,
+  `product_components`, `stocks`, `item_serials`) belong to I3. Each line gets
+  nullable `item_type` (`product|component|material`, CHECK) + `item_id`, both
+  null (custom line) or both set; `item_id` is a polymorphic logical reference
+  validated through the Product or Inventory contract, no FK.
+  `inventory.movements`/`documents` already use `item_id` for the asset item,
+  so they get `catalog_item_type`/`catalog_item_id` (naming deviation; the
+  owner may prefer renaming the asset column in I3).
+- **Unit ids:** quantity-bearing lines get a `<line>_units` child table in their
+  own schema (line FK cascade, `product_unit_id` / `component_unit_id`, CHECK
+  exactly one, partial uniques per line among live rows): sale
+  `delivery_note_item_units`, `return_item_units`; procurement
+  `goods_receipt_item_units`, `purchase_return_item_units`; inventory
+  `stock_adjustment_item_units`, `movement_units`. `ticket.tickets` gets
+  `product_unit_id`/`component_unit_id` (CHECK at most one). 230 → 236 tables.
+- **Migrations (one per schema, backfill appended and inspected):**
+  `20261206091512…17_erp0291_{sale,procurement,finance,project,inventory,ticket}_catalog_items`;
+  item pair backfilled from `product_id` + `product_kind` (ids kept by I1),
+  ticket unit ids from `item_serial_id`. `drizzle-kit check` fine.
+- **Response contracts:** 15 `*-response.contract.ts` gain the new fields
+  (response-only; request bodies unchanged). Seeders for movements, lead and
+  PO demo set the pair. `catalog-unit-schema.test.ts` 18 → 40 tests.
+- **Deferred:** `product_id` drops on sale/procurement/inventory lines to I6,
+  finance/project to I7, `ticket.tickets.item_serial_id` to I5. The backend
+  still writes only `product_id`, so I6/I7 must backfill again before switching
+  reads.
+- **Verification:** backend `bunx tsc --noEmit` clean, `bun test` 2336 pass / 0
+  fail, `validate-dbml.ts` OK (236 tables, 196 refs, drift 0) — re-run by the
+  main agent; `gen-logical-references.ts` 268 refs; lint 0 errors; web-admin
+  tsc clean. Throwaway DB migrate + seed: run 2 +12 (known HR/document
+  seeders), run 3 zero delta. Applied to a restored copy of `ims_erp_local`
+  (PO item 1/1, movement 1/1 backfilled) and to `ims_erp_local`.
+
 ## 2026-12-06 - ERP-0288: warehouse detail address card and persons in charge (Phase 1 W4)
 
 Fourth phase of stream W. WA-7-2 sections 2 and 4 (sections 1 and 3 stay as

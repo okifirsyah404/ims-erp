@@ -1,0 +1,1691 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "d4ba0ada-5af6-4621-82db-85aa6f8a128b",
+  "prevIds": [
+    "31dcd0a3-f9e8-4ff9-ac6f-1aedb31a9187"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "sale",
+        "delivery_note_item_units"
+      ],
+      "writes": [
+        "s|tbl|sale.delivery_note_item_units",
+        "n|tbl|sale.delivery_note_item_units",
+        "e|tbl|sale.delivery_note_item_units",
+        "n|rel|sale.delivery_note_item_units",
+        "n|type|sale.delivery_note_item_units",
+        "n|rel|sale.delivery_note_item_units_pkey"
+      ],
+      "reads": [
+        "n|sch|sale"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "sale",
+        "return_item_units"
+      ],
+      "writes": [
+        "s|tbl|sale.return_item_units",
+        "n|tbl|sale.return_item_units",
+        "e|tbl|sale.return_item_units",
+        "n|rel|sale.return_item_units",
+        "n|type|sale.return_item_units",
+        "n|rel|sale.return_item_units_pkey"
+      ],
+      "reads": [
+        "n|sch|sale"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "sale",
+        "delivery_note_items",
+        "item_type"
+      ],
+      "writes": [
+        "s|col|sale.delivery_note_items.item_type",
+        "n|col|sale.delivery_note_items.item_type",
+        "e|col|sale.delivery_note_items.item_type"
+      ],
+      "reads": [
+        "n|tbl|sale.delivery_note_items",
+        "n|sch|sale"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "sale",
+        "delivery_note_items",
+        "item_id"
+      ],
+      "writes": [
+        "s|col|sale.delivery_note_items.item_id",
+        "n|col|sale.delivery_note_items.item_id",
+        "e|col|sale.delivery_note_items.item_id"
+      ],
+      "reads": [
+        "n|tbl|sale.delivery_note_items",
+        "n|sch|sale"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "sale",
+        "invoice_items",
+        "item_type"
+      ],
+      "writes": [
+        "s|col|sale.invoice_items.item_type",
+        "n|col|sale.invoice_items.item_type",
+        "e|col|sale.invoice_items.item_type"
+      ],
+      "reads": [
+        "n|tbl|sale.invoice_items",
+        "n|sch|sale"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "sale",
+        "invoice_items",
+        "item_id"
+      ],
+      "writes": [
+        "s|col|sale.invoice_items.item_id",
+        "n|col|sale.invoice_items.item_id",
+        "e|col|sale.invoice_items.item_id"
+      ],
+      "reads": [
+        "n|tbl|sale.invoice_items",
+        "n|sch|sale"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "sale",
+        "order_items",
+        "item_type"
+      ],
+      "writes": [
+        "s|col|sale.order_items.item_type",
+        "n|col|sale.order_items.item_type",
+        "e|col|sale.order_items.item_type"
+      ],
+      "reads": [
+        "n|tbl|sale.order_items",
+        "n|sch|sale"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "sale",
+        "order_items",
+        "item_id"
+      ],
+      "writes": [
+        "s|col|sale.order_items.item_id",
+        "n|col|sale.order_items.item_id",
+        "e|col|sale.order_items.item_id"
+      ],
+      "reads": [
+        "n|tbl|sale.order_items",
+        "n|sch|sale"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "sale",
+        "quotation_items",
+        "item_type"
+      ],
+      "writes": [
+        "s|col|sale.quotation_items.item_type",
+        "n|col|sale.quotation_items.item_type",
+        "e|col|sale.quotation_items.item_type"
+      ],
+      "reads": [
+        "n|tbl|sale.quotation_items",
+        "n|sch|sale"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "sale",
+        "quotation_items",
+        "item_id"
+      ],
+      "writes": [
+        "s|col|sale.quotation_items.item_id",
+        "n|col|sale.quotation_items.item_id",
+        "e|col|sale.quotation_items.item_id"
+      ],
+      "reads": [
+        "n|tbl|sale.quotation_items",
+        "n|sch|sale"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "sale",
+        "return_items",
+        "item_type"
+      ],
+      "writes": [
+        "s|col|sale.return_items.item_type",
+        "n|col|sale.return_items.item_type",
+        "e|col|sale.return_items.item_type"
+      ],
+      "reads": [
+        "n|tbl|sale.return_items",
+        "n|sch|sale"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "sale",
+        "return_items",
+        "item_id"
+      ],
+      "writes": [
+        "s|col|sale.return_items.item_id",
+        "n|col|sale.return_items.item_id",
+        "e|col|sale.return_items.item_id"
+      ],
+      "reads": [
+        "n|tbl|sale.return_items",
+        "n|sch|sale"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "sale",
+        "delivery_note_item_units",
+        "delivery_note_item_units_product_unit_uq"
+      ],
+      "writes": [
+        "s|idx|sale.delivery_note_item_units_product_unit_uq",
+        "n|idx|sale.delivery_note_item_units_product_unit_uq",
+        "e|idx|sale.delivery_note_item_units_product_unit_uq",
+        "n|rel|sale.delivery_note_item_units_product_unit_uq"
+      ],
+      "reads": [
+        "n|tbl|sale.delivery_note_item_units",
+        "n|sch|sale",
+        "n|col|sale.delivery_note_item_units.delivery_note_item_id",
+        "n|col|sale.delivery_note_item_units.product_unit_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "sale",
+        "delivery_note_item_units",
+        "delivery_note_item_units_component_unit_uq"
+      ],
+      "writes": [
+        "s|idx|sale.delivery_note_item_units_component_unit_uq",
+        "n|idx|sale.delivery_note_item_units_component_unit_uq",
+        "e|idx|sale.delivery_note_item_units_component_unit_uq",
+        "n|rel|sale.delivery_note_item_units_component_unit_uq"
+      ],
+      "reads": [
+        "n|tbl|sale.delivery_note_item_units",
+        "n|sch|sale",
+        "n|col|sale.delivery_note_item_units.delivery_note_item_id",
+        "n|col|sale.delivery_note_item_units.component_unit_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "sale",
+        "delivery_note_item_units",
+        "delivery_note_item_units_product_unit_id_idx"
+      ],
+      "writes": [
+        "s|idx|sale.delivery_note_item_units_product_unit_id_idx",
+        "n|idx|sale.delivery_note_item_units_product_unit_id_idx",
+        "e|idx|sale.delivery_note_item_units_product_unit_id_idx",
+        "n|rel|sale.delivery_note_item_units_product_unit_id_idx"
+      ],
+      "reads": [
+        "n|tbl|sale.delivery_note_item_units",
+        "n|sch|sale",
+        "n|col|sale.delivery_note_item_units.product_unit_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "sale",
+        "delivery_note_item_units",
+        "delivery_note_item_units_component_unit_id_idx"
+      ],
+      "writes": [
+        "s|idx|sale.delivery_note_item_units_component_unit_id_idx",
+        "n|idx|sale.delivery_note_item_units_component_unit_id_idx",
+        "e|idx|sale.delivery_note_item_units_component_unit_id_idx",
+        "n|rel|sale.delivery_note_item_units_component_unit_id_idx"
+      ],
+      "reads": [
+        "n|tbl|sale.delivery_note_item_units",
+        "n|sch|sale",
+        "n|col|sale.delivery_note_item_units.component_unit_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "sale",
+        "delivery_note_items",
+        "delivery_note_items_item_idx"
+      ],
+      "writes": [
+        "s|idx|sale.delivery_note_items_item_idx",
+        "n|idx|sale.delivery_note_items_item_idx",
+        "e|idx|sale.delivery_note_items_item_idx",
+        "n|rel|sale.delivery_note_items_item_idx"
+      ],
+      "reads": [
+        "n|tbl|sale.delivery_note_items",
+        "n|sch|sale",
+        "n|col|sale.delivery_note_items.item_type",
+        "n|col|sale.delivery_note_items.item_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "sale",
+        "invoice_items",
+        "invoice_items_item_idx"
+      ],
+      "writes": [
+        "s|idx|sale.invoice_items_item_idx",
+        "n|idx|sale.invoice_items_item_idx",
+        "e|idx|sale.invoice_items_item_idx",
+        "n|rel|sale.invoice_items_item_idx"
+      ],
+      "reads": [
+        "n|tbl|sale.invoice_items",
+        "n|sch|sale",
+        "n|col|sale.invoice_items.item_type",
+        "n|col|sale.invoice_items.item_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "sale",
+        "order_items",
+        "order_items_item_idx"
+      ],
+      "writes": [
+        "s|idx|sale.order_items_item_idx",
+        "n|idx|sale.order_items_item_idx",
+        "e|idx|sale.order_items_item_idx",
+        "n|rel|sale.order_items_item_idx"
+      ],
+      "reads": [
+        "n|tbl|sale.order_items",
+        "n|sch|sale",
+        "n|col|sale.order_items.item_type",
+        "n|col|sale.order_items.item_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "sale",
+        "quotation_items",
+        "quotation_items_item_idx"
+      ],
+      "writes": [
+        "s|idx|sale.quotation_items_item_idx",
+        "n|idx|sale.quotation_items_item_idx",
+        "e|idx|sale.quotation_items_item_idx",
+        "n|rel|sale.quotation_items_item_idx"
+      ],
+      "reads": [
+        "n|tbl|sale.quotation_items",
+        "n|sch|sale",
+        "n|col|sale.quotation_items.item_type",
+        "n|col|sale.quotation_items.item_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "sale",
+        "return_item_units",
+        "return_item_units_product_unit_uq"
+      ],
+      "writes": [
+        "s|idx|sale.return_item_units_product_unit_uq",
+        "n|idx|sale.return_item_units_product_unit_uq",
+        "e|idx|sale.return_item_units_product_unit_uq",
+        "n|rel|sale.return_item_units_product_unit_uq"
+      ],
+      "reads": [
+        "n|tbl|sale.return_item_units",
+        "n|sch|sale",
+        "n|col|sale.return_item_units.return_item_id",
+        "n|col|sale.return_item_units.product_unit_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "sale",
+        "return_item_units",
+        "return_item_units_component_unit_uq"
+      ],
+      "writes": [
+        "s|idx|sale.return_item_units_component_unit_uq",
+        "n|idx|sale.return_item_units_component_unit_uq",
+        "e|idx|sale.return_item_units_component_unit_uq",
+        "n|rel|sale.return_item_units_component_unit_uq"
+      ],
+      "reads": [
+        "n|tbl|sale.return_item_units",
+        "n|sch|sale",
+        "n|col|sale.return_item_units.return_item_id",
+        "n|col|sale.return_item_units.component_unit_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "sale",
+        "return_item_units",
+        "return_item_units_product_unit_id_idx"
+      ],
+      "writes": [
+        "s|idx|sale.return_item_units_product_unit_id_idx",
+        "n|idx|sale.return_item_units_product_unit_id_idx",
+        "e|idx|sale.return_item_units_product_unit_id_idx",
+        "n|rel|sale.return_item_units_product_unit_id_idx"
+      ],
+      "reads": [
+        "n|tbl|sale.return_item_units",
+        "n|sch|sale",
+        "n|col|sale.return_item_units.product_unit_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "sale",
+        "return_item_units",
+        "return_item_units_component_unit_id_idx"
+      ],
+      "writes": [
+        "s|idx|sale.return_item_units_component_unit_id_idx",
+        "n|idx|sale.return_item_units_component_unit_id_idx",
+        "e|idx|sale.return_item_units_component_unit_id_idx",
+        "n|rel|sale.return_item_units_component_unit_id_idx"
+      ],
+      "reads": [
+        "n|tbl|sale.return_item_units",
+        "n|sch|sale",
+        "n|col|sale.return_item_units.component_unit_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "sale",
+        "return_items",
+        "return_items_item_idx"
+      ],
+      "writes": [
+        "s|idx|sale.return_items_item_idx",
+        "n|idx|sale.return_items_item_idx",
+        "e|idx|sale.return_items_item_idx",
+        "n|rel|sale.return_items_item_idx"
+      ],
+      "reads": [
+        "n|tbl|sale.return_items",
+        "n|sch|sale",
+        "n|col|sale.return_items.item_type",
+        "n|col|sale.return_items.item_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "sale",
+        "delivery_note_item_units"
+      ],
+      "writes": [
+        "s|fk|sale.delivery_note_item_units.delivery_note_item_units_DqkSzfuQj6Om_fkey",
+        "n|fk|sale.delivery_note_item_units.delivery_note_item_units_DqkSzfuQj6Om_fkey",
+        "e|fk|sale.delivery_note_item_units.delivery_note_item_units_DqkSzfuQj6Om_fkey",
+        "n|con|sale.delivery_note_item_units.delivery_note_item_units_DqkSzfuQj6Om_fkey"
+      ],
+      "reads": [
+        "n|tbl|sale.delivery_note_item_units",
+        "n|sch|sale",
+        "n|tbl|sale.delivery_note_items",
+        "n|sch|sale",
+        "n|col|sale.delivery_note_item_units.delivery_note_item_id",
+        "n|col|sale.delivery_note_items.id",
+        "e|uniqueness|sale.delivery_note_items.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "sale",
+        "return_item_units"
+      ],
+      "writes": [
+        "s|fk|sale.return_item_units.return_item_units_return_item_id_return_items_id_fkey",
+        "n|fk|sale.return_item_units.return_item_units_return_item_id_return_items_id_fkey",
+        "e|fk|sale.return_item_units.return_item_units_return_item_id_return_items_id_fkey",
+        "n|con|sale.return_item_units.return_item_units_return_item_id_return_items_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|sale.return_item_units",
+        "n|sch|sale",
+        "n|tbl|sale.return_items",
+        "n|sch|sale",
+        "n|col|sale.return_item_units.return_item_id",
+        "n|col|sale.return_items.id",
+        "e|uniqueness|sale.return_items.id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "sale",
+        "delivery_note_items"
+      ],
+      "writes": [
+        "s|ck|sale.delivery_note_items.delivery_note_items_item_type_check",
+        "n|ck|sale.delivery_note_items.delivery_note_items_item_type_check",
+        "e|ck|sale.delivery_note_items.delivery_note_items_item_type_check",
+        "n|con|sale.delivery_note_items.delivery_note_items_item_type_check"
+      ],
+      "reads": [
+        "n|tbl|sale.delivery_note_items",
+        "n|sch|sale",
+        "n|col|sale.delivery_note_items.item_type"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "sale",
+        "delivery_note_items"
+      ],
+      "writes": [
+        "s|ck|sale.delivery_note_items.delivery_note_items_item_pair_check",
+        "n|ck|sale.delivery_note_items.delivery_note_items_item_pair_check",
+        "e|ck|sale.delivery_note_items.delivery_note_items_item_pair_check",
+        "n|con|sale.delivery_note_items.delivery_note_items_item_pair_check"
+      ],
+      "reads": [
+        "n|tbl|sale.delivery_note_items",
+        "n|sch|sale",
+        "n|col|sale.delivery_note_items.item_type",
+        "n|col|sale.delivery_note_items.item_id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "sale",
+        "invoice_items"
+      ],
+      "writes": [
+        "s|ck|sale.invoice_items.invoice_items_item_type_check",
+        "n|ck|sale.invoice_items.invoice_items_item_type_check",
+        "e|ck|sale.invoice_items.invoice_items_item_type_check",
+        "n|con|sale.invoice_items.invoice_items_item_type_check"
+      ],
+      "reads": [
+        "n|tbl|sale.invoice_items",
+        "n|sch|sale",
+        "n|col|sale.invoice_items.item_type"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "sale",
+        "invoice_items"
+      ],
+      "writes": [
+        "s|ck|sale.invoice_items.invoice_items_item_pair_check",
+        "n|ck|sale.invoice_items.invoice_items_item_pair_check",
+        "e|ck|sale.invoice_items.invoice_items_item_pair_check",
+        "n|con|sale.invoice_items.invoice_items_item_pair_check"
+      ],
+      "reads": [
+        "n|tbl|sale.invoice_items",
+        "n|sch|sale",
+        "n|col|sale.invoice_items.item_type",
+        "n|col|sale.invoice_items.item_id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "sale",
+        "order_items"
+      ],
+      "writes": [
+        "s|ck|sale.order_items.order_items_item_type_check",
+        "n|ck|sale.order_items.order_items_item_type_check",
+        "e|ck|sale.order_items.order_items_item_type_check",
+        "n|con|sale.order_items.order_items_item_type_check"
+      ],
+      "reads": [
+        "n|tbl|sale.order_items",
+        "n|sch|sale",
+        "n|col|sale.order_items.item_type"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "sale",
+        "order_items"
+      ],
+      "writes": [
+        "s|ck|sale.order_items.order_items_item_pair_check",
+        "n|ck|sale.order_items.order_items_item_pair_check",
+        "e|ck|sale.order_items.order_items_item_pair_check",
+        "n|con|sale.order_items.order_items_item_pair_check"
+      ],
+      "reads": [
+        "n|tbl|sale.order_items",
+        "n|sch|sale",
+        "n|col|sale.order_items.item_type",
+        "n|col|sale.order_items.item_id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "sale",
+        "quotation_items"
+      ],
+      "writes": [
+        "s|ck|sale.quotation_items.quotation_items_item_type_check",
+        "n|ck|sale.quotation_items.quotation_items_item_type_check",
+        "e|ck|sale.quotation_items.quotation_items_item_type_check",
+        "n|con|sale.quotation_items.quotation_items_item_type_check"
+      ],
+      "reads": [
+        "n|tbl|sale.quotation_items",
+        "n|sch|sale",
+        "n|col|sale.quotation_items.item_type"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "sale",
+        "quotation_items"
+      ],
+      "writes": [
+        "s|ck|sale.quotation_items.quotation_items_item_pair_check",
+        "n|ck|sale.quotation_items.quotation_items_item_pair_check",
+        "e|ck|sale.quotation_items.quotation_items_item_pair_check",
+        "n|con|sale.quotation_items.quotation_items_item_pair_check"
+      ],
+      "reads": [
+        "n|tbl|sale.quotation_items",
+        "n|sch|sale",
+        "n|col|sale.quotation_items.item_type",
+        "n|col|sale.quotation_items.item_id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "sale",
+        "return_items"
+      ],
+      "writes": [
+        "s|ck|sale.return_items.return_items_item_type_check",
+        "n|ck|sale.return_items.return_items_item_type_check",
+        "e|ck|sale.return_items.return_items_item_type_check",
+        "n|con|sale.return_items.return_items_item_type_check"
+      ],
+      "reads": [
+        "n|tbl|sale.return_items",
+        "n|sch|sale",
+        "n|col|sale.return_items.item_type"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "sale",
+        "return_items"
+      ],
+      "writes": [
+        "s|ck|sale.return_items.return_items_item_pair_check",
+        "n|ck|sale.return_items.return_items_item_pair_check",
+        "e|ck|sale.return_items.return_items_item_pair_check",
+        "n|con|sale.return_items.return_items_item_pair_check"
+      ],
+      "reads": [
+        "n|tbl|sale.return_items",
+        "n|sch|sale",
+        "n|col|sale.return_items.item_type",
+        "n|col|sale.return_items.item_id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "sale",
+        "name": "delivery_note_item_units",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sale",
+        "name": "return_item_units",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sale",
+        "table": "delivery_note_item_units",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sale",
+        "table": "delivery_note_item_units",
+        "name": "delivery_note_item_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sale",
+        "table": "delivery_note_item_units",
+        "name": "product_unit_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sale",
+        "table": "delivery_note_item_units",
+        "name": "component_unit_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sale",
+        "table": "delivery_note_item_units",
+        "name": "created_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sale",
+        "table": "delivery_note_item_units",
+        "name": "updated_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sale",
+        "table": "delivery_note_item_units",
+        "name": "deleted_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sale",
+        "table": "delivery_note_items",
+        "name": "item_type",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sale",
+        "table": "delivery_note_items",
+        "name": "item_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sale",
+        "table": "invoice_items",
+        "name": "item_type",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sale",
+        "table": "invoice_items",
+        "name": "item_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sale",
+        "table": "order_items",
+        "name": "item_type",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sale",
+        "table": "order_items",
+        "name": "item_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sale",
+        "table": "quotation_items",
+        "name": "item_type",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sale",
+        "table": "quotation_items",
+        "name": "item_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sale",
+        "table": "return_item_units",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sale",
+        "table": "return_item_units",
+        "name": "return_item_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sale",
+        "table": "return_item_units",
+        "name": "product_unit_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sale",
+        "table": "return_item_units",
+        "name": "component_unit_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sale",
+        "table": "return_item_units",
+        "name": "created_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sale",
+        "table": "return_item_units",
+        "name": "updated_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sale",
+        "table": "return_item_units",
+        "name": "deleted_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sale",
+        "table": "return_items",
+        "name": "item_type",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sale",
+        "table": "return_items",
+        "name": "item_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sale",
+        "table": "delivery_note_item_units",
+        "name": "delivery_note_item_units_product_unit_uq",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "delivery_note_item_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "product_unit_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "deleted_at IS NULL AND product_unit_id IS NOT NULL",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sale",
+        "table": "delivery_note_item_units",
+        "name": "delivery_note_item_units_component_unit_uq",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "delivery_note_item_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "component_unit_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "deleted_at IS NULL AND component_unit_id IS NOT NULL",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sale",
+        "table": "delivery_note_item_units",
+        "name": "delivery_note_item_units_product_unit_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "product_unit_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sale",
+        "table": "delivery_note_item_units",
+        "name": "delivery_note_item_units_component_unit_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "component_unit_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sale",
+        "table": "delivery_note_items",
+        "name": "delivery_note_items_item_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "item_type",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "item_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sale",
+        "table": "invoice_items",
+        "name": "invoice_items_item_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "item_type",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "item_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sale",
+        "table": "order_items",
+        "name": "order_items_item_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "item_type",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "item_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sale",
+        "table": "quotation_items",
+        "name": "quotation_items_item_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "item_type",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "item_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sale",
+        "table": "return_item_units",
+        "name": "return_item_units_product_unit_uq",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "return_item_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "product_unit_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "deleted_at IS NULL AND product_unit_id IS NOT NULL",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sale",
+        "table": "return_item_units",
+        "name": "return_item_units_component_unit_uq",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "return_item_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "component_unit_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "deleted_at IS NULL AND component_unit_id IS NOT NULL",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sale",
+        "table": "return_item_units",
+        "name": "return_item_units_product_unit_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "product_unit_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sale",
+        "table": "return_item_units",
+        "name": "return_item_units_component_unit_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "component_unit_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sale",
+        "table": "return_items",
+        "name": "return_items_item_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "item_type",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "item_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sale",
+        "table": "delivery_note_item_units",
+        "name": "delivery_note_item_units_DqkSzfuQj6Om_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "delivery_note_item_id"
+        ],
+        "schemaTo": "sale",
+        "tableTo": "delivery_note_items",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sale",
+        "table": "return_item_units",
+        "name": "return_item_units_return_item_id_return_items_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "return_item_id"
+        ],
+        "schemaTo": "sale",
+        "tableTo": "return_items",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sale",
+        "table": "delivery_note_item_units",
+        "name": "delivery_note_item_units_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sale",
+        "table": "return_item_units",
+        "name": "return_item_units_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sale",
+        "table": "delivery_note_item_units",
+        "name": "delivery_note_item_units_one_unit_check",
+        "value": "(product_unit_id IS NULL) <> (component_unit_id IS NULL)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sale",
+        "table": "delivery_note_items",
+        "name": "delivery_note_items_item_type_check",
+        "value": "item_type IS NULL OR item_type IN ('product', 'component', 'material')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sale",
+        "table": "delivery_note_items",
+        "name": "delivery_note_items_item_pair_check",
+        "value": "(item_type IS NULL) = (item_id IS NULL)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sale",
+        "table": "invoice_items",
+        "name": "invoice_items_item_type_check",
+        "value": "item_type IS NULL OR item_type IN ('product', 'component', 'material')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sale",
+        "table": "invoice_items",
+        "name": "invoice_items_item_pair_check",
+        "value": "(item_type IS NULL) = (item_id IS NULL)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sale",
+        "table": "order_items",
+        "name": "order_items_item_type_check",
+        "value": "item_type IS NULL OR item_type IN ('product', 'component', 'material')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sale",
+        "table": "order_items",
+        "name": "order_items_item_pair_check",
+        "value": "(item_type IS NULL) = (item_id IS NULL)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sale",
+        "table": "quotation_items",
+        "name": "quotation_items_item_type_check",
+        "value": "item_type IS NULL OR item_type IN ('product', 'component', 'material')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sale",
+        "table": "quotation_items",
+        "name": "quotation_items_item_pair_check",
+        "value": "(item_type IS NULL) = (item_id IS NULL)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sale",
+        "table": "return_item_units",
+        "name": "return_item_units_one_unit_check",
+        "value": "(product_unit_id IS NULL) <> (component_unit_id IS NULL)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sale",
+        "table": "return_items",
+        "name": "return_items_item_type_check",
+        "value": "item_type IS NULL OR item_type IN ('product', 'component', 'material')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sale",
+        "table": "return_items",
+        "name": "return_items_item_pair_check",
+        "value": "(item_type IS NULL) = (item_id IS NULL)",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

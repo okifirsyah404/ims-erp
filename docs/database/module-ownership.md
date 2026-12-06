@@ -35,8 +35,8 @@ parsing it (`@dbml/core` 11.0.0, transient, outside the repo).
 
 ## The 21 modules
 
-Counts re-derived from `docs.dbml` on 2026-12-06 (ERP-0290, `Table` and
-`Ref:` lines per schema); `validate-dbml.ts` printed `parsed: 230 tables, 188
+Counts re-derived from `docs.dbml` on 2026-12-06 (ERP-0291, `Table` and
+`Ref:` lines per schema); `validate-dbml.ts` printed `parsed: 236 tables, 196
 refs` (its ref count also includes inline refs).
 
 | # | Module | Schema | Tables | Refs |
@@ -48,9 +48,9 @@ refs` (its ref count also includes inline refs).
 | 5 | Supplier | `supplier` | 4 | 1 |
 | 6 | Product | `product` | 9 | 7 |
 | 7 | Warehouse | `warehouse` | 7 | 4 |
-| 8 | Inventory | `inventory` | 27 | 22 |
-| 9 | Sale | `sale` | 18 | 20 |
-| 10 | Procurement | `procurement` | 10 | 11 |
+| 8 | Inventory | `inventory` | 29 | 26 |
+| 9 | Sale | `sale` | 20 | 22 |
+| 10 | Procurement | `procurement` | 12 | 13 |
 | 11 | Finance | `finance` | 37 | 34 |
 | 12 | Tax | `tax` | 9 | 4 |
 | 13 | Payment | `payment` | 5 | 2 |
@@ -62,7 +62,7 @@ refs` (its ref count also includes inline refs).
 | 19 | Audit | `audit` | 1 | 0 |
 | 20 | Automation | `automation` | 4 | 2 |
 | 21 | Investor | `investor` | 10 | 11 |
-| | **Total** | **21 schemas** | **230** | **185** |
+| | **Total** | **21 schemas** | **236** | **193** |
 
 The `webhook` module (ADR-0024 Q38) has **no schema and no tables**: it owns
 the inbound provider HTTP edge and hands every call to `payment` or
@@ -207,6 +207,22 @@ no central code-number module.
   `stocks.material_id`. Catalog rows were copied from `product.products` by
   kind with the same id. `item_serials` and the product-keyed stock rows stay
   live until phase I3 (ERP-0292) moves the backend.
+- **ERP-0291 (phase I2)** adds the catalog item pair to `stock_adjustment_items`
+  (`item_type`/`item_id`), `movements` and `documents` (`catalog_item_type`/
+  `catalog_item_id`, because their `item_id` already names an asset item),
+  backfilled from `product_id`; and the unit child tables
+  `stock_adjustment_item_units` and `movement_units` (one row per product or
+  component unit; `component_unit_id` is an intra-schema FK, `product_unit_id`
+  a logical reference). `product_id` stays until the backend moves (I6).
+- **Cross-module catalog item pair (ERP-0291, ADR-0036).** Sale, procurement,
+  finance and project document lines carry `item_type` (`product | component |
+  material`) + `item_id`, a polymorphic logical reference validated through
+  `ExportedProductService` (product models) or `ExportedInventoryService`
+  (component models, materials); delivery, sale return, goods receipt and
+  purchase return lines record their units in `<line>_units` child tables in
+  their own schema. `ticket.tickets.product_unit_id` / `component_unit_id`
+  (DB-10-1) point at the units. The old `product_id` / `item_serial_id`
+  columns stay until I5-I7 move the backend.
 - The product master and the warehouse estate moved out (ADR-0026); every id
   pointing at them is a plain nullable column validated by the owning module's
   contract.

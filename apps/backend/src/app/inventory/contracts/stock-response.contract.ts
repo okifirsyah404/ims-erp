@@ -57,6 +57,8 @@ const stockMovementShape = {
 	code: z.string().describe('Movement number, allocated when it is posted'),
 	movementType: docEnum(MOVEMENT_TYPES, 'What the movement is; the type decides whether stock goes in or out'),
 	productId: docId('Product moved'),
+	catalogItemType: z.string().nullable().describe('Catalog item type (`product`, `component`, `material`; ADR-0036); null for an asset (item) row'),
+	catalogItemId: z.string().nullable().describe('Catalog item id of `catalogItemType`; null for an asset (item) row'),
 	itemId: docId('Always null for a stock ledger movement (item movements never reach the ledger)').nullable(),
 	warehouseId: docId('Warehouse the stock moved in or out of'),
 	binId: docId('Storage inside the warehouse').nullable(),

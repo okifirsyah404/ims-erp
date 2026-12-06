@@ -45,13 +45,13 @@ several schemas go in `DB-1 General`, unless one schema clearly owns them.
 | **DB-7** | **[Warehouse](#db-7-warehouse)** | | | |
 | DB-7-1 | [Remove warehouse organization links](#db-7-1-remove-warehouse-organization-links) | drop `warehouse.warehouse_organizations` (single organization) | [BE-8-3](backend-adjustment.md#be-8-3-remove-warehouse-organization-links) | implemented (ERP-0286) |
 | **DB-8** | **[Inventory](#db-8-inventory)** | | | |
-| DB-8-1 | [Model and unit tables per kind](#db-8-1-model-and-unit-tables-per-kind) | catalogs `product.product_models`, `inventory.component_models`, `inventory.materials`; units `product.product_units`, `inventory.component_units` replace `inventory.item_serials`; `item_type` + `item_id` on document lines ([ADR-0036](../../architecture/decisions/ADR-0036-catalog-and-serial-tables.md)) | [BE-9-1](backend-adjustment.md#be-9-1-models-and-units-per-kind) | partial (ERP-0290: tables added; document lines I2, drops I3) |
+| DB-8-1 | [Model and unit tables per kind](#db-8-1-model-and-unit-tables-per-kind) | catalogs `product.product_models`, `inventory.component_models`, `inventory.materials`; units `product.product_units`, `inventory.component_units` replace `inventory.item_serials`; `item_type` + `item_id` on document lines ([ADR-0036](../../architecture/decisions/ADR-0036-catalog-and-serial-tables.md)) | [BE-9-1](backend-adjustment.md#be-9-1-models-and-units-per-kind) | partial (ERP-0290/0291: tables and document-line columns added; drops I3/I6/I7) |
 | DB-8-2 | [Material storage warehouse](#db-8-2-material-storage-warehouse) | nullable `storage_warehouse_id` on `inventory.materials` (null = every warehouse); products and components are stored through their units | [BE-9-2](backend-adjustment.md#be-9-2-material-storage-warehouse) | implemented (ERP-0290) |
 | DB-8-3 | [Component and material category tables](#db-8-3-component-and-material-category-tables) | new `inventory.component_categories` and `inventory.material_categories`; `category_id` of the inventory catalogs becomes an intra-schema FK; `product.product_categories` holds product categories only | [BE-9-3](backend-adjustment.md#be-9-3-component-and-material-categories) | implemented (ERP-0290) |
 | **DB-9** | **[Product](#db-9-product)** | | | |
 | DB-9-1 | [Installed component history](#db-9-1-installed-component-history) | `product.installed_components` (component unit in product unit, with history); `installed` component unit status | [BE-10-1](backend-adjustment.md#be-10-1-install-and-remove-component-units) | implemented (ERP-0290) |
 | **DB-10** | **[Ticket](#db-10-ticket)** | | | |
-| DB-10-1 | [Ticket unit references](#db-10-1-ticket-unit-references) | `product_unit_id` / `component_unit_id` on `ticket.tickets` replace `item_serial_id` | [BE-11-1](backend-adjustment.md#be-11-1-service-history-per-unit) | not started |
+| DB-10-1 | [Ticket unit references](#db-10-1-ticket-unit-references) | `product_unit_id` / `component_unit_id` on `ticket.tickets` replace `item_serial_id` | [BE-11-1](backend-adjustment.md#be-11-1-service-history-per-unit) | partial (ERP-0291: columns added; `item_serial_id` drop in I5) |
 
 Every section carries the same three parts: **What should you do**, **What
 shouln't you do**, and **What is possible blocker**, and ends with a **status
@@ -1038,7 +1038,7 @@ What is possible blocker:
 | `product.product_units`, `inventory.component_units` | added; `inventory.item_serials` stays live until the backend moves in phase I3 (ERP-0292), which drops it | partial (ERP-0290) |
 | Nullable `storage_warehouse_id` (no `warehouse_id`) on both unit tables, with the status checks | three checks per table + index; `test/unit/catalog-unit-schema.test.ts` | implemented (ERP-0290) |
 | Material-only `inventory.stocks` | `material_id` (FK to `inventory.materials`) added and filled for material rows; rows stay keyed by `product_id` for every kind until phase I3 moves the scope indexes to `material_id` and drops the product/component rows | partial (ERP-0290) |
-| `item_type` + `item_id` (and unit ids) on document lines | `product_id` on 19 tables; phase I2 (ERP-0291) | not started |
+| `item_type` + `item_id` (and unit ids) on document lines | added and backfilled from `product_id` on the 15 listed tables (one migration per schema, `20261206091512`-`20261206091516_erp0291_*`); `inventory.movements`/`inventory.documents` use `catalog_item_type`/`catalog_item_id` because their `item_id` is the asset item; units in six child tables (`sale.delivery_note_item_units`, `sale.return_item_units`, `procurement.goods_receipt_item_units`, `procurement.purchase_return_item_units`, `inventory.stock_adjustment_item_units`, `inventory.movement_units`). `product_id` stays until the backend moves (I6 sale/procurement/inventory, I7 finance/project); `product.product_components` and `stocks` move in I3 | partial (ERP-0291) |
 | Seeders rebuilt | the per-kind catalogs, 2 product units, 4 component units, material opening stock and 2 installs are seeded (idempotent, second run 0 rows); the old `product.products` / `item_serials` seed stays until I3 | partial (ERP-0290) |
 
 ### DB-8-2 Material storage warehouse
@@ -1266,5 +1266,5 @@ What is possible blocker:
 
 | Item | Current state | Status |
 | --- | --- | --- |
-| `product_unit_id`, `component_unit_id` on `ticket.tickets` | `item_serial_id` to `inventory.item_serials` | not started |
-| `item_serial_id` mapped and dropped | present | not started |
+| `product_unit_id`, `component_unit_id` on `ticket.tickets` | added with the at-most-one check and indexes (`20261206091517_erp0291_ticket_catalog_items`) | implemented (ERP-0291) |
+| `item_serial_id` mapped and dropped | mapped in the migration where the unit kept the serial's id; the column stays until the ticket backend moves (BE-11-1, I5) | partial (ERP-0291) |

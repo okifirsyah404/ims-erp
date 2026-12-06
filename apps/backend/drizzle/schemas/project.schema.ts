@@ -561,6 +561,10 @@ export const leadItems = projectSchema.table(
 			.references(() => leads.id, { onDelete: 'restrict' }),
 		/** Logical reference to product.products.id — cross-module FK omitted. */
 		productId: uuid('product_id'),
+		/** ADR-0036 (ERP-0291): `product | component | material`; null with `item_id` for a line without a catalog item. */
+		itemType: text('item_type'),
+		/** Polymorphic logical reference to the catalog of `item_type` (product.product_models / inventory.component_models / inventory.materials) — cross-module FK omitted. */
+		itemId: uuid('item_id'),
 		/** Snapshot of product.products.product_kind at capture. */
 		productKind: text('product_kind').notNull(),
 		quantity: numeric('quantity', { precision: 18, scale: 3 }).notNull(),
@@ -571,6 +575,9 @@ export const leadItems = projectSchema.table(
 		...timestamps,
 	},
 	(table) => [
+		index('lead_items_item_idx').on(table.itemType, table.itemId),
+		check('lead_items_item_type_check', sql`item_type IS NULL OR item_type IN ('product', 'component', 'material')`),
+		check('lead_items_item_pair_check', sql`(item_type IS NULL) = (item_id IS NULL)`),
 		index('lead_items_lead_id_idx').on(table.leadId),
 		check(
 			'lead_items_kind_check',

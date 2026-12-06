@@ -241,6 +241,7 @@ Several tables have a natural key that is not a code:
 | `product.product_units` / `inventory.component_units` | `serial_number` among live rows, per table (ERP-0290) |
 | `product.installed_components` | `component_unit_id` among rows with `removed_at IS NULL AND deleted_at IS NULL`: a component unit sits in one product unit at a time (DB-9-1) |
 | `inventory.component_categories` / `material_categories` | `name` among live rows (DB-8-3) |
+| `<line>_units` (sale, procurement, inventory; ERP-0291) | `(line id, product_unit_id)` and `(line id, component_unit_id)` among live rows; exactly one unit id per row |
 | `inventory.borrowing_items` | `(borrowing_request_id, item_id)` |
 | `inventory.tool_set_items` | `(tool_set_id, item_id)` |
 | `inventory.warehouse_storages` | `(warehouse_id, code)` |

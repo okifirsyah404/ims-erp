@@ -132,6 +132,9 @@ export async function seedDemoLeads(now: number = Date.now()): Promise<number> {
 				leadId: lead.id,
 				productId: product.id,
 				productKind: product.kind,
+				// ERP-0291: the catalog item pair names the same id (ADR-0036).
+				itemType: product.kind,
+				itemId: product.id,
 				quantity: '2',
 				sortOrder: 0,
 				createdAt: new Date(now),

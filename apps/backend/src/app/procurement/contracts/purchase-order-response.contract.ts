@@ -87,6 +87,8 @@ export const purchaseOrderItemSchema = z
 		id: docId('Line id'),
 		purchaseOrderId: docId('Owning purchase order'),
 		productId: docId('Item of the product master').nullable(),
+		itemType: z.string().nullable().describe('Catalog item type (`product`, `component`, `material`; ADR-0036, backfilled from `productId`); null for a line without a catalog item'),
+		itemId: z.string().nullable().describe('Catalog item id of `itemType` (same id as `productId` until the cut-over); null for a line without a catalog item'),
 		sku: z.string(),
 		name: z.string(),
 		specification: z.string().nullable(),

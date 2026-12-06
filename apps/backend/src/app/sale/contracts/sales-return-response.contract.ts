@@ -52,6 +52,8 @@ export const salesReturnItemSchema = z
 		deliveryNoteItemId: docId('Delivery line the goods come back from'),
 		orderItemId: docId(),
 		productId: z.string().nullable(),
+		itemType: z.string().nullable().describe('Catalog item type (`product`, `component`, `material`; ADR-0036, backfilled from `productId`); null for a line without a catalog item'),
+		itemId: z.string().nullable().describe('Catalog item id of `itemType` (same id as `productId` until the cut-over); null for a line without a catalog item'),
 		sku: z.string().nullable(),
 		name: z.string(),
 		unit: z.string(),

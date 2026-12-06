@@ -56,7 +56,7 @@ export async function seedPurchaseOrderDemo(): Promise<void> {
 		.where(and(eq(supplierCompanies.code, DEMO.supplierCode), isNull(supplierCompanies.deletedAt)))
 		.limit(1);
 	const [product] = await drizzleDB
-		.select({ id: products.id, sku: products.sku, name: products.name, unit: products.unitLabel })
+		.select({ id: products.id, sku: products.sku, name: products.name, unit: products.unitLabel, kind: products.productKind })
 		.from(products)
 		.where(and(eq(products.sku, DEMO.sku), isNull(products.deletedAt)))
 		.limit(1);
@@ -101,6 +101,9 @@ export async function seedPurchaseOrderDemo(): Promise<void> {
 	await drizzleDB.insert(purchaseOrderItems).values({
 		purchaseOrderId: order!.id,
 		productId: product.id,
+		// ERP-0291: the catalog item pair names the same id (ADR-0036).
+		itemType: product.kind,
+		itemId: product.id,
 		sku: product.sku,
 		name: product.name,
 		unit: product.unit,

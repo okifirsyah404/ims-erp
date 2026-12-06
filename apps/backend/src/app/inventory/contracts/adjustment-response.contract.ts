@@ -40,6 +40,8 @@ export const stockAdjustmentLineSchema = z
 		organizationId: z.string().nullable(),
 		stockAdjustmentId: docId('Owning adjustment'),
 		productId: docId('Product counted').nullable(),
+		itemType: z.string().nullable().describe('Catalog item type (`product`, `component`, `material`; ADR-0036, backfilled from `productId`); null for a line without a catalog item'),
+		itemId: z.string().nullable().describe('Catalog item id of `itemType` (same id as `productId` until the cut-over); null for a line without a catalog item'),
 		binId: docId('Storage inside the warehouse').nullable(),
 		quantityBefore: stockQuantity('On-hand quantity the system had when the line was written'),
 		quantityAfter: stockQuantity('Counted total the stock becomes; not a delta'),

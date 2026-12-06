@@ -883,6 +883,10 @@ export const inventoryDocuments = inventorySchema.table(
 			.default(sql`uuidv7()`),
 		organizationId: organizationId(),
 		productId: uuid('product_id'),
+		/** ADR-0036 (ERP-0291): `product | component | material`; null with `catalog_item_id` for a line without a catalog item. */
+		catalogItemType: text('catalog_item_type'),
+		/** Polymorphic logical reference to the catalog of `catalog_item_type` (product.product_models / inventory.component_models / inventory.materials) — cross-module FK omitted. */
+		catalogItemId: uuid('catalog_item_id'),
 		itemId: uuid('item_id'),
 		documentType: text('document_type').notNull(),
 		objectKey: text('object_key').notNull(),
@@ -894,6 +898,9 @@ export const inventoryDocuments = inventorySchema.table(
 		...softDeleteTimestamps,
 	},
 	(table) => [
+		index('inventory_documents_catalog_item_idx').on(table.catalogItemType, table.catalogItemId),
+		check('inventory_documents_catalog_item_type_check', sql`catalog_item_type IS NULL OR catalog_item_type IN ('product', 'component', 'material')`),
+		check('inventory_documents_catalog_item_pair_check', sql`(catalog_item_type IS NULL) = (catalog_item_id IS NULL)`),
 		index('inventory_documents_product_id_idx').on(table.productId),
 		index('inventory_documents_item_id_idx').on(table.itemId),
 		check(
@@ -933,6 +940,10 @@ export const movements = inventorySchema.table(
 		movementType: text('movement_type').notNull(),
 		/** Logical reference to product.products.id — cross-module FK omitted (ADR-0014, ADR-0026). */
 		productId: uuid('product_id'),
+		/** ADR-0036 (ERP-0291): `product | component | material`; null with `catalog_item_id` for a line without a catalog item. */
+		catalogItemType: text('catalog_item_type'),
+		/** Polymorphic logical reference to the catalog of `catalog_item_type` (product.product_models / inventory.component_models / inventory.materials) — cross-module FK omitted. */
+		catalogItemId: uuid('catalog_item_id'),
 		itemId: uuid('item_id').references(() => items.id, {
 			onDelete: 'restrict',
 		}),
@@ -961,6 +972,9 @@ export const movements = inventorySchema.table(
 		createdAt: unixTimestamp('created_at').notNull(),
 	},
 	(table) => [
+		index('movements_catalog_item_idx').on(table.catalogItemType, table.catalogItemId),
+		check('movements_catalog_item_type_check', sql`catalog_item_type IS NULL OR catalog_item_type IN ('product', 'component', 'material')`),
+		check('movements_catalog_item_pair_check', sql`(catalog_item_type IS NULL) = (catalog_item_id IS NULL)`),
 		...scopedUnique(table.organizationId, table.code, {
 			orgScoped: 'movements_org_code_uq',
 			global: 'movements_global_code_uq',
@@ -1161,6 +1175,10 @@ export const stockAdjustmentItems = inventorySchema.table(
 			.references(() => stockAdjustments.id, { onDelete: 'cascade' }),
 		/** Logical reference to product.products.id — cross-module FK omitted (ADR-0014, ADR-0026). */
 		productId: uuid('product_id'),
+		/** ADR-0036 (ERP-0291): `product | component | material`; null with `item_id` for a line without a catalog item. */
+		itemType: text('item_type'),
+		/** Polymorphic logical reference to the catalog of `item_type` (product.product_models / inventory.component_models / inventory.materials) — cross-module FK omitted. */
+		itemId: uuid('item_id'),
 		/** Logical reference to warehouse.warehouse_storages.id — cross-module FK omitted (ADR-0014, ADR-0026). */
 		binId: uuid('bin_id'),
 		quantityBefore: numeric('quantity_before', { precision: 18, scale: 3 })
@@ -1175,6 +1193,9 @@ export const stockAdjustmentItems = inventorySchema.table(
 		...softDeleteTimestamps,
 	},
 	(table) => [
+		index('stock_adjustment_items_item_idx').on(table.itemType, table.itemId),
+		check('stock_adjustment_items_item_type_check', sql`item_type IS NULL OR item_type IN ('product', 'component', 'material')`),
+		check('stock_adjustment_items_item_pair_check', sql`(item_type IS NULL) = (item_id IS NULL)`),
 		index('stock_adjustment_items_adjustment_id_idx').on(
 			table.stockAdjustmentId,
 		),
@@ -1662,6 +1683,76 @@ export const inventorySettings = inventorySchema.table(
 
 export const inventoryCodeNumberings =
 	createCodeNumberingTable(inventorySchema);
+
+/**
+ * Units recorded on one `stock_adjustment_items` row (ADR-0036, DB-8-1, ERP-0291).
+ *
+ * @remarks
+ * One row per real product or component unit the line moved; exactly one of the
+ * two unit ids is set. Materials have no units. Written by the backend from
+ * phase I6; nothing reads it before then.
+ */
+export const stockAdjustmentItemUnits = inventorySchema.table(
+	'stock_adjustment_item_units',
+	{
+		id: uuid('id')
+			.primaryKey()
+			.default(sql`uuidv7()`),
+		stockAdjustmentItemId: uuid('stock_adjustment_item_id')
+			.notNull()
+			.references(() => stockAdjustmentItems.id, { onDelete: 'cascade' }),
+		/** Logical reference to product.product_units.id — cross-module FK omitted. */
+		productUnitId: uuid('product_unit_id'),
+		componentUnitId: uuid('component_unit_id').references(() => componentUnits.id, { onDelete: 'restrict' }),
+		...softDeleteTimestamps,
+	},
+	(table) => [
+		uniqueIndex('stock_adjustment_item_units_product_unit_uq')
+			.on(table.stockAdjustmentItemId, table.productUnitId)
+			.where(sql`deleted_at IS NULL AND product_unit_id IS NOT NULL`),
+		uniqueIndex('stock_adjustment_item_units_component_unit_uq')
+			.on(table.stockAdjustmentItemId, table.componentUnitId)
+			.where(sql`deleted_at IS NULL AND component_unit_id IS NOT NULL`),
+		index('stock_adjustment_item_units_product_unit_id_idx').on(table.productUnitId),
+		index('stock_adjustment_item_units_component_unit_id_idx').on(table.componentUnitId),
+		check('stock_adjustment_item_units_one_unit_check', sql`(product_unit_id IS NULL) <> (component_unit_id IS NULL)`),
+	],
+);
+
+/**
+ * Units recorded on one `movements` row (ADR-0036, DB-8-1, ERP-0291).
+ *
+ * @remarks
+ * One row per real product or component unit the line moved; exactly one of the
+ * two unit ids is set. Materials have no units. Written by the backend from
+ * phase I6; nothing reads it before then.
+ */
+export const movementUnits = inventorySchema.table(
+	'movement_units',
+	{
+		id: uuid('id')
+			.primaryKey()
+			.default(sql`uuidv7()`),
+		movementId: uuid('movement_id')
+			.notNull()
+			.references(() => movements.id, { onDelete: 'cascade' }),
+		/** Logical reference to product.product_units.id — cross-module FK omitted. */
+		productUnitId: uuid('product_unit_id'),
+		componentUnitId: uuid('component_unit_id').references(() => componentUnits.id, { onDelete: 'restrict' }),
+		...softDeleteTimestamps,
+	},
+	(table) => [
+		uniqueIndex('movement_units_product_unit_uq')
+			.on(table.movementId, table.productUnitId)
+			.where(sql`deleted_at IS NULL AND product_unit_id IS NOT NULL`),
+		uniqueIndex('movement_units_component_unit_uq')
+			.on(table.movementId, table.componentUnitId)
+			.where(sql`deleted_at IS NULL AND component_unit_id IS NOT NULL`),
+		index('movement_units_product_unit_id_idx').on(table.productUnitId),
+		index('movement_units_component_unit_id_idx').on(table.componentUnitId),
+		check('movement_units_one_unit_check', sql`(product_unit_id IS NULL) <> (component_unit_id IS NULL)`),
+	],
+);
 
 /* ------------------------------------------------------------------------ *
  * Inferred types
