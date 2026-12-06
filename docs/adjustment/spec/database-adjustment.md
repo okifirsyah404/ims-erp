@@ -715,8 +715,8 @@ What is possible blocker:
 
 - **Encryption key.** `secret_ciphertext` needs a server key
   (AES-256-GCM like the payment gateway secrets, which use
-  `PAYMENT_SECRET_KEY`). Agree whether to reuse that helper with a new
-  `WEBHOOK_SECRET_KEY` before the migration.
+  `PAYMENT_SECRET_KEY`). **Decided 2026-12-07 (Dafrin):** reuse that helper
+  with a new `WEBHOOK_SECRET_KEY`.
 - **Purge vs soft delete.** The 90-day purge is a hard delete; record it in
   `docs/database/integrity-and-consistency.md` as the named exception.
 

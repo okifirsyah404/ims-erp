@@ -12,6 +12,19 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-07 - INT integrations started (ERP-0301)
+
+Branch `feat/erp-0301-integrations-api-webhook-mcp` from `origin/main`
+(`a9c259a3`, PR #295 merged). ERP-0301 checked free on main and open PRs
+(only dependabot #277 open; highest number on main ERP-0300). Dafrin owns the
+whole integrations adjustment (ADR-0034; spec DB-5, BE-5, BE-6-1, WA-4, Side
+Nav Integrations, WA-5-2 Website Listing) and decided: webhook secrets use the
+payment AES-256-GCM helper with a new `WEBHOOK_SECRET_KEY`; the Website
+Catalog page goes in this task; one PR after UAT, one local commit per step.
+B-46 (n8n and WhatsApp for real) is dropped, superseded by this task.
+Task entry `peta-kode-dafrin.md` INT, UAT `uat/INT.md` (12 steps).
+Docs only so far; no code, schema or test change yet.
+
 ## 2026-12-07 - Remaining UI/UX plan in one branch (ERP-0281..ERP-0300)
 
 Branch `feat/erp-0281-uiux-sisa` from `main` (`0a2c0cb2`, PR #293 merged), rebased
