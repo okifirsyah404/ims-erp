@@ -3,6 +3,7 @@ import type { TPaginationResult } from '@ims-erp/common';
 import { DEFAULT_LANGUAGE, en, id, LANGUAGE_CODES } from '@ims-erp/locales';
 import { createInstance, type TFunction } from 'i18next';
 import { type ApiKey, resolveLanguage } from '@providers/i18n/translator';
+import { businessDateOf } from '@utils/business-date.util';
 
 /**
  * Export of a main list as `.xlsx` (M12-16-D, KF-R5).
@@ -135,7 +136,18 @@ export function exportDate(at: Date = new Date()): string {
 	return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(at);
 }
 
-/** An ISO timestamp or date string cut to its `YYYY-MM-DD` part. */
-export function dayOf(value: string | null | undefined): string | null {
-	return value ? value.slice(0, 10) : null;
+/**
+ * The Jakarta business date (`YYYY-MM-DD`) of a date column.
+ *
+ * @remarks
+ * Service DTOs are typed with ISO strings but carry the Drizzle `Date` until
+ * JSON serialisation, so an export column can receive either (U-14: the
+ * employee export failed with HTTP 500 on `Date.slice`). A plain
+ * `YYYY-MM-DD` string is returned as is; a `Date` or an ISO timestamp is
+ * read in Asia/Jakarta, because ERP date columns hold Jakarta midnight.
+ */
+export function dayOf(value: Date | string | null | undefined): string | null {
+	if (!value) return null;
+	if (typeof value === 'string' && /^d{4}-d{2}-d{2}$/.test(value)) return value;
+	return businessDateOf(value instanceof Date ? value : new Date(value));
 }

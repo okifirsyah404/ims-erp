@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import { erpRoleLabel } from '@ims-erp/common';
 
 import { Button } from '@ims-erp/ui/components/button';
-import { Checkbox } from '@ims-erp/ui/components/checkbox';
 import {
 	Dialog,
 	DialogContent,
@@ -14,6 +13,7 @@ import {
 } from '@ims-erp/ui/components/dialog';
 import { Field, FieldGroup, FieldLabel } from '@ims-erp/ui/components/field';
 import { Spinner } from '@ims-erp/ui/components/spinner';
+import { RoleCheckboxes } from '@/components/admin/role-checkboxes';
 import { useAssignableOrgRoles } from '@/lib/use-caller-org-roles';
 
 /**
@@ -92,12 +92,6 @@ function UserRolesDialogBody({
 	const unchanged =
 		[...roles].sort().join(',') === [...currentRoles].sort().join(',');
 
-	function toggle(role: string, checked: boolean) {
-		setRoles((current) =>
-			checked ? [...current, role] : current.filter((r) => r !== role),
-		);
-	}
-
 	return (
 		<DialogContent>
 			<DialogHeader>
@@ -114,29 +108,7 @@ function UserRolesDialogBody({
 				<FieldGroup>
 					<Field>
 						<FieldLabel>{t('users.rolesDialog.roles')}</FieldLabel>
-						<div className='grid grid-cols-2 gap-2 sm:grid-cols-3'>
-							{assignableRoles.map((role) => {
-								const id = `user-role-${role}`;
-								return (
-									<Field
-										key={role}
-										orientation='horizontal'
-										className='rounded-md border px-3 py-2 has-[[data-checked]]:bg-accent'
-									>
-										<Checkbox
-											id={id}
-											checked={roles.includes(role)}
-											onCheckedChange={(checked) =>
-												toggle(role, checked === true)
-											}
-										/>
-										<FieldLabel htmlFor={id} className='cursor-pointer'>
-											{erpRoleLabel(role, i18n.language)}
-										</FieldLabel>
-									</Field>
-								);
-							})}
-						</div>
+						<RoleCheckboxes idPrefix='user-role' options={assignableRoles} value={roles} onChange={setRoles} />
 						{hiddenRoles.length > 0 && (
 							<p className='text-xs text-muted-foreground'>
 								{t('users.rolesDialog.rolesLocked', {

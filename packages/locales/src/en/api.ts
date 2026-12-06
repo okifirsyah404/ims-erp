@@ -543,6 +543,7 @@ const api = {
 	'hr.employeeNotFound': 'Employee not found',
 	'hr.companyEmployeeForbidden': 'Company-level employees are managed by application admins only',
 	'hr.employeeEmailTaken': 'Another employee already uses this login email or code',
+	'hr.employeeRestoreConflict': 'A live employee already uses this code or login, so the archived employee cannot be restored',
 	'hr.employeeInvite': 'The employee invitation failed',
 	'hr.notFound.employee': 'Employee not found',
 	'hr.notFound.leaveType': 'Leave type not found',

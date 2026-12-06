@@ -126,6 +126,7 @@ Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 | 39 | [B-51](#b-51-rapikan-menu-sementara-sebelum-langkah-10-tinggi-rm4-kl) | Rapikan menu sementara sebelum langkah 10 | Tinggi (dimajukan 04/12) | — (daftar menu target disetujui 04/12) | ✅ #282 + #283 (ERP-0265) · [UAT](uat/B-51.md) |
 | 38 | [B-50](#b-50-tenggat-tugas-proyek-di-web-admin-tinggi-tindak-lanjut-nm-8f-b-35) | Tenggat tugas proyek di web-admin | Tinggi | B-35 | ✅ PR (ERP-0254) · [UAT](uat/B-50.md) |
 | 40 | [U-18](#u-18-pemilih-karyawan-yang-bisa-diketik-dipakai-di-semua-tempat-sedang-uiux-3) | Pemilih karyawan yang bisa diketik (perbaikan UI/UX fase 2) | Tinggi (dasar U-15–U-23) | — | 🧪 UAT Valid semua, PR menunggu merge · [UAT](uat/U-18.md) |
+| 41 | [U-14](#u-14-halaman-karyawan-sdm-peran-ganda-data-diri-detail-arsip-ekspor-tata-letak-sedang-uiux-3) | Halaman Karyawan SDM: peran ganda, data diri, detail, arsip, ekspor, tata letak (perbaikan UI/UX fase 2) | Tinggi | U-18 | 🔄 Kode selesai, UAT menunggu uji manual · [UAT](uat/U-14.md) |
 
 
 
@@ -2334,6 +2335,42 @@ RogexSan.
 - **UAT:** [`uat/U-18.md`](uat/U-18.md).
 
 **Progres:** 🔄 Kode selesai 06/12 (ERP-0277, branch `feat/erp-0277-u18-pemilih-karyawan`): tsc web-admin bersih, test web-admin 327 dan locale 114 lulus, lint 0 galat. UAT browser diuji manual oleh Dafrin: Valid semua (06/12).
+
+### U-14 Halaman Karyawan SDM: peran ganda, data diri, detail, arsip, ekspor, tata letak (Sedang, UIUX-3)
+
+- **Keputusan:** RU-3 (Simpan tidak dinonaktifkan), RU-6 (a) data diri tetap di akun login, RU-7 filter Diarsipkan + Pulihkan dengan konfirmasi; temuan D1–D7 dan S2–S4 di [`uat/UIUX-3-SDM.md`](uat/UIUX-3-SDM.md).
+- **Seharusnya:** lihat [rencana U-14](../4-rencana-kerja/rencana-perbaikan-uiux.md#u-14-halaman-karyawan-sdm-peran-ganda-data-diri-detail-arsip-ekspor-tata-letak---s---dafrin).
+- **Sekarang (sebelum):** form tambah memakai satu dropdown peran dengan bawaan "Manajer Operasional"; form ubah hanya menampilkan peran sebagai lencana (ubah lewat dialog terpisah); data diri tidak bisa diisi di form ubah maupun `/accounts`; tabel tanpa aksi Detail; arsip tidak bisa dilihat/dipulihkan; ekspor galat 500; dialog rekening sempit.
+- **Penyebab galat ekspor (D6):** DTO karyawan bertipe teks tetapi membawa `Date` dari Drizzle sampai diserialisasi JSON; `dayOf` di `shared/export/list-export.ts` memanggil `.slice()` pada `Date`. Diperbaiki: `dayOf` menerima `Date` atau teks dan membaca tanggal Jakarta.
+- **Temuan tambahan:** profil `GET /users/me` di-cache 5 menit dan adapter data diri menulis langsung ke tabel tanpa membuang cache, sehingga perubahan data diri (dari SDM maupun sendiri) baru terlihat setelah cache habis. Diperbaiki: penulisan lewat `UserRepository.update` (membuang cache).
+- **File yang diubah:**
+
+| Lapisan | Path | Perubahan |
+|---|---|---|
+| backend | `apps/backend/src/shared/export/list-export.ts` | `dayOf` menerima `Date`/teks, tanggal Jakarta (galat 500 ekspor) |
+| backend | `app/human-resource/contracts/hr.contract.ts` | query daftar `archived=yes|no` (bawaan `no`) |
+| backend | `app/human-resource/repositories/employee.repository.ts` + interface | filter arsip di `paginate`; `findArchivedById`, `restore` |
+| backend | `app/human-resource/services/employee.service.ts` | `restore` (aturan cakupan sama dengan arsip; 409 bila kode/login sudah dipakai karyawan aktif) |
+| backend | `app/human-resource/errors/hr.errors.ts` | `EmployeeRestoreConflictError` (`hr.employeeRestoreConflict`) |
+| backend | `app/human-resource/controllers/employee.controller.ts` | `POST /human-resources/employees/:id/restore` (`employee:archive`) |
+| backend | `app/user/contracts/user-personal-fields.contract.ts` | `updateSelfPersonalSchema`, `selfPersonalPatch`, `birthDateOf` |
+| backend | `app/user/services/user.service.ts`, `controllers/user.controller.ts` | `PATCH /users/me/personal` (sesi, data diri sendiri) |
+| backend | `app/user/adapters/user-personal-fields.ts` | tulis lewat `UserRepository.update` (cache profil dibuang) |
+| web-admin | `components/admin/role-checkboxes.tsx` (baru) | `RoleCheckboxes` + `toggleRole`, dipakai dialog Ubah peran, form tambah, form ubah |
+| web-admin | `components/hr/employee-create-dialog.tsx` | kotak centang peran tanpa bawaan (wajib ≥1), `*`, pesan di bawah isian + ringkasan, tombol "Undang & buat" tidak dinonaktifkan |
+| web-admin | `components/hr/employee-edit-form.tsx` | tata letak 2×2 + kartu Peran; data diri (bila punya login); peran kotak centang disimpan bersama Simpan; tombol kanan bawah |
+| web-admin | `components/account/personal-data-fields.tsx`, `personal-data-card.tsx` (baru), `routes/_authed.accounts.tsx`, `lib/user-api.ts`, `lib/account-search.ts` | kartu "Data diri" di `/accounts` (`?section=personal`) |
+| web-admin | `components/hr/employee-list.tsx`, `routes/_authed/hr/employees/index.tsx`, `lib/hr-api.ts` | aksi Detail (ikon mata), nama bisa diklik, filter Arsip + Pulihkan, kolom Tingkat/Dibuat dibuang (S4) |
+| web-admin | `components/hr/employee-salary-cards.tsx` | dialog rekening `sm:max-w-xl` |
+| locale | `packages/locales/src/{en,id}/{hr,account,api}.ts` | kunci baru; `form.role`, `form.roleHint`, `form.editRoles`, `form.rolesSaved`, `list.created` dihapus; "Invitasi & buat" → "Undang & buat" |
+| test | `apps/backend/test/unit/u14-employee-page.test.ts`, `list-export.test.ts`, `openapi-modules/hr-personnel.ts`; `apps/web-admin/test/unit/u14-employee-page.test.ts` | pulihkan, data diri sendiri, cache, `dayOf` |
+
+- **Keputusan tambahan Dafrin 06/12:** tipe kepegawaian **Alih daya disembunyikan** dari form tambah, form ubah, dan filter (`SELECTABLE_EMPLOYMENT_TYPES` di `lib/hr-api.ts`); API dan skema tetap menerima `outsourced`, karyawan lama bertipe itu tetap tampil dan pilihannya tetap ada di form ubahnya. Alasan: tidak dipakai, dan bila dipakai akan ikut penggajian padahal digaji vendor.
+- **Skema/migrasi:** tidak (`docs/database/` ditinjau, tidak berubah).
+- **Di luar U-14:** breadcrumb dengan kode karyawan ikut U-1 (menunggu stash gudang); format tanggal U-10; istilah U-9.
+- **UAT:** [`uat/U-14.md`](uat/U-14.md).
+
+**Progres:** 🔄 Kode selesai 06/12 (ERP-0278, branch `feat/erp-0278-u14-halaman-karyawan`): tsc backend dan web-admin bersih; test backend 2320, web-admin 332, locale 114 lulus; lint 0 galat. UAT browser menunggu uji manual Dafrin.
 
 ## Tindak lanjut dari penulisan panduan (2026-12-02)
 

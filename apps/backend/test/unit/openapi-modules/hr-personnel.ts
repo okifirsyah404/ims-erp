@@ -26,6 +26,7 @@ export const hrPersonnel: TOpenApiModule = {
 	},
 	/** `<method> <path>` of POST/PUT/PATCH routes that take no body. */
 	noBody: [
+		'post /human-resources/employees/{id}/restore',
 		'post /human-resources/employees/{id}/documents/{documentId}/void',
 		'post /human-resources/employees/{id}/documents/{documentId}/regenerate-pdf',
 		'post /human-resources/me/attendance/check-in',

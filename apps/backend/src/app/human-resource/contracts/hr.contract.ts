@@ -119,6 +119,8 @@ export const employeeListQuerySchema = z.object({
 	maritalStatus: z.enum(['single', 'married', 'divorced', 'widowed']).optional().describe('Only this marital status (kept on the login)'),
 	/** `yes`: has a login; `no`: no login (`user_id IS NULL`). */
 	login: z.enum(['yes', 'no']).optional().describe('`yes`: has a login; `no`: no login yet (imported, not invited)'),
+	/** U-14 (RU-7): `yes` lists the archived (soft-deleted) employees instead of the live ones. */
+	archived: z.enum(['yes', 'no']).default('no').describe('`yes`: only archived employees (to restore them); `no`: live employees'),
 	sortBy: z.enum(EMPLOYEE_SORT_FIELDS).default('fullName').describe('Sort field'),
 	sortDir: z.enum(['asc', 'desc']).default('asc').describe('Sort direction'),
 });

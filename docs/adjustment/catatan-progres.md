@@ -4558,3 +4558,21 @@ Branch `chore/erp-0263-remove-user-guide` dari `main`.
   dan filter Kunjungan lokasi (sebelumnya maks. 100 karyawan). Cek otomatis
   lulus; UAT browser menunggu database dev menyala.
 - UAT U-18 diuji manual Dafrin: Valid semua (5/5), tanpa temuan.
+
+## 2026-12-06 - U-14 halaman Karyawan (ERP-0278)
+
+- U-18 di-merge (#291). U-14 dikerjakan di
+  `feat/erp-0278-u14-halaman-karyawan`: peran organisasi jadi kotak centang
+  tanpa peran bawaan (form tambah dan form ubah), data diri bisa diisi di form
+  ubah (bila sudah punya login) dan di kartu "Data diri" pada `/accounts`, aksi
+  Detail di tabel, filter Arsip dengan tombol Pulihkan, form ubah disusun ulang,
+  dialog rekening dilebarkan, kolom Tingkat dan Dibuat dibuang.
+- Galat 500 ekspor karyawan ternyata dari kolom Tanggal masuk (objek tanggal
+  diperlakukan sebagai teks); sudah diperbaiki. Ditemukan juga cache profil 5
+  menit yang membuat perubahan data diri tidak langsung terlihat; diperbaiki.
+- Cek otomatis lulus (tsc, lint, test backend 2320, web-admin 331, locale
+  114). UAT browser [`uat/U-14.md`](5-pengerjaan/uat/U-14.md) menunggu uji
+  manual Dafrin.
+- Dafrin 06/12: tipe kepegawaian **Alih daya disembunyikan** dari form dan
+  filter karyawan (tidak dipakai; bila dipakai akan ikut penggajian padahal
+  digaji vendor). Data dan API tetap menerima nilai itu. UAT U-14 langkah 9.

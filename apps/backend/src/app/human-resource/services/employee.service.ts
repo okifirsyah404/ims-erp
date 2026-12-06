@@ -29,6 +29,7 @@ import {
 	EmployeeEmailTakenError,
 	EmployeeInviteError,
 	EmployeeNotFoundError,
+	EmployeeRestoreConflictError,
 } from '../errors/hr.errors';
 
 /** Audit/actor context carried from the controller's `erp` guard. */
@@ -424,6 +425,37 @@ export class EmployeeService {
 			throw new EmployeeNotFoundError();
 		}
 		await this.repository.softDelete(id);
+	}
+
+	/**
+	 * Brings an archived employee back to the lists (U-14, decision RU-7).
+	 *
+	 * @remarks
+	 * The same scope rule as {@link archive}: company-level rows are
+	 * admin-only, another organization's row is "not found". The live unique
+	 * indexes (code per organization, one employee per login) skip archived
+	 * rows, so a newer employee may hold the code or login meanwhile: that is
+	 * refused instead of failing on the index.
+	 *
+	 * @throws EmployeeNotFoundError When no archived employee is visible under the id
+	 * @throws CompanyEmployeeForbiddenError When a non-admin restores a company-level row
+	 * @throws EmployeeRestoreConflictError When a live employee holds its code or login
+	 */
+	async restore(ctx: TEmployeeContext, id: string): Promise<TEmployeeDto> {
+		const row = await this.repository.findArchivedById(id);
+		if (!row) throw new EmployeeNotFoundError();
+		if (row.organizationId === null && !ctx.isPlatformAdmin) {
+			throw new CompanyEmployeeForbiddenError();
+		}
+		if (row.organizationId !== null && ctx.organizationId !== null && row.organizationId !== ctx.organizationId) {
+			throw new EmployeeNotFoundError();
+		}
+		const codeTaken = row.employeeCode ? await this.repository.codeTaken(row.organizationId, row.employeeCode, row.id) : false;
+		const loginTaken = row.userId ? (await this.repository.findByUserId(row.userId)) !== null : false;
+		if (codeTaken || loginTaken) throw new EmployeeRestoreConflictError();
+		const restored = await this.repository.restore(id);
+		if (!restored) throw new EmployeeNotFoundError();
+		return masked(ctx, await this.withPersonal(restored));
 	}
 
 	/**

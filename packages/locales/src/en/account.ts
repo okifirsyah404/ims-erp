@@ -12,6 +12,10 @@ const account = {
 	'username.taken': 'Already taken',
 	'username.submit': 'Save username',
 	'username.saved': 'Username updated',
+	'personal.title': 'Personal data',
+	'personal.description': 'Gender, place and date of birth, marital status. HR sees the same data on your employee page.',
+	'personal.submit': 'Save personal data',
+	'personal.saved': 'Personal data updated',
 
 	'password.title': 'Password',
 	'password.description': 'Choose a new password for your account',

@@ -421,7 +421,8 @@ function BankAccountDialog({
 
 	return (
 		<Dialog open onOpenChange={(next) => !next && onClose()}>
-			<DialogContent>
+			{/* U-14 (D7): two columns of fields need more than the default width. */}
+			<DialogContent className='sm:max-w-xl'>
 				<form
 					onSubmit={async (event) => {
 						event.preventDefault();

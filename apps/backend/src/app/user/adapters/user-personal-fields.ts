@@ -3,6 +3,8 @@ import { users } from '@drizzle/schemas/auth.schema';
 import { eq, isNull, and } from 'drizzle-orm';
 import type { BunSQLDatabase } from 'drizzle-orm/bun-sql/postgres';
 import { inject, injectable } from 'tsyringe';
+import { USER_REPOSITORY_TOKEN } from '../constants/di';
+import type { IUserRepository } from '../contracts/user.repository.interface';
 import type { IUserPersonalFieldsPort } from '../contracts/user-personal-fields.port';
 import type {
 	TUserPersonalFields,
@@ -14,11 +16,16 @@ import type {
  *
  * @remarks
  * Writes only the four personal columns (ERP-0034). Better Auth never sees
- * these fields, so this is a direct Drizzle write, not an admin-API call.
+ * these fields, so this is a direct write, not an admin-API call. The write
+ * goes through the user repository so the cached profile (`GET /users/me`,
+ * 5 minutes) is dropped with it (U-14: an HR edit was invisible until then).
  */
 @injectable()
 export class UserPersonalFieldsAdapter implements IUserPersonalFieldsPort {
-	constructor(@inject(DRIZZLE_TOKEN) private readonly database: BunSQLDatabase) {}
+	constructor(
+		@inject(DRIZZLE_TOKEN) private readonly database: BunSQLDatabase,
+		@inject(USER_REPOSITORY_TOKEN) private readonly users: IUserRepository,
+	) {}
 
 	async get(userId: string): Promise<TUserPersonalFields | null> {
 		const [row] = await this.database
@@ -52,9 +59,6 @@ export class UserPersonalFieldsAdapter implements IUserPersonalFieldsPort {
 
 	async update(userId: string, patch: TUserPersonalFieldsPatch): Promise<void> {
 		if (Object.keys(patch).length === 0) return;
-		await this.database
-			.update(users)
-			.set(patch as Partial<typeof users.$inferInsert>)
-			.where(eq(users.id, userId));
+		await this.users.update(userId, patch as Partial<typeof users.$inferInsert>);
 	}
 }

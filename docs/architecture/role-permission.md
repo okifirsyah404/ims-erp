@@ -524,7 +524,7 @@ App roles live on `user.role` and grant **no** organization permission; they onl
 
 ## Endpoints
 
-947 routes across 23 modules, read from `apps/backend/src/app/*/controllers` and the shared code-numbering controller. 0 route(s) could not be resolved statically.
+949 routes across 23 modules, read from `apps/backend/src/app/*/controllers` and the shared code-numbering controller. 0 route(s) could not be resolved statically.
 
 Columns: **Guard** is the check the route opts into; **Requirement** is every `resource:action` it needs (ALL must pass);
 **Who** lists the organization roles whose grants satisfy it (`owner` holds every ERP statement except `warehouse:*`, which is app-admin-only).
@@ -887,6 +887,7 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | POST | `/human-resources/employees/:id/documents/:documentId/regenerate-pdf` | org member + permission | `employee:update` | `owner`, `hr` |
 | POST | `/human-resources/employees/:id/documents/:documentId/void` | org member + permission | `employee:update` | `owner`, `hr` |
 | POST | `/human-resources/employees/:id/invite` | org member + permission | `employee:create` | `owner`, `hr` |
+| POST | `/human-resources/employees/:id/restore` | org member + permission | `employee:archive` | `owner`, `hr` |
 | GET | `/human-resources/employees/:id/salaries` | org member + permission | `payroll:read` | `owner`, `finance`, `hr` |
 | POST | `/human-resources/employees/:id/salaries` | org member + permission | `payroll:create` | `owner`, `finance`, `hr` |
 | GET | `/human-resources/employees/export` | org member + permission | `employee:export` | `owner`, `hr` |
@@ -1548,6 +1549,7 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | GET | `/users/me` | session | - | any signed-in user |
 | PATCH | `/users/me` | session | - | any signed-in user |
 | POST | `/users/me/avatar` | session | - | any signed-in user |
+| PATCH | `/users/me/personal` | session | - | any signed-in user |
 
 ### warehouse
 
