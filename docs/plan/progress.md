@@ -12,6 +12,44 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-06 - U-15 HR tasks page (ERP-0279)
+
+Branch `feat/erp-0279-u15-tugas-sdm` from `main` (`7e2bd4ef`, PR #292 merged).
+Decisions RU-3, RU-8, RU-9; findings UIUX-3 D8-D13, S15. ERP-0279 checked free
+on main, every branch, open PRs and `stash@{0}`. Oki's task module move
+(ADR-0035, BE-7-1 / WA-6-1, API `/tasks`) is "not started" in
+`docs/adjustment/spec/` and has no branch, so U-15 keeps
+`/human-resources/employee-tasks` and every call stays in
+`lib/hr-records-api.ts` (the move only swaps those helpers).
+
+- `components/hr/task-form-dialog.tsx` (new): `TaskFormDialog`, `sm:max-w-3xl`,
+  two columns (large title + 8-row details with a character count | employee
+  picker + app date picker), P7-6 pattern (`*`, Save never disabled, worded
+  errors and summary, server error kept on the form), "Simpan" button, optional
+  preset employee. `/hr/tasks` drops its inline dialog and uses it.
+- `components/hr/employee-tasks-card.tsx` (new), mounted by
+  `employee-records.tsx` with `task.read`: open / overdue / done counts, open
+  tasks by due date (overdue red), latest done, "Tambah tugas untuk karyawan
+  ini" (`task.create`) with the employee preset. `tasksQueryOptions` takes
+  `limit`.
+- `database/seeders/seed/hr-tasks.seeder.ts` (new, registered after the
+  schedules): 8 fixed demo tasks over the first active office employees by
+  code, idempotent per (employee, title), dates relative to the run day.
+  Only this seeder was run against the dev DB (the full seeder flushes the
+  shared Redis): first run created 8, second run skipped (0).
+- Locales en + id: `hr:tasks.title` "Tasks"/"Tugas" (S15) and the dialog/card
+  keys.
+- Checks: `cd apps/web-admin && bunx tsc -p tsconfig.app.json --noEmit` exit 0; `cd apps/backend && bunx tsc --noEmit -p .` exit 0; `bun run lint` 7/7 tasks, 0 errors; `bun run test` exit 0 (backend 2322, web-admin 334, locales 114, other workspaces pass); `bun docs/database/validate-dbml.ts` OK.
+- Tests: `apps/web-admin/test/unit/u15-hr-tasks.test.ts` (2),
+  `apps/backend/test/unit/u15-hr-tasks-seed.test.ts` (2).
+- No backend route, schema or migration change; `docs/database/` reviewed and
+  unchanged; `role-permission.md` not regenerated (no route change).
+
+- Browser UAT `docs/adjustment/5-pengerjaan/uat/U-15.md`: run manually by Dafrin, 6/6 Valid, no findings (2026-12-06).
+
+**Next task:** merge the U-15 PR. Next UI/UX
+task per the plan: U-16 (work schedule).
+
 ## 2026-12-06 - U-14 employee page (ERP-0278)
 
 Branch `feat/erp-0278-u14-halaman-karyawan` from `main` (`6738f561`, PR #291

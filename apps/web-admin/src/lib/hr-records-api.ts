@@ -273,6 +273,8 @@ export const decideOvertime = (id: string, action: 'approve' | 'reject' | 'cance
 // Tasks
 export const tasksQueryOptions = (params: {
 	page?: number;
+	/** Rows per page, at most 200 (the employee detail section, U-15). */
+	limit?: number;
 	status?: TTaskStatus;
 	employeeId?: string;
 	sort?: 'title' | 'status' | 'dueDate' | 'createdAt';
