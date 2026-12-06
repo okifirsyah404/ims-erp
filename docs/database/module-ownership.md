@@ -59,13 +59,13 @@ printed `parsed: 227 tables, 187 refs`.
 | 17 | Document | `document` | 12 | 10 |
 | 18 | Notification | `notification` | 2 | 1 |
 | 19 | Audit | `audit` | 1 | 0 |
-| 20 | Automation | `automation` | 4 | 2 |
+| 20 | Automation | `automation` | 1 | 0 |
 | 21 | Investor | `investor` | 11 | 12 |
-| | **Total** | **21 schemas** | **228** | **188** |
+| | **Total** | **21 schemas** | **227** | **188** |
 
 The `webhook` module (ADR-0024 Q38) has **no schema and no tables**: it owns
-the inbound provider HTTP edge and hands every call to `payment` or
-`automation` through their exported webhook services.
+the inbound provider HTTP edge and hands every call to `payment` through its
+exported webhook service (the WhatsApp provider was removed by ADR-0034).
 
 Table and `Ref:` counts are re-derived from `docs.dbml` on every validation run
 (`validate-dbml.ts`), and the cross-module references are in
@@ -414,9 +414,9 @@ no central code-number module.
 
 ### 20. Automation - `automation`
 
-- **Owns** the n8n outbox (`outbox_messages`), `faq_entries`,
-  `whatsapp_conversations`, `whatsapp_messages`. Company-wide (ADR-0012).
-- **Contract**: `ExportedWhatsappWebhookService` for the `webhook` module.
+- **Owns** the business event log (`outbox_messages`). Company-wide
+  (ADR-0012). The WhatsApp assistant tables and its webhook contract were
+  removed by ADR-0034 (DB-5-1, BE-5-1).
 
 ### 21. Investor - `investor` (new, ADR-0033, M11-4)
 

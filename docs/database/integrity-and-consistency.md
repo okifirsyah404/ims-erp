@@ -263,7 +263,6 @@ Several tables have a natural key that is not a code:
 | `project.kpi_evaluations` | `(kpi_definition_id, project_id, period_year, period_month)` |
 | `document.templates` | `(organization_id, code, version)` |
 | `document.tag_links` | `(document_id, document_tag_id)` |
-| `automation.whatsapp_messages` | `(direction, external_id)` |
 | `<schema>.code_numberings` | `(code_type)` among live rows |
 
 ## 6. Separation of duties
@@ -393,7 +392,6 @@ anchor:
 | Payment allocation | `(payment_id, payable_type, payable_id)` |
 | Gateway payment webhook | `(provider, provider_reference)` and `receipt_id` on `payment.payments`; a replayed webhook finds `receipt_id` and does nothing |
 | Outbox message | `dedupe_key` on `automation.outbox_messages` |
-| WhatsApp message | `(direction, external_id)` on `automation.whatsapp_messages` |
 | Lead intake | `idempotency_key` on `project.leads` |
 | Stock adjustment posting | idempotent `posted` transition (only `posted` writes movements) |
 

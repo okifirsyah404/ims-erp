@@ -270,9 +270,6 @@ TableGroup "Audit" {
 
 TableGroup "Automation" {
   automation.outbox_messages
-  automation.faq_entries
-  automation.whatsapp_conversations
-  automation.whatsapp_messages
 }
 
 // ---------------------------------------------------------------------------
@@ -6740,7 +6737,7 @@ Table notification.push_notification_templates {
     channel [name: 'push_notification_templates_channel_idx']
   }
   Checks {
-    `channel IN ('email', 'whatsapp', 'in_app', 'webhook')`
+    `channel IN ('email', 'in_app', 'webhook')`
   }
 }
 
@@ -6772,7 +6769,7 @@ Table notification.push_notifications {
     notification_template_id [name: 'push_notifications_template_id_idx']
   }
   Checks {
-    `channel IN ('email', 'whatsapp', 'in_app', 'webhook')`
+    `channel IN ('email', 'in_app', 'webhook')`
     `status IN ('queued', 'sending', 'sent', 'delivered', 'read', 'failed', 'cancelled')`
   }
 }
@@ -6809,9 +6806,11 @@ Table audit.audit_logs {
 }
 
 // ---------------------------------------------------------------------------
-// MODULE: Automation  (schema: automation). The transactional outbox delivered
-// to n8n and the WhatsApp assistant. Company-wide (ADR-0012). The target-only
-// integration/workflow/scheduled-job tables are removed (ADR-0024 Q22).
+// MODULE: Automation  (schema: automation). The log of business events.
+// Company-wide (ADR-0012). The WhatsApp assistant tables (faq_entries,
+// whatsapp_conversations, whatsapp_messages) were dropped by ADR-0034
+// (DB-5-1). The target-only integration/workflow/scheduled-job tables are
+// removed (ADR-0024 Q22).
 // ---------------------------------------------------------------------------
 
 Table automation.outbox_messages {
@@ -6844,78 +6843,3 @@ Table automation.outbox_messages {
   }
 }
 
-Table automation.faq_entries {
-  id uuid [pk, default: `uuidv7()`]
-  question varchar(300) [not null]
-  answer text [not null]
-  keywords varchar(500) [note: "Comma-separated words that also match this entry."]
-  is_active boolean [not null, default: true]
-  sort_order integer [not null, default: 0]
-  created_by text [note: "Logical reference to auth.users.id."]
-  updated_by text [note: "Logical reference to auth.users.id."]
-  created_at bigint [not null]
-  updated_at bigint [not null]
-  deleted_at bigint
-  Note: "Approved answers the WhatsApp assistant may use. Company-wide."
-  Indexes {
-    is_active [name: 'faq_entries_is_active_idx']
-  }
-}
-
-Table automation.whatsapp_conversations {
-  id uuid [pk, default: `uuidv7()`]
-  chat_id varchar(128) [not null, note: "WAHA chat id, e.g. 628123456789@c.us; replies go here. Unique among live rows."]
-  phone varchar(32) [not null]
-  contact_name varchar(200)
-  status text [not null, default: 'assistant']
-  handoff_reason text [note: "no_provider, not_found, human_requested, restricted, error."]
-  handoff_at bigint
-  assigned_user_id text [note: "Logical reference to auth.users.id."]
-  lead_id uuid [note: "Logical reference to project.leads.id. Cross-module FK intentionally omitted. Set when an admin turns the chat into a lead."]
-  last_message_at bigint [not null]
-  last_inbound_at bigint
-  created_at bigint [not null]
-  updated_at bigint [not null]
-  deleted_at bigint
-  Note: "One WhatsApp chat with the company number. Company-wide."
-  Indexes {
-    chat_id [unique, name: 'whatsapp_conversations_chat_id_key']
-    (status, last_message_at) [name: 'whatsapp_conversations_status_idx']
-  }
-  Checks {
-    `status IN ('assistant', 'handoff', 'closed')`
-    `handoff_reason IS NULL OR handoff_reason IN ('no_provider', 'not_found', 'human_requested', 'restricted', 'error')`
-  }
-}
-
-Table automation.whatsapp_messages {
-  id uuid [pk, default: `uuidv7()`]
-  conversation_id uuid [not null]
-  direction text [not null]
-  author text [not null]
-  external_id varchar(128) [note: "WhatsApp message id; inbound webhooks are deduped on (direction, external_id)."]
-  body text [not null]
-  status text [not null]
-  faq_entry_id uuid [note: "Answer used by the assistant, when the reply came from the FAQ."]
-  sent_by text [note: "Logical reference to auth.users.id."]
-  error_message varchar(500)
-  attempts smallint [not null, default: 0]
-  created_at bigint [not null]
-  updated_at bigint [not null]
-  deleted_at bigint
-  Note: "Every WhatsApp message of a conversation (log). Company-wide."
-  Indexes {
-    (conversation_id, created_at) [name: 'whatsapp_messages_conversation_idx']
-    (direction, external_id) [unique, name: 'whatsapp_messages_direction_external_id_key']
-    status [name: 'whatsapp_messages_status_idx']
-  }
-  Checks {
-    `direction IN ('inbound', 'outbound')`
-    `author IN ('customer', 'assistant', 'admin', 'system')`
-    `status IN ('received', 'processed', 'pending', 'sent', 'failed')`
-    `attempts >= 0`
-  }
-}
-
-Ref: automation.whatsapp_messages.conversation_id > automation.whatsapp_conversations.id [delete: restrict]
-Ref: automation.whatsapp_messages.faq_entry_id > automation.faq_entries.id [delete: set null]

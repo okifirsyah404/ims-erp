@@ -64,10 +64,10 @@ Table customer.customers {
 
 | Metric | Value |
 |---|---|
-| Logical reference columns | 247 |
+| Logical reference columns | 246 |
 | Distinct targets | 32 |
 | Cross-module `Ref:` declarations | 0 |
-| Intra-module `Ref:` declarations | 190 |
+| Intra-module `Ref:` declarations | 188 |
 
 Counts are re-derived on every run of `validate-dbml.ts`, which parses
 `docs.dbml` with `@dbml/core` and fails the run if a `Ref:` crosses a module
@@ -96,7 +96,6 @@ boundary. This document is regenerated with `gen-logical-references.ts`.
 | `inventory.items.id` | Inventory | 2 |
 | `inventory.movements.id` | Inventory | 2 |
 | `procurement.purchase_orders.id` | Procurement | 2 |
-| `project.leads.id` | Project | 2 |
 | `sale.orders.id` | Sale | 2 |
 | `tax.taxes.id` | Tax | 2 |
 | `ticket.tickets.id` | Ticket | 2 |
@@ -105,6 +104,7 @@ boundary. This document is regenerated with `gen-logical-references.ts`.
 | `finance.payment_terms.id` | Finance | 1 |
 | `inventory.item_serials.id` | Inventory | 1 |
 | `procurement.purchase_order_items.id` | Procurement | 1 |
+| `project.leads.id` | Project | 1 |
 | `project.tasks.id` | Project | 1 |
 | `project.warranties.id` | Project | 1 |
 | `sale.invoice_items.id` | Sale | 1 |
@@ -399,11 +399,6 @@ boundary. This document is regenerated with `gen-logical-references.ts`.
 - `finance.supplier_bills`  ->  `purchase_order_id`
 - `inventory.items`  ->  `purchase_order_id`
 
-### `project.leads.id` - owner Project, 2 referring columns
-
-- `automation.whatsapp_conversations`  ->  `lead_id`
-- `sale.quotations`  ->  `lead_id`
-
 ### `sale.orders.id` - owner Sale, 2 referring columns
 
 - `project.license_contracts`  ->  `order_id`
@@ -438,6 +433,10 @@ boundary. This document is regenerated with `gen-logical-references.ts`.
 ### `procurement.purchase_order_items.id` - owner Procurement, 1 referring column
 
 - `finance.supplier_bill_items`  ->  `purchase_order_item_id`
+
+### `project.leads.id` - owner Project, 1 referring column
+
+- `sale.quotations`  ->  `lead_id`
 
 ### `project.tasks.id` - owner Project, 1 referring column
 

@@ -684,9 +684,7 @@ separation records no longer exist as tables.
 
 | Term | Meaning |
 |---|---|
-| outbox message | a transactional outbox event delivered to n8n after the commit; `pending → published | failed`, de-duplicated by `dedupe_key`. |
-| FAQ entry | a curated answer for the WhatsApp assistant. |
-| WhatsApp conversation / message | the conversation (`assistant → handoff → closed`) and its inbound/outbound messages. |
+| outbox message | a business event recorded with the business change, de-duplicated by `dedupe_key`. Delivery to n8n was removed by ADR-0034; DB-5-2 turns the table into `automation.events`. |
 
 ### Investor (`investor`, ADR-0033)
 
