@@ -359,34 +359,6 @@ export class LeadService {
 		return lead;
 	}
 
-	/**
-	 * A lead from a WhatsApp chat (M04, ERP-0021) — the contract the
-	 * WhatsApp inbox calls when an admin turns a chat into a lead.
-	 *
-	 * @remarks
-	 * Customer-first (DB-4): the chat must carry an email so a customer can be
-	 * found or created; without one the capture is refused.
-	 */
-	async captureFromChat(
-		actorUserId: string,
-		input: { name: string; whatsapp: string; needs: string | null; email?: string | null },
-	): Promise<TLeadSelect> {
-		if (!input.email) throw new LeadCustomerUnavailableError();
-		const customer = await this.customers.findOrCreateProspect(
-			{ name: input.name, email: input.email, phone: input.whatsapp, companyName: null },
-			actorUserId,
-		);
-		const lead = await this.leads.create({
-			customerId: customer.id,
-			source: 'whatsapp',
-			needs: input.needs ? input.needs.slice(0, 2000) : null,
-			ownerUserId: null,
-			createdBy: actorUserId,
-		});
-		await this.outbox.publish('lead.created', { type: 'lead', id: lead.id }, leadCreatedEvent(lead));
-		return lead;
-	}
-
 	async update(ctx: TLeadContext, id: string, patch: TUpdateLeadInput): Promise<TLeadSelect> {
 		const lead = await this.requireVisible(ctx, id);
 		if (lead.status === 'won') throw new LeadClosedError();

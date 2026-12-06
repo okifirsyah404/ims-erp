@@ -33,7 +33,7 @@ export const API_TAGS: readonly TApiTag[] = [
 	{ name: 'Document', description: 'The document registry, templates, files, public share links, signature requests and employee documents.' },
 	{ name: 'Notification', description: 'The signed-in user’s own notification inbox.' },
 	{ name: 'Audit', description: 'The audit trail: who did what and when, with the actor, IP address and user agent. Owner only (`audit_log:read`).' },
-	{ name: 'Automation', description: 'The WhatsApp assistant inbox, its FAQ and the outbox of events sent to automation workflows.' },
+	{ name: 'Automation', description: 'The outbox of business events.' },
 	{ name: 'Location', description: 'The Indonesian administrative tree (province, regency, district, village). Public reference data.' },
 	{ name: 'Code Numbering', description: 'Document number patterns and reset policies of each module. Every module mounts the same three routes under its own prefix.' },
 	{ name: 'Investor', description: 'Investors, agreements, funds, installments, profit sharing, project-fund settlements and yearly reports (staff side).' },
@@ -45,7 +45,7 @@ export const API_TAGS: readonly TApiTag[] = [
 			'For the company’s own applications (M03). Server to server or an app backend only: the API key (`elk_…`) must never ship in a browser bundle or a mobile app. A key belongs to one application and sees only its license keys (another application’s key answers like an unknown one). 120 calls per minute per API key (429 above). Every call is written to the license log. Dates are `YYYY-MM-DD` on the Asia/Jakarta clock; timestamps are ISO 8601.',
 	},
 	{ name: 'Public Website', description: 'The company website’s server: form submissions become leads, and the catalog it shows. Money is whole rupiah.' },
-	{ name: 'Webhook', description: 'Payment and WhatsApp providers. Each call is verified with the provider’s signature or token; a replay has no second effect.' },
+	{ name: 'Webhook', description: 'Payment providers. Each call is verified with the provider’s signature or token; a replay has no second effect.' },
 	{ name: 'Customer portal', description: 'The customer portal’s server, on behalf of a signed-in customer (session cookie from the portal sign-in, ADR-0027).' },
 	{ name: 'Better Auth', description: 'Sign-in, sessions, passkeys and API keys, served by Better Auth under `/auth/api`. Its own request and response shapes, not the envelope.' },
 ];

@@ -21,7 +21,7 @@ import {
 	startPayslipPdfWorker,
 	startWorkReportReminderWorker,
 } from '@app/human-resource';
-import { registerAutomation, startOutboxWorker, startWhatsappWorker } from '@app/automation';
+import { registerAutomation, startOutboxWorker } from '@app/automation';
 import { registerFinance } from '@app/finance';
 import { registerTax } from '@app/tax';
 import { registerInstallmentDueSchedule, registerInvestor, startInstallmentDueWorker } from '@app/investor';
@@ -221,7 +221,6 @@ startWorkers(
 		startOrgLogoWorker(),
 		startNotificationWorker(),
 		startOutboxWorker(),
-		startWhatsappWorker(),
 		// ERP-0067: SPH PDF + `quotation.sent` after a quotation is sent.
 		startQuotationSentWorker(),
 		// ERP-0121: the employment agreement PDF after an invite is claimed.
