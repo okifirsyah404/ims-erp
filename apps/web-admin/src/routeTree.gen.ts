@@ -149,6 +149,7 @@ import { Route as AuthedFinanceTaxRecordsIndexRouteImport } from './routes/_auth
 import { Route as AuthedFinanceTaxTypesIndexRouteImport } from './routes/_authed/finance/tax/types/index'
 import { Route as AuthedFinanceTaxWithholdingIndexRouteImport } from './routes/_authed/finance/tax/withholding/index'
 import { Route as AuthedHrEmployeesEmployeeIdEditRouteImport } from './routes/_authed/hr/employees/$employeeId_.edit'
+import { Route as AuthedHrWorkReportsEmployeeIdIndexRouteImport } from './routes/_authed/hr/work-reports/$employeeId.index'
 import { Route as AuthedHrWorkReportsEmployeeIdPrintRouteImport } from './routes/_authed/hr/work-reports/$employeeId.print'
 import { Route as AuthedInventoryComponentsProductIdIndexRouteImport } from './routes/_authed/inventory/components/$productId/index'
 import { Route as AuthedInventoryComponentsProductIdEditRouteImport } from './routes/_authed/inventory/components/$productId/edit'
@@ -980,6 +981,12 @@ const AuthedHrEmployeesEmployeeIdEditRoute =
     path: '/hr/employees/$employeeId/edit',
     getParentRoute: () => AuthedRoute,
   } as any)
+const AuthedHrWorkReportsEmployeeIdIndexRoute =
+  AuthedHrWorkReportsEmployeeIdIndexRouteImport.update({
+    id: '/hr/work-reports/$employeeId/',
+    path: '/hr/work-reports/$employeeId/',
+    getParentRoute: () => AuthedRoute,
+  } as any)
 const AuthedHrWorkReportsEmployeeIdPrintRoute =
   AuthedHrWorkReportsEmployeeIdPrintRouteImport.update({
     id: '/hr/work-reports/$employeeId/print',
@@ -1355,6 +1362,7 @@ export interface FileRoutesByFullPath {
   '/finance/tax/records/': typeof AuthedFinanceTaxRecordsIndexRoute
   '/finance/tax/types/': typeof AuthedFinanceTaxTypesIndexRoute
   '/finance/tax/withholding/': typeof AuthedFinanceTaxWithholdingIndexRoute
+  '/hr/work-reports/$employeeId/': typeof AuthedHrWorkReportsEmployeeIdIndexRoute
   '/inventory/components/$productId/': typeof AuthedInventoryComponentsProductIdIndexRoute
   '/inventory/materials/$productId/': typeof AuthedInventoryMaterialsProductIdIndexRoute
   '/inventory/stock/adjustments/': typeof AuthedInventoryStockAdjustmentsIndexRoute
@@ -1532,6 +1540,7 @@ export interface FileRoutesByTo {
   '/finance/tax/records': typeof AuthedFinanceTaxRecordsIndexRoute
   '/finance/tax/types': typeof AuthedFinanceTaxTypesIndexRoute
   '/finance/tax/withholding': typeof AuthedFinanceTaxWithholdingIndexRoute
+  '/hr/work-reports/$employeeId': typeof AuthedHrWorkReportsEmployeeIdIndexRoute
   '/inventory/components/$productId': typeof AuthedInventoryComponentsProductIdIndexRoute
   '/inventory/materials/$productId': typeof AuthedInventoryMaterialsProductIdIndexRoute
   '/inventory/stock/adjustments': typeof AuthedInventoryStockAdjustmentsIndexRoute
@@ -1711,6 +1720,7 @@ export interface FileRoutesById {
   '/_authed/finance/tax/records/': typeof AuthedFinanceTaxRecordsIndexRoute
   '/_authed/finance/tax/types/': typeof AuthedFinanceTaxTypesIndexRoute
   '/_authed/finance/tax/withholding/': typeof AuthedFinanceTaxWithholdingIndexRoute
+  '/_authed/hr/work-reports/$employeeId/': typeof AuthedHrWorkReportsEmployeeIdIndexRoute
   '/_authed/inventory/components/$productId/': typeof AuthedInventoryComponentsProductIdIndexRoute
   '/_authed/inventory/materials/$productId/': typeof AuthedInventoryMaterialsProductIdIndexRoute
   '/_authed/inventory/stock/adjustments/': typeof AuthedInventoryStockAdjustmentsIndexRoute
@@ -1890,6 +1900,7 @@ export interface FileRouteTypes {
     | '/finance/tax/records/'
     | '/finance/tax/types/'
     | '/finance/tax/withholding/'
+    | '/hr/work-reports/$employeeId/'
     | '/inventory/components/$productId/'
     | '/inventory/materials/$productId/'
     | '/inventory/stock/adjustments/'
@@ -2067,6 +2078,7 @@ export interface FileRouteTypes {
     | '/finance/tax/records'
     | '/finance/tax/types'
     | '/finance/tax/withholding'
+    | '/hr/work-reports/$employeeId'
     | '/inventory/components/$productId'
     | '/inventory/materials/$productId'
     | '/inventory/stock/adjustments'
@@ -2245,6 +2257,7 @@ export interface FileRouteTypes {
     | '/_authed/finance/tax/records/'
     | '/_authed/finance/tax/types/'
     | '/_authed/finance/tax/withholding/'
+    | '/_authed/hr/work-reports/$employeeId/'
     | '/_authed/inventory/components/$productId/'
     | '/_authed/inventory/materials/$productId/'
     | '/_authed/inventory/stock/adjustments/'
@@ -3261,6 +3274,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedHrEmployeesEmployeeIdEditRouteImport
       parentRoute: typeof AuthedRoute
     }
+    '/_authed/hr/work-reports/$employeeId/': {
+      id: '/_authed/hr/work-reports/$employeeId/'
+      path: '/hr/work-reports/$employeeId'
+      fullPath: '/hr/work-reports/$employeeId/'
+      preLoaderRoute: typeof AuthedHrWorkReportsEmployeeIdIndexRouteImport
+      parentRoute: typeof AuthedRoute
+    }
     '/_authed/hr/work-reports/$employeeId/print': {
       id: '/_authed/hr/work-reports/$employeeId/print'
       path: '/hr/work-reports/$employeeId/print'
@@ -3690,6 +3710,7 @@ interface AuthedRouteChildren {
   AuthedFinanceTaxRecordsIndexRoute: typeof AuthedFinanceTaxRecordsIndexRoute
   AuthedFinanceTaxTypesIndexRoute: typeof AuthedFinanceTaxTypesIndexRoute
   AuthedFinanceTaxWithholdingIndexRoute: typeof AuthedFinanceTaxWithholdingIndexRoute
+  AuthedHrWorkReportsEmployeeIdIndexRoute: typeof AuthedHrWorkReportsEmployeeIdIndexRoute
   AuthedInventoryComponentsProductIdIndexRoute: typeof AuthedInventoryComponentsProductIdIndexRoute
   AuthedInventoryMaterialsProductIdIndexRoute: typeof AuthedInventoryMaterialsProductIdIndexRoute
   AuthedInventoryStockAdjustmentsIndexRoute: typeof AuthedInventoryStockAdjustmentsIndexRoute
@@ -3896,6 +3917,8 @@ const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedFinanceTaxRecordsIndexRoute: AuthedFinanceTaxRecordsIndexRoute,
   AuthedFinanceTaxTypesIndexRoute: AuthedFinanceTaxTypesIndexRoute,
   AuthedFinanceTaxWithholdingIndexRoute: AuthedFinanceTaxWithholdingIndexRoute,
+  AuthedHrWorkReportsEmployeeIdIndexRoute:
+    AuthedHrWorkReportsEmployeeIdIndexRoute,
   AuthedInventoryComponentsProductIdIndexRoute:
     AuthedInventoryComponentsProductIdIndexRoute,
   AuthedInventoryMaterialsProductIdIndexRoute:

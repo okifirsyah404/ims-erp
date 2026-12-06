@@ -636,6 +636,10 @@ export type TWorkReportRecapRow = {
 	filed: number;
 	late: number;
 	missingDates: string[];
+	/** U-22: working days of the period so far, leave left out. */
+	workingDays: number;
+	/** U-22: average of the latest review scores; null when never scored. */
+	lastScore: number | null;
 };
 export type TWorkReportDayRow = {
 	date: string;

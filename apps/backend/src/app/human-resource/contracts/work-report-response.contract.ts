@@ -131,6 +131,8 @@ export const workReportRecapRowSchema = z
 		filed: z.number().int().describe('Daily reports filed in the period'),
 		late: z.number().int().describe('Of those, filed late'),
 		missingDates: z.array(docDate()).describe('Working days without a report and not on leave'),
+		workingDays: z.number().int().describe('U-22: working days of the period so far, leave days left out'),
+		lastScore: z.number().nullable().describe('U-22: average of the four scores of the latest review (one decimal); null when never scored'),
 	})
 	.meta({ id: 'WorkReportRecapRow' })
 	.describe('What one active employee filed and which days are missing');

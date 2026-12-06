@@ -75,6 +75,11 @@ const DYNAMIC_PREFIXES = [
 	'finance:postingRules.discriminator.',
 	'finance:adjustments.memoStatus.',
 	'projects:costs.paymentSource.',
+	// U-21/U-22: overtime pay rule, work report summary, period presets and score labels.
+	'hr:overtime.rule.',
+	'hr:workReports.summary.',
+	'hr:workReports.preset.',
+	'hr:workReports.scoreLabel.',
 	// M09-19: a project cost written by a travel settlement/claim names its source type;
 	// travel categories and limit units are server vocabularies.
 	'projects:costs.source.',
