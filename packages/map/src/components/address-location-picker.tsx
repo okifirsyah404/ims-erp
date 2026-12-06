@@ -32,13 +32,13 @@ export type TAddressLocationPickerLabels = {
   longitude: string
 }
 
-const DEFAULT_TILE_URL = "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+export const DEFAULT_TILE_URL = "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
 const INDONESIA_CENTER: [number, number] = [-2.5, 118]
-const ATTRIBUTION =
+export const ATTRIBUTION =
   '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
 
 /** Leaflet 1.x resolves its default marker against the page URL; make it explicit. */
-const markerIcon = L.icon({
+export const markerIcon = L.icon({
   iconUrl: new URL("leaflet/dist/images/marker-icon.png", import.meta.url).href,
   iconRetinaUrl: new URL(
     "leaflet/dist/images/marker-icon-2x.png",

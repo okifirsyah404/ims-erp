@@ -2,9 +2,9 @@
  * Warehouse module copy (ADR-0026).
  *
  * @remarks
- * The warehouse master, its address, storages, organization links and
- * persons in charge, split out of `inventory` when the physical estate
- * became its own module.
+ * The warehouse master, its address, storages and persons in charge,
+ * split out of `inventory` when the physical estate became its own
+ * module.
  */
 const warehouse = {
 	'warehouses.title': 'Warehouses',
@@ -22,6 +22,10 @@ const warehouse = {
 	'warehouses.inactive': 'Inactive',
 	'warehouses.notFound': 'Warehouse not found.',
 	'warehouses.noAddress': 'No address recorded.',
+	'warehouses.editAddress': 'Edit address',
+	'warehouses.addAddress': 'Add address',
+	'warehouses.noMapPointTitle': 'No map point yet',
+	'warehouses.noMapPoint': 'Set the point on the map in the edit dialog.',
 	'warehouses.storages': 'Storages',
 	'warehouses.noStorages': 'No storages recorded.',
 	'warehouses.noStoragesTitle': 'No storages yet',
@@ -69,7 +73,6 @@ const warehouse = {
 	'warehouses.storageArchived': 'Storage archived',
 	'warehouses.noAccess':
 		'Warehouses are available to application administrators and to assigned persons in charge.',
-	'warehouses.managersTab': 'Persons in charge',
 	'warehouses.managersTitle': 'Persons in charge',
 	'warehouses.managersHint':
 		'People who may read, update, archive, import and export this warehouse without an organization role.',

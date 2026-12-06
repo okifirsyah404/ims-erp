@@ -17,13 +17,14 @@ import { DataTable } from '@/components/data-table/data-table';
 import type { DataTableFeatures } from '@/components/data-table/data-table-features';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@ims-erp/ui/components/tabs';
 import { Skeleton } from '@ims-erp/ui/components/skeleton';
-import { Archive, MapPin, PackageOpen, Pencil, SearchX } from 'lucide-react';
+import { Archive, PackageOpen, Pencil, SearchX } from 'lucide-react';
 import { RowActions } from '@/components/data-table/row-actions';
 import { WarehouseAccessGate } from '@/components/inventory/warehouse-access-gate';
 import { WarehouseEditDialog } from '@/components/inventory/warehouse-edit-dialog';
 import { StorageDialog, useArchiveStorage } from '@/components/inventory/storage-dialog';
 import { WarehouseItemTable } from '@/components/inventory/warehouse-item-table';
-import { WarehouseManagersTab } from '@/components/inventory/warehouse-managers-tab';
+import { WarehouseAddressCard } from '@/components/inventory/warehouse-address-card';
+import { WarehouseManagersSection } from '@/components/inventory/warehouse-managers-section';
 import { useConfirm } from '@/components/confirm-dialog';
 import { EmptyState, ErrorState } from '@/components/empty-state';
 import { useWarehouseAccess } from '@/lib/use-warehouse-access';
@@ -49,53 +50,7 @@ function WarehouseDetail() {
 	if (isPending) {
 		return (
 			<WarehouseAccessGate>
-				<div className='flex flex-col gap-6' aria-busy='true'>
-					{/* Header */}
-					<div className='flex flex-wrap items-start justify-between gap-4'>
-						<div className='flex flex-col gap-2'>
-							<Skeleton className='h-8 w-64' />
-							<Skeleton className='h-4 w-24' />
-						</div>
-						<Skeleton className='h-9 w-20' />
-					</div>
-					{/* Stats */}
-					<div className='grid grid-cols-2 gap-4 sm:grid-cols-5'>
-						{Array.from({ length: 5 }, (_, index) => (
-							<Card key={index}>
-								<CardHeader>
-									<Skeleton className='h-3 w-16' />
-								</CardHeader>
-								<CardContent>
-									<Skeleton className='h-7 w-10' />
-								</CardContent>
-							</Card>
-						))}
-					</div>
-					{/* Address card */}
-					<Card>
-						<CardHeader>
-							<Skeleton className='h-5 w-32' />
-						</CardHeader>
-						<CardContent>
-							<Skeleton className='h-4 w-full max-w-md' />
-						</CardContent>
-					</Card>
-					{/* Tabs */}
-					<div className='flex flex-col gap-4'>
-						<div className='flex gap-2'>
-							{Array.from({ length: 5 }, (_, index) => (
-								<Skeleton key={index} className='h-8 w-24' />
-							))}
-						</div>
-						<Card>
-							<CardContent className='flex flex-col gap-3 py-6'>
-								{Array.from({ length: 4 }, (_, index) => (
-									<Skeleton key={index} className='h-4 w-full' />
-								))}
-							</CardContent>
-						</Card>
-					</div>
-				</div>
+				<WarehouseDetailSkeleton showAdminParts={isAppAdmin} />
 			</WarehouseAccessGate>
 		);
 	}
@@ -169,33 +124,11 @@ function WarehouseDetail() {
 					))}
 				</div>
 
-				{/* Meta ------------------------------------------------------- */}
-				<Card>
-					<CardHeader>
-						<CardTitle>{t('warehouse:warehouseForm.address')}</CardTitle>
-					</CardHeader>
-					<CardContent className='text-sm'>
-						{warehouse.address ? (
-							<p className='text-muted-foreground'>
-								{[
-									warehouse.address.addressLine,
-									warehouse.address.rt && `RT ${warehouse.address.rt}`,
-									warehouse.address.rw && `RW ${warehouse.address.rw}`,
-									warehouse.address.postalCode,
-								]
-									.filter(Boolean)
-									.join(' ')}
-							</p>
-						) : (
-							<EmptyState
-								icon={MapPin}
-								title={t('warehouse:warehouses.noAddressTitle')}
-								description={t('warehouse:warehouses.noAddress')}
-								className='py-4'
-							/>
-						)}
-					</CardContent>
-				</Card>
+				{/* Section 2: address (title inside the card) ---------------- */}
+				<WarehouseAddressCard
+					address={warehouse.address}
+					onEdit={() => setEditOpen(true)}
+				/>
 
 				{/* Tabs ------------------------------------------------------- */}
 				{/* Product tabs read `/products`, which is organization
@@ -219,13 +152,6 @@ function WarehouseDetail() {
 						<TabsTrigger value='storage'>
 							{t('warehouse:warehouses.storageTab')}
 						</TabsTrigger>
-						{/* Person-in-charge assignment is an application-admin fact;
-						    a PIC has no business here. */}
-						{isAppAdmin ? (
-							<TabsTrigger value='managers'>
-								{t('warehouse:warehouses.managersTab')}
-							</TabsTrigger>
-						) : null}
 					</TabsList>
 					<TabsContent value='products'>
 						{isAppAdmin ? (
@@ -248,12 +174,10 @@ function WarehouseDetail() {
 							warehouseIsActive={warehouse.isActive}
 						/>
 					</TabsContent>
-					<TabsContent value='managers'>
-						{isAppAdmin ? (
-							<WarehouseManagersTab warehouseId={warehouseId} />
-						) : null}
-					</TabsContent>
 				</Tabs>
+
+				{/* Section 4: persons in charge, an application-admin fact ----- */}
+				{isAppAdmin ? <WarehouseManagersSection warehouseId={warehouseId} /> : null}
 			</div>
 			<WarehouseEditDialog
 				warehouseId={editOpen ? warehouseId : null}
@@ -413,6 +337,77 @@ function StorageTab({
 				open={dialogOpen}
 				onOpenChange={setDialogOpen}
 			/>
+		</Card>
+	);
+}
+
+/**
+ * Loading state shaped like the page: header, stat cards, the address card
+ * with its map block, the tab bar with table rows and, for an application
+ * admin, the persons-in-charge table.
+ */
+function WarehouseDetailSkeleton({ showAdminParts }: { showAdminParts: boolean }) {
+	return (
+		<div className='flex flex-col gap-6' aria-busy='true'>
+			<div className='flex flex-wrap items-start justify-between gap-4'>
+				<div className='flex flex-col gap-2'>
+					<Skeleton className='h-8 w-64' />
+					<Skeleton className='h-4 w-24' />
+				</div>
+				<Skeleton className='h-9 w-20' />
+			</div>
+			<div className='grid grid-cols-2 gap-4 sm:grid-cols-5'>
+				{Array.from({ length: 5 }, (_, index) => (
+					<Card key={index}>
+						<CardHeader>
+							<Skeleton className='h-3 w-16' />
+						</CardHeader>
+						<CardContent>
+							<Skeleton className='h-7 w-10' />
+						</CardContent>
+					</Card>
+				))}
+			</div>
+			<Card>
+				<CardHeader>
+					<Skeleton className='h-5 w-32' />
+				</CardHeader>
+				<CardContent className='grid gap-6 md:grid-cols-2'>
+					<div className='flex flex-col gap-2'>
+						{Array.from({ length: 8 }, (_, index) => (
+							<Skeleton key={index} className='h-4 w-full max-w-sm' />
+						))}
+					</div>
+					<Skeleton className='h-64 w-full rounded-lg' />
+				</CardContent>
+			</Card>
+			<div className='flex flex-col gap-4'>
+				<div className='flex gap-2'>
+					{Array.from({ length: 4 }, (_, index) => (
+						<Skeleton key={index} className='h-8 flex-1' />
+					))}
+				</div>
+				<SkeletonRows />
+			</div>
+			{showAdminParts ? (
+				<div className='flex flex-col gap-3'>
+					<Skeleton className='h-6 w-48' />
+					<Skeleton className='h-4 w-72' />
+					<SkeletonRows />
+				</div>
+			) : null}
+		</div>
+	);
+}
+
+function SkeletonRows() {
+	return (
+		<Card>
+			<CardContent className='flex flex-col gap-3 py-6'>
+				{Array.from({ length: 4 }, (_, index) => (
+					<Skeleton key={index} className='h-4 w-full' />
+				))}
+			</CardContent>
 		</Card>
 	);
 }

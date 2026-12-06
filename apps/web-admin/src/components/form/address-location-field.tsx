@@ -62,3 +62,33 @@ export function AddressLocationField({
 		</Suspense>
 	);
 }
+
+/** The read-only map, lazy for the same reason as the picker. */
+const AddressLocationMap = lazy(() =>
+	import('@ims-erp/map/components/address-location-map').then((module) => ({
+		default: module.AddressLocationMap,
+	})),
+);
+
+/** Read-only map of a saved address point (detail pages). */
+export function AddressMapView({
+	latitude,
+	longitude,
+	height = '16rem',
+}: {
+	latitude: number;
+	longitude: number;
+	height?: string;
+}) {
+	const { t } = useTranslation('common');
+	return (
+		<Suspense fallback={<Skeleton className='w-full rounded-lg' style={{ height }} />}>
+			<AddressLocationMap
+				latitude={latitude}
+				longitude={longitude}
+				height={height}
+				label={t('addressPicker.map')}
+			/>
+		</Suspense>
+	);
+}

@@ -2,9 +2,9 @@
  * Warehouse module copy (ADR-0026).
  *
  * @remarks
- * The warehouse master, its address, storages, organization links and
- * persons in charge, split out of `inventory` when the physical estate
- * became its own module.
+ * The warehouse master, its address, storages and persons in charge,
+ * split out of `inventory` when the physical estate became its own
+ * module.
  */
 const warehouse = {
 	'warehouses.title': 'Gudang',
@@ -22,6 +22,10 @@ const warehouse = {
 	'warehouses.inactive': 'Tidak aktif',
 	'warehouses.notFound': 'Gudang tidak ditemukan.',
 	'warehouses.noAddress': 'Belum ada alamat.',
+	'warehouses.editAddress': 'Ubah alamat',
+	'warehouses.addAddress': 'Tambah alamat',
+	'warehouses.noMapPointTitle': 'Belum ada titik peta',
+	'warehouses.noMapPoint': 'Tentukan titik pada peta di dialog ubah.',
 	'warehouses.storages': 'Penyimpanan',
 	'warehouses.noStorages': 'Belum ada penyimpanan.',
 	'warehouses.noStoragesTitle': 'Belum ada penyimpanan',
@@ -69,7 +73,6 @@ const warehouse = {
 	'warehouses.storageArchived': 'Penyimpanan diarsipkan',
 	'warehouses.noAccess':
 		'Gudang tersedia bagi administrator aplikasi dan penanggung jawab yang ditugaskan.',
-	'warehouses.managersTab': 'Penanggung jawab',
 	'warehouses.managersTitle': 'Penanggung jawab',
 	'warehouses.managersHint':
 		'Orang yang dapat membaca, mengubah, mengarsipkan, mengimpor, dan mengekspor gudang ini tanpa peran organisasi.',

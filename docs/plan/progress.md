@@ -12,6 +12,33 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-06 - ERP-0288: warehouse detail address card and persons in charge (Phase 1 W4)
+
+Fourth phase of stream W. WA-7-2 sections 2 and 4 (sections 1 and 3 stay as
+they were; W5 rebuilds them on PI's unit/material tables).
+
+- **Map:** `packages/map` gets a read-only `AddressLocationMap` (same tiles,
+  attribution and marker; the picker now exports `markerIcon`,
+  `DEFAULT_TILE_URL`, `ATTRIBUTION`); web-admin `AddressMapView` lazy-loads it
+  with a skeleton.
+- **Detail page:** `warehouse-address-card.tsx` shows label, street, RT/RW,
+  village path, postal code and the map, with empty states for "no map point"
+  and "no address"; pencil, edit and add actions open the edit dialog.
+  `warehouse-managers-section.tsx` (admins only) replaces the Persons in charge
+  tab: table with person, assigned at, unassign (confirm); Assign dialog reuses
+  the account search. Shared `page-section.tsx` heading. Page-shaped loading
+  skeleton. `warehouse-managers-tab.tsx` deleted; Organizations tab confirmed
+  gone.
+- **Locales (`en`+`id`):** added `warehouses.editAddress`, `addAddress`,
+  `noMapPointTitle`, `noMapPoint`; removed dead `warehouses.managersTab`.
+- **Verification:** web-admin tsc clean + `bun test` 323 pass / 0 fail,
+  locales 114 pass, `packages/map` `bunx tsc --noEmit` clean (all re-run by the
+  main agent), `bun run lint` 0 errors. Backend untouched.
+- **Not done:** browser UAT (`uat/ERP-0288-warehouse-detail.md`, 7 steps
+  pending, no login available to the agents). The person cell shows initials,
+  name and email: `GET /warehouses/:id/managers` returns no username or avatar
+  (spec gap, needs a small backend response change).
+
 ## 2026-12-06 - ERP-0290: catalog and unit tables per kind, additive (Phase 1 I1)
 
 First phase of stream PI. DB-8-1 (partial), DB-8-2, DB-8-3, DB-9-1.
