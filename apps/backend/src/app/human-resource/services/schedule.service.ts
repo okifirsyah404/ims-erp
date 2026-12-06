@@ -1,8 +1,10 @@
 import type { TEmployeeSelect, TScheduleSelect } from '@drizzle/schemas/human-resource.schema';
 import { inject, injectable } from 'tsyringe';
-import { HR_PEOPLE_SERVICE_TOKEN, SCHEDULE_REPOSITORY_TOKEN } from '../constants/di';
+import { inTransaction, type ITransactionRunner, TRANSACTION_RUNNER_TOKEN } from '@providers/database/transaction-runner';
+import type { AuditWriter } from '@shared/audit';
+import { HR_PEOPLE_SERVICE_TOKEN, HUMAN_RESOURCE_AUDIT_WRITER_TOKEN, SCHEDULE_REPOSITORY_TOKEN } from '../constants/di';
 import type { THrScope } from '../contracts/hr-records.contract';
-import { MAX_FILL_DAYS, type TScheduleBody, type TScheduleFill } from '../contracts/schedule.contract';
+import { MAX_FILL_DAYS, type TScheduleBody, type TScheduleBulkDelete, type TScheduleFill } from '../contracts/schedule.contract';
 import type { IScheduleRepository, TScheduleWrite } from '../contracts/schedule.repository.interface';
 import { HrNotFoundError, ScheduleError } from '../errors/hr.errors';
 import { addDays, datesBetween, weekdayIndex } from '../utils/hr';
@@ -39,6 +41,9 @@ export class ScheduleService {
 	constructor(
 		@inject(SCHEDULE_REPOSITORY_TOKEN) private readonly repository: IScheduleRepository,
 		@inject(HR_PEOPLE_SERVICE_TOKEN) private readonly employees: Pick<HrPeopleService, 'listVisible' | 'require' | 'requireActive'>,
+		/** U-16: the bulk delete runs in one transaction with its audit entry. */
+		@inject(TRANSACTION_RUNNER_TOKEN) private readonly transactions?: ITransactionRunner,
+		@inject(HUMAN_RESOURCE_AUDIT_WRITER_TOKEN) private readonly audit?: Pick<AuditWriter, 'record' | 'recordInTx'>,
 	) {}
 
 	/** The seven days starting at `start` (the UI sends a Monday). */
@@ -107,6 +112,47 @@ export class ScheduleService {
 		await this.requireSchedule(scope, id);
 		if (!(await this.repository.softDelete(id))) throw new HrNotFoundError('schedule');
 		return { removed: true };
+	}
+
+	/**
+	 * Deletes the schedules of several employees over a date range (U-16,
+	 * RU-10), or with `dryRun` only counts them for the confirmation.
+	 *
+	 * @remarks
+	 * Every employee must be visible to the caller (any employment status: a
+	 * former employee's leftover cells may go too); the range is capped like a
+	 * fill. The soft delete and the `schedule.bulk_deleted` audit entry share
+	 * one transaction, so a failed audit write deletes nothing; a delete that
+	 * finds no cell writes no entry.
+	 *
+	 * @throws HrNotFoundError When an employee is not visible to the caller
+	 * @throws ScheduleError `rangeTooLong` beyond {@link MAX_FILL_DAYS} days
+	 */
+	async bulkRemove(
+		scope: THrScope,
+		actor: { userId: string; email: string | null },
+		body: TScheduleBulkDelete,
+	): Promise<{ removed: number; dryRun: boolean }> {
+		const dates = datesBetween(body.from, body.to);
+		if (dates.length > MAX_FILL_DAYS) throw new ScheduleError('rangeTooLong', { max: MAX_FILL_DAYS });
+		const employeeIds = [...new Set(body.employeeIds)];
+		await Promise.all(employeeIds.map((id) => this.employees.require(scope, id)));
+		if (body.dryRun) return { removed: await this.repository.countBetween(employeeIds, body.from, body.to), dryRun: true };
+		const removed = await inTransaction(this.transactions, async (tx) => {
+			const count = await this.repository.softDeleteBetween(employeeIds, body.from, body.to, tx ?? undefined);
+			const entry = {
+				actor: { userId: actor.userId, email: actor.email ?? '' },
+				action: 'schedule.bulk_deleted' as const,
+				targetType: 'schedule' as const,
+				targetId: `${body.from}..${body.to}`,
+				organizationId: scope.organizationId,
+				meta: { from: body.from, to: body.to, employeeIds, removed: count },
+			};
+			// Nothing deleted, nothing to record.
+			if (this.audit && count > 0) await (tx ? this.audit.recordInTx(entry, tx) : this.audit.record(entry));
+			return count;
+		});
+		return { removed, dryRun: false };
 	}
 
 	/**

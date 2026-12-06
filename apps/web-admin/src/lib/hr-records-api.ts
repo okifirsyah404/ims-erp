@@ -658,3 +658,7 @@ export const workReportPeriodQueryOptions = (employeeId: string, periodType: 'we
 	);
 export const reviewWorkReport = (employeeId: string, input: TWorkReportReviewInput) =>
 	send<TWorkReportPeriod>(`/human-resources/work-reports/employees/${employeeId}/review`, 'PUT', input);
+
+/** U-16 (RU-10): deletes (or with `dryRun` counts) the schedules of several employees over a range. */
+export const bulkDeleteSchedules = (input: { employeeIds: string[]; from: string; to: string; dryRun?: boolean }) =>
+	send<{ removed: number; dryRun: boolean }>('/human-resources/schedules/bulk-delete', 'POST', input);

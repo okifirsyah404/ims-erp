@@ -40,3 +40,11 @@ export const scheduleFillResultSchema = z.object({
 	created: z.number().int().describe('Cells created'),
 	skipped: z.number().int().describe('Cells left as they are because the employee already had a schedule that day'),
 });
+
+/** `data` of `POST /human-resources/schedules/bulk-delete` (U-16). */
+export const scheduleBulkDeleteResultSchema = z
+	.object({
+		removed: z.number().int().describe('Cells deleted, or with `dryRun` the cells that would be deleted'),
+		dryRun: z.boolean().describe('True when nothing was deleted (count only)'),
+	})
+	.meta({ id: 'ScheduleBulkDeleteResult' });

@@ -73,7 +73,9 @@ export type TAuditTargetType =
 	| 'profit_sharing_period'
 	| 'profit_sharing_line'
 	| 'project_fund_settlement'
-	| 'investor_report';
+	| 'investor_report'
+	// U-16: a bulk schedule delete (target id `from..to`).
+	| 'schedule';
 
 /** One audited action (mirrors the `audit.audit_logs.action` enum). */
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];

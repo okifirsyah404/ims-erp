@@ -4589,3 +4589,14 @@ Branch `chore/erp-0263-remove-user-guide` dari `main`.
   helper itu. UAT [`uat/U-15.md`](5-pengerjaan/uat/U-15.md) menunggu uji
   manual Dafrin.
 - UAT U-15 diuji manual Dafrin: Valid semua (6/6), tanpa temuan.
+
+## 2026-12-06 - U-16 Jadwal kerja SDM (ERP-0280)
+
+- U-15 di-merge (#293). U-16 dikerjakan di `feat/erp-0280-u16-jadwal-kerja`:
+  kotak cari di atas tabel jadwal, centang baris karyawan + tombol "Hapus
+  jadwal" dengan rentang tanggal (bawaan minggu yang tampil), jumlah jadwal
+  yang akan dihapus, konfirmasi, dan tercatat di Log Audit; Isi dari pola bisa
+  untuk beberapa karyawan (terisi dari yang dicentang); "Nama shift" menjadi
+  "Label shift (opsional)" dengan contoh; dialog dilebarkan.
+- UAT [`uat/U-16.md`](5-pengerjaan/uat/U-16.md) menunggu uji manual Dafrin.
+- UAT U-16 diuji manual Dafrin: Valid semua (6/6), tanpa temuan.
