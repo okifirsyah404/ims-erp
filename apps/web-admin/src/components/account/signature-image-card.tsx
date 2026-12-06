@@ -130,7 +130,11 @@ export function SignatureImageCard({ id }: { id: string }) {
 							disabled={uploadMutation.isPending}
 							onClick={() => fileInput.current?.click()}
 						>
-							{image.data ? t('signatures:replaceImage') : t('signatures:uploadImage')}
+							{uploadMutation.isPending
+								? t('common:action.saving')
+								: image.data
+									? t('signatures:replaceImage')
+									: t('signatures:uploadImage')}
 						</Button>
 						{image.data && (
 							<Button

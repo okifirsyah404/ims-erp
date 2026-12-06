@@ -78,7 +78,6 @@ const projects: Record<keyof typeof en, string> = {
 	'costCategory.other': 'Lainnya',
 	'new.title': 'Buat Proyek',
 	'new.hint': 'Pilih deal yang dikerjakan dan PIC-nya. Pelanggan, judul, dan nilai kontrak diambil dari deal; checklist bawaan ditambahkan.',
-	'new.searchDeal': 'Cari deal',
 	'new.pickDeal': 'Pilih deal',
 	'new.noDeals': 'Tidak ada deal yang belum punya proyek.',
 	'new.pickPic': 'Pilih PIC',
@@ -102,7 +101,7 @@ const projects: Record<keyof typeof en, string> = {
 	'tasks.due': 'tenggat',
 	'tasks.dueDate': 'Tenggat',
 	'tasks.dueOf': 'Tenggat {{task}}',
-	'tasks.dueHint': 'Opsional. Petugas diingatkan pagi hari sebelum tanggal ini.',
+	'tasks.dueHint': 'Petugas diingatkan pagi hari sebelum tanggal ini.',
 	'tasks.fieldStart': 'Jam mulai lapangan',
 	'tasks.fieldStartAt': 'mulai lapangan {{time}}',
 	'tasks.fieldStartOf': 'Jam mulai lapangan {{task}}',
@@ -348,6 +347,8 @@ const projects: Record<keyof typeof en, string> = {
 	'costs.reference': 'Nomor referensi',
 	'costs.duplicateReference': 'Biaya lain di proyek ini sudah memakai referensi ini. Apakah tercatat dua kali?',
 	'costs.ledgerHint': 'Setiap biaya diposting ke buku besar sebagai HPP proyek; membatalkannya membalik jurnal. Biaya yang sudah tercatat lewat tagihan pemasok atau klaim biaya jangan diinput lagi di sini.',
+	'detail.editTitle': 'Ubah Proyek',
+	'ticket.projectHint': 'Pilih pelanggan terlebih dahulu; daftar menampilkan proyek pelanggan itu.',
 };
 
 export default projects;

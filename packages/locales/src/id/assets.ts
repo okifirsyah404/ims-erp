@@ -127,7 +127,6 @@ const assets = {
 	'toolSets.name': 'Nama',
 	'toolSets.addItem': 'Tambah item',
 	'toolSets.removeItem': 'Hapus',
-	'toolSets.assetId': 'Id aset',
 	'toolSets.created': 'Set perkakas dibuat.',
 	'toolSets.itemAdded': 'Item ditambahkan ke set perkakas.',
 	'toolSets.itemRemoved': 'Item dihapus dari set perkakas.',
@@ -168,7 +167,7 @@ const assets = {
 	'disposalStatus.executed': 'Tereksekusi',
 	'disposalStatus.cancelled': 'Dibatalkan',
 	'disposalMethod.sale': 'Dijual',
-	'disposalMethod.scrap': 'Dibusukkan',
+	'disposalMethod.scrap': 'Dimusnahkan',
 	'disposalMethod.donation': 'Donasi',
 	'disposalMethod.transfer': 'Transfer',
 	'disposalMethod.trade_in': 'Tukar tambah',
@@ -355,6 +354,17 @@ const assets = {
 	'borrowingForm.identityHint':
 		'Data identitas disimpan bersama peminjaman dan dihapus 24 bulan setelah peminjaman ditutup.',
 
+	'toolSets.asset': 'Aset',
+	'toolSets.pickAsset': 'Ketik kode atau nama aset',
+	'toolSets.add': 'Tambahkan ke set',
+	'toolSets.item': 'Barang',
+	'toolSets.itemNumber': 'Barang {{number}}',
+	'toolSets.removeItemTitle': 'Keluarkan barang',
+	'toolSets.noItems': 'Set ini belum berisi barang.',
+	'toolSets.pickItem': 'Pilih barang yang dikeluarkan',
+	'borrowingForm.unit': 'Unit aset',
+	'borrowingForm.borrowerSection': 'Peminjam',
+	'borrowingForm.detailsSection': 'Rincian',
 } as const;
 
 export default assets;

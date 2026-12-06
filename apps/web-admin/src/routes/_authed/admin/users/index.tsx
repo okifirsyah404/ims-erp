@@ -224,7 +224,6 @@ function UsersPage() {
 				queryClient.invalidateQueries({ queryKey: ['erp-has-permission'] }),
 			]);
 		},
-		onError: (mutationError: Error) => toast.error(mutationError.message),
 	});
 
 	// Invitations here are application-wide: the panel's endpoints are
@@ -464,7 +463,10 @@ function UsersPage() {
 				<UserRolesDialog
 					open
 					onOpenChange={(open) => {
-						if (!open) setRolesUser(null);
+						if (!open) {
+							saveRoles.reset();
+							setRolesUser(null);
+						}
 					}}
 					userName={rolesUser.name || rolesUser.email}
 					organizationId={organizationId}
@@ -473,6 +475,7 @@ function UsersPage() {
 						(role) => role !== BASE_MEMBER_ROLE,
 					)}
 					saving={saveRoles.isPending}
+					formMessage={saveRoles.error?.message}
 					onSave={(roles) =>
 						saveRoles.mutate({ userId: rolesUser.id, roles })
 					}

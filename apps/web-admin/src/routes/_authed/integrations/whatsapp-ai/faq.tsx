@@ -7,8 +7,11 @@ import { Badge } from '@ims-erp/ui/components/badge';
 import { Button } from '@ims-erp/ui/components/button';
 import { Checkbox } from '@ims-erp/ui/components/checkbox';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@ims-erp/ui/components/dialog';
-import { Field, FieldDescription, FieldGroup } from '@ims-erp/ui/components/field';
-import { FieldLabel } from '@/components/form/field-label';
+import { Field, FieldGroup } from '@ims-erp/ui/components/field';
+import { FieldLabel, RequiredLegend } from '@/components/form/field-label';
+import { FormErrorSummary } from '@/components/form/form-error-summary';
+import { FormField } from '@/components/form/form-field';
+import { acceptOrFocus, causeMessage, summaryItems, type TFormErrors } from '@/components/procurement/form-utils';
 import { Input } from '@ims-erp/ui/components/input';
 import { Textarea } from '@ims-erp/ui/components/textarea';
 import type { CellData, ColumnDef } from '@tanstack/react-table';
@@ -136,14 +139,13 @@ function FaqPage() {
 			{editing && (
 				<FaqDialog
 					entry={editing.entry}
-					busy={busy}
 					onClose={() => setEditing(null)}
 					onSave={async (input) => {
-						const saved = await run(
-							() => (editing.entry ? updateFaq(editing.entry.id, input) : createFaq(input)),
-							t('integrations:faq.saved'),
-						);
-						if (saved) setEditing(null);
+						// A refusal rejects; the dialog keeps it on screen (P7-6).
+						await (editing.entry ? updateFaq(editing.entry.id, input) : createFaq(input));
+						await queryClient.invalidateQueries({ queryKey: ['whatsapp', 'faq'] });
+						toast.success(t('integrations:faq.saved'));
+						setEditing(null);
 					}}
 				/>
 			)}
@@ -151,50 +153,99 @@ function FaqPage() {
 	);
 }
 
-function FaqDialog({ entry, busy, onClose, onSave }: { entry: TFaqEntry | null; busy: boolean; onClose: () => void; onSave: (input: TFaqInput) => Promise<void> }) {
+/**
+ * Add or edit an FAQ answer (U-7c, F99), P7-6 pattern: question and answer
+ * are required and checked on submit (Save is never disabled for empty
+ * fields), and a refused save stays on the dialog.
+ */
+function FaqDialog({ entry, onClose, onSave }: { entry: TFaqEntry | null; onClose: () => void; onSave: (input: TFaqInput) => Promise<void> }) {
 	const { t } = useTranslation(['integrations', 'common']);
 	const [question, setQuestion] = useState(entry?.question ?? '');
 	const [answer, setAnswer] = useState(entry?.answer ?? '');
 	const [keywords, setKeywords] = useState(entry?.keywords ?? '');
 	const [isActive, setIsActive] = useState(entry?.isActive ?? true);
 	const [sortOrder, setSortOrder] = useState(String(entry?.sortOrder ?? 0));
+	const [errors, setErrors] = useState<TFormErrors>({});
+	const [formMessage, setFormMessage] = useState<string | null>(null);
+	const [busy, setBusy] = useState(false);
+
+	function validate(): TFormErrors {
+		const order = Number(sortOrder);
+		const orderLabel = t('integrations:faq.order');
+		return {
+			'faq-question': question.trim() ? undefined : t('common:formError.required', { label: t('integrations:faq.question') }),
+			'faq-answer': answer.trim() ? undefined : t('common:formError.required', { label: t('integrations:faq.answer') }),
+			'faq-order':
+				sortOrder.trim() && (!Number.isInteger(order) || order < 0)
+					? t('common:formError.notNegative', { label: orderLabel })
+					: order > 10000
+						? t('common:formError.max', { label: orderLabel, max: 10000 })
+						: undefined,
+		};
+	}
 
 	return (
 		<Dialog open onOpenChange={(next) => !next && onClose()}>
 			<DialogContent className='sm:max-w-xl'>
 				<form
-					onSubmit={(event) => {
+					noValidate
+					className='flex flex-col gap-4'
+					onSubmit={async (event) => {
 						event.preventDefault();
-						void onSave({
-							question: question.trim(),
-							answer: answer.trim(),
-							keywords: keywords.trim() || null,
-							isActive,
-							sortOrder: Number(sortOrder) || 0,
-						});
+						setFormMessage(null);
+						if (!acceptOrFocus(validate(), setErrors)) return;
+						setBusy(true);
+						try {
+							await onSave({
+								question: question.trim(),
+								answer: answer.trim(),
+								keywords: keywords.trim() || null,
+								isActive,
+								sortOrder: Number(sortOrder) || 0,
+							});
+						} catch (cause) {
+							setFormMessage(causeMessage(cause, t('common:error.failed')));
+						} finally {
+							setBusy(false);
+						}
 					}}
 				>
 					<DialogHeader>
 						<DialogTitle>{entry ? t('integrations:faq.edit') : t('integrations:faq.new')}</DialogTitle>
 					</DialogHeader>
-					<FieldGroup className='py-4'>
-						<Field>
-							<FieldLabel htmlFor='faq-question'>{t('integrations:faq.question')}</FieldLabel>
-							<Input id='faq-question' required maxLength={300} value={question} onChange={(event) => setQuestion(event.target.value)} />
-						</Field>
-						<Field>
-							<FieldLabel htmlFor='faq-answer'>{t('integrations:faq.answer')}</FieldLabel>
-							<Textarea id='faq-answer' required maxLength={4000} rows={5} value={answer} onChange={(event) => setAnswer(event.target.value)} />
-							<FieldDescription>{t('integrations:faq.answerHint')}</FieldDescription>
-						</Field>
-						<Field>
-							<FieldLabel htmlFor='faq-keywords' optional>{t('integrations:faq.keywords')}</FieldLabel>
+					<RequiredLegend />
+					<FormErrorSummary items={summaryItems(errors)} formMessage={formMessage} />
+					<FieldGroup>
+						<FormField id='faq-question' label={t('integrations:faq.question')} required error={errors['faq-question']}>
+							<Input
+								id='faq-question'
+								maxLength={300}
+								aria-invalid={Boolean(errors['faq-question'])}
+								value={question}
+								onChange={(event) => setQuestion(event.target.value)}
+							/>
+						</FormField>
+						<FormField
+							id='faq-answer'
+							label={t('integrations:faq.answer')}
+							required
+							description={t('integrations:faq.answerHint')}
+							error={errors['faq-answer']}
+						>
+							<Textarea
+								id='faq-answer'
+								maxLength={4000}
+								rows={5}
+								aria-invalid={Boolean(errors['faq-answer'])}
+								value={answer}
+								onChange={(event) => setAnswer(event.target.value)}
+							/>
+						</FormField>
+						<FormField id='faq-keywords' label={t('integrations:faq.keywords')} optional description={t('integrations:faq.keywordsHint')}>
 							<Input id='faq-keywords' maxLength={500} value={keywords} onChange={(event) => setKeywords(event.target.value)} />
-							<FieldDescription>{t('integrations:faq.keywordsHint')}</FieldDescription>
-						</Field>
+						</FormField>
 						<div className='grid gap-4 sm:grid-cols-2'>
-							<Field>
-								<FieldLabel htmlFor='faq-order' optional>{t('integrations:faq.order')}</FieldLabel>
+							<FormField id='faq-order' label={t('integrations:faq.order')} optional error={errors['faq-order']}>
 								<Input
 									id='faq-order'
 									type='number'
@@ -202,10 +253,11 @@ function FaqDialog({ entry, busy, onClose, onSave }: { entry: TFaqEntry | null; 
 									max='10000'
 									step='1'
 									inputMode='numeric'
+									aria-invalid={Boolean(errors['faq-order'])}
 									value={sortOrder}
 									onChange={(event) => setSortOrder(event.target.value)}
 								/>
-							</Field>
+							</FormField>
 							<Field orientation='horizontal' className='self-end pb-2'>
 								<Checkbox id='faq-active' checked={isActive} onCheckedChange={(checked) => setIsActive(checked === true)} />
 								<FieldLabel htmlFor='faq-active'>{t('integrations:faq.activeLabel')}</FieldLabel>
@@ -216,8 +268,8 @@ function FaqDialog({ entry, busy, onClose, onSave }: { entry: TFaqEntry | null; 
 						<Button type='button' variant='outline' onClick={onClose}>
 							{t('common:action.cancel')}
 						</Button>
-						<Button type='submit' disabled={busy || !question.trim() || !answer.trim()}>
-							{t('common:action.save')}
+						<Button type='submit' disabled={busy}>
+							{busy ? t('common:action.saving') : t('common:action.save')}
 						</Button>
 					</DialogFooter>
 				</form>

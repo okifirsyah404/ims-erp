@@ -67,7 +67,6 @@ export function AssetCategoryList() {
 			setCreating(false);
 			await invalidate();
 		},
-		onError: (mutationError: Error) => toast.error(mutationError.message),
 	});
 
 	const edit = useMutation({
@@ -83,7 +82,6 @@ export function AssetCategoryList() {
 			setEditing(null);
 			await invalidate();
 		},
-		onError: (mutationError: Error) => toast.error(mutationError.message),
 	});
 
 	const columns = useMemo<
@@ -199,8 +197,12 @@ export function AssetCategoryList() {
 				<AssetCategoryFormDialog
 					category={null}
 					submitting={create.isPending}
-					onClose={() => setCreating(false)}
-					onSave={(values) => void create.mutateAsync(values)}
+					formMessage={create.error?.message}
+					onClose={() => {
+						create.reset();
+						setCreating(false);
+					}}
+					onSave={(values) => create.mutate(values)}
 				/>
 			) : null}
 
@@ -208,8 +210,12 @@ export function AssetCategoryList() {
 				<AssetCategoryFormDialog
 					category={editing}
 					submitting={edit.isPending}
-					onClose={() => setEditing(null)}
-					onSave={(values) => void edit.mutateAsync(values)}
+					formMessage={edit.error?.message}
+					onClose={() => {
+						edit.reset();
+						setEditing(null);
+					}}
+					onSave={(values) => edit.mutate(values)}
 				/>
 			) : null}
 		</div>

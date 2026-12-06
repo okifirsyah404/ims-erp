@@ -254,7 +254,7 @@ const settings = {
 	'document.letterheads.name': 'Name',
 	'document.letterheads.header': 'Header image',
 	'document.letterheads.headerHint': 'Printed across the top of the page. Use a wide image (about 2480 px wide for A4).',
-	'document.letterheads.footer': 'Footer image (optional)',
+	'document.letterheads.footer': 'Footer image',
 	'document.letterheads.footerHint': 'Printed across the bottom of every page.',
 	'document.letterheads.isDefault': 'Use as the default letterhead',
 	'document.letterheads.default': 'Default',
@@ -299,6 +299,21 @@ const settings = {
 		'This file could not be read as an image. Try another file.',
 	'organizationSettings.membersHint':
 		'Members and their roles are changed on the Users page.',
+	'numbering.insertToken': 'Insert',
+	'numbering.token.seq': 'Running number',
+	'numbering.token.type': 'Document type',
+	'numbering.token.company': 'Company code',
+	'numbering.token.month': 'Month (01-12)',
+	'numbering.token.monthRoman': 'Month (Roman)',
+	'numbering.token.year2': 'Year (2 digits)',
+	'numbering.token.year4': 'Year (4 digits)',
+	'numbering.token.supplier': 'Supplier code',
+	'numbering.token.category': 'Category',
+	'paymentGateways.providerName.xendit': 'Xendit',
+	'paymentGateways.providerName.singapay': 'SingaPay',
+	'paymentGateways.providerName.fake': 'Test (simulation)',
+	'document.letterheads.changeImage': 'Change image',
+	'document.letterheads.noImage': 'No image chosen',
 } as const;
 
 export default settings;

@@ -410,6 +410,7 @@ const admin_: Record<keyof typeof admin, string> = {
 	'users.rolesDialog.rolesLocked':
 		'Peran di atas tingkat Anda tidak ditawarkan: {{roles}}. Peran itu tetap seperti sekarang kecuali dicabut oleh pemilik.',
 	'users.rolesDialog.saved': 'Peran diperbarui',
+	'users.rolesDialog.rolesRequired': 'Pilih minimal satu peran: tanpa peran pengguna tidak bisa membuka menu apa pun.',
 } as const;
 
 export default admin_;

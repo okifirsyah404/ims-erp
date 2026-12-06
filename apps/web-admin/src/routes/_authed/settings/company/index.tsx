@@ -30,6 +30,9 @@ function CompanyProfilePage() {
 	const queryClient = useQueryClient();
 	const canEdit = usePermission('company.update');
 	const [submitting, setSubmitting] = useState(false);
+	const [formMessage, setFormMessage] = useState<string | null>(null);
+	// Bumped by Cancel: re-mounts the form from the stored profile.
+	const [resetCount, setResetCount] = useState(0);
 	const { data: profile, isPending, isError, error } = useQuery(companyProfileQueryOptions());
 
 	const setProfile = (saved: TCompanyProfile) =>
@@ -54,12 +57,14 @@ function CompanyProfilePage() {
 
 	async function handleSubmit(input: TCompanyProfileInput) {
 		setSubmitting(true);
+		setFormMessage(null);
 		try {
 			const saved = await saveCompanyProfile(input);
 			queryClient.setQueryData(companyProfileQueryOptions().queryKey, saved);
 			toast.success(t('settings:companyProfile.saved'));
 		} catch (cause) {
-			toast.error(cause instanceof Error ? cause.message : t('common:error.failed'));
+			// Kept on the form (P7-6).
+			setFormMessage(cause instanceof Error ? cause.message : t('common:error.failed'));
 		} finally {
 			setSubmitting(false);
 		}
@@ -89,11 +94,16 @@ function CompanyProfilePage() {
 					)}
 					<CompanyProfileForm
 						// Re-mount with fresh values after a save.
-						key={formKey}
+						key={`${formKey}:${resetCount}`}
 						profile={profile}
 						readOnly={!canEdit}
 						submitting={submitting}
+						formMessage={formMessage}
 						onSubmit={(input) => void handleSubmit(input)}
+						onCancel={() => {
+							setFormMessage(null);
+							setResetCount((count) => count + 1);
+						}}
 					/>
 					<Card>
 						<CardHeader>

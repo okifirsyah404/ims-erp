@@ -130,7 +130,6 @@ const assets = {
 	'toolSets.name': 'Name',
 	'toolSets.addItem': 'Add item',
 	'toolSets.removeItem': 'Remove',
-	'toolSets.assetId': 'Asset id',
 	'toolSets.created': 'Tool set created.',
 	'toolSets.itemAdded': 'Item added to the tool set.',
 	'toolSets.itemRemoved': 'Item removed from the tool set.',
@@ -357,6 +356,17 @@ const assets = {
 	'borrowingForm.identityHint':
 		'Identity data is stored with the borrowing and erased 24 months after it closes.',
 
+	'toolSets.asset': 'Asset',
+	'toolSets.pickAsset': 'Type an asset code or name',
+	'toolSets.add': 'Add to tool set',
+	'toolSets.item': 'Item',
+	'toolSets.itemNumber': 'Item {{number}}',
+	'toolSets.removeItemTitle': 'Remove an item',
+	'toolSets.noItems': 'This tool set has no items yet.',
+	'toolSets.pickItem': 'Pick the item to remove',
+	'borrowingForm.unit': 'Unit',
+	'borrowingForm.borrowerSection': 'Borrower',
+	'borrowingForm.detailsSection': 'Details',
 } as const;
 
 export default assets;

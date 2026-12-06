@@ -106,7 +106,6 @@ const licensing: Record<keyof typeof en, string> = {
 	'keys.status.active': 'Aktif',
 	'keys.status.revoked': 'Dicabut',
 
-	'reason.label': 'Alasan',
 	'reason.terminateTitle': 'Hentikan kontrak',
 	'reason.revokeTitle': 'Cabut kunci',
 
@@ -182,6 +181,7 @@ const licensing: Record<keyof typeof en, string> = {
 	'apiKeys.revokedBy': 'Dicabut oleh {{name}}',
 	'apiKeys.lastUsed': 'Terakhir dipakai',
 	'apiKeys.revoked': 'Kunci API dicabut',
+	'field.salesOrderHint': 'Pilih pelanggan terlebih dahulu.',
 };
 
 export default licensing;

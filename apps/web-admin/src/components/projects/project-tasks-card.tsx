@@ -4,7 +4,12 @@ import { useTranslation } from 'react-i18next';
 
 import { Button } from '@ims-erp/ui/components/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@ims-erp/ui/components/card';
-import { Field, FieldLabel } from '@ims-erp/ui/components/field';
+import { DatePicker } from '@ims-erp/ui/components/date-picker';
+import { FormErrorSummary } from '@/components/form/form-error-summary';
+import { FormField } from '@/components/form/form-field';
+import { OptionCombobox } from '@/components/form/option-combobox';
+import { causeMessage } from '@/components/procurement/form-utils';
+import { focusControl } from '@/lib/form-validation';
 import { Input } from '@ims-erp/ui/components/input';
 import {
 	Select,
@@ -61,6 +66,8 @@ export function ProjectTasksCard({ project, actorUserId }: { project: TProjectDe
 		return label ? `${person.name} · ${label}` : person.name;
 	};
 	const [busy, setBusy] = useState(false);
+	const [titleError, setTitleError] = useState<string | null>(null);
+	const [formMessage, setFormMessage] = useState<string | null>(null);
 	const confirm = useConfirm();
 
 	const run = async (work: () => Promise<unknown>, done?: string) => {
@@ -104,15 +111,13 @@ export function ProjectTasksCard({ project, actorUserId }: { project: TProjectDe
 									</div>
 								</div>
 								{active && canAssign && (
-									<Input
-										type='date'
+									<DatePicker
 										className='w-40'
 										aria-label={t('projects:tasks.dueOf', { task: task.title })}
-										title={t('projects:tasks.dueHint')}
 										disabled={busy}
-										defaultValue={task.dueDate ?? ''}
-										onBlur={(event) => {
-											const value = event.target.value || null;
+										value={task.dueDate ?? ''}
+										onChange={(next) => {
+											const value = next || null;
 											if (value !== (task.dueDate ?? null)) void run(() => updateTask(project.id, task.id, input(task, { dueDate: value })));
 										}}
 									/>
@@ -206,10 +211,19 @@ export function ProjectTasksCard({ project, actorUserId }: { project: TProjectDe
 				</ul>
 				{active && canCreate && (
 					<form
-						className='grid gap-3 rounded-md border p-3 sm:grid-cols-2 sm:items-end xl:grid-cols-[2fr_1fr_1fr_10rem_8rem_auto]'
-						onSubmit={(event) => {
+						noValidate
+						className='grid gap-3 rounded-md border p-3 sm:grid-cols-2 sm:items-start xl:grid-cols-[2fr_1fr_1fr_10rem_8rem_auto]'
+						onSubmit={async (event) => {
 							event.preventDefault();
-							void run(async () => {
+							setFormMessage(null);
+							if (!title.trim()) {
+								setTitleError(t('common:formError.required', { label: t('projects:tasks.newTitle') }));
+								focusControl('task-title');
+								return;
+							}
+							setTitleError(null);
+							setBusy(true);
+							try {
 								await addTask(project.id, {
 									title: title.trim(),
 									stage,
@@ -217,19 +231,34 @@ export function ProjectTasksCard({ project, actorUserId }: { project: TProjectDe
 									dueDate: dueDate || null,
 									fieldStartTime: fieldStartTime || null,
 								});
+								await queryClient.invalidateQueries({ queryKey: ['projects'] });
+								toast.success(t('projects:tasks.added'));
 								setTitle('');
 								setAssigneeUserId('');
 								setDueDate('');
 								setFieldStartTime('');
-							}, t('projects:tasks.added'));
+							} catch (cause) {
+								setFormMessage(causeMessage(cause, t('common:error.failed')));
+							} finally {
+								setBusy(false);
+							}
 						}}
 					>
-						<Field>
-							<FieldLabel htmlFor='task-title'>{t('projects:tasks.newTitle')}</FieldLabel>
-							<Input id='task-title' required maxLength={300} value={title} onChange={(event) => setTitle(event.target.value)} />
-						</Field>
-						<Field>
-							<FieldLabel htmlFor='task-stage'>{t('projects:field.stage')}</FieldLabel>
+						{formMessage && (
+							<div className='sm:col-span-2 xl:col-span-6'>
+								<FormErrorSummary items={[]} formMessage={formMessage} />
+							</div>
+						)}
+						<FormField id='task-title' label={t('projects:tasks.newTitle')} required error={titleError}>
+							<Input
+								id='task-title'
+								maxLength={300}
+								aria-invalid={Boolean(titleError)}
+								value={title}
+								onChange={(event) => setTitle(event.target.value)}
+							/>
+						</FormField>
+						<FormField id='task-stage' label={t('projects:field.stage')} required>
 							<Select value={stage} onValueChange={(value: string | null) => setStage(value as TProjectStage)}>
 								<SelectTrigger id='task-stage' className='w-full'>
 									<SelectValue />
@@ -242,35 +271,23 @@ export function ProjectTasksCard({ project, actorUserId }: { project: TProjectDe
 									))}
 								</SelectContent>
 							</Select>
-						</Field>
-						<Field>
-							<FieldLabel htmlFor='task-assignee'>{t('projects:tasks.assignee')}</FieldLabel>
-							<Select
-								value={assigneeUserId === '' ? 'none' : assigneeUserId}
-								onValueChange={(value: string | null) => setAssigneeUserId(value == null || value === 'none' ? '' : value)}
-							>
-								<SelectTrigger id='task-assignee' className='w-full'>
-									<SelectValue />
-								</SelectTrigger>
-								<SelectContent>
-									<SelectItem value='none'>{t('projects:tasks.unassigned')}</SelectItem>
-									{(staff.data?.workers ?? []).map((person) => (
-										<SelectItem key={person.userId} value={person.userId}>
-											{workerLabel(person)}
-										</SelectItem>
-									))}
-								</SelectContent>
-							</Select>
-						</Field>
-						<Field>
-							<FieldLabel htmlFor='task-due'>{t('projects:tasks.dueDate')}</FieldLabel>
-							<Input id='task-due' type='date' title={t('projects:tasks.dueHint')} value={dueDate} onChange={(event) => setDueDate(event.target.value)} />
-						</Field>
-						<Field>
-							<FieldLabel htmlFor='task-field-start'>{t('projects:tasks.fieldStart')}</FieldLabel>
+						</FormField>
+						<FormField id='task-assignee' label={t('projects:tasks.assignee')} optional>
+							<OptionCombobox
+								id='task-assignee'
+								placeholder={t('projects:tasks.unassigned')}
+								options={(staff.data?.workers ?? []).map((person) => ({ id: person.userId, label: workerLabel(person) }))}
+								value={assigneeUserId}
+								onChange={setAssigneeUserId}
+							/>
+						</FormField>
+						<FormField id='task-due' label={t('projects:tasks.dueDate')} optional description={t('projects:tasks.dueHint')}>
+							<DatePicker id='task-due' value={dueDate} onChange={setDueDate} />
+						</FormField>
+						<FormField id='task-field-start' label={t('projects:tasks.fieldStart')} optional>
 							<Input id='task-field-start' type='time' value={fieldStartTime} onChange={(event) => setFieldStartTime(event.target.value)} />
-						</Field>
-						<Button type='submit' disabled={busy || title.trim() === ''}>
+						</FormField>
+						<Button type='submit' className='xl:mt-6' disabled={busy}>
 							{t('projects:tasks.add')}
 						</Button>
 					</form>

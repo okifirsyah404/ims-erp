@@ -35,14 +35,11 @@ function EditContractPage() {
 				submitLabel={t('licensing:contracts.submit')}
 				onCancel={back}
 				onSubmit={async (input) => {
-					try {
-						await updateContract(contractId, input);
-						await queryClient.invalidateQueries({ queryKey: ['licenses'] });
-						toast.success(t('licensing:contracts.saved'));
-						back();
-					} catch (cause) {
-						toast.error(cause instanceof Error ? cause.message : t('common:error.failed'));
-					}
+					// A refusal rejects; the form keeps it on screen (P7-6).
+					await updateContract(contractId, input);
+					await queryClient.invalidateQueries({ queryKey: ['licenses'] });
+					toast.success(t('licensing:contracts.saved'));
+					back();
 				}}
 			/>
 		</div>

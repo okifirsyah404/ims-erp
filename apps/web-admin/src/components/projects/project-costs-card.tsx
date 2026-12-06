@@ -6,7 +6,11 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@ims-erp/ui/components/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@ims-erp/ui/components/card';
 import { DatePicker } from '@ims-erp/ui/components/date-picker';
-import { Field, FieldLabel } from '@ims-erp/ui/components/field';
+import { RequiredLegend } from '@/components/form/field-label';
+import { FormErrorSummary } from '@/components/form/form-error-summary';
+import { FormField } from '@/components/form/form-field';
+import { OptionCombobox } from '@/components/form/option-combobox';
+import { acceptOrFocus, causeMessage, summaryItems, type TFormErrors } from '@/components/procurement/form-utils';
 import { Input } from '@ims-erp/ui/components/input';
 import {
 	Select,
@@ -75,6 +79,21 @@ export function ProjectCostsCard({ project }: { project: TProjectDetail & { cost
 		reference.trim() !== '' &&
 		costs.entries.some((cost) => !cost.voidedAt && cost.reference?.trim().toLowerCase() === reference.trim().toLowerCase());
 	const [busy, setBusy] = useState(false);
+	const [errors, setErrors] = useState<TFormErrors>({});
+	const [formMessage, setFormMessage] = useState<string | null>(null);
+
+	function validate(): TFormErrors {
+		const required = (label: string) => t('common:formError.required', { label });
+		return {
+			'cost-date': costDate ? undefined : required(t('projects:costs.date')),
+			'cost-amount': !amount
+				? required(t('projects:costs.amountRp'))
+				: rupiahToMinor(amount) <= 0
+					? t('common:formError.min', { label: t('projects:costs.amountRp'), min: 1 })
+					: undefined,
+			'cost-description': description.trim() ? undefined : required(t('projects:costs.description')),
+		};
+	}
 
 	const run = async (work: () => Promise<unknown>, done: string) => {
 		setBusy(true);
@@ -273,10 +292,14 @@ export function ProjectCostsCard({ project }: { project: TProjectDetail & { cost
 				)}
 				{active && canRecord && (
 					<form
+						noValidate
 						className='grid gap-3 rounded-md border p-3 sm:grid-cols-3'
-						onSubmit={(event) => {
+						onSubmit={async (event) => {
 							event.preventDefault();
-							void run(async () => {
+							setFormMessage(null);
+							if (!acceptOrFocus(validate(), setErrors)) return;
+							setBusy(true);
+							try {
 								await addCost(project.id, {
 									category,
 									transportKind: category === 'transport' && transportKind ? transportKind : null,
@@ -294,11 +317,20 @@ export function ProjectCostsCard({ project }: { project: TProjectDetail & { cost
 								setDescription('');
 								setReceipt(null);
 								if (receiptRef.current) receiptRef.current.value = '';
-							}, t('projects:costs.added'));
+								await queryClient.invalidateQueries({ queryKey: ['projects'] });
+								toast.success(t('projects:costs.added'));
+							} catch (cause) {
+								setFormMessage(causeMessage(cause, t('common:error.failed')));
+							} finally {
+								setBusy(false);
+							}
 						}}
 					>
-						<Field>
-							<FieldLabel htmlFor='cost-category'>{t('projects:costs.category')}</FieldLabel>
+						<div className='flex flex-col gap-3 sm:col-span-3'>
+							<RequiredLegend />
+							<FormErrorSummary items={summaryItems(errors)} formMessage={formMessage} />
+						</div>
+						<FormField id='cost-category' label={t('projects:costs.category')} required>
 							<Select value={category} onValueChange={(value: string | null) => setCategory(value as TCostCategory)}>
 								<SelectTrigger id='cost-category' className='w-full'>
 									<SelectValue />
@@ -311,10 +343,9 @@ export function ProjectCostsCard({ project }: { project: TProjectDetail & { cost
 									))}
 								</SelectContent>
 							</Select>
-						</Field>
+						</FormField>
 						{category === 'transport' && (
-							<Field>
-								<FieldLabel htmlFor='cost-transport-kind'>{t('projects:costs.transportKind')}</FieldLabel>
+							<FormField id='cost-transport-kind' label={t('projects:costs.transportKind')} optional>
 								<Select
 									value={transportKind || NONE}
 									onValueChange={(value: string | null) => setTransportKind(!value || value === NONE ? '' : (value as TTransportKind))}
@@ -331,44 +362,33 @@ export function ProjectCostsCard({ project }: { project: TProjectDetail & { cost
 										))}
 									</SelectContent>
 								</Select>
-							</Field>
+							</FormField>
 						)}
-						<Field>
-							<FieldLabel htmlFor='cost-person'>{t('projects:costs.person')}</FieldLabel>
-							<Select value={employeeId || NONE} onValueChange={(value: string | null) => setEmployeeId(!value || value === NONE ? '' : value)}>
-								<SelectTrigger id='cost-person' className='w-full'>
-									<SelectValue />
-								</SelectTrigger>
-								<SelectContent>
-									<SelectItem value={NONE}>{t('projects:costs.projectWide')}</SelectItem>
-									{people.map((worker) => (
-										<SelectItem key={worker.employeeId!} value={worker.employeeId!}>
-											{worker.name}
-										</SelectItem>
-									))}
-								</SelectContent>
-							</Select>
-							<p className='text-muted-foreground text-xs'>{t('projects:costs.personHint')}</p>
-						</Field>
-						<Field>
-							<FieldLabel htmlFor='cost-date'>{t('projects:costs.date')}</FieldLabel>
-							<DatePicker id='cost-date' required value={costDate} onChange={setCostDate} />
-						</Field>
-						<Field>
-							<FieldLabel htmlFor='cost-amount'>{t('projects:costs.amountRp')}</FieldLabel>
-							<MoneyInput
-								id='cost-amount'
-								required
-								value={amount}
-								onValueChange={setAmount}
+						<FormField id='cost-person' label={t('projects:costs.person')} optional description={t('projects:costs.personHint')}>
+							<OptionCombobox
+								id='cost-person'
+								placeholder={t('projects:costs.projectWide')}
+								options={people.map((worker) => ({ id: worker.employeeId!, label: worker.name }))}
+								value={employeeId}
+								onChange={setEmployeeId}
 							/>
-						</Field>
-						<Field className='sm:col-span-2'>
-							<FieldLabel htmlFor='cost-description'>{t('projects:costs.description')}</FieldLabel>
-							<Input id='cost-description' required maxLength={300} value={description} onChange={(event) => setDescription(event.target.value)} />
-						</Field>
-						<Field>
-							<FieldLabel htmlFor='cost-receipt'>{t('projects:costs.receipt')}</FieldLabel>
+						</FormField>
+						<FormField id='cost-date' label={t('projects:costs.date')} required error={errors['cost-date']}>
+							<DatePicker id='cost-date' value={costDate} onChange={setCostDate} />
+						</FormField>
+						<FormField id='cost-amount' label={t('projects:costs.amountRp')} required error={errors['cost-amount']}>
+							<MoneyInput id='cost-amount' aria-invalid={Boolean(errors['cost-amount'])} value={amount} onValueChange={setAmount} />
+						</FormField>
+						<FormField id='cost-description' label={t('projects:costs.description')} required className='sm:col-span-2' error={errors['cost-description']}>
+							<Input
+								id='cost-description'
+								maxLength={300}
+								aria-invalid={Boolean(errors['cost-description'])}
+								value={description}
+								onChange={(event) => setDescription(event.target.value)}
+							/>
+						</FormField>
+						<FormField id='cost-receipt' label={t('projects:costs.receipt')} optional>
 							<Input
 								ref={receiptRef}
 								id='cost-receipt'
@@ -376,9 +396,8 @@ export function ProjectCostsCard({ project }: { project: TProjectDetail & { cost
 								accept='image/jpeg,image/png,image/webp,application/pdf'
 								onChange={(event) => setReceipt(event.target.files?.[0] ?? null)}
 							/>
-						</Field>
-						<Field>
-							<FieldLabel htmlFor='cost-payment-source'>{t('projects:costs.paymentSource')}</FieldLabel>
+						</FormField>
+						<FormField id='cost-payment-source' label={t('projects:costs.paymentSource')} required>
 							<Select
 								value={paymentSource}
 								onValueChange={(value: string | null) => value && setPaymentSource(value as TCostPaymentSource)}
@@ -394,15 +413,14 @@ export function ProjectCostsCard({ project }: { project: TProjectDetail & { cost
 									))}
 								</SelectContent>
 							</Select>
-						</Field>
-						<Field>
-							<FieldLabel htmlFor='cost-reference'>{t('projects:costs.reference')}</FieldLabel>
+						</FormField>
+						<FormField id='cost-reference' label={t('projects:costs.reference')} optional>
 							<Input id='cost-reference' maxLength={100} value={reference} onChange={(event) => setReference(event.target.value)} />
 							{duplicateReference ? <p className='text-destructive text-xs'>{t('projects:costs.duplicateReference')}</p> : null}
-						</Field>
+						</FormField>
 						<p className='text-muted-foreground text-xs sm:col-span-3'>{t('projects:costs.ledgerHint')}</p>
 						<div className='sm:col-span-3 flex justify-end'>
-							<Button type='submit' disabled={busy || !amount || !description.trim()}>
+							<Button type='submit' disabled={busy}>
 								{t('projects:costs.add')}
 							</Button>
 						</div>

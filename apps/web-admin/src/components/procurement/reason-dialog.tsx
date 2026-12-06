@@ -27,6 +27,7 @@ export function ReasonDialog({
 	title,
 	description,
 	confirmLabel,
+	label,
 	destructive = false,
 	onClose,
 	onConfirm,
@@ -37,6 +38,8 @@ export function ReasonDialog({
 	description?: ReactNode;
 	/** The decision's verb, e.g. "Reject" or "Close order". */
 	confirmLabel: string;
+	/** Label of the reason input; defaults to "Reason". */
+	label?: string;
 	destructive?: boolean;
 	onClose: () => void;
 	onConfirm: (reason: string) => Promise<unknown>;
@@ -46,6 +49,7 @@ export function ReasonDialog({
 	const [error, setError] = useState<string | null>(null);
 	const [formMessage, setFormMessage] = useState<string | null>(null);
 	const [busy, setBusy] = useState(false);
+	const reasonLabel = label ?? t('procurement:po.reason');
 
 	return (
 		<Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -57,7 +61,7 @@ export function ReasonDialog({
 						event.preventDefault();
 						setFormMessage(null);
 						if (!reason.trim()) {
-							setError(t('common:formError.required', { label: t('procurement:po.reason') }));
+							setError(t('common:formError.required', { label: reasonLabel }));
 							focusControl(id);
 							return;
 						}
@@ -80,7 +84,7 @@ export function ReasonDialog({
 					<FormErrorSummary items={[]} formMessage={formMessage} />
 					<Field data-invalid={error ? true : undefined}>
 						<FieldLabel htmlFor={id} required>
-							{t('procurement:po.reason')}
+							{reasonLabel}
 						</FieldLabel>
 						<Textarea
 							id={id}

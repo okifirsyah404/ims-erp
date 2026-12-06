@@ -6,7 +6,11 @@ import { useTranslation } from 'react-i18next';
 import { Badge } from '@ims-erp/ui/components/badge';
 import { Button } from '@ims-erp/ui/components/button';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@ims-erp/ui/components/dialog';
-import { Field, FieldDescription, FieldGroup } from '@ims-erp/ui/components/field';
+import { RequiredLegend } from '@/components/form/field-label';
+import { FormErrorSummary } from '@/components/form/form-error-summary';
+import { FormField } from '@/components/form/form-field';
+import { acceptOrFocus, causeMessage, summaryItems, type TFormErrors } from '@/components/procurement/form-utils';
+import { Field, FieldGroup } from '@ims-erp/ui/components/field';
 import { FieldLabel } from '@/components/form/field-label';
 import { Input } from '@ims-erp/ui/components/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ims-erp/ui/components/select';
@@ -43,24 +47,9 @@ function ApplicationsPage() {
 	const [showRetired, setShowRetired] = useState(false);
 	const { data, isPending, isError, error } = useQuery(applicationsQueryOptions(showRetired));
 	const [editing, setEditing] = useState<TLicensableApplication | 'new' | null>(null);
-	const [code, setCode] = useState('');
-	const [name, setName] = useState('');
-	const [vendor, setVendor] = useState('');
-	const [source, setSource] = useState<TApplicationSource>('third_party');
-	const [description, setDescription] = useState('');
 	const [busy, setBusy] = useState(false);
-	/** B-14 (T-3): an application with a contract or an API key keeps its code and source. */
-	const locked = editing !== null && editing !== 'new' && editing.inUse === true;
 
-	const open = (app: TLicensableApplication | 'new') => {
-		const current = app === 'new' ? null : app;
-		setCode(current?.code ?? '');
-		setName(current?.name ?? '');
-		setVendor(current?.vendor ?? '');
-		setSource(current?.source ?? 'third_party');
-		setDescription(current?.description ?? '');
-		setEditing(app);
-	};
+	const open = (app: TLicensableApplication | 'new') => setEditing(app);
 	const run = async (work: () => Promise<unknown>) => {
 		setBusy(true);
 		try {
@@ -195,77 +184,150 @@ function ApplicationsPage() {
 				)}
 			</DataTableCard>
 
-			<Dialog open={editing !== null} onOpenChange={(next) => !next && setEditing(null)}>
-				<DialogContent>
-					<form
-						onSubmit={(event) => {
-							event.preventDefault();
-							const input = {
-								code: code.trim(),
-								name: name.trim(),
-								vendor: vendor.trim() || null,
-								source,
-								description: description.trim() || null,
-							};
-							void run(() => (editing === 'new' || editing === null ? createApplication(input) : updateApplication(editing.id, input)));
-						}}
-					>
-						<DialogHeader>
-							<DialogTitle>{editing === 'new' ? t('licensing:applications.new') : t('licensing:applications.edit')}</DialogTitle>
-						</DialogHeader>
-						<FieldGroup className='py-4'>
-							<Field>
-								<FieldLabel htmlFor='app-code'>{t('licensing:field.code')}</FieldLabel>
-								<Input
-									id='app-code'
-									required
-									maxLength={32}
-									pattern='[A-Za-z0-9._\-]+'
-									disabled={locked}
-									value={code}
-									onChange={(event) => setCode(event.target.value)}
-								/>
-								<FieldDescription>{locked ? t('licensing:applications.codeLocked') : t('licensing:applications.codeHint')}</FieldDescription>
-							</Field>
-							<Field>
-								<FieldLabel htmlFor='app-name'>{t('licensing:field.name')}</FieldLabel>
-								<Input id='app-name' required maxLength={200} value={name} onChange={(event) => setName(event.target.value)} />
-							</Field>
-							<Field>
-								<FieldLabel htmlFor='app-vendor' optional>{t('licensing:field.vendor')}</FieldLabel>
-								<Input id='app-vendor' maxLength={200} value={vendor} onChange={(event) => setVendor(event.target.value)} />
-							</Field>
-							<Field>
-								<FieldLabel htmlFor='app-source'>{t('licensing:field.source')}</FieldLabel>
-								<Select disabled={locked} value={source} onValueChange={(value: string | null) => setSource(value as TApplicationSource)}>
-									<SelectTrigger id='app-source' className='w-full'>
-										<SelectValue />
-									</SelectTrigger>
-									<SelectContent>
-										{APPLICATION_SOURCES.map((value) => (
-											<SelectItem key={value} value={value}>
-												{t(`licensing:source.${value}`)}
-											</SelectItem>
-										))}
-									</SelectContent>
-								</Select>
-							</Field>
-							<Field>
-								<FieldLabel htmlFor='app-description' optional>{t('licensing:field.description')}</FieldLabel>
-								<Textarea id='app-description' rows={3} maxLength={2000} value={description} onChange={(event) => setDescription(event.target.value)} />
-							</Field>
-						</FieldGroup>
-						<DialogFooter>
-							<Button type='button' variant='outline' onClick={() => setEditing(null)}>
-								{t('common:action.cancel')}
-							</Button>
-							<Button type='submit' disabled={busy || !code.trim() || !name.trim()}>
-								{t('common:action.save')}
-							</Button>
-						</DialogFooter>
-					</form>
-				</DialogContent>
-			</Dialog>
+			{editing !== null && (
+				<ApplicationDialog
+					application={editing === 'new' ? null : editing}
+					onClose={() => setEditing(null)}
+					onSaved={async () => {
+						await queryClient.invalidateQueries({ queryKey: ['licenses', 'applications'] });
+						toast.success(t('licensing:applications.saved'));
+						setEditing(null);
+					}}
+				/>
+			)}
 		</div>
+	);
+}
+
+/**
+ * Add or edit a licensable application (U-7c, F57/F58), P7-6 pattern: name
+ * first, then code; both required and checked on submit (Save is never
+ * disabled for empty fields); a refused save stays on the dialog. Mounted
+ * only while open, so every opening starts from `application` or empty.
+ */
+function ApplicationDialog({
+	application,
+	onClose,
+	onSaved,
+}: {
+	application: TLicensableApplication | null;
+	onClose: () => void;
+	onSaved: () => Promise<void>;
+}) {
+	const { t } = useTranslation(['licensing', 'common']);
+	const [code, setCode] = useState(application?.code ?? '');
+	const [name, setName] = useState(application?.name ?? '');
+	const [vendor, setVendor] = useState(application?.vendor ?? '');
+	const [source, setSource] = useState<TApplicationSource>(application?.source ?? 'third_party');
+	const [description, setDescription] = useState(application?.description ?? '');
+	const [errors, setErrors] = useState<TFormErrors>({});
+	const [formMessage, setFormMessage] = useState<string | null>(null);
+	const [busy, setBusy] = useState(false);
+	/** B-14 (T-3): an application with a contract or an API key keeps its code and source. */
+	const locked = application?.inUse === true;
+
+	function validate(): TFormErrors {
+		const codeLabel = t('licensing:field.code');
+		return {
+			'app-name': name.trim() ? undefined : t('common:formError.required', { label: t('licensing:field.name') }),
+			'app-code': !code.trim()
+				? t('common:formError.required', { label: codeLabel })
+				: !/^[A-Za-z0-9._-]+$/.test(code.trim())
+					? t('common:formError.invalidFormatExample', { label: codeLabel, example: 'ACCESS-PRO' })
+					: undefined,
+		};
+	}
+
+	return (
+		<Dialog open onOpenChange={(next) => !next && onClose()}>
+			<DialogContent>
+				<form
+					noValidate
+					className='flex flex-col gap-4'
+					onSubmit={async (event) => {
+						event.preventDefault();
+						setFormMessage(null);
+						if (!acceptOrFocus(validate(), setErrors)) return;
+						const input = {
+							code: code.trim(),
+							name: name.trim(),
+							vendor: vendor.trim() || null,
+							source,
+							description: description.trim() || null,
+						};
+						setBusy(true);
+						try {
+							await (application ? updateApplication(application.id, input) : createApplication(input));
+							await onSaved();
+						} catch (cause) {
+							setFormMessage(causeMessage(cause, t('common:error.failed')));
+						} finally {
+							setBusy(false);
+						}
+					}}
+				>
+					<DialogHeader>
+						<DialogTitle>{application ? t('licensing:applications.edit') : t('licensing:applications.new')}</DialogTitle>
+					</DialogHeader>
+					<RequiredLegend />
+					<FormErrorSummary items={summaryItems(errors)} formMessage={formMessage} />
+					<FieldGroup>
+						<FormField id='app-name' label={t('licensing:field.name')} required error={errors['app-name']}>
+							<Input
+								id='app-name'
+								maxLength={200}
+								aria-invalid={Boolean(errors['app-name'])}
+								value={name}
+								onChange={(event) => setName(event.target.value)}
+							/>
+						</FormField>
+						<FormField
+							id='app-code'
+							label={t('licensing:field.code')}
+							required
+							description={locked ? t('licensing:applications.codeLocked') : t('licensing:applications.codeHint')}
+							error={errors['app-code']}
+						>
+							<Input
+								id='app-code'
+								maxLength={32}
+								disabled={locked}
+								aria-invalid={Boolean(errors['app-code'])}
+								value={code}
+								onChange={(event) => setCode(event.target.value)}
+							/>
+						</FormField>
+						<FormField id='app-vendor' label={t('licensing:field.vendor')} optional>
+							<Input id='app-vendor' maxLength={200} value={vendor} onChange={(event) => setVendor(event.target.value)} />
+						</FormField>
+						<FormField id='app-source' label={t('licensing:field.source')} required>
+							<Select disabled={locked} value={source} onValueChange={(value: string | null) => setSource(value as TApplicationSource)}>
+								<SelectTrigger id='app-source' className='w-full'>
+									<SelectValue />
+								</SelectTrigger>
+								<SelectContent>
+									{APPLICATION_SOURCES.map((value) => (
+										<SelectItem key={value} value={value}>
+											{t(`licensing:source.${value}`)}
+										</SelectItem>
+									))}
+								</SelectContent>
+							</Select>
+						</FormField>
+						<FormField id='app-description' label={t('licensing:field.description')} optional>
+							<Textarea id='app-description' rows={3} maxLength={2000} value={description} onChange={(event) => setDescription(event.target.value)} />
+						</FormField>
+					</FieldGroup>
+					<DialogFooter>
+						<Button type='button' variant='outline' onClick={onClose}>
+							{t('common:action.cancel')}
+						</Button>
+						<Button type='submit' disabled={busy}>
+							{busy ? t('common:action.saving') : t('common:action.save')}
+						</Button>
+					</DialogFooter>
+				</form>
+			</DialogContent>
+		</Dialog>
 	);
 }

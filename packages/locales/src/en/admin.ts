@@ -411,6 +411,7 @@ const admin = {
 	'users.rolesDialog.rolesLocked':
 		'Roles above your own level are not offered: {{roles}}. They stay as they are unless removed by an owner.',
 	'users.rolesDialog.saved': 'Roles updated',
+	'users.rolesDialog.rolesRequired': 'Pick at least one role: without a role the user cannot open any menu.',
 } as const;
 
 export default admin;

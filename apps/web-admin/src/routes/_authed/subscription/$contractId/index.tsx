@@ -9,10 +9,13 @@ import { Button } from '@ims-erp/ui/components/button';
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@ims-erp/ui/components/card';
 import { DatePicker } from '@ims-erp/ui/components/date-picker';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@ims-erp/ui/components/dialog';
-import { Field, FieldDescription, FieldGroup } from '@ims-erp/ui/components/field';
-import { FieldLabel } from '@/components/form/field-label';
+import { FieldGroup } from '@ims-erp/ui/components/field';
+import { RequiredLegend } from '@/components/form/field-label';
+import { FormErrorSummary } from '@/components/form/form-error-summary';
+import { FormField } from '@/components/form/form-field';
+import { acceptOrFocus, causeMessage, summaryItems, type TFormErrors } from '@/components/procurement/form-utils';
+import { ReasonDialog } from '@/components/procurement/reason-dialog';
 import { Input } from '@ims-erp/ui/components/input';
-import { Textarea } from '@ims-erp/ui/components/textarea';
 import { Activity, Ban, Copy, KeyRound, Plus } from 'lucide-react';
 import { DataTable } from '@/components/data-table/data-table';
 import type { DataTableFeatures } from '@/components/data-table/data-table-features';
@@ -68,11 +71,6 @@ function ContractDetailPage() {
 	const { data, isPending, isError, error } = useQuery(contractQueryOptions(contractId));
 	const [dialog, setDialog] = useState<TDialog>(null);
 	const [quoteOpen, setQuoteOpen] = useState(false);
-	const [reason, setReason] = useState('');
-	const [keyValue, setKeyValue] = useState('');
-	const [maxActivations, setMaxActivations] = useState('1');
-	const [expiresOn, setExpiresOn] = useState('');
-	const [keyNotes, setKeyNotes] = useState('');
 	const [busy, setBusy] = useState(false);
 	const confirm = useConfirm();
 
@@ -101,13 +99,13 @@ function ContractDetailPage() {
 			setBusy(false);
 		}
 	};
-	const openDialog = (next: TDialog) => {
-		setReason('');
-		setKeyValue('');
-		setMaxActivations('1');
-		setExpiresOn('');
-		setKeyNotes('');
-		setDialog(next);
+	const openDialog = (next: TDialog) => setDialog(next);
+	/** A dialog's request: a refusal rejects, so the dialog keeps it on screen (P7-6). */
+	const act = async (work: () => Promise<unknown>, done: string) => {
+		await work();
+		await queryClient.invalidateQueries({ queryKey: ['licenses'] });
+		toast.success(done);
+		setDialog(null);
 	};
 	const renew = async () => {
 		if (
@@ -395,115 +393,168 @@ function ContractDetailPage() {
 				</CardContent>
 			</Card>
 
-			<Dialog open={dialog !== null} onOpenChange={(next) => !next && setDialog(null)}>
-				<DialogContent>
-					<form
-						onSubmit={(event) => {
-							event.preventDefault();
-							if (dialog?.kind === 'suspend') {
-								void run(() => suspendContract(contractId, reason.trim()), t('licensing:done.suspended'));
-							} else if (dialog?.kind === 'terminate') {
-								void run(() => terminateContract(contractId, reason.trim()), t('licensing:done.terminated'));
-							} else if (dialog?.kind === 'revoke') {
-								void run(() => revokeLicenseKey(contractId, dialog.keyId, reason.trim()), t('licensing:done.keyRevoked'));
-							} else if (dialog?.kind === 'key') {
-								void run(
-									() =>
-										addLicenseKey(contractId, {
-											licenseKey: keyValue.trim() || null,
-											maxActivations: Number(maxActivations) || 1,
-											expiresOn: expiresOn || null,
-											notes: keyNotes.trim() || null,
-										}),
-									t('licensing:done.keyAdded'),
-								);
-							}
-						}}
-					>
-						<DialogHeader>
-							<DialogTitle>
-								{dialog?.kind === 'suspend'
-									? t('licensing:reason.suspendTitle')
-									: dialog?.kind === 'terminate'
-									? t('licensing:reason.terminateTitle')
-									: dialog?.kind === 'revoke'
-										? t('licensing:reason.revokeTitle')
-										: t('licensing:action.addKey')}
-							</DialogTitle>
-						</DialogHeader>
-						<FieldGroup className='py-4'>
-							{dialog?.kind === 'key' ? (
-								<>
-									<Field>
-										<FieldLabel htmlFor='key-value'>{t('licensing:keys.key')}</FieldLabel>
-										<Input
-											id='key-value'
-											required={!own}
-											maxLength={500}
-											autoComplete='off'
-											className='font-mono'
-											value={keyValue}
-											onChange={(event) => setKeyValue(event.target.value)}
-										/>
-										<FieldDescription>{own ? t('licensing:keys.keyHintOwn') : t('licensing:keys.keyHintVendor')}</FieldDescription>
-									</Field>
-									<Field>
-										<FieldLabel htmlFor='key-max'>{t('licensing:keys.maxActivations')}</FieldLabel>
-										<Input
-											id='key-max'
-											type='number'
-											min='1'
-											max='100000'
-											step='1'
-											inputMode='numeric'
-											required
-											value={maxActivations}
-											onChange={(event) => setMaxActivations(event.target.value)}
-										/>
-									</Field>
-									<Field>
-										<FieldLabel htmlFor='key-expires' optional>{t('licensing:keys.expiresOn')}</FieldLabel>
-										<DatePicker id='key-expires' value={expiresOn} onChange={setExpiresOn} />
-										<FieldDescription>{t('licensing:keys.expiresHint')}</FieldDescription>
-									</Field>
-									<Field>
-										<FieldLabel htmlFor='key-notes' optional>{t('licensing:field.notes')}</FieldLabel>
-										<Input id='key-notes' maxLength={1000} value={keyNotes} onChange={(event) => setKeyNotes(event.target.value)} />
-									</Field>
-								</>
-							) : (
-								<Field>
-									<FieldLabel htmlFor='reason'>{t('licensing:reason.label')}</FieldLabel>
-									<Textarea id='reason' required maxLength={1000} value={reason} onChange={(event) => setReason(event.target.value)} />
-								</Field>
-							)}
-						</FieldGroup>
-						<DialogFooter>
-							<Button type='button' variant='outline' onClick={() => setDialog(null)}>
-								{t('common:action.cancel')}
-							</Button>
-							<Button
-								type='submit'
-								variant={dialog?.kind === 'key' ? 'default' : 'destructive'}
-								disabled={busy || (dialog?.kind === 'key' ? !own && !keyValue.trim() : !reason.trim())}
-							>
-								{dialog?.kind === 'suspend'
-									? t('licensing:action.suspend')
-									: dialog?.kind === 'terminate'
-									? t('licensing:action.terminate')
-									: dialog?.kind === 'revoke'
-										? t('licensing:action.revoke')
-										: t('licensing:action.addKey')}
-							</Button>
-						</DialogFooter>
-					</form>
-				</DialogContent>
-			</Dialog>
+			{(dialog?.kind === 'suspend' || dialog?.kind === 'terminate' || dialog?.kind === 'revoke') && (
+				<ReasonDialog
+					id='reason'
+					title={
+						dialog.kind === 'suspend'
+							? t('licensing:reason.suspendTitle')
+							: dialog.kind === 'terminate'
+								? t('licensing:reason.terminateTitle')
+								: t('licensing:reason.revokeTitle')
+					}
+					confirmLabel={
+						dialog.kind === 'suspend'
+							? t('licensing:action.suspend')
+							: dialog.kind === 'terminate'
+								? t('licensing:action.terminate')
+								: t('licensing:action.revoke')
+					}
+					destructive
+					onClose={() => setDialog(null)}
+					onConfirm={(reason) =>
+						dialog.kind === 'suspend'
+							? act(() => suspendContract(contractId, reason), t('licensing:done.suspended'))
+							: dialog.kind === 'terminate'
+								? act(() => terminateContract(contractId, reason), t('licensing:done.terminated'))
+								: act(() => revokeLicenseKey(contractId, dialog.keyId, reason), t('licensing:done.keyRevoked'))
+					}
+				/>
+			)}
+			{dialog?.kind === 'key' && (
+				<AddKeyDialog
+					own={own}
+					onClose={() => setDialog(null)}
+					onSave={(input) => act(() => addLicenseKey(contractId, input), t('licensing:done.keyAdded'))}
+				/>
+			)}
 			<QuotationCreateDialog
 				open={quoteOpen}
 				onOpenChange={setQuoteOpen}
 				customerId={data.customerId ?? undefined}
 			/>
 		</div>
+	);
+}
+
+/**
+ * Add a key to a contract (U-7c, F56), P7-6 pattern: a vendor key and the
+ * max activations are checked on submit (Save is never disabled for empty
+ * fields), and a refused save stays on the dialog. Mounted only while open.
+ */
+function AddKeyDialog({
+	own,
+	onClose,
+	onSave,
+}: {
+	/** Own application: an empty key is generated by the server. */
+	own: boolean;
+	onClose: () => void;
+	onSave: (input: { licenseKey: string | null; maxActivations: number; expiresOn: string | null; notes: string | null }) => Promise<unknown>;
+}) {
+	const { t } = useTranslation(['licensing', 'common']);
+	const [keyValue, setKeyValue] = useState('');
+	const [maxActivations, setMaxActivations] = useState('1');
+	const [expiresOn, setExpiresOn] = useState('');
+	const [keyNotes, setKeyNotes] = useState('');
+	const [errors, setErrors] = useState<TFormErrors>({});
+	const [formMessage, setFormMessage] = useState<string | null>(null);
+	const [busy, setBusy] = useState(false);
+
+	function validate(): TFormErrors {
+		const max = Number(maxActivations);
+		const maxLabel = t('licensing:keys.maxActivations');
+		return {
+			'key-value': !own && !keyValue.trim() ? t('common:formError.required', { label: t('licensing:keys.key') }) : undefined,
+			'key-max': !maxActivations.trim()
+				? t('common:formError.required', { label: maxLabel })
+				: !Number.isInteger(max) || max < 1
+					? t('common:formError.min', { label: maxLabel, min: 1 })
+					: max > 100000
+						? t('common:formError.max', { label: maxLabel, max: 100000 })
+						: undefined,
+		};
+	}
+
+	return (
+		<Dialog open onOpenChange={(next) => !next && onClose()}>
+			<DialogContent>
+				<form
+					noValidate
+					className='flex flex-col gap-4'
+					onSubmit={async (event) => {
+						event.preventDefault();
+						setFormMessage(null);
+						if (!acceptOrFocus(validate(), setErrors)) return;
+						setBusy(true);
+						try {
+							await onSave({
+								licenseKey: keyValue.trim() || null,
+								maxActivations: Number(maxActivations) || 1,
+								expiresOn: expiresOn || null,
+								notes: keyNotes.trim() || null,
+							});
+						} catch (cause) {
+							setFormMessage(causeMessage(cause, t('common:error.failed')));
+						} finally {
+							setBusy(false);
+						}
+					}}
+				>
+					<DialogHeader>
+						<DialogTitle>{t('licensing:action.addKey')}</DialogTitle>
+					</DialogHeader>
+					<RequiredLegend />
+					<FormErrorSummary items={summaryItems(errors)} formMessage={formMessage} />
+					<FieldGroup>
+						<FormField
+							id='key-value'
+							label={t('licensing:keys.key')}
+							required={!own}
+							optional={own}
+							description={own ? t('licensing:keys.keyHintOwn') : t('licensing:keys.keyHintVendor')}
+							error={errors['key-value']}
+						>
+							<Input
+								id='key-value'
+								maxLength={500}
+								autoComplete='off'
+								className='font-mono'
+								aria-invalid={Boolean(errors['key-value'])}
+								value={keyValue}
+								onChange={(event) => setKeyValue(event.target.value)}
+							/>
+						</FormField>
+						<FormField id='key-max' label={t('licensing:keys.maxActivations')} required error={errors['key-max']}>
+							<Input
+								id='key-max'
+								type='number'
+								min='1'
+								max='100000'
+								step='1'
+								inputMode='numeric'
+								aria-invalid={Boolean(errors['key-max'])}
+								value={maxActivations}
+								onChange={(event) => setMaxActivations(event.target.value)}
+							/>
+						</FormField>
+						<FormField id='key-expires' label={t('licensing:keys.expiresOn')} optional description={t('licensing:keys.expiresHint')}>
+							<DatePicker id='key-expires' value={expiresOn} onChange={setExpiresOn} />
+						</FormField>
+						<FormField id='key-notes' label={t('licensing:field.notes')} optional>
+							<Input id='key-notes' maxLength={1000} value={keyNotes} onChange={(event) => setKeyNotes(event.target.value)} />
+						</FormField>
+					</FieldGroup>
+					<DialogFooter>
+						<Button type='button' variant='outline' onClick={onClose}>
+							{t('common:action.cancel')}
+						</Button>
+						<Button type='submit' disabled={busy}>
+							{busy ? t('common:action.saving') : t('common:action.save')}
+						</Button>
+					</DialogFooter>
+				</form>
+			</DialogContent>
+		</Dialog>
 	);
 }

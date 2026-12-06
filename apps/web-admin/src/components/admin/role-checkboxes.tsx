@@ -29,6 +29,7 @@ export function RoleCheckboxes({
 	onChange,
 	invalid,
 	describedBy,
+	className = 'grid grid-cols-2 gap-2 sm:grid-cols-3',
 }: {
 	/** Prefix of the checkbox ids; the first checkbox gets `${idPrefix}-first` for focus. */
 	idPrefix: string;
@@ -38,10 +39,12 @@ export function RoleCheckboxes({
 	invalid?: boolean;
 	/** `id` of the error or hint the group points at. */
 	describedBy?: string;
+	/** Grid classes; a narrow dialog uses fewer columns so labels are not cut. */
+	className?: string;
 }) {
 	const { i18n } = useTranslation();
 	return (
-		<div role='group' aria-invalid={invalid || undefined} aria-describedby={describedBy} className='grid grid-cols-2 gap-2 sm:grid-cols-3'>
+		<div role='group' aria-invalid={invalid || undefined} aria-describedby={describedBy} className={className}>
 			{options.map((role, index) => {
 				const id = index === 0 ? `${idPrefix}-first` : `${idPrefix}-${role}`;
 				return (

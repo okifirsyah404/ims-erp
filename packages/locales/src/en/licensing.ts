@@ -104,7 +104,6 @@ const licensing = {
 	'keys.status.active': 'Active',
 	'keys.status.revoked': 'Revoked',
 
-	'reason.label': 'Reason',
 	'reason.terminateTitle': 'Terminate contract',
 	'reason.revokeTitle': 'Revoke key',
 
@@ -180,6 +179,7 @@ const licensing = {
 	'apiKeys.revokedBy': 'Revoked by {{name}}',
 	'apiKeys.lastUsed': 'Last used',
 	'apiKeys.revoked': 'API key revoked',
+	'field.salesOrderHint': 'Pick a customer first.',
 } as const;
 
 export default licensing;
