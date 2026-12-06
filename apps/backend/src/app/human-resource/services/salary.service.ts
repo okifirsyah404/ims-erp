@@ -18,7 +18,7 @@ import type { TTx } from '@drizzle/types';
 import type { PayrollCalculationService, TPayrollMonth } from './payroll-calculation.service';
 import { type TSalaryAmounts, type TStatutoryResult, withoutStatutory } from '../utils/payroll-statutory';
 import type { IPayslipQueue } from '../contracts/payslip.contract';
-import type { THrScope, TSalaryBody } from '../contracts/hr-records.contract';
+import { salaryItemTotals, type THrScope, type TSalaryBody } from '../contracts/hr-records.contract';
 import type { ISalaryRepository } from '../contracts/hr-records.repository.interface';
 import { HrNotFoundError, PayrollStatutoryError, SalaryStateError } from '../errors/hr.errors';
 import { periodRange, previousPeriod } from '../utils/hr';
@@ -29,9 +29,12 @@ import type { SalaryPeriodService } from './salary-period.service';
 import type { PayrollDeductionService } from './payroll-deduction.service';
 import { attendanceDeductions, type TAttendancePay } from '../utils/payroll-deduction';
 
+/** U-23: one item line as the payroll screen and payslip show it. */
+export type TSalaryItemView = { id: string; kind: 'allowance' | 'deduction'; category: string; description: string | null; amount: number };
+
 export type TSalaryPeriod = {
 	period: string;
-	rows: (Omit<TEmployeeSalaryRecordSelect, 'overtimeHours'> & { overtimeHours: number })[];
+	rows: (Omit<TEmployeeSalaryRecordSelect, 'overtimeHours'> & { overtimeHours: number; items: TSalaryItemView[] })[];
 	totals: Pick<
 		TEmployeeSalaryRecordSelect,
 		'baseSalary' | 'allowances' | 'overtimePay' | 'bonus' | 'deductions' | 'pph21Amount' | 'bpjsEmployeeAmount' | 'bpjsCompanyAmount' | 'netPay'
@@ -198,6 +201,7 @@ export class SalaryService {
 
 	async period(scope: THrScope, period: string): Promise<TSalaryPeriod> {
 		const [rows, hours] = await Promise.all([this.repository.listPeriod(period, scope), this.leave.approvedHours(period)]);
+		const items = this.repository.listItems ? await this.repository.listItems(rows.map((row) => row.id)) : [];
 		const byEmployee = new Map(hours.map((row) => [row.employeeId, row.hours]));
 		const totals = Object.fromEntries(AMOUNTS.map((key) => [key, rows.reduce((sum, row) => sum + row[key], 0)])) as TSalaryPeriod['totals'];
 		return {
@@ -205,6 +209,8 @@ export class SalaryService {
 			// B-39: the stored hours once attendance was applied, otherwise the live approved hours.
 			rows: rows.map((row) => ({
 				...row,
+				// U-23 (RU-18): the item lines, printed on the payslip.
+				items: items.filter((item) => item.salaryRecordId === row.id).map((item) => ({ id: item.id, kind: item.kind, category: item.category, description: item.description, amount: item.amount })),
 				overtimeHours: row.workingDays > 0 ? Number(row.overtimeHours) : (byEmployee.get(row.employeeId) ?? 0),
 			})),
 			totals,
@@ -214,8 +220,11 @@ export class SalaryService {
 
 	async save(scope: THrScope, actorUserId: string, body: TSalaryBody): Promise<TEmployeeSalaryRecordSelect> {
 		const employee = await this.employees.require(scope, body.employeeId);
+		// U-23 (RU-18): item lines add to the fixed allowances and the other deductions.
+		const lines = salaryItemTotals(body.items ?? []);
+		const { items: _items, ...fields } = body;
 		// B-39 (PG-5): the total holds the attendance deductions plus the other deductions.
-		const amounts = { ...body, deductions: body.deductions + attendanceDeductions(body) };
+		const amounts = { ...fields, allowances: body.allowances + lines.allowances, deductions: body.deductions + lines.deductions + attendanceDeductions(body) };
 		const result = await this.figures(await this.month(body.period), employee, amounts);
 		const saved = await this.repository.upsertDraft({
 			...amounts,
@@ -225,6 +234,13 @@ export class SalaryService {
 			createdBy: actorUserId,
 		});
 		if (!saved) throw new SalaryStateError('locked');
+		if (body.items) {
+			await this.repository.replaceItems?.(
+				saved.id,
+				body.items.map((item) => ({ kind: item.kind, category: item.category, description: item.description, amount: item.amount })),
+				actorUserId,
+			);
+		}
 		return saved;
 	}
 

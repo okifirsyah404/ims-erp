@@ -80,6 +80,9 @@ const DYNAMIC_PREFIXES = [
 	'hr:workReports.summary.',
 	'hr:workReports.preset.',
 	'hr:workReports.scoreLabel.',
+	// U-23: salary item categories and payroll steps.
+	'hr:salary.itemCategoryOption.',
+	'hr:salary.step.',
 	// M09-19: a project cost written by a travel settlement/claim names its source type;
 	// travel categories and limit units are server vocabularies.
 	'projects:costs.source.',

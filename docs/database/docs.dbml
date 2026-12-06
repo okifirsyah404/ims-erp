@@ -5896,6 +5896,31 @@ Table human_resource.employee_salary_records {
   }
 }
 
+Table human_resource.employee_salary_record_items {
+  id uuid [pk, default: `uuidv7()`]
+  salary_record_id uuid [not null, note: "The salary record the line belongs to (same module)."]
+  kind text [not null, note: "allowance | deduction"]
+  category text [not null, note: "allowance: transport | meal | position | other; deduction: cash_advance | fine | loan | uniform_tools | other"]
+  description text [note: "Free text printed on the payslip, e.g. Kasbon 2 dari 5."]
+  amount bigint [not null, note: "IDR minor units, more than zero."]
+  position integer [not null, default: 0, note: "Order on the form and the payslip."]
+  created_by text [note: "Logical reference to auth.users.id."]
+  created_at bigint [not null]
+  updated_at bigint [not null]
+  deleted_at bigint
+  Note: "U-23 (RU-18): the itemised allowances and other deductions of a salary record. The record's allowances = the fixed allowances + the allowance lines; deductions = the four attendance deductions + the deduction lines. Replaced as a whole while the record is a draft; frozen once it is approved. Every line is printed on the payslip."
+  Indexes {
+    salary_record_id [name: 'employee_salary_record_items_record_idx']
+  }
+  Checks {
+    `kind IN ('allowance', 'deduction')`
+    `(kind = 'allowance' AND category IN ('transport', 'meal', 'position', 'other')) OR (kind = 'deduction' AND category IN ('cash_advance', 'fine', 'loan', 'uniform_tools', 'other'))`
+    `amount > 0`
+  }
+}
+
+Ref: human_resource.employee_salary_record_items.salary_record_id > human_resource.employee_salary_records.id [delete: cascade]
+
 Table human_resource.freelance_wages {
   id uuid [pk, default: `uuidv7()`]
   organization_id text [note: "Logical reference to auth.organizations.id. Cross-module FK intentionally omitted. Validated through the Identity module contract."]

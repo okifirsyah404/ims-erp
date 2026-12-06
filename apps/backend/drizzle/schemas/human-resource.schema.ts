@@ -625,6 +625,46 @@ export const employeeSalaryRecords = humanResourceSchema.table(
 );
 
 /* ------------------------------------------------------------------------ *
+ * human_resource.employee_salary_record_items (U-23, RU-18)
+ * ------------------------------------------------------------------------ */
+
+export const SALARY_ITEM_KINDS = ['allowance', 'deduction'] as const;
+export type SalaryItemKind = (typeof SALARY_ITEM_KINDS)[number];
+export const SALARY_ALLOWANCE_CATEGORIES = ['transport', 'meal', 'position', 'other'] as const;
+export const SALARY_DEDUCTION_CATEGORIES = ['cash_advance', 'fine', 'loan', 'uniform_tools', 'other'] as const;
+
+/** One itemised allowance or other deduction of a salary record, printed on the payslip. */
+export const employeeSalaryRecordItems = humanResourceSchema.table(
+	'employee_salary_record_items',
+	{
+		id: id(),
+		salaryRecordId: uuid('salary_record_id')
+			.notNull()
+			.references(() => employeeSalaryRecords.id, { onDelete: 'cascade' }),
+		kind: text('kind').$type<SalaryItemKind>().notNull(),
+		category: text('category').notNull(),
+		description: text('description'),
+		amount: bigint('amount', { mode: 'number' }).notNull(),
+		position: integer('position').notNull().default(0),
+		/** Logical reference to auth.users.id — cross-module FK omitted. */
+		createdBy: text('created_by'),
+		...timestamps,
+	},
+	(table) => [
+		index('employee_salary_record_items_record_idx').on(table.salaryRecordId),
+		check('employee_salary_record_items_kind_check', sql`kind IN ('allowance', 'deduction')`),
+		check(
+			'employee_salary_record_items_category_check',
+			sql`(kind = 'allowance' AND category IN ('transport', 'meal', 'position', 'other')) OR (kind = 'deduction' AND category IN ('cash_advance', 'fine', 'loan', 'uniform_tools', 'other'))`,
+		),
+		check('employee_salary_record_items_amount_check', sql`amount > 0`),
+	],
+);
+
+export type TEmployeeSalaryRecordItemSelect = typeof employeeSalaryRecordItems.$inferSelect;
+export type TEmployeeSalaryRecordItemInsert = typeof employeeSalaryRecordItems.$inferInsert;
+
+/* ------------------------------------------------------------------------ *
  * human_resource.freelance_wages / freelance_wage_days (M09-18)
  * ------------------------------------------------------------------------ */
 

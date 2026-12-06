@@ -11,6 +11,7 @@ import type {
 	TOvertimeRequestSelect,
 	TEmployeeSalaryRecordInsert,
 	TEmployeeSalaryRecordSelect,
+	TEmployeeSalaryRecordItemSelect,
 } from '@drizzle/schemas/human-resource.schema';
 import type { TTx } from '@drizzle/types';
 import type { TPaginationResult } from '@ims-erp/common';
@@ -104,6 +105,10 @@ export interface ISalaryRepository {
 	/** Inserts or replaces the draft of (period, employee); `null` = it is approved. */
 	upsertDraft(data: TNew<TEmployeeSalaryRecordInsert>, tx?: TTx): Promise<TEmployeeSalaryRecordSelect | null>;
 	removeDraft(id: string): Promise<boolean>;
+	/** U-23: the live item lines of these records, in their order. */
+	listItems?(recordIds: string[]): Promise<TEmployeeSalaryRecordItemSelect[]>;
+	/** U-23: replaces every live line of a record (soft-deletes the old ones). */
+	replaceItems?(recordId: string, items: { kind: 'allowance' | 'deduction'; category: string; description: string | null; amount: number }[], actorUserId: string, tx?: TTx): Promise<void>;
 	/** Approves every draft of a period; returns the ids it approved (ERP-0122: their payslips). */
 	approvePeriod(period: string, actorUserId: string, scope: THrScope, tx?: TTx): Promise<string[]>;
 	/** Live records of an employee earlier in the same year as `period` (annual PPh 21, ERP-0138). */

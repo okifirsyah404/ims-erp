@@ -110,8 +110,16 @@ export type TTask = {
 	doneAt: string | null;
 };
 
+/** U-23 (RU-18): itemised allowances and other deductions. */
+export const SALARY_ALLOWANCE_CATEGORIES = ['transport', 'meal', 'position', 'other'] as const;
+export const SALARY_DEDUCTION_CATEGORIES = ['cash_advance', 'fine', 'loan', 'uniform_tools', 'other'] as const;
+export type TSalaryItemKind = 'allowance' | 'deduction';
+export type TSalaryItem = { id?: string; kind: TSalaryItemKind; category: string; description: string | null; amount: number };
+
 export type TSalaryRow = {
 	id: string;
+	/** U-23: the item lines (printed on the payslip). */
+	items?: TSalaryItem[];
 	period: string;
 	employeeId: string;
 	employeeName: string;
@@ -154,8 +162,8 @@ export type TSalaryPeriod = {
 	>;
 	state: 'empty' | 'draft' | 'approved';
 };
-/** `deductions` = the other deductions; the server adds the four attendance deductions (B-39). */
-export type TSalaryInput = Pick<
+/** `deductions` = the other deductions; the server adds the four attendance deductions (B-39) and the lines (U-23). */
+export type TSalaryInput = { items?: TSalaryItem[] } & Pick<
 	TSalaryRow,
 	| 'period'
 	| 'employeeId'
@@ -511,6 +519,8 @@ export const myPayslipDownloadUrl = (recordId: string) => send<{ url: string; fi
 /** The payslip print view data (public, render token). */
 export type TPayslipRender = {
 	document: { id: string; code: string; title: string };
+	/** U-23 (RU-18): the item lines, printed one by one. */
+	items?: TSalaryItem[];
 	record: {
 		period: string;
 		baseSalary: number;

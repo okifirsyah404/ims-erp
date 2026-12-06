@@ -223,9 +223,16 @@ function attendanceService() {
 	);
 }
 
+/** U-23: item lines per record, by the fake salary repository. */
+let salaryItems: { recordId: string; kind: 'allowance' | 'deduction'; category: string; description: string | null; amount: number }[] = [];
+
 function salaryService(attendancePays?: Map<string, TAttendancePay>) {
 	return new SalaryService(
 		{
+			listItems: async (ids) => salaryItems.filter((item) => ids.includes(item.recordId)).map((item, position) => ({ ...item, id: `${item.recordId}-${position}`, salaryRecordId: item.recordId, position }) as never),
+			replaceItems: async (recordId, items) => {
+				salaryItems = [...salaryItems.filter((item) => item.recordId !== recordId), ...items.map((item) => ({ ...item, recordId }))];
+			},
 			listPeriod: async (period, scoped) => salaries.filter((row) => row.period === period).filter(inScope(scoped)),
 			findById: async (id) => salaries.find((row) => row.id === id) ?? null,
 			upsertDraft: async (data) => {
@@ -400,6 +407,38 @@ describe('employee scope', () => {
 	test('an employee who is not active cannot get new records', async () => {
 		staff[0]!.employmentStatus = 'inactive';
 		await expect(people().requireActive(scope, E1)).rejects.toBeInstanceOf(EmployeeStateError);
+	});
+});
+
+describe('U-23 itemised salary lines (RU-18)', () => {
+	test('lines add to the fixed allowances and the other deductions, replace the old lines and come back on the month', async () => {
+		salaryItems = [];
+		const body = salaryBodySchema.parse({
+			period: '2026-11',
+			employeeId: E1,
+			baseSalary: 5_000_000_00,
+			allowances: 200_000_00,
+			items: [
+				{ kind: 'allowance', category: 'transport', description: 'Transport proyek', amount: 150_000_00 },
+				{ kind: 'deduction', category: 'cash_advance', description: 'Kasbon 2 dari 5', amount: 300_000_00 },
+				{ kind: 'deduction', category: 'fine', amount: 50_000_00 },
+			],
+		});
+		const saved = await salaryService().save(scope, 'hr', body);
+		expect([saved.allowances, saved.deductions]).toEqual([350_000_00, 350_000_00]);
+		const month = await salaryService().period(scope, '2026-11');
+		expect(month.rows[0]!.items.map((item) => [item.kind, item.category, item.amount])).toEqual([
+			['allowance', 'transport', 150_000_00],
+			['deduction', 'cash_advance', 300_000_00],
+			['deduction', 'fine', 50_000_00],
+		]);
+		await salaryService().save(scope, 'hr', salaryBodySchema.parse({ period: '2026-11', employeeId: E1, baseSalary: 5_000_000_00, items: [] }));
+		expect((await salaryService().period(scope, '2026-11')).rows[0]!.items).toEqual([]);
+	});
+
+	test('a category must belong to its kind', () => {
+		expect(salaryBodySchema.safeParse({ period: '2026-11', employeeId: E1, baseSalary: 1, items: [{ kind: 'allowance', category: 'fine', amount: 1 }] }).success).toBe(false);
+		expect(salaryBodySchema.safeParse({ period: '2026-11', employeeId: E1, baseSalary: 1, items: [{ kind: 'deduction', category: 'loan', amount: 0 }] }).success).toBe(false);
 	});
 });
 

@@ -63,6 +63,9 @@ export const salaryRecordRowSchema = z
 	.object({
 		...salaryRecordFields,
 		overtimeHours: z.number().describe('Overtime hours: the stored hours once the attendance step ran, otherwise the live approved hours'),
+		items: z
+			.array(z.object({ id: docId(), kind: z.enum(['allowance', 'deduction']), category: z.string(), description: z.string().nullable(), amount: z.number().int() }))
+			.describe('U-23 (RU-18): itemised allowances and other deductions, printed on the payslip'),
 	})
 	.meta({ id: 'SalaryRecordRow' })
 	.describe('A monthly salary summary as the month view lists it');

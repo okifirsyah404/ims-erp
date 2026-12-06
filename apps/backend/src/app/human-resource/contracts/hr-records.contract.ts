@@ -1,5 +1,12 @@
 import { z } from 'zod';
-import { ATTENDANCE_STATUSES, MANUAL_ATTENDANCE_STATUSES, REQUEST_STATUSES, TASK_STATUSES } from '@drizzle/schemas/human-resource.schema';
+import {
+	ATTENDANCE_STATUSES,
+	MANUAL_ATTENDANCE_STATUSES,
+	REQUEST_STATUSES,
+	SALARY_ALLOWANCE_CATEGORIES,
+	SALARY_DEDUCTION_CATEGORIES,
+	TASK_STATUSES,
+} from '@drizzle/schemas/human-resource.schema';
 
 /**
  * Request schemas of the M08 employee records (attendance,
@@ -156,6 +163,31 @@ export const taskListQuerySchema = z.object({
 
 // Salary summaries -----------------------------------------------------------
 
+/** U-23 (RU-18): one itemised allowance or other deduction of a salary record. */
+export const salaryItemSchema = z.discriminatedUnion('kind', [
+	z.object({
+		kind: z.literal('allowance'),
+		category: z.enum(SALARY_ALLOWANCE_CATEGORIES).describe('transport, meal, position or other'),
+		description: optionalText(200).describe('Printed on the payslip'),
+		amount: z.number().int().positive().max(Number.MAX_SAFE_INTEGER).describe('IDR minor units'),
+	}),
+	z.object({
+		kind: z.literal('deduction'),
+		category: z.enum(SALARY_DEDUCTION_CATEGORIES).describe('cash_advance, fine, loan, uniform_tools or other'),
+		description: optionalText(200).describe('Printed on the payslip, e.g. "Kasbon 2 dari 5"'),
+		amount: z.number().int().positive().max(Number.MAX_SAFE_INTEGER).describe('IDR minor units'),
+	}),
+]);
+export type TSalaryItem = z.output<typeof salaryItemSchema>;
+
+/** Sums of the item lines per kind. */
+export function salaryItemTotals(items: readonly Pick<TSalaryItem, 'kind' | 'amount'>[]): { allowances: number; deductions: number } {
+	return items.reduce(
+		(totals, item) => (item.kind === 'allowance' ? { ...totals, allowances: totals.allowances + item.amount } : { ...totals, deductions: totals.deductions + item.amount }),
+		{ allowances: 0, deductions: 0 },
+	);
+}
+
 export const salaryBodySchema = z.object({
 	period: periodSchema,
 	employeeId: z.uuid(),
@@ -171,6 +203,12 @@ export const salaryBodySchema = z.object({
 	lateDeduction: money.default(0),
 	prorateDeduction: money.default(0),
 	notes: optionalText(1000),
+	/**
+	 * U-23 (RU-18): itemised lines. When sent, they replace the record's lines;
+	 * `allowances` is then the fixed allowances (the lines are added on top) and
+	 * `deductions` the other deductions besides the lines (usually 0).
+	 */
+	items: z.array(salaryItemSchema).max(30).optional().describe('Itemised allowances and other deductions, printed on the payslip'),
 });
 
 export const salaryPeriodQuerySchema = z.object({ period: periodSchema });

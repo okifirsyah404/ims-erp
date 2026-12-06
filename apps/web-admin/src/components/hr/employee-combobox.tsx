@@ -48,6 +48,7 @@ export function EmployeeCombobox({
 	required,
 	allowAll,
 	className,
+	exclude,
 }: {
 	id?: string;
 	value: string;
@@ -56,10 +57,12 @@ export function EmployeeCombobox({
 	/** Filter mode: label of the empty "all employees" choice. */
 	allowAll?: string;
 	className?: string;
+	/** U-23: employees not offered (e.g. who already have a salary row this month). */
+	exclude?: readonly string[];
 }) {
 	const { t } = useTranslation('hr');
 	const { data } = useQuery(activeEmployeesQueryOptions());
-	const employees = useMemo(() => data ?? [], [data]);
+	const employees = useMemo(() => (data ?? []).filter((employee) => !exclude?.includes(employee.id) || employee.id === value), [data, exclude, value]);
 	const selected = useMemo(() => employees.find((employee) => employee.id === value) ?? null, [employees, value]);
 	const [query, setQuery] = useState('');
 
