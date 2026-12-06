@@ -16,8 +16,6 @@ import {
 	storageListQuerySchema,
 	updateStorageSchema,
 	updateWarehouseSchema,
-	warehouseLinkParamSchema,
-	warehouseLinkSchema,
 	warehouseListQuerySchema,
 } from '../contracts/warehouse.contract';
 import {
@@ -27,11 +25,9 @@ import {
 	warehouseDetailSchema,
 	warehouseDetailWithImagesSchema,
 	warehouseImageSchema,
-	warehouseLinkResultSchema,
 	warehouseManagerCandidateSchema,
 	warehouseManagerSchema,
 	warehouseManagerViewSchema,
-	warehouseOrganizationLinkSchema,
 	warehouseStorageSchema,
 	warehouseWithCountsSchema,
 	warehouseWithImagesSchema,
@@ -116,8 +112,6 @@ export type TWarehouseDocs = [
 	AssertDoc<DocFits<TWarehouseStorageSelect, typeof warehouseStorageSchema>>,
 	AssertDoc<DocFits<TWarehouseManagerView[], z.ZodArray<typeof warehouseManagerViewSchema>>>,
 	AssertDoc<DocFits<TWarehouseManagerSelect, typeof warehouseManagerSchema>>,
-	AssertDoc<DocFits<Array<{ organizationId: string; createdAt: Date }>, z.ZodArray<typeof warehouseOrganizationLinkSchema>>>,
-	AssertDoc<DocFits<{ created: boolean }, typeof warehouseLinkResultSchema>>,
 	AssertDoc<DocFits<{ removed: boolean }, typeof removedSchema>>,
 ];
 
@@ -128,7 +122,7 @@ export type TWarehouseDocs = [
  * **Authorization.** Two guards share this plugin (ADR-0017):
  *
  * - `sessionGuard` + {@link requireGlobalAdmin} on the application-admin
- *   surface: the paginated list, create, organization links, and
+ *   surface: the paginated list, create, and
  *   person-in-charge assign/unassign. There is no `warehouse:*` organization
  *   permission to consult: no organization role holds one (ADR-0008), so being
  *   an application administrator *is* the check. A non-admin receives 403
@@ -282,7 +276,7 @@ export class WarehouseController {
 					...adminRoute({
 						summary: 'Create a warehouse',
 						description:
-							'Creates a warehouse with an optional nested address. Every warehouse is global: a client-supplied `organizationId` is ignored and the scope is frozen at null; organizations get access through organization links. An omitted `code` is allocated by the numbering authority (`WH-0001`, taken in the same transaction as the insert, so a refused insert does not use the number up); a typed code stays immutable. Creating the default warehouse demotes the previous default. The responsible employee must be a live, non-terminated employee. Audited as `warehouse.created`.',
+							'Creates a warehouse with an optional nested address. Every warehouse is global: a client-supplied `organizationId` is ignored and the scope is frozen at null; every live warehouse is available to the single organization (ADR-0031). An omitted `code` is allocated by the numbering authority (`WH-0001`, taken in the same transaction as the insert, so a refused insert does not use the number up); a typed code stays immutable. Creating the default warehouse demotes the previous default. The responsible employee must be a live, non-terminated employee. Audited as `warehouse.created`.',
 						body: createWarehouseSchema,
 						response: warehouseDetailSchema,
 						status: 201,
@@ -308,12 +302,12 @@ export class WarehouseController {
 				picRoute('update', {
 						summary: 'Update a warehouse',
 						description:
-							'Full update of `name`, `isDefault`, `isActive`, the person in charge and the 1:1 address in one request and one transaction. `code` and the scope are immutable: sending them is a 400. `responsibleEmployeeId` omitted keeps the current value; `address` is required and `null` removes the address. Promoting a warehouse to default demotes the previous default; demoting promotes nobody. The responsible employee must be a live, non-terminated employee and, when from an organization, of one linked to this warehouse. Audited once as `warehouse.updated`. Returns the warehouse detail with its gallery.',
+							'Full update of `name`, `isDefault`, `isActive`, the person in charge and the 1:1 address in one request and one transaction. `code` and the scope are immutable: sending them is a 400. `responsibleEmployeeId` omitted keeps the current value; `address` is required and `null` removes the address. Promoting a warehouse to default demotes the previous default; demoting promotes nobody. The responsible employee must be a live, non-terminated employee. Audited once as `warehouse.updated`. Returns the warehouse detail with its gallery.',
 						params: idParamSchema,
 						body: updateWarehouseSchema,
 						response: warehouseDetailWithImagesSchema,
 					},
-					{ 422: 'The responsible employee is unknown, terminated or from an organization not linked to the warehouse (`warehouse.picInvalid`)' },
+					{ 422: 'The responsible employee is unknown, soft-deleted or terminated (`warehouse.picInvalid`)' },
 				),
 			)
 			.put(
@@ -584,7 +578,7 @@ export class WarehouseController {
 					detail: routeDoc({
 						summary: 'Assign a person in charge',
 						description:
-							'Grants a user person-in-charge access to a warehouse (ADR-0017): read, update and archive on that warehouse, no membership of a linked organization needed. The user must exist. Assigning the same user twice is a conflict, not a no-op. Audited as `warehouse.manager_assigned`. Only an application admin may call this (others get 403 `user.globalAdminRequired`).',
+							'Grants a user person-in-charge access to a warehouse (ADR-0017): read, update and archive on that warehouse, no organization role needed. The user must exist. Assigning the same user twice is a conflict, not a no-op. Audited as `warehouse.manager_assigned`. Only an application admin may call this (others get 403 `user.globalAdminRequired`).',
 						params: idParamSchema,
 						body: assignManagerSchema,
 						response: warehouseManagerSchema,
@@ -619,77 +613,6 @@ export class WarehouseController {
 						errors: { 404: 'Warehouse not found or archived (`warehouse.notFound`)' },
 					}),
 				},
-			)
-			/* ------------------- organization links (ERP-0031) ------------------- */
-			.get(
-				'/:id/organizations',
-				async ({ params }) =>
-					ok(
-						await warehouseService.listWarehouseOrganizations(
-							idParamSchema.parse(params).id,
-						),
-					),
-				adminRoute({
-					summary: 'List the organizations linked to a warehouse',
-					description:
-						'Organizations that have been granted access to a live warehouse (ERP-0031), oldest link first.',
-					params: idParamSchema,
-					response: z.array(warehouseOrganizationLinkSchema),
-					errors: { 404: 'Warehouse not found or archived (`warehouse.notFound`)' },
-				}),
-			)
-			.post(
-				'/:id/organizations',
-				async ({ params, body, erp, request, status }) => {
-					const { organizationId } = warehouseLinkSchema.parse(body);
-					const result = await warehouseService.linkOrganization(
-						idParamSchema.parse(params).id,
-						organizationId,
-						auditActor(erp, request),
-					);
-					return status(result.created ? 201 : 200, created(result));
-				},
-				{
-					erpSession: { policy: requireGlobalAdmin },
-					body: warehouseLinkSchema,
-					detail: routeDoc({
-						summary: 'Link an organization to a warehouse',
-						description:
-							'Grants an organization access to a live warehouse (ERP-0031); its members can then use the warehouse in stock operations. Idempotent: 201 with `created: true` when the link is new, 200 with `created: false` when it already existed. Audited as `warehouse.linked`. Only an application admin may call this (others get 403 `user.globalAdminRequired`).',
-						params: idParamSchema,
-						body: warehouseLinkSchema,
-						response: warehouseLinkResultSchema,
-						status: 201,
-						successDescription: 'The link was created (`created: true`); an already-existing link answers 200 with `created: false`',
-						errors: { 404: 'Warehouse not found or archived (`warehouse.notFound`)' },
-					}),
-				},
-			)
-			.delete(
-				'/:id/organizations/:organizationId',
-				async ({ params, erp, request }) => {
-					const parsed = warehouseLinkParamSchema.parse(params);
-					const result = await warehouseService.unlinkOrganization(
-						parsed.id,
-						parsed.organizationId,
-						auditActor(erp, request),
-					);
-					return ok(result);
-				},
-				{
-					erpSession: { policy: requireGlobalAdmin },
-					detail: routeDoc({
-						summary: 'Unlink an organization from a warehouse',
-						description:
-							'Revokes an organization’s access to a warehouse (ERP-0031). `removed` is false when no live link existed. Refused while the organization holds open borrowings originating in the warehouse, because cutting the link would strand custody that can no longer be returned. Audited as `warehouse.unlinked` when a link was removed. Only an application admin may call this (others get 403 `user.globalAdminRequired`).',
-						params: warehouseLinkParamSchema,
-						response: removedSchema,
-						errors: {
-							404: 'Warehouse not found or archived (`warehouse.notFound`)',
-							409: 'The organization holds open borrowings originating in this warehouse (`warehouse.linkConflict`; the count is in the error values); retry once they are returned',
-						},
-					}),
-				},
 			);
 	}
 
@@ -701,8 +624,8 @@ export class WarehouseController {
 	 * @remarks
 	 * Split from {@link WarehouseController.plugin} because the guards differ:
 	 * the admin CRUD rides `sessionGuard` (a global admin may have no
-	 * membership), while the linked read is an organization-scoped call that
-	 * needs the validated `erp.organizationId`. Mounted in the same class so
+	 * membership), while the picker read is a member call that
+	 * needs the `erp` guard (session + active organization). Mounted in the same class so
 	 * the service resolution and route ownership stay together.
 	 */
 	static linkedPlugin() {
@@ -717,22 +640,21 @@ export class WarehouseController {
 			guards: 'erp',
 		}).get(
 			'',
-			async ({ erp }) =>
-				ok(await warehouseService.listLinkedWarehouses(erp.organizationId)),
+			async () => ok(await warehouseService.listLinkedWarehouses()),
 			{
 				// The `erp` macro resolves the session and the active
-				// organization; without it `erp` is undefined (500, fixed on
-				// the 2026-11-06 merge).
+				// organization; a caller without a valid membership is refused
+				// before the handler runs.
 				erp: {},
 				// No `warehouse:*` permission — no organization role holds one
-				// (ADR-0008), and the invariant test pins that. The response only
-				// ever contains warehouses already linked to the caller's own
-				// validated organization, so any authenticated member may read it;
+				// (ADR-0008), and the invariant test pins that. With one
+				// organization (ADR-0031) every live warehouse is available to
+				// it, so any authenticated member may read the picker list;
 				// there is nothing here a non-admin could escalate to.
 				detail: routeDoc({
-					summary: 'List the warehouses linked to my organization',
+					summary: 'List the live warehouses for pickers',
 					description:
-						'Live warehouses the active organization is linked to (ERP-0031), ordered by name, each with its storages (bins) so member-facing pickers (asset placement and transfer, stock operations) can choose a bin. Any authenticated member of the organization may call this; the list only ever contains the caller’s own organization links, and no permission is required.',
+						'Every live warehouse (BE-8-3), ordered by name, each with its storages (bins) so member-facing pickers (asset placement and transfer, stock operations) can choose a bin. With one organization (ADR-0031) every live warehouse is available to it; the path keeps its historical `/linked` name. Any authenticated member of the organization may call this, and no permission is required.',
 					response: z.array(warehouseWithStoragesSchema),
 				}),
 			},

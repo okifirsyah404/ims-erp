@@ -8,7 +8,7 @@ import { queryOptions } from '@tanstack/react-query';
  * API client for the warehouse endpoints (`/warehouses`).
  *
  * @remarks
- * The list, create, organization-link and manager-assignment calls are
+ * The list, create and manager-assignment calls are
  * **application-admin-only** (`requireGlobalAdmin`); no organization role holds
  * any `warehouse:*` permission (ADR-0008), and a non-admin gets 403 on reads
  * too, not an empty list. Per-warehouse read/update/archive/storage calls are
@@ -127,64 +127,7 @@ export type TWarehouseUpdateInput = {
 	address: TWarehouseAddressInput | null;
 };
 
-/**
- * One warehouse↔organization link, as returned by the admin endpoints
- * (ERP-0031).
- */
-export type TWarehouseOrganizationLink = {
-	organizationId: string | null;
-	createdAt: string;
-};
-
-/**
- * Lists the organizations linked to a warehouse.
- *
- * Application-admin-only (`requireGlobalAdmin`), like every other warehouse
- * write/read in this module.
- */
-export async function listWarehouseOrganizations(warehouseId: string) {
-	const envelope = await request<TWarehouseOrganizationLink[]>(
-		`/warehouses/${warehouseId}/organizations`,
-	);
-	return envelope.data ?? [];
-}
-
-/**
- * Grants an organization access to a warehouse (idempotent).
- *
- * @returns `created: true` when a new link was made, `false` on a retry.
- */
-export async function linkWarehouseOrganization(
-	warehouseId: string,
-	organizationId: string,
-) {
-	const envelope = await request<{ created: boolean }>(
-		`/warehouses/${warehouseId}/organizations`,
-		{ method: 'POST', body: JSON.stringify({ organizationId }) },
-	);
-	if (!envelope.data) throw new Error('Empty response');
-	return envelope.data;
-}
-
-/**
- * Revokes an organization's access to a warehouse.
- *
- * @throws Error carrying the backend message — a 409 (open borrowings) is
- *   surfaced to the caller so the UI can show the conflict.
- */
-export async function unlinkWarehouseOrganization(
-	warehouseId: string,
-	organizationId: string,
-) {
-	const envelope = await request<{ removed: boolean }>(
-		`/warehouses/${warehouseId}/organizations/${organizationId}`,
-		{ method: 'DELETE' },
-	);
-	if (!envelope.data) throw new Error('Empty response');
-	return envelope.data;
-}
-
-/** A warehouse linked to the caller's organization, with its bins (ERP-0031). */
+/** A live warehouse with its bins, for member-facing pickers (BE-8-3). */
 export type TWarehouseLinked = TWarehouse & {
 	storages: TWarehouseStorage[];
 };
@@ -288,10 +231,11 @@ export async function unassignWarehouseManager(
 }
 
 /**
- * Lists warehouses linked to the caller's active organization.
+ * Lists every live warehouse with its bins (BE-8-3).
  *
- * Organization-scoped (not admin-only): mounted on the `erp` guard and
- * returns only the caller's own links. This is the picker source for
+ * Not admin-only: mounted on the `erp` guard. With one organization
+ * (ADR-0031) every live warehouse is available to it; the path keeps its
+ * historical `/linked` name. This is the picker source for
  * member-facing flows (asset place/transfer, stock operations) — the admin
  * warehouse list is not readable by organization roles.
  */
@@ -506,14 +450,7 @@ export const warehouseQueryOptions = (warehouseId: string) =>
 		queryFn: () => getWarehouse(warehouseId),
 	});
 
-/** Query options for a warehouse's organization links (admin). */
-export const warehouseOrganizationsQueryOptions = (warehouseId: string) =>
-	queryOptions({
-		queryKey: ['warehouses', warehouseId, 'organizations'],
-		queryFn: () => listWarehouseOrganizations(warehouseId),
-	});
-
-/** Query options for the caller's linked warehouses (org-scoped). */
+/** Query options for every live warehouse with its bins (picker read, BE-8-3). */
 export const linkedWarehousesQueryOptions = () =>
 	queryOptions({
 		queryKey: ['warehouses', 'linked'],

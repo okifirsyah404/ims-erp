@@ -204,24 +204,6 @@ beforeAll(async () => {
 			if (ids && !ids.includes(seed.id)) return [];
 			return [seed];
 		},
-		// ERP-0031: linked only to the fixture's member org.
-		async isLinked(warehouseId, organizationId) {
-			return warehouseId === seed.id && organizationId === fixture.orgA;
-		},
-		async listLinked(organizationId) {
-			return organizationId === fixture.orgA ? [seed] : [];
-		},
-		async listOrganizations(warehouseId) {
-			return warehouseId === seed.id
-				? [{ organizationId: fixture.orgA, createdAt: new Date(0) }]
-				: [];
-		},
-		async linkOrganization(warehouseId, organizationId) {
-			return { created: warehouseId !== seed.id || organizationId !== fixture.orgA };
-		},
-		async unlinkOrganization(warehouseId, organizationId) {
-			return warehouseId === seed.id && organizationId === fixture.orgA;
-		},
 		async findByCode() {
 			return null;
 		},
@@ -366,9 +348,6 @@ beforeAll(async () => {
 		async countLiveUnits() {
 			return 0;
 		},
-		async countOpenBorrowingsByOriginWarehouse() {
-			return 0;
-		},
 		async countSerials() {
 			return 0;
 		},
@@ -465,7 +444,11 @@ beforeAll(async () => {
 		} as never,
 	});
 
-	app = new Elysia().use(sessionGuard()).use(WarehouseController.plugin());
+	// The picker read mounts before the admin CRUD, as in `warehouseModule()`.
+	app = new Elysia()
+		.use(sessionGuard())
+		.use(WarehouseController.linkedPlugin())
+		.use(WarehouseController.plugin());
 });
 
 beforeEach(() => {
@@ -785,5 +768,33 @@ describe('GET /warehouses/mine (ADR-0017)', () => {
 		expect(response.status).toBe(200);
 		const body = (await response.json()) as { data: Array<{ id: string }> };
 		expect(body.data.map((row) => row.id)).toEqual([WAREHOUSE_ID]);
+	});
+});
+
+describe('BE-8-3: warehouse organization links are gone', () => {
+	test('GET /warehouses/linked without a session returns 401', async () => {
+		const response = await app.handle(jsonRequest('GET', '/warehouses/linked'));
+		expect(response.status).toBe(401);
+	});
+
+	test('any organization member gets every live warehouse, with storages', async () => {
+		// No link row decides any more: with one organization (ADR-0031) every
+		// live warehouse is available to it, and no permission is required.
+		const response = await app.handle(jsonRequest('GET', '/warehouses/linked', 'member'));
+		expect(response.status).toBe(200);
+		const body = (await response.json()) as {
+			data: Array<{ id: string; storages: unknown[] }>;
+		};
+		expect(body.data.map((row) => row.id)).toEqual([WAREHOUSE_ID]);
+		expect(body.data[0]).toHaveProperty('storages');
+	});
+
+	test.each([
+		{ method: 'GET', path: `/warehouses/${WAREHOUSE_ID}/organizations` },
+		{ method: 'POST', path: `/warehouses/${WAREHOUSE_ID}/organizations`, body: { organizationId: 'org-a' } },
+		{ method: 'DELETE', path: `/warehouses/${WAREHOUSE_ID}/organizations/org-a` },
+	])('globalAdmin: removed route $method $path answers 404', async ({ method, path, body }) => {
+		const response = await app.handle(jsonRequest(method, path, 'globalAdmin', body));
+		expect(response.status).toBe(404);
 	});
 });

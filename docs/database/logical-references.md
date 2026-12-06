@@ -64,10 +64,10 @@ Table customer.customers {
 
 | Metric | Value |
 |---|---|
-| Logical reference columns | 247 |
-| Distinct targets | 32 |
+| Logical reference columns | 238 |
+| Distinct targets | 31 |
 | Cross-module `Ref:` declarations | 0 |
-| Intra-module `Ref:` declarations | 189 |
+| Intra-module `Ref:` declarations | 180 |
 
 Counts are re-derived on every run of `validate-dbml.ts`, which parses
 `docs.dbml` with `@dbml/core` and fails the run if a `Ref:` crosses a module
@@ -77,7 +77,7 @@ boundary. This document is regenerated with `gen-logical-references.ts`.
 
 | Target | Owner | Referring columns |
 |---|---|---|
-| `auth.organizations.id` | Identity | 68 |
+| `auth.organizations.id` | Identity | 67 |
 | `auth.users.id` | Identity | 34 |
 | `product.products.id` | Product | 16 |
 | `project.projects.id` | Project | 14 |
@@ -86,7 +86,6 @@ boundary. This document is regenerated with `gen-logical-references.ts`.
 | `finance.journal_entries.id` | Finance | 9 |
 | `payment.payments.id` | Payment | 9 |
 | `document.documents.id` | Document | 8 |
-| `location.villages.id` | Location | 8 |
 | `warehouse.warehouse_storages.id` | Warehouse | 8 |
 | `warehouse.warehouses.id` | Warehouse | 8 |
 | `customer.companies.id` | Customer | 7 |
@@ -110,9 +109,9 @@ boundary. This document is regenerated with `gen-logical-references.ts`.
 | `sale.invoice_items.id` | Sale | 1 |
 | `supplier.suppliers.id` | Supplier | 1 |
 
-## The 32 targets in full
+## The 31 targets in full
 
-### `auth.organizations.id` - owner Identity, 68 referring columns
+### `auth.organizations.id` - owner Identity, 67 referring columns
 
 - `finance.account_balances`  ->  `organization_id`
 - `finance.accounting_periods`  ->  `organization_id`
@@ -181,7 +180,6 @@ boundary. This document is regenerated with `gen-logical-references.ts`.
 - `tax.taxes`  ->  `organization_id`
 - `tax.withholding_tax_records`  ->  `organization_id`
 - `ticket.ticket_templates`  ->  `organization_id`
-- `warehouse.warehouse_organizations`  ->  `organization_id`
 
 ### `auth.users.id` - owner Identity, 34 referring columns
 
@@ -320,17 +318,6 @@ boundary. This document is regenerated with `gen-logical-references.ts`.
 - `project.lead_attachments`  ->  `document_id`
 - `sale.contracts`  ->  `document_id`
 - `tax.corrections`  ->  `evidence_document_id`
-
-### `location.villages.id` - owner Location, 8 referring columns
-
-- `company.addresses`  ->  `village_id`
-- `customer.addresses`  ->  `village_id`
-- `customer.company_addresses`  ->  `village_id`
-- `human_resource.employee_addresses`  ->  `village_id`
-- `project.addresses`  ->  `village_id`
-- `supplier.addresses`  ->  `village_id`
-- `supplier.company_addresses`  ->  `village_id`
-- `warehouse.warehouse_addresses`  ->  `village_id`
 
 ### `warehouse.warehouse_storages.id` - owner Warehouse, 8 referring columns
 
@@ -474,7 +461,7 @@ fixes by name are repeated here.
 | `inventory.products.id` | `ExportedInventoryService` | The product must not be soft deleted. |
 | `inventory.items.id` | `ExportedInventoryService` | The tool unit must not be disposed. |
 | `inventory.item_serials.id` | `ExportedInventoryService` | The serial must be available (not issued or sold). |
-| `inventory.warehouses.id` | `ExportedInventoryService` | The warehouse must be active and reachable by the organization through `warehouse_organizations`. |
+| `inventory.warehouses.id` | `ExportedInventoryService` | The warehouse must be live (exists, not soft deleted); with one organization (ADR-0031) every live warehouse is available to it (BE-8-3). |
 | `inventory.warehouse_storages.id` | `ExportedInventoryService` | The storage must belong to the referenced warehouse. |
 | `inventory.movements.id` | `ExportedInventoryService` | The movement must be posted. |
 | `sale.orders.id` | `ExportedOrderService` | The order must not be cancelled. |
@@ -499,7 +486,8 @@ fixes by name are repeated here.
   company-wide and carries none (ADR-0011). Where present it is nullable per
   ADR-0014: `NULL` means global/company-wide data on `inventory.*` (ADR-0008),
   and `inventory.warehouses.organization_id` is frozen at `NULL` because
-  warehouse access comes from `warehouse_organizations` (ADR-0010).
+  every live warehouse is available to the single organization (ADR-0031;
+  DB-7-1 dropped `warehouse_organizations`).
 - Every read query on an organization-scoped table filters on
   `organization_id`. A missing filter is a bug, not a warning.
 - Every write sets `organization_id` from the request context, never from

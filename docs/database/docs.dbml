@@ -59,7 +59,6 @@ TableGroup "Warehouse" {
   warehouse.warehouse_images
   warehouse.warehouse_storages
   warehouse.warehouse_managers
-  warehouse.warehouse_organizations
   warehouse.warehouse_settings
   warehouse.settings
   warehouse.code_numberings
@@ -1087,7 +1086,7 @@ Ref: product.product_components.component_id > product.products.id [delete: rest
 // ---------------------------------------------------------------------------
 // MODULE: Warehouse  (schema: warehouse; split out of inventory by ADR-0026).
 // Owns the physical estate: warehouses, their address, storages (bins), the
-// person-in-charge and organization links, per-warehouse and module settings
+// person-in-charge grants, per-warehouse and module settings
 // and the warehouse code series. Stock lives in `inventory`, which references
 // warehouses and storages through plain nullable ids (ADR-0014). Warehouses are
 // global (organization_id frozen at NULL, ADR-0010).
@@ -1095,7 +1094,7 @@ Ref: product.product_components.component_id > product.products.id [delete: rest
 
 Table warehouse.warehouses {
   id uuid [pk, default: `uuidv7()`]
-  organization_id text [note: "Frozen at NULL (ADR-0010): every warehouse is global; organization access comes from warehouse_organizations. Column kept because migrations are append-only."]
+  organization_id text [note: "Frozen at NULL (ADR-0010, ADR-0031): every warehouse is global and every live warehouse is available to the single organization; the warehouse_organizations links were dropped (DB-7-1). Column kept because migrations are append-only."]
   code varchar(32) [not null]
   name text [not null]
   responsible_employee_id uuid [note: "Display-only person in charge (ADR-0010); grants no access. Logical reference to human_resource.employees.id. Cross-module FK intentionally omitted. Validated through the Human Resource module contract."]
@@ -1106,7 +1105,7 @@ Table warehouse.warehouses {
   created_at bigint [not null]
   updated_at bigint
   deleted_at bigint
-  Note: "Warehouse master. The address is a `location.addresses` row (owner_type `warehouse`). Writes are application-admin-only. Organization access is granted by warehouse_organizations links (ADR-0010)."
+  Note: "Warehouse master. The address is a `location.addresses` row (owner_type `warehouse`). Writes are application-admin-only. With one organization (ADR-0031) every live warehouse is available to it; no link table grants access (DB-7-1 dropped warehouse_organizations)."
   Indexes {
     (organization_id, code) [unique, name: 'warehouses_org_code_uq', note: 'WHERE organization_id IS NOT NULL']
     (code) [unique, name: 'warehouses_global_code_uq', note: 'WHERE organization_id IS NULL']
@@ -1161,21 +1160,6 @@ Table warehouse.warehouse_managers {
   Indexes {
     (warehouse_id, user_id) [unique, name: 'warehouse_managers_uq', note: 'WHERE deleted_at IS NULL']
     user_id [name: 'warehouse_managers_user_id_idx']
-  }
-}
-
-Table warehouse.warehouse_organizations {
-  id uuid [pk, default: `uuidv7()`]
-  warehouse_id uuid [not null]
-  organization_id text [note: "Logical reference to auth.organizations.id. Cross-module FK intentionally omitted. Validated through the Identity module contract."]
-  created_at bigint [not null]
-  updated_at bigint
-  deleted_at bigint
-  Note: "Many-to-many link granting an organization access to a global warehouse (ADR-0010). Link writes are application-admin-only and audited; unlink is rejected while the organization has open borrowings in the warehouse."
-  Indexes {
-    (warehouse_id, organization_id) [unique, name: 'warehouse_organizations_uq', note: 'WHERE deleted_at IS NULL']
-    warehouse_id [name: 'warehouse_organizations_warehouse_id_idx']
-    organization_id [name: 'warehouse_organizations_organization_id_idx']
   }
 }
 
@@ -1240,7 +1224,6 @@ Table warehouse.code_numberings {
 Ref: warehouse.warehouse_images.warehouse_id > warehouse.warehouses.id [delete: cascade]
 Ref: warehouse.warehouse_storages.warehouse_id > warehouse.warehouses.id [delete: cascade]
 Ref: warehouse.warehouse_managers.warehouse_id > warehouse.warehouses.id [delete: cascade]
-Ref: warehouse.warehouse_organizations.warehouse_id > warehouse.warehouses.id [delete: cascade]
 Ref: warehouse.warehouse_settings.warehouse_id > warehouse.warehouses.id [delete: cascade]
 
 // ---------------------------------------------------------------------------

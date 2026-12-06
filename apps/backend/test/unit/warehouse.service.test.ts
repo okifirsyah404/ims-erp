@@ -32,12 +32,11 @@ import {
 	WarehouseCodeTakenError,
 	WarehouseHasUnitsError,
 	WarehouseInactiveError,
-	WarehouseLinkConflictError,
 	WarehouseNotFoundError,
+	WarehousePicInvalidError,
 } from '../../src/app/warehouse/errors/warehouse.errors';
 
 const ORG_A = 'org-a';
-const ORG_B = 'org-b';
 
 let sequence = 0;
 const nextId = () => `01920000-0000-7000-8000-${String(++sequence).padStart(12, '0')}`;
@@ -83,7 +82,6 @@ function makeInventoryFacade() {
 		ExportedInventoryService,
 		| 'countItemsByWarehouse'
 		| 'countLiveUnits'
-		| 'countOpenBorrowingsByOriginWarehouse'
 		| 'countMaterialStocks'
 		| 'countSerialKindsByWarehouse'
 	> = {
@@ -97,9 +95,6 @@ function makeInventoryFacade() {
 		},
 		async countLiveUnits(warehouseId) {
 			return liveUnits.get(warehouseId) ?? 0;
-		},
-		async countOpenBorrowingsByOriginWarehouse() {
-			return 0;
 		},
 		async countMaterialStocks(warehouseIds) {
 			return warehouseIds
@@ -129,10 +124,16 @@ function makeInventoryFacade() {
  * whole point: a fake that just cleared every default would let a bug in the
  * scope predicate pass unnoticed.
  */
-function makeRepos(seed: TWarehouseSelect[] = []) {
+/** A fake HR employee row, as `ExportedEmployeeService.findEmployeeById` returns it. */
+type TFakeEmployee = {
+	id: string;
+	organizationId: string | null;
+	employmentStatus: string;
+	userId: string | null;
+};
+
+function makeRepos(seed: TWarehouseSelect[] = [], employees: TFakeEmployee[] = []) {
 	const rows = [...seed];
-	/** Alive (warehouseId, organizationId) link pairs (ERP-0031). */
-	const links: Array<{ warehouseId: string; organizationId: string; deletedAt: Date | null }> = [];
 	const clearDefaultCalls: Array<{
 		organizationId: string | null;
 		exceptId: string;
@@ -149,64 +150,8 @@ function makeRepos(seed: TWarehouseSelect[] = []) {
 			return rows.find((row) => row.id === id) ?? null;
 		},
 		async findAlive(ids?: readonly string[]) {
-			return ids ? rows.filter((row) => ids.includes(row.id)) : rows;
-		},
-		async isLinked(warehouseId: string, organizationId: string) {
-			return links.some(
-				(link) =>
-					link.warehouseId === warehouseId &&
-					link.organizationId === organizationId &&
-					link.deletedAt === null,
-			);
-		},
-		async listLinked(organizationId: string) {
-			const linkedIds = new Set(
-				links
-					.filter(
-						(link) =>
-							link.organizationId === organizationId &&
-							link.deletedAt === null,
-					)
-					.map((link) => link.warehouseId),
-			);
-			return rows.filter(
-				(row) => linkedIds.has(row.id) && row.deletedAt === null,
-			);
-		},
-		async listOrganizations(warehouseId: string) {
-			return links
-				.filter(
-					(link) => link.warehouseId === warehouseId && link.deletedAt === null,
-				)
-				.map((link) => ({
-					organizationId: link.organizationId,
-					createdAt: new Date(0),
-				}));
-		},
-		async linkOrganization(warehouseId: string, organizationId: string) {
-			const existing = links.find(
-				(link) =>
-					link.warehouseId === warehouseId &&
-					link.organizationId === organizationId,
-			);
-			if (existing && existing.deletedAt === null) return { created: false };
-			if (existing) {
-				existing.deletedAt = null;
-				return { created: true };
-			}
-			links.push({ warehouseId, organizationId, deletedAt: null });
-			return { created: true };
-		},
-		async unlinkOrganization(warehouseId: string, organizationId: string) {
-			const existing = links.find(
-				(link) =>
-					link.warehouseId === warehouseId &&
-					link.organizationId === organizationId &&
-					link.deletedAt === null,
-			);
-			if (!existing) return false;
-			existing.deletedAt = new Date();
-			return true;
+			const alive = rows.filter((row) => row.deletedAt === null);
+			return ids ? alive.filter((row) => ids.includes(row.id)) : alive;
 		},
 		async findByCode(organizationId: string | null, code: string) {
 			return (
@@ -360,12 +305,12 @@ function makeRepos(seed: TWarehouseSelect[] = []) {
 		// ADR-0026: physical truth about a warehouse (units, balances, open
 		// borrowings) is read through the inventory facade.
 		inventory.inventory,
-		// ERP-0034: no HR rows in these tests - every PIC lookup misses, so
-		// tests that assign one must clear it (`null`) instead. The service
+		// ERP-0034: HR rows come from `employees` (none by default, so tests
+		// that do not pass any must clear the PIC with `null`). The service
 		// narrows its dependency to `Pick<ExportedEmployeeService,
 		// 'findEmployeeById'>`, so a structural double is enough (ADR-0026).
 		{
-			findEmployeeById: async () => null,
+			findEmployeeById: async (id: string) => employees.find((row) => row.id === id) ?? null,
 		},
 		// ERP-0042: no code allocation in these tests - every create passes a code.
 		{ next: async (codeType: string) => `WH-${codeType}` },
@@ -373,7 +318,6 @@ function makeRepos(seed: TWarehouseSelect[] = []) {
 	return {
 		service,
 		rows,
-		links,
 		clearDefaultCalls,
 		warehouseRepository,
 		inventory,
@@ -382,148 +326,79 @@ function makeRepos(seed: TWarehouseSelect[] = []) {
 	};
 }
 
-describe('warehouse↔organization links (ERP-0031 slice 3)', () => {
-	test('linkOrganization creates an alive link and audits it', async () => {
-		const warehouse = makeWarehouse({ code: 'MAIN' });
-		const { service, links } = makeRepos([warehouse]);
+describe('BE-8-3: no organization links — every live warehouse is available', () => {
+	const EMPLOYEE_ORG = '01920000-0000-7000-8000-00000000e001';
+	const EMPLOYEE_GLOBAL = '01920000-0000-7000-8000-00000000e002';
+	const EMPLOYEE_TERMINATED = '01920000-0000-7000-8000-00000000e003';
+	const EMPLOYEES: TFakeEmployee[] = [
+		{ id: EMPLOYEE_ORG, organizationId: ORG_A, employmentStatus: 'active', userId: null },
+		{ id: EMPLOYEE_GLOBAL, organizationId: null, employmentStatus: 'active', userId: null },
+		{ id: EMPLOYEE_TERMINATED, organizationId: ORG_A, employmentStatus: 'terminated', userId: null },
+	];
 
-		const result = await service.linkOrganization(warehouse.id, ORG_A);
-
-		expect(result).toEqual({ created: true });
-		expect(links).toContainEqual({
-			warehouseId: warehouse.id,
-			organizationId: ORG_A,
-			deletedAt: null,
-		});
-	});
-
-	test('linkOrganization is idempotent for an already-alive pair', async () => {
-		const warehouse = makeWarehouse({ code: 'MAIN' });
-		const { service, links } = makeRepos([warehouse]);
-		links.push({ warehouseId: warehouse.id, organizationId: ORG_A, deletedAt: null });
-
-		const result = await service.linkOrganization(warehouse.id, ORG_A);
-
-		expect(result).toEqual({ created: false });
-		expect(links).toHaveLength(1);
-	});
-
-	test('linkOrganization on a missing warehouse is a 404', async () => {
-		const { service } = makeRepos();
-
-		await expect(
-			service.linkOrganization('01920000-0000-7000-8000-999999999999', ORG_A),
-		).rejects.toBeInstanceOf(WarehouseNotFoundError);
-	});
-
-	test('unlinkOrganization removes an alive link and audits it', async () => {
-		const warehouse = makeWarehouse({ code: 'MAIN' });
-		const { service, links } = makeRepos([warehouse]);
-		links.push({ warehouseId: warehouse.id, organizationId: ORG_A, deletedAt: null });
-
-		const result = await service.unlinkOrganization(warehouse.id, ORG_A);
-
-		expect(result).toEqual({ removed: true });
-		expect(links[0].deletedAt).not.toBeNull();
-	});
-
-	test('unlinkOrganization with no alive link reports removed=false', async () => {
-		const warehouse = makeWarehouse({ code: 'MAIN' });
-		const { service } = makeRepos([warehouse]);
-
-		await expect(
-			service.unlinkOrganization(warehouse.id, ORG_A),
-		).resolves.toEqual({ removed: false });
-	});
-
-	test('unlinkOrganization is refused with 409 while open borrowings exist', async () => {
-		const warehouse = makeWarehouse({ code: 'MAIN' });
-		const { service, links, inventory } = makeRepos([warehouse]);
-		links.push({ warehouseId: warehouse.id, organizationId: ORG_A, deletedAt: null });
-
-		// Override the guard for this test: the org still holds custody.
-		const guarded = Object.assign(Object.create(Object.getPrototypeOf(service)), service, {});
-		Object.defineProperty(guarded, 'inventory', {
-			value: { ...inventory.inventory, countOpenBorrowingsByOriginWarehouse: async () => 2 },
-		});
-
-		await expect(
-			guarded.unlinkOrganization(warehouse.id, ORG_A),
-		).rejects.toBeInstanceOf(WarehouseLinkConflictError);
-		// The link must survive a refused unlink.
-		expect(links[0].deletedAt).toBeNull();
-	});
-
-	test('listWarehouseOrganizations returns alive links only', async () => {
-		const warehouse = makeWarehouse({ code: 'MAIN' });
-		const { service, links } = makeRepos([warehouse]);
-		links.push({ warehouseId: warehouse.id, organizationId: ORG_A, deletedAt: null });
-		links.push({
-			warehouseId: warehouse.id,
-			organizationId: ORG_B,
-			deletedAt: new Date(),
-		});
-
-		const result = await service.listWarehouseOrganizations(warehouse.id);
-		expect(result.map((row) => row.organizationId)).toEqual([ORG_A]);
-	});
-});
-
-describe('warehouse reachability (ERP-0031)', () => {	test('a linked warehouse is reachable by the linked org', async () => {
-		const warehouse = makeWarehouse({ code: 'MAIN' });
-		const { service, links } = makeRepos([warehouse]);
-		links.push({ warehouseId: warehouse.id, organizationId: ORG_A, deletedAt: null });
-
-		await expect(
-			service.assertWarehouseReachableByOrg(warehouse.id, ORG_A),
-		).resolves.toBe(true);
-	});
-
-	test('an unlinked warehouse is NOT reachable — the org learns nothing', async () => {
-		const warehouse = makeWarehouse({ code: 'MAIN' });
-		const { service } = makeRepos([warehouse]);
-
-		await expect(
-			service.assertWarehouseReachableByOrg(warehouse.id, ORG_B),
-		).resolves.toBe(false);
-	});
-
-	test('a soft-deleted link does not restore access', async () => {
-		const warehouse = makeWarehouse({ code: 'MAIN' });
-		const { service, links } = makeRepos([warehouse]);
-		links.push({
-			warehouseId: warehouse.id,
-			organizationId: ORG_A,
-			deletedAt: new Date(),
-		});
-
-		await expect(
-			service.assertWarehouseReachableByOrg(warehouse.id, ORG_A),
-		).resolves.toBe(false);
-	});
-
-	test('a missing warehouse is a 404 before any link check', async () => {
-		const { service } = makeRepos();
-
-		await expect(
-			service.assertWarehouseReachableByOrg(
-				'01920000-0000-7000-8000-999999999999',
-				ORG_A,
-			),
-		).rejects.toBeInstanceOf(WarehouseNotFoundError);
-	});
-
-	test('listLinkedWarehouses returns only alive links of alive warehouses', async () => {
-		const linked = makeWarehouse({ code: 'LINKED' });
+	test('listLinkedWarehouses returns every live warehouse, archived ones excluded', async () => {
+		const first = makeWarehouse({ code: 'FIRST' });
 		const archived = makeWarehouse({ code: 'ARCHIVED', deletedAt: new Date() });
-		const other = makeWarehouse({ code: 'OTHER' });
-		const { service, links } = makeRepos([linked, archived, other]);
-		links.push({ warehouseId: linked.id, organizationId: ORG_A, deletedAt: null });
-		links.push({ warehouseId: archived.id, organizationId: ORG_A, deletedAt: null });
-		links.push({ warehouseId: other.id, organizationId: ORG_B, deletedAt: null });
+		const second = makeWarehouse({ code: 'SECOND' });
+		const { service } = makeRepos([first, archived, second]);
 
-		const result = await service.listLinkedWarehouses(ORG_A);
-		expect(result.map((row) => row.code)).toEqual(['LINKED']);
+		const result = await service.listLinkedWarehouses();
+		expect(result.map((row) => row.code)).toEqual(['FIRST', 'SECOND']);
+		expect(result.every((row) => Array.isArray(row.storages))).toBe(true);
+	});
+
+	test('an organization employee can be the PIC of any live warehouse', async () => {
+		const warehouse = makeWarehouse({ code: 'MAIN' });
+		const { service, rows } = makeRepos([warehouse], EMPLOYEES);
+
+		await service.updateWarehouse(warehouse.id, {
+			name: warehouse.name,
+			isDefault: warehouse.isDefault,
+			isActive: warehouse.isActive,
+			responsibleEmployeeId: EMPLOYEE_ORG,
+			address: null,
+		});
+
+		expect(rows[0].responsibleEmployeeId).toBe(EMPLOYEE_ORG);
+	});
+
+	test('a company-level employee can be the PIC on create', async () => {
+		const { service } = makeRepos([], EMPLOYEES);
+
+		const created = await service.createWarehouse({
+			code: 'NEW',
+			name: 'New warehouse',
+			responsibleEmployeeId: EMPLOYEE_GLOBAL,
+		} as never);
+
+		expect(created.responsibleEmployeeId).toBe(EMPLOYEE_GLOBAL);
+	});
+
+	test('a terminated employee is refused as PIC (422)', async () => {
+		const warehouse = makeWarehouse({ code: 'MAIN' });
+		const { service } = makeRepos([warehouse], EMPLOYEES);
+
+		await expect(
+			service.updateWarehouse(warehouse.id, {
+				name: warehouse.name,
+				isDefault: warehouse.isDefault,
+				isActive: warehouse.isActive,
+				responsibleEmployeeId: EMPLOYEE_TERMINATED,
+				address: null,
+			}),
+		).rejects.toBeInstanceOf(WarehousePicInvalidError);
+	});
+
+	test('an unknown employee is refused as PIC (422)', async () => {
+		const { service } = makeRepos([], EMPLOYEES);
+
+		await expect(
+			service.createWarehouse({
+				code: 'NEW',
+				name: 'New warehouse',
+				responsibleEmployeeId: '01920000-0000-7000-8000-00000000e999',
+			} as never),
+		).rejects.toBeInstanceOf(WarehousePicInvalidError);
 	});
 });
 

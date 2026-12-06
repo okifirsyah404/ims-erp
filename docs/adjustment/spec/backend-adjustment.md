@@ -52,7 +52,7 @@ owns go in `BE-1 General`.
 | **BE-8** | **[Warehouse](#be-8-warehouse)** | | | |
 | BE-8-1 | [Warehouse update in one PUT](#be-8-1-warehouse-update-in-one-put) | — | [web-admin WA-7-2](web-admin-adjustment.md#wa-7-2-warehouse-detail) | not started |
 | BE-8-2 | [Warehouse units and goods value](#be-8-2-warehouse-units-and-goods-value) | [DB-8-1](database-adjustment.md#db-8-1-model-and-unit-tables-per-kind), BE-9-1 | [web-admin WA-7-2](web-admin-adjustment.md#wa-7-2-warehouse-detail), [WA-8-7](web-admin-adjustment.md#wa-8-7-stock) | not started |
-| BE-8-3 | [Remove warehouse organization links](#be-8-3-remove-warehouse-organization-links) | [DB-7-1](database-adjustment.md#db-7-1-remove-warehouse-organization-links) | [web-admin WA-7-2](web-admin-adjustment.md#wa-7-2-warehouse-detail) | not started |
+| BE-8-3 | [Remove warehouse organization links](#be-8-3-remove-warehouse-organization-links) | [DB-7-1](database-adjustment.md#db-7-1-remove-warehouse-organization-links) | [web-admin WA-7-2](web-admin-adjustment.md#wa-7-2-warehouse-detail) | implemented (ERP-0286) |
 | **BE-9** | **[Inventory](#be-9-inventory)** | | | |
 | BE-9-1 | [Models and units per kind](#be-9-1-models-and-units-per-kind) | [DB-8-1](database-adjustment.md#db-8-1-model-and-unit-tables-per-kind) | [web-admin WA-5-2](web-admin-adjustment.md#wa-5-2-product-detail), [WA-5-4](web-admin-adjustment.md#wa-5-4-product-unit-detail), [WA-8-14](web-admin-adjustment.md#wa-8-14-component-unit-detail), [WA-5](web-admin-adjustment.md#wa-5-product), [WA-8](web-admin-adjustment.md#wa-8-inventory), [WA-9](web-admin-adjustment.md#wa-9-procurement), [WA-10](web-admin-adjustment.md#wa-10-sale), [All User Interface](web-admin-adjustment.md#all-user-interface) (item pickers) | not started |
 | BE-9-2 | [Material storage warehouse](#be-9-2-material-storage-warehouse) | [DB-8-2](database-adjustment.md#db-8-2-material-storage-warehouse), BE-9-1 | [web-admin WA-8-4](web-admin-adjustment.md#wa-8-4-materials), [WA-8-6](web-admin-adjustment.md#wa-8-6-material-edit) | not started |
@@ -1403,9 +1403,9 @@ What is possible blocker:
 
 | Item | Current state | Status |
 | --- | --- | --- |
-| Link routes, services and web helpers removed | link routes and Organizations tab exist | not started |
-| Reachability checks without links | stock, adjustment, custody and PIC checks read links | not started |
-| `/warehouses/linked` returns every live warehouse | returns linked warehouses only | not started |
+| Link routes, services and web helpers removed | `GET`/`POST /warehouses/:id/organizations`, `DELETE .../:organizationId`, service/repository link methods, `WarehouseLinkConflictError`, the inventory unlink-guard chain, `lib/warehouse-api.ts` link helpers and `WarehouseOrganizationsTab` + locale keys removed (ERP-0286); `warehouse.linked`/`warehouse.unlinked` stay in `AUDIT_ACTIONS` as historical (no longer written) so old audit rows stay filterable | implemented |
+| Reachability checks without links | `StockService.assertWarehouseLive` (stock receipt/issue, adjustment create/import), `ItemCustodyService.assertLocation` and `ExportedWarehouseService.warehouseExists` answer "exists and not soft-deleted" (not-found semantics kept); `assertWarehouseReachableByOrg`/`isLinked` removed; PIC = any live, non-terminated employee (ERP-0286) | implemented |
+| `/warehouses/linked` returns every live warehouse | path kept, `erp` guard, every live warehouse with storages (ERP-0286) | implemented |
 
 ## BE-9 Inventory
 

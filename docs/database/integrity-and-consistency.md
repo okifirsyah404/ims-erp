@@ -242,7 +242,6 @@ Several tables have a natural key that is not a code:
 | `inventory.tool_set_items` | `(tool_set_id, item_id)` |
 | `inventory.warehouse_storages` | `(warehouse_id, code)` |
 | `inventory.warehouse_managers` | `(warehouse_id, user_id)` |
-| `inventory.warehouse_organizations` | `(warehouse_id, organization_id)` |
 | `sale.targets` | `(organization_id, sales_user_id, period_year, period_month)` |
 | `finance.accounting_periods` | `(organization_id, period_year, period_month)` |
 | `finance.journal_lines` | `(journal_entry_id, line_no)` |

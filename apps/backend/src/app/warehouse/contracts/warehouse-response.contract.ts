@@ -17,7 +17,7 @@ import { docId, docTimestamp, docUserId } from '@http/openapi-fields';
 /** Columns of `warehouse.warehouses`, with `imageUrl` already replaced by the signed cover URL. */
 const warehouseShape = {
 	id: docId('Warehouse id'),
-	organizationId: z.string().nullable().describe('Always null: every warehouse is global; organization access comes from the organization links'),
+	organizationId: z.string().nullable().describe('Always null: every warehouse is global and available to the single organization (ADR-0031)'),
 	code: z.string().describe('Warehouse code (`WH-0001` when allocated by the numbering authority); immutable'),
 	name: z.string(),
 	responsibleEmployeeId: docId('Display-only person in charge (an employee); grants no access').nullable(),
@@ -201,16 +201,3 @@ export const warehouseManagerCandidateSchema = z
 	.describe('An account that may be assigned as a person in charge')
 	.meta({ id: 'WarehouseManagerCandidate' });
 
-/** One organization linked to a warehouse. */
-export const warehouseOrganizationLinkSchema = z
-	.object({
-		organizationId: z.string().describe('Id of the linked organization'),
-		createdAt: docTimestamp('When the link was created'),
-	})
-	.describe('An organization linked to a warehouse')
-	.meta({ id: 'WarehouseOrganizationLink' });
-
-/** `data` of linking an organization. */
-export const warehouseLinkResultSchema = z.object({
-	created: z.boolean().describe('True when the link was created now; false when it already existed (idempotent retry)'),
-});

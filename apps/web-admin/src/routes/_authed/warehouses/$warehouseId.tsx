@@ -28,7 +28,6 @@ import { RowActions } from '@/components/data-table/row-actions';
 import { WarehouseAccessGate } from '@/components/inventory/warehouse-access-gate';
 import { StorageDialog, useArchiveStorage } from '@/components/inventory/storage-dialog';
 import { WarehouseItemTable } from '@/components/inventory/warehouse-item-table';
-import { WarehouseOrganizationsTab } from '@/components/inventory/warehouse-organizations-tab';
 import { WarehouseManagersTab } from '@/components/inventory/warehouse-managers-tab';
 import { useConfirm } from '@/components/confirm-dialog';
 import { EmptyState, ErrorState } from '@/components/empty-state';
@@ -37,7 +36,7 @@ import { type TWarehouseStorage, warehouseQueryOptions } from '@/lib/warehouse-a
 
 /**
  * `/warehouses/$warehouseId` — one warehouse, read-only item tabs
- * plus the storage, organization, and person-in-charge tabs.
+ * plus the storage and person-in-charge tabs.
  */
 export const Route = createFileRoute('/_authed/warehouses/$warehouseId')({
 	component: WarehouseDetailPage,
@@ -242,13 +241,8 @@ function WarehouseDetail() {
 						<TabsTrigger value='storage'>
 							{t('warehouse:warehouses.storageTab')}
 						</TabsTrigger>
-						{/* Organization links and person-in-charge assignment are
-						    application-admin facts; a PIC has no business here. */}
-						{isAppAdmin ? (
-							<TabsTrigger value='organizations'>
-								{t('warehouse:warehouses.organizationsTab')}
-							</TabsTrigger>
-						) : null}
+						{/* Person-in-charge assignment is an application-admin fact;
+						    a PIC has no business here. */}
 						{isAppAdmin ? (
 							<TabsTrigger value='managers'>
 								{t('warehouse:warehouses.managersTab')}
@@ -275,11 +269,6 @@ function WarehouseDetail() {
 							warehouseId={warehouseId}
 							warehouseIsActive={warehouse.isActive}
 						/>
-					</TabsContent>
-					<TabsContent value='organizations'>
-						{isAppAdmin ? (
-							<WarehouseOrganizationsTab warehouseId={warehouseId} />
-						) : null}
 					</TabsContent>
 					<TabsContent value='managers'>
 						{isAppAdmin ? (

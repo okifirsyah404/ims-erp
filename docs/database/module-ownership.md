@@ -35,8 +35,9 @@ parsing it (`@dbml/core` 11.0.0, transient, outside the repo).
 
 ## The 21 modules
 
-Counts re-derived from `docs.dbml` on 2026-12-02 (M11-4); `validate-dbml.ts`
-printed `parsed: 227 tables, 187 refs`.
+Counts re-derived from `docs.dbml` on 2026-12-06 (ERP-0286, `Table` and
+`Ref:` lines per schema); `validate-dbml.ts` printed `parsed: 221 tables, 180
+refs` (its ref count also includes inline refs).
 
 | # | Module | Schema | Tables | Refs |
 |---|---|---|---|---|
@@ -46,12 +47,12 @@ printed `parsed: 227 tables, 187 refs`.
 | 4 | Customer | `customer` | 4 | 2 |
 | 5 | Supplier | `supplier` | 4 | 1 |
 | 6 | Product | `product` | 6 | 4 |
-| 7 | Warehouse | `warehouse` | 8 | 5 |
+| 7 | Warehouse | `warehouse` | 7 | 4 |
 | 8 | Inventory | `inventory` | 21 | 17 |
 | 9 | Sale | `sale` | 18 | 20 |
 | 10 | Procurement | `procurement` | 10 | 11 |
 | 11 | Finance | `finance` | 37 | 34 |
-| 12 | Tax | `tax` | 8 | 3 |
+| 12 | Tax | `tax` | 9 | 4 |
 | 13 | Payment | `payment` | 5 | 2 |
 | 14 | Project | `project` | 29 | 22 |
 | 15 | Ticket | `ticket` | 6 | 4 |
@@ -60,8 +61,8 @@ printed `parsed: 227 tables, 187 refs`.
 | 18 | Notification | `notification` | 2 | 1 |
 | 19 | Audit | `audit` | 1 | 0 |
 | 20 | Automation | `automation` | 4 | 2 |
-| 21 | Investor | `investor` | 11 | 12 |
-| | **Total** | **21 schemas** | **228** | **188** |
+| 21 | Investor | `investor` | 10 | 11 |
+| | **Total** | **21 schemas** | **221** | **177** |
 
 The `webhook` module (ADR-0024 Q38) has **no schema and no tables**: it owns
 the inbound provider HTTP edge and hands every call to `payment` or
@@ -159,19 +160,20 @@ no central code-number module.
 
 ### 7. Warehouse - `warehouse` (new, split out of inventory, ADR-0026)
 
-- **Owns** the physical estate: `warehouses`, `warehouse_addresses` (strict
-  1:1), `warehouse_storages` (bins, one level, ADR-0008), `warehouse_managers`
-  (PIC grants, ADR-0017), `warehouse_organizations` (ADR-0010),
+- **Owns** the physical estate: `warehouses` (address in
+  `location.addresses`, owner_type `warehouse`), `warehouse_storages` (bins, one level, ADR-0008), `warehouse_managers`
+  (PIC grants, ADR-0017),
   `warehouse_settings` (per warehouse), plus the module-wide `settings` and
   `code_numberings` (`warehouse`; pattern `{TYPE}-{COMPANY}-{SEQ:4}`).
-- Warehouses are global: `organization_id` stays frozen at NULL and access
-  comes from `warehouse_organizations` (ADR-0010). Writes are
+- Warehouses are global: `organization_id` stays frozen at NULL and
+  every live warehouse is available to the single organization (ADR-0031;
+  DB-7-1 dropped `warehouse_organizations`). Writes are
   application-admin-only.
 - What is physically in a warehouse (units, materials, equipment, open
   borrowings) is read through `ExportedInventoryService`.
 - **Contract**: `ExportedWarehouseService` (`warehouseExists`,
   `warehouseIsActive`, `storageInWarehouse`, `getNameMap`, `organizationScope`,
-  `isLinked`, `hasAddress`, `warehousesById`, `idsInScope`), plus
+  `hasAddress`, `warehousesById`, `idsInScope`), plus
   `WarehouseService` and `WarehouseManagerService` through their DI tokens.
 
 ### 8. Inventory - `inventory` (absorbs `assets`; product and warehouse split out)

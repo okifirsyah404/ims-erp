@@ -3,7 +3,7 @@
  *
  * @remarks
  * Split out of `inventory`: warehouses, their address, storages (bins), the
- * person-in-charge and organization links, per-warehouse and module settings,
+ * person-in-charge grants, per-warehouse and module settings,
  * and the warehouse code series.
  *
  * Stock lives in `inventory`, which points at warehouses and storages through
@@ -68,15 +68,16 @@ const softDeleteTimestamps = {
 };
 
 /* ------------------------------------------------------------------------ *
- * warehouse.warehouses (+ address, storage, manager, organization, settings)
+ * warehouse.warehouses (+ storage, manager, settings)
  * ------------------------------------------------------------------------ */
 
 /**
  * Warehouse master. Address fields live in `warehouse_addresses` (strict 1:1).
  *
  * @remarks
- * `organization_id` is frozen at NULL (ADR-0010): every warehouse is global and
- * organization access comes from `warehouse_organizations`. Writes are
+ * `organization_id` is frozen at NULL (ADR-0010): every warehouse is global and,
+ * with one organization (ADR-0031), available to it (DB-7-1 dropped the
+ * `warehouse_organizations` links). Writes are
  * application-admin-only.
  */
 export const warehouses = warehouseSchema.table(
@@ -191,31 +192,6 @@ export const warehouseManagers = warehouseSchema.table(
 	],
 );
 
-/** Link granting an organization access to a global warehouse (ADR-0010). */
-export const warehouseOrganizations = warehouseSchema.table(
-	'warehouse_organizations',
-	{
-		id: uuid('id')
-			.primaryKey()
-			.default(sql`uuidv7()`),
-		warehouseId: uuid('warehouse_id')
-			.notNull()
-			.references(() => warehouses.id, { onDelete: 'cascade' }),
-		/** Logical reference to auth.organizations.id — cross-module FK omitted. */
-		organizationId: text('organization_id'),
-		...softDeleteTimestamps,
-	},
-	(table) => [
-		index('warehouse_organizations_warehouse_id_idx').on(table.warehouseId),
-		index('warehouse_organizations_organization_id_idx').on(
-			table.organizationId,
-		),
-		uniqueIndex('warehouse_organizations_uq')
-			.on(table.warehouseId, table.organizationId)
-			.where(sql`deleted_at IS NULL`),
-	],
-);
-
 /** Per-warehouse configuration key value store (ADR-0024 Q27). */
 export const warehouseSettings = warehouseSchema.table(
 	'warehouse_settings',
@@ -290,10 +266,6 @@ export type TWarehouseStorageSelect = typeof warehouseStorages.$inferSelect;
 export type TWarehouseStorageInsert = typeof warehouseStorages.$inferInsert;
 export type TWarehouseManagerSelect = typeof warehouseManagers.$inferSelect;
 export type TWarehouseManagerInsert = typeof warehouseManagers.$inferInsert;
-export type TWarehouseOrganizationSelect =
-	typeof warehouseOrganizations.$inferSelect;
-export type TWarehouseOrganizationInsert =
-	typeof warehouseOrganizations.$inferInsert;
 export type TWarehouseSettingSelect = typeof warehouseSettings.$inferSelect;
 export type TWarehouseSettingInsert = typeof warehouseSettings.$inferInsert;
 export type TWarehouseModuleSettingSelect =

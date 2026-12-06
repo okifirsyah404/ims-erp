@@ -151,7 +151,7 @@ export class StockService {
 		@inject(EXPORTED_WAREHOUSE_SERVICE_TOKEN)
 		private readonly warehouses: Pick<
 			ExportedWarehouseService,
-			'warehouseExists' | 'organizationScope' | 'isLinked' | 'getNameMap' | 'idsInScope'
+			'warehouseExists' | 'organizationScope' | 'getNameMap' | 'idsInScope'
 		>,
 		/** Name resolution for stock-row decoration. */
 		@inject(EXPORTED_PRODUCT_SERVICE_TOKEN)
@@ -321,28 +321,23 @@ export class StockService {
 	}
 
 	/**
-	 * Rejects a client-supplied warehouse the caller's organization is not
-	 * linked to (ERP-0031).
+	 * Rejects a client-supplied warehouse that is not live (BE-8-3).
 	 *
 	 * @param warehouseId - The warehouse the request names
-	 * @param actorOrganizationId - The validated tenant from `erp`
-	 * @throws {WarehouseNotFoundError} When absent, archived, **or unlinked** —
-	 *   not-found rather than forbidden, so warehouse ids cannot be probed
+	 * @throws {InventoryReferenceError} `warehouse.notFound` when the warehouse
+	 *   is absent or soft-deleted
 	 *
 	 * @remarks
 	 * Called from the controller for the actor-driven flows (receipt, issue,
-	 * adjustment posting). Internal writers — the borrowing engine moving a
-	 * unit back to `line.origin_warehouse_id`, seeded opening stock — skip
-	 * this on purpose: they act on custody the system itself set up.
+	 * adjustment posting). With one organization (ADR-0031) every live
+	 * warehouse is available to it, so the former organization-link check is
+	 * gone; the not-found semantics stay. Internal writers — the borrowing
+	 * engine moving a unit back to `line.origin_warehouse_id`, seeded opening
+	 * stock — skip this on purpose: they act on custody the system itself set up.
 	 */
-	async assertWarehouseLinkedFor(
-		warehouseId: string,
-		actorOrganizationId: string,
-	): Promise<void> {
+	async assertWarehouseLive(warehouseId: string): Promise<void> {
 		const warehouse = await this.warehouses.warehouseExists(warehouseId);
 		if (!warehouse) throw new InventoryReferenceError('warehouse', 'warehouse.notFound');
-		const linked = await this.warehouses.isLinked(warehouseId, actorOrganizationId);
-		if (!linked) throw new InventoryReferenceError('warehouse', 'warehouse.notFound');
 	}
 
 	/**

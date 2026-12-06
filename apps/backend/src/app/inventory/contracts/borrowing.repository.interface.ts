@@ -110,13 +110,6 @@ export interface IBorrowingRequestRepository {
 		requestIds: string[],
 	): Promise<Array<{ requestId: string; imageObjectKey: string | null }>>;
 
-	/**
-	 * Counts unreturned borrowed items that left one warehouse for one
-	 * organization (unlink guard): the borrowing is `issued` or
-	 * `partially_returned` and the item is neither returned nor lost.
-	 */
-	countOpenByOriginWarehouse(warehouseId: string, organizationId: string): Promise<number>;
-
 	/** Guest requests whose borrowing closed before `cutoff` and still hold PII. */
 	findExpiredGuestRequests(cutoff: Date, limit: number): Promise<TBorrowingRequestSelect[]>;
 

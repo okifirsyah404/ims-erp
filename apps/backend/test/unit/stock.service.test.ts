@@ -375,7 +375,7 @@ function fakeProducts(): Pick<ExportedProductService, 'productsById' | 'getNameM
  */
 function fakeWarehouses(): Pick<
 	ExportedWarehouseService,
-	'warehouseExists' | 'organizationScope' | 'isLinked' | 'getNameMap' | 'idsInScope'
+	'warehouseExists' | 'organizationScope' | 'getNameMap' | 'idsInScope'
 > {
 	return {
 		async warehouseExists(warehouseId) {
@@ -386,11 +386,6 @@ function fakeWarehouses(): Pick<
 			return row === undefined
 				? { found: false as const }
 				: { found: true as const, organizationId: row.organizationId };
-		},
-		// ERP-0031: service-level link assert — link every fake warehouse to a
-		// test org so internal flows pass.
-		async isLinked(_warehouseId, organizationId) {
-			return organizationId === ORG_A;
 		},
 		async getNameMap(ids) {
 			return new Map(
@@ -574,14 +569,13 @@ describe('stock — scope rule', () => {
 		).rejects.toBeInstanceOf(InventoryReferenceError);
 	});
 
-	test('assertWarehouseLinkedFor refuses an unlinked warehouse', async () => {
-		// The fake links every warehouse to ORG_A only.
+	test('assertWarehouseLive refuses an unknown or archived warehouse (BE-8-3)', async () => {
+		// No organization link decides any more: a live warehouse passes and an
+		// absent one is `warehouse.notFound`.
 		await expect(
-			service.assertWarehouseLinkedFor(ORG_A_WAREHOUSE, ORG_B),
-		).rejects.toBeInstanceOf(InventoryReferenceError);
-		await expect(
-			service.assertWarehouseLinkedFor(ORG_A_WAREHOUSE, ORG_A),
-		).resolves.toBeUndefined();
+			service.assertWarehouseLive('01920000-0000-7000-8000-00000000dead'),
+		).rejects.toMatchObject({ key: 'warehouse.notFound' });
+		await expect(service.assertWarehouseLive(ORG_A_WAREHOUSE)).resolves.toBeUndefined();
 	});
 });
 
@@ -1068,7 +1062,6 @@ describe('stock — manual receipt and issue (B-29, KF-G1)', () => {
 
 	test('project material: posted issues count at quantity x unit cost, receipts back from site subtract', async () => {
 		const exported = new ExportedInventoryService(
-			{} as never,
 			{} as never,
 			{} as never,
 			{} as never,

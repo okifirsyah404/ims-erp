@@ -1,0 +1,1 @@
+DROP TABLE "warehouse"."warehouse_organizations";

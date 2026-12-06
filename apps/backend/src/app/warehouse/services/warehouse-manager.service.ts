@@ -64,8 +64,7 @@ export type TWarehouseManagerCandidate = {
  *    route is an admin action; an admin who assigns twice should learn that
  *    the second call did nothing.
  * 3. **Unassign is idempotent.** "Not assigned" is the desired end state
- *    either way, so a missing row answers `{ removed: false }`, matching
- *    `unlinkOrganization`.
+ *    either way, so a missing row answers `{ removed: false }`.
  *
  * Every write is audited (`warehouse.manager_assigned` /
  * `warehouse.manager_removed`) with the acting admin as actor. Authorization is

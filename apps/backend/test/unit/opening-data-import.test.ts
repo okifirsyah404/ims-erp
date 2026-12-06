@@ -178,7 +178,7 @@ describe('opening stock (L-12-D)', () => {
 		const linked: string[] = [];
 		const result = await service.importOpeningStock('org', csv([header, 'GDG-UTAMA,KTR-1,10,"1.800.000",awal']), actor, {
 			withCost: true,
-			assertLinked: async (id) => void linked.push(id),
+			assertWarehouseLive: async (id) => void linked.push(id),
 		});
 		expect(result).toMatchObject({ imported: 1, errors: [], adjustmentId: 'adj-1', adjustmentCode: 'ADJ-1' });
 		expect(linked).toEqual(['w1']);
@@ -196,7 +196,7 @@ describe('opening stock (L-12-D)', () => {
 			'org',
 			csv([header, 'GDG-UTAMA,KTR-1,5,,', 'GDG-2,KTR-1,5,,', 'GDG-UTAMA,CAM-1,1,,', 'GDG-UTAMA,JASA-1,1,,', 'GDG-X,NOPE,0,,']),
 			actor,
-			{ withCost: false, assertLinked: async () => {} },
+			{ withCost: false, assertWarehouseLive: async () => {} },
 		);
 		expect(result.errors.map((error) => [error.row, error.code])).toEqual([
 			[3, 'warehouseMixed'],

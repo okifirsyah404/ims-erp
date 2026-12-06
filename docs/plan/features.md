@@ -670,6 +670,10 @@ Decision: ADR-0019 (`accepted` 2026-11-14).
   body carries the row and its 1:1 address in one transaction and one audit
   entry; `PATCH /:id` and the address routes are gone; web-admin sends the full
   body and rebuilds it for the list's active toggle.
+- ERP-0286 Warehouse organization links removed (2026-12-06): one organization,
+  so `warehouse_organizations` and its three routes are gone; stock, adjustment
+  and custody writes only require a live warehouse; the detail page loses the
+  Organizations tab. 221 tables in the contract.
 - ERP-0165 Purchase order document templates (2026-11-26): uploaded letterhead (kop surat) library on `/settings/documents` (`company.letterheads`, header + optional footer image, one default, soft delete keeps old prints), purchase term templates on `/procurement/term-templates` (`procurement.purchase_term_templates`, one default prefilled on new POs), `purchase_orders.letterhead_id`, and `{{placeholders}}` (`@ims-erp/common` `po-placeholders`) validated on save and resolved on the browser print. Verified with unit tests, a live API walk-through on a throwaway database and a browser check (letterhead images swapped for local SVGs, no S3 upload).
 - ERP-0168 Goods receipt of a non-stock product (2026-11-26): a licence or service line is received against the PO but posts no movement, no balance and no inventory journal line; its purchase return moves no stock either. Verified live (licence line: no stock row, GR/IR covers only the stock lines).
 - ERP-0166 Stock balance scope indexes `NULLS NOT DISTINCT` (2026-11-26): every bin-less movement used to insert two duplicate `inventory.stocks` rows and apply the delta to all of them; a hand-written append-only migration rebuilds both indexes. Verified live: one balance row per product after two receipts (door 2, cable 100).

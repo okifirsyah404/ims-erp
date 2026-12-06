@@ -43,7 +43,7 @@ several schemas go in `DB-1 General`, unless one schema clearly owns them.
 | **DB-6** | **[Task](#db-6-task)** | | | |
 | DB-6-1 | [Task schema](#db-6-1-task-schema) | new `task` schema: `task.tasks` (employee and project tasks), `task.task_dependencies`, data copied with ids kept | [BE-7-1](backend-adjustment.md#be-7-1-task-module) | not started |
 | **DB-7** | **[Warehouse](#db-7-warehouse)** | | | |
-| DB-7-1 | [Remove warehouse organization links](#db-7-1-remove-warehouse-organization-links) | drop `warehouse.warehouse_organizations` (single organization) | [BE-8-3](backend-adjustment.md#be-8-3-remove-warehouse-organization-links) | not started |
+| DB-7-1 | [Remove warehouse organization links](#db-7-1-remove-warehouse-organization-links) | drop `warehouse.warehouse_organizations` (single organization) | [BE-8-3](backend-adjustment.md#be-8-3-remove-warehouse-organization-links) | implemented (ERP-0286) |
 | **DB-8** | **[Inventory](#db-8-inventory)** | | | |
 | DB-8-1 | [Model and unit tables per kind](#db-8-1-model-and-unit-tables-per-kind) | catalogs `product.product_models`, `inventory.component_models`, `inventory.materials`; units `product.product_units`, `inventory.component_units` replace `inventory.item_serials`; `item_type` + `item_id` on document lines ([ADR-0036](../../architecture/decisions/ADR-0036-catalog-and-serial-tables.md)) | [BE-9-1](backend-adjustment.md#be-9-1-models-and-units-per-kind) | not started |
 | DB-8-2 | [Material storage warehouse](#db-8-2-material-storage-warehouse) | nullable `storage_warehouse_id` on `inventory.materials` (null = every warehouse); products and components are stored through their units | [BE-9-2](backend-adjustment.md#be-9-2-material-storage-warehouse) | not started |
@@ -903,8 +903,8 @@ What is possible blocker:
 
 | Item | Current state | Status |
 | --- | --- | --- |
-| `warehouse.warehouse_organizations` dropped | table, Drizzle schema and seeder rows exist | not started |
-| Notes, ownership doc and validators | describe link-based access | not started |
+| `warehouse.warehouse_organizations` dropped | removed from `docs.dbml`, Drizzle schema and seeder; append-only migration `20261206082724_erp0286_drop_warehouse_organizations` (ERP-0286) | implemented |
+| Notes, ownership doc and validators | `docs.dbml` notes, `module-ownership.md`, `logical-references.md`, `integrity-and-consistency.md`, `skema-database/warehouse.md` updated; `validate-dbml.ts` OK at 221 tables (ERP-0286) | implemented |
 
 ## DB-8 Inventory
 

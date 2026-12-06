@@ -4,12 +4,10 @@ import type { IMovementRepository } from '../contracts/movement.repository.inter
 import { EXPORTED_PRODUCT_SERVICE_TOKEN } from '@app/product/constants/di';
 import type { ExportedProductService } from '@app/product/services/exported-product.service';
 import {
-	BORROWING_REQUEST_REPOSITORY_TOKEN,
 	ITEM_REPOSITORY_TOKEN,
 	ITEM_SERIAL_REPOSITORY_TOKEN,
 	STOCK_REPOSITORY_TOKEN,
 } from '../constants/di';
-import type { IBorrowingRequestRepository } from '../contracts/borrowing.repository.interface';
 import type { IItemRepository } from '../contracts/item.repository.interface';
 import type { IItemSerialRepository } from '../contracts/item-serial.repository.interface';
 import type { IStockRepository } from '../contracts/stock.repository.interface';
@@ -75,8 +73,6 @@ export class ExportedInventoryService {
 			IStockRepository,
 			'availableByProducts' | 'availableTotals' | 'productIdsInWarehouse' | 'countMaterialStocks'
 		>,
-		@inject(BORROWING_REQUEST_REPOSITORY_TOKEN)
-		private readonly borrowings: Pick<IBorrowingRequestRepository, 'countOpenByOriginWarehouse'>,
 		@inject(ProductKindsPort)
 		private readonly products: ProductKindsPort,
 		/** B-29: manual movements for a project; optional for older tests. */
@@ -189,14 +185,6 @@ export class ExportedInventoryService {
 	/** Live serialized units currently held in a warehouse (archive guard). */
 	async countLiveUnits(warehouseId: string): Promise<number> {
 		return this.serials.countLiveUnits(warehouseId);
-	}
-
-	/** Open borrowings originating in a warehouse (unlink guard, ERP-0031). */
-	async countOpenBorrowingsByOriginWarehouse(
-		warehouseId: string,
-		organizationId: string,
-	): Promise<number> {
-		return this.borrowings.countOpenByOriginWarehouse(warehouseId, organizationId);
 	}
 
 	/** Distinct products with a positive on-hand balance per warehouse. */

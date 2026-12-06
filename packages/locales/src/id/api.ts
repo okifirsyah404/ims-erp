@@ -281,15 +281,13 @@ const api: Record<keyof typeof en, string> = {
 		'Gudang dengan kode ini sudah ada pada cakupan ini',
 	'warehouse.hasUnits':
 		'Gudang tidak dapat diarsipkan karena masih menyimpan {{count}} unit aktif',
-	'warehouse.linkConflict':
-		'Tautan tidak dapat diputus selama organisasi masih memiliki {{count}} peminjaman aktif yang berasal dari gudang ini',
 	'warehouse.storageNotFound': 'Penyimpanan tidak ditemukan',
 	'warehouse.storageCodeTaken':
 		'Penyimpanan dengan kode ini sudah ada di gudang ini',
 	'warehouse.inactive':
 		'Gudang "{{warehouseCode}}" tidak aktif; penyimpanannya tidak dapat diubah',
 	'warehouse.picInvalid':
-		'Karyawan penanggung jawab tidak dikenal, tidak aktif, atau bukan dari organisasi yang terhubung',
+		'Karyawan penanggung jawab tidak dikenal atau sudah tidak bekerja',
 	'warehouse.managerExists':
 		'Pengguna ini sudah menjadi penanggung jawab gudang',
 	'warehouse.managerUserNotFound': 'Pengguna tidak ditemukan',

@@ -288,15 +288,13 @@ const api = {
 		'A warehouse with this code already exists in this scope',
 	'warehouse.hasUnits':
 		'Cannot archive a warehouse that still holds {{count}} live unit(s)',
-	'warehouse.linkConflict':
-		'Cannot unlink while the organization holds {{count}} open borrowing(s) originating in this warehouse',
 	'warehouse.storageNotFound': 'Storage not found',
 	'warehouse.storageCodeTaken':
 		'A storage with this code already exists in this warehouse',
 	'warehouse.inactive':
 		'Warehouse "{{warehouseCode}}" is inactive; its storages cannot be changed',
 	'warehouse.picInvalid':
-		'The responsible employee is unknown, inactive, or not from a linked organization',
+		'The responsible employee is unknown or no longer employed',
 	'warehouse.managerExists':
 		'This user is already a person in charge of the warehouse',
 	'warehouse.managerUserNotFound': 'User not found',

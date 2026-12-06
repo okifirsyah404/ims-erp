@@ -12,7 +12,6 @@ import pino from 'pino';
 import { drizzleDB } from '../../../drizzle/db';
 import { address, village } from '../../../drizzle/schemas/location.schema';
 import {
-	warehouseOrganizations,
 	warehouseStorages,
 	warehouses,
 } from '../../../drizzle/schemas/warehouse.schema';
@@ -85,17 +84,6 @@ export async function seedWarehouse(input: {
 	});
 
 
-
-	if (organizationId !== null) {
-
-		await ensureWarehouseOrganizationLink(globalWarehouse, organizationId);
-
-		await ensureWarehouseOrganizationLink(orgWarehouse, organizationId);
-
-	}
-
-
-
 	await ensureStorage(globalWarehouse, 'A1', 'Shelf A1');
 
 	await ensureStorage(globalWarehouse, 'A2', 'Shelf A2');
@@ -155,33 +143,6 @@ async function ensureWarehouse(input: {
 
 	logger.info({ code }, 'Seeded warehouse');
 	return created!.id;
-}
-
-/** Ensures the warehouse-organization link row exists (ERP-0031). */
-async function ensureWarehouseOrganizationLink(warehouseId: string, organizationId: string): Promise<void> {
-	const [existing] = await drizzleDB
-		.select({ id: warehouseOrganizations.id, deletedAt: warehouseOrganizations.deletedAt })
-		.from(warehouseOrganizations)
-		.where(
-			and(
-				eq(warehouseOrganizations.warehouseId, warehouseId),
-				eq(warehouseOrganizations.organizationId, organizationId),
-			),
-		)
-		.limit(1);
-	if (existing?.deletedAt === null) return;
-	if (existing) {
-		await drizzleDB
-			.update(warehouseOrganizations)
-			.set({ deletedAt: null, updatedAt: new Date() })
-			.where(eq(warehouseOrganizations.id, existing.id));
-		return;
-	}
-	await drizzleDB.insert(warehouseOrganizations).values({
-		warehouseId,
-		organizationId,
-		createdAt: new Date(),
-	});
 }
 
 /** Creates a storage (bin) when absent, keyed on `(warehouse_id, code)`. */

@@ -48,7 +48,7 @@ export type TStockDocs = [
 
 /** Why a manual receipt or issue is refused (422), shared by both routes. */
 const MANUAL_STOCK_REFUSALS =
-	"the warehouse is unknown, archived or not linked to the caller's organization (`warehouse.notFound`; application admins skip the link check); the product is unknown or archived (`inventory.referenceUnavailable`); a serialized product without one serial per unit and a whole quantity (`inventory.manualStock.serialsRequired`), or serials sent for a product that has none (`inventory.manualStock.serialsNotAllowed`); the project is not active (`inventory.manualStock.projectNotFound`)";
+	"the warehouse is unknown or archived (`warehouse.notFound`); the product is unknown or archived (`inventory.referenceUnavailable`); a serialized product without one serial per unit and a whole quantity (`inventory.manualStock.serialsRequired`), or serials sent for a product that has none (`inventory.manualStock.serialsNotAllowed`); the project is not active (`inventory.manualStock.projectNotFound`)";
 
 /** Cost columns (ADR-0011 §5) are restricted to `product:read_cost`. */
 const COST_FIELDS = ['unitCost', 'averageCost', 'totalValue'] as const;
@@ -186,7 +186,8 @@ export class StockController {
 				'/receipts',
 				async ({ body, erp, status }) => {
 					const parsed = receiptSchema.parse(body);
-					await assertWarehouseAccessible(stockService, parsed.warehouseId, erp);
+					// BE-8-3: the warehouse must be live (422 `warehouse.notFound` otherwise).
+					await stockService.assertWarehouseLive(parsed.warehouseId);
 					// B-29: project and serial numbers are checked by the service.
 					const result = await stockService.postManual('receipt', {
 						actorOrganizationId: erp.organizationId,
@@ -227,7 +228,8 @@ export class StockController {
 				'/issues',
 				async ({ body, erp, status }) => {
 					const parsed = issueSchema.parse(body);
-					await assertWarehouseAccessible(stockService, parsed.warehouseId, erp);
+					// BE-8-3: the warehouse must be live (422 `warehouse.notFound` otherwise).
+					await stockService.assertWarehouseLive(parsed.warehouseId);
 					// B-29: project and serial numbers are checked by the service.
 					const result = await stockService.postManual('issue', {
 						actorOrganizationId: erp.organizationId,
@@ -370,19 +372,4 @@ function resolveRecomputeScope(
  */
 function isApplicationAdmin(erp: ErpContext): boolean {
 	return hasAppRole(erp.session.user.role, GLOBAL_ADMIN_ROLE);
-}
-
-/**
- * ERP-0031 gate for actor-driven stock writes: the caller's organization must
- * be linked to the named warehouse. A global admin bypasses (manages every
- * scope); everyone else gets a 404 for unlinked warehouses so ids cannot be
- * probed.
- */
-async function assertWarehouseAccessible(
-	stockService: StockService,
-	warehouseId: string,
-	erp: ErpContext,
-): Promise<void> {
-	if (isApplicationAdmin(erp)) return;
-	await stockService.assertWarehouseLinkedFor(warehouseId, erp.organizationId);
 }

@@ -68,6 +68,8 @@ export const AUDIT_ACTIONS = [
 	'warehouse.created',
 	'warehouse.updated',
 	'warehouse.archived',
+	// Historical only (BE-8-3 / DB-7-1 removed the organization links): no
+	// longer written, kept so older audit rows stay filterable and labelled.
 	'warehouse.linked',
 	'warehouse.unlinked',
 	// ADR-0017: person-in-charge grants, admin-only and audited.

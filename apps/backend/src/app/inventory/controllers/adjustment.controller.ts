@@ -1,6 +1,5 @@
 import { container } from 'tsyringe';
 import type { ErpContext } from '@authorization/elysia-auth';
-import { GLOBAL_ADMIN_ROLE, hasAppRole } from '@providers/better-auth/ac/admin-ac';
 import { PERMISSION_RESOLVER_TOKEN } from '@authorization/permission-resolver';
 import type { IPermissionResolver } from '@authorization/permission-resolver';
 import { domainPlugin } from '@http/plugin';
@@ -64,9 +63,10 @@ export class AdjustmentController {
 		const adjustmentService = container.resolve<AdjustmentService>(
 			ADJUSTMENT_SERVICE_TOKEN,
 		);
-		// ERP-0031: link check for the create route. Same module, so reusing the
-		// stock service's assert avoids teaching AdjustmentService the rule.
-		const stockServiceForLinks = container.resolve<StockService>(
+		// BE-8-3: live-warehouse check for the create and import routes. Same
+		// module, so reusing the stock service's assert avoids teaching
+		// AdjustmentService the rule.
+		const stockServiceForWarehouse = container.resolve<StockService>(
 			STOCK_SERVICE_TOKEN,
 		);
 		const resolver = container.resolve<IPermissionResolver>(
@@ -159,12 +159,8 @@ export class AdjustmentController {
 					ok(
 						await adjustmentService.importOpeningStock(erp.organizationId, fileOf(body), await actorFor(erp), {
 							withCost: await canSeeCost(erp),
-							// ERP-0031: the warehouse must be linked to the caller's organization (global admins bypass).
-							assertLinked: async (warehouseId) => {
-								if (!hasAppRole(erp.session.user.role, GLOBAL_ADMIN_ROLE)) {
-									await stockServiceForLinks.assertWarehouseLinkedFor(warehouseId, erp.organizationId);
-								}
-							},
+							// BE-8-3: the warehouse must be live (exists, not soft-deleted).
+							assertWarehouseLive: (warehouseId) => stockServiceForWarehouse.assertWarehouseLive(warehouseId),
 						}),
 					),
 				{
@@ -177,7 +173,7 @@ export class AdjustmentController {
 						upload: { field: 'file', description: 'The opening stock spreadsheet (.xlsx or .csv)' },
 						response: openingStockImportResultSchema,
 						errors: {
-							422: `The upload is not an .xlsx/.csv, is over 2 MB, empty or over 2000 rows (\`import.type\`, \`import.size\`, \`import.empty\`, \`import.tooMany\`); the warehouse is not linked to the caller's organization (\`warehouse.notFound\`); or ${LINE_REFUSALS}`,
+							422: `The upload is not an .xlsx/.csv, is over 2 MB, empty or over 2000 rows (\`import.type\`, \`import.size\`, \`import.empty\`, \`import.tooMany\`); the warehouse is unknown or archived (\`warehouse.notFound\`); or ${LINE_REFUSALS}`,
 						},
 					}),
 				},
@@ -211,15 +207,9 @@ export class AdjustmentController {
 				'',
 				async ({ body, erp, status }) => {
 					const parsed = await withoutCostInput(erp, createAdjustmentSchema.parse(body));
-					// ERP-0031: the target warehouse must be linked to the caller's
-					// organization. A global admin bypasses; unlinked is a 404 so
-					// warehouse ids cannot be probed.
-					if (!hasAppRole(erp.session.user.role, GLOBAL_ADMIN_ROLE)) {
-						await stockServiceForLinks.assertWarehouseLinkedFor(
-							parsed.warehouseId,
-							erp.organizationId,
-						);
-					}
+					// BE-8-3: the target warehouse must be live; with one
+					// organization (ADR-0031) every live warehouse is available.
+					await stockServiceForWarehouse.assertWarehouseLive(parsed.warehouseId);
 					const detail = await adjustmentService.create(
 						erp.organizationId,
 						parsed,
@@ -238,7 +228,7 @@ export class AdjustmentController {
 						response: stockAdjustmentDetailSchema,
 						status: 201,
 						errors: {
-							422: `Refused by a rule: the warehouse is unknown or not linked to the caller's organization (\`warehouse.notFound\`; application admins skip the link check); ${LINE_REFUSALS}`,
+							422: `Refused by a rule: the warehouse is unknown or archived (\`warehouse.notFound\`); ${LINE_REFUSALS}`,
 						},
 					}),
 				},

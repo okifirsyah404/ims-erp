@@ -109,11 +109,11 @@ describe('ItemCustodyService', () => {
 			{
 				/**
 				 * ADR-0026: the warehouse estate moved to its own module, so custody
-				 * reads reachability and storage placement through its facade. An
-				 * unlinked warehouse is reported as not-found, which is what the
-				 * `'unreachable'` sentinel exercises below.
+				 * reads reachability and storage placement through its facade. A
+				 * warehouse that is not live is reported as not-found (BE-8-3),
+				 * which is what the `'unreachable'` sentinel exercises below.
 				 */
-				isLinked: async (warehouseId: string) => warehouseId !== 'unreachable',
+				warehouseExists: async (warehouseId: string) => warehouseId !== 'unreachable',
 				storageInWarehouse: async () => true,
 			},
 			transactions,

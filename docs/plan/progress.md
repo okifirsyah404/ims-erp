@@ -12,6 +12,42 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-06 - ERP-0286: warehouse organization links removed (Phase 1 W2)
+
+Second phase of stream W. BE-8-3 + DB-7-1.
+
+- **Schema:** `docs.dbml` drops `warehouse.warehouse_organizations` (table,
+  TableGroup entry, ref); `module-ownership.md` counts re-derived (221 tables;
+  the stale Tax 8→9 and Investor 11→10 rows corrected to `docs.dbml`),
+  `logical-references.md` regenerated, `integrity-and-consistency.md` and
+  `AGENTS.md` (222 → 221) follow. Drizzle schema and warehouse seeder drop the
+  table. Migration `20261206082724_erp0286_drop_warehouse_organizations` (one
+  `DROP TABLE`) generated, inspected, applied to the local dev database.
+- **Backend:** `GET`/`POST /warehouses/:id/organizations` and
+  `DELETE /warehouses/:id/organizations/:organizationId` removed (no aliases).
+  `GET /warehouses/linked` keeps its path and `erp` guard and returns every
+  live warehouse with storages. Every "linked to the organization" check is now
+  "warehouse live": `StockService.assertWarehouseLive` on stock receipts/issues
+  and adjustment create/import (same 422 `warehouse.notFound`; the global-admin
+  bypass is gone, the check applies to everyone), `ItemCustodyService` uses
+  `warehouseExists`; PIC assignment accepts any live, non-terminated employee.
+  Dead chain removed: link/unlink service and repository methods,
+  `ExportedWarehouseService.isLinked`, `WarehouseLinkConflictError`,
+  `countOpenBorrowingsByOriginWarehouse`. `warehouse.linked`/`unlinked` stay in
+  `AUDIT_ACTIONS` as historical (no longer written) so old audit rows stay
+  filterable (deviation from the spec bullet; owner may drop them).
+- **Web-admin:** Organizations tab and `warehouse-organizations-tab.tsx`
+  deleted; link helpers removed from `lib/warehouse-api.ts`; 12 dead
+  `warehouses.*` keys and `api` `warehouse.linkConflict` removed in `en`/`id`.
+- **Verification:** backend `bunx tsc --noEmit` clean, backend `bun test` 2296
+  pass / 0 fail (re-run by the main agent), web-admin tsc clean + 323 pass,
+  locales 114 pass, `bun run lint` 0 errors, `gen-logical-references.ts` 238
+  refs, `validate-dbml.ts` OK (221 tables, 180 refs, drift 0, re-run by the
+  main agent), `gen-role-permission.ts` 941 routes. Throwaway DB migrate +
+  seed: seed 1 ok, seed 2 +12 rows from HR seeders only (pre-existing, not
+  warehouse), seed 3 zero delta; DB dropped.
+- **Not done:** browser look at the detail page without the tab (rides W4 UAT).
+
 ## 2026-12-06 - ERP-0285: warehouse update and address in one `PUT` (Phase 1 W1)
 
 First phase of stream W (warehouse), started before PI as the owner asked.

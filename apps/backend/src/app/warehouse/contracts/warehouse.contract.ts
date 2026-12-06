@@ -48,12 +48,6 @@ export const warehouseListQuerySchema = inventoryPaginationSchema.extend({
 	isActive: booleanQuerySchema.optional(),
 });
 
-/** Body for the warehouse↔organization link endpoints (ERP-0031). */
-export const warehouseLinkSchema = z.object({
-	/** Logical reference to `auth.organizations.id` — validated by the link write itself. */
-	organizationId: z.string().min(1).max(64),
-});
-
 /** Address body, nested inside a warehouse create or update. */
 export const warehouseAddressSchema = z
 	.object({
@@ -148,11 +142,6 @@ export const storageListQuerySchema = z.object({
 /** Path params for routes nested under a warehouse. */
 export const nestedIdParamSchema = idParamSchema.extend({
 	storageId: z.uuid(),
-});
-
-/** Path params for the warehouse↔organization link routes (ERP-0031). */
-export const warehouseLinkParamSchema = idParamSchema.extend({
-	organizationId: z.string().min(1).max(64),
 });
 
 /**

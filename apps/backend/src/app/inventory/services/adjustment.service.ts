@@ -364,13 +364,13 @@ export class AdjustmentService {
 	 * submit and the owner's approval like any adjustment.
 	 *
 	 * @param options.withCost - The caller may enter unit costs (`product:read_cost`); otherwise the cost column is ignored
-	 * @param options.assertLinked - Throws when the warehouse is not linked to the caller's organization
+	 * @param options.assertWarehouseLive - Throws when the warehouse is absent or soft-deleted (BE-8-3)
 	 */
 	async importOpeningStock(
 		organizationId: string,
 		file: unknown,
 		actor: TAdjustmentActor,
-		options: { withCost: boolean; assertLinked: (warehouseId: string) => Promise<void> },
+		options: { withCost: boolean; assertWarehouseLive: (warehouseId: string) => Promise<void> },
 	): Promise<TImportResult & { adjustmentId?: string; adjustmentCode?: string }> {
 		const rows = await readRows(assertImportFile(file));
 		if (rows.length === 0) throw new ImportFileError('empty');
@@ -412,7 +412,7 @@ export class AdjustmentService {
 		}
 		if (errors.length > 0 || !warehouseCode) return { imported: 0, errors: errors.sort((a, b) => a.row - b.row) };
 		const warehouseId = warehouses.get(warehouseCode)!.id;
-		await options.assertLinked(warehouseId);
+		await options.assertWarehouseLive(warehouseId);
 		const detail = await this.create(
 			organizationId,
 			{ warehouseId, adjustmentType: 'recount', reasonCode: 'opening_stock', notes: 'Stok awal (impor L-12-D)', lines },

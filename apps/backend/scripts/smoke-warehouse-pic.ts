@@ -30,7 +30,6 @@ import { drizzleDB } from '../drizzle/db';
 import { members, users } from '../drizzle/schemas/auth.schema';
 import {
 	warehouseManagers,
-	warehouseOrganizations,
 	warehouses,
 } from '../drizzle/schemas/warehouse.schema';
 
@@ -467,9 +466,10 @@ check(
 	'expected 404',
 );
 
-// ---- 9. a PIC of an unlinked warehouse ----------------------------------
-// Decision 3: the grant works without the active organization being linked.
-section('PIC whose warehouse is not linked to the active organization');
+// ---- 9. a PIC of a freshly created warehouse ----------------------------
+// Decision 3: the grant works without any organization role. The
+// warehouse_organizations links were dropped (DB-7-1).
+section('PIC of a freshly created warehouse');
 
 const created = await call(appAdmin, 'POST', '/warehouses', {
 	body: { name: `${PREFIX} unlinked`, isActive: true },
@@ -478,17 +478,6 @@ const createdId = (created.json as { data?: { id: string } } | null)?.data?.id;
 check('app admin can create a warehouse (201)', created.status === 201, `status ${created.status}`);
 if (createdId) {
 	ownedWarehouseIds.push(createdId);
-	// A freshly created warehouse with no `organizationId` is global and has no
-	// row in `inventory.warehouse_organizations` — exactly the case decision 3
-	// carves out of ADR-0010 §5.
-	const links = await drizzleDB
-		.select({ warehouseId: warehouseOrganizations.warehouseId })
-		.from(warehouseOrganizations);
-	check(
-		'the new warehouse has no organization link',
-		!links.some((link) => link.warehouseId === createdId),
-		'it was linked somehow',
-	);
 
 	const assignNew = await call(appAdmin, 'POST', `/warehouses/${createdId}/managers`, {
 		body: { userId: userIdOf(picUser) },
@@ -497,7 +486,7 @@ if (createdId) {
 
 	const unlinkedRead = await call(pic, 'GET', `/warehouses/${createdId}`);
 	check(
-		'PIC reaches a warehouse with no organization link (200)',
+		'PIC reaches the warehouse (200)',
 		unlinkedRead.status === 200,
 		`status ${unlinkedRead.status}`,
 	);

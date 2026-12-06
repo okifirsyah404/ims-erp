@@ -22,7 +22,7 @@ export class ExportedWarehouseService {
 		@inject(WAREHOUSE_REPOSITORY_TOKEN)
 		private readonly warehouses: Pick<
 			IWarehouseRepository,
-			'findById' | 'findNamesByIds' | 'isLinked' | 'findByIds' | 'findAlive'
+			'findById' | 'findNamesByIds' | 'findByIds' | 'findAlive'
 		>,
 		@inject(WAREHOUSE_STORAGE_REPOSITORY_TOKEN)
 		private readonly storages: Pick<IWarehouseStorageRepository, 'findById' | 'findLabelsByIds'>,
@@ -33,6 +33,11 @@ export class ExportedWarehouseService {
 	/**
 	 * Whether an alive warehouse exists (the check before writing a warehouse id
 	 * on a movement, balance or document).
+	 *
+	 * @remarks
+	 * This is also the reachability check (BE-8-3): with one organization
+	 * (ADR-0031) every live warehouse is available to it, so "reachable" means
+	 * "exists and is not soft-deleted".
 	 */
 	async warehouseExists(warehouseId: string): Promise<boolean> {
 		return !!(await this.warehouses.findById(warehouseId));
@@ -83,11 +88,6 @@ export class ExportedWarehouseService {
 		const warehouse = await this.warehouses.findById(warehouseId);
 		if (!warehouse) return { found: false };
 		return { found: true, organizationId: warehouse.organizationId };
-	}
-
-	/** Whether an organization is linked to the warehouse (ADR-0010). */
-	async isLinked(warehouseId: string, organizationId: string): Promise<boolean> {
-		return this.warehouses.isLinked(warehouseId, organizationId);
 	}
 
 	/** Warehouse code/name/id rows for the ids; unknown ids are absent. */

@@ -52,7 +52,6 @@ import {
 	WarehouseCodeTakenError,
 	WarehouseHasUnitsError,
 	WarehouseInactiveError,
-	WarehouseLinkConflictError,
 	WarehouseNotFoundError,
 	WarehousePicInvalidError,
 	WarehouseRuleViolationError,
@@ -109,7 +108,7 @@ function addressData(
 export type TWarehouseWithCounts = TWarehouseSelect &
 	Omit<TWarehouseKindCounts, 'warehouseId'>;
 
-/** A warehouse linked to the caller's organization, with its bins (ERP-0031). */
+/** A live warehouse with its bins, for member-facing pickers (BE-8-3). */
 export type TWarehouseLinked = TWarehouseSelect & {
 	storages: TWarehouseStorageSelect[];
 };
@@ -167,7 +166,6 @@ export class WarehouseService {
 			ExportedInventoryService,
 			| 'countItemsByWarehouse'
 			| 'countLiveUnits'
-			| 'countOpenBorrowingsByOriginWarehouse'
 			| 'countMaterialStocks' | 'countSerialKindsByWarehouse'
 		>,
 		/**
@@ -314,9 +312,10 @@ export class WarehouseService {
 		},
 		actor: TAuditActor = SYSTEM_AUDIT_ACTOR,
 	): Promise<TWarehouseDetail> {
-		// ERP-0031 (D1): every warehouse is global; organization access comes
-		// from `warehouse_organizations` links, so a client-supplied scope is
-		// dropped rather than stored. The column is frozen at NULL.
+		// ERP-0031 (D1) / BE-8-3: every warehouse is global and every live
+		// warehouse is available to the single organization (ADR-0031), so a
+		// client-supplied scope is dropped rather than stored. The column is
+		// frozen at NULL.
 		const organizationId = null;
 
 		// ERP-0042: an omitted code is sequence-allocated (`WH-0001`); a code
@@ -383,11 +382,9 @@ export class WarehouseService {
 	): Promise<TWarehouseDetail> {
 		const current = await this.requireWarehouse(id);
 
-		// ERP-0034: a PIC must be a live employee of a linked org (or company-
-		// level); the linked-org set is the snapshot *before* this update,
-		// which is the relevant one for "who may run this warehouse".
+		// ERP-0034 / BE-8-3: a PIC must be a live, non-terminated employee.
 		if (input.responsibleEmployeeId !== undefined) {
-			await this.assertPicAssignable(input.responsibleEmployeeId, id);
+			await this.assertPicAssignable(input.responsibleEmployeeId);
 		}
 
 		const { updated, beforeAddress } = await inTransaction(
@@ -628,171 +625,46 @@ export class WarehouseService {
 	}
 
 	/**
-	 * Whether a warehouse is reachable from an organization (ERP-0031).
-	 *
-	 * @param warehouseId - Warehouse id
-	 * @param organizationId - Caller's tenant
-	 * @returns `true` when reachable; the caller turns a `false` into its own
-	 *   not-found semantics
-	 * @throws {WarehouseNotFoundError} When the warehouse does not exist
-	 * @remarks
-	 * A warehouse is reachable when an alive `warehouse_organizations` link
-	 * exists. The global-admin bypass lives at the controller/service boundary
-	 * that knows the caller's platform role, not here: this port only answers
-	 * the link question so the assets module can compose it with its own rules.
-	 */
-	async assertWarehouseReachableByOrg(
-		warehouseId: string,
-		organizationId: string,
-	): Promise<boolean> {
-		await this.requireWarehouse(warehouseId);
-		return this.warehouseRepository.isLinked(warehouseId, organizationId);
-	}
-
-	/**
-	 * Throws unless the employee can be the warehouse's PIC (ERP-0034).
+	 * Throws unless the employee can be the warehouse's PIC (ERP-0034, BE-8-3).
 	 *
 	 * @remarks
-	 * Valid PICs: any live employee (ADR-0010 display-only field, but
-	 * assignment is still gated), because every warehouse is global and its
-	 * reachable set is the union of `warehouse_organizations` links — a
-	 * company-level employee (organization_id NULL) is always assignable,
-	 * and an org-scoped one must belong to a currently linked organization.
+	 * Valid PICs: any live, non-terminated employee. With one organization
+	 * (ADR-0031) every live warehouse is available to it, so there is no
+	 * linked-organization check any more.
 	 *
 	 * @param employeeId - The candidate PIC, or `null` to clear the field
-	 * @param warehouseId - Present on update; loads the linked orgs of this
-	 *   warehouse instead of treating the candidate as always-assignable
+	 * @throws {WarehousePicInvalidError} When unknown, soft-deleted or terminated
 	 */
-	private async assertPicAssignable(
-		employeeId: string | null,
-		warehouseId?: string,
-	): Promise<void> {
+	private async assertPicAssignable(employeeId: string | null): Promise<void> {
 		if (!employeeId) return;
 		const employee = await this.exportedHrService.findEmployeeById(employeeId);
 		if (!employee || employee.employmentStatus === 'terminated') {
 			throw new WarehousePicInvalidError();
 		}
-		if (employee.organizationId === null) return; // company-level
-		if (!warehouseId) {
-			// On create the links are not known yet; validate via the linked
-			// list once the warehouse exists (create re-checks with the id).
-			return;
-		}
-		const linked = await this.warehouseRepository.listOrganizations(warehouseId);
-		if (!linked.some((row) => row.organizationId === employee.organizationId)) {
-			throw new WarehousePicInvalidError();
-		}
 	}
 
 	/**
-	 * Warehouses the active organization is linked to, each with its bins
-	 * (ERP-0031).
+	 * Every live warehouse, each with its bins (BE-8-3).
 	 *
 	 * @remarks
-	 * Storages ride along because the member-facing pickers (asset
-	 * place/transfer, stock operations) choose a bin; a separate
-	 * warehouse-detail call would hit the admin-only route.
+	 * Served at `GET /warehouses/linked` (path kept to avoid churn). With one
+	 * organization (ADR-0031) every live warehouse is available to it, so the
+	 * list no longer depends on organization links. Storages ride along
+	 * because the member-facing pickers (asset place/transfer, stock
+	 * operations) choose a bin; a separate warehouse-detail call would hit the
+	 * admin-only route.
 	 *
-	 * ponytail: one storage query per linked warehouse. A tenant links a
-	 * handful, not hundreds — batch it if that ever changes.
-	 *
-	 * @param organizationId - The caller's validated tenant from `erp`
+	 * ponytail: one storage query per warehouse. The estate is a handful of
+	 * warehouses, not hundreds — batch it if that ever changes.
 	 */
-	async listLinkedWarehouses(
-		organizationId: string,
-	): Promise<TWarehouseLinked[]> {
-		const rows = await this.warehouseRepository.listLinked(organizationId);
+	async listLinkedWarehouses(): Promise<TWarehouseLinked[]> {
+		const rows = await this.warehouseRepository.findAlive();
 		return Promise.all(
 			rows.map(async (warehouse) => ({
 				...warehouse,
 				storages: await this.storageRepository.listByWarehouse(warehouse.id),
 			})),
 		);
-	}
-
-	/**
-	 * Organizations linked to one warehouse (ERP-0031, admin view).
-	 *
-	 * @param warehouseId - Warehouse id
-	 * @throws {WarehouseNotFoundError} When the warehouse is absent or archived
-	 */
-	async listWarehouseOrganizations(warehouseId: string): Promise<
-		Array<{ organizationId: string; createdAt: Date }>
-	> {
-		await this.requireWarehouse(warehouseId);
-		return this.warehouseRepository.listOrganizations(warehouseId);
-	}
-
-	/**
-	 * Grants one organization access to a warehouse (ERP-0031, admin-only).
-	 *
-	 * @remarks
-	 * Idempotent: linking an already-linked pair is a success (audit records
-	 * `created: false` so the ledger distinguishes a real grant from a retry).
-	 *
-	 * @param warehouseId - Warehouse id
-	 * @param organizationId - Organization to grant
-	 * @param actor - The acting global admin
-	 * @throws {WarehouseNotFoundError} When the warehouse is absent or archived
-	 */
-	async linkOrganization(
-		warehouseId: string,
-		organizationId: string,
-		actor: TAuditActor = SYSTEM_AUDIT_ACTOR,
-	): Promise<{ created: boolean }> {
-		await this.requireWarehouse(warehouseId);
-		const result = await this.warehouseRepository.linkOrganization(
-			warehouseId,
-			organizationId,
-		);
-		await this.audit.record({
-			actor,
-			action: 'warehouse.linked',
-			targetType: 'warehouse',
-			targetId: warehouseId,
-			organizationId,
-			meta: { organizationId, created: result.created },
-		});
-		return result;
-	}
-
-	/**
-	 * Revokes one organization's access to a warehouse (ERP-0031, admin-only).
-	 *
-	 * @throws {WarehouseNotFoundError} When the warehouse is absent
-	 * @throws {WarehouseLinkConflictError} While the organization holds open
-	 *   borrowings originating in this warehouse — cutting the link would
-	 *   strand custody that can no longer be returned.
-	 */
-	async unlinkOrganization(
-		warehouseId: string,
-		organizationId: string,
-		actor: TAuditActor = SYSTEM_AUDIT_ACTOR,
-	): Promise<{ removed: boolean }> {
-		await this.requireWarehouse(warehouseId);
-		// Open borrowings are an `inventory` fact (ADR-0026).
-		const openBorrowings =
-			await this.inventory.countOpenBorrowingsByOriginWarehouse(
-				warehouseId,
-				organizationId,
-			);
-		if (openBorrowings > 0) throw new WarehouseLinkConflictError(openBorrowings);
-
-		const removed = await this.warehouseRepository.unlinkOrganization(
-			warehouseId,
-			organizationId,
-		);
-		if (removed) {
-			await this.audit.record({
-				actor,
-				action: 'warehouse.unlinked',
-				targetType: 'warehouse',
-				targetId: warehouseId,
-				organizationId,
-				meta: { organizationId },
-			});
-		}
-		return { removed };
 	}
 
 	/**
