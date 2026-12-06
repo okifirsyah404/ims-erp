@@ -12,6 +12,9 @@
  * - `movements` — the stock ledger and the asset location trail merged, with
  *   exactly one of `product_id` / `item_id` set (Q24).
  * - `stocks` — balance projection over product movements (was `stock_balances`).
+ * - ADR-0036 (ERP-0290, phase I1): `component_models`, `component_units`,
+ *   `materials` and their category tables; they replace `item_serials` and the
+ *   product-keyed stock rows in phase I3 (ERP-0292).
  * - borrowing is split into the request (`borrowing_requests`) and the issue
  *   document (`borrowings`) per Q26.
  *
@@ -533,6 +536,341 @@ export const itemSerials = inventorySchema.table(
 );
 
 /* ------------------------------------------------------------------------ *
+ * inventory.component_categories / inventory.material_categories
+ * ------------------------------------------------------------------------ */
+
+/**
+ * Component category, one level, company-wide (DB-8-3).
+ *
+ * @remarks
+ * No `organization_id` (ADR-0011) and no slug: only product categories appear
+ * on the website. ERP-0290 copied the `product.product_categories` rows used by
+ * components here with the same id.
+ */
+export const componentCategories = inventorySchema.table(
+	'component_categories',
+	{
+		id: uuid('id')
+			.primaryKey()
+			.default(sql`uuidv7()`),
+		name: varchar('name', { length: 120 }).notNull(),
+		shortName: varchar('short_name', { length: 60 }),
+		sortOrder: integer('sort_order').notNull().default(0),
+		description: text('description'),
+		isActive: boolean('is_active').notNull().default(true),
+		createdAt: unixTimestamp('created_at').notNull(),
+		updatedAt: unixTimestamp('updated_at')
+			.notNull()
+			.$onUpdate(() => new Date()),
+		deletedAt: unixTimestampNullable('deleted_at'),
+	},
+	(table) => [
+		uniqueIndex('component_categories_name_uq')
+			.on(table.name)
+			.where(sql`deleted_at IS NULL`),
+	],
+);
+
+/** Material category, one level, company-wide (DB-8-3); see {@link componentCategories}. */
+export const materialCategories = inventorySchema.table(
+	'material_categories',
+	{
+		id: uuid('id')
+			.primaryKey()
+			.default(sql`uuidv7()`),
+		name: varchar('name', { length: 120 }).notNull(),
+		shortName: varchar('short_name', { length: 60 }),
+		sortOrder: integer('sort_order').notNull().default(0),
+		description: text('description'),
+		isActive: boolean('is_active').notNull().default(true),
+		createdAt: unixTimestamp('created_at').notNull(),
+		updatedAt: unixTimestamp('updated_at')
+			.notNull()
+			.$onUpdate(() => new Date()),
+		deletedAt: unixTimestampNullable('deleted_at'),
+	},
+	(table) => [
+		uniqueIndex('material_categories_name_uq')
+			.on(table.name)
+			.where(sql`deleted_at IS NULL`),
+	],
+);
+
+/* ------------------------------------------------------------------------ *
+ * inventory.component_models / component_model_images / component_units
+ * ------------------------------------------------------------------------ */
+
+/** Component unit statuses: the product unit statuses plus `installed` (DB-9-1). */
+export const COMPONENT_UNIT_STATUSES = [
+	'in_stock',
+	'sold',
+	'issued',
+	'lost',
+	'damaged',
+	'returned',
+	'applied_warranty',
+	/** In a product unit (`product.installed_components`); not in a warehouse. */
+	'installed',
+] as const;
+export type ComponentUnitStatus = (typeof COMPONENT_UNIT_STATUSES)[number];
+
+/**
+ * Component model catalog (ADR-0036, DB-8-1): the catalog columns of
+ * `product.product_models`, own `CMP-` series.
+ *
+ * @remarks
+ * ERP-0290 copied the component-kind rows of `product.products` here with the
+ * same id; the backend moves here in phase I3 (ERP-0292). No storage warehouse
+ * (DB-8-2): the real items are {@link componentUnits}.
+ */
+export const componentModels = inventorySchema.table(
+	'component_models',
+	{
+		id: uuid('id')
+			.primaryKey()
+			.default(sql`uuidv7()`),
+		organizationId: organizationId(),
+		/** Human reference from the numbering authority (`CMP-`); immutable. */
+		code: varchar('code', { length: 32 }).notNull(),
+		/** Manufacturer/business SKU, typed by the user; immutable. */
+		sku: varchar('sku', { length: 64 }).notNull(),
+		name: text('name').notNull(),
+		description: text('description'),
+		categoryId: uuid('category_id').references(() => componentCategories.id, {
+			onDelete: 'restrict',
+		}),
+		brand: varchar('brand', { length: 100 }),
+		specification: text('specification'),
+		imageObjectKey: text('image_object_key'),
+		unitLabel: varchar('unit_label', { length: 32 }).notNull().default('pcs'),
+		isActive: boolean('is_active').notNull().default(true),
+		warrantyMonths: integer('warranty_months'),
+		barcode: text('barcode'),
+		/** Exact integer IDR minor units (ADR-0002). Never a float. */
+		sellingPrice: money('selling_price').notNull().default(0),
+		purchasePrice: money('purchase_price').notNull().default(0),
+		currencyCode: varchar('currency_code', { length: 3 })
+			.notNull()
+			.default('IDR'),
+		slug: varchar('slug', { length: 120 }),
+		isPublished: boolean('is_published').notNull().default(false),
+		publishedAt: unixTimestampNullable('published_at'),
+		listingSpecs: varchar('listing_specs', { length: 400 }),
+		priceMode: text('price_mode').notNull().default('list'),
+		priceCaption: varchar('price_caption', { length: 120 }),
+		outOfStockMode: text('out_of_stock_mode').notNull().default('request'),
+		leadTimeLabel: varchar('lead_time_label', { length: 60 }),
+		applications: jsonb('applications')
+			.$type<string[]>()
+			.notNull()
+			.default([]),
+		popularity: integer('popularity').notNull().default(0),
+		/** Logical reference to auth.users.id — cross-module FK omitted. */
+		createdBy: text('created_by'),
+		...softDeleteTimestamps,
+	},
+	(table) => [
+		...scopedUnique(table.organizationId, table.code, {
+			orgScoped: 'component_models_org_code_uq',
+			global: 'component_models_global_code_uq',
+		}),
+		...scopedUnique(table.organizationId, table.sku, {
+			orgScoped: 'component_models_org_sku_uq',
+			global: 'component_models_global_sku_uq',
+		}),
+		uniqueIndex('component_models_slug_uq')
+			.on(table.slug)
+			.where(sql`deleted_at IS NULL AND slug IS NOT NULL`),
+		index('component_models_org_name_idx').on(table.organizationId, table.name),
+		index('component_models_barcode_idx').on(table.barcode),
+		index('component_models_category_id_idx').on(table.categoryId),
+		check('component_models_prices_check', sql`selling_price >= 0 AND purchase_price >= 0`),
+		check(
+			'component_models_warranty_months_check',
+			sql`warranty_months IS NULL OR (warranty_months >= 0 AND warranty_months <= 120)`,
+		),
+		check(
+			'component_models_unit_label_check',
+			sql`unit_label IN ('pcs', 'unit', 'set', 'paket', 'titik', 'm', 'roll', 'kg', 'jam', 'bulan', 'tahun', 'lic', 'lot', 'pulau')`,
+		),
+		check('component_models_price_mode_check', sql`price_mode IN ('list', 'rfq')`),
+		check(
+			'component_models_out_of_stock_mode_check',
+			sql`out_of_stock_mode IN ('out', 'preorder', 'request')`,
+		),
+		check('component_models_popularity_check', sql`popularity >= 0`),
+	],
+);
+
+/** Image gallery of a component model; the first live row is the cover. */
+export const componentModelImages = inventorySchema.table(
+	'component_model_images',
+	{
+		id: uuid('id')
+			.primaryKey()
+			.default(sql`uuidv7()`),
+		componentModelId: uuid('component_model_id')
+			.notNull()
+			.references(() => componentModels.id, { onDelete: 'cascade' }),
+		/** Object-storage key of the WebP image; never a public URL. */
+		objectKey: text('object_key').notNull(),
+		caption: varchar('caption', { length: 200 }),
+		sortOrder: integer('sort_order').notNull().default(0),
+		...softDeleteTimestamps,
+	},
+	(table) => [
+		index('component_model_images_model_id_sort_idx').on(
+			table.componentModelId,
+			table.sortOrder,
+		),
+	],
+);
+
+/**
+ * One real component: one row per serial number (ADR-0036, DB-8-1).
+ *
+ * @remarks
+ * The columns of `product.product_units` without the installation period (the
+ * install date lives in `product.installed_components`), plus the `installed`
+ * status, which has no storage warehouse.
+ */
+export const componentUnits = inventorySchema.table(
+	'component_units',
+	{
+		id: uuid('id')
+			.primaryKey()
+			.default(sql`uuidv7()`),
+		componentModelId: uuid('component_model_id')
+			.notNull()
+			.references(() => componentModels.id, { onDelete: 'restrict' }),
+		serialNumber: text('serial_number').notNull(),
+		status: text('status').notNull().default('in_stock'),
+		/** Logical reference to warehouse.warehouses.id — cross-module FK omitted (ADR-0014). */
+		storageWarehouseId: uuid('storage_warehouse_id'),
+		/** Logical reference to warehouse.warehouse_storages.id — cross-module FK omitted (ADR-0014). */
+		binId: uuid('bin_id'),
+		acquiredOn: day('acquired_on'),
+		warrantyExpiresOn: day('warranty_expires_on'),
+		supplierWarrantyExpiresOn: day('supplier_warranty_expires_on'),
+		/** Logical reference to procurement.purchase_order_items.id — cross-module FK omitted. */
+		purchaseOrderLineId: uuid('purchase_order_line_id'),
+		/** Logical reference to customer.customers.id — cross-module FK omitted. */
+		customerId: uuid('customer_id'),
+		/** Logical reference to customer.companies.id — cross-module FK omitted. */
+		companyId: uuid('company_id'),
+		/** The last movement that touched this unit. */
+		movementId: uuid('movement_id'),
+		/** Acquisition cost, IDR minor units. Restricted to `product:read_cost`. */
+		unitCost: money('unit_cost'),
+		notes: text('notes'),
+		...softDeleteTimestamps,
+	},
+	(table) => [
+		uniqueIndex('component_units_serial_uq')
+			.on(table.serialNumber)
+			.where(sql`deleted_at IS NULL`),
+		index('component_units_component_model_id_idx').on(table.componentModelId),
+		index('component_units_status_idx').on(table.status),
+		index('component_units_storage_warehouse_id_idx').on(table.storageWarehouseId),
+		index('component_units_created_at_idx').on(table.createdAt),
+		check(
+			'component_units_status_check',
+			sql`status IN ('in_stock', 'sold', 'issued', 'lost', 'damaged', 'returned', 'applied_warranty', 'installed')`,
+		),
+		check(
+			'component_units_in_stock_warehouse_check',
+			sql`status <> 'in_stock' OR storage_warehouse_id IS NOT NULL`,
+		),
+		check(
+			'component_units_out_of_warehouse_check',
+			sql`status NOT IN ('sold', 'issued', 'lost', 'returned', 'applied_warranty', 'installed') OR storage_warehouse_id IS NULL`,
+		),
+		check(
+			'component_units_bin_check',
+			sql`storage_warehouse_id IS NOT NULL OR bin_id IS NULL`,
+		),
+		check(
+			'component_units_warranty_check',
+			sql`warranty_expires_on IS NULL OR acquired_on IS NULL OR warranty_expires_on >= acquired_on`,
+		),
+		check(
+			'component_units_supplier_warranty_check',
+			sql`supplier_warranty_expires_on IS NULL OR acquired_on IS NULL OR supplier_warranty_expires_on >= acquired_on`,
+		),
+		check('component_units_unit_cost_check', sql`unit_cost IS NULL OR unit_cost >= 0`),
+	],
+);
+
+/* ------------------------------------------------------------------------ *
+ * inventory.materials
+ * ------------------------------------------------------------------------ */
+
+/**
+ * Material catalog: quantities only, never units (ADR-0036, DB-8-1, DB-8-2).
+ *
+ * @remarks
+ * `storage_warehouse_id` limits the material to one warehouse; null = every
+ * warehouse. ERP-0290 copied the material-kind rows of `product.products` here
+ * with the same id; stock rows point back through `stocks.material_id`.
+ */
+export const materials = inventorySchema.table(
+	'materials',
+	{
+		id: uuid('id')
+			.primaryKey()
+			.default(sql`uuidv7()`),
+		organizationId: organizationId(),
+		/** Human reference from the numbering authority (`MAT-`); immutable. */
+		code: varchar('code', { length: 32 }).notNull(),
+		/** Manufacturer/business SKU, typed by the user; immutable. */
+		sku: varchar('sku', { length: 64 }).notNull(),
+		name: text('name').notNull(),
+		description: text('description'),
+		categoryId: uuid('category_id').references(() => materialCategories.id, {
+			onDelete: 'restrict',
+		}),
+		brand: varchar('brand', { length: 100 }),
+		unitLabel: varchar('unit_label', { length: 32 }).notNull().default('pcs'),
+		isActive: boolean('is_active').notNull().default(true),
+		minStockQty: numeric('min_stock_qty', { precision: 18, scale: 3 })
+			.notNull()
+			.default('0'),
+		barcode: text('barcode'),
+		/** Exact integer IDR minor units (ADR-0002). Never a float. */
+		sellingPrice: money('selling_price').notNull().default(0),
+		purchasePrice: money('purchase_price').notNull().default(0),
+		currencyCode: varchar('currency_code', { length: 3 })
+			.notNull()
+			.default('IDR'),
+		/** Logical reference to warehouse.warehouses.id — cross-module FK omitted; null = every warehouse. */
+		storageWarehouseId: uuid('storage_warehouse_id'),
+		/** Logical reference to auth.users.id — cross-module FK omitted. */
+		createdBy: text('created_by'),
+		...softDeleteTimestamps,
+	},
+	(table) => [
+		...scopedUnique(table.organizationId, table.code, {
+			orgScoped: 'materials_org_code_uq',
+			global: 'materials_global_code_uq',
+		}),
+		...scopedUnique(table.organizationId, table.sku, {
+			orgScoped: 'materials_org_sku_uq',
+			global: 'materials_global_sku_uq',
+		}),
+		index('materials_org_name_idx').on(table.organizationId, table.name),
+		index('materials_barcode_idx').on(table.barcode),
+		index('materials_category_id_idx').on(table.categoryId),
+		index('materials_storage_warehouse_id_idx').on(table.storageWarehouseId),
+		check('materials_prices_check', sql`selling_price >= 0 AND purchase_price >= 0`),
+		check('materials_min_stock_check', sql`min_stock_qty >= 0`),
+		check(
+			'materials_unit_label_check',
+			sql`unit_label IN ('pcs', 'unit', 'set', 'paket', 'titik', 'm', 'roll', 'kg', 'jam', 'bulan', 'tahun', 'lic', 'lot', 'pulau')`,
+		),
+	],
+);
+
+/* ------------------------------------------------------------------------ *
  * inventory.documents
  * ------------------------------------------------------------------------ */
 
@@ -688,6 +1026,14 @@ export const stocks = inventorySchema.table(
 		organizationId: organizationId(),
 		/** Logical reference to product.products.id — cross-module FK omitted (ADR-0014, ADR-0026). */
 		productId: uuid('product_id'),
+		/**
+		 * The material this balance counts (DB-8-1). ERP-0290 adds it beside
+		 * `product_id`; material rows carry both with the same id until phase I3
+		 * moves the scope indexes here and drops `product_id`.
+		 */
+		materialId: uuid('material_id').references(() => materials.id, {
+			onDelete: 'restrict',
+		}),
 		/** Logical reference to warehouse.warehouses.id — cross-module FK omitted (ADR-0014, ADR-0026). */
 		warehouseId: uuid('warehouse_id'),
 		/** Logical reference to warehouse.warehouse_storages.id — cross-module FK omitted (ADR-0014, ADR-0026). */
@@ -735,6 +1081,7 @@ export const stocks = inventorySchema.table(
 			.on(table.warehouseId, table.productId, table.binId)
 			.where(sql`organization_id IS NULL`),
 		index('stocks_product_id_idx').on(table.productId),
+		index('stocks_material_id_idx').on(table.materialId),
 		// BE-1: default list sort.
 		index('stocks_updated_at_idx').on(table.updatedAt),
 		check(
@@ -1322,6 +1669,17 @@ export const inventoryCodeNumberings =
 
 export type TItemSerialSelect = typeof itemSerials.$inferSelect;
 export type TItemSerialInsert = typeof itemSerials.$inferInsert;
+export type TComponentCategorySelect = typeof componentCategories.$inferSelect;
+export type TComponentCategoryInsert = typeof componentCategories.$inferInsert;
+export type TMaterialCategorySelect = typeof materialCategories.$inferSelect;
+export type TMaterialCategoryInsert = typeof materialCategories.$inferInsert;
+export type TComponentModelSelect = typeof componentModels.$inferSelect;
+export type TComponentModelInsert = typeof componentModels.$inferInsert;
+export type TComponentModelImageSelect = typeof componentModelImages.$inferSelect;
+export type TComponentUnitSelect = typeof componentUnits.$inferSelect;
+export type TComponentUnitInsert = typeof componentUnits.$inferInsert;
+export type TMaterialSelect = typeof materials.$inferSelect;
+export type TMaterialInsert = typeof materials.$inferInsert;
 export type TItemSelect = typeof items.$inferSelect;
 export type TItemImageSelect = typeof itemImages.$inferSelect;
 export type TItemInsert = typeof items.$inferInsert;

@@ -35,8 +35,8 @@ parsing it (`@dbml/core` 11.0.0, transient, outside the repo).
 
 ## The 21 modules
 
-Counts re-derived from `docs.dbml` on 2026-12-06 (ERP-0286, `Table` and
-`Ref:` lines per schema); `validate-dbml.ts` printed `parsed: 221 tables, 180
+Counts re-derived from `docs.dbml` on 2026-12-06 (ERP-0290, `Table` and
+`Ref:` lines per schema); `validate-dbml.ts` printed `parsed: 230 tables, 188
 refs` (its ref count also includes inline refs).
 
 | # | Module | Schema | Tables | Refs |
@@ -46,9 +46,9 @@ refs` (its ref count also includes inline refs).
 | 3 | Company | `company` | 4 | 0 |
 | 4 | Customer | `customer` | 4 | 2 |
 | 5 | Supplier | `supplier` | 4 | 1 |
-| 6 | Product | `product` | 6 | 4 |
+| 6 | Product | `product` | 9 | 7 |
 | 7 | Warehouse | `warehouse` | 7 | 4 |
-| 8 | Inventory | `inventory` | 21 | 17 |
+| 8 | Inventory | `inventory` | 27 | 22 |
 | 9 | Sale | `sale` | 18 | 20 |
 | 10 | Procurement | `procurement` | 10 | 11 |
 | 11 | Finance | `finance` | 37 | 34 |
@@ -62,7 +62,7 @@ refs` (its ref count also includes inline refs).
 | 19 | Audit | `audit` | 1 | 0 |
 | 20 | Automation | `automation` | 4 | 2 |
 | 21 | Investor | `investor` | 10 | 11 |
-| | **Total** | **21 schemas** | **221** | **177** |
+| | **Total** | **21 schemas** | **230** | **185** |
 
 The `webhook` module (ADR-0024 Q38) has **no schema and no tables**: it owns
 the inbound provider HTTP edge and hands every call to `payment` or
@@ -146,6 +146,19 @@ no central code-number module.
   listing columns that were `catalog.web_listings` (ADR-0024 Q14) —
   `product_categories`, `settings` and `code_numberings` (`item_product`,
   `item_material`, `item_component`; pattern `{TYPE}-{COMPANY}-{SEQ:5}`).
+- **ADR-0036 (ERP-0290, phase I1)** adds `product_models` (the product-only
+  catalog; rows copied from `products` with the same id), `product_units`
+  (one row per real product: status, `storage_warehouse_id`, warranty and
+  installation period) and `installed_components` (which component unit is
+  in which product unit, with history; `component_unit_id` is a logical
+  reference into `inventory.component_units`). The backend still reads
+  `products` and `inventory.item_serials` and moves to the new tables in
+  phase I3 (ERP-0292), which also drops `products` and points
+  `product_images` / `product_components` at the models. Product unit status
+  and location will be written only here; inventory changes them through
+  `ExportedProductService` (`resolveProductUnit`, `moveProductUnit`, planned
+  for I3), and installs check component units through
+  `ExportedInventoryService.resolveComponentUnit` (planned for I5).
 - Stock balances, the ledger and serial units are **not** here: a unit's
   custody is an inventory fact. This module reads availability, the
   warehouse-scoped quantity and unit counts back through
@@ -185,6 +198,15 @@ no central code-number module.
   `disposals`, tool sets, `settings` and `code_numberings` (`asset`,
   `stock_movement`, `stock_adjustment`, `borrowing`, `maintenance`, `disposal`,
   `tool_set`).
+- **ADR-0036 (ERP-0290, phase I1)** adds `component_categories` and
+  `material_categories` (DB-8-3, company-wide, copied from
+  `product.product_categories` with the same id), `component_models` +
+  `component_model_images` (component catalog, `CMP-`), `component_units`
+  (one row per real component, plus the `installed` status), `materials`
+  (quantity catalog, `MAT-`, optional `storage_warehouse_id`, DB-8-2) and
+  `stocks.material_id`. Catalog rows were copied from `product.products` by
+  kind with the same id. `item_serials` and the product-keyed stock rows stay
+  live until phase I3 (ERP-0292) moves the backend.
 - The product master and the warehouse estate moved out (ADR-0026); every id
   pointing at them is a plain nullable column validated by the owning module's
   contract.

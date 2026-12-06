@@ -12,6 +12,53 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-06 - ERP-0290: catalog and unit tables per kind, additive (Phase 1 I1)
+
+First phase of stream PI. DB-8-1 (partial), DB-8-2, DB-8-3, DB-9-1.
+
+- **Gate 1 / grill (manual; `grilling` skill not installed):** read
+  `docs.dbml`, `module-ownership.md`, `integrity-and-consistency.md`,
+  `data-dictionary.md`; skipped `implementation-phases.md` (no sequencing
+  question). Catalogs keep nullable `organization_id` like `products`
+  (ADR-0031) with the scoped code/SKU pair; unit, category and install tables
+  have none. `deleted_at` + partial uniques everywhere; money bigint IDR minor,
+  quantity numeric(18,3), business dates `date`, install times unix ms. Cross
+  module refs (warehouse/bin, customer, PO line, movement, component unit,
+  auth users) are nullable plain ids with the standard note; contract methods
+  `resolveProductUnit`/`moveProductUnit` (I3) and `resolveComponentUnit` (I5)
+  recorded in `module-ownership.md`. Unit status vocabulary per DB-8-1
+  (`pre_order` dropped; component units add `installed`).
+- **Schema (additive):** `product.product_models`, `product_units` (with the
+  DB-3-5 installation period), `installed_components`;
+  `inventory.component_categories`, `material_categories`, `component_models`,
+  `component_model_images`, `component_units`, `materials`
+  (`storage_warehouse_id`); `inventory.stocks.material_id` (FK, indexed).
+  Migrations `20261206085345_erp0290_product_models_units` and
+  `20261206085403_erp0290_inventory_catalogs_units` (one per schema) copy the
+  existing rows into the new catalogs with the same ids (hand-appended data
+  SQL, inspected; `drizzle-kit check` fine). 221 → 230 tables.
+- **Deferred to I3 (live code still reads them):** dropping `product.products`
+  and the `product_kind` numbering, repointing `product_images`/
+  `product_components`, dropping `inventory.item_serials`, moving the stock
+  scope indexes to `material_id` and dropping `stocks.product_id`. Until then
+  `product.products` still holds components/materials beside the new catalogs
+  and API-created products land only there (I3 must re-copy or reseed).
+- **Seeders:** categories, catalog rows, 2 product units, 4 component units, 500
+  m CAT6 opening stock by `material_id`, 2 installs; deterministic and
+  idempotent. New test `test/unit/catalog-unit-schema.test.ts` (18).
+- **Verification:** backend `bunx tsc --noEmit` clean, `bun test` 2314 pass / 0
+  fail, `validate-dbml.ts` OK (230 tables, 188 refs, drift 0) — all re-run by
+  the main agent; `gen-logical-references.ts` 256 refs; `bun run lint` 0
+  errors. Throwaway DB migrate + seed: run 2 +12 rows (known HR/document
+  seeders, ERP-0290 seeders 0), run 3 zero delta. Migration also applied to a
+  restored copy of `ims_erp_local` (data move copied 1 model, 1 component, 1
+  material, 1+1 categories) and to `ims_erp_local` itself (not reseeded).
+  Throwaway databases dropped.
+- **Known gaps:** the old opening-stock seeder never wrote rows (organization
+  lookup vs global products), not fixed here; `stocks.material_id` is not in
+  the unique scope yet (nothing writes material-only rows before I3); ADR-0036
+  still `proposed`.
+
 ## 2026-12-06 - ERP-0287: two-step warehouse create and edit dialog (Phase 1 W3)
 
 Third phase of stream W. WA-7-1.

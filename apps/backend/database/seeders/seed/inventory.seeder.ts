@@ -7,16 +7,22 @@
  * natural keys like every other seeder: a second `drizzle:seed` inserts
  * nothing.
  */
-import { and, eq, inArray, isNull, isNotNull, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNull, isNotNull, or, sql } from 'drizzle-orm';
 import { rupiah } from '@ims-erp/common/money';
 import pino from 'pino';
 import { drizzleDB } from '../../../drizzle/db';
 import { products } from '../../../drizzle/schemas/product.schema';
 import {
+	componentCategories,
+	componentModels,
+	componentUnits,
+	type ComponentUnitStatus,
 	itemCategories,
 	items,
 	type ItemStatus,
 	itemSerials,
+	materialCategories,
+	materials,
 	movements,
 	stocks,
 } from '../../../drizzle/schemas/inventory.schema';
@@ -146,6 +152,10 @@ export async function seedInventory(input: {
 	await ensureItems(organizationId, orgWarehouse);
 
 	await seedStock({ organizationId, globalWarehouse, orgWarehouse });
+
+	// ERP-0290: runs after the stock, so the material balances exist to link.
+
+	await seedInventoryCatalogs({ globalWarehouse });
 
 	logger.info({ organizationId, items: SEED_ITEMS.length }, 'Inventory seeding complete');
 
@@ -508,4 +518,250 @@ async function ensureOpeningStock(input: {
 	});
 
 	logger.info({ sku, warehouseId, quantity }, 'Seeded opening stock');
+}
+
+/* ------------------------------------------------------------------------ *
+ * ERP-0290 (ADR-0036, DB-8-1/8-2/8-3): component and material catalogs
+ * ------------------------------------------------------------------------ */
+
+/** Component categories (DB-8-3), idempotent on the live name. */
+const SEED_COMPONENT_CATEGORIES = [
+	{ name: 'Power modules', shortName: 'Power' },
+	{ name: 'Controller boards', shortName: 'Controllers' },
+	{ name: 'Detectors and sensors', shortName: 'Sensors' },
+] as const;
+
+/** Material categories (DB-8-3), idempotent on the live name. */
+const SEED_MATERIAL_CATEGORIES = [
+	{ name: 'Cabling', shortName: 'Cabling' },
+	{ name: 'Connectors', shortName: 'Connectors' },
+	{ name: 'Mounting hardware', shortName: 'Mounting' },
+] as const;
+
+/**
+ * Seeded `product.products` rows mirrored into the per-kind catalogs, keyed on
+ * SKU, with the category they take there.
+ *
+ * @remarks
+ * The mirror keeps the `product.products` id (as the ERP-0290 migration does
+ * for existing rows) so the old and the new catalog name the same item until
+ * phase I3 drops the old table.
+ */
+const SEED_COMPONENT_MODELS = [{ sku: 'CMP-PSU-12V', categoryName: 'Power modules' }] as const;
+const SEED_MATERIALS = [{ sku: 'MAT-CABLE-CAT6', categoryName: 'Cabling', openingQuantity: '500.000' }] as const;
+
+/**
+ * Real components of the seeded PSU model (DB-8-1, DB-9-1). `PSU12-2026-0001`
+ * is installed in a product unit (no warehouse), `-0002` came out of one as a
+ * replaced part and is kept damaged in the warehouse, the rest are in stock.
+ */
+export const SEED_COMPONENT_UNITS = [
+	{ serialNumber: 'PSU12-2026-0001', status: 'installed' },
+	{ serialNumber: 'PSU12-2026-0002', status: 'damaged' },
+	{ serialNumber: 'PSU12-2026-0003', status: 'in_stock' },
+	{ serialNumber: 'PSU12-2026-0004', status: 'in_stock' },
+] as const satisfies readonly { serialNumber: string; status: ComponentUnitStatus }[];
+
+/** Inserts the named categories that have no live row with the same name yet. */
+async function ensureNamedCategories(
+	table: typeof componentCategories | typeof materialCategories,
+	wanted: readonly { name: string; shortName: string }[],
+): Promise<number> {
+	const existing = await drizzleDB
+		.select({ name: table.name })
+		.from(table)
+		.where(and(isNull(table.deletedAt), inArray(table.name, wanted.map((row) => row.name))));
+	const have = new Set(existing.map((row) => row.name));
+	const missing = wanted.filter((row) => !have.has(row.name));
+	if (missing.length === 0) return 0;
+	const now = new Date();
+	await drizzleDB.insert(table).values(
+		missing.map((row) => ({
+			name: row.name,
+			shortName: row.shortName,
+			sortOrder: (wanted.indexOf(row) + 1) * 10,
+			createdAt: now,
+			updatedAt: now,
+		})),
+	);
+	return missing.length;
+}
+
+/** Live category ids by name. */
+async function categoryIdsByName(
+	table: typeof componentCategories | typeof materialCategories,
+): Promise<Map<string, string>> {
+	const rows = await drizzleDB.select({ id: table.id, name: table.name }).from(table).where(isNull(table.deletedAt));
+	return new Map(rows.map((row) => [row.name, row.id]));
+}
+
+/** The live seeded `product.products` row of a SKU and kind, if any. */
+async function legacyProductBySku(sku: string, kind: 'component' | 'material') {
+	const [row] = await drizzleDB
+		.select()
+		.from(products)
+		.where(and(eq(products.sku, sku), eq(products.productKind, kind), isNull(products.deletedAt)))
+		.limit(1);
+	return row;
+}
+
+/**
+ * Seeds the component and material catalogs: categories, the mirrored models
+ * and materials, the component units and the material link of the stock rows.
+ *
+ * @remarks
+ * Idempotent: categories on their live name, catalog rows on their id or SKU,
+ * units on their serial number, the stock link only where it is still empty.
+ */
+async function seedInventoryCatalogs(input: { globalWarehouse: string }): Promise<void> {
+	const insertedComponentCategories = await ensureNamedCategories(componentCategories, SEED_COMPONENT_CATEGORIES);
+	const insertedMaterialCategories = await ensureNamedCategories(materialCategories, SEED_MATERIAL_CATEGORIES);
+	const componentCategoryIds = await categoryIdsByName(componentCategories);
+	const materialCategoryIds = await categoryIdsByName(materialCategories);
+
+	let insertedModels = 0;
+	let componentModelId: string | null = null;
+	let componentUnitCost = 0;
+	for (const seed of SEED_COMPONENT_MODELS) {
+		const legacy = await legacyProductBySku(seed.sku, 'component');
+		if (!legacy) continue;
+		componentModelId = legacy.id;
+		componentUnitCost = legacy.purchasePrice;
+		const [existing] = await drizzleDB
+			.select({ id: componentModels.id })
+			.from(componentModels)
+			.where(or(eq(componentModels.id, legacy.id), and(eq(componentModels.sku, seed.sku), isNull(componentModels.deletedAt))))
+			.limit(1);
+		if (existing) {
+			componentModelId = existing.id;
+			continue;
+		}
+		await drizzleDB.insert(componentModels).values({
+			id: legacy.id,
+			organizationId: legacy.organizationId,
+			code: legacy.code,
+			sku: legacy.sku,
+			name: legacy.name,
+			description: legacy.description,
+			categoryId: componentCategoryIds.get(seed.categoryName) ?? null,
+			brand: legacy.brand,
+			specification: legacy.specification,
+			unitLabel: legacy.unitLabel,
+			isActive: legacy.isActive,
+			warrantyMonths: legacy.warrantyMonths,
+			barcode: legacy.barcode,
+			sellingPrice: legacy.sellingPrice,
+			purchasePrice: legacy.purchasePrice,
+			currencyCode: legacy.currencyCode,
+			createdAt: legacy.createdAt,
+			updatedAt: new Date(),
+		});
+		insertedModels += 1;
+	}
+
+	let insertedMaterials = 0;
+	const materialIds: string[] = [];
+	for (const seed of SEED_MATERIALS) {
+		const legacy = await legacyProductBySku(seed.sku, 'material');
+		if (!legacy) continue;
+		const [existing] = await drizzleDB
+			.select({ id: materials.id })
+			.from(materials)
+			.where(or(eq(materials.id, legacy.id), and(eq(materials.sku, seed.sku), isNull(materials.deletedAt))))
+			.limit(1);
+		// DB-8-1: material stock is a quantity. Opening balance in the global
+		// warehouse, keyed on the product row the current stock service reads.
+		await ensureOpeningStock({
+			scopeOrganizationId: null,
+			warehouseId: input.globalWarehouse,
+			sku: seed.sku,
+			quantity: seed.openingQuantity,
+			productOrganizationId: legacy.organizationId,
+		});
+		if (existing) {
+			materialIds.push(existing.id);
+			continue;
+		}
+		await drizzleDB.insert(materials).values({
+			id: legacy.id,
+			organizationId: legacy.organizationId,
+			code: legacy.code,
+			sku: legacy.sku,
+			name: legacy.name,
+			description: legacy.description,
+			categoryId: materialCategoryIds.get(seed.categoryName) ?? null,
+			brand: legacy.brand,
+			unitLabel: legacy.unitLabel,
+			isActive: legacy.isActive,
+			minStockQty: legacy.minStockQty,
+			barcode: legacy.barcode,
+			sellingPrice: legacy.sellingPrice,
+			purchasePrice: legacy.purchasePrice,
+			currencyCode: legacy.currencyCode,
+			// DB-8-2: null = the material may be stocked in every warehouse.
+			storageWarehouseId: null,
+			createdAt: legacy.createdAt,
+			updatedAt: new Date(),
+		});
+		materialIds.push(legacy.id);
+		insertedMaterials += 1;
+	}
+
+	let insertedUnits = 0;
+	if (componentModelId) {
+		const existingUnits = await drizzleDB
+			.select({ serialNumber: componentUnits.serialNumber })
+			.from(componentUnits)
+			.where(
+				and(
+					isNull(componentUnits.deletedAt),
+					inArray(
+						componentUnits.serialNumber,
+						SEED_COMPONENT_UNITS.map((unit) => unit.serialNumber),
+					),
+				),
+			);
+		const have = new Set(existingUnits.map((row) => row.serialNumber));
+		const missing = SEED_COMPONENT_UNITS.filter((unit) => !have.has(unit.serialNumber));
+		if (missing.length > 0) {
+			const now = new Date();
+			await drizzleDB.insert(componentUnits).values(
+				missing.map((unit) => ({
+					componentModelId: componentModelId!,
+					serialNumber: unit.serialNumber,
+					status: unit.status,
+					// Installed units are inside a product unit, not in a warehouse.
+					storageWarehouseId: unit.status === 'installed' ? null : input.globalWarehouse,
+					acquiredOn: '2026-01-15',
+					supplierWarrantyExpiresOn: '2027-01-15',
+					unitCost: componentUnitCost,
+					createdAt: now,
+					updatedAt: now,
+				})),
+			);
+			insertedUnits = missing.length;
+		}
+	}
+
+	// Material balances keep their product_id until phase I3; material_id names
+	// the same item (same id), so set it where it is still empty.
+	const linked = materialIds.length
+		? await drizzleDB
+				.update(stocks)
+				.set({ materialId: sql`${stocks.productId}` })
+				.where(and(isNull(stocks.materialId), inArray(stocks.productId, materialIds)))
+				.returning({ id: stocks.id })
+		: [];
+
+	logger.info(
+		{
+			componentCategories: insertedComponentCategories,
+			materialCategories: insertedMaterialCategories,
+			componentModels: insertedModels,
+			materials: insertedMaterials,
+			componentUnits: insertedUnits,
+			materialStocksLinked: linked.length,
+		},
+		'Inventory catalogs seeded (ERP-0290)',
+	);
 }

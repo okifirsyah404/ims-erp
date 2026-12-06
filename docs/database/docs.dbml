@@ -47,6 +47,9 @@ TableGroup "Supplier" {
 
 TableGroup "Product" {
   product.products
+  product.product_models
+  product.product_units
+  product.installed_components
   product.product_images
   product.product_components
   product.product_categories
@@ -66,6 +69,12 @@ TableGroup "Warehouse" {
 
 TableGroup "Inventory" {
   inventory.item_serials
+  inventory.component_categories
+  inventory.material_categories
+  inventory.component_models
+  inventory.component_model_images
+  inventory.component_units
+  inventory.materials
   inventory.items
   inventory.item_images
   inventory.item_categories
@@ -929,6 +938,10 @@ Ref: supplier.suppliers.company_id > supplier.companies.id [delete: restrict]
 // the stock ledger and serial units stay in `inventory`, which references
 // product.products through plain nullable ids (ADR-0014); product reads stock
 // availability and serial counts back through ExportedInventoryService.
+// ADR-0036 (ERP-0290, phase I1): product_models (products only), product_units
+// (one row per real product) and installed_components are added beside
+// product.products; product.products, product_images and product_components
+// move to the models in phase I3 (ERP-0292).
 // ---------------------------------------------------------------------------
 
 Table product.products {
@@ -968,7 +981,7 @@ Table product.products {
   created_at bigint [not null]
   updated_at bigint
   deleted_at bigint
-  Note: "Product (SKU) master. One product master for the whole ERP; catalog.items is superseded (ADR-0008). product_kind is product|component|material only - physical tools are inventory.items and services are neither stocked nor serialized. The website listing columns were catalog.web_listings and are now a 1:1 part of the product row (ADR-0024 Q14)."
+  Note: "Product (SKU) master. One product master for the whole ERP; catalog.items is superseded (ADR-0008). product_kind is product|component|material only - physical tools are inventory.items and services are neither stocked nor serialized. The website listing columns were catalog.web_listings and are now a 1:1 part of the product row (ADR-0024 Q14). Superseded by product.product_models, inventory.component_models and inventory.materials (ADR-0036); ERP-0290 copied its rows there by kind with the same id, and the table is dropped in phase I3 (ERP-0292)."
   Indexes {
     (organization_id, code) [unique, name: 'products_org_code_uq', note: 'WHERE organization_id IS NOT NULL']
     (code) [unique, name: 'products_global_code_uq', note: 'WHERE organization_id IS NULL']
@@ -1026,6 +1039,126 @@ Table product.product_components {
   }
 }
 
+Table product.product_models {
+  id uuid [pk, default: `uuidv7()`]
+  organization_id text [note: "Null means global/company-wide (ADR-0008). Logical reference to auth.organizations.id. Cross-module FK intentionally omitted. Validated through the Identity module contract."]
+  code varchar(32) [not null, note: "Human reference from the numbering authority (item_product -> PRD-<company>-00001). Immutable after create."]
+  sku varchar(64) [not null, note: "Manufacturer/business SKU, typed by the user. Unique per tenant within this catalog; immutable after create."]
+  name text [not null]
+  description text
+  product_category_id uuid [note: "Product category (website slug list)."]
+  brand varchar(100)
+  specification text [note: "Technical specification printed on quotations."]
+  image_object_key text [note: "Cover photo: mirrored from the first live image of the model (printed on documents)."]
+  unit_label varchar(32) [not null, default: 'pcs', note: "Fixed unit list (ADR-0011), guarded by a CHECK."]
+  is_active boolean [not null, default: true, note: "Inactive models stay listed but are not offered for new documents."]
+  warranty_months integer [note: "Standard customer warranty in months for a sale without a project (B-30). NULL = no standard warranty."]
+  barcode text
+  selling_price bigint [not null, default: 0, note: "Exact integer IDR minor units (ADR-0002). Never a float."]
+  purchase_price bigint [not null, default: 0]
+  currency_code varchar(3) [not null, default: 'IDR']
+  slug varchar(120) [note: "Website product slug. Unique among live rows."]
+  is_published boolean [not null, default: false]
+  published_at bigint
+  listing_specs varchar(400) [note: "Short specification line for the product card; empty uses the specification."]
+  price_mode text [not null, default: 'list', note: "list: the selling price is shown; rfq: no price, the website asks for a quotation."]
+  price_caption varchar(120)
+  out_of_stock_mode text [not null, default: 'request', note: "Shown when no unit is in stock: out, preorder or request."]
+  lead_time_label varchar(60)
+  applications jsonb [not null, default: `'[]'`, note: "Use-case tags (string array)."]
+  popularity integer [not null, default: 0, note: "Manual weight for the popular sort."]
+  created_by text [note: "Logical reference to auth.users.id. Cross-module FK intentionally omitted."]
+  created_at bigint [not null]
+  updated_at bigint
+  deleted_at bigint
+  Note: "Product model catalog (ADR-0036, DB-8-1): products only, no kind column; the real items are product.product_units and stock is the count of units in_stock. Successor of product.products: ERP-0290 (phase I1) adds it beside product.products and copies the product-kind rows with the same id; the backend moves to it and product.products is dropped in phase I3 (ERP-0292). Has no storage warehouse (DB-8-2): units carry it."
+  Indexes {
+    (organization_id, code) [unique, name: 'product_models_org_code_uq', note: 'WHERE organization_id IS NOT NULL']
+    (code) [unique, name: 'product_models_global_code_uq', note: 'WHERE organization_id IS NULL']
+    (organization_id, sku) [unique, name: 'product_models_org_sku_uq', note: 'WHERE organization_id IS NOT NULL']
+    (sku) [unique, name: 'product_models_global_sku_uq', note: 'WHERE organization_id IS NULL']
+    slug [unique, name: 'product_models_slug_uq', note: 'WHERE deleted_at IS NULL AND slug IS NOT NULL']
+    (organization_id, name) [name: 'product_models_org_name_idx']
+    barcode [name: 'product_models_barcode_idx']
+    product_category_id [name: 'product_models_category_id_idx']
+  }
+  Checks {
+    `selling_price >= 0 AND purchase_price >= 0`
+    `warranty_months IS NULL OR (warranty_months >= 0 AND warranty_months <= 120)`
+    `unit_label IN ('pcs', 'unit', 'set', 'paket', 'titik', 'm', 'roll', 'kg', 'jam', 'bulan', 'tahun', 'lic', 'lot', 'pulau')`
+    `price_mode IN ('list', 'rfq')`
+    `out_of_stock_mode IN ('out', 'preorder', 'request')`
+    `popularity >= 0`
+  }
+}
+
+Table product.product_units {
+  id uuid [pk, default: `uuidv7()`]
+  product_model_id uuid [not null, note: "The model this unit is an instance of."]
+  serial_number text [not null, note: "Serial number of the real item. Unique among live rows of this table."]
+  status text [not null, default: 'in_stock']
+  storage_warehouse_id uuid [note: "Logical reference to warehouse.warehouses.id. Cross-module FK intentionally omitted. Validated through the Warehouse module contract. NULL = the unit is not in a warehouse."]
+  bin_id uuid [note: "Logical reference to warehouse.warehouse_storages.id. Cross-module FK intentionally omitted. Validated through the Warehouse module contract. Empty whenever storage_warehouse_id is empty."]
+  acquired_on date [note: "Procurement date (goods receipt date, or the date typed on Add unit). Jakarta business date."]
+  warranty_expires_on date [note: "Last day of the customer warranty (Jakarta business date)."]
+  supplier_warranty_expires_on date [note: "Last day of the supplier warranty, set at goods receipt or Add unit (Jakarta business date)."]
+  installation_started_at bigint [note: "When the installation at the customer started. Copied from the project (DB-3-5); editable."]
+  installation_finished_at bigint [note: "When the installation at the customer finished. Copied from the project (DB-3-5); editable."]
+  purchase_order_line_id uuid [note: "Logical reference to procurement.purchase_order_items.id. Cross-module FK intentionally omitted. Validated through the Procurement module contract."]
+  customer_id uuid [note: "Logical reference to customer.customers.id. Cross-module FK intentionally omitted. Validated through the Customer module contract. Set when sold."]
+  company_id uuid [note: "Logical reference to customer.companies.id. Cross-module FK intentionally omitted. Validated through the Customer module contract. Set when sold to a company."]
+  movement_id uuid [note: "Logical reference to inventory.movements.id. Cross-module FK intentionally omitted. Validated through the Inventory module contract. The last movement that touched this unit."]
+  unit_cost bigint [note: "Acquisition cost of this unit, IDR minor units. Restricted to product:read_cost."]
+  notes text
+  created_at bigint [not null]
+  updated_at bigint
+  deleted_at bigint
+  Note: "One real product (ADR-0036, DB-8-1): one row per serial number, never a quantity. Replaces inventory.item_serials for products (the backend moves in phase I3, ERP-0292). Status: in_stock (requires storage_warehouse_id), sold, issued, lost, damaged (kept in a warehouse or not), returned (sent back to the supplier), applied_warranty. Written only by the product module; inventory movements change status and location through ExportedProductService."
+  Indexes {
+    serial_number [unique, name: 'product_units_serial_uq', note: 'WHERE deleted_at IS NULL']
+    product_model_id [name: 'product_units_product_model_id_idx']
+    status [name: 'product_units_status_idx']
+    storage_warehouse_id [name: 'product_units_storage_warehouse_id_idx']
+    customer_id [name: 'product_units_customer_id_idx']
+    created_at [name: 'product_units_created_at_idx']
+  }
+  Checks {
+    `status IN ('in_stock', 'sold', 'issued', 'lost', 'damaged', 'returned', 'applied_warranty')`
+    `status <> 'in_stock' OR storage_warehouse_id IS NOT NULL`
+    `status NOT IN ('sold', 'issued', 'lost', 'returned', 'applied_warranty') OR storage_warehouse_id IS NULL`
+    `storage_warehouse_id IS NOT NULL OR bin_id IS NULL`
+    `warranty_expires_on IS NULL OR acquired_on IS NULL OR warranty_expires_on >= acquired_on`
+    `supplier_warranty_expires_on IS NULL OR acquired_on IS NULL OR supplier_warranty_expires_on >= acquired_on`
+    `installation_finished_at IS NULL OR installation_started_at IS NULL OR installation_finished_at >= installation_started_at`
+    `unit_cost IS NULL OR unit_cost >= 0`
+  }
+}
+
+Table product.installed_components {
+  id uuid [pk, default: `uuidv7()`]
+  product_unit_id uuid [not null, note: "The product unit the component is installed in."]
+  component_unit_id uuid [note: "Logical reference to inventory.component_units.id. Cross-module FK intentionally omitted. Validated through the Inventory module contract. Required by the service."]
+  installed_at bigint [not null]
+  removed_at bigint [note: "Set when the component unit is taken out; the row is kept as history."]
+  removal_reason text [note: "replaced | repair | damaged | other."]
+  out_of_composition boolean [not null, default: false, note: "The component model is not in the product's composition and the installer acknowledged the warning."]
+  notes text
+  installed_by_user_id text [note: "Logical reference to auth.users.id. Cross-module FK intentionally omitted."]
+  removed_by_user_id text [note: "Logical reference to auth.users.id. Cross-module FK intentionally omitted."]
+  created_at bigint [not null]
+  updated_at bigint
+  deleted_at bigint
+  Note: "Installed component history (ADR-0036 Q8, DB-9-1): which component unit sits in which product unit, with install and removal. A component unit sits in at most one product unit at a time. Removal sets removed_at; rows are never hard-deleted. Not the bill of materials (that is product.product_components)."
+  Indexes {
+    component_unit_id [unique, name: 'installed_components_active_component_uq', note: 'WHERE removed_at IS NULL AND deleted_at IS NULL']
+    product_unit_id [name: 'installed_components_product_unit_id_idx']
+  }
+  Checks {
+    `removed_at IS NULL OR removed_at >= installed_at`
+    `removal_reason IS NULL OR removal_reason IN ('replaced', 'repair', 'damaged', 'other')`
+  }
+}
+
 Table product.product_categories {
   id uuid [pk, default: `uuidv7()`]
   slug varchar(64) [not null, note: "Matches the public website's category slug."]
@@ -1037,7 +1170,7 @@ Table product.product_categories {
   created_at bigint [not null]
   updated_at bigint [not null]
   deleted_at bigint
-  Note: "Product category, one level, company-wide (ADR-0011): no organization_id. Was inventory.item_categories. A category with live products cannot be archived."
+  Note: "Product category, one level, company-wide (ADR-0011): no organization_id. Was inventory.item_categories. Holds product categories only (DB-8-3): components and materials have inventory.component_categories and inventory.material_categories, which ERP-0290 filled from here with the same id. A category with live products cannot be archived."
 }
 
 Table product.settings {
@@ -1082,6 +1215,9 @@ Ref: product.products.product_category_id > product.product_categories.id [delet
 Ref: product.product_images.product_id > product.products.id [delete: cascade]
 Ref: product.product_components.product_id > product.products.id [delete: cascade]
 Ref: product.product_components.component_id > product.products.id [delete: restrict]
+Ref: product.product_models.product_category_id > product.product_categories.id [delete: restrict]
+Ref: product.product_units.product_model_id > product.product_models.id [delete: restrict]
+Ref: product.installed_components.product_unit_id > product.product_units.id [delete: restrict]
 
 // ---------------------------------------------------------------------------
 // MODULE: Warehouse  (schema: warehouse; split out of inventory by ADR-0026).
@@ -1234,6 +1370,10 @@ Ref: warehouse.warehouse_settings.warehouse_id > warehouse.warehouses.id [delete
 //   items           = one row per physical tool/asset unit (was assets.assets)
 //   movements       = the stock ledger and the asset location trail merged
 //   stocks          = balance projection (was stock_balances)
+// ADR-0036 (ERP-0290, phase I1): component_models, component_model_images,
+// component_units, materials and the component/material category tables are
+// added; item_serials and the product-keyed stock rows are replaced by them in
+// phase I3 (ERP-0292).
 // Borrowing lives here again (was assets.borrowings), split into the request
 // and the issue document. `organization_id` stays nullable per table: NULL
 // means global/company-wide (ADR-0008 scope rule).
@@ -1259,7 +1399,7 @@ Table inventory.item_serials {
   created_at bigint [not null]
   updated_at bigint
   deleted_at bigint
-  Note: "One physical, serialized instance of a product. Was inventory.serial_tracked_items. `returned`: sent back to the supplier on a purchase return; terminal. `damaged`: back from a customer but not sellable; never picked for a delivery. `issued`: taken out of the warehouse by a manual stock issue (project material or own use, B-29); custody leaves the warehouse and a manual stock receipt can bring it back to in_stock."
+  Note: "One physical, serialized instance of a product. Was inventory.serial_tracked_items. Superseded by product.product_units and inventory.component_units (ADR-0036); dropped in phase I3 (ERP-0292). `returned`: sent back to the supplier on a purchase return; terminal. `damaged`: back from a customer but not sellable; never picked for a delivery. `issued`: taken out of the warehouse by a manual stock issue (project material or own use, B-29); custody leaves the warehouse and a manual stock receipt can bring it back to in_stock."
   Indexes {
     (organization_id, serial_number) [unique, name: 'item_serials_org_serial_uq', note: 'WHERE organization_id IS NOT NULL']
     (serial_number) [unique, name: 'item_serials_global_serial_uq', note: 'WHERE organization_id IS NULL']
@@ -1272,6 +1412,183 @@ Table inventory.item_serials {
     `status IN ('pre_order', 'in_stock', 'lost', 'sold', 'applied_warranty', 'returned', 'damaged', 'issued')`
     `is_provisional_serial = false OR status = 'pre_order'`
     `warranty_expires_on IS NULL OR acquired_on IS NULL OR warranty_expires_on >= acquired_on`
+  }
+}
+
+Table inventory.component_categories {
+  id uuid [pk, default: `uuidv7()`]
+  name varchar(120) [not null, note: "Unique among live rows."]
+  short_name varchar(60)
+  sort_order integer [not null, default: 0]
+  description text
+  is_active boolean [not null, default: true]
+  created_at bigint [not null]
+  updated_at bigint [not null]
+  deleted_at bigint
+  Note: "Component category, one level, company-wide (ADR-0011, DB-8-3): no organization_id, no slug (only product categories appear on the website). ERP-0290 copied every product.product_categories row used by a component here with the same id."
+  Indexes {
+    name [unique, name: 'component_categories_name_uq', note: 'WHERE deleted_at IS NULL']
+  }
+}
+
+Table inventory.material_categories {
+  id uuid [pk, default: `uuidv7()`]
+  name varchar(120) [not null, note: "Unique among live rows."]
+  short_name varchar(60)
+  sort_order integer [not null, default: 0]
+  description text
+  is_active boolean [not null, default: true]
+  created_at bigint [not null]
+  updated_at bigint [not null]
+  deleted_at bigint
+  Note: "Material category, one level, company-wide (ADR-0011, DB-8-3): no organization_id, no slug. ERP-0290 copied every product.product_categories row used by a material here with the same id."
+  Indexes {
+    name [unique, name: 'material_categories_name_uq', note: 'WHERE deleted_at IS NULL']
+  }
+}
+
+Table inventory.component_models {
+  id uuid [pk, default: `uuidv7()`]
+  organization_id text [note: "Null means global/company-wide (ADR-0008). Logical reference to auth.organizations.id. Cross-module FK intentionally omitted. Validated through the Identity module contract."]
+  code varchar(32) [not null, note: "Human reference from the numbering authority (item_component -> CMP-<company>-00001). Immutable after create."]
+  sku varchar(64) [not null, note: "Manufacturer/business SKU, typed by the user. Unique per tenant within this catalog; immutable after create."]
+  name text [not null]
+  description text
+  category_id uuid [note: "Component category."]
+  brand varchar(100)
+  specification text
+  image_object_key text [note: "Cover photo: mirrored from the first live row of component_model_images."]
+  unit_label varchar(32) [not null, default: 'pcs', note: "Fixed unit list (ADR-0011), guarded by a CHECK."]
+  is_active boolean [not null, default: true]
+  warranty_months integer [note: "Standard customer warranty in months. NULL = no standard warranty."]
+  barcode text
+  selling_price bigint [not null, default: 0, note: "Exact integer IDR minor units (ADR-0002). Never a float."]
+  purchase_price bigint [not null, default: 0]
+  currency_code varchar(3) [not null, default: 'IDR']
+  slug varchar(120) [note: "Website slug. Unique among live rows."]
+  is_published boolean [not null, default: false]
+  published_at bigint
+  listing_specs varchar(400)
+  price_mode text [not null, default: 'list', note: "list: the selling price is shown; rfq: no price, the website asks for a quotation."]
+  price_caption varchar(120)
+  out_of_stock_mode text [not null, default: 'request', note: "Shown when no unit is in stock: out, preorder or request."]
+  lead_time_label varchar(60)
+  applications jsonb [not null, default: `'[]'`, note: "Use-case tags (string array)."]
+  popularity integer [not null, default: 0]
+  created_by text [note: "Logical reference to auth.users.id. Cross-module FK intentionally omitted."]
+  created_at bigint [not null]
+  updated_at bigint
+  deleted_at bigint
+  Note: "Component model catalog (ADR-0036, DB-8-1): the same catalog columns as product.product_models, own CMP- series. The real items are inventory.component_units; stock is the count of units in_stock. No storage warehouse (DB-8-2). ERP-0290 copied the component-kind rows of product.products here with the same id; the backend moves to it in phase I3 (ERP-0292)."
+  Indexes {
+    (organization_id, code) [unique, name: 'component_models_org_code_uq', note: 'WHERE organization_id IS NOT NULL']
+    (code) [unique, name: 'component_models_global_code_uq', note: 'WHERE organization_id IS NULL']
+    (organization_id, sku) [unique, name: 'component_models_org_sku_uq', note: 'WHERE organization_id IS NOT NULL']
+    (sku) [unique, name: 'component_models_global_sku_uq', note: 'WHERE organization_id IS NULL']
+    slug [unique, name: 'component_models_slug_uq', note: 'WHERE deleted_at IS NULL AND slug IS NOT NULL']
+    (organization_id, name) [name: 'component_models_org_name_idx']
+    barcode [name: 'component_models_barcode_idx']
+    category_id [name: 'component_models_category_id_idx']
+  }
+  Checks {
+    `selling_price >= 0 AND purchase_price >= 0`
+    `warranty_months IS NULL OR (warranty_months >= 0 AND warranty_months <= 120)`
+    `unit_label IN ('pcs', 'unit', 'set', 'paket', 'titik', 'm', 'roll', 'kg', 'jam', 'bulan', 'tahun', 'lic', 'lot', 'pulau')`
+    `price_mode IN ('list', 'rfq')`
+    `out_of_stock_mode IN ('out', 'preorder', 'request')`
+    `popularity >= 0`
+  }
+}
+
+Table inventory.component_model_images {
+  id uuid [pk, default: `uuidv7()`]
+  component_model_id uuid [not null]
+  object_key text [not null, note: "Object-storage key of the WebP image; never a public URL. Every upload gets a fresh key."]
+  caption varchar(200)
+  sort_order integer [not null, default: 0, note: "Gallery order, ascending. The first live row is the cover."]
+  created_at bigint [not null]
+  updated_at bigint
+  deleted_at bigint
+  Note: "Image gallery of a component model (at most 10 live images). Soft-deleted rows keep their object."
+  Indexes {
+    (component_model_id, sort_order) [name: 'component_model_images_model_id_sort_idx']
+  }
+}
+
+Table inventory.component_units {
+  id uuid [pk, default: `uuidv7()`]
+  component_model_id uuid [not null, note: "The model this unit is an instance of."]
+  serial_number text [not null, note: "Serial number of the real item. Unique among live rows of this table."]
+  status text [not null, default: 'in_stock']
+  storage_warehouse_id uuid [note: "Logical reference to warehouse.warehouses.id. Cross-module FK intentionally omitted. Validated through the Warehouse module contract. NULL = the unit is not in a warehouse."]
+  bin_id uuid [note: "Logical reference to warehouse.warehouse_storages.id. Cross-module FK intentionally omitted. Validated through the Warehouse module contract. Empty whenever storage_warehouse_id is empty."]
+  acquired_on date [note: "Procurement date (Jakarta business date)."]
+  warranty_expires_on date [note: "Last day of the customer warranty (Jakarta business date)."]
+  supplier_warranty_expires_on date [note: "Last day of the supplier warranty, set at goods receipt or Add unit (Jakarta business date)."]
+  purchase_order_line_id uuid [note: "Logical reference to procurement.purchase_order_items.id. Cross-module FK intentionally omitted. Validated through the Procurement module contract."]
+  customer_id uuid [note: "Logical reference to customer.customers.id. Cross-module FK intentionally omitted. Validated through the Customer module contract. Set when sold."]
+  company_id uuid [note: "Logical reference to customer.companies.id. Cross-module FK intentionally omitted. Validated through the Customer module contract. Set when sold to a company."]
+  movement_id uuid [note: "The last inventory.movements row that touched this unit."]
+  unit_cost bigint [note: "Acquisition cost of this unit, IDR minor units. Restricted to product:read_cost."]
+  notes text
+  created_at bigint [not null]
+  updated_at bigint
+  deleted_at bigint
+  Note: "One real component (ADR-0036, DB-8-1): one row per serial number, never a quantity. Replaces inventory.item_serials for components (the backend moves in phase I3, ERP-0292). Status as product.product_units plus installed (DB-9-1: in a product unit, see product.installed_components; no storage warehouse). The install date lives in product.installed_components, so there is no installation period here."
+  Indexes {
+    serial_number [unique, name: 'component_units_serial_uq', note: 'WHERE deleted_at IS NULL']
+    component_model_id [name: 'component_units_component_model_id_idx']
+    status [name: 'component_units_status_idx']
+    storage_warehouse_id [name: 'component_units_storage_warehouse_id_idx']
+    created_at [name: 'component_units_created_at_idx']
+  }
+  Checks {
+    `status IN ('in_stock', 'sold', 'issued', 'lost', 'damaged', 'returned', 'applied_warranty', 'installed')`
+    `status <> 'in_stock' OR storage_warehouse_id IS NOT NULL`
+    `status NOT IN ('sold', 'issued', 'lost', 'returned', 'applied_warranty', 'installed') OR storage_warehouse_id IS NULL`
+    `storage_warehouse_id IS NOT NULL OR bin_id IS NULL`
+    `warranty_expires_on IS NULL OR acquired_on IS NULL OR warranty_expires_on >= acquired_on`
+    `supplier_warranty_expires_on IS NULL OR acquired_on IS NULL OR supplier_warranty_expires_on >= acquired_on`
+    `unit_cost IS NULL OR unit_cost >= 0`
+  }
+}
+
+Table inventory.materials {
+  id uuid [pk, default: `uuidv7()`]
+  organization_id text [note: "Null means global/company-wide (ADR-0008). Logical reference to auth.organizations.id. Cross-module FK intentionally omitted. Validated through the Identity module contract."]
+  code varchar(32) [not null, note: "Human reference from the numbering authority (item_material -> MAT-<company>-00001). Immutable after create."]
+  sku varchar(64) [not null, note: "Manufacturer/business SKU, typed by the user. Unique per tenant within this catalog; immutable after create."]
+  name text [not null]
+  description text
+  category_id uuid [note: "Material category."]
+  brand varchar(100)
+  unit_label varchar(32) [not null, default: 'pcs', note: "Fixed unit list (ADR-0011), guarded by a CHECK."]
+  is_active boolean [not null, default: true]
+  min_stock_qty numeric(18,3) [not null, default: 0]
+  barcode text
+  selling_price bigint [not null, default: 0, note: "Exact integer IDR minor units (ADR-0002). Never a float."]
+  purchase_price bigint [not null, default: 0]
+  currency_code varchar(3) [not null, default: 'IDR']
+  storage_warehouse_id uuid [note: "Logical reference to warehouse.warehouses.id. Cross-module FK intentionally omitted. Validated through the Warehouse module contract. NULL = the material may be stocked in every warehouse."]
+  created_by text [note: "Logical reference to auth.users.id. Cross-module FK intentionally omitted."]
+  created_at bigint [not null]
+  updated_at bigint
+  deleted_at bigint
+  Note: "Material catalog (ADR-0036, DB-8-1, DB-8-2): quantities only, never units; stock is inventory.stocks.material_id. storage_warehouse_id limits the material to one warehouse (null = all); archiving that warehouse is rejected while a material is limited to it. ERP-0290 copied the material-kind rows of product.products here with the same id; the backend moves to it in phase I3 (ERP-0292)."
+  Indexes {
+    (organization_id, code) [unique, name: 'materials_org_code_uq', note: 'WHERE organization_id IS NOT NULL']
+    (code) [unique, name: 'materials_global_code_uq', note: 'WHERE organization_id IS NULL']
+    (organization_id, sku) [unique, name: 'materials_org_sku_uq', note: 'WHERE organization_id IS NOT NULL']
+    (sku) [unique, name: 'materials_global_sku_uq', note: 'WHERE organization_id IS NULL']
+    (organization_id, name) [name: 'materials_org_name_idx']
+    barcode [name: 'materials_barcode_idx']
+    category_id [name: 'materials_category_id_idx']
+    storage_warehouse_id [name: 'materials_storage_warehouse_id_idx']
+  }
+  Checks {
+    `selling_price >= 0 AND purchase_price >= 0`
+    `min_stock_qty >= 0`
+    `unit_label IN ('pcs', 'unit', 'set', 'paket', 'titik', 'm', 'roll', 'kg', 'jam', 'bulan', 'tahun', 'lic', 'lot', 'pulau')`
   }
 }
 
@@ -1454,6 +1771,7 @@ Table inventory.stocks {
   id uuid [pk, default: `uuidv7()`]
   organization_id text [note: "Null means global/company-wide (ADR-0008). Logical reference to auth.organizations.id. Cross-module FK intentionally omitted. Validated through the Identity module contract."]
   product_id uuid [note: "Logical reference to product.products.id. Cross-module FK intentionally omitted. Validated through the Product module contract."]
+  material_id uuid [note: "The material this balance counts (DB-8-1: stock rows are for materials only). ERP-0290 adds it beside product_id; seeded material rows carry both with the same id (inventory.materials keeps the product.products id). product_id and the product/component rows go in phase I3 (ERP-0292), when the scope indexes move to material_id."]
   warehouse_id uuid [note: "Logical reference to warehouse.warehouses.id. Cross-module FK intentionally omitted. Validated through the Warehouse module contract."]
   bin_id uuid [note: "Logical reference to warehouse.warehouse_storages.id. Cross-module FK intentionally omitted. Validated through the Warehouse module contract."]
   quantity_on_hand numeric(18,3) [not null, default: 0]
@@ -1465,11 +1783,12 @@ Table inventory.stocks {
   last_movement_at bigint
   created_at bigint [not null]
   updated_at bigint
-  Note: "Balance projection over inventory.movements for products only (was inventory.stock_balances). Service-maintained inside the same transaction as the movement that caused it, never by a trigger; recomputeFromLedger is the repair operation. No deleted_at (projection). Scope rule: a balance's organization_id follows the WAREHOUSE scope, not the caller - a global warehouse has ONE shared balance row. Both scope indexes are NULLS NOT DISTINCT, so a NULL bin_id is one key; drizzle-orm cannot declare that on a partial unique index, so the hand-written migration 20261126101626_erp0166_stocks_nulls_not_distinct carries it (ERP-0166)."
+  Note: "Balance projection over inventory.movements (was inventory.stock_balances). Transitional (ERP-0290): rows are still keyed by product_id for every kind; material_id marks a material balance, and from phase I3 (ERP-0292) the table holds materials only (products and components count their units in_stock). Service-maintained inside the same transaction as the movement that caused it, never by a trigger; recomputeFromLedger is the repair operation. No deleted_at (projection). Scope rule: a balance's organization_id follows the WAREHOUSE scope, not the caller - a global warehouse has ONE shared balance row. Both scope indexes are NULLS NOT DISTINCT, so a NULL bin_id is one key; drizzle-orm cannot declare that on a partial unique index, so the hand-written migration 20261126101626_erp0166_stocks_nulls_not_distinct carries it (ERP-0166)."
   Indexes {
     (organization_id, warehouse_id, product_id, bin_id) [unique, name: 'stocks_org_scope_uq', note: 'NULLS NOT DISTINCT WHERE organization_id IS NOT NULL']
     (warehouse_id, product_id, bin_id) [unique, name: 'stocks_global_scope_uq', note: 'NULLS NOT DISTINCT WHERE organization_id IS NULL']
     product_id [name: 'stocks_product_id_idx']
+    material_id [name: 'stocks_material_id_idx']
     updated_at [name: 'stocks_updated_at_idx']
   }
   Checks {
@@ -1852,6 +2171,11 @@ Table inventory.code_numberings {
 }
 
 Ref: inventory.items.item_category_id > inventory.item_categories.id [delete: set null]
+Ref: inventory.component_models.category_id > inventory.component_categories.id [delete: restrict]
+Ref: inventory.component_model_images.component_model_id > inventory.component_models.id [delete: cascade]
+Ref: inventory.component_units.component_model_id > inventory.component_models.id [delete: restrict]
+Ref: inventory.materials.category_id > inventory.material_categories.id [delete: restrict]
+Ref: inventory.stocks.material_id > inventory.materials.id [delete: restrict]
 Ref: inventory.item_categories.parent_category_id > inventory.item_categories.id [delete: set null]
 Ref: inventory.movements.item_id > inventory.items.id [delete: restrict]
 Ref: inventory.stock_adjustment_items.stock_adjustment_id > inventory.stock_adjustments.id [delete: cascade]

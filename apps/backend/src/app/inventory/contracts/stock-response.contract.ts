@@ -22,6 +22,7 @@ const stockBalanceShape = {
 	id: docId('Balance id'),
 	organizationId: z.string().nullable().describe('Organization the balance belongs to; null for a shared (global warehouse) balance'),
 	productId: docId('Product the stock is of').nullable(),
+	materialId: docId('Material the stock is of (ERP-0290, same id as `productId` for a material); null for a product or component balance').nullable(),
 	warehouseId: docId('Warehouse holding the stock').nullable(),
 	binId: docId('Storage inside the warehouse; null when the stock is not assigned to one').nullable(),
 	quantityOnHand: stockQuantity('Physical quantity on hand, damaged units included'),
