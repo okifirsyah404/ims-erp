@@ -359,6 +359,26 @@ beforeAll(async () => {
 	container.register(WAREHOUSE_REPOSITORY_TOKEN, {
 		useValue: warehouseRepository,
 	});
+	const { ADDRESS_SERVICE_TOKEN } = await import(
+		'../../src/app/location/constants/di'
+	);
+	container.register(ADDRESS_SERVICE_TOKEN, {
+		useFactory: () =>
+			({
+				async listByOwner() {
+					return [];
+				},
+				async create() {
+					return {};
+				},
+				async update() {
+					return {};
+				},
+				async softDelete() {
+					return true;
+				},
+			}) as never,
+	});
 	container.register(WAREHOUSE_ADDRESS_REPOSITORY_TOKEN, {
 		useValue: addressRepository,
 	});

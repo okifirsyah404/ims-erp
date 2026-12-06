@@ -12,6 +12,35 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-06 - ERP-0279: warehouse addresses through `AddressService` (Phase 0 G5)
+
+Fifth phase. The warehouse module no longer reads or writes its own address
+table; the legacy table and repository stay in the tree until the drop slice.
+
+- `WarehouseService` injects the shared `AddressService`; `getWarehouse` lists
+  the owner's addresses (`warehouse`) and returns the first; `createWarehouse`
+  writes the nested address in the same transaction as the warehouse
+  (`ownerType: warehouse`, `tags: ['default']`, numeric coordinates);
+  `upsertAddress` updates the existing address or creates one; `removeAddress`
+  soft-deletes it. `TWarehouseDetail.address` is now `TAddressView`.
+- `WarehouseRepository.create` no longer writes `warehouse_addresses`;
+  `TWarehouseCreateData` drops the nested address. `ExportedWarehouseService.
+  hasAddress` reads through `AddressService`.
+- Response contract `WarehouseAddress` now carries `ownerType`, `ownerId`,
+  `tags`, `isDefault`, contact fields, `villagePath` and the PostGIS point;
+  `warehouseId` is gone. Controller drift tuples use `TAddressView`.
+- Web-admin `TWarehouseAddress` follows the new shape (no `warehouseId`);
+  existing form/detail reads keep working unchanged.
+- Tests: warehouse service adds `createWarehouse` address mapping (tags
+  default, numeric lat/long) and uses an `AddressService` double; module-seams
+  and warehouse-authorization fixtures register the address service.
+- Commands: backend tsc clean, web-admin tsc clean; targeted
+  `warehouse.service`/`module-seams`/`warehouse-authorization`/`address.service`
+  tests 213 pass / 0 fail. `docs/database/` reviewed and unchanged.
+- Known temporary: `WarehouseAddressRepository`/`warehouse_addresses` and its
+  token remain unused until the address-table drop and the warehouse edit PUT
+  remove the last route.
+
 ## 2026-12-06 - ERP-0278: shared `AddressService` over location addresses (Phase 0 G4)
 
 Fourth phase of the warehouse + inventory programme. Backend service only; no

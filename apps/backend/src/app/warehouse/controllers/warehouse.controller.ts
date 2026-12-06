@@ -65,11 +65,11 @@ import type {
 } from '../services/warehouse-manager.service';
 import type { TWithWarehouseImage } from '../services/warehouse-image.service';
 import type {
-	TWarehouseAddressSelect,
 	TWarehouseManagerSelect,
 	TWarehouseSelect,
 	TWarehouseStorageSelect,
 } from '@drizzle/schemas/warehouse.schema';
+import type { TAddressView } from '@app/location/contracts/address.repository.interface';
 import type { TAuditActor } from '@shared/audit';
 
 /**
@@ -111,8 +111,8 @@ export type TWarehouseDocs = [
 	AssertDoc<DocFits<TWithWarehouseImage<TWarehouseSelect> & { images: TGalleryImage[] }, typeof warehouseWithImagesSchema>>,
 	AssertDoc<DocFits<TWarehouseSelect, typeof archivedWarehouseSchema>>,
 	AssertDoc<DocFits<TGalleryImage, typeof warehouseImageSchema>>,
-	AssertDoc<DocFits<TWarehouseAddressSelect | null, z.ZodNullable<typeof warehouseAddressDataSchema>>>,
-	AssertDoc<DocFits<TWarehouseAddressSelect, typeof warehouseAddressDataSchema>>,
+	AssertDoc<DocFits<TAddressView | null, z.ZodNullable<typeof warehouseAddressDataSchema>>>,
+	AssertDoc<DocFits<TAddressView, typeof warehouseAddressDataSchema>>,
 	AssertDoc<DocFits<TWarehouseStorageSelect[], z.ZodArray<typeof warehouseStorageSchema>>>,
 	AssertDoc<DocFits<TWarehouseStorageSelect, typeof warehouseStorageSchema>>,
 	AssertDoc<DocFits<TWarehouseManagerView[], z.ZodArray<typeof warehouseManagerViewSchema>>>,

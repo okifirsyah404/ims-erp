@@ -21,7 +21,7 @@ import type {
 	TWarehouseStorageSelect,
 } from '@drizzle/schemas/warehouse.schema';
 import type { IWarehouseRepository } from '../../src/app/warehouse/contracts/warehouse.repository.interface';
-import type { IWarehouseAddressRepository } from '../../src/app/warehouse/contracts/warehouse-address.repository.interface';
+import type { AddressService } from '../../src/app/location/services/address.service';
 import type { IWarehouseStorageRepository } from '../../src/app/warehouse/contracts/warehouse-storage.repository.interface';
 import type { ExportedInventoryService } from '../../src/app/inventory/services/exported-inventory.service';
 import { WarehouseService } from '../../src/app/warehouse/services/warehouse.service';
@@ -270,17 +270,25 @@ function makeRepos(seed: TWarehouseSelect[] = []) {
 		},
 	};
 
-	const addressRepository: IWarehouseAddressRepository = {
-		async findByWarehouseId() {
-			return null;
+	const addressCalls: Array<{ name: string; args: unknown[] }> = [];
+	const addressService = {
+		async listByOwner(...args: unknown[]) {
+			addressCalls.push({ name: 'listByOwner', args });
+			return [];
 		},
-		async upsert(warehouseId, data) {
-			return { id: nextId(), warehouseId, ...data } as never;
+		async create(...args: unknown[]) {
+			addressCalls.push({ name: 'create', args });
+			return {} as never;
 		},
-		async remove() {
+		async update(...args: unknown[]) {
+			addressCalls.push({ name: 'update', args });
+			return {} as never;
+		},
+		async softDelete(...args: unknown[]) {
+			addressCalls.push({ name: 'softDelete', args });
 			return true;
 		},
-	};
+	} as unknown as AddressService;
 
 	const storageRows: Array<Record<string, unknown>> = [];
 	const storageRepository: IWarehouseStorageRepository = {
@@ -342,7 +350,7 @@ function makeRepos(seed: TWarehouseSelect[] = []) {
 
 	const service = new WarehouseService(
 		warehouseRepository,
-		addressRepository,
+		addressService,
 		storageRepository,
 		new AuditWriterDouble(),
 		// ADR-0026: physical truth about a warehouse (units, balances, open
@@ -365,6 +373,7 @@ function makeRepos(seed: TWarehouseSelect[] = []) {
 		clearDefaultCalls,
 		warehouseRepository,
 		inventory,
+		addressCalls,
 	};
 }
 
@@ -546,6 +555,30 @@ describe('createWarehouse — scope', () => {
 		await expect(
 			service.createWarehouse({ code: 'MAIN', name: 'Second' } as never),
 		).rejects.toBeInstanceOf(WarehouseCodeTakenError);
+	});
+
+	test('a nested address is written through the shared address service', async () => {
+		const { service, addressCalls } = makeRepos();
+
+		await service.createWarehouse({
+			code: 'ADDR-1',
+			name: 'With address',
+			address: {
+				addressLine: 'Jl. Contoh 1',
+				villageId: 'village-1',
+				latitude: '-6.2000000',
+				longitude: '106.8000000',
+			},
+		} as never);
+
+		const create = addressCalls.find((call) => call.name === 'create');
+		expect(create?.args[0]).toMatchObject({
+			ownerType: 'warehouse',
+			tags: ['default'],
+			addressLine: 'Jl. Contoh 1',
+			latitude: -6.2,
+			longitude: 106.8,
+		});
 	});
 });
 

@@ -1,7 +1,6 @@
 import type { TTx } from '@drizzle/types';
 import { DRIZZLE_TOKEN } from '@di/provider';
 import {
-	warehouseAddresses,
 	warehouseOrganizations,
 	warehouseStorages,
 	warehouses,
@@ -355,7 +354,7 @@ export class WarehouseRepository implements IWarehouseRepository {
 	 * @param data - Warehouse columns plus an optional nested `address`
 	 */
 	async create(data: TWarehouseCreateData, outer?: TTx): Promise<TWarehouseSelect> {
-		const { address, createdAt, ...warehouseColumns } = data;
+		const { createdAt, ...warehouseColumns } = data;
 		const createdAtValue = createdAt ?? new Date();
 
 		return (outer ?? this.database).transaction(async (tx) => {
@@ -363,15 +362,6 @@ export class WarehouseRepository implements IWarehouseRepository {
 				.insert(warehouses)
 				.values({ ...warehouseColumns, createdAt: createdAtValue })
 				.returning();
-
-			if (address) {
-				await tx.insert(warehouseAddresses).values({
-					...address,
-					warehouseId: row.id,
-					createdAt: createdAtValue,
-				});
-			}
-
 			return row;
 		});
 	}

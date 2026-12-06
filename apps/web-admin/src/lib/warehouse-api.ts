@@ -37,10 +37,13 @@ export type TWarehouse = {
 	deletedAt: string | null;
 };
 
-/** The warehouse's 1:1 address. Only `villageId` links to location data. */
+/** The warehouse's shared address row. Only `villageId` links to location data. */
 export type TWarehouseAddress = {
 	id: string;
-	warehouseId: string;
+	ownerType: string;
+	ownerId: string;
+	tags: string[];
+	isDefault: boolean;
 	label: string | null;
 	/** Street line (`address_line` column; the key is `addressLine`). */
 	addressLine: string;
@@ -50,6 +53,13 @@ export type TWarehouseAddress = {
 	villageId: string | null;
 	latitude: string | null;
 	longitude: string | null;
+	villagePath?: {
+		villageId: string;
+		villageName: string;
+		districtName: string | null;
+		regencyName: string | null;
+		provinceName: string | null;
+	} | null;
 };
 
 /** One storage (bin) inside a warehouse. No zone level. */

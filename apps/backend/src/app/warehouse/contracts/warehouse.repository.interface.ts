@@ -68,23 +68,6 @@ export type TWarehouseCreateData = Omit<
 	'id' | 'createdAt' | 'updatedAt' | 'deletedAt'
 > & {
 	createdAt?: Date;
-	/**
-	 * Optional 1:1 address, written in the same transaction as the warehouse.
-	 *
-	 * @remarks
-	 * Kept off the drizzle insert row type deliberately: it is a second table,
-	 * not a column.
-	 */
-	address?: {
-		label?: string | null;
-		addressLine: string;
-		rt?: string | null;
-		rw?: string | null;
-		postalCode?: string | null;
-		villageId?: string | null;
-		latitude?: string | null;
-		longitude?: string | null;
-	};
 };
 
 /**

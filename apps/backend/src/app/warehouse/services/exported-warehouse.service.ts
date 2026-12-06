@@ -1,6 +1,7 @@
 import { inject, injectable } from 'tsyringe';
-import { WAREHOUSE_ADDRESS_REPOSITORY_TOKEN, WAREHOUSE_REPOSITORY_TOKEN, WAREHOUSE_STORAGE_REPOSITORY_TOKEN } from '../constants/di';
-import type { IWarehouseAddressRepository } from '../contracts/warehouse-address.repository.interface';
+import { WAREHOUSE_REPOSITORY_TOKEN, WAREHOUSE_STORAGE_REPOSITORY_TOKEN } from '../constants/di';
+import { ADDRESS_SERVICE_TOKEN } from '@app/location/constants/di';
+import type { AddressService } from '@app/location/services/address.service';
 import type { IWarehouseRepository } from '../contracts/warehouse.repository.interface';
 import type { IWarehouseStorageRepository } from '../contracts/warehouse-storage.repository.interface';
 
@@ -25,8 +26,8 @@ export class ExportedWarehouseService {
 		>,
 		@inject(WAREHOUSE_STORAGE_REPOSITORY_TOKEN)
 		private readonly storages: Pick<IWarehouseStorageRepository, 'findById' | 'findLabelsByIds'>,
-		@inject(WAREHOUSE_ADDRESS_REPOSITORY_TOKEN)
-		private readonly addresses: Pick<IWarehouseAddressRepository, 'findByWarehouseId'>,
+		@inject(ADDRESS_SERVICE_TOKEN)
+		private readonly addresses: Pick<AddressService, 'listByOwner'>,
 	) {}
 
 	/**
@@ -118,7 +119,8 @@ export class ExportedWarehouseService {
 
 	/** Whether the warehouse has an address on file. */
 	async hasAddress(warehouseId: string): Promise<boolean> {
-		return (await this.addresses.findByWarehouseId(warehouseId)) !== null;
+		const rows = await this.addresses.listByOwner('warehouse', warehouseId);
+		return rows.length > 0;
 	}
 }
 

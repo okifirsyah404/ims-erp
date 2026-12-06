@@ -41,7 +41,7 @@ import { ExportedProductService } from '../../src/app/product/services/exported-
 import { ProductNotFoundError } from '../../src/app/product/errors/product.errors';
 import { withWarehouseQuantity } from '../../src/app/product/utils/warehouse-quantity';
 import type { IWarehouseRepository } from '../../src/app/warehouse/contracts/warehouse.repository.interface';
-import type { IWarehouseAddressRepository } from '../../src/app/warehouse/contracts/warehouse-address.repository.interface';
+import type { AddressService } from '../../src/app/location/services/address.service';
 import type { IWarehouseStorageRepository } from '../../src/app/warehouse/contracts/warehouse-storage.repository.interface';
 import { ExportedWarehouseService } from '../../src/app/warehouse/services/exported-warehouse.service';
 import type { IItemSerialRepository } from '../../src/app/inventory/contracts/item-serial.repository.interface';
@@ -159,7 +159,7 @@ function makeWarehouseFacade(rows: TWarehouseSelect[] = []) {
 	const facade = new ExportedWarehouseService(
 		warehouses as IWarehouseRepository,
 		{} as IWarehouseStorageRepository,
-		{} as IWarehouseAddressRepository,
+		{ listByOwner: async () => [] } as unknown as AddressService,
 	);
 	return { facade };
 }

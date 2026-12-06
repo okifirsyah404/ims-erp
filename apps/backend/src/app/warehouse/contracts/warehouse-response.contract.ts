@@ -59,19 +59,41 @@ export const warehouseStorageSchema = z
 	.describe('A storage (bin) of a warehouse')
 	.meta({ id: 'WarehouseStorage' });
 
-/** The 1:1 address of a warehouse. */
+/** The address of a warehouse (shared `location.addresses` row). */
 export const warehouseAddressDataSchema = z
 	.object({
 		id: docId('Address id'),
-		warehouseId: docId('Owning warehouse'),
+		ownerType: z.string().describe('Polymorphic owner kind (`warehouse`)'),
+		ownerId: docId('Owning warehouse'),
+		tags: z.array(z.string()).describe('Canonical tags; `default` marks the main address'),
+		isDefault: z.boolean().describe('Derived from the `default` tag'),
 		label: z.string().nullable(),
 		addressLine: z.string(),
+		villageId: docId('Village of the location master').nullable(),
+		postalCode: z.string().nullable(),
+		contactName: z.string().nullable(),
+		contactPhone: z.string().nullable(),
 		rt: z.string().nullable(),
 		rw: z.string().nullable(),
-		postalCode: z.string().nullable(),
-		villageId: docId('Village of the location master').nullable(),
 		latitude: z.string().nullable().describe('Decimal string with seven decimals'),
 		longitude: z.string().nullable().describe('Decimal string with seven decimals'),
+		point: z
+			.object({ x: z.number(), y: z.number() })
+			.nullable()
+			.describe('PostGIS point (x = longitude, y = latitude)'),
+		villagePath: z
+			.object({
+				villageId: docId('Village id'),
+				villageName: z.string(),
+				districtId: docId('District id').nullable(),
+				districtName: z.string().nullable(),
+				regencyId: docId('Regency id').nullable(),
+				regencyName: z.string().nullable(),
+				provinceId: docId('Province id').nullable(),
+				provinceName: z.string().nullable(),
+			})
+			.nullable()
+			.describe('Resolved village → province path, or null without a village'),
 		createdAt: docTimestamp(),
 		updatedAt: docTimestamp().nullable(),
 		deletedAt: docTimestamp().nullable(),

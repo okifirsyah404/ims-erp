@@ -6,7 +6,6 @@ import { AuditWriter } from '@shared/audit';
 import { SYSTEM_AUDIT_ACTOR, type TAuditActor } from '@shared/audit';
 import type { TPaginationResult } from '@ims-erp/common';
 import type {
-	TWarehouseAddressSelect,
 	TWarehouseSelect,
 	TWarehouseStorageSelect,
 } from '@drizzle/schemas/warehouse.schema';
@@ -17,20 +16,22 @@ import type {
 	TWarehouseSortField,
 	TWarehouseStatusFilter,
 } from '../contracts/warehouse.repository.interface';
-import type {
-	IWarehouseAddressRepository,
-	TWarehouseAddressUpsertData,
-} from '../contracts/warehouse-address.repository.interface';
+import type { TWarehouseAddressUpsertData } from '../contracts/warehouse-address.repository.interface';
 import type {
 	IWarehouseStorageRepository,
 	TWarehouseStorageCreateData,
 	TWarehouseStorageUpdateData,
 } from '../contracts/warehouse-storage.repository.interface';
 import {
-	WAREHOUSE_ADDRESS_REPOSITORY_TOKEN,
 	WAREHOUSE_REPOSITORY_TOKEN,
 	WAREHOUSE_STORAGE_REPOSITORY_TOKEN,
 } from '../constants/di';
+import { ADDRESS_SERVICE_TOKEN } from '@app/location/constants/di';
+import type { AddressService } from '@app/location/services/address.service';
+import type {
+	TAddressCreateData,
+	TAddressView,
+} from '@app/location/contracts/address.repository.interface';
 import { EXPORTED_INVENTORY_SERVICE_TOKEN } from '@app/inventory/constants/di';
 import type { ExportedInventoryService } from '@app/inventory/services/exported-inventory.service';
 import { EXPORTED_HUMAN_RESOURCE_SERVICE_TOKEN } from '@app/human-resource/constants/di';
@@ -74,9 +75,31 @@ function sumByWarehouse(
 
 /** A warehouse with its 1:1 address, its bins, and its kind counts. */
 export type TWarehouseDetail = TWarehouseSelect & {
-	address: TWarehouseAddressSelect | null;
+	address: TAddressView | null;
 	storages: TWarehouseStorageSelect[];
 } & Omit<TWarehouseKindCounts, 'warehouseId'>;
+
+/** Maps the warehouse address body onto the shared address fields. */
+function addressData(
+	input: TWarehouseAddressUpsertData,
+): Omit<TAddressCreateData, 'ownerType' | 'ownerId'> {
+	return {
+		label: input.label ?? null,
+		addressLine: input.addressLine,
+		rt: input.rt ?? null,
+		rw: input.rw ?? null,
+		postalCode: input.postalCode ?? null,
+		villageId: input.villageId ?? null,
+		latitude:
+			input.latitude === null || input.latitude === undefined
+				? null
+				: Number(input.latitude),
+		longitude:
+			input.longitude === null || input.longitude === undefined
+				? null
+				: Number(input.longitude),
+	};
+}
 
 /** A list-page warehouse row decorated with kind counts. */
 export type TWarehouseWithCounts = TWarehouseSelect &
@@ -120,8 +143,8 @@ export class WarehouseService {
 	constructor(
 		@inject(WAREHOUSE_REPOSITORY_TOKEN)
 		private readonly warehouseRepository: IWarehouseRepository,
-		@inject(WAREHOUSE_ADDRESS_REPOSITORY_TOKEN)
-		private readonly addressRepository: IWarehouseAddressRepository,
+		@inject(ADDRESS_SERVICE_TOKEN)
+		private readonly addresses: AddressService,
 		@inject(WAREHOUSE_STORAGE_REPOSITORY_TOKEN)
 		private readonly storageRepository: IWarehouseStorageRepository,
 		/** Fire-and-forget audit writer (hardening plan D3). */
@@ -196,14 +219,14 @@ export class WarehouseService {
 	 */
 	async getWarehouse(id: string): Promise<TWarehouseDetail> {
 		const warehouse = await this.requireWarehouse(id);
-		const [address, storages, [decorated]] = await Promise.all([
-			this.addressRepository.findByWarehouseId(id),
+		const [addresses, storages, [decorated]] = await Promise.all([
+			this.addresses.listByOwner('warehouse', id),
 			this.storageRepository.listByWarehouse(id),
 			this.countKinds([id]),
 		]);
 		return {
 			...warehouse,
-			address,
+			address: addresses[0] ?? null,
 			storages,
 			productsCount: decorated.productsCount,
 			componentsCount: decorated.componentsCount,
@@ -278,7 +301,10 @@ export class WarehouseService {
 	 * @throws {WarehouseCodeTakenError} When the code is taken in this scope
 	 */
 	async createWarehouse(
-		input: Omit<TWarehouseCreateData, 'code'> & { code?: string | null },
+		input: Omit<TWarehouseCreateData, 'code'> & {
+			code?: string | null;
+			address?: TWarehouseAddressUpsertData | null;
+		},
 		actor: TAuditActor = SYSTEM_AUDIT_ACTOR,
 	): Promise<TWarehouseDetail> {
 		// ERP-0031 (D1): every warehouse is global; organization access comes
@@ -292,11 +318,27 @@ export class WarehouseService {
 
 		// P7-5 (T-1): a generated code is taken in the insert's transaction,
 		// so a refused or failed insert does not use the number up.
+		const { address, ...warehouseInput } = input;
 		const warehouse = await inTransaction(this.transactions, async (tx) => {
-			const code = input.code ?? (await this.numbering.next('warehouse', tx));
+			const code = warehouseInput.code ?? (await this.numbering.next('warehouse', tx));
 			const existing = await this.warehouseRepository.findByCode(organizationId, code);
 			if (existing) throw new WarehouseCodeTakenError();
-			return this.warehouseRepository.create({ ...input, code, organizationId: null }, tx);
+			const row = await this.warehouseRepository.create(
+				{ ...warehouseInput, code, organizationId: null },
+				tx,
+			);
+			if (address) {
+				await this.addresses.create(
+					{
+						ownerType: 'warehouse',
+						ownerId: row.id,
+						tags: ['default'],
+						...addressData(address),
+					},
+					tx,
+				);
+			}
+			return row;
 		});
 
 		// D-A: a warehouse created as the default demotes its siblings.
@@ -425,9 +467,22 @@ export class WarehouseService {
 	async upsertAddress(
 		id: string,
 		input: TWarehouseAddressUpsertData,
-	): Promise<TWarehouseAddressSelect> {
+	): Promise<TAddressView> {
 		await this.requireWarehouse(id);
-		return this.addressRepository.upsert(id, input);
+		const data = addressData(input);
+		const existing = (await this.addresses.listByOwner('warehouse', id))[0];
+		if (existing) {
+			return this.addresses.update(existing.id, {
+				...data,
+				tags: ['default'],
+			});
+		}
+		return this.addresses.create({
+			ownerType: 'warehouse',
+			ownerId: id,
+			tags: ['default'],
+			...data,
+		});
 	}
 
 	/**
@@ -444,7 +499,9 @@ export class WarehouseService {
 	 */
 	async removeAddress(id: string): Promise<boolean> {
 		await this.requireWarehouse(id);
-		return this.addressRepository.remove(id);
+		const existing = (await this.addresses.listByOwner('warehouse', id))[0];
+		if (!existing) return false;
+		return this.addresses.softDelete(existing.id);
 	}
 
 	/** Lists a warehouse's storages. */
