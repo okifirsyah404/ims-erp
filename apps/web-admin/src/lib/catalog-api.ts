@@ -4,9 +4,9 @@ import { currentLanguage } from '@/i18n';
 import { fetchOrNetworkError } from '@/lib/network-error';
 
 /**
- * API client for the website catalog listings (`/product-listings`,
- * M04 stage 1). The website reads published listings through
- * `/products/public/v1/catalog`.
+ * API client for the website listings (`/product-listings`, M04 stage 1),
+ * edited in the Website Listing section of a product detail (WA-5-2). The
+ * website reads published listings through `/products/public/v1/catalog`.
  *
  * @remarks
  * A listing is no longer its own row (ADR-0024 Q14): it is the set of listing

@@ -38,7 +38,6 @@ const nav_: Record<keyof typeof nav, string> = {
 	'item.licenseApplications': 'Aplikasi',
 	'item.licenseContracts': 'Kontrak lisensi',
 	'item.activations': 'Validasi & Aktivasi',
-	'item.websiteCatalog': 'Katalog Website',
 	'item.webhooks': 'Webhook (n8n)',
 	'item.procurement': 'Pengadaan',
 	'item.suppliers': 'Pemasok',

@@ -2,13 +2,11 @@ import type en from '../en/integrations';
 
 /** M04 integrasi: katalog website, event n8n, WhatsApp. */
 const integrations: Record<keyof typeof en, string> = {
-	'catalog.title': 'Katalog Website',
-	'catalog.description': 'Barang yang ditampilkan di website publik. Nama, kategori, harga, foto, dan stok selalu diambil dari data barang.',
-	'catalog.new': 'Tampilkan barang',
+	'catalog.title': 'Listing Website',
+	'catalog.description': 'Cara produk ini tampil di website publik. Nama, kategori, harga, foto, dan stok diambil dari data produk.',
+	'catalog.new': 'Tampilkan di website',
 	'catalog.edit': 'Ubah listing',
-	'catalog.empty': 'Belum ada barang yang ditampilkan.',
-	'catalog.item': 'Barang',
-	'catalog.pickItem': 'Cari dan pilih barang',
+	'catalog.empty': 'Produk ini belum tampil di website.',
 	'catalog.slug': 'Alamat di website (slug)',
 	'catalog.slugHint': 'Huruf kecil, angka, dan tanda strip, mis. kamera-cctv-2mp.',
 	'catalog.specs': 'Spesifikasi di kartu produk',
@@ -37,6 +35,8 @@ const integrations: Record<keyof typeof en, string> = {
 	'catalog.publishedDone': 'Listing tampil di website',
 	'catalog.hiddenDone': 'Listing disembunyikan dari website',
 	'catalog.removed': 'Listing dihapus',
+	'catalog.removeConfirm': 'Hapus {{name}} dari website?',
+	'catalog.removeConfirmBody': 'Pengaturan listing dihapus; produknya tetap ada.',
 	'outbox.title': 'Webhook',
 	'outbox.description': 'Peristiwa bisnis yang dicatat ERP, terbaru di atas.',
 	'outbox.empty': 'Belum ada event.',

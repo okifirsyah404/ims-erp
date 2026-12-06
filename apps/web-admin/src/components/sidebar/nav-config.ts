@@ -11,7 +11,6 @@ import {
 	FileCheck2,
 	FileSpreadsheet,
 	FileText,
-	Globe,
 	HandCoins,
 	Hash,
 	IdCard,
@@ -681,12 +680,6 @@ export const navSections: {
 	{
 		labelKey: 'section.integrations',
 		items: [
-			{
-				titleKey: 'item.websiteCatalog',
-				url: '/integrations/website-catalog',
-				icon: Globe,
-				permission: 'catalog.read',
-			},
 			{
 				titleKey: 'item.webhooks',
 				url: '/integrations/webhooks',

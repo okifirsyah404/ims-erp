@@ -40,7 +40,6 @@ const nav = {
 	'item.licenseApplications': 'Applications',
 	'item.licenseContracts': 'License contracts',
 	'item.activations': 'Validation & Activation',
-	'item.websiteCatalog': 'Website Catalog',
 	'item.webhooks': 'Webhooks (n8n)',
 	'item.procurement': 'Procurement',
 	'item.suppliers': 'Suppliers',

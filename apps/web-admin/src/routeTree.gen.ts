@@ -89,7 +89,6 @@ import { Route as AuthedHrSiteVisitsIndexRouteImport } from './routes/_authed/hr
 import { Route as AuthedHrTasksIndexRouteImport } from './routes/_authed/hr/tasks/index'
 import { Route as AuthedHrWorkReportsIndexRouteImport } from './routes/_authed/hr/work-reports/index'
 import { Route as AuthedIntegrationsWebhooksIndexRouteImport } from './routes/_authed/integrations/webhooks/index'
-import { Route as AuthedIntegrationsWebsiteCatalogIndexRouteImport } from './routes/_authed/integrations/website-catalog/index'
 import { Route as AuthedInventoryComponentsIndexRouteImport } from './routes/_authed/inventory/components/index'
 import { Route as AuthedInventoryMaterialsIndexRouteImport } from './routes/_authed/inventory/materials/index'
 import { Route as AuthedInventoryStockIndexRouteImport } from './routes/_authed/inventory/stock/index'
@@ -618,12 +617,6 @@ const AuthedIntegrationsWebhooksIndexRoute =
   AuthedIntegrationsWebhooksIndexRouteImport.update({
     id: '/integrations/webhooks/',
     path: '/integrations/webhooks/',
-    getParentRoute: () => AuthedRoute,
-  } as any)
-const AuthedIntegrationsWebsiteCatalogIndexRoute =
-  AuthedIntegrationsWebsiteCatalogIndexRouteImport.update({
-    id: '/integrations/website-catalog/',
-    path: '/integrations/website-catalog/',
     getParentRoute: () => AuthedRoute,
   } as any)
 const AuthedInventoryComponentsIndexRoute =
@@ -1267,7 +1260,6 @@ export interface FileRoutesByFullPath {
   '/hr/tasks/': typeof AuthedHrTasksIndexRoute
   '/hr/work-reports/': typeof AuthedHrWorkReportsIndexRoute
   '/integrations/webhooks/': typeof AuthedIntegrationsWebhooksIndexRoute
-  '/integrations/website-catalog/': typeof AuthedIntegrationsWebsiteCatalogIndexRoute
   '/inventory/components/': typeof AuthedInventoryComponentsIndexRoute
   '/inventory/materials/': typeof AuthedInventoryMaterialsIndexRoute
   '/inventory/stock/': typeof AuthedInventoryStockIndexRoute
@@ -1441,7 +1433,6 @@ export interface FileRoutesByTo {
   '/hr/tasks': typeof AuthedHrTasksIndexRoute
   '/hr/work-reports': typeof AuthedHrWorkReportsIndexRoute
   '/integrations/webhooks': typeof AuthedIntegrationsWebhooksIndexRoute
-  '/integrations/website-catalog': typeof AuthedIntegrationsWebsiteCatalogIndexRoute
   '/inventory/components': typeof AuthedInventoryComponentsIndexRoute
   '/inventory/materials': typeof AuthedInventoryMaterialsIndexRoute
   '/inventory/stock': typeof AuthedInventoryStockIndexRoute
@@ -1617,7 +1608,6 @@ export interface FileRoutesById {
   '/_authed/hr/tasks/': typeof AuthedHrTasksIndexRoute
   '/_authed/hr/work-reports/': typeof AuthedHrWorkReportsIndexRoute
   '/_authed/integrations/webhooks/': typeof AuthedIntegrationsWebhooksIndexRoute
-  '/_authed/integrations/website-catalog/': typeof AuthedIntegrationsWebsiteCatalogIndexRoute
   '/_authed/inventory/components/': typeof AuthedInventoryComponentsIndexRoute
   '/_authed/inventory/materials/': typeof AuthedInventoryMaterialsIndexRoute
   '/_authed/inventory/stock/': typeof AuthedInventoryStockIndexRoute
@@ -1793,7 +1783,6 @@ export interface FileRouteTypes {
     | '/hr/tasks/'
     | '/hr/work-reports/'
     | '/integrations/webhooks/'
-    | '/integrations/website-catalog/'
     | '/inventory/components/'
     | '/inventory/materials/'
     | '/inventory/stock/'
@@ -1967,7 +1956,6 @@ export interface FileRouteTypes {
     | '/hr/tasks'
     | '/hr/work-reports'
     | '/integrations/webhooks'
-    | '/integrations/website-catalog'
     | '/inventory/components'
     | '/inventory/materials'
     | '/inventory/stock'
@@ -2142,7 +2130,6 @@ export interface FileRouteTypes {
     | '/_authed/hr/tasks/'
     | '/_authed/hr/work-reports/'
     | '/_authed/integrations/webhooks/'
-    | '/_authed/integrations/website-catalog/'
     | '/_authed/inventory/components/'
     | '/_authed/inventory/materials/'
     | '/_authed/inventory/stock/'
@@ -2800,13 +2787,6 @@ declare module '@tanstack/react-router' {
       path: '/integrations/webhooks'
       fullPath: '/integrations/webhooks/'
       preLoaderRoute: typeof AuthedIntegrationsWebhooksIndexRouteImport
-      parentRoute: typeof AuthedRoute
-    }
-    '/_authed/integrations/website-catalog/': {
-      id: '/_authed/integrations/website-catalog/'
-      path: '/integrations/website-catalog'
-      fullPath: '/integrations/website-catalog/'
-      preLoaderRoute: typeof AuthedIntegrationsWebsiteCatalogIndexRouteImport
       parentRoute: typeof AuthedRoute
     }
     '/_authed/inventory/components/': {
@@ -3563,7 +3543,6 @@ interface AuthedRouteChildren {
   AuthedHrTasksIndexRoute: typeof AuthedHrTasksIndexRoute
   AuthedHrWorkReportsIndexRoute: typeof AuthedHrWorkReportsIndexRoute
   AuthedIntegrationsWebhooksIndexRoute: typeof AuthedIntegrationsWebhooksIndexRoute
-  AuthedIntegrationsWebsiteCatalogIndexRoute: typeof AuthedIntegrationsWebsiteCatalogIndexRoute
   AuthedInventoryComponentsIndexRoute: typeof AuthedInventoryComponentsIndexRoute
   AuthedInventoryMaterialsIndexRoute: typeof AuthedInventoryMaterialsIndexRoute
   AuthedInventoryStockIndexRoute: typeof AuthedInventoryStockIndexRoute
@@ -3729,8 +3708,6 @@ const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedHrTasksIndexRoute: AuthedHrTasksIndexRoute,
   AuthedHrWorkReportsIndexRoute: AuthedHrWorkReportsIndexRoute,
   AuthedIntegrationsWebhooksIndexRoute: AuthedIntegrationsWebhooksIndexRoute,
-  AuthedIntegrationsWebsiteCatalogIndexRoute:
-    AuthedIntegrationsWebsiteCatalogIndexRoute,
   AuthedInventoryComponentsIndexRoute: AuthedInventoryComponentsIndexRoute,
   AuthedInventoryMaterialsIndexRoute: AuthedInventoryMaterialsIndexRoute,
   AuthedInventoryStockIndexRoute: AuthedInventoryStockIndexRoute,
