@@ -4537,3 +4537,13 @@ Branch `chore/erp-0263-remove-user-guide` dari `main`.
   saya, Saya minta, Semua tanda tangan), gambar tanda tangan pindah ke Akun
   saya, minta tanda tangan juga dari aksi baris Berkas (RU-21). Dicatat
   sebagai U-25, menunggu keputusan RU-20 dan RU-21.
+
+## 2026-12-06 - RU-20 dan RU-21 diputuskan, pratinjau wajib
+
+- RU-20 (Berkas jadi tabel) dan RU-21 (Tanda tangan satu menu bertab)
+  disetujui Dafrin, dengan tambahan: **pratinjau dokumen wajib ada**: panel
+  pratinjau di Berkas, pratinjau di dialog Tanda tangani (dibaca sebelum
+  menandatangani), di dialog Minta tanda tangan, dan dari baris tab Saya
+  minta/Semua tanda tangan (U-25 butir 2a).
+- Semua keputusan RU-1 sampai RU-21 sudah diambil; tugas U-1 sampai U-25
+  tercatat dan menunggu instruksi eksekusi Dafrin.

@@ -3,7 +3,7 @@
 Disusun 2026-12-05 dari [`UIUX-perbaikan.md`](../5-pengerjaan/uat/UIUX-perbaikan.md)
 (hasil sapuan [UIUX-1](../5-pengerjaan/uat/UIUX-1.md) dan
 [UIUX-2](../5-pengerjaan/uat/UIUX-2.md)). Status: **usulan**; RU-1 diputuskan (semua dikerjakan Dafrin, 05/12),
-RU-1 sampai RU-19 diputuskan (05–06/12); RU-20 dan RU-21 menunggu. **Belum ada kode: semua dicatat dulu, eksekusi menunggu instruksi Dafrin** (06/12).
+RU-1 sampai RU-21 diputuskan (05–06/12). **Belum ada kode: semua dicatat dulu, eksekusi menunggu instruksi Dafrin** (06/12).
 
 ## 0. Dasar yang sudah ada di kode (dipakai ulang, tidak dibuat baru)
 
@@ -644,6 +644,14 @@ Rekomendasi tata letak atas permintaan Dafrin 06/12, dari sapuan UIUX-1/UIUX-3
      kanan atas membuka **dialog lebar**: dokumen dan penandatangan dengan
      kotak pilihan bisa diketik, catatan, tenggat bawaan +3 hari kerja) ·
      **Semua tanda tangan** (log lengkap untuk yang berhak).
+  2a. **Pratinjau (keputusan Dafrin 06/12, wajib):** panel pratinjau di Berkas
+     (halaman pertama/semua halaman PDF yang bisa digulir, perbesar, unduh);
+     di Tanda tangan, dialog "Tanda tangani" menampilkan **pratinjau dokumen
+     di sebelah kiri** dan pilihan metode di kanan, sehingga dokumen dibaca
+     sebelum ditandatangani; di dialog "Minta tanda tangan", dokumen yang
+     dipilih langsung tampil pratinjaunya; tab Saya minta dan Semua tanda
+     tangan juga bisa membuka pratinjau dari baris. Dokumen yang belum punya
+     berkas PDF menampilkan keterangan yang jelas (bukan area kosong).
   3. **Gambar tanda tangan saya** pindah ke halaman Akun saya (`/accounts`),
      diberi umpan balik unggah (S17).
   4. Judul halaman = menu; breadcrumb "Dokumen › Berkas" / "Dokumen › Tanda
@@ -706,5 +714,5 @@ Fase 3 ±3 hari setelah istilah disetujui, Fase 4 mengikuti langkah 10.
 | RU-17 | Rincian laporan kerja satu karyawan dibuka di mana? | **Diputuskan Dafrin 06/12: halaman sendiri `/hr/work-reports/$employeeId`** (lebih lega; Kembali menjaga filter) |
 | RU-18 | Potongan lain (dan tunjangan) bila lebih dari satu? | Sekarang satu angka "Potongan lain" (dan satu "Tunjangan"); rincian hanya bisa ditulis di Catatan. **Diputuskan Dafrin 06/12 (sesuai usulan): baris rincian**: setiap potongan/tunjangan satu baris berisi jenis (Kasbon, Denda, Pinjaman, Seragam/alat, Lainnya; tunjangan: Transport, Makan, Jabatan, Lainnya) + keterangan + nilai; totalnya otomatis; semua baris tercetak di slip gaji. Perlu tabel rincian baru di modul `human_resource` (Gate 1–2, `docs.dbml` dulu). Cicilan kasbon dari Keuangan bisa ditarik otomatis menyusul |
 | RU-19 | Rekap upah freelance cukup tampilan, atau dibuat lebih rinci? | **Diputuskan Dafrin 06/12 (sesuai usulan): lebih rinci**: halaman rincian per freelance (`/hr/freelance-pay/$employeeId`) berisi daftar hari (tanggal, proyek, check-in diterima/ditolak, laporan harian ada/tidak, sah/tidak beserta alasan, dibayar/belum), pekerjaan borongan, dan riwayat pembayaran (tanggal, nilai, kas/bank, pembayar); daftar utama diberi ringkasan dan filter proyek |
-| RU-20 | Berkas tampil sebagai kartu atau tabel? | Usulan: **tabel** (Nomor, Judul, Jenis berlabel Indonesia, Pihak terkait, Tanggal, Status, Tanda tangan x/y, Aksi) dengan filter jenis/status/tanggal dan tab kategori; pratinjau di panel samping saat baris diklik |
-| RU-21 | Tiga menu Tanda tangan digabung? | Usulan: **satu menu "Tanda tangan" dengan tab** Menunggu saya (bawaan, dengan jumlah) · Saya minta · Semua tanda tangan (log, untuk yang berhak); gambar tanda tangan pindah ke halaman Akun saya; "Minta tanda tangan" juga dari aksi baris di Berkas. Menu berkurang dua (sejalan pemangkasan langkah 10) |
+| RU-20 | Berkas tampil sebagai kartu atau tabel? | **Diputuskan Dafrin 06/12: tabel** (Nomor, Judul, Jenis berlabel Indonesia, Pihak terkait, Tanggal, Status, Tanda tangan x/y, Aksi) dengan filter jenis/status/tanggal dan tab kategori; pratinjau di panel samping saat baris diklik. **Dafrin: pratinjau wajib ada** (juga di alur Tanda tangan, lihat RU-21) |
+| RU-21 | Tiga menu Tanda tangan digabung? | **Diputuskan Dafrin 06/12: satu menu "Tanda tangan" dengan tab** Menunggu saya (bawaan, dengan jumlah) · Saya minta · Semua tanda tangan (log, untuk yang berhak); gambar tanda tangan pindah ke halaman Akun saya; "Minta tanda tangan" juga dari aksi baris di Berkas. Menu berkurang dua (sejalan pemangkasan langkah 10). **Pratinjau dokumen** sebelum menandatangani dan saat memilih dokumen untuk diminta tanda tangan |
