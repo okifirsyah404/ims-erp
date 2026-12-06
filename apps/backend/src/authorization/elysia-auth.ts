@@ -90,6 +90,8 @@ export type ErpContext = {
 	 * session. `session` is then a stand-in built from the key's creator.
 	 */
 	apiKeyId?: string;
+	/** Scope of that key, for routes that filter by permission (the event feed). */
+	apiKeyScope?: TApiKeyScope;
 };
 
 /** A permission requirement, e.g. `'quotation:read'` (resource:action). */
@@ -364,7 +366,7 @@ async function keyResolve(
 			userAgent: context.request.headers.get('user-agent'),
 		},
 	} as unknown as SessionPayload;
-	const erp: ErpContext = { session, organizationId, member, apiKeyId: verified.keyId };
+	const erp: ErpContext = { session, organizationId, member, apiKeyId: verified.keyId, apiKeyScope: verified.scope };
 	setRequestApiKeyId(verified.keyId);
 
 	await checkRequirements(options.permission ?? [], organizationId, member.role, verified.scope, permissionResolver);

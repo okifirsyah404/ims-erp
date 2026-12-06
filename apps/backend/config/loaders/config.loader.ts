@@ -244,6 +244,12 @@ export function loadEnvConfig(
 			},
 		},
 
+		// ADR-0034 (BE-5-2): webhook secrets at rest; private targets only for local tests.
+		webhooks: {
+			secretKey: process.env.WEBHOOK_SECRET_KEY || null,
+			allowPrivateTargets: process.env.WEBHOOK_ALLOW_PRIVATE_TARGETS?.toLowerCase() === 'true',
+		},
+
 		pdf: {
 			// ERP-0067: headless Chromium for server-side PDFs; unset = no PDFs.
 			chromiumPath: process.env.PDF_CHROMIUM_PATH || null,
@@ -273,6 +279,8 @@ export function loadEnvConfig(
 			investorInstallmentDueCron: process.env.SCHEDULER_INVESTOR_INSTALLMENT_DUE_CRON ?? '0 8 * * *',
 			// B-35: the morning reminder for project tasks due tomorrow, 07:00 Jakarta.
 			projectTaskDueCron: process.env.SCHEDULER_PROJECT_TASK_DUE_CRON ?? '0 7 * * *',
+			// ADR-0034: business events older than 90 days are purged, 03:30 Jakarta.
+			eventRetentionCron: process.env.SCHEDULER_EVENT_RETENTION_CRON ?? '30 3 * * *',
 			guestPiiRetentionMonths:
 				process.env.GUEST_PII_RETENTION_MONTHS == null
 					? 24

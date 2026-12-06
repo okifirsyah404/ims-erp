@@ -1,8 +1,24 @@
+import { appConfig } from '@config/providers/config';
+import { EXPORTED_USER_SERVICE_TOKEN } from '@app/user/constants/di';
 import type { DependencyContainer } from 'tsyringe';
-import { EVENT_REPOSITORY_TOKEN, EVENT_SERVICE_TOKEN } from './constants/di';
+import { LivePermissionCheck } from './adapters/permission-check';
+import { FetchWebhookHttpClient } from './adapters/webhook-http';
+import {
+	DELIVERY_DISPATCHER_TOKEN,
+	EVENT_REPOSITORY_TOKEN,
+	EVENT_SERVICE_TOKEN,
+	PERMISSION_CHECK_TOKEN,
+	WEBHOOK_FANOUT_TOKEN,
+	WEBHOOK_HTTP_CLIENT_TOKEN,
+	WEBHOOK_REPOSITORY_TOKEN,
+	WEBHOOK_SERVICE_TOKEN,
+} from './constants/di';
 import { assertTopicPermissions } from './contracts/event.contract';
+import { BullDeliveryDispatcher } from './queues/webhook-delivery.queue';
 import { EventRepository } from './repositories/event.repository';
+import { WebhookRepository } from './repositories/webhook.repository';
 import { EventService } from './services/event.service';
+import { WebhookService } from './services/webhook.service';
 
 export * from './constants/di';
 
@@ -16,5 +32,26 @@ export * from './constants/di';
 export function registerAutomation(container: DependencyContainer): void {
 	assertTopicPermissions();
 	container.register(EVENT_REPOSITORY_TOKEN, { useClass: EventRepository });
+	container.register(WEBHOOK_REPOSITORY_TOKEN, { useClass: WebhookRepository });
+	container.register(DELIVERY_DISPATCHER_TOKEN, { useValue: new BullDeliveryDispatcher() });
+	container.register(PERMISSION_CHECK_TOKEN, { useValue: new LivePermissionCheck() });
+	container.register(WEBHOOK_HTTP_CLIENT_TOKEN, { useValue: new FetchWebhookHttpClient() });
+	container.register(WEBHOOK_SERVICE_TOKEN, {
+		useFactory: (c) =>
+			new WebhookService(
+				c.resolve(WEBHOOK_REPOSITORY_TOKEN),
+				c.resolve(EVENT_REPOSITORY_TOKEN),
+				c.resolve(DELIVERY_DISPATCHER_TOKEN),
+				c.resolve(PERMISSION_CHECK_TOKEN),
+				c.resolve(WEBHOOK_HTTP_CLIENT_TOKEN),
+				appConfig.webhooks,
+				// Creator names come from the user module contract (resolved lazily: `user` registers later).
+				async (ids) => {
+					const found = await c.resolve(EXPORTED_USER_SERVICE_TOKEN).summaries(ids);
+					return new Map([...found].map(([id, summary]) => [id, summary.name]));
+				},
+			),
+	});
+	container.register(WEBHOOK_FANOUT_TOKEN, { useFactory: (c) => c.resolve(WEBHOOK_SERVICE_TOKEN) });
 	container.register(EVENT_SERVICE_TOKEN, { useClass: EventService });
 }

@@ -1,10 +1,12 @@
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
 
 /**
- * AES-256-GCM helpers for the gateway secrets (ADR-0024 Q18).
+ * AES-256-GCM helpers for stored secrets: the payment gateway secrets
+ * (ADR-0024 Q18, `PAYMENT_SECRET_KEY`) and the webhook signing secrets
+ * (ADR-0034, `WEBHOOK_SECRET_KEY`).
  *
  * @remarks
- * The key lives in `PAYMENT_SECRET_KEY` (environment, never in the database).
+ * Each key lives in the environment, never in the database.
  * Every encryption uses a fresh 12-byte IV; the GCM tag is stored beside the
  * ciphertext, so a tampered row fails to decrypt instead of yielding garbage.
  * Nothing here logs; callers pass the key in.
@@ -18,11 +20,16 @@ export type TSealedSecret = {
 
 const ALGORITHM = 'aes-256-gcm';
 
-/** Parses the 32-byte key (64 hex chars or base64) and rejects anything else. */
-export function paymentSecretKey(raw: string): Buffer {
+/** Parses a 32-byte key (64 hex chars or base64) and rejects anything else. */
+export function secretKey(raw: string, name: string): Buffer {
 	const key = /^[0-9a-fA-F]{64}$/.test(raw) ? Buffer.from(raw, 'hex') : Buffer.from(raw, 'base64');
-	if (key.length !== 32) throw new Error('PAYMENT_SECRET_KEY must decode to 32 bytes');
+	if (key.length !== 32) throw new Error(`${name} must decode to 32 bytes`);
 	return key;
+}
+
+/** The payment gateway key (`PAYMENT_SECRET_KEY`). */
+export function paymentSecretKey(raw: string): Buffer {
+	return secretKey(raw, 'PAYMENT_SECRET_KEY');
 }
 
 /** Encrypts a secret with a fresh IV. */
@@ -54,4 +61,17 @@ export function openSecret(sealed: TSealedSecret, key: Buffer): string {
 /** Last four characters, so staff can recognise which secret is loaded. */
 export function last4(plaintext: string): string {
 	return plaintext.slice(-4);
+}
+
+/** One text column: `iv.tag.ciphertext` (base64 parts). */
+export function sealToText(plaintext: string, key: Buffer): string {
+	const sealed = sealSecret(plaintext, key);
+	return `${sealed.iv}.${sealed.tag}.${sealed.ciphertext}`;
+}
+
+/** Opens a value written by {@link sealToText}. */
+export function openFromText(text: string, key: Buffer): string {
+	const [iv, tag, ciphertext] = text.split('.');
+	if (!iv || !tag || !ciphertext) throw new Error('Malformed sealed secret');
+	return openSecret({ iv, tag, ciphertext }, key);
 }

@@ -492,6 +492,13 @@ const api = {
 	'apiKey.limitReached': 'You already have 10 active personal keys; revoke one first',
 	'apiKey.alreadyRevoked': 'The key is already revoked',
 	'apiKey.useLicensingRoute': 'Licence keys are revoked from their application',
+	'automation.webhookNotFound': 'Webhook not found',
+	'automation.deliveryNotFound': 'Delivery not found',
+	'automation.webhookUrl.invalid': 'Enter a valid URL',
+	'automation.webhookUrl.notHttps': 'The webhook URL must start with https://',
+	'automation.webhookUrl.privateTarget': 'The webhook URL may not point at a private network address',
+	'automation.webhookTopicNotAllowed': 'You may only subscribe to topics you can read',
+	'automation.webhookSecretKeyMissing': 'Webhook signing is not configured on the server (WEBHOOK_SECRET_KEY)',
 
 	// Borrowing (S4)
 	'assets.borrowingNotFound': 'Borrowing not found',
@@ -871,7 +878,6 @@ const api = {
 	'sales.gatewayProviderUnknown': 'Unknown payment provider',
 	'sales.gatewayProvider': 'The payment provider did not accept the request',
 	'sales.gatewayWebhookUnauthorized': 'Invalid webhook signature',
-	'automation.outboxNotFound': 'Event not found',
 	'catalog.notFound.listing': 'Listing not found',
 	'catalog.notFound.product': 'Product not found',
 	'catalog.listing.slug': 'Another listing already uses this slug',

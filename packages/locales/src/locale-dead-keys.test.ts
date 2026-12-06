@@ -313,6 +313,7 @@ const DYNAMIC_PREFIXES = [
 	'portal.role.',
 	'crm:portal.role.',
 	'catalog.notFound.',
+	'automation.webhookUrl.',
 	'catalog.listing.',
 	// Borrowing workflow (ERP-0036): status, purpose, condition, and event
 	// type all arrive as server values, so the label key has to be composed.

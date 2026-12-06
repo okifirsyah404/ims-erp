@@ -486,6 +486,13 @@ const api: Record<keyof typeof en, string> = {
 	'apiKey.limitReached': 'Anda sudah punya 10 kunci pribadi aktif; cabut salah satu dulu',
 	'apiKey.alreadyRevoked': 'Kunci sudah dicabut',
 	'apiKey.useLicensingRoute': 'Kunci lisensi dicabut dari aplikasinya',
+	'automation.webhookNotFound': 'Webhook tidak ditemukan',
+	'automation.deliveryNotFound': 'Pengiriman tidak ditemukan',
+	'automation.webhookUrl.invalid': 'Masukkan URL yang valid',
+	'automation.webhookUrl.notHttps': 'URL webhook harus diawali https://',
+	'automation.webhookUrl.privateTarget': 'URL webhook tidak boleh mengarah ke alamat jaringan privat',
+	'automation.webhookTopicNotAllowed': 'Anda hanya boleh berlangganan topik yang bisa Anda baca',
+	'automation.webhookSecretKeyMissing': 'Penandatanganan webhook belum diatur di server (WEBHOOK_SECRET_KEY)',
 
 	// Borrowing (S4)
 	'assets.borrowingNotFound': 'Peminjaman tidak ditemukan',
@@ -870,7 +877,6 @@ const api: Record<keyof typeof en, string> = {
 	'sales.gatewayProviderUnknown': 'Penyedia pembayaran tidak dikenal',
 	'sales.gatewayProvider': 'Penyedia pembayaran tidak menerima permintaan',
 	'sales.gatewayWebhookUnauthorized': 'Tanda tangan webhook tidak valid',
-	'automation.outboxNotFound': 'Event tidak ditemukan',
 	'catalog.notFound.listing': 'Listing tidak ditemukan',
 	'catalog.notFound.product': 'Produk tidak ditemukan',
 	'catalog.listing.slug': 'Slug ini sudah dipakai listing lain',

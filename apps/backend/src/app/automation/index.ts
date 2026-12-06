@@ -4,9 +4,14 @@
  */
 import Elysia from 'elysia';
 
+import { EventFeedController } from './controllers/event-feed.controller';
+import { WebhookController } from './controllers/webhook.controller';
+
 export { registerAutomation } from './container';
+export { registerEventRetentionSchedule, startEventRetentionWorker } from './queues/event-retention.queue';
+export { startWebhookDeliveryWorker } from './queues/webhook-delivery.worker';
 
 /** Elysia instance mounting every automation controller, in route order. */
 export function automationModule() {
-	return new Elysia({ name: 'automation' });
+	return new Elysia({ name: 'automation' }).use(WebhookController.plugin()).use(EventFeedController.plugin());
 }

@@ -147,6 +147,8 @@ export const SchedulerConfigSchema = z.object({
 	investorInstallmentDueCron: z.string().min(1),
 	/** B-35: daily reminder for project tasks due tomorrow (Asia/Jakarta). */
 	projectTaskDueCron: z.string().min(1),
+	/** ADR-0034 (DB-5-2): daily purge of business events older than 90 days. */
+	eventRetentionCron: z.string().min(1),
 	/** Guest PII is nulled this many months after `closed_at`. */
 	guestPiiRetentionMonths: z.number().int().min(1),
 	/** Cron for the read-notification prune; daily by default. */
@@ -207,6 +209,17 @@ export const PaymentGatewayConfigSchema = z.object({
 	fake: z.object({ secret: z.string().min(16) }).nullish(),
 });
 
+/**
+ * ADR-0034 (BE-5-2): webhook signing secrets are stored encrypted with
+ * `secretKey` (32 bytes, hex or base64); without it webhooks cannot be
+ * created. `allowPrivateTargets` lets a local receiver (`http://localhost`)
+ * be used in development; it must stay off anywhere else (SSRF).
+ */
+export const WebhookConfigSchema = z.object({
+	secretKey: z.string().min(1).nullable(),
+	allowPrivateTargets: z.boolean(),
+});
+
 export const EnvConfigSchema = z.object({
 	instance: InstanceConfigSchema,
 	app: AppConfigSchema,
@@ -218,6 +231,7 @@ export const EnvConfigSchema = z.object({
 	scheduler: SchedulerConfigSchema,
 	paymentGateway: PaymentGatewayConfigSchema,
 	pdf: PdfConfigSchema,
+	webhooks: WebhookConfigSchema,
 });
 
 export type TInstanceConfig = z.infer<typeof InstanceConfigSchema>;
@@ -229,5 +243,6 @@ export type TMailConfig = z.infer<typeof MailConfigSchema>;
 export type TAuthConfig = z.infer<typeof AuthConfigSchema>;
 export type TSchedulerConfig = z.infer<typeof SchedulerConfigSchema>;
 export type TPdfConfig = z.infer<typeof PdfConfigSchema>;
+export type TWebhookConfig = z.infer<typeof WebhookConfigSchema>;
 export type TPaymentGatewayConfig = z.infer<typeof PaymentGatewayConfigSchema>;
 export type TEnvConfig = z.infer<typeof EnvConfigSchema>;
