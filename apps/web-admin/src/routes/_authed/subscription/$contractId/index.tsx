@@ -17,6 +17,7 @@ import { Activity, Ban, Copy, KeyRound, Plus } from 'lucide-react';
 import { DataTable } from '@/components/data-table/data-table';
 import type { DataTableFeatures } from '@/components/data-table/data-table-features';
 import { RowActions } from '@/components/data-table/row-actions';
+import { useConfirm } from '@/components/confirm-dialog';
 import { EmptyState, ErrorState } from '@/components/empty-state';
 import { PageSkeleton } from '@/components/page-skeleton';
 import { ContractBadges } from '@/components/licensing/contract-badges';
@@ -73,6 +74,7 @@ function ContractDetailPage() {
 	const [expiresOn, setExpiresOn] = useState('');
 	const [keyNotes, setKeyNotes] = useState('');
 	const [busy, setBusy] = useState(false);
+	const confirm = useConfirm();
 
 	if (isPending) return <PageSkeleton />;
 	if (isError) {
@@ -108,6 +110,14 @@ function ContractDetailPage() {
 		setDialog(next);
 	};
 	const renew = async () => {
+		if (
+			!(await confirm({
+				title: t('licensing:renewConfirm.title', { code: data.code }),
+				description: t('licensing:renewConfirm.description'),
+				confirmLabel: t('licensing:action.renew'),
+			}))
+		)
+			return;
 		setBusy(true);
 		try {
 			const created = await renewContract(contractId);

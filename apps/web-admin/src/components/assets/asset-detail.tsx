@@ -205,7 +205,7 @@ export function AssetDetail({ assetId }: { assetId: string }) {
 					empty={t('assets:detail.noHistory')}
 					rows={history.documents.map((document) => ({
 						id: document.id,
-						left: document.documentType,
+						left: t(`assets:documentType.${document.documentType}`),
 						right: document.fileName,
 					}))}
 				/>

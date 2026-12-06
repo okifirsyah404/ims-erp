@@ -68,6 +68,8 @@ const licensing: Record<keyof typeof en, string> = {
 	'action.reactivate': 'Aktifkan kembali',
 	'action.terminate': 'Hentikan',
 	'action.renew': 'Perpanjang',
+	'renewConfirm.title': 'Perpanjang {{code}}?',
+	'renewConfirm.description': 'Draf periode berikutnya dibuat dengan ketentuan yang sama; tagihkan lewat SPH baru.',
 	'action.quote': 'Buat SPH',
 	'action.addKey': 'Tambah kunci',
 	'action.revoke': 'Cabut',
@@ -162,6 +164,7 @@ const licensing: Record<keyof typeof en, string> = {
 	'result.revoked': 'Kunci dicabut',
 	'result.seat_limit': 'Kursi habis',
 	'result.not_activated': 'Belum diaktivasi',
+	'result.scheduled': 'Terjadwal',
 
 	'apiKeys.title': 'Kunci API lisensi',
 	'apiKeys.description': 'Setiap aplikasi sendiri memanggil API lisensi dengan kuncinya sendiri. Kunci hanya bisa memeriksa dan mengaktivasi lisensi aplikasinya.',

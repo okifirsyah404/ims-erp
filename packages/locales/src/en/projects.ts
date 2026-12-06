@@ -120,6 +120,8 @@ const projects = {
 	'tasks.added': 'Task added',
 	'tasks.remove': 'Remove',
 	'tasks.removed': 'Task removed',
+	'tasks.removeConfirmTitle': 'Remove task "{{task}}"?',
+	'tasks.removeConfirmBody': 'The task disappears from the project and from the assignee\'s list.',
 	'evidence.title': 'Evidence',
 	'evidence.empty': 'No evidence yet.',
 	'evidence.kind': 'Evidence type',

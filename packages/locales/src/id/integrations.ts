@@ -52,6 +52,8 @@ const integrations: Record<keyof typeof en, string> = {
 	'outbox.send': 'Kirim sekarang',
 	'outbox.sent': 'Event terkirim',
 	'outbox.notSent': 'Belum terkirim: {{reason}}',
+	'outbox.sendConfirmTitle': 'Kirim ulang "{{event}}"?',
+	'outbox.sendConfirmBody': 'Alur n8n berjalan lagi untuk event ini, jadi pesan bisa sampai ke pelanggan dua kali.',
 	'outbox.status.pending': 'Menunggu',
 	'outbox.status.published': 'Terkirim',
 	'outbox.status.failed': 'Gagal',

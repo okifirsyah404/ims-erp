@@ -103,6 +103,11 @@ export function SalesReturnForm({
 	const language = i18n.language === 'en' ? 'en-GB' : 'id-ID';
 
 	const receipt = options.find((row) => row.id === deliveryId);
+	// U-4: a delivery note by its number, order and customer; undefined while the list loads.
+	const deliveryLabel = (id: string) => {
+		const row = options.find((option) => option.id === id);
+		return row ? `${row.code} — ${row.orderCode ?? '—'} — ${row.customerName}` : undefined;
+	};
 	const draft = (id: string): TLineDraft => lines[id] ?? { quantity: '', serials: [] };
 	const setLine = (id: string, patch: Partial<TLineDraft>) => setLines((current) => ({ ...current, [id]: { ...draft(id), ...patch } }));
 	const quantityOf = (item: TReturnableDelivery['items'][number]) =>
@@ -151,7 +156,14 @@ export function SalesReturnForm({
 								}}
 							>
 								<SelectTrigger id='srt-receipt' className='w-full'>
-									<SelectValue />
+									{/* U-4: the trigger shows the delivery note number, never its UUID. */}
+									<SelectValue>
+										{(value: string) =>
+											value === 'none'
+												? t('sales:returns.pickDelivery')
+												: (deliveryLabel(value) ?? t('sales:returns.pickDelivery'))
+										}
+									</SelectValue>
 								</SelectTrigger>
 								<SelectContent>
 									<SelectItem value='none'>{t('sales:returns.pickDelivery')}</SelectItem>

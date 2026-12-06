@@ -23,6 +23,8 @@ const crm: Record<keyof typeof en, string> = {
 	'customers.filterAll': 'Semua status',
 	'customers.saved': 'Pelanggan disimpan',
 	'customers.deactivate': 'Nonaktifkan',
+	'customers.deactivateConfirmTitle': 'Nonaktifkan {{name}}?',
+	'customers.deactivateConfirmBody': 'Pelanggan tidak bisa dipilih lagi di SPH baru.',
 	'customers.activate': 'Aktifkan',
 	'customers.deactivated': 'Pelanggan dinonaktifkan',
 	'customers.activated': 'Pelanggan diaktifkan',

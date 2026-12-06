@@ -38,6 +38,7 @@ import {
 } from '@/lib/finance-api';
 import { formatAmount } from '@/lib/format';
 import { usePermission } from '@/lib/use-permission';
+import { useSourceTypeLabel } from '@/lib/use-source-type-label';
 import { JournalEntryDialog } from './journal-entry-dialog';
 import { ReasonDialog } from './reason-dialog';
 
@@ -60,6 +61,7 @@ const STATUS_VARIANT: Record<TJournalStatus, 'secondary' | 'outline' | 'destruct
  */
 export function JournalPage() {
 	const { t } = useTranslation(['finance', 'common']);
+	const { sourceTypeLabel, sourceModuleLabel } = useSourceTypeLabel();
 	const confirm = useConfirm();
 	const queryClient = useQueryClient();
 	const canRead = usePermission('journal.read');
@@ -144,9 +146,12 @@ export function JournalPage() {
 			{
 				id: 'source',
 				header: t('finance:journal.source'),
-				meta: { cellClassName: 'font-mono text-xs' },
+				meta: { cellClassName: 'text-xs' },
+				// U-4: labels, not the server's module/type codes.
 				cell: ({ row }) =>
-					`${row.original.sourceModule}${row.original.sourceType ? ` / ${row.original.sourceType}` : ''}`,
+					row.original.sourceType
+						? `${sourceModuleLabel(row.original.sourceModule)} / ${sourceTypeLabel(row.original.sourceType)}`
+						: sourceModuleLabel(row.original.sourceModule),
 			},
 			{
 				id: 'description',
@@ -240,7 +245,7 @@ export function JournalPage() {
 				},
 			},
 		];
-	}, [busy, canApprove, canReverse, canSubmit, canUpdate, confirm, t, transition, sort]);
+	}, [busy, canApprove, canReverse, canSubmit, canUpdate, confirm, t, transition, sort, sourceModuleLabel, sourceTypeLabel]);
 
 	if (!canRead) {
 		return <EmptyState icon={BookText} title={t('finance:journal.title')} bordered />;

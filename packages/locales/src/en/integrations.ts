@@ -50,6 +50,8 @@ const integrations = {
 	'outbox.send': 'Send now',
 	'outbox.sent': 'Event sent',
 	'outbox.notSent': 'Not sent: {{reason}}',
+	'outbox.sendConfirmTitle': 'Send "{{event}}" again?',
+	'outbox.sendConfirmBody': 'The n8n workflow runs again for this event, so a message may reach the customer twice.',
 	'outbox.status.pending': 'Waiting',
 	'outbox.status.published': 'Sent',
 	'outbox.status.failed': 'Failed',

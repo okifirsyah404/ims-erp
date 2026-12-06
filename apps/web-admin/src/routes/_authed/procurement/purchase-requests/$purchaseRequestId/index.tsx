@@ -5,6 +5,7 @@ import type { CellData, ColumnDef } from '@tanstack/react-table';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { useConfirm } from '@/components/confirm-dialog';
 import { ErrorState } from '@/components/empty-state';
 import { PageSkeleton } from '@/components/page-skeleton';
 
@@ -121,6 +122,7 @@ function PurchaseRequestDetailPage() {
 	const [createPoOpen, setCreatePoOpen] = useState(false);
 	const [reason, setReason] = useState('');
 	const [busy, setBusy] = useState(false);
+	const confirm = useConfirm();
 	const { data, isPending, isError, error } = useQuery(purchaseRequestQueryOptions(purchaseRequestId));
 
 	async function run(action: () => Promise<unknown>, message: string) {
@@ -181,7 +183,16 @@ function PurchaseRequestDetailPage() {
 							onClick={() =>
 								void (async () => {
 									// K1 (P7-3): the owner confirms approving their own request; it is audited.
-									if (!(await selfApproval.confirmOwn(own, 'purchaseRequest'))) return;
+									if (own) {
+										if (!(await selfApproval.confirmOwn(own, 'purchaseRequest'))) return;
+									} else if (
+										!(await confirm({
+											title: t('procurement:prs.approveConfirmTitle', { code: data.code ?? data.subject }),
+											description: t('procurement:prs.approveConfirmBody'),
+											confirmLabel: t('procurement:pos.approve'),
+										}))
+									)
+										return;
 									await run(() => approvePurchaseRequest(purchaseRequestId), t('procurement:prs.approved'));
 								})()
 							}

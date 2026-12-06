@@ -103,6 +103,11 @@ export function PurchaseReturnForm({
 	const language = i18n.language === 'en' ? 'en-GB' : 'id-ID';
 
 	const receipt = options.find((row) => row.id === receiptId);
+	// U-4: a goods receipt by its number, order and supplier; undefined while the list loads.
+	const receiptLabel = (id: string) => {
+		const row = options.find((option) => option.id === id);
+		return row ? `${row.code} — ${row.purchaseOrderCode ?? '—'} — ${row.supplierName}` : undefined;
+	};
 	const draft = (id: string): TLineDraft => lines[id] ?? { quantity: '', serials: [] };
 	const setLine = (id: string, patch: Partial<TLineDraft>) => setLines((current) => ({ ...current, [id]: { ...draft(id), ...patch } }));
 	const quantityOf = (item: TReturnableReceipt['items'][number]) =>
@@ -151,7 +156,14 @@ export function PurchaseReturnForm({
 								}}
 							>
 								<SelectTrigger id='rt-receipt' className='w-full'>
-									<SelectValue />
+									{/* U-4: the trigger shows the goods receipt number, never its UUID. */}
+									<SelectValue>
+										{(value: string) =>
+											value === 'none'
+												? t('procurement:returns.pickReceipt')
+												: (receiptLabel(value) ?? t('procurement:returns.pickReceipt'))
+										}
+									</SelectValue>
 								</SelectTrigger>
 								<SelectContent>
 									<SelectItem value='none'>{t('procurement:returns.pickReceipt')}</SelectItem>

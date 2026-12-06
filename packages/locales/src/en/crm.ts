@@ -20,6 +20,8 @@ const crm = {
 	'customers.filterAll': 'All statuses',
 	'customers.saved': 'Customer saved',
 	'customers.deactivate': 'Deactivate',
+	'customers.deactivateConfirmTitle': 'Deactivate {{name}}?',
+	'customers.deactivateConfirmBody': 'The customer can no longer be picked on new quotations.',
 	'customers.activate': 'Activate',
 	'customers.deactivated': 'Customer deactivated',
 	'customers.activated': 'Customer activated',

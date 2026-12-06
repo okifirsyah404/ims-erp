@@ -18,6 +18,7 @@ import { DataTable } from '@/components/data-table/data-table';
 import { DataTableCard } from '@/components/data-table/data-table-card';
 import type { DataTableFeatures } from '@/components/data-table/data-table-features';
 import { RowActions } from '@/components/data-table/row-actions';
+import { useConfirm } from '@/components/confirm-dialog';
 import { EmptyState, ErrorState } from '@/components/empty-state';
 import { PaginationControls } from '@/components/pagination/pagination-controls';
 import { toast } from '@/components/toast';
@@ -50,9 +51,22 @@ function WebhooksPage() {
 	const summary = useQuery(outboxSummaryQueryOptions());
 	const { data, isPending, isError, error } = useQuery(outboxQueryOptions({ page, status: status || undefined, topic: topic || undefined }));
 	const [busy, setBusy] = useState<string | null>(null);
+	const confirm = useConfirm();
 
 	const send = useCallback(
-		async (id: string) => {
+		async (row: TOutboxMessage) => {
+			// U-2: sending again can trigger the n8n workflow a second time, so ask first.
+			if (
+				!(await confirm({
+					title: t('integrations:outbox.sendConfirmTitle', {
+						event: t(`integrations:outbox.topic.${row.topic}`),
+					}),
+					description: t('integrations:outbox.sendConfirmBody'),
+					confirmLabel: t('integrations:outbox.send'),
+				}))
+			)
+				return;
+			const id = row.id;
 			setBusy(id);
 			try {
 				const message = await retryOutbox(id);
@@ -65,7 +79,7 @@ function WebhooksPage() {
 				setBusy(null);
 			}
 		},
-		[queryClient, t],
+		[confirm, queryClient, t],
 	);
 
 	const columns = useMemo<ColumnDef<DataTableFeatures, TOutboxMessage, CellData>[]>(
@@ -79,24 +93,16 @@ function WebhooksPage() {
 			{
 				id: 'event',
 				header: t('integrations:outbox.event'),
-				cell: ({ row }) => (
-					<>
-						{t(`integrations:outbox.topic.${row.original.topic}`)}
-						<div className='font-mono text-xs text-muted-foreground'>{row.original.id}</div>
-					</>
-				),
+				// U-4: the topic label only; the message UUID is internal.
+				cell: ({ row }) => t(`integrations:outbox.topic.${row.original.topic}`),
 			},
 			{
 				id: 'record',
 				header: t('integrations:outbox.record'),
 				meta: { cellClassName: 'max-w-64 truncate text-sm' },
 				cell: ({ row }) =>
-					String(
-						row.original.payload.reference ??
-							row.original.payload.name ??
-							row.original.aggregateId ??
-							'—',
-					),
+					// U-4: the aggregate id is a UUID, so it is not a fallback label.
+					String(row.original.payload.reference ?? row.original.payload.name ?? '—'),
 			},
 			{
 				accessorKey: 'attempts',
@@ -134,7 +140,7 @@ function WebhooksPage() {
 								label: t('integrations:outbox.send'),
 								icon: Send,
 								hidden: !canSend || row.original.status === 'published',
-								onSelect: () => void send(row.original.id),
+								onSelect: () => void send(row.original),
 							},
 						]}
 					/>

@@ -16,6 +16,7 @@ import {
 	type TAdjustmentStatus,
 	type TStockAdjustment,
 } from '@/lib/adjustment-api';
+import { useConfirm } from '@/components/confirm-dialog';
 import { EmptyState, ErrorState } from '@/components/empty-state';
 import { Ban, Check, ClipboardList, Play, Plus, Send, X } from 'lucide-react';
 import { RowActions } from '@/components/data-table/row-actions';
@@ -58,6 +59,7 @@ export function AdjustmentList() {
 	);
 
 	const navigate = useNavigate();
+	const confirm = useConfirm();
 	// PH-ADJ: approving (prices), rejecting (reason) and posting (confirmation)
 	// happen on the detail page, where those dialogs live.
 	const openDetail = useCallback(
@@ -102,6 +104,28 @@ export function AdjustmentList() {
 			toast.error(mutationError.message);
 		},
 	});
+
+	// U-2: submitting locks the draft and cancelling closes it, so both ask first.
+	const confirmDraftAction = useCallback(
+		async (adjustment: TStockAdjustment, action: 'submit' | 'cancel') => {
+			const go = await confirm(
+				action === 'submit'
+					? {
+							title: t('inventory:adjustmentActions.submitConfirmTitle', { code: adjustment.code }),
+							description: t('inventory:adjustmentActions.submitConfirmBody'),
+							confirmLabel: t('inventory:adjustmentActions.submit'),
+						}
+					: {
+							title: t('inventory:adjustmentActions.cancelConfirmTitle', { code: adjustment.code }),
+							description: t('inventory:adjustmentActions.cancelConfirmBody'),
+							confirmLabel: t('inventory:adjustmentActions.cancel'),
+							destructive: true,
+						},
+			);
+			if (go) transition.mutate({ id: adjustment.id, action });
+		},
+		[confirm, t, transition],
+	);
 
 	const columns = useMemo<
 		ColumnDef<DataTableFeatures, TStockAdjustment, CellData>[]
@@ -168,8 +192,7 @@ export function AdjustmentList() {
 								icon: Send,
 								hidden: row.original.status !== 'draft' || !canWrite,
 								disabled: transition.isPending,
-								onSelect: () =>
-									transition.mutate({ id: row.original.id, action: 'submit' }),
+								onSelect: () => void confirmDraftAction(row.original, 'submit'),
 							},
 							{
 								key: 'cancel',
@@ -177,8 +200,7 @@ export function AdjustmentList() {
 								icon: Ban,
 								hidden: row.original.status !== 'draft' || !canWrite,
 								disabled: transition.isPending,
-								onSelect: () =>
-									transition.mutate({ id: row.original.id, action: 'cancel' }),
+								onSelect: () => void confirmDraftAction(row.original, 'cancel'),
 							},
 							{
 								key: 'approve',
@@ -212,7 +234,7 @@ export function AdjustmentList() {
 				),
 			},
 		],
-		[t, transition, canWrite, canApprove, canPost, openDetail],
+		[t, transition, canWrite, canApprove, canPost, openDetail, confirmDraftAction],
 	);
 
 	const rows = data?.data ?? [];

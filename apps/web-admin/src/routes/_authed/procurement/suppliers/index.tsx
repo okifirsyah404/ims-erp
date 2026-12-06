@@ -39,6 +39,7 @@ import {
 	SelectValue,
 } from '@ims-erp/ui/components/select';
 import { Skeleton } from '@ims-erp/ui/components/skeleton';
+import { useConfirm } from '@/components/confirm-dialog';
 import { DataTable } from '@/components/data-table/data-table';
 import type { DataTableFeatures } from '@/components/data-table/data-table-features';
 import { RowActions } from '@/components/data-table/row-actions';
@@ -96,6 +97,7 @@ function SupplierListPage() {
 	const [creating, setCreating] = useState(false);
 	const [submitting, setSubmitting] = useState(false);
 	const [searchDraft, setSearchDraft] = useState(search.search ?? '');
+	const confirm = useConfirm();
 
 	const params = {
 		page: search.page ?? 1,
@@ -131,6 +133,16 @@ function SupplierListPage() {
 	}
 
 	async function toggleActive(company: TSupplierCompany) {
+		if (
+			company.status === 'active' &&
+			!(await confirm({
+				title: t('procurement:suppliers.deactivateConfirmTitle', { name: company.name }),
+				description: t('procurement:suppliers.deactivateConfirmBody'),
+				confirmLabel: t('procurement:suppliers.deactivate'),
+				destructive: true,
+			}))
+		)
+			return;
 		try {
 			await setSupplierCompanyActive(company.id, company.status !== 'active');
 			await refresh();

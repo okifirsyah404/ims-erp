@@ -39,6 +39,7 @@ import {
 import { formatDateTime } from '@/lib/format';
 import { documentSignatureSectionQueryOptions } from '@/lib/signature-api';
 import { usePermission } from '@/lib/use-permission';
+import { useSourceTypeLabel } from '@/lib/use-source-type-label';
 
 /**
  * `/documents/files/$documentId` — the document viewer.
@@ -77,6 +78,7 @@ function isPdfFile(file: TDocumentFile | undefined) {
 
 function DocumentViewerPage() {
 	const { t, i18n } = useTranslation(['documents', 'signatures', 'common']);
+	const { sourceTypeLabel } = useSourceTypeLabel();
 	const { documentId } = Route.useParams();
 	const search = Route.useSearch();
 	const navigate = Route.useNavigate();
@@ -446,9 +448,9 @@ function DocumentViewerPage() {
 								<CardTitle>{t('documents:overview')}</CardTitle>
 							</CardHeader>
 							<CardContent className='grid gap-3 text-sm sm:grid-cols-3'>
-								<Detail label={t('documents:type')} value={data.documentType} />
+								<Detail label={t('documents:type')} value={sourceTypeLabel(data.documentType)} />
 								<Detail label={t('documents:issuedOn')} value={data.issuedOn} />
-								<Detail label={t('documents:source')} value={data.sourceType} />
+								<Detail label={t('documents:source')} value={sourceTypeLabel(data.sourceType)} />
 							</CardContent>
 						</Card>
 

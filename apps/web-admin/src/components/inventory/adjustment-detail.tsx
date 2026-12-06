@@ -195,6 +195,24 @@ export function AdjustmentDetail({ adjustmentId }: { adjustmentId: string }) {
 		}).then((go) => {
 			if (go) transition.mutate({ action: 'post' });
 		});
+	// U-2: submitting locks the draft and cancelling closes it, so both ask first.
+	const submit = () =>
+		void confirm({
+			title: t('inventory:adjustmentActions.submitConfirmTitle', { code: adjustment.code }),
+			description: t('inventory:adjustmentActions.submitConfirmBody'),
+			confirmLabel: t('inventory:adjustmentActions.submit'),
+		}).then((go) => {
+			if (go) transition.mutate({ action: 'submit' });
+		});
+	const cancel = () =>
+		void confirm({
+			title: t('inventory:adjustmentActions.cancelConfirmTitle', { code: adjustment.code }),
+			description: t('inventory:adjustmentActions.cancelConfirmBody'),
+			confirmLabel: t('inventory:adjustmentActions.cancel'),
+			destructive: true,
+		}).then((go) => {
+			if (go) transition.mutate({ action: 'cancel' });
+		});
 
 	return (
 		<div className='space-y-4'>
@@ -283,14 +301,14 @@ export function AdjustmentDetail({ adjustmentId }: { adjustmentId: string }) {
 						<>
 							<Button
 								disabled={transition.isPending}
-								onClick={() => transition.mutate({ action: 'submit' })}
+								onClick={submit}
 							>
 								{t('inventory:adjustmentActions.submit')}
 							</Button>
 							<Button
 								variant='ghost'
 								disabled={transition.isPending}
-								onClick={() => transition.mutate({ action: 'cancel' })}
+								onClick={cancel}
 							>
 								{t('inventory:adjustmentActions.cancel')}
 							</Button>

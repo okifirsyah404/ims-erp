@@ -237,6 +237,10 @@ const DYNAMIC_PREFIXES = [
 	'licensing:keys.status.',
 	'licensing:events.kind.',
 	'licensing:result.',
+	// U-4: server source/document type codes and journal source modules.
+	'common:sourceType.',
+	'common:sourceModule.',
+	'assets:documentType.',
 	'integrations:catalog.priceMode.',
 	'integrations:catalog.outOfStock.',
 	'integrations:outbox.status.',

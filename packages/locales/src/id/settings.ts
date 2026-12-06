@@ -36,9 +36,9 @@ const settings: Record<keyof typeof en, string> = {
 	'document.title': 'Pengaturan Dokumen',
 	'document.description': 'Nilai yang dipakai saat dokumen dicetak dan ditandatangani.',
 	'document.settingsTitle': 'Pengaturan dokumen',
-	'document.settingsDescription': 'Nilai yang dipakai modul dokumen (grup `document`).',
+	'document.settingsDescription': 'Nilai yang dipakai modul dokumen saat dokumen dicetak dan ditandatangani.',
 	'document.settingsEmpty':
-		'Belum ada pengaturan dokumen. `document.signature_request_expiry_days` ditulis oleh alur permintaan tanda tangan (ERP-0048).',
+		'Belum ada pengaturan dokumen. Pengaturan muncul di sini setelah fitur dokumen menyimpannya, misalnya berapa hari permintaan tanda tangan tetap terbuka.',
 
 	'paymentGateways.title': 'Gateway pembayaran',
 	'paymentGateways.description':
@@ -175,6 +175,15 @@ const settings: Record<keyof typeof en, string> = {
 	'numbering.type.ticket': 'Tiket servis',
 	'numbering.type.employee': 'Karyawan',
 	'numbering.type.document': 'Dokumen',
+	'numbering.type.expense_claim': 'Klaim biaya',
+	'numbering.type.employee_advance': 'Kasbon karyawan',
+	'numbering.type.expense_settlement': 'Pertanggungjawaban kasbon',
+	'numbering.type.investor': 'Data investor',
+	'numbering.type.agreement': 'Perjanjian investor',
+	'numbering.type.fund_transaction': 'Transaksi dana investor',
+	'numbering.type.profit_sharing_period': 'Periode bagi hasil',
+	'numbering.type.project_fund_settlement': 'Penyelesaian dana proyek',
+	'numbering.type.report': 'Laporan investor',
 
 	// Payroll settings (ERP-0120).
 	'payroll.title': 'Penggajian',

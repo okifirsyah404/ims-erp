@@ -8,6 +8,7 @@ import { Badge } from '@ims-erp/ui/components/badge';
 import { Button } from '@ims-erp/ui/components/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@ims-erp/ui/components/card';
 import { Input } from '@ims-erp/ui/components/input';
+import { useConfirm } from '@/components/confirm-dialog';
 import { EmptyState } from '@/components/empty-state';
 import { SectionSkeleton } from '@/components/page-skeleton';
 import { toast } from '@/components/toast';
@@ -49,6 +50,7 @@ function MonthlyArchivesPage() {
 	const canRead = usePermission('financial_report.read');
 	const canArchive = usePermission('accounting_period.close');
 	const queryClient = useQueryClient();
+	const confirm = useConfirm();
 
 	const [page, setPage] = useState(1);
 	const initial = lastMonth();
@@ -127,7 +129,19 @@ function MonthlyArchivesPage() {
 						<Button
 							size='sm'
 							disabled={archive.isPending}
-							onClick={() => archive.mutate()}
+							onClick={async () => {
+								// U-2: an archived month is frozen for good, so ask first.
+								if (
+									await confirm({
+										title: t('finance:archives.confirmTitle', {
+											period: `${year}-${String(month).padStart(2, '0')}`,
+										}),
+										description: t('finance:archives.confirmBody'),
+										confirmLabel: t('finance:archives.archive'),
+									})
+								)
+									archive.mutate();
+							}}
 						>
 							{t('finance:archives.archive')}
 						</Button>

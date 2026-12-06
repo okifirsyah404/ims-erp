@@ -32,9 +32,9 @@ const settings = {
 	'document.title': 'Document settings',
 	'document.description': 'The values used when documents are printed and signed.',
 	'document.settingsTitle': 'Document settings',
-	'document.settingsDescription': 'Values used by the document module (group `document`).',
+	'document.settingsDescription': 'Values the document module uses when documents are printed and signed.',
 	'document.settingsEmpty':
-		'No document settings yet. `document.signature_request_expiry_days` is written by the signature request flow (ERP-0048).',
+		'No document settings yet. They appear here once a document feature saves one, for example how many days a signature request stays open.',
 
 	'paymentGateways.title': 'Payment gateways',
 	'paymentGateways.description':
@@ -171,6 +171,15 @@ const settings = {
 	'numbering.type.ticket': 'Service ticket',
 	'numbering.type.employee': 'Employee',
 	'numbering.type.document': 'Document',
+	'numbering.type.expense_claim': 'Expense claim',
+	'numbering.type.employee_advance': 'Employee advance',
+	'numbering.type.expense_settlement': 'Advance settlement',
+	'numbering.type.investor': 'Investor',
+	'numbering.type.agreement': 'Investor agreement',
+	'numbering.type.fund_transaction': 'Investor fund transaction',
+	'numbering.type.profit_sharing_period': 'Profit-sharing period',
+	'numbering.type.project_fund_settlement': 'Project fund settlement',
+	'numbering.type.report': 'Investor report',
 
 	// Payroll settings (ERP-0120).
 	'payroll.title': 'Payroll',

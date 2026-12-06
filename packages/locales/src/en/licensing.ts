@@ -66,6 +66,8 @@ const licensing = {
 	'action.reactivate': 'Reactivate',
 	'action.terminate': 'Terminate',
 	'action.renew': 'Renew',
+	'renewConfirm.title': 'Renew {{code}}?',
+	'renewConfirm.description': 'A draft for the next period is created with the same terms; bill it with a new SPH.',
 	'action.quote': 'Create SPH',
 	'action.addKey': 'Add key',
 	'action.revoke': 'Revoke',
@@ -160,6 +162,7 @@ const licensing = {
 	'result.revoked': 'Key revoked',
 	'result.seat_limit': 'No seat left',
 	'result.not_activated': 'Not activated',
+	'result.scheduled': 'Scheduled',
 
 	'apiKeys.title': 'License API keys',
 	'apiKeys.description': 'Each own application calls the license API with its own key. A key can only check and activate licenses of its application.',

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MapPin, UserRound } from 'lucide-react';
 
+import { useConfirm } from '@/components/confirm-dialog';
 import { EmptyState, ErrorState } from '@/components/empty-state';
 import { PageSkeleton } from '@/components/page-skeleton';
 
@@ -260,6 +261,7 @@ function SupplierDetailPage() {
 	const [addingPerson, setAddingPerson] = useState(false);
 	const [addingAddress, setAddingAddress] = useState(false);
 	const [busy, setBusy] = useState(false);
+	const confirm = useConfirm();
 	const { data, isPending, isError, error } = useQuery(supplierCompanyQueryOptions(supplierId));
 
 	async function run(action: () => Promise<unknown>, message: string) {
@@ -304,12 +306,22 @@ function SupplierDetailPage() {
 						<Button
 							variant='outline'
 							disabled={busy}
-							onClick={() =>
+							onClick={async () => {
+								if (
+									data.status === 'active' &&
+									!(await confirm({
+										title: t('procurement:suppliers.deactivateConfirmTitle', { name: data.name }),
+										description: t('procurement:suppliers.deactivateConfirmBody'),
+										confirmLabel: t('procurement:suppliers.deactivate'),
+										destructive: true,
+									}))
+								)
+									return;
 								void run(
 									() => setSupplierCompanyActive(supplierId, data.status !== 'active'),
 									data.status === 'active' ? t('procurement:suppliers.deactivated') : t('procurement:suppliers.activated'),
-								)
-							}
+								);
+							}}
 						>
 							{data.status === 'active' ? t('procurement:suppliers.deactivate') : t('procurement:suppliers.activate')}
 						</Button>

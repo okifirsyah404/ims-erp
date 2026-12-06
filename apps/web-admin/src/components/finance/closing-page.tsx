@@ -17,6 +17,7 @@ import { CalendarCheck, CircleCheck, CircleX, Lock, LockOpen } from 'lucide-reac
 import { RowActions } from '@/components/data-table/row-actions';
 import { DataTable } from '@/components/data-table/data-table';
 import type { DataTableFeatures } from '@/components/data-table/data-table-features';
+import { useConfirm } from '@/components/confirm-dialog';
 import { EmptyState, ErrorState } from '@/components/empty-state';
 import { toast } from '@/components/toast';
 import {
@@ -73,6 +74,7 @@ export function ClosingPage() {
 	const [creatingPeriod, setCreatingPeriod] = useState(false);
 	// M09-4: reopening asks for a reason first.
 	const [reopening, setReopening] = useState<TPeriod | null>(null);
+	const confirm = useConfirm();
 
 	const { data: checklist } = useQuery({
 		...closeChecklistQueryOptions(applied.year, applied.month),
@@ -128,6 +130,36 @@ export function ClosingPage() {
 		},
 		onError: (mutationError: Error) => toast.error(mutationError.message),
 	});
+
+	// U-2: closing, locking and settling PPN change what can still be posted, so ask first.
+	const confirmTransition = async (period: TPeriod, to: 'closed' | 'locked') => {
+		const go = await confirm(
+			to === 'closed'
+				? {
+						title: t('finance:periods.closeConfirm.title', { code: period.code }),
+						description: t('finance:periods.closeConfirm.description'),
+						confirmLabel: t('finance:periods.transition.closed'),
+						destructive: true,
+					}
+				: {
+						title: t('finance:periods.lockConfirm.title', { code: period.code }),
+						description: t('finance:periods.lockConfirm.description'),
+						confirmLabel: t('finance:periods.transition.locked'),
+						destructive: true,
+					},
+		);
+		if (go) await transition.mutateAsync({ id: period.id, to });
+	};
+	const confirmSettlePpn = async () => {
+		const go = await confirm({
+			title: t('finance:closing.settlePpnConfirm.title', {
+				period: `${String(applied.month).padStart(2, '0')}/${applied.year}`,
+			}),
+			description: t('finance:closing.settlePpnConfirm.description'),
+			confirmLabel: t('finance:closing.settlePpn'),
+		});
+		if (go) await ppn.mutateAsync();
+	};
 
 	const apply = () => {
 		const nextYear = Number(yearInput) || currentYear();
@@ -211,10 +243,7 @@ export function ClosingPage() {
 												onSelect: () =>
 													action.to === 'open'
 														? setReopening(row.original)
-														: void transition.mutateAsync({
-																id: row.original.id,
-																to: action.to,
-															}),
+														: void confirmTransition(row.original, action.to),
 											},
 										]
 									: []
@@ -286,7 +315,7 @@ export function ClosingPage() {
 									size='sm'
 									variant='ghost'
 									disabled={ppn.isPending}
-									onClick={() => void ppn.mutateAsync()}
+									onClick={() => void confirmSettlePpn()}
 								>
 									{t('finance:closing.settlePpn')}
 								</Button>

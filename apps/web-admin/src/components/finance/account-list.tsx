@@ -239,7 +239,22 @@ export function AccountList() {
 									: t('finance:accounts.activate'),
 								icon: row.original.isActive ? Pause : Play,
 								hidden: !canUpdate,
-								onSelect: () => void toggleActive.mutateAsync(row.original),
+								onSelect: async () => {
+									// U-2: deactivating stops postings to the account, so ask first.
+									if (
+										row.original.isActive &&
+										!(await confirm({
+											title: t('finance:accounts.deactivateConfirmTitle', {
+												account: `${row.original.code} · ${row.original.name}`,
+											}),
+											description: t('finance:accounts.deactivateConfirmBody'),
+											confirmLabel: t('finance:accounts.deactivate'),
+											destructive: true,
+										}))
+									)
+										return;
+									void toggleActive.mutateAsync(row.original);
+								},
 							},
 							{
 								key: 'archive',

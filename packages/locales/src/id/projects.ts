@@ -119,6 +119,8 @@ const projects: Record<keyof typeof en, string> = {
 	'tasks.added': 'Tugas ditambahkan',
 	'tasks.remove': 'Hapus',
 	'tasks.removed': 'Tugas dihapus',
+	'tasks.removeConfirmTitle': 'Hapus tugas "{{task}}"?',
+	'tasks.removeConfirmBody': 'Tugas hilang dari proyek dan dari daftar petugasnya.',
 	'evidence.title': 'Bukti pekerjaan',
 	'evidence.empty': 'Belum ada bukti.',
 	'evidence.kind': 'Jenis bukti',

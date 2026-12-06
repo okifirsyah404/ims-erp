@@ -13,6 +13,7 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from '@ims-erp/ui/components/select';
+import { useConfirm } from '@/components/confirm-dialog';
 import { toast } from '@/components/toast';
 import { formatBusinessDate } from '@/lib/format';
 import {
@@ -60,6 +61,7 @@ export function ProjectTasksCard({ project, actorUserId }: { project: TProjectDe
 		return label ? `${person.name} · ${label}` : person.name;
 	};
 	const [busy, setBusy] = useState(false);
+	const confirm = useConfirm();
 
 	const run = async (work: () => Promise<unknown>, done?: string) => {
 		setBusy(true);
@@ -182,7 +184,18 @@ export function ProjectTasksCard({ project, actorUserId }: { project: TProjectDe
 										variant='ghost'
 										size='sm'
 										disabled={busy}
-										onClick={() => void run(() => removeTask(project.id, task.id), t('projects:tasks.removed'))}
+										onClick={async () => {
+											if (
+												!(await confirm({
+													title: t('projects:tasks.removeConfirmTitle', { task: task.title }),
+													description: t('projects:tasks.removeConfirmBody'),
+													confirmLabel: t('projects:tasks.remove'),
+													destructive: true,
+												}))
+											)
+												return;
+											void run(() => removeTask(project.id, task.id), t('projects:tasks.removed'));
+										}}
 									>
 										{t('projects:tasks.remove')}
 									</Button>

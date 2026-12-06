@@ -27,6 +27,7 @@ import { ArrowLeftRight, Undo2 } from 'lucide-react';
 import { RowActions } from '@/components/data-table/row-actions';
 import { useConfirm } from '@/components/confirm-dialog';
 import { usePermission } from '@/lib/use-permission';
+import { useSourceTypeLabel } from '@/lib/use-source-type-label';
 
 /** Rows per page: 24 keeps a full-height page without endless scrolling. */
 const PAGE_SIZE = 24;
@@ -55,6 +56,7 @@ export function MovementList({
 	onPageChange: (page: number) => void;
 }) {
 	const { t } = useTranslation(['inventory', 'common']);
+	const { sourceTypeLabel } = useSourceTypeLabel();
 	// Reversing a movement is guarded by `stock_adjustment:post` on the backend.
 	const canReverse = usePermission('stock_adjustment.post');
 	const queryClient = useQueryClient();
@@ -124,11 +126,7 @@ export function MovementList({
 							params={{ productId: row.original.productId }}
 							className='hover:underline'
 						>
-							{row.original.itemName ?? (
-								<span className='font-mono text-xs text-muted-foreground'>
-									{row.original.productId}
-								</span>
-							)}
+							{row.original.itemName ?? <span className='text-muted-foreground'>—</span>}
 						</Link>
 					</div>
 				),
@@ -168,12 +166,8 @@ export function MovementList({
 					row.original.referenceType === null ? (
 						<span className='text-muted-foreground'>—</span>
 					) : (
-						<span className='font-mono'>
-							{row.original.referenceType}
-							{row.original.referenceId === null
-								? ''
-								: `:${row.original.referenceId}`}
-						</span>
+						// U-4: the reference kind by label; the list carries no document number yet.
+						<span>{sourceTypeLabel(row.original.referenceType)}</span>
 					),
 			},
 			{
@@ -224,7 +218,7 @@ export function MovementList({
 				),
 			},
 		],
-		[canReverse, confirm, reversal, t, sort],
+		[canReverse, confirm, reversal, t, sort, sourceTypeLabel],
 	);
 
 	const rows = data?.data ?? [];

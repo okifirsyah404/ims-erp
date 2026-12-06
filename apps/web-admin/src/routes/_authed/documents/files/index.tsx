@@ -31,6 +31,7 @@ import {
 	type TDocumentStatus,
 } from '@/lib/documents-api';
 import { usePermission } from '@/lib/use-permission';
+import { useSourceTypeLabel } from '@/lib/use-source-type-label';
 
 type TDocumentSearch = { page?: number; search?: string; status?: string };
 
@@ -223,6 +224,7 @@ function DocumentCard({
 	const { t } = useTranslation(['documents', 'common']);
 	const navigate = Route.useNavigate();
 	const canDownload = usePermission('document.download');
+	const { sourceTypeLabel } = useSourceTypeLabel();
 	const preview = document.preview;
 
 	const open = (search?: { print: true }) =>
@@ -259,7 +261,7 @@ function DocumentCard({
 					<div className='truncate font-mono text-xs text-muted-foreground'>{document.code}</div>
 					<div className='flex items-center justify-between gap-2 text-xs text-muted-foreground'>
 						<span className='truncate'>
-							{document.documentType}
+							{sourceTypeLabel(document.documentType)}
 							{document.issuedOn ? ` · ${document.issuedOn}` : ''}
 						</span>
 						<Badge variant={document.status === 'void' ? 'outline' : 'secondary'}>
