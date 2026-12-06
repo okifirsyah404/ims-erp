@@ -13,16 +13,12 @@ import { Badge } from '@ims-erp/ui/components/badge';
 import { Button } from '@ims-erp/ui/components/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@ims-erp/ui/components/card';
 import { DatePicker } from '@ims-erp/ui/components/date-picker';
-import {
-	Dialog,
-	DialogContent,
-	DialogDescription,
-	DialogFooter,
-	DialogHeader,
-	DialogTitle,
-} from '@ims-erp/ui/components/dialog';
-import { Field, FieldDescription, FieldGroup } from '@ims-erp/ui/components/field';
-import { FieldLabel } from '@/components/form/field-label';
+import { DialogFooter } from '@ims-erp/ui/components/dialog';
+import { Field, FieldDescription, FieldError, FieldGroup } from '@ims-erp/ui/components/field';
+import { FieldLabel, RequiredLegend } from '@/components/form/field-label';
+import { FormDialog } from '@/components/form/form-dialog';
+import { FormErrorSummary, type TSummaryItem } from '@/components/form/form-error-summary';
+import { focusControl } from '@/lib/form-validation';
 import { Input } from '@ims-erp/ui/components/input';
 import {
 	Select,
@@ -92,6 +88,8 @@ function InvoiceDetailPage() {
 	const [reference, setReference] = useState('');
 	const [withholding, setWithholding] = useState('');
 	const [slipNumber, setSlipNumber] = useState('');
+	const [errors, setErrors] = useState<Record<string, string>>({});
+	const [formMessage, setFormMessage] = useState<string | null>(null);
 	const { data, isPending, isError, error } = useQuery(invoiceQueryOptions(invoiceId));
 
 	async function run(action: () => Promise<unknown>, message: string) {
@@ -103,7 +101,8 @@ function InvoiceDetailPage() {
 			setDialog(null);
 			setReason('');
 		} catch (cause) {
-			toast.error(cause instanceof Error ? cause.message : t('common:error.failed'));
+			// The refusal stays on the dialog's form (P7-6).
+			setFormMessage(cause instanceof Error ? cause.message : t('common:error.failed'));
 		} finally {
 			setBusy(false);
 		}
@@ -130,8 +129,40 @@ function InvoiceDetailPage() {
 			setSlipNumber('');
 		}
 		if (next === 'issue') setDueDate(data.dueDate ?? '');
+		setErrors({});
+		setFormMessage(null);
 		setDialog(next);
 	};
+	const dialogTitle =
+		dialog === 'issue'
+			? t('finance:invoice.issue')
+			: dialog === 'void'
+				? t('finance:invoice.void')
+				: dialog === 'receipt'
+					? t('finance:receipt.add')
+					: t('finance:receipt.reverse');
+	/** U-7a F16: the dialog's fields checked on save, keyed by control id in form order. */
+	const validate = (): Record<string, string> => {
+		const next: Record<string, string> = {};
+		const required = (id: string, label: string) => {
+			next[id] = t('common:formError.required', { label });
+		};
+		if (dialog === 'issue') {
+			if (!issueDate) required('issue-date', t('finance:invoice.issueDate'));
+			else if (dueDate && dueDate < issueDate) {
+				next['issue-due'] = t('common:formError.dateOrder', { label: t('finance:invoice.dueDate'), other: t('finance:invoice.issueDate') });
+			}
+		} else if (dialog === 'receipt') {
+			if (!amount.trim()) required('receipt-amount', t('finance:receipt.amountRp'));
+			else if (rupiahToMinor(amount) <= 0) next['receipt-amount'] = t('common:formError.min', { label: t('finance:receipt.amountRp'), min: formatIdr(1) });
+			if (!receivedDate) required('receipt-date', t('finance:receipt.date'));
+		} else if (dialog !== null && !reason.trim()) {
+			required('finance-reason', t('finance:reason'));
+		}
+		return next;
+	};
+	const summary: TSummaryItem[] = Object.entries(errors).map(([id, text]) => ({ id, text }));
+	const errorOf = (id: string) => errors[id];
 
 	const receiptColumns: ColumnDef<DataTableFeatures, TReceipt, CellData>[] = [
 		{ accessorKey: 'code', header: t('finance:receipt.code') },
@@ -336,11 +367,24 @@ function InvoiceDetailPage() {
 				</CardContent>
 			</Card>
 
-			<Dialog open={dialog !== null} onOpenChange={(value) => !value && setDialog(null)}>
-				<DialogContent>
+			{dialog !== null && (
+				<FormDialog
+					open
+					onOpenChange={(value) => !value && setDialog(null)}
+					title={dialogTitle}
+					description={dialog === 'receipt' ? t('finance:receipt.addHelp') : undefined}
+					className='sm:max-w-lg'
+				>
 					<form
+						noValidate
+						className='flex flex-col gap-4 pt-2'
 						onSubmit={(event) => {
 							event.preventDefault();
+							setFormMessage(null);
+							const found = validate();
+							setErrors(found);
+							const first = Object.keys(found)[0];
+							if (first) return focusControl(first);
 							if (dialog === 'issue') {
 								void run(() => issueInvoice(invoiceId, { issueDate, dueDate: dueDate || null }), t('finance:invoice.issued'));
 							} else if (dialog === 'void') {
@@ -364,66 +408,62 @@ function InvoiceDetailPage() {
 							}
 						}}
 					>
-						<DialogHeader>
-							<DialogTitle>
-								{dialog === 'issue'
-									? t('finance:invoice.issue')
-									: dialog === 'void'
-										? t('finance:invoice.void')
-										: dialog === 'receipt'
-											? t('finance:receipt.add')
-											: t('finance:receipt.reverse')}
-							</DialogTitle>
-							{dialog === 'receipt' && <DialogDescription>{t('finance:receipt.addHelp')}</DialogDescription>}
-						</DialogHeader>
-						<FieldGroup className='py-4'>
+						{dialog === 'void' && <p className='text-sm text-muted-foreground'>{t('finance:invoice.voidHint')}</p>}
+						<RequiredLegend />
+						<FormErrorSummary items={summary} formMessage={formMessage} />
+						<FieldGroup>
 							{dialog === 'issue' && (
 								<div className='grid gap-4 sm:grid-cols-2'>
-									<Field>
-										<FieldLabel htmlFor='issue-date'>{t('finance:invoice.issueDate')}</FieldLabel>
-										<DatePicker
-											id='issue-date'
-											required
-											value={issueDate}
-											onChange={setIssueDate}
-										/>
+									<Field data-invalid={errorOf('issue-date') ? true : undefined}>
+										<FieldLabel htmlFor='issue-date' required>
+											{t('finance:invoice.issueDate')}
+										</FieldLabel>
+										<DatePicker id='issue-date' required value={issueDate} onChange={setIssueDate} />
+										{errorOf('issue-date') && <FieldError>{errorOf('issue-date')}</FieldError>}
 									</Field>
-									<Field>
-										<FieldLabel htmlFor='issue-due'>{t('finance:invoice.dueDate')}</FieldLabel>
+									<Field data-invalid={errorOf('issue-due') ? true : undefined}>
+										<FieldLabel htmlFor='issue-due' optional>
+											{t('finance:invoice.dueDate')}
+										</FieldLabel>
 										<DatePicker
 											id='issue-due'
 											min={issueDate}
 											value={dueDate}
 											onChange={setDueDate}
+											placeholder={t('finance:billing.dueDatePlaceholder')}
 										/>
+										{errorOf('issue-due') && <FieldError>{errorOf('issue-due')}</FieldError>}
 									</Field>
 								</div>
 							)}
 							{dialog === 'receipt' && (
 								<>
 									<div className='grid gap-4 sm:grid-cols-2'>
-										<Field>
-											<FieldLabel htmlFor='receipt-amount'>{t('finance:receipt.amountRp')}</FieldLabel>
+										<Field data-invalid={errorOf('receipt-amount') ? true : undefined}>
+											<FieldLabel htmlFor='receipt-amount' required>
+												{t('finance:receipt.amountRp')}
+											</FieldLabel>
 											<MoneyInput
 												id='receipt-amount'
-												required
+												aria-invalid={Boolean(errorOf('receipt-amount'))}
 												value={amount}
 												onValueChange={setAmount}
 											/>
+											{errorOf('receipt-amount') && <FieldError>{errorOf('receipt-amount')}</FieldError>}
 										</Field>
-										<Field>
-											<FieldLabel htmlFor='receipt-date'>{t('finance:receipt.date')}</FieldLabel>
-											<DatePicker
-												id='receipt-date'
-												required
-												value={receivedDate}
-												onChange={setReceivedDate}
-											/>
+										<Field data-invalid={errorOf('receipt-date') ? true : undefined}>
+											<FieldLabel htmlFor='receipt-date' required>
+												{t('finance:receipt.date')}
+											</FieldLabel>
+											<DatePicker id='receipt-date' required value={receivedDate} onChange={setReceivedDate} />
+											{errorOf('receipt-date') && <FieldError>{errorOf('receipt-date')}</FieldError>}
 										</Field>
 									</div>
 									<div className='grid gap-4 sm:grid-cols-2'>
 										<Field>
-											<FieldLabel htmlFor='receipt-method'>{t('finance:receipt.method')}</FieldLabel>
+											<FieldLabel htmlFor='receipt-method' required>
+												{t('finance:receipt.method')}
+											</FieldLabel>
 											<Select value={method} onValueChange={(value: string | null) => setMethod(value as TReceiptMethod)}>
 												<SelectTrigger id='receipt-method' className='w-full'>
 													<SelectValue />
@@ -477,15 +517,18 @@ function InvoiceDetailPage() {
 								</>
 							)}
 							{(dialog === 'void' || (typeof dialog === 'object' && dialog !== null)) && (
-								<Field>
-									<FieldLabel htmlFor='finance-reason'>{t('finance:reason')}</FieldLabel>
+								<Field data-invalid={errorOf('finance-reason') ? true : undefined}>
+									<FieldLabel htmlFor='finance-reason' required>
+										{t('finance:reason')}
+									</FieldLabel>
 									<Textarea
 										id='finance-reason'
-										required
 										maxLength={1000}
+										aria-invalid={Boolean(errorOf('finance-reason'))}
 										value={reason}
 										onChange={(e) => setReason(e.target.value)}
 									/>
+									{errorOf('finance-reason') && <FieldError>{errorOf('finance-reason')}</FieldError>}
 								</Field>
 							)}
 						</FieldGroup>
@@ -493,13 +536,13 @@ function InvoiceDetailPage() {
 							<Button type='button' variant='outline' onClick={() => setDialog(null)}>
 								{t('common:action.cancel')}
 							</Button>
-							<Button type='submit' disabled={busy}>
-								{t('common:action.save')}
+							<Button type='submit' variant={dialog === 'void' || typeof dialog === 'object' ? 'destructive' : 'default'} disabled={busy}>
+								{busy ? t('common:action.saving') : dialog === 'receipt' ? t('common:action.save') : dialogTitle}
 							</Button>
 						</DialogFooter>
 					</form>
-				</DialogContent>
-			</Dialog>
+				</FormDialog>
+			)}
 		</div>
 	);
 }

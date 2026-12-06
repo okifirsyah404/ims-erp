@@ -12,20 +12,18 @@ import { Badge } from '@ims-erp/ui/components/badge';
 import { Button } from '@ims-erp/ui/components/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@ims-erp/ui/components/card';
 import { DatePicker } from '@ims-erp/ui/components/date-picker';
-import {
-	Dialog,
-	DialogContent,
-	DialogDescription,
-	DialogFooter,
-	DialogHeader,
-	DialogTitle,
-} from '@ims-erp/ui/components/dialog';
-import { Field, FieldDescription, FieldGroup, FieldLabel } from '@ims-erp/ui/components/field';
+import { DialogFooter } from '@ims-erp/ui/components/dialog';
+import { Field, FieldDescription, FieldError, FieldGroup } from '@ims-erp/ui/components/field';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ims-erp/ui/components/select';
 import { Textarea } from '@ims-erp/ui/components/textarea';
 import { DataTable } from '@/components/data-table/data-table';
 import type { DataTableFeatures } from '@/components/data-table/data-table-features';
+import { FieldLabel, RequiredLegend } from '@/components/form/field-label';
+import { FormDialog } from '@/components/form/form-dialog';
+import { FormErrorSummary } from '@/components/form/form-error-summary';
+import { FormField } from '@/components/form/form-field';
 import { toast } from '@/components/toast';
+import { focusControl } from '@/lib/form-validation';
 import { authClient } from '@/lib/auth-client';
 import { formatBusinessDate, formatIdr, formatNumber, todayBusinessDate } from '@/lib/format';
 import {
@@ -145,6 +143,8 @@ function SalesReturnDetailPage() {
 	const [receivedDate, setReceivedDate] = useState(todayBusinessDate());
 	const [choices, setChoices] = useState<Record<string, TLineChoice>>({});
 	const [busy, setBusy] = useState(false);
+	const [fieldError, setFieldError] = useState<string | null>(null);
+	const [formMessage, setFormMessage] = useState<string | null>(null);
 	const { data, isPending, isError, error } = useQuery(salesReturnQueryOptions(salesReturnId));
 	const language = i18n.language === 'en' ? 'en-GB' : 'id-ID';
 
@@ -157,7 +157,10 @@ function SalesReturnDetailPage() {
 			setDialog(null);
 			setReason('');
 		} catch (cause) {
-			toast.error(cause instanceof Error ? cause.message : t('common:error.failed'));
+			const message = cause instanceof Error ? cause.message : t('common:error.failed');
+			// In a dialog the refusal stays on the form (P7-6); a page button shows a toast.
+			if (dialog) setFormMessage(message);
+			else toast.error(message);
 		} finally {
 			setBusy(false);
 		}
@@ -171,6 +174,13 @@ function SalesReturnDetailPage() {
 	const storages = data.warehouse?.storages ?? [];
 	const choice = (id: string): TLineChoice => choices[id] ?? { condition: 'good', binId: '' };
 	const setChoice = (id: string, patch: Partial<TLineChoice>) => setChoices((current) => ({ ...current, [id]: { ...choice(id), ...patch } }));
+	const openDialog = (next: 'reject' | 'cancel' | 'receive') => {
+		setFieldError(null);
+		setFormMessage(null);
+		setDialog(next);
+	};
+	const dialogTitle =
+		dialog === 'receive' ? t('sales:returns.receive') : dialog === 'reject' ? t('sales:returns.reject') : t('sales:returns.cancel');
 
 	return (
 		<div className='flex flex-col gap-6'>
@@ -224,18 +234,18 @@ function SalesReturnDetailPage() {
 							>
 								{t('sales:returns.approve')}
 							</Button>
-							<Button variant='outline' disabled={busy} onClick={() => setDialog('reject')}>
+							<Button variant='outline' disabled={busy} onClick={() => openDialog('reject')}>
 								{t('sales:returns.reject')}
 							</Button>
 						</>
 					)}
 					{data.status === 'approved' && canReceive && (
-						<Button disabled={busy} onClick={() => setDialog('receive')}>
+						<Button disabled={busy} onClick={() => openDialog('receive')}>
 							{t('sales:returns.receive')}
 						</Button>
 					)}
 					{cancellable && canCancel && (
-						<Button variant='outline' disabled={busy} onClick={() => setDialog('cancel')}>
+						<Button variant='outline' disabled={busy} onClick={() => openDialog('cancel')}>
 							{t('sales:returns.cancel')}
 						</Button>
 					)}
@@ -290,11 +300,27 @@ function SalesReturnDetailPage() {
 			</Card>
 			{data.notes && <p className='text-sm text-muted-foreground'>{data.notes}</p>}
 
-			<Dialog open={dialog !== null} onOpenChange={(open) => !open && setDialog(null)}>
-				<DialogContent className={dialog === 'receive' ? 'sm:max-w-2xl' : undefined}>
+			{dialog !== null && (
+				<FormDialog
+					open
+					onOpenChange={(open) => !open && setDialog(null)}
+					title={dialogTitle}
+					description={dialog === 'receive' ? t('sales:returns.receiveHint') : undefined}
+					className={dialog === 'receive' ? 'sm:max-w-2xl' : 'sm:max-w-lg'}
+				>
 					<form
+						noValidate
+						className='flex flex-col gap-4 pt-2'
 						onSubmit={(event) => {
 							event.preventDefault();
+							setFormMessage(null);
+							const fieldId = dialog === 'receive' ? 'srt-received-date' : 'srt-dialog-reason';
+							const missing =
+								dialog === 'receive'
+									? !receivedDate && t('common:formError.required', { label: t('sales:returns.receivedDate') })
+									: !reason.trim() && t('common:formError.required', { label: t('sales:return.decisionReason') });
+							setFieldError(missing || null);
+							if (missing) return focusControl(fieldId);
 							if (dialog === 'receive') {
 								void run(
 									() =>
@@ -319,18 +345,17 @@ function SalesReturnDetailPage() {
 							);
 						}}
 					>
-						<DialogHeader>
-							<DialogTitle>
-								{dialog === 'receive' ? t('sales:returns.receive') : dialog === 'reject' ? t('sales:returns.reject') : t('sales:returns.cancel')}
-							</DialogTitle>
-							{dialog === 'receive' && <DialogDescription>{t('sales:returns.receiveHint')}</DialogDescription>}
-						</DialogHeader>
-						<FieldGroup className='py-4'>
+						<RequiredLegend />
+						<FormErrorSummary items={[]} formMessage={formMessage} />
+						<FieldGroup>
 							{dialog === 'receive' ? (
 								<>
-									<Field>
-										<FieldLabel htmlFor='srt-received-date'>{t('sales:returns.receivedDate')}</FieldLabel>
+									<Field data-invalid={fieldError ? true : undefined}>
+										<FieldLabel htmlFor='srt-received-date' required>
+											{t('sales:returns.receivedDate')}
+										</FieldLabel>
 										<DatePicker id='srt-received-date' required value={receivedDate} onChange={setReceivedDate} />
+										{fieldError && <FieldError>{fieldError}</FieldError>}
 									</Field>
 									{data.items.map((item) => (
 										<div key={item.id} className='grid gap-3 rounded-md border p-3 sm:grid-cols-2'>
@@ -343,7 +368,9 @@ function SalesReturnDetailPage() {
 												</span>
 											</div>
 											<Field>
-												<FieldLabel htmlFor={`srt-condition-${item.id}`}>{t('sales:return.condition')}</FieldLabel>
+												<FieldLabel htmlFor={`srt-condition-${item.id}`} required>
+													{t('sales:return.condition')}
+												</FieldLabel>
 												<Select
 													value={choice(item.id).condition}
 													onValueChange={(value: string | null) => setChoice(item.id, { condition: value === 'damaged' ? 'damaged' : 'good' })}
@@ -361,7 +388,9 @@ function SalesReturnDetailPage() {
 												)}
 											</Field>
 											<Field>
-												<FieldLabel htmlFor={`srt-bin-${item.id}`}>{t('sales:return.bin')}</FieldLabel>
+												<FieldLabel htmlFor={`srt-bin-${item.id}`} optional>
+													{t('sales:return.bin')}
+												</FieldLabel>
 												<Select
 													value={choice(item.id).binId || 'none'}
 													onValueChange={(value: string | null) => setChoice(item.id, { binId: value === 'none' || value == null ? '' : value })}
@@ -384,23 +413,28 @@ function SalesReturnDetailPage() {
 									))}
 								</>
 							) : (
-								<Field>
-									<FieldLabel htmlFor='srt-dialog-reason'>{t('sales:return.decisionReason')}</FieldLabel>
-									<Textarea id='srt-dialog-reason' required maxLength={1000} value={reason} onChange={(event) => setReason(event.target.value)} />
-								</Field>
+								<FormField id='srt-dialog-reason' label={t('sales:return.decisionReason')} required error={fieldError}>
+									<Textarea
+										id='srt-dialog-reason'
+										maxLength={1000}
+										aria-invalid={Boolean(fieldError)}
+										value={reason}
+										onChange={(event) => setReason(event.target.value)}
+									/>
+								</FormField>
 							)}
 						</FieldGroup>
 						<DialogFooter>
 							<Button type='button' variant='outline' onClick={() => setDialog(null)}>
 								{t('common:action.cancel')}
 							</Button>
-							<Button type='submit' disabled={busy || (dialog !== 'receive' && reason.trim() === '')}>
-								{dialog === 'receive' ? t('sales:returns.receive') : t('common:action.save')}
+							<Button type='submit' variant={dialog === 'receive' ? 'default' : 'destructive'} disabled={busy}>
+								{busy ? t('common:action.saving') : dialogTitle}
 							</Button>
 						</DialogFooter>
 					</form>
-				</DialogContent>
-			</Dialog>
+				</FormDialog>
+			)}
 		</div>
 	);
 }

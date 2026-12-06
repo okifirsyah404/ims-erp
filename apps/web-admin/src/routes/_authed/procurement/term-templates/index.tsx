@@ -9,13 +9,16 @@ import { Button } from '@ims-erp/ui/components/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@ims-erp/ui/components/card';
 import { Checkbox } from '@ims-erp/ui/components/checkbox';
 import { Dialog, DialogFooter, DialogHeader, DialogTitle } from '@ims-erp/ui/components/dialog';
-import { Field, FieldDescription } from '@ims-erp/ui/components/field';
+import { Field, FieldDescription, FieldError } from '@ims-erp/ui/components/field';
 import { Input } from '@ims-erp/ui/components/input';
 import { Textarea } from '@ims-erp/ui/components/textarea';
 import { useConfirm } from '@/components/confirm-dialog';
 import { EmptyState, ErrorState } from '@/components/empty-state';
-import { FieldLabel } from '@/components/form/field-label';
+import { FieldLabel, RequiredLegend } from '@/components/form/field-label';
+import { FormErrorSummary } from '@/components/form/form-error-summary';
+import { acceptOrFocus, summaryItems, type TFormErrors } from '@/components/procurement/form-utils';
 import { PoPlaceholderHelp } from '@/components/procurement/po-placeholder-help';
+import { hasPlaceholder, useReadablePlaceholders } from '@/components/procurement/po-placeholders';
 import { ScrollDialogContent } from '@/components/scroll-dialog-content';
 import { toast } from '@/components/toast';
 import {
@@ -43,6 +46,7 @@ function TermTemplatesPage() {
 	const confirm = useConfirm();
 	const queryClient = useQueryClient();
 	const templates = useQuery(purchaseTermTemplatesQueryOptions());
+	const readable = useReadablePlaceholders();
 	/** `null`: closed; `'new'`: create; otherwise the template being edited. */
 	const [editing, setEditing] = useState<TPurchaseTermTemplate | 'new' | null>(null);
 
@@ -55,7 +59,6 @@ function TermTemplatesPage() {
 			setEditing(null);
 			await refresh();
 		},
-		onError: (error) => toast.error(error.message),
 	});
 	const remove = useMutation({
 		mutationFn: (id: string) => deletePurchaseTermTemplate(id),
@@ -128,13 +131,17 @@ function TermTemplatesPage() {
 								)}
 							</CardHeader>
 							<CardContent className='flex flex-col gap-2 text-sm'>
+								{/* F84: placeholders read as their labels, never as raw tokens. */}
 								{template.paymentTerms && (
 									<p>
-										<span className='font-medium'>{t('procurement:po.paymentTerms')}:</span> {template.paymentTerms}
+										<span className='font-medium'>{t('procurement:po.paymentTerms')}:</span>{' '}
+										{readable(template.paymentTerms)}
 									</p>
 								)}
-								{template.terms && <p className='whitespace-pre-wrap text-muted-foreground'>{template.terms}</p>}
-								{template.notes && <p className='whitespace-pre-wrap italic text-muted-foreground'>{template.notes}</p>}
+								{template.terms && <p className='whitespace-pre-wrap text-muted-foreground'>{readable(template.terms)}</p>}
+								{template.notes && (
+									<p className='whitespace-pre-wrap italic text-muted-foreground'>{readable(template.notes)}</p>
+								)}
 							</CardContent>
 						</Card>
 					))}
@@ -145,8 +152,12 @@ function TermTemplatesPage() {
 				<TermTemplateDialog
 					template={editing === 'new' ? null : editing}
 					saving={save.isPending}
+					formMessage={save.error?.message ?? null}
 					onSave={(input) => save.mutate(input)}
-					onClose={() => setEditing(null)}
+					onClose={() => {
+						setEditing(null);
+						save.reset();
+					}}
 				/>
 			)}
 		</div>
@@ -156,11 +167,14 @@ function TermTemplatesPage() {
 function TermTemplateDialog({
 	template,
 	saving,
+	formMessage,
 	onSave,
 	onClose,
 }: {
 	template: TPurchaseTermTemplate | null;
 	saving: boolean;
+	/** The last refused save, shown on the form (P7-6). */
+	formMessage: string | null;
 	onSave: (input: TPurchaseTermTemplateInput) => void;
 	onClose: () => void;
 }) {
@@ -170,24 +184,48 @@ function TermTemplateDialog({
 	const [terms, setTerms] = useState(template?.terms ?? '');
 	const [notes, setNotes] = useState(template?.notes ?? '');
 	const [isDefault, setIsDefault] = useState(template?.isDefault ?? false);
+	const [errors, setErrors] = useState<TFormErrors>({});
+	const readable = useReadablePlaceholders();
 	const text = (value: string) => value.trim() || null;
+	/** F84: what a text with placeholders prints like. */
+	const preview = (value: string) =>
+		hasPlaceholder(value) && (
+			<FieldDescription className='whitespace-pre-wrap'>
+				{t('procurement:placeholders.preview')}: {readable(value)}
+			</FieldDescription>
+		);
 
 	return (
 		<Dialog open onOpenChange={(open) => !open && onClose()}>
 			<ScrollDialogContent className='sm:max-w-2xl'>
 				<form
+					noValidate
 					className='flex flex-col gap-4'
 					onSubmit={(event) => {
 						event.preventDefault();
+						const found: TFormErrors = {};
+						if (!name.trim()) found['term-template-name'] = t('common:formError.required', { label: t('procurement:termTemplates.name') });
+						if (!acceptOrFocus(found, setErrors)) return;
 						onSave({ name: name.trim(), paymentTerms: text(paymentTerms), terms: text(terms), notes: text(notes), isDefault });
 					}}
 				>
 					<DialogHeader>
 						<DialogTitle>{template ? t('procurement:termTemplates.edit') : t('procurement:termTemplates.add')}</DialogTitle>
 					</DialogHeader>
-					<Field>
-						<FieldLabel htmlFor='term-template-name'>{t('procurement:termTemplates.name')}</FieldLabel>
-						<Input id='term-template-name' required maxLength={100} value={name} onChange={(event) => setName(event.target.value)} />
+					<RequiredLegend />
+					<FormErrorSummary items={summaryItems(errors)} formMessage={formMessage} />
+					<Field data-invalid={errors['term-template-name'] ? true : undefined}>
+						<FieldLabel htmlFor='term-template-name' required>
+							{t('procurement:termTemplates.name')}
+						</FieldLabel>
+						<Input
+							id='term-template-name'
+							maxLength={100}
+							aria-invalid={errors['term-template-name'] ? true : undefined}
+							value={name}
+							onChange={(event) => setName(event.target.value)}
+						/>
+						{errors['term-template-name'] && <FieldError>{errors['term-template-name']}</FieldError>}
 					</Field>
 					<Field>
 						<FieldLabel htmlFor='term-template-payment' optional>
@@ -195,6 +233,7 @@ function TermTemplateDialog({
 						</FieldLabel>
 						<Input id='term-template-payment' maxLength={500} value={paymentTerms} onChange={(event) => setPaymentTerms(event.target.value)} />
 						<FieldDescription>{t('procurement:po.paymentTermsHint')}</FieldDescription>
+						{preview(paymentTerms)}
 					</Field>
 					<Field>
 						<FieldLabel htmlFor='term-template-terms' optional>
@@ -202,12 +241,14 @@ function TermTemplateDialog({
 						</FieldLabel>
 						<Textarea id='term-template-terms' rows={7} maxLength={8000} value={terms} onChange={(event) => setTerms(event.target.value)} />
 						<FieldDescription>{t('procurement:po.termsHint')}</FieldDescription>
+						{preview(terms)}
 					</Field>
 					<Field>
 						<FieldLabel htmlFor='term-template-notes' optional>
 							{t('procurement:po.notes')}
 						</FieldLabel>
 						<Textarea id='term-template-notes' rows={3} maxLength={4000} value={notes} onChange={(event) => setNotes(event.target.value)} />
+						{preview(notes)}
 					</Field>
 					<PoPlaceholderHelp />
 					<label className='flex items-center gap-2 text-sm'>
@@ -218,8 +259,8 @@ function TermTemplateDialog({
 						<Button type='button' variant='outline' onClick={onClose}>
 							{t('common:action.cancel')}
 						</Button>
-						<Button type='submit' disabled={saving || !name.trim()}>
-							{t('common:action.save')}
+						<Button type='submit' disabled={saving}>
+							{saving ? t('common:action.saving') : t('common:action.save')}
 						</Button>
 					</DialogFooter>
 				</form>

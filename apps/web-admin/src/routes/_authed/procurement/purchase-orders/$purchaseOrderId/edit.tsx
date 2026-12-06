@@ -44,8 +44,6 @@ function EditPurchaseOrderPage() {
 							await queryClient.invalidateQueries({ queryKey: ['procurement'] });
 							toast.success(t('procurement:pos.saved'));
 							back();
-						} catch (cause) {
-							toast.error(cause instanceof Error ? cause.message : t('common:error.failed'));
 						} finally {
 							setSubmitting(false);
 						}

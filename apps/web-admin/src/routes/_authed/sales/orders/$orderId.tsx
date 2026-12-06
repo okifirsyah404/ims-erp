@@ -7,14 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { Badge } from '@ims-erp/ui/components/badge';
 import { Button } from '@ims-erp/ui/components/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@ims-erp/ui/components/card';
-import {
-	Dialog,
-	DialogContent,
-	DialogFooter,
-	DialogHeader,
-	DialogTitle,
-} from '@ims-erp/ui/components/dialog';
-import { Field, FieldGroup, FieldLabel } from '@ims-erp/ui/components/field';
+import { DialogFooter } from '@ims-erp/ui/components/dialog';
 import { Textarea } from '@ims-erp/ui/components/textarea';
 import { DataTable } from '@/components/data-table/data-table';
 import { ErrorState } from '@/components/empty-state';
@@ -22,7 +15,12 @@ import { PageSkeleton } from '@/components/page-skeleton';
 import type { DataTableFeatures } from '@/components/data-table/data-table-features';
 import { BillingCard } from '@/components/finance/billing-card';
 import { DeliveryCard } from '@/components/sales/delivery-card';
+import { RequiredLegend } from '@/components/form/field-label';
+import { FormDialog } from '@/components/form/form-dialog';
+import { FormErrorSummary } from '@/components/form/form-error-summary';
+import { FormField } from '@/components/form/form-field';
 import { toast } from '@/components/toast';
+import { focusControl } from '@/lib/form-validation';
 import { formatBusinessDate, formatDateTime, formatIdr, formatNumber } from '@/lib/format';
 import {
 	cancelSalesOrder,
@@ -101,6 +99,8 @@ function SalesOrderDetailPage() {
 	const canCancel = usePermission('sales_order.cancel');
 	const [cancelling, setCancelling] = useState(false);
 	const [reason, setReason] = useState('');
+	const [reasonError, setReasonError] = useState<string | null>(null);
+	const [formMessage, setFormMessage] = useState<string | null>(null);
 	const [busy, setBusy] = useState(false);
 	const { data, isPending, isError, error } = useQuery(salesOrderQueryOptions(orderId));
 
@@ -257,11 +257,19 @@ function SalesOrderDetailPage() {
 				</Card>
 			</div>
 
-			<Dialog open={cancelling} onOpenChange={setCancelling}>
-				<DialogContent>
+			{cancelling && (
+				<FormDialog open onOpenChange={setCancelling} title={t('sales:orders.cancel')} className='sm:max-w-lg'>
 					<form
+						noValidate
+						className='flex flex-col gap-4 pt-2'
 						onSubmit={async (event) => {
 							event.preventDefault();
+							setFormMessage(null);
+							if (reason.trim() === '') {
+								setReasonError(t('common:formError.required', { label: t('sales:order.cancellationReason') }));
+								return focusControl('order-cancel-reason');
+							}
+							setReasonError(null);
 							setBusy(true);
 							try {
 								await cancelSalesOrder(orderId, reason.trim());
@@ -269,39 +277,35 @@ function SalesOrderDetailPage() {
 								toast.success(t('sales:orders.cancelled'));
 								setCancelling(false);
 							} catch (cause) {
-								toast.error(cause instanceof Error ? cause.message : t('common:error.failed'));
+								setFormMessage(cause instanceof Error ? cause.message : t('common:error.failed'));
 							} finally {
 								setBusy(false);
 							}
 						}}
 					>
-						<DialogHeader>
-							<DialogTitle>{t('sales:orders.cancel')}</DialogTitle>
-						</DialogHeader>
-						<p className='pt-2 text-sm text-muted-foreground'>{t('sales:orders.cancelHint')}</p>
-						<FieldGroup className='py-4'>
-							<Field>
-								<FieldLabel htmlFor='order-cancel-reason'>{t('sales:order.cancellationReason')}</FieldLabel>
-								<Textarea
-									id='order-cancel-reason'
-									required
-									maxLength={1000}
-									value={reason}
-									onChange={(e) => setReason(e.target.value)}
-								/>
-							</Field>
-						</FieldGroup>
+						<p className='text-sm text-muted-foreground'>{t('sales:orders.cancelHint')}</p>
+						<RequiredLegend />
+						<FormErrorSummary items={[]} formMessage={formMessage} />
+						<FormField id='order-cancel-reason' label={t('sales:order.cancellationReason')} required error={reasonError}>
+							<Textarea
+								id='order-cancel-reason'
+								maxLength={1000}
+								aria-invalid={Boolean(reasonError)}
+								value={reason}
+								onChange={(e) => setReason(e.target.value)}
+							/>
+						</FormField>
 						<DialogFooter>
 							<Button type='button' variant='outline' onClick={() => setCancelling(false)}>
 								{t('common:action.cancel')}
 							</Button>
-							<Button type='submit' disabled={busy || reason.trim() === ''}>
-								{t('sales:orders.cancel')}
+							<Button type='submit' variant='destructive' disabled={busy}>
+								{busy ? t('common:action.saving') : t('sales:orders.cancel')}
 							</Button>
 						</DialogFooter>
 					</form>
-				</DialogContent>
-			</Dialog>
+				</FormDialog>
+			)}
 		</div>
 	);
 }

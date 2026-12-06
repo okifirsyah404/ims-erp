@@ -9,8 +9,10 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from '@ims-erp/ui/components/dialog';
-import { Field, FieldDescription } from '@ims-erp/ui/components/field';
-import { FieldLabel } from '@/components/form/field-label';
+import { Field, FieldDescription, FieldError } from '@ims-erp/ui/components/field';
+import { FieldLabel, RequiredLegend } from '@/components/form/field-label';
+import { FormErrorSummary } from '@/components/form/form-error-summary';
+import { acceptOrFocus, EMAIL_RE, isWebUrl, phoneInvalid, summaryItems, type TFormErrors } from '@/components/procurement/form-utils';
 import { Input } from '@ims-erp/ui/components/input';
 import {
 	Select,
@@ -100,12 +102,15 @@ export function SupplierFormDialog({
 	supplier,
 	canSeeBank,
 	submitting,
+	formMessage = null,
 	onClose,
 	onSave,
 }: {
 	supplier: TSupplierCompanyDetail | null;
 	canSeeBank: boolean;
 	submitting: boolean;
+	/** The last server refusal, shown at the top of the form (P7-6). */
+	formMessage?: string | null;
 	onClose: () => void;
 	/** `address` is `null` when the section was left empty. */
 	onSave: (
@@ -130,10 +135,29 @@ export function SupplierFormDialog({
 	const [postalCode, setPostalCode] = useState(existingAddress?.postalCode ?? '');
 	const [isPrimary, setIsPrimary] = useState(existingAddress?.isPrimary ?? true);
 	const [location, setLocation] = useState<TLocationSelection>(EMPTY_LOCATION_SELECTION);
+	const [errors, setErrors] = useState<TFormErrors>({});
+
+	function validate(): TFormErrors {
+		const label = (key: TTextField) => t(`procurement:supplier.${key}`);
+		const next: TFormErrors = {};
+		const code = values.code.trim();
+		if (supplier && !code) next['supplier-code'] = t('common:formError.required', { label: label('code') });
+		else if (code && (code.length < 2 || !/^[A-Za-z0-9]+$/.test(code)))
+			next['supplier-code'] = t('procurement:supplier.codeInvalid');
+		if (!values.name.trim()) next['supplier-name'] = t('common:formError.required', { label: label('name') });
+		const website = values.website.trim();
+		if (website && !isWebUrl(website))
+			next['supplier-website'] = t('common:formError.invalidFormatExample', { label: label('website'), example: 'https://contoh.co.id' });
+		const email = values.email.trim();
+		if (email && !EMAIL_RE.test(email))
+			next['supplier-email'] = t('common:formError.invalidFormatExample', { label: label('email'), example: 'nama@perusahaan.co.id' });
+		if (phoneInvalid('supplier-phone')) next['supplier-phone'] = t('common:formError.invalidFormat', { label: label('phone') });
+		return next;
+	}
 
 	const field = (key: TTextField, props: React.ComponentProps<typeof Input> = {}, hint?: string) => (
-		<Field>
-			<FieldLabel htmlFor={`supplier-${key}`} optional={!props.required}>
+		<Field data-invalid={errors[`supplier-${key}`] ? true : undefined}>
+			<FieldLabel htmlFor={`supplier-${key}`} required={props.required} optional={!props.required}>
 				{t(`procurement:supplier.${key}`)}
 			</FieldLabel>
 			{key === 'phone' ? (
@@ -150,10 +174,15 @@ export function SupplierFormDialog({
 					id={`supplier-${key}`}
 					value={values[key]}
 					onChange={(event) => setValues((current) => ({ ...current, [key]: event.target.value }))}
+					aria-invalid={errors[`supplier-${key}`] ? true : undefined}
 					{...props}
 				/>
 			)}
-			{hint && <FieldDescription>{hint}</FieldDescription>}
+			{errors[`supplier-${key}`] ? (
+				<FieldError>{errors[`supplier-${key}`]}</FieldError>
+			) : (
+				hint && <FieldDescription>{hint}</FieldDescription>
+			)}
 		</Field>
 	);
 
@@ -161,9 +190,11 @@ export function SupplierFormDialog({
 		<Dialog open onOpenChange={(open) => !open && onClose()}>
 			<ScrollDialogContent className='sm:max-w-3xl'>
 				<form
+					noValidate
 					className='flex flex-col gap-5'
 					onSubmit={(event) => {
 						event.preventDefault();
+						if (!acceptOrFocus(validate(), setErrors)) return;
 						const text = (value: string) => value.trim() || null;
 						const input: Partial<TSupplierCompanyInput> = {
 							// Empty on create: the server generates the code.
@@ -198,6 +229,8 @@ export function SupplierFormDialog({
 					<DialogHeader>
 						<DialogTitle>{supplier ? t('procurement:suppliers.edit') : t('procurement:suppliers.new')}</DialogTitle>
 					</DialogHeader>
+					<RequiredLegend />
+					<FormErrorSummary items={summaryItems(errors)} formMessage={formMessage} />
 					<FormSection
 						title={t('procurement:suppliers.identity')}
 						description={t('procurement:suppliers.identityDescription')}
@@ -208,7 +241,7 @@ export function SupplierFormDialog({
 							supplier ? t('procurement:supplier.codeHint') : t('procurement:supplier.codeAutoHint'),
 						)}
 						<Field>
-							<FieldLabel htmlFor='supplier-type'>{t('procurement:supplier.supplierType')}</FieldLabel>
+							<FieldLabel htmlFor='supplier-type' required>{t('procurement:supplier.supplierType')}</FieldLabel>
 							<Select
 								value={supplierType}
 								onValueChange={(value: string | null) => setSupplierType(value as TSupplierType)}
@@ -263,7 +296,7 @@ export function SupplierFormDialog({
 						description={t('procurement:suppliers.addressDescription')}
 					>
 						<Field>
-							<FieldLabel htmlFor='supplier-address-kind'>{t('procurement:supplier.addressKind')}</FieldLabel>
+							<FieldLabel htmlFor='supplier-address-kind' required>{t('procurement:supplier.addressKind')}</FieldLabel>
 							<Select
 								value={addressKind}
 								onValueChange={(value: string | null) =>
@@ -339,7 +372,7 @@ export function SupplierFormDialog({
 							{t('common:action.cancel')}
 						</Button>
 						<Button type='submit' disabled={submitting}>
-							{t('common:action.save')}
+							{submitting ? t('common:action.saving') : t('common:action.save')}
 						</Button>
 					</DialogFooter>
 				</form>

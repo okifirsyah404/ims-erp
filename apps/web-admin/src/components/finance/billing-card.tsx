@@ -14,15 +14,12 @@ import {
 	CardTitle,
 } from '@ims-erp/ui/components/card';
 import { DatePicker } from '@ims-erp/ui/components/date-picker';
-import {
-	Dialog,
-	DialogContent,
-	DialogFooter,
-	DialogHeader,
-	DialogTitle,
-} from '@ims-erp/ui/components/dialog';
-import { Field, FieldDescription, FieldGroup } from '@ims-erp/ui/components/field';
-import { FieldLabel } from '@/components/form/field-label';
+import { DialogFooter } from '@ims-erp/ui/components/dialog';
+import { Field, FieldDescription, FieldError, FieldGroup } from '@ims-erp/ui/components/field';
+import { FieldLabel, RequiredLegend } from '@/components/form/field-label';
+import { FormDialog } from '@/components/form/form-dialog';
+import { FormErrorSummary, type TSummaryItem } from '@/components/form/form-error-summary';
+import { focusControl } from '@/lib/form-validation';
 import { Input } from '@ims-erp/ui/components/input';
 import {
 	Select,
@@ -102,7 +99,11 @@ export function BillingCard({ orderId, active }: { orderId: string; active: bool
 
 type TMode = 'next' | 'percentage' | 'amount' | 'remaining';
 
-/** Drafts the invoice of one billing term (free terms; the server computes the amounts). */
+/**
+ * Drafts the invoice of one billing term (free terms; the server computes the
+ * amounts). P7-6 form pattern (U-7a F9): the percentage or amount of the
+ * chosen mode is checked here on save; the server repeats every check.
+ */
 function CreateInvoiceDialog({ summary, onClose }: { summary: TBillingSummary; onClose: () => void }) {
 	const { t } = useTranslation(['finance', 'common']);
 	const navigate = useNavigate();
@@ -112,6 +113,8 @@ function CreateInvoiceDialog({ summary, onClose }: { summary: TBillingSummary; o
 	const [amount, setAmount] = useState('');
 	const [description, setDescription] = useState('');
 	const [dueDate, setDueDate] = useState('');
+	const [errors, setErrors] = useState<Partial<Record<'invoice-percent' | 'invoice-amount', string>>>({});
+	const [formMessage, setFormMessage] = useState<string | null>(null);
 	const [busy, setBusy] = useState(false);
 
 	const term = (): TTermInput =>
@@ -121,111 +124,147 @@ function CreateInvoiceDialog({ summary, onClose }: { summary: TBillingSummary; o
 				? { mode, total: rupiahToMinor(amount) }
 				: { mode };
 
+	function validate() {
+		const next: typeof errors = {};
+		if (mode === 'percentage') {
+			const label = t('finance:billing.percent');
+			const value = Number(percent);
+			if (percent.trim() === '') next['invoice-percent'] = t('common:formError.required', { label });
+			else if (!Number.isFinite(value) || value <= 0) next['invoice-percent'] = t('common:formError.min', { label, min: '0,01' });
+			else if (value > 100) next['invoice-percent'] = t('common:formError.max', { label, max: '100' });
+		}
+		if (mode === 'amount') {
+			const label = t('finance:billing.amount');
+			if (amount.trim() === '') next['invoice-amount'] = t('common:formError.required', { label });
+			else if (rupiahToMinor(amount) <= 0) next['invoice-amount'] = t('common:formError.min', { label, min: formatIdr(1) });
+		}
+		return next;
+	}
+
+	const summaryItems: TSummaryItem[] = Object.entries(errors).flatMap(([id, text]) => (text ? [{ id, text }] : []));
+
 	return (
-		<Dialog open onOpenChange={(open) => !open && onClose()}>
-			<DialogContent>
-				<form
-					onSubmit={async (event) => {
-						event.preventDefault();
-						setBusy(true);
-						try {
-							const invoice = await createInvoice({
-								orderId: summary.orderId,
-								term: term(),
-								description: description.trim() || null,
-								dueDate: dueDate || null,
-								notes: null,
-							});
-							await queryClient.invalidateQueries({ queryKey: ['finance'] });
-							toast.success(t('finance:billing.created'));
-							void navigate({ to: '/sales/invoices/$invoiceId', params: { invoiceId: invoice.id } });
-						} catch (cause) {
-							toast.error(cause instanceof Error ? cause.message : t('common:error.failed'));
-						} finally {
-							setBusy(false);
-						}
-					}}
-				>
-					<DialogHeader>
-						<DialogTitle>{t('finance:billing.newInvoice')}</DialogTitle>
-					</DialogHeader>
-					<p className='pt-2 text-sm text-muted-foreground'>
-						{t('finance:billing.remainingHint', { amount: formatIdr(summary.remainingToInvoice) })}
-					</p>
-					<FieldGroup className='py-4'>
-						<Field>
-							<FieldLabel htmlFor='invoice-term'>{t('finance:billing.term')}</FieldLabel>
-							<Select
-								value={mode}
-								onValueChange={(value: string | null) => setMode(value as TMode)}
-							>
-								<SelectTrigger id='invoice-term' className='w-full'>
-									<SelectValue />
-								</SelectTrigger>
-								<SelectContent>
-									{summary.nextTerm && (
-										<SelectItem value='next'>{t('finance:billing.mode.next', { term: summary.nextTerm.description })}</SelectItem>
-									)}
-									<SelectItem value='percentage'>{t('finance:billing.mode.percentage')}</SelectItem>
-									<SelectItem value='amount'>{t('finance:billing.mode.amount')}</SelectItem>
-									<SelectItem value='remaining'>{t('finance:billing.mode.remaining')}</SelectItem>
-								</SelectContent>
-							</Select>
-						</Field>
-						{mode === 'percentage' && (
-							<Field>
-								<FieldLabel htmlFor='invoice-percent'>{t('finance:billing.percent')}</FieldLabel>
-								<Input
-									id='invoice-percent'
-									type='number'
-									required
-									min='0.01'
-									max='100'
-									step='0.01'
-									inputMode='decimal'
-									value={percent}
-									onChange={(e) => setPercent(e.target.value)}
-								/>
-							</Field>
-						)}
-						{mode === 'amount' && (
-							<Field>
-								<FieldLabel htmlFor='invoice-amount'>{t('finance:billing.amount')}</FieldLabel>
-								<MoneyInput
-									id='invoice-amount'
-									required
-									value={amount}
-									onValueChange={setAmount}
-								/>
-								<FieldDescription>{t('finance:billing.amountHint')}</FieldDescription>
-							</Field>
-						)}
-						<Field>
-							<FieldLabel htmlFor='invoice-description' optional>{t('finance:invoice.description')}</FieldLabel>
+		<FormDialog open onOpenChange={(open) => !open && onClose()} title={t('finance:billing.newInvoice')} className='sm:max-w-lg'>
+			<form
+				noValidate
+				className='flex flex-col gap-4 pt-2'
+				onSubmit={async (event) => {
+					event.preventDefault();
+					setFormMessage(null);
+					const found = validate();
+					setErrors(found);
+					const first = Object.keys(found)[0];
+					if (first) return focusControl(first);
+					setBusy(true);
+					try {
+						const invoice = await createInvoice({
+							orderId: summary.orderId,
+							term: term(),
+							description: description.trim() || null,
+							dueDate: dueDate || null,
+							notes: null,
+						});
+						await queryClient.invalidateQueries({ queryKey: ['finance'] });
+						toast.success(t('finance:billing.created'));
+						void navigate({ to: '/sales/invoices/$invoiceId', params: { invoiceId: invoice.id } });
+					} catch (cause) {
+						setFormMessage(cause instanceof Error ? cause.message : t('common:error.failed'));
+					} finally {
+						setBusy(false);
+					}
+				}}
+			>
+				<p className='text-sm text-muted-foreground'>
+					{t('finance:billing.remainingHint', { amount: formatIdr(summary.remainingToInvoice) })}
+				</p>
+				<RequiredLegend />
+				<FormErrorSummary items={summaryItems} formMessage={formMessage} />
+				<FieldGroup>
+					<Field>
+						<FieldLabel htmlFor='invoice-term' required>
+							{t('finance:billing.term')}
+						</FieldLabel>
+						<Select
+							value={mode}
+							onValueChange={(value: string | null) => {
+								setMode(value as TMode);
+								setErrors({});
+							}}
+						>
+							<SelectTrigger id='invoice-term' className='w-full'>
+								<SelectValue />
+							</SelectTrigger>
+							<SelectContent>
+								{summary.nextTerm && (
+									<SelectItem value='next'>{t('finance:billing.mode.next', { term: summary.nextTerm.description })}</SelectItem>
+								)}
+								<SelectItem value='percentage'>{t('finance:billing.mode.percentage')}</SelectItem>
+								<SelectItem value='amount'>{t('finance:billing.mode.amount')}</SelectItem>
+								<SelectItem value='remaining'>{t('finance:billing.mode.remaining')}</SelectItem>
+							</SelectContent>
+						</Select>
+					</Field>
+					{mode === 'percentage' && (
+						<Field data-invalid={errors['invoice-percent'] ? true : undefined}>
+							<FieldLabel htmlFor='invoice-percent' required>
+								{t('finance:billing.percent')}
+							</FieldLabel>
 							<Input
-								id='invoice-description'
-								maxLength={200}
-								value={description}
-								placeholder={mode === 'next' ? summary.nextTerm?.description : undefined}
-								onChange={(e) => setDescription(e.target.value)}
+								id='invoice-percent'
+								type='number'
+								min='0.01'
+								max='100'
+								step='0.01'
+								inputMode='decimal'
+								aria-invalid={Boolean(errors['invoice-percent'])}
+								value={percent}
+								onChange={(e) => setPercent(e.target.value)}
 							/>
-							<FieldDescription>{t('finance:billing.descriptionHint')}</FieldDescription>
+							{errors['invoice-percent'] && <FieldError>{errors['invoice-percent']}</FieldError>}
 						</Field>
-						<Field>
-							<FieldLabel htmlFor='invoice-due' optional>{t('finance:invoice.dueDate')}</FieldLabel>
-							<DatePicker id='invoice-due' value={dueDate} onChange={setDueDate} />
+					)}
+					{mode === 'amount' && (
+						<Field data-invalid={errors['invoice-amount'] ? true : undefined}>
+							<FieldLabel htmlFor='invoice-amount' required>
+								{t('finance:billing.amount')}
+							</FieldLabel>
+							<MoneyInput id='invoice-amount' aria-invalid={Boolean(errors['invoice-amount'])} value={amount} onValueChange={setAmount} />
+							{errors['invoice-amount'] ? (
+								<FieldError>{errors['invoice-amount']}</FieldError>
+							) : (
+								<FieldDescription>{t('finance:billing.amountHint')}</FieldDescription>
+							)}
 						</Field>
-					</FieldGroup>
-					<DialogFooter>
-						<Button type='button' variant='outline' onClick={onClose}>
-							{t('common:action.cancel')}
-						</Button>
-						<Button type='submit' disabled={busy}>
-							{t('finance:billing.createDraft')}
-						</Button>
-					</DialogFooter>
-				</form>
-			</DialogContent>
-		</Dialog>
+					)}
+					<Field>
+						<FieldLabel htmlFor='invoice-description' optional>
+							{t('finance:invoice.description')}
+						</FieldLabel>
+						<Input
+							id='invoice-description'
+							maxLength={200}
+							value={description}
+							placeholder={mode === 'next' ? summary.nextTerm?.description : undefined}
+							onChange={(e) => setDescription(e.target.value)}
+						/>
+						<FieldDescription>{t('finance:billing.descriptionHint')}</FieldDescription>
+					</Field>
+					<Field>
+						<FieldLabel htmlFor='invoice-due' optional>
+							{t('finance:invoice.dueDate')}
+						</FieldLabel>
+						<DatePicker id='invoice-due' value={dueDate} onChange={setDueDate} placeholder={t('finance:billing.dueDatePlaceholder')} />
+					</Field>
+				</FieldGroup>
+				<DialogFooter>
+					<Button type='button' variant='outline' onClick={onClose}>
+						{t('common:action.cancel')}
+					</Button>
+					<Button type='submit' disabled={busy}>
+						{busy ? t('common:action.saving') : t('finance:billing.createDraft')}
+					</Button>
+				</DialogFooter>
+			</form>
+		</FormDialog>
 	);
 }

@@ -19,6 +19,8 @@ const crm = {
 	'customers.back': 'Back to customers',
 	'customers.filterAll': 'All statuses',
 	'customers.saved': 'Customer saved',
+	// U-7a (F4): an edit saved without a change closes with this note.
+	'customers.noChanges': 'Nothing was changed.',
 	'customers.deactivate': 'Deactivate',
 	'customers.deactivateConfirmTitle': 'Deactivate {{name}}?',
 	'customers.deactivateConfirmBody': 'The customer can no longer be picked on new quotations.',

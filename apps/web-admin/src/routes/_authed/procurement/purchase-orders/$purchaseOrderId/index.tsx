@@ -11,15 +11,6 @@ import { PageSkeleton } from '@/components/page-skeleton';
 import { Badge } from '@ims-erp/ui/components/badge';
 import { Button } from '@ims-erp/ui/components/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@ims-erp/ui/components/card';
-import {
-	Dialog,
-	DialogContent,
-	DialogFooter,
-	DialogHeader,
-	DialogTitle,
-} from '@ims-erp/ui/components/dialog';
-import { Field, FieldGroup, FieldLabel } from '@ims-erp/ui/components/field';
-import { Textarea } from '@ims-erp/ui/components/textarea';
 import { DataTable } from '@/components/data-table/data-table';
 import type { DataTableFeatures } from '@/components/data-table/data-table-features';
 import { toast } from '@/components/toast';
@@ -37,6 +28,7 @@ import {
 } from '@/lib/procurement-api';
 import { usePermission } from '@/lib/use-permission';
 import { GoodsReceiptCreateDialog } from '@/components/procurement/goods-receipt-create-dialog';
+import { ReasonDialog } from '@/components/procurement/reason-dialog';
 
 /** PO statuses that can take a goods receipt (mirrors the backend, B-21). */
 const RECEIVABLE_STATUSES: readonly string[] = ['approved', 'sent', 'partially_received'];
@@ -124,7 +116,6 @@ function PurchaseOrderDetailPage() {
 	const canReceive = usePermission('stock.receive');
 	const [dialog, setDialog] = useState<'reject' | 'cancel' | 'close' | null>(null);
 	const [receiveOpen, setReceiveOpen] = useState(false);
-	const [reason, setReason] = useState('');
 	const [busy, setBusy] = useState(false);
 	const { data, isPending, isError, error } = useQuery(purchaseOrderQueryOptions(purchaseOrderId));
 
@@ -137,12 +128,20 @@ function PurchaseOrderDetailPage() {
 			await queryClient.invalidateQueries({ queryKey: ['procurement'] });
 			toast.success(typeof message === 'function' ? message(result) : message);
 			setDialog(null);
-			setReason('');
 		} catch (cause) {
 			toast.error(cause instanceof Error ? cause.message : t('common:error.failed'));
 		} finally {
 			setBusy(false);
 		}
+	}
+
+	/** A reason decision: a refusal stays on the dialog (P7-6), so nothing is caught here. */
+	async function decide(action: () => Promise<unknown>, message: string) {
+		await action();
+		// A cancelled PO frees its purchase request lines too.
+		await queryClient.invalidateQueries({ queryKey: ['procurement'] });
+		toast.success(message);
+		setDialog(null);
 	}
 
 	if (isPending) return <PageSkeleton />;
@@ -319,56 +318,44 @@ function PurchaseOrderDetailPage() {
 				</CardContent>
 			</Card>
 
-			<Dialog open={dialog !== null} onOpenChange={(open) => !open && setDialog(null)}>
-				<DialogContent>
-					<form
-						onSubmit={(event) => {
-							event.preventDefault();
-							void run(
-								() =>
-									dialog === 'reject'
-										? decidePurchaseOrder(purchaseOrderId, 'reject', reason.trim())
-										: dialog === 'close'
-											? closePurchaseOrder(purchaseOrderId, reason.trim())
-											: cancelPurchaseOrder(purchaseOrderId, reason.trim()),
+			{dialog && (
+				<ReasonDialog
+					id='po-reason'
+					title={
+						dialog === 'reject'
+							? t('procurement:pos.rejectTitle')
+							: dialog === 'close'
+								? t('procurement:pos.close')
+								: t('procurement:pos.cancel')
+					}
+					// RF-23/31: say what closing does before it is confirmed.
+					description={dialog === 'close' ? t('procurement:pos.closeHint') : undefined}
+					confirmLabel={
+						dialog === 'reject'
+							? t('procurement:pos.reject')
+							: dialog === 'close'
+								? t('procurement:pos.close')
+								: t('procurement:pos.cancel')
+					}
+					destructive
+					onClose={() => setDialog(null)}
+					onConfirm={(reason) =>
+						decide(
+							() =>
 								dialog === 'reject'
-									? t('procurement:pos.rejected')
+									? decidePurchaseOrder(purchaseOrderId, 'reject', reason)
 									: dialog === 'close'
-										? t('procurement:pos.closed', { code: data.code ?? '' })
-										: t('procurement:pos.cancelled'),
-							);
-						}}
-					>
-						<DialogHeader>
-							<DialogTitle>
-								{dialog === 'reject'
-									? t('procurement:pos.reject')
-									: dialog === 'close'
-										? t('procurement:pos.close')
-										: t('procurement:pos.cancel')}
-							</DialogTitle>
-							{/* RF-23/31: say what closing does before it is confirmed. */}
-							{dialog === 'close' && (
-								<p className='text-sm text-muted-foreground'>{t('procurement:pos.closeHint')}</p>
-							)}
-						</DialogHeader>
-						<FieldGroup className='py-4'>
-							<Field>
-								<FieldLabel htmlFor='po-reason'>{t('procurement:po.reason')}</FieldLabel>
-								<Textarea id='po-reason' required maxLength={1000} value={reason} onChange={(event) => setReason(event.target.value)} />
-							</Field>
-						</FieldGroup>
-						<DialogFooter>
-							<Button type='button' variant='outline' onClick={() => setDialog(null)}>
-								{t('common:action.cancel')}
-							</Button>
-							<Button type='submit' disabled={busy || reason.trim() === ''}>
-								{t('common:action.save')}
-							</Button>
-						</DialogFooter>
-					</form>
-				</DialogContent>
-			</Dialog>
+										? closePurchaseOrder(purchaseOrderId, reason)
+										: cancelPurchaseOrder(purchaseOrderId, reason),
+							dialog === 'reject'
+								? t('procurement:pos.rejected')
+								: dialog === 'close'
+									? t('procurement:pos.closed', { code: data.code ?? '' })
+									: t('procurement:pos.cancelled'),
+						)
+					}
+				/>
+			)}
 			<GoodsReceiptCreateDialog
 				open={receiveOpen}
 				onOpenChange={setReceiveOpen}

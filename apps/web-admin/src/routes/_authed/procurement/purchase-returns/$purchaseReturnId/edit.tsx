@@ -35,14 +35,10 @@ function EditPurchaseReturnPage() {
 				receipts={receipts.data}
 				initial={detail.data}
 				onSubmit={async (input) => {
-					try {
-						await updatePurchaseReturn(purchaseReturnId, input);
-						await queryClient.invalidateQueries({ queryKey: ['procurement'] });
-						toast.success(t('procurement:returns.saved'));
-						void navigate({ to: '/procurement/purchase-returns/$purchaseReturnId', params: { purchaseReturnId } });
-					} catch (cause) {
-						toast.error(cause instanceof Error ? cause.message : t('common:error.failed'));
-					}
+					await updatePurchaseReturn(purchaseReturnId, input);
+					await queryClient.invalidateQueries({ queryKey: ['procurement'] });
+					toast.success(t('procurement:returns.saved'));
+					void navigate({ to: '/procurement/purchase-returns/$purchaseReturnId', params: { purchaseReturnId } });
 				}}
 			/>
 		</div>

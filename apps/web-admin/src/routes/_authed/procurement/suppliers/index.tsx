@@ -96,6 +96,7 @@ function SupplierListPage() {
 	const canSeeBank = usePermission('supplier.read_bank');
 	const [creating, setCreating] = useState(false);
 	const [submitting, setSubmitting] = useState(false);
+	const [createError, setCreateError] = useState<string | null>(null);
 	const [searchDraft, setSearchDraft] = useState(search.search ?? '');
 	const confirm = useConfirm();
 
@@ -118,6 +119,7 @@ function SupplierListPage() {
 		address: TSupplierAddressDraft | null,
 	) {
 		setSubmitting(true);
+		setCreateError(null);
 		try {
 			const created = await createSupplierCompany(input);
 			if (address) await createSupplierCompanyAddress(created.id, address.values);
@@ -126,7 +128,7 @@ function SupplierListPage() {
 			setCreating(false);
 			void navigate({ to: '/procurement/suppliers/$supplierId', params: { supplierId: created.id } });
 		} catch (cause) {
-			toast.error(cause instanceof Error ? cause.message : t('common:error.failed'));
+			setCreateError(cause instanceof Error ? cause.message : t('common:error.failed'));
 		} finally {
 			setSubmitting(false);
 		}
@@ -358,7 +360,11 @@ function SupplierListPage() {
 					supplier={null}
 					canSeeBank={canSeeBank}
 					submitting={submitting}
-					onClose={() => setCreating(false)}
+					formMessage={createError}
+					onClose={() => {
+						setCreating(false);
+						setCreateError(null);
+					}}
 					onSave={(input, address) => void handleCreate(input, address)}
 				/>
 			)}

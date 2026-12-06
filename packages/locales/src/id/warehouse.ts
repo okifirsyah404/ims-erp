@@ -119,8 +119,6 @@ const warehouse = {
 	'warehouseForm.address': 'Alamat',
 	'warehouseForm.addressDescription':
 		'Tersusun per wilayah. Hanya desa/kelurahan yang disimpan pada alamat.',
-	'warehouseForm.create': 'Buat gudang',
-	'warehouseForm.saving': 'Menyimpan.',
 	'warehouseForm.created': 'Gudang dibuat',
 	'warehouseForm.updated': 'Gudang diperbarui',
 	'address.label': 'Label alamat',

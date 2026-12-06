@@ -35,14 +35,11 @@ function EditSalesReturnPage() {
 				receipts={receipts.data}
 				initial={detail.data}
 				onSubmit={async (input) => {
-					try {
-						await updateSalesReturn(salesReturnId, input);
-						await queryClient.invalidateQueries({ queryKey: ['sales'] });
-						toast.success(t('sales:returns.saved'));
-						void navigate({ to: '/sales/returns/$salesReturnId', params: { salesReturnId } });
-					} catch (cause) {
-						toast.error(cause instanceof Error ? cause.message : t('common:error.failed'));
-					}
+					// A refused save throws; the form keeps the message (P7-6).
+					await updateSalesReturn(salesReturnId, input);
+					await queryClient.invalidateQueries({ queryKey: ['sales'] });
+					toast.success(t('sales:returns.saved'));
+					void navigate({ to: '/sales/returns/$salesReturnId', params: { salesReturnId } });
 				}}
 			/>
 		</div>

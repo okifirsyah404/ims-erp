@@ -51,12 +51,14 @@ function CreateWarehouseDialogBody({
 	const navigate = useNavigate();
 	const queryClient = useQueryClient();
 	const [submitting, setSubmitting] = useState(false);
+	const [formMessage, setFormMessage] = useState<string | null>(null);
 
 	async function handleSubmit(
 		input: TWarehouseCreateInput | TWarehouseUpdateInput,
 		imageFiles: File[] = [],
 	) {
 		setSubmitting(true);
+		setFormMessage(null);
 		try {
 			const created = await createWarehouse(input as TWarehouseCreateInput);
 			if (created && imageFiles.length) {
@@ -73,7 +75,7 @@ function CreateWarehouseDialogBody({
 				});
 			}
 		} catch (error) {
-			toast.error(
+			setFormMessage(
 				error instanceof Error ? error.message : t('common:error.failed'),
 			);
 		} finally {
@@ -92,6 +94,7 @@ function CreateWarehouseDialogBody({
 			<WarehouseForm
 				compact
 				submitting={submitting}
+				formMessage={formMessage}
 				onSubmit={(input, imageFiles) => void handleSubmit(input, imageFiles)}
 				onCancel={() => onOpenChange(false)}
 			/>

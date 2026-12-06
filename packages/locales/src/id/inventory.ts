@@ -40,7 +40,6 @@ const inventory = {
 	'manualStock.submitIssue': 'Keluarkan',
 	'manualStock.receivedDone': 'Stok diterima: mutasi {{code}}.',
 	'manualStock.issuedDone': 'Stok dikeluarkan: mutasi {{code}}.',
-	'manualStock.viewMovements': 'Buka Mutasi Stok',
 	'adminOnly':
 		'Pengelolaan inventaris hanya tersedia untuk administrator aplikasi.',
 
@@ -191,8 +190,6 @@ const inventory = {
 	'adjustmentForm.lineNote': 'Catatan',
 	'adjustmentForm.addLine': 'Tambah baris',
 	'adjustmentForm.removeLine': 'Hapus',
-	'adjustmentForm.create': 'Buat penyesuaian',
-	'adjustmentForm.creating': 'Membuat…',
 	'adjustmentForm.emptyLines': 'Tambahkan minimal satu baris.',
 
 	'adjustmentForm.unitCost': 'Harga pokok per unit (Rp)',

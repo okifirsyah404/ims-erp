@@ -45,7 +45,6 @@ const inventory = {
 	'manualStock.submitIssue': 'Issue',
 	'manualStock.receivedDone': 'Stock received: movement {{code}}.',
 	'manualStock.issuedDone': 'Stock issued: movement {{code}}.',
-	'manualStock.viewMovements': 'Open stock movements',
 	// Shell.
 	'adminOnly': 'Inventory management is available to application administrators only.',
 
@@ -211,8 +210,6 @@ const inventory = {
 	'adjustmentForm.lineNote': 'Note',
 	'adjustmentForm.addLine': 'Add line',
 	'adjustmentForm.removeLine': 'Remove',
-	'adjustmentForm.create': 'Create adjustment',
-	'adjustmentForm.creating': 'Creating…',
 	'adjustmentForm.emptyLines': 'Add at least one line.',
 
 	'adjustmentForm.unitCost': 'Unit cost (Rp)',

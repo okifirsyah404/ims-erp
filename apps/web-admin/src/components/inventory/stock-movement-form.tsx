@@ -359,10 +359,10 @@ export function StockMovementForm({ kind }: { kind: 'receipt' | 'issue' }) {
 							<Button
 								type='button'
 								variant='outline'
-								render={<Link to='/inventory/stock/movements' />}
+								render={<Link to='/inventory/stock' />}
 								nativeButton={false}
 							>
-								{t('inventory:manualStock.viewMovements')}
+								{t('common:action.cancel')}
 							</Button>
 							<Button type='submit' disabled={mutation.isPending}>
 								{mutation.isPending

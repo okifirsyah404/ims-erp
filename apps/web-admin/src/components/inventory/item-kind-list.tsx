@@ -426,6 +426,7 @@ function CreateItemDialog({
 }) {
 	const { t } = useTranslation(['inventory', 'common', 'product']);
 	const [submitting, setSubmitting] = useState(false);
+	const [formMessage, setFormMessage] = useState<string | null>(null);
 
 	async function handleSubmit(
 		input: TProductCreateInput | Record<string, unknown>,
@@ -433,6 +434,7 @@ function CreateItemDialog({
 		composition: TCompositionDraft[] | null = null,
 	) {
 		setSubmitting(true);
+		setFormMessage(null);
 		try {
 			const created = await createProduct(input as TProductCreateInput);
 			if (!created) throw new Error(t('common:error.failed'));
@@ -456,7 +458,7 @@ function CreateItemDialog({
 			toast.success(t('product:form.created'));
 			onCreated();
 		} catch (error) {
-			toast.error(
+			setFormMessage(
 				error instanceof Error ? error.message : t('common:error.failed'),
 			);
 		} finally {
@@ -474,6 +476,7 @@ function CreateItemDialog({
 					compact
 					defaultItemKind={kind}
 					submitting={submitting}
+					formMessage={formMessage}
 					onSubmit={(input, imageFiles, composition) => void handleSubmit(input, imageFiles, composition)}
 					onCancel={onClose}
 				/>
