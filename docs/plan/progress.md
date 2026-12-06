@@ -12,6 +12,38 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-06 - U-18 searchable employee picker (ERP-0277)
+
+Branch `feat/erp-0277-u18-pemilih-karyawan` from `main` (`800c8d31`, PR #286
+merged). First task of the UI/UX fix plan (`docs/adjustment/4-rencana-kerja/rencana-perbaikan-uiux.md`,
+RU-1/RU-2). ERP-0275 and ERP-0276 belong to the warehouse/inventory work
+stashed on `feat/warehouse-inventory-adjustment` (`stash@{0}`, kept intact at
+Dafrin's request before switching branches).
+
+- `components/hr/employee-combobox.tsx` (new): `EmployeeCombobox` on the shared
+  `Combobox`, same props as the old select (id value, `''` when empty,
+  `allowAll` for filters with a clear button); `matchesEmployee` matches every
+  typed word against name or employee code. Reads
+  `/human-resources/active-employees` (`employee:read`, every active employee)
+  and filters in the browser.
+- Replaced `components/hr/employee-select.tsx` (deleted) in
+  `components/hr/attendance-list.tsx` and `routes/_authed/hr/{leave,overtime,payroll,schedule,tasks}/index.tsx`;
+  the site-visit page's own employee dropdown (`employeesQueryOptions`, limit
+  100) also uses it.
+- Locales `hr:pick.employeeSearch` / `hr:pick.employeeEmpty` (en + id);
+  `hr:pick.employee` removed (no longer used).
+- Checks: `cd apps/web-admin && bunx tsc -p tsconfig.app.json --noEmit` exit 0;
+  `bun test test/unit/employee-combobox.test.ts` 4 pass; `bun run --cwd
+  apps/web-admin test` 327 pass, 0 fail; `bun run --cwd packages/locales test`
+  114 pass; `bun run lint` 7/7 tasks, web-admin 0 errors.
+- Browser UAT `docs/adjustment/5-pengerjaan/uat/U-18.md`: run manually by Dafrin,
+  5/5 Valid, no findings (2026-12-06).
+- `docs/database/` reviewed and unchanged; `role-permission.md` not regenerated
+  (no backend route change).
+
+**Next task:** merge the U-18 PR; next UI/UX tasks per the plan (U-14
+employee page, U-15 tasks; U-1 after the warehouse work lands on main).
+
 ## 2026-12-06 - Adjustment spec: product/component models and units, unit detail pages (docs only)
 
 Planning only; no code, migration, seeder or test changed, so no `backlog.md`

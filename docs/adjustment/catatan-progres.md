@@ -4547,3 +4547,14 @@ Branch `chore/erp-0263-remove-user-guide` dari `main`.
   minta/Semua tanda tangan (U-25 butir 2a).
 - Semua keputusan RU-1 sampai RU-21 sudah diambil; tugas U-1 sampai U-25
   tercatat dan menunggu instruksi eksekusi Dafrin.
+
+## 2026-12-06 - Eksekusi dimulai: U-18 (ERP-0277)
+
+- PR #286 di-merge. Pekerjaan gudang/inventaris yang belum di-commit di
+  `feat/warehouse-inventory-adjustment` disimpan utuh di `stash@{0}` atas
+  permintaan Dafrin sebelum pindah branch.
+- U-18 dikerjakan: `EmployeeCombobox` (cari nama atau kode) menggantikan
+  pemilih karyawan lama di Absensi, Cuti, Lembur, Penggajian, Jadwal, Tugas,
+  dan filter Kunjungan lokasi (sebelumnya maks. 100 karyawan). Cek otomatis
+  lulus; UAT browser menunggu database dev menyala.
+- UAT U-18 diuji manual Dafrin: Valid semua (5/5), tanpa temuan.

@@ -10,7 +10,7 @@ import { EmptyState, ErrorState } from '@/components/empty-state';
 import { SiteVisitList } from '@/components/hr/site-visit-list';
 import { PaginationControls } from '@/components/pagination/pagination-controls';
 import { todayBusinessDate } from '@/lib/format';
-import { employeesQueryOptions } from '@/lib/hr-api';
+import { EmployeeCombobox } from '@/components/hr/employee-combobox';
 import { projectsQueryOptions, siteVisitsQueryOptions } from '@/lib/project-api';
 import { usePermission } from '@/lib/use-permission';
 
@@ -34,7 +34,7 @@ function SiteVisitsPage() {
 	const [from, setFrom] = useState(today);
 	const [to, setTo] = useState(today);
 	const [projectId, setProjectId] = useState(ALL);
-	const [employeeId, setEmployeeId] = useState(ALL);
+	const [employeeId, setEmployeeId] = useState('');
 	const [page, setPage] = useState(1);
 	const valid = from !== '' && to !== '' && from <= to;
 
@@ -45,12 +45,11 @@ function SiteVisitsPage() {
 			from,
 			to,
 			projectId: projectId === ALL ? undefined : projectId,
-			employeeId: employeeId === ALL ? undefined : employeeId,
+			employeeId: employeeId || undefined,
 		}),
 		enabled: canRead && valid,
 	});
 	const projects = useQuery({ ...projectsQueryOptions({ limit: 100, status: 'active' }), enabled: canRead });
-	const employees = useQuery({ ...employeesQueryOptions({ page: 1, limit: 100, status: 'active' }), enabled: canRead });
 
 	if (!canRead) {
 		return <div className='text-muted-foreground text-sm'>{t('hr:siteVisits.noPermission')}</div>;
@@ -60,7 +59,6 @@ function SiteVisitsPage() {
 		const project = (projects.data?.data ?? []).find((row) => row.id === id);
 		return project ? `${project.code} · ${project.title}` : id;
 	};
-	const employeeLabel = (id: string) => (employees.data?.data ?? []).find((row) => row.id === id)?.fullName ?? id;
 	const rows = visits.data?.data ?? [];
 
 	return (
@@ -108,25 +106,16 @@ function SiteVisitsPage() {
 						))}
 					</SelectContent>
 				</Select>
-				<Select
+				{/* U-18: searchable picker instead of a dropdown capped at 100 employees. */}
+				<EmployeeCombobox
+					className='w-64'
 					value={employeeId}
-					onValueChange={(value) => {
-						setEmployeeId(value ?? ALL);
+					allowAll={t('hr:siteVisits.allEmployees')}
+					onChange={(value) => {
+						setEmployeeId(value);
 						setPage(1);
 					}}
-				>
-					<SelectTrigger className='w-56' aria-label={t('hr:siteVisits.employee')}>
-						<SelectValue>{(value: string) => (value === ALL ? t('hr:siteVisits.allEmployees') : employeeLabel(value))}</SelectValue>
-					</SelectTrigger>
-					<SelectContent>
-						<SelectItem value={ALL}>{t('hr:siteVisits.allEmployees')}</SelectItem>
-						{(employees.data?.data ?? []).map((employee) => (
-							<SelectItem key={employee.id} value={employee.id}>
-								{employee.fullName}
-							</SelectItem>
-						))}
-					</SelectContent>
-				</Select>
+				/>
 			</div>
 			<DataTableCard>
 				{!valid ? (

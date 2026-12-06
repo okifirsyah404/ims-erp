@@ -56,6 +56,8 @@ belum Valid semua) · ✅ Selesai (sudah di `main` dan UAT Valid semua).
 Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 2026-11-29 dari riwayat merge dan file `uat/`.
 
+**Ringkasan 2026-12-06 (perbaikan UI/UX dimulai):** eksekusi rencana [`rencana-perbaikan-uiux.md`](../4-rencana-kerja/rencana-perbaikan-uiux.md) dimulai dari **U-18** (ERP-0277, pemilih karyawan yang bisa diketik), karena tidak bentrok dengan pekerjaan gudang yang tersimpan di stash dan menjadi dasar U-15 sampai U-23. Tugas U-* lain dimasukkan ke peta saat dikerjakan.
+
 **Ringkasan 2026-12-04 (B-51 selesai, B-49 digabung):** ✅ 35 dari 39 · 🧪 0 · 🔄 0 · ⬜ 4. B-48 (#275) dan B-51 (#282, #283) selesai dengan UAT Valid. B-49 digabung ke spec Oki DB-3-3/BE-3-3/WA-3-1/WE-2 (dikerjakan Dafrin, menunggu pembagian DB-2-1/BE-2-1). Sisa ⬜: B-37 (contoh surat Aqim), B-38, B-46 (bertentangan dengan ADR-0034 Oki), B-49.
 
 **Ringkasan 2026-12-04 (urutan baru):** B-48 tahap 2 di-merge (#275). Keputusan Dafrin: sambil menunggu modul Oki, langkah 10 dimajukan sebagian. Urutan: **B-51 rapikan menu sementara** (daftar menu target di `rancangan-menu-dasbor-dan-form.md` 2.2b, diperiksa dulu) → B-49 → menu per pekerjaan + tab (RM1, RM2, PM-1, PM-2; Oki meninjau) → Perlu Tindakan → yang menunggu Aqim/Oki (B-37, B-38, B-46, langkah 9). Teknisi dan Pekerja Lepas tidak memakai web-admin (kecuali Pekerja Lepas tanpa data karyawan, KL-6).
@@ -123,6 +125,7 @@ Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 | 37 | [B-49](#b-49-lokasi-proyek-dan-radius-check-in-per-proyek-tinggi-digabung-ke-spec-oki-be-3-3) | Lokasi proyek + radius check-in per proyek (digabung ke spec Oki BE-3-3/WA-3-1/WE-2/DB-3-3) | Tinggi | Spec Oki DB-2-1/BE-2-1 (location.addresses, AddressService) | ⬜ |
 | 39 | [B-51](#b-51-rapikan-menu-sementara-sebelum-langkah-10-tinggi-rm4-kl) | Rapikan menu sementara sebelum langkah 10 | Tinggi (dimajukan 04/12) | — (daftar menu target disetujui 04/12) | ✅ #282 + #283 (ERP-0265) · [UAT](uat/B-51.md) |
 | 38 | [B-50](#b-50-tenggat-tugas-proyek-di-web-admin-tinggi-tindak-lanjut-nm-8f-b-35) | Tenggat tugas proyek di web-admin | Tinggi | B-35 | ✅ PR (ERP-0254) · [UAT](uat/B-50.md) |
+| 40 | [U-18](#u-18-pemilih-karyawan-yang-bisa-diketik-dipakai-di-semua-tempat-sedang-uiux-3) | Pemilih karyawan yang bisa diketik (perbaikan UI/UX fase 2) | Tinggi (dasar U-15–U-23) | — | 🧪 UAT Valid semua, PR menunggu merge · [UAT](uat/U-18.md) |
 
 
 
@@ -2307,6 +2310,30 @@ RogexSan.
 ```
 
 **Progres:** ✅ Selesai 04/12 (ERP-0265, #282 + #283): tsc web-admin bersih, test web-admin 314 dan locale 114 lulus, lint 0 galat. UAT [`uat/B-51.md`](uat/B-51.md) diuji manual oleh Dafrin di browser: Valid semua (04/12). PR #282. Catatan: B51-6 (Kunci API hanya Pemilik) berlaku sampai WA-4-1 spec Oki (Kunci API pribadi untuk semua staf) dikerjakan.
+
+## Perbaikan UI/UX (rencana-perbaikan-uiux.md, dieksekusi mulai 2026-12-06)
+
+### U-18 Pemilih karyawan yang bisa diketik, dipakai di semua tempat (Sedang, UIUX-3)
+
+- **Keputusan:** RU-1 (Dafrin mengerjakan semua U-*), RU-2 (urutan fase), U-18 disetujui 06/12; temuan D10, D14, D16, D19, D21 di [`uat/UIUX-3-SDM.md`](uat/UIUX-3-SDM.md).
+- **Seharusnya:** satu kotak pilihan karyawan yang bisa diketik (nama atau kode) di semua form dan filter SDM; mode filter dengan pilihan "semua karyawan" sebagai placeholder dan tombol hapus.
+- **Sekarang (sebelum):** `components/hr/employee-select.tsx` dropdown biasa di 6 berkas; Kunjungan lokasi membuat dropdown sendiri dari daftar karyawan (maks. 100).
+- **File yang diubah:**
+
+| Lapisan | Path | Perubahan |
+|---|---|---|
+| web-admin | `apps/web-admin/src/components/hr/employee-combobox.tsx` (baru) | `EmployeeCombobox` (props sama dengan pemilih lama) + `matchesEmployee` (nama/kode, setiap kata) |
+| web-admin | `components/hr/employee-select.tsx` | Dihapus (tidak dipakai lagi) |
+| web-admin | `components/hr/attendance-list.tsx`, `routes/_authed/hr/{leave,overtime,payroll,schedule,tasks}/index.tsx` | Pemilih lama diganti; dua filter memakai lebar `w-64` |
+| web-admin | `routes/_authed/hr/site-visits/index.tsx` | Dropdown karyawan buatan sendiri (maks. 100) diganti `EmployeeCombobox` |
+| locale | `packages/locales/src/{en,id}/hr.ts` | `pick.employeeSearch`, `pick.employeeEmpty` (kunci `pick.employee` dihapus) |
+| test | `apps/web-admin/test/unit/employee-combobox.test.ts` (baru) | Aturan pencarian |
+
+- **Backend/skema:** tidak (memakai `GET /human-resources/active-employees`, hak `employee:read`, semua karyawan aktif tanpa batas halaman).
+- **Mode ganda** (pilih beberapa karyawan) belum dibuat: ditambahkan di U-16 (Isi dari pola) saat dibutuhkan.
+- **UAT:** [`uat/U-18.md`](uat/U-18.md).
+
+**Progres:** 🔄 Kode selesai 06/12 (ERP-0277, branch `feat/erp-0277-u18-pemilih-karyawan`): tsc web-admin bersih, test web-admin 327 dan locale 114 lulus, lint 0 galat. UAT browser diuji manual oleh Dafrin: Valid semua (06/12).
 
 ## Tindak lanjut dari penulisan panduan (2026-12-02)
 

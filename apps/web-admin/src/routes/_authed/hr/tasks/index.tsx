@@ -22,7 +22,7 @@ import { DataTable } from '@/components/data-table/data-table';
 import { DataTableCard } from '@/components/data-table/data-table-card';
 import type { DataTableFeatures } from '@/components/data-table/data-table-features';
 import { RowActions } from '@/components/data-table/row-actions';
-import { EmployeeSelect } from '@/components/hr/employee-select';
+import { EmployeeCombobox } from '@/components/hr/employee-combobox';
 import { PaginationControls } from '@/components/pagination/pagination-controls';
 import { toast } from '@/components/toast';
 import { formatBusinessDate, todayBusinessDate } from '@/lib/format';
@@ -249,8 +249,8 @@ function TasksPage() {
 						))}
 					</SelectContent>
 				</Select>
-				<EmployeeSelect
-					className='h-9 max-w-xs rounded-md border bg-transparent px-3 text-sm'
+				<EmployeeCombobox
+					className='w-64'
 					value={employeeFilter}
 					allowAll={t('hr:field.employee')}
 					onChange={(value) => {
@@ -298,7 +298,7 @@ function TasksPage() {
 						<FieldGroup className='py-4'>
 							<Field>
 								<FieldLabel htmlFor='task-employee'>{t('hr:field.employee')}</FieldLabel>
-								<EmployeeSelect id='task-employee' required value={employeeId} onChange={setEmployeeId} />
+								<EmployeeCombobox id='task-employee' required value={employeeId} onChange={setEmployeeId} />
 							</Field>
 							<Field>
 								<FieldLabel htmlFor='task-title'>{t('hr:tasks.taskTitle')}</FieldLabel>

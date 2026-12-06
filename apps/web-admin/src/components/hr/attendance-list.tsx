@@ -23,7 +23,7 @@ import type { DataTableFeatures } from '@/components/data-table/data-table-featu
 import { RowActions } from '@/components/data-table/row-actions';
 import { EmptyState, ErrorState } from '@/components/empty-state';
 import { FieldLabel } from '@/components/form/field-label';
-import { EmployeeSelect } from '@/components/hr/employee-select';
+import { EmployeeCombobox } from '@/components/hr/employee-combobox';
 import { PaginationControls } from '@/components/pagination/pagination-controls';
 import { toast } from '@/components/toast';
 import { formatBusinessDate, todayBusinessDate } from '@/lib/format';
@@ -167,8 +167,8 @@ export function AttendanceList({ canRecord }: { canRecord: boolean }) {
 	return (
 		<>
 			<div className='flex flex-wrap items-center gap-2'>
-				<EmployeeSelect
-					className='h-9 max-w-xs rounded-md border bg-transparent px-3 text-sm'
+				<EmployeeCombobox
+					className='w-64'
 					value={employeeId}
 					allowAll={t('hr:field.employee')}
 					onChange={(value) => {
@@ -278,7 +278,7 @@ function AttendanceRecordDialog({ row, onClose }: { row: TAttendanceListRow | nu
 					<FieldGroup className='py-4'>
 						<Field>
 							<FieldLabel htmlFor='attendance-employee'>{t('hr:field.employee')}</FieldLabel>
-							<EmployeeSelect id='attendance-employee' required value={employeeId} onChange={setEmployeeId} />
+							<EmployeeCombobox id='attendance-employee' required value={employeeId} onChange={setEmployeeId} />
 						</Field>
 						<div className='grid gap-4 sm:grid-cols-2'>
 							<Field>

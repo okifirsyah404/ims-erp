@@ -18,7 +18,7 @@ import { DataTable } from '@/components/data-table/data-table';
 import { DataTableCard } from '@/components/data-table/data-table-card';
 import type { DataTableFeatures } from '@/components/data-table/data-table-features';
 import { ServerSortHeader, type TServerSort } from '@/components/data-table/server-sort-header';
-import { EmployeeSelect } from '@/components/hr/employee-select';
+import { EmployeeCombobox } from '@/components/hr/employee-combobox';
 import { RequestActions } from '@/components/hr/request-actions';
 import { PaginationControls } from '@/components/pagination/pagination-controls';
 import { toast } from '@/components/toast';
@@ -260,7 +260,7 @@ function OvertimePage() {
 						<FieldGroup className='py-4'>
 							<Field>
 								<FieldLabel htmlFor='overtime-employee'>{t('hr:field.employee')}</FieldLabel>
-								<EmployeeSelect id='overtime-employee' required value={employeeId} onChange={setEmployeeId} />
+								<EmployeeCombobox id='overtime-employee' required value={employeeId} onChange={setEmployeeId} />
 							</Field>
 							<div className='grid gap-4 sm:grid-cols-2'>
 								<Field>

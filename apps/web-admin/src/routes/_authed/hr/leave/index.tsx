@@ -17,7 +17,7 @@ import { DataTable } from '@/components/data-table/data-table';
 import { DataTableCard } from '@/components/data-table/data-table-card';
 import type { DataTableFeatures } from '@/components/data-table/data-table-features';
 import { ServerSortHeader, type TServerSort } from '@/components/data-table/server-sort-header';
-import { EmployeeSelect } from '@/components/hr/employee-select';
+import { EmployeeCombobox } from '@/components/hr/employee-combobox';
 import { RequestActions } from '@/components/hr/request-actions';
 import { PaginationControls } from '@/components/pagination/pagination-controls';
 import { toast } from '@/components/toast';
@@ -268,7 +268,7 @@ function RecordLeaveDialog({ leave, onClose }: { leave?: TLeaveRequest; onClose:
 					<FieldGroup className='py-4'>
 						<Field>
 							<FieldLabel htmlFor='leave-employee'>{t('hr:field.employee')}</FieldLabel>
-							<EmployeeSelect id='leave-employee' required value={employeeId} onChange={setEmployeeId} />
+							<EmployeeCombobox id='leave-employee' required value={employeeId} onChange={setEmployeeId} />
 						</Field>
 						<Field>
 							<FieldLabel htmlFor='leave-type'>{t('hr:leave.type')}</FieldLabel>
