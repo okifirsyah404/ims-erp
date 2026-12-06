@@ -52,17 +52,35 @@ export const supplierPersonSchema = z
 export const supplierCompanyAddressRowSchema = z
 	.object({
 		id: docId('Address id'),
-		companyId: docId('Supplier company that owns the address'),
-		kind: docEnum(['office', 'factory', 'warehouse', 'billing', 'other'], 'Kind of address'),
+		ownerType: z.string().describe('Polymorphic owner kind'),
+		ownerId: docId('Owner of the address'),
+		tags: z.array(z.string()).describe('Canonical tags; `default` marks the main address'),
+		isDefault: z.boolean().describe('Derived from the `default` tag'),
 		label: z.string().nullable().describe('Short label'),
-		contactName: z.string().nullable().describe('Contact person at this address'),
-		contactPhone: z.string().nullable().describe('Contact phone at this address'),
 		addressLine: z.string().describe('Street address'),
 		villageId: docId('Village (`location.villages` id)').nullable(),
 		postalCode: z.string().nullable().describe('Postal code'),
-		isPrimary: z.boolean().describe('The primary address of the company'),
+		contactName: z.string().nullable(),
+		contactPhone: z.string().nullable(),
+		rt: z.string().nullable(),
+		rw: z.string().nullable(),
+		latitude: z.string().nullable().describe('Decimal string with seven decimals'),
+		longitude: z.string().nullable().describe('Decimal string with seven decimals'),
+		point: z.object({ x: z.number(), y: z.number() }).nullable().describe('PostGIS point (x = longitude, y = latitude)'),
+		villagePath: z
+			.object({
+				villageId: docId('Village id'),
+				villageName: z.string(),
+				districtId: docId('District id').nullable(),
+				districtName: z.string().nullable(),
+				regencyId: docId('Regency id').nullable(),
+				regencyName: z.string().nullable(),
+				provinceId: docId('Province id').nullable(),
+				provinceName: z.string().nullable(),
+			})
+			.nullable(),
 		createdAt: docTimestamp(),
-		updatedAt: docTimestamp(),
+		updatedAt: docTimestamp().nullable(),
 		deletedAt: docTimestamp('Set when the address was soft-deleted').nullable(),
 	})
 	.meta({ id: 'SupplierCompanyAddress' });
@@ -71,15 +89,35 @@ export const supplierCompanyAddressRowSchema = z
 export const supplierPersonAddressRowSchema = z
 	.object({
 		id: docId('Address id'),
-		supplierId: docId('Supplier person that owns the address'),
-		kind: docEnum(['office', 'other'], 'Kind of address'),
+		ownerType: z.string().describe('Polymorphic owner kind'),
+		ownerId: docId('Owner of the address'),
+		tags: z.array(z.string()).describe('Canonical tags; `default` marks the main address'),
+		isDefault: z.boolean().describe('Derived from the `default` tag'),
 		label: z.string().nullable().describe('Short label'),
 		addressLine: z.string().describe('Street address'),
 		villageId: docId('Village (`location.villages` id)').nullable(),
 		postalCode: z.string().nullable().describe('Postal code'),
-		isPrimary: z.boolean().describe('The primary address of the person'),
+		contactName: z.string().nullable(),
+		contactPhone: z.string().nullable(),
+		rt: z.string().nullable(),
+		rw: z.string().nullable(),
+		latitude: z.string().nullable().describe('Decimal string with seven decimals'),
+		longitude: z.string().nullable().describe('Decimal string with seven decimals'),
+		point: z.object({ x: z.number(), y: z.number() }).nullable().describe('PostGIS point (x = longitude, y = latitude)'),
+		villagePath: z
+			.object({
+				villageId: docId('Village id'),
+				villageName: z.string(),
+				districtId: docId('District id').nullable(),
+				districtName: z.string().nullable(),
+				regencyId: docId('Regency id').nullable(),
+				regencyName: z.string().nullable(),
+				provinceId: docId('Province id').nullable(),
+				provinceName: z.string().nullable(),
+			})
+			.nullable(),
 		createdAt: docTimestamp(),
-		updatedAt: docTimestamp(),
+		updatedAt: docTimestamp().nullable(),
 		deletedAt: docTimestamp('Set when the address was soft-deleted').nullable(),
 	})
 	.meta({ id: 'SupplierPersonAddress' });

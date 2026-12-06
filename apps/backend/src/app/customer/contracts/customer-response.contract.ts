@@ -42,17 +42,35 @@ const accountSummarySchema = z
 export const companyAddressViewSchema = z
 	.object({
 		id: docId('Address id'),
-		companyId: docId('Company the address belongs to'),
-		kind: docEnum(COMPANY_ADDRESS_KINDS),
+		ownerType: z.string().describe('Polymorphic owner kind (\`customer_company\`)'),
+		ownerId: docId('Company the address belongs to'),
+		tags: z.array(z.string()).describe('Canonical tags; \`default\` marks the main address'),
+		isDefault: z.boolean().describe('Derived from the \`default\` tag'),
 		label: z.string().nullable(),
 		contactName: z.string().nullable(),
 		contactPhone: z.string().nullable().describe('E.164'),
 		addressLine: z.string(),
-		villageId: docId('Village (`location.villages`), the only stored location part').nullable(),
+		villageId: docId('Village (\`location.villages\`), the only stored location part').nullable(),
 		postalCode: z.string().nullable(),
-		isPrimary: z.boolean(),
+		rt: z.string().nullable(),
+		rw: z.string().nullable(),
+		latitude: z.string().nullable().describe('Decimal string with seven decimals'),
+		longitude: z.string().nullable().describe('Decimal string with seven decimals'),
+		point: z.object({ x: z.number(), y: z.number() }).nullable().describe('PostGIS point (x = longitude, y = latitude)'),
+		villagePath: z
+			.object({
+				villageId: docId('Village id'),
+				villageName: z.string(),
+				districtId: docId('District id').nullable(),
+				districtName: z.string().nullable(),
+				regencyId: docId('Regency id').nullable(),
+				regencyName: z.string().nullable(),
+				provinceId: docId('Province id').nullable(),
+				provinceName: z.string().nullable(),
+			})
+			.nullable(),
 		createdAt: docTimestamp(),
-		updatedAt: docTimestamp(),
+		updatedAt: docTimestamp().nullable(),
 		deletedAt: docTimestamp('Set when the address was soft-deleted; live rows are null').nullable(),
 	})
 	.meta({ id: 'CustomerCompanyAddress' });
@@ -61,15 +79,35 @@ export const companyAddressViewSchema = z
 export const personAddressViewSchema = z
 	.object({
 		id: docId('Address id'),
-		customerId: docId('Person the address belongs to'),
-		kind: docEnum(PERSON_ADDRESS_KINDS),
+		ownerType: z.string().describe('Polymorphic owner kind (\`customer_person\`)'),
+		ownerId: docId('Person the address belongs to'),
+		tags: z.array(z.string()).describe('Canonical tags; \`default\` marks the main address'),
+		isDefault: z.boolean().describe('Derived from the \`default\` tag'),
 		label: z.string().nullable(),
 		addressLine: z.string(),
-		villageId: docId('Village (`location.villages`), the only stored location part').nullable(),
+		villageId: docId('Village (\`location.villages\`), the only stored location part').nullable(),
 		postalCode: z.string().nullable(),
-		isPrimary: z.boolean(),
+		contactName: z.string().nullable(),
+		contactPhone: z.string().nullable(),
+		rt: z.string().nullable(),
+		rw: z.string().nullable(),
+		latitude: z.string().nullable().describe('Decimal string with seven decimals'),
+		longitude: z.string().nullable().describe('Decimal string with seven decimals'),
+		point: z.object({ x: z.number(), y: z.number() }).nullable().describe('PostGIS point (x = longitude, y = latitude)'),
+		villagePath: z
+			.object({
+				villageId: docId('Village id'),
+				villageName: z.string(),
+				districtId: docId('District id').nullable(),
+				districtName: z.string().nullable(),
+				regencyId: docId('Regency id').nullable(),
+				regencyName: z.string().nullable(),
+				provinceId: docId('Province id').nullable(),
+				provinceName: z.string().nullable(),
+			})
+			.nullable(),
 		createdAt: docTimestamp(),
-		updatedAt: docTimestamp(),
+		updatedAt: docTimestamp().nullable(),
 		deletedAt: docTimestamp('Set when the address was soft-deleted; live rows are null').nullable(),
 	})
 	.meta({ id: 'CustomerAddress' });

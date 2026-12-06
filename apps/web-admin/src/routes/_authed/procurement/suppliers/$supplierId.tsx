@@ -46,7 +46,6 @@ import {
 	supplierCompanyQueryOptions,
 	updateSupplierCompany,
 	updateSupplierCompanyAddress,
-	type TSupplierCompanyAddress,
 	type TSupplierCompanyAddressInput,
 } from '@/lib/supplier-api';
 import { usePermission } from '@/lib/use-permission';
@@ -78,13 +77,13 @@ function CompanyAddressDialog({
 	onSave: (values: TSupplierCompanyAddressInput) => void;
 }) {
 	const { t } = useTranslation(['procurement', 'common', 'warehouse']);
-	const [kind, setKind] = useState<TSupplierCompanyAddress['kind']>('office');
+	const [tag, setTag] = useState<string>('office');
 	const [label, setLabel] = useState('');
 	const [contactName, setContactName] = useState('');
 	const [contactPhone, setContactPhone] = useState('');
 	const [addressLine, setAddressLine] = useState('');
 	const [postalCode, setPostalCode] = useState('');
-	const [isPrimary, setIsPrimary] = useState(false);
+	const [isDefault, setIsDefault] = useState(false);
 	const [location, setLocation] = useState<TLocationSelection>(EMPTY_LOCATION_SELECTION);
 
 	return (
@@ -94,14 +93,13 @@ function CompanyAddressDialog({
 					onSubmit={(event) => {
 						event.preventDefault();
 						onSave({
-							kind,
+							tags: isDefault ? [tag, 'default'] : [tag],
 							label: label.trim() || null,
 							contactName: contactName.trim() || null,
 							contactPhone: contactPhone.trim() || null,
 							addressLine: addressLine.trim(),
 							villageId: location.villageId,
 							postalCode: postalCode.trim() || null,
-							isPrimary,
 						});
 					}}
 				>
@@ -112,14 +110,14 @@ function CompanyAddressDialog({
 						<div className='grid gap-4 sm:grid-cols-2'>
 							<Field>
 								<FieldLabel htmlFor='supplier-address-kind'>{t('procurement:supplier.addressKind')}</FieldLabel>
-								<Select value={kind} onValueChange={(value: string | null) => setKind((value ?? 'office') as TSupplierCompanyAddress['kind'])}>
+								<Select value={tag} onValueChange={(value: string | null) => setTag(value ?? 'office')}>
 									<SelectTrigger id='supplier-address-kind' className='w-full'>
 										<SelectValue />
 									</SelectTrigger>
 									<SelectContent>
 										{COMPANY_ADDRESS_KINDS.map((value) => (
 											<SelectItem key={value} value={value}>
-												{t(`procurement:addressKind.${value}`)}
+												{value}
 											</SelectItem>
 										))}
 									</SelectContent>
@@ -162,7 +160,7 @@ function CompanyAddressDialog({
 							/>
 						</Field>
 						<Field orientation='horizontal'>
-							<Checkbox id='supplier-address-primary' checked={isPrimary} onCheckedChange={(checked) => setIsPrimary(checked === true)} />
+							<Checkbox id='supplier-address-primary' checked={isDefault} onCheckedChange={(checked) => setIsDefault(checked === true)} />
 							<FieldLabel htmlFor='supplier-address-primary'>{t('procurement:supplier.addressPrimary')}</FieldLabel>
 						</Field>
 					</FieldGroup>
@@ -364,9 +362,9 @@ function SupplierDetailPage() {
 						<div key={address.id} className='flex flex-wrap items-center justify-between gap-2 rounded-md border p-3'>
 							<div>
 								<div className='font-medium'>
-									{t(`procurement:addressKind.${address.kind}`)}
+									{address.tags.filter((value) => value !== 'default').join(', ') || '-'}
 									{address.label ? ` · ${address.label}` : ''}{' '}
-									{address.isPrimary && <Badge variant='secondary'>{t('procurement:suppliers.primary')}</Badge>}
+									{address.isDefault && <Badge variant='secondary'>{t('procurement:suppliers.primary')}</Badge>}
 								</div>
 								<div className='text-muted-foreground'>{address.addressLine}</div>
 								<div className='text-xs text-muted-foreground'>

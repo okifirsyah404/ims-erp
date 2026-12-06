@@ -7,12 +7,11 @@ import { EXPORTED_USER_SERVICE_TOKEN } from '@app/user/constants/di';
 import type { ExportedUserService, TAccountSummary } from '@app/user/services/exported-user.service';
 import type {
 	PortalRole,
-	TCustomerAddressSelect,
-	TCustomerCompanyAddressSelect,
 	TCustomerCompanySelect,
 	TCustomerInsert,
 	TCustomerSelect,
 } from '@drizzle/schemas/customer.schema';
+
 import type { TPaginationResult } from '@ims-erp/common';
 import { inject, injectable } from 'tsyringe';
 import { inTransaction, type ITransactionRunner, TRANSACTION_RUNNER_TOKEN } from '@providers/database/transaction-runner';
@@ -44,7 +43,7 @@ import type {
 	TCompanyPaginationRequest,
 	TCustomerPaginationRequest,
 } from '../contracts/customer.repository.interface';
-import { addressTags, toCompanyAddress, toPersonAddress } from '../utils/address-mapper';
+import type { TAddressView } from '@app/location/contracts/address.repository.interface';
 import {
 	CustomerAccountMissingError,
 	CustomerAddressNotFoundError,
@@ -78,7 +77,7 @@ export type TCustomerCompanyRow = TCustomerCompanySelect & { owner: TCustomerRef
 
 /** One company with its addresses and owner, the detail view. */
 export type TCustomerCompanyView = TCustomerCompanyRow & {
-	addresses: TCustomerCompanyAddressSelect[];
+	addresses: TAddressView[];
 };
 
 /**
@@ -93,7 +92,7 @@ export type TCustomerPersonRow = TCustomerSelect & {
 
 /** One person with their addresses, the detail view. */
 export type TCustomerPersonView = TCustomerPersonRow & {
-	addresses: TCustomerAddressSelect[];
+	addresses: TAddressView[];
 };
 
 /** A create returns the credentials once (shown to staff, emailed to the customer). */
@@ -187,9 +186,7 @@ export class CustomerService {
 		const company = await this.companies.findById(id);
 		if (!company) throw new CustomerNotFoundError();
 		const owner = company.ownerCustomerId ? await this.people.findById(company.ownerCustomerId) : null;
-		const addresses = (await this.addresses.listByOwner('customer_company', id)).map((view) =>
-			toCompanyAddress(view, id),
-		);
+		const addresses = await this.addresses.listByOwner('customer_company', id);
 		return { ...company, owner: ref(owner), addresses };
 	}
 
@@ -642,91 +639,96 @@ export class CustomerService {
 		const view = await this.addresses.create({
 			ownerType: 'customer_company',
 			ownerId: companyId,
-			tags: addressTags(data.kind, data.isPrimary),
+			tags: data.tags,
 			label: data.label ?? null,
 			contactName: data.contactName ?? null,
 			contactPhone: data.contactPhone ?? null,
 			addressLine: data.addressLine,
 			villageId: data.villageId ?? null,
 			postalCode: data.postalCode ?? null,
+			rt: data.rt ?? null,
+			rw: data.rw ?? null,
+			latitude: data.latitude ?? null,
+			longitude: data.longitude ?? null,
 		});
-		return toCompanyAddress(view, companyId);
+		return view;
 	}
 
 	async updateCompanyAddress(companyId: string, addressId: string, patch: TUpdateCompanyAddressInput) {
-		const existing = (await this.addresses.listByOwner('customer_company', companyId)).find(
-			(row) => row.id === addressId,
-		);
-		if (!existing) throw new CustomerAddressNotFoundError();
-		const view = await this.addresses.update(addressId, {
-			...(patch.kind === undefined && patch.isPrimary === undefined
-				? {}
-				: {
-						tags: addressTags(
-							patch.kind ?? existing.tags.find((tag) => tag !== 'default') ?? 'billing',
-							patch.isPrimary ?? existing.isDefault,
-						),
-					}),
+		await this.requireCompanyAddress(companyId, addressId);
+		return this.addresses.update(addressId, {
+			tags: patch.tags,
 			label: patch.label,
 			contactName: patch.contactName,
 			contactPhone: patch.contactPhone,
 			addressLine: patch.addressLine,
 			villageId: patch.villageId,
 			postalCode: patch.postalCode,
+			rt: patch.rt,
+			rw: patch.rw,
+			...(patch.latitude === undefined && patch.longitude === undefined
+				? {}
+				: { latitude: patch.latitude ?? null, longitude: patch.longitude ?? null }),
 		});
-		return toCompanyAddress(view, companyId);
 	}
 
 	async removeCompanyAddress(companyId: string, addressId: string): Promise<void> {
-		const existing = (await this.addresses.listByOwner('customer_company', companyId)).find(
-			(row) => row.id === addressId,
-		);
-		if (!existing) throw new CustomerAddressNotFoundError();
+		await this.requireCompanyAddress(companyId, addressId);
 		await this.addresses.softDelete(addressId);
 	}
 
 	async addCustomerAddress(customerId: string, data: TCustomerAddressInput) {
 		if (!(await this.people.findById(customerId))) throw new CustomerNotFoundError();
-		const view = await this.addresses.create({
+		return this.addresses.create({
 			ownerType: 'customer_person',
 			ownerId: customerId,
-			tags: addressTags(data.kind, data.isPrimary),
+			tags: data.tags,
 			label: data.label ?? null,
 			addressLine: data.addressLine,
 			villageId: data.villageId ?? null,
 			postalCode: data.postalCode ?? null,
+			rt: data.rt ?? null,
+			rw: data.rw ?? null,
+			latitude: data.latitude ?? null,
+			longitude: data.longitude ?? null,
 		});
-		return toPersonAddress(view, customerId);
 	}
 
 	async updateCustomerAddress(customerId: string, addressId: string, patch: TUpdateCustomerAddressInput) {
-		const existing = (await this.addresses.listByOwner('customer_person', customerId)).find(
-			(row) => row.id === addressId,
-		);
-		if (!existing) throw new CustomerAddressNotFoundError();
-		const view = await this.addresses.update(addressId, {
-			...(patch.kind === undefined && patch.isPrimary === undefined
-				? {}
-				: {
-						tags: addressTags(
-							patch.kind ?? existing.tags.find((tag) => tag !== 'default') ?? 'residence',
-							patch.isPrimary ?? existing.isDefault,
-						),
-					}),
+		await this.requirePersonAddress(customerId, addressId);
+		return this.addresses.update(addressId, {
+			tags: patch.tags,
 			label: patch.label,
 			addressLine: patch.addressLine,
 			villageId: patch.villageId,
 			postalCode: patch.postalCode,
+			rt: patch.rt,
+			rw: patch.rw,
+			...(patch.latitude === undefined && patch.longitude === undefined
+				? {}
+				: { latitude: patch.latitude ?? null, longitude: patch.longitude ?? null }),
 		});
-		return toPersonAddress(view, customerId);
 	}
 
 	async removeCustomerAddress(customerId: string, addressId: string): Promise<void> {
+		await this.requirePersonAddress(customerId, addressId);
+		await this.addresses.softDelete(addressId);
+	}
+
+	private async requireCompanyAddress(companyId: string, addressId: string) {
+		const existing = (await this.addresses.listByOwner('customer_company', companyId)).find(
+			(row) => row.id === addressId,
+		);
+		if (!existing) throw new CustomerAddressNotFoundError();
+		return existing;
+	}
+
+	private async requirePersonAddress(customerId: string, addressId: string) {
 		const existing = (await this.addresses.listByOwner('customer_person', customerId)).find(
 			(row) => row.id === addressId,
 		);
 		if (!existing) throw new CustomerAddressNotFoundError();
-		await this.addresses.softDelete(addressId);
+		return existing;
 	}
 
 	/* ------------------------------ internals ------------------------------ */
@@ -813,9 +815,7 @@ export class CustomerService {
 
 	private async view(person: TCustomerSelect): Promise<TCustomerPersonView> {
 		const [row] = await this.rows([person]);
-		const addresses = (await this.addresses.listByOwner('customer_person', person.id)).map(
-			(view) => toPersonAddress(view, person.id),
-		);
+		const addresses = await this.addresses.listByOwner('customer_person', person.id);
 		return { ...row!, addresses };
 	}
 }

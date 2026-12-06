@@ -12,6 +12,39 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-06 - ERP-0284: shared address shape in the API and the address tables dropped (Phase 0 G10)
+
+Tenth and last phase of the address programme (G1–G10).
+
+- **Schema (DB-2-1 step 2):** `docs.dbml` drops `company.addresses`,
+  `customer.addresses`, `customer.company_addresses`, `supplier.addresses`,
+  `supplier.company_addresses`, `warehouse.warehouse_addresses`,
+  `project.addresses` and `human_resource.employee_addresses`, plus
+  `project.projects.address_id` and its refs/table-group entries; module
+  ownership counts and the AGENTS table count (230 → 222) follow. Drizzle
+  schemas drop the eight tables and the column. Migration
+  `20261206052213_erp0284_drop_address_tables` generated, inspected and applied.
+- **API shape:** customer and supplier address requests/responses now carry the
+  shared address (`tags`, `isDefault`, contact, RT/RW, latitude/longitude,
+  PostGIS point, resolved `villagePath`) instead of `kind`/`isPrimary`; the
+  legacy `utils/address-mapper.ts` in both modules is gone. Warehouse keeps its
+  address body type on the service (`TWarehouseAddressInput`); the dead
+  `warehouse-address.repository` and its interface/token are removed.
+- **Web-admin:** customer and supplier address types and forms follow the new
+  shape — the shared `AddressFormDialog` writes tags plus a "Set as default"
+  checkbox, the supplier form and detail show tags and the default badge.
+  No route or locale key changes (the tag words are the canonical tags).
+- **Verification:** backend tsc clean, backend `bun test` 2321 pass / 0 fail,
+  web-admin tsc clean + 323 pass, locales 114 pass, `validate-dbml.ts` OK
+  (222 tables, 181 refs, drift 0), migration applied to the dev database.
+  Throwaway database (`ims_erp_scratch`) migrate + seed: company, warehouse and
+  demo-project addresses written to `location.addresses` (4 rows, project with
+  a PostGIS point); a second seed left the row count unchanged. Scratch
+  database dropped afterwards.
+- **Not done (deferred, needs a browser):** UAT of the address forms in
+  web-admin, web-employee and web-customer-portal, and the read-only map on the
+  warehouse detail (WA-7-2) — the picker is built but no page uses it yet.
+
 ## 2026-12-06 - ERP-0283: project sites and employee addresses through `AddressService` (Phase 0 G9)
 
 Ninth phase. `project.addresses` and `human_resource.employee_addresses` are no

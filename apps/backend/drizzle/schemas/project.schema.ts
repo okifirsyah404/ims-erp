@@ -269,9 +269,6 @@ export const projects = projectSchema.table(
 		customerName: text('customer_name').notNull(),
 		title: text('title').notNull(),
 		siteName: varchar('site_name', { length: 200 }),
-		addressId: uuid('address_id').references((): AnyPgColumn => addresses.id, {
-			onDelete: 'set null',
-		}),
 		contractValue: bigint('contract_value', { mode: 'number' })
 			.notNull()
 			.default(0),
@@ -480,47 +477,6 @@ export const handover = projectSchema.table(
 	],
 );
 
-/** Project site address; only `village_id` is stored (ADR-0024 Q10). */
-export const addresses = projectSchema.table(
-	'addresses',
-	{
-		id: uuid('id')
-			.primaryKey()
-			.default(sql`uuidv7()`),
-		projectId: uuid('project_id')
-			.notNull()
-			.references(() => projects.id, { onDelete: 'cascade' }),
-		kind: text('kind').notNull().default('site'),
-		label: text('label'),
-		addressLine: text('address_line').notNull(),
-		/** Logical reference to location.villages.id — cross-module FK omitted. */
-		villageId: uuid('village_id'),
-		postalCode: varchar('postal_code', { length: 10 }),
-		latitude: numeric('latitude', { precision: 10, scale: 7 }),
-		longitude: numeric('longitude', { precision: 10, scale: 7 }),
-		/**
-		 * The site point as PostGIS geometry, indexed for spatial queries.
-		 *
-		 * @remarks
-		 * `latitude`/`longitude` stay the human-readable mirror (forms, print,
-		 * docs); this column is what `ST_Distance` / `ST_DWithin` read, so the
-		 * radius check is an index-backed geometry query instead of a per-row
-		 * haversine. `mode: 'xy'` maps to `{ x: longitude, y: latitude }`.
-		 */
-		sitePoint: geometry('site_point', { type: 'point', mode: 'xy', srid: 4326 }),
-		isPrimary: boolean('is_primary').notNull().default(false),
-		...timestamps,
-	},
-	(table) => [
-		index('project_addresses_project_id_idx').on(table.projectId),
-		// GiST is the index PostGIS uses for ST_DWithin on geometry.
-		index('project_addresses_site_point_idx').using('gist', table.sitePoint),
-		check(
-			'project_addresses_kind_check',
-			sql`${table.kind} IN ('site', 'billing', 'other')`,
-		),
-	],
-);
 
 /* ------------------------------------------------------------------------ *
  * project.leads / lead_activities / lead_attachments
@@ -1105,8 +1061,6 @@ export type TCostSelect = typeof costs.$inferSelect;
 export type TCostInsert = typeof costs.$inferInsert;
 export type THandoverSelect = typeof handover.$inferSelect;
 export type THandoverInsert = typeof handover.$inferInsert;
-export type TProjectAddressSelect = typeof addresses.$inferSelect;
-export type TProjectAddressInsert = typeof addresses.$inferInsert;
 export type TLeadSelect = typeof leads.$inferSelect;
 export type TLeadInsert = typeof leads.$inferInsert;
 export type TLeadActivitySelect = typeof leadActivities.$inferSelect;

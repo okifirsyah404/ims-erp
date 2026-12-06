@@ -263,7 +263,12 @@ class FakeAddresses {
 
 	async create(data: Record<string, unknown>) {
 		if (data.villageId) this.villageIds.push(String(data.villageId));
-		const row = this.row(String(data.ownerType), String(data.ownerId), data);
+		const tags = (data.tags as string[] | undefined) ?? [];
+		const row = this.row(String(data.ownerType), String(data.ownerId), {
+			...data,
+			tags,
+			isDefault: tags.includes('default'),
+		});
 		this.rows.push(row);
 		return row;
 	}
@@ -383,16 +388,18 @@ describe('SupplierService', () => {
 			'u1',
 		);
 		const address = await service.addCompanyAddress(company.id, {
-			kind: 'office',
+			tags: ['office', 'default'],
 			addressLine: 'Jl. Mawar 1',
 			villageId: 'v1',
 			postalCode: null,
-			isPrimary: true,
 			label: null,
 			contactName: null,
 			contactPhone: null,
+			latitude: null,
+			longitude: null,
 		});
-		expect(address.companyId).toBe(company.id);
+		expect(address.ownerId).toBe(company.id);
+		expect(address.isDefault).toBe(true);
 		expect(addresses.villageIds).toEqual(['v1']);
 		expect(await service.getCompany(company.id)).toMatchObject({
 			addresses: [expect.objectContaining({ addressLine: 'Jl. Mawar 1' })],
@@ -402,14 +409,15 @@ describe('SupplierService', () => {
 	test('an unknown company id is refused for address creation', () => {
 		expect(
 			service.addCompanyAddress('missing', {
+				tags: ['office'],
 				addressLine: 'Jl. Mawar 1',
-				kind: 'office',
 				villageId: null,
 				postalCode: null,
-				isPrimary: false,
 				label: null,
 				contactName: null,
 				contactPhone: null,
+				latitude: null,
+				longitude: null,
 			}),
 		).rejects.toBeInstanceOf(SupplierCompanyNotFoundError);
 	});
@@ -433,14 +441,15 @@ describe('SupplierService', () => {
 			'u1',
 		);
 		const address = await service.addPersonAddress(person.id, {
-			kind: 'other',
+			tags: ['office'],
 			addressLine: 'Jl. Melati 2',
 			villageId: null,
 			postalCode: null,
-			isPrimary: false,
 			label: null,
+			latitude: null,
+			longitude: null,
 		});
-		expect(address.supplierId).toBe(person.id);
+		expect(address.ownerId).toBe(person.id);
 	});
 });
 

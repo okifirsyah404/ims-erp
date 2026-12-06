@@ -30,11 +30,7 @@ import type {
 	TSupplierCompanyPaginationRequest,
 	TSupplierPaginationRequest,
 } from '../contracts/supplier.repository.interface';
-import {
-	supplierAddressTags,
-	toSupplierCompanyAddress,
-	toSupplierPersonAddress,
-} from '../utils/address-mapper';
+
 import {
 	SupplierAddressNotFoundError,
 	SupplierCompanyCodeTakenError,
@@ -83,13 +79,10 @@ export class SupplierService {
 		if (!company) throw new SupplierCompanyNotFoundError();
 
 		const people = await this.people.paginate({ page: 1, limit: 100, companyId: id });
-		const addresses = (await this.addresses.listByOwner('supplier_company', id)).map((view) =>
-			toSupplierCompanyAddress(view, id),
-		);
 		return {
 			...company,
 			people: people.data,
-			addresses,
+			addresses: await this.addresses.listByOwner('supplier_company', id),
 		};
 	}
 
@@ -251,18 +244,21 @@ export class SupplierService {
 		data: TSupplierCompanyAddressInput,
 	) {
 		await this.assertCompany(companyId);
-		const view = await this.addresses.create({
+		return this.addresses.create({
 			ownerType: 'supplier_company',
 			ownerId: companyId,
-			tags: supplierAddressTags(data.kind, data.isPrimary, 'company'),
+			tags: data.tags,
 			label: data.label ?? null,
 			contactName: data.contactName ?? null,
 			contactPhone: data.contactPhone ?? null,
 			addressLine: data.addressLine,
 			villageId: data.villageId ?? null,
 			postalCode: data.postalCode ?? null,
+			rt: data.rt ?? null,
+			rw: data.rw ?? null,
+			latitude: data.latitude ?? null,
+			longitude: data.longitude ?? null,
 		});
-		return toSupplierCompanyAddress(view, companyId);
 	}
 
 	async updateCompanyAddress(
@@ -270,27 +266,21 @@ export class SupplierService {
 		addressId: string,
 		patch: TUpdateSupplierCompanyAddressInput,
 	) {
-		const existing = await this.requireCompanyAddress(companyId, addressId);
-		const view = await this.addresses.update(addressId, {
-			...(patch.kind === undefined && patch.isPrimary === undefined
-				? {}
-				: {
-						tags: supplierAddressTags(
-							patch.kind ??
-								existing.tags.find((tag) => tag !== 'default') ??
-								'office',
-							patch.isPrimary ?? existing.isDefault,
-							'company',
-						),
-					}),
+		await this.requireCompanyAddress(companyId, addressId);
+		return this.addresses.update(addressId, {
+			tags: patch.tags,
 			label: patch.label,
 			contactName: patch.contactName,
 			contactPhone: patch.contactPhone,
 			addressLine: patch.addressLine,
 			villageId: patch.villageId,
 			postalCode: patch.postalCode,
+			rt: patch.rt,
+			rw: patch.rw,
+			...(patch.latitude === undefined && patch.longitude === undefined
+				? {}
+				: { latitude: patch.latitude ?? null, longitude: patch.longitude ?? null }),
 		});
-		return toSupplierCompanyAddress(view, companyId);
 	}
 
 	async removeCompanyAddress(companyId: string, addressId: string): Promise<void> {
@@ -301,16 +291,19 @@ export class SupplierService {
 	/** Adds a person address; the village is validated by the address service. */
 	async addPersonAddress(supplierId: string, data: TSupplierAddressInput) {
 		await this.assertPerson(supplierId);
-		const view = await this.addresses.create({
+		return this.addresses.create({
 			ownerType: 'supplier_person',
 			ownerId: supplierId,
-			tags: supplierAddressTags(data.kind, data.isPrimary, 'person'),
+			tags: data.tags,
 			label: data.label ?? null,
 			addressLine: data.addressLine,
 			villageId: data.villageId ?? null,
 			postalCode: data.postalCode ?? null,
+			rt: data.rt ?? null,
+			rw: data.rw ?? null,
+			latitude: data.latitude ?? null,
+			longitude: data.longitude ?? null,
 		});
-		return toSupplierPersonAddress(view, supplierId);
 	}
 
 	async updatePersonAddress(
@@ -318,25 +311,19 @@ export class SupplierService {
 		addressId: string,
 		patch: TUpdateSupplierAddressInput,
 	) {
-		const existing = await this.requirePersonAddress(supplierId, addressId);
-		const view = await this.addresses.update(addressId, {
-			...(patch.kind === undefined && patch.isPrimary === undefined
-				? {}
-				: {
-						tags: supplierAddressTags(
-							patch.kind ??
-								existing.tags.find((tag) => tag !== 'default') ??
-								'office',
-							patch.isPrimary ?? existing.isDefault,
-							'person',
-						),
-					}),
+		await this.requirePersonAddress(supplierId, addressId);
+		return this.addresses.update(addressId, {
+			tags: patch.tags,
 			label: patch.label,
 			addressLine: patch.addressLine,
 			villageId: patch.villageId,
 			postalCode: patch.postalCode,
+			rt: patch.rt,
+			rw: patch.rw,
+			...(patch.latitude === undefined && patch.longitude === undefined
+				? {}
+				: { latitude: patch.latitude ?? null, longitude: patch.longitude ?? null }),
 		});
-		return toSupplierPersonAddress(view, supplierId);
 	}
 
 	async removePersonAddress(supplierId: string, addressId: string): Promise<void> {

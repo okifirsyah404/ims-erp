@@ -130,36 +130,6 @@ export const companyProfiles = companySchema.table(
  * company.addresses
  * ------------------------------------------------------------------------ */
 
-/**
- * Office address of the company, company-wide.
- *
- * @remarks
- * The `is_primary` address is the one printed on the letterhead; at most one
- * live primary row (partial unique index). Only `village_id` is stored - the
- * district/regency/province path is derived (ADR-0024 Q10).
- */
-export const companyAddresses = companySchema.table(
-	'addresses',
-	{
-		id: uuid('id')
-			.primaryKey()
-			.default(sql`uuidv7()`),
-		label: varchar('label', { length: 100 })
-			.notNull()
-			.default('head_office'),
-		addressLine: text('address_line').notNull(),
-		/** Logical reference to location.villages.id — cross-module FK omitted. */
-		villageId: uuid('village_id'),
-		postalCode: varchar('postal_code', { length: 10 }),
-		isPrimary: boolean('is_primary').notNull().default(false),
-		...timestamps,
-	},
-	(table) => [
-		uniqueIndex('addresses_primary_uq')
-			.on(table.isPrimary)
-			.where(sql`deleted_at IS NULL AND is_primary`),
-	],
-);
 
 /* ------------------------------------------------------------------------ *
  * company.contacts
@@ -265,8 +235,6 @@ export const letterheads = companySchema.table(
 
 export type TCompanyProfileSelect = typeof companyProfiles.$inferSelect;
 export type TCompanyProfileInsert = typeof companyProfiles.$inferInsert;
-export type TCompanyAddressSelect = typeof companyAddresses.$inferSelect;
-export type TCompanyAddressInsert = typeof companyAddresses.$inferInsert;
 export type TContactSelect = typeof contacts.$inferSelect;
 export type TContactInsert = typeof contacts.$inferInsert;
 export type TCompanySettingSelect = typeof companySettings.$inferSelect;

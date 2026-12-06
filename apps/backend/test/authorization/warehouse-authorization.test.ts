@@ -36,7 +36,6 @@ import {
 	resetFixture,
 } from './test-app';
 import type { IWarehouseRepository } from '../../src/app/warehouse/contracts/warehouse.repository.interface';
-import type { IWarehouseAddressRepository } from '../../src/app/warehouse/contracts/warehouse-address.repository.interface';
 import type { IWarehouseStorageRepository } from '../../src/app/warehouse/contracts/warehouse-storage.repository.interface';
 
 let app: Elysia<any, any, any, any, any, any>;
@@ -256,32 +255,6 @@ beforeAll(async () => {
 		},
 	};
 
-	const addressRepository: IWarehouseAddressRepository = {
-		async findByWarehouseId() {
-			return null;
-		},
-		async upsert(_warehouseId, data) {
-			return {
-				id: '01920000-0000-7000-8000-0000000000cc',
-				warehouseId: WAREHOUSE_ID,
-				label: null,
-				rt: null,
-				rw: null,
-				postalCode: null,
-				villageId: null,
-				latitude: null,
-				longitude: null,
-				createdAt: new Date(0),
-				updatedAt: null,
-				deletedAt: null,
-				...data,
-			} as never;
-		},
-		async remove() {
-			return true;
-		},
-	};
-
 	const storageRepository: IWarehouseStorageRepository = {
 		async listByWarehouse() {
 			return [];
@@ -321,7 +294,6 @@ beforeAll(async () => {
 	// Import after mocks are installed (bun mock.module is hoist-sensitive).
 	const {
 		WAREHOUSE_REPOSITORY_TOKEN,
-		WAREHOUSE_ADDRESS_REPOSITORY_TOKEN,
 		WAREHOUSE_STORAGE_REPOSITORY_TOKEN,
 		WAREHOUSE_SERVICE_TOKEN,
 		WAREHOUSE_IMAGE_SERVICE_TOKEN,
@@ -378,9 +350,6 @@ beforeAll(async () => {
 					return true;
 				},
 			}) as never,
-	});
-	container.register(WAREHOUSE_ADDRESS_REPOSITORY_TOKEN, {
-		useValue: addressRepository,
 	});
 	container.register(WAREHOUSE_STORAGE_REPOSITORY_TOKEN, {
 		useValue: storageRepository,

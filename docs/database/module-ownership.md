@@ -42,20 +42,20 @@ printed `parsed: 227 tables, 187 refs`.
 |---|---|---|---|---|
 | 1 | Identity | `auth` | 11 | 9 |
 | 2 | Location | `location` | 5 | 3 |
-| 3 | Company | `company` | 5 | 0 |
-| 4 | Customer | `customer` | 6 | 4 |
-| 5 | Supplier | `supplier` | 6 | 3 |
+| 3 | Company | `company` | 4 | 0 |
+| 4 | Customer | `customer` | 4 | 2 |
+| 5 | Supplier | `supplier` | 4 | 1 |
 | 6 | Product | `product` | 6 | 4 |
-| 7 | Warehouse | `warehouse` | 9 | 6 |
+| 7 | Warehouse | `warehouse` | 8 | 5 |
 | 8 | Inventory | `inventory` | 21 | 17 |
 | 9 | Sale | `sale` | 18 | 20 |
 | 10 | Procurement | `procurement` | 10 | 11 |
 | 11 | Finance | `finance` | 37 | 34 |
 | 12 | Tax | `tax` | 8 | 3 |
 | 13 | Payment | `payment` | 5 | 2 |
-| 14 | Project | `project` | 29 | 23 |
+| 14 | Project | `project` | 29 | 22 |
 | 15 | Ticket | `ticket` | 6 | 4 |
-| 16 | Human Resource | `human_resource` | 17 | 17 |
+| 16 | Human Resource | `human_resource` | 16 | 16 |
 | 17 | Document | `document` | 12 | 10 |
 | 18 | Notification | `notification` | 2 | 1 |
 | 19 | Audit | `audit` | 1 | 0 |

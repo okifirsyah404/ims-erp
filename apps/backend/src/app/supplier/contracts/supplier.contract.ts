@@ -1,9 +1,8 @@
 import type {
-	TSupplierAddressSelect,
-	TSupplierCompanyAddressSelect,
 	TSupplierCompanySelect,
 	TSupplierSelect,
 } from '@drizzle/schemas/supplier.schema';
+import type { TAddressView } from '@app/location/contracts/address.repository.interface';
 import type { TPaginationResult } from '@ims-erp/common';
 import { z } from 'zod';
 
@@ -114,10 +113,11 @@ export type TSupplierPaginated = TPaginationResult<TSupplierSelect[]>;
 
 export const supplierCompanyAddressSchema = z
 	.object({
-		kind: z
-			.enum(['office', 'factory', 'warehouse', 'billing', 'other'])
-			.default('office')
-			.describe('Kind of address'),
+		tags: z
+			.array(z.string().trim().min(1).max(32))
+			.max(8)
+			.default(['office'])
+			.describe('Canonical tags: default, office, billing, shipping, service, site, warehouse, company'),
 		label: z.string().trim().max(100).optional().nullable().describe('Short label'),
 		contactName: z.string().trim().max(200).optional().nullable().describe('Contact person at this address'),
 		contactPhone: z.string().trim().max(30).optional().nullable().describe('Contact phone at this address'),
@@ -131,11 +131,13 @@ export const supplierCompanyAddressSchema = z
 			.nullish()
 			.transform((value) => (value ? value : null))
 			.describe('Postal code, up to 10 digits'),
-		isPrimary: z.boolean().default(false).describe('The primary address of the supplier'),
+		rt: z.string().trim().max(8).optional().nullable().describe('RT'),
+		rw: z.string().trim().max(8).optional().nullable().describe('RW'),
+		latitude: z.coerce.number().min(-90).max(90).nullish().transform((value) => value ?? null).describe('Latitude of the address point'),
+		longitude: z.coerce.number().min(-180).max(180).nullish().transform((value) => value ?? null).describe('Longitude of the address point'),
 	})
 	.strict();
 
-/** Parsed create input for a supplier company address. */
 export type TSupplierCompanyAddressInput = z.output<
 	typeof supplierCompanyAddressSchema
 >;
@@ -150,7 +152,11 @@ export type TUpdateSupplierCompanyAddressInput = z.output<
 
 export const supplierAddressSchema = z
 	.object({
-		kind: z.enum(['office', 'other']).default('office').describe('Kind of address'),
+		tags: z
+			.array(z.string().trim().min(1).max(32))
+			.max(8)
+			.default(['office'])
+			.describe('Canonical tags: default, office, billing, shipping, service, site, warehouse, company'),
 		label: z.string().trim().max(100).optional().nullable().describe('Short label'),
 		addressLine: z.string().trim().min(1).max(500).describe('Street address'),
 		villageId: z.uuid().nullish().transform((value) => value ?? null).describe('Village (`location.villages` id); must exist'),
@@ -161,11 +167,13 @@ export const supplierAddressSchema = z
 			.nullish()
 			.transform((value) => (value ? value : null))
 			.describe('Postal code, up to 10 digits'),
-		isPrimary: z.boolean().default(false).describe('The primary address of the person'),
+		rt: z.string().trim().max(8).optional().nullable().describe('RT'),
+		rw: z.string().trim().max(8).optional().nullable().describe('RW'),
+		latitude: z.coerce.number().min(-90).max(90).nullish().transform((value) => value ?? null).describe('Latitude of the address point'),
+		longitude: z.coerce.number().min(-180).max(180).nullish().transform((value) => value ?? null).describe('Longitude of the address point'),
 	})
 	.strict();
 
-/** Parsed create input for a supplier person address. */
 export type TSupplierAddressInput = z.output<typeof supplierAddressSchema>;
 
 export const updateSupplierAddressSchema =
@@ -185,5 +193,5 @@ export const supplierAddressParamSchema = z.object({
 /** One supplier company with its people and addresses, the detail view. */
 export type TSupplierCompanyView = TSupplierCompanySelect & {
 	people: TSupplierSelect[];
-	addresses: TSupplierCompanyAddressSelect[];
+	addresses: TAddressView[];
 };

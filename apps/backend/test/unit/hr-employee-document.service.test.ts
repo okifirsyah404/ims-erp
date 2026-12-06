@@ -9,7 +9,7 @@
 import { beforeEach, describe, expect, test } from 'bun:test';
 import type { TSourceDocument } from '../../src/app/document/contracts/document.contract';
 import type { TDocumentSelect } from '@drizzle/schemas/document.schema';
-import type { TEmployeeAddressSelect, TEmployeeSelect } from '@drizzle/schemas/human-resource.schema';
+import type { TEmployeeSelect } from '@drizzle/schemas/human-resource.schema';
 import { createRenderToken } from '@providers/pdf/render-token';
 import { InvitationClaimAdapter } from '../../src/app/human-resource/adapters/invitation-claim';
 import type { THrScope } from '../../src/app/human-resource/contracts/hr-records.contract';

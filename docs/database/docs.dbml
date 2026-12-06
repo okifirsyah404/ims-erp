@@ -26,7 +26,6 @@ TableGroup "Location" {
 
 TableGroup "Company" {
   company.profiles
-  company.addresses
   company.contacts
   company.settings
   company.letterheads
@@ -35,8 +34,6 @@ TableGroup "Company" {
 TableGroup "Customer" {
   customer.companies
   customer.customers
-  customer.addresses
-  customer.company_addresses
   customer.settings
   customer.code_numberings
 }
@@ -44,8 +41,6 @@ TableGroup "Customer" {
 TableGroup "Supplier" {
   supplier.companies
   supplier.suppliers
-  supplier.addresses
-  supplier.company_addresses
   supplier.settings
   supplier.code_numberings
 }
@@ -61,7 +56,6 @@ TableGroup "Product" {
 
 TableGroup "Warehouse" {
   warehouse.warehouses
-  warehouse.warehouse_addresses
   warehouse.warehouse_images
   warehouse.warehouse_storages
   warehouse.warehouse_managers
@@ -181,7 +175,6 @@ TableGroup "Project" {
   project.evidence
   project.costs
   project.handover
-  project.addresses
   project.leads
   project.lead_activities
   project.lead_attachments
@@ -218,7 +211,6 @@ TableGroup "Ticket" {
 
 TableGroup "Human Resource" {
   human_resource.employees
-  human_resource.employee_addresses
   human_resource.attendances
   human_resource.leave_types
   human_resource.leave_requests
@@ -662,18 +654,6 @@ Table company.profiles {
   }
 }
 
-Table company.addresses {
-  id uuid [pk, default: `uuidv7()`]
-  label varchar(100) [not null, default: 'head_office']
-  address_line text [not null]
-  village_id uuid [note: "Logical reference to location.villages.id. Cross-module FK intentionally omitted. Validated by ExportedLocationService.assertVillage on write; district, regency and province are derived through ExportedLocationService.resolveVillagePath (ADR-0024 Q10)."]
-  postal_code varchar(10)
-  is_primary boolean [not null, default: false, note: "The address printed on the letterhead; at most one live row."]
-  created_at bigint [not null]
-  updated_at bigint [not null]
-  deleted_at bigint
-  Note: "Office address of the company, company-wide. Was company.head_office_addresses (ADR-0024 Q21). Only village_id is stored; the path is resolved through ExportedLocationService."
-}
 
 Table company.contacts {
   id uuid [pk, default: `uuidv7()`]
@@ -797,50 +777,7 @@ Table customer.customers {
   }
 }
 
-Table customer.addresses {
-  id uuid [pk, default: `uuidv7()`]
-  customer_id uuid [not null]
-  kind text [not null, default: 'residence']
-  label text
-  address_line text [not null]
-  village_id uuid [note: "Logical reference to location.villages.id. Cross-module FK intentionally omitted. Validated by ExportedLocationService.assertVillage on write; district, regency and province are derived through ExportedLocationService.resolveVillagePath (ADR-0024 Q10)."]
-  postal_code varchar(10)
-  is_primary boolean [not null, default: false]
-  created_at bigint [not null]
-  updated_at bigint [not null]
-  deleted_at bigint
-  Note: "Address of a person (ADR-0024 Q10: only village_id is stored)."
-  Indexes {
-    customer_id [name: 'customer_addresses_customer_id_idx']
-  }
-  Checks {
-    `kind IN ('residence', 'office', 'billing', 'other')`
-  }
-}
 
-Table customer.company_addresses {
-  id uuid [pk, default: `uuidv7()`]
-  company_id uuid [not null]
-  kind text [not null, default: 'billing']
-  label text
-  contact_name text
-  contact_phone text
-  address_line text [not null]
-  village_id uuid [note: "Logical reference to location.villages.id. Cross-module FK intentionally omitted. Validated by ExportedLocationService.assertVillage on write; district, regency and province are derived through ExportedLocationService.resolveVillagePath (ADR-0024 Q10)."]
-  postal_code varchar(10)
-  is_primary boolean [not null, default: false]
-  created_at bigint [not null]
-  updated_at bigint [not null]
-  deleted_at bigint
-  Note: "Structured address of a customer company. The kind discriminator replaces a separate billing and shipping table. Data moved from the crm.customers address columns (ADR-0024 Q10)."
-  Indexes {
-    company_id [name: 'customer_company_addresses_company_id_idx']
-    (company_id, kind, is_primary) [name: 'customer_company_addresses_kind_idx']
-  }
-  Checks {
-    `kind IN ('billing', 'shipping', 'service', 'site', 'other')`
-  }
-}
 
 Table customer.settings {
   deleted_at bigint
@@ -882,8 +819,6 @@ Table customer.code_numberings {
 
 Ref: customer.customers.company_id > customer.companies.id [delete: restrict]
 Ref: customer.companies.owner_customer_id - customer.customers.id [delete: set null]
-Ref: customer.addresses.customer_id > customer.customers.id [delete: cascade]
-Ref: customer.company_addresses.company_id > customer.companies.id [delete: cascade]
 
 // ---------------------------------------------------------------------------
 // MODULE: Supplier  (schema: supplier, new; split out of procurement). The
@@ -946,49 +881,7 @@ Table supplier.suppliers {
   }
 }
 
-Table supplier.addresses {
-  id uuid [pk, default: `uuidv7()`]
-  supplier_id uuid [not null]
-  kind text [not null, default: 'office']
-  label text
-  address_line text [not null]
-  village_id uuid [note: "Logical reference to location.villages.id. Cross-module FK intentionally omitted. Validated by ExportedLocationService.assertVillage on write; district, regency and province are derived through ExportedLocationService.resolveVillagePath (ADR-0024 Q10)."]
-  postal_code varchar(10)
-  is_primary boolean [not null, default: false]
-  created_at bigint [not null]
-  updated_at bigint [not null]
-  deleted_at bigint
-  Note: "Address of a supplier person (ADR-0024 Q10)."
-  Indexes {
-    supplier_id [name: 'supplier_addresses_supplier_id_idx']
-  }
-  Checks {
-    `kind IN ('office', 'other')`
-  }
-}
 
-Table supplier.company_addresses {
-  id uuid [pk, default: `uuidv7()`]
-  company_id uuid [not null]
-  kind text [not null, default: 'office']
-  label text
-  contact_name text
-  contact_phone text
-  address_line text [not null]
-  village_id uuid [note: "Logical reference to location.villages.id. Cross-module FK intentionally omitted. Validated by ExportedLocationService.assertVillage on write; district, regency and province are derived through ExportedLocationService.resolveVillagePath (ADR-0024 Q10)."]
-  postal_code varchar(10)
-  is_primary boolean [not null, default: false]
-  created_at bigint [not null]
-  updated_at bigint [not null]
-  deleted_at bigint
-  Note: "Structured address of a supplier company. Data moved from the procurement.suppliers address columns (ADR-0024 Q10)."
-  Indexes {
-    company_id [name: 'supplier_company_addresses_company_id_idx']
-  }
-  Checks {
-    `kind IN ('office', 'factory', 'warehouse', 'billing', 'other')`
-  }
-}
 
 Table supplier.settings {
   deleted_at bigint
@@ -1029,8 +922,6 @@ Table supplier.code_numberings {
 }
 
 Ref: supplier.suppliers.company_id > supplier.companies.id [delete: restrict]
-Ref: supplier.addresses.supplier_id > supplier.suppliers.id [delete: cascade]
-Ref: supplier.company_addresses.company_id > supplier.companies.id [delete: cascade]
 
 // ---------------------------------------------------------------------------
 // MODULE: Product  (schema: product; split out of inventory by ADR-0026).
@@ -1215,7 +1106,7 @@ Table warehouse.warehouses {
   created_at bigint [not null]
   updated_at bigint
   deleted_at bigint
-  Note: "Warehouse master. Address fields live in warehouse_addresses (strict 1:1). Writes are application-admin-only. Organization access is granted by warehouse_organizations links (ADR-0010)."
+  Note: "Warehouse master. The address is a `location.addresses` row (owner_type `warehouse`). Writes are application-admin-only. Organization access is granted by warehouse_organizations links (ADR-0010)."
   Indexes {
     (organization_id, code) [unique, name: 'warehouses_org_code_uq', note: 'WHERE organization_id IS NOT NULL']
     (code) [unique, name: 'warehouses_global_code_uq', note: 'WHERE organization_id IS NULL']
@@ -1239,26 +1130,6 @@ Table warehouse.warehouse_images {
   }
 }
 
-Table warehouse.warehouse_addresses {
-  id uuid [pk, default: `uuidv7()`]
-  warehouse_id uuid [not null]
-  label text
-  address_line text [not null]
-  rt varchar(8)
-  rw varchar(8)
-  postal_code varchar(10)
-  village_id uuid [note: "Logical reference to location.villages.id. Cross-module FK intentionally omitted. Validated by ExportedLocationService.assertVillage on write; district, regency and province are derived through ExportedLocationService.resolveVillagePath (ADR-0024 Q10)."]
-  latitude numeric(10,7)
-  longitude numeric(10,7)
-  created_at bigint [not null]
-  updated_at bigint
-  deleted_at bigint
-  Note: "Warehouse address, strictly 1:1 with warehouses. Structured per ADR-0003/ADR-0024 Q10: free-text address_line plus a village-level logical reference."
-  Indexes {
-    warehouse_id [unique, name: 'warehouse_addresses_warehouse_uq']
-    village_id [name: 'warehouse_addresses_village_id_idx']
-  }
-}
 
 Table warehouse.warehouse_storages {
   id uuid [pk, default: `uuidv7()`]
@@ -1366,7 +1237,6 @@ Table warehouse.code_numberings {
   }
 }
 
-Ref: warehouse.warehouse_addresses.warehouse_id > warehouse.warehouses.id [delete: cascade]
 Ref: warehouse.warehouse_images.warehouse_id > warehouse.warehouses.id [delete: cascade]
 Ref: warehouse.warehouse_storages.warehouse_id > warehouse.warehouses.id [delete: cascade]
 Ref: warehouse.warehouse_managers.warehouse_id > warehouse.warehouses.id [delete: cascade]
@@ -4566,7 +4436,6 @@ Table project.projects {
   customer_name text [not null, note: "Snapshot of the customer name."]
   title text [not null]
   site_name varchar(200)
-  address_id uuid [note: "The site address; project.addresses."]
   contract_value bigint [not null, default: 0, note: "The order's grand total incl. VAT at creation (IDR minor units)."]
   pic_user_id text [note: "Logical reference to auth.users.id. Cross-module FK intentionally omitted. Must hold project:update."]
   target_start_date date
@@ -4725,30 +4594,6 @@ Table project.handover {
   }
 }
 
-Table project.addresses {
-  id uuid [pk, default: `uuidv7()`]
-  project_id uuid [not null]
-  kind text [not null, default: 'site']
-  label text
-  address_line text [not null]
-  village_id uuid [note: "Logical reference to location.villages.id. Cross-module FK intentionally omitted. Validated by ExportedLocationService.assertVillage on write; district, regency and province are derived through ExportedLocationService.resolveVillagePath (ADR-0024 Q10)."]
-  postal_code varchar(10)
-  latitude numeric(10,7)
-  longitude numeric(10,7)
-  site_point geometry(point,4326) [note: "PostGIS point built from latitude/longitude; the spatial source for ST_Distance / ST_DWithin (GiST-indexed). Written by the service/seeder, backfilled by the migration."]
-  is_primary boolean [not null, default: false]
-  created_at bigint [not null]
-  updated_at bigint [not null]
-  deleted_at bigint
-  Note: "Project site address (ADR-0024 Q10: only village_id is stored)."
-  Indexes {
-    project_id [name: 'project_addresses_project_id_idx']
-    site_point [type: gist, name: 'project_addresses_site_point_idx']
-  }
-  Checks {
-    `kind IN ('site', 'billing', 'other')`
-  }
-}
 
 Table project.leads {
   id uuid [pk, default: `uuidv7()`]
@@ -5368,8 +5213,6 @@ Table project.code_numberings {
   }
 }
 
-Ref: project.addresses.project_id > project.projects.id [delete: cascade]
-Ref: project.projects.address_id > project.addresses.id [delete: set null]
 Ref: project.projects.lead_id > project.leads.id [delete: set null]
 Ref: project.lead_activities.lead_id > project.leads.id [delete: restrict]
 Ref: project.lead_items.lead_id > project.leads.id [delete: restrict]
@@ -5619,26 +5462,6 @@ Table human_resource.employees {
   }
 }
 
-Table human_resource.employee_addresses {
-  id uuid [pk, default: `uuidv7()`]
-  employee_id uuid [not null]
-  kind text [not null, default: 'residence']
-  address_line text [not null]
-  village_id uuid [note: "Logical reference to location.villages.id. Cross-module FK intentionally omitted. Validated by ExportedLocationService.assertVillage on write; district, regency and province are derived through ExportedLocationService.resolveVillagePath (ADR-0024 Q10)."]
-  postal_code varchar(10)
-  is_primary boolean [not null, default: false]
-  created_at bigint [not null]
-  updated_at bigint [not null]
-  deleted_at bigint
-  Note: "Address of an employee, reshaped to the Q10 address contract (only village_id is stored). The residence address is entered by the employee on the invitation claim form (ERP-0121); one live primary address per employee."
-  Indexes {
-    employee_id [name: 'employee_addresses_employee_id_idx']
-    employee_id [unique, name: 'employee_addresses_primary_uq', note: 'WHERE is_primary AND deleted_at IS NULL']
-  }
-  Checks {
-    `kind IN ('residence', 'current', 'birth', 'other')`
-  }
-}
 
 Table human_resource.attendances {
   id uuid [pk, default: `uuidv7()`]
@@ -6048,7 +5871,6 @@ Table human_resource.code_numberings {
 }
 
 Ref: human_resource.employees.manager_employee_id > human_resource.employees.id [delete: set null]
-Ref: human_resource.employee_addresses.employee_id > human_resource.employees.id [delete: restrict]
 Ref: human_resource.attendances.employee_id > human_resource.employees.id [delete: restrict]
 Ref: human_resource.attendances.leave_request_id > human_resource.leave_requests.id [delete: restrict]
 Ref: human_resource.leave_requests.leave_type_id > human_resource.leave_types.id [delete: restrict]

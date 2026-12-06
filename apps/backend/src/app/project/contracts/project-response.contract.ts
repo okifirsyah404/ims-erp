@@ -41,7 +41,6 @@ const projectShape = {
 	customerName: z.string().describe('Customer name, snapshotted at creation'),
 	title: z.string().describe('Project title, snapshotted from the deal'),
 	siteName: z.string().nullable().describe('Name of the work site'),
-	addressId: z.string().nullable().describe('Site address record (carries the coordinates used for check-in)'),
 	contractValue: docMoney('Contract value of the deal in minor units, snapshotted'),
 	picUserId: docUserId('Person in charge (PIC)').nullable(),
 	targetStartDate: docDate('Planned start').nullable(),

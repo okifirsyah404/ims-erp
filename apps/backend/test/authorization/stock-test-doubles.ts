@@ -46,7 +46,6 @@ import {
 	EXPORTED_PRODUCT_SERVICE_TOKEN,
 } from '../../src/app/product/constants/di';
 import {
-	WAREHOUSE_ADDRESS_REPOSITORY_TOKEN,
 	WAREHOUSE_REPOSITORY_TOKEN,
 	WAREHOUSE_STORAGE_REPOSITORY_TOKEN,
 	EXPORTED_WAREHOUSE_SERVICE_TOKEN,
@@ -411,18 +410,6 @@ export function installStockDoubles(): void {
 		},
 	};
 
-	const addresses = {
-		async findByWarehouseId() {
-			return null;
-		},
-		async upsert() {
-			throw new Error('not used in this suite');
-		},
-		async remove() {
-			return false;
-		},
-	};
-
 	// The services open `database.transaction` for their multi-statement writes;
 	// the double runs the callback directly because the repositories are stubs.
 	const database = {
@@ -513,7 +500,6 @@ export function installStockDoubles(): void {
 	// export facade below (ADR-0026).
 	container.register(WAREHOUSE_REPOSITORY_TOKEN, { useValue: warehouses });
 	container.register(WAREHOUSE_STORAGE_REPOSITORY_TOKEN, { useValue: storages });
-	container.register(WAREHOUSE_ADDRESS_REPOSITORY_TOKEN, { useValue: addresses });
 	// Export facades are registered by instance: their tokens are typed against
 	// the concrete service class, and a structural literal is not assignable to
 	// a constructor type (`InjectionToken<T>` = `constructor<T> | string |

@@ -16,7 +16,17 @@ import type {
 	TWarehouseSortField,
 	TWarehouseStatusFilter,
 } from '../contracts/warehouse.repository.interface';
-import type { TWarehouseAddressUpsertData } from '../contracts/warehouse-address.repository.interface';
+/** Address fields the warehouse create/edit body carries. */
+export type TWarehouseAddressInput = {
+	label?: string | null;
+	addressLine: string;
+	rt?: string | null;
+	rw?: string | null;
+	postalCode?: string | null;
+	villageId?: string | null;
+	latitude?: string | null;
+	longitude?: string | null;
+};
 import type {
 	IWarehouseStorageRepository,
 	TWarehouseStorageCreateData,
@@ -81,7 +91,7 @@ export type TWarehouseDetail = TWarehouseSelect & {
 
 /** Maps the warehouse address body onto the shared address fields. */
 function addressData(
-	input: TWarehouseAddressUpsertData,
+	input: TWarehouseAddressInput,
 ): Omit<TAddressCreateData, 'ownerType' | 'ownerId'> {
 	return {
 		label: input.label ?? null,
@@ -303,7 +313,7 @@ export class WarehouseService {
 	async createWarehouse(
 		input: Omit<TWarehouseCreateData, 'code'> & {
 			code?: string | null;
-			address?: TWarehouseAddressUpsertData | null;
+			address?: TWarehouseAddressInput | null;
 		},
 		actor: TAuditActor = SYSTEM_AUDIT_ACTOR,
 	): Promise<TWarehouseDetail> {
@@ -466,7 +476,7 @@ export class WarehouseService {
 	 */
 	async upsertAddress(
 		id: string,
-		input: TWarehouseAddressUpsertData,
+		input: TWarehouseAddressInput,
 	): Promise<TAddressView> {
 		await this.requireWarehouse(id);
 		const data = addressData(input);

@@ -101,9 +101,9 @@ function AddressList({
 					<div key={address.id} className='flex flex-wrap items-center justify-between gap-2 rounded-md border p-3'>
 						<div>
 							<div className='font-medium'>
-								{t(`crm:address.kind.${address.kind}` as 'address.kind.other')}
+								{address.tags.filter((tag) => tag !== 'default').join(', ') || '-'}
 								{address.label ? ` - ${address.label}` : ''}
-								{address.isPrimary && (
+								{address.isDefault && (
 									<Badge variant='secondary' className='ml-2'>
 										{t('crm:contacts.primary')}
 									</Badge>
@@ -298,12 +298,12 @@ function PersonDetail() {
 			)}
 			{adding && (
 				<AddressFormDialog
-					kinds={CUSTOMER_ADDRESS_KINDS}
+					tags={CUSTOMER_ADDRESS_KINDS}
 					submitting={submitting}
 					onClose={() => setAdding(false)}
 					onSave={(values: TAddressFormValues) =>
 						void run(
-							() => addCustomerAddress(customer.id, { ...values, kind: values.kind as TCustomerAddress['kind'] }),
+							() => addCustomerAddress(customer.id, values),
 							t('crm:address.saved'),
 							() => setAdding(false),
 						)
@@ -486,12 +486,12 @@ function CompanyDetail() {
 			)}
 			{adding && (
 				<AddressFormDialog
-					kinds={COMPANY_ADDRESS_KINDS}
+					tags={COMPANY_ADDRESS_KINDS}
 					submitting={submitting}
 					onClose={() => setAdding(false)}
 					onSave={(values: TAddressFormValues) =>
 						void run(
-							() => addCompanyAddress(company.id, { ...values, kind: values.kind as TCompanyAddress['kind'], contactName: null, contactPhone: null }),
+							() => addCompanyAddress(company.id, { ...values, contactName: null, contactPhone: null }),
 							t('crm:address.saved'),
 							() => setAdding(false),
 						)

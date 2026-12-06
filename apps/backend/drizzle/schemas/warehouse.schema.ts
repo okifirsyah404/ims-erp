@@ -141,32 +141,6 @@ export const warehouseImages = warehouseSchema.table(
 	(table) => [index('warehouse_images_warehouse_id_sort_idx').on(table.warehouseId, table.sortOrder)],
 );
 
-/** Warehouse address, strictly 1:1. Only `village_id` is stored (Q10). */
-export const warehouseAddresses = warehouseSchema.table(
-	'warehouse_addresses',
-	{
-		id: uuid('id')
-			.primaryKey()
-			.default(sql`uuidv7()`),
-		warehouseId: uuid('warehouse_id')
-			.notNull()
-			.references(() => warehouses.id, { onDelete: 'cascade' }),
-		label: text('label'),
-		addressLine: text('address_line').notNull(),
-		rt: varchar('rt', { length: 8 }),
-		rw: varchar('rw', { length: 8 }),
-		postalCode: varchar('postal_code', { length: 10 }),
-		/** Logical reference to location.villages.id — cross-module FK omitted. */
-		villageId: uuid('village_id'),
-		latitude: numeric('latitude', { precision: 10, scale: 7 }),
-		longitude: numeric('longitude', { precision: 10, scale: 7 }),
-		...softDeleteTimestamps,
-	},
-	(table) => [
-		uniqueIndex('warehouse_addresses_warehouse_uq').on(table.warehouseId),
-		index('warehouse_addresses_village_id_idx').on(table.villageId),
-	],
-);
 
 /** Storage location (bin) inside a warehouse. No zone level (ADR-0008). */
 export const warehouseStorages = warehouseSchema.table(
@@ -312,8 +286,6 @@ export const warehouseCodeNumberings =
 export type TWarehouseSelect = typeof warehouses.$inferSelect;
 export type TWarehouseImageSelect = typeof warehouseImages.$inferSelect;
 export type TWarehouseInsert = typeof warehouses.$inferInsert;
-export type TWarehouseAddressSelect = typeof warehouseAddresses.$inferSelect;
-export type TWarehouseAddressInsert = typeof warehouseAddresses.$inferInsert;
 export type TWarehouseStorageSelect = typeof warehouseStorages.$inferSelect;
 export type TWarehouseStorageInsert = typeof warehouseStorages.$inferInsert;
 export type TWarehouseManagerSelect = typeof warehouseManagers.$inferSelect;

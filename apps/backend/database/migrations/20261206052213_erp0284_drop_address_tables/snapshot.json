@@ -1,0 +1,742 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "21d852e6-7d5a-43ef-a292-ddfe43de0598",
+  "prevIds": [
+    "742858e2-113d-4c32-9f26-9711583bd552"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "project",
+        "projects"
+      ],
+      "writes": [
+        "s|fk|project.projects.projects_address_id_addresses_id_fkey",
+        "n|fk|project.projects.projects_address_id_addresses_id_fkey",
+        "e|fk|project.projects.projects_address_id_addresses_id_fkey",
+        "n|con|project.projects.projects_address_id_addresses_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|project.projects",
+        "n|sch|project",
+        "e|col|project.projects.address_id"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "company",
+        "addresses"
+      ],
+      "writes": [
+        "s|tbl|company.addresses",
+        "n|tbl|company.addresses",
+        "e|tbl|company.addresses",
+        "n|rel|company.addresses",
+        "n|type|company.addresses"
+      ],
+      "reads": [
+        "n|sch|company"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "customer",
+        "addresses"
+      ],
+      "writes": [
+        "s|tbl|customer.addresses",
+        "n|tbl|customer.addresses",
+        "e|tbl|customer.addresses",
+        "n|rel|customer.addresses",
+        "n|type|customer.addresses"
+      ],
+      "reads": [
+        "n|sch|customer"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "customer",
+        "company_addresses"
+      ],
+      "writes": [
+        "s|tbl|customer.company_addresses",
+        "n|tbl|customer.company_addresses",
+        "e|tbl|customer.company_addresses",
+        "n|rel|customer.company_addresses",
+        "n|type|customer.company_addresses"
+      ],
+      "reads": [
+        "n|sch|customer"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "human_resource",
+        "employee_addresses"
+      ],
+      "writes": [
+        "s|tbl|human_resource.employee_addresses",
+        "n|tbl|human_resource.employee_addresses",
+        "e|tbl|human_resource.employee_addresses",
+        "n|rel|human_resource.employee_addresses",
+        "n|type|human_resource.employee_addresses"
+      ],
+      "reads": [
+        "n|sch|human_resource"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "project",
+        "addresses"
+      ],
+      "writes": [
+        "s|tbl|project.addresses",
+        "n|tbl|project.addresses",
+        "e|tbl|project.addresses",
+        "n|rel|project.addresses",
+        "n|type|project.addresses"
+      ],
+      "reads": [
+        "n|sch|project"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "supplier",
+        "addresses"
+      ],
+      "writes": [
+        "s|tbl|supplier.addresses",
+        "n|tbl|supplier.addresses",
+        "e|tbl|supplier.addresses",
+        "n|rel|supplier.addresses",
+        "n|type|supplier.addresses"
+      ],
+      "reads": [
+        "n|sch|supplier"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "supplier",
+        "company_addresses"
+      ],
+      "writes": [
+        "s|tbl|supplier.company_addresses",
+        "n|tbl|supplier.company_addresses",
+        "e|tbl|supplier.company_addresses",
+        "n|rel|supplier.company_addresses",
+        "n|type|supplier.company_addresses"
+      ],
+      "reads": [
+        "n|sch|supplier"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "warehouse",
+        "warehouse_addresses"
+      ],
+      "writes": [
+        "s|tbl|warehouse.warehouse_addresses",
+        "n|tbl|warehouse.warehouse_addresses",
+        "e|tbl|warehouse.warehouse_addresses",
+        "n|rel|warehouse.warehouse_addresses",
+        "n|type|warehouse.warehouse_addresses"
+      ],
+      "reads": [
+        "n|sch|warehouse"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "project",
+        "projects",
+        "address_id"
+      ],
+      "writes": [
+        "s|col|project.projects.address_id",
+        "n|col|project.projects.address_id",
+        "e|col|project.projects.address_id"
+      ],
+      "reads": [
+        "n|tbl|project.projects",
+        "n|sch|project"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"company\",\"addresses\"]"
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"customer\",\"addresses\"]"
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"customer\",\"company_addresses\"]"
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"human_resource\",\"employee_addresses\"]"
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"project\",\"addresses\"]"
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"supplier\",\"addresses\"]"
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"supplier\",\"company_addresses\"]"
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"warehouse\",\"warehouse_addresses\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"company\",\"addresses\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"company\",\"addresses\",\"label\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"company\",\"addresses\",\"address_line\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"company\",\"addresses\",\"village_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"company\",\"addresses\",\"postal_code\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"company\",\"addresses\",\"is_primary\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"company\",\"addresses\",\"created_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"company\",\"addresses\",\"updated_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"company\",\"addresses\",\"deleted_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"customer\",\"addresses\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"customer\",\"addresses\",\"customer_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"customer\",\"addresses\",\"kind\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"customer\",\"addresses\",\"label\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"customer\",\"addresses\",\"address_line\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"customer\",\"addresses\",\"village_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"customer\",\"addresses\",\"postal_code\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"customer\",\"addresses\",\"is_primary\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"customer\",\"addresses\",\"created_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"customer\",\"addresses\",\"updated_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"customer\",\"addresses\",\"deleted_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"customer\",\"company_addresses\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"customer\",\"company_addresses\",\"company_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"customer\",\"company_addresses\",\"kind\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"customer\",\"company_addresses\",\"label\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"customer\",\"company_addresses\",\"contact_name\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"customer\",\"company_addresses\",\"contact_phone\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"customer\",\"company_addresses\",\"address_line\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"customer\",\"company_addresses\",\"village_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"customer\",\"company_addresses\",\"postal_code\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"customer\",\"company_addresses\",\"is_primary\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"customer\",\"company_addresses\",\"created_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"customer\",\"company_addresses\",\"updated_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"customer\",\"company_addresses\",\"deleted_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"human_resource\",\"employee_addresses\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"human_resource\",\"employee_addresses\",\"employee_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"human_resource\",\"employee_addresses\",\"kind\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"human_resource\",\"employee_addresses\",\"address_line\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"human_resource\",\"employee_addresses\",\"village_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"human_resource\",\"employee_addresses\",\"postal_code\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"human_resource\",\"employee_addresses\",\"is_primary\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"human_resource\",\"employee_addresses\",\"created_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"human_resource\",\"employee_addresses\",\"updated_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"human_resource\",\"employee_addresses\",\"deleted_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"project\",\"addresses\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"project\",\"addresses\",\"project_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"project\",\"addresses\",\"kind\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"project\",\"addresses\",\"label\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"project\",\"addresses\",\"address_line\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"project\",\"addresses\",\"village_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"project\",\"addresses\",\"postal_code\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"project\",\"addresses\",\"latitude\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"project\",\"addresses\",\"longitude\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"project\",\"addresses\",\"is_primary\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"project\",\"addresses\",\"created_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"project\",\"addresses\",\"updated_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"project\",\"addresses\",\"deleted_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"project\",\"projects\",\"address_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"supplier\",\"addresses\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"supplier\",\"addresses\",\"supplier_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"supplier\",\"addresses\",\"kind\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"supplier\",\"addresses\",\"label\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"supplier\",\"addresses\",\"address_line\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"supplier\",\"addresses\",\"village_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"supplier\",\"addresses\",\"postal_code\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"supplier\",\"addresses\",\"is_primary\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"supplier\",\"addresses\",\"created_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"supplier\",\"addresses\",\"updated_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"supplier\",\"addresses\",\"deleted_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"supplier\",\"company_addresses\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"supplier\",\"company_addresses\",\"company_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"supplier\",\"company_addresses\",\"kind\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"supplier\",\"company_addresses\",\"label\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"supplier\",\"company_addresses\",\"contact_name\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"supplier\",\"company_addresses\",\"contact_phone\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"supplier\",\"company_addresses\",\"address_line\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"supplier\",\"company_addresses\",\"village_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"supplier\",\"company_addresses\",\"postal_code\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"supplier\",\"company_addresses\",\"is_primary\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"supplier\",\"company_addresses\",\"created_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"supplier\",\"company_addresses\",\"updated_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"supplier\",\"company_addresses\",\"deleted_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"warehouse\",\"warehouse_addresses\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"warehouse\",\"warehouse_addresses\",\"warehouse_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"warehouse\",\"warehouse_addresses\",\"label\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"warehouse\",\"warehouse_addresses\",\"address_line\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"warehouse\",\"warehouse_addresses\",\"rt\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"warehouse\",\"warehouse_addresses\",\"rw\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"warehouse\",\"warehouse_addresses\",\"postal_code\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"warehouse\",\"warehouse_addresses\",\"village_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"warehouse\",\"warehouse_addresses\",\"latitude\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"warehouse\",\"warehouse_addresses\",\"longitude\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"warehouse\",\"warehouse_addresses\",\"created_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"warehouse\",\"warehouse_addresses\",\"updated_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"warehouse\",\"warehouse_addresses\",\"deleted_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"project\",\"addresses\",\"site_point\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"company\",\"addresses_primary_uq\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"customer\",\"customer_addresses_customer_id_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"customer\",\"customer_company_addresses_company_id_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"customer\",\"customer_company_addresses_kind_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"human_resource\",\"employee_addresses_employee_id_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"human_resource\",\"employee_addresses_primary_uq\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"project\",\"project_addresses_project_id_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"supplier\",\"supplier_addresses_supplier_id_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"supplier\",\"supplier_company_addresses_company_id_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"warehouse\",\"warehouse_addresses_warehouse_uq\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"warehouse\",\"warehouse_addresses_village_id_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"project\",\"project_addresses_site_point_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"customer\",\"addresses\",\"addresses_customer_id_customers_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"customer\",\"company_addresses\",\"company_addresses_company_id_companies_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"human_resource\",\"employee_addresses\",\"employee_addresses_employee_id_employees_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"project\",\"addresses\",\"addresses_project_id_projects_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"project\",\"projects\",\"projects_address_id_addresses_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"supplier\",\"addresses\",\"addresses_supplier_id_suppliers_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"supplier\",\"company_addresses\",\"company_addresses_company_id_companies_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"warehouse\",\"warehouse_addresses\",\"warehouse_addresses_warehouse_id_warehouses_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"company\",\"addresses\",\"addresses_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"customer\",\"addresses\",\"addresses_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"customer\",\"company_addresses\",\"company_addresses_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"human_resource\",\"employee_addresses\",\"employee_addresses_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"project\",\"addresses\",\"addresses_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"supplier\",\"addresses\",\"addresses_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"supplier\",\"company_addresses\",\"company_addresses_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"warehouse\",\"warehouse_addresses\",\"warehouse_addresses_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"customer\",\"addresses\",\"customer_addresses_kind_check\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"customer\",\"company_addresses\",\"customer_company_addresses_kind_check\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"human_resource\",\"employee_addresses\",\"employee_addresses_kind_check\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"project\",\"addresses\",\"project_addresses_kind_check\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"supplier\",\"addresses\",\"supplier_addresses_kind_check\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"supplier\",\"company_addresses\",\"supplier_company_addresses_kind_check\"]"
+    }
+  ]
+}
