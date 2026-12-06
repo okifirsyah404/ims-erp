@@ -323,7 +323,7 @@ What is possible blocker:
 | Item | Current state | Status |
 | --- | --- | --- |
 | Remove Reports section + page | `M12 — Reports` block, `/reports` and `/reports/monthly-archives` still present | not started |
-| Move API Keys to Integrations | leaf still under `item.subscription`, route still `/subscription/api-keys` | not started |
+| Move API Keys to Integrations | leaf under Integrations for every staff member (`internalRole`), `/integrations/api-keys`; `/subscription/api-keys` deleted | implemented (ERP-0301, 2026-12-07, UAT pending) |
 | Projects section = Projects + Tickets | Warranty and Subscription (4 children) still in the section | not started |
 | Warranty list and `/subscription*` pages removed, contract detail under the project | `/warranties`, `/subscription*` still present | not started |
 | Licence applications in Settings | `/subscription/applications` | not started |
@@ -1334,9 +1334,9 @@ What is possible blocker:
 
 | Item | Current state | Status |
 | --- | --- | --- |
-| One keys table with type filter | licence keys only, under `/subscription/api-keys` | not started |
-| Create personal key dialog (scope, context, Never/date expiry) | none | not started |
-| Show-once key dialog | licence keys only | not started |
+| One keys table with type filter | `DataTable` with type filter (managers) and search, server pagination | implemented (ERP-0301, 2026-12-07, UAT pending) |
+| Create personal key dialog (scope, context, Never/date expiry) | name, context + note, scope checklist of current permissions (read ticked), Never / On date (Jakarta end of day); managers also issue licence keys. **Open:** the checklist lists permission codes alphabetically with a filter, not grouped by module (no permission labels exist yet) | implemented (ERP-0301, 2026-12-07, UAT pending) |
+| Show-once key dialog | plaintext with copy button, not shown again | implemented (ERP-0301, 2026-12-07, UAT pending) |
 
 #### WA-4-2 API docs
 

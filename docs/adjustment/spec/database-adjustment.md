@@ -39,7 +39,7 @@ several schemas go in `DB-1 General`, unless one schema clearly owns them.
 | **DB-5** | **[Automation](#db-5-automation)** | | | |
 | DB-5-1 | [Remove the WhatsApp assistant tables](#db-5-1-remove-the-whatsapp-assistant-tables) | drop conversation, message and FAQ tables; drop the `whatsapp` notification channel | [BE-5-1](backend-adjustment.md#be-5-1-remove-the-whatsapp-and-n8n-integrations) | implemented (ERP-0301, 2026-12-07, UAT pending) |
 | DB-5-2 | [Business events and webhooks](#db-5-2-business-events-and-webhooks) | `automation.events` (renamed outbox), `automation.webhooks`, `automation.webhook_deliveries`, 90-day retention | [BE-5-2](backend-adjustment.md#be-5-2-event-feed-and-webhooks) | not started |
-| DB-5-3 | [Personal API keys, audit and MCP settings](#db-5-3-personal-api-keys-audit-and-mcp-settings) | `personal` key config in `auth.apikeys`, `audit_logs.api_key_id`, `automation.mcp_tools`, `automation.settings` | [BE-5-3](backend-adjustment.md#be-5-3-personal-api-keys), [BE-5-4](backend-adjustment.md#be-5-4-exposed-endpoints-and-mcp-server), [BE-6-1](backend-adjustment.md#be-6-1-erp-notifications-without-n8n) | not started |
+| DB-5-3 | [Personal API keys, audit and MCP settings](#db-5-3-personal-api-keys-audit-and-mcp-settings) | `personal` key config in `auth.apikeys`, `audit_logs.api_key_id`, `automation.mcp_tools`, `automation.settings` | [BE-5-3](backend-adjustment.md#be-5-3-personal-api-keys), [BE-5-4](backend-adjustment.md#be-5-4-exposed-endpoints-and-mcp-server), [BE-6-1](backend-adjustment.md#be-6-1-erp-notifications-without-n8n) | in progress (ERP-0301: key config and audit column done) |
 | **DB-6** | **[Task](#db-6-task)** | | | |
 | DB-6-1 | [Task schema](#db-6-1-task-schema) | new `task` schema: `task.tasks` (employee and project tasks), `task.task_dependencies`, data copied with ids kept | [BE-7-1](backend-adjustment.md#be-7-1-task-module) | not started |
 | **DB-7** | **[Warehouse](#db-7-warehouse)** | | | |
@@ -771,14 +771,16 @@ What is possible blocker:
 
 - **`permissions` shape.** Better Auth's `permissions` column holds a JSON
   map; confirm the installed `@better-auth/api-key` version reads and returns
-  it for `references: 'user'` keys.
+  it for `references: 'user'` keys. **Checked 2026-12-07 (ERP-0301):**
+  `@better-auth/api-key` 1.7.29 returns it on verify; the guard parses either
+  a string or an object.
 
 **Status check (working progress)** - update as work lands:
 
 | Item | Current state | Status |
 | --- | --- | --- |
-| `personal` key config (`epk_`) | only `default`, `website`, `licensing` | not started |
-| `audit_logs.api_key_id` | none | not started |
+| `personal` key config (`epk_`) | added in `api-key.auth.ts` (user-owned, 120/min, Never or any future expiry); verified against Better Auth 1.7.29 on the throwaway database: scope round-trips in `permissions` | implemented (ERP-0301, 2026-12-07, UAT pending) |
+| `audit_logs.api_key_id` | column + index, migration `20261206220138_int_audit_api_key_id` | implemented (ERP-0301, 2026-12-07, UAT pending) |
 | `automation.mcp_tools` + `automation.settings` | none | not started |
 
 ## DB-6 Task

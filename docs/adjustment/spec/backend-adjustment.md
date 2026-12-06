@@ -43,7 +43,7 @@ owns go in `BE-1 General`.
 | **BE-5** | **[Automation](#be-5-automation)** | | | |
 | BE-5-1 | [Remove the WhatsApp and n8n integrations](#be-5-1-remove-the-whatsapp-and-n8n-integrations) | [DB-5-1](database-adjustment.md#db-5-1-remove-the-whatsapp-assistant-tables) | [web-admin Side Nav](web-admin-adjustment.md#side-nav), [WA-5-2](web-admin-adjustment.md#wa-5-2-product-detail) | implemented (ERP-0301, 2026-12-07, UAT pending) |
 | BE-5-2 | [Event feed and webhooks](#be-5-2-event-feed-and-webhooks) | [DB-5-2](database-adjustment.md#db-5-2-business-events-and-webhooks), BE-5-3 | [web-admin WA-4-4](web-admin-adjustment.md#wa-4-4-webhooks) | not started |
-| BE-5-3 | [Personal API keys](#be-5-3-personal-api-keys) | [DB-5-3](database-adjustment.md#db-5-3-personal-api-keys-audit-and-mcp-settings) | [web-admin WA-4-1](web-admin-adjustment.md#wa-4-1-api-keys) | not started |
+| BE-5-3 | [Personal API keys](#be-5-3-personal-api-keys) | [DB-5-3](database-adjustment.md#db-5-3-personal-api-keys-audit-and-mcp-settings) | [web-admin WA-4-1](web-admin-adjustment.md#wa-4-1-api-keys) | implemented (ERP-0301, 2026-12-07, UAT pending) |
 | BE-5-4 | [Exposed endpoints and MCP server](#be-5-4-exposed-endpoints-and-mcp-server) | [DB-5-3](database-adjustment.md#db-5-3-personal-api-keys-audit-and-mcp-settings), BE-5-3 | [web-admin WA-4-2](web-admin-adjustment.md#wa-4-2-api-docs), [WA-4-3](web-admin-adjustment.md#wa-4-3-mcp) | not started |
 | **BE-6** | **[Notification](#be-6-notification)** | | | |
 | BE-6-1 | [ERP notifications without n8n](#be-6-1-erp-notifications-without-n8n) | BE-5-2, [DB-5-3](database-adjustment.md#db-5-3-personal-api-keys-audit-and-mcp-settings) | [web-admin WA-4-4](web-admin-adjustment.md#wa-4-4-webhooks) | not started |
@@ -994,11 +994,11 @@ What is possible blocker:
 
 | Item | Current state | Status |
 | --- | --- | --- |
-| `personal` key config | none | not started |
-| Key routes under `/integrations/api-keys` | licence keys under the licensing controller | not started |
-| Guard accepts personal keys, live roles ∩ scope | session only | not started |
-| Session-only route marking | none | not started |
-| Audit `apiKeyId` | none | not started |
+| `personal` key config | `epk_`, `references: 'user'`, metadata on, 120/min, expiry bounds widened (Never or any future date) | implemented (ERP-0301, 2026-12-07, UAT pending) |
+| Key routes under `/integrations/api-keys` | `user` module: list, scope options, create personal, revoke; licence keys at `/integrations/api-keys/licensing` (project module, `integration:manage`); website keys still created by `scripts/create-website-api-key.ts`, listed and revoked in the table | implemented (ERP-0301, 2026-12-07, UAT pending) |
+| Guard accepts personal keys, live roles ∩ scope | `erpGuard` key path (`personal-api-key.ts`): live creator row + web-admin gate, header or first membership, roles and scope, 401/429; HTTP-checked on a throwaway backend | implemented (ERP-0301, 2026-12-07, UAT pending) |
+| Session-only route marking | `session: 'required'` on invitations, user and member administration, organization update/delete, key management | implemented (ERP-0301, 2026-12-07, UAT pending) |
+| Audit `apiKeyId` | request context (`src/http/request-context.ts`) filled by the guard, copied by `AuditService` | implemented (ERP-0301, 2026-12-07, UAT pending) |
 
 ### BE-5-4 Exposed endpoints and MCP server
 

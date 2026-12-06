@@ -2468,7 +2468,7 @@ RogexSan.
 
 - [x] Gate 1/2 dijalankan (jawaban grill ada di ADR-0034 Q1–Q37; Gate 1: `docs.dbml` modul automation dan notification, `module-ownership.md`, `integrity-and-consistency.md`, `data-dictionary.md` dibaca dan diperbarui)
 - [x] Tahap 1 Hapus WhatsApp/n8n
-- [ ] Tahap 2 Kunci API pribadi
+- [x] Tahap 2 Kunci API pribadi (07/12, commit lokal; uji HTTP di backend sementara)
 - [ ] Tahap 3 Event + webhook
 - [ ] Tahap 4 Notifikasi ERP + halaman Webhooks
 - [ ] Tahap 5 API Docs + MCP
