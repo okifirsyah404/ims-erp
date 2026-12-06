@@ -92,6 +92,30 @@ const email = {
 
 	'footer.noReply':
 		'Ini pesan otomatis dari {{app}}; balasan ke alamat ini tidak dipantau.',
+	'notice.staff.greeting': 'Halo {{name}},',
+	'notice.customer.greeting': 'Yth. {{name}},',
+	'notice.fallback': 'Jika tombol tidak berfungsi, salin tautan ini ke browser Anda:',
+	'notice.customer.quotationSent.subject': 'Penawaran {{code}} dari {{app}}',
+	'notice.customer.quotationSent.line': 'Penawaran kami {{code}} ({{title}}) sudah siap. Total: {{total}}.',
+	'notice.customer.quotationSent.action': 'Buka penawaran',
+	'notice.customer.invoiceIssued.subject': 'Faktur {{code}} dari {{app}}',
+	'notice.customer.invoiceIssued.line': 'Faktur {{code}} sebesar {{total}} telah terbit dan jatuh tempo pada {{dueDate}}.',
+	'notice.customer.receiptRecorded.subject': 'Pembayaran diterima: {{code}}',
+	'notice.customer.receiptRecorded.line': 'Terima kasih, pembayaran Anda {{code}} sebesar {{amount}} untuk faktur {{invoiceCode}} sudah kami terima. Sisa tagihan: {{outstanding}}.',
+	'notice.staff.leadCreated.subject': 'Lead baru {{reference}}',
+	'notice.staff.leadCreated.line': 'Lead baru {{reference}} dicatat untuk Anda.',
+	'notice.staff.leadFollowUpDue.subject': 'Tindak lanjut lead {{reference}}',
+	'notice.staff.leadFollowUpDue.line': 'Tindak lanjut lead {{reference}} sudah jatuh tempo.',
+	'notice.staff.quotationFollowUpDue.subject': 'Tindak lanjut penawaran {{reference}}',
+	'notice.staff.quotationFollowUpDue.line': 'Saatnya menindaklanjuti penawaran {{reference}} ke pelanggan.',
+	'notice.staff.licenseDue.subject': 'Lisensi {{reference}} segera berakhir',
+	'notice.staff.licenseDue.line': 'Kontrak lisensi {{reference}} akan atau sudah berakhir; siapkan perpanjangannya.',
+	'notice.staff.supplierBillDue.subject': 'Tagihan pemasok {{reference}} jatuh tempo',
+	'notice.staff.supplierBillDue.line': 'Tagihan pemasok {{reference}} segera atau sudah jatuh tempo.',
+	'notice.staff.serviceTicketUpdated.subject': 'Tiket {{reference}} diperbarui',
+	'notice.staff.serviceTicketUpdated.line': 'Tiket layanan {{reference}} yang Anda tangani diperbarui.',
+	'notice.staff.quotationSubmitted.subject': 'Penawaran {{reference}} menunggu persetujuan',
+	'notice.staff.quotationSubmitted.line': 'Penawaran {{reference}} diajukan dan menunggu persetujuan Anda.',
 } as const;
 
 export default email;

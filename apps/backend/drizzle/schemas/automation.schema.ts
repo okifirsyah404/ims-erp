@@ -110,3 +110,46 @@ export const webhookDeliveries = automationSchema.table(
 
 export type TWebhookDeliverySelect = typeof webhookDeliveries.$inferSelect;
 export type TWebhookDeliveryInsert = typeof webhookDeliveries.$inferInsert;
+
+/** Automation key value store (ADR-0034, DB-5-3): MCP server switch and customer email switches. */
+export const automationSettings = automationSchema.table(
+	'settings',
+	{
+		id: uuid('id')
+			.primaryKey()
+			.default(sql`uuidv7()`),
+		settingGroup: text('setting_group').notNull(),
+		settingKey: text('setting_key').notNull(),
+		settingValue: text('setting_value'),
+		valueType: text('value_type').notNull().default('string'),
+		description: text('description'),
+		/** Logical reference to auth.users.id: cross-module FK omitted. */
+		updatedBy: text('updated_by'),
+		createdAt: unixTimestamp('created_at').notNull(),
+		updatedAt: unixTimestamp('updated_at')
+			.notNull()
+			.$onUpdate(() => new Date()),
+		deletedAt: unixTimestampNullable('deleted_at'),
+	},
+	(table) => [
+		uniqueIndex('automation_settings_scope_uq').on(table.settingGroup, table.settingKey),
+		check('automation_settings_value_type_check', sql`${table.valueType} IN ('string', 'number', 'boolean', 'json', 'date')`),
+	],
+);
+
+export type TAutomationSettingSelect = typeof automationSettings.$inferSelect;
+
+/** Per-tool switch of the MCP server (ADR-0034, DB-5-3); no row = off. */
+export const mcpTools = automationSchema.table('mcp_tools', {
+	toolName: varchar('tool_name', { length: 120 }).primaryKey(),
+	isEnabled: boolean('is_enabled').notNull().default(false),
+	/** Logical reference to auth.users.id: cross-module FK omitted. */
+	updatedBy: text('updated_by'),
+	createdAt: unixTimestamp('created_at').notNull(),
+	updatedAt: unixTimestamp('updated_at')
+		.notNull()
+		.$onUpdate(() => new Date()),
+	deletedAt: unixTimestampNullable('deleted_at'),
+});
+
+export type TMcpToolSelect = typeof mcpTools.$inferSelect;

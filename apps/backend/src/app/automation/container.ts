@@ -4,6 +4,8 @@ import type { DependencyContainer } from 'tsyringe';
 import { LivePermissionCheck } from './adapters/permission-check';
 import { FetchWebhookHttpClient } from './adapters/webhook-http';
 import {
+	AUTOMATION_SETTINGS_REPOSITORY_TOKEN,
+	AUTOMATION_SETTINGS_SERVICE_TOKEN,
 	DELIVERY_DISPATCHER_TOKEN,
 	EVENT_REPOSITORY_TOKEN,
 	EVENT_SERVICE_TOKEN,
@@ -18,6 +20,8 @@ import { BullDeliveryDispatcher } from './queues/webhook-delivery.queue';
 import { EventRepository } from './repositories/event.repository';
 import { WebhookRepository } from './repositories/webhook.repository';
 import { EventService } from './services/event.service';
+import { AutomationSettingsRepository } from './repositories/automation-settings.repository';
+import { AutomationSettingsService } from './services/automation-settings.service';
 import { WebhookService } from './services/webhook.service';
 
 export * from './constants/di';
@@ -53,5 +57,7 @@ export function registerAutomation(container: DependencyContainer): void {
 			),
 	});
 	container.register(WEBHOOK_FANOUT_TOKEN, { useFactory: (c) => c.resolve(WEBHOOK_SERVICE_TOKEN) });
+	container.register(AUTOMATION_SETTINGS_REPOSITORY_TOKEN, { useClass: AutomationSettingsRepository });
+	container.register(AUTOMATION_SETTINGS_SERVICE_TOKEN, { useClass: AutomationSettingsService });
 	container.register(EVENT_SERVICE_TOKEN, { useClass: EventService });
 }

@@ -231,3 +231,19 @@ export const sessionAutoActivateOrganizationHook: SessionCreateBefore = async (
 		data: { ...session, activeOrganizationId: internal.organizationId },
 	};
 };
+
+/**
+ * Every live staff membership (ADR-0034, BE-6-1): user id and roles of
+ * members whose account is active, not banned and not deleted. Callers decide
+ * who holds a permission from the roles; the web-admin gate is applied per
+ * user by {@link webAdminDenial}.
+ */
+export async function loadStaffMemberRoles(): Promise<{ userId: string; role: string }[]> {
+	const rows = await drizzleDB
+		.select({ userId: members.userId, role: members.role, userRole: users.role, status: users.status, deletedAt: users.deletedAt, banned: users.banned })
+		.from(members)
+		.innerJoin(users, eq(users.id, members.userId));
+	return rows
+		.filter((row) => !row.banned && !webAdminDenial({ userRole: row.userRole, memberRoles: [row.role], status: row.status, deletedAt: row.deletedAt }))
+		.map((row) => ({ userId: row.userId, role: row.role }));
+}

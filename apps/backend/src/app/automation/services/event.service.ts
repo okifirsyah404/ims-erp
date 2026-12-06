@@ -1,6 +1,7 @@
 import type { TEventSelect } from '@drizzle/schemas/automation.schema';
 import { pinoLogger } from '@providers/logger/logger';
 import { inject, injectable } from 'tsyringe';
+import { EVENT_NOTIFIER_TOKEN } from '@app/notification/constants/di';
 import { EVENT_REPOSITORY_TOKEN, WEBHOOK_FANOUT_TOKEN } from '../constants/di';
 import { EVENT_TOPICS, TOPIC_PERMISSIONS, type EventTopic, type IEventRepository, type TEventFeedQuery } from '../contracts/event.contract';
 
@@ -24,14 +25,16 @@ export type TFeedEvent = {
  *
  * @remarks
  * `publish` records the event in `automation.events` with the business change,
- * then fans it out to the subscribed webhooks; neither step ever fails the
- * caller. `feed` serves the events the caller may read, ascending by id.
+ * then fans it out to the subscribed webhooks and hands it to the ERP's own
+ * notifier (BE-6-1); no step ever fails the caller. `feed` serves the events the caller may read, ascending by id.
  */
 @injectable()
 export class EventService {
 	constructor(
 		@inject(EVENT_REPOSITORY_TOKEN) private readonly repository: IEventRepository,
 		@inject(WEBHOOK_FANOUT_TOKEN) private readonly webhooks: IWebhookFanOut = { fanOut: async () => 0 },
+		/** ADR-0034 (BE-6-1): the ERP's own staff notices and customer emails. */
+		@inject(EVENT_NOTIFIER_TOKEN) private readonly notifier: { onEvent(event: TEventSelect): Promise<void> } = { onEvent: async () => {} },
 	) {}
 
 	/**
@@ -53,7 +56,7 @@ export class EventService {
 				payload: data,
 				dedupeKey: options.dedupeKey ?? null,
 			});
-			if (event) await this.webhooks.fanOut(event);
+			if (event) await Promise.all([this.webhooks.fanOut(event), this.notifier.onEvent(event)]);
 			return event;
 		} catch (error) {
 			pinoLogger.error({ err: error, topic }, 'event publish failed');

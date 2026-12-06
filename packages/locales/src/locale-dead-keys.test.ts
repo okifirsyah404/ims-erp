@@ -67,6 +67,8 @@ const CONCATENATED = SOURCES.map((file) => readFileSync(file, 'utf8')).join('\n'
  * source contains the matching `` `namespace:prefix${…}` `` template.
  */
 const DYNAMIC_PREFIXES = [
+	// ADR-0034 (BE-6-1): the mailer composes `email:notice.staff.${notice}.subject|line`.
+	'email:notice.staff.',
 	'common:status.',
 	// U-7g (F104): payment gateway providers by their stored code.
 	'settings:paymentGateways.providerName.',

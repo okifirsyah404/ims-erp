@@ -7,7 +7,8 @@ export const automation: TOpenApiModule = {
 	load: async () => {
 		const { WebhookController } = await import('../../../src/app/automation/controllers/webhook.controller');
 		const { EventFeedController } = await import('../../../src/app/automation/controllers/event-feed.controller');
-		return [WebhookController.plugin(), EventFeedController.plugin()] as Elysia[];
+		const { NotificationSettingsController } = await import('../../../src/app/automation/controllers/notification-settings.controller');
+		return [WebhookController.plugin(), EventFeedController.plugin(), NotificationSettingsController.plugin()] as Elysia[];
 	},
 	/** `<method> <path>` of POST/PUT/PATCH routes that take no body. */
 	noBody: [

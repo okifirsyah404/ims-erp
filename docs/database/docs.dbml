@@ -272,6 +272,8 @@ TableGroup "Automation" {
   automation.events
   automation.webhooks
   automation.webhook_deliveries
+  automation.settings
+  automation.mcp_tools
 }
 
 // ---------------------------------------------------------------------------
@@ -6880,6 +6882,36 @@ Table automation.webhook_deliveries {
     `status IN ('pending', 'succeeded', 'failed')`
     `attempts >= 0`
   }
+}
+
+Table automation.settings {
+  id uuid [pk, default: `uuidv7()`]
+  setting_group text [not null]
+  setting_key text [not null]
+  setting_value text
+  value_type text [not null, default: 'string']
+  description text
+  updated_by text [note: "Logical reference to auth.users.id."]
+  created_at bigint [not null]
+  updated_at bigint [not null]
+  deleted_at bigint
+  Note: "Automation key value store (ADR-0034, DB-5-3), same shape as project.settings. Keys: mcp.enabled (boolean, default false) and customer_email.<topic> for quotation.sent, invoice.issued, receipt.recorded (boolean, default true). A missing row means the default."
+  Indexes {
+    (setting_group, setting_key) [unique, name: 'automation_settings_scope_uq']
+  }
+  Checks {
+    `value_type IN ('string', 'number', 'boolean', 'json', 'date')`
+  }
+}
+
+Table automation.mcp_tools {
+  tool_name varchar(120) [pk, note: "The exposed operation id (BE-5-4)."]
+  is_enabled boolean [not null, default: false]
+  updated_by text [note: "Logical reference to auth.users.id."]
+  created_at bigint [not null]
+  updated_at bigint [not null]
+  deleted_at bigint
+  Note: "Per-tool switch of the MCP server (ADR-0034, DB-5-3). A tool with no row is off: a newly exposed route stays disabled until switched on. A tool that is no longer exposed is ignored."
 }
 
 Ref: automation.webhook_deliveries.event_id > automation.events.id [delete: cascade]

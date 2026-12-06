@@ -520,7 +520,7 @@ App roles live on `user.role` and grant **no** organization permission; they onl
 
 ## Endpoints
 
-954 routes across 23 modules, read from `apps/backend/src/app/*/controllers` and the shared code-numbering controller. 0 route(s) could not be resolved statically.
+956 routes across 23 modules, read from `apps/backend/src/app/*/controllers` and the shared code-numbering controller. 0 route(s) could not be resolved statically.
 
 Columns: **Guard** is the check the route opts into; **Requirement** is every `resource:action` it needs (ALL must pass);
 **Who** lists the organization roles whose grants satisfy it (`owner` holds every ERP statement except `warehouse:*`, which is app-admin-only).
@@ -547,6 +547,8 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | POST | `/automation/webhooks/deliveries/:id/resend` | org member + permission | `integration:manage` | `owner` |
 | GET | `/automation/webhooks/topics` | org member + permission | `integration:manage` | `owner` |
 | GET | `/events` | org member | - | every organization member |
+| GET | `/integrations/notifications` | org member + permission | `integration:manage` | `owner` |
+| PUT | `/integrations/notifications` | org member + permission | `integration:manage` | `owner` |
 
 ### company
 
