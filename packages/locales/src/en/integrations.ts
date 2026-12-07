@@ -130,8 +130,6 @@ const integrations = {
 	'deliveries.record': 'Record',
 	'deliveries.webhook': 'Webhook',
 	'deliveries.status': 'Status',
-	'deliveries.attempts': 'Attempts',
-	'deliveries.responseCode': 'Response',
 	'deliveries.allWebhooks': 'All webhooks',
 	'deliveries.allTopics': 'All topics',
 	'deliveries.allStatuses': 'All statuses',
@@ -229,6 +227,8 @@ const integrations = {
 	'mcp.stateOff': 'Off',
 	'mcp.noTools': 'No tools match the filters.',
 	'mcp.toolsCount': '{{enabled}} of {{total}} on.',
+	'webhooks.moreTopics': '+{{count}} more',
+	'deliveries.attemptsShort': '{{count}} attempt(s)',
 } as const;
 
 export default integrations;

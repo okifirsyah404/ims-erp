@@ -119,8 +119,20 @@ function WebhooksCard() {
 			{
 				id: 'topics',
 				header: t('integrations:webhooks.topics'),
-				meta: { cellClassName: 'max-w-72 text-xs' },
-				cell: ({ row }) => row.original.topics.map((topic) => t(`integrations:topic.${topic}`)).join(', '),
+				meta: { cellClassName: 'text-xs' },
+				cell: ({ row }) => {
+					const names = row.original.topics.map((topic) => t(`integrations:topic.${topic}`));
+					return (
+						<span title={names.join(', ')} className='flex flex-wrap items-center gap-1'>
+							{names.slice(0, 2).map((name) => (
+								<Badge key={name} variant='outline' className='font-normal'>
+									{name}
+								</Badge>
+							))}
+							{names.length > 2 && <span className='text-muted-foreground'>{t('integrations:webhooks.moreTopics', { count: names.length - 2 })}</span>}
+						</span>
+					);
+				},
 			},
 			{
 				id: 'active',
@@ -220,7 +232,7 @@ function WebhooksCard() {
 					</Button>
 				</CardAction>
 			</CardHeader>
-			<CardContent className='p-0'>
+			<CardContent>
 				{isError ? (
 					<ErrorState error={error} size='sm' />
 				) : !isPending && data.data.length === 0 ? (
@@ -397,13 +409,14 @@ function DeliveriesCard() {
 			{
 				id: 'at',
 				header: t('integrations:deliveries.at'),
-				meta: { cellClassName: 'whitespace-nowrap' },
+				meta: { cellClassName: 'whitespace-nowrap text-xs' },
 				cell: ({ row }) => formatDateTime(row.original.occurredAt, i18n.language),
 			},
-			{ id: 'topic', header: t('integrations:deliveries.topic'), cell: ({ row }) => t(`integrations:topic.${row.original.topic}`) },
+			{ id: 'topic', header: t('integrations:deliveries.topic'), meta: { cellClassName: 'text-sm whitespace-normal' }, cell: ({ row }) => t(`integrations:topic.${row.original.topic}`) },
 			{
 				id: 'record',
 				header: t('integrations:deliveries.record'),
+				meta: { cellClassName: 'text-sm whitespace-nowrap' },
 				cell: ({ row }) => {
 					const label = String(row.original.payload.code ?? row.original.payload.reference ?? '—');
 					const href = recordHref(row.original.aggregateType, row.original.aggregateId);
@@ -416,23 +429,20 @@ function DeliveriesCard() {
 					);
 				},
 			},
-			{ id: 'webhook', header: t('integrations:deliveries.webhook'), cell: ({ row }) => row.original.webhookName },
+			{ id: 'webhook', header: t('integrations:deliveries.webhook'), meta: { cellClassName: 'text-sm whitespace-normal' }, cell: ({ row }) => row.original.webhookName },
 			{
 				id: 'status',
 				header: t('integrations:deliveries.status'),
 				cell: ({ row }) => (
 					<>
 						<Badge variant={DELIVERY_STATUS_VARIANT[row.original.status]}>{t(`integrations:deliveries.state.${row.original.status}`)}</Badge>
-						{row.original.errorMessage && <div className='max-w-64 truncate text-xs text-muted-foreground'>{row.original.errorMessage}</div>}
+						<div className='text-xs whitespace-nowrap text-muted-foreground tabular-nums'>
+							{t('integrations:deliveries.attemptsShort', { count: row.original.attempts })}
+							{row.original.responseStatus ? ` · HTTP ${row.original.responseStatus}` : ''}
+						</div>
+						{row.original.errorMessage && <div title={row.original.errorMessage} className='max-w-48 truncate text-xs text-muted-foreground'>{row.original.errorMessage}</div>}
 					</>
 				),
-			},
-			{ accessorKey: 'attempts', header: t('integrations:deliveries.attempts'), meta: { align: 'right', cellClassName: 'tabular-nums' } },
-			{
-				id: 'code',
-				header: t('integrations:deliveries.responseCode'),
-				meta: { align: 'right', cellClassName: 'tabular-nums' },
-				cell: ({ row }) => row.original.responseStatus ?? '—',
 			},
 			{
 				id: 'actions',
@@ -466,8 +476,8 @@ function DeliveriesCard() {
 					</Button>
 				</CardAction>
 			</CardHeader>
-			<CardContent className='flex flex-col gap-3 p-0'>
-				<div className='flex flex-wrap gap-2 px-6'>
+			<CardContent className='flex flex-col gap-3'>
+				<div className='flex flex-wrap gap-2'>
 					<Select value={webhookId ?? 'all'} onValueChange={(value: string | null) => filter('webhookId', value)}>
 						<SelectTrigger aria-label={t('integrations:deliveries.webhook')} className='w-48'>
 							<SelectValue />

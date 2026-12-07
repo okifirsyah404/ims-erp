@@ -132,8 +132,6 @@ const integrations: Record<keyof typeof en, string> = {
 	'deliveries.record': 'Data',
 	'deliveries.webhook': 'Webhook',
 	'deliveries.status': 'Status',
-	'deliveries.attempts': 'Percobaan',
-	'deliveries.responseCode': 'Respons',
 	'deliveries.allWebhooks': 'Semua webhook',
 	'deliveries.allTopics': 'Semua topik',
 	'deliveries.allStatuses': 'Semua status',
@@ -231,6 +229,8 @@ const integrations: Record<keyof typeof en, string> = {
 	'mcp.stateOff': 'Mati',
 	'mcp.noTools': 'Tidak ada tool yang cocok dengan filter.',
 	'mcp.toolsCount': '{{enabled}} dari {{total}} menyala.',
+	'webhooks.moreTopics': '+{{count}} lagi',
+	'deliveries.attemptsShort': '{{count}} percobaan',
 };
 
 export default integrations;

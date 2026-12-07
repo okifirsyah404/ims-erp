@@ -192,8 +192,8 @@ function McpPage() {
 						{t('integrations:mcp.toolsBody')} {t('integrations:mcp.toolsCount', { enabled: enabledCount, total: data.tools.length })}
 					</CardDescription>
 				</CardHeader>
-				<CardContent className='flex flex-col gap-3 p-0'>
-					<div className='flex flex-wrap gap-2 px-6'>
+				<CardContent className='flex flex-col gap-3'>
+					<div className='flex flex-wrap gap-2'>
 						<InputGroup className='max-w-xs'>
 							<InputGroupAddon align='inline-start'>
 								<Search aria-hidden='true' />
