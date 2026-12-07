@@ -501,7 +501,7 @@ describe('stock — scope rule', () => {
 		const posted = await service.postMovement({
 			actorOrganizationId: ORG_A,
 			warehouseId: ORG_A_WAREHOUSE,
-			productId: ITEM_ID,
+			itemId: ITEM_ID,
 			movementType: 'receipt',
 			quantity: '10.000',
 		});
@@ -517,7 +517,7 @@ describe('stock — scope rule', () => {
 		const posted = await service.postMovement({
 			actorOrganizationId: ORG_A,
 			warehouseId: GLOBAL_WAREHOUSE,
-			productId: ITEM_ID,
+			itemId: ITEM_ID,
 			movementType: 'receipt',
 			quantity: '10.000',
 		});
@@ -531,14 +531,14 @@ describe('stock — scope rule', () => {
 		await service.postMovement({
 			actorOrganizationId: ORG_A,
 			warehouseId: GLOBAL_WAREHOUSE,
-			productId: ITEM_ID,
+			itemId: ITEM_ID,
 			movementType: 'receipt',
 			quantity: '10.000',
 		});
 		const second = await service.postMovement({
 			actorOrganizationId: ORG_B,
 			warehouseId: GLOBAL_WAREHOUSE,
-			productId: ITEM_ID,
+			itemId: ITEM_ID,
 			movementType: 'receipt',
 			quantity: '5.000',
 		});
@@ -553,14 +553,14 @@ describe('stock — scope rule', () => {
 		await service.postMovement({
 			actorOrganizationId: ORG_A,
 			warehouseId: GLOBAL_WAREHOUSE,
-			productId: ITEM_ID,
+			itemId: ITEM_ID,
 			movementType: 'receipt',
 			quantity: '10.000',
 		});
 		await service.postMovement({
 			actorOrganizationId: ORG_A,
 			warehouseId: ORG_A_WAREHOUSE,
-			productId: ITEM_ID,
+			itemId: ITEM_ID,
 			movementType: 'receipt',
 			quantity: '3.000',
 		});
@@ -600,7 +600,7 @@ describe('stock — negative stock is refused', () => {
 		await service.postMovement({
 			actorOrganizationId: ORG_A,
 			warehouseId: ORG_A_WAREHOUSE,
-			productId: ITEM_ID,
+			itemId: ITEM_ID,
 			movementType: 'receipt',
 			quantity: '5.000',
 		});
@@ -609,7 +609,7 @@ describe('stock — negative stock is refused', () => {
 			service.postMovement({
 				actorOrganizationId: ORG_A,
 				warehouseId: ORG_A_WAREHOUSE,
-				productId: ITEM_ID,
+				itemId: ITEM_ID,
 				movementType,
 				quantity: '6.000',
 				...(movementType === 'transfer_out'
@@ -626,14 +626,14 @@ describe('stock — negative stock is refused', () => {
 		await service.postMovement({
 			actorOrganizationId: ORG_A,
 			warehouseId: ORG_A_WAREHOUSE,
-			productId: ITEM_ID,
+			itemId: ITEM_ID,
 			movementType: 'receipt',
 			quantity: '5.000',
 		});
 		await service.postMovement({
 			actorOrganizationId: ORG_A,
 			warehouseId: ORG_A_WAREHOUSE,
-			productId: ITEM_ID,
+			itemId: ITEM_ID,
 			movementType: 'issue',
 			quantity: '5.000',
 		});
@@ -645,7 +645,7 @@ describe('stock — negative stock is refused', () => {
 		await service.postMovement({
 			actorOrganizationId: ORG_B,
 			warehouseId: ORG_B_WAREHOUSE,
-			productId: ITEM_ID,
+			itemId: ITEM_ID,
 			movementType: 'receipt',
 			quantity: '100.000',
 		});
@@ -655,7 +655,7 @@ describe('stock — negative stock is refused', () => {
 			service.postMovement({
 				actorOrganizationId: ORG_A,
 				warehouseId: ORG_A_WAREHOUSE,
-				productId: ITEM_ID,
+				itemId: ITEM_ID,
 				movementType: 'issue',
 				quantity: '1.000',
 			}),
@@ -668,14 +668,14 @@ describe('stock — reversal', () => {
 		const receipt = await service.postMovement({
 			actorOrganizationId: ORG_A,
 			warehouseId: ORG_A_WAREHOUSE,
-			productId: ITEM_ID,
+			itemId: ITEM_ID,
 			movementType: 'receipt',
 			quantity: '10.000',
 		});
 		await service.postMovement({
 			actorOrganizationId: ORG_A,
 			warehouseId: ORG_A_WAREHOUSE,
-			productId: ITEM_ID,
+			itemId: ITEM_ID,
 			movementType: 'issue',
 			quantity: '4.000',
 		});
@@ -694,14 +694,14 @@ describe('stock — reversal', () => {
 		const receipt = await service.postMovement({
 			actorOrganizationId: ORG_A,
 			warehouseId: ORG_A_WAREHOUSE,
-			productId: ITEM_ID,
+			itemId: ITEM_ID,
 			movementType: 'receipt',
 			quantity: '10.000',
 		});
 		await service.postMovement({
 			actorOrganizationId: ORG_A,
 			warehouseId: ORG_A_WAREHOUSE,
-			productId: ITEM_ID,
+			itemId: ITEM_ID,
 			movementType: 'issue',
 			quantity: '10.000',
 		});
@@ -723,14 +723,14 @@ describe('stock — reversal', () => {
 		await service.postMovement({
 			actorOrganizationId: ORG_A,
 			warehouseId: ORG_A_WAREHOUSE,
-			productId: ITEM_ID,
+			itemId: ITEM_ID,
 			movementType: 'receipt',
 			quantity: '10.000',
 		});
 		const issue = await service.postMovement({
 			actorOrganizationId: ORG_A,
 			warehouseId: ORG_A_WAREHOUSE,
-			productId: ITEM_ID,
+			itemId: ITEM_ID,
 			movementType: 'issue',
 			quantity: '4.000',
 		});
@@ -745,7 +745,7 @@ describe('stock — reversal', () => {
 		const receipt = await service.postMovement({
 			actorOrganizationId: ORG_A,
 			warehouseId: ORG_A_WAREHOUSE,
-			productId: ITEM_ID,
+			itemId: ITEM_ID,
 			movementType: 'receipt',
 			quantity: '10.000',
 		});
@@ -762,7 +762,7 @@ describe('stock — reversal', () => {
 		const receipt = await service.postMovement({
 			actorOrganizationId: ORG_A,
 			warehouseId: ORG_A_WAREHOUSE,
-			productId: ITEM_ID,
+			itemId: ITEM_ID,
 			movementType: 'receipt',
 			quantity: '10.000',
 		});
@@ -778,14 +778,14 @@ describe('stock — reversal', () => {
 		await service.postMovement({
 			actorOrganizationId: ORG_A,
 			warehouseId: GLOBAL_WAREHOUSE,
-			productId: ITEM_ID,
+			itemId: ITEM_ID,
 			movementType: 'receipt',
 			quantity: '10.000',
 		});
 		const issue = await service.postMovement({
 			actorOrganizationId: ORG_A,
 			warehouseId: GLOBAL_WAREHOUSE,
-			productId: ITEM_ID,
+			itemId: ITEM_ID,
 			movementType: 'issue',
 			quantity: '4.000',
 		});
@@ -810,28 +810,28 @@ describe('stock — the ledger is the truth', () => {
 		await service.postMovement({
 			actorOrganizationId: ORG_A,
 			warehouseId: ORG_A_WAREHOUSE,
-			productId: ITEM_ID,
+			itemId: ITEM_ID,
 			movementType: 'receipt',
 			quantity: '10.000',
 		});
 		const orgAIssue = await service.postMovement({
 			actorOrganizationId: ORG_A,
 			warehouseId: ORG_A_WAREHOUSE,
-			productId: ITEM_ID,
+			itemId: ITEM_ID,
 			movementType: 'issue',
 			quantity: '3.000',
 		});
 		await service.postMovement({
 			actorOrganizationId: ORG_B,
 			warehouseId: GLOBAL_WAREHOUSE,
-			productId: ITEM_ID,
+			itemId: ITEM_ID,
 			movementType: 'receipt',
 			quantity: '7.000',
 		});
 		const globalIssue = await service.postMovement({
 			actorOrganizationId: ORG_A,
 			warehouseId: GLOBAL_WAREHOUSE,
-			productId: ITEM_ID,
+			itemId: ITEM_ID,
 			movementType: 'issue',
 			quantity: '2.000',
 		});
@@ -864,7 +864,7 @@ describe('stock — the ledger is the truth', () => {
 		await service.postMovement({
 			actorOrganizationId: ORG_A,
 			warehouseId: ORG_A_WAREHOUSE,
-			productId: ITEM_ID,
+			itemId: ITEM_ID,
 			movementType: 'receipt',
 			quantity: '9.000',
 		});
@@ -880,7 +880,7 @@ describe('stock — the ledger is the truth', () => {
 		const receipt = await service.postMovement({
 			actorOrganizationId: ORG_A,
 			warehouseId: ORG_A_WAREHOUSE,
-			productId: ITEM_ID,
+			itemId: ITEM_ID,
 			movementType: 'receipt',
 			quantity: '4.000',
 		});
@@ -896,14 +896,14 @@ describe('stock — the ledger is the truth', () => {
 		await service.postMovement({
 			actorOrganizationId: ORG_A,
 			warehouseId: ORG_A_WAREHOUSE,
-			productId: ITEM_ID,
+			itemId: ITEM_ID,
 			movementType: 'receipt',
 			quantity: '9.000',
 		});
 		await service.postMovement({
 			actorOrganizationId: ORG_B,
 			warehouseId: ORG_B_WAREHOUSE,
-			productId: ITEM_ID,
+			itemId: ITEM_ID,
 			movementType: 'receipt',
 			quantity: '2.000',
 		});
@@ -921,7 +921,7 @@ describe('stock — damaged stock (B-13, M02 E5)', () => {
 		service.postMovement({
 			actorOrganizationId: ORG_A,
 			warehouseId: ORG_A_WAREHOUSE,
-			productId: ITEM_ID,
+			itemId: ITEM_ID,
 			movementType,
 			quantity,
 			unitCost: 1_000,
@@ -980,7 +980,7 @@ describe('stock — moving-average cost (ADR-0011 §5)', () => {
 			service.postMovement({
 				actorOrganizationId: ORG_A,
 				warehouseId: ORG_A_WAREHOUSE,
-				productId: ITEM_ID,
+				itemId: ITEM_ID,
 				movementType,
 				quantity,
 				unitCost,
@@ -1010,7 +1010,7 @@ describe('stock — manual receipt and issue (B-29, KF-G1)', () => {
 	const manual = (overrides: Record<string, unknown> = {}) => ({
 		actorOrganizationId: ORG_A,
 		warehouseId: ORG_A_WAREHOUSE,
-		productId: ITEM_ID,
+		itemId: ITEM_ID,
 		quantity: '5.000',
 		createdBy: 'warehouse-user',
 		...overrides,
@@ -1034,10 +1034,10 @@ describe('stock — manual receipt and issue (B-29, KF-G1)', () => {
 
 	test('a serialized item needs one serial per unit and a whole quantity', async () => {
 		await expect(
-			service.postManual('receipt', manual({ productId: SERIAL_ITEM_ID, quantity: '2.000', serialNumbers: ['SN-1'] })),
+			service.postManual('receipt', manual({ itemId: SERIAL_ITEM_ID, quantity: '2.000', serialNumbers: ['SN-1'] })),
 		).rejects.toBeInstanceOf(ManualStockError);
 		await expect(
-			service.postManual('receipt', manual({ productId: SERIAL_ITEM_ID, quantity: '1.500', serialNumbers: ['SN-1'] })),
+			service.postManual('receipt', manual({ itemId: SERIAL_ITEM_ID, quantity: '1.500', serialNumbers: ['SN-1'] })),
 		).rejects.toBeInstanceOf(ManualStockError);
 		// A non-serialized item refuses serials.
 		await expect(service.postManual('receipt', manual({ serialNumbers: ['SN-X'] }))).rejects.toBeInstanceOf(ManualStockError);
@@ -1047,11 +1047,11 @@ describe('stock — manual receipt and issue (B-29, KF-G1)', () => {
 	test('serials follow the movement: receipt brings them in, issue takes them out with the movement id', async () => {
 		const received = await service.postManual(
 			'receipt',
-			manual({ productId: SERIAL_ITEM_ID, quantity: '2.000', serialNumbers: ['SN-1', 'SN-2'] }),
+			manual({ itemId: SERIAL_ITEM_ID, quantity: '2.000', serialNumbers: ['SN-1', 'SN-2'] }),
 		);
 		const issued = await service.postManual(
 			'issue',
-			manual({ productId: SERIAL_ITEM_ID, quantity: '1.000', serialNumbers: ['SN-1'], projectId: PROJECT_ID }),
+			manual({ itemId: SERIAL_ITEM_ID, quantity: '1.000', serialNumbers: ['SN-1'], projectId: PROJECT_ID }),
 		);
 		expect(serialCalls).toEqual([
 			{ op: 'receive', productId: SERIAL_ITEM_ID, serials: ['SN-1', 'SN-2'], movementId: received.movement.id },
@@ -1060,11 +1060,11 @@ describe('stock — manual receipt and issue (B-29, KF-G1)', () => {
 	});
 
 	test('a serial not in stock fails the whole issue: no movement, stock unchanged', async () => {
-		await service.postManual('receipt', manual({ productId: SERIAL_ITEM_ID, quantity: '1.000', serialNumbers: ['SN-1'] }));
+		await service.postManual('receipt', manual({ itemId: SERIAL_ITEM_ID, quantity: '1.000', serialNumbers: ['SN-1'] }));
 		unavailableSerials = ['SN-9'];
 		const before = movements.rows.length;
 		await expect(
-			service.postManual('issue', manual({ productId: SERIAL_ITEM_ID, quantity: '1.000', serialNumbers: ['SN-9'] })),
+			service.postManual('issue', manual({ itemId: SERIAL_ITEM_ID, quantity: '1.000', serialNumbers: ['SN-9'] })),
 		).rejects.toBeInstanceOf(ManualStockError);
 		expect(movements.rows).toHaveLength(before);
 	});
@@ -1116,7 +1116,7 @@ describe('stock — material storage warehouse guard (BE-9-2)', () => {
 		guarded.postMovement({
 			actorOrganizationId: ORG_A,
 			warehouseId,
-			productId,
+			itemId: productId,
 			movementType: movementType as never,
 			quantity: '2.000',
 			...extra,
@@ -1158,7 +1158,7 @@ describe('stock — material storage warehouse guard (BE-9-2)', () => {
 		await service.postMovement({
 			actorOrganizationId: ORG_A,
 			warehouseId: ORG_B_WAREHOUSE,
-			productId: MATERIAL_LIMITED,
+			itemId: MATERIAL_LIMITED,
 			movementType: 'receipt',
 			quantity: '5.000',
 		});

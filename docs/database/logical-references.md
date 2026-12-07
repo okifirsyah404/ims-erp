@@ -64,8 +64,8 @@ Table customer.customers {
 
 | Metric | Value |
 |---|---|
-| Logical reference columns | 251 |
-| Distinct targets | 32 |
+| Logical reference columns | 248 |
+| Distinct targets | 31 |
 | Cross-module `Ref:` declarations | 0 |
 | Intra-module `Ref:` declarations | 194 |
 
@@ -93,7 +93,6 @@ boundary. This document is regenerated with `gen-logical-references.ts`.
 | `supplier.companies.id` | Supplier | 6 |
 | `inventory.movements.id` | Inventory | 3 |
 | `procurement.purchase_order_items.id` | Procurement | 3 |
-| `product.product_models.id` | Product | 3 |
 | `sale.invoices.id` | Sale | 3 |
 | `finance.cash_bank_accounts.id` | Finance | 2 |
 | `inventory.items.id` | Inventory | 2 |
@@ -110,7 +109,7 @@ boundary. This document is regenerated with `gen-logical-references.ts`.
 | `sale.invoice_items.id` | Sale | 1 |
 | `supplier.suppliers.id` | Supplier | 1 |
 
-## The 32 targets in full
+## The 31 targets in full
 
 ### `auth.organizations.id` - owner Identity, 67 referring columns
 
@@ -383,12 +382,6 @@ boundary. This document is regenerated with `gen-logical-references.ts`.
 - `finance.supplier_bill_items`  ->  `purchase_order_item_id`
 - `inventory.component_units`  ->  `purchase_order_line_id`
 - `product.product_units`  ->  `purchase_order_line_id`
-
-### `product.product_models.id` - owner Product, 3 referring columns
-
-- `finance.journal_lines`  ->  `product_id`
-- `finance.supplier_bill_items`  ->  `product_id`
-- `project.lead_items`  ->  `product_id`
 
 ### `sale.invoices.id` - owner Sale, 3 referring columns
 

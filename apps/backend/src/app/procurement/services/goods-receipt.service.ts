@@ -283,7 +283,7 @@ export class GoodsReceiptService {
 						actorOrganizationId: actor.organizationId,
 						warehouseId: body.warehouseId,
 						binId: body.binId ?? null,
-						productId,
+						itemId: productId,
 						itemType: item.productKind as 'product' | 'component' | 'material',
 						movementType: 'receipt',
 						quantity: row.quantity,
@@ -320,7 +320,7 @@ export class GoodsReceiptService {
 			const stockLines = items
 				.map((row, index) => ({ row, item: lines[index]!.item }))
 				.filter(({ item }) => item.isStockTracked)
-				.map(({ row }) => ({ productId: row.itemId, value: inventoryValue(row.quantity, row.unitCost) }))
+				.map(({ row }) => ({ itemType: row.itemType, itemId: row.itemId, value: inventoryValue(row.quantity, row.unitCost) }))
 				.filter((line) => line.value > 0);
 			const total = stockLines.reduce((sum, line) => sum + line.value, 0);
 			if (this.posting && total > 0) {
@@ -334,7 +334,7 @@ export class GoodsReceiptService {
 					eventType: 'procurement.goods_received',
 					description: `Goods receipt ${code}`,
 					lines: [
-						...stockLines.map((line) => ({ role: 'inventory', debit: line.value, credit: 0, productId: line.productId })),
+						...stockLines.map((line) => ({ role: 'inventory', debit: line.value, credit: 0, itemType: line.itemType, itemId: line.itemId })),
 						{
 							role: 'grir_clearing',
 							debit: 0,

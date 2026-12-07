@@ -1049,7 +1049,7 @@ describe('adjustment — posting writes one movement per CHANGED line', () => {
 
 		expect(world.stock.posted).toHaveLength(1);
 		expect(world.stock.posted[0]).toMatchObject({
-			productId: ITEM_ID_2,
+			itemId: ITEM_ID_2,
 			quantity: '7.000',
 		});
 	});

@@ -38,10 +38,10 @@ import type { ProductCategoryService } from './product-category.service';
  *
  * ADR-0036 (ERP-0292): the catalog is three tables. Product models are read
  * here; components and materials come from `inventory` through
- * {@link TProductInventoryPort}. Until the document modules move to
- * `item_type` + `item_id` (phases I6/I7) they still ask this facade about
- * any catalog id, so every lookup answers for all three kinds with the same
- * snapshot shape (`productKind` says which catalog it came from).
+ * {@link TProductInventoryPort}. The document modules store `item_type` +
+ * `item_id` (ERP-0295/0296) but still ask this facade about any catalog id,
+ * so every lookup answers for all three kinds with the same snapshot shape
+ * (`productKind` says which catalog it came from).
  */
 @injectable()
 export class ExportedProductService {

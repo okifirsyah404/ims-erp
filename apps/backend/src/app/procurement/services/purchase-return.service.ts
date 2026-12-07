@@ -479,7 +479,7 @@ export class PurchaseReturnService {
 						actorOrganizationId: actor.organizationId,
 						warehouseId,
 						binId: row.binId,
-						productId,
+						itemId: productId,
 						itemType: (line.itemType ?? undefined) as 'product' | 'component' | 'material' | undefined,
 						movementType: 'return_out',
 						quantity: line.quantity,
@@ -510,7 +510,7 @@ export class PurchaseReturnService {
 			// credit note exists (not built, see finance.md).
 			const returnLines = lines
 				.filter(stocked)
-				.map((line) => ({ productId: line.itemId, value: inventoryValue(line.quantity, line.unitCost) }))
+				.map((line) => ({ itemType: line.itemType, itemId: line.itemId, value: inventoryValue(line.quantity, line.unitCost) }))
 				.filter((line) => line.value > 0);
 			const total = returnLines.reduce((sum, line) => sum + line.value, 0);
 			let journalEntryId: string | null = null;
@@ -526,7 +526,7 @@ export class PurchaseReturnService {
 					description: `Purchase return ${row.code ?? ''}`.trim(),
 					lines: [
 						{ role: 'grir_clearing', debit: total, credit: 0 },
-						...returnLines.map((line) => ({ role: 'inventory', debit: 0, credit: line.value, productId: line.productId })),
+						...returnLines.map((line) => ({ role: 'inventory', debit: 0, credit: line.value, itemType: line.itemType, itemId: line.itemId })),
 					],
 				});
 				journalEntryId = entry.id;

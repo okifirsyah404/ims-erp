@@ -33,7 +33,7 @@ describe('buildInvoicePosting', () => {
 	test('a down payment credits customer advances, not revenue', () => {
 		const { lines, schedules } = buildInvoicePosting({
 			invoice: { ...invoice, termKind: 'down_payment' },
-			items: [{ id: 'l1', productId: null, lineTotal: 1_110_000, taxAmount: 110_000, servicePeriodStart: null, servicePeriodEnd: null }],
+			items: [{ id: 'l1', itemType: null, itemId: null, lineTotal: 1_110_000, taxAmount: 110_000, servicePeriodStart: null, servicePeriodEnd: null }],
 			productCategoryById: new Map(),
 			advanceBase: 0,
 		});
@@ -48,7 +48,7 @@ describe('buildInvoicePosting', () => {
 	test('a settlement releases the earlier DP into revenue', () => {
 		const { lines } = buildInvoicePosting({
 			invoice: { ...invoice, termKind: 'settlement', subtotal: 700_000, taxTotal: 77_000, grandTotal: 777_000 },
-			items: [{ id: 'l1', productId: null, lineTotal: 777_000, taxAmount: 77_000, servicePeriodStart: null, servicePeriodEnd: null }],
+			items: [{ id: 'l1', itemType: null, itemId: null, lineTotal: 777_000, taxAmount: 77_000, servicePeriodStart: null, servicePeriodEnd: null }],
 			productCategoryById: new Map(),
 			advanceBase: 300_000,
 		});
@@ -61,8 +61,8 @@ describe('buildInvoicePosting', () => {
 		const { lines, schedules } = buildInvoicePosting({
 			invoice: { ...invoice, termKind: null, subtotal: 1_500_000, discountTotal: 150_000, taxTotal: 148_500, grandTotal: 1_498_500 },
 			items: [
-				{ id: 'hw', productId: 'p-hw', lineTotal: 1_100_000, taxAmount: 100_000, servicePeriodStart: null, servicePeriodEnd: null },
-				{ id: 'sw', productId: 'p-sw', lineTotal: 555_000, taxAmount: 55_000, servicePeriodStart: '2026-01-15', servicePeriodEnd: '2026-12-31' },
+				{ id: 'hw', itemType: 'product', itemId: 'p-hw', lineTotal: 1_100_000, taxAmount: 100_000, servicePeriodStart: null, servicePeriodEnd: null },
+				{ id: 'sw', itemType: 'product', itemId: 'p-sw', lineTotal: 555_000, taxAmount: 55_000, servicePeriodStart: '2026-01-15', servicePeriodEnd: '2026-12-31' },
 			],
 			productCategoryById: new Map([
 				['p-hw', 'cat-hardware'],
@@ -89,7 +89,7 @@ describe('buildInvoicePosting', () => {
 	test('the project tags revenue and the receivable stays untagged (ERP-0141)', () => {
 		const { lines } = buildInvoicePosting({
 			invoice: { ...invoice, termKind: 'installment' },
-			items: [{ id: 'l1', productId: null, lineTotal: 1_110_000, taxAmount: 110_000, servicePeriodStart: null, servicePeriodEnd: null }],
+			items: [{ id: 'l1', itemType: null, itemId: null, lineTotal: 1_110_000, taxAmount: 110_000, servicePeriodStart: null, servicePeriodEnd: null }],
 			productCategoryById: new Map(),
 			advanceBase: 0,
 			projectId: 'prj-1',

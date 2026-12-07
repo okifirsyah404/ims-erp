@@ -3400,9 +3400,8 @@ Table finance.journal_lines {
   project_id uuid [note: "Logical reference to project.projects.id. Cross-module FK intentionally omitted. Validated through the Project module contract."]
   party_type text
   party_id text
-  product_id uuid [note: "Logical reference to product.product_models.id. Cross-module FK intentionally omitted. Legacy id (ADR-0036, ERP-0292): a product model, component model or material id (the catalogs kept the product.products ids), resolved through the Product module contract across the three catalogs until the move to the item pair (phase I6/I7). Validated through the Product module contract by the source module before it posts (ERP-0128)."]
   item_type text [note: "ADR-0036 (ERP-0291): product | component | material. Null together with item_id for a line without a catalog item. Backfilled from product.products.product_kind."]
-  item_id uuid [note: "ADR-0036 (ERP-0291): catalog item of the type in item_type: product.product_models.id, inventory.component_models.id or inventory.materials.id. Polymorphic logical reference, cross-module FK intentionally omitted; validated through the Product module contract (product) or the Inventory module contract (component, material). Backfilled from product_id (the catalogs kept the product.products ids); product_id is dropped when the backend moves (phase I6/I7)."]
+  item_id uuid [note: "ADR-0036 (ERP-0291): catalog item of the type in item_type: product.product_models.id, inventory.component_models.id or inventory.materials.id. Polymorphic logical reference, cross-module FK intentionally omitted; validated through the Product module contract (product) or the Inventory module contract (component, material). Backfilled from the legacy product_id (the catalogs kept the product.products ids), which ERP-0296 (phase I7) dropped."]
   created_at bigint [not null]
   updated_at bigint [not null]
   deleted_at bigint
@@ -3822,9 +3821,8 @@ Table finance.supplier_bill_items {
   organization_id text [note: "Logical reference to auth.organizations.id. Cross-module FK intentionally omitted. Validated through the Identity module contract."]
   supplier_bill_id uuid [not null]
   purchase_order_item_id uuid [note: "Logical reference to procurement.purchase_order_items.id. Cross-module FK intentionally omitted."]
-  product_id uuid [note: "Logical reference to product.product_models.id. Cross-module FK intentionally omitted. Legacy id (ADR-0036, ERP-0292): a product model, component model or material id (the catalogs kept the product.products ids), resolved through the Product module contract across the three catalogs until the move to the item pair (phase I6/I7). Validated through the Product module contract."]
   item_type text [note: "ADR-0036 (ERP-0291): product | component | material. Null together with item_id for a line without a catalog item. Backfilled from product.products.product_kind."]
-  item_id uuid [note: "ADR-0036 (ERP-0291): catalog item of the type in item_type: product.product_models.id, inventory.component_models.id or inventory.materials.id. Polymorphic logical reference, cross-module FK intentionally omitted; validated through the Product module contract (product) or the Inventory module contract (component, material). Backfilled from product_id (the catalogs kept the product.products ids); product_id is dropped when the backend moves (phase I6/I7)."]
+  item_id uuid [note: "ADR-0036 (ERP-0291): catalog item of the type in item_type: product.product_models.id, inventory.component_models.id or inventory.materials.id. Polymorphic logical reference, cross-module FK intentionally omitted; validated through the Product module contract (product) or the Inventory module contract (component, material). Backfilled from the legacy product_id (the catalogs kept the product.products ids), which ERP-0296 (phase I7) dropped."]
   name text [not null]
   unit varchar(32) [not null]
   quantity numeric(18,3) [not null]
@@ -5033,9 +5031,8 @@ Table project.leads {
 Table project.lead_items {
   id uuid [pk, default: `uuidv7()`]
   lead_id uuid [not null]
-  product_id uuid [note: "Logical reference to product.product_models.id. Cross-module FK intentionally omitted. Legacy id (ADR-0036, ERP-0292): a product model, component model or material id, validated through the Product module contract across the three catalogs before the write."]
   item_type text [note: "ADR-0036 (ERP-0291): product | component | material. Null together with item_id for a line without a catalog item. Backfilled from product.products.product_kind."]
-  item_id uuid [note: "ADR-0036 (ERP-0291): catalog item of the type in item_type: product.product_models.id, inventory.component_models.id or inventory.materials.id. Polymorphic logical reference, cross-module FK intentionally omitted; validated through the Product module contract (product) or the Inventory module contract (component, material). Backfilled from product_id (the catalogs kept the product.products ids); product_id is dropped when the backend moves (phase I6/I7)."]
+  item_id uuid [note: "ADR-0036 (ERP-0291): catalog item of the type in item_type: product.product_models.id, inventory.component_models.id or inventory.materials.id. Polymorphic logical reference, cross-module FK intentionally omitted; validated through the Product module contract (product) or the Inventory module contract (component, material). Backfilled from the legacy product_id (the catalogs kept the product.products ids), which ERP-0296 (phase I7) dropped."]
   product_kind text [not null, note: "Snapshot of product.products.product_kind at capture: product | component | material."]
   quantity numeric(18,3) [not null]
   unit_price bigint [note: "Optional price snapshot for display; exact integer IDR minor units (ADR-0002)."]

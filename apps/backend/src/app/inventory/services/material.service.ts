@@ -151,7 +151,7 @@ export class MaterialService {
 					{
 						actorOrganizationId,
 						warehouseId: openingWarehouseId,
-						productId: material.id,
+						itemId: material.id,
 						itemType: 'material',
 						movementType: 'receipt',
 						quantity: openingQuantity.toFixed(3),

@@ -492,7 +492,7 @@ export class SalesReturnService {
 						actorOrganizationId: actor.organizationId,
 						warehouseId,
 						binId,
-						productId,
+						itemId: productId,
 						itemType: (line.itemType ?? undefined) as 'product' | 'component' | 'material' | undefined,
 						movementType: 'return_in',
 						quantity: line.quantity,
@@ -532,7 +532,7 @@ export class SalesReturnService {
 			// a new delivery note, which books COGS again.
 			const back = lines
 				.filter((line) => line.itemId)
-				.map((line) => ({ productId: line.itemId as string, value: inventoryValue(line.quantity, line.unitCost) }))
+				.map((line) => ({ itemType: line.itemType, itemId: line.itemId as string, value: inventoryValue(line.quantity, line.unitCost) }))
 				.filter((line) => line.value > 0);
 			const backTotal = back.reduce((sum, line) => sum + line.value, 0);
 			if (this.posting && backTotal > 0) {
@@ -547,8 +547,8 @@ export class SalesReturnService {
 					eventType: 'sale.return_received',
 					description: `Sales return ${row.code ?? ''}`.trim(),
 					lines: [
-						...back.map((line) => ({ role: 'inventory', debit: line.value, credit: 0, productId: line.productId })),
-						...back.map((line) => ({ role, debit: 0, credit: line.value, productId: line.productId, projectId: project?.id ?? null })),
+						...back.map((line) => ({ role: 'inventory', debit: line.value, credit: 0, itemType: line.itemType, itemId: line.itemId })),
+						...back.map((line) => ({ role, debit: 0, credit: line.value, itemType: line.itemType, itemId: line.itemId, projectId: project?.id ?? null })),
 					],
 				});
 			}

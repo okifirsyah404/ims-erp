@@ -22,6 +22,8 @@ export type TBillableOrder = {
 	vatRateBps: number;
 	lines: {
 		id: string;
+		/** ADR-0036: catalog of `itemId` (`product | component | material`). */
+		itemType: string | null;
 		itemId: string | null;
 		sku: string;
 		name: string;
@@ -79,6 +81,7 @@ export class PurchaseBillingService {
 			lines: await Promise.all(
 				lines.map(async (line) => ({
 					id: line.id,
+					itemType: line.itemType,
 					itemId: line.itemId,
 					sku: line.sku,
 					name: line.name,

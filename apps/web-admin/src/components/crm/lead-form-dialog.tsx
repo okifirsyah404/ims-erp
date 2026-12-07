@@ -89,7 +89,7 @@ export function LeadFormDialog({
 	const [items, setItems] = useState<TItemRow[]>(
 		(lead?.items ?? []).map((item) => ({
 			key: item.id,
-			productId: item.productId ?? '',
+			productId: item.itemId ?? '',
 			productKind: item.productKind as TLeadItemInput['productKind'],
 			quantity: Number(item.quantity),
 			unitPrice: item.unitPrice,

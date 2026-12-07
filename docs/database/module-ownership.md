@@ -269,8 +269,11 @@ no central code-number module.
   their own schema. `ticket.tickets.product_unit_id` / `component_unit_id`
   (DB-10-1) point at the units, resolved from the typed serial (BE-11-1);
   `item_serial_id` was dropped in ERP-0294. ERP-0295 (I6) dropped the old
-  `product_id` of the sale and procurement lines; the finance and project
-  lines keep it until I7.
+  `product_id` of the sale and procurement lines; ERP-0296 (I7) dropped it
+  from `finance.journal_lines`, `finance.supplier_bill_items` and
+  `project.lead_items`, which now write the pair (journal lines through the
+  posting line `itemType`/`itemId`, bill items from the procurement billable
+  order line, lead items from the product facade snapshot).
 - The product master and the warehouse estate moved out (ADR-0026); every id
   pointing at them is a plain nullable column validated by the owning module's
   contract.

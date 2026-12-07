@@ -82,7 +82,8 @@ export type TPostMovementInput = {
 	actorOrganizationId: string | null;
 	warehouseId: string;
 	binId?: string | null;
-	productId: string;
+	/** Catalog item moved (ERP-0296: was `productId`); its catalog is `itemType`. */
+	itemId: string;
 	movementType: MovementType;
 	/** Always positive; direction comes from {@link isOutbound}. */
 	quantity: string;
@@ -106,7 +107,7 @@ export type TPostMovementInput = {
 	 */
 	condition?: 'good' | 'damaged';
 	/**
-	 * ADR-0036 (ERP-0292): the catalog of `productId` when the caller knows it. A
+	 * ADR-0036 (ERP-0292): the catalog of `itemId` when the caller knows it. A
 	 * material posts its balance with `material_id` and the movement with the
 	 * catalog pair; callers that still pass a bare product id leave both empty
 	 * until phase I6.
@@ -278,7 +279,7 @@ export class StockService {
 	 * @throws {InsufficientStockError} an issue would go below zero
 	 */
 	async postManual(kind: 'receipt' | 'issue', input: TManualMovementInput): Promise<TPostedMovement> {
-		const product = (await this.products.productsById([input.productId])).get(input.productId);
+		const product = (await this.products.productsById([input.itemId])).get(input.itemId);
 		if (!product) throw new InventoryReferenceError('product');
 		// ERP-0295: the body names the catalog; the item must be of that catalog.
 		if (input.itemType && product.productKind !== input.itemType) {
@@ -556,8 +557,8 @@ export class StockService {
 		const outbound = isOutbound(input.movementType);
 		// BE-9-2: a material limited to one warehouse only ever enters that one.
 		if (input.itemType === undefined || input.itemType === 'material') {
-			if (!outbound) await this.assertMaterialStorableIn(input.productId, input.warehouseId);
-			if (input.targetWarehouseId) await this.assertMaterialStorableIn(input.productId, input.targetWarehouseId);
+			if (!outbound) await this.assertMaterialStorableIn(input.itemId, input.warehouseId);
+			if (input.targetWarehouseId) await this.assertMaterialStorableIn(input.itemId, input.targetWarehouseId);
 		}
 		const occurredAt = input.occurredAt ?? new Date();
 		// ERP-0295 (owner decision 2026-12-07): products and components are
@@ -568,7 +569,7 @@ export class StockService {
 		}
 		const key: TStockKey = {
 			scopeOrganizationId,
-			productId: input.productId,
+			productId: input.itemId,
 			warehouseId: input.warehouseId,
 			binId: input.binId ?? null,
 		};
@@ -612,7 +613,7 @@ export class StockService {
 					movementType: input.movementType,
 					// ERP-0295: only materials reach this path (`stocks` is material-only).
 					catalogItemType: 'material',
-					catalogItemId: input.productId,
+					catalogItemId: input.itemId,
 					warehouseId: input.warehouseId,
 					binId: input.binId ?? null,
 					targetWarehouseId: input.targetWarehouseId ?? null,
@@ -661,7 +662,7 @@ export class StockService {
 					meta: {
 						code: posted.movement.code,
 						movementType: input.movementType,
-						productId: input.productId,
+						productId: input.itemId,
 						warehouseId: input.warehouseId,
 						binId: input.binId ?? null,
 						quantity: input.quantity,
@@ -693,7 +694,7 @@ export class StockService {
 					code: await this.movementCode(handle, input.actorOrganizationId),
 					movementType: input.movementType,
 					catalogItemType: input.itemType ?? null,
-					catalogItemId: input.productId,
+					catalogItemId: input.itemId,
 					warehouseId: input.warehouseId,
 					binId: input.binId ?? null,
 					targetWarehouseId: input.targetWarehouseId ?? null,
@@ -721,7 +722,7 @@ export class StockService {
 			meta: {
 				code: posted.movement.code,
 				movementType: input.movementType,
-				productId: input.productId,
+				productId: input.itemId,
 				itemType: input.itemType ?? null,
 				warehouseId: input.warehouseId,
 				quantity: input.quantity,
@@ -998,7 +999,7 @@ export class StockService {
 				actorOrganizationId: null,
 				warehouseId: input.warehouseId,
 				binId: input.binId,
-				productId: input.itemId,
+				itemId: input.itemId,
 				itemType: input.itemType,
 				movementType: 'receipt',
 				quantity: '1',

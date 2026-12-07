@@ -1,5 +1,6 @@
 import type { TTx } from '@drizzle/types';
 import type { TPaginationResult } from '@ims-erp/common';
+import type { CatalogItemType } from '@shared/catalog/catalog-item';
 import type {
 	LeadActivityType,
 	LeadChannel,
@@ -38,7 +39,9 @@ export type TLeadCreateData = {
 };
 
 export type TLeadItemCreateData = {
-	productId: string;
+	/** ADR-0036 (ERP-0296): the catalog item of the line. */
+	itemType: CatalogItemType;
+	itemId: string;
 	productKind: string;
 	quantity: string;
 	unitPrice?: number | null;

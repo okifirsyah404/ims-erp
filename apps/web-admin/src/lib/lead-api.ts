@@ -60,7 +60,9 @@ export type TLeadCustomer = {
 export type TLeadItem = {
 	id: string;
 	leadId: string;
-	productId: string | null;
+	/** ADR-0036: catalog of `itemId` (`product | component | material`). */
+	itemType: string | null;
+	itemId: string | null;
 	productKind: string;
 	quantity: string;
 	unitPrice: number | null;

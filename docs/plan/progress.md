@@ -12,6 +12,40 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-07 - ERP-0296: finance and project lines on catalog items (Phase 1 I7)
+
+Seventh phase of stream PI. BE-9-1 finance/project tail.
+
+- **Schema:** `finance.journal_lines`, `finance.supplier_bill_items` and
+  `project.lead_items` drop `product_id` and keep only `item_type`/`item_id`.
+  Migrations `20261207065555_erp0296_finance_project_item_backfill`
+  (idempotent re-run of the I2 backfill) and
+  `20261207065600_erp0296_drop_finance_project_product_id`. Still 234 tables.
+- **Journal lines:** `TPostingLine` carries `itemType` + `itemId`;
+  `PostingService.post`, manual journal and reversal write both halves or
+  neither (`journalItem()`). Every producer (adjustment, GR, purchase return,
+  delivery COGS, sales return, invoice posting) now passes both — before this,
+  producers sent `productId` in unchecked array literals and the posting
+  service never wrote the item pair, so journal lines only had an item from
+  backfills. Cost report "product" dimension groups by `journal_lines.item_id`.
+- **Supplier bills / leads:** `PurchaseBillingService` billable lines return
+  `itemType`; bill items write the pair. Lead items write the pair from the
+  product facade snapshot (`product_kind` snapshot kept; now duplicates
+  `item_type`), lead response drops `productId`.
+- **Rename:** `StockService.postMovement`/`postManual` take `itemId`; HTTP
+  bodies unchanged. Left on purpose (public API, spreads into web stock
+  screens): stock/valuation `productId` fields and query parameters, movement
+  and stock repository aliases (material id), `availableByProducts`/
+  `availableTotals`, lead request `productId` in `@ims-erp/common`.
+- **Web-admin:** lead and supplier bill types, lead form and lead pages read
+  `itemId`.
+- **Verification:** backend `bunx tsc --noEmit` clean, `bun test` 2374 pass / 0
+  fail, web-admin tsc clean + 325 pass, locales 114 pass, `validate-dbml.ts` OK
+  (234 tables) — re-run by the main agent. Agent-reported: lint 0 errors,
+  `drizzle-kit check` fine, throwaway DB migrate + seed x3 (run 3 zero delta),
+  both migrations applied to `ims_erp_local` (0 half-filled pairs). Seeded
+  journal lines carry no item (seeded postings have no product lines).
+
 ## 2026-12-07 - ERP-0295 part 5: line `product_id` dropped, lost units found back (Phase 1 I6 done)
 
 Last part of I6; ERP-0295 moves to implemented.

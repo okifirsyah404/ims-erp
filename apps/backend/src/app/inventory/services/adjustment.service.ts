@@ -50,6 +50,7 @@ import { EXPORTED_USER_SERVICE_TOKEN } from '@app/user/constants/di';
 import type { ExportedUserService } from '@app/user/services/exported-user.service';
 import { EXPORTED_WAREHOUSE_SERVICE_TOKEN } from '@app/warehouse/constants/di';
 import type { ExportedWarehouseService } from '@app/warehouse/services/exported-warehouse.service';
+import type { CatalogItemType } from '@shared/catalog/catalog-item';
 
 /**
  * Adapts the route-layer {@link TAdjustmentActor} (permission flags, no
@@ -645,7 +646,7 @@ export class AdjustmentService {
 		// here rather than double-posting. A rollback of any movement returns
 		// the document to `approved` and re-postable — no compensating update.
 		const posted = await this.database.transaction(async (tx) => {
-			const valued: Array<{ productId: string; value: number; increase: boolean }> = [];
+			const valued: Array<{ itemType: CatalogItemType; itemId: string; value: number; increase: boolean }> = [];
 			const claimed = await this.adjustmentRepository.claimForPost(id, tx);
 			if (!claimed) throw new AdjustmentTransitionError('approved', 'posted');
 
@@ -695,7 +696,7 @@ export class AdjustmentService {
 						actorOrganizationId: organizationId,
 						warehouseId: requireId(adjustment.warehouseId, 'warehouse'),
 						binId: line.binId,
-						productId: requireId(line.itemId, 'product'),
+						itemId: requireId(line.itemId, 'product'),
 						movementType,
 						// postMovement takes an unsigned quantity; direction is the type.
 						quantity: Math.abs(delta).toFixed(3),
@@ -711,7 +712,8 @@ export class AdjustmentService {
 					tx,
 				);
 				valued.push({
-					productId: requireId(line.itemId, 'product'),
+					itemType: 'material',
+					itemId: requireId(line.itemId, 'product'),
 					value: inventoryValue(Math.abs(delta), movement.movement.unitCost),
 					increase: delta > 0,
 				});
@@ -724,12 +726,12 @@ export class AdjustmentService {
 				.flatMap((line) =>
 					line.increase
 						? [
-								{ role: 'inventory', debit: line.value, credit: 0, productId: line.productId },
-								{ role: 'inventory_variance', debit: 0, credit: line.value, productId: line.productId },
+								{ role: 'inventory', debit: line.value, credit: 0, itemType: line.itemType, itemId: line.itemId },
+								{ role: 'inventory_variance', debit: 0, credit: line.value, itemType: line.itemType, itemId: line.itemId },
 							]
 						: [
-								{ role: 'inventory_variance', debit: line.value, credit: 0, productId: line.productId },
-								{ role: 'inventory', debit: 0, credit: line.value, productId: line.productId },
+								{ role: 'inventory_variance', debit: line.value, credit: 0, itemType: line.itemType, itemId: line.itemId },
+								{ role: 'inventory', debit: 0, credit: line.value, itemType: line.itemType, itemId: line.itemId },
 							],
 				);
 			if (this.posting && journalLines.length > 0) {
@@ -787,16 +789,16 @@ export class AdjustmentService {
 		organizationId: string,
 		actor: TAdjustmentActor,
 		tx: TTx,
-	): Promise<Array<{ productId: string; value: number; increase: boolean }>> {
+	): Promise<Array<{ itemType: CatalogItemType; itemId: string; value: number; increase: boolean }>> {
 		const serials = this.serialUnits();
 		const itemId = requireId(line.itemId, 'product');
 		const warehouseId = requireId(adjustment.warehouseId, 'warehouse');
-		const valued: Array<{ productId: string; value: number; increase: boolean }> = [];
+		const valued: Array<{ itemType: CatalogItemType; itemId: string; value: number; increase: boolean }> = [];
 		const movementBase = {
 			actorOrganizationId: organizationId,
 			warehouseId,
 			binId: line.binId,
-			productId: itemId,
+			itemId,
 			itemType,
 			referenceType: 'manual_adjustment',
 			referenceId: adjustment.id,
@@ -816,7 +818,7 @@ export class AdjustmentService {
 			);
 			const moved = await serials.adjustOutUnits(itemId, lost, { warehouseId, outcome: 'lost', binId: null, movementId: movement.movement.id }, tx);
 			failIfMissing(moved.missing);
-			valued.push({ productId: itemId, value: SerialUnitService.totalCost(moved.units), increase: false });
+			valued.push({ itemType, itemId, value: SerialUnitService.totalCost(moved.units), increase: false });
 		}
 
 		const damaged = units.filter((unit) => unit.outcome === 'damaged').map((unit) => unit.serialNumber);
@@ -839,7 +841,7 @@ export class AdjustmentService {
 			const moved = await serials.findLostUnits(itemId, back, { warehouseId, binId: line.binId, movementId: movement.movement.id }, tx);
 			if (moved.missing.length > 0) throw new InventoryRuleViolationError(`No longer lost: ${moved.missing.join(', ')}`);
 			await this.adjustmentRepository.setLineUnitIds(line.id, moved.units, tx);
-			valued.push({ productId: itemId, value: SerialUnitService.totalCost(moved.units), increase: true });
+			valued.push({ itemType, itemId, value: SerialUnitService.totalCost(moved.units), increase: true });
 		}
 		const added = addedSerials.filter((serial) => !found.has(serial));
 		if (added.length > 0) {
@@ -864,7 +866,7 @@ export class AdjustmentService {
 				tx,
 			);
 			await this.adjustmentRepository.setLineUnitIds(line.id, created, tx);
-			valued.push({ productId: itemId, value: cost * added.length, increase: true });
+			valued.push({ itemType, itemId, value: cost * added.length, increase: true });
 		}
 		return valued;
 	}

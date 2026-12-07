@@ -196,7 +196,7 @@ function LeadDetailPage() {
 									{lead.items.map((item) => (
 										<li key={item.id} className='flex items-center justify-between gap-2'>
 											<span>
-												{item.product?.name ?? item.productId} · {t(`crm:leadItemKind.${item.productKind as 'product' | 'component' | 'material'}`)}
+												{item.product?.name ?? item.itemId} · {t(`crm:leadItemKind.${item.productKind as 'product' | 'component' | 'material'}`)}
 											</span>
 											<span className='text-muted-foreground'>
 												{Number(item.quantity)} {item.product?.unitLabel ?? ''}

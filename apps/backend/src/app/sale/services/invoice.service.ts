@@ -372,7 +372,8 @@ export class InvoiceService {
 				invoice,
 				items: items.map((item) => ({
 					id: item.id,
-					productId: item.itemId,
+					itemType: item.itemType,
+					itemId: item.itemId,
 					lineTotal: item.lineTotal,
 					taxAmount: item.taxAmount,
 					servicePeriodStart: item.servicePeriodStart,

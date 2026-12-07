@@ -332,7 +332,7 @@ export class DeliveryNoteService {
 		const project = this.projects ? await this.projects.liveProjectOfOrder(note.orderId) : null;
 
 		await this.transactions.run(async (tx) => {
-			const cogs: Array<{ productId: string; value: number }> = [];
+			const cogs: Array<{ itemType: string; itemId: string; value: number }> = [];
 			const shipped = await this.notes.markShipped(id, actor.userId, tx);
 			if (!shipped) throw new DeliveryNoteStateError('ship');
 			for (const [index, line] of lines.entries()) {
@@ -347,7 +347,7 @@ export class DeliveryNoteService {
 							actorOrganizationId: actor.organizationId,
 							warehouseId,
 							binId: note.binId,
-							productId: item.id,
+							itemId: item.id,
 							itemType: item.productKind as 'product' | 'component' | 'material',
 							movementType: 'issue',
 							quantity: line.quantity,
@@ -364,7 +364,7 @@ export class DeliveryNoteService {
 					movementId = posted.movement.id;
 					if (!item.isSerialized) {
 						await this.notes.setLineIssue(line.id, { movementId, unitCost: posted.movement.unitCost ?? 0 }, tx);
-						cogs.push({ productId: item.id, value: inventoryValue(line.quantity, posted.movement.unitCost) });
+						cogs.push({ itemType: item.productKind, itemId: item.id, value: inventoryValue(line.quantity, posted.movement.unitCost) });
 					}
 				}
 				if (item.isSerialized && line.serialNumbers?.length) {
@@ -385,7 +385,7 @@ export class DeliveryNoteService {
 					// cost of the units that left.
 					if (movementId) {
 						await this.notes.setLineIssue(line.id, { movementId, unitCost: SerialUnitService.averageCost(units) }, tx);
-						cogs.push({ productId: item.id, value: SerialUnitService.totalCost(units) });
+						cogs.push({ itemType: item.productKind, itemId: item.id, value: SerialUnitService.totalCost(units) });
 					}
 				}
 			}
@@ -410,7 +410,8 @@ export class DeliveryNoteService {
 								role,
 								debit: line.value,
 								credit: 0,
-								productId: line.productId,
+								itemType: line.itemType,
+								itemId: line.itemId,
 								projectId: project?.id ?? null,
 								// ERP-0150: the customer dimension for profitability.
 								partyType: 'customer',
@@ -418,7 +419,7 @@ export class DeliveryNoteService {
 							})),
 						...cogs
 							.filter((line) => line.value > 0)
-							.map((line) => ({ role: 'inventory', debit: 0, credit: line.value, productId: line.productId })),
+							.map((line) => ({ role: 'inventory', debit: 0, credit: line.value, itemType: line.itemType, itemId: line.itemId })),
 					],
 				});
 			}

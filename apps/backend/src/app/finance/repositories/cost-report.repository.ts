@@ -67,7 +67,7 @@ export class CostReportRepository implements ICostReportRepository {
 			dimension === 'project'
 				? journalLines.projectId
 				: dimension === 'product'
-					? journalLines.productId
+					? journalLines.itemId
 					: sql<string | null>`case when ${journalLines.partyType} = 'customer' then ${journalLines.partyId} else null end`;
 		const rows = await this.database
 			.select({ key: sql<string | null>`${column}`, revenue, cost })

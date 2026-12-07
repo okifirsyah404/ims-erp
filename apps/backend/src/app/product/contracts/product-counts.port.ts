@@ -5,8 +5,8 @@
  * ADR-0036 split the catalog: products are `product.product_models`, while
  * components and materials are `inventory.component_models` /
  * `inventory.materials`. Other modules still ask `ExportedProductService` about
- * any catalog item by id (the finance and project lines keep `product_id` until phase
- * I7), and the composition of a product names components and materials, so
+ * any catalog item by id (document lines name it by `item_type` + `item_id`,
+ * ERP-0295/0296), and the composition of a product names components and materials, so
  * the product facade needs inventory catalog reads.
  *
  * `ExportedInventoryService` reads product kinds back through the product

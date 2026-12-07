@@ -158,8 +158,8 @@ beforeEach(() => {
 			},
 		},
 		{
-			async postMovement(input: { movementType: string; quantity: string; warehouseId: string; productId: string }) {
-				movements.push({ movementType: input.movementType, quantity: input.quantity, warehouseId: input.warehouseId, productId: input.productId });
+			async postMovement(input: { movementType: string; quantity: string; warehouseId: string; itemId: string }) {
+				movements.push({ movementType: input.movementType, quantity: input.quantity, warehouseId: input.warehouseId, productId: input.itemId });
 				return { movement: { id: crypto.randomUUID() } } as never;
 			},
 		},

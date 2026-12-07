@@ -183,7 +183,7 @@ describe('goods receipts', () => {
 		);
 		expect(receipt.items).toHaveLength(2);
 		expect(poItems.find((item) => item.id === LINE_L)!.quantityReceived).toBe('1.000');
-		expect(movements).toEqual([expect.objectContaining({ productId: 'item-a', quantity: '10' })]);
+		expect(movements).toEqual([expect.objectContaining({ itemId: 'item-a', quantity: '10' })]);
 	});
 
 	test('never more than is open; only approved, sent or partly received POs', async () => {

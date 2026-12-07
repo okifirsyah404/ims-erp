@@ -74,8 +74,8 @@ beforeEach(() => {
 			assertWarehouseLive: async (id: string) => {
 				if (!NAMES.has(id)) throw new InventoryReferenceError('warehouse', 'warehouse.notFound');
 			},
-			postMovement: async (input: { warehouseId: string; productId: string }) => {
-				posted.push({ warehouseId: input.warehouseId, productId: input.productId });
+			postMovement: async (input: { warehouseId: string; itemId: string }) => {
+				posted.push({ warehouseId: input.warehouseId, productId: input.itemId });
 				return {} as never;
 			},
 		} as never,

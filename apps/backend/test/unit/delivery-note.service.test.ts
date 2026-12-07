@@ -33,7 +33,7 @@ const WAREHOUSE = '0190a1b2-0000-7000-8000-00000000e001';
 let order: TOrderSelect;
 let soItems: TOrderItemSelect[];
 let notes: (TDeliveryNoteRow & { items: TDeliveryNoteItemSelect[] })[];
-let movements: { productId: string; quantity: string; movementType: string; referenceType?: string | null }[];
+let movements: { itemId: string; quantity: string; movementType: string; referenceType?: string | null }[];
 let sold: { productId: string; serials: readonly string[]; customerId: string | null }[];
 /** ERP-0295: the units recorded on each delivery line (`delivery_note_item_units`). */
 let recordedUnits: { lineId: string; units: number }[];
@@ -250,8 +250,8 @@ describe('delivery notes', () => {
 		const shipped = await service.ship({ userId: 'wh', organizationId: 'org' }, note.id);
 		expect(shipped.status).toBe('shipped');
 		expect(movements).toEqual([
-			expect.objectContaining({ productId: 'item-a', movementType: 'issue', quantity: '10', referenceType: 'delivery_note' }),
-			expect.objectContaining({ productId: 'item-s', movementType: 'issue', quantity: '2' }),
+			expect.objectContaining({ itemId: 'item-a', movementType: 'issue', quantity: '10', referenceType: 'delivery_note' }),
+			expect.objectContaining({ itemId: 'item-s', movementType: 'issue', quantity: '2' }),
 		]);
 		// ERP-0295 specific identification: the serialized line carries its units' own cost.
 		expect(shipped.items.map((item) => item.unitCost)).toEqual([7_000, 1_000, null]);

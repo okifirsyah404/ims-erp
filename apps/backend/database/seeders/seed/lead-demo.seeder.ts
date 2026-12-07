@@ -132,7 +132,6 @@ export async function seedDemoLeads(now: number = Date.now()): Promise<number> {
 		if (product && row.marker === rows[1].marker) {
 			await drizzleDB.insert(leadItems).values({
 				leadId: lead.id,
-				productId: product.id,
 				productKind: product.kind,
 				// ERP-0291: the catalog item pair names the same id (ADR-0036).
 				itemType: product.kind,
