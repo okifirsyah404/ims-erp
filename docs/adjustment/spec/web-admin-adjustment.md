@@ -1293,7 +1293,8 @@ Backend: [BE-3-6](backend-adjustment.md#be-3-6-one-project-per-sales-order)
 Decision: owner (Dafrin), 2026-12-07: **every sale is a project**, goods as
 well as services; a project is created for every sales order, and the
 project detail is the one place that shows the deal's documents. Follow-up
-decisions the same day: project kind **goods** or **installation**;
+decisions the same day: project kind **with installation** ("Dengan
+pemasangan") or **without installation** ("Tanpa pemasangan");
 renewals and add-ons join their project; first PIC = lead owner, else empty.
 
 Adjustment:
@@ -1331,14 +1332,31 @@ What should you do:
   status, assignee) from `GET /tickets?projectId=`, with the existing
   create-ticket dialog (`components/projects/ticket-create-dialog.tsx`).
 - **Info card**: the SPH code becomes a link; add the lead link; show the
-  **kind** badge (Goods / Barang, Installation / Instalasi; editable in the
-  edit dialog while in `preparation`); show "PIC not set yet" with an
-  assign action when the project was created without a person in charge
+  **kind** badge ("With installation" / "Dengan pemasangan", icon `Wrench`;
+  "Without installation" / "Tanpa pemasangan", icon `PackageCheck`); show
+  "PIC not set yet" with an assign action when the project was created
+  without a person in charge
   ([BE-3-6](backend-adjustment.md#be-3-6-one-project-per-sales-order)).
 - **Stages by kind**: the stage bar and the stage select show only the
-  stages of the kind (goods: preparation, delivery, handover, warranty);
-  the evidence card and the close check ask only for what the kind needs
-  (goods: signed BAST).
+  stages of the kind (without installation: preparation, delivery,
+  handover, warranty); the evidence card and the close check ask only for
+  what the kind needs (without installation: signed BAST).
+- **Change kind**: a "Change kind" action in the project header menu opens
+  a small confirm dialog that states the effect ("Installation, function
+  test and training stages will be added" / "…will be removed"); the
+  backward change is disabled with a tooltip giving the reason when
+  installation, test or training evidence exists or the stage is past
+  hand-over ([BE-3-6](backend-adjustment.md#be-3-6-one-project-per-sales-order)).
+- **UX of the page** (All User Interface): the header shows code, title,
+  customer, kind badge, stage badge and PIC (avatar + name, or the warning
+  badge "PIC not set yet"); a sticky stage bar under the header with done /
+  current / next stages and the close button enabled only when the close
+  check passes (a tooltip lists what is missing); every section is a
+  `Card` with an icon in its title, its own `Skeleton` and an icon
+  `Empty` state with the next action ("Create delivery note", "Create
+  invoice", "Create ticket") when the user may do it; money cards and
+  columns are hidden, not zeroed, without the permission; on small screens
+  the cards stack in the section order and the tables scroll horizontally.
 - Section order on the page: info, stages, Sales, Warranty & licences,
   Tickets, tasks, evidence, hand-over documents, costs, meal allowance.
 - Labels in `en` and `id`.
@@ -1364,7 +1382,7 @@ What is possible blocker:
 | Sales section (chain, money, invoices, payments, deliveries, returns) | only the SO code (link) and the SPH code (text) | not started |
 | Tickets card | not on the project | not started |
 | SPH and lead links, "PIC not set yet" | SPH as text, PIC required on create | not started |
-| Kind badge, stages and close check by kind, every order in the chain | one kind, one order | not started |
+| Kind badge, stages and close check by kind, change-kind dialog, every order in the chain | one kind, one order | not started |
 
 ### WA-4 Automation
 
@@ -3213,7 +3231,8 @@ Decision: owner (Dafrin), 2026-12-07: every sales order has its project
 
 Adjustment:
 
-- The SPH says whether the deal is **goods** or **installation**, and may
+- The SPH says whether the deal is **with installation** or **without
+  installation**, and may
   name an existing project of the customer (a renewal or an add-on).
 - Creating a sales order creates its project, or joins the named project;
   nobody has to remember it.
@@ -3221,13 +3240,19 @@ Adjustment:
 
 What should you do:
 
-- **SPH form**: a required "Project kind" choice (Goods / Barang,
-  Installation / Instalasi; default Installation) with a hint on what each
-  means for the project, and an optional "Existing project" combobox (the
-  customer's live projects, code and title; empty = a new project). The
-  licence renewal action opens the SPH with the contract's project filled.
-  The SPH detail and print show the kind; the print does not show the
-  project code.
+- **SPH form**: a required "Project kind" choice as two selectable cards
+  (radio group) at the top of the form, each with an icon, a title and one
+  line: "With installation / Dengan pemasangan — goods are delivered and
+  installed on site: installation, function test, training and hand-over"
+  and "Without installation / Tanpa pemasangan — goods are delivered only:
+  delivery and hand-over"; default "With installation". Both kinds accept
+  goods and service lines. An optional "Existing project" combobox (the
+  customer's live projects, code, title and kind; placeholder "New project
+  for this deal"); when a project is picked a note says "This SPH is a
+  renewal or add-on of ‹code›; its order joins that project" and the kind
+  is prefilled from the project (still editable). The licence renewal
+  action opens the SPH with the contract's project filled. The SPH detail
+  shows the kind and the project; the print does not show either.
 - **Sales order create** (from an SPH): after the order is created, the
   success toast says "Order and project ‹code› created" (or "Order added to
   project ‹code›" when it joined one) and offers "Open project".
