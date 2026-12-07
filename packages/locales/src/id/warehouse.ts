@@ -50,7 +50,7 @@ const warehouse = {
 	'warehouses.materials': 'Bahan',
 	'warehouses.productUnits': 'Unit produk',
 	'warehouses.componentUnits': 'Unit komponen',
-	'warehouses.equipments': 'Peralatan',
+	'warehouses.equipments': 'Aset & peralatan',
 	'warehouses.storageTab': 'Penyimpanan',
 	'warehouses.totalValue': 'Nilai total',
 	'warehouses.productsValue': 'Nilai produk',

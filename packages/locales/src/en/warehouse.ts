@@ -50,7 +50,7 @@ const warehouse = {
 	'warehouses.materials': 'Materials',
 	'warehouses.productUnits': 'Product units',
 	'warehouses.componentUnits': 'Component units',
-	'warehouses.equipments': 'Equipments',
+	'warehouses.equipments': 'Assets & equipment',
 	'warehouses.storageTab': 'Storage',
 	'warehouses.totalValue': 'Total value',
 	'warehouses.productsValue': 'Product value',

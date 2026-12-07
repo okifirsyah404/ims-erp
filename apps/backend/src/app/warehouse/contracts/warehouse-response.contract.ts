@@ -35,7 +35,7 @@ const warehouseCountsShape = {
 	productsCount: z.number().int().describe('Product units with status `in_stock` stored in the warehouse'),
 	componentsCount: z.number().int().describe('Component units with status `in_stock` stored in the warehouse'),
 	materialsCount: z.number().int().describe('Distinct materials with a positive on-hand quantity'),
-	equipmentsCount: z.number().int().describe('Equipment assets currently located in the warehouse'),
+	equipmentsCount: z.number().int().describe('Assets and equipment of any kind (live `inventory.items`) currently located in the warehouse'),
 	storagesCount: z.number().int().describe('Live storages (bins) of the warehouse'),
 };
 

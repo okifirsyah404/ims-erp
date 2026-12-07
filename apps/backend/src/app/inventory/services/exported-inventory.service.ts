@@ -242,7 +242,7 @@ export class ExportedInventoryService {
 	 *
 	 * @remarks
 	 * Used by `warehouse` to decorate its list and detail pages with the
-	 * equipment count.
+	 * assets and equipment count (every kind unless one is given).
 	 */
 	async countItemsByWarehouse(
 		warehouseIds: string[],

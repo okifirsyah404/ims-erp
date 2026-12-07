@@ -134,6 +134,6 @@ dari `stock.productUnits`).
   sendiri, titik ditetapkan saat kedua angka valid, klik/geser peta menulis
   ulang teksnya. Diuji ulang: ketik 3.0712 / 97.4471 → pin muncul, simpan,
   peta read-only tampil dengan pin.
-- Catatan: kartu jumlah "Peralatan" masih hanya menghitung jenis
-  `equipment`, sedangkan nilai aset & peralatan mencakup semua jenis item.
-  Pada data seed keduanya sama.
+- **ERP-0289-F7** (keputusan owner, 2026-12-07): kartu jumlah "Peralatan" kini
+  "Aset & peralatan" dan menghitung semua jenis item hidup di gudang itu,
+  sama dengan cakupan nilai aset & peralatan.

@@ -12,6 +12,17 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-07 - ERP-0289: assets & equipment count covers every item kind
+
+- Owner decision: the warehouse "Equipments" count becomes "Assets &
+  equipment" and counts live `inventory.items` of every kind in the
+  warehouse (`WarehouseService.countKinds` calls
+  `countItemsByWarehouse(warehouseIds)` without `'equipment'`), the same
+  scope as `assetsValue`. Field name `equipmentsCount` kept; its response
+  description updated; locales en/id `warehouses.equipments` relabelled.
+- Gates: backend tsc clean, `warehouse.service` + `warehouse-authorization`
+  tests 164 pass, locales 114 pass (full suites run by the pre-commit hook).
+  No schema change; `docs/database/` unchanged.
 ## 2026-12-07 - ERP-0289: full-width address maps and typed coordinates
 
 - **Owner request (F5):** the map is full width on the warehouse detail and
