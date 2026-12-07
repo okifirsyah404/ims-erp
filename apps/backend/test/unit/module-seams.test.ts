@@ -299,7 +299,7 @@ const newUnit = (serialNumber: string) => ({
 	movementId: 'mv-receipt',
 });
 
-describe('seam — SerialUnitService unit ledger (ERP-0295, BE-9-1)', () => {
+describe('seam — SerialUnitService unit ledger (ERP-0320, BE-9-1)', () => {
 	test('a material has no units, and an unknown item is refused by the product contract', async () => {
 		const { service, product, component } = makeSerialUnitService([productRow({ id: PRODUCT, productKind: 'material' })]);
 		await expect(service.receiveUnits(PRODUCT, [newUnit('SN-1')], TX)).rejects.toBeInstanceOf(InventoryRuleViolationError);

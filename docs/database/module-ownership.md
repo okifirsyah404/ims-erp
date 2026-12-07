@@ -35,7 +35,7 @@ parsing it (`@dbml/core` 11.0.0, transient, outside the repo).
 
 ## The 21 modules
 
-Counts re-derived from `docs.dbml` on 2026-12-06 (ERP-0291, `Table` and
+Counts re-derived from `docs.dbml` on 2026-12-06 (ERP-0316, `Table` and
 `Ref:` lines per schema); `validate-dbml.ts` printed `parsed: 236 tables, 196
 refs` (its ref count also includes inline refs).
 
@@ -152,13 +152,13 @@ no central code-number module.
   (both FK to `product_models`; a composition line is `item_type` +
   `item_id` into the inventory catalogs), `product_categories`, `settings`
   and `code_numberings` (`item_product`; pattern `{TYPE}-{COMPANY}-{SEQ:5}`).
-- **ERP-0292 (phase I3)** dropped `products` and moved the backend to the
+- **ERP-0317 (phase I3)** dropped `products` and moved the backend to the
   models: `/products` serves product models, `/products/:id/units` the
   product units (`GET/POST`, `GET/PATCH /:unitId`), `/products/:id/components`
   the paginated composition. The `item_component` / `item_material` code
-  series moved to `inventory.code_numberings`. Since ERP-0295 (I6) the
+  series moved to `inventory.code_numberings`. Since ERP-0320 (I6) the
   document flows write `product_units` and `component_units`;
-  `inventory.item_serials` was dropped (ERP-0295).
+  `inventory.item_serials` was dropped (ERP-0320).
 - Component models and materials are **not** here: they are `inventory`
   catalogs, read through the inventory port `PRODUCT_INVENTORY_PORT_TOKEN`
   (`catalogItemsByIds`, `catalogItemBySku`, `searchCatalogIds`), registered by
@@ -175,7 +175,7 @@ no central code-number module.
   resolves; the snapshot carries `organizationId`, `productKind`,
   `isSerialized` and `warrantyMonths`, B-30), plus `ProductService`,
   `ProductCategoryService`, `ProductImageService` and
-  `ProductListingService` through their DI tokens. **ERP-0295 (I6)**:
+  `ProductListingService` through their DI tokens. **ERP-0320 (I6)**:
   `productUnitLedger()` returns the product unit writes of receipts,
   deliveries, returns and manual moves (`serialsIn`, `serialsTaken`,
   `createUnits`, `moveBySerials`, each taking the caller's `tx`); inventory's
@@ -209,7 +209,7 @@ no central code-number module.
   `disposals`, tool sets, `settings` and `code_numberings` (`asset`,
   `stock_movement`, `stock_adjustment`, `borrowing`, `maintenance`, `disposal`,
   `tool_set`).
-- **ADR-0036 (ERP-0290, phase I1)** adds `component_categories` and
+- **ADR-0036 (ERP-0315, phase I1)** adds `component_categories` and
   `material_categories` (DB-8-3, company-wide, copied from
   `product.product_categories` with the same id), `component_models` +
   `component_model_images` (component catalog, `CMP-`), `component_units`
@@ -217,14 +217,14 @@ no central code-number module.
   (quantity catalog, `MAT-`, optional `storage_warehouse_id`, DB-8-2) and
   `stocks.material_id`. Catalog rows were copied from `product.products` by
   kind with the same id.
-- **ERP-0292 (phase I3)** serves the catalogs: `/inventory/components` (model
+- **ERP-0317 (phase I3)** serves the catalogs: `/inventory/components` (model
   CRUD, gallery, import, units `GET/POST /:id/units`, `GET/PATCH
   /:id/units/:unitId`) and `/inventory/materials` (CRUD, import, opening
   quantity posted as a receipt with `material_id`); `code_numberings` gains
   `item_component` and `item_material`. `item_serials` and the product-keyed
   stock rows stay live until phase I6 (sale, procurement and adjustments still
   post through `SerialUnitService` and product-keyed balances).
-- **ERP-0295 (phase I6, part 3)**: `stocks` is material-only (`product_id`
+- **ERP-0320 (phase I6, part 3)**: `stocks` is material-only (`product_id`
   dropped, scope indexes on `material_id`). Product and component stock is
   counted from their units on hand (`ExportedProductService.productUnitBalances`
   for product units, the component unit repository for component units) and
@@ -233,7 +233,7 @@ no central code-number module.
   store their units in `stock_adjustment_item_units` (`serial_number`,
   `outcome` lost/damaged; an added serial gets its unit id when the adjustment
   posts; a serial of a `lost` unit of the item is found, `lost -> in_stock`).
-- **ERP-0297 (phase I8, BE-8-2)**: no table change. `GET /stock/balances`
+- **ERP-0322 (phase I8, BE-8-2)**: no table change. `GET /stock/balances`
   lists the material `stocks` rows only; product and component stock is read
   per unit through `GET /products/units` (product module) and
   `GET /inventory/component-units` (inventory module), both narrowed to the
@@ -242,21 +242,21 @@ no central code-number module.
   `ExportedProductService.unitValueByWarehouse` and the component unit
   repository's `unitValueByWarehouse`; the warehouse counts read
   `in_stock` units only (`countProductUnitsByWarehouses`,
-  `IComponentUnitRepository.countByWarehouses`). The ERP-0295
+  `IComponentUnitRepository.countByWarehouses`). The ERP-0320
   `ExportedProductService.productUnitBalances` and the repositories'
   `unitBalances` are removed (nothing reads them any more).
-- **ERP-0295 (phase I6, part 5)**: line `product_id` is dropped from
+- **ERP-0320 (phase I6, part 5)**: line `product_id` is dropped from
   `stock_adjustment_items`, `movements` and `documents` (and from the sale and
   procurement lines); the movement ledger index and the owner checks key on
   `catalog_item_id` (exactly one of `catalog_item_id` / asset `item_id`).
-- **ERP-0291 (phase I2)** adds the catalog item pair to `stock_adjustment_items`
+- **ERP-0316 (phase I2)** adds the catalog item pair to `stock_adjustment_items`
   (`item_type`/`item_id`), `movements` and `documents` (`catalog_item_type`/
   `catalog_item_id`, because their `item_id` already names an asset item),
   backfilled from `product_id`; and the unit child tables
   `stock_adjustment_item_units` and `movement_units` (one row per product or
   component unit; `component_unit_id` is an intra-schema FK, `product_unit_id`
   a logical reference). `product_id` was dropped in I6 part 5.
-- **ERP-0295 (phase I6, partial)**: `SerialUnitService` is the unit ledger of
+- **ERP-0320 (phase I6, partial)**: `SerialUnitService` is the unit ledger of
   documents. Goods receipt creates one unit per serial on the catalog's unit
   table (product units through `ExportedProductService.productUnitLedger()`,
   component units through `COMPONENT_UNIT_REPOSITORY_TOKEN`); delivery,
@@ -272,7 +272,7 @@ no central code-number module.
   token, wired to `StockService.postUnitOpening` by `registerInventory`).
   Part 3 made `stocks` material-only and part 5 dropped the sale,
   procurement and inventory line `product_id`.
-- **Cross-module catalog item pair (ERP-0291, ADR-0036).** Sale, procurement,
+- **Cross-module catalog item pair (ERP-0316, ADR-0036).** Sale, procurement,
   finance and project document lines carry `item_type` (`product | component |
   material`) + `item_id`, a polymorphic logical reference validated through
   `ExportedProductService` (product models) or `ExportedInventoryService`
@@ -280,8 +280,8 @@ no central code-number module.
   purchase return lines record their units in `<line>_units` child tables in
   their own schema. `ticket.tickets.product_unit_id` / `component_unit_id`
   (DB-10-1) point at the units, resolved from the typed serial (BE-11-1);
-  `item_serial_id` was dropped in ERP-0294. ERP-0295 (I6) dropped the old
-  `product_id` of the sale and procurement lines; ERP-0296 (I7) dropped it
+  `item_serial_id` was dropped in ERP-0319. ERP-0320 (I6) dropped the old
+  `product_id` of the sale and procurement lines; ERP-0321 (I7) dropped it
   from `finance.journal_lines`, `finance.supplier_bill_items` and
   `project.lead_items`, which now write the pair (journal lines through the
   posting line `itemType`/`itemId`, bill items from the procurement billable
@@ -292,7 +292,7 @@ no central code-number module.
 - Rows may carry a null `organization_id` (global scope, ADR-0008).
 - **Contract**: `ExportedInventoryService` (`catalogItemsByIds`,
   `catalogItemBySku`, `searchCatalogIds` - the product module's inventory
-  port, ERP-0292; BE-10-1 port `componentUnitsByIds`,
+  port, ERP-0317; BE-10-1 port `componentUnitsByIds`,
   `searchComponentUnitIds`, `installComponentUnit`, `releaseComponentUnit` -
   the product module installs and removes component units only through these,
   in its own transaction, and never writes `inventory.component_units`;
@@ -303,7 +303,7 @@ no central code-number module.
   `projectMaterialMovements` - manual stock issues/receipts for a project,
   read by `project` as material cost, B-29;
   `resolveComponentUnitBySerial` - BE-11-1: the component unit of a serial
-  with its model and own warranty end (replaced `serialWarranty`, ERP-0294);
+  with its model and own warranty end (replaced `serialWarranty`, ERP-0319);
   `materialsLimitedTo` - BE-9-2: live materials whose storage warehouse is
   the given one, read by `warehouse` to refuse archiving it)
   plus the stock, item and serial-unit services other modules call through DI
@@ -311,7 +311,7 @@ no central code-number module.
   `StockService.postMovement` takes `condition: 'damaged'` for an inbound
   movement of damaged goods (B-13: sale's customer returns); damaged stock is
   on hand but never available, and only a `return_out` consumes it.
-  BE-9-2 (ERP-0293): every inbound `postMovement` (and the target of a
+  BE-9-2 (ERP-0318): every inbound `postMovement` (and the target of a
   transfer) calls `StockService.assertMaterialStorableIn`, so a material
   limited by `materials.storage_warehouse_id` enters no other warehouse
   whatever module posts it (goods receipt, sales return, adjustment, manual

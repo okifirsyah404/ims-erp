@@ -93,7 +93,7 @@ export class GoodsReceiptService {
 		private readonly stock: Pick<StockService, 'postMovement' | 'resolveScope'>,
 		@inject(EXPORTED_PRODUCT_SERVICE_TOKEN)
 		private readonly items: Pick<ExportedProductService, 'getProduct'>,
-		/** ERP-0295: the receipt creates one unit per serial on the item's unit table, through inventory. */
+		/** ERP-0320: the receipt creates one unit per serial on the item's unit table, through inventory. */
 		@inject(SERIAL_UNIT_SERVICE_TOKEN)
 		private readonly units: Pick<SerialUnitService, 'receiveUnits'>,
 		@inject(PROCUREMENT_NUMBERING_SERVICE_TOKEN)

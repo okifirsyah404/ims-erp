@@ -262,7 +262,7 @@ export const quotationItems = saleSchema.table(
 		quotationId: uuid('quotation_id')
 			.notNull()
 			.references(() => quotations.id, { onDelete: 'cascade' }),
-		/** ADR-0036 (ERP-0291): `product | component | material`; null with `item_id` for a line without a catalog item. */
+		/** ADR-0036 (ERP-0316): `product | component | material`; null with `item_id` for a line without a catalog item. */
 		itemType: text('item_type'),
 		/** Polymorphic logical reference to the catalog of `item_type` (product.product_models / inventory.component_models / inventory.materials) — cross-module FK omitted. */
 		itemId: uuid('item_id'),
@@ -412,7 +412,7 @@ export const orderItems = saleSchema.table(
 			() => quotationItems.id,
 			{ onDelete: 'restrict' },
 		),
-		/** ADR-0036 (ERP-0291): `product | component | material`; null with `item_id` for a line without a catalog item. */
+		/** ADR-0036 (ERP-0316): `product | component | material`; null with `item_id` for a line without a catalog item. */
 		itemType: text('item_type'),
 		/** Polymorphic logical reference to the catalog of `item_type` (product.product_models / inventory.component_models / inventory.materials) — cross-module FK omitted. */
 		itemId: uuid('item_id'),
@@ -549,7 +549,7 @@ export const deliveryNoteItems = saleSchema.table(
 		orderItemId: uuid('order_item_id')
 			.notNull()
 			.references(() => orderItems.id, { onDelete: 'restrict' }),
-		/** ADR-0036 (ERP-0291): `product | component | material`; null with `item_id` for a line without a catalog item. */
+		/** ADR-0036 (ERP-0316): `product | component | material`; null with `item_id` for a line without a catalog item. */
 		itemType: text('item_type'),
 		/** Polymorphic logical reference to the catalog of `item_type` (product.product_models / inventory.component_models / inventory.materials) — cross-module FK omitted. */
 		itemId: uuid('item_id'),
@@ -657,7 +657,7 @@ export const returnItems = saleSchema.table(
 		orderItemId: uuid('order_item_id')
 			.notNull()
 			.references(() => orderItems.id, { onDelete: 'restrict' }),
-		/** ADR-0036 (ERP-0291): `product | component | material`; null with `item_id` for a line without a catalog item. */
+		/** ADR-0036 (ERP-0316): `product | component | material`; null with `item_id` for a line without a catalog item. */
 		itemType: text('item_type'),
 		/** Polymorphic logical reference to the catalog of `item_type` (product.product_models / inventory.component_models / inventory.materials) — cross-module FK omitted. */
 		itemId: uuid('item_id'),
@@ -816,7 +816,7 @@ export const invoiceItems = saleSchema.table(
 		invoiceId: uuid('invoice_id')
 			.notNull()
 			.references(() => invoices.id, { onDelete: 'cascade' }),
-		/** ADR-0036 (ERP-0291): `product | component | material`; null with `item_id` for a line without a catalog item. */
+		/** ADR-0036 (ERP-0316): `product | component | material`; null with `item_id` for a line without a catalog item. */
 		itemType: text('item_type'),
 		/** Polymorphic logical reference to the catalog of `item_type` (product.product_models / inventory.component_models / inventory.materials) — cross-module FK omitted. */
 		itemId: uuid('item_id'),
@@ -985,7 +985,7 @@ export type TSaleCodeNumberingSelect = typeof saleCodeNumberings.$inferSelect;
 export type TSaleCodeNumberingInsert = typeof saleCodeNumberings.$inferInsert;
 
 /**
- * Units recorded on one `delivery_note_items` row (ADR-0036, DB-8-1, ERP-0291).
+ * Units recorded on one `delivery_note_items` row (ADR-0036, DB-8-1, ERP-0316).
  *
  * @remarks
  * One row per real product or component unit the line moved; exactly one of the
@@ -1021,7 +1021,7 @@ export const deliveryNoteItemUnits = saleSchema.table(
 );
 
 /**
- * Units recorded on one `return_items` row (ADR-0036, DB-8-1, ERP-0291).
+ * Units recorded on one `return_items` row (ADR-0036, DB-8-1, ERP-0316).
  *
  * @remarks
  * One row per real product or component unit the line moved; exactly one of the

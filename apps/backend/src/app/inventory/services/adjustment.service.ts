@@ -145,7 +145,7 @@ export type TAdjustmentDetail = {
 	 * for callers without `product:read_cost`.
 	 */
 	averageCosts?: Record<string, number | null>;
-	/** ERP-0295: the units of each product or component line, keyed by line id. */
+	/** ERP-0320: the units of each product or component line, keyed by line id. */
 	units?: Record<string, TAdjustmentLineUnit[]>;
 };
 
@@ -191,7 +191,7 @@ export type TAdjustmentNames = {
  * the document, but the stock is shared.
  */
 /** L-12-D: columns of the opening stock import template, in order. */
-/** ERP-0295: `serial` is one unit of a product or component (one row per unit); empty for a material. */
+/** ERP-0320: `serial` is one unit of a product or component (one row per unit); empty for a material. */
 export const OPENING_STOCK_COLUMNS = ['gudang', 'sku', 'jumlah', 'harga_beli', 'catatan', 'serial'] as const;
 
 /** Unit cost typed in rupiah → minor units; empty = `null` (cost entered at approval); invalid `undefined`. */
@@ -230,7 +230,7 @@ export class AdjustmentService {
 		/** ERP-0137: posted adjustments book inventory against inventory variance. */
 		@inject(POSTING_SERVICE_TOKEN)
 		private readonly posting?: Pick<PostingService, 'postBusinessEvent'>,
-		/** ERP-0295: unit adjustments of products and components; optional for older tests. */
+		/** ERP-0320: unit adjustments of products and components; optional for older tests. */
 		@inject(SERIAL_UNIT_SERVICE_TOKEN)
 		private readonly serials?: Pick<
 			SerialUnitService,
@@ -272,7 +272,7 @@ export class AdjustmentService {
 		if (!adjustment.warehouseId || lines.length === 0) return result;
 		const { scopeOrganizationId } = await this.stockService.resolveScope(adjustment.warehouseId);
 		for (const line of lines) {
-			// ERP-0295: only a material has a balance (and a moving average).
+			// ERP-0320: only a material has a balance (and a moving average).
 			if (!line.itemId || line.itemType !== 'material') continue;
 			const balance = await this.stockService.balanceFor(scopeOrganizationId, adjustment.warehouseId, line.itemId, line.binId);
 			const average = Number(balance?.averageCost ?? 0);
@@ -403,7 +403,7 @@ export class AdjustmentService {
 		const errors: TRowError[] = [];
 		const lines: TAdjustmentLineInput[] = [];
 		const seen = new Set<string>();
-		// ERP-0295: a product or component is imported one row per unit (its
+		// ERP-0320: a product or component is imported one row per unit (its
 		// serial in `serial`); the rows of one item become one line adding those
 		// serials at one cost.
 		const unitLines = new Map<string, TAdjustmentLineInput & { addedSerialNumbers: string[]; sku: string }>();
@@ -768,7 +768,7 @@ export class AdjustmentService {
 	}
 
 	/**
-	 * Posts one product or component line (ERP-0295, owner decision 2026-12-07).
+	 * Posts one product or component line (ERP-0320, owner decision 2026-12-07).
 	 *
 	 * @remarks
 	 * Removed units marked `lost` leave stock in one `adjustment_out` at their
@@ -930,7 +930,7 @@ export class AdjustmentService {
 		const [averages, units] = await Promise.all([this.averageCosts(adjustment, lines), this.unitsByLine(lines)]);
 		const result: { lineId: string; unitCost: number }[] = [];
 		for (const line of lines) {
-			// ERP-0295: a product or component line adds stock when it adds serials
+			// ERP-0320: a product or component line adds stock when it adds serials
 			// (it has no average to fall back on); a material when it counts more.
 			const adds = line.itemType === 'product' || line.itemType === 'component'
 				? await this.addsNewUnits(line, units[line.id] ?? [])
@@ -988,7 +988,7 @@ export class AdjustmentService {
 	 *
 	 * @remarks
 	 * A material line is a counted quantity (`quantityAfter`). A product or
-	 * component line names units (ERP-0295, owner decision 2026-12-07):
+	 * component line names units (ERP-0320, owner decision 2026-12-07):
 	 * `removedUnits` are `in_stock` units of the warehouse that become `lost`
 	 * or `damaged`, `addedSerialNumbers` are new units created `in_stock` at
 	 * the line's cost, or `lost` units of the item that are found and come back
@@ -1070,7 +1070,7 @@ export class AdjustmentService {
 			const inStock = new Set(await serials.inStockSerials(input.itemId, warehouseId));
 			const absent = removedSerials.filter((serial) => !inStock.has(serial));
 			if (absent.length > 0) throw new InventoryRuleViolationError(`Not in stock in this warehouse: ${absent.join(', ')}`);
-			// ERP-0295: a serial of a `lost` unit of this item is a found unit, not a taken one.
+			// ERP-0320: a serial of a `lost` unit of this item is a found unit, not a taken one.
 			const lost = new Set(await serials.lostSerials(input.itemId, added));
 			if ((await serials.serialsTaken(input.itemId, added)).some((serial) => !lost.has(serial))) throw new SerialNumberTakenError();
 			const picked = new Map((await serials.unitsOf(input.itemId, removedSerials)).map((unit) => [unit.serialNumber, unit]));
@@ -1098,7 +1098,7 @@ export class AdjustmentService {
 		return result;
 	}
 
-	/** Writes built lines and their unit rows (ERP-0295) inside the caller's transaction. */
+	/** Writes built lines and their unit rows (ERP-0320) inside the caller's transaction. */
 	private async writeLines(
 		adjustmentId: string,
 		built: ReadonlyArray<{ line: TAdjustmentLineData; units: TAdjustmentLineUnitData[] }>,

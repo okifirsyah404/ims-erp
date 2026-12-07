@@ -14,7 +14,7 @@ import type { ComponentUnitService } from '../services/component-unit.service';
 export type TComponentStockUnitDocs = [AssertDoc<DocFits<TStockUnitView, typeof stockUnitRowSchema>>];
 
 /**
- * `GET /inventory/component-units` (BE-8-2, ERP-0297): component units across
+ * `GET /inventory/component-units` (BE-8-2, ERP-0322): component units across
  * models.
  *
  * @remarks

@@ -100,10 +100,10 @@ export function registerProduct(container: DependencyContainer): void {
 	container.register(PRODUCT_INVENTORY_PORT_TOKEN, {
 		useValue: UNWIRED_PRODUCT_INVENTORY_PORT,
 	});
-	// ERP-0295: the opening movement of a new unit; `registerInventory` overwrites it.
+	// ERP-0320: the opening movement of a new unit; `registerInventory` overwrites it.
 	container.register(UNIT_OPENING_PORT_TOKEN, {
 		useValue: {
-			postUnitOpening: () => Promise.reject(new Error('IUnitOpeningPort is wired by registerInventory (ERP-0295)')),
+			postUnitOpening: () => Promise.reject(new Error('IUnitOpeningPort is wired by registerInventory (ERP-0320)')),
 		},
 	});
 	// The kind lookup the inventory facade asks for, as a token (not a typeref)

@@ -1,7 +1,7 @@
 import type { TTx } from '@drizzle/types';
 
 /**
- * Bulk unit writes shared by the two unit tables (ADR-0036, BE-9-1, ERP-0295).
+ * Bulk unit writes shared by the two unit tables (ADR-0036, BE-9-1, ERP-0320).
  *
  * @remarks
  * Receipts, deliveries, returns and manual stock moves name units by serial
@@ -14,7 +14,7 @@ import type { TTx } from '@drizzle/types';
 export type TUnitRef = {
 	id: string;
 	serialNumber: string;
-	/** ERP-0295 (specific identification): the unit's own cost, IDR minor units. */
+	/** ERP-0320 (specific identification): the unit's own cost, IDR minor units. */
 	unitCost: number | null;
 };
 
@@ -29,7 +29,7 @@ export type TUnitRef = {
 export type TUnitMove = {
 	from: readonly string[];
 	fromWarehouseId?: string | null;
-	/** ERP-0295: when set, only units sold to this customer move (customer return). */
+	/** ERP-0320: when set, only units sold to this customer move (customer return). */
 	fromCustomerId?: string | null;
 	to: string;
 	storageWarehouseId: string | null;
@@ -70,7 +70,7 @@ export interface IUnitLedgerPort {
 	moveBySerials(modelId: string, serials: readonly string[], move: TUnitMove, tx?: TTx): Promise<TUnitRef[]>;
 }
 
-/** ERP-0295: the opening receipt of a unit created by Add unit, create with a first unit or a catalog import. */
+/** ERP-0320: the opening receipt of a unit created by Add unit, create with a first unit or a catalog import. */
 export type TUnitOpening = {
 	itemType: 'product' | 'component';
 	itemId: string;
@@ -90,5 +90,5 @@ export interface IUnitOpeningPort {
 	postUnitOpening(input: TUnitOpening, tx?: TTx): Promise<string>;
 }
 
-/** ERP-0297 (BE-8-2): `in_stock` units of one warehouse and the sum of their own cost (IDR minor units). */
+/** ERP-0322 (BE-8-2): `in_stock` units of one warehouse and the sum of their own cost (IDR minor units). */
 export type TUnitWarehouseValue = { warehouseId: string; units: number; value: number };

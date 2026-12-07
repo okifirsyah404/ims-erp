@@ -64,7 +64,7 @@ const ORG_B = 'org-b';
 const WAREHOUSE_ID = '01920000-0000-7000-8000-0000000000aa';
 const ITEM_ID = '01920000-0000-7000-8000-000000000001';
 const ITEM_ID_2 = '01920000-0000-7000-8000-000000000002';
-/** A serialized (product/component) item: counted from its units (ERP-0295). */
+/** A serialized (product/component) item: counted from its units (ERP-0320). */
 const SERIAL_ITEM_ID = '01920000-0000-7000-8000-000000000003';
 /** A bin of WAREHOUSE_ID, and one that belongs to another warehouse. */
 const BIN_ID = '01920000-0000-7000-8000-0000000000b1';
@@ -203,7 +203,7 @@ function fakeAdjustments() {
 }
 
 /**
- * ERP-0295 unit double: SN-A, SN-B and SN-C are `in_stock` units (cost Rp 70)
+ * ERP-0320 unit double: SN-A, SN-B and SN-C are `in_stock` units (cost Rp 70)
  * of {@link SERIAL_ITEM_ID} in the warehouse, SN-GONE is a `lost` unit (cost
  * Rp 60); every serial it ever saw is taken.
  */
@@ -644,7 +644,7 @@ describe('adjustment — lines are validated against the product module (ADR-002
 		expect(adjustments.lines).toHaveLength(0);
 	});
 
-	test('ERP-0295: a serialized line without units is refused (adjusted per unit, not by quantity)', async () => {
+	test('ERP-0320: a serialized line without units is refused (adjusted per unit, not by quantity)', async () => {
 		await expect(
 			service.create(
 				ORG_A,
@@ -1085,7 +1085,7 @@ describe('adjustment — posting writes one movement per CHANGED line', () => {
 	});
 });
 
-describe('ERP-0295 — product and component lines name units (owner decision 2026-12-07)', () => {
+describe('ERP-0320 — product and component lines name units (owner decision 2026-12-07)', () => {
 	async function raiseUnits(line: Record<string, unknown>) {
 		return service.create(
 			ORG_A,

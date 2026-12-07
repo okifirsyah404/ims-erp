@@ -1,9 +1,9 @@
-# UAT ERP-0297 BE-8-2 / WA-8-7..8-9 Stok per unit, saldo material, nilai persediaan
+# UAT ERP-0322 BE-8-2 / WA-8-7..8-9 Stok per unit, saldo material, nilai persediaan
 
 - Tugas: BE-8-2 Warehouse units and goods value
   (`docs/adjustment/spec/backend-adjustment.md`), WA-8-7 Stock, WA-8-8 Stock
   receive, WA-8-9 Stock issue (`docs/adjustment/spec/web-admin-adjustment.md`)
-  · backlog ERP-0297 · rencana `rencana-gudang-inventaris.md` fase I8
+  · backlog ERP-0322 · rencana `rencana-gudang-inventaris.md` fase I8
 - Penulis kode: AI (subagen) · Branch: `fix/adjustment-warehouse-inventory`
 - Lingkungan: lokal (web-admin :5173, backend :3001)
 - Penguji: -
@@ -137,4 +137,4 @@ gudang menghitung unit berstatus siap saja.
 
 ## Temuan
 
-Belum ada (`ERP-0297-F<n>` dicatat di sini bila langkah gagal).
+Belum ada (`ERP-0322-F<n>` dicatat di sini bila langkah gagal).

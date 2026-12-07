@@ -9,9 +9,9 @@
  * Stock balances, the stock ledger and serial units stay in `inventory`, which
  * points at `product.products` through plain nullable ids (ADR-0014).
  *
- * ADR-0036 (ERP-0290, phase I1) adds the product model catalog, the product
+ * ADR-0036 (ERP-0315, phase I1) adds the product model catalog, the product
  * units and the installed component history beside `products`; the backend
- * moves to them in phase I3 (ERP-0292).
+ * moves to them in phase I3 (ERP-0317).
  */
 import {
 	unixTimestamp,
@@ -114,7 +114,7 @@ const day = (name: string) => date(name, { mode: 'string' });
  * product.product_images / product.product_components
  * ------------------------------------------------------------------------ */
 
-/** Image gallery of a product model; the first live row is the cover (ERP-0292: was keyed by product.products). */
+/** Image gallery of a product model; the first live row is the cover (ERP-0317: was keyed by product.products). */
 export const productImages = productSchema.table(
 	'product_images',
 	{
@@ -143,7 +143,7 @@ export const productImages = productSchema.table(
  * to {@link productModels}; the line is `item_type` + `item_id`, a logical
  * reference into the inventory catalogs checked through the inventory contract
  * (alive, right type, visible to the model's organization). Rows are added,
- * changed and soft-deleted one by one, or replaced as a whole (ERP-0292).
+ * changed and soft-deleted one by one, or replaced as a whole (ERP-0317).
  */
 export const productComponents = productSchema.table(
 	'product_components',
@@ -197,9 +197,9 @@ export type InstallRemovalReason = (typeof INSTALL_REMOVAL_REASONS)[number];
  * Product model catalog: products only (ADR-0036, DB-8-1).
  *
  * @remarks
- * Successor of {@link products}: ERP-0290 (phase I1) adds it beside the old
+ * Successor of {@link products}: ERP-0315 (phase I1) adds it beside the old
  * table and copies the product-kind rows with the same id; the backend moves
- * here and `products` is dropped in phase I3 (ERP-0292). No kind column, no
+ * here and `products` is dropped in phase I3 (ERP-0317). No kind column, no
  * stock columns and no storage warehouse: the real items are
  * {@link productUnits}.
  */

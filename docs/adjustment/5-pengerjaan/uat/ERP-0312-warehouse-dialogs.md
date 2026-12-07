@@ -1,7 +1,7 @@
-# UAT ERP-0287 WA-7-1 Gudang (dialog buat 2 langkah + dialog ubah)
+# UAT ERP-0312 WA-7-1 Gudang (dialog buat 2 langkah + dialog ubah)
 
 - Tugas: WA-7-1 Warehouses, `docs/adjustment/spec/web-admin-adjustment.md` ·
-  backlog ERP-0287 · rencana `rencana-gudang-inventaris.md` fase W3
+  backlog ERP-0312 · rencana `rencana-gudang-inventaris.md` fase W3
 - Penulis kode: AI (Subagent W) · Branch: `fix/adjustment-warehouse-inventory`
 - Lingkungan: lokal (web-admin :5173, backend :3001)
 - Penguji: -
@@ -25,7 +25,7 @@ terbuka di `/login`, dan akun admin seed tidak dapat dibaca oleh agen
 aplikasi lalu menjalankan langkah di bawah.
 
 **Cek awal:** hanya web-admin dan locale; backend tidak berubah
-(`POST /warehouses` dan `PUT /warehouses/:id` dari ERP-0285). Rute
+(`POST /warehouses` dan `PUT /warehouses/:id` dari ERP-0310). Rute
 `/warehouses/$warehouseId/edit` sudah tidak ada.
 
 ## Langkah
@@ -102,4 +102,4 @@ tetap "Gudang".
 
 ## Temuan
 
-Belum ada (`ERP-0287-F<n>` dicatat di sini bila langkah gagal).
+Belum ada (`ERP-0312-F<n>` dicatat di sini bila langkah gagal).

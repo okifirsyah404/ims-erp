@@ -51,16 +51,16 @@ owns go in `BE-1 General`.
 | BE-7-1 | [Task module](#be-7-1-task-module) | [DB-6-1](database-adjustment.md#db-6-1-task-schema) | [web-admin WA-3-1](web-admin-adjustment.md#wa-3-1-project-detail), [WA-6-1](web-admin-adjustment.md#wa-6-1-hr-tasks), [employee WE-3](web-employee-adjustment.md#we-3-task-api-move) | not started |
 | **BE-8** | **[Warehouse](#be-8-warehouse)** | | | |
 | BE-8-1 | [Warehouse update in one PUT](#be-8-1-warehouse-update-in-one-put) | — | [web-admin WA-7-2](web-admin-adjustment.md#wa-7-2-warehouse-detail) | not started |
-| BE-8-2 | [Warehouse units and goods value](#be-8-2-warehouse-units-and-goods-value) | [DB-8-1](database-adjustment.md#db-8-1-model-and-unit-tables-per-kind), BE-9-1 | [web-admin WA-7-2](web-admin-adjustment.md#wa-7-2-warehouse-detail), [WA-8-7](web-admin-adjustment.md#wa-8-7-stock) | in progress (ERP-0297) |
-| BE-8-3 | [Remove warehouse organization links](#be-8-3-remove-warehouse-organization-links) | [DB-7-1](database-adjustment.md#db-7-1-remove-warehouse-organization-links) | [web-admin WA-7-2](web-admin-adjustment.md#wa-7-2-warehouse-detail) | implemented (ERP-0286) |
+| BE-8-2 | [Warehouse units and goods value](#be-8-2-warehouse-units-and-goods-value) | [DB-8-1](database-adjustment.md#db-8-1-model-and-unit-tables-per-kind), BE-9-1 | [web-admin WA-7-2](web-admin-adjustment.md#wa-7-2-warehouse-detail), [WA-8-7](web-admin-adjustment.md#wa-8-7-stock) | in progress (ERP-0322) |
+| BE-8-3 | [Remove warehouse organization links](#be-8-3-remove-warehouse-organization-links) | [DB-7-1](database-adjustment.md#db-7-1-remove-warehouse-organization-links) | [web-admin WA-7-2](web-admin-adjustment.md#wa-7-2-warehouse-detail) | implemented (ERP-0311) |
 | **BE-9** | **[Inventory](#be-9-inventory)** | | | |
-| BE-9-1 | [Models and units per kind](#be-9-1-models-and-units-per-kind) | [DB-8-1](database-adjustment.md#db-8-1-model-and-unit-tables-per-kind) | [web-admin WA-5-2](web-admin-adjustment.md#wa-5-2-product-detail), [WA-5-4](web-admin-adjustment.md#wa-5-4-product-unit-detail), [WA-8-14](web-admin-adjustment.md#wa-8-14-component-unit-detail), [WA-5](web-admin-adjustment.md#wa-5-product), [WA-8](web-admin-adjustment.md#wa-8-inventory), [WA-9](web-admin-adjustment.md#wa-9-procurement), [WA-10](web-admin-adjustment.md#wa-10-sale), [All User Interface](web-admin-adjustment.md#all-user-interface) (item pickers) | partial (ERP-0292: per-kind catalogs `/products`, `/inventory/components`, `/inventory/materials`, units `GET/POST /:id/units` + `GET/PATCH /:unitId`, create with first unit, composition CRUD, per-catalog import; unit movements through documents and `moveProductUnit` wait for I6) |
-| BE-9-2 | [Material storage warehouse](#be-9-2-material-storage-warehouse) | [DB-8-2](database-adjustment.md#db-8-2-material-storage-warehouse), BE-9-1 | [web-admin WA-8-4](web-admin-adjustment.md#wa-8-4-materials), [WA-8-6](web-admin-adjustment.md#wa-8-6-material-edit) | implemented (ERP-0293: `storageWarehouseId` on material create/update, `StockService.assertMaterialStorableIn` in every inbound `postMovement` + adjustment draft + opening import + opening quantity, `storableIn` filter, warehouse archive guard; web material warehouse picker is WA-8-4) |
-| BE-9-3 | [Component and material categories](#be-9-3-component-and-material-categories) | [DB-8-3](database-adjustment.md#db-8-3-component-and-material-category-tables), BE-9-1 | [web-admin Side Nav](web-admin-adjustment.md#side-nav), [WA-8-12](web-admin-adjustment.md#wa-8-12-component-categories), [WA-8-13](web-admin-adjustment.md#wa-8-13-material-categories), [WA-8-1](web-admin-adjustment.md#wa-8-1-components), [WA-8-4](web-admin-adjustment.md#wa-8-4-materials) | implemented (ERP-0293: `/inventory/component-categories`, `/inventory/material-categories` CRUD, catalog writes validate their own table; web item form picks the category of its kind, category pages WA-8-12/8-13 not built) |
+| BE-9-1 | [Models and units per kind](#be-9-1-models-and-units-per-kind) | [DB-8-1](database-adjustment.md#db-8-1-model-and-unit-tables-per-kind) | [web-admin WA-5-2](web-admin-adjustment.md#wa-5-2-product-detail), [WA-5-4](web-admin-adjustment.md#wa-5-4-product-unit-detail), [WA-8-14](web-admin-adjustment.md#wa-8-14-component-unit-detail), [WA-5](web-admin-adjustment.md#wa-5-product), [WA-8](web-admin-adjustment.md#wa-8-inventory), [WA-9](web-admin-adjustment.md#wa-9-procurement), [WA-10](web-admin-adjustment.md#wa-10-sale), [All User Interface](web-admin-adjustment.md#all-user-interface) (item pickers) | partial (ERP-0317: per-kind catalogs `/products`, `/inventory/components`, `/inventory/materials`, units `GET/POST /:id/units` + `GET/PATCH /:unitId`, create with first unit, composition CRUD, per-catalog import; unit movements through documents and `moveProductUnit` wait for I6) |
+| BE-9-2 | [Material storage warehouse](#be-9-2-material-storage-warehouse) | [DB-8-2](database-adjustment.md#db-8-2-material-storage-warehouse), BE-9-1 | [web-admin WA-8-4](web-admin-adjustment.md#wa-8-4-materials), [WA-8-6](web-admin-adjustment.md#wa-8-6-material-edit) | implemented (ERP-0318: `storageWarehouseId` on material create/update, `StockService.assertMaterialStorableIn` in every inbound `postMovement` + adjustment draft + opening import + opening quantity, `storableIn` filter, warehouse archive guard; web material warehouse picker is WA-8-4) |
+| BE-9-3 | [Component and material categories](#be-9-3-component-and-material-categories) | [DB-8-3](database-adjustment.md#db-8-3-component-and-material-category-tables), BE-9-1 | [web-admin Side Nav](web-admin-adjustment.md#side-nav), [WA-8-12](web-admin-adjustment.md#wa-8-12-component-categories), [WA-8-13](web-admin-adjustment.md#wa-8-13-material-categories), [WA-8-1](web-admin-adjustment.md#wa-8-1-components), [WA-8-4](web-admin-adjustment.md#wa-8-4-materials) | implemented (ERP-0318: `/inventory/component-categories`, `/inventory/material-categories` CRUD, catalog writes validate their own table; web item form picks the category of its kind, category pages WA-8-12/8-13 not built) |
 | **BE-10** | **[Product](#be-10-product)** | | | |
-| BE-10-1 | [Install and remove component units](#be-10-1-install-and-remove-component-units) | [DB-9-1](database-adjustment.md#db-9-1-installed-component-history), BE-9-1 | [web-admin WA-5-2](web-admin-adjustment.md#wa-5-2-product-detail), [WA-5-4](web-admin-adjustment.md#wa-5-4-product-unit-detail), [WA-8-2](web-admin-adjustment.md#wa-8-2-component-detail), [WA-8-14](web-admin-adjustment.md#wa-8-14-component-unit-detail) | implemented (ERP-0294; UI in I11) |
+| BE-10-1 | [Install and remove component units](#be-10-1-install-and-remove-component-units) | [DB-9-1](database-adjustment.md#db-9-1-installed-component-history), BE-9-1 | [web-admin WA-5-2](web-admin-adjustment.md#wa-5-2-product-detail), [WA-5-4](web-admin-adjustment.md#wa-5-4-product-unit-detail), [WA-8-2](web-admin-adjustment.md#wa-8-2-component-detail), [WA-8-14](web-admin-adjustment.md#wa-8-14-component-unit-detail) | implemented (ERP-0319; UI in I11) |
 | **BE-11** | **[Ticket](#be-11-ticket)** | | | |
-| BE-11-1 | [Service history per unit](#be-11-1-service-history-per-unit) | [DB-10-1](database-adjustment.md#db-10-1-ticket-unit-references), BE-9-1 | [web-admin WA-5-4](web-admin-adjustment.md#wa-5-4-product-unit-detail), [WA-8-14](web-admin-adjustment.md#wa-8-14-component-unit-detail) | implemented (ERP-0294; UI in I11) |
+| BE-11-1 | [Service history per unit](#be-11-1-service-history-per-unit) | [DB-10-1](database-adjustment.md#db-10-1-ticket-unit-references), BE-9-1 | [web-admin WA-5-4](web-admin-adjustment.md#wa-5-4-product-unit-detail), [WA-8-14](web-admin-adjustment.md#wa-8-14-component-unit-detail) | implemented (ERP-0319; UI in I11) |
 
 Every section carries the same three parts: **What should you do**, **What
 shouln't you do**, and **What is possible blocker**, and ends with a **status
@@ -1260,7 +1260,7 @@ What is possible blocker:
 
 | Item | Current state | Status |
 | --- | --- | --- |
-| `PUT /warehouses/:id` with data and address in one transaction | `PUT /warehouses/:id` writes the row, default demotion and 1:1 address in one transaction (ERP-0285) | implemented |
+| `PUT /warehouses/:id` with data and address in one transaction | `PUT /warehouses/:id` writes the row, default demotion and 1:1 address in one transaction (ERP-0310) | implemented |
 | Old routes removed, web helper updated | `PATCH /warehouses/:id` and `GET`/`PUT`/`DELETE /warehouses/:id/address` removed; `lib/warehouse-api.ts` PUTs the full body | implemented |
 
 ### BE-8-2 Warehouse units and goods value
@@ -1313,7 +1313,7 @@ What should you do:
   `productUnitsValue`, `componentUnitsValue` and `materialsValue`. Money
   through `@ims-erp/common/money`. Each warehouse also carries `assets` and
   `assetsValue` (book value of the live `inventory.items` located there, any
-  kind; ERP-0289, owner 2026-12-07), and the response an overall
+  kind; ERP-0314, owner 2026-12-07), and the response an overall
   `assetsValue`; assets are fixed assets, so they stay out of `totalValue`
   and `grandTotal`.
 - **Warehouse counts.** `GET /warehouses/:id` returns `productUnits` and
@@ -1350,10 +1350,10 @@ What is possible blocker:
 
 | Item | Current state | Status |
 | --- | --- | --- |
-| `GET /products/units`, `GET /inventory/component-units` | ERP-0297: both lists, SQL-paged, PIC-scoped through `readableWarehouseIds`/`narrowWarehouses`, `unitCost` `null` without `product:read_cost` | implemented |
-| `GET /stock` material balances with value | ERP-0297: `GET /stock/balances` lists materials only (`materialId`, `search`), PIC-scoped, `averageCost`/`totalValue` `null` without `product:read_cost` | implemented |
-| `GET /stock/valuation` includes unit cost | ERP-0297: rows are material balances paged in SQL (`materialId`); per warehouse and in total `productUnitsValue`, `componentUnitsValue`, `materialsValue` (units `in_stock` at their own cost). Finance inventory account comparison test still open | implemented |
-| `GET /warehouses/:id` unit and material counts | ERP-0297: `productsCount`/`componentsCount` count units `in_stock`, `materialsCount` materials with quantity above 0 (field names kept) | implemented |
+| `GET /products/units`, `GET /inventory/component-units` | ERP-0322: both lists, SQL-paged, PIC-scoped through `readableWarehouseIds`/`narrowWarehouses`, `unitCost` `null` without `product:read_cost` | implemented |
+| `GET /stock` material balances with value | ERP-0322: `GET /stock/balances` lists materials only (`materialId`, `search`), PIC-scoped, `averageCost`/`totalValue` `null` without `product:read_cost` | implemented |
+| `GET /stock/valuation` includes unit cost | ERP-0322: rows are material balances paged in SQL (`materialId`); per warehouse and in total `productUnitsValue`, `componentUnitsValue`, `materialsValue` (units `in_stock` at their own cost). Finance inventory account comparison test still open | implemented |
+| `GET /warehouses/:id` unit and material counts | ERP-0322: `productsCount`/`componentsCount` count units `in_stock`, `materialsCount` materials with quantity above 0 (field names kept) | implemented |
 | No `warehouseId` on product and component catalog lists | `GET /products?warehouseId=` returns `quantityOnHand`; still read by `warehouse-item-table.tsx` until W5 retires it | not started |
 
 ### BE-8-3 Remove warehouse organization links
@@ -1407,9 +1407,9 @@ What is possible blocker:
 
 | Item | Current state | Status |
 | --- | --- | --- |
-| Link routes, services and web helpers removed | `GET`/`POST /warehouses/:id/organizations`, `DELETE .../:organizationId`, service/repository link methods, `WarehouseLinkConflictError`, the inventory unlink-guard chain, `lib/warehouse-api.ts` link helpers and `WarehouseOrganizationsTab` + locale keys removed (ERP-0286); `warehouse.linked`/`warehouse.unlinked` stay in `AUDIT_ACTIONS` as historical (no longer written) so old audit rows stay filterable | implemented |
-| Reachability checks without links | `StockService.assertWarehouseLive` (stock receipt/issue, adjustment create/import), `ItemCustodyService.assertLocation` and `ExportedWarehouseService.warehouseExists` answer "exists and not soft-deleted" (not-found semantics kept); `assertWarehouseReachableByOrg`/`isLinked` removed; PIC = any live, non-terminated employee (ERP-0286) | implemented |
-| `/warehouses/linked` returns every live warehouse | path kept, `erp` guard, every live warehouse with storages (ERP-0286) | implemented |
+| Link routes, services and web helpers removed | `GET`/`POST /warehouses/:id/organizations`, `DELETE .../:organizationId`, service/repository link methods, `WarehouseLinkConflictError`, the inventory unlink-guard chain, `lib/warehouse-api.ts` link helpers and `WarehouseOrganizationsTab` + locale keys removed (ERP-0311); `warehouse.linked`/`warehouse.unlinked` stay in `AUDIT_ACTIONS` as historical (no longer written) so old audit rows stay filterable | implemented |
+| Reachability checks without links | `StockService.assertWarehouseLive` (stock receipt/issue, adjustment create/import), `ItemCustodyService.assertLocation` and `ExportedWarehouseService.warehouseExists` answer "exists and not soft-deleted" (not-found semantics kept); `assertWarehouseReachableByOrg`/`isLinked` removed; PIC = any live, non-terminated employee (ERP-0311) | implemented |
+| `/warehouses/linked` returns every live warehouse | path kept, `erp` guard, every live warehouse with storages (ERP-0311) | implemented |
 
 ## BE-9 Inventory
 
@@ -1595,20 +1595,20 @@ Owner decisions (2026-12-07, I6 open questions):
 
 | Item | Current state | Status |
 | --- | --- | --- |
-| Catalog routes per kind | `/products`, `/inventory/components`, `/inventory/materials` | implemented (ERP-0292) |
-| Model and unit tables renamed in code (`productModels`, `productUnits`, `componentModels`, `componentUnits`) | renamed; `inventory.item_serials` dropped, its readers moved to the unit tables | implemented (ERP-0291/0292/0295) |
-| Unit routes per kind; create with first unit | `GET/POST /:id/units` per catalog | implemented (ERP-0292; ERP-0295: a unit created by Add unit, create with a first unit or import posts a one-piece `receipt` with reference `unit_opening` and its `movement_units` row) |
-| Unit detail (`GET /:unitId`) and update (`PATCH /:unitId`) per kind | per catalog | implemented (ERP-0292) |
-| `storageWarehouseId` set and cleared with every status change | unit status maps (`unitWriteViolation`) on every receipt, delivery, return and manual move | implemented (ERP-0295) |
-| Goods receipt creates units | one unit per serial on the catalog's unit table, supplier warranty per line, `goods_receipt_item_units` + `movement_units` | implemented (ERP-0295) |
-| Delivery picks units; return reuses them | delivery sells `in_stock` units of the warehouse (picker `GET /sales/delivery-notes/serials?itemType&itemId`); customer returns take back only units sold to the return's customer; supplier returns move the same unit rows; line `_units` + `movement_units` recorded | implemented (ERP-0295) |
-| `itemType` + `itemId` on document endpoints | quotation, order, invoice, delivery, return, PR, PO, receipt, purchase return; rows since ERP-0291 backfilled | implemented (ERP-0295: sale, procurement, manual receipt/issue and adjustment lines take the pair; part 5 dropped line `product_id` on sale, procurement, `stock_adjustment_items`, `movements` and `documents` (these two keep `catalog_item_*`; their `item_id` is the asset item) after a repeat backfill, migrations `20261207063147` and `20261207063203`; ERP-0296 (I7) moved `finance.journal_lines`, `finance.supplier_bill_items` and `project.lead_items` to the pair after a repeat backfill (migration `20261207065555`) and dropped their `product_id` (`20261207065600`); posting lines take `itemType`/`itemId`, the billable order line carries `itemType`, `StockService.postMovement`/`postManual` take `itemId`) |
-| Unit-aware stock | `inventory.stocks` is material-only (`product_id` dropped, scope indexes on `material_id`, product/component rows removed by migration `20261207001746`); product and component stock = units on hand (`in_stock` available, `damaged` held), shown on `GET /stock/balances` (`itemType` per row) and `GET /stock/valuation` at the units' own cost; a unit movement writes the ledger row only (`balance: null`) | implemented (ERP-0295) |
-| COGS by specific identification (owner 2026-12-07) | a unit leaving (delivery, manual issue) is costed at its own `unit_cost`, read before the movement; materials keep the moving average; finance posting through its existing contract | implemented (ERP-0295) |
-| Adjustments on serialized items (owner 2026-12-07) | a product/component line names `removedUnits` (`in_stock` units of the warehouse, each `lost` or `damaged`) and `addedSerialNumbers`; the draft stores them in `stock_adjustment_item_units` (`serial_number`, `outcome`); posting: lost -> one `adjustment_out` at the units' own cost + journal, damaged -> stays on hand without a movement, added -> new `in_stock` units at the line cost (set at approval) through one `adjustment_in` with `movement_units`, except a serial of a `lost` unit of the same item, which is found (`lost -> in_stock`) at its own cost through its own `adjustment_in` and needs no line cost; opening import takes one row per unit (`serial` column, quantity 1, one cost per item); materials keep the quantity adjustment | implemented (ERP-0295) |
-| Seeded units have an opening movement | `seedUnitOpenings`: every seeded unit on hand gets a one-piece `receipt` (`unit_opening`) + `movement_units`; installed/sold seeded units have none (no warehouse, no document) | implemented (ERP-0295) |
-| Product unit writes through the product contract | `ExportedProductService.productUnitLedger()`; component units through the inventory repository | implemented (ERP-0295) |
-| Cross-module writes in one transaction | unit writes run inside the document transaction (`tx` passed through the contract) | implemented (ERP-0295; unit test with a snapshotting transaction double, plus a one-off check on a throwaway database: unit writes inside a failed transaction were rolled back) |
+| Catalog routes per kind | `/products`, `/inventory/components`, `/inventory/materials` | implemented (ERP-0317) |
+| Model and unit tables renamed in code (`productModels`, `productUnits`, `componentModels`, `componentUnits`) | renamed; `inventory.item_serials` dropped, its readers moved to the unit tables | implemented (ERP-0316/0292/0295) |
+| Unit routes per kind; create with first unit | `GET/POST /:id/units` per catalog | implemented (ERP-0317; ERP-0320: a unit created by Add unit, create with a first unit or import posts a one-piece `receipt` with reference `unit_opening` and its `movement_units` row) |
+| Unit detail (`GET /:unitId`) and update (`PATCH /:unitId`) per kind | per catalog | implemented (ERP-0317) |
+| `storageWarehouseId` set and cleared with every status change | unit status maps (`unitWriteViolation`) on every receipt, delivery, return and manual move | implemented (ERP-0320) |
+| Goods receipt creates units | one unit per serial on the catalog's unit table, supplier warranty per line, `goods_receipt_item_units` + `movement_units` | implemented (ERP-0320) |
+| Delivery picks units; return reuses them | delivery sells `in_stock` units of the warehouse (picker `GET /sales/delivery-notes/serials?itemType&itemId`); customer returns take back only units sold to the return's customer; supplier returns move the same unit rows; line `_units` + `movement_units` recorded | implemented (ERP-0320) |
+| `itemType` + `itemId` on document endpoints | quotation, order, invoice, delivery, return, PR, PO, receipt, purchase return; rows since ERP-0316 backfilled | implemented (ERP-0320: sale, procurement, manual receipt/issue and adjustment lines take the pair; part 5 dropped line `product_id` on sale, procurement, `stock_adjustment_items`, `movements` and `documents` (these two keep `catalog_item_*`; their `item_id` is the asset item) after a repeat backfill, migrations `20261207063147` and `20261207063203`; ERP-0321 (I7) moved `finance.journal_lines`, `finance.supplier_bill_items` and `project.lead_items` to the pair after a repeat backfill (migration `20261207065555`) and dropped their `product_id` (`20261207065600`); posting lines take `itemType`/`itemId`, the billable order line carries `itemType`, `StockService.postMovement`/`postManual` take `itemId`) |
+| Unit-aware stock | `inventory.stocks` is material-only (`product_id` dropped, scope indexes on `material_id`, product/component rows removed by migration `20261207001746`); product and component stock = units on hand (`in_stock` available, `damaged` held), shown on `GET /stock/balances` (`itemType` per row) and `GET /stock/valuation` at the units' own cost; a unit movement writes the ledger row only (`balance: null`) | implemented (ERP-0320) |
+| COGS by specific identification (owner 2026-12-07) | a unit leaving (delivery, manual issue) is costed at its own `unit_cost`, read before the movement; materials keep the moving average; finance posting through its existing contract | implemented (ERP-0320) |
+| Adjustments on serialized items (owner 2026-12-07) | a product/component line names `removedUnits` (`in_stock` units of the warehouse, each `lost` or `damaged`) and `addedSerialNumbers`; the draft stores them in `stock_adjustment_item_units` (`serial_number`, `outcome`); posting: lost -> one `adjustment_out` at the units' own cost + journal, damaged -> stays on hand without a movement, added -> new `in_stock` units at the line cost (set at approval) through one `adjustment_in` with `movement_units`, except a serial of a `lost` unit of the same item, which is found (`lost -> in_stock`) at its own cost through its own `adjustment_in` and needs no line cost; opening import takes one row per unit (`serial` column, quantity 1, one cost per item); materials keep the quantity adjustment | implemented (ERP-0320) |
+| Seeded units have an opening movement | `seedUnitOpenings`: every seeded unit on hand gets a one-piece `receipt` (`unit_opening`) + `movement_units`; installed/sold seeded units have none (no warehouse, no document) | implemented (ERP-0320) |
+| Product unit writes through the product contract | `ExportedProductService.productUnitLedger()`; component units through the inventory repository | implemented (ERP-0320) |
+| Cross-module writes in one transaction | unit writes run inside the document transaction (`tx` passed through the contract) | implemented (ERP-0320; unit test with a snapshotting transaction double, plus a one-off check on a throwaway database: unit writes inside a failed transaction were rolled back) |
 
 ### BE-9-2 Material storage warehouse
 
@@ -1669,10 +1669,10 @@ What is possible blocker:
 
 | Item | Current state | Status |
 | --- | --- | --- |
-| `storageWarehouseId` on material create/update/response | create/update accept it (live warehouse); change refused while another warehouse holds stock (`inventory.materialStockElsewhere`) | implemented (ERP-0293) |
-| Guard on every material stock write | `assertMaterialStorableIn` in every inbound `postMovement` (receipt, goods receipt, adjustment in, return in, transfer in, transfer target), adjustment draft increase, opening import row, opening quantity on create (`inventory.storageWarehouseMismatch`) | implemented (ERP-0293) |
-| `storableIn` material filter | `GET /inventory/materials?storableIn=` | implemented (ERP-0293) |
-| Archive rejected while materials are limited to the warehouse | `warehouse.hasMaterials` via `ExportedInventoryService.materialsLimitedTo` | implemented (ERP-0293) |
+| `storageWarehouseId` on material create/update/response | create/update accept it (live warehouse); change refused while another warehouse holds stock (`inventory.materialStockElsewhere`) | implemented (ERP-0318) |
+| Guard on every material stock write | `assertMaterialStorableIn` in every inbound `postMovement` (receipt, goods receipt, adjustment in, return in, transfer in, transfer target), adjustment draft increase, opening import row, opening quantity on create (`inventory.storageWarehouseMismatch`) | implemented (ERP-0318) |
+| `storableIn` material filter | `GET /inventory/materials?storableIn=` | implemented (ERP-0318) |
+| Archive rejected while materials are limited to the warehouse | `warehouse.hasMaterials` via `ExportedInventoryService.materialsLimitedTo` | implemented (ERP-0318) |
 
 ### BE-9-3 Component and material categories
 
@@ -1738,9 +1738,9 @@ What is possible blocker:
 
 | Item | Current state | Status |
 | --- | --- | --- |
-| `/inventory/component-categories` CRUD | paginated list, create, update, archive (in use refused) | implemented (ERP-0293) |
-| `/inventory/material-categories` CRUD | same shape | implemented (ERP-0293) |
-| Component and material writes validate their own categories | own table, `inventory.categoryNotFound` (422) for another kind's id | implemented (ERP-0293) |
+| `/inventory/component-categories` CRUD | paginated list, create, update, archive (in use refused) | implemented (ERP-0318) |
+| `/inventory/material-categories` CRUD | same shape | implemented (ERP-0318) |
+| Component and material writes validate their own categories | own table, `inventory.categoryNotFound` (422) for another kind's id | implemented (ERP-0318) |
 
 ## BE-10 Product
 
@@ -1823,9 +1823,9 @@ What is possible blocker:
 
 | Item | Current state | Status |
 | --- | --- | --- |
-| Install and remove routes with history | `GET/POST /products/:id/units/:unitId/installed-components`, `POST …/:installId/remove`; component unit list/detail return `installedIn` and `installHistory`; audit `product.componentInstalled` / `product.componentRemoved` | implemented (ERP-0294) |
-| `installed` status and transitions | written through the inventory port (`installComponentUnit`, `releaseComponentUnit`) in the install transaction; `COMPONENT_UNIT_TRANSITIONS` guard | implemented (ERP-0294) |
-| Compatibility warning with acknowledgement | 409 `product.componentNotInComposition` without `acknowledgeIncompatible`; `out_of_composition` stored | implemented (ERP-0294) |
+| Install and remove routes with history | `GET/POST /products/:id/units/:unitId/installed-components`, `POST …/:installId/remove`; component unit list/detail return `installedIn` and `installHistory`; audit `product.componentInstalled` / `product.componentRemoved` | implemented (ERP-0319) |
+| `installed` status and transitions | written through the inventory port (`installComponentUnit`, `releaseComponentUnit`) in the install transaction; `COMPONENT_UNIT_TRANSITIONS` guard | implemented (ERP-0319) |
+| Compatibility warning with acknowledgement | 409 `product.componentNotInComposition` without `acknowledgeIncompatible`; `out_of_composition` stored | implemented (ERP-0319) |
 
 ## BE-11 Ticket
 
@@ -1893,6 +1893,6 @@ What is possible blocker:
 
 | Item | Current state | Status |
 | --- | --- | --- |
-| `productUnitId` / `componentUnitId` resolved and stored on tickets | resolved on create (staff and portal; product unit wins); `itemSerialId` and the column dropped (`20261206222021_erp0294_drop_ticket_item_serial`); tickets have no serial edit, so there is no update path | implemented (ERP-0294) |
-| `GET /tickets?productUnitId=` / `?componentUnitId=` | both filters; 422 `aftersales.ticketUnitFilter` when both | implemented (ERP-0294) |
-| Warranty check through the unit contracts | `resolveProductUnitBySerial`, else `resolveComponentUnitBySerial`; `serialWarranty` removed | implemented (ERP-0294) |
+| `productUnitId` / `componentUnitId` resolved and stored on tickets | resolved on create (staff and portal; product unit wins); `itemSerialId` and the column dropped (`20261206222021_erp0294_drop_ticket_item_serial`); tickets have no serial edit, so there is no update path | implemented (ERP-0319) |
+| `GET /tickets?productUnitId=` / `?componentUnitId=` | both filters; 422 `aftersales.ticketUnitFilter` when both | implemented (ERP-0319) |
+| Warranty check through the unit contracts | `resolveProductUnitBySerial`, else `resolveComponentUnitBySerial`; `serialWarranty` removed | implemented (ERP-0319) |

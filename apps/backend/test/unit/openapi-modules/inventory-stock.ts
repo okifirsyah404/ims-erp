@@ -1,7 +1,7 @@
 import type { Elysia } from 'elysia';
 import type { TOpenApiModule } from './types';
 
-/** OpenAPI phase 6a: inventory stock (ledger, valuation, adjustments), the component/material catalogs (ERP-0292) and their categories (ERP-0293). */
+/** OpenAPI phase 6a: inventory stock (ledger, valuation, adjustments), the component/material catalogs (ERP-0317) and their categories (ERP-0318). */
 export const inventoryStock: TOpenApiModule = {
 	name: 'inventory-stock',
 	load: async () => {

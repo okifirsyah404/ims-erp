@@ -59,7 +59,7 @@ export interface IComponentModelRepository {
 
 /** `inventory.component_units` (ADR-0036). */
 export interface IComponentUnitRepository {
-	/** ERP-0295: bulk unit writes of receipts, deliveries, returns and manual moves ({@link IUnitLedgerPort}). */
+	/** ERP-0320: bulk unit writes of receipts, deliveries, returns and manual moves ({@link IUnitLedgerPort}). */
 	serialsIn: IUnitLedgerPort['serialsIn'];
 	serialsTaken: IUnitLedgerPort['serialsTaken'];
 	unitsBySerials: IUnitLedgerPort['unitsBySerials'];
@@ -68,13 +68,13 @@ export interface IComponentUnitRepository {
 	paginate(componentModelId: string, query: TUnitListQuery): Promise<TPaginationResult<TComponentUnitSelect>>;
 	findById(unitId: string): Promise<TComponentUnitSelect | null>;
 	serialExists(serialNumber: string): Promise<boolean>;
-	/** ERP-0295: live units stored in a warehouse (warehouse archive guard). */
+	/** ERP-0320: live units stored in a warehouse (warehouse archive guard). */
 	countInWarehouse(warehouseId: string): Promise<number>;
 	/** `in_stock` units stored per warehouse (warehouse counts, BE-8-2). */
 	countByWarehouses(warehouseIds: string[]): Promise<Array<{ warehouseId: string; value: number }>>;
-	/** ERP-0297 (BE-8-2): one page of units across models (Stock page, warehouse detail). */
+	/** ERP-0322 (BE-8-2): one page of units across models (Stock page, warehouse detail). */
 	paginateStock(filter: TStockUnitFilter): Promise<TPaginationResult<TStockUnitRecord>>;
-	/** ERP-0297 (BE-8-2): `in_stock` units and the sum of their `unit_cost` per warehouse (every warehouse when omitted). */
+	/** ERP-0322 (BE-8-2): `in_stock` units and the sum of their `unit_cost` per warehouse (every warehouse when omitted). */
 	unitValueByWarehouse(warehouseIds?: string[]): Promise<TUnitWarehouseValue[]>;
 	create(data: TComponentUnitCreateData, tx?: TTx): Promise<TComponentUnitSelect>;
 	update(unitId: string, data: TComponentUnitUpdateData): Promise<TComponentUnitSelect | null>;

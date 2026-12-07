@@ -139,7 +139,7 @@ export function AdjustmentDetail({ adjustmentId }: { adjustmentId: string }) {
 				},
 			},
 		];
-		// ERP-0295: a product or component line names its units.
+		// ERP-0320: a product or component line names its units.
 		base.push({
 			id: 'units',
 			header: t('inventory:adjustments.units'),
@@ -200,7 +200,7 @@ export function AdjustmentDetail({ adjustmentId }: { adjustmentId: string }) {
 		userId === null ? '—' : (data.names?.people[userId] ?? userId);
 	const ownSubmission = adjustment.requestedBy !== null && adjustment.requestedBy === session?.user.id;
 	// FU8: lines that add stock get their unit cost at approval (read_cost holders see and may change it).
-	// ERP-0295: a product or component line adds stock when it adds serials.
+	// ERP-0320: a product or component line adds stock when it adds serials.
 	const addsStock = (line: TStockAdjustmentItem) =>
 		line.itemType === 'product' || line.itemType === 'component'
 			? (data.units?.[line.id] ?? []).some((unit) => unit.outcome === null)

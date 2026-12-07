@@ -421,7 +421,7 @@ export const journalLines = financeSchema.table(
 		projectId: uuid('project_id'),
 		partyType: text('party_type'),
 		partyId: text('party_id'),
-		/** ADR-0036 (ERP-0291): `product | component | material`; null with `item_id` for a line without a catalog item. */
+		/** ADR-0036 (ERP-0316): `product | component | material`; null with `item_id` for a line without a catalog item. */
 		itemType: text('item_type'),
 		/** Polymorphic logical reference to the catalog of `item_type` (product.product_models / inventory.component_models / inventory.materials) — cross-module FK omitted. */
 		itemId: uuid('item_id'),
@@ -1018,7 +1018,7 @@ export const supplierBillItems = financeSchema.table(
 			.references(() => supplierBills.id, { onDelete: 'cascade' }),
 		/** Logical reference to procurement.purchase_order_items.id — FK omitted. */
 		purchaseOrderItemId: uuid('purchase_order_item_id'),
-		/** ADR-0036 (ERP-0291): `product | component | material`; null with `item_id` for a line without a catalog item. */
+		/** ADR-0036 (ERP-0316): `product | component | material`; null with `item_id` for a line without a catalog item. */
 		itemType: text('item_type'),
 		/** Polymorphic logical reference to the catalog of `item_type` (product.product_models / inventory.component_models / inventory.materials) — cross-module FK omitted. */
 		itemId: uuid('item_id'),

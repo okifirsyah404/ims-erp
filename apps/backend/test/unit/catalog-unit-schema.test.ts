@@ -1,5 +1,5 @@
 /**
- * The per-kind catalog and unit tables (ERP-0290, ADR-0036, DB-8-1, DB-8-3,
+ * The per-kind catalog and unit tables (ERP-0315, ADR-0036, DB-8-1, DB-8-3,
  * DB-9-1), tested without a database.
  *
  * @remarks
@@ -120,7 +120,7 @@ describe('catalog and unit tables keep their foreign keys inside their schema', 
 	});
 });
 
-/* ERP-0291 (DB-8-1, DB-10-1): catalog item pair and unit ids on documents. */
+/* ERP-0316 (DB-8-1, DB-10-1): catalog item pair and unit ids on documents. */
 
 describe('document lines carry a nullable catalog item pair', () => {
 	const cases: Array<[PgTable, string]> = [
@@ -168,7 +168,7 @@ describe('unit child tables hold exactly one unit id', () => {
 		test(`${config.schema}.${config.name}`, () => {
 			const check = config.checks.find((item) => item.name.endsWith('_one_unit_check'));
 			expect(dialect.sqlToQuery(check!.value).sql).toContain(
-				// ERP-0295: an adjustment's added serial has no unit until the adjustment posts.
+				// ERP-0320: an adjustment's added serial has no unit until the adjustment posts.
 				config.name === 'stock_adjustment_item_units' ? 'product_unit_id IS NULL OR component_unit_id IS NULL' : '(product_unit_id IS NULL) <> (component_unit_id IS NULL)',
 			);
 			for (const foreignKey of config.foreignKeys) {

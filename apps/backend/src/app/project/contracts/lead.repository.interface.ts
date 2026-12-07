@@ -39,7 +39,7 @@ export type TLeadCreateData = {
 };
 
 export type TLeadItemCreateData = {
-	/** ADR-0036 (ERP-0296): the catalog item of the line. */
+	/** ADR-0036 (ERP-0321): the catalog item of the line. */
 	itemType: CatalogItemType;
 	itemId: string;
 	productKind: string;

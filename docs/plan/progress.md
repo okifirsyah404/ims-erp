@@ -12,7 +12,20 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
-## 2026-12-07 - ERP-0289: assets & equipment count covers every item kind
+## 2026-12-07 - Branch ERP IDs renumbered before syncing with main (ERP-0302..ERP-0327)
+
+`origin/main` used ERP-0277..ERP-0301 for other work (HR UI/UX, integrations,
+website listing) while this branch used ERP-0277..ERP-0302 for phases G3..I13
+of `docs/plan/rencana-gudang-inventaris.md`. Before the merge every branch
+reference was shifted by +25: **old ERP-0277..ERP-0302 → new ERP-0302..ERP-0327**
+(G3 = ERP-0302 … W5 = ERP-0314, I1 = ERP-0315 … I8 = ERP-0322, I9..I13 =
+ERP-0323..ERP-0327). ERP-0275 (G1) and ERP-0276 (G2) did not collide and keep
+their numbers. 565 references in 96 files, the plan table, and the UAT files
+(`ERP-0312/0313/0314/0322-*.md`) were renamed. Commit messages already on the
+branch keep their old numbers (history not rewritten), and the migration
+folders keep their names (`*_erp0277_*` … `*_erp0296_*`): migrations are
+append-only and already applied to the dev database.
+## 2026-12-07 - ERP-0314: assets & equipment count covers every item kind
 
 - Owner decision: the warehouse "Equipments" count becomes "Assets &
   equipment" and counts live `inventory.items` of every kind in the
@@ -23,7 +36,7 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 - Gates: backend tsc clean, `warehouse.service` + `warehouse-authorization`
   tests 164 pass, locales 114 pass (full suites run by the pre-commit hook).
   No schema change; `docs/database/` unchanged.
-## 2026-12-07 - ERP-0289: full-width address maps and typed coordinates
+## 2026-12-07 - ERP-0314: full-width address maps and typed coordinates
 
 - **Owner request (F5):** the map is full width on the warehouse detail and
   inside the dialog. `@ims-erp/map` `AddressLocationPicker` stacks the fields
@@ -42,7 +55,7 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
   325 pass; `bun run lint` 8/8 tasks, 0 errors. No backend or schema change;
   `docs/database/` unchanged.
 
-## 2026-12-07 - ERP-0289 browser check, fixes and owner change (value cards with assets)
+## 2026-12-07 - ERP-0314 browser check, fixes and owner change (value cards with assets)
 
 Browser check of W5 with the OpenCode in-app browser, owner logged in as an
 app admin.
@@ -53,7 +66,7 @@ app admin.
   http://localhost:5175` to trust the origin), web-admin :5175
   (`VITE_API_URL`). `.env`/`cors.json` copied from the main checkout
   (gitignored, values not printed). The dev DB `ims_erp_main` lacks the
-  ERP-0290+ migrations (`product.product_units` missing → `GET /warehouses`
+  ERP-0315+ migrations (`product.product_units` missing → `GET /warehouses`
   500), so a throwaway DB `ims_erp_w5_uat` was created, `drizzle:migrate` +
   `drizzle:seed` applied (both OK); `ims_erp_main` was not touched.
 - **Findings, fixed and re-checked in the browser:** F1 warehouse list card
@@ -70,7 +83,7 @@ app admin.
   `formatIdr(value, { fraction: 'auto' })`. Specs WA-7-2 and BE-8-2 updated.
   Verified: GLOBAL-MAIN Rp 7.650.000 = 3.600.000 + 300.000 + 3.750.000 + 0;
   WH-MAIN Rp 17.150.000 from one equipment item.
-- **UAT** `uat/ERP-0289-warehouse-goods.md`: steps 1, 3–6 Valid, 7 partial
+- **UAT** `uat/ERP-0314-warehouse-goods.md`: steps 1, 3–6 Valid, 7 partial
   (storage dialog not opened), 2 (no read_cost account) and 8 (list state)
   not run. Note: the "Equipments" count still counts `item_kind = equipment`
   only, while the asset value covers every item kind.
@@ -80,10 +93,10 @@ app admin.
   regenerated with no change (983 routes). `docs/database/` reviewed and
   unchanged (no schema change).
 
-**Next task:** unchanged: I9 (ERP-0298), then I10–I13; merge `origin/main`
+**Next task:** unchanged: I9 (ERP-0323), then I10–I13; merge `origin/main`
 and renumber the colliding ERP IDs before the PR.
 
-## 2026-12-07 - ERP-0289: warehouse detail goods, goods value and unit tabs (Phase 1 W5)
+## 2026-12-07 - ERP-0314: warehouse detail goods, goods value and unit tabs (Phase 1 W5)
 
 Fifth phase of stream W (WA-7-2 sections 1 and 3, BE-8-2). The interrupted W5
 working tree from the previous session was not on this machine; W5 was redone
@@ -118,10 +131,10 @@ from `5c2a551a`.
   bun test` 114 pass; `bun run lint` 8/8 tasks, 0 errors (91 warnings,
   pre-existing); `bun docs/database/validate-dbml.ts` OK. `docs/database/`
   reviewed and unchanged (no table/column change).
-- **UAT:** `docs/adjustment/5-pengerjaan/uat/ERP-0289-warehouse-goods.md`
-  written (8 steps, browser pending); ERP-0288 step 1 skeleton text updated.
+- **UAT:** `docs/adjustment/5-pengerjaan/uat/ERP-0314-warehouse-goods.md`
+  written (8 steps, browser pending); ERP-0313 step 1 skeleton text updated.
 
-**Next task:** I9 (ERP-0298, Inventory nav and list routes), then I10–I13;
+**Next task:** I9 (ERP-0323, Inventory nav and list routes), then I10–I13;
 browser UATs with an admin login. Before the PR: merge `origin/main`
 (7+ commits ahead) and renumber this branch's ERP-0275..0301 IDs, which main
 already used for other work.
@@ -130,17 +143,17 @@ already used for other work.
 
 Session state when work stopped (owner stopped both subagents).
 
-- **Committed on `fix/adjustment-warehouse-inventory`:** W1–W4 (ERP-0285 to
-  ERP-0288), I1–I8 (ERP-0290 to ERP-0297; I6 in five commits). 12 of 18
+- **Committed on `fix/adjustment-warehouse-inventory`:** W1–W4 (ERP-0310 to
+  ERP-0313), I1–I8 (ERP-0315 to ERP-0322; I6 in five commits). 12 of 18
   phase 1 phases. Last gate run by the main agent on `d8ccece2`: backend tsc
   clean + 2385 pass, web-admin tsc clean + 325 pass, locales 114 pass,
   `validate-dbml.ts` OK (234 tables).
 - **Interrupted, not committed (left in the working tree, red):**
-  - W5 (ERP-0289) started: product/component list contracts, repositories
+  - W5 (ERP-0314) started: product/component list contracts, repositories
     and controllers drop `warehouseId`/`quantityOnHand`
     (`product/utils/warehouse-quantity.ts` deleted), `module-seams` test edits.
     Warehouse detail sections 1 and 3 not started.
-  - I9 (ERP-0298) started: list routes moved to `/products/list`,
+  - I9 (ERP-0323) started: list routes moved to `/products/list`,
     `/inventory/components/list`, `/inventory/materials/list`,
     `/inventory/stock/list`, `/products/categories`; `stock/value.tsx`
     deleted; `nav-config.ts` edited. `routeTree.gen.ts` not regenerated, so
@@ -154,14 +167,14 @@ Session state when work stopped (owner stopped both subagents).
   `project.lead_items.product_kind`; keeping `warehouse.linked`/`unlinked`
   audit actions.
 - **Browser UAT pending (no admin login available to the agents):**
-  `uat/ERP-0287-warehouse-dialogs.md` (8), `ERP-0288-warehouse-detail.md` (7),
-  `ERP-0297-unit-stock-and-valuation.md` (11); I3–I7 flows have no UAT file.
+  `uat/ERP-0312-warehouse-dialogs.md` (8), `ERP-0313-warehouse-detail.md` (7),
+  `ERP-0322-unit-stock-and-valuation.md` (11); I3–I7 flows have no UAT file.
 
-**Next task:** finish W5 (ERP-0289) and I9 (ERP-0298) from the working tree —
+**Next task:** finish W5 (ERP-0314) and I9 (ERP-0323) from the working tree —
 regenerate `routeTree.gen.ts`, fix crumbs/links/locales, run all gates, commit
 each phase separately; then I10–I13; then the browser UATs with an admin login.
 
-## 2026-12-07 - ERP-0297: unit stock lists, material balances and valuation split (Phase 1 I8)
+## 2026-12-07 - ERP-0322: unit stock lists, material balances and valuation split (Phase 1 I8)
 
 Eighth phase of stream PI. BE-8-2 + WA-8-7/8-8/8-9 + shared tables for W5.
 
@@ -195,7 +208,7 @@ Eighth phase of stream PI. BE-8-2 + WA-8-7/8-8/8-9 + shared tables for W5.
   wrote code while every shell call failed (classifier gave no verdict); the
   main agent reviewed the diff scope before the agent resumed and ran the gates.
 - **Not done:** browser UAT
-  (`uat/ERP-0297-unit-stock-and-valuation.md`, 11 steps pending); BE-8-2 test
+  (`uat/ERP-0322-unit-stock-and-valuation.md`, 11 steps pending); BE-8-2 test
   of the Finance inventory account against the valuation — on a seeded DB the
   inventory account has 0 journal lines against a Rp 7,650,000.00 valuation,
   because seeders post opening stock and units without an opening journal
@@ -205,7 +218,7 @@ Eighth phase of stream PI. BE-8-2 + WA-8-7/8-8/8-9 + shared tables for W5.
   internal `productId` names holding material ids (`countMaterialStocks`,
   `TStockKey.productId`, `availableByProducts`/`availableTotals`).
 
-## 2026-12-07 - ERP-0296: finance and project lines on catalog items (Phase 1 I7)
+## 2026-12-07 - ERP-0321: finance and project lines on catalog items (Phase 1 I7)
 
 Seventh phase of stream PI. BE-9-1 finance/project tail.
 
@@ -239,9 +252,9 @@ Seventh phase of stream PI. BE-9-1 finance/project tail.
   both migrations applied to `ims_erp_local` (0 half-filled pairs). Seeded
   journal lines carry no item (seeded postings have no product lines).
 
-## 2026-12-07 - ERP-0295 part 5: line `product_id` dropped, lost units found back (Phase 1 I6 done)
+## 2026-12-07 - ERP-0320 part 5: line `product_id` dropped, lost units found back (Phase 1 I6 done)
 
-Last part of I6; ERP-0295 moves to implemented.
+Last part of I6; ERP-0320 moves to implemented.
 
 - **Schema:** `product_id` dropped from 12 tables — sale quotation/order/invoice/
   delivery note/return items, procurement PR/PO/GR/purchase return items,
@@ -276,7 +289,7 @@ Last part of I6; ERP-0295 moves to implemented.
   browser UAT of the I6 flows. `docs.dbml`, `adjustment-detail.tsx` and
   `sales-order.service.ts` were normalized CRLF → LF (whole-file diffs).
 
-## 2026-12-07 - ERP-0295 part 4: per-unit adjustments and catalog pair on manual stock (Phase 1 I6, in progress)
+## 2026-12-07 - ERP-0320 part 4: per-unit adjustments and catalog pair on manual stock (Phase 1 I6, in progress)
 
 - **Adjustments (owner rule):** lines take `itemType`/`itemId`. Materials keep
   `quantityAfter` (units refused). Products/components take
@@ -314,7 +327,7 @@ Last part of I6; ERP-0295 moves to implemented.
   (the adjustment is the record); one cost per line for added serials; serial
   picker lists at most 100 units.
 
-## 2026-12-07 - ERP-0295 part 3: material-only `stocks`, unit counts and COGS by unit cost (Phase 1 I6, in progress)
+## 2026-12-07 - ERP-0320 part 3: material-only `stocks`, unit counts and COGS by unit cost (Phase 1 I6, in progress)
 
 - **Owner decisions (2026-12-07), recorded in BE-9-1 notes:** COGS for products
   and components by specific identification (`unit_cost` of the leaving unit;
@@ -358,7 +371,7 @@ Last part of I6; ERP-0295 moves to implemented.
   org-scope material stock row not created in seed/local data (likely
   pre-existing, unconfirmed).
 
-## 2026-12-07 - ERP-0295 part 2: `item_serials` dropped, opening unit movement, return customer check (Phase 1 I6, in progress)
+## 2026-12-07 - ERP-0320 part 2: `item_serials` dropped, opening unit movement, return customer check (Phase 1 I6, in progress)
 
 - **`item_serials` gone:** warehouse counts by kind come from `product_units`
   (product facade `countUnitsByWarehouses`) plus `component_units`; unused
@@ -396,7 +409,7 @@ Last part of I6; ERP-0295 moves to implemented.
   `product_id` on sale/procurement/inventory; seeded units have no opening
   movement.
 
-## 2026-12-07 - ERP-0295 part 1: sale and procurement documents on catalog items and units (Phase 1 I6, in progress)
+## 2026-12-07 - ERP-0320 part 1: sale and procurement documents on catalog items and units (Phase 1 I6, in progress)
 
 Sixth phase of stream PI, committed in two parts. Part 1 stops at a green
 boundary; the main agent split the phase because it did not finish in one run.
@@ -410,7 +423,7 @@ boundary; the main agent split the phase because it did not finish in one run.
   still write `product_id = itemId` until the drop.
 - **Backfill:** data-only migration
   `20261206224129_erp0295_backfill_catalog_items` fills the pair (and
-  `catalog_item_*` on movements/documents) for rows written since ERP-0291.
+  `catalog_item_*` on movements/documents) for rows written since ERP-0316.
 - **Unit ledger:** `SerialUnitService` rewritten on `IUnitLedgerPort`
   (`src/shared/units/unit-move.ts`); product units written only through
   `ExportedProductService.productUnitLedger()`, component units through their
@@ -443,7 +456,7 @@ boundary; the main agent split the phase because it did not finish in one run.
   same-customer check on customer returns at unit level. The rollback test is a
   unit test with a transaction double, not a database rollback test.
 
-## 2026-12-07 - ERP-0294: component unit install/remove and service history per unit (Phase 1 I5)
+## 2026-12-07 - ERP-0319: component unit install/remove and service history per unit (Phase 1 I5)
 
 Fifth phase of stream PI. BE-10-1 + BE-11-1.
 
@@ -478,7 +491,7 @@ Fifth phase of stream PI. BE-10-1 + BE-11-1.
   decision); a serial present in both unit tables matches the product unit
   (spec open question); install UI is I11.
 
-## 2026-12-07 - ERP-0293: material storage warehouse and catalog categories (Phase 1 I4)
+## 2026-12-07 - ERP-0318: material storage warehouse and catalog categories (Phase 1 I4)
 
 Fourth phase of stream PI. BE-9-2 + BE-9-3, minimal web category wiring.
 
@@ -510,13 +523,13 @@ Fourth phase of stream PI. BE-9-2 + BE-9-3, minimal web category wiring.
   fail, web-admin tsc clean + 325 pass, locales 114 pass, `validate-dbml.ts` OK
   (235 tables) — all re-run by the main agent. Agent-reported: lint 0 errors,
   `gen-role-permission.ts` 978 routes, repository smoke test on a throwaway DB.
-  The flaky backend test seen once in ERP-0292 did not reappear in 11 agent
+  The flaky backend test seen once in ERP-0317 did not reappear in 11 agent
   runs plus this one; still unidentified.
 - **Known gaps:** stock balances still keyed by `product_id` (equals the
   material id until I6); materials import has no storage column; the web
   category picker reads a single page of 100.
 
-## 2026-12-07 - ERP-0292: per-kind catalogs and unit endpoints (Phase 1 I3)
+## 2026-12-07 - ERP-0317: per-kind catalogs and unit endpoints (Phase 1 I3)
 
 Third phase of stream PI. BE-9-1 core (partial) + DB-8-1 drops that no live
 code needs any more.
@@ -568,7 +581,7 @@ code needs any more.
   component/material categories not pickable in the web form yet (I4/I12); no
   material gallery; no browser UAT.
 
-## 2026-12-06 - ERP-0291: catalog item and unit references on documents, additive (Phase 1 I2)
+## 2026-12-06 - ERP-0316: catalog item and unit references on documents, additive (Phase 1 I2)
 
 Second phase of stream PI. DB-8-1 (document lines) + DB-10-1 (ticket columns).
 
@@ -606,7 +619,7 @@ Second phase of stream PI. DB-8-1 (document lines) + DB-10-1 (ticket columns).
   seeders), run 3 zero delta. Applied to a restored copy of `ims_erp_local`
   (PO item 1/1, movement 1/1 backfilled) and to `ims_erp_local`.
 
-## 2026-12-06 - ERP-0288: warehouse detail address card and persons in charge (Phase 1 W4)
+## 2026-12-06 - ERP-0313: warehouse detail address card and persons in charge (Phase 1 W4)
 
 Fourth phase of stream W. WA-7-2 sections 2 and 4 (sections 1 and 3 stay as
 they were; W5 rebuilds them on PI's unit/material tables).
@@ -628,12 +641,12 @@ they were; W5 rebuilds them on PI's unit/material tables).
 - **Verification:** web-admin tsc clean + `bun test` 323 pass / 0 fail,
   locales 114 pass, `packages/map` `bunx tsc --noEmit` clean (all re-run by the
   main agent), `bun run lint` 0 errors. Backend untouched.
-- **Not done:** browser UAT (`uat/ERP-0288-warehouse-detail.md`, 7 steps
+- **Not done:** browser UAT (`uat/ERP-0313-warehouse-detail.md`, 7 steps
   pending, no login available to the agents). The person cell shows initials,
   name and email: `GET /warehouses/:id/managers` returns no username or avatar
   (spec gap, needs a small backend response change).
 
-## 2026-12-06 - ERP-0290: catalog and unit tables per kind, additive (Phase 1 I1)
+## 2026-12-06 - ERP-0315: catalog and unit tables per kind, additive (Phase 1 I1)
 
 First phase of stream PI. DB-8-1 (partial), DB-8-2, DB-8-3, DB-9-1.
 
@@ -671,7 +684,7 @@ First phase of stream PI. DB-8-1 (partial), DB-8-2, DB-8-3, DB-9-1.
   fail, `validate-dbml.ts` OK (230 tables, 188 refs, drift 0) — all re-run by
   the main agent; `gen-logical-references.ts` 256 refs; `bun run lint` 0
   errors. Throwaway DB migrate + seed: run 2 +12 rows (known HR/document
-  seeders, ERP-0290 seeders 0), run 3 zero delta. Migration also applied to a
+  seeders, ERP-0315 seeders 0), run 3 zero delta. Migration also applied to a
   restored copy of `ims_erp_local` (data move copied 1 model, 1 component, 1
   material, 1+1 categories) and to `ims_erp_local` itself (not reseeded).
   Throwaway databases dropped.
@@ -680,7 +693,7 @@ First phase of stream PI. DB-8-1 (partial), DB-8-2, DB-8-3, DB-9-1.
   the unique scope yet (nothing writes material-only rows before I3); ADR-0036
   still `proposed`.
 
-## 2026-12-06 - ERP-0287: two-step warehouse create and edit dialog (Phase 1 W3)
+## 2026-12-06 - ERP-0312: two-step warehouse create and edit dialog (Phase 1 W3)
 
 Third phase of stream W. WA-7-1.
 
@@ -707,12 +720,12 @@ Third phase of stream W. WA-7-1.
   the main agent), `bun run lint` 0 errors (no warnings in the new files).
   Backend untouched.
 - **Not done:** browser UAT
-  (`docs/adjustment/5-pengerjaan/uat/ERP-0287-warehouse-dialogs.md`, 8 steps
+  (`docs/adjustment/5-pengerjaan/uat/ERP-0312-warehouse-dialogs.md`, 8 steps
   pending): the seeded login on the local dev database was not available to
   the agent. Map size inside the dialog opening animation and the
   `sm:max-w-3xl` layout are unchecked.
 
-## 2026-12-06 - ERP-0286: warehouse organization links removed (Phase 1 W2)
+## 2026-12-06 - ERP-0311: warehouse organization links removed (Phase 1 W2)
 
 Second phase of stream W. BE-8-3 + DB-7-1.
 
@@ -748,7 +761,7 @@ Second phase of stream W. BE-8-3 + DB-7-1.
   warehouse), seed 3 zero delta; DB dropped.
 - **Not done:** browser look at the detail page without the tab (rides W4 UAT).
 
-## 2026-12-06 - ERP-0285: warehouse update and address in one `PUT` (Phase 1 W1)
+## 2026-12-06 - ERP-0310: warehouse update and address in one `PUT` (Phase 1 W1)
 
 First phase of stream W (warehouse), started before PI as the owner asked.
 
@@ -768,7 +781,7 @@ First phase of stream W (warehouse), started before PI as the owner asked.
   rebuilds the body from a loaded detail so the list's active toggle does not
   drop the address; the edit form submits its address with the rest.
 - **Verification:** backend tsc clean, backend `bun test` 2298 pass / 0 fail
-  (23 fewer than ERP-0284 because the three removed address routes leave the
+  (23 fewer than ERP-0309 because the three removed address routes leave the
   authorization route table), web-admin tsc clean + 323 pass, locales 114 pass,
   `bun run lint` 0 errors (92 pre-existing web-admin warnings),
   `gen-role-permission.ts` rewritten (944 routes).
@@ -776,7 +789,7 @@ First phase of stream W (warehouse), started before PI as the owner asked.
   two-step dialog, so the UAT rides W3); `docs/database/` reviewed, unchanged
   (no schema, column, index or constraint change).
 
-## 2026-12-06 - ERP-0284: shared address shape in the API and the address tables dropped (Phase 0 G10)
+## 2026-12-06 - ERP-0309: shared address shape in the API and the address tables dropped (Phase 0 G10)
 
 Tenth and last phase of the address programme (G1–G10).
 
@@ -809,7 +822,7 @@ Tenth and last phase of the address programme (G1–G10).
   web-admin, web-employee and web-customer-portal, and the read-only map on the
   warehouse detail (WA-7-2) — the picker is built but no page uses it yet.
 
-## 2026-12-06 - ERP-0283: project sites and employee addresses through `AddressService` (Phase 0 G9)
+## 2026-12-06 - ERP-0308: project sites and employee addresses through `AddressService` (Phase 0 G9)
 
 Ninth phase. `project.addresses` and `human_resource.employee_addresses` are no
 longer read or written by their modules; both tables stay until the drop slice.
@@ -837,7 +850,7 @@ longer read or written by their modules; both tables stay until the drop slice.
 - Temporary: `project.addresses`, `project.projects.address_id` and
   `human_resource.employee_addresses` remain until G10 drops them.
 
-## 2026-12-06 - ERP-0282: supplier addresses through `AddressService` (Phase 0 G8)
+## 2026-12-06 - ERP-0307: supplier addresses through `AddressService` (Phase 0 G8)
 
 Eighth phase. `supplier.addresses` and `supplier.company_addresses` are no
 longer read or written by the supplier module; both tables stay until the drop
@@ -861,7 +874,7 @@ slice.
 - Temporary: the supplier address response keeps `kind`/`isPrimary`; G10
   switches the DTO. Tables remain.
 
-## 2026-12-06 - ERP-0281: customer addresses through `AddressService` (Phase 0 G7)
+## 2026-12-06 - ERP-0306: customer addresses through `AddressService` (Phase 0 G7)
 
 Seventh phase. `customer.addresses` and `customer.company_addresses` are no
 longer read or written by the customer module; both tables stay until the drop
@@ -881,7 +894,7 @@ slice.
 - Temporary: the customer address response keeps `kind`/`isPrimary` for the
   current web form; G10 switches the DTO to tags/default. Tables remain.
 
-## 2026-12-06 - ERP-0280: company address and letterhead through `AddressService` (Phase 0 G6)
+## 2026-12-06 - ERP-0305: company address and letterhead through `AddressService` (Phase 0 G6)
 
 Sixth phase. `company.addresses` is no longer read or written by the company
 module; the table stays until the drop slice.
@@ -900,7 +913,7 @@ module; the table stays until the drop slice.
   `docs/database/` reviewed and unchanged.
 - Temporary: `company.addresses` remains in the schema until the drop slice.
 
-## 2026-12-06 - ERP-0279: warehouse addresses through `AddressService` (Phase 0 G5)
+## 2026-12-06 - ERP-0304: warehouse addresses through `AddressService` (Phase 0 G5)
 
 Fifth phase. The warehouse module no longer reads or writes its own address
 table; the legacy table and repository stay in the tree until the drop slice.
@@ -929,7 +942,7 @@ table; the legacy table and repository stay in the tree until the drop slice.
   token remain unused until the address-table drop and the warehouse edit PUT
   remove the last route.
 
-## 2026-12-06 - ERP-0278: shared `AddressService` over location addresses (Phase 0 G4)
+## 2026-12-06 - ERP-0303: shared `AddressService` over location addresses (Phase 0 G4)
 
 Fourth phase of the warehouse + inventory programme. Backend service only; no
 HTTP route is exposed by the location module (owning modules keep their routes).
@@ -961,7 +974,7 @@ HTTP route is exposed by the location module (owning modules keep their routes).
   schema change in this phase).
 - Skipped: no controller and no owning-module cutover yet; G5 wires warehouse.
 
-## 2026-12-06 - ERP-0277: `location.addresses` polymorphic table (Phase 0 G3)
+## 2026-12-06 - ERP-0302: `location.addresses` polymorphic table (Phase 0 G3)
 
 Third phase of the warehouse + inventory programme. Schema only; no service,
 route, form or seeder writes addresses yet.

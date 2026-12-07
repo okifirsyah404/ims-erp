@@ -559,7 +559,7 @@ export const leadItems = projectSchema.table(
 		leadId: uuid('lead_id')
 			.notNull()
 			.references(() => leads.id, { onDelete: 'restrict' }),
-		/** ADR-0036 (ERP-0291): `product | component | material`; null with `item_id` for a line without a catalog item. */
+		/** ADR-0036 (ERP-0316): `product | component | material`; null with `item_id` for a line without a catalog item. */
 		itemType: text('item_type'),
 		/** Polymorphic logical reference to the catalog of `item_type` (product.product_models / inventory.component_models / inventory.materials) — cross-module FK omitted. */
 		itemId: uuid('item_id'),

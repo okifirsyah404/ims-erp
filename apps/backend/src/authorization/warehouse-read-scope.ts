@@ -1,5 +1,5 @@
 /**
- * Which warehouses a stock reader may see (BE-8-2, ERP-0297).
+ * Which warehouses a stock reader may see (BE-8-2, ERP-0322).
  *
  * @remarks
  * The unit lists and the material balance list are guarded by `stock:read`

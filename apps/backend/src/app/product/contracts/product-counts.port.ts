@@ -6,7 +6,7 @@
  * components and materials are `inventory.component_models` /
  * `inventory.materials`. Other modules still ask `ExportedProductService` about
  * any catalog item by id (document lines name it by `item_type` + `item_id`,
- * ERP-0295/0296), and the composition of a product names components and materials, so
+ * ERP-0320/0296), and the composition of a product names components and materials, so
  * the product facade needs inventory catalog reads.
  *
  * `ExportedInventoryService` reads product kinds back through the product

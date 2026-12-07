@@ -111,7 +111,7 @@ const SEED_ITEMS: readonly {
 
 /**
  * Opening stock of the global (shared) warehouse, keyed on material SKU.
- * ERP-0295: `stocks` is material-only; components are counted from their seeded units.
+ * ERP-0320: `stocks` is material-only; components are counted from their seeded units.
  */
 const SEED_GLOBAL_STOCK = [{ sku: 'MAT-CABLE-CAT6', quantity: '500.000' }] as const;
 
@@ -148,7 +148,7 @@ export async function seedInventory(input: {
 
 	await ensureItems(organizationId, orgWarehouse);
 
-	// ERP-0292: the catalogs come first; the opening stock looks its items up there.
+	// ERP-0317: the catalogs come first; the opening stock looks its items up there.
 	await seedInventoryCatalogs({ globalWarehouse });
 	await seedStock({ organizationId, globalWarehouse, orgWarehouse });
 
@@ -371,7 +371,7 @@ async function ensureDamagedReturn(input: {
 			organizationId: null,
 			code: `MV-SEEDDMG-${warehouseId.slice(0, 8)}-${sku}`.slice(0, 32),
 			movementType: 'return_in',
-			// ERP-0291: the catalog item pair names the same id (ADR-0036).
+			// ERP-0316: the catalog item pair names the same id (ADR-0036).
 			catalogItemType: product.kind,
 			catalogItemId: product.id,
 			warehouseId,
@@ -504,7 +504,7 @@ async function ensureOpeningStock(input: {
 }
 
 /* ------------------------------------------------------------------------ *
- * ERP-0290 (ADR-0036, DB-8-1/8-2/8-3): component and material catalogs
+ * ERP-0315 (ADR-0036, DB-8-1/8-2/8-3): component and material catalogs
  * ------------------------------------------------------------------------ */
 
 /** Component categories (DB-8-3), idempotent on the live name. */
@@ -748,12 +748,12 @@ async function seedInventoryCatalogs(input: { globalWarehouse: string }): Promis
 			materials: insertedMaterials,
 			componentUnits: insertedUnits,
 		},
-		'Inventory catalogs seeded (ERP-0290)',
+		'Inventory catalogs seeded (ERP-0315)',
 	);
 }
 
 /**
- * ERP-0295 (BE-9-1 "opening value"): every seeded unit on hand (`in_stock` or
+ * ERP-0320 (BE-9-1 "opening value"): every seeded unit on hand (`in_stock` or
  * `damaged`, in a warehouse) enters the ledger the way `StockService.postUnitOpening`
  * books an Add-unit: a one-piece `receipt` at the unit's own cost, reference
  * `unit_opening` + unit id, with its `movement_units` row.
@@ -822,5 +822,5 @@ export async function seedUnitOpenings(): Promise<void> {
 			});
 		}
 	});
-	logger.info({ openings: missing.length }, 'seeded unit opening movements (ERP-0295)');
+	logger.info({ openings: missing.length }, 'seeded unit opening movements (ERP-0320)');
 }

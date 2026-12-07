@@ -90,12 +90,12 @@ export class ComponentUnitService {
 		@inject(EXPORTED_USER_SERVICE_TOKEN)
 		private readonly users?: Pick<ExportedUserService, 'summaries'>,
 
-		/** ERP-0295: opening movement of a new unit; optional for unit tests built by hand. */
+		/** ERP-0320: opening movement of a new unit; optional for unit tests built by hand. */
 		@inject(UNIT_OPENING_PORT_TOKEN)
 		private readonly opening?: IUnitOpeningPort,
 		@inject(TRANSACTION_RUNNER_TOKEN)
 		private readonly transactions?: ITransactionRunner,
-		/** ERP-0297: model cover URLs on the cross-model unit list; optional for unit tests built by hand. */
+		/** ERP-0322: model cover URLs on the cross-model unit list; optional for unit tests built by hand. */
 		@inject(OBJECT_STORAGE_TOKEN)
 		private readonly storage?: Pick<IObjectStorage, 'presignGet'>,
 	) {}
@@ -122,7 +122,7 @@ export class ComponentUnitService {
 	}
 
 	/**
-	 * ERP-0297 (BE-8-2): one page of component units across models for the Stock
+	 * ERP-0322 (BE-8-2): one page of component units across models for the Stock
 	 * page and the warehouse detail; the controller passes the caller's
 	 * warehouse scope in `filter.warehouseIds`.
 	 *
@@ -189,7 +189,7 @@ export class ComponentUnitService {
 
 	/**
 	 * Writes a checked unit `in_stock` and posts its opening movement
-	 * (ERP-0295) in the caller's transaction.
+	 * (ERP-0320) in the caller's transaction.
 	 */
 	async createUnit(
 		model: TComponentModelSelect,

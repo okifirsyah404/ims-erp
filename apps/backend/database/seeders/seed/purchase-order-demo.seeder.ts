@@ -55,7 +55,7 @@ export async function seedPurchaseOrderDemo(): Promise<void> {
 		.from(supplierCompanies)
 		.where(and(eq(supplierCompanies.code, DEMO.supplierCode), isNull(supplierCompanies.deletedAt)))
 		.limit(1);
-	// ERP-0292: the demo item is a component model (ADR-0036).
+	// ERP-0317: the demo item is a component model (ADR-0036).
 	const product = await drizzleDB
 		.select({ id: componentModels.id, sku: componentModels.sku, name: componentModels.name, unit: componentModels.unitLabel })
 		.from(componentModels)
@@ -102,7 +102,7 @@ export async function seedPurchaseOrderDemo(): Promise<void> {
 		.returning({ id: purchaseOrders.id });
 	await drizzleDB.insert(purchaseOrderItems).values({
 		purchaseOrderId: order!.id,
-		// ERP-0291: the catalog item pair names the same id (ADR-0036).
+		// ERP-0316: the catalog item pair names the same id (ADR-0036).
 		itemType: product.kind,
 		itemId: product.id,
 		sku: product.sku,

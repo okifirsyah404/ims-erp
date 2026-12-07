@@ -15,7 +15,7 @@
  * The shape is asserted against the real schema vocabulary below, so a drift in
  * kinds, units, statuses or quantities fails here.
  *
- * Constraints mirrored from the schemas (ADR-0036 per-kind catalogs, ERP-0292):
+ * Constraints mirrored from the schemas (ADR-0036 per-kind catalogs, ERP-0317):
  * - `product.product_models`, `inventory.component_models`, `inventory.materials` - prices >= 0.
  * - `inventory.materials_min_stock_check` - `min_stock_qty >= 0`.
  * - `inventory.items_status_check` / `items_condition_check` - the item matrix.
@@ -99,7 +99,7 @@ type TSeedItem = {
 
 /** The seeded product models, from `product.seeder.ts`. */
 const SEED_PRODUCTS = readConst('product.seeder.ts', 'SEED_PRODUCTS') as TSeedProduct[];
-/** The seeded component models and materials, from `inventory.seeder.ts` (ERP-0292). */
+/** The seeded component models and materials, from `inventory.seeder.ts` (ERP-0317). */
 const SEED_COMPONENT_MODELS = readConst('inventory.seeder.ts', 'SEED_COMPONENT_MODELS') as TSeedCatalogRow[];
 const SEED_MATERIALS = readConst('inventory.seeder.ts', 'SEED_MATERIALS') as TSeedCatalogRow[];
 const CATALOG = [...SEED_PRODUCTS, ...SEED_COMPONENT_MODELS, ...SEED_MATERIALS];

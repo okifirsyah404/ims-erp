@@ -20,7 +20,7 @@ import type { TTx } from '@drizzle/types';
 
 /** Stock-ledger rows only: item (asset) movements share the table but never count here. */
 const productMovement = and(isNotNull(movements.catalogItemId), isNotNull(movements.warehouseId));
-/** ERP-0295: only material movements make up a `stocks` balance; products and components count units. */
+/** ERP-0320: only material movements make up a `stocks` balance; products and components count units. */
 const balanceMovement = and(productMovement, or(isNull(movements.catalogItemType), eq(movements.catalogItemType, 'material')));
 
 /**

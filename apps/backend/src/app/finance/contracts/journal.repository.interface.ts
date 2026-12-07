@@ -43,7 +43,7 @@ export type TJournalLineInsertRow = {
 	projectId: string | null;
 	partyType: string | null;
 	partyId: string | null;
-	/** ADR-0036 (ERP-0296): the catalog item of the line; both or neither. */
+	/** ADR-0036 (ERP-0321): the catalog item of the line; both or neither. */
 	itemType?: string | null;
 	itemId?: string | null;
 };

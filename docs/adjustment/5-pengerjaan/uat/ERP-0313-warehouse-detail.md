@@ -1,7 +1,7 @@
-# UAT ERP-0288 WA-7-2 Detail gudang (kartu alamat + peta, penanggung jawab)
+# UAT ERP-0313 WA-7-2 Detail gudang (kartu alamat + peta, penanggung jawab)
 
 - Tugas: WA-7-2 Warehouse detail, bagian 2 dan 4,
-  `docs/adjustment/spec/web-admin-adjustment.md` · backlog ERP-0288 ·
+  `docs/adjustment/spec/web-admin-adjustment.md` · backlog ERP-0313 ·
   rencana `rencana-gudang-inventaris.md` fase W4 (bagian 1 dan 3 di W5)
 - Penulis kode: AI (Subagent W) · Branch: `fix/adjustment-warehouse-inventory`
 - Lingkungan: lokal (web-admin :5173, backend :3001)
@@ -90,4 +90,4 @@ produk/komponen/material dan **tidak** ada seksi penanggung jawab.
 
 ## Temuan
 
-Belum ada (`ERP-0288-F<n>` dicatat di sini bila langkah gagal).
+Belum ada (`ERP-0313-F<n>` dicatat di sini bila langkah gagal).

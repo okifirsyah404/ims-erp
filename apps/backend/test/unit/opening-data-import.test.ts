@@ -207,7 +207,7 @@ describe('opening stock (L-12-D)', () => {
 			stockService: {
 				materialStorableIn: async (productId: string, warehouseId: string) => productId !== 'p4' || warehouseId === 'w2',
 			},
-			// ERP-0295: SN-TAKEN is already used by a live unit.
+			// ERP-0320: SN-TAKEN is already used by a live unit.
 			serials: { serialsTaken: async (_itemId: string, serials: string[]) => serials.filter((serial) => serial === 'SN-TAKEN') },
 		});
 		service.create = (async (_org: string, data: Record<string, unknown>) => {
@@ -236,7 +236,7 @@ describe('opening stock (L-12-D)', () => {
 		});
 	});
 
-	test('ERP-0295: a serialized item is one row per unit; the rows become one line adding the serials', async () => {
+	test('ERP-0320: a serialized item is one row per unit; the rows become one line adding the serials', async () => {
 		const { service, drafts } = setup();
 		const result = await service.importOpeningStock(
 			'org',
@@ -250,7 +250,7 @@ describe('opening stock (L-12-D)', () => {
 		});
 	});
 
-	test('ERP-0295: per-unit rows refuse a repeated or used serial, a quantity other than 1, mixed costs and a serial on a material', async () => {
+	test('ERP-0320: per-unit rows refuse a repeated or used serial, a quantity other than 1, mixed costs and a serial on a material', async () => {
 		const { service, drafts } = setup();
 		const result = await service.importOpeningStock(
 			'org',

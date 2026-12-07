@@ -51,7 +51,7 @@ export type TReturnedOnDeliveryLine = { quantityMilli: bigint; serialNumbers: st
 
 /** Persistence port for sales returns and their lines (live rows only). */
 export interface ISalesReturnRepository {
-	/** ERP-0295: the units of one customer return line (`sale.return_item_units`); one row per unit, exactly one unit id set. */
+	/** ERP-0320: the units of one customer return line (`sale.return_item_units`); one row per unit, exactly one unit id set. */
 	recordUnits(lineId: string, units: ReadonlyArray<{ productUnitId: string | null; componentUnitId: string | null }>, tx: TTx): Promise<void>;
 	paginate(query: TSalesReturnListQuery): Promise<TPaginationResult<TSalesReturnRow>>;
 	findById(id: string): Promise<TSalesReturnRow | null>;

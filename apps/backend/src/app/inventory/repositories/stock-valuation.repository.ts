@@ -18,12 +18,12 @@ import type {
 
 /**
  * Drizzle implementation of {@link IStockValuationRepository} (BE-8-2,
- * ERP-0297): the rows are material balances from `stocks` at their
+ * ERP-0322): the rows are material balances from `stocks` at their
  * moving-average cost, filtered, ordered and paged in SQL; the per-warehouse
  * totals add the `in_stock` product and component units at each unit's own
- * cost (specific identification, ERP-0295), and carry the assets and
+ * cost (specific identification, ERP-0320), and carry the assets and
  * equipment located in the warehouse at book value apart from the inventory
- * total (ERP-0289).
+ * total (ERP-0314).
  *
  * @remarks
  * The catalog labels and the warehouse estate are other modules since

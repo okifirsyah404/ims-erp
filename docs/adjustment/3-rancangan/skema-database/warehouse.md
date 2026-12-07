@@ -4,7 +4,7 @@ Data fisik gudang: gudang, alamatnya, rak/lokasi simpan, foto, penanggung jawab,
 
 - **Modul/pemilik:** M05 (Inventaris & Pembelian), programmer B.
 - **Backend:** `apps/backend/src/app/warehouse/` (dipisah dari `inventory` oleh ADR-0026). Drizzle: `apps/backend/drizzle/schemas/warehouse.schema.ts`.
-- **Lingkup:** semua gudang global; `warehouses.organization_id` dibekukan NULL (ADR-0010). Dengan satu organisasi (ADR-0031) semua gudang hidup tersedia untuknya; tabel `warehouse_organizations` dihapus (DB-7-1, ERP-0286). Menulis data gudang hanya untuk admin aplikasi.
+- **Lingkup:** semua gudang global; `warehouses.organization_id` dibekukan NULL (ADR-0010). Dengan satu organisasi (ADR-0031) semua gudang hidup tersedia untuknya; tabel `warehouse_organizations` dihapus (DB-7-1, ERP-0311). Menulis data gudang hanya untuk admin aplikasi.
 
 ## Tabel
 
@@ -60,13 +60,13 @@ erDiagram
 - `warehouses.image_url` adalah kolom lama yang tidak lagi ditulis atau dibaca (diganti `image_object_key`); dipertahankan karena migrasi append-only.
 - `warehouses.organization_id` selalu NULL; kolomnya tetap ada hanya untuk riwayat ADR-0010.
 - **Halaman Gudang hanya untuk admin aplikasi** (A2, M05 A11). Role Gudang tidak bisa menambah rak sendiri.
-- Link gudang-organisasi (ADR-0010, ERP-0031) dihapus oleh DB-7-1 / BE-8-3 (ERP-0286): pengecekan "gudang tertaut" diganti "gudang hidup" (ada, belum soft delete).
+- Link gudang-organisasi (ADR-0010, ERP-0031) dihapus oleh DB-7-1 / BE-8-3 (ERP-0311): pengecekan "gudang tertaut" diganti "gudang hidup" (ada, belum soft delete).
 
 ## Perubahan mendatang
 
 | Perubahan | Sumber | Dampak ke schema | Status |
 |---|---|---|---|
 | Data gudang dan rak dikelola role Gudang, bukan hanya admin aplikasi | B3 (`bahan-keputusan.md`) | none (guard halaman/hak) | disetujui 27/11 (B3): data gudang dan rak ikut hak role / PIC |
-| Hapus link gudang-organisasi | DB-7-1, BE-8-3 (keputusan owner 05/12, ADR-0031) | tabel `warehouse_organizations` di-drop (migrasi `erp0286_drop_warehouse_organizations`) | implemented (ERP-0286) |
+| Hapus link gudang-organisasi | DB-7-1, BE-8-3 (keputusan owner 05/12, ADR-0031) | tabel `warehouse_organizations` di-drop (migrasi `erp0286_drop_warehouse_organizations`) | implemented (ERP-0311) |
 | Pindah stok antar gudang/rak | ERP-0032 (lihat `inventory.md`) | none di schema ini | usulan (ADR-0010 belum diterima) |
 | Hapus kolom `image_url` lewat migrasi baru | Temuan dokumen ini | kolom | usulan |

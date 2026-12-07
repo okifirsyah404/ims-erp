@@ -43,7 +43,7 @@ export type TDeliveryNoteRow = TDeliveryNoteSelect & {
  * inside the update (`null` = the note was no longer in that state).
  */
 export interface IDeliveryNoteRepository {
-	/** ERP-0295: the units of one delivery note line (`sale.delivery_note_item_units`); one row per unit, exactly one unit id set. */
+	/** ERP-0320: the units of one delivery note line (`sale.delivery_note_item_units`); one row per unit, exactly one unit id set. */
 	recordUnits(lineId: string, units: ReadonlyArray<{ productUnitId: string | null; componentUnitId: string | null }>, tx: TTx): Promise<void>;
 	paginate(query: TDeliveryNoteListQuery): Promise<TPaginationResult<TDeliveryNoteRow>>;
 	findById(id: string): Promise<TDeliveryNoteRow | null>;

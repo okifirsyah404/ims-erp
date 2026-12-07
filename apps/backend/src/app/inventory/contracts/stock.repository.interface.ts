@@ -41,7 +41,7 @@ export type TStockPaginationRequest = {
 export type TStockKey = {
 	/** `null` for a global (shared) warehouse. */
 	scopeOrganizationId: string | null;
-	/** The material id (ERP-0295: `stocks` is keyed by `material_id`; the field keeps its old name). */
+	/** The material id (ERP-0320: `stocks` is keyed by `material_id`; the field keeps its old name). */
 	productId: string;
 	warehouseId: string;
 	/** `null` when the stock is not assigned to a bin. */

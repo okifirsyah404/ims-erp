@@ -1,6 +1,6 @@
 /**
  * Unit ledger of receipts, deliveries, returns and manual stock moves
- * (ADR-0036, BE-9-1, ERP-0295).
+ * (ADR-0036, BE-9-1, ERP-0320).
  *
  * @remarks
  * Documents name a catalog item and, for a product or component, one serial
@@ -134,7 +134,7 @@ export class SerialUnitService {
 	}
 
 	/**
-	 * ERP-0295: the units with these serials (ids and own cost), for an
+	 * ERP-0320: the units with these serials (ids and own cost), for an
 	 * adjustment that names units before it posts.
 	 */
 	async unitsOf(itemId: string, serials: readonly string[]): Promise<TLineUnit[]> {
@@ -144,7 +144,7 @@ export class SerialUnitService {
 	}
 
 	/**
-	 * ERP-0295: serials among `serials` held by a `lost` unit of this item, which
+	 * ERP-0320: serials among `serials` held by a `lost` unit of this item, which
 	 * an adjustment increase brings back (`lost -> in_stock`) instead of
 	 * creating a new unit.
 	 */
@@ -155,7 +155,7 @@ export class SerialUnitService {
 	}
 
 	/**
-	 * ERP-0295 adjustment increase: `lost` units of the item with these serials
+	 * ERP-0320 adjustment increase: `lost` units of the item with these serials
 	 * are found and come back `in_stock` in the warehouse at their own cost.
 	 */
 	findLostUnits(
@@ -172,7 +172,7 @@ export class SerialUnitService {
 		);
 	}
 
-	/** ERP-0295: serials among `serials` already used by a live unit of the item's unit table. */
+	/** ERP-0320: serials among `serials` already used by a live unit of the item's unit table. */
 	async serialsTaken(itemId: string, serials: readonly string[]): Promise<string[]> {
 		if (serials.length === 0) return [];
 		const { ledger } = await this.kindOf(itemId);
@@ -180,7 +180,7 @@ export class SerialUnitService {
 	}
 
 	/**
-	 * ERP-0295 adjustment decrease (owner decision 2026-12-07): `in_stock`
+	 * ERP-0320 adjustment decrease (owner decision 2026-12-07): `in_stock`
 	 * units of the warehouse become `lost` (storage cleared) or `damaged`
 	 * (kept in the warehouse, never available).
 	 */

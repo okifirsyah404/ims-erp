@@ -141,7 +141,7 @@ function fakeMovements(): IMovementRepository & { rows: TProductMovementSelect[]
 			const row = {
 				id: `movement-${sequence}`,
 				...data,
-				// The repository selects `catalog_item_id` as `productId` (ERP-0295).
+				// The repository selects `catalog_item_id` as `productId` (ERP-0320).
 				productId: data.catalogItemId,
 				status: data.status ?? 'posted',
 				createdAt: data.createdAt ?? new Date(),
@@ -1175,7 +1175,7 @@ describe('stock — material storage warehouse guard (BE-9-2)', () => {
 	});
 });
 
-describe('stock — opening movement of a new unit (ERP-0295)', () => {
+describe('stock — opening movement of a new unit (ERP-0320)', () => {
 	test('a unit created outside a document enters the ledger as a one-piece receipt with its movement unit', async () => {
 		const movementId = await service.postUnitOpening({
 			itemType: 'product',

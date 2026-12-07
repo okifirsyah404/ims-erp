@@ -21,7 +21,7 @@ export const stockQuantity = (description?: string) =>
 const stockBalanceShape = {
 	id: docId('Balance id'),
 	organizationId: z.string().nullable().describe('Organization the balance belongs to; null for a shared (global warehouse) balance'),
-	materialId: docId('Material the balance counts (ERP-0295: `stocks` holds materials only)'),
+	materialId: docId('Material the balance counts (ERP-0320: `stocks` holds materials only)'),
 	warehouseId: docId('Warehouse holding the stock').nullable(),
 	binId: docId('Storage inside the warehouse; null when the stock is not assigned to one').nullable(),
 	quantityOnHand: stockQuantity('Physical quantity on hand, damaged units included'),
@@ -97,7 +97,7 @@ export const stockMovementRowSchema = z
 export const postedMovementSchema = z
 	.object({
 		movement: stockMovementRecordSchema,
-		balance: stockBalanceRecordSchema.nullable().describe('Balance after the movement; null for a product or component, whose stock is the count of in-stock units (ERP-0295)'),
+		balance: stockBalanceRecordSchema.nullable().describe('Balance after the movement; null for a product or component, whose stock is the count of in-stock units (ERP-0320)'),
 		scopeOrganizationId: z.string().nullable().describe('Scope of the balance: the warehouse\'s organization, or null for a shared global warehouse'),
 	})
 	.describe('A posted movement and the balance after it');

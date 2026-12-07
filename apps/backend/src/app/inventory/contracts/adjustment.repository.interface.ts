@@ -46,7 +46,7 @@ export type TAdjustmentCreateData = {
 
 /** One requested line, as submitted by the client. */
 export type TAdjustmentLineInput = {
-	/** ADR-0036 (ERP-0295): the catalog of `itemId`. */
+	/** ADR-0036 (ERP-0320): the catalog of `itemId`. */
 	itemType: 'product' | 'component' | 'material';
 	itemId: string;
 	binId?: string | null;
@@ -62,13 +62,13 @@ export type TAdjustmentLineInput = {
 	/** Cost of an increase (opening stock); null = the moving average. */
 	unitCost?: number | null;
 	note?: string | null;
-	/** ERP-0295, products and components: `in_stock` units of the warehouse the line removes, by serial. */
+	/** ERP-0320, products and components: `in_stock` units of the warehouse the line removes, by serial. */
 	removedUnits?: readonly { serialNumber: string; outcome: AdjustmentUnitOutcome }[];
-	/** ERP-0295, products and components: new serials the line adds `in_stock` at `unitCost`. */
+	/** ERP-0320, products and components: new serials the line adds `in_stock` at `unitCost`. */
 	addedSerialNumbers?: readonly string[];
 };
 
-/** A unit row of a line (ERP-0295), before insert. */
+/** A unit row of a line (ERP-0320), before insert. */
 export type TAdjustmentLineUnitData = {
 	productUnitId: string | null;
 	componentUnitId: string | null;
@@ -148,13 +148,13 @@ export interface IAdjustmentRepository {
 		tx?: TTx,
 	): Promise<TStockAdjustmentItemSelect[]>;
 
-	/** ERP-0295: inserts the unit rows of lines, in the caller's transaction. */
+	/** ERP-0320: inserts the unit rows of lines, in the caller's transaction. */
 	createLineUnits(rows: readonly (TAdjustmentLineUnitData & { stockAdjustmentItemId: string })[], tx?: TTx): Promise<void>;
 
-	/** ERP-0295: the live unit rows of these lines. */
+	/** ERP-0320: the live unit rows of these lines. */
 	listLineUnits(lineIds: readonly string[]): Promise<TStockAdjustmentItemUnitSelect[]>;
 
-	/** ERP-0295: names the unit a posting created for an added serial. */
+	/** ERP-0320: names the unit a posting created for an added serial. */
 	setLineUnitIds(
 		lineId: string,
 		units: readonly { serialNumber: string; productUnitId: string | null; componentUnitId: string | null }[],

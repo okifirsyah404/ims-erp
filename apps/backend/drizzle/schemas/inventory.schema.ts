@@ -10,11 +10,11 @@
  * - `item_serials` — serial units of a product (was `serial_tracked_items`).
  * - `items` — one row per physical tool/asset unit (was `assets.assets`).
  * - `movements` — the stock ledger and the asset location trail merged, with
- *   exactly one of `catalog_item_id` / `item_id` set (Q24, ERP-0295).
+ *   exactly one of `catalog_item_id` / `item_id` set (Q24, ERP-0320).
  * - `stocks` — balance projection over product movements (was `stock_balances`).
- * - ADR-0036 (ERP-0290, phase I1): `component_models`, `component_units`,
+ * - ADR-0036 (ERP-0315, phase I1): `component_models`, `component_units`,
  *   `materials` and their category tables; they replace `item_serials` and the
- *   product-keyed stock rows in phase I3 (ERP-0292).
+ *   product-keyed stock rows in phase I3 (ERP-0317).
  * - borrowing is split into the request (`borrowing_requests`) and the issue
  *   document (`borrowings`) per Q26.
  *
@@ -468,7 +468,7 @@ export const itemImages = inventorySchema.table(
  *
  * @remarks
  * No `organization_id` (ADR-0011) and no slug: only product categories appear
- * on the website. ERP-0290 copied the `product.product_categories` rows used by
+ * on the website. ERP-0315 copied the `product.product_categories` rows used by
  * components here with the same id.
  */
 export const componentCategories = inventorySchema.table(
@@ -543,8 +543,8 @@ export type ComponentUnitStatus = (typeof COMPONENT_UNIT_STATUSES)[number];
  * `product.product_models`, own `CMP-` series.
  *
  * @remarks
- * ERP-0290 copied the component-kind rows of `product.products` here with the
- * same id; the backend moves here in phase I3 (ERP-0292). No storage warehouse
+ * ERP-0315 copied the component-kind rows of `product.products` here with the
+ * same id; the backend moves here in phase I3 (ERP-0317). No storage warehouse
  * (DB-8-2): the real items are {@link componentUnits}.
  */
 export const componentModels = inventorySchema.table(
@@ -734,7 +734,7 @@ export const componentUnits = inventorySchema.table(
  *
  * @remarks
  * `storage_warehouse_id` limits the material to one warehouse; null = every
- * warehouse. ERP-0290 copied the material-kind rows of `product.products` here
+ * warehouse. ERP-0315 copied the material-kind rows of `product.products` here
  * with the same id; stock rows point back through `stocks.material_id`.
  */
 export const materials = inventorySchema.table(
@@ -806,7 +806,7 @@ export const inventoryDocuments = inventorySchema.table(
 			.primaryKey()
 			.default(sql`uuidv7()`),
 		organizationId: organizationId(),
-		/** ADR-0036 (ERP-0291): `product | component | material`; null with `catalog_item_id` for a line without a catalog item. */
+		/** ADR-0036 (ERP-0316): `product | component | material`; null with `catalog_item_id` for a line without a catalog item. */
 		catalogItemType: text('catalog_item_type'),
 		/** Polymorphic logical reference to the catalog of `catalog_item_type` (product.product_models / inventory.component_models / inventory.materials) — cross-module FK omitted. */
 		catalogItemId: uuid('catalog_item_id'),
@@ -847,7 +847,7 @@ export const inventoryDocuments = inventorySchema.table(
  * @remarks
  * One row per movement, never updated after posting; a reversal is a new row.
  * No `updated_at`, no `deleted_at`. Exactly one of `catalog_item_id` (a catalog
- * item, ERP-0295) / `item_id` (an asset item) is set (ADR-0024 Q24). Borrowing writes an item movement with
+ * item, ERP-0320) / `item_id` (an asset item) is set (ADR-0024 Q24). Borrowing writes an item movement with
  * `reference_type = 'borrowing'`; the superseded `borrowing_out` / `borrowing_in`
  * stock movement types are gone.
  */
@@ -860,7 +860,7 @@ export const movements = inventorySchema.table(
 		organizationId: organizationId(),
 		code: varchar('code', { length: 32 }).notNull(),
 		movementType: text('movement_type').notNull(),
-		/** ADR-0036 (ERP-0291): `product | component | material`; null with `catalog_item_id` for a line without a catalog item. */
+		/** ADR-0036 (ERP-0316): `product | component | material`; null with `catalog_item_id` for a line without a catalog item. */
 		catalogItemType: text('catalog_item_type'),
 		/** Polymorphic logical reference to the catalog of `catalog_item_type` (product.product_models / inventory.component_models / inventory.materials) — cross-module FK omitted. */
 		catalogItemId: uuid('catalog_item_id'),
@@ -943,7 +943,7 @@ export const movements = inventorySchema.table(
  * ------------------------------------------------------------------------ */
 
 /**
- * Balance projection over `inventory.movements`, materials only (ERP-0295).
+ * Balance projection over `inventory.movements`, materials only (ERP-0320).
  *
  * @remarks
  * Service-maintained inside the same transaction as the movement that caused it
@@ -959,7 +959,7 @@ export const stocks = inventorySchema.table(
 			.default(sql`uuidv7()`),
 		organizationId: organizationId(),
 		/**
-		 * The material this balance counts (DB-8-1). ERP-0295 made `stocks`
+		 * The material this balance counts (DB-8-1). ERP-0320 made `stocks`
 		 * material-only: products and components count their `in_stock` units.
 		 */
 		materialId: uuid('material_id')
@@ -1091,7 +1091,7 @@ export const stockAdjustmentItems = inventorySchema.table(
 		stockAdjustmentId: uuid('stock_adjustment_id')
 			.notNull()
 			.references(() => stockAdjustments.id, { onDelete: 'cascade' }),
-		/** ADR-0036 (ERP-0291): `product | component | material`; null with `item_id` for a line without a catalog item. */
+		/** ADR-0036 (ERP-0316): `product | component | material`; null with `item_id` for a line without a catalog item. */
 		itemType: text('item_type'),
 		/** Polymorphic logical reference to the catalog of `item_type` (product.product_models / inventory.component_models / inventory.materials) — cross-module FK omitted. */
 		itemId: uuid('item_id'),
@@ -1600,12 +1600,12 @@ export const inventorySettings = inventorySchema.table(
 export const inventoryCodeNumberings =
 	createCodeNumberingTable(inventorySchema);
 
-/** What a unit removed by an adjustment becomes (ERP-0295, owner decision 2026-12-07). */
+/** What a unit removed by an adjustment becomes (ERP-0320, owner decision 2026-12-07). */
 export const ADJUSTMENT_UNIT_OUTCOMES = ['lost', 'damaged'] as const;
 export type AdjustmentUnitOutcome = (typeof ADJUSTMENT_UNIT_OUTCOMES)[number];
 
 /**
- * Units of one `stock_adjustment_items` row (ADR-0036, DB-8-1, ERP-0291, ERP-0295).
+ * Units of one `stock_adjustment_items` row (ADR-0036, DB-8-1, ERP-0316, ERP-0320).
  *
  * @remarks
  * One row per product or component unit the line removes (`outcome` set, the
@@ -1651,7 +1651,7 @@ export const stockAdjustmentItemUnits = inventorySchema.table(
 );
 
 /**
- * Units recorded on one `movements` row (ADR-0036, DB-8-1, ERP-0291).
+ * Units recorded on one `movements` row (ADR-0036, DB-8-1, ERP-0316).
  *
  * @remarks
  * One row per real product or component unit the line moved; exactly one of the

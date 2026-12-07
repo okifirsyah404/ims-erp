@@ -279,7 +279,7 @@ export class WarehouseService {
 		const [serialKinds, materials, equipments] = await Promise.all([
 			this.inventory.countSerialKindsByWarehouse(warehouseIds),
 			this.inventory.countMaterialStocks(warehouseIds),
-			// Every item kind (ERP-0289): the same scope as the assets value.
+			// Every item kind (ERP-0314): the same scope as the assets value.
 			this.inventory.countItemsByWarehouse(warehouseIds),
 		]);
 		const serialsByWarehouse = sumByWarehouse(serialKinds);

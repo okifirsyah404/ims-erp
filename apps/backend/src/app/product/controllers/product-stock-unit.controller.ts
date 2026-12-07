@@ -14,7 +14,7 @@ import type { ProductUnitService } from '../services/product-unit.service';
 export type TProductStockUnitDocs = [AssertDoc<DocFits<TStockUnitView, typeof stockUnitRowSchema>>];
 
 /**
- * `GET /products/units` (BE-8-2, ERP-0297): product units across models.
+ * `GET /products/units` (BE-8-2, ERP-0322): product units across models.
  *
  * @remarks
  * HTTP only. Mounted before `ProductController` so the static `/units`

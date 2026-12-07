@@ -144,7 +144,7 @@ describe('domain rules', () => {
 		expect(code).toBe('IMS-HIT-SUP-00007');
 	});
 
-	test('product and warehouse code types have their own schemas (ADR-0026); component and material codes are inventory (ERP-0292)', () => {
+	test('product and warehouse code types have their own schemas (ADR-0026); component and material codes are inventory (ERP-0317)', () => {
 		expect(CODE_TYPES_BY_SCHEMA.product).toEqual(['item_product']);
 		expect(CODE_TYPES_BY_SCHEMA.inventory as readonly string[]).toEqual(expect.arrayContaining(['item_component', 'item_material']));
 		expect(CODE_TYPES_BY_SCHEMA.warehouse).toEqual(['warehouse']);

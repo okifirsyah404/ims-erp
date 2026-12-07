@@ -42,7 +42,7 @@ export class ComponentUnitRepository implements IComponentUnitRepository {
 	}
 
 	/**
-	 * ERP-0297 (BE-8-2): one page of component units across models, with the model
+	 * ERP-0322 (BE-8-2): one page of component units across models, with the model
 	 * name, SKU and cover; filtered, sorted and paged in SQL.
 	 */
 	async paginateStock(filter: TStockUnitFilter): Promise<TPaginationResult<TStockUnitRecord>> {
@@ -229,7 +229,7 @@ async serialsIn(modelId: string, warehouseId: string, statuses: readonly string[
 		return row ?? null;
 	}
 
-	/** ERP-0295: live units stored in a warehouse (warehouse archive guard). */
+	/** ERP-0320: live units stored in a warehouse (warehouse archive guard). */
 	async countInWarehouse(warehouseId: string): Promise<number> {
 		const [{ value }] = await this.database
 			.select({ value: count() })

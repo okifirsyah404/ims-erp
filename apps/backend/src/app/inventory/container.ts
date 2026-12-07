@@ -181,7 +181,7 @@ export function registerInventory(container: DependencyContainer): void {
 	// and material catalogs through this port. Wiring it to the facade here (not
 	// in `registerProduct`) keeps `ExportedInventoryService` <->
 	// `ExportedProductService` a DAG at construction time.
-	// ERP-0295: product units post their opening movement through StockService,
+	// ERP-0320: product units post their opening movement through StockService,
 	// resolved on each call so the product side never holds it at construction.
 	container.register(UNIT_OPENING_PORT_TOKEN, {
 		useFactory: (c: DependencyContainer) => ({
@@ -215,7 +215,7 @@ export function registerInventory(container: DependencyContainer): void {
 	container.register(ADJUSTMENT_SERVICE_TOKEN, {
 		useClass: AdjustmentService,
 	});
-	// ADR-0036 catalogs (ERP-0292): component models with units, materials.
+	// ADR-0036 catalogs (ERP-0317): component models with units, materials.
 	container.register(COMPONENT_MODEL_REPOSITORY_TOKEN, { useClass: ComponentModelRepository });
 	container.register(COMPONENT_UNIT_REPOSITORY_TOKEN, { useClass: ComponentUnitRepository });
 	container.register(COMPONENT_MODEL_IMAGE_REPOSITORY_TOKEN, { useClass: ComponentModelImageRepository });

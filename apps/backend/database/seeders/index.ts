@@ -99,10 +99,10 @@ export async function runSeeders(): Promise<void> {
 		isProduction: isProductionEnv(),
 	});
 	if (estate) await seedInventory(estate);
-	// ERP-0290: product units and installs need the warehouse and the component
+	// ERP-0315: product units and installs need the warehouse and the component
 	// units that `seedInventory` created.
 	if (estate) await seedProductUnits(estate.globalWarehouse);
-	// ERP-0295: every seeded unit on hand gets its opening receipt in the ledger.
+	// ERP-0320: every seeded unit on hand gets its opening receipt in the ledger.
 	if (estate) await seedUnitOpenings();
 	// Needs the live warehouse rows above and the seeded `warehouse` role
 	// account from `seedOrganizationMembers` (ADR-0017).

@@ -180,7 +180,7 @@ export const purchaseRequestItems = procurementSchema.table(
 		purchaseRequestId: uuid('purchase_request_id')
 			.notNull()
 			.references(() => purchaseRequests.id, { onDelete: 'cascade' }),
-		/** ADR-0036 (ERP-0291): `product | component | material`; null with `item_id` for a line without a catalog item. */
+		/** ADR-0036 (ERP-0316): `product | component | material`; null with `item_id` for a line without a catalog item. */
 		itemType: text('item_type'),
 		/** Polymorphic logical reference to the catalog of `item_type` (product.product_models / inventory.component_models / inventory.materials) — cross-module FK omitted. */
 		itemId: uuid('item_id'),
@@ -325,7 +325,7 @@ export const purchaseOrderItems = procurementSchema.table(
 		purchaseOrderId: uuid('purchase_order_id')
 			.notNull()
 			.references(() => purchaseOrders.id, { onDelete: 'cascade' }),
-		/** ADR-0036 (ERP-0291): `product | component | material`; null with `item_id` for a line without a catalog item. */
+		/** ADR-0036 (ERP-0316): `product | component | material`; null with `item_id` for a line without a catalog item. */
 		itemType: text('item_type'),
 		/** Polymorphic logical reference to the catalog of `item_type` (product.product_models / inventory.component_models / inventory.materials) — cross-module FK omitted. */
 		itemId: uuid('item_id'),
@@ -457,7 +457,7 @@ export const goodsReceiptItems = procurementSchema.table(
 		purchaseOrderItemId: uuid('purchase_order_item_id')
 			.notNull()
 			.references(() => purchaseOrderItems.id, { onDelete: 'restrict' }),
-		/** ADR-0036 (ERP-0291): `product | component | material`; null with `item_id` for a line without a catalog item. */
+		/** ADR-0036 (ERP-0316): `product | component | material`; null with `item_id` for a line without a catalog item. */
 		itemType: text('item_type'),
 		/** Polymorphic logical reference to the catalog of `item_type` (product.product_models / inventory.component_models / inventory.materials) — cross-module FK omitted. */
 		itemId: uuid('item_id'),
@@ -571,7 +571,7 @@ export const purchaseReturnItems = procurementSchema.table(
 		purchaseOrderItemId: uuid('purchase_order_item_id')
 			.notNull()
 			.references(() => purchaseOrderItems.id, { onDelete: 'restrict' }),
-		/** ADR-0036 (ERP-0291): `product | component | material`; null with `item_id` for a line without a catalog item. */
+		/** ADR-0036 (ERP-0316): `product | component | material`; null with `item_id` for a line without a catalog item. */
 		itemType: text('item_type'),
 		/** Polymorphic logical reference to the catalog of `item_type` (product.product_models / inventory.component_models / inventory.materials) — cross-module FK omitted. */
 		itemId: uuid('item_id'),
@@ -637,7 +637,7 @@ export type TProcurementCodeNumberingInsert =
 	typeof procurementCodeNumberings.$inferInsert;
 
 /**
- * Units recorded on one `goods_receipt_items` row (ADR-0036, DB-8-1, ERP-0291).
+ * Units recorded on one `goods_receipt_items` row (ADR-0036, DB-8-1, ERP-0316).
  *
  * @remarks
  * One row per real product or component unit the line moved; exactly one of the
@@ -673,7 +673,7 @@ export const goodsReceiptItemUnits = procurementSchema.table(
 );
 
 /**
- * Units recorded on one `purchase_return_items` row (ADR-0036, DB-8-1, ERP-0291).
+ * Units recorded on one `purchase_return_items` row (ADR-0036, DB-8-1, ERP-0316).
  *
  * @remarks
  * One row per real product or component unit the line moved; exactly one of the

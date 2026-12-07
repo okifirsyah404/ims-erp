@@ -56,9 +56,9 @@ type TLineDraft = {
 	itemId: string;
 	/** ADR-0036: the catalog of the chosen item; '' until one is chosen. */
 	itemType: TAdjustmentItemType | '';
-	/** ERP-0295 (product/component): in-stock units to remove, serial -> outcome. */
+	/** ERP-0320 (product/component): in-stock units to remove, serial -> outcome. */
 	removed: Record<string, TAdjustmentUnitOutcome>;
-	/** ERP-0295 (product/component): new serials as typed, one per line. */
+	/** ERP-0320 (product/component): new serials as typed, one per line. */
 	addedText: string;
 	/** Optional storage bin; the balance is tracked per bin when set. */
 	binId: string;
@@ -135,7 +135,7 @@ function ProductPicker({
 }
 
 /**
- * ERP-0295: the units of a product or component line (owner decision
+ * ERP-0320: the units of a product or component line (owner decision
  * 2026-12-07). Ticked `in_stock` units of the warehouse are removed as lost
  * or damaged; typed serials are added as new units at the approval cost.
  */
@@ -262,7 +262,7 @@ export function AdjustmentForm({
 	]);
 
 	const navigate = useNavigate();
-	// ERP-0295: a prefilled item (stock card menu) needs its catalog before the line can be sent.
+	// ERP-0320: a prefilled item (stock card menu) needs its catalog before the line can be sent.
 	const prefilled = useQuery({
 		queryKey: ['products', 'one', initial?.productId ?? ''],
 		queryFn: () => getProduct(initial!.productId!),
@@ -375,7 +375,7 @@ export function AdjustmentForm({
 	/** The system's on-hand for an item in the chosen warehouse, or `null`. */
 	function systemQuantity(itemId: string, binId: string): string | null {
 		if (itemId === '') return null;
-		// ERP-0295 / BE-8-2: a product or component counts its in-stock units in the warehouse (any storage).
+		// ERP-0320 / BE-8-2: a product or component counts its in-stock units in the warehouse (any storage).
 		const unitLine = lines.find((line) => line.itemId === itemId && isUnitLine(line));
 		if (unitLine) {
 			const onHand = unitCounts.get(itemId);

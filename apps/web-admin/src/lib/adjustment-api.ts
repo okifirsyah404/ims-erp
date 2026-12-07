@@ -103,7 +103,7 @@ export type TStockAdjustmentDetail = {
 	 * none yet. Only for `product:read_cost` holders (PH-ADJ).
 	 */
 	averageCosts?: Record<string, number | null>;
-	/** ERP-0295: units of each product or component line, by line id. */
+	/** ERP-0320: units of each product or component line, by line id. */
 	units?: Record<string, TAdjustmentLineUnit[]>;
 };
 

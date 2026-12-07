@@ -61,7 +61,7 @@ import type { InventoryNumberingService } from '../services/inventory-numbering.
 import type { IStockValuationRepository } from '../contracts/stock-valuation.contract';
 import type { StockValuationService } from '../services/stock-valuation.service';
 
-/** Unit ledger of documents: receipt, delivery, returns, manual moves (ERP-0295). */
+/** Unit ledger of documents: receipt, delivery, returns, manual moves (ERP-0320). */
 export const SERIAL_UNIT_SERVICE_TOKEN: InjectionToken<SerialUnitService> =
 	Symbol('SERIAL_UNIT_SERVICE');
 /** `inventory.items` (tool/asset units, was `assets.assets`). */
@@ -148,7 +148,7 @@ export const ITEM_DOCUMENT_SERVICE_TOKEN: InjectionToken<ItemDocumentService> =
 	Symbol('ITEM_DOCUMENT_SERVICE');
 export const TOOL_SET_SERVICE_TOKEN: InjectionToken<ToolSetService> = Symbol('TOOL_SET_SERVICE');
 
-/** ADR-0036 catalogs (ERP-0292). */
+/** ADR-0036 catalogs (ERP-0317). */
 export const COMPONENT_MODEL_REPOSITORY_TOKEN: InjectionToken<IComponentModelRepository> = Symbol('COMPONENT_MODEL_REPOSITORY');
 export const COMPONENT_UNIT_REPOSITORY_TOKEN: InjectionToken<IComponentUnitRepository> = Symbol('COMPONENT_UNIT_REPOSITORY');
 export const COMPONENT_MODEL_IMAGE_REPOSITORY_TOKEN: InjectionToken<IGalleryImageRepository> = Symbol('COMPONENT_MODEL_IMAGE_REPOSITORY');

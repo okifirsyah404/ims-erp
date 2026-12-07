@@ -69,7 +69,7 @@ export const EXPORTED_PRODUCT_SERVICE_TOKEN: InjectionToken<ExportedProductServi
 export const PRODUCT_INVENTORY_PORT_TOKEN: InjectionToken<TProductInventoryPort> =
 	Symbol('PRODUCT_INVENTORY_PORT');
 /**
- * ERP-0295: the opening movement of a new unit ({@link IUnitOpeningPort}),
+ * ERP-0320: the opening movement of a new unit ({@link IUnitOpeningPort}),
  * wired to `StockService` by `registerInventory` (lazily, per call) and to
  * a throwing placeholder by `registerProduct`.
  */

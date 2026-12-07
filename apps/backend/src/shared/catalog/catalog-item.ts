@@ -45,7 +45,7 @@ export async function activeCatalogItems<T extends TCatalogSnapshot>(
 	);
 }
 
-/** The line columns naming a catalog item (ADR-0036; the legacy `product_id` was dropped by ERP-0295). */
+/** The line columns naming a catalog item (ADR-0036; the legacy `product_id` was dropped by ERP-0320). */
 export function catalogColumns(item: { id: string; productKind: string } | null): {
 	itemType: CatalogItemType | null;
 	itemId: string | null;

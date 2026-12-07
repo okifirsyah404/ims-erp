@@ -49,12 +49,12 @@ export class ProductKindsPort {
 		private readonly resolveFacade: () => Pick<ExportedProductService, 'productKinds' | 'countUnitsInWarehouse' | 'countUnitsByWarehouses'>,
 	) {}
 
-	/** ERP-0295: live product units stored per warehouse. */
+	/** ERP-0320: live product units stored per warehouse. */
 	countProductUnitsByWarehouses(warehouseIds: string[]): Promise<Array<{ warehouseId: string; value: number }>> {
 		return this.resolveFacade().countUnitsByWarehouses(warehouseIds);
 	}
 
-	/** ERP-0295: live product units stored in a warehouse. */
+	/** ERP-0320: live product units stored in a warehouse. */
 	countProductUnitsInWarehouse(warehouseId: string): Promise<number> {
 		return this.resolveFacade().countUnitsInWarehouse(warehouseId);
 	}
@@ -98,7 +98,7 @@ export class ExportedInventoryService {
 		/** B-29: manual movements for a project; optional for older tests. */
 		@inject(MOVEMENT_REPOSITORY_TOKEN)
 		private readonly movements?: Pick<IMovementRepository, 'listForProject'>,
-		/** ADR-0036 catalogs (ERP-0292); optional for older tests. */
+		/** ADR-0036 catalogs (ERP-0317); optional for older tests. */
 		@inject(COMPONENT_MODEL_REPOSITORY_TOKEN)
 		private readonly componentModels?: Pick<IComponentModelRepository, 'findByIds' | 'findBySku' | 'searchIds' | 'categoryNames'>,
 		@inject(MATERIAL_REPOSITORY_TOKEN)
@@ -349,7 +349,7 @@ export class ExportedInventoryService {
 
 	/**
 	 * Live product and component units stored in a warehouse (archive guard).
-	 * ERP-0295: read from the unit tables the documents now write, not from
+	 * ERP-0320: read from the unit tables the documents now write, not from
 	 * `item_serials`.
 	 */
 	async countLiveUnits(warehouseId: string): Promise<number> {
@@ -377,7 +377,7 @@ export class ExportedInventoryService {
 	 * Live units per warehouse, keyed by unit table (`product`, `component`).
 	 *
 	 * @remarks
-	 * ERP-0295: read from `product.product_units` (through the product facade)
+	 * ERP-0320: read from `product.product_units` (through the product facade)
 	 * and `inventory.component_units`, the tables the documents write.
 	 */
 	async countSerialKindsByWarehouse(

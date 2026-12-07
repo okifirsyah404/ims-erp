@@ -27,7 +27,7 @@ export type TPostingInvoice = {
 
 export type TPostingInvoiceItem = {
 	id: string;
-	/** ADR-0036 (ERP-0296): the catalog item of the line; both or neither. */
+	/** ADR-0036 (ERP-0321): the catalog item of the line; both or neither. */
 	itemType: string | null;
 	itemId: string | null;
 	lineTotal: number;

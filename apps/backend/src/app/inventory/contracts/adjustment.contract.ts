@@ -36,7 +36,7 @@ export const countedQuantitySchema = z.coerce
  * A material line carries `quantityAfter`, the counted **total**, not a delta:
  * the service snapshots the current on-hand as `quantityBefore` and derives
  * direction from their difference. A product or component line names units
- * instead (ERP-0295, owner decision 2026-12-07): `removedUnits` become `lost`
+ * instead (ERP-0320, owner decision 2026-12-07): `removedUnits` become `lost`
  * or `damaged`, `addedSerialNumbers` become new `in_stock` units at
  * `unitCost`.
  */

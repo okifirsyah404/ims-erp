@@ -82,7 +82,7 @@ else is _proposed_: verify before claiming it works. Full list with outcomes:
   `location`, `company`, `customer`, `supplier`, `product`, `warehouse`,
   `inventory`, `sale`, `procurement`, `finance`, `tax`, `payment`, `project`,
   `ticket`, `human_resource`, `document`, `notification`, `audit`,
-  `automation`, `investor`) and 234 tables (`validate-dbml.ts`, 2026-12-07, ERP-0295); each
+  `automation`, `investor`) and 234 tables (`validate-dbml.ts`, 2026-12-07, ERP-0320); each
   business module owns exactly one of them. Two exceptions are by design: the
   `user` and `organization` backend modules both live in the `auth` schema
   because Better Auth owns those tables (the standalone `organization` *schema*

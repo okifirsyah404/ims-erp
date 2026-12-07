@@ -131,7 +131,7 @@ export type TStockPostResult = {
 export type TStockMovementInput = {
 	warehouseId: string;
 	binId?: string | null;
-	/** ADR-0036 (ERP-0295): the catalog of `itemId`. */
+	/** ADR-0036 (ERP-0320): the catalog of `itemId`. */
 	itemType: 'product' | 'component' | 'material';
 	itemId: string;
 	/** Positive; the endpoint decides the direction. */
@@ -240,7 +240,7 @@ export const stockProjectOptionsQueryOptions = (search: string) =>
  * B-29: serial numbers of one product or component in one warehouse with a
  * status: `in_stock` units an issue or adjustment may take out, or `issued`
  * units a receipt may bring back (those have no warehouse). Reads the unit
- * list of the item's catalog (ERP-0295).
+ * list of the item's catalog (ERP-0320).
  */
 export const warehouseSerialsQueryOptions = (
 	itemType: 'product' | 'component',

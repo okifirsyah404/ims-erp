@@ -1,5 +1,5 @@
 /**
- * BE-8-2 (ERP-0297): the cross-model unit lists (`GET /products/units`,
+ * BE-8-2 (ERP-0322): the cross-model unit lists (`GET /products/units`,
  * `GET /inventory/component-units`) and the warehouse read scope that narrows
  * them and the material balance list.
  */

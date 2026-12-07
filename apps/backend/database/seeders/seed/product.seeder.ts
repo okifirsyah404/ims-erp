@@ -68,7 +68,7 @@ type TSeedProduct = {
  * @remarks
  * Fixed values, not faker: the seeder is the fixture every other seed and the
  * demo screens read, so it must be the same on every machine. The component
- * and material of the composition are seeded by `seedInventory` (ERP-0292).
+ * and material of the composition are seeded by `seedInventory` (ERP-0317).
  */
 const SEED_PRODUCTS: readonly TSeedProduct[] = [
 	{
@@ -157,7 +157,7 @@ const SEED_COMPOSITIONS = [
 
 /**
  * Writes a composition once; a product that already has live lines is left
- * alone. The lines name component models and materials by SKU (ERP-0292).
+ * alone. The lines name component models and materials by SKU (ERP-0317).
  */
 async function ensureComposition(composition: (typeof SEED_COMPOSITIONS)[number]): Promise<void> {
 	const [model] = await drizzleDB
@@ -258,7 +258,7 @@ async function ensureProduct(
 }
 
 /* ------------------------------------------------------------------------ *
- * ERP-0290 (ADR-0036, DB-8-1, DB-9-1): product models, units and installs
+ * ERP-0315 (ADR-0036, DB-8-1, DB-9-1): product models, units and installs
  * ------------------------------------------------------------------------ */
 
 /**
@@ -294,7 +294,7 @@ const SEED_INSTALLS = [
  *
  * @remarks
  * Each seed serial becomes a `product.product_units` row of its model, in
- * stock in the given warehouse (ERP-0295: no `inventory.item_serials` copy
+ * stock in the given warehouse (ERP-0320: no `inventory.item_serials` copy
  * any more); then {@link SEED_INSTALLS} are written. Runs after
  * `seedInventory`, which creates the component units. Idempotent on the serial
  * number and on `(product unit, component unit, installed_at)`.
@@ -303,7 +303,7 @@ const SEED_INSTALLS = [
  */
 export async function seedProductUnits(warehouseId: string): Promise<void> {
 	if (isProductionEnv()) return;
-	// ERP-0292: the composition names component models and materials, seeded by `seedInventory`.
+	// ERP-0317: the composition names component models and materials, seeded by `seedInventory`.
 	for (const composition of SEED_COMPOSITIONS) await ensureComposition(composition);
 	const serials = SEED_PRODUCTS.flatMap((row) => row.serials ?? []);
 	if (serials.length === 0) return;
@@ -376,11 +376,11 @@ export async function seedProductUnits(warehouseId: string): Promise<void> {
 			removedAt: install.removedAt ? new Date(install.removedAt) : null,
 			removalReason: install.removalReason,
 			outOfComposition: false,
-			notes: 'Seeded by database/seeders (ERP-0290)',
+			notes: 'Seeded by database/seeders (ERP-0315)',
 			createdAt: now,
 			updatedAt: now,
 		});
 		installs += 1;
 	}
-	logger.info({ productUnits: missing.length, installs }, 'Product units seeded (ERP-0290)');
+	logger.info({ productUnits: missing.length, installs }, 'Product units seeded (ERP-0315)');
 }

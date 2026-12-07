@@ -30,7 +30,7 @@ export class MaterialRepository implements IMaterialRepository {
 	 * Quantity on hand per material, over every warehouse or one.
 	 *
 	 * @remarks
-	 * ERP-0295: `stocks` is keyed by `material_id`.
+	 * ERP-0320: `stocks` is keyed by `material_id`.
 	 */
 	private async onHand(ids: string[] | undefined, warehouseId?: string): Promise<Map<string, number>> {
 		const rows = await this.database

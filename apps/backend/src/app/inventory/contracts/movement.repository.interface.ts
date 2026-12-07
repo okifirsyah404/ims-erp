@@ -71,7 +71,7 @@ export type TMovementCreateData = Omit<
  */
 export interface IMovementRepository {
 	/**
-	 * ERP-0295: records the units a movement moved (`inventory.movement_units`,
+	 * ERP-0320: records the units a movement moved (`inventory.movement_units`,
 	 * one row per unit, exactly one unit id set).
 	 */
 	recordUnits(

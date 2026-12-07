@@ -3,7 +3,7 @@ import { docDate, docId, docMoney } from '@http/openapi-fields';
 
 /**
  * The cross-item unit lists of BE-8-2 (`GET /products/units`,
- * `GET /inventory/component-units`; ERP-0297): one row per unit, across the
+ * `GET /inventory/component-units`; ERP-0322): one row per unit, across the
  * catalog items of one kind, for the Stock page and the warehouse detail.
  *
  * @remarks

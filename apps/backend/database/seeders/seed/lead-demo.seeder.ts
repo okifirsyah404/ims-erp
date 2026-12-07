@@ -100,7 +100,7 @@ export async function seedDemoLeads(now: number = Date.now()): Promise<number> {
 		},
 	] as const;
 
-	// ERP-0292: the first live product model (ADR-0036 catalog of kind product).
+	// ERP-0317: the first live product model (ADR-0036 catalog of kind product).
 	const product = await drizzleDB
 		.select({ id: productModels.id })
 		.from(productModels)
@@ -133,7 +133,7 @@ export async function seedDemoLeads(now: number = Date.now()): Promise<number> {
 			await drizzleDB.insert(leadItems).values({
 				leadId: lead.id,
 				productKind: product.kind,
-				// ERP-0291: the catalog item pair names the same id (ADR-0036).
+				// ERP-0316: the catalog item pair names the same id (ADR-0036).
 				itemType: product.kind,
 				itemId: product.id,
 				quantity: '2',

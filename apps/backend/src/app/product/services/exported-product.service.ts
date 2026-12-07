@@ -36,10 +36,10 @@ import type { ProductCategoryService } from './product-category.service';
  * the module's own repositories plus the inventory catalog port, never on a
  * service, so no service-to-service cycle can form (ADR-0026).
  *
- * ADR-0036 (ERP-0292): the catalog is three tables. Product models are read
+ * ADR-0036 (ERP-0317): the catalog is three tables. Product models are read
  * here; components and materials come from `inventory` through
  * {@link TProductInventoryPort}. The document modules store `item_type` +
- * `item_id` (ERP-0295/0296) but still ask this facade about any catalog id,
+ * `item_id` (ERP-0320/0296) but still ask this facade about any catalog id,
  * so every lookup answers for all three kinds with the same snapshot shape
  * (`productKind` says which catalog it came from).
  */
@@ -77,22 +77,22 @@ export class ExportedProductService {
 	}
 
 	/**
-	 * ERP-0295 (BE-9-1 ownership): the product unit writes of receipts,
+	 * ERP-0320 (BE-9-1 ownership): the product unit writes of receipts,
 	 * deliveries, returns and manual moves. Inventory calls these through the
 	 * facade, in its own transaction; the product module stays the only writer
 	 * of `product.product_units`.
 	 */
-	/** ERP-0295: live product units stored in a warehouse (warehouse archive guard, read by inventory). */
+	/** ERP-0320: live product units stored in a warehouse (warehouse archive guard, read by inventory). */
 	async countUnitsInWarehouse(warehouseId: string): Promise<number> {
 		return this.units ? this.units.countInWarehouse(warehouseId) : 0;
 	}
 
-	/** ERP-0295: live product units stored per warehouse (warehouse kind counts, read by inventory). */
+	/** ERP-0320: live product units stored per warehouse (warehouse kind counts, read by inventory). */
 	async countUnitsByWarehouses(warehouseIds: string[]): Promise<Array<{ warehouseId: string; value: number }>> {
 		return this.units ? this.units.countByWarehouses(warehouseIds) : [];
 	}
 
-	/** ERP-0297 (BE-8-2): `in_stock` product units and their summed own cost per warehouse (stock valuation, read by inventory). */
+	/** ERP-0322 (BE-8-2): `in_stock` product units and their summed own cost per warehouse (stock valuation, read by inventory). */
 	async unitValueByWarehouse(warehouseIds?: string[]): Promise<TUnitWarehouseValue[]> {
 		return this.units ? this.units.unitValueByWarehouse(warehouseIds) : [];
 	}

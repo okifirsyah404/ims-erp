@@ -26,7 +26,7 @@ let poItems: TPurchaseOrderItemSelect[];
 let receipts: (TGoodsReceiptSelect & { items: TGoodsReceiptItemSelect[] })[];
 let movements: { unitCost?: number | null; quantity: string; referenceType?: string | null }[];
 let units: { serialNumber?: string; purchaseOrderLineId?: string | null; movementId?: string | null; supplierWarrantyExpiresOn?: string | null }[];
-/** ERP-0295: the units recorded on each receipt line (`goods_receipt_item_units`). */
+/** ERP-0320: the units recorded on each receipt line (`goods_receipt_item_units`). */
 let lineUnits: { lineId: string; units: number }[];
 let committed: boolean;
 /** Registry calls made by the service (ERP-0044). */
@@ -100,7 +100,7 @@ beforeEach(() => {
 			getProduct: async (id: string) => ({ id, isSerialized: id === 'item-s', isStockTracked: id !== 'item-lic', organizationId: null }) as never,
 		},
 		{
-			/** ERP-0295: the receipt creates the units of a line in one call, through inventory. */
+			/** ERP-0320: the receipt creates the units of a line in one call, through inventory. */
 			async receiveUnits(_itemId: string, data: readonly (typeof units)[number][]) {
 				units.push(...data);
 				return data.map((unit) => ({ productUnitId: `pu-${unit.serialNumber}`, componentUnitId: null, serialNumber: unit.serialNumber!, unitCost: null }));

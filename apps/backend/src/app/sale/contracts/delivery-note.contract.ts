@@ -92,7 +92,7 @@ export const deliverableOrdersQuerySchema = z.object({
 
 /** `GET /sales/delivery-notes/serials`. */
 export const inStockSerialsQuerySchema = z.object({
-	itemType: z.enum(['product', 'component']).describe('Catalog of the item (ERP-0295): `product` or `component`; a material has no units'),
+	itemType: z.enum(['product', 'component']).describe('Catalog of the item (ERP-0320): `product` or `component`; a material has no units'),
 	itemId: z.uuid().describe('Product model or component model id'),
 	warehouseId: z.uuid().describe('Warehouse to look in'),
 });

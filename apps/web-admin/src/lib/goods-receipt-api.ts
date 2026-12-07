@@ -80,7 +80,7 @@ export type TGoodsReceiptInput = {
 		purchaseOrderItemId: string;
 		quantity: string;
 		serialNumbers: string[] | null;
-		/** ERP-0295: supplier warranty end (`YYYY-MM-DD`) stored on every unit the line creates. */
+		/** ERP-0320: supplier warranty end (`YYYY-MM-DD`) stored on every unit the line creates. */
 		supplierWarrantyExpiresOn?: string | null;
 	}[];
 };

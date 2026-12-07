@@ -9,7 +9,7 @@ export type TStockUnitNamePort = {
 };
 
 /**
- * Decorates one page of unit rows (BE-8-2, ERP-0297): warehouse and bin names
+ * Decorates one page of unit rows (BE-8-2, ERP-0322): warehouse and bin names
  * from the warehouse module contract, the model cover as a signed URL, and
  * the unit cost only for `product:read_cost` holders.
  *

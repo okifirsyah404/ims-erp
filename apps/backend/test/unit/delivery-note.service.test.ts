@@ -35,7 +35,7 @@ let soItems: TOrderItemSelect[];
 let notes: (TDeliveryNoteRow & { items: TDeliveryNoteItemSelect[] })[];
 let movements: { itemId: string; quantity: string; movementType: string; referenceType?: string | null }[];
 let sold: { productId: string; serials: readonly string[]; customerId: string | null }[];
-/** ERP-0295: the units recorded on each delivery line (`delivery_note_item_units`). */
+/** ERP-0320: the units recorded on each delivery line (`delivery_note_item_units`). */
 let recordedUnits: { lineId: string; units: number }[];
 /** B-30: the customer warranty end frozen on each sold serial batch. */
 let warranties: (string | null | undefined)[];
@@ -169,7 +169,7 @@ beforeEach(() => {
 		},
 		{ next: async () => '0001/SJ/IMS/XI/26' },
 		{
-			// ERP-0295: one transaction for movement, unit sale and line units; on a
+			// ERP-0320: one transaction for movement, unit sale and line units; on a
 			// throw the fake restores them, like the database rollback.
 			async run(work) {
 				const snapshot = { movements: [...movements], sold: [...sold], recordedUnits: [...recordedUnits] };
@@ -253,7 +253,7 @@ describe('delivery notes', () => {
 			expect.objectContaining({ itemId: 'item-a', movementType: 'issue', quantity: '10', referenceType: 'delivery_note' }),
 			expect.objectContaining({ itemId: 'item-s', movementType: 'issue', quantity: '2' }),
 		]);
-		// ERP-0295 specific identification: the serialized line carries its units' own cost.
+		// ERP-0320 specific identification: the serialized line carries its units' own cost.
 		expect(shipped.items.map((item) => item.unitCost)).toEqual([7_000, 1_000, null]);
 		expect(sold).toEqual([{ productId: 'item-s', serials: ['SN1', 'SN2'], customerId: 'cust-1' }]);
 		expect(recordedUnits).toEqual([{ lineId: expect.any(String), units: 2 }]);

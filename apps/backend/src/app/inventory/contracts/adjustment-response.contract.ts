@@ -82,7 +82,7 @@ export const stockAdjustmentDetailSchema = z
 				),
 			)
 			.optional()
-			.describe('ERP-0295: units of each product or component line by line id (removed units and added serials); filled by every document route that returns lines except posting an already-posted document'),
+			.describe('ERP-0320: units of each product or component line by line id (removed units and added serials); filled by every document route that returns lines except posting an already-posted document'),
 	})
 	.describe('An adjustment with its lines');
 

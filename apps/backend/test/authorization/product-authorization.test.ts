@@ -13,7 +13,7 @@
  * - the public catalog path is not shadowed by the admin `/products/:id` route;
  * - stock/items/borrowings stay in `inventory-authorization.test.ts`.
  *
- * ERP-0292 (BE-9-1) adds the unit sub-resource of products and the component
+ * ERP-0317 (BE-9-1) adds the unit sub-resource of products and the component
  * and material catalog routes of `inventory`, each over a stub service.
  */
 import { beforeAll, beforeEach, describe, expect, test } from 'bun:test';

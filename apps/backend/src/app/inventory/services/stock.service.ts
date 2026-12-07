@@ -78,7 +78,7 @@ export type TPostMovementInput = {
 	actorOrganizationId: string | null;
 	warehouseId: string;
 	binId?: string | null;
-	/** Catalog item moved (ERP-0296: was `productId`); its catalog is `itemType`. */
+	/** Catalog item moved (ERP-0321: was `productId`); its catalog is `itemType`. */
 	itemId: string;
 	movementType: MovementType;
 	/** Always positive; direction comes from {@link isOutbound}. */
@@ -103,7 +103,7 @@ export type TPostMovementInput = {
 	 */
 	condition?: 'good' | 'damaged';
 	/**
-	 * ADR-0036 (ERP-0292): the catalog of `itemId` when the caller knows it. A
+	 * ADR-0036 (ERP-0317): the catalog of `itemId` when the caller knows it. A
 	 * material posts its balance with `material_id` and the movement with the
 	 * catalog pair; callers that still pass a bare product id leave both empty
 	 * until phase I6.
@@ -117,7 +117,7 @@ const DAMAGED_FIRST_TYPES: readonly string[] = ['return_out'];
 /** A movement plus the balance it produced. */
 export type TPostedMovement = {
 	movement: TProductMovementSelect;
-	/** Null for a product or component movement: their stock is the count of `in_stock` units (ERP-0295). */
+	/** Null for a product or component movement: their stock is the count of `in_stock` units (ERP-0320). */
 	balance: TStockSelect | null;
 	/** The balance scope the row lives in (the warehouse's, not the caller's). */
 	scopeOrganizationId: string | null;
@@ -274,7 +274,7 @@ export class StockService {
 	async postManual(kind: 'receipt' | 'issue', input: TManualMovementInput): Promise<TPostedMovement> {
 		const product = (await this.products.productsById([input.itemId])).get(input.itemId);
 		if (!product) throw new InventoryReferenceError('product');
-		// ERP-0295: the body names the catalog; the item must be of that catalog.
+		// ERP-0320: the body names the catalog; the item must be of that catalog.
 		if (input.itemType && product.productKind !== input.itemType) {
 			throw new InventoryRuleViolationError(`"${product.sku}" is not a ${input.itemType}`);
 		}
@@ -299,7 +299,7 @@ export class StockService {
 					...rest,
 					itemType: product.productKind as 'product' | 'component' | 'material',
 					movementType: kind,
-					// ERP-0295 specific identification: an issue is valued at the units it
+					// ERP-0320 specific identification: an issue is valued at the units it
 					// takes, a receipt at the model's purchase price (an issued unit that
 					// comes back keeps its own cost).
 					unitCost:
@@ -359,7 +359,7 @@ export class StockService {
 	}
 
 	/**
-	 * One page of material balances with names (BE-8-2, ERP-0297).
+	 * One page of material balances with names (BE-8-2, ERP-0322).
 	 *
 	 * @remarks
 	 * `stocks` holds materials only (DB-8-1); products and components are
@@ -502,7 +502,7 @@ export class StockService {
 			if (input.targetWarehouseId) await this.assertMaterialStorableIn(input.itemId, input.targetWarehouseId);
 		}
 		const occurredAt = input.occurredAt ?? new Date();
-		// ERP-0295 (owner decision 2026-12-07): products and components are
+		// ERP-0320 (owner decision 2026-12-07): products and components are
 		// valued by specific identification and counted as `in_stock` units, so
 		// their movements are ledger rows only; `stocks` holds materials.
 		if (input.itemType === 'product' || input.itemType === 'component') {
@@ -552,7 +552,7 @@ export class StockService {
 					organizationId: input.actorOrganizationId,
 					code,
 					movementType: input.movementType,
-					// ERP-0295: only materials reach this path (`stocks` is material-only).
+					// ERP-0320: only materials reach this path (`stocks` is material-only).
 					catalogItemType: 'material',
 					catalogItemId: input.itemId,
 					warehouseId: input.warehouseId,
@@ -699,7 +699,7 @@ export class StockService {
 		// than relying on the status flip to be the only signal.
 		const existing = await this.movementRepository.findReversalOf(movementId);
 		if (existing) throw new MovementAlreadyReversedError();
-		// ERP-0295: a product or component movement moved units; undoing it is a
+		// ERP-0320: a product or component movement moved units; undoing it is a
 		// unit document (return, adjustment), never a quantity reversal.
 		if (original.catalogItemType === 'product' || original.catalogItemType === 'component') {
 			throw new InventoryRuleViolationError('A product or component movement cannot be reversed; post the opposite unit document instead');
@@ -930,7 +930,7 @@ export class StockService {
 	 * the balance scope rule.
 	 */
 	/**
-	 * ERP-0295 (BE-9-1 "opening value"): a unit created outside a document
+	 * ERP-0320 (BE-9-1 "opening value"): a unit created outside a document
 	 * (Add unit, create with a first unit, catalog import) enters the ledger as
 	 * a one-piece `receipt` at its unit cost, with its `movement_units` row.
 	 */

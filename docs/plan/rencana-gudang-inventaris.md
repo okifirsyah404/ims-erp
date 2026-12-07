@@ -96,9 +96,9 @@ tidak mengerjakan location/address/Stepper/Leaflet.
 
 ### 3.4 Antrian dan file bersama
 
-- **Migrasi:** satu jendela pada satu waktu. Urutan: `ERP-0277` (location) →
-  `ERP-0284` (drop 8 tabel) → `ERP-0290` (product/inventory) →
-  `ERP-0291` (sale/procurement/finance/project/ticket) → `ERP-0286`
+- **Migrasi:** satu jendela pada satu waktu. Urutan: `ERP-0302` (location) →
+  `ERP-0309` (drop 8 tabel) → `ERP-0315` (product/inventory) →
+  `ERP-0316` (sale/procurement/finance/project/ticket) → `ERP-0311`
   (warehouse organizations) → fase migrasi berikutnya.
 - **`routeTree.gen.ts`:** regenerate tepat sebelum commit fase yang mengubah
   route; tidak dua stream bersamaan.
@@ -112,18 +112,20 @@ tidak mengerjakan location/address/Stepper/Leaflet.
 
 Setiap baris = satu fase = satu commit. Tidak ada subagent.
 
+> **Penomoran ulang 2026-12-07:** ID fase G3..I13 digeser +25 (ERP-0277..0302 → ERP-0302..0327) karena main sudah memakai ERP-0277..0301. Pesan commit lama dan nama folder migrasi (`erp0277` … `erp0296`) tetap memakai nomor lama.
+
 | Fase | ERP | Isi | Commit |
 | --- | --- | --- | --- |
 | G1 | 0275 | `packages/ui` Stepper + `components/form/step-tracker.tsx`; animasi `tw-animate-css`, reduced-motion; cek `TooltipProvider` di `MainLayout` | `feat(ui): add stepper and step tracker` |
 | G2 | 0276 | `packages/map` baru (leaflet + react-leaflet) + `AddressLocationPicker` pin-pick: klik/drag, input lat/long, combobox manual; tanpa fly-to/reverse/geocode; `VITE_MAP_TILE_URL` + `.env.example` + OSM attribution; lazy client-only | `feat(map): add address location picker` |
-| G3 | 0277 | DB-2-1 step 1: `location.addresses` (tags, `default` partial unique, point, checks, index), `owner_type` kanonik 8 nilai, tanpa `organization_id`; docs.dbml + migrasi `location` | `feat(database): add polymorphic location addresses` |
-| G4 | 0278 | BE-2-1 `AddressService` (`listByOwner/get/create/update/softDelete/setDefault/measureDistances`), normalisasi tag, point sekali tulis; tanpa endpoint alamat generik | `feat(location): add shared address service` |
-| G5 | 0279 | Cutover warehouse ke `location.addresses` + adaptasi web minimal (list/detail/form); route `PUT/DELETE /:id/address` tetap sampai W1; seeder warehouse | `refactor(warehouse): read addresses through location` |
-| G6 | 0280 | Cutover company + letterhead backend + halaman print/ekspor; seeder company | `refactor(company): use shared addresses in letterhead` |
-| G7 | 0281 | Cutover customer person/company + import + invitation; adaptasi form customer | `refactor(customer): use shared addresses` |
-| G8 | 0282 | Cutover supplier person/company + import; adaptasi form supplier | `refactor(supplier): use shared addresses` |
-| G9 | 0283 | Cutover project (tag `site`/`default`, `measureDistances` pindah) + HR employee; adaptasi halaman project/employee; seeder | `refactor(project,human-resource): use shared addresses` |
-| G10 | 0284 | Web address forms 3 app (customer, supplier, warehouse, company profile, employee, claim, web-employee, portal), tag picker + `Set as default`; drops: 8 tabel alamat + `project.projects.address_id`; hapus key `kind`/primary | `feat(web): move address forms to shared shape` |
+| G3 | 0302 | DB-2-1 step 1: `location.addresses` (tags, `default` partial unique, point, checks, index), `owner_type` kanonik 8 nilai, tanpa `organization_id`; docs.dbml + migrasi `location` | `feat(database): add polymorphic location addresses` |
+| G4 | 0303 | BE-2-1 `AddressService` (`listByOwner/get/create/update/softDelete/setDefault/measureDistances`), normalisasi tag, point sekali tulis; tanpa endpoint alamat generik | `feat(location): add shared address service` |
+| G5 | 0304 | Cutover warehouse ke `location.addresses` + adaptasi web minimal (list/detail/form); route `PUT/DELETE /:id/address` tetap sampai W1; seeder warehouse | `refactor(warehouse): read addresses through location` |
+| G6 | 0305 | Cutover company + letterhead backend + halaman print/ekspor; seeder company | `refactor(company): use shared addresses in letterhead` |
+| G7 | 0306 | Cutover customer person/company + import + invitation; adaptasi form customer | `refactor(customer): use shared addresses` |
+| G8 | 0307 | Cutover supplier person/company + import; adaptasi form supplier | `refactor(supplier): use shared addresses` |
+| G9 | 0308 | Cutover project (tag `site`/`default`, `measureDistances` pindah) + HR employee; adaptasi halaman project/employee; seeder | `refactor(project,human-resource): use shared addresses` |
+| G10 | 0309 | Web address forms 3 app (customer, supplier, warehouse, company profile, employee, claim, web-employee, portal), tag picker + `Set as default`; drops: 8 tabel alamat + `project.projects.address_id`; hapus key `kind`/primary | `feat(web): move address forms to shared shape` |
 
 Gate akhir Fase 0: typecheck + test + lint + locale + `validate-dbml.ts` `OK` +
 UAT alamat 3 app. Baru subagent dipanggil.
@@ -137,29 +139,29 @@ fase hijau.
 
 | Fase | ERP | Isi | Butuh | Commit |
 | --- | --- | --- | --- | --- |
-| W1 | 0285 | BE-8-1: `PUT /warehouses/:id` satu body + satu transaksi + satu audit; hapus `PATCH` + `PUT/DELETE /:id/address`; update `lib/warehouse-api.ts` | G10 | `feat(warehouse): update warehouse and address in one put` |
-| W2 | 0286 | BE-8-3 + DB-7-1: hapus link organisasi gudang, ganti cek jadi "warehouse live", `/warehouses/linked` semua live, hapus tab/helper web; migrasi drop `warehouse_organizations` | G10 | `refactor(warehouse): remove organization links` |
-| W3 | 0287 | WA-7-1: dialog create 2 langkah (StepTracker + AddressLocationPicker), tanpa switch active, `WarehouseDataFields`/`WarehouseAddressFields`, `WarehouseEditDialog`, hapus route edit + crumb, row action buka dialog, nav/locale | W1, W2, G1, G2 | `feat(web): add two-step warehouse create and edit dialogs` |
-| W4 | 0288 | WA-7-2 bagian address card + map read-only, person in charge section, skeleton, locale, hapus tab Organizations; section 1/3 ditunda | W3 | `feat(web): add warehouse address and person in charge sections` |
-| W5 | 0289 | WA-7-2 section 1 (count + goods value) dan section 3 (tab full-width berikon unit/material/storage) memakai `unit-stock-table`/`material-balance-table` PI | W4, I8 | `feat(web): complete warehouse detail with units and value` |
+| W1 | 0310 | BE-8-1: `PUT /warehouses/:id` satu body + satu transaksi + satu audit; hapus `PATCH` + `PUT/DELETE /:id/address`; update `lib/warehouse-api.ts` | G10 | `feat(warehouse): update warehouse and address in one put` |
+| W2 | 0311 | BE-8-3 + DB-7-1: hapus link organisasi gudang, ganti cek jadi "warehouse live", `/warehouses/linked` semua live, hapus tab/helper web; migrasi drop `warehouse_organizations` | G10 | `refactor(warehouse): remove organization links` |
+| W3 | 0312 | WA-7-1: dialog create 2 langkah (StepTracker + AddressLocationPicker), tanpa switch active, `WarehouseDataFields`/`WarehouseAddressFields`, `WarehouseEditDialog`, hapus route edit + crumb, row action buka dialog, nav/locale | W1, W2, G1, G2 | `feat(web): add two-step warehouse create and edit dialogs` |
+| W4 | 0313 | WA-7-2 bagian address card + map read-only, person in charge section, skeleton, locale, hapus tab Organizations; section 1/3 ditunda | W3 | `feat(web): add warehouse address and person in charge sections` |
+| W5 | 0314 | WA-7-2 section 1 (count + goods value) dan section 3 (tab full-width berikon unit/material/storage) memakai `unit-stock-table`/`material-balance-table` PI | W4, I8 | `feat(web): complete warehouse detail with units and value` |
 
 ### 5.2 Subagent PI — Product + Inventory
 
 | Fase | ERP | Isi | Butuh | Commit |
 | --- | --- | --- | --- | --- |
-| I1 | 0290 | DB-8-1 + DB-8-2 + DB-8-3 + DB-9-1 schema `product` + `inventory`: `product_models`/`product_units`/`component_models`/`component_units`, kategori inventory, stok material, `installed_components`, seeders unit/install/stok | G10 | `feat(database): split catalogs and units per kind` |
-| I2 | 0291 | DB-8-1 lanjutan: `item_type`+`item_id` (+ unit id) di 19 tabel `sale`/`procurement`/`finance`/`project`, `ticket.tickets.product_unit_id`/`component_unit_id`; seeders; update module-ownership, table count, `AGENTS.md` | I1 | `feat(database): reference catalog items and units in documents` |
-| I3 | 0292 | BE-9-1 inti product/inventory: katalog per jenis, `GET/POST /:id/units`, `GET/PATCH /:unitId`, create with first unit, `storageWarehouseId` per status, transisi status, composition CRUD paginated, hapus `productKind`, `unitsInStock`, opening import per katalog; adaptasi minimal web list | I2 | `feat(product,inventory): add per-kind catalogs and unit endpoints` |
-| I4 | 0293 | BE-9-2 material storage warehouse (guard semua jalur tulis, `storableIn`, archive ditolak) + BE-9-3 kategori component/material; wiring kategori web minimal | I3 | `feat(inventory): add material warehouse and category routes` |
-| I5 | 0294 | BE-10-1 install/remove component units + BE-11-1 service history per unit | I4 | `feat(product,ticket): install component units and track service` |
-| I6 | 0295 | BE-9-1 ekor sale + procurement: quotation/order/invoice/PR/PO/receipt/return pindah `itemType`+`itemId`, receipt membuat unit per serial + supplier warranty, delivery memilih unit, return memakai unit yang sama, movement unit, stock receive/issue/adjust unit-aware; adaptasi web item picker | I5 | `feat(sale,procurement,inventory): move documents to units` |
-| I7 | 0296 | BE-9-1 ekor finance + project: supplier bill items, journal lines, lead items; transaksi lintas modul; adaptasi minimal web | I6 | `feat(finance,project): reference catalog items and units` |
-| I8 | 0297 | BE-8-2 + tabel bersama: `GET /products/units`, `GET /inventory/component-units`, `GET /stock` material-only + `averageCost`/`totalValue`, `GET /stock/valuation` split, count `GET /warehouses/:id`; `unit-stock-table.tsx` + `material-balance-table.tsx`; WA-8-7 stock tabs + dialog receive/issue | I7 | `feat(warehouse,inventory): add unit stock lists and valuation` |
-| I9 | 0298 | Side Nav + route moves + WA-8-1/8-4: rebuild nav Inventory, `/products/list`, `components/list`, `materials/list`, `/inventory/stock/list`; hapus value/receive/issue pages, crumb, locale; update `build-crumbs`, `itemListLink`, dashboard links, duplikasi route adjust | I8 | `feat(web): rebuild inventory nav and stock pages` |
-| I10 | 0299 | WA-8-1/8-4 list + dialog create 2 langkah (component first unit, material opening qty + storage warehouse), import template icon | I9 | `feat(web): add component and material catalogs` |
-| I11 | 0300 | WA-5-2/5-4 + WA-8-2/8-14: detail product/component per section, gallery, composition, units, add/edit unit dialog, unit detail product/component, install/remove UI, link unit | I10 | `feat(web): add product and component unit details` |
-| I12 | 0301 | WA-8-12/8-13 kategori component/material + combobox/filter per kind | I11 | `feat(web): add component and material categories` |
-| I13 | 0302 | WA-5-1/5-3, WA-9-1/9-2, WA-10-1, WA-8-10/8-11, import product per unit, locale sisa | I12 | `feat(web): complete product, receipt and delivery pages` |
+| I1 | 0315 | DB-8-1 + DB-8-2 + DB-8-3 + DB-9-1 schema `product` + `inventory`: `product_models`/`product_units`/`component_models`/`component_units`, kategori inventory, stok material, `installed_components`, seeders unit/install/stok | G10 | `feat(database): split catalogs and units per kind` |
+| I2 | 0316 | DB-8-1 lanjutan: `item_type`+`item_id` (+ unit id) di 19 tabel `sale`/`procurement`/`finance`/`project`, `ticket.tickets.product_unit_id`/`component_unit_id`; seeders; update module-ownership, table count, `AGENTS.md` | I1 | `feat(database): reference catalog items and units in documents` |
+| I3 | 0317 | BE-9-1 inti product/inventory: katalog per jenis, `GET/POST /:id/units`, `GET/PATCH /:unitId`, create with first unit, `storageWarehouseId` per status, transisi status, composition CRUD paginated, hapus `productKind`, `unitsInStock`, opening import per katalog; adaptasi minimal web list | I2 | `feat(product,inventory): add per-kind catalogs and unit endpoints` |
+| I4 | 0318 | BE-9-2 material storage warehouse (guard semua jalur tulis, `storableIn`, archive ditolak) + BE-9-3 kategori component/material; wiring kategori web minimal | I3 | `feat(inventory): add material warehouse and category routes` |
+| I5 | 0319 | BE-10-1 install/remove component units + BE-11-1 service history per unit | I4 | `feat(product,ticket): install component units and track service` |
+| I6 | 0320 | BE-9-1 ekor sale + procurement: quotation/order/invoice/PR/PO/receipt/return pindah `itemType`+`itemId`, receipt membuat unit per serial + supplier warranty, delivery memilih unit, return memakai unit yang sama, movement unit, stock receive/issue/adjust unit-aware; adaptasi web item picker | I5 | `feat(sale,procurement,inventory): move documents to units` |
+| I7 | 0321 | BE-9-1 ekor finance + project: supplier bill items, journal lines, lead items; transaksi lintas modul; adaptasi minimal web | I6 | `feat(finance,project): reference catalog items and units` |
+| I8 | 0322 | BE-8-2 + tabel bersama: `GET /products/units`, `GET /inventory/component-units`, `GET /stock` material-only + `averageCost`/`totalValue`, `GET /stock/valuation` split, count `GET /warehouses/:id`; `unit-stock-table.tsx` + `material-balance-table.tsx`; WA-8-7 stock tabs + dialog receive/issue | I7 | `feat(warehouse,inventory): add unit stock lists and valuation` |
+| I9 | 0323 | Side Nav + route moves + WA-8-1/8-4: rebuild nav Inventory, `/products/list`, `components/list`, `materials/list`, `/inventory/stock/list`; hapus value/receive/issue pages, crumb, locale; update `build-crumbs`, `itemListLink`, dashboard links, duplikasi route adjust | I8 | `feat(web): rebuild inventory nav and stock pages` |
+| I10 | 0324 | WA-8-1/8-4 list + dialog create 2 langkah (component first unit, material opening qty + storage warehouse), import template icon | I9 | `feat(web): add component and material catalogs` |
+| I11 | 0325 | WA-5-2/5-4 + WA-8-2/8-14: detail product/component per section, gallery, composition, units, add/edit unit dialog, unit detail product/component, install/remove UI, link unit | I10 | `feat(web): add product and component unit details` |
+| I12 | 0326 | WA-8-12/8-13 kategori component/material + combobox/filter per kind | I11 | `feat(web): add component and material categories` |
+| I13 | 0327 | WA-5-1/5-3, WA-9-1/9-2, WA-10-1, WA-8-10/8-11, import product per unit, locale sisa | I12 | `feat(web): complete product, receipt and delivery pages` |
 
 ## 6. Peta halaman → fase
 

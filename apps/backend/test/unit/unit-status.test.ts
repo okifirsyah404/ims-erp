@@ -11,7 +11,7 @@ const inWarehouse = { storageWarehouseId: WAREHOUSE, binId: null };
 const outside = { storageWarehouseId: null, binId: null };
 
 /** BE-9-1 / DB-8-1: unit status transitions and the storage warehouse per status. */
-describe('unit status rules (ERP-0292)', () => {
+describe('unit status rules (ERP-0317)', () => {
 	test('a new unit starts in stock and needs its storage warehouse', () => {
 		expect(unitWriteViolation(PRODUCT_UNIT_TRANSITIONS, null, 'in_stock', inWarehouse)).toBeNull();
 		expect(unitWriteViolation(PRODUCT_UNIT_TRANSITIONS, null, 'in_stock', outside)).toBe('warehouseRequired');

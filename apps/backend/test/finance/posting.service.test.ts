@@ -203,7 +203,7 @@ describe('PostingService.post', () => {
 		expect(lines).toHaveLength(2);
 	});
 
-	test('writes the catalog item pair of a line, or neither half of it (ERP-0296)', async () => {
+	test('writes the catalog item pair of a line, or neither half of it (ERP-0321)', async () => {
 		const { lines } = await h.service.post(tx, {
 			organizationId: ORG,
 			entryDate: '2026-01-15',
