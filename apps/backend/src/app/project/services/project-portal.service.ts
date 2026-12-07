@@ -1,6 +1,6 @@
 import { USER_SERVICE_TOKEN } from '@app/user/constants/di';
 import type { UserService } from '@app/user/services/user.service';
-import type { EvidenceKind, ProjectStage, ProjectStatus, TaskStatus } from '@drizzle/schemas/project.schema';
+import type { EvidenceKind, ProjectKind, ProjectStage, ProjectStatus, TaskStatus } from '@drizzle/schemas/project.schema';
 import { type IObjectStorage, OBJECT_STORAGE_TOKEN } from '@providers/s3/object-storage';
 import { inject, injectable } from 'tsyringe';
 import { HANDOVER_REPOSITORY_TOKEN, PROJECT_REPOSITORY_TOKEN } from '../constants/di';
@@ -24,6 +24,8 @@ export type TPortalProject = {
 	title: string;
 	siteName: string | null;
 	stage: ProjectStage;
+	/** DB-3-6: decides which stages the customer sees. */
+	kind: ProjectKind;
 	status: ProjectStatus;
 	targetStartDate: string | null;
 	targetEndDate: string | null;
@@ -94,6 +96,7 @@ export class ProjectPortalService {
 			title: project.title,
 			siteName: project.siteName,
 			stage: project.stage,
+			kind: project.kind,
 			status: project.status,
 			targetStartDate: project.targetStartDate,
 			targetEndDate: project.targetEndDate,

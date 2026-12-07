@@ -7,6 +7,7 @@ import { organizationHeaders } from './organization-store';
 import type { TCompanyProfile } from './company-api';
 import type { TPdfLink, TQuotationCustomerSnapshot } from './quotation-api';
 import type { TSalesOrderItem } from './sales-order-api';
+import type { TProjectBadge } from './project-api';
 import { fetchOrNetworkError } from '@/lib/network-error';
 
 /**
@@ -103,6 +104,8 @@ export type TInvoiceDetail = TInvoice & {
 		lineTotal: number;
 	}[];
 	receipts: TReceipt[];
+	/** BE-3-6: the project of the invoice or of its order. */
+	project: TProjectBadge | null;
 	order: {
 		id: string;
 		code: string;

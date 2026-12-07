@@ -2,7 +2,7 @@ import { inject, injectable } from 'tsyringe';
 import type { TInvoiceItemSelect, TInvoiceSelect } from '@drizzle/schemas/sale.schema';
 import { INVOICE_REPOSITORY_TOKEN } from '../constants/ar-di';
 import type { TInvoiceRepository } from '../contracts/invoice.repository.interface';
-import type { IExportedInvoiceService } from '../contracts/exported-invoice.contract';
+import type { IExportedInvoiceService, TOrderInvoices } from '../contracts/exported-invoice.contract';
 
 /**
  * Cross-module export facade for the sales module's invoices.
@@ -27,7 +27,8 @@ export class ExportedInvoiceService implements IExportedInvoiceService {
 			| 'listTaxInvoicesInRange'
 			| 'listItems'
 			| 'countReceiptsByWithholdingTaxIds'
-		>,
+		> &
+			Partial<Pick<TInvoiceRepository, 'listByOrder' | 'listReceipts'>>,
 	) {}
 
 	countReceiptsByWithholdingTaxIds(organizationId: string, taxIds: readonly string[]): Promise<Map<string, number>> {
@@ -60,4 +61,13 @@ export class ExportedInvoiceService implements IExportedInvoiceService {
 		const rows = await this.invoices.listTaxInvoicesInRange(organizationId, startDate, endDate);
 		return Promise.all(rows.map(async (invoice) => ({ invoice, items: await this.invoices.listItems(organizationId, invoice.id) })));
 	}
+
+	async invoicesOfOrders(organizationId: string, orderIds: readonly string[]): Promise<TOrderInvoices[]> {
+		const { listByOrder, listReceipts } = this.invoices;
+		if (!listByOrder || !listReceipts) return [];
+		const lists = await Promise.all(orderIds.map((orderId) => listByOrder.call(this.invoices, orderId)));
+		const rows = lists.flat().filter((invoice) => invoice.organizationId === null || invoice.organizationId === organizationId);
+		return Promise.all(rows.map(async (invoice) => ({ invoice, receipts: await listReceipts.call(this.invoices, organizationId, invoice.id) })));
+	}
 }
+

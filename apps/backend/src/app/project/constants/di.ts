@@ -26,6 +26,7 @@ import type { HandoverService } from '../services/handover.service';
 import type { LeadService } from '../services/lead.service';
 import type { LicenseApiService } from '../services/license-api.service';
 import type { LicensingService } from '../services/licensing.service';
+import type { ExportedProjectService } from '../services/exported-project.service';
 import type { ProjectLookupService } from '../services/project-lookup.service';
 import type { ProjectNumberingService } from '../services/project-numbering.service';
 import type { ProjectPortalService } from '../services/project-portal.service';
@@ -66,6 +67,8 @@ export const MEAL_ALLOWANCE_SERVICE_TOKEN: InjectionToken<MealAllowanceService> 
 export const PROJECT_LOOKUP_SERVICE_TOKEN: InjectionToken<ProjectLookupService> = Symbol(
 	'PROJECT_LOOKUP_SERVICE_TOKEN',
 );
+/** BE-3-6 (ERP-0328): Sale creates, joins and releases the project of an order through it. */
+export const EXPORTED_PROJECT_SERVICE_TOKEN: InjectionToken<ExportedProjectService> = Symbol('EXPORTED_PROJECT_SERVICE_TOKEN');
 export const HANDOVER_REPOSITORY_TOKEN: InjectionToken<IHandoverRepository> = Symbol('HANDOVER_REPOSITORY_TOKEN');
 export const HANDOVER_SERVICE_TOKEN: InjectionToken<HandoverService> = Symbol('HANDOVER_SERVICE_TOKEN');
 /** Customer-portal view of projects (ERP-0022): the contract the portal uses. */

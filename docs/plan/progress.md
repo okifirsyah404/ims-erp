@@ -12,6 +12,67 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-08 - ERP-0328 one project per sales order (DB-3-6, BE-3-6, WA-3-2, WA-10-3)
+
+Branch `feat/erp-0328-project-per-sales-order` from `origin/main` 2a57d41d.
+Owner decisions (Dafrin, 2026-12-07): every sale is a project; kinds "with
+installation" / "without installation" chosen on the SPH; the project is
+created with the sales order; a renewal or add-on SPH names an existing
+project and its order joins it; first PIC = lead owner, else empty.
+
+- **Gates:** `docs/database/` read (docs.dbml project and sale tables,
+  module-ownership, logical-references, integrity §8.4; data-dictionary
+  skimmed, implementation-phases skipped as history). Manual grill: project
+  module owns `project.projects.project_kind`; sale owns
+  `quotations`/`orders`.`project_kind` and `project_id` (plain nullable
+  uuid, ADR-0014) and never writes `project.*`; contract methods
+  `ExportedProjectService.createForOrder`, `attachOrder`, `releaseOrder`,
+  `assertProjectOfCustomer`; company-wide (no tenant column); kind
+  vocabulary in the CHECK and in code (`PROJECT_KIND_STAGES`, per-kind
+  `REQUIRED_EVIDENCE`).
+- **Database:** migration
+  `20261207163726_erp0328_project_kind_and_order_project` (kind on
+  projects/quotations/orders, `project_id` on quotations/orders, indexes,
+  checks, idempotent backfill). Applied to the dev DB; `drizzle-kit check`
+  fine, `generate --explain` no changes; `validate-dbml.ts` OK.
+- **Backend:** project created in the order's transaction; joining orders
+  add to the contract value; stages/closing per kind; kind change on
+  `PUT /projects/:id` with guards; close needs a PIC; order cancel rules;
+  `GET /projects/:id/sales-summary`; `project` badge on quotation, order,
+  invoice and delivery-note responses; `GET /tickets?projectId=`; licence
+  detail returns `projectId` for the renewal SPH. `POST /projects` and
+  `GET /projects/open-deals` removed. Demo seeder
+  `project-per-order-demo` (installation deal + joining renewal + project
+  without installation).
+- **Web-admin:** SPH kind cards and existing-project picker; order toast with
+  "Open project"; project badges on SPH/order/invoice/delivery note;
+  project detail rebuilt (header with kind/PIC, sticky stage bar per kind
+  with guarded Close, change-kind dialog, Sales section, Tickets card);
+  projects list without create, with kind filter and column; licence
+  renewal prefills the project.
+- **Spec:** the rename to with/without installation, the project UX and the
+  SPH print labels (commits left out of the #302 squash) are carried here;
+  BE-3-6 now names `PUT /projects/:id` (the existing route).
+- **Checks:** backend `bunx tsc --noEmit` 0 errors, `bun test` 2457 pass /
+  0 fail, `bun run lint` 0 errors; web-admin `bunx tsc -p
+  tsconfig.app.json --noEmit` 0 errors, `bun test` 378 pass, lint 0
+  errors; locales 114 pass; `gen-role-permission.ts` 996 routes.
+- **API smoke on the dev DB** (seeded, `bun run drizzle:seed`): projects list
+  shows kinds and empty PIC; the demo project's sales summary lists the
+  creating and the joining order with contract value 31.080.000; a
+  without-installation project lists 4 stages and needs only a BAST; stage
+  `installation` on it is refused; kind change both ways works; cancelling
+  the creating order while a renewal order exists is refused; cancelling the
+  renewal order lowers the contract value back to 27.750.000.
+- Browser UAT `docs/adjustment/5-pengerjaan/uat/ERP-0328.md`: all 10 steps
+  Valid (AI in the browser, 2026-12-08). One finding, ERP-0328-F1: the
+  reason written on a project cancelled with its order was English; now
+  "SO ‹code› dibatalkan: ‹reason›" (`exported-project.service.ts`); backend
+  `bun test` 2457 pass / 0 fail, `bunx tsc --noEmit` 0 errors after the fix.
+- `docs/database/` unchanged by the F1 fix (reviewed).
+
+**Next task:** ERP-0329 (SPH format: DB-11-1, BE-12-1, WA-10-2).
+
 ## 2026-12-07 - PR #300 checks: web-admin Docker build and GitGuardian
 
 Two required checks failed on PR #300; no feature or schema change.

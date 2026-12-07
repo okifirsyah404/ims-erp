@@ -110,6 +110,15 @@ export class SalesReturnRepository implements ISalesReturnRepository {
 		return row ?? null;
 	}
 
+	async listByOrders(orderIds: string[]): Promise<TReturnSelect[]> {
+		if (orderIds.length === 0) return [];
+		return this.database
+			.select()
+			.from(returns)
+			.where(and(inArray(returns.orderId, orderIds), isNull(returns.deletedAt)))
+			.orderBy(asc(returns.returnDate), asc(returns.id));
+	}
+
 	findItems(returnId: string): Promise<TReturnItemSelect[]> {
 		return this.database
 			.select()

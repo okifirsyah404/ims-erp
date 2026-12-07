@@ -18,10 +18,8 @@ import {
 	bastListQuerySchema,
 	costBodySchema,
 	costFormFieldsSchema,
-	createProjectSchema,
 	evidenceUploadFieldsSchema,
 	evidenceUploadSchema,
-	openDealsQuerySchema,
 	projectChildParamSchema,
 	projectIdParamSchema,
 	projectListQuerySchema,
@@ -37,8 +35,8 @@ import {
 	projectCostSchema,
 	projectDetailSchema,
 	projectEvidenceSchema,
-	projectOpenDealSchema,
 	projectRecordSchema,
+	projectSalesSummarySchema,
 	projectSiteVisitAdminSchema,
 	projectSiteVisitProjectSchema,
 	projectSiteVisitSchema,
@@ -49,7 +47,7 @@ import {
 } from '../contracts/project-response.contract';
 import type { TProjectStats } from '../contracts/project.repository.interface';
 import type { TBastDraft } from '../services/handover.service';
-import type { ProjectService, TOpenDeal, TProjectContext, TProjectDetail, TProjectView } from '../services/project.service';
+import type { ProjectService, TProjectContext, TProjectDetail, TProjectSalesSummary, TProjectView } from '../services/project.service';
 import type { TSiteAttendanceAdminView } from '../services/site-attendance.service';
 import type { TBastRow } from '../contracts/handover.repository.interface';
 import type {
@@ -66,7 +64,7 @@ export type TProjectDocs = [
 	AssertDoc<DocFits<TProjectView, typeof projectViewSchema>>,
 	AssertDoc<DocFits<TProjectSelect, typeof projectRecordSchema>>,
 	AssertDoc<DocFits<TProjectDetail, typeof projectDetailSchema>>,
-	AssertDoc<DocFits<TOpenDeal, typeof projectOpenDealSchema>>,
+	AssertDoc<DocFits<TProjectSalesSummary, typeof projectSalesSummarySchema>>,
 	AssertDoc<DocFits<Awaited<ReturnType<ProjectService['staff']>>, typeof projectStaffSchema>>,
 	AssertDoc<DocFits<TProjectStats, typeof projectStatsSchema>>,
 	AssertDoc<DocFits<TTaskSelect, typeof projectTaskSchema>>,
@@ -87,8 +85,9 @@ const VISIBILITY =
  * REST controller for projects (`/projects`, M07, ADR-0011 step 6a).
  *
  * @remarks
- * Reading needs `project:read` (record visibility in the service); creating
- * `project:create`; header, stage and PIC `project:update`; closing and
+ * Reading needs `project:read` (record visibility in the service); projects
+ * are created only by the Sale module with their sales order (BE-3-6, no
+ * `POST /projects`); header, stage, kind and PIC `project:update`; closing and
  * cancelling `project:close`; tasks `task:create|assign` (status changes
  * `task:update`, own tasks unless `task:assign`); evidence `task:update`;
  * costs `project:read_cost` + `project:update`.
@@ -117,21 +116,6 @@ export class ProjectController {
 					paginated: true,
 				}),
 			})
-			.get(
-				'/open-deals',
-				async ({ query }) => ok(await service.openDeals(openDealsQuerySchema.parse(query).search)),
-				{
-					erp: { permission: ['project:create'] },
-					detail: routeDoc({
-						summary: 'List the deals that can start a project',
-						description:
-							'Live deals (sales orders that are not cancelled) for the "new project" picker. A deal that already has a live project is returned with `hasProject: true`: it cannot start another one.',
-						permission: ['project:create'],
-						query: openDealsQuerySchema,
-						response: z.array(projectOpenDealSchema),
-					}),
-				},
-			)
 			.get('/staff', async ({ erp }) => ok(await service.staff(await context(erp))), {
 				erp: { permission: ['project:read'] },
 				detail: routeDoc({
@@ -193,24 +177,22 @@ export class ProjectController {
 					errors: { 404: 'The project does not exist or is not visible to the caller (`projects.notFound`)' },
 				}),
 			})
-			.post(
-				'',
-				async ({ body, erp, status }) => status(201, created(await service.create(await context(erp), createProjectSchema.parse(body)))),
+			.get(
+				'/:id/sales-summary',
+				async ({ params, erp }) => {
+					const roles = erp.member.role.split(',').map((role: string) => role.trim());
+					const canSeeMoney = await permissions.hasPermission(erp.organizationId, roles, { invoice: ['read'] });
+					return ok(await service.salesSummary(await context(erp), id(params), canSeeMoney));
+				},
 				{
-					erp: { permission: ['project:create'] },
+					erp: { permission: ['project:read'] },
 					detail: routeDoc({
-						summary: 'Create a project from a deal',
-						description:
-							'Creates an active project at the `preparation` stage from a live deal, numbered in the same transaction. Customer, title and contract value are snapshotted from the deal, and the default checklist is added (one task per stage: survey, delivery, installation, function test, training, signed BAST). The person in charge must be a member who can manage projects.',
-						permission: ['project:create'],
-						body: createProjectSchema,
-						response: projectRecordSchema,
-						status: 201,
-						errors: {
-							404: 'The deal does not exist or is cancelled (`projects.deal.notFound`)',
-							409: 'The deal already has a live project (`projects.deal.taken`)',
-							422: 'The person in charge cannot lead projects (`projects.staff.pic`) or the target end date is before the start date (`projects.dates`)',
-						},
+						summary: 'Get the sales documents of a project',
+						description: `BE-3-6: the lead, every live order of the project (the creating order first, then renewals and add-ons by date) with its SPH, the invoices with paid and outstanding, the down payments and receipts, the delivery notes (with the warehouse name) and the returns, plus totals. Every money field (order total, invoice amounts, receipts, totals) is null for a caller without \`invoice:read\`. ${VISIBILITY}`,
+						permission: ['project:read'],
+						params: projectIdParamSchema,
+						response: projectSalesSummarySchema,
+						errors: { 404: 'The project does not exist or is not visible to the caller (`projects.notFound`)' },
 					}),
 				},
 			)
@@ -219,14 +201,14 @@ export class ProjectController {
 				detail: routeDoc({
 					summary: 'Update a project',
 					description:
-						'Replaces the person in charge, site name, target dates, stage and notes of an active project. The `warranty` stage is reached only by closing, so asking for it stores `handover`. A closed or cancelled project does not change.',
+						'Replaces the person in charge (null = not assigned yet), site name, target dates, stage and notes of an active project, and changes its kind when `kind` is given. The stage must be one of the stages of the kind (`without_installation`: preparation, delivery, handover). The `warranty` stage is reached only by closing, so asking for it stores `handover`. A project becomes `with_installation` any time before closing; it goes back to `without_installation` only while it has no installation, function-test or training evidence and is at preparation, delivery or handover. A closed or cancelled project does not change.',
 					permission: ['project:update'],
 					params: projectIdParamSchema,
 					body: updateProjectSchema,
 					response: projectRecordSchema,
 					errors: {
 						404: 'The project does not exist or is not visible to the caller (`projects.notFound`)',
-						422: 'The project is closed or cancelled (`projects.notActive`), the person in charge cannot lead projects (`projects.staff.pic`) or the target end date is before the start date (`projects.dates`)',
+						422: 'The project is closed or cancelled (`projects.notActive`), the person in charge cannot lead projects (`projects.staff.pic`), the target end date is before the start date (`projects.dates`), the stage is not used by the kind (`projects.stageNotForKind`) or the project cannot go back to `without_installation` (`projects.kindChangeBlocked`)',
 					},
 				}),
 			})
@@ -235,13 +217,13 @@ export class ProjectController {
 				detail: routeDoc({
 					summary: 'Close a project',
 					description:
-						'Moves an active project to `closed` at the `warranty` stage, stamping who closed it and when. Closing needs evidence of the three kinds `testing`, `training` and `bast` (see `evidenceComplete` of the project).',
+						'Moves an active project to `closed` at the `warranty` stage, stamping who closed it and when. Closing needs a person in charge and the evidence of the project kind: `testing`, `training` and `bast` for `with_installation`, `bast` only for `without_installation` (see `requiredEvidence` and `evidenceComplete` of the project).',
 					permission: ['project:close'],
 					params: projectIdParamSchema,
 					response: projectRecordSchema,
 					errors: {
 						404: 'The project does not exist or is not visible to the caller (`projects.notFound`)',
-						422: 'The project is not active (`projects.notActive`) or closing evidence is missing (`projects.evidenceMissing`; the message lists the missing kinds)',
+						422: 'The project is not active (`projects.notActive`), has no person in charge (`projects.picRequired`) or closing evidence is missing (`projects.evidenceMissing`; the message lists the missing kinds)',
 					},
 				}),
 			})

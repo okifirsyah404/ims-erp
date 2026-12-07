@@ -20,6 +20,7 @@ import { FormDialog } from '@/components/form/form-dialog';
 import { FormErrorSummary } from '@/components/form/form-error-summary';
 import { FormField } from '@/components/form/form-field';
 import { toast } from '@/components/toast';
+import { ProjectBadge } from '@/components/projects/project-kind';
 import { focusControl } from '@/lib/form-validation';
 import {
 	cancelDeliveryNote,
@@ -186,8 +187,9 @@ function DeliveryNoteDetailPage() {
 				<div>
 					<h1 className='text-2xl font-bold'>{data.code}</h1>
 					<p className='text-sm text-muted-foreground'>{data.projectName ?? data.recipientName}</p>
-					<div className='mt-2'>
+					<div className='mt-2 flex flex-wrap gap-1'>
 						<Badge variant={DELIVERY_NOTE_STATUS_VARIANT[data.status]}>{t(`sales:deliveryStatus.${data.status}`)}</Badge>
+						{data.project && <ProjectBadge project={data.project} />}
 					</div>
 				</div>
 				<div className='flex flex-wrap gap-2'>

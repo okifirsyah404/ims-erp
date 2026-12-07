@@ -34,3 +34,14 @@ export class SalesOrderBilledError extends AppError {
 		super(422, 'sales.orderBilled', 'This sales order has invoices; void them before cancelling');
 	}
 }
+
+/**
+ * DB-3-6 (BE-3-6): the order created its project and work was recorded on it
+ * (evidence, a started task, a BAST, a warranty, a licence, a cost, a site
+ * visit, a ticket or another order), or it left `preparation`.
+ */
+export class SalesOrderHasProjectWorkError extends AppError {
+	constructor() {
+		super(422, 'sales.orderHasProjectWork', 'The project of this sales order already has work; it cannot be cancelled');
+	}
+}

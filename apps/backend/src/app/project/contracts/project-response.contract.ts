@@ -6,6 +6,7 @@ import {
 	COST_SOURCE_TYPES,
 	EVIDENCE_KINDS,
 	MEAL_ZONES,
+	PROJECT_KINDS,
 	PROJECT_STAGES,
 	PROJECT_STATUSES,
 	SITE_ATTENDANCE_STATUSES,
@@ -32,7 +33,7 @@ const stage = z.enum(PROJECT_STAGES).describe('Work stage, in order; `warranty` 
 const projectShape = {
 	id: docId('Project id'),
 	code: z.string().describe('Project number, e.g. `PRJ/IMS/2026/0001`'),
-	orderId: z.string().nullable().describe('Deal (sales order) the project delivers; one live project per order'),
+	orderId: z.string().nullable().describe('The sales order that created the project (renewal and add-on orders join it); one live project per creating order'),
 	orderCode: z.string().describe('Code of the deal, snapshotted at creation'),
 	quotationCode: z.string().nullable().describe('Code of the quotation behind the deal, snapshotted'),
 	customerId: z.string().nullable().describe('Customer of the deal'),
@@ -41,8 +42,11 @@ const projectShape = {
 	customerName: z.string().describe('Customer name, snapshotted at creation'),
 	title: z.string().describe('Project title, snapshotted from the deal'),
 	siteName: z.string().nullable().describe('Name of the work site'),
-	contractValue: docMoney('Contract value of the deal in minor units, snapshotted'),
-	picUserId: docUserId('Person in charge (PIC)').nullable(),
+	contractValue: docMoney('Contract value in minor units: the creating order total plus the live orders that joined the project'),
+	kind: z
+		.enum(PROJECT_KINDS)
+		.describe('Project kind: `with_installation` (all stages; closes with function test, training and signed BAST) or `without_installation` (preparation, delivery, handover, warranty; closes with a signed BAST)'),
+	picUserId: docUserId('Person in charge (PIC); null until assigned, required before closing').nullable(),
 	targetStartDate: docDate('Planned start').nullable(),
 	targetEndDate: docDate('Planned end').nullable(),
 	stage,
@@ -253,7 +257,9 @@ const detailShape = {
 	tasks: z.array(projectTaskViewSchema),
 	evidence: z.array(projectEvidenceViewSchema),
 	evidenceComplete,
-	canClose: z.boolean().describe('True when the project is active and the closing evidence is complete'),
+	stages: z.array(stage).describe('The stages of the project kind, in order'),
+	requiredEvidence: z.array(z.enum(EVIDENCE_KINDS)).describe('Evidence kinds closing needs for the project kind'),
+	canClose: z.boolean().describe('True when the project is active, has a person in charge and the closing evidence of its kind is complete'),
 	costs: projectCostsSchema.nullable().describe('Null without `project:read_cost` (always null in the field portal)'),
 };
 
@@ -265,20 +271,84 @@ export const projectDetailSchema = z
 
 export { detailShape as projectDetailShape, projectShape };
 
-/** `data` of `GET /projects/open-deals`. */
-export const projectOpenDealSchema = z
+const nullableMoney = (description?: string) => docMoney(description).nullable();
+
+/** `data` of `GET /projects/:id/sales-summary` (BE-3-6). */
+export const projectSalesSummarySchema = z
 	.object({
-		id: docId('Sales order id'),
-		code: z.string().describe('Order code'),
-		quotationCode: z.string(),
-		title: z.string(),
-		customerName: z.string(),
-		grandTotal: docMoney('Order total in minor units'),
-		orderDate: docDate(),
-		hasProject: z.boolean().describe('True when the deal already has a live project (it cannot start another)'),
+		lead: z
+			.object({ id: docId('Lead id'), reference: z.string().nullable().describe('Public reference of a website lead'), status: z.string() })
+			.nullable()
+			.describe('The lead the deal came from'),
+		orders: z
+			.array(
+				z.object({
+					isCreatingOrder: z.boolean().describe('True for the order that created the project; the others are renewals and add-ons that joined it'),
+					quotation: z
+						.object({ id: docId('Quotation id'), code: z.string(), revision: z.number().int(), status: z.string() })
+						.nullable()
+						.describe('The SPH of the order'),
+					order: z.object({
+						id: docId('Sales order id'),
+						code: z.string(),
+						status: z.string(),
+						orderDate: docDate(),
+						total: nullableMoney('Order grand total; null without `invoice:read`'),
+					}),
+				}),
+			)
+			.describe('Every live order of the project: the creating order first, then renewals and add-ons by order date'),
+		invoices: z
+			.array(
+				z.object({
+					id: docId('Invoice id'),
+					orderId: z.string().nullable(),
+					number: z.string().nullable().describe('Invoice number; null for a draft'),
+					termKind: z.string().nullable().describe('`down_payment`, `installment`, `settlement` or null'),
+					date: docDate('Issue date').nullable(),
+					dueDate: docDate().nullable(),
+					total: nullableMoney(),
+					paid: nullableMoney(),
+					outstanding: nullableMoney(),
+					status: z.string(),
+				}),
+			)
+			.describe('Invoices of the orders (void and cancelled ones included), oldest first; money null without `invoice:read`'),
+		downPayments: z
+			.array(z.object({ id: docId('Invoice id'), number: z.string().nullable(), date: docDate().nullable(), amount: nullableMoney() }))
+			.describe('Live down-payment invoices'),
+		receipts: z
+			.array(
+				z.object({ id: docId('Receipt id'), invoiceId: docId('Invoice id'), number: z.string(), date: docDate().nullable(), amount: nullableMoney() }),
+			)
+			.describe('Receipts of the live invoices (not reversed or void)'),
+		deliveryNotes: z
+			.array(
+				z.object({
+					id: docId('Delivery note id'),
+					orderId: docId('Sales order id'),
+					number: z.string(),
+					date: docDate(),
+					warehouseName: z.string().nullable(),
+					status: z.string(),
+				}),
+			)
+			.describe('Delivery notes of the orders'),
+		returns: z
+			.array(z.object({ id: docId('Sales return id'), orderId: docId('Sales order id'), number: z.string().nullable(), date: docDate(), status: z.string() }))
+			.describe('Sales returns of the orders'),
+		totals: z
+			.object({
+				contractValue: docMoney(),
+				invoiced: docMoney('Sum of the live invoices'),
+				paid: docMoney(),
+				outstanding: docMoney(),
+			})
+			.nullable()
+			.describe('Null without `invoice:read`'),
 	})
-	.describe('A live deal that can start a project')
-	.meta({ id: 'ProjectOpenDeal' });
+	.describe('The sales documents of a project')
+	.meta({ id: 'ProjectSalesSummary' });
 
 /** One assignable worker. */
 const workerSchema = z.object({

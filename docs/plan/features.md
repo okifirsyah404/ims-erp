@@ -901,6 +901,14 @@ Decision: ADR-0019 (`accepted` 2026-11-14).
 
 ## M07 Projects and After-Sales
 
+### in progress
+- ERP-0328 One project per sales order (2026-12-08, **implemented, UAT
+  valid**, branch `feat/erp-0328-project-per-sales-order`): every SO
+  creates its project or joins the one its SPH names (renewals, add-ons);
+  projects are "with installation" or "without installation" (stages and
+  closing per kind); the project detail shows the deal's SPH, orders,
+  deliveries, returns, invoices, payments and tickets.
+
 ### implemented
 - ERP-0108 M07 sidebar restructure (2026-11-22): section renamed to Projects;
   Tickets (/tickets) and Warranty (/warranties) are top-level items with the

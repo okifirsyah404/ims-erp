@@ -33,6 +33,7 @@ import { DataTable } from '@/components/data-table/data-table';
 import type { DataTableFeatures } from '@/components/data-table/data-table-features';
 import { CreateOrderDialog } from '@/components/sales/create-order-dialog';
 import { SendDocumentCard } from '@/components/sales/send-document-card';
+import { ProjectBadge, ProjectKindBadge } from '@/components/projects/project-kind';
 import { toast } from '@/components/toast';
 import { useConfirm } from '@/components/confirm-dialog';
 import { authClient } from '@/lib/auth-client';
@@ -187,6 +188,8 @@ function QuotationDetailPage() {
 					<div className='mt-2 flex flex-wrap gap-1'>
 						<Badge variant={QUOTATION_STATUS_VARIANT[data.status]}>{t(`sales:status.${data.status}`)}</Badge>
 						{data.expired && <Badge variant='outline'>{t('sales:quotation.expired')}</Badge>}
+						<ProjectKindBadge kind={data.projectKind} />
+						{data.project && <ProjectBadge project={data.project} />}
 					</div>
 				</div>
 				<div className='flex flex-wrap gap-2'>
@@ -467,17 +470,33 @@ function QuotationDetailPage() {
 					quotationId={quotationId}
 					submitting={busy}
 					onClose={() => setOrdering(false)}
-					onSave={(input) =>
-						void run(
-							async () => {
-								const order = await createSalesOrder(input);
-								setOrdering(false);
-								void navigate({ to: '/sales/orders/$orderId', params: { orderId: order.id } });
-								return data;
-							},
-							t('sales:orders.created'),
-						)
-					}
+					onSave={async (input) => {
+						setBusy(true);
+						try {
+							const order = await createSalesOrder(input);
+							await queryClient.invalidateQueries({ queryKey: ['sales'] });
+							await queryClient.invalidateQueries({ queryKey: ['projects'] });
+							setOrdering(false);
+							// BE-3-6: the order created its project or joined the one the SPH named.
+							const { project } = order;
+							toast.success(
+								order.projectCreated
+									? t('sales:orders.createdWithProject', { code: project.code })
+									: t('sales:orders.addedToProject', { code: project.code }),
+								{
+									action: {
+										label: t('sales:orders.openProject'),
+										onClick: () => void navigate({ to: '/projects/$projectId', params: { projectId: project.id } }),
+									},
+								},
+							);
+							void navigate({ to: '/sales/orders/$orderId', params: { orderId: order.id } });
+						} catch (cause) {
+							toast.error(cause instanceof Error ? cause.message : t('common:error.failed'));
+						} finally {
+							setBusy(false);
+						}
+					}}
 				/>
 			)}
 

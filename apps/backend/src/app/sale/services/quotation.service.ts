@@ -7,7 +7,8 @@ import { TICKET_BILLING_SERVICE_TOKEN } from '../constants/di';
 import type { TicketBillingService } from './ticket-billing.service';
 import { EXPORTED_CUSTOMER_SERVICE_TOKEN } from '@app/customer/constants/di';
 import type { ExportedCustomerService } from '@app/customer/services/exported-customer.service';
-import { LEAD_SERVICE_TOKEN } from '@app/project/constants/di';
+import { EXPORTED_PROJECT_SERVICE_TOKEN, LEAD_SERVICE_TOKEN } from '@app/project/constants/di';
+import type { ExportedProjectService, TProjectBadge } from '@app/project/services/exported-project.service';
 import type { LeadService } from '@app/project/services/lead.service';
 import { EXPORTED_PRODUCT_SERVICE_TOKEN } from '@app/product/constants/di';
 import type { ExportedProductService } from '@app/product/services/exported-product.service';
@@ -115,6 +116,8 @@ export type TQuotationDetail = TQuotationView & {
 	approver: TQuotationPerson | null;
 	/** The live sales order of a Deal (`won`) SPH. */
 	salesOrder: { id: string; code: string; status: string } | null;
+	/** DB-3-6: the project of the live order, else the existing project the SPH names. */
+	project: TProjectBadge | null;
 };
 
 function withValidity(quotation: TQuotationSelect): TQuotationView {
@@ -174,6 +177,9 @@ export class QuotationService {
 		/** OC4: the dated PPN rate of the tax master. */
 		@inject(EXPORTED_TAX_SERVICE_TOKEN)
 		private readonly taxes?: Pick<ExportedTaxService, 'taxInForce'>,
+		/** DB-3-6: the existing project a renewal or add-on SPH joins, and the project badge. */
+		@inject(EXPORTED_PROJECT_SERVICE_TOKEN)
+		private readonly projects?: Pick<ExportedProjectService, 'assertProjectOfCustomer' | 'badge'>,
 	) {}
 
 	/**
@@ -256,6 +262,8 @@ export class QuotationService {
 		}
 		const snapshot = await this.customers.getSnapshot({ customerId: customer.id, companyId: body.companyId });
 		if (!snapshot) throw new QuotationCustomerUnavailableError();
+		// DB-3-6: a renewal or add-on names a live project of the same customer.
+		if (body.projectId && this.projects) await this.projects.assertProjectOfCustomer(body.projectId, customer.id);
 		const attention = body.attention ?? customer.name;
 
 		const found = await activeCatalogItems(
@@ -315,6 +323,8 @@ export class QuotationService {
 				// since ERP-0114.
 				customerSnapshot: snapshot ? { ...snapshot, whatsapp: snapshot.phone } : snapshot,
 				leadId: body.leadId ?? null,
+				projectKind: body.projectKind,
+				projectId: body.projectId ?? null,
 				title: body.title,
 				heading: body.heading,
 				attention,
@@ -356,7 +366,10 @@ export class QuotationService {
 			this.quotations.findHistory(id),
 			quotation.status === 'won' ? this.orders.findLiveByQuotation(id) : Promise.resolve(null),
 		]);
-		const people = await this.people([quotation.createdBy, quotation.approvedBy, ...history.map((h) => h.changedBy)]);
+		const [people, project] = await Promise.all([
+			this.people([quotation.createdBy, quotation.approvedBy, ...history.map((h) => h.changedBy)]),
+			this.projects ? this.projects.badge(order?.projectId ?? quotation.projectId) : Promise.resolve(null),
+		]);
 		const person = (userId: string | null) => (userId ? (people.get(userId) ?? null) : null);
 		return {
 			...withValidity(quotation),
@@ -373,6 +386,7 @@ export class QuotationService {
 			creator: person(quotation.createdBy),
 			approver: person(quotation.approvedBy),
 			salesOrder: order ? { id: order.id, code: order.code, status: order.status } : null,
+			project,
 		};
 	}
 

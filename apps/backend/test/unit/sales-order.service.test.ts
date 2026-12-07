@@ -1,7 +1,9 @@
 /**
  * Sales orders (ADR-0011 step 3d): created only from an approved or sent
  * SPH, which becomes Deal in the same step; one live order per SPH;
- * cancelling reopens the SPH; visibility follows the SPH owner.
+ * cancelling reopens the SPH; visibility follows the SPH owner. BE-3-6
+ * (ERP-0328): every order creates its project in the same transaction, or
+ * joins the project its SPH names; cancelling releases it.
  */
 import { beforeEach, describe, expect, test } from 'bun:test';
 import type {
@@ -21,11 +23,13 @@ import { QuotationNotFoundError } from '../../src/app/sale/errors/quotation.erro
 import {
 	SalesOrderBilledError,
 	SalesOrderExistsError,
+	SalesOrderHasProjectWorkError,
 	SalesOrderNotCancellableError,
 	SalesOrderNotFoundError,
 	SalesOrderQuotationNotReadyError,
 } from '../../src/app/sale/errors/sales-order.errors';
-import { SalesOrderHasProjectError } from '../../src/app/project/errors/project.errors';
+import { ProjectNotJoinableError } from '../../src/app/project/errors/project.errors';
+import type { TOrderForProject, TOrderRelease } from '../../src/app/project/services/exported-project.service';
 import { SalesOrderDeliveredError } from '../../src/app/sale/errors/delivery-note.errors';
 import { SalesOrderService, type TSalesOrderContext } from '../../src/app/sale/services/sales-order.service';
 
@@ -65,6 +69,13 @@ class FakeOrders implements ISalesOrderRepository {
 		this.items.set(order.id, items as TOrderItemSelect[]);
 		this.history.push({ id: order.id, to: 'confirmed' });
 		return order;
+	}
+	async setProject(orderId: string, projectId: string) {
+		const order = await this.findById(orderId);
+		return order ? Object.assign(order, { projectId }) : null;
+	}
+	async findByProject(projectId: string) {
+		return this.rows.filter((row) => row.projectId === projectId && row.status !== 'cancelled');
 	}
 	async cancel(id: string, actor: string, reason: string) {
 		const order = await this.findById(id);
@@ -107,6 +118,10 @@ function quotation(status: QuotationStatus, overrides: Partial<TQuotationSelect>
 		currencyCode: 'IDR',
 		createdBy: 'sales-1',
 		sentAt: null,
+		projectKind: 'with_installation',
+		projectId: null,
+		leadId: null,
+		companyId: null,
 		...overrides,
 	} as TQuotationSelect;
 }
@@ -119,7 +134,14 @@ const finance: TSalesOrderContext = { actorUserId: 'finance', canViewAll: true, 
 let orders: FakeOrders;
 let billed: Set<string>;
 let delivering: Set<string>;
-let executing: Set<string>;
+/** The project contract double: projects by id; `working` = projects with work recorded. */
+type TFakeProject = { id: string; code: string; stage: string; kind: TOrderForProject['projectKind']; orderId: string; customerId: string | null; status: string; contractValue: number };
+let projects: TFakeProject[];
+let working: Set<string>;
+/** Transactions the service opened, and the handle each project call received. */
+let projectTx: unknown[];
+let failRegistry: boolean;
+const TX = { tx: true };
 /** Registry calls made by the service (ERP-0044). */
 let published: { topic: string; data: Record<string, unknown> }[] = [];
 let registered: { code: string; sourceId: string }[];
@@ -132,7 +154,10 @@ beforeEach(() => {
 	quotations = new Map();
 	billed = new Set();
 	delivering = new Set();
-	executing = new Set();
+	projects = [];
+	working = new Set();
+	projectTx = [];
+	failRegistry = false;
 	orders = new FakeOrders();
 	registered = [];
 	voided = [];
@@ -150,9 +175,49 @@ beforeEach(() => {
 		{ getUser: async (id: string) => ({ id, name: `User ${id}` }) as never },
 		{ hasLiveInvoices: async (id: string) => billed.has(id) },
 		{ hasLiveNotes: async (id: string) => delivering.has(id) },
-		{ hasLiveProject: async (id: string) => executing.has(id) },
+		{
+			async createForOrder(order: TOrderForProject, _actor: unknown, tx?: unknown) {
+				projectTx.push(tx);
+				const project: TFakeProject = {
+					id: crypto.randomUUID(),
+					code: `PRJ-${projects.length + 1}`,
+					stage: 'preparation',
+					kind: order.projectKind,
+					orderId: order.id,
+					customerId: order.customerId,
+					status: 'active',
+					contractValue: order.grandTotal,
+				};
+				projects.push(project);
+				return project as never;
+			},
+			async attachOrder(projectId: string, order: { grandTotal: number }, tx?: unknown) {
+				projectTx.push(tx);
+				const project = projects.find((row) => row.id === projectId && row.status !== 'cancelled');
+				if (!project) throw new ProjectNotJoinableError();
+				project.contractValue += order.grandTotal;
+				return project as never;
+			},
+			async releaseOrder(order, options, _reason, tx?: unknown): Promise<TOrderRelease> {
+				projectTx.push(tx);
+				const project = projects.find((row) => row.id === order.projectId);
+				if (!project || project.status === 'cancelled') return { outcome: 'none' };
+				if (project.orderId !== order.id) {
+					project.contractValue -= order.grandTotal;
+					return { outcome: 'lowered', projectId: project.id };
+				}
+				if (options.hasOtherOrders || working.has(project.id) || project.stage !== 'preparation') return { outcome: 'blocked', projectId: project.id };
+				project.status = 'cancelled';
+				return { outcome: 'cancelled', projectId: project.id };
+			},
+			async badge(id: string | null | undefined) {
+				const project = projects.find((row) => row.id === id);
+				return project ? { id: project.id, code: project.code, stage: project.stage, kind: project.kind } : null;
+			},
+		},
 		{
 			register: async (input) => {
+				if (failRegistry) throw new Error('registry down');
 				registered.push(input);
 				return {} as never;
 			},
@@ -161,7 +226,22 @@ beforeEach(() => {
 				return 1;
 			},
 		},
-		undefined,
+		{
+			// One transaction: a failure rolls the fake stores back, like Postgres.
+			async run<T>(work: (tx: never) => Promise<T>): Promise<T> {
+				const before = { projects: projects.map((row) => ({ ...row })), orders: orders.rows.map((row) => ({ ...row })), status: [...quotations.values()].map((row) => row.status) };
+				try {
+					return await work(TX as never);
+				} catch (error) {
+					projects = before.projects;
+					orders.rows = before.orders;
+					[...quotations.values()].forEach((row, index) => {
+						row.status = before.status[index]!;
+					});
+					throw error;
+				}
+			},
+		},
 		{
 			publish: async (topic: string, _aggregate: unknown, data: Record<string, unknown>) => {
 				published.push({ topic, data });
@@ -231,6 +311,56 @@ describe('creating an order from an SPH', () => {
 	});
 });
 
+describe('BE-3-6 the project of an order', () => {
+	test('creating an order creates exactly one project with the SPH kind, in the order transaction', async () => {
+		quotations.set(Q, quotation('approved', { projectKind: 'without_installation' }));
+		const order = await create(sales);
+		expect(projects).toHaveLength(1);
+		expect(projects[0]).toMatchObject({ orderId: order.id, kind: 'without_installation', contractValue: 1_110_000_00 });
+		expect(order).toMatchObject({ projectId: projects[0]!.id, projectKind: 'without_installation', projectCreated: true });
+		expect(order.project).toEqual({ id: projects[0]!.id, code: 'PRJ-1', stage: 'preparation', kind: 'without_installation' });
+		expect(projectTx).toEqual([TX]);
+		// A second order for the same SPH is refused and makes no second project.
+		await expect(create(sales)).rejects.toBeInstanceOf(SalesOrderExistsError);
+		expect(projects).toHaveLength(1);
+		// The detail carries the badge.
+		expect((await service.get(manager, order.id)).project).toMatchObject({ id: projects[0]!.id, code: 'PRJ-1' });
+	});
+
+	test('a failed order leaves no project; the retry makes exactly one', async () => {
+		quotations.set(Q, quotation('approved'));
+		failRegistry = true;
+		await expect(create(sales)).rejects.toThrow('registry down');
+		expect(projects).toHaveLength(0);
+		expect(orders.rows).toHaveLength(0);
+		failRegistry = false;
+		await create(sales);
+		expect(projects).toHaveLength(1);
+	});
+
+	test('an SPH that names a project: the order joins it and creates none', async () => {
+		quotations.set(Q, quotation('approved'));
+		const first = await create(sales);
+		const R = '0190a1b2-0000-7000-8000-0000000000f2';
+		quotations.set(R, quotation('approved', { id: R, code: 'SPH-R', projectId: first.projectId, grandTotal: 50_000_00 }));
+		const renewal = await service.create(sales, createSalesOrderSchema.parse({ quotationId: R }));
+		expect(projects).toHaveLength(1);
+		expect(renewal).toMatchObject({ projectId: first.projectId, projectCreated: false });
+		expect(projects[0]!.contractValue).toBe(1_160_000_00);
+	});
+
+	test('a cancelled named project refuses the order and rolls it back', async () => {
+		quotations.set(Q, quotation('approved'));
+		const first = await create(sales);
+		projects[0]!.status = 'cancelled';
+		const R = '0190a1b2-0000-7000-8000-0000000000f2';
+		quotations.set(R, quotation('approved', { id: R, code: 'SPH-R', projectId: first.projectId }));
+		await expect(service.create(sales, createSalesOrderSchema.parse({ quotationId: R }))).rejects.toBeInstanceOf(ProjectNotJoinableError);
+		expect(quotations.get(R)!.status).toBe('approved');
+		expect(orders.rows).toHaveLength(1);
+	});
+});
+
 describe('visibility', () => {
 	test('salespeople see the orders of their own SPHs; managers and billing staff see all', async () => {
 		quotations.set(Q, quotation('approved'));
@@ -272,11 +402,37 @@ describe('cancelling', () => {
 		expect(quotations.get(Q)!.status).toBe('won');
 	});
 
-	test('an order with a live project cannot be cancelled', async () => {
+	test('BE-3-6: the creating order cancels its empty project in the same transaction', async () => {
 		quotations.set(Q, quotation('approved'));
 		const order = await create(sales);
-		executing.add(order.id);
-		await expect(service.cancel(manager, order.id, 'batal')).rejects.toBeInstanceOf(SalesOrderHasProjectError);
+		await service.cancel(manager, order.id, 'batal');
+		expect(projects[0]!.status).toBe('cancelled');
+		expect(projectTx[projectTx.length - 1]).toBe(TX);
+	});
+
+	test('BE-3-6: a project with work refuses the creating order cancel, and nothing changes', async () => {
+		quotations.set(Q, quotation('approved'));
+		const order = await create(sales);
+		working.add(order.projectId!);
+		await expect(service.cancel(manager, order.id, 'batal')).rejects.toBeInstanceOf(SalesOrderHasProjectWorkError);
+		expect((await orders.findById(order.id))!.status).toBe('confirmed');
+		expect(quotations.get(Q)!.status).toBe('won');
+		expect(projects[0]!.status).toBe('active');
+	});
+
+	test('BE-3-6: the creating order cannot leave while a renewal joined its project; the renewal only lowers the value', async () => {
+		quotations.set(Q, quotation('approved'));
+		const first = await create(sales);
+		const R = '0190a1b2-0000-7000-8000-0000000000f2';
+		quotations.set(R, quotation('approved', { id: R, code: 'SPH-R', projectId: first.projectId, grandTotal: 50_000_00 }));
+		const renewal = await service.create(sales, createSalesOrderSchema.parse({ quotationId: R }));
+		expect(projects[0]!.contractValue).toBe(1_110_000_00 + 50_000_00);
+		await expect(service.cancel(manager, first.id, 'batal')).rejects.toBeInstanceOf(SalesOrderHasProjectWorkError);
+		await service.cancel(manager, renewal.id, 'batal');
+		expect(projects[0]).toMatchObject({ status: 'active', contractValue: 1_110_000_00 });
+		// Now alone again: the creating order may go, with its empty project.
+		await service.cancel(manager, first.id, 'batal');
+		expect(projects[0]!.status).toBe('cancelled');
 	});
 
 	test('an order with live delivery notes cannot be cancelled', async () => {

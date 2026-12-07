@@ -23,7 +23,6 @@ import { toast } from '@/components/toast';
 import { formatBusinessDate } from '@/lib/format';
 import {
 	addTask,
-	PROJECT_STAGES,
 	projectStaffQueryOptions,
 	removeTask,
 	setTaskStatus,
@@ -50,7 +49,9 @@ export function ProjectTasksCard({ project, actorUserId }: { project: TProjectDe
 	const active = project.status === 'active';
 	const staff = useQuery({ ...projectStaffQueryOptions(), enabled: active && (canAssign || canCreate) });
 	const [title, setTitle] = useState('');
-	const [stage, setStage] = useState<TProjectStage>('installation');
+	// BE-3-6: only the stages of the project kind (warranty is reached by closing).
+	const kindStages = project.stages.filter((value) => value !== 'warranty');
+	const [stage, setStage] = useState<TProjectStage>(kindStages.includes('installation') ? 'installation' : (kindStages[0] ?? 'preparation'));
 	const [assigneeUserId, setAssigneeUserId] = useState('');
 	const [fieldStartTime, setFieldStartTime] = useState('');
 	// B-50: the due date drives the "due tomorrow" reminder (B-35).
@@ -264,7 +265,7 @@ export function ProjectTasksCard({ project, actorUserId }: { project: TProjectDe
 									<SelectValue />
 								</SelectTrigger>
 								<SelectContent>
-									{PROJECT_STAGES.filter((value) => value !== 'warranty').map((value) => (
+									{kindStages.map((value) => (
 										<SelectItem key={value} value={value}>
 											{t(`projects:stage.${value}`)}
 										</SelectItem>

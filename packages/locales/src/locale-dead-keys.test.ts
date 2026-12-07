@@ -282,7 +282,6 @@ const DYNAMIC_PREFIXES = [
 	'sales.returnReceive.',
 	'sales.deliveryLine.',
 	'sales.deliveryState.',
-	'projects.deal.',
 	'projects.staff.',
 	'projects.childNotFound.',
 	'projects.forbidden.',

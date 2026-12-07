@@ -16,13 +16,14 @@ import {
 	salesOrderIdParamSchema,
 	salesOrderListQuerySchema,
 } from '../contracts/sales-order.contract';
-import { salesOrderDetailSchema, salesOrderSchema } from '../contracts/sales-order-response.contract';
-import type { TSalesOrderContext, TSalesOrderDetail } from '../services/sales-order.service';
+import { salesOrderCreatedSchema, salesOrderDetailSchema, salesOrderSchema } from '../contracts/sales-order-response.contract';
+import type { TSalesOrderContext, TSalesOrderCreated, TSalesOrderDetail } from '../services/sales-order.service';
 
 /** `/docs` must match what the sales order service returns. */
 export type TSalesOrderDocs = [
 	AssertDoc<DocFits<TOrderSelect, typeof salesOrderSchema>>,
 	AssertDoc<DocFits<TSalesOrderDetail, typeof salesOrderDetailSchema>>,
+	AssertDoc<DocFits<TSalesOrderCreated, typeof salesOrderCreatedSchema>>,
 ];
 
 /** An order the caller cannot see answers 404, like one that does not exist. */
@@ -54,6 +55,7 @@ export class SalesOrderController {
 				actorUserId: erp.session.user.id,
 				canViewAll: approve || exportAll || invoices,
 				canUseAnyQuotation: quotationApprove || quotationExport,
+				organizationId: erp.organizationId,
 			};
 		};
 		const id = (params: unknown) => salesOrderIdParamSchema.parse(params).id;
@@ -81,7 +83,7 @@ export class SalesOrderController {
 				detail: routeDoc({
 					summary: 'Get a sales order',
 					description:
-						'One sales order with its lines (including the quantity already allocated to delivery notes and each line’s fulfilment status), its status history and the salesperson. Visibility follows the list rules; an order the caller may not see answers 404.',
+						'One sales order with its lines (including the quantity already allocated to delivery notes and each line’s fulfilment status), its status history, the salesperson and the project it belongs to (`project`: id, code, stage, kind). Visibility follows the list rules; an order the caller may not see answers 404.',
 					permission: ['sales_order:read'],
 					params: salesOrderIdParamSchema,
 					response: salesOrderDetailSchema,
@@ -97,16 +99,16 @@ export class SalesOrderController {
 					detail: routeDoc({
 						summary: 'Create a sales order from a quotation',
 						description:
-							'Turns an `approved` or `sent` quotation into a `confirmed` sales order: it copies the customer snapshot, lines and amounts, and the quotation becomes "Deal" (`won`) in the same transaction. The order number and its registry entry commit together. The caller must own the quotation unless they hold `quotation:approve` or `quotation:export`. No journals are posted here.',
+							'Turns an `approved` or `sent` quotation into a `confirmed` sales order: it copies the customer snapshot, lines, amounts and project kind, and the quotation becomes "Deal" (`won`) in the same transaction. BE-3-6: in the same transaction the order creates its project (numbered, stage `preparation`, the kind of the SPH, the order total as contract value, the lead owner as person in charge when they may lead projects, else none), or, when the SPH names an existing project (`projectId`), joins it and adds its total to the contract value. A failed order leaves no project. The response carries `project` and `projectCreated`. The order number and its registry entry commit together. The caller must own the quotation unless they hold `quotation:approve` or `quotation:export`. No journals are posted here.',
 						permission: ['sales_order:create'],
 						body: createSalesOrderSchema,
 						status: 201,
-						response: salesOrderSchema,
-						successDescription: 'The confirmed sales order',
+						response: salesOrderCreatedSchema,
+						successDescription: 'The confirmed sales order with the project it created or joined',
 						errors: {
 							404: 'The quotation does not exist or is not the caller’s (`sales.quotationNotFound`)',
 							409: 'The quotation already has a live sales order (`sales.orderExists`), also when two requests race',
-							422: 'The quotation is not `approved` or `sent` (`sales.orderQuotationNotReady`)',
+							422: 'The quotation is not `approved` or `sent` (`sales.orderQuotationNotReady`), or the project it names was cancelled meanwhile (`projects.notJoinable`)',
 						},
 					}),
 				},
@@ -120,14 +122,14 @@ export class SalesOrderController {
 					detail: routeDoc({
 						summary: 'Cancel a sales order',
 						description:
-							'Cancels a `confirmed` order with a reason, reopens its quotation and voids the order’s entry in the document registry. An order that was billed, has delivery notes or has a project stays: void the invoices, cancel the delivery notes or cancel the project first.',
+							'Cancels a `confirmed` order with a reason, reopens its quotation and voids the order’s entry in the document registry. An order that was billed or has delivery notes stays: void the invoices or cancel the delivery notes first. BE-3-6: the order that created its project cancels that project in the same transaction while it is still at `preparation` with no evidence, worked task, BAST, warranty, licence, cost, site visit, ticket or other order; otherwise the cancel is refused. A renewal or add-on order that joined a project only lowers its contract value.',
 						permission: ['sales_order:cancel'],
 						params: salesOrderIdParamSchema,
 						body: cancelSalesOrderSchema,
 						response: salesOrderSchema,
 						errors: {
 							404: NOT_FOUND,
-							422: 'The order has live invoices (`sales.orderBilled`), delivery notes (`sales.orderDelivered`) or a project (`sales.orderHasProject`), or is not `confirmed` (`sales.orderNotCancellable`)',
+							422: 'The order has live invoices (`sales.orderBilled`), delivery notes (`sales.orderDelivered`) or a project with work (`sales.orderHasProjectWork`), or is not `confirmed` (`sales.orderNotCancellable`)',
 						},
 					}),
 				},

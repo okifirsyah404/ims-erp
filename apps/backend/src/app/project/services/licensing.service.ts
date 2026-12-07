@@ -1,4 +1,6 @@
 import { EVENT_SERVICE_TOKEN } from '@app/automation/constants/di';
+import { PROJECT_LOOKUP_SERVICE_TOKEN } from '../constants/di';
+import type { ProjectLookupService } from './project-lookup.service';
 import type { EventService } from '@app/automation/services/event.service';
 import { CUSTOMER_SERVICE_TOKEN } from '@app/customer/constants/di';
 import type { CustomerService } from '@app/customer/services/customer.service';
@@ -71,6 +73,12 @@ export type TContractDetail = TContractView & {
 	 */
 	keySwitchOn: string | null;
 	events: TEventRow[];
+	/**
+	 * DB-3-6 (BE-3-6): the live project of the contract's sales order (or of
+	 * the contract it renews), so the renewal SPH can be opened with that
+	 * project filled (`projectId` on the quotation). Null when none.
+	 */
+	projectId: string | null;
 };
 /** An application as listed; `inUse` = it has a contract or an API key, so code and source are locked (B-14). */
 export type TApplicationView = TLicenseApplicationSelect & { inUse: boolean };
@@ -112,6 +120,8 @@ export class LicensingService {
 		@inject(EVENT_SERVICE_TOKEN) private readonly outbox: Pick<EventService, 'publish'>,
 		/** ERP-0044: license contracts are registered documents. */
 		@inject(DOCUMENT_SERVICE_TOKEN) private readonly documents: Pick<DocumentService, 'register' | 'voidBySource'>,
+		/** DB-3-6: the project of the contract's order (renewal SPH prefill); optional for older unit tests. */
+		@inject(PROJECT_LOOKUP_SERVICE_TOKEN) private readonly projects?: Pick<ProjectLookupService, 'liveProjectOfOrder'>,
 	) {}
 
 	// Applications -----------------------------------------------------------
@@ -220,6 +230,8 @@ export class LicensingService {
 			this.api.paginateEvents({ page: 1, limit: 30, contractId: id, sort: 'createdAt', order: 'desc' }),
 		]);
 		const activations = await this.api.listActivations(keys.map((key) => key.id));
+		const projectOrderId = contract.orderId ?? renewedFrom?.orderId ?? null;
+		const project = projectOrderId && this.projects ? await this.projects.liveProjectOfOrder(projectOrderId) : null;
 		// B-14: an activated renewal waits for its start; the old contract keeps the keys till then.
 		const waiting = (renewalRow: { status: string; startDate: string | null } | null) =>
 			renewalRow?.status === 'active' && renewalRow.startDate && renewalRow.startDate > businessDateOf() ? renewalRow.startDate : null;
@@ -241,6 +253,7 @@ export class LicensingService {
 				: null,
 			keySwitchOn,
 			events: events.data,
+			projectId: project?.id ?? null,
 		};
 	}
 

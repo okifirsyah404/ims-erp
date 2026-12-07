@@ -3,6 +3,7 @@ import { queryOptions } from '@tanstack/react-query';
 import { currentLanguage } from '@/i18n';
 import type { TProductKind } from './inventory-api';
 import type { TPerson } from './lead-api';
+import type { TProjectBadge, TProjectKind } from './project-api';
 import type { TPaymentScheduleItem, TQuotationCustomerSnapshot } from './quotation-api';
 import { fetchOrNetworkError } from '@/lib/network-error';
 
@@ -35,6 +36,10 @@ export type TSalesOrder = {
 	customerId: string | null;
 	companyId: string | null;
 	customerSnapshot: TQuotationCustomerSnapshot;
+	/** BE-3-6: the kind of the order's project. */
+	projectKind: TProjectKind;
+	/** BE-3-6: the project the order created or joined. */
+	projectId: string | null;
 	customerPoNumber: string | null;
 	title: string;
 	attention: string | null;
@@ -77,7 +82,12 @@ export type TSalesOrderDetail = TSalesOrder & {
 	items: TSalesOrderItem[];
 	history: { id: string; toStatus: TSalesOrderStatus; changedAt: string; note: string | null; by: TPerson | null }[];
 	salesPerson: TPerson | null;
+	/** BE-3-6: the project the order belongs to. */
+	project: TProjectBadge | null;
 };
+
+/** `POST /sales/orders` (BE-3-6): the order with the project it created (`projectCreated`) or joined. */
+export type TSalesOrderCreated = TSalesOrder & { project: TProjectBadge; projectCreated: boolean };
 
 export type TSalesOrderInput = {
 	quotationId: string;
@@ -137,8 +147,8 @@ export function salesOrderQueryOptions(id: string) {
 	});
 }
 
-export async function createSalesOrder(input: TSalesOrderInput): Promise<TSalesOrder> {
-	return (await request<TSalesOrder>('/sales/orders', { method: 'POST', body: JSON.stringify(input) })).data as TSalesOrder;
+export async function createSalesOrder(input: TSalesOrderInput): Promise<TSalesOrderCreated> {
+	return (await request<TSalesOrderCreated>('/sales/orders', { method: 'POST', body: JSON.stringify(input) })).data as TSalesOrderCreated;
 }
 
 export async function cancelSalesOrder(id: string, reason: string): Promise<TSalesOrder> {

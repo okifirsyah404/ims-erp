@@ -1,4 +1,6 @@
 import type { TProjectSelect } from '@drizzle/schemas/project.schema';
+import { SALES_FULFILMENT_SERVICE_TOKEN } from '@app/sale/constants/di';
+import type { SalesFulfilmentService } from '@app/sale/services/sales-fulfilment.service';
 import { inject, injectable } from 'tsyringe';
 import { LICENSING_REPOSITORY_TOKEN, PROJECT_REPOSITORY_TOKEN, SITE_ATTENDANCE_REPOSITORY_TOKEN } from '../constants/di';
 import type { ISiteAttendanceRepository } from '../contracts/site-attendance.repository.interface';
@@ -28,6 +30,13 @@ export class ProjectLookupService {
 		/** B-45: accepted site check-ins for the freelance pay recap; optional for older tests. */
 		@inject(SITE_ATTENDANCE_REPOSITORY_TOKEN)
 		private readonly siteAttendances?: Pick<ISiteAttendanceRepository, 'verifiedDays'>,
+		/**
+		 * DB-3-6: a renewal or add-on order joined a project its `order_id` does
+		 * not name; Sale's repository-only fulfilment contract knows the order's
+		 * `project_id`. Optional for older tests.
+		 */
+		@inject(SALES_FULFILMENT_SERVICE_TOKEN)
+		private readonly sales?: Pick<SalesFulfilmentService, 'getOrder'>,
 	) {}
 
 	/** B-44 (LK-4): project tasks each user marked done between two dates (HR work reports). */
@@ -174,12 +183,21 @@ export class ProjectLookupService {
 	}
 
 	async hasLiveProject(orderId: string): Promise<boolean> {
-		return !!(await this.projects.findLiveBySalesOrder(orderId));
+		return !!(await this.liveProjectOfOrder(orderId));
 	}
 
-	/** The live project of an order (After-Sales warranty check), or `null`. */
-	liveProjectOfOrder(orderId: string): Promise<TProjectSelect | null> {
-		return this.projects.findLiveBySalesOrder(orderId);
+	/**
+	 * The live project of an order (After-Sales warranty check, invoice and
+	 * stock tagging), or `null`: the project the order created, else (DB-3-6)
+	 * the project a renewal or add-on order joined.
+	 */
+	async liveProjectOfOrder(orderId: string): Promise<TProjectSelect | null> {
+		const created = await this.projects.findLiveBySalesOrder(orderId);
+		if (created || !this.sales) return created;
+		const order = await this.sales.getOrder(orderId);
+		if (!order?.projectId) return null;
+		const joined = await this.projects.findById(order.projectId);
+		return joined && joined.status !== 'cancelled' ? joined : null;
 	}
 
 	/** One project without caller visibility (After-Sales validates ticket links). */

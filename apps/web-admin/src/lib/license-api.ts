@@ -124,6 +124,8 @@ export type TLicenseContractDetail = TLicenseContract & {
 	/** B-14 (T-2): the date the keys move to the activated renewal; null when nothing waits. */
 	keySwitchOn: string | null;
 	events: TLicenseEvent[];
+	/** BE-3-6: the live project of the contract's order; the renewal SPH joins it. */
+	projectId: string | null;
 };
 
 export type TContractInput = {

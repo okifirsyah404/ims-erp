@@ -38,7 +38,7 @@ owns go in `BE-1 General`.
 | BE-3-3 | [Project sites and site attendance](#be-3-3-project-sites-and-site-attendance) | [DB-2-1](database-adjustment.md#db-2-1-polymorphic-locationaddresses), [DB-3-3](database-adjustment.md#db-3-3-project-sites-and-attendance-radius) | [web-admin WA-3-1](web-admin-adjustment.md#wa-3-1-project-detail), [employee check-in](web-employee-adjustment.md#we-2-site-check-in-with-several-sites) | not started |
 | BE-3-4 | [Licence contracts belong to a project](#be-3-4-licence-contracts-belong-to-a-project) | [DB-3-4](database-adjustment.md#db-3-4-licence-contract-project-link) | [web-admin Side Nav](web-admin-adjustment.md#side-nav), [WA-3-1](web-admin-adjustment.md#wa-3-1-project-detail) | not started |
 | BE-3-5 | [Installation period from the project](#be-3-5-installation-period-from-the-project) | [DB-3-5](database-adjustment.md#db-3-5-project-installation-period), BE-9-1 | [web-admin WA-5-2](web-admin-adjustment.md#wa-5-2-product-detail), [WA-3-1](web-admin-adjustment.md#wa-3-1-project-detail) | not started |
-| BE-3-6 | [One project per sales order](#be-3-6-one-project-per-sales-order) | [DB-3-6](database-adjustment.md#db-3-6-project-kind-and-the-project-of-an-order) | [web-admin WA-3-2](web-admin-adjustment.md#wa-3-2-project-as-the-hub-of-its-sales-documents), [WA-10-3](web-admin-adjustment.md#wa-10-3-project-link-on-sales-documents) | not started |
+| BE-3-6 | [One project per sales order](#be-3-6-one-project-per-sales-order) | [DB-3-6](database-adjustment.md#db-3-6-project-kind-and-the-project-of-an-order) | [web-admin WA-3-2](web-admin-adjustment.md#wa-3-2-project-as-the-hub-of-its-sales-documents), [WA-10-3](web-admin-adjustment.md#wa-10-3-project-link-on-sales-documents) | implemented (ERP-0328, 2026-12-08, UAT valid) |
 | **BE-4** | **[Customer](#be-4-customer)** | | | |
 | BE-4-1 | [CRM customers](#be-4-1-crm-customers) | [DB-4-1](database-adjustment.md#db-4-1-customer-company-image) | [web-admin CRM Customers](web-admin-adjustment.md#wa-2-2-crm-customers), [portal invite](web-customer-portal-adjustment.md#wcp-1-invitation-landing) | not started |
 | **BE-5** | **[Automation](#be-5-automation)** | | | |
@@ -715,7 +715,9 @@ Depends on: [DB-3-6](database-adjustment.md#db-3-6-project-kind-and-the-project-
 
 Decision: owner (Dafrin), 2026-12-07: every sale is a project, goods as well
 as services. Follow-up decisions the same day: two project kinds,
-**goods** and **installation**, chosen on the SPH; the project is created
+**with installation** ("Dengan pemasangan") and **without installation**
+("Tanpa pemasangan"; renamed from goods/installation, which read as a choice
+between goods and services), chosen on the SPH; the project is created
 when the sales order is created; a renewal or add-on order joins its
 existing project; the first PIC is the lead owner, else empty.
 
@@ -728,10 +730,12 @@ Adjustment:
 
 What should you do:
 
-- **Project kind on the SPH.** `projectKind` (`goods | installation`,
-  required, default `installation`) on quotation create/update/revision and
-  in responses; the sales order copies it. The project takes the kind of the
-  order that created it.
+- **Project kind on the SPH.** `projectKind` (`with_installation |
+  without_installation`, required, default `with_installation`) on
+  quotation create/update/revision and in responses; the sales order copies
+  it. The project takes the kind of the order that created it. The kind says
+  whether there is installation work on site; both kinds may carry goods and
+  service lines.
 - **Project per order.** Add `ExportedProjectService.createForOrder(order,
   actor, tx)` in the project module: code from the project numbering, order
   id/code, quotation code, lead, customer snapshot, title, contract value =
@@ -751,15 +755,22 @@ What should you do:
   renewal action (BE-3-4 contracts) prefills the renewal SPH with the
   contract's project. `project.projects.order_id` stays the order that
   created the project.
-- **Stages and closing by kind.** `installation`: the stages and the
-  closing evidence of today (function test, training, signed BAST).
-  `goods`: stages `preparation` → `delivery` → `handover` →
-  `warranty`; closing needs a signed BAST only (`REQUIRED_EVIDENCE`
-  becomes a map per kind). Moving a goods project to `installation`,
-  `testing` or `training` is refused (`project.stageNotForKind`, en/id).
-  The kind can be changed with `project:update` while the project is in
-  `preparation`.
-- `POST /projects` goes (no aliases; nothing is deployed). `PATCH
+- **Stages and closing by kind.** `with_installation`: the stages and
+  the closing evidence of today (function test, training, signed BAST).
+  `without_installation`: stages `preparation` → `delivery` →
+  `handover` → `warranty`; closing needs a signed BAST only
+  (`REQUIRED_EVIDENCE` becomes a map per kind). Moving a project without
+  installation to `installation`, `testing` or `training` is refused
+  (`project.stageNotForKind`, en/id).
+- **Changing the kind** (`PUT /projects/:id` with `kind`, `project:update`, audited):
+  to `with_installation` at any time before the project is closed (the
+  installation stages appear; extra installation work is billed through an
+  add-on SPH on the same project); back to `without_installation` only
+  while there is no installation, function-test or training evidence and the
+  stage is `preparation`, `delivery` or `handover`
+  (`project.kindChangeBlocked`, en/id). Orders keep the kind they were
+  sold with; the project's kind is the one that rules stages and closing.
+- `POST /projects` goes (no aliases; nothing is deployed). `PUT
   /projects/:id` keeps editing PIC, site and dates; PIC stays required for
   closing the project, not for creating it.
 - **Cancelling an order** that created its project cancels the project in
@@ -790,7 +801,8 @@ What should you do:
 - Tests: order create makes exactly one project (also on retry); an order
   of a quotation that names a project joins it and creates none; a project
   of another customer is refused; cancel rules for the creating and the
-  joining order; goods stages and closing with a BAST only; summary
+  joining order; stages and closing without installation (BAST only);
+  kind changes in both directions with their guards; summary
   permissions (money hidden without `invoice:read`); no project for a
   failed order. Re-run `bun docs/architecture/gen-role-permission.ts`.
 
@@ -811,7 +823,7 @@ What is possible blocker:
 
 | Item | Current state | Status |
 | --- | --- | --- |
-| Project kind on SPH/order/project, goods stages and closing | one kind; closing always needs test, training, BAST | not started |
+| Project kind on SPH/order/project, stages and closing per kind, kind change rules | one kind; closing always needs test, training, BAST | not started |
 | Project created with the order (same transaction) | `POST /projects` by hand | not started |
 | Renewal/add-on order joins its project (`projectId` on the SPH) | one project per order only | not started |
 | Order cancel rules with the project | cancel refused while a live project exists | not started |

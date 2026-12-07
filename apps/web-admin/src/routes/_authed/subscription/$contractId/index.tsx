@@ -432,6 +432,7 @@ function ContractDetailPage() {
 				open={quoteOpen}
 				onOpenChange={setQuoteOpen}
 				customerId={data.customerId ?? undefined}
+				projectId={data.projectId ?? undefined}
 			/>
 		</div>
 	);
