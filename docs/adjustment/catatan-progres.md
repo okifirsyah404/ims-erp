@@ -4641,7 +4641,7 @@ Branch `chore/erp-0263-remove-user-guide` dari `main`.
 
 Diputuskan Dafrin 07/12 setelah PR #299 dan #300 masuk `main`:
 
-- **Dua jenis proyek: Barang dan Instalasi.** Jenis dipilih di SPH, terbawa
+- **Dua jenis proyek** (kemudian diganti nama menjadi Dengan/Tanpa pemasangan, lihat entri berikut). Jenis dipilih di SPH, terbawa
   ke SO dan proyek. Barang: tahap persiapan → pengiriman → serah terima →
   garansi; ditutup cukup dengan BAST yang ditandatangani. Instalasi: tahap
   dan bukti penutupan seperti sekarang (uji fungsi, pelatihan, BAST).
@@ -4657,3 +4657,26 @@ Diputuskan Dafrin 07/12 setelah PR #299 dan #300 masuk `main`:
 - Spec diperbarui: BE-3-6, WA-3-2, WA-10-3; item baru DB-3-6
   (`project_kind` di proyek, SPH, SO; `project_id` di SPH dan SO). Cek
   anchor `docs/adjustment/spec/*.md` → 0 tautan rusak.
+
+## 2026-12-07 - Jenis proyek diganti nama: Dengan pemasangan / Tanpa pemasangan
+
+Diputuskan Dafrin 07/12: istilah "Barang / Instalasi" membingungkan (seolah
+memilih barang atau jasa, padahal kedua jenis boleh berisi barang dan jasa).
+
+- Nama baru: **Dengan pemasangan** (`with_installation`) dan **Tanpa
+  pemasangan** (`without_installation`); jenis hanya menjawab "apakah ada
+  pekerjaan pemasangan di lokasi".
+- **Pindah jenis:** ke "Dengan pemasangan" kapan saja sebelum proyek
+  ditutup (tahap pemasangan/uji/pelatihan muncul; jasa pemasangan ditagih
+  lewat SPH tambahan ke proyek yang sama). Kembali ke "Tanpa pemasangan"
+  hanya bila belum ada bukti pemasangan/uji/pelatihan dan tahap masih
+  persiapan, pengiriman atau serah terima.
+- **UI/UX dicatat di spec:** pilihan jenis berupa dua kartu ber-ikon di atas
+  form SPH dengan penjelasan singkat; kombo "Proyek yang sudah ada" dengan
+  catatan bahwa SO akan masuk ke proyek itu; di detail proyek: badge jenis,
+  badge "PIC belum ditentukan", bar tahap sesuai jenis dengan tombol tutup
+  yang hanya aktif bila syarat lengkap (tooltip menyebut yang kurang),
+  dialog "Ubah jenis" yang menjelaskan akibatnya, setiap section berupa
+  Card ber-ikon dengan Skeleton dan Empty berisi aksi berikutnya, kartu
+  uang disembunyikan tanpa izin, tampilan bertumpuk di layar kecil.
+- Spec: BE-3-6, DB-3-6, WA-3-2, WA-10-3. Cek anchor → 0 tautan rusak.
