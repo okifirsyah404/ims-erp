@@ -28,7 +28,7 @@ export type TBillableTicket = {
 export class ExportedTicketService {
 	constructor(
 		@inject(TICKET_REPOSITORY_TOKEN)
-		private readonly tickets: Pick<ITicketRepository, 'findById'>,
+		private readonly tickets: Pick<ITicketRepository, 'findById'> & Partial<Pick<ITicketRepository, 'hasProjectTickets'>>,
 	) {}
 
 	/**
@@ -55,4 +55,10 @@ export class ExportedTicketService {
 			serialNumber: ticket.serialNumber ?? null,
 		};
 	}
+
+	/** BE-3-6: whether a live service ticket names the project (no caller visibility). */
+	async hasProjectTickets(projectId: string): Promise<boolean> {
+		return this.tickets.hasProjectTickets ? this.tickets.hasProjectTickets(projectId) : false;
+	}
 }
+

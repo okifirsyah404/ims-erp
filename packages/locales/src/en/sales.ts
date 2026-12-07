@@ -132,10 +132,9 @@ const sales = {
 	'orders.new': 'Create sales order',
 	'orders.newHint': 'The quotation becomes Deal and its lines and amounts are copied to the order.',
 	'orders.create': 'Create order',
-	'orders.created': 'Sales order created',
 	'orders.open': 'Sales order {{code}}',
 	'orders.cancel': 'Cancel order',
-	'orders.cancelHint': 'The quotation goes back to approved or sent and can be ordered again.',
+	'orders.cancelHint': 'The quotation goes back to approved or sent and can be ordered again. A project the order created is cancelled with it while no work was recorded on it.',
 	'orders.cancelled': 'Sales order cancelled',
 	'order.code': 'Number',
 	'order.date': 'Order date',
@@ -391,6 +390,16 @@ const sales = {
 	'send.invoiceSubject': 'Invoice {{code}}',
 	'send.quotationMessage': 'Dear {{name}},\n\nPlease find our quotation {{code}} here: {{url}}\n\nThe link works until {{date}}. Thank you.',
 	'send.invoiceMessage': 'Dear {{name}},\n\nPlease find invoice {{code}} here: {{url}}\n\nThe link works until {{date}}. Thank you.',
+	'form.project': 'Project',
+	'form.existingProject': 'Existing project',
+	'form.newProjectForDeal': 'New project for this deal',
+	'form.noLiveProjects': 'This customer has no live project.',
+	'form.existingProjectHint': 'Only for a renewal or an add-on: its order joins that project instead of creating a new one.',
+	'form.existingProjectPickCustomer': 'Pick the customer first; the list shows that customer’s live projects.',
+	'form.joinsProject': 'This SPH is a renewal or add-on of {{code}}; its order joins that project.',
+	'orders.createdWithProject': 'Order and project {{code}} created',
+	'orders.addedToProject': 'Order added to project {{code}}',
+	'orders.openProject': 'Open project',
 } as const;
 
 export default sales;

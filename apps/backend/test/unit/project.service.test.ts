@@ -1,8 +1,10 @@
 /**
- * Projects (M07 part 1, ADR-0011 step 6a): created from a live deal with the
- * default checklist, one live project per deal, record visibility, the
- * closing evidence rule, task and file permissions, and costs only with
- * `project:read_cost` (direct costs + shipped material value).
+ * Projects (M07 part 1, ADR-0011 step 6a): created with their sales order
+ * (BE-3-6, ERP-0328) with the default checklist of their kind, record
+ * visibility, the closing evidence rule per kind, task and file permissions,
+ * and costs only with `project:read_cost` (direct costs + shipped material
+ * value). Also the project contract Sale uses (`ExportedProjectService`):
+ * create, join, release, kind change and the sales summary.
  */
 import { beforeEach, describe, expect, test } from 'bun:test';
 import type {
@@ -17,14 +19,18 @@ import type { IProjectRepository } from '../../src/app/project/contracts/project
 import {
 	ProjectCostFinanceSourceError,
 	ProjectCostLaborError,
-	ProjectDealError,
 	ProjectEvidenceMissingError,
 	ProjectFileError,
 	ProjectForbiddenError,
+	ProjectKindChangeBlockedError,
 	ProjectNotActiveError,
 	ProjectNotFoundError,
+	ProjectNotJoinableError,
+	ProjectPicRequiredError,
 	ProjectStaffError,
+	ProjectStageNotForKindError,
 } from '../../src/app/project/errors/project.errors';
+import { ExportedProjectService, type TOrderForProject } from '../../src/app/project/services/exported-project.service';
 import { costBodySchema } from '../../src/app/project/contracts/project.contract';
 import { ProjectService, type TProjectContext } from '../../src/app/project/services/project.service';
 import { ProjectLookupService } from '../../src/app/project/services/project-lookup.service';
@@ -46,6 +52,13 @@ let stored: string[];
 let journals: Array<Array<Record<string, unknown>>> = [];
 let reversals: string[] = [];
 let service: ProjectService;
+let exported: ExportedProjectService;
+/** Leads by id with their owner (first PIC rule). */
+let leads: Record<string, { id: string; ownerUserId: string | null; reference: string | null; status: string }>;
+/** What the sale contracts return for the sales summary. */
+let projectOrders: unknown[];
+let orderInvoices: unknown[];
+let ticketsOnProject: Set<string>;
 /** B-35: what the service handed to the notification contract. */
 let notified: Array<{ userIds: string[]; templateCode: string; variables?: Record<string, string>; sourceId?: string }>;
 
@@ -99,7 +112,7 @@ function fakeRepository(): IProjectRepository {
 		salesOrdersWithProject: async (ids) =>
 			new Set(rows.flatMap((row) => (row.orderId !== null && ids.includes(row.orderId) && row.status !== 'cancelled' ? [row.orderId] : []))),
 		async create(data, defaults) {
-			const project = { ...data, id: crypto.randomUUID(), stage: 'preparation', status: 'active' } as TProjectSelect;
+			const project = { kind: 'with_installation', ...data, id: crypto.randomUUID(), stage: 'preparation', status: 'active', deletedAt: null } as TProjectSelect;
 			rows.push(project);
 			defaults.forEach((task, position) =>
 				tasks.push({ ...task, id: crypto.randomUUID(), projectId: project.id, position, status: 'todo' } as TTaskSelect),
@@ -111,6 +124,16 @@ function fakeRepository(): IProjectRepository {
 			if (!project || project.status !== 'active') return null;
 			return Object.assign(project, data);
 		},
+		async addContractValue(id, delta) {
+			const project = live(id);
+			if (!project) return null;
+			return Object.assign(project, { contractValue: Math.max(project.contractValue + delta, 0) });
+		},
+		findByIds: async (ids) => rows.filter((row) => ids.includes(row.id) && !row.deletedAt),
+		hasWork: async (projectId) =>
+			evidence.some((file) => file.projectId === projectId && !file.deletedAt) ||
+			costs.some((cost) => cost.projectId === projectId) ||
+			tasks.some((task) => task.projectId === projectId && !task.deletedAt && (task.status !== 'todo' || !!task.assigneeUserId || !!task.dueDate)),
 		async transition(id, data) {
 			const project = live(id);
 			if (!project || project.status !== 'active') return null;
@@ -190,28 +213,41 @@ beforeEach(() => {
 	roles = { pm: 'project_manager', tech: 'technician', sales: 'sales' };
 	employeeWorkers = [];
 	notified = [];
+	leads = {};
+	projectOrders = [];
+	orderInvoices = [];
+	ticketsOnProject = new Set();
 	const grants: Record<string, string[]> = { project_manager: ['project:update', 'task:update'], technician: ['task:update'], sales: [] };
+	const organizations = {
+		getMemberRole: async (_org: string, userId: string) => roles[userId] ?? null,
+		listMembers: async () =>
+			({
+				meta: { page: 1, limit: 100, total: 3, totalPages: 1 },
+				data: Object.entries(roles).map(([userId, role]) => ({ userId, role, user: { name: `User ${userId}` } })),
+			}) as never,
+	};
+	const permissions = {
+		hasPermission: async (_org: string, names: string[], request: Record<string, string[] | undefined>) =>
+			Object.entries(request).every(([resource, actions]) =>
+				(actions ?? []).every((action) => names.some((name) => grants[name]?.includes(`${resource}:${action}`))),
+			),
+	};
+	let numbers = 0;
+	exported = new ExportedProjectService(
+		fakeRepository(),
+		{ findById: async (id: string) => (leads[id] ?? null) as never },
+		{ next: async () => `000${++numbers}/PRJ/IMS/XI/26` },
+		organizations,
+		permissions as never,
+		{ hasProjectTickets: async (projectId: string) => ticketsOnProject.has(projectId) },
+	);
 	service = new ProjectService(
 		fakeRepository(),
 		{
-			getLiveOrder: async (id) => (id === SO && order.status !== 'cancelled' ? order : null),
-			listLiveOrders: async () => [order],
 			shippedMaterials: async () => [{ id: 'dn-1', code: '0001/SJ/IMS/XI/26', shippedAt: new Date(), value: 2_000_000_000 }],
 		},
-		{
-			getMemberRole: async (_org, userId) => roles[userId] ?? null,
-			listMembers: async () =>
-				({
-					meta: { page: 1, limit: 100, total: 3, totalPages: 1 },
-					data: Object.entries(roles).map(([userId, role]) => ({ userId, role, user: { name: `User ${userId}` } })),
-				}) as never,
-		},
-		{
-			hasPermission: async (_org, names, request) =>
-				Object.entries(request).every(([resource, actions]) =>
-					(actions ?? []).every((action) => names.some((name) => grants[name]?.includes(`${resource}:${action}`))),
-				),
-		},
+		organizations,
+		permissions as never,
 		{ getUser: async (id: string) => ({ id, name: `User ${id}` }) as never },
 		{ next: async () => '0001/PRJ/IMS/XI/26' },
 		{
@@ -243,13 +279,44 @@ beforeEach(() => {
 				notified.push(input);
 			},
 		},
+		undefined,
+		{ projectOrders: async () => projectOrders as never },
+		{ invoicesOfOrders: async () => orderInvoices as never },
+		{ getNameMap: async (ids: string[]) => new Map(ids.map((id) => [id, `Gudang ${id}`])) },
+		{ findById: async (id: string) => (leads[id] ?? null) as never },
 	);
 });
 
 /** B-48: the one live employee the HR contract double knows. */
 const EMP_BUDI = '0196f5a0-0000-7000-8000-0000000000b4';
 
-const createProject = () => service.create(pm, { orderId: SO, picUserId: 'pm', siteName: 'Lobi', targetStartDate: '2026-11-10', targetEndDate: '2099-12-31', notes: null });
+/** The order of the fixtures, as Sale hands it to the project contract. */
+const forOrder = (overrides: Partial<TOrderForProject> = {}): TOrderForProject => ({
+	id: SO,
+	code: order.code,
+	quotationCode: order.quotationCode,
+	leadId: null,
+	customerId: order.customerId,
+	companyId: null,
+	customerName: order.customerSnapshot.name,
+	title: order.title,
+	grandTotal: order.grandTotal,
+	projectKind: 'with_installation',
+	...overrides,
+});
+
+/** BE-3-6: the order creates the project; the manager then sets PIC, site and dates. */
+const createProject = async (overrides: Partial<TOrderForProject> = {}) => {
+	const project = await exported.createForOrder(forOrder(overrides), { userId: 'pm', organizationId: 'org' });
+	return service.update(pm, project.id, {
+		picUserId: 'pm',
+		siteName: 'Lobi',
+		targetStartDate: '2026-11-10',
+		targetEndDate: '2099-12-31',
+		stage: 'preparation',
+		notes: null,
+	});
+};
 const upload = (kind: 'testing' | 'training' | 'bast', bytes: Uint8Array<ArrayBuffer> = PNG) =>
 	service.addEvidence(pm, rows[0]!.id, { file: new File([bytes], `${kind}.png`, { type: 'image/png' }), kind });
 
@@ -312,23 +379,25 @@ describe('projects', () => {
 	});
 
 
-	test('created from a deal: snapshot, number and the default checklist; one live project per deal', async () => {
+	test('created with its order: snapshot, number, kind and the default checklist', async () => {
 		const project = await createProject();
-		expect(project).toMatchObject({ code: '0001/PRJ/IMS/XI/26', orderCode: order.code, customerName: 'PT Contoh', contractValue: 11_100_000_000 });
+		expect(project).toMatchObject({
+			code: '0001/PRJ/IMS/XI/26',
+			orderId: SO,
+			orderCode: order.code,
+			customerName: 'PT Contoh',
+			contractValue: 11_100_000_000,
+			kind: 'with_installation',
+			stage: 'preparation',
+		});
 		expect(tasks.map((task) => task.stage)).toEqual(['preparation', 'delivery', 'installation', 'testing', 'training', 'handover']);
-		await expect(createProject()).rejects.toBeInstanceOf(ProjectDealError);
-		expect((await service.openDeals()).map((deal) => deal.hasProject)).toEqual([true]);
-		await expect(service.create(pm, { orderId: SO, picUserId: 'sales', siteName: null, targetStartDate: null, targetEndDate: null, notes: null })).rejects.toBeInstanceOf(
-			ProjectDealError,
-		);
 	});
 
 	test('the PIC must manage projects; assignees must work tasks', async () => {
-		rows = [];
-		await expect(service.create(pm, { orderId: SO, picUserId: 'sales', siteName: null, targetStartDate: null, targetEndDate: null, notes: null })).rejects.toBeInstanceOf(
-			ProjectStaffError,
-		);
 		const project = await createProject();
+		await expect(
+			service.update(pm, project.id, { picUserId: 'sales', siteName: null, targetStartDate: null, targetEndDate: null, stage: 'preparation', notes: null }),
+		).rejects.toBeInstanceOf(ProjectStaffError);
 		await expect(service.addTask(pm, project.id, { title: 'X', stage: 'testing', assigneeUserId: 'sales', dueDate: null })).rejects.toBeInstanceOf(ProjectStaffError);
 		const staff = await service.staff(pm);
 		expect(staff.pics.map((person) => person.userId)).toEqual(['pm']);
@@ -561,5 +630,177 @@ describe('projects', () => {
 		const project = await createProject();
 		await service.cancel(pm, project.id, 'pelanggan menunda');
 		expect((await createProject()).id).not.toBe(project.id);
+	});
+});
+
+describe('BE-3-6 one project per sales order (ERP-0328)', () => {
+	const CUSTOMER_B = '0190a1b2-0000-7000-8000-0000000000cb';
+	const summaryOrder = (id: string, total: number, date: string) => ({
+		order: { id, code: `SO-${id}`, status: 'confirmed', orderDate: date, grandTotal: total, createdAt: new Date() },
+		quotation: { id: `q-${id}`, code: `SPH-${id}`, revision: 0, status: 'won' },
+		deliveryNotes: [{ id: `dn-${id}`, code: `SJ-${id}`, deliveryDate: date, warehouseId: 'wh-1', status: 'shipped' }],
+		returns: [],
+	});
+
+	test('the first PIC is the lead owner when they may lead projects, else none', async () => {
+		leads = {
+			'lead-pm': { id: 'lead-pm', ownerUserId: 'pm', reference: null, status: 'converted' },
+			'lead-sales': { id: 'lead-sales', ownerUserId: 'sales', reference: null, status: 'converted' },
+		};
+		const led = await exported.createForOrder(forOrder({ leadId: 'lead-pm' }), { userId: 'sales', organizationId: 'org' });
+		expect(led.picUserId).toBe('pm');
+		const other = await exported.createForOrder(forOrder({ id: 'so-2', leadId: 'lead-sales' }), { userId: 'sales', organizationId: 'org' });
+		expect(other.picUserId).toBeNull();
+		const none = await exported.createForOrder(forOrder({ id: 'so-3' }), { userId: 'sales', organizationId: 'org' });
+		expect(none.picUserId).toBeNull();
+		// Exactly one project per created order.
+		expect(rows.filter((row) => row.orderId === SO)).toHaveLength(1);
+	});
+
+	test('a project without installation: its stages, checklist and a BAST-only close that needs a PIC', async () => {
+		const project = await exported.createForOrder(forOrder({ projectKind: 'without_installation' }), { userId: 'pm', organizationId: 'org' });
+		expect(project.kind).toBe('without_installation');
+		expect(tasks.map((task) => task.stage)).toEqual(['preparation', 'delivery', 'handover']);
+		const detail = await service.get(pm, project.id);
+		expect(detail.stages).toEqual(['preparation', 'delivery', 'handover', 'warranty']);
+		expect(detail.requiredEvidence).toEqual(['bast']);
+		const header = { picUserId: null, siteName: null, targetStartDate: null, targetEndDate: null, notes: null };
+		for (const stage of ['installation', 'testing', 'training'] as const) {
+			await expect(service.update(pm, project.id, { ...header, stage })).rejects.toBeInstanceOf(ProjectStageNotForKindError);
+		}
+		await expect(service.addTask(pm, project.id, { title: 'Uji', stage: 'testing', assigneeUserId: null, dueDate: null })).rejects.toBeInstanceOf(
+			ProjectStageNotForKindError,
+		);
+		await service.update(pm, project.id, { ...header, stage: 'delivery' });
+		await upload('bast');
+		// No PIC yet: closing is refused, and the detail says it cannot close.
+		expect((await service.get(pm, project.id)).canClose).toBe(false);
+		await expect(service.close(pm, project.id)).rejects.toBeInstanceOf(ProjectPicRequiredError);
+		await service.update(pm, project.id, { ...header, picUserId: 'pm', stage: 'handover' });
+		expect((await service.get(pm, project.id)).canClose).toBe(true);
+		expect(await service.close(pm, project.id)).toMatchObject({ status: 'closed', stage: 'warranty' });
+	});
+
+	test('an installation project still needs function test, training and BAST', async () => {
+		const project = await createProject();
+		await upload('bast');
+		await expect(service.close(pm, project.id)).rejects.toBeInstanceOf(ProjectEvidenceMissingError);
+	});
+
+	test('kind change: to with_installation any time; back only without installation work, at preparation, delivery or handover', async () => {
+		const goods = await exported.createForOrder(forOrder({ projectKind: 'without_installation' }), { userId: 'pm', organizationId: 'org' });
+		const header = { picUserId: 'pm', siteName: null, targetStartDate: null, targetEndDate: null, notes: null };
+		await service.update(pm, goods.id, { ...header, stage: 'handover' });
+		expect(await service.update(pm, goods.id, { ...header, stage: 'handover', kind: 'with_installation' })).toMatchObject({ kind: 'with_installation' });
+		// Back while at handover with no installation evidence: allowed.
+		expect(await service.update(pm, goods.id, { ...header, stage: 'handover', kind: 'without_installation' })).toMatchObject({ kind: 'without_installation' });
+
+		const install = await createProject();
+		await service.update(pm, install.id, { ...header, stage: 'installation' });
+		await expect(service.update(pm, install.id, { ...header, stage: 'installation', kind: 'without_installation' })).rejects.toBeInstanceOf(
+			ProjectStageNotForKindError,
+		);
+		await service.update(pm, install.id, { ...header, stage: 'delivery' });
+		rows = rows.filter((row) => row.id === install.id);
+		await upload('testing');
+		await expect(service.update(pm, install.id, { ...header, stage: 'delivery', kind: 'without_installation' })).rejects.toBeInstanceOf(
+			ProjectKindChangeBlockedError,
+		);
+	});
+
+	test('a renewal or add-on joins a live project of the same customer; another customer or a cancelled project is refused', async () => {
+		const project = await createProject();
+		expect(await exported.assertProjectOfCustomer(project.id, order.customerId)).toMatchObject({ id: project.id, code: project.code });
+		await expect(exported.assertProjectOfCustomer(project.id, CUSTOMER_B)).rejects.toBeInstanceOf(ProjectNotJoinableError);
+		await expect(exported.assertProjectOfCustomer(crypto.randomUUID(), order.customerId)).rejects.toBeInstanceOf(ProjectNotJoinableError);
+		const joined = await exported.attachOrder(project.id, { grandTotal: 1_000_000_000 });
+		expect(joined.contractValue).toBe(12_100_000_000);
+		// Joining creates no project.
+		expect(rows).toHaveLength(1);
+		await service.cancel(pm, project.id, 'batal');
+		await expect(exported.assertProjectOfCustomer(project.id, order.customerId)).rejects.toBeInstanceOf(ProjectNotJoinableError);
+		await expect(exported.attachOrder(project.id, { grandTotal: 1 })).rejects.toBeInstanceOf(ProjectNotJoinableError);
+	});
+
+	test('order cancel: the creating order cancels its empty project; work, a ticket or other orders block it; a joining order lowers the value', async () => {
+		const project = await exported.createForOrder(forOrder(), { userId: 'pm', organizationId: 'org' });
+		const creating = { id: SO, code: order.code, grandTotal: order.grandTotal, projectId: project.id };
+		const actor = { actorUserId: 'sales', hasOtherOrders: false };
+
+		// A joining order only lowers the contract value.
+		await exported.attachOrder(project.id, { grandTotal: 500 });
+		expect(await exported.releaseOrder({ id: 'so-renewal', code: 'SO-R', grandTotal: 500, projectId: project.id }, actor, 'x')).toEqual({
+			outcome: 'lowered',
+			projectId: project.id,
+		});
+		expect(rows[0]!.contractValue).toBe(order.grandTotal);
+
+		// Other live orders on the project.
+		expect((await exported.releaseOrder(creating, { ...actor, hasOtherOrders: true }, 'x')).outcome).toBe('blocked');
+		// A ticket on the project.
+		ticketsOnProject.add(project.id);
+		expect((await exported.releaseOrder(creating, actor, 'x')).outcome).toBe('blocked');
+		ticketsOnProject.clear();
+		// A started task.
+		const task = tasks.find((row) => row.projectId === project.id)!;
+		task.status = 'in_progress';
+		expect((await exported.releaseOrder(creating, actor, 'x')).outcome).toBe('blocked');
+		task.status = 'todo';
+		// Past preparation.
+		rows[0]!.stage = 'delivery';
+		expect((await exported.releaseOrder(creating, actor, 'x')).outcome).toBe('blocked');
+		rows[0]!.stage = 'preparation';
+		expect(rows[0]!.status).toBe('active');
+
+		// Empty: cancelled with the order.
+		expect(await exported.releaseOrder(creating, actor, 'pelanggan batal')).toEqual({ outcome: 'cancelled', projectId: project.id });
+		expect(rows[0]).toMatchObject({ status: 'cancelled', cancelledBy: 'sales' });
+		// Nothing left to release.
+		expect(await exported.releaseOrder(creating, actor, 'x')).toEqual({ outcome: 'none' });
+	});
+
+	test('the sales summary lists every order, invoices and deliveries; money only with invoice:read', async () => {
+		leads = { 'lead-1': { id: 'lead-1', ownerUserId: null, reference: 'WEB-1', status: 'converted' } };
+		const project = await createProject({ leadId: 'lead-1' });
+		projectOrders = [summaryOrder(SO, 11_100_000_000, '2026-11-06'), summaryOrder('so-r', 1_000_000_000, '2027-11-06')];
+		orderInvoices = [
+			{
+				invoice: { id: 'inv-1', orderId: SO, code: 'INV-1', termKind: 'down_payment', issueDate: '2026-11-07', dueDate: '2026-11-21', grandTotal: 5_000_000_000, paidTotal: 5_000_000_000, outstandingTotal: 0, status: 'paid' },
+				receipts: [
+					{ id: 'rc-1', invoiceId: 'inv-1', code: 'RC-1', receivedDate: '2026-11-08', amount: 5_000_000_000, status: 'posted' },
+					{ id: 'rc-2', invoiceId: 'inv-1', code: 'RC-2', receivedDate: '2026-11-09', amount: 1, status: 'reversed' },
+				],
+			},
+			{
+				invoice: { id: 'inv-2', orderId: SO, code: 'INV-2', termKind: 'settlement', issueDate: '2026-12-01', dueDate: '2026-12-15', grandTotal: 6_100_000_000, paidTotal: 0, outstandingTotal: 6_100_000_000, status: 'issued' },
+				receipts: [],
+			},
+			{
+				invoice: { id: 'inv-3', orderId: SO, code: 'INV-3', termKind: null, issueDate: null, dueDate: null, grandTotal: 9, paidTotal: 0, outstandingTotal: 9, status: 'void' },
+				receipts: [],
+			},
+		];
+		const full = await service.salesSummary(pm, project.id, true);
+		expect(full.lead).toEqual({ id: 'lead-1', reference: 'WEB-1', status: 'converted' });
+		expect(full.orders.map((row) => [row.order.code, row.isCreatingOrder, row.order.total])).toEqual([
+			[`SO-${SO}`, true, 11_100_000_000],
+			['SO-so-r', false, 1_000_000_000],
+		]);
+		expect(full.invoices).toHaveLength(3);
+		expect(full.downPayments.map((row) => row.number)).toEqual(['INV-1']);
+		expect(full.receipts.map((row) => row.number)).toEqual(['RC-1']);
+		expect(full.deliveryNotes.map((row) => [row.number, row.warehouseName])).toEqual([
+			[`SJ-${SO}`, 'Gudang wh-1'],
+			['SJ-so-r', 'Gudang wh-1'],
+		]);
+		expect(full.totals).toEqual({ contractValue: 11_100_000_000, invoiced: 11_100_000_000, paid: 5_000_000_000, outstanding: 6_100_000_000 });
+
+		const hidden = await service.salesSummary(pm, project.id, false);
+		expect(hidden.totals).toBeNull();
+		expect(hidden.orders.every((row) => row.order.total === null)).toBe(true);
+		expect(hidden.invoices.every((row) => row.total === null && row.paid === null && row.outstanding === null)).toBe(true);
+		expect(hidden.receipts.every((row) => row.amount === null)).toBe(true);
+		// The summary follows project visibility.
+		await expect(service.salesSummary(tech, project.id, true)).rejects.toBeInstanceOf(ProjectNotFoundError);
 	});
 });

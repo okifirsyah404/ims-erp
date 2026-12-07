@@ -38,7 +38,7 @@ owns go in `BE-1 General`.
 | BE-3-3 | [Project sites and site attendance](#be-3-3-project-sites-and-site-attendance) | [DB-2-1](database-adjustment.md#db-2-1-polymorphic-locationaddresses), [DB-3-3](database-adjustment.md#db-3-3-project-sites-and-attendance-radius) | [web-admin WA-3-1](web-admin-adjustment.md#wa-3-1-project-detail), [employee check-in](web-employee-adjustment.md#we-2-site-check-in-with-several-sites) | not started |
 | BE-3-4 | [Licence contracts belong to a project](#be-3-4-licence-contracts-belong-to-a-project) | [DB-3-4](database-adjustment.md#db-3-4-licence-contract-project-link) | [web-admin Side Nav](web-admin-adjustment.md#side-nav), [WA-3-1](web-admin-adjustment.md#wa-3-1-project-detail) | not started |
 | BE-3-5 | [Installation period from the project](#be-3-5-installation-period-from-the-project) | [DB-3-5](database-adjustment.md#db-3-5-project-installation-period), BE-9-1 | [web-admin WA-5-2](web-admin-adjustment.md#wa-5-2-product-detail), [WA-3-1](web-admin-adjustment.md#wa-3-1-project-detail) | not started |
-| BE-3-6 | [One project per sales order](#be-3-6-one-project-per-sales-order) | [DB-3-6](database-adjustment.md#db-3-6-project-kind-and-the-project-of-an-order) | [web-admin WA-3-2](web-admin-adjustment.md#wa-3-2-project-as-the-hub-of-its-sales-documents), [WA-10-3](web-admin-adjustment.md#wa-10-3-project-link-on-sales-documents) | not started |
+| BE-3-6 | [One project per sales order](#be-3-6-one-project-per-sales-order) | [DB-3-6](database-adjustment.md#db-3-6-project-kind-and-the-project-of-an-order) | [web-admin WA-3-2](web-admin-adjustment.md#wa-3-2-project-as-the-hub-of-its-sales-documents), [WA-10-3](web-admin-adjustment.md#wa-10-3-project-link-on-sales-documents) | implemented (ERP-0328, 2026-12-08, UAT pending) |
 | **BE-4** | **[Customer](#be-4-customer)** | | | |
 | BE-4-1 | [CRM customers](#be-4-1-crm-customers) | [DB-4-1](database-adjustment.md#db-4-1-customer-company-image) | [web-admin CRM Customers](web-admin-adjustment.md#wa-2-2-crm-customers), [portal invite](web-customer-portal-adjustment.md#wcp-1-invitation-landing) | not started |
 | **BE-5** | **[Automation](#be-5-automation)** | | | |
@@ -762,7 +762,7 @@ What should you do:
   (`REQUIRED_EVIDENCE` becomes a map per kind). Moving a project without
   installation to `installation`, `testing` or `training` is refused
   (`project.stageNotForKind`, en/id).
-- **Changing the kind** (`PATCH /projects/:id`, `project:update`, audited):
+- **Changing the kind** (`PUT /projects/:id` with `kind`, `project:update`, audited):
   to `with_installation` at any time before the project is closed (the
   installation stages appear; extra installation work is billed through an
   add-on SPH on the same project); back to `without_installation` only
@@ -770,7 +770,7 @@ What should you do:
   stage is `preparation`, `delivery` or `handover`
   (`project.kindChangeBlocked`, en/id). Orders keep the kind they were
   sold with; the project's kind is the one that rules stages and closing.
-- `POST /projects` goes (no aliases; nothing is deployed). `PATCH
+- `POST /projects` goes (no aliases; nothing is deployed). `PUT
   /projects/:id` keeps editing PIC, site and dates; PIC stays required for
   closing the project, not for creating it.
 - **Cancelling an order** that created its project cancels the project in

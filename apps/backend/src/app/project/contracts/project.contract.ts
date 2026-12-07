@@ -2,6 +2,7 @@ import { z } from 'zod';
 import {
 	MANUAL_COST_CATEGORIES, COST_PAYMENT_SOURCES, TRANSPORT_KINDS,
 	EVIDENCE_KINDS,
+	PROJECT_KINDS,
 	PROJECT_STAGES,
 	PROJECT_STATUSES,
 	TASK_STATUSES,
@@ -19,22 +20,30 @@ const optionalText = (max: number, description?: string) => {
 
 const businessDate = z.iso.date();
 
-export const createProjectSchema = z.object({
-	orderId: z.uuid().describe('The deal (sales order) the project delivers; it must be live and have no live project yet'),
-	picUserId: z.string().min(1).describe('User id of the person in charge; must be an organization member allowed to manage projects (`project:update`)'),
-	siteName: optionalText(200, 'Name of the work site'),
-	targetStartDate: businessDate.describe('Planned start date, `YYYY-MM-DD`').nullish(),
-	targetEndDate: businessDate.describe('Planned end date, `YYYY-MM-DD`; not before the start date').nullish(),
-	notes: optionalText(4000, 'Internal notes'),
-});
-
+/**
+ * BE-3-6: projects are created only by the Sale module with their sales order
+ * (no `POST /projects`); this edits them.
+ */
 export const updateProjectSchema = z.object({
-	picUserId: z.string().min(1).describe('User id of the person in charge; must be an organization member allowed to manage projects (`project:update`)'),
+	picUserId: z
+		.string()
+		.min(1)
+		.nullish()
+		.describe('User id of the person in charge; must be an organization member allowed to manage projects (`project:update`). Empty or null = not assigned yet (required only before closing)'),
 	siteName: optionalText(200, 'Name of the work site'),
 	targetStartDate: businessDate.describe('Planned start date, `YYYY-MM-DD`').nullish(),
 	targetEndDate: businessDate.describe('Planned end date, `YYYY-MM-DD`; not before the start date').nullish(),
-	stage: z.enum(PROJECT_STAGES).describe('Work stage; `warranty` is reached only by closing the project, so it is stored as `handover`'),
+	stage: z
+		.enum(PROJECT_STAGES)
+		.describe('Work stage, one of the stages of the kind (`without_installation`: preparation, delivery, handover); `warranty` is reached only by closing the project, so it is stored as `handover`'),
 	notes: optionalText(4000, 'Internal notes'),
+	/** DB-3-6: the kind; omitted = unchanged. */
+	kind: z
+		.enum(PROJECT_KINDS)
+		.optional()
+		.describe(
+			'Project kind; omitted keeps it. `with_installation` is allowed any time before closing; `without_installation` only while there is no installation, function-test or training evidence and the stage is preparation, delivery or handover',
+		),
 });
 
 /** Server-side sort of the project list (whitelisted columns, id tie-breaker). */
@@ -50,14 +59,11 @@ export const projectListQuerySchema = z.object({
 	status: z.enum(PROJECT_STATUSES).optional().describe('Only projects with this status'),
 	stage: z.enum(PROJECT_STAGES).optional().describe('Only projects at this stage'),
 	/** B-40: one customer's projects (the customer page history). */
-	customerId: z.uuid().optional().describe("Only this customer's projects (the customer page history)"),
+	customerId: z.uuid().optional().describe("Only this customer's projects (the customer page history, the SPH \"existing project\" picker)"),
+	/** DB-3-6: one kind of project. */
+	kind: z.enum(PROJECT_KINDS).optional().describe('Only projects of this kind'),
 	sort: projectSortSchema.describe('Sort column'),
 	order: projectOrderSchema.describe('Sort direction'),
-});
-
-/** `GET /projects/open-deals` query. */
-export const openDealsQuerySchema = z.object({
-	search: z.string().trim().max(100).optional().describe('Text matched against the deal code, quotation code, title, customer PO number and customer name'),
 });
 
 /** Server-side sort of the BAST list (whitelisted columns, id tie-breaker). */
@@ -130,7 +136,6 @@ export const reasonSchema = z.object({ reason: z.string().trim().min(1).max(1000
 export const projectIdParamSchema = z.object({ id: z.uuid().describe('Project id') });
 export const projectChildParamSchema = z.object({ id: z.uuid().describe('Project id'), childId: z.uuid().describe('Id of the task, evidence file or cost inside the project') });
 
-export type TCreateProjectRequest = z.output<typeof createProjectSchema>;
 export type TUpdateProjectRequest = z.output<typeof updateProjectSchema>;
 export type TProjectListQuery = z.output<typeof projectListQuerySchema>;
 export type TTaskBodyRequest = z.output<typeof taskBodySchema>;

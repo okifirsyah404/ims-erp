@@ -58,7 +58,7 @@ export function ProjectEvidenceCard({ project, actorUserId }: { project: TProjec
 			</CardHeader>
 			<CardContent className='flex flex-col gap-4'>
 				<div className='flex flex-wrap gap-2 text-xs'>
-					{(['testing', 'training', 'bast'] as const).map((required) => (
+					{project.requiredEvidence.filter((kind): kind is 'testing' | 'training' | 'bast' => kind in project.evidenceComplete).map((required) => (
 						<Badge key={required} variant={project.evidenceComplete[required] ? 'default' : 'outline'}>
 							{project.evidenceComplete[required] ? '✓ ' : ''}
 							{t(`projects:evidenceKind.${required}`)}

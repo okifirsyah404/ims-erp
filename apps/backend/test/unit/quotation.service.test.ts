@@ -25,6 +25,7 @@ import {
 	QuotationStateError,
 } from '../../src/app/sale/errors/quotation.errors';
 import { QuotationService, type TQuotationContext } from '../../src/app/sale/services/quotation.service';
+import { ProjectNotJoinableError } from '../../src/app/project/errors/project.errors';
 import { computeTotals } from '../../src/app/sale/utils/quotation-totals';
 import { isQuotationExpired, quotationExpiresAt } from '../../src/app/sale/utils/quotation-validity';
 
@@ -592,5 +593,36 @@ describe('PH-SPH: valid until and the master VAT rate (FU3, OC4)', () => {
 		withMaster(null);
 		expect(await service.masterVatRate('org-1')).toEqual({ rateBps: 1100, fromMaster: false });
 		expect(await service.create(inOrg, body())).toMatchObject({ vatRateBps: 1100 });
+	});
+});
+
+describe('BE-3-6 project kind and the project a renewal joins (ERP-0328)', () => {
+	const PROJECT = '0190a1b2-0000-7000-8000-0000000000b1';
+	const OTHER_CUSTOMERS = '0190a1b2-0000-7000-8000-0000000000b2';
+	beforeEach(() => {
+		// The project contract double: PROJECT belongs to CUSTOMER, the other one does not.
+		(service as unknown as { projects: unknown }).projects = {
+			assertProjectOfCustomer: async (projectId: string, customerId: string | null) => {
+				if (projectId !== PROJECT || customerId !== CUSTOMER) throw new ProjectNotJoinableError();
+				return { id: PROJECT, code: 'PRJ-1', stage: 'preparation', kind: 'with_installation' };
+			},
+			badge: async (id: string | null | undefined) => (id === PROJECT ? { id: PROJECT, code: 'PRJ-1', stage: 'preparation', kind: 'with_installation' } : null),
+		};
+	});
+
+	test('the kind defaults to with_installation and is stored as chosen', async () => {
+		expect((await service.create(sales, body())).projectKind).toBe('with_installation');
+		expect((await service.create(sales, body({ projectKind: 'without_installation' }))).projectKind).toBe('without_installation');
+		expect(() => body({ projectKind: 'goods' })).toThrow();
+	});
+
+	test('an SPH may name a live project of the same customer; another customer is refused', async () => {
+		const renewal = await service.create(sales, body({ projectId: PROJECT }));
+		expect(renewal.projectId).toBe(PROJECT);
+		expect((await service.get(sales, renewal.id)).project).toMatchObject({ id: PROJECT, code: 'PRJ-1' });
+		await expect(service.create(sales, body({ projectId: OTHER_CUSTOMERS }))).rejects.toBeInstanceOf(ProjectNotJoinableError);
+		await expect(service.update(sales, renewal.id, body({ projectId: OTHER_CUSTOMERS }))).rejects.toBeInstanceOf(ProjectNotJoinableError);
+		// Clearing it means the order creates a new project.
+		expect((await service.update(sales, renewal.id, body({ projectId: null }))).projectId).toBeNull();
 	});
 });

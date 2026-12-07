@@ -513,6 +513,11 @@ export async function buildTestApp() {
 	// PH-SPH (OC4): no tax master here, so quotations take the standard VAT rate.
 	const { EXPORTED_TAX_SERVICE_TOKEN } = await import('../../src/app/tax/constants/di');
 	container.register(EXPORTED_TAX_SERVICE_TOKEN, { useValue: { taxInForce: async () => null } as never });
+	// BE-3-6: the project contract (no project named in these tests).
+	const { EXPORTED_PROJECT_SERVICE_TOKEN } = await import('../../src/app/project/constants/di');
+	container.register(EXPORTED_PROJECT_SERVICE_TOKEN, {
+		useValue: { assertProjectOfCustomer: async () => ({}) as never, badge: async () => null } as never,
+	});
 	container.register(QUOTATION_SERVICE_TOKEN, { useClass: QuotationService });
 
 	const { SignatureController, DocumentSignatureController } = await import(

@@ -57,7 +57,7 @@ export class TicketController {
 				erp: { permission: ['service_ticket:read'] },
 				detail: routeDoc({
 					summary: 'List service tickets',
-					description: `Paginated service tickets, newest first, filterable by state, customer, free text and unit: \`productUnitId\` or \`componentUnitId\` gives the service history of one unit (BE-11-1; the unit is resolved from the typed serial when the ticket is opened). ${VISIBILITY} Each row carries the assigned technician.`,
+					description: `Paginated service tickets, newest first, filterable by state, customer, project (\`projectId\`, the project detail tickets card), free text and unit: \`productUnitId\` or \`componentUnitId\` gives the service history of one unit (BE-11-1; the unit is resolved from the typed serial when the ticket is opened). ${VISIBILITY} Each row carries the assigned technician.`,
 					permission: ['service_ticket:read'],
 					query: ticketListQuerySchema,
 					response: ticketRecordSchema,

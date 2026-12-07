@@ -32,7 +32,6 @@ globalThis.fetch = (async () =>
 	})) as unknown as typeof fetch;
 
 const { ContractForm } = await import('@/components/licensing/contract-form');
-const { ProjectCreateDialog } = await import('@/components/projects/project-create-dialog');
 const { TicketCreateDialog } = await import('@/components/projects/ticket-create-dialog');
 const { BastForm } = await import('@/components/projects/bast-form');
 const { AssetCategoryFormDialog } = await import('@/components/assets/asset-category-form-dialog');
@@ -125,18 +124,6 @@ describe('ContractForm (U-7c, F54)', () => {
 		);
 		await userEvent.click(await enabledButton('Save draft'));
 		expect(await screen.findByText('Contract value is out of range.')).toBeTruthy();
-		cleanup();
-	}, SLOW);
-});
-
-describe('ProjectCreateDialog (U-7e, F48)', () => {
-	test('one deal picker; an empty save names deal and PIC', async () => {
-		wrap(<ProjectCreateDialog open onOpenChange={() => {}} />);
-		expect(screen.queryByLabelText('Search deal')).toBeNull();
-		await userEvent.click(await enabledButton('Create project'));
-		expect(await screen.findAllByText('Deal (sales order) is required.')).toBeTruthy();
-		expect(screen.getAllByText('Project PIC is required.').length).toBeGreaterThan(0);
-		expect(document.activeElement?.id).toBe('project-deal');
 		cleanup();
 	}, SLOW);
 });

@@ -14,11 +14,38 @@ export class ProjectNotActiveError extends AppError {
 	}
 }
 
-/** The deal is missing, cancelled, or already has a live project. */
-export class ProjectDealError extends AppError {
-	constructor(kind: 'notFound' | 'taken') {
-		const messages = { notFound: 'Active sales order not found', taken: 'This deal already has a project' };
-		super(kind === 'taken' ? 409 : 404, `projects.deal.${kind}` as const, messages[kind]);
+/**
+ * DB-3-6: the project an SPH names for a renewal or add-on is missing,
+ * cancelled or belongs to another customer.
+ */
+export class ProjectNotJoinableError extends AppError {
+	constructor() {
+		super(422, 'projects.notJoinable', 'Pick a live project of the same customer');
+	}
+}
+
+/** DB-3-6: the stage is not one of the project's kind (e.g. installation without installation). */
+export class ProjectStageNotForKindError extends AppError {
+	constructor(stage: string) {
+		super(422, 'projects.stageNotForKind', `The stage ${stage} is not used by this kind of project`, { stage });
+	}
+}
+
+/**
+ * DB-3-6: a project goes back to "without installation" only while it has no
+ * installation, function-test or training evidence and is at preparation,
+ * delivery or handover.
+ */
+export class ProjectKindChangeBlockedError extends AppError {
+	constructor() {
+		super(422, 'projects.kindChangeBlocked', 'This project already has installation work; it cannot become a project without installation');
+	}
+}
+
+/** DB-3-6: a project may be created without a PIC, but not closed without one. */
+export class ProjectPicRequiredError extends AppError {
+	constructor() {
+		super(422, 'projects.picRequired', 'Assign a person in charge before closing the project');
 	}
 }
 
@@ -114,13 +141,6 @@ export class ProjectCostFinanceSourceError extends AppError {
 export class BastNotFoundError extends AppError {
 	constructor() {
 		super(404, 'projects.bastNotFound', 'BAST not found');
-	}
-}
-
-/** Sales side: an order with a live project cannot be cancelled. */
-export class SalesOrderHasProjectError extends AppError {
-	constructor() {
-		super(422, 'sales.orderHasProject', 'This sales order has a project; cancel the project first');
 	}
 }
 

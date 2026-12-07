@@ -4,6 +4,7 @@ import { currentLanguage } from '@/i18n';
 import type { TCompanyProfile } from './company-api';
 import type { TItemUnitLabel, TProductKind } from './inventory-api';
 import type { TPerson } from './lead-api';
+import type { TProjectBadge, TProjectKind } from './project-api';
 import { fetchOrNetworkError } from '@/lib/network-error';
 
 /**
@@ -76,6 +77,10 @@ export type TQuotation = {
 	companyId: string | null;
 	customerSnapshot: TQuotationCustomerSnapshot;
 	leadId: string | null;
+	/** BE-3-6: the kind of the project the order creates or joins. */
+	projectKind: TProjectKind;
+	/** BE-3-6: existing project a renewal or add-on joins; null = the order creates one. */
+	projectId: string | null;
 	attention: string | null;
 	status: TQuotationStatus;
 	/** `YYYY-MM-DD` (Asia/Jakarta). */
@@ -140,6 +145,8 @@ export type TQuotationDetail = TQuotation & {
 	approver: TPerson | null;
 	/** The live sales order of a Deal (`won`) SPH. */
 	salesOrder: { id: string; code: string; status: string } | null;
+	/** BE-3-6: the project of the Deal order, or the existing project the SPH names. */
+	project: TProjectBadge | null;
 };
 
 export type TQuotationLineInput = {
@@ -159,6 +166,10 @@ export type TQuotationInput = {
 	leadId?: string | null;
 	/** B-31: the paid service ticket this SPH bills (create only). */
 	ticketId?: string | null;
+	/** BE-3-6: required kind (server default `with_installation`). */
+	projectKind: TProjectKind;
+	/** BE-3-6: a live project of the same customer the order joins; null = new project. */
+	projectId: string | null;
 	title: string;
 	heading: string | null;
 	attention: string | null;

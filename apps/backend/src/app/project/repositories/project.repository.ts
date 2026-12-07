@@ -6,8 +6,12 @@ import {
 	PROJECT_STAGES,
 	costs,
 	evidence,
+	handover,
+	licenseContracts,
 	projects,
+	siteAttendances,
 	tasks,
+	warranties,
 } from '@drizzle/schemas/project.schema';
 import type { TPaginationResult } from '@ims-erp/common';
 import { paginationResult } from '@utils/pagination.util';
@@ -54,11 +58,12 @@ export class ProjectRepository implements IProjectRepository {
 	}
 
 	async paginate(request: TProjectPaginationRequest): Promise<TPaginationResult<(typeof projects.$inferSelect)>> {
-		const { page, limit, search, status, stage, involvedUserId, customerId, sort, order } = request;
+		const { page, limit, search, status, stage, involvedUserId, customerId, kind, sort, order } = request;
 		const where = and(
 			isNull(projects.deletedAt),
 			status ? eq(projects.status, status) : undefined,
 			customerId ? eq(projects.customerId, customerId) : undefined,
+			kind ? eq(projects.kind, kind) : undefined,
 			stage ? eq(projects.stage, stage) : undefined,
 			involvedUserId ? this.involved(involvedUserId) : undefined,
 			search
@@ -207,6 +212,60 @@ export class ProjectRepository implements IProjectRepository {
 		});
 	}
 
+	async addContractValue(id: string, delta: number, tx?: TTx) {
+		const [row] = await (tx ?? this.database)
+			.update(projects)
+			.set({ contractValue: sql`GREATEST(${projects.contractValue} + ${delta}, 0)`, updatedAt: new Date() })
+			.where(this.live(id))
+			.returning();
+		return row ?? null;
+	}
+
+	async findByIds(ids: string[]) {
+		if (ids.length === 0) return [];
+		return this.database
+			.select()
+			.from(projects)
+			.where(and(inArray(projects.id, ids), isNull(projects.deletedAt)));
+	}
+
+	async hasWork(projectId: string, orderId: string | null, tx?: TTx): Promise<boolean> {
+		const db = tx ?? this.database;
+		const any = async (query: Promise<{ id: string }[]>) => (await query).length > 0;
+		const checks = await Promise.all([
+			any(db.select({ id: evidence.id }).from(evidence).where(and(eq(evidence.projectId, projectId), isNull(evidence.deletedAt))).limit(1)),
+			// A default checklist task nobody touched is not work; one that was
+			// started, done, assigned or dated is.
+			any(
+				db
+					.select({ id: tasks.id })
+					.from(tasks)
+					.where(
+						and(
+							eq(tasks.projectId, projectId),
+							isNull(tasks.deletedAt),
+							or(ne(tasks.status, 'todo'), sql`${tasks.assigneeUserId} IS NOT NULL`, sql`${tasks.dueDate} IS NOT NULL`),
+						),
+					)
+					.limit(1),
+			),
+			any(db.select({ id: handover.id }).from(handover).where(and(eq(handover.projectId, projectId), isNull(handover.deletedAt))).limit(1)),
+			any(db.select({ id: warranties.id }).from(warranties).where(and(eq(warranties.projectId, projectId), isNull(warranties.deletedAt))).limit(1)),
+			any(db.select({ id: costs.id }).from(costs).where(and(eq(costs.projectId, projectId), isNull(costs.deletedAt))).limit(1)),
+			any(db.select({ id: siteAttendances.id }).from(siteAttendances).where(eq(siteAttendances.projectId, projectId)).limit(1)),
+			orderId
+				? any(
+						db
+							.select({ id: licenseContracts.id })
+							.from(licenseContracts)
+							.where(and(eq(licenseContracts.orderId, orderId), isNull(licenseContracts.deletedAt)))
+							.limit(1),
+					)
+				: Promise.resolve(false),
+		]);
+		return checks.some(Boolean);
+	}
+
 	async update(id: string, data: TProjectHeaderData) {
 		const [row] = await this.database
 			.update(projects)
@@ -216,8 +275,8 @@ export class ProjectRepository implements IProjectRepository {
 		return row ?? null;
 	}
 
-	async transition(id: string, data: TProjectTransition) {
-		const [row] = await this.database
+	async transition(id: string, data: TProjectTransition, tx?: TTx) {
+		const [row] = await (tx ?? this.database)
 			.update(projects)
 			.set({ ...data, updatedAt: new Date() })
 			.where(and(this.live(id), eq(projects.status, 'active')))

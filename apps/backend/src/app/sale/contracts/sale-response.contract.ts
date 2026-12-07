@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { docTimestamp, docUserId } from '@http/openapi-fields';
+import { SALE_PROJECT_KINDS } from '@drizzle/schemas/sale.schema';
+import { docId, docTimestamp, docUserId } from '@http/openapi-fields';
 
 /**
  * Response building blocks shared by the sale documents as `/docs` publishes
@@ -74,4 +75,23 @@ export const statusHistoryShape = {
 	note: z.string().nullable().describe('Reason or note recorded with the change'),
 	...rowTimestampsShape,
 	by: personSchema.nullable().describe('`changedBy` with the name; null when unknown'),
+};
+
+/** DB-3-6 (BE-3-6): the project a sales document belongs to (badge on the document header). */
+export const projectBadgeSchema = z
+	.object({
+		id: docId('Project id'),
+		code: z.string().describe('Project number'),
+		stage: z.string().describe('Current work stage of the project'),
+		kind: z.enum(SALE_PROJECT_KINDS).describe('Project kind'),
+	})
+	.describe('The project of the document')
+	.meta({ id: 'SalesProjectBadge' });
+
+/** DB-3-6: the project kind and project id columns of an SPH or order. */
+export const projectColumnsShape = {
+	projectKind: z
+		.enum(SALE_PROJECT_KINDS)
+		.describe('`with_installation` or `without_installation`: the kind of the project the deal runs as (both kinds carry goods and service lines)'),
+	projectId: z.string().nullable(),
 };

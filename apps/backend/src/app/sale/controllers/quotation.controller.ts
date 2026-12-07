@@ -43,7 +43,7 @@ const NOT_FOUND = 'Quotation not found, or not visible to the caller (`sales.quo
 
 /** Errors of a body that builds a quotation (create and replace-draft). */
 const BUILD_ERRORS =
-	'The customer, company or a line item is missing or inactive (`sales.customerUnavailable`, `sales.itemUnavailable`), the lead does not exist (`sales.leadNotFound`), a line discount exceeds its line (`sales.discountTooLarge`), or a VAT rate other than the tax master’s has no `vatRateReason` (`sales.quotationVatReason`)';
+	'The customer, company or a line item is missing or inactive (`sales.customerUnavailable`, `sales.itemUnavailable`), the lead does not exist (`sales.leadNotFound`), a line discount exceeds its line (`sales.discountTooLarge`), or a VAT rate other than the tax master’s has no `vatRateReason` (`sales.quotationVatReason`), or the named `projectId` is not a live project of the same customer (`projects.notJoinable`, BE-3-6)';
 
 /**
  * REST controller for quotations (`/sales/quotations`, ADR-0011 step 3c).

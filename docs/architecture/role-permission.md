@@ -520,7 +520,7 @@ App roles live on `user.role` and grant **no** organization permission; they onl
 
 ## Endpoints
 
-997 routes across 23 modules, read from `apps/backend/src/app/*/controllers` and the shared code-numbering controller. 0 route(s) could not be resolved statically.
+996 routes across 23 modules, read from `apps/backend/src/app/*/controllers` and the shared code-numbering controller. 0 route(s) could not be resolved statically.
 
 Columns: **Guard** is the check the route opts into; **Requirement** is every `resource:action` it needs (ALL must pass);
 **Who** lists the organization roles whose grants satisfy it (`owner` holds every ERP statement except `warehouse:*`, which is app-admin-only).
@@ -1340,7 +1340,6 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | POST | `/integrations/api-keys/licensing` | org member + permission | `integration:manage` | `owner` |
 | POST | `/integrations/api-keys/licensing/:apiKeyId/revoke` | org member + permission | `integration:manage` | `owner` |
 | GET | `/projects` | org member + permission | `project:read` | `owner`, `operations_manager`, `project_manager`, `technician`, `freelancer`, `finance`, `customer_service` |
-| POST | `/projects` | org member + permission | `project:create` | `owner`, `operations_manager`, `project_manager` |
 | GET | `/projects/:id` | org member + permission | `project:read` | `owner`, `operations_manager`, `project_manager`, `technician`, `freelancer`, `finance`, `customer_service` |
 | PUT | `/projects/:id` | org member + permission | `project:update` | `owner`, `operations_manager`, `project_manager` |
 | GET | `/projects/:id/basts` | org member + permission | `project:read` | `owner`, `operations_manager`, `project_manager`, `technician`, `freelancer`, `finance`, `customer_service` |
@@ -1355,6 +1354,7 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | POST | `/projects/:id/costs/:childId/void` | org member + permission | `project:read_cost` `project:update` | `owner`, `project_manager` |
 | POST | `/projects/:id/evidence` | org member + permission | `task:update` | `owner`, `operations_manager`, `project_manager`, `technician`, `freelancer`, `hr` |
 | DELETE | `/projects/:id/evidence/:childId` | org member + permission | `task:update` | `owner`, `operations_manager`, `project_manager`, `technician`, `freelancer`, `hr` |
+| GET | `/projects/:id/sales-summary` | org member + permission | `project:read` | `owner`, `operations_manager`, `project_manager`, `technician`, `freelancer`, `finance`, `customer_service` |
 | PATCH | `/projects/:id/site-attendance/:childId/meal-zone` | org member + permission | `project:read_cost` `project:assign` | `owner`, `project_manager` |
 | POST | `/projects/:id/tasks` | org member + permission | `task:create` | `owner`, `operations_manager`, `project_manager`, `hr` |
 | DELETE | `/projects/:id/tasks/:childId` | org member + permission | `task:assign` | `owner`, `operations_manager`, `project_manager` |
@@ -1412,7 +1412,6 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | POST | `/projects/me/site-attendance/check-in` | no guard macro | - | - |
 | GET | `/projects/me/site-attendance/radius` | no guard macro | - | - |
 | GET | `/projects/me/staff` | no guard macro | - | - |
-| GET | `/projects/open-deals` | org member + permission | `project:create` | `owner`, `operations_manager`, `project_manager` |
 | POST | `/projects/public/v1/contact` | public API key | - | - |
 | POST | `/projects/public/v1/demo` | public API key | - | - |
 | POST | `/projects/public/v1/rfq` | public API key | - | - |

@@ -329,6 +329,16 @@ no central code-number module.
   `ExportedInvoiceService.findById`. An invoice without an order (B-42)
   checks and snapshots its customer through `ExportedCustomerService`
   (`getActiveCustomer`, `getSnapshot`, `activeCustomerOptions`).
+- DB-3-6 / BE-3-6 (ERP-0328): `quotations.project_kind` / `orders.project_kind`
+  (`with_installation | without_installation`) and the logical references
+  `quotations.project_id` (the existing project a renewal or add-on joins,
+  checked with `ExportedProjectService.assertProjectOfCustomer`) and
+  `orders.project_id` (written in the order's transaction from
+  `ExportedProjectService.createForOrder` or `attachOrder`; cancelling calls
+  `releaseOrder`). Read side for the project module (all repository-only):
+  `ExportedOrderService.projectOrders` (orders of a project with SPH,
+  delivery notes, returns), `ExportedInvoiceService.invoicesOfOrders`
+  (invoices with receipts) and `SalesFulfilmentService.orderIdsOfProject`.
 - B-41: the SPH and invoice PDF links (`POST .../share-link`) file the PDF on
   the registry row through `DocumentService.attachGeneratedFile` /
   `createShare` and reuse an open link through `findLiveShare`; the public
@@ -471,6 +481,21 @@ no central code-number module.
   `ExportedInventoryService.resolveComponentUnitBySerial`, BE-11-1), then
   delivery date + `ExportedProductService.productsById().warrantyMonths` for a
   sale without a project.
+  DB-3-6 / BE-3-6 (ERP-0328): every sales order belongs to a project.
+  `ExportedProjectService` (depends only on project repositories, the project
+  numbering, organization/permission lookups and
+  `ExportedTicketService.hasProjectTickets`; never on Sale) is Sale's contract:
+  `createForOrder` (inside the order transaction; kind from the order, first
+  PIC = the lead owner when they hold `project:update`, else null),
+  `assertProjectOfCustomer`, `attachOrder` (contract value + order total),
+  `releaseOrder` (order cancel: an empty `preparation` project of the
+  creating order is cancelled with it, a project with work is `blocked`, a
+  joining order lowers the contract value) and `badge` / `badges` (project
+  code, stage and kind on sales documents). `projects.project_kind` decides
+  the stages and the closing evidence (code vocabulary
+  `PROJECT_KIND_STAGES` / `REQUIRED_EVIDENCE`). `ProjectLookupService.liveProjectOfOrder`
+  also finds the project a joining order belongs to (through
+  `SalesFulfilmentService.getOrder`). There is no manual project create.
 
 ### 15. Ticket - `ticket` (absorbs `aftersales` tickets)
 

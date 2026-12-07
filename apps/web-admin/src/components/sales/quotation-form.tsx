@@ -8,7 +8,18 @@ import { Button } from '@ims-erp/ui/components/button';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@ims-erp/ui/components/card';
 import { Checkbox } from '@ims-erp/ui/components/checkbox';
 import { DatePicker } from '@ims-erp/ui/components/date-picker';
-import { Field, FieldDescription, FieldError, FieldGroup } from '@ims-erp/ui/components/field';
+import {
+	FieldLabel as ChoiceLabel,
+	Field,
+	FieldContent,
+	FieldDescription,
+	FieldError,
+	FieldGroup,
+	FieldLegend,
+	FieldSet,
+	FieldTitle,
+} from '@ims-erp/ui/components/field';
+import { RadioGroup, RadioGroupItem } from '@ims-erp/ui/components/radio-group';
 import { CustomerCombobox } from '@/components/crm/customer-combobox';
 import { FieldLabel, RequiredLegend } from '@/components/form/field-label';
 import { FormErrorSummary, type TSummaryItem } from '@/components/form/form-error-summary';
@@ -27,8 +38,11 @@ import {
 	SelectValue,
 } from '@ims-erp/ui/components/select';
 import { Textarea } from '@ims-erp/ui/components/textarea';
-import { Search } from 'lucide-react';
+import { Info, Search } from 'lucide-react';
 import { EmptyState } from '@/components/empty-state';
+import { OptionCombobox, type TComboOption } from '@/components/form/option-combobox';
+import { PROJECT_KIND_HINT, PROJECT_KIND_ICON, PROJECT_KIND_LABEL } from '@/components/projects/project-kind-meta';
+import { PROJECT_KINDS, projectsQueryOptions, type TProjectKind } from '@/lib/project-api';
 import { customerQueryOptions } from '@/lib/customer-api';
 import { formatIdr, minorToRupiah, rupiahToMinor, todayBusinessDate } from '@/lib/format';
 import { ITEM_UNIT_LABELS, listProducts, type TItemUnitLabel, type TProduct, type TProductKind } from '@/lib/inventory-api';
@@ -90,6 +104,7 @@ const newKey = () => crypto.randomUUID();
 export function QuotationForm({
 	quotation,
 	initialCustomerId,
+	initialProjectId,
 	leadId,
 	initialTicket,
 	defaultTerms,
@@ -100,6 +115,8 @@ export function QuotationForm({
 }: {
 	quotation: TQuotationDetail | null;
 	initialCustomerId?: string;
+	/** BE-3-6: a renewal SPH (licence contract) names the contract's project. */
+	initialProjectId?: string;
 	leadId?: string;
 	/** B-31: a new SPH for a paid ticket: title and one service line prefilled, the ticket linked. */
 	initialTicket?: { id: string; title: string; lineName: string; unitPriceMinor: number };
@@ -110,8 +127,11 @@ export function QuotationForm({
 	onSubmit: (input: TQuotationInput & { leadId?: string | null }) => void;
 	onCancel: () => void;
 }) {
-	const { t } = useTranslation(['sales', 'common']);
+	const { t } = useTranslation(['sales', 'projects', 'common']);
 	const [customerId, setCustomerId] = useState(quotation?.customerId ?? initialCustomerId ?? '');
+	// BE-3-6: the kind of the project the order runs as, and an optional existing project to join.
+	const [projectKind, setProjectKind] = useState<TProjectKind>(quotation?.projectKind ?? 'with_installation');
+	const [projectId, setProjectId] = useState(quotation?.projectId ?? initialProjectId ?? '');
 	const [title, setTitle] = useState(quotation?.title ?? initialTicket?.title ?? '');
 	const [heading, setHeading] = useState(quotation?.heading ?? '');
 	const [attention, setAttention] = useState(quotation?.attention ?? '');
@@ -181,6 +201,30 @@ export function QuotationForm({
 	});
 
 	const chosen = customer.data;
+
+	// The customer's live projects a renewal or an add-on can join (WA-10-3).
+	const customerProjects = useQuery({
+		...projectsQueryOptions({ customerId, status: 'active', limit: 100 }),
+		enabled: customerId !== '',
+	});
+	const projectRows = customerProjects.data?.data ?? [];
+	const projectOptions: TComboOption[] = projectRows.map((project) => ({
+		id: project.id,
+		label: project.code,
+		hint: `${project.title} · ${t(PROJECT_KIND_LABEL[project.kind])}`,
+	}));
+	// A saved SPH keeps showing its project even when it is no longer listed.
+	if (projectId && quotation?.project?.id === projectId && !projectOptions.some((option) => option.id === projectId)) {
+		projectOptions.unshift({ id: projectId, label: quotation.project.code, hint: t(PROJECT_KIND_LABEL[quotation.project.kind]) });
+	}
+	const pickedProject = projectOptions.find((option) => option.id === projectId) ?? null;
+
+	function pickProject(id: string) {
+		setProjectId(id);
+		// The kind follows the picked project; the user may still change it.
+		const project = projectRows.find((row) => row.id === id);
+		if (project) setProjectKind(project.kind);
+	}
 
 	const masterVat = useQuery(vatRateQueryOptions(quotationDate));
 	const masterPercent = masterVat.data ? String(masterVat.data.rateBps / 100) : '';
@@ -286,6 +330,8 @@ export function QuotationForm({
 					// The billed company is the chosen person's (a contact of it), if any.
 					companyId: chosen ? chosen.companyId : (quotation?.companyId ?? null),
 					leadId: quotation ? quotation.leadId : (leadId ?? null),
+					projectKind,
+					projectId: projectId || null,
 					...(!quotation && initialTicket ? { ticketId: initialTicket.id } : {}),
 					title: title.trim(),
 					heading: heading.trim() || null,
@@ -310,6 +356,40 @@ export function QuotationForm({
 			<FormErrorSummary items={summary} formMessage={formMessage} />
 			<Card>
 				<CardHeader>
+					<CardTitle>{t('sales:form.project')}</CardTitle>
+				</CardHeader>
+				<CardContent>
+					<FieldSet>
+						<FieldLegend variant='label'>
+							{t('projects:field.kind')} <span className='text-destructive' aria-hidden='true'>*</span>
+						</FieldLegend>
+						<RadioGroup
+							aria-label={t('projects:field.kind')}
+							value={projectKind}
+							onValueChange={(value) => setProjectKind(value as TProjectKind)}
+							className='grid gap-3 sm:grid-cols-2'
+						>
+							{PROJECT_KINDS.map((kind) => {
+								const Icon = PROJECT_KIND_ICON[kind];
+								return (
+									<ChoiceLabel key={kind} htmlFor={`quotation-kind-${kind}`}>
+										<Field orientation='horizontal'>
+											<Icon className='mt-0.5 size-5 shrink-0 text-muted-foreground' aria-hidden='true' />
+											<FieldContent>
+												<FieldTitle>{t(PROJECT_KIND_LABEL[kind])}</FieldTitle>
+												<FieldDescription>{t(PROJECT_KIND_HINT[kind])}</FieldDescription>
+											</FieldContent>
+											<RadioGroupItem value={kind} id={`quotation-kind-${kind}`} />
+										</Field>
+									</ChoiceLabel>
+								);
+							})}
+						</RadioGroup>
+					</FieldSet>
+				</CardContent>
+			</Card>
+			<Card>
+				<CardHeader>
 					<CardTitle>{t('sales:form.customer')}</CardTitle>
 				</CardHeader>
 				<CardContent>
@@ -323,7 +403,11 @@ export function QuotationForm({
 								required
 								invalid={Boolean(errors['quotation-customer'])}
 								value={customerId}
-								onChange={setCustomerId}
+								onChange={(next) => {
+									// Another customer's project cannot be joined.
+									if (next !== customerId) setProjectId('');
+									setCustomerId(next);
+								}}
 								placeholder={t('sales:form.customerSearchHint')}
 							/>
 							{errors['quotation-customer'] && <FieldError>{errors['quotation-customer']}</FieldError>}
@@ -336,6 +420,29 @@ export function QuotationForm({
 								value={attention}
 								onChange={(e) => setAttention(e.target.value)}
 							/>
+						</Field>
+						<Field className='sm:col-span-2'>
+							<FieldLabel htmlFor='quotation-project' optional>
+								{t('sales:form.existingProject')}
+							</FieldLabel>
+							<OptionCombobox
+								id='quotation-project'
+								options={projectOptions}
+								value={projectId}
+								onChange={pickProject}
+								disabled={customerId === ''}
+								placeholder={t('sales:form.newProjectForDeal')}
+								emptyLabel={t('sales:form.noLiveProjects')}
+							/>
+							<FieldDescription>
+								{customerId === '' ? t('sales:form.existingProjectPickCustomer') : t('sales:form.existingProjectHint')}
+							</FieldDescription>
+							{pickedProject && (
+								<p className='flex items-start gap-2 rounded-md border bg-muted/40 p-2 text-sm' role='status'>
+									<Info className='mt-0.5 size-4 shrink-0 text-muted-foreground' aria-hidden='true' />
+									{t('sales:form.joinsProject', { code: pickedProject.label })}
+								</p>
+							)}
 						</Field>
 					</FieldGroup>
 				</CardContent>
@@ -818,12 +925,15 @@ export function QuotationCreateDialog({
 	open,
 	onOpenChange,
 	customerId,
+	projectId,
 	leadId,
 	ticketId,
 }: {
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
 	customerId?: string;
+	/** BE-3-6: the project a renewal or add-on joins (licence renewal). */
+	projectId?: string;
 	leadId?: string;
 	ticketId?: string;
 }) {
@@ -846,6 +956,7 @@ export function QuotationCreateDialog({
 			<QuotationForm
 				quotation={null}
 				initialCustomerId={customerId ?? source?.customerId ?? undefined}
+				initialProjectId={projectId}
 				leadId={leadId}
 				initialTicket={
 					source

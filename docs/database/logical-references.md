@@ -64,7 +64,7 @@ Table customer.customers {
 
 | Metric | Value |
 |---|---|
-| Logical reference columns | 249 |
+| Logical reference columns | 251 |
 | Distinct targets | 32 |
 | Cross-module `Ref:` declarations | 0 |
 | Intra-module `Ref:` declarations | 195 |
@@ -79,8 +79,8 @@ boundary. This document is regenerated with `gen-logical-references.ts`.
 |---|---|---|
 | `auth.organizations.id` | Identity | 67 |
 | `auth.users.id` | Identity | 39 |
+| `project.projects.id` | Project | 16 |
 | `customer.customers.id` | Customer | 15 |
-| `project.projects.id` | Project | 14 |
 | `human_resource.employees.id` | Human Resource | 11 |
 | `warehouse.warehouses.id` | Warehouse | 10 |
 | `customer.companies.id` | Customer | 9 |
@@ -224,6 +224,25 @@ boundary. This document is regenerated with `gen-logical-references.ts`.
 - `warehouse.settings`  ->  `updated_by`
 - `warehouse.warehouse_settings`  ->  `updated_by`
 
+### `project.projects.id` - owner Project, 16 referring columns
+
+- `finance.employee_advances`  ->  `project_id`
+- `finance.expense_claims`  ->  `project_id`
+- `finance.expense_settlement_items`  ->  `project_id`
+- `finance.expense_settlements`  ->  `project_id`
+- `finance.journal_lines`  ->  `project_id`
+- `finance.project_budgets`  ->  `project_id`
+- `human_resource.freelance_wages`  ->  `project_id`
+- `human_resource.work_reports`  ->  `project_id`
+- `inventory.borrowing_items`  ->  `project_id`
+- `investor.agreements`  ->  `project_id`
+- `investor.project_fund_settlements`  ->  `project_id`
+- `procurement.purchase_orders`  ->  `project_id`
+- `sale.invoices`  ->  `project_id`
+- `sale.orders`  ->  `project_id`
+- `sale.quotations`  ->  `project_id`
+- `ticket.tickets`  ->  `project_id`
+
 ### `customer.customers.id` - owner Customer, 15 referring columns
 
 - `finance.ar_open_items`  ->  `customer_id`
@@ -241,23 +260,6 @@ boundary. This document is regenerated with `gen-logical-references.ts`.
 - `sale.quotations`  ->  `customer_id`
 - `sale.returns`  ->  `customer_id`
 - `ticket.tickets`  ->  `customer_id`
-
-### `project.projects.id` - owner Project, 14 referring columns
-
-- `finance.employee_advances`  ->  `project_id`
-- `finance.expense_claims`  ->  `project_id`
-- `finance.expense_settlement_items`  ->  `project_id`
-- `finance.expense_settlements`  ->  `project_id`
-- `finance.journal_lines`  ->  `project_id`
-- `finance.project_budgets`  ->  `project_id`
-- `human_resource.freelance_wages`  ->  `project_id`
-- `human_resource.work_reports`  ->  `project_id`
-- `inventory.borrowing_items`  ->  `project_id`
-- `investor.agreements`  ->  `project_id`
-- `investor.project_fund_settlements`  ->  `project_id`
-- `procurement.purchase_orders`  ->  `project_id`
-- `sale.invoices`  ->  `project_id`
-- `ticket.tickets`  ->  `project_id`
 
 ### `human_resource.employees.id` - owner Human Resource, 11 referring columns
 

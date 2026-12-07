@@ -14,6 +14,7 @@ import {
 	LICENSING_SERVICE_TOKEN,
 	PROJECT_CODE_NUMBERING_REPOSITORY_TOKEN,
 	PROJECT_LOOKUP_SERVICE_TOKEN,
+	EXPORTED_PROJECT_SERVICE_TOKEN,
 	PROJECT_NUMBERING_SERVICE_TOKEN,
 	PROJECT_PORTAL_SERVICE_TOKEN,
 	PROJECT_REPOSITORY_TOKEN,
@@ -41,6 +42,7 @@ import { LeadService } from './services/lead.service';
 import { LicenseApiService } from './services/license-api.service';
 import { LicensingService } from './services/licensing.service';
 import { ProjectLookupService } from './services/project-lookup.service';
+import { ExportedProjectService } from './services/exported-project.service';
 import { ProjectNumberingService } from './services/project-numbering.service';
 import { ProjectPortalService } from './services/project-portal.service';
 import { ProjectService } from './services/project.service';
@@ -79,6 +81,7 @@ export function registerProject(container: DependencyContainer): void {
 	container.register(SITE_ATTENDANCE_SERVICE_TOKEN, { useClass: SiteAttendanceService });
 	container.register(MEAL_ALLOWANCE_SERVICE_TOKEN, { useClass: MealAllowanceService });
 	container.register(PROJECT_LOOKUP_SERVICE_TOKEN, { useClass: ProjectLookupService });
+	container.register(EXPORTED_PROJECT_SERVICE_TOKEN, { useClass: ExportedProjectService });
 	container.register(PROJECT_PORTAL_SERVICE_TOKEN, { useClass: ProjectPortalService });
 	container.register(HANDOVER_REPOSITORY_TOKEN, { useClass: HandoverRepository });
 	container.register(HANDOVER_SERVICE_TOKEN, { useClass: HandoverService });

@@ -135,10 +135,9 @@ const sales: Record<keyof typeof en, string> = {
 	'orders.new': 'Buat sales order',
 	'orders.newHint': 'Penawaran menjadi Deal; baris dan nilainya disalin ke sales order.',
 	'orders.create': 'Buat order',
-	'orders.created': 'Sales order dibuat',
 	'orders.open': 'Sales order {{code}}',
 	'orders.cancel': 'Batalkan order',
-	'orders.cancelHint': 'Penawaran kembali ke status disetujui atau terkirim dan bisa dijadikan order lagi.',
+	'orders.cancelHint': 'Penawaran kembali ke status disetujui atau terkirim dan bisa dijadikan order lagi. Proyek yang dibuat order ini ikut dibatalkan selama belum ada pekerjaan tercatat.',
 	'orders.cancelled': 'Sales order dibatalkan',
 	'order.code': 'Nomor',
 	'order.date': 'Tanggal order',
@@ -393,6 +392,16 @@ const sales: Record<keyof typeof en, string> = {
 	'send.invoiceSubject': 'Faktur {{code}}',
 	'send.quotationMessage': 'Yth. {{name}},\n\nBerikut Surat Penawaran Harga {{code}} dari kami: {{url}}\n\nTautan berlaku sampai {{date}}. Terima kasih.',
 	'send.invoiceMessage': 'Yth. {{name}},\n\nBerikut faktur {{code}}: {{url}}\n\nTautan berlaku sampai {{date}}. Terima kasih.',
+	'form.project': 'Proyek',
+	'form.existingProject': 'Proyek yang sudah ada',
+	'form.newProjectForDeal': 'Proyek baru untuk deal ini',
+	'form.noLiveProjects': 'Pelanggan ini belum punya proyek aktif.',
+	'form.existingProjectHint': 'Hanya untuk perpanjangan atau tambahan: order-nya bergabung ke proyek itu, bukan membuat proyek baru.',
+	'form.existingProjectPickCustomer': 'Pilih pelanggan terlebih dahulu; daftar menampilkan proyek aktif pelanggan itu.',
+	'form.joinsProject': 'SPH ini adalah perpanjangan atau tambahan dari {{code}}; order-nya bergabung ke proyek itu.',
+	'orders.createdWithProject': 'Order dan proyek {{code}} dibuat',
+	'orders.addedToProject': 'Order ditambahkan ke proyek {{code}}',
+	'orders.openProject': 'Buka proyek',
 };
 
 export default sales;

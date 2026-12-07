@@ -1,7 +1,15 @@
 import { z } from 'zod';
 import { QUOTATION_LOST_REASONS, QUOTATION_STATUSES } from '@drizzle/schemas/sale.schema';
 import { docDate, docId, docMoney, docTimestamp, docUserId } from '@http/openapi-fields';
-import { customerSnapshotSchema, paymentScheduleSchema, personSchema, rowTimestampsShape, statusHistoryShape } from './sale-response.contract';
+import {
+	customerSnapshotSchema,
+	paymentScheduleSchema,
+	personSchema,
+	projectBadgeSchema,
+	projectColumnsShape,
+	rowTimestampsShape,
+	statusHistoryShape,
+} from './sale-response.contract';
 
 /** `data` of the quotation write routes: one quotation (SPH) row of `sale.quotations`. */
 export const quotationSchema = z
@@ -18,6 +26,11 @@ export const quotationSchema = z
 		customerSnapshot: customerSnapshotSchema,
 		leadId: z.string().nullable().describe('Lead (project module) this SPH came from'),
 		ticketId: z.string().nullable().describe('Paid service ticket this SPH bills'),
+		...projectColumnsShape,
+		projectId: z
+			.string()
+			.nullable()
+			.describe('Existing project of the customer a renewal or add-on joins; null = the order creates a new project'),
 		attention: z.string().nullable().describe('Attention person ("Up")'),
 		status: z.enum(QUOTATION_STATUSES).describe('`draft → submitted → approved → sent`; `rejected`, `lost` ("Batal"), `superseded` by a revision, or `won` ("Deal") once a sales order exists'),
 		quotationDate: docDate('Date printed on the SPH'),
@@ -106,6 +119,9 @@ export const quotationDetailSchema = quotationViewSchema
 			.object({ id: docId(), code: z.string(), status: z.string() })
 			.nullable()
 			.describe('The live sales order of a Deal (`won`) SPH'),
+		project: projectBadgeSchema
+			.nullable()
+			.describe('The project of the live order of a Deal (`won`) SPH; before that, the existing project the SPH names (`projectId`); null otherwise'),
 	})
 	.describe('A quotation with its lines, revisions and status history')
 	.meta({ id: 'SalesQuotationDetail' });

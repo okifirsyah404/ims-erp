@@ -160,6 +160,10 @@ export const licenseContractDetailSchema = z.object({
 		.describe('The open renewal of this contract'),
 	keySwitchOn: docDate('While an activated renewal waits for its period to start: the date the keys move to it').nullable(),
 	events: z.array(licenseEventSchema).describe('The 30 latest events of the contract'),
+	projectId: z
+		.string()
+		.nullable()
+		.describe('The live project of the contract sales order (or of the contract it renews); the renewal SPH is opened with it as `projectId` so the renewal order joins that project. Null when none'),
 });
 
 /** Dashboard counters. */

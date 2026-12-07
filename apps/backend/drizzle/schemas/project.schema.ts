@@ -53,6 +53,20 @@ export const PROJECT_STAGES = [
 ] as const;
 export type ProjectStage = (typeof PROJECT_STAGES)[number];
 
+/**
+ * DB-3-6 (ERP-0328): what the deal delivers. Chosen on the SPH, copied to the
+ * order and to the project the order creates. Both kinds carry goods and
+ * service lines; the kind only decides the stages and the closing evidence.
+ */
+export const PROJECT_KINDS = ['with_installation', 'without_installation'] as const;
+export type ProjectKind = (typeof PROJECT_KINDS)[number];
+
+/** Stages a project of each kind may be at, in order (vocabulary is code, DB-3-6). */
+export const PROJECT_KIND_STAGES: Record<ProjectKind, readonly ProjectStage[]> = {
+	with_installation: PROJECT_STAGES,
+	without_installation: ['preparation', 'delivery', 'handover', 'warranty'],
+};
+
 export const PROJECT_STATUSES = ['active', 'closed', 'cancelled'] as const;
 export type ProjectStatus = (typeof PROJECT_STATUSES)[number];
 
@@ -87,12 +101,15 @@ export type SiteAttendanceStatus = (typeof SITE_ATTENDANCE_STATUSES)[number];
 export const MEAL_ZONES = ['in_town', 'out_of_town'] as const;
 export type MealZone = (typeof MEAL_ZONES)[number];
 
-/** Closing needs a function test, a training and a signed BAST (2026-11-04). */
-export const REQUIRED_EVIDENCE: readonly EvidenceKind[] = [
-	'testing',
-	'training',
-	'bast',
-];
+/**
+ * Closing evidence per project kind: a function test, a training and a
+ * signed BAST (2026-11-04) for an installation; a signed BAST only for a
+ * project without installation (DB-3-6, ERP-0328).
+ */
+export const REQUIRED_EVIDENCE: Record<ProjectKind, readonly EvidenceKind[]> = {
+	with_installation: ['testing', 'training', 'bast'],
+	without_installation: ['bast'],
+};
 
 export const COST_CATEGORIES = [
 	'material',
@@ -272,6 +289,8 @@ export const projects = projectSchema.table(
 		contractValue: bigint('contract_value', { mode: 'number' })
 			.notNull()
 			.default(0),
+		/** DB-3-6: stages and closing evidence follow the kind. */
+		kind: text('project_kind').$type<ProjectKind>().notNull().default('with_installation'),
 		/** Logical reference to auth.users.id; must hold `project:update`. */
 		picUserId: text('pic_user_id'),
 		targetStartDate: date('target_start_date'),
@@ -307,6 +326,10 @@ export const projects = projectSchema.table(
 			sql`${table.status} IN ('active', 'closed', 'cancelled')`,
 		),
 		check('projects_stage_check', stageCheck('stage')),
+		check(
+			'projects_project_kind_check',
+			sql`${table.kind} IN ('with_installation', 'without_installation')`,
+		),
 		check('projects_contract_value_check', sql`${table.contractValue} >= 0`),
 		check(
 			'projects_dates_check',

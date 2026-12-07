@@ -6,7 +6,7 @@
  */
 import { beforeEach, describe, expect, test } from 'bun:test';
 import type { TTicketSelect } from '@drizzle/schemas/ticket.schema';
-import { createTicketSchema } from '../../src/app/ticket/contracts/ticket.contract';
+import { createTicketSchema, ticketListQuerySchema } from '../../src/app/ticket/contracts/ticket.contract';
 import {
 	TicketAssigneeError,
 	TicketNotBillableError,
@@ -43,6 +43,7 @@ beforeEach(() => {
 					(row) =>
 						(!query.assigneeUserId || row.assigneeUserId === query.assigneeUserId) &&
 						(!query.customerId || row.customerId === query.customerId) &&
+						(!query.projectId || row.projectId === query.projectId) &&
 						(!query.productUnitId || row.productUnitId === query.productUnitId) &&
 						(!query.componentUnitId || row.componentUnitId === query.componentUnitId),
 				);
@@ -50,6 +51,7 @@ beforeEach(() => {
 			},
 			findById: async (id) => tickets.find((row) => row.id === id) ?? null,
 			listByCustomer: async (customerId) => tickets.filter((row) => row.customerId === customerId),
+			hasProjectTickets: async (projectId: string) => tickets.some((row) => row.projectId === projectId),
 			async create(data) {
 				const row = { ...data, id: crypto.randomUUID(), status: 'new', assigneeUserId: null } as TTicketSelect;
 				tickets.push(row);
@@ -236,5 +238,25 @@ describe('billable ticket (B-31, KF-P1)', () => {
 		await expect(facade().resolveBillableTicket(row({ serviceCost: 0 }).id)).rejects.toBeInstanceOf(TicketNotBillableError);
 		await expect(facade().resolveBillableTicket(row({ customerId: null }).id)).rejects.toBeInstanceOf(TicketNotBillableError);
 		await expect(facade().resolveBillableTicket(crypto.randomUUID())).rejects.toBeInstanceOf(TicketNotFoundError);
+	});
+});
+
+describe('BE-3-6 tickets of a project (ERP-0328)', () => {
+	test('the list filters by projectId; the contract accepts only a uuid', async () => {
+		const onProject = await open({ serialNumber: 'SG-1' });
+		await open({ serialNumber: 'UNKNOWN' });
+		const query = ticketListQuerySchema.parse({ projectId: PROJECT });
+		expect((await service.list(cs, query)).data.map((row) => row.id)).toEqual([onProject.id]);
+		expect(() => ticketListQuerySchema.parse({ projectId: 'PRJ-1' })).toThrow();
+	});
+
+	test('the exported contract tells the project module whether a ticket names the project', async () => {
+		const exported = new ExportedTicketService({
+			findById: async () => null,
+			hasProjectTickets: async (projectId: string) => tickets.some((row) => row.projectId === projectId),
+		});
+		expect(await exported.hasProjectTickets(PROJECT)).toBe(false);
+		await open({ serialNumber: 'SG-1' });
+		expect(await exported.hasProjectTickets(PROJECT)).toBe(true);
 	});
 });

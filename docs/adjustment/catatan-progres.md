@@ -4691,3 +4691,18 @@ contoh apa pun bahasa layar (NO, DESCRIPTION, DETAIL, PRICE, QTY, SATUAN,
 SUBTOTAL; SUB JUMLAH, "Diskon net 5%", Total setelah diskon, "PPN 11%",
 TOTAL JUMLAH), persentase tampil di label, terbilang di kiri sejajar rekap,
 baris harga 0 dicetak kosong.
+
+## 2026-12-08 - ERP-0328 proyek untuk setiap SO: kode selesai, UAT browser menunggu
+
+- Branch `feat/erp-0328-project-per-sales-order`. Database (DB-3-6),
+  backend (BE-3-6) dan web-admin (WA-3-2, WA-10-3) selesai; semua cek
+  otomatis hijau (backend 2457 tes, web-admin 378, locales 114, lint 0
+  galat, `validate-dbml` OK).
+- Uji API di DB dev (sudah migrate + seed): SO perpanjangan masuk proyek
+  asal (nilai kontrak 27.750.000 + 3.330.000), proyek tanpa pemasangan 4
+  tahap dan cukup BAST, tahap yang tidak sesuai ditolak, ubah jenis dua arah,
+  batal SO pembuat ditolak bila proyek sudah berisi SO lain, batal SO
+  perpanjangan mengurangi nilai kontrak.
+- UAT browser `5-pengerjaan/uat/ERP-0328.md` (10 langkah) belum dijalankan.
+- Dua commit spec yang tertinggal dari squash PR #302 (ganti nama jenis +
+  UI/UX, label cetak SPH) dibawa di branch ini.

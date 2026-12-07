@@ -111,6 +111,8 @@ export function ticketsQueryOptions(params: {
 	search?: string;
 	status?: TTicketStatus;
 	customerId?: string;
+	/** BE-3-6: one project's tickets (the project detail tickets card). */
+	projectId?: string;
 	/** BE-1 server sort (whitelisted by the backend). */
 	sort?: 'code' | 'status' | 'priority' | 'reportedAt' | 'createdAt';
 	order?: 'asc' | 'desc';

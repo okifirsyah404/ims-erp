@@ -7,9 +7,8 @@ import { EVENT_SERVICE_TOKEN } from '@app/automation/constants/di';
 import type { EventService } from '@app/automation/services/event.service';
 import { quotationStatusEvent } from '../utils/quotation-status-event';
 import type { DocumentService } from '@app/document';
-import { PROJECT_LOOKUP_SERVICE_TOKEN } from '@app/project/constants/di';
-import { SalesOrderHasProjectError } from '@app/project/errors/project.errors';
-import type { ProjectLookupService } from '@app/project/services/project-lookup.service';
+import { EXPORTED_PROJECT_SERVICE_TOKEN } from '@app/project/constants/di';
+import type { ExportedProjectService, TProjectBadge } from '@app/project/services/exported-project.service';
 import { USER_SERVICE_TOKEN } from '@app/user/constants/di';
 import type { UserService } from '@app/user/services/user.service';
 import { isUniqueViolation } from '@drizzle/errors';
@@ -32,6 +31,7 @@ import { QuotationNotFoundError } from '../errors/quotation.errors';
 import {
 	SalesOrderBilledError,
 	SalesOrderExistsError,
+	SalesOrderHasProjectWorkError,
 	SalesOrderNotCancellableError,
 	SalesOrderNotFoundError,
 	SalesOrderQuotationNotReadyError,
@@ -47,6 +47,8 @@ export type TSalesOrderContext = {
 	canViewAll: boolean;
 	/** `quotation:approve|export` — may turn anyone's SPH into an order. */
 	canUseAnyQuotation: boolean;
+	/** DB-3-6: the resolved organization, for the first PIC check of a new project. */
+	organizationId?: string | null;
 };
 
 export type TPerson = { userId: string; name: string };
@@ -55,7 +57,12 @@ export type TSalesOrderDetail = TOrderSelect & {
 	items: TOrderItemSelect[];
 	history: (TOrderStatusHistorySelect & { by: TPerson | null })[];
 	salesPerson: TPerson | null;
+	/** DB-3-6: the project the order belongs to. */
+	project: TProjectBadge | null;
 };
+
+/** DB-3-6: a new order with the project it created or joined. */
+export type TSalesOrderCreated = TOrderSelect & { project: TProjectBadge; projectCreated: boolean };
 
 /**
  * Sales order use cases (M02, ADR-0011 step 3d).
@@ -82,8 +89,9 @@ export class SalesOrderService {
 		private readonly invoices: Pick<InvoiceLookupService, 'hasLiveInvoices'>,
 		@inject(DELIVERY_NOTE_REPOSITORY_TOKEN)
 		private readonly deliveries: Pick<IDeliveryNoteRepository, 'hasLiveNotes'>,
-		@inject(PROJECT_LOOKUP_SERVICE_TOKEN)
-		private readonly projects: Pick<ProjectLookupService, 'hasLiveProject'>,
+		/** DB-3-6: the order creates, joins or releases its project through the project contract. */
+		@inject(EXPORTED_PROJECT_SERVICE_TOKEN)
+		private readonly projects: Pick<ExportedProjectService, 'createForOrder' | 'attachOrder' | 'releaseOrder' | 'badge'>,
 		/** ERP-0044: issued orders are recorded in the document registry. */
 		@inject(DOCUMENT_SERVICE_TOKEN)
 		private readonly documents: Pick<DocumentService, 'register' | 'voidBySource'>,
@@ -117,7 +125,11 @@ export class SalesOrderService {
 
 	async get(ctx: TSalesOrderContext, id: string): Promise<TSalesOrderDetail> {
 		const order = await this.requireVisible(ctx, id);
-		const [items, history] = await Promise.all([this.orders.findItems(id), this.orders.findHistory(id)]);
+		const [items, history, project] = await Promise.all([
+			this.orders.findItems(id),
+			this.orders.findHistory(id),
+			this.projects.badge(order.projectId),
+		]);
 		const people = await this.people([order.salesPersonUserId, ...history.map((entry) => entry.changedBy)]);
 		const person = (userId: string | null) => (userId ? (people.get(userId) ?? null) : null);
 		return {
@@ -125,6 +137,7 @@ export class SalesOrderService {
 			items,
 			history: history.map((entry) => ({ ...entry, by: person(entry.changedBy) })),
 			salesPerson: person(order.salesPersonUserId),
+			project,
 		};
 	}
 
@@ -136,13 +149,16 @@ export class SalesOrderService {
 
 	/**
 	 * Turns an approved or sent SPH into a confirmed order; the SPH becomes
-	 * "Deal".
+	 * "Deal". DB-3-6 (BE-3-6): in the same transaction the order creates its
+	 * project (`ExportedProjectService.createForOrder`), or joins the
+	 * existing project the SPH names (`attachOrder`, the contract value
+	 * grows by the order total); a failed order leaves no project.
 	 *
 	 * @throws {QuotationNotFoundError} The SPH is missing or not the caller's
 	 * @throws {SalesOrderExistsError} It already has a live order
 	 * @throws {SalesOrderQuotationNotReadyError} It is not approved or sent
 	 */
-	async create(ctx: TSalesOrderContext, body: TCreateSalesOrderRequest): Promise<TOrderSelect> {
+	async create(ctx: TSalesOrderContext, body: TCreateSalesOrderRequest): Promise<TSalesOrderCreated> {
 		const quotation = await this.quotations.findById(body.quotationId);
 		if (!quotation || (!ctx.canUseAnyQuotation && quotation.createdBy !== ctx.actorUserId)) {
 			throw new QuotationNotFoundError();
@@ -163,7 +179,10 @@ export class SalesOrderService {
 						quotationId: quotation.id,
 						quotationCode: quotation.code,
 						customerId: quotation.customerId,
+						companyId: quotation.companyId,
+						leadId: quotation.leadId,
 						customerSnapshot: quotation.customerSnapshot,
+						projectKind: quotation.projectKind,
 						customerPoNumber: body.customerPoNumber,
 						title: quotation.title,
 						attention: quotation.attention,
@@ -200,6 +219,27 @@ export class SalesOrderService {
 					tx,
 				);
 				if (!order) throw new SalesOrderQuotationNotReadyError();
+				// DB-3-6: every order belongs to a project, created or joined in this transaction.
+				const projectCreated = !quotation.projectId;
+				const project = quotation.projectId
+					? await this.projects.attachOrder(quotation.projectId, { grandTotal: order.grandTotal }, tx)
+					: await this.projects.createForOrder(
+							{
+								id: order.id,
+								code: order.code,
+								quotationCode: order.quotationCode,
+								leadId: order.leadId,
+								customerId: order.customerId,
+								companyId: order.companyId,
+								customerName: order.customerSnapshot.name,
+								title: order.title,
+								grandTotal: order.grandTotal,
+								projectKind: order.projectKind,
+							},
+							{ userId: ctx.actorUserId, organizationId: ctx.organizationId },
+							tx,
+						);
+				const linked = (await this.orders.setProject(order.id, project.id, tx)) ?? { ...order, projectId: project.id };
 				// ERP-0044: the confirmed order is registered with the same code.
 				await this.documents.register(
 					{
@@ -215,7 +255,11 @@ export class SalesOrderService {
 					},
 					tx,
 				);
-				return order;
+				return {
+					...linked,
+					project: { id: project.id, code: project.code, stage: project.stage, kind: project.kind },
+					projectCreated,
+				};
 			});
 			// After the commit: the SPH is "Deal" (never fails the order).
 			await this.events?.publish(
@@ -230,17 +274,35 @@ export class SalesOrderService {
 		}
 	}
 
-	/** Confirmed → cancelled with a reason; the SPH is reopened. */
+	/**
+	 * Confirmed → cancelled with a reason; the SPH is reopened. DB-3-6: the
+	 * order that created its project cancels that project in the same
+	 * transaction while it is an empty `preparation` project with no other
+	 * order; otherwise the cancel is refused. A joining order only lowers the
+	 * project's contract value.
+	 *
+	 * @throws {SalesOrderHasProjectWorkError} The creating order's project has work or other orders
+	 */
 	async cancel(ctx: TSalesOrderContext, id: string, reason: string): Promise<TOrderSelect> {
-		await this.requireVisible(ctx, id);
+		const order = await this.requireVisible(ctx, id);
 		// Void the invoices first: an order that was billed stays.
 		if (await this.invoices.hasLiveInvoices(id)) throw new SalesOrderBilledError();
 		// Cancel the prepared delivery notes first; shipped goods keep the order.
 		if (await this.deliveries.hasLiveNotes(id)) throw new SalesOrderDeliveredError();
-		// Cancel the project first: a deal being executed stays.
-		if (await this.projects.hasLiveProject(id)) throw new SalesOrderHasProjectError();
-		const cancelled = await this.orders.cancel(id, ctx.actorUserId, reason);
-		if (!cancelled) throw new SalesOrderNotCancellableError();
+		// DB-3-6: renewals or add-ons that joined the project keep it alive.
+		const others = order.projectId ? (await this.orders.findByProject(order.projectId)).filter((other) => other.id !== id) : [];
+		const cancelled = await inTransaction(this.transactions, async (tx) => {
+			const row = await this.orders.cancel(id, ctx.actorUserId, reason, tx);
+			if (!row) throw new SalesOrderNotCancellableError();
+			const release = await this.projects.releaseOrder(
+				{ id: row.id, code: row.code, grandTotal: row.grandTotal, projectId: row.projectId },
+				{ actorUserId: ctx.actorUserId, hasOtherOrders: others.length > 0 },
+				reason,
+				tx,
+			);
+			if (release.outcome === 'blocked') throw new SalesOrderHasProjectWorkError();
+			return row;
+		});
 		// ERP-0044: a cancelled order is a dead document in the registry.
 		await this.documents.voidBySource('sale', 'order', id);
 		return cancelled;

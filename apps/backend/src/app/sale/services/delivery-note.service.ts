@@ -47,6 +47,8 @@ export type TDeliveryNoteDetail = TDeliveryNoteRow & {
 	items: TDeliveryNoteItemSelect[];
 	warehouse: { code: string; name: string } | null;
 	bin: { code: string; name: string | null } | null;
+	/** DB-3-6: the project of the note's order (created or joined). */
+	project: { id: string; code: string; stage: string; kind: 'with_installation' | 'without_installation' } | null;
 };
 
 /** A warehouse goods can be shipped from, with its active storages. */
@@ -127,9 +129,10 @@ export class DeliveryNoteService {
 	async get(id: string): Promise<TDeliveryNoteDetail> {
 		const note = await this.notes.findById(id);
 		if (!note) throw new DeliveryNoteNotFoundError();
-		const [items, warehouse] = await Promise.all([
+		const [items, warehouse, project] = await Promise.all([
 			this.notes.findItems(id),
 			note.warehouseId ? this.warehouses.getWarehouse(note.warehouseId).catch(() => null) : Promise.resolve(null),
+			this.projects ? this.projects.liveProjectOfOrder(note.orderId) : Promise.resolve(null),
 		]);
 		const bin = warehouse?.storages.find((storage) => storage.id === note.binId) ?? null;
 		return {
@@ -137,6 +140,7 @@ export class DeliveryNoteService {
 			items,
 			warehouse: warehouse ? { code: warehouse.code, name: warehouse.name } : null,
 			bin: bin ? { code: bin.code, name: bin.name } : null,
+			project: project ? { id: project.id, code: project.code, stage: project.stage, kind: project.kind } : null,
 		};
 	}
 

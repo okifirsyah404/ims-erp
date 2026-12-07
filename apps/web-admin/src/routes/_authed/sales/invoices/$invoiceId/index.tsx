@@ -34,6 +34,7 @@ import { RowActions } from '@/components/data-table/row-actions';
 import { EmptyState } from '@/components/empty-state';
 import { GatewayPaymentsCard } from '@/components/finance/gateway-payments-card';
 import { SendDocumentCard } from '@/components/sales/send-document-card';
+import { ProjectBadge } from '@/components/projects/project-kind';
 import { toast } from '@/components/toast';
 import { formatBusinessDate, formatIdr, minorToRupiah, rupiahToMinor, todayBusinessDate } from '@/lib/format';
 import {
@@ -252,6 +253,7 @@ function InvoiceDetailPage() {
 						<Badge variant={INVOICE_STATUS_VARIANT[data.status]}>{t(`finance:status.${data.status}`)}</Badge>
 						{data.termKind && <Badge variant='outline'>{t(`finance:termKind.${data.termKind}`)}</Badge>}
 						{isOverdue(data, todayBusinessDate()) && <Badge variant='destructive'>{t('finance:invoice.overdue')}</Badge>}
+						{data.project && <ProjectBadge project={data.project} />}
 					</div>
 				</div>
 				<div className='flex flex-wrap gap-2'>

@@ -2,6 +2,7 @@ import type { TApiPaginatedResponse, TApiResponse } from '@ims-erp/common';
 import { queryOptions } from '@tanstack/react-query';
 import { currentLanguage } from '@/i18n';
 import type { TProductKind } from './inventory-api';
+import type { TProjectBadge } from './project-api';
 import { fetchOrNetworkError } from '@/lib/network-error';
 
 /**
@@ -70,6 +71,8 @@ export type TDeliveryNoteDetail = TDeliveryNote & {
 	items: TDeliveryNoteItem[];
 	warehouse: { code: string; name: string } | null;
 	bin: { code: string; name: string | null } | null;
+	/** BE-3-6: the project of the order. */
+	project: TProjectBadge | null;
 };
 
 export type TShippingWarehouse = {

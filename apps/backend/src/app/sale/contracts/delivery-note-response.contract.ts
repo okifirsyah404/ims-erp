@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { DELIVERY_NOTE_STATUSES, ORDER_STATUSES } from '@drizzle/schemas/sale.schema';
 import { docDate, docId, docMoney, docTimestamp, docUserId } from '@http/openapi-fields';
-import { rowTimestampsShape } from './sale-response.contract';
+import { projectBadgeSchema, rowTimestampsShape } from './sale-response.contract';
 
 /** One delivery note (surat jalan) as listed: the `sale.delivery_notes` row with its order and customer. */
 export const deliveryNoteRowSchema = z
@@ -67,6 +67,7 @@ export const deliveryNoteDetailSchema = deliveryNoteRowSchema
 		items: z.array(deliveryNoteItemSchema),
 		warehouse: z.object({ code: z.string(), name: z.string() }).nullable().describe('The warehouse goods ship from'),
 		bin: z.object({ code: z.string(), name: z.string().nullable() }).nullable().describe('The storage inside it'),
+		project: projectBadgeSchema.nullable().describe('The project of the order (created with it or joined)'),
 	})
 	.describe('A delivery note with its lines')
 	.meta({ id: 'SalesDeliveryNoteDetail' });

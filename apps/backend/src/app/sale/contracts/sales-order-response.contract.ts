@@ -1,7 +1,15 @@
 import { z } from 'zod';
 import { FULFILLMENT_STATUSES, ORDER_STATUSES } from '@drizzle/schemas/sale.schema';
 import { docDate, docId, docMoney, docTimestamp, docUserId } from '@http/openapi-fields';
-import { customerSnapshotSchema, paymentScheduleSchema, personSchema, rowTimestampsShape, statusHistoryShape } from './sale-response.contract';
+import {
+	customerSnapshotSchema,
+	paymentScheduleSchema,
+	personSchema,
+	projectBadgeSchema,
+	projectColumnsShape,
+	rowTimestampsShape,
+	statusHistoryShape,
+} from './sale-response.contract';
 
 /** `data` of the sales order list and write routes: one row of `sale.orders`. */
 export const salesOrderSchema = z
@@ -14,6 +22,8 @@ export const salesOrderSchema = z
 		companyId: z.string().nullable(),
 		leadId: z.string().nullable(),
 		customerSnapshot: customerSnapshotSchema,
+		...projectColumnsShape,
+		projectId: z.string().nullable().describe('The project the order belongs to: created with it, or joined (renewal or add-on)'),
 		customerPoNumber: z.string().nullable().describe('Purchase order number of the customer'),
 		title: z.string(),
 		attention: z.string().nullable(),
@@ -40,6 +50,15 @@ export const salesOrderSchema = z
 	})
 	.describe('A sales order')
 	.meta({ id: 'SalesOrder' });
+
+/** `data` of `POST /sales/orders` (BE-3-6): the order and the project it created or joined. */
+export const salesOrderCreatedSchema = salesOrderSchema
+	.extend({
+		project: projectBadgeSchema.describe('The project the order created or joined'),
+		projectCreated: z.boolean().describe('True when the order created a new project; false when it joined the project its SPH named'),
+	})
+	.describe('A new sales order with its project')
+	.meta({ id: 'SalesOrderCreated' });
 
 /** One line of a sales order. */
 export const salesOrderItemSchema = z
@@ -71,6 +90,7 @@ export const salesOrderDetailSchema = salesOrderSchema
 		items: z.array(salesOrderItemSchema),
 		history: z.array(z.object({ orderId: docId(), ...statusHistoryShape })).describe('Status changes, oldest first'),
 		salesPerson: personSchema.nullable(),
+		project: projectBadgeSchema.nullable().describe('The project the order belongs to'),
 	})
 	.describe('A sales order with its lines and status history')
 	.meta({ id: 'SalesOrderDetail' });

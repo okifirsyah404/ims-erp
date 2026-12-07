@@ -1,6 +1,5 @@
 import { PORTAL_ROLES } from '@drizzle/schemas/customer.schema';
 import { z } from 'zod';
-import { PROJECT_STAGES } from '@drizzle/schemas/project.schema';
 
 /**
  * Response bodies of the customer portal API (`/customers/portal/v1`) for
@@ -69,7 +68,7 @@ export const portalProjectSummarySchema = z.object({
 	site: z.string(),
 	status: z.enum(['handed_over', 'on_track']),
 	stage: z.number().describe('1-based stage number'),
-	stageCount: z.literal(PROJECT_STAGES.length),
+	stageCount: z.number().int().describe('Number of stages of the project kind (7 with installation, 4 without)'),
 	stageLabel: z.string(),
 	progress: z.number().describe('0 to 1'),
 	nextLabel: z.string(),

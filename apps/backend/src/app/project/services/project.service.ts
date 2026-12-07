@@ -8,14 +8,19 @@ import { ORGANIZATION_SERVICE_TOKEN } from '@app/organization/constants/di';
 import { PROJECT_NUMBERING_SERVICE_TOKEN } from '../constants/di';
 import type { ProjectNumberingService } from './project-numbering.service';
 import type { OrganizationService } from '@app/organization/services/organization.service';
-import { SALES_FULFILMENT_SERVICE_TOKEN } from '@app/sale/constants/di';
+import { EXPORTED_ORDER_SERVICE_TOKEN, SALES_FULFILMENT_SERVICE_TOKEN } from '@app/sale/constants/di';
+import { EXPORTED_INVOICE_SERVICE_TOKEN } from '@app/sale/constants/ar-di';
+import type { IExportedInvoiceService } from '@app/sale/contracts/exported-invoice.contract';
+import type { ExportedOrderService } from '@app/sale/services/exported-order.service';
+import { EXPORTED_WAREHOUSE_SERVICE_TOKEN } from '@app/warehouse/constants/di';
+import type { ExportedWarehouseService } from '@app/warehouse/services/exported-warehouse.service';
 import type { SalesFulfilmentService } from '@app/sale/services/sales-fulfilment.service';
 import { USER_SERVICE_TOKEN } from '@app/user/constants/di';
 import type { UserService } from '@app/user/services/user.service';
 import { type IPermissionResolver, PERMISSION_RESOLVER_TOKEN } from '@authorization/permission-resolver';
-import { isUniqueViolation } from '@drizzle/errors';
 import {
 	type EvidenceKind,
+	PROJECT_KIND_STAGES,
 	type ProjectStage,
 	REQUIRED_EVIDENCE,
 	type TaskStatus,
@@ -31,14 +36,14 @@ import { inject, injectable } from 'tsyringe';
 import { EXPORTED_INVENTORY_SERVICE_TOKEN } from '@app/inventory/constants/di';
 import type { ExportedInventoryService } from '@app/inventory/services/exported-inventory.service';
 import type { TTx } from '@drizzle/types';
-import { inTransaction, type ITransactionRunner, TRANSACTION_RUNNER_TOKEN } from '@providers/database/transaction-runner';
+import { type ITransactionRunner, TRANSACTION_RUNNER_TOKEN } from '@providers/database/transaction-runner';
 import { POSTING_SERVICE_TOKEN } from '@app/finance/constants/di';
 import type { PostingService } from '@app/finance/services/posting.service';
-import { MEAL_ALLOWANCE_SERVICE_TOKEN, PROJECT_REPOSITORY_TOKEN } from '../constants/di';
+import { LEAD_REPOSITORY_TOKEN, MEAL_ALLOWANCE_SERVICE_TOKEN, PROJECT_REPOSITORY_TOKEN } from '../constants/di';
+import type { ILeadRepository } from '../contracts/lead.repository.interface';
 import { computeMealAllowance, type MealAllowanceService, type TMealAllowance } from './meal-allowance.service';
 import type {
 	TCostBodyRequest,
-	TCreateProjectRequest,
 	TEvidenceUploadRequest,
 	TProjectListQuery,
 	TTaskBodyRequest,
@@ -56,13 +61,15 @@ import {
 	ProjectCostFinanceSourceError,
 	ProjectCostLaborError,
 	ProjectDatesError,
-	ProjectDealError,
 	ProjectEvidenceMissingError,
 	ProjectFileError,
 	ProjectForbiddenError,
+	ProjectKindChangeBlockedError,
 	ProjectNotActiveError,
 	ProjectNotFoundError,
+	ProjectPicRequiredError,
 	ProjectStaffError,
+	ProjectStageNotForKindError,
 } from '../errors/project.errors';
 import { PROJECT_FILE_MAX_BYTES, cleanFileName, sniffProjectFile } from '../utils/project-files';
 
@@ -115,31 +122,52 @@ export type TProjectDetail = TProjectView & {
 	evidence: TEvidenceView[];
 	/** Which closing evidence exists (function test, training, signed BAST). */
 	evidenceComplete: Record<'testing' | 'training' | 'bast', boolean>;
+	/** DB-3-6: the stages of the project's kind, in order. */
+	stages: ProjectStage[];
+	/** DB-3-6: the evidence kinds closing needs for the project's kind. */
+	requiredEvidence: EvidenceKind[];
+	/** Active, a PIC is set and the closing evidence of the kind exists. */
 	canClose: boolean;
 	/** `null` without `project:read_cost`. */
 	costs: TCosts | null;
 };
 
-export type TOpenDeal = {
-	id: string;
-	code: string;
-	quotationCode: string;
-	title: string;
-	customerName: string;
-	grandTotal: number;
-	orderDate: string;
-	hasProject: boolean;
+/** The project sales summary (BE-3-6); money is `null` without `invoice:read`. */
+export type TProjectSalesSummary = {
+	lead: { id: string; reference: string | null; status: string } | null;
+	/** Every live order of the project: the creating order first, then renewals and add-ons by date. */
+	orders: Array<{
+		/** The order that created the project (the others joined it). */
+		isCreatingOrder: boolean;
+		quotation: { id: string; code: string; revision: number; status: string } | null;
+		order: { id: string; code: string; status: string; orderDate: string; total: number | null };
+	}>;
+	invoices: Array<{
+		id: string;
+		orderId: string | null;
+		number: string | null;
+		termKind: string | null;
+		date: string | null;
+		dueDate: string | null;
+		total: number | null;
+		paid: number | null;
+		outstanding: number | null;
+		status: string;
+	}>;
+	/** Down-payment invoices (term `down_payment`) that are not void or cancelled. */
+	downPayments: Array<{ id: string; number: string | null; date: string | null; amount: number | null }>;
+	/** Receipts of the invoices (not voided or reversed). */
+	receipts: Array<{ id: string; invoiceId: string; number: string; date: string | null; amount: number | null }>;
+	deliveryNotes: Array<{ id: string; orderId: string; number: string; date: string; warehouseName: string | null; status: string }>;
+	returns: Array<{ id: string; orderId: string; number: string | null; date: string; status: string }>;
+	/** `null` without `invoice:read`. */
+	totals: { contractValue: number; invoiced: number; paid: number; outstanding: number } | null;
 };
 
-/** Default checklist of a new project, one task per stage (2026-11-04). */
-const DEFAULT_TASKS: { title: string; stage: ProjectStage }[] = [
-	{ title: 'Survei lokasi & jadwal pekerjaan', stage: 'preparation' },
-	{ title: 'Pengiriman barang ke lokasi (surat jalan)', stage: 'delivery' },
-	{ title: 'Instalasi perangkat', stage: 'installation' },
-	{ title: 'Uji fungsi sistem', stage: 'testing' },
-	{ title: 'Training operator', stage: 'training' },
-	{ title: 'BAST ditandatangani pelanggan', stage: 'handover' },
-];
+/** Invoices that no longer count (void or cancelled). */
+const DEAD_INVOICE_STATUSES = new Set(['void', 'cancelled']);
+/** Receipts that no longer count. */
+const DEAD_RECEIPT_STATUSES = new Set(['reversed', 'void']);
 
 const FILE_URL_TTL_SECONDS = 600;
 
@@ -147,15 +175,17 @@ const FILE_URL_TTL_SECONDS = 600;
  * Projects and their execution (M07 part 1, ADR-0011 step 6a).
  *
  * @remarks
- * - A project is created from a live deal (sales order), one live project
- *   per order, through the Sales fulfilment contract; customer, title and
- *   contract value are snapshotted.
+ * - A project is created by the Sale module with its sales order, in the
+ *   order's transaction (`ExportedProjectService`, BE-3-6); renewal and
+ *   add-on orders join it. There is no manual create.
+ * - Stages and closing evidence follow the kind (`with_installation` /
+ *   `without_installation`, DB-3-6).
  * - The PIC must be a member of the caller's organization who can manage
  *   projects (`project:update`); task assignees must be able to work tasks
  *   (`task:update`).
  * - Visibility: see {@link TProjectContext.canViewAll}; everyone else only
  *   sees projects they lead or have a task in (404 otherwise).
- * - Closing needs function-test, training and signed-BAST evidence; costs
+ * - Closing needs a PIC and the evidence of the kind; costs
  *   are visible only with `project:read_cost`.
  * - Nothing is hard-deleted: tasks and evidence are soft-removed, costs voided.
  */
@@ -164,7 +194,7 @@ export class ProjectService {
 	constructor(
 		@inject(PROJECT_REPOSITORY_TOKEN) private readonly repository: IProjectRepository,
 		@inject(SALES_FULFILMENT_SERVICE_TOKEN)
-		private readonly sales: Pick<SalesFulfilmentService, 'getLiveOrder' | 'listLiveOrders' | 'shippedMaterials'>,
+		private readonly sales: Pick<SalesFulfilmentService, 'shippedMaterials'> & Partial<Pick<SalesFulfilmentService, 'orderIdsOfProject'>>,
 		@inject(ORGANIZATION_SERVICE_TOKEN)
 		private readonly organizations: Pick<OrganizationService, 'getMemberRole' | 'listMembers'>,
 		@inject(PERMISSION_RESOLVER_TOKEN) private readonly permissions: Pick<IPermissionResolver, 'hasPermission'>,
@@ -190,6 +220,18 @@ export class ProjectService {
 		/** B-48 (BP-2): the daily meal allowance shown with the costs. */
 		@inject(MEAL_ALLOWANCE_SERVICE_TOKEN)
 		private readonly mealAllowance?: Pick<MealAllowanceService, 'forProject'>,
+		/** BE-3-6: the orders, SPHs, deliveries and returns of the project (sales summary). */
+		@inject(EXPORTED_ORDER_SERVICE_TOKEN)
+		private readonly orders?: Pick<ExportedOrderService, 'projectOrders'>,
+		/** BE-3-6: the invoices and receipts of the project's orders. */
+		@inject(EXPORTED_INVOICE_SERVICE_TOKEN)
+		private readonly invoices?: Pick<IExportedInvoiceService, 'invoicesOfOrders'>,
+		/** BE-3-6: warehouse names of the delivery notes. */
+		@inject(EXPORTED_WAREHOUSE_SERVICE_TOKEN)
+		private readonly warehouses?: Pick<ExportedWarehouseService, 'getNameMap'>,
+		/** BE-3-6: the lead code of the summary. */
+		@inject(LEAD_REPOSITORY_TOKEN)
+		private readonly leads?: Pick<ILeadRepository, 'findById'>,
 	) {}
 
 	// Visibility -------------------------------------------------------------
@@ -255,22 +297,6 @@ export class ProjectService {
 		});
 	}
 
-	/** Live deals for the "new project" picker, flagged when they already have one. */
-	async openDeals(search?: string): Promise<TOpenDeal[]> {
-		const orders = await this.sales.listLiveOrders(search);
-		const taken = await this.repository.salesOrdersWithProject(orders.map((order) => order.id));
-		return orders.map((order) => ({
-			id: order.id,
-			code: order.code,
-			quotationCode: order.quotationCode,
-			title: order.title,
-			customerName: order.customerSnapshot.name,
-			grandTotal: order.grandTotal,
-			orderDate: order.orderDate,
-			hasProject: taken.has(order.id),
-		}));
-	}
-
 	/**
 	 * Members of the caller's organization who can lead projects / work tasks.
 	 * B-45 (KL-9): the workers are also every active employee with a login
@@ -327,6 +353,9 @@ export class ProjectService {
 	async get(ctx: TProjectContext, id: string): Promise<TProjectDetail> {
 		const project = await this.require(ctx, id);
 		const orderId = project.orderId;
+		// DB-3-6: goods shipped on renewal and add-on orders count too.
+		const joined = ctx.canSeeCost && this.sales.orderIdsOfProject ? await this.sales.orderIdsOfProject(id) : [];
+		const orderIds = [...new Set([...(orderId ? [orderId] : []), ...joined])];
 		const [tasks, evidence, costs, materials] = await Promise.all([
 			this.repository.listTasks(id),
 			this.repository.listEvidence(id),
@@ -335,7 +364,7 @@ export class ProjectService {
 			// B-29 adds what was issued from stock for the project by hand.
 			ctx.canSeeCost
 				? Promise.all([
-						orderId ? this.sales.shippedMaterials(orderId) : Promise.resolve([]),
+						Promise.all(orderIds.map((order) => this.sales.shippedMaterials(order))).then((lists) => lists.flat()),
 						this.inventory ? this.inventory.projectMaterialMovements(id) : Promise.resolve([]),
 					]).then(([shipped, manual]) => [...shipped, ...manual])
 				: Promise.resolve(null),
@@ -346,6 +375,7 @@ export class ProjectService {
 			...evidence.map((file) => file.uploadedBy),
 		]);
 		const has = (kind: EvidenceKind) => evidence.some((file) => file.kind === kind);
+		const required = REQUIRED_EVIDENCE[project.kind];
 		return {
 			...project,
 			pic: project.picUserId ? (people.get(project.picUserId) ?? null) : null,
@@ -356,7 +386,9 @@ export class ProjectService {
 				uploader: file.uploadedBy ? (people.get(file.uploadedBy) ?? null) : null,
 			})),
 			evidenceComplete: { testing: has('testing'), training: has('training'), bast: has('bast') },
-			canClose: project.status === 'active' && REQUIRED_EVIDENCE.every(has),
+			stages: [...PROJECT_KIND_STAGES[project.kind]],
+			requiredEvidence: [...required],
+			canClose: project.status === 'active' && !!project.picUserId && required.every(has),
 			costs: costs && materials ? await this.costSummary(ctx.organizationId, project, costs, materials) : null,
 		};
 	}
@@ -406,65 +438,138 @@ export class ProjectService {
 
 	// Project ----------------------------------------------------------------
 
-	async create(ctx: TProjectContext, body: TCreateProjectRequest): Promise<TProjectSelect> {
-		const order = await this.sales.getLiveOrder(body.orderId);
-		if (!order) throw new ProjectDealError('notFound');
-		if (await this.repository.findLiveBySalesOrder(order.id)) throw new ProjectDealError('taken');
-		await this.assertPic(ctx, body.picUserId);
-		if (body.targetStartDate && body.targetEndDate && body.targetEndDate < body.targetStartDate) throw new ProjectDatesError();
-		const today = businessDateOf();
-		try {
-			// P7-5 (T-1): the number is taken in the insert's transaction (no gap).
-			return await inTransaction(this.transactions, async (tx) =>
-				this.repository.create(
-					{
-						code: await this.numbering.next('project', tx, new Date(`${today}T12:00:00+07:00`)),
-						orderId: order.id,
-						orderCode: order.code,
-						quotationCode: order.quotationCode,
-						customerId: order.customerId,
-						customerName: order.customerSnapshot.name,
-						title: order.title,
-						contractValue: order.grandTotal,
-						picUserId: body.picUserId,
-						siteName: body.siteName,
-						targetStartDate: body.targetStartDate ?? null,
-						targetEndDate: body.targetEndDate ?? null,
-						notes: body.notes,
-						createdBy: ctx.actorUserId,
-					},
-					DEFAULT_TASKS.map((task) => ({ ...task, assigneeUserId: null, dueDate: null })),
-					tx,
-				),
-			);
-		} catch (error) {
-			if (isUniqueViolation(error)) throw new ProjectDealError('taken');
-			throw error;
-		}
-	}
-
+	/**
+	 * Edits PIC, site, dates, stage, notes and (DB-3-6) the kind of an active
+	 * project. The stage must be one of the kind's stages. The kind becomes
+	 * `with_installation` any time; it goes back to `without_installation`
+	 * only while the project has no installation, function-test or training
+	 * evidence and is at preparation, delivery or handover.
+	 *
+	 * @throws {ProjectStageNotForKindError} The stage is not used by the kind
+	 * @throws {ProjectKindChangeBlockedError} Installation work exists
+	 */
 	async update(ctx: TProjectContext, id: string, body: TUpdateProjectRequest): Promise<TProjectSelect> {
-		await this.requireActive(ctx, id);
-		await this.assertPic(ctx, body.picUserId);
+		const project = await this.requireActive(ctx, id);
+		if (body.picUserId) await this.assertPic(ctx, body.picUserId);
 		if (body.targetStartDate && body.targetEndDate && body.targetEndDate < body.targetStartDate) throw new ProjectDatesError();
+		const kind = body.kind ?? project.kind;
+		// Only closing reaches the warranty stage.
+		const stage = body.stage === 'warranty' ? 'handover' : body.stage;
+		if (!PROJECT_KIND_STAGES[kind].includes(stage)) throw new ProjectStageNotForKindError(stage);
+		if (kind === 'without_installation' && project.kind === 'with_installation') {
+			const evidence = await this.repository.listEvidence(id);
+			const tasks = await this.repository.listTasks(id);
+			const installationStages = new Set<ProjectStage>(['installation', 'testing', 'training']);
+			const taskStage = new Map(tasks.map((task) => [task.id, task.stage]));
+			const installationWork = evidence.some(
+				(file) =>
+					file.kind === 'testing' ||
+					file.kind === 'training' ||
+					(file.taskId !== null && installationStages.has(taskStage.get(file.taskId) ?? 'preparation')),
+			);
+			if (installationWork || installationStages.has(project.stage)) throw new ProjectKindChangeBlockedError();
+		}
 		const updated = await this.repository.update(id, {
-			picUserId: body.picUserId,
+			picUserId: body.picUserId ?? null,
 			siteName: body.siteName,
 			targetStartDate: body.targetStartDate ?? null,
 			targetEndDate: body.targetEndDate ?? null,
-			// Only closing reaches the warranty stage.
-			stage: body.stage === 'warranty' ? 'handover' : body.stage,
+			stage,
 			notes: body.notes,
+			kind,
 		});
 		if (!updated) throw new ProjectNotActiveError();
 		return updated;
 	}
 
+	/**
+	 * BE-3-6: the sales documents of the project: lead, every order with its
+	 * SPH, invoices with paid/outstanding, down payments, receipts, delivery
+	 * notes, returns and totals. Money is `null` without `invoice:read`.
+	 */
+	async salesSummary(ctx: TProjectContext, id: string, canSeeMoney: boolean): Promise<TProjectSalesSummary> {
+		const project = await this.require(ctx, id);
+		const money = (value: number) => (canSeeMoney ? value : null);
+		const [orders, lead] = await Promise.all([
+			this.orders ? this.orders.projectOrders(id, project.orderId) : Promise.resolve([]),
+			project.leadId && this.leads ? this.leads.findById(project.leadId) : Promise.resolve(null),
+		]);
+		const orderIds = orders.map((entry) => entry.order.id);
+		const invoiceRows = this.invoices && orderIds.length > 0 ? await this.invoices.invoicesOfOrders(ctx.organizationId, orderIds) : [];
+		const warehouseIds = orders.flatMap((entry) => entry.deliveryNotes.flatMap((note) => (note.warehouseId ? [note.warehouseId] : [])));
+		const warehouseNames = this.warehouses && warehouseIds.length > 0 ? await this.warehouses.getNameMap([...new Set(warehouseIds)]) : new Map<string, string>();
+		const liveInvoices = invoiceRows.filter((row) => !DEAD_INVOICE_STATUSES.has(row.invoice.status));
+		const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);
+		return {
+			lead: lead ? { id: lead.id, reference: lead.reference, status: lead.status } : null,
+			orders: orders.map((entry) => ({
+				isCreatingOrder: entry.order.id === project.orderId,
+				quotation: entry.quotation,
+				order: {
+					id: entry.order.id,
+					code: entry.order.code,
+					status: entry.order.status,
+					orderDate: entry.order.orderDate,
+					total: money(entry.order.grandTotal),
+				},
+			})),
+			invoices: invoiceRows.map(({ invoice }) => ({
+				id: invoice.id,
+				orderId: invoice.orderId,
+				number: invoice.code,
+				termKind: invoice.termKind,
+				date: invoice.issueDate,
+				dueDate: invoice.dueDate,
+				total: money(invoice.grandTotal),
+				paid: money(invoice.paidTotal),
+				outstanding: money(invoice.outstandingTotal),
+				status: invoice.status,
+			})),
+			downPayments: liveInvoices
+				.filter((row) => row.invoice.termKind === 'down_payment')
+				.map(({ invoice }) => ({ id: invoice.id, number: invoice.code, date: invoice.issueDate, amount: money(invoice.grandTotal) })),
+			receipts: liveInvoices.flatMap((row) =>
+				row.receipts
+					.filter((receipt) => !DEAD_RECEIPT_STATUSES.has(receipt.status))
+					.map((receipt) => ({
+						id: receipt.id,
+						invoiceId: receipt.invoiceId,
+						number: receipt.code,
+						date: receipt.receivedDate,
+						amount: money(receipt.amount),
+					})),
+			),
+			deliveryNotes: orders.flatMap((entry) =>
+				entry.deliveryNotes.map((note) => ({
+					id: note.id,
+					orderId: entry.order.id,
+					number: note.code,
+					date: note.deliveryDate,
+					warehouseName: note.warehouseId ? (warehouseNames.get(note.warehouseId) ?? null) : null,
+					status: note.status,
+				})),
+			),
+			returns: orders.flatMap((entry) =>
+				entry.returns.map((row) => ({ id: row.id, orderId: entry.order.id, number: row.code, date: row.returnDate, status: row.status })),
+			),
+			totals: canSeeMoney
+				? {
+						contractValue: project.contractValue,
+						invoiced: sum(liveInvoices.map((row) => row.invoice.grandTotal)),
+						paid: sum(liveInvoices.map((row) => row.invoice.paidTotal)),
+						outstanding: sum(liveInvoices.map((row) => row.invoice.outstandingTotal)),
+					}
+				: null,
+		};
+	}
+
 	/** Active → closed (warranty stage) once the closing evidence exists. */
 	async close(ctx: TProjectContext, id: string): Promise<TProjectSelect> {
-		await this.requireActive(ctx, id);
+		const project = await this.requireActive(ctx, id);
+		// DB-3-6: a project may start without a PIC, but not close without one.
+		if (!project.picUserId) throw new ProjectPicRequiredError();
 		const evidence = await this.repository.listEvidence(id);
-		const missing = REQUIRED_EVIDENCE.filter((kind) => !evidence.some((file) => file.kind === kind));
+		const missing = REQUIRED_EVIDENCE[project.kind].filter((kind) => !evidence.some((file) => file.kind === kind));
 		if (missing.length > 0) throw new ProjectEvidenceMissingError([...missing]);
 		const closed = await this.repository.transition(id, {
 			status: 'closed',
@@ -501,8 +606,14 @@ export class ProjectService {
 		};
 	}
 
+	/** DB-3-6: a task belongs to one of the stages of the project's kind. */
+	private assertTaskStage(project: TProjectSelect, stage: ProjectStage) {
+		if (!PROJECT_KIND_STAGES[project.kind].includes(stage)) throw new ProjectStageNotForKindError(stage);
+	}
+
 	async addTask(ctx: TProjectContext, id: string, body: TTaskBodyRequest): Promise<TTaskSelect> {
 		const project = await this.requireActive(ctx, id);
+		this.assertTaskStage(project, body.stage);
 		await this.assertAssignee(ctx, body.assigneeUserId);
 		const task = await this.repository.addTask(id, ctx.actorUserId, this.taskData(body));
 		await this.notifyAssigned(ctx, project, task);
@@ -513,6 +624,7 @@ export class ProjectService {
 		const project = await this.requireActive(ctx, id);
 		const current = await this.repository.findTask(id, taskId);
 		if (!current) throw new ProjectChildNotFoundError('task');
+		if (body.stage !== current.stage) this.assertTaskStage(project, body.stage);
 		await this.assertAssignee(ctx, body.assigneeUserId);
 		const previousAssignee = current.assigneeUserId;
 		const updated = await this.repository.updateTask(taskId, this.taskData(body));

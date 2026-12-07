@@ -52,6 +52,14 @@ export const QUOTATION_STATUSES = [
 ] as const;
 export type QuotationStatus = (typeof QUOTATION_STATUSES)[number];
 
+/**
+ * DB-3-6 (ERP-0328): kind of the project a deal runs as, chosen on the SPH and
+ * copied to the order (and by the project module to the project). Same
+ * vocabulary as `project.projects.project_kind` (owned by the project module).
+ */
+export const SALE_PROJECT_KINDS = ['with_installation', 'without_installation'] as const;
+export type SaleProjectKind = (typeof SALE_PROJECT_KINDS)[number];
+
 export const QUOTATION_LOST_REASONS = [
 	'price',
 	'competitor',
@@ -184,6 +192,10 @@ export const quotations = saleSchema.table(
 		leadId: uuid('lead_id'),
 		/** B-31: logical reference to ticket.tickets.id (the paid ticket billed) — cross-module FK omitted. */
 		ticketId: uuid('ticket_id'),
+		/** DB-3-6: with or without installation; copied to the order and its project. */
+		projectKind: text('project_kind').$type<SaleProjectKind>().notNull().default('with_installation'),
+		/** Logical reference to project.projects.id (the project a renewal or add-on joins) — cross-module FK omitted. */
+		projectId: uuid('project_id'),
 		attention: varchar('attention', { length: 200 }),
 		status: text('status').$type<QuotationStatus>().notNull().default('draft'),
 		quotationDate: date('quotation_date').notNull(),
@@ -228,6 +240,7 @@ export const quotations = saleSchema.table(
 		index('quotations_customer_id_idx').on(table.customerId),
 		index('quotations_company_id_idx').on(table.companyId),
 		index('quotations_ticket_id_idx').on(table.ticketId),
+		index('quotations_project_id_idx').on(table.projectId),
 		index('quotations_status_idx').on(table.status),
 		index('quotations_created_by_idx').on(table.createdBy),
 		// BE-1: default list sort, plus the document date a user sorts by.
@@ -240,6 +253,10 @@ export const quotations = saleSchema.table(
 		check(
 			'quotations_lost_reason_check',
 			sql`lost_reason IS NULL OR lost_reason IN ('price', 'competitor', 'project_cancelled', 'no_response', 'other')`,
+		),
+		check(
+			'quotations_project_kind_check',
+			sql`project_kind IN ('with_installation', 'without_installation')`,
 		),
 		check('quotations_revision_check', sql`revision >= 0`),
 		check(
@@ -343,6 +360,10 @@ export const orders = saleSchema.table(
 		customerSnapshot: jsonb('customer_snapshot')
 			.$type<TCustomerSnapshot>()
 			.notNull(),
+		/** DB-3-6: copied from the SPH; the project the order creates takes it. */
+		projectKind: text('project_kind').$type<SaleProjectKind>().notNull().default('with_installation'),
+		/** Logical reference to project.projects.id (created with the order or joined) — cross-module FK omitted. */
+		projectId: uuid('project_id'),
 		customerPoNumber: varchar('customer_po_number', { length: 100 }),
 		title: text('title').notNull(),
 		attention: varchar('attention', { length: 200 }),
@@ -380,6 +401,7 @@ export const orders = saleSchema.table(
 			.on(table.quotationId)
 			.where(sql`deleted_at IS NULL AND status <> 'cancelled'`),
 		index('orders_quotation_id_idx').on(table.quotationId),
+		index('orders_project_id_idx').on(table.projectId),
 		index('orders_customer_id_idx').on(table.customerId),
 		index('orders_company_id_idx').on(table.companyId),
 		index('orders_status_idx').on(table.status),
@@ -390,6 +412,10 @@ export const orders = saleSchema.table(
 		check(
 			'orders_status_check',
 			sql`status IN ('confirmed', 'in_progress', 'delivered', 'completed', 'cancelled')`,
+		),
+		check(
+			'orders_project_kind_check',
+			sql`project_kind IN ('with_installation', 'without_installation')`,
 		),
 		check('orders_vat_rate_check', sql`vat_rate_bps >= 0 AND vat_rate_bps <= 10000`),
 		check(

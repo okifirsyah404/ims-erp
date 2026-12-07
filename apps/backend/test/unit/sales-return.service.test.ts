@@ -63,6 +63,9 @@ class FakeReturns implements ISalesReturnRepository {
 		const row = this.rows.find((r) => r.id === id);
 		return row ? { ...row, deliveryNoteCode: '0001/SJ/IMS/XI/26', orderCode: 'SO-1', customerName: 'PT Gym' } : null;
 	}
+	async listByOrders(orderIds: string[]) {
+		return this.rows.filter((row) => orderIds.includes(row.orderId));
+	}
 	async findItems(id: string) {
 		return this.rows.find((r) => r.id === id)?.items ?? [];
 	}

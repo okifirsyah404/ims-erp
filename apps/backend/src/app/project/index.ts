@@ -31,6 +31,7 @@ export {
 	LEAD_SERVICE_TOKEN,
 	LICENSING_SERVICE_TOKEN,
 	PROJECT_LOOKUP_SERVICE_TOKEN,
+	EXPORTED_PROJECT_SERVICE_TOKEN,
 	PROJECT_PORTAL_SERVICE_TOKEN,
 	PROJECT_SERVICE_TOKEN,
 	PORTAL_PROJECT_SERVICE_TOKEN,
@@ -39,6 +40,7 @@ export {
 } from './constants/di';
 export type { LeadService } from './services/lead.service';
 export type { ProjectLookupService } from './services/project-lookup.service';
+export type { ExportedProjectService } from './services/exported-project.service';
 export type { ProjectPortalService } from './services/project-portal.service';
 export type { ProjectService } from './services/project.service';
 export type { WarrantyService } from './services/warranty.service';

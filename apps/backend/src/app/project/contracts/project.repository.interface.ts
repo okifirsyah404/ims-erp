@@ -39,7 +39,7 @@ export type TTaskData = {
 
 export type TProjectHeaderData = Pick<
 	TProjectInsert,
-	'picUserId' | 'siteName' | 'targetStartDate' | 'targetEndDate' | 'stage' | 'notes'
+	'picUserId' | 'siteName' | 'targetStartDate' | 'targetEndDate' | 'stage' | 'notes' | 'kind'
 >;
 
 export type TProjectTransition =
@@ -109,7 +109,21 @@ export interface IProjectRepository {
 	/** PK-10: active projects where the user holds an open task, by code. */
 	activeTaskProjects(userId: string): Promise<Array<{ id: string; code: string; title: string }>>;
 	update(id: string, data: TProjectHeaderData): Promise<TProjectSelect | null>;
-	transition(id: string, data: TProjectTransition): Promise<TProjectSelect | null>;
+	/** `tx` joins the caller's transaction (a creating order cancelled with its empty project, DB-3-6). */
+	transition(id: string, data: TProjectTransition, tx?: TTx): Promise<TProjectSelect | null>;
+	/**
+	 * DB-3-6: adds `delta` (IDR minor units, may be negative) to the contract
+	 * value of a live project, never below 0 (an order joins or leaves it).
+	 */
+	addContractValue(id: string, delta: number, tx?: TTx): Promise<TProjectSelect | null>;
+	/** Live projects by id (sales document badges, DB-3-6). */
+	findByIds(ids: string[]): Promise<TProjectSelect[]>;
+	/**
+	 * DB-3-6: whether work was recorded on the project: an evidence file, a
+	 * task that was started, done, assigned or dated, a BAST, a warranty, a
+	 * cost, a site visit or a licence contract of its creating order.
+	 */
+	hasWork(projectId: string, orderId: string | null, tx?: TTx): Promise<boolean>;
 
 	listTasks(projectId: string): Promise<TTaskSelect[]>;
 	findTask(projectId: string, taskId: string): Promise<TTaskSelect | null>;

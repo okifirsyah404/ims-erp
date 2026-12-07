@@ -60,7 +60,13 @@ export interface ISalesOrderRepository {
 	 * `confirmed → cancelled` and reopens the SPH (`won → sent`, or
 	 * `approved` when it was never sent); `null` when not `confirmed`.
 	 */
-	cancel(id: string, actorUserId: string, reason: string): Promise<TOrderSelect | null>;
+	cancel(id: string, actorUserId: string, reason: string, tx?: TTx): Promise<TOrderSelect | null>;
+
+	/** DB-3-6: stamps the project the order created or joined, in the order's transaction. */
+	setProject(orderId: string, projectId: string, tx?: TTx): Promise<TOrderSelect | null>;
+
+	/** DB-3-6: the live (not cancelled) orders of a project, oldest first. */
+	findByProject(projectId: string): Promise<TOrderSelect[]>;
 
 	/**
 	 * Adds (or, with `release`, gives back) delivery-note quantities on the

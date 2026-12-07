@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { quantityToMilli } from '@utils/money.util';
 import { catalogItemTypeSchema } from '@shared/catalog/catalog-item';
 import { ITEM_UNITS } from '@drizzle/schemas/product.schema';
-import { QUOTATION_LOST_REASONS, QUOTATION_STATUSES } from '@drizzle/schemas/sale.schema';
+import { QUOTATION_LOST_REASONS, QUOTATION_STATUSES, SALE_PROJECT_KINDS } from '@drizzle/schemas/sale.schema';
 
 /**
  * Request schemas for the quotation (SPH) endpoints (`/sales/quotations`,
@@ -80,6 +80,16 @@ export const quotationBodySchema = z
 		customerId: z.uuid().describe('Active customer (person) the SPH is for'),
 		companyId: z.uuid().nullish().describe('Active company billed, when the customer acts for one'),
 		leadId: z.uuid().nullish().describe('Lead the SPH comes from'),
+		/** DB-3-6: the kind of the project the order creates (or joins). */
+		projectKind: z
+			.enum(SALE_PROJECT_KINDS)
+			.default('with_installation')
+			.describe('Project kind: `with_installation` (installation, function test and training stages) or `without_installation` (preparation, delivery, handover); both carry goods and service lines. Default `with_installation`'),
+		/** DB-3-6: a renewal or add-on joins this existing project of the customer. */
+		projectId: z
+			.uuid()
+			.nullish()
+			.describe('Existing live project of the same customer that the order of this SPH joins (a renewal or an add-on); empty = the order creates a new project'),
 		title: z.string().trim().min(1).max(200).describe('SPH title'),
 		/** Title in the coloured bar of the print; null prints "QUOTATION". */
 		heading: optionalText(120).describe('Title in the coloured bar of the print; empty prints "QUOTATION"'),

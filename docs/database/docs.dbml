@@ -2176,6 +2176,8 @@ Table sale.quotations {
   customer_snapshot jsonb [not null, note: "Customer code, name, type, contacts, NPWP and address frozen at the last edit; printed instead of the live customer."]
   lead_id uuid [note: "Logical reference to project.leads.id. Cross-module FK intentionally omitted. Validated through the Project module contract."]
   ticket_id uuid [note: "Logical reference to ticket.tickets.id. Cross-module FK intentionally omitted. Validated through the Ticket module contract. B-31: the paid service ticket this document bills; a ticket is billed by at most one live quotation or invoice (checked by the sale service)."]
+  project_kind text [not null, default: 'with_installation', note: "DB-3-6 (ERP-0328): kind of the project the deal runs as (with_installation | without_installation); copied to the order and to the project the order creates. Both kinds carry goods and service lines."]
+  project_id uuid [note: "Logical reference to project.projects.id. Cross-module FK intentionally omitted. Validated through the Project module contract. On a quotation: the existing project a renewal or add-on joins."]
   attention varchar(200) [note: "Attention person (Up)."]
   status text [not null, default: 'draft']
   quotation_date date [not null]
@@ -2213,6 +2215,7 @@ Table sale.quotations {
     customer_id [name: 'quotations_customer_id_idx']
     company_id [name: 'quotations_company_id_idx']
     ticket_id [name: 'quotations_ticket_id_idx']
+    project_id [name: 'quotations_project_id_idx']
     status [name: 'quotations_status_idx']
     created_by [name: 'quotations_created_by_idx']
     created_at [name: 'quotations_created_at_idx']
@@ -2221,6 +2224,7 @@ Table sale.quotations {
   Checks {
     `status IN ('draft', 'submitted', 'approved', 'rejected', 'sent', 'superseded', 'won', 'lost')`
     `lost_reason IS NULL OR lost_reason IN ('price', 'competitor', 'project_cancelled', 'no_response', 'other')`
+    `project_kind IN ('with_installation', 'without_installation')`
     `revision >= 0`
     `vat_rate_bps >= 0 AND vat_rate_bps <= 10000`
     `subtotal >= 0`
@@ -2289,6 +2293,8 @@ Table sale.orders {
   company_id uuid [note: "Logical reference to customer.companies.id. Cross-module FK intentionally omitted. Validated through the Customer module contract."]
   lead_id uuid [note: "Logical reference to project.leads.id, copied from the SPH. Cross-module FK intentionally omitted. Validated through the Project module contract."]
   customer_snapshot jsonb [not null, note: "Customer data copied from the SPH."]
+  project_kind text [not null, default: 'with_installation', note: "DB-3-6 (ERP-0328): copied from the SPH (with_installation | without_installation); the project this order creates takes it."]
+  project_id uuid [note: "Logical reference to project.projects.id. Cross-module FK intentionally omitted. Validated through the Project module contract. On an order: the project it belongs to (created with it in the same transaction, or joined when the SPH named an existing project)."]
   customer_po_number varchar(100)
   title text [not null]
   attention varchar(200)
@@ -2314,9 +2320,10 @@ Table sale.orders {
   created_at bigint [not null]
   updated_at bigint [not null]
   deleted_at bigint
-  Note: "Confirmed customer order (was sales.sales_orders), company-wide. Created only from an approved or sent quotation, which becomes won in the same transaction; cancelling it reopens the quotation. Stock commitment is done by Inventory through a logical reservation."
+  Note: "Confirmed customer order (was sales.sales_orders), company-wide. Created only from an approved or sent quotation, which becomes won in the same transaction; cancelling it reopens the quotation. Stock commitment is done by Inventory through a logical reservation. DB-3-6 (ERP-0328): every order belongs to a project, created in the order's transaction or joined (renewal / add-on)."
   Indexes {
     quotation_id [name: 'orders_quotation_id_idx']
+    project_id [name: 'orders_project_id_idx']
     customer_id [name: 'orders_customer_id_idx']
     company_id [name: 'orders_company_id_idx']
     status [name: 'orders_status_idx']
@@ -2326,6 +2333,7 @@ Table sale.orders {
   }
   Checks {
     `status IN ('confirmed', 'in_progress', 'delivered', 'completed', 'cancelled')`
+    `project_kind IN ('with_installation', 'without_installation')`
     `vat_rate_bps >= 0 AND vat_rate_bps <= 10000`
     `subtotal >= 0`
     `discount_total >= 0`
@@ -4824,7 +4832,7 @@ Ref: payment.payments.gateway_id > payment.gateways.id [delete: set null]
 Table project.projects {
   id uuid [pk, default: `uuidv7()`]
   code varchar(32) [not null, note: "Number from the numbering service (PRJ). Unique among live rows."]
-  order_id uuid [note: "Logical reference to sale.orders.id. Cross-module FK intentionally omitted. Validated through the Sale module contract. One live (not cancelled) project per order (partial unique index)."]
+  order_id uuid [note: "Logical reference to sale.orders.id. Cross-module FK intentionally omitted. Validated through the Sale module contract. The order that created the project (renewal and add-on orders that join it point at it through sale.orders.project_id). One live (not cancelled) project per order (partial unique index)."]
   order_code varchar(32) [not null, note: "Snapshot of the order number."]
   quotation_code varchar(40) [note: "Snapshot of the SPH number."]
   customer_id uuid [note: "Logical reference to customer.customers.id. Cross-module FK intentionally omitted. Validated through the Customer module contract."]
@@ -4833,8 +4841,9 @@ Table project.projects {
   customer_name text [not null, note: "Snapshot of the customer name."]
   title text [not null]
   site_name varchar(200)
-  contract_value bigint [not null, default: 0, note: "The order's grand total incl. VAT at creation (IDR minor units)."]
-  pic_user_id text [note: "Logical reference to auth.users.id. Cross-module FK intentionally omitted. Must hold project:update."]
+  contract_value bigint [not null, default: 0, note: "The creating order's grand total incl. VAT, plus the totals of the live orders that joined the project (IDR minor units)."]
+  project_kind text [not null, default: 'with_installation', note: "DB-3-6 (ERP-0328): with_installation (preparation, delivery, installation, testing, training, handover, warranty; closes with function test, training and signed BAST) or without_installation (preparation, delivery, handover, warranty; closes with a signed BAST). Taken from the creating order; changeable by project:update under the kind-change rules."]
+  pic_user_id text [note: "Logical reference to auth.users.id. Cross-module FK intentionally omitted. Must hold project:update. Null until assigned (first PIC = the lead owner when they hold project:update); required before closing."]
   target_start_date date
   target_end_date date
   stage text [not null, default: 'preparation']
@@ -4849,7 +4858,7 @@ Table project.projects {
   created_at bigint [not null]
   updated_at bigint [not null]
   deleted_at bigint
-  Note: "Project executing a deal (sales order), company-wide. Closing needs function-test, training and signed-BAST evidence and moves the stage to warranty. type_id arrives together with project.types (ADR-0024 Q22)."
+  Note: "Project executing a deal (sales order), company-wide. Created by the sale module in the order's transaction (no manual create, DB-3-6); renewal and add-on orders join it. Closing needs the evidence of its kind (with_installation: function test, training, signed BAST; without_installation: signed BAST) and moves the stage to warranty. type_id arrives together with project.types (ADR-0024 Q22)."
   Indexes {
     order_id [name: 'projects_order_id_idx']
     customer_id [name: 'projects_customer_id_idx']
@@ -4862,6 +4871,7 @@ Table project.projects {
   Checks {
     `status IN ('active', 'closed', 'cancelled')`
     `stage IN ('preparation', 'delivery', 'installation', 'testing', 'training', 'handover', 'warranty')`
+    `project_kind IN ('with_installation', 'without_installation')`
     `contract_value >= 0`
     `target_end_date IS NULL OR target_start_date IS NULL OR target_end_date >= target_start_date`
   }

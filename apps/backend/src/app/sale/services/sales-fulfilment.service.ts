@@ -22,7 +22,8 @@ const LIVE_STATUSES = ['confirmed', 'in_progress', 'delivered', 'completed'] as 
 export class SalesFulfilmentService {
 	constructor(
 		@inject(SALES_ORDER_REPOSITORY_TOKEN)
-		private readonly orders: Pick<ISalesOrderRepository, 'findById' | 'findItems' | 'paginate'>,
+		private readonly orders: Pick<ISalesOrderRepository, 'findById' | 'findItems' | 'paginate'> &
+			Partial<Pick<ISalesOrderRepository, 'findByProject'>>,
 		@inject(DELIVERY_NOTE_REPOSITORY_TOKEN)
 		private readonly notes: Pick<IDeliveryNoteRepository, 'shippedValues' | 'shippedLines' | 'findShipmentBySerial'>,
 	) {}
@@ -43,6 +44,11 @@ export class SalesFulfilmentService {
 		return pages
 			.flatMap((page) => page.data)
 			.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+	}
+
+	/** DB-3-6: ids of the live orders that belong to a project (created or joined it). */
+	async orderIdsOfProject(projectId: string): Promise<string[]> {
+		return this.orders.findByProject ? (await this.orders.findByProject(projectId)).map((order) => order.id) : [];
 	}
 
 	/** Shipped / delivered notes of an order at their issue cost. */
