@@ -64,11 +64,14 @@ project and its order joins it; first PIC = lead owner, else empty.
   `installation` on it is refused; kind change both ways works; cancelling
   the creating order while a renewal order exists is refused; cancelling the
   renewal order lowers the contract value back to 27.750.000.
-- Browser UAT `docs/adjustment/5-pengerjaan/uat/ERP-0328.md` (10 steps)
-  not run yet (the agent browser was unavailable).
+- Browser UAT `docs/adjustment/5-pengerjaan/uat/ERP-0328.md`: all 10 steps
+  Valid (AI in the browser, 2026-12-08). One finding, ERP-0328-F1: the
+  reason written on a project cancelled with its order was English; now
+  "SO ‹code› dibatalkan: ‹reason›" (`exported-project.service.ts`); backend
+  `bun test` 2457 pass / 0 fail, `bunx tsc --noEmit` 0 errors after the fix.
+- `docs/database/` unchanged by the F1 fix (reviewed).
 
-**Next task:** Dafrin runs the ERP-0328 browser UAT; then ERP-0329 (SPH
-format: DB-11-1, BE-12-1, WA-10-2).
+**Next task:** ERP-0329 (SPH format: DB-11-1, BE-12-1, WA-10-2).
 
 ## 2026-12-07 - PR #300 checks: web-admin Docker build and GitGuardian
 

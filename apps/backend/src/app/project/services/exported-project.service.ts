@@ -196,7 +196,7 @@ export class ExportedProjectService {
 		}
 		const cancelled = await this.projects.transition(
 			project.id,
-			{ status: 'cancelled', cancelledBy: actorUserId, cancelledAt: new Date(), cancelReason: `Sales order ${order.code} cancelled: ${reason}`.slice(0, 1000) },
+			{ status: 'cancelled', cancelledBy: actorUserId, cancelledAt: new Date(), cancelReason: `SO ${order.code} dibatalkan: ${reason}`.slice(0, 1000) },
 			tx,
 		);
 		return cancelled ? { outcome: 'cancelled', projectId: project.id } : { outcome: 'blocked', projectId: project.id };

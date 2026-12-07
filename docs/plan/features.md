@@ -903,7 +903,7 @@ Decision: ADR-0019 (`accepted` 2026-11-14).
 
 ### in progress
 - ERP-0328 One project per sales order (2026-12-08, **implemented, UAT
-  pending**, branch `feat/erp-0328-project-per-sales-order`): every SO
+  valid**, branch `feat/erp-0328-project-per-sales-order`): every SO
   creates its project or joins the one its SPH names (renewals, add-ons);
   projects are "with installation" or "without installation" (stages and
   closing per kind); the project detail shows the deal's SPH, orders,
